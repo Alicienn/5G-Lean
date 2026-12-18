@@ -8,6 +8,9 @@ import FiveGLean.Crypto.Snow3G
 import FiveGLean.Crypto.Snow3GTests
 import FiveGLean.Crypto.Zuc
 import FiveGLean.Crypto.ZucTests
+import FiveGLean.Crypto.Keccak
+import FiveGLean.Crypto.Tuak
+import FiveGLean.Crypto.TuakTests
 import FiveGLean.ASN1.Schema
 import FiveGLean.ASN1.Bits
 import FiveGLean.ASN1.PER
