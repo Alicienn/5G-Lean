@@ -161,15 +161,19 @@ theorem respG_eff_comp (ep : EP) :
     (respG ep ∘ fun e => (Sum.inr (GnbOut.eff e) : NgMsg ⊕ GnbOut)) = fun _ => 0 := by
   funext e; rfl
 
+theorem respG_inr_comp {α : Type} (ep : EP) (f : α → GnbOut) :
+    (respG ep ∘ fun q => (Sum.inr (f q) : NgMsg ⊕ GnbOut)) = fun _ => 0 := by
+  funext e; rfl
+
 /-- The simp set that evaluates the outputs of the handlers of the node. -/
 macro "gnbAcc" : tactic =>
   `(tactic| (
     repeat' split
     all_goals try simp_all [respG, reqG, pendIcs, pendMod, pendRel, effOuts,
-      respG_eff_comp, sum_map_zero', apply_ite]
+      respG_eff_comp, respG_inr_comp, sum_map_zero', apply_ite]
     all_goals try (repeat' split)
     all_goals try simp_all [respG, reqG, pendIcs, pendMod, pendRel, effOuts,
-      respG_eff_comp, sum_map_zero', apply_ite]
+      respG_eff_comp, respG_inr_comp, sum_map_zero', apply_ite]
     all_goals try omega))
 
 set_option maxHeartbeats 1600000 in

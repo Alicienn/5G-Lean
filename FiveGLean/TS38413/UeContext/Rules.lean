@@ -72,6 +72,12 @@ structure Rule where
   use : Bool := false
   stop : Bool := false
   drops : List Key := []
+  /-- Keys of IEs that the node ignores when the rule fires and they are
+  present in the message (`Eff.ignore`). -/
+  ignores : List Key := []
+  /-- Effects always emitted when the rule fires (`Eff.use` of a node level
+  consequence of the information, for example the registration area). -/
+  emits : List Eff := []
 
 /-- A component of a supported IE is supported only if its IE is. -/
 def Params.supportsKey (p : Params) : Key → Bool
@@ -95,7 +101,8 @@ def applyRule (p : Params) (m : NgMsg) (r : Rule) (acc : Store × List Eff) : St
       let s2 := r.drops.foldl Store.drop s1
       let e1 := if r.use then [Eff.use r.key] else []
       let e2 := if r.stop && v.anyEnum1 then [Eff.stop r.key] else []
-      (s2, acc.2 ++ e1 ++ e2)
+      let e3 := (r.ignores.filter fun k => (k.find? m).isSome).map Eff.ignore
+      (s2, acc.2 ++ e1 ++ e2 ++ e3 ++ r.emits)
     else acc
 
 /-- Apply the rules, in order, to the information held. -/
@@ -126,6 +133,22 @@ def mayUseRule (k : Key) : Rule := { key := k, cond := .chosen, use := true }
 service that is not authorized". -/
 def authRule (k : Key) : Rule := { key := k, cond := .supported, store := true, use := true, stop := true }
 
+/-- The key of the MICO All PLMN IE inside the Core Network Assistance Information. -/
+def micoAllPlmnKey : Key := .sub idCoreNetworkAssistanceInformationForInactive (.ext idMicoAllPLMN)
+
+/-- The key of the TAI List for RRC Inactive IE (root component 4 of the Core
+Network Assistance Information for RRC Inactive). -/
+def taiListForInactiveKey : Key := .sub idCoreNetworkAssistanceInformationForInactive (.root 4)
+
+/-- The key of the UE Radio Capability for Paging IE inside the Core Network
+Assistance Information for RRC Inactive. -/
+def cnaiPagingCapKey : Key :=
+  .sub idCoreNetworkAssistanceInformationForInactive (.ext idUERadioCapabilityForPaging)
+
+/-- The node considers that the registration area of the UE is the full PLMN
+(MICO All PLMN, clauses 8.3.1.2 and 8.3.4.2). -/
+def fullPlmnRegistrationArea : Key := .node "registration-area-full-plmn"
+
 /-- The sub-IEs of the Core Network Assistance Information for RRC Inactive
 (each "if supported, use it ..."): UE Specific DRX, MICO Mode Indication,
 Expected UE Behaviour, E-UTRA Paging eDRX Information, Extended UE Identity
@@ -151,7 +174,8 @@ def cnaiRules : List Rule :=
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idEUTRAPagingeDRXInformation)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idExtendedUEIdentityIndexValue)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idUERadioCapabilityForPaging)),
-    supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idMicoAllPLMN)),
+    { key := micoAllPlmnKey, cond := .supported, use := true,
+      ignores := [taiListForInactiveKey], emits := [.use fullPlmnRegistrationArea] },
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idNRPagingeDRXInformation)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idPagingCauseIndicationForVoiceService)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idPEIPSassistanceInformation)),
@@ -160,9 +184,6 @@ def cnaiRules : List Rule :=
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idLPWUSPSAssistanceInformation)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idFurtherExtendedUEIdentityIndexValue)),
     supUse (.sub idCoreNetworkAssistanceInformationForInactive (.ext idLPWUSDisableIndication)) ]
-
-/-- The key of the MICO All PLMN IE inside the Core Network Assistance Information. -/
-def micoAllPlmnKey : Key := .sub idCoreNetworkAssistanceInformationForInactive (.ext idMicoAllPLMN)
 
 /-- Retention rules of the INITIAL CONTEXT SETUP REQUEST (clause 8.3.1.2). The
 Security Key, the NAS-PDU, the PDU session list, the Mobility Restriction List
