@@ -109,6 +109,9 @@ theorem sub_self {m : Nat} (hm : 0 < m) (a : Nat) : sub m a a = 0 := by
   have : a % m + (m - a % m) = m := by omega
   rw [this, Nat.mod_self]
 
+theorem sub_mod_left (m a b : Nat) : sub m (a % m) b = sub m a b := by
+  unfold sub; rw [Nat.mod_mod]
+
 /-- Going `k` steps forward from `b` and measuring the distance gives `k mod m`. -/
 theorem sub_add_left {m : Nat} (hm : 0 < m) (b k : Nat) : sub m (b + k) b = k % m := by
   unfold sub
@@ -172,6 +175,12 @@ theorem le_total (m base a b : Nat) : le m base a b = true ∨ le m base b a = t
 /-- The base itself is the minimum of every window. -/
 theorem le_base {m : Nat} (hm : 0 < m) (base a : Nat) : le m base base a = true := by
   simp [le, sub_self hm]
+
+/-- The SN reached from `b` by `e < size` steps lies in the window starting at `b`. -/
+theorem inWindow_of_lt {m : Nat} (hm : 0 < m) {b size e : Nat} (he : e < size) (hsm : size ≤ m) :
+    inWindow m b size ((b + e) % m) = true := by
+  have : e % m = e := Nat.mod_eq_of_lt (by omega)
+  simp [inWindow, sub_mod_left, sub_add_left hm, this, he]
 
 theorem inWindow_base {m : Nat} (hm : 0 < m) {size : Nat} (hs : 0 < size) (base : Nat) :
     inWindow m base size base = true := by

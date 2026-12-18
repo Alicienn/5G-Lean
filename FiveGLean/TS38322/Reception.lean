@@ -49,15 +49,19 @@ def segs (rb : RxBuf) (sn : Nat) : SduBuf :=
 /-- Keeps the entries whose SN satisfies `f`. -/
 def keep (rb : RxBuf) (f : Nat → Bool) : RxBuf := rb.filter (fun p => f p.1)
 
+/-- Stores the segments `b` of the RLC SDU `sn`; when they are complete the SDU is reassembled,
+delivered (returned) and marked as done. -/
+def commit (rb : RxBuf) (sn : Nat) (b : SduBuf) : RxBuf × Option Bytes :=
+  if b.complete then (rb.set sn .done, some b.reassemble) else (rb.set sn (.part b), none)
+
 /-- Stores a segment of the RLC SDU `sn` (`last`: it contains the last byte). Returns the new
 buffer and the reassembled SDU when the segment completed it. An SDU that was already delivered
 is left alone. -/
 def receive (rb : RxBuf) (sn so : Nat) (data : Bytes) (last : Bool) : RxBuf × Option Bytes :=
   match rb.get sn with
   | some .done => (rb, none)
-  | e =>
-    let b := (match e with | some (.part b) => b | _ => {}).insert so data last
-    if b.complete then (rb.set sn .done, some b.reassemble) else (rb.set sn (.part b), none)
+  | some (.part b) => rb.commit sn (b.insert so data last)
+  | none => rb.commit sn (({} : SduBuf).insert so data last)
 
 /-- The number of consecutive SNs, starting at `sn` (modulo `m`), that are done; `fuel` bounds
 the number of SNs examined. -/

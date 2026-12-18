@@ -82,6 +82,7 @@ import FiveGLean.TS38322.Reception
 import FiveGLean.TS38322.Tm
 import FiveGLean.TS38322.Um
 import FiveGLean.TS38322.Am
+import FiveGLean.TS38322.AmProofs
 import FiveGLean.TS38322.Tests
 
 /-!

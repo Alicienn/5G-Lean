@@ -391,6 +391,41 @@ def releasePoll (l : AmSn) (st : AmRxState) : AmRxState :=
     else st
   | none => st
 
+/-- The state variables after the AMD PDU with SN `sn` was placed in the buffer `rb`;
+`done` tells that the SDU was completed and delivered (clause 5.2.3.2.3). -/
+def newVars (l : AmSn) (v : AmRxVars) (sn : Nat) (rb : RxBuf) (done : Bool) : AmRxVars :=
+  let m := l.modulus
+  let v1 : AmRxVars :=
+    if Modular.le m v.rxNext v.rxNextHighest sn then { v with rxNextHighest := (sn + 1) % m }
+    else v
+  if done then
+    let a : AmRxVars :=
+      if sn == v1.rxHighestStatus then
+        { v1 with rxHighestStatus := rb.skipDone m m ((sn + 1) % m) }
+      else v1
+    if sn == a.rxNext then { a with rxNext := rb.skipDone m m ((sn + 1) % m) } else a
+  else v1
+
+/-- Whether all bytes carried by the AMD PDU `x` were received before. -/
+def isDup (st : AmRxState) (x : Amd) : Bool :=
+  match st.buf.get x.sn with
+  | some .done => true
+  | some (.part b) => b.knows x.so x.data.length
+  | none => false
+
+/-- The state after the AMD PDU `x` was placed in the buffer: variables, pruned buffer,
+timers (clause 5.2.3.2.3) and the polling trigger (clause 5.3.4). `rb` is the buffer after
+reception and `out` the reassembled SDU, if any. -/
+def accept (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) (rb : RxBuf)
+    (out : Option Bytes) : AmRxState × List (TimerCmd AmTimer) :=
+  let l := cfg.snLen
+  let v2 := newVars l st.vars x.sn rb out.isSome
+  let st1 : AmRxState :=
+    { st with vars := v2, buf := rb.keep (fun s => Modular.inWindow l.modulus v2.rxNext l.windowSize s) }
+  let r2 := reassTimer cfg rRun st1
+  let r3 := discardTimer cfg dRun r2.1
+  (releasePoll l (if x.p then { r3.1 with pollWait := some x.sn } else r3.1), r2.2 ++ r3.2)
+
 /-- Handling of a received AMD PDU (clauses 5.2.3.2.1 to 5.2.3.2.3 and the polling trigger of
 clause 5.3.4). `rRun` and `dRun` tell whether `t-Reassembly` and `t-RxDiscard` are running. -/
 @[req "REQ-38322-5.2.3.2.1-004" "REQ-38322-5.2.3.2.1-005" "REQ-38322-5.2.3.2.1-006"
@@ -401,36 +436,13 @@ clause 5.3.4). `rRun` and `dRun` tell whether `t-Reassembly` and `t-RxDiscard` a
   "REQ-38322-4.2.1.3.3-004"]
 def handleAmd (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) :
     AmRxState × List (TimerCmd AmTimer) × List AmOut :=
-  let l := cfg.snLen
-  let m := l.modulus
-  let v := st.vars
-  let sn := x.sn
-  let dup := match st.buf.get sn with
-    | some .done => true
-    | some (.part b) => b.knows x.so x.data.length
-    | none => false
-  if !(v.inRxWindow l sn) || dup then
+  if !(st.vars.inRxWindow cfg.snLen x.sn) || st.isDup x then
     -- discarded PDU: a poll triggers a STATUS report at once (clause 5.3.4)
     ({ st with statusPending := st.statusPending || x.p }, [], [])
   else
-    let (rb, out) := st.buf.receive sn x.so x.data x.si.isLastSeg
-    let v1 : AmRxVars :=
-      if Modular.le m v.rxNext v.rxNextHighest sn then { v with rxNextHighest := (sn + 1) % m }
-      else v
-    let v2 : AmRxVars :=
-      if out.isSome then
-        let a : AmRxVars :=
-          if sn == v1.rxHighestStatus then
-            { v1 with rxHighestStatus := rb.skipDone m m ((sn + 1) % m) }
-          else v1
-        if sn == a.rxNext then { a with rxNext := rb.skipDone m m ((sn + 1) % m) } else a
-      else v1
-    let st1 : AmRxState :=
-      { st with vars := v2, buf := rb.keep (fun s => Modular.inWindow m v2.rxNext l.windowSize s) }
-    let (st2, c1) := reassTimer cfg rRun st1
-    let (st3, c2) := discardTimer cfg dRun st2
-    let st4 := releasePoll l (if x.p then { st3 with pollWait := some sn } else st3)
-    (st4, c1 ++ c2, out.toList.map (AmOut.deliver sn))
+    let r := st.buf.receive x.sn x.so x.data x.si.isLastSeg
+    let t := accept cfg rRun dRun st x r.1 r.2
+    (t.1, t.2, r.2.toList.map (AmOut.deliver x.sn))
 
 /-- Expiry of `t-Reassembly` (clause 5.2.3.2.4), then a STATUS report is triggered (clause
 5.3.4, note 2). -/
