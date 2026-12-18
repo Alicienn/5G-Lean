@@ -1,0 +1,309 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38321.Lcp
+import FiveGLean.TS38321.Sr
+import FiveGLean.TS38321.Bsr
+import FiveGLean.TS38321.UlReports
+import FiveGLean.TS38321.Phr
+import FiveGLean.TS38321.Drx
+import FiveGLean.TS38321.Cg
+import FiveGLean.TS38321.UlHarq
+
+/-!
+# TS 38.321 UL-SCH procedures: executable examples
+
+`#guard` runs of the machines and functions of clauses 5.4, 5.7 and 5.8:
+logical channel prioritization with token buckets and mapping restrictions,
+scheduling request with `SR_COUNTER` fallback, BSR triggers, formats and index
+tables, PHR, DRX cycles and timers, configured grant formulas, and the UL HARQ
+entity.
+-/
+
+namespace FiveGLean.TS38321.Tests
+
+open FiveGLean.Core FiveGLean.TS38321
+
+/-! ## LCP -/
+
+def chA : LcpChannel := { id := 1, priority := 1, pbr := .finite 10, bsd := 10 }
+def chB : LcpChannel := { id := 2, priority := 2, pbr := .finite 10, bsd := 10 }
+def chInf : LcpChannel := { id := 3, priority := 3, pbr := .infinity }
+def g0 : LcpGrant := { scs := 0, puschDuration := 14, cell := 0 }
+
+def lcpM := LcpMachine [chA, chB]
+
+-- Five ticks fill both buckets with 50 bytes; a 200-byte grant (2-byte subheaders)
+-- serves A 50 and B 50 in round one (104 bytes), the rest (96) goes to A.
+#guard (lcpM.run lcpM.init
+    (List.replicate 5 .tick ++ [.grant 200 2 g0 [(1, 1000, 0), (2, 1000, 0)]])).2
+  == [.served 1 146, .served 2 50, .leftover 0]
+
+-- The bucket is capped at PBR x BSD = 100, however long the channel waited.
+#guard (refill chA 0 1000 == 100)
+#guard (refill chA 0 3 == 30)
+#guard (refill chInf 7 100 == 7)
+
+-- A small grant is entirely used by the higher-priority channel.
+#guard (lcpM.run lcpM.init
+    (List.replicate 5 .tick ++ [.grant 30 2 g0 [(1, 1000, 0), (2, 1000, 0)]])).2
+  == [.served 1 28, .leftover 0]
+
+-- Mapping restrictions: B only allows SCS index 1, the grant uses SCS 0.
+def chB1 : LcpChannel := { chB with allowedScsList := some [1] }
+#guard (chB1.allowedOn g0 == false)
+#guard (chB1.allowedOn { g0 with scs := 1 } == true)
+def lcpM1 := LcpMachine [chA, chB1]
+#guard (lcpM1.run lcpM1.init
+    (List.replicate 5 .tick ++ [.grant 200 2 g0 [(1, 20, 0), (2, 1000, 0)]])).2
+  == [.served 1 20, .leftover 178]
+
+-- A configured grant Type 1 is excluded when `configuredGrantType1Allowed` is false.
+#guard (({ chA with configuredGrantType1Allowed := some false } : LcpChannel).allowedOn
+    { g0 with isCgType1 := true } == false)
+#guard ((chA : LcpChannel).allowedOn { g0 with isCgType1 := true } == true)
+
+-- Infinite PBR: the channel is served completely before a lower-priority
+-- finite-PBR channel gets its Bj.
+def lcpMI := LcpMachine [chInf, { chA with priority := 4 }]
+#guard (lcpMI.run lcpMI.init
+    (List.replicate 5 .tick ++ [.grant 100 2 g0 [(3, 60, 0), (1, 1000, 0)]])).2
+  == [.served 3 60, .served 1 36, .leftover 0]
+
+-- Priority adjustment: additionalPriority is applied while an adjustable SDU is left.
+def chAdj : LcpChannel :=
+  { id := 5, priority := 9, additionalPriority := some 0, priorityAdjustmentThreshold := some 20,
+    pbr := .finite 10, bsd := 10 }
+#guard (isPriorityAdjustable chAdj 10 == true)
+#guard (isPriorityAdjustable chAdj 30 == false)
+def lcpMAdj := LcpMachine [chA, chAdj]
+#guard (lcpMAdj.run lcpMAdj.init
+    (List.replicate 5 .tick ++ [.grant 54 2 g0 [(1, 1000, 0), (5, 1000, 50)]])).2
+  == [.served 5 52, .leftover 0]
+
+-- MAC CE order.
+#guard (UlItem.cRntiCeOrUlCcchData.rank < UlItem.bsrCeNotPadding.rank)
+#guard (UlItem.paddingBsrCe.rank > UlItem.dataAnyLogicalChannelExceptUlCcch.rank)
+#guard (UlItem.phrCe.beatsSidelink == true)
+
+/-! ## Scheduling request -/
+
+def srCfg : SrConfig := { prohibitTicks := 3, transMax := 2 }
+def sr := SrMachine.exec srCfg
+def occ : TInput SrInput := .input (.occasion {})
+
+#guard (sr.run sr.init [.input .trigger, occ]).2 == [.signalSr]
+-- Prohibit timer: a second occasion right after is silent.
+#guard (sr.run sr.init [.input .trigger, occ, occ]).2 == [.signalSr]
+-- After 3 ticks the next occasion signals again (SR_COUNTER = 2), then fallback.
+#guard (sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ, .tick, .tick, .tick, occ]).2
+  == [.signalSr, .signalSr, .releasePucch, .releaseSrs, .clearGrantsAndAssignments,
+      .clearSpCsiResources, .initiateRandomAccess]
+#guard ((sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ]).1.st.counter == 2)
+-- No valid PUCCH resource: Random Access right away.
+#guard (sr.run sr.init [.input .trigger, .input (.check false false)]).2 == [.initiateRandomAccess]
+-- Cancellation stops the procedure.
+#guard (sr.run sr.init [.input .trigger, .input .cancel, occ]).2 == []
+
+/-! ## BSR -/
+
+#guard (bsIndex5 0 == 0) && (bsIndex5 10 == 1) && (bsIndex5 11 == 2) && (bsIndex5 150000 == 30)
+  && (bsIndex5 150001 == 31)
+#guard (bsIndex8 0 == 0) && (bsIndex8 10 == 1) && (bsIndex8 81338368 == 253)
+  && (bsIndex8 81338369 == 254)
+#guard (bsIndexRefined 5000 == 0) && (bsIndexRefined 5099 == 1) && (bsIndexRefined 750000 == 255)
+#guard (inRefinedRange 4751 == false) && (inRefinedRange 4752 == true)
+
+#guard (chooseRegular [{ id := 0, bytes := 10 }] == .short)
+#guard (chooseRegular [{ id := 0, bytes := 10 }, { id := 3, bytes := 40 }] == .long)
+#guard (chooseRegular [{ id := 0, bytes := 6000, additionalTable := true }] == .refinedLong)
+#guard (chooseRegular [{ id := 0, bytes := 900000, additionalTable := true }] == .long)
+#guard (chooseRegularIab [{ id := 0, bytes := 10 }] 7 == .extendedShort)
+#guard (chooseRegularIab [{ id := 0, bytes := 10 }, { id := 1, bytes := 1 }] 200 == .extendedLong)
+
+def lcg2 : List LcgData := [{ id := 0, bytes := 10 }, { id := 1, bytes := 20 }]
+-- Padding: exactly the size of a Short BSR -> Short Truncated; between Short and
+-- Long -> Long Truncated; enough for Long -> Long; too small -> none.
+#guard (choosePadding BsrSizes.default 16 lcg2 == some .shortTruncated)
+#guard (choosePadding BsrSizes.default 24 lcg2 == some .longTruncated)
+#guard (choosePadding BsrSizes.default 48 lcg2 == some .long)
+#guard (choosePadding BsrSizes.default 8 lcg2 == none)
+#guard (truncatedOrder [(3, 5), (1, 5), (2, 1)] == [(2, 1), (1, 5), (3, 5)])
+
+def bsrChs : List BsrLch :=
+  [{ id := 1, priority := 5, lcg := some 1 }, { id := 2, priority := 2, lcg := some 2 },
+   { id := 3, priority := 1, lcg := none }]
+def bsrCfg : BsrConfig := { periodicTicks := some 10, retxTicks := 20 }
+def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
+
+-- Data for the low-priority channel triggers a regular BSR; with no resource, an SR.
+#guard (bsr.run bsr.init [.input (.setData 1 100), .input (.evaluate false false false true)]).2
+  == [.triggerSr]
+-- With resources that accommodate the CE: a Short BSR, no SR.
+#guard (bsr.run bsr.init [.input (.setData 1 100), .input (.evaluate true true false true)]).2
+  == [.generate .short]
+-- Higher-priority data while lower-priority data is buffered: another regular BSR;
+-- lower-priority data arriving afterwards does not trigger one.
+#guard ((bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr,
+    .input (.setData 2 5)]).1.st.regular == true)
+#guard ((bsr.run bsr.init [.input (.setData 2 100), .input .pduWithBsr,
+    .input (.setData 1 5)]).1.st.regular == false)
+-- Data on a channel outside any LCG never triggers a BSR.
+#guard ((bsr.run bsr.init [.input (.setData 3 100)]).1.st.regular == false)
+-- A BSR in a MAC PDU cancels the triggers and the SR.
+#guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr]).2 == [.cancelSr]
+-- retxBSR-Timer expiry with data buffered triggers a regular BSR (20 ticks).
+#guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsr, .input (.newDataGrant)]
+    ++ List.replicate 20 .tick)).1.st.regular == true)
+
+/-! ## Pre-emptive BSR, TAR, DSR -/
+
+#guard (preemptiveBsrAction true true true == .generateCe)
+#guard (preemptiveBsrAction true false true == .triggerSr)
+#guard (tarAction true false false false == .nothing)
+#guard (tarAction true false false true == .triggerSr)
+#guard (tarTrigger false false (some 10) true 25 10 == true)
+#guard (tarTrigger false false (some 10) true 15 10 == false)
+#guard (dsrTrigger true (some 5) 10 false == true)
+#guard (dsrAction true true true true false false == .multipleEntry)
+#guard (dsrAction true true false false true false == .singleEntry)
+#guard (dsrAction true false false false false false == .triggerSr)
+
+/-! ## PHR -/
+
+def phrCfg : PhrConfig := { periodicTicks := some 100, prohibitTicks := 10, txPowerFactorChange := 3 }
+def phr := (PhrMachine phrCfg).toMachine .canonical
+-- The first UL resource starts the periodic timer; a configuration triggers a PHR.
+#guard (phr.run phr.init [.input (.event .configured), .input (.ulResources true false false)]).2
+  == [.generate .single]
+-- Path loss change within the threshold, or during the prohibit timer: nothing.
+#guard ((phr.run phr.init [.input (.pathlossChange 3 true)]).1.st.triggered == false)
+#guard ((phr.run phr.init [.input (.pathlossChange 4 true)]).1.st.triggered == true)
+#guard ((phr.run phr.init [.input (.event .configured), .input (.ulResources true false false),
+    .input (.pathlossChange 4 true)]).1.st.triggered == false)
+-- After 10 ticks (prohibit expired) it triggers.
+#guard ((phr.run phr.init ([.input (.event .configured), .input (.ulResources true false false)]
+    ++ List.replicate 10 .tick ++ [.input (.pathlossChange 4 true)])).1.st.triggered == true)
+#guard (phrFormat { phrCfg with multiplePhr := true, assumedPusch := true } false false
+  == .multipleAssumedPusch)
+#guard (phrFormat { phrCfg with twoPhrMode := true } true false == .enhancedSingleStx2p)
+
+/-! ## DRX -/
+
+def drxCfg : DrxConfig :=
+  { onDurationTicks := 4, inactivityTicks := 3, retxDlTicks := 2, retxUlTicks := 2,
+    rttDlTicks := 2, rttUlTicks := 2, longCycle := 40, startOffset := 5,
+    shortCycle := some 10, shortCycleTimerCycles := 2 }
+def drx := (DrxMachine drxCfg).toMachine .canonical
+
+#guard (longStart 40 5 0 5 == true) && (longStart 40 5 0 45 == true) && (longStart 40 5 0 6 == false)
+#guard (longStart 40 5 1 5 == false) && (longStart 40 5 1 0 == false)
+#guard (shortStart 10 25 0 5 == true) && (shortStart 10 25 1 5 == true) && (shortStart 10 25 0 4 == false)
+-- Non-integer long cycle 2.5 ms = 5/2, offset 0: starts at subframes 0, 2.5, 5, ...
+#guard (longStartNonInt 5 2 0 0 0 0 == true) && (longStartNonInt 5 2 0 0 0 5 == true)
+#guard (longStartNonInt 5 2 0 0 0 1 == false)
+#guard (initSfnCounter true 100 == 1) && (initSfnCounter true 600 == 0)
+
+-- On-duration at the cycle start; it ends after 4 ms.
+#guard (drx.run drx.init [.input (.subframe 0 5 true)]).2 == [.onDurationStarted]
+#guard (activeTime (drx.run drx.init [.input (.subframe 0 5 true)]).1.timers {} == true)
+#guard (activeTime (drx.run drx.init ([.input (.subframe 0 5 true)] ++ List.replicate 4 .tick)).1.timers {}
+  == false)
+-- A new transmission starts the inactivity timer (3 ms); at its expiry the short cycle starts.
+#guard (activeTime (drx.run drx.init ([.input .newTx] ++ List.replicate 2 .tick)).1.timers {} == true)
+#guard ((drx.run drx.init ([.input .newTx] ++ List.replicate 3 .tick)).2 == [.useShortCycle])
+#guard ((drx.run drx.init ([.input .newTx] ++ List.replicate 3 .tick)).1.st.cycle == .short)
+-- Short cycle timer: 2 cycles x 10 ms; then the long cycle.
+#guard ((drx.run drx.init ([.input .newTx] ++ List.replicate 23 .tick)).1.st.cycle == .long)
+-- DL transmission, decoding failure: RTT timer (2), then retransmission timer (2) in Active Time.
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 false), .tick]).1.timers {}
+  == false)
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 false), .tick,
+    .tick]).1.timers {} == true)
+-- Decoded successfully: no retransmission timer.
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 true), .tick,
+    .tick]).1.timers {} == false)
+-- DRX Command MAC CE stops the on-duration timer.
+#guard (activeTime (drx.run drx.init [.input (.subframe 0 5 true), .input .drxCommand]).1.timers {}
+  == false)
+
+/-! ## Configured grants and SPS -/
+
+def p30 : FrameParams := { slotsPerFrame := 20 }
+-- DL SPS, 20 ms period, 30 kHz SCS: the 1st assignment is 40 slots after the start.
+#guard (dlSpsSlot p30 100 3 20 0 == 20 * 100 + 3) && (dlSpsSlot p30 100 3 20 1 == 20 * 100 + 43)
+-- Wrap-around at 1024 frames.
+#guard (dlSpsSlot p30 1023 19 20 1 == 39)
+#guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 0 == 4 * 14 + 2)
+#guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 3 == 4 * 14 + 2 + 420)
+#guard (type2Symbol { slotsPerFrame := 10 } 8 1 3 280 2 == 8 * 140 + 14 + 3 + 560)
+#guard (multiPuschSymbol { slotsPerFrame := 10 } 100 3 == 128)
+#guard (periodicitySL 10240 20 == 20) && (periodicitySL 10240 7 == 7) && (periodicitySL 5000 20 == 10)
+#guard (cgAvailable true true false false == false) && (cgAvailable true false true true == true)
+#guard (cgAvailable false false true false == false)
+-- SSB selection for CG-SDT.
+def ssbs : List SsbCand := [{ idx := 1, rsrp := 10 }, { idx := 2, rsrp := 50 }, { idx := 3, rsrp := 60 }]
+#guard (sdtSelect 40 ssbs .initial == some 2)
+#guard (sdtSelect 40 ssbs (.retx 1) == some 1) && (sdtSelect 40 ssbs (.retx 9) == none)
+#guard (sdtSelect 40 ssbs (.subsequent 3 60) == some 3) && (sdtSelect 40 ssbs (.subsequent 1 10) == some 2)
+#guard (sdtFallbackRa 99 ssbs true true == true) && (sdtFallbackRa 40 ssbs true true == false)
+#guard (ltmValid 4 4 7 == true) && (ltmValid 7 4 7 == true) && (ltmValid 5 4 7 == false)
+
+def cg := CgMachine
+-- Type 2: activation triggers a confirmation, generated with the next UL resources;
+-- deactivation clears the grant once its confirmation is transmitted.
+#guard (cg.run cg.init [.activateType2, .ulResources false]).2 == [.generateConfirmation false]
+#guard (cg.run cg.init [.activateType2, .ulResources true, .ulResources true]).2
+  == [.generateConfirmation true]
+#guard (cg.run cg.init [.activateType2, .ulResources false, .deactivateType2, .ulResources false,
+    .confirmationTransmitted]).2 == [.generateConfirmation false, .generateConfirmation false, .grantCleared]
+#guard ((cg.run cg.init [.activateType2, .release]).1 == {})
+
+/-! ## UL HARQ entity -/
+
+def hcfg : UlHarqConfig :=
+  { configuredGrantTimer := some 5, cgRetransmissionTimer := some 3, cgProcess := fun h => h = 2 }
+def harq := (UlHarqMachine hcfg).toMachine .canonical
+def gC (ndi : Bool) : UlGrantIn := { addr := .cRnti, harq := 1, ndi := ndi, muxPdu := true }
+
+-- First C-RNTI grant on an empty buffer: new transmission; same NDI: retransmission;
+-- toggled NDI: new transmission again.
+#guard (harq.run harq.init [.input (.grant (gC false) false)]).2 == [.newTx 1 .muxAssembly]
+#guard (harq.run harq.init [.input (.grant (gC false) false), .input (.grant (gC false) false)]).2
+  == [.newTx 1 .muxAssembly, .retx 1]
+#guard (harq.run harq.init [.input (.grant (gC false) false), .input (.grant (gC true) false)]).2
+  == [.newTx 1 .muxAssembly, .newTx 1 .muxAssembly]
+-- A grant in a RAR is always new and takes the PDU from the Msg3 buffer.
+#guard (harq.run harq.init [.input (.grant { addr := .rar, harq := 0, msg3Pdu := true } false)]).2
+  == [.newTx 0 .msg3Buffer]
+-- No PDU from Multiplexing and Assembly: the buffer is flushed.
+#guard (harq.run harq.init [.input (.grant { gC false with muxPdu := false } false)]).2 == [.flush 1]
+-- The NDI of a Temporary C-RNTI grant is ignored (still new transmission only on empty buffer).
+#guard (ndiToggled { gC true with addr := .tempCRnti } false == false)
+-- Configured grant transmission starts configuredGrantTimer (5) and cg-RetransmissionTimer (3);
+-- an LBT failure starts neither and marks the process pending.
+def gCg : UlGrantIn := { addr := .configured, harq := 4, ndi := true, muxPdu := true }
+#guard ((harq.run harq.init [.input (.grant gCg false), .input (.transmitted 4 false)]).1.timers.remaining
+    (.configuredGrant 4) == some 5)
+#guard ((harq.run harq.init [.input (.grant gCg false), .input (.transmitted 4 false)]).1.timers.remaining
+    (.cgRetransmission 4) == some 3)
+#guard ((harq.run harq.init [.input (.grant gCg false), .input (.transmitted 4 true)]).1.timers.remaining
+    (.configuredGrant 4) == none)
+#guard ((harq.run harq.init [.input (.grant gCg false), .input (.transmitted 4 true)]).1.st.harq.procs 4).pending
+-- Acknowledgement stops configuredGrantTimer.
+#guard ((harq.run harq.init [.input (.grant gCg false), .input (.transmitted 4 false),
+    .input (.feedback 4 true)]).1.timers.remaining (.configuredGrant 4) == none)
+-- HARQ process IDs of a configured grant: period 10 symbols... 4 processes.
+#guard (cgHarqProcessId { periodicity := 140, nrofHarqProcesses := 4 } 0 0 == 0)
+#guard (cgHarqProcessId { periodicity := 140, nrofHarqProcesses := 4 } 140 0 == 1)
+#guard (cgHarqProcessId { periodicity := 140, nrofHarqProcesses := 4 } 700 0 == 1)
+#guard (cgHarqProcessId { periodicity := 140, nrofHarqProcesses := 4, offset2 := some 8 } 280 0 == 10)
+#guard (cgHarqProcessId { periodicity := 140, nrofHarqProcesses := 8, multiPusch := some 2 } 140 1 == 3)
+#guard (currentSymbol 10 14 2 3 4 == 2 * 140 + 3 * 14 + 4)
+-- Prioritization.
+#guard (prioritizedGrant .rar false false false == true)
+#guard (prioritizedGrant .configured true false true == false)
+#guard (grantPriority [5, 3, 8] == some 3)
+#guard (grantPriorityBetter (some 3) none == true)
+
+end FiveGLean.TS38321.Tests
