@@ -33,9 +33,9 @@ namespace FiveGLean.TS38321
 
 open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.Spec
 
-/-- Link direction of a MAC PDU. -/
+/-- Link direction of a MAC PDU: DL-SCH, UL-SCH or SL-SCH. -/
 inductive Direction where
-  | dl | ul
+  | dl | ul | sl
   deriving Repr, DecidableEq, Inhabited
 
 /-- The LCID part of a subheader: a 6-bit LCID, the LCID 34 with a one-octet
@@ -75,12 +75,15 @@ def lenClass (dir : Direction) : LcidField → LenClass
           | some k => .fixed k
           | none => if 35 ≤ n then (match (CeKind.ofUlLcid (UlLcid.ofCode n)).bind CeKind.fixedSize with
               | some k => .fixed k | none => .explicit) else .explicit
+      | .sl => if 39 ≤ n then (match (CeKind.ofSlLcid (SlLcid.ofCode n)).bind CeKind.fixedSize with
+              | some k => .fixed k | none => .explicit) else .explicit
   | .elcid1 e =>
     match dir with
     | .dl => match (CeKind.ofDlElcid (DlElcid.ofCode e)).bind CeKind.fixedSize with
       | some k => .fixed k | none => .explicit
     | .ul => match (CeKind.ofUlElcid (UlElcid.ofCode e)).bind CeKind.fixedSize with
       | some k => .fixed k | none => .explicit
+    | .sl => .explicit
   | .elcid2 _ => .explicit
   | .lx n => .fixed (if n % 2 = 0 then 6 else 8)
 
@@ -383,10 +386,13 @@ def kindOf (dir : Direction) : LcidField → SubKind
                else if (CeKind.ofDlLcid (DlLcid.ofCode n)).isSome then .ce else .other
       | .ul => if n = 0 ∨ (1 ≤ n ∧ n ≤ 32) ∨ n = 35 ∨ n = 36 ∨ n = 52 then .sdu
                else if (CeKind.ofUlLcid (UlLcid.ofCode n)).isSome then .ce else .other
+      | .sl => if n ≤ 52 then .sdu
+               else if (CeKind.ofSlLcid (SlLcid.ofCode n)).isSome then .ce else .other
   | .elcid1 e =>
     match dir with
     | .dl => if (CeKind.ofDlElcid (DlElcid.ofCode e)).isSome then .ce else .other
     | .ul => if (CeKind.ofUlElcid (UlElcid.ofCode e)).isSome then .ce else .other
+    | .sl => .other
   | .elcid2 _ => .sdu
   | .lx _ => .sdu
 
@@ -407,7 +413,7 @@ CE(s) is placed after all the MAC subPDU(s) with MAC SDU and before the MAC
 subPDU with padding"; at most one padding subPDU, at the end. -/
 def Ordered (dir : Direction) (ss : List SubPdu) : Prop :=
   let ks := ss.map (fun s => kindOf dir s.lcid)
-  let rank := match dir with | .dl => rankDl | .ul => rankUl
+  let rank := match dir with | .dl => rankDl | .ul => rankUl | .sl => rankUl
   ks.Pairwise (fun a b => rank a ≤ rank b) ∧ ks.count .padding ≤ 1
 
 instance (dir : Direction) (ss : List SubPdu) : Decidable (Ordered dir ss) := by
