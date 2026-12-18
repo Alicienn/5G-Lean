@@ -11,6 +11,8 @@ import FiveGLean.Crypto.ZucTests
 import FiveGLean.Crypto.Keccak
 import FiveGLean.Crypto.Tuak
 import FiveGLean.Crypto.TuakTests
+import FiveGLean.Crypto.Milenage
+import FiveGLean.Crypto.MilenageTests
 import FiveGLean.ASN1.Schema
 import FiveGLean.ASN1.Bits
 import FiveGLean.ASN1.PER
