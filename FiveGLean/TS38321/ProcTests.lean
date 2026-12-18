@@ -585,8 +585,9 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 #guard !(taRun [.input (.ltmCandidateTac 3 false false 9), .input (.cltmConfigReleased 3)]).1.timers.isRunning
   (.ltmTimeAlignmentTimer 3 false)
 -- Uplink restrictions.
-#guard !ulAllowedAnyCell [false] false false false
-#guard ulAllowedAnyCell [false] false false true
+#guard !ulAllowedAnyCell [false] false false false true
+#guard ulAllowedAnyCell [false] false false true true
+#guard !ulAllowedAnyCell [false] false false true false
 #guard !ulAllowedCgSdt true false false false
 #guard !ulAllowedByTci [true, false] false
 #guard !ueInitiatedReportIndicationAllowed false
@@ -612,8 +613,158 @@ def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.s
 -- SCell CSI logging and sidelink reset.
 #guard (activate { csiLogging := true } {} true false false).2.2.contains .csiLogging
 #guard !(activate {} {} true false false).2.2.contains .csiLogging
-#guard slResetActions.length == 12
+#guard (slResetActions 7).length == 12
+#guard (slResetActions 7).all (·.conn == 7)
+-- A scheduling request associated with connections 7 and 8 is not cancelled by the reset
+-- of connection 7 ("only associated to"), a CSI reporting associated with both is.
+#guard !({ action := .cancelSchedulingRequest, conn := 7 } : SlResetStep).applies [7, 8]
+#guard ({ action := .cancelSchedulingRequest, conn := 7 } : SlResetStep).applies [7]
+#guard ({ action := .cancelSlCsiReporting, conn := 7 } : SlResetStep).applies [7, 8]
+#guard !({ action := .cancelSlCsiReporting, conn := 7 } : SlResetStep).applies [8]
 -- Unconfigured BFR ignores beam failure instances.
 #guard (bfRun { cfgBf with configured := false } [.input (.beamFailureInstance 0)]).2 == []
+
+/-! ## Pass 2 fixes: occasions, MSGA grant, windows, switching, demultiplexing -/
+
+-- The occasion is the next available one permitted by the restrictions (F2).
+def occA : PrachOcc :=
+  { time := 5, ssb := some 1, ra := { sId := 2, tId := 3 }, index := 1, cluster := 1 }
+def occB : PrachOcc := { time := 3, ssb := some 1, ra := { sId := 1, tId := 1 }, index := 2 }
+def occC : PrachOcc := { time := 1, ssb := some 9, ra := { sId := 9, tId := 9 }, index := 1 }
+def occs1 : OccFacts := { occasions := [occA, occB, occC], now := 2 }
+
+-- Earliest occasion of SSB 1 not before `now`: occB (RA-RNTI of s=1, t=1).
+#guard hasOut (runRa cfgRa [ev (.initiate .other true {} facts1 occs1)])
+  (.txPreamble 17 { sId := 1, tId := 1 } (some 16) (-100) (some 1))
+-- A mask index 1 allows only the occasion with index 1: occA.
+#guard hasOut (runRa cfgRa [ev (.initiate .other true {} facts1
+    { occs1 with mask := some (.raSsbOccasionMaskIndex, 1) })])
+  (.txPreamble 17 { sId := 2, tId := 3 } (some (raRnti 2 3 0 0)) (-100) (some 1))
+-- Without an available occasion nothing is sent; new occasions restart the selection.
+#guard (runRa cfgRa [ev (.initiate .other true {} facts1 { occasions := [occC], now := 2 })]).1.st.phase
+  == .awaitOccasion
+#guard !(runRa cfgRa [ev (.initiate .other true {} facts1 { occasions := [occC], now := 2 })]).2.any
+  (fun | .txPreamble .. => true | _ => false)
+#guard hasOut (runRa cfgRa [ev (.initiate .other true {} facts1 { occasions := [occC], now := 2 }),
+    ev (.occasions occs1)])
+  (.txPreamble 17 { sId := 1, tId := 1 } (some 16) (-100) (some 1))
+-- Occasions of `rach-ConfigAdapt` are not candidates for an SI request, are for other triggers.
+def occAdapt : PrachOcc := { occB with adapt := true }
+#guard (chooseOccasion .siRequest .first {} none (some 1) none
+    { occasions := [occAdapt], now := 2 }).isNone
+#guard (chooseOccasion .other .first {} none (some 1) none
+    { occasions := [occAdapt], now := 2 }).isSome
+-- ... and not for a set with Msg1 repetition when Msg1 repetition applies.
+#guard (chooseOccasion .other .first { applicable := true } none (some 1) none
+    { occasions := [{ occAdapt with repSet := true }], now := 2 }).isNone
+-- DAPS handover is a reconfiguration with sync (F7).
+#guard !adaptOccasionsApplicable .dapsHandover false false false
+-- A set of occasions for the repetition number of the selected set (F2).
+def repSet4 : RaSet := { id := 1, msg1Repetitions := true, msg1RepNum := some 4 }
+#guard (chooseOccasion .other .first { applicable := true, numbers := [4] } (some 4) (some 1) none
+    { occSets := [{ repNum := 4, occs := [occA, { occB with time := 7 }] },
+                  { repNum := 4, occs := [{ occB with time := 4 }, occA] },
+                  { repNum := 2, occs := [occB] }], now := 2 }).map (·.time) == some 4
+
+-- The MSGA UL grant and HARQ information are delivered (F3).
+def occs2 : OccFacts := { occasions := [{ occB with ssb := some 2 }], now := 2 }
+def msgAFacts : MsgAPuschFacts :=
+  { cbMapping := [(40, 3, { prachSlot := 3, index := 0 })], groupA := some 5, groupB := some 6 }
+#guard hasOut (runRa cfg2 [ev (.initiate .other true init2
+    { facts2 with msgAPusch := msgAFacts } occs2)])
+  (.deliverMsgAGrant { occasion := { prachSlot := 3, index := 0 }, puschConfig := some 5 })
+-- A preamble that is not mapped to a PUSCH occasion gets no grant.
+#guard !(runRa cfg2 [ev (.initiate .other true init2
+    { facts2 with msgAPusch := { msgAFacts with cbMapping := [] } } occs2)]).2.any
+  (fun | .deliverMsgAGrant _ => true | _ => false)
+-- Contention-free MSGA: the grant comes from `msgA-CFRA-PUSCH`, with no group configuration.
+def cfraPusch : MsgAPuschFacts :=
+  { cfraOccasions := [{ prachSlot := 3, index := 2 }], cfraResourceIndex := some 2 }
+def factsCfra2 : RaSelFacts := { facts2 with dedicatedSsb := some 2, msgAPusch := cfraPusch }
+#guard hasOut (runRa cfg2 [ev (.initiate .other true init2 factsCfra2 occs2)])
+  (.deliverMsgAGrant { occasion := { prachSlot := 3, index := 2 }, puschConfig := none })
+
+-- `ra-ResponseWindow` of a SIB1 request: RACH-ConfigSIB1 on a terrestrial network without
+-- repetitions only (F4, F5).
+def cfgSib : RaConfig := { cfgRa with raResponseWindowSib1 := 20 }
+#guard (runRa cfgSib ([ev (.initiate .sib1Request true {} facts1), ev .preambleTransmitted] ++
+  TimedMachine.ticks 10)).1.st.phase == .awaitMsg2
+#guard (runRa cfgSib ([ev (.initiate .sib1Request true {} { facts1 with ntn := true }),
+  ev .preambleTransmitted] ++ TimedMachine.ticks 10)).1.st.phase == .backoff
+-- The monitoring plan is output with the start of the window.
+#guard hasOut (runRa cfgSib [ev (.initiate .sib1Request true {} facts1), ev .preambleTransmitted])
+  (.monitorRaResponse (raResponseWindowPlan false false false true))
+#guard hasOut (runRa cfgRa [ev (.initiate .other true {} facts1), ev .preambleTransmitted,
+    ev (.rar { rapidMatches := true }), ev .msg3Transmitted])
+  (.monitorContentionResolution (crTimerPlan false false))
+#guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2), ev .preambleTransmitted])
+  (.monitorMsgB (msgBWindowPlan false))
+
+-- `beamFailureRecoveryTimer` starts only with `beamFailureRecoveryConfig` (F6).
+def cfgBfrT : RaConfig := { cfgRa with beamFailureRecoveryTimer := some 10 }
+#guard !hasOut (runRa cfgBfrT [ev (.initiate .spCellBfr true {} facts1)]) .startBeamFailureRecoveryTimer
+#guard hasOut (runRa { cfgBfrT with bfrParams := some (4, -90, 1) }
+  [ev (.initiate .spCellBfr true {} facts1)]) .startBeamFailureRecoveryTimer
+
+-- Msg1 repetition on a repetition-only BWP also applies with contention-free resources
+-- and no repetition number indicated (F1).
+#guard (msg1RepDecision { cfraProvided := true, msg1Only := true, bwpRepNumbers := [4] } .first).applicable
+#guard !(msg1RepDecision { cfraProvided := true, msg1Mixed := true, bwpRepNumbers := [4] } .first).applicable
+
+-- Contention-free resources are a property of the procedure (F8).
+#guard cfraProvidedOf .other {} { facts1 with dedicatedSsb := some 1 }
+#guard !cfraProvidedOf .other {} facts1
+#guard cfraProvidedOf .siRequest { siResources := true } facts1
+#guard !cfraProvidedOf (.pdcchOrder 0) {} facts1
+
+-- The RRC conditions of the CSI-ReportConfig of a TAG expiry (F10).
+#guard csiCg1ToClear [{ id := 1, tag := 2, cg1 := some 7 }] 2 == [7]
+#guard csiCg1ToClear [{ id := 1, tag := 2, cg1 := some 7 }, { id := 2, tag := 3, cg1 := some 7 }] 2 == []
+#guard csiCg1ToClear [{ id := 1, tag := 2, cg1 := some 7, modeB := false }] 2 == []
+#guard csiCg1ToClear [{ id := 1, tag := 2, cg1 := some 7 }] 1 == []
+#guard !((onTatExpiry cfgTa { timers := ⟨fun _ => none⟩, now := 0 } {} 1).2.2.contains (.clearCsiReportCg1 7))
+def cfgTaCsi : TaConfig := { cfgTa with csiReports := [{ id := 1, tag := 1, cg1 := some 7 }] }
+#guard ((onTatExpiry cfgTaCsi
+  { timers := ⟨fun _ => none⟩, now := 0 } {} 1).2.2.contains (.clearCsiReportCg1 7))
+
+-- Disassembly and demultiplexing of a DL MAC PDU (F12): LCID 1 SDU, an unknown
+-- LCID 5 SDU (not configured), the reserved LCID 40 then another SDU, padding.
+def dlCfg : DlDemuxCfg := { configured := fun n => n == 1 || n == 3 }
+def sdu (n : Nat) (p : List UInt8) : SubPdu := { lcid := .lcid n, payload := p }
+#guard disassembleDlPdu dlCfg (encodePdu .dl [sdu 1 [1, 2], sdu 3 [9], { lcid := .lcid 63, payload := [0] }])
+  == .ok [.sdu 1 [1, 2], .sdu 3 [9], .padding]
+#guard disassembleDlPdu dlCfg (encodePdu .dl [sdu 1 [1], sdu 5 [2], sdu 3 [3]])
+  == .ok [.sdu 1 [1], .sdu 3 [3]]
+#guard disassembleDlPdu dlCfg (encodePdu .dl [sdu 1 [1], sdu 41 [2], sdu 3 [3]])
+  == .ok [.sdu 1 [1]]
+#guard (disassembleDlPdu dlCfg [0x21]).isOk == false
+#guard disassembleDlPdu { dlCfg with suspended := fun n => n == 3 } (encodePdu .dl [sdu 3 [1], sdu 1 [1]])
+  == .ok [.sdu 1 [1]]
+-- A MSGB PDU: the RAR subPDUs, then the demultiplexed SDUs.
+#guard disassembleMsgbPdu dlCfg (encodeMsgb { subs := [.backoff 3], tail := [sdu 1 [4]] })
+  == .ok { rars := [.backoff 3], rest := [.sdu 1 [4]] }
+-- SL-SCH: the reading of AMB-9621.
+#guard slDisassembleKeepWith true false [.notConfigured] == [true]
+#guard slDisassembleKeepWith true true [.notConfigured] == [false]
+#guard slDisassembleKeepWith false false [.notConfigured] == [false]
+
+-- The RA preamble or MSGA exception covers the SpCell only (F11), SCell feedback (F15).
+#guard !harqFeedbackSuppressedByInterruption true true
+#guard !harqFeedbackSuppressedByInterruption false false
+#guard harqFeedbackSuppressedByInterruption false true
+
+-- The LBT actions of an active BWP are separate (F16).
+#guard (bwpBehavior .active true true true false true).lbtTimerStopped
+#guard (bwpBehavior .active true true true false true).lbtCounterReset
+#guard !(bwpBehavior .active true true true false false).lbtCounterReset
+
+-- BFR configured per BFD-RS set (F20): set 1 unconfigured ignores its instances, set 0 counts.
+#guard (bfRun { cfgBf with twoSets := true, configured1 := false } [.input (.beamFailureInstance 1)]).2 == []
+#guard (bfRun { cfgBf with twoSets := true, configured1 := false, beamFailureInstanceMaxCount := 1 }
+  [.input (.beamFailureInstance 0)]).2 == [.triggerBfr 0]
+-- Cleanup events are handled even when unconfigured.
+#guard (bfRun { cfgBf with configured := false } [.input .scellDeactivated]).2 ==
+  [.recoverySuccessful none, .cancelBfr none]
+
 
 end FiveGLean.TS38321.Tests
