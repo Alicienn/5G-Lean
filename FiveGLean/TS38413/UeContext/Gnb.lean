@@ -271,12 +271,15 @@ def releaseDoneStep (s : GnbState) (extra : List NgIE) : GRes :=
   | _, _ => (s, [], [.inr (.notApplicable "release complete")])
 
 /-- Expiry of `TNGRELOCOverall` before a UE Context Release procedure was
-initiated: the node requests the release of the UE context (clause 8.3.3.4). -/
+initiated: the node requests the release of the UE context (clause 8.3.3.4).
+The reading is the parameter `relocExpiryReading` (AMB-6401): `requestIfNone` sends no second
+request while one is unanswered, `requestAlways` only stays silent after a UE CONTEXT RELEASE
+COMMAND. -/
 @[req "REQ-38413-8.3.3.4-001" "REQ-38413-8.3.2.2-001"]
-def relocExpiry (s : GnbState) : GRes :=
+def relocExpiry (cfg : GnbCfg) (s : GnbState) : GRes :=
   match s.amfId, s.ranId with
   | some a, some r =>
-    if s.relReq || s.relCmd then (s, [], [])
+    if s.relCmd || (cfg.relocExpiryReading == .requestIfNone && s.relReq) then (s, [], [])
     else ({ s with relReq := true }, [], [.inl (releaseRequest a r [] causeNgRelocOverallExpiry false)])
   | _, _ => (s, [], [])
 
@@ -376,7 +379,7 @@ def recvCei (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
       (s, [], [.inr (.procedureFailed .connectionEstablishmentIndication cfg.nssaiCause)])
     else
       let c0 := s.ctx.getD {}
-      let (st, effs) := applyRules cfg.params connEstRules m c0.store
+      let (st, effs) := applyRules cfg.params (connEstRulesFor cfg.rangingCei) m c0.store
       let (st2, ceEffs) := applyCeModeB cfg m st
       let capNeeded := !(m.has idUERadioCapability) && !(m.has idUERadioCapabilityID) &&
         cfg.params.supports (nodeK "ue-radio-capability-request")
@@ -470,6 +473,13 @@ def recvSuspendFail (s : GnbState) (m : NgMsg) : GRes :=
      [.inr (.refused .ueContextSuspend (((m.find? idCause).bind Val.toCause?).getD (.radioNetwork 0)))])
   else (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
 
+/-- The PDU sessions the node admits on resume (AMB-6402). `flowLevel`: those of `adm.admit`;
+`sessionLevel`: those of `adm.admit` none of whose QoS flows failed. -/
+@[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002"]
+def resumeAdmits (cfg : GnbCfg) (adm : ResumeAdmission) (i : Nat) : Bool :=
+  adm.admit.contains i &&
+    !(cfg.qosResume == .sessionLevel && adm.qosFailed.any fun q => q.1 == i && !q.2.1.isEmpty)
+
 /-- The UE CONTEXT RESUME REQUEST. The suspended PDU sessions held in the UE context
 (`UeCtx.pdus`) are split by the admission decision of the node (`ResumeAdmission`):
 those it cannot admit are indicated, with a cause, in the `PDU Session Resource
@@ -480,14 +490,16 @@ admit (8.3.12.2-002). The node releases the resources of each PDU session and Qo
 flow failed to resume (8.3.12.2-006). The two lists are always the ones derived
 from the decision: the `extra` IEs never carry them. -/
 @[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002" "REQ-38413-8.3.12.2-006"]
-def resumeStep (s : GnbState) (cause : Val) (adm : ResumeAdmission) (extra : List NgIE) : GRes :=
+def resumeStep (cfg : GnbCfg) (s : GnbState) (cause : Val) (adm : ResumeAdmission)
+    (extra : List NgIE) : GRes :=
   match s.ctx, s.amfId, s.ranId with
   | some c, some a, some r =>
     if s.suspendReq || s.resumeReq || !c.suspended || s.relCmd then
       (s, [], [.inr (.notApplicable "resume")])
     else
-      let admitted := c.pdus.filter fun i => adm.admit.contains i
-      let failed := c.pdus.filter fun i => !adm.admit.contains i
+      let canAdmit := resumeAdmits cfg adm
+      let admitted := c.pdus.filter canAdmit
+      let failed := c.pdus.filter fun i => !canAdmit i
       let resumeList := admitted.map fun i =>
         (i, ((adm.qosFailed.find? (·.1 == i)).map (·.2.2)).getD [])
       let qosRel := adm.qosFailed.filter fun q => admitted.contains q.1 && !q.2.1.isEmpty
@@ -605,7 +617,7 @@ def gnbEnvStep (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) : GnbEnv → GRes
   | .ueReturned => ueReturnedStep tc s
   | .ueRadioCap cap fp => ueRadioCapStep s cap fp
   | .suspend x => suspendStep s x
-  | .resume c adm x => resumeStep s c adm x
+  | .resume c adm x => resumeStep cfg s c adm x
   | .mtComm a pl p => mtStep s a pl p
   | .ranCpReloc ran a b c d => ranCpRelocStep s ran a b c d
   | .retrieveUeInfo st => retrieveUeInfoStep s st

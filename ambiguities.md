@@ -2601,3 +2601,34 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the receivers do not accept the frame (counter unchanged) and apply a policy supplied as a parameter. The decoders reject truncated frames and frames of the wrong PDU type; they do not check value ranges (the ranges are a sender obligation) nor the n * 4 - 2 length.
 - **Alternatives**: reject out-of-range values.
 - **Affected Lean declarations**: `FiveGLean.TS38415.dlReceiver`, `FiveGLean.TS38415.ulReceiver`, `FiveGLean.TS38415.setReceiver`
+
+## TS 38.413 clause 8.3 (UE context management): readings implemented both ways (J6)
+
+### AMB-6401: UE context release when TNGRELOCOverall expires
+- **TS / clause**: TS 38.413, clauses 8.3.3.4 and 8.3.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "If the UE Context Release procedure is not initiated towards the NG-RAN node before the expiry of the timer TNGRELOCOverall, the NG-RAN node shall request the AMF to release the UE context." The UE Context Release procedure (8.3.3) is initiated by the AMF; the node's own UE CONTEXT RELEASE REQUEST (8.3.2) is not "initiated towards" the node. The text does not say whether an earlier request of the node, not yet answered, already counts.
+- **Interpretation chosen**: both are implemented; the parameter `GnbCfg.relocExpiryReading` selects. Default `requestIfNone`: an unanswered request of the node suppresses a second one at the expiry. Both readings stay silent after a UE CONTEXT RELEASE COMMAND and send at most one UE CONTEXT RELEASE REQUEST (cause "TNGRELOCOverall Expiry") per expiry (`relocExpiry_safe`).
+- **Alternatives**: `requestAlways`: only the command suppresses the request.
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.relocExpiry`, `FiveGLean.TS38413.UeContext.ExpiryReading`
+### AMB-6402: QoS flow level admission of a UE CONTEXT RESUME REQUEST
+- **TS / clause**: TS 38.413, clause 8.3.12.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "If the NG-RAN node is not able to admit any suspended PDU sessions, ... PDU Session Resource Failed to Resume List" and "If the NG-RAN node is not able to admit certain QoS flows for a PDU session, ... QoS Flow Failed to Resume List ... for that PDU session"; "release resources for each PDU session or QoS flow failed to resume". It is not said whether a PDU session some of whose QoS flows cannot be admitted is still an admitted PDU session (flow level reporting) or a failed one.
+- **Interpretation chosen**: both are implemented; `GnbCfg.qosResume` selects. Default `flowLevel`: the PDU session is admitted, the failed flows are reported in its `UE Context Resume Request Transfer` and released as QoS flows.
+- **Alternatives**: `sessionLevel`: the PDU session is reported in the `PDU Session Resource Failed to Resume List` and released as a whole. For every value the kept and released PDU sessions partition the suspended PDU sessions (`resumeStep_partition`).
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.resumeAdmits`, `FiveGLean.TS38413.UeContext.resumeStep`, `FiveGLean.TS38413.UeContext.QosResumeReading`
+### AMB-6403: Ranging and Sidelink Positioning Service Information in the CONNECTION ESTABLISHMENT INDICATION clause
+- **TS / clause**: TS 38.413, clause 8.3.6.2 (REQ-38413-8.3.6.2-007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The sentence says "If the Ranging and Sidelink Positioning Service Information IE is contained in the HANDOVER REQUEST message" in the clause of the CONNECTION ESTABLISHMENT INDICATION, whose other sentences all speak of that message.
+- **Interpretation chosen**: both are implemented; `GnbCfg.rangingCei` selects. Default `asWritten`: the sentence is about the HANDOVER REQUEST, which the handover group handles; a CONNECTION ESTABLISHMENT INDICATION carrying the IE triggers nothing.
+- **Alternatives**: `ceiIe`: editorial slip; the node, if it supports the IE, stores and takes it into account.
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.connEstRulesFor`, `FiveGLean.TS38413.UeContext.recvCei`, `FiveGLean.TS38413.UeContext.RangingReading`
+### AMB-6404: Old or New AMF UE NGAP ID in the UE CONTEXT MODIFICATION FAILURE
+- **TS / clause**: TS 38.413, clause 8.3.4.3 (REQ-38413-8.3.4.3-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "the NG-RAN node may use the received New AMF UE NGAP ID IE or Old AMF UE NGAP ID IE in the UE CONTEXT MODIFICATION FAILURE message".
+- **Interpretation chosen**: a parameter, `GnbCfg.failureUsesOldAmfId`; default `false` (New). Recorded here with AMB-6401 to AMB-6403; the composition theorems cover both values.
+- **Alternatives**: `true` (Old).
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.modResultStep`
