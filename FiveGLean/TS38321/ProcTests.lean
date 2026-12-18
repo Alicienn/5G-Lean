@@ -535,4 +535,85 @@ def cfgPs : BfrConfig := { cfgBf with kind := .pscellWithDeactivatedScg }
 -- The reconfiguration only resets the counter (no timer command).
 #guard (bfRun cfgBf [bfi, .input (.reconfigured 0)]).1.timers.isRunning (.beamFailureDetectionTimer 0)
 
+/-! ## Second pass: repetition, resource sets, LTM, CLTM, restrictions -/
+
+-- Msg3 repetition: below the threshold with both kinds of sets, or only sets with it.
+#guard msg3RepApplicable { rsrp := -110, msg3Both := true, rsrpThresholdMsg3 := some (-100) }
+#guard !msg3RepApplicable { rsrp := -90, msg3Both := true, rsrpThresholdMsg3 := some (-100) }
+#guard msg3RepApplicable { msg3Only := true }
+-- Msg1 repetition: the number of the LTM Cell Switch Command MAC CE, then the thresholds.
+#guard (msg1RepDecision { ltmCeCfra := true, ltmCeRepNum := 4 } .first).numbers == [4]
+def repF1 : RepFacts :=
+  { msg1Mixed := true, rsrp := -120, bwpRepNumbers := [2, 4, 8],
+    rsrpThr := { n4 := some (-110), n2 := some (-100) } }
+def repF2 : RepFacts :=
+  { msg1Mixed := true, rsrp := -80, bwpRepNumbers := [2, 4, 8], rsrpThr := { n4 := some (-110) } }
+#guard (msg1RepDecision repF1 .first).numbers == [4, 2]
+#guard !(msg1RepDecision repF2 .first).applicable
+-- RO type switching only without contention-free resources and at preambleTransMaxRO-Type + 1.
+def setFirst : RaSet := { id := 1, featureCombination := some 0, roTypes := [.first] }
+def setSecond : RaSet := { id := 2, featureCombination := some 0, roTypes := [.second] }
+#guard (roSwitch (some 2) 3 .first false setFirst [setFirst, setSecond] false).map (·.newRo) == some .second
+#guard (roSwitch (some 2) 2 .first false setFirst [setFirst, setSecond] false).isNone
+#guard (roSwitch (some 2) 3 .first true setFirst [setFirst, setSecond] false).isNone
+-- NTN: the contention resolution timer starts after the round trip time.
+#guard (crTimerPlan false true).delayMs 20 == 20
+#guard (crTimerPlan false false).delayMs 20 == 0
+#guard (crTimerPlan true false).afterAllRepetitions
+-- A PDCCH order for an LTM candidate cell completes the procedure after the preamble.
+#guard isDone (runRa cfgRa [ev (.initiate (.ltmCandidatePdcchOrder false) true {} facts1)]) true
+-- DAPS handover and LTM cell switch completion are indicated to the upper layers.
+#guard (complete { trig := .dapsHandover } true).2.2.contains .dapsHandoverSuccess
+#guard (complete { trig := .ltmCellSwitch } true).2.2.contains .ltmCellSwitchSuccess
+#guard !(complete { trig := .ltmCellSwitch } false).2.2.contains .ltmCellSwitchSuccess
+-- eRedCap UE: a PDSCH that is too wide fails the contention resolution.
+#guard crDecide .other false true { addressedToTempCRnti := true, pdschTooWide := true } == .failure
+-- fallbackRAR: the window stop is a choice.
+#guard cfgRa.stopMsgBWindowOnFallback
+
+-- LTM cell switch: TA applied unless FFF; with FFF only when measured.
+#guard (taRun [.input (.ltmCellSwitchCe 5 false false)]).2.contains (.applyTimingAdvance 0 5)
+#guard (taRun [.input (.ltmCellSwitchCe 0xFFF true true)]).2.contains (.applyMeasuredTimingAdvance 0)
+#guard (taRun [.input (.ltmCellSwitchCe 0xFFF true false)]).2 == []
+-- CLTM candidate cell: the stored TA value is applied with the remaining time of the timer.
+#guard (taRun [.input (.ltmCandidateTac 3 false false 9), .input (.cltmSwitchTriggered 3 false false false)]).2.contains
+  (.applyStoredTimingAdvance 0 9)
+#guard (taRun [.input (.ltmCandidateTac 3 false false 9), .input (.cltmSwitchTriggered 3 false false false)]).1.timers.isRunning
+  (.timeAlignmentTimer 0)
+#guard !(taRun [.input (.cltmSwitchTriggered 3 false false false)]).1.timers.isRunning (.timeAlignmentTimer 0)
+#guard (taRun [.input (.cltmSwitchTriggered 3 false false true)]).2.contains (.applyMeasuredTimingAdvance 0)
+#guard !(taRun [.input (.ltmCandidateTac 3 false false 9), .input (.cltmConfigReleased 3)]).1.timers.isRunning
+  (.ltmTimeAlignmentTimer 3 false)
+-- Uplink restrictions.
+#guard !ulAllowedAnyCell [false] false false false
+#guard ulAllowedAnyCell [false] false false true
+#guard !ulAllowedCgSdt true false false false
+#guard !ulAllowedByTci [true, false] false
+#guard !ueInitiatedReportIndicationAllowed false
+
+-- Broadcast assignments: reading is a choice.
+#guard onBroadcastAssignment .bcch true true 1 2 == [.dedicatedBroadcastHarq 1 2]
+#guard onBroadcastAssignment .bcch false true 1 2 == []
+#guard onBroadcastAssignment .mtch true true 1 2 == [.presenceAndHarqInfo 1]
+-- SL-SCH disassembly: unicast reserved LCID drops the rest; broadcast drops one subPDU.
+#guard slDisassembleKeep true [.ok, .reserved, .ok] == [true, false, false]
+#guard slDisassembleKeep false [.ok, .reserved, .ok] == [true, false, true]
+#guard slDisassembleKeep false [.notConfigured, .ok] == [false, true]
+-- BWP: RedCap idle random access, dormant CSI logging, configuration.
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false false == some (1, 1)
+#guard redCapIdleRaBwps 0 0 (some 1) (some 1) false true == some (1, 0)
+#guard redCapIdleRaBwps 0 0 none none true false == none
+#guard (bwpBehavior .active true true true true true).csiLogging
+#guard !(bwpBehavior .dormant true true true true true).csiLogging
+#guard !uiReportIndicationAllowed [true, true]
+#guard uiReportIndicationAllowed [true, false]
+#guard ({ bwps := [0, 1], dormant := some 1 } : BwpConfig).wellFormed 4
+#guard !({ bwps := [0, 1], dormant := some 2 } : BwpConfig).wellFormed 4
+-- SCell CSI logging and sidelink reset.
+#guard (activate { csiLogging := true } {} true false false).2.2.contains .csiLogging
+#guard !(activate {} {} true false false).2.2.contains .csiLogging
+#guard slResetActions.length == 12
+-- Unconfigured BFR ignores beam failure instances.
+#guard (bfRun { cfgBf with configured := false } [.input (.beamFailureInstance 0)]).2 == []
+
 end FiveGLean.TS38321.Tests

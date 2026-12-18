@@ -626,6 +626,35 @@ def onCrPdcch (cfg : RaConfig) (s : RaState) (p : CrPdcchInfo) : RaStep :=
     (r.1, stopT ++ r.2.1, [.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3] ++ r.2.2)
   | .pending => (s, [], [])
 
+/-- LBT failure indication for the last preamble / MSGA transmission (clauses 5.1.3 and
+5.1.3a): the MSGA payload transmission is cancelled for 2-step RA; with
+`lbt-FailureRecoveryConfig` resource selection is performed again (for 2-step RA type
+by clause 5.1.2a), else the failure is counted. -/
+@[req "REQ-38321-5.1.3-011" "REQ-38321-5.1.3-016" "REQ-38321-5.1.3-028"
+  "REQ-38321-5.1.3-029" "REQ-38321-5.1.3-039"]
+def onLbtFailure (cfg : RaConfig) (s : RaState) : RaStep :=
+  let s1 := { s with lastLbtFailure := true }
+  let cancel := if s.v.raType == .twoStep then [RaOutput.cancelMsgAPayload] else []
+  if cfg.lbtFailureRecovery then
+    let r := startSelection cfg s1
+    (r.1, r.2.1, cancel ++ r.2.2)
+  else
+    let r := onFailure cfg s1 false false
+    (r.1, r.2.1, cancel ++ r.2.2)
+
+/-- Expiry of `ra-ContentionResolutionTimer` (clause 5.1.5): the Temporary C-RNTI is
+discarded, the Contention Resolution is not successful, the HARQ buffer of the Msg3
+MAC PDU is flushed and the failure is counted. On a non-terrestrial network a Msg3
+retransmission grant received after the timer started keeps the procedure waiting. -/
+@[req "REQ-38321-5.1.5-022" "REQ-38321-5.1.5-023" "REQ-38321-5.1.5-024"
+  "REQ-38321-5.1.5-025" "REQ-38321-5.1.5-026"]
+def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
+  if s.phase == .awaitContentionResolution && !(s.facts.ntn && s.facts.msg3RetxGrantReceived) then
+    let s1 := { s with v := { s.v with tempCRnti := none } }
+    let r := onFailure cfg s1 false true
+    (r.1, r.2.1, [.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3] ++ r.2.2)
+  else (s, [], [])
+
 /-- The handler of the Random Access entity. -/
 def raHandle (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
@@ -647,16 +676,7 @@ def raHandle (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) :
       | .twoStep => ({ s with phase := .awaitMsgB }, [.start .msgBResponseWindow cfg.msgBResponseWindow], [])
     else (s, [], [])
   | .input .lbtFailure =>
-    if s.phase == .preambleTx then
-      let s1 := { s with lastLbtFailure := true }
-      let cancel := if s.v.raType == .twoStep then [RaOutput.cancelMsgAPayload] else []
-      if cfg.lbtFailureRecovery then
-        let r := startSelection cfg s1
-        (r.1, r.2.1, cancel ++ r.2.2)
-      else
-        let r := onFailure cfg s1 false false
-        (r.1, r.2.1, cancel ++ r.2.2)
-    else (s, [], [])
+    if s.phase == .preambleTx then onLbtFailure cfg s else (s, [], [])
   | .input .suspendPowerRamping => ({ s with suspendPowerRamping := true }, [], [])
   | .input (.bfrPdcch addr) =>
     let bfrCfra := (s.sel.map (·.kind == .bfrCfra)).getD false
@@ -687,14 +707,7 @@ def raHandle (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) :
     if s.phase == .awaitMsg2 then onFailure cfg s true true else (s, [], [])
   | .expiry .msgBResponseWindow =>
     if s.phase == .awaitMsgB then onFailure cfg s false true else (s, [], [])
-  | .expiry .raContentionResolutionTimer =>
-    -- On a non-terrestrial network a Msg3 retransmission grant received after the timer
-    -- started keeps the procedure waiting (clause 5.1.5).
-    if s.phase == .awaitContentionResolution && !(s.facts.ntn && s.facts.msg3RetxGrantReceived) then
-      let s1 := { s with v := { s.v with tempCRnti := none } }
-      let r := onFailure cfg s1 false true
-      (r.1, r.2.1, [.discardTempCRnti, .contentionResolutionFailure, .flushHarqMsg3] ++ r.2.2)
-    else (s, [], [])
+  | .expiry .raContentionResolutionTimer => onCrExpiry cfg s
   | .expiry .backoffWait =>
     if s.phase == .backoff then startSelection cfg s else (s, [], [])
 
@@ -718,6 +731,6 @@ the state unchanged (except for a new `initiate`, an `abort` or new
 theorem done_stable_expiry (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) (ok : Bool)
     (h : s.phase = .done ok) (t : RaTimer) :
     raHandle cfg ctx s (.expiry t) = (s, [], []) := by
-  cases t <;> simp [raHandle, h]
+  cases t <;> simp [raHandle, onCrExpiry, h]
 
 end FiveGLean.TS38321
