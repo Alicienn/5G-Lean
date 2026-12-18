@@ -1,0 +1,494 @@
+{
+ "module": "FiveGLean/TS24501/MM",
+ "statements": [
+  {
+   "n": 1,
+   "text": "The access type shall be an enumeration with exactly two values, in order: threeGpp, nonThreeGpp.",
+   "lean_decl": "Access",
+   "constants": []
+  },
+  {
+   "n": 2,
+   "text": "The deregistered sub-state shall be an enumeration with exactly eight values, in order: normalService, limitedService, attemptingRegistration, plmnSearch, noSupi, noCellAvailable, eCallInactive, initialRegistrationNeeded.",
+   "lean_decl": "DeregSub",
+   "constants": []
+  },
+  {
+   "n": 3,
+   "text": "The registered sub-state shall be an enumeration with exactly seven values, in order: normalService, nonAllowedService, attemptingRegistrationUpdate, limitedService, plmnSearch, noCellAvailable, updateNeeded.",
+   "lean_decl": "RegSub",
+   "constants": []
+  },
+  {
+   "n": 4,
+   "text": "The UE state shall be one of: null; deregistered carrying a DeregSub; registeredInitiated; registered carrying a RegSub; deregisteredInitiated; serviceRequestInitiated.",
+   "lean_decl": "UeState",
+   "constants": []
+  },
+  {
+   "n": 5,
+   "text": "State applicability to an access (UeState.applicableTo) shall return false exactly for these six combinations: (deregistered plmnSearch, nonThreeGpp), (deregistered noCellAvailable, nonThreeGpp), (deregistered eCallInactive, nonThreeGpp), (registered plmnSearch, nonThreeGpp), (registered nonAllowedService, nonThreeGpp), (registered noCellAvailable, nonThreeGpp). It shall return true for every other combination, including every state with threeGpp.",
+   "lean_decl": "UeState.applicableTo",
+   "constants": []
+  },
+  {
+   "n": 6,
+   "text": "The UE procedure type shall be an enumeration with exactly six values, in order: initialRegistration, mobilityRegistration, periodicRegistration, serviceRequest, deregistration, eCallOrTest.",
+   "lean_decl": "UeProc",
+   "constants": []
+  },
+  {
+   "n": 7,
+   "text": "UeState.mayInitiate (state s, access a, procedure p) shall evaluate the following rules in this order, the first matching rule giving the result: (1) s = null: false for every procedure. (2) s = deregistered eCallInactive: true for eCallOrTest, false for every other procedure. (3) s = deregistered with any other sub-state: true for initialRegistration, false for every other procedure. (4) s = registered attemptingRegistrationUpdate: true for mobilityRegistration, periodicRegistration and deregistration (for both accesses), false for every other procedure (initialRegistration, serviceRequest, eCallOrTest). (5) s = registered noCellAvailable: false for every procedure. (6) s = registered with any other sub-state: periodicRegistration is true if and only if the access is threeGpp (false for nonThreeGpp); mobilityRegistration, serviceRequest and deregistration are true; initialRegistration and eCallOrTest are false. (7) s = registeredInitiated, deregisteredInitiated or serviceRequestInitiated: false for every procedure. The access argument shall influence the result only in rule (6) for periodicRegistration.",
+   "lean_decl": "UeState.mayInitiate",
+   "constants": []
+  },
+  {
+   "n": 8,
+   "text": "UeState.dataAllowed shall return false only for the state registered attemptingRegistrationUpdate and true for every other state.",
+   "lean_decl": "UeState.dataAllowed",
+   "constants": []
+  },
+  {
+   "n": 9,
+   "text": "The update status shall be an enumeration with three values, in order: updated, notUpdated, roamingNotAllowed. The AMF 5GMM state shall be an enumeration with four values, in order: deregistered, commonProcedureInitiated, registered, deregisteredInitiated.",
+   "lean_decl": "UpdateStatus, AmfState",
+   "constants": []
+  },
+  {
+   "n": 10,
+   "text": "The network kind shall be either plmn, or snpn carrying two Booleans (onboarding, credentialsHolderOrEquivalent).",
+   "lean_decl": "NetKind",
+   "constants": []
+  },
+  {
+   "n": 11,
+   "text": "The counters record shall hold six natural numbers, each defaulting to 0: gprs, nonGprs, nonThreeGpp, snpnThreeGpp, snpnNonThreeGpp, snpnSpecific.",
+   "lean_decl": "Counters",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "The per-access data record shall hold: state (UeState), updateStatus, guti (optional byte string), taiList (list of byte strings), lastVisitedTai (optional byte string), and a security-context store (Store with a current and a nonCurrent optional context).",
+   "lean_decl": "AccessData",
+   "constants": []
+  },
+  {
+   "n": 13,
+   "text": "The UE MM record shall hold: tg and ntg (AccessData for threeGpp and nonThreeGpp), net (NetKind), ePlmns and eSnpns (lists of byte strings), usimValid3gpp, usimValidNon3gpp, usimValidNonEps, entryValid3gpp, entryValidNon3gpp (Booleans), counters, counterMax (Nat), registrationAttempts (Nat), serviceRequestAttempts (Nat), suci (optional byte string), forbiddenOnboarding (list of byte strings), servingNet (byte string). No default values are specified.",
+   "lean_decl": "UeMm",
+   "constants": []
+  },
+  {
+   "n": 14,
+   "text": "UeMm.acc shall return tg for threeGpp and ntg for nonThreeGpp; UeMm.setAcc shall replace tg or ntg correspondingly leaving all other fields unchanged; UeMm.modAcc shall apply a function to the selected access data and store the result. The module also proves that reading after setting the same access yields the set value, and reading the other access is unchanged.",
+   "lean_decl": "UeMm.acc, UeMm.setAcc, UeMm.modAcc, UeMm.acc_setAcc, UeMm.acc_setAcc_other",
+   "constants": []
+  },
+  {
+   "n": 15,
+   "text": "The identity type shall be an enumeration with seven values, in order: suci, guti, imei, tmsi, imeisv, macAddress, eui64.",
+   "lean_decl": "Ident.IdType",
+   "constants": []
+  },
+  {
+   "n": 16,
+   "text": "Downlink identity message: request carrying an IdType. Uplink identity message: response carrying an IdType and an optional byte string.",
+   "lean_decl": "Ident.Dl, Ident.Ul",
+   "constants": []
+  },
+  {
+   "n": 17,
+   "text": "The UE identity configuration shall hold: identity (function from IdType to optional bytes), freshSuci (function from a Nat draw index to optional bytes), and t3519 (a Nat, the number of ticks for timer t3519). UE identity state shall hold storedSuci (optional bytes) and draws (Nat). UE inputs: transmissionFailure carrying a Boolean (triggeredByRegistration). UE environment outputs: reinitiateRegistration. The initial UE state shall be storedSuci = none, draws = 0, with no initial timer commands.",
+   "lean_decl": "Ident.UeConfig, Ident.UeIdent, Ident.UeIn, Ident.UeOut, Ident.ue",
+   "constants": []
+  },
+  {
+   "n": 18,
+   "text": "On receipt of an identity request for suci, if storedSuci is some x and timer t3519 is running (in the timer context before applying commands), the UE shall respond with response(suci, some x), leave the state unchanged and issue no timer commands.",
+   "lean_decl": "Ident.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 19,
+   "text": "On receipt of an identity request for suci, if storedSuci is none, or storedSuci is some but timer t3519 is not running, the UE shall draw a fresh value: it shall evaluate cfg.freshSuci at the current draws counter. If the result is some x, the UE shall set storedSuci = some x, increment draws by 1, issue start t3519 with cfg.t3519 ticks, and respond with response(suci, some x).",
+   "lean_decl": "Ident.ueHandle.fresh",
+   "constants": []
+  },
+  {
+   "n": 20,
+   "text": "If the fresh draw evaluates to none, the UE shall increment draws by 1, leave storedSuci unchanged (a previously stored value is not cleared), issue no timer command, and respond with response(suci, none).",
+   "lean_decl": "Ident.ueHandle.fresh",
+   "constants": []
+  },
+  {
+   "n": 21,
+   "text": "On receipt of an identity request for any type other than suci, the UE shall respond with response(t, cfg.identity t) (the configured optional value), with no state change and no timer commands.",
+   "lean_decl": "Ident.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 22,
+   "text": "On a transmissionFailure input, the UE shall make no state change and issue no timer command; it shall output reinitiateRegistration if the Boolean is true and no output if it is false.",
+   "lean_decl": "Ident.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 23,
+   "text": "On expiry of timer t3519 the UE shall set storedSuci to none (draws unchanged), with no commands or outputs. Expiry of any other UE timer shall have no effect.",
+   "lean_decl": "Ident.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 24,
+   "text": "The identity-request AMF timer type shall have a single value t3570.",
+   "lean_decl": "Ident.Timer",
+   "constants": []
+  },
+  {
+   "n": 25,
+   "text": "The AMF identity state shall hold pending (optional pair of IdType and Nat retransmission count) and registrationPending (Boolean, fixed at construction and never modified). The initial state shall be pending = none, registrationPending = the given parameter. The AMF machine is parameterised by the t3570 tick value.",
+   "lean_decl": "Ident.AmfIdent, Ident.amf",
+   "constants": []
+  },
+  {
+   "n": 26,
+   "text": "AMF inputs shall be: start(IdType), lowerLayerFailure, registrationRequest(RegType, differs Boolean) with RegType in {initialOrEmergency, mobilityOrPeriodic}, deregistrationRequest(switchOff Boolean). AMF environment outputs shall be: identity(IdType, optional bytes), aborted, proceedNewRegistration, ignoreRegistration, progressBoth, progressDeregistration, completeThenDeregistration.",
+   "lean_decl": "Ident.AmfIn, Ident.AmfOut, Ident.RegType",
+   "constants": []
+  },
+  {
+   "n": 27,
+   "text": "On start(t) the AMF shall unconditionally (even if a procedure is already pending) set pending = some (t, 0), issue start t3570 with the configured tick value, and send request(t).",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 28,
+   "text": "On lowerLayerFailure: if pending is some, the AMF shall set pending = none, issue stop t3570 and output aborted; if pending is none, nothing happens.",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 29,
+   "text": "On expiry of t3570: if pending is none, nothing happens. If pending is some (t, n) with n < 4, the AMF shall set the count to n+1, issue start t3570 with the configured tick value and resend request(t). If n >= 4 (that is, on the fifth expiry), the AMF shall set pending = none, issue no timer command and output aborted.",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 30,
+   "text": "On receipt of a response(t, id) from the UE: if pending is some (regardless of whether the response type equals the pending type), the AMF shall set pending = none, issue stop t3570 and output identity(t, id) using the type carried in the response; if pending is none, the response is ignored.",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "On registrationRequest of kind initialOrEmergency: if pending is none nothing happens. If pending is some, then if (registrationPending is false) or differs is true, the AMF shall output proceedNewRegistration; otherwise it shall output ignoreRegistration. In both cases the state and timer are unchanged (t3570 is not stopped and pending is not cleared).",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 32,
+   "text": "On registrationRequest of kind mobilityOrPeriodic (the differs flag is ignored): if pending is some the AMF shall output progressBoth with no state change or timer command; if pending is none nothing happens.",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 33,
+   "text": "On deregistrationRequest(switchOff): if pending is none nothing happens. If pending is some and switchOff is true, the AMF shall set pending = none, issue stop t3570 and output progressDeregistration. If pending is some and switchOff is false, the AMF shall output completeThenDeregistration with no state change or timer command.",
+   "lean_decl": "Ident.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 34,
+   "text": "The number of retransmissions of the identity request after the initial transmission shall be 4 (retx counter bound 4); the expiry that finds the counter at 4 aborts.",
+   "lean_decl": "Ident.amfHandle",
+   "constants": [
+    "4"
+   ]
+  },
+  {
+   "n": 35,
+   "text": "The cause constants shall be: causeMacFailure = 20, causeSynchFailure = 21, causeNon5g = 26, causeKsiInUse = 71. The ABBA value used by the AMF shall be the two-byte list [0, 0].",
+   "lean_decl": "Aka.causeMacFailure, causeSynchFailure, causeNon5g, causeKsiInUse, abbaThisRelease",
+   "constants": [
+    "20",
+    "21",
+    "26",
+    "71",
+    "[0,0]"
+   ]
+  },
+  {
+   "n": 36,
+   "text": "A challenge shall hold: ksi (Ksi with tsc in {native, mapped} and value in Fin 7, i.e. 0..6), abba, rand, autn (byte strings). Downlink AKA messages: request(Challenge) and reject(integrityChecked Boolean). Uplink AKA messages: response(resStar bytes) and failure(cause Nat, optional auts bytes).",
+   "lean_decl": "Aka.Challenge, Aka.Dl, Aka.Ul",
+   "constants": []
+  },
+  {
+   "n": 37,
+   "text": "The USIM model shall be a function of (rand, autn, servingNetworkId) returning one of: ok(resStar, kamf), macFailure, synchFailure(auts), non5g. It is otherwise unconstrained (abstract).",
+   "lean_decl": "Aka.Usim, Aka.UsimResult",
+   "constants": []
+  },
+  {
+   "n": 38,
+   "text": "The serving network identifier shall be computed from the mobility information as follows: sinceConnected(selected) gives some selected; afterHandover(broadcast, shared=false, _, _) gives some broadcast; afterHandover(_, shared=true, some g5, _) gives some g5; afterHandover(_, true, none, some g4) gives some g4; afterHandover(_, true, none, none) gives none.",
+   "lean_decl": "Aka.servingNetworkId",
+   "constants": []
+  },
+  {
+   "n": 39,
+   "text": "The trigger type shall be {registration, serviceRequest, other}. The UE-side clearing message type shall be {securityModeCommand, serviceReject, registrationReject, registrationAccept, serviceAccept}. UE-side inputs: received(Clearing), enterIdle, enterDeregisteredOrNull, transmissionFailure(taiInList Boolean).",
+   "lean_decl": "Aka.Trigger, Aka.Clearing, Aka.UeIn",
+   "constants": []
+  },
+  {
+   "n": 40,
+   "text": "UE environment outputs shall be: releaseAndBar, reinitiateRegistration, mobilityRegistration, rerunTrigger, releaseNonEmergencySessions, abortProcedures, asCause3(Access), emmNotAccepted, snpnSelection, startT3247(ticks Nat).",
+   "lean_decl": "Aka.UeOut",
+   "constants": []
+  },
+  {
+   "n": 41,
+   "text": "The UE AKA configuration shall hold: usim, timers (function from UE timer to tick count), access, emergency (Boolean), trigger, mobility, t3245Configured (Boolean), singleRegistration (Boolean), t3247 (Nat). The UE AKA state shall hold: stored (optional pair of rand and RES*), failures (Nat), suspended (list of UE timers). The initial state shall be (u0, stored = none, failures = 0, suspended = []), with no initial timer commands.",
+   "lean_decl": "Aka.UeConfig, Aka.UeAka, Aka.ue",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "The retransmission timer list shall be [t3510, t3517, t3521], in that order.",
+   "lean_decl": "Aka.retxTimers",
+   "constants": [
+    "t3510",
+    "t3517",
+    "t3521"
+   ]
+  },
+  {
+   "n": 43,
+   "text": "ksiInUse(store, k) shall be true iff the current context or the nonCurrent context of the store exists and has a ksi (comparing both tsc and value) equal to k.",
+   "lean_decl": "Aka.ksiInUse",
+   "constants": []
+  },
+  {
+   "n": 44,
+   "text": "Challenge verification (verify) shall proceed in this order: (1) if the challenge ksi is in use in the UE store of the configured access, the result is failure with cause 71 and no auts; (2) otherwise if the serving network id is none, failure with cause 20 and no auts; (3) otherwise call the USIM with (rand, autn, serving network id): ok(res,k) gives success (res,k); macFailure gives cause 20, no auts; synchFailure(auts) gives cause 21 with some auts; non5g gives cause 26, no auts.",
+   "lean_decl": "Aka.verify",
+   "constants": [
+    "71",
+    "20",
+    "21",
+    "26"
+   ]
+  },
+  {
+   "n": 45,
+   "text": "restart(list) shall produce, for each timer in the list in order, a start command with the tick value cfg.timers(timer).",
+   "lean_decl": "Aka.restart",
+   "constants": []
+  },
+  {
+   "n": 46,
+   "text": "networkFailed shall leave the UE MM state unchanged, set failures = 0 and suspended = [] (stored unchanged), issue stop t3520 followed by start commands (configured values) for each timer of the previous suspended list in order, and output releaseAndBar.",
+   "lean_decl": "Aka.networkFailed",
+   "constants": []
+  },
+  {
+   "n": 47,
+   "text": "On receipt of an authentication request when stored = some (r, res) and r equals the challenge rand: the UE shall make no state change, issue the single command stop t3520, and respond with response(res) (the stored RES*) without verifying the challenge, without checking KSI and without touching t3516.",
+   "lean_decl": "Aka.onRequest",
+   "constants": []
+  },
+  {
+   "n": 48,
+   "text": "On receipt of an authentication request when stored is none, or stored rand differs from the challenge rand, the UE shall run verify against the store of the configured access. On success (res, k): it shall set the nonCurrent context of that access store to a partial native security context with ksi value = the challenge ksi value (tsc native regardless of the challenge tsc) and kamf = k (replacing any previous nonCurrent context, current context unchanged); set stored = some (rand, res), failures = 0, suspended = []; issue stop t3520, start t3516 with cfg.timers t3516, then start commands for every timer of the previous suspended list in order; and respond with response(res).",
+   "lean_decl": "Aka.onRequest.fresh",
+   "constants": []
+  },
+  {
+   "n": 49,
+   "text": "On verify failure (cause, auts) the UE shall compute n = (previous failures + 1) if t3520 is running in the timer context, else 1. Let running be the timers among [t3510, t3517, t3521] that are running (in that order). New AKA state: stored = none, failures = n, suspended = old suspended ++ running. Timer commands in order: stop t3516, start t3520 (cfg.timers t3520), then stop for each timer in running. UE MM state unchanged.",
+   "lean_decl": "Aka.onRequest.fresh",
+   "constants": []
+  },
+  {
+   "n": 50,
+   "text": "After a verify failure, if n >= 3 and the configuration is not emergency, the UE shall additionally apply networkFailed to the state with the new AKA state: commands are the failure commands followed by stop t3520 and start commands (configured values) for each element of the new suspended list (old suspended ++ running); outputs are failure(cause, auts) followed by releaseAndBar; failures reset to 0 and suspended to []. If n < 3 or the configuration is emergency, the only output is failure(cause, auts) and no network-failure handling occurs (no upper bound on failures in emergency).",
+   "lean_decl": "Aka.onRequest.fresh",
+   "constants": [
+    "3"
+   ]
+  },
+  {
+   "n": 51,
+   "text": "rejectTail(cfg, u, search) shall: compute valid = (usimValid3gpp && entryValid3gpp) for access threeGpp, or (usimValidNon3gpp && entryValidNon3gpp) for nonThreeGpp, using the given u; choose sub = plmnSearch if search is true, else limitedService if valid, else noSupi; set the state of the configured access to deregistered(sub) (the other access is unchanged); set suci = none; issue stop commands in order for t3510, t3516, t3517, t3519, t3520, t3521; and output abortProcedures.",
+   "lean_decl": "Aka.rejectTail",
+   "constants": []
+  },
+  {
+   "n": 52,
+   "text": "notAllowed(d) for an access data shall set updateStatus = roamingNotAllowed, guti = none, taiList = [], lastVisitedTai = none, and set the store's current context to none (the nonCurrent context is retained); the access state is unchanged.",
+   "lean_decl": "Aka.notAllowed",
+   "constants": []
+  },
+  {
+   "n": 53,
+   "text": "rejectAccepted shall first set registrationAttempts to 0 if the trigger is registration (else unchanged) and serviceRequestAttempts to 0 if the trigger is serviceRequest (else unchanged), apply notAllowed to both tg and ntg, and set ePlmns = [] and eSnpns = [], then branch on the network kind with mx = counterMax.",
+   "lean_decl": "Aka.rejectAccepted",
+   "constants": []
+  },
+  {
+   "n": 54,
+   "text": "rejectAccepted for net = plmn shall: set usimValid3gpp = false and usimValidNon3gpp = false; set usimValidNonEps = false if singleRegistration is true (otherwise unchanged); set counters gprs, nonThreeGpp and nonGprs to mx; use search = false and no extra outputs.",
+   "lean_decl": "Aka.rejectAccepted",
+   "constants": []
+  },
+  {
+   "n": 55,
+   "text": "rejectAccepted for net = snpn with onboarding = false (either value of the second flag) shall: set entryValid3gpp, entryValidNon3gpp, usimValid3gpp, usimValidNon3gpp to false; set counters snpnThreeGpp and snpnNonThreeGpp to mx; use search = false and no extra outputs.",
+   "lean_decl": "Aka.rejectAccepted",
+   "constants": []
+  },
+  {
+   "n": 56,
+   "text": "rejectAccepted for net = snpn with onboarding = true shall: prepend servingNet to forbiddenOnboarding; set counter snpnSpecific to mx; leave validity flags unchanged; use search = true and extra output snpnSelection.",
+   "lean_decl": "Aka.rejectAccepted",
+   "constants": []
+  },
+  {
+   "n": 57,
+   "text": "After the network-kind branch, rejectAccepted shall apply rejectTail with the resulting u and the search flag, and output the tail outputs (abortProcedures), then the extra outputs (snpnSelection if applicable), then emmNotAccepted if singleRegistration is true. Timer commands are those of rejectTail.",
+   "lean_decl": "Aka.rejectAccepted",
+   "constants": []
+  },
+  {
+   "n": 58,
+   "text": "rejectUnprotected shall ignore the timer context. For net = snpn with onboarding = true: if counter snpnSpecific < mx it shall increment snpnSpecific by 1 (search = false, no extra outputs); otherwise it shall apply notAllowed to both tg and ntg, prepend servingNet to forbiddenOnboarding, leave the counter unchanged, and use search = true with extra output snpnSelection.",
+   "lean_decl": "Aka.rejectUnprotected",
+   "constants": []
+  },
+  {
+   "n": 59,
+   "text": "rejectUnprotected for net = plmn and access threeGpp: if counter gprs < mx, the UE MM state shall be unchanged (the counter is not incremented) and the extra output shall be asCause3(threeGpp); otherwise it shall apply notAllowed to tg, set usimValid3gpp = false and usimValidNonEps = false, set counters gprs and nonGprs to mx, with extra output emmNotAccepted if singleRegistration is true (else none).",
+   "lean_decl": "Aka.rejectUnprotected",
+   "constants": []
+  },
+  {
+   "n": 60,
+   "text": "rejectUnprotected for net = plmn and access nonThreeGpp: if counter nonThreeGpp < mx, state unchanged and extra output asCause3(nonThreeGpp); otherwise apply notAllowed to ntg, set usimValidNon3gpp = false, set counter nonThreeGpp to mx, with no extra output (emmNotAccepted is not emitted).",
+   "lean_decl": "Aka.rejectUnprotected",
+   "constants": []
+  },
+  {
+   "n": 61,
+   "text": "rejectUnprotected for net = snpn with onboarding = false and access threeGpp: if counter snpnThreeGpp < mx, state unchanged and extra output asCause3(threeGpp); otherwise apply notAllowed to tg, set entryValid3gpp = false and usimValid3gpp = false, set snpnThreeGpp to mx, with extra output emmNotAccepted if singleRegistration is true. For access nonThreeGpp: if snpnNonThreeGpp < mx, state unchanged and extra output asCause3(nonThreeGpp); otherwise apply notAllowed to ntg, set entryValidNon3gpp = false and usimValidNon3gpp = false, set snpnNonThreeGpp to mx, with no extra output.",
+   "lean_decl": "Aka.rejectUnprotected",
+   "constants": []
+  },
+  {
+   "n": 62,
+   "text": "After the branch, rejectUnprotected shall apply rejectTail with the resulting u and the search flag (search = true only in the snpn-onboarding exhausted case) and shall output, in order: startT3247(cfg.t3247), the rejectTail outputs (abortProcedures), then the extra outputs. In every branch (including the counter-incrementing and asCause3 branches) the rejectTail state change (access state becomes deregistered and suci cleared) and stop commands apply.",
+   "lean_decl": "Aka.rejectUnprotected",
+   "constants": []
+  },
+  {
+   "n": 63,
+   "text": "On a downlink reject(integrityChecked) the UE shall set stored = none. If integrityChecked is true or t3245Configured is true, the UE shall run rejectAccepted. Otherwise, if t3516 or t3520 is running, it shall run rejectUnprotected. Otherwise it shall make no change at all (including leaving stored as it was) and issue nothing.",
+   "lean_decl": "Aka.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 64,
+   "text": "On received(m): the UE shall set stored = none. If m = securityModeCommand and the configuration is emergency and t3520 is running, it shall set failures = 0 and suspended = [], issue stop t3516, stop t3520, then start commands for each timer of the previous suspended list, with no outputs. Otherwise (any other message, non-emergency, or t3520 not running) it shall issue only stop t3516, leaving failures and suspended unchanged, with no outputs.",
+   "lean_decl": "Aka.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 65,
+   "text": "On enterIdle the UE shall set stored = none and failures = 0 (suspended unchanged) and issue stop t3516 and stop t3520. On enterDeregisteredOrNull the UE shall set stored = none (failures and suspended unchanged) and issue stop t3516.",
+   "lean_decl": "Aka.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 66,
+   "text": "On transmissionFailure(inList) the UE shall make no state change, issue stop t3520, and output: for trigger registration, reinitiateRegistration; for trigger serviceRequest, rerunTrigger if inList is true else mobilityRegistration; for trigger other, nothing.",
+   "lean_decl": "Aka.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 67,
+   "text": "On expiry of t3516 the UE shall set stored = none, with no commands or outputs. On expiry of t3520: if the configuration is emergency, the UE shall set failures = 0 and suspended = [], issue start commands for each previously suspended timer, and output releaseNonEmergencySessions; otherwise it shall apply networkFailed (stop t3520, restart suspended timers, failures = 0, suspended = [], output releaseAndBar). Expiry of any other timer shall have no effect.",
+   "lean_decl": "Aka.ueHandle",
+   "constants": []
+  },
+  {
+   "n": 68,
+   "text": "The AMF authentication vector shall hold rand, autn, xresStar, kamf (byte strings). The AMF timer type shall have a single value t3560. The AMF pending record shall hold challenge, vector and retx (Nat). The AMF state shall hold store, initialKsi (optional), pending (optional). The initial AMF state shall be (store parameter, initialKsi parameter, pending = none). AMF inputs: start(ksi, vector), sendReject, lowerLayerFailure, retransmitAfterHandover. AMF environment outputs: success(ksi), resInvalid, failed(cause, optional auts), ksiRefused, aborted(release Boolean).",
+   "lean_decl": "Aka.Vector, Aka.Timer, Aka.Pending, Aka.AmfAka, Aka.AmfIn, Aka.AmfOut, Aka.amf",
+   "constants": []
+  },
+  {
+   "n": 69,
+   "text": "ksiAllowed(s, k) shall be true iff initialKsi is not equal to some k and the AMF store does not have k in use (per ksiInUse).",
+   "lean_decl": "Aka.ksiAllowed",
+   "constants": []
+  },
+  {
+   "n": 70,
+   "text": "On start(k, v): if ksiAllowed, the AMF shall build a challenge with ksi k, abba [0,0], rand and autn from v, set pending = some (challenge, v, retx 0) (overwriting any existing pending), issue start t3560 with the configured value, and send request(challenge). If not allowed, the AMF shall make no change, issue no timer command, and output ksiRefused to the environment (nothing is sent to the UE).",
+   "lean_decl": "Aka.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 71,
+   "text": "On sendReject the AMF shall unconditionally set pending = none, issue stop t3560 and send reject with integrityChecked = false.",
+   "lean_decl": "Aka.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 72,
+   "text": "On lowerLayerFailure: if pending is some, set pending = none, issue stop t3560 and output aborted(false); if none, nothing happens.",
+   "lean_decl": "Aka.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 73,
+   "text": "On retransmitAfterHandover: if pending is some p, the AMF shall resend request(p.challenge) with no state change, no counter change and no timer command; if none, nothing happens.",
+   "lean_decl": "Aka.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 74,
+   "text": "On expiry of t3560: if pending is none, nothing happens. If pending is some p with p.retx < 4, set retx = retx+1, issue start t3560 and resend request(p.challenge). Otherwise (retx >= 4) set pending = none, issue no timer command and output aborted(true).",
+   "lean_decl": "Aka.amfHandle",
+   "constants": [
+    "4"
+   ]
+  },
+  {
+   "n": 75,
+   "text": "On receipt of response(res): if pending is none, ignore. If pending is some p and res equals p.vector.xresStar, the AMF shall set the store's nonCurrent context to a partial native context with ksi value p.challenge.ksi.value and kamf p.vector.kamf (current context unchanged), set pending = none, issue stop t3560, and output success(p.challenge.ksi). If res differs, the AMF shall set pending = none, issue stop t3560 and output resInvalid. initialKsi is never modified.",
+   "lean_decl": "Aka.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 76,
+   "text": "On receipt of failure(cause, auts): if pending is some, the AMF shall set pending = none, issue stop t3560 and output failed(cause, auts) without inspecting the cause; if pending is none, ignore.",
+   "lean_decl": "Aka.amfHandle",
+   "constants": []
+  },
+  {
+   "n": 77,
+   "text": "The system composition shall wrap each side with its timed-machine adapter (with the given expiry orderings for the AMF timer type and UE timer type) and an input adapter mapping message input to message input, environment input to environment input and tick to tick, and connect the AMF (side A) and UE (side B) with the specified link kind (reliable or lossy) using the generic Machine.connect. Expiry order within a tick is supplied by the parameter and not fixed by this module.",
+   "lean_decl": "Aka.system, Aka.amfInput, Aka.ueInput",
+   "constants": []
+  },
+  {
+   "n": 78,
+   "text": "Unconstrained or nondeterministic aspects: the USIM function, the freshSuci function, identity function, the timer configuration values, the ordering in which simultaneously expiring timers are handled, message loss on a lossy link, and the definition and constructors of UeTimer / TimerConfig (defined in a module not provided; t3510, t3516, t3517, t3519, t3520, t3521 are referenced as constructors).",
+   "lean_decl": "Aka, Ident",
+   "constants": []
+  }
+ ]
+}

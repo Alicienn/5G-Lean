@@ -152,6 +152,15 @@ import FiveGLean.TS24501.Security.Accept
 import FiveGLean.TS24501.Security.Smc
 import FiveGLean.TS24501.Security.SmcProofs
 import FiveGLean.TS24501.Security.Tests
+import FiveGLean.TS24501.MM.Timers
+import FiveGLean.TS24501.MM.State
+import FiveGLean.TS24501.MM.Aka
+import FiveGLean.TS24501.MM.Ident
+import FiveGLean.TS24501.MM.AkaProofs
+import FiveGLean.TS24501.MM.Tests
+import FiveGLean.TS24501.MM.Eap
+import FiveGLean.TS24501.MM.EapProofs
+import FiveGLean.TS24501.MM.EapTests
 import FiveGLean.TS38425.Bits
 import FiveGLean.TS38425.Frames
 import FiveGLean.TS38425.Tests
