@@ -6,6 +6,8 @@ import FiveGLean.Crypto.Kdf
 import FiveGLean.Crypto.Nea2
 import FiveGLean.Crypto.Snow3G
 import FiveGLean.Crypto.Snow3GTests
+import FiveGLean.Crypto.Zuc
+import FiveGLean.Crypto.ZucTests
 import FiveGLean.ASN1.Schema
 import FiveGLean.ASN1.Bits
 import FiveGLean.ASN1.PER
