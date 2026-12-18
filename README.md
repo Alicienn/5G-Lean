@@ -14,9 +14,6 @@ Le projet dépend de [Mathlib](https://github.com/leanprover-community/mathlib4)
 lake exe cache get   # télécharge Mathlib précompilé (à faire une fois)
 lake build
 ```
-
-Pour éditer, utiliser VS Code avec l'extension « Lean 4 » (`leanprover.lean4`).
-
 ## Structure
 
 - `FiveGLean.lean` : point d'entrée de la bibliothèque
