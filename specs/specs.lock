@@ -45,6 +45,24 @@
     "wave": "J1"
   },
   {
+    "file": "24008-j50.zip",
+    "sha256": "8f207733d33bd93111d00800ac76941fb2cabcd5850b3486e3e2e5467298cca0",
+    "size": 4139574,
+    "ts": "24.008",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.008/24008-j50.zip",
+    "version": "19.5.0",
+    "wave": "J4"
+  },
+  {
+    "file": "24301-j80.zip",
+    "sha256": "19fa58220d8e0a1c364bdfcde31eba37f3bdf876e000d194c789b0864cfbc479",
+    "size": 2635594,
+    "ts": "24.301",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/24301-j80.zip",
+    "version": "19.8.0",
+    "wave": "J4"
+  },
+  {
     "file": "24501-j80.zip",
     "sha256": "a5f89e78df7ee8c274a151c2181f799965cf9c32eff33c3cc64c08b46818942b",
     "size": 4954532,
