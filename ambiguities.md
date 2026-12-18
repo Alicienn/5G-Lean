@@ -2349,3 +2349,94 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-9901: LTM Cell Switch Command: scope of the MAC reset condition
+
+- **TS / clause**: TS 38.321, clause 5.18.35
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: In the (Enhanced) LTM Cell Switch Command procedure the actions for the SR Configuration ID and for the TCI state information are listed at level 3, i.e. under the condition that the MAC reset operation is performed. The clause does not say whether the TCI state information is meant to be indicated to the lower layers also when no MAC reset is performed.
+- **Interpretation chosen**: The indentation of the specification text is followed literally: the SR configuration and the TCI state indication are only produced when the MAC reset operation is performed (`LtmCtx.macReset`).
+- **Alternatives**: Indicate the TCI state information (and the SR configuration) on every reception of the command.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.onLtmCellSwitch`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9902: Positioning gap request: cancelled request and the later actions
+
+- **TS / clause**: TS 38.321, clause 5.25
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: The three level-2 actions under a triggered Positioning Measurement Gap Activation/Deactivation Request are listed in sequence: cancel on upper-layer indication, cancel when the gap is already in the requested state, then generate the CE or trigger a scheduling request. The text does not say whether a request cancelled by the first two items is still served by the third.
+- **Interpretation chosen**: A request cancelled by one of the first two rules is not served: no CE is generated and no scheduling request is triggered.
+- **Alternatives**: Evaluate the third item on the state before the cancellation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.PosGapRequest.evaluate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9903: SRS in RRC_INACTIVE: scope of "when validity area is configured"
+
+- **TS / clause**: TS 38.321, clause 5.26.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The validity of the timing advance for SRS in RRC_INACTIVE is stated with "has not increased/decreased by more than inactivePosSRS-RSRP-ChangeThreshold, if configured, or inactivePosSRS-ValidityAreaRSRP, if configured, when SRS positioning validity area is configured" and "inactivePosSRS-TimeAlignmentTimer is running or inactivePosSRS-ValidityAreaTAT is running when SRS positioning validity area is configured". The scope of "when SRS positioning validity area is configured" is not clear.
+- **Interpretation chosen**: The validity-area threshold is used when the validity area is configured, the change threshold otherwise; a threshold that is not configured gives no condition. The timer condition is: the time alignment timer is running, or the validity area is configured and `inactivePosSRS-ValidityAreaTAT` is running.
+- **Alternatives**: Both thresholds apply whenever configured; the validity-area timer is the only one considered when the validity area is configured.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.posSrsTaValid`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9904: SDT: values of the variables when the parameter is not configured
+
+- **TS / clause**: TS 38.321, clause 5.27.1
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: `MAX_DURATION_TO_NEXT_CG_OCCASION` and `RSRP_THRESHOLD` are set "if configured"; the text does not give their value when the parameter is not configured, nor whether a value set by an earlier SDT procedure is kept. For configured grant Type 1 the text also says "configuredGrantType1Allowed, if configured for CG-SDT, is configured with value true" without saying what holds when it is not configured.
+- **Interpretation chosen**: The variables are unset at the start of each initiation (unset `RSRP_THRESHOLD`: no RSRP condition; unset `MAX_DURATION_TO_NEXT_CG_OCCASION`: no time condition); a logical channel without `configuredGrantType1Allowed` does not prevent CG-SDT.
+- **Alternatives**: Keep the value of the previous initiation; treat a missing `configuredGrantType1Allowed` as false.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.sdtRsrpThreshold`, `FiveGLean.TS38321.sdtMaxDuration`, `FiveGLean.TS38321.sdtCgOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9905: Cell DTX/DRX: slot offset of the on-duration timer
+
+- **TS / clause**: TS 38.321, clause 5.34.2 and 5.34.3
+- **Version**: 19.5.0
+- **Kind**: design choice
+- **Issue**: `cellDTX-DRX-onDurationTimer` is started "after cellDTX-DRX-SlotOffset from the beginning of the subframe". The slot offset is smaller than a subframe, while the timers of the model count milliseconds.
+- **Interpretation chosen**: The timer is started at the subframe given by the modulo formula, and the slot offset is reported in the output `startOnDuration` for the caller that models time below one millisecond.
+- **Alternatives**: Add the slot offset to the timer value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.cellDtxDrxHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9906: Event triggered L1 report: BEAM_LEAVING_LIST re-entry and scope of the entry rule
+
+- **TS / clause**: TS 38.321, clause 5.35.3.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: When the entry condition is fulfilled during TTT for a reference signal that is in BEAM_LEAVING_LIST, the text removes it from BEAM_LEAVING_LIST and includes it in BEAM_REPORTED_LIST "if the RS resource index of the concerned RS has been removed from BEAM_REPORTED_LIST". It also says "for each applicable RS for which the entry condition is fulfilled" without restricting to those that are not already in BEAM_ENTERING_LIST or BEAM_REPORTED_LIST.
+- **Interpretation chosen**: Only the reference signals that are in neither BEAM_ENTERING_LIST nor BEAM_REPORTED_LIST are processed; one that is in BEAM_LEAVING_LIST is removed from it and put back in BEAM_REPORTED_LIST (it had been removed from it when it entered BEAM_LEAVING_LIST), the others are included in BEAM_ENTERING_LIST.
+- **Alternatives**: Process every reference signal whose entry condition is fulfilled, including those already in BEAM_REPORTED_LIST.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.l1Evaluate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9907: Recommended bit rate: prohibit timer "configured, and not running"
+
+- **TS / clause**: TS 38.321, clause 5.18.10
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: A Recommended bit rate MAC CE is generated "if bitRateQueryProhibitTimer for the logical channel and the direction of this Recommended bit rate query is configured, and it is not running". It is not said whether a query whose timer is not configured can be sent.
+- **Interpretation chosen**: Literal reading: the timer must be configured and not running; with no timer configured the query is never sent.
+- **Alternatives**: A query without a configured timer is sent as soon as there is room.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.rbrServe`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
