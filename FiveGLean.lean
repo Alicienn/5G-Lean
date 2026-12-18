@@ -221,6 +221,12 @@ import FiveGLean.TS24501.MM.UpdAcceptTests
 import FiveGLean.TS24501.MM.UpdReject
 import FiveGLean.TS24501.MM.UpdRejectProofs
 import FiveGLean.TS24501.MM.UpdRejectTests
+import FiveGLean.TS24501.MM.DeregUe
+import FiveGLean.TS24501.MM.DeregUeProofs
+import FiveGLean.TS24501.MM.DeregUeTests
+import FiveGLean.TS24501.MM.DeregNet
+import FiveGLean.TS24501.MM.DeregNetProofs
+import FiveGLean.TS24501.MM.DeregNetTests
 import FiveGLean.TS38425.Bits
 import FiveGLean.TS38425.Frames
 import FiveGLean.TS38425.Tests

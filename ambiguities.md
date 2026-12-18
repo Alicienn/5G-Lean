@@ -2601,3 +2601,120 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the receivers do not accept the frame (counter unchanged) and apply a policy supplied as a parameter. The decoders reject truncated frames and frames of the wrong PDU type; they do not check value ranges (the ranges are a sender obligation) nor the n * 4 - 2 length.
 - **Alternatives**: reject out-of-range values.
 - **Affected Lean declarations**: `FiveGLean.TS38415.dlReceiver`, `FiveGLean.TS38415.ulReceiver`, `FiveGLean.TS38415.setReceiver`
+
+### AMB-0151: final state of a dual-mode UE after de-registration
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: "If the UE supports N1 mode only and the de-registration request is not due to switch off" the UE enters 5GMM-NULL; nothing is said for UEs that also support S1 mode.
+- **Interpretation chosen**: Dual-mode UEs enter 5GMM-DEREGISTERED (parameter n1ModeOnly).
+- **Alternatives**: The same rule for every UE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.finalState`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0152: identity for USIM removal without T3519
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The SUCI rules cover T3519 running and a de-registration not due to USIM removal, but not USIM removal with T3519 not running.
+- **Interpretation chosen**: A fresh SUCI is used, T3519 is not started and nothing is stored.
+- **Alternatives**: Reuse a stored SUCI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0153: USIM removal with an unavailability period
+
+- **TS / clause**: TS 24.501, clause 5.5.2.1
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: A de-registration due to USIM removal is "switch off", while clause 5.5.2.2.1 lets the UE indicate an unavailability period.
+- **Interpretation chosen**: "switch off" wins; no Unavailability information IE.
+- **Alternatives**: Include the unavailability information.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0154: network request after an abnormal UE de-registration
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.7
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: 5.5.2.2.2 sends a DEREGISTRATION ACCEPT when the type is not "switch off"; 5.5.2.2.7 says "the network shall initiate the de-registration procedure" without "instead".
+- **Interpretation chosen**: The AMF sends the ACCEPT and initiates the network de-registration (onRequestWith true).
+- **Alternatives**: The network request only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.Amf.onRequest`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0155: barring after the DEREGISTRATION REQUEST was sent
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.6
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Case ba with the request sent says "proceed as specified for case a", with no restart at alleviation (unlike the registration clauses).
+- **Interpretation chosen**: The procedure is aborted without restart.
+- **Alternatives**: Restart when barring is alleviated.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0156: DEREGISTRATION ACCEPT in the network-initiated procedure
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The UE "shall send a DEREGISTRATION ACCEPT"; the abnormal cases of 5.5.2.3.4 do not repeat it.
+- **Interpretation chosen**: The ACCEPT is always sent, also in the abnormal cases.
+- **Alternatives**: Only in the listed cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0157: rejected NSSAI stored and deleted
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "Upon sending a DEREGISTRATION ACCEPT message, the UE shall delete the rejected NSSAI" can mean the NSSAI just received or the previous one.
+- **Interpretation chosen**: The rejected NSSAI of the request is stored, the ACCEPT sent, then the rejected NSSAI deleted.
+- **Alternatives**: Delete the previous one before storing.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.nssaiActions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0158: #72 outside the two named situations
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: #72 is defined for two access combinations; only 3GPP-received and 3GPP-only is named abnormal.
+- **Interpretation chosen**: That combination is abnormal case b; other combinations do nothing.
+- **Alternatives**: All other combinations abnormal.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.cause72`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0159: MBSR and IAB triggers without a fixed cause or type
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For a MBSR no longer allowed the clause fixes no 5GMM cause; for IAB it fixes cause #36 but not the de-registration type.
+- **Interpretation chosen**: MBSR: no cause, re-registration required iff the UE may operate as a UE. IAB: #36 with re-registration not required.
+- **Alternatives**: Other causes or types.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.plan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18

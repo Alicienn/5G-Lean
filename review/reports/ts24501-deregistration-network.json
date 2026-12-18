@@ -1,0 +1,1814 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/MM/DeregNet.lean",
+ "raw_files": [
+  "raw/24/24501/5.5.2.3.1.md",
+  "raw/24/24501/5.5.2.3.2.md",
+  "raw/24/24501/5.5.2.3.3.md",
+  "raw/24/24501/5.5.2.3.4.md",
+  "raw/24/24501/5.5.2.3.5.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F21"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-018",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-019",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-020",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-021",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-022",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-023",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-024",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-026",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.1-027",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-012",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-020",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-023",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-024",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-026",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-027",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-028",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-029",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-030",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-031",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-032",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-033",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-034",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-035",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-036",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-037",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-038",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-039",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-040",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-041",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-042",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-043",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-044",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-045",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-046",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-047",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-048",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-049",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-050",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-051",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-052",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-053",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-054",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-055",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-056",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-057",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-058",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-059",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-060",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-061",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-062",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-063",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-064",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-065",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-066",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-067",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-068",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-069",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-070",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-071",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-072",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-073",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-074",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-075",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-076",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-077",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-078",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-079",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-080",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-081",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-082",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-083",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-084",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-085",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-086",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-087",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-088",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-089",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-090",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-091",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-092",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-093",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-094",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-095",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-096",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-097",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-098",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-099",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-100",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-101",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-102",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-103",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-104",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-105",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-106",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-107",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-108",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-109",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-110",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-111",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-112",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-113",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-114",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-115",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-116",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-117",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-118",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-119",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-120",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-121",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-122",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-123",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-124",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-125",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-126",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-127",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-128",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-129",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-130",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-131",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-132",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-133",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-134",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-135",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-136",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-137",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-138",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-139",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-140",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-141",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-142",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-143",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-144",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-145",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-146",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-147",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-148",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-149",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-150",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-151",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-152",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-153",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-154",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-155",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-156",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-157",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-158",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-159",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-160",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-161",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-162",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-163",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-164",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-165",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-166",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-167",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-168",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-169",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-170",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-171",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-172",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-173",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-174",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-175",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-176",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-177",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-178",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-179",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-180",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-181",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-182",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-183",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-184",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-185",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-186",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-187",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-188",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-189",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-190",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-191",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-192",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-193",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-194",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-195",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-196",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-197",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.2-198",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F22"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F22"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.4-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.5.2.3.5-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-149"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "shall delete 5G-GUTI, last visited registered TAI, TAI list and ngKSI for non-3GPP access"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause72",
+    "excerpt": "let upd := fun d => if f.samePlmnBothAccesses then delTai (set5U3 d) else delGutiKsi (delTai (set5U3 d))"
+   },
+   "explanation": "Cause #72 deletes the 5G-GUTI and ngKSI unconditionally in the text, but the Lean keeps them when the UE is registered in the same PLMN over both accesses (condition copied from other causes).",
+   "severity_rationale": "A shall-level deletion is skipped in a realistic case (dual registration in one PLMN)."
+  },
+  {
+   "id": "F2",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-094"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "For 3GPP access the UE shall change to state 5GMM-DEREGISTERED.PLMN-SEARCH, and for non-3GPP access the UE shall change to state 5GMM-DEREGISTERED.LIMITED-SERVICE."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause13",
+    "excerpt": "let s : UeState := if cfg.plmnSearchOnCause13 then .deregistered .plmnSearch else .deregistered .limitedService"
+   },
+   "explanation": "For #13 the text fixes PLMN-SEARCH for 3GPP access; the Lean defaults to LIMITED-SERVICE for both accesses and makes PLMN-SEARCH an option.",
+   "severity_rationale": "Wrong 5GMM substate by default on a shall for 3GPP access."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-054"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "Upon receiving the DEREGISTRATION REQUEST message for the 5G-RG, the 5G-RG shall delete the contexts of the AUN3 devices behind the 5G-RG, if any."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.ueHandle",
+    "excerpt": "(if f.forRg && cfg.access == .threeGpp then [.deleteAun3Contexts] else [])"
+   },
+   "explanation": "The text has no access condition; a 5G-RG is attached over wireline (non-3GPP) access, so requiring 3GPP access means the AUN3 contexts are never deleted in the normal case.",
+   "severity_rationale": "A shall is not enforced in the case the requirement is written for."
+  },
+  {
+   "id": "F4",
+   "category": "wrong order",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-051"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "Upon sending a DEREGISTRATION ACCEPT message, the UE shall delete the rejected NSSAI as specified in clause 4.6.2.2."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.ueHandle",
+    "excerpt": "release f ++ stops cfg f ++ [.sendAccept, .deleteRejectedNssai] ... let common := nssaiActions cfg f ++ satTais f ... pre ++ common ++ r.2"
+   },
+   "explanation": "The action list deletes the rejected NSSAI before the rejected NSSAI of the received request is stored (nssaiActions comes after), so on sending the ACCEPT the deletion does not act on what was just stored; the text orders storing (on receipt) before deleting (on sending ACCEPT).",
+   "severity_rationale": "Ordering of NSSAI actions affects the resulting rejected NSSAI; the text is not explicit about intent (low confidence)."
+  },
+  {
+   "id": "F5",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-142",
+    "REQ-24501-5.5.2.3.2-143",
+    "REQ-24501-5.5.2.3.2-144",
+    "REQ-24501-5.5.2.3.2-145"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "If the UE has neither allowed NSSAI for the current PLMN or SNPN nor configured NSSAI for the current PLMN or SNPN and,"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause62 (via Reg.Reject.nssaiDecision)",
+    "excerpt": "if n.hasAllowedOrConfigured then ... else if n.allRejectedSomeRegArea then let r := both otherwise"
+   },
+   "explanation": "The store-TAIs / LIMITED-SERVICE / search-another-tracking-area behaviour is only specified when the UE has neither allowed nor configured NSSAI; the Lean also applies it when the UE has an allowed or configured NSSAI (all rejected, some for the registration area), where the text gives only the optional PLMN/SNPN selection.",
+   "severity_rationale": "Different state and cell search in a less common NSSAI situation."
+  },
+  {
+   "id": "F6",
+   "category": "extra",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-154",
+    "REQ-24501-5.5.2.3.2-160"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "The UE shall set the 5GS update status to 5U3 ROAMING NOT ALLOWED (and shall store it according to clause 5.1.3.2.2) and shall delete any 5G-GUTI, last visited registered TAI, TAI list, ngKSI and the list of equivalent SNPNs (if available)."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause74 / cause75",
+    "excerpt": "onT f u (fun d => delAllIds (set5U3 d)) t.1 (oth cfg f true)"
+   },
+   "explanation": "Causes #74 and #75 have no 'other access' sentence, but the Lean also applies 5U3, identity deletion and the state to the other access when the UE supports it in the same SNPN.",
+   "severity_rationale": "Extra state change on the other access in a less common case."
+  },
+  {
+   "id": "F7",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-124"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "the UE shall reset the registration attempt counter and store the SNPN identity in the \"temporarily forbidden SNPNs\" list for 3GPP access"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause36",
+    "excerpt": "some (resetAttempts { u1 with eSnpns := [] }, ...)"
+   },
+   "explanation": "In the SNPN branch of #36 the text does not delete the list of equivalent SNPNs (only the PLMN branch deletes equivalent PLMNs), but the Lean clears eSnpns.",
+   "severity_rationale": "Narrow extra deletion."
+  },
+  {
+   "id": "F8",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.1-018",
+    "REQ-24501-5.5.2.3.1-019",
+    "REQ-24501-5.5.2.3.1-020",
+    "REQ-24501-5.5.2.3.1-021"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.1.md",
+    "text": "the AMF shall include the TAI(s) in:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.plan",
+    "excerpt": "| .satelliteTais r g c => some { req := mk (some c) false, forbiddenRoaming := r, forbiddenRegional := g }"
+   },
+   "explanation": "The text requires the TAIs in the roaming IE, the regional IE or both; with r = false and g = false the plan includes none, which the Lean admits.",
+   "severity_rationale": "A shall on the wire can be silently dropped."
+  },
+  {
+   "id": "F9",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.1-023",
+    "REQ-24501-5.5.2.3.1-024"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.1.md",
+    "text": "if the UE is allowed to operate as a UE, then the network shall indicate \"re-registration required\" in the De-registration type IE of the DEREGISTRATION REQUEST message"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.plan / Trigger",
+    "excerpt": "| .iab a => some { req := mk (some 36) a } ... | .other c r => some { req := mk c r }"
+   },
+   "explanation": "There is no trigger for 'UE operating as MBSR no longer allowed'; the only way to model it is the free `.other c r`, which does not enforce re-registration required / not required according to whether the UE may operate as a UE.",
+   "severity_rationale": "The de-registration type shall is not enforced for the MBSR trigger."
+  },
+  {
+   "id": "F10",
+   "category": "extra",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.1-022"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.1.md",
+    "text": "IAB-node operation not authorized\" in the DEREGISTRATION REQUEST message."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.plan",
+    "excerpt": "| .iab a => some { req := mk (some 36) a }"
+   },
+   "explanation": "For the IAB trigger the Lean sets 're-registration required' when the node is allowed to operate as a UE (the MBSR rule); the text only fixes cause #36 for IAB, and with re-registration required the UE ignores the cause.",
+   "severity_rationale": "Can turn a cause #36 request into one the UE treats without the cause."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.1-027"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.1.md",
+    "text": "If a PDU session is associated with one or more multicast MBS sessions, the SMF shall consider the UE as removed from the associated multicast MBS sessions."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.amfStart",
+    "excerpt": "[.releasePduSessions r.target, .sendRequest r]"
+   },
+   "explanation": "The output `releasePduSessions` carries no multicast MBS removal; the requirement is only claimed by an @[req] tag.",
+   "severity_rationale": "SMF-side behaviour with a weak link."
+  },
+  {
+   "id": "F12",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.5-006",
+    "REQ-24501-5.5.2.3.5-007"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.5.md",
+    "text": "the network shall consder UE initiated de-registration completed."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.amfUeDereg",
+    "excerpt": "if !overlap then (s, [], [.ueInitiatedCompleted]) ... else ({ s1 with pending := none }, [.stop .t3522], [.ueInitiatedCompleted])"
+   },
+   "explanation": "When the UE's access type differs, the disjoint case does not enter 5GMM-DEREGISTERED for the UE's access, and without re-initiation the other access is left in 5GMM-DEREGISTERED-INITIATED with no pending request and no timer. A UE access type covering the network one but not equal is also treated as 'same'.",
+   "severity_rationale": "Narrow collision case; the text is silent on these states."
+  },
+  {
+   "id": "F13",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-011",
+    "REQ-24501-5.5.2.3.2-020"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "for any previously established MA PDU sessions with a PDN connection as a user-plane resource and user plane resources established on non-3GPP access the UE should re-establish the user plane resources over non-3GPP access"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.afterReReg",
+    "excerpt": "(if f.maBoth || f.ma3gppOnly || f.maNon3gppOnly then [.reestablishMa a] else [])"
+   },
+   "explanation": "The MA re-establishment ignores the per-access conditions: it triggers on any MA fact for any access (e.g. a non-3GPP-only MA PDU session on 3GPP access) and never on maPdnAndNon3gpp.",
+   "severity_rationale": "A should item with wrong guards."
+  },
+  {
+   "id": "F14",
+   "category": "extra",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-023"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "The UE shall stop the timer(s) T3346, T3396, T3584 and T3585, if it is running."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.stops",
+    "excerpt": "++ (if f.target != .nonThreeGpp then [.stopTimer .backoff5gsm] else [])\n    ++ (if cfg.singleRegistration && f.target != .nonThreeGpp then [.stopTimer .backoffEsm] else [])"
+   },
+   "explanation": "For a request for both accesses the text lists only T3346, T3396, T3584 and T3585; the Lean also stops the 5GSM and ESM back-off timers (only listed for 3GPP access alone).",
+   "severity_rationale": "Extra timer stops in the 'both accesses' case."
+  },
+  {
+   "id": "F15",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-012",
+    "REQ-24501-5.5.2.3.2-034"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "If there is an MA PDU session with user plane resources established on non-3GPP access only, the UE shall perform a local release of the MA PDU session."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.release",
+    "excerpt": "(if f.pduMulticast || f.maMulticast then [.leaveMulticast] else [])"
+   },
+   "explanation": "The non-3GPP-only paragraphs contain no multicast MBS leave, but `release` leaves multicast MBS sessions for every target.",
+   "severity_rationale": "Extra action in the non-3GPP case, minor."
+  },
+  {
+   "id": "F16",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.4-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.4.md",
+    "text": "Transmission failure of DEREGISTRATION ACCEPT message indication from lower layers."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.ueHandle",
+    "excerpt": "let pre : List DeregAction := release f ++ stops cfg f ++ [.sendAccept, .deleteRejectedNssai]"
+   },
+   "explanation": "There is no lower-layer failure input for the DEREGISTRATION ACCEPT; the abnormal case a is only represented by the normal accept.",
+   "severity_rationale": "Abnormal path not modelled as an event."
+  },
+  {
+   "id": "F17",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-066"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "If the UE also supports the registration procedure over the other access, the UE shall in addition handle 5GMM parameters and 5GMM state for this access, as described for this 5GMM cause value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.oth / nssaiDecision reuse",
+    "excerpt": "def oth ... := otherToo cfg.toConfig f.toRejectFacts sameNet   (requires integrityChecked)"
+   },
+   "explanation": "The other-access handling and the forbidden-TAI storing of the NSSAI decision are conditioned on the REGISTRATION REJECT fact `integrityChecked`, which the DEREGISTRATION REQUEST text never mentions.",
+   "severity_rationale": "Condition borrowed from another procedure; default value hides it."
+  },
+  {
+   "id": "F18",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-087",
+    "REQ-24501-5.5.2.3.2-088",
+    "REQ-24501-5.5.2.3.2-095",
+    "REQ-24501-5.5.2.3.2-096"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "Otherwise, the UE shall store the current TAI in the list of \"5GS forbidden tracking areas for regional provision of service\" for the current SNPN"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause12 / cause13",
+    "excerpt": "let st := if snpnMode u || f.forbiddenRegional.isNone then storeTai ... else []"
+   },
+   "explanation": "Read literally, 'Otherwise' also covers a PLMN UE with the forbidden TAI IE included, in which case the TAI is stored; the Lean stores nothing then. The text is ambiguous (the IE-included case is also covered by the satellite clause).",
+   "severity_rationale": "Ambiguity in the text; Lean makes a choice."
+  },
+  {
+   "id": "F19",
+   "category": "wrong value",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-158",
+    "REQ-24501-5.5.2.3.2-164"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "If the UE is not registered for onboarding services in SNPN, the UE shall enter state 5GMM-DEREGISTERED.PLMN-SEARCH and perform an SNPN selection according to 3GPP TS 23.122"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause74 / cause75 (snpnTail)",
+    "excerpt": "else (.deregistered .limitedService, .networkSelectionNon3gpp)"
+   },
+   "explanation": "For a message received over non-3GPP access the Lean enters LIMITED-SERVICE and performs a network selection, where the text says PLMN-SEARCH and SNPN selection without an access distinction.",
+   "severity_rationale": "Narrow case, the substate does not apply to non-3GPP access."
+  },
+  {
+   "id": "F20",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.2-153"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.2.md",
+    "text": "If received over 3GPP access and de-registration request is for 3GPP access only, the cause shall be considered as an abnormal case"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.cause72",
+    "excerpt": "if !applies then none"
+   },
+   "explanation": "Only the 3GPP-received/3GPP-only combination is abnormal in the text; the Lean treats every combination outside the two applicable ones as abnormal (e.g. 3GPP-received for both accesses, non-3GPP-received when not registered over non-3GPP).",
+   "severity_rationale": "Unspecified combinations forced to the abnormal path."
+  },
+  {
+   "id": "F21",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.1-010"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.1.md",
+    "text": "should include the \"CAG information list\" in the CAG information list IE or the Extended CAG information list IE in the DEREGISTRATION REQUEST message"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.plan",
+    "excerpt": "cagIe := cagIeFor l i.extendedCag"
+   },
+   "explanation": "NOTE 2 allows either IE for a UE supporting the extended list; plan always passes the default `prefer := true`, so the Extended CAG information list IE is forced.",
+   "severity_rationale": "Choice removed, no interoperability effect."
+  },
+  {
+   "id": "F22",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.3.4-004",
+    "REQ-24501-5.5.2.3.4-006"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.3.4.md",
+    "text": "otherwise the UE shall enter the state 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/MM/DeregNet.lean",
+    "declaration": "Dereg.Net.abnormalB",
+    "excerpt": "if sm then (if cfg.singleRegSelectEutra then .deregistered .normalService else .deregistered .plmnSearch)"
+   },
+   "explanation": "In single-registration mode the Lean never enters ATTEMPTING-REGISTRATION and uses NORMAL-SERVICE (not in the text) when selecting E-UTRAN; the text applies the ATTEMPTING-REGISTRATION sentence to the abnormal case generally (ambiguous with the bullets).",
+   "severity_rationale": "Ambiguous text, narrow single-registration case."
+  }
+ ],
+ "summary": {
+  "requirements_total": 251,
+  "faithful": 213,
+  "divergent": 38,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 10,
+   "low": 11
+  }
+ }
+}

@@ -1,0 +1,304 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "DeregUe",
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.3-004",
+    "REQ-24501-5.5.2.2.3-005",
+    "REQ-24501-5.5.2.2.4-003",
+    "REQ-24501-5.5.2.2.4-004",
+    "REQ-24501-5.5.2.2.4-005"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.3.md",
+    "text": "If there is an MA PDU session with user plane resources established on both 3GPP access and non-3GPP access in the same PLMN or in different PLMNs, the AMF shall trigger SMF to perform release of user plane resources on 3GPP access, and the UE shall consider the user plane resources on 3GPP access as released."
+   },
+   "translation_ref": {
+    "n": 39,
+    "text": "releases(r) shall be the list of releaseSessions(a) for each access a in r.scope.accesses, in the order threeGpp then nonThreeGpp."
+   },
+   "explanation": "The translation only has a uniform releaseSessions(access) / triggerSmfLocalRelease(access) per covered access. Nothing distinguishes MA PDU sessions: releasing only user-plane resources on the de-registered access when the MA PDU session also has resources on the other access, versus local release of the whole MA PDU session when it is on that access only (also the PDN-connection case for non-3GPP).",
+   "severity_rationale": "A model that releases whole sessions for an MA PDU session that keeps resources on the other access violates a shall on session state, but the case is less common."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.3-003",
+    "REQ-24501-5.5.2.2.3-006"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.3.md",
+    "text": "If a PDU session is associated with one or more multicast MBS sessions, the UE shall locally leave the associated multicast MBS sessions and the SMF shall consider the UE as removed from the associated multicast MBS sessions."
+   },
+   "translation_ref": {
+    "n": 39,
+    "text": "releases(r) shall be the list of releaseSessions(a) for each access a in r.scope.accesses, in the order threeGpp then nonThreeGpp."
+   },
+   "explanation": "No output or AMF/SMF action for leaving multicast MBS sessions appears in the translation (releaseSessions is the only session-related output); may be subsumed by releaseSessions, but this is not stated.",
+   "severity_rationale": "Narrow feature; likely folded into session release."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.3-008",
+    "REQ-24501-5.5.2.2.3-009"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.3.md",
+    "text": "If the UE supports N1 mode only and the de-registration request is not due to switch off, then:"
+   },
+   "translation_ref": {
+    "n": 36,
+    "text": "finalState(cfg, r) shall be the UE state null if r.disable5gs is true and r.switchOff is false; otherwise deregistered(cfg.deregSub)."
+   },
+   "explanation": "finalState yields null when disable5gs is set and switchOff is not, otherwise deregistered, with no 'UE supports N1 mode only' condition. The spec attaches the NULL/DEREGISTERED choice for 3GPP access to N1-mode-only UEs.",
+   "severity_rationale": "The spec is silent for non-N1-only UEs, so the effect is a narrow state difference."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.1-014"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.1.md",
+    "text": "the AMF shall not send a DEREGISTRATION REQUEST message to the UE and indicate to the SMF to release all non-emergency PDU sessions"
+   },
+   "translation_ref": {
+    "n": 89,
+    "text": "Amf.mayRequestDeregistration(hasEmergencyPduSession) shall be the negation of its argument."
+   },
+   "explanation": "mayRequestDeregistration only negates hasEmergencyPduSession. The part that the AMF shall indicate to the SMF to release all non-emergency PDU sessions has no Amf.Out constructor or behaviour.",
+   "severity_rationale": "Half of a network shall is absent, on an emergency-session path."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.1-010",
+    "REQ-24501-5.5.2.1-012"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.1.md",
+    "text": "to de-register for 5GS services over 3GPP access, if the UE is registered for disaster roaming over 3GPP access and has successfully registered over non-3GPP access on another PLMN."
+   },
+   "translation_ref": null,
+   "explanation": "No statement models the disaster-roaming access condition for the UE (scope is a free field of Req) nor the network's choice of access type to indicate; Amf has no function selecting the access type for a network-initiated request.",
+   "severity_rationale": "These are invocation-condition requirements outside the UE message flow; the machine does not wrongly constrain them."
+  },
+  {
+   "id": "F6",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.1.md",
+    "text": "the UE shall include the unavailability period duration in the Unavailability information IE, set the Unavailability type to \"unavailability due to UE reasons\" and set the De-registration type IE to \"Normal de-registration\" in the DEREGISTRATION REQUEST message."
+   },
+   "translation_ref": {
+    "n": 16,
+    "text": "ReqMsg shall be a record with fields scope (Scope), switchOff (Bool), identity (Identity), nasContainer (Bool) and unavailability (optional Nat)."
+   },
+   "explanation": "ReqMsg carries only an optional unavailability Nat; the Unavailability type value \"unavailability due to UE reasons\" is not represented. Normal de-registration is represented by switchOff=false (statement 22).",
+   "severity_rationale": "IE content detail missing from the message record."
+  },
+  {
+   "id": "F7",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.1-013",
+    "REQ-24501-5.5.2.2.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.1.md",
+    "text": "If the de-registration procedure is triggered due to USIM removal, the UE shall indicate \"switch off\" in the De-registration type IE."
+   },
+   "translation_ref": {
+    "n": 22,
+    "text": "norm(cfg, r) shall return r with two fields replaced: unavailability = unavailabilityIe(cfg, r); and switchOff = (r.switchOff or r.usimRemoval) and (unavailabilityIe(cfg, r) is none). All other fields"
+   },
+   "explanation": "norm sets switchOff = (switchOff or usimRemoval) and unavailability-is-none, so with USIM removal plus a carried unavailability value the type is not 'switch off'. This contradicts the unconditional USIM-removal sentence, though the two spec sentences also conflict with each other for that combination.",
+   "severity_rationale": "Corner case where two spec sentences collide; ambiguity."
+  },
+  {
+   "id": "F8",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.1-004"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.1.md",
+    "text": "If the de-registration request is not due to switch off and the UE is in the state 5GMM-REGISTERED or 5GMM-REGISTERED-INITIATED, timer T3521 shall be started in the UE after the DEREGISTRATION REQUEST message has been sent."
+   },
+   "translation_ref": {
+    "n": 33,
+    "text": "send shall emit timer commands as the list: if r.switchOff is true then nothing, otherwise start(t3521, cfg.timers(t3521)); followed by the timer commands produced by identity selection (possibly star"
+   },
+   "explanation": "T3521 is started whenever switchOff is false, at send time, without the 5GMM-REGISTERED / REGISTERED-INITIATED state condition (only an opaque mayInitiate guard in canStart) and not after the requestSent event.",
+   "severity_rationale": "Timer start is tied to the abstract send step; state condition covered indirectly by the opaque guard."
+  },
+  {
+   "id": "F9",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.1.md",
+    "text": "if timer T3519 is not running and the de-registration is not due to USIM removal, generate a fresh SUCI"
+   },
+   "translation_ref": {
+    "n": 27,
+    "text": "selectIdentity: if no GUTI is held, r.suciValid is true and t3519Running is false, a fresh value f = cfg.freshSuci(u) shall be computed and the identity shall be suci(f). If r.usimRemoval is true the "
+   },
+   "explanation": "When no GUTI is held, T3519 is not running and the de-registration is due to USIM removal, the translation still generates a fresh SUCI and sends it (without starting T3519 or storing it). RAW gives no behaviour for this case. Statement 26 also invents an empty SUCI when none is stored.",
+   "severity_rationale": "The spec leaves this case undefined; the model picks a behaviour."
+  },
+  {
+   "id": "F10",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.1-006"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.1.md",
+    "text": "If the UE is to be switched off, the UE shall try for a period of 5 seconds to send the DEREGISTRATION REQUEST message."
+   },
+   "translation_ref": {
+    "n": 44,
+    "text": "On input switchOffWindowExpired (onWindow): if s.ongoing is some r with r.switchOff true, finish shall be applied with extra = [localDeregistration]; otherwise nothing shall change and no commands or "
+   },
+   "explanation": "On switchOffWindowExpired the machine performs local de-registration; on requestSent the machine finishes and outputs mayPowerOff only when usimRemoval is false (43). RAW states neither the local de-registration at window expiry nor the USIM-removal exception.",
+   "severity_rationale": "Reasonable completion of an abstract window, not contradicted by RAW."
+  },
+  {
+   "id": "F11",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.6-008",
+    "REQ-24501-5.5.2.2.6-009",
+    "REQ-24501-5.5.2.2.6-004"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.6.md",
+    "text": "If the DEREGISTRATION REQUEST message has not been sent, the UE shall proceed as specified for case b. If the DEREGISTRATION REQUEST message has been sent, the UE shall proceed as specified for case a."
+   },
+   "translation_ref": {
+    "n": 52,
+    "text": "On input barred(b, cat, sent) (onBarred) with s.ongoing none: nothing shall change and no commands or outputs be produced. With s.ongoing some r, the behaviour shall depend on the value of barringReac"
+   },
+   "explanation": "Selection between case a, case b and no reaction is delegated to the opaque function barringReaction(b, cat, sent); the translation cannot show that the access-category conditions of case ba and the sent/not-sent split follow the text.",
+   "severity_rationale": "Cannot be verified from the translation; may be fine in the implementation."
+  },
+  {
+   "id": "F12",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.6-017"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.6.md",
+    "text": "it shall treat the message as specified in clause"
+   },
+   "translation_ref": {
+    "n": 72,
+    "text": "onNetworkRequest outputs in this order: accept; releaseSessions(a) for each a in net.accesses; then, only if reReg is true, initialRegistration(a) for each a in onlyNetwork(r.scope, net), i.e. accesse"
+   },
+   "explanation": "The translation fixes outputs (accept, releaseSessions for each network-indicated access) and state overrides for the collision. These come from clause 5.5.2.3.2, which is not in RAW, so they cannot be checked. The re-registration output matches the access-type rule of REQ-018.",
+   "severity_rationale": "Depends on a clause outside RAW."
+  },
+  {
+   "id": "F13",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.2.6-024",
+    "REQ-24501-5.5.2.2.6-026"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.2.6.md",
+    "text": "the de-registration procedure shall be aborted and re-initiated after successfully performing a registration procedure for mobility or periodic update"
+   },
+   "translation_ref": {
+    "n": 67,
+    "text": "On input registrationCompleted (onRegistered): if s.afterRegistration is none nothing shall change. If it is some r and cfg.stillNeeded(u, r) is true, send shall be applied to s with afterRegistration"
+   },
+   "explanation": "After the mobility registration the de-registration is re-initiated only if cfg.stillNeeded(u, r) holds; otherwise it is dropped. Cases f and g have no 'if still needed' qualifier (unlike cases b and i).",
+   "severity_rationale": "Allows dropping a shall-level re-initiation under an opaque predicate."
+  },
+  {
+   "id": "F14",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.2.1-021"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.1.md",
+    "text": "If the de-registration procedure is not due to switch off and upper layers request establishing an emergency PDU session before the de-registration procedure has been completed, the UE shall abort the de-registration procedure, perform local de-registration and initiate a registration procedure."
+   },
+   "translation_ref": {
+    "n": 68,
+    "text": "On input emergencyPduRequested (onEmergency): if s.ongoing is none or is some r with r.switchOff true, nothing shall change and no commands or outputs be produced. If ongoing is some r with r.switchOf"
+   },
+   "explanation": "The abort/local de-registration/registration reaction applies only when s.ongoing is some. If the procedure is postponed (waitingBarring, waitRestart, afterRegistration) the input is ignored, though the procedure has not completed.",
+   "severity_rationale": "Corner case in postponed states."
+  },
+  {
+   "id": "F15",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.2.1-015"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.2.1.md",
+    "text": "The AMF shall provide the UE with a non-3GPP de-registration timer."
+   },
+   "translation_ref": {
+    "n": 79,
+    "text": "Amf.Config shall contain nonThreeGppTimer (Nat) with default 3240. provideNonThreeGppTimer(cfg) shall return cfg.nonThreeGppTimer."
+   },
+   "explanation": "The translation gives Amf.Config.nonThreeGppTimer a default of 3240; no value appears in RAW. The timer is also not tied to any message or output.",
+   "severity_rationale": "Default config value without spec basis; configurable."
+  }
+ ],
+ "summary": {
+  "requirements": 98,
+  "faithful": 73,
+  "findings": 15
+ }
+}
