@@ -236,37 +236,62 @@ theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : Option Bool) (r r' 
 
 /-- The HARQ entity indicates to Multiplexing and Assembly to include the MAC
 subPDU(s) carrying MAC SDUs from the obtained Msg3 PDU in the subsequent uplink
-transmission (and obtains a PDU from it): the grant size does not match the Msg3
-PDU and the Random Access procedure was successfully completed upon receiving
-the grant. -/
+transmission: the grant is in a MAC RAR (not a fallbackRAR, whose PDU is just
+obtained from the Msg3 buffer) or on the PDCCH of a beam failure recovery Random
+Access, the grant size does not match the Msg3 PDU and the Random Access procedure
+was successfully completed upon receiving the grant. -/
 @[req "REQ-38321-5.4.2.1-006"]
 def includeMsg3SubPdus (g : UlGrantIn) : Bool :=
-  g.msg3Pdu && (g.addr == .rar || (g.addr == .cRnti && g.bfrRaCompleted))
-    && g.grantSizeMismatch && g.raCompleted && g.muxPdu
+  g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
+    && g.grantSizeMismatch && g.raCompleted
 
 /-- `pduSource` returns the Msg3-then-Multiplexing source exactly when the
-Msg3 subPDUs are included (for a grant that does not take the MSGA branch). -/
+Msg3 subPDUs are included and the Multiplexing and Assembly entity can produce
+a PDU (for a grant that does not take the MSGA branch). -/
 @[req "REQ-38321-5.4.2.1-006"]
 theorem includeMsg3SubPdus_of_source (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
       = false) :
-    pduSource c g au = some .msg3ThenMux → includeMsg3SubPdus g = true := by
+    pduSource c g au = some .msg3ThenMux → includeMsg3SubPdus g = true ∧ g.muxPdu = true := by
   unfold pduSource includeMsg3SubPdus
   rw [hm]
   simp only [Bool.false_eq_true, ite_false]
-  split <;> split <;> simp_all
+  intro h
+  by_cases c1 : (g.msg3Pdu && g.addr == .rar && g.fallbackRar) = true
+  · simp [c1] at h
+  · by_cases c2 : (g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar)
+        || (g.addr == .cRnti && g.bfrRaCompleted))) = true
+    · by_cases c3 : (g.grantSizeMismatch && g.raCompleted && g.muxPdu) = true
+      · simp only [Bool.and_eq_true] at c3
+        simp [c2, c3.2, c3.1.1, c3.1.2]
+      · simp [c1, c2, c3] at h
+    · simp only [c1, c2, Bool.false_eq_true, ite_false] at h
+      split at h
+      · simp at h
+      · split at h <;> simp at h
 
 @[req "REQ-38321-5.4.2.1-006"]
 theorem source_of_includeMsg3SubPdus (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
-      = false) :
+      = false) (hmux : g.muxPdu = true) :
     includeMsg3SubPdus g = true → pduSource c g au = some .msg3ThenMux := by
   unfold pduSource includeMsg3SubPdus
   rw [hm]
   intro h
-  simp only [Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  simp [h1, h2, h3, h4, h5]
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  rcases h2 with h2 | h2
+  · simp only [beq_iff_eq] at h2
+    simp [h1, h2.1, h2.2, h3, h4, hmux]
+  · simp only [beq_iff_eq] at h2
+    simp [h1, h2.1, h2.2, h3, h4, hmux]
+
+/-- A fallbackRAR grant never includes the Msg3 subPDUs: its PDU is obtained
+from the Msg3 buffer as is. -/
+@[req "REQ-38321-5.4.2.1-006"]
+theorem fallbackRar_no_msg3SubPdus (g : UlGrantIn) (h : g.addr = .rar) (hf : g.fallbackRar = true) :
+    includeMsg3SubPdus g = false := by
+  simp [includeMsg3SubPdus, h, hf]
 
 /-- Context of the coexistence with sidelink transmission when a UL
 transmission is to be generated (5.4.2.2): NR sidelink grant, configured grants

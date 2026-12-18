@@ -9,6 +9,7 @@ import FiveGLean.TS38321.Phr
 import FiveGLean.TS38321.Drx
 import FiveGLean.TS38321.Cg
 import FiveGLean.TS38321.UlHarq
+import FiveGLean.TS38321.UlOverlap
 
 /-!
 # TS 38.321 UL-SCH procedures: executable examples
@@ -373,9 +374,28 @@ def gRar : UlGrantIn := { addr := .rar, harq := 0, msg3Pdu := true, msgaPdu := t
 #guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true, raCompleted := true } false
   == some .msg3ThenMux)
 #guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true } false == some .msg3Buffer)
+-- A fallbackRAR (not a MAC RAR) gets the Msg3 PDU as is, whatever the size and completion.
+#guard (pduSource hcfg { gRar with msgaPdu := false, fallbackRar := true, grantSizeMismatch := true, raCompleted := true } false == some .msg3Buffer)
+#guard !(includeMsg3SubPdus { gRar with fallbackRar := true, grantSizeMismatch := true, raCompleted := true })
+#guard (includeMsg3SubPdus { gRar with grantSizeMismatch := true, raCompleted := true })
+-- The indication does not depend on the Multiplexing and Assembly entity having a PDU.
+#guard (includeMsg3SubPdus { gRar with muxPdu := false, grantSizeMismatch := true, raCompleted := true })
 -- A C-RNTI grant takes the Msg3 buffer only after a beam failure recovery Random Access.
 #guard (pduSource hcfg { gC false with msg3Pdu := true } false == some .muxAssembly)
 #guard (pduSource hcfg { gC false with msg3Pdu := true, bfrRaCompleted := true } false == some .msg3Buffer)
+
+-- A C-RNTI PDCCH counts for the SDT failure indication only when received after the initial
+-- CG-SDT transmission whose configuredGrantTimer expires.
+def gSdt : UlGrantIn := { addr := .configured, harq := 4, ndi := true, kind := .sdtInitial, muxPdu := true }
+def sdtRun (pre post : Bool) :=
+  (harq.run harq.init
+    ((if pre then [.input .sdtPdcchReceived] else []) ++
+     [.input (.grant gSdt false), .input (.transmitted 4 false)] ++
+     (if post then [.input .sdtPdcchReceived] else []) ++ List.replicate 5 .tick)).2
+#guard (sdtRun false false).contains .sdtFailure
+#guard !(sdtRun false true).contains .sdtFailure
+#guard (sdtRun true false).contains .sdtFailure
+#guard !(sdtRun true true).contains .sdtFailure
 
 -- F6: a PDU already obtained for a de-prioritized autonomousTx grant is not delivered.
 def gAuto : UlGrantIn := { addr := .configured, harq := 4, ndi := true, autonomousTx := true, muxPdu := true }

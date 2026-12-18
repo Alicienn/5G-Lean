@@ -427,8 +427,11 @@ def retxIgnored (c : UlHarqConfig) (g : UlGrantIn) (p : ProcState) : Bool :=
 no PDU is obtained and the buffer is flushed. The MSGA buffer serves an MSGA
 payload grant or a fallbackRAR that completed the Random Access procedure; the
 Msg3 buffer a RAR grant or a C-RNTI grant that completed a beam failure
-recovery Random Access (with a size mismatch and a completed procedure the
-Msg3 subPDUs are included in a PDU from Multiplexing and Assembly). A PDU
+recovery Random Access. Only for a MAC RAR (not a fallbackRAR) or the C-RNTI
+grant, with a size mismatch and a completed procedure, are the Msg3 subPDUs
+included in a PDU from Multiplexing and Assembly (the PDU of a fallbackRAR is
+just obtained from the Msg3 buffer); if the Multiplexing and Assembly entity
+cannot produce a PDU (`muxPdu` false) the Msg3 PDU is used as is. A PDU
 already obtained for an `autonomousTx` configured grant is reused. -/
 @[req "REQ-38321-5.4.2.1-003" "REQ-38321-5.4.2.1-004" "REQ-38321-5.4.2.1-005"
   "REQ-38321-5.4.2.1-007" "REQ-38321-5.4.2.1-008" "REQ-38321-5.4.2.1-009"]
@@ -436,7 +439,9 @@ def pduSource (c : UlHarqConfig) (g : UlGrantIn) (alreadyObtainedAuto : Bool) :
     Option PduSource :=
   if g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted))
   then some .msgaBuffer
-  else if g.msg3Pdu && (g.addr == .rar || (g.addr == .cRnti && g.bfrRaCompleted)) then
+  else if g.msg3Pdu && g.addr == .rar && g.fallbackRar then some .msg3Buffer
+  else if g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
+  then
     if g.grantSizeMismatch && g.raCompleted && g.muxPdu then some .msg3ThenMux
     else some .msg3Buffer
   else if g.autonomousTx && alreadyObtainedAuto then some .alreadyObtained
@@ -473,8 +478,8 @@ inductive UlHarqOutput where
   | sdtFailure
   deriving Repr, DecidableEq
 
-/-- State plus whether a C-RNTI PDCCH has been seen after the initial SDT
-transmission. -/
+/-- State plus whether a C-RNTI PDCCH has been seen after the (latest) initial
+CG-SDT transmission: performing an initial CG-SDT transmission clears it. -/
 structure UlHarqSt where
   harq : UlHarqState := {}
   sdtPdcch : Bool := false
@@ -569,7 +574,11 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
           (if p.isRetx then (if p.pending && !lbt then { p with pending := false } else p)
            else { p with pending := lbt })
         else p
-      ({ st with harq := s.setProc h p' }, txTimerCmds c h a k lbt p.isRetx p.pending, [])
+      -- a C-RNTI PDCCH only counts when received after the initial CG-SDT transmission:
+      -- performing that transmission restarts the observation
+      ({ st with harq := s.setProc h p',
+                 sdtPdcch := if k == .sdtInitial && !p.isRetx && !lbt then false else st.sdtPdcch },
+        txTimerCmds c h a k lbt p.isRetx p.pending, [])
   | .input (.feedback h ack) =>
     (st, [.stop (.cgRetransmission h)] ++ (if ack then [.stop (.configuredGrant h)] else []), [])
   | .input .sdtPdcchReceived => ({ st with sdtPdcch := true }, [], [])
