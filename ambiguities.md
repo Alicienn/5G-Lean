@@ -1896,6 +1896,69 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: a gNB that performs re-establishment with a stored context; several reconfigurations in flight.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38331.gnbStep`, `FiveGLean.TS38331.configOk`, `FiveGLean.TS38331.system`
+
+### AMB-0126: serving network identity in a shared cell without a valid GUTI
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Rule b) covers a shared network cell only when the UE has a valid 5G-GUTI or a valid 4G-GUTI (REQ-24501-5.4.1.3.3-007, REQ-24501-5.4.1.3.3-008). Nothing says which PLMN or SNPN identity is used for K_AMF in a shared cell without either.
+- **Interpretation chosen**: The identity received as part of the broadcast system information is used, as for a cell that is not shared.
+- **Alternatives**: Fail the challenge; use the selected PLMN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.servingNetworkId`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0127: substate entered after an AUTHENTICATION REJECT
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.5, 5.4.1.2.2.11
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE shall "enter state 5GMM-DEREGISTERED" (REQ-24501-5.4.1.3.5-038) without a substate.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.PLMN-SEARCH when an SNPN selection follows, 5GMM-DEREGISTERED.NO-SUPI when the subscriber data of the access are no longer valid (clause 5.1.3.2.1.3.6), otherwise 5GMM-DEREGISTERED.LIMITED-SERVICE.
+- **Alternatives**: Leave the substate to the procedure that handles cause #3 (clause 5.3.20).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.rejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0128: AUTHENTICATION REJECT without integrity protection in EAP based authentication
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.11 and siblings
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For 5G AKA, T3247 is started on an unprotected AUTHENTICATION REJECT only if "timer T3516 or T3520 is running" (REQ-24501-5.4.1.3.5-018); the EAP clauses omit that condition, and also list fewer timers to stop and no attempt counter reset.
+- **Interpretation chosen**: The EAP text as written, with a configuration flag for the 5G AKA style guard (default off).
+- **Alternatives**: Apply the 5G AKA conditions to EAP.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.onReject`, `FiveGLean.TS24501.MM.Eap.eapRejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0129: ngKSI check on later EAP requests of the same exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.2, 5.4.1.2.2.3, 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The network sends the selected ngKSI with each EAP message, the UE answers cause #71 when the ngKSI is already in use, and the partial native context is created with the ngKSI of the EAP-request/AKA'-challenge. Read literally, a later EAP request of the same exchange would be refused against the context created by the first.
+- **Interpretation chosen**: The context created by the ongoing exchange is excluded from the check.
+- **Alternatives**: Check against every stored context.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0130: second cause #71 and EAP-success outside an exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The network selects a new ngKSI "upon the first receipt" of cause #71; a second receipt is not covered. Nor does the text say whether an EAP-success received with no exchange in progress is processed.
+- **Interpretation chosen**: The AMF aborts on a second cause #71; the UE processes an EAP-success unconditionally.
+- **Alternatives**: Retry with another ngKSI; ignore an unexpected EAP-success.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.amfHandle`, `FiveGLean.TS24501.MM.Eap.ueHandle`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
@@ -1935,5 +1998,96 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: larger than the largest discarded COUNT.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0131: cause #5 in a shared network
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For a shared network the clause lists additional actions after "perform the actions as described in clause 5.5.1.2.5", without saying whether they replace the cause #5 rule (no SUPI, other access).
+- **Interpretation chosen**: Both apply: the cause #5 actions are emitted, followed by the shared-network actions.
+- **Alternatives**: The shared-network list replaces the cause #5 handling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Request.onReject`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0132: requested LADN DNNs and the subscribed DNN list
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The AMF checks that "the UE subscribed DNN list includes the requested LADN DNNs", which can be read for each requested DNN or for the set.
+- **Interpretation chosen**: Every determined LADN DNN must be subscribed (or covered by a wildcard); the fallback of the next sentence applies when none is.
+- **Alternatives**: At least one requested LADN DNN subscribed is enough.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.ladnDnns`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0133: acknowledgement of the SOR transparent container
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The clause does not say whether the acknowledgement is sent when the integrity check or the counter check of the SOR container fails.
+- **Interpretation chosen**: The UE acknowledges only when the acknowledgement is requested and both checks passed (TS 33.501 discards the container otherwise).
+- **Alternatives**: Acknowledge whenever requested.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.sorAck`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0134: alternative S-NSSAI and the registration area
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The alternative S-NSSAI is added if "not included in the current allowed NSSAI", without saying whether it goes to the allowed or the partially allowed NSSAI; and no fallback is given when no TAI supports all allowed S-NSSAIs.
+- **Interpretation chosen**: The alternative S-NSSAI is added to the allowed and configured NSSAI; with no TAI supporting every allowed S-NSSAI the TAI list is empty.
+- **Alternatives**: Add it to the partially allowed NSSAI; keep the TAIs that support part of the allowed NSSAI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.allowedList`, `FiveGLean.TS24501.MM.Reg.Accept.assignTaiList`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0135: state after cause #76 with a CAG information list
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: After a received CAG information list the clause says "In addition" the UE enters a state depending on the CAG cell, which can be read as always or only when the entry for the PLMN changed.
+- **Interpretation chosen**: A parameter (cagInAdditionAlways, default true: always).
+- **Alternatives**: Only when the current CAG cell is no longer allowed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cagUpdate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0136: state with the Forbidden TAI IE (causes #12, #13, #15)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: When the REGISTRATION REJECT carries the Forbidden TAI(s) IE the clause gives the storage rules but no separate state.
+- **Interpretation chosen**: The UE enters 5GMM-DEREGISTERED.LIMITED-SERVICE as for the cause without the IE.
+- **Alternatives**: Another substate (for instance PLMN-SEARCH).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cause12`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0137: state of an emergency registration that fails below 5 attempts; "if still required"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The state change to ATTEMPTING-REGISTRATION is stated only for a request "not for emergency services"; and restarts happen "if still required" without a definition.
+- **Interpretation chosen**: The UE enters 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION (without T3511) also for emergency; "still required" is an oracle of the 5GMM layer (stillRequired), together with the conditions of T3346 and T3447.
+- **Alternatives**: Stay in 5GMM-REGISTERED-INITIATED or return to the previous state for emergency.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

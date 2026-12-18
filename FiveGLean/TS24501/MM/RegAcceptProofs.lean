@@ -1,0 +1,339 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24501.MM.RegAccept
+
+/-!
+# Properties of the REGISTRATION ACCEPT of an initial registration
+
+UE side (`ueHandle`, clause 5.5.1.2.4):
+
+* `ueState_taiList`, `ueState_guti`: the stored TAI list and 5G-GUTI equal those
+  of the message when present (the TAI list unless "all PLMN registration area
+  allocated" is indicated, which deletes it: `ueState_taiList_allPlmn`).
+* `ueState_registrationAttempts`, `ueState_counters3gpp`: the counters are reset.
+* `ueState_state`, `ueState_updateStatus`: 5GMM-REGISTERED and 5U1 UPDATED.
+* `ueState_suci`: the SUCI is deleted when a 5G-GUTI is received.
+* `newEquivalentPlmns_registered`, `newEquivalentPlmns_forbidden`: the list of
+  equivalent PLMNs contains the registered PLMN and no forbidden PLMN.
+* `guti_needs_complete`: a 5G-GUTI always requires a REGISTRATION COMPLETE.
+
+AMF side (`build`):
+
+* `build_t3512_nonThreeGpp`, `build_nonThreeGppTimer_threeGpp`: the T3512 value IE
+  only over 3GPP access, the non-3GPP de-registration timer only over non-3GPP.
+* `build_no_equivalent_snpns_in_plmn`, `build_no_equivalent_plmns_in_snpn`.
+* `build_mico_only_if_requested`, `build_no_taiList_allPlmn`.
+* `build_onboarding_no_rejected`, `build_rejectedNssai_exclusive`,
+  `build_nonExtended_no_maxUes`: the rejected NSSAI rules.
+* `build_taiList_single_nonThreeGpp`: a single TAI over non-3GPP access.
+* `build_guti_acknowledged`: the AMF starts T3550 whenever it sends a 5G-GUTI.
+-/
+
+namespace FiveGLean.TS24501.MM.Reg.Accept
+
+open FiveGLean.Core FiveGLean.TS24501.Security FiveGLean.TS24501.MM
+
+/-! ## UE side -/
+
+theorem acc_finish (cfg : UeConfig) (m : RegistrationAccept) (u : UeMm) (a : Access) :
+    (finish cfg m u).acc a = u.acc a := by
+  cases a <;> rfl
+
+theorem acc_setLists (cfg : UeConfig) (m : RegistrationAccept) (u : UeMm) (a : Access) :
+    (setLists cfg m u).acc a = u.acc a := by
+  unfold setLists
+  split <;> cases a <;> rfl
+
+/-- The access data of the handled access after `ueState`. -/
+theorem ueState_acc (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) :
+    (ueState cfg u m).acc cfg.access =
+      newAccessData cfg m ((otherAccessUpdate cfg u m).acc cfg.access) := by
+  unfold ueState
+  rw [acc_finish, acc_setLists]
+  exact UeMm.acc_setAcc _ _ _
+
+/-- The stored TAI list is the one of the message, unless the message indicates
+"all PLMN registration area allocated" (then it is deleted). -/
+theorem ueState_taiList (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) (l : List Bytes)
+    (hl : m.taiList = some l)
+    (hm : (m.micoIndication.map (·.allPlmnRegistrationArea)).getD false = false) :
+    ((ueState cfg u m).acc cfg.access).taiList = l := by
+  rw [ueState_acc]
+  simp [newAccessData, newTaiList, hl, hm]
+
+/-- With "all PLMN registration area allocated" the stored TAI list is empty. -/
+theorem ueState_taiList_allPlmn (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (hm : (m.micoIndication.map (·.allPlmnRegistrationArea)).getD false = true) :
+    ((ueState cfg u m).acc cfg.access).taiList = [] := by
+  rw [ueState_acc]
+  simp [newAccessData, newTaiList, hm]
+
+/-- The stored 5G-GUTI is the one of the message. -/
+theorem ueState_guti (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) (g : Bytes)
+    (hg : m.guti = some g) : ((ueState cfg u m).acc cfg.access).guti = some g := by
+  rw [ueState_acc]
+  simp [newAccessData, hg]
+
+/-- The SUCI is deleted when the message contains a 5G-GUTI. -/
+theorem ueState_suci (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) (g : Bytes)
+    (hg : m.guti = some g) : (ueState cfg u m).suci = none := by
+  unfold ueState finish
+  simp [hg]
+
+/-- The registration attempt counter is reset. -/
+theorem ueState_registrationAttempts (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) :
+    (ueState cfg u m).registrationAttempts = 0 := by
+  unfold ueState
+  rfl
+
+theorem resetCounters_3gpp (cfg : UeConfig) (net : NetKind) (c : Counters)
+    (h : cfg.access = .threeGpp) :
+    (resetCounters cfg net c).gprs = 0 ∧ (resetCounters cfg net c).nonGprs = 0 := by
+  unfold resetCounters
+  cases net <;> simp [h]
+
+theorem resetCounters_non3gpp (cfg : UeConfig) (net : NetKind) (c : Counters)
+    (h : cfg.access = .nonThreeGpp) : (resetCounters cfg net c).nonThreeGpp = 0 := by
+  unfold resetCounters
+  cases net <;> simp [h]
+
+/-- Over 3GPP access the counters for "SIM/USIM considered invalid for GPRS
+services" and "for non-GPRS services" are reset. -/
+theorem ueState_counters3gpp (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : cfg.access = .threeGpp) :
+    (ueState cfg u m).counters.gprs = 0 ∧ (ueState cfg u m).counters.nonGprs = 0 :=
+  resetCounters_3gpp cfg _ _ h
+
+/-- Over non-3GPP access the counter for "USIM considered invalid for 5GS
+services over non-3GPP" is reset. -/
+theorem ueState_countersNon3gpp (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : cfg.access = .nonThreeGpp) : (ueState cfg u m).counters.nonThreeGpp = 0 :=
+  resetCounters_non3gpp cfg _ _ h
+
+/-- The UE is in a 5GMM-REGISTERED state. -/
+theorem ueState_state (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) :
+    ∃ s, ((ueState cfg u m).acc cfg.access).state = .registered s := by
+  rw [ueState_acc]
+  exact ⟨_, rfl⟩
+
+/-- The 5GS update status is 5U1 UPDATED. -/
+theorem ueState_updateStatus (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept) :
+    ((ueState cfg u m).acc cfg.access).updateStatus = .updated := by
+  rw [ueState_acc]
+  rfl
+
+/-- Without a CAG information list the UE is in 5GMM-REGISTERED.NORMAL-SERVICE. -/
+theorem ueState_normalService (cfg : UeConfig) (u : UeMm) (m : RegistrationAccept)
+    (h : m.cagInformation = none) :
+    ((ueState cfg u m).acc cfg.access).state = .registered .normalService := by
+  rw [ueState_acc]
+  simp [newAccessData, cagOutcome, h]
+
+theorem mem_registered (l1 : List Bytes) (r : Bytes) : r ∈ l1 ++ (if r ∈ l1 then [] else [r]) := by
+  by_cases h : r ∈ l1 <;> simp [h]
+
+/-- The list of equivalent PLMNs contains the registered PLMN when the message
+has a list. -/
+theorem newEquivalentPlmns_registered (cfg : UeConfig) (m : RegistrationAccept) (l : List Bytes)
+    (h : m.equivalentPlmns = some l) : cfg.registeredNet ∈ newEquivalentPlmns cfg m := by
+  unfold newEquivalentPlmns
+  simp only [h]
+  exact mem_registered _ _
+
+/-- Without a list in the message the stored list of equivalent PLMNs is deleted. -/
+theorem newEquivalentPlmns_none (cfg : UeConfig) (m : RegistrationAccept)
+    (h : m.equivalentPlmns = none) : newEquivalentPlmns cfg m = [] := by
+  unfold newEquivalentPlmns
+  simp [h]
+
+/-- A forbidden PLMN other than the registered one is not in the stored list of
+equivalent PLMNs (for a registration neither for emergency services nor for
+disaster roaming). -/
+theorem newEquivalentPlmns_forbidden (cfg : UeConfig) (m : RegistrationAccept) (l : List Bytes)
+    (h : m.equivalentPlmns = some l) (he : cfg.kind ≠ .emergency) (hd : cfg.kind ≠ .disasterRoaming)
+    (p : Bytes) (hp : p ∈ cfg.forbiddenPlmns) (hr : p ≠ cfg.registeredNet) :
+    p ∉ newEquivalentPlmns cfg m := by
+  unfold newEquivalentPlmns
+  simp only [h]
+  simp [he, hd, hp, hr]
+
+/-- Same for the equivalent SNPNs: the registered SNPN is in the list. -/
+theorem newEquivalentSnpns_registered (cfg : UeConfig) (m : RegistrationAccept) (l : List Bytes)
+    (h : m.equivalentSnpns = some l) : cfg.registeredNet ∈ newEquivalentSnpns cfg m := by
+  unfold newEquivalentSnpns
+  simp only [h]
+  exact mem_registered _ _
+
+/-- A message with a 5G-GUTI always requires a REGISTRATION COMPLETE. -/
+theorem guti_needs_complete (cfg : UeConfig) (m : RegistrationAccept) (g : Bytes)
+    (h : m.guti = some g) : completeNeeded cfg m = true := by
+  simp [completeNeeded, h]
+
+/-- The view's complete flag is the clause's rule. -/
+theorem view_needsComplete (cfg : UeConfig) (m : RegistrationAccept) :
+    (view cfg m).needsComplete = completeNeeded cfg m := rfl
+
+/-- The hook ignores undecodable messages. -/
+theorem hook_none (cfg : UeConfig) (dec : Bytes → Option RegistrationAccept) (u : UeMm)
+    (v : AcceptView) (ies : Bytes) (h : dec ies = none) : hook cfg dec u v ies = u := by
+  simp [hook, h]
+
+/-- The hook is the context part of `ueHandle`. -/
+theorem hook_some (cfg : UeConfig) (dec : Bytes → Option RegistrationAccept) (u : UeMm)
+    (v : AcceptView) (ies : Bytes) (m : RegistrationAccept) (h : dec ies = some m) :
+    hook cfg dec u v ies = ueState cfg u m := by
+  simp [hook, h, ueHandle]
+
+/-! ## AMF side -/
+
+/-- The T3512 value IE is never included over non-3GPP access. -/
+theorem build_t3512_nonThreeGpp (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : f.access = .nonThreeGpp) : (build c f r).t3512 = none := by
+  simp [build, t3512Ie, h]
+
+/-- The non-3GPP de-registration timer value IE is never included over 3GPP
+access. -/
+theorem build_nonThreeGppTimer_threeGpp (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : f.access = .threeGpp) : (build c f r).nonThreeGppDeregistrationTimer = none := by
+  simp [build, nonThreeGppTimerIe, h]
+
+/-- The AMF of a PLMN never includes a list of equivalent SNPNs. -/
+theorem build_no_equivalent_snpns_in_plmn (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : c.isSnpn = false) : (build c f r).equivalentSnpns = none := by
+  simp [build, equivalentSnpnsIe, h]
+
+/-- The AMF of an SNPN never includes a list of equivalent PLMNs. -/
+theorem build_no_equivalent_plmns_in_snpn (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : c.isSnpn = true) : (build c f r).equivalentPlmns = none := by
+  simp [build, equivalentPlmnsIe, h]
+
+/-- No list of equivalent SNPNs for onboarding services in SNPN. -/
+theorem build_onboarding_no_equivalent_snpns (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : f.kind = .snpnOnboarding) : (build c f r).equivalentSnpns = none := by
+  simp [build, equivalentSnpnsIe, h]
+
+/-- The MICO indication IE only if it was in the request. -/
+theorem build_mico_only_if_requested (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : f.micoRequested = none) : (build c f r).micoIndication = none := by
+  simp [build, micoIe, h]
+
+/-- With "all PLMN registration area allocated" no TAI list is included. -/
+theorem build_no_taiList_allPlmn (c : AmfConfig) (f : ReqFacts) (r : Nat) (m : MicoIndication)
+    (h : (build c f r).micoIndication = some m) (ha : m.allPlmnRegistrationArea = true) :
+    (build c f r).taiList = none := by
+  simp only [build] at h ⊢
+  simp [taiListIe, h, ha]
+
+/-- No rejected NSSAI (in either IE) for onboarding services in SNPN. -/
+theorem build_onboarding_no_rejected (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : f.kind = .snpnOnboarding) :
+    (build c f r).rejectedNssai = none ∧ (build c f r).extendedRejectedNssai = none := by
+  simp [build, nssaiIes, rejectedList, someIfNonempty, h]
+
+/-- The rejected NSSAI is in the Extended rejected NSSAI IE iff the UE supports
+it, never in both. -/
+theorem build_rejectedNssai_exclusive (c : AmfConfig) (f : ReqFacts) (r : Nat) :
+    (f.caps.erNssai = true → (build c f r).rejectedNssai = none) ∧
+    (f.caps.erNssai = false → (build c f r).extendedRejectedNssai = none) := by
+  constructor <;> intro h <;> simp [build, nssaiIes, h]
+
+/-- Over non-3GPP access the TAI list contains a single TAI at most. -/
+theorem build_taiList_single_nonThreeGpp (c : AmfConfig) (f : ReqFacts) (r : Nat)
+    (h : f.access = .nonThreeGpp) (l : List Bytes) (hl : (build c f r).taiList = some l) :
+    l.length ≤ 1 := by
+  simp only [build, taiListIe] at hl
+  split at hl
+  · split at hl <;> simp [assignTaiList, h] at hl <;> subst hl <;> simp <;> omega
+  · simp [assignTaiList, h] at hl; subst hl; simp; omega
+
+/-- A UE not supporting extended rejected NSSAI never gets the cause "maximum
+number of UEs reached" nor a back-off timer in the rejected NSSAI. -/
+theorem rejectedList_nonExtended (s : SliceCfg) (f : ReqFacts) (h : f.caps.erNssai = false) :
+    ∀ x ∈ rejectedList s f, x.cause ≠ .maxUes ∧ x.backoff = none := by
+  intro x hx
+  unfold rejectedList at hx
+  split at hx
+  · simp at hx
+  · simp only [h, List.mem_map, List.mem_filter] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    have h2 := hy.2
+    simp at h2
+    rcases h2.2 with h1 | h1 <;> simp [h1]
+
+/-- Whenever the AMF sends a 5G-GUTI it starts T3550. -/
+theorem build_guti_acknowledged (f : ReqFacts) (m : RegistrationAccept) (g : Bytes)
+    (h : m.guti = some g) : startsT3550 f m = true := by
+  simp [startsT3550, h]
+
+/-- After the REGISTRATION COMPLETE the AMF is in 5GMM-REGISTERED and T3550 is
+stopped. -/
+theorem amfOnComplete_state (a : AmfCtx) (m : RegistrationAccept) :
+    (amfOnComplete a m).1.state = .registered ∧ (amfOnComplete a m).2 = [.stop .t3550] := by
+  exact ⟨rfl, rfl⟩
+
+/-- A 5G-GUTI sent in the ACCEPT is valid after the REGISTRATION COMPLETE. -/
+theorem amfOnComplete_guti (a : AmfCtx) (m : RegistrationAccept) (g : Bytes)
+    (h : m.guti = some g) : (amfOnComplete a m).1.validGuti = some g := by
+  simp [amfOnComplete, h]
+
+/-- The AMF is in 5GMM-COMMON-PROCEDURE-INITIATED with T3550 running exactly when
+the message needs acknowledging. -/
+theorem amfAfterSend_state (c : AmfConfig) (f : ReqFacts) (a : AmfCtx) (m : RegistrationAccept) :
+    ((amfAfterSend c f a m).1.state = .commonProcedureInitiated ↔ startsT3550 f m = true) := by
+  unfold amfAfterSend
+  by_cases h : startsT3550 f m = true <;> simp [h]
+
+/-- The SMS allowed bit is set only if the UE requested SMS over NAS. -/
+theorem registrationResult_sms (c : AmfConfig) (f : ReqFacts) (n : Bool)
+    (h : (registrationResultIe c f n).smsAllowed = true) : f.smsRequested = some true := by
+  simp [registrationResultIe] at h
+  exact h.1.1.1
+
+/-- Every TAI of the assigned list supports all S-NSSAIs of the allowed NSSAI. -/
+theorem assignTaiList_allowed (c : AmfConfig) (f : ReqFacts) (allowed : List Bytes) :
+    ∀ t ∈ assignTaiList c f allowed, ∀ x ∈ allowed, c.taiSupportsSnssai t x = true := by
+  intro t ht x hx
+  unfold assignTaiList at ht
+  have h : t ∈ c.candidateTais.filter fun t => c.isNbN1Tai t == f.nbN1Mode && allowed.all (c.taiSupportsSnssai t) := by
+    revert ht
+    cases f.access <;> intro ht
+    · exact ht
+    · exact List.mem_of_mem_take ht
+  have h2 := (List.mem_filter.mp h).2
+  simp only [Bool.and_eq_true, List.all_eq_true] at h2
+  exact h2.2 x hx
+
+/-- With a running T3447 the follow-on request indicator is ignored (no high
+priority access, no emergency registration): the AMF releases the connection if
+nothing else keeps it. -/
+theorem releasesImmediately_t3447 (c : AmfConfig) (f : ReqFacts) (h1 : c.t3447Running = true)
+    (h2 : c.highPriorityAccess = false) (h3 : f.kind ≠ .emergency) (h4 : c.dlSignallingPending = false)
+    (h5 : c.v2xOrA2xOrProSeAuthorized = false) : releasesImmediately c f = true := by
+  simp [releasesImmediately, effectiveFollowOn, h1, h2, h3, h4, h5]
+
+/-- The ACCEPT is not sent while the SMSF has neither confirmed nor failed the
+activation of the SMS service. -/
+theorem acceptWhenReady_waits (c : AmfConfig) (f : ReqFacts) (r : Nat) (h1 : f.smsRequested = some true)
+    (h2 : c.smsfSelectionOk = true) (h3 : c.smsfConfirmed = false) (h4 : c.smsfActivationFailed = false) :
+    acceptWhenReady c f r = none := by
+  simp [acceptWhenReady, readyToSend, h1, h2, h3, h4]
+
+/-- No acknowledgement of the SOR transparent container unless one is requested. -/
+theorem sorAck_requested (cfg : UeConfig) (m : RegistrationAccept) (a : Bool × Bool × Bool)
+    (h : sorAck cfg m = some a) : ∃ s, m.sorTransparentContainer = some s ∧ s.ackRequested = true := by
+  unfold sorAck at h
+  split at h
+  · rename_i hc
+    cases hm : m.sorTransparentContainer with
+    | none => simp [hm] at hc
+    | some s => exact ⟨s, rfl, by simp [hm] at hc; exact hc.1.1⟩
+  · simp at h
+
+/-- No default S-NSSAI is put in the allowed NSSAI for onboarding services in SNPN
+when no S-NSSAI of the requested NSSAI is allowed (and no alternative NSSAI). -/
+theorem allowedList_onboarding (s : SliceCfg) (f : ReqFacts) (h : f.kind = .snpnOnboarding)
+    (h0 : allowedFromRequested s f = []) (ha : f.caps.sliceReplacement = false) : allowedList s f = [] := by
+  simp [allowedList, h0, h, alternativeSnssais, ha]
+
+end FiveGLean.TS24501.MM.Reg.Accept

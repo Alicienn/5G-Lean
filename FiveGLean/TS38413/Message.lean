@@ -64,4 +64,12 @@ def NgMsg.apIds (m : NgMsg) : Option (Nat × Nat) :=
   | some a, some r => some (a, r)
   | _, _ => none
 
+/-- The abstract value of a `Cause` IE (choice index = cause group, ASN.1 order). -/
+def Cause.toVal : Cause → Val
+  | .radioNetwork v => .choice 0 (.enum v)
+  | .transport v => .choice 1 (.enum v)
+  | .nas v => .choice 2 (.enum v)
+  | .protocol c => .choice 3 (.enum c.idx)
+  | .misc v => .choice 4 (.enum v)
+
 end FiveGLean.TS38413

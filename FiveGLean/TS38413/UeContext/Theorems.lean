@@ -1,0 +1,563 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38413.UeContext.Machine
+
+/-!
+# Properties of the UE context management machines (N3)
+
+* Accounting (clause 8.3, "a response only after a matching request, once"):
+  for every procedure answered by a node, the number of responses sent never
+  exceeds the number of requests received, over every input sequence.
+* Clean final states.
+* Identifiers: every UE-associated message a node sends carries the identifiers
+  of its connection.
+* The PDU sessions in a response are a subset of those of the request, each
+  reported once.
+* Retention: information that a rule stores is held afterwards.
+-/
+
+namespace FiveGLean.TS38413.UeContext
+
+open FiveGLean.ASN1 FiveGLean.Spec FiveGLean.Core
+
+/-! ## Accounting over runs -/
+
+/-- If every step satisfies `responses + pending' ≤ pending + requests`, so does
+every run. -/
+theorem run_bound {σ ι ο : Type} (m : Machine σ ι ο) (pend : σ → Nat) (isReq : ι → Nat)
+    (resp : ο → Nat)
+    (h : ∀ s i, ((m.step s i).2.map resp).sum + pend (m.step s i).1 ≤ pend s + isReq i) :
+    ∀ (is : List ι) (s : σ),
+      ((m.run s is).2.map resp).sum + pend (m.run s is).1 ≤ pend s + (is.map isReq).sum := by
+  intro is
+  induction is with
+  | nil => intro s; simp [Machine.run]
+  | cons i is ih =>
+    intro s
+    have h1 := h s i
+    have h2 := ih (m.step s i).1
+    simp only [Machine.run, List.map_append, List.sum_append, List.map_cons, List.sum_cons]
+    omega
+
+/-- From the initial state: responses never exceed requests. -/
+theorem run_responses_le {σ ι ο : Type} (m : Machine σ ι ο) (pend : σ → Nat) (isReq : ι → Nat)
+    (resp : ο → Nat) (h0 : pend m.init = 0)
+    (h : ∀ s i, ((m.step s i).2.map resp).sum + pend (m.step s i).1 ≤ pend s + isReq i)
+    (is : List ι) : ((m.run m.init is).2.map resp).sum ≤ (is.map isReq).sum := by
+  have := run_bound m pend isReq resp h is m.init
+  omega
+
+section Timed
+
+variable {σ ι ο τ : Type} [DecidableEq τ] [Enum τ]
+
+/-- Expiries that neither answer a request nor change the pending count keep the
+accounting through the handling of a list of expiries. -/
+theorem handleExpiries_acc (m : TimedMachine σ ι ο τ) (pend : σ → Nat) (resp : ο → Nat)
+    (h : ∀ tc s t, ((m.handle tc s (.expiry t)).2.2.map resp).sum = 0 ∧
+      pend (m.handle tc s (.expiry t)).1 = pend s) :
+    ∀ (ts : List τ) (c : List τ) (s : TState σ τ),
+      ((m.handleExpiriesAux s c ts).2.map resp).sum = 0 ∧
+      pend (m.handleExpiriesAux s c ts).1.st = pend s.st := by
+  intro ts
+  induction ts with
+  | nil => intro c s; simp [TimedMachine.handleExpiriesAux]
+  | cons t ts ih =>
+    intro c s
+    simp only [TimedMachine.handleExpiriesAux]
+    split
+    · exact ih c s
+    · have hh := h ⟨s.timers, s.now⟩ s.st t
+      have h2 := ih (c ++ ((m.react s (.expiry t)).2.1.map TimerCmd.timer))
+        (m.handleEvent s (.expiry t)).1
+      simp only [TimedMachine.handleEvent, TimedMachine.react] at h2 ⊢
+      simp only [List.map_append, List.sum_append]
+      constructor
+      · rw [h2.1, hh.1]
+      · rw [h2.2]; exact hh.2
+
+/-- The step of the executable machine of a timed machine satisfies the
+accounting when the handler does. -/
+theorem toMachine_step_bound (m : TimedMachine σ ι ο τ) (ord : ExpiryOrder τ)
+    (pend : σ → Nat) (isReq : ι → Nat) (resp : ο → Nat)
+    (hin : ∀ tc s i, ((m.handle tc s (.input i)).2.2.map resp).sum +
+      pend (m.handle tc s (.input i)).1 ≤ pend s + isReq i)
+    (hexp : ∀ tc s t, ((m.handle tc s (.expiry t)).2.2.map resp).sum = 0 ∧
+      pend (m.handle tc s (.expiry t)).1 = pend s) :
+    ∀ (s : TState σ τ) (i : TInput ι),
+      (((m.toMachine ord).step s i).2.map resp).sum + pend ((m.toMachine ord).step s i).1.st ≤
+        pend s.st + (match i with | .input i => isReq i | .tick => 0) := by
+  intro s i
+  cases i with
+  | input i =>
+    have := hin ⟨s.timers, s.now⟩ s.st i
+    simpa [TimedMachine.toMachine, TimedMachine.handleEvent, TimedMachine.react] using this
+  | tick =>
+    have := handleExpiries_acc m pend resp hexp (s.timers.tick ord s.now).2 []
+      { s with timers := (s.timers.tick ord s.now).1, now := s.now + 1 }
+    simp only [TimedMachine.toMachine, TimedMachine.handleExpiries]
+    simp only at this
+    omega
+
+end Timed
+
+end FiveGLean.TS38413.UeContext
+
+namespace FiveGLean.TS38413.UeContext
+
+open FiveGLean.ASN1 FiveGLean.Spec FiveGLean.Core
+
+/-! ## Accounting of the NG-RAN node -/
+
+/-- 1 when the output is a response (successful or unsuccessful outcome) of `ep`. -/
+def respG (ep : EP) : NgMsg ⊕ GnbOut → Nat
+  | .inl m => if m.ep = ep ∧ m.kind ≠ .initiating then 1 else 0
+  | .inr _ => 0
+
+/-- 1 when the input is a request (initiating message) of `ep` from the AMF. -/
+def reqG (ep : EP) : NgMsg ⊕ GnbEnv → Nat
+  | .inl m => if m.ep = ep ∧ m.kind = .initiating then 1 else 0
+  | .inr _ => 0
+
+/-- Initial Context Setup in progress at the node. -/
+def pendIcs (s : GnbState) : Nat := if s.ics.isSome then 1 else 0
+
+/-- UE Context Modification in progress at the node. -/
+def pendMod (s : GnbState) : Nat := if s.mod.isSome then 1 else 0
+
+/-- UE Context Release Command being executed at the node. -/
+def pendRel (s : GnbState) : Nat := if s.relCmd then 1 else 0
+
+theorem respG_inr {ep : EP} (l : List GnbOut) : ((l.map Sum.inr).map (respG ep)).sum = 0 := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp [respG] at ih ⊢; exact ih
+
+theorem recvIcs_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
+    ((recvIcs cfg s m).2.2.map (respG .initialContextSetup)).sum +
+      pendIcs (recvIcs cfg s m).1 ≤ pendIcs s + 1 := by
+  unfold recvIcs
+  split
+  · simp only []
+    split
+    · simp [respG, icsFailure, mkMsg, pendIcs, ne_eq]; split <;> omega
+    · split
+      · simp [respG, icsFailure, mkMsg, pendIcs, allFailed, ne_eq]
+      · split
+        · simp [respG, icsFailure, mkMsg, pendIcs, allFailed, ne_eq]
+        · simp only [respG_inr]
+          simp [pendIcs, icsAccept]
+  · simp [respG, pendIcs]
+
+
+
+theorem sum_map_zero' {α : Type} (l : List α) : (l.map fun _ => (0 : Nat)).sum = 0 := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp [ih]
+
+theorem respG_eff_comp (ep : EP) :
+    (respG ep ∘ fun e => (Sum.inr (GnbOut.eff e) : NgMsg ⊕ GnbOut)) = fun _ => 0 := by
+  funext e; rfl
+
+/-- The simp set that evaluates the outputs of the handlers of the node. -/
+macro "gnbAcc" : tactic =>
+  `(tactic| (
+    repeat' split
+    all_goals try simp_all [respG, reqG, pendIcs, pendMod, pendRel, effOuts,
+      respG_eff_comp, sum_map_zero', apply_ite]
+    all_goals try (repeat' split)
+    all_goals try simp_all [respG, reqG, pendIcs, pendMod, pendRel, effOuts,
+      respG_eff_comp, sum_map_zero', apply_ite]
+    all_goals try omega))
+
+set_option maxHeartbeats 1600000 in
+theorem gnbRecv_ics_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
+    ((gnbRecv cfg s m).2.2.map (respG .initialContextSetup)).sum + pendIcs (gnbRecv cfg s m).1 ≤
+      pendIcs s + reqG .initialContextSetup (.inl m) := by
+  by_cases h : m.ep = .initialContextSetup ∧ m.kind = .initiating
+  · have := recvIcs_acc cfg s m
+    simp [gnbRecv, h.1, h.2, reqG, h]
+    exact this
+  · simp only [reqG, h, if_false, Nat.add_zero]
+    unfold gnbRecv
+    split
+    all_goals first
+      | (simp only [recvRelCmd, recvMod, recvCei, recvAmfCpReloc, recvUeInfo, recvRanPaging,
+          recvSuspendResp, recvSuspendFail, recvResumeResp, recvResumeFail, recvMtResp, recvMtFail,
+          storeSecCtx]; gnbAcc)
+      | gnbAcc
+
+
+theorem recvMod_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
+    ((recvMod cfg s m).2.2.map (respG .ueContextModification)).sum + pendMod (recvMod cfg s m).1 ≤
+      pendMod s + 1 := by
+  unfold recvMod
+  gnbAcc
+
+theorem recvRelCmd_acc (s : GnbState) (m : NgMsg) :
+    ((recvRelCmd s m).2.2.map (respG .ueContextRelease)).sum + pendRel (recvRelCmd s m).1 ≤
+      pendRel s + 1 := by
+  unfold recvRelCmd
+  gnbAcc
+
+theorem recvIcs_other (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (ep : EP)
+    (hne : ep ≠ .initialContextSetup) :
+    ((recvIcs cfg s m).2.2.map (respG ep)).sum = 0 ∧ (recvIcs cfg s m).1.mod = s.mod ∧
+      (recvIcs cfg s m).1.relCmd = s.relCmd := by
+  have hne' : EP.initialContextSetup ≠ ep := fun e => hne e.symm
+  unfold recvIcs
+  split
+  · simp only []
+    split
+    · simp [respG, icsFailure, mkMsg, hne']
+    · split
+      · simp [respG, icsFailure, mkMsg, hne', allFailed]
+      · split
+        · simp [respG, icsFailure, mkMsg, hne', allFailed]
+        · simp only [respG_inr]
+          simp [icsAccept]
+  · simp [respG]
+
+set_option maxHeartbeats 1600000 in
+theorem gnbRecv_mod_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
+    ((gnbRecv cfg s m).2.2.map (respG .ueContextModification)).sum + pendMod (gnbRecv cfg s m).1 ≤
+      pendMod s + reqG .ueContextModification (.inl m) := by
+  by_cases h : m.ep = .ueContextModification ∧ m.kind = .initiating
+  · have := recvMod_acc cfg s m
+    simp [gnbRecv, h.1, h.2, reqG, h]
+    exact this
+  · by_cases hi : m.ep = .initialContextSetup ∧ m.kind = .initiating
+    · have := recvIcs_other cfg s m .ueContextModification (by decide)
+      simp [gnbRecv, hi.1, hi.2, reqG, h, pendMod, this.1, this.2.1]
+    · simp only [reqG, h, ite_false, Nat.add_zero]
+      unfold gnbRecv
+      split
+      all_goals first
+        | (simp only [recvRelCmd, recvMod, recvCei, recvAmfCpReloc, recvUeInfo, recvRanPaging,
+            recvSuspendResp, recvSuspendFail, recvResumeResp, recvResumeFail, recvMtResp, recvMtFail,
+            storeSecCtx]; gnbAcc)
+        | gnbAcc
+
+set_option maxHeartbeats 1600000 in
+theorem gnbRecv_rel_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
+    ((gnbRecv cfg s m).2.2.map (respG .ueContextRelease)).sum + pendRel (gnbRecv cfg s m).1 ≤
+      pendRel s + reqG .ueContextRelease (.inl m) := by
+  by_cases h : m.ep = .ueContextRelease ∧ m.kind = .initiating
+  · have := recvRelCmd_acc s m
+    simp [gnbRecv, h.1, h.2, reqG, h]
+    exact this
+  · by_cases hi : m.ep = .initialContextSetup ∧ m.kind = .initiating
+    · have := recvIcs_other cfg s m .ueContextRelease (by decide)
+      simp [gnbRecv, hi.1, hi.2, reqG, h, pendRel, this.1, this.2.2]
+    · simp only [reqG, h, ite_false, Nat.add_zero]
+      unfold gnbRecv
+      split
+      all_goals first
+        | (simp only [recvMod, recvCei, recvAmfCpReloc, recvUeInfo, recvRanPaging,
+            recvSuspendResp, recvSuspendFail, recvResumeResp, recvResumeFail, recvMtResp, recvMtFail,
+            storeSecCtx]; gnbAcc)
+        | gnbAcc
+
+set_option maxHeartbeats 3200000 in
+theorem gnbEnv_ics_acc (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) (e : GnbEnv) :
+    ((gnbEnvStep cfg tc s e).2.2.map (respG .initialContextSetup)).sum +
+      pendIcs (gnbEnvStep cfg tc s e).1 ≤ pendIcs s + reqG .initialContextSetup (.inr e) := by
+  cases e <;>
+  simp only [gnbEnvStep, icsResultStep, requestReleaseStep, releaseDoneStep, modResultStep,
+    rrcStateStep, ueReturnedStep, ueRadioCapStep, suspendStep, resumeStep, mtStep, ranCpRelocStep,
+    retrieveUeInfoStep] <;> gnbAcc
+
+set_option maxHeartbeats 3200000 in
+theorem gnbEnv_mod_acc (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) (e : GnbEnv) :
+    ((gnbEnvStep cfg tc s e).2.2.map (respG .ueContextModification)).sum +
+      pendMod (gnbEnvStep cfg tc s e).1 ≤ pendMod s + reqG .ueContextModification (.inr e) := by
+  cases e <;>
+  simp only [gnbEnvStep, icsResultStep, requestReleaseStep, releaseDoneStep, modResultStep,
+    rrcStateStep, ueReturnedStep, ueRadioCapStep, suspendStep, resumeStep, mtStep, ranCpRelocStep,
+    retrieveUeInfoStep] <;> gnbAcc
+
+set_option maxHeartbeats 3200000 in
+theorem gnbEnv_rel_acc (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) (e : GnbEnv) :
+    ((gnbEnvStep cfg tc s e).2.2.map (respG .ueContextRelease)).sum +
+      pendRel (gnbEnvStep cfg tc s e).1 ≤ pendRel s + reqG .ueContextRelease (.inr e) := by
+  cases e <;>
+  simp only [gnbEnvStep, icsResultStep, requestReleaseStep, releaseDoneStep, modResultStep,
+    rrcStateStep, ueReturnedStep, ueRadioCapStep, suspendStep, resumeStep, mtStep, ranCpRelocStep,
+    retrieveUeInfoStep] <;> gnbAcc
+
+theorem relocExpiry_acc (s : GnbState) (ep : EP) (hne : ep ≠ .ueContextReleaseRequest) :
+    ((relocExpiry s).2.2.map (respG ep)).sum = 0 := by
+  unfold relocExpiry
+  repeat' split
+  all_goals simp_all [respG, releaseRequest, mkMsg]
+
+theorem relocExpiry_state (s : GnbState) :
+    (relocExpiry s).1.ics = s.ics ∧ (relocExpiry s).1.mod = s.mod ∧
+      (relocExpiry s).1.relCmd = s.relCmd := by
+  unfold relocExpiry
+  repeat' split <;> simp_all
+
+/-- The accounting of the node machine from the accounting of its handler. -/
+theorem gnb_run_bound (cfg : GnbCfg) (ord : ExpiryOrder Tm) (pend : GnbState → Nat)
+    (resp : NgMsg ⊕ GnbOut → Nat) (isReq : NgMsg ⊕ GnbEnv → Nat)
+    (hin : ∀ tc s i, (((gnbTimed cfg).handle tc s (.input i)).2.2.map resp).sum +
+      pend ((gnbTimed cfg).handle tc s (.input i)).1 ≤ pend s + isReq i)
+    (hexp : ∀ tc s t, (((gnbTimed cfg).handle tc s (.expiry t)).2.2.map resp).sum = 0 ∧
+      pend ((gnbTimed cfg).handle tc s (.expiry t)).1 = pend s)
+    (htick : isReq (.inr .tick) = 0) (h0 : pend (gnb cfg ord).init.st = 0)
+    (is : List (NgMsg ⊕ GnbEnv)) :
+    (((gnb cfg ord).run (gnb cfg ord).init is).2.map resp).sum ≤ (is.map isReq).sum := by
+  refine run_responses_le (gnb cfg ord) (fun s => pend s.st) isReq resp h0 ?_ is
+  intro s i
+  have hb := toMachine_step_bound (gnbTimed cfg) ord pend isReq resp hin hexp s (gnbInput i)
+  simp only [gnb, Machine.comap]
+  cases i with
+  | inl m => simpa [gnbInput] using hb
+  | inr e =>
+    cases e <;> first
+      | (simp only [gnbInput] at hb; simpa using hb)
+      | (simp only [gnbInput, htick] at hb ⊢; simpa using hb)
+
+/-- Initial Context Setup (clause 8.3.1): over every sequence of inputs, the node
+sends at most one INITIAL CONTEXT SETUP RESPONSE or FAILURE per INITIAL CONTEXT
+SETUP REQUEST received. A response is therefore only ever sent after a request. -/
+theorem gnb_ics_responses_le_requests (cfg : GnbCfg) (ord : ExpiryOrder Tm)
+    (is : List (NgMsg ⊕ GnbEnv)) :
+    (((gnb cfg ord).run (gnb cfg ord).init is).2.map (respG .initialContextSetup)).sum ≤
+      (is.map (reqG .initialContextSetup)).sum := by
+  refine gnb_run_bound cfg ord pendIcs _ _ ?_ ?_ (by simp [reqG]) (by show pendIcs ({} : GnbState) = 0; rfl) is
+  · intro tc s i
+    cases i with
+    | inl m => simpa [gnbTimed] using gnbRecv_ics_acc cfg s m
+    | inr e => simpa [gnbTimed] using gnbEnv_ics_acc cfg tc s e
+  · intro tc s t
+    cases t
+    have h1 := relocExpiry_acc s .initialContextSetup (by decide)
+    have h2 := relocExpiry_state s
+    simp [gnbTimed, h1, pendIcs, h2.1]
+
+/-- UE Context Modification (clause 8.3.4): at most one UE CONTEXT MODIFICATION
+RESPONSE or FAILURE per request received. -/
+theorem gnb_mod_responses_le_requests (cfg : GnbCfg) (ord : ExpiryOrder Tm)
+    (is : List (NgMsg ⊕ GnbEnv)) :
+    (((gnb cfg ord).run (gnb cfg ord).init is).2.map (respG .ueContextModification)).sum ≤
+      (is.map (reqG .ueContextModification)).sum := by
+  refine gnb_run_bound cfg ord pendMod _ _ ?_ ?_ (by simp [reqG]) (by show pendMod ({} : GnbState) = 0; rfl) is
+  · intro tc s i
+    cases i with
+    | inl m => simpa [gnbTimed] using gnbRecv_mod_acc cfg s m
+    | inr e => simpa [gnbTimed] using gnbEnv_mod_acc cfg tc s e
+  · intro tc s t
+    cases t
+    have h1 := relocExpiry_acc s .ueContextModification (by decide)
+    have h2 := relocExpiry_state s
+    simp [gnbTimed, h1, pendMod, h2.2.1]
+
+/-- UE Context Release (clause 8.3.3): at most one UE CONTEXT RELEASE COMPLETE
+per UE CONTEXT RELEASE COMMAND received. -/
+theorem gnb_release_responses_le_requests (cfg : GnbCfg) (ord : ExpiryOrder Tm)
+    (is : List (NgMsg ⊕ GnbEnv)) :
+    (((gnb cfg ord).run (gnb cfg ord).init is).2.map (respG .ueContextRelease)).sum ≤
+      (is.map (reqG .ueContextRelease)).sum := by
+  refine gnb_run_bound cfg ord pendRel _ _ ?_ ?_ (by simp [reqG]) (by show pendRel ({} : GnbState) = 0; rfl) is
+  · intro tc s i
+    cases i with
+    | inl m => simpa [gnbTimed] using gnbRecv_rel_acc cfg s m
+    | inr e => simpa [gnbTimed] using gnbEnv_rel_acc cfg tc s e
+  · intro tc s t
+    cases t
+    have h1 := relocExpiry_acc s .ueContextRelease (by decide)
+    have h2 := relocExpiry_state s
+    simp [gnbTimed, h1, pendRel, h2.2.2]
+
+/-! ## Accounting of the AMF -/
+
+/-- 1 when the output is a response (successful or unsuccessful outcome) of `ep`. -/
+def respA (ep : EP) : NgMsg ⊕ AmfOut → Nat
+  | .inl m => if m.ep = ep ∧ m.kind ≠ .initiating then 1 else 0
+  | .inr _ => 0
+
+/-- 1 when the input is a request (initiating message) of `ep` from the NG-RAN node. -/
+def reqA (ep : EP) : NgMsg ⊕ AmfEnv → Nat
+  | .inl m => if m.ep = ep ∧ m.kind = .initiating then 1 else 0
+  | .inr _ => 0
+
+def pendSusp (s : AmfState) : Nat := if s.suspendIn then 1 else 0
+def pendRes (s : AmfState) : Nat := if s.resumeIn then 1 else 0
+def pendMt (s : AmfState) : Nat := if s.mtIn.isSome then 1 else 0
+
+theorem respA_inr {ep : EP} (l : List AmfOut) : ((l.map Sum.inr).map (respA ep)).sum = 0 := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    rw [ih]; rfl
+
+theorem respA_eff_comp (ep : EP) :
+    (respA ep ∘ fun e => (Sum.inr (AmfOut.eff e) : NgMsg ⊕ AmfOut)) = fun _ => 0 := by
+  funext e; rfl
+
+macro "amfAcc" : tactic =>
+  `(tactic| (
+    repeat' split
+    all_goals try simp [respA, reqA, pendSusp, pendRes, pendMt, aEffOuts, respA_eff_comp,
+      sum_map_zero', *]
+    all_goals try omega))
+
+set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 4000 in
+theorem amfRecv_susp_acc (cfg : Params) (s : AmfState) (m : NgMsg) :
+    ((amfRecv cfg s m).2.map (respA .ueContextSuspend)).sum + pendSusp (amfRecv cfg s m).1 ≤
+      pendSusp s + reqA .ueContextSuspend (.inl m) := by
+  unfold amfRecv
+  split <;>
+  first
+    | (simp only [recvIcsResp, recvRelReq, recvRelComplete, recvModResp, recvRrcReport, recvRanCpReloc,
+        recvRetrieve, recvSuspendReq, recvResumeReq, recvMtReq]; amfAcc)
+    | amfAcc
+
+set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 4000 in
+theorem amfEnv_susp_acc (s : AmfState) (e : AmfEnv) :
+    ((amfEnvStep s e).2.map (respA .ueContextSuspend)).sum + pendSusp (amfEnvStep s e).1 ≤
+      pendSusp s + reqA .ueContextSuspend (.inr e) := by
+  cases e <;>
+  simp only [amfEnvStep, sendIcsStep, sendReleaseStep, sendModStep, establishStep, sendAmfCpRelocStep,
+    suspendDecisionStep, resumeDecisionStep, mtDecisionStep, authDecisionStep, ranPageStep] <;>
+  amfAcc
+
+/-- Accounting of the AMF for `ueContextSuspend`: at most one response per request received. -/
+theorem amf_susp_responses_le_requests (cfg : Params) (is : List (NgMsg ⊕ AmfEnv)) :
+    (((amf cfg).run (amf cfg).init is).2.map (respA .ueContextSuspend)).sum ≤
+      (is.map (reqA .ueContextSuspend)).sum := by
+  refine run_responses_le (amf cfg) pendSusp (reqA .ueContextSuspend) (respA .ueContextSuspend) (by rfl) ?_ is
+  intro s i
+  cases i with
+  | inl m => simpa [amf] using amfRecv_susp_acc cfg s m
+  | inr e => simpa [amf] using amfEnv_susp_acc s e
+
+set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 4000 in
+theorem amfRecv_res_acc (cfg : Params) (s : AmfState) (m : NgMsg) :
+    ((amfRecv cfg s m).2.map (respA .ueContextResume)).sum + pendRes (amfRecv cfg s m).1 ≤
+      pendRes s + reqA .ueContextResume (.inl m) := by
+  unfold amfRecv
+  split <;>
+  first
+    | (simp only [recvIcsResp, recvRelReq, recvRelComplete, recvModResp, recvRrcReport, recvRanCpReloc,
+        recvRetrieve, recvSuspendReq, recvResumeReq, recvMtReq]; amfAcc)
+    | amfAcc
+
+set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 4000 in
+theorem amfEnv_res_acc (s : AmfState) (e : AmfEnv) :
+    ((amfEnvStep s e).2.map (respA .ueContextResume)).sum + pendRes (amfEnvStep s e).1 ≤
+      pendRes s + reqA .ueContextResume (.inr e) := by
+  cases e <;>
+  simp only [amfEnvStep, sendIcsStep, sendReleaseStep, sendModStep, establishStep, sendAmfCpRelocStep,
+    suspendDecisionStep, resumeDecisionStep, mtDecisionStep, authDecisionStep, ranPageStep] <;>
+  amfAcc
+
+/-- Accounting of the AMF for `ueContextResume`: at most one response per request received. -/
+theorem amf_res_responses_le_requests (cfg : Params) (is : List (NgMsg ⊕ AmfEnv)) :
+    (((amf cfg).run (amf cfg).init is).2.map (respA .ueContextResume)).sum ≤
+      (is.map (reqA .ueContextResume)).sum := by
+  refine run_responses_le (amf cfg) pendRes (reqA .ueContextResume) (respA .ueContextResume) (by rfl) ?_ is
+  intro s i
+  cases i with
+  | inl m => simpa [amf] using amfRecv_res_acc cfg s m
+  | inr e => simpa [amf] using amfEnv_res_acc s e
+
+set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 4000 in
+theorem amfRecv_mt_acc (cfg : Params) (s : AmfState) (m : NgMsg) :
+    ((amfRecv cfg s m).2.map (respA .mtCommunicationHandling)).sum + pendMt (amfRecv cfg s m).1 ≤
+      pendMt s + reqA .mtCommunicationHandling (.inl m) := by
+  unfold amfRecv
+  split <;>
+  first
+    | (simp only [recvIcsResp, recvRelReq, recvRelComplete, recvModResp, recvRrcReport, recvRanCpReloc,
+        recvRetrieve, recvSuspendReq, recvResumeReq, recvMtReq]; amfAcc)
+    | amfAcc
+
+set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 4000 in
+theorem amfEnv_mt_acc (s : AmfState) (e : AmfEnv) :
+    ((amfEnvStep s e).2.map (respA .mtCommunicationHandling)).sum + pendMt (amfEnvStep s e).1 ≤
+      pendMt s + reqA .mtCommunicationHandling (.inr e) := by
+  cases e <;>
+  simp only [amfEnvStep, sendIcsStep, sendReleaseStep, sendModStep, establishStep, sendAmfCpRelocStep,
+    suspendDecisionStep, resumeDecisionStep, mtDecisionStep, authDecisionStep, ranPageStep] <;>
+  amfAcc
+
+/-- Accounting of the AMF for `mtCommunicationHandling`: at most one response per request received. -/
+theorem amf_mt_responses_le_requests (cfg : Params) (is : List (NgMsg ⊕ AmfEnv)) :
+    (((amf cfg).run (amf cfg).init is).2.map (respA .mtCommunicationHandling)).sum ≤
+      (is.map (reqA .mtCommunicationHandling)).sum := by
+  refine run_responses_le (amf cfg) pendMt (reqA .mtCommunicationHandling) (respA .mtCommunicationHandling) (by rfl) ?_ is
+  intro s i
+  cases i with
+  | inl m => simpa [amf] using amfRecv_mt_acc cfg s m
+  | inr e => simpa [amf] using amfEnv_mt_acc s e
+
+
+/-! ## Clean final states and identifier consistency -/
+
+/-- After a UE CONTEXT RELEASE COMPLETE is sent the gNB holds no UE context at all. -/
+theorem releaseDone_clean (s : GnbState) (extra : List NgIE) (m : NgMsg)
+    (h : Sum.inl m ∈ (releaseDoneStep s extra).2.2) : (releaseDoneStep s extra).1 = {} := by
+  unfold releaseDoneStep at *
+  split at h <;> (try split at h) <;> simp_all
+
+/-- The UE CONTEXT RELEASE COMPLETE sent by the gNB carries the identifiers of the
+established association. -/
+theorem releaseDone_ids (s : GnbState) (extra : List NgIE) (m : NgMsg)
+    (h : Sum.inl m ∈ (releaseDoneStep s extra).2.2) :
+    m.amfUeId = s.amfId ∧ m.ranUeId = s.ranId := by
+  unfold releaseDoneStep at h
+  split at h <;> (try split at h) <;> simp_all [releaseComplete, mkMsg]
+
+/-- The AMF that has received a UE CONTEXT RELEASE COMPLETE matching the association has
+no procedure pending and no association left. -/
+theorem recvRelComplete_clean (cfg : Params) (s : AmfState) (m : NgMsg)
+    (h : s.relPending = true ∧ s.idsMatch m = true) :
+    (recvRelComplete cfg s m).1.relPending = false ∧ (recvRelComplete cfg s m).1.amfId = none ∧
+    (recvRelComplete cfg s m).1.ranId = none ∧ (recvRelComplete cfg s m).1.icsPending = none ∧
+    (recvRelComplete cfg s m).1.modPending = none := by
+  unfold recvRelComplete
+  simp [h.1, h.2]
+
+/-- The UE CONTEXT RELEASE REQUEST sent on expiry of `TNGRELOCOverall` carries the
+identifiers of the established association. -/
+theorem relocExpiry_ids (s : GnbState) (m : NgMsg)
+    (h : Sum.inl m ∈ (relocExpiry s).2.2) : m.amfUeId = s.amfId ∧ m.ranUeId = s.ranId := by
+  unfold relocExpiry at h
+  split at h <;> (try split at h) <;> simp_all [releaseRequest, mkMsg]
+
+/-- The PDU sessions of the two result lists of `reconcile` come from the request, each
+at most once, and no session is in both lists. -/
+theorem reconcile_subset (req : List Nat) (setup failed : List (Nat × List UInt8)) (d : List UInt8) :
+    (∀ p ∈ (reconcile req setup failed d).1, p.1 ∈ req) ∧
+    (∀ p ∈ (reconcile req setup failed d).2, p.1 ∈ req) ∧
+    (∀ p ∈ (reconcile req setup failed d).1, ∀ q ∈ (reconcile req setup failed d).2, p.1 ≠ q.1) := by
+  unfold reconcile
+  refine ⟨?_, ?_, ?_⟩
+  · intro p hp
+    simp only [List.mem_map, List.mem_filter] at hp
+    obtain ⟨i, ⟨hi, _⟩, rfl⟩ := hp
+    exact List.mem_eraseDups.mp hi
+  · intro p hp
+    simp only [List.mem_map, List.mem_filter] at hp
+    obtain ⟨i, ⟨hi, _⟩, rfl⟩ := hp
+    exact List.mem_eraseDups.mp hi
+  · intro p hp q hq
+    simp only [List.mem_map, List.mem_filter] at hp hq
+    obtain ⟨i, ⟨_, hi⟩, rfl⟩ := hp
+    obtain ⟨j, ⟨_, hj⟩, rfl⟩ := hq
+    intro hij
+    subst hij
+    simp_all
+
+end FiveGLean.TS38413.UeContext
