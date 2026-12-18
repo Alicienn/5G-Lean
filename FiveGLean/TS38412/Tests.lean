@@ -40,6 +40,28 @@ def good : Config where
     [{ assoc := 1, stream := 0, kind := .nonUe }, { assoc := 2, stream := 3, kind := .nonUe },
      { assoc := 1, stream := 1, kind := .ue }, { assoc := 1, stream := 2, kind := .ue }]
   == [.manyNonUePairs]
+-- AMB-6501: the same configuration under both readings of "a single pair"
+#guard checkStreams [{ id := 1 }, { id := 2 }]
+    [{ assoc := 1, stream := 0, kind := .nonUe }, { assoc := 2, stream := 3, kind := .nonUe },
+     { assoc := 1, stream := 1, kind := .ue }, { assoc := 1, stream := 2, kind := .ue }]
+    { pairScope := .acrossAssocs }
+  == [.manyNonUePairs]
+#guard checkStreams [{ id := 1 }, { id := 2 }]
+    [{ assoc := 1, stream := 0, kind := .nonUe }, { assoc := 2, stream := 3, kind := .nonUe },
+     { assoc := 1, stream := 1, kind := .ue }, { assoc := 1, stream := 2, kind := .ue }]
+    { pairScope := .perAssoc }
+  == []
+-- two stream numbers on one association: reported under both readings
+#guard checkStreams [{ id := 1 }]
+    [{ assoc := 1, stream := 0, kind := .nonUe }, { assoc := 1, stream := 3, kind := .nonUe },
+     { assoc := 1, stream := 1, kind := .ue }, { assoc := 1, stream := 2, kind := .ue }]
+    { pairScope := .perAssoc }
+  == [.manyNonUePairs]
+-- AMB-6502: reservation on a restricted association, both readings
+#guard checkStreams [{ id := 1, restriction := .ueOnly }]
+    [{ assoc := 1, stream := 0, kind := .nonUe }, { assoc := 1, stream := 1, kind := .ue },
+     { assoc := 1, stream := 2, kind := .ue }] { restrictionBinds := false }
+  == []
 #guard checkStreams [{ id := 1, restriction := .ueOnly }]
     [{ assoc := 1, stream := 0, kind := .nonUe }, { assoc := 1, stream := 1, kind := .ue },
      { assoc := 1, stream := 2, kind := .ue }]
@@ -79,6 +101,14 @@ private def estab3 : Ev := .establish { id := 3 } .ngRan
 -- AMF restriction request
 #guard (run [estab1, .restrict 1 .nonUeOnly, .ueMsg 7 1 1]).2.getLast? ==
   some [.dyn (.restricted 1)]
+-- AMB-6502 on the monitor: no report when the restriction is not enforced
+#guard ((machine { good with params := { restrictionBinds := false } }).run {}
+  [estab1, .restrict 1 .nonUeOnly, .ueMsg 7 1 1]).2.getLast? == some []
+-- AMB-6503: the rebinding report is a `shall` by default and advisory in the other reading
+#guard DViol.strength {} (.ueStreamChanged 7) == .shall
+#guard DViol.strength { ueRebindIsShall := false } (.ueStreamChanged 7) == .should
+#guard ((machine { good with params := { ueRebindIsShall := false } }).run {}
+  [estab1, estab2, .ueMsg 7 1 1, .ueMsg 7 2 1]).2.getLast? == some [.dyn (.ueStreamChanged 7)]
 -- additional TNLA: first procedure must be RAN Configuration Update with the RAN node ID
 #guard (run [estab1, estab3, .proc 3 .other none]).2.getLast? ==
   some [.dyn (.firstProcNotRanConfigUpdate 3)]

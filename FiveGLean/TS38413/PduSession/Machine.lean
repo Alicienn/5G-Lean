@@ -166,31 +166,36 @@ def finishSetup (cfg : GnbCfg) (s : GnbState) (es : List (PEntry SetupTransfer))
   let (ss, ok, bad, outs) := es.foldl (setupStep cfg ans) (s.sessions, [], [], [])
   ({ s with sessions := ss }, setupResMsg ⟨s.ids, ok, bad, cfg.uliOpt⟩, outs)
 
+/-- Settle one entry of a Modify Request: the session is reported in the list of successful or of
+failed sessions, and its context is updated when it succeeded. -/
+def modifyStep (cfg : GnbCfg) (ans : PsId → ModAns)
+    (acc : List Sess × List Item × List Item × List GnbOut) (e : PEntry ModTransfer) :
+    List Sess × List Item × List Item × List GnbOut :=
+  let (ss, ok, bad, outs) := acc
+  let fail := fun c => (ss, ok, bad ++ [Item.plain e.id (cfg.codec.encModUnsucc c)], outs)
+  match e.body with
+  | .inl c => fail c
+  | .inr (t, pf) =>
+    match ss.find? (·.id == e.id) with
+    | none => fail cfg.causes.unknownId
+    | some old =>
+      match settleModify cfg old e.snssai t pf (ans e.id) with
+      | .failure c => fail c
+      | .success r ses vs up =>
+        (ss.map fun x => if x.id == e.id then ses else x,
+          ok ++ [Item.plain e.id (cfg.codec.encModRes r)], bad,
+          outs ++ (e.nas.map (GnbOut.nasToUe (some e.id))).toList ++
+            (if vs.isEmpty then [] else [GnbOut.preempt vs]) ++
+            (match up with
+             | some .release => [GnbOut.triggerNotify e.id]
+             | some .move => [GnbOut.triggerModInd e.id]
+             | _ => []))
+
 @[req "REQ-38413-8.2.3.2-026" "REQ-38413-8.2.3.2-045" "REQ-38413-8.2.3.2-058"
   "REQ-38413-8.2.3.2-049" "REQ-38413-8.2.3.2-048"]
 def finishModify (cfg : GnbCfg) (s : GnbState) (es : List (PEntry ModTransfer))
     (ans : PsId → ModAns) : GnbState × NgMsg × List GnbOut :=
-  let step := fun (acc : List Sess × List Item × List Item × List GnbOut) (e : PEntry ModTransfer) =>
-    let (ss, ok, bad, outs) := acc
-    let fail := fun c => (ss, ok, bad ++ [Item.plain e.id (cfg.codec.encModUnsucc c)], outs)
-    match e.body with
-    | .inl c => fail c
-    | .inr (t, pf) =>
-      match ss.find? (·.id == e.id) with
-      | none => fail cfg.causes.unknownId
-      | some old =>
-        match settleModify cfg old e.snssai t pf (ans e.id) with
-        | .failure c => fail c
-        | .success r ses vs up =>
-          (ss.map fun x => if x.id == e.id then ses else x,
-            ok ++ [Item.plain e.id (cfg.codec.encModRes r)], bad,
-            outs ++ (e.nas.map (GnbOut.nasToUe (some e.id))).toList ++
-              (if vs.isEmpty then [] else [GnbOut.preempt vs]) ++
-              (match up with
-               | some .release => [GnbOut.triggerNotify e.id]
-               | some .move => [GnbOut.triggerModInd e.id]
-               | _ => []))
-  let (ss, ok, bad, outs) := es.foldl step (s.sessions, [], [], [])
+  let (ss, ok, bad, outs) := es.foldl (modifyStep cfg ans) (s.sessions, [], [], [])
   ({ s with sessions := ss }, modResMsg ⟨s.ids, ok, bad, cfg.uliOpt⟩, outs)
 
 /-- The entries of a request in progress, all failed with `c` (handover). -/
@@ -284,8 +289,8 @@ def onSetupReq (cfg : GnbCfg) (s : GnbState) (r : SetupReq) : GnbState × List G
   let pre : List GnbOut := (r.nas.map (GnbOut.nasToUe none)).toList ++
     (r.paging.map GnbOut.pagingPriority).toList ++ imsOuts cfg es
   if todo.isEmpty then
-    let (s2, msg, outs) := finishSetup cfg s1 es (fun _ => .fail cfg.causes.noResources)
-    (s2, (pre ++ outs).map Sum.inr ++ [Sum.inl msg])
+    let F := finishSetup cfg s1 es (fun _ => .fail cfg.causes.noResources)
+    (F.1, (pre ++ F.2.2).map Sum.inr ++ [Sum.inl F.2.1])
   else
     let req := todo.filterMap fun e => match e.body with
       | .inr (t, _) => some (e.id, t) | .inl _ => none
@@ -303,8 +308,8 @@ def onModReq (cfg : GnbCfg) (s : GnbState) (r : ModReq) : GnbState × List GOut 
   let s1 := { s with paging := r.paging.orElse fun _ => s.paging }
   let pre : List GnbOut := (r.paging.map GnbOut.pagingPriority).toList ++ imsOuts cfg es
   if todo.isEmpty then
-    let (s2, msg, outs) := finishModify cfg s1 es (fun _ => .fail cfg.causes.noResources)
-    (s2, (pre ++ outs).map Sum.inr ++ [Sum.inl msg])
+    let F := finishModify cfg s1 es (fun _ => .fail cfg.causes.noResources)
+    (F.1, (pre ++ F.2.2).map Sum.inr ++ [Sum.inl F.2.1])
   else
     let req := todo.filterMap fun e => match e.body with
       | .inr (t, _) => some (e.id, t) | .inl _ => none
@@ -325,18 +330,16 @@ def onSetupDone (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → SetupA
   match s.setups.find? (·.tag == tag) with
   | none => (s, [.inr .spurious])
   | some p =>
-    let (s2, msg, outs) :=
-      finishSetup cfg { s with setups := s.setups.filter (·.tag != tag) } p.entries ans
-    (s2, outs.map Sum.inr ++ [Sum.inl msg])
+    let F := finishSetup cfg { s with setups := s.setups.filter (·.tag != tag) } p.entries ans
+    (F.1, F.2.2.map Sum.inr ++ [Sum.inl F.2.1])
 
 def onModifyDone (cfg : GnbCfg) (s : GnbState) (tag : Nat) (ans : PsId → ModAns) :
     GnbState × List GOut :=
   match s.mods.find? (·.tag == tag) with
   | none => (s, [.inr .spurious])
   | some p =>
-    let (s2, msg, outs) :=
-      finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } p.entries ans
-    (s2, outs.map Sum.inr ++ [Sum.inl msg])
+    let F := finishModify cfg { s with mods := s.mods.filter (·.tag != tag) } p.entries ans
+    (F.1, F.2.2.map Sum.inr ++ [Sum.inl F.2.1])
 
 /-- A handover becomes necessary: the requests in progress are answered, every
 PDU session not yet decided failed with the handover cause, and the handover is
@@ -347,11 +350,9 @@ def onHandover (cfg : GnbCfg) (s : GnbState) (k : HoKind) : GnbState × List GOu
   if s.setups.isEmpty && s.mods.isEmpty then (s, [.inr .spurious]) else
   let c := k.cause
   let rs := s.setups.map fun p =>
-    let (_, msg, _) := finishSetup cfg s (failEntries c p.entries) (fun _ => .fail c)
-    Sum.inl msg
+    Sum.inl (finishSetup cfg s (failEntries c p.entries) (fun _ => .fail c)).2.1
   let rm := s.mods.map fun p =>
-    let (_, msg, _) := finishModify cfg s (failEntries c p.entries) (fun _ => .fail c)
-    Sum.inl msg
+    Sum.inl (finishModify cfg s (failEntries c p.entries) (fun _ => .fail c)).2.1
   ({ s with setups := [], mods := [] }, rs ++ rm ++ [Sum.inr .startHandover])
 
 /-- Initiation of PDU SESSION RESOURCE NOTIFY. -/
@@ -404,8 +405,8 @@ def onMsg (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GnbState × List GOut :=
       match RelCmd.ofMsg m with
       | none => bad (.malformed m.ep m.kind)
       | some r =>
-        let (s2, msg, outs) := doRelease cfg s r
-        (s2, outs.map Sum.inr ++ [Sum.inl msg])
+        let F := doRelease cfg s r
+        (F.1, F.2.2.map Sum.inr ++ [Sum.inl F.2.1])
     | .pduSessionResourceModify, .initiating =>
       match ModReq.ofMsg m with
       | none => bad (.malformed m.ep m.kind)

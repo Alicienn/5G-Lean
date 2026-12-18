@@ -296,6 +296,12 @@ structure UlRequest where
   congestionActive : Bool
   /-- Monitoring Request on Available Bitrate requested. -/
   bitrateRequested : Bool
+  /-- Reading of REQ-38415-5.4.2.1-009 (AMB-6504). `true` (default): the Available Bitrate
+  fields are sent only when the Monitoring Request on Available Bitrate was requested (the
+  `may` is conditional on the request, so the sender does not send them otherwise). `false`:
+  the text only grants the option under the request and does not forbid the fields otherwise, so
+  the sender is not restricted. -/
+  bitrateOnlyWhenRequested : Bool := true
 
 /-- A frame only carries the optional information that was requested. -/
 @[req "REQ-38415-5.4.2.1-002" "REQ-38415-5.4.2.1-003" "REQ-38415-5.4.2.1-009"]
@@ -303,7 +309,8 @@ def UlInfo.permitted (r : UlRequest) (x : UlInfo) : Prop :=
   (r.qosMonitoring = false → x.qmp = none ∧ x.dlDelay = none ∧ x.ulDelay = none) ∧
   (r.n3n9Reporting = false → x.n3n9 = none) ∧
   (r.congestionActive = false → ∀ n, x.newIe = some n → n.ulCong = none ∧ n.dlCong = none) ∧
-  (r.bitrateRequested = false → ∀ n, x.newIe = some n → n.ulAbr = none ∧ n.dlAbr = none)
+  (r.bitrateRequested = false → r.bitrateOnlyWhenRequested = true →
+    ∀ n, x.newIe = some n → n.ulAbr = none ∧ n.dlAbr = none)
 
 /-- The congestion information that `should` be included when ECN marking or congestion
 reporting is active (clause 5.4.2.1; a `should`, hence not part of `permitted`). -/
@@ -322,8 +329,8 @@ def UlInfo.restrict (r : UlRequest) (x : UlInfo) : UlInfo :=
       { n with
         ulCong := if r.congestionActive then n.ulCong else none
         dlCong := if r.congestionActive then n.dlCong else none
-        ulAbr := if r.bitrateRequested then n.ulAbr else none
-        dlAbr := if r.bitrateRequested then n.dlAbr else none } }
+        ulAbr := if r.bitrateRequested || !r.bitrateOnlyWhenRequested then n.ulAbr else none
+        dlAbr := if r.bitrateRequested || !r.bitrateOnlyWhenRequested then n.dlAbr else none } }
 
 /-- Sender of UL PDU SESSION INFORMATION frames (NG-RAN node): sends each packet's frame
 restricted to the requested information. -/
@@ -343,10 +350,10 @@ theorem restrict_permitted (r : UlRequest) (x : UlInfo) : (x.restrict r).permitt
     cases hx : x.newIe with
     | none => simp [hx] at hn
     | some m => simp [hx] at hn; subst hn; simp [h]
-  · intro h n hn
+  · intro h h' n hn
     cases hx : x.newIe with
     | none => simp [hx] at hn
-    | some m => simp [hx] at hn; subst hn; simp [h]
+    | some m => simp [hx] at hn; subst hn; simp [h, h']
 
 theorem wfOpt_ite (k : Nat) (c : Bool) {o : Option Nat} (h : wfOpt k o) :
     wfOpt k (if c then o else none) := by

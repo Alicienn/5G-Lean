@@ -83,3 +83,15 @@ modelling choice is now fixed in the Lean; none is disputed.
   (`id-NR-CGI`); `Amf.sonTarget` forwards toward the gNB identified by it (`SonTarget.nrCgi`) when
   supported, ignoring the Global RAN Node ID, otherwise toward the Global RAN Node ID.
 * Not part of the triage file and unchanged: low-severity findings F8 to F12.
+
+## Contested readings of clauses 10.3 to 10.6 as configuration parameters
+
+Implemented in `FiveGLean/TS38413/ApId.lean`, `FiveGLean/TS38413/Criticality.lean` and the
+generic `FiveGLean/RanAp/Crit.lean`; the NG-RAN node and AMF machines of this directory use the
+default values. Details in `ambiguities.md`.
+
+| Parameter | Default | Other value | ID |
+|---|---|---|---|
+| `apReceiveWith (bothErroneous)` (clause 10.6, erroneous AP ID to release) | `false` (`apReceive`): the unknown local AP ID, or the received remote AP ID when the local AP ID is known | `true` (`apReceiveBoth`): both received AP IDs; the Error Indication is the same (`apReceiveWith_errorIndication_irrel`), only more connections are released (`apReceive_both_sublist`) | AMB-6506 (AMB-6002) |
+| `Policy.falselyConstructedFirst` (clauses 10.3.4.2 and 10.3.6) | `true`: "Falsely Constructed Message" | `false`: "Reject" (`iesVerdict_both_falsely`, `iesVerdict_both_reject`; `construction_error_not_executed` holds for both) | AMB-6507 (AMB-6001) |
+| `Policy.undecodableCause` (clauses 10.2 and 10.3.4.1A) | "Transfer Syntax Error" | any cause (`undecodable_error_indication` holds for every value) | AMB-6508 (AMB-6003) |

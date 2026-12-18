@@ -40,6 +40,50 @@ inductive FailReason where
   | other
   deriving DecidableEq, Repr, Inhabited, BEq
 
+/-! ## Readings of the contested sentences -/
+
+/-- The two readings of a contested sentence of clause 8.4.2 (see `Waivers.md`, `ambiguities.md`
+AMB-6201 to AMB-6208).
+
+* `strict`: the sentence is an obligation of the node whenever its condition holds. The model
+  forces it: a Handover Request Acknowledge Transfer IE that lacks the content is not reported
+  as admitted (`ackTransferOk`).
+* `relaxed`: the presence of the content is a decision of the node (the sentence gives nothing
+  to check it against); the model does not check it. -/
+inductive Reading where
+  | strict
+  | relaxed
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+/-- The reading of each contested sentence. The defaults are the readings the model followed
+before the parameter existed. -/
+structure Readings where
+  /-- REQ-38413-8.4.2.2-008: the Data Forwarding Accepted IE for each QoS flow whose data
+  forwarding is accepted (AMB-6201). -/
+  dataFwdAccepted : Reading := .relaxed
+  /-- REQ-38413-8.4.2.2-011: the security result of the PDU session (AMB-6202). -/
+  securityResult : Reading := .relaxed
+  /-- REQ-38413-8.4.2.2-020: the Global RAN Node ID of the Secondary NG-RAN Node (AMB-6203). -/
+  secondaryNode : Reading := .relaxed
+  /-- REQ-38413-8.4.2.2-023: the DL Forwarding UP TNL Information of an intra-system handover
+  (AMB-6204). -/
+  dlFwdTnl : Reading := .relaxed
+  /-- REQ-38413-8.4.2.2-024: the UL Forwarding UP TNL Information of an intra-system handover
+  (AMB-6205). -/
+  ulFwdTnl : Reading := .relaxed
+  /-- REQ-38413-8.4.2.2-027: the DL Forwarding UP TNL Information of a DRB (AMB-6206). -/
+  drbFwdTnl : Reading := .relaxed
+  /-- REQ-38413-8.4.2.2-030: the DL Forwarding UP TNL Information of an inter-system handover
+  with indirect forwarding (AMB-6207). -/
+  interSysFwdTnl : Reading := .relaxed
+  /-- Failure behaviour (finding F7, AMB-6208): `strict`, an acknowledge that lacks the content
+  the clause requires of the Target to Source Transparent Container (DAPS Response Information,
+  Direct Forwarding Path Availability, NPN Access Information) is replaced by a HANDOVER FAILURE;
+  `relaxed`, the acknowledge built by the node is sent as it is (only the cases of 8.4.2.3, no
+  admitted session or a failure of the preparation, give a HANDOVER FAILURE). -/
+  failure : Reading := .strict
+  deriving Repr, Inhabited
+
 /-- The configuration of a node: everything the specification leaves to the
 implementation. -/
 structure Cfg where
@@ -79,6 +123,8 @@ structure Cfg where
   arpExempt : NgMsg → Bool := fun _ => false
   /-- The `Allowed PNI-NPN List` IE is present in the Mobility Restriction List. -/
   allowedPniNpn : NgMsg → Bool := fun _ => false
+  /-- The reading of each contested sentence of clause 8.4.2. -/
+  readings : Readings := {}
 
 /-! ## Timers of the source NG-RAN node -/
 
@@ -125,6 +171,24 @@ inductive AllocOutcome where
   Information Request List, or the Cell CAG Information). -/
   | failure (cause : Cause) (failureContainer : Option (List UInt8))
 
+/-- The forwarding decisions of the target node (the conditions of the contested sentences of
+clause 8.4.2.2; "accepts the data forwarding" is a decision of the node). -/
+structure FwdChoice where
+  /-- (PDU session, QoS flow) pairs for which the node accepts the data forwarding. -/
+  dataFwdAccepted : List (Nat × Nat) := []
+  /-- PDU sessions for which the node accepts the downlink data forwarding of at least one QoS
+  flow (intra-system: 8.4.2.2-023; inter-system, indirect: 8.4.2.2-030). -/
+  dlFwd : List Nat := []
+  /-- PDU sessions for which the node accepts the uplink data forwarding (8.4.2.2-024). -/
+  ulFwd : List Nat := []
+  /-- PDU sessions for which the node accepts the data forwarding of a configured DRB
+  (8.4.2.2-027). -/
+  drbFwd : List Nat := []
+  /-- PDU sessions (of type ethernet) whose redundancy is fulfilled with a secondary NG-RAN
+  node (8.4.2.2-020). -/
+  secondary : List Nat := []
+  deriving Repr, Inhabited, BEq
+
 /-- The result of the allocation, with the choices of the target node. -/
 structure AllocResult where
   /-- The `RAN UE NGAP ID` the target allocates to the new UE-associated connection. -/
@@ -137,6 +201,8 @@ structure AllocResult where
   directPathAvailable : Bool := false
   /-- The target cell is a CAG cell. -/
   targetCellCag : Bool := false
+  /-- The forwarding decisions of the node. -/
+  fwd : FwdChoice := {}
   outcome : AllocOutcome
 
 /-- How the source node reacts to an AMF initiated PDU session management procedure that

@@ -9,6 +9,12 @@ import FiveGLean.TS38413.Composition.Invariant
 import FiveGLean.TS38413.Composition.Setup
 import FiveGLean.TS38413.Composition.Ids
 import FiveGLean.TS38413.Composition.Reaction
+import FiveGLean.TS38413.Composition.PduSessionLedger
+import FiveGLean.TS38413.Composition.PduSession
+import FiveGLean.TS38413.Composition.PduSessionGate
+import FiveGLean.TS38413.Composition.PduSessionJoint
+import FiveGLean.TS38413.Composition.UeContext
+import FiveGLean.TS38413.Composition.MobilityTests
 
 /-!
 # End-to-end properties of the connected NG-RAN node and AMF (TS 38.413 clauses 8.5 to 8.8)

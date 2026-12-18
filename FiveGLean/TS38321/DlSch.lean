@@ -1,0 +1,421 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38321.TimingAdvance
+
+/-!
+# TS 38.321 clauses 5.3, 5.5, 5.6 and 5.13: downlink reception
+
+In plain words: the gNB announces each downlink transmission on the PDCCH
+(a downlink assignment) and says which HARQ process it belongs to and, with
+a New Data Indicator (NDI), whether it is new data or a retransmission. The
+HARQ entity hands the received transport block (TB) to that process. A
+process decides "new or retransmission" by comparing the NDI with the
+previous one: if it changed (toggled) it is new data; otherwise the soft
+buffer is combined with the new copy. A TB is passed up (to disassembly) the
+first time it is decoded, never again. Paging (PCH) and broadcast (BCH) TBs
+are just decoded and handed up. A MAC PDU with an unknown or reserved logical
+channel ID is partly discarded.
+
+Modelling choices:
+
+* Whether a (combined) decoding attempt succeeds is an input (the physical
+  layer is an oracle). The soft buffer content is abstract.
+* Per-process state is the previous NDI of the TB and whether the TB was
+  already decoded. One TB per process (the second TB for spatial
+  multiplexing is the same logic on a second `DlHarqProc`).
+* Whether HARQ feedback is generated depends on a record of facts
+  (`FeedbackCtx`), as listed in clause 5.3.2.2.
+-/
+
+namespace FiveGLean.TS38321
+
+open FiveGLean.Spec
+
+/-! ## Downlink assignments (clause 5.3.1) -/
+
+/-- Where a downlink assignment came from. -/
+inductive DlSource where
+  | cRnti
+  | tempCRnti
+  | csRnti
+  | gRntiMulticast
+  | gCsRnti
+  | otherGRnti
+  | configured
+  deriving Repr, DecidableEq, Inhabited
+
+/-- A downlink assignment received on the PDCCH. -/
+structure DlAssignIn where
+  source : DlSource
+  ndi : Bool
+  harqId : Nat
+  /-- First downlink assignment for this Temporary C-RNTI. -/
+  firstForTempCRnti : Bool := false
+  /-- The source of the previous assignment indicated to the same HARQ
+  process (`none` if there was none). -/
+  prevSource : Option DlSource := none
+  /-- PDCCH contents of a CS-RNTI / G-CS-RNTI assignment with NDI 0. -/
+  spsDeactivation : Bool := false
+  spsActivation : Bool := false
+  /-- The `timeAlignmentTimer` condition for the SPS deactivation
+  acknowledgement holds. -/
+  tatAllowsAck : Bool := true
+  /-- The assignment is for the C-RNTI and follows the first PUSCH
+  transmission to the Serving Cell. -/
+  afterFirstPusch : Bool := false
+  rachLessHandoverOngoing : Bool := false
+  rachLessLtmOngoing : Bool := false
+  deriving Repr, Inhabited
+
+/-- How the NDI is to be interpreted for the HARQ entity. -/
+inductive NdiMode where
+  /-- Use the NDI value of the assignment. -/
+  | asReceived
+  /-- Consider the NDI to have been toggled regardless of its value. -/
+  | forcedToggled
+  /-- Consider the NDI not to have been toggled. -/
+  | forcedNotToggled
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Actions of the MAC entity on a downlink assignment. -/
+inductive DlAssignAction where
+  /-- Indicate the assignment and deliver the HARQ information to the HARQ
+  entity. -/
+  | deliver (harqId : Nat) (mode : NdiMode)
+  | clearConfiguredAssignment
+  | ackSpsDeactivation
+  | storeConfiguredAssignment
+  | stopCgSdtRetransmissionTimer
+  | stopCgRrcRetransmissionTimer
+  | stopConfiguredGrantTimer
+  | rachLessHandoverCompleted
+  | rachLessLtmCompleted
+  deriving Repr, DecidableEq
+
+/-- Previous source implies a forced toggle for a C-RNTI assignment: the
+previous assignment of the process was a CS-RNTI / G-CS-RNTI assignment or a
+configured assignment (clause 5.3.1). -/
+def cRntiForcesToggle (prev : Option DlSource) : Bool :=
+  match prev with
+  | some .csRnti | some .gCsRnti | some .configured => true
+  | _ => false
+
+/-- Same for a G-RNTI configured for multicast MTCH. -/
+def gRntiForcesToggle (prev : Option DlSource) : Bool :=
+  match prev with
+  | some .csRnti | some .gCsRnti | some .otherGRnti | some .cRnti | some .configured => true
+  | _ => false
+
+/-- Handling of a downlink assignment received for this PDCCH occasion and
+Serving Cell (clause 5.3.1). -/
+@[req "REQ-38321-5.3.1-001" "REQ-38321-5.3.1-002" "REQ-38321-5.3.1-003"
+  "REQ-38321-5.3.1-004" "REQ-38321-5.3.1-005" "REQ-38321-5.3.1-006"
+  "REQ-38321-5.3.1-007" "REQ-38321-5.3.1-008"]
+def onDlAssignment (a : DlAssignIn) : List DlAssignAction :=
+  match a.source with
+  | .cRnti | .tempCRnti | .gRntiMulticast =>
+    let mode :=
+      if a.source == .tempCRnti && a.firstForTempCRnti then NdiMode.forcedToggled
+      else if (a.source == .cRnti && cRntiForcesToggle a.prevSource) ||
+              (a.source == .gRntiMulticast && gRntiForcesToggle a.prevSource) then
+        NdiMode.forcedToggled
+      else NdiMode.asReceived
+    [.stopCgSdtRetransmissionTimer, .stopCgRrcRetransmissionTimer, .stopConfiguredGrantTimer] ++
+    (if a.source == .cRnti && a.afterFirstPusch then
+       if a.rachLessHandoverOngoing then [DlAssignAction.rachLessHandoverCompleted]
+       else if a.rachLessLtmOngoing then [.rachLessLtmCompleted] else []
+     else []) ++
+    [.deliver a.harqId mode]
+  | .csRnti | .gCsRnti =>
+    if a.ndi then [.deliver a.harqId .forcedNotToggled]
+    else if a.spsDeactivation then
+      [.clearConfiguredAssignment] ++ (if a.tatAllowsAck then [DlAssignAction.ackSpsDeactivation] else [])
+    else if a.spsActivation then [.storeConfiguredAssignment]
+    else []
+  | _ => []
+
+/-- A configured downlink assignment whose PDSCH duration does not overlap a
+dynamic assignment is delivered with the NDI considered toggled (clause
+5.3.1). -/
+@[req "REQ-38321-5.3.1-009" "REQ-38321-5.3.1-010" "REQ-38321-5.3.1-011"
+  "REQ-38321-5.3.1-012" "REQ-38321-5.3.1-013"]
+def onConfiguredAssignment (overlapsDynamic : Bool) (harqId : Nat) : List DlAssignAction :=
+  if overlapsDynamic then [] else [.deliver harqId .forcedToggled]
+
+/-- HARQ Process ID of a configured downlink assignment (clause 5.3.1):
+`floor(CURRENT_slot * 10 / (numberOfSlotsPerFrame * periodicity))
+ mod nrofHARQ-Processes`, plus `harq-ProcID-Offset` when configured. -/
+@[req "REQ-38321-5.3.1-011"]
+def configuredHarqId (currentSlot slotsPerFrame periodicity nrofHarq offset : Nat) : Nat :=
+  (currentSlot * 10 / (slotsPerFrame * periodicity)) % nrofHarq + offset
+
+theorem configuredHarqId_lt (cs spf per n off : Nat) (hn : 0 < n) :
+    configuredHarqId cs spf per n off < n + off := by
+  unfold configuredHarqId
+  have := Nat.mod_lt (cs * 10 / (spf * per)) hn
+  omega
+
+/-- CURRENT_slot = SFN * numberOfSlotsPerFrame + slot number in the frame. -/
+def currentSlot (sfn slotsPerFrame slotInFrame : Nat) : Nat := sfn * slotsPerFrame + slotInFrame
+
+/-! ## HARQ process (clause 5.3.2.2) -/
+
+/-- One DL HARQ process for one TB. -/
+structure DlHarqProc where
+  /-- NDI of the previous received transmission of this TB. -/
+  prevNdi : Option Bool := none
+  /-- The data of this TB was successfully decoded. -/
+  decoded : Bool := false
+  /-- The source of the last assignment indicated to the process. -/
+  lastSource : Option DlSource := none
+  deriving Repr, DecidableEq, Inhabited
+
+/-- A received TB with its HARQ information. -/
+structure TbInfo where
+  /-- NDI, when provided. -/
+  ndi : Option Bool := none
+  mode : NdiMode := .asReceived
+  source : DlSource := .cRnti
+  /-- The process is the broadcast process. -/
+  isBroadcastProcess : Bool := false
+  /-- First received transmission for the TB according to the schedule given
+  by RRC (system information, MCCH, MTCH) or by DCI. -/
+  firstInSchedule : Bool := false
+  /-- Result of the decoding attempt of the received data (for a
+  retransmission, of the combination with the soft buffer). -/
+  decodeOk : Bool := false
+  deriving Repr, Inhabited
+
+/-- Whether the NDI has been toggled compared to the previous transmission of
+the TB (clause 5.3.2.2, first bullet), taking the forced modes of clause 5.3.1
+into account. -/
+def dlNdiToggled (p : DlHarqProc) (t : TbInfo) : Bool :=
+  match t.mode with
+  | .forcedToggled => true
+  | .forcedNotToggled => false
+  | .asReceived =>
+    match t.ndi, p.prevNdi with
+    | some n, some o => n != o
+    | _, _ => false
+
+/-- The transmission is a new transmission (clause 5.3.2.2): NDI toggled, or
+the first reception of a broadcast / MCCH / MTCH TB in its schedule, or the
+very first reception of the TB (no previous NDI). -/
+@[req "REQ-38321-5.3.2.2-001" "REQ-38321-5.3.2.2-002" "REQ-38321-5.3.2.2-003"]
+def dlIsNewTx (p : DlHarqProc) (t : TbInfo) : Bool :=
+  dlNdiToggled p t || t.firstInSchedule || p.prevNdi.isNone
+
+/-- What the HARQ process asks the physical layer / other entities to do. -/
+inductive DlHarqAction where
+  | attemptDecode
+  | combineAndDecode
+  | deliverToUpperLayers
+  | deliverToDisassembly
+  | replaceSoftBuffer
+  deriving Repr, DecidableEq
+
+/-- Result of receiving a TB in a HARQ process. -/
+structure DlHarqResult where
+  proc : DlHarqProc
+  newTx : Bool
+  actions : List DlHarqAction
+  deriving Repr
+
+/-- Reception of a TB by a HARQ process (clause 5.3.2.2). A new transmission
+is decoded; a retransmission of data not yet decoded is combined with the soft
+buffer and decoded; a TB decoded successfully (now or before) is delivered the
+first time only (to upper layers for the broadcast process); otherwise the
+soft buffer is replaced with the data just tried. The previous NDI is not
+updated by assignments for the Temporary C-RNTI (their NDI is ignored when
+determining toggling for the C-RNTI). -/
+@[req "REQ-38321-5.3.2.2-004" "REQ-38321-5.3.2.2-005" "REQ-38321-5.3.2.2-006"
+  "REQ-38321-5.3.2.2-007" "REQ-38321-5.3.2.2-008" "REQ-38321-5.3.2.2-009"
+  "REQ-38321-5.3.2.2-014"]
+def harqReceive (p : DlHarqProc) (t : TbInfo) : DlHarqResult :=
+  let new := dlIsNewTx p t
+  let before := if new then false else p.decoded
+  let attempt : List DlHarqAction :=
+    if new then [.attemptDecode] else if before then [] else [.combineAndDecode]
+  let ok := (new || !before) && t.decodeOk
+  let success := ok || before
+  let deliver : List DlHarqAction :=
+    if success then
+      if t.isBroadcastProcess then [.deliverToUpperLayers]
+      else if !before then [.deliverToDisassembly] else []
+    else [.replaceSoftBuffer]
+  { proc := { prevNdi := if t.source == .tempCRnti then p.prevNdi
+                          else (match t.ndi with | some n => some n | none => p.prevNdi),
+              decoded := success, lastSource := some t.source },
+    newTx := new, actions := attempt ++ deliver }
+
+/-- An NDI toggle means a new transmission. -/
+theorem newTx_of_toggled (p : DlHarqProc) (t : TbInfo) (h : dlNdiToggled p t = true) :
+    (harqReceive p t).newTx = true := by
+  simp [harqReceive, dlIsNewTx, h]
+
+/-- A transmission with the same NDI as the previous one (and not first in
+its schedule) is a retransmission. -/
+theorem retx_of_same_ndi (p : DlHarqProc) (t : TbInfo) (n : Bool) (hm : t.mode = .asReceived)
+    (hn : t.ndi = some n) (hp : p.prevNdi = some n) (hf : t.firstInSchedule = false) :
+    (harqReceive p t).newTx = false := by
+  simp [harqReceive, dlIsNewTx, dlNdiToggled, hm, hn, hp, hf]
+
+/-- A TB already decoded and received again as a retransmission is not
+delivered a second time. -/
+theorem no_redelivery (p : DlHarqProc) (t : TbInfo) (hnew : dlIsNewTx p t = false)
+    (hd : p.decoded = true) :
+    DlHarqAction.deliverToDisassembly ∉ (harqReceive p t).actions := by
+  simp [harqReceive, hnew, hd]
+
+/-- The first successful decoding of the TB delivers it to the disassembly and
+demultiplexing entity (non-broadcast process). -/
+theorem first_success_delivers (p : DlHarqProc) (t : TbInfo) (hnew : dlIsNewTx p t = true)
+    (hb : t.isBroadcastProcess = false) (hok : t.decodeOk = true) :
+    DlHarqAction.deliverToDisassembly ∈ (harqReceive p t).actions := by
+  simp [harqReceive, hnew, hb, hok]
+
+/-- Facts that decide whether HARQ feedback is generated (clause 5.3.2.2). -/
+structure FeedbackCtx where
+  /-- Transmission indicated with a Temporary C-RNTI and contention
+  resolution is not yet successful. -/
+  tempCRntiPendingCr : Bool := false
+  /-- Transmission indicated with the MSGB-RNTI and the Random Access
+  procedure is not yet completed. -/
+  msgbPendingRa : Bool := false
+  /-- Broadcast process, MCCH-RNTI / Multicast MCCH-RNTI / G-RNTI for MBS
+  broadcast. -/
+  broadcastLike : Bool := false
+  /-- MBS multicast with HARQ feedback disabled. -/
+  multicastFeedbackDisabled : Bool := false
+  /-- MBS multicast with NACK-only feedback, data decoded, not the first
+  transmission after (re-)initialisation. -/
+  multicastNackOnlyDecoded : Bool := false
+  /-- The `timeAlignmentTimer` of the TAG carrying the feedback is stopped or
+  expired (and `cg-SDT-TimeAlignmentTimer`, if configured, not running), or
+  the TAG associated with the TCI state(s) used is stopped or expired. -/
+  tatNotRunning : Bool := false
+  /-- The process is configured with disabled HARQ feedback and is not an MBS
+  multicast transmission. -/
+  feedbackDisabled : Bool := false
+  /-- `harq-FeedbackEnablingforSPSactive` is true and this is the first
+  transmission on the configured downlink assignment after activation. -/
+  spsFirstAfterActivation : Bool := false
+  deriving Repr, Inhabited
+
+/-- Whether the MAC entity instructs the physical layer to generate
+acknowledgement(s) of the data in the TB (clause 5.3.2.2). -/
+@[req "REQ-38321-5.3.2.2-010" "REQ-38321-5.3.2.2-011" "REQ-38321-5.3.2.2-012"
+  "REQ-38321-5.3.2.2-013"]
+def generateFeedback (c : FeedbackCtx) : Bool :=
+  if c.tempCRntiPendingCr || c.msgbPendingRa || c.broadcastLike || c.multicastFeedbackDisabled ||
+     c.multicastNackOnlyDecoded || c.tatNotRunning then false
+  else if c.feedbackDisabled then c.spsFirstAfterActivation
+  else true
+
+/-- No acknowledgement is generated while contention resolution is pending for
+a Temporary C-RNTI transmission. -/
+theorem no_feedback_pending_cr (c : FeedbackCtx) (h : c.tempCRntiPendingCr = true) :
+    generateFeedback c = false := by
+  simp [generateFeedback, h]
+
+/-! ## HARQ entity (clause 5.3.2.1) -/
+
+/-- A HARQ entity: the parallel HARQ processes of a Serving Cell and the
+dedicated broadcast process. -/
+structure DlHarqEntity where
+  procs : List DlHarqProc
+  broadcast : DlHarqProc := {}
+  deriving Repr
+
+/-- A HARQ entity with `n` processes. -/
+def DlHarqEntity.create (n : Nat) : DlHarqEntity := { procs := List.replicate n {} }
+
+/-- Allocate a received TB to the HARQ process indicated by the HARQ
+information, or to the broadcast process (clause 5.3.2.1). Returns the new
+entity, the result, and `none` result if the process id is out of range. -/
+@[req "REQ-38321-5.3.2.1-001" "REQ-38321-5.3.2.1-002" "REQ-38321-5.3.2.1-003"]
+def DlHarqEntity.receive (e : DlHarqEntity) (harqId : Nat) (t : TbInfo) :
+    DlHarqEntity × Option DlHarqResult :=
+  if t.isBroadcastProcess then
+    let r := harqReceive e.broadcast t
+    ({ e with broadcast := r.proc }, some r)
+  else
+    match e.procs[harqId]? with
+    | some p =>
+      let r := harqReceive p t
+      ({ e with procs := e.procs.set harqId r.proc }, some r)
+    | none => (e, none)
+
+/-- Flush the soft buffers of all processes and consider the next received
+transmission of each TB as the very first (clause 5.12, MAC reset; clause 5.9
+for a deactivated SCell flushes its HARQ buffers). -/
+def DlHarqEntity.flush (e : DlHarqEntity) (keepBroadcast : Bool := false) : DlHarqEntity :=
+  { procs := e.procs.map (fun _ => {}), broadcast := if keepBroadcast then e.broadcast else {} }
+
+theorem DlHarqEntity.flush_next_is_new (e : DlHarqEntity) (i : Nat) (p : DlHarqProc)
+    (h : (e.flush).procs[i]? = some p) (t : TbInfo) : dlIsNewTx p t = true := by
+  simp [DlHarqEntity.flush, List.getElem?_map] at h
+  obtain ⟨_, _, rfl⟩ := h
+  simp [dlIsNewTx]
+
+/-! ## PCH and BCH (clauses 5.5 and 5.6) -/
+
+/-- PCH reception: a PCH assignment on the PDCCH for the P-RNTI starts a
+decoding attempt; a successfully decoded MAC PDU is delivered to upper layers
+(clause 5.5). Returns whether the PDU is delivered. -/
+@[req "REQ-38321-5.5-001" "REQ-38321-5.5-002" "REQ-38321-5.5-003"]
+def pchDeliver (assignedOnPRnti decoded : Bool) : Bool := assignedOnPRnti && decoded
+
+/-- BCH reception: receive and attempt to decode; a decoded TB is delivered to
+upper layers (clause 5.6). -/
+@[req "REQ-38321-5.6-001" "REQ-38321-5.6-002" "REQ-38321-5.6-003"]
+def bchDeliver (decoded : Bool) : Bool := decoded
+
+theorem pchDeliver_iff (a d : Bool) : pchDeliver a d = true ↔ a = true ∧ d = true := by
+  simp [pchDeliver]
+
+/-! ## Handling of unknown, unforeseen and erroneous data (clauses 5.3.3, 5.13) -/
+
+/-- How a subPDU's LCID or eLCID is classified when the MAC entity receives a
+MAC PDU. -/
+inductive SubPduClass where
+  | ok
+  | reserved
+  | unsupported
+  | notConfigured
+  | suspendedRb
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Disassembly of a MAC PDU received for the C-RNTI, CS-RNTI, G-RNTI,
+G-CS-RNTI or by a configured downlink assignment (clause 5.13): a subPDU with
+a reserved or unsupported LCID is discarded together with all the remaining
+subPDUs; a subPDU with an LCID that is not configured or belongs to a
+suspended RB is discarded alone. Returns, for each subPDU, whether it is
+kept. -/
+@[req "REQ-38321-5.13-001" "REQ-38321-5.13-002" "REQ-38321-5.13-003"
+  "REQ-38321-5.13-004" "REQ-38321-5.3.3-002" "REQ-38321-5.3.3-003"]
+def disassembleKeep : List SubPduClass → List Bool
+  | [] => []
+  | .ok :: r => true :: disassembleKeep r
+  | .notConfigured :: r => false :: disassembleKeep r
+  | .suspendedRb :: r => false :: disassembleKeep r
+  | .reserved :: r => false :: r.map (fun _ => false)
+  | .unsupported :: r => false :: r.map (fun _ => false)
+
+theorem disassembleKeep_length (l : List SubPduClass) : (disassembleKeep l).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons c r ih => cases c <;> simp [disassembleKeep, ih]
+
+/-- After a reserved LCID nothing is kept. -/
+theorem disassembleKeep_reserved (pre post : List SubPduClass) (hpre : ∀ c ∈ pre, c = .ok) :
+    ∀ b ∈ (disassembleKeep (pre ++ .reserved :: post)).drop pre.length, b = false := by
+  induction pre with
+  | nil => intro b hb; simp [disassembleKeep] at hb; rcases hb with rfl | ⟨_, _, rfl⟩ <;> rfl
+  | cons c r ih =>
+    have hc : c = .ok := hpre c (by simp)
+    subst hc
+    simpa [disassembleKeep] using ih (fun x hx => hpre x (by simp [hx]))
+
+end FiveGLean.TS38321

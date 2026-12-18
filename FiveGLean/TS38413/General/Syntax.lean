@@ -66,15 +66,17 @@ theorem misordered_is_construction_error (specs : List IESpec) (ies : List RxIE)
 
 /-- The receiver of an initiating message that is not constructed as defined does not execute
 the procedure (it is handled as the abstract syntax error "falsely constructed message" of clause
-10.3.6, under the policy that returns that cause first). -/
+10.3.6, or as "reject" of clause 10.3.4.2 when the message also has a not comprehended "reject" IE
+and the policy returns that cause first: the procedure is not executed for every value of
+`Policy.falselyConstructedFirst`, AMB-6001). -/
 @[req "REQ-38413-9.4.1-010"]
 theorem construction_error_not_executed (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg)
-    (hk : m.kind = .initiating) (hp : pol.falselyConstructedFirst = true)
+    (hk : m.kind = .initiating)
     (he : structuralError (r.spec ep m.kind) m.ies = true) :
     (iesVerdict r pol ep m).execute = false := by
   unfold iesVerdict RanAp.Crit.iesVerdict
-  simp only [hk, he, hp, Bool.true_and, Bool.true_or, if_true]
   unfold RanAp.Crit.terminate
+  simp only [hk, he, Bool.true_and]
   split <;> simp_all <;> split <;> simp_all
 
 /-- An IE container list: a top-level IE whose value is a list. The container list is an IE of its

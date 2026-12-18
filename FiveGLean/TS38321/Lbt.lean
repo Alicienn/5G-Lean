@@ -1,0 +1,280 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38321.RestCommon
+import FiveGLean.TS38321.UlCommon
+
+/-!
+# TS 38.321 clause 5.21: LBT operation (consistent LBT failure recovery)
+
+In plain words: on unlicensed spectrum the physical layer listens before transmitting and tells
+the MAC entity each time it had to give up because the channel was busy (an "LBT failure
+indication"). The MAC entity counts the indications per Serving Cell (`LBT_COUNTER`); each one
+restarts `lbt-FailureDetectionTimer`. When the count reaches `lbt-FailureInstanceMaxCount`, a
+"consistent LBT failure" is triggered for the active uplink bandwidth part. On the SpCell the UE
+then moves to another uplink bandwidth part that has PRACH occasions and has not failed, and
+performs Random Access there; if every such bandwidth part has failed, the upper layers are told.
+On an SCell the failure is reported to the network with the LBT failure MAC CE (or a scheduling
+request if no uplink room is available in a healthy cell). The count goes back to zero when the
+timer expires, when all failures are cancelled, or when the configuration changes.
+
+One machine per Serving Cell configured with `lbt-FailureRecoveryConfig` (`LbtConfig.spCell`
+tells which kind). One tick is 1 ms. The decision of which MAC CE or scheduling request to
+generate involves all cells and is the function `lbtCeDecision`.
+
+Main theorems:
+
+* `lbt_bound`: while no consistent LBT failure is triggered in the cell, `LBT_COUNTER` is strictly
+  below `lbt-FailureInstanceMaxCount` (invariant of the machine, for every sequence of events).
+* `lbtHandle_failure_triggers`: the indication that brings the counter to the maximum triggers a
+  consistent LBT failure for the active UL BWP.
+* `lbtHandle_expiry_resets`: expiry of `lbt-FailureDetectionTimer` sets the counter to 0.
+-/
+
+namespace FiveGLean.TS38321
+
+open FiveGLean.Core FiveGLean.Spec
+
+/-- Configuration of the consistent LBT failure recovery of a Serving Cell. -/
+structure LbtConfig where
+  /-- `lbt-FailureInstanceMaxCount`. -/
+  maxCount : Nat := 1
+  /-- `lbt-FailureDetectionTimer` in ms. -/
+  detectionTimer : Nat := 1
+  /-- The Serving Cell is the SpCell. -/
+  spCell : Bool := true
+  /-- The UL BWPs of the cell, on the same carrier, configured with PRACH occasions, in the order
+  of preference of the implementation (the specification leaves the choice open). -/
+  prachBwps : List Nat := []
+  deriving Repr
+
+inductive LbtTimer where
+  | lbtFailureDetectionTimer
+  deriving Repr, DecidableEq, Inhabited
+
+instance : Enum LbtTimer where
+  all := [.lbtFailureDetectionTimer]
+  complete t := by cases t; decide
+  nodup := by decide
+
+/-- State: `LBT_COUNTER` (initially 0), the UL BWPs with a triggered consistent LBT failure and the
+active UL BWP. -/
+structure LbtState where
+  counter : Nat := 0
+  triggered : List Nat := []
+  activeBwp : Nat := 0
+  deriving Repr, DecidableEq
+
+inductive LbtInput where
+  /-- LBT failure indication from the lower layers. -/
+  | lbtFailure
+  /-- `lbt-FailureDetectionTimer` or `lbt-FailureInstanceMaxCount` reconfigured by upper layers. -/
+  | timerOrCountReconfigured
+  /-- `lbt-FailureRecoveryConfig` reconfigured by upper layers for this Serving Cell. -/
+  | recoveryConfigReconfigured
+  /-- The Random Access procedure is considered successfully completed in the SpCell. -/
+  | raSuccess
+  /-- A MAC PDU including the LBT failure MAC CE is transmitted. `lbtIndicationReceived`: an LBT
+  failure indication was received from the lower layers for it; `indicatedThisCell`: the
+  consistent LBT failure of this Serving Cell was indicated in the CE. -/
+  | lbtCeTransmitted (lbtIndicationReceived indicatedThisCell : Bool)
+  deriving Repr, DecidableEq
+
+inductive LbtOutput where
+  /-- Trigger consistent LBT failure for this UL BWP. -/
+  | triggered (bwp : Nat)
+  /-- Indicate consistent LBT failure to upper layers. -/
+  | indicateUpper
+  | stopRandomAccess
+  | switchUlBwp (bwp : Nat)
+  /-- Initiate a Random Access procedure as specified in clause 5.1.1. -/
+  | initiateRandomAccess
+  deriving Repr, DecidableEq
+
+/-- Cancel all the triggered consistent LBT failures of the cell. The counter is set to 0 when
+triggered failures of the cell are cancelled; with none triggered nothing is cancelled and the
+state is unchanged. -/
+def LbtState.cancelAll (s : LbtState) : LbtState :=
+  if s.triggered = [] then s else { s with counter := 0, triggered := [] }
+
+/-- On the SpCell, after a consistent LBT failure was triggered (`s1` already holds it): when
+every UL BWP configured with PRACH occasions has failed, indicate it to upper layers; otherwise
+stop the Random Access procedure, switch the active UL BWP to a UL BWP with PRACH occasions and no
+failure, and initiate Random Access. -/
+def lbtRecover (cfg : LbtConfig) (s1 : LbtState) : LbtState × List LbtOutput :=
+  if cfg.spCell then
+    if cfg.prachBwps.all (· ∈ s1.triggered) then (s1, [.indicateUpper])
+    else
+      match cfg.prachBwps.find? (fun b => b ∉ s1.triggered) with
+      | some b => ({ s1 with activeBwp := b }, [.stopRandomAccess, .switchUlBwp b, .initiateRandomAccess])
+      | none => (s1, [])
+  else (s1, [])
+
+theorem lbtRecover_fields (cfg : LbtConfig) (s1 : LbtState) :
+    (lbtRecover cfg s1).1.counter = s1.counter ∧ (lbtRecover cfg s1).1.triggered = s1.triggered := by
+  unfold lbtRecover
+  split
+  · split
+    · exact ⟨rfl, rfl⟩
+    · split <;> exact ⟨rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
+
+/-- Reaction to an LBT failure indication. -/
+def lbtOnFailure (cfg : LbtConfig) (s : LbtState) :
+    LbtState × List (TimerCmd LbtTimer) × List LbtOutput :=
+  let tmr : List (TimerCmd LbtTimer) := [.start .lbtFailureDetectionTimer cfg.detectionTimer]
+  let c := s.counter + 1
+  if cfg.maxCount ≤ c then
+    let tr := if s.activeBwp ∈ s.triggered then s.triggered else s.triggered ++ [s.activeBwp]
+    let r := lbtRecover cfg { s with counter := c, triggered := tr }
+    (r.1, tmr, [.triggered s.activeBwp] ++ r.2)
+  else ({ s with counter := c }, tmr, [])
+
+theorem lbtOnFailure_state (cfg : LbtConfig) (s : LbtState) (h : cfg.maxCount ≤ s.counter + 1) :
+    (lbtOnFailure cfg s).1.counter = s.counter + 1 ∧ s.activeBwp ∈ (lbtOnFailure cfg s).1.triggered := by
+  have hf := lbtRecover_fields cfg
+    { s with counter := s.counter + 1,
+             triggered := if s.activeBwp ∈ s.triggered then s.triggered else s.triggered ++ [s.activeBwp] }
+  simp only [lbtOnFailure, h, if_true]
+  refine ⟨hf.1, ?_⟩
+  rw [hf.2]
+  by_cases hm : s.activeBwp ∈ s.triggered <;> simp [hm]
+
+/-- The handler. -/
+@[req "REQ-38321-5.21.2-002" "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005"
+  "REQ-38321-5.21.2-006" "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009"
+  "REQ-38321-5.21.2-010" "REQ-38321-5.21.2-015" "REQ-38321-5.21.2-016" "REQ-38321-5.21.2-017"]
+def lbtHandle (cfg : LbtConfig) (_ : TCtx LbtTimer) (s : LbtState) :
+    TEvent LbtInput LbtTimer → LbtState × List (TimerCmd LbtTimer) × List LbtOutput
+  | .input .lbtFailure => lbtOnFailure cfg s
+  | .input .timerOrCountReconfigured => ({ s with counter := 0 }, [], [])
+  | .input .recoveryConfigReconfigured => (s.cancelAll, [], [])
+  | .input .raSuccess => if cfg.spCell then (s.cancelAll, [], []) else (s, [], [])
+  | .input (.lbtCeTransmitted ind this) =>
+    if !cfg.spCell && !ind && this then (s.cancelAll, [], []) else (s, [], [])
+  | .expiry .lbtFailureDetectionTimer => ({ s with counter := 0 }, [], [])
+
+def lbtMachine (cfg : LbtConfig) : TimedMachine LbtState LbtInput LbtOutput LbtTimer where
+  init := {}
+  handle := lbtHandle cfg
+
+/-- The invariant: while the counter has reached the maximum, a consistent LBT failure is
+triggered in the cell. Equivalently: with none triggered, the counter is below the maximum. -/
+def LbtState.Bounded (cfg : LbtConfig) (s : LbtState) : Prop :=
+  cfg.maxCount ≤ s.counter → s.triggered ≠ []
+
+theorem lbtOnFailure_bounded (cfg : LbtConfig) (s : LbtState) (h : s.Bounded cfg) :
+    (lbtOnFailure cfg s).1.Bounded cfg := by
+  by_cases hc : cfg.maxCount ≤ s.counter + 1
+  · obtain ⟨_, h2⟩ := lbtOnFailure_state cfg s hc
+    intro _ hnil
+    rw [hnil] at h2
+    simp at h2
+  · intro h2
+    have : (lbtOnFailure cfg s).1.counter = s.counter + 1 := by simp [lbtOnFailure, hc]
+    omega
+
+theorem LbtState.cancelAll_bounded (cfg : LbtConfig) (s : LbtState) (h : s.Bounded cfg)
+    (hpos : 0 < cfg.maxCount) : s.cancelAll.Bounded cfg := by
+  unfold LbtState.cancelAll
+  split
+  · exact h
+  · simp [LbtState.Bounded]; omega
+
+/-- The invariant holds for every event of the machine (hence, by `toMachine_stable_st`, for
+every sequence of inputs and ticks). -/
+theorem lbtHandle_bounded (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
+    (e : TEvent LbtInput LbtTimer) (h : s.Bounded cfg) (hpos : 0 < cfg.maxCount) :
+    (lbtHandle cfg ctx s e).1.Bounded cfg := by
+  cases e with
+  | input i =>
+    cases i with
+    | lbtFailure => exact lbtOnFailure_bounded cfg s h
+    | timerOrCountReconfigured => simp [lbtHandle, LbtState.Bounded]; omega
+    | recoveryConfigReconfigured => simp only [lbtHandle]; exact s.cancelAll_bounded cfg h hpos
+    | raSuccess =>
+      unfold lbtHandle
+      by_cases hs : cfg.spCell = true
+      · simp only [hs, if_true]; exact s.cancelAll_bounded cfg h hpos
+      · simp [hs]; exact h
+    | lbtCeTransmitted a b =>
+      unfold lbtHandle
+      by_cases hc : (!cfg.spCell && !a && b) = true
+      · simp only [hc, if_true]; exact s.cancelAll_bounded cfg h hpos
+      · simp only [hc]; exact h
+  | expiry t =>
+    cases t
+    simp [lbtHandle, LbtState.Bounded]; omega
+
+/-- Bound theorem: with a positive `lbt-FailureInstanceMaxCount`, as long as no consistent LBT
+failure is triggered in the cell, `LBT_COUNTER < lbt-FailureInstanceMaxCount`, for every
+sequence of inputs and clock ticks of the machine, in whatever order simultaneous expiries are
+handled. -/
+theorem lbt_bound (cfg : LbtConfig) (hpos : 0 < cfg.maxCount) (ord : ExpiryOrder LbtTimer)
+    (is : List (TInput LbtInput)) :
+    let m := (lbtMachine cfg).toMachine ord
+    (m.run m.init is).1.st.triggered = [] → (m.run m.init is).1.st.counter < cfg.maxCount := by
+  intro m h
+  have hb := Machine.invariant (m := m) (P := fun s => s.st.Bounded cfg)
+    (by intro h0; exact absurd h0 (by simp [m, TimedMachine.toMachine, lbtMachine]; omega))
+    (toMachine_stable_st (lbtMachine cfg) ord (fun s => s.Bounded cfg)
+      (fun ctx s e hs => lbtHandle_bounded cfg ctx s e hs hpos)) is
+  exact Nat.lt_of_not_le fun hge => hb hge h
+
+/-- An LBT failure indication that brings the counter to the maximum triggers a consistent LBT
+failure for the active UL BWP. -/
+theorem lbtHandle_failure_triggers (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
+    (h : cfg.maxCount ≤ s.counter + 1) :
+    LbtOutput.triggered s.activeBwp ∈ (lbtHandle cfg ctx s (.input .lbtFailure)).2.2 ∧
+      s.activeBwp ∈ (lbtHandle cfg ctx s (.input .lbtFailure)).1.triggered := by
+  refine ⟨?_, (lbtOnFailure_state cfg s h).2⟩
+  simp [lbtHandle, lbtOnFailure, h]
+
+/-- Below the maximum an indication only counts and restarts the timer. -/
+theorem lbtHandle_failure_below (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
+    (h : s.counter + 1 < cfg.maxCount) :
+    lbtHandle cfg ctx s (.input .lbtFailure) =
+      ({ s with counter := s.counter + 1 }, [.start .lbtFailureDetectionTimer cfg.detectionTimer], []) := by
+  have : ¬ cfg.maxCount ≤ s.counter + 1 := by omega
+  simp [lbtHandle, lbtOnFailure, this]
+
+theorem lbtHandle_expiry_resets (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState) :
+    (lbtHandle cfg ctx s (.expiry .lbtFailureDetectionTimer)).1.counter = 0 := rfl
+
+/-- Cancelling all the triggered failures of a cell resets the counter. -/
+theorem LbtState.cancelAll_counter (s : LbtState) (h : s.triggered ≠ []) :
+    s.cancelAll.counter = 0 ∧ s.cancelAll.triggered = [] := by
+  simp [LbtState.cancelAll, h]
+
+/-- Without a triggered failure nothing is cancelled and the counter is kept. -/
+theorem LbtState.cancelAll_none (s : LbtState) (h : s.triggered = []) : s.cancelAll = s := by
+  simp [LbtState.cancelAll, h]
+
+/-! ## The LBT failure MAC CE (clause 5.21.2) -/
+
+inductive LbtCeAction where
+  /-- Instruct the Multiplexing and Assembly procedure to generate the LBT failure MAC CE. -/
+  | generateCe
+  /-- Trigger a Scheduling Request for the LBT failure MAC CE. -/
+  | triggerSr
+  deriving Repr, DecidableEq
+
+/-- What the MAC entity does about a triggered consistent LBT failure. `spTriggered`: triggered
+and not cancelled in the SpCell; `spFits`: UL-SCH resources are available for a new transmission
+in the SpCell and can accommodate the LBT failure MAC CE plus its subheader as a result of
+logical channel prioritization; `scellTriggered`: triggered and not cancelled in at least one
+SCell; `healthyFits`: such resources are available in a Serving Cell for which consistent LBT
+failure has not been triggered. With only the SpCell failed and no room, nothing is generated and
+no scheduling request is triggered (the SpCell recovers by Random Access). -/
+@[req "REQ-38321-5.21.2-011" "REQ-38321-5.21.2-012" "REQ-38321-5.21.2-013" "REQ-38321-5.21.2-014"]
+def lbtCeDecision (spTriggered spFits scellTriggered healthyFits : Bool) : Option LbtCeAction :=
+  if spTriggered && spFits then some .generateCe
+  else if scellTriggered then (if healthyFits then some .generateCe else some .triggerSr)
+  else none
+
+theorem lbtCeDecision_none_iff (a b c d : Bool) :
+    lbtCeDecision a b c d = none ↔ (¬ (a = true ∧ b = true)) ∧ c = false := by
+  unfold lbtCeDecision
+  cases a <;> cases b <;> cases c <;> cases d <;> simp
+
+end FiveGLean.TS38321

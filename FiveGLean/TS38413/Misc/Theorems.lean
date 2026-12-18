@@ -542,13 +542,19 @@ theorem consistent_append {tbl : List Conn} (h : Consistent tbl) (loc rem : Nat)
   · exact absurd he.symm (by simpa using hf c' hc')
   · rfl
 
-theorem apReceive_other_consistent {tbl : List Conn} (h : Consistent tbl) (fresh : Nat) (cause : Cause)
-    (loc rem : Nat) (last : Bool) : Consistent (apReceive tbl fresh cause (.other loc rem last)).table := by
-  simp only [apReceive]
+theorem apReceiveWith_other_consistent (b : Bool) {tbl : List Conn} (h : Consistent tbl)
+    (fresh : Nat) (cause : Cause)
+    (loc rem : Nat) (last : Bool) :
+    Consistent (apReceiveWith b tbl fresh cause (.other loc rem last)).table := by
+  simp only [apReceiveWith]
   split
   · exact h
   · dsimp only
     exact release_consistent h _
+
+theorem apReceive_other_consistent {tbl : List Conn} (h : Consistent tbl) (fresh : Nat) (cause : Cause)
+    (loc rem : Nat) (last : Bool) : Consistent (apReceive tbl fresh cause (.other loc rem last)).table :=
+  apReceiveWith_other_consistent false h fresh cause loc rem last
 
 theorem noLoc_of_not_any {tbl : List Conn} {loc : Nat} (h : (tbl.any fun c => c.loc == some loc) = false) :
     ∀ c ∈ tbl, c.loc ≠ some loc := by
