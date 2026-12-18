@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    name: Lean build and audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+      - name: Audit (no sorry, standard axioms only, export @[req] links)
+        run: lake exe audit build/links.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: links
+          path: build/links.json
+
+  specs:
+    name: Specifications and requirements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+      - name: Cache spec archives
+        uses: actions/cache@v4
+        with:
+          path: .cache/specs/zip
+          key: spec-zips-${{ hashFiles('specs/specs.lock') }}
+          restore-keys: spec-zips-
+      - name: Cache converted specs
+        uses: actions/cache@v4
+        with:
+          path: |
+            raw
+            asn1
+          key: spec-raw-${{ hashFiles('specs/specs.lock', 'tools/convert_specs.py', 'tools/common.py') }}
+      - name: Fetch (SHA-256 verified)
+        run: python3 -I tools/fetch_specs.py
+      - name: Convert
+        run: python3 -I tools/convert_specs.py
+      - name: Extract requirements
+        run: python3 -I tools/extract_reqs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: requirements
+          path: build/requirements.json
+
+  coverage:
+    name: Coverage
+    needs: [lean, specs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          path: build
+          merge-multiple: true
+      - name: Coverage report (fails on links to unknown requirements)
+        run: python3 -I tools/coverage.py
+      - name: Publish summary
+        if: always()
+        run: cat build/coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: build/coverage.*

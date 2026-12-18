@@ -1,6 +1,6 @@
 name = "FiveGLean"
 version = "0.1.0"
-defaultTargets = ["FiveGLean", "fiveglean"]
+defaultTargets = ["FiveGLean", "fiveglean", "audit"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -17,3 +17,8 @@ name = "FiveGLean"
 [[lean_exe]]
 name = "fiveglean"
 root = "Main"
+
+[[lean_exe]]
+name = "audit"
+root = "Audit"
+supportInterpreter = true

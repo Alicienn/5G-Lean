@@ -1,1 +1,7 @@
 /.lake
+
+# Spec acquisition artefacts (raw spec text must never be committed: copyright)
+.cache/
+build/
+raw/
+asn1/
