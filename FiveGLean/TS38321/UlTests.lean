@@ -603,4 +603,13 @@ def lcpSduM := LcpSduMachine [lc1, lc2]
 #guard (lcpSduM.run lcpSduM.init (List.replicate 5 .tick ++ [.grant 150 2 lg [(1, [100, 100], 0), (2, [100], 0)]])).1.chs.map (·.bj)
   == [-50, 4]
 
+-- Equal service of equal priorities with the equalShare policy: both channels of equal
+-- priority get the same number of bytes in the first turn, subheaders paid.
+def eq1 : Slot := { cfg := { id := 1, priority := 3 }, avail := 100, bj := 0 }
+def eq2 : Slot := { cfg := { id := 2, priority := 3 }, avail := 100, bj := 0 }
+#guard (lcpWith .equalShare 2 104 lg [eq1, eq2]).2.map (·.served) == [50, 50]
+#guard (lcpWith .equalShare 2 104 lg [eq1, eq2]).1 == 0
+-- the list-order default serves the first channel before the second
+#guard (lcpWith .listOrder 2 104 lg [eq1, eq2]).2.map (·.served) == [100, 0]
+
 end FiveGLean.TS38321.Tests

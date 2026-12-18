@@ -54,6 +54,10 @@ def passLimited (hdr : Nat) (r : Round) (share : Nat) : Nat → List Slot → Na
     let b := passLimited hdr r share a.1 t
     (b.1, a.2 :: b.2)
 
+/-- The equal share of a turn: the grant, once the subheader of every channel with
+data is paid, divided by the number of channels (at least one byte). -/
+def fairShare (hdr rem n : Nat) : Nat := max 1 ((rem - n * hdr) / n)
+
 /-- Serve a group of equal applied priority in turns of equal shares until the
 data or the grant is exhausted. -/
 def fairGroup (hdr : Nat) : Nat → Nat → List Slot → Nat × List Slot
@@ -62,7 +66,7 @@ def fairGroup (hdr : Nat) : Nat → Nat → List Slot → Nat × List Slot
     let n := (g.filter fun s => 0 < s.avail).length
     if n = 0 || rem = 0 then (rem, g)
     else
-      let share := max 1 (rem / n)
+      let share := fairShare hdr rem n
       let r := passLimited hdr .second share rem g
       if r.1 = rem then (rem, g) else fairGroup hdr fuel r.1 r.2
 
@@ -140,6 +144,76 @@ theorem fairGroup_rem_le (hdr : Nat) :
       · next h =>
         exact Nat.le_trans (fairGroup_rem_le hdr fuel _ _)
           (passLimited_rem_le hdr _ _ rem g)
+
+/-- One turn of equal service for one channel: when the grant covers the share and
+its subheader and the channel has at least the share to send, it receives exactly the
+share, and the grant left is at least what remains after charging the share and the
+subheader. -/
+theorem serveLimited_equal (hdr share rem : Nat) (s : Slot) (hs : share ≤ s.avail)
+    (hr : hdr + share ≤ rem) :
+    (serveLimited hdr .second share rem s).2.served = s.served + share ∧
+    rem - (hdr + share) ≤ (serveLimited hdr .second share rem s).1 := by
+  have hav : min s.avail share = share := Nat.min_eq_right hs
+  have htake : Slot.take hdr .second rem { s with avail := min s.avail share } = share := by
+    unfold Slot.take Slot.cap Slot.room
+    simp only [hav]
+    by_cases h0 : s.served = 0 <;> simp [h0] <;> omega
+  unfold serveLimited serve
+  simp only [htake]
+  by_cases hz : share = 0
+  · subst hz; simp
+  · simp only [hz, ite_false]
+    constructor
+    · simp
+    · by_cases h0 : s.served = 0 <;> simp [h0] <;> omega
+
+/-- Equal service of equal priorities (`TiePolicy.equalShare`): in one turn over a
+group, if the grant covers a share and a subheader for each channel and each channel
+has at least the share to send, every channel receives exactly the same number of
+bytes. -/
+@[req "REQ-38321-5.4.3.1.3-011"]
+theorem passLimited_equal_service (hdr share : Nat) :
+    ∀ (g : List Slot) (rem : Nat), (∀ s ∈ g, share ≤ s.avail) →
+      g.length * (hdr + share) ≤ rem →
+      (passLimited hdr .second share rem g).2.map (·.served) = g.map (·.served + share)
+  | [], rem, _, _ => by simp [passLimited]
+  | s :: t, rem, h1, h2 => by
+    simp only [List.length_cons] at h2
+    have hs := h1 s (List.mem_cons_self ..)
+    have he := serveLimited_equal hdr share rem s hs (Nat.le_trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _)) h2)
+    have ih := passLimited_equal_service hdr share t (serveLimited hdr .second share rem s).1
+      (fun x hx => h1 x (List.mem_cons_of_mem _ hx))
+      (by
+        have : (t.length + 1) * (hdr + share) = t.length * (hdr + share) + (hdr + share) :=
+          Nat.succ_mul _ _
+        omega)
+    simp only [passLimited, List.map_cons]
+    rw [ih, he.1]
+
+/-- The equal share of a turn is covered by the grant for all `n` channels when it
+is at least one byte. -/
+theorem fairShare_covered (hdr rem n : Nat) (hq : 1 ≤ (rem - n * hdr) / n) :
+    n * (hdr + fairShare hdr rem n) ≤ rem := by
+  have hn : 0 < n := by
+    refine Nat.pos_of_ne_zero fun h => ?_
+    subst h; simp at hq
+  have h1 : n * ((rem - n * hdr) / n) ≤ rem - n * hdr := Nat.mul_div_le _ _
+  have h2 : fairShare hdr rem n = (rem - n * hdr) / n := by
+    unfold fairShare; omega
+  have h3 : 1 * n ≤ rem - n * hdr := (Nat.le_div_iff_mul_le hn).1 hq
+  rw [h2, Nat.mul_add]
+  omega
+
+/-- The first turn of `equalShare` service of a group of `n` channels with data:
+every channel receives the same number of bytes (the share), when each has at least
+the share to send and the grant covers the subheaders and one byte each. -/
+@[req "REQ-38321-5.4.3.1.3-011"]
+theorem equalShare_first_turn (hdr rem : Nat) (g : List Slot)
+    (hq : 1 ≤ (rem - g.length * hdr) / g.length)
+    (hs : ∀ s ∈ g, fairShare hdr rem g.length ≤ s.avail) :
+    (passLimited hdr .second (fairShare hdr rem g.length) rem g).2.map (·.served)
+      = g.map (·.served + fairShare hdr rem g.length) :=
+  passLimited_equal_service hdr _ g rem hs (fairShare_covered hdr rem g.length hq)
 
 /-! ## Segmentation at RLC SDU granularity (5.4.3.1.3) -/
 
@@ -395,7 +469,7 @@ theorem serveSdu_cost (hdr : Nat) (r : Round) (rem : Nat) (s : SduSlot) :
     · simp only [hs, ite_true] at h1
       simp only [h0, ite_false, hs, ite_true, SduSlot.cost]
       have : ¬ (0 + t = 0) := by omega
-      simp only [Nat.zero_add, this, h0, ite_false]
+      simp only [Nat.zero_add, h0, ite_false]
       omega
     · simp only [hs, ite_false] at h1
       simp only [h0, ite_false, hs, SduSlot.cost]
