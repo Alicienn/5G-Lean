@@ -488,4 +488,280 @@ theorem amHandle_tx (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
       · exact ⟨⟨ht, expireDiscard_hs cfg _ hr⟩, by simp⟩
       · exact ⟨⟨ht, hr⟩, by simp⟩
 
+/-! ## Two AM entities over an unordered channel -/
+
+/-- Routes the outputs of an AM entity: RLC PDUs go to the peer (through the lower layers),
+everything else to the upper layer. -/
+def amOutSplit : AmOut → Bytes ⊕ AmOut
+  | .pdu bs => .inl bs
+  | o => .inr o
+
+/-- An AM entity as a peer of `Machine.connectBag`, with its real timers (`toMachine`): RLC
+PDUs from the peer arrive as `.inl`; the environment gives ticks and upper-layer inputs. A
+lower-layer PDU injected by the environment is ignored (lower-layer PDUs come only from the
+peer). -/
+def amPeer (cfg : AmConfig) (ord : ExpiryOrder AmTimer) :
+    Machine (TState AmState AmTimer) (Bytes ⊕ TInput AmIn) (Bytes ⊕ AmOut) where
+  init := ((amEntity cfg).toMachine ord).init
+  step s i :=
+    match i with
+    | .inl bs =>
+      let r := ((amEntity cfg).toMachine ord).step s (.input (.pdu bs))
+      (r.1, r.2.map amOutSplit)
+    | .inr (.input (.pdu _)) => (s, [])
+    | .inr j =>
+      let r := ((amEntity cfg).toMachine ord).step s j
+      (r.1, r.2.map amOutSplit)
+
+/-- Two AM entities (both complete, with both sides) linked by a channel that may lose,
+duplicate, reorder and delay RLC PDUs in both directions. -/
+def amLink (cfg : AmConfig) (ord : ExpiryOrder AmTimer) :=
+  Machine.connectBag (amPeer cfg ord) (amPeer cfg ord)
+
+theorem mem_peerMsgs_split {L : List AmOut} {bs : Bytes} (h : bs ∈ peerMsgs (L.map amOutSplit)) :
+    AmOut.pdu bs ∈ L := by
+  unfold peerMsgs at h
+  obtain ⟨y, hy, he⟩ := List.mem_filterMap.mp h
+  obtain ⟨o, ho, rfl⟩ := List.mem_map.mp hy
+  cases o <;> simp [amOutSplit] at he
+  subst he; exact ho
+
+theorem mem_envOuts_split {L : List AmOut} {o : AmOut} (h : o ∈ envOuts (L.map amOutSplit)) :
+    o ∈ L := by
+  unfold envOuts at h
+  obtain ⟨y, hy, he⟩ := List.mem_filterMap.mp h
+  obtain ⟨o', ho, rfl⟩ := List.mem_map.mp hy
+  cases o' <;> simp [amOutSplit] at he <;> (subst he; exact ho)
+
+theorem amHandle_expiry_no_pdu (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (t : AmTimer)
+    (h : PeerInv cfg.snLen s) (bs : Bytes) :
+    AmOut.pdu bs ∉ (amHandle cfg ctx s (.expiry t)).2.2 := by
+  intro hm
+  by_cases hrel : s.released = true
+  · simp [amHandle, hrel] at hm
+  have hrel' : s.released = false := by simpa using hrel
+  cases t with
+  | pollRetransmit =>
+    simp only [amHandle, hrel', Bool.false_eq_true, ite_false] at hm
+    split at hm
+    · split at hm
+      · have := (AmTxState.considerAll_inv cfg h.1 _ _).2 _ hm
+        simp [AmOut.isInd] at this
+      · simp at hm
+    · simp at hm
+  | reassembly => simp [amHandle, hrel'] at hm
+  | statusProhibit => simp [amHandle, hrel'] at hm
+  | rxDiscard =>
+    simp only [amHandle, hrel', Bool.false_eq_true, ite_false] at hm
+    split at hm <;> simp at hm
+
+theorem handleEvent_st (cfg : AmConfig) (s : TState AmState AmTimer) (e : TEvent AmIn AmTimer) :
+    ((amEntity cfg).handleEvent s e).1.st = (amHandle cfg ⟨s.timers, s.now⟩ s.st e).1 ∧
+      ((amEntity cfg).handleEvent s e).2 = (amHandle cfg ⟨s.timers, s.now⟩ s.st e).2.2 :=
+  ⟨rfl, rfl⟩
+
+/-- An AM peer as a transmitter: `PeerInv` is preserved, and every PDU it sends that decodes
+as an AMD PDU is a slice of an SDU of its window after the step. -/
+theorem amPeer_tx (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (s : TState AmState AmTimer)
+    (i : Bytes ⊕ TInput AmIn) (h : PeerInv cfg.snLen s.st) :
+    PeerInv cfg.snLen ((amPeer cfg ord).step s i).1.st ∧
+      ∀ bs ∈ peerMsgs ((amPeer cfg ord).step s i).2, ∀ x,
+        decodeAmPdu cfg.snLen bs = .ok (.data x) →
+          ∃ u ∈ ((amPeer cfg ord).step s i).1.st.tx.sdus, AmTxState.SliceOf cfg.snLen u x := by
+  have hin : ∀ e, PeerInv cfg.snLen ((amEntity cfg).handleEvent s (.input e)).1.st ∧
+      ∀ bs ∈ peerMsgs (((amEntity cfg).handleEvent s (.input e)).2.map amOutSplit), ∀ x,
+        decodeAmPdu cfg.snLen bs = .ok (.data x) →
+          ∃ u ∈ ((amEntity cfg).handleEvent s (.input e)).1.st.tx.sdus,
+            AmTxState.SliceOf cfg.snLen u x := by
+    intro e
+    obtain ⟨h1, h2⟩ := amHandle_tx cfg ⟨s.timers, s.now⟩ s.st (.input e) h
+    exact ⟨h1, fun bs hbs => h2 bs (mem_peerMsgs_split hbs)⟩
+  have htick : PeerInv cfg.snLen (((amEntity cfg).toMachine ord).step s .tick).1.st ∧
+      ∀ bs ∈ peerMsgs ((((amEntity cfg).toMachine ord).step s .tick).2.map amOutSplit), False := by
+    simp only [TimedMachine.toMachine]
+    let TS : TState AmState AmTimer :=
+      { s with timers := (s.timers.tick ord s.now).1, now := s.now + 1 }
+    refine ⟨TimedMachine.handleExpiries_preserve (m := amEntity cfg) (P := fun s => PeerInv cfg.snLen s.st)
+      (fun s t hs => (amHandle_tx cfg _ s.st (.expiry t) hs).1) _ TS h, ?_⟩
+    intro bs hbs
+    exact TimedMachine.handleExpiries_outputs (m := amEntity cfg) (P := fun s => PeerInv cfg.snLen s.st)
+      (Q := fun o => o ≠ .pdu bs)
+      (fun s t hs => (amHandle_tx cfg _ s.st (.expiry t) hs).1)
+      (fun s t hs o ho he => amHandle_expiry_no_pdu cfg _ s.st t hs bs (he ▸ ho)) _ TS h
+      _ (mem_peerMsgs_split hbs) rfl
+  match i with
+  | .inl bs => exact hin (.pdu bs)
+  | .inr (.input (.pdu _)) => exact ⟨h, by simp [amPeer, peerMsgs]⟩
+  | .inr (.input (.sdu id d)) => exact hin _
+  | .inr (.input (.discard id)) => exact hin _
+  | .inr (.input (.txOpp g)) => exact hin _
+  | .inr (.input .pollInd) => exact hin _
+  | .inr (.input (.retxInd id)) => exact hin _
+  | .inr (.input .reestablish) => exact hin _
+  | .inr (.input .release) => exact hin _
+  | .inr .tick => exact ⟨htick.1, fun bs hbs => (htick.2 bs hbs).elim⟩
+
+/-- An AM peer as a receiver: its reception buffer stays faithful to `D` and every SDU it
+delivers is the SDU `D` gives its SN, provided the PDU it receives from the peer (if any) is
+faithful. -/
+theorem amPeer_rx (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (s : TState AmState AmTimer)
+    (i : Bytes ⊕ TInput AmIn) {D : Nat → Option Bytes} (hp : PeerInv cfg.snLen s.st)
+    (h : BufFaith D s.st.rx.buf) (hi : ∀ bs, i = .inl bs → ChanOk cfg.snLen D bs) :
+    BufFaith D ((amPeer cfg ord).step s i).1.st.rx.buf ∧
+      ∀ sn d, AmOut.deliver sn d ∈ envOuts ((amPeer cfg ord).step s i).2 → D sn = some d := by
+  have hin : ∀ e, (∀ bs, e = .pdu bs → ChanOk cfg.snLen D bs) →
+      BufFaith D ((amEntity cfg).handleEvent s (.input e)).1.st.rx.buf ∧
+      ∀ sn d, AmOut.deliver sn d ∈ envOuts (((amEntity cfg).handleEvent s (.input e)).2.map
+        amOutSplit) → D sn = some d := by
+    intro e he
+    obtain ⟨h1, h2⟩ := amHandle_rx cfg ⟨s.timers, s.now⟩ s.st (.input e) hp.1 h
+      (fun bs hbs => he bs (by cases hbs; rfl))
+    exact ⟨h1, fun sn d hm => h2 sn d (mem_envOuts_split hm)⟩
+  have htick : BufFaith D (((amEntity cfg).toMachine ord).step s .tick).1.st.rx.buf ∧
+      ∀ sn d, AmOut.deliver sn d ∈ envOuts ((((amEntity cfg).toMachine ord).step s .tick).2.map
+        amOutSplit) → D sn = some d := by
+    simp only [TimedMachine.toMachine]
+    let TS : TState AmState AmTimer :=
+      { s with timers := (s.timers.tick ord s.now).1, now := s.now + 1 }
+    let P : TState AmState AmTimer → Prop := fun s => PeerInv cfg.snLen s.st ∧ BufFaith D s.st.rx.buf
+    have hP : ∀ s t, P s → P ((amEntity cfg).handleEvent s (.expiry t)).1 := fun s t hs =>
+      ⟨(amHandle_tx cfg _ s.st (.expiry t) hs.1).1,
+        (amHandle_rx cfg _ s.st (.expiry t) hs.1.1 hs.2 (by intro bs hbs; cases hbs)).1⟩
+    refine ⟨(TimedMachine.handleExpiries_preserve (m := amEntity cfg) (P := P) hP _ TS ⟨hp, h⟩).2, ?_⟩
+    intro sn d hm
+    exact TimedMachine.handleExpiries_outputs (m := amEntity cfg) (P := P)
+      (Q := fun o => ∀ sn d, o = .deliver sn d → D sn = some d) hP
+      (fun s t hs o ho sn d he => (amHandle_rx cfg _ s.st (.expiry t) hs.1.1 hs.2
+        (by intro bs hbs; cases hbs)).2 sn d (he ▸ ho)) _ TS ⟨hp, h⟩
+      _ (mem_envOuts_split hm) sn d rfl
+  match i with
+  | .inl bs => exact hin (.pdu bs) (fun bs' he => by cases he; exact hi bs rfl)
+  | .inr (.input (.pdu _)) => exact ⟨h, by simp [amPeer, envOuts]⟩
+  | .inr (.input (.sdu id d)) => exact hin _ (by intro _ h; cases h)
+  | .inr (.input (.discard id)) => exact hin _ (by intro _ h; cases h)
+  | .inr (.input (.txOpp g)) => exact hin _ (by intro _ h; cases h)
+  | .inr (.input .pollInd) => exact hin _ (by intro _ h; cases h)
+  | .inr (.input (.retxInd id)) => exact hin _ (by intro _ h; cases h)
+  | .inr (.input .reestablish) => exact hin _ (by intro _ h; cases h)
+  | .inr (.input .release) => exact hin _ (by intro _ h; cases h)
+  | .inr .tick => exact htick
+
+/-! ## Content faithfulness over every schedule -/
+
+/-- `D` gives every SDU of the transmitting window its data: `D sn` is the SDU to which the
+transmitting side gave the SN `sn`. -/
+def TxConsistent (D : Nat → Option Bytes) (tx : AmTxState) : Prop :=
+  ∀ u ∈ tx.sdus, D u.sn = some u.data
+
+theorem sliceD_of {l : AmSn} {D : Nat → Option Bytes} {tx : AmTxState} (hD : TxConsistent D tx)
+    {u : TxSdu} (hu : u ∈ tx.sdus) {x : Amd} (hs : AmTxState.SliceOf l u x) : SliceD D x := by
+  obtain ⟨h1, _, h3, h4⟩ := hs
+  exact ⟨u.data, by rw [h1]; exact hD u hu, h3, h4⟩
+
+/-- The invariant of the link, for the direction from `a` to `b`. -/
+structure LinkInv (l : AmSn) (D : Nat → Option Bytes)
+    (n : BagNet (TState AmState AmTimer) (TState AmState AmTimer) Bytes Bytes) : Prop where
+  a : PeerInv l n.a.st
+  b : PeerInv l n.b.st
+  bbuf : BufFaith D n.b.st.rx.buf
+  chan : ∀ bs ∈ n.sentAB, ChanOk l D bs
+
+theorem linkInv_init (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (D : Nat → Option Bytes) :
+    LinkInv cfg.snLen D (amLink cfg ord).init :=
+  ⟨peerInv_init _, peerInv_init _, bufFaith_nil D, by simp [amLink, Machine.connectBag]⟩
+
+theorem link_step (cfg : AmConfig) (ord : ExpiryOrder AmTimer) {D : Nat → Option Bytes}
+    {n : BagNet (TState AmState AmTimer) (TState AmState AmTimer) Bytes Bytes}
+    (i : BagInput (TInput AmIn) (TInput AmIn)) (h : LinkInv cfg.snLen D n)
+    (hD : TxConsistent D ((amLink cfg ord).step n i).1.a.st.tx) :
+    LinkInv cfg.snLen D ((amLink cfg ord).step n i).1 ∧
+      ∀ sn d, .inr (AmOut.deliver sn d) ∈ ((amLink cfg ord).step n i).2 → D sn = some d := by
+  cases i with
+  | envA j =>
+    obtain ⟨ha, hs⟩ := amPeer_tx cfg ord n.a (.inr j) h.a
+    refine ⟨⟨ha, h.b, h.bbuf, ?_⟩, by simp [amLink, Machine.connectBag]⟩
+    intro bs hbs
+    rcases List.mem_append.mp hbs with hbs | hbs
+    · exact h.chan bs hbs
+    · intro x hx
+      obtain ⟨u, hu, hsl⟩ := hs bs hbs x hx
+      exact sliceD_of hD hu hsl
+  | envB j =>
+    obtain ⟨hb, _⟩ := amPeer_tx cfg ord n.b (.inr j) h.b
+    obtain ⟨hf, hd⟩ := amPeer_rx cfg ord n.b (.inr j) h.b h.bbuf (by intro bs hbs; cases hbs)
+    refine ⟨⟨h.a, hb, hf, h.chan⟩, ?_⟩
+    intro sn d hm
+    simp only [amLink, Machine.connectBag, List.mem_map, Sum.inr.injEq] at hm
+    obtain ⟨o, ho, rfl⟩ := hm
+    exact hd sn d ho
+  | deliverAB k =>
+    simp only [amLink, Machine.connectBag] at hD ⊢
+    cases hk : n.sentAB[k]? with
+    | none => exact ⟨h, by simp⟩
+    | some x =>
+      have hx := h.chan x (List.mem_of_getElem? hk)
+      obtain ⟨hb, _⟩ := amPeer_tx cfg ord n.b (.inl x) h.b
+      obtain ⟨hf, hd⟩ := amPeer_rx cfg ord n.b (.inl x) h.b h.bbuf
+        (by intro bs hbs; cases hbs; exact hx)
+      refine ⟨⟨h.a, hb, hf, h.chan⟩, ?_⟩
+      intro sn d hm
+      simp only [List.mem_map, Sum.inr.injEq] at hm
+      obtain ⟨o, ho, rfl⟩ := hm
+      exact hd sn d ho
+  | deliverBA k =>
+    simp only [amLink, Machine.connectBag] at hD ⊢
+    cases hk : n.sentBA[k]? with
+    | none => exact ⟨h, by simp⟩
+    | some x =>
+      rw [hk] at hD
+      obtain ⟨ha, hs⟩ := amPeer_tx cfg ord n.a (.inl x) h.a
+      refine ⟨⟨ha, h.b, h.bbuf, ?_⟩, by simp⟩
+      intro bs hbs
+      rcases List.mem_append.mp hbs with hbs | hbs
+      · exact h.chan bs hbs
+      · intro y hy
+        obtain ⟨u, hu, hsl⟩ := hs bs hbs y hy
+        exact sliceD_of hD hu hsl
+
+theorem link_run (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (D : Nat → Option Bytes) :
+    ∀ (is : List (BagInput (TInput AmIn) (TInput AmIn))) n, LinkInv cfg.snLen D n →
+      (∀ k, 0 < k → TxConsistent D ((amLink cfg ord).run n (is.take k)).1.a.st.tx) →
+      LinkInv cfg.snLen D ((amLink cfg ord).run n is).1 ∧
+        ∀ sn d, .inr (AmOut.deliver sn d) ∈ ((amLink cfg ord).run n is).2 → D sn = some d
+  | [], n, h, _ => ⟨h, by simp [Machine.run]⟩
+  | i :: is, n, h, hD => by
+    have h1 := hD 1 (by omega)
+    simp only [List.take, Machine.run_cons, Machine.run] at h1
+    obtain ⟨i1, o1⟩ := link_step cfg ord i h h1
+    obtain ⟨i2, o2⟩ := link_run cfg ord D is _ i1 (fun k hk => by
+      have := hD (k + 1) (by omega)
+      simpa only [List.take, Machine.run_cons] using this)
+    refine ⟨by simpa only [Machine.run_cons] using i2, ?_⟩
+    intro sn d hm
+    rw [Machine.run_cons] at hm
+    rcases List.mem_append.mp hm with hm | hm
+    · exact o1 sn d hm
+    · exact o2 sn d hm
+
+/-- **Content faithfulness of AM.** Two AM entities `a` and `b` (complete entities with real
+timers, any configuration, any expiry order) are linked by a channel that may lose, duplicate,
+reorder and delay RLC PDUs in both directions (`Machine.connectBag`). For every schedule `is`
+(environment inputs and ticks of either entity, deliveries of any copy of any PDU ever sent),
+and every map `D` from SNs to SDUs that agrees with the transmitting window of `a` at every
+point of the run (`D sn` is the SDU to which `a` gave the SN `sn`), every SDU that `b` delivers
+to its upper layer with SN `sn` is exactly `D sn`.
+
+Such a `D` exists exactly when, along the run, `a` never holds two different SDUs with the same
+SN: this excludes the reuse of an SN while old PDUs carrying it are still in the channel (SN
+wrap-around with unbounded delays, or a re-establishment of `a` while old PDUs are in flight);
+NR relies on the lower layers bounding the delay for this. -/
+@[req "REQ-38322-4.2.1.3.2-001" "REQ-38322-4.2.1.3.2-002" "REQ-38322-4.2.1.3.3-004"
+  "REQ-38322-5.2.3.1.1-001" "REQ-38322-5.2.3.1.1-002" "REQ-38322-5.2.3.2.3-003"]
+theorem am_link_faithful (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (D : Nat → Option Bytes)
+    (is : List (BagInput (TInput AmIn) (TInput AmIn)))
+    (hD : ∀ k, TxConsistent D ((amLink cfg ord).run (amLink cfg ord).init (is.take k)).1.a.st.tx) :
+    ∀ sn d, .inr (AmOut.deliver sn d) ∈ ((amLink cfg ord).run (amLink cfg ord).init is).2 →
+      D sn = some d :=
+  (link_run cfg ord D is _ (linkInv_init cfg ord D) (fun k _ => hD k)).2
+
 end FiveGLean.TS38322
