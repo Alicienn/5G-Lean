@@ -181,4 +181,87 @@ def exS : SParams := { qrxlevmin := -110, qqualmin := -18 }
 -- Srxlev with Pcompensation = 3: -100 + 110 - 3 = 7.
 #guard srxlev (-100) { exS with pcompensation := 3 } = 7
 
+/-! ## 5.2.3.1 Cell selection procedures -/
+
+/-- A cell detected on an RF channel during a cell selection scan, with its
+measured RSRP and RSRQ (dB) and the S parameters broadcast by the cell. -/
+structure ScanCell where
+  id : Nat
+  channel : Nat
+  qrxlevmeas : Int
+  qqualmeas : Int
+  params : SParams
+
+/-- The search on one RF channel (clause 5.2.3.1 a) 2): the UE "need only
+search for the strongest cell" and, with shared spectrum channel access, "may"
+search the next strongest ones. Which cells the UE examines on a channel, and
+in which order, is therefore an implementation choice: the scan result is
+given as a list of channels, each with the cells the UE examined, in the
+order it examined them. -/
+abbrev Scan := List (Nat × List ScanCell)
+
+/-- Initial cell selection (clause 5.2.3.1 a)): scan the RF channels and select
+the first suitable cell found. Suitability (clause 4.5: S criterion, PLMN,
+barring, ...) is a parameter `suitable`, conjoined with criterion S. -/
+@[req "REQ-38304-5.2.3.1-001" "REQ-38304-5.2.3.1-002" "REQ-38304-5.2.3.1-003"]
+def initialCellSelection (suitable : ScanCell → Bool) (scan : Scan) : Option ScanCell :=
+  (scan.flatMap (·.2)).find? (fun c => criterionS c.qrxlevmeas c.qqualmeas c.params && suitable c)
+
+/-- Cell selection by leveraging stored information (clause 5.2.3.1 b)): look
+for a suitable cell among the stored frequencies (`stored`); if none is found,
+start the initial cell selection (`full`). -/
+@[req "REQ-38304-5.2.3.1-004" "REQ-38304-5.2.3.1-005"]
+def storedCellSelection (suitable : ScanCell → Bool) (stored full : Scan) : Option ScanCell :=
+  match initialCellSelection suitable stored with
+  | some c => some c
+  | none => initialCellSelection suitable full
+
+/-- A selected cell fulfils criterion S and is suitable, and was found by the
+scan. -/
+theorem initialCellSelection_sound (suitable : ScanCell → Bool) (scan : Scan) (c : ScanCell)
+    (h : initialCellSelection suitable scan = some c) :
+    criterionS c.qrxlevmeas c.qqualmeas c.params = true ∧ suitable c = true ∧
+      c ∈ scan.flatMap (·.2) := by
+  unfold initialCellSelection at h
+  have h1 := List.find?_some h
+  have h2 := List.mem_of_find?_eq_some h
+  simp only [Bool.and_eq_true] at h1
+  exact ⟨h1.1, h1.2, h2⟩
+
+/-- No suitable cell is missed: if the scan contains a suitable cell fulfilling
+S, initial cell selection selects one. -/
+theorem initialCellSelection_complete (suitable : ScanCell → Bool) (scan : Scan) (c : ScanCell)
+    (hc : c ∈ scan.flatMap (·.2)) (hs : criterionS c.qrxlevmeas c.qqualmeas c.params = true)
+    (hu : suitable c = true) : (initialCellSelection suitable scan).isSome := by
+  unfold initialCellSelection
+  rw [List.find?_isSome]
+  exact ⟨c, hc, by simp [hs, hu]⟩
+
+theorem storedCellSelection_sound (suitable : ScanCell → Bool) (stored full : Scan)
+    (c : ScanCell) (h : storedCellSelection suitable stored full = some c) :
+    criterionS c.qrxlevmeas c.qqualmeas c.params = true ∧ suitable c = true := by
+  unfold storedCellSelection at h
+  split at h
+  · next c' hc' =>
+    cases h; exact (initialCellSelection_sound _ _ _ hc').imp id (fun h => h.1)
+  · exact (initialCellSelection_sound _ _ _ h).imp id (fun h => h.1)
+
+section CellSelectionExamples
+-- Channel 1: cell 10 with RSRP -115 dBm < Qrxlevmin -110: Srxlev < 0, not
+-- selected. Channel 2: cell 20 fulfils S but is not suitable (e.g. barred);
+-- cell 21 fulfils S and is suitable: selected.
+private def p₀ : SParams := { qrxlevmin := -110, qqualmin := -18 }
+private def scan₀ : Scan :=
+  [(1, [⟨10, 1, -115, -10, p₀⟩]), (2, [⟨20, 2, -90, -10, p₀⟩, ⟨21, 2, -95, -12, p₀⟩])]
+private def suit₀ (c : ScanCell) : Bool := c.id != 20
+#guard (initialCellSelection suit₀ scan₀).map (·.id) == some 21
+-- Stored information gives only channel 1: nothing suitable there, so the
+-- initial cell selection is started and finds cell 21.
+#guard (storedCellSelection suit₀ [scan₀.head!] scan₀).map (·.id) == some 21
+-- Stored information gives channel 2 directly.
+#guard (storedCellSelection suit₀ [scan₀[1]!] []).map (·.id) == some 21
+-- Nothing suitable anywhere.
+#guard (initialCellSelection (fun _ => false) scan₀).isNone
+end CellSelectionExamples
+
 end FiveGLean.TS38304

@@ -21,11 +21,11 @@ Strength and IDs come from the CI requirement list; summaries are the author's o
 
 | ID | Strength | Summary | Lean |
 |---|---|---|---|
-| REQ-38304-5.2.3.1-001 | shall | Initial cell selection: scan all NR RF channels to find a suitable cell. | waived: search procedure over RF channels, not a computable decision |
-| REQ-38304-5.2.3.1-002 | may | Per frequency only the strongest cell needs to be searched (shared spectrum: also the next ones). | waived: search strategy |
-| REQ-38304-5.2.3.1-003 | shall | A suitable cell, once found, is selected. | waived: needs the suitability predicate of TS 23.122 / 5.3.1 |
-| REQ-38304-5.2.3.1-004 | shall | Cell selection with stored information: select the suitable cell found. | waived: as above |
-| REQ-38304-5.2.3.1-005 | shall | If stored-information selection finds nothing, fall back to initial cell selection. | waived: procedure control flow |
+| REQ-38304-5.2.3.1-001 | shall | Initial cell selection: scan all NR RF channels to find a suitable cell. | `initialCellSelection` |
+| REQ-38304-5.2.3.1-002 | may | Per frequency only the strongest cell needs to be searched (shared spectrum: also the next ones). | `initialCellSelection` (the cells examined per channel are the scan input, an implementation choice) |
+| REQ-38304-5.2.3.1-003 | shall | A suitable cell, once found, is selected. | `initialCellSelection`, `initialCellSelection_sound` |
+| REQ-38304-5.2.3.1-004 | shall | Cell selection with stored information: select the suitable cell found. | `storedCellSelection` |
+| REQ-38304-5.2.3.1-005 | shall | If stored-information selection finds nothing, fall back to initial cell selection. | `storedCellSelection` |
 | REQ-38304-5.2.3.2-001 | may | Definition of PEMAX1/PEMAX2 and the Pcompensation / offset terms used by criterion S; offsets apply only during a periodic higher-priority PLMN search. | `pcompensation`, `effectiveOffsets`, `srxlev`, `squal`, `criterionS` |
 | REQ-38304-5.2.3.2-002 | may | During the periodic higher-priority PLMN search S may be evaluated with parameters stored from another cell of that PLMN. | waived: permission; the S functions take the parameters as arguments |
 | REQ-38304-5.2.4.2-001 | may | Serving cell above intra thresholds, Earth-fixed NTN cell, closer than distanceThresh: intra-frequency measurements may be skipped. | `intraFreqMeasurement` |
@@ -34,7 +34,7 @@ Strength and IDs come from the CI requirement list; summaries are the author's o
 | REQ-38304-5.2.4.2-004 | shall | Earth-moving cell, not closer: intra-frequency measurements are required. | `intraFreqMeasurement` |
 | REQ-38304-5.2.4.2-005 | may | Above the intra thresholds with no usable location information: intra-frequency measurements may be skipped. | `intraFreqMeasurement` |
 | REQ-38304-5.2.4.2-006 | shall | Serving cell not above the intra thresholds: intra-frequency measurements are required. | `intraFreqMeasurement`, `intraFreq_serving_not_ok` |
-| REQ-38304-5.2.4.2-007 | shall | The measurement rules apply to NR inter-frequencies and inter-RAT frequencies listed in system information that have a priority. | `measurementApplies` |
+| REQ-38304-5.2.4.2-007 | shall | The measurement rules apply to NR inter-frequencies and inter-RAT frequencies listed in system information that have a priority. | `nonIntraMeasurement` (`none` priority: no obligation) |
 | REQ-38304-5.2.4.2-008 | shall | Higher priority NR inter-frequency or inter-RAT frequencies are always measured. | `nonIntraMeasurement`, `nonIntra_higher_always` |
 | REQ-38304-5.2.4.2-009 | may | Equal/lower priority measurements, Earth-fixed NTN cell, closer than distanceThresh: may be skipped. | `lowerPrioMeasurement` |
 | REQ-38304-5.2.4.2-010 | shall | Same, not closer: measurements are required. | `lowerPrioMeasurement` |
@@ -42,10 +42,10 @@ Strength and IDs come from the CI requirement list; summaries are the author's o
 | REQ-38304-5.2.4.2-012 | shall | Equal/lower priority, Earth-moving cell, not closer: required. | `lowerPrioMeasurement` |
 | REQ-38304-5.2.4.2-013 | may | Above the non-intra thresholds with no location information: the UE may skip equal/lower priority measurements. | `lowerPrioMeasurement` |
 | REQ-38304-5.2.4.2-014 | shall | Serving cell not above the non-intra thresholds: equal/lower priority measurements are required. | `lowerPrioMeasurement` |
-| REQ-38304-5.2.4.2-015 | may | A UE supporting relaxed measurement may relax further when relaxedMeasurement is in SIB2. | waived: permission, relaxation criteria are in 5.2.4.9 (out of scope) |
-| REQ-38304-5.2.4.2-016 | may | LP-WUS capable UE may relax serving and neighbour measurements on the main radio. | waived: permission, see 5.2.4.12.1 |
-| REQ-38304-5.2.4.2-017 | may | LP-WUS capable UE may offload serving cell measurements to the low-power receiver. | waived: permission, see 5.2.4.12.3 |
-| REQ-38304-5.2.4.2-018 | may | NTN UE with location and TN coverage information may skip measuring a TN frequency it is not covered by. | waived: needs coverage geometry, left as a UE decision |
+| REQ-38304-5.2.4.2-015 | may | A UE supporting relaxed measurement may relax further when relaxedMeasurement is in SIB2. | `measOptions` (permission flag `mayRelax`) |
+| REQ-38304-5.2.4.2-016 | may | LP-WUS capable UE may relax serving and neighbour measurements on the main radio. | `measOptions` (permission flag `mayLpWusRelax`) |
+| REQ-38304-5.2.4.2-017 | may | LP-WUS capable UE may offload serving cell measurements to the low-power receiver. | `measOptions` (permission flag `mayOffload`) |
+| REQ-38304-5.2.4.2-018 | may | NTN UE with location and TN coverage information may skip measuring a TN frequency it is not covered by. | `measOptions` (permission flag `mayOmitTn`) |
 | REQ-38304-5.2.4.2-019 | may | Aerial UE may prioritize SSB measurements by altitude range. | waived: SSB selection by altitude, not modelled |
 | REQ-38304-5.2.4.2-020 | shall | Before t-Service (time-based initiation) the UE measures intra, inter and inter-RAT regardless of distance and thresholds. | `timeBasedOverride` |
 | REQ-38304-5.2.4.2-021 | shall | Higher priority measurements are made whatever the remaining service time. | `nonIntraMeasurement` |
@@ -76,10 +76,10 @@ Strength and IDs come from the CI requirement list; summaries are the author's o
 | REQ-38304-5.2.4.6-001 | shall | All cells fulfilling criterion S are ranked. | `highestRanked`, `highestRanked_max` |
 | REQ-38304-5.2.4.6-002 | shall | Cells are ranked by R values computed from averaged RSRP. | `rankServing`, `rankNeighbour` (caller supplies averaged RSRP) |
 | REQ-38304-5.2.4.6-003 | shall | Without rangeToBestCell, reselect to the highest ranked cell. | `selectRanked`, `selectRanked_none` |
-| REQ-38304-5.2.4.6-004 | shall | If that cell is not suitable, behave per 5.2.4.4. | waived: suitability handling and exclusion timers of 5.2.4.4 not modelled |
+| REQ-38304-5.2.4.6-004 | shall | If that cell is not suitable, behave per 5.2.4.4. | `selectSuitable` |
 | REQ-38304-5.2.4.6-005 | shall | With rangeToBestCell, reselect to the cell with most beams above the threshold among cells within the range of the best R. | `selectRanked`, `selectRanked_some_beams` |
 | REQ-38304-5.2.4.6-006 | shall | Ties on beam count are broken by highest rank. | `selectRanked` |
-| REQ-38304-5.2.4.6-007 | shall | If that cell is not suitable, behave per 5.2.4.4. | waived: as 5.2.4.6-004 |
+| REQ-38304-5.2.4.6-007 | shall | If that cell is not suitable, behave per 5.2.4.4. | `selectSuitable` |
 | REQ-38304-5.2.4.6-008 | shall | The listed conditions must all hold before reselecting. | `shallReselect` |
 | REQ-38304-5.2.4.6-009 | shall | The new cell has been better than the serving cell for TreselectionRAT. | `shallReselect` |
 | REQ-38304-5.2.4.6-010 | shall | More than 1 s since camping on the serving cell. | `shallReselect` |

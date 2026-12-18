@@ -88,17 +88,22 @@ inductive PrioRel where
   | lower
   deriving Repr, DecidableEq
 
-/-- Measurement decision for a NR inter-frequency or inter-RAT frequency,
-given its priority relation to the current NR frequency. Higher priority:
-always measure (regardless of the remaining service time of the serving
-cell). Equal or lower priority: the rule above. For an inter-RAT frequency
-`equal` does not occur (equal priorities between RATs are not supported). -/
-@[req "REQ-38304-5.2.4.2-008" "REQ-38304-5.2.4.2-021"]
-def nonIntraMeasurement (rel : PrioRel) (servingOk : Bool) (loc : NtnLocation) :
+/-- Measurement decision for a NR inter-frequency or inter-RAT frequency
+indicated in system information, given the priority relation `rel` to the
+current NR frequency, or `none` when the UE has no priority for the frequency.
+The rules of `REQ-38304-5.2.4.2-007` apply only to frequencies for which the
+UE has a priority; for a frequency without priority they impose no obligation
+(`mayOmit` means only "not required by these rules"). Higher priority: always
+measure (regardless of the remaining service time of the serving cell). Equal
+or lower priority: the rule above. For an inter-RAT frequency `equal` does not
+occur (equal priorities between RATs are not supported). -/
+@[req "REQ-38304-5.2.4.2-007" "REQ-38304-5.2.4.2-008" "REQ-38304-5.2.4.2-021"]
+def nonIntraMeasurement (rel : Option PrioRel) (servingOk : Bool) (loc : NtnLocation) :
     MeasDecision :=
   match rel with
-  | .higher => .mustMeasure
-  | .equal | .lower => lowerPrioMeasurement servingOk loc
+  | none => .mayOmit
+  | some .higher => .mustMeasure
+  | some .equal | some .lower => lowerPrioMeasurement servingOk loc
 
 /-- Time-based measurement initiation: when `t-Service` is present in SIB19
 and the UE supports it, the UE shall measure intra-frequency, inter-frequency
@@ -111,11 +116,73 @@ def timeBasedOverride (tServicePresent supportsTimeBased beforeTService : Bool)
     (d : MeasDecision) : MeasDecision :=
   if tServicePresent && supportsTimeBased && beforeTService then .mustMeasure else d
 
-/-- Rule for the frequencies indicated in system information for which the UE
-has a priority; the instance at the `NR` level of
-`REQ-38304-5.2.4.2-007` (the rules apply to the frequencies with a priority). -/
-@[req "REQ-38304-5.2.4.2-007"]
-def measurementApplies (hasPriority : Bool) : Bool := hasPriority
+/-- Optional relaxations of clause 5.2.4.2 (all "may" rules), as configuration
+flags: each states that the UE supports the feature and that the signalling
+named in the clause is present, so the UE is permitted (not required) to use it. -/
+structure RelaxConfig where
+  /-- UE supports relaxed measurement and `relaxedMeasurement` is in SIB2. -/
+  relaxedMeasurement : Bool := false
+  /-- UE supports LP-WUS in RRC_IDLE and RRC_INACTIVE and
+  `relaxedMeasurementForServingAndNeighboringCell` is in SIB2. -/
+  lpWusRelaxed : Bool := false
+  /-- UE supports LP-WUS in RRC_IDLE and RRC_INACTIVE and
+  `offloadMeasurementForServingCell` is in SIB2. -/
+  lpWusOffload : Bool := false
+  /-- UE camps on an NTN cell, supports skipping TN measurement, has its
+  location, `coverageAreaInfoList` and `tn-AreaIdList` are broadcast. -/
+  tnSkipEnabled : Bool := false
+  /-- The UE is not in the coverage of the TN frequency (via `tn-AreaIdList`). -/
+  outsideTnCoverage : Bool := false
+  deriving Repr
+
+/-- What the UE may do beyond the base decision. Nothing here is forced:
+each field is a permission. -/
+structure MeasOptions where
+  base : MeasDecision
+  /-- May further relax the needed measurements (5.2.4.9). -/
+  mayRelax : Bool := false
+  /-- May perform relaxed serving and further relaxed neighbour measurements
+  on the main radio (5.2.4.12.1). -/
+  mayLpWusRelax : Bool := false
+  /-- May offload serving cell measurements from the main to the low-power
+  receiver (5.2.4.12.3). -/
+  mayOffload : Bool := false
+  /-- May skip the measurement of a TN frequency, regardless of its priority. -/
+  mayOmitTn : Bool := false
+  deriving Repr, DecidableEq
+
+/-- Combines a base decision with the optional relaxations that the
+configuration permits. -/
+@[req "REQ-38304-5.2.4.2-015" "REQ-38304-5.2.4.2-016" "REQ-38304-5.2.4.2-017"
+  "REQ-38304-5.2.4.2-018"]
+def measOptions (base : MeasDecision) (cfg : RelaxConfig) : MeasOptions :=
+  { base := base
+    mayRelax := cfg.relaxedMeasurement
+    mayLpWusRelax := cfg.lpWusRelaxed
+    mayOffload := cfg.lpWusOffload
+    mayOmitTn := cfg.tnSkipEnabled && cfg.outsideTnCoverage }
+
+/-- The UE is allowed not to measure the frequency at all (not merely to relax
+the measurement): the base decision allows omission, or a TN frequency may be
+skipped. -/
+def MeasOptions.mayOmitAll (o : MeasOptions) : Bool :=
+  decide (o.base = .mayOmit) || o.mayOmitTn
+
+/-- Without any relaxation configured, the base decision is all there is: a
+`mustMeasure` base is not weakened. -/
+theorem measOptions_default (base : MeasDecision) :
+    measOptions base {} = { base := base } := rfl
+
+theorem measOptions_must_default (base : MeasDecision) :
+    (measOptions base {}).mayOmitAll = decide (base = .mayOmit) := by
+  simp [MeasOptions.mayOmitAll, measOptions]
+
+/-- Skipping a TN frequency is permitted only when the UE is outside its
+coverage, whatever the priority of the frequency (the base decision, which
+depends on the priority, is unchanged). -/
+theorem measOptions_tn (base : MeasDecision) (cfg : RelaxConfig) :
+    (measOptions base cfg).mayOmitTn = true → cfg.tnSkipEnabled = true ∧ cfg.outsideTnCoverage = true := by
+  simp [measOptions]
 
 /-- When the serving cell does not fulfil the thresholds the UE shall always
 measure, whatever the location information. -/
@@ -124,7 +191,11 @@ theorem intraFreq_serving_not_ok (loc : NtnLocation) :
   simp [intraFreqMeasurement]
 
 theorem nonIntra_higher_always (ok : Bool) (loc : NtnLocation) :
-    nonIntraMeasurement .higher ok loc = .mustMeasure := rfl
+    nonIntraMeasurement (some .higher) ok loc = .mustMeasure := rfl
+
+/-- A frequency without a priority is not covered by the rules. -/
+theorem nonIntra_noPriority (ok : Bool) (loc : NtnLocation) :
+    nonIntraMeasurement none ok loc = .mayOmit := rfl
 
 /-- The time-based override only ever strengthens the decision. -/
 theorem timeBasedOverride_mustMeasure (a b c : Bool) (d : MeasDecision)
@@ -257,6 +328,8 @@ structure RCell where
   r : Int
   beams : Nat := 1
   sOk : Bool := true
+  /-- Carrier frequency of the cell (used by the exclusion rules of 5.2.4.4). -/
+  freq : Nat := 0
   deriving Repr, DecidableEq
 
 /-- Argument of the maximum of `f` over a list; the first element wins ties
@@ -465,6 +538,105 @@ theorem selectRanked_some_beams (w : Int) (hw0 : 0 ≤ w) (cells : List RCell) (
     have : r.beams = c0.beams := hm.2
     omega
 
+/-- Any cell selected by `selectRanked` is a candidate that fulfils S. -/
+theorem selectRanked_mem' (rtb : Option Int) (cells : List RCell) (r : RCell)
+    (h : selectRanked rtb cells = some r) : r ∈ cells ∧ r.sOk = true := by
+  cases rtb with
+  | none => exact (fun x => ⟨x.1, x.2.1⟩) (selectRanked_none cells r h)
+  | some w =>
+    unfold selectRanked at h
+    split at h
+    · simp at h
+    · rename_i best hb
+      simp only at h
+      split at h
+      · simp at h; subst h
+        exact highestRanked_mem _ _ hb
+      · have hm := argmaxBy_mem _ _ _ h
+        simp only [List.mem_filter, beq_iff_eq, decide_eq_true_eq] at hm
+        exact ⟨hm.1.1.1, hm.1.1.2⟩
+
+/-! ## 5.2.4.6 Fallback when the selected cell is not suitable (5.2.4.4) -/
+
+/-- Maximum duration of an exclusion, in milliseconds: "for a maximum of 300
+seconds" (clause 5.2.4.4, referenced by 5.2.4.6). -/
+def maxExclusionMs : Nat := 300000
+
+/-- A temporary exclusion of a cell, or of all cells of a frequency, from the
+candidates for reselection, until `untilMs` (absolute time in ms). -/
+structure Exclusion where
+  freq : Nat
+  /-- `some id`: only that cell; `none`: every cell of the frequency. -/
+  cellId : Option Nat
+  untilMs : Nat
+  deriving Repr, DecidableEq
+
+/-- The exclusion created when `w` is found not suitable at time `nowMs`.
+`durMs` is the duration chosen by the UE, capped at `maxExclusionMs`. In
+licensed spectrum the cell and the other cells on the same frequency are
+excluded; with `sharedSpectrum` (shared spectrum channel access) only the cell
+itself is, the UE continuing with the other cells of the frequency. -/
+def exclusionFor (sharedSpectrum : Bool) (nowMs durMs : Nat) (w : RCell) : Exclusion :=
+  { freq := w.freq
+    cellId := if sharedSpectrum then some w.id else none
+    untilMs := nowMs + min durMs maxExclusionMs }
+
+/-- Whether `c` is excluded at time `nowMs`. -/
+def isExcluded (nowMs : Nat) (ex : List Exclusion) (c : RCell) : Bool :=
+  ex.any fun e =>
+    decide (nowMs < e.untilMs) && e.freq == c.freq &&
+      (match e.cellId with | none => true | some i => i == c.id)
+
+/-- Reselection target by ranking with the fallback of 5.2.4.6 / 5.2.4.4: the
+cell chosen by `selectRanked` among the non-excluded cells; if `suitable`
+(the suitability test, implementation of 5.3.1 and TS 23.122, a parameter)
+rejects it, it is excluded (with the other cells of its frequency in licensed
+spectrum, for at most 300 s) and the selection is repeated. Returns the cell
+and the exclusion list. The first argument is the fuel (the number of cells
+suffices, each round excludes at least one cell). -/
+@[req "REQ-38304-5.2.4.6-004" "REQ-38304-5.2.4.6-007"]
+def selectSuitable (suitable : RCell → Bool) (rangeToBestCell : Option Int)
+    (sharedSpectrum : Bool) (nowMs durMs : Nat) :
+    Nat → List Exclusion → List RCell → Option RCell × List Exclusion
+  | 0, ex, _ => (none, ex)
+  | n + 1, ex, cells =>
+    match selectRanked rangeToBestCell (cells.filter (fun c => !isExcluded nowMs ex c)) with
+    | none => (none, ex)
+    | some w =>
+      if suitable w then (some w, ex)
+      else selectSuitable suitable rangeToBestCell sharedSpectrum nowMs durMs n
+        (exclusionFor sharedSpectrum nowMs durMs w :: ex) cells
+
+/-- An exclusion never lasts longer than 300 s. -/
+theorem exclusionFor_le (sh : Bool) (now dur : Nat) (w : RCell) :
+    (exclusionFor sh now dur w).untilMs ≤ now + maxExclusionMs := by
+  simp only [exclusionFor, maxExclusionMs]
+  omega
+
+/-- Whatever is returned by the fallback procedure is suitable, fulfils S and
+is one of the candidates. -/
+theorem selectSuitable_sound (suitable : RCell → Bool) (rtb : Option Int) (sh : Bool)
+    (now dur : Nat) :
+    ∀ (n : Nat) (ex : List Exclusion) (cells : List RCell) (w : RCell) (ex' : List Exclusion),
+      selectSuitable suitable rtb sh now dur n ex cells = (some w, ex') →
+      suitable w = true ∧ w ∈ cells ∧ w.sOk = true := by
+  intro n
+  induction n with
+  | zero => intro ex cells w ex' h; simp [selectSuitable] at h
+  | succ n ih =>
+    intro ex cells w ex' h
+    simp only [selectSuitable] at h
+    split at h
+    · simp at h
+    · rename_i x hx
+      split at h
+      · rename_i hs
+        simp only [Prod.mk.injEq, Option.some.injEq] at h
+        obtain ⟨rfl, -⟩ := h
+        have hm := selectRanked_mem' rtb _ _ hx
+        exact ⟨hs, (List.mem_filter.mp hm.1).1, hm.2⟩
+      · exact ih _ _ _ _ h
+
 /-! ## 5.2.4.5 Priority based reselection -/
 
 /-- Measured values of a cell: `Srxlev` and `Squal` (dB). -/
@@ -515,59 +687,103 @@ structure PrioCand where
   prio : Nat
   rank : Int
   ok : Bool
+  /-- The cell is on an NR frequency (ranked by 5.2.4.6, with `beams`);
+  otherwise it is of another RAT (strongest cell by `rank`). -/
+  nr : Bool := false
+  /-- Number of beams above the threshold (NR cells, for `rangeToBestCell`). -/
+  beams : Nat := 1
   deriving Repr, DecidableEq
+
+/-- The NR ranking view of a candidate (it already meets the criteria,
+hence fulfils S). -/
+def PrioCand.toRCell (c : PrioCand) : RCell :=
+  { id := c.id, r := c.rank, beams := c.beams, sOk := true }
 
 -- see AMB-0011
 /-- Among the candidates meeting the criteria, a cell on the highest priority
-frequency wins; among those, the highest ranked (NR) or strongest (other
-RAT) one, expressed uniformly by `rank`. -/
+frequency wins. If that frequency is an NR frequency, the cell is the one
+chosen by the ranking of 5.2.4.6 (`selectRanked`, including `rangeToBestCell`
+and the beam count) among the NR cells of the highest priority; otherwise it
+is the strongest cell (highest `rank`) of the other RAT. -/
 @[req "REQ-38304-5.2.4.5-012" "REQ-38304-5.2.4.5-013"]
-def selectByPriority (cands : List PrioCand) : Option PrioCand :=
+def selectByPriority (rangeToBestCell : Option Int) (cands : List PrioCand) :
+    Option PrioCand :=
   match argmaxBy (fun c => (c.prio : Int)) (cands.filter (·.ok)) with
   | none => none
-  | some top => argmaxBy (·.rank) ((cands.filter (·.ok)).filter (fun c => c.prio == top.prio))
+  | some top =>
+    let onTop := (cands.filter (·.ok)).filter (fun c => c.prio == top.prio)
+    if top.nr then
+      match selectRanked rangeToBestCell ((onTop.filter (·.nr)).map PrioCand.toRCell) with
+      | none => none
+      | some w => (onTop.filter (·.nr)).find? (fun c => decide (c.toRCell = w))
+    else argmaxBy (·.rank) onTop
 
-theorem selectByPriority_mem (cands : List PrioCand) (r : PrioCand)
-    (h : selectByPriority cands = some r) : r ∈ cands ∧ r.ok = true := by
+theorem selectByPriority_spec (rtb : Option Int) (cands : List PrioCand) (r : PrioCand)
+    (h : selectByPriority rtb cands = some r) :
+    ∃ top, argmaxBy (fun c => (c.prio : Int)) (cands.filter (·.ok)) = some top ∧
+      r ∈ cands ∧ r.ok = true ∧ r.prio = top.prio := by
   unfold selectByPriority at h
   split at h
   · simp at h
   · rename_i top ht
-    have hm := argmaxBy_mem _ _ _ h
-    simp only [List.mem_filter, beq_iff_eq] at hm
-    exact ⟨hm.1.1, hm.1.2⟩
+    refine ⟨top, ht, ?_⟩
+    simp only at h
+    split at h
+    · split at h
+      · simp at h
+      · have hf := List.mem_of_find?_eq_some h
+        simp only [List.mem_filter, beq_iff_eq] at hf
+        exact ⟨hf.1.1.1, hf.1.1.2, hf.1.2⟩
+    · have hm := argmaxBy_mem _ _ _ h
+      simp only [List.mem_filter, beq_iff_eq] at hm
+      exact ⟨hm.1.1, hm.1.2, hm.2⟩
+
+theorem selectByPriority_mem (rtb : Option Int) (cands : List PrioCand) (r : PrioCand)
+    (h : selectByPriority rtb cands = some r) : r ∈ cands ∧ r.ok = true := by
+  obtain ⟨_, _, h1, h2, _⟩ := selectByPriority_spec rtb cands r h
+  exact ⟨h1, h2⟩
 
 /-- Higher priority takes precedence: no candidate meeting the criteria has a
 strictly higher priority than the selected one. -/
-theorem selectByPriority_prio_max (cands : List PrioCand) (r : PrioCand)
-    (h : selectByPriority cands = some r) :
+theorem selectByPriority_prio_max (rtb : Option Int) (cands : List PrioCand) (r : PrioCand)
+    (h : selectByPriority rtb cands = some r) :
     ∀ c ∈ cands, c.ok = true → c.prio ≤ r.prio := by
   intro c hc hok
-  unfold selectByPriority at h
-  split at h
-  · simp at h
-  · rename_i top ht
-    have hm := argmaxBy_mem _ _ _ h
-    simp only [List.mem_filter, beq_iff_eq] at hm
-    have h1 := argmaxBy_max (fun c : PrioCand => (c.prio : Int)) _ _ ht c
-      (by simp [List.mem_filter, hc, hok])
-    have := hm.2
-    simp at h1
-    omega
+  obtain ⟨top, ht, _, _, hp⟩ := selectByPriority_spec rtb cands r h
+  have h1 := argmaxBy_max (fun c : PrioCand => (c.prio : Int)) _ _ ht c
+    (by simp [List.mem_filter, hc, hok])
+  simp at h1
+  omega
 
-/-- Among the candidates on the selected frequency priority, the selected one has
-the highest rank. -/
+/-- Without `rangeToBestCell`, among the candidates of the selected kind (NR or
+not) on the selected priority, the selected one has the highest rank. -/
 theorem selectByPriority_rank_max (cands : List PrioCand) (r : PrioCand)
-    (h : selectByPriority cands = some r) :
-    ∀ c ∈ cands, c.ok = true → c.prio = r.prio → c.rank ≤ r.rank := by
-  intro c hc hok hp
+    (h : selectByPriority none cands = some r) :
+    ∀ c ∈ cands, c.ok = true → c.prio = r.prio → c.nr = r.nr → c.rank ≤ r.rank := by
+  intro c hc hok hp hn
+  obtain ⟨top, ht, _, _, hpr⟩ := selectByPriority_spec none cands r h
   unfold selectByPriority at h
+  rw [ht] at h
+  simp only at h
   split at h
-  · simp at h
-  · rename_i top ht
-    have hm := argmaxBy_mem _ _ _ h
-    simp only [List.mem_filter, beq_iff_eq] at hm
-    exact argmaxBy_max _ _ _ h c (by simp [List.mem_filter, hc, hok, hp, ← hm.2])
+  · rename_i htn
+    split at h
+    · simp at h
+    · rename_i w hw
+      have hf := List.find?_some h
+      have hmem := List.mem_of_find?_eq_some h
+      simp only [decide_eq_true_eq] at hf
+      simp only [List.mem_filter, beq_iff_eq] at hmem
+      have hrn : r.nr = true := hmem.2
+      have hcm : c.toRCell ∈ List.map PrioCand.toRCell (List.filter (fun x : PrioCand => x.nr)
+          (List.filter (fun x : PrioCand => x.prio == top.prio)
+            (List.filter (fun x : PrioCand => x.ok) cands))) := by
+        simp only [List.mem_map, List.mem_filter, beq_iff_eq]
+        exact ⟨c, ⟨⟨⟨hc, hok⟩, by omega⟩, by rw [hn, hrn]⟩, rfl⟩
+      have := (selectRanked_none _ _ hw).2.2 c.toRCell hcm rfl
+      rw [← hf] at this
+      simpa [PrioCand.toRCell] using this
+  · exact argmaxBy_max _ _ _ h c (by simp [List.mem_filter, hc, hok]; omega)
 
 /-! ## Examples (N4) -/
 
@@ -583,9 +799,23 @@ theorem selectByPriority_rank_max (cands : List PrioCand) (r : PrioCand)
 #guard intraFreqMeasurement true (.earthMoving true) = .mayOmit
 #guard intraFreqMeasurement true (.earthMoving false) = .mustMeasure
 #guard intraFreqMeasurement false (.earthFixed true) = .mustMeasure
-#guard nonIntraMeasurement .higher true (.earthFixed true) = .mustMeasure
-#guard nonIntraMeasurement .lower true .unavailable = .mayOmit
-#guard nonIntraMeasurement .equal false .unavailable = .mustMeasure
+#guard nonIntraMeasurement (some .higher) true (.earthFixed true) = .mustMeasure
+#guard nonIntraMeasurement (some .lower) true .unavailable = .mayOmit
+#guard nonIntraMeasurement (some .equal) false .unavailable = .mustMeasure
+-- No priority for the frequency: no obligation, even when the serving cell is weak.
+#guard nonIntraMeasurement none false .unavailable = .mayOmit
+-- Optional relaxations: nothing is forced, defaults add no permission.
+#guard measOptions .mustMeasure {} = { base := .mustMeasure }
+#guard (measOptions .mustMeasure {}).mayOmitAll = false
+#guard (measOptions .mustMeasure { relaxedMeasurement := true }).mayRelax = true
+#guard (measOptions .mustMeasure { relaxedMeasurement := true }).mayOmitAll = false
+#guard (measOptions .mustMeasure { lpWusRelaxed := true }).mayLpWusRelax = true
+#guard (measOptions .mustMeasure { lpWusOffload := true }).mayOffload = true
+-- TN skipping: needs enablement and being outside the TN coverage.
+#guard (measOptions .mustMeasure { tnSkipEnabled := true, outsideTnCoverage := true }).mayOmitAll = true
+#guard (measOptions .mustMeasure { tnSkipEnabled := true }).mayOmitAll = false
+#guard (measOptions .mustMeasure { outsideTnCoverage := true }).mayOmitAll = false
+#guard (measOptions .mayOmit {}).mayOmitAll = true
 #guard timeBasedOverride true true true .mayOmit = .mustMeasure
 #guard timeBasedOverride true false true .mayOmit = .mayOmit
 #guard timeBasedOverride false true true .mayOmit = .mayOmit
@@ -684,9 +914,54 @@ def p1 : PrioCand := { id := 1, prio := 5, rank := -80, ok := true }
 def p2 : PrioCand := { id := 2, prio := 7, rank := -95, ok := true }
 def p3 : PrioCand := { id := 3, prio := 7, rank := -90, ok := true }
 def p4 : PrioCand := { id := 4, prio := 9, rank := -70, ok := false }
-#guard selectByPriority [p1, p2, p3, p4] = some p3
-#guard selectByPriority [p1, p4] = some p1
-#guard selectByPriority [p4] = none
-#guard selectByPriority [] = none
+#guard selectByPriority none [p1, p2, p3, p4] = some p3
+#guard selectByPriority none [p1, p4] = some p1
+#guard selectByPriority none [p4] = none
+#guard selectByPriority none [] = none
+-- NR frequency of the highest priority: ranking of 5.2.4.6 with rangeToBestCell.
+-- n1 (-90, 1 beam), n2 (-92, 5 beams), n3 (-100, 9 beams) on priority 7; n4 is lower priority.
+def n1 : PrioCand := { id := 1, prio := 7, rank := -90, ok := true, nr := true, beams := 1 }
+def n2 : PrioCand := { id := 2, prio := 7, rank := -92, ok := true, nr := true, beams := 5 }
+def n3 : PrioCand := { id := 3, prio := 7, rank := -100, ok := true, nr := true, beams := 9 }
+def n4 : PrioCand := { id := 4, prio := 3, rank := -60, ok := true, nr := true, beams := 20 }
+-- Without rangeToBestCell: highest ranked.
+#guard selectByPriority none [n3, n2, n1, n4] = some n1
+-- rangeToBestCell = 3: n1 and n2 in range, n2 has more beams.
+#guard selectByPriority (some 3) [n3, n2, n1, n4] = some n2
+-- rangeToBestCell = 20: all three in range, n3 has most beams; lower priority n4 ignored.
+#guard selectByPriority (some 20) [n3, n2, n1, n4] = some n3
+-- Another RAT on the highest priority: strongest cell, the beam count is irrelevant.
+#guard selectByPriority (some 20) [{ n3 with nr := false }, { n2 with nr := false, rank := -95 }]
+  = some { n2 with nr := false, rank := -95 }
+
+-- 5.2.4.6 fallback to 5.2.4.4. Cells: f1 = {a1, a2}, f2 = {b1}. a1 is the best ranked
+-- but not suitable (e.g. wrong PLMN).
+def a1 : RCell := { id := 11, r := -80, freq := 1 }
+def a2 : RCell := { id := 12, r := -85, freq := 1 }
+def b1 : RCell := { id := 21, r := -90, freq := 2 }
+def suitNotA1 (c : RCell) : Bool := c.id != 11
+def suitAll (_ : RCell) : Bool := true
+def suitOnlyB (c : RCell) : Bool := c.freq == 2
+-- The best cell is suitable: nothing is excluded.
+#guard selectSuitable suitAll none false 0 300000 3 [] [a1, a2, b1] = (some a1, [])
+-- a1 not suitable, licensed spectrum: its whole frequency is excluded, b1 is selected;
+-- the exclusion lasts 300 s at most (requested 500 s).
+#guard selectSuitable suitNotA1 none false 1000 500000 3 [] [a1, a2, b1]
+  = (some b1, [{ freq := 1, cellId := none, untilMs := 301000 }])
+-- Shared spectrum: only a1 is excluded, a2 is still a candidate.
+#guard selectSuitable suitNotA1 none true 1000 60000 3 [] [a1, a2, b1]
+  = (some a2, [{ freq := 1, cellId := some 11, untilMs := 61000 }])
+-- Shared spectrum, a1 and a2 both unsuitable: falls through to b1 with two exclusions.
+#guard (selectSuitable suitOnlyB none true 0 1000 3 [] [a1, a2, b1]).1 = some b1
+-- Nothing suitable: no cell.
+#guard (selectSuitable (fun _ => false) none false 0 1000 3 [] [a1, a2, b1]).1 = none
+-- An exclusion expires.
+#guard isExcluded 100 [{ freq := 1, cellId := none, untilMs := 200 }] a2 = true
+#guard isExcluded 200 [{ freq := 1, cellId := none, untilMs := 200 }] a2 = false
+#guard isExcluded 100 [{ freq := 1, cellId := none, untilMs := 200 }] b1 = false
+-- Same fallback with rangeToBestCell: the cell chosen by beams (a2) is not suitable,
+-- so its frequency is excluded and b1 is selected.
+#guard (selectSuitable (fun c => c.id != 12) (some 10) false 0 1000 3 []
+  [{ a1 with beams := 1 }, { a2 with beams := 4 }, b1]).1 = some b1
 
 end FiveGLean.TS38304
