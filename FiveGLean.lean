@@ -77,6 +77,11 @@ import FiveGLean.TS23003.Subscriber
 import FiveGLean.TS23003.Wlan
 import FiveGLean.TS38322.Basic
 import FiveGLean.TS38322.Pdu
+import FiveGLean.TS38322.Segment
+import FiveGLean.TS38322.Reception
+import FiveGLean.TS38322.Tm
+import FiveGLean.TS38322.Um
+import FiveGLean.TS38322.Am
 
 /-!
 # FiveGLean
