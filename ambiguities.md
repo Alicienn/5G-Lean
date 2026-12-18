@@ -1539,3 +1539,18 @@ None yet.
 - **Affected Lean declarations**: generated E1AP container types.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
+
+## TS 38.423 (XnAP): `cLI-Indication` listed as class 1
+
+`XNAP-ELEMENTARY-PROCEDURES-CLASS-1` lists `cLI-Indication`, but its procedure
+object defines an initiating message only (no outcome), like the class 2
+procedures. The generated table keeps the ASN.1 classification
+(`FiveGLean.RanAp.Xn.procedures_class1_without_outcome`); the link monitor
+expects a response only when an outcome is defined (`ProcDesc.expectsResponse`).
+
+## TS 38.423: procedures allowed before setup
+
+F1AP (8.2.3.1) and E1AP (clause 4) make setup the first procedure, so their
+monitors allow nothing before it. The XnAP clauses give no such rule; the XnAP
+monitor lets Reset, Error Indication and Private Message through before setup
+(`ApSpec.freeCodes`, a parameter, never fixed by theorems).
