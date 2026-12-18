@@ -1548,9 +1548,9 @@ None yet.
 - **TS / clause**: TS 38.322, clauses 5.2.2.2.2 and 5.2.2.2.3
 - **Version**: 19.3.0 (as locked in specs/specs.lock)
 - **Kind**: ambiguity
-- **Issue**: The text updates RX_Next_Reassembly and RX_Timer_Trigger with a nested "else if x falls outside of the reassembly window" whose nesting is unclear in the converted text.
-- **Interpretation chosen**: The two updates are independent conditionals, evaluated in the order of the text.
-- **Alternatives**: Fully nested else-if chain.
+- **Issue**: The converted text flattens the list levels around "else if x falls outside of the reassembly window"; it could be the else of "if x = RX_Next_Reassembly" or of "if all byte segments with SN = x are received".
+- **Interpretation chosen**: The paragraph styles of the source document (B1 for both "if all byte segments with SN = x are received" and "else if x falls outside of the reassembly window", B2 for "if x = RX_Next_Reassembly") make it the else of the former: the window update runs only when the SDU is not complete.
+- **Alternatives**: Else of "if x = RX_Next_Reassembly"; independent of completion (previous reading).
 - **CR reference**: none
 - **Affected Lean declarations**: `UmRx.handlePdu`
 - **Status**: proposed
@@ -1632,8 +1632,8 @@ None yet.
 - **TS / clause**: TS 38.322, clause 5.5
 - **Version**: 19.3.0 (as locked in specs/specs.lock)
 - **Kind**: design choice
-- **Issue**: Data volume is expressed in bytes without saying whether headers of future PDUs are counted; the delay-critical and multi-entry reporting items (5.5-005 to 5.5-011) concern MAC and are not modelled.
-- **Interpretation chosen**: Data bytes plus one header per queued item plus an estimate for a pending STATUS PDU; the waived items have no Lean declaration.
+- **Issue**: Data volume is expressed in bytes without saying whether headers of future PDUs are counted; the delay-critical and multi-entry reporting items (5.5-005 to 5.5-011) depend on upper layer indications.
+- **Interpretation chosen**: Data bytes plus one header per queued item plus an estimate for a pending STATUS PDU; delay-critical and delay-reporting volumes are computed from predicates over SDU ids that stand for the upper layer indications (delay-critical marking, DSR data indication threshold).
 - **Alternatives**: Count data bytes only.
 - **CR reference**: none
 - **Affected Lean declarations**: `AmState.dataVolume`, `UmTxState.dataVolume`

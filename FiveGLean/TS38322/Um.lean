@@ -112,6 +112,9 @@ structure UmRxState where
   vars : UmRxVars := {}
   buf : RxBuf := []
   released : Bool := false
+  /-- Sidelink groupcast/broadcast: the receiving entity has not yet seen a UMD PDU with an SN
+  (clause 5.1.1, clause 7.1). -/
+  awaitFirst : Bool := false
   deriving Repr, DecidableEq
 
 namespace UmRx
@@ -173,8 +176,10 @@ def handlePdu (cfg : UmConfig) (running : Bool) (st : UmRxState) (x : Umd) :
         if out.isSome && sn == v.rxNextReassembly then
           { v with rxNextReassembly := rb.skipDone m m ((v.rxNextReassembly + 1) % m) }
         else v
+      -- the outside-window branch is the `else` of "all byte segments with SN = x are received"
+      -- (same list level in the specification, AMB-9301)
       let (v2, rb2) : UmRxVars × RxBuf :=
-        if outside then
+        if outside && out.isNone then
           let v' := { v1 with rxNextHighest := (sn + 1) % m }
           let b' := base l v'
           let rb' := rb.keep (fun s => Modular.inWindow m b' l.windowSize s)
@@ -207,7 +212,7 @@ end UmRx
 invalid values) is discarded (clause 5.6.1). Delivered SDUs are the outputs. -/
 @[req "REQ-38322-5.2.2.2.1-007" "REQ-38322-5.2.2.2.1-008" "REQ-38322-5.6.1-001"
   "REQ-38322-5.6.1-002" "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003"
-  "REQ-38322-5.1.2-004" "REQ-38322-5.1.1-006" "REQ-38322-5.1.1-007" "REQ-38322-5.1.1-008"
+  "REQ-38322-5.1.2-004"
   "REQ-38322-4.2.1.2.3-002"]
 def umRx (cfg : UmConfig) : TimedMachine UmRxState UmRxIn Bytes UmTimer where
   init := {}
@@ -221,5 +226,28 @@ def umRx (cfg : UmConfig) : TimedMachine UmRxState UmRxIn Bytes UmTimer where
     | .input .reestablish => ({}, [.stop .reassembly], [])
     | .input .release => ({ released := true }, [.stop .reassembly], [])
     | .expiry .reassembly => UmRx.handleExpiry cfg st
+
+/-- The receiving UM RLC entity of NR sidelink groupcast and broadcast or SL-SRB4. It is
+established when the first UMD PDU of a (source, destination, LCID) triple is received (the
+instance models one such triple, created by the first input); its `RX_Next_Highest` and
+`RX_Next_Reassembly` are initially set to the SN of the first received UMD PDU containing an SN
+(clauses 5.1.1 and 7.1). -/
+@[req "REQ-38322-5.1.1-005" "REQ-38322-5.1.1-006" "REQ-38322-5.1.1-007" "REQ-38322-5.1.1-008"]
+def umRxSidelink (cfg : UmConfig) : TimedMachine UmRxState UmRxIn Bytes UmTimer where
+  init := { awaitFirst := true }
+  handle ctx st ev :=
+    match ev with
+    | .input (.pdu bs) =>
+      if st.awaitFirst then
+        match decodeUmd cfg.snLen bs with
+        | .ok x =>
+          let st' : UmRxState :=
+            if x.si = .full then st
+            else { st with awaitFirst := false,
+                           vars := { st.vars with rxNextHighest := x.sn, rxNextReassembly := x.sn } }
+          (umRx cfg).handle ctx st' ev
+        | .error _ => (st, [], [])
+      else (umRx cfg).handle ctx st ev
+    | _ => (umRx cfg).handle ctx st ev
 
 end FiveGLean.TS38322

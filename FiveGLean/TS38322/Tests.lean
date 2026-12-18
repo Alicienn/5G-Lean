@@ -113,6 +113,24 @@ def umLoss :=
 -- a segment of an SDU that was already passed is discarded
 #guard (umRxM.run (umRxM.run umLoss.1 (TimedMachine.ticks 25)).1
   [.input (.pdu umPdus[1]!)]).2 == []
+-- clause 5.2.2.2.3: the outside-window update is the else of "all byte segments received"
+-- (AMB-9301): an incomplete SDU outside the window moves RX_Next_Highest to SN + 1
+def umFar : List Bytes :=
+  (umTxM.run { umTxM.init with vars := { txNext := 10 } }
+    [.sdu 1 sdu20, .txOpp 10, .txOpp 10, .txOpp 10]).2
+#guard (umRxM.run umRxM.init [.input (.pdu umFar[0]!)]).1.st.vars.rxNextHighest == 11
+-- ... while the completing PDU delivers the SDU and leaves the window as it was
+#guard (umRxM.run umRxM.init (umFar.map (fun p => .input (.pdu p)))).2 == [sdu20]
+#guard (umRxM.run umRxM.init (umFar.map (fun p => .input (.pdu p)))).1.st.vars.rxNextHighest == 11
+-- sidelink groupcast: the receiving entity is created at the first UMD PDU with an SN, with
+-- RX_Next_Highest and RX_Next_Reassembly initialised to that SN (clauses 5.1.1, 7.1)
+def umSlM := (umRxSidelink umCfg).toMachine ExpiryOrder.canonical
+#guard umSlM.init.st.awaitFirst
+def umSl1 := umSlM.run umSlM.init [.input (.pdu umFar[1]!)]
+#guard !umSl1.1.st.awaitFirst
+#guard umSl1.1.st.vars.rxNextReassembly == 10
+#guard umSl1.1.st.vars.rxNextHighest == 11
+#guard (umSlM.run umSlM.init (umFar.map (fun p => .input (.pdu p)))).2 == [sdu20]
 -- an invalid PDU (empty data) is discarded
 #guard (umRxM.run umRxM.init [.input (.pdu [b 0])]).2 == []
 -- SDU discard before submission (clause 5.4): the SDU is removed, no SN is consumed
@@ -247,4 +265,29 @@ def rA10 := feedAm (amM) rA1.1 [.reestablish]
 #guard (feedAm (amM) (amM).init [.pdu [b 0x10, b 0, b 0]]).2 == []
 #guard (feedAm (amM) (amM).init [.pdu [b 0x80]]).2 == []
 
+/-! ## stopReTxDiscardedSDU (clause 5.2.3.1.1) -/
+
+def amCfgStop : AmConfig := { amCfg with stopReTxDiscardedSDU := true }
+-- an SDU partly submitted, then discarded: the remaining bytes are not sent and the buffers
+-- count as empty
+def rStop := feedAm (amM amCfgStop) (amM amCfgStop).init
+  [.sdu 1 (bytesOf 30 0), .txOpp 20, .discard 1]
+#guard rStop.1.st.tx.buffersEmpty
+#guard AmState.dataVolume amCfgStop rStop.1.timers rStop.1.st == 0
+#guard (pdusOf (feedAm (amM amCfgStop) rStop.1 [.txOpp 40]).2) == []
+
+-- delay-critical and multiple entry delay-reporting data volume (clause 5.5)
+def rDv := feedAm (amM) (amM).init sA
+#guard AmState.delayCriticalVolume amCfg (amM).init.timers rDv.1.st (· == 2) == 10 + 2
+#guard AmState.delayCriticalVolume amCfg (amM).init.timers rDv.1.st (fun _ => false) == 0
+def dsrOf : Nat → Option Nat := fun id => if id == 1 then some 2 else some 1
+#guard AmState.delayReportingVolume amCfg (amM).init.timers rDv.1.st dsrOf 1 == 10 + 8 + 4
+#guard AmState.delayReportingVolume amCfg (amM).init.timers rDv.1.st dsrOf 2 == 30 + 2
+#guard AmState.delayReportingVolume amCfg (amM).init.timers rDv.1.st dsrOf 1 +
+  AmState.delayReportingVolume amCfg (amM).init.timers rDv.1.st dsrOf 2 ==
+    AmState.dataVolume amCfg (amM).init.timers rDv.1.st
+#guard UmTxState.delayCriticalVolume .six
+  { queue := [(1, [b 1, b 2]), (2, [b 3])], off := 1 } (· == 2) == 2
+#guard UmTxState.delayCriticalVolume .six
+  { queue := [(1, [b 1, b 2]), (2, [b 3])], off := 1 } (· == 1) == 2
 end FiveGLean.TS38322.Tests

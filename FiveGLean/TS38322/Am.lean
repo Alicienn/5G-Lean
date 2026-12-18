@@ -145,8 +145,10 @@ def highestSubmitted (tx : AmTxState) : Option Nat := (tx.sdus.getLast?).map (·
 def windowOpen (l : AmSn) (tx : AmTxState) : Bool :=
   tx.vars.inTxWindow l tx.vars.txNext
 
-/-- Whether a numbered SDU still has bytes never submitted. -/
-def hasPartial (tx : AmTxState) : Bool := tx.sdus.any (fun u => u.newOff < u.data.length)
+/-- Whether a numbered SDU still has bytes never submitted; the bytes of an SDU for which a
+discard indication was received with `stopReTxDiscardedSDU` are not considered (clause 5.2.3.1.1). -/
+def hasPartial (tx : AmTxState) : Bool :=
+  tx.sdus.any (fun u => !u.stopped && u.newOff < u.data.length)
 
 /-- The transmission buffer and the retransmission buffer are empty (transmitted SDUs awaiting
 acknowledgement are excluded). -/
@@ -273,7 +275,7 @@ def choose (cfg : AmConfig) (tx : AmTxState) (grant : Nat) :
       (emit h grant u a e).map fun (e', p) =>
         ({ tx with retxQ := if e' < e then (sn, e', e) :: rq else rq }, p, 0)
   | [] =>
-    match tx.sdus.find? (fun u => u.newOff < u.data.length) with
+    match tx.sdus.find? (fun u => !u.stopped && u.newOff < u.data.length) with
     | some u =>
       (emit h grant u u.newOff u.data.length).map fun (e', p) =>
         (tx.update { u with newOff := e' }, p, e' - u.newOff)
@@ -644,31 +646,76 @@ def amEntity (cfg : AmConfig) : TimedMachine AmState AmIn AmOut AmTimer where
 
 /-! ## Data volume (clause 5.5) -/
 
-/-- The RLC data volume for MAC buffer status reporting: SDU bytes not yet in a PDU, with one
-header per SDU or segment, retransmissions pending, and the estimated size of the STATUS PDU
-when a report is triggered and `t-StatusProhibit` is not running. (Delay-critical data volume
-and the multiple-entry delay status report need information from the upper layer that is not
-modelled, see `docs/TS38322.md`.) -/
-@[req "REQ-38322-5.5-001" "REQ-38322-5.5-002" "REQ-38322-5.5-003" "REQ-38322-5.5-004"
-  "REQ-38322-5.5-012"]
-def AmState.dataVolume (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState) : Nat :=
+/-- The RLC data volume restricted to the SDUs selected by `sel` (indexed by the upper layer's
+SDU id): SDU bytes not yet in a PDU, with one header per SDU or segment, plus, when `withRetx`
+(all pending retransmissions) and `withStatus` (the estimated size of the STATUS PDU when a
+report is triggered and `t-StatusProhibit` is not running), those parts. -/
+def AmState.volumeBy (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState)
+    (sel : Nat → Bool) (withRetx withStatus : Bool) : Nat :=
   let h := cfg.snLen.hdr
-  let pend := s.tx.pending.foldl (fun a p => a + p.2.length + h) 0
+  let pend := s.tx.pending.foldl (fun a p => if sel p.1 then a + p.2.length + h else a) 0
   let unsent := s.tx.sdus.foldl
-    (fun a u => if u.newOff < u.data.length then a + (u.data.length - u.newOff) + h + 2 else a) 0
-  let retx := s.tx.cleanRetx.retxQ.foldl
-    (fun a r => a + (r.2.2 - r.2.1) + h + (if 0 < r.2.1 then 2 else 0)) 0
+    (fun a u => if sel u.id && !u.stopped && u.newOff < u.data.length then
+      a + (u.data.length - u.newOff) + h + 2 else a) 0
+  let retx := if withRetx then
+    s.tx.cleanRetx.retxQ.foldl (fun a r => a + (r.2.2 - r.2.1) + h + (if 0 < r.2.1 then 2 else 0)) 0
+    else 0
   let status :=
-    if s.rx.statusPending && !timers.isRunning .statusProhibit then
+    if withStatus && s.rx.statusPending && !timers.isRunning .statusProhibit then
       match AmRxState.buildStatus cfg.snLen s.rx 1000000000 with
       | some st => (st.encode cfg.snLen).length
       | none => 0
     else 0
   pend + unsent + retx + status
 
+/-- The RLC data volume for MAC buffer status reporting: SDU bytes not yet in a PDU, with one
+header per SDU or segment, retransmissions pending, and the estimated size of the STATUS PDU
+when a report is triggered and `t-StatusProhibit` is not running. -/
+@[req "REQ-38322-5.5-001" "REQ-38322-5.5-002" "REQ-38322-5.5-003" "REQ-38322-5.5-004"
+  "REQ-38322-5.5-012"]
+def AmState.dataVolume (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState) : Nat :=
+  s.volumeBy cfg timers (fun _ => true) true true
+
+/-- The delay-critical RLC data volume for MAC single entry delay status reporting; `dc id`
+tells whether the upper layer marked the SDU `id` as delay-critical. All pending
+retransmissions and the STATUS PDU are included (clause 5.5). -/
+@[req "REQ-38322-5.5-005" "REQ-38322-5.5-006" "REQ-38322-5.5-007" "REQ-38322-5.5-008"]
+def AmState.delayCriticalVolume (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState)
+    (dc : Nat → Bool) : Nat :=
+  s.volumeBy cfg timers dc true true
+
+/-- The delay-reporting RLC data volume associated with the `i`:th `DSR-ReportingThreshold`
+(`i` from 1) for MAC multiple entry delay status reporting; `dsr id` is the index of the
+threshold of the DSR data indication received for the SDU `id` (each SDU belongs to one
+threshold, so it is not counted for any other). Pending retransmissions and the STATUS PDU are
+part of the first threshold only (clause 5.5). -/
+@[req "REQ-38322-5.5-009" "REQ-38322-5.5-010" "REQ-38322-5.5-011"]
+def AmState.delayReportingVolume (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState)
+    (dsr : Nat → Option Nat) (i : Nat) : Nat :=
+  s.volumeBy cfg timers (fun id => dsr id == some i) (i == 1) (i == 1)
+
+/-- The RLC data volume of the SDUs selected by `sel` (by upper layer id) of a transmitting UM
+entity: queued SDU bytes and headers. -/
+def UmTxState.volumeBy (l : UmSn) (s : UmTxState) (sel : Nat → Bool) : Nat :=
+  s.queue.foldl (fun a p => if sel p.1 then a + p.2.length + l.hdrFirst else a) 0 -
+    (match s.queue with
+     | p :: _ => if sel p.1 then s.off else 0
+     | [] => 0)
+
 /-- The RLC data volume of a transmitting UM entity: queued SDU bytes and headers. -/
 @[req "REQ-38322-5.5-001" "REQ-38322-5.5-002" "REQ-38322-5.5-003"]
-def UmTxState.dataVolume (l : UmSn) (s : UmTxState) : Nat :=
-  s.queue.foldl (fun a p => a + p.2.length + l.hdrFirst) 0 - (if s.queue.isEmpty then 0 else s.off)
+def UmTxState.dataVolume (l : UmSn) (s : UmTxState) : Nat := s.volumeBy l (fun _ => true)
+
+/-- The delay-critical RLC data volume of a transmitting UM entity (single entry delay status
+reporting); `dc id` tells whether the upper layer marked the SDU `id` delay-critical. -/
+def UmTxState.delayCriticalVolume (l : UmSn) (s : UmTxState) (dc : Nat → Bool) : Nat :=
+  s.volumeBy l dc
+
+/-- The delay-reporting RLC data volume of a transmitting UM entity associated with the `i`:th
+`DSR-ReportingThreshold`; `dsr id` is the threshold index of the DSR data indication of the SDU
+`id`. -/
+def UmTxState.delayReportingVolume (l : UmSn) (s : UmTxState) (dsr : Nat → Option Nat)
+    (i : Nat) : Nat :=
+  s.volumeBy l (fun id => dsr id == some i)
 
 end FiveGLean.TS38322
