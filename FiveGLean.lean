@@ -129,6 +129,15 @@ import FiveGLean.TS38321.Drx
 import FiveGLean.TS38321.Cg
 import FiveGLean.TS38321.UlHarq
 import FiveGLean.TS38321.UlTests
+import FiveGLean.TS38321.RandomAccess
+import FiveGLean.TS38321.RaProcedure
+import FiveGLean.TS38321.TimingAdvance
+import FiveGLean.TS38321.DlSch
+import FiveGLean.TS38321.Bwp
+import FiveGLean.TS38321.Scell
+import FiveGLean.TS38321.MacMisc
+import FiveGLean.TS38321.Bfr
+import FiveGLean.TS38321.ProcTests
 
 /-!
 # FiveGLean

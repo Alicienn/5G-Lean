@@ -1925,5 +1925,80 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: fold the timers into the delivery step.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.harqHandle`, `FiveGLean.TS38321.pduSource`, `FiveGLean.TS38321.txTimerCmds`
+### AMB-9601: A new Random Access procedure is triggered while another is ongoing
+
+- **TS / clause**: TS 38.321, clause 5.1 (NOTE 1)
+- **Version**: 19.5.0
+- **Kind**: implementation freedom
+- **Issue**: it is up to the UE implementation whether to continue the ongoing procedure or to start the new one.
+- **Interpretation chosen**: `RaConfig.preferNewProcedure` selects the behaviour; the default continues the ongoing procedure and ignores the new trigger. Theorems hold for both values.
+- **Alternatives**: none (the choice is explicitly the implementation's).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.raHandle`, `FiveGLean.TS38321.RaConfig`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9602: Reserved Backoff Indicator values and rounding of the backoff time
+
+- **TS / clause**: TS 38.321, clauses 5.1.4, 5.1.4a, 7.2 (Table 7.2-1)
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: BI indices 14 and 15 are reserved and the text does not say what a UE does on receiving them. The product of the BI value (ms) and SCALING_FACTOR_BI has no stated unit or rounding, and the uniform random backoff is not turned into timer ticks.
+- **Interpretation chosen**: a reserved index is treated as a backoff of 0 ms; PREAMBLE_BACKOFF is kept exactly in units of 0.01 ms (BI in ms times SCALING_FACTOR_BI in percent); the random draw is an oracle clamped to `[0, PREAMBLE_BACKOFF]` and converted to 1 ms ticks rounding up.
+- **Alternatives**: ignore the Backoff Indicator subPDU for a reserved index.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.backoffFromBi`, `FiveGLean.TS38321.randomBackoff`, `FiveGLean.TS38321.backoffTicks`, `FiveGLean.TS38321.rarBackoff`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9603: Behaviour after the preamble counter exceeds preambleTransMax + 1
+
+- **TS / clause**: TS 38.321, clauses 5.1.3, 5.1.3a, 5.1.4, 5.1.4a, 5.1.5
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: when `PREAMBLE_TRANSMISSION_COUNTER = preambleTransMax + 1` on the SpCell (not an SI request) a Random Access problem is indicated, but the procedure is not said to stop: "if the Random Access procedure is not completed" continues with a new selection. Further failures increment the counter beyond the limit, so the equality is met only once.
+- **Interpretation chosen**: the procedure continues (the counter keeps increasing) until upper layers stop it; the problem is indicated exactly once, when the counter becomes `preambleTransMax + 1`. SCell procedures and SI requests end unsuccessfully at that point. The branches that end the procedure for SI requests only (LBT failure, MSGB window, contention resolution) do not end it for a SIB1 request.
+- **Alternatives**: treat a SIB1 request like an SI request in every branch.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.ctrIncrement`, `FiveGLean.TS38321.onFailure`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9604: Which timers a Timing Advance Command MAC CE starts
+
+- **TS / clause**: TS 38.321, clause 5.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: for a Timing Advance Command MAC CE the text lists the positioning SRS timers (if that transmission is ongoing), then "if CG-SDT is ongoing: start cg-SDT-TimeAlignmentTimer, else: start timeAlignmentTimer". Whether the positioning timer is started in addition to the other one is not stated.
+- **Interpretation chosen**: both bullets are independent: the positioning SRS timer (validity-area timer if configured) is started when that transmission is ongoing, and in addition the `cg-SDT-TimeAlignmentTimer` (CG-SDT ongoing) or the `timeAlignmentTimer` of the TAG.
+- **Alternatives**: positioning SRS replaces the `timeAlignmentTimer` restart.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.onTacMacCe`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9605: Prioritization parameters when both slicing and Access Identity apply without enableRA-PrioritizationForSlicing
+
+- **TS / clause**: TS 38.321, clause 5.1.1a (NOTE)
+- **Version**: 19.5.0
+- **Kind**: implementation freedom
+- **Issue**: if `enableRA-PrioritizationForSlicing` is not configured and both the NSAG-ID and the Access Identity are configured with `ra-Prioritization`, the values of PREAMBLE_POWER_RAMPING_STEP and SCALING_FACTOR_BI are up to the implementation.
+- **Interpretation chosen**: the Access Identity entry is used when the flag is false or absent (`RaPrioSources.enableSlicing := false`); a caller can set the flag to choose the slicing entry.
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.RaPrioSources.resolve`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9606: Abstraction of physical-layer decisions in the Random Access resource selection
+
+- **TS / clause**: TS 38.321, clauses 5.1.2, 5.1.2a
+- **Version**: 19.5.0
+- **Kind**: design choice
+- **Issue**: the selection of an SSB "with SS-RSRP above the threshold", of a random preamble "with equal probability" and of a PRACH occasion depends on measurements and on TS 38.213 occasion tables.
+- **Interpretation chosen**: these are inputs (`RaSelFacts`): the environment gives the selected SSB, preamble and occasion; the model decides which kind of resource applies and the preamble group.
+- **Alternatives**: model SSB-to-RO mapping of TS 38.213 in a separate module.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.RaSelFacts`, `FiveGLean.TS38321.select4`, `FiveGLean.TS38321.select2`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
