@@ -1,4 +1,5 @@
 import FiveGLean.Core.Spec
+import FiveGLean.ASN1.Schema
 
 /-!
 # FiveGLean
