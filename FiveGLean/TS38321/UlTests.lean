@@ -11,6 +11,7 @@ import FiveGLean.TS38321.Cg
 import FiveGLean.TS38321.UlHarq
 import FiveGLean.TS38321.UlOverlap
 import FiveGLean.TS38321.DrxMbs
+import FiveGLean.TS38321.LcpRules
 
 /-!
 # TS 38.321 UL-SCH procedures: executable examples
@@ -574,5 +575,32 @@ def srT : SrCtx :=
 #guard !ulOverSidelink { nrSlGrant := true, v2xCg := true, nrPrioritized := true, v2xPrioritized := true }
 #guard ulOverSidelink { nrSlGrant := true, nrPrioritized := false }
 #guard !ulOverSidelink { nrSlGrant := true, nrPrioritized := true }
+
+-- LCP at RLC SDU granularity: an SDU that fits into the grant is not cut by the Bj of
+-- the first round; the first SDU that does not fit is cut to fill the grant.
+def lc1 : LcpChannel := { id := 1, priority := 1, pbr := .finite 10, bsd := 5 }
+def lc2 : LcpChannel := { id := 2, priority := 2, pbr := .finite 10, bsd := 20 }
+def lg : LcpGrant := { scs := 0, puschDuration := 0, cell := 0 }
+def sl1 : SduSlot := { cfg := lc1, sdus := [100, 100], bj := 50 }
+def sl2 : SduSlot := { cfg := lc2, sdus := [100], bj := 200 }
+#guard (lcpSdu 2 150 lg [sl1, sl2]).2.map (·.served) == [100, 46]
+#guard (lcpSdu 2 150 lg [sl1, sl2]).2.map (·.sdus) == [[100], [54]]
+#guard (lcpSdu 2 150 lg [sl1, sl2]).1 == 0
+-- Bj of the first channel is negative after serving a whole SDU (NOTE 1).
+#guard (lcpSdu 2 150 lg [sl1, sl2]).2.map (·.bj) == [-50, 154]
+-- The byte-level allocation cuts the first SDU at Bj.
+#guard (lcp 2 150 lg [{ cfg := lc1, avail := 200, bj := 50 }, { cfg := lc2, avail := 100, bj := 200 }]).2.map (·.served)
+  == [50, 96]
+-- A segment fills the grant: the grant is exhausted exactly when an SDU is cut.
+#guard (lcpSdu 2 60 lg [{ sl1 with sdus := [30, 100] }]).1 == 0
+#guard (lcpSdu 2 60 lg [{ sl1 with sdus := [30, 100] }]).2.map (·.sdus) == [[72]]
+-- With enough grant everything is served and nothing is cut.
+#guard (lcpSdu 2 400 lg [sl1, sl2]).2.map (·.sdus) == [[], []]
+-- SDU-granular entity: the buckets fill up over ticks.
+def lcpSduM := LcpSduMachine [lc1, lc2]
+#guard (lcpSduM.run lcpSduM.init (List.replicate 5 .tick ++ [.grant 150 2 lg [(1, [100, 100], 0), (2, [100], 0)]])).2
+  == [.served 1 100, .served 2 46, .leftover 0]
+#guard (lcpSduM.run lcpSduM.init (List.replicate 5 .tick ++ [.grant 150 2 lg [(1, [100, 100], 0), (2, [100], 0)]])).1.chs.map (·.bj)
+  == [-50, 4]
 
 end FiveGLean.TS38321.Tests
