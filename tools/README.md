@@ -55,3 +55,10 @@ and the requirement identifiers (no sentence text) are public.
   is still counted. Sentence splitting is heuristic.
 * The conversion is CPU-bound (pandoc takes 20-60 s on large specs); it runs
   one pandoc process per CPU.
+
+## Figures
+
+`emf_text.py <spec.docx> [caption-substring]` prints the labels of the EMF
+figures of a docx row by row (pandoc drops images). Most layer-2 PDU and MAC CE
+formats are EMF drawings, so this recovers their bit layouts. The zip in
+`.cache/specs/zip/` holds the docx; unzip it to a scratch directory first.
