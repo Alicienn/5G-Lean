@@ -23,8 +23,8 @@ the BAP entity, clause 4.5).
   Configuration (`routes`), BH RLC Channel Mapping Configuration (`chanMap`), Uplink and
   Downlink Traffic to BH RLC Channel Mapping Configuration (`ulCh`, `dlCh`), Header
   Rewriting Configuration (`rewrites`), `defaultUL-BAP-RoutingID`, `defaultUL-BH-RLC-Channel`.
-* Traffic type specifiers and IP header contents are abstract numbers. IPv6 address prefix
-  matching of the destination IP address is not modelled (exact match only), see AMB-9415.
+* Traffic type specifiers and IP header contents are abstract numbers. A downlink entry
+  may hold an IPv6 address prefix (`DlMatch.pfxLen`), matched on its leftmost bits.
 -/
 
 namespace FiveGLean.TS38340
@@ -89,19 +89,32 @@ inductive SduKind where
 /-- The match part of a downlink mapping entry: a destination IP address, an IPv6 flow
 label and a DSCP if configured. -/
 structure DlMatch where
+  /-- The configured destination IP address, or the IPv6 address prefix (its leftmost bits)
+  when `pfxLen` is given. -/
   dstIp : Nat
   flowLabel : Option Nat
   dscp : Option Nat
+  /-- The entry holds an IPv6 address prefix of this many leftmost bits (of 128) instead of a
+  full address; ignored for IPv4 packets. -/
+  pfxLen : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- The destination IP address of a packet matches the one of the entry: for an IPv6 packet
+and a prefix entry, the leftmost `pfxLen` bits agree (clauses 5.2.1.2.2 and 5.2.1.4.3:
+"including an IPv4 address or IPv6 address or an IPv6 address prefix"); else equality. -/
+def DlMatch.dstMatches (m : DlMatch) (ip : IpInfo) : Bool :=
+  match m.pfxLen with
+  | some n => if ip.v6 then m.dstIp / 2 ^ (128 - n) == ip.dstIp / 2 ^ (128 - n)
+              else m.dstIp == ip.dstIp
+  | none => m.dstIp == ip.dstIp
 
 /-- Clauses 5.2.1.2.2 and 5.2.1.4.3: an IPv6 SDU matches on destination, flow label if
 configured and DSCP if configured; an IPv4 SDU on destination and DSCP if configured. -/
--- see AMB-9415
 @[req "REQ-38340-5.2.1.2.2-002" "REQ-38340-5.2.1.2.2-003" "REQ-38340-5.2.1.2.2-004"
   "REQ-38340-5.2.1.2.2-005" "REQ-38340-5.2.1.2.2-006"
   "REQ-38340-5.2.1.4.3-002" "REQ-38340-5.2.1.4.3-003" "REQ-38340-5.2.1.4.3-006"]
 def DlMatch.matches (m : DlMatch) (ip : IpInfo) : Bool :=
-  m.dstIp == ip.dstIp && (if ip.v6 then m.flowLabel.all (· == ip.flowLabel) else true) &&
+  m.dstMatches ip && (if ip.v6 then m.flowLabel.all (· == ip.flowLabel) else true) &&
     m.dscp.all (· == ip.dscp)
 
 /-- Uplink Traffic to Routing ID Mapping Configuration entry. -/
@@ -198,6 +211,13 @@ structure Config where
   bufThreshold : Nat
   /-- The IAB-DU or IAB-donor-DU acts on flow control feedback (a "may", clause 5.3.1.2). -/
   actOnFeedback : Bool
+  /-- The IAB-DU constructs a BH RLF indication on BH RLF recovery failure at the IAB-MT
+  (a "may", clause 5.4.1). -/
+  sendRlfIndication : Bool
+  /-- The IAB-DU constructs a BH RLF detection indication when BH RLFs occur on all F1 links
+  (a "may", clause 5.4.1). The recovery indication ("shall") follows only on links where a
+  detection indication was sent. -/
+  sendRlfDetection : Bool
 
 /-- Link status of the entity. -/
 structure Links where
@@ -314,7 +334,9 @@ as data to be routed to the non-F1-terminating donor topology.
 3. else an entry (chosen) for the DESTINATION whose egress link is available;
 4. else, at an IAB-MT with re-routing enabled, an available link with a suitable entry:
    the link of that entry, and the header is rewritten to the routing ID of the entry.
-A BAP address that is in no applied entry gives `none` (the PDU is discarded, clause 5.5). -/
+`none` means that no egress link is selected. Clause 5.5 discards the PDU only when its BAP
+address is in no applied entry (`addrKnown`); when an entry exists but no link is available,
+the TS specifies no action (see `Output.noEgressLink`). -/
 -- see AMB-9416
 @[req "REQ-38340-5.2.1.3-001" "REQ-38340-5.2.1.3-002" "REQ-38340-5.2.1.3-003"]
 def route (ch : Choice) (cfg : Config) (lk : Links) (fromUpper toNonF1 : Bool)
@@ -329,6 +351,9 @@ def route (ch : Choice) (cfg : Config) (lk : Links) (fromUpper toNonF1 : Bool)
       match routeDest ch tbl lk hdr with
       | some d => some d
       | none => if cfg.isMt && cfg.reroutingEnable then routeReroute ch cfg lk else none
+
+/-- The BAP address is in an applied entry of the BH Routing Configuration (clause 5.5). -/
+def addrKnown (cfg : Config) (a : BapAddr) : Bool := cfg.routes.any (·.rid.addr == a)
 
 /-- The four cases of `route`. -/
 theorem route_cases (ch : Choice) (cfg : Config) (lk : Links) (fromUpper toNonF1 : Bool)

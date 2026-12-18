@@ -324,4 +324,25 @@ def meanInactiveContexts (ns : List Nat) : Option Nat := meanFloor ns
 /-- Maximum number of stored inactive UE contexts (clause 4.2.1.4.3). -/
 def maxInactiveContexts (ns : List Nat) : Nat := maxOf ns
 
+/-! ## Measurements tied to the sampling period (clauses 4.2.1.3 and 4.2.1.4) -/
+
+/-- The mean number of active UEs over a time period of `T` ms sampled every `p`: the
+occasions are `sampleInstants T p` and `obs t` are the UE samples observed at the instant `t`. -/
+def meanActiveUesOver (d : Dir) (drb : Option Nat) (T : Nat) (p : Period)
+    (obs : Nat → List UeSample) : Option Nat :=
+  meanActiveUes d drb ((sampleInstants T p).map obs)
+
+/-- The maximum number of active UEs over a time period `T` sampled every `p`. -/
+def maxActiveUesOver (d : Dir) (drb : Option Nat) (T : Nat) (p : Period)
+    (obs : Nat → List UeSample) : Nat :=
+  maxActiveUes d drb ((sampleInstants T p).map obs)
+
+/-- The mean number of stored inactive UE contexts over `T` sampled every `p`. -/
+def meanInactiveContextsOver (T : Nat) (p : Period) (n : Nat → Nat) : Option Nat :=
+  meanInactiveContexts ((sampleInstants T p).map n)
+
+/-- The maximum number of stored inactive UE contexts over `T` sampled every `p`. -/
+def maxInactiveContextsOver (T : Nat) (p : Period) (n : Nat → Nat) : Nat :=
+  maxInactiveContexts ((sampleInstants T p).map n)
+
 end FiveGLean.TS38314

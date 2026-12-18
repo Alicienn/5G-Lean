@@ -90,7 +90,23 @@ inductive Output where
   /-- No routing ID or no BH RLC channel could be selected for an SDU or a control PDU: the
   TS does not define the behaviour. -/
   | noMapping
+  /-- The BAP address is in an entry of the BH Routing Configuration but no egress link is
+  available (BH RLF, reported down or congested) and there is no re-routing: the TS defines
+  neither a discard (clause 5.5 only covers an address in no entry) nor a transmission. -/
+  | noEgressLink
   deriving DecidableEq, Repr
+
+/-- Clause 5.5: no egress link was selected; the PDU is discarded only when the BAP address is
+in no applied routing entry. -/
+@[req "REQ-38340-5.5-001" "REQ-38340-5.5-002"]
+def unrouted (cfg : Config) (hdr : DataHeader) : List Output :=
+  if addrKnown cfg hdr.dest then [.noEgressLink] else [.discard .noRoute]
+
+/-- A PDU is discarded as unrouted only when its BAP address is in no applied entry. -/
+theorem unrouted_discard (cfg : Config) (hdr : DataHeader)
+    (h : Output.discard .noRoute ∈ unrouted cfg hdr) : addrKnown cfg hdr.dest = false := by
+  unfold unrouted at h
+  cases hk : addrKnown cfg hdr.dest <;> simp_all
 
 namespace State
 
@@ -131,7 +147,7 @@ def txSdu (ch : Choice) (cfg : Config) (lk : Links) (k : SduKind) (sdu : Bytes) 
   | some (rid, nonF1) =>
     let hdr := DataHeader.ofRid rid
     match route ch cfg lk true nonF1 hdr with
-    | none => [.discard .noRoute]
+    | none => unrouted cfg hdr
     | some d =>
       match sduChan ch cfg k d.link with
       | none => [.noMapping]
@@ -147,7 +163,7 @@ def txPacket (ch : Choice) (cfg : Config) (lk : Links) (ingLink : LinkId) (ingCh
     (hdr : DataHeader) (sdu : Bytes) : List Output :=
   let r := rewriteHeader cfg ingLink hdr
   match route ch cfg lk false r.2 r.1 with
-  | none => [.discard .noRoute]
+  | none => unrouted cfg r.1
   | some d =>
     match chanFromCollocated ch cfg ingLink ingCh d.link with
     | none => [.noMapping]
@@ -208,11 +224,11 @@ def step (ch : Choice) (src : FcSource) (init : Config) (s : State) : Input → 
   | .sendPolling l =>
     if s.established && !s.cfg.isMt then (s, submitControl ch s.cfg l .fcPolling) else (s, [])
   | .mtRlfRecoveryFailure =>
-    if s.established && !s.cfg.isMt then
+    if s.established && !s.cfg.isMt && s.cfg.sendRlfIndication then
       (s, s.cfg.duLinks.flatMap fun l => submitControl ch s.cfg l .bhRlfIndication)
     else (s, [])
   | .mtRlfAll =>
-    if s.established && !s.cfg.isMt then
+    if s.established && !s.cfg.isMt && s.cfg.sendRlfDetection then
       ({ s with links := { s.links with detSent := s.cfg.duLinks } },
         s.cfg.duLinks.flatMap fun l => submitControl ch s.cfg l .bhRlfDetection)
     else (s, [])
@@ -267,7 +283,7 @@ theorem rx_data_one_output (hs : s.established = true) (link : LinkId) (chan : C
 
 /-- Clause 5.5: a control PDU with a reserved PDU type is discarded and changes nothing. -/
 theorem rx_reserved_discarded (hs : s.established = true) (link : LinkId) (chan : ChanId)
-    (b : UInt8) (body : Bytes) (hd : Bytes.field b 8 1 = 0) (hr : 6 ≤ Bytes.field b 5 4) :
+    (b : UInt8) (body : Bytes) (hd : Bytes.field b 8 1 = 0) (hr : 6 ≤ Bytes.field b 4 4) :
     step ch src init s (.rxPdu link chan (b :: body)) = (s, [.discard .invalid]) := by
   obtain ⟨e, he⟩ := ControlPdu.decode_reserved b body hd hr
   have hb : BapPdu.decode (b :: body) = .error e := by
@@ -330,7 +346,7 @@ theorem txSdu_decodes (cfg : Config) (lk : Links) (k : SduKind) (sdu : Bytes) (l
   split at h
   · simp at h
   · split at h
-    · simp at h
+    · unfold unrouted at h; split at h <;> simp at h
     · split at h
       · simp at h
       · simp only [List.mem_singleton, Output.toLower.injEq] at h
@@ -345,7 +361,7 @@ theorem txPacket_decodes (cfg : Config) (lk : Links) (i : LinkId) (ic : ChanId) 
   unfold txPacket at h
   dsimp only at h
   split at h
-  · simp at h
+  · unfold unrouted at h; split at h <;> simp at h
   · split at h
     · simp at h
     · simp only [List.mem_singleton, Output.toLower.injEq] at h
@@ -363,7 +379,7 @@ theorem txPacket_header_unchanged (cfg : Config) (lk : Links) (i : LinkId) (ic :
   rw [rewriteHeader_nonBoundary cfg i hdr hb] at h
   dsimp only at h
   split at h
-  · simp at h
+  · unfold unrouted at h; split at h <;> simp at h
   · rename_i d hd
     split at h
     · simp at h

@@ -58,6 +58,15 @@ def occ2 : List UeSample := [⟨1, 5, true, true⟩, ⟨1, 5, true, false⟩, �
 #guard maxActiveUes .ul (some 6) [occ1, occ2] = 1
 #guard meanActiveUes .ul none [] = none
 #guard meanInactiveContexts [3, 4, 4] = some 3
+-- sampled every 100 ms during 300 ms: the instants 0, 100 and 200
+#guard meanInactiveContextsOver 300 ⟨100, by decide, by decide⟩ (fun t => t / 100 + 3) = some 4
+#guard maxInactiveContextsOver 300 ⟨100, by decide, by decide⟩ (fun t => t / 100 + 3) = 5
+-- a time period shorter than the sampling period has no sample
+#guard meanInactiveContextsOver 50 ⟨100, by decide, by decide⟩ (fun _ => 3) = none
+#guard meanActiveUesOver .ul none 200 ⟨100, by decide, by decide⟩
+  (fun t => if t = 0 then occ1 else occ2) = some 15
+#guard maxActiveUesOver .either none 200 ⟨100, by decide, by decide⟩
+  (fun t => if t = 0 then occ1 else occ2) = 3
 #guard maxInactiveContexts [3, 4, 4] = 4
 
 /-! ## Preambles -/

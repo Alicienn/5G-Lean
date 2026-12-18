@@ -22,7 +22,7 @@ layer and indications to NAS.
   ("one QoS flow is mapped onto only one DRB at a time in the UL",
   clause 4.2.1). Many flows may share a DRB.
 * A sidelink entity (clauses 5.2.3, 5.2.4, 5.5) is the same machine built with
-  `sidelink := true`: the "PC5 QoS flow" is a `QFI` (PQFI), the SL-DRB is a
+  a sidelink `Mode`: the "PC5 QoS flow" is a `QFI` (PQFI), the SL-DRB is a
   `DrbId`, the SL SDAP data PDU header has the same bits as the UL header
   (`SlHeader.encode_eq`), the header presence of an SL-DRB is its `headerUL`
   flag, and there is no reflective mapping and no RQI.
@@ -38,6 +38,29 @@ layer and indications to NAS.
 namespace FiveGLean.TS37324
 
 open FiveGLean.Core FiveGLean.Core.Bytes
+
+/-- The kind of entity: Uu, or NR sidelink with the cast type of its Destination Layer-2 ID. -/
+inductive Mode where
+  /-- An SDAP entity of a PDU session on Uu. -/
+  | uu
+  /-- NR sidelink, unicast. -/
+  | slUnicast
+  /-- NR sidelink, groupcast. -/
+  | slGroupcast
+  /-- NR sidelink, broadcast. -/
+  | slBroadcast
+  deriving DecidableEq, Repr
+
+/-- The entity is an NR sidelink entity. -/
+def Mode.sidelink : Mode → Bool
+  | .uu => false
+  | _ => true
+
+/-- End-marker control PDUs are constructed on Uu (clause 5.3.1) and for unicast of NR sidelink
+communication only (clause 5.5.1). -/
+def Mode.endMarker : Mode → Bool
+  | .uu | .slUnicast => true
+  | .slGroupcast | .slBroadcast => false
 
 /-- The stored UL QoS flow to DRB mapping rules (clause 5.3). -/
 abbrev Rules := QFI → Option DrbId
@@ -150,6 +173,18 @@ def State.mapRule (s : State) (est : Bool) (q : QFI) (d : DrbId) : State × List
     | none => []
   (s.putRule q d, o1 ++ o2)
 
+/-- `mapRule` where the end-marker control PDUs are constructed only if the mode allows them
+(clause 5.5.1: "for unicast of NR sidelink communication"). -/
+@[req "REQ-37324-5.5.1-002" "REQ-37324-5.5.1-003" "REQ-37324-5.5.1-004" "REQ-37324-5.5.1-005"
+  "REQ-37324-5.5.1-006" "REQ-37324-5.5.1-007"]
+def State.mapRuleM (m : Mode) (s : State) (est : Bool) (q : QFI) (d : DrbId) :
+    State × List Output :=
+  let r := s.mapRule est q d
+  (r.1, if m.endMarker then r.2 else [])
+
+theorem State.mapRuleM_fst (m : Mode) (s : State) (est : Bool) (q : QFI) (d : DrbId) :
+    (s.mapRuleM m est q d).1 = (s.mapRule est q d).1 := rfl
+
 /-- The default DRB after RRC configured DRB `c.drb` with the flag `defaultDRB` `c.defaultDRB`. -/
 def State.updateDefault (s : State) (c : SdapConfig) : State :=
   if c.defaultDRB then { s with defaultDrb := some c.drb }
@@ -160,13 +195,13 @@ def State.updateDefault (s : State) (c : SdapConfig) : State :=
 add the mapping rules. -/
 @[req "REQ-37324-5.3.1-001" "REQ-37324-5.3.1-009" "REQ-37324-5.3.1-010"
   "REQ-37324-5.5.1-001" "REQ-37324-5.5.1-009" "REQ-37324-5.5.1-010"]
-def State.applyConfig (s : State) (est : Bool) (c : SdapConfig) : State × List Output :=
+def State.applyConfig (m : Mode) (s : State) (est : Bool) (c : SdapConfig) : State × List Output :=
   let s1 := s.setDrb c.info
   let s2 := s1.updateDefault c
   let s3 := c.mappedQoSFlowsToRelease.foldl State.dropRule s2
   c.mappedQoSFlowsToAdd.foldl
     (fun (p : State × List Output) q =>
-      let r := p.1.mapRule est q c.drb
+      let r := p.1.mapRuleM m est q c.drb
       (r.1, p.2 ++ r.2)) (s3, [])
 
 /-- Clause 5.3.3 (and 5.5.2): remove the DRB and all its mappings. -/
@@ -204,11 +239,11 @@ def State.stepUl (s : State) (q : QFI) (sdu : Bytes) : State × List Output :=
   "REQ-37324-5.3.2-001" "REQ-37324-5.3.2-002" "REQ-37324-5.4-001" "REQ-37324-5.4-002"
   "REQ-37324-5.2.4-001" "REQ-37324-5.2.4-002" "REQ-37324-5.2.4-003" "REQ-37324-5.2.4-004"
   "REQ-37324-6.3.6-001" "REQ-37324-6.3.7-001"]
-def State.stepDl (sidelink : Bool) (s : State) (d : DrbId) (pdu : Bytes) : State × List Output :=
+def State.stepDl (m : Mode) (s : State) (d : DrbId) (pdu : Bytes) : State × List Output :=
   match s.findDrb d with
   | none => (s, [])
   | some info =>
-    if sidelink then
+    if m.sidelink then
       if info.headerUL then
         match SlHeader.decode pdu with
         | .ok (h, sdu) => (s, [.dlSdu (some h.pqfi) sdu])
@@ -217,7 +252,7 @@ def State.stepDl (sidelink : Bool) (s : State) (d : DrbId) (pdu : Bytes) : State
     else if info.headerDL then
       match DlHeader.decode pdu with
       | .ok (h, sdu) =>
-        let r := if h.rdi then s.mapRule true h.qfi d else (s, [])
+        let r := if h.rdi then s.mapRuleM m true h.qfi d else (s, [])
         let nas : List Output := if h.rqi then [.nasRqi h.qfi] else []
         (r.1, r.2 ++ nas ++ [.dlSdu (some h.qfi) sdu])
       | .error _ => (s, [])
@@ -225,32 +260,38 @@ def State.stepDl (sidelink : Bool) (s : State) (d : DrbId) (pdu : Bytes) : State
 
 /-! ## The entity as a machine -/
 
-/-- One step of the entity (`sidelink` selects the NR sidelink variant). -/
+/-- One step of the entity (`m` selects Uu or the NR sidelink variant and its cast type). -/
 -- see AMB-9401, AMB-9402, AMB-9403
 @[req "REQ-37324-5.1.1-001" "REQ-37324-5.1.1-002" "REQ-37324-5.1.1-003"
   "REQ-37324-5.1.1-004" "REQ-37324-5.1.1-005" "REQ-37324-5.1.1-006"
   "REQ-37324-5.1.2-001" "REQ-37324-5.1.2-002" "REQ-37324-5.1.2-003" "REQ-37324-5.1.2-004"]
-def step (sidelink : Bool) (s : State) : Input → State × List Output
+def step (m : Mode) (s : State) : Input → State × List Output
   | .establish cfgs =>
     let r := cfgs.foldl
       (fun (p : State × List Output) c =>
-        let r := p.1.applyConfig false c
+        let r := p.1.applyConfig m false c
         (r.1, p.2 ++ r.2)) ({ State.init with established := true }, [])
     r
   | .release => (State.init, [])
-  | .configure c => if s.established then s.applyConfig true c else (s, [])
+  | .configure c => if s.established then s.applyConfig m true c else (s, [])
   | .releaseDrb d => if s.established then (s.releaseDrb d, []) else (s, [])
   | .ulSdu q sdu => if s.established then s.stepUl q sdu else (s, [])
-  | .dlPdu d pdu => if s.established then s.stepDl sidelink d pdu else (s, [])
+  | .dlPdu d pdu => if s.established then s.stepDl m d pdu else (s, [])
   | .dlPduMrb pdu => if s.established then (s, [.dlSdu none pdu]) else (s, [])
 
 /-- The SDAP entity of a PDU session (or, with `sidelink`, of a Destination Layer-2 ID and
 cast type). -/
-def machine (sidelink : Bool := false) : Machine State Input Output :=
-  ⟨State.init, step sidelink⟩
+def machine (m : Mode := .uu) : Machine State Input Output :=
+  ⟨State.init, step m⟩
 
 /-- The SL header and the UL header have the same bits. -/
 theorem SlHeader.encode_eq (q : QFI) : SlHeader.encode ⟨q⟩ = UlHeader.encode ⟨q⟩ := rfl
+
+/-- Clause 5.5.1: groupcast and broadcast entities never construct end-marker control PDUs
+when a mapping rule is configured. -/
+theorem mapRuleM_no_endMarker (m : Mode) (hm : m.endMarker = false) (s : State) (est : Bool)
+    (q : QFI) (d : DrbId) : (s.mapRuleM m est q d).2 = [] := by
+  simp [State.mapRuleM, hm]
 
 /-! ## Several entities in a UE (clause 4.2.2) -/
 
@@ -260,17 +301,17 @@ abbrev UeState := Nat → State
 
 /-- One entity gets each input; the others are untouched. -/
 @[req "REQ-37324-4.2.2-001"]
-def ueMachine (sidelink : Bool := false) : Machine UeState (Nat × Input) (Nat × Output) where
+def ueMachine (m : Mode := .uu) : Machine UeState (Nat × Input) (Nat × Output) where
   init := fun _ => State.init
   step u i :=
-    let r := step sidelink (u i.1) i.2
+    let r := step m (u i.1) i.2
     (fun n => if n = i.1 then r.1 else u n, r.2.map (i.1, ·))
 
-theorem ueMachine_other (sl : Bool) (u : UeState) (i : Nat × Input) (n : Nat) (h : n ≠ i.1) :
+theorem ueMachine_other (sl : Mode) (u : UeState) (i : Nat × Input) (n : Nat) (h : n ≠ i.1) :
     ((ueMachine sl).step u i).1 n = u n := by
   simp [ueMachine, h]
 
-theorem ueMachine_same (sl : Bool) (u : UeState) (i : Nat × Input) :
+theorem ueMachine_same (sl : Mode) (u : UeState) (i : Nat × Input) :
     ((ueMachine sl).step u i).1 i.1 = (step sl (u i.1) i.2).1 := by
   simp [ueMachine]
 
@@ -278,7 +319,7 @@ theorem ueMachine_same (sl : Bool) (u : UeState) (i : Nat × Input) :
 
 section Theorems
 
-variable {sl : Bool} {s : State}
+variable {sl : Mode} {s : State}
 
 /-- Every UL SDU of an established entity produces exactly one output and leaves the
 state unchanged. -/
@@ -388,8 +429,8 @@ header, RDI = 1 and QFI `q` received on DRB `d` stores `q ↦ d` for the UL. -/
 theorem dl_rdi_stores_rule (h : s.established = true) (d : DrbId) (info : DrbInfo)
     (hi : s.findDrb d = some info) (hh : info.headerDL = true) (pdu : Bytes) (hdr : DlHeader)
     (sdu : Bytes) (hd : DlHeader.decode pdu = .ok (hdr, sdu)) (hrdi : hdr.rdi = true) :
-    (step false s (.dlPdu d pdu)).1.rules hdr.qfi = some d := by
-  simp only [step, h, ite_true, State.stepDl, hi, hh, hd, hrdi]
+    (step .uu s (.dlPdu d pdu)).1.rules hdr.qfi = some d := by
+  simp only [step, h, ite_true, State.stepDl, State.mapRuleM, Mode.sidelink, Mode.endMarker, hi, hh, hd, hrdi]
   simp [(mapRule_rules s true hdr.qfi d).1]
 
 /-- The same, in terms of the target: right after such a PDU, every UL SDU of the flow is
@@ -397,22 +438,22 @@ mapped to `d`. -/
 theorem dl_rdi_ul_follows (h : s.established = true) (d : DrbId) (info : DrbInfo)
     (hi : s.findDrb d = some info) (hh : info.headerDL = true) (pdu : Bytes) (hdr : DlHeader)
     (sdu : Bytes) (hd : DlHeader.decode pdu = .ok (hdr, sdu)) (hrdi : hdr.rdi = true) :
-    ((step false s (.dlPdu d pdu)).1).target hdr.qfi = some d := by
+    ((step .uu s (.dlPdu d pdu)).1).target hdr.qfi = some d := by
   simp [State.target, dl_rdi_stores_rule h d info hi hh pdu hdr sdu hd hrdi]
 
 /-- With RDI = 0 the rules are untouched. -/
 theorem dl_no_rdi_keeps_rules (h : s.established = true) (d : DrbId) (info : DrbInfo)
     (hi : s.findDrb d = some info) (hh : info.headerDL = true) (pdu : Bytes) (hdr : DlHeader)
     (sdu : Bytes) (hd : DlHeader.decode pdu = .ok (hdr, sdu)) (hrdi : hdr.rdi = false) :
-    (step false s (.dlPdu d pdu)).1 = s := by
-  simp [step, h, State.stepDl, hi, hh, hd, hrdi]
+    (step .uu s (.dlPdu d pdu)).1 = s := by
+  simp [step, h, State.stepDl, State.mapRuleM, Mode.sidelink, Mode.endMarker, hi, hh, hd, hrdi]
 
 /-- Clause 5.4: RQI = 1 informs NAS of the RQI and QFI. -/
 theorem dl_rqi_informs_nas (h : s.established = true) (d : DrbId) (info : DrbInfo)
     (hi : s.findDrb d = some info) (hh : info.headerDL = true) (pdu : Bytes) (hdr : DlHeader)
     (sdu : Bytes) (hd : DlHeader.decode pdu = .ok (hdr, sdu)) (hrqi : hdr.rqi = true) :
-    Output.nasRqi hdr.qfi ∈ (step false s (.dlPdu d pdu)).2 := by
-  simp only [step, h, ite_true, State.stepDl, hi, hh, hd, hrqi]
+    Output.nasRqi hdr.qfi ∈ (step .uu s (.dlPdu d pdu)).2 := by
+  simp only [step, h, ite_true, State.stepDl, State.mapRuleM, Mode.sidelink, hi, hh, hd, hrqi]
   cases hrdi : hdr.rdi <;> simp
 
 /-- Clause 5.2.2: the SDU delivered to the upper layer is the rest of the PDU after the
@@ -420,15 +461,15 @@ header (always the last output). -/
 theorem dl_delivers_sdu (h : s.established = true) (d : DrbId) (info : DrbInfo)
     (hi : s.findDrb d = some info) (hh : info.headerDL = true) (pdu : Bytes) (hdr : DlHeader)
     (sdu : Bytes) (hd : DlHeader.decode pdu = .ok (hdr, sdu)) :
-    Output.dlSdu (some hdr.qfi) sdu ∈ (step false s (.dlPdu d pdu)).2 := by
-  simp only [step, h, ite_true, State.stepDl, hi, hh, hd]
+    Output.dlSdu (some hdr.qfi) sdu ∈ (step .uu s (.dlPdu d pdu)).2 := by
+  simp only [step, h, ite_true, State.stepDl, State.mapRuleM, Mode.sidelink, hi, hh, hd]
   cases hrdi : hdr.rdi <;> cases hrqi : hdr.rqi <;> simp
 
 /-- Without DL header the whole PDU is the SDU. -/
 theorem dl_noHeader_delivers (h : s.established = true) (d : DrbId) (info : DrbInfo)
     (hi : s.findDrb d = some info) (hh : info.headerDL = false) (pdu : Bytes) :
-    (step false s (.dlPdu d pdu)) = (s, [.dlSdu none pdu]) := by
-  simp [step, h, State.stepDl, hi, hh]
+    (step .uu s (.dlPdu d pdu)) = (s, [.dlSdu none pdu]) := by
+  simp [step, h, State.stepDl, Mode.sidelink, hi, hh]
 
 /-- Clause 4.2.1: several QoS flows (or PC5 QoS flows) may be mapped onto one DRB (or SL-DRB). -/
 @[req "REQ-37324-4.2.1-002" "REQ-37324-4.2.1-004"]
@@ -499,8 +540,8 @@ theorem foldl_dropRule_frame (l : List QFI) (b : State) :
   | nil => simp
   | cons x xs ih => simp only [List.foldl_cons]; rw [(ih _).1, (ih _).2.1, (ih _).2.2]; simp [State.dropRule]
 
-theorem State.Wf.applyConfig {s : State} (hw : s.Wf) (est : Bool) (c : SdapConfig) :
-    (s.applyConfig est c).1.Wf := by
+theorem State.Wf.applyConfig {s : State} (hw : s.Wf) (m : Mode) (est : Bool) (c : SdapConfig) :
+    (s.applyConfig m est c).1.Wf := by
   obtain ⟨h1, h2⟩ := hw
   have w1 : (s.setDrb c.info).Wf :=
     ⟨fun q d h => State.cfgd_setDrb _ (h1 q d h), fun d h => State.cfgd_setDrb _ (h2 d h)⟩
@@ -525,12 +566,12 @@ theorem State.Wf.applyConfig {s : State} (hw : s.Wf) (est : Bool) (c : SdapConfi
   unfold State.applyConfig
   exact (foldl_preserve (fun p : State × List Output => p.1.Wf ∧ p.1.Cfgd c.drb)
     (fun (p : State × List Output) q =>
-      let r := p.1.mapRule est q c.drb
+      let r := p.1.mapRuleM m est q c.drb
       (r.1, p.2 ++ r.2)) c.mappedQoSFlowsToAdd _ ⟨w3, hc3⟩
     (fun b a hb _ => by
-      refine ⟨hb.1.mapRule hb.2 est a, ?_⟩
+      refine ⟨(State.mapRuleM_fst m _ est a c.drb) ▸ hb.1.mapRule hb.2 est a, ?_⟩
       obtain ⟨i, hi, e⟩ := hb.2
-      exact ⟨i, by rw [(mapRule_frame b.1 est a c.drb).1]; exact hi, e⟩)).1
+      exact ⟨i, by rw [State.mapRuleM_fst, (mapRule_frame b.1 est a c.drb).1]; exact hi, e⟩)).1
 
 theorem State.Wf.releaseDrb {s : State} (hw : s.Wf) (d : DrbId) : (s.releaseDrb d).Wf := by
   obtain ⟨h1, h2⟩ := hw
@@ -558,11 +599,11 @@ theorem step_wf (s : State) (hw : s.Wf) (i : Input) : (step sl s i).1.Wf := by
   | establish cfgs =>
     exact (foldl_preserve (fun p : State × List Output => p.1.Wf)
       (fun (p : State × List Output) c =>
-        let r := p.1.applyConfig false c
+        let r := p.1.applyConfig sl false c
         (r.1, p.2 ++ r.2)) cfgs _ State.Wf.init
-      (fun b a hb _ => hb.applyConfig false a))
+      (fun b a hb _ => hb.applyConfig sl false a))
   | release => exact State.Wf.init
-  | configure c => simp only [step]; split; exact hw.applyConfig true c; exact hw
+  | configure c => simp only [step]; split; exact hw.applyConfig sl true c; exact hw
   | releaseDrb d => simp only [step]; split; exact hw.releaseDrb d; exact hw
   | ulSdu q sdu =>
     simp only [step]; split
@@ -586,7 +627,7 @@ theorem step_wf (s : State) (hw : s.Wf) (i : Input) : (step sl s i).1.Wf := by
         · split
           · split
             · simp only; split
-              · exact hw.mapRule hcf true _
+              · rw [State.mapRuleM_fst]; exact hw.mapRule hcf true _
               · exact hw
             · exact hw
           · exact hw
@@ -594,7 +635,7 @@ theorem step_wf (s : State) (hw : s.Wf) (i : Input) : (step sl s i).1.Wf := by
   | dlPduMrb pdu => simp only [step]; split <;> exact hw
 
 /-- Well-formedness holds in every reachable state. -/
-theorem machine_wf (sl : Bool) : (machine sl).Stable State.Wf := fun s i hw => step_wf s hw i
+theorem machine_wf (sl : Mode) : (machine sl).Stable State.Wf := fun s i hw => step_wf s hw i
 
 /-! ### Establishment and release -/
 
@@ -611,7 +652,7 @@ theorem establish_established (s : State) (cfgs : List SdapConfig) :
   · rw [(foldl_dropRule_frame _ _).2.1, (State.updateDefault_frame _ _).2.2]; exact hb
   · intro b' a' hb' _
     simp only
-    rw [(mapRule_frame b'.1 _ a' _).2.2]; exact hb'
+    rw [State.mapRuleM_fst, (mapRule_frame b'.1 _ a' _).2.2]; exact hb'
 
 /-- Clause 5.1.2: release removes the entity and everything it stored. -/
 theorem release_init (s : State) : (step sl s .release) = (State.init, []) := rfl

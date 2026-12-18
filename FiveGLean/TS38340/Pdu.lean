@@ -191,7 +191,7 @@ def ControlPdu.type : ControlPdu → PduType
   | .bhRlfRecovery => .bhRlfRecovery
 
 /-- Octet 1 of a control PDU: D/C = 0, the PDU type, R = 0 (clauses 6.3.5 to 6.3.7). -/
-def ControlPdu.octet1 (t : PduType) : UInt8 := octet (t.code * 16)
+def ControlPdu.octet1 (t : PduType) : UInt8 := octet (t.code * 8)
 
 /-- Entry of the flow control feedback per BH RLC channel: 5 octets. -/
 def FcChannelEntry.encode (e : FcChannelEntry) : Bytes := beEncode 2 e.chan.val ++ beEncode 3 e.buf.val
@@ -290,7 +290,7 @@ def ControlPdu.decode (bs : Bytes) : Except DecodeError ControlPdu :=
   | [] => .error (.truncated 1 0)
   | b :: body =>
     if field b 8 1 ≠ 0 then .error (.invalid "BAP control PDU: D/C is 1") else
-    match PduType.ofCode? (field b 5 4) with
+    match PduType.ofCode? (field b 4 4) with
     | none => .error (.invalid "BAP control PDU: reserved PDU type")
     | some .fcPerChannel =>
       (manyFuel FcChannelEntry.decode body.length body).map fun p => .fcPerChannel p.1
@@ -304,8 +304,8 @@ def ControlPdu.decode (bs : Bytes) : Except DecodeError ControlPdu :=
       else .error (.invalid "BAP control PDU: unexpected body")
 
 theorem field_octet1 (t : PduType) :
-    field (ControlPdu.octet1 t) 8 1 = 0 ∧ field (ControlPdu.octet1 t) 5 4 = t.code := by
-  have h : (ControlPdu.octet1 t).toNat = t.code * 16 := toNat_octet (by have := t.code_lt; omega)
+    field (ControlPdu.octet1 t) 8 1 = 0 ∧ field (ControlPdu.octet1 t) 4 4 = t.code := by
+  have h : (ControlPdu.octet1 t).toNat = t.code * 8 := toNat_octet (by have := t.code_lt; omega)
   simp only [field, h]
   have := t.code_lt
   constructor <;> simp only [Nat.reducePow, Nat.reduceSub] <;> omega
@@ -349,8 +349,8 @@ theorem ControlPdu.decode_encode (c : ControlPdu) : ControlPdu.decode c.encode =
 
 /-- The decoder never accepts a reserved PDU type. -/
 theorem ControlPdu.decode_reserved (b : UInt8) (body : Bytes) (h : field b 8 1 = 0)
-    (hr : 6 ≤ field b 5 4) : ∃ e, ControlPdu.decode (b :: body) = .error e := by
-  have : PduType.ofCode? (field b 5 4) = none := by
+    (hr : 6 ≤ field b 4 4) : ∃ e, ControlPdu.decode (b :: body) = .error e := by
+  have : PduType.ofCode? (field b 4 4) = none := by
     unfold PduType.ofCode?
     split <;> simp_all <;> omega
   simp [ControlPdu.decode, h, this]

@@ -1,0 +1,625 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38340",
+ "raw_files": [
+  "raw/38/38340/5.2.1.2.1.md",
+  "raw/38/38340/5.2.1.2.2.md",
+  "raw/38/38340/5.3.1.2.md",
+  "raw/38/38340/5.4.1.md",
+  "raw/38/38340/5.5.md",
+  "raw/38/38340/6.3.1.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38340-4.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-4.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-4.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-4.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.1.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.2.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.4.3-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.1.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.3.1.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.4.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-5.5-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F2",
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-5.5-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-6.3.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-6.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-6.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-6.3.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38340-6.3.1-001",
+    "REQ-38340-5.5-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/6.3.1.md",
+    "text": "the left most bit string is the first and most significant and the right most bit is the last and least significant bit."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Pdu.lean",
+    "declaration": "FiveGLean.TS38340.ControlPdu.octet1",
+    "excerpt": "octet (t.code * 16)  /  field b 5 4"
+   },
+   "explanation": "The 4-bit PDU type follows the 1-bit D/C field (6.3.6, 6.3.7), so it occupies bits 7..4 (code*8, field b 4 4). The code puts it in bits 8..5 (code*16, field b 5 4), overlapping D/C, so control PDUs are mis-encoded and mis-decoded on the wire; the model's own header comment states D/C | type(4) | R R R. The figure is not in RAW, hence medium confidence.",
+   "severity_rationale": "Control PDU first octet would not interoperate."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38340-5.5-001",
+    "REQ-38340-5.5-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/5.5.md",
+    "text": "When a BAP Data PDU contains a BAP address which is not included in the applied entries of BH Routing Configuration during Routing operation in accordance with clause 5.2.1.3"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Routing.lean",
+    "declaration": "FiveGLean.TS38340.route",
+    "excerpt": "routeDest ... lk.avail e.nextHop e.rid ... | none => if cfg.isMt && cfg.reroutingEnable then routeReroute ch cfg lk else none  (txPacket: | none => [.discard .noRoute])"
+   },
+   "explanation": "Discard is specified only when the BAP address is in no applied entry. route also returns none when an entry exists but its egress link is in BH RLF, reported down, or congested, and txPacket then discards the PDU with noRoute. The text does not require discarding in that case.",
+   "severity_rationale": "Error-path behaviour differs for PDUs routable once a link recovers."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38340-5.2.1.2.2-002",
+    "REQ-38340-5.2.1.2.2-005",
+    "REQ-38340-5.2.1.4.3-002",
+    "REQ-38340-5.2.1.4.3-006"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/5.2.1.2.2.md",
+    "text": "including an IPv4 address or IPv6 address or an IPv6 address prefix,"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Routing.lean",
+    "declaration": "FiveGLean.TS38340.DlMatch.matches",
+    "excerpt": "m.dstIp == ip.dstIp"
+   },
+   "explanation": "The configured destination may be an IPv6 address prefix, but matching is exact equality on an abstract number, so prefix entries never match addresses within the prefix.",
+   "severity_rationale": "Downlink routing/channel selection fails for prefix entries."
+  },
+  {
+   "id": "F4",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38340-5.2.1.2.1-002",
+    "REQ-38340-5.2.1.3-002",
+    "REQ-38340-5.2.1.4.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/5.2.1.2.1.md",
+    "text": "select the BAP address and the BAP path identity as configured by *defaultUL-BAP-RoutingID* in TS 38.331 \\[3\\] for non-F1-U packets;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Routing.lean",
+    "declaration": "FiveGLean.TS38340.ridUl",
+    "excerpt": "if cfg.ulRidReconfigured = false then cfg.defaultUlRid.map fun r => (r, false)"
+   },
+   "explanation": "The default routing ID, default link and default channel are applied to every upstream SDU kind including F1-U (UlTraffic.f1u), while the text qualifies them with 'for non-F1-U packets'. The condition bullet itself does not distinguish kinds (ambiguity).",
+   "severity_rationale": "Narrow case; text ambiguous."
+  },
+  {
+   "id": "F5",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38340-5.4.1-001",
+    "REQ-38340-5.4.1-002",
+    "REQ-38340-5.4.1-003",
+    "REQ-38340-5.4.1-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/5.4.1.md",
+    "text": "construct a BAP Control PDU for BH RLF indication in accordance with clause 6.2.3.3;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Pdu.lean",
+    "declaration": "FiveGLean.TS38340.step",
+    "excerpt": "| .mtRlfRecoveryFailure => ... submitControl ch s.cfg l .bhRlfIndication  (same for .mtRlfAll)"
+   },
+   "explanation": "Both indications are 'may' but the step function always constructs and submits them whenever the event occurs, with no way not to send.",
+   "severity_rationale": "Forces an optional ('may') item."
+  },
+  {
+   "id": "F6",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38340-5.3.1.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/5.3.1.2.md",
+    "text": "consider the BH link as congested for this BAP routing ID (for routing defined in accordance with clause 5.2.1.3)."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Pdu.lean",
+    "declaration": "FiveGLean.TS38340.rx",
+    "excerpt": "State.setIn acc (link, e.rid) (decide (e.buf.val < s.cfg.bufThreshold))"
+   },
+   "explanation": "A feedback with buffer size not below the threshold removes the congested mark; the text only says to mark congestion when below the threshold and defines no clearing.",
+   "severity_rationale": "Unspecified behaviour on an optional ('may') path."
+  },
+  {
+   "id": "F7",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38340-5.5-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38340/5.5.md",
+    "text": "when a BAP Control PDU that contains reserved or invalid values is received, the BAP entity shall:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38340/Pdu.lean",
+    "declaration": "FiveGLean.TS38340.ControlPdu.decode",
+    "excerpt": "else .error (.invalid \"BAP control PDU: unexpected body\")"
+   },
+   "explanation": "Control PDUs without a defined body but with extra octets, and per-entry trailing partial octets, are treated as invalid and discarded; RAW defines no such invalid-value rule.",
+   "severity_rationale": "Rare malformed-PDU error path."
+  }
+ ],
+ "summary": {
+  "requirements_total": 83,
+  "faithful": 68,
+  "divergent": 15,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 3,
+   "low": 3
+  }
+ }
+}

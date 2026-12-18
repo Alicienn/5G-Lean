@@ -56,10 +56,10 @@ open FiveGLean.Core
 def cfgDefault : SdapConfig := ⟨1, true, true, true, [], []⟩
 def cfgDrb2 : SdapConfig := ⟨2, false, true, false, [5, 6], []⟩
 
-def run (sl : Bool) (is : List Input) : State × List Output :=
+def run (sl : Mode) (is : List Input) : State × List Output :=
   (machine sl).run (machine sl).init is
 
-def outs (is : List Input) : List Output := (run false is).2
+def outs (is : List Input) : List Output := (run .uu is).2
 
 -- Establishment sends no PDU; UL SDU of a mapped flow goes to DRB 2, without header.
 #guard outs [.establish [cfgDefault, cfgDrb2], .ulSdu 5 [0xAA]] = [.ulPdu 2 [0xAA]]
@@ -107,18 +107,30 @@ def outs (is : List Input) : List Output := (run false is).2
 #guard outs [.establish [cfgDefault], .release, .ulSdu 5 [0xAA]] = []
 
 -- Sidelink: SL-DRB with SDAP header, no reflective mapping.
-#guard (run true [.establish [⟨1, true, true, true, [3], []⟩], .ulSdu 3 [9], .dlPdu 1 [0x83, 4]]).2 =
+#guard (run .slUnicast [.establish [⟨1, true, true, true, [3], []⟩], .ulSdu 3 [9], .dlPdu 1 [0x83, 4]]).2 =
   [.ulPdu 1 [0x83, 9], .dlSdu (some 3) [4]]
 
+-- F1: end-marker control PDUs only for unicast of NR sidelink communication (clause 5.5.1).
+-- A second rule for PC5 QoS flow 3 moves it from SL-DRB 1 (header) to SL-DRB 2; a rule for a
+-- new flow 4 with a default SL-DRB would also trigger one.
+def slA : SdapConfig := ⟨1, true, true, true, [3], []⟩
+def slB : SdapConfig := ⟨2, false, true, true, [3, 4], []⟩
+#guard (run .slUnicast [.establish [slA], .configure slB]).2 = [.ulPdu 1 [0x03], .ulPdu 1 [0x04]]
+#guard (run .slGroupcast [.establish [slA], .configure slB]).2 = []
+#guard (run .slBroadcast [.establish [slA], .configure slB]).2 = []
+-- the rules are still stored without the end-marker
+#guard (run .slGroupcast [.establish [slA], .configure slB]).1.rules 3 = some 2
+#guard (run .uu [.establish [slA], .configure slB]).2 = [.ulPdu 1 [0x03], .ulPdu 1 [0x04]]
+
 -- Two entities in one UE are independent.
-#guard ((ueMachine false).run (ueMachine false).init
+#guard ((ueMachine .uu).run (ueMachine .uu).init
   [(1, .establish [cfgDefault]), (2, .establish [cfgDrb2]), (2, .ulSdu 5 [1]), (1, .ulSdu 5 [2])]).2 =
   [(2, .ulPdu 2 [1]), (1, .ulPdu 1 [0x85, 2])]
 
 -- Replay of an observed trace.
-#guard ((machine false).replay (machine false).init
+#guard ((machine .uu).replay (machine .uu).init
   [(.establish [cfgDefault], []), (.ulSdu 9 [1], [.ulPdu 1 [0x89, 1]])]).isSome
-#guard ((machine false).replay (machine false).init
+#guard ((machine .uu).replay (machine .uu).init
   [(.establish [cfgDefault], []), (.ulSdu 9 [1], [.ulPdu 1 [1]])]).isNone
 
 end FiveGLean.TS37324.Tests

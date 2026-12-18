@@ -24,25 +24,25 @@ open FiveGLean.Core
 #guard (DataHeader.decode [0x00, 0x04, 0x02]).toBool = false
 #guard (DataHeader.decode [0x80, 0x04]).toBool = false
 
-#guard ControlPdu.fcPolling.encode = [0x20]
-#guard ControlPdu.bhRlfIndication.encode = [0x30]
-#guard ControlPdu.bhRlfDetection.encode = [0x40]
-#guard ControlPdu.bhRlfRecovery.encode = [0x50]
+#guard ControlPdu.fcPolling.encode = [0x10]
+#guard ControlPdu.bhRlfIndication.encode = [0x18]
+#guard ControlPdu.bhRlfDetection.encode = [0x20]
+#guard ControlPdu.bhRlfRecovery.encode = [0x28]
 #guard (ControlPdu.fcPerChannel []).encode = [0x00]
 #guard (ControlPdu.fcPerChannel [⟨0x0102, 0x030405⟩]).encode = [0x00, 1, 2, 3, 4, 5]
-#guard (ControlPdu.fcPerRoutingId [⟨⟨3, 4⟩, 0x010203⟩]).encode = [0x10, 0x00, 0xC0, 0x40, 1, 2, 3]
+#guard (ControlPdu.fcPerRoutingId [⟨⟨3, 4⟩, 0x010203⟩]).encode = [0x08, 0x00, 0xC0, 0x40, 1, 2, 3]
 #guard ControlPdu.decode [0x00, 1, 2, 3, 4, 5, 0, 9, 0, 0, 1] =
   .ok (.fcPerChannel [⟨0x0102, 0x030405⟩, ⟨9, 1⟩])
-#guard ControlPdu.decode [0x10, 0x00, 0xC0, 0x4F, 1, 2, 3] =
+#guard ControlPdu.decode [0x08, 0x00, 0xC0, 0x4F, 1, 2, 3] =
   .ok (.fcPerRoutingId [⟨⟨3, 4⟩, 0x010203⟩])
 -- reserved PDU types, wrong D/C, partial entry, body on a body-less PDU
-#guard (ControlPdu.decode [0x60]).toBool = false
-#guard (ControlPdu.decode [0xF0]).toBool = false
+#guard (ControlPdu.decode [0x30]).toBool = false
+#guard (ControlPdu.decode [0x78]).toBool = false
 #guard (ControlPdu.decode [0x80]).toBool = false
 #guard (ControlPdu.decode [0x00, 1, 2, 3]).toBool = false
-#guard (ControlPdu.decode [0x20, 0]).toBool = false
+#guard (ControlPdu.decode [0x10, 0]).toBool = false
 #guard (ControlPdu.decode []).toBool = false
-#guard BapPdu.decode [0x20] = .ok (.control .fcPolling)
+#guard BapPdu.decode [0x10] = .ok (.control .fcPolling)
 #guard BapPdu.decode [0x80, 0x04, 0x02, 7] = .ok (.data ⟨1, 2⟩ [7])
 
 -- round trips over a sample of headers and entries
@@ -83,6 +83,8 @@ def duCfg : Config where
   duLinks := [5, 6]
   bufThreshold := 100
   actOnFeedback := true
+  sendRlfIndication := true
+  sendRlfDetection := true
 
 def src : FcSource := fun _ => ([⟨ci 100, 50⟩], [⟨r 10 1, 70⟩])
 
@@ -114,19 +116,19 @@ def final (cfg : Config) (is : List Input) : State := ((mk cfg).run (mk cfg).ini
 #guard runs duCfg [.rxPdu 9 (ci 1) ((h 7 3).encode ++ [0xAB])] = []
 
 -- BH RLF detection indication from link 5 makes it unavailable: (10,1) goes to the other entry
-#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x40], .fromCollocated 9 (ci 2) (h 10 1) [1]] =
+#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x20], .fromCollocated 9 (ci 2) (h 10 1) [1]] =
   [.toLower 6 (ci 200) ((h 10 1).encode ++ [1])]
 -- ... and recovery makes it available again
-#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x40], .rxPdu 5 (ci 1) [0x50],
+#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x20], .rxPdu 5 (ci 1) [0x28],
     .fromCollocated 9 (ci 2) (h 10 1) [1]] =
   [.toLower 5 (ci 100) ((h 10 1).encode ++ [1])]
 -- own BH RLF on link 5
 #guard runs duCfg [.establish duCfg, .linkRlf 5 true, .fromCollocated 9 (ci 2) (h 10 1) [1]] =
   [.toLower 6 (ci 200) ((h 10 1).encode ++ [1])]
 -- BH RLF indication received: upper layers told
-#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x30]] = [.rlfIndicationUp 5]
+#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x18]] = [.rlfIndicationUp 5]
 -- reserved control PDU type: discarded
-#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x70]] = [.discard .invalid]
+#guard runs duCfg [.establish duCfg, .rxPdu 5 (ci 1) [0x38]] = [.discard .invalid]
 
 -- flow control feedback per routing ID marks congestion: buffer 70 < threshold 100
 #guard (final duCfg [.establish duCfg,
@@ -141,14 +143,14 @@ def final (cfg : Config) (is : List Input) : State := ((mk cfg).run (mk cfg).ini
     .rxPdu 5 (ci 1) (ControlPdu.fcPerRoutingId [⟨r 10 1, 500⟩]).encode]).links.congested = []
 
 -- DU / donor-DU sends polling on the configured control channel of link 5, any channel of 6
-#guard runs duCfg [.establish duCfg, .sendPolling 5] = [.toLower 5 (ci 150) [0x20]]
-#guard runs duCfg [.establish duCfg, .sendPolling 6] = [.toLower 6 (ci 200) [0x20]]
+#guard runs duCfg [.establish duCfg, .sendPolling 5] = [.toLower 5 (ci 150) [0x10]]
+#guard runs duCfg [.establish duCfg, .sendPolling 6] = [.toLower 6 (ci 200) [0x10]]
 -- BH RLF indications of the DU (clause 5.4.1)
 #guard runs duCfg [.establish duCfg, .mtRlfRecoveryFailure] =
-  [.toLower 5 (ci 150) [0x30], .toLower 6 (ci 200) [0x30]]
+  [.toLower 5 (ci 150) [0x18], .toLower 6 (ci 200) [0x18]]
 #guard runs duCfg [.establish duCfg, .mtRlfAll, .mtRlfRecovered] =
-  [.toLower 5 (ci 150) [0x40], .toLower 6 (ci 200) [0x40],
-   .toLower 5 (ci 150) [0x50], .toLower 6 (ci 200) [0x50]]
+  [.toLower 5 (ci 150) [0x20], .toLower 6 (ci 200) [0x20],
+   .toLower 5 (ci 150) [0x28], .toLower 6 (ci 200) [0x28]]
 -- recovery indication only on links where the detection was sent
 #guard runs duCfg [.establish duCfg, .mtRlfRecovered] = []
 
@@ -158,7 +160,7 @@ def mtCfg : Config :=
                routes := [⟨r 10 1, 5, false⟩, ⟨r 12 3, 6, false⟩] }
 
 -- polling received: feedback PDUs on the link
-#guard runs mtCfg [.establish mtCfg, .rxPdu 5 (ci 1) [0x20]] =
+#guard runs mtCfg [.establish mtCfg, .rxPdu 5 (ci 1) [0x10]] =
   [.toLower 5 (ci 150) (ControlPdu.fcPerChannel [⟨ci 100, 50⟩]).encode,
    .toLower 5 (ci 150) (ControlPdu.fcPerRoutingId [⟨r 10 1, 70⟩]).encode]
 #guard runs mtCfg [.establish mtCfg, .bufferTrigger 6] =
@@ -171,15 +173,47 @@ def mtCfg : Config :=
 #guard runs { mtCfg with reroutingEnable := false } [.establish mtCfg, .reconfigure { mtCfg with reroutingEnable := false },
     .fromCollocated 9 (ci 2) (h 99 1) [1]] = [.discard .noRoute]
 
+-- F1: the PDU type sits right after D/C (bits 7 to 4 of octet 1)
+#guard ControlPdu.octet1 .bhRlfRecovery = 0x28
+#guard (ControlPdu.decode [0x28]) = .ok .bhRlfRecovery
+#guard (ControlPdu.decode [0x50]).toBool = false  -- type 10 is reserved
+#guard (ControlPdu.decode [0x87]).toBool = false  -- D/C = 1 is not a control PDU
+-- F2: an entry exists for the address but its link is unavailable (BH RLF): not a 5.5 discard
+#guard runs duCfg [.establish duCfg, .linkRlf 6 true, .fromCollocated 9 (ci 2) (h 10 2) [1]] =
+  [.toLower 5 (ci 100) ((h 10 2).encode ++ [1])]
+#guard runs { duCfg with routes := [⟨r 10 1, 5, false⟩] }
+    [.establish duCfg, .reconfigure { duCfg with routes := [⟨r 10 1, 5, false⟩] },
+     .linkRlf 5 true, .fromCollocated 9 (ci 2) (h 10 1) [1]] = [.noEgressLink]
+#guard runs duCfg [.establish duCfg, .linkRlf 5 true, .linkRlf 6 true,
+    .fromCollocated 9 (ci 2) (h 99 1) [1]] = [.discard .noRoute]
+-- F5: the BH RLF indications are optional
+#guard runs { duCfg with sendRlfIndication := false, sendRlfDetection := false }
+    [.establish duCfg, .reconfigure { duCfg with sendRlfIndication := false, sendRlfDetection := false },
+     .mtRlfRecoveryFailure, .mtRlfAll, .mtRlfRecovered] = []
+#guard runs { duCfg with sendRlfDetection := false }
+    [.establish duCfg, .reconfigure { duCfg with sendRlfDetection := false },
+     .mtRlfRecoveryFailure, .mtRlfAll, .mtRlfRecovered] =
+  [.toLower 5 (ci 150) [0x18], .toLower 6 (ci 200) [0x18]]
+
 /-- An IAB-donor-DU: downstream SDUs routed by destination IP. -/
 def donorCfg : Config :=
-  { duCfg with dlRid := [⟨⟨77, none, none⟩, r 10 1⟩], dlCh := [⟨⟨77, none, some 5⟩, 5, ci 101⟩] }
+  { duCfg with dlRid := [⟨⟨77, none, none, none⟩, r 10 1⟩], dlCh := [⟨⟨77, none, some 5, none⟩, 5, ci 101⟩] }
 
 #guard runs donorCfg [.establish donorCfg, .sdu (.dl ⟨false, 77, 0, 5⟩) [0xEE]] =
   [.toLower 5 (ci 101) ((h 10 1).encode ++ [0xEE])]
 -- DSCP does not match the channel mapping entry: any channel of the link
 #guard runs donorCfg [.establish donorCfg, .sdu (.dl ⟨false, 77, 0, 6⟩) [0xEE]] =
   [.toLower 5 (ci 100) ((h 10 1).encode ++ [0xEE])]
+-- F3: IPv6 address prefix entry (2001:db8::/32) matches the addresses within it only
+def pfxCfg : Config :=
+  { donorCfg with dlRid := [⟨⟨0x20010DB8 * 2 ^ 96, none, none, some 32⟩, r 10 1⟩] }
+#guard runs pfxCfg [.establish pfxCfg, .sdu (.dl ⟨true, 0x20010DB8 * 2 ^ 96 + 12345, 0, 0⟩) [1]] =
+  [.toLower 5 (ci 100) ((h 10 1).encode ++ [1])]
+#guard runs pfxCfg [.establish pfxCfg, .sdu (.dl ⟨true, 0x20010DB9 * 2 ^ 96, 0, 0⟩) [1]] = [.noMapping]
+#guard (DlMatch.mk 0xAB00 none none (some 120)).matches ⟨true, 0xAB42, 0, 0⟩
+#guard !(DlMatch.mk 0xAB00 none none none).matches ⟨true, 0xAB42, 0, 0⟩
+-- a prefix length is ignored for IPv4
+#guard !(DlMatch.mk 0xAB00 none none (some 120)).matches ⟨false, 0xAB42, 0, 0⟩
 -- no mapping for the destination IP
 #guard runs donorCfg [.establish donorCfg, .sdu (.dl ⟨false, 78, 0, 6⟩) [0xEE]] = [.noMapping]
 

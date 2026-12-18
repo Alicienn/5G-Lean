@@ -1,0 +1,595 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS37324",
+ "raw_files": [
+  "raw/37/37324/4.2.1.md",
+  "raw/37/37324/4.2.2.md",
+  "raw/37/37324/5.1.1.md",
+  "raw/37/37324/5.1.2.md",
+  "raw/37/37324/5.2.1.md",
+  "raw/37/37324/5.2.2.md",
+  "raw/37/37324/5.2.3.md",
+  "raw/37/37324/5.2.4.md",
+  "raw/37/37324/5.3.1.md",
+  "raw/37/37324/5.3.2.md",
+  "raw/37/37324/5.3.3.md",
+  "raw/37/37324/5.4.md",
+  "raw/37/37324/5.5.1.md",
+  "raw/37/37324/5.5.2.md",
+  "raw/37/37324/6.2.1.md",
+  "raw/37/37324/6.3.1.md",
+  "raw/37/37324/6.3.5.md",
+  "raw/37/37324/6.3.6.md",
+  "raw/37/37324/6.3.7.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-37324-4.2.1-001",
+   "verdict": "not_judgeable",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.2-002",
+   "verdict": "not_judgeable",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.1.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.2-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.2.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.3-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.2.3-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.3-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.4-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.2.4-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.2.4-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.3.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.5.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-5.5.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-6.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-6.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-6.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-6.3.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-6.3.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-37324-5.5.1-002",
+    "REQ-37324-5.5.1-003",
+    "REQ-37324-5.5.1-004",
+    "REQ-37324-5.5.1-005",
+    "REQ-37324-5.5.1-006",
+    "REQ-37324-5.5.1-007"
+   ],
+   "spec_quote": {
+    "file": "raw/37/37324/5.5.1.md",
+    "text": "for unicast of NR sidelink communication, if the SDAP entity has already been established and there is no stored SL-DRB mapping rule for the PC5 QoS flow and a default SL-DRB is configured:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS37324/Entity.lean",
+    "declaration": "State.mapRule",
+    "excerpt": "let o1 : List Output := match stored, s.defaultDrb with | none, some dd => if est then [endMarkerOut dd q] else []"
+   },
+   "explanation": "The end-marker rules of 5.5.1 apply only to unicast, but mapRule is shared by the sidelink entity (sidelink flag unused there) and has no cast-type input, so groupcast/broadcast entities would also emit end-markers.",
+   "severity_rationale": "Differs only for groupcast/broadcast sidelink, a less common case."
+  },
+  {
+   "id": "F2",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-37324-5.2.3-004",
+    "REQ-37324-5.2.4-002"
+   ],
+   "spec_quote": {
+    "file": "raw/37/37324/6.2.1.md",
+    "text": "For groupcast and broadcast of NR sidelink communication, only SDAP data PDU without SDAP header is supported."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS37324/Entity.lean",
+    "declaration": "State.stepDl",
+    "excerpt": "if info.headerUL then match SlHeader.decode pdu with"
+   },
+   "explanation": "The sidelink entity has no cast type and accepts or builds an SL header for any SL-DRB with headerUL set, including groupcast/broadcast where only header-less PDUs are supported.",
+   "severity_rationale": "Narrow case, normally prevented by RRC configuration."
+  },
+  {
+   "id": "F3",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-37324-5.3.1-001",
+    "REQ-37324-5.3.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/37/37324/5.3.1.md",
+    "text": "if the SDAP entity has already been established and there is no stored QoS flow to DRB mapping rule for the QoS flow and a default DRB is configured:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS37324/Entity.lean",
+    "declaration": "step",
+    "excerpt": "| .configure c => if s.established then s.applyConfig true c else (s, [])"
+   },
+   "explanation": "A mapping-rule configuration before establishment is dropped entirely, although the text only makes the first end-marker bullet depend on prior establishment; storing the rule is unconditional.",
+   "severity_rationale": "Ordering of RRC requests is not specified in RAW; narrow."
+  },
+  {
+   "id": "F4",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-37324-5.2.2-007",
+    "REQ-37324-5.2.4-004"
+   ],
+   "spec_quote": {
+    "file": "raw/37/37324/5.2.2.md",
+    "text": "deliver the retrieved SDAP SDU to the upper layer."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS37324/Entity.lean",
+    "declaration": "State.stepDl",
+    "excerpt": "| none => (s, [])"
+   },
+   "explanation": "PDUs received on a DRB unknown to the entity, or too short to hold a header, are silently dropped; no sentence of RAW says so.",
+   "severity_rationale": "RAW is silent on these error paths."
+  },
+  {
+   "id": "F5",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-37324-5.3.3-002",
+    "REQ-37324-5.5.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/37/37324/5.3.3.md",
+    "text": "remove all QoS flow to DRB mappings associated with the released DRB based on the clauses 5.3.1 and 5.3.2."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS37324/Entity.lean",
+    "declaration": "State.releaseDrb",
+    "excerpt": "defaultDrb := if s1.defaultDrb = some d then none else s1.defaultDrb"
+   },
+   "explanation": "DRB release also clears the default DRB and the DRB info (and updateDefault clears the default on defaultDRB=false); RAW only requires removing the mappings.",
+   "severity_rationale": "No wire effect specified in RAW."
+  },
+  {
+   "id": "F6",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-37324-5.1.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/37/37324/5.1.1.md",
+    "text": "establish an SDAP entity;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS37324/Entity.lean",
+    "declaration": "step",
+    "excerpt": "| .establish cfgs => ... ({ State.init with established := true }, [])"
+   },
+   "explanation": "An establishment request resets the whole state even when an entity already exists; RAW does not say what happens then.",
+   "severity_rationale": "RAW is silent."
+  }
+ ],
+ "summary": {
+  "requirements_total": 79,
+  "faithful": 62,
+  "divergent": 15,
+  "not_implemented": 0,
+  "not_judgeable": 2,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 1,
+   "low": 5
+  }
+ }
+}

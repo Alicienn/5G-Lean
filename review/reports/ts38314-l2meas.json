@@ -1,0 +1,424 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38314",
+ "raw_files": [
+  "raw/38/38314/4.2.1.4.2.md",
+  "raw/38/38314/4.2.1.7.1.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38314-4.2.1.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.4-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.5-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.5-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.6-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.6-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.7-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.7-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.8-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.8-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-012",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-017",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.3.9-018",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.4.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.4.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.4.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.4.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.5.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.7.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.7.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.10.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.10.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.10.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.2.1.10.1-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38314-4.3.1.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38314-4.3.1.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38314-4.2.1.3.2-001",
+    "REQ-38314-4.2.1.3.2-002",
+    "REQ-38314-4.2.1.3.3-001",
+    "REQ-38314-4.2.1.3.3-002",
+    "REQ-38314-4.2.1.3.4-001",
+    "REQ-38314-4.2.1.3.4-002",
+    "REQ-38314-4.2.1.3.5-001",
+    "REQ-38314-4.2.1.3.5-002",
+    "REQ-38314-4.2.1.3.6-001",
+    "REQ-38314-4.2.1.3.6-002",
+    "REQ-38314-4.2.1.3.7-001",
+    "REQ-38314-4.2.1.3.7-002",
+    "REQ-38314-4.2.1.3.8-001",
+    "REQ-38314-4.2.1.3.8-002",
+    "REQ-38314-4.2.1.3.9-001",
+    "REQ-38314-4.2.1.3.9-002",
+    "REQ-38314-4.2.1.3.9-003",
+    "REQ-38314-4.2.1.3.9-004",
+    "REQ-38314-4.2.1.3.9-005",
+    "REQ-38314-4.2.1.3.9-006",
+    "REQ-38314-4.2.1.3.9-007",
+    "REQ-38314-4.2.1.3.9-008",
+    "REQ-38314-4.2.1.3.9-009",
+    "REQ-38314-4.2.1.3.9-010",
+    "REQ-38314-4.2.1.3.9-011",
+    "REQ-38314-4.2.1.3.9-012",
+    "REQ-38314-4.2.1.3.9-013",
+    "REQ-38314-4.2.1.3.9-014",
+    "REQ-38314-4.2.1.3.9-015",
+    "REQ-38314-4.2.1.3.9-016",
+    "REQ-38314-4.2.1.3.9-017",
+    "REQ-38314-4.2.1.3.9-018",
+    "REQ-38314-4.2.1.4.2-001",
+    "REQ-38314-4.2.1.4.2-002",
+    "REQ-38314-4.2.1.4.3-001",
+    "REQ-38314-4.2.1.4.3-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38314/4.2.1.4.2.md",
+    "text": "The sampling period shall be at most 0.1 s."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38314/Basic.lean",
+    "declaration": "FiveGLean.TS38314.meanActiveUes",
+    "excerpt": "meanTenths (occs.map (activeUes d drb))"
+   },
+   "explanation": "The Period (at most 0.1 s) and sampleInstants are defined, but the active-UE and context means and maxima take any list of occasions and are not tied to a Period or to sampleInstants, so sampling spacing is not enforced by the measurement functions.",
+   "severity_rationale": "Structural; the shall is encoded separately."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38314-4.2.1.7.1-001",
+    "REQ-38314-4.2.1.7.2-001",
+    "REQ-38314-4.2.1.10.1-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38314/4.2.1.7.1.md",
+    "text": "With this parameter, <span class=\"math inline\"><em>M</em>(<em>T</em>)</span> should not be larger than 100."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38314/Usage.lean",
+    "declaration": "FiveGLean.TS38314.usagePct_le_100",
+    "excerpt": "(h : totalUsed os * 100 \u2264 totalAvail os * scale100) ... m \u2264 100"
+   },
+   "explanation": "The only encoding is a theorem whose hypothesis is the condition that makes M(T) \u2264 100; no function checks or constrains Alpha so that M(T) stays within 100.",
+   "severity_rationale": "A 'should not' with no practical conformance effect."
+  }
+ ],
+ "summary": {
+  "requirements_total": 49,
+  "faithful": 10,
+  "divergent": 39,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 0,
+   "low": 2
+  }
+ }
+}
