@@ -39,6 +39,27 @@ and the requirement identifiers (no sentence text) are public.
 * **coverage.py** exits with 1 when `links.json` references an unknown
   requirement id; uncovered requirements are not an error.
 
+## Scope derivation (official sources only)
+
+`specs/scope.toml` is derived from official 3GPP data, never from memory.
+These tools run before the pipeline above:
+
+| Step | Command | Reads | Writes |
+|---|---|---|---|
+| A. Enumerate | `enumerate_ts.py` | `https://www.3gpp.org/ftp/Specs/latest/Rel-19/<NN>_series/` (series 21-38) and the cover page of each zip | `specs/ts_catalog.json` (ts, kind TS or TR, version, TSG, official title) |
+| B. Portal tags | `portal_list.py` | the 3GPP portal list that TS 21.205 points to (`releases=194`, `tech=3,4`) and its 5G-only (`tech=4`) and 4G-only (`tech=3`) sub-lists | `specs/portal_tags.json` |
+| C. Classify | `classify_scope.py` | A and B, hand-written waves of `scope.toml` | generated J3b and J11a-J11j waves in `scope.toml`, `specs/scope_out.csv` (every excluded spec with its reason) |
+| D. Lock, fetch, convert, extract | steps 1-4 above | `specs/scope.toml` | `specs/specs.lock`, `build/requirements.json` |
+| E. Summary | `scope_summary.py` | `specs/specs.lock`, `build/requirements.json` | `specs/scope_summary.csv` (ts, title, wave, version, requirements) |
+
+Classification rule: a TS is in scope when it is tagged 5G in the portal (the
+official technology tag of Release 19) or is already in a hand-written wave.
+Technical Reports (cover page "3GPP TR") are informative and out. A TS tagged
+4G only (LTE/EPS) or without any 4G/5G tag (2G, 3G, generic) is out and listed
+in `specs/scope_out.csv`. Specs with several parts (for example 38.101-1) are
+separate entries. The portal pager only works as an ASP.NET postback, which
+`portal_list.py` reproduces; the `.cache/` copies are not committed.
+
 ## Typical run
 
     python3 -I tools/lock_specs.py
