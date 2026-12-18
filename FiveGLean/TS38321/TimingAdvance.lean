@@ -61,6 +61,29 @@ instance : Enum TaTimer where
     | _ => simp
   nodup := by decide
 
+/-- A `CSI-ReportConfig` as clause 5.2 needs it on a `timeAlignmentTimer` expiry:
+the TAG of the SCell whose PUCCH resource for mode-B UE-initiated CSI reporting it
+indicates, whether it is a mode-B UE-initiated configuration, and the configured
+grant Type 1 it indicates (if any). -/
+structure CsiReportCfg where
+  id : Nat
+  tag : TagId := 0
+  modeB : Bool := true
+  cg1 : Option Nat := none
+  deriving Repr, DecidableEq, Inhabited
+
+/-- The configured grants Type 1 to clear when the PUCCH resources of the SCells of TAG
+`g` are released: those indicated in a mode-B UE-initiated `CSI-ReportConfig` of such an
+SCell and not indicated by any other `CSI-ReportConfig` (clause 5.2). -/
+@[req "REQ-38321-5.2-061"]
+def csiCg1ToClear (cs : List CsiReportCfg) (g : TagId) : List Nat :=
+  cs.filterMap fun c =>
+    match c.cg1 with
+    | some n =>
+      if c.modeB && c.tag == g && !(cs.any fun c' => c'.id != c.id && c'.cg1 == some n)
+      then some n else none
+    | none => none
+
 /-- RRC configuration of the TAGs and timer values (ms). -/
 structure TaConfig where
   /-- Whether the TAG is a primary TAG (the SpCell's). -/
@@ -75,6 +98,8 @@ structure TaConfig where
   posValidityValue : Nat := 1000
   /-- `ltm-TimeAlignmentTimer` value of the CLTM candidate cells. -/
   ltmTatValue : Nat := 1000
+  /-- The `CSI-ReportConfig`s of the cell group. -/
+  csiReports : List CsiReportCfg := []
   deriving Inhabited
 
 /-- Inputs of the time alignment entity. -/
@@ -163,7 +188,7 @@ inductive TaOutput where
   | applyStoredTimingAdvance (g : TagId) (value : Nat)
   /-- Clear the configured grant Type 1 indicated in a `CSI-ReportConfig` whose
   PUCCH resource for mode-B UE-initiated CSI reporting is released. -/
-  | clearCsiReportCg1
+  | clearCsiReportCg1 (grant : Nat)
   deriving Repr, DecidableEq
 
 /-- State of the time alignment entity. -/
@@ -253,7 +278,7 @@ def onTacInRar (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) (
   "REQ-38321-5.2-054" "REQ-38321-5.2-055" "REQ-38321-5.2-056" "REQ-38321-5.2-057"
   "REQ-38321-5.2-058" "REQ-38321-5.2-059" "REQ-38321-5.2-060" "REQ-38321-5.2-062"
   "REQ-38321-5.2-063" "REQ-38321-5.2-064" "REQ-38321-5.2-065" "REQ-38321-5.2-066"
-  "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069" "REQ-38321-5.2-061"]
+  "REQ-38321-5.2-067" "REQ-38321-5.2-068" "REQ-38321-5.2-069"]
 def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) : TaStep :=
   let otherRunning : Bool :=
     match cfg.otherTag g with
@@ -272,8 +297,9 @@ def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) 
         .considerAllTatExpired, .maintainNta true g])
   else if !cfg.isPtag g && !otherRunning then
     (s, [],
-     [.flushHarqOfScells g, .notifyRrcReleasePucch false, .clearCsiReportCg1,
-      .notifyRrcReleaseSrs false,
+     [.flushHarqOfScells g, .notifyRrcReleasePucch false] ++
+     (csiCg1ToClear cfg.csiReports g).map TaOutput.clearCsiReportCg1 ++
+     [.notifyRrcReleaseSrs false,
       .clearConfiguredAssignmentsAndGrants false, .clearSpCsiPusch false, .maintainNta false g])
   else
     (s, [], [.clearByTciAssociation g, .maintainNta false g])
@@ -409,10 +435,18 @@ def ulAllowed (running : TagId → Bool) (cellTags : List TagId) (cgSdt posSrs :
 /-- Uplink transmission on any Serving Cell, other than the Random Access Preamble and
 MSGA transmission on the SpCell, requires that a `timeAlignmentTimer` of a PTAG runs or
 a CG-SDT procedure or positioning SRS transmission in RRC_INACTIVE is ongoing
-(clause 5.2). `raPreambleOrMsgA`: the transmission is one of the excepted ones. -/
+(clause 5.2). `raPreambleOrMsgA`: the transmission is one of the excepted ones; `onSpCell`: it is on the SpCell. -/
 @[req "REQ-38321-5.2-077"]
-def ulAllowedAnyCell (ptagRunning : List Bool) (cgSdt posSrs raPreambleOrMsgA : Bool) : Bool :=
-  raPreambleOrMsgA || ptagRunning.any id || cgSdt || posSrs
+def ulAllowedAnyCell (ptagRunning : List Bool) (cgSdt posSrs raPreambleOrMsgA onSpCell : Bool) :
+    Bool :=
+  (raPreambleOrMsgA && onSpCell) || ptagRunning.any id || cgSdt || posSrs
+
+/-- The exception covers the SpCell only: a preamble or MSGA on an SCell is not allowed
+by it. -/
+theorem ulAllowedAnyCell_scell (ptagRunning : List Bool) (cgSdt posSrs : Bool)
+    (h : ptagRunning.any id = false) (hc : cgSdt = false) (hp : posSrs = false) :
+    ulAllowedAnyCell ptagRunning cgSdt posSrs true false = false := by
+  simp [ulAllowedAnyCell, h, hc, hp]
 
 /-- During an ongoing CG-SDT procedure no uplink transmission other than the Random
 Access Preamble and MSGA is performed when `cg-SDT-TimeAlignmentTimer` and the

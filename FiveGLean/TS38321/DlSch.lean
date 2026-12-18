@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.TimingAdvance
+import FiveGLean.TS38321.PduRar
 
 /-!
 # TS 38.321 clauses 5.3, 5.5, 5.6 and 5.13: downlink reception
@@ -30,7 +31,7 @@ Modelling choices:
 
 namespace FiveGLean.TS38321
 
-open FiveGLean.Spec
+open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.Spec
 
 /-! ## Downlink assignments (clause 5.3.1) -/
 
@@ -435,7 +436,7 @@ subPDUs; a subPDU with an LCID that is not configured or belongs to a
 suspended RB is discarded alone. Returns, for each subPDU, whether it is
 kept. -/
 @[req "REQ-38321-5.13-001" "REQ-38321-5.13-002" "REQ-38321-5.13-003"
-  "REQ-38321-5.13-004" "REQ-38321-5.3.3-001" "REQ-38321-5.3.3-002" "REQ-38321-5.3.3-003"]
+  "REQ-38321-5.13-004" "REQ-38321-5.3.3-002" "REQ-38321-5.3.3-003"]
 def disassembleKeep : List SubPduClass → List Bool
   | [] => []
   | .ok :: r => true :: disassembleKeep r
@@ -462,18 +463,125 @@ theorem disassembleKeep_reserved (pre post : List SubPduClass) (hpre : ∀ c ∈
 /-- Disassembly of a MAC PDU received on SL-SCH (clause 5.13). For broadcast and
 groupcast a subPDU with a reserved LCID or an LCID that is not configured is
 discarded alone; for unicast a subPDU with a reserved LCID is discarded together
-with all the remaining subPDUs. Returns, for each subPDU, whether it is kept. -/
+with all the remaining subPDUs. The text does not say whether "for broadcast or
+groupcast" also qualifies "an LCID which is not configured" (AMB-9621):
+`slDisassembleKeepWith … notConfiguredAnyCast` chooses the reading in which such a subPDU is discarded alone for
+every cast type; by default (`false`) a unicast subPDU with an LCID not configured is
+kept (AMB-9614). Returns, for each subPDU, whether it is kept. -/
 @[req "REQ-38321-5.13-005" "REQ-38321-5.13-006" "REQ-38321-5.13-007" "REQ-38321-5.13-008"]
-def slDisassembleKeep (unicast : Bool) : List SubPduClass → List Bool
+def slDisassembleKeepWith (unicast notConfiguredAnyCast : Bool) :
+    List SubPduClass → List Bool
   | [] => []
-  | .reserved :: r => false :: (if unicast then r.map (fun _ => false) else slDisassembleKeep unicast r)
-  | .notConfigured :: r => (if unicast then true else false) :: slDisassembleKeep unicast r
-  | _ :: r => true :: slDisassembleKeep unicast r
+  | .reserved :: r =>
+    false :: (if unicast then r.map (fun _ => false)
+              else slDisassembleKeepWith unicast notConfiguredAnyCast r)
+  | .notConfigured :: r =>
+    (if unicast && !notConfiguredAnyCast then true else false) ::
+      slDisassembleKeepWith unicast notConfiguredAnyCast r
+  | _ :: r => true :: slDisassembleKeepWith unicast notConfiguredAnyCast r
 
-theorem slDisassembleKeep_length (u : Bool) (l : List SubPduClass) :
-    (slDisassembleKeep u l).length = l.length := by
+/-- The default reading: a unicast subPDU with an LCID not configured is kept (AMB-9614). -/
+def slDisassembleKeep (unicast : Bool) : List SubPduClass → List Bool :=
+  slDisassembleKeepWith unicast false
+
+theorem slDisassembleKeepWith_length (u a : Bool) (l : List SubPduClass) :
+    (slDisassembleKeepWith u a l).length = l.length := by
   induction l with
   | nil => rfl
-  | cons c r ih => cases c <;> cases u <;> simp [slDisassembleKeep, ih]
+  | cons c r ih => cases c <;> cases u <;> cases a <;> simp [slDisassembleKeepWith, ih]
+
+theorem slDisassembleKeep_length (u : Bool) (l : List SubPduClass) :
+    (slDisassembleKeep u l).length = l.length := slDisassembleKeepWith_length u false l
+
+/-! ## Disassembly and demultiplexing of a DL MAC PDU (clauses 5.3.3, 6.1.2, 6.1.5a) -/
+
+/-- What the MAC entity knows about the logical channels when it demultiplexes: which
+LCIDs are configured, which belong to a suspended RB, and which MAC CEs it supports. -/
+structure DlDemuxCfg where
+  configured : Nat → Bool := fun _ => true
+  suspended : Nat → Bool := fun _ => false
+  supported : CeKind → Bool := fun _ => true
+
+/-- A subPDU after demultiplexing: a MAC SDU for the RLC entity of its logical channel
+(identity of the logical channel, payload), a MAC CE to be processed by the MAC entity,
+or padding (ignored). -/
+inductive Demuxed where
+  | sdu (lcid : Nat) (payload : Bytes)
+  | ce (kind : CeKind) (payload : Bytes)
+  | padding
+  deriving Repr, DecidableEq
+
+/-- The identity of the logical channel of a MAC SDU subPDU: the 6-bit LCID, or
+320 + the two-octet eLCID (table 6.2.1-1a). -/
+def sduLcid : LcidField → Option Nat
+  | .lcid n => some n
+  | .elcid2 e => some (e + 320)
+  | _ => none
+
+/-- Classification of a received DL subPDU by its LCID or eLCID (clause 5.13): padding
+is fine; a MAC SDU is fine when its logical channel is configured, not configured, or
+belongs to a suspended RB; a MAC CE is fine when supported, else unsupported; the other
+codepoints are reserved. -/
+def classifyDl (cfg : DlDemuxCfg) (s : SubPdu) : SubPduClass :=
+  match kindOf .dl s.lcid with
+  | .padding => .ok
+  | .sdu =>
+    match sduLcid s.lcid with
+    | some n =>
+      if cfg.suspended n then .suspendedRb else if cfg.configured n then .ok else .notConfigured
+    | none => .reserved
+  | .ce =>
+    match s.ceKind? .dl with
+    | some k => if cfg.supported k then .ok else .unsupported
+    | none => .reserved
+  | .other => .reserved
+
+/-- Demultiplexing of one kept subPDU: MAC SDUs to their logical channel, MAC CEs to the
+MAC entity, padding ignored. -/
+def demuxOne (s : SubPdu) : Option Demuxed :=
+  match kindOf .dl s.lcid with
+  | .padding => some .padding
+  | .sdu => (sduLcid s.lcid).map fun n => .sdu n s.payload
+  | .ce => (s.ceKind? .dl).map fun k => .ce k s.payload
+  | .other => none
+
+/-- Demultiplexing of the subPDUs of a DL MAC PDU: the subPDUs kept by `disassembleKeep`
+(clause 5.13) are demultiplexed, the others are discarded. -/
+def demuxDl (cfg : DlDemuxCfg) (ss : List SubPdu) : List Demuxed :=
+  let keep := disassembleKeep (ss.map (classifyDl cfg))
+  (ss.zip keep).filterMap fun (s, k) => if k then demuxOne s else none
+
+/-- The MAC entity disassembles and demultiplexes a DL-SCH MAC PDU (clause 6.1.2,
+reusing the PDU decoder of clause 6): the PDU is cut into subPDUs, those kept by the
+error rules of clause 5.13 are demultiplexed. -/
+@[req "REQ-38321-5.3.3-001"]
+def disassembleDlPdu (cfg : DlDemuxCfg) (bs : Bytes) : Except DecodeError (List Demuxed) :=
+  (decodePdu .dl bs).map (demuxDl cfg)
+
+/-- Result of the disassembly of a MSGB PDU (clause 6.1.5a): the subPDUs for backoff
+indicator, fallbackRAR and successRAR, and the demultiplexed MAC SDU and padding
+subPDUs that follow. -/
+structure MsgbDemux where
+  rars : List MsgbSub
+  rest : List Demuxed
+  deriving Repr, DecidableEq
+
+/-- The MAC entity disassembles and demultiplexes a MSGB MAC PDU (clause 6.1.5a). -/
+@[req "REQ-38321-5.3.3-001"]
+def disassembleMsgbPdu (cfg : DlDemuxCfg) (bs : Bytes) : Except DecodeError MsgbDemux :=
+  (decodeMsgb bs).map fun p => { rars := p.subs, rest := demuxDl cfg p.tail }
+
+/-- Disassembling the encoding of a valid DL MAC PDU demultiplexes exactly its subPDUs. -/
+theorem disassembleDlPdu_encodePdu (cfg : DlDemuxCfg) (ss : List SubPdu)
+    (h : PduValid .dl ss) : disassembleDlPdu cfg (encodePdu .dl ss) = .ok (demuxDl cfg ss) := by
+  simp only [disassembleDlPdu, decodePdu_encodePdu_valid .dl ss h]
+  rfl
+
+/-- Demultiplexing never produces more items than there are subPDUs. -/
+theorem demuxDl_length_le (cfg : DlDemuxCfg) (ss : List SubPdu) :
+    (demuxDl cfg ss).length ≤ ss.length := by
+  unfold demuxDl
+  refine Nat.le_trans (List.length_filterMap_le _ _) ?_
+  simp [List.length_zip, disassembleKeep_length]
 
 end FiveGLean.TS38321
