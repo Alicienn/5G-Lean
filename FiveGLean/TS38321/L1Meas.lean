@@ -110,7 +110,7 @@ theorem event5_exclusive (p : LtmEventParams) (mn ms : Int) (h : 0 ≤ p.hys) :
 
 /-- When the UE has two indicated TCI states the best beam of the serving cell is used, chosen by
 the implementation (`pick`, must be one of the indicated beams); with one it is that beam. -/
-@[req "REQ-38321-5.35.2-001" "REQ-38321-5.35.2-002" "REQ-38321-5.35.2-003"]
+@[req "REQ-38321-5.35.2-003"]
 def currentBeam (indicated : List Nat) (pick : Nat) : Option Nat :=
   match indicated with
   | [b] => some b

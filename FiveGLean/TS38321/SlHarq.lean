@@ -86,7 +86,6 @@ structure SlTxInfo where
 /-- Cast type indicator: broadcast for discovery; for a PDU with only sidelink MAC CEs
 unicast, except for a non-preferred IUC Information CE triggered by a condition (one of
 the three, chosen by the UE: `oracle`); otherwise the cast type of the upper layers. -/
-@[req "REQ-38321-5.22.1.3.1-006"]
 def slCastIndicator (p : SlMuxPdu) (oracle : SlCast) : SlCast :=
   if p.discovery then .broadcast
   else if p.onlyMacCes then (if p.onlyNonPreferredIuc then oracle else .unicast)
@@ -110,7 +109,6 @@ abbrev SlNdiKey := Nat × Nat × Nat
 /-- The NDI of a new transmission: toggled compared to the previous transmission with
 the same Sidelink identification information and process ID; the first value of a
 process is left to the UE (`initial`). -/
-@[req "REQ-38321-5.22.1.3.1-006"]
 def slNextNdi (table : List (SlNdiKey × Bool)) (k : SlNdiKey) (initial : Bool) : Bool :=
   match table.lookup k with
   | some b => !b
@@ -137,7 +135,6 @@ theorem slNdi_twice (table : List (SlNdiKey × Bool)) (k : SlNdiKey) (initial : 
   rw [slNdi_update_lookup]
 
 /-- Determine the sidelink transmission information of the TB for a MAC PDU. -/
-@[req "REQ-38321-5.22.1.3.1-006"]
 def slTxInfo (p : SlMuxPdu) (procId : Nat) (table : List (SlNdiKey × Bool)) (initialNdi : Bool)
     (castOracle : SlCast) (groupSize memberId : Option Nat) (candidatePsfch : Nat)
     (fbChoice : SlFeedbackType) (prsRequest : Bool) : SlTxInfo :=
@@ -356,7 +353,7 @@ inductive SlPhyOut where
 /-- Generation of a transmission: SCI and data, PSFCH monitoring when HARQ feedback is
 enabled, and the PUCCH acknowledgement when `sl-PUCCH-Config` is configured. Without
 permission to transmit nothing is instructed. -/
-@[req "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
+@[req "REQ-38321-5.22.1.3.1-006" "REQ-38321-5.22.1.3.1-011" "REQ-38321-5.22.1.3.1-012" "REQ-38321-5.22.1.3.1-013"
   "REQ-38321-5.22.1.3.1-014"]
 def slGenerateTx (may harqFeedback pucchConfigured : Bool) : List SlPhyOut :=
   if may then
@@ -492,12 +489,31 @@ def slPrsTxInfo (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast) (prio 
     srcId := match len with | .bits12 => slL2Lsb12 srcL2 | .bits24 => srcL2,
     cast, priority := prio, resourceId := rid }
 
+/-- Conditions of 5.22.1.3.5 under which the SL-PRS transmission is prioritized over uplink
+transmission(s): the MAC entity cannot perform it simultaneously with all uplink
+transmissions, `ul-PrioritizationThres` is configured and the highest priority value of the
+uplink logical channels is not lower than it, and `sl-PrioritizationThres` is configured and the
+priority value of the SL-PRS is lower than it. -/
+def slPrsPrioritizedOverUl (cannotSimultaneous : Bool) (ulThres : Option Nat) (ulHighestPriority : Nat)
+    (slThres : Option Nat) (prsPriority : Nat) : Bool :=
+  cannotSimultaneous
+    && (match ulThres with | some t => decide (t ≤ ulHighestPriority) | none => false)
+    && (match slThres with | some t => decide (prsPriority < t) | none => false)
+
 /-- For each SL-PRS new transmission or retransmission on the Dedicated SL-PRS resource pool:
-SCI and SL-PRS are generated and the counter is decremented, if available. -/
+when there is no uplink transmission, or there is one and the SL-PRS is prioritized over it
+(`prioritized`, see `slPrsPrioritizedOverUl`), the SCI and the SL-PRS are generated; the
+counter is decremented, if available, only when this is the last transmission of the SL-PRS
+(`lastTx`). -/
 @[req "REQ-38321-5.22.1.3.5-001" "REQ-38321-5.22.1.3.5-002" "REQ-38321-5.22.1.3.5-003"
   "REQ-38321-5.22.1.3.5-004"]
-def slPrsTx (c : SlCounter) : List SlPhyOut × SlCounter :=
-  ([.transmitSci, .generateTransmission], slDecrement c)
+def slPrsTx (noUl prioritized lastTx : Bool) (c : SlCounter) : List SlPhyOut × SlCounter :=
+  ((if noUl || prioritized then [.transmitSci, .generateTransmission] else []),
+    slAfterTx c lastTx)
+
+/-- The counter is only decremented at the last transmission of the SL-PRS. -/
+theorem slPrsTx_counter_not_last (noUl prioritized : Bool) (c : SlCounter) :
+    (slPrsTx noUl prioritized false c).2 = c := rfl
 
 /-! ## SCI reception (5.22.2.1) -/
 
@@ -569,8 +585,11 @@ def slNdiToggled (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) : Bool :=
   | some b => decide (b ≠ ndi)
   | none => true
 
+/-- The process associated with the identification. A process that decoded its TB is
+considered unoccupied (`slRxTb`) but stays associated, so that a retransmission of an already
+decoded TB still reaches it and is acknowledged as "decoded before". -/
 def slRxFind (procs : List SlRxProc) (k : SlNdiKey) : Option Nat :=
-  procs.findIdx? fun p => p.occupied && p.ident == some k
+  procs.findIdx? fun p => p.ident == some k
 
 def slRxFree (procs : List SlRxProc) : Option Nat := procs.findIdx? fun p => !p.occupied
 

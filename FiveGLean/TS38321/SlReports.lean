@@ -151,7 +151,8 @@ inductive SlBsrInput where
   | newDataGrant
   /-- A MAC PDU with an SL-BSR covering the last triggering event is transmitted. -/
   | pduWithBsr
-  /-- The SL grant(s) can accommodate all pending data (the MAC entity may cancel; `cancel`). -/
+  /-- The SL grant(s) can accommodate all pending data: the pending SR(s) are cancelled
+  (mandatory) and the MAC entity may cancel the triggered SL-BSRs (`cancel`, its choice). -/
   | grantFitsAllData (cancel : Bool)
   /-- RRC configures Sidelink resource allocation mode 2. -/
   | rrcMode2
@@ -192,8 +193,8 @@ def slBsrHandle (cfg : SlBsrConfig) (ctx : TCtx SlBsrTimer) (s : SlBsrState) :
   | .input .newDataGrant => (s, [.start .retx cfg.retxTicks], [])
   | .input .pduWithBsr => ({ s with regular := false, periodic := false, padding := false }, [], [.cancelSr])
   | .input (.grantFitsAllData cancel) =>
-    if cancel then
-      ({ s with regular := false, periodic := false, padding := false }, [], [.cancelSr]) else (s, [], [])
+    ((if cancel then { s with regular := false, periodic := false, padding := false } else s),
+      [], [.cancelSr])
   | .input .rrcMode2 =>
     ({ s with regular := false, periodic := false, padding := false },
       [.stop .retx, .stop .periodic], [.cancelSr])
@@ -396,9 +397,9 @@ def slPrsRequestStep (triggered ulAvailable accommodates : Bool) : List SlCeActi
 
 /-- The triggered request is cancelled when a MAC PDU with the MAC CE indicating the request for all
 pending aperiodic SL-PRS transmissions since the last transmission of the MAC CE is transmitted
-(and may be cancelled when the SL grant accommodates all of them). -/
+(and may be cancelled when the SL grant accommodates all of them: the UE's choice `chooseCancel`). -/
 @[req "REQ-38321-5.22.1.12-006" "REQ-38321-5.22.1.12-007"]
-def slPrsRequestCancelled (pduWithCeForAll grantAccommodatesAll : Bool) : Bool :=
-  pduWithCeForAll || grantAccommodatesAll
+def slPrsRequestCancelled (pduWithCeForAll grantAccommodatesAll chooseCancel : Bool) : Bool :=
+  pduWithCeForAll || (grantAccommodatesAll && chooseCancel)
 
 end FiveGLean.TS38321

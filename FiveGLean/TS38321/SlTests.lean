@@ -139,6 +139,14 @@ def oppB : SlOpp := { slot := 20, subCh := 1, nSub := 2 }
 #guard slSelectionValid 5 12 1 4 1 3 (fun _ => true) [oppA, oppB] == false    -- beyond the PDB
 #guard slSelectionValid 5 50 1 4 1 3 (fun s => s != 20) [oppA, oppB] == false -- outside Active time
 #guard slSelectionValid 5 50 2 4 1 3 (fun _ => true) [oppA, oppB] == false    -- wrong count
+-- Fewer opportunities are valid only when no resource is left for more.
+#guard slSelectionValid 5 50 2 4 1 3 (fun _ => true) [oppA, oppB] true == true
+#guard slSelectionValid 5 50 2 4 1 3 (fun _ => true) [] true == false
+-- Excluded resources (RB set with consistent LBT failure, guard band) and the allowed set.
+#guard slSelectionValid 5 50 1 4 1 3 (fun _ => true) [oppA, oppB] false (fun o => o.slot == 20) == false
+#guard slSelectionValid 5 50 1 4 1 3 (fun _ => true) [oppA, oppB] false (fun o => o.slot == 99) == true
+#guard slSelectionValid 5 50 1 4 1 3 (fun _ => true) [oppA, oppB] false (fun _ => false) (fun o => o.slot != 20) == false
+#guard slSelectionValid 5 50 1 4 1 3 (fun _ => true) [oppA, oppB] false (fun _ => false) (fun _ => true) == true
 #guard slReplace [oppA, oppB] oppB { oppB with slot := 25 } [{ oppB with slot := 25 }] ==
   [oppA, { oppB with slot := 25 }]
 #guard slReplace [oppA, oppB] oppB { oppB with slot := 25 } [] == [oppA, oppB]
@@ -255,7 +263,16 @@ def dtx1 := (slDtxOccasion 2 dtx0 1 true).1
 #guard (slDtxOccasion 2 [(1, 0)] 1 true).2 == []
 
 #guard slPrsTxInfo .bits12 0x123456 0xABCDEF .unicast 3 9 == { dstId := 0xABCDEF, srcId := 0x456, cast := .unicast, priority := 3, resourceId := 9 }
-#guard (slPrsTx (some 2)).2 == some 1
+#guard (slPrsTx true false true (some 2)).2 == some 1
+#guard (slPrsTx true false false (some 2)).2 == some 2        -- not the last transmission
+#guard (slPrsTx true false true (some 2)).1 == [.transmitSci, .generateTransmission]
+#guard (slPrsTx false false true (some 2)).1 == []             -- UL transmission, not prioritized
+#guard (slPrsTx false true false (some 2)).1 == [.transmitSci, .generateTransmission]
+#guard slPrsPrioritizedOverUl true (some 3) 5 (some 4) 2 == true
+#guard slPrsPrioritizedOverUl true (some 3) 2 (some 4) 2 == false
+#guard slPrsPrioritizedOverUl true (some 3) 5 (some 2) 2 == false
+#guard slPrsPrioritizedOverUl false (some 3) 5 (some 4) 2 == false
+#guard slPrsPrioritizedOverUl true none 5 (some 4) 2 == false
 
 /-! ## Receiving HARQ entity -/
 
@@ -269,6 +286,15 @@ def rr2 := slRxSci rr1.1 k1 false                  -- toggled: new TB, the old p
 #guard (slRxSci rr1.1 (1, 2, 3) true).2 == .newTx 1
 #guard (slRxSci (slRxSci rr1.1 (1, 2, 3) true).1 (4, 5, 6) true).2 == .unmanaged
 #guard (slRxSci rEnt k1 false).2 == .newTx 0      -- first reception, whatever the NDI
+-- A retransmission of an already decoded TB reaches the process (unoccupied, still associated)
+-- and is acknowledged as decoded before, without a second delivery.
+def rDec := slRxTb { ident := some k1, occupied := true } true true true true false true
+#guard rDec.proc.occupied == false && rDec.proc.decoded == true
+def rrDec : SlRxEntity := { procs := [rDec.proc, {}], lastNdi := [(k1, true)] }
+#guard (slRxSci rrDec k1 true).2 == .retx 0
+#guard (slRxTb rDec.proc false false true true false true).feedback == .ack
+#guard (slRxTb rDec.proc false false true true false true).deliver == false
+#guard (slRxSci rrDec k1 false).2 == .newTx 0     -- toggled NDI: the old TB is flushed, new TB
 #guard (slRxTb { occupied := true } true true true true false true).deliver == true
 #guard (slRxTb { occupied := true } true true true true false true).feedback == .ack
 #guard (slRxTb { occupied := true } true false true true false true).feedback == .nack
@@ -290,6 +316,17 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
   == [.generate .regular]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true true false),
     .input .pduWithBsr]).2 == [.generate .regular, .cancelSr]
+-- The SR is cancelled (mandatory) when the grant fits all data; the SL-BSRs only if the UE chooses.
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData false)]).2 == [.cancelSr]
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData true)]).2 == [.cancelSr]
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData false)]).1.st.regular == true
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData true)]).1.st.regular == false
+#guard slPrsRequestCancelled false true false == false
+#guard slPrsRequestCancelled false true true == true
+#guard slPrsRequestCancelled true false false == true
+#guard slMuxOrder.length == 6 && slMuxOrder.contains .iucInformationCe
+#guard slMonitorSci (Timers.empty : Timers SlDrxTimer) {} true == true
+#guard slMonitorSci (Timers.empty : Timers SlDrxTimer) {} false == false
 -- With the delay timer applied and running no SR is sent.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .input (.evaluate false false true false)]).2 == []
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .tick, .tick, .tick, .tick,
@@ -411,7 +448,22 @@ def f1 : TInput SlLbtInput := .input (.lbtFailure 1)
 #guard slAllFailed lbtC (lbtM.run lbtM.init [f0, f0, f0, f1, f1, f1]).1.st == true
 #guard slAllFailed lbtC (lbtM.run lbtM.init [f0, f0, f0]).1.st == false
 #guard (lbtM.run lbtM.init [f0, f0, f0, .input .reconfigRecovery]).1.st.triggered 0 == false
-#guard slLbtIgnoresFailure false true == true
+#guard slLbtIgnoresFailure false true == some true
+#guard slLbtIgnoresFailure false false == some true
+#guard slLbtIgnoresFailure true true == none
+-- Cancelling the triggered failures resets SL_LBT_COUNTER (all cancellation paths): after the
+-- cancellation one new indication counts 1, it does not re-trigger.
+#guard (lbtM.run lbtM.init [f0, f0, f0, .input (.evaluate true), .input (.pduWithCe [0])]).1.st.counter 0 == 0
+#guard (lbtM.run lbtM.init [f0, f0, f0, .input (.evaluate true), .input (.pduWithCe [0]), f0]).2
+  == [.triggered 0, .generateCe]
+#guard (lbtM.run lbtM.init ([f0, f0, f0, .input (.evaluate true)] ++ List.replicate 100 .tick)).1.st.counter 0 == 0
+#guard (lbtM.run lbtM.init ([f0, f0, f0, .input (.evaluate true)] ++ List.replicate 100 .tick ++ [f0])).2
+  == [.triggered 0, .generateCe]
+#guard (lbtM.run lbtM.init [f0, f0, f0, .input .reconfigRecovery]).1.st.counter 0 == 0
+#guard (lbtM.run lbtM.init [f0, f0, f0, .input .reconfigRecovery, f0]).2 == [.triggered 0]
+#guard (lbtM.run lbtM.init [f0, f0, f0, .input (.cancelRbSet 0)]).1.st.counter 0 == 0
+-- An RB set without a triggered failure keeps its counter when others are cancelled.
+#guard (lbtM.run lbtM.init [f0, f0, f1, .input .reconfigRecovery]).1.st.counter 0 == 2
 
 /-! ## SL BWP, configured sidelink grants, SL-BCH -/
 

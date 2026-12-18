@@ -21,8 +21,8 @@ layers.
 
 The model is a `TimedMachine` per Serving Cell, one tick is 1 ms; the subframe counter is an input
 (`subframe n`, `n = SFN x 10 + subframe number`, the SFN of the SpCell). The slot offset is
-carried by the output `startOnDuration`: the timer is started at the subframe and the offset is
-below one tick of the model (AMB-9905). Receiving and transmitting restrictions are functions of
+carried by the output `startOnDuration`; when it is at least one tick (`slotOffsetTicks`), the
+start of the timer is delayed by that many ticks with `slotOffsetTimer` (AMB-9905). Receiving and transmitting restrictions are functions of
 the Active Period and the other facts.
 
 Main theorems: `cellDtxDrxHandle_subframe_starts` (the timer starts exactly at the subframe of the
@@ -56,17 +56,24 @@ structure CellDtxDrxParams where
   startOffset : Nat := 0
   /-- `cellDTX-DRX-SlotOffset`. -/
   slotOffset : Nat := 0
+  /-- The slot offset expressed in ticks (ms) of the model: `0` when the offset is below one
+  tick, then the timer starts at the subframe. With a positive value the start of
+  `cellDTX-DRX-onDurationTimer` is delayed by this number of ticks. -/
+  slotOffsetTicks : Nat := 0
   /-- `cellDTX-DRX-Cycle` in subframes. -/
   cycle : Nat := 1
   deriving Repr
 
 inductive CellDtxDrxTimer where
   | onDurationTimer
+  /-- Delay between the beginning of the subframe and the start of `onDurationTimer`
+  (`cellDTX-DRX-SlotOffset`). -/
+  | slotOffsetTimer
   deriving Repr, DecidableEq, Inhabited
 
 instance : Enum CellDtxDrxTimer where
-  all := [.onDurationTimer]
-  complete t := by cases t; decide
+  all := [.onDurationTimer, .slotOffsetTimer]
+  complete t := by cases t <;> decide
   nodup := by decide
 
 /-- State: the configured type (`none`: not configured) and which operations are activated. -/
@@ -103,7 +110,9 @@ def cellDtxDrxHandle (p : CellDtxDrxParams) (_ : TCtx CellDtxDrxTimer) (s : Cell
       CellDtxDrxState × List (TimerCmd CellDtxDrxTimer) × List CellDtxDrxOutput
   | .input (.subframe n) =>
     if (s.dtxActive || s.drxActive) && decide (0 < p.cycle) && decide (n % p.cycle = p.startOffset) then
-      (s, [.start .onDurationTimer p.onDuration], [.startOnDuration p.slotOffset])
+      if p.slotOffsetTicks = 0 then
+        (s, [.start .onDurationTimer p.onDuration], [.startOnDuration p.slotOffset])
+      else (s, [.start .slotOffsetTimer p.slotOffsetTicks], [])
     else (s, [], [])
   | .input (.lowerDtx a) =>
     (if s.ty.any (·.hasDtx) then { s with dtxActive := a } else s, [], [])
@@ -111,8 +120,12 @@ def cellDtxDrxHandle (p : CellDtxDrxParams) (_ : TCtx CellDtxDrxTimer) (s : Cell
     (if s.ty.any (·.hasDrx) then { s with drxActive := a } else s, [], [])
   | .input (.configured ty a) =>
     ({ ty := some ty, dtxActive := ty.hasDtx && a, drxActive := ty.hasDrx && a }, [], [])
-  | .input .released => ({}, [.stop .onDurationTimer], [])
-  | .expiry _ => (s, [], [])
+  | .input .released => ({}, [.stop .onDurationTimer, .stop .slotOffsetTimer], [])
+  | .expiry .onDurationTimer => (s, [], [])
+  | .expiry .slotOffsetTimer =>
+    if s.dtxActive || s.drxActive then
+      (s, [.start .onDurationTimer p.onDuration], [.startOnDuration p.slotOffset])
+    else (s, [], [])
 
 def cellDtxDrxMachine (p : CellDtxDrxParams) :
     TimedMachine CellDtxDrxState CellDtxDrxInput CellDtxDrxOutput CellDtxDrxTimer where
@@ -126,7 +139,7 @@ theorem cellDtxDrxHandle_subframe_starts (p : CellDtxDrxParams) (ctx : TCtx Cell
       ((s.dtxActive = true ∨ s.drxActive = true) ∧ n % p.cycle = p.startOffset) := by
   unfold cellDtxDrxHandle
   by_cases h1 : (s.dtxActive || s.drxActive) = true <;> by_cases h2 : n % p.cycle = p.startOffset <;>
-    simp_all
+    simp_all <;> (try split) <;> simp
 
 /-- Operations are only activated when configured. -/
 def CellDtxDrxState.Wf (s : CellDtxDrxState) : Prop :=
@@ -136,10 +149,11 @@ theorem cellDtxDrxHandle_wf (p : CellDtxDrxParams) (ctx : TCtx CellDtxDrxTimer) 
     (e : TEvent CellDtxDrxInput CellDtxDrxTimer) (h : s.Wf) :
     (cellDtxDrxHandle p ctx s e).1.Wf := by
   cases e with
-  | expiry t => exact h
+  | expiry t =>
+    cases t <;> simp only [cellDtxDrxHandle] <;> (try split) <;> exact h
   | input i =>
     cases i with
-    | subframe n => simp only [cellDtxDrxHandle]; split <;> exact h
+    | subframe n => simp only [cellDtxDrxHandle]; split <;> (try split) <;> exact h
     | lowerDtx a =>
       simp only [cellDtxDrxHandle]
       by_cases hc : s.ty.any (·.hasDtx) = true

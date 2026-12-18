@@ -393,10 +393,9 @@ theorem slItem_order (i : SlItem) :
     SlItem.scchData.rank ≤ i.rank ∧ i.rank ≤ SlItem.stchOrPrsData.rank := by
   cases i <;> simp [SlItem.rank]
 
-/-- MAC CEs and MAC SDUs are multiplexed according to 5.22.1.4.1 and 6.1.6: the
-SL-SCH subheader first, SDU subPDUs, then CE subPDUs, then padding (`PduSl`). -/
-@[req "REQ-38321-5.22.1.4.2-001"]
+/-- The priority order of the items of a sidelink MAC PDU (5.22.1.4.1.3); the order of the two
+IUC CEs is left to the UE (NOTE 2), here Request first. The PDU layout (6.1.6) is in `PduSl`. -/
 def slMuxOrder : List SlItem :=
-  [.scchData, .csiReportCe, .iucRequestCe, .drxCommandCe, .stchOrPrsData]
+  [.scchData, .csiReportCe, .iucRequestCe, .iucInformationCe, .drxCommandCe, .stchOrPrsData]
 
 end FiveGLean.TS38321

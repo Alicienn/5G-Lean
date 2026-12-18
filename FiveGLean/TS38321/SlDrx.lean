@@ -326,9 +326,17 @@ theorem slActive_idle (ts : Timers SlDrxTimer) (h1 : ts.isRunning .onDuration = 
     slActiveTime ts {} = false := by
   simp [slActiveTime, h1, h2, h3]
 
-/-- In Active time the MAC entity monitors the SCI (1st stage and 2nd stage). -/
-@[req "REQ-38321-5.28.2-012"]
-def slMonitorSci (ts : Timers SlDrxTimer) (f : SlActiveFlags) : Bool := slActiveTime ts f
+/-- In Active time the MAC entity monitors the SCI (1st stage and 2nd stage); with SL DRX it also
+monitors it where the requirements of other clauses ask for it (`otherClauses`), outside Active
+time too. -/
+@[req "REQ-38321-5.28.1-002" "REQ-38321-5.28.2-012"]
+def slMonitorSci (ts : Timers SlDrxTimer) (f : SlActiveFlags) (otherClauses : Bool := false) : Bool :=
+  slActiveTime ts f || otherClauses
+
+/-- In Active time the SCI is monitored. -/
+theorem slMonitorSci_active (ts : Timers SlDrxTimer) (f : SlActiveFlags) (o : Bool)
+    (h : slActiveTime ts f = true) : slMonitorSci ts f o = true := by
+  simp [slMonitorSci, h]
 
 /-- The UE transmitting SL-SCH data determines the destination's Active time from the timers that run
 or will run at the receiving UE (`future`): its resources are chosen in it. A resource for a

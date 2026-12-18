@@ -95,6 +95,13 @@ def SlLbtState.set (s : SlLbtState) (r : SlRbSet) (n : Nat) : SlLbtState :=
 def SlLbtState.trig (s : SlLbtState) (r : SlRbSet) (b : Bool) : SlLbtState :=
   { s with triggered := fun x => if x = r then b else s.triggered x }
 
+/-- Cancel the triggered Sidelink consistent LBT failures of the RB sets selected by `p`; when all
+the triggered failures of an RB set are cancelled, `SL_LBT_COUNTER` of the RB set is set to 0
+(5.31.2). An RB set without a triggered failure is left unchanged. -/
+def SlLbtState.cancel (s : SlLbtState) (p : SlRbSet → Bool) : SlLbtState :=
+  { s with triggered := fun r => s.triggered r && !p r,
+           counter := fun r => if s.triggered r && p r then 0 else s.counter r }
+
 /-- Consistent LBT failure is triggered (and not cancelled) in all the RB sets. -/
 def slAllFailed (c : SlLbtConfig) (s : SlLbtState) : Bool :=
   (List.finRange 8).all fun r => decide (c.nRb ≤ r.val) || s.triggered r
@@ -115,7 +122,7 @@ def slLbtHandle (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) :
     else (s, [], [])
   | .input .reconfigDetection => ({ s with counter := fun _ => 0 }, [], [])
   | .input .reconfigRecovery =>
-    ({ s with triggered := fun _ => false, ceGenerated := false }, [.stop .recovery], [])
+    ({ s.cancel (fun _ => true) with ceGenerated := false }, [.stop .recovery], [])
   | .input (.evaluate acc) =>
     if slAnyTriggered s && !s.ceGenerated then
       let start : List (TimerCmd SlLbtTimer) :=
@@ -125,12 +132,12 @@ def slLbtHandle (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) :
     else (s, [], [])
   | .input (.pduWithCe ind) =>
     if c.mode1 then
-      ({ s with triggered := fun r => s.triggered r && !decide (r ∈ ind), ceGenerated := false }, [], [])
+      ({ s.cancel (fun r => decide (r ∈ ind)) with ceGenerated := false }, [], [])
     else (s, [], [])
-  | .input (.cancelRbSet r) => (s.trig r false |>.set r 0, [], [])
+  | .input (.cancelRbSet r) => (s.cancel (fun x => decide (x = r)), [], [])
   | .expiry (.detection r) => (s.set r 0, [], [])
   | .expiry .recovery =>
-    ({ s with triggered := fun _ => false, ceGenerated := false }, [], [])
+    ({ s.cancel (fun _ => true) with ceGenerated := false }, [], [])
 
 /-- The Sidelink consistent LBT failure detection and recovery of an activated SL BWP. -/
 @[req "REQ-38321-5.31.2-001" "REQ-38321-5.31.2-002" "REQ-38321-5.31.2-003" "REQ-38321-5.31.2-004"
@@ -169,17 +176,43 @@ theorem slLbt_reconfig_resets (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlL
 
 /-- Reconfiguration of the recovery configuration cancels all triggered failures. -/
 theorem slLbt_reconfigRecovery_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
-    (r : SlRbSet) : (slLbtHandle c ctx s (.input .reconfigRecovery)).1.triggered r = false := rfl
+    (r : SlRbSet) : (slLbtHandle c ctx s (.input .reconfigRecovery)).1.triggered r = false := by
+  simp [slLbtHandle, SlLbtState.cancel]
 
 /-- On the expiry of the recovery timer the triggered failures are cancelled. -/
 theorem slLbt_recovery_expiry_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
-    (r : SlRbSet) : (slLbtHandle c ctx s (.expiry .recovery)).1.triggered r = false := rfl
+    (r : SlRbSet) : (slLbtHandle c ctx s (.expiry .recovery)).1.triggered r = false := by
+  simp [slLbtHandle, SlLbtState.cancel]
+
+/-- When all the triggered failures of an RB set are cancelled (recovery timer expiry,
+reconfiguration of the recovery, MAC CE transmitted in mode 1, another procedure), the counter of
+the RB set is set to 0. -/
+theorem slLbt_cancel_resets_counter (s : SlLbtState) (p : SlRbSet → Bool) (r : SlRbSet)
+    (ht : s.triggered r = true) (hp : p r = true) : (s.cancel p).counter r = 0 ∧
+      (s.cancel p).triggered r = false := by
+  simp [SlLbtState.cancel, ht, hp]
+
+theorem slLbt_recovery_expiry_resets_counter (c : SlLbtConfig) (ctx : TCtx SlLbtTimer)
+    (s : SlLbtState) (r : SlRbSet) (ht : s.triggered r = true) :
+    (slLbtHandle c ctx s (.expiry .recovery)).1.counter r = 0 := by
+  simp [slLbtHandle, SlLbtState.cancel, ht]
+
+theorem slLbt_reconfigRecovery_resets_counter (c : SlLbtConfig) (ctx : TCtx SlLbtTimer)
+    (s : SlLbtState) (r : SlRbSet) (ht : s.triggered r = true) :
+    (slLbtHandle c ctx s (.input .reconfigRecovery)).1.counter r = 0 := by
+  simp [slLbtHandle, SlLbtState.cancel, ht]
+
+theorem slLbt_pdu_resets_counter (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (ind : List SlRbSet) (r : SlRbSet) (hr : r ∈ ind) (h : c.mode1 = true)
+    (ht : s.triggered r = true) :
+    (slLbtHandle c ctx s (.input (.pduWithCe ind))).1.counter r = 0 := by
+  simp [slLbtHandle, SlLbtState.cancel, h, hr, ht]
 
 /-- In mode 1, the failures indicated in a transmitted SL LBT failure MAC CE are cancelled. -/
 theorem slLbt_pdu_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
     (ind : List SlRbSet) (r : SlRbSet) (hr : r ∈ ind) (h : c.mode1 = true) :
     (slLbtHandle c ctx s (.input (.pduWithCe ind))).1.triggered r = false := by
-  simp [slLbtHandle, h, hr]
+  simp [slLbtHandle, h, SlLbtState.cancel, hr]
 
 /-- The RLF indication for unicast is only given when the failure is triggered in all RB sets. -/
 theorem slLbt_rlf_needs_all (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) (r : SlRbSet)
@@ -192,10 +225,12 @@ theorem slLbt_rlf_needs_all (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbt
     · simp [slLbtHandle, h1, h2] at h
   · simp [slLbtHandle, h1] at h
 
-/-- The SL LBT procedure of the lower layers: actions of the specification are performed whether or
-not an SL LBT failure indication is received, unless otherwise specified. -/
+/-- The SL LBT procedure of the lower layers: unless otherwise specified, the actions of the
+specification are performed regardless of whether an SL LBT failure indication is received
+(`some true`, whatever `failureIndicated` is); where it is otherwise specified, this rule says
+nothing (`none`). -/
 @[req "REQ-38321-5.31.1-001"]
-def slLbtIgnoresFailure (otherwiseSpecified : Bool) (failureIndicated : Bool) : Bool :=
-  !otherwiseSpecified || !failureIndicated
+def slLbtIgnoresFailure (otherwiseSpecified : Bool) (_failureIndicated : Bool) : Option Bool :=
+  if otherwiseSpecified then none else some true
 
 end FiveGLean.TS38321

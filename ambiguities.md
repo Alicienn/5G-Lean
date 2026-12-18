@@ -2483,7 +2483,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: 19.5.0
 - **Kind**: design choice
 - **Issue**: `cellDTX-DRX-onDurationTimer` is started "after cellDTX-DRX-SlotOffset from the beginning of the subframe". The slot offset is smaller than a subframe, while the timers of the model count milliseconds.
-- **Interpretation chosen**: The timer is started at the subframe given by the modulo formula, and the slot offset is reported in the output `startOnDuration` for the caller that models time below one millisecond.
+- **Interpretation chosen**: The timer is started at the subframe given by the modulo formula plus the slot offset: the offset is reported in the output `startOnDuration`; when the caller gives it in ticks (`slotOffsetTicks` > 0) the start is delayed by that many ticks with a delay timer, otherwise (below one tick) the timer starts at the subframe.
 - **Alternatives**: Add the slot offset to the timer value.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.cellDtxDrxHandle`

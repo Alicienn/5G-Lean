@@ -38,7 +38,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause files, 5.18 su
 | 5.30 | 8/8 | `fr2GapPermits`, `Fr2UlTx.allowedInGap` |
 | 5.33 | 7/7 | `rachlessHo` |
 | 5.34 | 4/8 | `cellDtxDrxHandle`, `dtxMustMonitor`, `cellDrxRestrictions` |
-| 5.35 | 53/61 | `l1Evaluate`, `l1Serve`, `ltm2Enter` to `ltm5Leave`, `L1Applicability.applicable`, `currentBeam` |
+| 5.35 | 51/61 | `l1Evaluate`, `l1Serve`, `ltm2Enter` to `ltm5Leave`, `L1Applicability.applicable`, `currentBeam` |
 | 5.36 | 19/21 | `cltmFulfilled`, `cltmSelect`, `cltmResetTtt`, `cltmDecide` |
 
 Every row of the table below is a requirement identifier of the clause files. Summaries describe the kind of statement and the clause, they do not reproduce the text. The extraction of the requirement list does not number some action items (the conditions are not numbered, and a list ends at the first line that is not an item), for instance the L3-based branches of 5.36.3, the third group of actions of 5.25, the "need not" items of 5.34.2 and the RACH-less items of 5.18.35 after the first condition; the Lean functions model these as written in the clause text.
@@ -340,8 +340,8 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.1-011 | shall | Update a list variable (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-012 | shall | Stop a timer or procedure (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-013 | shall | Cancel a triggered item (Introduction). | `l1Remove` |
-| REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | `currentBeam` |
-| REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | `currentBeam` |
+| REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | not modelled: the layer 1 filtering is a lower-layer input |
+| REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | not modelled: the inputs of `l1Evaluate` are taken to be the L1-filtered values |
 | REQ-38321-5.35.2-003 | shall | Normative statement (Performing measurement). | `currentBeam` |
 | REQ-38321-5.35.3.1-001 | shall | Introduces the actions of the MAC entity (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-002 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |

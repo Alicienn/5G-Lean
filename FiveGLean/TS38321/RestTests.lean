@@ -230,6 +230,13 @@ def lf : TInput LbtInput := .input .lbtFailure
 #guard (lbtRun { lbtCfg with spCell := false } [lf, lf, lf, .input (.lbtCeTransmitted true true)]).1.st.triggered == [0]
 #guard (lbtRun { lbtCfg with spCell := false } [lf, lf, lf, .input (.lbtCeTransmitted false true)]).1.st.triggered == []
 #guard (lbtRun lbtCfg [lf, lf, lf, .input .recoveryConfigReconfigured]).1.st.triggered == []
+#guard (lbtRun lbtCfg [lf, lf, lf, .input .recoveryConfigReconfigured]).1.st.counter == 0
+-- LBT_COUNTER is reset only when triggered failures are cancelled: with none triggered, a
+-- successful Random Access or a reconfiguration of the recovery keeps the counter.
+#guard (lbtRun lbtCfg [lf, lf, .input .raSuccess]).1.st.counter == 2
+#guard (lbtRun lbtCfg [lf, lf, .input .recoveryConfigReconfigured]).1.st.counter == 2
+#guard (lbtRun { lbtCfg with spCell := false } [lf, lf, .input (.lbtCeTransmitted false true)]).1.st.counter == 2
+#guard (lbtRun { lbtCfg with spCell := false } [lf, lf, lf, .input (.lbtCeTransmitted false true)]).1.st.counter == 0
 #guard (lbtRun lbtCfg [lf, lf, .input .timerOrCountReconfigured, lf, lf]).2 == []
 #guard lbtCeDecision true true false false == some .generateCe
 #guard lbtCeDecision true false false false == none
@@ -344,6 +351,17 @@ def cdRun (is : List (TInput CellDtxDrxInput)) := cdM.run cdM.init is
 #guard (cdRun [.input (.configured .dtxdrx true)]).1.st == { ty := some .dtxdrx, dtxActive := true, drxActive := true }
 #guard (cdRun [.input (.configured .dtxdrx true), .input (.configured .drx true)]).1.st.dtxActive == false
 #guard (cdRun [.input (.configured .dtxdrx true), .input .released]).1.st == {}
+-- a slot offset of at least one tick delays the start of the on-duration timer
+def cdpD : CellDtxDrxParams := { cdp with slotOffsetTicks := 2 }
+def cdMD := (cellDtxDrxMachine cdpD).toMachine .canonical
+#guard (cdMD.run cdMD.init [.input (.configured .dtx true), .input (.subframe 3)]).2 == []
+#guard !(cdMD.run cdMD.init [.input (.configured .dtx true), .input (.subframe 3)]).1.timers.isRunning .onDurationTimer
+#guard (cdMD.run cdMD.init [.input (.configured .dtx true), .input (.subframe 3)]).1.timers.isRunning .slotOffsetTimer
+#guard !(cdMD.run cdMD.init ([.input (.configured .dtx true), .input (.subframe 3)] ++ TimedMachine.ticks 1)).1.timers.isRunning .onDurationTimer
+#guard (cdMD.run cdMD.init ([.input (.configured .dtx true), .input (.subframe 3)] ++ TimedMachine.ticks 2)).1.timers.isRunning .onDurationTimer
+#guard (cdMD.run cdMD.init ([.input (.configured .dtx true), .input (.subframe 3)] ++ TimedMachine.ticks 2)).2 == [.startOnDuration 2]
+-- released before the offset elapsed: nothing starts
+#guard (cdMD.run cdMD.init ([.input (.configured .dtx true), .input (.subframe 3), .input .released] ++ TimedMachine.ticks 3)).2 == []
 -- the on-duration timer defines the Active Period
 #guard (cdM.run cdM.init [.input (.configured .dtx true), .input (.subframe 3)]).1.timers.isRunning .onDurationTimer
 #guard !(cdM.run cdM.init ([.input (.configured .dtx true), .input (.subframe 3)] ++ TimedMachine.ticks 5)).1.timers.isRunning .onDurationTimer

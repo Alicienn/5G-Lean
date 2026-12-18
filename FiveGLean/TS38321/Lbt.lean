@@ -91,9 +91,11 @@ inductive LbtOutput where
   | initiateRandomAccess
   deriving Repr, DecidableEq
 
-/-- Cancel all the triggered consistent LBT failures of the cell. The counter is set to 0 as
-all the triggered failures of the cell are cancelled. -/
-def LbtState.cancelAll (s : LbtState) : LbtState := { s with counter := 0, triggered := [] }
+/-- Cancel all the triggered consistent LBT failures of the cell. The counter is set to 0 when
+triggered failures of the cell are cancelled; with none triggered nothing is cancelled and the
+state is unchanged. -/
+def LbtState.cancelAll (s : LbtState) : LbtState :=
+  if s.triggered = [] then s else { s with counter := 0, triggered := [] }
 
 /-- On the SpCell, after a consistent LBT failure was triggered (`s1` already holds it): when
 every UL BWP configured with PRACH occasions has failed, indicate it to upper layers; otherwise
@@ -172,6 +174,13 @@ theorem lbtOnFailure_bounded (cfg : LbtConfig) (s : LbtState) (h : s.Bounded cfg
     have : (lbtOnFailure cfg s).1.counter = s.counter + 1 := by simp [lbtOnFailure, hc]
     omega
 
+theorem LbtState.cancelAll_bounded (cfg : LbtConfig) (s : LbtState) (h : s.Bounded cfg)
+    (hpos : 0 < cfg.maxCount) : s.cancelAll.Bounded cfg := by
+  unfold LbtState.cancelAll
+  split
+  · exact h
+  · simp [LbtState.Bounded]; omega
+
 /-- The invariant holds for every event of the machine (hence, by `toMachine_stable_st`, for
 every sequence of inputs and ticks). -/
 theorem lbtHandle_bounded (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
@@ -182,17 +191,16 @@ theorem lbtHandle_bounded (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
     cases i with
     | lbtFailure => exact lbtOnFailure_bounded cfg s h
     | timerOrCountReconfigured => simp [lbtHandle, LbtState.Bounded]; omega
-    | recoveryConfigReconfigured => simp [lbtHandle, LbtState.cancelAll, LbtState.Bounded]; omega
+    | recoveryConfigReconfigured => simp only [lbtHandle]; exact s.cancelAll_bounded cfg h hpos
     | raSuccess =>
       unfold lbtHandle
       by_cases hs : cfg.spCell = true
-      · simp [hs, LbtState.cancelAll, LbtState.Bounded]; omega
+      · simp only [hs, if_true]; exact s.cancelAll_bounded cfg h hpos
       · simp [hs]; exact h
     | lbtCeTransmitted a b =>
       unfold lbtHandle
       by_cases hc : (!cfg.spCell && !a && b) = true
-      · simp only [hc, if_true, LbtState.cancelAll, LbtState.Bounded]
-        intro h2; simp at h2; omega
+      · simp only [hc, if_true]; exact s.cancelAll_bounded cfg h hpos
       · simp only [hc]; exact h
   | expiry t =>
     cases t
@@ -234,8 +242,13 @@ theorem lbtHandle_expiry_resets (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : Lbt
     (lbtHandle cfg ctx s (.expiry .lbtFailureDetectionTimer)).1.counter = 0 := rfl
 
 /-- Cancelling all the triggered failures of a cell resets the counter. -/
-theorem LbtState.cancelAll_counter (s : LbtState) : s.cancelAll.counter = 0 ∧ s.cancelAll.triggered = [] :=
-  ⟨rfl, rfl⟩
+theorem LbtState.cancelAll_counter (s : LbtState) (h : s.triggered ≠ []) :
+    s.cancelAll.counter = 0 ∧ s.cancelAll.triggered = [] := by
+  simp [LbtState.cancelAll, h]
+
+/-- Without a triggered failure nothing is cancelled and the counter is kept. -/
+theorem LbtState.cancelAll_none (s : LbtState) (h : s.triggered = []) : s.cancelAll = s := by
+  simp [LbtState.cancelAll, h]
 
 /-! ## The LBT failure MAC CE (clause 5.21.2) -/
 

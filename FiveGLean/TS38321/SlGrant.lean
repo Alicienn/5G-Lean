@@ -255,28 +255,62 @@ def slGapOk (gap : Nat) (slots : List Nat) : Bool :=
   | _ => true
 
 /-- What a time / frequency selection has to satisfy (mode 2): the number of
-opportunities is `1 + nRetx`, every opportunity is within the remaining packet delay
-budget `[now, now + pdb]` and, if SL DRX is configured, in the Active time of the
-destination (`active`), consecutive opportunities respect the minimum gap when PSFCH
-is configured for the pool (`gap`), and the amount of frequency resources is in the
-selected range. The oracle that proposes the resources may be any function; this
-predicate is what the clause requires of its result. -/
+opportunities is `1 + nRetx`, or fewer (but at least one) when no resource is left in the
+pool for more transmission opportunities (`exhausted`); every opportunity is within the
+remaining packet delay budget `[now, now + pdb]` and, if SL DRX is configured, in the Active
+time of the destination (`active`); consecutive opportunities respect the minimum gap when
+PSFCH is configured for the pool (`gap`); the amount of frequency resources is in the selected
+range; no opportunity is in a resource excluded (`excluded`: an RB set with Sidelink
+consistent LBT failure detected and not cancelled, or a resource whose lowest sub-channel
+includes intra cell guard band PRBs with `contiguousRB`); and every opportunity is in the
+resources the clause allows (`allowed`: the resources of the pool, the resources indicated by
+the physical layer, the received preferred resource set, or their intersection, as the
+case may be). The oracle that proposes the resources may be any function; this predicate is
+what the clause requires of its result. The co-existence with LTE sidelink (selection in the
+NR slot overlapping an LTE subframe) is not covered. -/
 @[req "REQ-38321-5.22.1.1-013"]
 def slSelectionValid (now pdb nRetx gap minSub maxSub : Nat) (active : Nat → Bool)
-    (opps : List SlOpp) : Bool :=
-  decide (opps.length = nRetx + 1)
+    (opps : List SlOpp) (exhausted : Bool := false) (excluded : SlOpp → Bool := fun _ => false)
+    (allowed : SlOpp → Bool := fun _ => true) : Bool :=
+  (decide (opps.length = nRetx + 1)
+    || (exhausted && decide (1 ≤ opps.length ∧ opps.length ≤ nRetx + 1)))
     && opps.all (fun o => decide (now ≤ o.slot ∧ o.slot ≤ now + pdb) && active o.slot
-        && decide (minSub ≤ o.nSub ∧ o.nSub ≤ maxSub))
+        && decide (minSub ≤ o.nSub ∧ o.nSub ≤ maxSub) && !excluded o && allowed o)
     && slGapOk gap ((opps.map (·.slot)).mergeSort (· ≤ ·))
 
-/-- A selection that is valid has the announced number of transmissions: the initial
-transmission and the selected number of HARQ retransmissions. -/
+/-- A selection that is valid has at most the announced number of transmissions (the initial
+transmission and the selected number of HARQ retransmissions), and exactly that many unless
+the resources are exhausted. -/
 theorem slSelectionValid_length (now pdb nRetx gap minSub maxSub : Nat) (active : Nat → Bool)
-    (opps : List SlOpp) (h : slSelectionValid now pdb nRetx gap minSub maxSub active opps = true) :
+    (opps : List SlOpp) (ex : Bool) (excl : SlOpp → Bool) (al : SlOpp → Bool)
+    (h : slSelectionValid now pdb nRetx gap minSub maxSub active opps ex excl al = true) :
+    opps.length ≤ nRetx + 1 := by
+  unfold slSelectionValid at h
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h.1.1 with h1 | h1
+  · omega
+  · exact h1.2.2
+
+/-- Without exhaustion of the resources the number of opportunities is exactly `1 + nRetx`. -/
+theorem slSelectionValid_length_eq (now pdb nRetx gap minSub maxSub : Nat) (active : Nat → Bool)
+    (opps : List SlOpp) (excl : SlOpp → Bool) (al : SlOpp → Bool)
+    (h : slSelectionValid now pdb nRetx gap minSub maxSub active opps false excl al = true) :
     opps.length = nRetx + 1 := by
   unfold slSelectionValid at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.false_and,
+    Bool.or_false] at h
   exact h.1.1
+
+/-- No selected opportunity is in an excluded resource. -/
+theorem slSelectionValid_not_excluded (now pdb nRetx gap minSub maxSub : Nat) (active : Nat → Bool)
+    (opps : List SlOpp) (ex : Bool) (excl : SlOpp → Bool) (al : SlOpp → Bool)
+    (h : slSelectionValid now pdb nRetx gap minSub maxSub active opps ex excl al = true)
+    (o : SlOpp) (ho : o ∈ opps) : excl o = false := by
+  unfold slSelectionValid at h
+  simp only [Bool.and_eq_true] at h
+  have := List.all_eq_true.mp h.1.2 o ho
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
+  exact this.1.2
 
 /-- Choose a value of an RRC list (number of HARQ retransmissions) or range (amount of
 frequency resources) from an oracle value. -/
