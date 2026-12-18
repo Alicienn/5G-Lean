@@ -72,9 +72,9 @@ theorem construction_error_not_executed (r : Receiver) (pol : Policy) (ep : EP) 
     (hk : m.kind = .initiating) (hp : pol.falselyConstructedFirst = true)
     (he : structuralError (r.spec ep m.kind) m.ies = true) :
     (iesVerdict r pol ep m).execute = false := by
-  unfold iesVerdict
+  unfold iesVerdict RanAp.Crit.iesVerdict
   simp only [hk, he, hp, Bool.true_and, Bool.true_or, if_true]
-  unfold terminate
+  unfold RanAp.Crit.terminate
   split <;> simp_all <;> split <;> simp_all
 
 /-- An IE container list: a top-level IE whose value is a list. The container list is an IE of its
