@@ -217,12 +217,12 @@ def drx := (DrxMachine drxCfg).toMachine .canonical
 -- Short cycle timer: 2 cycles x 10 ms; then the long cycle.
 #guard ((drx.run drx.init ([.input .newTx] ++ List.replicate 23 .tick)).1.st.cycle == .long)
 -- DL transmission, decoding failure: RTT timer (2), then retransmission timer (2) in Active Time.
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 false), .tick]).1.timers {}
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 false), .tick]).1.timers {}
   == false)
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 false), .tick,
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 false), .tick,
     .tick]).1.timers {} == true)
 -- Decoded successfully: no retransmission timer.
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 true), .tick,
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 true), .tick,
     .tick]).1.timers {} == false)
 -- DRX Command MAC CE stops the on-duration timer.
 #guard (activeTime (drx.run drx.init [.input (.subframe 0 5 true), .input .drxCommand]).1.timers {}
@@ -467,8 +467,11 @@ def bsrD := (BsrMachine bsrCfgD bsrChsD).toMachine .canonical
 #guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.grantFitsAllData false)]).1.st.regular == true)
 
 -- F16: the DL RTT timer includes the UE-gNB RTT in NTN.
-#guard ((drx.run drx.init [.input (.dlTx 3 (some 5))]).1.timers.remaining (.rttDl 3) == some 7)
-#guard ((drx.run drx.init [.input (.dlTx 3 none)]).1.timers.remaining (.rttDl 3) == some 2)
+#guard ((drx.run drx.init [.input (.dlTx 3 (.ntn 5))]).1.timers.remaining (.rttDl 3) == some 7)
+#guard ((drx.run drx.init [.input (.dlTx 3 .noTimer)]).1.timers.remaining (.rttDl 3) == none)
+#guard ((drx.run drx.init [.input (.ulTx 3 .noTimer)]).1.timers.remaining (.rttUl 3) == none)
+#guard ((drx.run drx.init [.input (.ulTx 3 (.ntn 4))]).1.timers.remaining (.rttUl 3) == some 6)
+#guard ((drx.run drx.init [.input (.dlTx 3 .plain)]).1.timers.remaining (.rttDl 3) == some 2)
 
 -- F18: the MPE P-MPR change trigger fires on a change from a value at or above mpe-Threshold,
 -- while the current value is below it.
