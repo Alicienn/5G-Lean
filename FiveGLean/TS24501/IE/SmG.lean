@@ -347,7 +347,8 @@ def hasCause : MbsDecision → Bool
 end MbsDecision
 
 /-- One received MBS information (figure 9.11.4.31.2). `cause` is the rejection cause (bits 8 to
-6 of octet 4; the values 7 is "other" and interpreted as 000), `tmgi` the contents of the TMGI
+6 of octet 4; the unused value 111 is interpreted as 000 when received, and the field is coded
+as zero unless MD is join-rejected or remove-UE), `tmgi` the contents of the TMGI
 after its length octet (TS 24.008 clause 10.5.6.13 from octet 2). -/
 structure ReceivedMbsInfo where
   decision : MbsDecision
@@ -367,7 +368,15 @@ and shall be coded as zero." -/
 @[req "REQ-24501-9.11.4.31-001"]
 def causeOk (i : ReceivedMbsInfo) : Prop := i.decision.hasCause = false → i.cause = 0
 
-def oct4 (i : ReceivedMbsInfo) : UInt8 := octet (i.decision.bits + 8 * i.area.bits + 32 * i.cause.val)
+def oct4 (i : ReceivedMbsInfo) : UInt8 :=
+  octet (i.decision.bits + 8 * i.area.bits + 32 * (if i.decision.hasCause then i.cause.val else 0))
+
+/-- Receiver interpretation of the rejection cause: values are only meaningful for MD join-rejected
+or remove-UE, and the unused value 111 is interpreted as 000 ("All other values are unused in this
+version of the specification and interpreted as 000 if received"). -/
+@[req "REQ-24501-9.11.4.31-001"]
+def causeOfBits (d : MbsDecision) (c : Fin 8) : Fin 8 :=
+  if d.hasCause = true ∧ c.val ≠ 7 then c else 0
 
 /-- Octet 5: IPAE (bit 1), MTI (bits 3 and 2), MSCI (bit 4), IPAT (bit 5); bits 8 to 6 are spare
 and coded as zero. -/
@@ -401,18 +410,19 @@ def dec : Bytes → Option (ReceivedMbsInfo × Bytes)
     match optSecurity (flag b5 3) r4 with
     | Option.none => Option.none
     | some (sec, r5) =>
-      some (⟨MbsDecision.ofBits (fld b4 0 3), fin' b4 5 3, tmgi, ip, area, timers, sec⟩, r5)
+      some (⟨MbsDecision.ofBits (fld b4 0 3),
+        causeOfBits (MbsDecision.ofBits (fld b4 0 3)) (fin' b4 5 3), tmgi, ip, area, timers, sec⟩, r5)
   | _ => Option.none
 
 /-- Field widths and ranges. -/
 def wf (i : ReceivedMbsInfo) : Prop :=
-  i.tmgi.length < 256 ∧ (∀ x, i.ip = some x → x.wf) ∧ i.area.wf ∧ i.timers.wf ∧
+  i.causeOk ∧ i.cause.val ≠ 7 ∧ i.tmgi.length < 256 ∧ (∀ x, i.ip = some x → x.wf) ∧ i.area.wf ∧ i.timers.wf ∧
   (∀ l, i.security = some l → l.length < 256 ∧ ∀ k ∈ l, k.wf)
 
 theorem dec_enc (i : ReceivedMbsInfo) (rest : Bytes) (h : i.wf) : dec (enc i ++ rest) = some (i, rest) := by
   obtain ⟨d, c, t, ip, a, tm, sec⟩ := i
-  obtain ⟨h1, h2, h3, h4, h5⟩ := h
-  dsimp only at h1 h2 h3 h4 h5
+  obtain ⟨hc, hc7, h1, h2, h3, h4, h5⟩ := h
+  dsimp only at hc hc7 h1 h2 h3 h4 h5
   have hb := bn_le ip.isSome; have hb2 := bn_le sec.isSome
   have hb3 := bn_le ((ip.map MbsIp.isV6).getD false)
   have := d.bits_lt; have := a.bits_lt; have := tm.bits_lt; have := c.isLt
@@ -420,9 +430,19 @@ theorem dec_enc (i : ReceivedMbsInfo) (rest : Bytes) (h : i.wf) : dec (enc i ++ 
     rw [oct4, fld_octet]; dsimp only; omega
   have e4b : fld (oct4 ⟨d, c, t, ip, a, tm, sec⟩) 3 2 = a.bits := by
     rw [oct4, fld_octet]; dsimp only; omega
-  have e4c : fin' (oct4 ⟨d, c, t, ip, a, tm, sec⟩) 5 3 = c := by
-    apply Fin.ext
-    simp only [fin', oct4, fld_octet]; omega
+  have e4c : causeOfBits d (fin' (oct4 ⟨d, c, t, ip, a, tm, sec⟩) 5 3) = c := by
+    have hc' : c.val < 8 := c.isLt
+    cases hd : d.hasCause
+    · have hz : c = 0 := hc (by simpa using hd)
+      subst hz
+      apply Fin.ext
+      simp [causeOfBits, hd]
+    · apply Fin.ext
+      have hf : (fin' (oct4 ⟨d, c, t, ip, a, tm, sec⟩) 5 3).val = c.val := by
+        simp only [fin', oct4, fld_octet]
+        have hd' : ({ decision := d, cause := c, tmgi := t, ip := ip, area := a, timers := tm, security := sec } : ReceivedMbsInfo).decision.hasCause = true := hd
+        simp only [hd', if_true]; omega
+      simp [causeOfBits, hd, hf, hc7]
   have e5a : flag (oct5 ⟨d, c, t, ip, a, tm, sec⟩) 0 = ip.isSome := by
     rw [oct5, flag_octet_iff]; dsimp only; omega
   have e5b : fld (oct5 ⟨d, c, t, ip, a, tm, sec⟩) 1 2 = tm.bits := by
@@ -493,4 +513,5 @@ end ReceivedMbsContainer
   some ⟨[⟨.joinAccepted, 0, [1, 2, 3, 4, 5, 6], none, .absent, .absent, none⟩]⟩
 
 end FiveGLean.TS24501.IE.Sm
+
 -- waived: REQ-24501-9.11.4.31-004 spare bits are always encoded as zero by the encoder; no separate declaration

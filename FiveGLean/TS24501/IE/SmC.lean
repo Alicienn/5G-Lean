@@ -49,13 +49,41 @@ values are spare), and an entry for (s)RTCP contains the RTCP packet type field 
 of the SSRC field and MID identification-tag field. -/
 @[req "REQ-24501-9.11.4.13-065" "REQ-24501-9.11.4.13-068" "REQ-24501-9.11.4.13-069"
   "REQ-24501-9.11.4.13-071"]
-def wf (e : MuxEntry) : Prop :=
+def wfBase (e : MuxEntry) : Prop :=
   (∀ a, e.ssrc = some a → a.length = 4) ∧
   (∀ p, e.payloadType = some p → p.toNat ≤ 127) ∧
   (∀ m, e.mid = some m → m.length ≤ 255) ∧
   (e.ssrc.isSome ∨ e.payloadType.isSome ∨ e.mid.isSome ∨ e.sdesId.isSome ∨ e.rtcpType.isSome) ∧
   (e.rtcpType.isSome → e.ssrc.isSome ∨ e.mid.isSome) ∧
   e.body.length < 256
+
+/-- "An (S)RTP multiplexed media identification information entry for (s)RTP shall contain payload
+type field, additionally, it may contain: a) SSRC field; b) MID identification-tag field and RTP
+SDES header extension id for MID; or c) both a) and b)." An entry without RTCP packet type is an
+entry for (s)RTP; one with an RTCP packet type and a payload type is an entry for (s)RTP and
+(s)RTCP, which must also contain the SSRC, or the MID identification-tag with its RTP SDES header
+extension id for MID, or both ("(s)RTP and (s)RTCP shall contain: a) SSRC field; b) MID
+identification-tag field and RTP SDES header extension id for MID field; or c) both"). In both
+cases the MID identification-tag and the RTP SDES header extension id are present together. -/
+@[req "REQ-24501-9.11.4.13-066" "REQ-24501-9.11.4.13-067"]
+def kindOk (e : MuxEntry) : Prop :=
+  (e.rtcpType = none → e.payloadType.isSome) ∧
+  (e.rtcpType = none ∨ e.payloadType.isSome → (e.mid.isSome ↔ e.sdesId.isSome)) ∧
+  (e.rtcpType.isSome → e.payloadType.isSome → e.ssrc.isSome ∨ e.mid.isSome)
+
+def wf (e : MuxEntry) : Prop := e.wfBase ∧ e.kindOk
+
+/-- "If a spare value is received, the UE shall ignore the corresponding (S)RTP multiplexed media
+identification information entry": the payload type is spare above 127. -/
+@[req "REQ-24501-9.11.4.13-070"]
+def isSpare (e : MuxEntry) : Bool :=
+  match e.payloadType with
+  | some p => 127 < p.toNat
+  | Option.none => false
+
+/-- The entries of a received list that are not ignored. -/
+@[req "REQ-24501-9.11.4.13-070"]
+def ignoreSpare (es : List MuxEntry) : List MuxEntry := es.filter (fun e => !e.isSpare)
 
 /-- The entry with its one-octet length (octet 11). -/
 def enc (e : MuxEntry) : Bytes := lp8 e.body
@@ -92,7 +120,7 @@ theorem flag_flags (e : MuxEntry) :
 
 theorem dec_enc (e : MuxEntry) (rest : Bytes) (h : e.wf) : dec (enc e ++ rest) = some (e, rest) := by
   obtain ⟨ssrc, pt, mid, sdes, rt⟩ := e
-  obtain ⟨h1, _, h3, _, _, h6⟩ := h
+  obtain ⟨⟨h1, _, h3, _, _, h6⟩, _⟩ := h
   obtain ⟨f0, f1, f2, f3, f4⟩ := flag_flags ⟨ssrc, pt, mid, sdes, rt⟩
   dsimp only at h1 h3 f0 f1 f2 f3 f4
   have hb : (body ⟨ssrc, pt, mid, sdes, rt⟩).length < 256 := h6
@@ -410,7 +438,15 @@ theorem dec_enc (c : PfComponent) (rest : Bytes) (h : c.wf) : dec (enc c ++ rest
 
 end PfComponent
 
+-- (S)RTP entry: payload type required (-066); MID tag and SDES id go together (-067).
+example : MuxEntry.kindOk ⟨some [1, 2, 3, 4], some 96, Option.none, Option.none, Option.none⟩ := by
+  simp [MuxEntry.kindOk]
+example : ¬ MuxEntry.kindOk ⟨some [1, 2, 3, 4], Option.none, Option.none, Option.none, Option.none⟩ := by
+  simp [MuxEntry.kindOk]
+example : ¬ MuxEntry.kindOk ⟨Option.none, some 96, some [7], Option.none, Option.none⟩ := by
+  simp [MuxEntry.kindOk]
+-- Entries with a spare payload type (above 127) are ignored (-070).
+#guard (MuxEntry.ignoreSpare [⟨some [1, 2, 3, 4], some 200, Option.none, Option.none, Option.none⟩,
+  ⟨some [1, 2, 3, 4], some 96, Option.none, Option.none, Option.none⟩]).length = 1
+
 end FiveGLean.TS24501.IE.Sm
--- waived: REQ-24501-9.11.4.13-066 the kind of an (S)RTP mux entry is not encoded on the wire, so the constraint is not expressible on the value
--- waived: REQ-24501-9.11.4.13-067 the kind of an (S)RTP mux entry is not encoded on the wire, so the constraint is not expressible on the value
--- waived: REQ-24501-9.11.4.13-070 ignoring entries with a spare payload type is receiver behaviour above the codec; spare values are kept as received

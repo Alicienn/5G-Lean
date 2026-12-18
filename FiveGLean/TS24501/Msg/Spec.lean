@@ -41,7 +41,9 @@ structure IESpec where
   lenMax : Option Nat := none
   deriving Repr, DecidableEq
 
-/-- Description of a message (one table of clause 8). -/
+/-- Description of a message (one table of clause 8): IE names, presence, format and the
+conditions of presence (kept to the procedures, see ambiguities.md). -/
+@[req "REQ-24501-8.1-001" "REQ-24501-8.1-002" "REQ-24501-8.1-003"]
 structure MsgSpec where
   name : String
   clause : String
@@ -82,6 +84,7 @@ def encode (s : MsgSpec) (b : Body) : Bytes :=
 
 /-- The body is a succession of the imperative part and the non-imperative part,
 which runs to the end of the message. -/
+@[req "REQ-24501-9.11.1-001"]
 def decode (s : MsgSpec) (bs : Bytes) : Except DecodeError Body :=
   match decodeImperative s.impShapes bs with
   | .error e => .error e

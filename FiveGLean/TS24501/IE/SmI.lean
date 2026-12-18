@@ -196,17 +196,24 @@ namespace N3qaiIe
 
 def encode (n : N3qaiIe) : Bytes := encodeItems N3qai.enc n.items
 
-def decode (b : Bytes) : Option N3qaiIe := (decodeAll N3qai.dec b).map (⟨·⟩)
+def decode (b : Bytes) : Option N3qaiIe :=
+  if b.length < 6 then none else (decodeAll N3qai.dec b).map (⟨·⟩)
 
+/-- "The N3QAI information element is a type 6 information element with a minimum length of 9
+octets": IEI and the two length octets leave at least 6 octets of contents (one QFI, one parameter
+of at least 3 octets, and the two counts). -/
 def wf (n : N3qaiIe) : Prop :=
-  n.items ≠ [] ∧ (∀ i ∈ n.items, i.wf) ∧ n.encode.length < 65536
+  n.items ≠ [] ∧ (∀ i ∈ n.items, i.wf) ∧ 6 ≤ n.encode.length ∧ n.encode.length < 65536
 
 theorem decode_encode (n : N3qaiIe) (h : n.wf) : decode (encode n) = some n := by
   obtain ⟨is⟩ := n
-  obtain ⟨_, h2, _⟩ := h
+  obtain ⟨_, h2, h3, _⟩ := h
   have := decodeAll_encodeItems N3qai.enc N3qai.dec N3qai.wf
     (fun i _ => by simp [N3qai.enc]) N3qai.dec_enc is h2
-  simp [decode, encode, this]
+  have h3' : ¬ (encodeItems N3qai.enc is).length < 6 := by
+    have : 6 ≤ (encode ⟨is⟩).length := h3
+    simp only [encode] at this; omega
+  simp [decode, encode, this, h3']
 
 end N3qaiIe
 
@@ -215,6 +222,8 @@ end N3qaiIe
 #guard N3qaiIe.decode [1, 1, 2, 0x01, 0x01, 0x09, 0x0E, 0x01, 0x03] =
   some ⟨[⟨[1], [.fiveQi 9, .arp 3]⟩]⟩
 #guard N3qai.validQfis [0, 1, 63, 64, 200] = [1, 63]
+-- Below the minimum length of 9 octets (6 octets of contents) the IE is rejected.
+#guard N3qaiIe.decode [1, 1, 0, 0] = Option.none
 
 
 /-! ## Non-3GPP delay budget (9.11.4.37), type 6 -/
@@ -275,6 +284,12 @@ theorem decBase_enc (pf : Bool) (d : DelayBudgetItem) (rest : Bytes) (h : d.wf) 
     simp [encBase, decBase, be16_eq, toNat_octet_mod, f0, f1, hv, hv', Nat.mod_eq_of_lt hl,
       split?_append' _ _ _ rfl]
 
+/-- "The other values are spare. If spare value is used, the UE shall ignore the value": only the
+QFI values 1 to 63 of the list are kept. -/
+@[req "REQ-24501-9.11.4.37-003"]
+def ignoreSpareQfis (d : DelayBudgetItem) : DelayBudgetItem :=
+  { d with qfis := d.qfis.map (fun l => l.filter (fun q => 1 ≤ q.toNat && q.toNat ≤ 63)) }
+
 end DelayBudgetItem
 
 /-- The Non-3GPP delay budget IE: items without packet filter list, optionally followed by one
@@ -305,13 +320,24 @@ def decLoop : Nat → Bytes → Option (List DelayBudgetItem × Option (DelayBud
     | some (d, false, r) => (decLoop n r).map (fun (ps, fin) => (d :: ps, fin))
 
 def decode (bs : Bytes) : Option DelayBudgets :=
-  (decLoop (bs.length + 1) bs).map (fun (p, f) => ⟨p, f⟩)
+  if bs.length < 5 then Option.none else (decLoop (bs.length + 1) bs).map (fun (p, f) => ⟨p, f⟩)
 
+/-- Field ranges of the items. -/
+def wf0 (b : DelayBudgets) : Prop :=
+  (∀ d ∈ b.plain, d.wf) ∧ (∀ x, b.final = some x → x.1.wf ∧ ∀ f ∈ x.2, f.wf)
+
+/-- Applies `ignoreSpareQfis` to every item of a received IE. -/
+@[req "REQ-24501-9.11.4.37-003"]
+def ignoreSpare (b : DelayBudgets) : DelayBudgets :=
+  ⟨b.plain.map DelayBudgetItem.ignoreSpareQfis,
+    b.final.map (fun (d, fs) => (d.ignoreSpareQfis, fs))⟩
+
+/-- "[...] a type 6 information element with a minimum length of 8 octets. The maximum length for
+the information element is 65538 octets": 5 to 65535 octets of contents. -/
 def wf (b : DelayBudgets) : Prop :=
-  (∀ d ∈ b.plain, d.wf) ∧
-  (∀ x, b.final = some x → x.1.wf ∧ ∀ f ∈ x.2, f.wf)
+  b.wf0 ∧ 5 ≤ b.encode.length ∧ b.encode.length < 65536
 
-theorem decLoop_enc (b : DelayBudgets) (h : b.wf) :
+theorem decLoop_enc (b : DelayBudgets) (h : b.wf0) :
     ∀ (n : Nat), b.plain.length + 1 ≤ n → decLoop n b.encode = some (b.plain, b.final) := by
   obtain ⟨plain, fin⟩ := b
   obtain ⟨h1, h2⟩ := h
@@ -378,9 +404,10 @@ theorem length_le_encode (b : DelayBudgets) : b.plain.length ≤ b.encode.length
     omega
 
 theorem decode_encode (b : DelayBudgets) (h : b.wf) : decode b.encode = some b := by
-  have := decLoop_enc b h (b.encode.length + 1) (by have := length_le_encode b; omega)
+  have := decLoop_enc b h.1 (b.encode.length + 1) (by have := length_le_encode b; omega)
+  have h5 : ¬ b.encode.length < 5 := by have := h.2.1; omega
   obtain ⟨p, f⟩ := b
-  simp [decode, this]
+  simp [decode, this, h5]
 
 end DelayBudgets
 
@@ -391,6 +418,8 @@ end DelayBudgets
 #guard DelayBudgets.decode [0, 100, 1, 0x31, 0x01, 0x01] =
   some ⟨[], some (⟨100, none⟩, [⟨.bidirectional, 1, [.matchAll]⟩])⟩
 #guard DelayBudgets.decode [0, 100] = Option.none
+#guard DelayBudgets.decode [0, 100, 0] = Option.none  -- below the minimum of 5 octets of contents
+#guard (DelayBudgetItem.ignoreSpareQfis ⟨300, some [0, 5, 64, 63]⟩).qfis = some [5, 63]
 
 /-! ## URSP rule enforcement reports (9.11.4.38), type 4 -/
 
@@ -465,4 +494,3 @@ end UrspReports
 #guard UrspReports.decode [3, 1] = Option.none
 
 end FiveGLean.TS24501.IE.Sm
--- waived: REQ-24501-9.11.4.37-003 spare values of the delay budget fields are kept as received; ignoring them is receiver behaviour above the codec
