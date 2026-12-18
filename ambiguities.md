@@ -2718,3 +2718,471 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.plan`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-0160: Case m: service type signalling or high priority access
+
+- **TS / clause**: TS 24.501, clause 5.6.1.2.1
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Case m is named in the general rule for the service type "high priority access" and also has its own sentence that sets the service type to "signalling".
+- **Interpretation chosen**: Case m always uses "signalling" (the case-specific sentence); `Req.mHighPriorityAccess` (default false) selects the general rule for a high priority UE.
+- **Alternatives**: The general rule wins for a UE configured for high priority access.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Request.serviceTypeOf`, `FiveGLean.TS24501.MM.Svc.Req.mHighPriorityAccess`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0161: Service type of case f without pending uplink data
+
+- **TS / clause**: TS 24.501, clause 5.6.1.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The "otherwise" branch of the high priority access rule for case f does not say which condition it complements.
+- **Interpretation chosen**: Read as the branch where no uplink data is pending: "signalling" without pending data, "data" with pending data; high priority access overrides both.
+- **Alternatives**: Always "signalling", or always "data".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Request.serviceTypeOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0162: Maximum number of user-plane resources in NB-N1 mode
+
+- **TS / clause**: TS 24.501, clause 5.6.1.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text limits the user-plane resources requested in NB-N1 mode to the "maximum number of supported user-plane resources" without giving the maximum.
+- **Interpretation chosen**: The maximum is 1, or 2 when the Multiple user-plane resources support bit of the 5GMM capability is set; the request is allowed when established plus requested resources do not exceed it.
+- **Alternatives**: A configured value independent of the capability bit.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.maxUpResources`, `FiveGLean.TS24501.MM.Svc.nbN1UpAllowed`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0163: T3346 exemptions for NOTIFICATION over the other access
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Case c lists NOTIFICATION messages received over non-3GPP or 3GPP access while the UE is connected over one access and idle over the other, without naming the cases of clause 5.6.1.2.1 they correspond to.
+- **Interpretation chosen**: The non-3GPP item is case g, the 3GPP item is case b; the paging item covers cases a and p.
+- **Alternatives**: Other assignment of the notification items to the cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Case`, `FiveGLean.TS24501.MM.Svc.Req.exemptT3346`, `FiveGLean.TS24501.MM.Svc.refusalConds`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0164: T3525 when the attempt counter reaches 5
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The text starts T3525 when the service request attempt counter is greater than or equal to 5 but does not say whether the increment or the exemption is evaluated first.
+- **Interpretation chosen**: The check is made after the (possibly skipped) increment, for every counted or exempt request triggered in 5GMM-IDLE mode other than an emergency services fallback; an exempt request with the counter already at 5 restarts T3525.
+- **Alternatives**: Start T3525 only when the increment itself reaches 5.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.bumpAttempts`, `FiveGLean.TS24501.MM.Svc.onT3517`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0165: Abnormal case ba: request already sent
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: When access barring applies after the request has been sent, the text says to abort the procedure and stop T3517 but not whether the attempt counter is incremented.
+- **Interpretation chosen**: The procedure is aborted and T3517 stopped without incrementing the counter, unlike the registration procedure.
+- **Alternatives**: Increment the counter as in the registration procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.onBarred`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0166: Switch off while the service request is ongoing
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Case e says the de-registration procedure shall be performed on switch off in 5GMM-SERVICE-REQUEST-INITIATED, without saying what happens to the service request.
+- **Interpretation chosen**: The service request is aborted (T3517 stopped) and the output `performDeregistration` is produced.
+- **Alternatives**: Keep the service request running until it completes.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.onSwitchOff`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0167: Restart of the request in cases g and h
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: After a transmission failure the procedure is restarted; the text does not say whether the start conditions are checked again.
+- **Interpretation chosen**: The request is sent again at once with T3517 restarted, without re-checking the start conditions (as `Upd.resend`).
+- **Alternatives**: Re-evaluate the refusal conditions before the second transmission.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.onTransmissionFailure`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0168: Case k in a plain SERVICE REQUEST
+
+- **TS / clause**: TS 24.501, clause 5.6.1.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Clause 5.6.1.2.1 gives no rule for case k (a UE using control plane CIoT in 5GMM-CONNECTED mode with pending user data for the user plane).
+- **Interpretation chosen**: Case k is treated like case d: service type "data", or "emergency services" for an emergency request.
+- **Alternatives**: Service type "signalling".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Request.serviceTypeOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0169: Control plane service type outside the stated cases
+
+- **TS / clause**: TS 24.501, clause 5.6.1.2.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Clause 5.6.1.2.2 has no sentence for the control plane service type of cases e, f, g, l, la, n and q, and none for case h outside WB-N1 mode or with a control-plane-only PDU session; case m (T3448) concerns transport of user data via the control plane.
+- **Interpretation chosen**: Cases without a sentence use "mobile originating request"; case h sends the CONTROL PLANE SERVICE REQUEST only in WB-N1 mode without a control-plane-only PDU session, otherwise the SERVICE REQUEST; the T3448 case is modelled as a CONTROL PLANE SERVICE REQUEST with control plane data.
+- **Alternatives**: Other service types or message choices for these cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Request.cpServiceTypeOf`, `FiveGLean.TS24501.MM.Svc.Req.esFallbackCp`, `FiveGLean.TS24501.MM.Svc.Request.requestOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0170: CIoT user data outside the LADN service area
+
+- **TS / clause**: TS 24.501, clause 5.6.1.1
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: Clause 5.6.1.1 bans "initiating user data transfer or CIoT user data via the control plane" outside the LADN service area; clause 5.6.1.2.2 limits the ban to CIoT user data for a LADN PDU session.
+- **Interpretation chosen**: Only CIoT user data via the control plane is refused outside the LADN area (for any PDU session, plus `ladnCpData`); SMS, location services messages and user-plane data are not refused.
+- **Alternatives**: Refuse all control plane data, or refuse user-plane data transfer as well.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.ladnAllowed`, `FiveGLean.TS24501.MM.Svc.Req.ladnCpData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0171: Selecting another core network type in abnormal case b
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: Case b says the UE shall not trigger the selection of a different core network type; clause 5.6.1.6A lets the UE attempt to select an E-UTRA cell for an emergency services fallback.
+- **Interpretation chosen**: The "shall not" of case b wins: no E-UTRA selection output for case h and abnormal case b.
+- **Alternatives**: The "may" of clause 5.6.1.6A applies.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.emergencyTail`, `FiveGLean.TS24501.MM.Svc.authRejectOuts`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0172: "If still necessary" for a request waiting for a timer
+
+- **TS / clause**: TS 24.501, clause 5.6.1.7
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Cases c, k and m start a blocked request when T3346, T3447 or T3448 expires or is stopped "if still necessary", without defining the condition.
+- **Interpretation chosen**: The request starts when the fresh start conditions leave no refusal.
+- **Alternatives**: Start whenever the timer ends, or let the upper layer decide.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.onTimerEnded`, `FiveGLean.TS24501.MM.Svc.onStartConditions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0173: SERVICE REJECT #22 without a usable T3346 value
+
+- **TS / clause**: TS 24.501, clause 5.6.1.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Cause #22 handling requires a T3346 value IE that is neither zero nor deactivated, otherwise abnormal case; the AMF may send only T3448 for a UE using control plane CIoT optimization.
+- **Interpretation chosen**: Literal reading: a missing or unusable T3346 value IE is the abnormal case; `Cfg.t3448OnlyIsNormal` (default false) handles a CIoT UE with a T3448 value IE as a normal #22.
+- **Alternatives**: A CIoT UE with a T3448 value IE is always handled as normal.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Reject.cause22`, `FiveGLean.TS24501.MM.Svc.Reject.Cfg.t3448OnlyIsNormal`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0174: SERVICE REJECT #22 for an emergency PDU session request
+
+- **TS / clause**: TS 24.501, clause 5.6.1.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE aborts the procedure if the rejected request was not for initiating an emergency PDU session; no behaviour is given for the emergency case.
+- **Interpretation chosen**: The abort action `abortServiceRequest` is emitted only for non-emergency requests; for an emergency request the resulting state is left to the core handler.
+- **Alternatives**: Abort in all cases, as the generic rule on receipt of the SERVICE REJECT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Reject.cause22`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0175: SERVICE REJECT #28 over non-3GPP access
+
+- **TS / clause**: TS 24.501, clause 5.6.1.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Cause #28 enters 5GMM-REGISTERED.NON-ALLOWED-SERVICE, a substate that is not applicable to non-3GPP access.
+- **Interpretation chosen**: Over non-3GPP access the state adapts to 5GMM-DEREGISTERED.LIMITED-SERVICE (`Reg.Reject.adapt`), as for #13.
+- **Alternatives**: Stay in the current state.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Reject.cause28`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0176: SERVICE REJECT #9: substate not named
+
+- **TS / clause**: TS 24.501, clause 5.6.1.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text of cause #9 does not name the 5GMM-REGISTERED substate the UE enters.
+- **Interpretation chosen**: The merged handler of the update procedure is reused: NORMAL-SERVICE (no effect on the wire).
+- **Alternatives**: Another registered substate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Reject.cause9`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0177: MA PDU session release in a SERVICE ACCEPT
+
+- **TS / clause**: TS 24.501, clause 5.6.1.4.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The release of MA PDU sessions has no explicit "indicated as inactive by the AMF" condition in the SERVICE ACCEPT clause.
+- **Interpretation chosen**: The same condition as for the single access case and the SERVICE REJECT list: the PSI is absent from the PDU session status IE; the whole MA PDU session is released locally.
+- **Alternatives**: Release every MA PDU session that has resources on the access.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Accept.ueReleases`, `FiveGLean.TS24501.MM.Svc.Accept.amfMaWhole`, `FiveGLean.TS24501.MM.Svc.Accept.amfMaUpOnly`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0178: Order of the reasons for a SERVICE REJECT
+
+- **TS / clause**: TS 24.501, clause 5.6.1.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text lists many AMF reasons (congestion, CAG, restricted area, redirection, location, MINT disaster, ATC, service gap, NB-N1 barring) without a priority; for a service area restriction the AMF "shall continue" with clause 5.6.1.4 unless other reasons apply.
+- **Interpretation chosen**: `decide` checks MINT disaster, ATC, CAG, location, redirection, restricted area, service gap, control plane data congestion, NAS congestion and NB-N1 barring in this order; exempt service types still go through the later reasons and `continueAccept` is the fallback.
+- **Alternatives**: Another priority order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Reject.decide`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0179: T3448 value IE and SERVICE ACCEPT for case d with DDX
+
+- **TS / clause**: TS 24.501, clause 5.6.1.4.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: A SERVICE ACCEPT is not sent for case d when the DDX field says no further uplink or downlink data; the T3448 rule sends it with the IE under three conditions, and no other inclusion rule exists.
+- **Interpretation chosen**: The T3448 value IE is included only when the three conditions hold (`t3448Forced`); this is the exception to "no SERVICE ACCEPT"; otherwise no accept is sent.
+- **Alternatives**: Include T3448 in other SERVICE ACCEPT messages by operator policy.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Accept.t3448Forced`, `FiveGLean.TS24501.MM.Svc.Accept.amfT3448`, `FiveGLean.TS24501.MM.Svc.Accept.sendsAccept`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0180: Emergency PDU session with restricted access or CAG violation
+
+- **TS / clause**: TS 24.501, clause 5.6.1.4.1
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For a request that is not acceptable only because of an access restriction the AMF "may" accept for an emergency PDU session, while the CAG violation case uses "shall"; which PDU sessions are released is stated only partly.
+- **Interpretation chosen**: The restriction case is `acceptRestrictedEmergency`; the CAG case is `cagViolationWithEmergency`; with CAG restrictions only non-emergency single access PDU sessions of the 3GPP access are released, and the emergency PDU session must be associated with 3GPP access.
+- **Alternatives**: Release all non-emergency PDU sessions, including MA PDU sessions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Accept.amfEmergency`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0181: Release after case o and case p requests
+
+- **TS / clause**: TS 24.501, clause 5.6.1.4.1
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "If the UE requests restriction of paging by including the Paging restriction IE, the AMF ... shall initiate the release": it is unclear whether the release depends on the IE or always follows for cases o and p.
+- **Interpretation chosen**: The release is conditioned on the Paging restriction IE (literal); `AmfIn.releaseWithoutPagingRestriction` selects the other reading.
+- **Alternatives**: Release always for cases o and p.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Accept.amfPaging`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0182: NB-N1 limit when reactivating user-plane resources
+
+- **TS / clause**: TS 24.501, clause 5.6.1.4.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The AMF must keep the resulting number of PDU sessions with user-plane resources within the NB-N1 maximum; the text does not say which sessions to drop when the limit would be exceeded.
+- **Interpretation chosen**: All or nothing for the sessions the UE allows: they are re-established only if the existing count plus the candidates fits; otherwise all candidates are reported as not reactivated.
+- **Alternatives**: Re-establish as many sessions as fit, in an order chosen by the AMF.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Accept.nbN1Fits`, `FiveGLean.TS24501.MM.Svc.Accept.allowedCandidates`, `FiveGLean.TS24501.MM.Svc.Accept.nbN1Excess`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0183: Allowed PDU session status bit not set in the reactivation result
+
+- **TS / clause**: TS 24.501, clause 5.6.1.4.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The reactivation result IE is the only per-session answer to the Allowed PDU session status IE; the error cause IE is optional.
+- **Interpretation chosen**: A PDU session of the allowed list whose bit is 0 in the result is treated as "cannot be established"; the UE then considers the session for non-3GPP access.
+- **Alternatives**: Leave the session unchanged.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Svc.Accept.accessActions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0184: Registration branch of a paging response
+
+- **TS / clause**: TS 24.501, clause 5.6.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The paging reaction lists a registration procedure for mobility and periodic registration update over 3GPP access without a condition.
+- **Interpretation chosen**: Only in 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE (as clause 5.6.3.2 says), checked first.
+- **Alternatives**: Always register when paged.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.decideReaction`, `FiveGLean.TS24501.MM.Notif.ueActions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0185: Service request branch of a paging response for CIoT
+
+- **TS / clause**: TS 24.501, clause 5.6.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The service request item for a UE using control plane CIoT has no 5GMM state condition, unlike the matching item of clause 5.6.3.2.
+- **Interpretation chosen**: Paging requires only 5GMM-IDLE mode without suspend indication; notification also requires NORMAL-SERVICE or NON-ALLOWED-SERVICE.
+- **Alternatives**: Apply the same state condition to paging.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.decideReaction`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0186: Paging over non-3GPP access for a CP CIoT UE
+
+- **TS / clause**: TS 24.501, clause 5.6.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: A service request over non-3GPP access is listed only for UEs that do not use control plane CIoT; the case of a CP CIoT UE paged over non-3GPP access is not covered.
+- **Interpretation chosen**: Such a paging is ignored (`Ignored.noAction`).
+- **Alternatives**: Respond with a service request.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.decideReaction`, `FiveGLean.TS24501.MM.Notif.Ignored`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0187: Restrictions applied to a priority paging
+
+- **TS / clause**: TS 24.501, clause 5.6.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: When no paging procedure is ongoing the network performs paging with paging priority; whether the paging restrictions still apply is not said.
+- **Interpretation chosen**: The usual checks (idle, shall-not conditions, restriction) apply; the `priority` fact already includes the local policy.
+- **Alternatives**: A priority paging overrides the restrictions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.decide`, `FiveGLean.TS24501.MM.Notif.restrictedBy`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0188: New paging trigger while a paging is ongoing
+
+- **TS / clause**: TS 24.501, clause 5.6.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text does not say what the AMF does with a new paging trigger while a paging is ongoing.
+- **Interpretation chosen**: By default a trigger without priority is not repeated (`NotPaged.ongoing`) and a priority paging replaces one without; `AmfConfig.dropTriggerWhileOngoing := false` replaces the ongoing paging in every case and restarts T3513.
+- **Alternatives**: Always replace, or always drop.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.amfHandle`, `FiveGLean.TS24501.MM.Notif.AmfConfig.dropTriggerWhileOngoing`, `FiveGLean.TS24501.MM.Notif.NotPaged`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0189: Number of paging re-initiations
+
+- **TS / clause**: TS 24.501, clause 5.6.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Upon expiry of T3513 the network "may reinitiate paging"; the clause gives no bound on the number of repetitions.
+- **Interpretation chosen**: `AmfConfig.reinitiate` and `maxRepage` bound the repetitions.
+- **Alternatives**: No repetition, or an unbounded one.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.AmfConfig.reinitiate`, `FiveGLean.TS24501.MM.Notif.AmfConfig.maxRepage`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0190: Unavailability period together with an ongoing procedure
+
+- **TS / clause**: TS 24.501, clause 5.6.3.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: A UE with the unavailability period activated and an ongoing procedure satisfies both the notification reaction and the abnormal case; the order is not given.
+- **Interpretation chosen**: The unavailability response comes first.
+- **Alternatives**: The ongoing procedure comes first.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.ueOuts`, `FiveGLean.TS24501.MM.Notif.Notification.reactB`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0191: Overlap of cases b.1 and b.3 of the notification reaction
+
+- **TS / clause**: TS 24.501, clause 5.6.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: A UE in 5GMM-REGISTERED.ATTEMPTING-REGISTRATION-UPDATE with a suspend indication satisfies both items.
+- **Interpretation chosen**: The registration procedure is performed (item b.3 first).
+- **Alternatives**: Resume the connection (item b.1).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.ueOuts`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0192: NOTIFICATION RESPONSE without a procedure in progress
+
+- **TS / clause**: TS 24.501, clause 5.6.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: "Upon reception of NOTIFICATION RESPONSE ... shall stop T3565" does not say what happens to the SMF notification and the PDU session status synchronisation when T3565 is not running (for example after the fifth expiry).
+- **Interpretation chosen**: A response is always processed: SMF notification and synchronisation do not depend on T3565 running; T3565 is stopped only if a procedure is pending.
+- **Alternatives**: Ignore a response that arrives with no procedure pending.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.amfHandle`, `FiveGLean.TS24501.MM.Notif.Notification.syncOuts`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0193: Inability to initiate the service request (MUSIM) in cases a) and b)
+
+- **TS / clause**: TS 24.501, clause 5.6.3.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The MUSIM sentences refer to "case a) and b) above" without saying to which list the letters refer.
+- **Interpretation chosen**: They refer to the items a) and b) of the UE reaction list (CIoT and non-CIoT).
+- **Alternatives**: The cases a) and b) of another list of the clause.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.reactB`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0194: Paging restriction rules apply to case b only
+
+- **TS / clause**: TS 24.501, clause 5.6.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The restriction rules of the notification say "For case b)" only.
+- **Interpretation chosen**: They are applied to the case b notification and not to case a.
+- **Alternatives**: Apply them to all notifications.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.decide`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0195: New NOTIFICATION trigger while one is pending
+
+- **TS / clause**: TS 24.501, clause 5.6.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text does not say what the AMF does with a new notification trigger while T3565 runs for a previous one.
+- **Interpretation chosen**: By default the new trigger is dropped (`NotSent.busy`); `dropTriggerWhileBusy := false` replaces the procedure and restarts T3565.
+- **Alternatives**: Always replace the pending notification.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.amfHandle`, `FiveGLean.TS24501.MM.Notif.Notification.AmfConfig.dropTriggerWhileBusy`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
