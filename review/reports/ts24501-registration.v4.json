@@ -1,0 +1,190 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "RegCore",
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-010",
+    "REQ-24501-5.5.1.2.7-008"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "The UE shall not start the initial registration procedure."
+   },
+   "translation_ref": {
+    "n": 21,
+    "text": "send shall update RegUe as: ongoing = some k; retry = none; before = state(cfg,u) where u is the UE passed to send BEFORE the hook is applied"
+   },
+   "explanation": "The state restored in case b (statement 37) is the 'before' field, but send also runs for requestTransmissionFailure, taiChanged and similar re-initiations (statements 44, 45) when the UE is already in registeredInitiated, so 'before' is overwritten with registeredInitiated. A later barring indication with the request not sent would then leave the UE in registeredInitiated instead of the state it had before the procedure, although the UE is not supposed to have started the procedure.",
+   "severity_rationale": "Wrong 5GMM state after a barring event on a re-initiated procedure, a less common path."
+  },
+  {
+   "id": "F2",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-039",
+    "REQ-24501-5.5.1.2.7-011"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "When timer T3511 expires the registration procedure for initial registration shall be restarted, if still required."
+   },
+   "translation_ref": {
+    "n": 49,
+    "text": "On expiry of t3511 with retry = some k AND ongoing = none, the machine shall behave as send(cfg,u,r,k) with attempts unchanged."
+   },
+   "explanation": "T3511 expiry (49), T3502 expiry (50) and barring alleviation (39, 'with no check of mayInitiate or mayStart') always send the REGISTRATION REQUEST. The 'if still required/needed' qualifier is not modelled, and the T3346/T3447 and state guards of statement 34 are not re-applied, so a restart can occur while T3346 is running.",
+   "severity_rationale": "Restart conditions are dropped on retry paths only; the restart is still a legitimate case when the procedure is required."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-018"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "If the UE implementation specific attempt counter for lower layer failure is equal to the value of MaxMinRetry, the UE shall use the duration of MaxRetryTimer when starting T3502 and set the registration attempt counter to 5."
+   },
+   "translation_ref": {
+    "n": 42,
+    "text": "if d1 is true AND k is not emergencyLike, and r.llf + 1 >= cfg.maxMinRetry, the machine shall apply fail(... attempts = 5 ..., t3502Override = some cfg.maxRetryTimer)"
+   },
+   "explanation": "The translation treats 'greater than or equal' as the MaxRetryTimer case; the text covers only 'equal' (and 'less than'). Values above MaxMinRetry (for example MaxMinRetry = 0) are unspecified in RAW.",
+   "severity_rationale": "Only differs when the counter exceeds MaxMinRetry, a case RAW does not define."
+  },
+  {
+   "id": "F4",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-039"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "if the initial registration request is not for emergency services, timer T3511 is started and the state is changed to 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION."
+   },
+   "translation_ref": {
+    "n": 25,
+    "text": "In fail, if n < 5 and k equals plain emergency, the result shall be: UE = u with state set to deregistered attemptingRegistration; RegUe = r1; timer commands = [stop t3510]; no outputs."
+   },
+   "explanation": "In RAW the state change to ATTEMPTING-REGISTRATION is part of the 'not for emergency services' bullet. For plain emergency with counter below 5 the translation still sets that state; RAW does not say what the state is in that case.",
+   "severity_rationale": "Ambiguity in the text: the change might apply to emergency registrations too; narrow and arguable."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.2.md",
+    "text": "the UE shall not initiate an initial registration for emergency services over the current access, if the UE is already registered for emergency services over the non-current access, unless the initial registration has to be initiated to perform handover of an existing emergency PDU session from the non-current access to the current access; and"
+   },
+   "translation_ref": {
+    "n": 34,
+    "text": "The mayInitiate predicate is defined elsewhere and is not constrained here."
+   },
+   "explanation": "The translation has no emergency-over-both-accesses guard of its own; it can only be enforced through the external mayInitiate predicate, possibly elsewhere.",
+   "severity_rationale": "Possibly implemented in the predicate outside this module."
+  },
+  {
+   "id": "F6",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-023"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "If the de-registration is due to USIM removal and T3519 is not running, the UE may perform a local de-registration."
+   },
+   "translation_ref": null,
+   "explanation": "No statement covers local de-registration (case f); the machine only emits deregister(identity). Possibly elsewhere.",
+   "severity_rationale": "Optional behaviour implemented elsewhere."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-024"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "If the UE receives a DEREGISTRATION REQUEST message from the network in state 5GMM-REGISTERED-INITIATED the de-registration procedure shall be aborted and the initial registration procedure shall be progressed."
+   },
+   "translation_ref": null,
+   "explanation": "Case g (de-registration collision) has no corresponding statement. Possibly elsewhere.",
+   "severity_rationale": "Outside the control skeleton."
+  },
+  {
+   "id": "F8",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-026",
+    "REQ-24501-5.5.1.2.7-027",
+    "REQ-24501-5.5.1.2.7-028"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "otherwise, the registration procedure for initial registration shall be aborted and the registration procedure for mobility registration update shall be initiated."
+   },
+   "translation_ref": null,
+   "explanation": "Cases h and i after REGISTRATION ACCEPT (TAI-list check before REGISTRATION COMPLETE, 5G-GUTI use, mobility registration update) are not covered; taiChanged only acts while ongoing is set. Possibly elsewhere.",
+   "severity_rationale": "Post-accept handling is implemented elsewhere."
+  },
+  {
+   "id": "F9",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-034"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "The UE shall consider itself as being registered to only the access where the REGISTRATION ACCEPT message is received."
+   },
+   "translation_ref": null,
+   "explanation": "Case m has no corresponding statement (accept handling is delegated to a hook). Possibly elsewhere.",
+   "severity_rationale": "Outside the control skeleton."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.2.7-035"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.2.7.md",
+    "text": "the UE shall reset the registration attempt counter, stop T3510, abort the registration procedure for initial registration, locally release the NAS signalling connection, if any,"
+   },
+   "translation_ref": null,
+   "explanation": "Case n (localized SNPN access no longer allowed) has no corresponding input or statement. Possibly elsewhere.",
+   "severity_rationale": "Outside the control skeleton."
+  }
+ ],
+ "summary": {
+  "requirements": 52,
+  "faithful": 40,
+  "findings": 10
+ }
+}

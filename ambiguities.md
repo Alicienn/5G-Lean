@@ -2000,3 +2000,94 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-0131: cause #5 in a shared network
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For a shared network the clause lists additional actions after "perform the actions as described in clause 5.5.1.2.5", without saying whether they replace the cause #5 rule (no SUPI, other access).
+- **Interpretation chosen**: Both apply: the cause #5 actions are emitted, followed by the shared-network actions.
+- **Alternatives**: The shared-network list replaces the cause #5 handling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Request.onReject`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0132: requested LADN DNNs and the subscribed DNN list
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The AMF checks that "the UE subscribed DNN list includes the requested LADN DNNs", which can be read for each requested DNN or for the set.
+- **Interpretation chosen**: Every determined LADN DNN must be subscribed (or covered by a wildcard); the fallback of the next sentence applies when none is.
+- **Alternatives**: At least one requested LADN DNN subscribed is enough.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.ladnDnns`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0133: acknowledgement of the SOR transparent container
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The clause does not say whether the acknowledgement is sent when the integrity check or the counter check of the SOR container fails.
+- **Interpretation chosen**: The UE acknowledges only when the acknowledgement is requested and both checks passed (TS 33.501 discards the container otherwise).
+- **Alternatives**: Acknowledge whenever requested.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.sorAck`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0134: alternative S-NSSAI and the registration area
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The alternative S-NSSAI is added if "not included in the current allowed NSSAI", without saying whether it goes to the allowed or the partially allowed NSSAI; and no fallback is given when no TAI supports all allowed S-NSSAIs.
+- **Interpretation chosen**: The alternative S-NSSAI is added to the allowed and configured NSSAI; with no TAI supporting every allowed S-NSSAI the TAI list is empty.
+- **Alternatives**: Add it to the partially allowed NSSAI; keep the TAIs that support part of the allowed NSSAI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.allowedList`, `FiveGLean.TS24501.MM.Reg.Accept.assignTaiList`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0135: state after cause #76 with a CAG information list
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: After a received CAG information list the clause says "In addition" the UE enters a state depending on the CAG cell, which can be read as always or only when the entry for the PLMN changed.
+- **Interpretation chosen**: A parameter (cagInAdditionAlways, default true: always).
+- **Alternatives**: Only when the current CAG cell is no longer allowed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cagUpdate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0136: state with the Forbidden TAI IE (causes #12, #13, #15)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: When the REGISTRATION REJECT carries the Forbidden TAI(s) IE the clause gives the storage rules but no separate state.
+- **Interpretation chosen**: The UE enters 5GMM-DEREGISTERED.LIMITED-SERVICE as for the cause without the IE.
+- **Alternatives**: Another substate (for instance PLMN-SEARCH).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cause12`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0137: state of an emergency registration that fails below 5 attempts; "if still required"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The state change to ATTEMPTING-REGISTRATION is stated only for a request "not for emergency services"; and restarts happen "if still required" without a definition.
+- **Interpretation chosen**: The UE enters 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION (without T3511) also for emergency; "still required" is an oracle of the 5GMM layer (stillRequired), together with the conditions of T3346 and T3447.
+- **Alternatives**: Stay in 5GMM-REGISTERED-INITIATED or return to the previous state for emergency.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
