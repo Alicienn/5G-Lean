@@ -1,0 +1,858 @@
+{
+ "module": "FiveGLean/TS38323",
+ "statements": [
+  {
+   "n": 1,
+   "text": "An SN length value shall be one of two cases, len12 or len18. Its bit count shall be 12 for len12 and 18 for len18, and its modulus shall be 2 raised to that bit count (4096 and 262144).",
+   "lean_decl": "SnLength, SnLength.bits, SnLength.modulus",
+   "constants": [
+    "12",
+    "18",
+    "2^bits"
+   ]
+  },
+  {
+   "n": 2,
+   "text": "The COUNT upper bound shall be 2^32 = 4294967296.",
+   "lean_decl": "countBound",
+   "constants": [
+    "2^32"
+   ]
+  },
+  {
+   "n": 3,
+   "text": "The SN part of a COUNT shall be COUNT modulo the SN-length modulus; the HFN part shall be COUNT integer-divided by that modulus; and mkCount(hfn, sn) shall be hfn * modulus + sn, with no range check on either argument.",
+   "lean_decl": "snOf, hfnOf, mkCount",
+   "constants": []
+  },
+  {
+   "n": 4,
+   "text": "The window size for an SN length shall be 2 raised to (bits - 1): 2048 for len12 and 131072 for len18.",
+   "lean_decl": "windowSize",
+   "constants": [
+    "2048",
+    "131072"
+   ]
+  },
+  {
+   "n": 5,
+   "text": "The radio bearer kinds shall be: srb; drb(am: Bool); mrb(am: Bool); slSrb0; slSrbUnicast; slSrb4; slDrbUnicast(am: Bool); slDrbGroupcast.",
+   "lean_decl": "RbKind",
+   "constants": []
+  },
+  {
+   "n": 6,
+   "text": "isUserPlane shall be true for drb, mrb, slDrbUnicast and slDrbGroupcast, false otherwise. isAm shall be the am flag for drb, mrb and slDrbUnicast, and false for every other kind. isSrb shall be true for srb, slSrb0, slSrbUnicast and slSrb4. isSidelink shall be true for slSrb0, slSrbUnicast, slSrb4, slDrbUnicast and slDrbGroupcast. isMrb shall be true only for mrb.",
+   "lean_decl": "RbKind.isUserPlane, RbKind.isAm, RbKind.isSrb, RbKind.isSidelink, RbKind.isMrb",
+   "constants": []
+  },
+  {
+   "n": 7,
+   "text": "snLengthAllowed shall return true for drb, mrb and slDrbUnicast with either SN length, and for every other kind return true for len12 and false for len18. No function in these modules calls it, so no behaviour is conditioned on it.",
+   "lean_decl": "RbKind.snLengthAllowed",
+   "constants": []
+  },
+  {
+   "n": 8,
+   "text": "cipheringApplicable and integrityApplicable shall each be false for mrb (either am value), slSrb4, slSrb0 and slDrbGroupcast, and true for every other kind. integrityApplicable is not called by any function in these modules; cipheringApplicable is used by protect and unprotect.",
+   "lean_decl": "RbKind.cipheringApplicable, RbKind.integrityApplicable",
+   "constants": []
+  },
+  {
+   "n": 9,
+   "text": "The ciphering algorithms shall be nea0, nea1, nea2, nea3 and the integrity algorithms shall be nia0, nia1, nia2, nia3.",
+   "lean_decl": "CipherAlg, IntegAlg",
+   "constants": []
+  },
+  {
+   "n": 10,
+   "text": "SecurityConfig shall hold: cipher (optional algorithm, default none), cipherKey (octet list, default empty), integrity (optional algorithm, default none), integrityKey (octet list, default empty) and bearer (natural number, default 0).",
+   "lean_decl": "SecurityConfig",
+   "constants": [
+    "cipher=none",
+    "integrity=none",
+    "bearer=0"
+   ]
+  },
+  {
+   "n": 11,
+   "text": "DiscardConfig shall hold: discardTimer (optional natural, default none), discardTimerForLowImportance (optional, none), psiDiscardActive (Bool, false), pduSetDiscard (Bool, false), remainingTimeThresholdReTx (optional, none), remainingTimeThresholdPolling (optional, none).",
+   "lean_decl": "DiscardConfig",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "RoutingConfig shall hold: rlcCount (default 1), srapOrN3c (false), mpPrimaryIndirect (false), splitSecondary (optional natural, none), ulDataSplitThreshold (optional natural, none), duplicationConfigured (false), daps (false).",
+   "lean_decl": "RoutingConfig",
+   "constants": [
+    "rlcCount=1"
+   ]
+  },
+  {
+   "n": 13,
+   "text": "PdcpConfig shall hold: kind (no default); snLength (default len12); tReordering (optional natural, default none); outOfOrderDelivery (false); statusReportRequired (false); snGapReport (false); integrityProtection (false); sdapHeaderLen (natural, default 0); discard (default DiscardConfig defaults); routing (default RoutingConfig defaults); drbContinueROHC, drbContinueEHCUL, drbContinueEHCDL, drbContinueUDC (all false); initialRxDelivConfigured (false). The drbContinue* fields are not read by any function in these modules.",
+   "lean_decl": "PdcpConfig",
+   "constants": []
+  },
+  {
+   "n": 14,
+   "text": "macIPresent shall be: true for kind srb; equal to integrityProtection for slSrbUnicast, drb and slDrbUnicast; false for every other kind (mrb, slSrb0, slSrb4, slDrbGroupcast).",
+   "lean_decl": "PdcpConfig.macIPresent",
+   "constants": []
+  },
+  {
+   "n": 15,
+   "text": "integrityOn shall be: true for srb and slSrbUnicast; equal to integrityProtection for drb and slDrbUnicast; false for every other kind.",
+   "lean_decl": "PdcpConfig.integrityOn",
+   "constants": []
+  },
+  {
+   "n": 16,
+   "text": "PdcpConfig.window shall equal windowSize of the configured snLength.",
+   "lean_decl": "PdcpConfig.window",
+   "constants": []
+  },
+  {
+   "n": 17,
+   "text": "InitialValues shall hold txNext, rxNext, rxDeliv, rxReord, each a natural number defaulting to 0.",
+   "lean_decl": "InitialValues",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 18,
+   "text": "firstPduInitialValues(n, hfn, x) shall return InitialValues with rxNext = mkCount(n, hfn, x) + 1, rxDeliv = mkCount(n, hfn, x) - windowSize(n)/2 (integer division by 2, natural subtraction truncating at 0), and txNext and rxReord equal to 0. slInitialValues shall equal firstPduInitialValues with the same arguments.",
+   "lean_decl": "firstPduInitialValues, slInitialValues",
+   "constants": [
+    "window/2",
+    "+1",
+    "0"
+   ]
+  },
+  {
+   "n": 19,
+   "text": "The data PDU formats shall be srb, drb12, drb18, slBcast, slSrb, slDrb12, slDrb18.",
+   "lean_decl": "DataFormat",
+   "constants": []
+  },
+  {
+   "n": 20,
+   "text": "The format chosen from (kind, snLength) shall be: srb -> srb (any SN length); drb or mrb with len12 -> drb12; drb or mrb with len18 -> drb18; slSrb0, slSrb4 and slDrbGroupcast -> slBcast (any SN length); slSrbUnicast -> slSrb (any SN length); slDrbUnicast with len12 -> slDrb12; slDrbUnicast with len18 -> slDrb18.",
+   "lean_decl": "DataFormat.ofKind",
+   "constants": []
+  },
+  {
+   "n": 21,
+   "text": "The SN field width shall be 18 for drb18 and slDrb18 and 12 for all other formats. hasDc shall be false for srb, slBcast and slSrb, true for the others. hasSduType shall be true for slBcast, slDrb12, slDrb18. hasKnrp shall be true for slSrb, slDrb12, slDrb18. Header length in octets shall be: srb 2, drb12 2, slBcast 2, drb18 3, slSrb 4, slDrb12 4, slDrb18 5.",
+   "lean_decl": "DataFormat.snBits, hasDc, hasSduType, hasKnrp, headerLen",
+   "constants": [
+    "12",
+    "18",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "n": 22,
+   "text": "SDU type codes shall be ip=0, nonIp=1, ethernet=2, unstructured=3, arp=4; any other code maps to no SDU type.",
+   "lean_decl": "SduType.code, SduType.ofCode?",
+   "constants": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  {
+   "n": 23,
+   "text": "A DataPdu shall hold sn, sduType (default 0), knrpSessId (default 0), data (octets), macI (optional octets, default none).",
+   "lean_decl": "DataPdu",
+   "constants": []
+  },
+  {
+   "n": 24,
+   "text": "encodeDataHeader shall produce, using octet(v) to convert a natural number to one octet (octet's definition is outside these files): srb: [octet(sn/256), octet(sn mod 256)]. drb12: [octet(128 + sn/256), octet(sn mod 256)]. drb18: [octet(128 + sn/65536), octet((sn/256) mod 256), octet(sn mod 256)]. slBcast: [octet(sduType*32 + sn/256), octet(sn mod 256)]. slSrb: srb-style two octets followed by k. slDrb12: [octet(128 + sduType*16 + sn/256), octet(sn mod 256)] followed by k. slDrb18: [octet(128 + sduType*16 + sn/65536), octet((sn/256) mod 256), octet(sn mod 256)] followed by k. Here k = [octet(knrpSessId/256), octet(knrpSessId mod 256)]. All divisions are integer divisions. No range checks are performed.",
+   "lean_decl": "encodeDataHeader",
+   "constants": [
+    "128",
+    "32",
+    "16",
+    "256",
+    "65536"
+   ]
+  },
+  {
+   "n": 25,
+   "text": "encodeData shall be encodeDataHeader f p, then p.data, then p.macI (empty if none).",
+   "lean_decl": "encodeData",
+   "constants": []
+  },
+  {
+   "n": 26,
+   "text": "isDataOctet(a) shall be true exactly when a/128 (integer division) equals 1, i.e. the most significant bit is set.",
+   "lean_decl": "isDataOctet",
+   "constants": [
+    "128"
+   ]
+  },
+  {
+   "n": 27,
+   "text": "checkSduType shall return the header and remaining octets if sduType < 5, else the error invalid 'reserved SDU type'.",
+   "lean_decl": "checkSduType",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 28,
+   "text": "decodeDataHeader shall, for each format, require a minimum number of octets (srb, drb12, slBcast: 2; drb18: 3; slSrb, slDrb12: 4; slDrb18: 5) and otherwise return error truncated(headerLen, available length); this length check precedes all other checks.",
+   "lean_decl": "decodeDataHeader",
+   "constants": [
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  },
+  {
+   "n": 29,
+   "text": "decodeDataHeader for srb shall read sn = (a mod 16)*256 + b with a the first octet and b the second, sduType 0, knrp 0, without examining the upper 4 bits of a.",
+   "lean_decl": "decodeDataHeader",
+   "constants": [
+    "16",
+    "256"
+   ]
+  },
+  {
+   "n": 30,
+   "text": "decodeDataHeader for drb12 shall return error invalid 'D/C' if isDataOctet(a) is false; otherwise sn = (a mod 16)*256 + b, sduType 0, knrp 0.",
+   "lean_decl": "decodeDataHeader",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "decodeDataHeader for drb18 shall return error invalid 'D/C' if isDataOctet(a) is false; otherwise sn = (a mod 4)*65536 + b*256 + c, sduType 0, knrp 0.",
+   "lean_decl": "decodeDataHeader",
+   "constants": [
+    "4",
+    "65536"
+   ]
+  },
+  {
+   "n": 32,
+   "text": "decodeDataHeader for slBcast shall read sn = (a mod 16)*256 + b, sduType = a/32 (integer division, range 0 to 7), knrp 0, and then apply checkSduType (error if sduType >= 5). No D/C check is made.",
+   "lean_decl": "decodeDataHeader",
+   "constants": [
+    "32"
+   ]
+  },
+  {
+   "n": 33,
+   "text": "decodeDataHeader for slSrb shall read sn = (a mod 16)*256 + b, sduType 0, knrp = c*256 + d (third and fourth octets); no D/C check.",
+   "lean_decl": "decodeDataHeader",
+   "constants": []
+  },
+  {
+   "n": 34,
+   "text": "decodeDataHeader for slDrb12 shall return error invalid 'D/C' if isDataOctet(a) is false; otherwise sn = (a mod 16)*256 + b, sduType = (a/16) mod 8, knrp = c*256 + d, then apply checkSduType.",
+   "lean_decl": "decodeDataHeader",
+   "constants": [
+    "16",
+    "8"
+   ]
+  },
+  {
+   "n": 35,
+   "text": "decodeDataHeader for slDrb18 shall return error invalid 'D/C' if isDataOctet(a) is false; otherwise sn = (a mod 4)*65536 + b*256 + c, sduType = (a/16) mod 8, knrp = d*256 + e (fourth and fifth octets), then apply checkSduType.",
+   "lean_decl": "decodeDataHeader",
+   "constants": []
+  },
+  {
+   "n": 36,
+   "text": "decodeData(f, mac, bytes) shall decode the header (propagating its error) and then: if mac is true and at least 4 octets remain, data = all remaining octets except the last 4 and macI = some(last 4 octets); if mac is true and fewer than 4 remain, error truncated(4, remaining length); if mac is false, data = all remaining octets and macI = none.",
+   "lean_decl": "decodeData",
+   "constants": [
+    "4"
+   ]
+  },
+  {
+   "n": 37,
+   "text": "ControlPdu shall have the variants statusReport(fmc, bitmap), rohcFeedback(octets), ehcFeedback(octets), udcFeedback(fe: Bool), snGapReport(fdc, bitmap). Their type codes shall be 0, 1, 2, 3, 4 respectively.",
+   "lean_decl": "ControlPdu, ControlPdu.typeCode",
+   "constants": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  {
+   "n": 38,
+   "text": "ControlPdu.applicable(c, kind) shall be: statusReport true for drb (either am), slDrbUnicast(am=true), mrb(am=true), false otherwise; rohcFeedback true for drb, slDrbUnicast (either am), mrb (either am), false otherwise; ehcFeedback true for drb and mrb (either am), false otherwise; udcFeedback true only when kind equals drb(am=true); snGapReport true for drb (either am), false otherwise.",
+   "lean_decl": "ControlPdu.applicable",
+   "constants": []
+  },
+  {
+   "n": 39,
+   "text": "encodeControl shall produce: statusReport -> octet(0) followed by beEncode(4, fmc) followed by bitmap; rohcFeedback -> octet(16) followed by the feedback octets; ehcFeedback -> octet(32) followed by the feedback octets; udcFeedback -> the single octet octet(48 + 8 if fe else 48); snGapReport -> octet(64) followed by beEncode(4, fdc) followed by bitmap. beEncode(4, v) is a 4-octet encoding of v (its definition is outside these files, used with beDecode as its inverse for values below 2^32).",
+   "lean_decl": "encodeControl",
+   "constants": [
+    "0",
+    "16",
+    "32",
+    "48",
+    "8",
+    "64",
+    "4"
+   ]
+  },
+  {
+   "n": 40,
+   "text": "decodeControl shall: on an empty input return error truncated(1, 0); otherwise let a be the first octet and r the rest; if a/128 is not 0 return error invalid 'D/C'; otherwise switch on (a/16) mod 8: 0 -> if r has at least 4 octets statusReport(beDecode(first 4 of r), rest of r), else error truncated(4, length of r); 1 -> rohcFeedback(r) (any length); 2 -> ehcFeedback(r); 3 -> if r is empty then udcFeedback(fe = ((a/8) mod 2) == 1) else error invalid 'UDC feedback length'; 4 -> if r has at least 4 octets snGapReport(beDecode(first 4), rest) else error truncated(4, length of r); any other value (5 to 7) -> error invalid 'reserved PDU type'.",
+   "lean_decl": "decodeControl",
+   "constants": [
+    "128",
+    "16",
+    "8",
+    "4"
+   ]
+  },
+  {
+   "n": 41,
+   "text": "encodePdu shall apply encodeData to a data PDU and encodeControl to a control PDU. decodePdu(f, mac, bytes) shall: if f.hasDc is true, return error truncated(1, 0) on empty input, otherwise decode as a data PDU (decodeData) when isDataOctet of the first octet is true and as a control PDU (decodeControl) otherwise; if f.hasDc is false, always decode as a data PDU.",
+   "lean_decl": "encodePdu, decodePdu",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "bitmapBits shall expand a bitmap into a list of booleans, octet by octet, most significant bit first (8 booleans per octet). bitsToBytes shall pack a boolean list into octets, 8 booleans per octet most significant first, padding the last octet with false (zero) bits, and giving the empty list for the empty input.",
+   "lean_decl": "bitmapBits, bitsToBytes",
+   "constants": [
+    "8"
+   ]
+  },
+  {
+   "n": 43,
+   "text": "bitmapCounts(first, bm) shall return, in ascending order, the values (first + N) mod 2^32 for every 1-based position N of a set bit in bitmapBits(bm).",
+   "lean_decl": "bitmapCounts",
+   "constants": [
+    "2^32",
+    "1-based"
+   ]
+  },
+  {
+   "n": 44,
+   "text": "Direction shall be uplink or downlink; its bit shall be false for uplink and true for downlink.",
+   "lean_decl": "Direction, Direction.bit",
+   "constants": []
+  },
+  {
+   "n": 45,
+   "text": "cipherWith(alg, key, count, bearer, dir, m) shall use len = 8 * length(m) and: nea0 -> Zuc.nea0(m) (key, count, bearer, dir ignored); nea1 -> Snow3G.nea1(key, count as UInt32, bearer as UInt32, 1 if dir bit else 0 (as UInt32), len, m); nea2 -> Nea2.nea2(key, UInt32 count, UInt8 bearer, dir bit, len, m); nea3 -> Zuc.nea3(key, UInt32 count, UInt8 bearer, dir bit, len, m). Conversions UInt32.ofNat and UInt8.ofNat reduce modulo 2^32 and 2^8.",
+   "lean_decl": "cipherWith",
+   "constants": [
+    "8",
+    "2^32",
+    "2^8"
+   ]
+  },
+  {
+   "n": 46,
+   "text": "macWith(alg, key, count, bearer, dir, m) shall use len = 8 * length(m) and: nia0 -> beEncode(4, Zuc.nia0(m).toNat); nia1 -> Snow3G.nia1(key, UInt32 count, UInt32 bearer, 1 if dir bit else 0, len, m); nia2 -> Nea2.nia2(key, UInt32 count, UInt8 bearer, dir bit, m) (no length argument); nia3 -> beEncode(4, Zuc.nia3(key, UInt32 count, UInt8 bearer, dir bit, len, m).toNat). The results are 4 octets as far as beEncode(4, .) is concerned; nia1 and nia2 output length is that of the called functions.",
+   "lean_decl": "macWith",
+   "constants": [
+    "8",
+    "4"
+   ]
+  },
+  {
+   "n": 47,
+   "text": "SecurityConfig.encipher(dir, count, m) shall return cipherWith(alg, cipherKey, count, bearer, dir, m) if cipher is some alg, and m unchanged if cipher is none. decipher shall be identical to encipher.",
+   "lean_decl": "SecurityConfig.encipher, SecurityConfig.decipher",
+   "constants": []
+  },
+  {
+   "n": 48,
+   "text": "SecurityConfig.macI(dir, count, m) shall return macWith(alg, integrityKey, count, bearer, dir, m) if integrity is some alg, and [0,0,0,0] if integrity is none.",
+   "lean_decl": "SecurityConfig.macI",
+   "constants": [
+    "[0,0,0,0]"
+   ]
+  },
+  {
+   "n": 49,
+   "text": "protect(cfg, sec, dir, count, sduType, knrp, sdu, noCipher=false) shall first compute f = DataFormat.ofKind(cfg.kind, cfg.snLength) and a header-only DataPdu hdr with sn = count mod 2^snbits(cfg.snLength) (snOf), sduType, knrpSessId = knrp, empty data and no macI.",
+   "lean_decl": "protect",
+   "constants": []
+  },
+  {
+   "n": 50,
+   "text": "In protect, the MAC-I octets shall be: empty list if cfg.macIPresent is false; otherwise, if cfg.integrityOn is true, sec.macI(dir, count, encodeDataHeader(f, hdr) ++ sdu) (header octets followed by the entire SDU including any SDAP header); otherwise [0,0,0,0].",
+   "lean_decl": "protect",
+   "constants": [
+    "[0,0,0,0]"
+   ]
+  },
+  {
+   "n": 51,
+   "text": "In protect, the SDU shall be split into sdap = the first cfg.sdapHeaderLen octets (or the whole SDU if shorter) and body = the remainder; plain = body ++ mac. If cfg.kind.cipheringApplicable is true and noCipher is false, ct = sec.encipher(dir, count, plain), else ct = plain.",
+   "lean_decl": "protect",
+   "constants": []
+  },
+  {
+   "n": 52,
+   "text": "protect shall return a Protected record whose pdu has the header fields of hdr, data = sdap ++ (first length(body) octets of ct), macI = some(ct with the first length(body) octets removed) when cfg.macIPresent is true and none otherwise, and whose plaintext field is plain (the input to the ciphering function, i.e. before ciphering).",
+   "lean_decl": "protect",
+   "constants": []
+  },
+  {
+   "n": 53,
+   "text": "unprotect(cfg, sec, dir, count, header, p) shall: split p.data into sdap (first sdapHeaderLen octets) and body' (rest); form ct = body' ++ (p.macI or empty); if cfg.kind.cipheringApplicable then plain = sec.decipher(dir, count, ct) else plain = ct; set sdu = sdap ++ first length(body') octets of plain; set mac = plain with first length(body') octets removed.",
+   "lean_decl": "unprotect",
+   "constants": []
+  },
+  {
+   "n": 54,
+   "text": "unprotect shall verify integrity only when cfg.macIPresent and cfg.integrityOn are both true and sec.integrity is some algorithm: in that case it shall return some(sdu) if sec.macI(dir, count, header ++ sdu) equals mac (list equality) and none otherwise; in every other case it shall return some(sdu) without verification. Unprotect has no no-cipher exemption input.",
+   "lean_decl": "unprotect",
+   "constants": []
+  },
+  {
+   "n": 55,
+   "text": "rcvdHfn(n, rxDeliv, rcvdSn) shall let w = windowSize(n), s = snOf(n, rxDeliv), h = hfnOf(n, rxDeliv), and return: some(h+1) if rcvdSn + w < s; otherwise, if s + w <= rcvdSn, none when h = 0 and some(h-1) when h /= 0; otherwise some(h). The conditions are evaluated in that order.",
+   "lean_decl": "rcvdHfn",
+   "constants": []
+  },
+  {
+   "n": 56,
+   "text": "rcvdCount(n, rxDeliv, rcvdSn) shall return none if rcvdHfn is none; otherwise mkCount(n, hfn, rcvdSn) if it is strictly less than 2^32, and none otherwise.",
+   "lean_decl": "rcvdCount",
+   "constants": [
+    "2^32"
+   ]
+  },
+  {
+   "n": 57,
+   "text": "HeaderCompression shall be a pair of functions compress and decompress from octets to octets, each defaulting to identity; their behaviour is a parameter and unconstrained by these modules.",
+   "lean_decl": "HeaderCompression",
+   "constants": []
+  },
+  {
+   "n": 58,
+   "text": "An RxEntry shall hold count, sdu, delivered (default false) and decomp (default true). RxState shall hold rxNext, rxDeliv, rxReord, reordRunning (false), buf (ascending-count list of entries, empty), disc (list of naturals, empty), sec (default SecurityConfig), released (false).",
+   "lean_decl": "RxEntry, RxState",
+   "constants": []
+  },
+  {
+   "n": 59,
+   "text": "The receiver shall have one timer, tReordering. Its inputs shall be: pdu(bytes), reestablish(sec), dataRecovery, ulDataSwitching, dapsRelease(flag), suspend, release, tReorderingReconfigured, setSecurity(sec). Its outputs shall be: deliver(count, sdu), integrityFailure(count), discardPdu, rohcFeedback(bytes), ehcFeedback(bytes), udcFeedback(fe), statusReportReceived(fmc, bitmap), statusReport(control PDU). Timer commands shall be start(tReordering, value) and stop(tReordering).",
+   "lean_decl": "RxTimer, RxInput, RxOutput, StatusTrigger",
+   "constants": []
+  },
+  {
+   "n": 60,
+   "text": "insertEntry shall insert an entry into a list so that it precedes the first existing entry whose count is strictly greater than its own; if its count equals an existing entry's count it is placed after entries not greater than it, i.e. after any equal-count entries.",
+   "lean_decl": "insertEntry",
+   "constants": []
+  },
+  {
+   "n": 61,
+   "text": "consecutive(buf, disc, fuel, c) shall return ([], c) when fuel is 0. With fuel > 0 it shall find the first entry of buf whose count equals c; if found, return that entry followed by the entries from consecutive(fuel-1, c+1), and the final count from that recursive call; if not found, if disc contains c continue with consecutive(fuel-1, c+1) without adding an entry, and otherwise return ([], c).",
+   "lean_decl": "consecutive",
+   "constants": []
+  },
+  {
+   "n": 62,
+   "text": "deliverOuts(hc, entries) shall output, in list order, a deliver(count, sdu') for each entry whose delivered flag is false, where sdu' = hc.decompress(sdu) if the entry's decomp flag is true and sdu otherwise. Entries with delivered true produce no output.",
+   "lean_decl": "deliverOuts",
+   "constants": []
+  },
+  {
+   "n": 63,
+   "text": "advanceFrom(hc, st, c) shall run consecutive on st.buf and st.disc with fuel = length(buf) + length(disc) + 1 starting from c, obtaining entries r1 and final count r2; it shall set rxDeliv = r2, remove from buf the entries with count < r2, remove from disc the values < r2, and output deliverOuts(hc, r1) (entries found, including ones with delivered=true which produce nothing). Other state fields are unchanged.",
+   "lean_decl": "advanceFrom",
+   "constants": []
+  },
+  {
+   "n": 64,
+   "text": "startReord(cfg, st) shall set rxReord = st.rxNext and reordRunning = true, and emit the command start(tReordering, v) if cfg.tReordering = some v, and no command if it is none. stopReord shall set reordRunning = false and emit the command stop(tReordering).",
+   "lean_decl": "startReord, stopReord",
+   "constants": []
+  },
+  {
+   "n": 65,
+   "text": "reorderTail(cfg, st) shall: (1) if reordRunning is true and rxReord <= rxDeliv, apply stopReord (emitting stop); (2) then, if reordRunning is false and rxDeliv < rxNext, apply startReord to the resulting state (emitting start only if tReordering is some); commands from step 1 precede those of step 2.",
+   "lean_decl": "reorderTail",
+   "constants": []
+  },
+  {
+   "n": 66,
+   "text": "onData(cfg, dir, hc, st, raw, p) shall compute f = ofKind(cfg.kind, cfg.snLength) and c = rcvdCount(cfg.snLength, st.rxDeliv, p.sn). If c is none it shall leave state unchanged, emit no commands, and output [discardPdu].",
+   "lean_decl": "onData",
+   "constants": []
+  },
+  {
+   "n": 67,
+   "text": "In onData, with c = some count, it shall call unprotect(cfg, st.sec, dir, count, first f.headerLen octets of raw, p); if that returns none it shall leave the state unchanged, emit no commands and output [integrityFailure(count)].",
+   "lean_decl": "onData",
+   "constants": []
+  },
+  {
+   "n": 68,
+   "text": "In onData, after successful unprotect yielding sdu, if count < st.rxDeliv or some stored entry in st.buf has count equal to it, the state shall be unchanged, no commands emitted, and the output [discardPdu].",
+   "lean_decl": "onData",
+   "constants": []
+  },
+  {
+   "n": 69,
+   "text": "In onData otherwise: let ooo = cfg.outOfOrderDelivery and dc = not (cfg.kind.isSidelink and p.sduType /= 0). The state st1 shall have the entry (count, sdu, delivered = ooo, decomp = dc) inserted with insertEntry, and rxNext = count + 1 if st.rxNext <= count else unchanged. If ooo then an immediate output deliver(count, hc.decompress(sdu) if dc else sdu) is produced first.",
+   "lean_decl": "onData",
+   "constants": []
+  },
+  {
+   "n": 70,
+   "text": "In onData, after step for st1: if count equals st1.rxDeliv then advanceFrom(hc, st1, st1.rxDeliv) shall be applied (otherwise st1 unchanged and no outputs); then reorderTail(cfg, .) shall be applied to the result. The outputs shall be the ooo-output followed by the advanceFrom outputs; the commands shall be those of reorderTail.",
+   "lean_decl": "onData",
+   "constants": []
+  },
+  {
+   "n": 71,
+   "text": "onReorderingExpiry(cfg, hc, st) shall, if reordRunning is false, return the state unchanged with no commands and no outputs. Otherwise: below = entries of st.buf with count < rxReord; r = advanceFrom(hc, st, st.rxReord); st1 = r.state with reordRunning = false; outputs = deliverOuts(hc, below) followed by r's outputs; then if st1.rxDeliv < st1.rxNext apply startReord(cfg, st1) (state with rxReord = rxNext and reordRunning = true, command start only if tReordering is some) and return it, else return st1 with no commands. No stop command is emitted.",
+   "lean_decl": "onReorderingExpiry",
+   "constants": []
+  },
+  {
+   "n": 72,
+   "text": "gapCounts(fdc, bm) shall be the list fdc followed by bitmapCounts(fdc, bm).",
+   "lean_decl": "gapCounts",
+   "constants": []
+  },
+  {
+   "n": 73,
+   "text": "onGapReport(cfg, hc, st, fdc, bm) shall compute ds = gapCounts(fdc, bm) and mx = maximum of fdc and all elements of ds. If st.rxDeliv > mx it shall return the state unchanged, no commands, no outputs. Otherwise st1 shall have rxNext = mx+1 if st.rxNext <= mx else unchanged, and disc = st.disc ++ (elements of ds that are >= st.rxDeliv, in order, duplicates not removed).",
+   "lean_decl": "onGapReport",
+   "constants": []
+  },
+  {
+   "n": 74,
+   "text": "In onGapReport after st1: if ds contains st.rxDeliv then advanceFrom(hc, st1, st1.rxDeliv) is applied (else no change and no outputs); then reorderTail(cfg, .) is applied; the outputs are those of advanceFrom (none otherwise), the commands those of reorderTail.",
+   "lean_decl": "onGapReport",
+   "constants": []
+  },
+  {
+   "n": 75,
+   "text": "onPdu(cfg, dir, hc, st, raw) shall decode raw with decodePdu(ofKind(cfg.kind, cfg.snLength), cfg.macIPresent, raw). On any decoding error: state unchanged, no commands, output [discardPdu].",
+   "lean_decl": "onPdu",
+   "constants": []
+  },
+  {
+   "n": 76,
+   "text": "In onPdu, a decoded data PDU shall be processed by onData. A decoded control PDU shall be discarded (state unchanged, output [discardPdu]) if ControlPdu.applicable(c, cfg.kind) is false. Otherwise: rohcFeedback(fb) -> output [rohcFeedback fb]; ehcFeedback(fb) -> [ehcFeedback fb]; udcFeedback(fe) -> [udcFeedback fe]; statusReport(fmc, bm) -> [statusReportReceived(fmc, bm)] (state unchanged for these); snGapReport(fdc, bm) -> onGapReport.",
+   "lean_decl": "onPdu",
+   "constants": []
+  },
+  {
+   "n": 77,
+   "text": "statusTriggered(cfg, t) shall be: for kind drb(am=true): cfg.statusReportRequired and (t in {reestablishment, dataRecovery, ulDataSwitching} is true, or t = dapsRelease(r) gives r); for drb(am=false): statusReportRequired and t = ulDataSwitching; for slDrbUnicast(am=true): t = reestablishment (statusReportRequired not consulted); for mrb(am=true): statusReportRequired and t in {reestablishment, dataRecovery}; for every other kind: false.",
+   "lean_decl": "statusTriggered",
+   "constants": []
+  },
+  {
+   "n": 78,
+   "text": "maxStatusPduSize shall be 9000.",
+   "lean_decl": "maxStatusPduSize",
+   "constants": [
+    "9000"
+   ]
+  },
+  {
+   "n": 79,
+   "text": "compileStatusReport(st) shall: if rxDeliv < rxNext, compute last = maximum of rxDeliv and the counts of all buffered entries; nbits = min(last - rxDeliv, 8*(9000-5)) = min(last - rxDeliv, 71960); bit i (0-based, i < nbits) = true iff some buffered entry (delivered or not) has count rxDeliv + i + 1; return statusReport(rxDeliv mod 2^32, bitsToBytes(bits)). If rxDeliv >= rxNext return statusReport(rxDeliv mod 2^32, empty bitmap). The disc list is not consulted.",
+   "lean_decl": "compileStatusReport",
+   "constants": [
+    "9000",
+    "5",
+    "8",
+    "71960",
+    "2^32"
+   ]
+  },
+  {
+   "n": 80,
+   "text": "deliverAll(hc, st) shall be deliverOuts(hc, st.buf).",
+   "lean_decl": "deliverAll",
+   "constants": []
+  },
+  {
+   "n": 81,
+   "text": "onReestablish: with k = cfg.kind and isUm true for drb(false), mrb(false), slDrbUnicast(false): (1) if k.isSrb the buf is emptied (disc not); (2) if (k.isSrb or isUm) and reordRunning, stopReord is applied (emitting stop); (3) if isUm, output deliverAll of the resulting buffer, then buf and disc are emptied; (4) if k.isSrb, or k = drb(false), or (k.isMrb and cfg.initialRxDelivConfigured), rxNext and rxDeliv are set to init.rxNext and init.rxDeliv (rxReord unchanged); (5) st.sec is replaced by the supplied sec; (6) if statusTriggered(cfg, reestablishment) then a statusReport output with compileStatusReport of the final state is appended after the step-3 outputs.",
+   "lean_decl": "onReestablish",
+   "constants": []
+  },
+  {
+   "n": 82,
+   "text": "onSuspend(init, cfg, hc, st) shall: if reordRunning apply stopReord (emit stop); output deliverAll of the resulting buffer; empty buf and disc; if cfg.kind is not mrb set rxNext = init.rxNext and rxDeliv = init.rxDeliv (rxReord unchanged); for mrb leave them unchanged.",
+   "lean_decl": "onSuspend",
+   "constants": []
+  },
+  {
+   "n": 83,
+   "text": "onRelease(cfg, hc, st) shall output deliverAll(hc, st) if kind is drb or mrb (either am), nothing otherwise; set buf and disc to empty, released = true, reordRunning = false; and always emit the command stop(tReordering).",
+   "lean_decl": "onRelease",
+   "constants": []
+  },
+  {
+   "n": 84,
+   "text": "onReconfig(cfg, st) shall, if reordRunning, return the state with rxReord = rxNext and reordRunning = true, commands [stop tReordering] followed by start(tReordering, v) if tReordering is some v; if not running, state unchanged with no commands. No outputs.",
+   "lean_decl": "onReconfig",
+   "constants": []
+  },
+  {
+   "n": 85,
+   "text": "statusOut(cfg, st, t) shall output [statusReport(compileStatusReport(st))] if statusTriggered(cfg, t), otherwise [].",
+   "lean_decl": "statusOut",
+   "constants": []
+  },
+  {
+   "n": 86,
+   "text": "rxHandle shall return (st, [], []) if st.released is true. Otherwise the event mapping shall be: pdu -> onPdu; reestablish(sec) -> onReestablish; dataRecovery, ulDataSwitching, dapsRelease(r) -> state unchanged, no commands, statusOut with trigger dataRecovery, ulDataSwitching, dapsRelease(r) respectively; suspend -> onSuspend; release -> onRelease; tReorderingReconfigured -> onReconfig; setSecurity(sec) -> state with sec replaced, no commands, no outputs; expiry of tReordering -> onReorderingExpiry. The timer context argument is ignored.",
+   "lean_decl": "rxHandle",
+   "constants": []
+  },
+  {
+   "n": 87,
+   "text": "rxInit(init, sec) shall give an RxState with rxNext, rxDeliv, rxReord taken from init, sec as given, reordRunning false, empty buf and disc, released false. rxMachine shall be a timed machine with that initial state and rxHandle as handler. Timer expiry timing is delegated to the timed-machine framework and is not defined here.",
+   "lean_decl": "rxInit, rxMachine",
+   "constants": []
+  },
+  {
+   "n": 88,
+   "text": "LowerPath shall be one of: rlc(i), srapOrN3c, sourceCell, targetCell. SduIn shall hold data, sduType (0), lowImportance (false), pduSet (optional natural, none), directSecurityModeCommand (false). TxParams shall hold cfg, init (InitialValues default), dir (default uplink), hc (identity compression default), knrp (default 0) and preferSecondary (function Nat -> Bool, default constant false).",
+   "lean_decl": "LowerPath, SduIn, TxParams",
+   "constants": []
+  },
+  {
+   "n": 89,
+   "text": "TxEntry shall hold count, sdu, pdu (optional octets), submitted (false), confirmed (false), deadline (optional, none), paths (empty list), reTxIndicated (false), pollIndicated (false). PathState shall hold dupActive (false), dupRlc (empty), ulSwitched (false). TxState shall hold txNext, now (0), buf (ascending list of entries), pending (list of SduIn), ctrl (list of (ControlPdu, Bool)), sec, secTarget (optional, none), path, discardedSets (list of naturals), suspended (false), released (false).",
+   "lean_decl": "TxEntry, PathState, TxState",
+   "constants": []
+  },
+  {
+   "n": 90,
+   "text": "TxInput shall be: sdu(x), pull(volume), tick, deliveryConfirmed(count, path), statusReport(fmc, bitmap), sendControl(control PDU, toSource flag), reestablish(sec), suspend, release, dataRecovery(list of paths), discardRequest, setSecurity(sec), configureDaps(sec), ulDataSwitch, releaseDaps, duplication(optional Bool, list of (Nat, Bool)). TxOutput shall be: submit(path, bytes), discardIndication(count), discardDuplicate(path, optional count), secUse(key, count, input), countExhausted, remainingTimeReTx(count), remainingTimePolling(count).",
+   "lean_decl": "TxInput, TxOutput",
+   "constants": []
+  },
+  {
+   "n": 91,
+   "text": "route(rc, ps, isData, toSource, secondary, volume) shall let aboveThreshold = (ulDataSplitThreshold = some t and t <= volume; false if none) and others = the elements of ps.dupRlc different from 0, each as rlc(i). Case 1: if rc.srapOrN3c and rc.rlcCount = 0 the result is [srapOrN3c]. Case 2 (checked next): if not srapOrN3c and rlcCount = 1 the result is [rlc 0].",
+   "lean_decl": "route",
+   "constants": []
+  },
+  {
+   "n": 92,
+   "text": "route, case 3 (srapOrN3c true and not case 1): if ps.dupActive: for data, result is srapOrN3c :: others when mpPrimaryIndirect, else rlc 0 :: srapOrN3c :: others; for non-data, result is [rlc 0] when not mpPrimaryIndirect, else [srapOrN3c]. If not dupActive and aboveThreshold: uu = (splitSecondary or 0 if none) when mpPrimaryIndirect else 0; result [srapOrN3c] if secondary else [rlc uu]. If neither: [rlc 0] when not mpPrimaryIndirect else [srapOrN3c].",
+   "lean_decl": "route",
+   "constants": []
+  },
+  {
+   "n": 93,
+   "text": "route, case 4 (srapOrN3c false and rlcCount /= 1): if ps.dupActive: for data, rlc 0 :: others; for non-data, [rlc 0]. Else if splitSecondary = some j: when aboveThreshold, [rlc j] if secondary else [rlc 0]; when not above, [rlc 0]. Else (splitSecondary none): if rc.daps: [sourceCell] when not ps.ulSwitched; when ulSwitched, [targetCell] for data, and for non-data [sourceCell] if toSource else [targetCell]; if not daps: [rlc 0].",
+   "lean_decl": "route",
+   "constants": []
+  },
+  {
+   "n": 94,
+   "text": "dataVolume(st) shall be the sum of: lengths of the data of all pending SDUs; for each buffered entry with submitted false, the length of its pdu if some, else the length of its sdu data (entries with submitted true contribute 0); and the length of encodeControl of each queued control PDU. controlVolume shall be only the last term. rohcSourceVolume shall be the sum of encodeControl lengths of queued control PDUs whose flag is true and which are rohcFeedback.",
+   "lean_decl": "dataVolume, controlVolume, rohcSourceVolume",
+   "constants": []
+  },
+  {
+   "n": 95,
+   "text": "delayCriticalVolume(critical, st) shall be the sum over buffered entries with submitted false and critical(e) true of the pdu length (if pdu some) else sdu data length, plus controlVolume(st); pending SDUs are not counted. The predicate critical is an unconstrained parameter.",
+   "lean_decl": "delayCriticalVolume",
+   "constants": []
+  },
+  {
+   "n": 96,
+   "text": "volumeIndication(rc, ps, vol, ctl, rohcSrc, totalSplit, totalMp) shall define above(t) = (ulDataSplitThreshold = some th and th <= t), rlcs = [0 .. rlcCount-1], uu = (splitSecondary or 0) if mpPrimaryIndirect else 0, and return the first applicable of these branches. Branch A (ps.dupActive): primary = srapOrN3c if (srapOrN3c and mpPrimaryIndirect) else rlc 0; uuOthers = all of rlcs if (srapOrN3c and mpPrimaryIndirect) else rlcs excluding 0; srapEntry = [(srapOrN3c, vol - ctl)] if (srapOrN3c and not mpPrimaryIndirect) else []; result = (primary, vol) followed by srapEntry followed by (rlc i, vol - ctl if i is in ps.dupRlc else 0) for each i in uuOthers. Subtraction is natural (truncating at 0).",
+   "lean_decl": "volumeIndication",
+   "constants": []
+  },
+  {
+   "n": 97,
+   "text": "volumeIndication, further branches in order. Branch B: splitSecondary is some j and above(totalSplit): [(rlc i, vol if i = 0 or i = j else 0) for i in rlcs]. Branch C: srapOrN3c and above(totalMp): (srapOrN3c, vol) followed by [(rlc i, vol if i = uu else 0) for i in rlcs]. Branch D: rc.daps: if ps.ulSwitched [(targetCell, vol - rohcSrc), (sourceCell, rohcSrc)], else [(sourceCell, vol)]. Branch E: srapOrN3c and mpPrimaryIndirect: (srapOrN3c, vol) followed by [(rlc i, 0) for i in rlcs]. Branch F: [(rlc i, vol if i = 0 else 0) for i in rlcs]. The arguments totalSplit and totalMp are inputs; no function here computes them.",
+   "lean_decl": "volumeIndication",
+   "constants": []
+  },
+  {
+   "n": 98,
+   "text": "compressSdu(p, x) shall return x.data unchanged if p.cfg.kind is sidelink and x.sduType /= 0; otherwise p.hc.compress(x.data).",
+   "lean_decl": "compressSdu",
+   "constants": []
+  },
+  {
+   "n": 99,
+   "text": "knrpFor(p, sec) shall return p.knrp if p.cfg.kind is sidelink and (sec.cipher is some, or (p.cfg.integrityOn and sec.integrity is some)); otherwise 0.",
+   "lean_decl": "knrpFor",
+   "constants": []
+  },
+  {
+   "n": 100,
+   "text": "buildPdu(p, sec, c, x) shall call protect(p.cfg, sec, p.dir, c, x.sduType, knrpFor(p, sec), compressSdu(p, x), noCipher) where noCipher = p.cfg.kind.isSrb and p.cfg.kind.isSidelink and x.directSecurityModeCommand, and return encodeData(ofKind(cfg.kind, cfg.snLength), the protected PDU) together with the output secUse(sec.cipherKey, c, the plaintext returned by protect), which is emitted whether or not ciphering is configured.",
+   "lean_decl": "buildPdu",
+   "constants": []
+  },
+  {
+   "n": 101,
+   "text": "discardDeadline(cfg, now, x) shall: if discardTimerForLowImportance = some v and psiDiscardActive and x.lowImportance then some(now + v); otherwise discardTimer mapped to now + discardTimer (none if discardTimer is none).",
+   "lean_decl": "discardDeadline",
+   "constants": []
+  },
+  {
+   "n": 102,
+   "text": "newSdu(p, st, x, deadline) shall, if 2^32 <= st.txNext, return the state unchanged and output [countExhausted]. Otherwise it shall call buildPdu with st.sec and COUNT = st.txNext, increment txNext by 1, append at the end of buf a TxEntry {count = old txNext, sdu = x, pdu = some(built PDU), deadline = deadline, all other fields default}, and output [that secUse]. newSdus shall apply newSdu to a list of (sdu, deadline) pairs in order, concatenating outputs.",
+   "lean_decl": "newSdu, newSdus",
+   "constants": [
+    "2^32"
+   ]
+  },
+  {
+   "n": 103,
+   "text": "reprotect(p, sec, entries) shall, for each entry, call buildPdu(p, sec, entry.count, entry.sdu), and return the entries with pdu = some(new PDU) and submitted = false (other fields kept) plus the list of secUse outputs in order. fromFirstUnconfirmed(es) shall drop leading entries whose confirmed flag is true.",
+   "lean_decl": "reprotect, fromFirstUnconfirmed",
+   "constants": []
+  },
+  {
+   "n": 104,
+   "text": "discardWhere(buf, pr) shall return: the entries not satisfying pr (order kept); a discardIndication(count) output for each satisfying entry whose submitted flag is true, in buffer order; and the list of entries satisfying pr.",
+   "lean_decl": "discardWhere",
+   "constants": []
+  },
+  {
+   "n": 105,
+   "text": "gapReport(cfg, remaining, gone) shall return none if gone is empty. Otherwise with cs = counts of gone, fdc = min of cs and last = max of cs, it shall return some(snGapReport(fdc mod 2^32, bitsToBytes(bits))) when all of the following hold: cfg.snGapReport is true; cfg.kind is drb (either am); every entry in gone has submitted false; some entry in remaining has count > fdc. Here nbits = min(last - fdc, 8*(9000-5)) = min(last - fdc, 71960) and bit i (0-based) is true iff cs contains fdc + i + 1. Otherwise it returns none.",
+   "lean_decl": "gapReport",
+   "constants": [
+    "9000",
+    "5",
+    "8",
+    "71960",
+    "2^32"
+   ]
+  },
+  {
+   "n": 106,
+   "text": "remainingTimeCheck(cfg, now, e) shall return (e, []) if e.deadline is none. Otherwise with d = deadline: live = e.submitted and not e.confirmed; below(th) = (th is some t and (d - now, natural subtraction) < t); re = live and not reTxIndicated and below(remainingTimeThresholdReTx); po = live and not pollIndicated and below(remainingTimeThresholdPolling). It sets reTxIndicated to (old or re), pollIndicated to (old or po), and outputs remainingTimeReTx(count) if re followed by remainingTimePolling(count) if po.",
+   "lean_decl": "remainingTimeCheck",
+   "constants": []
+  },
+  {
+   "n": 107,
+   "text": "onTick(cfg, st) shall set now = st.now + 1; expired = buffered entries with deadline = some d and d <= now; sets = (if cfg.discard.pduSetDiscard then the pduSet values of expired entries that have one, else empty). It shall discardWhere the entries that either are expired (by count) or have a pduSet contained in sets. The gap report is gapReport(cfg, remaining, discarded), appended to the end of ctrl with flag false if it is some. Remaining entries are then passed through remainingTimeCheck(cfg, now). New state: now, buf = checked remaining entries, ctrl = old ctrl ++ gap report, discardedSets = old ++ sets. Outputs: the discard indications followed by the remainingTimeCheck outputs of the remaining entries in order. Pending SDUs have no timer.",
+   "lean_decl": "onTick",
+   "constants": []
+  },
+  {
+   "n": 108,
+   "text": "onStatusReport(cfg, st, fmc, bm) shall, only when cfg.kind.isAm and cfg.kind.isUserPlane, discardWhere buffered entries having count < fmc or contained in bitmapCounts(fmc, bm), set buf to the remaining entries and output the discard indications; for any other kind it shall leave the state unchanged with no outputs. It does not create a gap report.",
+   "lean_decl": "onStatusReport",
+   "constants": []
+  },
+  {
+   "n": 109,
+   "text": "onConfirmed(p, st, c, from) shall set confirmed = true on every buffered entry whose count equals c. It shall output discardDuplicate(rlc i, some c) for each i in st.path.dupRlc (in order) with i different from the index of from (compared as the LowerPath rlc i), but only if from is not srapOrN3c and ((cfg.routing.duplicationConfigured and st.path.dupActive) or (cfg.kind.isSidelink and cfg.routing.rlcCount = 2)); otherwise no outputs.",
+   "lean_decl": "onConfirmed",
+   "constants": []
+  },
+  {
+   "n": 110,
+   "text": "onDuplication(p, st, drb, rlc) shall do nothing if cfg.routing.duplicationConfigured is false. If it is true and cfg.kind.isSrb it shall set path.dupActive = true and path.dupRlc = [0 .. rlcCount-1], no outputs.",
+   "lean_decl": "onDuplication",
+   "constants": []
+  },
+  {
+   "n": 111,
+   "text": "onDuplication for non-SRB: act = indices with true in rlc, deact = indices with false. dupRlc0 = (old dupRlc with elements in deact removed) followed by (elements of act not in old dupRlc, order and duplicates within act kept). dupRlc = [0 .. rlcCount-1] if drb = some true and dupRlc0 has no element different from 0, else dupRlc0. active0 = b if drb = some b, else the old dupActive; active1 = active0 or act non-empty; dupActive = active1 and (dupRlc has an element /= 0, or drb = some true).",
+   "lean_decl": "onDuplication",
+   "constants": []
+  },
+  {
+   "n": 112,
+   "text": "onDuplication outputs for non-SRB: if drb = some false, o1 = the old dupRlc (all of it if srapOrN3c and mpPrimaryIndirect, else without element 0), else o1 = empty. The outputs shall be discardDuplicate(rlc i, none) for each i in o1 followed by each i in deact.",
+   "lean_decl": "onDuplication",
+   "constants": []
+  },
+  {
+   "n": 113,
+   "text": "dataPaths(p, st, volume, e) shall be route(cfg.routing, st.path, isData = true, toSource = false, secondary = p.preferSecondary(e.count), volume). markSubmitted(e) shall, if e.pdu is some, set submitted = true and set paths to dataPaths when e was not already submitted (keeping the old paths otherwise); entries with pdu none are unchanged.",
+   "lean_decl": "dataPaths, markSubmitted",
+   "constants": []
+  },
+  {
+   "n": 114,
+   "text": "onPull(p, st, volume) shall output first, for each queued control PDU in order, submit(q, encodeControl c) for every q in route(rc, st.path, isData=false, toSource=c's flag, secondary=false, volume); then, for each buffered entry in order with submitted false and pdu some, submit(q, pdu) for every q in dataPaths. The new state has ctrl empty and every buffered entry passed through markSubmitted.",
+   "lean_decl": "onPull",
+   "constants": []
+  },
+  {
+   "n": 115,
+   "text": "txReestablish(p, st, sec) shall start from st with sec replaced and suspended = false. If cfg.kind.isSrb: txNext = init.txNext, buf and pending emptied, no outputs. Else if cfg.kind is not AM (isAm false): again = (sdu, deadline) of unsubmitted buffered entries in order, followed by pending SDUs each with deadline discardDeadline(cfg, st.now, x); then newSdus is run from the state with txNext = init.txNext, buf and pending emptied. Else if st.suspended: again = (sdu, deadline) of entries from fromFirstUnconfirmed(buf), followed by the pending SDUs with fresh deadlines; newSdus is run from the state with buf and pending emptied and txNext unchanged.",
+   "lean_decl": "txReestablish",
+   "constants": []
+  },
+  {
+   "n": 116,
+   "text": "txReestablish, AM and not suspended: buf = (leading entries of old buf whose confirmed flag is true) ++ reprotect(p, sec, fromFirstUnconfirmed(old buf)) entries; pending and txNext unchanged; outputs are the reprotect secUse outputs.",
+   "lean_decl": "txReestablish",
+   "constants": []
+  },
+  {
+   "n": 117,
+   "text": "txSuspend(p, st) shall set txNext = init.txNext, suspended = true, and for every buffered entry pdu = none and submitted = false; no outputs.",
+   "lean_decl": "txSuspend",
+   "constants": []
+  },
+  {
+   "n": 118,
+   "text": "recoverEntry(rlcs, e) shall set submitted = false when e.submitted and not e.confirmed and any element of e.paths is in rlcs; otherwise e is unchanged. onDataRecovery shall apply it to every buffered entry when cfg.kind equals drb(am=true), and otherwise leave the state unchanged; no outputs.",
+   "lean_decl": "recoverEntry, onDataRecovery",
+   "constants": []
+  },
+  {
+   "n": 119,
+   "text": "onUlDataSwitch(p, st) shall leave the state unchanged when secTarget is none. When secTarget = some t: sec = t, secTarget = none, path.ulSwitched = true. If cfg.kind.isAm: buf = (leading confirmed entries) ++ reprotect(p, t, fromFirstUnconfirmed(buf)), outputs the secUse list. Otherwise: for each unsubmitted entry the pdu is set to some(buildPdu(p, t, count, sdu) PDU) (submitted stays false, entries with submitted true unchanged), outputs the secUse list of the unsubmitted entries in order.",
+   "lean_decl": "onUlDataSwitch",
+   "constants": []
+  },
+  {
+   "n": 120,
+   "text": "txStep shall return (st, []) if st.released. For input sdu(x): if x.pduSet = some k and k is in st.discardedSets the SDU is dropped with no output; else if st.suspended it is appended to pending with no output; else newSdu(p, st, x, discardDeadline(cfg, st.now, x)). pull(v) -> onPull; tick -> onTick; deliveryConfirmed(c, q) -> onConfirmed; statusReport(fmc, bm) -> onStatusReport; reestablish(sec) -> txReestablish; suspend -> txSuspend; dataRecovery(rlcs) -> onDataRecovery; duplication(drb, rlc) -> onDuplication.",
+   "lean_decl": "txStep",
+   "constants": []
+  },
+  {
+   "n": 121,
+   "text": "txStep for sendControl(c, src): if c is a statusReport, (c, src) is inserted at the front of ctrl; otherwise appended at the end; no outputs. release: buf, pending and ctrl emptied and released = true. discardRequest: if cfg.kind.isSrb, buf and pending emptied, otherwise no change. setSecurity(sec): sec replaced. configureDaps(sec): secTarget = some sec. ulDataSwitch -> onUlDataSwitch. releaseDaps: secTarget = none. None of these produce outputs except where stated above.",
+   "lean_decl": "txStep",
+   "constants": []
+  },
+  {
+   "n": 122,
+   "text": "initialPath(cfg) shall be {dupActive = true, dupRlc = [0 .. rlcCount-1]} if (cfg.kind.isSrb and routing.duplicationConfigured) or (cfg.kind.isSidelink and routing.rlcCount = 2); otherwise the default PathState. txInit(p, sec) shall give a TxState with txNext = init.txNext, sec as given, path = initialPath(cfg) and other fields default. txMachine shall be a machine with that initial state and txStep as step function.",
+   "lean_decl": "initialPath, txInit, txMachine",
+   "constants": []
+  },
+  {
+   "n": 123,
+   "text": "The following are left unconstrained or are parameters: the header compression functions, preferSecondary, the critical predicate, the knrp value, the direction on sidelink, volume, totalSplit and totalMp arguments, the contents and lengths of keys, which SDUs are lowImportance or belong to PDU sets, the timing of tReordering expiry and the unit of tick, the HFN values of InitialValues, and the definitions of octet, beEncode, beDecode and the cryptographic algorithm functions (defined outside these files). Nothing checks that snLength is permitted for the kind, that SN or sduType values fit their fields when encoding, or that key lengths are valid.",
+   "lean_decl": "(global)",
+   "constants": []
+  }
+ ]
+}

@@ -99,8 +99,11 @@ structure TxState where
   now : Nat := 0
   /-- Stored SDUs, ascending COUNT. -/
   buf : List TxEntry := []
+<<<<<<< HEAD
   /-- SDUs received while the entity is suspended, not yet numbered. -/
   pending : List SduIn := []
+=======
+>>>>>>> origin/main
   /-- Control PDUs waiting for submission (a status report goes first,
   5.4.1), each with whether it is associated with the source cell (DAPS
   interspersed ROHC feedback, 5.2.1, 5.6). -/
@@ -231,16 +234,28 @@ def route (rc : RoutingConfig) (ps : PathState) (isData toSource secondary : Boo
   else
     if ps.dupActive then
       if isData then .rlc 0 :: others else [.rlc 0]
+<<<<<<< HEAD
     else match rc.splitSecondary with
       | some j =>
         if aboveThreshold then (if secondary then [.rlc j] else [.rlc 0])
         else [.rlc 0]
       | none =>
+=======
+    else
+      -- DAPS and the primary RLC entity are the "else" of the split rule
+      let dapsOrPrimary : List LowerPath :=
+>>>>>>> origin/main
         if rc.daps then
           if !ps.ulSwitched then [.sourceCell]
           else if isData then [.targetCell]
           else if toSource then [.sourceCell] else [.targetCell]
         else [.rlc 0]
+<<<<<<< HEAD
+=======
+      match rc.splitSecondary with
+      | some j => if aboveThreshold then (if secondary then [.rlc j] else [.rlc 0]) else dapsOrPrimary
+      | none => dapsOrPrimary
+>>>>>>> origin/main
 
 /-! ## Data volume (5.6, 5.15) -/
 
@@ -249,7 +264,10 @@ Control PDUs, in octets. Retransmissions of 5.1.2, 5.5 and 5.13 are PDUs
 waiting for submission, so they are counted. -/
 @[req "REQ-38323-5.6-001" "REQ-38323-5.6-002" "REQ-38323-5.6-003" "REQ-38323-5.6-004"]
 def dataVolume (st : TxState) : Nat :=
+<<<<<<< HEAD
   (st.pending.map fun x => x.data.length).sum +
+=======
+>>>>>>> origin/main
   (st.buf.map fun e => if e.submitted then 0 else match e.pdu with
     | some p => p.length
     | none => e.sdu.data.length).sum +
@@ -319,11 +337,20 @@ def volumeIndication (rc : RoutingConfig) (ps : PathState) (vol ctl rohcSrc tota
 
 /-! ## Building PDUs -/
 
+<<<<<<< HEAD
 /-- Header compression of an SDU: on sidelink, ROHC applies only to IP SDUs
 (5.2.3, 6.3.12). -/
 @[req "REQ-38323-5.2.3-002" "REQ-38323-6.3.12-001"]
 def compressSdu (p : TxParams) (x : SduIn) : Bytes :=
   if p.cfg.kind.isSidelink && x.sduType != 0 then x.data else p.hc.compress x.data
+=======
+/-- Header compression of an SDU: only for bearers carrying user plane data
+(5.7.2, 5.12.2); on sidelink, ROHC applies only to IP SDUs (5.2.3, 6.3.12). -/
+@[req "REQ-38323-5.2.3-002" "REQ-38323-6.3.12-001"]
+def compressSdu (p : TxParams) (x : SduIn) : Bytes :=
+  if !p.cfg.kind.isUserPlane || (p.cfg.kind.isSidelink && x.sduType != 0) then x.data
+  else p.hc.compress x.data
+>>>>>>> origin/main
 
 /-- The KNRP-sess ID of a sidelink unicast header (6.3.13): 0 for an SLRB
 that needs neither integrity nor ciphering protection, else the configured
@@ -466,7 +493,11 @@ with their bit set are delivered and discarded (5.3). -/
 @[req "REQ-38323-5.4.2-001" "REQ-38323-5.4.2-002" "REQ-38323-5.3-001"]
 def onStatusReport (cfg : PdcpConfig) (st : TxState) (fmc : Nat) (bm : Bytes) :
     TxState × List TxOutput :=
+<<<<<<< HEAD
   if cfg.kind.isAm && cfg.kind.isUserPlane then
+=======
+  if cfg.kind.isAm && cfg.kind.isUserPlane && !cfg.kind.isMrb then
+>>>>>>> origin/main
     let acked := bitmapCounts fmc bm
     let r := discardWhere st.buf fun e => e.count < fmc || acked.contains e.count
     ({ st with buf := r.1 }, r.2.1)
@@ -559,6 +590,7 @@ def txReestablish (p : TxParams) (st : TxState) (sec : SecurityConfig) : TxState
   let st0 := { st with sec := sec, suspended := false }
   if k.isSrb then
     -- set TX_NEXT to the initial value; discard all stored SDUs and PDUs
+<<<<<<< HEAD
     ({ st0 with txNext := p.init.txNext, buf := [], pending := [] }, [])
   else if !k.isAm then
     -- UM: SDUs associated with an SN but not submitted are processed again
@@ -570,17 +602,39 @@ def txReestablish (p : TxParams) (st : TxState) (sec : SecurityConfig) : TxState
     let again := (fromFirstUnconfirmed st.buf).map fun e => (e.sdu, e.deadline)
     let pend := st.pending.map fun x => (x, discardDeadline p.cfg st.now x)
     newSdus p { st0 with buf := [], pending := [] } (again ++ pend)
+=======
+    ({ st0 with txNext := p.init.txNext, buf := [] }, [])
+  else if !k.isAm then
+    -- UM: SDUs associated with an SN but not submitted are processed again
+    let again := (st.buf.filter (!·.submitted)).map fun e => (e.sdu, e.deadline)
+    newSdus p { st0 with txNext := p.init.txNext, buf := [] } again
+  else if st.suspended then
+    -- AM, suspended: from the first unconfirmed SDU, processed as received
+    let again := (fromFirstUnconfirmed st.buf).map fun e => (e.sdu, e.deadline)
+    newSdus p { st0 with buf := [] } again
+>>>>>>> origin/main
   else
     -- AM, not suspended: from the first unconfirmed SDU, protected again with its COUNT
     let keep := st.buf.takeWhile (·.confirmed)
     let r := reprotect p sec (fromFirstUnconfirmed st.buf)
     ({ st0 with buf := keep ++ r.1 }, r.2)
 
+<<<<<<< HEAD
 /-- PDCP entity suspend, transmitting side (5.1.4). -/
 @[req "REQ-38323-5.1.4-001" "REQ-38323-5.1.4-002" "REQ-38323-5.1.4-003"]
 def txSuspend (p : TxParams) (st : TxState) : TxState × List TxOutput :=
   ({ st with txNext := p.init.txNext, suspended := true,
              buf := st.buf.map fun e => { e with pdu := none, submitted := false } }, [])
+=======
+/-- PDCP entity suspend, transmitting side (5.1.4): TX_NEXT back to its
+initial value and the stored PDCP PDUs discarded. The SDUs stay, with whether
+their PDU had been submitted (5.1.2 for UM DRBs only takes again the SDUs
+whose PDU was not submitted before). -/
+@[req "REQ-38323-5.1.4-001" "REQ-38323-5.1.4-002" "REQ-38323-5.1.4-003"]
+def txSuspend (p : TxParams) (st : TxState) : TxState × List TxOutput :=
+  ({ st with txNext := p.init.txNext, suspended := true,
+             buf := st.buf.map fun e => { e with pdu := none } }, [])
+>>>>>>> origin/main
 
 /-- An entry to retransmit at PDCP data recovery (5.5): its PDU was submitted
 to one of the re-established or released AM RLC entities `rlcs` and its
@@ -627,8 +681,13 @@ def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutpu
       let inDiscardedSet := match x.pduSet with
         | some k => st.discardedSets.contains k
         | none => false
+<<<<<<< HEAD
       if inDiscardedSet then (st, [])
       else if st.suspended then ({ st with pending := st.pending ++ [x] }, [])
+=======
+      -- also while suspended: 5.2.1 applies at reception (see AMB-7306)
+      if inDiscardedSet then (st, [])
+>>>>>>> origin/main
       else newSdu p st x (discardDeadline p.cfg st.now x)
     | .pull v => onPull p st v
     | .tick => onTick p.cfg st
@@ -639,10 +698,17 @@ def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutpu
         else ({ st with ctrl := st.ctrl ++ [(c, src)] }, [])
     | .reestablish sec => txReestablish p st sec
     | .suspend => txSuspend p st
+<<<<<<< HEAD
     | .release => ({ st with buf := [], pending := [], ctrl := [], released := true }, [])
     | .dataRecovery rlcs => onDataRecovery p st rlcs
     | .discardRequest =>
       if p.cfg.kind.isSrb then ({ st with buf := [], pending := [] }, []) else (st, [])
+=======
+    | .release => ({ st with buf := [], ctrl := [], released := true }, [])
+    | .dataRecovery rlcs => onDataRecovery p st rlcs
+    | .discardRequest =>
+      if p.cfg.kind.isSrb then ({ st with buf := [] }, []) else (st, [])
+>>>>>>> origin/main
     | .setSecurity sec => ({ st with sec := sec }, [])
     | .configureDaps sec => ({ st with secTarget := some sec }, [])
     | .ulDataSwitch => onUlDataSwitch p st

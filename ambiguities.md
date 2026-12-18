@@ -1580,6 +1580,29 @@ None yet.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
 
+## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
+
+Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
+- Reserved values with no stated receiver behaviour (for example list types, cause values, SST-less
+  entries in the rejected NSSAI IE 9.11.3.46 and 9.11.3.75, operation code 0 of 9.11.4.8, recurrence
+  patterns 10 to 15 in 9.11.3.101) are rejected by the decoder. Where the clause says "interpreted as"
+  another value (registration type, 5GMM cause, probabilities in 9.11.3.80 and 9.11.3.111) the
+  decoder follows it.
+- "Length of rejected S-NSSAI" (9.11.3.46 and 9.11.3.75) is not defined in its clause; it is read as
+  the number of octets after the first octet, as in the S-NSSAI IE.
+- 9.11.3.18B: the table says PDU session identity in bits 1 to 4 and DDX in bits 5 to 6, the figure says
+  bits 3 to 1 and bits 5 to 4; the figure is followed.
+- 9.11.3.18C: table row "positioning SIB type 6-2" refers to type 6-3 (apparent typo).
+- 9.11.3.86: the MNC text puts digit 3 in octet q+2, the figure in octet q+3; the figure is followed.
+- 9.11.4.29, 9.11.4.30, 9.11.4.31, 9.11.4.37, 9.11.4.41: several layout details are underspecified
+  (TMGI length octet, optional octet j+1, list without length); each module documents the reading.
+- IEs whose clause only says "See TS 24.008 / TS 24.301 clause ..." (9.11.3.14 to .28 and others) are
+  typed in `Mm1G.lean` from the referenced clauses (24.008 10.5.3.x, 10.5.5.x and 24.301 9.9.x), now in scope
+  in wave J4. 24.008 10.5.3.12 does not say what a receiver does with the reserved daylight saving
+  time value 11 (kept as received). 24.008 10.5.3.13 and 24.301 9.9.3.37A refer to the digit table of
+  24.008 10.5.118 without saying whether `*`, `#`, a, b, c are allowed in emergency numbers: they are allowed.
+- Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
+  clause 10.5.7 is formalized.
 ## TS 38.423 (XnAP): `cLI-Indication` listed as class 1
 
 `XNAP-ELEMENTARY-PROCEDURES-CLASS-1` lists `cLI-Indication`, but its procedure
@@ -1616,7 +1639,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the UE model accepts the radio bearer configuration in any `RRC_CONNECTED` state. "No SRB2 or DRB before AS security activation" is a property of the network and is stated and proved on the composition of the UE with the gNB, not on the UE alone.
 - **Alternatives**: the UE treats such a configuration as a failure to comply (clause 5.3.5.8.2).
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`, `FiveGLean.TS38331.bearers_need_security`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
@@ -1797,6 +1820,13 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38323.TxState.pending`, `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.txReestablish`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+- **Issue**: nothing says how SDUs received between suspend and re-establishment are handled; 5.2.1 applies at reception of any SDU, but after suspend TX_NEXT is back to its initial value under the same key.
+- **Interpretation chosen**: (superseded reading: SDUs kept pending, after the V4 review) 5.2.1 applies unchanged: the SDU gets COUNT = TX_NEXT and its discard timer at reception. The key-uniqueness theorem `run_count_unique` assumes that upper layers give no SDU to a suspended entity (`NoSduWhileSuspended`), which is what RRC does when it suspends the radio bearer.
+- **Alternatives**: keep SDUs pending until re-establishment (no basis in the text); discard them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.NoSduWhileSuspended`, `FiveGLean.TS38323.run_count_unique`
+- **Status**: open
+- **Decided by**: author, 2026-12-18 (revised after V4)
 
 ### AMB-7307: Control PDUs that do not apply to the bearer
 
@@ -2101,5 +2131,221 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: one limit over all eight formats; truncated formats not counted.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.AtMostOneBfr`, `FiveGLean.TS38321.PduValid`
+### AMB-0124: AS protection of downlink RRC messages as seen by the UE
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.1.2, 5.3.7.2; TS 38.323
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: TS 38.331 does not say what the UE does with an RRC message on SRB1 that was ciphered and integrity protected with keys the UE does not have (for example a reconfiguration sent by the network after initiating the security activation, when the security activation failed at the UE or its command was lost), nor with an unprotected message received after AS security activation. PDCP (TS 38.323) discards PDUs that fail the integrity check and indicates the failure to RRC.
+- **Interpretation chosen**: a downlink PDU carries a protection flag. The UE discards a protected `RRCReconfiguration` or `RRCRelease` when AS security does not apply to SRB1 (deciphering is impossible), and handles an unprotected one received while AS security applies as an integrity check failure (re-establishment, or `RRC_IDLE` while resuming). The flag is not read for `RRCSetup`, `RRCReject` (SRB0), `SecurityModeCommand` (checked with the keys it activates), `RRCResume` and `RRCReestablishment` (checked with the restored or refreshed keys, an input of the model).
+- **Alternatives**: the UE drops the unprotected message silently without treating it as an integrity failure; the UE treats an undecipherable message as a configuration it cannot comply with (clause 5.3.5.8.2). Clause 10.2 ("ignore the message") covers BCCH, CCCH and PCCH only, and clause 10.4 leaves DCCH errors unspecified. The flag means "ciphered and integrity protected"; the gNB model sets it on `SecurityModeCommand`, which is integrity protected only, and the UE does not read it there.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.DlPdu`, `FiveGLean.TS38331.withProtection`, `FiveGLean.TS38331.onIntegrityFailure`, `FiveGLean.TS38331.onInput`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0125: the network behaviour of the gNB model
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.7.8, 5.3.13.7
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: TS 38.331 specifies the UE; the network is constrained by descriptive text only (clause 5.3.1.1) and is otherwise free (it may answer a re-establishment or a resume request with `RRCSetup`, choose when to activate security, which bearers to configure, when to release).
+- **Interpretation chosen**: the gNB model is one admissible network: re-establishment requests and resume requests without a stored context are answered with `RRCSetup` (fallback); a reconfiguration establishing SRB2 or a DRB is sent only after the security activation has been initiated, protected; before it, only reconfigurations that establish no radio bearer and carry no reconfiguration with sync are sent, unprotected; one reconfiguration is in progress at a time, and a lost `RRCReconfigurationComplete` blocks further reconfigurations until a release; suspension is refused while a reconfiguration is in progress; release is possible in every connected phase, unprotected before the security activation completes, and in answer to a resume request; network supervision timers are not modelled (the decision to release on a missing response is an input). The gNB never sends `RRCReject` or `RRCReestablishment`, so the UE paths that follow them are not exercised by the composition. The decisions of the network are inputs, so the theorems hold for every such decision.
+- **Alternatives**: a gNB that performs re-establishment with a stored context; several reconfigurations in flight.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.gnbStep`, `FiveGLean.TS38331.configOk`, `FiveGLean.TS38331.system`
+
+### AMB-0126: serving network identity in a shared cell without a valid GUTI
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Rule b) covers a shared network cell only when the UE has a valid 5G-GUTI or a valid 4G-GUTI (REQ-24501-5.4.1.3.3-007, REQ-24501-5.4.1.3.3-008). Nothing says which PLMN or SNPN identity is used for K_AMF in a shared cell without either.
+- **Interpretation chosen**: The identity received as part of the broadcast system information is used, as for a cell that is not shared.
+- **Alternatives**: Fail the challenge; use the selected PLMN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.servingNetworkId`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0127: substate entered after an AUTHENTICATION REJECT
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.5, 5.4.1.2.2.11
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE shall "enter state 5GMM-DEREGISTERED" (REQ-24501-5.4.1.3.5-038) without a substate.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.PLMN-SEARCH when an SNPN selection follows, 5GMM-DEREGISTERED.NO-SUPI when the subscriber data of the access are no longer valid (clause 5.1.3.2.1.3.6), otherwise 5GMM-DEREGISTERED.LIMITED-SERVICE.
+- **Alternatives**: Leave the substate to the procedure that handles cause #3 (clause 5.3.20).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.rejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0128: AUTHENTICATION REJECT without integrity protection in EAP based authentication
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.11 and siblings
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For 5G AKA, T3247 is started on an unprotected AUTHENTICATION REJECT only if "timer T3516 or T3520 is running" (REQ-24501-5.4.1.3.5-018); the EAP clauses omit that condition, and also list fewer timers to stop and no attempt counter reset.
+- **Interpretation chosen**: The EAP text as written, with a configuration flag for the 5G AKA style guard (default off).
+- **Alternatives**: Apply the 5G AKA conditions to EAP.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.onReject`, `FiveGLean.TS24501.MM.Eap.eapRejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0129: ngKSI check on later EAP requests of the same exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.2, 5.4.1.2.2.3, 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The network sends the selected ngKSI with each EAP message, the UE answers cause #71 when the ngKSI is already in use, and the partial native context is created with the ngKSI of the EAP-request/AKA'-challenge. Read literally, a later EAP request of the same exchange would be refused against the context created by the first.
+- **Interpretation chosen**: The context created by the ongoing exchange is excluded from the check.
+- **Alternatives**: Check against every stored context.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0130: second cause #71 and EAP-success outside an exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The network selects a new ngKSI "upon the first receipt" of cause #71; a second receipt is not covered. Nor does the text say whether an EAP-success received with no exchange in progress is processed.
+- **Interpretation chosen**: The AMF aborts on a second cause #71; the UE processes an EAP-success unconditionally.
+- **Alternatives**: Retry with another ngKSI; ignore an unexpected EAP-success.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.amfHandle`, `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7311: Receiving a sidelink SRB PDU that carries the Direct Security Mode Command
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: ciphering is not applied to PDUs carrying the Direct Security Mode Command (REQ-38323-5.8-005), but the receiving PDCP entity cannot see that a PDU carries it before deciphering.
+- **Interpretation chosen**: upper layers (PC5-S) indicate it with the input `directSecurityModeCommand`; while the indication is set, received PDUs of a sidelink SRB are not deciphered (integrity verification still applies).
+- **Alternatives**: try both with and without deciphering; derive it from the security activation state.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxInput.directSecurityModeCommand`, `FiveGLean.TS38323.unprotect`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7312: The PDU from which security applies
+
+- **TS / clause**: TS 38.323, clauses 5.8, 5.9
+- **Version**: 19.1.0
+- **Kind**: implementation-defined
+- **Issue**: ciphering and integrity protection are activated, suspended and resumed by upper layers and apply from "the PDU indicated by upper layers".
+- **Interpretation chosen**: the security configuration carries `active`; upper layers install it with `setSecurity` (or re-establishment) exactly before the indicated PDU, so the position of that input in the input sequence is the indication. While not active, nothing is ciphered or deciphered and the MAC-I (when present) is zero padding on transmission and not verified on reception.
+- **Alternatives**: an explicit "first protected COUNT" per direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.active`, `FiveGLean.TS38323.protect`, `FiveGLean.TS38323.unprotect`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7313: "Larger than the COUNT value associated to the discarded PDCP SDU(s)" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1 (REQ-38323-5.16.1-003)
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: when several SDUs are discarded, the stored SDU may have to be larger than the smallest or than every discarded COUNT.
+- **Interpretation chosen**: larger than the smallest discarded COUNT (the FDC): then the receiver is waiting for a discarded SDU below a stored one, which is the reordering delay the report removes.
+- **Alternatives**: larger than the largest discarded COUNT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0131: cause #5 in a shared network
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For a shared network the clause lists additional actions after "perform the actions as described in clause 5.5.1.2.5", without saying whether they replace the cause #5 rule (no SUPI, other access).
+- **Interpretation chosen**: Both apply: the cause #5 actions are emitted, followed by the shared-network actions.
+- **Alternatives**: The shared-network list replaces the cause #5 handling.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Request.onReject`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0132: requested LADN DNNs and the subscribed DNN list
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The AMF checks that "the UE subscribed DNN list includes the requested LADN DNNs", which can be read for each requested DNN or for the set.
+- **Interpretation chosen**: Every determined LADN DNN must be subscribed (or covered by a wildcard); the fallback of the next sentence applies when none is.
+- **Alternatives**: At least one requested LADN DNN subscribed is enough.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.ladnDnns`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0133: acknowledgement of the SOR transparent container
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The clause does not say whether the acknowledgement is sent when the integrity check or the counter check of the SOR container fails.
+- **Interpretation chosen**: The UE acknowledges only when the acknowledgement is requested and both checks passed (TS 33.501 discards the container otherwise).
+- **Alternatives**: Acknowledge whenever requested.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.sorAck`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0134: alternative S-NSSAI and the registration area
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The alternative S-NSSAI is added if "not included in the current allowed NSSAI", without saying whether it goes to the allowed or the partially allowed NSSAI; and no fallback is given when no TAI supports all allowed S-NSSAIs.
+- **Interpretation chosen**: The alternative S-NSSAI is added to the allowed and configured NSSAI; with no TAI supporting every allowed S-NSSAI the TAI list is empty.
+- **Alternatives**: Add it to the partially allowed NSSAI; keep the TAIs that support part of the allowed NSSAI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Accept.allowedList`, `FiveGLean.TS24501.MM.Reg.Accept.assignTaiList`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0135: state after cause #76 with a CAG information list
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: After a received CAG information list the clause says "In addition" the UE enters a state depending on the CAG cell, which can be read as always or only when the entry for the PLMN changed.
+- **Interpretation chosen**: A parameter (cagInAdditionAlways, default true: always).
+- **Alternatives**: Only when the current CAG cell is no longer allowed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cagUpdate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0136: state with the Forbidden TAI IE (causes #12, #13, #15)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: When the REGISTRATION REJECT carries the Forbidden TAI(s) IE the clause gives the storage rules but no separate state.
+- **Interpretation chosen**: The UE enters 5GMM-DEREGISTERED.LIMITED-SERVICE as for the cause without the IE.
+- **Alternatives**: Another substate (for instance PLMN-SEARCH).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cause12`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0137: state of an emergency registration that fails below 5 attempts; "if still required"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.2.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The state change to ATTEMPTING-REGISTRATION is stated only for a request "not for emergency services"; and restarts happen "if still required" without a definition.
+- **Interpretation chosen**: The UE enters 5GMM-DEREGISTERED.ATTEMPTING-REGISTRATION (without T3511) also for emergency; "still required" is an oracle of the 5GMM layer (stillRequired), together with the conditions of T3346 and T3447.
+- **Alternatives**: Stay in 5GMM-REGISTERED-INITIATED or return to the previous state for emergency.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

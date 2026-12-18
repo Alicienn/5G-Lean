@@ -230,4 +230,46 @@ def slRx := (rxMachine slCfg {} .uplink hcMark {}).toMachine .canonical
 #guard ((slRx.run slRx.init [.input (.pdu (encodeData .slBcast { sn := 0, sduType := 0, data := [5] }))]).2)
   == [.deliver 0 [0, 5]]
 
+<<<<<<< HEAD
+=======
+/-! ## Review fixes (V4) -/
+
+-- F1: a received sidelink SRB PDU carrying the Direct Security Mode Command is not deciphered.
+def slSrbTxp : TxParams := { cfg := slSrbCfg }
+def slSrbSec : SecurityConfig := { sec with integrity := none }
+def dsmcPdu : Bytes :=
+  (((txMachine slSrbTxp slSrbSec).run (txMachine slSrbTxp slSrbSec).init
+    [.sdu { data := [7, 8], directSecurityModeCommand := true }, .pull 0]).2.filterMap fun o =>
+      match o with
+      | .submit _ b => some b
+      | _ => none).headD []
+def slSrbRx := (rxMachine slSrbCfg {} .uplink {} slSrbSec).toMachine .canonical
+#guard (slSrbRx.run slSrbRx.init [.input (.directSecurityModeCommand true), .input (.pdu dsmcPdu)]).2
+  == [.deliver 0 [7, 8]]
+#guard (slSrbRx.run slSrbRx.init [.input (.pdu dsmcPdu)]).2 != [.deliver 0 [7, 8]]
+-- F2: a DAPS bearer with a split secondary RLC entity below the threshold goes to the source cell.
+#guard route { rlcCount := 2, splitSecondary := some 1, ulDataSplitThreshold := some 100, daps := true }
+  {} true false false 50 == [.sourceCell]
+#guard route { rlcCount := 2, splitSecondary := some 1, ulDataSplitThreshold := some 100, daps := true }
+  {} true false true 200 == [.rlc 1]
+-- F3: an SDU received while suspended gets COUNT = TX_NEXT (the initial value) at once.
+#guard (secUses ((txMachine txp sec).run (txMachine txp sec).init
+    [.sdu { data := [1] }, .suspend, .sdu { data := [2] }]).2).map (·.2.1) == [0, 0]
+-- F4: suspend keeps whether a PDU was submitted; a UM re-establishment then only takes the
+-- SDUs that were never submitted.
+def txpUm : TxParams := { cfg := { cfg with kind := .drb false } }
+#guard (secUses ((txMachine txpUm sec).run (txMachine txpUm sec).init
+    [.sdu { data := [1] }, .pull 0, .suspend, .reestablish sec2]).2).length == 1
+-- F6: security not active: no ciphering, MAC-I padded with zeros.
+#guard (protect cfg { sec with active := false } .uplink 0 0 0 [1, 2, 3]).pdu ==
+  { sn := 0, data := [1, 2, 3], macI := some [0, 0, 0, 0] }
+#guard unprotect cfg { sec with active := false } .uplink 0 [0x80, 0x00]
+  { sn := 0, data := [1, 2, 3], macI := some [0, 0, 0, 0] } == some [1, 2, 3]
+-- F8: no header compression on an SRB.
+#guard compressSdu { cfg := { kind := .srb }, hc := { compress := fun b => 0 :: b } } { data := [1] } == [1]
+-- F10: a status report does not discard SDUs of an AM MRB.
+#guard (onStatusReport { kind := .mrb true } { txNext := 1, buf := [{ count := 0, sdu := { data := [] }, pdu := none }] }
+  1 []).1.buf.length == 1
+
+>>>>>>> origin/main
 end FiveGLean.TS38323.Tests

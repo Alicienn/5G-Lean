@@ -296,7 +296,12 @@ theorem secUses_remainingTimeCheck (cfg : PdcpConfig) (now : Nat) (e : TxEntry) 
     split <;> split <;> rfl
 
 theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse) (K : List Bytes)
+<<<<<<< HEAD
     (hi : TxInv st L K) (hfresh : ∀ k, i.newKey = some k → k ∉ K) :
+=======
+    (hi : TxInv st L K) (hfresh : ∀ k, i.newKey = some k → k ∉ K)
+    (hsdu : ∀ x, i = .sdu x → st.suspended = false) :
+>>>>>>> origin/main
     TxInv (txStep p st i).1 (L ++ secUses (txStep p st i).2) (nextKeys i K) := by
   unfold txStep
   split
@@ -309,7 +314,11 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     repeat' split
     all_goals first
       | exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
+<<<<<<< HEAD
       | exact newSdu_inv p st x _ hi (by simp_all)
+=======
+      | exact newSdu_inv p st x _ hi (hsdu x rfl)
+>>>>>>> origin/main
   | pull v =>
     simp only [nextKeys, TxInput.newKey, onPull]
     rw [secUses_map_submit]
@@ -358,14 +367,22 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
         hi'.target, hi'.keysIn, hi'.curIn⟩
     · split
       · -- UM
+<<<<<<< HEAD
         have h0 : TxInv (TxState.mk p.init.txNext st.now [] [] st.ctrl sec st.secTarget st.path
+=======
+        have h0 : TxInv (TxState.mk p.init.txNext st.now [] st.ctrl sec st.secTarget st.path
+>>>>>>> origin/main
             st.discardedSets false st.released) L (sec.cipherKey :: K) :=
           ⟨hi.cons, fun _ u hu h => absurd h (hfr u hu), by simp [counts], by simp [counts],
             hi'.target, hi'.keysIn, hi'.curIn⟩
         exact (newSdus_inv p _ _ L _ h0 rfl).1
       · split
         · -- AM, suspended
+<<<<<<< HEAD
           have h0 : TxInv (TxState.mk st.txNext st.now [] [] st.ctrl sec st.secTarget st.path
+=======
+          have h0 : TxInv (TxState.mk st.txNext st.now [] st.ctrl sec st.secTarget st.path
+>>>>>>> origin/main
               st.discardedSets false st.released) L (sec.cipherKey :: K) :=
             ⟨hi.cons, fun _ u hu h => absurd h (hfr u hu), by simp [counts], by simp [counts],
               hi'.target, hi'.keysIn, hi'.curIn⟩
@@ -421,7 +438,11 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     · rw [show secUses [] = [] from rfl, List.append_nil]; exact hi
     · rename_i t ht
       obtain ⟨ta, tb, tc⟩ := hi.target t ht
+<<<<<<< HEAD
       have h0 : TxInv (TxState.mk st.txNext st.now st.buf st.pending st.ctrl t none
+=======
+      have h0 : TxInv (TxState.mk st.txNext st.now st.buf st.ctrl t none
+>>>>>>> origin/main
           { st.path with ulSwitched := true } st.discardedSets st.suspended st.released) L K :=
         ⟨hi.cons, fun _ u hu h => absurd h (ta u hu), hi.sorted, hi.bufBelow,
           fun _ h => by simp at h, hi.keysIn, tb⟩
@@ -450,6 +471,7 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
       · rw [show secUses _ = [] from secUses_map_dd _]
         exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
 
+<<<<<<< HEAD
 theorem run_count_unique_aux (p : TxParams) (sec0 : SecurityConfig) (is : List TxInput) :
     ∀ (st : TxState) (L : List SecUse) (K : List Bytes), TxInv st L K →
     (keysOf is).Nodup → (∀ k ∈ keysOf is, k ∉ K) →
@@ -463,6 +485,30 @@ theorem run_count_unique_aux (p : TxParams) (sec0 : SecurityConfig) (is : List T
       hfr k (by simp [keysOf, hk])
     have h1 := txStep_inv p st i L K hi hstep
     apply ih _ _ (nextKeys i K) h1
+=======
+/-- Upper layers give no SDU to a suspended transmitting entity: between a
+suspend and the re-establishment that resumes it, the radio bearer is
+suspended by RRC (see AMB-7306). Stated along the run of the machine. -/
+def NoSduWhileSuspended (p : TxParams) : TxState → List TxInput → Prop
+  | _, [] => True
+  | st, i :: is => (∀ x, i = .sdu x → st.suspended = false) ∧
+      NoSduWhileSuspended p (txStep p st i).1 is
+
+theorem run_count_unique_aux (p : TxParams) (sec0 : SecurityConfig) (is : List TxInput) :
+    ∀ (st : TxState) (L : List SecUse) (K : List Bytes), TxInv st L K →
+    NoSduWhileSuspended p st is →
+    (keysOf is).Nodup → (∀ k ∈ keysOf is, k ∉ K) →
+    Consistent (L ++ secUses ((txMachine p sec0).run st is).2) := by
+  induction is with
+  | nil => intro st L K hi _ _ _; simpa [Machine.run, secUses] using hi.cons
+  | cons i is ih =>
+    intro st L K hi hns hnd hfr
+    rw [Machine.run_cons, secUses_append, ← List.append_assoc]
+    have hstep : ∀ k, i.newKey = some k → k ∉ K := fun k hk =>
+      hfr k (by simp [keysOf, hk])
+    have h1 := txStep_inv p st i L K hi hstep hns.1
+    apply ih _ _ (nextKeys i K) h1 hns.2
+>>>>>>> origin/main
     · cases hk : i.newKey with
       | none => simpa [keysOf, List.filterMap_cons, hk] using hnd
       | some k =>
@@ -488,13 +534,24 @@ theorem txInv_init (p : TxParams) (sec : SecurityConfig) :
 /-- **COUNT is never reused under the same key.** For every input sequence in
 which the initial key and every key installed later by upper layers
 (re-establishment, security change, DAPS target cell) are pairwise distinct,
+<<<<<<< HEAD
+=======
+and no SDU is given to a suspended entity,
+>>>>>>> origin/main
 the transmitting PDCP entity never applies the security functions twice with
 the same key and COUNT to different inputs. -/
 @[req "REQ-38323-5.2.1-005" "REQ-38323-5.8-001" "REQ-38323-5.9-001"]
 theorem run_count_unique (p : TxParams) (sec : SecurityConfig) (is : List TxInput)
+<<<<<<< HEAD
     (hfresh : (sec.cipherKey :: keysOf is).Nodup) :
     Consistent (secUses ((txMachine p sec).run (txMachine p sec).init is).2) := by
   have := run_count_unique_aux p sec is (txInit p sec) [] [sec.cipherKey] (txInv_init p sec)
+=======
+    (hfresh : (sec.cipherKey :: keysOf is).Nodup)
+    (hns : NoSduWhileSuspended p (txInit p sec) is) :
+    Consistent (secUses ((txMachine p sec).run (txMachine p sec).init is).2) := by
+  have := run_count_unique_aux p sec is (txInit p sec) [] [sec.cipherKey] (txInv_init p sec) hns
+>>>>>>> origin/main
     (List.nodup_cons.mp hfresh).2
     (fun k hk h => by
       simp only [List.mem_singleton] at h; subst h

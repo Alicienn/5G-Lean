@@ -1,0 +1,273 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38425/Frames.lean",
+ "raw_files": [
+  "5.5.1.md",
+  "5.5.2.1.md",
+  "5.5.2.2.md",
+  "5.5.2.3.md",
+  "5.5.3-all.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "38425-5.5.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.1-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "38425-5.5.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.24-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "38425-5.5.3.36-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.44-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "38425-5.5.3.44-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.48-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "38425-5.5.3.48-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.49-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "38425-5.5.3.49-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.61-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.61-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.62-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.62-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.64-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "38425-5.5.3.73-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "38425-5.5.1-002"
+   ],
+   "spec_quote": {
+    "file": "5.5.1.md",
+    "text": "The total size of the frame shall not exceed 1018 octets"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38425/Frames.lean",
+    "declaration": "Frame.encode",
+    "excerpt": "def encode (f : Frame) : Bytes := f.body ++ List.replicate (padLen f.body.length) 0"
+   },
+   "explanation": "No declaration bounds the total frame length. Frame.wf only checks per-field ranges, and counted lists allow up to 244 or 255 entries (up to 1530 octets of ranges), so wf frames and encoder output can exceed 1018 octets.",
+   "severity_rationale": "A conforming model can emit a frame that violates a shall on the wire."
+  },
+  {
+   "id": "F2",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "5.5.2.1.md",
+    "text": "indicates if the first octet of New IE Flags Octet is present or not"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38425/Frames.lean",
+    "declaration": "DlUserData.decode",
+    "excerpt": "let retransSn ← optDec (bitAt fb 0) (Decoder.beNat 3)"
+   },
+   "explanation": "The figure labels bit 7 of the New IE Flags Octet as 'New IE Flag 7(E)' and the text speaks of the 'first octet' of the New IE Flags Octet, implying a further flags octet. The decoder ignores bit 7 and never reads a second flags octet; the encoder always sends E=0.",
+   "severity_rationale": "Ambiguity in RAW (extension semantics not spelled out); only matters for frames with E set."
+  },
+  {
+   "id": "F3",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "5.5.2.1.md",
+    "text": "indicates if the first octet of New IE Flags Octet is present or not"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38425/Frames.lean",
+    "declaration": "DlUserData.newIe",
+    "excerpt": "f.retransSn.isSome || f.retransBlocks.isSome || f.rtPolling.isSome"
+   },
+   "explanation": "The New IE Flag and the flags octet are derived from the optional fields, so the model cannot represent a frame with New IE Flag = 1 and no flag set in the flags octet, which the text allows.",
+   "severity_rationale": "Narrow corner case; flag derivation is a modelling choice."
+  },
+  {
+   "id": "F4",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "38425-5.5.3.44-001"
+   ],
+   "spec_quote": {
+    "file": "5.5.3-all.md",
+    "text": "this field shall indicate as “1.”"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38425/Frames.lean",
+    "declaration": "rqaiLenOk",
+    "excerpt": "(1 ≤ e.1 ∧ e.1 ≤ 5 → e.2.length = 1) ∧ (e.1 = 7 → e.2.length = 4)"
+   },
+   "explanation": "The 1-octet and 4-octet length rules are correct but exist only as a hypothesis of wf (round-trip theorems). entriesEnc writes e.2.length unconditionally and entriesDec accepts any length, so a sender can emit and a decoder accept a type 1-5 entry with another length. The same holds for all other value ranges of 5.5.3 (counts 1..244/161/255, 18-bit SN, etc.): none is checked by encode or decode.",
+   "severity_rationale": "Shall on the sender is a predicate not enforced by any encoder; modelling choice, so limited impact."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "38425-5.5.3.48-001",
+    "38425-5.5.3.49-001"
+   ],
+   "spec_quote": {
+    "file": "5.5.3-all.md",
+    "text": "The node hosting PDCP entity shall, if supported, use this information to calculate the total UL delay for the concerned DRB"
+   },
+   "lean_ref": null,
+   "explanation": "Only the UL/DL Delay DU Result fields (ulDelay, dlDelay, 32 bits) are carried; no declaration models computing the total UL/DL delay from them.",
+   "severity_rationale": "Behaviour is conditional on support and outside the frame codec, so interoperability impact is limited."
+  },
+  {
+   "id": "F6",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "38425-5.5.3.24-001"
+   ],
+   "spec_quote": {
+    "file": "5.5.3-all.md",
+    "text": "If there is any Future Extension, the padding should be added after the Future Extensions."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38425/Frames.lean",
+    "declaration": "Frame.padLen",
+    "excerpt": "def padLen (n : Nat) : Nat := (6 - n % 4) % 4"
+   },
+   "explanation": "Frames have no Future Extension field: padding is computed from the body length only, although the text counts the Future Extension in the (n*4-2) length. The tagged theorem decode_body only shows that trailing octets are ignored, not where padding is placed.",
+   "severity_rationale": "Future Extension is never produced by the encoder, so the rule is only violated for frames the model cannot build."
+  },
+  {
+   "id": "F7",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "5.5.3-all.md",
+    "text": "3-15=reserved for future PDU type extensions"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38425/Frames.lean",
+    "declaration": "Frame.decode",
+    "excerpt": "| _ => .error (.invalid \"reserved PDU type\")"
+   },
+   "explanation": "RAW only says types 3-15 are reserved; no sentence says the receiver must reject them.",
+   "severity_rationale": "Reasonable receiver behaviour but not stated in RAW."
+  }
+ ],
+ "summary": {
+  "requirements_total": 21,
+  "faithful": 16,
+  "divergent": 2,
+  "not_implemented": 3,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 3,
+   "low": 3
+  }
+ }
+}

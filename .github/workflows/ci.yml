@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install pandoc and LibreOffice (equation conversion)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui
       - name: Cache spec archives
         uses: actions/cache@v4
         with:
@@ -46,7 +46,7 @@ jobs:
           path: |
             raw
             asn1
-          key: spec-raw-${{ hashFiles('specs/specs.lock', 'tools/convert_specs.py', 'tools/common.py') }}
+          key: spec-raw-${{ hashFiles('specs/specs.lock', 'tools/convert_specs.py', 'tools/common.py', '.github/workflows/ci.yml') }}
       - name: Fetch (SHA-256 verified)
         run: python3 -I tools/fetch_specs.py
       - name: Convert
@@ -68,7 +68,7 @@ jobs:
           python-version: "3.13"
       - name: Install pandoc and pycrate (pinned)
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui
           python3 -m pip install -r tools/requirements-asn1.txt
       - name: Cache spec archives
         uses: actions/cache@v4
@@ -82,7 +82,7 @@ jobs:
           path: |
             raw
             asn1
-          key: spec-raw-${{ hashFiles('specs/specs.lock', 'tools/convert_specs.py', 'tools/common.py') }}
+          key: spec-raw-${{ hashFiles('specs/specs.lock', 'tools/convert_specs.py', 'tools/common.py', '.github/workflows/ci.yml') }}
       - name: Fetch and convert the specs (no-op on a cache hit)
         run: |
           python3 -I tools/fetch_specs.py
