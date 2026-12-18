@@ -47,6 +47,7 @@ def tSetup : Nat → Option SetupTransfer
                 flows := [{ qfi := 1, gbr := false }] }
   | 8 => some { ulTnl := 800, flows := [{ qfi := 1, gbr := false, delayCritical := true,
                                            mdbvDyn := false }, { qfi := 2, gbr := false }] }
+  | 9 => some { ulTnl := 900, flows := [{ qfi := 1, gbr := true, gbrInfo := false }] }
   | _ => none
 
 def tMod : Nat → Option ModTransfer
@@ -425,5 +426,53 @@ def snssaiItem (ext : Option Val) : Val :=
 #guard (Item.ofVal .modReq (snssaiItem (some (.seqOf [.seq [some (.int 99), some (.enum 1), some (.int 7)] [],
     .seq [some (.int 148), some (.enum 0), some (.int 5)] []])))).bind (·.snssai) == some (.int 5)
 #guard (Item.ofVal .modReq (Item.toVal .modReq ⟨1, none, some (.int 5), [1]⟩)).bind (·.snssai) == some (.int 5)
+
+/-! ### Both readings of a session without established QoS flow (AMB-6301, AMB-6302) -/
+
+def cfgB : GnbCfg := { cfg with noFlowSetup := .responseTransfer, noFlowModify := .responseTransfer }
+
+-- Setup: the only flow of the session is faulty (GBR without GBR QoS Flow Information).
+-- Reading `sessionFailure`: the session fails with the precise cause (Unsuccessful Transfer).
+def q1 := runI (is := [amfSetup [itm 1 9], .deliverBA, setupDone 0 fun _ => .ok { bearers := [] }, .deliverAB])
+#guard (aOuts q1).filterMap (fun | .toSmf _ i t false => some (i, t) | _ => none)
+  == [(1, testCodec.encSetupUnsucc (rn crnInvalidQosCombination))]
+#guard (aOuts q1).all (fun | .toSmf _ _ _ true => false | _ => true)
+#guard q1.1.a.sessions.isEmpty
+
+-- Reading `responseTransfer`: the session is reported with a Response Transfer whose failed list
+-- names the flow; the session is established without flow.
+def q2 := runI cfgB (is := [amfSetup [itm 1 9], .deliverBA, setupDone 0 fun _ => .ok { bearers := [] }, .deliverAB])
+#guard (aOuts q2).filterMap (fun | .toSmf _ i t true => some (i, t) | _ => none)
+  == [(1, testCodec.encSetupRes ⟨[], [(1, rn crnInvalidQosCombination)], [], []⟩)]
+#guard (aOuts q2).all (fun | .toSmf _ _ _ false => false | _ => true)
+#guard q2.1.a.sessions.map (fun s => (s.id, s.flows.length)) == [(1, 0)]
+
+-- A refusal of the whole session by the environment is a session failure under both readings.
+def q3 := runI cfgB (is := [amfSetup [itm 1 9], .deliverBA,
+  setupDone 0 fun _ => .fail (rn crnRadioResourcesNotAvailable), .deliverAB])
+#guard (aOuts q3).filterMap (fun | .toSmf _ i t false => some (i, t) | _ => none)
+  == [(1, testCodec.encSetupUnsucc (rn crnRadioResourcesNotAvailable))]
+
+-- IMS voice not supported, only flow: A: Unsuccessful Transfer with the IMS cause (r9);
+-- B: Response Transfer with the flow failed with the IMS cause. Fallback is initiated in both.
+def q4 := runI { cfgB with supportsImsVoice := false } (is := [amfSetup [itm 1 5], .deliverBA,
+  setupDone 0 fun _ => .ok { bearers := [] }, .deliverAB])
+#guard (gOuts q4).any (fun | .imsFallback 1 => true | _ => false)
+#guard (aOuts q4).filterMap (fun | .toSmf _ i t true => some (i, t) | _ => none)
+  == [(1, testCodec.encSetupRes ⟨[], [(1, rn crnImsVoiceFallbackTriggered)], [], []⟩)]
+
+-- A session with an established flow is reported identically under both readings (r5).
+def q5 := runI cfgB (is := [amfSetup [itm 1 4], .deliverBA,
+  setupDone 0 fun _ => .ok { bearers := [⟨11, [2]⟩], drb := [(2, 1)] }, .deliverAB])
+#guard (aOuts q5).filterMap (fun | .toSmf _ i t true => some (i, t) | _ => none)
+  == [(1, testCodec.encSetupRes ⟨[⟨11, [2]⟩], [(1, rn crnInvalidQosCombination)], [], []⟩)]
+
+-- Modify: r33 under the reading `responseTransfer`: Modify Response Transfer with the failed flow,
+-- the configuration is unchanged.
+def q6 := runI cfgB (is := base ++ [amfMod [itm 1 5], .deliverBA, modDone 1 fun _ => .ok {}, .deliverAB])
+#guard (aOuts q6).filterMap (fun | .toSmf .pduSessionResourceModify i t true => some (i, t) | _ => none)
+  == [(1, testCodec.encModRes ⟨[], [], [(6, rn crnInvalidQosCombination)], [], []⟩)]
+#guard (aOuts q6).all (fun | .toSmf .pduSessionResourceModify _ _ false => false | _ => true)
+#guard (q6.1.a.sessions.find? (·.id == 1)).map (fun s => s.flows.map (·.qfi)) == some [1]
 
 end FiveGLean.TS38413.PduSession.Tests

@@ -254,19 +254,25 @@ theorem inConns_of_mem (l : List Conn) (c : Conn) (h : c ∈ l) : inConns l c = 
 
 /-- A UE-associated message that is accepted carries a pair of identifiers that is in the
 connection table (`apReceive` raises no Error Indication only for an established pair). -/
-theorem apReceive_other_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
-    (h : (apReceive tbl f c (.other l r false)).errorIndication = none) :
+theorem apReceiveWith_other_mem (b : Bool) (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
+    (h : (apReceiveWith b tbl f c (.other l r false)).errorIndication = none) :
     (⟨some l, some r⟩ : Conn) ∈ tbl := by
   by_cases hm : (⟨some l, some r⟩ : Conn) ∈ tbl
   · exact hm
-  · rw [apReceive_other_error tbl f l r c false hm] at h
+  · rw [apReceiveWith_other_error b tbl f l r c false hm] at h
     simp at h
 
+theorem apReceive_other_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
+    (h : (apReceive tbl f c (.other l r false)).errorIndication = none) :
+    (⟨some l, some r⟩ : Conn) ∈ tbl :=
+  apReceiveWith_other_mem false tbl f c l r h
+
 /-- A first returned message that is accepted leaves the pair established. -/
-theorem apReceive_firstReturned_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
-    (h : (apReceive tbl f c (.firstReturned l r)).errorIndication = none) :
-    (⟨some l, some r⟩ : Conn) ∈ (apReceive tbl f c (.firstReturned l r)).table := by
-  simp only [apReceive] at h ⊢
+theorem apReceiveWith_firstReturned_mem (b : Bool) (tbl : List Conn) (f : Nat) (c : Cause)
+    (l r : Nat)
+    (h : (apReceiveWith b tbl f c (.firstReturned l r)).errorIndication = none) :
+    (⟨some l, some r⟩ : Conn) ∈ (apReceiveWith b tbl f c (.firstReturned l r)).table := by
+  simp only [apReceiveWith] at h ⊢
   by_cases h1 : (tbl.any fun c => c.loc == some l && c.rem.isNone) = true
   · simp only [h1, ite_true]
     simp only [List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h1
@@ -282,6 +288,11 @@ theorem apReceive_firstReturned_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r
       obtain ⟨xl, xr⟩ := x
       simp_all
     · simp [h1, h2] at h
+
+theorem apReceive_firstReturned_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
+    (h : (apReceive tbl f c (.firstReturned l r)).errorIndication = none) :
+    (⟨some l, some r⟩ : Conn) ∈ (apReceive tbl f c (.firstReturned l r)).table :=
+  apReceiveWith_firstReturned_mem false tbl f c l r h
 
 /-- The NG-RAN node sends an uplink NAS PDU only on an established connection, with the
 identifiers of that connection. -/

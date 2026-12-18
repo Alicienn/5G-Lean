@@ -175,14 +175,55 @@ theorem ei_never_answers_ei (r : Receiver) (v : Verdict) :
   RanAp.Crit.ei_never_answers_ei r v
 
 /-- Transfer syntax error (clause 10.2) and undecodable type of message
-(clause 10.3.4.1A): the receiver initiates an Error Indication with a cause of
-the transfer syntax group (when it does initiate one, clause 10.2 says
-"should"). -/
+(clause 10.3.4.1A): the receiver initiates an Error Indication with the cause
+`pol.undecodableCause` (when it does initiate one, clause 10.2 says "should").
+Holds for every value of the parameter (AMB-6003). -/
 @[req "REQ-38413-10.2-001" "REQ-38413-10.3.4.1A-001"]
 theorem undecodable_error_indication (pol : Policy)
     (h : pol.initiateEIOnTransferSyntax = true) :
     undecodableVerdict pol =
-      ⟨false, .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩⟩ := by
+      ⟨false, .errorIndication pol.undecodableCause ⟨none, none, none, []⟩⟩ := by
   simp [undecodableVerdict, h]
+
+/-- With the default value of the parameter the cause is "Transfer Syntax Error", the
+one clause 10.2 names. -/
+@[req "REQ-38413-10.2-001"]
+theorem undecodable_default_cause (pol : Policy)
+    (h : pol.initiateEIOnTransferSyntax = true)
+    (hc : pol.undecodableCause = .protocol .transferSyntaxError) :
+    undecodableVerdict pol =
+      ⟨false, .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩⟩ := by
+  rw [undecodable_error_indication pol h, hc]
+
+/-- Whatever the cause, an undecodable PDU is never executed. -/
+@[req "REQ-38413-10.2-001" "REQ-38413-10.3.4.1A-001"]
+theorem undecodable_not_executed (pol : Policy) : (undecodableVerdict pol).execute = false := by
+  unfold undecodableVerdict; rfl
+
+/-- A message with both a not comprehended "reject" IE and a structural error
+(AMB-6001): the cause of the report is "Abstract Syntax Error (Falsely Constructed
+Message)" when `falselyConstructedFirst` is set (clause 10.3.6) ... -/
+@[req "REQ-38413-10.3.6-003"]
+theorem iesVerdict_both_falsely (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg)
+    (hk : m.kind = .initiating) (hp : pol.falselyConstructedFirst = true)
+    (hs : structuralError (r.spec ep m.kind) m.ies = true) :
+    iesVerdict r pol ep m = terminate r ep m
+      (.protocol .abstractSyntaxErrorFalselyConstructedMessage)
+      (diagsOf (r.spec ep m.kind) m.ies) := by
+  rw [hk] at hs
+  unfold iesVerdict RanAp.Crit.iesVerdict
+  simp [hk, hs, hp]
+
+/-- ... and "Abstract Syntax Error (Reject)" when it is not (clause 10.3.4.2). -/
+@[req "REQ-38413-10.3.4.2-003"]
+theorem iesVerdict_both_reject (r : Receiver) (pol : Policy) (ep : EP) (m : RxMsg)
+    (hk : m.kind = .initiating) (hp : pol.falselyConstructedFirst = false)
+    (hs : structuralError (r.spec ep m.kind) m.ies = true)
+    (hr : hasReject (diagsOf (r.spec ep m.kind) m.ies) = true) :
+    iesVerdict r pol ep m = terminate r ep m (.protocol .abstractSyntaxErrorReject)
+      (diagsOf (r.spec ep m.kind) m.ies) := by
+  rw [hk] at hs hr
+  unfold iesVerdict RanAp.Crit.iesVerdict
+  simp [hk, hs, hp, hr]
 
 end FiveGLean.TS38413

@@ -248,18 +248,48 @@ theorem tgtNotify_once (s : GnbState) (uli : Val) (n : Bool) (a r : Nat) (f : Bo
 
 /-- The target never reports as admitted a session whose Handover Request Acknowledge Transfer
 lacks the required content (`ackTransferOk`). -/
-theorem checkAdmitted_conform (cfg : Cfg) (req : NgMsg) (res : List (Nat × SessionResult)) :
-    ∀ p ∈ checkAdmitted cfg req res, ∀ t, p.2 = .admitted t → ackTransferOk cfg req p.1 t = true := by
+theorem checkAdmitted_conform (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice)
+    (res : List (Nat × SessionResult)) :
+    ∀ p ∈ checkAdmitted cfg req fwd res, ∀ t, p.2 = .admitted t →
+      ackTransferOk cfg req fwd p.1 t = true := by
   intro p hp t ht
   unfold checkAdmitted at hp
   obtain ⟨⟨i, r⟩, hr, rfl⟩ := List.mem_map.mp hp
   cases r with
   | admitted t' =>
-    by_cases h : ackTransferOk cfg req i t' = true
+    by_cases h : ackTransferOk cfg req fwd i t' = true
     · simp [h] at ht ⊢
       subst ht; exact h
     · simp [h] at ht
   | failed t' => simp at ht
+
+/-- With every contested sentence read as relaxed, `fwdOk` checks nothing. -/
+theorem fwdOk_relaxed (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (i : Nat) (v : Val)
+    (h1 : cfg.readings.dataFwdAccepted = .relaxed) (h2 : cfg.readings.securityResult = .relaxed)
+    (h3 : cfg.readings.secondaryNode = .relaxed) (h4 : cfg.readings.dlFwdTnl = .relaxed)
+    (h5 : cfg.readings.ulFwdTnl = .relaxed) (h6 : cfg.readings.drbFwdTnl = .relaxed)
+    (h7 : cfg.readings.interSysFwdTnl = .relaxed) :
+    fwdOk cfg req fwd i v = true := by
+  unfold fwdOk
+  have hr : (Reading.relaxed == Reading.relaxed) = true := by decide
+  simp [h1, h2, h3, h4, h5, h6, h7, hr]
+
+/-- For every value of the readings, a session reported as admitted has a transfer IE that
+decodes and satisfies `fwdOk` for the readings in force (the strict readings are enforced). -/
+theorem checkAdmitted_fwd_conform (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice)
+    (res : List (Nat × SessionResult)) :
+    ∀ p ∈ checkAdmitted cfg req fwd res, ∀ t, p.2 = .admitted t →
+      ∃ v, cfg.codec.dec "HandoverRequestAcknowledgeTransfer" t = some v ∧
+        fwdOk cfg req fwd p.1 v = true := by
+  intro p hp t ht
+  have h := checkAdmitted_conform cfg req fwd res p hp t ht
+  unfold ackTransferOk at h
+  cases hd : cfg.codec.dec "HandoverRequestAcknowledgeTransfer" t with
+  | none => simp [hd] at h
+  | some v =>
+    refine ⟨v, rfl, ?_⟩
+    simp only [hd, Bool.and_eq_true] at h
+    exact h.1.2
 
 theorem sessionLists_adm (ids : List Nat) (res : List (Nat × SessionResult)) (d : List UInt8) :
     (sessionLists ids res d).1.map (·.1) = ids.filter (admittedIn res) ∧

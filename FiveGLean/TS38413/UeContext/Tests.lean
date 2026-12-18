@@ -212,6 +212,26 @@ def reloc4 := run (attach ++ [gEnv (.startReloc 3), tick, aEnv (.sendRelease (.r
   tick, tick, tick, toAmf])
 #guard (gs reloc4).relReq == false && (gs reloc4).relCmd == true
 
+/-- AMB-6401, both readings: the node asked for the release itself, the AMF did not answer, then
+the timer expires. `requestIfNone`: no second request; `requestAlways`: a second request. -/
+def relocTwice (rd : ExpiryReading) :=
+  run (attach ++ [gEnv (.startReloc 3), gEnv (.requestRelease (.radioNetwork 4) [] false none),
+    tick, tick, tick, toAmf, toAmf]) { cfg with relocExpiryReading := rd }
+def nRelReq (r : Net' × List Out) : Nat :=
+  ((outs r).filter fun | .inr (.releaseRequested _ _) => true | _ => false).length
+#guard nRelReq (relocTwice .requestIfNone) == 1
+#guard nRelReq (relocTwice .requestAlways) == 2
+#guard hasOut (relocTwice .requestAlways)
+  (fun | .inr (.releaseRequested c _) => c == causeNgRelocOverallExpiry | _ => false)
+-- after a release command both readings are silent at the expiry
+def relocCmd (rd : ExpiryReading) :=
+  run (attach ++ [gEnv (.startReloc 3), tick, aEnv (.sendRelease (.radioNetwork 4)), toGnb,
+    tick, tick, tick, toAmf]) { cfg with relocExpiryReading := rd }
+#guard (gs (relocCmd .requestIfNone)).relReq == false && (gs (relocCmd .requestAlways)).relReq == false
+-- with no request pending both readings agree
+#guard nRelReq (run (attach ++ [gEnv (.startReloc 3), tick, tick, tick, toAmf])
+  { cfg with relocExpiryReading := .requestAlways }) == 1
+
 /-! ## UE Context Modification -/
 
 def modIes : List NgIE :=
@@ -365,7 +385,7 @@ def res1 := run (suspended3 ++ [
 #guard ((gs res1).ctx.map fun c => c.store.get? (.top idSecurityContext)) == some (some (.int 9))
 -- the request carries the lists derived from the decision, not what `extra` says
 def resReq (adm : ResumeAdmission) (extra : List NgIE := []) : Option NgMsg :=
-  (resumeStep (gs (run suspended3)) (.enum 0) adm extra).2.2.findSome?
+  (resumeStep cfg (gs (run suspended3)) (.enum 0) adm extra).2.2.findSome?
     fun | .inl m => if m.ep == .ueContextResume then some m else none | _ => none
 #guard (resReq { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], [0xC0])] }).map
   (fun m => ((m.find? idPDUSessionResourceResumeListRESReq).map pduIds, 
@@ -475,6 +495,50 @@ def ui1 := run [gEnv (.retrieveUeInfo (.int 1)), toAmf, aEnv (.sendUeInfo (.int 
 def ui2 := run [aEnv (.sendUeInfo (.int 1) [ie idAllowedNSSAI .ignore (nssaiList [1]),
   ie idPartiallyAllowedNSSAI .ignore (nssaiList [1])]), toGnb]
 #guard hasOut ui2 (fun | .inl (.procedureFailed .ueInformationTransfer _) => true | _ => false)
+
+/-! ## QoS flow level admission of the resume (AMB-6402) -/
+
+def resQos (q : QosResumeReading) :=
+  run (suspended3 ++ [
+    gEnv (.resume (.enum 0)
+      { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], [0xC0])] } []), toAmf])
+    { cfg with qosResume := q }
+#guard hasOut (resQos .flowLevel) (fun | .inl (.releasePduResources [2]) => true | _ => false)
+#guard hasOut (resQos .flowLevel) (fun | .inl (.releaseQosFlows 3 [4, 5]) => true | _ => false)
+#guard ((gs (resQos .flowLevel)).ctx.map (·.pdus)) == some [1, 3]
+#guard hasOut (resQos .sessionLevel) (fun | .inl (.releasePduResources [2, 3]) => true | _ => false)
+#guard !hasOut (resQos .sessionLevel) (fun | .inl (.releaseQosFlows _ _) => true | _ => false)
+#guard ((gs (resQos .sessionLevel)).ctx.map (·.pdus)) == some [1]
+def resReqQ (q : QosResumeReading) : Option NgMsg :=
+  (resumeStep { cfg with qosResume := q } (gs (run suspended3)) (.enum 0)
+    { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], [0xC0])] } []).2.2.findSome?
+    fun | .inl m => if m.ep == .ueContextResume then some m else none | _ => none
+#guard (resReqQ .flowLevel).map
+  (fun m => ((m.find? idPDUSessionResourceResumeListRESReq).map pduIds,
+             (m.find? idPDUSessionResourceFailedToResumeListRESReq).map pduIds)) == some (some [1, 3], some [2])
+#guard (resReqQ .sessionLevel).map
+  (fun m => ((m.find? idPDUSessionResourceResumeListRESReq).map pduIds,
+             (m.find? idPDUSessionResourceFailedToResumeListRESReq).map pduIds)) == some (some [1], some [2, 3])
+-- without a failed QoS flow the readings agree
+#guard resumeAdmits { cfg with qosResume := .sessionLevel } { admit := [1] } 1 == true
+
+/-! ## Ranging and Sidelink Positioning IE in the CONNECTION ESTABLISHMENT INDICATION (AMB-6403) -/
+
+def ceiRanging (rd : RangingReading) :=
+  run [aEnv (.attach 7 9), aEnv (.establishConn 60 [ie idSLPositioningRangingServiceInfo .ignore (.int 1)]),
+    toGnb] { cfg with rangingCei := rd }
+#guard ((gs (ceiRanging .ceiIe)).ctx.map fun c => c.store.get? (.top idSLPositioningRangingServiceInfo)) ==
+  some (some (.int 1))
+#guard hasOut (ceiRanging .ceiIe)
+  (fun | .inl (.eff (.use k)) => k == .top idSLPositioningRangingServiceInfo | _ => false)
+#guard ((gs (ceiRanging .asWritten)).ctx.map fun c => c.store.get? (.top idSLPositioningRangingServiceInfo)) ==
+  some none
+#guard !hasOut (ceiRanging .asWritten)
+  (fun | .inl (.eff (.use k)) => k == .top idSLPositioningRangingServiceInfo | _ => false)
+-- a node that does not support the IE ignores it under both readings
+#guard ((gs (run [aEnv (.attach 7 9), aEnv (.establishConn 60 [ie idSLPositioningRangingServiceInfo .ignore (.int 1)]),
+    toGnb] { cfg with rangingCei := .ceiIe, params := ⟨fun _ => false, fun _ => false⟩ })).ctx.map
+    fun c => c.store.get? (.top idSLPositioningRangingServiceInfo)) == some none
 
 /-! ## Support and choices are parameters -/
 

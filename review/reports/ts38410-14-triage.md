@@ -14,3 +14,5 @@ Low findings:
 - F6: DISPUTED. The reported violation is the `shall` part: "the NG-RAN node shall use one SCTP association and one SCTP stream"; `ueEnd` is the end of "the communication of the UE-associated signalling" in the same sentence.
 - F7: DISPUTED. Quote: "the AMF may request the NG-RAN node to restrict the usage of SCTP association for certain types of NG-C signalling." A reservation for a kind on an association that excludes the kind contradicts the restriction when it is requested.
 - F8, F9: kept as documented abstractions (port 2152 of TS 29.281 which the text refers to, DSCP and address well-formedness as wire-level sanity checks); see the Waivers files.
+
+Follow-up (configuration parameters): the readings disputed above (F2, F4, F6, F7) are now selectable parameters with both readings implemented, tested and proved: `TransportParams.pairScope` (AMB-6501), `restrictionBinds` (AMB-6502), `ueRebindIsShall` (AMB-6503) and `RadioCapReading` (AMB-6505). The defaults keep the readings argued above.

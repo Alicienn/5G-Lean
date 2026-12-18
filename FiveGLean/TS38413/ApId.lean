@@ -56,12 +56,27 @@ def release (tbl : List Conn) (ids : List Nat) : List Conn :=
   tbl.filter fun c =>
     !(ids.any fun i => c.loc == some i || c.rem == some i)
 
-/-- Reaction to the reception of a UE-associated message. `fresh` is the local
-AP ID allocated to a new connection (an implementation choice, assumed unused);
-`cause` is the "appropriate cause value" of the Error Indication. -/
+/-- The AP IDs regarded as erroneous for a message that is not a first returned message and
+does not match the table (clause 10.6, AMB-6002). The text releases the connections "having the
+erroneous AP ID as either the local or remote identifier" without saying which of the received
+AP IDs is the erroneous one.
+* `bothErroneous = false` (default reading): the unknown local AP ID when the local AP ID is
+  unknown, the received remote AP ID when the local AP ID is known (a connection of that local
+  AP ID with another remote AP ID is kept);
+* `bothErroneous = true`: both received AP IDs. -/
+@[req "REQ-38413-10.6-002" "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
+def erroneousIds (bothErroneous : Bool) (tbl : List Conn) (loc rem : Nat) : List Nat :=
+  if bothErroneous then [loc, rem]
+  else if tbl.any (fun c => c.loc == some loc) then [rem] else [loc]
+
+/-- Reaction to the reception of a UE-associated message, for either reading of AMB-6002
+(`bothErroneous`, see `erroneousIds`). `fresh` is the local AP ID allocated to a new connection
+(an implementation choice, assumed unused); `cause` is the "appropriate cause value" of the Error
+Indication. -/
 @[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"
   "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
-def apReceive (tbl : List Conn) (fresh : Nat) (cause : Cause) : ApMsg → ApResult
+def apReceiveWith (bothErroneous : Bool) (tbl : List Conn) (fresh : Nat) (cause : Cause) :
+    ApMsg → ApResult
   | .first rem => ⟨tbl ++ [⟨some fresh, some rem⟩], none⟩
   | .firstReturned loc rem =>
       if tbl.any (fun c => c.loc == some loc && c.rem.isNone) then
@@ -72,8 +87,21 @@ def apReceive (tbl : List Conn) (fresh : Nat) (cause : Cause) : ApMsg → ApResu
   | .other loc rem last =>
       if tbl.any (fun c => c.loc == some loc && c.rem == some rem) then ⟨tbl, none⟩
       else
-        let bad := if tbl.any (fun c => c.loc == some loc) then [rem] else [loc]
-        ⟨release tbl bad, if last then none else some ([loc, rem], cause)⟩
+        ⟨release tbl (erroneousIds bothErroneous tbl loc rem),
+          if last then none else some ([loc, rem], cause)⟩
+
+/-- The default reading of AMB-6002 (`bothErroneous = false`). Every theorem about it below
+is an instance of the theorem for `apReceiveWith`, which holds for both values. -/
+@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"
+  "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
+abbrev apReceive (tbl : List Conn) (fresh : Nat) (cause : Cause) (m : ApMsg) : ApResult :=
+  apReceiveWith false tbl fresh cause m
+
+/-- The other reading of AMB-6002: both received AP IDs are erroneous. -/
+@[req "REQ-38413-10.6-001" "REQ-38413-10.6-002" "REQ-38413-10.6-003"
+  "REQ-38413-10.6-004" "REQ-38413-10.6-005"]
+abbrev apReceiveBoth (tbl : List Conn) (fresh : Nat) (cause : Cause) (m : ApMsg) : ApResult :=
+  apReceiveWith true tbl fresh cause m
 
 /-- The table is consistent: a local AP ID identifies at most one connection. -/
 def Consistent (tbl : List Conn) : Prop :=
@@ -89,24 +117,29 @@ theorem release_consistent {tbl : List Conn} (h : Consistent tbl) (ids : List Na
   exact h c ((release_sublist tbl ids).subset hc) c' ((release_sublist tbl ids).subset hc') hs he
 
 /-- A message carrying known, matching AP IDs changes nothing and raises no
-error. -/
-theorem apReceive_other_ok (tbl : List Conn) (fresh loc rem : Nat) (cause : Cause) (last : Bool)
-    (h : ⟨some loc, some rem⟩ ∈ tbl) :
-    apReceive tbl fresh cause (.other loc rem last) = ⟨tbl, none⟩ := by
-  unfold apReceive
+error (both readings). -/
+theorem apReceiveWith_other_ok (b : Bool) (tbl : List Conn) (fresh loc rem : Nat) (cause : Cause)
+    (last : Bool) (h : ⟨some loc, some rem⟩ ∈ tbl) :
+    apReceiveWith b tbl fresh cause (.other loc rem last) = ⟨tbl, none⟩ := by
+  unfold apReceiveWith
   have : tbl.any (fun c => c.loc == some loc && c.rem == some rem) = true := by
     simp only [List.any_eq_true]
     exact ⟨_, h, by simp⟩
   simp [this]
 
+theorem apReceive_other_ok (tbl : List Conn) (fresh loc rem : Nat) (cause : Cause) (last : Bool)
+    (h : ⟨some loc, some rem⟩ ∈ tbl) :
+    apReceive tbl fresh cause (.other loc rem last) = ⟨tbl, none⟩ :=
+  apReceiveWith_other_ok false tbl fresh loc rem cause last h
+
 /-- The last message with an erroneous AP ID raises no Error Indication; any
 other message with an erroneous AP ID does and includes both received AP IDs
-(clause 10.6). -/
-theorem apReceive_other_error (tbl : List Conn) (fresh loc rem : Nat) (cause : Cause) (last : Bool)
-    (h : ¬ ⟨some loc, some rem⟩ ∈ tbl) :
-    (apReceive tbl fresh cause (.other loc rem last)).errorIndication =
+(clause 10.6), for both readings of AMB-6002. -/
+theorem apReceiveWith_other_error (b : Bool) (tbl : List Conn) (fresh loc rem : Nat)
+    (cause : Cause) (last : Bool) (h : ¬ ⟨some loc, some rem⟩ ∈ tbl) :
+    (apReceiveWith b tbl fresh cause (.other loc rem last)).errorIndication =
       if last then none else some ([loc, rem], cause) := by
-  unfold apReceive
+  unfold apReceiveWith
   have : ¬ (tbl.any (fun c => c.loc == some loc && c.rem == some rem) = true) := by
     simp only [List.any_eq_true, not_exists, not_and]
     intro c hc hb
@@ -116,6 +149,59 @@ theorem apReceive_other_error (tbl : List Conn) (fresh loc rem : Nat) (cause : C
     have : c = ⟨some loc, some rem⟩ := by cases c; simp_all
     exact this ▸ hc
   simp [this]
+
+theorem apReceive_other_error (tbl : List Conn) (fresh loc rem : Nat) (cause : Cause) (last : Bool)
+    (h : ¬ ⟨some loc, some rem⟩ ∈ tbl) :
+    (apReceive tbl fresh cause (.other loc rem last)).errorIndication =
+      if last then none else some ([loc, rem], cause) :=
+  apReceiveWith_other_error false tbl fresh loc rem cause last h
+
+/-- The Error Indication does not depend on the reading of AMB-6002. -/
+theorem apReceiveWith_errorIndication_irrel (tbl : List Conn) (fresh : Nat) (cause : Cause)
+    (m : ApMsg) :
+    (apReceiveWith true tbl fresh cause m).errorIndication =
+      (apReceiveWith false tbl fresh cause m).errorIndication := by
+  cases m <;> simp only [apReceiveWith] <;> (try split) <;> rfl
+
+/-- Releasing more identifiers keeps fewer connections. -/
+theorem release_mono (tbl : List Conn) {ids ids' : List Nat} (h : ∀ i ∈ ids, i ∈ ids') :
+    (release tbl ids').Sublist (release tbl ids) := by
+  have key : ∀ l : List Conn, (l.filter fun c => !(ids'.any fun i => c.loc == some i || c.rem == some i)).Sublist
+      (l.filter fun c => !(ids.any fun i => c.loc == some i || c.rem == some i)) := by
+    intro l
+    induction l with
+    | nil => exact List.Sublist.slnil
+    | cons c l ih =>
+      by_cases hc : (!(ids'.any fun i => c.loc == some i || c.rem == some i)) = true
+      · have hc2 : (!(ids.any fun i => c.loc == some i || c.rem == some i)) = true := by
+          simp only [Bool.not_eq_true', List.any_eq_false] at hc ⊢
+          intro i hi
+          exact hc i (h i hi)
+        rw [List.filter_cons, List.filter_cons, if_pos hc, if_pos hc2]
+        exact ih.cons_cons c
+      · rw [List.filter_cons, if_neg hc]
+        by_cases hc2 : (!(ids.any fun i => c.loc == some i || c.rem == some i)) = true
+        · rw [List.filter_cons, if_pos hc2]; exact ih.cons c
+        · rw [List.filter_cons, if_neg hc2]; exact ih
+  exact key tbl
+
+/-- The reading "both received AP IDs are erroneous" releases at least the connections that
+the default reading releases. -/
+theorem apReceive_both_sublist (tbl : List Conn) (fresh : Nat) (cause : Cause) (m : ApMsg) :
+    (apReceiveBoth tbl fresh cause m).table.Sublist (apReceive tbl fresh cause m).table := by
+  cases m with
+  | first rem => simp [apReceiveBoth, apReceive, apReceiveWith]
+  | firstReturned loc rem => simp only [apReceiveBoth, apReceive, apReceiveWith]; exact List.Sublist.refl _
+  | other loc rem last =>
+    simp only [apReceiveBoth, apReceive, apReceiveWith]
+    split
+    · exact List.Sublist.refl _
+    · apply release_mono
+      intro i hi
+      simp only [erroneousIds] at hi ⊢
+      by_cases h1 : tbl.any (fun c => c.loc == some loc) = true
+      · simp [h1] at hi; simp [hi]
+      · simp [h1] at hi; simp [hi]
 
 /-- After an erroneous message, no remaining connection has the erroneous AP ID
 as local or remote identifier (both nodes release them). -/
@@ -133,7 +219,7 @@ theorem first_consistent {tbl : List Conn} (h : Consistent tbl) (fresh rem : Nat
     (hf : ∀ c ∈ tbl, c.loc ≠ some fresh) :
     Consistent (apReceive tbl fresh cause (.first rem)).table := by
   intro c hc c' hc' hs he
-  simp only [apReceive, List.mem_append, List.mem_singleton] at hc hc'
+  simp only [apReceive, apReceiveWith, List.mem_append, List.mem_singleton] at hc hc'
   rcases hc with hc | rfl <;> rcases hc' with hc' | rfl
   · exact h c hc c' hc' hs he
   · exact absurd he (by simpa using hf c hc)

@@ -49,23 +49,33 @@ Fixed:
   (`psTransferOk`); each failed setup transfer carries a cause (`psFailedTransferOk`). A PATH SWITCH
   REQUEST that lacks it is not sent (`invalidTransfer`).
 
-Disputed (not required by the clause):
+Contested readings (both implemented, selected by `Cfg.readings`, see `ambiguities.md` AMB-6201 to
+AMB-6208). The disputed items are no longer waived: the machine implements the strict and the
+relaxed reading of each sentence, every `@[req]` ID is linked to the declaration (`fwdOk`,
+`tgtAllocation`) that implements both, and the safety theorems hold for every value of the
+parameter (they are proved for every `Cfg`).
 
-- F2, the remaining items of the Handover Request Acknowledge Transfer list. "The *Data Forwarding
-  Accepted* IE if the data forwarding for the QoS flow is accepted." and "In case of intra-system
-  handover, if the target NG-RAN node accepts the downlink data forwarding ..., it may include the
-  *DL Forwarding UP TNL Information* IE" are decisions of the node (presence is the decision, there
-  is nothing to check it against). "If the *PDU Session Type* IE is set to "ethernet" and the
-  redundancy requirement is fulfilled using a secondary NG-RAN node, the NG-RAN node shall, if
-  supported, include the *Global RAN Node ID of Secondary NG-RAN Node* IE": whether a secondary node
-  is used is internal to the node. "The security result associated to the PDU session." has no
-  condition in the clause and the IE is optional in the transfer definition (clause 9.3.4.11:
-  "Security Result | O"), so no presence rule can be derived.
-- F7, failure behaviour. The clause gives no reaction to a missing DAPS response; the model follows
-  "If the target NG-RAN node does not admit any of the PDU session resources, or a failure occurs
-  during the Handover Preparation, it shall send the HANDOVER FAILURE message to the AMF with an
-  appropriate cause value." (8.4.2.3), and never emits an acknowledge that lacks content required by
-  the clause (`checkAdmitted_conform`).
+| ID | REQ | Sentence | `strict` | `relaxed` (default, former behaviour) |
+|---|---|---|---|---|
+| AMB-6201 | 8.4.2.2-008 | "The *Data Forwarding Accepted* IE if the data forwarding for the QoS flow is accepted." | every QoS flow whose forwarding the node accepted (`FwdChoice.dataFwdAccepted`) has the IE in the QoS Flow Setup Response List | presence is the decision of the node, not checked |
+| AMB-6202 | 8.4.2.2-011 | "The security result associated to the PDU session." | every admitted session carries the Security Result IE | optional ("Security Result \| O", 9.3.4.11), not checked |
+| AMB-6203 | 8.4.2.2-020 | "... redundancy requirement is fulfilled using a secondary NG-RAN node, the NG-RAN node shall, if supported, include the *Global RAN Node ID of Secondary NG-RAN Node* IE" | the IE is present for the sessions in `FwdChoice.secondary` (if the node supports it, key `hoAckSecondaryNode`) | not checked |
+| AMB-6204 | 8.4.2.2-023 | "... it may include the *DL Forwarding UP TNL Information* IE" (intra-system) | the IE is present for the sessions in `FwdChoice.dlFwd` | "may": not checked |
+| AMB-6205 | 8.4.2.2-024 | "... it may include the *UL Forwarding UP TNL Information* IE" (intra-system) | present for the sessions in `FwdChoice.ulFwd` | not checked |
+| AMB-6206 | 8.4.2.2-027 | "... the target NG-RAN node may include the *DL Forwarding UP TNL Information* IE for the DRB" | a DRB of the Data Forwarding Response DRB List carries it for the sessions in `FwdChoice.drbFwd` | not checked |
+| AMB-6207 | 8.4.2.2-030 | "... it shall include the *DL Forwarding UP TNL Information* IE" (inter-system, indirect forwarding) | the IE is present for the sessions in `FwdChoice.dlFwd` when the handover is not intra-system | not checked |
+| AMB-6208 | F7, 8.4.2.3 | failure behaviour when the acknowledge would lack content required of the Target to Source Transparent Container (DAPS Response Information 8.4.2.2-091/092, Direct Forwarding Path Availability 8.4.2.2-095/096, NPN Access Information 8.4.2.2-032) | (default) HANDOVER FAILURE with "no resources" | the acknowledge is sent as built by the node; only "no admitted session" or a failed preparation (8.4.2.3-001) give a HANDOVER FAILURE |
+
+The conditions of the sentences ("accepts the data forwarding", "secondary NG-RAN node") are
+decisions of the node and are inputs of the allocation result (`AllocResult.fwd`). Under a `strict`
+reading a session whose transfer lacks the required content is reported as failed in the
+acknowledge (cause "no resources"), as for the other content checks (`ackTransferOk`,
+`checkAdmitted_conform`). The 8.4.2.2-030 sentence names the *PDU Session Resource Setup Response
+Transfer* IE; the model reads it as the DL Forwarding UP TNL Information of the Handover Request
+Acknowledge Transfer (the only transfer IE of the acknowledge), AMB-6207.
+
+Still not required by the clause (unchanged):
+
 - F9, the use of the Mobility Restriction List ("determine a target for subsequent mobility action",
   "select a proper SCG", "assign proper RNA(s)") is the `consider` directive of the node.
 - F14, the "consider ... and behave as specified in TS 23.501" part of the AMF and of the node is a

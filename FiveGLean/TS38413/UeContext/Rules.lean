@@ -329,6 +329,25 @@ def connEstRules : List Rule :=
     { key := T idOldAMF, store := true },
     supStore (T idExtendedOldAMF) ]
 
+/-- Reading of REQ-38413-8.3.6.2-007 (AMB-6403), which names the HANDOVER REQUEST message in the
+clause of the CONNECTION ESTABLISHMENT INDICATION. -/
+inductive RangingReading where
+  /-- As written: the IE is of the HANDOVER REQUEST (handover group); a CONNECTION ESTABLISHMENT
+  INDICATION carrying it does not make the node act on it. -/
+  | asWritten
+  /-- Editorial slip: the sentence is about the CONNECTION ESTABLISHMENT INDICATION; the node,
+  if it supports the IE, stores and takes it into account. -/
+  | ceiIe
+  deriving DecidableEq, Repr
+
+/-- The rules of the CONNECTION ESTABLISHMENT INDICATION for a reading of
+REQ-38413-8.3.6.2-007 (AMB-6403): `ceiIe` adds the Ranging and Sidelink Positioning Service
+Information IE, `asWritten` does not (the sentence is about the HANDOVER REQUEST). -/
+@[req "REQ-38413-8.3.6.2-007"]
+def connEstRulesFor : RangingReading → List Rule
+  | .asWritten => connEstRules
+  | .ceiIe => connEstRules ++ [supStoreUse (T idSLPositioningRangingServiceInfo)]
+
 /-- Retention rules of the AMF CP RELOCATION INDICATION (clause 8.3.7): the
 slice information it may carry is retained like in the Connection Establishment
 Indication. -/
