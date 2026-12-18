@@ -44,6 +44,7 @@ inductive NasPdu where
   /-- Security protected 5GS NAS message (clause 8.2.28). -/
   | secured (sht : Fin 16) (mac : Bytes) (sqn : UInt8) (inner : Bytes)
 
+@[req "REQ-24501-9.1.1-001" "REQ-24501-9.3-002"]
 def NasPdu.header : NasPdu → Header5GS
   | .plain s psi pti _ =>
     match s.proto with
@@ -57,6 +58,7 @@ def NasPdu.encode : NasPdu → Bytes
   | .unknown h r => h.encode ++ r
   | .secured sht mac sqn inner => (Header5GS.secured sht mac sqn).encode ++ inner
 
+@[req "REQ-24501-9.3-001"]
 def NasPdu.decode (bs : Bytes) : Except DecodeError NasPdu :=
   match Header5GS.decode (fun s => isSecuredSht s) bs with
   | .error e => .error e
@@ -75,6 +77,7 @@ def NasPdu.decode (bs : Bytes) : Except DecodeError NasPdu :=
       | .error e => .error e
 
 /-- Well-formed PDUs. `psi` and `pti` are zero for 5GMM, which has neither. -/
+@[req "REQ-24501-9.8-001"]
 def NasPdu.WellFormed : NasPdu → Prop
   | .plain s psi pti b =>
     ((s.proto = .fiveGMM ∧ psi = 0 ∧ pti = 0) ∨ s.proto = .fiveGSM) ∧
