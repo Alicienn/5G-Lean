@@ -288,15 +288,15 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
 
 /-! ## Buffer Size and Bit Rate tables (F7, F10) -/
 
-#guard bsTable5.size == 32 && bsTable8.size == 256 && bsTable5[31]? == some (.above 150000)
-#guard levelIndex bsTable5 0 == some 0
-#guard levelIndex bsTable5 10 == some 1
-#guard levelIndex bsTable5 11 == some 2
-#guard levelIndex bsTable5 150000 == some 30
-#guard levelIndex bsTable5 150001 == some 31
-#guard levelIndex bsTable8 81338368 == some 253
-#guard levelIndex bsTable8 81338369 == some 254
-#guard bsTable8[255]? == some .reserved
+#guard ceBsTable5.size == 32 && ceBsTable8.size == 256 && ceBsTable5[31]? == some (.above 150000)
+#guard levelIndex ceBsTable5 0 == some 0
+#guard levelIndex ceBsTable5 10 == some 1
+#guard levelIndex ceBsTable5 11 == some 2
+#guard levelIndex ceBsTable5 150000 == some 30
+#guard levelIndex ceBsTable5 150001 == some 31
+#guard levelIndex ceBsTable8 81338368 == some 253
+#guard levelIndex ceBsTable8 81338369 == some 254
+#guard ceBsTable8[255]? == some .reserved
 -- Table 6.1.3.1-3 covers amounts above 4751 bytes.
 #guard levelIndex bsTableRefined 4751 == none
 #guard levelIndex bsTableRefined 4752 == some 0
@@ -306,13 +306,13 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
 #guard levelIndex bsTableRefined 750001 == none
 -- additionalBS-TableAllowed: table 6.1.3.1-3 when the amount is within it, else table 6.1.3.1-2.
 #guard bufferSizeChoice true 5001 == (1, some 1)
-#guard bufferSizeChoice false 5001 == (0, levelIndex bsTable8 5001)
-#guard bufferSizeChoice true 4000 == (0, levelIndex bsTable8 4000)
-#guard bufferSizeChoice true 800000 == (0, levelIndex bsTable8 800000)
+#guard bufferSizeChoice false 5001 == (0, levelIndex ceBsTable8 5001)
+#guard bufferSizeChoice true 4000 == (0, levelIndex ceBsTable8 4000)
+#guard bufferSizeChoice true 800000 == (0, levelIndex ceBsTable8 800000)
 #guard bufferSizeLevel 1 0 == some (.between 4751 5000)
 #guard ShortBsr.level ⟨2, 3⟩ == some (.upTo 20)
 #guard (RefinedLongBsr.levels ⟨0b101, 0b100, [⟨5⟩, ⟨0⟩]⟩) ==
-    [(0, bsTable8[5]?), (2, some (.between 4751 5000))]
+    [(0, ceBsTable8[5]?), (2, some (.between 4751 5000))]
 -- Table 6.1.3.86-1.
 #guard bitRateTable.size == 256
 #guard bitRateIndex 0 == some 0

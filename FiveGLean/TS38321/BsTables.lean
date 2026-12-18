@@ -51,17 +51,17 @@ def levelIndex (t : Array BsLevel) (a : Nat) : Option Nat :=
     (t[i]!).covers (if i = 0 then none else (t[i - 1]!).hi) a
 
 /-- Table 6.1.3.1-1: Buffer size levels (in bytes) for the 5-bit Buffer Size field. -/
-def bsTable5 : Array BsLevel := #[
+def ceBsTable5 : Array BsLevel := #[
   .upTo 0, .upTo 10, .upTo 14, .upTo 20, .upTo 28, .upTo 38, .upTo 53, .upTo 74,
   .upTo 102, .upTo 142, .upTo 198, .upTo 276, .upTo 384, .upTo 535, .upTo 745, .upTo 1038,
   .upTo 1446, .upTo 2014, .upTo 2806, .upTo 3909, .upTo 5446, .upTo 7587, .upTo 10570, .upTo 14726,
   .upTo 20516, .upTo 28581, .upTo 39818, .upTo 55474, .upTo 77284, .upTo 107669, .upTo 150000, .above 150000
 ]
 
-theorem bsTable5_size : bsTable5.size = 32 := rfl
+theorem ceBsTable5_size : ceBsTable5.size = 32 := rfl
 
 /-- Table 6.1.3.1-2: Buffer size levels (in bytes) for the 8-bit Buffer Size field. -/
-def bsTable8 : Array BsLevel := #[
+def ceBsTable8 : Array BsLevel := #[
   .upTo 0, .upTo 10, .upTo 11, .upTo 12, .upTo 13, .upTo 14, .upTo 15, .upTo 16,
   .upTo 17, .upTo 18, .upTo 19, .upTo 20, .upTo 22, .upTo 23, .upTo 25, .upTo 26,
   .upTo 28, .upTo 30, .upTo 32, .upTo 34, .upTo 36, .upTo 38, .upTo 40, .upTo 43,
@@ -96,7 +96,7 @@ def bsTable8 : Array BsLevel := #[
   .upTo 59392055, .upTo 63247269, .upTo 67352729, .upTo 71724679, .upTo 76380419, .upTo 81338368, .above 81338368, .reserved
 ]
 
-theorem bsTable8_size : bsTable8.size = 256 := rfl
+theorem ceBsTable8_size : ceBsTable8.size = 256 := rfl
 
 /-- Table 6.1.3.1-3: Refined buffer size levels (in bytes) for the 8-bit Buffer Size field. -/
 def bsTableRefined : Array BsLevel := #[

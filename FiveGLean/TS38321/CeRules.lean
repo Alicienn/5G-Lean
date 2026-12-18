@@ -364,7 +364,7 @@ instance (m f p b : Bool) (x : SingleEntryPhr) : Decidable (x.PCorrect m f p b) 
 /-! ## Buffer Size and Bit Rate tables -/
 
 /-- The level of the 5-bit Buffer Size field of a Short BSR (table 6.1.3.1-1). -/
-def ShortBsr.level (x : ShortBsr) : Option BsLevel := bsTable5[x.bufferSize]?
+def ShortBsr.level (x : ShortBsr) : Option BsLevel := ceBsTable5[x.bufferSize]?
 
 /-- The Buffer Size field to report for `amount` bytes, and the BT bit when the Refined Long BSR
 format is used. If the LCG is configured with `additionalBS-TableAllowed` and the amount is within
@@ -374,12 +374,12 @@ used (BT = 0). The first component is BT, the second the index to write. -/
 def bufferSizeChoice (additionalBsTableAllowed : Bool) (amount : Nat) : Nat × Option Nat :=
   match additionalBsTableAllowed, levelIndex bsTableRefined amount with
   | true, some i => (1, some i)
-  | _, _ => (0, levelIndex bsTable8 amount)
+  | _, _ => (0, levelIndex ceBsTable8 amount)
 
 /-- The level of a Buffer Size field given the BT bit: table 6.1.3.1-3 when BT = 1, table
 6.1.3.1-2 otherwise. -/
 def bufferSizeLevel (bt index : Nat) : Option BsLevel :=
-  if bt = 1 then bsTableRefined[index]? else bsTable8[index]?
+  if bt = 1 then bsTableRefined[index]? else ceBsTable8[index]?
 
 /-- The levels reported by a Refined Long BSR: for each LCG reported, in ascending order of the
 LCG, with the table chosen by its BT bit. -/

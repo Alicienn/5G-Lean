@@ -190,7 +190,7 @@ structure TbInfo where
 /-- Whether the NDI has been toggled compared to the previous transmission of
 the TB (clause 5.3.2.2, first bullet), taking the forced modes of clause 5.3.1
 into account. -/
-def ndiToggled (p : DlHarqProc) (t : TbInfo) : Bool :=
+def dlNdiToggled (p : DlHarqProc) (t : TbInfo) : Bool :=
   match t.mode with
   | .forcedToggled => true
   | .forcedNotToggled => false
@@ -203,8 +203,8 @@ def ndiToggled (p : DlHarqProc) (t : TbInfo) : Bool :=
 the first reception of a broadcast / MCCH / MTCH TB in its schedule, or the
 very first reception of the TB (no previous NDI). -/
 @[req "REQ-38321-5.3.2.2-001" "REQ-38321-5.3.2.2-002" "REQ-38321-5.3.2.2-003"]
-def isNewTx (p : DlHarqProc) (t : TbInfo) : Bool :=
-  ndiToggled p t || t.firstInSchedule || p.prevNdi.isNone
+def dlIsNewTx (p : DlHarqProc) (t : TbInfo) : Bool :=
+  dlNdiToggled p t || t.firstInSchedule || p.prevNdi.isNone
 
 /-- What the HARQ process asks the physical layer / other entities to do. -/
 inductive DlHarqAction where
@@ -233,7 +233,7 @@ determining toggling for the C-RNTI). -/
   "REQ-38321-5.3.2.2-007" "REQ-38321-5.3.2.2-008" "REQ-38321-5.3.2.2-009"
   "REQ-38321-5.3.2.2-014"]
 def harqReceive (p : DlHarqProc) (t : TbInfo) : DlHarqResult :=
-  let new := isNewTx p t
+  let new := dlIsNewTx p t
   let before := if new then false else p.decoded
   let attempt : List DlHarqAction :=
     if new then [.attemptDecode] else if before then [] else [.combineAndDecode]
@@ -250,27 +250,27 @@ def harqReceive (p : DlHarqProc) (t : TbInfo) : DlHarqResult :=
     newTx := new, actions := attempt ++ deliver }
 
 /-- An NDI toggle means a new transmission. -/
-theorem newTx_of_toggled (p : DlHarqProc) (t : TbInfo) (h : ndiToggled p t = true) :
+theorem newTx_of_toggled (p : DlHarqProc) (t : TbInfo) (h : dlNdiToggled p t = true) :
     (harqReceive p t).newTx = true := by
-  simp [harqReceive, isNewTx, h]
+  simp [harqReceive, dlIsNewTx, h]
 
 /-- A transmission with the same NDI as the previous one (and not first in
 its schedule) is a retransmission. -/
 theorem retx_of_same_ndi (p : DlHarqProc) (t : TbInfo) (n : Bool) (hm : t.mode = .asReceived)
     (hn : t.ndi = some n) (hp : p.prevNdi = some n) (hf : t.firstInSchedule = false) :
     (harqReceive p t).newTx = false := by
-  simp [harqReceive, isNewTx, ndiToggled, hm, hn, hp, hf]
+  simp [harqReceive, dlIsNewTx, dlNdiToggled, hm, hn, hp, hf]
 
 /-- A TB already decoded and received again as a retransmission is not
 delivered a second time. -/
-theorem no_redelivery (p : DlHarqProc) (t : TbInfo) (hnew : isNewTx p t = false)
+theorem no_redelivery (p : DlHarqProc) (t : TbInfo) (hnew : dlIsNewTx p t = false)
     (hd : p.decoded = true) :
     DlHarqAction.deliverToDisassembly ∉ (harqReceive p t).actions := by
   simp [harqReceive, hnew, hd]
 
 /-- The first successful decoding of the TB delivers it to the disassembly and
 demultiplexing entity (non-broadcast process). -/
-theorem first_success_delivers (p : DlHarqProc) (t : TbInfo) (hnew : isNewTx p t = true)
+theorem first_success_delivers (p : DlHarqProc) (t : TbInfo) (hnew : dlIsNewTx p t = true)
     (hb : t.isBroadcastProcess = false) (hok : t.decodeOk = true) :
     DlHarqAction.deliverToDisassembly ∈ (harqReceive p t).actions := by
   simp [harqReceive, hnew, hb, hok]
@@ -354,10 +354,10 @@ def DlHarqEntity.flush (e : DlHarqEntity) (keepBroadcast : Bool := false) : DlHa
   { procs := e.procs.map (fun _ => {}), broadcast := if keepBroadcast then e.broadcast else {} }
 
 theorem DlHarqEntity.flush_next_is_new (e : DlHarqEntity) (i : Nat) (p : DlHarqProc)
-    (h : (e.flush).procs[i]? = some p) (t : TbInfo) : isNewTx p t = true := by
+    (h : (e.flush).procs[i]? = some p) (t : TbInfo) : dlIsNewTx p t = true := by
   simp [DlHarqEntity.flush, List.getElem?_map] at h
   obtain ⟨_, _, rfl⟩ := h
-  simp [isNewTx]
+  simp [dlIsNewTx]
 
 /-! ## PCH and BCH (clauses 5.5 and 5.6) -/
 
