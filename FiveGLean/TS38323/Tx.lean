@@ -186,6 +186,21 @@ structure TxParams where
   PDU with this COUNT on the split secondary RLC entity (or the SRAP/N3C
   path), `false` on the primary one. -/
   preferSecondary : Nat → Bool := fun _ => false
+  /-- DAPS: the header compression protocol configured for the target cell (5.1.5,
+  5.7.4); `hc` is the one of the source cell. -/
+  hcTarget : HeaderCompression := {}
+
+/-- The parameters with the target cell's header compression protocol (DAPS, 5.7.4). -/
+def TxParams.target (p : TxParams) : TxParams := { p with hc := p.hcTarget }
+
+/-- The parameters in force for the next SDU: for a DAPS bearer, the source cell's header
+compression before uplink data switching and the target cell's after it (5.7.4: "either
+configured for the source cell or configured for the target cell, based on to which cell the
+PDCP SDU is transmitted"); the security configuration follows the same switch (5.8, 5.9:
+`onUlDataSwitch` installs the target cell's algorithms and keys). -/
+@[req "REQ-38323-5.7.4-001" "REQ-38323-5.8-003" "REQ-38323-5.9-003"]
+def TxParams.forCell (p : TxParams) (st : TxState) : TxParams :=
+  if p.cfg.routing.daps && st.path.ulSwitched then p.target else p
 
 /-- The security uses recorded in a list of outputs. -/
 def secUses : List TxOutput → List (Bytes × Nat × Bytes) :=
@@ -609,16 +624,16 @@ def onUlDataSwitch (p : TxParams) (st : TxState) : TxState × List TxOutput :=
     let st0 := { st with sec := t, secTarget := none, path := { st.path with ulSwitched := true } }
     if p.cfg.kind.isAm then
       let keep := st.buf.takeWhile (·.confirmed)
-      let r := reprotect p t (fromFirstUnconfirmed st.buf)
+      let r := reprotect p.target t (fromFirstUnconfirmed st.buf)
       ({ st0 with buf := keep ++ r.1 }, r.2)
     else
-      let r := reprotect p t (st.buf.filter (!·.submitted))
+      let r := reprotect p.target t (st.buf.filter (!·.submitted))
       ({ st0 with buf := st.buf.map fun e =>
-          if e.submitted then e else { e with pdu := some (buildPdu p t e.count e.sdu).1 } }, r.2)
+          if e.submitted then e else { e with pdu := some (buildPdu p.target t e.count e.sdu).1 } }, r.2)
 
 /-- The transmitting entity's step. A released entity ignores everything. -/
 @[req "REQ-38323-5.1.1-001" "REQ-38323-5.1.3-001" "REQ-38323-5.1.3-002" "REQ-38323-5.1.3-003"
-  "REQ-38323-5.1.5-001" "REQ-38323-5.1.5-005" "REQ-38323-5.1.5-006" "REQ-38323-5.1.5-007" "REQ-38323-5.1.5-008"
+  "REQ-38323-5.1.5-001" "REQ-38323-5.1.5-002" "REQ-38323-5.1.5-003" "REQ-38323-5.1.5-004" "REQ-38323-5.1.5-005" "REQ-38323-5.1.5-006" "REQ-38323-5.1.5-007" "REQ-38323-5.1.5-008"
   "REQ-38323-5.3-004" "REQ-38323-5.8-002" "REQ-38323-5.9-002"]
 def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutput :=
   if st.released then (st, [])
@@ -629,7 +644,7 @@ def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutpu
         | none => false
       -- also while suspended: 5.2.1 applies at reception (see AMB-7306)
       if inDiscardedSet then (st, [])
-      else newSdu p st x (discardDeadline p.cfg st.now x)
+      else newSdu (p.forCell st) st x (discardDeadline p.cfg st.now x)
     | .pull v => onPull p st v
     | .tick => onTick p.cfg st
     | .deliveryConfirmed c q => onConfirmed p st c q

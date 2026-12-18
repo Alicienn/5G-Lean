@@ -27,6 +27,7 @@ import FiveGLean.ASN1.Bits
 import FiveGLean.ASN1.PER
 import FiveGLean.ASN1.Tests
 import FiveGLean.Core.LTS
+import FiveGLean.Core.Conformance
 import FiveGLean.Core.Timer
 import FiveGLean.Core.Compose
 import FiveGLean.Core.Examples.ReqResp
@@ -94,10 +95,12 @@ import FiveGLean.TS23003.Wlan
 import FiveGLean.TS37324.Pdu
 import FiveGLean.TS37324.Config
 import FiveGLean.TS37324.Entity
+import FiveGLean.TS37324.Mbs
 import FiveGLean.TS37324.Tests
 import FiveGLean.TS38340.Pdu
 import FiveGLean.TS38340.Routing
 import FiveGLean.TS38340.Entity
+import FiveGLean.TS38340.Structure
 import FiveGLean.TS38340.Tests
 import FiveGLean.TS38314.Basic
 import FiveGLean.TS38314.Loss
@@ -118,6 +121,12 @@ import FiveGLean.TS38323.Security
 import FiveGLean.TS38323.Rx
 import FiveGLean.TS38323.Tx
 import FiveGLean.TS38323.TxProofs
+import FiveGLean.TS38323.Udc
+import FiveGLean.TS38323.UdcEntity
+import FiveGLean.TS38323.HeaderComp
+import FiveGLean.TS38323.Daps
+import FiveGLean.TS38323.Dsr
+import FiveGLean.TS38323.Structure
 import FiveGLean.TS38323.Tests
 import FiveGLean.TS24501.IE.Common2A
 import FiveGLean.TS24501.IE.Common2B

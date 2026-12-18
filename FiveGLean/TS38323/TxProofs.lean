@@ -311,6 +311,7 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     all_goals first
       | exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
       | exact newSdu_inv p st x _ hi (hsdu x rfl)
+      | exact newSdu_inv (p.forCell st) st x _ hi (hsdu x rfl)
   | pull v =>
     simp only [nextKeys, TxInput.newKey, onPull]
     rw [secUses_map_submit]
@@ -427,15 +428,15 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
         ⟨hi.cons, fun _ u hu h => absurd h (ta u hu), hi.sorted, hi.bufBelow,
           fun _ h => by simp at h, hi.keysIn, tb⟩
       split
-      · exact reprotect_step_inv p _ L K h0 (fromFirstUnconfirmed st.buf)
+      · exact reprotect_step_inv p.target _ L K h0 (fromFirstUnconfirmed st.buf)
           (counts_fromFirst st) ta
-          (st.buf.takeWhile (fun e => e.confirmed) ++ (reprotect p t (fromFirstUnconfirmed st.buf)).1)
+          (st.buf.takeWhile (fun e => e.confirmed) ++ (reprotect p.target t (fromFirstUnconfirmed st.buf)).1)
           (by rw [List.map_append, counts_reprotect, fromFirstUnconfirmed, ← List.map_append,
                 List.takeWhile_append_dropWhile]; rfl)
-      · exact reprotect_step_inv p _ L K h0 (st.buf.filter fun e => !e.submitted)
+      · exact reprotect_step_inv p.target _ L K h0 (st.buf.filter fun e => !e.submitted)
           ((List.filter_sublist).map _) ta
           (st.buf.map fun e => if e.submitted then e else
-            { e with pdu := some (buildPdu p t e.count e.sdu).1 })
+            { e with pdu := some (buildPdu p.target t e.count e.sdu).1 })
           (by unfold counts; simp only [List.map_map]; congr 1; funext e; simp only [Function.comp]
               split <;> rfl)
   | releaseDaps =>
