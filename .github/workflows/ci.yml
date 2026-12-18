@@ -58,6 +58,57 @@ jobs:
           name: requirements
           path: build/requirements.json
 
+  asn1:
+    name: ASN.1 schemas and differential tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pandoc and pycrate (pinned)
+        run: |
+          sudo apt-get update && sudo apt-get install -y pandoc
+          python3 -m pip install -r tools/requirements-asn1.txt
+      - name: Cache spec archives
+        uses: actions/cache@v4
+        with:
+          path: .cache/specs/zip
+          key: spec-zips-${{ hashFiles('specs/specs.lock') }}
+          restore-keys: spec-zips-
+      - name: Cache converted specs
+        uses: actions/cache@v4
+        with:
+          path: |
+            raw
+            asn1
+          key: spec-raw-${{ hashFiles('specs/specs.lock', 'tools/convert_specs.py', 'tools/common.py') }}
+      - name: Fetch and convert the specs (no-op on a cache hit)
+        run: |
+          python3 -I tools/fetch_specs.py
+          python3 -I tools/convert_specs.py
+      - name: Export the ASN.1 modules to the JSON IR
+        run: python3 -I tools/asn1_export.py
+      - name: Self-test of the IR (random values accepted and round-tripped by pycrate)
+        run: python3 -I tools/asn1_values.py --count 3
+      - name: Generate the Lean schemas
+        run: python3 -I tools/asn1_to_lean.py
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Build the generated schemas and asn1check
+        run: lake build FiveGLeanGen asn1check
+      - name: Differential tests (Lean PER codec against pycrate)
+        run: python3 -I tools/asn1_diff.py --count 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asn1-ir
+          path: build/asn1/
+
   coverage:
     name: Coverage
     needs: [lean, specs]

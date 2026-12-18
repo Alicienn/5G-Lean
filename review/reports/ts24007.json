@@ -1,0 +1,959 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24007",
+ "raw_files": [
+  "raw/24/24007/11.1.1.md",
+  "raw/24/24007/11.1.2.md",
+  "raw/24/24007/11.1.3.1.md",
+  "raw/24/24007/11.1.3.2.md",
+  "raw/24/24007/11.1.3.md",
+  "raw/24/24007/11.1.4.md",
+  "raw/24/24007/11.2.1.1.1.md",
+  "raw/24/24007/11.2.1.1.2.md",
+  "raw/24/24007/11.2.1.1.3.md",
+  "raw/24/24007/11.2.1.1.4.md",
+  "raw/24/24007/11.2.1.1.md",
+  "raw/24/24007/11.2.1.md",
+  "raw/24/24007/11.2.2.1.1.md",
+  "raw/24/24007/11.2.2.1.md",
+  "raw/24/24007/11.2.2.md",
+  "raw/24/24007/11.2.3.1.1.md",
+  "raw/24/24007/11.2.3.1.1A.md",
+  "raw/24/24007/11.2.3.1.2.md",
+  "raw/24/24007/11.2.3.1.3.md",
+  "raw/24/24007/11.2.3.1.4.md",
+  "raw/24/24007/11.2.3.1.5.md",
+  "raw/24/24007/11.2.3.1.6.md",
+  "raw/24/24007/11.2.3.1.md",
+  "raw/24/24007/11.2.3.2.1.md",
+  "raw/24/24007/11.2.3.2.2.md",
+  "raw/24/24007/11.2.3.2.3.1.1.md",
+  "raw/24/24007/11.2.3.2.3.1.2.md",
+  "raw/24/24007/11.2.3.2.3.2.1.md",
+  "raw/24/24007/11.2.3.2.3.2.2.md",
+  "raw/24/24007/11.2.3.2.3.2.3.md",
+  "raw/24/24007/11.2.3.2.3.md",
+  "raw/24/24007/11.2.3.3.md",
+  "raw/24/24007/11.2.3.md",
+  "raw/24/24007/11.2.4.md",
+  "raw/24/24007/11.2.5.md",
+  "raw/24/24007/11.2.6.md",
+  "raw/24/24007/11.3.1.1.md",
+  "raw/24/24007/11.3.1.2.md",
+  "raw/24/24007/11.3.1.md",
+  "raw/24/24007/11.3.2.1.md",
+  "raw/24/24007/11.3.2.md",
+  "raw/24/24007/11.3.3.1.md",
+  "raw/24/24007/11.3.3.md",
+  "raw/24/24007/11.3.md",
+  "raw/24/24007/11.4.1.md",
+  "raw/24/24007/11.4.2.md",
+  "raw/24/24007/11.4.md",
+  "raw/24/24007/5.1.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24007-5.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-5.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.1.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.1.1.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-008",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.2.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.1A-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.1A-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.3-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.3-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.1.6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.1.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.1.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.2.3.2.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.3.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.4-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.5-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.2.6-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.3.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.3.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.3.1.2-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.3.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.3.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.3.2.1-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.3.3.1-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.4-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-24007-11.4.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.4.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24007-11.4.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.2.3.1.3-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.3.1.3.md",
+    "text": "The extension mechanism shall not be used unless explicitly stated in the core specification(s) for the protocol."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24007/Header.lean",
+    "declaration": "TI.encode",
+    "excerpt": "if t.value ≤ 6 then [ofNibbles (highNibble t.flag t.value) pd]\n  else [ofNibbles (highNibble t.flag 7) pd, IE.extOctet true (tie t.value)]"
+   },
+   "explanation": "The encoder takes no extensionAllowed flag and emits the extension octet for any value of 7 or more; the prohibition is only a WellFormed precondition used by the round-trip theorem (the decoder does reject it).",
+   "severity_rationale": "Encoder side only, easily avoided by callers that respect WellFormed."
+  },
+  {
+   "id": "F2",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24007-11.2.3.1.3-006"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.3.1.3.md",
+    "text": "The TI extension mechanism may in future evolution of the L3 protocols be further extended by setting the EXT flag in octet 2 to"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24007/Header.lean",
+    "declaration": "TI.decode",
+    "excerpt": "if field o2 8 1 != 1 then .error (.invalid \"TI extension: EXT bit 0 not supported\")"
+   },
+   "explanation": "A TI extension octet with EXT = 0 is rejected as an error, although the text says this extension may be defined in the future (a choice by the model on an unspecified case).",
+   "severity_rationale": "Narrow case on a future, unspecified extension."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24007-11.2.5-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.5.md",
+    "text": "M (\"Mandatory\") means that the IE shall be included by the sending side, and that the receiver diagnoses a \"missing mandatory IE\" error when detecting that the IE is not present."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24007/Message.lean",
+    "declaration": "diagnosePresence",
+    "excerpt": "| .M => if present then none else some (.missingMandatory d.name)"
+   },
+   "explanation": "Only the receiver half is modelled; no sender-side obligation (including an M IE) is expressed by any declaration.",
+   "severity_rationale": "Receiver behaviour, the interoperability-relevant half, is implemented."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24007-11.2.3.2.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.3.2.3.md",
+    "text": "When the redirection takes place, the CN node of the redirecting CN operator shall forward via the RAN the value of N(SD) of the last message received on the MM+CC+SS (via CS domain) message flow to the CN node of the next CN operator"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24007/SequencedTransfer.lean",
+    "declaration": "redirect",
+    "excerpt": "def redirect (lastReceived : Option Nat) : Option Nat := lastReceived"
+   },
+   "explanation": "redirect is the identity on its argument and is not connected to the MM+CC+SS flow state (cnStep reference), so forwarding of the last received N(SD) is not actually modelled.",
+   "severity_rationale": "Inter-node forwarding outside the air interface, trivial to wire."
+  },
+  {
+   "id": "F5",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24007-11.2.3.2.3.2.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.3.2.3.2.1.md",
+    "text": "After successful completion of SRVCC handover (see 3GPP TS 23.216 \\[27\\]), the mobile station shall set the send state variable V(SD) to 0."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24007/SequencedTransfer.lean",
+    "declaration": "msStep",
+    "excerpt": "| .srvccCompleted => (⟨true, fun _ => 0, modulus .rel99OrLater⟩, [])"
+   },
+   "explanation": "SRVCC handover resets V(SD) of every flow (GCC, BCC, LCS too) and marks the operation active; the text speaks of V(SD) in the context of the MM+CC+SS flow. Ambiguity in the text on which flows are concerned.",
+   "severity_rationale": "Ambiguous text and SRVCC only concerns the CS MM+CC+SS flow in practice."
+  },
+  {
+   "id": "F6",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24007-11.2.3.1.1A-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.3.1.1A.md",
+    "text": "If the network receives, on a SAP where it expects standard L3 messages, a message with an EPD different from those specified in table"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24007/Header.lean",
+    "declaration": "EPD.ofOctet?",
+    "excerpt": "if b = 0x2E then some fiveGSM else if b = 0x7E then some fiveGMM else none"
+   },
+   "explanation": "The table lists reserved EPD values as entries; the model treats every reserved value as \"different from those specified\" and applies the unknown-EPD actions. This is a choice on an ambiguity (reserved entries are in the table).",
+   "severity_rationale": "Reserved values, ambiguity in the text."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.1.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.1.1.md",
+    "text": "It may be used, when the context prevents ambiguity, to refer to a message instance"
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F8",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.2.2.1-001",
+    "REQ-24007-11.2.2.1-002",
+    "REQ-24007-11.2.2.1-005",
+    "REQ-24007-11.2.2.1-006",
+    "REQ-24007-11.2.2.1-007",
+    "REQ-24007-11.2.2.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.2.1.md",
+    "text": "Care should be taken not to introduce ambiguities with optional octets."
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F9",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.2.6-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.2.6.md",
+    "text": "Protocol specification may follow other methods."
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.3.md",
+    "text": "As a design rule, this should be consistent for a given protocol, direction and lower layer SAP."
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.3.1.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.3.1.2.md",
+    "text": "The rest octets element may be described by table description"
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F12",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.3.2.1-004"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.3.2.1.md",
+    "text": "As a design rule, a message type field should follow the PD"
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F13",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.3.3.1-001",
+    "REQ-24007-11.3.3.1-002",
+    "REQ-24007-11.3.3.1-003",
+    "REQ-24007-11.3.3.1-004",
+    "REQ-24007-11.3.3.1-005",
+    "REQ-24007-11.3.3.1-006",
+    "REQ-24007-11.3.3.1-007"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.3.3.1.md",
+    "text": "The structure should be as far as possible be such that the analysis can be conducted from beginning to end."
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  },
+  {
+   "id": "F14",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24007-11.4-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24007/11.4.md",
+    "text": "For example, a mobile station may ignore the calling party BCD number"
+   },
+   "lean_ref": null,
+   "explanation": "No declaration implements these description-method or design-rule sentences (should/may, addressed to specification authors or purely descriptive); waivable.",
+   "severity_rationale": "Optional or design-rule items with no effect on the wire behaviour of a conforming receiver."
+  }
+ ],
+ "summary": {
+  "requirements_total": 116,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 0,
+   "low": 14
+  },
+  "faithful": 91,
+  "divergent": 6,
+  "not_implemented": 19,
+  "not_judgeable": 0
+ }
+}

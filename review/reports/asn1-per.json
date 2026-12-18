@@ -1,0 +1,842 @@
+{
+  "prompt_version": "1.0.0",
+  "module": "FiveGLean/ASN1/PER.lean",
+  "raw_files": [
+    "/tmp/review/RAW_X691_clauses_10_to_30.md"
+  ],
+  "verdicts": [
+    {
+      "req_id": "X691-11.1.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.1.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.1.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.1.3.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.1.3.2",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F6"
+      ]
+    },
+    {
+      "req_id": "X691-11.1.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.1.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.2.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.2.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.3.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.3.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.3.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.3.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.3.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.3.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.4.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.4.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.4.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.4.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.4.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.4.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.7",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.7.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.7.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.7.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.5.7.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.6.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.6.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.7.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.7.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.7.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.7.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.8.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.8.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.8.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.7",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.8",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.8.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.8.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.8.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.3.8.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.4.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-11.9.4.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-12.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-12.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-12.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-13.2.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-14.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-14.2",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "X691-14.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.2",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "X691-16.3",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "X691-16.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.7",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.8",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.9",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.10",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-16.11",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.7",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-17.8",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-18",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-19.1",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "req_id": "X691-19.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-19.3",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "req_id": "X691-19.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-19.5",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "X691-19.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-19.7",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "req_id": "X691-19.8",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "req_id": "X691-19.9",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "req_id": "X691-20.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-20.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-20.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-20.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-20.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-20.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-21",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-22.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-23.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-23.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-23.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-23.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-23.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-23.6",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "X691-23.7",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "X691-23.8",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.4",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.5",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.5.7",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.6",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.6.1",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.6.2",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "X691-30.6.3",
+      "verdict": "faithful",
+      "finding_ids": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "X691-16.2",
+        "X691-16.3"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "the value shall be encoded with trailing 0 bits added or removed as necessary to"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encodeStep",
+        "excerpt": "| .bitString sz, .bits bs => encSized al g sz (...) true Enc.emit bs"
+      },
+      "explanation": "Neither Ty.bitString nor the codec has any notion of a NamedBitList. Trailing zero bits are never removed (16.2) nor adjusted to the smallest size satisfying the effective size constraint (16.3); the bits of the value are emitted as given, so a value with trailing zeros is encoded with the wrong length.",
+      "severity_rationale": "Wrong length determinant and content on the wire for named-bit-list BIT STRINGs, but only when the caller does not normalize the value (not part of the model)."
+    },
+    {
+      "id": "F2",
+      "category": "under-specified",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "X691-19.5"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "encoded is the default value. For BASIC-PER, encodings of components marked DEFAULT shall always be absent if the"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encRoot / encComps / preamble",
+        "excerpt": "| (_, t, _) :: fs, some v :: vs => rec t v ++ encComps rec fs vs ; preamble: if pr.isOpt then ov.isSome :: ..."
+      },
+      "explanation": "Presence.default v carries the default value but the encoder never compares the component value with it. A DEFAULT component of a simple type whose value equals the default is encoded as present whenever the Val holds it, although BASIC-PER requires the encoding to be absent in that case.",
+      "severity_rationale": "A shall on the wire can be violated by the encoder (output differs from a conforming encoder), though it depends on the caller supplying the explicit default."
+    },
+    {
+      "id": "F3",
+      "category": "wrong value",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "X691-19.7",
+        "X691-19.8"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "Let the number of extension additions in the type being encoded be"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encSeq",
+        "excerpt": "encNSLen al g Enc.emit (extv.map Option.isSome) ++ encAdds al g rec adds 0 extv"
+      },
+      "explanation": "The extension bitmap length n is the length of the Val extension list, not the number of extension additions of the type (adds.length). If extv is shorter than adds (trailing absent additions omitted), the bitmap and its normally-small length are shorter than the n fixed by the type.",
+      "severity_rationale": "Differs only when the value list is shorter than the schema's addition list; a decoder reads any n so interoperation mostly survives (ambiguity: spec NOTE ties n to the version)."
+    },
+    {
+      "id": "F4",
+      "category": "wrong condition",
+      "severity": "low",
+      "confidence": "medium",
+      "req_ids": [
+        "X691-19.1",
+        "X691-19.9"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "shall be encoded as a missing extension addition (i.e., the corresponding bit in the bit-field"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encAdd / encSeq",
+        "excerpt": "Enc.guard (vs.any Option.isSome) (encOpen al g (encRoot rec comps vs)) ; Enc.guard (eb || extv.isEmpty)"
+      },
+      "explanation": "An extension addition group whose components are all missing makes the encoder fail instead of being encoded as an absent addition (bit 0). Likewise a non-empty extension list with every entry none (no addition present) fails instead of giving extension bit 0.",
+      "severity_rationale": "Rejects a value the spec says must be encoded (as absent); only for non-normalized Val inputs."
+    },
+    {
+      "id": "F5",
+      "category": "missing",
+      "severity": "low",
+      "confidence": "high",
+      "req_ids": [
+        "X691-19.3"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "then the procedures of 11.9 shall be invoked to add this bit-field of"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encRoot",
+        "excerpt": "Enc.guard (pre.length == numOpt fs && pre.length < k64) ..."
+      },
+      "explanation": "A preamble of 64K bits or more is rejected instead of being encoded with the fragmenting length determinant of 11.9. The module header documents this limitation.",
+      "severity_rationale": "Practically unreachable in 3GPP protocols."
+    },
+    {
+      "id": "F6",
+      "category": "missing",
+      "severity": "low",
+      "confidence": "medium",
+      "req_ids": [
+        "X691-11.1.3.2"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "the bit string shall be replaced with a single bit set to 0. No padding bits shall be appended."
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encodeBytes",
+        "excerpt": "let cb := bs ++ padZeros bs"
+      },
+      "explanation": "Only the octet-padded complete encoding is produced; the UNALIGNED case where the encoding is carried in an ASN.1 bitstring (single 0 bit for an empty encoding, no padding) has no implementation.",
+      "severity_rationale": "Affects only an uncommon carrier case and no API promises it."
+    },
+    {
+      "id": "F7",
+      "category": "missing",
+      "severity": "low",
+      "confidence": "medium",
+      "req_ids": [
+        "X691-14.2",
+        "X691-23.6",
+        "X691-23.7"
+      ],
+      "spec_quote": {
+        "file": "/tmp/review/RAW_X691_clauses_10_to_30.md",
+        "text": "according to the procedures of clause 13 as if it were a value of an integer type"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/ASN1/PER.lean",
+        "declaration": "FiveGLean.ASN1.PER.encIndex",
+        "excerpt": "encCWN al 0 (r - 1) idx  (cwnLayout returns none for range > 64K in ALIGNED)"
+      },
+      "explanation": "Enumeration and choice indices are encoded with encCWN only; in the ALIGNED variant a root of more than 65536 items hits the indefinite-length case (11.5.7.4/13.2.6) which encCWN turns into a failure instead of an encoding.",
+      "severity_rationale": "Root sizes above 64K do not occur in practice."
+    }
+  ],
+  "summary": {
+    "requirements_total": 130,
+    "faithful": 118,
+    "divergent": 8,
+    "not_implemented": 4,
+    "not_judgeable": 0,
+    "findings_by_severity": {
+      "high": 0,
+      "medium": 3,
+      "low": 4
+    }
+  }
+}

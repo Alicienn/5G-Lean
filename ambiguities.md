@@ -30,7 +30,90 @@ Rules:
 
 ## Entries
 
-### AMB-0001: Scheme output for spare and unassigned protection scheme values
+None yet.
+
+### AMB-0001: bits 7 and 8 of the 5GS message type octet at the receiver
+
+- **TS / clause**: TS 24.007, clause 11.2.3.2.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: REQ-24007-11.2.3.2.2-002 applies to "a protocol entity expecting a standard L3 message, and not using the transmission functionality provided by the RR and/or access stratum layer". 5GMM and 5GSM messages are carried by the access stratum, yet the same clause says 5GMM and 5GSM do not use layer-3 sequence numbering and gives default values for bits 7 and 8.
+- **Interpretation chosen**: the condition is a parameter `usesLowerLayerTransport` of `checkDefaultBits` and `diagnoseMessageType`; the 5GS model (J4) is expected to pass `false`, so a 5GMM message type with bit 8 = 1 or bit 7 = 0 is "not defined for the PD".
+- **Alternatives**: never check bits 7 and 8 for 5GS.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.checkDefaultBits`, `FiveGLean.TS24007.diagnoseMessageType`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0002: TI extension octet with EXT bit 0
+
+- **TS / clause**: TS 24.007, clause 11.2.3.1.3 (figure 11.9)
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: REQ-24007-11.2.3.1.3-006 says the TI extension "may in future evolution" be extended by setting EXT to 0, without defining the format.
+- **Interpretation chosen**: `TI.decode` returns a decode error for EXT = 0, since the following octets cannot be delimited.
+- **Alternatives**: skip octets until EXT = 1 and ignore them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.TI.decode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0003: which 5GS headers carry a security header type
+
+- **TS / clause**: TS 24.007, clause 11.2.3.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the security protected 5GS header has "an octet used as security header type (1/2 octet) plus a spare half octet", but the text does not say which EPD it carries, and octet 2 of a 5GSM message is the PDU session identity.
+- **Interpretation chosen**: only a header with the 5GMM EPD can be security protected; `Header5GS.decode` decides with a parameter `isSecured` on the security header type (values defined in TS 24.501).
+- **Alternatives**: allow the 5GSM EPD in a security protected header.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.Header5GS.decode`, `FiveGLean.TS24007.Header5GS.encode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0004: flows reset after SRVCC handover
+
+- **TS / clause**: TS 24.007, clause 11.2.3.2.3.2.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "After successful completion of SRVCC handover ..., the mobile station shall set the send state variable V(SD) to 0" does not say which flows. SRVCC establishes a new RR connection, and establishing an RR connection sets all V(SD) to 0.
+- **Interpretation chosen**: `Sequenced.msStep` resets every flow and uses modulo 4 for MM+CC+SS.
+- **Alternatives**: reset only the MM+CC+SS flow.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.Sequenced.msStep`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0005: reserved EPD values
+
+- **TS / clause**: TS 24.007, clause 11.2.3.1.1A (table 11.2.3.1.1A.1)
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the table lists reserved values; the reception rules apply to "an EPD different from those specified in table 11.2.3.1.1A.1".
+- **Interpretation chosen**: a reserved value is not a specified EPD, so the unknown-EPD reactions apply (`EPD.ofOctet?` returns `none`).
+- **Alternatives**: treat reserved values as specified but unsupported (same MS reaction, different network reaction).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.EPD.ofOctet?`, `FiveGLean.TS24007.msProtocolOf`, `FiveGLean.TS24007.networkProtocolOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0006: TS 38.473 ASN.1 runs two constant assignments together
+
+- **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: the published ASN.1 contains the line
+  `id-EarlySyncInformationRelease ProtocolIE-ID ::= 925id-CSI-RSResourceSetToReleaseList ProtocolIE-ID ::= 926`:
+  the paragraph break between the two assignments is missing in the docx, so the module does not parse.
+- **Interpretation chosen**: two separate assignments (`... ::= 925` and `id-CSI-RSResourceSetToReleaseList ... ::= 926`),
+  applied as an exact-string erratum in `tools/asn1_export.py` (ERRATA table) that fails loudly once the spec is fixed.
+- **Alternatives**: none (the identifiers are both used elsewhere in the module).
+- **CR reference**: none
+- **Affected Lean declarations**: generated F1AP constants `id-EarlySyncInformationRelease`, `id-CSI-RSResourceSetToReleaseList`.
+- **Status**: accepted
+- **Decided by**: J2-b author, 2026-12-18.
+
+### AMB-0007: Scheme output for spare and unassigned protection scheme values
 
 - **TS / clause**: TS 23.003, clause 2.2B item 4
 - **Version**: 19.9.0
@@ -43,7 +126,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0002: SUCI with a spare SUPI type
+### AMB-0008: SUCI with a spare SUPI type
 
 - **TS / clause**: TS 23.003, clause 2.2B item 1
 - **Version**: 19.9.0
@@ -56,7 +139,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0003: Minimum length of the MSIN and MNC length in an IMSI string
+### AMB-0009: Minimum length of the MSIN and MNC length in an IMSI string
 
 - **TS / clause**: TS 23.003, clause 2.2, 2.3
 - **Version**: 19.9.0
@@ -69,7 +152,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0004: NSI/GLI/GCI NAI syntax
+### AMB-0010: NSI/GLI/GCI NAI syntax
 
 - **TS / clause**: TS 23.003, clause 2.2A, 2.2B
 - **Version**: 19.9.0
@@ -82,7 +165,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0005: MSISDN dummy value split
+### AMB-0011: MSISDN dummy value split
 
 - **TS / clause**: TS 23.003, clause 3.3
 - **Version**: 19.9.0
@@ -95,7 +178,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0006: Spare digit of the IMEI and the check digit
+### AMB-0012: Spare digit of the IMEI and the check digit
 
 - **TS / clause**: TS 23.003, clause 6.2.1
 - **Version**: 19.9.0
@@ -108,7 +191,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0007: M-TMSI top bits in the mapping from P-TMSI to GUTI
+### AMB-0013: M-TMSI top bits in the mapping from P-TMSI to GUTI
 
 - **TS / clause**: TS 23.003, clause 2.8.2.2.2
 - **Version**: 19.9.0
@@ -121,7 +204,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0008: GUTI to P-TMSI mapping is not injective on all M-TMSIs
+### AMB-0014: GUTI to P-TMSI mapping is not injective on all M-TMSIs
 
 - **TS / clause**: TS 23.003, clause 2.8.2.1.2
 - **Version**: 19.9.0
@@ -134,7 +217,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0009: MME Code choice in the reverse mapping
+### AMB-0015: MME Code choice in the reverse mapping
 
 - **TS / clause**: TS 23.003, clause 2.8.2.1.3
 - **Version**: 19.9.0
@@ -147,7 +230,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0010: Missing requirement text for clause 2.8.2.2.3
+### AMB-0016: Missing requirement text for clause 2.8.2.2.3
 
 - **TS / clause**: TS 23.003, clause 2.8.2.2.3
 - **Version**: 19.9.0
@@ -160,7 +243,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0011: TLLI codespace not covered by table 1
+### AMB-0017: TLLI codespace not covered by table 1
 
 - **TS / clause**: TS 23.003, clause 2.6
 - **Version**: 19.9.0
@@ -173,7 +256,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0012: Figures 6a, 7 (BSIC 9 bit, RSZI) not available
+### AMB-0018: Figures 6a, 7 (BSIC 9 bit, RSZI) not available
 
 - **TS / clause**: TS 23.003, clause 4.3.2, 4.4
 - **Version**: 19.9.0
@@ -186,7 +269,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0013: HNB realm label count
+### AMB-0019: HNB realm label count
 
 - **TS / clause**: TS 23.003, clause 4.10
 - **Version**: 19.9.0
@@ -199,7 +282,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0014: Uniqueness of AMF Set ID + AMF Pointer versus pointer sharing
+### AMB-0020: Uniqueness of AMF Set ID + AMF Pointer versus pointer sharing
 
 - **TS / clause**: TS 23.003, clause 2.10.1
 - **Version**: 19.9.0
@@ -212,7 +295,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0015: NID examples with ten hexadecimal digits
+### AMB-0021: NID examples with ten hexadecimal digits
 
 - **TS / clause**: TS 23.003, clause 28.7.9.2
 - **Version**: 19.9.0
@@ -225,7 +308,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0016: Upper-case hexadecimal digits in examples
+### AMB-0022: Upper-case hexadecimal digits in examples
 
 - **TS / clause**: TS 23.003, clause 28.7.3, 28.7.4, 28.7.9.2
 - **Version**: 19.9.0
@@ -238,7 +321,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0017: Inconsistent NSWO label (`5gc-nswo` vs `5g-nswo`)
+### AMB-0023: Inconsistent NSWO label (`5gc-nswo` vs `5g-nswo`)
 
 - **TS / clause**: TS 23.003, clause 28.7.9.2, 28.7.12
 - **Version**: 19.9.0
@@ -251,7 +334,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0018: Typo "any_non_mull_string" and "homeMNC" used for homeMCC
+### AMB-0024: Typo "any_non_mull_string" and "homeMNC" used for homeMCC
 
 - **TS / clause**: TS 23.003, clause 28.7.6, 28.7.9.1
 - **Version**: 19.9.0
@@ -264,7 +347,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0019: Proprietary scheme output label with a space
+### AMB-0025: Proprietary scheme output label with a space
 
 - **TS / clause**: TS 23.003, clause 28.7.3 c)
 - **Version**: 19.9.0
@@ -277,7 +360,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0020: "64-bit random number ... 16 (decimal) ASCII coded hexadecimal digits"
+### AMB-0026: "64-bit random number ... 16 (decimal) ASCII coded hexadecimal digits"
 
 - **TS / clause**: TS 23.003, clause 28.7.3
 - **Version**: 19.9.0
@@ -290,7 +373,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0021: Realm form of the decorated NAI for SUCI in the HPLMN holder case
+### AMB-0027: Realm form of the decorated NAI for SUCI in the HPLMN holder case
 
 - **TS / clause**: TS 23.003, clause 28.7.9.1
 - **Version**: 19.9.0
@@ -303,7 +386,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0022: RFC 7542 username syntax
+### AMB-0028: RFC 7542 username syntax
 
 - **TS / clause**: TS 23.003, clause 28.15.4, 28.7.x
 - **Version**: 19.9.0
@@ -316,7 +399,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0023: Protection scheme identifier ranges
+### AMB-0029: Protection scheme identifier ranges
 
 - **TS / clause**: TS 23.003, clause 28.7.3, 2.2B
 - **Version**: 19.9.0
@@ -329,7 +412,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0024: 5G-GUTI AMF Pointer width
+### AMB-0030: 5G-GUTI AMF Pointer width
 
 - **TS / clause**: TS 23.003, clause 28.7.8
 - **Version**: 19.9.0
@@ -342,7 +425,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0025: Clause 28.7.7.2 second form for PLMN holder
+### AMB-0031: Clause 28.7.7.2 second form for PLMN holder
 
 - **TS / clause**: TS 23.003, clause 28.7.7.2
 - **Version**: 19.9.0
@@ -355,7 +438,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0026: Non-hexadecimal NID in the SNPN emergency NAPTR example
+### AMB-0032: Non-hexadecimal NID in the SNPN emergency NAPTR example
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.6.4
 - **Version**: 19.9.0
@@ -368,7 +451,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0027: Upper-case hexadecimal digits of the NID in examples
+### AMB-0033: Upper-case hexadecimal digits of the NID in examples
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.6.1, 28.3.2.2.6.4, 28.3.2.2.7.2, 28.3.2.5, 28.3.2.7
 - **Version**: 19.9.0
@@ -381,7 +464,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0028: Onboarding SNPN NAPTR example is titled "Visited Country Emergency SNPN FQDN"
+### AMB-0034: Onboarding SNPN NAPTR example is titled "Visited Country Emergency SNPN FQDN"
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.7.2
 - **Version**: 19.9.0
@@ -394,7 +477,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0029: Visited Country Onboarding SNPN FQDN: "onboarding" prefix and the replacement name
+### AMB-0035: Visited Country Onboarding SNPN FQDN: "onboarding" prefix and the replacement name
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.6.2, 28.3.2.2.7.2
 - **Version**: 19.9.0
@@ -407,7 +490,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0030: Onboarding Visited Country FQDN written with a space
+### AMB-0036: Onboarding Visited Country FQDN written with a space
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.4.3
 - **Version**: 19.9.0
@@ -420,7 +503,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0031: SMF Set and AMF Set wording
+### AMB-0037: SMF Set and AMF Set wording
 
 - **TS / clause**: TS 23.003, clause 28.3.2.9
 - **Version**: 19.9.0
@@ -433,7 +516,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0032: Counting of labels in the emergency SNPN FQDN
+### AMB-0038: Counting of labels in the emergency SNPN FQDN
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.6.3
 - **Version**: 19.9.0
@@ -446,7 +529,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0033: SNPNID uses a three digit MNC
+### AMB-0039: SNPNID uses a three digit MNC
 
 - **TS / clause**: TS 23.003, clause 28.3.2.2.6.1
 - **Version**: 19.9.0
@@ -459,7 +542,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0034: SMF Set Id and SMSF labels
+### AMB-0040: SMF Set Id and SMSF labels
 
 - **TS / clause**: TS 23.003, clause 28.3.2.9, 28.3.2.10
 - **Version**: 19.9.0
@@ -472,7 +555,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0035: "Home Network Realm/Domain" and PLMN Network Domain
+### AMB-0041: "Home Network Realm/Domain" and PLMN Network Domain
 
 - **TS / clause**: TS 23.003, clause 28.3.2.7, 28.3.2.9, 28.5.2
 - **Version**: 19.9.0
@@ -485,7 +568,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0036: NRF FQDN for SUPI of type other than IMSI
+### AMB-0042: NRF FQDN for SUPI of type other than IMSI
 
 - **TS / clause**: TS 23.003, clause 28.3.2.3.2
 - **Version**: 19.9.0
@@ -498,7 +581,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0037: Wildcard and S-NSSAI without SD
+### AMB-0043: Wildcard and S-NSSAI without SD
 
 - **TS / clause**: TS 23.003, clause 28.4.3, 28.4.2
 - **Version**: 19.9.0
@@ -511,7 +594,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0038: S-NSSAI with SD equal to FFFFFF
+### AMB-0044: S-NSSAI with SD equal to FFFFFF
 
 - **TS / clause**: TS 23.003, clause 28.4.2
 - **Version**: 19.9.0
@@ -524,7 +607,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0039: NCI structure and gNB ID
+### AMB-0045: NCI structure and gNB ID
 
 - **TS / clause**: TS 23.003, clause 19.6A
 - **Version**: 19.9.0
@@ -537,7 +620,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0040: MNC length in printed identifiers
+### AMB-0046: MNC length in printed identifiers
 
 - **TS / clause**: TS 23.003, clause 28.6, 19.6A, 28.12, 28.13
 - **Version**: 19.9.0
@@ -550,7 +633,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0041: Internal-Group Identifier format
+### AMB-0047: Internal-Group Identifier format
 
 - **TS / clause**: TS 23.003, clause 28.9, 19.9
 - **Version**: 19.9.0
@@ -563,7 +646,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0042: PRA ID ranges and overlap
+### AMB-0048: PRA ID ranges and overlap
 
 - **TS / clause**: TS 23.003, clause 28.10
 - **Version**: 19.9.0
@@ -576,7 +659,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0043: AMF Set ID encoding in the NF Set Identifier
+### AMB-0049: AMF Set ID encoding in the NF Set Identifier
 
 - **TS / clause**: TS 23.003, clause 28.12
 - **Version**: 19.9.0
@@ -589,7 +672,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0044: NF type value and service name syntax
+### AMB-0050: NF type value and service name syntax
 
 - **TS / clause**: TS 23.003, clause 28.12, 28.13
 - **Version**: 19.9.0
@@ -602,7 +685,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0045: Equivalence of NF Service Sets
+### AMB-0051: Equivalence of NF Service Sets
 
 - **TS / clause**: TS 23.003, clause 28.13
 - **Version**: 19.9.0
@@ -615,7 +698,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0046: Field widths of the UTRAN identifiers
+### AMB-0052: Field widths of the UTRAN identifiers
 
 - **TS / clause**: TS 23.003, clause 12.2 to 12.6
 - **Version**: 19.9.0
@@ -628,7 +711,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0047: PLMN Identifier nibble layout in the AIoT identifiers
+### AMB-0053: PLMN Identifier nibble layout in the AIoT identifiers
 
 - **TS / clause**: TS 23.003, clause 31.2, 31.3, 31.4
 - **Version**: 19.9.0
@@ -641,7 +724,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0048: NID in the AIoT Device Permanent Identifier
+### AMB-0054: NID in the AIoT Device Permanent Identifier
 
 - **TS / clause**: TS 23.003, clause 31.2
 - **Version**: 19.9.0
@@ -654,7 +737,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0049: Order of the optional parts of the AIoT Device Permanent Identifier
+### AMB-0055: Order of the optional parts of the AIoT Device Permanent Identifier
 
 - **TS / clause**: TS 23.003, clause 31.2
 - **Version**: 19.9.0
@@ -667,7 +750,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0050: Presence of the NID in the AIoT Area ID
+### AMB-0056: Presence of the NID in the AIoT Area ID
 
 - **TS / clause**: TS 23.003, clause 31.4
 - **Version**: 19.9.0
@@ -680,7 +763,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0051: Filtering Element fields
+### AMB-0057: Filtering Element fields
 
 - **TS / clause**: TS 23.003, clause 31.3
 - **Version**: 19.9.0
@@ -693,7 +776,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0052: Stored T-ID Update Indication
+### AMB-0058: Stored T-ID Update Indication
 
 - **TS / clause**: TS 23.003, clause 31.6
 - **Version**: 19.9.0
@@ -706,7 +789,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0053: TMGI field order
+### AMB-0059: TMGI field order
 
 - **TS / clause**: TS 23.003, clause 30.2
 - **Version**: 19.9.0
@@ -719,7 +802,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0054: Area Session ID text form
+### AMB-0060: Area Session ID text form
 
 - **TS / clause**: TS 23.003, clause 30.3
 - **Version**: 19.9.0
@@ -732,7 +815,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0055: eNodeB-ID digits in the Global eNodeB-ID FQDN
+### AMB-0061: eNodeB-ID digits in the Global eNodeB-ID FQDN
 
 - **TS / clause**: TS 23.003, clause 19.4.2.10
 - **Version**: 19.9.0
@@ -745,7 +828,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0056: Routing Area Code width in the RAI, SGSN FQDNs
+### AMB-0062: Routing Area Code width in the RAI, SGSN FQDNs
 
 - **TS / clause**: TS 23.003, clause 19.4.2.5, 19.4.2.6
 - **Version**: 19.9.0
@@ -758,7 +841,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0057: NRI length
+### AMB-0063: NRI length
 
 - **TS / clause**: TS 23.003, clause 19.4.2.6
 - **Version**: 19.9.0
@@ -771,7 +854,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0058: Fast re-authentication / pseudonym NAI when AAA returns a complete NAI and the UE roams
+### AMB-0064: Fast re-authentication / pseudonym NAI when AAA returns a complete NAI and the UE roams
 
 - **TS / clause**: TS 23.003, clause 19.3.4, 19.3.5
 - **Version**: 19.9.0
@@ -784,7 +867,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0059: Spaces before "!" in decorated NAI examples
+### AMB-0065: Spaces before "!" in decorated NAI examples
 
 - **TS / clause**: TS 23.003, clause 19.3.3, 19.3.4, 19.3.5
 - **Version**: 19.9.0
@@ -797,7 +880,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0060: Table 19.4.3.1 note 4 truncated
+### AMB-0066: Table 19.4.3.1 note 4 truncated
 
 - **TS / clause**: TS 23.003, clause 19.4.3
 - **Version**: 19.9.0
@@ -810,7 +893,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0061: MNC length of the PLMN in textual forms
+### AMB-0067: MNC length of the PLMN in textual forms
 
 - **TS / clause**: TS 23.003, clause 19.2, 19.4.2.9.2 and others
 - **Version**: 19.9.0
@@ -823,7 +906,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0062: IMSI-Group Identifier layout
+### AMB-0068: IMSI-Group Identifier layout
 
 - **TS / clause**: TS 23.003, clause 19.9
 - **Version**: 19.9.0
@@ -836,7 +919,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0063: Alternative NAI "not derived from the IMSI"
+### AMB-0069: Alternative NAI "not derived from the IMSI"
 
 - **TS / clause**: TS 23.003, clause 19.3.7
 - **Version**: 19.9.0
@@ -849,7 +932,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0064: Figures 9, 12, 13 to 19 are not available in the text
+### AMB-0070: Figures 9, 12, 13 to 19 are not available in the text
 
 - **TS / clause**: TS 23.003, clause 5.1, 7.3, 10, 11
 - **Version**: 19.9.0
@@ -862,7 +945,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0065: Value excluded for the APN Network Identifier
+### AMB-0071: Value excluded for the APN Network Identifier
 
 - **TS / clause**: TS 23.003, clause 9.1.1
 - **Version**: 19.9.0
@@ -875,7 +958,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0066: Operator Identifier with three labels versus SNPN DNN OI
+### AMB-0072: Operator Identifier with three labels versus SNPN DNN OI
 
 - **TS / clause**: TS 23.003, clause 9.1.2 and 9 (DNN, SNPN)
 - **Version**: 19.9.0
@@ -888,7 +971,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0067: Case sensitivity of OI recognition
+### AMB-0073: Case sensitivity of OI recognition
 
 - **TS / clause**: TS 23.003, clause 9.1
 - **Version**: 19.9.0
@@ -901,7 +984,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0068: Default CTSMSI from the IMSI
+### AMB-0074: Default CTSMSI from the IMSI
 
 - **TS / clause**: TS 23.003, clause 10.2.3
 - **Version**: 19.9.0
@@ -914,7 +997,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0069: Hexadecimal case in CTSMSI example
+### AMB-0075: Hexadecimal case in CTSMSI example
 
 - **TS / clause**: TS 23.003, clause 10.2.4
 - **Version**: 19.9.0
@@ -927,7 +1010,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0070: MME number and entity numbers
+### AMB-0076: MME number and entity numbers
 
 - **TS / clause**: TS 23.003, clause 5.1
 - **Version**: 19.9.0
@@ -940,7 +1023,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0071: APN-OI length limits
+### AMB-0077: APN-OI length limits
 
 - **TS / clause**: TS 23.003, clause 9.1
 - **Version**: 19.9.0
@@ -953,7 +1036,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0072: Missing http:// prefix in two XCAP examples
+### AMB-0078: Missing http:// prefix in two XCAP examples
 
 - **TS / clause**: TS 23.003, clause 13.9.1.2
 - **Version**: 19.9.0
@@ -966,7 +1049,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0073: Wrong-looking angle brackets and lost placeholders in IMS clauses
+### AMB-0079: Wrong-looking angle brackets and lost placeholders in IMS clauses
 
 - **TS / clause**: TS 23.003, clause 13.2, 13.9.1.2, 13.12.2
 - **Version**: 19.9.0
@@ -979,7 +1062,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0074: Realm of NAI-based SNPN identities
+### AMB-0080: Realm of NAI-based SNPN identities
 
 - **TS / clause**: TS 23.003, clause 13.2, 13.3, 13.4B
 - **Version**: 19.9.0
@@ -992,7 +1075,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0075: imeival grammar
+### AMB-0081: imeival grammar
 
 - **TS / clause**: TS 23.003, clause 13.8, 13.13
 - **Version**: 19.9.0
@@ -1005,7 +1088,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0076: Port in the SIP URI of an II-NNI PSI
+### AMB-0082: Port in the SIP URI of an II-NNI PSI
 
 - **TS / clause**: TS 23.003, clause 13.5
 - **Version**: 19.9.0
@@ -1018,7 +1101,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0077: Scope of the 3GPP2 derivations
+### AMB-0083: Scope of the 3GPP2 derivations
 
 - **TS / clause**: TS 23.003, clause 13.2, 13.3, 13.4B
 - **Version**: 19.9.0
@@ -1031,7 +1114,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0078: Stray space in decorated NAI examples
+### AMB-0084: Stray space in decorated NAI examples
 
 - **TS / clause**: TS 23.003, clause 14.4 and 14.4A (EXAMPLE 3)
 - **Version**: 19.9.0
@@ -1044,7 +1127,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0079: Realm of the emergency decorated NAI
+### AMB-0085: Realm of the emergency decorated NAI
 
 - **TS / clause**: TS 23.003, clause 14.8
 - **Version**: 19.9.0
@@ -1057,7 +1140,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0080: Alternative NAI "not routable"
+### AMB-0086: Alternative NAI "not routable"
 
 - **TS / clause**: TS 23.003, clause 14.6
 - **Version**: 19.9.0
@@ -1070,7 +1153,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0081: Reserved temporary identity "whole username coded with FF"
+### AMB-0087: Reserved temporary identity "whole username coded with FF"
 
 - **TS / clause**: TS 23.003, clause 14.5
 - **Version**: 19.9.0
@@ -1083,7 +1166,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0082: Clause 9.1.1 constraints on the W-APN Network Identifier
+### AMB-0088: Clause 9.1.1 constraints on the W-APN Network Identifier
 
 - **TS / clause**: TS 23.003, clause 14.7.1
 - **Version**: 19.9.0
@@ -1096,7 +1179,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0083: MNC length for the home realm
+### AMB-0089: MNC length for the home realm
 
 - **TS / clause**: TS 23.003, clause 14.2, 15.4, 16.2, 17.2.1, 17.3.1
 - **Version**: 19.9.0
@@ -1109,7 +1192,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0084: Requirement ID split of the realm derivation in 14.2
+### AMB-0090: Requirement ID split of the realm derivation in 14.2
 
 - **TS / clause**: TS 23.003, clause 14.2
 - **Version**: 19.9.0
@@ -1122,7 +1205,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0085: "uniquely assigned per IMSI" for the A-MSISDN
+### AMB-0091: "uniquely assigned per IMSI" for the A-MSISDN
 
 - **TS / clause**: TS 23.003, clause 18.9
 - **Version**: 19.9.0
@@ -1135,7 +1218,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0086: MBMS SAI uniqueness within a PLMN
+### AMB-0092: MBMS SAI uniqueness within a PLMN
 
 - **TS / clause**: TS 23.003, clause 15.3
 - **Version**: 19.9.0
@@ -1148,7 +1231,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0087: MBMS SAI printed form
+### AMB-0093: MBMS SAI printed form
 
 - **TS / clause**: TS 23.003, clause 15.3
 - **Version**: 19.9.0
@@ -1161,7 +1244,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0088: ISIM-based BSF address: case of labels
+### AMB-0094: ISIM-based BSF address: case of labels
 
 - **TS / clause**: TS 23.003, clause 16.2
 - **Version**: 19.9.0
@@ -1174,7 +1257,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0089: TMGI MNC length
+### AMB-0095: TMGI MNC length
 
 - **TS / clause**: TS 23.003, clause 15.2
 - **Version**: 19.9.0
@@ -1187,7 +1270,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0090: MvPnC examples omit the `oam` label
+### AMB-0096: MvPnC examples omit the `oam` label
 
 - **TS / clause**: TS 23.003, clause 23.3.2.3.2, 23.3.2.3.3, 23.3.2.3.4
 - **Version**: 19.9.0
@@ -1200,7 +1283,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0091: Order of Scope, N and E in the ProSe Application Code PLMN ID
+### AMB-0097: Order of Scope, N and E in the ProSe Application Code PLMN ID
 
 - **TS / clause**: TS 23.003, clause 24.3.2
 - **Version**: 19.9.0
@@ -1213,7 +1296,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0092: Coding of a two digit MNC in the ProSe Application Code
+### AMB-0098: Coding of a two digit MNC in the ProSe Application Code
 
 - **TS / clause**: TS 23.003, clause 24.3.2
 - **Version**: 19.9.0
@@ -1226,7 +1309,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0093: NID coding in the ProSe Application Code
+### AMB-0099: NID coding in the ProSe Application Code
 
 - **TS / clause**: TS 23.003, clause 24.3.2
 - **Version**: 19.9.0
@@ -1239,7 +1322,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0094: ProSe Discovery UE ID layout
+### AMB-0100: ProSe Discovery UE ID layout
 
 - **TS / clause**: TS 23.003, clause 24.11.2
 - **Version**: 19.9.0
@@ -1252,7 +1335,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0095: Clause 24.2.6 example NID letters
+### AMB-0101: Clause 24.2.6 example NID letters
 
 - **TS / clause**: TS 23.003, clause 24.2.6
 - **Version**: 19.9.0
@@ -1265,7 +1348,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0096: Reserved Service Labels and "3 or more labels"
+### AMB-0102: Reserved Service Labels and "3 or more labels"
 
 - **TS / clause**: TS 23.003, clause 21.2.2
 - **Version**: 19.9.0
@@ -1278,7 +1361,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0097: Relay node OAM FQDN hexadecimal case
+### AMB-0103: Relay node OAM FQDN hexadecimal case
 
 - **TS / clause**: TS 23.003, clause 23.3.2.2
 - **Version**: 19.9.0
@@ -1291,7 +1374,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0098: Relay node FQDN "less than 2 significant digits in MNC/MCC"
+### AMB-0104: Relay node FQDN "less than 2 significant digits in MNC/MCC"
 
 - **TS / clause**: TS 23.003, clause 23.3.2.2
 - **Version**: 19.9.0
@@ -1304,7 +1387,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0099: Pattern of FQDN with ".mnc.mcc" in the extracted requirement text
+### AMB-0105: Pattern of FQDN with ".mnc.mcc" in the extracted requirement text
 
 - **TS / clause**: TS 23.003, clause 20.3.2, 21.2.3, 22.2.2, 23.2, 24.5, 27.2.2
 - **Version**: 19.9.0
@@ -1317,7 +1400,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0100: Stray space in the SGSN name example
+### AMB-0106: Stray space in the SGSN name example
 
 - **TS / clause**: TS 23.003, clause C.2
 - **Version**: 19.9.0
@@ -1330,7 +1413,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0101: "Y and Z single digits" in annex C
+### AMB-0107: "Y and Z single digits" in annex C
 
 - **TS / clause**: TS 23.003, clause C.1, C.2, C.3
 - **Version**: 19.9.0
@@ -1343,7 +1426,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0102: Number of bits of RAC, LAC, NRI in annex C
+### AMB-0108: Number of bits of RAC, LAC, NRI in annex C
 
 - **TS / clause**: TS 23.003, clause C.1
 - **Version**: 19.9.0
@@ -1356,7 +1439,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0103: Case of hexadecimal digits in annex C
+### AMB-0109: Case of hexadecimal digits in annex C
 
 - **TS / clause**: TS 23.003, clause C.1, C.2, C.3
 - **Version**: 19.9.0
@@ -1369,7 +1452,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0104: Single vs multiple labels in the Annex E service_id
+### AMB-0110: Single vs multiple labels in the Annex E service_id
 
 - **TS / clause**: TS 23.003, clause E
 - **Version**: 19.9.0
@@ -1382,7 +1465,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0105: MNC length for the visited-country format
+### AMB-0111: MNC length for the visited-country format
 
 - **TS / clause**: TS 23.003, clause E
 - **Version**: 19.9.0
