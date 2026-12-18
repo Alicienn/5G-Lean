@@ -150,34 +150,135 @@ def evalGrantOverlap (addr : GrantAddr) (gp : Option Nat) (others : List OvGrant
     let noSr := !srs.any (·.blocks gp)
     if noCg && noDyn && noSr then winOutcome others srs false else { prioritized := false }
 
-/-- An SR transmission that has been found prioritized (the conditions of
-5.4.4 on the PUCCH resource, the UL-SCH and the sidelink are the input
-`srWins`): the SR is a prioritized SR transmission, the other overlapping grants
-are de-prioritized except those allowed to be transmitted simultaneously, and the
-timers of the de-prioritized `autonomousTx` configured grants that already
-started are stopped. -/
+/-- Context of the decision "prioritized SR transmission" (5.4.4): the SR
+transmission occasion on a valid PUCCH resource, what it overlaps with, and the
+sidelink conditions of 5.22.1. -/
+structure SrCtx where
+  lchBasedPrioritization : Bool := false
+  /-- Priority value of the logical channel that triggered the SR (5.4.5). -/
+  lchPriority : Nat := 0
+  /-- The PUCCH resource overlaps with the PUSCH of a RAR grant, a Temporary C-RNTI
+  grant or a MSGA payload. -/
+  overlapsRarTempMsga : Bool := false
+  /-- The physical layer can signal the SR on one valid PUCCH resource. -/
+  phyCanSignal : Bool := true
+  /-- An SL-SCH resource overlaps with the PUCCH resource. -/
+  slSchOverlap : Bool := false
+  /-- An SL-PRS resource overlaps with the PUCCH resource. -/
+  slPrsOverlap : Bool := false
+  /-- Able to perform the SR transmission simultaneously with the SL-SCH
+  transmission / with the SL-PRS transmission. -/
+  ableSimultaneousSlSch : Bool := false
+  ableSimultaneousSlPrs : Bool := false
+  /-- The transmission on the SL-SCH resource / SL-PRS resource is prioritized as
+  described in 5.22.1.3.1a (or 5.22.1.3.5). -/
+  slSchPrioritized : Bool := false
+  slPrsPrioritized : Bool := false
+  slPrioritizationThres : Option Nat := none
+  ulPrioritizationThres : Option Nat := none
+  /-- The SR was triggered as specified in 5.22.1.5 (sidelink) rather than 5.4.5,
+  with this priority. -/
+  slTriggered : Bool := false
+  slSrPriority : Nat := 0
+  /-- Priority of the MAC PDU of the overlapping SL-SCH resource / of the MAC PDU
+  and SL-PRS (5.22.1.3.1a, 5.22.1.3.5). -/
+  slSchPduPriority : Nat := 0
+  slPrsPduPriority : Nat := 0
+  /-- Condition of the `sl-PrioritizationThres` / `ul-PrioritizationThres` bullet:
+  the PUCCH overlaps with an UL-SCH resource carrying a MAC PDU, the highest
+  priority value of its logical channels, whether a prioritized MAC CE is included
+  and whether the PDU is prioritized by upper layer (TS 23.287). -/
+  overlapsUlSchPdu : Bool := false
+  pduHighestLchPriority : Nat := 0
+  prioritizedCeInPdu : Bool := false
+  pduPrioritizedByUpper : Bool := false
+  deriving Repr
+
+/-- The SR transmission is considered a prioritized SR transmission (5.4.4): it
+overlaps with no UL-SCH resource that must not be transmitted simultaneously, no
+SL-SCH and no SL-PRS resource; or it can be performed simultaneously with the
+SL-SCH transmission; or one of the prioritization conditions holds (priority of
+the logical channel that triggered the SR higher than the priority of every
+overlapping, not already de-prioritized grant that cannot go simultaneously, with
+`lch-basedPrioritization`; the thresholds `sl-PrioritizationThres` and
+`ul-PrioritizationThres`; the sidelink priorities). The comparison "higher than"
+for grants is on priorities (lower value, higher priority); the threshold
+comparisons are on priority values as written in the clause. -/
+@[req "REQ-38321-5.4.4-013"]
+def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
+  let blocking := grants.filter fun g => !g.simultaneousWithSr
+  -- no overlap with a resource that blocks the SR
+  (blocking.isEmpty && !x.slSchOverlap && !x.slPrsOverlap)
+  || x.ableSimultaneousSlSch
+  -- lch-basedPrioritization: RAR / Temporary C-RNTI / MSGA payload are not overlapped,
+  -- another UL-SCH resource is, the PHY can signal the SR, and the logical channel
+  -- that triggered the SR beats every not already de-prioritized blocking grant
+  || (x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty && x.phyCanSignal
+      && (blocking.filter fun g => !g.deprioritized).all fun g =>
+           prioHigher (some x.lchPriority) g.priority)
+  -- sl-PrioritizationThres and ul-PrioritizationThres
+  || (x.slTriggered && x.overlapsUlSchPdu && !x.prioritizedCeInPdu && !x.pduPrioritizedByUpper
+      && (match x.slPrioritizationThres, x.ulPrioritizationThres with
+          | some st, some ut => decide (x.slSrPriority < st) && decide (ut ≤ x.pduHighestLchPriority)
+          | _, _ => false))
+  -- SL-SCH resource overlapping, SR triggered per 5.4.5
+  || (!x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
+      && (!x.slSchPrioritized
+          || (match x.ulPrioritizationThres with
+              | some ut => decide (x.lchPriority < ut) | none => false)))
+  -- SL-SCH resource overlapping, SR triggered per 5.22.1.5
+  || (x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
+      && decide (x.slSrPriority < x.slSchPduPriority))
+  -- SL-PRS resource overlapping
+  || (!x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
+      && (!x.slPrsPrioritized
+          || (match x.ulPrioritizationThres with
+              | some ut => decide (x.lchPriority < ut) | none => false)))
+  || (x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
+      && decide (x.slSrPriority < x.slPrsPduPriority))
+
+/-- The evaluation of an SR transmission: when it is a prioritized SR transmission
+(`srPrioritized`) the other overlapping grants are de-prioritized except those
+allowed to be transmitted simultaneously, and the timers of the de-prioritized
+`autonomousTx` configured grants that already started are stopped; otherwise the SR
+is a de-prioritized SR transmission. -/
 @[req "REQ-38321-5.4.4-013" "REQ-38321-5.4.4-014" "REQ-38321-5.4.4-015"
   "REQ-38321-5.4.4-016"]
-def evalSrOverlap (srWins : Bool) (grants : List OvGrant) : OvResult :=
-  if srWins then winOutcome grants [] true else { prioritized := false }
+def evalSrOverlap (x : SrCtx) (grants : List OvGrant) : OvResult :=
+  if srPrioritized x grants then winOutcome grants [] true else { prioritized := false }
 
-/-- A configured grant cancelled by a CI-RNTI or by a high PHY-priority PUCCH
-transmission is de-prioritized (with `lch-basedPrioritization`); with
-`autonomousTx` its `configuredGrantTimer` and `cg-RetransmissionTimer` are
-stopped if running. -/
-@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
-def cancelledCgCmds (autonomousTx : Bool) (h : Fin 32) : List (TimerCmd HarqTimer) :=
-  if autonomousTx then [.stop (.configuredGrant h), .stop (.cgRetransmission h)] else []
+/-- A lone SR with no overlapping resource at all is prioritized and
+de-prioritizes nothing. -/
+@[req "REQ-38321-5.4.4-013"]
+theorem sr_no_overlap_prioritized (x : SrCtx) (h1 : x.slSchOverlap = false)
+    (h2 : x.slPrsOverlap = false) :
+    evalSrOverlap x [] = { prioritized := true } := by
+  simp [evalSrOverlap, srPrioritized, h1, h2, winOutcome]
+
+/-- With `lch-basedPrioritization`, an SR whose logical channel has a lower priority
+than an overlapping, not de-prioritized grant that cannot go simultaneously is
+de-prioritized (when no other condition applies). -/
+@[req "REQ-38321-5.4.4-013"]
+theorem sr_loses_to_higher_grant (g : OvGrant) (x : SrCtx)
+    (hg : g.deprioritized = false) (hs : g.simultaneousWithSr = false)
+    (hp : prioHigher (some x.lchPriority) g.priority = false)
+    (h1 : x.ableSimultaneousSlSch = false) (h2 : x.slTriggered = false)
+    (h3 : x.slSchOverlap = false) (h4 : x.slPrsOverlap = false) :
+    (evalSrOverlap x [g]).prioritized = false := by
+  simp [evalSrOverlap, srPrioritized, h1, h2, h3, h4, hg, hs, hp]
 
 /-- Every grant de-prioritized by a winning SR transmission is one that is not
 allowed to go simultaneously with the SR. -/
 @[req "REQ-38321-5.4.4-014"]
 theorem srWin_deprio_not_simultaneous (gs : List OvGrant) (i : Nat)
-    (h : i ∈ (evalSrOverlap true gs).deprioGrants) :
+    (x : SrCtx) (h : i ∈ (evalSrOverlap x gs).deprioGrants) :
     ∃ g ∈ gs, g.id = i ∧ g.simultaneousWithSr = false := by
-  simp only [evalSrOverlap, winOutcome, if_true, List.mem_map, List.mem_filter] at h
-  obtain ⟨g, ⟨hg, hs⟩, rfl⟩ := h
-  exact ⟨g, hg, rfl, by simpa using hs⟩
+  unfold evalSrOverlap at h
+  split at h
+  · simp only [winOutcome, if_true, List.mem_map, List.mem_filter] at h
+    obtain ⟨g, ⟨hg, hs⟩, rfl⟩ := h
+    exact ⟨g, hg, rfl, by simpa using hs⟩
+  · simp at h
 
 /-- A winning dynamic grant de-prioritizes every other overlapping grant. -/
 @[req "REQ-38321-5.4.1-032"]
@@ -212,23 +313,35 @@ the highest priority that can be applied or has been applied for it in the LCP
 procedure (`grantPrio`); a process with no data has the lowest priority. The
 result feeds `cgProcessBetter`. -/
 @[req "REQ-38321-5.4.1-022"]
-def harqCandidate (chs : List (LcpChannel × Option Bool)) (isRetx : Bool) :
+def harqCandidate (chs : List (LcpChannel × PduPrio)) (isRetx : Bool) :
     Option Nat × Bool :=
   (grantPriority chs, isRetx)
 
 /-- For a channel with `priorityAdjustmentThreshold` and a PDU not built yet,
 the priority counted is at least as high as the normal one. -/
 @[req "REQ-38321-5.4.1-022"]
-theorem grantPrio_pending_le (c : LcpChannel) : c.grantPrio none ≤ c.priority := by
+theorem grantPrio_pending_le (c : LcpChannel) (b : Bool) :
+    c.grantPrio (.notBuilt b) ≤ c.priority := by
   unfold LcpChannel.grantPrio
   split
-  · simp only; exact Nat.min_le_left _ _
+  · simp only; split
+    · exact Nat.min_le_left _ _
+    · exact Nat.le_refl _
   · exact Nat.le_refl _
+
+/-- Without a buffered priority adjustable PDCP SDU, `additionalPriority` cannot be
+applied: the channel counts with its `priority`. -/
+@[req "REQ-38321-5.4.1-022"]
+theorem grantPrio_not_buffered (c : LcpChannel) : c.grantPrio (.notBuilt false) = c.priority := by
+  unfold LcpChannel.grantPrio
+  split
+  · simp
+  · rfl
 
 /-- With `intraCG-Prioritization`, a process with data beats a process with
 none. -/
 @[req "REQ-38321-5.4.1-022"]
-theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : Option Bool) (r r' : Bool) :
+theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : PduPrio) (r r' : Bool) :
     cgProcessBetter true (harqCandidate [(c, a)] r) (harqCandidate [] r') = true := by
   simp [harqCandidate, cgProcessBetter, grantPriority, grantPriorityBetter]
 
@@ -236,37 +349,62 @@ theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : Option Bool) (r r' 
 
 /-- The HARQ entity indicates to Multiplexing and Assembly to include the MAC
 subPDU(s) carrying MAC SDUs from the obtained Msg3 PDU in the subsequent uplink
-transmission (and obtains a PDU from it): the grant size does not match the Msg3
-PDU and the Random Access procedure was successfully completed upon receiving
-the grant. -/
+transmission: the grant is in a MAC RAR (not a fallbackRAR, whose PDU is just
+obtained from the Msg3 buffer) or on the PDCCH of a beam failure recovery Random
+Access, the grant size does not match the Msg3 PDU and the Random Access procedure
+was successfully completed upon receiving the grant. -/
 @[req "REQ-38321-5.4.2.1-006"]
 def includeMsg3SubPdus (g : UlGrantIn) : Bool :=
-  g.msg3Pdu && (g.addr == .rar || (g.addr == .cRnti && g.bfrRaCompleted))
-    && g.grantSizeMismatch && g.raCompleted && g.muxPdu
+  g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar) || (g.addr == .cRnti && g.bfrRaCompleted))
+    && g.grantSizeMismatch && g.raCompleted
 
 /-- `pduSource` returns the Msg3-then-Multiplexing source exactly when the
-Msg3 subPDUs are included (for a grant that does not take the MSGA branch). -/
+Msg3 subPDUs are included and the Multiplexing and Assembly entity can produce
+a PDU (for a grant that does not take the MSGA branch). -/
 @[req "REQ-38321-5.4.2.1-006"]
 theorem includeMsg3SubPdus_of_source (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
       = false) :
-    pduSource c g au = some .msg3ThenMux → includeMsg3SubPdus g = true := by
+    pduSource c g au = some .msg3ThenMux → includeMsg3SubPdus g = true ∧ g.muxPdu = true := by
   unfold pduSource includeMsg3SubPdus
   rw [hm]
   simp only [Bool.false_eq_true, ite_false]
-  split <;> split <;> simp_all
+  intro h
+  by_cases c1 : (g.msg3Pdu && g.addr == .rar && g.fallbackRar) = true
+  · simp [c1] at h
+  · by_cases c2 : (g.msg3Pdu && ((g.addr == .rar && !g.fallbackRar)
+        || (g.addr == .cRnti && g.bfrRaCompleted))) = true
+    · by_cases c3 : (g.grantSizeMismatch && g.raCompleted && g.muxPdu) = true
+      · simp only [Bool.and_eq_true] at c3
+        simp [c2, c3.2, c3.1.1, c3.1.2]
+      · simp [c1, c2, c3] at h
+    · simp only [c1, c2, Bool.false_eq_true, ite_false] at h
+      split at h
+      · simp at h
+      · split at h <;> simp at h
 
 @[req "REQ-38321-5.4.2.1-006"]
 theorem source_of_includeMsg3SubPdus (c : UlHarqConfig) (g : UlGrantIn) (au : Bool)
     (hm : (g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted)))
-      = false) :
+      = false) (hmux : g.muxPdu = true) :
     includeMsg3SubPdus g = true → pduSource c g au = some .msg3ThenMux := by
   unfold pduSource includeMsg3SubPdus
   rw [hm]
   intro h
-  simp only [Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  simp [h1, h2, h3, h4, h5]
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  rcases h2 with h2 | h2
+  · simp only [beq_iff_eq] at h2
+    simp [h1, h2.1, h2.2, h3, h4, hmux]
+  · simp only [beq_iff_eq] at h2
+    simp [h1, h2.1, h2.2, h3, h4, hmux]
+
+/-- A fallbackRAR grant never includes the Msg3 subPDUs: its PDU is obtained
+from the Msg3 buffer as is. -/
+@[req "REQ-38321-5.4.2.1-006"]
+theorem fallbackRar_no_msg3SubPdus (g : UlGrantIn) (h : g.addr = .rar) (hf : g.fallbackRar = true) :
+    includeMsg3SubPdus g = false := by
+  simp [includeMsg3SubPdus, h, hf]
 
 /-- Context of the coexistence with sidelink transmission when a UL
 transmission is to be generated (5.4.2.2): NR sidelink grant, configured grants
@@ -288,7 +426,10 @@ structure SlCoexist where
 
 /-- The UL transmission is prioritized over sidelink transmission or can be
 simultaneous with it (conditions of 5.4.2.2; the case of no sidelink
-transmission at all is included). -/
+transmission at all is included). The second condition reads "and/or" as: able to
+be simultaneous with both the NR sidelink and the V2X transmissions (AMB-9721); the
+second alternative of the fourth condition applies whenever an NR sidelink grant
+exists, with or without V2X configured grants. -/
 @[req "REQ-38321-5.4.2.2-011"]
 def ulOverSidelink (x : SlCoexist) : Bool :=
   (!x.nrSlGrant && !x.v2xCg)
@@ -296,7 +437,9 @@ def ulOverSidelink (x : SlCoexist) : Bool :=
       ((!x.nrPrioritized && !x.v2xPrioritized) || x.simultaneousNr && x.simultaneousV2x
         || ((x.nrPrioritized != x.v2xPrioritized) && x.simultaneousPrioritized)))
   || (!x.nrSlGrant && x.v2xCg && (!x.v2xPrioritized || x.simultaneousV2x))
-  || (x.nrSlGrant && !x.v2xCg && (!x.nrPrioritized || x.simultaneousNr))
+  || (x.nrSlGrant && !x.v2xCg && !x.nrPrioritized)
+  -- fourth condition, second alternative: any NR sidelink grant, whatever the V2X grants
+  || (x.nrSlGrant && x.simultaneousNr)
 
 /-- Context of the "generate a transmission" step of a HARQ process. -/
 structure GenTxCtx where
