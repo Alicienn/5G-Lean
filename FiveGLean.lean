@@ -10,6 +10,16 @@ import FiveGLean.Core.Examples.ReqResp
 import FiveGLean.Core.Examples.TwoTimers
 import FiveGLean.ASN1.PERPrims
 import FiveGLean.ASN1.PERProofs
+import FiveGLean.TS38212.Crc
+import FiveGLean.TS38212.Segmentation
+import FiveGLean.TS38212.Tables
+import FiveGLean.TS38212.Ldpc
+import FiveGLean.TS38212.Polar
+import FiveGLean.TS38212.SmallBlock
+import FiveGLean.TS38212.RateMatching
+import FiveGLean.TS38212.Dci
+import FiveGLean.TS38212.Uci
+import FiveGLean.TS38212.Vectors
 
 /-!
 # FiveGLean
