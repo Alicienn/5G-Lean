@@ -130,7 +130,10 @@ structure BsrLch where
   logicalChannelSrMask : Bool := false
   deriving Repr, DecidableEq
 
-/-- Channels of an LCG that hold data. -/
+/-- Channels of an LCG that hold data: a logical channel is allocated to an LCG
+using `logicalChannelGroup` (the field `lcg`), and only channels of an LCG count in
+the buffer status. -/
+@[req "REQ-38321-5.4.5-001"]
 def BsrLch.buffered (c : BsrLch) : Bool := c.lcg.isSome && decide (0 < c.data)
 
 /-- The trigger condition of a regular BSR when UL data becomes available for

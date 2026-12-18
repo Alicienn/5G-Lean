@@ -100,6 +100,9 @@ structure HeaderCompression where
   compress : Bytes → Bytes := id
   decompress : Bytes → Bytes := id
 
+instance : Repr HeaderCompression := ⟨fun _ _ => "<header compression protocol>"⟩
+instance : Inhabited HeaderCompression := ⟨{}⟩
+
 /-! ## State, inputs, outputs -/
 
 /-- A PDCP SDU stored in the reception buffer. `delivered` is set when it was

@@ -51,7 +51,16 @@ structure BwpConfig where
   /-- The UE is a RedCap or eRedCap UE. -/
   redCap : Bool := false
   isSpCell : Bool := true
+  /-- The BWPs configured for the Serving Cell (`bwp-Id`s). -/
+  bwps : List BwpId := []
   deriving Repr, Inhabited
+
+/-- A Serving Cell may be configured with one or multiple BWPs, at most `maxBwp`
+(clause 12 of TS 38.213); the dormant BWP of an SCell, when configured with
+`dormantBWP-Id`, is one of them. -/
+@[req "REQ-38321-5.15.1-001" "REQ-38321-5.15.1-002"]
+def BwpConfig.wellFormed (c : BwpConfig) (maxBwp : Nat) : Bool :=
+  decide (c.bwps.length ≤ maxBwp) && (c.dormant.all fun d => decide (d ∈ c.bwps))
 
 /-- The timer of the entity. -/
 inductive BwpTimer where
@@ -307,6 +316,22 @@ structure BwpBehavior where
   csiAperiodic : Bool
   srs : Bool
   dlSch : Bool
+  /-- CSI logging for the BWP, if configured. -/
+  csiLogging : Bool := false
+  /-- (Re-)initialization of the suspended configured uplink grants Type 1 on the
+  BWP. -/
+  cgType1Reinit : Bool := false
+  /-- With `lbt-FailureRecoveryConfig` configured: `lbt-FailureDetectionTimer` is stopped,
+  if running (clause 5.15.1, REQ-38321-5.15.1-013). -/
+  lbtTimerStopped : Bool := false
+  /-- With `lbt-FailureRecoveryConfig` configured: `LBT_COUNTER` is set to 0
+  (REQ-38321-5.15.1-014). -/
+  lbtCounterReset : Bool := false
+  /-- With `lbt-FailureRecoveryConfig` configured: LBT failure indications are monitored
+  (clause 5.21.2). -/
+  lbtMonitoring : Bool := false
+  /-- PDCCH monitoring for scheduling multiple cells (`MC-DCI-SetOfCells`). -/
+  mcDciPdcch : Bool := false
   deriving Repr, DecidableEq
 
 /-- Behaviour of the MAC entity on a BWP: all channels on an active BWP; on a
@@ -322,19 +347,53 @@ the corresponding configuration exists. -/
   "REQ-38321-5.15.1-020" "REQ-38321-5.15.1-022" "REQ-38321-5.15.1-023" "REQ-38321-5.15.1-024"
   "REQ-38321-5.15.1-025" "REQ-38321-5.15.1-029" "REQ-38321-5.15.1-030"
   "REQ-38321-5.15.1-031" "REQ-38321-5.15.1-032" "REQ-38321-5.15.1-033"
-  "REQ-38321-5.15.1-035" "REQ-38321-5.15.1-036"]
-def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured : Bool) :
+  "REQ-38321-5.15.1-035" "REQ-38321-5.15.1-036" "REQ-38321-5.15.1-009"
+  "REQ-38321-5.15.1-012" "REQ-38321-5.15.1-013" "REQ-38321-5.15.1-014"
+  "REQ-38321-5.15.1-015" "REQ-38321-5.15.1-021" "REQ-38321-5.15.1-028"
+  "REQ-38321-5.15.1-034"]
+def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured : Bool)
+    (csiLoggingConfigured lbtRecoveryConfigured : Bool := false) :
     BwpBehavior :=
   match st with
   | .active =>
     { ulSch := true, rach := rachConfigured, pdcch := true, pucch := pucchConfigured,
-      csi := true, csiAperiodic := true, srs := srsConfigured, dlSch := true }
+      csi := true, csiAperiodic := true, srs := srsConfigured, dlSch := true,
+      csiLogging := csiLoggingConfigured, cgType1Reinit := true,
+      lbtTimerStopped := lbtRecoveryConfigured, lbtCounterReset := lbtRecoveryConfigured,
+      lbtMonitoring := lbtRecoveryConfigured, mcDciPdcch := true }
   | .dormant =>
     { ulSch := false, rach := false, pdcch := false, pucch := false, csi := true,
       csiAperiodic := false, srs := false, dlSch := false }
   | .inactive =>
     { ulSch := false, rach := false, pdcch := false, pucch := false, csi := false,
       csiAperiodic := false, srs := false, dlSch := false }
+
+/-- A UE Initiated Report Indication on PUCCH for a mode-B UE-initiated CSI report is not
+transmitted when all the configured grants Type 1 indicated in the `CSI-ReportConfig`
+are configured on deactivated BWPs (or on the PSCell of a deactivated SCG); `deact`
+tells for each such grant whether it is. -/
+@[req "REQ-38321-5.15.1-039"]
+def uiReportIndicationAllowed (deact : List Bool) : Bool := deact.isEmpty || !(deact.all id)
+
+theorem uiReportIndication_blocked (deact : List Bool) (h : deact ≠ []) (hall : ∀ b ∈ deact, b = true) :
+    uiReportIndicationAllowed deact = false := by
+  simp [uiReportIndicationAllowed]
+  exact ⟨h, by simpa using hall⟩
+
+/-- Random Access of an (e)RedCap UE in RRC_IDLE or RRC_INACTIVE (clause 5.15.1): the
+BWP used for the Random Access procedure (not for a SIB1 request) and the DL BWP on
+which the PDCCH is monitored. `siRequestExplicitSul`: initiated for SI request with the
+Random Access resources explicitly provided by RRC and the selected carrier is SUL. -/
+@[req "REQ-38321-5.15.1-060" "REQ-38321-5.15.1-061" "REQ-38321-5.15.1-062"
+  "REQ-38321-5.15.1-063" "REQ-38321-5.15.1-064" "REQ-38321-5.15.1-065"]
+def redCapIdleRaBwps (initialUl initialDl : BwpId) (initialUlRedCap initialDlRedCap : Option BwpId)
+    (sib1Request siRequestExplicitSul : Bool) : Option (BwpId × BwpId) :=
+  if sib1Request then none
+  else
+    some (initialUlRedCap.getD initialUl,
+          match initialDlRedCap with
+          | some r => if siRequestExplicitSul then initialDl else r
+          | none => initialDl)
 
 theorem behavior_dormant_silent (r p s : Bool) :
     let b := bwpBehavior .dormant r p s

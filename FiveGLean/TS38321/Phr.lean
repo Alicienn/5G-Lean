@@ -48,6 +48,16 @@ structure PhrConfig where
   anyMtrpRepetition : Bool := false
   mpeReportingFr2 : Bool := false
   mpeReportingFr2R17 : Bool := false
+  /-- The UE supports `mTRP-PUSCH-PHR-Type1-Reporting-r17`. -/
+  mtrpType1Reporting : Bool := false
+  /-- `dpc-Reporting-FR1` is configured. -/
+  dpcReportingFr1 : Bool := false
+  /-- `phr-Type2OtherCell` is true. -/
+  type2OtherCell : Bool := false
+  /-- The other MAC entity is an E-UTRA MAC entity. -/
+  otherMacEutra : Bool := false
+  /-- `phr-ModeOtherCG` is set to `real` by upper layers. -/
+  modeOtherCgReal : Bool := false
   deriving Repr
 
 /-- The PHR MAC CE formats (6.1.3.8, 6.1.3.9, 6.1.3.48-51, 6.1.3.78, 6.1.3.79,

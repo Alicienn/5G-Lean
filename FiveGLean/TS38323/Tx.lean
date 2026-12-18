@@ -111,6 +111,9 @@ structure TxState where
   discardedSets : List Nat := []
   suspended : Bool := false
   released : Bool := false
+  /-- DAPS: the header compression protocol established for the target cell with the
+  configuration given by upper layers (5.1.5). -/
+  hcTarget : Option HeaderCompression := none
   deriving Repr, Inhabited
 
 /-- Inputs of the transmitting entity. -/
@@ -141,8 +144,9 @@ inductive TxInput where
   | discardRequest
   /-- Security activated or changed without re-establishment (5.8, 5.9). -/
   | setSecurity (sec : SecurityConfig)
-  /-- DAPS configured with the target cell's security (5.1.5). -/
-  | configureDaps (sec : SecurityConfig)
+  /-- DAPS configured (5.1.5): the target cell's ciphering and integrity protection (`sec`)
+  and its header compression protocol with the configuration provided by upper layers (`hc`). -/
+  | configureDaps (sec : SecurityConfig) (hc : HeaderCompression)
   /-- DAPS uplink data switching (5.13). -/
   | ulDataSwitch
   /-- DAPS released (5.1.5): keep the target cell's functions. -/
@@ -186,6 +190,20 @@ structure TxParams where
   PDU with this COUNT on the split secondary RLC entity (or the SRAP/N3C
   path), `false` on the primary one. -/
   preferSecondary : Nat → Bool := fun _ => false
+
+/-- The parameters with the target cell's header compression protocol, the one established by
+the DAPS configuration (5.1.5, 5.7.4); the source cell's `hc` if none was configured. -/
+def TxParams.target (p : TxParams) (st : TxState) : TxParams :=
+  { p with hc := st.hcTarget.getD p.hc }
+
+/-- The parameters in force for the next SDU: for a DAPS bearer, the source cell's header
+compression before uplink data switching and the target cell's after it (5.7.4: "either
+configured for the source cell or configured for the target cell, based on to which cell the
+PDCP SDU is transmitted"); the security configuration follows the same switch (5.8, 5.9:
+`onUlDataSwitch` installs the target cell's algorithms and keys). -/
+@[req "REQ-38323-5.7.4-001" "REQ-38323-5.8-003" "REQ-38323-5.9-003"]
+def TxParams.forCell (p : TxParams) (st : TxState) : TxParams :=
+  if p.cfg.routing.daps && st.path.ulSwitched then p.target st else p
 
 /-- The security uses recorded in a list of outputs. -/
 def secUses : List TxOutput → List (Bytes × Nat × Bytes) :=
@@ -609,16 +627,16 @@ def onUlDataSwitch (p : TxParams) (st : TxState) : TxState × List TxOutput :=
     let st0 := { st with sec := t, secTarget := none, path := { st.path with ulSwitched := true } }
     if p.cfg.kind.isAm then
       let keep := st.buf.takeWhile (·.confirmed)
-      let r := reprotect p t (fromFirstUnconfirmed st.buf)
+      let r := reprotect (p.target st) t (fromFirstUnconfirmed st.buf)
       ({ st0 with buf := keep ++ r.1 }, r.2)
     else
-      let r := reprotect p t (st.buf.filter (!·.submitted))
+      let r := reprotect (p.target st) t (st.buf.filter (!·.submitted))
       ({ st0 with buf := st.buf.map fun e =>
-          if e.submitted then e else { e with pdu := some (buildPdu p t e.count e.sdu).1 } }, r.2)
+          if e.submitted then e else { e with pdu := some (buildPdu (p.target st) t e.count e.sdu).1 } }, r.2)
 
 /-- The transmitting entity's step. A released entity ignores everything. -/
 @[req "REQ-38323-5.1.1-001" "REQ-38323-5.1.3-001" "REQ-38323-5.1.3-002" "REQ-38323-5.1.3-003"
-  "REQ-38323-5.1.5-001" "REQ-38323-5.1.5-005" "REQ-38323-5.1.5-006" "REQ-38323-5.1.5-007" "REQ-38323-5.1.5-008"
+  "REQ-38323-5.1.5-001" "REQ-38323-5.1.5-002" "REQ-38323-5.1.5-003" "REQ-38323-5.1.5-004" "REQ-38323-5.1.5-005" "REQ-38323-5.1.5-006" "REQ-38323-5.1.5-007" "REQ-38323-5.1.5-008"
   "REQ-38323-5.3-004" "REQ-38323-5.8-002" "REQ-38323-5.9-002"]
 def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutput :=
   if st.released then (st, [])
@@ -629,7 +647,7 @@ def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutpu
         | none => false
       -- also while suspended: 5.2.1 applies at reception (see AMB-7306)
       if inDiscardedSet then (st, [])
-      else newSdu p st x (discardDeadline p.cfg st.now x)
+      else newSdu (p.forCell st) st x (discardDeadline p.cfg st.now x)
     | .pull v => onPull p st v
     | .tick => onTick p.cfg st
     | .deliveryConfirmed c q => onConfirmed p st c q
@@ -644,9 +662,9 @@ def txStep (p : TxParams) (st : TxState) (i : TxInput) : TxState × List TxOutpu
     | .discardRequest =>
       if p.cfg.kind.isSrb then ({ st with buf := [] }, []) else (st, [])
     | .setSecurity sec => ({ st with sec := sec }, [])
-    | .configureDaps sec => ({ st with secTarget := some sec }, [])
+    | .configureDaps sec hc => ({ st with secTarget := some sec, hcTarget := some hc }, [])
     | .ulDataSwitch => onUlDataSwitch p st
-    | .releaseDaps => ({ st with secTarget := none }, [])
+    | .releaseDaps => ({ st with secTarget := none, hcTarget := none }, [])
     | .duplication drb rlc => onDuplication p st drb rlc
 
 /-- Duplication is activated from the start for SRBs configured with

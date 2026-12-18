@@ -49,7 +49,7 @@ structure TxInv (st : TxState) (L : List SecUse) (K : List Bytes) : Prop where
 
 /-- The key an input installs, if any. -/
 def TxInput.newKey : TxInput → Option Bytes
-  | .reestablish s | .setSecurity s | .configureDaps s => some s.cipherKey
+  | .reestablish s | .setSecurity s | .configureDaps s _ => some s.cipherKey
   | _ => none
 
 /-- The keys installed by a sequence of inputs. -/
@@ -311,6 +311,7 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     all_goals first
       | exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
       | exact newSdu_inv p st x _ hi (hsdu x rfl)
+      | exact newSdu_inv (p.forCell st) st x _ hi (hsdu x rfl)
   | pull v =>
     simp only [nextKeys, TxInput.newKey, onPull]
     rw [secUses_map_submit]
@@ -360,14 +361,14 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     · split
       · -- UM
         have h0 : TxInv (TxState.mk p.init.txNext st.now [] st.ctrl sec st.secTarget st.path
-            st.discardedSets false st.released) L (sec.cipherKey :: K) :=
+            st.discardedSets false st.released st.hcTarget) L (sec.cipherKey :: K) :=
           ⟨hi.cons, fun _ u hu h => absurd h (hfr u hu), by simp [counts], by simp [counts],
             hi'.target, hi'.keysIn, hi'.curIn⟩
         exact (newSdus_inv p _ _ L _ h0 rfl).1
       · split
         · -- AM, suspended
           have h0 : TxInv (TxState.mk st.txNext st.now [] st.ctrl sec st.secTarget st.path
-              st.discardedSets false st.released) L (sec.cipherKey :: K) :=
+              st.discardedSets false st.released st.hcTarget) L (sec.cipherKey :: K) :=
             ⟨hi.cons, fun _ u hu h => absurd h (hfr u hu), by simp [counts], by simp [counts],
               hi'.target, hi'.keysIn, hi'.curIn⟩
           exact (newSdus_inv p _ _ L _ h0 rfl).1
@@ -406,7 +407,7 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     simp only [nextKeys, TxInput.newKey]
     rw [show secUses [] = [] from rfl, List.append_nil]
     exact txInv_newKey hi sec hk
-  | configureDaps sec =>
+  | configureDaps sec hc =>
     have hk := hfresh sec.cipherKey rfl
     simp only [nextKeys, TxInput.newKey]
     rw [show secUses [] = [] from rfl, List.append_nil]
@@ -423,19 +424,19 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     · rename_i t ht
       obtain ⟨ta, tb, tc⟩ := hi.target t ht
       have h0 : TxInv (TxState.mk st.txNext st.now st.buf st.ctrl t none
-          { st.path with ulSwitched := true } st.discardedSets st.suspended st.released) L K :=
+          { st.path with ulSwitched := true } st.discardedSets st.suspended st.released st.hcTarget) L K :=
         ⟨hi.cons, fun _ u hu h => absurd h (ta u hu), hi.sorted, hi.bufBelow,
           fun _ h => by simp at h, hi.keysIn, tb⟩
       split
-      · exact reprotect_step_inv p _ L K h0 (fromFirstUnconfirmed st.buf)
+      · exact reprotect_step_inv (p.target st) _ L K h0 (fromFirstUnconfirmed st.buf)
           (counts_fromFirst st) ta
-          (st.buf.takeWhile (fun e => e.confirmed) ++ (reprotect p t (fromFirstUnconfirmed st.buf)).1)
+          (st.buf.takeWhile (fun e => e.confirmed) ++ (reprotect (p.target st) t (fromFirstUnconfirmed st.buf)).1)
           (by rw [List.map_append, counts_reprotect, fromFirstUnconfirmed, ← List.map_append,
                 List.takeWhile_append_dropWhile]; rfl)
-      · exact reprotect_step_inv p _ L K h0 (st.buf.filter fun e => !e.submitted)
+      · exact reprotect_step_inv (p.target st) _ L K h0 (st.buf.filter fun e => !e.submitted)
           ((List.filter_sublist).map _) ta
           (st.buf.map fun e => if e.submitted then e else
-            { e with pdu := some (buildPdu p t e.count e.sdu).1 })
+            { e with pdu := some (buildPdu (p.target st) t e.count e.sdu).1 })
           (by unfold counts; simp only [List.map_map]; congr 1; funext e; simp only [Function.comp]
               split <;> rfl)
   | releaseDaps =>

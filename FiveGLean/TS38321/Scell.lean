@@ -47,6 +47,8 @@ structure ScellConfig where
   deactivationTimer : Option Nat := none
   /-- `firstActiveDownlinkBWP-Id` is the dormant BWP. -/
   firstBwpDormant : Bool := false
+  /-- CSI logging is configured for the SCell. -/
+  csiLogging : Bool := false
   deriving Repr, Inhabited
 
 /-- Inputs of the SCell entity. -/
@@ -73,6 +75,8 @@ inductive ScellInput where
 inductive ScellOutput where
   | indicateTrs
   | normalOperation
+  /-- CSI logging for the SCell (part of normal SCell operation, if configured). -/
+  | csiLogging
   | stopBwpInactivityTimer
   | activateFirstBwps
   | reinitSuspendedCgType1
@@ -120,7 +124,7 @@ active DL BWP is not the dormant BWP. The activation indication to upper layers
 is given only for a MAC CE that activates a deactivated SCell. -/
 @[req "REQ-38321-5.9-003" "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007"
   "REQ-38321-5.9-008" "REQ-38321-5.9-009" "REQ-38321-5.9-010" "REQ-38321-5.9-011"
-  "REQ-38321-5.9-012" "REQ-38321-5.9-013" "REQ-38321-5.9-014"]
+  "REQ-38321-5.9-012" "REQ-38321-5.9-013" "REQ-38321-5.9-014" "REQ-38321-5.9-006"]
 def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe : Bool) :
     ScellStep :=
   let timer : List (TimerCmd ScellTimer) :=
@@ -131,7 +135,8 @@ def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe :
   ({ s with activated := true, dlDormant := dormant }, timer,
    (if wasDeactivated && trs then [ScellOutput.indicateTrs] else []) ++
    (if wasDeactivated then
-      (if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer] else [.normalOperation]) ++
+      (if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer]
+       else [.normalOperation] ++ (if cfg.csiLogging then [ScellOutput.csiLogging] else [])) ++
       [.activateFirstBwps]
     else []) ++
    (if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr]) ++
@@ -173,6 +178,21 @@ def scellBehavior (activated : Bool) (b : BwpBehavior) : BwpBehavior :=
 theorem scellBehavior_deactivated (b : BwpBehavior) :
     (scellBehavior false b).pdcch = false ∧ (scellBehavior false b).ulSch = false ∧
       (scellBehavior false b).dlSch = false := by simp [scellBehavior]
+
+/-- The HARQ feedback for a MAC PDU containing an (Enhanced) SCell
+Activation/Deactivation MAC CE is not impacted by the interruptions of the PCell, PSCell
+and PUCCH SCell due to SCell activation/deactivation (TS 38.133). Whether a feedback
+that is not protected by this sentence is impacted is decided by TS 38.133, not by this
+clause: `impactedBy38133` is that decision (an input). Returns whether the feedback is
+impacted. -/
+@[req "REQ-38321-5.9-036"]
+def harqFeedbackSuppressedByInterruption (containsScellActDeactCe impactedBy38133 : Bool) :
+    Bool :=
+  !containsScellActDeactCe && impactedBy38133
+
+theorem scellCe_feedback_not_suppressed (i : Bool) :
+    harqFeedbackSuppressedByInterruption true i = false := by
+  simp [harqFeedbackSuppressedByInterruption]
 
 /-- The SCell entity as a timed machine. -/
 def scellMachine (cfg : ScellConfig) : TimedMachine ScellState ScellInput ScellOutput ScellTimer

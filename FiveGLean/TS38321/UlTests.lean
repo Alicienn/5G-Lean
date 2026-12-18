@@ -9,6 +9,9 @@ import FiveGLean.TS38321.Phr
 import FiveGLean.TS38321.Drx
 import FiveGLean.TS38321.Cg
 import FiveGLean.TS38321.UlHarq
+import FiveGLean.TS38321.UlOverlap
+import FiveGLean.TS38321.DrxMbs
+import FiveGLean.TS38321.LcpRules
 
 /-!
 # TS 38.321 UL-SCH procedures: executable examples
@@ -216,12 +219,12 @@ def drx := (DrxMachine drxCfg).toMachine .canonical
 -- Short cycle timer: 2 cycles x 10 ms; then the long cycle.
 #guard ((drx.run drx.init ([.input .newTx] ++ List.replicate 23 .tick)).1.st.cycle == .long)
 -- DL transmission, decoding failure: RTT timer (2), then retransmission timer (2) in Active Time.
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 false), .tick]).1.timers {}
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 false), .tick]).1.timers {}
   == false)
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 false), .tick,
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 false), .tick,
     .tick]).1.timers {} == true)
 -- Decoded successfully: no retransmission timer.
-#guard (activeTime (drx.run drx.init [.input (.dlTx 3 none), .input (.dlResult 3 true), .tick,
+#guard (activeTime (drx.run drx.init [.input (.dlTx 3 .plain), .input (.dlResult 3 true), .tick,
     .tick]).1.timers {} == false)
 -- DRX Command MAC CE stops the on-duration timer.
 #guard (activeTime (drx.run drx.init [.input (.subframe 0 5 true), .input .drxCommand]).1.timers {}
@@ -308,9 +311,12 @@ def gCg : UlGrantIn := { addr := .configured, harq := 4, ndi := true, muxPdu := 
 def chAdjT : LcpChannel :=
   { id := 1, priority := 5, additionalPriority := some 2, priorityAdjustmentThreshold := some 10 }
 def chP : LcpChannel := { id := 2, priority := 3 }
-#guard (grantPriority [(chAdjT, none), (chP, none)] == some 2)
-#guard (grantPriority [(chAdjT, some false), (chP, none)] == some 3)
-#guard (grantPriority [(chAdjT, some true), (chP, some false)] == some 2)
+#guard (grantPriority [(chAdjT, .notBuilt true), (chP, .notBuilt true)] == some 2)
+-- No priority adjustable PDCP SDU buffered: additionalPriority cannot apply.
+#guard (grantPriority [(chAdjT, .notBuilt false), (chP, .notBuilt false)] == some 3)
+#guard (grantPriority [(chAdjT, .notBuilt false)] == some 5)
+#guard (grantPriority [(chAdjT, .applied false), (chP, .notBuilt true)] == some 3)
+#guard (grantPriority [(chAdjT, .applied true), (chP, .applied false)] == some 2)
 #guard (grantPriority [] == none)
 #guard (grantPriorityBetter (some 3) none == true)
 
@@ -373,9 +379,47 @@ def gRar : UlGrantIn := { addr := .rar, harq := 0, msg3Pdu := true, msgaPdu := t
 #guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true, raCompleted := true } false
   == some .msg3ThenMux)
 #guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true } false == some .msg3Buffer)
+-- A fallbackRAR (not a MAC RAR) gets the Msg3 PDU as is, whatever the size and completion.
+#guard (pduSource hcfg { gRar with msgaPdu := false, fallbackRar := true, grantSizeMismatch := true, raCompleted := true } false == some .msg3Buffer)
+#guard !(includeMsg3SubPdus { gRar with fallbackRar := true, grantSizeMismatch := true, raCompleted := true })
+#guard (includeMsg3SubPdus { gRar with grantSizeMismatch := true, raCompleted := true })
+-- The indication does not depend on the Multiplexing and Assembly entity having a PDU.
+#guard (includeMsg3SubPdus { gRar with muxPdu := false, grantSizeMismatch := true, raCompleted := true })
 -- A C-RNTI grant takes the Msg3 buffer only after a beam failure recovery Random Access.
 #guard (pduSource hcfg { gC false with msg3Pdu := true } false == some .muxAssembly)
 #guard (pduSource hcfg { gC false with msg3Pdu := true, bfrRaCompleted := true } false == some .msg3Buffer)
+
+-- A configured grant cancelled by CI-RNTI / high PHY-priority PUCCH is de-prioritized; with
+-- autonomousTx (and lch-basedPrioritization) its running timers stop.
+def hcfgL : UlHarqConfig := { hcfg with lchBasedPrioritization := true }
+def gCgA : UlGrantIn := { addr := .configured, harq := 4, ndi := true, autonomousTx := true, muxPdu := true }
+def cancelRun (cfg : UlHarqConfig) (g : UlGrantIn) (cause : CgCancelCause) :=
+  let m := (UlHarqMachine cfg).toMachine .canonical
+  m.run m.init [.input (.grant g false), .input (.transmitted 4 false), .input (.cgCancelled 4 cause)]
+#guard (cancelRun hcfgL gCgA .ciRnti).2 == [.newTx 4 .muxAssembly, .deprioritized 4]
+#guard (cancelRun hcfgL gCgA .highPriorityPucch).2 == [.newTx 4 .muxAssembly, .deprioritized 4]
+#guard !(cancelRun hcfgL gCgA .ciRnti).1.timers.isRunning (.configuredGrant 4)
+#guard !(cancelRun hcfgL gCgA .ciRnti).1.timers.isRunning (.cgRetransmission 4)
+-- without autonomousTx the timers keep running
+#guard (cancelRun hcfgL { gCgA with autonomousTx := false } .ciRnti).1.timers.isRunning (.configuredGrant 4)
+-- without lch-basedPrioritization nothing happens
+#guard (cancelRun hcfg gCgA .ciRnti).2 == [.newTx 4 .muxAssembly]
+#guard (cancelRun hcfg gCgA .ciRnti).1.timers.isRunning (.configuredGrant 4)
+-- a grant that is not a configured grant is not concerned
+#guard (cancelRun hcfgL (gC false) .ciRnti).2 == [.newTx 1 .muxAssembly]
+
+-- A C-RNTI PDCCH counts for the SDT failure indication only when received after the initial
+-- CG-SDT transmission whose configuredGrantTimer expires.
+def gSdt : UlGrantIn := { addr := .configured, harq := 4, ndi := true, kind := .sdtInitial, muxPdu := true }
+def sdtRun (pre post : Bool) :=
+  (harq.run harq.init
+    ((if pre then [.input .sdtPdcchReceived] else []) ++
+     [.input (.grant gSdt false), .input (.transmitted 4 false)] ++
+     (if post then [.input .sdtPdcchReceived] else []) ++ List.replicate 5 .tick)).2
+#guard (sdtRun false false).contains .sdtFailure
+#guard !(sdtRun false true).contains .sdtFailure
+#guard (sdtRun true false).contains .sdtFailure
+#guard !(sdtRun true true).contains .sdtFailure
 
 -- F6: a PDU already obtained for a de-prioritized autonomousTx grant is not delivered.
 def gAuto : UlGrantIn := { addr := .configured, harq := 4, ndi := true, autonomousTx := true, muxPdu := true }
@@ -447,8 +491,11 @@ def bsrD := (BsrMachine bsrCfgD bsrChsD).toMachine .canonical
 #guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.grantFitsAllData false)]).1.st.regular == true)
 
 -- F16: the DL RTT timer includes the UE-gNB RTT in NTN.
-#guard ((drx.run drx.init [.input (.dlTx 3 (some 5))]).1.timers.remaining (.rttDl 3) == some 7)
-#guard ((drx.run drx.init [.input (.dlTx 3 none)]).1.timers.remaining (.rttDl 3) == some 2)
+#guard ((drx.run drx.init [.input (.dlTx 3 (.ntn 5))]).1.timers.remaining (.rttDl 3) == some 7)
+#guard ((drx.run drx.init [.input (.dlTx 3 .noTimer)]).1.timers.remaining (.rttDl 3) == none)
+#guard ((drx.run drx.init [.input (.ulTx 3 .noTimer)]).1.timers.remaining (.rttUl 3) == none)
+#guard ((drx.run drx.init [.input (.ulTx 3 (.ntn 4))]).1.timers.remaining (.rttUl 3) == some 6)
+#guard ((drx.run drx.init [.input (.dlTx 3 .plain)]).1.timers.remaining (.rttDl 3) == some 2)
 
 -- F18: the MPE P-MPR change trigger fires on a change from a value at or above mpe-Threshold,
 -- while the current value is below it.
@@ -479,5 +526,90 @@ def phrMm := (PhrMachine phrM).toMachine .canonical
 -- F24: a MAC reset only forgets that a first UL resource was seen; a triggered PHR stays.
 #guard ((phr.run phr.init [.input (.event .configured), .input (.ulResources false false false),
   .input .macReset]).1.st == { triggered := true, seenFirstResource := false })
+
+-- MBS DRX: the on-duration timer starts after drx-SlotOffsetPTM, not at the cycle start.
+def mbsC : MbsDrxConfig :=
+  { mode := .multicastConfigured, onDurationTicks := 4, slotOffset := 3, longCycle := 20, startOffset := 0 }
+def mbsM := (MbsDrxMachine mbsC).toMachine .canonical
+#guard ((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .slotOffsetPtm)
+#guard !((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick]).1.timers)
+#guard (mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick, .tick]).1.timers)
+#guard ((mbsM.run mbsM.init (.input (.subframe 0 0) :: List.replicate 3 .tick)).1.timers.remaining .onDurationPtm == some 4)
+-- A DRX Command during the wait cancels the start.
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .input .drxCommand, .tick, .tick, .tick]).1.timers)
+-- No offset: immediate.
+def mbsM0 := (MbsDrxMachine { mbsC with slotOffset := 0 }).toMachine .canonical
+#guard ((mbsM0.run mbsM0.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
+
+-- SR overlap: the SR is prioritized only when its conditions hold.
+def ovG (id prio : Nat) : OvGrant := { id := id, harq := 0, addr := .cRnti, priority := some prio }
+def srX : SrCtx := { lchBasedPrioritization := true, lchPriority := 3 }
+-- higher priority than the grant: prioritized, grant de-prioritized
+#guard (evalSrOverlap srX [ovG 1 5]).prioritized && (evalSrOverlap srX [ovG 1 5]).deprioGrants == [1]
+-- lower priority than the grant: de-prioritized SR
+#guard !(evalSrOverlap srX [ovG 1 2]).prioritized
+-- without lch-basedPrioritization an overlapping blocking grant wins
+#guard !(evalSrOverlap { srX with lchBasedPrioritization := false } [ovG 1 5]).prioritized
+-- a grant already de-prioritized or allowed simultaneously does not block
+#guard (evalSrOverlap srX [{ ovG 1 2 with deprioritized := true }]).prioritized
+#guard (evalSrOverlap { srX with lchBasedPrioritization := false } [{ ovG 1 2 with simultaneousWithSr := true }]).prioritized
+#guard (evalSrOverlap { srX with lchBasedPrioritization := false } [{ ovG 1 2 with simultaneousWithSr := true }]).deprioGrants == []
+-- an overlap with the RAR / MSGA PUSCH prevents the lch-based rule
+#guard !(evalSrOverlap { srX with overlapsRarTempMsga := true } [ovG 1 5]).prioritized
+-- SL-SCH overlap, not simultaneous: prioritized if the SL transmission is not prioritized
+#guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := false } []).prioritized
+#guard !(evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true } []).prioritized
+#guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true, ulPrioritizationThres := some 4 } []).prioritized
+#guard (evalSrOverlap { srX with slSchOverlap := true, ableSimultaneousSlSch := true, slSchPrioritized := true } []).prioritized
+-- thresholds
+def srT : SrCtx :=
+  { srX with slTriggered := true, slSrPriority := 2, overlapsUlSchPdu := true,
+             slPrioritizationThres := some 3, ulPrioritizationThres := some 4,
+             pduHighestLchPriority := 5 }
+#guard (evalSrOverlap srT [ovG 1 1]).prioritized
+#guard !(evalSrOverlap { srT with prioritizedCeInPdu := true } [ovG 1 1]).prioritized
+
+-- Sidelink coexistence: the NR alternative of the fourth condition holds with V2X grants too.
+#guard ulOverSidelink { nrSlGrant := true, v2xCg := true, nrPrioritized := true, v2xPrioritized := true, simultaneousNr := true }
+#guard !ulOverSidelink { nrSlGrant := true, v2xCg := true, nrPrioritized := true, v2xPrioritized := true }
+#guard ulOverSidelink { nrSlGrant := true, nrPrioritized := false }
+#guard !ulOverSidelink { nrSlGrant := true, nrPrioritized := true }
+
+-- LCP at RLC SDU granularity: an SDU that fits into the grant is not cut by the Bj of
+-- the first round; the first SDU that does not fit is cut to fill the grant.
+def lc1 : LcpChannel := { id := 1, priority := 1, pbr := .finite 10, bsd := 5 }
+def lc2 : LcpChannel := { id := 2, priority := 2, pbr := .finite 10, bsd := 20 }
+def lg : LcpGrant := { scs := 0, puschDuration := 0, cell := 0 }
+def sl1 : SduSlot := { cfg := lc1, sdus := [100, 100], bj := 50 }
+def sl2 : SduSlot := { cfg := lc2, sdus := [100], bj := 200 }
+#guard (lcpSdu 2 150 lg [sl1, sl2]).2.map (·.served) == [100, 46]
+#guard (lcpSdu 2 150 lg [sl1, sl2]).2.map (·.sdus) == [[100], [54]]
+#guard (lcpSdu 2 150 lg [sl1, sl2]).1 == 0
+-- Bj of the first channel is negative after serving a whole SDU (NOTE 1).
+#guard (lcpSdu 2 150 lg [sl1, sl2]).2.map (·.bj) == [-50, 154]
+-- The byte-level allocation cuts the first SDU at Bj.
+#guard (lcp 2 150 lg [{ cfg := lc1, avail := 200, bj := 50 }, { cfg := lc2, avail := 100, bj := 200 }]).2.map (·.served)
+  == [50, 96]
+-- A segment fills the grant: the grant is exhausted exactly when an SDU is cut.
+#guard (lcpSdu 2 60 lg [{ sl1 with sdus := [30, 100] }]).1 == 0
+#guard (lcpSdu 2 60 lg [{ sl1 with sdus := [30, 100] }]).2.map (·.sdus) == [[72]]
+-- With enough grant everything is served and nothing is cut.
+#guard (lcpSdu 2 400 lg [sl1, sl2]).2.map (·.sdus) == [[], []]
+-- SDU-granular entity: the buckets fill up over ticks.
+def lcpSduM := LcpSduMachine [lc1, lc2]
+#guard (lcpSduM.run lcpSduM.init (List.replicate 5 .tick ++ [.grant 150 2 lg [(1, [100, 100], 0), (2, [100], 0)]])).2
+  == [.served 1 100, .served 2 46, .leftover 0]
+#guard (lcpSduM.run lcpSduM.init (List.replicate 5 .tick ++ [.grant 150 2 lg [(1, [100, 100], 0), (2, [100], 0)]])).1.chs.map (·.bj)
+  == [-50, 4]
+
+-- Equal service of equal priorities with the equalShare policy: both channels of equal
+-- priority get the same number of bytes in the first turn, subheaders paid.
+def eq1 : Slot := { cfg := { id := 1, priority := 3 }, avail := 100, bj := 0 }
+def eq2 : Slot := { cfg := { id := 2, priority := 3 }, avail := 100, bj := 0 }
+#guard (lcpWith .equalShare 2 104 lg [eq1, eq2]).2.map (·.served) == [50, 50]
+#guard (lcpWith .equalShare 2 104 lg [eq1, eq2]).1 == 0
+-- the list-order default serves the first channel before the second
+#guard (lcpWith .listOrder 2 104 lg [eq1, eq2]).2.map (·.served) == [100, 0]
 
 end FiveGLean.TS38321.Tests
