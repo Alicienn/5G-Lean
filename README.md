@@ -1,21 +1,26 @@
 # 5G-Lean
 
-Formalisation de l'entièreté d'un réseau 5G en Lean 4.
+A complete formalization of a 5G network in Lean 4.
 
-## Prérequis
+## Requirements
 
-- [elan](https://github.com/leanprover/elan) (installe la version de Lean indiquée dans `lean-toolchain`)
+- [elan](https://github.com/leanprover/elan) (installs the Lean version given in `lean-toolchain`)
 
-Le projet dépend de [Mathlib](https://github.com/leanprover-community/mathlib4) (tag `v4.37.0`, Lean v4.37.0).
+The project depends on [Mathlib](https://github.com/leanprover-community/mathlib4) (tag `v4.37.0`, Lean v4.37.0).
 
-## Compiler
+## Build
 
 ```
-lake exe cache get   # télécharge Mathlib précompilé (à faire une fois)
+lake exe cache get   # download precompiled Mathlib (once)
 lake build
 ```
-## Structure
 
-- `FiveGLean.lean` : point d'entrée de la bibliothèque
-- `FiveGLean/` : modules de la formalisation
-- `Main.lean` : exécutable de démonstration
+## Layout
+
+- `FiveGLean.lean`: library entry point
+- `FiveGLean/`: formalization modules
+- `Main.lean`: demo executable
+
+## Contributing
+
+All repository content is written in English. See [CLAUDE.md](CLAUDE.md) for the project rules.
