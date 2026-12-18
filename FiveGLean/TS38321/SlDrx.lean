@@ -1,0 +1,369 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38321.SlCommon
+
+/-!
+# TS 38.321 clause 5.28: sidelink discontinuous reception (SL DRX)
+
+In plain words: a UE that receives on the sidelink may sleep between cycles. Per
+destination (a pair of Source and Destination Layer-2 IDs for unicast, a Destination
+Layer-2 ID for groupcast and broadcast) the UE runs a cycle: at the start of each cycle
+the on-duration timer runs; an SCI that announces a new transmission starts the
+inactivity timer; after a transmission the HARQ round-trip timer of the Sidelink process
+runs (the UE may sleep) and, if the TB was not decoded, the retransmission timer runs
+afterwards (the UE listens). The UE is in SL Active time while a timer runs or one of
+the other conditions of 5.28.2 holds. The transmitting UE knows the Active time of the
+destination from the same timers, which is why its resource (re)selection only picks
+resources inside it (5.22.1.1, 5.22.1.2).
+
+Timers count slots (one tick is one slot, `slotsPerMs` slots per millisecond); cycles
+are in milliseconds. One `SlDrxMachine` is one destination; a MAC entity with several
+destinations instantiates it once per destination. The start of the HARQ RTT timer depends
+on the PSFCH configuration and on what happens to the feedback: `slRttStart` gives the
+event after which it starts as a pure function of the case analysis of 5.28.2, and
+`slRttValue` the configured value used.
+
+The Uu DRX part of the sidelink (clause 5.7: `drx-HARQ-RTT-TimerSL`,
+`drx-RetransmissionTimerSL`) is in `uuSlRttStart` and `uuSlOnRttExpiry`.
+
+Theorems: `slActive_of_timers` (Active time while a timer runs), `slStartOffset_lt`,
+`slCycleStart_periodic`, `slSelectCycle_mem`, `slSelectCycle_le`, `slDrxCommand_stops`,
+`slRtt_expiry_retx`.
+-/
+
+namespace FiveGLean.TS38321
+
+open FiveGLean.Core FiveGLean.Spec
+
+/-! ## Cycle derivation (5.28.2) -/
+
+/-- Selection of the `sl-DRX-GC-BC-Cycle`: the candidate values are those mapped from the QoS
+profiles of the destination in `sl-DRX-GC-BC-PerQoS-List` and, if at least one QoS profile
+cannot be mapped, the value of `sl-DefaultDRX-GC-BC`. A single value is selected as it is,
+several values: the shortest. -/
+@[req "REQ-38321-5.28.2-001" "REQ-38321-5.28.2-002" "REQ-38321-5.28.2-003"]
+def slSelectCycle (mapped : List Nat) (dflt : Option Nat) (anyUnmapped : Bool) : Option Nat :=
+  (mapped ++ (if anyUnmapped then dflt.toList else [])).min?
+
+/-- Selection of the on-duration timer or of the inactivity timer of a groupcast destination: a
+single value as it is, several values: the longest. -/
+@[req "REQ-38321-5.28.2-004" "REQ-38321-5.28.2-005" "REQ-38321-5.28.2-006" "REQ-38321-5.28.2-007"]
+def slSelectTimer (mapped : List Nat) (dflt : Option Nat) (anyUnmapped : Bool) : Option Nat :=
+  (mapped ++ (if anyUnmapped then dflt.toList else [])).max?
+
+theorem slSelectCycle_mem (m : List Nat) (d : Option Nat) (u : Bool) (c : Nat)
+    (h : slSelectCycle m d u = some c) : c ∈ m ++ (if u then d.toList else []) :=
+  List.min?_mem h
+
+/-- The selected cycle is not longer than any candidate (the shortest). -/
+theorem slSelectCycle_le (m : List Nat) (d : Option Nat) (u : Bool) (c x : Nat)
+    (h : slSelectCycle m d u = some c) (hx : x ∈ m ++ (if u then d.toList else [])) : c ≤ x :=
+  (List.min?_eq_some_iff.mp h).2 x hx
+
+theorem slSelectTimer_ge (m : List Nat) (d : Option Nat) (u : Bool) (c x : Nat)
+    (h : slSelectTimer m d u = some c) (hx : x ∈ m ++ (if u then d.toList else [])) : x ≤ c :=
+  (List.max?_eq_some_iff.mp h).2 x hx
+
+/-- For groupcast, broadcast, the Direct Link Establishment Request of unicast and discovery
+reception: `sl-drx-StartOffset (ms) = Destination Layer-2 ID modulo sl-DRX-GC-BC-Cycle (ms)`. -/
+def slStartOffset (dstL2 cycle : Nat) : Nat := dstL2 % cycle
+
+/-- `sl-drx-SlotOffset (ms) = (Destination Layer-2 ID modulo slots per subframe) / (slots per
+subframe)`, returned as the numerator in slots (`< slotsPerSubframe`): the offset is
+`slotOffsetSlots / slotsPerSubframe` ms. -/
+def slSlotOffset (dstL2 slotsPerSubframe : Nat) : Nat := dstL2 % slotsPerSubframe
+
+theorem slStartOffset_lt (dst cycle : Nat) (h : 0 < cycle) : slStartOffset dst cycle < cycle :=
+  Nat.mod_lt _ h
+
+theorem slSlotOffset_lt (dst n : Nat) (h : 0 < n) : slSlotOffset dst n < n := Nat.mod_lt _ h
+
+/-- Start of an SL DRX cycle: `[(DFN x 10) + subframe number] modulo cycle = sl-drx-StartOffset`. -/
+@[req "REQ-38321-5.28.2-010" "REQ-38321-5.28.2-011"]
+def slCycleStart (cycle startOffset dfn sub : Nat) : Bool :=
+  decide ((dfn * 10 + sub) % cycle = startOffset)
+
+/-- The cycle start condition repeats every cycle. -/
+theorem slCycleStart_periodic (cycle off n : Nat) :
+    (decide ((n + cycle) % cycle = off) : Bool) = decide (n % cycle = off) := by simp
+
+/-! ## HARQ RTT timer (5.28.2) -/
+
+/-- Feedback situation of an SCI that indicates an SL transmission, in a pool with PSFCH. -/
+inductive SlRttCase where
+  /-- Unicast, feedback enabled, `sl-NumPSFCH-Occasions` configured: feedback transmitted in one
+  of the occasions. -/
+  | unicastOccasionsSent
+  /-- ... feedback not transmitted in all occasions. -/
+  | unicastOccasionsNotSent
+  /-- Unicast, feedback enabled, no occasions configured, feedback transmitted. -/
+  | unicastSent
+  /-- ... feedback not transmitted (UL/SL prioritization or SL LBT failure). -/
+  | unicastNotSent
+  /-- Groupcast positive-negative, occasions configured. -/
+  | groupPosNegOccasions
+  /-- Groupcast positive-negative, no occasions, transmitted / not transmitted. -/
+  | groupPosNegSent
+  | groupPosNegNotSent
+  /-- Groupcast negative-only: feedback transmitted, not transmitted (prioritization), or a
+  positive acknowledgement (nothing is transmitted). -/
+  | groupNegOnlySent
+  | groupNegOnlyNotSent
+  | groupNegOnlyPositive
+  /-- Feedback disabled and no retransmission resource scheduled in the SCI: with or without
+  `sl-NumPSFCH-Occasions`. -/
+  | disabledNoRetxOccasions
+  | disabledNoRetx
+  /-- Feedback disabled and retransmission resources scheduled in the SCI. -/
+  | disabledRetxScheduled
+  deriving Repr, DecidableEq
+
+/-- Where the HARQ RTT timer starts. -/
+inductive SlRttStart where
+  /-- The slot following the end of the PSSCH transmission. -/
+  | afterPssch
+  /-- The first slot after the end of the corresponding PSFCH transmission. -/
+  | afterPsfchTx
+  /-- The first slot after the end of the corresponding PSFCH resource (feedback not transmitted). -/
+  | afterPsfchResource
+  /-- The first slot after the end of the last PSFCH occasion. -/
+  | afterLastOccasion
+  deriving Repr, DecidableEq
+
+/-- The start of the `sl-drx-HARQ-RTT-Timer` for an SCI that indicates an SL transmission without a
+next retransmission resource indicated and with PSFCH configured; without PSFCH it starts after the
+PSSCH with a value of 0 slots (`slRttNoPsfch`). -/
+@[req "REQ-38321-5.28.2-019" "REQ-38321-5.28.2-020" "REQ-38321-5.28.2-021" "REQ-38321-5.28.2-022"
+  "REQ-38321-5.28.2-023" "REQ-38321-5.28.2-024" "REQ-38321-5.28.2-025" "REQ-38321-5.28.2-026"
+  "REQ-38321-5.28.2-027" "REQ-38321-5.28.2-028" "REQ-38321-5.28.2-029" "REQ-38321-5.28.2-030"
+  "REQ-38321-5.28.2-031"]
+def slRttStart : SlRttCase → SlRttStart
+  | .unicastOccasionsSent => .afterPsfchTx
+  | .unicastOccasionsNotSent => .afterLastOccasion
+  | .unicastSent => .afterPsfchTx
+  | .unicastNotSent => .afterPsfchResource
+  | .groupPosNegOccasions => .afterLastOccasion
+  | .groupPosNegSent => .afterPsfchTx
+  | .groupPosNegNotSent => .afterPsfchResource
+  | .groupNegOnlySent => .afterPsfchTx
+  | .groupNegOnlyNotSent => .afterPsfchResource
+  | .groupNegOnlyPositive => .afterPsfchResource
+  | .disabledNoRetxOccasions => .afterLastOccasion
+  | .disabledNoRetx => .afterPsfchResource
+  | .disabledRetxScheduled => .afterPssch
+
+/-- PSFCH not configured for the SL grant of the SCI: the timer is 0 slots and starts after the
+PSSCH. -/
+@[req "REQ-38321-5.28.2-017" "REQ-38321-5.28.2-018"]
+def slRttNoPsfch : Nat × SlRttStart := (0, .afterPssch)
+
+/-- Value of the `sl-drx-HARQ-RTT-Timer` in a pool with PSFCH: Timer1 when HARQ feedback is
+enabled, Timer2 when it is disabled; unicast and groupcast have their own values. -/
+@[req "REQ-38321-5.28.2-016"]
+def slRttValue (feedbackEnabled : Bool) (t1 t2 : Nat) : Nat := if feedbackEnabled then t1 else t2
+
+/-- When the SCI indicates the next retransmission resource, the timer is derived from its
+timing: the slots from the end of the current PSSCH to the retransmission resource. -/
+@[req "REQ-38321-5.28.2-015"]
+def slRttFromSci (retxSlot nowSlot : Nat) : Nat := retxSlot - nowSlot
+
+/-! ## The SL DRX machine of one destination -/
+
+abbrev SlDrxHarqId := Fin 16
+
+inductive SlDrxTimer where
+  | onDuration
+  /-- The delay `sl-drx-SlotOffset` before the on-duration timer starts. -/
+  | slotOffset
+  | inactivity
+  | rtt (h : SlDrxHarqId)
+  | retx (h : SlDrxHarqId)
+  deriving Repr, DecidableEq
+
+instance : Inhabited SlDrxTimer := ⟨.onDuration⟩
+
+instance : Enum SlDrxTimer where
+  all := [.onDuration, .slotOffset, .inactivity] ++ (List.finRange 16).map .rtt
+    ++ (List.finRange 16).map .retx
+  complete t := by
+    cases t <;> simp [List.mem_append, List.mem_map, List.mem_finRange]
+  nodup := by
+    set_option maxRecDepth 20000 in decide
+
+/-- Parameters of the SL DRX of a destination (timers in slots, cycle in ms). -/
+structure SlDrxConfig where
+  onDurationTicks : Nat
+  inactivityTicks : Nat
+  retxTicks : Nat
+  cycleMs : Nat
+  startOffset : Nat
+  /-- `sl-drx-SlotOffset` in slots. -/
+  slotOffsetTicks : Nat := 0
+  deriving Repr
+
+/-- The destinations of the machine: processes whose last data was not decoded or whose NACK was not
+transmitted due to UL/SL prioritization. -/
+structure SlDrxState where
+  pendingRetx : List SlDrxHarqId := []
+  deriving Repr
+
+inductive SlDrxInput where
+  /-- Beginning of a subframe. -/
+  | subframe (dfn sub : Nat)
+  /-- An SCI indicating a new SL transmission whose IDs match the intended source and destination
+  (unicast pair) or the destination (groupcast): the inactivity timer starts or restarts in the
+  first slot after the SCI reception. -/
+  | sciNewTx (idsMatch : Bool)
+  /-- An SCI that indicates an SL transmission for Sidelink process `h`: the RTT timer starts after
+  `delay` slots with the value `rtt` (so it expires `delay + rtt` slots from now); the
+  retransmission timer of the process is stopped. -/
+  | sciTx (h : SlDrxHarqId) (delay rtt : Nat)
+  /-- The data of process `h` was decoded (`ok`) or not; or the NACK was not transmitted because
+  of UL/SL prioritization. -/
+  | decoded (h : SlDrxHarqId) (ok : Bool)
+  | nackNotTransmitted (h : SlDrxHarqId)
+  /-- An SL DRX Command MAC CE for the pair of a unicast. -/
+  | drxCommand
+  deriving Repr
+
+inductive SlDrxOutput where
+  | onDurationStarted
+  deriving Repr, DecidableEq
+
+def slDrxHandle (c : SlDrxConfig) (_ : TCtx SlDrxTimer) (s : SlDrxState) :
+    TEvent SlDrxInput SlDrxTimer → SlDrxState × List (TimerCmd SlDrxTimer) × List SlDrxOutput
+  | .input (.subframe dfn sub) =>
+    if slCycleStart c.cycleMs c.startOffset dfn sub then
+      if c.slotOffsetTicks = 0 then (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
+      else (s, [.start .slotOffset c.slotOffsetTicks], [])
+    else (s, [], [])
+  | .input (.sciNewTx m) => (s, if m then [.start .inactivity c.inactivityTicks] else [], [])
+  | .input (.sciTx h delay rtt) => (s, [.start (.rtt h) (delay + rtt), .stop (.retx h)], [])
+  | .input (.decoded h ok) =>
+    ({ s with pendingRetx := if ok then s.pendingRetx.filter (· ≠ h)
+                              else if h ∈ s.pendingRetx then s.pendingRetx else h :: s.pendingRetx },
+      [], [])
+  | .input (.nackNotTransmitted h) =>
+    ({ s with pendingRetx := if h ∈ s.pendingRetx then s.pendingRetx else h :: s.pendingRetx }, [], [])
+  | .input .drxCommand => (s, [.stop .onDuration, .stop .inactivity], [])
+  | .expiry .slotOffset => (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
+  | .expiry (.rtt h) =>
+    (s, if h ∈ s.pendingRetx then [.start (.retx h) c.retxTicks] else [], [])
+  | .expiry _ => (s, [], [])
+
+/-- One destination's SL DRX as a timed machine. -/
+@[req "REQ-38321-5.28.1-001" "REQ-38321-5.28.2-008" "REQ-38321-5.28.2-009" "REQ-38321-5.28.2-010"
+  "REQ-38321-5.28.2-011" "REQ-38321-5.28.2-013" "REQ-38321-5.28.2-014"]
+def SlDrxMachine (c : SlDrxConfig) : TimedMachine SlDrxState SlDrxInput SlDrxOutput SlDrxTimer where
+  init := {}
+  handle := slDrxHandle c
+
+/-- When the RTT timer of a process expires and its data was not decoded (or its NACK was not
+transmitted), the retransmission timer starts. -/
+@[req "REQ-38321-5.28.2-009"]
+theorem slRtt_expiry_retx (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) (h : SlDrxHarqId)
+    (hp : h ∈ s.pendingRetx) :
+    (slDrxHandle c ctx s (.expiry (.rtt h))).2.1 = [.start (.retx h) c.retxTicks] := by
+  simp [slDrxHandle, hp]
+
+/-- An SL DRX Command MAC CE stops the on-duration and inactivity timers. -/
+theorem slDrxCommand_stops (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
+    (slDrxHandle c ctx s (.input .drxCommand)).2.1 = [.stop .onDuration, .stop .inactivity] := rfl
+
+/-- An SCI that indicates a new transmission for the destination starts the inactivity timer. -/
+theorem slSciNewTx_starts_inactivity (c : SlDrxConfig) (ctx : TCtx SlDrxTimer) (s : SlDrxState) :
+    (slDrxHandle c ctx s (.input (.sciNewTx true))).2.1 = [.start .inactivity c.inactivityTicks] := rfl
+
+/-! ## SL Active time (5.28.2, 5.28.3) -/
+
+/-- Conditions of the SL Active time that do not come from the timers of the machine. -/
+structure SlActiveFlags where
+  /-- Period of `sl-LatencyBoundCSI-Report` while the SL-CSI reporting MAC CE has not been received,
+  or the time between the SL-CSI request and the reception of the MAC CE. -/
+  csiPending : Bool := false
+  /-- Slot(s) associated with the announced periodic transmission(s) by the UE transmitting SL-SCH
+  data. -/
+  announcedPeriodic : Bool := false
+  /-- Between the Direct Link Establishment Request (or ProSe Direct Link Establishment Request)
+  and the `RRCReconfigurationSidelink` with the initial DRX configuration or the abort of the
+  link establishment. -/
+  linkEstablishment : Bool := false
+  /-- Between the `RRCReconfigurationSidelink` with the initial DRX configuration and the
+  `RRCReconfigurationCompleteSidelink` or `RRCReconfigurationFailureSidelink`. -/
+  reconfigurationPending : Bool := false
+  deriving Repr
+
+def anySlRetx (ts : Timers SlDrxTimer) : Bool :=
+  (List.finRange 16).any fun h => ts.isRunning (.retx h)
+
+/-- The SL DRX is in Active time: the on-duration or inactivity timer runs, or a retransmission timer
+runs, or one of the other conditions of 5.28.2 holds. -/
+def slActiveTime (ts : Timers SlDrxTimer) (f : SlActiveFlags) : Bool :=
+  ts.isRunning .onDuration || ts.isRunning .inactivity || anySlRetx ts || f.csiPending
+    || f.announcedPeriodic || f.linkEstablishment || f.reconfigurationPending
+
+/-- The SL DRX is in Active time whenever the on-duration, inactivity or a retransmission timer
+runs. -/
+theorem slActive_of_timers (ts : Timers SlDrxTimer) (f : SlActiveFlags) :
+    (ts.isRunning .onDuration = true ∨ ts.isRunning .inactivity = true ∨ anySlRetx ts = true) →
+      slActiveTime ts f = true := by
+  intro h
+  unfold slActiveTime
+  rcases h with h | h | h <;> simp [h]
+
+theorem slActive_retx (ts : Timers SlDrxTimer) (f : SlActiveFlags) (h : SlDrxHarqId)
+    (hr : ts.isRunning (.retx h) = true) : slActiveTime ts f = true := by
+  apply slActive_of_timers
+  right; right
+  unfold anySlRetx
+  simp only [List.any_eq_true]
+  exact ⟨h, List.mem_finRange h, hr⟩
+
+/-- Without a running timer and without the other conditions the destination is not in Active time. -/
+theorem slActive_idle (ts : Timers SlDrxTimer) (h1 : ts.isRunning .onDuration = false)
+    (h2 : ts.isRunning .inactivity = false) (h3 : anySlRetx ts = false) :
+    slActiveTime ts {} = false := by
+  simp [slActiveTime, h1, h2, h3]
+
+/-- The UE transmitting SL-SCH data determines the destination's Active time from the timers that run
+or will run at the receiving UE (`future`): its resources are chosen in it. A resource for a
+retransmission may be assumed in Active time if the initial transmission starts the retransmission
+timer at the receiver. -/
+@[req "REQ-38321-5.28.3-001" "REQ-38321-5.28.3-002"]
+def slTxActive (ts : Timers SlDrxTimer) (f : SlActiveFlags) (future : Bool) : Bool :=
+  slActiveTime ts f || future
+
+/-- The transmitting UE of a groupcast new transmission starts or restarts `sl-DRX-GC-InactivityTimer`
+for the Destination Layer-2 ID in the first slot after the SCI transmission. -/
+@[req "REQ-38321-5.28.3-003" "REQ-38321-5.28.3-004"]
+def slGroupcastTxInactivity (c : SlDrxConfig) (newTxGroupcast : Bool) : List (TimerCmd SlDrxTimer) :=
+  if newTxGroupcast then [.start .inactivity c.inactivityTicks] else []
+
+/-- Sidelink DRX and the UE procedure on the Dedicated SL-PRS resource pool are not applied at the same
+time. -/
+def slDrxApplicable (dedicatedPrsPool : Bool) : Bool := !dedicatedPrsPool
+
+/-! ## Uu DRX timers of the sidelink (clause 5.7) -/
+
+/-- Start of `drx-HARQ-RTT-TimerSL` for an SL transmission (configured sidelink grant or PDCCH):
+with a PUCCH resource: after the end of the PUCCH transmission carrying the SL HARQ feedback, or of
+the PUCCH resource when it is not transmitted; without: after the end of the PDCCH occasion (PDCCH
+case). In both cases `drx-RetransmissionTimerSL` of the process is stopped. -/
+inductive UuSlRttStart where
+  | afterPucchTx
+  | afterPucchResource
+  | afterPdcchOccasion
+  deriving Repr, DecidableEq
+
+def uuSlRttStart (pucchResourceConfigured pucchTransmitted : Bool) : UuSlRttStart :=
+  if pucchResourceConfigured then (if pucchTransmitted then .afterPucchTx else .afterPucchResource)
+  else .afterPdcchOccasion
+
+/-- On the expiry of `drx-HARQ-RTT-TimerSL`: the retransmission timer starts if a HARQ NACK was
+transmitted on PUCCH, or generated but not transmitted, or the PUCCH resource is not configured for
+the SL grant. -/
+def uuSlOnRttExpiry (nackTransmitted nackNotTransmitted pucchNotConfigured : Bool) : Bool :=
+  nackTransmitted || nackNotTransmitted || pucchNotConfigured
+
+end FiveGLean.TS38321
