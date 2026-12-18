@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24501.Msg.Dispatch
+import FiveGLean.TS24501.Msg.Views
 
 /-!
 # Tests of the 5GS NAS codecs on test vectors (GENERATED)
@@ -34,5 +35,13 @@ def check (spec : MsgSpec) (bs : List UInt8) : Bool :=
 #guard check pduSessionEstablishmentRequest [0x2e, 0x01, 0x01, 0xc1, 0xff, 0xff, 0x91, 0xa1, 0x28, 0x01, 0x00, 0x7b, 0x00, 0x07, 0x80, 0x00, 0x0a, 0x00, 0x00, 0x0d, 0x00]  -- PDU session establishment request
 #guard check pduSessionReleaseCommand [0x2e, 0x01, 0x01, 0xd3, 0x24]  -- PDU session release command
 #guard check pduSessionReleaseComplete [0x2e, 0x01, 0x01, 0xd4]  -- PDU session release complete
+
+-- Positional view of the first vector: the UE security capability IE is found by name.
+#guard match NasPdu.decode [0x7e, 0x00, 0x41, 0x79, 0x00, 0x0d, 0x01, 0x99, 0xf9, 0x07, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x10, 0x02, 0x2e, 0x04, 0xf0, 0xf0, 0xf0, 0xf0] with
+  | .ok (.plain s _ _ b) =>
+    (View.ofBody s b).get "UE security capability" == some (IEVal.octets [0xf0, 0xf0, 0xf0, 0xf0]) &&
+    (View.ofBody s b).get "5GMM capability" == none
+  | _ => false
 
 end FiveGLean.TS24501.Tests

@@ -200,4 +200,16 @@ theorem decode_encode (n : SNssai) : decode n.encode = some n := by
 
 end SNssai
 
+/-! ## Service-provider network name (9.12.1) -/
+
+/-- The SNN: a UTF-8 string without terminating null characters. Kept as octets;
+the predicate says the octets are valid UTF-8 and contain no null character. -/
+@[req "REQ-24501-9.12.1-001"]
+structure Snn where
+  octets : Bytes
+  deriving Repr, DecidableEq
+
+def Snn.WellFormed (s : Snn) : Prop :=
+  String.validateUTF8 (ByteArray.mk s.octets.toArray) = true ∧ ∀ b ∈ s.octets, b ≠ 0
+
 end FiveGLean.TS24501.IE

@@ -1,0 +1,1553 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38413/Iface",
+ "raw_files": [
+  "raw/38/38413/8.5.1.1.md",
+  "raw/38/38413/8.5.1.2.md",
+  "raw/38/38413/8.5.1.3.md",
+  "raw/38/38413/8.5.1.md",
+  "raw/38/38413/8.5.2.1.md",
+  "raw/38/38413/8.5.2.2.md",
+  "raw/38/38413/8.5.2.3.md",
+  "raw/38/38413/8.5.2.md",
+  "raw/38/38413/8.5.md",
+  "raw/38/38413/8.6.1.1.md",
+  "raw/38/38413/8.6.1.2.md",
+  "raw/38/38413/8.6.1.3.md",
+  "raw/38/38413/8.6.1.md",
+  "raw/38/38413/8.6.2.1.md",
+  "raw/38/38413/8.6.2.2.md",
+  "raw/38/38413/8.6.2.3.md",
+  "raw/38/38413/8.6.2.md",
+  "raw/38/38413/8.6.3.1.md",
+  "raw/38/38413/8.6.3.2.md",
+  "raw/38/38413/8.6.3.3.md",
+  "raw/38/38413/8.6.3.md",
+  "raw/38/38413/8.6.4.1.md",
+  "raw/38/38413/8.6.4.2.md",
+  "raw/38/38413/8.6.4.3.md",
+  "raw/38/38413/8.6.4.md",
+  "raw/38/38413/8.6.5.1.md",
+  "raw/38/38413/8.6.5.2.md",
+  "raw/38/38413/8.6.5.3.md",
+  "raw/38/38413/8.6.5.md",
+  "raw/38/38413/8.6.md",
+  "raw/38/38413/8.7.1.1.md",
+  "raw/38/38413/8.7.1.2.md",
+  "raw/38/38413/8.7.1.3.md",
+  "raw/38/38413/8.7.1.4.md",
+  "raw/38/38413/8.7.1.md",
+  "raw/38/38413/8.7.2.1.md",
+  "raw/38/38413/8.7.2.2.md",
+  "raw/38/38413/8.7.2.3.md",
+  "raw/38/38413/8.7.2.4.md",
+  "raw/38/38413/8.7.2.md",
+  "raw/38/38413/8.7.3.1.md",
+  "raw/38/38413/8.7.3.2.md",
+  "raw/38/38413/8.7.3.3.md",
+  "raw/38/38413/8.7.3.4.md",
+  "raw/38/38413/8.7.3.md",
+  "raw/38/38413/8.7.4.1.md",
+  "raw/38/38413/8.7.4.2.1.md",
+  "raw/38/38413/8.7.4.2.2.md",
+  "raw/38/38413/8.7.4.2.md",
+  "raw/38/38413/8.7.4.3.md",
+  "raw/38/38413/8.7.4.4.1.md",
+  "raw/38/38413/8.7.4.4.2.md",
+  "raw/38/38413/8.7.4.4.3.md",
+  "raw/38/38413/8.7.4.4.md",
+  "raw/38/38413/8.7.4.md",
+  "raw/38/38413/8.7.5.1.md",
+  "raw/38/38413/8.7.5.2.md",
+  "raw/38/38413/8.7.5.3.md",
+  "raw/38/38413/8.7.5.md",
+  "raw/38/38413/8.7.6.1.md",
+  "raw/38/38413/8.7.6.2.md",
+  "raw/38/38413/8.7.6.3.md",
+  "raw/38/38413/8.7.6.md",
+  "raw/38/38413/8.7.7.1.md",
+  "raw/38/38413/8.7.7.2.md",
+  "raw/38/38413/8.7.7.3.md",
+  "raw/38/38413/8.7.7.md",
+  "raw/38/38413/8.7.8.1.md",
+  "raw/38/38413/8.7.8.2.md",
+  "raw/38/38413/8.7.8.3.md",
+  "raw/38/38413/8.7.8.md",
+  "raw/38/38413/8.7.9.1.md",
+  "raw/38/38413/8.7.9.2.md",
+  "raw/38/38413/8.7.9.3.md",
+  "raw/38/38413/8.7.9.4.md",
+  "raw/38/38413/8.7.9.md",
+  "raw/38/38413/8.7.md",
+  "raw/38/38413/8.8.1.1.md",
+  "raw/38/38413/8.8.1.2.md",
+  "raw/38/38413/8.8.1.3.md",
+  "raw/38/38413/8.8.1.md",
+  "raw/38/38413/8.8.2.1.md",
+  "raw/38/38413/8.8.2.2.md",
+  "raw/38/38413/8.8.2.3.md",
+  "raw/38/38413/8.8.2.md",
+  "raw/38/38413/8.8.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38413-8.5.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-023",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-024",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.1.2-026",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.5.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.5.2.2-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.1.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-009",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-023",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-024",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-026",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-027",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-028",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.2-029",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.2.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.5.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.5.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.5.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.5.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.6.5.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-020",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-022",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.2-023",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.1.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.2-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.2.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.2-017",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.3.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.2.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.4.4.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.5.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.5.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.5.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.6.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.6.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.6.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.6.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.7.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.8.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.8.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.8.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.8.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.9.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.9.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.9.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.7.9.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.7.9.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.1.2-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.8.1.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.1.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-8.8.2.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-8.7.1.2-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.1.2.md",
+    "text": "The AMF shall include the *Backup AMF Name* IE, if available, in the *Served GUAMI List* IE in the NG SETUP RESPONSE message."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Amf.lean",
+    "declaration": "Amf.onSetupRequest",
+    "excerpt": "ie idServedGUAMIList .reject (guamiListVal cfg.servedGuamis)"
+   },
+   "explanation": "The AMF model cannot emit the Backup AMF Name: AmfCfg.servedGuamis is a List Guami and guamiVal builds items as [guami, none], so the optional name is never included even when available.",
+   "severity_rationale": "A shall on the wire in NG SETUP RESPONSE is never satisfiable."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-8.7.1.2-007"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.1.2.md",
+    "text": "If the *Extended Backup AMF Name* IE is included in the *Served GUAMI List* IE in the NG SETUP RESPONSE message, the NG-RAN node shall, if supported, consider the AMF as indicated by the *Extended Backup AMF Name* IE when performing AMF reselection"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.onSetupResponse",
+    "excerpt": "let backups := items.filterMap (comp? \u00b7 1)"
+   },
+   "explanation": "Only the Backup AMF Name component of the Served GUAMI item is stored; the Extended Backup AMF Name extension is never read at NG Setup (it is read only for AMF STATUS INDICATION via hasExt).",
+   "severity_rationale": "NG-RAN node ignores a received IE for AMF reselection."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-8.7.3.2-008"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.3.2.md",
+    "text": "initiate removal of the TNL association(s) indicated by AMF TNL endpoint(s) and NG-RAN node TNL endpoint(s) if the *TNL Association Transport Layer Address NG-RAN* IE is present"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.onAmfCfgUpdate",
+    "excerpt": "let toRemove := if cfg.supports idAMFTNLAssociationToRemoveList then addrs idAMFTNLAssociationToRemoveList else []"
+   },
+   "explanation": "addrs reads only component 0 (the AMF address); the NG-RAN node TNL address component is ignored, so when it is present all associations of the AMF endpoint are removed instead of only the indicated pair. Port-number wildcard rule is not modelled.",
+   "severity_rationale": "Wrong TNL associations may be torn down."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38413-8.5.1.2-026"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.5.1.2.md",
+    "text": "If the *LP-WUS Disable Indication* IE is included in the PAGING message, the NG-RAN node shall, if supported, store it and use it to disable LP-WUS as described in TS 38.300"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.onPaging",
+    "excerpt": "((st), (cfg.cells.filter (tais.contains \u00b7.tai)).map fun c => eff (.page c.id st.now used))"
+   },
+   "explanation": "The state is returned unchanged; the LP-WUS Disable Indication is only passed in the page effect and never stored.",
+   "severity_rationale": "Required storing is absent, affects later paging behaviour."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-8.7.7.2-002",
+    "REQ-38413-8.7.7.2-003",
+    "REQ-38413-8.7.7.2-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.7.2.md",
+    "text": "if the *AMF Traffic Load Reduction Indication* IE is included in the OVERLOAD START message, reduce the signalling traffic by the indicated percentage,"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.onOverloadStart",
+    "excerpt": "({ st with amfOverloaded := true, overloads := kept ++ [o] }, [eff (.overloadStarted o)])"
+   },
+   "explanation": "The Overload Action, load reduction and slice overload are only stored and reported; no decision to reject, permit or reduce traffic (the shall-actions) exists in the model.",
+   "severity_rationale": "Core shall behaviour of the procedure is not modelled (only recorded)."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-8.8.2.2-007"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.8.2.2.md",
+    "text": "If the *Reporting System* IE in the *Inter-system SON Information Request* IE is set to \"No Reporting\", the DOWNLINK RAN CONFIGURATION TRANSFER message shall be ignored."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.hasNoReporting",
+    "excerpt": "| .choice 2 .null => true"
+   },
+   "explanation": "The test matches any choice index 2 with a null value anywhere in the Inter-system SON Configuration Transfer value, not specifically Reporting System inside the Inter-system SON Information Request; it may ignore valid messages (Reply/Report) or miss the shape.",
+   "severity_rationale": "Affects a narrow SON message path."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-8.7.1.2-014",
+    "REQ-38413-8.7.1.2-015",
+    "REQ-38413-8.7.1.2-016",
+    "REQ-38413-8.7.2.2-010",
+    "REQ-38413-8.7.3.2-016",
+    "REQ-38413-8.7.3.2-017"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.1.2.md",
+    "text": "If the *NID* IE within the *NPN Support* IE is included within a *PLMN Support Item* IE in the NG SETUP RESPONSE message, the NG-RAN node shall consider that the AMF supports the SNPN identified by the *PLMN Identity* IE and the *NID* IE."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Views.lean",
+    "declaration": "plmnSupportOf",
+    "excerpt": "listOf fun it => comp? it 0 >>= octetsNat?"
+   },
+   "explanation": "SNPN support (PLMN Identity plus NID), Onboarding Support and per-TAC S-NSSAI/NID support are not modelled: PLMN support lists are reduced to PLMN numbers and slice lists are built empty, so NPN Support IEs have no effect in NG Setup, RAN/AMF Configuration Update.",
+   "severity_rationale": "SNPN identity and onboarding/slice support are dropped in several procedures."
+  },
+  {
+   "id": "F8",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-8.6.2.2-011"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.6.2.2.md",
+    "text": "The *UE Aggregate Maximum Bit Rate* IE should be sent to the NG-RAN node if the AMF has not sent it previously."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Amf.lean",
+    "declaration": "Amf.onDownlinkNas",
+    "excerpt": "let sendAmbr := d.ambr.isSome && !st.ambrSent.contains d.ran"
+   },
+   "explanation": "The text says it should be sent if not previously sent; it does not forbid sending again, yet the model never resends (e.g. an updated value).",
+   "severity_rationale": "Should-level, narrow."
+  },
+  {
+   "id": "F9",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-8.5.2.2-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.5.2.2.md",
+    "text": "If absent, the NG-RAN node shall perform multicast group paging of the MBS session in all paging occasions within at least one default paging cycle"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.onMulticastPaging",
+    "excerpt": "(.mcastPage st.now used ueLists.isEmpty)"
+   },
+   "explanation": "allOccasions is computed over all paging area items together; an item lacking a UE Paging List is not paged in all occasions when another item has one (assuming the list is per area item).",
+   "severity_rationale": "Possible ambiguity about the scope of absent."
+  },
+  {
+   "id": "F10",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-8.7.3.2-011",
+    "REQ-38413-8.7.1.2-011",
+    "REQ-38413-8.7.9.2-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.3.2.md",
+    "text": "and shall ignore the *AMF Name* IE if also included"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Gnb.lean",
+    "declaration": "Gnb.onAmfCfgUpdate",
+    "excerpt": "let name := match m.find? idAMFName with | some (.chars n) => some n | _ => st.amfName"
+   },
+   "explanation": "The AMF Name is stored/overwritten even when the Extended AMF Name is also present (clause text for AMF Name overwrite 8.7.3.2-009 is in tension: ambiguity).",
+   "severity_rationale": "Names are informational."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-8.7.1.2-022"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.1.2.md",
+    "text": "the receiving node shall, if supported, consider that the NG-RAN node only supports A-IoT radio, and ignores the not applicable IEs as specified in clause 9.2.6.1."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Amf.lean",
+    "declaration": "Amf.onSetupRequest",
+    "excerpt": "| none => (st, [eff (.procedureFailed .ngSetup)])"
+   },
+   "explanation": "For \"A-IoT only\" the AMF still requires a Supported TA List and evaluates PLMNs from it; no IE is ignored as not applicable.",
+   "severity_rationale": "Narrow A-IoT path; clause 9.2.6.1 is not in RAW (low confidence)."
+  },
+  {
+   "id": "F12",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-8.7.1.2-020",
+    "REQ-38413-8.7.2.2-015"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.7.1.2.md",
+    "text": "the AMF shall, if supported, store this information, consider that this transmitting NG-RAN node supports the WAB-gNB functionality"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Iface/Amf.lean",
+    "declaration": "Amf.ranInfoOf",
+    "excerpt": "additionalUli := (m.find? idAdditionalULI).or old.additionalUli"
+   },
+   "explanation": "Additional ULI is stored regardless of cfg.supports and the WAB-gNB consideration is not represented.",
+   "severity_rationale": "Narrow optional feature."
+  },
+  {
+   "id": "F13",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38413-8.6.2.2-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.6.2.2.md",
+    "text": "The NG-RAN node shall consider that roaming or access to CAG cells is only allowed if the *Allowed PNI-NPN List* IE is contained in the DOWNLINK NAS TRANSPORT message"
+   },
+   "lean_ref": null,
+   "explanation": "No code implements this restriction (waived in Waivers.md).",
+   "severity_rationale": "A shall on access restriction is not enforced."
+  },
+  {
+   "id": "F14",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38413-8.8.1.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/8.8.1.2.md",
+    "text": "If the *NR CGI* IE is included within the *Target RAN Node ID* IE, the AMF shall, if supported, ignore the *Global RAN Node ID* IE within the *Target RAN Node ID* IE, and use it to identify the target gNB"
+   },
+   "lean_ref": null,
+   "explanation": "No code implements this (waived); Amf.sonTarget forwards by the whole Target RAN Node ID.",
+   "severity_rationale": "Mis-routing of SON transfer when NR CGI is given."
+  }
+ ],
+ "summary": {
+  "requirements_total": 223,
+  "faithful": 199,
+  "divergent": 22,
+  "not_implemented": 2,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 8,
+   "low": 5
+  }
+ }
+}

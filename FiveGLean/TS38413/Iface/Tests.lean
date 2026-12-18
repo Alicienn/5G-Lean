@@ -1,0 +1,464 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38413.Iface.Machine
+
+/-!
+# Scenarios for the NG interface procedures (TS 38.413 clauses 8.5 to 8.8)
+
+The NG-RAN node and the AMF run together over a reliable link (`Machine.connect`):
+nominal operation, failures, abnormal conditions of the clauses and Time to Wait.
+-/
+
+namespace FiveGLean.TS38413.Iface.Tests
+
+open FiveGLean.Core FiveGLean.ASN1 FiveGLean.TS38413
+
+def gOuts (os : List (GnbOut ⊕ AmfOut)) : List GnbOut :=
+  os.filterMap fun | .inl o => some o | .inr _ => none
+def aOuts (os : List (GnbOut ⊕ AmfOut)) : List AmfOut :=
+  os.filterMap fun | .inl _ => none | .inr o => some o
+
+def cellA : Cell := ⟨10, ⟨1, 100⟩⟩
+def cellB : Cell := ⟨11, ⟨1, 101⟩⟩
+def cellC : Cell := ⟨12, ⟨1, 200⟩⟩
+def guami1 : Guami := ⟨1, 2, 3, 4⟩
+def guami2 : Guami := ⟨1, 2, 3, 5⟩
+
+def gcfg : GnbCfg := { cells := [cellA, cellB, cellC] }
+def acfg : AmfCfg :=
+  { plmns := [1], servedGuamis := [guami1], name := [65, 77, 70], plmnSupport := [1] }
+
+def setupReq : SetupReq :=
+  { ranNodeId := .choice 0 .null, name := some [71], tacs := [100, 101], plmns := [1] }
+
+def nas1 : Val := .octets [1, 2, 3]
+def nas2 : Val := .octets [4, 5]
+def uli : Val := .null
+
+def initUe : InitialUeParams := { nas := nas1, uli := uli, rrcCause := 3 }
+
+/-- Setup, then one UE: INITIAL UE MESSAGE, DOWNLINK NAS TRANSPORT. -/
+def setupSched : List NetIn := [.envA (.startSetup setupReq)] ++ settle 2
+
+def ueSched : List NetIn :=
+  setupSched ++ [.envA (.initialUe initUe), .deliverAB, .envB (.downlinkNas ⟨1, nas2, none, []⟩),
+    .deliverBA]
+
+/-! ### NG Setup -/
+
+#guard
+  let n := runNet gcfg acfg setupSched
+  n.a.phase == .up && n.b.phase == .up && n.a.amfName == some [65, 77, 70] &&
+    n.a.servedGuamis == [guami1] && n.a.plmnSupport == [1] && n.b.ran.tacs == [100, 101] &&
+    n.b.ran.plmns == [1] && n.b.ran.name == some [71]
+
+-- The setup is the first procedure: no UE message before it.
+#guard (runNetOut gcfg acfg [.envA (.initialUe initUe)]).2 == [.inl (.refused .initialUEMessage)]
+
+-- Unknown PLMN: rejected with a Time to Wait; the node waits before re-initiating.
+#guard
+  let ca := { acfg with plmns := [9], failWait := some 3 }
+  let n := runNet gcfg ca setupSched
+  n.a.phase == .down && n.a.waitSetup == 0 && n.b.phase == .down
+
+#guard
+  let ca := { acfg with plmns := [1], accept := false, failWait := some 3 }
+  let n := runNet gcfg ca setupSched
+  n.a.phase == .down && n.a.waitSetup == 10 &&
+    (runNetOut gcfg ca (setupSched ++ [.envA (.startSetup setupReq)])).2.getLast? ==
+      some (.inl (.refused .ngSetup))
+
+#guard
+  let ca := { acfg with accept := false, failWait := some 3 }
+  let n := runNet gcfg ca (setupSched ++ (List.replicate 10 (.envA .tick)))
+  n.a.waitSetup == 0
+
+-- None of the RATs supported.
+#guard
+  let ca := { acfg with ratSupported := fun r => r == 1 }
+  (runNet gcfg ca setupSched).a.phase == .down
+
+-- A response without a pending request is a local error.
+#guard (Gnb.onMsg gcfg {} (Amf.setupFailureMsg (.misc 5) none)).2 == [.inr (.localError .ngSetup)]
+
+/-! ### NAS transport -/
+
+#guard
+  let n := runNet gcfg acfg ueSched
+  n.a.conns == [⟨some 1, some 1⟩] && n.b.conns == [⟨some 1, some 1⟩] &&
+    n.a.ues.length == 1
+
+#guard
+  let r := runNetOut gcfg acfg ueSched
+  (aOuts r.2).any (fun | .deliverNas 1 1 v => v == nas1 | _ => false) &&
+  (gOuts r.2).any (fun | .deliverNas 1 v => v == nas2 | _ => false)
+
+-- Uplink NAS after the connection is established; a refusal before the first returned message.
+#guard
+  let r := runNetOut gcfg acfg (ueSched ++ [.envA (.uplinkNas 1 nas1 uli), .deliverAB])
+  (aOuts r.2).any (fun | .deliverNas 1 1 _ => true | _ => false)
+
+#guard
+  (runNetOut gcfg acfg (setupSched ++ [.envA (.initialUe initUe), .envA (.uplinkNas 1 nas1 uli)])).2.getLast?
+    == some (.inl (.refused .uplinkNASTransport))
+
+-- NAS non delivery.
+#guard
+  let r := runNetOut gcfg acfg (ueSched ++
+    [.envA (.nasNotDelivered 1 nas2 (.radioNetwork causeXnHandoverTriggered)), .deliverAB])
+  (aOuts r.2).any (fun | .nasNonDelivered 1 1 _ c => c == .radioNetwork 33 | _ => false)
+
+-- UE context request triggers the Initial Context Setup; rerouted flag.
+#guard
+  let p := { initUe with extra := [ie idUEContextRequest .ignore (.enum 0)] }
+  let r := runNetOut gcfg acfg (setupSched ++ [.envA (.initialUe p), .deliverAB])
+  (aOuts r.2).any (fun | .triggerInitialContextSetup 1 1 => true | _ => false)
+
+-- Expected 5G-S-TMSI missing: the procedure fails and no connection is created.
+#guard
+  let ca := { acfg with tmsiExpected := fun _ => true }
+  let n := runNet gcfg ca (setupSched ++ [.envA (.initialUe initUe), .deliverAB])
+  n.b.conns == []
+
+-- 5G-S-TMSI, GUAMI and requested NSSAI from the radio interface are included.
+#guard
+  let p := { initUe with tmsi := some (.int 7), guami := some (guamiVal guami1),
+                          requestedNssai := some (.int 9) }
+  let m := Gnb.initialUeMsg 5 p
+  m.has idFiveGSTMSI && m.has idGUAMI && m.has idRequestedNSSAI && !m.has idGUAMIType
+
+-- Partially Allowed NSSAI overlapping the Allowed NSSAI: the procedure fails.
+def sn (n : Nat) : SNssai := ⟨n, none⟩
+#guard
+  let m := mkMsg .initialUEMessage .initiating
+    [ranIdIE 1, ie idNASPDU .reject nas1, ie idAllowedNSSAI .reject (nssaiListVal [sn 1, sn 2]),
+     ie idPartiallyAllowedNSSAI .ignore (nssaiListVal [sn 2])]
+  nssaiViolation m &&
+    (Amf.onInitialUe acfg { phase := .up } m).2 == [.inr (.procedureFailed .initialUEMessage)]
+
+#guard !nssaiViolation (mkMsg .initialUEMessage .initiating
+    [ie idAllowedNSSAI .reject (nssaiListVal [sn 1]),
+     ie idPartiallyAllowedNSSAI .ignore (nssaiListVal [sn 2])])
+
+#guard nssaiViolation (mkMsg .initialUEMessage .initiating
+    [ie idAllowedNSSAI .reject (nssaiListVal ((List.range 5).map sn)),
+     ie idPartiallyAllowedNSSAI .ignore (nssaiListVal ((List.range 4).map (sn ∘ (· + 10))))])
+
+-- Downlink NAS with a Mobility Restriction List: overwritten, the later one wins.
+#guard
+  let st := (runNet gcfg acfg ueSched).a
+  let m1 := mkMsg .downlinkNASTransport .initiating
+    [amfIdIE 1, ranIdIE 1, ie idNASPDU .reject nas2, ie idMobilityRestrictionList .ignore (.int 1)]
+  let m2 := mkMsg .downlinkNASTransport .initiating
+    [amfIdIE 1, ranIdIE 1, ie idNASPDU .reject nas2, ie idMobilityRestrictionList .ignore (.int 2)]
+  let st1 := (Gnb.onDlNas gcfg st m1).1
+  let st2 := (Gnb.onDlNas gcfg st1 m2).1
+  ((st1.ues.lookup 1).bind (·.mrl)) == some (.int 1) && ((st2.ues.lookup 1).bind (·.mrl)) == some (.int 2)
+
+-- Downlink NAS with an unknown RAN UE NGAP ID: Error Indication "unknown local UE NGAP ID".
+#guard
+  let st := (runNet gcfg acfg ueSched).a
+  let m := mkMsg .downlinkNASTransport .initiating [amfIdIE 1, ranIdIE 77, ie idNASPDU .reject nas2]
+  match (Gnb.onDlNas gcfg st m).2 with
+  | [.inl e] => e.ep == .errorIndication && e.amfUeId == some 1 && e.ranUeId == some 77 &&
+      (e.find? idCause).bind causeOf == some (.radioNetwork 14)
+  | _ => false
+
+-- Downlink NAS with a wrong remote ID: "inconsistent remote UE NGAP ID".
+#guard
+  let st := (runNet gcfg acfg ueSched).a
+  let m := mkMsg .downlinkNASTransport .initiating [amfIdIE 9, ranIdIE 1, ie idNASPDU .reject nas2]
+  match (Gnb.onDlNas gcfg st m).2 with
+  | [.inl e] => (e.find? idCause).bind causeOf == some (.radioNetwork 15)
+  | _ => false
+
+-- UE capability request: the indication is triggered once the information is retrieved.
+#guard
+  let st := (runNet gcfg acfg ueSched).a
+  let m := mkMsg .downlinkNASTransport .initiating
+    [amfIdIE 1, ranIdIE 1, ie idNASPDU .reject nas2, ie idUECapabilityInfoRequest .ignore (.enum 0)]
+  let st1 := (Gnb.onDlNas gcfg st m).1
+  (Gnb.onUeCapRetrieved st1 1).2 == [.inr (.triggerUeCapInfo 1)] &&
+    (Gnb.onUeCapRetrieved (Gnb.onUeCapRetrieved st1 1).1 1).2 == []
+
+-- UE-AMBR only when not sent before.
+#guard
+  let st := (runNet gcfg acfg ueSched).b
+  let d : DlNas := ⟨1, nas2, some (.int 5), []⟩
+  let (st1, o1) := Amf.onDownlinkNas st d
+  let (_, o2) := Amf.onDownlinkNas st1 d
+  match o1, o2 with
+  | [.inl a], [.inl b] => a.has idUEAggregateMaximumBitRate && !b.has idUEAggregateMaximumBitRate
+  | _, _ => false
+
+-- Downlink NAS toward a UE without connection: the AMF allocates an AMF UE NGAP ID.
+#guard
+  let st := (runNet gcfg acfg setupSched).b
+  match Amf.onDownlinkNas st ⟨7, nas2, none, []⟩ with
+  | (st1, [.inl m]) => m.amfUeId == some 1 && m.ranUeId == some 7 && st1.conns == [⟨some 1, some 7⟩]
+  | _ => false
+
+-- Reroute NAS request.
+#guard
+  let sched := setupSched ++ [.envA (.initialUe initUe), .deliverAB,
+    .envB (.rerouteNas 1 (some 1) (.octets [9]) (.bits [true]) (some [sn 1]) none none), .deliverBA]
+  let r := runNetOut gcfg acfg sched
+  (gOuts r.2).any (fun | .reroute _ m => m.ep == .initialUEMessage && m.has idAMFSetID && m.has idAllowedNSSAI
+                         | _ => false)
+
+/-! ### Paging -/
+
+#guard
+  let sched := setupSched ++ [.envB (.page (.int 1) [⟨1, 100⟩, ⟨1, 200⟩]
+    [ie idPagingDRX .ignore (.enum 1)]), .deliverBA]
+  let r := runNetOut gcfg acfg sched
+  (gOuts r.2).filterMap (fun | .page c _ _ => some c | _ => none) == [10, 12]
+
+#guard
+  let sched := setupSched ++ [.envB (.page (.int 1) [⟨1, 100⟩] []), .deliverBA]
+  ((gOuts (runNetOut gcfg acfg sched).2).filter (fun | .page .. => true | _ => false)).length == 1
+
+-- CE-mode-B Restricted not used when Enhanced Coverage Restriction is "restricted".
+#guard
+  let m := Amf.pagingMsg (.int 1) [⟨1, 100⟩]
+    [ie idEnhancedCoverageRestriction .ignore (.enum 0), ie idCEmodeBrestricted .ignore (.enum 0)]
+  match (Gnb.onPaging gcfg { phase := .up } m).2 with
+  | [.inr (.page _ _ used)] => !(used.any (·.id == idCEmodeBrestricted))
+  | _ => false
+
+-- Unsupported optional IEs are not used.
+#guard
+  let c := { gcfg with supports := fun i => i != idPagingPriority }
+  let m := Amf.pagingMsg (.int 1) [⟨1, 100⟩] [ie idPagingPriority .ignore (.enum 0)]
+  match (Gnb.onPaging c { phase := .up } m).2 with
+  | [.inr (.page _ _ used)] => !(used.any (·.id == idPagingPriority))
+  | _ => false
+
+-- Paging before NG Setup: logical error.
+#guard
+  match (Gnb.onMsg gcfg {} (Amf.pagingMsg (.int 1) [⟨1, 100⟩] [])).2 with
+  | [.inl e] => e.ep == .errorIndication
+  | _ => false
+
+-- Multicast group paging: all occasions when no UE paging list.
+#guard
+  let m := mkMsg .multicastGroupPaging .initiating
+    [ie idMBSSessionID .ignore (.octets [1]),
+     ie idMulticastGroupPagingAreaList .ignore (.seqOf [mkSeq [some .null, none, none]])]
+  match (Gnb.onMulticastPaging gcfg { phase := .up } m).2 with
+  | [.inr (.mcastPage _ _ all)] => all
+  | _ => false
+
+/-! ### RAN and AMF Configuration Update -/
+
+#guard
+  let u : RanCfgUpdate := { tacs := some [300], plmns := [1], name := some [72] }
+  let n := runNet gcfg acfg (setupSched ++ [.envA (.ranConfigUpdate u)] ++ settle 2)
+  n.b.ran.tacs == [300] && n.b.ran.name == some [72] && n.b.ran.pagingDrx == some 0 &&
+    n.a.ranCfgPending == none
+
+-- No change when an IE is absent.
+#guard
+  let u : RanCfgUpdate := { name := some [72] }
+  let n := runNet gcfg acfg (setupSched ++ [.envA (.ranConfigUpdate u)] ++ settle 2)
+  n.b.ran.tacs == [100, 101]
+
+-- AMF refuses the update with a Time to Wait.
+#guard
+  let ca := { acfg with ranUpdateVerdict := fun _ => some (.misc 5, some 2) }
+  let u : RanCfgUpdate := { name := some [72] }
+  let n := runNet gcfg ca (setupSched ++ [.envA (.ranConfigUpdate u)] ++ settle 2)
+  n.a.waitRanCfg == 5 && n.a.ranCfgPending == none
+
+-- No outcome: only an identical update can be re-initiated.
+#guard
+  let u : RanCfgUpdate := { name := some [72] }
+  let r := runNetOut gcfg acfg (setupSched ++ [.envA (.ranConfigUpdate u), .envA (.ranConfigUpdate u),
+    .envA (.ranConfigUpdate { name := some [73] })])
+  (gOuts r.2).getLast? == some (.refused .ranConfigurationUpdate) &&
+    ((gOuts r.2).filter (fun | .refused _ => true | _ => false)).length == 1
+
+#guard
+  let add : List TnlAddr := [[true, false], [false]]
+  let rm : List TnlAddr := [[true]]
+  let u : AmfCfgUpdate := { guamis := some [guami1, guami2], name := some [66], tnlToAdd := add, tnlToRemove := rm }
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
+  n.a.servedGuamis == [guami1, guami2] && n.a.amfName == some [66] &&
+    n.a.tnl == [[true, false], [false]] && n.b.cfgPending == none
+
+-- A failed TNL association is reported; the update is acknowledged.
+#guard
+  let cg := { gcfg with tnlEstablish := fun a => if a == [false] then some (.transport 0) else none }
+  let u : AmfCfgUpdate := { tnlToAdd := [[true, false], [false]] }
+  let r := runNetOut cg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
+  let n := (runNet cg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2))
+  n.a.tnl == [[true, false]] && n.b.cfgPending == none &&
+    (gOuts r.2).any (fun | .establishTnl [false] => true | _ => false)
+
+-- The NG-RAN node cannot accept the update: failure with a Time to Wait; AMF waits.
+#guard
+  let cg := { gcfg with amfUpdateVerdict := fun _ => some (.misc 5, some 1) }
+  let u : AmfCfgUpdate := { name := some [66] }
+  let n := runNet cg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
+  n.b.waitCfg == 2 && n.a.amfName == some [65, 77, 70] &&
+    (runNetOut cg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2 ++
+      [.envB (.startCfgUpdate u)])).2.getLast? == some (.inr (.refused .amfConfigurationUpdate))
+
+-- AMF Configuration Update without outcome: re-initiated with identical content.
+#guard
+  let u : AmfCfgUpdate := { name := some [66] }
+  let r := runNetOut gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u), .envB .retryCfgUpdate])
+  (aOuts r.2).getLast? != some (.refused .amfConfigurationUpdate)
+
+#guard
+  let u : AmfCfgUpdate := { name := some [66] }
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u), .envB .retryCfgUpdate])
+  n.ba.length == 2 && n.ba.head? == n.ba.getLast?
+
+/-! ### NG Reset -/
+
+-- The AMF resets one UE association (by AMF UE NGAP ID): the node releases it and acknowledges.
+#guard
+  let sched := ueSched ++ [.envB (.startReset (.misc 5) (.part [(some 1, none), (none, none), (some 9, some 8)])),
+    .deliverBA, .deliverAB]
+  let n := runNet gcfg acfg sched
+  n.a.conns == [] && n.b.conns == [] && n.b.resetPending == 0 && n.a.ues == []
+
+-- Reset all.
+#guard
+  let n := runNet gcfg acfg (ueSched ++ [.envA (.startReset (.misc 5) .all), .deliverAB, .deliverBA])
+  n.a.conns == [] && n.b.conns == [] && n.a.resetPending == 0 && n.a.phase == .up
+
+-- The acknowledgement lists the items in the order received, including unknown connections.
+#guard
+  let items : List ConnItem := [(some 9, some 8), (some 1, none), (none, none), (none, some 4)]
+  match (Gnb.onReset gcfg (runNet gcfg acfg ueSched).a (resetMsg (.misc 5) (.part items))).2.getLast? with
+  | some (.inl m) =>
+    ((m.find? idUEAssociatedLogicalNGConnectionList).bind elems?).map (·.map resetItemOf) ==
+      some [(some 9, some 8), (some 1, none), (none, some 4)]
+  | _ => false
+
+-- Empty items returned when configured.
+#guard
+  let c := { gcfg with echoEmpty := true }
+  match (Gnb.onReset c {phase := .up} (resetMsg (.misc 5) (.part [(none, none)]))).2.getLast? with
+  | some (.inl m) => ((m.find? idUEAssociatedLogicalNGConnectionList).bind elems?).map (·.length) == some 1
+  | _ => false
+
+-- NG Reset crossing: both nodes reset; each answers the other's.
+#guard
+  let sched := ueSched ++ [.envA (.startReset (.misc 5) .all), .envB (.startReset (.misc 5) .all)] ++
+    settle 3
+  let n := runNet gcfg acfg sched
+  n.a.resetPending == 0 && n.b.resetPending == 0 && n.a.conns == [] && n.b.conns == []
+
+/-! ### Error Indication -/
+
+#guard
+  (EiContent.toMsg {}).isNone &&
+  (EiContent.toMsg { cause := some (.misc 5) }).isSome &&
+  (EiContent.toMsg { diag := some { procedureCode := some 1 } }).isSome
+
+#guard
+  match (EiContent.toMsg { ids := some (3, 4), cause := some (.radioNetwork 14), tmsi := some (.int 1) }) with
+  | some m => m.amfUeId == some 3 && m.ranUeId == some 4 && m.has idFiveGSTMSI
+  | none => false
+
+#guard
+  let r := runNetOut gcfg acfg (setupSched ++ [.envA (.reportError (some (3, 4)) (some (.protocol .semanticError)) none),
+    .deliverAB])
+  (aOuts r.2).any (fun | .errorIndicationRx (some 3) (some 4) _ (some (.protocol .semanticError)) _ => true | _ => false)
+
+-- Error Indication in the NG-RAN node with the 5G-S-TMSI identifies the UE by it.
+#guard
+  let m := (EiContent.toMsg { cause := some (.misc 5), tmsi := some (.int 1) }).get!
+  (eiOf m).map (·.ueRef) == some (.byTmsi (.int 1))
+
+-- Invalid report (neither cause nor diagnostics): nothing is sent.
+#guard (runNet gcfg acfg (setupSched ++ [.envA (.reportError none none none)])).ab == []
+
+/-! ### AMF Status Indication, Overload -/
+
+def unav : List Unavail := [⟨guami1, true, some (.chars [66]), false⟩, ⟨guami2, false, none, false⟩]
+
+#guard
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.statusIndication unav)] ++ settle 1)
+  n.a.unavailable == [guami1, guami2]
+
+#guard
+  let r := runNetOut gcfg acfg (setupSched ++ [.envB (.statusIndication unav)] ++ settle 1)
+  (gOuts r.2).any (fun | .amfReselect is => is.length == 2 && is.head?.map (·.timer) == some true | _ => false)
+
+def ovl (a : Nat) (gs : List Guami) : List NgIE :=
+  [ie idAMFOverloadResponse .reject (.choice 0 (.enum a)),
+   ie idAMFTrafficLoadReductionIndication .ignore (.int 50)] ++
+  (if gs.isEmpty then [] else [ie idGUAMIList .ignore (guamiListVal gs)])
+
+#guard
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.overloadStart (ovl 1 []))] ++ settle 1)
+  n.a.amfOverloaded && n.a.overloads.length == 1 && (n.a.overloads.head?.bind (·.action)) == some 1
+
+-- A further OVERLOAD START replaces the ongoing action.
+#guard
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.overloadStart (ovl 1 [])),
+    .envB (.overloadStart (ovl 2 []))] ++ settle 2)
+  n.a.overloads.length == 1 && (n.a.overloads.head?.bind (·.action)) == some 2
+
+-- Per GUAMI actions and stop of one GUAMI; an unknown GUAMI is ignored.
+#guard
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.overloadStart (ovl 1 [guami1, guami2]))] ++ settle 1 ++
+    [.envB (.overloadStop (some [guami1, ⟨9, 9, 9, 9⟩]))] ++ settle 1)
+  n.a.amfOverloaded && (n.a.overloads.map (·.guamis)) == [[guami2]]
+
+#guard
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.overloadStart (ovl 1 [])), .envB (.overloadStop none)] ++
+    settle 2)
+  !n.a.amfOverloaded && n.a.overloads == []
+
+-- NG Setup clears the overload state.
+#guard
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.overloadStart (ovl 1 []))] ++ settle 1 ++
+    [.envA .tnlUp, .envB .tnlUp] ++ setupSched)
+  !n.a.amfOverloaded
+
+/-! ### NG Removal -/
+
+#guard
+  let sched := setupSched ++ [.envA (.startRemoval (.choice 0 .null))] ++ settle 2
+  let n := runNet gcfg acfg sched
+  n.a.phase == .down && n.b.phase == .down && n.a.amfName == none && !n.a.removalPending
+
+#guard
+  let ca := { acfg with removalRefusal := some (.misc 5) }
+  let n := runNet gcfg ca (setupSched ++ [.envA (.startRemoval (.choice 0 .null))] ++ settle 2)
+  n.a.phase == .up && !n.a.removalPending && n.b.phase == .up
+
+/-! ### Configuration transfer -/
+
+#guard
+  let son := ie idSONConfigurationTransferUL .ignore (mkSeq [some (.choice 0 .null), none, none])
+  let r := runNetOut gcfg acfg (setupSched ++ [.envA (.uplinkSon [son]), .deliverAB])
+  (aOuts r.2).any (fun | .forwardSon _ m => m.ep == .downlinkRANConfigurationTransfer && m.has idSONConfigurationTransferDL
+                         | _ => false)
+
+#guard
+  let son := ie idSONConfigurationTransferDL .ignore (.int 1)
+  let r := runNetOut { gcfg with ipsecStar := true } acfg (setupSched ++ [.envB (.downlinkSon [son]), .deliverBA])
+  (gOuts r.2).any (fun | .sonTransfer _ true => true | _ => false)
+
+-- Inter-system SON information with "No Reporting": the message is ignored.
+#guard
+  let v := mkSeq [some (.enum 0), some (.choice 1 (.choice 1 (mkSeq [some (.choice 2 .null)])))]
+  let r := runNetOut gcfg acfg (setupSched ++ [.envB (.downlinkSon [ie idIntersystemSONConfigurationTransferDL .ignore v]),
+    .deliverBA])
+  ((gOuts r.2).filter (fun | .sonTransfer .. => true | _ => false)) == []
+
+/-! ### AMF-initiated procedures before NG Setup -/
+
+#guard
+  match (Gnb.onMsg gcfg {} (mkMsg .overloadStart .initiating (ovl 1 []))).2 with
+  | [.inl e] => e.ep == .errorIndication && (e.find? idCause).bind causeOf == some (.protocol .messageNotCompatibleWithReceiverState)
+  | _ => false
+
+end FiveGLean.TS38413.Iface.Tests
