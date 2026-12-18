@@ -1,0 +1,315 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/IE/Mm3A.lean, FiveGLean/TS24501/IE/Mm3B.lean",
+ "raw_files": [
+  "raw/9.11.3.68.md",
+  "raw/9.11.3.69.md",
+  "raw/9.11.3.70.md",
+  "raw/9.11.3.72.md",
+  "raw/9.11.3.73.md",
+  "raw/9.11.3.74.md",
+  "raw/9.11.3.75.md",
+  "raw/9.11.3.77.md",
+  "raw/9.11.3.80.md",
+  "raw/9.11.3.81.md",
+  "raw/9.11.3.82.md",
+  "raw/9.11.3.83.md",
+  "raw/9.11.3.84.md",
+  "raw/9.11.3.85.md",
+  "raw/9.11.3.86.md",
+  "raw/9.11.3.87.md",
+  "raw/9.11.3.88.md",
+  "raw/9.11.3.89.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-9.11.3.68-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.69-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.70-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.70-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.72-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.73-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.73-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.74-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.75-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.75-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.75-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.75-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.75-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.77-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.77-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.77-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.80-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.80-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.81-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.83-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.83-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.83-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.85-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.85-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.85-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.86-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.3.75-005"
+   ],
+   "spec_quote": {
+    "file": "raw/9.11.3.75.md",
+    "text": "then the sender shall set the SD value (octets x+2 to x+4) to \"no SD value associated with the SST\"."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm3A.lean",
+    "declaration": "Mm3.ExtendedRejectedNssai.noSd",
+    "excerpt": "def noSd : SD := (0xFF, 0xFF, 0xFF)"
+   },
+   "explanation": "noSd is an unused constant: neither RejectedSnssai.encode nor WellFormed requires SD = noSd when a mapped HPLMN SST/SD is sent for an SST without a valid SD, so the shall is not enforced. The value 0xFFFFFF is also not stated anywhere in RAW.",
+   "severity_rationale": "A sender conforming to the model may put an arbitrary SD in an S-NSSAI with mapped values, which is a wire-level shall."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.3.75-002"
+   ],
+   "spec_quote": {
+    "file": "raw/9.11.3.75.md",
+    "text": "the UE shall store the first 8 rejected S-NSSAIs and ignore the remaining octets of the information element."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm3A.lean",
+    "declaration": "Mm3.ExtendedRejectedNssai.decode",
+    "excerpt": "else parseMany PartialRejectedList.decode bs.length bs"
+   },
+   "explanation": "decode parses every octet of the IE into partial lists and fails the whole IE if any later octets are malformed or use a reserved type of list; the spec says octets after the first 8 rejected S-NSSAIs are ignored. Only `stored` truncates, after a full successful parse.",
+   "severity_rationale": "Only affects IEs with more than 8 rejected S-NSSAIs whose trailing octets are invalid."
+  },
+  {
+   "id": "F3",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.3.77-002"
+   ],
+   "spec_quote": {
+    "file": "raw/9.11.3.77.md",
+    "text": "Spare and shall be coded as zero."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm3A.lean",
+    "declaration": "Mm3.PagingRestriction.encode",
+    "excerpt": "octet p.type.toBits :: (if p.type.hasPsi then [p.psi0to7, p.psi8to15] else [])"
+   },
+   "explanation": "PSI(0) (bit 1 of octet 4) is emitted as stored in psi0to7; zero is only a WellFormed hypothesis of the round-trip theorem, so encode can produce a set spare bit.",
+   "severity_rationale": "Spare bit only; the model's own WellFormed predicate states the rule."
+  },
+  {
+   "id": "F4",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.3.86-007"
+   ],
+   "spec_quote": {
+    "file": "raw/9.11.3.86.md",
+    "text": "If the SVII bit is set to \"Spare validity information is present\", the receiving entity shall ignore the CAG-ID with additional information field."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm3B.lean",
+    "declaration": "Mm3.CagIdWithInfo.ignored",
+    "excerpt": "match c.validity with | .unspecified .. => true | _ => false"
+   },
+   "explanation": "Decoding keeps the entry as `.unspecified`; ignoring it is only a Bool helper that nothing calls, so CagEntry.decode still returns the CAG-ID with additional information in additional.",
+   "severity_rationale": "A consumer of the decoded list can use a CAG-ID the spec says to ignore, but the entry is flagged."
+  },
+  {
+   "id": "F5",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.3.86-005"
+   ],
+   "spec_quote": {
+    "file": "raw/9.11.3.86.md",
+    "text": "the CAILI bit shall be set to \"CAG-ID with additional information list field is absent\"."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm3B.lean",
+    "declaration": "Mm3.CagEntry.decodeContent",
+    "excerpt": "else if caili then none"
+   },
+   "explanation": "The decoder rejects an entry (and thereby the whole list) when LCI = 0 and CAILI = 1. RAW states this combination as a sender rule only and gives no receiver behaviour.",
+   "severity_rationale": "Only for a non-conforming sender; RAW is silent on the receiver side."
+  }
+ ],
+ "summary": {
+  "requirements_total": 33,
+  "faithful": 28,
+  "divergent": 5,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 1,
+   "low": 4
+  }
+ }
+}

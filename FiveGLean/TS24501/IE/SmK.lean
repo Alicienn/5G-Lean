@@ -341,21 +341,23 @@ structure Device where
 
 namespace Device
 
-/-- Octet 5 is the length of the entry; octet 6 the length of the identifier. -/
+/-- Octet 5 is the length of the entry; octet 6 has bit 8 spare (coded as zero) and the length of
+the identifier in bits 7 to 1 (figure 9.11.4.41.2). -/
 def enc (d : Device) : Bytes :=
   lp8 (octet d.id.length :: (d.id ++ (d.conn.map ConnInfo.enc).getD []))
 
 def dec (k : Nat) (bs : Bytes) : Option (Device × Bytes) :=
   match unlp8 bs with
   | some (n :: r, rest) =>
-    match split? n.toNat r with
+    -- the spare bit 8 of octet 6 is ignored
+    match split? (fld n 0 7) r with
     | some (id, []) => some (⟨id, Option.none⟩, rest)
     | some (id, c :: cs) => (ConnInfo.dec k (c :: cs)).map (fun ci => (⟨id, some ci⟩, rest))
     | Option.none => Option.none
   | _ => Option.none
 
 def wf (k : Nat) (d : Device) : Prop :=
-  d.id.length < 256 ∧ (d.id.length + 1 + ((d.conn.map ConnInfo.enc).getD []).length) < 256 ∧
+  d.id.length < 128 ∧ (d.id.length + 1 + ((d.conn.map ConnInfo.enc).getD []).length) < 256 ∧
     ∀ c, d.conn = some c → c.wf ∧ c.kind = k
 
 theorem dec_enc (k : Nat) (d : Device) (rest : Bytes) (h : d.wf k) :
@@ -363,13 +365,14 @@ theorem dec_enc (k : Nat) (d : Device) (rest : Bytes) (h : d.wf k) :
   obtain ⟨id, cn⟩ := d
   obtain ⟨h1, h2, h3⟩ := h
   dsimp only at h1 h2 h3
-  have hm : id.length % 256 = id.length := Nat.mod_eq_of_lt h1
+  have hm : fld (octet id.length) 0 7 = id.length := by
+    rw [fld_octet]; omega
   have hl : (octet id.length :: (id ++ (cn.map ConnInfo.enc).getD [])).length < 256 := by
     simp only [List.length_cons, List.length_append]; omega
   cases cn with
   | none =>
     simp only [Option.map_none, Option.getD_none, List.append_nil] at hl
-    simp [enc, dec, unlp8_lp8 _ _ hl, toNat_octet_mod, hm, split?_self _ _ rfl,
+    simp [enc, dec, unlp8_lp8 _ _ hl, hm, split?_self _ _ rfl,
       split?_append' _ _ _ rfl]
   | some c =>
     obtain ⟨hw, hk⟩ := h3 c rfl
@@ -380,7 +383,7 @@ theorem dec_enc (k : Nat) (d : Device) (rest : Bytes) (h : d.wf k) :
     simp only [Option.map_some, Option.getD_some] at hl ⊢
     simp only [enc, dec, Option.map_some, Option.getD_some]
     rw [unlp8_lp8 _ _ hl]
-    simp only [toNat_octet_mod, hm]
+    simp only [hm]
     rw [split?_append' _ _ _ rfl, hx]
     rw [hx] at hd
     simp [hd]

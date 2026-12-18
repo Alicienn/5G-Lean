@@ -1,0 +1,458 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/IE/SmBase.lean, SmG.lean, SmH.lean, SmI.lean, SmJ.lean, SmK.lean",
+ "raw_files": [
+  "raw/24/24501/9.11.4.31.md",
+  "raw/24/24501/9.11.4.34.md",
+  "raw/24/24501/9.11.4.36.md",
+  "raw/24/24501/9.11.4.37.md",
+  "raw/24/24501/9.11.4.38.md",
+  "raw/24/24501/9.11.4.39.md",
+  "raw/24/24501/9.11.4.40.md",
+  "raw/24/24501/9.11.4.41.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-9.11.4.31-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.31-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.34-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.34-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.34-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.34-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.34-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.36-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.36-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.37-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.37-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.37-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.37-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.38-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.39-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.39-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.39-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.41-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.41-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.41-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.4.41-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-24501-9.11.4.31-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.31.md",
+    "text": "otherwise bits 6 to 8 of octet 4 are spare and shall be coded as zero"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmG.lean",
+    "declaration": "ReceivedMbsInfo.oct4",
+    "excerpt": "octet (i.decision.bits + 8 * i.area.bits + 32 * i.cause.val)"
+   },
+   "explanation": "The encoder always writes the cause field into bits 8 to 6 of octet 4, even when MD is neither join-rejected nor remove-UE. The predicate causeOk, which requires cause = 0 in that case, is not part of wf and is not used by enc, so a nonzero spare value can be encoded.",
+   "severity_rationale": "A shall on the wire (spare bits coded as zero) is not enforced by the model."
+  },
+  {
+   "id": "F2",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.4.31-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.31.md",
+    "text": "All other values are unused in this version of the specification and interpreted as 000 if received."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmG.lean",
+    "declaration": "ReceivedMbsInfo.dec",
+    "excerpt": "fin' b4 5 3"
+   },
+   "explanation": "The decoder keeps the raw 3-bit rejection cause, so the unused value 111 (and any cause received while MD is not join-rejected or remove-UE) is not interpreted as 000. The docstring of ReceivedMbsInfo claims that 7 is interpreted as 000, but the code does not do it.",
+   "severity_rationale": "Receiver interpretation differs for an unused value, and the comment contradicts the code."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.4.34-005"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.34.md",
+    "text": "If only two digits are used for for MCC, octet b+1 shall be padded with 1."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmH.lean",
+    "declaration": "Mcc3.enc / Mcc3.dec",
+    "excerpt": "ofNibbles 15 (PlmnId.fin16 m.d3) ; digitOf (lo b) ... some d3"
+   },
+   "explanation": "Mcc3 always has three digits. A two-digit MCC cannot be represented, and the decoder rejects an octet b+1 whose low nibble is 1111, so the sentence is not implemented.",
+   "severity_rationale": "Narrow case; the sentence itself is odd for a three-digit MCC."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.4.34-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.34.md",
+    "text": "The receiving entity shall ignore a spatial validity condition with type of spatial validity condition containing an unknown value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmH.lean",
+    "declaration": "Spatial.decContent",
+    "excerpt": "| t => some (unknown t b)"
+   },
+   "explanation": "Spatial.unknown is a data constructor carrying the tag. No declaration drops or ignores such a condition: the decoder returns it inside the typed IE and the req tag sits on the inductive type only.",
+   "severity_rationale": "Only a representation exists; whether a consumer ignores it is left open."
+  },
+  {
+   "id": "F5",
+   "category": "wrong value",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.34.md",
+    "text": "Length of ECS supported PLMNs information list contents"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmH.lean",
+    "declaration": "SupportedPlmn.enc / EcsAddress.mPart",
+    "excerpt": "lp16 (encodeItems SupportedPlmn.enc l)"
+   },
+   "explanation": "Figures 9.11.4.34.4 and 9.11.4.34.5 give the length fields the octet ranges p to p+2 and q+1 to q+3 (three octets), while figures 9.11.4.34.2 and 9.11.4.34.6 use two octets. Lean uses two octets (lp16) for both. This is an ambiguity in RAW and Lean makes a choice.",
+   "severity_rationale": "Likely a typo in the figure numbering; ambiguity of RAW."
+  },
+  {
+   "id": "F6",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.34.md",
+    "text": "If the type of spatial validity condition of the ECS address indicates No spatial validity condition, then the spatial validity condition information field is empty."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmH.lean",
+    "declaration": "Spatial.decContent / Mcc3.dec",
+    "excerpt": "| 0 => if b = [] then some noCondition else none ; if hi b = 15 then some (...) else none"
+   },
+   "explanation": "The decoder rejects the whole IE if type 0 has a non-empty field or if the padding nibble of octet b+1 is not 1111. RAW only requires the sender to pad with 1 and does not say to reject.",
+   "severity_rationale": "Receiver strictness on an error path."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.4.37-003"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.37.md",
+    "text": "The other values are spare. If spare value is used, the UE shall ignore the value."
+   },
+   "lean_ref": null,
+   "explanation": "No declaration ignores spare QFI values of the non-3GPP delay budget; the module only has a waiver comment saying that spare values are kept as received. N3QAI has validQfis for the same sentence.",
+   "severity_rationale": "A UE shall on the receive path has no implementation."
+  },
+  {
+   "id": "F8",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.4.36-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.36.md",
+    "text": "The other values are spare. If spare value is used, the UE shall ignore the value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmI.lean",
+    "declaration": "N3qai.validQfis",
+    "excerpt": "q.filter (fun q => 1 ≤ q.toNat && q.toNat ≤ 63)"
+   },
+   "explanation": "The filter also drops the reserved value 0, while RAW lists 0 as Reserved and only requires spare values (above 63) to be ignored.",
+   "severity_rationale": "Reserved is not spare, but the practical effect is small."
+  },
+  {
+   "id": "F9",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.4.37-004"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.37.md",
+    "text": "The packet filter list is present if PFPI is set to 1."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmI.lean",
+    "declaration": "DelayBudgets.decLoop / encode",
+    "excerpt": "| some (d, true, r) => (decodeAll PacketFilter.dec r).map (fun fs => ([], some (d, fs)))"
+   },
+   "explanation": "RAW gives no length for the packet filter list, so Lean lets only the last item have PFPI = 1 and extends its list to the end of the IE. This is an ambiguity in RAW; the choice forbids multiple items with packet filter lists.",
+   "severity_rationale": "Ambiguity of RAW; Lean choice removes valid IEs."
+  },
+  {
+   "id": "F10",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.36.md",
+    "text": "The N3QAI information element is a type 6 information element with a minimum length of 9 octets."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmI.lean",
+    "declaration": "N3qai.wf / N3qaiIe.wf",
+    "excerpt": "n.qfis.length < 256 ∧ n.params.length < 256 ∧ ∀ p ∈ n.params, p.wf"
+   },
+   "explanation": "wf does not require at least one QFI and one parameter, so IEs shorter than the minimum length of 9 octets are accepted. The same holds for the non-3GPP delay budget minimum of 8 octets (DelayBudgetItem.encBase false with no QFIs and no packet filters gives 3 octets per item).",
+   "severity_rationale": "Length bound not enforced; narrow."
+  },
+  {
+   "id": "F11",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.39.md",
+    "text": "In this release of the specification, the RTP payload information list shall contain only one RTP payload information entry."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmJ.lean",
+    "declaration": "PdBody.payloads",
+    "excerpt": "payloads : Option (List RtpPayloadInfo)"
+   },
+   "explanation": "The list can hold any number of entries and decPayloads decodes any number; the one-entry limit is not enforced.",
+   "severity_rationale": "Note-level shall; narrow."
+  },
+  {
+   "id": "F12",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.39.md",
+    "text": "the RTP header extension id field contains the RTP header extension id which is coded as binary representation of an integer between 1(inclusive) and 255(inclusive)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmJ.lean",
+    "declaration": "PdBody.ext",
+    "excerpt": "ext : Option (UInt8 × UInt8)"
+   },
+   "explanation": "The id octet is unconstrained, so the value 0 (outside 1 to 255) is accepted and encoded.",
+   "severity_rationale": "Narrow value range."
+  },
+  {
+   "id": "F13",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.39.md",
+    "text": "Transport Protocol (octet 7, bits 1 to 4)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmJ.lean",
+    "declaration": "PdBody.dec",
+    "excerpt": "if flag fl 6 || flag fl 7 then Option.none"
+   },
+   "explanation": "A nonzero spare bit 8 or 7 of octet 7 makes the whole IE fail to decode. RAW has no rule to reject the IE for these spare bits.",
+   "severity_rationale": "Receiver strictness on an error path."
+  },
+  {
+   "id": "F14",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.41.md",
+    "text": "Length of non-3GPP device identifier"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmK.lean",
+    "declaration": "Device.enc / Device.dec",
+    "excerpt": "octet d.id.length :: (d.id ++ ...) ; split? n.toNat r"
+   },
+   "explanation": "In figure 9.11.4.41.2 octet 6 has bit 8 spare ('0 Spare') and the identifier length in bits 7 to 1. Lean treats octet 6 as an 8-bit length: it accepts identifiers of 128 to 255 octets (setting the spare bit) and does not ignore a received spare bit.",
+   "severity_rationale": "Field width differs, which changes the wire encoding for long identifiers and for a set spare bit."
+  },
+  {
+   "id": "F15",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.4.41.md",
+    "text": "All other values are reserved."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/SmK.lean",
+    "declaration": "NonThreeGppDeviceInfo.decode / ConnInfo.dec4 dec6 dec46 decEth",
+    "excerpt": "if fld t 3 5 ≠ 0 ∨ validType (fld t 0 3) = false then Option.none ; if fld fl 2 6 ≠ 0 then Option.none"
+   },
+   "explanation": "Nonzero spare bits and reserved values (PDU session type, I4API 11, I6APPI 11) make the whole IE fail to decode; RAW defines no such rejection.",
+   "severity_rationale": "Receiver strictness on an error path."
+  }
+ ],
+ "summary": {
+  "requirements_total": 27,
+  "faithful": 21,
+  "divergent": 5,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 4,
+   "low": 11
+  }
+ }
+}

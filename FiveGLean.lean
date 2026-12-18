@@ -103,6 +103,15 @@ import FiveGLean.TS38314.Basic
 import FiveGLean.TS38314.Loss
 import FiveGLean.TS38314.Usage
 import FiveGLean.TS38314.Tests
+import FiveGLean.TS38322.Basic
+import FiveGLean.TS38322.Pdu
+import FiveGLean.TS38322.Segment
+import FiveGLean.TS38322.Reception
+import FiveGLean.TS38322.Tm
+import FiveGLean.TS38322.Um
+import FiveGLean.TS38322.Am
+import FiveGLean.TS38322.AmProofs
+import FiveGLean.TS38322.Tests
 import FiveGLean.TS38323.Basic
 import FiveGLean.TS38323.Pdu
 import FiveGLean.TS38323.Security
@@ -163,6 +172,12 @@ import FiveGLean.TS38413.UeContext
 import FiveGLean.TS38413.Mobility
 import FiveGLean.TS38413.Iface
 import FiveGLean.TS38413.Misc
+import FiveGLean.TS38413.General
+import FiveGLean.TS38410
+import FiveGLean.TS38411
+import FiveGLean.TS38412
+import FiveGLean.TS38414
+import FiveGLean.TS38415
 
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
