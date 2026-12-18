@@ -2091,3 +2091,172 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-0138: apparent typos in the network-side abnormal cases
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.8
+- **Version**: 19.8.0
+- **Kind**: spec error
+- **Issue**: Under a missing Negotiated PEIPS assistance information IE the text deletes "old LP-WUSPS assistance information"; and "If the new LP-WUS status is "LP-WUS disabled", the AMF shall delete "LP-WUS disabled"".
+- **Interpretation chosen**: Read as typos: the old PEIPS information is deleted; the stored LP-WUS disabled flag is deleted when the new status is not disabled.
+- **Alternatives**: Literal readings.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0139: Requested NSSAI for disaster roaming mobility updates
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The Requested NSSAI rules name "mobility registration updating" only; the "disaster roaming mobility registration updating" type is not named.
+- **Interpretation chosen**: The rules also apply to the disaster roaming type; only the periodic type has no Requested NSSAI.
+- **Alternatives**: No Requested NSSAI for disaster roaming updates.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Request.requestOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0140: old and new 5G-GUTI both valid
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.8
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The paragraph that keeps both the old and the new 5G-GUTI and TAI list valid sits under case a) and is referenced by case c).
+- **Interpretation chosen**: The "both valid" state is set when the procedure is aborted (lower layer failure, fifth T3550 expiry), not while T3550 runs.
+- **Alternatives**: Both valid from the sending of the ACCEPT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0141: MA PDU session status per access
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For MA PDU sessions the PDU session status bit "indicated by the UE as no user plane resources are being established or established" can refer to the access of the message or to the whole session.
+- **Interpretation chosen**: The bit concerns the user plane on the access of the message; a session established only on that access is released, otherwise only its user plane on that access.
+- **Alternatives**: The bit concerns the whole session.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.pduSync`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0142: unavailability values from the UE or the AMF
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The unavailability period and start are "provided by the UE; or determined by the AMF", mixing UE reasons and satellite coverage.
+- **Interpretation chosen**: For UE reasons the UE's values are used; otherwise the AMF-determined value (satellite NG-RAN) is preferred, else the UE's. Without an Unavailability information IE nothing is stored.
+- **Alternatives**: Always the UE's values when present.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.unavailabilityOutcome`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0143: release after unavailability versus follow-on pending
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: The AMF "shall not immediately release" the connection with a follow-on request pending, and shall release it after an unavailability due to UE reasons.
+- **Interpretation chosen**: The specific unavailability rule wins.
+- **Alternatives**: The follow-on rule wins.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.releasesImmediately`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0144: disaster roaming "no additional information"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The registration result cases distinguish a forbidden RPLMN and an allowable PLMN with or without the disaster broadcast, but not the case where none applies.
+- **Interpretation chosen**: Neither fact means registered for normal services.
+- **Alternatives**: Registered for disaster roaming services.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.resultActions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0145: 5GMM-DEREGISTERED without substate (#9, #72, #77)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Several causes say "enter the state 5GMM-DEREGISTERED" without a substate.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.NORMAL-SERVICE, as the initial registration module does for #72 and #77.
+- **Alternatives**: ATTEMPTING-REGISTRATION, or a substate chosen by the cell situation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Reject.handle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0146: #13 in dual-registration mode
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "If the UE is registered in S1 mode and operating in dual-registration mode, the PLMN ... is specified in clause 4.8.3. Otherwise if: ..." can include or exclude the TAI storing.
+- **Interpretation chosen**: No TAI storing in dual-registration mode, only the PLMN choice of clause 4.8.3.
+- **Alternatives**: Store the TAI as in clause 5.5.1.2.5.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Reject.cause13`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0147: #9: retrievable context or reject
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The network items a) retrievable context and c) "If the AMF needs to reject" do not say which wins.
+- **Interpretation chosen**: The reject wins (parameter rejectOverridesContext, default true).
+- **Alternatives**: Proceed when the context is retrievable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Reject.decide`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0148: #12 state with the Forbidden TAI IE
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "enter the state 5GMM-DEREGISTERED.LIMITED-SERVICE" for #12 follows the "IE absent" and SNPN bullets.
+- **Interpretation chosen**: The state is entered in all cases (as for the initial registration, AMB-0136).
+- **Alternatives**: Only in those branches.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cause12`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0149: update aborted by a cause without state (#22 for an emergency PDU session)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For #22 and a request for an emergency PDU session the text only aborts the procedure.
+- **Interpretation chosen**: The UE returns to its state before the procedure (UpdCore restores it when the cause handling leaves 5GMM-REGISTERED-INITIATED).
+- **Alternatives**: Stay in 5GMM-REGISTERED-INITIATED until another event.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0150: restart of an update blocked by T3346, T3447 or T3448
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For T3447 and T3448 the update "is started, if still necessary" when the timer expires or stops; for T3346 nothing is said.
+- **Interpretation chosen**: A blocked update is remembered and started when the start conditions given by the 5GMM layer allow it, if still needed (also for T3346).
+- **Alternatives**: Only for T3447 and T3448.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
