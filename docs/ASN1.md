@@ -51,6 +51,11 @@ Rules:
 * Extension additions are `ExtAdd.single` or `ExtAdd.group` (`[[ ... ]]`).
   Values of additions unknown to the schema are kept as `Val.open` bytes so
   that a decoded message re-encodes to the same bits.
+* `Val.seq root ext`: `ext` has one entry per extension addition up to the
+  length of the extension bitmap. X.691 clause 19.7 makes the bitmap as long as
+  the number of extension additions of the type, so an application builds `ext`
+  with one entry (`none` when absent) per known addition, or `[]` when no
+  addition is present. A decoded value keeps exactly the bitmap it received.
 * DEFAULT components carry their default `Val` in `Presence.default`; PER
   encodes them like OPTIONAL components.
 * BIT STRING with a named bit list: the trailing-zero rule of X.691 clause 16.2
@@ -66,3 +71,35 @@ the value, so that it is structurally recursive and evaluates by `decide`
 or `rfl` in proofs. Any value has a finite depth, so for every value there is
 enough fuel; the round-trip theorem holds for every fuel for which the encoder
 succeeds.
+
+## Codec (`PER.lean`, `Bits.lean`)
+
+* `Bits.lean`: non-negative-binary-integer and 2's-complement encodings
+  (X.691 clauses 11.3, 11.4), position-aware encoders `Enc` (bit position to
+  emitted bits) and decoders `Dec` (position and input to value, new position
+  and rest), and the round-trip predicate `RT e d x` with its composition
+  lemmas.
+* `PER.lean`: constrained whole numbers (11.5), normally small numbers (11.6),
+  semi-constrained and unconstrained whole numbers (11.7, 11.8), length
+  determinants with fragmentation (11.9), open types (11.2), then one clause
+  per type: BOOLEAN (12), INTEGER (13), ENUMERATED (14), BIT STRING (16),
+  OCTET STRING (17), NULL (18), SEQUENCE and SET (19, 21), SEQUENCE OF and
+  SET OF (20, 22), CHOICE (23), known-multiplier and UTF8 strings (30.5, 30.6).
+* Entry points: `PER.uperEncode`, `PER.uperDecode`, `PER.aperEncode`,
+  `PER.aperDecode` (`Env → Ty → Val → Option (List UInt8)` and back) produce
+  and read complete encodings (11.1). The modules do not import Mathlib, so
+  executables can import them.
+* Encoders check at run time the local inverse properties they rely on (a
+  number fits its field, an octet list converts back); these checks always
+  hold for encodable values and keep the round-trip proof structural.
+* BASIC-PER: DEFAULT components present in the value are encoded; SET OF
+  values keep their order.
+
+## Tests
+
+`FiveGLean/ASN1/Tests.lean` checks 49 values (integers of every range class,
+enumerations, bit and octet strings of fixed, bounded, extensible and
+unbounded sizes including fragmentation at 16K and 64K, character strings,
+UTF8String, SEQUENCE with OPTIONAL, extension additions and groups,
+SEQUENCE OF, CHOICE with extension alternatives) against encodings computed
+by pycrate, in both variants, and decodes and re-encodes each of them.

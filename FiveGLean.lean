@@ -1,5 +1,8 @@
 import FiveGLean.Core.Spec
 import FiveGLean.ASN1.Schema
+import FiveGLean.ASN1.Bits
+import FiveGLean.ASN1.PER
+import FiveGLean.ASN1.Tests
 import FiveGLean.Core.LTS
 import FiveGLean.Core.Timer
 import FiveGLean.Core.Compose
