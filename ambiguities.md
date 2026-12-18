@@ -1503,6 +1503,39 @@ None yet.
 - **Alternatives**: see issue
 - **CR reference**: none
 - **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+
+### AMB-0112: Provenance of SNOW 3G, ZUC and TUAK algorithm text
+
+- **Kind**: omission
+- **Issue**: TS 35.215/35.216/35.221/35.222 only point to ETSI SAGE documents and TS 35.231 is not in the locked text set; 33.501 Annex D points to TS 33.401 Annex B for NEA1/NEA2/NIA1/NIA2.
+- **Interpretation chosen**: the algorithms are implemented from the public SAGE and 33.401 definitions and validated on published test sets (35.232/35.233 for TUAK, public sets for SNOW 3G, ZUC and AES; the vectors do not come from the locked raw text except TUAK and MILENAGE).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.Crypto.Snow3G.*`, `FiveGLean.Crypto.Zuc.*`, `FiveGLean.Crypto.Tuak.*`, `FiveGLean.Crypto.Nea2.*`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-0113: String encoding and CK'/IK' derivation in the KDF
+
+- **Kind**: omission
+- **Issue**: TS 33.220 B.2.1.2 requires UTF-8 after NFKC normalization of character strings; 33.501 A.3 delegates CK'/IK' to TS 33.402 clause A.2 (not in the locked set).
+- **Interpretation chosen**: `utf8` encodes without NFKC (serving network names are ASCII); CK'/IK' derivation is left to the TS 33.402 milestone.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.Crypto.Kdf.utf8`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+
+### AMB-0112: TS 37.483 ASN.1 stop marker misspelt
+
+- **TS / clause**: TS 37.483, clause 9.4.8 (Container definitions)
+- **Version**: 19.x (as locked in specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the E1AP-Containers module ends with the marker `-- ASN1STO` instead of `-- ASN1STOP`, so a strict extractor drops the whole module and every module importing it fails to compile.
+- **Interpretation chosen**: `-- ASN1STO` is read as the stop marker (`tools/convert_specs.py`, `tools/extract_reqs.py`).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: generated E1AP container types.
+- **Status**: accepted
+- **Decided by**: orchestrator, 2026-12-18
