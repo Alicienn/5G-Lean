@@ -1,0 +1,205 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/Security/{Count,Context,Protect,Accept}.lean",
+ "raw_files": [
+  "raw/24/24501/4.4.2.1.1.md",
+  "raw/24/24501/4.4.3.3.md",
+  "raw/24/24501/4.4.3.5.md",
+  "raw/24/24501/4.4.4.3.md",
+  "raw/24/24501/4.4.5.md",
+  "raw/24/24501/5.4.2.3.md",
+  "raw/24/24501/5.4.2.4.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-4.4.2.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.2.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.2.1.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.3.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.3.3-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-4.4.3.5-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-4.4.3.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.3.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.3.5-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.4.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-4.4.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-4.4.5-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-4.4.5-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-4.4.5-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.4.2.3-027",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-5.4.2.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-4.4.4.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.4.3.md",
+    "text": "Except the messages listed below, no NAS signalling messages shall be processed by the receiving 5GMM entity in the AMF or forwarded to the 5GSM entity, unless the secure exchange of NAS messages has been established for the NAS signalling connection:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/Security/Accept.lean",
+    "declaration": "amfReceive",
+    "excerpt": "| some (m, st') =>\n        if r.established && !s.sht.ciphered then (.discard, r)\n        else (.process m true, { r with store := st' })"
+   },
+   "explanation": "When the secure exchange is not yet established (r.established = false) and a sealed message passes the integrity check with the current context, any message type is processed, not only those in the list; amfReceive never sets established on success. The text allows unlisted messages only once the secure exchange is established.",
+   "severity_rationale": "Security-relevant acceptance path, but its reach depends on how the caller maintains the established flag (spec ambiguity on when establishment occurs)."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-4.4.5-007",
+    "REQ-24501-4.4.5-005"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.5.md",
+    "text": "From this time onward, except for the SECURITY MODE COMMAND message, the AMF shall send all NAS messages ciphered until the N1 NAS signalling connection is released, or the UE performs inter-system change to S1 mode."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/Security/Accept.lean",
+    "declaration": "outboundSht / send",
+    "excerpt": "if established then .integrityCiphered else requested"
+   },
+   "explanation": "Once established, the requested header type is ignored and integrityCiphered is forced for every message passed to send; the SECURITY MODE COMMAND exception (and the UE's 'unless explicitly defined' cases, e.g. a new-context header type) cannot be expressed through this send path and would be sent with the wrong header type.",
+   "severity_rationale": "Only affects messages the model says are built elsewhere, but the exception is not enforced in the declaration tagged for it."
+  },
+  {
+   "id": "F3",
+   "category": "wrong value",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-4.4.3.3-005"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.3.3.md",
+    "text": "After successful integrity protection validation, the receiver shall update its corresponding locally stored NAS COUNT with the value of the estimated NAS COUNT for this NAS message."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/Security/Count.lean",
+    "declaration": "Rx.accept",
+    "excerpt": "some (match rx.largest with | none => e | some s => s.max e)"
+   },
+   "explanation": "The stored NAS COUNT becomes max(stored, estimated) instead of the estimated value, which differs when a lower estimate (guaranteed case of Rx.estimate) is used with a non-null integrity algorithm.",
+   "severity_rationale": "Narrow case: only a lower estimate, an implementation option."
+  },
+  {
+   "id": "F4",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-4.4.3.5-003"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.3.5.md",
+    "text": "the node (AMF or UE) in need of sending a NAS message shall instead release the NAS signalling connection."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/Security/Count.lean",
+    "declaration": "Tx.send",
+    "excerpt": "| none => if nullIntegrity then .send tx.next ⟨tx.next.succWrap⟩ else .release"
+   },
+   "explanation": "With a non-null algorithm the sender releases when next = 2^24-1 (successor does not exist), so the last COUNT value is never used; the text releases only once the COUNT has wrapped around.",
+   "severity_rationale": "Off by one message at the end of the counter range."
+  }
+ ],
+ "summary": {
+  "requirements_total": 17,
+  "faithful": 12,
+  "divergent": 5,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 2,
+   "low": 2
+  }
+ }
+}

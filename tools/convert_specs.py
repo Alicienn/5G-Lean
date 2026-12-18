@@ -16,8 +16,15 @@ Choices (all deterministic, output is byte-identical across runs):
   between a paragraph that is exactly `-- ASN1START` and one that is exactly
   `-- ASN1STOP` (or the typo `-- ASN1STO`; illustrative `-- /example/ ASN1START` blocks are ignored).
   Blocks are separated by one blank line, in document order.
-* .doc-only specifications are reported as unsupported. When a zip holds
-  several .docx they are converted in sorted file-name order and concatenated.
+* Equations: many specifications (notably the physical layer series) embed
+  legacy "Equation Editor 3.0" / MathType OLE objects that pandoc cannot read
+  (they would silently vanish from raw/). Such documents, and legacy .doc
+  files, are first re-saved as .docx by LibreOffice (`soffice --headless
+  --convert-to docx`), which turns the equations into Office Math; pandoc then
+  renders them as TeX math (`$...$`). ASN.1 is still read from the original
+  .docx when there is one.
+* When a zip holds several documents they are converted in sorted file-name
+  order and concatenated.
 * An up-to-date output (same zip SHA-256 recorded in index.json) is skipped
   unless --force is given.
 
@@ -41,6 +48,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as c  # noqa: E402
 
 PANDOC = shutil.which("pandoc") or "/usr/bin/pandoc"
+SOFFICE = shutil.which("soffice") or "/usr/bin/soffice"
+LEGACY_EQ = re.compile(rb'ProgID="(?:Equation\.|MathType)')
+
+
+def needs_office(doc):
+    """A .doc file, or a .docx with legacy equation OLE objects."""
+    if doc.suffix.lower() == ".doc":
+        return True
+    with zipfile.ZipFile(doc) as z:
+        return bool(LEGACY_EQ.search(z.read("word/document.xml")))
+
+
+def office_to_docx(doc, tmp):
+    """Re-save `doc` as .docx with LibreOffice (equations become Office Math)."""
+    out = tmp / "office"
+    prof = tmp / "office-profile"
+    r = subprocess.run([SOFFICE, f"-env:UserInstallation=file://{prof}", "--headless",
+                        "--convert-to", "docx:MS Word 2007 XML", "--outdir", str(out), str(doc)],
+                       capture_output=True, text=True)
+    res = out / (doc.stem + ".docx")
+    if r.returncode or not res.exists():
+        raise RuntimeError(f"soffice failed on {doc.name}: {r.stderr[-300:]}")
+    return res
 
 NUM_HEAD = re.compile(r"^(?P<n>\d+(?:\.\d+[A-Z]?)*)\s+(?P<t>\S.*)$")
 ANNEX_HEAD = re.compile(r"^Annex\s+(?P<n>[A-Z])\b\s*(?:\((?P<k>normative|informative)\))?\s*:?\s*(?P<t>.*)$")
@@ -192,17 +222,28 @@ def convert_one(entry, force):
         files = sorted(p for p in tmp.rglob("*") if p.is_file())
         docx = [p for p in files if p.suffix.lower() == ".docx"]
         if not docx:
+            docx = [p for p in files if p.suffix.lower() == ".doc"]
+        if not docx:
             kinds = sorted({p.suffix.lower() for p in files})
             return ts, "unsupported", 0.0, {"found": kinds}
         docx.sort(key=lambda p: p.name)
         md_parts = []
+        office = []
         for d in docx:
-            r = subprocess.run([PANDOC, "-f", "docx", "-t", "gfm", "--wrap=none", str(d)],
+            src = d
+            if needs_office(d):
+                try:
+                    src = office_to_docx(d, tmp)
+                except RuntimeError as e:
+                    return ts, "office-error", 0.0, {"stderr": str(e)}
+                office.append(d.name)
+            r = subprocess.run([PANDOC, "-f", "docx", "-t", "gfm", "--wrap=none", str(src)],
                                capture_output=True, text=True, encoding="utf-8")
             if r.returncode:
                 return ts, "pandoc-error", 0.0, {"stderr": r.stderr[-300:]}
             md_parts.append(r.stdout)
-        asn1 = extract_asn1(docx)
+        asn1 = extract_asn1([d if d.suffix.lower() == ".docx" else tmp / "office" / (d.stem + ".docx")
+                             for d in docx])
     md = "\n\n".join(md_parts)
     clauses = split_clauses(md)
 
@@ -219,7 +260,7 @@ def convert_one(entry, force):
         index.append({"clause": cl["clause"], "title": cl["title"], "level": cl["level"],
                       "kind": cl["kind"], "file": fname})
     meta = {"ts": ts, "version": entry["version"], "zip_sha256": entry["sha256"],
-            "docx": [d.name for d in docx], "clauses": index}
+            "docx": [d.name for d in docx], "office_converted": office, "clauses": index}
     idx.write_text(json.dumps(meta, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     apath = c.ASN1 / f"{tsn}.asn"
     if asn1:
@@ -227,7 +268,8 @@ def convert_one(entry, force):
         apath.write_text("\n\n".join(asn1) + "\n", encoding="utf-8")
     elif apath.exists():
         apath.unlink()
-    info = {"clauses": len(index), "asn1_blocks": len(asn1), "docx": [d.name for d in docx]}
+    info = {"clauses": len(index), "asn1_blocks": len(asn1), "docx": [d.name for d in docx],
+            "office": office}
     return ts, "converted", time.time() - t0, info
 
 

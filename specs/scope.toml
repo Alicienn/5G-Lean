@@ -12,6 +12,15 @@
 
 release = 19
 
+# Specifications whose normative content is written as definitions, equations
+# and tables rather than with shall/should/may (see tools/extract_reqs.py).
+descriptive = [
+  "38.201", "38.202", "38.211", "38.212", "38.213", "38.214", "38.215", "37.213",
+  "35.205", "35.206", "35.207", "35.208", "35.215", "35.216", "35.217",
+  "35.221", "35.222", "35.223", "35.231", "35.232", "35.233",
+  "35.240", "35.241", "35.242", "35.243", "35.244", "35.245", "35.246", "35.247", "35.248", "35.249",
+]
+
 [[wave]]
 id = "J1"
 name = "Foundations I: identifiers and NAS information element formats"
