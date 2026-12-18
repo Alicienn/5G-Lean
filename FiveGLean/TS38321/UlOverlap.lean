@@ -212,23 +212,35 @@ the highest priority that can be applied or has been applied for it in the LCP
 procedure (`grantPrio`); a process with no data has the lowest priority. The
 result feeds `cgProcessBetter`. -/
 @[req "REQ-38321-5.4.1-022"]
-def harqCandidate (chs : List (LcpChannel × Option Bool)) (isRetx : Bool) :
+def harqCandidate (chs : List (LcpChannel × PduPrio)) (isRetx : Bool) :
     Option Nat × Bool :=
   (grantPriority chs, isRetx)
 
 /-- For a channel with `priorityAdjustmentThreshold` and a PDU not built yet,
 the priority counted is at least as high as the normal one. -/
 @[req "REQ-38321-5.4.1-022"]
-theorem grantPrio_pending_le (c : LcpChannel) : c.grantPrio none ≤ c.priority := by
+theorem grantPrio_pending_le (c : LcpChannel) (b : Bool) :
+    c.grantPrio (.notBuilt b) ≤ c.priority := by
   unfold LcpChannel.grantPrio
   split
-  · simp only; exact Nat.min_le_left _ _
+  · simp only; split
+    · exact Nat.min_le_left _ _
+    · exact Nat.le_refl _
   · exact Nat.le_refl _
+
+/-- Without a buffered priority adjustable PDCP SDU, `additionalPriority` cannot be
+applied: the channel counts with its `priority`. -/
+@[req "REQ-38321-5.4.1-022"]
+theorem grantPrio_not_buffered (c : LcpChannel) : c.grantPrio (.notBuilt false) = c.priority := by
+  unfold LcpChannel.grantPrio
+  split
+  · simp
+  · rfl
 
 /-- With `intraCG-Prioritization`, a process with data beats a process with
 none. -/
 @[req "REQ-38321-5.4.1-022"]
-theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : Option Bool) (r r' : Bool) :
+theorem harqCandidate_data_beats_empty (c : LcpChannel) (a : PduPrio) (r r' : Bool) :
     cgProcessBetter true (harqCandidate [(c, a)] r) (harqCandidate [] r') = true := by
   simp [harqCandidate, cgProcessBetter, grantPriority, grantPriorityBetter]
 

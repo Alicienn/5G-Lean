@@ -310,9 +310,12 @@ def gCg : UlGrantIn := { addr := .configured, harq := 4, ndi := true, muxPdu := 
 def chAdjT : LcpChannel :=
   { id := 1, priority := 5, additionalPriority := some 2, priorityAdjustmentThreshold := some 10 }
 def chP : LcpChannel := { id := 2, priority := 3 }
-#guard (grantPriority [(chAdjT, none), (chP, none)] == some 2)
-#guard (grantPriority [(chAdjT, some false), (chP, none)] == some 3)
-#guard (grantPriority [(chAdjT, some true), (chP, some false)] == some 2)
+#guard (grantPriority [(chAdjT, .notBuilt true), (chP, .notBuilt true)] == some 2)
+-- No priority adjustable PDCP SDU buffered: additionalPriority cannot apply.
+#guard (grantPriority [(chAdjT, .notBuilt false), (chP, .notBuilt false)] == some 3)
+#guard (grantPriority [(chAdjT, .notBuilt false)] == some 5)
+#guard (grantPriority [(chAdjT, .applied false), (chP, .notBuilt true)] == some 3)
+#guard (grantPriority [(chAdjT, .applied true), (chP, .applied false)] == some 2)
 #guard (grantPriority [] == none)
 #guard (grantPriorityBetter (some 3) none == true)
 

@@ -317,25 +317,35 @@ def grantPriorityBetter (a b : Option Nat) : Bool :=
   | some _, none => true
   | none, _ => false
 
+/-- What is known about the logical channel in the MAC PDU of a grant or HARQ
+process: the PDU is not built yet (and whether a priority adjustable PDCP SDU is
+buffered for the channel, i.e. whether `additionalPriority` can be applied), or the
+priority that has been applied for the channel in the LCP procedure. -/
+inductive PduPrio where
+  | notBuilt (adjustableBuffered : Bool)
+  | applied (adjusted : Bool)
+  deriving Repr, DecidableEq
+
 /-- Priority value a channel counts with in the priority of a grant or HARQ
 process (5.4.1): without `priorityAdjustmentThreshold` its `priority`; with it,
-the highest priority (lowest value) that can be applied for the MAC PDU
-(`none`: the PDU is not built yet) or has been applied (`some true`: the
-adjusted `additionalPriority` was applied, `some false`: the normal one). -/
-@[req "REQ-38321-5.4.1-026"]
-def LcpChannel.grantPrio (c : LcpChannel) (appliedAdjusted : Option Bool) : Nat :=
+the highest priority (lowest value) that can be applied for the MAC PDU (the PDU
+is not built yet: `additionalPriority` counts only if a priority adjustable PDCP
+SDU is buffered for the channel) or has been applied (`applied true`: the adjusted
+`additionalPriority` was applied, `applied false`: the normal one). -/
+@[req "REQ-38321-5.4.1-026" "REQ-38321-5.4.1-022"]
+def LcpChannel.grantPrio (c : LcpChannel) (st : PduPrio) : Nat :=
   match c.priorityAdjustmentThreshold, c.additionalPriority with
   | some _, some p =>
-    match appliedAdjusted with
-    | none => min c.priority p
-    | some true => p
-    | some false => c.priority
+    match st with
+    | .notBuilt buffered => if buffered then min c.priority p else c.priority
+    | .applied true => p
+    | .applied false => c.priority
   | _, _ => c.priority
 
 /-- Priority of a grant: the highest priority among the logical channels in
 the PDU (`none` if there are none), each with its `grantPrio`. -/
 @[req "REQ-38321-5.4.1-026"]
-def grantPriority (chs : List (LcpChannel × Option Bool)) : Option Nat :=
+def grantPriority (chs : List (LcpChannel × PduPrio)) : Option Nat :=
   (chs.map fun x => x.1.grantPrio x.2).min?
 
 /-- HARQ process selection among those available to a configured grant with
