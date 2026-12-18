@@ -14,7 +14,7 @@ Choices (all deterministic, output is byte-identical across runs):
 * ASN.1 is NOT taken from the pandoc output (pandoc loses the indentation).
   It is read from word/document.xml of the .docx: the text of the paragraphs
   between a paragraph that is exactly `-- ASN1START` and one that is exactly
-  `-- ASN1STOP` (illustrative `-- /example/ ASN1START` blocks are ignored).
+  `-- ASN1STOP` (or the typo `-- ASN1STO`; illustrative `-- /example/ ASN1START` blocks are ignored).
   Blocks are separated by one blank line, in document order.
 * .doc-only specifications are reported as unsupported. When a zip holds
   several .docx they are converted in sorted file-name order and concatenated.
@@ -126,7 +126,8 @@ def clean_lines(lines):
 PARA = re.compile(r"<w:p(?:\s[^>]*)?(?<!/)>(.*?)</w:p>", re.S)
 TOK = re.compile(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>|(<w:tab/>)|(<w:br/>)|(<w:noBreakHyphen/>)")
 ASN_START = re.compile(r"^--\s*ASN1START\s*$")
-ASN_STOP = re.compile(r"^--\s*ASN1STOP\s*$")
+# "ASN1STO" tolerates a typo in TS 37.483 V19 clause 9.4.8 (see ambiguities.md).
+ASN_STOP = re.compile(r"^--\s*ASN1STOP?\s*$")
 
 
 def docx_paragraphs(docx):

@@ -1499,3 +1499,16 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+
+### AMB-0112: TS 37.483 ASN.1 stop marker misspelt
+
+- **TS / clause**: TS 37.483, clause 9.4.8 (Container definitions)
+- **Version**: 19.x (as locked in specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the E1AP-Containers module ends with the marker `-- ASN1STO` instead of `-- ASN1STOP`, so a strict extractor drops the whole module and every module importing it fails to compile.
+- **Interpretation chosen**: `-- ASN1STO` is read as the stop marker (`tools/convert_specs.py`, `tools/extract_reqs.py`).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: generated E1AP container types.
+- **Status**: accepted
+- **Decided by**: orchestrator, 2026-12-18
