@@ -13,7 +13,8 @@ deciphered, verified and decompressed with the functions of that cell, while the
 variables (RX_NEXT, RX_DELIV, t-Reordering) stay common and are not reset (5.1.5 NOTE 1).
 
 `DapsRxState` wraps the receiving state `RxState` with the target cell's security
-configuration; the header compression protocols are parameters (`hcSource`, `hcTarget`).
+configuration and header compression protocol, both established by the configuration event
+(5.1.5); the source cell's header compression protocol is the parameter `hcSource`.
 The base handler `rxHandle` is reused for every event, so the in-order delivery theorem
 `run_delivers_in_order` is untouched; the wrapper only selects which functions it runs with.
 The transmitting side is `TxParams.forCell` and `onUlDataSwitch` in `Tx.lean`.
@@ -35,6 +36,9 @@ only ones (source cell released). -/
 structure DapsRxState where
   st : RxState
   target : Option SecurityConfig := none
+  /-- The header compression protocol established for the target cell with its configuration
+  (5.1.5). -/
+  hcTarget : Option HeaderCompression := none
   targetOnly : Bool := false
   deriving Repr, Inhabited
 
@@ -46,8 +50,8 @@ inductive DapsRxInput where
   | fromCell (c : Cell) (bs : Bytes)
   /-- Upper layers reconfigure the entity to configure DAPS: establish the ciphering and
   integrity protection functions with the given algorithms and keys, and the header
-  compression protocol (the `hcTarget` parameter) (5.1.5). -/
-  | configureDaps (sec : SecurityConfig)
+  compression protocol with the configuration provided by upper layers (`hc`) (5.1.5). -/
+  | configureDaps (sec : SecurityConfig) (hc : HeaderCompression)
   /-- Upper layers reconfigure the entity to release DAPS; `sourceReleased` tells which cell's
   functions are released (5.1.5). -/
   | releaseDaps (sourceReleased : Bool)
@@ -66,9 +70,10 @@ only ones, if the target is released they are dropped. -/
 @[req "REQ-38323-5.1.5-002" "REQ-38323-5.1.5-003" "REQ-38323-5.1.5-004"
   "REQ-38323-5.7.5-001" "REQ-38323-5.8-003" "REQ-38323-5.9-003"]
 def dapsRxHandle (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hcSource hcTarget : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
+    (hcSource : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
     (e : TEvent DapsRxInput RxTimer) :
     DapsRxState × List (TimerCmd RxTimer) × List RxOutput :=
+  let hcTarget := s.hcTarget.getD hcSource
   let hcMain := if s.targetOnly then hcTarget else hcSource
   match e with
   | .expiry t => s.lift (rxHandle cfg init dir hcMain ctx s.st (.expiry t))
@@ -83,37 +88,55 @@ def dapsRxHandle (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
       | some t =>
         let r := rxHandle cfg init dir hcTarget ctx { s.st with sec := t } (.input (.pdu bs))
         ({ s with st := { r.1 with sec := s.st.sec } }, r.2.1, r.2.2)
-  | .input (.configureDaps sec) => ({ s with target := some sec }, [], [])
+  | .input (.configureDaps sec hc) =>
+    ({ s with target := some sec, hcTarget := some hc }, [], [])
   | .input (.releaseDaps srcReleased) =>
     let outs := (rxHandle cfg init dir hcMain ctx s.st (.input (.dapsRelease srcReleased))).2.2
     if srcReleased then
       match s.target with
       | some t => ({ s with st := { s.st with sec := t }, target := none, targetOnly := true }, [], outs)
       | none => (s, [], outs)
-    else ({ s with target := none }, [], outs)
+    else ({ s with target := none, hcTarget := none }, [], outs)
 
 /-- The receiving entity of a DAPS bearer as a timed machine. -/
 def dapsRxMachine (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hcSource hcTarget : HeaderCompression) (sec : SecurityConfig) :
+    (hcSource : HeaderCompression) (sec : SecurityConfig) :
     TimedMachine DapsRxState DapsRxInput RxOutput RxTimer where
   init := { st := rxInit init sec }
-  handle := dapsRxHandle cfg init dir hcSource hcTarget
+  handle := dapsRxHandle cfg init dir hcSource
 
 /-- Before the target cell's functions are established, a PDU from the target cell is
 discarded. -/
 theorem fromTarget_unconfigured (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hcS hcT : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
+    (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
     (h : s.target = none) (ho : s.targetOnly = false) (bs : Bytes) :
-    dapsRxHandle cfg init dir hcS hcT ctx s (.input (.fromCell .target bs)) =
+    dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .target bs)) =
       (s, [], [.discardPdu]) := by
   simp [dapsRxHandle, h, ho]
 
 /-- A PDU from the target cell does not change the common security configuration. -/
 theorem fromTarget_keeps_sec (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hcS hcT : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (t : SecurityConfig)
+    (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (t : SecurityConfig)
     (h : s.target = some t) (ho : s.targetOnly = false) (bs : Bytes) :
-    (dapsRxHandle cfg init dir hcS hcT ctx s (.input (.fromCell .target bs))).1.st.sec =
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .target bs))).1.st.sec =
       s.st.sec := by
   simp [dapsRxHandle, h, ho]
+
+/-- The DAPS configuration establishes the header compression protocol of the target cell with
+the configuration it carries (5.1.5), on the receiving side ... -/
+theorem configureDaps_establishes_hc (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
+    (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (sec : SecurityConfig)
+    (hc : HeaderCompression) :
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.configureDaps sec hc))).1.hcTarget = some hc ∧
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.configureDaps sec hc))).1.target = some sec := by
+  simp [dapsRxHandle]
+
+/-- ... and on the transmitting side, where it is the protocol applied to the SDUs sent to the
+target cell (`TxParams.target`). -/
+theorem tx_configureDaps_establishes_hc (p : TxParams) (st : TxState) (sec : SecurityConfig)
+    (hc : HeaderCompression) (h : st.released = false) :
+    (txStep p st (.configureDaps sec hc)).1.secTarget = some sec ∧
+    (txStep p st (.configureDaps sec hc)).1.hcTarget = some hc := by
+  simp [txStep, h]
 
 end FiveGLean.TS38323

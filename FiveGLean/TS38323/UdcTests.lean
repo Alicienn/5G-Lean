@@ -106,6 +106,10 @@ private def udcIns : List UdcTxInput :=
 #guard (rohcChannels { maxCid := 15, profiles := [] }).all (!·.largeCids)
 -- The reserved CID is never given to a compressed flow.
 #guard flowCids 3 0 == [1, 2, 3]
+-- The reserved CID must lie in the CID space.
+#guard (RohcConfig.valid { maxCid := 3, profiles := [], reservedCid := 4 }) == false
+#guard (HcConfig.valid (.drb true) { ehc := some { maxCidUl := 3, reservedCid := 4 } }) == false
+#guard (flowCids 3 2).length == 3
 #guard assignCid 3 0 [1, 2] == some 3
 #guard assignCid 2 0 [1, 2] == none
 #guard rohcFeedbackRef .downlink == .uplink
@@ -126,9 +130,45 @@ private def dinit : InitialValues := {}
 
 -- A PDU from the target cell is discarded until its configuration is established.
 #guard
-  let m := dapsRxMachine dcfg dinit .downlink {} {} {}
-  let s := (dapsRxHandle dcfg dinit .downlink {} {} ⟨⟨fun _ => none⟩, 0⟩ m.init (.input (.fromCell .target [0x80, 0]))).2.2
+  let m := dapsRxMachine dcfg dinit .downlink {} {}
+  let s := (dapsRxHandle dcfg dinit .downlink {} ⟨⟨fun _ => none⟩, 0⟩ m.init (.input (.fromCell .target [0x80, 0]))).2.2
   s == [.discardPdu]
+
+private def hcPlus (n : UInt8) : HeaderCompression :=
+  { compress := fun b => b.map (· + n), decompress := fun b => b.map (· + n) }
+
+private def dapsCtx : TCtx RxTimer := ⟨⟨fun _ => none⟩, 0⟩
+
+-- The configuration event establishes the header compression protocol of the target cell with
+-- its configuration (5.1.5): a PDU from the target cell is decompressed with it (+10), one from
+-- the source cell with the source protocol (+1).
+#guard
+  let m := dapsRxMachine dcfg dinit .downlink (hcPlus 1) {}
+  let s1 := (dapsRxHandle dcfg dinit .downlink (hcPlus 1) dapsCtx m.init
+    (.input (.configureDaps {} (hcPlus 10)))).1
+  let t := (dapsRxHandle dcfg dinit .downlink (hcPlus 1) dapsCtx s1
+    (.input (.fromCell .target [0x80, 0, 1]))).2.2
+  let u := (dapsRxHandle dcfg dinit .downlink (hcPlus 1) dapsCtx s1
+    (.input (.fromCell .source [0x80, 0, 1]))).2.2
+  t == [.deliver 0 [11]] && u == [.deliver 0 [2]] && s1.hcTarget.isSome
+-- Releasing the target cell drops its protocol again.
+#guard
+  let m := dapsRxMachine dcfg dinit .downlink (hcPlus 1) {}
+  let s1 := (dapsRxHandle dcfg dinit .downlink (hcPlus 1) dapsCtx m.init
+    (.input (.configureDaps {} (hcPlus 10)))).1
+  (dapsRxHandle dcfg dinit .downlink (hcPlus 1) dapsCtx s1 (.input (.releaseDaps false))).1.hcTarget.isNone
+
+-- Transmitting side: the configuration event installs the target cell's header compression
+-- protocol, used for the SDUs after uplink data switching (5.7.4).
+private def dapsTx : TxParams :=
+  { cfg := { kind := .drb true, snLength := .len12, routing := { daps := true } }, hc := hcPlus 1 }
+#guard
+  let m := txMachine dapsTx {}
+  let os := (m.run m.init [.sdu { data := [5] }, .configureDaps {} (hcPlus 10), .ulDataSwitch,
+    .sdu { data := [5] }]).2
+  -- the first SDU with the source protocol, then protected again at the switch and the next SDU
+  -- with the target protocol
+  (secUses os).map (·.2.2) == [[6], [15], [15]]
 
 /-! ## Multiple entry delay status reporting -/
 
@@ -141,11 +181,15 @@ private def assoc : DsrAssoc :=
 private def st5 : TxState := { txNext := 4, buf := [e 0 10, e 1 20, e 2 30, e 3 40] }
 
 -- SDUs are counted for the smallest threshold they are associated with only.
-#guard dsrVolumes assoc 3 st5 == [10 + 40, 20, 30]
-#guard (dsrVolumes assoc 3 st5).sum == dataVolume st5
--- Data to be retransmitted counts for the first threshold.
-#guard dsrVolumes { assoc with retx := fun x => x.count == 2 } 3 st5 == [10 + 30 + 40, 20, 0]
+#guard dsrVolumes assoc (.drb true) 3 st5 == [10 + 40, 20, 30]
+#guard (dsrVolumes assoc (.drb true) 3 st5).sum == dataVolume st5
+-- Data to be retransmitted counts for the first threshold, besides its own association.
+#guard dsrVolumes { assoc with retx := fun x => x.count == 2 } (.drb true) 3 st5 == [10 + 30 + 40, 20, 30]
+-- Retransmission counts for AM DRBs only.
+#guard dsrVolumes { assoc with retx := fun x => x.count == 2 } (.drb false) 3 st5 == [10 + 40, 20, 30]
+-- A retransmitted SDU also associated with threshold 1 is counted once there.
+#guard dsrVolumes { assoc with retx := fun x => x.count == 0 } (.drb true) 3 st5 == [10 + 40, 20, 30]
 -- Submitted PDUs are no longer volume.
-#guard dsrVolumes assoc 3 { st5 with buf := [{ e 0 10 with submitted := true }, e 1 20] } == [0, 20, 0]
+#guard dsrVolumes assoc (.drb true) 3 { st5 with buf := [{ e 0 10 with submitted := true }, e 1 20] } == [0, 20, 0]
 
 end FiveGLean.TS38323.Tests

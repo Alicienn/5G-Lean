@@ -10,8 +10,9 @@ In plain words: with single entry delay status reporting PDCP tells MAC how much
 data is waiting. With multiple entry reporting MAC is configured with an ascending list of
 `DSR-ReportingThreshold` values and PDCP tells it, for each threshold, how much data is waiting
 whose time budget makes it relevant to that threshold. A packet is counted only for the
-smallest threshold it is associated with, so no octet is reported twice; the PDCP Control PDUs
-and the data to be retransmitted (AM DRBs) are counted for the first threshold only.
+smallest threshold it is associated with as delay-reporting data; the PDCP Control PDUs and the
+data to be retransmitted (AM DRBs) are counted for the first threshold only, by their own
+bullets.
 
 Which SDUs are delay-reporting or non-delay-reporting and with which threshold they are
 associated is decided from the remaining delay budget by lower layers and the UE
@@ -57,20 +58,23 @@ theorem firstFrom_spec (p : Nat → Bool) (fuel i j : Nat) (h : firstFrom p fuel
 
 namespace DsrAssoc
 
-/-- The threshold whose delay-reporting PDCP data volume an SDU belongs to: the smallest one it
-is associated with, as delay-reporting SDU or (if configured) non-delay-reporting SDU; data to
-be retransmitted belongs to the first one (5.15: "and are not considered ... associated with
-any of the k:th ... where k < i"). -/
+/-- The threshold whose delay-reporting PDCP data volume an SDU belongs to as a delay-reporting
+SDU or (if configured) non-delay-reporting SDU: the smallest one it is associated with (5.15:
+"and are not considered ... associated with any of the k:th ... where k < i"). Data to be
+retransmitted is counted by its own bullet (`DsrAssoc.retxCounted`), independently of this
+association (AMB-7333). -/
 def slot (a : DsrAssoc) (n : Nat) (e : TxEntry) : Option Nat :=
-  if a.retx e then some 1
-  else firstFrom (fun i => a.delay e i || (a.reportNonDelay && a.nonDelay e i)) n 1
+  firstFrom (fun i => a.delay e i || (a.reportNonDelay && a.nonDelay e i)) n 1
+
+/-- The data to be retransmitted counted for the first threshold: for AM DRBs only (5.15: "if
+i = 1, for AM DRBs, the PDCP SDUs to be retransmitted"). -/
+def retxCounted (a : DsrAssoc) (kind : RbKind) (e : TxEntry) : Bool :=
+  kind == .drb true && a.retx e
 
 /-- An SDU is counted at its smallest associated threshold only. -/
-theorem slot_lowest (a : DsrAssoc) (n : Nat) (e : TxEntry) (i k : Nat)
-    (hr : a.retx e = false) (h : a.slot n e = some i)
-    (hk : 1 ≤ k) (hki : k < i) : (a.delay e k || (a.reportNonDelay && a.nonDelay e k)) = false := by
-  simp only [slot, hr, Bool.false_eq_true, ↓reduceIte] at h
-  exact (firstFrom_spec _ _ _ _ h).2.2 k hk hki
+theorem slot_lowest (a : DsrAssoc) (n : Nat) (e : TxEntry) (i k : Nat) (h : a.slot n e = some i)
+    (hk : 1 ≤ k) (hki : k < i) : (a.delay e k || (a.reportNonDelay && a.nonDelay e k)) = false :=
+  (firstFrom_spec _ _ _ _ h).2.2 k hk hki
 
 end DsrAssoc
 
@@ -83,23 +87,25 @@ def entryWaiting (e : TxEntry) : Nat :=
 /-- Delay-reporting PDCP data volume associated with the i:th `DSR-ReportingThreshold`
 (5.15): the SDUs without a PDU yet and the PDUs not submitted whose slot is `i` (delay-reporting
 SDUs, and non-delay-reporting ones if `dsr-ReportNonDelayCriticalData` is configured), and for
-`i = 1` also the PDCP Control PDUs and the data to be retransmitted. -/
+`i = 1` also the PDCP Control PDUs and (AM DRBs) the data to be retransmitted, which is counted
+once for the threshold even if it is also associated with it as delay-reporting data. -/
 @[req "REQ-38323-5.15-005" "REQ-38323-5.15-006" "REQ-38323-5.15-007" "REQ-38323-5.15-008"
   "REQ-38323-5.15-009"]
-def dsrVolume (a : DsrAssoc) (n : Nat) (st : TxState) (i : Nat) : Nat :=
-  (st.buf.map fun e => if a.slot n e == some i then entryWaiting e else 0).sum +
+def dsrVolume (a : DsrAssoc) (kind : RbKind) (n : Nat) (st : TxState) (i : Nat) : Nat :=
+  (st.buf.map fun e =>
+    if a.slot n e == some i || (i == 1 && a.retxCounted kind e) then entryWaiting e else 0).sum +
   (if i == 1 then controlVolume st else 0)
 
 /-- The volumes for thresholds `1 .. n`, evaluated in ascending order. -/
-def dsrVolumes (a : DsrAssoc) (n : Nat) (st : TxState) : List Nat :=
-  (List.range n).map fun j => dsrVolume a n st (j + 1)
+def dsrVolumes (a : DsrAssoc) (kind : RbKind) (n : Nat) (st : TxState) : List Nat :=
+  (List.range n).map fun j => dsrVolume a kind n st (j + 1)
 
 /-- What is indicated to the MAC entities for each threshold, with the routing rule of 5.15
 (same as for single entry reporting). -/
-def dsrIndications (rc : RoutingConfig) (ps : PathState) (a : DsrAssoc) (n : Nat) (st : TxState)
+def dsrIndications (rc : RoutingConfig) (ps : PathState) (a : DsrAssoc) (kind : RbKind) (n : Nat) (st : TxState)
     (rohcSrc totalSplit totalMp : Nat) : List (Nat × List (LowerPath × Nat)) :=
   (List.range n).map fun j =>
-    (j + 1, volumeIndication rc ps (dsrVolume a n st (j + 1))
+    (j + 1, volumeIndication rc ps (dsrVolume a kind n st (j + 1))
       (if j == 0 then controlVolume st else 0) rohcSrc totalSplit totalMp)
 
 private theorem sum_map_le {α : Type} (l : List α) (f g : α → Nat) (h : ∀ x, f x ≤ g x) :
@@ -108,13 +114,14 @@ private theorem sum_map_le {α : Type} (l : List α) (f g : α → Nat) (h : ∀
   | nil => simp
   | cons a t ih => simp only [List.map_cons, List.sum_cons]; have := h a; omega
 
-/-- The data volumes of the thresholds never exceed what is waiting: no octet is reported for
-two thresholds. -/
-theorem dsrVolume_le (a : DsrAssoc) (n : Nat) (st : TxState) (i : Nat) :
-    dsrVolume a n st i ≤ dataVolume st := by
+/-- The data volume of a threshold never exceeds what is waiting: an octet is counted at most
+once for a threshold. -/
+theorem dsrVolume_le (a : DsrAssoc) (kind : RbKind) (n : Nat) (st : TxState) (i : Nat) :
+    dsrVolume a kind n st i ≤ dataVolume st := by
   unfold dsrVolume
   show _ + _ ≤ (st.buf.map entryWaiting).sum + controlVolume st
-  have h1 := sum_map_le st.buf (fun e => if a.slot n e == some i then entryWaiting e else 0)
+  have h1 := sum_map_le st.buf
+    (fun e => if a.slot n e == some i || (i == 1 && a.retxCounted kind e) then entryWaiting e else 0)
     entryWaiting (fun e => by split <;> omega)
   have h2 : (if i == 1 then controlVolume st else 0) ≤ controlVolume st := by split <;> omega
   omega

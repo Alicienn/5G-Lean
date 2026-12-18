@@ -62,10 +62,10 @@ compression protocols are held by the one entity (`DapsRxState.target`, `hcSourc
 `hcTarget`), and any implementation structure with the same outputs conforms. -/
 @[req "REQ-38323-4.2.2-003"]
 theorem daps_implementation_free (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hcS hcT : HeaderCompression) (sec : SecurityConfig) (order : ExpiryOrder RxTimer)
+    (hcS : HeaderCompression) (sec : SecurityConfig) (order : ExpiryOrder RxTimer)
     {α : Type} (a₀ : α) (upd : α → TInput DapsRxInput → α) :
-    (((dapsRxMachine cfg init dir hcS hcT sec).toMachine order).withAux a₀ upd).ObsEq
-      ((dapsRxMachine cfg init dir hcS hcT sec).toMachine order) :=
+    (((dapsRxMachine cfg init dir hcS sec).toMachine order).withAux a₀ upd).ObsEq
+      ((dapsRxMachine cfg init dir hcS sec).toMachine order) :=
   Machine.withAux_obsEq _ a₀ upd
 
 /-! ## NR sidelink security (5.8, 5.9) -/

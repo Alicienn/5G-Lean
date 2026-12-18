@@ -49,6 +49,10 @@ structure RohcConfig where
   reservedCid : Nat := 0
   deriving Repr, DecidableEq, Inhabited
 
+/-- The reserved CID lies in the CID space `0 .. MAX_CID` (5.7.3: one CID value shall always be
+reserved for uncompressed flows; AMB-7332). -/
+def RohcConfig.valid (c : RohcConfig) : Bool := decide (c.reservedCid ≤ c.maxCid)
+
 /-- LARGE_CIDS is not configured but inferred: TRUE iff MAX_CID > 15 (5.7.3). -/
 def RohcConfig.largeCids (c : RohcConfig) : Bool := decide (15 < c.maxCid)
 
@@ -123,6 +127,9 @@ structure EhcConfig where
   reservedCid : Nat := 0
   deriving Repr, DecidableEq, Inhabited
 
+/-- The reserved CID lies in `0 .. maxCID-EHC-UL` (AMB-7332). -/
+def EhcConfig.valid (c : EhcConfig) : Bool := decide (c.reservedCid ≤ c.maxCidUl)
+
 /-- CIDs usable by the EHC compressor in the uplink (5.12.3). -/
 @[req "REQ-38323-5.12.3-001"]
 def EhcConfig.flowCids (c : EhcConfig) : List Nat := FiveGLean.TS38323.flowCids c.maxCidUl c.reservedCid
@@ -156,7 +163,17 @@ only for DRBs (5.14.2). Each protocol is configured independently (4.2.2). -/
 @[req "REQ-38323-5.7.2-001" "REQ-38323-5.12.2-001"]
 def HcConfig.valid (k : RbKind) (c : HcConfig) : Bool :=
   (c.rohc.isNone || rohcAllowed k) && (c.ehc.isNone || ehcAllowed k) &&
-  (c.udc.isNone || udcAllowed k)
+  (c.udc.isNone || udcAllowed k) &&
+  (c.rohc.all RohcConfig.valid) && (c.ehc.all EhcConfig.valid)
+
+/-- A valid configuration always reserves one CID of the space: the usable CIDs are one fewer
+than the CID values, and the reserved one is never among them (5.7.3, 5.12.3). -/
+theorem flowCids_reserved (maxCid reserved : Nat) (h : reserved ≤ maxCid) :
+    (flowCids maxCid reserved).length = maxCid ∧ reserved ∉ flowCids maxCid reserved := by
+  refine ⟨?_, reserved_not_in_flowCids maxCid reserved⟩
+  unfold flowCids
+  rw [← List.Nodup.erase_eq_filter (List.nodup_range), List.length_erase_of_mem (by simpa using Nat.lt_succ_of_le h)]
+  simp
 
 /-- Both choices are possible on a DRB: configuring ROHC (or EHC) is optional. -/
 theorem hcValid_optional :
