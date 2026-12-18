@@ -1,0 +1,611 @@
+{
+ "module": "FiveGLean.TS24501.MM.Dereg.Ue",
+ "statements": [
+  {
+   "n": 1,
+   "text": "Scope shall be an enumeration with exactly three values: threeGpp, nonThreeGpp, both.",
+   "lean_decl": "Scope",
+   "constants": [
+    "threeGpp",
+    "nonThreeGpp",
+    "both"
+   ]
+  },
+  {
+   "n": 2,
+   "text": "Scope.covers(s, access) shall return true for every access when s is both; true when s is threeGpp and the access is threeGpp; true when s is nonThreeGpp and the access is nonThreeGpp; false in every other combination.",
+   "lean_decl": "Scope.covers",
+   "constants": []
+  },
+  {
+   "n": 3,
+   "text": "Scope.accesses(s) shall return the sub-list of [threeGpp, nonThreeGpp], in that order, containing exactly the accesses covered by s: both gives [threeGpp, nonThreeGpp]; threeGpp gives [threeGpp]; nonThreeGpp gives [nonThreeGpp].",
+   "lean_decl": "Scope.accesses",
+   "constants": []
+  },
+  {
+   "n": 4,
+   "text": "setScope(u, s, st) shall return the UE MM record u in which, first if s covers threeGpp, the per-access record of threeGpp has its state field replaced by st, and then, if s covers nonThreeGpp, the per-access record of nonThreeGpp has its state field replaced by st. Accesses not covered by s and all other fields shall be left unchanged.",
+   "lean_decl": "setScope",
+   "constants": []
+  },
+  {
+   "n": 5,
+   "text": "A deregistration request record Req shall have the fields and defaults: scope = threeGpp; switchOff = false; disable5gs = false; usimRemoval = false; tsorCmEnded = false; annexC = false; ecallInactivity = false; suciValid = true; idle = false; needsNonCleartext = false; unavailability = none (optional natural number); unableToStoreContexts = false; satelliteDiscontinuous = false; remainingAun3 = 0 (natural number).",
+   "lean_decl": "Req",
+   "constants": [
+    "threeGpp",
+    "true",
+    "false",
+    "none",
+    "0"
+   ]
+  },
+  {
+   "n": 6,
+   "text": "Trigger shall be an enumeration of seven values: switchOff, usimRemoval, ecallInactivity, emergencyNoLongerRequired, onboardingConfigured, sorHigherPriority, disasterRoamingDisabled.",
+   "lean_decl": "Trigger",
+   "constants": []
+  },
+  {
+   "n": 7,
+   "text": "TriggerCtx shall be a record of booleans with defaults: connected = false; registeredEmergency = false; inSuitableCell = true; registeredOnboarding = false; entriesConfigured = false; sorConditions = false; registeredDisaster = false; indicationDisabled = false.",
+   "lean_decl": "TriggerCtx",
+   "constants": []
+  },
+  {
+   "n": 8,
+   "text": "TriggerPolicy shall be a record of booleans with defaults deregAfterEmergency = false and deregAfterOnboarding = true.",
+   "lean_decl": "TriggerPolicy",
+   "constants": []
+  },
+  {
+   "n": 9,
+   "text": "Trigger.invoked(policy, ctx, trigger) shall be true unconditionally for switchOff, usimRemoval and ecallInactivity.",
+   "lean_decl": "Trigger.invoked",
+   "constants": []
+  },
+  {
+   "n": 10,
+   "text": "Trigger.invoked shall be true for emergencyNoLongerRequired exactly when ctx.registeredEmergency and ctx.inSuitableCell and policy.deregAfterEmergency are all true.",
+   "lean_decl": "Trigger.invoked",
+   "constants": []
+  },
+  {
+   "n": 11,
+   "text": "Trigger.invoked shall be true for onboardingConfigured exactly when ctx.registeredOnboarding and ctx.entriesConfigured and policy.deregAfterOnboarding are all true.",
+   "lean_decl": "Trigger.invoked",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "Trigger.invoked shall be true for sorHigherPriority exactly when ctx.connected and ctx.sorConditions are both true.",
+   "lean_decl": "Trigger.invoked",
+   "constants": []
+  },
+  {
+   "n": 13,
+   "text": "Trigger.invoked shall be true for disasterRoamingDisabled exactly when ctx.registeredDisaster and ctx.indicationDisabled are both true.",
+   "lean_decl": "Trigger.invoked",
+   "constants": []
+  },
+  {
+   "n": 14,
+   "text": "Trigger.req(scope, trigger) shall build a Req with default values except: scope = the given scope; and additionally switchOff = true for trigger switchOff; usimRemoval = true for usimRemoval; ecallInactivity = true for ecallInactivity; annexC = true for sorHigherPriority. For emergencyNoLongerRequired, onboardingConfigured and disasterRoamingDisabled only the scope is set and every other field keeps its default.",
+   "lean_decl": "Trigger.req",
+   "constants": []
+  },
+  {
+   "n": 15,
+   "text": "Identity shall be a sum type with three constructors guti, suci and pei, each carrying a Bytes value. CommonKind shall have three values: configurationUpdateCommand, serviceLevelAaTransport, other.",
+   "lean_decl": "Identity, CommonKind",
+   "constants": []
+  },
+  {
+   "n": 16,
+   "text": "ReqMsg shall be a record with fields scope (Scope), switchOff (Bool), identity (Identity), nasContainer (Bool) and unavailability (optional Nat).",
+   "lean_decl": "ReqMsg",
+   "constants": []
+  },
+  {
+   "n": 17,
+   "text": "The input alphabet In shall have these constructors: start(Req); requestSent; switchOffWindowExpired; barred(Barring, cat:Nat, requestSent:Bool); barringAlleviated; lowerLayerFailure; taiChanged(inList:Bool); transmissionFailure(taiChanged:Bool, inList:Bool); rrcSuspended; implementationTime; registrationCompleted; emergencyPduRequested; dlAccept; dlDeregistrationRequest(reReg:Bool, scope:Scope); commonMessage(CommonKind).",
+   "lean_decl": "In",
+   "constants": []
+  },
+  {
+   "n": 18,
+   "text": "The output alphabet Out shall have these constructors: request(ReqMsg); accept; switchOffWindow(seconds:Nat); mayPowerOff; releaseSessions(Access); releaseN1; localDeregistration; procedureAsDetachAccept; disableN1Mode; initialRegistration(Access); mobilityRegistrationFirst; registerForEmergency; continueCommonProcedure.",
+   "lean_decl": "Out",
+   "constants": []
+  },
+  {
+   "n": 19,
+   "text": "The UE procedure state St shall have fields and defaults: ongoing (optional Req) = none; retx (Nat) = 0; msg (optional ReqMsg) = none; beforeTg (UeState) = registered normalService; beforeNtg (UeState) = registered normalService; waitingBarring (optional Req) = none; waitRestart (optional Req) = none; afterRegistration (optional Req) = none.",
+   "lean_decl": "St",
+   "constants": [
+    "0",
+    "none"
+   ]
+  },
+  {
+   "n": 20,
+   "text": "The UE Config shall contain: timers (a function from UeTimer to a timer value, TimerConfig); freshSuci (function UeMm to Bytes, default returns the empty byte list); pei (Bytes, default empty); deregSub (DeregSub, default normalService); singleRegistration = false; supportsAGbIu = false; samePlmnBothAccesses = true; networkSupportsUnavailability = false; fiveGRg = false; localDeregImmediate = false; stillNeeded (function UeMm and Req to Bool, default always true). The timers function has no default and its values are not specified in this module.",
+   "lean_decl": "Config",
+   "constants": []
+  },
+  {
+   "n": 21,
+   "text": "unavailabilityIe(cfg, r) shall return r.unavailability when cfg.networkSupportsUnavailability is true and r.unableToStoreContexts is true and r.satelliteDiscontinuous is false; otherwise it shall return none.",
+   "lean_decl": "unavailabilityIe",
+   "constants": []
+  },
+  {
+   "n": 22,
+   "text": "norm(cfg, r) shall return r with two fields replaced: unavailability = unavailabilityIe(cfg, r); and switchOff = (r.switchOff or r.usimRemoval) and (unavailabilityIe(cfg, r) is none). All other fields, including usimRemoval itself, are unchanged. Thus switchOff becomes false whenever an unavailability value is carried, and becomes true when usimRemoval is set and no unavailability value is carried.",
+   "lean_decl": "norm",
+   "constants": []
+  },
+  {
+   "n": 23,
+   "text": "selectIdentity(cfg, u, r, t3519Running) shall choose the access a = nonThreeGpp when r.scope equals nonThreeGpp, and a = threeGpp for every other scope (including both).",
+   "lean_decl": "selectIdentity",
+   "constants": []
+  },
+  {
+   "n": 24,
+   "text": "selectIdentity: if the UE record's access a holds a GUTI, the identity shall be guti(that value), the UE record shall be unchanged and no timer commands shall be issued.",
+   "lean_decl": "selectIdentity",
+   "constants": []
+  },
+  {
+   "n": 25,
+   "text": "selectIdentity: if no GUTI is held for access a and r.suciValid is false, the identity shall be pei(cfg.pei), the UE record unchanged and no timer commands issued.",
+   "lean_decl": "selectIdentity",
+   "constants": []
+  },
+  {
+   "n": 26,
+   "text": "selectIdentity: if no GUTI is held, r.suciValid is true and t3519Running is true, the identity shall be suci(u.suci), using the empty byte list if u.suci is absent; the UE record is unchanged and no timer commands are issued.",
+   "lean_decl": "selectIdentity",
+   "constants": []
+  },
+  {
+   "n": 27,
+   "text": "selectIdentity: if no GUTI is held, r.suciValid is true and t3519Running is false, a fresh value f = cfg.freshSuci(u) shall be computed and the identity shall be suci(f). If r.usimRemoval is true the UE record shall be unchanged and no timer commands issued. Otherwise the UE record's suci field shall be set to some f and the single timer command start(t3519, cfg.timers(t3519)) shall be issued.",
+   "lean_decl": "selectIdentity",
+   "constants": [
+    "t3519"
+   ]
+  },
+  {
+   "n": 28,
+   "text": "rgMayInitiate(cfg, r) shall be false exactly when cfg.fiveGRg is true and r.remainingAun3 is not 0; otherwise true.",
+   "lean_decl": "rgMayInitiate",
+   "constants": []
+  },
+  {
+   "n": 29,
+   "text": "canStart(cfg, u, s, r) shall be true only if all of the following hold: s.ongoing is none; s.waitingBarring is none; s.waitRestart is none; rgMayInitiate(cfg, r); (r.scope is not both, or cfg.samePlmnBothAccesses is true); and for every access a in r.scope.accesses, either the access's current state satisfies the predicate state.mayInitiate(a, false, deregistration) (a function defined elsewhere and treated as opaque) or the access's current state equals registeredInitiated.",
+   "lean_decl": "canStart",
+   "constants": []
+  },
+  {
+   "n": 30,
+   "text": "message(cfg, u, r, t3519Running) shall compute selectIdentity and return a ReqMsg with scope = r.scope; switchOff = r.switchOff; identity = the selected identity; nasContainer = (r.idle and r.needsNonCleartext); unavailability = r.unavailability; together with the UE record and timer commands produced by selectIdentity.",
+   "lean_decl": "message",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "send(cfg, u, s, t3519Running, r0) shall first compute r = norm(cfg, r0) and then build the message with message(cfg, u, r, t3519Running).",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 32,
+   "text": "send shall set, in the UE record produced by identity selection, the state of every access covered by r.scope to deregisteredInitiated (using setScope).",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 33,
+   "text": "send shall emit timer commands as the list: if r.switchOff is true then nothing, otherwise start(t3521, cfg.timers(t3521)); followed by the timer commands produced by identity selection (possibly start t3519). No stop command is emitted by send itself.",
+   "lean_decl": "send",
+   "constants": [
+    "t3521",
+    "t3519"
+   ]
+  },
+  {
+   "n": 34,
+   "text": "send shall emit outputs as the list: request(message) first, followed by switchOffWindow(5) if and only if r.switchOff is true. The constant is 5 (seconds).",
+   "lean_decl": "send",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 35,
+   "text": "send shall produce the new procedure state: ongoing = some r (the normalised request); retx = 0; msg = some message; waitingBarring = none; waitRestart = none; afterRegistration = none. beforeTg shall be set to the threeGpp access state of the input UE record u (before any change by send) and beforeNtg to the nonThreeGpp access state of u, but only when s.ongoing was none on entry; if s.ongoing was some, beforeTg and beforeNtg are kept from s.",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 36,
+   "text": "finalState(cfg, r) shall be the UE state null if r.disable5gs is true and r.switchOff is false; otherwise deregistered(cfg.deregSub).",
+   "lean_decl": "finalState",
+   "constants": [
+    "null"
+   ]
+  },
+  {
+   "n": 37,
+   "text": "idle(s) shall reset ongoing, msg, waitingBarring, waitRestart and afterRegistration to none and retx to 0; beforeTg and beforeNtg are kept.",
+   "lean_decl": "idle",
+   "constants": []
+  },
+  {
+   "n": 38,
+   "text": "finish(cfg, u, s, r, extra) shall set the state of every access covered by r.scope to finalState(cfg, r), replace the procedure state by idle(s), emit the single timer command stop(t3521), and emit the outputs list extra.",
+   "lean_decl": "finish",
+   "constants": [
+    "t3521"
+   ]
+  },
+  {
+   "n": 39,
+   "text": "releases(r) shall be the list of releaseSessions(a) for each access a in r.scope.accesses, in the order threeGpp then nonThreeGpp.",
+   "lean_decl": "releases",
+   "constants": []
+  },
+  {
+   "n": 40,
+   "text": "threeGppExtras(cfg, r) shall be the empty list when r.scope does not cover threeGpp. Otherwise it shall be the concatenation, in order, of: [procedureAsDetachAccept] if cfg.singleRegistration is true else []; then [disableN1Mode] if cfg.supportsAGbIu is true and r.tsorCmEnded is false and r.ecallInactivity is false and r.switchOff is false, else [].",
+   "lean_decl": "threeGppExtras",
+   "constants": []
+  },
+  {
+   "n": 41,
+   "text": "On input dlAccept (onAccept): if s.ongoing is none, nothing shall change and no timer commands or outputs be produced. If s.ongoing is some r with r.switchOff true, nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onAccept",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "On input dlAccept with s.ongoing = some r and r.switchOff false: the UE record's suci field shall first be cleared to none; then finish shall be applied with extra = releases(r) followed by threeGppExtras(cfg, r). Timer commands shall be stop(t3519) followed by stop(t3521). No accept output is generated.",
+   "lean_decl": "onAccept",
+   "constants": [
+    "t3519",
+    "t3521"
+   ]
+  },
+  {
+   "n": 43,
+   "text": "On input requestSent (onSent): if s.ongoing is some r with r.switchOff true, finish shall be applied with extra = releases(r) followed by [mayPowerOff] when r.usimRemoval is false, or followed by nothing when r.usimRemoval is true. If s.ongoing is none or r.switchOff is false, nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onSent",
+   "constants": []
+  },
+  {
+   "n": 44,
+   "text": "On input switchOffWindowExpired (onWindow): if s.ongoing is some r with r.switchOff true, finish shall be applied with extra = [localDeregistration]; otherwise nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onWindow",
+   "constants": []
+  },
+  {
+   "n": 45,
+   "text": "On expiry of timer t3521 (onT3521) when s.ongoing or s.msg is none, nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onT3521",
+   "constants": [
+    "t3521"
+   ]
+  },
+  {
+   "n": 46,
+   "text": "On expiry of t3521 with ongoing = some r and msg = some m and r.switchOff true: nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onT3521",
+   "constants": []
+  },
+  {
+   "n": 47,
+   "text": "On expiry of t3521 with r.switchOff false and r.annexC true: the state of every access covered by r.scope shall be set to deregistered(cfg.deregSub) (not finalState), the procedure state shall become idle(s), the timer command shall be stop(t3521), and the outputs shall be [releaseN1, localDeregistration] in that order.",
+   "lean_decl": "onT3521",
+   "constants": []
+  },
+  {
+   "n": 48,
+   "text": "On expiry of t3521 with r.switchOff false, r.annexC false and s.retx < 4: s.retx shall be incremented by 1, the UE record unchanged, the timer command shall be start(t3521, cfg.timers(t3521)) and the output shall be [request(m)] with m the stored message. The limit is 4 retransmissions.",
+   "lean_decl": "onT3521",
+   "constants": [
+    "4",
+    "t3521"
+   ]
+  },
+  {
+   "n": 49,
+   "text": "On expiry of t3521 with r.switchOff false, r.annexC false and s.retx >= 4: finish shall be applied with extra = [localDeregistration].",
+   "lean_decl": "onT3521",
+   "constants": [
+    "4"
+   ]
+  },
+  {
+   "n": 50,
+   "text": "On input lowerLayerFailure (onLowerLayerFailure): if s.ongoing is some r (regardless of r.switchOff), finish shall be applied with extra = [localDeregistration]; if s.ongoing is none nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onLowerLayerFailure",
+   "constants": []
+  },
+  {
+   "n": 51,
+   "text": "revert(u, s, r) shall set the state of the threeGpp access to s.beforeTg if r.scope covers threeGpp, and then the state of the nonThreeGpp access to s.beforeNtg if r.scope covers nonThreeGpp.",
+   "lean_decl": "revert",
+   "constants": []
+  },
+  {
+   "n": 52,
+   "text": "On input barred(b, cat, sent) (onBarred) with s.ongoing none: nothing shall change and no commands or outputs be produced. With s.ongoing some r, the behaviour shall depend on the value of barringReaction(b, cat, sent) (a function defined elsewhere, treated as opaque) which is one of asCaseB, asCaseEAndRestart, none.",
+   "lean_decl": "onBarred",
+   "constants": []
+  },
+  {
+   "n": 53,
+   "text": "onBarred, reaction asCaseB: if cfg.localDeregImmediate is true, finish shall be applied with extra = [localDeregistration]. Otherwise the UE states of the accesses covered by r.scope shall be reverted to beforeTg/beforeNtg, the procedure state shall be s with ongoing = none, retx = 0, msg = none and waitingBarring = some r (other fields, including waitRestart, afterRegistration, beforeTg, beforeNtg, kept), the timer command shall be stop(t3521) and there shall be no outputs.",
+   "lean_decl": "onBarred",
+   "constants": [
+    "t3521"
+   ]
+  },
+  {
+   "n": 54,
+   "text": "onBarred, reaction asCaseEAndRestart: behaviour shall be identical to onLowerLayerFailure. Reaction none: nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onBarred",
+   "constants": []
+  },
+  {
+   "n": 55,
+   "text": "On input barringAlleviated (onAlleviated): if s.waitingBarring is none nothing shall change. If it is some r and cfg.stillNeeded(u, r) is true, send shall be applied to s with waitingBarring cleared to none, using t3519Running = whether timer t3519 is running and request r. If stillNeeded is false, waitingBarring shall be cleared to none with the UE record unchanged and no commands or outputs.",
+   "lean_decl": "onAlleviated",
+   "constants": []
+  },
+  {
+   "n": 56,
+   "text": "immediateKind(r) shall be true when r.usimRemoval or r.switchOff or r.tsorCmEnded is true.",
+   "lean_decl": "immediateKind",
+   "constants": []
+  },
+  {
+   "n": 57,
+   "text": "abortTaiOut(cfg, u, s, r): if immediateKind(r), finish shall be applied with extra = [localDeregistration]. Otherwise the UE states of accesses covered by r.scope shall be reverted, the procedure state shall be idle(s) with afterRegistration = some r, the timer command shall be stop(t3521), and the output shall be [mobilityRegistrationFirst].",
+   "lean_decl": "abortTaiOut",
+   "constants": []
+  },
+  {
+   "n": 58,
+   "text": "On input taiChanged(inList) (onTaiChanged): if s.ongoing is none, or inList is true, nothing shall change and no commands or outputs be produced; if s.ongoing is some r and inList is false, abortTaiOut shall be applied.",
+   "lean_decl": "onTaiChanged",
+   "constants": []
+  },
+  {
+   "n": 59,
+   "text": "On input transmissionFailure(changed, inList) (onTransmissionFailure) with s.ongoing none: nothing shall change. With s.ongoing some r: if changed is true and inList is false, abortTaiOut shall be applied.",
+   "lean_decl": "onTransmissionFailure",
+   "constants": []
+  },
+  {
+   "n": 60,
+   "text": "onTransmissionFailure, otherwise (ongoing some r and not (changed and not inList)): send shall be applied again to the unchanged s with request r, using t3519Running = whether t3519 is running. The timer commands shall be stop(t3521) followed by send's timer commands; the outputs shall be send's outputs. As a consequence retx is reset to 0 and a new message is built and stored.",
+   "lean_decl": "onTransmissionFailure",
+   "constants": []
+  },
+  {
+   "n": 61,
+   "text": "On input rrcSuspended (onSuspended) with s.ongoing none: nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onSuspended",
+   "constants": []
+  },
+  {
+   "n": 62,
+   "text": "onSuspended with ongoing = some r and r.switchOff true: if cfg.localDeregImmediate is true, finish shall be applied with extra = [localDeregistration]; otherwise s shall be updated only by waitRestart = some r (ongoing is kept), the UE record unchanged, the timer command shall be stop(t3521) and no outputs.",
+   "lean_decl": "onSuspended",
+   "constants": [
+    "t3521"
+   ]
+  },
+  {
+   "n": 63,
+   "text": "onSuspended with ongoing = some r and r.switchOff false: the UE states of the accesses covered by r.scope shall be reverted; the procedure state shall be idle(s) with waitRestart = some r; the timer command shall be stop(t3521); no outputs.",
+   "lean_decl": "onSuspended",
+   "constants": []
+  },
+  {
+   "n": 64,
+   "text": "On input implementationTime (onTime) the first matching case in this order shall apply: (1) s.waitRestart = some r; (2) s.waitRestart = none and s.waitingBarring = some r; (3) both none, in which case nothing shall change and no commands or outputs be produced.",
+   "lean_decl": "onTime",
+   "constants": []
+  },
+  {
+   "n": 65,
+   "text": "onTime case (1): if r.switchOff is true, finish shall be applied to s with ongoing set to some r, with extra = [localDeregistration]. Otherwise, if cfg.stillNeeded(u, r) is true, send shall be applied to s with waitRestart cleared, with t3519Running = whether t3519 is running, and request r; otherwise waitRestart shall be cleared with the UE record unchanged and no commands or outputs.",
+   "lean_decl": "onTime",
+   "constants": []
+  },
+  {
+   "n": 66,
+   "text": "onTime case (2): finish shall be applied to s with ongoing set to some r, with extra = [localDeregistration]; there shall be no stillNeeded check and no switchOff check.",
+   "lean_decl": "onTime",
+   "constants": []
+  },
+  {
+   "n": 67,
+   "text": "On input registrationCompleted (onRegistered): if s.afterRegistration is none nothing shall change. If it is some r and cfg.stillNeeded(u, r) is true, send shall be applied to s with afterRegistration cleared, with t3519Running = whether t3519 is running. If stillNeeded is false, afterRegistration shall be cleared with the UE record unchanged and no commands or outputs.",
+   "lean_decl": "onRegistered",
+   "constants": []
+  },
+  {
+   "n": 68,
+   "text": "On input emergencyPduRequested (onEmergency): if s.ongoing is none or is some r with r.switchOff true, nothing shall change and no commands or outputs be produced. If ongoing is some r with r.switchOff false, finish shall be applied with extra = [localDeregistration, registerForEmergency] in that order.",
+   "lean_decl": "onEmergency",
+   "constants": []
+  },
+  {
+   "n": 69,
+   "text": "onlyNetwork(own, net) shall be the list of accesses in net.accesses (in order) that are not covered by own.",
+   "lean_decl": "onlyNetwork",
+   "constants": []
+  },
+  {
+   "n": 70,
+   "text": "On input dlDeregistrationRequest(reReg, net) (onNetworkRequest): if s.ongoing is none, or is some r with r.switchOff true, nothing shall change, no commands and no outputs be produced (in particular no accept output).",
+   "lean_decl": "onNetworkRequest",
+   "constants": []
+  },
+  {
+   "n": 71,
+   "text": "onNetworkRequest with ongoing = some r and r.switchOff false: the UE state of every access covered by net shall first be set to deregistered(cfg.deregSub); then the state of every access covered by r.scope shall be set to finalState(cfg, r) (which overrides the former for overlapping accesses); the procedure state shall become idle(s); the timer command shall be stop(t3521).",
+   "lean_decl": "onNetworkRequest",
+   "constants": []
+  },
+  {
+   "n": 72,
+   "text": "onNetworkRequest outputs in this order: accept; releaseSessions(a) for each a in net.accesses; then, only if reReg is true, initialRegistration(a) for each a in onlyNetwork(r.scope, net), i.e. accesses covered by the network request but not by the UE's own request scope. If reReg is false no initialRegistration outputs are produced.",
+   "lean_decl": "onNetworkRequest",
+   "constants": []
+  },
+  {
+   "n": 73,
+   "text": "On input commonMessage(k) (onCommon): the state and timer commands shall be unchanged (empty timer command list). The outputs shall be [continueCommonProcedure] if s.ongoing is some r with r.switchOff false and k is other; otherwise the empty list (including when ongoing is none, or k is configurationUpdateCommand or serviceLevelAaTransport).",
+   "lean_decl": "onCommon",
+   "constants": []
+  },
+  {
+   "n": 74,
+   "text": "ueHandle on input start(r) shall apply send with request r and t3519Running = whether t3519 is running in the timer context if canStart(cfg, u, s, r) is true; otherwise the state shall be unchanged with no commands and no outputs.",
+   "lean_decl": "ueHandle",
+   "constants": [
+    "t3519"
+   ]
+  },
+  {
+   "n": 75,
+   "text": "ueHandle shall dispatch the remaining inputs as: requestSent to onSent; switchOffWindowExpired to onWindow; barred to onBarred; barringAlleviated to onAlleviated with t3519Running from the timer context; lowerLayerFailure to onLowerLayerFailure; taiChanged to onTaiChanged; transmissionFailure to onTransmissionFailure with t3519Running from the timer context; rrcSuspended to onSuspended; implementationTime to onTime with t3519Running from the timer context; registrationCompleted to onRegistered with t3519Running from the timer context; emergencyPduRequested to onEmergency; dlAccept to onAccept; dlDeregistrationRequest to onNetworkRequest; commonMessage to onCommon.",
+   "lean_decl": "ueHandle",
+   "constants": []
+  },
+  {
+   "n": 76,
+   "text": "ueHandle on timer expiry of t3521 shall apply onT3521; on expiry of any other timer it shall leave the state unchanged and produce no commands and no outputs.",
+   "lean_decl": "ueHandle",
+   "constants": [
+    "t3521"
+   ]
+  },
+  {
+   "n": 77,
+   "text": "The UE machine ue(cfg, u0) shall be a timed machine whose state is the pair (UeMm, St), whose initial state is (u0, default St), and whose transition function is ueHandle(cfg).",
+   "lean_decl": "ue",
+   "constants": []
+  },
+  {
+   "n": 78,
+   "text": "Amf.Cell shall be an enumeration: normal, snpnLocalNoSubscription, snpnGlobalNoSubscription, cagNotAllowed, nonCagOnlyCag.",
+   "lean_decl": "Amf.Cell",
+   "constants": []
+  },
+  {
+   "n": 79,
+   "text": "Amf.Config shall contain nonThreeGppTimer (Nat) with default 3240. provideNonThreeGppTimer(cfg) shall return cfg.nonThreeGppTimer.",
+   "lean_decl": "Amf.Config, Amf.provideNonThreeGppTimer",
+   "constants": [
+    "3240"
+   ]
+  },
+  {
+   "n": 80,
+   "text": "Amf.St shall contain: tg (AmfState, default registered); ntg (AmfState, default registered); radioCapability (optional Bytes, default none); pending (optional ReqMsg, default none). Amf.Out shall have constructors: accept; deregistrationRequest(cause:Nat); asNetworkInitiatedBulletG; triggerSmfLocalRelease(Access); markInactive(Access); abortDeregistration; progressRegistration.",
+   "lean_decl": "Amf.St, Amf.Out",
+   "constants": []
+  },
+  {
+   "n": 81,
+   "text": "Amf.St.state(s, a) shall return s.tg for threeGpp and s.ntg for nonThreeGpp; setState shall replace the corresponding field.",
+   "lean_decl": "Amf.St.state, Amf.St.setState",
+   "constants": []
+  },
+  {
+   "n": 82,
+   "text": "Amf.abnormal(c, ueSupportsCag) shall return: none for normal; deregistrationRequest(74) for snpnLocalNoSubscription; deregistrationRequest(75) for snpnGlobalNoSubscription; for cagNotAllowed and nonCagOnlyCag, deregistrationRequest(76) if ueSupportsCag is true, otherwise asNetworkInitiatedBulletG.",
+   "lean_decl": "Amf.abnormal",
+   "constants": [
+    "74",
+    "75",
+    "76"
+   ]
+  },
+  {
+   "n": 83,
+   "text": "Amf.enterDeregistered(s, a) shall set the state of access a to deregistered; additionally, if a is threeGpp, set radioCapability to none (nonThreeGpp leaves it unchanged). It shall output [triggerSmfLocalRelease(a), markInactive(a)] in that order.",
+   "lean_decl": "Amf.enterDeregistered",
+   "constants": []
+  },
+  {
+   "n": 84,
+   "text": "Amf.completeAll(accesses, s, o) shall process the access list in order, applying enterDeregistered to each access on the state resulting from the previous one, and appending each access's outputs to the accumulator o in order. For an empty list it returns the state and accumulator unchanged.",
+   "lean_decl": "Amf.completeAll",
+   "constants": []
+  },
+  {
+   "n": 85,
+   "text": "Amf.onRequest(c, ueSupportsCag, s, m): the abnormal condition shall be none if m.switchOff is true, and abnormal(c, ueSupportsCag) otherwise.",
+   "lean_decl": "Amf.onRequest",
+   "constants": []
+  },
+  {
+   "n": 86,
+   "text": "Amf.onRequest with an abnormal output o present: pending shall be set to some m and the only output shall be [o]. If o is a deregistrationRequest, additionally tg shall be set to deregisteredInitiated when m.scope covers threeGpp and ntg shall be set to deregisteredInitiated when m.scope covers nonThreeGpp (otherwise unchanged). If o is asNetworkInitiatedBulletG, only pending is changed.",
+   "lean_decl": "Amf.onRequest",
+   "constants": []
+  },
+  {
+   "n": 87,
+   "text": "Amf.onRequest with no abnormal output: pending shall be cleared to none, completeAll shall be applied over m.scope.accesses (starting from an empty output list), and the outputs shall be those of completeAll followed by [accept] if m.switchOff is false, or nothing more if m.switchOff is true.",
+   "lean_decl": "Amf.onRequest",
+   "constants": []
+  },
+  {
+   "n": 88,
+   "text": "Amf.onRegistration(s, initialOrEmergency): if s.pending is some m and initialOrEmergency is true and m.switchOff is false, pending shall be cleared to none, tg shall become registered if it was deregisteredInitiated (otherwise unchanged), ntg likewise, and the outputs shall be [abortDeregistration, progressRegistration]. In every other case (pending none, or initialOrEmergency false, or m.switchOff true) the state shall be unchanged with no outputs.",
+   "lean_decl": "Amf.onRegistration",
+   "constants": []
+  },
+  {
+   "n": 89,
+   "text": "Amf.mayRequestDeregistration(hasEmergencyPduSession) shall be the negation of its argument.",
+   "lean_decl": "Amf.mayRequestDeregistration",
+   "constants": []
+  },
+  {
+   "n": 90,
+   "text": "Amf.NetChoice shall have two values, local and networkInitiated; Amf.netChoice(connected) shall return networkInitiated if connected is true and local otherwise.",
+   "lean_decl": "Amf.netChoice",
+   "constants": []
+  },
+  {
+   "n": 91,
+   "text": "Amf.deregistrationType(reRegister) shall return its boolean argument unchanged.",
+   "lean_decl": "Amf.deregistrationType",
+   "constants": []
+  },
+  {
+   "n": 92,
+   "text": "Unconstrained or opaque items: the contents and values of cfg.timers (including t3519 and t3521 durations); the result of cfg.freshSuci; the predicate cfg.stillNeeded; the predicate UeState.mayInitiate; the function barringReaction and the type Barring; how timers are run, expire or are reported as running (tc.timers.isRunning); when implementationTime, requestSent, and other inputs occur; and the internal definitions of UeMm, UeState, AmfState, Access, DeregSub, Bytes. The module does not constrain the ordering of inputs, does not reject any input in any state (inputs that are not applicable simply leave the state unchanged), and uses no randomness; all functions are deterministic given their inputs.",
+   "lean_decl": "module",
+   "constants": []
+  },
+  {
+   "n": 93,
+   "text": "Module-level facts: Trigger.invoked, Trigger.req, Amf.mayRequestDeregistration, netChoice and deregistrationType are not called by the UE machine ueHandle; no Amf function is called by ueHandle. The UE's identity selection reads the stored suci only via u.suci, and no handler other than onAccept (clears it) and selectIdentity (sets it) modifies it.",
+   "lean_decl": "module",
+   "constants": []
+  }
+ ]
+}
