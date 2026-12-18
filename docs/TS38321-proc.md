@@ -1,0 +1,91 @@
+---
+id: FS-38321-proc
+ts: "38.321"
+clauses: ["5.1", "5.2", "5.3", "5.5", "5.6", "5.9", "5.10", "5.11", "5.12", "5.13", "5.14", "5.15.1", "5.16", "5.17"]
+version: "19.5.0"
+raw: raw/38/38321/5.*.md
+depends_on: [FiveGLean.Core.Timer, FiveGLean.Core.LTS]
+lean: FiveGLean/TS38321/
+level_target: N3+N4
+status: formalized
+critical: false
+---
+
+# TS 38.321 MAC procedures: random access, time alignment, DL-SCH, BWP, SCell, beam failure (J7-a)
+
+## Plain English
+
+MAC is the layer that shares the radio between users and logical channels. This sheet covers its downlink and connection-control procedures: Random Access (how a UE gets in touch with a cell, with power ramping, backoff and contention resolution, 4-step and 2-step), uplink time alignment (a timer per timing group that says the UE knows its timing), DL-SCH reception (HARQ processes decide new data or retransmission from the NDI), paging and broadcast reception, SCell activation, PDCP duplication orders, MAC reset, measurement gaps, bandwidth part switching, and beam failure detection and recovery. Uplink-side procedures (HARQ, LCP, BSR, SR, PHR, DRX) and the PDU/CE codecs are in other modules. The 4G counterpart is TS 36.321.
+
+Modules in `FiveGLean/TS38321/`: `RandomAccess` (5.1 variables, RNTI and power formulas, initialization, resource selection decisions), `RaProcedure` (5.1.3 to 5.1.6 machine), `TimingAdvance` (5.2), `DlSch` (5.3, 5.5, 5.6, 5.13), `Bwp` (5.15.1, 5.16), `Scell` (5.9), `MacMisc` (5.10, 5.11, 5.12, 5.14), `Bfr` (5.17), `ProcTests`.
+
+All machines are `TimedMachine`s (docs/LTS.md); one tick is 1 ms. Physical-layer events and random draws are inputs.
+
+## Requirements
+
+Per clause (linked / total `REQ-38321` requirements of the clause file; the clause files 5.1.1 to 5.1.4 also hold the sub-clauses 5.1.1a to 5.1.1d, 5.1.2a, 5.1.3a, 5.1.4a):
+
+| Clause | Linked | Main Lean declarations |
+|---|---|---|
+| 5.1.1 | 48/112 | `initVars`, `initTypeVars`, `selectCarrier`, `initialRoType`, `initialRaType`, `scellInitiationAllowed`, `initiateRa` |
+| 5.1.2 | 42/59 | `select4`, `select2`, `group4`, `group2` |
+| 5.1.3 | 28/39 | `startSelection`, `raRnti`, `msgbRnti`, `receivedTargetPower`, `msgAReceivedTargetPower`, `ctrIncrement`, `fallbackTo4Step` |
+| 5.1.4 | 41/58 | `onRar`, `onMsgB`, `onMsgBCRnti`, `rarBackoff`, `backoffFromBi`, `rampingApplied` |
+| 5.1.5 | 21/54 | `crDecide`, `onCrPdcch`, `onFailure`, `afterFailure`, `randomBackoff` |
+| 5.1.6 | 3/7 | `complete` |
+| 5.2 | 70/93 | `onTacMacCe`, `onTacInRar`, `onTatExpiry`, `onOtherExpiry`, `taHandle`, `ulAllowed` |
+| 5.3.1 | 13/19 | `onDlAssignment`, `onConfiguredAssignment`, `configuredHarqId` |
+| 5.3.2.1, 5.3.2.2 | 17/17 | `DlHarqEntity.receive`, `harqReceive`, `isNewTx`, `generateFeedback` |
+| 5.3.3, 5.13 | 6/11 | `disassembleKeep` |
+| 5.5, 5.6 | 6/6 | `pchDeliver`, `bchDeliver` |
+| 5.9 | 34/36 | `activate`, `deactivate`, `scellHandle`, `scellBehavior` |
+| 5.10 | 7/7 | `dupIndicate` |
+| 5.11 | 6/6 | `reconfEffect` |
+| 5.12 | 52/65 | `resetActions` |
+| 5.14 | 9/9 | `gapBehavior` |
+| 5.15.1 | 47/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget` |
+| 5.16 | 1/1 | `sulSwitchGrantIgnored` |
+| 5.17 | 27/28 | `bfrHandle`, `onBfi`, `bfrCeDecision`, `cancelOnCeTransmitted` |
+
+The RA-RNTI and MSGB-RNTI formulas are not requirements (no normative keyword): they are `raRnti` and `msgbRnti`, linked to the requirement that says to compute them. Tables 7.2-1 and 7.3-1/7.3-2 carry no requirements; they are `backoffTableMs`, `deltaPreambleLong`, `deltaPreambleShort`.
+
+Not modelled (unlinked requirements):
+
+- 5.1.1 (rest): Msg1 and Msg3 repetition and the feature-combination selection of clauses 5.1.1b to 5.1.1d (sets of Random Access resources, `featurePriorities`), LTM candidate cell conditions.
+- 5.1.2 to 5.1.5 (rest): PRACH occasion determination rules of TS 38.213 (the occasion is an input), switching of the RO type after `preambleTransMaxRO-Type`, Msg1 repetition switching, NTN start offsets of the response window and contention resolution timer, delay of the next transmission for an SCell without `pusch-Config`, eRedCap bandwidth case.
+- 5.2: the LTM and CLTM timers of 5.2b, the stored-TA application for conditional LTM, TCI-state based clearing (modelled as one action), clearing of the configured grant Type 1 of a CSI report.
+- 5.3.1: the SPS activation timing (clause 5.8, UL/DL configured assignments are in another worker's scope), the BCCH, MCCH and MTCH reading may-rules.
+- 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).
+- 5.13: the sidelink LCID rules (SL-SCH).
+- 5.15.1 (rest): the RedCap BWP selection for RRC_IDLE/INACTIVE (5.15.1-060 to 065), the CSI-report related rules; 5.15.2 (sidelink BWP) entirely.
+- 5.17 (rest): the single-set Random Access initiation sub-step (not numbered in the requirement list).
+- 5.8 (transmission without dynamic scheduling), 5.18 and later clauses: out of this sheet.
+
+## States and transitions
+
+Random Access entity (`RaPhase`): `idle` on `initiate` (flush Msg3/MSGA buffers, initialize variables, select resources, send preamble) goes to `preambleTx`; `preambleTransmitted` starts `ra-ResponseWindow` (4-step) or `msgB-ResponseWindow` (2-step) and goes to `awaitMsg2` or `awaitMsgB`. A RAR with a matching RAPID leads to `awaitMsg3Tx` (contention based) or `done true` (contention free); `msg3Transmitted` starts `ra-ContentionResolutionTimer` (`awaitContentionResolution`); a matching contention resolution identity leads to `done true`. Window expiry, a non-matching resolution or timer expiry increment `PREAMBLE_TRANSMISSION_COUNTER`; at `preambleTransMax + 1` the problem is indicated; then `backoff` (timer `backoffWait`) and a new selection, or a fall back to 4-step when `msgA-TransMax` is reached.
+
+Other entities: time alignment (`timeAlignmentTimer` per TAG; expiry of the PTAG flushes HARQ buffers and releases PUCCH/SRS), BWP (`bwp-InactivityTimer` expiry switches to the default or initial DL BWP), SCell (`sCellDeactivationTimer`), beam failure (`beamFailureDetectionTimer`, `BFI_COUNTER`).
+
+## Messages and IEs
+
+MAC CEs received or relayed: Timing Advance Command, Absolute Timing Advance Command, SCell Activation/Deactivation, Duplication Activation/Deactivation, UE Contention Resolution Identity; sent (indicated to Multiplexing and Assembly): C-RNTI, BFR, Enhanced BFR, Truncated variants. Their encodings are in the PDU/CE codec modules; here they are abstract indications (`RaOutput`, `BfrCeAction`) and abstract contents (`RarInfo`, `MsgBInfo`).
+
+## Theorems
+
+- `ctrIncrement_problem_iff`: a Random Access problem is indicated exactly when the preamble counter reaches `preambleTransMax + 1` on the SpCell; `ctrIncrement_no_early_problem`.
+- `crDecide_success_ccch`, `crDecide_success_crnti`: contention resolution succeeds only when the identity matches the CCCH SDU (Temporary C-RNTI path) or the PDCCH is addressed to the C-RNTI.
+- `backoffTicks_draw_le`, `randomBackoff_le`: the backoff wait never exceeds PREAMBLE_BACKOFF.
+- `receivedTargetPower_succ`: each ramping step raises the target power by the step.
+- `newTx_of_toggled`, `retx_of_same_ndi`, `no_redelivery`, `first_success_delivers`, `flush_next_is_new`: NDI toggle means new transmission; a decoded TB is delivered once.
+- `expiry_ptag_flushes_harq`, `expiry_ptag_stops_all`, `tacCe_starts_timer`, `ulAllowed_implies_running`.
+- `expiry_switches_to_default`, `expiry_switches_to_initial`, `activity_restarts`, `behavior_dormant_silent`, `behavior_inactive_silent`.
+- `deactivate_actions`, `expiry_deactivates`, `macCe_deactivates`, `activity_inactive`.
+- `bfi_below_max_silent`, `bfi_reaches_max_triggers`, `timer_expiry_resets`.
+- `reset_stops_ra`, `reset_flushes_dl`, `reset_cancels`, `reset_expires_tat`.
+
+## Open points
+
+- Ambiguities: AMB-9601 (ongoing procedure vs new trigger), AMB-9602 (backoff units, reserved BI), AMB-9603 (behaviour after the problem indication), AMB-9604 (timers started by a TA command), AMB-9605 (slicing vs Access Identity prioritization), AMB-9606 (physical-layer facts as inputs).
+- Composition of the entities (Random Access with time alignment, BWP, SCell deactivation aborting Random Access) is by their input and output types: for example `RaOutput.processTimingAdvance` is the input `TaInput.tacInRar`. A single combined MAC entity machine is left to the integration step.
+- Msg1/Msg3 repetition, feature combinations and LTM variants remain to be formalized (see the list above).
