@@ -150,26 +150,135 @@ def evalGrantOverlap (addr : GrantAddr) (gp : Option Nat) (others : List OvGrant
     let noSr := !srs.any (·.blocks gp)
     if noCg && noDyn && noSr then winOutcome others srs false else { prioritized := false }
 
-/-- An SR transmission that has been found prioritized (the conditions of
-5.4.4 on the PUCCH resource, the UL-SCH and the sidelink are the input
-`srWins`): the SR is a prioritized SR transmission, the other overlapping grants
-are de-prioritized except those allowed to be transmitted simultaneously, and the
-timers of the de-prioritized `autonomousTx` configured grants that already
-started are stopped. -/
+/-- Context of the decision "prioritized SR transmission" (5.4.4): the SR
+transmission occasion on a valid PUCCH resource, what it overlaps with, and the
+sidelink conditions of 5.22.1. -/
+structure SrCtx where
+  lchBasedPrioritization : Bool := false
+  /-- Priority value of the logical channel that triggered the SR (5.4.5). -/
+  lchPriority : Nat := 0
+  /-- The PUCCH resource overlaps with the PUSCH of a RAR grant, a Temporary C-RNTI
+  grant or a MSGA payload. -/
+  overlapsRarTempMsga : Bool := false
+  /-- The physical layer can signal the SR on one valid PUCCH resource. -/
+  phyCanSignal : Bool := true
+  /-- An SL-SCH resource overlaps with the PUCCH resource. -/
+  slSchOverlap : Bool := false
+  /-- An SL-PRS resource overlaps with the PUCCH resource. -/
+  slPrsOverlap : Bool := false
+  /-- Able to perform the SR transmission simultaneously with the SL-SCH
+  transmission / with the SL-PRS transmission. -/
+  ableSimultaneousSlSch : Bool := false
+  ableSimultaneousSlPrs : Bool := false
+  /-- The transmission on the SL-SCH resource / SL-PRS resource is prioritized as
+  described in 5.22.1.3.1a (or 5.22.1.3.5). -/
+  slSchPrioritized : Bool := false
+  slPrsPrioritized : Bool := false
+  slPrioritizationThres : Option Nat := none
+  ulPrioritizationThres : Option Nat := none
+  /-- The SR was triggered as specified in 5.22.1.5 (sidelink) rather than 5.4.5,
+  with this priority. -/
+  slTriggered : Bool := false
+  slSrPriority : Nat := 0
+  /-- Priority of the MAC PDU of the overlapping SL-SCH resource / of the MAC PDU
+  and SL-PRS (5.22.1.3.1a, 5.22.1.3.5). -/
+  slSchPduPriority : Nat := 0
+  slPrsPduPriority : Nat := 0
+  /-- Condition of the `sl-PrioritizationThres` / `ul-PrioritizationThres` bullet:
+  the PUCCH overlaps with an UL-SCH resource carrying a MAC PDU, the highest
+  priority value of its logical channels, whether a prioritized MAC CE is included
+  and whether the PDU is prioritized by upper layer (TS 23.287). -/
+  overlapsUlSchPdu : Bool := false
+  pduHighestLchPriority : Nat := 0
+  prioritizedCeInPdu : Bool := false
+  pduPrioritizedByUpper : Bool := false
+  deriving Repr
+
+/-- The SR transmission is considered a prioritized SR transmission (5.4.4): it
+overlaps with no UL-SCH resource that must not be transmitted simultaneously, no
+SL-SCH and no SL-PRS resource; or it can be performed simultaneously with the
+SL-SCH transmission; or one of the prioritization conditions holds (priority of
+the logical channel that triggered the SR higher than the priority of every
+overlapping, not already de-prioritized grant that cannot go simultaneously, with
+`lch-basedPrioritization`; the thresholds `sl-PrioritizationThres` and
+`ul-PrioritizationThres`; the sidelink priorities). The comparison "higher than"
+for grants is on priorities (lower value, higher priority); the threshold
+comparisons are on priority values as written in the clause. -/
+@[req "REQ-38321-5.4.4-013"]
+def srPrioritized (x : SrCtx) (grants : List OvGrant) : Bool :=
+  let blocking := grants.filter fun g => !g.simultaneousWithSr
+  -- no overlap with a resource that blocks the SR
+  (blocking.isEmpty && !x.slSchOverlap && !x.slPrsOverlap)
+  || x.ableSimultaneousSlSch
+  -- lch-basedPrioritization: RAR / Temporary C-RNTI / MSGA payload are not overlapped,
+  -- another UL-SCH resource is, the PHY can signal the SR, and the logical channel
+  -- that triggered the SR beats every not already de-prioritized blocking grant
+  || (x.lchBasedPrioritization && !x.overlapsRarTempMsga && !grants.isEmpty && x.phyCanSignal
+      && (blocking.filter fun g => !g.deprioritized).all fun g =>
+           prioHigher (some x.lchPriority) g.priority)
+  -- sl-PrioritizationThres and ul-PrioritizationThres
+  || (x.slTriggered && x.overlapsUlSchPdu && !x.prioritizedCeInPdu && !x.pduPrioritizedByUpper
+      && (match x.slPrioritizationThres, x.ulPrioritizationThres with
+          | some st, some ut => decide (x.slSrPriority < st) && decide (ut ≤ x.pduHighestLchPriority)
+          | _, _ => false))
+  -- SL-SCH resource overlapping, SR triggered per 5.4.5
+  || (!x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
+      && (!x.slSchPrioritized
+          || (match x.ulPrioritizationThres with
+              | some ut => decide (x.lchPriority < ut) | none => false)))
+  -- SL-SCH resource overlapping, SR triggered per 5.22.1.5
+  || (x.slTriggered && x.slSchOverlap && !x.ableSimultaneousSlSch
+      && decide (x.slSrPriority < x.slSchPduPriority))
+  -- SL-PRS resource overlapping
+  || (!x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
+      && (!x.slPrsPrioritized
+          || (match x.ulPrioritizationThres with
+              | some ut => decide (x.lchPriority < ut) | none => false)))
+  || (x.slTriggered && x.slPrsOverlap && !x.ableSimultaneousSlPrs
+      && decide (x.slSrPriority < x.slPrsPduPriority))
+
+/-- The evaluation of an SR transmission: when it is a prioritized SR transmission
+(`srPrioritized`) the other overlapping grants are de-prioritized except those
+allowed to be transmitted simultaneously, and the timers of the de-prioritized
+`autonomousTx` configured grants that already started are stopped; otherwise the SR
+is a de-prioritized SR transmission. -/
 @[req "REQ-38321-5.4.4-013" "REQ-38321-5.4.4-014" "REQ-38321-5.4.4-015"
   "REQ-38321-5.4.4-016"]
-def evalSrOverlap (srWins : Bool) (grants : List OvGrant) : OvResult :=
-  if srWins then winOutcome grants [] true else { prioritized := false }
+def evalSrOverlap (x : SrCtx) (grants : List OvGrant) : OvResult :=
+  if srPrioritized x grants then winOutcome grants [] true else { prioritized := false }
+
+/-- A lone SR with no overlapping resource at all is prioritized and
+de-prioritizes nothing. -/
+@[req "REQ-38321-5.4.4-013"]
+theorem sr_no_overlap_prioritized (x : SrCtx) (h1 : x.slSchOverlap = false)
+    (h2 : x.slPrsOverlap = false) :
+    evalSrOverlap x [] = { prioritized := true } := by
+  simp [evalSrOverlap, srPrioritized, h1, h2, winOutcome]
+
+/-- With `lch-basedPrioritization`, an SR whose logical channel has a lower priority
+than an overlapping, not de-prioritized grant that cannot go simultaneously is
+de-prioritized (when no other condition applies). -/
+@[req "REQ-38321-5.4.4-013"]
+theorem sr_loses_to_higher_grant (g : OvGrant) (x : SrCtx)
+    (hg : g.deprioritized = false) (hs : g.simultaneousWithSr = false)
+    (hp : prioHigher (some x.lchPriority) g.priority = false)
+    (h1 : x.ableSimultaneousSlSch = false) (h2 : x.slTriggered = false)
+    (h3 : x.slSchOverlap = false) (h4 : x.slPrsOverlap = false) :
+    (evalSrOverlap x [g]).prioritized = false := by
+  simp [evalSrOverlap, srPrioritized, h1, h2, h3, h4, hg, hs, hp]
 
 /-- Every grant de-prioritized by a winning SR transmission is one that is not
 allowed to go simultaneously with the SR. -/
 @[req "REQ-38321-5.4.4-014"]
 theorem srWin_deprio_not_simultaneous (gs : List OvGrant) (i : Nat)
-    (h : i ∈ (evalSrOverlap true gs).deprioGrants) :
+    (x : SrCtx) (h : i ∈ (evalSrOverlap x gs).deprioGrants) :
     ∃ g ∈ gs, g.id = i ∧ g.simultaneousWithSr = false := by
-  simp only [evalSrOverlap, winOutcome, if_true, List.mem_map, List.mem_filter] at h
-  obtain ⟨g, ⟨hg, hs⟩, rfl⟩ := h
-  exact ⟨g, hg, rfl, by simpa using hs⟩
+  unfold evalSrOverlap at h
+  split at h
+  · simp only [winOutcome, if_true, List.mem_map, List.mem_filter] at h
+    obtain ⟨g, ⟨hg, hs⟩, rfl⟩ := h
+    exact ⟨g, hg, rfl, by simpa using hs⟩
+  · simp at h
 
 /-- A winning dynamic grant de-prioritizes every other overlapping grant. -/
 @[req "REQ-38321-5.4.1-032"]

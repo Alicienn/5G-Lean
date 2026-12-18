@@ -541,4 +541,32 @@ def mbsM := (MbsDrxMachine mbsC).toMachine .canonical
 def mbsM0 := (MbsDrxMachine { mbsC with slotOffset := 0 }).toMachine .canonical
 #guard ((mbsM0.run mbsM0.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
 
+-- SR overlap: the SR is prioritized only when its conditions hold.
+def ovG (id prio : Nat) : OvGrant := { id := id, harq := 0, addr := .cRnti, priority := some prio }
+def srX : SrCtx := { lchBasedPrioritization := true, lchPriority := 3 }
+-- higher priority than the grant: prioritized, grant de-prioritized
+#guard (evalSrOverlap srX [ovG 1 5]).prioritized && (evalSrOverlap srX [ovG 1 5]).deprioGrants == [1]
+-- lower priority than the grant: de-prioritized SR
+#guard !(evalSrOverlap srX [ovG 1 2]).prioritized
+-- without lch-basedPrioritization an overlapping blocking grant wins
+#guard !(evalSrOverlap { srX with lchBasedPrioritization := false } [ovG 1 5]).prioritized
+-- a grant already de-prioritized or allowed simultaneously does not block
+#guard (evalSrOverlap srX [{ ovG 1 2 with deprioritized := true }]).prioritized
+#guard (evalSrOverlap { srX with lchBasedPrioritization := false } [{ ovG 1 2 with simultaneousWithSr := true }]).prioritized
+#guard (evalSrOverlap { srX with lchBasedPrioritization := false } [{ ovG 1 2 with simultaneousWithSr := true }]).deprioGrants == []
+-- an overlap with the RAR / MSGA PUSCH prevents the lch-based rule
+#guard !(evalSrOverlap { srX with overlapsRarTempMsga := true } [ovG 1 5]).prioritized
+-- SL-SCH overlap, not simultaneous: prioritized if the SL transmission is not prioritized
+#guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := false } []).prioritized
+#guard !(evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true } []).prioritized
+#guard (evalSrOverlap { srX with slSchOverlap := true, slSchPrioritized := true, ulPrioritizationThres := some 4 } []).prioritized
+#guard (evalSrOverlap { srX with slSchOverlap := true, ableSimultaneousSlSch := true, slSchPrioritized := true } []).prioritized
+-- thresholds
+def srT : SrCtx :=
+  { srX with slTriggered := true, slSrPriority := 2, overlapsUlSchPdu := true,
+             slPrioritizationThres := some 3, ulPrioritizationThres := some 4,
+             pduHighestLchPriority := 5 }
+#guard (evalSrOverlap srT [ovG 1 1]).prioritized
+#guard !(evalSrOverlap { srT with prioritizedCeInPdu := true } [ovG 1 1]).prioritized
+
 end FiveGLean.TS38321.Tests
