@@ -52,7 +52,7 @@ structure QueryState where
   deriving Repr
 
 /-- The MAC entity may trigger a query for a Serving Cell if none is triggered for it. -/
-@[req "REQ-38321-5.18.19-004" "REQ-38321-5.18.19-005" "REQ-38321-5.18.26-003"
+@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-004" "REQ-38321-5.18.19-005" "REQ-38321-5.18.26-003"
   "REQ-38321-5.18.26-004" "REQ-38321-5.18.27-003" "REQ-38321-5.18.27-004"
   "REQ-38321-5.18.28-001" "REQ-38321-5.18.28-002" "REQ-38321-5.18.30-001" "REQ-38321-5.18.30-002"]
 def QueryState.trigger (s : QueryState) (k : QueryKind) (cell : Nat) : QueryState :=
@@ -198,7 +198,7 @@ def rbrServe (cfg : RbrConfig) (running : Nat → Bool → Bool) :
       (q :: r.1, r.2)
 
 /-- The handler of the Recommended bit rate procedure. -/
-@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003" "REQ-38321-5.18.10-005"
+@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003" "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-005"
   "REQ-38321-5.18.10-006" "REQ-38321-5.18.10-007" "REQ-38321-5.18.10-008"
   "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
 def rbrHandle (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) :
@@ -319,7 +319,7 @@ of pending bit rate queries". -/
 def ulrcEligible (ctx : TCtx (Fin 16)) (s : UlrcState) : List UlrcQuery :=
   s.pending.filter fun q => !ctx.timers.isRunning (ulrcTimer q.flow)
 
-@[req "REQ-38321-5.18.40-002" "REQ-38321-5.18.40-004" "REQ-38321-5.18.40-005"
+@[req "REQ-38321-5.18.40-002" "REQ-38321-5.18.40-003" "REQ-38321-5.18.40-004" "REQ-38321-5.18.40-005"
   "REQ-38321-5.18.40-006" "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008" "REQ-38321-5.18.40-009"]
 def ulrcHandle (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) :
     TEvent UlrcInput (Fin 16) → UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput

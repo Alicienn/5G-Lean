@@ -306,7 +306,7 @@ inductive CltmOutcome where
 /-- The decision tree of clause 5.36.3, after the MAC reset. Only the numbered L1 branches carry
 requirement identifiers; the L3 branches of the clause text are not numbered by the extraction
 of the requirements (their actions follow a NOTE), the function models them as written. -/
-@[req "REQ-38321-5.36.3-004" "REQ-38321-5.36.3-005" "REQ-38321-5.36.3-006" "REQ-38321-5.36.3-007"
+@[req "REQ-38321-5.36.3-001" "REQ-38321-5.36.3-004" "REQ-38321-5.36.3-005" "REQ-38321-5.36.3-006" "REQ-38321-5.36.3-007"
   "REQ-38321-5.36.3-008" "REQ-38321-5.36.3-009" "REQ-38321-5.36.3-010" "REQ-38321-5.36.3-011"
   "REQ-38321-5.36.3-012" "REQ-38321-5.36.3-013" "REQ-38321-5.36.3-014"]
 def cltmDecide (c : CltmCtx) : CltmOutcome :=

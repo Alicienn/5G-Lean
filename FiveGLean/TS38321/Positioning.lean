@@ -140,7 +140,7 @@ inductive PosGapRequestOutput where
   deriving Repr, DecidableEq
 
 /-- Triggered by the upper layer: cancel the triggered request, if any, and trigger the new one. -/
-@[req "REQ-38321-5.25-002"]
+@[req "REQ-38321-5.25-001" "REQ-38321-5.25-002"]
 def PosGapRequest.onUpperRequest (_ : PosGapRequest) (activate : Bool) (id : Nat) : PosGapRequest :=
   { triggered := some (activate, id) }
 
@@ -209,7 +209,7 @@ inductive PosSrsEvent where
   deriving Repr, DecidableEq
 
 /-- The reference RSRP after an event, given the current RSRP value `rsrp`. -/
-@[req "REQ-38321-5.26.2-002" "REQ-38321-5.26.2-003" "REQ-38321-5.26.2-004"]
+@[req "REQ-38321-5.26.2-001" "REQ-38321-5.26.2-002" "REQ-38321-5.26.2-003" "REQ-38321-5.26.2-004"]
 def PosSrsState.onEvent (cfg : PosSrsConfig) (s : PosSrsState) (e : PosSrsEvent) (rsrp : Int) :
     PosSrsState :=
   match e with
