@@ -1555,6 +1555,110 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-6501: a single pair of stream identifiers for non UE-associated signalling: per association or across associations
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-010)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "A single pair of stream identifiers shall be reserved over at least one SCTP association for the sole use of NGAP elementary procedures that utilize non UE-associated signalling." It is not said whether the single pair is one for the whole node pair (the same stream number on every association that carries it) or one for each association.
+- **Interpretation chosen**: configuration parameter `TransportParams.pairScope`. Default `PairScope.acrossAssocs`: every non UE-associated reservation uses the same stream number. Both readings report `manyNonUePairs` for two numbers on one association. The default is the stricter reading (`nonUePairsOk_across_imp_per`).
+- **Alternatives**: `PairScope.perAssoc`: one stream number on each association that carries non UE-associated signalling; different associations may use different numbers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.PairScope`, `FiveGLean.TS38412.nonUePairsOk`, `FiveGLean.TS38412.checkStreams`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6502: effect of the AMF usage restriction on stream reservations and messages
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-006)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "the AMF may request the NG-RAN node to restrict the usage of SCTP association for certain types of NG-C signalling." The text does not say whether a reservation or a message of an excluded kind on a restricted association breaks a requirement.
+- **Interpretation chosen**: configuration parameter `TransportParams.restrictionBinds`. Default `true`: a static reservation (`reservationRestricted`) or a message (`DViol.restricted`) of a kind that the restriction excludes is reported.
+- **Alternatives**: `false`: the restriction is a `may` request that the checks do not enforce; nothing is reported (`restricted_unreported`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.TransportParams.restrictionBinds`, `FiveGLean.TS38412.checkStreams`, `FiveGLean.TS38412.msgChecks`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6503: change of association or stream of the UE-associated signalling of a UE
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-013)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence combines a `shall` (use one SCTP association and one SCTP stream for the UE-associated signalling of a UE) and a `should not be changed` until failure, removal or TNL binding update. It is not clear whether a change is a `shall` violation or advisory.
+- **Interpretation chosen**: configuration parameter `TransportParams.ueRebindIsShall`. Default `true`: `DViol.ueStreamChanged` has strength `shall`.
+- **Alternatives**: `false`: the same report has strength `should` (advisory). The event is reported under both values (`DViol.strength`, `ue_rebind_strength`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.TransportParams.ueRebindIsShall`, `FiveGLean.TS38412.DViol.strength`, `FiveGLean.TS38412.step`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6504: Available Bitrate fields of the UL PDU SESSION INFORMATION frame when not requested
+
+- **TS / clause**: TS 38.415, clause 5.4.2.1 (REQ-38415-5.4.2.1-009)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the Monitoring Request on Available Bitrate is requested ... the frame may include an UL Available Bitrate field and/or a DL Available Bitrate field." The text does not say whether the fields are forbidden when the request was not made.
+- **Interpretation chosen**: configuration parameter `UlRequest.bitrateOnlyWhenRequested`. Default `true`: the sender sends the fields only when requested (`UlInfo.restrict`, `UlInfo.permitted`).
+- **Alternatives**: `false`: the fields are not restricted by the request; a frame with them is permitted and the sender does not remove them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlRequest`, `FiveGLean.TS38415.UlInfo.permitted`, `FiveGLean.TS38415.UlInfo.restrict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6505: reaction of the NG-RAN node to a missing UE Radio Capability
+
+- **TS / clause**: TS 38.410, clause 6.20 (REQ-38410-6.20-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the UE Radio Capability is not included, this may trigger the NG-RAN node to request the UE Radio Capability from the UE": it is not said whether the absence obliges the request.
+- **Interpretation chosen**: configuration parameter `RadioCapReading`. Default `optional`: any behaviour is acceptable (`may`).
+- **Alternatives**: `triggers`: a missing UE Radio Capability must be followed by a request (`radioCapBehaviourOk`, `radioCap_readings`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38410.RadioCapReading`, `FiveGLean.TS38410.radioCapBehaviourOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6506: configuration parameter for AMB-6002: erroneous AP ID to release
+
+- **TS / clause**: TS 38.413, clause 10.6 (REQ-38413-10.6-002, -004, -005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: see AMB-6002.
+- **Interpretation chosen**: `apReceiveWith (bothErroneous : Bool)` implements both readings; `apReceive` is the default `bothErroneous = false` (the unknown local AP ID, or the received remote AP ID when the local AP ID is known). Every theorem of `ApId.lean` is stated for both values; the Error Indication is the same for both (`apReceiveWith_errorIndication_irrel`) and the other reading only releases more connections (`apReceive_both_sublist`). The NG-RAN and AMF machines use `apReceive` (the default).
+- **Alternatives**: `bothErroneous = true` (`apReceiveBoth`): both received AP IDs are erroneous.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.erroneousIds`, `FiveGLean.TS38413.apReceiveWith`, `FiveGLean.TS38413.apReceive`, `FiveGLean.TS38413.apReceiveBoth`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6507: configuration parameter for AMB-6001: both readings proved
+
+- **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5 (REQ-38413-10.3.6-003, REQ-38413-10.3.4.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: see AMB-6001.
+- **Interpretation chosen**: `Policy.falselyConstructedFirst` (default `true`). Both values are implemented in `iesVerdict`; `iesVerdict_both_falsely` and `iesVerdict_both_reject` state the cause for each value, and `construction_error_not_executed` holds for every value (the earlier hypothesis on the parameter is removed).
+- **Alternatives**: `falselyConstructedFirst = false`: "Abstract Syntax Error (Reject)" is returned.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.RanAp.Crit.Policy`, `FiveGLean.TS38413.iesVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6508: configuration parameter for AMB-6003: cause of the Error Indication for a transfer syntax error
+
+- **TS / clause**: TS 38.413, clauses 10.2 and 10.3.4.1A (REQ-38413-10.2-001, REQ-38413-10.3.4.1A-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: see AMB-6003.
+- **Interpretation chosen**: `Policy.undecodableCause : Cause`, default "Transfer Syntax Error". `undecodable_error_indication` holds for every value (together with `initiateEIOnTransferSyntax`).
+- **Alternatives**: any other cause (the tests use "Abstract Syntax Error (Falsely Constructed Message)").
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.RanAp.Crit.Policy.undecodableCause`, `FiveGLean.TS38413.undecodableVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission

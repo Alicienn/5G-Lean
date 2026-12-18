@@ -189,10 +189,19 @@ def ulDrop : DecodeError → List UlAction := fun _ => []
    .congestion 63 (some 9574) (some 0), .availableBitrate 63 (some 4000000000) (some 1)]
 -- A UPF that does not support the information only does what is mandatory.
 #guard ((ulReceiver ⟨false, fun _ => false⟩ ulDrop).step {} ulNew.encode).2 = []
+def req0 : UlRequest := ⟨false, false, false, false, true⟩
 -- The sender removes what was not requested.
-#guard (ulSender ⟨false, false, false, false⟩).step () ulNew =
+#guard (ulSender req0).step () ulNew =
   ((), [({ ulNew with ulDelay := none, newIe := some ⟨[], some true, none, none, none, none⟩ } :
     UlInfo).encode])
+-- AMB-6504: the other reading of REQ-38415-5.4.2.1-009 does not remove the Available Bitrate
+-- fields when the request was not made.
+#guard (ulSender { req0 with bitrateOnlyWhenRequested := false }).step () ulNew =
+  ((), [({ ulNew with ulDelay := none, newIe := ulNew.newIe.map (fun n => { n with ulCong := none, dlCong := none }) } :
+    UlInfo).encode])
+-- With the request made, both readings send them.
+#guard (ulSender { req0 with bitrateRequested := true, bitrateOnlyWhenRequested := false }).step () ulNew =
+  (ulSender { req0 with bitrateRequested := true }).step () ulNew
 
 #guard ((setReceiver (fun _ => [])).step {} setEx.encode).2 = [.qosFlow 10, .setInfo setEx]
 

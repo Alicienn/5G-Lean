@@ -184,7 +184,41 @@ theorem report_procs_listed :
     EP.connectionEstablishmentIndication ∈ EP.all ∧
     EP.ueRadioCapabilityInfoIndication ∈ EP.all := by simp [EP.all]
 
+/-- Reading of REQ-38410-6.20-002 (AMB-6505): what the NG-RAN node does when the Connection
+Establishment Indication does not include the UE Radio Capability. -/
+inductive RadioCapReading where
+  /-- Default: the sentence is a `may`, so the NG-RAN node is free to request the capability
+  or not; no behaviour is a violation. -/
+  | optional
+  /-- Every absent UE Radio Capability triggers the request from the UE (and the UE Radio
+  Capability Info Indication to the AMF). -/
+  | triggers
+  deriving DecidableEq, Repr
+
+/-- Is the behaviour of the NG-RAN node acceptable? `capIncluded`: the Connection
+Establishment Indication carried the UE Radio Capability; `requested`: the node requested it
+from the UE. -/
+@[req "REQ-38410-6.20-001" "REQ-38410-6.20-002"]
+def radioCapBehaviourOk (r : RadioCapReading) (capIncluded requested : Bool) : Bool :=
+  match r with
+  | .optional => true
+  | .triggers => capIncluded || requested
+
+/-- The stricter reading only removes behaviours of the permissive one, and a request is
+acceptable under both readings whatever the Connection Establishment Indication contained. -/
+@[req "REQ-38410-6.20-002"]
+theorem radioCap_readings (c q : Bool) :
+    (radioCapBehaviourOk .triggers c q = true → radioCapBehaviourOk .optional c q = true) ∧
+    (∀ r, q = true → radioCapBehaviourOk r c q = true) := by
+  refine ⟨fun _ => rfl, fun r hq => ?_⟩
+  cases r <;> simp [radioCapBehaviourOk, hq]
+
 /-! ## Tests -/
+
+#guard radioCapBehaviourOk .optional false false
+#guard !radioCapBehaviourOk .triggers false false
+#guard radioCapBehaviourOk .triggers false true
+#guard radioCapBehaviourOk .triggers true false
 
 private def okNgc : TS38412.Config :=
   { assocs := [{ id := 1 }],

@@ -66,16 +66,16 @@ theorem apReceive_firstReturned_table (tbl : List Conn) (f : Nat) (c : Cause) (l
     (apReceive tbl f c (.firstReturned l r)).table.Sublist tbl ∨
       (apReceive tbl f c (.firstReturned l r)).table = tbl.map (fillRem l r) := by
   by_cases h1 : (tbl.any fun c => c.loc == some l && c.rem.isNone) = true
-  · right; simp [apReceive, h1, fillRem]
+  · right; simp [apReceive, apReceiveWith, h1, fillRem]
   · by_cases h2 : (tbl.any fun c => c.loc == some l && c.rem == some r) = true
-    · left; simp [apReceive, h1, h2]
-    · left; simp only [apReceive, h1, h2]; simpa using release_sublist tbl [l, r]
+    · left; simp [apReceive, apReceiveWith, h1, h2]
+    · left; simp only [apReceive, apReceiveWith, h1, h2]; simpa using release_sublist tbl [l, r]
 
 theorem apReceive_other_table_sub (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat) (b : Bool) :
     (apReceive tbl f c (.other l r b)).table.Sublist tbl := by
   by_cases h : (tbl.any fun c => c.loc == some l && c.rem == some r) = true
-  · simp [apReceive, h]
-  · simp only [apReceive, h]; exact release_sublist _ _
+  · simp [apReceive, apReceiveWith, h]
+  · simp only [apReceive, apReceiveWith, h]; exact release_sublist _ _
 
 /-! ## NG-RAN node -/
 
@@ -426,8 +426,8 @@ theorem a_initialUe (cfg : AmfCfg) (st : AmfState) (m : NgMsg) :
     dsimp only
     repeat' split
     all_goals simp_all [AAll, peerMsgs, peerMsgs_append, UeAssoc, IsSetupResp, RelMsg,
-      Amf.eff, Amf.uses, apReceive]
-    all_goals first | (right; exact ⟨_, by simp [apReceive], by simp⟩) | skip
+      Amf.eff, Amf.uses, apReceive, apReceiveWith]
+    all_goals first | (right; exact ⟨_, by simp [apReceive, apReceiveWith], by simp⟩) | skip
 
 
 theorem a_downlinkNas (st : AmfState) (d : DlNas) (hl : ∀ c ∈ st.conns, c.loc.isSome = true) :
@@ -445,13 +445,13 @@ theorem a_downlinkNas (st : AmfState) (d : DlNas) (hl : ∀ c ∈ st.conns, c.lo
         simp only [peerMsgs, Amf.send, List.filterMap_cons, List.filterMap_nil, List.mem_singleton] at hm'
         subst hm'
         refine ⟨hp, fun _ => ⟨st.nextAmf, d.ran, by simp [mkMsg, NgMsg.lift, NgMsg.find?, amfIdIE, ranIdIE, ie, nat?, idAMFUENGAPID, idRANUENGAPID], by simp [mkMsg, NgMsg.lift, NgMsg.find?, amfIdIE, ranIdIE, ie, nat?, idAMFUENGAPID, idRANUENGAPID], ?_⟩⟩
-        simp [apReceive]
+        simp [apReceive, apReceiveWith]
       · intro m' hm' hs
         simp only [peerMsgs, Amf.send, List.filterMap_cons, List.filterMap_nil, List.mem_singleton] at hm'
         subst hm'
         simp [IsSetupResp, mkMsg, NgMsg.lift] at hs
-      · intro c hc; exact Or.inl (by simp [apReceive, hc])
-      · exact Or.inr ⟨d.ran, by simp [apReceive], by simp⟩
+      · intro c hc; exact Or.inl (by simp [apReceive, apReceiveWith, hc])
+      · exact Or.inr ⟨d.ran, by simp [apReceive, apReceiveWith], by simp⟩
       · intro p hp'; exact Or.inl hp'
     · simp only [hf]
       have hc := List.mem_of_find?_eq_some hf
