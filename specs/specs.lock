@@ -36,6 +36,15 @@
     "wave": "J8"
   },
   {
+    "file": "24007-j50.zip",
+    "sha256": "2d9950fe4c289cbc97bd5a75c81a4f6500794acbff24e13d38f1a4c86ab7ac4b",
+    "size": 1674152,
+    "ts": "24.007",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.007/24007-j50.zip",
+    "version": "19.5.0",
+    "wave": "J1"
+  },
+  {
     "file": "24501-j80.zip",
     "sha256": "a5f89e78df7ee8c274a151c2181f799965cf9c32eff33c3cc64c08b46818942b",
     "size": 4954532,

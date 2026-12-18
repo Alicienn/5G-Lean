@@ -14,8 +14,8 @@ release = 19
 
 [[wave]]
 id = "J1"
-name = "Foundations I: identifiers"
-specs = ["23.003"]
+name = "Foundations I: identifiers and NAS information element formats"
+specs = ["23.003", "24.007"]
 
 [[wave]]
 id = "J3"
