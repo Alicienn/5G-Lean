@@ -1,0 +1,1017 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38321/{CeFields2,CeNetwork,SlResel,ConfigOptions}.lean",
+ "raw_files": [
+  "raw/38/38321/4.2.2.md",
+  "raw/38/38321/5.18.23.md",
+  "raw/38/38321/5.18.6.md",
+  "raw/38/38321/5.22.1.1.md",
+  "raw/38/38321/5.22.1.2.md",
+  "raw/38/38321/5.22.1.4.1.3.md",
+  "raw/38/38321/5.22.1.4.2.md",
+  "raw/38/38321/5.27.1.md",
+  "raw/38/38321/5.35.1.md",
+  "raw/38/38321/5.35.2.md",
+  "raw/38/38321/5.36.3.md",
+  "raw/38/38321/6.1.3.72.md",
+  "raw/38/38321/6.1.3.83.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38321-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-4.2.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.5-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.5-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.6-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.6-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.6-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.7-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.7-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.7-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.8-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.8-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.14-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.15-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.16-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.17-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.18-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.18-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.20-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.21-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.22-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.23-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.24-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.25-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.29-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.33-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.18.35-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.37-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.38-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.39-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.40-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.41-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.18.42-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.19-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.21.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.21.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.1-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5",
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F3",
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.4.1.3-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.4.1.3-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.4.1.3-012",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.4.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.22.1.11-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.27.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.29-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.34.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.34.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.34.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.34.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.35.1-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.35.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.35.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.36.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.36.3-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.12-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.12-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.19-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.23-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.33-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.36-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.36-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.43-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.43-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.51-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.63-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.64-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.79-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.82-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.83-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.84-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.87-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-5.22.1.2-004",
+    "REQ-38321-5.22.1.2-008",
+    "REQ-38321-5.22.1.2-009",
+    "REQ-38321-5.22.1.2-013",
+    "REQ-38321-5.22.1.2-014",
+    "REQ-38321-5.22.1.2-015"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.2.md",
+    "text": "according to the amount of selected frequency resources, the selected number of HARQ retransmissions and the remaining PDB of either SL data available in the logical channel(s)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slCandData",
+    "excerpt": "c.phy o && slPdbOk c o && slPrsBudgetOk c o && slAmountOk c o && slGapRespected c kept o && slSciIndicable c.sciWindowData kept o"
+   },
+   "explanation": "The candidate filter used by every re-evaluation, pre-emption and conflict re-selection theorem constrains the amount of frequency resources, PDB, PRS budget, time gap and SCI indication, but has no constraint for the selected number of HARQ retransmissions that the sentences list; resources violating it are admitted.",
+   "severity_rationale": "Selection of a resource for a retransmission can admit resources that the spec excludes, an uncommon sidelink path."
+  },
+  {
+   "id": "F2",
+   "category": "wrong value",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.22.1.2-010"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.2.md",
+    "text": "according to the selected number of SL-PRS retransmissions and the remaining SL-PRS delay budget for SL-PRS transmission and that a resource can be indicated by the time resource assignment of an SCI for a retransmission according to clause 8.3.1.1 of TS 38.212"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slCandidates_preemption_prs",
+    "excerpt": "slCandidates c .preemption true kept removed univ = slCandidates c .reevaluation true kept removed univ"
+   },
+   "explanation": "Pre-emption on the Dedicated SL-PRS pool is made equal to re-evaluation, which uses slCandPrs with sciWindowPrs (documented as clause 8.3.1.2); the sentence cites clause 8.3.1.1 for pre-emption, so the SCI window parameter of the data case (sciWindowData) is the one the text points to.",
+   "severity_rationale": "Same default window value, so practical effect is narrow."
+  },
+  {
+   "id": "F3",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.22.1.2-013",
+    "REQ-38321-5.22.1.2-014",
+    "REQ-38321-5.22.1.2-015"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.2.md",
+    "text": "enabling reception/transmission of a resource conflict indication is configured by RRC"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slReselect",
+    "excerpt": "if !mode2 then grant else ... | .conflict mu coex => !c.conflict o && slCandData c kept o && ..."
+   },
+   "explanation": "The conflict re-selection preconditions (sl-interUECoordinationScheme2 configured, next resource overlapping a conflict resource, full/partial sensing) are not inputs of slReselect or slCandidates; only mode2 is checked, so re-selection by conflict is admitted without them.",
+   "severity_rationale": "Guard missing on a conditional procedure of the IUC Scheme 2 path."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.22.1.2-016"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.2.md",
+    "text": "The MAC entity shall only apply the above procedure for non Multi-consecutive slots transmission case"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slLbtReselect_not_mode2",
+    "excerpt": "slLbtReselect false a b d c g f u r = none"
+   },
+   "explanation": "The tag of the 2c header sentence is on slReselect (clauses 5.22.1.2a/2b, which also cover scheme 2) and on a theorem that only shows nothing happens outside mode 2; no theorem states what happens when mode 2 holds and an SL LBT failure indication is received (the positive obligation rests on the definition alone).",
+   "severity_rationale": "Tag is partly vacuous but the guard itself is correct."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.22.1.1-014"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.1.md",
+    "text": "the MAC entity shall for each Sidelink process perform additional restriction of resource selection (on top of resource selection procedure for IUC scheme 1 above) as follow:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slIucCoexOk",
+    "excerpt": "!x.applies || (if initial then slLteFirst o else slLteSlotOk selected o)"
+   },
+   "explanation": "slIucCoexOk and slIucCoexFilter are not called by any resource selection function of the library (no IUC Scheme 1 selection applies them); the restriction is a free-standing predicate, so the sentence is not enforced on any selection.",
+   "severity_rationale": "A shall-level restriction on resource selection is never applied."
+  },
+  {
+   "id": "F6",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.22.1.1-014",
+    "REQ-38321-5.22.1.2-014"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.2.md",
+    "text": "randomly select the time and frequency resources in the second of NR SL slots overlapping with an LTE SL subframe to which the selected transmission resources belongs"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slLteFirst",
+    "excerpt": "o.slot % 2 == 0"
+   },
+   "explanation": "The first NR slot overlapping an LTE subframe is modelled as an even slot (two NR slots per LTE subframe at mu = 1); no sentence of RAW states this numbering.",
+   "severity_rationale": "Outside-knowledge constant with narrow effect."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.22.1.4.1.3-010",
+    "REQ-38321-5.22.1.4.1.3-012"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.4.1.3.md",
+    "text": "Logical channels configured with equal priority should be served equally."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slServeEqualPriority / slSegmentSize",
+    "excerpt": "if equally then slFairShare rem demand else ..."
+   },
+   "explanation": "slServeEqualPriority and slSegmentSize are not used by the SL scheduling function slAllocate (SlLcp) or by any other module, so the tagged functions do not constrain how the scheduler serves equal-priority channels or segments SDUs.",
+   "severity_rationale": "Should-level rules with no effect on the modelled scheduler; links are vacuous."
+  },
+  {
+   "id": "F8",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-5.22.1.4.1.3-011"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.4.1.3.md",
+    "text": "cannot be multiplexed into the same MAC PDU."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slScheduling_rules",
+    "excerpt": "totalCost hdr (slAllocate hdr rem g chs).2 ≤ rem ∧ (12 ≤ n → slMustCarryData n true = true) ∧ slSegmentSize none sdu room = sdu"
+   },
+   "explanation": "The docstring says the theorem covers one HARQ feedback mode per PDU, but the statement has no such conjunct; it also omits the rule that a segment is maximised to fill the grant, and the 12-byte conjunct is a lemma on a definition with the hypothesis `true` hard-wired. Only the SDU-fits segmentation rule and an unlisted grant-size bound are proved.",
+   "severity_rationale": "A shall rule (HARQ feedback mixing) is claimed but not enforced."
+  },
+  {
+   "id": "F9",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.22.1.4.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.22.1.4.2.md",
+    "text": "The MAC entity shall multiplex MAC CEs and MAC SDUs in a MAC PDU according to clauses 5.22.1.4.1 and 6.1.6."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/SlResel.lean",
+    "declaration": "FiveGLean.TS38321.slPlace",
+    "excerpt": "sdus ++ (ces.mergeSort (fun a b => decide (a.1.rank ≤ b.1.rank))).map (·.2) ++ pad"
+   },
+   "explanation": "slPlace only concatenates already chosen SDUs, sorted CEs and padding; the selection per clause 5.22.1.4.1 is not part of it and clause 6.1.6 is not in RAW, so conformance of the placement cannot be fully judged.",
+   "severity_rationale": "Order-only model of a delegating sentence."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.18.6-002",
+    "REQ-38321-5.18.6-003",
+    "REQ-38321-5.18.6-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.18.6.md",
+    "text": "the network may deactivate all configured sub-configurations by sending the SP CSI reporting on PUCCH Activation/Deactivation MAC CE"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/CeNetwork.lean",
+    "declaration": "FiveGLean.TS38321.net_5_18_6_002 / net_5_18_6_003 / net_5_18_6_004",
+    "excerpt": "onCe (Ce.spCsiReportingPucchActivationDeactivation x0) ≠ []"
+   },
+   "explanation": "The three theorems repeat the template of 5.18.6-001 (clause tag, non-empty effect); measurement prediction applicability, sub-configuration activation and deactivation of all sub-configurations are not represented anywhere, so they do not constrain what those sentences describe.",
+   "severity_rationale": "Optional (may) network actions; the links are vacuous but nothing is forced."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.18.4-001",
+    "REQ-38321-5.18.5-001",
+    "REQ-38321-5.18.5-002",
+    "REQ-38321-5.18.16-001",
+    "REQ-38321-5.18.23-001",
+    "REQ-38321-5.18.33-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.18.23.md",
+    "text": "The network may activate and deactivate the configured unified TCI states of a Serving Cell or a set of Serving Cells configured in"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/CeNetwork.lean",
+    "declaration": "FiveGLean.TS38321.net_5_18_23_001",
+    "excerpt": "onCe (Ce.unifiedTciStatesActivationDeactivation x0) ≠ []"
+   },
+   "explanation": "The \"set of Serving Cells configured in simultaneous...List\" part of these sentences is not modelled; the theorems only prove clause tag and non-empty effect for one control element.",
+   "severity_rationale": "Optional network action; partial content only."
+  },
+  {
+   "id": "F12",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-4.2.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/4.2.2.md",
+    "text": "there may be zero or one RACH for each LTM candidate cell"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/CeNetwork.lean",
+    "declaration": "FiveGLean.TS38321.cellChannels",
+    "excerpt": "| .ltmCandidate => { dlSch := 0, ulSch := 0, rach := if rach then 1 else 0 }"
+   },
+   "explanation": "An LTM candidate cell is given no DL-SCH and no UL-SCH, and macTotals_ltm_ul proves it; the sentence only speaks of the RACH of such a cell.",
+   "severity_rationale": "Narrow modelling choice on a may-sentence."
+  },
+  {
+   "id": "F13",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.27.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.27.1.md",
+    "text": "indicate to the upper layers that the conditions for initiating SDT procedure are not fulfilled."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/ConfigOptions.lean",
+    "declaration": "FiveGLean.TS38321.sdtDecideOpt",
+    "excerpt": "| none => .notFulfilled"
+   },
+   "explanation": "Without SDT configuration the model answers \"conditions not fulfilled\", an indication that RAW only gives after RRC initiated the procedure; for a MAC entity not configured with SDT RAW says nothing.",
+   "severity_rationale": "Narrow, unconfigured path."
+  },
+  {
+   "id": "F14",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.35.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.35.1.md",
+    "text": "for the LTM resource configuration containing the RS(s) of LTM candidate cell(s) that may be measured for the event"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/ConfigOptions.lean",
+    "declaration": "FiveGLean.TS38321.L1Applicability.measurableRs",
+    "excerpt": "a.candidateRs.flatMap fun c => c.2.map fun r => (c.1, r)"
+   },
+   "explanation": "measurableRs is defined from the same candidateRs data the applicability computation uses, so applicable_measurable is circular; nothing ties it to ltm-ResourcesForChannelMeasurement.",
+   "severity_rationale": "Parameter description; the link is vacuous."
+  },
+  {
+   "id": "F15",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.35.2-001",
+    "REQ-38321-5.35.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.35.2.md",
+    "text": "use the measured results after layer 1 filtering for evaluation of reporting criteria and measurement reporting or evaluation of execution condition."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/ConfigOptions.lean",
+    "declaration": "FiveGLean.TS38321.L1Sample.used",
+    "excerpt": "def L1Sample.used (s : L1Sample) : Int := s.filtered"
+   },
+   "explanation": "L1Sample.used is a projection and l1Evaluate_filtered is rfl; the evaluators of L1Meas/Ltm (ltm2Enter, ltm3Enter, ...) take plain integers and ltm2EnterSample/ltm3EnterSample are used nowhere else, so no evaluation of reporting criteria, reporting or execution condition is forced to use the filtered result.",
+   "severity_rationale": "The shall is not enforced on the real evaluation functions."
+  },
+  {
+   "id": "F16",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.36.3-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.36.3.md",
+    "text": "acquire the Target Configuration ID from upper layers, if any, for the satisfied L3 measurement based event(s);"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/ConfigOptions.lean",
+    "declaration": "FiveGLean.TS38321.cltmTargetConfig",
+    "excerpt": "| .l3 => fromUpper"
+   },
+   "explanation": "For an L3 event the function returns its parameter unchanged (cltmTargetConfig_l3 is rfl, restating the hypothesis); the condition that this acquisition happens when the MAC reset is performed due to the execution of a conditional LTM cell switch is only in a comment.",
+   "severity_rationale": "Vacuous theorem and missing trigger condition on a shall."
+  },
+  {
+   "id": "F17",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.83-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.83.md",
+    "text": "except for Spatial Relation Resource ID<sub>i</sub> with DL-PRS or SSB"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/CeFields2.lean",
+    "declaration": "FiveGLean.TS38321.aggResourceOctetsPresent",
+    "excerpt": "| .bwCombination => c == 1"
+   },
+   "explanation": "With C = 1 the Resource Serving Cell ID and Resource BWP ID octets are declared present for every Spatial Relation for Resource IDi; the text excludes entries whose resource type is DL-PRS or SSB, and the function has no resource type input.",
+   "severity_rationale": "Presence of octets in a MAC CE layout differs for some entries."
+  },
+  {
+   "id": "F18",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-6.1.3.72-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.72.md",
+    "text": "associated with the first reporting threshold (i.e. j=1) of an LCG"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/CeFields2.lean",
+    "declaration": "FiveGLean.TS38321.dsrRemainingTime",
+    "excerpt": "if onlyControlOrRetx then 0 else measured"
+   },
+   "explanation": "The rule is stated for the first reporting threshold only (j=1); the function has no threshold index and applies whenever its Boolean is true, so it would force 0 for other thresholds.",
+   "severity_rationale": "Caller-dependent narrow condition."
+  }
+ ],
+ "summary": {
+  "requirements_total": 108,
+  "faithful": 78,
+  "divergent": 30,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 8,
+   "low": 10
+  }
+ }
+}

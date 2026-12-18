@@ -2436,6 +2436,84 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: one limit over all eight formats; truncated formats not counted.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.AtMostOneBfr`, `FiveGLean.TS38321.PduValid`
+### AMB-9521: Octets with Resource Serving Cell ID and Resource BWP ID of DL-PRS and SSB spatial relations
+
+- **TS / clause**: TS 38.321, clause 6.1.3.83
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: C indicates whether the octets with Resource Serving Cell ID and Resource BWP ID in Spatial Relation for Resource IDi are present, "except for Spatial Relation Resource IDi with DL-PRS or SSB". The text does not say whether those entries have the octets never, or whether the exception only exempts them from the rule that C = 1 makes them present.
+- **Interpretation chosen**: an entry whose spatial relation type is DL-PRS or SSB never has the octets, whatever C (the entry type is an input of the predicate).
+- **Alternatives**: such entries have the octets exactly when C = 1 as the others (the exception read as only about the meaning of the fields).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.aggResourceOctetsPresent`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9522: Bit order of S_i and N_{i,x} in the SP CSI reporting on PUCCH control elements
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.16, 6.1.3.80
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: The text numbers the Si and N_{i,x} fields but the order of these indices within the octet is given only by the figures.
+- **Interpretation chosen**: the state functions take the decoded flags (a list indexed by i or x) as input; the mapping from the octet bits to the flags is left to the codec.
+- **Alternatives**: fix the most significant bit as index 0.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.spCsiApplySp`, `FiveGLean.TS38321.spCsiApplyEnh`, `FiveGLean.TS38321.spCsiOnCe`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9523: Transport channels of an LTM candidate cell
+
+- **TS / clause**: TS 38.321, clause 4.2.2
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: The text says there may be zero or one RACH for each LTM candidate cell, which shares the MAC entity with the Serving Cell; it says nothing about DL-SCH or UL-SCH for the candidate cell.
+- **Interpretation chosen**: an LTM candidate cell has no DL-SCH and no UL-SCH of its own (it is not a Serving Cell of the MAC entity).
+- **Alternatives**: a candidate cell has the channels of an SCell.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.cellChannels`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9524: SDT conditions of a MAC entity not configured with SDT
+
+- **TS / clause**: TS 38.321, clause 5.27.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: The indication that the conditions for initiating the SDT procedure are not fulfilled is given after RRC initiated the procedure; nothing is said for a MAC entity that is not configured with SDT.
+- **Interpretation chosen**: without SDT configuration the MAC entity runs no SDT procedure and gives no indication.
+- **Alternatives**: the "not fulfilled" indication is given.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.sdtDecideOpt`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9525: NR slots overlapping an LTE sidelink subframe
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.1, 5.22.1.2b
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: "The first" and "the second" of the NR SL slots overlapping an LTE SL subframe are used for mu = 1 without saying how slots are numbered against subframes.
+- **Interpretation chosen**: two NR slots per LTE subframe, the first of them being an even slot of the resource pool numbering.
+- **Alternatives**: an offset between the NR and LTE slot numbering as an input.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slLteFirst`, `FiveGLean.TS38321.slLteSecondOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9526: Equal priority sharing and filling the grant with a segment
+
+- **TS / clause**: TS 38.321, clause 5.22.1.4.1.3
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "Logical channels configured with equal priority should be served equally" (should) and "if the UE segments an RLC SDU, it shall maximize the size of the segment to fill the grant" (shall) can conflict when the next SDU of one equal-priority channel is larger than its share.
+- **Interpretation chosen**: the segment rule wins: a channel whose share would cut its next SDU takes the segment of `slSegmentSize` (the whole SDU when it fits, otherwise the room); equal sharing applies to the quotas of the other bytes.
+- **Alternatives**: equal sharing wins and the segment is limited to the share.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slAllocate`, `FiveGLean.TS38321.serveQ`, `FiveGLean.TS38321.groupQuotas`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0124: AS protection of downlink RRC messages as seen by the UE
 
 - **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.1.2, 5.3.7.2; TS 38.323
