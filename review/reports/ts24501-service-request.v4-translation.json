@@ -1,0 +1,740 @@
+{
+ "module": "FiveGLean.TS24501.MM.Svc",
+ "statements": [
+  {
+   "n": 1,
+   "text": "Case shall be an enumeration of exactly eighteen values, in this order: a, b, c, d, e, f, g, h, i, j, k, l, la, m, n, o, p, q.",
+   "lean_decl": "Case",
+   "constants": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "k",
+    "l",
+    "la",
+    "m",
+    "n",
+    "o",
+    "p",
+    "q"
+   ]
+  },
+  {
+   "n": 2,
+   "text": "Case.isPagingOrNotification shall be true exactly for a, b, g and p, and false for every other case.",
+   "lean_decl": "Case.isPagingOrNotification",
+   "constants": []
+  },
+  {
+   "n": 3,
+   "text": "Case.hpaApplies shall be true exactly for c, d, e, f, i, j, l, la, m, n and q, and false for a, b, g, h, k, o and p.",
+   "lean_decl": "Case.hpaApplies",
+   "constants": []
+  },
+  {
+   "n": 4,
+   "text": "A Pdu record shall have the fields and defaults: id (natural number, no default); emergency=false; ladn=false; outsideLadnArea=false; alwaysOn=false; upEstablished=false; pendingData=false; activeBeforeFallback=false; sameAccess=true; nsAllowed=true; inNsAos=true; areaAllowed=true; controlPlaneOnly=false; active=true; ma=false; maUpOnThisAccess=false.",
+   "lean_decl": "Pdu",
+   "constants": [
+    "true",
+    "false"
+   ]
+  },
+  {
+   "n": 5,
+   "text": "An AltPdu record shall have the fields and defaults: id (natural number, no default); allowedOn3gpp=true; psDataOffBlocks=false; areaAllowed=true; controlPlaneOnly=false. No function of the module reads AltPdu.",
+   "lean_decl": "AltPdu",
+   "constants": []
+  },
+  {
+   "n": 6,
+   "text": "CpKind shall be an enumeration of three values: ciotUserData, sms, locationServices.",
+   "lean_decl": "CpKind",
+   "constants": []
+  },
+  {
+   "n": 7,
+   "text": "A CpData record shall have the fields and defaults: kind (CpKind, no default); size=0; ddx=false; psi=0; routingLen=0 (natural numbers for size, psi, routingLen).",
+   "lean_decl": "CpData",
+   "constants": [
+    "0",
+    "false"
+   ]
+  },
+  {
+   "n": 8,
+   "text": "UeRequestType shall be an enumeration of two values: nasSignallingConnectionRelease, rejectionOfPaging.",
+   "lean_decl": "UeRequestType",
+   "constants": []
+  },
+  {
+   "n": 9,
+   "text": "A Req record shall have the fields and defaults: kind (Case, no default); idle=true; cp=false; accessCategory=0 (natural number); emergencyPdu=false; emergencyUpper=false; highPriority=false; emergencyPduEstablished=false; elevatedSignalling=false; exceptionData=false; wbN1=true; pagingNonThreeGpp=false; pagedOnNonThreeGpp=false; mtInConnected=false; pendingEmergencyRequestType=false; pendingPayload=none (optional CpKind); sessions=[] (list of Pdu); altSessions=[] (list of AltPdu); cpData=none (optional CpData); upData=false; uplinkDataPending=false; nonCleartextIes=false; releaseRequest=false; includePduSessionStatus=false; pagingPreference=none (optional PagingRestriction); restrictedArea=false; ladnCpData=false; smSignalling=false; smException=false; emergencyOnOtherAccess=false; handoverEmergency=false; requestedUp=0 (natural number); onlyCiotServices=true; mHighPriorityAccess=false.",
+   "lean_decl": "Req",
+   "constants": [
+    "true",
+    "false",
+    "none",
+    "0",
+    "[]"
+   ]
+  },
+  {
+   "n": 10,
+   "text": "Req.isEmergency(q) shall be true iff q.emergencyPdu is true, or q.emergencyUpper is true, or q.kind is h.",
+   "lean_decl": "Req.isEmergency",
+   "constants": [
+    "h"
+   ]
+  },
+  {
+   "n": 11,
+   "text": "Req.requestable(q) shall return the sub-list of q.sessions, in order, of those sessions p with p.pendingData true, p.nsAllowed true, p.inNsAos true, and not (p.ladn true and p.outsideLadnArea true). No other function of the module calls it.",
+   "lean_decl": "Req.requestable",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "Req.onlyOutsideNsAos(q) shall be true iff all of the following hold: q.kind is not one of a, b, g, p; at least one session of q.sessions has pendingData true; and every session of q.sessions has pendingData false or inNsAos false.",
+   "lean_decl": "Req.onlyOutsideNsAos",
+   "constants": [
+    "a",
+    "b",
+    "g",
+    "p"
+   ]
+  },
+  {
+   "n": 13,
+   "text": "Req.counted(q) shall be true iff none of the following holds: q.emergencyPdu, q.emergencyPduEstablished, q.highPriority, q.kind is one of a, b, g, p, q.exceptionData.",
+   "lean_decl": "Req.counted",
+   "constants": [
+    "a",
+    "b",
+    "g",
+    "p"
+   ]
+  },
+  {
+   "n": 14,
+   "text": "Req.exemptT3346(q, flag) shall be true iff at least one of the following holds: q.kind is a; q.kind is p; q.pagedOnNonThreeGpp; q.kind is g; q.kind is b; q.highPriority; q.emergencyPdu; q.emergencyPduEstablished; q.kind is h; q.elevatedSignalling; (q.exceptionData and flag is false); q.kind is o. Otherwise false.",
+   "lean_decl": "Req.exemptT3346",
+   "constants": [
+    "a",
+    "p",
+    "g",
+    "b",
+    "h",
+    "o"
+   ]
+  },
+  {
+   "n": 15,
+   "text": "Req.exemptT3447(q) shall be true iff at least one of the following holds: (q.kind is a or p) and q.idle; q.highPriority; q.emergencyPdu; q.emergencyPduEstablished; q.kind is h; (q.idle is false and q.mtInConnected); q.elevatedSignalling; q.kind is o; q.exceptionData. Otherwise false.",
+   "lean_decl": "Req.exemptT3447",
+   "constants": [
+    "a",
+    "p",
+    "h",
+    "o"
+   ]
+  },
+  {
+   "n": 16,
+   "text": "Req.exemptT3448(q) shall be true iff at least one of the following holds: q.highPriority; ((q.kind is a or p) and q.cp and q.onlyCiotServices); q.exceptionData; Req.isEmergency(q). Otherwise false.",
+   "lean_decl": "Req.exemptT3448",
+   "constants": [
+    "a",
+    "p"
+   ]
+  },
+  {
+   "n": 17,
+   "text": "Req.exemptT3525(q, newNet) shall be true iff at least one of the following holds: q.kind is one of a, b, g, p; q.highPriority; q.emergencyPdu; q.emergencyPduEstablished; q.kind is h; newNet; q.exceptionData; q.kind is q. Otherwise false.",
+   "lean_decl": "Req.exemptT3525",
+   "constants": [
+    "a",
+    "b",
+    "g",
+    "p",
+    "h",
+    "q"
+   ]
+  },
+  {
+   "n": 18,
+   "text": "Req.mmtel(q) shall be true iff q.accessCategory equals 4, 5 or 9.",
+   "lean_decl": "Req.mmtel",
+   "constants": [
+    "4",
+    "5",
+    "9"
+   ]
+  },
+  {
+   "n": 19,
+   "text": "Req.hasPendingUplink(q) shall be true iff at least one of the following holds: q.upData; q.uplinkDataPending; q.cpData is present (not none); q.smSignalling; some session of q.sessions has pendingData true.",
+   "lean_decl": "Req.hasPendingUplink",
+   "constants": []
+  },
+  {
+   "n": 20,
+   "text": "Req.musimRelease(q) shall be true iff q.kind is o, or q.kind is p, or (q.kind is m and q.releaseRequest is true).",
+   "lean_decl": "Req.musimRelease",
+   "constants": [
+    "o",
+    "p",
+    "m"
+   ]
+  },
+  {
+   "n": 21,
+   "text": "Req.esFallbackCp(q) shall be true iff q.wbN1 is true and no session of q.sessions has controlPlaneOnly true. No other function of the module calls it.",
+   "lean_decl": "Req.esFallbackCp",
+   "constants": []
+  },
+  {
+   "n": 22,
+   "text": "Pdu.nsOk(p) shall be true iff p.nsAllowed and p.inNsAos are both true.",
+   "lean_decl": "Pdu.nsOk",
+   "constants": []
+  },
+  {
+   "n": 23,
+   "text": "Case.indicatesPending shall be false exactly for c, h, i, m, o and p, and true for every other case.",
+   "lean_decl": "Case.indicatesPending",
+   "constants": [
+    "c",
+    "h",
+    "i",
+    "m",
+    "o",
+    "p"
+   ]
+  },
+  {
+   "n": 24,
+   "text": "usable(q, p) shall be true iff p.sameAccess is true, and not (p.ladn and p.outsideLadnArea), and (q.restrictedArea is false or p.areaAllowed is true).",
+   "lean_decl": "usable",
+   "constants": []
+  },
+  {
+   "n": 25,
+   "text": "pendingSessions(q) shall return the sub-list of q.sessions, in order, of those p for which usable(q,p) holds, p.nsOk holds, and (p.pendingData is true or (q.kind is j and p.activeBeforeFallback is true)).",
+   "lean_decl": "pendingSessions",
+   "constants": [
+    "j"
+   ]
+  },
+  {
+   "n": 26,
+   "text": "alwaysOnSessions(q) shall return the sub-list of q.sessions, in order, of those p for which usable(q,p) holds, p.alwaysOn is true, p.active is true, p.upEstablished is false and p.nsOk holds.",
+   "lean_decl": "alwaysOnSessions",
+   "constants": []
+  },
+  {
+   "n": 27,
+   "text": "ulSessions(q) shall let 'pending' be pendingSessions(q) if q.kind indicates pending (Case.indicatesPending true), else the empty list; and let 'always' be the empty list if q.kind is o, p or h, else alwaysOnSessions(q). It shall return the sub-list of q.sessions, in order, of those sessions equal to an element of pending or an element of always (membership by structural equality; each session appears at most once, as in q.sessions).",
+   "lean_decl": "ulSessions",
+   "constants": [
+    "o",
+    "p",
+    "h"
+   ]
+  },
+  {
+   "n": 28,
+   "text": "emergencyIndicated(q) shall be true iff some session in ulSessions(q) has emergency true.",
+   "lean_decl": "emergencyIndicated",
+   "constants": []
+  },
+  {
+   "n": 29,
+   "text": "Req.emergencyServiceType(q) shall be false when q.kind is one of a, b, g, p, h, o, m, f. For every other kind kd (c, d, e, i, j, k, l, la, n, q) it shall be the conjunction of: (1) not (q.highPriority and kd.hpaApplies); and (2) by kind: for c, (not (q.restrictedArea and q.elevatedSignalling)) and q.emergencyUpper; for i, q.pendingEmergencyRequestType; for every other kind (d, e, j, k, l, la, n, q), emergencyIndicated(q).",
+   "lean_decl": "Req.emergencyServiceType",
+   "constants": [
+    "a",
+    "b",
+    "g",
+    "p",
+    "h",
+    "o",
+    "m",
+    "f",
+    "c",
+    "i"
+   ]
+  },
+  {
+   "n": 30,
+   "text": "Container shall be a sum type with two constructors: small(kind: CpKind, psi: optional natural number, ddx: Bool, additionalLen: optional natural number) and payload(kind: CpKind, psi: optional natural number, additionalInfo: Bool).",
+   "lean_decl": "Container",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "A Content record (contents of an uplink service request) shall have the fields and defaults: cp=false; serviceType=none (optional ServiceType); cpServiceType=none (optional ControlPlaneServiceType); uplinkDataStatus=none (optional list of natural numbers); allowedPduSessionStatus=none (optional list of natural numbers); pduSessionStatus=none (optional list of natural numbers); ueRequestType=none (optional UeRequestType); pagingRestriction=none (optional PagingRestriction); nasMessageContainer=false; ciot=none (optional Container); stmsi=true.",
+   "lean_decl": "Content",
+   "constants": [
+    "false",
+    "true",
+    "none"
+   ]
+  },
+  {
+   "n": 32,
+   "text": "Content.isEsFallback(c) shall be true iff c.serviceType equals the value emergencyServicesFallback or c.cpServiceType equals the value emergencyServicesFallback.",
+   "lean_decl": "Content.isEsFallback",
+   "constants": [
+    "emergencyServicesFallback"
+   ]
+  },
+  {
+   "n": 33,
+   "text": "Content.isEmergencyType(c) shall be true iff c.serviceType equals emergencyServices, or c.cpServiceType equals emergencyServices, or Content.isEsFallback(c).",
+   "lean_decl": "Content.isEmergencyType",
+   "constants": [
+    "emergencyServices"
+   ]
+  },
+  {
+   "n": 34,
+   "text": "A StartCtx record shall have the fields and defaults: t3346Running=false; t3447Running=false; t3448Running=false; t3346StartedForExceptionData=false; taiInList=true; otherProcedureOngoing=false; outsideLadn=false; nbN1=false; multipleUp=false; upEstablished=0 (natural number); registeredForEmergency=false; emergencyCallbackWindow=false; newNet=false; samePlmn=true; campedOn5gcSamePlmn=true; validStmsi=true; eutraSelectionAttempted=false.",
+   "lean_decl": "StartCtx",
+   "constants": [
+    "true",
+    "false",
+    "0"
+   ]
+  },
+  {
+   "n": 35,
+   "text": "maxUpResources(multiple) shall be 2 if multiple is true and 1 otherwise.",
+   "lean_decl": "maxUpResources",
+   "constants": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "n": 36,
+   "text": "nbN1UpAllowed(c, q) shall be true iff c.nbN1 is false or c.upEstablished + q.requestedUp <= maxUpResources(c.multipleUp).",
+   "lean_decl": "nbN1UpAllowed",
+   "constants": []
+  },
+  {
+   "n": 37,
+   "text": "ladnAllowed(c, q) shall be true iff c.outsideLadn is false, or all of the following hold: not (q.cp is true and q.cpData is present and its kind is ciotUserData); q.ladnCpData is false; and (q.smSignalling is false or q.smException is true).",
+   "lean_decl": "ladnAllowed",
+   "constants": [
+    "ciotUserData"
+   ]
+  },
+  {
+   "n": 38,
+   "text": "Refusal shall be an enumeration of seventeen values: alreadyInitiated, stateNotAllowed, notUpdated, taiNotInList, otherProcedureOngoing, t3346, t3447, t3448, t3525, ladn, nbN1, musimEmergency, emergencyCallback, nsAos, nonAllowedArea, otherAccessEmergency, noStmsi.",
+   "lean_decl": "Refusal",
+   "constants": []
+  },
+  {
+   "n": 39,
+   "text": "Refusal.waitsForTimer shall be true exactly for t3346, t3447, t3448 and t3525, and false for every other refusal.",
+   "lean_decl": "Refusal.waitsForTimer",
+   "constants": [
+    "t3346",
+    "t3447",
+    "t3448",
+    "t3525"
+   ]
+  },
+  {
+   "n": 40,
+   "text": "refusalConds(access, u, ongoing, t3525Running, c, q) shall build an ordered list of (condition, refusal) pairs, with d = the per-access data of u for the given access. The pairs, in this exact order, shall be: (1) ongoing or d.state is serviceRequestInitiated -> alreadyInitiated; (2) not (d.state may initiate the service-request procedure on the given access, evaluated with the MICO-active argument false) -> stateNotAllowed; (3) d.updateStatus is not 'updated' -> notUpdated; (4) not c.taiInList -> taiNotInList; (5) c.otherProcedureOngoing -> otherProcedureOngoing; (6) not c.validStmsi -> noStmsi; (7) not ladnAllowed(c,q) -> ladn; (8) not nbN1UpAllowed(c,q) -> nbN1; (9) q.musimRelease and (c.registeredForEmergency or q.emergencyPduEstablished) -> musimEmergency; (10) q.musimRelease and c.emergencyCallbackWindow -> emergencyCallback; (11) q.onlyOutsideNsAos -> nsAos; (12) q.emergencyOnOtherAccess and q.emergencyServiceType and not q.handoverEmergency -> otherAccessEmergency; (13) q.restrictedArea and not (q.isEmergency or q.highPriority or q.kind is one of a,b,g,p or q.elevatedSignalling) -> nonAllowedArea; (14) c.t3346Running and not q.exemptT3346(c.t3346StartedForExceptionData) -> t3346; (15) c.t3447Running and not q.exemptT3447 -> t3447; (16) c.t3448Running and q.idle and q.cp and q.cpData is present and not q.exemptT3448 -> t3448; (17) t3525Running and not q.exemptT3525(c.newNet) -> t3525.",
+   "lean_decl": "refusalConds",
+   "constants": [
+    "serviceRequest",
+    "updated"
+   ]
+  },
+  {
+   "n": 41,
+   "text": "refusal(...) shall return the refusal of the first pair of refusalConds whose condition is true, or none if no condition is true.",
+   "lean_decl": "refusal",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "Dl (downlink message) shall be a sum type: accept(ies: byte string) and reject(cause: natural number, ies: byte string).",
+   "lean_decl": "Dl",
+   "constants": []
+  },
+  {
+   "n": 43,
+   "text": "Ul (uplink message) shall be a sum type with the single constructor request(c: Content).",
+   "lean_decl": "Ul",
+   "constants": []
+  },
+  {
+   "n": 44,
+   "text": "UeIn (inputs of the UE machine) shall be a sum type with eighteen constructors: trigger(q: Req, c: StartCtx defaulting to the default StartCtx); startConditions(c: StartCtx); barred(b: Barring, cat: natural number, requestSent: Bool); barringAlleviated; lowerLayerFailure; registrationTriggered; switchOff; deregistrationRequest(sameAccess: Bool); transmissionFailure(taiChanged: Bool, inList: Bool); notificationRrcInactive(q: Req, c: StartCtx defaulting to the default); localizedAccessLost(registeredLocalized: Bool, plmnSearch: Bool); emergencyPreempt(q: Req, c: StartCtx defaulting to the default); authenticationReject; changedToS1Mode; changedToS1Success; rrcReleasedCaseD; registrationCompleted; deregistered.",
+   "lean_decl": "UeIn",
+   "constants": []
+  },
+  {
+   "n": 45,
+   "text": "UeOut (outputs of the UE machine) shall be an enumeration of twenty-one values: releaseLocally, releaseNasConnection, accepted, rejected(cause: natural number), stayInCellReselect, notInitiatedCongestion, notInitiatedT3525, mayAttemptEutra, stopT3346, performRegistrationUpdate, followOnRequestPending, performDeregistration, progressDeregistration, toIdleMode, actionsOfAuthenticationReject, informUpperLayersFailure, informFailureToAccess, deregisterAndRegisterEmergency, selectEutra, disableN1, snpnSelection.",
+   "lean_decl": "UeOut",
+   "constants": []
+  },
+  {
+   "n": 46,
+   "text": "EmergencyFailure shall be an enumeration of two values: informUpper, deregisterAndRegister.",
+   "lean_decl": "EmergencyFailure",
+   "constants": []
+  },
+  {
+   "n": 47,
+   "text": "A SvcUe record (service-request procedure state of the UE) shall have the fields and defaults: ongoing=none (optional Req); sent=none (optional Content); before = the UE state 'registered' with substate normalService; waitingBarring=none (optional Req); blocked=none (optional Req); startCtx = the default StartCtx; mRetries=0 (natural number).",
+   "lean_decl": "SvcUe",
+   "constants": [
+    "normalService",
+    "0",
+    "none"
+   ]
+  },
+  {
+   "n": 48,
+   "text": "An AcceptResult record shall have: ue (UE MM record), cmds (list of timer commands, default empty), outs (list of UeOut, default empty).",
+   "lean_decl": "AcceptResult",
+   "constants": []
+  },
+  {
+   "n": 49,
+   "text": "RejectKind shall be an enumeration of three values: discarded, handled, abnormal. A RejectResult record shall have: ue (UE MM record), kind (RejectKind), cmds (list of timer commands, default empty), outs (list of UeOut, default empty).",
+   "lean_decl": "RejectKind",
+   "constants": []
+  },
+  {
+   "n": 50,
+   "text": "Hooks shall be a record of four functions: request(u, q) returning a triple (Content, updated UE MM record, list of timer commands); accept(u, s, ies) returning an AcceptResult; reject(u, s, cause, ies) returning a RejectResult; authReject(u) returning an updated UE MM record, defaulting to the identity function.",
+   "lean_decl": "Hooks",
+   "constants": []
+  },
+  {
+   "n": 51,
+   "text": "Config shall be a record with the fields and defaults: hooks (Hooks); timers (timer configuration mapping each UE timer to a number of ticks); tickSeconds=1; access (Access, no default); preemptForEmergency=false; retryCaseM=false; emergencyFailure=informUpper; attemptEutraAtT3525=false; selectEutraForEsFallback=true; singleRegistration=false.",
+   "lean_decl": "Config",
+   "constants": [
+    "1",
+    "false",
+    "true",
+    "informUpper"
+   ]
+  },
+  {
+   "n": 52,
+   "text": "state(cfg, u) shall return the 5GMM state field of the per-access data of u for access cfg.access.",
+   "lean_decl": "state",
+   "constants": []
+  },
+  {
+   "n": 53,
+   "text": "setState(cfg, u, s) shall return u with the state field of the per-access data for access cfg.access replaced by s, leaving everything else unchanged.",
+   "lean_decl": "setState",
+   "constants": []
+  },
+  {
+   "n": 54,
+   "text": "CounterReset shall be an enumeration of four values: registrationCompleted, serviceCompleted, serviceRejected, deregistered. CounterReset.apply (for every one of the four values) shall return u with serviceRequestAttempts set to 0 and every other field unchanged.",
+   "lean_decl": "CounterReset",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 55,
+   "text": "t3517Ticks(cfg, kd) shall return, if kd is case h, secondsToTicks(cfg.tickSeconds, 5 seconds) [the T3517 case-h value of 5 seconds divided by tickSeconds, integer division]; otherwise cfg.timers applied to timer t3517.",
+   "lean_decl": "t3517Ticks",
+   "constants": [
+    "h",
+    "5",
+    "t3517"
+   ]
+  },
+  {
+   "n": 56,
+   "text": "registeredAgain(before) shall return before unchanged if before is a registered state (any substate), and otherwise the registered state with substate normalService.",
+   "lean_decl": "registeredAgain",
+   "constants": [
+    "normalService"
+   ]
+  },
+  {
+   "n": 57,
+   "text": "Step shall be the type of the result of every handler: a pair of (UE MM record, SvcUe record), a list of timer commands, and a list whose elements are either an uplink message (Ul) or a UeOut.",
+   "lean_decl": "Step",
+   "constants": []
+  },
+  {
+   "n": 58,
+   "text": "send(cfg, u, s, q) shall: (1) call cfg.hooks.request(u, q) to obtain (content x1, UE record x2, timer commands x3); (2) set bf = s.before if s.ongoing is present, else the current state of u (state(cfg,u)); (3) return the UE record x2 with its state set (for cfg.access) to serviceRequestInitiated; the SvcUe s with ongoing=some q, sent=some x1, before=bf, blocked=none, waitingBarring=none; the timer commands [start t3517 with t3517Ticks(cfg, q.kind)] followed by x3; and the output list consisting of [stopT3346 output] if q.pagedOnNonThreeGpp is true (else nothing), followed by the single uplink message request(x1). Note that s.before is taken from the state of u (not x2) and the start-T3517 command precedes the hook's commands.",
+   "lean_decl": "send",
+   "constants": [
+    "t3517",
+    "serviceRequestInitiated"
+   ]
+  },
+  {
+   "n": 59,
+   "text": "abort(cfg, u, s) shall return: u with its state set to registeredAgain(s.before); s with ongoing=none and sent=none (other fields unchanged, including blocked, waitingBarring, mRetries, before, startCtx); and the single timer command [stop t3517].",
+   "lean_decl": "abort",
+   "constants": [
+    "t3517"
+   ]
+  },
+  {
+   "n": 60,
+   "text": "Abn shall be an enumeration of five values: a, b, f, l, other.",
+   "lean_decl": "Abn",
+   "constants": [
+    "a",
+    "b",
+    "f",
+    "l",
+    "other"
+   ]
+  },
+  {
+   "n": 61,
+   "text": "emergencyTail(cfg, c, q, ab) shall return a list of UeOut computed as follows. If q.emergencyPdu is true: for ab=b return [informFailureToAccess]; for ab=other return []; for ab in {a, f, l}: if c.samePlmn is true return [informUpperLayersFailure] when cfg.emergencyFailure is informUpper, or [deregisterAndRegisterEmergency] when it is deregisterAndRegister, and if c.samePlmn is false return []. Else if q.kind is h: for ab=a return [informUpperLayersFailure]; for ab=b return []; for ab in {f, l, other}: return [selectEutra] if cfg.selectEutraForEsFallback is true, else []. Otherwise return [].",
+   "lean_decl": "emergencyTail",
+   "constants": [
+    "informFailureToAccess",
+    "informUpperLayersFailure",
+    "deregisterAndRegisterEmergency",
+    "selectEutra"
+   ]
+  },
+  {
+   "n": 62,
+   "text": "authRejectOuts(cfg, c, q) shall return a list that begins with actionsOfAuthenticationReject followed by: if q.emergencyPdu is true, then (if c.samePlmn is true: [informUpperLayersFailure] when cfg.emergencyFailure is informUpper, or [deregisterAndRegisterEmergency] when it is deregisterAndRegister; if c.samePlmn is false: nothing); else if q.kind is h, then [informUpperLayersFailure] if c.campedOn5gcSamePlmn is true and c.eutraSelectionAttempted is false, else nothing; else nothing.",
+   "lean_decl": "authRejectOuts",
+   "constants": []
+  },
+  {
+   "n": 63,
+   "text": "onTrigger(cfg, tc, u, s, q, c) shall set s1 = s with startCtx replaced by c, and evaluate refusal(cfg.access, u, whether s.ongoing is present, whether timer t3525 is running in tc.timers, c, q). If there is no refusal it shall return send(cfg, u, s1, q). If there is a refusal r: s2 = s1 with blocked=some q if r waits for a timer (t3346, t3447, t3448, t3525), else s1; the UE record u shall be returned unchanged; no timer commands; and the outputs, in this order, shall be: notInitiatedCongestion if r is t3346 and q.mmtel; then notInitiatedT3525 if r is t3525 and q.mmtel; then stayInCellReselect if r waits for a timer and q.idle is true.",
+   "lean_decl": "onTrigger",
+   "constants": [
+    "t3525",
+    "t3346",
+    "notInitiatedCongestion",
+    "notInitiatedT3525",
+    "stayInCellReselect"
+   ]
+  },
+  {
+   "n": 64,
+   "text": "onStartConditions(cfg, tc, u, s, c) shall set s1 = s with startCtx replaced by c. If s.blocked is some q: if refusal(cfg.access, u, whether s.ongoing is present, whether t3525 is running, c, q) is none, return send(cfg, u, s1, q); otherwise return (u, s1) with no timer commands and no outputs. If s.blocked is none, return (u, s1) with no commands and no outputs.",
+   "lean_decl": "onStartConditions",
+   "constants": []
+  },
+  {
+   "n": 65,
+   "text": "onBarred(cfg, u, s, b, cat, sent) shall act only if s.ongoing is some q; otherwise it shall return (u, s) with no commands and no outputs. If barringReaction(b, cat, sent) equals the 'none' reaction, return (u, s) unchanged with no commands and no outputs. For any other reaction: x = abort(cfg, u, s); the result shall be x's UE record, x's SvcUe with waitingBarring=some q, the timer commands of abort ([stop t3517]), and outputs [stayInCellReselect] followed by emergencyTail(cfg, s.startCtx, q, b).",
+   "lean_decl": "onBarred",
+   "constants": [
+    "stayInCellReselect"
+   ]
+  },
+  {
+   "n": 66,
+   "text": "onBarringAlleviated(cfg, tc, u, s) shall act only if s.waitingBarring is some q; otherwise return (u, s) unchanged with no commands and outputs. If refusal(cfg.access, u, whether s.ongoing is present, whether t3525 is running, s.startCtx, q) is none, return send(cfg, u, s, q); otherwise return u with s having waitingBarring=none, no commands, no outputs.",
+   "lean_decl": "onBarringAlleviated",
+   "constants": []
+  },
+  {
+   "n": 67,
+   "text": "onLowerLayerFailure(cfg, u, s) shall act only if s.ongoing is some q; otherwise unchanged with no commands/outputs. If q.kind is m and cfg.retryCaseM is true and s.mRetries < 5, return send(cfg, u, s with mRetries = s.mRetries + 1, q). Otherwise: x = abort(cfg,u,s); return x's UE record, x's SvcUe with mRetries=0, the abort timer commands ([stop t3517]), and outputs [releaseLocally] followed by emergencyTail(cfg, s.startCtx, q, l).",
+   "lean_decl": "onLowerLayerFailure",
+   "constants": [
+    "5",
+    "m",
+    "releaseLocally"
+   ]
+  },
+  {
+   "n": 68,
+   "text": "onRegistrationTriggered(cfg, u, s) shall act only if s.ongoing is some q; otherwise unchanged with no commands/outputs. Then x = abort(cfg,u,s); the result shall be x's UE record and SvcUe, abort's timer commands ([stop t3517]), and outputs in this order: releaseLocally; followOnRequestPending only if q.hasPendingUplink; then performRegistrationUpdate.",
+   "lean_decl": "onRegistrationTriggered",
+   "constants": []
+  },
+  {
+   "n": 69,
+   "text": "onSwitchOff(cfg, u, s) shall act only if s.ongoing is some; otherwise unchanged with no commands/outputs. Then it shall return the result of abort(cfg,u,s) (UE record, SvcUe, [stop t3517]) with the output list [performDeregistration].",
+   "lean_decl": "onSwitchOff",
+   "constants": []
+  },
+  {
+   "n": 70,
+   "text": "onDeregistrationRequest(cfg, u, s, sameAccess) shall act only if s.ongoing is some q; otherwise unchanged with no commands/outputs. If sameAccess is true: x = abort(cfg,u,s); return x's UE record and SvcUe, [stop t3517], and outputs [progressDeregistration] followed by emergencyTail(cfg, s.startCtx, q, f). If sameAccess is false: return (u, s) unchanged, no timer commands, outputs [progressDeregistration].",
+   "lean_decl": "onDeregistrationRequest",
+   "constants": []
+  },
+  {
+   "n": 71,
+   "text": "onTransmissionFailure(cfg, u, s, taiChanged, inList) shall compute s1 = s with startCtx.taiInList replaced by inList if taiChanged is true, else s1 = s. If s.ongoing is none, return (u, s1) with no commands/outputs. If s.ongoing is some q: (i) if taiChanged is true and inList is false: x = abort(cfg,u,s1); return x's UE record and SvcUe, [stop t3517], outputs [releaseLocally, performRegistrationUpdate]; (ii) else if q.kind is o or p: x = abort(cfg,u,s1); return x's records, [stop t3517], outputs [releaseNasConnection, releaseLocally]; (iii) otherwise return send(cfg, u, s1, q) (retransmission of the request).",
+   "lean_decl": "onTransmissionFailure",
+   "constants": [
+    "o",
+    "p"
+   ]
+  },
+  {
+   "n": 72,
+   "text": "onLocalizedAccessLost(cfg, u, s, registeredLocalized, plmnSearch) shall act only if s.ongoing is some q; otherwise unchanged. If q.isEmergency or q.emergencyPduEstablished or registeredLocalized is false, return (u, s) unchanged with no commands/outputs. Otherwise: set the state (for cfg.access) to registered with substate plmnSearch if plmnSearch is true, else limitedService; apply the serviceRejected counter reset (serviceRequestAttempts=0); return that UE record, s with ongoing=none and sent=none, timer commands [stop t3517], and outputs [releaseNasConnection, releaseLocally, snpnSelection].",
+   "lean_decl": "onLocalizedAccessLost",
+   "constants": [
+    "plmnSearch",
+    "limitedService",
+    "snpnSelection"
+   ]
+  },
+  {
+   "n": 73,
+   "text": "onEmergencyPreempt(cfg, tc, u, s, q, c) shall, when s.ongoing is some old and s.sent is some content, and cfg.preemptForEmergency is true, and old.idle is true, and content.isEmergencyType is false, and q.isEmergency is true, and q.idle is true: x = abort(cfg,u,s); y = onTrigger(cfg, tc, x's UE record, x's SvcUe with startCtx=c, q, c); return y's state, the timer commands of abort followed by y's timer commands, and y's outputs. In all other cases (including when ongoing or sent is none) it shall return onTrigger(cfg, tc, u, s, q, c).",
+   "lean_decl": "onEmergencyPreempt",
+   "constants": []
+  },
+  {
+   "n": 74,
+   "text": "onNotificationRrcInactive(cfg, tc, u, s, q, c) shall return onTrigger(cfg, tc, u, s, q with idle=true, c), with the output toIdleMode prepended to the outputs (before all other outputs); state and timer commands are those of onTrigger.",
+   "lean_decl": "onNotificationRrcInactive",
+   "constants": [
+    "toIdleMode"
+   ]
+  },
+  {
+   "n": 75,
+   "text": "onAuthenticationReject(cfg, u, s) shall act only if s.ongoing is some q; otherwise unchanged with no commands/outputs. Then: u1 = cfg.hooks.authReject(u); u2 = u1 with state set to deregistered(noSupi) if state(cfg,u1) is serviceRequestInitiated, else u1; u3 = u2 with serviceRequestAttempts reset to 0 if state(cfg,u2) is any deregistered state, else u2. It shall return u3; s with ongoing=none and sent=none; timer commands [stop t3517]; outputs authRejectOuts(cfg, s.startCtx, q).",
+   "lean_decl": "onAuthenticationReject",
+   "constants": [
+    "noSupi"
+   ]
+  },
+  {
+   "n": 76,
+   "text": "bumpAttempts(u, q, sentEsFallback) shall return u with serviceRequestAttempts incremented by 1 iff q.idle is true, sentEsFallback is false, q.counted is true and u.serviceRequestAttempts < 5; otherwise u unchanged.",
+   "lean_decl": "bumpAttempts",
+   "constants": [
+    "5",
+    "1"
+   ]
+  },
+  {
+   "n": 77,
+   "text": "onT3517(cfg, u, s) shall act only if s.ongoing is some q; otherwise unchanged with no commands/outputs. Let esf = (s.sent is present and isEsFallback), false if sent is none. u1 = bumpAttempts(u, q, esf); x = abort(cfg, u1, s); fiveReached = q.idle and not esf and 5 <= u1.serviceRequestAttempts. Timer commands = (start t3525 with cfg.timers t3525 if fiveReached, else none) followed by abort's [stop t3517]. Outputs, in order: releaseLocally if q.idle; if fiveReached then (notInitiatedT3525 if q.mmtel, else mayAttemptEutra if cfg.attemptEutraAtT3525, else nothing); then emergencyTail(cfg, s.startCtx, q, a). The result UE record and SvcUe are x's.",
+   "lean_decl": "onT3517",
+   "constants": [
+    "5",
+    "t3525",
+    "releaseLocally",
+    "notInitiatedT3525",
+    "mayAttemptEutra"
+   ]
+  },
+  {
+   "n": 78,
+   "text": "onAccept(cfg, u, s, ies) shall act only if s.ongoing is some; otherwise unchanged with no commands/outputs. Then r = cfg.hooks.accept(u, s, ies); u1 = r.ue with serviceRequestAttempts reset to 0; u2 = u1 with state set to registeredAgain(s.before) if state(cfg,u1) is serviceRequestInitiated, else u1. Result: u2; s with ongoing=none, sent=none, mRetries=0; timer commands [stop t3517] followed by r.cmds; outputs [accepted] followed by r.outs.",
+   "lean_decl": "onAccept",
+   "constants": [
+    "accepted"
+   ]
+  },
+  {
+   "n": 79,
+   "text": "onReject(cfg, u, s, cause, ies) shall act only if s.ongoing is some q; otherwise unchanged with no commands/outputs. r = cfg.hooks.reject(u, s, cause, ies). By r.kind: discarded: return (u, s) unchanged, no commands, no outputs. handled: u1 = r.ue with serviceRequestAttempts=0; u2 = u1 with state set to registeredAgain(s.before) if state(cfg,u1) is serviceRequestInitiated, else u1; result u2; s with ongoing=none, sent=none, mRetries=0; timer commands [stop t3517] followed by r.cmds; outputs rejected(cause) followed by r.outs. abnormal: u1 = r.ue with state unconditionally set to registeredAgain(s.before) (no counter reset); esf = s.sent is present and isEsFallback; tail = emergencyTail(cfg, s.startCtx, q, other) if esf else []; result u1; s with ongoing=none and sent=none (mRetries unchanged); timer commands [stop t3517] followed by r.cmds; outputs rejected(cause), releaseLocally, then r.outs, then tail.",
+   "lean_decl": "onReject",
+   "constants": [
+    "rejected",
+    "releaseLocally"
+   ]
+  },
+  {
+   "n": 80,
+   "text": "onRegistrationCompleted(u, s) shall return u with serviceRequestAttempts reset to 0, s unchanged, no timer commands, no outputs.",
+   "lean_decl": "onRegistrationCompleted",
+   "constants": []
+  },
+  {
+   "n": 81,
+   "text": "onDeregistered(u, s) shall set u1 = u with serviceRequestAttempts reset to 0. If s.ongoing is some: return u1; s with ongoing=none, sent=none, blocked=none, waitingBarring=none, mRetries=0; timer commands [stop t3517]; no outputs. If s.ongoing is none: return (u1, s), no commands, no outputs.",
+   "lean_decl": "onDeregistered",
+   "constants": []
+  },
+  {
+   "n": 82,
+   "text": "completeLocally(cfg, u, s) shall act only if s.ongoing is some; otherwise unchanged with no commands/outputs. Then it shall return: u with state set to registeredAgain(s.before) and serviceRequestAttempts=0; s with ongoing=none, sent=none, mRetries=0; timer commands [stop t3517]; outputs [accepted].",
+   "lean_decl": "completeLocally",
+   "constants": []
+  },
+  {
+   "n": 83,
+   "text": "onChangedToS1Success(cfg, u, s) shall return completeLocally(cfg,u,s), and, only when s.ongoing is some and cfg.singleRegistration is true, with the output disableN1 appended at the end of the outputs. When s.ongoing is none it returns completeLocally's (unchanged) result.",
+   "lean_decl": "onChangedToS1Success",
+   "constants": [
+    "disableN1"
+   ]
+  },
+  {
+   "n": 84,
+   "text": "onRrcReleasedCaseD(cfg, u, s) shall return completeLocally(cfg,u,s) if s.ongoing is some q and q.kind is d; otherwise (ongoing none, or any other kind) it shall return (u, s) unchanged with no commands and no outputs.",
+   "lean_decl": "onRrcReleasedCaseD",
+   "constants": [
+    "d"
+   ]
+  },
+  {
+   "n": 85,
+   "text": "onChangedToS1(cfg, u, s) shall return (u, s) unchanged with no timer commands, and outputs [disableN1] if cfg.singleRegistration is true, else no outputs.",
+   "lean_decl": "onChangedToS1",
+   "constants": [
+    "disableN1"
+   ]
+  },
+  {
+   "n": 86,
+   "text": "ueHandle shall dispatch events as follows: input trigger(q,c) -> onTrigger; startConditions(c) -> onStartConditions; barred(b,cat,sent) -> onBarred; barringAlleviated -> onBarringAlleviated; lowerLayerFailure -> onLowerLayerFailure; registrationTriggered -> onRegistrationTriggered; switchOff -> onSwitchOff; deregistrationRequest(same) -> onDeregistrationRequest; transmissionFailure(taiChanged, inList) -> onTransmissionFailure; notificationRrcInactive(q,c) -> onNotificationRrcInactive; localizedAccessLost(r,p) -> onLocalizedAccessLost; emergencyPreempt(q,c) -> onEmergencyPreempt; authenticationReject -> onAuthenticationReject; changedToS1Mode -> onChangedToS1; changedToS1Success -> onChangedToS1Success; rrcReleasedCaseD -> onRrcReleasedCaseD; registrationCompleted -> onRegistrationCompleted; deregistered -> onDeregistered; downlink accept(ies) -> onAccept; downlink reject(cause, ies) -> onReject; expiry of t3517 -> onT3517; expiry of t3525 -> onStartConditions applied with the stored s.startCtx as the context; expiry of any other UE timer -> no change, no commands, no outputs.",
+   "lean_decl": "ueHandle",
+   "constants": [
+    "t3517",
+    "t3525"
+   ]
+  },
+  {
+   "n": 87,
+   "text": "ue(cfg, u0) shall be a timed machine whose initial state is (u0, default SvcUe) and whose handler is ueHandle(cfg). It specifies no initial timer commands.",
+   "lean_decl": "ue",
+   "constants": []
+  },
+  {
+   "n": 88,
+   "text": "Nondeterminism and unconstrained behaviour: the contents of the request message, the timer commands issued with it, the effects of acceptance and rejection (including their UE updates, timer commands, outputs and the kind of reject handling) and the effect of authentication reject on the UE record are supplied by the hooks (request, accept, reject, authReject) and are not constrained by this module. The module has no random or nondeterministic choice itself; all handlers are deterministic functions of their arguments. The values of the T3517 (non case-h) and T3525 durations come from cfg.timers. The function barringReaction and the may-initiate rule of the UE state are defined outside this module.",
+   "lean_decl": "module",
+   "constants": []
+  },
+  {
+   "n": 89,
+   "text": "Module-level facts: the fields altSessions, pendingPayload, pagingNonThreeGpp, pagingPreference, includePduSessionStatus, nonCleartextIes, mHighPriorityAccess, Pdu.ma, Pdu.maUpOnThisAccess and the CpData size/ddx/psi/routingLen fields are not read by any handler. onTrigger from a case with q.kind not in the exemption sets is refused only by the conditions listed in refusalConds. The attempts counter (serviceRequestAttempts) is incremented only in onT3517 (via bumpAttempts) and reset to 0 by registrationCompleted, deregistered, accept, handled reject, localized access lost, completeLocally, and authentication reject when the resulting state is deregistered; abnormal reject does not reset it.",
+   "lean_decl": "module",
+   "constants": []
+  }
+ ]
+}

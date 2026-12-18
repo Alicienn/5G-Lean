@@ -1,0 +1,150 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "SvcCore",
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.6.1.7-026",
+    "REQ-24501-5.6.1.7-051"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.7.md",
+    "text": "The service request procedure is started, if still necessary, when timer T3346 expires or is stopped."
+   },
+   "translation_ref": {
+    "n": 86,
+    "text": "expiry of t3525 -> onStartConditions applied with the stored s.startCtx as the context; expiry of any other UE timer -> no change, no commands, no outputs."
+   },
+   "explanation": "Cases c, k and m require a blocked request to be started when T3346 (expires or stopped), T3447 (expires or stopped) or T3448 (expires) happens. The translation re-evaluates the blocked request only on a startConditions input or on T3525 expiry (which reuses the stored, possibly stale, start context, including the stored T3346/T3447/T3448 running flags). Expiry of any other UE timer, T3346/T3447/T3448 included, changes nothing. Unless an external environment always injects a fresh startConditions event, a blocked request is never restarted, and the T3525 restart can re-refuse on stale flags.",
+   "severity_rationale": "A shall-level restart behaviour of three timer cases may be absent from the core machine; medium confidence because the environment may inject startConditions."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.6.1.2.1-018",
+    "REQ-24501-5.6.1.2.1-015"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.2.1.md",
+    "text": "and shall not include the Uplink data status IE in the SERVICE REQUEST message even if the UE has one or more active always-on PDU sessions"
+   },
+   "translation_ref": {
+    "n": 26,
+    "text": "alwaysOnSessions(q) shall return the sub-list of q.sessions, in order, of those p for which usable(q,p) holds, p.alwaysOn is true, p.active is true, p.upEstablished is false and p.nsOk holds."
+   },
+   "explanation": "Case c in a non-allowed or not-allowed area with uplink signalling for a 3GPP PS data off status change (elevated signalling) must carry no Uplink data status IE, always-on sessions included. alwaysOnSessions/ulSessions (statements 26, 27) only drop sessions with areaAllowed=false; nothing considers q.elevatedSignalling together with q.restrictedArea, so always-on sessions with areaAllowed=true remain in the result for case c.",
+   "severity_rationale": "Violates a shall on the content of the uplink data status for one case; limited to one corner case, hence medium not high."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.6.1.2.1-039",
+    "REQ-24501-5.6.1.2.2-035"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.2.1.md",
+    "text": "If the UE requests the release of the NAS signalling connection, the UE shall not include the Uplink data status IE in the SERVICE REQUEST message."
+   },
+   "translation_ref": {
+    "n": 27,
+    "text": "ulSessions(q) ... let 'always' be the empty list if q.kind is o, p or h, else alwaysOnSessions(q)."
+   },
+   "explanation": "For case m with releaseRequest=true (UE request type NAS signalling connection release) no uplink data status may be sent. ulSessions only empties the always-on list for o, p and h, so for m with releaseRequest it still lists always-on sessions (pending sessions are already empty for m).",
+   "severity_rationale": "Shall violation in the session list used for the uplink data status; case m with a release request only."
+  },
+  {
+   "id": "F4",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.6.1.7-012"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.7.md",
+    "text": "The UE shall not attempt service request until expiry of timer T3525 unless:"
+   },
+   "translation_ref": {
+    "n": 63,
+    "text": "... then stayInCellReselect if r waits for a timer and q.idle is true."
+   },
+   "explanation": "stayInCellReselect on refusal is specified for T3346, T3447 and T3448 (and barring). For T3525 the spec only says not to attempt the service request, and gives an upper-layer notification for MMTEL; it does not mention staying in the cell or cell reselection. The translation emits it for t3525 as well (waitsForTimer includes t3525).",
+   "severity_rationale": "Extra output not backed by the text; likely harmless."
+  },
+  {
+   "id": "F5",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.6.1.7-039",
+    "REQ-24501-5.6.1.7-043"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.7.md",
+    "text": "The UE shall abort the service request procedure, stop timer T3517, if running and perform the registration procedure for mobility and periodic registration update."
+   },
+   "translation_ref": {
+    "n": 68,
+    "text": "outputs in this order: releaseLocally; followOnRequestPending only if q.hasPendingUplink; then performRegistrationUpdate."
+   },
+   "explanation": "For registration triggered (case d) and for transmission failure with TAI not in the list (case g, statement 71 (i)) the translation outputs releaseLocally before performRegistrationUpdate. The spec only requires abort, stop T3517 and registration; local release of the NAS connection is required only for cases o and p on transmission failure and for abnormal cases a, i, l.",
+   "severity_rationale": "Extra local release may drop a connection the registration could reuse; unspecified in the text."
+  },
+  {
+   "id": "F6",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.6.1.7-022",
+    "REQ-24501-5.6.1.7-024"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.7.md",
+    "text": "The UE shall not start the service request procedure. The UE stays in the current serving cell and applies the normal cell reselection process."
+   },
+   "translation_ref": {
+    "n": 65,
+    "text": "onBarred(cfg, u, s, b, cat, sent) shall act only if s.ongoing is some q; otherwise it shall return (u, s) with no commands and no outputs."
+   },
+   "explanation": "Case b (barred, request not yet sent) has the UE not start the procedure and wait for alleviation. In the translation a barred indication is ignored when there is no ongoing request, so waitingBarring is only set after the request was sent (send then barred then abort). A barring indication that arrives before send leads to no waiting state and no cell-reselection output. This is consistent only if the environment always signals barring after send.",
+   "severity_rationale": "Depends on the environment's event ordering; no certain violation."
+  },
+  {
+   "id": "F7",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.6.1.2.2-009",
+    "REQ-24501-5.6.1.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.6.1.2.2.md",
+    "text": "For case c), and case d), when the UE is located outside the LADN service area, the UE shall not perform the service request procedure to send CIoT user data via the control plane for a PDU session for LADN."
+   },
+   "translation_ref": {
+    "n": 37,
+    "text": "ladnAllowed(c, q) shall be true iff c.outsideLadn is false, or all of the following hold: not (q.cp is true and q.cpData is present and its kind is ciotUserData); ..."
+   },
+   "explanation": "5.6.1.2.2 restricts the ban to CIoT data for a LADN PDU session; 5.6.1.1 states it without that qualifier. The translation blocks any CIoT user data over the control plane whenever outside the LADN area, without checking whether the data's PDU session (cpData.psi) is a LADN session, and it does not block plain user data. The two clauses disagree, so this is an ambiguity.",
+   "severity_rationale": "Spec text itself is inconsistent; the translation follows the broader reading."
+  }
+ ],
+ "summary": {
+  "requirements": 196,
+  "faithful": 150,
+  "findings": 7
+ }
+}
