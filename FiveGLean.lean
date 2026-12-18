@@ -1,4 +1,6 @@
 import FiveGLean.Core.Spec
+import FiveGLean.TS23003.Basic
+import FiveGLean.TS23003.Plmn
 
 /-!
 # FiveGLean
