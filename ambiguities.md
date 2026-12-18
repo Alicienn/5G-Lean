@@ -1655,5 +1655,55 @@ None yet.
 - **Alternatives**: none credible.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38304.nextMobilityState`, `FiveGLean.TS38304.scaleTreselection`
+
+### AMB-0120: stored receiving NAS COUNT before the first message, and its update
+
+- **TS / clause**: TS 24.501, clauses 4.4.3.1 and 4.4.3.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: the receiver's stored NAS COUNT is "the largest ... NAS COUNT used in a successfully integrity checked NAS message" (4.4.3.1), and the estimate must be "higher than the stored NAS COUNT value". After a reset of the NAS COUNTs nothing has been received yet, but the first downlink message (for instance the initial SECURITY MODE COMMAND, sent with downlink NAS COUNT 0 per REQ-24501-5.4.2.2-001) must be accepted with NAS COUNT 0, which is not higher than 0. Besides, REQ-24501-4.4.3.3-005 says the receiver updates its stored NAS COUNT "with the value of the estimated NAS COUNT", which would decrease it when a lower estimate was allowed (REQ-24501-4.4.3.1-010).
+- **Interpretation chosen**: the receiver stores `none` until a message is accepted; the estimate for the first message uses overflow counter 0. The stored value is the maximum of the accepted values (the 4.4.3.1 definition), and the set of accepted values is kept for replay protection. With 5G-IA0 there is no replay check and the stored value becomes the estimated one, so that the NAS COUNT can wrap around (REQ-24501-4.4.3.5-005).
+- **Alternatives**: store 0 and accept an estimate equal to it once; store the last estimate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Rx`, `FiveGLean.TS24501.Security.Rx.estimateHigher`, `FiveGLean.TS24501.Security.Rx.accept`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0121: downlink NAS COUNT increase after a NAS transparent container at wrap-around
+
+- **TS / clause**: TS 24.501, clauses 4.4.2.3, 4.4.2.4, 4.4.3.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: the AMF increments the downlink NAS COUNT by one after creating an Intra N1 mode, S1 mode to N1 mode or N1 mode to S1 mode NAS transparent container. Clause 4.4.3.5 covers wrap-around only for sent messages.
+- **Interpretation chosen**: the increase wraps around to zero (`SecCtx.bumpTx`); no message is protected with that value.
+- **Alternatives**: treat it as a release of the NAS signalling connection, as for a sent message.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.SecCtx.bumpTx`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0122: when the UE regards the secure exchange of NAS messages as established
+
+- **TS / clause**: TS 24.501, clauses 4.4.2.5, 4.4.4.2, 4.4.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: 4.4.4.2 refers to the network having "established secure exchange of 5GS NAS messages for the NAS signalling connection", which the network does either by a security mode control procedure or by "replying with a NAS message that is integrity protected and ciphered using the current 5G NAS security context" (4.4.2.5). The UE has no explicit event for the second case.
+- **Interpretation chosen**: the UE regards the secure exchange as established when it accepts a SECURITY MODE COMMAND or when a message protected with the current context passes the integrity check. Once established, a protected message that is not ciphered is discarded, since only the SECURITY MODE COMMAND may be sent unciphered by the AMF (REQ-24501-4.4.5-007, REQ-24501-4.4.5-009).
+- **Alternatives**: require the first such message to be ciphered.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.ueReceive`, `FiveGLean.TS24501.Security.Smc.ueOnCommand`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0123: messages the AMF processes before the secure exchange is established
+
+- **TS / clause**: TS 24.501, clause 4.4.4.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "Except the messages listed below, no NAS messages shall be processed by the AMF without integrity protection" (REQ-24501-4.4.4.3-001). The clause lists the messages that may be processed without integrity protection, but does not say whether a message outside the list that does pass the integrity check with the current context, before the network has established the secure exchange, is processed.
+- **Interpretation chosen**: a message that passes the integrity check with the current context is integrity protected, so the restriction does not apply and the message is processed, whether or not the secure exchange is established. Only messages without a successful integrity check are restricted to the list.
+- **Alternatives**: before the secure exchange is established, process only the listed messages even when they pass the integrity check.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.amfReceive`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

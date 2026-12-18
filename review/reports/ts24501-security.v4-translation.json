@@ -1,0 +1,617 @@
+{
+ "module": "FiveGLean/TS24501/Security",
+ "statements": [
+  {
+   "n": 1,
+   "text": "A NAS count value (NasCount) shall be a pair of an overflow counter, an integer in 0..65535 (Fin 65536), and a sequence number, an integer in 0..255 (Fin 256).",
+   "lean_decl": "NasCount",
+   "constants": [
+    "65536",
+    "256"
+   ]
+  },
+  {
+   "n": 2,
+   "text": "The numeric value of a NasCount shall be overflow*256 + sqn, which is always less than 2^24 (16777216); NasCount.ofNat n (for n < 2^24) shall give overflow = n div 256 and sqn = n mod 256, and the numeric value mapping is injective.",
+   "lean_decl": "NasCount.toNat / NasCount.ofNat",
+   "constants": [
+    "256",
+    "2^24"
+   ]
+  },
+  {
+   "n": 3,
+   "text": "NasCount.zero shall be overflow 0, sqn 0 (numeric value 0).",
+   "lean_decl": "NasCount.zero",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 4,
+   "text": "NasCount ordering (< and <=) shall compare numeric values, and shall be decidable.",
+   "lean_decl": "NasCount LT/LE instances",
+   "constants": []
+  },
+  {
+   "n": 5,
+   "text": "NasCount.max a b shall return b if a <= b (by numeric value), otherwise a.",
+   "lean_decl": "NasCount.max",
+   "constants": []
+  },
+  {
+   "n": 6,
+   "text": "The 32-bit representation of a NasCount shall be the bit-vector of width 32 holding its numeric value; its top 8 bits (bits 24..31) shall always be zero.",
+   "lean_decl": "NasCount.toCount32",
+   "constants": [
+    "32",
+    "24"
+   ]
+  },
+  {
+   "n": 7,
+   "text": "NasCount.succ? c shall be: if sqn+1 < 256, a count with the same overflow and sqn+1; otherwise, if overflow+1 < 65536, a count with overflow+1 and sqn 0; otherwise (numeric value 2^24-1) nothing (none). When defined its numeric value is the old value plus one.",
+   "lean_decl": "NasCount.succ?",
+   "constants": [
+    "256",
+    "65536"
+   ]
+  },
+  {
+   "n": 8,
+   "text": "NasCount.succWrap c shall be the value of succ? c if defined, otherwise NasCount.zero (wrap to 0 from the maximum 2^24-1).",
+   "lean_decl": "NasCount.succWrap",
+   "constants": [
+    "2^24-1"
+   ]
+  },
+  {
+   "n": 9,
+   "text": "The transmit side state (Tx) shall consist of a single field, the next count to be used (next). Tx.fresh shall have next = NasCount.zero.",
+   "lean_decl": "Tx / Tx.fresh",
+   "constants": []
+  },
+  {
+   "n": 10,
+   "text": "Tx.send takes a Boolean nullIntegrity and a Tx and returns either send(used, newTx) or release. If tx.next.succ? is defined as n, the result shall be send with used = tx.next and new next = n (independent of nullIntegrity). If tx.next.succ? is undefined (next is 2^24-1): if nullIntegrity is true the result shall be send with used = tx.next and new next = tx.next.succWrap (zero); if nullIntegrity is false the result shall be release.",
+   "lean_decl": "Tx.send / Tx.SendResult",
+   "constants": [
+    "2^24-1"
+   ]
+  },
+  {
+   "n": 11,
+   "text": "Tx.rrcEstablishmentFailed shall return the Tx it is given unchanged (the Tx value from before the send).",
+   "lean_decl": "Tx.rrcEstablishmentFailed",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "Tx.sendAll nullIntegrity k tx shall apply Tx.send up to k times in sequence: for k = 0 it returns the empty list of used counts and the unchanged Tx; for k+1, if send yields (used, tx') it returns used followed by the result of sendAll on k with tx', and the final Tx of that recursion; if send yields release it returns the empty list and no Tx (none), discarding counts already collected in outer steps of that recursion level (the list returned at the release point is empty and outer levels prepend their used counts to it).",
+   "lean_decl": "Tx.sendAll",
+   "constants": []
+  },
+  {
+   "n": 13,
+   "text": "The receive-side Estimate choice shall be one of: higher, or lower(overflow) carrying an overflow value in 0..65535.",
+   "lean_decl": "Estimate",
+   "constants": [
+    "65536"
+   ]
+  },
+  {
+   "n": 14,
+   "text": "The receive state (Rx) shall consist of largest (an optional NasCount) and accepted (a list of NasCount). Rx.fresh shall have largest = none and accepted = empty list.",
+   "lean_decl": "Rx / Rx.fresh",
+   "constants": []
+  },
+  {
+   "n": 15,
+   "text": "Rx.estimateHigher stored sqn shall be: if stored is none, the count with overflow 0 and the given sqn; if stored is some s: if s.sqn < sqn (strictly), the count with overflow s.overflow and sqn; else (s.sqn >= sqn) if s.overflow+1 < 65536, the count with overflow s.overflow+1 and sqn; otherwise none.",
+   "lean_decl": "Rx.estimateHigher",
+   "constants": [
+    "65536",
+    "0"
+   ]
+  },
+  {
+   "n": 16,
+   "text": "Rx.estimate rx guaranteed choice sqn shall be: if choice is lower(o) and rx.largest is some s, then if guaranteed is true and the count (overflow o, sqn) is numerically less than s, the result is that count (o, sqn); otherwise the result is estimateHigher rx.largest sqn. In every other case (choice is higher, or rx.largest is none) the result is estimateHigher rx.largest sqn. The result may be none.",
+   "lean_decl": "Rx.estimate",
+   "constants": []
+  },
+  {
+   "n": 17,
+   "text": "Rx.accept rx e shall be: if e is a member of rx.accepted, none (rejection); otherwise a new Rx whose largest is e if rx.largest is none, else max(rx.largest, e) (NasCount.max), and whose accepted list is e prepended to rx.accepted.",
+   "lean_decl": "Rx.accept",
+   "constants": []
+  },
+  {
+   "n": 18,
+   "text": "Rx.acceptAll rx es shall fold over the list es from the head: for each e, replace rx by (rx.accept e) if that is defined, else keep rx unchanged; the result is the final Rx.",
+   "lean_decl": "Rx.acceptAll",
+   "constants": []
+  },
+  {
+   "n": 19,
+   "text": "A TSC value (Tsc) shall be one of native or mapped. A Ksi shall be a pair (tsc, value) with value an integer in 0..6 (Fin 7); equality of Ksi compares both fields.",
+   "lean_decl": "Tsc / Ksi",
+   "constants": [
+    "7"
+   ]
+  },
+  {
+   "n": 20,
+   "text": "An algorithm selection (Algs) shall be a pair (integrity, ciphering), each an integer in 0..7 (Fin 8). Algs.null shall be (0, 0). Algs.nullIntegrity a shall be true iff a.integrity = 0.",
+   "lean_decl": "Algs / Algs.null / Algs.nullIntegrity",
+   "constants": [
+    "8",
+    "0"
+   ]
+  },
+  {
+   "n": 21,
+   "text": "A security context (SecCtx) shall have fields: ksi (Ksi), kamf (byte string), algs (optional Algs), tx (Tx), rx (Rx), and epsAlgs (optional Algs, default none).",
+   "lean_decl": "SecCtx",
+   "constants": []
+  },
+  {
+   "n": 22,
+   "text": "SecCtx predicates: isNative iff ksi.tsc = native; isMapped iff ksi.tsc = mapped; isFull iff algs is some; isPartial iff algs is none.",
+   "lean_decl": "SecCtx.isNative/isMapped/isFull/isPartial",
+   "constants": []
+  },
+  {
+   "n": 23,
+   "text": "SecCtx.resetCounts c shall replace tx by Tx.fresh and rx by Rx.fresh, leaving all other fields.",
+   "lean_decl": "SecCtx.resetCounts",
+   "constants": []
+  },
+  {
+   "n": 24,
+   "text": "SecCtx.partialNative v kamf shall be the context with ksi = (native, v), the given kamf, algs = none, tx = Tx.fresh, rx = Rx.fresh, epsAlgs = none.",
+   "lean_decl": "SecCtx.partialNative",
+   "constants": []
+  },
+  {
+   "n": 25,
+   "text": "A Store shall hold two optional contexts: current and nonCurrent. Store.empty shall have both none. Store.currentKsi s shall be the ksi of the current context if any, else none.",
+   "lean_decl": "Store / Store.empty / Store.currentKsi",
+   "constants": []
+  },
+  {
+   "n": 26,
+   "text": "Store well-formedness (WF), a decidable predicate, shall mean: every current context is full (algs is some) and every non-current context is native.",
+   "lean_decl": "Store.WF",
+   "constants": []
+  },
+  {
+   "n": 27,
+   "text": "Store.afterAuthentication s v kamf shall set nonCurrent to SecCtx.partialNative v kamf (discarding any previous non-current context) and keep current.",
+   "lean_decl": "Store.afterAuthentication",
+   "constants": []
+  },
+  {
+   "n": 28,
+   "text": "Store.lookup s k shall search first the non-current context: if present and its ksi equals k, return (nonCurrent target, that context); otherwise (or if absent) search the current context: if present and its ksi equals k return (current target, that context); otherwise none. The non-current context therefore takes priority when both match.",
+   "lean_decl": "Store.lookup / Store.SmcTarget",
+   "constants": []
+  },
+  {
+   "n": 29,
+   "text": "Store.takeIntoUse s t algs f, for target nonCurrent: if a non-current context c exists, the new store shall have current = some (f {c with algs := some algs}) and nonCurrent = none (the previous current context is dropped); if none exists the store is unchanged. For target current: if a current context c exists, current is replaced by some (f {c with algs := some algs}) and nonCurrent is kept; if none exists the store is unchanged.",
+   "lean_decl": "Store.takeIntoUse",
+   "constants": []
+  },
+  {
+   "n": 30,
+   "text": "Store.takeNullContextIntoUse s c shall set current to c with algs := some Algs.null (0,0) and leave nonCurrent unchanged.",
+   "lean_decl": "Store.takeNullContextIntoUse",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "Store.takeMappedIntoUse s m algs shall let m' = m with algs := some algs. If a current context c exists and c is native, the result has current = m' and nonCurrent = some c (the native current is demoted to non-current, replacing any previous non-current). If a current context exists and is not native, or no current exists, the result has current = m' and nonCurrent unchanged.",
+   "lean_decl": "Store.takeMappedIntoUse",
+   "constants": []
+  },
+  {
+   "n": 32,
+   "text": "Store.onDeregistered s shall be: (a) current c and nonCurrent n both present: if c is mapped and n is native and n is full, result current = n, nonCurrent = none; otherwise current = (none if c is mapped else c), nonCurrent = keepFullNative n. (b) only current c: current = none if c mapped else c; nonCurrent none. (c) only nonCurrent n: current none, nonCurrent = keepFullNative n. (d) neither: both none. keepFullNative n shall be none if n is mapped or n is partial, otherwise some n.",
+   "lean_decl": "Store.onDeregistered / keepFullNative",
+   "constants": []
+  },
+  {
+   "n": 33,
+   "text": "Store.deleteMapped s shall be: if a non-current n exists: if n is native and full, result current = n, nonCurrent = none (regardless of the old current); otherwise current = the old current kept only if it is native (else none) and nonCurrent unchanged. If no non-current exists: current = the old current kept only if native (else none), nonCurrent none.",
+   "lean_decl": "Store.deleteMapped",
+   "constants": []
+  },
+  {
+   "n": 34,
+   "text": "Store.deleteKsi s shall set current to none and keep nonCurrent.",
+   "lean_decl": "Store.deleteKsi",
+   "constants": []
+  },
+  {
+   "n": 35,
+   "text": "A Stored value shall be a pair (ctx: optional SecCtx, valid: Boolean). markInvalid shall set valid to false. storeCurrent s current emergencyNull shall be: if current is some c and c is native and emergencyNull is false, the value (some c, valid = true); in every other case (c not native, emergencyNull true, or current none) s unchanged.",
+   "lean_decl": "Stored / markInvalid / storeCurrent",
+   "constants": []
+  },
+  {
+   "n": 36,
+   "text": "SecCtx.bumpTx c shall set tx.next to tx.next.succWrap (increment with wrap to zero after 2^24-1).",
+   "lean_decl": "SecCtx.bumpTx",
+   "constants": [
+    "2^24-1"
+   ]
+  },
+  {
+   "n": 37,
+   "text": "SecCtx.amfIntraN1Container c newKamf shall return a pair (sqn, ctx): sqn = c.tx.next.sqn of the original c (read before any reset); ctx = bumpTx of c', where c' = c with kamf := k and resetCounts applied if newKamf = some k, else c' = c.",
+   "lean_decl": "SecCtx.amfIntraN1Container",
+   "constants": []
+  },
+  {
+   "n": 38,
+   "text": "SecCtx.ueIntraN1 c newKamf shall return c with kamf := k and counts reset (tx and rx fresh) if newKamf = some k, else c unchanged.",
+   "lean_decl": "SecCtx.ueIntraN1",
+   "constants": []
+  },
+  {
+   "n": 39,
+   "text": "SecCtx.amfS1ToN1Mapped m shall be m.resetCounts then bumpTx; SecCtx.ueS1ToN1Mapped m shall be m.resetCounts.",
+   "lean_decl": "SecCtx.amfS1ToN1Mapped / ueS1ToN1Mapped",
+   "constants": []
+  },
+  {
+   "n": 40,
+   "text": "SecCtx.amfN1ToS1Container c shall return the pair (c.tx.next, c.bumpTx).",
+   "lean_decl": "SecCtx.amfN1ToS1Container",
+   "constants": []
+  },
+  {
+   "n": 41,
+   "text": "SecCtx.eKsiOfMappedEps c shall be the Ksi (mapped, c.ksi.value); ngKsiOfMapped v shall be the Ksi (mapped, v).",
+   "lean_decl": "eKsiOfMappedEps / ngKsiOfMapped",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "Security header type (Sht) shall be one of five: plain, integrity, integrityCiphered, integrityNew, integrityCipheredNew. ciphered shall be true exactly for integrityCiphered and integrityCipheredNew. isProtected shall be false for plain and true for the other four. newContext shall be true exactly for integrityNew and integrityCipheredNew.",
+   "lean_decl": "Sht, Sht.ciphered/isProtected/newContext",
+   "constants": []
+  },
+  {
+   "n": 43,
+   "text": "Direction shall be uplink or downlink.",
+   "lean_decl": "Direction",
+   "constants": []
+  },
+  {
+   "n": 44,
+   "text": "The cryptographic algorithms (Algorithms) are an abstract record, unconstrained except for one law: mac(alg:Fin 8, key:Bytes, count:BitVec 32, bearer:Fin 32, dir, msg:Bytes) gives a BitVec 32; cipher(alg, key, count, bearer, dir, msg) gives Bytes; kNasInt(kamf, alg) and kNasEnc(kamf, alg) give key Bytes; and cipher applied twice with the same arguments gives back the message. Nothing else is assumed (the functions are otherwise arbitrary).",
+   "lean_decl": "Algorithms",
+   "constants": []
+  },
+  {
+   "n": 45,
+   "text": "A Sealed message shall consist of sht (Sht), mac (32-bit vector), sqn (0..255), and body (bytes). A Pdu shall be either plain(msg bytes) or sealed(Sealed).",
+   "lean_decl": "Sealed / Pdu",
+   "constants": [
+    "32",
+    "256"
+   ]
+  },
+  {
+   "n": 46,
+   "text": "macInput sqn body shall be the byte list whose first byte is sqn reduced to a byte (UInt8.ofNat sqn) followed by the bytes of body.",
+   "lean_decl": "macInput",
+   "constants": []
+  },
+  {
+   "n": 47,
+   "text": "computeMac A algs kamf count bearer dir sqn body shall be the 32-bit zero if algs.integrity = 0; otherwise A.mac algs.integrity (A.kNasInt kamf algs.integrity) (count as 32-bit) bearer dir (macInput sqn body).",
+   "lean_decl": "computeMac",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 48,
+   "text": "applyCipher A algs kamf count bearer dir m shall be m unchanged if algs.ciphering = 0; otherwise A.cipher algs.ciphering (A.kNasEnc kamf algs.ciphering) (count as 32-bit) bearer dir m. Applying it twice gives back m.",
+   "lean_decl": "applyCipher",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 49,
+   "text": "protect A ctx bearer dir sht plainMsg shall: (1) if ctx.algs is none, return release. (2) Otherwise with algs, call ctx.tx.send with algs.nullIntegrity; if it yields release, return release. (3) If it yields send(c, tx'): body = applyCipher(algs, ctx.kamf, c, bearer, dir, plainMsg) if sht.ciphered, else plainMsg; mac = computeMac(algs, ctx.kamf, c, bearer, dir, c.sqn, body); return ok with Sealed(sht, mac, c.sqn, body) and the context ctx with tx := tx' (all else unchanged). The sht given is copied to the output unchanged.",
+   "lean_decl": "protect / ProtectResult",
+   "constants": []
+  },
+  {
+   "n": 50,
+   "text": "check A ctx bearer dir guaranteed choice s shall: (1) fail if ctx.algs is none. (2) Compute e = ctx.rx.estimate guaranteed choice s.sqn; fail if none. (3) Run verifyRx on (algs, ctx, e, bearer, dir, s); fail if none. (4) Otherwise return ok with: plain message = applyCipher(algs, ctx.kamf, e, bearer, dir, s.body) if s.sht.ciphered else s.body; the count e; and the context ctx with rx replaced by the verifyRx result. The security header type of s is only consulted for the ciphered flag.",
+   "lean_decl": "check / CheckResult",
+   "constants": []
+  },
+  {
+   "n": 51,
+   "text": "verifyRx shall be: if algs.integrity = 0, return an Rx with largest = some (e if ctx.rx.largest is none, else max(largest, e)) and accepted list unchanged (no MAC check, no replay check, e not added to accepted); else if computeMac(algs, ctx.kamf, e, bearer, dir, s.sqn, s.body) differs from s.mac, return none; else return ctx.rx.accept e (which is none if e is already in the accepted list).",
+   "lean_decl": "check.verifyRx",
+   "constants": []
+  },
+  {
+   "n": 52,
+   "text": "SameKeys a b shall mean a.kamf = b.kamf and a.algs = b.algs (definition only; theorems about it need no translation).",
+   "lean_decl": "SameKeys",
+   "constants": []
+  },
+  {
+   "n": 53,
+   "text": "MsgKind shall be an enumeration of 18 values: registrationRequest, registrationReject, deregistrationRequest, deregistrationAccept, serviceRequest, serviceReject, controlPlaneServiceRequest, identityRequest, identityResponse, authenticationRequest, authenticationResponse, authenticationReject, authenticationFailure, authenticationResult, securityModeCommand, securityModeComplete, securityModeReject, other. MsgView shall have kind, identitySuci (Boolean, default false), cause (optional Nat, default none), forSwitchOff (Boolean, default false).",
+   "lean_decl": "MsgKind / MsgView",
+   "constants": [
+    "false",
+    "none"
+   ]
+  },
+  {
+   "n": 54,
+   "text": "ueMayProcessUnprotected v shall be: for identityRequest, v.identitySuci; for authenticationRequest, authenticationResult, authenticationReject, true; for registrationReject, true unless v.cause is one of some 76, some 78, some 81, some 82 (a none cause gives true); for deregistrationAccept, not v.forSwitchOff; for serviceReject, true unless v.cause is some 76 or some 78; for every other kind, false.",
+   "lean_decl": "ueMayProcessUnprotected",
+   "constants": [
+    "76",
+    "78",
+    "81",
+    "82"
+   ]
+  },
+  {
+   "n": 55,
+   "text": "amfMayProcessUnprotected v shall be: true for registrationRequest, authenticationResponse, authenticationFailure, securityModeReject, deregistrationRequest, deregistrationAccept; for identityResponse, v.identitySuci; false for all other kinds.",
+   "lean_decl": "amfMayProcessUnprotected",
+   "constants": []
+  },
+  {
+   "n": 56,
+   "text": "amfProcessDespiteMacFailure v shall be true if amfMayProcessUnprotected v, or v.kind is serviceRequest, or v.kind is controlPlaneServiceRequest; else false.",
+   "lean_decl": "amfProcessDespiteMacFailure",
+   "constants": []
+  },
+  {
+   "n": 57,
+   "text": "Verdict shall be one of process(msg bytes, checked Boolean), newContext(Sealed), discard. RxSide shall hold store (Store) and established (Boolean). CheckParams shall hold bearer (0..31), guaranteed (Boolean, default false) and choice (Estimate, default higher).",
+   "lean_decl": "Verdict / RxSide / CheckParams",
+   "constants": [
+    "32"
+   ]
+  },
+  {
+   "n": 58,
+   "text": "checkCurrent A st p dir s shall be none if st.current is none; otherwise run check on the current context with p.bearer, dir, p.guaranteed, p.choice and s; on fail return none; on ok return (plain message, st with current replaced by the updated context).",
+   "lean_decl": "checkCurrent",
+   "constants": []
+  },
+  {
+   "n": 59,
+   "text": "ueReceive on a plain message m shall: discard (state unchanged) if r.established; else if ueMayProcessUnprotected(classify m) return process(m, checked=false) with r unchanged; else discard with r unchanged.",
+   "lean_decl": "ueReceive (plain)",
+   "constants": []
+  },
+  {
+   "n": 60,
+   "text": "ueReceive on a sealed s with s.sht.newContext true shall return newContext(s) with r unchanged (before any check).",
+   "lean_decl": "ueReceive (newContext)",
+   "constants": []
+  },
+  {
+   "n": 61,
+   "text": "ueReceive on a sealed s with newContext false shall run checkCurrent with dir = downlink. If it succeeds with (m, st'): if r.established and s.sht is not ciphered, return discard with r unchanged; otherwise return process(m, checked=true) with the new RxSide (store = st', established = true). If checkCurrent fails: if r.established or s.sht.ciphered, discard with r unchanged; else if ueMayProcessUnprotected(classify s.body) return process(s.body, checked=false) with r unchanged; else discard with r unchanged.",
+   "lean_decl": "ueReceive (sealed)",
+   "constants": []
+  },
+  {
+   "n": 62,
+   "text": "amfReceive on a plain message m shall: discard if r.established; else if amfMayProcessUnprotected(classify m) return process(m, false) with r unchanged; else discard.",
+   "lean_decl": "amfReceive (plain)",
+   "constants": []
+  },
+  {
+   "n": 63,
+   "text": "amfReceive on a sealed s with newContext true shall return newContext(s) with r unchanged.",
+   "lean_decl": "amfReceive (newContext)",
+   "constants": []
+  },
+  {
+   "n": 64,
+   "text": "amfReceive on a sealed s with newContext false shall run checkCurrent with dir = uplink. If it succeeds with (m, st'): if r.established and s.sht is not ciphered, discard with r unchanged; otherwise process(m, true) with r.store := st' and established unchanged. If it fails: if r.established or s.sht.ciphered, discard; else if amfProcessDespiteMacFailure(classify s.body) return process(s.body, false) with r unchanged; else discard.",
+   "lean_decl": "amfReceive (sealed)",
+   "constants": []
+  },
+  {
+   "n": 65,
+   "text": "An SMC Command shall hold ksi (Ksi), algs (Algs), replayedCaps (bytes), rinmr (Boolean, default false), imeisvRequested (Boolean, default false), epsAlgs (optional Algs, default none). SmcMsg shall be command(Command), complete(container optional bytes, imeisv optional bytes), or reject(cause Nat). A Codec shall hold an arbitrary enc: SmcMsg to bytes and an arbitrary dec: bytes to optional SmcMsg, with no inverse law assumed.",
+   "lean_decl": "Command / SmcMsg / Codec",
+   "constants": []
+  },
+  {
+   "n": 66,
+   "text": "The reject cause constants shall be causeCapsMismatch = 23 and causeUnspecified = 24.",
+   "lean_decl": "causeCapsMismatch / causeUnspecified",
+   "constants": [
+    "23",
+    "24"
+   ]
+  },
+  {
+   "n": 67,
+   "text": "isNullLocal c shall be true iff c.ksi.value = 0 and c.algs = Algs.null (0,0); the tsc of the ksi is not considered.",
+   "lean_decl": "isNullLocal",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 68,
+   "text": "candidate st c localKamf shall: if isNullLocal c, return (target none, a new context with ksi = c.ksi, kamf = localKamf, algs none, tx fresh, rx fresh, epsAlgs none, fresh = true). Otherwise look up c.ksi in st (Store.lookup); if not found, none; if found (t, ctx), return (some t, ctx, fresh) where fresh = (t is nonCurrent and ctx is partial) or (c.ksi.tsc = mapped and st.currentKsi is not equal to some c.ksi).",
+   "lean_decl": "candidate",
+   "constants": []
+  },
+  {
+   "n": 69,
+   "text": "prepare ctx c fresh shall set algs := some c.algs and epsAlgs := c.epsAlgs if that is some, else the old ctx.epsAlgs; then if fresh is true apply resetCounts (tx and rx fresh), else leave counts.",
+   "lean_decl": "prepare",
+   "constants": []
+  },
+  {
+   "n": 70,
+   "text": "install st t ctx shall: if t is some target and ctx.algs is some a, return st.takeIntoUse t a (fun _ => ctx), i.e. the target context is promoted/replaced by exactly ctx (and no change if the target slot is empty); in every other case (t is none, or ctx.algs is none) return st.takeNullContextIntoUse ctx.",
+   "lean_decl": "install",
+   "constants": []
+  },
+  {
+   "n": 71,
+   "text": "triple c shall return (c.ksi, c.kamf, c.algs).",
+   "lean_decl": "triple",
+   "constants": []
+  },
+  {
+   "n": 72,
+   "text": "There shall be exactly one timer name, t3560 (Enum with the single element).",
+   "lean_decl": "Timer",
+   "constants": []
+  },
+  {
+   "n": 73,
+   "text": "Config shall hold: A (Algorithms), codec, bearer (0..31), t3560 (Nat, timer value in ticks, unconstrained), localKamf (bytes), amfCheck and ueCheck (CheckParams). All are parameters left unconstrained.",
+   "lean_decl": "Config",
+   "constants": [
+    "32"
+   ]
+  },
+  {
+   "n": 74,
+   "text": "AmfState shall hold store, established (Boolean), cmd (optional Command), pending (optional Pending), finished (Boolean). Pending shall hold target (optional Store.SmcTarget), ctx (SecCtx) and retx (Nat). The AMF machine initial state shall be (given store, established = false, cmd = none, pending = none, finished = false) with no initial timer commands. AmfIn shall have four inputs: start(Command), lowerLayerFailure, collision, retransmitAfterHandover. AmfOut shall be completed(optional bytes), rejected(cause Nat), or aborted.",
+   "lean_decl": "AmfState / Pending / AmfIn / AmfOut / amf",
+   "constants": []
+  },
+  {
+   "n": 75,
+   "text": "amfClassify codec b shall decode b: reject -> MsgView kind securityModeReject; complete -> securityModeComplete; command -> securityModeCommand; decoding failure -> other. Other MsgView fields take defaults (false, none, false).",
+   "lean_decl": "amfClassify",
+   "constants": []
+  },
+  {
+   "n": 76,
+   "text": "sendCommand cfg c ctx shall call protect (cfg.A) on ctx with cfg.bearer, direction downlink, sht integrityNew, plain message cfg.codec.enc(command c); on ok(s, ctx') return some (s, ctx'); on release return none.",
+   "lean_decl": "sendCommand",
+   "constants": []
+  },
+  {
+   "n": 77,
+   "text": "abort s shall: if s.pending is some, return state with pending := none, timer commands [stop t3560], outputs [aborted]; otherwise state unchanged, no timer commands, no outputs.",
+   "lean_decl": "abort",
+   "constants": []
+  },
+  {
+   "n": 78,
+   "text": "AMF handler, input start(c): if s.cmd is some, nothing happens (state unchanged, no commands, no outputs). Otherwise compute candidate s.store c cfg.localKamf; if none, output aborted with the state unchanged and no timer commands. Otherwise with (t, ctx, fresh), call sendCommand cfg c (prepare ctx c fresh); if it returns none output aborted with the state unchanged; if some (sealed, ctx'), set cmd := some c and pending := (target t, ctx', retx 0), keep the store, issue [start t3560 with cfg.t3560 ticks] and output the sealed PDU to the peer. The store is not modified at this point.",
+   "lean_decl": "amfHandle (start)",
+   "constants": []
+  },
+  {
+   "n": 79,
+   "text": "AMF handler, inputs lowerLayerFailure and collision: each shall behave as abort s.",
+   "lean_decl": "amfHandle (lowerLayerFailure, collision)",
+   "constants": []
+  },
+  {
+   "n": 80,
+   "text": "AMF handler, input retransmitAfterHandover: if both pending (p) and cmd (c) are some, call sendCommand cfg c p.ctx; on some (sealed, ctx') set pending ctx := ctx' (retx unchanged), no timer commands, output the sealed PDU; on none behave as abort s. If either pending or cmd is none, nothing happens.",
+   "lean_decl": "amfHandle (retransmitAfterHandover)",
+   "constants": []
+  },
+  {
+   "n": 81,
+   "text": "AMF handler, expiry of t3560: if both pending p and cmd c are some: if p.retx < 4, call sendCommand cfg c p.ctx; on some (sealed, ctx') set pending ctx := ctx', retx := p.retx+1, issue [start t3560 with cfg.t3560], output sealed PDU; on none behave as abort s. If p.retx >= 4, behave as abort s. If pending or cmd is none, nothing happens. (So the command is sent 1 initial + at most 4 timer-driven retransmissions, and the fifth expiry aborts.)",
+   "lean_decl": "amfHandle (expiry)",
+   "constants": [
+    "4"
+   ]
+  },
+  {
+   "n": 82,
+   "text": "AMF handler, input of a sealed PDU m from the peer whose sht is exactly integrityCipheredNew: if pending is none, nothing happens. Otherwise run check on p.ctx with cfg.bearer, uplink, cfg.amfCheck.guaranteed, cfg.amfCheck.choice, m; on fail nothing happens (state unchanged, no commands, no outputs). On ok with plain bytes b and context ctx': decode b with cfg.codec.dec; if it is complete(container, _), set store := install s.store p.target ctx', established := true, pending := none, finished := true, issue [stop t3560] and output completed(container) (the imeisv field is ignored); for any other decode result (reject, command or failure) nothing happens and the state is unchanged (the updated rx counters of ctx' are discarded).",
+   "lean_decl": "amfHandle (sealed integrityCipheredNew)",
+   "constants": []
+  },
+  {
+   "n": 83,
+   "text": "AMF handler, input of any other sealed PDU or any plain PDU from the peer: apply amfOther. amfOther runs amfReceive (with classify = amfClassify cfg.codec, params cfg.amfCheck, RxSide (s.store, s.established)) on the PDU. If the verdict is process(b, _) with new RxSide r: decode b; if the result is reject(cause) and pending is some, set store := r.store, pending := none, issue [stop t3560] and output rejected(cause); in all other decode/pending combinations set store := r.store only, with no commands and no outputs (cmd, established, finished unchanged). If the verdict is newContext or discard, the state is unchanged with no commands and no outputs.",
+   "lean_decl": "amfHandle / amfOther",
+   "constants": []
+  },
+  {
+   "n": 84,
+   "text": "The AMF is a timed machine whose handler ignores the timer context (current time and running timers). The timed machine, converted by toMachine, shall: start from state with timers set by the (empty) initial commands and time 0; on an input event run the handler, then apply the returned timer commands in order (start sets the timer to the given tick count, restarting if running; stop clears it), and emit the outputs; on a tick input, advance time by 1, decrement each running timer, and for each timer whose remaining value was <= 1 (so a value of 0 or 1 expires at the next tick, value v expires at the v-th tick) stop it and deliver an expiry event to the handler in the order chosen by an arbitrary ExpiryOrder (irrelevant here with one timer); when an expiry handler starts or stops a timer whose expiry is still pending in the same tick, that pending expiry is cancelled.",
+   "lean_decl": "amf / TimedMachine.toMachine (framework semantics)",
+   "constants": []
+  },
+  {
+   "n": 85,
+   "text": "UeState shall hold store, established (Boolean), caps (bytes), nullAllowed (Boolean), initialMsg (optional pair (bytes, Boolean)), imeisv (bytes), accepted (optional Command). UeOut shall be accepted(Ksi) or rejected(cause Nat).",
+   "lean_decl": "UeState / UeOut",
+   "constants": []
+  },
+  {
+   "n": 86,
+   "text": "completeMsg u c shall be the SmcMsg complete(container, imeisv) where container = some m if u.initialMsg = some (m, noValidCtx) and (c.rinmr is true or noValidCtx is true), else none (including when initialMsg is none); and imeisv = some u.imeisv if c.imeisvRequested else none.",
+   "lean_decl": "completeMsg",
+   "constants": []
+  },
+  {
+   "n": 87,
+   "text": "rejectPdu cfg u cause shall encode b = cfg.codec.enc(reject cause). If u.store.current is some cur, call protect on cur with cfg.bearer, uplink, sht integrityCiphered if u.established else integrity, and message b; on ok(s, cur') return the pair (sealed s, store with current := cur'); on release return (plain b, store unchanged). If u.store.current is none return (plain b, store unchanged).",
+   "lean_decl": "rejectPdu",
+   "constants": []
+  },
+  {
+   "n": 88,
+   "text": "UE handling of a security-mode command (ueOnCommand u s c, s being the received sealed PDU, c the decoded command) shall evaluate, in this order: (1) if c.replayedCaps differs from u.caps, reject with cause 23; (2) else if c.algs.integrity = 0 and u.nullAllowed is false, reject with cause 24; (3) else compute candidate u.store c cfg.localKamf; if none, reject with cause 24; (4) else with (t, ctx, fresh) run check on prepare ctx c fresh with cfg.bearer, downlink, cfg.ueCheck.guaranteed, cfg.ueCheck.choice, s; on fail reject with cause 24; (5) on ok with context ctx1, call protect on ctx1 with cfg.bearer, uplink, sht integrityCipheredNew, message cfg.codec.enc(completeMsg u c); on release reject with cause 24; (6) on ok(s', ctx2) the new state has store := install u.store t ctx2, established := true, accepted := some c, and the outputs, in order, are the sealed PDU s' to the peer and accepted(c.ksi) to the environment. A reject shall set store to the store from rejectPdu (leaving established and accepted unchanged) and output, in order, the PDU from rejectPdu to the peer and rejected(cause) to the environment.",
+   "lean_decl": "ueOnCommand",
+   "constants": [
+    "23",
+    "24",
+    "0"
+   ]
+  },
+  {
+   "n": 89,
+   "text": "The UE machine shall have initial state u0 and accept only PDUs from the peer (the environment input type is empty). For a sealed PDU s with s.sht = integrityNew: decode s.body; if it decodes to command c, run ueOnCommand; otherwise (decode failure or another message type) leave the state unchanged with no outputs. For any other sealed PDU, and for any plain PDU, run ueReceive (classify = amfClassify cfg.codec, params cfg.ueCheck, RxSide(u.store, u.established)) and set the UE store and established from the resulting RxSide; the verdict and message are discarded and no outputs are produced.",
+   "lean_decl": "ue",
+   "constants": []
+  },
+  {
+   "n": 90,
+   "text": "amfInput shall map the AMF-side system input: a peer PDU to input(left PDU), an environment AmfIn to input(right AmfIn), and a tick to tick.",
+   "lean_decl": "amfInput",
+   "constants": []
+  },
+  {
+   "n": 91,
+   "text": "The system shall be Machine.connect kind (AMF timed machine converted with ord, with inputs mapped by amfInput) (UE machine): two peers joined by two FIFO channels, one per direction, reliable or lossy per kind. Each peer's PDU outputs are appended to the channel towards the other; environment outputs (AmfOut, UeOut) are emitted. Environment inputs of either peer, delivery of the oldest in-flight message in either direction (no effect if the channel is empty), and loss of the oldest in-flight message (lossy links only; no effect on reliable) are separate scheduler inputs. The system starts with both peer initial states and empty channels and logs.",
+   "lean_decl": "system / Machine.connect",
+   "constants": []
+  },
+  {
+   "n": 92,
+   "text": "The schedule of inputs, the delivery/loss pattern, the cryptographic functions, the codec, the classifier results beyond amfClassify, the parameters (bearer, t3560 value, localKamf, check params), the initial stores and UE parameters, the expiry order and the relative timing of the two peers' clocks are left unconstrained (any value or interleaving is allowed). The AMF never clears cmd once set by an accepted start, so later start inputs are ignored; no input resets finished to false.",
+   "lean_decl": "unconstrained",
+   "constants": []
+  }
+ ]
+}
