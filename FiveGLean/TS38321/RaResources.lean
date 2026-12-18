@@ -119,7 +119,8 @@ def msg1RepDecision (f : RepFacts) (ro : RoType) : Msg1Rep :=
   else if f.cfraProvided && f.dedicatedRepNum.isSome then
     { applicable := true, numbers := f.dedicatedRepNum.toList }
   else if !f.cfraProvided && !f.ltmCeCfra && f.msg1Mixed then msg1RepMixed f ro
-  else if !f.cfraProvided && !f.ltmCeCfra && f.msg1Only then msg1RepOnly f ro
+  -- No contention-free precondition here: the text of this branch has none.
+  else if f.msg1Only then msg1RepOnly f ro
   else {}
 
 /-- Msg1 repetition for SI request (clause 5.1.1e): the largest number whose
@@ -166,7 +167,7 @@ def adaptOccasionsApplicable (trig : RaTrigger) (prachAssociationIndicator : Boo
     (msg1RepApplicable : Bool) (setWithMsg1Rep : Bool) : Bool :=
   let excluded :=
     match trig with
-    | .siRequest | .sib1Request | .reconfWithSync | .spCellBfr | .bfrBothSets | .ltmCellSwitch
+    | .siRequest | .sib1Request | .reconfWithSync | .dapsHandover | .spCellBfr | .bfrBothSets | .ltmCellSwitch
     | .ltmCandidatePdcchOrder _ => true
     | .pdcchOrder _ => prachAssociationIndicator
     | _ => false
@@ -543,6 +544,12 @@ structure PrachOcc where
   index : Nat := 1
   assocPeriod : Nat := 0
   cluster : Nat := 0
+  /-- The indices of the occasion used to compute the RNTIs. -/
+  ra : RaOccasion := {}
+  /-- Configured by `rach-ConfigAdapt` in `RACH-ConfigCommon` of its set. -/
+  adapt : Bool := false
+  /-- Its set of Random Access resources is associated with Msg1 repetition. -/
+  repSet : Bool := false
   deriving Repr, DecidableEq, Inhabited
 
 /-- Table 7.4-1: the PRACH occasions of an SSB that a mask index allows. Index
@@ -648,6 +655,85 @@ def nextOccasionSet (sets : List OccSet) (now : Nat) (repNum : Nat) (c : OccCons
   | some t =>
     let group := cands.filter (·.start == t)
     group[draw % group.length]?
+
+/-- What the physical layer tells the MAC entity about PRACH occasions when a
+preamble is to be transmitted: the occasions and sets of occasions it offers
+(with the current time), the random draw, the mask in force, the occasions
+excluded by measurement or MUSIM gaps (by start time), the association period
+of an SI or SIB1 request, the `ra-OccasionList` of a CSI-RS, and the PRACH
+association indicator of a PDCCH order. -/
+structure OccFacts where
+  occasions : List PrachOcc := []
+  occSets : List OccSet := []
+  now : Nat := 0
+  draw : Nat := 0
+  mask : Option (OccMaskSource × Nat) := none
+  gapBlocked : List Nat := []
+  assocPeriod : Option Nat := none
+  occasionList : Option (List Nat) := none
+  prachAssocIndicator : Bool := false
+  deriving Repr, Inhabited
+
+/-- Whether the physical layer supplied a list of occasions. When it did not,
+the occasion given in `RaSelFacts.occasion` is taken as the physical layer's
+choice. -/
+def OccFacts.supplied (o : OccFacts) : Bool := !o.occasions.isEmpty || !o.occSets.isEmpty
+
+/-- Whether an occasion may be used: an occasion configured by `rach-ConfigAdapt`
+only when `adaptOccasionsApplicable` holds for the procedure (clause 5.1.1b). -/
+def OccFacts.usable (o : OccFacts) (trig : RaTrigger) (rep : Msg1Rep) (p : PrachOcc) : Bool :=
+  !p.adapt || adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p.repSet
+
+/-- The PRACH occasion to transmit on (clauses 5.1.2, 5.1.2a): with a set of
+Random Access resources associated with Msg1 repetition, the first occasion of
+the next available set of occasions for its repetition number; otherwise the
+next available occasion. Occasions of `rach-ConfigAdapt` that are not
+applicable are not candidates. `none` when no occasion is available. -/
+def chooseOccasion (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep) (setRepNum : Option Nat)
+    (ssb csi : Option Nat) (o : OccFacts) : Option PrachOcc :=
+  let si := trig == .siRequest || trig == .sib1Request
+  let c : OccConstraint :=
+    { ssb := ssb, csiRs := if ssb.isNone then csi else none, roType := ro, mask := o.mask,
+      assocPeriod := if si then o.assocPeriod else none,
+      occasionList := if ssb.isNone then o.occasionList else none }
+  let gapOk := fun p : PrachOcc => !(o.gapBlocked.contains p.time)
+  match setRepNum with
+  | some n =>
+    let sets := o.occSets.filter fun s => s.occs.all (o.usable trig rep)
+    (nextOccasionSet sets o.now n c gapOk o.draw).bind fun s =>
+      s.occs.foldl (fun acc p => match acc with
+        | none => some p
+        | some a => if p.time < a.time then some p else acc) none
+  | none => nextOccasion (o.occasions.filter (o.usable trig rep)) o.now c gapOk o.draw
+
+/-- An occasion that `chooseOccasion` returns for a single occasion satisfies
+the constraints, in particular it is of the selected RO type. -/
+theorem chooseOccasion_roType (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
+    (ssb csi : Option Nat) (o : OccFacts) (p : PrachOcc)
+    (h : chooseOccasion trig ro rep none ssb csi o = some p) : p.roType = ro := by
+  unfold chooseOccasion at h
+  simp only at h
+  have := nextOccasion_permits _ _ _ _ _ p h
+  simp only [OccConstraint.permits, Bool.and_eq_true, beq_iff_eq] at this
+  exact this.1.1.1.2
+
+/-- A selected occasion of `rach-ConfigAdapt` is never one the procedure excludes. -/
+theorem chooseOccasion_adapt (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
+    (ssb csi : Option Nat) (o : OccFacts) (p : PrachOcc)
+    (h : chooseOccasion trig ro rep none ssb csi o = some p) (ha : p.adapt = true) :
+    adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p.repSet = true := by
+  unfold chooseOccasion at h
+  simp only at h
+  unfold nextOccasion at h
+  simp only at h
+  split at h
+  · cases h
+  · have hm := List.mem_of_getElem? h
+    simp only [List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hm
+    unfold OccFacts.usable at hm
+    simp only [List.mem_filter, ha, Bool.not_true, Bool.false_or, Bool.and_eq_true,
+      decide_eq_true_eq] at hm
+    exact hm.1.1.2
 
 /-! ## PUSCH occasion of the MSGA payload (clause 5.1.2a) -/
 
