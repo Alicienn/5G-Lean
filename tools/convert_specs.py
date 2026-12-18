@@ -49,6 +49,10 @@ import common as c  # noqa: E402
 
 PANDOC = shutil.which("pandoc") or "/usr/bin/pandoc"
 SOFFICE = shutil.which("soffice") or "/usr/bin/soffice"
+# Conformance test specifications of several thousand pages on which the
+# LibreOffice re-save never finishes (hours); Microsoft's markitdown converts the
+# original .docx in about a minute. Equations are not needed there.
+MARKITDOWN_TS = {"26.118", "38.101-4", "38.141-1", "38.521-4", "38.521-5", "38.523-3"}
 LEGACY_EQ = re.compile(rb'ProgID="(?:Equation\.|MathType)')
 
 
@@ -231,6 +235,10 @@ def convert_one(entry, force):
         office = []
         for d in docx:
             src = d
+            if ts in MARKITDOWN_TS:
+                from markitdown import MarkItDown  # pip install 'markitdown[docx]'
+                md_parts.append(MarkItDown().convert(str(d)).text_content)
+                continue
             if needs_office(d):
                 try:
                     src = office_to_docx(d, tmp)
@@ -242,8 +250,8 @@ def convert_one(entry, force):
             if r.returncode:
                 return ts, "pandoc-error", 0.0, {"stderr": r.stderr[-300:]}
             md_parts.append(r.stdout)
-        asn1 = extract_asn1([d if d.suffix.lower() == ".docx" else tmp / "office" / (d.stem + ".docx")
-                             for d in docx])
+        asn1 = extract_asn1([d if d.suffix.lower() == ".docx" or ts in MARKITDOWN_TS
+                             else tmp / "office" / (d.stem + ".docx") for d in docx])
     md = "\n\n".join(md_parts)
     clauses = split_clauses(md)
 

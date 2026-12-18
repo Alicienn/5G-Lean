@@ -1,0 +1,685 @@
+ts,official_title,wave,version,requirements
+21.111,USIM and IC card requirements,J11a,19.0.0,149
+21.205,Technical Specifications and Technical Reports for a 5G based 3GPP system,J11a,19.0.0,0
+22.011,Service accessibility,J11a,19.7.0,334
+22.016,International Mobile station Equipment Identities (IMEI),J11a,19.0.0,12
+22.024,Description of Charge Advice Information (CAI),J11a,19.0.0,38
+22.030,Man-Machine Interface (MMI) of the User Equipment (UE),J11a,19.0.0,106
+22.038,(U)SIM Application Toolkit (USAT); Service description; Stage 1,J11a,19.0.0,92
+22.071,Location Services (LCS); Service description; Stage 1,J11a,19.0.0,348
+22.101,Service aspects; Service principles,J11a,19.4.0,900
+22.104,Service requirements for cyber-physical control applications in vertical domains; Stage 1,J11a,19.2.0,66
+22.119,Maritime Communication Services over 3GPP system; Stage 1,J11a,19.0.0,11
+22.125,Uncrewed Aerial System (UAS) support in 3GPP; Stage 1; Release 19 The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP.. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification. Specifications and Reports for implementation of the 3GPP TM system should be obtained via the 3GPP Organizational Partners' Publications Offices.,J11a,19.2.0,77
+22.137,Service requirements for Integrated Sensing and Communication; Stage 1,J11a,19.1.0,28
+22.153,Multimedia priority service,J11a,19.2.0,262
+22.156,Mobile Metaverse Services; Stage 1,J11a,19.2.0,43
+22.173,IP Multimedia Core Network Subsystem (IMS) Multimedia Telephony Service and supplementary services; Stage 1,J11a,19.0.0,414
+22.179,Mission Critical Push To Talk (MCPTT); Stage 1,J11a,19.3.0,304
+22.186,Enhancement of 3GPP support for V2X scenarios; Stage 1,J11a,19.1.0,45
+22.228,Service requirements for the Internet Protocol (IP) Multimedia core network Subsystem (IMS); Stage 1,J11a,19.0.0,308
+22.261,Service requirements for the 5G system; Stage 1,J11a,19.15.0,864
+22.262,Message Service within the 5G System; Stage 1,J11a,19.0.0,39
+22.263,"Service requirements for video, imaging and audio for professional applications (VIAPA); Stage 1",J11a,19.0.0,13
+22.268,Public Warning System (PWS) requirements,J11a,19.3.0,140
+22.280,Mission Critical Services Common Requirements (MCCoRe); Stage 1,J11a,19.7.0,724
+22.281,Mission Critical Video services,J11a,19.0.0,265
+22.282,Mission Critical Data services Release 19 The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP.. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification. Specifications and Reports for implementation of the 3GPP TM system should be obtained via the 3GPP Organizational Partners' Publications Offices.,J11a,19.0.0,159
+22.289,Mobile Communication System for Railways; Stage 1,J11a,19.0.1,31
+22.340,IP Multimedia Subsystem (IMS) messaging; Stage 1,J11a,19.0.0,222
+22.369,Service requirements for ambient power-enabled IoT; Stage 1,J11a,19.3.0,20
+22.468,Group Communication System Enablers (GCSE),J11a,19.0.0,82
+23.003,"Numbering, addressing and identification",J1,19.9.0,1119
+23.008,Organization of subscriber data,J11b,19.0.0,349
+23.015,Technical realization of Operator Determined Barring (ODB),J11b,19.0.0,108
+23.038,Alphabets and language-specific information,J11b,19.0.0,61
+23.040,Technical realization of the Short Message Service (SMS),J11b,19.0.0,671
+23.041,Technical realization of Cell Broadcast Service (CBS),J11b,19.4.0,374
+23.042,Compression algorithm for text messaging services,J11b,19.0.0,57
+23.053,Tandem Free Operation (TFO); Service description; Stage 2,J11b,19.0.0,31
+23.122,Non-Access-Stratum (NAS) functions related to Mobile Station (MS) in idle mode,J11b,19.7.0,1143
+23.142,Value-added Services for SMS (VAS4SMS); Interface and signalling flow,J11b,19.0.0,61
+23.180,Mission critical services support in the Isolated Operation for Public Safety (IOPS) mode of operation; Functional architecture and information flows,J11b,19.2.0,53
+23.216,Single Radio Voice Call Continuity (SRVCC); Stage 2,J11k,19.0.0,191
+23.218,IP Multimedia (IM) session handling; IM call model; Stage 2,J11b,19.0.0,263
+23.222,Functional architecture and information flows to support Common API Framework for 3GPP Northbound APIs; Stage 2,J11b,19.10.0,176
+23.228,IP Multimedia Subsystem (IMS); Stage 2,J11b,19.9.0,1774
+23.247,Architectural enhancements for; 5G multicast-broadcast services; Stage 2,J11b,19.3.0,309
+23.256,"Support of Uncrewed Aerial Systems (UAS) connectivity, identification and tracking; Stage 2",J11b,19.5.0,309
+23.272,Circuit Switched (CS) fallback in Evolved Packet System (EPS); Stage 2,J11k,19.1.0,401
+23.273,5G System (5GS) Location Services (LCS); Stage 2,J11b,19.7.0,742
+23.287,Architecture enhancements for 5G System (5GS) to support; Vehicle-to-Everything (V2X) services,J11b,19.1.0,190
+23.288,Architecture enhancements for 5G System (5GS) to support; network data analytics services,J11b,19.8.0,1359
+23.289,Mission Critical services over 5G System; Stage 2,J11b,19.8.0,249
+23.304,Proximity based Services (ProSe) in the 5G System (5GS),J11b,19.6.0,527
+23.316,Wireless and wireline convergence access support; for the 5G System (5GS),J11b,19.3.0,358
+23.369,Architecture support for; Ambient power-enabled Internet of Things; Stage 2,J11b,19.5.0,68
+23.380,IMS Restoration Procedures,J11b,19.1.0,315
+23.392,Application enablement aspects for MMTel,J11b,19.4.0,9
+23.401,General Packet Radio Service (GPRS) enhancements for; Evolved Universal Terrestrial Radio Access Network; (E-UTRAN) access,J11k,19.6.0,2757
+23.402,Architecture enhancements for non-3GPP accesses,J11k,19.0.0,1355
+23.433,Service Enabler Architecture Layer for Verticals (SEAL); Data Delivery enabler for vertical applications,J11b,19.10.0,154
+23.434,Service Enabler Architecture Layer for Verticals (SEAL); Functional architecture and information flows,J11b,19.8.0,459
+23.435,Procedures for Network Slice Capability Exposure for Application Layer Enablement Service,J11b,19.3.0,97
+23.436,Functional architecture and information flows for Application Data Analytics Enablement Service,J11b,19.5.0,134
+23.438,Service Enabler Architecture Layer for Verticals (SEAL); Digital Assets,J11b,19.4.0,13
+23.482,Functional architecture and information flows for AIML Enablement Service,J11b,19.6.0,121
+23.501,System architecture for the 5G System (5GS); Stage 2,J8,19.9.0,4335
+23.502,Procedures for the 5G System (5GS); Stage 2,J8,19.10.0,3126
+23.503,Policy and charging control framework; for the 5G System (5GS); Stage 2,J8,19.8.0,1222
+23.527,5G System; Restoration Procedures,J11b,19.5.0,346
+23.540,5G System: Technical realization of Service Based Short Message Service; Stage 2,J11b,19.2.0,98
+23.542,Application layer support for Personal IoT Network,J11b,19.2.0,192
+23.548,5G System Enhancements for Edge Computing; Stage 2,J11b,19.5.0,378
+23.554,Application architecture for MSGin5G Service; Stage 2,J11b,19.8.0,202
+23.558,Architecture for enabling Edge Applications,J11b,19.10.0,662
+23.586,Architectural Enhancements to support; Ranging based services and Sidelink Positioning,J11b,19.0.0,152
+23.632,"User data interworking, coexistence and migration; Stage 2",J11b,19.2.0,68
+24.002,GSM - UMTS Public Land Mobile Network (PLMN); Access Reference Configuration,J11c,19.0.0,6
+24.007,Mobile radio interface signalling layer 3; General aspects,J1,19.5.0,163
+24.008,Mobile radio interface Layer 3 specification; Core network protocols; Stage 3,J4,19.5.0,5393
+24.011,Point-to-Point (PP) Short Message Service (SMS); support on mobile radio interface,J11c,19.0.0,162
+24.080,Mobile radio interface layer 3; Supplementary services specification; Formats and coding,J11c,19.4.0,127
+24.166,3GPP IP Multimedia Subsystem (IMS) conferencing Management Object (MO),J11c,19.0.0,0
+24.167,3GPP IMS Management Object (MO); Stage 3,J11c,19.1.0,31
+24.171,Control Plane Location Services (LCS) procedures; in the Evolved Packet System (EPS),J11c,19.0.0,21
+24.173,IMS multimedia telephony communication service and supplementary services; Stage 3,J11c,19.0.0,118
+24.174,Support of multi-device and multi-identity in the IP Multimedia Subsystem (IMS); Stage 3,J11c,19.0.0,84
+24.175,Management Object (MO) for multi-device and multi-identity in the IP Multimedia Subsystem (IMS),J11c,19.0.0,0
+24.182,IP Multimedia Subsystem (IMS) Customized Alerting Tones (CAT); Protocol specification,J11c,19.0.0,263
+24.183,IP Multimedia Subsystem (IMS) Customized Ringing Signal (CRS); Protocol specification,J11c,19.0.0,173
+24.186,IMS Data Channel applications; Protocol specification,J11c,19.8.0,506
+24.193,"5G System; Access Traffic Steering, Switching and Splitting (ATSSS); Stage 3",J11c,19.7.0,517
+24.196,Enhanced Calling Name (eCNAM),J11c,19.0.0,50
+24.229,IP multimedia call control protocol based on Session Initiation Protocol (SIP) and Session Description Protocol (SDP); Stage 3,J11c,19.7.0,5329
+24.237,IP Multimedia (IM) Core Network (CN) subsystem IP Multimedia Subsystem (IMS) Service Continuity; Stage 3,J11c,19.0.0,1668
+24.238,Session Initiation Protocol (SIP) based user configuration; Stage 3,J11c,19.0.0,29
+24.239,Flexible Alerting (FA) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,71
+24.257,Uncrewed Aerial System (UAS) Application Enabler (UAE) layer; Protocol aspects; Stage 3,J11c,19.4.0,575
+24.275,Management Object (MO) for Basic Communication Part (BCP) of IMS Multimedia Telephony (MMTEL) communication service,J11c,19.0.0,2
+24.283,Mission Critical Location Management (MCLoc); Protocol specification,J11c,19.3.0,435
+24.301,Non-Access-Stratum (NAS) protocol for Evolved Packet System (EPS); Stage 3,J4,19.8.0,5488
+24.302,Access to the 3GPP Evolved Packet Core (EPC)via non-3GPP access networks; Stage 3,J11c,19.0.0,1017
+24.305,Selective Disabling of 3GPP User Equipment Capabilities (SDoUE) Management Object (MO),J11c,19.0.0,57
+24.323,3GPP IP Multimedia Subsystem (IMS) service level tracing management object (MO),J11c,19.0.0,0
+24.341,Support of SMS over IP networks; Stage 3,J11c,19.0.0,247
+24.368,Non-Access Stratum (NAS) configuration Management Object (MO),J11c,19.4.0,7
+24.369,Ambient IoT Non-Access-Stratum (AIoT NAS) protocol for 5G System (5GS); Stage 3,J11c,19.3.0,159
+24.390,Unstructured Supplementary Service Data (USSD) using IP Multimedia (IM) Core Network (CN) subsystem IMS; Stage 3,J11c,19.0.0,118
+24.391,Unstructured Supplementary Service Data (USSD) using IP Multimedia (IM) Core Network (CN) subsystem (IMS) Management Object (MO),J11c,19.0.0,0
+24.392,Application enablement aspects for MMTel; Protocol specification,J11c,19.1.0,125
+24.417,Management Object (MO) for Originating Identification Presentation (OIP) and Originating Identification Restriction (OIR) using IP Multimedia (IM) Core Network (CN) subsystem; Stage 3,J11c,19.0.0,0
+24.424,Management Object (MO) for Extensible Markup Language (XML) Configuration Access Protocol (XCAP) over the Ut interface for Manipulating Supplementary Services (SS),J11c,19.0.0,0
+24.486,Vehicle-to-Everything (V2X) Application Enabler (VAE) layer; Protocol aspects; Stage 3,J11c,19.0.0,778
+24.501,Non-Access-Stratum (NAS) protocol for 5G System (5GS); Stage 3,J4,19.8.0,8990
+24.502,Access to the 3GPP 5G Core Network (5GCN)via Non-3GPP Access Networks (N3AN); Stage 3,J4,19.4.0,717
+24.514,Ranging based services and sidelink positioning in 5G system(5GS); Stage 3,J11c,19.3.0,311
+24.526,User Equipment (UE) policies for 5G System (5GS); Stage 3,J4,19.4.0,297
+24.535,5G System (5GS); Device-Side Time Sensitive Networking (TSN) Translator (DS-TT) to Network-Side TSN Translator (NW-TT) protocol aspects; Stage 3,J11c,19.2.0,2
+24.538,Enabling MSGin5G Service; Protocol specification,J11c,19.4.0,573
+24.539,5G System (5GS); Network to TSN translator (TT) protocol aspects; Stage 3,J11c,19.3.0,175
+24.542,Notification management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.0.0,132
+24.543,Data Delivery Management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.8.0,1456
+24.544,Group Management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.1.0,588
+24.545,Location Management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.4.0,1442
+24.546,Configuration management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.5.0,389
+24.547,Identity management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.0.0,164
+24.548,Network Resource Management - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification,J11c,19.4.0,1294
+24.549,Network slice capability enablement- Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification; Stage 3,J11c,19.2.0,85
+24.550,"Digital asset, Spatial mapping and Spatial anchors server - Service Enabler Architecture Layer for Verticals (SEAL); Protocol specification",J11c,19.3.0,245
+24.554,Proximity-services (ProSe) in 5G System (5GS) protocol aspects; Stage 3,J11c,19.6.0,3766
+24.555,Proximity-services (ProSe) in 5G System (5GS); User Equipment (UE) policies; Stage 3,J11c,19.5.0,216
+24.558,Enabling Edge Applications; Protocol specification,J11c,19.5.0,499
+24.559,Application Data Analytics Enablement Services (ADAES); Stage 3,J11c,19.4.1,160
+24.560,Artificial Intelligence Machine Learning (AIML) Services - Service Enabler Architecture Layer for Verticals (SEAL); Protocol Specification; Stage 3,J11c,19.2.0,529
+24.571,5G System (5GS); Control plane Location Services (LCS) procedures; Stage 3,J11c,19.5.0,144
+24.572,5G System (5GS); User Plane Location Services (LCS) Protocols And Procedures; Stage 3,J11c,19.6.0,193
+24.575,5G System; Multicast/Broadcast UE pre-configuration; Management Object (MO),J11c,19.1.0,3
+24.577,Aircraft-to-Everything (A2X) services in 5G System (5GS); Protocol aspects; Stage 3,J11c,19.3.0,702
+24.578,Aircraft-to-Everything (A2X) services in 5G System (5GS); User Equipment (UE) policies; Stage 3,J11c,19.0.0,88
+24.583,Application layer support for Personal IoT Network (PINAPP); Stage 3,J11c,19.1.0,2148
+24.587,Vehicle-to-Everything (V2X) services in 5G System (5GS); Stage 3,J11c,19.3.0,730
+24.588,Vehicle-to-Everything (V2X) services in 5G System (5GS); User Equipment (UE) policies; Stage 3,J11c,19.0.0,79
+24.604,Communication Diversion (CDIV) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,179
+24.605,Conference (CONF) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,48
+24.606,Message Waiting Indication (MWI) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,29
+24.607,Originating Identification Presentation (OIP); and Originating Identification Restriction (OIR) using IP Multimedia (IM); Core Network (CN) subsystem; Protocol specification,J11c,19.1.0,96
+24.608,Terminating Identification Presentation (TIP) and Terminating Identification Restriction (TIR) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,55
+24.610,Communication HOLD (HOLD) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,37
+24.611,Anonymous Communication Rejection (ACR) and Communication Barring (CB) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,70
+24.615,Communication Waiting (CW) using IP Multimedia (IM); Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,83
+24.616,Malicious Communication Identification (MCID) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,41
+24.623,Extensible Markup Language (XML) Configuration Access Protocol (XCAP) over the Ut interface for Manipulating Supplementary Services,J11c,19.0.0,157
+24.628,Common Basic Communication procedures using IP Multimedia (IM); Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,126
+24.629,Explicit Communication Transfer (ECT) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,101
+24.642,Completion of Communications to Busy Subscriber (CCBS) and Completion of Communications by No Reply (CCNR) using IP Multimedia (IM) Core Network (CN) subsystem; Protocol specification,J11c,19.0.0,217
+26.071,Mandatory speech CODEC speech processing functions; AMR speech CODEC; General description,J11e,19.0.0,17
+26.073,ANSI-C code for the Adaptive Multi Rate (AMR) speech codec,J11e,19.0.0,3
+26.074,Mandatory speech codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec test sequences,J11e,19.0.0,24
+26.077,Minimum performance requirements for Noise Suppresser; Application to the Adaptive Multi-Rate (AMR) speech encoder,J11e,19.0.0,125
+26.090,Mandatory Speech Codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec; Transcoding functions,J11e,19.0.0,7
+26.091,Mandatory Speech Codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec; Error concealment of lost frames,J11e,19.0.0,19
+26.092,Mandatory speech codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec; Comfort noise aspects,J11e,19.0.0,5
+26.093,Mandatory speech codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec; Source controlled rate operation,J11e,19.0.0,107
+26.094,Mandatory speech codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec; Voice Activity Detector (VAD),J11e,19.0.0,13
+26.101,Mandatory speech codec speech processing functions; Adaptive Multi-Rate (AMR) speech codec frame structure,J11e,19.0.0,5
+26.102,"Mandatory speech codec; Adaptive Multi-Rate (AMR) speech codec; Interface to Iu, Uu and Nb",J11e,19.0.0,154
+26.113,Real-Time Media Communication; Protocols and APIs,J11e,19.2.0,237
+26.114,IP Multimedia Subsystem (IMS); Multimedia Telephony; Media handling and interaction,J11e,19.3.0,2161
+26.115,Echo control for speech and multimedia services,J11e,19.0.0,3
+26.117,5G Media Streaming (5GMS); Speech and audio profiles,J11e,19.2.0,203
+26.118,Virtual Reality (VR) profiles for streaming applications (Release 19) The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification. Specifications and Reports for implementation of the 3GPP TM system should be obtained via the 3GPP Organizational Partners' Publications Offices.,J11e,19.0.0,652
+26.119,Device Media Capabilities for Augmented Reality Services,J11e,19.1.0,156
+26.130,Speech/Audio Codec RTP Payload Format Conformance for UE Testing,J11e,19.0.0,92
+26.131,Terminal acoustic characteristics for telephony; Requirements,J11e,19.0.0,580
+26.132,Speech and video telephony terminal acoustic test specification,J11e,19.0.0,722
+26.139,RTP/RTCP Verification Procedures,J11e,19.0.0,43
+26.140,Multimedia Messaging Service (MMS); Media formats and codecs,J11e,19.0.0,61
+26.141,IP Multimedia System (IMS) Messaging and Presence; Media formats and codecs,J11e,19.0.0,57
+26.142,Dynamic and Interactive Multimedia Scenes (DIMS),J11e,19.0.0,150
+26.143,Messaging Media Profiles,J11e,19.1.0,133
+26.150,Syndicated Feed Reception (SFR) within 3GPP environments; Protocols and codecs,J11e,19.0.0,108
+26.171,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; General description,J11e,19.0.0,15
+26.173,ANSI-C code for the; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec,J11e,19.0.0,4
+26.174,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codectest sequences,J11e,19.0.0,21
+26.177,Speech Enabled Services (SES); Distributed Speech Recognition (DSR) extended advanced front-end test sequences,J11e,19.0.0,1
+26.190,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Transcoding functions,J11e,19.0.0,3
+26.191,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Error concealment of erroneous or lost frames,J11e,19.0.0,14
+26.192,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Comfort noise aspects,J11e,19.0.0,5
+26.193,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Source controlled rate operation,J11e,19.0.0,94
+26.194,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Voice Activity Detector (VAD),J11e,19.0.0,1
+26.201,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Frame structure,J11e,19.0.0,4
+26.202,"Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; Interface to Iu, Uu and Nb",J11e,19.0.0,20
+26.237,IP Multimedia Subsystem (IMS) based Packet Switch Streaming (PSS) and Multimedia Broadcast/Multicast Service (MBMS) User Service; Protocols,J11e,19.0.0,1094
+26.238,Uplink Streaming,J11e,19.0.0,202
+26.243,ANSI-C code for the fixed-point distributed speech recognition extended advanced front-end,J11e,19.0.0,1
+26.244,Transparent end-to-end packet switched streaming service (PSS); 3GPP file format (3GP),J11e,19.1.0,295
+26.245,Transparent end-to-end Packet switched Streaming Service (PSS); Timed text format,J11e,19.0.0,86
+26.246,Transparent end-to-end Packet-switched Streaming Service (PSS); 3GPP SMIL language profile,J11e,19.0.0,40
+26.250,Codec for Immersive Voice and Audio Services (IVAS); General overview,J11e,19.1.0,14
+26.251,Codec for Immersive Voice and Audio Services (IVAS); C code (fixed-point),J11e,19.1.0,6
+26.252,Codec for Immersive Voice and Audio Services (IVAS); Test sequences,J11e,19.2.0,35
+26.253,Codec for Immersive Voice and Audio Services (IVAS); Detailed Algorithmic Description including RTP payload format and SDP parameter definitions,J11e,19.3.0,485
+26.254,Codec for Immersive Voice and Audio Services (IVAS); Rendering,J11e,19.1.0,1
+26.255,Codec for Immersive Voice and Audio Services (IVAS); Error concealment of lost packets,J11e,19.0.0,2
+26.256,Codec for Immersive Voice and Audio Services (IVAS); Jitter Buffer Management,J11e,19.1.0,6
+26.258,Codec for Immersive Voice and Audio Services (IVAS); C code (floating-point),J11e,19.3.0,37
+26.259,Subjective test methodologies for the evaluation of immersive audio systems,J11e,19.0.0,80
+26.260,Objective test methodologies for the evaluation of immersive audio systems,J11e,19.1.0,256
+26.261,Terminal audio quality performance requirements for immersive audio services,J11e,19.1.0,73
+26.264,IMS-based AR Real-Time Communication,J11e,19.4.1,284
+26.265,Media Delivery: Video Capabilities and Operation Points,J11e,19.3.0,211
+26.281,Mission Critical Video (MCVideo); Codecs and media handling,J11e,19.0.0,15
+26.290,Audio codec processing functions; Extended Adaptive Multi-Rate - Wideband (AMR-WB+) codec; Transcoding functions,J11e,19.0.0,14
+26.304,Extended Adaptive Multi-Rate - Wideband (AMR-WB+) codec; Floating-point ANSI-C code,J11e,19.0.0,3
+26.307,Presentation Layer for 3GPP Services,J11e,19.0.0,26
+26.346,Multimedia Broadcast/Multicast Service (MBMS); Protocols and codecs,J11e,19.3.0,1557
+26.348,Northbound Application Programming Interface (API) for Multimedia Broadcast/Multicast Service (MBMS) at the xMB reference point,J11e,19.0.0,162
+26.401,General audio codec audio processing functions; Enhanced aacPlus general audio codec; General description,J11e,19.0.0,7
+26.402,General Audio Codec audio processing functions; Enhanced aacPlus general audio codec; Additional decoder tools,J11e,19.0.0,2
+26.403,General audio codec audio processing functions; Enhanced aacPlus general audio codec; Encoder specification; Advanced Audio Coding (AAC) part,J11e,19.0.0,3
+26.404,General audio codec audio processing functions; Enhanced aacPlus general audio codec; Enhanced aacPlus encoder Spectral Band Replication (SBR) part,J11e,19.0.0,14
+26.405,General audio codec audio processing functions; Enhanced aacPlus general audio codec; Encoder specification parametric stereo part,J11e,19.0.0,6
+26.406,General audio codec audio processing functions; Enhanced aacPlus general audio codec; Conformance testing,J11e,19.0.0,31
+26.410,General audio codec audio processing functions; Enhanced aacPlus general audio codec; Floating-point ANSI-C code,J11e,19.0.0,4
+26.411,General audio codec audio processing functions; Enhanced aacPlus general audio codec; Fixed-point ANSI-C code,J11e,19.0.0,4
+26.412,Source code for 3GP file format,J11e,19.0.0,1
+26.430,Timed Graphics,J11e,19.0.0,52
+26.441,Codec for Enhanced Voice Services (EVS); General Overview,J11e,19.0.0,14
+26.442,Codec for Enhanced Voice Services (EVS); ANSI C code (fixed-point),J11e,19.0.0,4
+26.443,Codec for Enhanced Voice Services (EVS); ANSI C code (floating-point),J11e,19.0.0,4
+26.444,Codec for Enhanced Voice Services (EVS); Test Sequences,J11e,19.0.1,17
+26.445,Codec for Enhanced Voice Services (EVS); Detailed Algorithmic Description,J11e,19.1.0,124
+26.446,Codec for Enhanced Voice Services (EVS); Adaptive Multi-Rate - Wideband (AMR-WB)backward compatible functions,J11e,19.0.0,0
+26.447,Codec for Enhanced Voice Services (EVS); Error Concealment of Lost Packets,J11e,19.0.0,23
+26.448,Codec for Enhanced Voice Services (EVS); Jitter Buffer Management,J11e,19.0.0,9
+26.449,Codec for Enhanced Voice Services (EVS); Comfort Noise Generation (CNG) Aspects,J11e,19.0.0,2
+26.450,Codec for Enhanced Voice Services (EVS); Discontinuous Transmission (DTX),J11e,19.0.0,3
+26.451,Codec for Enhanced Voice Services (EVS); Voice Activity Detection (VAD),J11e,19.0.0,1
+26.452,Codec for Enhanced Voice Services (EVS); ANSI C code; Alternative fixed-point using updated basic operators,J11e,19.0.0,4
+26.453,Speech codec speech processing functions; Codec for Enhanced Voice Services (EVS); Speech codec frame structure,J11e,19.0.0,0
+26.454,"Codec for Enhanced Voice Services (EVS); Interface to Iu, Uu, Nb and Mb",J11e,19.0.0,160
+26.501,5G Media Streaming (5GMS); General description and architecture,J11e,19.4.0,591
+26.502,5G multicast-broadcast services; User service architecture,J11e,19.6.0,183
+26.506,5G Real-time Media Communication Architecture (Stage 2),J11e,19.2.0,180
+26.510,Media delivery; interactions and APIs for provisioning and; media session handling,J11e,19.2.0,1272
+26.511,"5G Media Streaming (5GMS); Profiles, Codecs and Formats",J11e,19.0.0,300
+26.512,5G Media Streaming (5GMS); Protocols,J11e,19.3.0,915
+26.517,5G Multicast-Broadcast User Services; Protocols and Formats,J11e,19.3.0,334
+26.522,5G Real-time Media Transport Protocol Configurations,J11e,19.4.0,181
+26.531,Data Collection and Reporting; General Description and Architecture,J11e,19.0.0,71
+26.532,Data Collection and Reporting; Protocols and Formats,J11e,19.1.0,183
+26.565,Split Rendering Media Service Enabler,J11e,19.0.0,209
+26.567,Split Rendering over IMS,J11e,19.2.0,178
+27.007,AT command set for User Equipment (UE),J11e,19.6.0,621
+28.100,Management and orchestration; Levels of autonomous network,J11f,19.0.0,37
+28.104,Management and orchestration; Management Data Analytics (MDA),J11f,19.3.0,308
+28.111,Management and orchestration; Fault Management (FM),J11f,19.5.0,96
+28.201,Charging management; Network slice performance and analytics charging in the 5G System (5GS); Stage 2,J11f,19.2.0,23
+28.202,Charging management; Network slice management charging in the 5G System (5GS); Stage 2,J11f,19.0.0,12
+28.307,Telecommunication management; Quality of Experience (QoE) measurement collection; Integration Reference Point (IRP); Requirements,J11f,19.0.0,5
+28.308,Telecommunication management; Quality of Experience (QoE) measurement collection; Integration Reference Point (IRP); Information Service (IS),J11f,19.0.0,12
+28.309,Telecommunication management; Management of Quality of Experience (QoE) measurement collection Integration Reference Point (IRP); Solution Set (SS) definitions,J11f,19.0.0,10
+28.310,Management and orchestration; Energy efficiency of 5G,J11f,19.3.0,123
+28.311,Management and orchestration; Network policy management for mobile networks based on Network Function Virtualization (NFV) scenarios,J11f,19.0.0,13
+28.312,Management and orchestration; Intent driven management services for mobile networks,J11f,19.5.0,324
+28.313,Management and orchestration; Self-Organizing Networks (SON) for 5G networks,J11f,19.2.0,63
+28.314,Management and orchestration; Plug and connect; Concepts and requirements,J11f,19.2.0,36
+28.315,Management and orchestration; Plug and connect; Procedure flows,J11f,19.0.0,43
+28.316,Management and orchestration; Plug and connect; Data formats,J11f,19.1.0,53
+28.317,Management and orchestration; Self-configuration of Radio Access Network Entities (RAN NEs),J11f,19.1.0,16
+28.318,Management and Orchestration; Network and services operations for energy utilities,J11f,19.1.0,12
+28.319,Management and orchestration; Access control for management services,J11f,19.1.0,17
+28.404,"Telecommunication management; Quality of Experience (QoE) measurement collection; Concepts, use cases and requirements",J11f,19.0.0,15
+28.405,Telecommunication management; Quality of Experience (QoE) measurement collection; Control and configuration,J11f,19.4.0,37
+28.406,Telecommunication management; Quality of Experience (QoE) measurement collection; Information definition and transport,J11f,19.0.0,19
+28.530,"Management and orchestration; Concepts, use cases and requirements",J11f,19.0.0,106
+28.531,Management and orchestration; Provisioning,J11f,19.2.0,156
+28.532,Management and orchestration; Generic management services,J11f,19.4.0,257
+28.533,Management and orchestration; Architecture framework,J11f,19.4.0,21
+28.535,Management and orchestration; Management services for communication service assurance; Requirements,J11f,19.0.0,85
+28.536,Management and orchestration; Management services for communication service assurance; Stage 2 and stage 3,J11f,19.2.0,11
+28.537,Management and orchestration; Management capabilities,J11f,19.5.0,94
+28.538,Management and orchestration; Edge Computing Management (ECM),J11f,19.5.0,130
+28.540,Management and orchestration; 5G Network Resource Model (NRM); Stage 1,J11f,19.3.0,69
+28.541,Management and orchestration; 5G Network Resource Model (NRM); Stage 2 and stage 3,J11f,19.8.0,506
+28.550,Management and orchestration; Performance assurance,J11f,19.4.0,96
+28.552,Management and orchestration; 5G performance measurements,J11f,19.9.0,146
+28.554,Management and orchestration; 5G end to end Key Performance Indicators (KPI),J11f,19.7.0,30
+28.555,Management and orchestration; Network policy management for 5G mobile networks; Stage 1,J11f,19.0.0,18
+28.556,Management and orchestration; Network policy management for 5G mobile networks; Stage 2 and stage 3,J11f,19.0.0,6
+28.557,Management and orchestration; Management of Non-Public Networks (NPN); Stage 1 and stage 2,J11f,19.0.0,79
+28.558,Management and orchestration; UE level measurements for 5G system (Release 19) The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification. Specifications and Reports for implementation of the 3GPP TM system should be obtained via the 3GPP Organizational Partners' Publications Offices.,J11f,19.6.0,18
+28.560,"Management and orchestration; Signalling traffic monitoring management; (Stage 1, stage 2, and stage 3)",J11f,19.4.0,25
+28.561,Management and orchestration; Management aspects of network digital twins,J11f,19.3.0,70
+28.567,Management and orchestration; Management aspects of closed control loops,J11f,19.3.0,321
+28.572,Management and orchestration; Management of planned configurations,J11f,19.3.0,147
+28.579,Management and orchestration; Management services exposure to external consumers through CAPIF,J11f,19.0.0,21
+28.621,Telecommunication management; Generic Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,J11f,19.0.0,0
+28.622,Telecommunication management; Generic Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),J11f,19.8.0,209
+28.623,Telecommunication management; Generic Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,J11f,19.9.0,13
+29.002,Mobile Application Part (MAP) specification,J11d,19.1.0,1677
+29.010,Information element mapping between Mobile Station - Base Station System (MS - BSS) and Base Station System -Mobile-services Switching Centre (BSS - MSC); Signalling procedures and the Mobile Application Part (MAP),J11d,19.1.0,118
+29.061,Interworking between the Public Land Mobile Network (PLMN); supporting packet based services and; Packet Data Networks (PDN),J11d,19.1.0,894
+29.116,Representational state transfer over xMB reference point between Content Provider and BM-SC,J11d,19.0.0,459
+29.122,T8 reference point for Northbound APIs,J11d,19.8.0,1859
+29.162,Interworking between the IM CN subsystem and IP networks,J11d,19.0.0,432
+29.163,Interworking between the IP Multimedia (IM) Core Network (CN) subsystem and Circuit Switched (CS) networks,J11d,19.0.0,1999
+29.165,Inter-IMS Network to Network Interface (NNI),J11d,19.3.0,544
+29.168,Cell Broadcast Centre interfaces with the Evolved Packet Core; Stage 3,J11d,19.0.0,174
+29.175,IP Multimedia Subsystem; IP Multimedia Subsystem (IMS) Application Server (AS) Services; Stage 3,J11d,19.7.0,369
+29.176,IP Multimedia Subsystems (IMS); Media Function (MF) Services; Stage 3,J11d,19.7.0,124
+29.212,Policy and Charging Control (PCC); Reference points,J11d,19.1.0,2668
+29.213,Policy and Charging Control signalling flows and Quality of Service (QoS) parameter mapping,J11d,19.3.0,618
+29.214,Policy and Charging Control over Rx reference point,J11d,19.3.0,894
+29.222,Common API Framework for 3GPP Northbound APIs,J11d,19.8.0,604
+29.228,IP Multimedia (IM) Subsystem Cx and Dx interfaces; Signalling flows and message contents,J11d,19.2.0,562
+29.230,Diameter applications; 3GPP specific codes and identifiers,J11d,19.3.0,5
+29.244,Interface between the Control Plane and the User Plane Nodes; Stage 3,J8,19.6.0,5162
+29.255,5G System; Uncrewed Aerial System Service Supplier (USS) Services; Stage 3,J11d,19.3.0,105
+29.256,5G System; Uncrewed Aerial Systems Network Function (UAS-NF); Aerial Management Services; Stage 3,J11d,19.4.0,89
+29.257,Application layer support for Uncrewed Aerial System (UAS); UAS Application Enabler (UAE) Server Services; Stage 3,J11d,19.7.0,677
+29.272,Evolved Packet System (EPS); Mobility Management Entity (MME)and Serving GPRS Support Node (SGSN) related interfaces based on Diameter protocol,J11d,19.6.0,1435
+29.273,Evolved Packet System (EPS); 3GPP EPS AAA interfaces,J11d,19.2.0,2010
+29.274,3GPP Evolved Packet System (EPS); Evolved General Packet Radio Service (GPRS); Tunnelling Protocol for Control plane (GTPv2-C); Stage 3,J11d,19.6.0,3655
+29.281,General Packet Radio System (GPRS) Tunnelling Protocol User Plane (GTPv1-U),J8,19.2.0,201
+29.292,Interworking between the IP Multimedia (IM) Core Network (CN) Subsystem (IMS) and MSC Server for IMS Centralized Services (ICS),J11d,19.0.0,503
+29.303,Domain Name System Procedures; Stage 3,J11d,19.1.0,353
+29.309,5G System; Bootstrapping Server Function (GBA BSF) Services; Stage 3,J11d,19.1.0,48
+29.328,IP Multimedia (IM) Subsystem Sh interface; Signalling flows and message contents,J11d,19.2.0,379
+29.329,Sh Interface based on the Diameter protocol; Protocol details,J11d,19.1.0,40
+29.330,IP Multimedia Subsystem (IMS); Sc Interface based on the Diameter protocol,J11d,19.0.0,123
+29.338,Diameter based protocols to support Short Message Service (SMS) capable Mobile Management Entities (MMEs),J11d,19.3.0,453
+29.369,5G System; Ambient IoT Data Management Services; Stage 3,J11d,19.3.0,143
+29.379,Mission Critical Push To Talk (MCPTT) call control interworking with Land Mobile Radio (LMR) systems; Stage-3,J11d,19.3.0,1741
+29.380,Mission Critical Push To Talk (MCPTT) media plane control interworking with Land Mobile Radio (LMR) systems; Stage 3,J11d,19.0.0,858
+29.392,Application layer support for MMTel; MMTel Enabler Server Services; Stage 3,J11d,19.3.0,168
+29.413,Application of the NG Application Protocol (NGAP) to; non-3GPP access,J11d,19.0.0,143
+29.435,Service Enabler Architecture Layer for Verticals (SEAL); Network Slice Capability Enablement (NSCE) Server Services; Stage 3,J11d,19.5.0,1120
+29.437,Service Enabler Architecture Layer for Verticals (SEAL); Metaverse Enablement Services; Stage 3,J11d,19.2.0,491
+29.482,Service Enabler Architecture Layer for Verticals (SEAL); Artificial Intelligence Machine Learning Enablement; (AIMLE) Services; Stage 3,J11d,19.2.1,927
+29.486,V2X Application Enabler (VAE) Services; Stage 3,J11d,19.4.0,819
+29.500,5G System; Technical Realization of Service Based Architecture; Stage 3,J8,19.7.1,1303
+29.501,5G System; Principles and Guidelines for Services Definition; Stage 3,J8,19.5.0,574
+29.502,5G System; Session Management Services; Stage 3,J8,19.8.0,3234
+29.503,5G System; Unified Data Management Services; Stage 3,J8,19.7.0,2327
+29.504,5G System; Unified Data Repository Services; Stage 3,J8,19.8.0,218
+29.505,5G System; Usage of the Unified Data Repository services for Subscription Data; Stage 3,J8,19.6.0,834
+29.506,5G System; Usage of the Unified Data Repository services for Ambient IoT Data; Stage 3,J8,19.3.0,53
+29.507,5G System; Access and Mobility Policy Control Service; Stage 3,J8,19.7.0,356
+29.508,5G System; Session Management Event Exposure Service; Stage 3,J8,19.7.0,217
+29.509,5G System; Authentication Server Services; Stage 3,J8,19.6.0,316
+29.510,5G System; Network Function Repository Services; Stage 3,J8,19.8.0,2044
+29.511,5G System; Equipment Identity Register Services; Stage 3,J8,19.1.0,52
+29.512,5G System; Session Management Policy Control Service; Stage 3,J8,19.7.0,2207
+29.513,5G System; Policy and Charging Control signalling flows and QoS parameter mapping; Stage 3,J8,19.6.0,596
+29.514,5G System; Policy Authorization Service; Stage 3,J8,19.8.0,1784
+29.515,5G System; Gateway Mobile Location Services; Stage 3,J8,19.6.0,259
+29.517,5G System; Application Function Event Exposure Service; Stage 3,J8,19.7.0,208
+29.518,5G System; Access and Mobility Management Services; Stage 3,J8,19.8.0,2682
+29.519,"5G System; Usage of the Unified Data Repository service for Policy Data, Application Data and Structured Data for Exposure; Stage 3",J8,19.8.0,674
+29.520,5G System; Network Data Analytics Services; Stage 3,J8,19.8.0,1769
+29.521,5G System; Binding Support Management Service; Stage 3,J8,19.7.0,303
+29.522,5G System; Network Exposure Function Northbound APIs; Stage 3,J8,19.7.0,3659
+29.523,5G System; Policy Control Event Exposure Service; Stage 3,J8,19.5.0,159
+29.524,5G System; Cause codes mapping between 5GC interfaces; Stage3,J8,19.0.0,5
+29.525,5G System; UE Policy Control Service; Stage 3,J8,19.8.0,537
+29.526,5G System; Network Slice-Specific and SNPN; Authentication and Authorization services; Stage 3,J8,19.4.0,224
+29.530,5G System; Application Function Artificial Intelligence/Machine Learning (AI/ML) Services; Stage 3,J8,19.3.0,294
+29.531,5G System; Network Slice Selection Services; Stage 3,J8,19.7.0,470
+29.532,5G System; 5G Multicast-Broadcast Session Management Services; Stage 3,J8,19.3.0,417
+29.534,5G System; Access and Mobility Policy Authorization Service; Stage 3,J8,19.3.0,235
+29.535,5G System; AKMA Anchor Services; Stage 3,J8,19.5.0,65
+29.536,5G System; Network Slice Admission Control Services; Stage 3,J8,19.4.0,523
+29.537,5G System; Multicast/Broadcast Policy Control Services; Stage 3,J8,19.4.0,255
+29.538,Enabling MSGin5G Service; Application Programming Interfaces (API) specification; Stage 3,J8,19.4.0,352
+29.540,5G System; SMS Services; Stage 3,J8,19.6.0,173
+29.541,5G System; Network Exposure (NE) function services for Non-IP Data Delivery (NIDD) and Short Message Services (SMS); Stage 3,J8,19.3.0,207
+29.542,5G System; Session Management Services for Non-IP Data Delivery (NIDD); Stage 3,J8,19.3.0,45
+29.543,5G System; Data Transfer Policy Control Services; Stage 3,J8,19.3.0,95
+29.544,5G System; Secured Packet Application Function (SP-AF) Services; Stage 3,J8,19.3.0,27
+29.548,Service Enabler Architecture Layer for Verticals (SEAL); SEAL Data Delivery (SEALDD) Server Services; Stage 3,J8,19.6.0,622
+29.549,Service Enabler Architecture Layer for Verticals (SEAL); Application Programming Interface (API) specification; Stage 3,J8,19.9.0,2149
+29.550,5G System; Steering of roaming application function services; Stage 3,J8,19.2.0,46
+29.551,5G System; Packet Flow Description Management Service; Stage 3,J8,19.4.0,144
+29.552,5G System; Network Data Analytics signalling flows; Stage 3,J8,19.7.0,417
+29.553,5G System; 5G ProSe Anchor Services; Stage 3,J8,19.2.0,68
+29.554,5G System; Background Data Transfer Policy Control Service; Stage 3,J8,19.2.1,122
+29.555,5G System; 5G Direct Discovery Name Management Services; Stage 3,J8,19.2.0,238
+29.556,5G System; Edge Application Server Discovery Services; Stage 3,J8,19.4.0,301
+29.557,5G System; Application Function ProSe Service; Stage 3,J8,19.4.0,118
+29.558,Enabling Edge Applications; Application Programming Interface (API) specification; Stage 3,J8,19.8.0,1189
+29.559,5G System; 5G ProSe Key Management Services; Stage 3,J8,19.4.0,156
+29.561,5G System; Interworking between 5G Network and external Data Networks; Stage 3,J8,19.7.0,689
+29.562,5G System; Home Subscriber Server (HSS) Services; Stage 3,J8,19.6.0,903
+29.563,5G System; Home Subscriber Server (HSS) services for interworking with Unified Data Management (UDM); Stage 3,J8,19.4.0,337
+29.564,5G System; User Plane Function Services; Stage 3,J8,19.7.0,393
+29.565,5G System; Time Sensitive Communication and; Time Synchronization Function Services; Stage 3,J8,19.7.0,741
+29.566,5G System; Energy Information Function Services; Stage 3,J8,19.2.0,81
+29.569,5G System; Ambient IoT Function (AIOTF) Services; Stage 3,J8,19.3.0,74
+29.570,5G System; Service Communication Proxy Services; Stage 3,J8,19.3.0,87
+29.571,5G System; Common Data Types for Service Based Interfaces; Stage 3,J8,19.8.0,1008
+29.572,5G System; Location Management Services; Stage 3,J8,19.7.0,550
+29.573,5G System; Public Land Mobile Network (PLMN); Interconnection; Stage 3,J8,19.7.0,641
+29.574,5G System; Data Collection Coordination Services; Stage 3,J8,19.8.0,373
+29.575,5G System; Analytics Data Repository Services; Stage 3,J8,19.8.0,288
+29.576,5G System; Messaging Framework Adaptor Services; Stage 3,J8,19.8.0,153
+29.577,5G System; IP Short Message Gateway and SMS Router; For Short Message Services; Stage 3,J8,19.4.0,143
+29.578,5G System; Mobile Number Portability Services; Stage 3,J8,19.3.0,26
+29.579,5G System; Interworking MSC For Short Message Services; Stage 3,J8,19.4.0,45
+29.580,5G System; Multicast/Broadcast Service Function Services; Stage 3,J8,19.6.0,259
+29.581,5G System; Multicast/Broadcast Service Transport Services; Stage 3,J8,19.3.0,155
+29.582,Mission Critical Data (MCData); interworking with Land Mobile Radio (LMR) systems; Stage 3,J8,19.0.0,623
+29.583,Application layer support for Personal IoT Network (PINAPP); Personal IoT Network (PIN) server services; Stage 3,J8,19.3.0,194
+29.585,5G System (5GS); Session Management Function (SMF) / Centralized User Configuration (CUC) to Access Network Talker Listener (AN-TL) and Core Network Talker Listener (CN-TL) protocol aspects; Stage 3,J8,19.0.0,218
+29.586,5G System; SideLink Positioning Key Management Services; Stage 3,J8,19.3.0,118
+29.591,5G System; Network Exposure Function Southbound Services; Stage 3,J8,19.8.0,679
+29.594,5G System; Spending Limit Control Service; Stage 3,J8,19.3.0,141
+29.598,5G System; Unstructured Data Storage Services; Stage 3,J8,19.5.0,519
+29.641,3GPP registry for Service Names and Port Numbers,J11d,19.0.0,6
+29.673,5G System; UE radio capability management services; Stage 3,J11d,19.2.0,154
+29.674,Interface between the UE radio Capability Management Function (UCMF) and the Mobility Management Entity (MME); Stage 3,J11d,19.0.0,239
+29.675,User Equipment (UE) radio capability provisioning service; Stage 3,J11d,19.2.0,61
+31.101,UICC-terminal interface; Physical and logical characteristics,J11g,19.0.0,43
+31.102,Characteristics of the Universal Subscriber Identity Module (USIM) application,J11g,19.7.0,1073
+31.103,Characteristics of the; IP Multimedia Services Identity Module (ISIM) application,J11g,19.1.0,112
+31.105,Characteristics of the Slice Subscriber Identity Module application,J11g,19.2.0,38
+31.111,Universal Subscriber Identity Module (USIM)Application Toolkit (USAT),J11g,19.5.0,960
+31.117,Mobile Equipment (ME) conformance test specification; Universal Subscriber Identity Module Application Toolkit (USAT) application behavioural test specification for; non-removable Universal Subscriber Identity Module (nrUSIM),J11g,19.4.0,61
+31.121,UICC-terminal interface; Universal Subscriber Identity Module (USIM)application test specification,J11g,19.1.0,2366
+31.124,Mobile Equipment (ME) conformance test specification; Universal Subscriber Identity Module Application Toolkit (USAT) conformance test specification,J11g,19.1.0,3353
+31.127,UICC-terminal interaction; non-removable Universal Subscriber Identity Module (nrUSIM) application behavioural test specification,J11g,19.1.0,1347
+31.130,(U)SIM Application Programming Interface (API); (U)SIM API for Java™ Card,J11g,19.2.0,88
+32.130,Telecommunication management; Network sharing; Concepts and requirements,J11f,19.2.0,80
+32.156,Telecommunication management; Fixed Mobile Convergence (FMC)Model repertoire,J11f,19.4.0,130
+32.158,Management and orchestration; Design rules for REpresentational State Transfer (REST) Solution Sets (SS),J11f,19.1.0,270
+32.160,Management and orchestration; Management service template,J11f,19.5.0,267
+32.161,Management and orchestration; JSON expressions (Jex),J11f,19.0.0,13
+32.240,Telecommunication management; Charging management; Charging architecture and principles,J11f,19.5.0,175
+32.254,Telecommunication management; Charging management; Exposure function northbound; Application Program Interfaces (APIs) charging,J11f,19.2.1,38
+32.255,Telecommunication management; Charging management; 5G data connectivity domain charging; Stage 2,J11f,19.7.0,312
+32.256,Charging management; 5G connection and mobility domain charging; stage 2,J11f,19.5.0,81
+32.257,Telecommunication management; Charging management; Edge computing domain charging,J11f,19.0.0,72
+32.260,Telecommunication management; Charging management; IP Multimedia Subsystem (IMS) charging,J11f,19.3.0,264
+32.270,Telecommunication management; Charging management; Multimedia Messaging Service (MMS) charging,J11f,19.0.0,71
+32.274,Telecommunication management; Charging management; Short Message Service (SMS) charging,J11f,19.1.0,55
+32.275,Telecommunication management; Charging management; MultiMedia Telephony (MMTel) charging,J11f,19.0.0,46
+32.277,Telecommunication management; Charging management; Proximity-based Services (ProSe) charging,J11f,19.2.0,269
+32.279,Charging management; 5G Multicast-broadcast Services charging; Stage 2,J11f,19.0.0,26
+32.281,Telecommunication management; Charging management; Announcement service,J11f,19.0.0,41
+32.290,"Telecommunication management; Charging management; 5G system; Services, operations and procedures of; charging using Service Based Interface (SBI)",J11f,19.5.0,104
+32.291,"Telecommunication management; Charging management; 5G system, charging service; Stage 3",J11f,19.7.0,150
+32.295,Telecommunication management; Charging management; Charging Data Record (CDR) transfer,J11f,19.0.0,58
+32.297,Telecommunication management; Charging management; Charging Data Record (CDR) file format and transfer,J11f,19.0.0,79
+32.298,Telecommunication management; Charging management; Charging Data Record (CDR) parameter description,J11f,19.6.0,335
+32.299,Telecommunication management; Charging management; Diameter charging applications,J11f,19.0.0,281
+32.300,Telecommunication management; Configuration Management (CM); Name convention for managed objects,J11f,19.0.0,36
+32.401,Telecommunication management; Performance Management (PM); Concept and requirements,J11f,19.0.0,133
+32.404,Telecommunication management; Performance Management (PM); Performance measurements; Definitions and template,J11f,19.0.0,32
+32.421,Telecommunication management; Subscriber and equipment trace; Trace concepts and requirements,J11f,19.4.0,210
+32.422,Telecommunication management; Subscriber and equipment trace; Trace control and configuration management,J11f,19.7.0,1689
+32.423,Telecommunication management; Subscriber and equipment trace; Trace data definition and management,J11f,19.6.0,89
+33.102,3G Security; Security architecture,J3b,19.1.0,370
+33.117,Catalogue of general security assurance requirements,J3b,19.2.0,428
+33.122,Security aspects of Common API Framework (CAPIF) for 3GPP northbound APIs,J3b,19.4.0,250
+33.126,Security; Lawful Interception requirements,J3b,19.4.0,159
+33.127,Security; Lawful Interception (LI) architecture and functions,J3b,19.9.0,1099
+33.128,Security; Protocol and procedures for Lawful Interception (LI); Stage 3,J3b,19.9.0,2800
+33.163,Battery Efficient Security for very low Throughput Machine Type Communication (MTC) devices (BEST),J3b,19.0.0,280
+33.180,Security of the Mission Critical (MC) service,J3b,19.5.0,1137
+33.185,Security aspect for LTE support of Vehicle-to-Everything (V2X) services,J3b,19.0.0,37
+33.210,Network Domain Security (NDS); IP network layer security,J3b,19.3.0,170
+33.220,Generic Authentication Architecture (GAA); Generic Bootstrapping Architecture (GBA),J3,19.1.0,668
+33.226,Security assurance for IP Multimedia Subsystem (IMS),J3b,19.0.0,56
+33.256,Security aspects of Uncrewed Aerial Systems (UAS),J3b,19.2.0,93
+33.310,Network Domain Security (NDS); Authentication Framework (AF),J3b,19.5.0,460
+33.326,Security Assurance Specification (SCAS) for the Network; Slice-Specific Authentication and Authorization Function; (NSSAAF) network product class,J3b,19.0.0,2
+33.328,IP Multimedia Subsystem (IMS) media plane security,J3b,19.4.0,300
+33.369,Security aspects of Ambient Internet of Things (AIoT) services for isolated private networks,J3b,19.4.0,92
+33.401,3GPP System Architecture Evolution (SAE); Security architecture,J11k,19.2.0,1231
+33.402,3GPP System Architecture Evolution (SAE); Security aspects of non-3GPP accesses,J11k,19.0.0,320
+33.434,Security aspects of Service Enabler Architecture Layer (SEAL) for verticals,J3b,19.0.0,194
+33.501,Security architecture and procedures for 5G system,J3,19.7.0,2646
+33.503,Security aspects of Proximity based Services (ProSe); in the 5G System (5GS),J3b,19.3.0,361
+33.511,Security Assurance Specification (SCAS) for the next generation Node B (gNodeB) network product class,J3b,19.3.0,73
+33.512,5G Security Assurance Specification (SCAS); Access and Mobility management Function (AMF),J3b,19.1.0,42
+33.513,5G Security Assurance Specification (SCAS); User Plane Function (UPF),J3b,19.0.0,15
+33.514,5G Security Assurance Specification (SCAS) for the Unified Data Management (UDM) network product class,J3b,19.1.0,29
+33.515,5G Security Assurance Specification (SCAS) for the Session Management Function(SMF) network product class,J3b,19.0.0,3
+33.516,5G Security Assurance Specification (SCAS) for the Authentication Server Function (AUSF) network product class,J3b,19.0.0,0
+33.517,5G Security Assurance Specification (SCAS) for the Security Edge Protection Proxy (SEPP) network product class,J3b,19.0.0,23
+33.518,5G Security Assurance Specification (SCAS) for the Network Repository Function (NRF) network product class,J3b,19.0.0,4
+33.519,5G Security Assurance Specification (SCAS) for the; Network Exposure Function (NEF); network product class,J3b,19.0.0,10
+33.520,Security Assurance Specification (SCAS) for Non-3GPP InterWorking Function (N3IWF),J3b,19.0.0,3
+33.521,5G Security Assurance Specification (SCAS); Network Data Analytics Function (NWDAF),J3b,19.0.0,3
+33.522,5G Security Assurance Specification (SCAS); Service Communication Proxy (SCP),J3b,19.0.0,2
+33.523,5G Security Assurance Specification (SCAS); split gNB product classes,J3b,19.2.0,28
+33.526,Security assurance specification for the Management Function (MnF),J3b,19.0.0,3
+33.527,Security Assurance Specification (SCAS); for 3GPP virtualized network products,J3b,19.0.0,23
+33.528,Security Assurance Specification (SCAS) for the Policy Control Function (PCF),J3b,19.0.0,0
+33.529,Security Assurance Specification (SCAS) for the Short Message Service Function (SMSF) network product class,J3b,19.1.0,25
+33.530,Security Assurance Specification (SCAS) for the Unified Data Repository (UDR),J3b,19.0.0,0
+33.533,Security aspects of ranging based services and; sidelink positioning,J3b,19.0.0,112
+33.535,Authentication and Key Management for Applications (AKMA); based on 3GPP credentials in the 5G System (5GS),J3,19.0.0,163
+33.536,Security aspects of 3GPP support for advanced Vehicle-to-Everything (V2X) services,J3b,19.0.0,170
+33.537,Security Assurance Specification (SCAS) for the Authentication and Key Management for Applications (AKMA) Anchor Function (AAnF),J3b,19.0.0,3
+33.545,Security aspects of NR Femto,J3b,19.3.0,44
+33.558,Security aspects of enhancement of support for enabling edge applications; Stage 2,J3b,19.0.0,67
+34.229-2,Internet Protocol (IP) multimedia call control protocol based on Session Initiation Protocol (SIP) and Session Description Protocol (SDP); User Equipment (UE) conformance specification; Part 2: Implementation Conformance Statement (ICS) specification,J11i,19.6.0,12
+34.229-3,Internet Protocol (IP) multimedia call control protocol based on Session Initiation Protocol (SIP) and Session Description Protocol (SDP); User Equipment (UE) conformance specification; Part 3: Abstract Test Suite (ATS),J11i,19.6.0,28
+34.229-5,Internet Protocol (IP) multimedia call control protocol based on Session Initiation Protocol (SIP) and Session Description Protocol (SDP); User Equipment (UE) conformance specification; Part 5: Protocol conformance specification using 5G System (5GS),J11i,19.6.0,2675
+35.205,"3G Security; Specification of the MILENAGE algorithm set: An example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 1: General",J3,19.0.0,158
+35.206,"3G Security; Specification of the MILENAGE algorithm set:; An example algorithm set for the 3GPP authentication and; key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 2: Algorithm specification",J3,19.0.0,963
+35.207,"3G Security; Specification of the MILENAGE algorithm set:; An example algorithm set for the 3GPP authentication and; key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 3: Implementors' test data",J3,19.0.0,472
+35.208,"3G Security; Specification of the MILENAGE algorithm set:; An example algorithm set for the 3GPP authentication and; key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 4: Design conformance test data",J3,19.0.0,398
+35.215,Specification of the 3GPP confidentiality and integrity Algorithms UEA2 & UIA2; Document 1: UEA2 and UIA2 specifications,J3,19.0.0,1
+35.216,Specification of the 3GPP confidentiality and integrity Algorithms UEA2 & UIA2; Document 2: SNOW 3G specification,J3,19.0.0,1
+35.217,Specification of the 3GPP confidentiality and integrity Algorithms UEA2 & UIA2; Document 3: Implementors' test data,J3,19.0.0,1
+35.221,Specification of the 3GPP confidentiality and integrity Algorithms EEA3 & EIA3; Document 1: EEA3 and EIA3 specifications,J3,19.0.0,1
+35.222,Specification of the 3GPP confidentiality and integrity Algorithms EEA3 & EIA3; Document 2: ZUC specification,J3,19.0.0,1
+35.223,Specification of the 3GPP confidentiality and integrity Algorithms EEA3 & EIA3; Document 3: Implementors' test data,J3,19.0.0,1
+35.231,"Specification of the Tuak algorithm set: A second example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 1: Algorithm specification",J3,19.0.0,393
+35.232,"Specification of the Tuak algorithm set:; A second example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 2: Implementers’ test data",J3,19.0.0,406
+35.233,"Specification of the Tuak algorithm set:; A second example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 3: Design conformance test data",J3,19.0.0,222
+35.234,"Specification of the MILENAGE-256 algorithm set; An example set of 256-bit 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5, f5* and f5**; Document 1: General",J3b,19.0.0,20
+35.235,"Specification of the MILENAGE-256 algorithm set; An example set of 256-bit 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5, f5* and f5**; Document 2: algorithm specification",J3b,19.0.0,39
+35.236,"Specification of the MILENAGE-256 algorithm set; An example set of 256-bit 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5, f5* and f5**; Document 3: Implementors’ test data and design conformance test data",J3b,19.0.0,1
+35.240,"Specification of the Snow 5G based 256-bits algorithm set:; specification of the 256-NEA4 encryption, the 256-NIA4 integrity, and the 256-NCA4 authenticated encryption algorithm for 5G; Document 1: algorithm specification",J3,19.0.0,1
+35.241,"Specification of the Snow 5G based 256-bits algorithm set:; Specification of the 256-NEA4 encryption, the 256-NIA4 integrity algorithm, and the 256-NCA4 authenticated encryption algorithm for 5G; Document 2: implementation test data",J3,19.0.0,1
+35.242,"Specification of the Snow 5G based 256-bits algorithm set:; Specification of the 256-NEA4 encryption, the 256-NIA4 integrity, and the 256-NCA4 authenticated encryption algorithm for 5G; Document 3: design conformance test data",J3,19.0.0,1
+35.243,"Specification of the AES based 256-bits algorithm set:; Specification of the 256-NEA5 encryption, the 256-NIA5 integrity, and the 256-NCA5 authenticated encryption algorithm for 5G; Document 1: algorithm specification",J3,19.0.0,1
+35.244,"Specification of the AES based 256-bits algorithm set:; Specification of the 256-NEA5 encryption, the 256-NIA5 integrity, and the 256-NCA5 authenticated encryption algorithm for 5G; Document 2: implementation test data",J3,19.0.0,1
+35.245,"Specification of the AES based 256-bits algorithm set:; Specification of the 256-NEA5 encryption, the 256-NIA5 integrity, and the 256-NCA5 authenticated encryption algorithm for 5G; Document 3: design conformance test data",J3,19.0.0,1
+35.246,"Specification of the ZUC based 256-bits algorithm set:; Specification of the 256-NEA6 encryption, the 256-NIA6 integrity, and the 256-NCA6 authenticated encryption algorithm for 5G; Document 1: algorithm specification",J3,19.0.0,1
+35.247,"Specification of the ZUC based 256-bits algorithm set:; Specification of the 256-NEA6 encryption, the 256-NIA6 integrity, and the 256-NCA6 authenticated encryption algorithm for 5G; Document 2: implementation test data",J3,19.0.0,1
+35.248,"Specification of the ZUC based 256-bits algorithm set:; Specification of the 256-NEA6 encryption, the 256-NIA6 integrity, and the 256-NCA6 authenticated encryption algorithm for 5G; Document 3: design conformance test data",J3,19.0.0,1
+35.249,Specification of an example algorithm for f5** function for MILENAGE and Tuak; Algorithm specification and test data,J3,19.1.0,399
+36.101,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) radio transmission and reception,J11k,19.6.0,1300
+36.102,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) radio transmission and reception for satellite access,J11k,19.5.0,202
+36.104,Evolved Universal Terrestrial Radio Access (E-UTRA); Base Station (BS) radio transmission and reception,J11k,19.2.0,319
+36.133,Evolved Universal Terrestrial Radio Access (E-UTRA); Requirements for support of radio resource management,J11k,19.6.0,12564
+36.201,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE physical layer; General description,J11k,19.0.0,5
+36.211,Evolved Universal Terrestrial Radio Access (E-UTRA); Physical channels and modulation,J11k,19.3.0,694
+36.212,Evolved Universal Terrestrial Radio Access (E-UTRA); Multiplexing and channel coding,J11k,19.3.0,94
+36.213,"Release 19 6 62 3GPP TS 36.213 V19.5.0 (2026-09) Random access procedure If the UE is configured with a SCG, the UE shall apply the procedures described in this clause for both MCG and SCG - When the procedures are applied for MCG, the terms 'secondary cell', 'secondary cells', 'serving cell', 'serving cells' in this clause refer to secondary cell, secondary cells, serving cell, serving cells belonging to the MCG respectively. - When the procedures are applied for SCG, the terms 'secondary cell', 'secondary cells', 'serving cell', 'serving",J11k,19.5.0,1567
+36.214,Evolved Universal Terrestrial Radio Access (E-UTRA); Physical layer; Measurements,J11k,19.0.0,93
+36.216,Evolved Universal Terrestrial Radio Access (E-UTRA); Physical layer for relaying operation,J11k,19.0.0,45
+36.300,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Overall description; Stage 2,J11k,19.2.0,1114
+36.302,Evolved Universal Terrestrial Radio Access (E-UTRA); Services provided by the physical layer,J11k,19.1.0,4
+36.304,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) procedures in idle mode,J11k,19.3.0,396
+36.305,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Stage 2 functional specification of; User Equipment (UE) positioning in E-UTRAN,J11k,19.0.0,279
+36.306,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) radio access capabilities,J11k,19.4.0,392
+36.307,Evolved Universal Terrestrial Radio Access (E-UTRA); Requirements on User Equipments (UEs); Supporting a release-independent frequency band,J11k,19.3.0,0
+36.314,Evolved Universal Terrestrial Radio Access (E-UTRA); Layer 2 - Measurements,J11k,19.0.0,29
+36.321,Evolved Universal Terrestrial Radio Access (E-UTRA); Medium Access Control (MAC) protocol specification,J11k,19.3.0,910
+36.322,Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Link Control (RLC) protocol specification,J11k,19.0.0,182
+36.323,Evolved Universal Terrestrial Radio Access (E-UTRA); Packet Data Convergence Protocol (PDCP) specification,J11k,19.0.0,348
+36.331,Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Resource Control (RRC); Protocol specification,J11k,19.5.0,3399
+36.355,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE Positioning Protocol (LPP),J11k,19.0.0,0
+36.401,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Architecture description,J11k,19.0.0,79
+36.410,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 general aspects and principles,J11k,19.0.0,18
+36.413,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN); S1 Application Protocol (S1AP),J11k,19.2.0,989
+36.414,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 data transport,J11k,19.0.0,13
+36.420,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN); X2 general aspects and principles,J11k,19.0.0,17
+36.422,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); X2 signalling transport,J11k,19.0.0,26
+36.423,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); X2 application protocol (X2AP),J11k,19.1.0,1100
+36.424,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); X2 data transport,J11k,19.0.0,26
+36.425,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN); X2 interface user plane protocol,J11k,19.0.0,16
+36.455,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE Positioning Protocol A (LPPa),J11k,19.0.0,65
+37.104,"NR, E-UTRA, UTRA and GSM/EDGE; Multi-Standard Radio (MSR) Base Station (BS) radio transmission and reception",J11h,19.4.0,207
+37.105,Active Antenna System (AAS) Base Station (BS) transmission and reception,J11h,19.4.0,576
+37.113,"NR, E-UTRA, UTRA and GSM/EDGE; Multi-Standard Radio (MSR) Base Station (BS) Electromagnetic Compatibility (EMC)",J11h,19.1.0,265
+37.141,"NR, E-UTRA, UTRA and GSM/EDGE; Multi-Standard Radio (MSR) Base Station (BS) conformance testing",J11h,19.4.0,831
+37.145-1,Active Antenna System (AAS) Base Station (BS) conformance testing; Part 1: Conducted conformance testing,J11h,19.4.0,900
+37.145-2,Active Antenna System (AAS) Base Station (BS) conformance testing; Part 2: radiated conformance testing,J11h,19.6.0,875
+37.171,User Equipment (UE) performance requirements for Radio Access Technology (RAT) Independent Positioning Enhancements,J11h,19.0.0,83
+37.213,Physical layer procedures for shared spectrum channel access,J9,19.0.0,819
+37.320,Radio measurement collection for Minimization of Drive Tests (MDT); Overall description; Stage 2,J11j,19.5.0,139
+37.324,E-UTRA and NR; Service Data Adaptation Protocol (SDAP) specification,J7,19.0.0,79
+37.340,Evolved Universal Terrestrial Radio Access (E-UTRA) and NR; Multi-connectivity; Overall Description; Stage-2,J11j,19.4.0,401
+37.355,LTE Positioning Protocol (LPP),J11j,19.4.0,649
+37.460,Iuant interface: General aspects and principles,J11j,19.0.0,7
+37.461,Iuant interface: Layer 1,J11j,19.0.0,66
+37.462,Iuant interface: Signalling transport,J11j,19.0.0,39
+37.466,Iuant Interface: Application Part,J11j,19.0.0,140
+37.470,W1 interface; General aspects and principles,J11j,19.0.0,7
+37.471,W1 interface; Layer 1,J11j,19.0.0,1
+37.472,W1 interface; Signalling transport,J11j,19.0.0,15
+37.473,W1 interface; Application Protocol (W1AP),J11j,19.0.0,198
+37.480,E1 general aspects and principles,J6,19.1.0,5
+37.481,E1 layer 1,J6,19.0.0,1
+37.482,E1 signalling transport,J6,19.0.0,20
+37.483,E1 Application Protocol (E1AP),J6,19.4.0,526
+37.571-1,User Equipment (UE) conformance specification for UE positioning; Part 1: Conformance test specification,J11i,19.2.0,2673
+37.571-2,User Equipment (UE) conformance specification for UE positioning; Part 2: Protocol conformance,J11i,19.2.0,667
+37.571-3,User Equipment (UE) conformance specification for UE positioning; Part 3: Implementation Conformance Statement (ICS),J11i,19.1.0,357
+37.571-4,User Equipment (UE) conformance specification for UE positioning; Part 4: Test suites,J11i,19.0.0,17
+37.571-5,User Equipment (UE) conformance specification for UE positioning; Part 5: Test scenarios and assistance data,J11i,19.2.0,251
+37.579-5,Mission Critical (MC) services; Part 5: Abstract test suite (ATS),J11i,19.1.0,57
+38.101-1,NR; User Equipment (UE) radio transmission and reception; Part 1: Range 1 Standalone,J11h,19.7.0,991
+38.101-2,NR; User Equipment (UE) radio transmission and reception; Part 2: Range 2 Standalone,J11h,19.5.0,406
+38.101-3,NR; User Equipment (UE) radio transmission and reception; Part 3: Range 1 and Range 2 Interworking operation with other radios,J11h,19.7.0,220
+38.101-4,NR; User Equipment (UE) radio transmission and reception; Part 4: Performance requirements,J11h,19.4.0,359
+38.101-5,NR; User Equipment (UE) radio transmission and reception; Part 5: Satellite access Radio Frequency (RF) and performance requirements,J11h,19.6.0,232
+38.104,NR; Base Station (BS) radio transmission and reception,J11h,19.6.0,681
+38.106,NR; NR Repeater Radio Transmission and Reception,J11h,19.6.0,571
+38.108,NR; Satellite Access Node radio transmission and reception,J11h,19.4.0,235
+38.113,NR; Base Station (BS) ElectroMagnetic Compatibility (EMC),J11h,19.2.0,204
+38.114,NR; Repeaters ElectroMagnetic Compatibility (EMC),J11h,19.0.0,227
+38.115-1,NR; Repeater conformance testing - Part 1: Conducted conformance testing,J11h,19.6.0,490
+38.115-2,NR; Repeater conformance testing - Part 2: Radiated conformance testing,J11h,19.4.0,302
+38.124,NR; ElectroMagnetic Compatibility (EMC) requirements; for mobile terminals and ancillary equipment,J11h,19.0.0,166
+38.133,NR; Requirements for support of radio resource management,J11h,19.6.0,15536
+38.141-1,NR; Base Station (BS) conformance testing Part 1: Conducted conformance testing,J11h,19.6.0,1035
+38.141-2,NR; Base Station (BS) conformance testing Part 2: Radiated conformance testing,J11h,19.6.0,1141
+38.151,NR; Multiple Input Multiple Output (MIMO) Over-the-Air (OTA) performance requirements for NR UEs,J11h,19.1.0,75
+38.161,NR; User Equipment (UE) TRP (Total Radiated Power) and TRS (Total Radiated Sensitivity) requirements; Range 1 Standalone and Range 1 Interworking operation with other radios,J11h,19.3.0,62
+38.171,NR; Requirements for support of Assisted Global Navigation Satellite System (A-GNSS),J11h,19.1.0,77
+38.174,NR; Integrated access and backhaul radio transmission and reception,J11h,19.2.0,834
+38.175,NR; Integrated access and backhaul ElectroMagnetic Compatibility (EMC),J11h,19.0.0,210
+38.176-1,NR; Integrated access and backhaul (IAB) conformance testing Part 1: Conducted conformance testing,J11h,19.2.0,568
+38.176-2,NR; Integrated Access and Backhaul (IAB) conformance testing; Part 2: Radiated conformance testing,J11h,19.5.0,744
+38.181,NR; Satellite Access Node conformance testing,J11h,19.4.0,584
+38.191,NR; Ambient IoT device radio transmission and reception,J11h,19.4.0,31
+38.194,NR; Ambient IoT Base Station (BS) and Carrier-Wave (CW) node radio transmission and reception,J11h,19.4.0,62
+38.195,NR; Ambient IoT Base Station (BS) and Carrier-Wave (CW) node conformance testing,J11h,19.2.0,185
+38.201,NR; Physical layer; General description,J9,19.0.0,129
+38.202,NR; Services provided by the physical layer,J9,19.0.0,349
+38.211,NR; Physical channels and modulation,J9,19.5.0,3427
+38.212,NR; Multiplexing and channel coding,J9,19.4.0,7789
+38.213,NR; Physical layer procedures for control,J9,19.5.0,6882
+38.214,NR; Physical layer procedures for data,J9,19.5.0,6533
+38.215,NR; Physical layer measurements,J9,19.4.0,600
+38.291,NR; Ambient IoT Physical layer,J11j,19.3.0,37
+38.300,NR; NR and NG-RAN Overall Description; Stage-2,J5,19.5.0,852
+38.304,NR; User Equipment (UE) procedures in Idle mode and RRC Inactive state,J5,19.3.0,321
+38.305,NG Radio Access Network (NG-RAN); Stage 2 functional specification of; User Equipment (UE) positioning in NG-RAN,J11j,19.4.0,618
+38.306,NR; User Equipment (UE) radio access capabilities,J5,19.5.0,1481
+38.307,NR; Requirements on User Equipments (UEs); supporting a release-independent frequency band,J11j,19.6.0,3
+38.314,NR; Layer 2 Measurements,J7,19.0.0,49
+38.321,NR; Medium Access Control (MAC) protocol specification,J7,19.5.0,1940
+38.322,NR; Radio Link Control (RLC) protocol specification,J7,19.3.0,200
+38.323,NR; Packet Data Convergence Protocol (PDCP) specification,J7,19.1.0,268
+38.331,NR; Radio Resource Control (RRC); Protocol specification,J5,19.5.0,4100
+38.340,NR; Backhaul Adaptation Protocol (BAP) specification,J7,19.0.0,83
+38.351,NR; Sidelink Relay Adaptation Protocol (SRAP) Specification,J11j,19.1.0,93
+38.355,NR; Sidelink Positioning Protocol (SLPP); Protocol specification,J11j,19.2.0,142
+38.391,NR; Ambient IoT Medium Access Control (MAC) protocol,J11j,19.5.0,91
+38.401,NG-RAN; Architecture description,J6,19.3.0,526
+38.410,NG-RAN; NG general aspects and principles,J6,19.2.0,10
+38.411,NG-RAN; NG layer 1,J6,19.0.0,5
+38.412,NG-RAN; NG signalling transport,J6,19.0.0,19
+38.413,NG-RAN; NG Application Protocol (NGAP),J6,19.4.0,1273
+38.414,NG-RAN; NG data transport,J6,19.0.0,13
+38.415,NG-RAN; PDU Session User Plane Protocol,J6,19.1.0,47
+38.420,NG-RAN; Xn general aspects and principles,J6,19.1.0,5
+38.421,NG-RAN; Xn layer 1,J6,19.0.0,1
+38.422,NG-RAN; Xn signalling transport,J6,19.0.0,19
+38.423,NG-RAN; Xn application protocol (XnAP),J6,19.4.0,1315
+38.424,NG-RAN; Xn data transport,J6,19.0.0,13
+38.425,NG-RAN; NR user plane protocol,J6,19.1.0,65
+38.455,NG-RAN; NR Positioning Protocol A (NRPPa),J11j,19.3.0,162
+38.460,NG-RAN; E1 general aspects and principles,J6,19.0.0,0
+38.461,NG-RAN; E1 layer 1,J6,19.0.0,0
+38.462,NG-RAN; E1 signalling transport,J6,19.0.0,0
+38.463,NG-RAN; E1 Application Protocol (E1AP),J6,19.0.0,0
+38.470,NG-RAN; F1 general aspects and principles,J6,19.2.0,12
+38.471,NG-RAN; F1 layer 1,J6,19.0.0,1
+38.472,NG-RAN; F1 signalling transport,J6,19.0.0,21
+38.473,NG-RAN; F1 application protocol (F1AP),J6,19.4.0,1284
+38.474,NG-RAN; F1 data transport,J6,19.0.0,14
+38.508-1,5GS; User Equipment (UE) conformance specification; Part 1: Common test environment,J11i,19.6.0,0
+38.508-2,5GS; User Equipment (UE) conformance specification; Part 2: Common Implementation Conformance Statement (ICS) proforma (Release 19) The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification.,J11i,19.6.0,0
+38.509,5GS; Special conformance testing functions for User Equipment (UE),J11i,19.1.0,152
+38.521-1,NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 1: Range 1 Standalone,J11i,19.7.0,0
+38.521-2,NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 2: Range 2 Standalone,J11i,19.5.0,1099
+38.521-3,NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 3: Range 1 and Range 2 Interworking operationwith other radios,J11i,19.7.0,0
+38.521-4,NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 4: Performance requirements,J11i,19.3.0,986
+38.521-5,NR; User Equipment (UE) conformance specification; Radio transmission and reception; Part 5: Satellite access Radio Frequency (RF) and performance,J11i,19.4.0,505
+38.522,"NR; User Equipment (UE) conformance specification; Applicability of radio transmission, radio reception and radio resource management test cases",J11i,19.6.0,0
+38.523-1,5GS; User Equipment (UE) conformance specification; Part 1: Protocol,J11i,19.6.0,17534
+38.523-2,5GS; User Equipment (UE) conformance specification; Part 2: Applicability of protocol test cases,J11i,19.7.0,8
+38.523-3,5GS; User Equipment (UE) conformance specification; Part 3: Protocol Test Suites,J11i,19.2.0,591
+38.533,NR; User Equipment (UE) conformance specification; Radio Resource Management (RRM),J11i,19.4.0,16190
+38.551,NR; User Equipment (UE) Multiple Input Multiple Output (MIMO) Over-the-Air (OTA) performance; Conformance testing,J11i,19.2.0,84
+38.561,NR; User Equipment (UE) conformance specification; UE TRP (Total Radiated Power) and TRS (Total Radiated Sensitivity) requirements and test methodologies for FR1 (NR SA and EN-DC),J11i,19.3.0,181

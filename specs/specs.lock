@@ -1,5 +1,275 @@
 [
   {
+    "file": "21111-j00.zip",
+    "sha256": "4379fec81982c3b5bbd1f8affdce862e77fc2ce1990d5ac01b9ce579b24ecda3",
+    "size": 98338,
+    "ts": "21.111",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/21_series/21.111/21111-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "21205-j00.zip",
+    "sha256": "1492b230845fcea784a3f49bc6c7fa8becd79ac9571b02f9a4a6bb6419c92733",
+    "size": 80707,
+    "ts": "21.205",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/21_series/21.205/21205-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22011-j70.zip",
+    "sha256": "0113c4ff649a9e86a19b503ce31fb0a8dd83012cdd933b0f515f5b6aaa1947a6",
+    "size": 166112,
+    "ts": "22.011",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.011/22011-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22016-j00.zip",
+    "sha256": "1c091e06b8c164256192f4d214f5726f91b394410ccddf1d722abdad9af70440",
+    "size": 72238,
+    "ts": "22.016",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.016/22016-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22024-j00.zip",
+    "sha256": "047dd4efd3a8d948a177ba81ee11be22d181531accade448f38733cd6021af6c",
+    "size": 61012,
+    "ts": "22.024",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.024/22024-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22030-j00.zip",
+    "sha256": "975a6fd495cdff3c667eca526e10765a8b34b76cd011682370e774df6276477f",
+    "size": 161843,
+    "ts": "22.030",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.030/22030-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22038-j00.zip",
+    "sha256": "6150e0144a695286293add09cda84b09860b5c37cd27d01426f8e2a9a1ba0293",
+    "size": 89219,
+    "ts": "22.038",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.038/22038-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22071-j00.zip",
+    "sha256": "ec4e48075c98d2599fbb4ad7b2d963ac64dd4839047c5145aa7dd6eedcd184f0",
+    "size": 156060,
+    "ts": "22.071",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.071/22071-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22101-j40.zip",
+    "sha256": "e2f272fa33de736fc888b8303d771089ffbac846f5c31d23035b29c6aa786cd9",
+    "size": 351538,
+    "ts": "22.101",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.101/22101-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22104-j20.zip",
+    "sha256": "7312f39a830449596bb80845d976c7eb521a009dcb9bc1df37544d733de803a9",
+    "size": 1778962,
+    "ts": "22.104",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.104/22104-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22119-j00.zip",
+    "sha256": "15cee0ceb09f09090a3ae8836c70d6152324cdfd7ad0e22eadddc438b555ff9b",
+    "size": 55165,
+    "ts": "22.119",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.119/22119-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22125-j20.zip",
+    "sha256": "8b6dcea53624bdbac62971fc28480fa24df2f9c6fae02fb72b912eccc000d602",
+    "size": 351986,
+    "ts": "22.125",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.125/22125-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22137-j10.zip",
+    "sha256": "67d1940d20aaceb19a39b71d18f0c506da1d2ce97ff5a07477896f267cd3d478",
+    "size": 202852,
+    "ts": "22.137",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.137/22137-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22153-j20.zip",
+    "sha256": "502c4cac3daee7354d1b7251f75b4f0de6ace6a06dd6a9f363df910622e4ca45",
+    "size": 91152,
+    "ts": "22.153",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.153/22153-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22156-j20.zip",
+    "sha256": "f1366fc106592ad401b6ce981088337cc57211d1492c65e507d997af4cb70e24",
+    "size": 425712,
+    "ts": "22.156",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.156/22156-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22173-j00.zip",
+    "sha256": "26f3a9431bc2f7aa4ba243877882ba6c3660b8ab5b08902bd1d387e26484d53d",
+    "size": 198934,
+    "ts": "22.173",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.173/22173-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22179-j30.zip",
+    "sha256": "630198a4abbbae158e64faa15e20c5487d2ee892f012bb2e5f79afb9b58132d6",
+    "size": 1538103,
+    "ts": "22.179",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.179/22179-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22186-j10.zip",
+    "sha256": "e305419dc21bf12cc9425cf048ff845d4d9cb3efce3b8bdf61b2889c77374b4a",
+    "size": 123136,
+    "ts": "22.186",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.186/22186-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22228-j00.zip",
+    "sha256": "c74ad7809472a57d00b66d38ff4896576870d15b6e2a89f14e6f29914ecca5ad",
+    "size": 843118,
+    "ts": "22.228",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.228/22228-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22261-jf0.zip",
+    "sha256": "4c564204e0b21296299f3f3208338ddaf28c9cfde3eb55137d75bd68638aba85",
+    "size": 1606102,
+    "ts": "22.261",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.261/22261-jf0.zip",
+    "version": "19.15.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22262-j00.zip",
+    "sha256": "bae055c34ba8e5e617ae82c52d75a6ef9c89aa1612d322cd6a16a7d24c82c0f0",
+    "size": 107651,
+    "ts": "22.262",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.262/22262-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22263-j00.zip",
+    "sha256": "37634722d65d99bd131ea86a31021e9e174928bcc2ee7ca270439bc04f193f71",
+    "size": 163375,
+    "ts": "22.263",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.263/22263-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22268-j30.zip",
+    "sha256": "baf5a348212c787c15a756846ce96c95a0551cf51bc23d4fb3a3f7a281e14123",
+    "size": 576366,
+    "ts": "22.268",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.268/22268-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22280-j70.zip",
+    "sha256": "f2ddf34ec843a923da78f54a448c39eb2e6f3c834f6c0d9a61ecd27eeb978f7b",
+    "size": 244885,
+    "ts": "22.280",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.280/22280-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22281-j00.zip",
+    "sha256": "e6873c27d74cc6bcf268d478c8475ee807cbd5e99bfd26f67397d489c536ae33",
+    "size": 102968,
+    "ts": "22.281",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.281/22281-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22282-j00.zip",
+    "sha256": "a5df4fe4ade7a4065e91a6b88ec57da97973ed9c12bf3fa66229a9ad0073a0ed",
+    "size": 82814,
+    "ts": "22.282",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.282/22282-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22289-j01.zip",
+    "sha256": "81c5711bb1a8655113e90c83e68bce944fa777f7d96b26ce05167f0e15f5b0a8",
+    "size": 83654,
+    "ts": "22.289",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.289/22289-j01.zip",
+    "version": "19.0.1",
+    "wave": "J11a"
+  },
+  {
+    "file": "22340-j00.zip",
+    "sha256": "44940ad07f7d081729b05de3a39df33af3fb71438063aa6005370a96516fb5ec",
+    "size": 128068,
+    "ts": "22.340",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.340/22340-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22369-j30.zip",
+    "sha256": "1bae8b2a84135d8146c06ae0a45e4278be6261823e4b86af756305ca6c6f03b5",
+    "size": 1347619,
+    "ts": "22.369",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.369/22369-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11a"
+  },
+  {
+    "file": "22468-j00.zip",
+    "sha256": "1584e10857eaa0b5d972c0f3b2a15788d89ae3362d491c1199c952414cba94c1",
+    "size": 80680,
+    "ts": "22.468",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/22_series/22.468/22468-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11a"
+  },
+  {
     "file": "23003-j90.zip",
     "sha256": "404ebb8e3c6e0c05b89acb3bc7b8482840aa2d457f910bd0a8fd58483aa0db26",
     "size": 1064889,
@@ -7,6 +277,312 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.003/23003-j90.zip",
     "version": "19.9.0",
     "wave": "J1"
+  },
+  {
+    "file": "23008-j00.zip",
+    "sha256": "d4cbbcb9a1156099a6d9d7b4753bd705b09aca785e6a704a2abadbeae808e76d",
+    "size": 475165,
+    "ts": "23.008",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.008/23008-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23015-j00.zip",
+    "sha256": "4eef57888171499a6d290bbd9c1d924c0ec7e9347f5ca0dfad66c7c034e86c02",
+    "size": 129443,
+    "ts": "23.015",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.015/23015-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23038-j00.zip",
+    "sha256": "edaa92479edf56ce02df3c097b7ed1bcffeaded1c95001d1f6394de71b06918b",
+    "size": 286764,
+    "ts": "23.038",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.038/23038-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23040-j00.zip",
+    "sha256": "82ac2553e4dd5bc70fddacd3a860678f6399dba701a09e642c9ee1ccc41abdf2",
+    "size": 1479585,
+    "ts": "23.040",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.040/23040-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23041-j40.zip",
+    "sha256": "976c390c62d18c41815ff454896cb083cf9ffb20d6e7cff69ba4aa7bd669f290",
+    "size": 988489,
+    "ts": "23.041",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.041/23041-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23042-j00.zip",
+    "sha256": "0128e9e729a4bdcd1ee06e1e1dba1b774df6b91021022ac6a6a7c367ee16134f",
+    "size": 214188,
+    "ts": "23.042",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.042/23042-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23053-j00.zip",
+    "sha256": "683450dfa7935263e727243dfa27b8b59a0d481d5dd0a9aec25e3d392ccbdb35",
+    "size": 127455,
+    "ts": "23.053",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.053/23053-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23122-j70.zip",
+    "sha256": "bb6b3244416a051a18fd806463ce1d34f21f60d0e3078e44dc85d259d8ebbf24",
+    "size": 905102,
+    "ts": "23.122",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.122/23122-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23142-j00.zip",
+    "sha256": "e469d3787cef8c7d2dbf5953a8e103123f502c3a142221b213d9ed5936155f59",
+    "size": 642309,
+    "ts": "23.142",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.142/23142-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23180-j20.zip",
+    "sha256": "7831232ddcbc03aec6c6398b62c005681d5c3db35e61d2a9c898b6845ddf057e",
+    "size": 1683179,
+    "ts": "23.180",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.180/23180-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23216-j00.zip",
+    "sha256": "69f8e377ce4e6c2091b9f7732c519c790a394651dc2db9ae938e27deac1ad424",
+    "size": 1552974,
+    "ts": "23.216",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.216/23216-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "23218-j00.zip",
+    "sha256": "c4158674e7ba8f1e0647dd6c413760d08cfe5ded859dfcadf569eb50f7396988",
+    "size": 1709355,
+    "ts": "23.218",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.218/23218-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23222-ja0.zip",
+    "sha256": "aff1e59a6d6caae6eb43629b1f049733b8076ac46244370555c33760910631b6",
+    "size": 3800722,
+    "ts": "23.222",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.222/23222-ja0.zip",
+    "version": "19.10.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23228-j90.zip",
+    "sha256": "4142b8e8febee0446e50391af25daf8d8336fff07e8d9a5db6fc6d8725068213",
+    "size": 7553770,
+    "ts": "23.228",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.228/23228-j90.zip",
+    "version": "19.9.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23247-j30.zip",
+    "sha256": "b738dfd08c8c403b5f3b62cf0f4f58a95855bf304708101b5259e9bbdc30ca46",
+    "size": 2462891,
+    "ts": "23.247",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.247/23247-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23256-j50.zip",
+    "sha256": "4dada4da0ac0e46a7edd34e218c3029017c66cfae85319bdba3f219bb9b01835",
+    "size": 2247195,
+    "ts": "23.256",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.256/23256-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23272-j10.zip",
+    "sha256": "efdf5f73152a0cbc6027e647f29ad5818ce4ba96f8b4dc924280c9b994d271c8",
+    "size": 1584785,
+    "ts": "23.272",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.272/23272-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "23273-j70.zip",
+    "sha256": "a760906e246cce13310b5c1e138d455b206b7fe347d44466860857c75586de54",
+    "size": 3224992,
+    "ts": "23.273",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.273/23273-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23287-j10.zip",
+    "sha256": "23ba89514509ebc80d018c6dae6f1f640610546debba0fe2e5315819c1c225f3",
+    "size": 992509,
+    "ts": "23.287",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.287/23287-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23288-j80.zip",
+    "sha256": "01ec6952bb02c2e3498ffab421bf65db310ce665b1c97242c9ec196d5c05007b",
+    "size": 7351774,
+    "ts": "23.288",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.288/23288-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23289-j80.zip",
+    "sha256": "2c99ced369b63b035f6aa1f301b5f0dfa93f8da4779e08c5d689d22f67cd4786",
+    "size": 2277444,
+    "ts": "23.289",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.289/23289-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23304-j60.zip",
+    "sha256": "b029eb04ad290a806a171ac6ebf41295e1760b5ed2c335ceafc61a2ea0853209",
+    "size": 4535059,
+    "ts": "23.304",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.304/23304-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23316-j30.zip",
+    "sha256": "c9b158bd479883c7cdc67c61f266016fbdcf25752650d7d4693e6c16b7f71821",
+    "size": 2424370,
+    "ts": "23.316",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.316/23316-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23369-j50.zip",
+    "sha256": "eb7520bbadcac9785b6c7e4f881d2c1117fa1a98be5856e6ff52b02140d3c09c",
+    "size": 556489,
+    "ts": "23.369",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.369/23369-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23380-j10.zip",
+    "sha256": "de6cc31f4cdddbafb8714e283da1a41e5c364ef6f663d9e0e325341b0a124616",
+    "size": 1910826,
+    "ts": "23.380",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.380/23380-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23392-j40.zip",
+    "sha256": "11b2e74ed57ebb6aea89b31c96def82421e982f9edff4cf5ead5a4c7b22c8309",
+    "size": 597511,
+    "ts": "23.392",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.392/23392-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23401-j60.zip",
+    "sha256": "0588bf704848748ace45dd253b5d308ee2650bb0bfe7ccc094abbbd436c5e659",
+    "size": 5596176,
+    "ts": "23.401",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.401/23401-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "23402-j00.zip",
+    "sha256": "64f04219e8506fc227ac7563ca272cd52e2fafcf2be0ab4bbbc3be8985a2c5bf",
+    "size": 5369584,
+    "ts": "23.402",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.402/23402-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "23433-ja0.zip",
+    "sha256": "0d56a76e57c8e870a289fbe578be0481947641c597ac4f0098027b490be5eb4c",
+    "size": 3946468,
+    "ts": "23.433",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.433/23433-ja0.zip",
+    "version": "19.10.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23434-j80.zip",
+    "sha256": "575928de210be15dc1a825944ed288b65c0a70a7933530130c8aa0b73ce28e05",
+    "size": 6411073,
+    "ts": "23.434",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.434/23434-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23435-j30.zip",
+    "sha256": "f0508c11a80577d084aa51ff96a5b6fe088b7ec721ef4bc4769058686310a6c5",
+    "size": 1682797,
+    "ts": "23.435",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.435/23435-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23436-j50.zip",
+    "sha256": "87d4c21c73d15668e9d6b2bace2250f9ef718270e7cb4f7654f53f000bb0bf66",
+    "size": 1694623,
+    "ts": "23.436",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.436/23436-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23438-j40.zip",
+    "sha256": "958f59acf263d495073b0bbb2e6b7fd3da4d078de14b9a8f0796bfa932b2167f",
+    "size": 223256,
+    "ts": "23.438",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.438/23438-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23482-j60.zip",
+    "sha256": "b264b218bdeb4150fd5fd91428034faa39503c4030735aa81d1e8cd1f4aef8aa",
+    "size": 1594837,
+    "ts": "23.482",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.482/23482-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11b"
   },
   {
     "file": "23501-j90.zip",
@@ -36,6 +612,87 @@
     "wave": "J8"
   },
   {
+    "file": "23527-j50.zip",
+    "sha256": "7b7ea07debfe82e3c3ce663c48173c82c82eb18d95d27a7a2aa7d48f844757f7",
+    "size": 2097825,
+    "ts": "23.527",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.527/23527-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23540-j20.zip",
+    "sha256": "987aa395d09a5f5b89035247b368a6d9aaf828fe0509b53dd712c209f89c0bfd",
+    "size": 1147832,
+    "ts": "23.540",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.540/23540-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23542-j20.zip",
+    "sha256": "0ddca3e8819161b1c5ee0577e38e60a05cb2718c883baade7fffa9d600742f1e",
+    "size": 2008391,
+    "ts": "23.542",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.542/23542-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23548-j50.zip",
+    "sha256": "477bb1d538d8c34abb52603ba55bed2bb4001c63e4b6e02baab214557ccacdca",
+    "size": 1675244,
+    "ts": "23.548",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.548/23548-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23554-j80.zip",
+    "sha256": "fb8e394604407bbc75c6e2b3e02ac87a5e0fa69bfcd4b090c4b538d5b63abac1",
+    "size": 3359337,
+    "ts": "23.554",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.554/23554-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23558-ja0.zip",
+    "sha256": "84a0971ba6001e21a75ab07590b091b8d4493e95d3b4fa903ce0c391c214f1f3",
+    "size": 5861126,
+    "ts": "23.558",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.558/23558-ja0.zip",
+    "version": "19.10.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23586-j00.zip",
+    "sha256": "16aa161c5760e53f963f16ea062c789a10db301d46b3acde8dac0f97cceff20f",
+    "size": 1131063,
+    "ts": "23.586",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.586/23586-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "23632-j20.zip",
+    "sha256": "0feb1fc519c0ab70a3c3b68b43ae9f3351e495b008067bfa4167752ea5b84210",
+    "size": 1339586,
+    "ts": "23.632",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/23_series/23.632/23632-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11b"
+  },
+  {
+    "file": "24002-j00.zip",
+    "sha256": "cc837817a39ed115c423ee92f991c5c7f512292e6c710866154d0561a9739958",
+    "size": 113294,
+    "ts": "24.002",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.002/24002-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
     "file": "24007-j50.zip",
     "sha256": "2d9950fe4c289cbc97bd5a75c81a4f6500794acbff24e13d38f1a4c86ab7ac4b",
     "size": 1674152,
@@ -54,6 +711,186 @@
     "wave": "J4"
   },
   {
+    "file": "24011-j00.zip",
+    "sha256": "0044ff8108d36b3d76ec5372978626b2af705cd76ff2afd0182c24a8a8690a37",
+    "size": 2447877,
+    "ts": "24.011",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.011/24011-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24080-j40.zip",
+    "sha256": "2aeb4c0269ff6d7294fec1b1144a5e49cb4fce494af4aaeb9d6a07ed59b2b36f",
+    "size": 233988,
+    "ts": "24.080",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.080/24080-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24166-j00.zip",
+    "sha256": "70a38473775feb809e3d18a9dab9c20b321f4b16b54d7e037655b8a4fc30a72c",
+    "size": 115224,
+    "ts": "24.166",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.166/24166-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24167-j10.zip",
+    "sha256": "ba77e8a83aa5c5314e8b3ed02d5a83ef3eac03cd6bb72a89e0e4865f1bf9fd8f",
+    "size": 685867,
+    "ts": "24.167",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.167/24167-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24171-j00.zip",
+    "sha256": "ddd58ce47e12bed6a300a11de312512e38d813868cd8c061f2c89a7340cd345e",
+    "size": 209804,
+    "ts": "24.171",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.171/24171-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24173-j00.zip",
+    "sha256": "356d0b5b6d0105da2877fda21269a25d3cca82ccb32681b5b96ecc8403b47a78",
+    "size": 119186,
+    "ts": "24.173",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.173/24173-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24174-j00.zip",
+    "sha256": "ca487197ca976a65227263c053c8737cf785fc8c7926bc39b70b29e25b5e77f8",
+    "size": 345378,
+    "ts": "24.174",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.174/24174-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24175-j00.zip",
+    "sha256": "91df0b75afa47e07fb6fa249c8326ccbf2b026be98a0d3f91deb06f34320026b",
+    "size": 618982,
+    "ts": "24.175",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.175/24175-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24182-j00.zip",
+    "sha256": "dd40528fbc116a7b0f25fb015dbfa2299bcb8582fce56ee6f65637d1f4df01a2",
+    "size": 1548755,
+    "ts": "24.182",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.182/24182-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24183-j00.zip",
+    "sha256": "a1fcae5c06bbbcd90554d3a0fad577cc213bd18059e443a8de76ad131d21b07c",
+    "size": 372937,
+    "ts": "24.183",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.183/24183-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24186-j80.zip",
+    "sha256": "5866e1697350b1fe824fa5a26e940799f327c7a8a23c86ec5167a65cd3b47bdc",
+    "size": 776868,
+    "ts": "24.186",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.186/24186-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24193-j70.zip",
+    "sha256": "2e86eaf8f1669b2db92a14f2c8a12e06988a772c5f5a82c901bad00491018709",
+    "size": 500942,
+    "ts": "24.193",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.193/24193-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24196-j00.zip",
+    "sha256": "df85f1704a6b981e86852d2c0bd3365581fc54e573c4b048156217303c21c9fb",
+    "size": 110806,
+    "ts": "24.196",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.196/24196-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24229-j70.zip",
+    "sha256": "0e773086ade7ab40e2df24f09005a43c250d1220d04f16d8f621f312abb039bd",
+    "size": 1853499,
+    "ts": "24.229",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.229/24229-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24237-j00.zip",
+    "sha256": "b7cbdcc6e2331b513fbd55733e58d13e9e0363aca0bf31ca375532f52667f004",
+    "size": 3453255,
+    "ts": "24.237",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.237/24237-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24238-j00.zip",
+    "sha256": "c7313e33e550758b4d03cf0fb9d4236433e432739368655d6d4fc7dccb66aae5",
+    "size": 187354,
+    "ts": "24.238",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.238/24238-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24239-j00.zip",
+    "sha256": "ea65835a15b20df804546287d841b1c98ee48fb670b6c822e6a0517473733201",
+    "size": 227470,
+    "ts": "24.239",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.239/24239-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24257-j40.zip",
+    "sha256": "1b9b34fa8b89760c083a6566cd698fc3944292f68fb577068b45e3de96d1156f",
+    "size": 142976,
+    "ts": "24.257",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.257/24257-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24275-j00.zip",
+    "sha256": "5908669235cabd5374512a5cff335a64320e4b6ca46dcc1b7cd27e6fe316d14c",
+    "size": 121414,
+    "ts": "24.275",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.275/24275-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24283-j30.zip",
+    "sha256": "79aab89f9aa987afcc31859c4175666e2f78bfd7a10c048abe96e3b9fe6bfef9",
+    "size": 310666,
+    "ts": "24.283",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.283/24283-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
     "file": "24301-j80.zip",
     "sha256": "19fa58220d8e0a1c364bdfcde31eba37f3bdf876e000d194c789b0864cfbc479",
     "size": 2635594,
@@ -61,6 +898,114 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.301/24301-j80.zip",
     "version": "19.8.0",
     "wave": "J4"
+  },
+  {
+    "file": "24302-j00.zip",
+    "sha256": "dd3e6b7db3148238a51d2a6b2407718b9c0f1f379453a9abbbad58c908795078",
+    "size": 677411,
+    "ts": "24.302",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.302/24302-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24305-j00.zip",
+    "sha256": "58983acab8d12870749074bddc8bd477cab897abfacf35365b963ba3c33b3e04",
+    "size": 156411,
+    "ts": "24.305",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.305/24305-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24323-j00.zip",
+    "sha256": "3fe65754b16026d6aed846063040b1e75077b02dc4e99a25163a5348e6bb8a38",
+    "size": 224329,
+    "ts": "24.323",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.323/24323-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24341-j00.zip",
+    "sha256": "4869d124e9c00174c159e068142b3be8804786c19a9dfc035d7a19ce70c0099a",
+    "size": 246632,
+    "ts": "24.341",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.341/24341-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24368-j40.zip",
+    "sha256": "f40b155938f7e7a75e93393053240ad6d86ea7948e64f8d34cf763f7cbbbb402",
+    "size": 339828,
+    "ts": "24.368",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.368/24368-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24369-j30.zip",
+    "sha256": "da7c9edd44a344cf2fa016f08141c519caa3a25db41a19caac6eb196a7a97037",
+    "size": 218874,
+    "ts": "24.369",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.369/24369-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24390-j00.zip",
+    "sha256": "dff0cf9e920f8ec57e08f48886fc2f5049734ed857b182cc17ec0f1d251d53b7",
+    "size": 346645,
+    "ts": "24.390",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.390/24390-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24391-j00.zip",
+    "sha256": "2fb8c2ef0c338a584c108b5cba8972b8dd225d639ae96a2a736aa21310873dfe",
+    "size": 124254,
+    "ts": "24.391",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.391/24391-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24392-j10.zip",
+    "sha256": "953272916cb24705bc3f8b34a220b62282477341ee6daadbd1e4afd0ab422c97",
+    "size": 80356,
+    "ts": "24.392",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.392/24392-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24417-j00.zip",
+    "sha256": "f707488e0db18481979adb92a610d472d7a36d97080ee83fdd58e035da8510cd",
+    "size": 114936,
+    "ts": "24.417",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.417/24417-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24424-j00.zip",
+    "sha256": "49c1dea1808ccebcd5fc1eb9f70e8ab27118aff5c1af90e9d404adc23af9fca9",
+    "size": 141870,
+    "ts": "24.424",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.424/24424-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24486-j00.zip",
+    "sha256": "fdca9769a9901aafa9ea380e900d55a09c119ff56c89552d79c6570f0cb88c9a",
+    "size": 202971,
+    "ts": "24.486",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.486/24486-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
   },
   {
     "file": "24501-j80.zip",
@@ -81,6 +1026,15 @@
     "wave": "J4"
   },
   {
+    "file": "24514-j30.zip",
+    "sha256": "d8717133099d50bdbe4367636cc2a017124e59515728d811bbcc0dbe45c6a0b7",
+    "size": 469308,
+    "ts": "24.514",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.514/24514-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
     "file": "24526-j40.zip",
     "sha256": "1136f3f016379fbbebfdd80b7ad6d3ae0111af54be6ead3610cacb180ffdeaea",
     "size": 266156,
@@ -88,6 +1042,1806 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.526/24526-j40.zip",
     "version": "19.4.0",
     "wave": "J4"
+  },
+  {
+    "file": "24535-j20.zip",
+    "sha256": "c2cf430b314dbd0836980e4c51fdc09eeed36f6823b0f0220da3623738f8f9dc",
+    "size": 99271,
+    "ts": "24.535",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.535/24535-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24538-j40.zip",
+    "sha256": "a504729d99a71f1ffcddf24abc89fc73f7a350b187970a2b055b25157bd49bf7",
+    "size": 332582,
+    "ts": "24.538",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.538/24538-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24539-j30.zip",
+    "sha256": "ec9538c01130bbec75b8fb947c34e480165474d0a2d5140501662f65b47e0e8c",
+    "size": 420308,
+    "ts": "24.539",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.539/24539-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24542-j00.zip",
+    "sha256": "f1ac6c38782967e3a9ffa47aa82b580efe4b84f1046104d8aa1821aa3a80b049",
+    "size": 87056,
+    "ts": "24.542",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.542/24542-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24543-j80.zip",
+    "sha256": "6485581d96747c67f9ab458d507a9f0dd38e7b09333eaf77d46c48180f0f2c63",
+    "size": 699725,
+    "ts": "24.543",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.543/24543-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24544-j10.zip",
+    "sha256": "58a9739e4e6313a1dbbd127f4f7ce922dce2865cb68d854e906b2c4c99a91f40",
+    "size": 184583,
+    "ts": "24.544",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.544/24544-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24545-j40.zip",
+    "sha256": "083b9f9409809995b7b9a835abb031bb5145ea2b01ebbd6ed6cc03d7711e459a",
+    "size": 481767,
+    "ts": "24.545",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.545/24545-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24546-j50.zip",
+    "sha256": "555f66658707056013cdbdd875e9beffccfcc9c71bc17c10687a6259b7f7157b",
+    "size": 336133,
+    "ts": "24.546",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.546/24546-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24547-j00.zip",
+    "sha256": "6f18631feb8ced71be22063ed96250fc8fa9ac751864274fdec206de3f1dab51",
+    "size": 72800,
+    "ts": "24.547",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.547/24547-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24548-j40.zip",
+    "sha256": "8235bb6fc2a4aa52e599ff4f9fde8e474bc6a7837ea3490ddfa9846c07aaa3a4",
+    "size": 408141,
+    "ts": "24.548",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.548/24548-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24549-j20.zip",
+    "sha256": "ee05f0acc258abbd46022a69b3e31f54882f0f5db4e435babca28c2e18b7b86a",
+    "size": 163698,
+    "ts": "24.549",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.549/24549-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24550-j30.zip",
+    "sha256": "0bb904974a540f23963a7dcb802312fd1e5162a2493b76aa5bd0ec88b8b1dc3d",
+    "size": 159390,
+    "ts": "24.550",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.550/24550-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24554-j60.zip",
+    "sha256": "6f09d9c6da5068fcfb7c61cf2bb51fba430bb288c3463721f00f499c7bcbfa66",
+    "size": 2810743,
+    "ts": "24.554",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.554/24554-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24555-j50.zip",
+    "sha256": "a8cc80727315a9abbc65b4c62bb65db5071b860d71e60a964839596f56460a97",
+    "size": 426245,
+    "ts": "24.555",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.555/24555-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24558-j50.zip",
+    "sha256": "871513337bbf0ddbed3870a213cf7eb28e04bd02aa9b2faa6ba39892c56e65ff",
+    "size": 685368,
+    "ts": "24.558",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.558/24558-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24559-j41.zip",
+    "sha256": "582596af347c17c0c2e8558529107d44127cdac1d515524d4cf752153474a686",
+    "size": 215252,
+    "ts": "24.559",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.559/24559-j41.zip",
+    "version": "19.4.1",
+    "wave": "J11c"
+  },
+  {
+    "file": "24560-j20.zip",
+    "sha256": "7dee44eea88334c12f6cf642d3cac9ba399412e2948570d27f1f3a28516fa0af",
+    "size": 479853,
+    "ts": "24.560",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.560/24560-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24571-j50.zip",
+    "sha256": "b0242a3405af0e16d717077dc4de56250c51a1ba43ff392e43b353104af6b177",
+    "size": 693337,
+    "ts": "24.571",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.571/24571-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24572-j60.zip",
+    "sha256": "1b9048518e56058f6e6a3601f197311ab7f5fe33ed007e966bd2ca28d7d35595",
+    "size": 423337,
+    "ts": "24.572",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.572/24572-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24575-j10.zip",
+    "sha256": "6cb18d7af8dfc81af7fd8b84b3791b91c4b9baf50566373a04b43c8bb9269ad3",
+    "size": 153366,
+    "ts": "24.575",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.575/24575-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24577-j30.zip",
+    "sha256": "4d0be71666b28bdb21e6a0de719ff96c10b6c1f6b6f20c899853e2c30469a46b",
+    "size": 502094,
+    "ts": "24.577",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.577/24577-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24578-j00.zip",
+    "sha256": "e150c79a99a407df26716f7000c31d4f09157c8249c0b92024395b04461d7571",
+    "size": 212140,
+    "ts": "24.578",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.578/24578-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24583-j10.zip",
+    "sha256": "b12eb15a2880d698ef2cbafb4a92e2001597cb2bc1b0f9db671411c34c688aa4",
+    "size": 301060,
+    "ts": "24.583",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.583/24583-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24587-j30.zip",
+    "sha256": "7b1119c1aeb955fbb6c0da34b8bd66d0d7f9742a91582389d44ce31c9e9de1cf",
+    "size": 602830,
+    "ts": "24.587",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.587/24587-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24588-j00.zip",
+    "sha256": "0ce56453e3ce7aedb7036ab9a3ae304ab83d153becd67b15df671a8698d30bdd",
+    "size": 204146,
+    "ts": "24.588",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.588/24588-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24604-j00.zip",
+    "sha256": "0c83cd0833d5d41b04fcdc5a365ff45fc41b12b56560a8f4d5c3b4f802fd352e",
+    "size": 406446,
+    "ts": "24.604",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.604/24604-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24605-j00.zip",
+    "sha256": "01c19ee9d08fc572c85683b81ac5005b53bfd3e3e4ce30f0d59b55a38fb0d78e",
+    "size": 309392,
+    "ts": "24.605",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.605/24605-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24606-j00.zip",
+    "sha256": "06088a541a19b617cebf91a2e30e1aa26070d7b4e833f2aa002e79841dc964f6",
+    "size": 127914,
+    "ts": "24.606",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.606/24606-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24607-j10.zip",
+    "sha256": "7139fb9008b8645f410aeacb9664e75ed6ac1205bf841061b8ae70578997b729",
+    "size": 116529,
+    "ts": "24.607",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.607/24607-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24608-j00.zip",
+    "sha256": "57877eb89b864a3ef08765f8bcdbae8c122b91a9bc4e03a8754a99eb3288cf97",
+    "size": 110631,
+    "ts": "24.608",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.608/24608-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24610-j00.zip",
+    "sha256": "e78d4a6ebfd38aae564fee8a4b5f8fd5bafa76b93a3380340bf5c7ee7217a2d4",
+    "size": 261161,
+    "ts": "24.610",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.610/24610-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24611-j00.zip",
+    "sha256": "6c3566691bb9a8715876433c68aa17402d877354bc098e37e8ed311ff87c81b6",
+    "size": 168964,
+    "ts": "24.611",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.611/24611-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24615-j00.zip",
+    "sha256": "a5f4d39b4d41c50bdd6e25c47bb26f65164ebf1b6b2162de948a3485f9eb22a8",
+    "size": 287505,
+    "ts": "24.615",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.615/24615-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24616-j00.zip",
+    "sha256": "c89e2076ea59571df57cc124687d1a83fe828db63ab2e48653bafd9974a2991b",
+    "size": 145751,
+    "ts": "24.616",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.616/24616-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24623-j00.zip",
+    "sha256": "5c5ff6caa89e28c0b47034e1597086b8f8d59167169edbfbdccf2294733253d2",
+    "size": 101445,
+    "ts": "24.623",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.623/24623-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24628-j00.zip",
+    "sha256": "fadef0751e4d6625e712f708925b3ebcc1e468c5216a361a16e4083c04ab3e05",
+    "size": 930123,
+    "ts": "24.628",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.628/24628-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24629-j00.zip",
+    "sha256": "67cd55d5be7e53cd2823578825bd11b704bde02d5ae35b0dd567651862b1f9bb",
+    "size": 458491,
+    "ts": "24.629",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.629/24629-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "24642-j00.zip",
+    "sha256": "cb745ecc923460f6f308721410e103c237fb4c077957395e53607726b58cce54",
+    "size": 455921,
+    "ts": "24.642",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/24_series/24.642/24642-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11c"
+  },
+  {
+    "file": "26071-j00.zip",
+    "sha256": "4e622b135546cddc2632fe38697ab7d1beed15600d419dff9041ff1e138902bc",
+    "size": 241103,
+    "ts": "26.071",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.071/26071-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26073-j00.zip",
+    "sha256": "8e37c063f1aba04bd226d71595b09fa65804329d267b09f347b2eb94459046fa",
+    "size": 961106,
+    "ts": "26.073",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.073/26073-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26074-j00.zip",
+    "sha256": "e4d8771a807023738d7648e374913f0337c1c92e688bd5f4b572d44c5231e881",
+    "size": 53519486,
+    "ts": "26.074",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.074/26074-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26077-j00.zip",
+    "sha256": "7e6b5a9fe321282fcdbb78f485ed3df91fe8c7075f3c0335e32beab88d1dc303",
+    "size": 356121,
+    "ts": "26.077",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.077/26077-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26090-j00.zip",
+    "sha256": "70feedf6edd46ccbc2975d5ecabfee7b7f2f808d561594419940164980bdef1a",
+    "size": 369461,
+    "ts": "26.090",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.090/26090-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26091-j00.zip",
+    "sha256": "c1e584e1bfb78a9a725c8a73143f545d9067f4ce03bec40057b6a9fe234ea82d",
+    "size": 93528,
+    "ts": "26.091",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.091/26091-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26092-j00.zip",
+    "sha256": "fb3aab7e6e71d53e7e4b31c0e1ae219289f8e943788c0481bb5c73b53dc21c97",
+    "size": 100189,
+    "ts": "26.092",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.092/26092-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26093-j00.zip",
+    "sha256": "be346cfc265b410c17511473239800e6acd790eaca82816a2897f3a23ff2479b",
+    "size": 124606,
+    "ts": "26.093",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.093/26093-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26094-j00.zip",
+    "sha256": "f68470dbf3278d6b36878150f6efd56ab2dc55e765c9e4aedd4acd065e7acca2",
+    "size": 150506,
+    "ts": "26.094",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.094/26094-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26101-j00.zip",
+    "sha256": "0477ddf6a64f5af662f7f5399267a65641f8bcaae4ab3b896d358a81afc787f7",
+    "size": 143987,
+    "ts": "26.101",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.101/26101-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26102-j00.zip",
+    "sha256": "f2383b03b3e6220f07e9efc2e633d69c7c5599b771beb73565ca4d401ac5baea",
+    "size": 125263,
+    "ts": "26.102",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.102/26102-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26113-j20.zip",
+    "sha256": "2a587afd0b3a2d40b37397738c57fbea5b78edc2726f918a4fd7846d85a09ef5",
+    "size": 693727,
+    "ts": "26.113",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.113/26113-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26114-j30.zip",
+    "sha256": "bf9ac2b0655e1a6b7035a94055a082d4da346b15001df72f4848f1aab1b23603",
+    "size": 4774330,
+    "ts": "26.114",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.114/26114-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26115-j00.zip",
+    "sha256": "9e197ea511d9bab79e8c463d4881fc5a3b66ea5533c942af9867ec7dd1537e78",
+    "size": 77320,
+    "ts": "26.115",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.115/26115-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26117-j20.zip",
+    "sha256": "e575843fd0f231fbab852b09593ba89403707c501779e225f3038d903b0b49a4",
+    "size": 89332,
+    "ts": "26.117",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.117/26117-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26118-j00.zip",
+    "sha256": "96d152a22d0c46125c0c87cd8f2a4dfd236cde004744d9d2636fb0e802cdfd61",
+    "size": 6263592,
+    "ts": "26.118",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.118/26118-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26119-j10.zip",
+    "sha256": "a3f92ca0f5caf50ca316069225949fc501d2d5a348e3fced40424ba8bf076f59",
+    "size": 712076,
+    "ts": "26.119",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.119/26119-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26130-j00.zip",
+    "sha256": "7f5dd41bdf9539594190b0958b4bff1fb19ce5e9f0664e426ef28404d18a4f8c",
+    "size": 151155,
+    "ts": "26.130",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.130/26130-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26131-j00.zip",
+    "sha256": "8e4661318b6429cec13055c328a71dc2e6a17400d5aa7b2e77dd7465f6f0a9b1",
+    "size": 1350398,
+    "ts": "26.131",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.131/26131-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26132-j00.zip",
+    "sha256": "3a14561df5cef29628f55a1d94a14831647db54e63af5f65136b4ee1b9c4cc34",
+    "size": 3429189,
+    "ts": "26.132",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.132/26132-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26139-j00.zip",
+    "sha256": "a8f729cbfc0c6b6c1c23c365c54581574663a5013230d1722ff30c50ab5cfb9f",
+    "size": 212269,
+    "ts": "26.139",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.139/26139-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26140-j00.zip",
+    "sha256": "bf7cb93ebd535678c4b6d13c1ed14e18a594a8722da9edfb47c3050efa194b4d",
+    "size": 65568,
+    "ts": "26.140",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.140/26140-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26141-j00.zip",
+    "sha256": "e2dead69db5fc24958f2a5b9c0a4f185cea94f0b655930aadf91dff34aee5dd9",
+    "size": 65308,
+    "ts": "26.141",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.141/26141-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26142-j00.zip",
+    "sha256": "0fd51a60eb83f719d4e5a4ce2fef8c1b4a05ed16a911813050875592cc16b03c",
+    "size": 141103,
+    "ts": "26.142",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.142/26142-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26143-j10.zip",
+    "sha256": "7f41a1bb632a23e15cb044b8c6e7541a1da86501528a8ea0561be4540381704d",
+    "size": 366928,
+    "ts": "26.143",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.143/26143-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26150-j00.zip",
+    "sha256": "7893da12e33b7e34f94efa9f31487e1e4c6ecb9983c16c50ba2bec600debb4e9",
+    "size": 466563,
+    "ts": "26.150",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.150/26150-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26171-j00.zip",
+    "sha256": "20d6031faba719af1a0074fb54abe5de49b2307c44b8fc434c1b792093705aff",
+    "size": 115593,
+    "ts": "26.171",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.171/26171-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26173-j00.zip",
+    "sha256": "738251c4fba4aee33f7af856752d3081a3f54b20d1b977c2e04096ce0bb9ce4c",
+    "size": 1465994,
+    "ts": "26.173",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.173/26173-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26174-j00.zip",
+    "sha256": "bb2eb62db39263bdf047b41d4a3693ad3785b559c29e116043a2cb4f082d908d",
+    "size": 63184612,
+    "ts": "26.174",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.174/26174-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26177-j00.zip",
+    "sha256": "e2b670cb627fb7e53be61dab9f6b9b6d394e2502a01808c552966832db29e0b5",
+    "size": 8389071,
+    "ts": "26.177",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.177/26177-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26190-j00.zip",
+    "sha256": "6c97372ae46ef5aa784c948084841283e12f377717440fcba0d7486d58dcd542",
+    "size": 310514,
+    "ts": "26.190",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.190/26190-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26191-j00.zip",
+    "sha256": "6e4628e797932892c9ebf23da44179756939d89e63b2787278c8078e5652ef72",
+    "size": 133950,
+    "ts": "26.191",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.191/26191-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26192-j00.zip",
+    "sha256": "a5e695afa854e1e7f45b47d57eb98e14514cd98c04a5dac9eb4ec6537d68346b",
+    "size": 154467,
+    "ts": "26.192",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.192/26192-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26193-j00.zip",
+    "sha256": "cbe7733f9429a0bd9d1e755e0a8c2cb402b12d290cf92a8177d34e4092c84d66",
+    "size": 115145,
+    "ts": "26.193",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.193/26193-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26194-j00.zip",
+    "sha256": "665203f4e50a36b0e9a52372aab05b133cc47c151d66456d79e514a5c938d711",
+    "size": 155466,
+    "ts": "26.194",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.194/26194-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26201-j00.zip",
+    "sha256": "9f835dd3d2310a0439cf0d5de069293e7c5ab667c0148745327260eee617f5bf",
+    "size": 179790,
+    "ts": "26.201",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.201/26201-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26202-j00.zip",
+    "sha256": "1000eca784da898e61fe0e08b7c27e6a08e6855b7541e1c7a75b4dcf82e4a1f5",
+    "size": 94525,
+    "ts": "26.202",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.202/26202-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26237-j00.zip",
+    "sha256": "5b454b9becb0bfea8c13147c2e7499ca84a869f8a0255d1164ad825a766db18b",
+    "size": 1865395,
+    "ts": "26.237",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.237/26237-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26238-j00.zip",
+    "sha256": "8336e4540549a0cdd8bcd79ef982b33fe6f3c0ca8b31400e1cf2cf82a995ad68",
+    "size": 2170966,
+    "ts": "26.238",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.238/26238-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26243-j00.zip",
+    "sha256": "c7e93844ca94bbeccafae212cca7386240dab628d22722e530737cd1df58f88b",
+    "size": 1783574,
+    "ts": "26.243",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.243/26243-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26244-j10.zip",
+    "sha256": "ecc20202809707a512189e7c240ddeb65af5d6556a8faddd145f4a3941451b08",
+    "size": 185937,
+    "ts": "26.244",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.244/26244-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26245-j00.zip",
+    "sha256": "f10a804dcedbbf5aacf324ab1281b72fe52639a34df3d70af35a9bddec2a40d0",
+    "size": 111357,
+    "ts": "26.245",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.245/26245-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26246-j00.zip",
+    "sha256": "2740ea15ae5abb96c867091182c4ac3f3597e9755052c162a703406b15cbf24c",
+    "size": 95936,
+    "ts": "26.246",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.246/26246-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26250-j10.zip",
+    "sha256": "c7734bd828b1976db5935d1f43e32cf6c4ed1398a3ad4714fe641fccbf84adea",
+    "size": 214643,
+    "ts": "26.250",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.250/26250-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26251-j10.zip",
+    "sha256": "9537dff69518b312e4766292c3e2727a8cb7b72862a17fc1163bd4f3253a1d1b",
+    "size": 7779176,
+    "ts": "26.251",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.251/26251-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26252-j20.zip",
+    "sha256": "460f96b2b1d5c08b73772a624e3f4edf3db312acf03fd1d73db894c896a1d6f9",
+    "size": 260064,
+    "ts": "26.252",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.252/26252-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26253-j30.zip",
+    "sha256": "eec011fa4cf14b059292e2f94762903269955bdcf2a6366a9858804232b2e9ec",
+    "size": 16536441,
+    "ts": "26.253",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.253/26253-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26254-j10.zip",
+    "sha256": "bc1716cacfa291268cf963be53775255c912fcef0e0d3211e8db3ef18db172d1",
+    "size": 122672,
+    "ts": "26.254",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.254/26254-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26255-j00.zip",
+    "sha256": "cd7dfac4d43d0a9bf9ddd5da52b86eae91e20df9e8d56603361931196469e413",
+    "size": 190816,
+    "ts": "26.255",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.255/26255-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26256-j10.zip",
+    "sha256": "d47deea18af04e8219126c12ca8c4762ba060a9ad49391f40731d397ce4ffe4b",
+    "size": 259642,
+    "ts": "26.256",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.256/26256-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26258-j30.zip",
+    "sha256": "79de7e0fbf5cd9059d2e1036ca84181cb3d0b3f44f1e02eff7747e9162569d5c",
+    "size": 178445373,
+    "ts": "26.258",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.258/26258-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26259-j00.zip",
+    "sha256": "16f3dc132667550a1c6ed6c91bd62d33d9beaa40064a8cd7200e1773d1d0e799",
+    "size": 277934,
+    "ts": "26.259",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.259/26259-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26260-j10.zip",
+    "sha256": "0e00003e62b82ea6b0bd0619f8d222981ca71777acd4abb897045496afd52eec",
+    "size": 6557887,
+    "ts": "26.260",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.260/26260-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26261-j10.zip",
+    "sha256": "47a9a6f24f55fa4b289fe77efafce3e429ec5a9468d5d91535f8e97da446fa84",
+    "size": 119387,
+    "ts": "26.261",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.261/26261-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26264-j41.zip",
+    "sha256": "3d484d36480a7bde33478032ebaebd844663f142e02883fa7b06a80db4db21b7",
+    "size": 558255,
+    "ts": "26.264",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.264/26264-j41.zip",
+    "version": "19.4.1",
+    "wave": "J11e"
+  },
+  {
+    "file": "26265-j30.zip",
+    "sha256": "1839e19b5d83809b4e79c75cdaaf5723bf1824ca0e3bf3099fdc170bccea48bc",
+    "size": 376383,
+    "ts": "26.265",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.265/26265-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26281-j00.zip",
+    "sha256": "5a728b3ab6a368635a4f8a65280443d61812fcab3071ed4aa36cfdc59c3737ac",
+    "size": 83378,
+    "ts": "26.281",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.281/26281-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26290-j00.zip",
+    "sha256": "03ff502ccb51adf719cd49bd3380f12f3bb12e908df7a99aebab39bda98f86cc",
+    "size": 588114,
+    "ts": "26.290",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.290/26290-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26304-j00.zip",
+    "sha256": "5bf1749729559ff93191e15d74dab38697ed4a3f1f18923e2491e6daa08076a5",
+    "size": 1377963,
+    "ts": "26.304",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.304/26304-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26307-j00.zip",
+    "sha256": "670708c156e894603b1ffeb36ce0dc7559ca8fefe080ff099459ed438bc3f990",
+    "size": 85461,
+    "ts": "26.307",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.307/26307-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26346-j30.zip",
+    "sha256": "e64c1b55bd92e1258f4de1422b12238e84280fa829bf6626b2d4050e976119d0",
+    "size": 1643988,
+    "ts": "26.346",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.346/26346-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26348-j00.zip",
+    "sha256": "0c19e948e46566a646df3fd97571584dffac2b78f24c26e73da6eef5ee8223b9",
+    "size": 643584,
+    "ts": "26.348",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.348/26348-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26401-j00.zip",
+    "sha256": "ee1e24c352d5ef555bf0b12ebbcfba6c52aae8b64f7a8e97c51e7f6529a3d079",
+    "size": 126812,
+    "ts": "26.401",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.401/26401-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26402-j00.zip",
+    "sha256": "806cd277222a7ae92000496748c79d2485edec9d1a9d6b1ac4b0eb2f42079399",
+    "size": 166851,
+    "ts": "26.402",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.402/26402-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26403-j00.zip",
+    "sha256": "035d44f46267d4e23c6e4349a69bcd3cfd5aa1ee04190b6f0aad5092f42e1a4a",
+    "size": 226894,
+    "ts": "26.403",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.403/26403-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26404-j00.zip",
+    "sha256": "4b03ff8eefca04184830b8357e486374a562dffffbbadb373e46ac3eed9f2336",
+    "size": 236706,
+    "ts": "26.404",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.404/26404-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26405-j00.zip",
+    "sha256": "4a88e9121d00671c9f139873183c884d24ad9a232dda72385c2f8bb5551f55b4",
+    "size": 161794,
+    "ts": "26.405",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.405/26405-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26406-j00.zip",
+    "sha256": "e0b587a690f067a12ee5e9d9e45cf7e25b5ae4c6b57282d75d82e2cecc7c65a3",
+    "size": 32932175,
+    "ts": "26.406",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.406/26406-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26410-j00.zip",
+    "sha256": "d42f9ec371ecaa5069576cc2c58f6ae6c040fbcb19455e089013fc3baaca24b4",
+    "size": 1284634,
+    "ts": "26.410",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.410/26410-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26411-j00.zip",
+    "sha256": "98e159c502ebb1e7fa1f6e04a4861e35ce0d036df66efe8936aca092d3d785b7",
+    "size": 129665,
+    "ts": "26.411",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.411/26411-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26412-j00.zip",
+    "sha256": "66cf8ec4d0f41ce9b9a2d7597a4123c88ca1ac50ed1740b2477877c06de620bb",
+    "size": 230092,
+    "ts": "26.412",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.412/26412-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26430-j00.zip",
+    "sha256": "beceb88279a6c8460d312591393dc8ada1308e8ae55fe04fac4a30a4671ea9d7",
+    "size": 138558,
+    "ts": "26.430",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.430/26430-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26441-j00.zip",
+    "sha256": "04f7af2570462ea3270984cea3e45f103698ba19cd8fa22a992599bbfafeded5",
+    "size": 453393,
+    "ts": "26.441",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.441/26441-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26442-j00.zip",
+    "sha256": "892693cb5c35299e862e7ecf45a8c8b5071cded8049d5fda41ecbd29e044bd85",
+    "size": 4073524,
+    "ts": "26.442",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.442/26442-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26443-j00.zip",
+    "sha256": "0186e1c977927c5c67449b72abeba985eed80772102f7eaa48128119d9a17d27",
+    "size": 3679474,
+    "ts": "26.443",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.443/26443-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26444-j01.zip",
+    "sha256": "e505018d2917bdf6e0aa086af72c8c0c04e52a01f19ef919076e553e0c611dc7",
+    "size": 450314,
+    "ts": "26.444",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.444/26444-j01.zip",
+    "version": "19.0.1",
+    "wave": "J11e"
+  },
+  {
+    "file": "26445-j10.zip",
+    "sha256": "99190199050b239c9566e4adbecdddd0776545af19b1d8df7da9653e0738f800",
+    "size": 12863728,
+    "ts": "26.445",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.445/26445-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26446-j00.zip",
+    "sha256": "11ca564bb6e8a6aae683b92a4ad3a5e2bb8de967995df5f837d27718b799a3e6",
+    "size": 81238,
+    "ts": "26.446",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.446/26446-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26447-j00.zip",
+    "sha256": "efbc9ecce194a7bfcca6d2a5fa0ecd3011239bbd726c34fe2a27d7cbf6c73dbf",
+    "size": 1191087,
+    "ts": "26.447",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.447/26447-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26448-j00.zip",
+    "sha256": "11c4a779239cb188313de753210179c4e96d6b12c0426d1c97b12478f0ee1baa",
+    "size": 584402,
+    "ts": "26.448",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.448/26448-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26449-j00.zip",
+    "sha256": "b5cd754dab9adbd93fd325f3db1078be7dfe041fcade1d6691bba932825d545e",
+    "size": 119459,
+    "ts": "26.449",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.449/26449-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26450-j00.zip",
+    "sha256": "119c4d1ad86519e38f93d1aa9989eb2287a13c962d6751dc4d9bfdf9ab172252",
+    "size": 131487,
+    "ts": "26.450",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.450/26450-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26451-j00.zip",
+    "sha256": "e7629cd5abfeb05ad2be037907f37fc029114540020b20911d306c2df078ec77",
+    "size": 82759,
+    "ts": "26.451",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.451/26451-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26452-j00.zip",
+    "sha256": "94e619df28562d420ad5aeda70f62cecc70543a395f206ec49dad5bb09e75568",
+    "size": 4047628,
+    "ts": "26.452",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.452/26452-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26453-j00.zip",
+    "sha256": "3546d30b2d4e46273e83d4979a1b0695a73c132e1b93cd49932f11c2801a07d7",
+    "size": 89401,
+    "ts": "26.453",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.453/26453-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26454-j00.zip",
+    "sha256": "dccf009b57c19db38788db66ce09fcaeac20745b6bfe57b1d56e147e61396ece",
+    "size": 378550,
+    "ts": "26.454",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.454/26454-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26501-j40.zip",
+    "sha256": "508c5f513f173a9a5ff7b4ed0a0af27636be1d8344b4c4587d928748d837ae4c",
+    "size": 23649305,
+    "ts": "26.501",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.501/26501-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26502-j60.zip",
+    "sha256": "72a15558906e17949a99985d62537157ff098ed22d4e05cb9f66def6cd0f1c04",
+    "size": 4431322,
+    "ts": "26.502",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.502/26502-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26506-j20.zip",
+    "sha256": "f3e25042e141c38920d6c7c6f07d7622145eaf3d0a6ff87ee8ec7d367ec7b98a",
+    "size": 1584509,
+    "ts": "26.506",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.506/26506-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26510-j20.zip",
+    "sha256": "bcd118f78615324c286e1910508c3ae1e3508e5ca1824342279595932f2f0e58",
+    "size": 1806656,
+    "ts": "26.510",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.510/26510-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26511-j00.zip",
+    "sha256": "63451074ff8db780a48abf03eb1edd78fc91ed62c80d3d6386fd864c8012401f",
+    "size": 129827,
+    "ts": "26.511",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.511/26511-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26512-j30.zip",
+    "sha256": "790488e52998713769396835fafb541aacf9174efd54cbef399f7014e956d5b1",
+    "size": 1606514,
+    "ts": "26.512",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.512/26512-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26517-j30.zip",
+    "sha256": "d1d2029ec498d956b8e7f65089eac4a81b2cd9509c38b634cb79fdce94af84a1",
+    "size": 289156,
+    "ts": "26.517",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.517/26517-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26522-j40.zip",
+    "sha256": "4a647cebdeed86116d0ba6c7532658bf9106a2b2da320f3c8d0411b48b9717e9",
+    "size": 562030,
+    "ts": "26.522",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.522/26522-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26531-j00.zip",
+    "sha256": "0cfb493f6da3db4fe105e5ba410e00c1331337832b5904ab8c542a7230b21f39",
+    "size": 1024949,
+    "ts": "26.531",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.531/26531-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26532-j10.zip",
+    "sha256": "af4871fdc0b16629ab8db6f49e9165be8ae304b9b882113c840fa9f385a594dd",
+    "size": 567863,
+    "ts": "26.532",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.532/26532-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26565-j00.zip",
+    "sha256": "20198441f49f08db4d540e85bcb6d394b086798feab6a57e9d00bf66f2ed8861",
+    "size": 926803,
+    "ts": "26.565",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.565/26565-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "26567-j20.zip",
+    "sha256": "61d730414a34a0a19567c652a41f0ff098c376c2bd025c359a31b5a168f868f8",
+    "size": 579184,
+    "ts": "26.567",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/26_series/26.567/26567-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "27007-j60.zip",
+    "sha256": "e17605f58bcb82fb0fbbbe62a6547add4fae8f59bf07a03609086780bed71c84",
+    "size": 1445751,
+    "ts": "27.007",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/27_series/27.007/27007-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11e"
+  },
+  {
+    "file": "28100-j00.zip",
+    "sha256": "aaa3e4e68792ca487aad12082af4548117cc475d1fa09373e000bde2a66f9468",
+    "size": 1101731,
+    "ts": "28.100",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.100/28100-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28104-j30.zip",
+    "sha256": "c7b11d1f008fd47374105dca138288d0106ba8aead880ab09ffee4bf241006d5",
+    "size": 1084583,
+    "ts": "28.104",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.104/28104-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28111-j50.zip",
+    "sha256": "2a7ca2ba5a3ac4e6efac1b6330b21dbde13e6d3680842b0e3fd185360deb8934",
+    "size": 226115,
+    "ts": "28.111",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.111/28111-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28201-j20.zip",
+    "sha256": "7d2dfe04aaa5111e373342ed05587d811f366fe256e01d5e46e006313e2a4cf0",
+    "size": 282462,
+    "ts": "28.201",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.201/28201-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28202-j00.zip",
+    "sha256": "e494991487f331c5157b855520699c5dcb0c86988056c3fc4dbca6ec93a35cfe",
+    "size": 792424,
+    "ts": "28.202",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.202/28202-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28307-j00.zip",
+    "sha256": "a7f20fc4cff9f68d2207f0f41df98945ee9f16e2585b55859692c7d2e6206889",
+    "size": 92203,
+    "ts": "28.307",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.307/28307-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28308-j00.zip",
+    "sha256": "b56a3c721402af8de182af8574b4173449c3122dd58ca383854dc1c175736b49",
+    "size": 164921,
+    "ts": "28.308",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.308/28308-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28309-j00.zip",
+    "sha256": "bb5d93453a82a8f3ae2769d4f620e070e2336b4bfdac2ba0df9c5bf23e50f8ce",
+    "size": 129561,
+    "ts": "28.309",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.309/28309-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28310-j30.zip",
+    "sha256": "68db5d5ce80c6d011d1336af1294bd77f1a8c0e6d05275dd36671edb96912720",
+    "size": 464649,
+    "ts": "28.310",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.310/28310-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28311-j00.zip",
+    "sha256": "fbda7b83c3e4cad036bbcb01e2364cf432194ad4d6e39ea18c70f3a6aa099e7b",
+    "size": 398383,
+    "ts": "28.311",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.311/28311-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28312-j50.zip",
+    "sha256": "277a22d4f69fd0e29e8701bcee1e277cb8f3b8dfcb2c84d43d0e95728e5f6327",
+    "size": 6527474,
+    "ts": "28.312",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.312/28312-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28313-j20.zip",
+    "sha256": "b95c35a7115a829e454e1755f092cc3084d976da5874210d092af820cec80a3a",
+    "size": 1084187,
+    "ts": "28.313",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.313/28313-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28314-j20.zip",
+    "sha256": "1b1991fa6d0bf89cc9a41f50fc4cbc4264fbda8a32c0f44ea1a953f19e0a8297",
+    "size": 213177,
+    "ts": "28.314",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.314/28314-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28315-j00.zip",
+    "sha256": "f7886f86bf98ab560495fa209e45940483b1e2e7e783c68ff8bf5c47ae0d3630",
+    "size": 378701,
+    "ts": "28.315",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.315/28315-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28316-j10.zip",
+    "sha256": "d8dc70e8ffa3e581c6f4c33e13613b2ef367124e5a80cfcde3fdc33abcbc7c22",
+    "size": 119533,
+    "ts": "28.316",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.316/28316-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28317-j10.zip",
+    "sha256": "14a3d6d9f9e71549d4679e3d66f8cf56c12bd1253b4df5b7a1ac5b1f5f31b1f3",
+    "size": 482858,
+    "ts": "28.317",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.317/28317-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28318-j10.zip",
+    "sha256": "e12022f9ef6ca5fd93a580e62bb7db95375b82e771fc852e8855fa1f39f7e455",
+    "size": 1358872,
+    "ts": "28.318",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.318/28318-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28319-j10.zip",
+    "sha256": "72a9264455b0f59de0e1e0f67325a7704ad54edcdd59a1ceaf9ecf2ba152767a",
+    "size": 145560,
+    "ts": "28.319",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.319/28319-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28404-j00.zip",
+    "sha256": "752e33851878bbda6bb73dea47c4ebb456679d2c7502ad33945c4756aa7c531d",
+    "size": 94698,
+    "ts": "28.404",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.404/28404-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28405-j40.zip",
+    "sha256": "85ef49da66c5a9458a75790bd3c83e762a4d77ac8fbd5c055cdd97f6e9c0806c",
+    "size": 663950,
+    "ts": "28.405",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.405/28405-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28406-j00.zip",
+    "sha256": "1af363e958d62eb3650d7875cae8665434cd5b389ffe878dd72ef060a3cb8777",
+    "size": 93033,
+    "ts": "28.406",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.406/28406-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28530-j00.zip",
+    "sha256": "a4ac3c6161752e1335a3fd058d68c87b9712fd123c4a5b74b461c64de4bdc923",
+    "size": 824025,
+    "ts": "28.530",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.530/28530-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28531-j20.zip",
+    "sha256": "42cbdc7f8a50b318cb11508caaa1d94ccdac97defed0ece7a2aedc5be0778bbf",
+    "size": 1254434,
+    "ts": "28.531",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.531/28531-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28532-j40.zip",
+    "sha256": "a28b6e41ba74db6a8c8ceef1653ac9ee4bf277867499e1dbc8c71502c34c7529",
+    "size": 801642,
+    "ts": "28.532",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.532/28532-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28533-j40.zip",
+    "sha256": "3b0eef09b181e1b953c577c1ae6fcc4bdff09b319e0c3a57575916ecc22308fd",
+    "size": 1500551,
+    "ts": "28.533",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.533/28533-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28535-j00.zip",
+    "sha256": "0ca386eeddc76ce9f314ce7935010bae17d8c3add9769df28b5842eec6729843",
+    "size": 596884,
+    "ts": "28.535",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.535/28535-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28536-j20.zip",
+    "sha256": "76338be64d27a57e6cf7dd26e4ca4d35dd2949d8fb1591accadef6c0b97702e3",
+    "size": 302096,
+    "ts": "28.536",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.536/28536-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28537-j50.zip",
+    "sha256": "ece502446a6dcad2bcf9cb4386a95769eb0278cc9fdb7a539cfc0924b8041c5c",
+    "size": 487421,
+    "ts": "28.537",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.537/28537-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28538-j50.zip",
+    "sha256": "5592be9fd6ca264d055aab0ffc2f96715c113d7ccab6eed21df3ee5b204a59db",
+    "size": 1958119,
+    "ts": "28.538",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.538/28538-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28540-j30.zip",
+    "sha256": "98ed6ad0b5c39a1defe75d227d335a99b1480bbec83363fac489a3efe7fcd60e",
+    "size": 126411,
+    "ts": "28.540",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.540/28540-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28541-j80.zip",
+    "sha256": "57dee8a7d5f64a70626a75f54f0b5cb408ce2b13bf54df1134d5694525e83912",
+    "size": 9699018,
+    "ts": "28.541",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.541/28541-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28550-j40.zip",
+    "sha256": "2ec5fc4184f98f8305be05e4cc05d1dc0525a725c07b4229077b4fc9b7da823a",
+    "size": 1219635,
+    "ts": "28.550",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.550/28550-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28552-j90.zip",
+    "sha256": "f85bae823768f6140fd8e6c88a19eb9431d5edc4dd712129fce1c56357de3173",
+    "size": 1363319,
+    "ts": "28.552",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.552/28552-j90.zip",
+    "version": "19.9.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28554-j70.zip",
+    "sha256": "22d0478fe2f12d1a1c787501b1ace2df3641403b4580e5f72e410625b19ba428",
+    "size": 299681,
+    "ts": "28.554",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.554/28554-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28555-j00.zip",
+    "sha256": "d9d22ff811892d3fd52a02b1401ed5e55c5ea9798a7d3e3df0deb95801cdfd20",
+    "size": 108802,
+    "ts": "28.555",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.555/28555-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28556-j00.zip",
+    "sha256": "508ea68225bdb795b0394982c51fdc70ee07e500bbab1cdb3edcf63f3988975a",
+    "size": 258063,
+    "ts": "28.556",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.556/28556-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28557-j00.zip",
+    "sha256": "7e0099271c82c88a1134ed497bbe51f8dbc5348417db3eecb21f64c38dee13bc",
+    "size": 781442,
+    "ts": "28.557",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.557/28557-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28558-j60.zip",
+    "sha256": "6020e9f404064a8167b9e3785dbdbecea8042f2dd61430b143ba79f6d98deaf5",
+    "size": 301432,
+    "ts": "28.558",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.558/28558-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28560-j40.zip",
+    "sha256": "3277815438910d309f852205e245733a1a76dbfe739141a3da032339e02cdbc0",
+    "size": 199694,
+    "ts": "28.560",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.560/28560-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28561-j30.zip",
+    "sha256": "f1e9fdde5f56c2f31b084e83711c7f37e8162d3ed95828c6b20efaa69ffac890",
+    "size": 474586,
+    "ts": "28.561",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.561/28561-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28567-j30.zip",
+    "sha256": "1f442f809f7a07f3d490230a67b85f47468149d0db3f8814b4da059c68b12007",
+    "size": 2508272,
+    "ts": "28.567",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.567/28567-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28572-j30.zip",
+    "sha256": "62f4dbb87a5e3a5c45d830bd7a4a9d18d51f47f5a0126a43575001817ffe1f44",
+    "size": 253079,
+    "ts": "28.572",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.572/28572-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28579-j00.zip",
+    "sha256": "f2b37a979446747d1e9ec367f13bb8712b32aaf353ff4ab397252c3dc596cf84",
+    "size": 329236,
+    "ts": "28.579",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.579/28579-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28621-j00.zip",
+    "sha256": "6753b4c339be834616f7567d56f2f14e752e0ae2aea88bdb52304a3e4f3b973e",
+    "size": 82095,
+    "ts": "28.621",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.621/28621-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28622-j80.zip",
+    "sha256": "4cd44d64ea163535e2efd7111ef322f4580eb4a33f29130c3e033331c6666f89",
+    "size": 1352308,
+    "ts": "28.622",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.622/28622-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "28623-j90.zip",
+    "sha256": "bed31ba31c706fa590d35680e87a52deedf8e391d2d02810b6dce7fd64271c9a",
+    "size": 240456,
+    "ts": "28.623",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/28_series/28.623/28623-j90.zip",
+    "version": "19.9.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "29002-j10.zip",
+    "sha256": "ce8369c9fd6d8e8d5d2a226b89a0d059e02f72b7e8e85fd00b4328edaa262e64",
+    "size": 6379182,
+    "ts": "29.002",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.002/29002-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29010-j10.zip",
+    "sha256": "d8c10a590e825872fbca7c10350673ae5a05441a6c87076e4c8735f4d07ca9c4",
+    "size": 299328,
+    "ts": "29.010",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.010/29010-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29061-j10.zip",
+    "sha256": "cad112654fb022fed817baf09bcd5925f1309a1989ab8126776e5fa734d365f9",
+    "size": 1403657,
+    "ts": "29.061",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.061/29061-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29116-j00.zip",
+    "sha256": "3995eef48e9c2887f58b1639bca03afc74217c08b4a9585b40a9c2704189d669",
+    "size": 299658,
+    "ts": "29.116",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.116/29116-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29122-j80.zip",
+    "sha256": "d89a0feef6d85ee8808d1d9b6bf3331b8c24d277ad76fddb7e4a5950bbb5180f",
+    "size": 1449696,
+    "ts": "29.122",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.122/29122-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29162-j00.zip",
+    "sha256": "f4903945a7f67f83771952f94598cdd3339e0a2ed932c1a5bda7c03459ba79e6",
+    "size": 821029,
+    "ts": "29.162",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.162/29162-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29163-j00.zip",
+    "sha256": "e162f8ae66eed5a203310e2b678ed12a1c1a5a82a7ce3867ab6d371f14579418",
+    "size": 3803917,
+    "ts": "29.163",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.163/29163-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29165-j30.zip",
+    "sha256": "bfe5f94d7b5410a72fb425dc68a55c60b798dd006658df15d74a2107a43fc8b9",
+    "size": 606725,
+    "ts": "29.165",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.165/29165-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29168-j00.zip",
+    "sha256": "3516b3ce83e7f13f19b381d198669b4f8da767039ee6e0225e0c1d394abca6e2",
+    "size": 268619,
+    "ts": "29.168",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.168/29168-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29175-j70.zip",
+    "sha256": "d42d0913caa794a4e711e6d2fe99de36703226ab63112434b583f4294f550f3b",
+    "size": 675438,
+    "ts": "29.175",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.175/29175-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29176-j70.zip",
+    "sha256": "f8b929970ee61c734397473d7218dc746f1b860c078b897802ef34ed785afce8",
+    "size": 310834,
+    "ts": "29.176",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.176/29176-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29212-j10.zip",
+    "sha256": "8969d33958469649716010437505b8da5481d4840014c562cbd6c5b3ac5af221",
+    "size": 845139,
+    "ts": "29.212",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.212/29212-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29213-j30.zip",
+    "sha256": "5d5b65466f09ce6d6bfd59ec26b8eb3004c43edfe197e6b0b3a1c82ec1316723",
+    "size": 5334692,
+    "ts": "29.213",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.213/29213-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29214-j30.zip",
+    "sha256": "4ab2b2103eb883d01d2b794ad51fa4417e4e71b2c841cdda26d3826bbc6fbfa4",
+    "size": 341354,
+    "ts": "29.214",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.214/29214-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29222-j80.zip",
+    "sha256": "13d287c45fbfaa0139f679d89acd6e447efba32b7af9417c6ed8734aafb3a80b",
+    "size": 952864,
+    "ts": "29.222",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.222/29222-j80.zip",
+    "version": "19.8.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29228-j20.zip",
+    "sha256": "1a2a0468e9f669eaaa66fcfcc6ecb96f21fe634be43ea5f0615f4a3c336ee408",
+    "size": 519205,
+    "ts": "29.228",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.228/29228-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29230-j30.zip",
+    "sha256": "735ec5b55d998504a9dc9e47cb75fa519d2db640cba2f0abc2e92b46d181a173",
+    "size": 355407,
+    "ts": "29.230",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.230/29230-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
   },
   {
     "file": "29244-j60.zip",
@@ -99,6 +2853,60 @@
     "wave": "J8"
   },
   {
+    "file": "29255-j30.zip",
+    "sha256": "163ac7f276caf655a67f623c4e1a3b783357e3074ad7e154e602d8ec030d73ea",
+    "size": 244526,
+    "ts": "29.255",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.255/29255-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29256-j40.zip",
+    "sha256": "c367e242a30072cba57c43cb210c7ad30a75bb2d55efeadfe276ad762cf6502b",
+    "size": 241792,
+    "ts": "29.256",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.256/29256-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29257-j70.zip",
+    "sha256": "42960743d67aa1a178e3844473e3a7ad9ff2cbd46177ee00c44c25d7fa9e7a71",
+    "size": 1278384,
+    "ts": "29.257",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.257/29257-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29272-j60.zip",
+    "sha256": "c40fd1834046f87655f4c7c1acd137b0f8f658a91f6cc83a215592ca8326a4b1",
+    "size": 576295,
+    "ts": "29.272",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.272/29272-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29273-j20.zip",
+    "sha256": "9ca4a7c8de3ce7fa82ac5ed6c39088ca69799137944df0d90ba6caf4697b1531",
+    "size": 810586,
+    "ts": "29.273",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.273/29273-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29274-j60.zip",
+    "sha256": "6e9d8e04f80c6454b77562966a099a0d35b4eccf1c1db1b83a151d5555754c88",
+    "size": 1700185,
+    "ts": "29.274",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.274/29274-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11d"
+  },
+  {
     "file": "29281-j20.zip",
     "sha256": "c0bce6b3bfc06f8fa4ef4f787cf506c9097d382b4279671a7979212c4a4fc2b2",
     "size": 233153,
@@ -106,6 +2914,150 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.281/29281-j20.zip",
     "version": "19.2.0",
     "wave": "J8"
+  },
+  {
+    "file": "29292-j00.zip",
+    "sha256": "6702be1f73fd3c5a24f7c8cf1c3077fe845521e45d57aa28a5591e0c9cfc396f",
+    "size": 276027,
+    "ts": "29.292",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.292/29292-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29303-j10.zip",
+    "sha256": "9f6cb7af9b33d2751cced05309a9f2c4d69d89fc6c1e01fd1bde9a23c596b4a0",
+    "size": 285809,
+    "ts": "29.303",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.303/29303-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29309-j10.zip",
+    "sha256": "3dc7d72ea47855b7c8acabc30f7431264c26c1a2bbaf8dc0e72db6b15e931acf",
+    "size": 241178,
+    "ts": "29.309",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.309/29309-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29328-j20.zip",
+    "sha256": "b17a60c3cdb823c49bb303d653abfac23a9075d8342f42b7c9d455cd96f833dc",
+    "size": 835174,
+    "ts": "29.328",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.328/29328-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29329-j10.zip",
+    "sha256": "4ca3f84834a42780785b09a6227b2755392d01bb61fa85c5ed347e2df298fd5c",
+    "size": 162644,
+    "ts": "29.329",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.329/29329-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29330-j00.zip",
+    "sha256": "890227edb6b00746a32f18419a8dcf10e35a059d9ffbe699b31b36ad7a11c672",
+    "size": 163626,
+    "ts": "29.330",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.330/29330-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29338-j30.zip",
+    "sha256": "d996894136580cf53f7451cb24ceffbcaa1c41bc985a078fe18724cc465160e0",
+    "size": 196731,
+    "ts": "29.338",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.338/29338-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29369-j30.zip",
+    "sha256": "9563e99c8bd28c186aee6df71e0a2ba440cdb684fa9f3bc82f69bc5f2c6db9d9",
+    "size": 548461,
+    "ts": "29.369",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.369/29369-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29379-j30.zip",
+    "sha256": "c57e4fc740d69245e63f75c5f39ee99652b143e1901a1c184d295b579381c93f",
+    "size": 361293,
+    "ts": "29.379",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.379/29379-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29380-j00.zip",
+    "sha256": "dd3290bc1b02744cbf258473cbee5e1eb5d1d0e8af0c6a5f7fb419d1710727b3",
+    "size": 899955,
+    "ts": "29.380",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.380/29380-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29392-j30.zip",
+    "sha256": "06ed04b110da5d4d9a5f0ddbf9571bcd36405f8ff3ca1ef684a59b02f2de7e16",
+    "size": 518635,
+    "ts": "29.392",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.392/29392-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29413-j00.zip",
+    "sha256": "bc80716397a05e1dab6a8d6aa1c09d5aa5b3e7f6d9ce1bba95af86ab358b004a",
+    "size": 95664,
+    "ts": "29.413",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.413/29413-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29435-j50.zip",
+    "sha256": "a9354b852f19e1cb07a6b82978c8cab17412646dfbc9aa3e81af73b647c2d104",
+    "size": 2079134,
+    "ts": "29.435",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.435/29435-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29437-j20.zip",
+    "sha256": "aed4ec069a03612671d4f19343a982173bb7e8d729b4dd2cfa09b12f89d157d2",
+    "size": 1153172,
+    "ts": "29.437",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.437/29437-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29482-j21.zip",
+    "sha256": "845ce13f8ef1c63b839b4bc5f493d3d7fae288bac943f3877de6b2b6ce09f554",
+    "size": 1620151,
+    "ts": "29.482",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.482/29482-j21.zip",
+    "version": "19.2.1",
+    "wave": "J11d"
+  },
+  {
+    "file": "29486-j40.zip",
+    "sha256": "a2ddcfe22307d4bda8861998d0197d73b3dcb29d1d07d78f1dd41ffc62719672",
+    "size": 1392444,
+    "ts": "29.486",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.486/29486-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11d"
   },
   {
     "file": "29500-j71.zip",
@@ -324,12 +3276,12 @@
     "wave": "J8"
   },
   {
-    "file": "29525-j70.zip",
-    "sha256": "1632e4ce177405cf8c8b3fa7fb0aa7f6a4df3b71bec136e3660804d44c0301af",
-    "size": 567174,
+    "file": "29525-j80.zip",
+    "sha256": "7b31053eb5522720391d8b0f87db8c9331f00810cb13aa02d5816f5f040549ec",
+    "size": 575264,
     "ts": "29.525",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.525/29525-j70.zip",
-    "version": "19.7.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.525/29525-j80.zip",
+    "version": "19.8.0",
     "wave": "J8"
   },
   {
@@ -342,12 +3294,12 @@
     "wave": "J8"
   },
   {
-    "file": "29530-j20.zip",
-    "sha256": "b21eb3fec28c0831f090ce4560edf04bc3c6944a541ec0112d2c7302bb7cce0e",
-    "size": 852039,
+    "file": "29530-j30.zip",
+    "sha256": "95e9dd6da91f60a1e46a2cba16d2e0640dcf7f726353100bbb90d2f517b50019",
+    "size": 853092,
     "ts": "29.530",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.530/29530-j20.zip",
-    "version": "19.2.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.530/29530-j30.zip",
+    "version": "19.3.0",
     "wave": "J8"
   },
   {
@@ -396,12 +3348,12 @@
     "wave": "J8"
   },
   {
-    "file": "29537-j30.zip",
-    "sha256": "88a058e3be795f481b7a0f006d2fe482a99532b62911e2cef68c6fa26ef1ecd9",
-    "size": 448013,
+    "file": "29537-j40.zip",
+    "sha256": "adae0da760db8e8b5181862313a2c26a7b44707ca7084f933674ef1f6e965185",
+    "size": 436668,
     "ts": "29.537",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.537/29537-j30.zip",
-    "version": "19.3.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.537/29537-j40.zip",
+    "version": "19.4.0",
     "wave": "J8"
   },
   {
@@ -468,12 +3420,12 @@
     "wave": "J8"
   },
   {
-    "file": "29549-j80.zip",
-    "sha256": "3443ae3fc1d46455f9df1a32f14b6bf8686580ab2088f94b136004aa0cfc4189",
-    "size": 2732629,
+    "file": "29549-j90.zip",
+    "sha256": "79b0a0a81c334ab9773cd6354c0b7995b0a7d6b9c1aa18d52a6bc37ffea6872f",
+    "size": 2757945,
     "ts": "29.549",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.549/29549-j80.zip",
-    "version": "19.8.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.549/29549-j90.zip",
+    "version": "19.9.0",
     "wave": "J8"
   },
   {
@@ -549,12 +3501,12 @@
     "wave": "J8"
   },
   {
-    "file": "29558-j70.zip",
-    "sha256": "a2a219d0e5ba471497e81a2de7ca87b62ff51c2988a9fec0104ab31e6b448ae7",
-    "size": 1504973,
+    "file": "29558-j80.zip",
+    "sha256": "a5ad5fd4241a56dbaa92771c6845c4f1d9d44fd301dd5558b5e80ebcce906018",
+    "size": 1491526,
     "ts": "29.558",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.558/29558-j70.zip",
-    "version": "19.7.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.558/29558-j80.zip",
+    "version": "19.8.0",
     "wave": "J8"
   },
   {
@@ -567,12 +3519,12 @@
     "wave": "J8"
   },
   {
-    "file": "29561-j60.zip",
-    "sha256": "b5f4f7ce5522c4c6f88b4659421aa20b29b94258cfae9083576f77f5f7ce4523",
-    "size": 1293292,
+    "file": "29561-j70.zip",
+    "sha256": "488e12274e78a24e090598351fdeb825eed61fbf3a11022a132337f93c26476a",
+    "size": 1297515,
     "ts": "29.561",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.561/29561-j60.zip",
-    "version": "19.6.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.561/29561-j70.zip",
+    "version": "19.7.0",
     "wave": "J8"
   },
   {
@@ -666,30 +3618,30 @@
     "wave": "J8"
   },
   {
-    "file": "29574-j70.zip",
-    "sha256": "a07dc72373cbdd1fb9807774d83d80423c8aabeb2fe97f2afcf5db324f7abcbc",
-    "size": 674607,
+    "file": "29574-j80.zip",
+    "sha256": "72931257a94b88d5cb40c1aea53fcdcc3ffd1f795cbaeb2663ab3abdbead4af9",
+    "size": 676492,
     "ts": "29.574",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.574/29574-j70.zip",
-    "version": "19.7.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.574/29574-j80.zip",
+    "version": "19.8.0",
     "wave": "J8"
   },
   {
-    "file": "29575-j70.zip",
-    "sha256": "c678e48b7ef2b7e42baf459ec17d608b76947c71a86cffe07899e128664afecb",
-    "size": 728625,
+    "file": "29575-j80.zip",
+    "sha256": "468c1d4582f04ba88e2a20b6d66793685e2c3c78fb7689b2b6cf1cfe163d7976",
+    "size": 728257,
     "ts": "29.575",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.575/29575-j70.zip",
-    "version": "19.7.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.575/29575-j80.zip",
+    "version": "19.8.0",
     "wave": "J8"
   },
   {
-    "file": "29576-j70.zip",
-    "sha256": "236269a02fc61c145c8b9878436e9bc5d1f15c0bdab6d76979fc50bd8954c8d2",
-    "size": 461708,
+    "file": "29576-j80.zip",
+    "sha256": "521b01613f899c38e661f6ba3356ba9809d28aec358b218be1ab45eee2018f3c",
+    "size": 465005,
     "ts": "29.576",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.576/29576-j70.zip",
-    "version": "19.7.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.576/29576-j80.zip",
+    "version": "19.8.0",
     "wave": "J8"
   },
   {
@@ -801,6 +3753,483 @@
     "wave": "J8"
   },
   {
+    "file": "29641-j00.zip",
+    "sha256": "a721f1e4823064e08327da79a5ac3dbd9b8f7afb8e119d2a0862cf2da73d91b5",
+    "size": 85685,
+    "ts": "29.641",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.641/29641-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29673-j20.zip",
+    "sha256": "f053f713df21ab7ecc4c4d7dd0fbeb4525d25d180ffc51e4ad1a252b39a334c4",
+    "size": 376794,
+    "ts": "29.673",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.673/29673-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29674-j00.zip",
+    "sha256": "6a95ebb7a9c4ec80c6842d981ecfbe874785c5e32c76fccd5241bdc658ce18ce",
+    "size": 182483,
+    "ts": "29.674",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.674/29674-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "29675-j20.zip",
+    "sha256": "adc8e9e0a1bab1bb979be4459b5d9212de729e56b47732e0e64ee66148da1f96",
+    "size": 236247,
+    "ts": "29.675",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/29_series/29.675/29675-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11d"
+  },
+  {
+    "file": "31101-j00.zip",
+    "sha256": "4744d7048ded16837042377f0698882342d8eee8fad5f797f33bac409cfe2e23",
+    "size": 134772,
+    "ts": "31.101",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.101/31101-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31102-j70.zip",
+    "sha256": "022be98cf5a5487e54918dae5622ce2aa9628340c54f01fee69d629ba938c6d7",
+    "size": 1594597,
+    "ts": "31.102",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.102/31102-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31103-j10.zip",
+    "sha256": "9abc947b316c548e6e8c7a3bef7112e241ef5c855cf29e73a1ebd037ad13aee8",
+    "size": 206137,
+    "ts": "31.103",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.103/31103-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31105-j20.zip",
+    "sha256": "d30dea11ce7544edd6626781129a4b6ba8011aa2b31c139e19b004b607050bbb",
+    "size": 139928,
+    "ts": "31.105",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.105/31105-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31111-j50.zip",
+    "sha256": "47e931251abf3f7e1749c80a9e412b8934ca20eafa182792a1bd3e7cc7f39dfe",
+    "size": 583050,
+    "ts": "31.111",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.111/31111-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31117-j40.zip",
+    "sha256": "4a137c71e16928b9a69e20fa226ddfafc36c0ca55cb9377232dcb9a60d85ab3d",
+    "size": 784004,
+    "ts": "31.117",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.117/31117-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31121-j10.zip",
+    "sha256": "b197f90a775fe6af1123dad5fb0c95dc96ef6dff5da54521cf0ccaf268da5bc3",
+    "size": 2381954,
+    "ts": "31.121",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.121/31121-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31124-j10.zip",
+    "sha256": "ba5e8cacad99c17c40c76e78b52d4d6f3966a005560a5926561a9084e3c2a649",
+    "size": 4417178,
+    "ts": "31.124",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.124/31124-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31127-j10.zip",
+    "sha256": "978fc6d48f7aa438cb5db1bf67d078c77bdae50c955ca0280728a0f304574b68",
+    "size": 2845428,
+    "ts": "31.127",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.127/31127-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "31130-j20.zip",
+    "sha256": "e484a4828ee6a675dbeb51d4410c52b3dc92e7de4b408893bd6726e7f969b700",
+    "size": 458952,
+    "ts": "31.130",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/31_series/31.130/31130-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11g"
+  },
+  {
+    "file": "32130-j20.zip",
+    "sha256": "cc9c19edb0b11a05921d542e42fcaf4af7ab43b4ec96e611db9ed8c15c28f576",
+    "size": 1099857,
+    "ts": "32.130",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.130/32130-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32156-j40.zip",
+    "sha256": "4dd7fdafc2b8f43f64caafab34f4458e670e2e0012202acfb44880ceb777f3a1",
+    "size": 460642,
+    "ts": "32.156",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.156/32156-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32158-j10.zip",
+    "sha256": "c81d916164a0ad8ce05dcc4624b40a01d4d045b660c87844b70fef22f7770bdd",
+    "size": 328242,
+    "ts": "32.158",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.158/32158-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32160-j50.zip",
+    "sha256": "4bffd4100560a79e18f4fdba2087fc0fb75e8e234f6fea440c02cfad45ef753a",
+    "size": 207121,
+    "ts": "32.160",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.160/32160-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32161-j00.zip",
+    "sha256": "f4a04e24fd9c92852c3aa641880fb5f78560116a5335bf5e21cb7e27c2ec7667",
+    "size": 94039,
+    "ts": "32.161",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.161/32161-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32240-j50.zip",
+    "sha256": "8b8084f218fbaaddfe8b7b7d9cb3f24f24521e42798bfbbdc32f7f243519d4cf",
+    "size": 937293,
+    "ts": "32.240",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.240/32240-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32254-j21.zip",
+    "sha256": "e44213ae33f97a9fca4669fc6d7990c63072f7d67e0b8ad981f4f9be85504695",
+    "size": 1344574,
+    "ts": "32.254",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.254/32254-j21.zip",
+    "version": "19.2.1",
+    "wave": "J11f"
+  },
+  {
+    "file": "32255-j70.zip",
+    "sha256": "31c2f42745d37df8a2b1635cd7340c21c931427ebc706689a314988919e7131f",
+    "size": 8543860,
+    "ts": "32.255",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.255/32255-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32256-j50.zip",
+    "sha256": "2e64f1b5e2ef13cd93ee77feed72726e4f16d9822ea3ec63a1120c5b8e04b51a",
+    "size": 2661793,
+    "ts": "32.256",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.256/32256-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32257-j00.zip",
+    "sha256": "926be5b848f6759d50d3453bdb45ed2fa2e1fc6ee35b3b5603484027668431cd",
+    "size": 1478069,
+    "ts": "32.257",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.257/32257-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32260-j30.zip",
+    "sha256": "1a3d0ede6ee2751e192567c67985dd5d65c0a7ceb5c2eb746d80060462393bfe",
+    "size": 3727697,
+    "ts": "32.260",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.260/32260-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32270-j00.zip",
+    "sha256": "7c0c9e6254a874daa9e48a35fd832f3aa3ce54d0bb3b387b97d3bfc88328d22e",
+    "size": 932460,
+    "ts": "32.270",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.270/32270-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32274-j10.zip",
+    "sha256": "f4bae41a9f1c86b2463350ea4384095341702923e271f4bf238f2adb085f6204",
+    "size": 2085609,
+    "ts": "32.274",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.274/32274-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32275-j00.zip",
+    "sha256": "505f6d714b8bb6b46b4de99e270a23246978805992a0802180cb1538480e5278",
+    "size": 1502497,
+    "ts": "32.275",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.275/32275-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32277-j20.zip",
+    "sha256": "7c2a5a159fa58a8dd7c03a780c53c376afd8d84c9daa38c28042f5323f168e80",
+    "size": 4812585,
+    "ts": "32.277",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.277/32277-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32279-j00.zip",
+    "sha256": "e211cd1482cf0899331ebf7cfec1e04e1e84fe08ec2d4c645fad24529bb87747",
+    "size": 737067,
+    "ts": "32.279",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.279/32279-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32281-j00.zip",
+    "sha256": "073a25dfb5ff149bcd4b62866356e33c4303d699b5b3240382175ffcea295422",
+    "size": 1067624,
+    "ts": "32.281",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.281/32281-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32290-j50.zip",
+    "sha256": "8b4c02e450e8872224b4d700c170620bf5faa61090db01497bc77912e50e0db2",
+    "size": 978157,
+    "ts": "32.290",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.290/32290-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32291-j70.zip",
+    "sha256": "6936b7b76ac5a5fb7860e58d7b050e5c8ff2385ff9d96e97692a2b03456f6e4d",
+    "size": 1028400,
+    "ts": "32.291",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.291/32291-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32295-j00.zip",
+    "sha256": "108326cf0fbe78df139e36893eb8eb71787953010f7e11cfda91566ba1ac48ef",
+    "size": 412236,
+    "ts": "32.295",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.295/32295-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32297-j00.zip",
+    "sha256": "438f46e674313f5049396285daac88a5211c4bef4f73bf6a1a3950a3157eb218",
+    "size": 143501,
+    "ts": "32.297",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.297/32297-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32298-j60.zip",
+    "sha256": "6f5553f5a889f8cfb7ec23fbef310d2a6aafc3105d6d73944ba69e61729e5c6f",
+    "size": 448990,
+    "ts": "32.298",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.298/32298-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32299-j00.zip",
+    "sha256": "afabe3636ed612045a13916bc30bc7ceaa63364c2d8098b98d60d5893b09ce02",
+    "size": 1396512,
+    "ts": "32.299",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.299/32299-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32300-j00.zip",
+    "sha256": "62dbcf2fa457c04bf0126e8619c6c3ebabcab1b38dd4e4b24701a3f1aed72e68",
+    "size": 160616,
+    "ts": "32.300",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.300/32300-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32401-j00.zip",
+    "sha256": "d9d0ce70de099f8aec6e4c817f4540f49e5c9a1975211eed8a69a1c0404b49a7",
+    "size": 209629,
+    "ts": "32.401",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.401/32401-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32404-j00.zip",
+    "sha256": "c1417915b3c87dad3ccc53f9f08fc4859abb4471ee9c856df4bdcfc1a96a522c",
+    "size": 172614,
+    "ts": "32.404",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.404/32404-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32421-j40.zip",
+    "sha256": "69cde329bfa265501180c194e8f5e0dc33b1f9a957e65f14b6ebe48599567026",
+    "size": 258584,
+    "ts": "32.421",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.421/32421-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32422-j70.zip",
+    "sha256": "99685f962dd3e5d0dcf78936b7ee3bd8753f4b018ad99894ef86a75e01f0ec1f",
+    "size": 4762897,
+    "ts": "32.422",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.422/32422-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "32423-j60.zip",
+    "sha256": "26a2c0736e0a6ea50456f9728c0bc5f7937e8e5af8a208fa250f7aa6f73fe271",
+    "size": 569828,
+    "ts": "32.423",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/32_series/32.423/32423-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11f"
+  },
+  {
+    "file": "33102-j10.zip",
+    "sha256": "d6002af3c93568596fe17dd354c25533333054ba4100e571986c427310efa3a2",
+    "size": 406446,
+    "ts": "33.102",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.102/33102-j10.zip",
+    "version": "19.1.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33117-j20.zip",
+    "sha256": "aac40636354ea910d7dfca2a6d6af72ea67bc903871e3e620ce8c5ede66a91f1",
+    "size": 308875,
+    "ts": "33.117",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.117/33117-j20.zip",
+    "version": "19.2.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33122-j40.zip",
+    "sha256": "ba5637d24f7b8668f35e20c3722e96c02cfc74d119dd30d2c557e00f0dd174a1",
+    "size": 826955,
+    "ts": "33.122",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.122/33122-j40.zip",
+    "version": "19.4.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33126-j40.zip",
+    "sha256": "e1999503fd2329a773e46a687a8b3296cdc841e56760af07628493d45bd8dfc2",
+    "size": 139654,
+    "ts": "33.126",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.126/33126-j40.zip",
+    "version": "19.4.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33127-j90.zip",
+    "sha256": "3a111bd8cded74d7bccd8afa72c2eca200c7ed64187351b6d5e92860c687c6d7",
+    "size": 4172478,
+    "ts": "33.127",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.127/33127-j90.zip",
+    "version": "19.9.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33128-j90.zip",
+    "sha256": "d4d1fce03a45c5603dbf3bc19a14074a165752158c1d51880adecf8bcc4cab80",
+    "size": 1791642,
+    "ts": "33.128",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.128/33128-j90.zip",
+    "version": "19.9.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33163-j00.zip",
+    "sha256": "385c05ded9db5635c473c29af7e49195660197ece19ae511a3f939cfe123cb7f",
+    "size": 956555,
+    "ts": "33.163",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.163/33163-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33180-j50.zip",
+    "sha256": "420388b51837a1d624cfbf8751dd89c41ad2fa777d797c8d3c4dd7e88593baf1",
+    "size": 3735457,
+    "ts": "33.180",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.180/33180-j50.zip",
+    "version": "19.5.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33185-j00.zip",
+    "sha256": "3f12dc50aaa9c9bf227f67ab922c7cbc1bf69e0dd08154455898b4e2f79d73ed",
+    "size": 88338,
+    "ts": "33.185",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.185/33185-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33210-j30.zip",
+    "sha256": "26c1dd448818affe71810ef1380d62be59048acae8b5d115e8e8f5d590bd8795",
+    "size": 160090,
+    "ts": "33.210",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.210/33210-j30.zip",
+    "version": "19.3.0",
+    "wave": "J3b"
+  },
+  {
     "file": "33220-j10.zip",
     "sha256": "1fec954c9b2e4745f29bc7e32cba50f0d418c307e01e252b8de546caebc518a2",
     "size": 680760,
@@ -808,6 +4237,87 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.220/33220-j10.zip",
     "version": "19.1.0",
     "wave": "J3"
+  },
+  {
+    "file": "33226-j00.zip",
+    "sha256": "d91f7d8c254bf1ac56facf86edaf2f00fdefefc47d09b4178977719700288ea2",
+    "size": 107448,
+    "ts": "33.226",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.226/33226-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33256-j20.zip",
+    "sha256": "19ca60212c103de9a3aec9c6edc7ed846e301c2f56968de7d98b20022619eb0d",
+    "size": 338752,
+    "ts": "33.256",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.256/33256-j20.zip",
+    "version": "19.2.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33310-j50.zip",
+    "sha256": "99471586d7cbc34e62dc65ed68ac091052688b9e65d4e47651b4e0b0615f9e36",
+    "size": 491727,
+    "ts": "33.310",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.310/33310-j50.zip",
+    "version": "19.5.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33326-j00.zip",
+    "sha256": "98510936914960b2b7c3e4167aaf974b3b8e8c32d87fb99d8dab376fbc818586",
+    "size": 88912,
+    "ts": "33.326",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.326/33326-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33328-j40.zip",
+    "sha256": "a2ab7a5cca02e769e4b882c2bbee38925d689995e42cc707d8f0ee78f0c28fae",
+    "size": 944312,
+    "ts": "33.328",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.328/33328-j40.zip",
+    "version": "19.4.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33369-j40.zip",
+    "sha256": "c77ddcc2e67762c75400af73662c48bcc663a83ca677f53ce83a1c359129e939",
+    "size": 167419,
+    "ts": "33.369",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.369/33369-j40.zip",
+    "version": "19.4.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33401-j20.zip",
+    "sha256": "9b573f97272461e0f4ef5c328a02a87ac9418f884e4d38e2847d94b9d785f70c",
+    "size": 1327456,
+    "ts": "33.401",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.401/33401-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "33402-j00.zip",
+    "sha256": "36530ca6a63f122fb763d84bd07e47fa11f85e930732fd0db5621aab72cc19c5",
+    "size": 1092408,
+    "ts": "33.402",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.402/33402-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "33434-j00.zip",
+    "sha256": "0a9566eef38cb41d11ba2eb10fc4275557a077945b5673c7a07ae11a22130c2b",
+    "size": 558629,
+    "ts": "33.434",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.434/33434-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
   },
   {
     "file": "33501-j70.zip",
@@ -819,6 +4329,186 @@
     "wave": "J3"
   },
   {
+    "file": "33503-j30.zip",
+    "sha256": "d731aeb623085006cb1461e84618eecb1b555f1d3999d290d6e514eb1e461da2",
+    "size": 891928,
+    "ts": "33.503",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.503/33503-j30.zip",
+    "version": "19.3.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33511-j30.zip",
+    "sha256": "582240a70e34ff71e170096fe837fbaeb776790b27d8780f3e7554d04726d508",
+    "size": 104955,
+    "ts": "33.511",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.511/33511-j30.zip",
+    "version": "19.3.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33512-j10.zip",
+    "sha256": "27c7bb4a2e585754a5c5178ec92654d4aa242e58a7954d5c6d8e5323d8314ba0",
+    "size": 120365,
+    "ts": "33.512",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.512/33512-j10.zip",
+    "version": "19.1.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33513-j00.zip",
+    "sha256": "d446290e5949ae724baccbda39a4b52b9e84d9462fe0799a69d8979385e50742",
+    "size": 84735,
+    "ts": "33.513",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.513/33513-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33514-j10.zip",
+    "sha256": "60f33771402d25be71bed630af3eda0ea9e4d821db2ab356adcbc0424907f541",
+    "size": 84678,
+    "ts": "33.514",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.514/33514-j10.zip",
+    "version": "19.1.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33515-j00.zip",
+    "sha256": "97958fec9e33621e4a5ac059fb5b77fc013662863367ac9c5f2562deee7c3159",
+    "size": 81480,
+    "ts": "33.515",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.515/33515-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33516-j00.zip",
+    "sha256": "b4742df34b9c8572bd03123e5566d205fc376273f2ba25600d5f525466ffecc4",
+    "size": 89207,
+    "ts": "33.516",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.516/33516-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33517-j00.zip",
+    "sha256": "926b881cf9fec962dd2140287dd69d0ed04f3157440a9dc993f811b957e00001",
+    "size": 90274,
+    "ts": "33.517",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.517/33517-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33518-j00.zip",
+    "sha256": "e5d5f50df4184c15f2553ff1ac1c7a0c972d123b923acffa43657d5ea72b2784",
+    "size": 81403,
+    "ts": "33.518",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.518/33518-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33519-j00.zip",
+    "sha256": "18e779124eba9f2a06a73dc8d8904a14b6d43bde280f0db67f63aa5c68d6e7cf",
+    "size": 89003,
+    "ts": "33.519",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.519/33519-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33520-j00.zip",
+    "sha256": "146bda80baf1217a3fc91adc15ed94dc6bd9a6409e7c2619ef8c3c86afff2447",
+    "size": 83125,
+    "ts": "33.520",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.520/33520-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33521-j00.zip",
+    "sha256": "9e323dc0fe2d3603147490c19b9527222295a96fb9861755976fd9d6e7b25457",
+    "size": 86287,
+    "ts": "33.521",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.521/33521-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33522-j00.zip",
+    "sha256": "cadaa383ae9bc9ece05c4b43d2205ce01629e5355cd45be86385b2208b95318a",
+    "size": 86651,
+    "ts": "33.522",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.522/33522-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33523-j20.zip",
+    "sha256": "090e91a51c16d648a53a36bd19fa333c60834397acc2d7f767cb09074b30e76e",
+    "size": 88169,
+    "ts": "33.523",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.523/33523-j20.zip",
+    "version": "19.2.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33526-j00.zip",
+    "sha256": "2162c9ad4f71b28d6793aa90aeb20d125682dc62a7ad2bb7b326071018cac5df",
+    "size": 69733,
+    "ts": "33.526",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.526/33526-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33527-j00.zip",
+    "sha256": "3eb64f98b846d6a533237f24cb2d3edf919359af5641f12fa6bb5201856ae9fe",
+    "size": 74585,
+    "ts": "33.527",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.527/33527-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33528-j00.zip",
+    "sha256": "88aa5d935d78c341344e2f0de5c5027feb6c5d621088a5bc62da630d1e161f38",
+    "size": 100274,
+    "ts": "33.528",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.528/33528-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33529-j10.zip",
+    "sha256": "80dd117dc951dc02787fa4225473ed05afbdb3971acebb4fab6f1e17188cdd27",
+    "size": 73220,
+    "ts": "33.529",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.529/33529-j10.zip",
+    "version": "19.1.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33530-j00.zip",
+    "sha256": "f976a564bdb73e1087374fb6f1f628c127fce033df82f39aefcf723c1053133d",
+    "size": 58461,
+    "ts": "33.530",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.530/33530-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33533-j00.zip",
+    "sha256": "474b66d3bc1ce8a73f406659d8138940bca3e1d0a381d7d8a071667ce3dbf07b",
+    "size": 153420,
+    "ts": "33.533",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.533/33533-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
     "file": "33535-j00.zip",
     "sha256": "c7c77aa31c15d12868ca4a83ac4d7881e144f6baf2792bb1c094d85010fd3f73",
     "size": 917569,
@@ -826,6 +4516,69 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.535/33535-j00.zip",
     "version": "19.0.0",
     "wave": "J3"
+  },
+  {
+    "file": "33536-j00.zip",
+    "sha256": "9d615f65fed65f029022610f34095395e02d2bf73e7077b4d962c7ffb50f61fa",
+    "size": 319861,
+    "ts": "33.536",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.536/33536-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33537-j00.zip",
+    "sha256": "2c9085685b9d38b55f8c557e744d8bb4472d3c19d196428e4b1245308eb95ca9",
+    "size": 64899,
+    "ts": "33.537",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.537/33537-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33545-j30.zip",
+    "sha256": "33de94b721b9cd976c86eb5db01f8243235c1492aceae251a07556d15f3efd12",
+    "size": 285549,
+    "ts": "33.545",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.545/33545-j30.zip",
+    "version": "19.3.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "33558-j00.zip",
+    "sha256": "df8aff9655a6cf5013cf2e902b09bc2ca6fc7eb24fdfd499bfec5d1dc1b842e5",
+    "size": 434016,
+    "ts": "33.558",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/33_series/33.558/33558-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "34229-2-j60.zip",
+    "sha256": "17ae2e378ed77ae19a9bcd62e6a3d2203b039b09793113d89fdd0a9cb6ee3f3d",
+    "size": 328152,
+    "ts": "34.229-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/34_series/34.229-2/34229-2-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "34229-3-j60.zip",
+    "sha256": "456a2a964bdae643a0c133802b80e254f828b7335532c51d2648d20087fcf430",
+    "size": 7036531,
+    "ts": "34.229-3",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/34_series/34.229-3/34229-3-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "34229-5-j60.zip",
+    "sha256": "1b09b2c9abb11f41b2b5119c6554e5054f5883e9a7e69d6cff11a07c3da2cd01",
+    "size": 1946675,
+    "ts": "34.229-5",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/34_series/34.229-5/34229-5-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
   },
   {
     "file": "35205-j00.zip",
@@ -945,6 +4698,33 @@
     "wave": "J3"
   },
   {
+    "file": "35234-j00.zip",
+    "sha256": "abb989ec74a7fb02c0c05130872bbb8263e593859da356ce1118e870224571f4",
+    "size": 128921,
+    "ts": "35.234",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/35_series/35.234/35234-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "35235-j00.zip",
+    "sha256": "9ffa7523a9b6ca8dfaddc22bd3eacb8103cbbe1616f01cbf9f949d282b2e02cb",
+    "size": 279891,
+    "ts": "35.235",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/35_series/35.235/35235-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
+    "file": "35236-j00.zip",
+    "sha256": "6e5fc20e356aa700fbd4973ccea2cdfdeacfe152f683bc1fa4e5f6e814f9f925",
+    "size": 156930,
+    "ts": "35.236",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/35_series/35.236/35236-j00.zip",
+    "version": "19.0.0",
+    "wave": "J3b"
+  },
+  {
     "file": "35240-j00.zip",
     "sha256": "5e69bc6d0653b3c195f7f3e26ecd703aa4b5eaf53d53b1a4d1c568107e25f5ff",
     "size": 56582,
@@ -1035,6 +4815,357 @@
     "wave": "J3"
   },
   {
+    "file": "36101-j60.zip",
+    "sha256": "068363f0f3c3447103ec108bbd15863269429d2df1883cec6eea68c561daa551",
+    "size": 9488564,
+    "ts": "36.101",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.101/36101-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36102-j50.zip",
+    "sha256": "48cd7d805a7eedc20900b5c2141d13bf5d86f4851818cfe89eace07bd040c79b",
+    "size": 1102916,
+    "ts": "36.102",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.102/36102-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36104-j20.zip",
+    "sha256": "e053f9ea42e4e4ff64244225e4fbbf81c7eddde661d8539f290696628df5d7d5",
+    "size": 2516590,
+    "ts": "36.104",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.104/36104-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36133-j60.zip",
+    "sha256": "134789b539666814c7db3c17c423b480c7c6bb1de5512d0d87e75ce3a0a73c96",
+    "size": 19928192,
+    "ts": "36.133",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.133/36133-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36201-j00.zip",
+    "sha256": "d1e6a5966d5d01f477bbc3f3ddf7434660c85eeeb83251d10fc47a589d1a8571",
+    "size": 157083,
+    "ts": "36.201",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.201/36201-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36211-j30.zip",
+    "sha256": "c1b132375361596e713dc51bfa20afbe4bf4c92bf1992c829a775f59a2ece5a1",
+    "size": 7629041,
+    "ts": "36.211",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.211/36211-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36212-j30.zip",
+    "sha256": "06a40a3b3214d372b0a6008ee1c885cd025ed30aef6399c9ea76a1d4593a1450",
+    "size": 1420921,
+    "ts": "36.212",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.212/36212-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36213-j50.zip",
+    "sha256": "26e1d0cc5e8541052559b5b2c1184084f0dd524e6e5cf3b778df537a3932ed4d",
+    "size": 4541081,
+    "ts": "36.213",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.213/36213-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36214-j00.zip",
+    "sha256": "d40edb171ea3784c1f4be02709b219a20b11c7afc790dbb260bd3669df1f6408",
+    "size": 139391,
+    "ts": "36.214",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.214/36214-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36216-j00.zip",
+    "sha256": "d088936c459f5fbf015e17266e458c9ce06e599b50b5202bece10b0eccdc8837",
+    "size": 146152,
+    "ts": "36.216",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.216/36216-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36300-j20.zip",
+    "sha256": "36c981c8f245fd6870361ec718319f561a0dd77c4f8611ef3cf3eb4c2117a24f",
+    "size": 10068457,
+    "ts": "36.300",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.300/36300-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36302-j10.zip",
+    "sha256": "cf4766dc2dc5dca93d570e2d44765182cfd1d7a36ff6b6be1921763e2c4856bb",
+    "size": 1787331,
+    "ts": "36.302",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.302/36302-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36304-j30.zip",
+    "sha256": "e56a96148a6644a3760e24f8e936bbcabbd922c09e5c9228dfa28ee40008bb85",
+    "size": 370311,
+    "ts": "36.304",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.304/36304-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36305-j00.zip",
+    "sha256": "c7eaa057c81709b1979d782fa69d77058c618e6b262d7909d7a37ae29a62871e",
+    "size": 1866493,
+    "ts": "36.305",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.305/36305-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36306-j40.zip",
+    "sha256": "ccfa53f75daaff55957e94d38b1ed65a191c760588f16baa4b0f7de2bb5ec698",
+    "size": 522697,
+    "ts": "36.306",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.306/36306-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36307-j30.zip",
+    "sha256": "fc0fde44e19cac3992b0ebdcbd5264a9c6262e47245040ec17d4f2f0969c0257",
+    "size": 223415,
+    "ts": "36.307",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.307/36307-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36314-j00.zip",
+    "sha256": "2e69379ac8e316ee0cf4ebc528ea369c94944a3c38ccbfeabea71020722ed383",
+    "size": 202067,
+    "ts": "36.314",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.314/36314-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36321-j30.zip",
+    "sha256": "075a098a1f24e1a93c291cab29c494f3b6535e46a754f1750030f459cb9c5b3c",
+    "size": 2160067,
+    "ts": "36.321",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.321/36321-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36322-j00.zip",
+    "sha256": "02f39b57c91c572549c6b95ed920456e03cc0e71085c53ed30c25197e9327e6f",
+    "size": 1500210,
+    "ts": "36.322",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.322/36322-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36323-j00.zip",
+    "sha256": "23f8d8d1e251feef7c0e87b7f834725aa0e36e3a38babb8381768a28874e6d6d",
+    "size": 991451,
+    "ts": "36.323",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.323/36323-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36331-j50.zip",
+    "sha256": "af995df43e3b211153737e1dc394b9f87efdbc70a54d63f8d954a2679eec802d",
+    "size": 3686901,
+    "ts": "36.331",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.331/36331-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36355-j00.zip",
+    "sha256": "fbc559eca26b083b05c85ec0eec85614e1c28ef81ad821ac570399f13d7d57b1",
+    "size": 181466,
+    "ts": "36.355",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.355/36355-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36401-j00.zip",
+    "sha256": "713ee7c994221ba6b0e145be6b3525a3c6b7f7acdc4e192add9b4d7d6c775b90",
+    "size": 203246,
+    "ts": "36.401",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.401/36401-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36410-j00.zip",
+    "sha256": "2e6cdb82536d5a8500e7e87f05a2df2cba4f8981152dadeee08bb9cb3bdada85",
+    "size": 128837,
+    "ts": "36.410",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.410/36410-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36413-j20.zip",
+    "sha256": "fa32efd47f0bed848add0c0f036615b238e87b8c99ba51e00749e3f27200167d",
+    "size": 1683066,
+    "ts": "36.413",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.413/36413-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36414-j00.zip",
+    "sha256": "7188df793e2d8091715256a020bcddaac0bd663ef754a5c309f0061dc0650bd5",
+    "size": 86249,
+    "ts": "36.414",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.414/36414-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36420-j00.zip",
+    "sha256": "3da890b0093568d869d6f1596392b5263d016dc275387b7fb17a1820c0a56462",
+    "size": 135685,
+    "ts": "36.420",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.420/36420-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36422-j00.zip",
+    "sha256": "dfef56f7eed7c5c3c643c8212a9061e77b838978e9a06b4b4db28fc3cd4b8288",
+    "size": 94106,
+    "ts": "36.422",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.422/36422-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36423-j10.zip",
+    "sha256": "84c66487625748b329a0ba6c5f6fc05ac6f4a9fbd68f707c07ce0ad68427c522",
+    "size": 2497544,
+    "ts": "36.423",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.423/36423-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36424-j00.zip",
+    "sha256": "c870225b772bb8cfb32358207684fed4187e6f5a7ce9e576c3f59f4b81e77419",
+    "size": 88184,
+    "ts": "36.424",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.424/36424-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36425-j00.zip",
+    "sha256": "c0bb6e9dbb96e4d0ddf1bef3993f77d39ad3b4501b786ec37075ba67f501cc0a",
+    "size": 123953,
+    "ts": "36.425",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.425/36425-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "36455-j00.zip",
+    "sha256": "fe91147c089c63121dd925c73786d0b69f1e3b60cc1ce55b55f01cc242f29f49",
+    "size": 484503,
+    "ts": "36.455",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/36_series/36.455/36455-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11k"
+  },
+  {
+    "file": "37104-j40.zip",
+    "sha256": "254ed615569353ac8e01d572edad39fbdf105738c90209cae452f7162d27349a",
+    "size": 528986,
+    "ts": "37.104",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.104/37104-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "37105-j40.zip",
+    "sha256": "6cf606ca921786e9bb9ad940228f715b26871bec24b657ea1696c0a3130510c4",
+    "size": 999714,
+    "ts": "37.105",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.105/37105-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "37113-j10.zip",
+    "sha256": "ec36a0e8dee24039a790a27ff3b7f3ceb94ab0fc55d2d10aa49ef476ff96bc2a",
+    "size": 192652,
+    "ts": "37.113",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.113/37113-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "37141-j40.zip",
+    "sha256": "d4cf535bc1b3514da3d2d070c91f8fbc71bacc855263c7e9b36def799ccc87a5",
+    "size": 951026,
+    "ts": "37.141",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.141/37141-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "37145-1-j40.zip",
+    "sha256": "d5b50850e3f1286a5fa8152da5b033659a1979b520c81e8ca3ee488c6333cdc1",
+    "size": 1326642,
+    "ts": "37.145-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.145-1/37145-1-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "37145-2-j60.zip",
+    "sha256": "0d93e42f9f3015beb3c901aa0006956c0e6f49f99bdcc7200f6cf8965091fbcf",
+    "size": 1675161,
+    "ts": "37.145-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.145-2/37145-2-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "37171-j00.zip",
+    "sha256": "1e61b0ada7e22c584d8e6e2d5bbebb6df0de197fe5cb74c18db59f993056c662",
+    "size": 222258,
+    "ts": "37.171",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.171/37171-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11h"
+  },
+  {
     "file": "37213-j00.zip",
     "sha256": "5ed0b512fc2c548f3b9109b1d2a4b1e5bc32745b166c1157b497c73fbca16992",
     "size": 211127,
@@ -1044,6 +5175,15 @@
     "wave": "J9"
   },
   {
+    "file": "37320-j50.zip",
+    "sha256": "bce0ce9d94978e16ada78dca6d61d755155bd8aa2c9eaceb2c9567ffccabae74",
+    "size": 226320,
+    "ts": "37.320",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.320/37320-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11j"
+  },
+  {
     "file": "37324-j00.zip",
     "sha256": "d466f18d651fa66042cd3465b514abe576a4f643e117a2a4acf510b98ca0889e",
     "size": 410108,
@@ -1051,6 +5191,96 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.324/37324-j00.zip",
     "version": "19.0.0",
     "wave": "J7"
+  },
+  {
+    "file": "37340-j40.zip",
+    "sha256": "076aeb82b2aae604f873b26df4a16a7b8077f296812734b479bb3341e44872c6",
+    "size": 4922945,
+    "ts": "37.340",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.340/37340-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37355-j40.zip",
+    "sha256": "a960a2a9be39fb2ffe9a550a3ed779e0615da609f12bd9b2df669b791b159c41",
+    "size": 1857758,
+    "ts": "37.355",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.355/37355-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37460-j00.zip",
+    "sha256": "b1e7673d2c700ec510c9b8acee4e1be7bd2472c91af031b085da02957921eb41",
+    "size": 128277,
+    "ts": "37.460",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.460/37460-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37461-j00.zip",
+    "sha256": "fd6599f6b63908d2ee619b42e3abd07a55502b6160a579a65e7948903e15a122",
+    "size": 177292,
+    "ts": "37.461",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.461/37461-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37462-j00.zip",
+    "sha256": "17df20b4f2e3903a060e8f9c014abe5f39900b4a8faeaded5ec773532c8f83ff",
+    "size": 111031,
+    "ts": "37.462",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.462/37462-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37466-j00.zip",
+    "sha256": "648d7aed818b5bebb77fd33988abe5bc7fc7b7fbac34d762230684e37e8b7fe8",
+    "size": 186666,
+    "ts": "37.466",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.466/37466-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37470-j00.zip",
+    "sha256": "af3eda4eaf65bd301ccd29e66f031d99d08917796820a37033768f99e00a837d",
+    "size": 112814,
+    "ts": "37.470",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.470/37470-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37471-j00.zip",
+    "sha256": "b0a1a65fb35adab869323967c5ebd763c19196c9087a334b0ff32f3f90f81c92",
+    "size": 80774,
+    "ts": "37.471",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.471/37471-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37472-j00.zip",
+    "sha256": "8856176130751e7c6172be596a5144253fbda3fbc511c6184ae9b998f5dfd60d",
+    "size": 96080,
+    "ts": "37.472",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.472/37472-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "37473-j00.zip",
+    "sha256": "aba196e92f988821c2a8b264eea9fb36e35400a511b2e4c7dbd074471d4cc5a3",
+    "size": 806816,
+    "ts": "37.473",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.473/37473-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11j"
   },
   {
     "file": "37480-j10.zip",
@@ -1087,6 +5317,303 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.483/37483-j40.zip",
     "version": "19.4.0",
     "wave": "J6"
+  },
+  {
+    "file": "37571-1-j20.zip",
+    "sha256": "a9d5016dd90ab8092252f25f3401cc1060617e316dc81de238f82f36339e2d70",
+    "size": 10197421,
+    "ts": "37.571-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.571-1/37571-1-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "37571-2-j20.zip",
+    "sha256": "88ff1eb364e73e69fb955809e3308723afd8a8c24b7f222748e73d9d31499041",
+    "size": 2264938,
+    "ts": "37.571-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.571-2/37571-2-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "37571-3-j10.zip",
+    "sha256": "3b747c5fd651451e615160bf3e39180818408d650d7116357e622ce4bc4268dd",
+    "size": 471545,
+    "ts": "37.571-3",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.571-3/37571-3-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "37571-4-j00.zip",
+    "sha256": "d6c2cb49c0852e6981b93ef2500e65a521b570038dc4f5681a8a77c5a3528fda",
+    "size": 2712123,
+    "ts": "37.571-4",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.571-4/37571-4-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "37571-5-j20.zip",
+    "sha256": "82ede1386d9f4368acf62b1b3aaa54a0493b2d6e454cdaf8079dd8967752e93e",
+    "size": 7181112,
+    "ts": "37.571-5",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.571-5/37571-5-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "37579-5-j10.zip",
+    "sha256": "694ea35e4e5d06061e3799e741351a87d70b4173d1e57f36c9af1871582ab1b6",
+    "size": 3362331,
+    "ts": "37.579-5",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/37_series/37.579-5/37579-5-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38101-1-j70.zip",
+    "sha256": "d52caea300a803effe375f7a50927025f15cea565c7e3478f01819b5a1864e4a",
+    "size": 7937232,
+    "ts": "38.101-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.101-1/38101-1-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38101-2-j50.zip",
+    "sha256": "8000630eb3ba4cb9b25accefd2b179a40a7204d71748054d5f27f07fb40b8696",
+    "size": 3213696,
+    "ts": "38.101-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.101-2/38101-2-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38101-3-j70.zip",
+    "sha256": "0d5221b9ecfd46e65292f0d0681aeac3e000acdd1c87779b8bee7df23d755d8b",
+    "size": 5098040,
+    "ts": "38.101-3",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.101-3/38101-3-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38101-4-j40.zip",
+    "sha256": "9f29f3d9369dbfdc930a50c6f1b4454c38dad1fbc3cdcfdad25909a28df5e85e",
+    "size": 7391527,
+    "ts": "38.101-4",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.101-4/38101-4-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38101-5-j60.zip",
+    "sha256": "3ee84e6b83812b61c79e2d05d6ea56ee2785baffeb1edc9bc37252a0a36cc78e",
+    "size": 1772078,
+    "ts": "38.101-5",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.101-5/38101-5-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38104-j60.zip",
+    "sha256": "ef1c3dd3884ceddaa51d1e5abb58da60d1180cb19c6d350d8a19a7f5338734c6",
+    "size": 3970614,
+    "ts": "38.104",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.104/38104-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38106-j60.zip",
+    "sha256": "0d08f2d44a84cc9ab802281a6d6729e03388ffdb09c0e0460a232cfff92f17a4",
+    "size": 1938356,
+    "ts": "38.106",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.106/38106-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38108-j40.zip",
+    "sha256": "33cfd84769af4085e1347a541088cdafa3bc88fc7e3e28e7905f3641a0d53354",
+    "size": 931365,
+    "ts": "38.108",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.108/38108-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38113-j20.zip",
+    "sha256": "d72361f1a2b50925d8100a203602c69008dec8aa1c12017424d66c0801b8c13b",
+    "size": 240673,
+    "ts": "38.113",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.113/38113-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38114-j00.zip",
+    "sha256": "c0a7c032dd6095e22fb27d8ba9dfb0aef2569f11cccb6db69cfbe087493a9bb8",
+    "size": 245396,
+    "ts": "38.114",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.114/38114-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38115-1-j60.zip",
+    "sha256": "9f2cc50d4c9701de4ff61f9d752816b60a7e3a98174fef00a736a97919bff0f2",
+    "size": 1294834,
+    "ts": "38.115-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.115-1/38115-1-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38115-2-j40.zip",
+    "sha256": "f1a6233406a71e01ddfa84e2288a2458b8252c49e06bc2deeec352a1c91d9605",
+    "size": 2843692,
+    "ts": "38.115-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.115-2/38115-2-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38124-j00.zip",
+    "sha256": "b477b2d86902c18f3792d2d36c58f6e91792b61b0359bccbd8c0ba83e11ae953",
+    "size": 124884,
+    "ts": "38.124",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.124/38124-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38133-j60.zip",
+    "sha256": "a4203e77fe0d44d7375f06a751da64915b36176d3562f22c8684e7fbec8e2e9c",
+    "size": 35334445,
+    "ts": "38.133",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.133/38133-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38141-1-j60.zip",
+    "sha256": "8aef593d1f319c9a34e7d17ecadb54cd22bac765216e8da5536b8b59ecd0bf25",
+    "size": 4567744,
+    "ts": "38.141-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.141-1/38141-1-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38141-2-j60.zip",
+    "sha256": "f2ebd1987778bcfdc39459a6b7bfb4fc976fcbf10c1af0f926aacaa655dd1532",
+    "size": 3691951,
+    "ts": "38.141-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.141-2/38141-2-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38151-j10.zip",
+    "sha256": "82c6d4d50f4e1da7cb7ef37b13ee083f0a1199627cb62d4740d40adee5cf6267",
+    "size": 2118578,
+    "ts": "38.151",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.151/38151-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38161-j30.zip",
+    "sha256": "404980492e6adae5b0f762fe5163e096ea8920c2f11b713ec2c8603cb9df33c9",
+    "size": 5351112,
+    "ts": "38.161",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.161/38161-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38171-j10.zip",
+    "sha256": "14806bb2fe06afed21aeae7fa5c25f7e51ab592300eb7bfc0c0fadff4964d29d",
+    "size": 221965,
+    "ts": "38.171",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.171/38171-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38174-j20.zip",
+    "sha256": "c85f8e87434c84e1cb69955b7b93679bd2e1a255681e7c897be3c309d7780961",
+    "size": 2594025,
+    "ts": "38.174",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.174/38174-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38175-j00.zip",
+    "sha256": "65b87e6e4f800e2722824949857edceb60e2296633c709ac125748f4449349fe",
+    "size": 170844,
+    "ts": "38.175",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.175/38175-j00.zip",
+    "version": "19.0.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38176-1-j20.zip",
+    "sha256": "353f64df7e4384491d7c8476396780760e810282db5b0de777299a595b947996",
+    "size": 1729812,
+    "ts": "38.176-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.176-1/38176-1-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38176-2-j50.zip",
+    "sha256": "563f474aecf5f53bfc44c60ae63813198be8c17619b3b6fca9a79ce2717bc0d7",
+    "size": 2268188,
+    "ts": "38.176-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.176-2/38176-2-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38181-j40.zip",
+    "sha256": "b41098b49acb5aec95b0ef8deab6cc0bdc0093db70597646b67789d883491380",
+    "size": 2222929,
+    "ts": "38.181",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.181/38181-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38191-j40.zip",
+    "sha256": "1aea87a417f87956bfbbcf5a5ad98073496e105352c5ca422c29ef73ff5ab05a",
+    "size": 550937,
+    "ts": "38.191",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.191/38191-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38194-j40.zip",
+    "sha256": "c09389d067386cb19f0528ed15c966da240f90ae317d1101d04bd4a33553ddf4",
+    "size": 1044477,
+    "ts": "38.194",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.194/38194-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11h"
+  },
+  {
+    "file": "38195-j20.zip",
+    "sha256": "241d509412e4294eb6bc8aaa0d6e1e547e419032fd2a004a1b60d5c40040646f",
+    "size": 487649,
+    "ts": "38.195",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.195/38195-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11h"
   },
   {
     "file": "38201-j00.zip",
@@ -1152,6 +5679,15 @@
     "wave": "J9"
   },
   {
+    "file": "38291-j30.zip",
+    "sha256": "70d9ce2afe83794f674f07fce6f3d6911a35a1f9f50dde789d37f6b24eb7ac42",
+    "size": 183075,
+    "ts": "38.291",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.291/38291-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11j"
+  },
+  {
     "file": "38300-j50.zip",
     "sha256": "d94035476b3ef50451acea4db21b8afb390f5b7e54f16dfcba555d50ecd49848",
     "size": 7642596,
@@ -1170,6 +5706,15 @@
     "wave": "J5"
   },
   {
+    "file": "38305-j40.zip",
+    "sha256": "8f45327fbc3da958931444564ff794878a3e6e8a5aa5bc76f0d039ee04af35f2",
+    "size": 3723792,
+    "ts": "38.305",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.305/38305-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11j"
+  },
+  {
     "file": "38306-j50.zip",
     "sha256": "9d3cf13b73eb2f07a631b9743ad3c678d42398c83aca2275406fc2da66182d61",
     "size": 1098737,
@@ -1177,6 +5722,15 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.306/38306-j50.zip",
     "version": "19.5.0",
     "wave": "J5"
+  },
+  {
+    "file": "38307-j60.zip",
+    "sha256": "b3f061640415c6665d1c8742841f852bb07a5d18b8bd0ac23fe8eb6dadb9a06c",
+    "size": 232118,
+    "ts": "38.307",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.307/38307-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11j"
   },
   {
     "file": "38314-j00.zip",
@@ -1215,12 +5769,12 @@
     "wave": "J7"
   },
   {
-    "file": "38331-j40.zip",
-    "sha256": "908f5db632f8a999e078a404791ed739a3a1004f619bf2fc20c1ffd9747718b3",
-    "size": 4561853,
+    "file": "38331-j50.zip",
+    "sha256": "d0ec5d4d06bb0d685ad82e199a4d47bb822a4ccb5b021ea7fed72fa8bd0196fe",
+    "size": 4351101,
     "ts": "38.331",
-    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/38331-j40.zip",
-    "version": "19.4.0",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.331/38331-j50.zip",
+    "version": "19.5.0",
     "wave": "J5"
   },
   {
@@ -1231,6 +5785,33 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.340/38340-j00.zip",
     "version": "19.0.0",
     "wave": "J7"
+  },
+  {
+    "file": "38351-j10.zip",
+    "sha256": "847f79aa90328a9c41dd4e65aa9773b940415a2261634b59660e83031bc39e5f",
+    "size": 405733,
+    "ts": "38.351",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.351/38351-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "38355-j20.zip",
+    "sha256": "1c38e1538540ede0f341fdf8f5dc6ae9063a9534b0030ef920ae177335e87ff2",
+    "size": 452782,
+    "ts": "38.355",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.355/38355-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11j"
+  },
+  {
+    "file": "38391-j50.zip",
+    "sha256": "2a6c9956e7a5b5a6c27b7b81dc70eaca2284874cbbf559bb23d94b0f0194aa6a",
+    "size": 380696,
+    "ts": "38.391",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.391/38391-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11j"
   },
   {
     "file": "38401-j30.zip",
@@ -1350,6 +5931,15 @@
     "wave": "J6"
   },
   {
+    "file": "38455-j30.zip",
+    "sha256": "cb73a2e7a988885ce525626d74a4f6a95cdf804845f76c1ecd1ba6d0cda283a6",
+    "size": 956862,
+    "ts": "38.455",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.455/38455-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11j"
+  },
+  {
     "file": "38460-j00.zip",
     "sha256": "4e92dfbd2480a1a7c38fc7f4d33aad61a7e5e66e19a82937b28f468e7503c0d1",
     "size": 85000,
@@ -1429,5 +6019,140 @@
     "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.474/38474-j00.zip",
     "version": "19.0.0",
     "wave": "J6"
+  },
+  {
+    "file": "38508-1-j60.zip",
+    "sha256": "0625c2dc7bebcbd765e5567f037a065639d34e50f7776846cdb760d472c67b1d",
+    "size": 604570,
+    "ts": "38.508-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.508-1/38508-1-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38508-2-j60.zip",
+    "sha256": "c78045150f928cc1adf056be61c6bc65e59e4511392e37684d425331e417faee",
+    "size": 339276,
+    "ts": "38.508-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.508-2/38508-2-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38509-j10.zip",
+    "sha256": "be4a826a66fbeb205d8aae7e9de2bd26fae73ca71b820df17a34bf1b1cf74861",
+    "size": 1325427,
+    "ts": "38.509",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.509/38509-j10.zip",
+    "version": "19.1.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38521-1-j70.zip",
+    "sha256": "e1263a36bcdd9ba3eed567b6900b1f5803f10ca0743347e2c57468cea33ca970",
+    "size": 675201,
+    "ts": "38.521-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.521-1/38521-1-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38521-2-j50.zip",
+    "sha256": "f217b7de1bb0873e6d106ea2a66ee6968995a163990aa9cceeb91a9706c66fe2",
+    "size": 10642300,
+    "ts": "38.521-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.521-2/38521-2-j50.zip",
+    "version": "19.5.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38521-3-j70.zip",
+    "sha256": "95f37382de9e9805a4123e712b9867fff1fb036d701807896088c2ec25383a3a",
+    "size": 505684,
+    "ts": "38.521-3",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.521-3/38521-3-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38521-4-j30.zip",
+    "sha256": "ea0a4b67e1226e87aaceef5bca7cca77aa906c307f180bc80acfb54f67b5e0c0",
+    "size": 12130485,
+    "ts": "38.521-4",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.521-4/38521-4-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38521-5-j40.zip",
+    "sha256": "c6e0089032b1829a86de9b30d01fc08c703948544fe16d55dbd4307b33ea3359",
+    "size": 2732918,
+    "ts": "38.521-5",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.521-5/38521-5-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38522-j60.zip",
+    "sha256": "585836e5db7c35142d84fb4fe932dff4cc36410ae279f2c4f6234f37cbb2761f",
+    "size": 338825,
+    "ts": "38.522",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.522/38522-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38523-1-j60.zip",
+    "sha256": "f21e8a298f4ac04983f18193f081864fba5f7d97fb84450d122d78232462f481",
+    "size": 29784041,
+    "ts": "38.523-1",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.523-1/38523-1-j60.zip",
+    "version": "19.6.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38523-2-j70.zip",
+    "sha256": "64b212041490ddcd7d6673b17c01eaea675711c3e3abdb018d356e89e6866044",
+    "size": 651275,
+    "ts": "38.523-2",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.523-2/38523-2-j70.zip",
+    "version": "19.7.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38523-3-j20.zip",
+    "sha256": "07166bdb4a2e9fa0b28c8e52e8640beae9da9239f030d37c3f92a37ea6c905fb",
+    "size": 10780723,
+    "ts": "38.523-3",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.523-3/38523-3-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38533-j40.zip",
+    "sha256": "2565987a1d606e24e5c93533032c1230ebf1036fef8533c8a0138b57f4633e48",
+    "size": 31182996,
+    "ts": "38.533",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.533/38533-j40.zip",
+    "version": "19.4.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38551-j20.zip",
+    "sha256": "d389e6a38a5a2b9cf6125926d79531c041501764a91601d0c249ddb6a10a56a7",
+    "size": 2974861,
+    "ts": "38.551",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.551/38551-j20.zip",
+    "version": "19.2.0",
+    "wave": "J11i"
+  },
+  {
+    "file": "38561-j30.zip",
+    "sha256": "cf86794812809b1829a90f6bdaa77ce02fc3cfb2e2b9c613b277f8a464740108",
+    "size": 6099329,
+    "ts": "38.561",
+    "url": "https://www.3gpp.org/ftp/Specs/archive/38_series/38.561/38561-j30.zip",
+    "version": "19.3.0",
+    "wave": "J11i"
   }
 ]

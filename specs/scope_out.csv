@@ -1,0 +1,1000 @@
+ts,official_title,portal_tags,reason
+21.101,Technical Specifications and Technical Reports for a UTRAN-based 3GPP system,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+21.201,Technical Specifications and Technical Reports for an Evolved Packet System (EPS) based 3GPP system,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+21.202,Technical Specifications and Technical Reports relating to the Common IP Multimedia Subsystem (IMS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+21.801,Specification drafting rules,5G+4G,technical report (informative)
+21.900,Technical Specification Group working methods,5G+4G,technical report (informative)
+21.905,Vocabulary for 3GPP Specifications,5G+4G,technical report (informative)
+21.919,Release 19 Description; Summary of Rel-19 Work Items,5G,technical report (informative)
+22.001,Principles of circuit telecommunication services supported; by a Public Land Mobile Network (PLMN),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.002,Circuit Bearer Services (BS) supported by a Public Land Mobile Network (PLMN),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.003,Circuit Teleservices supported by a Public Land Mobile Network (PLMN),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.004,General on supplementary services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.022,Personalisation of Mobile Equipment (ME); Mobile functionality specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.031,3G Security; Fraud Information Gathering System (FIGS); Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.032,Immediate Service Termination (IST); Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.034,High Speed Circuit Switched Data (HSCSD); Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.041,Operator Determined Barring (ODB),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.042,Network Identity and TimeZone (NITZ); Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.053,Tandem Free Operation (TFO); Service Description; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.057,Mobile Execution Environment (MExE); Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.060,General Packet Radio Service (GPRS); Service description; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.066,Support of Mobile Number Portability (MNP); Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.067,enhanced Multi Level Precedence and Pre-emption service (eMLPP); Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.072,Call Deflection (CD) service description; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.076,Noise Suppression for the AMR Codec; Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.078,Customised Applications for Mobile network Enhanced Logic; (CAMEL); Service description; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.079,Support of Optimal Routeing (SOR); Service definition; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.081,Line identification Supplementary Services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.082,Call Forwarding (CF) Supplementary Services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.083,Call Waiting (CW) and Call Holding (HOLD); Supplementary Services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.084,MultiParty (MPTY) supplementary service; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.085,Closed User Group (CUG) supplementary services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.086,Advice of Charge (AoC) supplementary services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.087,User-to-User Signalling (UUS); Service description; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.088,Call Barring (CB) supplementary services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.090,Unstructured Supplementary Service Data (USSD); Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.091,Explicit Call Transfer (ECT) supplementary service; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.093,"Completion of Calls to Busy Subscriber (CCBS); Service description, Stage 1",none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.094,Follow Me Service description; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.096,Name identification supplementary services; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.097,Multiple Subscriber Profile (MSP) Phase 2; Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.105,Services and service capabilities,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.115,Service aspects; Charging and billing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.129,Service aspects; Handover requirements between UTRAN and GERAN; or other radio systems,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.135,Multicall; Service description; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.140,Multimedia Messaging Service (MMS); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.141,Presence Service; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.142,Value Added Services (VAS) for Short Message Service (SMS) requirements,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.146,Multimedia Broadcast/Multicast Service (MBMS); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.174,Push Service; Service aspects; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.182,Customized Alerting Tones (CAT) Requirements; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.183,Customized Ringing Signal (CRS) Requirements; Stage 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.185,Service requirements for V2X services; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.220,Service requirements for Home Node B (HNB) and Home eNode B (HeNB),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+22.226,Global Text Telephony (GTT); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.233,Transparent end-to-end packet-switched streaming service; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.240,Service requirements for 3GPP Generic User Profile (GUP); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.242,Digital Rights Management (DRM); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.243,Speech recognition framework for automated voice services; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.246,Multimedia Broadcast/Multicast Service (MBMS) user services; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.250,IP Multimedia Subsystem (IMS) group management; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.259,Service requirements for Personal Network Management (PNM); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.278,Service requirements for the Evolved Packet System (EPS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.279,Combined Circuit Switched (CS) and IP Multimedia Subsystem (IMS) sessions; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.346,Isolated Evolved Universal Terrestrial Radio Access Network (E-UTRAN) operation for public safety; Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.368,Service requirements for Machine-Type Communications (MTC); Stage 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.519,Business Communication Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+22.837,Feasibility Study on Integrated Sensing and Communication,5G,technical report (informative)
+22.840,Study on Ambient power-enabled Internet of Things,5G,technical report (informative)
+22.841,"Study on Upper layer traffic steer, switch and split over dual 3GPP access",5G,technical report (informative)
+22.843,Study on Uncrewed Aerial Vehicle (UAV) Phase 3,5G,technical report (informative)
+22.848,Study on Interconnect of SNPN,5G,technical report (informative)
+22.850,Study on 3GPP AI/ML Consistency Alignment,5G+4G,technical report (informative)
+22.851,Feasibility Study on Network Sharing Aspect,5G,technical report (informative)
+22.856,Feasibility Study on Localized Mobile Metaverse Services,5G,technical report (informative)
+22.865,Study on satellite access Phase 3,5G,technical report (informative)
+22.876,Study on AI/ML Model Transfer Phase 2,5G,technical report (informative)
+22.877,Study on Roaming Value-Added Services,5G,technical report (informative)
+22.882,Study on Energy Efficiency as a service criteria,5G,technical report (informative)
+22.890,Study on Supporting of Railway Smart Station Services; Stage 1,5G,technical report (informative)
+22.903,Study on Videotelephony teleservice,4G,technical report (informative)
+22.904,Study on user centric identifiers and authentication,5G,technical report (informative)
+22.906,Study on IMS based peer-to-peer; content distribution services,4G,technical report (informative)
+22.908,Study on Paging Permission with Access Control (PPAC),4G,technical report (informative)
+22.912,Study into network selection requirements for non-3GPP Access,4G,technical report (informative)
+22.916,Study on Network of Service Robots with Ambient Intelligence,5G,technical report (informative)
+22.926,Guidelines for Extraterritorial 5G Systems; Stage 1,5G,technical report (informative)
+22.936,Multi-system terminals,4G,technical report (informative)
+22.940,IP Multimedia Subsystem (IMS) messaging,4G,technical report (informative)
+22.942,Study on Value Added Services (VAS) for Short Message Service (SMS),4G,technical report (informative)
+22.944,Report on service requirements for UE functionality split,4G,technical report (informative)
+22.947,Study on Personal Broadcast Service (PBS),none,technical report (informative)
+22.948,Study of requirements of IP-Multimedia Subsystem (IMS) convergent multimedia conferencing,4G,technical report (informative)
+22.949,Study on a generalized privacy capability,4G,technical report (informative)
+22.950,Priority Service feasibility study,4G,technical report (informative)
+22.951,Service aspects and requirements for network sharing,4G,technical report (informative)
+22.952,Priority service guide,4G,technical report (informative)
+22.953,Multimedia Priority Service feasibility study,4G,technical report (informative)
+22.967,Transferring of emergency call data,4G,technical report (informative)
+22.968,Study for requirements for a Public Warning System (PWS) service,4G,technical report (informative)
+22.973,IMS Multimedia Telephony service; and supplementary services,4G,technical report (informative)
+22.977,Feasibility study for speech-enabled services,4G,technical report (informative)
+22.978,All-IP Network (AIPN) feasibility study,4G,technical report (informative)
+22.979,Feasibility study on combined Circuit Switched (CS) calls and IP Multimedia Subsystem (IMS) sessions,4G,technical report (informative)
+22.980,Network composition feasibility study,4G,technical report (informative)
+22.982,Study of Customised Alerting Tone (CAT) requirements,4G,technical report (informative)
+22.983,Services alignment and migration,4G,technical report (informative)
+22.985,Service requirements for the User Data Convergence (UDC),none,technical report (informative)
+22.986,Study on Service Specific Access Control,none,technical report (informative)
+22.987,Study of haptic services requirements,4G,technical report (informative)
+22.988,Study on alternatives to E.164 for Machine-Type Communications (MTC),4G,technical report (informative)
+22.989,Study on Future Railway Mobile Communication System; Stage 1,4G,technical report (informative)
+22.990,Study on Off-Network for Rail; Stage 1,5G,technical report (informative)
+23.002,Network architecture,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.007,Restoration procedures,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.009,Handover procedures,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.011,Technical realization of Supplementary Services,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.012,Location management procedures,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.014,Support of Dual Tone Multi-Frequency (DTMF) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.016,Subscriber data management; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.018,Basic call handling; Technical realization,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.031,3G Security; Fraud Information Gathering System (FIGS); Technical realization; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.032,Universal Geographical Area Description (GAD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.034,High Speed Circuit Switched Data (HSCSD); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.035,Immediate Service Termination (IST); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.057,Mobile Execution Environment (MExE); Functional description; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.060,General Packet Radio Service (GPRS); Service description; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.066,Support of Mobile Number Portability (MNP); Technical realization; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.067,enhanced Multi-Level Precedence and; Pre-emption service (eMLPP); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.072,Call Deflection (CD) supplementary service; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.078,Customised Applications for Mobile network Enhanced Logic (CAMEL) Phase 4; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.079,Support of Optimal Routeing (SOR); Technical realization,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.081,Line identification supplementary services; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.082,Call Forwarding (CF) supplementary services; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.083,Call Waiting (CW) and Call Hold (HOLD)supplementary services; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.084,Multi Party (MPTY) supplementary service; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.085,Closed User Group (CUG) supplementary service; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.086,Advice of Charge (AoC) supplementary services; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.087,User-to-User Signalling (UUS) supplementary service; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.088,Call Barring (CB) Supplementary Services; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.090,Unstructured Supplementary Service Data (USSD); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.091,Explicit Call Transfer (ECT) supplementary service; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.093,Technical realization of; Completion of Calls to Busy Subscriber (CCBS); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.094,Follow-Me (FM); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.096,Name identification supplementary services; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.097,Multiple Subscriber Profile (MSP) (Phase 2); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.101,General Universal Mobile Telecommunications System (UMTS) architecture,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.107,Quality of Service (QoS) concept and architecture,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.108,"Mobile radio interface layer 3 specification,; Core network protocols; Stage 2",none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.110,Universal Mobile Telecommunications System (UMTS); access stratum; Services and functions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.116,Super-Charger technical realization; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.119,Gateway Location Register (GLR); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.135,Multicall supplementary service; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.139,3GPP system - fixed; broadband access network interworking; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.141,Presence Service; Architecture and functional description,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.146,Technical realization of facsimile group 3; non-transparent,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.153,Out of band transcoder control; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.161,Network-Based IP Flow Mobility (NBIFOM); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.167,IP Multimedia Subsystem (IMS) emergency sessions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.172,Technical realization of Circuit Switched (CS); multimedia service; UDI/RDI fallback and service modification; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.202,Circuit switched data bearer services,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.203,Policy and charging control architecture,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.204,Support of Short Message Service (SMS) over generic 3GPP Internet Protocol (IP) access; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.205,Bearer-independent circuit-switched core network; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.207,End-to-end Quality of Service (QoS) concept and architecture,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.214,Architecture enhancements for control and; user plane separation of EPC nodes; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.221,Architectural requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.226,Global Text Telephony (GTT); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.231,SIP-I based circuit-switched core network; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.236,Intra-domain connection of Radio Access Network (RAN); nodes to multiple Core Network (CN) nodes,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.237,IP Multimedia Subsystem (IMS) Service Continuity; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.240,3GPP Generic User Profile (GUP); Architecture (Stage 2),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.246,Multimedia Broadcast/Multicast Service (MBMS); Architecture and functional description,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.251,Network Sharing; Architecture and functional description,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.255,Application layer support for Uncrewed Aerial System (UAS); Functional architecture and information flows,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.259,Personal Network Management (PNM); Procedures and Information Flows; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.261,IP flow mobility; and seamless Wireless Local Area Network (WLAN) offload; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.271,Functional stage 2 description of Location Services (LCS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.278,Customised Applications for Mobile network Enhanced Logic; (CAMEL) Phase 4; Stage 2; IM CN Interworking,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.279,Combining Circuit Switched (CS) and IP Multimedia Subsystem (IMS) services; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.280,Common functional architecture to support; mission critical services; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.281,Functional architecture and information flows to support; Mission Critical Video (MCVideo); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.282,Functional architecture and information flows to support Mission Critical Data (MCData); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.283,Mission Critical Communication Interworking; with Land Mobile Radio Systems; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.284,Local Call Local Switch (LCLS); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.285,Architecture enhancements for V2X services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.286,Application layer support for; Vehicle-to-Everything (V2X) services; Functional architecture and information flows,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.292,IP Multimedia Subsystem (IMS) centralized services; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.303,Proximity-based services (ProSe); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.333,Multimedia Resource Function Controller (MRFC) - Multimedia Resource Function Processor (MRFP) Mp interface: Procedures Descriptions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.334,IP Multimedia Subsystem (IMS) Application Level Gateway (IMS-ALG) - IMS Access Gateway (IMS-AGW) interface:; Procedures descriptions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.335,User Data Convergence (UDC); Technical realization and information flows; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.379,Functional architecture and information flows to support; Mission Critical Push To Talk (MCPTT); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.437,Service Enabler Architecture Layer for Verticals (SEAL); Spatial map and Spatial anchors,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+23.468,Group Communication System Enablers for LTE (GCSE_LTE); Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.479,UE MBMS APIs for Mission Critical Services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.682,Architecture enhancements to facilitate communications; with packet data networks and applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+23.700-01,Study on application enablement for satellite access enabled 5G services,5G,technical report (informative)
+23.700-03,Study on system enhancement for Proximity based Services (ProSe) in the 5G System (5GS); Phase 3,5G,technical report (informative)
+23.700-06,Study on architecture enhancements for vehicle-mounted relays - Phase 2,5G,technical report (informative)
+23.700-09,Study on Mission critical services support in the Isolated Operation for Public Safety (IOPS) mode of operations,5G,technical report (informative)
+23.700-13,Study on Architecture support of Ambient power-enabled Internet of Things,5G,technical report (informative)
+23.700-21,Study on Application enablement architecture for mobile metaverse services,5G,technical report (informative)
+23.700-22,Study on CAPIF Phase 3,5G,technical report (informative)
+23.700-23,Study on Application enabler for XR Services,5G,technical report (informative)
+23.700-29,Study on integration of satellite components in the 5G architecture; Phase 3,5G,technical report (informative)
+23.700-32,Study on User Identities and Authentication Architecture,5G,technical report (informative)
+23.700-45,Study on System aspects of 5G NR Femto,5G,technical report (informative)
+23.700-49,Study on Enhancement of support for Edge Computing in 5G Core network; Phase 3,5G,technical report (informative)
+23.700-54,Study on Multi-Access (DualSteer and ATSSS_Ph4),5G,technical report (informative)
+23.700-59,"Study on architecture enhancements of UAS, UAV and UAM; Phase 3",5G,technical report (informative)
+23.700-63,Study on UPF enhancement for Exposure and SBA; Phase 2,5G,technical report (informative)
+23.700-66,Study on Energy Efficiency and Energy Saving,5G,technical report (informative)
+23.700-70,Study on architecture enhancement for Extended Reality and Media service (XRM); Phase 2,5G,technical report (informative)
+23.700-72,Study on enhanced application layer support for location services,5G,technical report (informative)
+23.700-75,Study on Multimedia Priority Service (MPS) for IMS Messaging and SMS services,5G,technical report (informative)
+23.700-77,Study on system architecture for next generation real time communication services; Phase 2,5G,technical report (informative)
+23.700-82,Study on application layer support for AI/ML services,5G,technical report (informative)
+23.700-84,Study on Core Network Enhanced Support for Artificial Intelligence (AI)/Machine Learning (ML),5G,technical report (informative)
+23.700-92,Study on Service aspects for supporting the eMMTel service,5G,technical report (informative)
+23.903,Redial solution for voice-video switching,4G,technical report (informative)
+23.919,Direct tunnel deployment guideline,4G,technical report (informative)
+23.924,Feasibility study on Non-Access Stratum (NAS); node selection function; above Base Station Controller (BSC) /; Radio Network Controller (RNC),none,technical report (informative)
+23.946,Guidelines for CAPIF Usage,5G+4G,technical report (informative)
+23.958,Edge Application Standards in 3GPP and Alignment with External Organizations,5G+4G,technical report (informative)
+23.973,"User data interworking, coexistence and migration",5G+4G,technical report (informative)
+23.975,IPv6 Migration Guidelines,4G,technical report (informative)
+23.976,Push architecture,4G,technical report (informative)
+23.977,Bandwidth And Resource Savings (BARS) and speech enhancements for Circuit Switched (CS) networks,none,technical report (informative)
+23.979,3GPP enablers for Open Mobile Alliance (OMA); Push-to-talk over Cellular (PoC) services; Stage 2,4G,technical report (informative)
+23.981,Interworking aspects and migration scenarios for IPv4-based IP Multimedia Subsystem (IMS) implementations,4G,technical report (informative)
+24.010,Mobile radio interface layer 3; Supplementary services specification; General aspects,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.022,Radio Link Protocol (RLP); for circuit switched bearer and teleservices,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.030,Location Services (LCS); Supplementary service operations; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.067,enhanced Multi-Level Precedence and Pre-emption service (eMLPP); Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.072,Call Deflection (CD) supplementary service; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.081,Line Identification supplementary services; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.082,Call Forwarding (CF) supplementary services; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.083,Call Waiting (CW) and Call Hold (HOLD); Supplementary services; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.084,Multi Party (MPTY) supplementary service; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.085,Closed User Group (CUG) supplementary service; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.086,Advice of Charge (AoC) supplementary services; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.087,User-to-User Signalling (UUS) Supplementary Service; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.088,Call Barring (CB) supplementary service; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.090,Unstructured Supplementary Service Data (USSD); Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.091,Explicit Call Transfer (ECT) supplementary service; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.093,Completion of Calls to Busy Subscriber (CCBS); Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.096,Name identification supplementary services; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+24.103,Telepresence using the IP Multimedia (IM) Core Network (CN) Subsystem (IMS); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.105,Application specific Congestion control for Data Communication (ACDC) Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.109,Bootstrapping interface (Ub) and; network application function interface (Ua); Protocol details,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.116,Stage 3 aspects of system architecture enhancements for TV services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.117,TV service configuration Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.135,Multicall supplementary service; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.139,3GPP system - fixed broadband access network interworking; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.141,Presence service using the IP Multimedia (IM); Core Network (CN) subsystem; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.147,Conferencing using the IP Multimedia (IM); Core Network (CN) subsystem; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.161,Network-Based IP Flow Mobility (NBIFOM); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.216,Communication Continuity Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.244,Wireless LAN control plane protocol for trusted WLAN access to EPC; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.247,Messaging service using the IP Multimedia (IM) Core Network (CN) subsystem; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.250,Protocol for Reliable Data Service; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.259,Personal Network Management (PNM); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.279,Combining Circuit Switched (CS) and IP Multimedia Subsystem (IMS) services; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.281,Mission Critical Video (MCVideo) signalling control; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.282,Mission Critical Data (MCData) signalling control; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.285,Allowed Closed Subscriber Group (CSG) list; Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.286,IP Multimedia (IM) Core Network (CN) subsystem; Centralized Services (ICS); Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.292,IP Multimedia (IM) Core Network (CN) subsystem; Centralized Services (ICS); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.294,IP Multimedia Subsystem (IMS) Centralized Services (ICS) protocol via I1 interface,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.303,Mobility management based on Dual-Stack Mobile IPv6; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.304,Mobility management based on Mobile IPv4; User Equipment (UE) - Foreign Agent interface; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.312,Access Network Discovery and Selection Function (ANDSF) Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.315,IP Multimedia Subsystem (IMS) Operator Determined Barring (ODB); Stage 3: protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.322,Tunnelling of IP Multimedia Subsystem (IMS) services over restrictive access networks; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.333,Proximity-services (ProSe) Management Objects (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.334,Proximity-services (ProSe) User Equipment (UE) to ProSe function protocol aspects; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.337,IP Multimedia (IM) Core Network (CN) subsystem; IP Multimedia Subsystem (IMS) inter-UE transfer; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.371,Web Real-Time Communications (WebRTC) access to theIP Multimedia (IM) Core Network (CN) subsystem (IMS); Stage 3; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.379,Mission Critical Push To Talk (MCPTT) call control; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.380,Mission Critical Push To Talk (MCPTT) media plane control; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.385,V2X services Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.386,User Equipment (UE) to V2X control function; protocol aspects; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.481,Mission Critical Services (MCS) group management; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.482,Mission Critical Services (MCS) identity management; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.483,Mission Critical Services (MCS) Management Object (MO),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.484,Mission Critical Services (MCS) configuration management; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.523,Core and enterprise Next Generation Network (NGN) interaction scenarios; Architecture and functional description,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.524,"Hosted Enterprise Services; Architecture, functional description and signalling",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.525,Business trunking; Architecture and functional description,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.581,Mission Critical Video (MCVideo) media plane control; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.582,Mission Critical Data (MCData) media plane control; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.647,Advice Of Charge (AOC) using IP Multimedia (IM) Core Network (CN) subsystem,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.654,"Closed User Group (CUG) using IP Multimedia (IM) Core Network (CN) subsystem,; Protocol Specification",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+24.812,Study on MINT support in EPS for 5G-only national roaming UE,5G,technical report (informative)
+24.930,Signalling flows for the session setup in the IP Multimedia core network Subsystem (IMS) based on Session Initiation Protocol (SIP); and Session Description Protocol (SDP); Stage 3,4G,technical report (informative)
+24.969,Business trunking; Next Generation Corporate Network (NGCN) – Next Generation Network (NGN) interfaces implementation guide,4G,technical report (informative)
+25.101,User Equipment (UE) radio transmission and reception (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.102,User Equipment (UE) radio transmission and reception (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.104,Base Station (BS) radio transmission and reception (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.105,Base Station (BS) radio transmission and reception (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.106,UTRA repeater radio transmission and reception,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.111,Location Measurement Unit (LMU) performance specification; User Equipment (UE) positioning in UTRAN,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.113,Base Station (BS) and repeater; ElectroMagnetic Compatibility (EMC),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.116,UTRA repeater radio transmission and reception (LCR TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.123,Requirements for support of radio resource management (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.133,Requirements for support of radio resource management (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.141,Base Station (BS) conformance testing (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.142,Base Station (BS) conformance testing (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.143,UTRA repeater conformance testing,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.153,UTRA repeater conformance testing (LCR TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.171,Requirements for support of Assisted Global Positioning System (A-GPS); Frequency Division Duplex (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.172,Requirements for support of Assisted Galileo and Additional Navigation Satellite Systems (A-GANSS) Frequency Division Duplex (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.173,Requirements for support of Assisted Galileo and Additional Navigation Satellite Systems (A-GANSS) Time Division Duplex (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.201,Physical layer - General description,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.202,7.68 Mcps Time Division Duplex (TDD) option; Overall description: Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.211,Physical channels and mapping of transport channels; onto physical channels (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.212,Multiplexing and channel coding (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.213,Spreading and modulation (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.214,Physical layer procedures (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.215,Physical layer; Measurements (FDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.221,Physical channels and mapping of transport channels; onto physical channels (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.222,Multiplexing and channel coding (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.223,Spreading and modulation (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.224,Physical layer procedures (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.225,Physical layer; Measurements (TDD),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.300,Universal Terrestrial Radio Access Network (UTRAN); General description; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.301,Radio Interface Protocol Architecture,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.302,Services provided by the physical layer,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.303,Interlayer procedures in Connected Mode,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.304,User Equipment (UE) procedures in idle mode; and procedures for cell reselection in connected mode,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.305,Stage 2 functional specification of User Equipment (UE) positioning in UTRAN,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.306,UE Radio Access capabilities,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.307,Requirements on User Equipments (UEs) supporting a release-independent frequency band,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.308,High Speed Downlink Packet Access (HSDPA); Overall description; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.319,Enhanced uplink; Overall description; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.321,Medium Access Control (MAC) protocol specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.322,Radio Link Control (RLC) protocol specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.323,Packet Data Convergence Protocol (PDCP) specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.324,Broadcast/Multicast Control (BMC),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.327,High Speed Packet Access (HSPA); Requirements on User Equipments (UEs); supporting a release-independent frequency band and; multi-carrier configuration,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.331,Radio Resource Control (RRC); Protocol specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.346,Introduction of the Multimedia Broadcast/Multicast Service (MBMS) in the Radio Access Network (RAN); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.367,Mobility procedures for Home Node B (HNB); Overall description; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.401,UTRAN overall description,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.402,Synchronisation in UTRAN Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.410,UTRAN Iu Interface: general aspects and principles,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.411,UTRAN Iu interface layer 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.412,UTRAN Iu interface signalling transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.413,UTRAN Iu interface Radio Access Network Application Part (RANAP) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.414,UTRAN Iu interface data transport and transport signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.415,UTRAN Iu interface user plane protocols,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.419,UTRAN Iu-BC Interface: Service Area Broadcast Protocol (SABP),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.420,UTRAN Iur interface general aspects and principles,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.421,UTRAN Iur interface layer 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.422,UTRAN Iur interface signalling transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.423,UTRAN Iur interface Radio Network Subsystem Application Part (RNSAP) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.424,UTRAN Iur Interface Data Transport & Transport Signalling; for Common Transport Channel Data Streams,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.425,UTRAN Iur interface user plane protocols; for Common Transport Channel data streams,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.426,UTRAN Iur and Iub interface data transport & transport signalling for DCH data streams,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.427,UTRAN Iub/Iur interface user plane protocol; for DCH data streams,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.430,UTRAN Iub interface: general aspects and principles,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.431,UTRAN Iub interface layer 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.432,UTRAN Iub interface: signalling transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.433,UTRAN Iub interface Node B Application Part (NBAP) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.434,UTRAN Iub interface data transport and transport signalling for Common Transport Channel data streams,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.435,UTRAN Iub interface user plane protocols for; Common Transport Channel data streams,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.442,UTRAN implementation-specific O&M transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.444,Iuh data transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.446,MBMS synchronisation protocol (SYNC),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+25.450,UTRAN Iupc interface general aspects and principles,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.451,UTRAN Iupc interface layer 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.452,UTRAN Iupc interface: signalling transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.453,UTRAN Iupc interface Positioning Calculation Application Part (PCAP) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.460,UTRAN Iuant interface: General aspects and principles,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.461,UTRAN Iuant interface: Layer 1,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.462,UTRAN Iuant interface: Signalling transport,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.466,UTRAN Iuant Interface: Application Part,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.467,UTRAN architecture for 3G Home Node B (HNB); Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.468,UTRAN Iuh Interface RANAP User Adaption (RUA) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.469,UTRAN Iuh interface Home Node B (HNB) Application Part (HNBAP) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.470,UTRAN Iuh interface PCAP User Adaption (PUA) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.471,UTRAN Iurh interface Radio Network Subsystem Application Part (RNSAP) User Adaption (RNA) signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.484,Automatic Neighbour Relation (ANR) for UTRAN; Stage 2,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+25.903,Continuous connectivity for packet data users,none,technical report (informative)
+25.906,Dynamically reconfiguring a Frequency Division Duplex (FDD); User Equipment (UE) receiver to reduce power consumption when desired Quality of Service (QoS) is met,none,technical report (informative)
+25.912,Feasibility study for evolved Universal Terrestrial Radio Access (UTRA) and Universal Terrestrial Radio Access Network (UTRAN),4G,technical report (informative)
+25.914,Measurements of radio performances for UMTS terminals in speech mode,none,technical report (informative)
+25.929,Continuous connectivity for packet data users; 1.28 Mcps TDD,none,technical report (informative)
+25.931,"UTRAN functions, examples on signalling procedures",none,technical report (informative)
+25.942,Radio Frequency (RF) system scenarios,none,technical report (informative)
+25.943,Deployment aspects,none,technical report (informative)
+25.951,FDD Base Station (BS) classification,none,technical report (informative)
+25.956,Universal Terrestrial Radio Access (UTRA); repeater planning guidelines and system analysis,none,technical report (informative)
+25.963,Feasibility study on interference cancellation for UTRA FDD; User Equipment (UE),none,technical report (informative)
+25.967,Home Node B (HNB) Radio Frequency (RF) requirements (FDD),none,technical report (informative)
+25.968,1.28 Mcps TDD Home NodeB Radio Frequency (RF),none,technical report (informative)
+25.992,Multimedia Broadcast/Multicast Service (MBMS); UTRAN/GERAN requirements,none,technical report (informative)
+25.993,Typical examples of Radio Access Bearers (RABs) and; Radio Bearers (RBs) supported by; Universal Terrestrial Radio Access (UTRA),none,technical report (informative)
+25.996,Spatial channel model for Multiple Input Multiple Output (MIMO) simulations,none,technical report (informative)
+26.103,Speech codec list for GSM and UMTS,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.104,ANSI-C code for the floating-point Adaptive Multi-Rate (AMR) speech codec,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.110,Codec for circuit switched multimedia telephony service; General description,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.111,Codec for circuit switched multimedia telephony service; Modifications to H.324,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.116,Television (TV) over 3GPP services; Video profiles,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.179,Mission Critical Push To Talk (MCPTT); Codecs and media handling,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.204,Speech codec speech processing functions; Adaptive Multi-Rate - Wideband (AMR-WB) speech codec; ANSI-C code,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.223,Telepresence using the IP Multimedia Subsystem (IMS); Media Handling and Interaction,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.226,Cellular text telephone modem; General description,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.230,Cellular text telephone modem; Transmitter bit exact C-code,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.231,Cellular text telephone modem; Minimum performance requirements,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.234,Transparent end-to-end Packet-switched; Streaming Service (PSS); Protocols and codecs,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.247,Transparent end-to-end Packet-switched; Streaming Service (PSS); Progressive Download and; Dynamic Adaptive Streaming over HTTP (3GP-DASH),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.249,Immersive Audio for Split Rendering Scenarios; Detailed Algorithmic Description of Split Rendering Functions,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.267,eCall Data Transfer; In-band modem solution; General description,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.268,eCall Data Transfer; In-band modem solution; ANSI-C reference code,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.269,eCall Data Transfer; In-band modem solution; Conformance testing,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+26.273,ANSI-C code for the fixed-point Extended Adaptive Multi-Rate - Wideband (AMR-WB+) speech codec,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.274,Audio codec processing functions; Extended Adaptive Multi-Rate - Wideband (AMR-WB+) speech codec; Conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.347,Multimedia Broadcast/Multicast Service (MBMS); Application Programming Interface and URL,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+26.801,User Equipment (UE) supporting handset mode with; non-traditional earpieces,none,technical report (informative)
+26.802,Multicast Architecture Enhancement for 5G Media Streaming,5G,technical report (informative)
+26.804,Study on 5G media streaming extensions,5G+4G,technical report (informative)
+26.813,"Multimedia Codecs, Systems and Services; Avatar Representation and Communication",5G,technical report (informative)
+26.819,Study on Spatial Computing for Augmented Reality (AR); Services,5G,technical report (informative)
+26.822,"Study on 5G Real-time Transport Protocol Configurations, Phase 2",5G,technical report (informative)
+26.830,Study on the enhancement for Immersive Real-Time communication for WebRTC; Phase 2,5G,technical report (informative)
+26.841,Study on Media Messaging Enhancements,5G,technical report (informative)
+26.847,Evaluation of Artificial Intelligence and Machine Learning in 5G media services,5G,technical report (informative)
+26.854,Study on Haptics in 5G Media Services,5G,technical report (informative)
+26.855,Study on Film Grain Synthesis,5G,technical report (informative)
+26.902,Video codec performance,5G+4G,technical report (informative)
+26.903,Improved video support for Packet Switched Streaming (PSS) and Multimedia Broadcast/Multicast Service (MBMS) Services,5G+4G,technical report (informative)
+26.904,Improved video coding support,5G+4G,technical report (informative)
+26.905,Mobile stereoscopic 3D video,5G+4G,technical report (informative)
+26.906,Evaluation of High Efficiency Video Coding (HEVC) for 3GPP services,5G+4G,technical report (informative)
+26.907,HTML5 for a new presentation layer in 3GPP services,5G+4G,technical report (informative)
+26.909,Study on improved streaming Quality of Experience (QoE) reporting in 3GPP services and networks,5G+4G,technical report (informative)
+26.910,Study on media handling aspects of Radio Access Network (RAN) delay budget reporting in Multimedia Telephony Service for Internet Protocol (IP) Multimedia Subsystem (IMS) (MTSI),5G+4G,technical report (informative)
+26.911,Codec(s) for Circuit-Switched (CS) multimedia telephony service; Terminal implementor’s guide,none,technical report (informative)
+26.914,Multimedia telephony over IP Multimedia Subsystem (IMS); Optimization opportunities,5G+4G,technical report (informative)
+26.917,Multimedia Broadcast Multicast Services (MBMS) and Packetswitched Streaming Service (PSS) enhancements to support television services,5G+4G,technical report (informative)
+26.918,Virtual Reality (VR) media services over 3GPP,4G,technical report (informative)
+26.919,Study on media handling aspects of conversational services in 5G systems,5G,technical report (informative)
+26.921,Investigations on ambient noise reproduction systems for acoustic testing of terminals,5G+4G,technical report (informative)
+26.922,Video telephony robustness improvements extensions; Performance evaluation,5G+4G,technical report (informative)
+26.923,Study on media handling aspects of IP Multimedia Subsystem (IMS) based telepresence,5G+4G,technical report (informative)
+26.924,Multimedia telephony over IP Multimedia Subsystem (IMS); Study on improved end-to-end Quality of Service (QoS) handling for Multimedia Telephony Service for IMS (MTSI),5G+4G,technical report (informative)
+26.925,Typical traffic characteristics of media services on 3GPP networks,5G,technical report (informative)
+26.926,Traffic Models and Quality Evaluation Methods for Media and XR Services in 5G Systems,5G+4G,technical report (informative)
+26.927,Study on Artificial Intelligence and Machine Learning in 5G media services,5G+4G,technical report (informative)
+26.928,Extended Reality (XR) in 5G,5G,technical report (informative)
+26.929,QoE parameters and metrics relevant to the Virtual Reality (VR) user experience,5G,technical report (informative)
+26.930,Study on the enhancement for Immersive Real-Time communication for WebRTC,5G+4G,technical report (informative)
+26.931,Evaluation of additional acoustic tests for speech telephony,5G+4G,technical report (informative)
+26.933,Study on Diverse Audio Capturing system (Release 19) The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification. Specifications and Reports for implementation of the 3GPP TM system should be obtained via the 3GPP Organizational Partners' Publications Offices.,5G,technical report (informative)
+26.935,Packet Switched (PS) conversational multimedia applications; Performance characterisation of default codecs,5G+4G,technical report (informative)
+26.936,Performance characterization of 3GPP audio codecs,5G+4G,technical report (informative)
+26.937,Transparent end-to-end Packet-switched Streaming Service (PSS); Real-time Transport Protocol (RTP) usage model,5G+4G,technical report (informative)
+26.938,Packet-switched Streaming Service (PSS); Improved Support for Dynamic Adaptive Streaming over HTTP in 3GPP,5G+4G,technical report (informative)
+26.939,Guidelines on the Framework for Live Uplink Streaming (FLUS),5G+4G,technical report (informative)
+26.941,Network Slicing Extensions for 5G media services,5G+4G,technical report (informative)
+26.942,Study on Media Energy Consumption Exposure and Evaluation Framework,5G,technical report (informative)
+26.943,Recognition performance evaluations of codecs for Speech Enabled Services (SES),5G+4G,technical report (informative)
+26.944,End-to-end multimedia services performance metrics,5G+4G,technical report (informative)
+26.946,Multimedia Broadcast/Multicast Service (MBMS) user service guidelines,5G+4G,technical report (informative)
+26.947,Multimedia Broadcast/Multicast Service (MBMS); Selection and characterisation of application layer Forward Error Correction (FEC),5G+4G,technical report (informative)
+26.948,Study on video enhancements in 3GPP multimedia services,5G+4G,technical report (informative)
+26.949,Video formats for 3GPP services,5G+4G,technical report (informative)
+26.950,Study on surround sound codec extension for Packet Switched Streaming (PSS) and Multimedia Broadcast/Multicast Service (MBMS),5G+4G,technical report (informative)
+26.952,Codec for Enhanced Voice Services (EVS); Performance Characterization,4G,technical report (informative)
+26.953,(MBMS and PSS); Interactivity Support for 3GPP-Based Streaming and Download Services,5G+4G,technical report (informative)
+26.954,Test plan for speech quality and delay through a headset electrical interface,5G+4G,technical report (informative)
+26.955,5G Video Codec Characteristics,5G,technical report (informative)
+26.956,Evaluation and Characterization of Beyond 2D Video Formats and Codecs,5G,technical report (informative)
+26.957,Study on Server And Network-assisted Dynamic Adaptive Streaming over HTTP (DASH) (SAND) for 3GPP multimedia services,5G+4G,technical report (informative)
+26.959,Study on enhanced Voice over LTE (VoLTE) performance,5G,technical report (informative)
+26.962,Immersive Teleconferencing and Telepresence for Remote Terminals (ITT4RT) Operation and Usage Guidelines,5G,technical report (informative)
+26.966,Evaluation of new HEVC coding tools,5G,technical report (informative)
+26.967,eCall data transfer; In-band modem solution,none,technical report (informative)
+26.969,eCall data transfer; In-band modem solution; Characterization report,none,technical report (informative)
+26.973,Update to fixed-point basic operators,5G,technical report (informative)
+26.975,Performance characterization of the Adaptive Multi-Rate (AMR) speech codec,4G,technical report (informative)
+26.976,Performance characterization of the Adaptive Multi-Rate Wideband (AMR-WB) speech codec,5G+4G,technical report (informative)
+26.978,Results of the Adaptive Multi-Rate (AMR) noise suppression selection phase,5G+4G,technical report (informative)
+26.980,Multimedia telephony over IP Multimedia Subsystem (IMS); Media handling aspects of multi-stream multiparty conferencing for Multimedia Telephony Service for IMS (MTSI),5G+4G,technical report (informative)
+26.981,MBMS Extensions for Provisioning and Content Ingestion,5G+4G,technical report (informative)
+26.982,Implementation Guidelines for Multiparty RTT,none,technical report (informative)
+26.985,Vehicle-to-everything (V2X); Media handling and interaction,5G,technical report (informative)
+26.989,"Mission Critical Push To Talk (MCPTT); Media, codecs and Multimedia Broadcast/Multicast Service (MBMS) enhancements for MCPTT over LTE",5G+4G,technical report (informative)
+26.996,Immersive Audio for Split Rendering Scenarios; Performance characterization,none,technical report (informative)
+26.997,Codec for Immersive Voice and Audio Services (IVAS); Performance Characterization,5G+4G,technical report (informative)
+26.998,Support of 5G Glass-type Augmented Reality / Mixed Reality (AR/MR) devices,5G+4G,technical report (informative)
+26.999,Virtual Reality (VR) Streaming Interoperability and Characterization,5G+4G,technical report (informative)
+27.001,General on Terminal Adaptation Functions (TAF); for Mobile Stations (MS),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+27.002,Terminal Adaptation Functions (TAF) for services using asynchronous bearer capabilities,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+27.003,Terminal Adaptation Functions (TAF); for services using synchronous bearer capabilities,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+27.005,Use of Data Terminal Equipment - Data Circuit terminating; Equipment (DTE - DCE) interface for; Short Message Service (SMS) and; Cell Broadcast Service (CBS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+27.010,Terminal Equipment to User Equipment (TE-UE) multiplexer protocol,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+27.060,Packet Domain; Mobile Station (MS) supporting Packet Switched Services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.062,Inband Tandem Free Operation (TFO) of speech codecs; Service description; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+28.301,Telecommunication Management; Licensed Shared Access (LSA) Controller (LC); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.302,Telecommunication management; Licensed Shared Access (LSA) Controller (LC); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.303,Telecommunication management; Telecommunication management; Licensed Shared Access (LSA) Controller (LC); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.304,"Telecommunication management; Control and monitoring of Power, Energy and Environmental (PEE) parameters Integration Reference Point (IRP); Requirements",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.305,"Telecommunication management; Control and monitoring of Power, Energy and Environmental (PEE) parameters; Integration Reference Point (IRP); Information Service (IS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.306,"Control and monitoring of Power, Energy and Environmental (PEE) parameters Integration Reference Point (IRP); Solution Set (SS) definitions",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.390,Telecommunication management; Fixed Mobile Convergence (FMC); Interface Integration Reference Point (IRP); Solution Profiles (SPs),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.402,Telecommunication management; Performance Management (PM); Performance measurements; for Evolved Packet Core (EPC) and non-3GPP access interworking system,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.403,Telecommunication management; Performance Management (PM); Performance measurements for; Wireless Local Area Network (WLAN),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.500,"Telecommunication management; Management concept, architecture and requirements for mobile networks that include virtualized network functions",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.510,Telecommunication Management; Configuration Management (CM) for mobile networks that include virtualized network functions; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.511,Telecommunication Management; Configuration Management (CM) for mobile networks that include virtualized network functions; Procedures,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.512,Telecommunication Management; Configuration Management (CM) for mobile networks that include virtualized network functions; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.513,Telecommunication management; Configuration Management (CM) for mobile networks that include virtualized network functions; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.515,Telecommunication management; Fault Management (FM) for mobile networks that include virtualized network functions; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.516,Telecommunication management; Fault Management (FM) for mobile networks that include virtualized network functions; Procedures,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.517,Telecommunication management; Fault Management (FM) for mobile networks that include virtualized network functions; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.518,Telecommunication management; Fault Management (FM) for mobile networks that include virtualized network functions; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.520,Telecommunication management; Performance Management (PM) for mobile networks that include virtualized network functions; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.521,Telecommunication management; Performance Management (PM) for mobile networks that include virtualized network functions; Procedures,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.522,Telecommunication management; Performance Management (PM) for mobile networks that include virtualized network functions; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.523,Telecommunication management; Performance Management (PM) for mobile networks that include virtualized network functions; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.525,Telecommunication management; Life Cycle Management (LCM) for mobile networks that include virtualized network functions; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.526,Telecommunication management; Life Cycle Management (LCM) for mobile networks that include virtualized network functions; Procedures,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.527,Telecommunication management; Life Cycle Management (LCM) for mobile networks that include virtualized network functions; Stage 2,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.528,Telecommunication management; Life Cycle Management (LCM) for mobile networks that include virtualized network functions; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.611,Telecommunication management; Evolved Packet Core (EPC) and non-3GPP access; interworking system Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.612,Telecommunication management; Evolved Packet Core (EPC) and non-3GPP access; interworking system Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.616,Telecommunication management; Evolved Packet Core (EPC) and non-3GPP access; interworking system Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.620,Telecommunication management; Fixed Mobile Convergence (FMC); Federated Network Information Model (FNIM); Umbrella Information Model (UIM),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.624,Telecommunication management; State management data definition; Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.625,Telecommunication management; State Management Data Definition; Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.626,Telecommunication management; State management data definition; Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.627,Telecommunication Management; Self-Organizing Networks (SON) Policy; Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.628,Telecommunication management; Self-Organizing Networks (SON) Policy; Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.629,Telecommunication management; Self-Organizing Networks (SON) Policy; Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.631,Telecommunication management; Inventory Management (IM) Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.632,Telecommunication management; Inventory Management (IM) Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.633,Telecommunication management; Inventory Management (IM) Network Resource Model (NRM) Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.651,Telecommunication management; Universal Terrestrial Radio Access Network (UTRAN); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+28.652,Telecommunication management; Universal Terrestrial Radio Access Network (UTRAN); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.653,Telecommunication management; Universal Terrestrial Radio Access Network (UTRAN); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.654,Telecommunication management; GSM/EDGE Radio Access Network (GERAN); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.655,Telecommunication management; GSM/EDGE Radio Access Network (GERAN); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.656,Telecommunication management; GSM/EDGE Radio Access Network (GERAN); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.657,Telecommunication management; Evolved Universal Terrestrial Radio Access Network; (E-UTRAN) Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.658,Telecommunication management; Evolved Universal Terrestrial Radio Access Network; (E-UTRAN) Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.659,Telecommunication management; Evolved Universal Terrestrial Radio Access Network (E-UTRAN) Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.661,Telecommunication management; Generic Radio Access Network (RAN); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.662,Telecommunication management; Generic Radio Access Network (RAN); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.663,Telecommunication management; Generic Radio Access Network (RAN); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.667,Telecommunication Management; Radio Planning Tool Access (RPTA); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.668,Telecommunication management; Radio Planning Tool Access (RPTA); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.669,Telecommunication management; Radio Planning Tool Access (RPTA); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.671,Telecommunication management; Home Node B (HNB) Subsystem (HNS) Network Resource Model (NRM) Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.672,Telecommunication management; Home Node B (HNB) Subsystem (HNS); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.673,Telecommunication management; Home Node B (HNB) Subsystem (HNS); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.674,Telecommunication management; Home enhanced Node B (HeNB) Subsystem (HeNS); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.675,Telecommunication management; Home enhanced Node B (HeNB) Subsystem (HeNS) Network Resource Model (NRM) Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.676,Telecommunication management; Home enhanced Node B (HeNB) Subsystem (HeNS) Network Resource Model (NRM) Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.680,Telecommunication management; Wireless Local Area Network (WLAN) management; Concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.681,Telecommunication management; Wireless Local Area Network (WLAN) Network Resource Model (NRM) Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.682,Telecommunication management; Wireless Local Area Network (WLAN); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.683,Telecommunication management; Wireless Local Area Network (WLAN); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.701,Telecommunication management; Core Network (CN); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.702,Telecommunication management; Core Network (CN); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.703,Telecommunication management; Core Network (CN); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.704,Telecommunication management; IP Multimedia Subsystem (IMS); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.705,Telecommunication management; IP Multimedia Subsystem (IMS); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.706,Telecommunication management; IP Multimedia Subsystem (IMS); Network Resource Model (NRM) Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.707,Telecommunication management; Evolved Packet Core (EPC); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.708,Telecommunication management; Evolved Packet Core (EPC); Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.709,Telecommunication management; Evolved Packet Core (EPC); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.731,Telecommunication management; Transport Network (TN) interface; Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.732,Telecommunication management; Transport Network (TN) interface; Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.733,Telecommunication management; Transport Network (TN) interface; Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.734,Telecommunication management; Signalling Transport Network (STN) interface; Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.735,Telecommunication management; Signalling Transport Network (STN) interface; Network Resource Model (NRM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.736,Telecommunication management; Signalling Transport Network (STN) Interface; Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.751,Telecommunication management; Subscription Management (SuM); Network Resource Model (NRM); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.752,Telecommunication management; Subscription Management (SuM)Network Resource Model (NRM)Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.753,Telecommunication management; Subscription Management (SuM); Network Resource Model (NRM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+28.846,Study on charging aspects of satellite access Phase 3,5G,technical report (informative)
+28.849,Study on charging aspects of Common API Framework for Northbound APIs (CAPIF) phase2,5G,technical report (informative)
+28.851,Study on charging aspects of next generation real time communication services phase 2,5G,technical report (informative)
+28.853,Charging management; Study on charging aspects of uncrewed aerial systems,5G,technical report (informative)
+28.858,Study on Artificial Intelligence / Machine Learning (AI/ML) management Phase 2,5G,technical report (informative)
+28.866,Study on Management Data Analytics (MDA) – Phase 3,5G,technical report (informative)
+28.867,Management and orchestration; Study on closed control loop management,5G,technical report (informative)
+28.869,Study on cloud aspects of management and orchestration,5G,technical report (informative)
+28.870,Study on Enablers for Security Monitoring,5G,technical report (informative)
+28.871,Study on Service Based Management Architecture enhancement phase 3,5G,technical report (informative)
+28.872,Study on Management of planned configurations,5G,technical report (informative)
+28.873,"Study on data management, subscriptions and reporting",5G,technical report (informative)
+28.874,Study on Management Aspects of NTN Phase 2,5G,technical report (informative)
+28.875,Study on management of IAB nodes,5G,technical report (informative)
+28.876,Study on management aspect of RedCap feature,5G,technical report (informative)
+28.877,Study on Enhancement of the management aspects related to Network Data Analytics Functions (NWDAF) Phase 2,5G,technical report (informative)
+28.878,Study on Management of Network Sharing Phase3,5G,technical report (informative)
+28.879,Management and orchestration; Study on OAM for service management and; exposure to external consumers,none,technical report (informative)
+28.880,Study on energy efficiency and energy saving aspects of 5G networks and services,5G,technical report (informative)
+28.903,Study on alignment with ETSI MEC; for edge computing management,5G,technical report (informative)
+28.907,Study on enhancement of management of non-public networks,5G,technical report (informative)
+28.908,Study on Artificial Intelligence/Machine Learning (AI/ML); management,5G,technical report (informative)
+28.909,Study on evaluation of autonomous network levels,5G,technical report (informative)
+28.910,Study on enhancement of autonomous network levels,5G,technical report (informative)
+28.912,Study on enhanced intent driven management services for mobile networks (Release 19) The present document has been developed within the 3rd Generation Partnership Project (3GPP TM) and may be further elaborated for the purposes of 3GPP. The present document has not been subject to any approval process by the 3GPP Organizational Partners and shall not be implemented. This Specification is provided for future development work within 3GPP only. The Organizational Partners accept no liability for any use of this Specification. Specifications and Reports for implementation of the 3GPP TM system should be obtained via the 3GPP Organizational Partners' Publications Offices.,5G,technical report (informative)
+28.913,Study on new aspects of Energy Efficiency (EE); for 5G phase 2,5G,technical report (informative)
+28.914,Study on intent driven management service for mobile network phase 3,5G,technical report (informative)
+28.915,Management and orchestration; Study on management aspect of Network Digital Twin,5G,technical report (informative)
+28.925,Study on enhancement of service based management architecture,5G,technical report (informative)
+29.007,General requirements on interworking; between the Public Land Mobile Network (PLMN) and the; Integrated Services Digital Network (ISDN) or; Public Switched Telephone Network (PSTN),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.011,Signalling interworking for supplementary services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.013,Signalling interworking between ISDN supplementary; services; Application Service Element (ASE) and; Mobile Application Part (MAP) protocols,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.016,General Packet Radio Service (GPRS); Serving GPRS Support Node (SGSN) -; Visitors Location Register (VLR); Gs interface network service specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.018,General Packet Radio Service (GPRS); Serving GPRS Support Node (SGSN) -; Visitors Location Register (VLR); Gs interface layer 3 specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.060,General Packet Radio Service (GPRS); GPRS Tunnelling Protocol (GTP); across the Gn and Gp interface,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.078,Customised Applications for Mobile network Enhanced Logic (CAMEL) Phase 4; CAMEL Application Part (CAP) specification,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.079,Optimal media routeing within the IP Multimedia Subsystem (IMS); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.108,Application of the Radio Access Network Application Part; (RANAP) on the E-interface,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.109,Generic Authentication Architecture (GAA); Zh and Zn Interfaces based on the Diameter protocol; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.118,Mobility Management Entity (MME); Visitor Location Register (VLR); SGs interface specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.119,GPRS Tunnelling Protocol (GTP) specification for Gateway Location Register (GLR),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.120,Mobile Application Part (MAP) specification for Gateway Location Register (GLR),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.128,Mobility Management Entity (MME) and Serving GPRS Support Node (SGSN) interfaces for interworking with packet data networks and applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.139,3GPP system - fixed broadband access network interworking; Home (e)Node B - security gateway interface,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.153,Service capability exposure functionality over Ns; reference point,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.154,Service capability exposure functionality over; Nt reference point,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.155,Traffic steering control; Representational State Transfer (REST) over St reference point,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.164,Interworking between the 3GPP CS Domain with BICC or ISUP as Signalling Protocol and external SIP-I Networks,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.171,Location Services (LCS); LCS Application Protocol (LCS-AP) between theMobile Management Entity (MME) andEvolved Serving Mobile Location Centre (E-SMLC); SLs interface,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.172,Location Services (LCS); Evolved Packet Core (EPC) LCS Protocol (ELP) between the Gateway Mobile Location Centre (GMLC) and the Mobile Management Entity (MME); SLg interface,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.173,Location Services (LCS); Diameter-based SLh interface for Control Plane LCS,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.201,Representational State Transfer (REST) reference point between Application Function (AF) and Protocol Converter (PC),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.202,Signalling System No. 7 (SS7) signalling transport in core network; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.204,"Signalling System No. 7 (SS7) security gateway; Architecture, functional description and protocol details",none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.205,Application of Q.1900 series to bearer independent; Circuit Switched (CS) core network architecture; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.215,Policy and Charging Control (PCC) over S9 reference point; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.217,Policy and Charging Control (PCC); Congestion reporting over Np reference point,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.219,Policy and Charging Control: Spending Limit Reporting over Sy reference point,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.229,Cx and Dx interfaces based on the Diameter protocol; Protocol details,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.231,Application of SIP-I Protocols to; Circuit Switched (CS) Core Network Architecture; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.232,Media Gateway Controller (MGC) - Media Gateway (MGW) interface; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.235,Interworking between SIP-I based circuit-switched core network and other networks,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.238,"Interconnection Border Control Functions (IBCF) - Transition Gateway (TrGW) interface, Ix interface; Stage 3",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.240,3GPP Generic User Profile (GUP); Stage 3; Network,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.250,Nu reference point between SCEF and PFDF for sponsored data connectivity,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.251,Gw and Gwn reference point for sponsored data connectivity,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.275,Proxy Mobile IPv6 (PMIPv6) based Mobility and Tunnelling protocols; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.276,3GPP Evolved Packet System (EPS); Optimized Handover Procedures and Protocols between E-UTRAN access and cdma2000 HRPD Access; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.277,Optimised Handover Procedures and Protocol between EUTRAN access and non-3GPP accesses (S102); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.278,Customized Applications for Mobile network Enhanced Logic (CAMEL) Phase 4; CAMEL Application Part (CAP) specification; for IP Multimedia Subsystems (IMS),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.279,Mobile IPv4 (MIPv4) based Mobility protocols; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.280,"Evolved Packet System (EPS); 3GPP Sv interface (MME to MSC, and SGSN to MSC) for SRVCC",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.282,Mobile IPv6 vendor specific option format and usage within 3GPP,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.283,Diameter Data Management Applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.305,InterWorking Function (IWF) between MAP based and Diameter based interfaces,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.311,Service Level Interworking (SLI) for messaging services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.332,Media Gateway Control Function (MGCF) - IM Media Gateway; Mn Interface,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.333,Multimedia Resource Function Controller (MRFC) - Multimedia; Resource Function Processor (MRFP) Mp Interface; Stage 3,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.334,IMS Application Level Gateway (IMS-ALG) – IMS Access Gateway (IMS-AGW); Iq Interface; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.335,User Data Convergence (UDC); User Data Repository Access Protocol over the Ud interface; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.336,Home Subscriber Server (HSS) diameter interfaces for interworking with packet data networks and applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.337,Diameter-based T4 interface for communications with packet data networks and applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.343,Proximity-services (ProSe) function to; ProSe application server aspects (PC2); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.344,Proximity-services (ProSe) Function to Home Subscriber Server (HSS) aspects; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.345,Inter-Proximity-services (ProSe) Function signalling aspects; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.364,IP Multimedia Subsystem (IMS) Application Server (AS) service data descriptions; for AS interoperability,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.368,Tsp interface protocol between the MTC Interworking Function (MTC-IWF) and Service Capability Server (SCS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.388,V2X Control Function to Home Subscriber Server (HSS) aspects (V4); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.389,Inter-V2X Control Function Signalling aspects (V6); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.405,Nq and Nq' Application Protocol (Nq-AP); Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.414,Core network Nb data transport and transport signalling,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.415,Core Network Nb Interface User Plane Protocols,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+29.468,Group Communication System Enablers for LTE (GCSE_LTE); MB2 Reference Point; Stage 3,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.658,SIP Transfer of IP Multimedia Service Tariff Information; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+29.857,Study on Reducing Information Exposure over SBI,5G,technical report (informative)
+29.866,Study on IMS Disaster Preventionand Restoration Enhancement,5G,technical report (informative)
+29.867,Study on IMS Resiliency,5G,technical report (informative)
+29.889,5G System; Study on Protocol for AI Data Collection from UPF,5G,technical report (informative)
+29.909,Diameter-based protocols usage and recommendations in 3GPP,4G,technical report (informative)
+29.935,Study on User Data Convergence (UDC) data model,4G,technical report (informative)
+29.941,Guidelines on Port Allocation for New 3GPP Interfaces,5G,technical report (informative)
+29.949,Study on technical aspects on roaming end-to-end scenarios with Voice over LTE (VoLTE) IP Multimedia Subsystem (IMS) and other networks,4G,technical report (informative)
+29.994,Recommended infrastructure measures to overcome specific; Mobile Station (MS) and User Equipment (UE) faults,4G,technical report (informative)
+31.104,Characteristics of the Hosting Party Subscription Identity Module (HPSIM) application,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.115,Secured packet structure for(Universal) Subscriber Identity Module (U)SIM Toolkit applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.116,Remote APDU Structure for (U)SIM Toolkit applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.120,"UICC-Terminal Interface; Physical, electrical and logical test specification",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.122,Universal Subscriber Identity Module (USIM); conformance test specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.131,C-language binding to (U)SIM API,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.133,IP Multimedia Services Identity Module (ISIM) Application Programming Interface (API); ISIM API for Java Card™,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.220,Characteristics of the Contact Manager for 3GPP UICC applications,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.221,Contact Manager Application Programming Interface (API); Contact Manager API for Java Card™,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+31.900,SIM/USIM internal and external interworking aspects,4G,technical report (informative)
+31.970,UICC power optimisation for Machine-Type Communication,4G,technical report (informative)
+32.101,Telecommunication management; Principles and high level requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.102,Telecommunication management; Architecture,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.103,Telecommunication management; Integration Reference Point (IRP) overview and usage guide,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.107,Telecommunication Management; Fixed Mobile Convergence (FMC); Federated Network Information Model (FNIM),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.111-1,Telecommunication management; Fault Management; Part 1: 3G fault management requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.111-2,Telecommunication management; Fault Management; Part 2: Alarm Integration Reference Point (IRP): Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.111-6,Telecommunication management; Fault management; Part 6: Alarm Integration Reference Point (IRP): Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.121,Telecommunication management; Advanced Alarm Management (AAM); Integration Reference Point (IRP):; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.122,Telecommunication management; Advanced Alarm Management (AAM); Integration Reference Point (IRP):; Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.126,Telecommunication management; Advanced Alarm Management (AAM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.140,Telecommunication management; Subscription Management (SuM) requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.141,Telecommunication management; Subscription Management (SuM) architecture,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.150,Telecommunication management; Integration Reference Point (IRP) concept and definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.153,"Telecommunication management; Integration Reference Point (IRP) technology specific templates, rules and guidelines",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.154,Telecommunication management; Backward and Forward Compatibility (BFC); Concept and definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.155,Telecommunication management; Requirements template,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.157,Telecommunication management; Integration Reference Point (IRP); Information Service (IS); template,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.181,Telecommunication management; User Data Convergence (UDC); Framework for model handling and management,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.182,Telecommunication management; User Data Convergence (UDC); Common Baseline Information Model (CBIM),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.250,Telecommunication management; Charging management; Circuit Switched (CS) domain charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.251,Telecommunication management; Charging management; Packet Switched (PS) domain charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.253,Telecommunication management; Charging management; Control Plane (CP) data transfer domain charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.271,Telecommunication management; Charging management; Location Services (LCS) charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.272,Telecommunication management; Charging management; Push-to-talk over Cellular (PoC) charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.273,Telecommunication management; Charging management; Multimedia Broadcast and Multicast Service (MBMS) charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.276,Telecommunication management; Charging management; Voice Call Service (VCS) Charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.278,Telecommunication management; Charging management; Monitoring event charging,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.280,Telecommunication management; Charging management; Advice of Charge (AoC) service,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.293,Telecommunication management; Charging management; Proxy function,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.296,Telecommunication management; Charging management; Online Charging System (OCS): Applications and interfaces,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.301,Telecommunication management; Configuration Management (CM); Notification Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.302,Telecommunication management; Configuration Management (CM); Notification Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.306,Telecommunication management; Configuration Management (CM); Notification Integration Reference Point (IRP):; Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.311,Telecommunication management; Generic Integration Reference Point (IRP) management; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.312,Telecommunication management; Generic Integration Reference Point (IRP) management; Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.316,Telecommunication management; Generic Integration Reference Point (IRP) management; Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.321,Telecommunication management; Test management Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.322,Telecommunication management; Test management Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.326,Telecommunication management; Test management Integration Reference Point (IRP):; Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.331,Telecommunication management; Notification Log (NL) Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.332,Telecommunication management; Notification Log (NL) Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.336,Telecommunication management; Notification Log (NL) Integration Reference Point (IRP):; Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.341,Telecommunication management; File Transfer (FT) Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.342,Telecommunication management; File Transfer (FT); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.346,Telecommunication management; File Transfer (FT); Integration Reference Point (IRP):; Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.351,Telecommunication management; Communication Surveillance (CS); Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.352,Telecommunication management; Communication Surveillance (CS); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.356,Telecommunication management; Communication Surveillance (CS); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.361,Telecommunication management; Entry Point (EP) Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.362,Telecommunication management; Entry Point (EP) Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.366,Telecommunication management; Entry Point (EP) Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.371,Telecommunication management; Security Management concept and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.372,Telecommunication management; Security services for Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.376,Telecommunication management; Security services for Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.381,Telecommunication management; Partial suspension of Itf-N Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.382,Telecommunication management; Partial Suspension of Itf-N Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.386,Telecommunication management; Partial Suspension of Itf-N Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.391,Telecommunication management; Delta Synchronization Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.392,Telecommunication management; Delta synchronization Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.396,Telecommunication management; Delta synchronization Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.405,Telecommunication management; Performance Management (PM); Performance measurements; Universal Terrestrial Radio Access Network (UTRAN),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+32.406,Telecommunication management; Performance Management (PM); Performance measurements; Core Network (CN) Packet Switched (PS) domain,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.407,Telecommunication management; Performance Management (PM); Performance measurements; Core Network (CN) Circuit Switched (CS) domain; UMTS and combined UMTS/GSM,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.408,Telecommunication management; Performance Management (PM); Performance measurements; Teleservice,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.409,Telecommunication management; Performance Management (PM); Performance measurements; IP Multimedia Subsystem (IMS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.410,Telecommunication management; Key Performance Indicators (KPI) for UMTS and GSM,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+32.411,Telecommunication management; Performance Management (PM); Integration Reference Point (IRP):; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.412,Telecommunication management; Performance Management (PM); Integration Reference Point (IRP):; Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.416,Telecommunication management; Performance Management (PM); Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.425,Telecommunication management; Performance Management (PM); Performance measurements; Evolved Universal Terrestrial Radio Access Network (E-UTRAN),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.426,Telecommunication management; Performance Management (PM); Performance measurements; Evolved Packet Core (EPC) network,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.432,Telecommunication management; Performance measurement:; File format definition,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.435,Telecommunication management; Performance measurement; eXtensible Markup Language (XML) file format definition,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.436,Telecommunication management; Performance measurement:; Abstract Syntax Notation 1 (ASN.1) file format definition,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.441,Telecommunication management; Trace Management; Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.442,Telecommunication management; Trace Management; Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.446,Telecommunication management; Trace Management; Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.450,Telecommunication management; Key Performance Indicators (KPI) for Evolved Universal; Terrestrial Radio Access Network (E-UTRAN): Definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.451,Telecommunication management; Key Performance Indicators (KPI) for Evolved Universal; Terrestrial Radio Access Network (E-UTRAN); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.452,Telecommunication management; Performance Management (PM); Performance measurements; Home Node B (HNB) Subsystem (HNS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.453,Telecommunication management; Performance Management (PM); Performance measurements; Home enhanced Node B (HeNB) Subsystem (HeNS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.454,Telecommunication management; Key Performance Indicators (KPI) for theIP Multimedia Subsystem (IMS); Definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.455,Telecommunication management; Key Performance Indicators (KPI) for the Evolved Packet Core (EPC); Definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.500,Telecommunication Management; Self-Organizing Networks (SON); Concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.501,Telecommunication management; Self-configuration of network elements; Concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.502,Telecommunication management; Self-configuration of network elements Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.506,Telecommunication management; Self-configuration of network elements; Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.511,Telecommunication management; Automatic Neighbour Relation (ANR) management; Concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.531,Telecommunication management; Software Management (SWM); Concepts and Integration Reference Point (IRP) Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.532,Telecommunication management; Software management (SwM); Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.536,Telecommunication management; Software management Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.541,Telecommunication management; Self-Organizing Networks (SON); Self-healing concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.551,Telecommunication management; Energy Saving Management (ESM); Concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.571,Telecommunication Management; Home Node B (HNB) and Home eNode B (HeNB) management; Type 2 interface concepts and requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.572,Telecommunication Management; Home Node B (HNB) and Home eNode B (HeNB) management; Type 2 interface models and mapping functions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.581,"Telecommunication management; Home Node B (HNB) Operations, Administration, Maintenance and Provisioning; (OAM&P); Concepts and Requirements for Type 1 interface HNB to HNB Management System (HMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.582,"Telecommunication management; Home Node B (HNB); Operations, Administration, Maintenance and Provisioning (OAM&P); Information model for Type 1 interface HNB to HNB Management System (HMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.583,"Telecommunication management; Home Node B (HNB)Operations, Administration, Maintenance and Provisioning (OAM&P); Procedure flows for Type 1 interface HNB to HNB Management System (HMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.584,"Telecommunication management; Home Node B (HNB) Operations, Administration, Maintenance and Provisioning (OAM&P); XML definitions for Type 1 interface HNB to HNB Management System (HMS)",none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+32.591,"Telecommunication management; Home enhanced Node B (HeNB) Operations, Administration, Maintenance and Provisioning (OAM&P); Concepts and requirements for Type 1 interface HeNB to HeNB Management System (HeMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.592,"Telecommunication management; Home enhanced Node B (HeNB) Operations, Administration, Maintenance and Provisioning (OAM&P); Information model for Type 1 interface HeNB to HeNB Management System (HeMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.593,"Telecommunication management; Home enhanced Node B (HeNB) Operations, Administration,; Maintenance and Provisioning (OAM&P); Procedure flows for Type 1 interface; HeNB to HeNB Management System (HeMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.594,"Telecommunication management; Home enhanced Node B (HeNB) Operations, Administration, Maintenance and Provisioning (OAM&P); XML definitions for type 1 interface HeNB to HeNB Management System (HeMS)",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.600,Telecommunication management; Configuration Management (CM); Concept and high-level requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.601,Telecommunication management; Configuration Management (CM); Basic CM Integration Reference Point (IRP); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.602,Telecommunication management; Configuration Management (CM); Basic CM Integration Reference Point (IRP); Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.606,Telecommunication management; Configuration Management (CM); Basic CM Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.611,Telecommunication management; Configuration Management (CM); Bulk CM Integration Reference Point (IRP):; Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.612,Telecommunication management; Configuration Management (CM); Bulk CM Integration Reference Point (IRP):; Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.616,Telecommunication management; Configuration Management (CM); Bulk CM Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.661,Telecommunication management; Configuration Management (CM); Kernel CM Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.662,Telecommunication management; Configuration Management (CM); Kernel CM Information Service (IS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.666,Telecommunication management; Configuration Management (CM); Kernel CM Integration Reference Point (IRP); Solution Set (SS) definitions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.690,Telecommunication management; Inventory Management (IM); Requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+32.901,Telecommunication management; Study on User Data Convergence (UDC) information model; handling and provisioning: Example use cases,4G,technical report (informative)
+32.972,Telecommunication management; Study on system and functional aspects of energy efficiency in 5G networks,5G,technical report (informative)
+33.105,3G Security; Cryptographic algorithm requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.106,3G security; Lawful interception requirements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.107,3G security; Lawful interception architecture and functions,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.108,3G security; Handover interface for Lawful Interception (LI),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.110,Key establishment between a Universal Integrated Circuit Card (UICC) and a terminal,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.116,Security Assurance Specification(SCAS) for the MME network product class,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.141,Presence service; Security,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.187,Security aspects of Machine-Type Communications (MTC) and other mobile data applications communications enhancements,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.203,3G security; Access security for IP-based services,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.204,3G Security; Network Domain Security (NDS); Transaction Capabilities Application Part (TCAP) user security,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.216,Security Assurance Specification (SCAS) for the evolved Node B (eNB) network product class,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.221,Generic Authentication Architecture (GAA); Support for subscriber certificates,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.222,Generic Authentication Architecture (GAA); Access to network application functions using Hypertext; Transfer Protocol over Transport Layer Security (HTTPS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.223,Generic Authentication Architecture (GAA); Generic Bootstrapping Architecture (GBA) Push function,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.224,Generic Authentication Architecture (GAA); Generic Bootstrapping Architecture (GBA) Push Layer,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.234,3G Security; Wireless Local Area Network (WLAN) interworking security,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.246,3G Security; Security of Multimedia Broadcast/Multicast Service (MBMS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.250,Security assurance specification for the PGW network product class,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.259,Key establishment between a UICC hosting device and a remote device,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.303,Proximity-based Services (ProSe); Security aspects,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.320,Security of Home Node B (HNB) / Home evolved Node B (HeNB),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+33.700-22,Study on security aspects of Common API Framework (CAPIF) Phase3,5G,technical report (informative)
+33.700-29,Study on security aspects of 5G satellite access in the 5G architecture phase 3,5G,technical report (informative)
+33.700-32,Study on security aspects of user identities and authentication,5G,technical report (informative)
+33.700-41,Study on enabling a cryptographic algorithm transition to 256 bits,5G,technical report (informative)
+33.701,Study on mitigations against bidding down attacks,5G,technical report (informative)
+33.702,Study on Security for mobility over non-3GPP access to avoid full primary authentication,5G,technical report (informative)
+33.713,Study on security aspects of Ambient Internet of Things (AIoT) services in 5G,5G,technical report (informative)
+33.721,Study on security aspects of 5G mobile metaverse services,5G,technical report (informative)
+33.727,Security; Lawful Interception Handling of Protected Services,5G,technical report (informative)
+33.743,Study on Security Aspects of Enhancement for Proximity-based Services (ProSe) in the 5G System (5GS) phase 3,5G,technical report (informative)
+33.745,Study on security aspects of 5G Next Radio (NR) Femto,5G,technical report (informative)
+33.749,Study on security aspects of enhancement of support for; edge computing in the 5G Core (5GC) phase 3,5G,technical report (informative)
+33.754,"Study on security aspects for multi-access(DualSteer +Access Traffic Steering, Switch and Splitting support in the 5G system architecture phase 4 (ATSSS Ph-4)",5G,technical report (informative)
+33.757,Study on security for a PLMN hosting a Non-Public Network (NPN),5G,technical report (informative)
+33.759,Study on security enhancements of Uncrewed Aerial Systems (UAS) phase 3,5G,technical report (informative)
+33.766,Study on security aspects of energy savings in 5G,5G,technical report (informative)
+33.776,Study of Automatic Certificate Management Environment (ACME) for the Service Based Architecture (SBA),5G,technical report (informative)
+33.784,Study on security aspects of core network enhanced support for Artificial Intelligence/Machine Learning (AI/ML),5G,technical report (informative)
+33.790,Study on the security support for the next generation real time communication services phase 2,5G,technical report (informative)
+33.794,Study on enablers for zero trust security,5G,technical report (informative)
+33.905,Recommendations for trusted open platforms,4G,technical report (informative)
+33.916,Security Assurance Methodology (SECAM) for 3GPP network products,5G+4G,technical report (informative)
+33.919,3G Security; Generic Authentication Architecture (GAA); System description,4G,technical report (informative)
+33.924,Identity management and 3GPP security interworking; Identity management and Generic Authentication Architecture (GAA) interworking,4G,technical report (informative)
+33.926,Security Assurance Specification (SCAS) threats and critical assets in 3GPP network product classes,5G+4G,technical report (informative)
+33.927,Security Assurance Specification (SCAS); threats and critical assets; in 3GPP virtualized network product classes,5G,technical report (informative)
+33.928,Security; ADMF logic for provisioning Lawful Interception (LI),5G,technical report (informative)
+33.929-1,Security Lawful Interception (LI) implementation guidance; LI for IMS based services,5G+4G,technical report (informative)
+33.929-2,Security; Lawful Interception (LI) implementation guidance; LI for IMS based STIR/SHAKEN,5G+4G,technical report (informative)
+33.929-3,Security; Lawful Interception (LI) implementation guidance; LI for messaging services,5G+4G,technical report (informative)
+33.929-4,Security; Lawful Interception (LI) implementation guidance; LI for data in 5G core,5G+4G,technical report (informative)
+33.929-5,Security; Lawful Interception (LI) implementation guidance; LI for ID association caching,5G+4G,technical report (informative)
+33.929-6,Security; Lawful Interception (LI) implementation guidance; LI for IMS based RCS,5G+4G,technical report (informative)
+33.929-7,Security; Lawful Interception (LI) implementation guidance; LI location acquisition capabilities,5G+4G,technical report (informative)
+33.929-8,Security; Lawful Interception (LI) implementation guidance; LI for MMS,5G+4G,technical report (informative)
+33.929-9,Security; Lawful Interception (LI) implementation guidance; LI for PTC,5G+4G,technical report (informative)
+33.935,Security Aspects; Study on detailed Long Term Key Update Process (LTKUP) detailed solutions,5G+4G,technical report (informative)
+33.936,Security Assurance Methodology (SECAM); for 3GPP virtualized network products,5G,technical report (informative)
+33.937,Study of Mechanisms for Protection against Unsolicited Communication for IMS (PUCI),4G,technical report (informative)
+33.938,3GPP Cryptographic Inventory,5G,technical report (informative)
+33.969,Study on Security aspects of Public Warning System (PWS),4G,technical report (informative)
+33.980,"Liberty Alliance and 3GPP security interworking; Interworking of Liberty Alliance Identity Federation Framework (ID-FF), Identity Web Services Framework (ID-WSF) and Generic Authentication Architecture (GAA)",4G,technical report (informative)
+33.995,Study on Security aspects of integration of Single Sign-On (SSO) frameworks with 3GPP operator-controlled resources and mechanisms,4G,technical report (informative)
+34.109,Terminal logical test interface; Special conformance testing functions,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+34.123-3,User Equipment (UE) conformance specification; Part 3: Abstract Test Suite (ATS),none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+34.124,ElectroMagnetic Compatibility (EMC) requirements; for mobile terminals and ancillary equipment,none,"no 4G or 5G technology tag in the 3GPP portal (2G, 3G or generic)"
+34.131,Test Specification for C-language binding to; (Universal) Subscriber Interface Module ((U)SIM); Application Programming Interface (API),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+34.229-1,Internet Protocol (IP) multimedia call control protocol based on Session Initiation Protocol (SIP) and Session Description Protocol (SDP); User Equipment (UE) conformance specification; Part 1: Protocol conformance specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+34.926,Electromagnetic compatibility (EMC); Table of international requirements for mobile terminals and ancillary equipment,4G,technical report (informative)
+35.201,3G Security; Specification of the 3GPP confidentiality; and integrity algorithms; Document 1: f8 and f9 specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+35.202,3G Security; Specification of the 3GPP confidentiality; and integrity algorithms; Document 2: KASUMI specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+35.203,3G security; Specification of the 3GPP confidentiality; and integrity algorithms; Document 3: implementors' test data,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+35.204,3G security; Specification of the 3GPP confidentiality; and integrity algorithms; Document 4: design conformance test data,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+35.218,Specification of the 3GPP confidentiality and integrity Algorithms UEA2 & UIA2; Document 4: Design conformance test data,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+35.909,"3G Security; Specification of the MILENAGE Algorithm Set:; An example algorithm set for the 3GPP authentication and; key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 5: Summary and results of design and evaluation",4G,technical report (informative)
+35.919,Specification of the 3GPP confidentiality and integrity Algorithms UEA2 & UIA2; Document 5: Design and evaluation report,4G,technical report (informative)
+35.924,Specification of the 3GPP confidentiality and integrity algorithms EEA3 & EIA3; Document 4: design and evaluation report,4G,technical report (informative)
+35.934,"Specification of the TUAK algorithm set:; A second example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 4: Report on the design and evaluation",4G,technical report (informative)
+35.935,"Specification of the TUAK algorithm set:; A second example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5 and f5*; Document 5: Performance evaluation",4G,technical report (informative)
+35.936,"Specification of the TUAK algorithm set:; A second example algorithm set for the 3GPP authentication and key generation functions f1, f1*, f2 ,f3, f4, f5 and f5*; Document 6: Security assessment",4G,technical report (informative)
+35.937,"Specification of the MILENAGE-256 algorithm set; An example set of 256-bit 3GPP authentication and key generation functions f1, f1*, f2, f3, f4, f5, f5* and f5**; Document 4: summary and results of design and evaluation",5G,technical report (informative)
+36.106,Evolved Universal Terrestrial Radio Access (E-UTRA); FDD Repeater radio transmission and reception,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.108,Evolved Universal Terrestrial Radio Access (E-UTRA); Satellite Access Node radio transmission and reception,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.111,Location Measurement Unit (LMU) performance specification; Network based positioning systems in Evolved Universal Terrestrial Radio Access Network (E-UTRAN),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.112,Location Measurement Unit (LMU) conformance specification; Network based positioning systems in Evolved Universal Terrestrial Radio Access Network (E-UTRAN),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.113,Evolved Universal Terrestrial Radio Access (E-UTRA); Base Station (BS) and repeaterElectroMagnetic Compatibility (EMC),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.116,Evolved Universal Terrestrial Radio Access (E-UTRA); Relay radio transmission and reception,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.117,Evolved Universal Terrestrial Radio Access (E-UTRA); Relay conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.124,Evolved Universal Terrestrial Radio Access (E-UTRA); ElectroMagnetic Compatibility (EMC) requirements; for mobile terminals and ancillary equipment,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.141,Evolved Universal Terrestrial Radio Access (E-UTRA); Base Station (BS) conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.143,Evolved Universal Terrestrial Radio Access (E-UTRA); FDD repeater conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.171,Evolved Universal Terrestrial Radio Access (E-UTRA); Requirements for Support of Assisted Global Navigation Satellite System (A-GNSS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.181,Evolved Universal Terrestrial Radio Access (E-UTRA); Satellite Access Node conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.360,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE-WLAN Aggregation Adaptation Protocol (LWAAP) specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.361,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE/WLAN Radio Level Integration Using IPsec Tunnel (LWIP) encapsulation; Protocol specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.411,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 layer 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.412,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 signalling transport,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.421,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); X2 layer 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.440,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); General aspects and principles for interfaces supporting Multimedia Broadcast Multicast Service (MBMS) withinE-UTRAN,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.441,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Layer 1 for interfaces supporting Multimedia Broadcast Multicast Service (MBMS) within E-UTRAN,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.442,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Signalling Transport for interfaces supporting Multimedia Broadcast Multicast Service (MBMS) within E-UTRAN,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.443,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); M2 Application Protocol (M2AP),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.444,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); M3 Application Protocol (M3AP),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.445,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); M1 data transport,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.456,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); SLm interface general aspects and principles,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.457,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); SLm interface layer 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.458,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); SLm interface signalling transport,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.459,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); SLm interface Application Protocol (SLmAP),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.461,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN) and Wireless LAN (WLAN); Xw layer 1,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.462,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN) and Wireless LAN (WLAN); Xw signalling transport,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.463,Evolved Universal Terrestrial Radio Access Network (E-UTRAN) and Wireless Local Area Network (WLAN); Xw application protocol (XwAP),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.464,Evolved Universal Terrestrial Radio Access Network (E-UTRAN) and Wireless Local Area Network (WLAN); Xw data transport,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.465,Evolved Universal Terrestrial Radio Access Network (E-UTRAN) and Wireless Local Area Network (WLAN); Xw interface user plane protocol,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.508,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Packet Core (EPC); Common test environments for User Equipment (UE) conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.509,Evolved Universal Terrestrial Radio Access (E-UTRA) and; Evolved Packet Core (EPC); Special conformance testing functions for User Equipment (UE),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.521-1,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) conformance specification; Radio transmission and reception; Part 1: Conformance Testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.521-2,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) conformance specification; Radio transmission and reception; Part 2: Implementation Conformance Statement (ICS),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.521-3,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) conformance specification; Radio transmission and reception; Part 3: Radio Resource Management (RRM) conformance testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.521-4,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) conformance specification; Radio transmission and reception; Part 4: Satellite access Radio Frequency (RF) and performance Conformance Testing,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.523-1,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Packet Core (EPC); User Equipment (UE) conformance specification; Part 1: Protocol conformance specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.523-2,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Packet Core (EPC); User Equipment (UE) conformance specification; Part 2: Implementation Conformance Statement (ICS) proforma specification,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.523-3,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Packet Core (EPC); User Equipment (UE) conformance specification; Part 3: Test Suites,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+36.764,LTE IoT NTN operating bands,5G+4G,technical report (informative)
+36.903,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Derivation of test tolerances for Radio Resource Management (RRM) conformance tests,4G,technical report (informative)
+36.904,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Derivation of test tolerances for User Equipment (UE) radio reception conformance tests,4G,technical report (informative)
+36.905,Evolved Universal Terrestrial Radio Access (E-UTRA) and; Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Derivation of test points for radio transmission and reception conformance test cases,4G,technical report (informative)
+36.912,Feasibility study for; Further Advancements for E-UTRA (LTE-Advanced),4G,technical report (informative)
+36.913,Requirements for further advancements for Evolved Universal Terrestrial Radio Access (E-UTRA) (LTE-Advanced),4G,technical report (informative)
+36.921,Evolved Universal Terrestrial Radio Access (E-UTRA); FDD Home eNode B (HeNB) Radio Frequency (RF); requirements analysis,4G,technical report (informative)
+36.922,Evolved Universal Terrestrial Radio Access (E-UTRA); TDD Home eNode B (HeNB) Radio Frequency (RF); requirements analysis,4G,technical report (informative)
+36.927,Evolved Universal Terrestrial Radio Access (E-UTRA); Potential solutions for energy saving for E-UTRAN,4G,technical report (informative)
+36.931,Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Frequency (RF) requirements for LTE Pico Node B,4G,technical report (informative)
+36.932,Scenarios and requirements for small cell enhancements; for E-UTRA and E-UTRAN,4G,technical report (informative)
+36.933,Study on Context Aware Service Delivery in RAN for LTE,4G,technical report (informative)
+36.942,Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Frequency (RF) system scenarios,4G,technical report (informative)
+36.976,Overall description of LTE-based 5G broadcast,4G,technical report (informative)
+37.106,User Equipment (UE) requirements for shared spectrum channel access,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+37.107,Base Station (BS) requirements and conformance tests for shared spectrum channel access,4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+37.114,Active Antenna System (AAS) Base Station (BS); Electromagnetic Compatibility (EMC),4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+37.144,"User Equipment (UE) and Mobile Station (MS) GSM, UTRA and E-UTRA over the air performance requirements",4G,tagged 4G only in the 3GPP portal (LTE/EPS specification)
+37.862,Rel-19 adding channel bandwidth support to existing NR bands,5G+4G,technical report (informative)
+37.887,Rel-19 downlink interruption for NR and EN-DC band combinations at dynamic Tx Switching in Uplink,5G+4G,technical report (informative)
+37.890,Feasibility Study on 6 GHz for LTE and NR in Licensed and Unlicensed Operations,5G+4G,technical report (informative)
+37.898,Rel-19 High power UE (power class 1.5 or 2) for Dual Connectivity (DC) combinations of LTE band(s) and NR band(s),5G+4G,technical report (informative)
+37.900,Radio Frequency (RF) requirements for Multicarrier and Multiple Radio Access Technology (Multi-RAT) Base Station (BS),4G,technical report (informative)
+37.902,Measurements of User Equipment (UE) radio performances; for LTE/UMTS terminals; Total Radiated Power (TRP); and Total Radiated Sensitivity (TRS) test methodology,4G,technical report (informative)
+37.910,Study on self evaluation towards IMT-2020 submission,5G,technical report (informative)
+37.911,Study on self-evaluation towards the IMT-2020 submission of the 3GPP Satellite Radio Interface Technology,5G+4G,technical report (informative)
+37.941,Radio Frequency (RF) conformance testing background for radiated Base Station (BS) requirements,5G+4G,technical report (informative)
+37.976,Measurement of radiated performance for Multiple Input Multiple Output (MIMO) and multi-antenna reception for High Speed Packet Access (HSPA) and LTE terminals,4G,technical report (informative)
+37.977,Universal Terrestrial Radio Access (UTRA) and Evolved Universal Terrestrial Radio Access (E-UTRA); Verification of radiated multi-antenna reception performance of User Equipment (UE),4G,technical report (informative)
+37.985,Overall description of Radio Access Network (RAN) aspects for Vehicle-to-everything (V2X) based on LTE and NR,5G+4G,technical report (informative)
+38.741,Non-Terrestrial Networks (NTN) L-/S-band for NR,5G,technical report (informative)
+38.743,Evolved Universal Terrestrial Radio Access (E-UTRA) and NR; Study on enhancements for Artificial Intelligence (AI)/Machine Learning (ML) for NG-RAN,5G,technical report (informative)
+38.744,Study on Artificial Intelligence (AI)/Machine Learning (ML) for Mobility in NR,5G,technical report (informative)
+38.746,High power UE (power class 1.5 or 2) for; NR inter-band Carrier Aggregation (CA) /; Dual Connectivity (DC) with/without Supplementary; Uplink (SUL) with high power on TDD band(s),5G,technical report (informative)
+38.749,NR; Protection of Earth Exploration Satellite Service (EESS),5G,technical report (informative)
+38.750,High power UE (power class 2) for NR Inter-band Carrier Aggregation (CA)/Dual connectivity (DC) with high power on FDD band(s),5G,technical report (informative)
+38.753,Study on spatial channel model for demodulation performance; Requirements for NR,5G,technical report (informative)
+38.755,Study on NR FR1 DL fragmented carriers,5G,technical report (informative)
+38.761,Measurements of Multiple Input Multiple Output (MIMO) Over-the-Air (OTA) performance of User Equipment (UE),5G,technical report (informative)
+38.762,Multiple Input Multiple Output (MIMO) Over-the-Air (OTA) dynamic test methodology for FR1 UEs,5G,technical report (informative)
+38.768,NR; Low NR Band Carrier Aggregation via Switching,5G,technical report (informative)
+38.769,Study on solutions for Ambient IoT (Internet of Things) in NR,5G,technical report (informative)
+38.771,NR; Study on NR frequency range 2 (FR2) OTA (Over the Air) testing Phase 3,5G,technical report (informative)
+38.774,Radio Frequency (RF) requirements for Low-Power Wake-up Signal and Receiver,5G,technical report (informative)
+38.787,User Equipment (UE) radio transmission and reception for; NR Sidelink supporting intra-band CA in ITS band,5G,technical report (informative)
+38.792,High power UE (power class 1.5) for NR Inter-band Carrier Aggregation (CA)/Dual connectivity (DC) with high power on both; FDD and TDD bands,5G,technical report (informative)
+38.793,"NR; Requirements for simultaneous Rx/Tx band combinations for NR CA/DC, NR SUL and LTE/NR DC",5G,technical report (informative)
+38.794,High power UE (power class 1.5 or 2) for; NR Intra-band Carrier Aggregation (CA); with high power on FDD or TDD band,5G,technical report (informative)
+38.795,"Rel-19 High power UE (power class 1.5, and 2) for NR FR1 TDD single band for handheld/FWA UEs and high power UE operation (power class 2, 1.5 and 1) for FWVM (fixed-wireless/vehicle-mounted) use case in a single NR TDD band",5G,technical report (informative)
+38.796,"Rel-19 High power UE (power class 2) for NR FR1 FDD single band for handheld/FWA UEs and high power UE operation (power class 2, and 1) for FWVM (fixed-wireless/vehicle-mounted) use cases in a single NR band",5G,technical report (informative)
+38.799,NR; Study on additional topological enhancements for NR,5G,technical report (informative)
+38.822,NR; User Equipment (UE) feature list,5G,technical report (informative)
+38.843,Study on Artificial Intelligence (AI)/Machine Learning (ML) for NR air interface,5G,technical report (informative)
+38.863,Solutions for NR to support non-terrestrial networks (NTN):; Non-terrestrial networks (NTN) related RF and co-existence aspects,5G,technical report (informative)
+38.870,,5G,technical report (informative)
+38.901,Study on channel model for frequencies from 0.5 to 100 GHz,5G,technical report (informative)
+38.903,NR; Derivation of test tolerances and measurement uncertainty for User Equipment (UE) conformance test cases,5G,technical report (informative)
+38.905,NR; Derivation of test points for radio transmission and reception; User Equipment (UE) conformance test cases,5G,technical report (informative)
+38.908,NR; Protection of fixed satellite service (FSS) UL within 6425 to 7125 MHz,5G,technical report (informative)
+38.912,Study on New Radio (NR) access technology,5G,technical report (informative)
+38.913,Study on Scenarios and Requirements for Next Generation Access Technologies,5G,technical report (informative)
+38.914,Study on 6G Scenarios and Requirements,none,technical report (informative)
+38.921,"NR; Study on International Mobile Telecommunications (IMT) parameters for 6.425-7.025GHz, 7.025-7.125GHz and 10.0-10.5 GHz",5G,technical report (informative)
+38.922,"NR; Study on International Mobile Telecommunications (IMT) parameters for 4400 - 4800 MHz, 7125 - 8400 MHz and 14800 - 15350 MHz",5G,technical report (informative)
