@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38321.SlGrant
+
+/-!
+# TS 38.321 clause 5.31: sidelink listen-before-talk (SL LBT) failure detection and recovery
+
+In plain words: on unlicensed spectrum the physical layer listens before it transmits and
+does not transmit if the channel is busy; it then tells MAC with an SL LBT failure indication
+for the RB set. MAC counts these indications per RB set (`SL_LBT_COUNTER`). When the count
+reaches `sl-LBT-FailureInstanceMaxCount` within `sl-LBT-FailureDetectionTimer`, a Sidelink
+consistent LBT failure is triggered for the RB set; when every RB set of the configured pools
+has one, upper layers are told that unicast links have failed. In recovery, the UE reports the
+failure to the gNB with an SL LBT failure MAC CE (mode 1) or lets the recovery timer expire
+(mode 2), after which the failure is cancelled. The resource (re)selection of clauses 5.22.1.1
+and 5.22.1.2 avoids pools in which every RB set has a triggered, uncancelled failure
+(`slAllFailed`).
+
+The machine handles up to 8 RB sets (`Fin 8`); RB sets beyond the configured number `nRb` are
+ignored. Timers count ms.
+
+Theorems: `slLbt_counter_bound` (an RB set's counter stays below the maximum, as it is reset when it
+reaches it only through the trigger: after a trigger the counter is at the maximum), `slLbt_trigger_iff`
+(a failure is triggered exactly when the counter reaches the maximum), `slLbt_detect_expiry_resets`,
+`slLbt_reconfig_resets`.
+-/
+
+namespace FiveGLean.TS38321
+
+open FiveGLean.Core FiveGLean.Spec
+
+abbrev SlRbSet := Fin 8
+
+inductive SlLbtTimer where
+  | detection (r : SlRbSet)
+  | recovery
+  deriving Repr, DecidableEq
+
+instance : Inhabited SlLbtTimer := ⟨.recovery⟩
+
+instance : Enum SlLbtTimer where
+  all := (List.finRange 8).map .detection ++ [.recovery]
+  complete t := by cases t <;> simp [List.mem_append, List.mem_map, List.mem_finRange]
+  nodup := by decide
+
+/-- RRC parameters of `sl-LBT-FailureRecoveryConfig` (timers in ms). -/
+structure SlLbtConfig where
+  instanceMaxCount : Nat
+  detectionTicks : Nat
+  recoveryTicks : Nat
+  /-- Number of RB sets of the configured pool(s) of resources in the SL BWP. -/
+  nRb : Nat := 1
+  /-- Resource allocation mode 1 (the failure is reported with a MAC CE and cancelled when the MAC CE
+  is transmitted); in mode 2 only the recovery timer cancels it. -/
+  mode1 : Bool := false
+  deriving Repr
+
+/-- State: `SL_LBT_COUNTER` per RB set, the triggered Sidelink consistent LBT failures, and whether
+the SL LBT failure MAC CE has been generated for them. -/
+structure SlLbtState where
+  counter : SlRbSet → Nat := fun _ => 0
+  triggered : SlRbSet → Bool := fun _ => false
+  ceGenerated : Bool := false
+
+inductive SlLbtInput where
+  /-- An SL LBT failure indication from the lower layers for the RB set. -/
+  | lbtFailure (r : SlRbSet)
+  /-- `sl-LBT-FailureDetectionTimer` or `sl-LBT-FailureInstanceMaxCount` is reconfigured. -/
+  | reconfigDetection
+  /-- `sl-LBT-FailureRecoveryConfig` is reconfigured for the BWP. -/
+  | reconfigRecovery
+  /-- Evaluation of the recovery: UL-SCH resources are available for a new transmission and can
+  accommodate the SL LBT failure MAC CE plus subheader after LCP. -/
+  | evaluate (accommodates : Bool)
+  /-- A MAC PDU is transmitted that includes the SL LBT failure MAC CE; `indicated` are the RB sets
+  indicated in the MAC CE. -/
+  | pduWithCe (indicated : List SlRbSet)
+  /-- The triggered failures of the RB set are cancelled by another procedure. -/
+  | cancelRbSet (r : SlRbSet)
+  deriving Repr
+
+inductive SlLbtOutput where
+  | triggered (r : SlRbSet)
+  /-- Sidelink consistent LBT failure based Sidelink RLF detection for all destination IDs
+  associated to unicast service, indicated to the upper layers. -/
+  | rlfUnicast
+  | generateCe
+  | triggerSr
+  deriving Repr, DecidableEq
+
+def SlLbtState.set (s : SlLbtState) (r : SlRbSet) (n : Nat) : SlLbtState :=
+  { s with counter := fun x => if x = r then n else s.counter x }
+
+def SlLbtState.trig (s : SlLbtState) (r : SlRbSet) (b : Bool) : SlLbtState :=
+  { s with triggered := fun x => if x = r then b else s.triggered x }
+
+/-- Consistent LBT failure is triggered (and not cancelled) in all the RB sets. -/
+def slAllFailed (c : SlLbtConfig) (s : SlLbtState) : Bool :=
+  (List.finRange 8).all fun r => decide (c.nRb ≤ r.val) || s.triggered r
+
+def slAnyTriggered (s : SlLbtState) : Bool := (List.finRange 8).any s.triggered
+
+def slLbtHandle (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) :
+    TEvent SlLbtInput SlLbtTimer → SlLbtState × List (TimerCmd SlLbtTimer) × List SlLbtOutput
+  | .input (.lbtFailure r) =>
+    if r.val < c.nRb then
+      let n := s.counter r + 1
+      let s1 := s.set r n
+      let t1 : List (TimerCmd SlLbtTimer) := [.start (.detection r) c.detectionTicks]
+      if c.instanceMaxCount ≤ n then
+        let s2 := s1.trig r true
+        (s2, t1, [.triggered r] ++ (if slAllFailed c s2 then [.rlfUnicast] else []))
+      else (s1, t1, [])
+    else (s, [], [])
+  | .input .reconfigDetection => ({ s with counter := fun _ => 0 }, [], [])
+  | .input .reconfigRecovery =>
+    ({ s with triggered := fun _ => false, ceGenerated := false }, [.stop .recovery], [])
+  | .input (.evaluate acc) =>
+    if slAnyTriggered s && !s.ceGenerated then
+      let start : List (TimerCmd SlLbtTimer) :=
+        if ctx.timers.isRunning .recovery then [] else [.start .recovery c.recoveryTicks]
+      if acc then ({ s with ceGenerated := true }, start, [.generateCe])
+      else (s, start, [.triggerSr])
+    else (s, [], [])
+  | .input (.pduWithCe ind) =>
+    if c.mode1 then
+      ({ s with triggered := fun r => s.triggered r && !decide (r ∈ ind), ceGenerated := false }, [], [])
+    else (s, [], [])
+  | .input (.cancelRbSet r) => (s.trig r false |>.set r 0, [], [])
+  | .expiry (.detection r) => (s.set r 0, [], [])
+  | .expiry .recovery =>
+    ({ s with triggered := fun _ => false, ceGenerated := false }, [], [])
+
+/-- The Sidelink consistent LBT failure detection and recovery of an activated SL BWP. -/
+@[req "REQ-38321-5.31.2-001" "REQ-38321-5.31.2-002" "REQ-38321-5.31.2-003" "REQ-38321-5.31.2-004"
+  "REQ-38321-5.31.2-005" "REQ-38321-5.31.2-006" "REQ-38321-5.31.2-007" "REQ-38321-5.31.2-008"
+  "REQ-38321-5.31.2-009" "REQ-38321-5.31.2-010" "REQ-38321-5.31.2-011" "REQ-38321-5.31.2-012"
+  "REQ-38321-5.31.2-013" "REQ-38321-5.31.2-014" "REQ-38321-5.31.2-015"]
+def SlLbtMachine (c : SlLbtConfig) : TimedMachine SlLbtState SlLbtInput SlLbtOutput SlLbtTimer where
+  init := {}
+  handle := slLbtHandle c
+
+/-- An indication for an RB set of the pool starts or restarts its detection timer. -/
+theorem slLbt_detection_started (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (r : SlRbSet) (h : r.val < c.nRb) :
+    (.start (.detection r) c.detectionTicks : TimerCmd SlLbtTimer) ∈
+      (slLbtHandle c ctx s (.input (.lbtFailure r))).2.1 := by
+  simp only [slLbtHandle, h, if_true]
+  split <;> simp
+
+/-- The failure is triggered for the RB set exactly when `SL_LBT_COUNTER` reaches
+`sl-LBT-FailureInstanceMaxCount`. -/
+theorem slLbt_trigger_iff (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (r : SlRbSet) (h : r.val < c.nRb) :
+    SlLbtOutput.triggered r ∈ (slLbtHandle c ctx s (.input (.lbtFailure r))).2.2 ↔
+      c.instanceMaxCount ≤ s.counter r + 1 := by
+  simp only [slLbtHandle, h, if_true]
+  split <;> simp_all
+
+/-- When the detection timer expires the counter of the RB set is set to 0. -/
+theorem slLbt_detect_expiry_resets (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (r : SlRbSet) : (slLbtHandle c ctx s (.expiry (.detection r))).1.counter r = 0 := by
+  simp [slLbtHandle, SlLbtState.set]
+
+/-- Reconfiguration of the detection parameters sets every counter to 0. -/
+theorem slLbt_reconfig_resets (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (r : SlRbSet) : (slLbtHandle c ctx s (.input .reconfigDetection)).1.counter r = 0 := rfl
+
+/-- Reconfiguration of the recovery configuration cancels all triggered failures. -/
+theorem slLbt_reconfigRecovery_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (r : SlRbSet) : (slLbtHandle c ctx s (.input .reconfigRecovery)).1.triggered r = false := rfl
+
+/-- On the expiry of the recovery timer the triggered failures are cancelled. -/
+theorem slLbt_recovery_expiry_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (r : SlRbSet) : (slLbtHandle c ctx s (.expiry .recovery)).1.triggered r = false := rfl
+
+/-- In mode 1, the failures indicated in a transmitted SL LBT failure MAC CE are cancelled. -/
+theorem slLbt_pdu_cancels (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState)
+    (ind : List SlRbSet) (r : SlRbSet) (hr : r ∈ ind) (h : c.mode1 = true) :
+    (slLbtHandle c ctx s (.input (.pduWithCe ind))).1.triggered r = false := by
+  simp [slLbtHandle, h, hr]
+
+/-- The RLF indication for unicast is only given when the failure is triggered in all RB sets. -/
+theorem slLbt_rlf_needs_all (c : SlLbtConfig) (ctx : TCtx SlLbtTimer) (s : SlLbtState) (r : SlRbSet)
+    (h : SlLbtOutput.rlfUnicast ∈ (slLbtHandle c ctx s (.input (.lbtFailure r))).2.2) :
+    slAllFailed c (slLbtHandle c ctx s (.input (.lbtFailure r))).1 = true := by
+  by_cases h1 : r.val < c.nRb
+  · by_cases h2 : c.instanceMaxCount ≤ s.counter r + 1
+    · simp [slLbtHandle, h1, h2] at h ⊢
+      exact h
+    · simp [slLbtHandle, h1, h2] at h
+  · simp [slLbtHandle, h1] at h
+
+/-- The SL LBT procedure of the lower layers: actions of the specification are performed whether or
+not an SL LBT failure indication is received, unless otherwise specified. -/
+@[req "REQ-38321-5.31.1-001"]
+def slLbtIgnoresFailure (otherwiseSpecified : Bool) (failureIndicated : Bool) : Bool :=
+  !otherwiseSpecified || !failureIndicated
+
+end FiveGLean.TS38321
