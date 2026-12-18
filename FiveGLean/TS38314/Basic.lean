@@ -96,10 +96,12 @@ theorem length_mul_le_sum (l : List Nat) (B : Nat) (h : ∀ x ∈ l, B ≤ x) : 
     rw [Nat.succ_mul]; omega
 
 /-- `floor(sum / I)`: the mean of integer samples (clauses 4.2.1.2.x, 4.2.1.4.2). -/
+-- see AMB-9421
 def meanFloor (l : List Nat) : Option Nat :=
   if l = [] then none else some (l.sum / l.length)
 
 /-- `floor(sum / I * 10) / 10` in units of 0.1: the mean of counts (clause 4.2.1.3). -/
+-- see AMB-9421
 def meanTenths (l : List Nat) : Option Nat :=
   if l = [] then none else some (l.sum * 10 / l.length)
 
@@ -300,6 +302,7 @@ def UeSample.active (d : Dir) (s : UeSample) : Bool :=
 
 /-- The number of active UEs at one sampling occasion, `N(i, drbid)` for a DRB class or
 `N(i)` for the whole cell. Each UE is counted once. -/
+-- see AMB-9423
 def activeUes (d : Dir) (drb : Option Nat) (occ : List UeSample) : Nat :=
   ((occ.filter fun s => s.active d && (drb.all (· == s.drb))).map (·.ue)).eraseDups.length
 

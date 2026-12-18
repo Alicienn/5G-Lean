@@ -1539,3 +1539,185 @@ None yet.
 - **Affected Lean declarations**: generated E1AP container types.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
+
+### AMB-9401: SDAP: mapping rules configured in the establishment request
+
+- **TS / clause**: TS 37.324, clause 5.1.1, 5.3.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: Clause 5.1.1 says the UE establishes the entity and follows clauses 5.2.1 and 5.2.2; the first bullet of 5.3.1 applies "if the SDAP entity has already been established". It is not said whether the rules that RRC configures together with the establishment go through 5.3.1.
+- **Interpretation chosen**: The rules of the establishment request are stored through the procedure of 5.3.1 with the entity regarded as not yet established, so no end-marker is sent on the default DRB; the second bullet (stored rule different) can still fire if the same request maps a flow twice.
+- **Alternatives**: Store the rules without any end-marker.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.step` (case `establish`), `FiveGLean.TS37324.State.mapRule`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9402: SDAP: sidelink entity and SL-DRB header configuration
+
+- **TS / clause**: TS 37.324, clause 5.2.3, 5.2.4, 5.5
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The sidelink clauses repeat the Uu procedures with PC5 QoS flows and SL-DRBs. The configuration IE that tells whether an SL-DRB has the SDAP header is defined in TS 38.331, not here. Clause 5.5.1 applies end-markers "for unicast" only, and the entity is per Destination Layer-2 ID and cast type.
+- **Interpretation chosen**: A sidelink entity is the same machine built with `sidelink := true`; the header presence of an SL-DRB is its `headerUL` flag (used for both transmission and reception); PQFI is a `QFI`; the SL header has the bits of the UL header; the cast type is not modelled, so end-markers are produced for every cast type.
+- **Alternatives**: A separate machine and configuration structure for sidelink.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.step`, `FiveGLean.TS37324.State.stepDl`, `FiveGLean.TS37324.SlHeader`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9403: SDAP: undefined and unspecified cases
+
+- **TS / clause**: TS 37.324, clause 5.2.1, 5.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: NOTE 1 of 5.2.1: UE behaviour is not defined if there is neither a default DRB nor a stored rule. The text does not say what the entity does with inputs before establishment, with PDUs from a DRB it does not know, or with an empty PDU on a DRB with header.
+- **Interpretation chosen**: Neither a rule nor a default DRB: output `ulNoMapping` and nothing is sent. Before establishment, all inputs but `establish` are ignored. A PDU on an unknown DRB or too short to hold the header is dropped.
+- **Alternatives**: Send on any DRB (rejected: arbitrary).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.State.stepUl`, `FiveGLean.TS37324.State.stepDl`, `FiveGLean.TS37324.step`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9404: SDAP: end-marker for reflective mapping on the default DRB
+
+- **TS / clause**: TS 37.324, clause 5.3.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The first bullet of 5.3.2 (no stored rule and a default DRB) has no condition on the DRB the DL PDU arrived on, so a PDU received on the default DRB itself makes the UE send an end-marker on the default DRB.
+- **Interpretation chosen**: The text is followed literally (the end-marker is sent whatever DRB the PDU came from).
+- **Alternatives**: Skip the end-marker when the PDU arrived on the default DRB.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.State.mapRule`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9411: BAP: position of the R bits in the flow control feedback per BAP routing ID
+
+- **TS / clause**: TS 38.340, clause 6.2.3.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: Figure 6.2.3.1-2 is an EMF drawing without coordinates in the converted document. It shows per entry the 20-bit BAP routing ID over three octets, the Available Buffer Size over three octets, and four R bits per entry (13 octets for two entries).
+- **Interpretation chosen**: Each entry is 6 octets: the BAP routing ID in the first 20 bits, the four R bits in the last four bits of the third octet, then the 24-bit Available Buffer Size.
+- **Alternatives**: R bits before the routing ID.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.FcRouteEntry.encode`, `FiveGLean.TS38340.FcRouteEntry.decode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9412: BAP: strictness of control PDU decoding
+
+- **TS / clause**: TS 38.340, clause 5.5, 6.2.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: Clause 5.5 discards a control PDU "that contains reserved or invalid values" without saying what is invalid. Control PDUs of types 2 to 5 consist of octet 1 only; feedback PDUs hold a whole number of entries.
+- **Interpretation chosen**: Reserved PDU types, D/C mismatch, a body on a body-less type and a partial entry are invalid. An empty feedback list (octet 1 only) is accepted.
+- **Alternatives**: Ignore trailing octets.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.ControlPdu.decode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9413: BAP: default UL routing ID and channel for F1-U traffic
+
+- **TS / clause**: TS 38.340, clause 5.2.1.2.1, 5.2.1.3, 5.2.1.4.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: When the F1AP configuration has not been (re)configured after the RRC default, the text selects the default routing ID and the default BH RLC channel "for non-F1-U packets". It says nothing about F1-U packets in that situation.
+- **Interpretation chosen**: The default values are used for every UL SDU in that situation.
+- **Alternatives**: No routing for F1-U packets (the SDU is reported as `noMapping`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.ridUl`, `FiveGLean.TS38340.chanUl`, `FiveGLean.TS38340.useDefaultLink`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9414: BAP: clearing the congested state of a link
+
+- **TS / clause**: TS 38.340, clause 5.3.1.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: A feedback with an available buffer below the Buffer Size Threshold lets the entity "consider the BH link as congested for this BAP routing ID". Nothing says when the link stops being considered congested (NOTE 3 of 5.2.1.3 only says an egress link may not be available if congested).
+- **Interpretation chosen**: A later feedback for the same (link, routing ID) with a buffer at or above the threshold clears the congestion. Acting on feedback is a configuration flag (`actOnFeedback`) because the text says "may".
+- **Alternatives**: A timer, or never clearing.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.rx`, `FiveGLean.TS38340.Links.avail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9415: BAP: IPv6 address prefix matching
+
+- **TS / clause**: TS 38.340, clause 5.2.1.2.2, 5.2.1.4.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The destination IP address of a mapping entry may be an IPv4 address, an IPv6 address or an IPv6 address prefix, and the SDU "matches" it; prefix lengths are not part of the BAP text.
+- **Interpretation chosen**: IP addresses are numbers compared for equality; prefix matching is left to the configuration layer.
+- **Alternatives**: A prefix length in the entry.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.DlMatch.matches`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9416: BAP: re-routing choice and topology conditions
+
+- **TS / clause**: TS 38.340, clause 5.2.1.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The last bullet of the routing procedure picks "this egress link" when at least one is available and the topology conditions hold, then rewrites the header with the entry of that link; if several links and entries qualify, the choice is not specified. The entries in the second and third bullets are limited to the topology of the PDU by the paragraph before the bullets.
+- **Interpretation chosen**: The entry among all available qualifying entries is an implementation `Choice`; the topology condition is `topoOk`; bullets 2 and 3 only use entries whose topology indicator equals the "routed to non-F1-terminating topology" flag.
+- **Alternatives**: Fix the first qualifying link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.route`, `FiveGLean.TS38340.routeReroute`, `FiveGLean.TS38340.topoOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9421: TS 38.314: undefined means and floors
+
+- **TS / clause**: TS 38.314, clause 4.2.1.2 to 4.2.1.10
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The formulas divide by the number of samples or by a sum of available resources, which can be zero, and apply a floor at places that depend on the typesetting ("floor(sum/I * 10)/10", an unfloored weighted delay in 4.2.1.9.3 and 4.2.1.9.4).
+- **Interpretation chosen**: A measurement without sample (or with a zero denominator) is `none`; mean counts are reported in units of 0.1 as `floor(sum * 10 / I)`; the weighted split-DRB delay is floored (integer delay units); resource usage is `floor(used * 100 / (available * constant))` with the constants in hundredths.
+- **Alternatives**: Rational results.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38314.meanFloor`, `FiveGLean.TS38314.meanTenths`, `FiveGLean.TS38314.usagePct`, `FiveGLean.TS38314.splitDelayNoDup`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9422: TS 38.314: excess delay report for a ratio of 0
+
+- **TS / clause**: TS 38.314, clause 4.3.1.2.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The mapping table covers "0 < ratio <= 100 %" only; a measurement period without any SDU above the threshold has a ratio of 0.
+- **Interpretation chosen**: No level is defined for a ratio of 0 (`none`); the caller decides what the UE reports.
+- **Alternatives**: Report level 0.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38314.excessDelayLevel`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9423: TS 38.314: counting active UEs
+
+- **TS / clause**: TS 38.314, clause 4.2.1.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: "Number of UEs for which there is data available for transmission" does not say how a UE with several DRBs of the same class, or several rows, is counted.
+- **Interpretation chosen**: Each UE is counted once per sampling occasion and per measurement (distinct UE identities among the active rows).
+- **Alternatives**: Count rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38314.activeUes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9424: TS 38.314: references to tables that do not exist
+
+- **TS / clause**: TS 38.314, clause 4.2.1.2.4, 4.2.1.3.9
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: 4.2.1.2.4 refers to "table 4.1.1.2.4-2" (the parameter table is 4.2.1.2.4-2) and 4.2.1.3.9-2 refers to "table 4.2.1.3.9-1" for its explanations; the RRC_INACTIVE variants repeat table headings of the RRC_CONNECTED ones.
+- **Interpretation chosen**: The nearest parameter table is read.
+- **Alternatives**: None.
+- **CR reference**: none
+- **Affected Lean declarations**: none (documentation only)
+- **Status**: open
+- **Decided by**: author, 2026-12-18

@@ -95,6 +95,7 @@ def DlHeader.decode : Decoder DlHeader := do
   return ⟨field b 8 1 = 1, field b 7 1 = 1, qfiOf b⟩
 
 /-- SL data PDU header encoder. -/
+-- see AMB-9402
 @[req "REQ-37324-6.3.1-001" "REQ-37324-6.3.5-001"]
 def SlHeader.encode (h : SlHeader) : Bytes := [octet1 true h.pqfi]
 

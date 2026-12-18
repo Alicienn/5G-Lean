@@ -131,6 +131,7 @@ true for the reflective mapping of 5.3.2).
 2. stored rule different from `d` and its DRB configured with UL header:
    end-marker for `q` on the DRB of the stored rule;
 3. store the new rule. -/
+-- see AMB-9401, AMB-9404
 @[req "REQ-37324-5.3.1-002" "REQ-37324-5.3.1-003" "REQ-37324-5.3.1-004" "REQ-37324-5.3.1-005"
   "REQ-37324-5.3.1-006" "REQ-37324-5.3.1-007" "REQ-37324-5.3.1-008"
   "REQ-37324-5.3.2-003" "REQ-37324-5.3.2-004" "REQ-37324-5.3.2-005" "REQ-37324-5.3.2-006"
@@ -186,6 +187,7 @@ def State.ulPduOf (s : State) (q : QFI) (d : DrbId) (sdu : Bytes) : Bytes :=
 
 /-- Clause 5.2.1: map the SDU to the DRB of the stored rule or else the default DRB,
 construct the PDU and submit it. -/
+-- see AMB-9403
 @[req "REQ-37324-5.2.1-001" "REQ-37324-5.2.1-002" "REQ-37324-5.2.1-003" "REQ-37324-5.2.1-006"
   "REQ-37324-5.2.3-001" "REQ-37324-5.2.3-002" "REQ-37324-5.2.3-003" "REQ-37324-5.2.3-006"]
 def State.stepUl (s : State) (q : QFI) (sdu : Bytes) : State × List Output :=
@@ -196,6 +198,7 @@ def State.stepUl (s : State) (q : QFI) (sdu : Bytes) : State × List Output :=
 /-! ## Receiving side (clauses 5.2.2, 5.3.2, 5.4) -/
 
 /-- Clause 5.2.2 and 5.2.4: handle an SDAP data PDU received on DRB `d`. -/
+-- see AMB-9402, AMB-9403
 @[req "REQ-37324-5.2.2-001" "REQ-37324-5.2.2-002" "REQ-37324-5.2.2-003" "REQ-37324-5.2.2-004"
   "REQ-37324-5.2.2-005" "REQ-37324-5.2.2-006" "REQ-37324-5.2.2-007"
   "REQ-37324-5.3.2-001" "REQ-37324-5.3.2-002" "REQ-37324-5.4-001" "REQ-37324-5.4-002"
@@ -223,6 +226,7 @@ def State.stepDl (sidelink : Bool) (s : State) (d : DrbId) (pdu : Bytes) : State
 /-! ## The entity as a machine -/
 
 /-- One step of the entity (`sidelink` selects the NR sidelink variant). -/
+-- see AMB-9401, AMB-9402, AMB-9403
 @[req "REQ-37324-5.1.1-001" "REQ-37324-5.1.1-002" "REQ-37324-5.1.1-003"
   "REQ-37324-5.1.1-004" "REQ-37324-5.1.1-005" "REQ-37324-5.1.1-006"
   "REQ-37324-5.1.2-001" "REQ-37324-5.1.2-002" "REQ-37324-5.1.2-003" "REQ-37324-5.1.2-004"]

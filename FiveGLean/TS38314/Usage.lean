@@ -49,6 +49,7 @@ def AlphaOk (alpha100 : Nat) : Prop := 100 ≤ alpha100 ∧ alpha100 ≤ 10000
 /-- Clauses 4.2.1.7.1, 4.2.1.7.2 and 4.2.1.10.1: `floor (used / (sum P * Alpha) * 100)` with
 `Alpha` in hundredths: `used * 100 * 100 / (sum P * alpha100)`. Also the statistical-layer
 variants 4.2.1.7.3 and 4.2.1.7.4, with `beta = max Lave` in place of `Alpha`. -/
+-- see AMB-9421
 def usagePct (scale100 : Nat) (os : List UsageOcc) : Option Nat :=
   if totalAvail os * scale100 = 0 then none
   else some (totalUsed os * 100 * 100 / (totalAvail os * scale100))
@@ -150,6 +151,7 @@ def splitDelayDup (mcg scg : Nat) : Nat := min mcg scg
 /-- Clauses 4.2.1.9.3 and 4.2.1.9.4: duplication not enabled for the entire period: the
 delay is the average of the two legs weighted by the number of non-duplicated packets of each
 (`(I_MCG * M_MCG + I_SCG * M_SCG) / I`, floored); undefined without packets. -/
+-- see AMB-9421
 def splitDelayNoDup (iMcg mMcg iScg mScg : Nat) : Option Nat :=
   if iMcg + iScg = 0 then none else some ((iMcg * mMcg + iScg * mScg) / (iMcg + iScg))
 

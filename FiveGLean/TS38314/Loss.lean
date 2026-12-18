@@ -170,6 +170,7 @@ theorem levelBounds_sorted : levelBounds.Pairwise (· < ·) := by decide
 /-- Clause 4.3.1.2.1: the reported EXCESS DELAY RATIO level (the 5-bit value): the number of
 levels whose upper bound is below the ratio `nExcess / nTotal` (in percent). The ratio must
 be in the range `0 < ratio ≤ 100 %`; otherwise nothing is reported (`none`). -/
+-- see AMB-9422
 @[req "REQ-38314-4.3.1.2.1-002"]
 def excessDelayLevel (nEx nTot : Nat) : Option Nat :=
   if 0 < nEx ∧ nEx ≤ nTot then

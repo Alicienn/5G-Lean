@@ -198,6 +198,7 @@ def FcChannelEntry.encode (e : FcChannelEntry) : Bytes := beEncode 2 e.chan.val 
 
 /-- Entry of the flow control feedback per BAP routing ID: 6 octets, the 20-bit routing ID
 in the first 20 bits and four R bits (set to 0). -/
+-- see AMB-9411
 def FcRouteEntry.encode (e : FcRouteEntry) : Bytes :=
   beEncode 3 (e.rid.toNat * 16) ++ beEncode 3 e.buf.val
 
@@ -208,6 +209,7 @@ def FcChannelEntry.decode : Decoder FcChannelEntry := do
   return ⟨⟨c % 65536, Nat.mod_lt _ (by decide)⟩, ⟨b % 16777216, Nat.mod_lt _ (by decide)⟩⟩
 
 /-- Decoder of one per-routing-ID entry; the R bits are ignored (clause 6.3.5). -/
+-- see AMB-9411
 def FcRouteEntry.decode : Decoder FcRouteEntry := do
   let r ← Decoder.beNat 3
   let b ← Decoder.beNat 3
@@ -281,6 +283,7 @@ def ControlPdu.encode : ControlPdu → Bytes
 /-- Decoding of a whole control PDU. D/C must be 0; reserved PDU types are rejected
 (clause 5.5: a control PDU with reserved or invalid values is discarded), R bits are
 ignored (clause 6.3.5), and a PDU type without body must have none. -/
+-- see AMB-9412
 @[req "REQ-38340-6.3.1-001" "REQ-38340-6.3.5-002" "REQ-38340-5.5-001"]
 def ControlPdu.decode (bs : Bytes) : Except DecodeError ControlPdu :=
   match bs with

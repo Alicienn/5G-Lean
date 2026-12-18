@@ -96,6 +96,7 @@ structure DlMatch where
 
 /-- Clauses 5.2.1.2.2 and 5.2.1.4.3: an IPv6 SDU matches on destination, flow label if
 configured and DSCP if configured; an IPv4 SDU on destination and DSCP if configured. -/
+-- see AMB-9415
 @[req "REQ-38340-5.2.1.2.2-002" "REQ-38340-5.2.1.2.2-003" "REQ-38340-5.2.1.2.2-004"
   "REQ-38340-5.2.1.2.2-005" "REQ-38340-5.2.1.2.2-006"
   "REQ-38340-5.2.1.4.3-002" "REQ-38340-5.2.1.4.3-003" "REQ-38340-5.2.1.4.3-006"]
@@ -222,6 +223,7 @@ def Links.avail (lk : Links) (l : LinkId) (r : RoutingId) : Bool :=
 since the last `defaultUL-BAP-RoutingID`, the default routing ID; else an entry whose
 traffic type specifier corresponds to the SDU. The flag tells whether the BAP Data PDU is
 considered as data to be routed to the non-F1-terminating donor topology. -/
+-- see AMB-9413
 @[req "REQ-38340-5.2.1.2.1-001" "REQ-38340-5.2.1.2.1-002" "REQ-38340-5.2.1.2.1-003"
   "REQ-38340-5.2.1.2.1-004" "REQ-38340-5.2.1.2.1-005" "REQ-38340-5.2.1.2.1-006"]
 def ridUl (ch : Choice) (cfg : Config) (k : UlTraffic) : Option (RoutingId × Bool) :=
@@ -277,10 +279,12 @@ structure RouteDecision where
 /-- Re-routing, last bullet of clause 5.2.1.3: the entry's next hop belongs to the
 non-F1-terminating topology at a boundary node exactly when the entry carries the
 topology indicator. -/
+-- see AMB-9416
 def topoOk (cfg : Config) (e : RouteEntry) : Bool :=
   if cfg.boundary && cfg.linkNonF1 e.nextHop then e.nonF1 else !e.nonF1
 
 /-- The default-UL case of the first bullet of clause 5.2.1.3. -/
+-- see AMB-9413
 def useDefaultLink (cfg : Config) (fromUpper : Bool) : Bool :=
   fromUpper && !cfg.routesReconfigured && cfg.defaultUlCh.isSome
 
@@ -296,6 +300,7 @@ def routeDest (ch : Choice) (tbl : List RouteEntry) (lk : Links) (hdr : DataHead
     fun e => ⟨e.nextHop, none⟩
 
 /-- Bullet 4: re-routing over an available link with a suitable entry. -/
+-- see AMB-9416
 def routeReroute (ch : Choice) (cfg : Config) (lk : Links) : Option RouteDecision :=
   (ch.pick (cfg.routes.filter (fun e => lk.up e.nextHop && topoOk cfg e))).map
     fun e => ⟨e.nextHop, some e.rid⟩
@@ -310,6 +315,7 @@ as data to be routed to the non-F1-terminating donor topology.
 4. else, at an IAB-MT with re-routing enabled, an available link with a suitable entry:
    the link of that entry, and the header is rewritten to the routing ID of the entry.
 A BAP address that is in no applied entry gives `none` (the PDU is discarded, clause 5.5). -/
+-- see AMB-9416
 @[req "REQ-38340-5.2.1.3-001" "REQ-38340-5.2.1.3-002" "REQ-38340-5.2.1.3-003"]
 def route (ch : Choice) (cfg : Config) (lk : Links) (fromUpper toNonF1 : Bool)
     (hdr : DataHeader) : Option RouteDecision :=
@@ -554,6 +560,7 @@ theorem chanFromCollocated_mem (ch : Choice) (cfg : Config) (i : LinkId) (ic : C
 /-- Clause 5.2.1.4.2, upstream SDU at an IAB-node: the default channel when the F1AP mapping
 has not been configured since `defaultUL-BH-RLC-Channel`; else the channel of an entry for the
 traffic type and the selected egress link; else any channel of the egress link. -/
+-- see AMB-9413
 @[req "REQ-38340-5.2.1.4.2-001" "REQ-38340-5.2.1.4.2-002" "REQ-38340-5.2.1.4.2-003"
   "REQ-38340-5.2.1.4.2-004" "REQ-38340-5.2.1.4.2-005" "REQ-38340-5.2.1.4.2-006"]
 def chanUl (ch : Choice) (cfg : Config) (k : UlTraffic) (egLink : LinkId) : Option ChanId :=

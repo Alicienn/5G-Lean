@@ -156,6 +156,7 @@ def txPacket (ch : Choice) (cfg : Config) (lk : Links) (ingLink : LinkId) (ingCh
       [.toLower d.link chan (hdr'.encode ++ sdu)]
 
 /-- Receive a BAP PDU (clauses 5.2.2, 5.3.1.2, 5.4.2, 5.5). -/
+-- see AMB-9414
 @[req "REQ-38340-5.2.2-001" "REQ-38340-5.2.2-002" "REQ-38340-5.2.2-003" "REQ-38340-4.2.2-003"
   "REQ-38340-5.3.1.1-002" "REQ-38340-5.3.1.2-001" "REQ-38340-5.3.1.2-002"
   "REQ-38340-5.4.2-001" "REQ-38340-5.4.2-002" "REQ-38340-5.4.2-003" "REQ-38340-5.4.2-004"
