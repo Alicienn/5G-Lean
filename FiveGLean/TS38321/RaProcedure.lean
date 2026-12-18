@@ -117,8 +117,12 @@ inductive RaInput where
   /-- Initiate a procedure on a Serving Cell (`onSpCell` is false for an
   SCell). -/
   | initiate (trig : RaTrigger) (onSpCell : Bool) (init : RaInitFacts) (facts : RaSelFacts)
+      (occ : OccFacts := {})
   /-- New measurements and random draws for the next selection. -/
   | facts (f : RaSelFacts)
+  /-- Lower layers: the PRACH occasions currently available. In the phase
+  `awaitOccasion` this retries the resource selection. -/
+  | occasions (o : OccFacts)
   /-- Lower layers: the preamble (or MSGA) has been transmitted. -/
   | preambleTransmitted
   /-- Lower layers: LBT failure for the last preamble transmission. -/
@@ -149,6 +153,15 @@ inductive RaOutput where
   | txMsgA (index : Nat) (occ : RaOccasion) (raRnti msgbRnti : Nat) (targetPower : Int)
       (rampingApplied : Int) (ssb : Option Nat)
   | cancelMsgAPayload
+  /-- The UL grant and the associated HARQ information of the MSGA payload,
+  delivered to the HARQ entity (clause 5.1.2a). -/
+  | deliverMsgAGrant (grant : MsgAGrant)
+  /-- Start of `ra-ResponseWindow`: where it starts and what is monitored (clause 5.1.4). -/
+  | monitorRaResponse (plan : WindowPlan)
+  /-- Start of `msgB-ResponseWindow` (clause 5.1.4a). -/
+  | monitorMsgB (plan : WindowPlan)
+  /-- Start of `ra-ContentionResolutionTimer` (clause 5.1.5). -/
+  | monitorContentionResolution (plan : CrTimerPlan)
   | includeCRntiCe
   | includeBfrCe (enhanced : Bool)
   | storeMsgABuffer
@@ -190,6 +203,9 @@ inductive RaPhase where
   | awaitMsg3Tx
   | awaitContentionResolution
   | backoff
+  /-- No PRACH occasion is available yet: the selection is repeated when the
+  lower layers report new occasions. -/
+  | awaitOccasion
   | done (success : Bool)
   deriving Repr, DecidableEq, Inhabited
 
@@ -214,6 +230,11 @@ structure RaState where
   cRntiCeIncluded : Bool := false
   firstRarDone : Bool := false
   firstMsgADone : Bool := false
+  /-- The PRACH occasions the lower layers offer. -/
+  occ : OccFacts := {}
+  /-- Contention-free Random Access Resources (or, for SI and SIB1 requests, the
+  dedicated Random Access Resources) were provided for this procedure. -/
+  cfraProvided : Bool := false
   deriving Repr, Inhabited
 
 /-! ## Failure counting -/
@@ -342,18 +363,11 @@ def firstTxIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
   (if s.trig == .spCellBfr && cfg.spCellBfrCbra then [.includeBfrCe s.init.anyCellTwoBfdSets]
    else if s.trig == .bfrBothSets then [.includeBfrCe true] else [])
 
-/-- Resource selection followed by the preamble / MSGA transmission
-procedure (clauses 5.1.2, 5.1.2a, 5.1.3, 5.1.3a). -/
-@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-004"
-  "REQ-38321-5.1.3-008" "REQ-38321-5.1.3-009" "REQ-38321-5.1.3-018"
-  "REQ-38321-5.1.3-019" "REQ-38321-5.1.3-020" "REQ-38321-5.1.3-021"
-  "REQ-38321-5.1.3-022" "REQ-38321-5.1.3-023" "REQ-38321-5.1.3-024"
-  "REQ-38321-5.1.3-025" "REQ-38321-5.1.3-026" "REQ-38321-5.1.3-027"
-  "REQ-38321-5.1.2-038" "REQ-38321-5.1.2-059" "REQ-38321-5.1.2-001" "REQ-38321-5.1.2-039"
-  "REQ-38321-5.1.3-001" "REQ-38321-5.1.3-003" "REQ-38321-5.1.3-010" "REQ-38321-5.1.3-017"]
-def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
+/-- The transmission of the preamble (or MSGA) once the resource and the PRACH
+occasion `o` (in slot `slot`) are selected (clauses 5.1.3, 5.1.3a). -/
+def transmitAt (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOccasion)
+    (slot : Nat) : RaStep :=
   let f := effFacts s
-  let sel := if s.v.raType == .fourStep then select4 cfg s.v s.trig f else select2 cfg s.v f
   let rs := (sel.ssb, sel.csiRs)
   let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ => true | _ => false
   let isLtmRetx := match s.trig with | .ltmCandidatePdcchOrder r => r | _ => false
@@ -367,7 +381,7 @@ def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
     powerRampingCounter := if inc then s.v.powerRampingCounter + 1 else s.v.powerRampingCounter
     preambleIndex := sel.preamble }
   let grp := match sel.kind with | .contentionBased g => some g | _ => s.group
-  let rnti := raRnti f.occasion.sId f.occasion.tId f.occasion.fId v1.carrier.id
+  let rnti := raRnti o.sId o.tId o.fId v1.carrier.id
   match v1.raType with
   | .fourStep =>
     let p := receivedTargetPower (targetPower4 cfg v1 s.trig) cfg.deltaPreamble
@@ -382,9 +396,9 @@ def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
     -- once the preamble is transmitted.
     if isLtmOrder then
       let c := complete s2 true
-      (c.1, c.2.1, [.txPreamble sel.preamble f.occasion useRnti p sel.ssb] ++ c.2.2)
+      (c.1, c.2.1, [.txPreamble sel.preamble o useRnti p sel.ssb] ++ c.2.2)
     else
-      (s2, [], [.txPreamble sel.preamble f.occasion useRnti p sel.ssb])
+      (s2, [], [.txPreamble sel.preamble o useRnti p sel.ssb])
   | .twoStep =>
     let p := msgAReceivedTargetPower cfg.msgAPreambleReceivedTargetPower cfg.deltaPreamble
       v1.powerRampingCounter v1.powerRampingStep
@@ -395,10 +409,44 @@ def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
               suspendPowerRamping := false, lastLbtFailure := false, phase := .preambleTx,
               firstMsgADone := true, msgAEmpty := false,
               cRntiCeIncluded := s.cRntiCeIncluded || (first && !f.ccchInitiated) },
-     [], ind ++ [.storeMsgABuffer,
-       .txMsgA sel.preamble f.occasion rnti
-         (msgbRnti f.occasion.sId f.occasion.tId f.occasion.fId v1.carrier.id) p
+     [], ind ++ [.storeMsgABuffer] ++
+       -- Clause 5.1.2a: deliver the UL grant and HARQ information of the MSGA payload to
+       -- the HARQ entity (for a contention-based preamble only when mapped to a PUSCH
+       -- occasion), then perform the MSGA transmission.
+       (msgAGrant f.msgAPusch sel.kind.isContentionBased
+          (match sel.kind with | .contentionBased g => g | _ => .a) sel.preamble slot).toList.map
+         RaOutput.deliverMsgAGrant ++ [.txMsgA sel.preamble o rnti
+         (msgbRnti o.sId o.tId o.fId v1.carrier.id) p
          (rampingApplied v1.powerRampingCounter v1.powerRampingStep 0 0) sel.ssb])
+
+/-- Resource selection followed by the preamble / MSGA transmission
+procedure (clauses 5.1.2, 5.1.2a, 5.1.3, 5.1.3a): select the resource, determine
+the next available PRACH occasion permitted by the restrictions (the occasions
+of `rach-ConfigAdapt` only where applicable, a set of occasions when a set
+associated with Msg1 repetition is selected), and transmit. Without an available
+occasion the procedure waits for new ones. When the lower layers supply no list
+of occasions the occasion in `RaSelFacts.occasion` is taken as their choice. -/
+@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-004"
+  "REQ-38321-5.1.3-008" "REQ-38321-5.1.3-009" "REQ-38321-5.1.3-018"
+  "REQ-38321-5.1.3-019" "REQ-38321-5.1.3-020" "REQ-38321-5.1.3-021"
+  "REQ-38321-5.1.3-022" "REQ-38321-5.1.3-023" "REQ-38321-5.1.3-024"
+  "REQ-38321-5.1.3-025" "REQ-38321-5.1.3-026" "REQ-38321-5.1.3-027"
+  "REQ-38321-5.1.2-038" "REQ-38321-5.1.2-059" "REQ-38321-5.1.2-001" "REQ-38321-5.1.2-039"
+  "REQ-38321-5.1.3-001" "REQ-38321-5.1.3-003" "REQ-38321-5.1.3-010" "REQ-38321-5.1.3-017"]
+def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
+  let f := effFacts s
+  let sel := if s.v.raType == .fourStep then select4 cfg s.v s.trig f else select2 cfg s.v f
+  let curSet := s.v.setId.bind fun i => cfg.sets.find? (·.id == i)
+  let setRep := if s.v.raType == .fourStep && s.v.msg1Rep.applicable
+    then curSet.bind (·.msg1RepNum) else none
+  let chosen : Option (RaOccasion × Nat) :=
+    if s.occ.supplied then
+      (chooseOccasion s.trig s.v.roType s.v.msg1Rep setRep sel.ssb sel.csiRs s.occ).map
+        fun p => (p.ra, p.time)
+    else some (f.occasion, f.occasion.tId)
+  match chosen with
+  | none => ({ s with phase := .awaitOccasion }, [], [])
+  | some (o, slot) => transmitAt cfg s sel o slot
 
 /-- Fall back from 2-step to 4-step (clauses 5.1.3a, 5.1.4a, 5.1.5): set
 RA_TYPE, re-initialize the type specific variables, move the MSGA PDU to the
@@ -421,11 +469,27 @@ def fallbackTo4Step (cfg : RaConfig) (s : RaState) : RaStep :=
     (if s.trig == .spCellBfr && cfg.bfrParams.isSome && cfg.beamFailureRecoveryTimer.isSome
      then [.startBeamFailureRecoveryTimer] else []) ++ r.2.2)
 
+/-- Whether contention-free Random Access Resources (or, for an SI or SIB1 request,
+the Random Access Resources for it) were provided for the procedure: by the PDCCH
+order, the (Enhanced) LTM Cell Switch Command MAC CE, `rach-ConfigDedicated`, the
+beam failure recovery configuration or the reconfiguration (clause 5.1.5). It is a
+property of the procedure, not of the last preamble selected. -/
+def cfraProvidedOf (trig : RaTrigger) (init : RaInitFacts) (f : RaSelFacts) : Bool :=
+  (match trig with
+   | .pdcchOrder i => decide (i ≠ 0)
+   | .siRequest => init.siResources
+   | .sib1Request => init.sib1Resources
+   | _ => false) ||
+  f.dedicatedSsb.isSome || f.dedicatedCsi.isSome || f.ltmCfra.isSome ||
+  (trig == .spCellBfr && f.bfrCfraAvailable) ||
+  (trig.isBfr && init.bfrCfra4) || init.reconfCfra4 || init.reconfCfra2
+
 /-- The switch of the RO type and of the Msg1 repetition number after a failed
-attempt (clause 5.1.5): `roSwitch` then `repSwitch` on the sets of the BWP. -/
+attempt (clause 5.1.5): `roSwitch` then `repSwitch` on the sets of the BWP; the
+repetition switch compares with the set in force after the RO type switch. -/
 def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
   let cur := s.v.setId.bind fun i => cfg.sets.find? (·.id == i)
-  let cfraOrSi := match s.sel with | some sel => !sel.kind.isContentionBased | none => false
+  let cfraOrSi := s.cfraProvided
   let withRep := s.v.msg1Rep.applicable
   match cur with
   | none => s
@@ -439,8 +503,9 @@ def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
             cfraOrSi c avail withRep with
         | some sw => { s with v := applyRoSwitch cfg s.v sw s.trig cfg.bfrParams.isSome ded }
         | none => s
+      let c2 := (s1.v.setId.bind fun i => cfg.sets.find? (·.id == i)).getD c
       match repSwitch cfg.preambleTransMaxMsg1Repetition s.v.preambleTransmissionCounter
-          cfraOrSi withRep c avail with
+          cfraOrSi withRep c2 avail with
       | some n =>
         let part := ((cfg.setParams.lookup n.id).map (·.partition)).getD s1.v.partition
         { s1 with v := { s1.v with setId := some n.id, partition := part } }
@@ -488,7 +553,7 @@ selection. -/
 @[req "REQ-38321-5.1.1-007" "REQ-38321-5.1.1-008" "REQ-38321-5.1.1-009"
   "REQ-38321-5.1.1-043"]
 def initiateRa (cfg : RaConfig) (s : RaState) (trig : RaTrigger) (sp : Bool)
-    (init : RaInitFacts) (f : RaSelFacts) : RaStep :=
+    (init : RaInitFacts) (f : RaSelFacts) (occ : OccFacts := {}) : RaStep :=
   let v0 := initVars cfg trig init
   -- Selection of the set of Random Access resources and initialization of the
   -- parameters from its values (clauses 5.1.1 and 5.1.1b).
@@ -500,12 +565,14 @@ def initiateRa (cfg : RaConfig) (s : RaState) (trig : RaTrigger) (sp : Bool)
       partition := (set.bind fun x => (cfg.setParams.lookup x.id).map (·.partition)).getD {}
       msg1Rep := msg1RepOf trig init.setSel v0.roType }
   let s0 : RaState :=
-    { onSpCell := sp, trig := trig, init := init, facts := f,
+    { onSpCell := sp, trig := trig, init := init, facts := f, occ := occ,
+      cfraProvided := cfraProvidedOf trig init f,
       v := v1, msg3Empty := true, msgAEmpty := true }
   let r := startSelection cfgS s0
   (r.1, stopAll ++ r.2.1,
    [.flushMsg3Buffer, .flushMsgABuffer] ++
-   (if trig == .spCellBfr && (initVars cfg trig init).raType == .fourStep then
+   (if trig == .spCellBfr && (initVars cfg trig init).raType == .fourStep &&
+        cfg.bfrParams.isSome then
       match cfg.beamFailureRecoveryTimer with
       | some _ => [.startBeamFailureRecoveryTimer]
       | none => []
@@ -658,22 +725,32 @@ def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
 /-- The handler of the Random Access entity. -/
 def raHandle (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
-  | .input (.initiate trig sp init f) =>
+  | .input (.initiate trig sp init f occ) =>
     let busy := match s.phase with | .idle | .done _ => false | _ => true
     if !sp && !scellInitiationAllowed trig then (s, [], [.rejected])
     else if busy && !cfg.preferNewProcedure then (s, [], [])
-    else initiateRa cfg s trig sp init f
+    else initiateRa cfg s trig sp init f occ
   | .input (.facts f) => ({ s with facts := f }, [], [])
+  | .input (.occasions o) =>
+    if s.phase == .awaitOccasion then startSelection cfg { s with occ := o }
+    else ({ s with occ := o }, [], [])
   | .input .preambleTransmitted =>
     if s.phase == .preambleTx then
       match s.v.raType with
       | .fourStep =>
         let bfrCfra := (s.sel.map (·.kind == .bfrCfra)).getD false
-        ({ s with phase := .awaitMsg2 },
-         [.start .raResponseWindow (if bfrCfra then cfg.raResponseWindowBfr
-          else if s.trig == .sib1Request then cfg.raResponseWindowSib1 else cfg.raResponseWindow)],
-         [])
-      | .twoStep => ({ s with phase := .awaitMsgB }, [.start .msgBResponseWindow cfg.msgBResponseWindow], [])
+        let plan := raResponseWindowPlan bfrCfra s.facts.ntn s.v.msg1Rep.applicable
+          (s.trig == .sib1Request)
+        let len := match plan.config with
+          | .beamFailureRecoveryConfig => cfg.raResponseWindowBfr
+          | .rachConfigSib1 => cfg.raResponseWindowSib1
+          | .rachConfigCommon => cfg.raResponseWindow
+        ({ s with phase := .awaitMsg2 }, [.start .raResponseWindow len],
+         [.monitorRaResponse plan])
+      | .twoStep =>
+        let plan := msgBWindowPlan s.cRntiCeIncluded
+        ({ s with phase := .awaitMsgB }, [.start .msgBResponseWindow cfg.msgBResponseWindow],
+         [.monitorMsgB plan])
     else (s, [], [])
   | .input .lbtFailure =>
     if s.phase == .preambleTx then onLbtFailure cfg s else (s, [], [])
@@ -689,10 +766,11 @@ def raHandle (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) :
   | .input (.msgBCRnti p) => if s.phase == .awaitMsgB then onMsgBCRnti s p else (s, [], [])
   | .input .msg3Transmitted =>
     if s.phase == .awaitMsg3Tx then
+      let plan := crTimerPlan s.facts.msg3PuschRepTypeA s.facts.ntn
       ({ s with phase := .awaitContentionResolution },
        [.start .raContentionResolutionTimer
-         (cfg.raContentionResolutionTimer +
-           (crTimerPlan s.facts.msg3PuschRepTypeA s.facts.ntn).delayMs s.facts.ueGnbRtt)], [])
+         (cfg.raContentionResolutionTimer + plan.delayMs s.facts.ueGnbRtt)],
+       [.monitorContentionResolution plan])
     else (s, [], [])
   | .input (.crPdcch p) =>
     if s.phase == .awaitContentionResolution then onCrPdcch cfg s p else (s, [], [])

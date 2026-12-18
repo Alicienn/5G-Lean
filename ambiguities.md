@@ -3316,5 +3316,15 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: A constant parameter of the entity (the previous model).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38323.DapsRxInput.configureDaps`, `FiveGLean.TS38323.TxInput.configureDaps`, `FiveGLean.TS38323.TxParams.target`
+### AMB-9621: Scope of "for broadcast or groupcast" in the SL-SCH error handling
+
+- **TS / clause**: TS 38.321, clause 5.13
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "When a MAC entity receives a MAC PDU on SL-SCH containing a Reserved LCID value for broadcast or groupcast, or an LCID value which is not configured, ..." does not say whether "for broadcast or groupcast" qualifies only the reserved LCID or also the LCID that is not configured.
+- **Interpretation chosen**: the qualifier applies to both, so a unicast subPDU with an LCID that is not configured is not covered by the rule and is kept (see also AMB-9614).
+- **Alternatives**: the qualifier applies to the reserved LCID only: an LCID that is not configured is discarded alone for every cast type. Both readings are available through `slDisassembleKeepWith` (second argument `notConfiguredAnyCast`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeepWith`, `FiveGLean.TS38321.slDisassembleKeep`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

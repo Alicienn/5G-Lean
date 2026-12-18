@@ -321,8 +321,14 @@ structure BwpBehavior where
   /-- (Re-)initialization of the suspended configured uplink grants Type 1 on the
   BWP. -/
   cgType1Reinit : Bool := false
-  /-- With `lbt-FailureRecoveryConfig` configured: `lbt-FailureDetectionTimer` stopped,
-  `LBT_COUNTER` set to 0 and LBT failure indications monitored (clause 5.21.2). -/
+  /-- With `lbt-FailureRecoveryConfig` configured: `lbt-FailureDetectionTimer` is stopped,
+  if running (clause 5.15.1, REQ-38321-5.15.1-013). -/
+  lbtTimerStopped : Bool := false
+  /-- With `lbt-FailureRecoveryConfig` configured: `LBT_COUNTER` is set to 0
+  (REQ-38321-5.15.1-014). -/
+  lbtCounterReset : Bool := false
+  /-- With `lbt-FailureRecoveryConfig` configured: LBT failure indications are monitored
+  (clause 5.21.2). -/
   lbtMonitoring : Bool := false
   /-- PDCCH monitoring for scheduling multiple cells (`MC-DCI-SetOfCells`). -/
   mcDciPdcch : Bool := false
@@ -353,6 +359,7 @@ def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured :
     { ulSch := true, rach := rachConfigured, pdcch := true, pucch := pucchConfigured,
       csi := true, csiAperiodic := true, srs := srsConfigured, dlSch := true,
       csiLogging := csiLoggingConfigured, cgType1Reinit := true,
+      lbtTimerStopped := lbtRecoveryConfigured, lbtCounterReset := lbtRecoveryConfigured,
       lbtMonitoring := lbtRecoveryConfigured, mcDciPdcch := true }
   | .dormant =>
     { ulSch := false, rach := false, pdcch := false, pucch := false, csi := true,

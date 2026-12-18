@@ -257,20 +257,47 @@ inductive SlResetAction where
   | initSBjZero
   deriving Repr, DecidableEq
 
-/-- The actions of a sidelink specific reset requested by upper layers for a PC5-RRC
-connection (clause 5.12), in order. -/
+/-- Whether the specification restricts the action to procedures "only associated to" the
+PC5-RRC connection (scheduling request, sidelink buffer status report and SL-PRS resource
+request); the others are cancelled when "associated to" the connection. -/
+def SlResetAction.exclusive : SlResetAction → Bool
+  | .cancelSchedulingRequest | .cancelSlBsr | .cancelSlPrsResourceRequest => true
+  | _ => false
+
+/-- A step of the sidelink specific reset: an action on the PC5-RRC connection `conn`. -/
+structure SlResetStep where
+  action : SlResetAction
+  conn : Nat
+  deriving Repr, DecidableEq
+
+/-- Whether a step applies to a triggered procedure, timer or process whose associated
+PC5-RRC connections are `assoc`: an "only associated" action needs the connection to be the
+only one, the others need it to be one of them. -/
+def SlResetStep.applies (st : SlResetStep) (assoc : List Nat) : Bool :=
+  if st.action.exclusive then !assoc.isEmpty && assoc.all (· == st.conn)
+  else assoc.contains st.conn
+
+/-- The actions of a sidelink specific reset requested by upper layers for the PC5-RRC
+connection `conn` (clause 5.12), in order. -/
 @[req "REQ-38321-5.12-053" "REQ-38321-5.12-054" "REQ-38321-5.12-055" "REQ-38321-5.12-056"
   "REQ-38321-5.12-057" "REQ-38321-5.12-058" "REQ-38321-5.12-059" "REQ-38321-5.12-060"
   "REQ-38321-5.12-061" "REQ-38321-5.12-062" "REQ-38321-5.12-063" "REQ-38321-5.12-064"
   "REQ-38321-5.12-065"]
-def slResetActions : List SlResetAction :=
+def slResetActions (conn : Nat) : List SlResetStep :=
   [.flushSlSoftBuffers, .considerSlProcessesUnoccupied, .cancelSchedulingRequest, .cancelSlBsr,
    .cancelSlPrsResourceRequest, .cancelSlCsiReporting, .cancelSlDrxCommandIndication,
    .cancelSlIucRequest, .cancelSlIucInformationReporting, .stopTimers, .resetNumConsecutiveDtx,
-   .initSBjZero]
+   .initSBjZero].map fun a => { action := a, conn := conn }
 
-theorem slReset_initializes_sbj : SlResetAction.initSBjZero ∈ slResetActions := by
+theorem slReset_initializes_sbj (c : Nat) :
+    ({ action := .initSBjZero, conn := c } : SlResetStep) ∈ slResetActions c := by
   simp [slResetActions]
+
+/-- Every step of the reset concerns the given connection only. -/
+theorem slReset_scoped (c : Nat) (st : SlResetStep) (h : st ∈ slResetActions c) : st.conn = c := by
+  simp only [slResetActions, List.mem_map] at h
+  obtain ⟨a, _, rfl⟩ := h
+  rfl
 
 /-! ## Measurement gaps (clause 5.14) -/
 
