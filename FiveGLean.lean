@@ -98,6 +98,11 @@ import FiveGLean.RanAp.Xn.Procedures
 import FiveGLean.RanAp.Xn.Messages
 import FiveGLean.RanAp.Xn.Link
 import FiveGLean.RanAp.Tests
+import FiveGLean.TS38413.Basic
+import FiveGLean.TS38413.Procedure
+import FiveGLean.TS38413.Criticality
+import FiveGLean.TS38413.ApId
+import FiveGLean.TS38413.CriticalityTests
 
 /-!
 # FiveGLean
