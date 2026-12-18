@@ -40,11 +40,13 @@ ts,official_title,wave,version,requirements
 23.122,Non-Access-Stratum (NAS) functions related to Mobile Station (MS) in idle mode,J11b,19.7.0,1143
 23.142,Value-added Services for SMS (VAS4SMS); Interface and signalling flow,J11b,19.0.0,61
 23.180,Mission critical services support in the Isolated Operation for Public Safety (IOPS) mode of operation; Functional architecture and information flows,J11b,19.2.0,53
+23.216,Single Radio Voice Call Continuity (SRVCC); Stage 2,J11k,19.0.0,191
 23.218,IP Multimedia (IM) session handling; IM call model; Stage 2,J11b,19.0.0,263
 23.222,Functional architecture and information flows to support Common API Framework for 3GPP Northbound APIs; Stage 2,J11b,19.10.0,176
 23.228,IP Multimedia Subsystem (IMS); Stage 2,J11b,19.9.0,1774
 23.247,Architectural enhancements for; 5G multicast-broadcast services; Stage 2,J11b,19.3.0,309
 23.256,"Support of Uncrewed Aerial Systems (UAS) connectivity, identification and tracking; Stage 2",J11b,19.5.0,309
+23.272,Circuit Switched (CS) fallback in Evolved Packet System (EPS); Stage 2,J11k,19.1.0,401
 23.273,5G System (5GS) Location Services (LCS); Stage 2,J11b,19.7.0,742
 23.287,Architecture enhancements for 5G System (5GS) to support; Vehicle-to-Everything (V2X) services,J11b,19.1.0,190
 23.288,Architecture enhancements for 5G System (5GS) to support; network data analytics services,J11b,19.8.0,1359
@@ -54,6 +56,8 @@ ts,official_title,wave,version,requirements
 23.369,Architecture support for; Ambient power-enabled Internet of Things; Stage 2,J11b,19.5.0,68
 23.380,IMS Restoration Procedures,J11b,19.1.0,315
 23.392,Application enablement aspects for MMTel,J11b,19.4.0,9
+23.401,General Packet Radio Service (GPRS) enhancements for; Evolved Universal Terrestrial Radio Access Network; (E-UTRAN) access,J11k,19.6.0,2757
+23.402,Architecture enhancements for non-3GPP accesses,J11k,19.0.0,1355
 23.433,Service Enabler Architecture Layer for Verticals (SEAL); Data Delivery enabler for vertical applications,J11b,19.10.0,154
 23.434,Service Enabler Architecture Layer for Verticals (SEAL); Functional architecture and information flows,J11b,19.8.0,459
 23.435,Procedures for Network Slice Capability Exposure for Application Layer Enablement Service,J11b,19.3.0,97
@@ -472,6 +476,8 @@ ts,official_title,wave,version,requirements
 33.326,Security Assurance Specification (SCAS) for the Network; Slice-Specific Authentication and Authorization Function; (NSSAAF) network product class,J3b,19.0.0,2
 33.328,IP Multimedia Subsystem (IMS) media plane security,J3b,19.4.0,300
 33.369,Security aspects of Ambient Internet of Things (AIoT) services for isolated private networks,J3b,19.4.0,92
+33.401,3GPP System Architecture Evolution (SAE); Security architecture,J11k,19.2.0,1231
+33.402,3GPP System Architecture Evolution (SAE); Security aspects of non-3GPP accesses,J11k,19.0.0,320
 33.434,Security aspects of Service Enabler Architecture Layer (SEAL) for verticals,J3b,19.0.0,194
 33.501,Security architecture and procedures for 5G system,J3,19.7.0,2646
 33.503,Security aspects of Proximity based Services (ProSe); in the 5G System (5GS),J3b,19.3.0,361
@@ -528,6 +534,38 @@ ts,official_title,wave,version,requirements
 35.247,"Specification of the ZUC based 256-bits algorithm set:; Specification of the 256-NEA6 encryption, the 256-NIA6 integrity, and the 256-NCA6 authenticated encryption algorithm for 5G; Document 2: implementation test data",J3,19.0.0,1
 35.248,"Specification of the ZUC based 256-bits algorithm set:; Specification of the 256-NEA6 encryption, the 256-NIA6 integrity, and the 256-NCA6 authenticated encryption algorithm for 5G; Document 3: design conformance test data",J3,19.0.0,1
 35.249,Specification of an example algorithm for f5** function for MILENAGE and Tuak; Algorithm specification and test data,J3,19.1.0,399
+36.101,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) radio transmission and reception,J11k,19.6.0,1300
+36.102,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) radio transmission and reception for satellite access,J11k,19.5.0,202
+36.104,Evolved Universal Terrestrial Radio Access (E-UTRA); Base Station (BS) radio transmission and reception,J11k,19.2.0,319
+36.133,Evolved Universal Terrestrial Radio Access (E-UTRA); Requirements for support of radio resource management,J11k,19.6.0,12564
+36.201,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE physical layer; General description,J11k,19.0.0,5
+36.211,Evolved Universal Terrestrial Radio Access (E-UTRA); Physical channels and modulation,J11k,19.3.0,694
+36.212,Evolved Universal Terrestrial Radio Access (E-UTRA); Multiplexing and channel coding,J11k,19.3.0,94
+36.213,"Release 19 6 62 3GPP TS 36.213 V19.5.0 (2026-09) Random access procedure If the UE is configured with a SCG, the UE shall apply the procedures described in this clause for both MCG and SCG - When the procedures are applied for MCG, the terms 'secondary cell', 'secondary cells', 'serving cell', 'serving cells' in this clause refer to secondary cell, secondary cells, serving cell, serving cells belonging to the MCG respectively. - When the procedures are applied for SCG, the terms 'secondary cell', 'secondary cells', 'serving cell', 'serving",J11k,19.5.0,1567
+36.214,Evolved Universal Terrestrial Radio Access (E-UTRA); Physical layer; Measurements,J11k,19.0.0,93
+36.216,Evolved Universal Terrestrial Radio Access (E-UTRA); Physical layer for relaying operation,J11k,19.0.0,45
+36.300,Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Overall description; Stage 2,J11k,19.2.0,1114
+36.302,Evolved Universal Terrestrial Radio Access (E-UTRA); Services provided by the physical layer,J11k,19.1.0,4
+36.304,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) procedures in idle mode,J11k,19.3.0,396
+36.305,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Stage 2 functional specification of; User Equipment (UE) positioning in E-UTRAN,J11k,19.0.0,279
+36.306,Evolved Universal Terrestrial Radio Access (E-UTRA); User Equipment (UE) radio access capabilities,J11k,19.4.0,392
+36.307,Evolved Universal Terrestrial Radio Access (E-UTRA); Requirements on User Equipments (UEs); Supporting a release-independent frequency band,J11k,19.3.0,0
+36.314,Evolved Universal Terrestrial Radio Access (E-UTRA); Layer 2 - Measurements,J11k,19.0.0,29
+36.321,Evolved Universal Terrestrial Radio Access (E-UTRA); Medium Access Control (MAC) protocol specification,J11k,19.3.0,910
+36.322,Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Link Control (RLC) protocol specification,J11k,19.0.0,182
+36.323,Evolved Universal Terrestrial Radio Access (E-UTRA); Packet Data Convergence Protocol (PDCP) specification,J11k,19.0.0,348
+36.331,Evolved Universal Terrestrial Radio Access (E-UTRA); Radio Resource Control (RRC); Protocol specification,J11k,19.5.0,3399
+36.355,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE Positioning Protocol (LPP),J11k,19.0.0,0
+36.401,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Architecture description,J11k,19.0.0,79
+36.410,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 general aspects and principles,J11k,19.0.0,18
+36.413,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN); S1 Application Protocol (S1AP),J11k,19.2.0,989
+36.414,Evolved Universal Terrestrial Radio Access Network (E-UTRAN); S1 data transport,J11k,19.0.0,13
+36.420,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN); X2 general aspects and principles,J11k,19.0.0,17
+36.422,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); X2 signalling transport,J11k,19.0.0,26
+36.423,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); X2 application protocol (X2AP),J11k,19.1.0,1100
+36.424,Evolved Universal Terrestrial Radio Access Network(E-UTRAN); X2 data transport,J11k,19.0.0,26
+36.425,Evolved Universal Terrestrial Radio Access Network; (E-UTRAN); X2 interface user plane protocol,J11k,19.0.0,16
+36.455,Evolved Universal Terrestrial Radio Access (E-UTRA); LTE Positioning Protocol A (LPPa),J11k,19.0.0,65
 37.104,"NR, E-UTRA, UTRA and GSM/EDGE; Multi-Standard Radio (MSR) Base Station (BS) radio transmission and reception",J11h,19.4.0,207
 37.105,Active Antenna System (AAS) Base Station (BS) transmission and reception,J11h,19.4.0,576
 37.113,"NR, E-UTRA, UTRA and GSM/EDGE; Multi-Standard Radio (MSR) Base Station (BS) Electromagnetic Compatibility (EMC)",J11h,19.1.0,265

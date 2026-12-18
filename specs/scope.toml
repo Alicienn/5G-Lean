@@ -71,6 +71,54 @@ specs = ["38.201", "38.202", "38.211", "38.212", "38.213", "38.214", "38.215", "
 # J11 extensions (EPS interworking, NTN, sidelink, MBS, positioning, RF and
 # conformance specifications) are added here when their wave starts.
 
+# J11k: 4G-only specifications (portal tag 4G) that the 5G specifications cite
+# normatively in clause 2 for NSA (EN-DC) and EPS interworking. Selection rule and
+# derivation: tools/nsa_scope.py (clause 2 of 37.340, 38.300, 38.331, 38.401, 38.413,
+# 38.423, 38.101-3, 38.133, 38.30x, 38.32x, 23.501, 23.502, 24.501, 33.501).
+[[wave]]
+id = "J11k"
+name = "LTE and EPC specifications required by NSA (EN-DC) and 4G/5G interworking"
+specs = [
+  "23.216",
+  "23.401",
+  "23.402",
+  "33.401",
+  "33.402",
+  "36.101",
+  "36.102",
+  "36.104",
+  "36.133",
+  "36.211",
+  "36.213",
+  "36.300",
+  "36.304",
+  "36.306",
+  "36.314",
+  "36.321",
+  "36.323",
+  "36.331",
+  "36.355",
+  "36.401",
+  "36.413",
+  "36.423",
+  "23.272",
+  "36.201",
+  "36.212",
+  "36.214",
+  "36.216",
+  "36.302",
+  "36.305",
+  "36.307",
+  "36.322",
+  "36.410",
+  "36.414",
+  "36.420",
+  "36.422",
+  "36.424",
+  "36.425",
+  "36.455",
+]
+
 # BEGIN GENERATED (tools/classify_scope.py): do not edit by hand
 
 [[wave]]
