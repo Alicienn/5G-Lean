@@ -53,6 +53,11 @@ ALPHABETS = {
 MAX_DEPTH = 12
 MAX_ITEMS = 3
 UNBOUNDED = 40  # largest length or magnitude drawn for unbounded constraints
+# pycrate 0.8.1 truncates the encoding of BIT STRING values of 81920 bits or
+# more (a 64K fragment followed by a 16K fragment): checked against asn1tools,
+# whose encodings the Lean codec matches (e.g. 125974 bits in APER). Longer
+# values are therefore not drawn.
+MAX_BITS = 81919
 
 
 class Gen:
@@ -132,7 +137,7 @@ class Gen:
         if t in ("BIT STRING", "OCTET STRING") and "containing" in n:
             return {"containing": self.value(n["containing"], depth + 1)}
         if t == "BIT STRING":
-            ln = self.pick_in(n.get("size"))
+            ln = min(self.pick_in(n.get("size")), MAX_BITS)
             if ln >= 16384:
                 self.fragmented_bits = True
             return {"bits": "".join(r.choice("01") for _ in range(ln))}
@@ -348,9 +353,16 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     sys.setrecursionlimit(20000)
     tss = [t.replace(".", "") for t in args.ts] if args.ts else sorted(p.stem for p in IR_DIR.glob("*.json"))
+    if len(tss) == 1:
+        return self_test(tss[0], args.count, args.seed)
+    # one interpreter per TS: pycrate keeps global compiler state
+    import subprocess
+
     rc = 0
     for ts in tss:
-        rc |= self_test(ts, args.count, args.seed)
+        r = subprocess.run([sys.executable, "-I", __file__, "--ts", ts, "--count", str(args.count),
+                            "--seed", str(args.seed)])
+        rc |= 1 if r.returncode else 0
     return rc
 
 

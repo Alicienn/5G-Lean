@@ -104,19 +104,28 @@ UTF8String, SEQUENCE with OPTIONAL, extension additions and groups,
 SEQUENCE OF, CHOICE with extension alternatives) against encodings computed
 by pycrate, in both variants, and decodes and re-encodes each of them.
 
-## Schema export and generation (J2-b)
+## Schema export, generation and differential tests (J2-b)
 
-### 1. JSON intermediate representation
+Pipeline (all in the CI job *ASN.1 schemas and differential tests*):
 
-`tools/asn1_export.py` compiles every `asn1/{tsnodot}.asn` (extracted by `convert_specs.py`)
-with pycrate (version pinned in `tools/requirements-asn1.txt`) and writes
-`build/asn1/{tsnodot}.json`. CI runs it in the *Specifications and requirements* job and
-publishes the result as the `asn1-ir` artifact.
+    asn1/*.asn --asn1_export.py--> build/asn1/*.json --asn1_to_lean.py--> FiveGLean/Gen/ASN1/**.lean
+                                         |                                      |
+                                   asn1_values.py (random values)        lake exe asn1check
+                                         |                                      |
+                                   pycrate encodings  <----- asn1_diff.py ----->  Lean encodings
 
     python3 -m pip install -r tools/requirements-asn1.txt
-    python3 -I tools/asn1_export.py [--ts 38.331]
+    python3 -I tools/asn1_export.py          # IR, about 30 s for 38.331
+    python3 -I tools/asn1_values.py          # IR self-test against pycrate
+    python3 -I tools/asn1_to_lean.py         # Lean schemas
+    lake build FiveGLeanGen asn1check        # about 15 s for the four TS
+    python3 -I tools/asn1_diff.py            # differential tests
 
-Design choices:
+### 1. JSON intermediate representation (`tools/asn1_export.py`)
+
+Compiles every `asn1/{tsnodot}.asn` (extracted by `convert_specs.py`) with pycrate (version
+pinned in `tools/requirements-asn1.txt`) and writes `build/asn1/{tsnodot}.json`, published by CI
+as the `asn1-ir` artifact. The node format is documented in the script header.
 
 - **Source of truth is pycrate's runtime model.** The exporter generates and imports the pycrate
   runtime module, the very objects pycrate uses to encode PER. The IR therefore describes what the
@@ -127,7 +136,8 @@ Design choices:
 - **Information object sets are resolved.** A table-constrained open type (NGAP/F1AP/XnAP
   protocol IE values, extensions, elementary procedures) carries its table: key path, key field,
   and one row per object with the key value (IE id, procedure code), the IE type and the simple
-  class fields (criticality, presence).
+  class fields (criticality, presence). Components that take a class field from the same row
+  (`id`, `criticality`) are marked with `tabField`.
 - **References are kept where they are exact.** A component whose type refers to a named type is
   emitted as `REF` only when its effective definition equals the named type (no extra constraint
   at the point of use); otherwise it is inlined. Recursive references are always `REF`.
@@ -139,29 +149,70 @@ Design choices:
   across runs. Each TS is exported in its own interpreter (pycrate keeps global compiler state).
 - The exporter checks that every `REF` resolves and that every kind is known.
 
-The node format is documented in the header of `tools/asn1_export.py`.
+### 2. Random values and IR self-test (`tools/asn1_values.py`)
 
-Current output (Release 19 lock): 38.331: 6 modules, 2870 types; 38.413: 1297 types;
-38.423: 1535 types; 38.473: 1846 types.
+Draws random values from the IR alone (bounds, extension values, optional components, extension
+additions and groups, open types whose key, criticality and value agree with one row of the
+information object table, contents constraints filled with the encoding of the contained value)
+and checks that pycrate accepts each one and round-trips it with the codec of the TS (UPER for
+38.331, APER for the others). CI runs it on every named type (`--count 3`).
 
-### 2. Random values and IR self-test
+### 3. Lean schemas (`tools/asn1_to_lean.py`)
 
-`tools/asn1_values.py` draws random values from the IR alone (bounds, extension values,
-optional components, extension additions and groups, open types whose key, criticality and value
-agree with one row of the information object table, contents constraints filled with the encoding
-of the contained value) and checks that pycrate accepts each one and round-trips it with the codec
-of the TS (UPER for 38.331, APER for the others). CI runs it on every named type of every module
-(`--count 3`); locally 60 000 values (`--count 8`) pass. The same generator feeds the differential
-harness, and its value JSON format is documented in the script header.
+One `Env` per TS (`FiveGLean.Gen.ASN1.TS38331.env`, ...), holding the named types of all its
+modules in module order; `Ty.ref i` is an index into it. Each named type is a `def` with a
+docstring giving its module and the TS clause where it is defined (found in `raw/`). Types are
+split into part files of 150 definitions that build in parallel; `FiveGLean.Gen.ASN1.schemas`
+lists every TS with its environment and PER variant. The mapping to `Ty` follows the schema
+contract above; specifics:
 
-pycrate 0.8.1 decodes BIT STRING values of 16K bits or more (fragmented length determinant,
-X.691 clause 11.9.3.8) incorrectly; its encoder is correct (cross-checked with asn1tools for
-16 384 to 70 000 bits). The self-test therefore only encodes such values, and the differential
-harness compares encodings (pycrate encoder against the Lean encoder) and decodes with Lean.
+- ENUMERATED keeps pycrate's order, which is the X.691 clause 14 order here (no 3GPP enumeration
+  has explicit numbers).
+- Contents constraints (`OCTET STRING (CONTAINING X)`) are not PER-visible: plain `octetString`.
+- An extensible permitted-alphabet constraint is not PER-visible (X.691 clause 10.3): the full
+  alphabet of the kind is used.
+- OBJECT IDENTIFIER (only `PrivateIE-ID`) becomes `octetString {}`: X.691 clause 24 encodes it as
+  a length determinant followed by the BER contents octets, which is exactly the encoding of an
+  unconstrained OCTET STRING whose value is those octets.
+- No `@[req]` links: ASN.1 definitions are not normative sentences, so no requirement ID points
+  at them; the docstring records the clause instead.
+
+**The generated Lean is not committed.** It is a transcription of the copyrighted ASN.1 text,
+so like `asn1/` it is git-ignored (`FiveGLean/Gen/`) and regenerated by CI. It forms the
+separate library `FiveGLeanGen`, outside `FiveGLean.lean`; a module that needs a 3GPP type
+imports `FiveGLean.Gen.ASN1.TS38331` (or another TS) and must therefore be built after the
+generation step. Current size: 38.331: 2870 types; 38.413: 1297; 38.423: 1535; 38.473: 1846
+(7548 in all), building in about 15 s.
+
+### 4. Differential tests (`tools/asn1_diff.py`, `lake exe asn1check`)
+
+For every named type of every TS, random values are encoded by pycrate and by the Lean codec
+(`asn1check` reads the values in a small token notation documented in `Asn1Check.lean`). A case
+passes when the Lean encoding equals the pycrate encoding byte for byte and the Lean decoder
+returns the very same value. CI runs 3 values per type (about 22 600 cases); locally, 6 values
+per type with two seeds (90 576 cases) all pass.
+
+Normalizations, both allowed by X.691:
+
+- pycrate omits a DEFAULT component whose value equals the default (CANONICAL-PER behaviour,
+  allowed in BASIC-PER by X.691 clause 19.5); the Lean codec encodes what the value contains, so
+  the harness sends such components as absent.
+- Open types and contents constraints carry the complete encoding of the inner value computed by
+  pycrate (X.691 clause 11.2); the inner values themselves are covered by the cases of their own
+  types.
+
+pycrate 0.8.1 defects found by the harness (cross-checked with asn1tools 0.167, whose encodings
+the Lean codec matches):
+
+- BIT STRING of 16K bits or more (fragmented length, X.691 clause 11.9.3.8): pycrate's decoder
+  fails, its encoder is correct up to 81 919 bits. The self-test only encodes such values.
+- BIT STRING of 81 920 bits or more (a 64K fragment followed by further fragments): pycrate's
+  encoder truncates the value. Random values are capped at 81 919 bits; the Lean encoding of a
+  125 974-bit APER value was checked equal to asn1tools.
 
 Known gaps:
 
 - E1AP: TS 38.463 V19.0.0 is a stub that points to TS 37.483, which is not in `specs/scope.toml`
   yet. Adding 37.483 to the scope brings E1AP in with no change to the tools.
-- `OBJECT IDENTIFIER` (only in `PrivateIE-ID`, private extensions) is passed through without
-  structure.
+- Values come from a random generator; the TS contain no normative example encodings to replay.
+  Captured traces (srsRAN, Open5GS) can be fed to `asn1check` later in the same token form.
