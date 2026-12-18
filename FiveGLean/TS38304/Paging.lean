@@ -81,7 +81,7 @@ def drxIdleEdrx (teCN : Nat) (inCnPtw : Bool) (upper : Option Nat) (dflt : Nat) 
   if teCN ≤ 1024 then some teCN
   else if inCnPtw then some (minOpt upper dflt) else none
 
--- see AMB-0009
+-- see AMB-0116
 /-- RRC_INACTIVE with eDRX configured by upper layers (`teCN`, radio frames)
 and possibly by RRC (`teRAN`, radio frames, `none` if not configured or not
 used). `rrc` and `upper` are the UE specific DRX values. `none` is returned
@@ -178,7 +178,7 @@ number of actually transmitted SSBs and `X` is
 `nrofPDCCH-MonitoringOccasionPerSSB-InPO` (1 if not configured). -/
 def poLength (S : Nat) (X : Option Nat) : Nat := S * X.getD 1
 
--- see AMB-0009
+-- see AMB-0116
 /-- Number of the first PDCCH monitoring occasion of the `(i_s + 1)`-th PO
 (occasions are numbered from zero from the first one of the PF). If
 `firstPDCCH-MonitoringOccasionOfPO` is present, it is its `(i_s + 1)`-th value
@@ -304,7 +304,7 @@ theorem mod_inj_window (a T d1 d2 : Nat) (h1 : d1 < T) (h2 : d2 < T)
     rw [Nat.mul_add, Nat.mul_one] at this
     omega
 
--- see AMB-0009
+-- see AMB-0116
 /-- Within every window of `T` consecutive SFN, `[start, start + T)`, there is
 exactly one paging frame of the UE. -/
 theorem exists_unique_pf_in_window (p : PagingParams) (ue start : Nat)
@@ -379,12 +379,12 @@ def isPagingHyperframe (tH ueIdH hsfn : Nat) : Bool :=
 /-- `i_eDRX = floor (UE_ID_H / TeDRX) mod 8`. -/
 def iEdrx (tH ueIdH : Nat) : Nat := (ueIdH / tH) % 8
 
--- see AMB-0010
+-- see AMB-0117
 /-- First radio frame of the PTW: `SFN = 128 * i_eDRX`. -/
 @[req "REQ-38304-7.4-001"]
 def ptwStart (tH ueIdH : Nat) : Nat := 128 * iEdrx tH ueIdH
 
--- see AMB-0010
+-- see AMB-0117
 /-- Last radio frame of the PTW:
 `SFN = (PTW_start + L * 100 - 1) mod 1024` with `L` in seconds. -/
 @[req "REQ-38304-7.4-001"]

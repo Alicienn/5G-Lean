@@ -109,6 +109,6 @@ The machine reads the abstract view of `Messages.lean`: `RRCSetup` and `RRCResum
 
 ## Open points
 
-- AMB-0007 (events not expected in the current state are ignored), AMB-0008 (SRB2/DRB before AS security on the UE side).
+- AMB-0114 (events not expected in the current state are ignored), AMB-0115 (SRB2/DRB before AS security on the UE side).
 - Next sheets: the gNB side and the UE-gNB composition (security before SRB2/DRB, configuration agreement after reconfiguration), typed views between this message view and the generated ASN.1 values, system information (5.2), measurements (5.5), mobility (5.4), UE capability transfer (5.6.1), information transfer (5.7.1, 5.7.2), cell group configuration (5.3.5.5), failure reports.
 - Not modelled in this sheet: T390 and access categories other than the T302 rule, SDT, MCG failure information (T316), conditional and LTM reconfiguration, MR-DC.

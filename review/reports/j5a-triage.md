@@ -23,7 +23,7 @@ Reports: [ts38331-rrc-states.json](ts38331-rrc-states.json) (TS 38.331, 129 requ
 | F15 | low | Fixed. `nextHopChainingCount` is stored on re-establishment and resume. |
 | F18 | low | Accepted: valid essential system information is a precondition of the caller (clause 5.2.2.2, next sheet). |
 | F19 | low | Accepted: T390 and the per-category barring parameters come with the access control sheet. |
-| F20 | low | Recorded as AMB-0007. |
+| F20 | low | Recorded as AMB-0114. |
 | F21 | low | Accepted: T304 start/stop and T310 stop belong to clauses 5.3.5.5.2 and 7.1.1 and will be linked by the cell group configuration sheet. |
 
 ## TS 38.304
@@ -33,9 +33,9 @@ Reports: [ts38331-rrc-states.json](ts38331-rrc-states.json) (TS 38.331, 129 requ
 | F1 | medium | Fixed. `initialCellSelection` and `storedCellSelection` (clause 5.2.3.1), with soundness and completeness theorems. |
 | F2 | medium | Fixed. `measOptions` exposes the optional relaxations as permissions. |
 | F3 | low | Fixed. `nonIntraMeasurement` takes `Option PrioRel`; no obligation without a priority. |
-| F4 | medium | Recorded as AMB-0012 (REQ-38304-5.2.4.3.0-001 waived). |
+| F4 | medium | Recorded as AMB-0119 (REQ-38304-5.2.4.3.0-001 waived). |
 | F5 | medium | Fixed. `selectSuitable` implements the exclusion of clause 5.2.4.4 when the selected cell is not suitable. |
 | F6 | medium | Fixed. `selectByPriority` ranks the NR cells of the highest priority frequency with `selectRanked` (range to the best cell and beams). |
-| F7, F8 | low | Recorded as AMB-0009 and AMB-0010. |
+| F7, F8 | low | Recorded as AMB-0116 and AMB-0117. |
 | F9 | low | Accepted: subgrouping (clause 7.3.2) has no requirement IDs; kept as an executable formula. |
 | F10 | low | Accepted: exclusion of PDCCH monitoring occasions overlapping UL symbols needs the TDD configuration (TS 38.213); open point. |
