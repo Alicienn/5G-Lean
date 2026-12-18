@@ -1580,6 +1580,29 @@ None yet.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
 
+## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
+
+Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
+- Reserved values with no stated receiver behaviour (for example list types, cause values, SST-less
+  entries in the rejected NSSAI IE 9.11.3.46 and 9.11.3.75, operation code 0 of 9.11.4.8, recurrence
+  patterns 10 to 15 in 9.11.3.101) are rejected by the decoder. Where the clause says "interpreted as"
+  another value (registration type, 5GMM cause, probabilities in 9.11.3.80 and 9.11.3.111) the
+  decoder follows it.
+- "Length of rejected S-NSSAI" (9.11.3.46 and 9.11.3.75) is not defined in its clause; it is read as
+  the number of octets after the first octet, as in the S-NSSAI IE.
+- 9.11.3.18B: the table says PDU session identity in bits 1 to 4 and DDX in bits 5 to 6, the figure says
+  bits 3 to 1 and bits 5 to 4; the figure is followed.
+- 9.11.3.18C: table row "positioning SIB type 6-2" refers to type 6-3 (apparent typo).
+- 9.11.3.86: the MNC text puts digit 3 in octet q+2, the figure in octet q+3; the figure is followed.
+- 9.11.4.29, 9.11.4.30, 9.11.4.31, 9.11.4.37, 9.11.4.41: several layout details are underspecified
+  (TMGI length octet, optional octet j+1, list without length); each module documents the reading.
+- IEs whose clause only says "See TS 24.008 / TS 24.301 clause ..." (those specs are not in the
+  scope of this repository yet) are opaque bytes, except the ones in `Mm1G.lean`, which were typed
+  from the worker's recollection of the TS 24.008 and 24.301 layouts and carry no requirement links:
+  9.11.3.14, .15, .16, .17, .19, .23, .23A, .25, .26A, .28. They must be re-checked against
+  TS 24.008 and TS 24.301 when those are formalized (wave J5 or later).
+- Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
+  clause 10.5.7 is formalized.
 ## TS 38.423 (XnAP): `cLI-Indication` listed as class 1
 
 `XNAP-ELEMENTARY-PROCEDURES-CLASS-1` lists `cLI-Indication`, but its procedure
