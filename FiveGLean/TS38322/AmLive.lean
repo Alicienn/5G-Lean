@@ -312,7 +312,7 @@ theorem amHandle_live (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none) (ctx : TCt
         rcases handleAmd_live cfg _ _ st.rx x hs (decode_data_sn_lt hx) hp.2.1 hp.2.2 with
           h | ⟨h1, h2, h3, h4⟩
         · exact .inl h
-        · refine .inr ⟨⟨by simp [hrel], h1, h2⟩, h3, ?_⟩
+        · refine .inr ⟨⟨by simp, h1, h2⟩, h3, ?_⟩
           intro bs' y hbs hy hys
           cases hbs; rw [hx] at hy; cases hy; exact h4 hys
       · refine .inr ⟨?_, ?_,

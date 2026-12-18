@@ -349,6 +349,7 @@ theorem amHandle_rx (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
 theorem skipDone_lt (rb : RxBuf) {m : Nat} (hm : 0 < m) (f sn : Nat) : rb.skipDone m f sn < m :=
   Nat.mod_lt _ hm
 
+set_option linter.unusedTactic false in
 theorem newVars_hs (l : AmSn) {v : AmRxVars} (hv : v.rxHighestStatus < l.modulus) (sn : Nat)
     (rb : RxBuf) (done : Bool) : (AmRxState.newVars l v sn rb done).rxHighestStatus < l.modulus := by
   unfold AmRxState.newVars
