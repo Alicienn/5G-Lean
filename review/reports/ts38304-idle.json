@@ -1,0 +1,619 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38304",
+ "raw_files": [
+  "raw/38/38304/5.2.3.1.md",
+  "raw/38/38304/5.2.3.2.md",
+  "raw/38/38304/5.2.4.2.md",
+  "raw/38/38304/5.2.4.3.0.md",
+  "raw/38/38304/5.2.4.3.1.md",
+  "raw/38/38304/5.2.4.5.md",
+  "raw/38/38304/5.2.4.6.md",
+  "raw/38/38304/7.1.md",
+  "raw/38/38304/7.4.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38304-5.2.3.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.3.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.3.1-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.3.1-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.3.1-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-017",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-018",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.0-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.0-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.0-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.0-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.0-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.0-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.3.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.5-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-5.2.4.6-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7",
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-7.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38304-7.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38304-7.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38304-5.2.3.1-001",
+    "REQ-38304-5.2.3.1-003",
+    "REQ-38304-5.2.3.1-004",
+    "REQ-38304-5.2.3.1-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/5.2.3.1.md",
+    "text": "Once a suitable cell is found, this cell shall be selected."
+   },
+   "lean_ref": null,
+   "explanation": "The initial cell selection and stored-information cell selection procedures (scan all RF channels, select the found suitable cell, fall back to initial selection) have no implementing Lean declaration; only the S criterion of 5.2.3.2 is modelled.",
+   "severity_rationale": "A shall-level procedure is entirely absent from the model, but no wire or state-transition behaviour is contradicted."
+  },
+  {
+   "id": "F2",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38304-5.2.4.2-015",
+    "REQ-38304-5.2.4.2-016",
+    "REQ-38304-5.2.4.2-017",
+    "REQ-38304-5.2.4.2-018"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/5.2.4.2.md",
+    "text": "If the UE supports relaxed measurement and *relaxedMeasurement* is present in *SIB2*, the UE may further relax the needed measurements, as specified in clause 5.2.4.9."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Reselection.lean",
+    "declaration": "intraFreqMeasurement / nonIntraMeasurement",
+    "excerpt": "| .higher => .mustMeasure ... else .mustMeasure"
+   },
+   "explanation": "MeasDecision has only mustMeasure and mayOmit, so the optional relaxations (relaxed measurement, LP-WUS relaxation/offloading, skipping TN measurement regardless of priority) cannot be expressed; the model reports mustMeasure where these may-rules permit omitting or relaxing measurements.",
+   "severity_rationale": "Optional behaviours are removed from the model, affecting less common cases only."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38304-5.2.4.2-007"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/5.2.4.2.md",
+    "text": "The UE shall apply the following rules for NR inter-frequencies and inter-RAT frequencies which are indicated in system information and for which the UE has priority provided as defined in 5.2.4.1:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Reselection.lean",
+    "declaration": "measurementApplies",
+    "excerpt": "def measurementApplies (hasPriority : Bool) : Bool := hasPriority"
+   },
+   "explanation": "The only declaration tagged for this requirement is an identity function; nonIntraMeasurement does not use it, so the precondition (frequency indicated in system information with a priority) is not enforced by the model.",
+   "severity_rationale": "Vacuous implementation of a precondition; the caller can supply it."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38304-5.2.4.3.0-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/5.2.4.3.0.md",
+    "text": "The UE shall not consider consecutive reselections where a cell is reselected again right after one reselection for mobility state detection criteria."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Reselection.lean",
+    "declaration": "detectedState",
+    "excerpt": "def detectedState (n nCRM nCRH : Nat) : MobilityState"
+   },
+   "explanation": "The reselection count n is a plain input; nothing excludes consecutive reselections back to the same cell from the count, and cellEquivalentSize counting is likewise absent.",
+   "severity_rationale": "Mobility state (and hence Qhyst/Treselection scaling) can differ in the ping-pong case."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38304-5.2.4.6-004",
+    "REQ-38304-5.2.4.6-007"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/5.2.4.6.md",
+    "text": "If this cell is found to be not-suitable, the UE shall behave according to clause 5.2.4.4."
+   },
+   "lean_ref": null,
+   "explanation": "No declaration models the fallback to clause 5.2.4.4 when the selected cell is not suitable; selectRanked/shallReselect return a cell without any suitability handling.",
+   "severity_rationale": "An error path of a shall requirement is not modelled."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38304-5.2.4.5-013"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/5.2.4.5.md",
+    "text": "If the highest-priority frequency is an NR frequency, the highest ranked cell among the cells on the highest priority frequency(ies) meeting the criteria according to clause 5.2.4.6;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Reselection.lean",
+    "declaration": "selectByPriority",
+    "excerpt": "argmaxBy (·.rank) ((cands.filter (·.ok)).filter (fun c => c.prio == top.prio))"
+   },
+   "explanation": "Among NR cells on the highest priority frequency, selectByPriority takes the plain maximum rank and ignores the rangeToBestCell / beam-count selection of 5.2.4.6 that applies when rangeToBestCell is configured.",
+   "severity_rationale": "Differs only when rangeToBestCell is configured, a less common case."
+  },
+  {
+   "id": "F7",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38304-7.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/7.1.md",
+    "text": "If T<sub>eDRX, CN</sub> is no longer than 1024 radio frames and no T<sub>eDRX, RAN</sub> is configured or used:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Paging.lean",
+    "declaration": "drxInactiveEdrx",
+    "excerpt": "| some r => if r ≤ 1024 then some (min r teCN) else none"
+   },
+   "explanation": "For TeDRX,CN <= 1024 and used TeDRX,RAN > 1024 the text gives no rule, and the model fixes the result to none (no T / no PO); this is a spec gap where the Lean code makes a choice.",
+   "severity_rationale": "Spec ambiguity on an uncovered combination."
+  },
+  {
+   "id": "F8",
+   "category": "wrong value",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38304-7.4-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/7.4.md",
+    "text": "i<sub>eDRX_CN</sub> = floor(UE_ID_H /T<sub>eDRX_CN</sub>) mod 8"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Paging.lean",
+    "declaration": "iEdrx / ptwStart",
+    "excerpt": "def iEdrx (tH ueIdH : Nat) : Nat := (ueIdH / tH) % 8"
+   },
+   "explanation": "For the RAN configured PTW the text literally uses TeDRX_CN in i_eDRX; the model takes a generic cycle parameter (documented as CN or RAN), so a RAN caller uses TeDRX,RAN. This is an ambiguity in the spec text.",
+   "severity_rationale": "Likely typo in RAW; narrow effect on RAN eDRX PTW start."
+  },
+  {
+   "id": "F9",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/38/38304/7.1.md",
+    "text": "5G-S-TMSI mod 1024"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Paging.lean",
+    "declaration": "ueIdSubgroup / subgroupId",
+    "excerpt": "(ue / (N * Ns)) % subgroupsNumForUEID + (subgroupsNumPerPO - subgroupsNumForUEID)"
+   },
+   "explanation": "UE_ID based subgrouping (mod 32768 / mod 8192 and the subgroup ID formula) is modelled, but no sentence of the supplied clause files supports it.",
+   "severity_rationale": "Unsupported extra helper with no effect on the reviewed requirements."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38304-7.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38304/7.1.md",
+    "text": "The PDCCH monitoring occasions for paging which do not overlap with UL symbols (determined according to *tdd-UL-DL-ConfigurationCommon*) are sequentially numbered from zero starting from the first PDCCH monitoring occasion for paging in the PF."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38304/Paging.lean",
+    "declaration": "poOccasions / poStartMO",
+    "excerpt": "(List.range (poLength S X)).map (start + ·)"
+   },
+   "explanation": "Exclusion of occasions overlapping UL symbols from the numbering is not modelled (numbers are plain consecutive); ssbOfOccasion also chooses a 0-based reading of the [x*S+K] indexing, an ambiguity.",
+   "severity_rationale": "PO monitoring occasion mapping differs in TDD configurations only."
+  }
+ ],
+ "summary": {
+  "requirements_total": 72,
+  "faithful": 57,
+  "divergent": 8,
+  "not_implemented": 7,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 5,
+   "low": 5
+  }
+ }
+}

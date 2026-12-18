@@ -1515,6 +1515,46 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+
+### AMB-6001: reject error and structural error in the same message
+
+- **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: a message can contain both a not comprehended IE marked "Reject IE" (clause 10.3.4.2) and IEs in wrong order (clause 10.3.6). Both clauses reject the procedure but require different cause values ("Abstract Syntax Error (Reject)" or "Abstract Syntax Error (Falsely Constructed Message)"), and clause 10.5 does not order them.
+- **Interpretation chosen**: the choice is the parameter `Policy.falselyConstructedFirst`; every theorem holds for both values. The default prefers the falsely constructed message cause. The diagnostics of all reportable IEs are included in either case.
+- **Alternatives**: the other value of the parameter.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.iesVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6002: erroneous AP ID to release when the remote AP ID is inconsistent
+
+- **TS / clause**: TS 38.413, clause 10.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for a message with an inconsistent remote AP ID, the text releases "any established UE-associated logical connection having the erroneous AP ID as either the local or remote identifier" without saying which of the two received AP IDs is the erroneous one.
+- **Interpretation chosen**: when the local AP ID is unknown it is the erroneous one; when it is known but the remote AP ID differs from the stored one, the received remote AP ID is the erroneous one. Both received AP IDs are always included in the Error Indication.
+- **Alternatives**: treat both received AP IDs as erroneous.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.apReceive`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6003: cause value of an Error Indication for a transfer syntax error
+
+- **TS / clause**: TS 38.413, clauses 10.2 and 10.3.4.1A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: clause 10.3.4.1A asks for "an appropriate cause value" when the Type of Message IE cannot be decoded, without naming it.
+- **Interpretation chosen**: the cause "Transfer Syntax Error", the one clause 10.2 names for transfer syntax errors.
+- **Alternatives**: any other protocol cause.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.undecodableVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission
@@ -1653,3 +1693,423 @@ None yet.
 - **Affected Lean declarations**: `umTxOpp`, `AmTxState.fill`, `AmRxState.buildStatus`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
+
+Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
+- Reserved values with no stated receiver behaviour (for example list types, cause values, SST-less
+  entries in the rejected NSSAI IE 9.11.3.46 and 9.11.3.75, operation code 0 of 9.11.4.8, recurrence
+  patterns 10 to 15 in 9.11.3.101) are rejected by the decoder. Where the clause says "interpreted as"
+  another value (registration type, 5GMM cause, probabilities in 9.11.3.80 and 9.11.3.111) the
+  decoder follows it.
+- "Length of rejected S-NSSAI" (9.11.3.46 and 9.11.3.75) is not defined in its clause; it is read as
+  the number of octets after the first octet, as in the S-NSSAI IE.
+- 9.11.3.18B: the table says PDU session identity in bits 1 to 4 and DDX in bits 5 to 6, the figure says
+  bits 3 to 1 and bits 5 to 4; the figure is followed.
+- 9.11.3.18C: table row "positioning SIB type 6-2" refers to type 6-3 (apparent typo).
+- 9.11.3.86: the MNC text puts digit 3 in octet q+2, the figure in octet q+3; the figure is followed.
+- 9.11.4.29, 9.11.4.30, 9.11.4.31, 9.11.4.37, 9.11.4.41: several layout details are underspecified
+  (TMGI length octet, optional octet j+1, list without length); each module documents the reading.
+- IEs whose clause only says "See TS 24.008 / TS 24.301 clause ..." (those specs are not in the
+  scope of this repository yet) are opaque bytes, except the ones in `Mm1G.lean`, which were typed
+  from the worker's recollection of the TS 24.008 and 24.301 layouts and carry no requirement links:
+  9.11.3.14, .15, .16, .17, .19, .23, .23A, .25, .26A, .28. They must be re-checked against
+  TS 24.008 and TS 24.301 when those are formalized (wave J5 or later).
+- Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
+  clause 10.5.7 is formalized.
+## TS 38.423 (XnAP): `cLI-Indication` listed as class 1
+
+`XNAP-ELEMENTARY-PROCEDURES-CLASS-1` lists `cLI-Indication`, but its procedure
+object defines an initiating message only (no outcome), like the class 2
+procedures. The generated table keeps the ASN.1 classification
+(`FiveGLean.RanAp.Xn.procedures_class1_without_outcome`); the link monitor
+expects a response only when an outcome is defined (`ProcDesc.expectsResponse`).
+
+## TS 38.423: procedures allowed before setup
+
+F1AP (8.2.3.1) and E1AP (clause 4) make setup the first procedure, so their
+monitors allow nothing before it. The XnAP clauses give no such rule; the XnAP
+monitor lets Reset, Error Indication and Private Message through before setup
+(`ApSpec.freeCodes`, a parameter, never fixed by theorems).
+### AMB-0114: RRC events that the current UE state does not expect
+
+- **TS / clause**: TS 38.331, clause 5.3
+- **Version**: 19.4.0
+- **Kind**: omission
+- **Issue**: Clause 5.3 says what the UE does when it receives each message within the procedure that expects it (for example `RRCReestablishment` after `RRCReestablishmentRequest`), but not what it does when the message arrives in a state where no such procedure runs (an `RRCResume` in `RRC_CONNECTED`, a `SecurityModeCommand` once AS security is activated, a cell selection result outside re-establishment).
+- **Interpretation chosen**: the UE ignores such events (no state change, no output). The `T304` expiry handler also tests that AS security is activated, which always holds because a reconfiguration with sync is refused without AS security (clause 5.3.1.1 and 5.3.5.8.2).
+- **Alternatives**: treat the message as a protocol error (clause 10) and trigger a failure procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.onInput`, `FiveGLean.TS38331.onExpiry`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0115: SRB2 and DRB setup before AS security activation (UE side)
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.5.6.3, 5.3.5.6.5
+- **Version**: 19.4.0
+- **Kind**: ambiguity
+- **Issue**: Clause 5.3.1.1 (descriptive text) says that the network establishes SRB2 and DRBs only after initiating AS security activation. The UE procedures of clauses 5.3.5.6.3 and 5.3.5.6.5 configure PDCP security "if AS security has been activated", which implies that the UE could add SRB2 or a DRB without it; nothing tells the UE to refuse such a configuration.
+- **Interpretation chosen**: the UE model accepts the radio bearer configuration in any `RRC_CONNECTED` state. "No SRB2 or DRB before AS security activation" is a property of the network and is stated and proved on the composition of the UE with the gNB, not on the UE alone.
+- **Alternatives**: the UE treats such a configuration as a failure to comply (clause 5.3.5.8.2).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`, `FiveGLean.TS38331.bearers_need_security`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0116: paging frame formula when N does not divide T, and undefined DRX cycles
+
+- **TS / clause**: TS 38.304, clause 7.1
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: The PF equation `(SFN + PF_offset) mod T = (T div N)(UE_ID mod N)` partitions the cycle cleanly only when N divides T, which the parameter ranges of TS 38.331 guarantee (`oneT`, `halfT`, `quarterT`, `oneEighthT`, `oneSixteenthT`) but clause 7.1 does not state. The rules for T do not cover a CN eDRX cycle of at most 1024 radio frames with a RAN eDRX cycle longer than 1024 radio frames, nor the case outside the CN PTW without an RRC-configured DRX value. When `firstPDCCH-MonitoringOccasionOfPO` has fewer than `i_s + 1` values, the start of the PO is undefined.
+- **Interpretation chosen**: theorems on the PF assume `N ∣ T`; the uncovered DRX and PO cases return `none`.
+- **Alternatives**: fall back to the default DRX cycle broadcast in system information.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.exists_unique_pf_in_window`, `FiveGLean.TS38304.drxInactiveEdrx`, `FiveGLean.TS38304.poStartMO`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0117: eDRX paging time window formulas
+
+- **TS / clause**: TS 38.304, clause 7.4
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: The PTW end formula, taken modulo 1024, loses information when the PTW length spans more than one hyperframe. The RAN-configured PTW start formula reuses the CN parameter names (`i_eDRX_CN`, `T_eDRX_CN`), which looks like a copy of the CN formula.
+- **Interpretation chosen**: the PTW end is computed modulo 1024 as written; no separate RAN PTW start is modelled.
+- **Alternatives**: a RAN PTW start computed with the RAN eDRX cycle.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.ptwStart`, `FiveGLean.TS38304.ptwEnd`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0118: reselection timing, range to the best cell and ties
+
+- **TS / clause**: TS 38.304, clauses 5.2.4.5 and 5.2.4.6
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: "during a time interval Treselection" does not say whether the condition must hold for at least, or strictly more than, Treselection. "within rangeToBestCell" does not say whether the bound is inclusive. Ties between equally ranked cells, or equal numbers of good beams, are not resolved.
+- **Interpretation chosen**: the condition holds for at least Treselection (`≤`); the range is inclusive (`R_best − R ≤ range`); ties are resolved by the order of the candidate list, which is the implementation's choice (a parameter).
+- **Alternatives**: strict bounds.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.heldFor`, `FiveGLean.TS38304.selectRanked`, `FiveGLean.TS38304.selectByPriority`, `FiveGLean.TS38304.shallReselect`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0119: mobility state detection and rounding of scaled Treselection
+
+- **TS / clause**: TS 38.304, clauses 5.2.4.3.0 and 5.2.4.3.1
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: "consecutive reselections where a cell is reselected again right after one reselection" (REQ-38304-5.2.4.3.0-001) gives no time bound, so it cannot be evaluated. The rounding "up to the nearest second after all scalings" applies to a value whose unit is not stated for intermediate scalings.
+- **Interpretation chosen**: REQ-38304-5.2.4.3.0-001 is waived; the scaled Treselection is computed exactly and rounded up to a whole second once.
+- **Alternatives**: none credible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.nextMobilityState`, `FiveGLean.TS38304.scaleTreselection`
+
+### AMB-0120: stored receiving NAS COUNT before the first message, and its update
+
+- **TS / clause**: TS 24.501, clauses 4.4.3.1 and 4.4.3.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: the receiver's stored NAS COUNT is "the largest ... NAS COUNT used in a successfully integrity checked NAS message" (4.4.3.1), and the estimate must be "higher than the stored NAS COUNT value". After a reset of the NAS COUNTs nothing has been received yet, but the first downlink message (for instance the initial SECURITY MODE COMMAND, sent with downlink NAS COUNT 0 per REQ-24501-5.4.2.2-001) must be accepted with NAS COUNT 0, which is not higher than 0. Besides, REQ-24501-4.4.3.3-005 says the receiver updates its stored NAS COUNT "with the value of the estimated NAS COUNT", which would decrease it when a lower estimate was allowed (REQ-24501-4.4.3.1-010).
+- **Interpretation chosen**: the receiver stores `none` until a message is accepted; the estimate for the first message uses overflow counter 0. The stored value is the maximum of the accepted values (the 4.4.3.1 definition), and the set of accepted values is kept for replay protection. With 5G-IA0 there is no replay check and the stored value becomes the estimated one, so that the NAS COUNT can wrap around (REQ-24501-4.4.3.5-005).
+- **Alternatives**: store 0 and accept an estimate equal to it once; store the last estimate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Rx`, `FiveGLean.TS24501.Security.Rx.estimateHigher`, `FiveGLean.TS24501.Security.Rx.accept`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0121: downlink NAS COUNT increase after a NAS transparent container at wrap-around
+
+- **TS / clause**: TS 24.501, clauses 4.4.2.3, 4.4.2.4, 4.4.3.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: the AMF increments the downlink NAS COUNT by one after creating an Intra N1 mode, S1 mode to N1 mode or N1 mode to S1 mode NAS transparent container. Clause 4.4.3.5 covers wrap-around only for sent messages.
+- **Interpretation chosen**: the increase wraps around to zero (`SecCtx.bumpTx`); no message is protected with that value.
+- **Alternatives**: treat it as a release of the NAS signalling connection, as for a sent message.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.SecCtx.bumpTx`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0122: when the UE regards the secure exchange of NAS messages as established
+
+- **TS / clause**: TS 24.501, clauses 4.4.2.5, 4.4.4.2, 4.4.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: 4.4.4.2 refers to the network having "established secure exchange of 5GS NAS messages for the NAS signalling connection", which the network does either by a security mode control procedure or by "replying with a NAS message that is integrity protected and ciphered using the current 5G NAS security context" (4.4.2.5). The UE has no explicit event for the second case.
+- **Interpretation chosen**: the UE regards the secure exchange as established when it accepts a SECURITY MODE COMMAND or when a message protected with the current context passes the integrity check. Once established, a protected message that is not ciphered is discarded, since only the SECURITY MODE COMMAND may be sent unciphered by the AMF (REQ-24501-4.4.5-007, REQ-24501-4.4.5-009).
+- **Alternatives**: require the first such message to be ciphered.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.ueReceive`, `FiveGLean.TS24501.Security.Smc.ueOnCommand`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0123: messages the AMF processes before the secure exchange is established
+
+- **TS / clause**: TS 24.501, clause 4.4.4.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "Except the messages listed below, no NAS messages shall be processed by the AMF without integrity protection" (REQ-24501-4.4.4.3-001). The clause lists the messages that may be processed without integrity protection, but does not say whether a message outside the list that does pass the integrity check with the current context, before the network has established the secure exchange, is processed.
+- **Interpretation chosen**: a message that passes the integrity check with the current context is integrity protected, so the restriction does not apply and the message is processed, whether or not the secure exchange is established. Only messages without a successful integrity check are restricted to the list.
+- **Alternatives**: before the secure exchange is established, process only the listed messages even when they pass the integrity check.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.amfReceive`
+
+### AMB-7301: Transmitting side behaviour when COUNT is exhausted
+
+- **TS / clause**: TS 38.323, clause 6.3.5, 5.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: COUNT does not wrap around and the UE notifies upper layers before COUNT wraps around, but no behaviour is given for an SDU that arrives when TX_NEXT has reached 2^32.
+- **Interpretation chosen**: the SDU is not numbered, not transmitted, and a `countExhausted` indication is output; TX_NEXT stays at 2^32.
+- **Alternatives**: wrap around (forbidden by 6.3.5); release the entity.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.newSdu`, `FiveGLean.TS38323.TxOutput.countExhausted`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7302: RCVD_COUNT outside the 32-bit COUNT space
+
+- **TS / clause**: TS 38.323, clause 5.2.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: RCVD_HFN = HFN(RX_DELIV) - 1 is undefined when HFN(RX_DELIV) = 0, and RCVD_HFN = HFN(RX_DELIV) + 1 can give a COUNT of 2^32 or more.
+- **Interpretation chosen**: `rcvdCount` returns `none` in both cases and the PDU is discarded, like a PDU below RX_DELIV.
+- **Alternatives**: wrap the HFN modulo 2^(32 - SN length).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.rcvdHfn`, `FiveGLean.TS38323.rcvdCount`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7303: Out-of-order delivery followed by in-order delivery
+
+- **TS / clause**: TS 38.323, clause 5.2.2.1, 5.2.2.2
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: with outOfOrderDelivery the SDU is delivered at once, but the in-order delivery steps (5.2.2.1 and 5.2.2.2) still say to deliver stored SDUs with consecutive COUNTs.
+- **Interpretation chosen**: the SDU is stored with a `delivered` mark and the later in-order steps skip marked SDUs, so no SDU is delivered twice; the in-order delivery theorem `run_delivers_in_order` assumes outOfOrderDelivery is not configured.
+- **Alternatives**: deliver twice; do not store SDUs delivered out of order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxEntry`, `FiveGLean.TS38323.deliverOuts`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7304: "Not submitted by any RLC entity to lower layers" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: the trigger depends on whether RLC submitted the PDU to lower layers, which PDCP does not observe.
+- **Interpretation chosen**: approximated by "the PDCP Data PDU was not submitted to lower layers by PDCP" (`submitted` flag of the transmission buffer entry).
+- **Alternatives**: add an explicit RLC indication input.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`, `FiveGLean.TS38323.onTick`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7305: Status report bitmap for SDUs whose decompression failed
+
+- **TS / clause**: TS 38.323, clause 5.4.1
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: the receiver may mark as missing an SDU whose header decompression failed.
+- **Interpretation chosen**: the option is not used: header decompression is a total function parameter, so a stored SDU is always marked as received.
+- **Alternatives**: model decompression failures and mark them as 0.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.compileStatusReport`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7306: SDUs from upper layers while the transmitting entity is suspended
+
+- **TS / clause**: TS 38.323, clause 5.1.4, 5.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: nothing says how SDUs received between suspend and re-establishment are handled; 5.2.1 applies at reception of any SDU, but after suspend TX_NEXT is back to its initial value under the same key.
+- **Interpretation chosen**: (superseded reading: SDUs kept pending, after the V4 review) 5.2.1 applies unchanged: the SDU gets COUNT = TX_NEXT and its discard timer at reception. The key-uniqueness theorem `run_count_unique` assumes that upper layers give no SDU to a suspended entity (`NoSduWhileSuspended`), which is what RRC does when it suspends the radio bearer.
+- **Alternatives**: keep SDUs pending until re-establishment (no basis in the text); discard them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.NoSduWhileSuspended`, `FiveGLean.TS38323.run_count_unique`
+- **Status**: open
+- **Decided by**: author, 2026-12-18 (revised after V4)
+
+### AMB-7307: Control PDUs that do not apply to the bearer
+
+- **TS / clause**: TS 38.323, clause 6.2.3, 6.3.7
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: control PDU types (status report for non-AM bearers, ROHC/EHC/UDC feedback when not configured, SN gap report) are defined only for some bearers, but the reception of a non-applicable one is not specified.
+- **Interpretation chosen**: a received control PDU that does not apply to the bearer kind is discarded like an invalid PDU (`ControlPdu.applicable`).
+- **Alternatives**: process it anyway.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.ControlPdu.applicable`, `FiveGLean.TS38323.onPdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7308: Header compression is modelled as a stateless parameter
+
+- **TS / clause**: TS 38.323, clause 5.7, 5.12, 5.9
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: ROHC, EHC and UDC are stateful protocols largely specified outside TS 38.323.
+- **Interpretation chosen**: compression and decompression are opaque total functions (`HeaderCompression`, defaults identity); their feedback PDUs are only passed through. Context resets on re-establishment are not modelled.
+- **Alternatives**: model ROHC (RFC 5795) and the EHC/UDC procedures in separate modules.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.HeaderCompression`, `FiveGLean.TS38323.compressSdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7309: Deciphering law for NEA2 is a hypothesis
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: deciphering equals ciphering for every NEA algorithm; this is proved for NEA0, NEA1 and NEA3 (length lemmas) but not yet for NEA2 (AES-CTR).
+- **Interpretation chosen**: `SecurityConfig.CipherInverse` is a stated law; `cipherInverse_of_alg` proves it for none, NEA0, NEA1 and NEA3, and NEA2 is checked by test vectors only.
+- **Alternatives**: prove the AES-CTR length lemma in `FiveGLean.Crypto.Nea2`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.CipherInverse`, `FiveGLean.TS38323.cipherInverse_of_alg`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7310: RLC entities that carry duplicates when duplication is activated without a list
+
+- **TS / clause**: TS 38.323, clauses 5.2.1, 5.2.3, 5.6, 5.11.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: Data PDUs are duplicated on "the associated RLC entities activated for PDCP duplication" (REQ-38323-5.2.1-015), but for SRBs (REQ-38323-5.11.1-002), for a DRB whose activation is indicated for the DRB only (REQ-38323-5.11.1-003) and for a sidelink bearer with two RLC entities (REQ-38323-5.2.3-004) no per-RLC-entity activation is given. The text also does not say that the primary RLC entity is activated for duplication, and 5.6 does not name the SRAP path when the MP primary path is the direct path.
+- **Interpretation chosen**: in these three cases every associated RLC entity is activated for duplication; the primary RLC entity always carries Data PDU duplicates when it is on the primary path; with the MP primary path direct and duplication activated, the SRAP/N3C path is treated as a secondary path (volume without Control PDUs).
+- **Alternatives**: only the RLC entities listed by RRC; leave the choice as a parameter.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.route`, `FiveGLean.TS38323.onDuplication`, `FiveGLean.TS38323.initialPath`, `FiveGLean.TS38323.volumeIndication`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0124: AS protection of downlink RRC messages as seen by the UE
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.1.2, 5.3.7.2; TS 38.323
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: TS 38.331 does not say what the UE does with an RRC message on SRB1 that was ciphered and integrity protected with keys the UE does not have (for example a reconfiguration sent by the network after initiating the security activation, when the security activation failed at the UE or its command was lost), nor with an unprotected message received after AS security activation. PDCP (TS 38.323) discards PDUs that fail the integrity check and indicates the failure to RRC.
+- **Interpretation chosen**: a downlink PDU carries a protection flag. The UE discards a protected `RRCReconfiguration` or `RRCRelease` when AS security does not apply to SRB1 (deciphering is impossible), and handles an unprotected one received while AS security applies as an integrity check failure (re-establishment, or `RRC_IDLE` while resuming). The flag is not read for `RRCSetup`, `RRCReject` (SRB0), `SecurityModeCommand` (checked with the keys it activates), `RRCResume` and `RRCReestablishment` (checked with the restored or refreshed keys, an input of the model).
+- **Alternatives**: the UE drops the unprotected message silently without treating it as an integrity failure; the UE treats an undecipherable message as a configuration it cannot comply with (clause 5.3.5.8.2). Clause 10.2 ("ignore the message") covers BCCH, CCCH and PCCH only, and clause 10.4 leaves DCCH errors unspecified. The flag means "ciphered and integrity protected"; the gNB model sets it on `SecurityModeCommand`, which is integrity protected only, and the UE does not read it there.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.DlPdu`, `FiveGLean.TS38331.withProtection`, `FiveGLean.TS38331.onIntegrityFailure`, `FiveGLean.TS38331.onInput`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0125: the network behaviour of the gNB model
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.7.8, 5.3.13.7
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: TS 38.331 specifies the UE; the network is constrained by descriptive text only (clause 5.3.1.1) and is otherwise free (it may answer a re-establishment or a resume request with `RRCSetup`, choose when to activate security, which bearers to configure, when to release).
+- **Interpretation chosen**: the gNB model is one admissible network: re-establishment requests and resume requests without a stored context are answered with `RRCSetup` (fallback); a reconfiguration establishing SRB2 or a DRB is sent only after the security activation has been initiated, protected; before it, only reconfigurations that establish no radio bearer and carry no reconfiguration with sync are sent, unprotected; one reconfiguration is in progress at a time, and a lost `RRCReconfigurationComplete` blocks further reconfigurations until a release; suspension is refused while a reconfiguration is in progress; release is possible in every connected phase, unprotected before the security activation completes, and in answer to a resume request; network supervision timers are not modelled (the decision to release on a missing response is an input). The gNB never sends `RRCReject` or `RRCReestablishment`, so the UE paths that follow them are not exercised by the composition. The decisions of the network are inputs, so the theorems hold for every such decision.
+- **Alternatives**: a gNB that performs re-establishment with a stored context; several reconfigurations in flight.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.gnbStep`, `FiveGLean.TS38331.configOk`, `FiveGLean.TS38331.system`
+
+### AMB-0126: serving network identity in a shared cell without a valid GUTI
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Rule b) covers a shared network cell only when the UE has a valid 5G-GUTI or a valid 4G-GUTI (REQ-24501-5.4.1.3.3-007, REQ-24501-5.4.1.3.3-008). Nothing says which PLMN or SNPN identity is used for K_AMF in a shared cell without either.
+- **Interpretation chosen**: The identity received as part of the broadcast system information is used, as for a cell that is not shared.
+- **Alternatives**: Fail the challenge; use the selected PLMN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.servingNetworkId`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0127: substate entered after an AUTHENTICATION REJECT
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.5, 5.4.1.2.2.11
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE shall "enter state 5GMM-DEREGISTERED" (REQ-24501-5.4.1.3.5-038) without a substate.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.PLMN-SEARCH when an SNPN selection follows, 5GMM-DEREGISTERED.NO-SUPI when the subscriber data of the access are no longer valid (clause 5.1.3.2.1.3.6), otherwise 5GMM-DEREGISTERED.LIMITED-SERVICE.
+- **Alternatives**: Leave the substate to the procedure that handles cause #3 (clause 5.3.20).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.rejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0128: AUTHENTICATION REJECT without integrity protection in EAP based authentication
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.11 and siblings
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For 5G AKA, T3247 is started on an unprotected AUTHENTICATION REJECT only if "timer T3516 or T3520 is running" (REQ-24501-5.4.1.3.5-018); the EAP clauses omit that condition, and also list fewer timers to stop and no attempt counter reset.
+- **Interpretation chosen**: The EAP text as written, with a configuration flag for the 5G AKA style guard (default off).
+- **Alternatives**: Apply the 5G AKA conditions to EAP.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.onReject`, `FiveGLean.TS24501.MM.Eap.eapRejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0129: ngKSI check on later EAP requests of the same exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.2, 5.4.1.2.2.3, 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The network sends the selected ngKSI with each EAP message, the UE answers cause #71 when the ngKSI is already in use, and the partial native context is created with the ngKSI of the EAP-request/AKA'-challenge. Read literally, a later EAP request of the same exchange would be refused against the context created by the first.
+- **Interpretation chosen**: The context created by the ongoing exchange is excluded from the check.
+- **Alternatives**: Check against every stored context.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0130: second cause #71 and EAP-success outside an exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The network selects a new ngKSI "upon the first receipt" of cause #71; a second receipt is not covered. Nor does the text say whether an EAP-success received with no exchange in progress is processed.
+- **Interpretation chosen**: The AMF aborts on a second cause #71; the UE processes an EAP-success unconditionally.
+- **Alternatives**: Retry with another ngKSI; ignore an unexpected EAP-success.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.amfHandle`, `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7311: Receiving a sidelink SRB PDU that carries the Direct Security Mode Command
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: ciphering is not applied to PDUs carrying the Direct Security Mode Command (REQ-38323-5.8-005), but the receiving PDCP entity cannot see that a PDU carries it before deciphering.
+- **Interpretation chosen**: upper layers (PC5-S) indicate it with the input `directSecurityModeCommand`; while the indication is set, received PDUs of a sidelink SRB are not deciphered (integrity verification still applies).
+- **Alternatives**: try both with and without deciphering; derive it from the security activation state.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxInput.directSecurityModeCommand`, `FiveGLean.TS38323.unprotect`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7312: The PDU from which security applies
+
+- **TS / clause**: TS 38.323, clauses 5.8, 5.9
+- **Version**: 19.1.0
+- **Kind**: implementation-defined
+- **Issue**: ciphering and integrity protection are activated, suspended and resumed by upper layers and apply from "the PDU indicated by upper layers".
+- **Interpretation chosen**: the security configuration carries `active`; upper layers install it with `setSecurity` (or re-establishment) exactly before the indicated PDU, so the position of that input in the input sequence is the indication. While not active, nothing is ciphered or deciphered and the MAC-I (when present) is zero padding on transmission and not verified on reception.
+- **Alternatives**: an explicit "first protected COUNT" per direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.active`, `FiveGLean.TS38323.protect`, `FiveGLean.TS38323.unprotect`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7313: "Larger than the COUNT value associated to the discarded PDCP SDU(s)" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1 (REQ-38323-5.16.1-003)
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: when several SDUs are discarded, the stored SDU may have to be larger than the smallest or than every discarded COUNT.
+- **Interpretation chosen**: larger than the smallest discarded COUNT (the FDC): then the receiver is waiting for a discarded SDU below a stored one, which is the reordering delay the report removes.
+- **Alternatives**: larger than the largest discarded COUNT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`
+- **Status**: open
+- **Decided by**: author, 2026-12-18

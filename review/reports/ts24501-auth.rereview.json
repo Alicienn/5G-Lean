@@ -1,0 +1,287 @@
+{
+  "prompt_version": "1.0.0",
+  "module": "FiveGLean/TS24501/MM/{State,Aka,Ident,Eap}.lean",
+  "raw_files": [
+    "raw/24/24501/5.1.3.2.1.2.4.md",
+    "raw/24/24501/5.1.3.2.1.4.7.md",
+    "raw/24/24501/5.4.1.3.1.md",
+    "raw/24/24501/5.4.1.3.3.md",
+    "raw/24/24501/5.4.1.3.5.md",
+    "raw/24/24501/5.4.1.3.7.md",
+    "raw/24/24501/5.4.3.5.md",
+    "raw/24/24501/5.4.1.2.2.2.md",
+    "raw/24/24501/5.4.1.2.2.5.md",
+    "raw/24/24501/5.4.1.2.2.9.md",
+    "raw/24/24501/5.4.1.2.2.11.md",
+    "raw/24/24501/5.4.1.2.2.12.md",
+    "raw/24/24501/5.4.1.2.3C.1.md",
+    "raw/24/24501/5.4.1.2.4.3.md",
+    "raw/24/24501/5.4.1.2.5.2.md"
+  ],
+  "verdicts": [
+    {
+      "req_id": "REQ-24501-5.1.3.2.1.2.4-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.1.3.2.1.4.7-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.5-007",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.5-009",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.5-010",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.5-017",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F2",
+        "F4"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.5-028",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.7-064",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.7-065",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.7-066",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.3.5-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.3-006",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.3-007",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.3-008",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.3.3-018",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.12-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.2-010",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.2-012",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.2-013",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.2-014",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.4.3-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.9-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.5-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.5.2-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.5.2-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.3C.1-017",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.3C.1-018",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-24501-5.4.1.2.2.11-016",
+      "verdict": "faithful",
+      "finding_ids": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "category": "extra",
+      "severity": "low",
+      "confidence": "low",
+      "req_ids": [
+        "REQ-24501-5.4.1.3.3-007",
+        "REQ-24501-5.4.1.3.3-008",
+        "REQ-24501-5.4.1.2.2.2-013",
+        "REQ-24501-5.4.1.2.2.2-014"
+      ],
+      "spec_quote": {
+        "file": "raw/24/24501/5.4.1.3.3.md",
+        "text": "if the target cell is a shared network cell and the UE has a valid 4G-GUTI, but not a valid 5G-GUTI, the UE shall use the PLMN identity that is part of the 4G-GUTI."
+      },
+      "lean_ref": {
+        "file": "FiveGLean/TS24501/MM/Aka.lean",
+        "declaration": "Aka.servingNetworkId",
+        "excerpt": "| .afterHandover b true none none => b"
+      },
+      "explanation": "For a shared network cell with neither a valid 5G-GUTI nor a valid 4G-GUTI the text gives no rule, but the Lean code fixes the broadcast identity, which also feeds the EAP-AKA' network name check (Eap.expectedSnn). This is an ambiguity in RAW where the code makes a choice.",
+      "severity_rationale": "Uncovered corner case of an ambiguous clause."
+    },
+    {
+      "id": "F2",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-24501-5.4.1.3.5-007",
+        "REQ-24501-5.4.1.3.5-009",
+        "REQ-24501-5.4.1.3.5-010",
+        "REQ-24501-5.4.1.3.5-017"
+      ],
+      "spec_quote": {
+        "file": "raw/24/24501/5.4.1.3.5.md",
+        "text": "Additionally, the UE shall consider the USIM as invalid for the entry until switching off, the UICC containing the USIM is removed, or the timer T3245 expires as described in"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/TS24501/MM/Aka.lean",
+        "declaration": "Aka.rejectAccepted",
+        "excerpt": "entryValid3gpp := false, usimValid3gpp := false, usimValidNonEps := ne"
+      },
+      "explanation": "The invalidity is set as a permanent Boolean; no T3245 timer exists in the MM modules and nothing restores the USIM or entry validity on T3245 expiry (the 'until' limits of these sentences), even though the T3245-configured branch is the one that reaches this handler.",
+      "severity_rationale": "Affects only the T3245-configured path and the duration of invalidity."
+    },
+    {
+      "id": "F3",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "high",
+      "req_ids": [
+        "REQ-24501-5.4.1.3.5-028"
+      ],
+      "spec_quote": {
+        "file": "raw/24/24501/5.4.1.3.5.md",
+        "text": "The USIM shall be considered as invalid also for non-EPS services until switching off or the UICC containing the USIM is removed; and"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/TS24501/MM/Aka.lean",
+        "declaration": "Aka.rejectUnprotected",
+        "excerpt": "| .snpn false _, .threeGpp =>\n      if u.counters.snpnThreeGpp < mx then (u, false, [.inr (.asCause3 .threeGpp)])\n      else ({ u with tg := notAllowed u.tg, entryValid3gpp := false, usimValid3gpp := false, counters := ... }, false, emm)"
+      },
+      "explanation": "For a reject over 3GPP access in SNPN with the counter at its maximum and the UE in single-registration mode, the code emits the EMM handling (emm) but leaves usimValidNonEps unchanged; the PLMN branch sets it to false. The text applies the non-EPS invalidation to PLMN and SNPN alike.",
+      "severity_rationale": "Wrong USIM validity for non-EPS services in single-registration SNPN case."
+    },
+    {
+      "id": "F4",
+      "category": "missing",
+      "severity": "low",
+      "confidence": "low",
+      "req_ids": [
+        "REQ-24501-5.4.1.3.5-017"
+      ],
+      "spec_quote": {
+        "file": "raw/24/24501/5.4.1.3.5.md",
+        "text": "The USIM shall be considered as invalid also for non-EPS services until switching off, the UICC containing the USIM is removed, or the timer T3245 expires as described in"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/TS24501/MM/Aka.lean",
+        "declaration": "Aka.rejectAccepted",
+        "excerpt": "| .snpn true _ =>\n      ({ u1 with forbiddenOnboarding := u.servingNet :: u1.forbiddenOnboarding, counters := { u1.counters with snpnSpecific := mx } }, true, [.inr .snpnSelection])"
+      },
+      "explanation": "The single-registration bullet is a sibling of the onboarding and non-onboarding bullets, yet in the onboarding branch emm is emitted without setting usimValidNonEps to false.",
+      "severity_rationale": "Narrow case: single-registration mode combined with onboarding services in SNPN."
+    }
+  ],
+  "summary": {
+    "requirements_total": 29,
+    "faithful": 20,
+    "divergent": 9,
+    "not_implemented": 0,
+    "not_judgeable": 0,
+    "findings_by_severity": {
+      "high": 0,
+      "medium": 2,
+      "low": 2
+    }
+  }
+}

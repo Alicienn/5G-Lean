@@ -1,0 +1,132 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/IE/Mm1C.lean",
+ "raw_files": [
+  "raw/24/24501/9.11.3.5.md",
+  "raw/24/24501/9.11.3.6.md",
+  "raw/24/24501/9.11.3.9A.md",
+  "raw/24/24501/9.11.3.12.md",
+  "raw/24/24501/9.11.3.12A.md",
+  "raw/24/24501/9.11.3.18.md",
+  "raw/24/24501/9.11.3.20.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-9.11.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.9A-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.12-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.12A-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.18-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.20-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.20-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.3.20-001",
+    "REQ-24501-9.11.3.20-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.20.md",
+    "text": "In the network to UE direction bit 4 is spare. The network shall set this bit to zero."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm1C.lean",
+    "declaration": "DeregistrationType.encode",
+    "excerpt": "def val0 (x : DeregistrationType) : Nat := x.accessType.val + 4 * b2n x.reRegistrationRequired + 8 * b2n x.switchOff"
+   },
+   "explanation": "The zero-spare rule is only established by the smart constructors networkToUe and ueToNetwork. The structure is freely constructible and encode writes both bit 3 and bit 4 as given, so a network-to-UE value with switchOff = true (or UE-to-network with reRegistrationRequired = true) encodes a non-zero spare bit. The same applies to the UE rule quoted from the same table.",
+   "severity_rationale": "A shall on the wire can be violated by a value built outside the constructors, though the constructors themselves are correct."
+  },
+  {
+   "id": "F2",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.20.md",
+    "text": "All other values are reserved."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm1C.lean",
+    "declaration": "DeregistrationType.encode",
+    "excerpt": "accessType : Fin 4"
+   },
+   "explanation": "Reserved code points (de-registration access type 0, RestrictEC 11, 5GS and EPS PNB-CIoT 11, registration result 111 on encode) are representable and encoded and decoded without any check or rejection. The text only calls them reserved and gives no handling rule, so this is an ambiguity.",
+   "severity_rationale": "Spec gives no behaviour for reserved values; narrow effect."
+  }
+ ],
+ "summary": {
+  "requirements_total": 12,
+  "faithful": 10,
+  "divergent": 2,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 1,
+   "low": 1
+  }
+ }
+}
