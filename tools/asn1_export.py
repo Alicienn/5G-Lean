@@ -83,7 +83,7 @@ ERRATA: dict[str, list[tuple[str, str, str]]] = {
         (
             "ProtocolIE-ID ::= 925id-CSI-RSResourceSetToReleaseList",
             "ProtocolIE-ID ::= 925\nid-CSI-RSResourceSetToReleaseList",
-            "two constant assignments are run together on one line in the docx",
+            "two constant assignments are run together on one line in the docx (AMB-0006)",
         ),
     ],
 }

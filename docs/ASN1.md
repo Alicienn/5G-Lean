@@ -58,9 +58,11 @@ Rules:
   addition is present. A decoded value keeps exactly the bitmap it received.
 * DEFAULT components carry their default `Val` in `Presence.default`; PER
   encodes them like OPTIONAL components.
-* BIT STRING with a named bit list: the trailing-zero rule of X.691 clause 16.2
-  is a value normalization and is not applied by the codec; the generator
-  treats such types as plain BIT STRING.
+* BIT STRING with a named bit list: the generator maps such types to plain
+  `bitString`; X.691 clauses 16.2 and 16.3 fix the transmitted value, computed
+  by `PER.namedBitsValue sz bits`, which applications apply before encoding.
+* A present DEFAULT component equal to its default value is refused by the
+  encoder: give it as `none` (X.691 clause 19.5).
 * New `Ty` constructors may be added (for example OBJECT IDENTIFIER, REAL);
   existing constructors keep their meaning.
 
@@ -103,6 +105,43 @@ unbounded sizes including fragmentation at 16K and 64K, character strings,
 UTF8String, SEQUENCE with OPTIONAL, extension additions and groups,
 SEQUENCE OF, CHOICE with extension alternatives) against encodings computed
 by pycrate, in both variants, and decodes and re-encodes each of them.
+
+## Proofs (`PERPrims.lean`, `PERProofs.lean`)
+
+* `PERPrims.lean`: one round-trip lemma per primitive (constrained whole
+  numbers, fragmentation, constrained and normally small lengths, size
+  constraints, semi-constrained and unconstrained whole numbers, normally
+  small numbers, INTEGER, indices, characters, open types).
+* `PERProofs.lean`: SEQUENCE components, extension additions, SEQUENCE,
+  CHOICE, one level of the codec (`rt_step`), then by induction on the fuel:
+
+```lean
+theorem roundTrip (env : Env) (al : Bool) :
+    ∀ (fuel : Nat) (t : Ty) (v : Val), RT (encode env al fuel t v) (decode env al fuel t) v
+
+theorem roundTrip_bytes (env : Env) (al : Bool) (fuel : Nat) (t : Ty) (v : Val)
+    (os : List UInt8) (h : encodeBytes env al fuel t v = some os) :
+    decodeBytes env al fuel t os = some v
+```
+
+`RT e d x` states: for every start position `p`, if `e p = some bs` then for
+every continuation `s`, `d.run p (bs ++ s) = some (x, p + bs.length, s)`. The
+theorems depend only on the standard axioms (`propext`, `Classical.choice`,
+`Quot.sound`). They hold for every schema, so every 3GPP ASN.1 module
+generated as `Ty` data inherits them with no per-type proof.
+
+## Review
+
+The V3 blind review against X.691 clauses 10 to 30 is in
+`review/reports/asn1-per.json`, its resolution in
+`review/reports/asn1-per.resolution.md`.
+
+## Limits
+
+Unsupported, the encoder returns `none`: SEQUENCE preambles of 64K bits or
+more (19.3), ALIGNED choice or enumeration indices with more than 64K root
+values, REAL, OBJECT IDENTIFIER, time and embedded types. Values with
+`Val.seq _ ext` use `ext = []` when no extension addition is present.
 
 ## Schema export, generation and differential tests (J2-b)
 
