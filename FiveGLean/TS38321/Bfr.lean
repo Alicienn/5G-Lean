@@ -87,8 +87,12 @@ inductive BfrInput where
   | beamFailureInstance (i : Fin 2)
   /-- `beamFailureDetectionTimer`, `beamFailureInstanceMaxCount` or a BFD
   reference signal of a set is reconfigured, or its reference signals changed
-  (also by the BFD-RS Indication MAC CE). -/
-  | reconfigured (i : Fin 2)
+  (also by the BFD-RS Indication MAC CE). `bfdRs`: the reference signals used
+  for beam failure detection were reconfigured (clause 5.17: a PSCell beam
+  failure may then be indicated again). -/
+  | reconfigured (i : Fin 2) (bfdRs : Bool := false)
+  /-- The SCG associated with the PSCell is deactivated. -/
+  | scgDeactivated
   /-- The Random Access procedure initiated for beam failure recovery
   completed successfully (SpCell; for both sets when two are configured). -/
   | raSuccess
@@ -153,9 +157,12 @@ def onBfi (cfg : BfrConfig) (s : BfrState) (i : Fin 2) : BfrStep :=
 def bfrHandle (cfg : BfrConfig) (_ctx : TCtx BfrTimer) (s : BfrState) :
     TEvent BfrInput BfrTimer → BfrStep
   | .input (.beamFailureInstance i) => onBfi cfg s i
-  | .input (.reconfigured i) =>
+  | .input (.reconfigured i bfdRs) =>
+    -- Only BFI_COUNTER is reset (the running timer is left to expire).
     let i := if cfg.twoSets then i else 0
-    (s.set i { s.get i with counter := 0 }, [.stop (.beamFailureDetectionTimer i)], [])
+    let s1 := if bfdRs then { s with pscellIndicated := false } else s
+    (s1.set i { s1.get i with counter := 0 }, [], [])
+  | .input .scgDeactivated => ({ s with pscellIndicated := false }, [], [])
   | .input .raSuccess =>
     ({ s with u0 := { counter := 0, triggered := false },
               u1 := if cfg.twoSets then { counter := 0, triggered := false } else s.u1 },

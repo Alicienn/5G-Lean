@@ -270,6 +270,8 @@ structure RaConfig where
   /-- Timer values in ms (one tick is 1 ms). -/
   raResponseWindow : Nat := 10
   raResponseWindowBfr : Nat := 10
+  /-- `ra-ResponseWindow` of `RACH-ConfigSIB1` (SIB1 request, clause 5.1.4). -/
+  raResponseWindowSib1 : Nat := 10
   msgBResponseWindow : Nat := 10
   raContentionResolutionTimer : Nat := 64
   /-- `beamFailureRecoveryTimer` (none when not configured). -/
@@ -381,7 +383,8 @@ contention-free or SI resources, by `sbfd-RO-Type`, by the RSRP threshold, or
 by an implementation choice; else the first occasions. -/
 def initialRoType (trig : RaTrigger) (f : RaInitFacts) : RoType :=
   let pdcchNonZero := match trig with | .pdcchOrder i => i ≠ 0 | _ => false
-  let cfraProvided := pdcchNonZero || f.bfrCfra4 || f.reconfCfra4 || f.siResources
+  let cfraProvided :=
+    pdcchNonZero || f.bfrCfra4 || f.reconfCfra4 || f.reconfCfra2 || f.siResources
   if (pdcchNonZero && f.rachOccasionIndicator) ||
      (trig.isBfr && f.bfrCfra4 && f.occasionTypeSbfd) ||
      (trig == .reconfWithSync && f.reconfCfra4 && f.occasionTypeSbfd) then .second
@@ -545,6 +548,10 @@ structure RaSelFacts where
   ccchSduSizePlusSubheader : Nat := 0
   /-- Contention-free 2-step resources configured. -/
   cfra2Configured : Bool := false
+  /-- Random Access Resources for SI request / SIB1 request have been provided
+  by RRC (clause 5.1.2); filled from `RaInitFacts` by the procedure. -/
+  siResources : Bool := false
+  sib1Resources : Bool := false
   /-- The selected PRACH occasion. -/
   occasion : RaOccasion := {}
   /-- Random draw for the backoff, in 0.01 ms (clamped by `randomBackoff`). -/
@@ -664,15 +671,24 @@ where
     match f.ltmCfra with
     | some (p, s) => { kind := .ltmCfra, preamble := p, ssb := some s }
     | none =>
-      match f.dedicatedSsb, f.dedicatedCsi with
+      -- Dedicated resources are not used when an LTM Cell Switch Command MAC CE
+      -- provided contention-free resources or the procedure is LTM recovery.
+      let dedSsb := if f.ltmExcludesDedicated then none else f.dedicatedSsb
+      let dedCsi := if f.ltmExcludesDedicated then none else f.dedicatedCsi
+      match dedSsb, dedCsi with
       | some s, _ => { kind := .dedicatedSsb, preamble := f.preamble, ssb := some s }
       | none, some c => { kind := .dedicatedCsi, preamble := f.preamble, ssb := none,
                           csiRs := some c }
       | none, none =>
         let ssb := f.ssbAbove.getD f.anySsb
         match trig with
-        | .siRequest => { kind := .siRequest, preamble := f.preamble, ssb := some ssb }
-        | .sib1Request => { kind := .sib1Request, preamble := f.preamble, ssb := some ssb }
+        -- SI / SIB1 request without provided resources: contention-based.
+        | .siRequest =>
+          if f.siResources then { kind := .siRequest, preamble := f.preamble, ssb := some ssb }
+          else { kind := .contentionBased (group4 cfg v f), preamble := f.preamble, ssb := some ssb }
+        | .sib1Request =>
+          if f.sib1Resources then { kind := .sib1Request, preamble := f.preamble, ssb := some ssb }
+          else { kind := .contentionBased (group4 cfg v f), preamble := f.preamble, ssb := some ssb }
         | _ => { kind := .contentionBased (group4 cfg v f), preamble := f.preamble,
                  ssb := some ssb }
 
@@ -696,15 +712,42 @@ theorem select2_contentionBased_iff (cfg : RaConfig) (v : RaVars) (f : RaSelFact
   unfold select2
   cases h : f.dedicatedSsb <;> simp [PreambleKind.isContentionBased]
 
-/-- The target power in force: the beam failure recovery one, the second-RO
-SBFD ones, or `preambleReceivedTargetPower` (clause 5.1.3). -/
+/-- The target power in force (clause 5.1.3): the second-RO SBFD ones come
+first; otherwise `preambleReceivedTargetPower`, which for a procedure initiated
+for SpCell beam failure recovery with `beamFailureRecoveryConfig` is the one
+of that configuration (clause 5.1.1a). -/
 def targetPower4 (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) : Int :=
-  match trig, cfg.bfrParams with
-  | .spCellBfr, some (_, p, _) => p
-  | _, _ =>
-    match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
-    | .second, some (some p), _ => p
-    | .second, none, some p => p
-    | _, _, _ => cfg.preambleReceivedTargetPower
+  match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
+  | .second, some (some p), _ => p
+  | .second, none, some p => p
+  | _, _, _ =>
+    match trig, cfg.bfrParams with
+    | .spCellBfr, some (_, p, _) => p
+    | _, _ => cfg.preambleReceivedTargetPower
+
+/-- The `preambleReceivedTargetPower` indicated to lower layers when a RAR is
+received (4-step, clause 5.1.4): for an UL grant in SBFD symbols the SBFD
+single or dual configuration value (single: its own value if configured, else
+`preambleReceivedTargetPower`), else the value configured for the first PRACH
+occasions. -/
+@[req "REQ-38321-5.1.4-020" "REQ-38321-5.1.4-021" "REQ-38321-5.1.4-022"
+  "REQ-38321-5.1.4-023"]
+def indicatedTargetPower4 (cfg : RaConfig) (trig : RaTrigger) (ulInSbfd : Bool) : Int :=
+  let base : Int :=
+    match trig, cfg.bfrParams with
+    | .spCellBfr, some (_, p, _) => p
+    | _, _ => cfg.preambleReceivedTargetPower
+  if ulInSbfd then
+    match cfg.sbfdSingle, cfg.sbfdDual with
+    | some (some p), _ => p
+    | some none, _ => base
+    | none, some p => p
+    | none, none => base
+  else base
+
+/-- The `msgA-PreambleReceivedTargetPower` indicated to lower layers when a
+fallbackRAR or successRAR is received (clause 5.1.4a). -/
+@[req "REQ-38321-5.1.4-052"]
+def indicatedTargetPower2 (cfg : RaConfig) : Int := cfg.msgAPreambleReceivedTargetPower
 
 end FiveGLean.TS38321

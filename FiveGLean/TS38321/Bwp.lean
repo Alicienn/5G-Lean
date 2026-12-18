@@ -141,6 +141,12 @@ inductive BwpOutput where
   | initiateRandomAccess
   | stopSpCellInactivityTimer
   | startedInactivity
+  /-- Clear any configured downlink assignment and any configured uplink grant
+  Type 2: of a deactivated BWP (`some id`) or of the whole SCell when the active
+  DL BWP becomes dormant (`none`). -/
+  | clearConfiguredAssignmentAndType2Grant (bwp : Option BwpId)
+  /-- Suspend any configured uplink grant Type 1 (same scope as above). -/
+  | suspendCgType1 (bwp : Option BwpId)
   deriving Repr, DecidableEq
 
 /-- Result of a step. -/
@@ -152,9 +158,35 @@ def restartTimer (cfg : BwpConfig) : List (TimerCmd BwpTimer) :=
   | some v => [.start .bwpInactivityTimer v]
   | none => []
 
-/-- Restart the timer after switching to DL BWP `b`, if it applies there. -/
+/-- Timer commands after switching to DL BWP `b`: stop `bwp-InactivityTimer`
+when `b` is the dormant BWP (clause 5.15.1), restart it if it applies there. -/
+@[req "REQ-38321-5.15.1-016"]
 def restartIfApplies (cfg : BwpConfig) (b : BwpId) : List (TimerCmd BwpTimer) :=
-  if cfg.timerApplies b then restartTimer cfg else []
+  if cfg.dormant == some b then [.stop .bwpInactivityTimer]
+  else if cfg.timerApplies b then restartTimer cfg else []
+
+/-- Effects of deactivating a BWP when switching away from it (clause 5.15.1):
+clear its configured downlink assignment and Type 2 grants, suspend its Type 1
+grants. -/
+@[req "REQ-38321-5.15.1-037" "REQ-38321-5.15.1-038"]
+def deactivationEffects (old : BwpId) : List BwpOutput :=
+  [.clearConfiguredAssignmentAndType2Grant (some old), .suspendCgType1 (some old)]
+
+/-- Effects of the active DL BWP becoming the dormant BWP of the SCell. -/
+@[req "REQ-38321-5.15.1-026" "REQ-38321-5.15.1-027"]
+def dormantEntryEffects : List BwpOutput :=
+  [.clearConfiguredAssignmentAndType2Grant none, .suspendCgType1 none]
+
+/-- Switch of the active DL BWP from `old` to `target`: deactivation effects of
+the old BWP and, when the target is the dormant BWP, the dormant entry
+effects. -/
+def dlSwitchEffects (cfg : BwpConfig) (old target : BwpId) : List BwpOutput :=
+  if old == target then []
+  else deactivationEffects old ++ (if cfg.dormant == some target then dormantEntryEffects else [])
+
+/-- Switch of the active UL BWP from `old` to `target`. -/
+def ulSwitchEffects (old target : BwpId) : List BwpOutput :=
+  if old == target then [] else deactivationEffects old
 
 /-- Handler of the entity. -/
 @[req "REQ-38321-5.15.1-040" "REQ-38321-5.15.1-041" "REQ-38321-5.15.1-042"
@@ -162,7 +194,7 @@ def restartIfApplies (cfg : BwpConfig) (b : BwpId) : List (TimerCmd BwpTimer) :=
   "REQ-38321-5.15.1-046" "REQ-38321-5.15.1-047" "REQ-38321-5.15.1-048"
   "REQ-38321-5.15.1-049" "REQ-38321-5.15.1-050" "REQ-38321-5.15.1-051"
   "REQ-38321-5.15.1-052" "REQ-38321-5.15.1-053" "REQ-38321-5.15.1-054"
-  "REQ-38321-5.15.1-055" "REQ-38321-5.15.1-056" "REQ-38321-5.15.1-016"]
+  "REQ-38321-5.15.1-055" "REQ-38321-5.15.1-056"]
 def bwpHandle (cfg : BwpConfig) (_ctx : TCtx BwpTimer) (s : BwpState) :
     TEvent BwpInput BwpTimer → BwpStep
   | .input (.activity _ raCompleted) =>
@@ -172,16 +204,21 @@ def bwpHandle (cfg : BwpConfig) (_ctx : TCtx BwpTimer) (s : BwpState) :
   | .input (.pdcchSwitch target raCompletedByCRnti switchDuringRa) =>
     if !s.raOngoing || raCompletedByCRnti then
       ({ s with activeDl := target, raOngoing := s.raOngoing && !raCompletedByCRnti },
-       restartIfApplies cfg target, [.cancelConsistentLbtFailure, .switchDl target])
+       restartIfApplies cfg target,
+       [.cancelConsistentLbtFailure, .switchDl target] ++ dlSwitchEffects cfg s.activeDl target)
     else if switchDuringRa then
       ({ s with activeDl := target, raOngoing := false }, restartIfApplies cfg target,
-       [.stopRandomAccess, .switchDl target, .initiateRandomAccess])
+       [.stopRandomAccess, .switchDl target] ++ dlSwitchEffects cfg s.activeDl target ++
+         [.initiateRandomAccess])
     else (s, [], [])
   | .input (.rrcSwitch dl ul) =>
     ({ s with activeDl := dl, activeUl := ul, raOngoing := false },
-     if cfg.timerApplies dl then restartTimer cfg else [.stop .bwpInactivityTimer],
+     -- No sentence of clause 5.15.1 starts or restarts the timer on an RRC
+     -- switch; it is stopped only when the new DL BWP is the dormant one.
+     if cfg.dormant == some dl then [.stop .bwpInactivityTimer] else [],
      (if s.raOngoing then [BwpOutput.stopRandomAccess] else []) ++
        [.cancelConsistentLbtFailure, .switchDl dl, .switchUl ul] ++
+       dlSwitchEffects cfg s.activeDl dl ++ ulSwitchEffects s.activeUl ul ++
        (if s.raOngoing then [.initiateRandomAccess] else []))
   | .input (.raInitiated prachConfigured) =>
     let ulTarget := if cfg.redCap then cfg.initialUlRedCap.getD cfg.initialUl else cfg.initialUl
@@ -195,16 +232,21 @@ def bwpHandle (cfg : BwpConfig) (_ctx : TCtx BwpTimer) (s : BwpState) :
       else { s with raOngoing := true }
     (s1, [.stop .bwpInactivityTimer],
      (if !prachConfigured then
-        [BwpOutput.switchUl ulTarget] ++ (if cfg.isSpCell then [.switchDl dlTarget] else [])
-      else if cfg.isSpCell && s.activeDl != s.activeUl then [.switchDl s.activeUl] else []) ++
+        [BwpOutput.switchUl ulTarget] ++ ulSwitchEffects s.activeUl ulTarget ++
+          (if cfg.isSpCell then [.switchDl dlTarget] ++ dlSwitchEffects cfg s.activeDl dlTarget
+           else [])
+      else if cfg.isSpCell && s.activeDl != s.activeUl then
+        [.switchDl s.activeUl] ++ dlSwitchEffects cfg s.activeDl s.activeUl
+      else []) ++
      (if cfg.isSpCell then [] else [.stopSpCellInactivityTimer]))
   | .input .raFinished => ({ s with raOngoing := false }, [], [])
   | .input (.cellActivated firstDl firstUl dormantFirst) =>
     ({ s with activeDl := firstDl, activeUl := firstUl },
      if dormantFirst then [.stop .bwpInactivityTimer] else [],
-     [.switchDl firstDl, .switchUl firstUl])
+     [.switchDl firstDl, .switchUl firstUl] ++ (if dormantFirst then dormantEntryEffects else []))
   | .expiry .bwpInactivityTimer =>
-    ({ s with activeDl := cfg.expiryTarget }, [], [.switchDl cfg.expiryTarget])
+    ({ s with activeDl := cfg.expiryTarget }, [],
+     [.switchDl cfg.expiryTarget] ++ dlSwitchEffects cfg s.activeDl cfg.expiryTarget)
 
 /-- The BWP entity as a timed machine. -/
 def bwpMachine (cfg : BwpConfig) : TimedMachine BwpState BwpInput BwpOutput BwpTimer where
@@ -259,21 +301,25 @@ structure BwpBehavior where
   rach : Bool
   pdcch : Bool
   pucch : Bool
+  /-- CSI reporting other than aperiodic CSI and mode-A UE-initiated CSI. -/
   csi : Bool
+  /-- Aperiodic CSI and mode-A UE-initiated CSI reporting. -/
+  csiAperiodic : Bool
   srs : Bool
   dlSch : Bool
   deriving Repr, DecidableEq
 
-/-- Behaviour of the MAC entity on a BWP: all channels on an active BWP, none
-of PDCCH, DL-SCH, UL-SCH, RACH, PUCCH, SRS on a dormant BWP (CSI is limited,
-modelled as off), none on an inactive one (clause 5.15). `rachConfigured`:
+/-- Behaviour of the MAC entity on a BWP: all channels on an active BWP; on a
+dormant BWP none of PDCCH, DL-SCH, UL-SCH, RACH, PUCCH, SRS, and CSI reporting
+except aperiodic and mode-A UE-initiated CSI; none on an inactive one
+(clause 5.15). `rachConfigured`:
 PRACH occasions are configured on the BWP; `pucchConfigured`, `srsConfigured`:
 the corresponding configuration exists. -/
 @[req "REQ-38321-5.15.1-003" "REQ-38321-5.15.1-004" "REQ-38321-5.15.1-005"
   "REQ-38321-5.15.1-006" "REQ-38321-5.15.1-007" "REQ-38321-5.15.1-008"
   "REQ-38321-5.15.1-010" "REQ-38321-5.15.1-011" "REQ-38321-5.15.1-017"
   "REQ-38321-5.15.1-018" "REQ-38321-5.15.1-019"
-  "REQ-38321-5.15.1-022" "REQ-38321-5.15.1-023" "REQ-38321-5.15.1-024"
+  "REQ-38321-5.15.1-020" "REQ-38321-5.15.1-022" "REQ-38321-5.15.1-023" "REQ-38321-5.15.1-024"
   "REQ-38321-5.15.1-025" "REQ-38321-5.15.1-029" "REQ-38321-5.15.1-030"
   "REQ-38321-5.15.1-031" "REQ-38321-5.15.1-032" "REQ-38321-5.15.1-033"
   "REQ-38321-5.15.1-035" "REQ-38321-5.15.1-036"]
@@ -282,13 +328,13 @@ def bwpBehavior (st : BwpStatus) (rachConfigured pucchConfigured srsConfigured :
   match st with
   | .active =>
     { ulSch := true, rach := rachConfigured, pdcch := true, pucch := pucchConfigured,
-      csi := true, srs := srsConfigured, dlSch := true }
+      csi := true, csiAperiodic := true, srs := srsConfigured, dlSch := true }
   | .dormant =>
-    { ulSch := false, rach := false, pdcch := false, pucch := false, csi := false,
-      srs := false, dlSch := false }
+    { ulSch := false, rach := false, pdcch := false, pucch := false, csi := true,
+      csiAperiodic := false, srs := false, dlSch := false }
   | .inactive =>
     { ulSch := false, rach := false, pdcch := false, pucch := false, csi := false,
-      srs := false, dlSch := false }
+      csiAperiodic := false, srs := false, dlSch := false }
 
 theorem behavior_dormant_silent (r p s : Bool) :
     let b := bwpBehavior .dormant r p s
@@ -299,14 +345,11 @@ theorem behavior_inactive_silent (r p s : Bool) :
     b.pdcch = false ∧ b.dlSch = false ∧ b.ulSch = false ∧ b.rach = false ∧ b.pucch = false ∧
       b.srs = false := by simp [bwpBehavior]
 
-/-- On entering a dormant BWP the MAC entity stops `bwp-InactivityTimer`,
-clears configured downlink assignments and Type 2 grants and suspends Type 1
-grants; deactivation does the same for the BWP (clause 5.15). -/
-@[req "REQ-38321-5.15.1-016" "REQ-38321-5.15.1-026" "REQ-38321-5.15.1-027"
-  "REQ-38321-5.15.1-037" "REQ-38321-5.15.1-038"]
-def dormantEntryActions : List String :=
-  ["stop bwp-InactivityTimer", "clear configured downlink assignment",
-   "clear configured uplink grant Type 2", "suspend configured uplink grant Type 1"]
+/-- On a dormant BWP CSI is reported except the aperiodic and mode-A
+UE-initiated one. -/
+theorem behavior_dormant_csi (r p s : Bool) :
+    (bwpBehavior .dormant r p s).csi = true ∧ (bwpBehavior .dormant r p s).csiAperiodic = false := by
+  simp [bwpBehavior]
 
 /-! ## SUL operation (clause 5.16) -/
 

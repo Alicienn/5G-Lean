@@ -29,11 +29,11 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 |---|---|---|
 | 5.1.1 | 48/112 | `initVars`, `initTypeVars`, `selectCarrier`, `initialRoType`, `initialRaType`, `scellInitiationAllowed`, `initiateRa` |
 | 5.1.2 | 42/59 | `select4`, `select2`, `group4`, `group2` |
-| 5.1.3 | 28/39 | `startSelection`, `raRnti`, `msgbRnti`, `receivedTargetPower`, `msgAReceivedTargetPower`, `ctrIncrement`, `fallbackTo4Step` |
-| 5.1.4 | 41/58 | `onRar`, `onMsgB`, `onMsgBCRnti`, `rarBackoff`, `backoffFromBi`, `rampingApplied` |
+| 5.1.3 | 27/39 | `startSelection`, `raRnti`, `msgbRnti`, `receivedTargetPower`, `msgAReceivedTargetPower`, `ctrIncrement`, `fallbackTo4Step` |
+| 5.1.4 | 43/58 | `onRar`, `onMsgB`, `onMsgBCRnti`, `rarBackoff`, `backoffFromBi`, `rampingApplied`, `indicatedTargetPower4`, `indicatedTargetPower2` |
 | 5.1.5 | 21/54 | `crDecide`, `onCrPdcch`, `onFailure`, `afterFailure`, `randomBackoff` |
 | 5.1.6 | 3/7 | `complete` |
-| 5.2 | 70/93 | `onTacMacCe`, `onTacInRar`, `onTatExpiry`, `onOtherExpiry`, `taHandle`, `ulAllowed` |
+| 5.2 | 70/93 | `onTacMacCe`, `onAbsoluteTac`, `onTacInRar`, `onTatExpiry`, `onOtherExpiry`, `taHandle`, `ulAllowed` |
 | 5.3.1 | 13/19 | `onDlAssignment`, `onConfiguredAssignment`, `configuredHarqId` |
 | 5.3.2.1, 5.3.2.2 | 17/17 | `DlHarqEntity.receive`, `harqReceive`, `isNewTx`, `generateFeedback` |
 | 5.3.3, 5.13 | 6/11 | `disassembleKeep` |
@@ -43,7 +43,7 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 | 5.11 | 6/6 | `reconfEffect` |
 | 5.12 | 52/65 | `resetActions` |
 | 5.14 | 9/9 | `gapBehavior` |
-| 5.15.1 | 47/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget` |
+| 5.15.1 | 48/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies` |
 | 5.16 | 1/1 | `sulSwitchGrantIgnored` |
 | 5.17 | 27/28 | `bfrHandle`, `onBfi`, `bfrCeDecision`, `cancelOnCeTransmitted` |
 
@@ -51,14 +51,15 @@ The RA-RNTI and MSGB-RNTI formulas are not requirements (no normative keyword): 
 
 Not modelled (unlinked requirements):
 
-- 5.1.1 (rest): Msg1 and Msg3 repetition and the feature-combination selection of clauses 5.1.1b to 5.1.1d (sets of Random Access resources, `featurePriorities`), LTM candidate cell conditions.
+- 5.1.1 (rest): Msg1 and Msg3 repetition and the feature-combination selection of clauses 5.1.1b to 5.1.1d (sets of Random Access resources, `featurePriorities`), LTM candidate cell conditions (including the LTM candidate cell variant of the power ramping counter condition, REQ-38321-5.1.3-003, which is therefore not linked).
 - 5.1.2 to 5.1.5 (rest): PRACH occasion determination rules of TS 38.213 (the occasion is an input), switching of the RO type after `preambleTransMaxRO-Type`, Msg1 repetition switching, NTN start offsets of the response window and contention resolution timer, delay of the next transmission for an SCell without `pusch-Config`, eRedCap bandwidth case.
 - 5.2: the LTM and CLTM timers of 5.2b, the stored-TA application for conditional LTM, TCI-state based clearing (modelled as one action), clearing of the configured grant Type 1 of a CSI report.
 - 5.3.1: the SPS activation timing (clause 5.8, UL/DL configured assignments are in another worker's scope), the BCCH, MCCH and MTCH reading may-rules.
 - 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).
 - 5.13: the sidelink LCID rules (SL-SCH).
 - 5.15.1 (rest): the RedCap BWP selection for RRC_IDLE/INACTIVE (5.15.1-060 to 065), the CSI-report related rules; 5.15.2 (sidelink BWP) entirely.
-- 5.17 (rest): the single-set Random Access initiation sub-step (not numbered in the requirement list).
+- 5.17 (rest): the single-set Random Access initiation sub-step (not numbered in the requirement list). `bfrCeDecision` does not model the trigger guard (BFR triggered and not cancelled, candidate beam evaluation completed, SpCell single-set case) or the per-SCell and per-set parametrization of the scheduling requests: these are the caller's.
+- Optional behaviour: stopping `ra-ResponseWindow` after a successful RAR is a "may" in the specification; the model always stops it (no effect on the outcome).
 - 5.8 (transmission without dynamic scheduling), 5.18 and later clauses: out of this sheet.
 
 ## States and transitions

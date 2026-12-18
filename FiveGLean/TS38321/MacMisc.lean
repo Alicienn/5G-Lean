@@ -117,19 +117,26 @@ inductive Cancellable where
   | eventTriggeredL1MeasurementReport
   deriving Repr, DecidableEq
 
-/-- All cancellable procedures. -/
-def Cancellable.all : List Cancellable :=
+/-- Procedures cancelled before the configured sidelink grants are cleared
+(clause 5.12 order: up to the configured sidelink grant confirmation). -/
+def Cancellable.beforeSlGrants : List Cancellable :=
   [.schedulingRequest, .bufferStatusReporting, .delayStatusReporting, .powerHeadroomReporting,
    .consistentLbtFailure, .sidelinkConsistentLbtFailure, .beamFailureRecovery, .sidelinkBsr,
    .preemptiveBsr, .timingAdvanceReporting, .recommendedBitRateQuery, .ulRateControl,
-   .configuredUplinkGrantConfirmation, .configuredSidelinkGrantConfirmation,
-   .desiredGuardSymbolQuery, .positioningMeasurementGapRequest, .sdtProcedure,
+   .configuredUplinkGrantConfirmation, .configuredSidelinkGrantConfirmation]
+
+/-- Procedures cancelled after the configured sidelink grants are cleared. -/
+def Cancellable.afterSlGrants : List Cancellable :=
+  [.desiredGuardSymbolQuery, .positioningMeasurementGapRequest, .sdtProcedure,
    .iabRecommendedBeamIndicationQuery, .desiredDlTxPowerAdjustmentQuery,
    .desiredIabMtPsdRangeQuery, .case6TimingRequestQuery, .slPrsResourceRequest,
    .eventTriggeredL1MeasurementReport]
 
+/-- All cancellable procedures. -/
+def Cancellable.all : List Cancellable := Cancellable.beforeSlGrants ++ Cancellable.afterSlGrants
+
 theorem Cancellable.all_complete (c : Cancellable) : c ∈ Cancellable.all := by
-  cases c <;> simp [Cancellable.all]
+  cases c <;> simp [Cancellable.all, Cancellable.beforeSlGrants, Cancellable.afterSlGrants]
 
 /-- Actions of a MAC reset. -/
 inductive ResetAction where
@@ -195,10 +202,12 @@ def resetActions (k : ResetKind) (sidelinkMode1 : Bool := false) : List ResetAct
     (if notScg then [ResetAction.initBjZero] else []) ++
     (if sidelinkMode1 then [.initSBjZero] else []) ++
     timers ++
-    [.setUlNdiZero, .setSidelinkNdiZero, .stopRandomAccess, .discardCfraResources true,
-     .flushMsg3Buffer, .flushMsgABuffer] ++
-    Cancellable.all.map ResetAction.cancel ++
-    [.clearConfiguredSidelinkGrants, .flushDlSoftBuffersExceptBroadcast,
+    [.setUlNdiZero] ++ (if sidelinkMode1 then [.setSidelinkNdiZero] else []) ++
+    [.stopRandomAccess, .discardCfraResources true, .flushMsg3Buffer, .flushMsgABuffer] ++
+    Cancellable.beforeSlGrants.map ResetAction.cancel ++
+    [.clearConfiguredSidelinkGrants] ++
+    Cancellable.afterSlGrants.map ResetAction.cancel ++
+    [.flushDlSoftBuffersExceptBroadcast,
      .nextDlTbIsFirstExceptBroadcast, .releaseTempCRnti, .clearDifferentialKoffset] ++
     (match k with
      | .scgDeactivation true => []
@@ -220,7 +229,9 @@ theorem reset_flushes_dl (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool
 theorem reset_cancels (k : ResetKind) (h : k ≠ .rrcResumeOrSetup) (m : Bool) (c : Cancellable) :
     ResetAction.cancel c ∈ resetActions k m := by
   have hc := Cancellable.all_complete c
-  cases k <;> simp [resetActions] at h ⊢ <;> (try split) <;> simp [hc]
+  simp only [Cancellable.all, List.mem_append] at hc
+  rcases hc with hc | hc <;>
+    (cases k <;> simp [resetActions] at h ⊢ <;> (try split) <;> simp [hc])
 
 /-- Reset triggered by reconfiguration with sync, or any other reset, treats
 `timeAlignmentTimer` as expired (clause 5.2 actions follow). -/
@@ -242,17 +253,20 @@ structure GapBehavior where
   lpWus : Bool
   deriving Repr, DecidableEq
 
-/-- Behaviour during a measurement gap (clause 5.14). `ulSchAllowed`: only for
-Msg3 or the MSGA payload; `raMonitoring`: `ra-ResponseWindow`,
+/-- Behaviour during a measurement gap (clause 5.14). `msg3OrMsgA`: UL-SCH only
+for Msg3 or the MSGA payload; `csiException`: the CSI reporting for LTM and
+reconfiguration with sync in the MSGA payload (clause 5.2.4a of TS 38.214), the
+only CSI transmission allowed during a gap; `raMonitoring`: `ra-ResponseWindow`,
 `ra-ContentionResolutionTimer` or `msgB-ResponseWindow` is running, or a
 RACH-less LTM cell switch or handover is ongoing: the PDCCH is monitored as
 specified in clauses 5.1.4, 5.1.4a, 5.1.5 and 5.7. -/
 @[req "REQ-38321-5.14-001" "REQ-38321-5.14-002" "REQ-38321-5.14-003" "REQ-38321-5.14-004"
   "REQ-38321-5.14-005" "REQ-38321-5.14-006" "REQ-38321-5.14-007" "REQ-38321-5.14-008"
   "REQ-38321-5.14-009"]
-def gapBehavior (gapActive msg3OrMsgA raMonitoring : Bool) : GapBehavior :=
+def gapBehavior (gapActive msg3OrMsgA raMonitoring : Bool) (csiException : Bool := false) :
+    GapBehavior :=
   if gapActive then
-    { harqFeedbackAndSr := false, csi := false, srs := false, ulSch := msg3OrMsgA,
+    { harqFeedbackAndSr := false, csi := csiException, srs := false, ulSch := msg3OrMsgA,
       pdcch := raMonitoring, dlSch := raMonitoring, lpWus := false }
   else
     { harqFeedbackAndSr := true, csi := true, srs := true, ulSch := true, pdcch := true,

@@ -161,6 +161,18 @@ abbrev TaStep := TaState × List (TimerCmd TaTimer) × List TaOutput
 def tatStart (cfg : TaConfig) (g : TagId) : TimerCmd TaTimer :=
   .start (.timeAlignmentTimer g) (cfg.tatValue g)
 
+/-- The timers started after a Timing Advance Command was applied to TAG `g`
+outside the Random Access Response: the positioning SRS timer when that
+transmission is ongoing (validity-area timer if configured), and the CG-SDT
+timer if a CG-SDT procedure is ongoing, else the `timeAlignmentTimer` of the
+TAG. -/
+def tacTimers (cfg : TaConfig) (s : TaState) (g : TagId) : List (TimerCmd TaTimer) :=
+  (if s.posSrsOngoing then
+    [if s.validityAreaConfigured then .start .inactivePosSrsValidityAreaTat cfg.posValidityValue
+     else .start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue]
+   else []) ++
+  [if s.cgSdtOngoing then .start .cgSdtTimeAlignmentTimer cfg.cgSdtValue else tatStart cfg g]
+
 /-- Timers started after a Timing Advance Command MAC CE (clause 5.2): the
 positioning SRS timer when that transmission is ongoing (validity-area timer
 if configured), and the CG-SDT timer if a CG-SDT procedure is ongoing, else the
@@ -169,15 +181,22 @@ if configured), and the CG-SDT timer if a CG-SDT procedure is ongoing, else the
   "REQ-38321-5.2-006"]
 def onTacMacCe (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
   if s.ntaMaintained g then
-    let pos : List (TimerCmd TaTimer) :=
-      if s.posSrsOngoing then
-        [if s.validityAreaConfigured then .start .inactivePosSrsValidityAreaTat cfg.posValidityValue
-         else .start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue]
-      else []
-    let main : TimerCmd TaTimer :=
-      if s.cgSdtOngoing then .start .cgSdtTimeAlignmentTimer cfg.cgSdtValue else tatStart cfg g
-    ({ s with lastCommand := some (g, cmd) }, pos ++ [main], [.applyTimingAdvance g cmd])
+    ({ s with lastCommand := some (g, cmd) }, tacTimers cfg s g, [.applyTimingAdvance g cmd])
   else (s, [], [])
+
+/-- Absolute Timing Advance Command MAC CE received in response to a MSGA
+with a C-RNTI MAC CE (clause 5.2, clause 5.1.4a). For an SpCell configured with
+two TAGs: apply the command for the PTAG and start or restart its
+`timeAlignmentTimer` only. For an SpCell not configured with two TAGs: apply
+the command for the PTAG, then the positioning SRS, CG-SDT or
+`timeAlignmentTimer` rules as for the Timing Advance Command MAC CE. No
+"NTA maintained" condition applies. -/
+@[req "REQ-38321-5.2-024" "REQ-38321-5.2-025" "REQ-38321-5.2-026" "REQ-38321-5.2-027"
+  "REQ-38321-5.2-028" "REQ-38321-5.2-029" "REQ-38321-5.2-030"]
+def onAbsoluteTac (cfg : TaConfig) (s : TaState) (g : TagId) (cmd : Nat) : TaStep :=
+  let s' := { s with lastCommand := some (g, cmd) }
+  if (cfg.otherTag g).isSome then (s', [tatStart cfg g], [.applyTimingAdvance g cmd])
+  else (s', tacTimers cfg s g, [.applyTimingAdvance g cmd])
 
 /-- Timing Advance Command in a RAR or MSGB (clause 5.2). With a preamble not
 selected among the contention-based ones: apply and start or restart the
@@ -208,7 +227,7 @@ def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) 
     | none => false
   if cfg.isPtag g && !otherRunning then
     if s.rachLessCltmSwitch then
-      ({ s with rachLessCltmSwitch := true }, [],
+      ({ s with rachLessCltmSwitch := false }, [],
        [.initiateRandomAccessOnSpCell, .considerRachBasedCltmOngoing])
     else
       (s,
@@ -251,20 +270,24 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
     TEvent TaInput TaTimer → TaStep
   | .input (.tacMacCe g cmd) => onTacMacCe cfg s g cmd
   | .input (.tacInRar g cmd cfra) => onTacInRar cfg ctx s g cmd cfra
-  | .input (.absoluteTacMacCe g cmd) =>
-    -- 5.2: apply for the PTAG and start or restart its timer (CG-SDT / SRS as for the command MAC CE)
-    onTacMacCe cfg { s with ntaMaintained := fun _ => true } g cmd
+  | .input (.absoluteTacMacCe g cmd) => onAbsoluteTac cfg s g cmd
   | .input .contentionResolutionFailed =>
+    -- The NTA restore applies only to a Serving Cell not configured with two TAGs.
     match s.pendingCbTag with
     | some g =>
       ({ s with pendingCbTag := none }, [.stop (.timeAlignmentTimer g)],
-       if s.cgSdtOngoing || s.posSrsOngoing then [.restoreNtaBeforeCommand g] else [])
+       if !(cfg.otherTag g).isSome && (s.cgSdtOngoing || s.posSrsOngoing)
+       then [.restoreNtaBeforeCommand g] else [])
     | none => (s, [], [])
   | .input .contentionResolutionSiHarqSent =>
+    -- Only for a Serving Cell not configured with two TAGs.
     match s.pendingCbTag with
-    | some g => ({ s with pendingCbTag := none }, [.stop (.timeAlignmentTimer g)], [])
+    | some g =>
+      ({ s with pendingCbTag := none },
+       if (cfg.otherTag g).isSome then [] else [.stop (.timeAlignmentTimer g)], [])
     | none => (s, [], [])
   | .input .contentionResolutionSucceeded =>
+    -- Only for a Serving Cell not configured with two TAGs.
     match s.pendingCbTag with
     | some g =>
       let cg : List (TimerCmd TaTimer) :=
@@ -274,10 +297,12 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
         if s.posSrsOngoing then
           [if s.validityAreaConfigured then .start .inactivePosSrsValidityAreaTat cfg.posValidityValue
            else .start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue] else []
-      ({ s with pendingCbTag := none }, cg ++ pos, [])
+      ({ s with pendingCbTag := none }, if (cfg.otherTag g).isSome then [] else cg ++ pos, [])
     | none => (s, [], [])
   | .input (.rachLessHandover n) =>
-    ({ s with ntaMaintained := fun _ => true }, [tatStart cfg 0], [.setNta 0 n])
+    -- `targetNTA` applies to the PTAG (the first TAG that `isPtag`).
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    (s, [tatStart cfg ptag], [.setNta ptag n])
   | .input (.startPtagTimer g) => (s, [tatStart cfg g], [])
   | .input .startPosSrsTimer => (s, [.start .inactivePosSrsTimeAlignmentTimer cfg.posSrsValue], [])
   | .input .stopPosSrsTimer => (s, [.stop .inactivePosSrsTimeAlignmentTimer], [])
@@ -355,6 +380,6 @@ theorem tacCe_starts_timer (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (
     (hp : s.posSrsOngoing = false) :
     TaOutput.applyTimingAdvance g cmd ∈ (taHandle cfg ctx s (.input (.tacMacCe g cmd))).2.2 ∧
     tatStart cfg g ∈ (taHandle cfg ctx s (.input (.tacMacCe g cmd))).2.1 := by
-  simp [taHandle, onTacMacCe, hn, hc, hp]
+  simp [taHandle, onTacMacCe, tacTimers, hn, hc, hp]
 
 end FiveGLean.TS38321

@@ -64,6 +64,9 @@ inductive ScellInput where
   | activity
   /-- Measurement reporting for fast unknown SCell activation is configured. -/
   | fastActivationReporting (b : Bool)
+  /-- The active DL BWP of the SCell is (`true`) or is not the dormant BWP,
+  indicated by the BWP entity after a BWP switch. -/
+  | activeDlBwpDormant (b : Bool)
   deriving Repr, DecidableEq
 
 /-- Outputs. -/
@@ -89,6 +92,9 @@ inductive ScellOutput where
 structure ScellState where
   activated : Bool := false
   fastReporting : Bool := false
+  /-- The active DL BWP is the dormant BWP (set on activation from
+  `firstActiveDownlinkBWP-Id`, then by `activeDlBwpDormant`). -/
+  dlDormant : Bool := false
   deriving Repr, DecidableEq, Inhabited
 
 abbrev ScellStep := ScellState × List (TimerCmd ScellTimer) × List ScellOutput
@@ -103,33 +109,42 @@ def deactivate (s : ScellState) : ScellStep :=
     .clearConfiguredAssignmentsAndType2Grants, .clearSemiPersistentCsiPusch, .suspendCgType1,
     .flushHarq, .cancelConsistentLbtFailure, .abortRandomAccess])
 
-/-- Actions on activation (clause 5.9). A SCell activated while it was already
-activated only restarts its timer; the BWPs, grants and PHR are handled when it
-was deactivated before. -/
+/-- Actions on activation (clause 5.9). `wasDeactivated`: the SCell was
+deactivated before; `trs`: a TRS is indicated; `viaMacCe`: the activation is by
+an (Enhanced) SCell Activation/Deactivation MAC CE (not by `sCellState` at
+configuration). The BWP activation and normal operation are done only when the
+SCell was deactivated before (or is activated at configuration); the
+`sCellDeactivationTimer` restart, the (re-)initialization of the configured
+grants Type 1 and the PHR trigger are done at every activation as long as the
+active DL BWP is not the dormant BWP. The activation indication to upper layers
+is given only for a MAC CE that activates a deactivated SCell. -/
 @[req "REQ-38321-5.9-003" "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007"
   "REQ-38321-5.9-008" "REQ-38321-5.9-009" "REQ-38321-5.9-010" "REQ-38321-5.9-011"
   "REQ-38321-5.9-012" "REQ-38321-5.9-013" "REQ-38321-5.9-014"]
-def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs : Bool) : ScellStep :=
+def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe : Bool) :
+    ScellStep :=
   let timer : List (TimerCmd ScellTimer) :=
     match cfg.deactivationTimer with
     | some v => [.start .sCellDeactivationTimer v]
     | none => []
-  ({ s with activated := true }, timer,
+  let dormant := if wasDeactivated then cfg.firstBwpDormant else s.dlDormant
+  ({ s with activated := true, dlDormant := dormant }, timer,
    (if wasDeactivated && trs then [ScellOutput.indicateTrs] else []) ++
    (if wasDeactivated then
       (if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer] else [.normalOperation]) ++
-      [.activateFirstBwps] ++
-      (if cfg.firstBwpDormant then [] else [.reinitSuspendedCgType1, .triggerPhr])
+      [.activateFirstBwps]
     else []) ++
-   (if wasDeactivated && s.fastReporting then [.indicateActivationToUpperLayers] else []))
+   (if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr]) ++
+   (if viaMacCe && wasDeactivated && s.fastReporting then [.indicateActivationToUpperLayers]
+    else []))
 
 /-- The handler. -/
 @[req "REQ-38321-5.9-001" "REQ-38321-5.9-002" "REQ-38321-5.9-024" "REQ-38321-5.9-034"
   "REQ-38321-5.9-035"]
 def scellHandle (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState) :
     TEvent ScellInput ScellTimer → ScellStep
-  | .input .configuredActivated => activate cfg s true false
-  | .input (.macCe true _ trs) => activate cfg s (!s.activated) trs
+  | .input .configuredActivated => activate cfg s true false false
+  | .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true
   | .input (.macCe false _ _) => if s.activated then deactivate s else (s, [], [])
   | .input .scgDeactivated => if s.activated then deactivate s else (s, [], [])
   | .input .activity =>
@@ -139,6 +154,7 @@ def scellHandle (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState) :
            | none => []), [])
     else (s, [], [])
   | .input (.fastActivationReporting b) => ({ s with fastReporting := b }, [], [])
+  | .input (.activeDlBwpDormant b) => ({ s with dlDormant := b }, [], [])
   | .expiry .sCellDeactivationTimer =>
     if s.activated then deactivate s else (s, [], [])
 
@@ -152,7 +168,7 @@ SCell, including multi-cell DCI) or PUCCH. -/
 def scellBehavior (activated : Bool) (b : BwpBehavior) : BwpBehavior :=
   if activated then b
   else { ulSch := false, rach := false, pdcch := false, pucch := false, csi := false,
-         srs := false, dlSch := false }
+         csiAperiodic := false, srs := false, dlSch := false }
 
 theorem scellBehavior_deactivated (b : BwpBehavior) :
     (scellBehavior false b).pdcch = false ∧ (scellBehavior false b).ulSch = false ∧

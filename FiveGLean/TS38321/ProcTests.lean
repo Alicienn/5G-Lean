@@ -375,4 +375,164 @@ def cfgBf2 : BfrConfig := { cfgBf with twoSets := true, beamFailureInstanceMaxCo
 #guard (gapBehavior true true false).ulSch && !(gapBehavior true false false).ulSch
 #guard (gapBehavior false false false).pdcch
 
+/-! ## Review fixes (RA) -/
+
+-- SI / SIB1 request without provided resources: contention-based preamble with Msg3.
+#guard (select4 cfgRa (initVars cfgRa .siRequest {}) .siRequest
+  { facts1 with siResources := true }).kind == .siRequest
+#guard (select4 cfgRa (initVars cfgRa .siRequest {}) .siRequest facts1).kind.isContentionBased
+#guard (select4 cfgRa (initVars cfgRa .sib1Request {}) .sib1Request
+  { facts1 with sib1Resources := true }).kind == .sib1Request
+#guard (select4 cfgRa (initVars cfgRa .sib1Request {}) .sib1Request facts1).kind.isContentionBased
+-- Through the machine: a RAR leads to Msg3 (no completion) when no SI resources were provided.
+#guard (runRa cfgRa [ev (.initiate .siRequest true {} facts1), ev .preambleTransmitted,
+  ev (.rar { rapidMatches := true, tempCRnti := 5 })]).1.st.phase == .awaitMsg3Tx
+#guard isDone (runRa cfgRa [ev (.initiate .siRequest true { siResources := true } facts1),
+  ev .preambleTransmitted, ev (.rar { rapidMatches := true, tempCRnti := 5 })]) true
+-- LTM: dedicated resources are not used when the LTM exclusion applies.
+#guard (select4 cfgRa {} .other { facts1 with dedicatedSsb := some 4 }).kind == .dedicatedSsb
+#guard (select4 cfgRa {} .other
+  { facts1 with dedicatedSsb := some 4, ltmExcludesDedicated := true }).kind.isContentionBased
+-- RO_TYPE: contention-free 2-step resources count as provided resources.
+#guard initialRoType .reconfWithSync { sbfdConfigured := true, sbfdRoType := some true } == .second
+#guard initialRoType .reconfWithSync
+  { sbfdConfigured := true, sbfdRoType := some true, reconfCfra2 := true } == .first
+-- Msg3 is stored only for the first successfully received RAR.
+def rarState (first : Bool) : RaState :=
+  { phase := .awaitMsg2, facts := facts1, firstRarDone := !first,
+    sel := some { kind := .contentionBased .a, preamble := 17, ssb := some 1 } }
+#guard (onRar cfgRa (rarState true) { rapidMatches := true }).2.2.contains .storeMsg3Buffer
+#guard !(onRar cfgRa (rarState false) { rapidMatches := true }).2.2.contains .storeMsg3Buffer
+-- preambleReceivedTargetPower indicated to lower layers with the RAR.
+#guard (onRar cfgRa (rarState true) { rapidMatches := true }).2.2.contains (.indicateTargetPower (-100))
+def cfgSbfd : RaConfig :=
+  { cfgRa with sbfdSingle := some (some (-95)), preambleReceivedTargetPower := -100 }
+#guard indicatedTargetPower4 cfgSbfd .other true == -95
+#guard indicatedTargetPower4 cfgSbfd .other false == -100
+#guard indicatedTargetPower4 { cfgSbfd with sbfdSingle := some none } .other true == -100
+#guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } .other true == -90
+#guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } .other false == -100
+#guard indicatedTargetPower4 { cfgRa with bfrParams := some (4, -88, 5) } .spCellBfr false == -88
+#guard (onRar cfgSbfd (rarState true) { rapidMatches := true, ulGrantInSbfd := true }).2.2.contains
+  (.indicateTargetPower (-95))
+#guard (onMsgB cfg2 { phase := .awaitMsgB, facts := facts2 } { fallbackMatches := true }).2.2.contains
+  (.indicateTargetPower (-90))
+#guard indicatedTargetPower2 cfg2 == -90
+-- Target power precedence: second-RO SBFD value before the beam failure recovery one.
+#guard targetPower4 { cfgRa with bfrParams := some (4, -88, 5), sbfdDual := some (-90) }
+  { roType := .second } .spCellBfr == -90
+#guard targetPower4 { cfgRa with bfrParams := some (4, -88, 5), sbfdDual := some (-90) }
+  { roType := .first } .spCellBfr == -88
+-- SIB1 request uses the ra-ResponseWindow of RACH-ConfigSIB1.
+#guard ((runRa { cfgRa with raResponseWindow := 10, raResponseWindowSib1 := 3 }
+  [ev (.initiate .sib1Request true { sib1Resources := true } facts1), ev .preambleTransmitted])).1.timers.isRunning
+  .raResponseWindow
+#guard !(runRa { cfgRa with raResponseWindow := 10, raResponseWindowSib1 := 3 }
+  ([ev (.initiate .sib1Request true { sib1Resources := true } facts1), ev .preambleTransmitted] ++
+    TimedMachine.ticks 3)).1.timers.isRunning .raResponseWindow
+-- Fall back from 2-step to 4-step restarts the beam failure recovery timer of an SpCell BFR.
+#guard (fallbackTo4Step { cfg2 with bfrParams := some (4, -90, 5), beamFailureRecoveryTimer := some 50 }
+  { phase := .awaitMsgB, trig := .spCellBfr, facts := facts2,
+    v := { raType := .twoStep, msgATransMaxApplied := some 1 } }).2.2.contains .startBeamFailureRecoveryTimer
+#guard !(fallbackTo4Step cfg2
+  { phase := .awaitMsgB, trig := .other, facts := facts2,
+    v := { raType := .twoStep, msgATransMaxApplied := some 1 } }).2.2.contains .startBeamFailureRecoveryTimer
+
+/-! ## Review fixes (procedures) -/
+
+-- Absolute Timing Advance Command: two TAGs apply the command and start the PTAG timer only.
+def cfgTa2 : TaConfig :=
+  { cfgTa with otherTag := fun g => if g == 0 then some 1 else if g == 1 then some 0 else none }
+#guard (onAbsoluteTac cfgTa2 { cgSdtOngoing := true } 0 9).2.1 == [tatStart cfgTa2 0]
+#guard (onAbsoluteTac cfgTa2 { cgSdtOngoing := true } 0 9).2.2 == [.applyTimingAdvance 0 9]
+-- Single TAG: CG-SDT timer instead of the timeAlignmentTimer; no NTA-maintained condition.
+#guard (onAbsoluteTac cfgTa { cgSdtOngoing := true } 0 9).2.1 ==
+  [.start .cgSdtTimeAlignmentTimer cfgTa.cgSdtValue]
+#guard (onAbsoluteTac cfgTa { ntaMaintained := fun _ => false } 0 9).2.2 == [.applyTimingAdvance 0 9]
+#guard !((onAbsoluteTac cfgTa { ntaMaintained := fun _ => false } 0 9).1.ntaMaintained 0)
+-- The NTA restore on contention resolution failure is for cells without two TAGs only.
+def taM2 := (taMachine cfgTa2).toMachine .canonical
+def taRun2 (is : List (TInput TaInput)) := taM2.run taM2.init is
+#guard (taRun [.input (.setCgSdtOngoing true), .input (.tacInRar 0 7 false),
+  .input .contentionResolutionFailed]).2.contains (.restoreNtaBeforeCommand 0)
+#guard !(taRun2 [.input (.setCgSdtOngoing true), .input (.tacInRar 0 7 false),
+  .input .contentionResolutionFailed]).2.contains (.restoreNtaBeforeCommand 0)
+#guard !(taRun2 [.input (.tacInRar 0 7 false), .input .contentionResolutionFailed]).1.timers.isRunning
+  (.timeAlignmentTimer 0)
+-- Stopping the timer after the SI HARQ feedback is for cells without two TAGs only.
+#guard !(taRun [.input (.tacInRar 0 7 false), .input .contentionResolutionSiHarqSent]).1.timers.isRunning
+  (.timeAlignmentTimer 0)
+#guard (taRun2 [.input (.tacInRar 0 7 false), .input .contentionResolutionSiHarqSent]).1.timers.isRunning
+  (.timeAlignmentTimer 0)
+-- rach-LessHO: the PTAG is the TAG flagged as PTAG; NTA maintained is not forced.
+#guard (taRun [.input (.rachLessHandover 44)]).2.contains (.setNta 0 44)
+def taM3 := (taMachine { cfgTa with isPtag := fun g => g == 2 }).toMachine .canonical
+#guard (taM3.run taM3.init [.input (.rachLessHandover 44)]).2.contains (.setNta 2 44)
+-- After the RACH-less CLTM switch falls back to RACH, the flag is cleared.
+#guard !((onTatExpiry cfgTa { timers := ⟨fun _ => none⟩, now := 0 } { rachLessCltmSwitch := true } 0).1.rachLessCltmSwitch)
+
+-- SCell: grants and PHR on every activation while the active DL BWP is not dormant.
+def scAct (s : ScellState) (macCe : Bool := true) : ScellStep :=
+  activate cfgSc s (!s.activated) false macCe
+#guard (scAct { activated := true }).2.2.contains .triggerPhr
+#guard (scAct { activated := true }).2.2.contains .reinitSuspendedCgType1
+#guard !(scAct { activated := true, dlDormant := true }).2.2.contains .triggerPhr
+#guard !(activate { cfgSc with firstBwpDormant := true } {} true false true).2.2.contains .triggerPhr
+-- Activation indication to upper layers only for a MAC CE.
+#guard (activate cfgSc { fastReporting := true } true false true).2.2.contains .indicateActivationToUpperLayers
+#guard !(activate cfgSc { fastReporting := true } true false false).2.2.contains .indicateActivationToUpperLayers
+#guard !(scRun [.input (.fastActivationReporting true), .input .configuredActivated]).2.contains
+  .indicateActivationToUpperLayers
+#guard (scRun [.input (.fastActivationReporting true), .input (.macCe true false false)]).2.contains
+  .indicateActivationToUpperLayers
+
+-- BWP: entering the dormant BWP and deactivating a BWP have real effects.
+def cfgBwpD : BwpConfig := { cfgBwp with dormant := some 3 }
+#guard (bwpRun cfgBwpD [.input (.pdcchSwitch 3 false false)]).2.contains
+  (.clearConfiguredAssignmentAndType2Grant none)
+#guard (bwpRun cfgBwpD [.input (.pdcchSwitch 3 false false)]).2.contains (.suspendCgType1 none)
+-- ... and the inactivity timer is stopped, not left running.
+#guard !(bwpRun cfgBwpD [.input (.pdcchSwitch 2 false false), .input (.pdcchSwitch 3 false false)]).1.timers.isRunning
+  .bwpInactivityTimer
+#guard (bwpRun cfgBwpD [.input (.pdcchSwitch 2 false false)]).1.timers.isRunning .bwpInactivityTimer
+-- Leaving a BWP deactivates it.
+#guard (bwpRun cfgBwpD [.input (.pdcchSwitch 2 false false)]).2.contains
+  (.clearConfiguredAssignmentAndType2Grant (some 0))
+#guard (bwpRun cfgBwpD [.input (.pdcchSwitch 2 false false)]).2.contains (.suspendCgType1 (some 0))
+#guard !(bwpRun cfgBwpD [.input (.pdcchSwitch 2 false false)]).2.contains (.suspendCgType1 none)
+-- First active DL BWP dormant at SCell activation.
+#guard (bwpRun cfgBwpD [.input (.cellActivated 3 0 true)]).2.contains (.suspendCgType1 none)
+-- RRC switch to the dormant BWP stops the timer; no restart otherwise.
+#guard !(bwpRun cfgBwpD [.input (.pdcchSwitch 2 false false), .input (.rrcSwitch 3 0)]).1.timers.isRunning
+  .bwpInactivityTimer
+#guard !(bwpRun cfgBwpD [.input (.rrcSwitch 2 0)]).1.timers.isRunning .bwpInactivityTimer
+-- CSI on a dormant BWP: everything but aperiodic and mode-A UE-initiated CSI.
+#guard (bwpBehavior .dormant true true true).csi && !(bwpBehavior .dormant true true true).csiAperiodic
+#guard (bwpBehavior .active true true true).csi && (bwpBehavior .active true true true).csiAperiodic
+#guard !(bwpBehavior .inactive true true true).csi
+
+-- Measurement gap: CSI only for the LTM / reconfiguration with sync MSGA payload exception.
+#guard !(gapBehavior true false false).csi
+#guard (gapBehavior true false false true).csi
+#guard !(gapBehavior true false false true).srs
+-- Reset: sidelink grants are cleared between the two groups of cancellations.
+#guard (resetActions .other).idxOf .clearConfiguredSidelinkGrants >
+  (resetActions .other).idxOf (.cancel .configuredSidelinkGrantConfirmation)
+#guard (resetActions .other).idxOf .clearConfiguredSidelinkGrants <
+  (resetActions .other).idxOf (.cancel .desiredGuardSymbolQuery)
+#guard !(resetActions .other).contains .setSidelinkNdiZero
+#guard (resetActions .other true).contains .setSidelinkNdiZero
+
+-- Beam failure of the PSCell can be indicated again after BFD-RS reconfiguration or SCG deactivation.
+def cfgPs : BfrConfig := { cfgBf with kind := .pscellWithDeactivatedScg }
+#guard ((bfRun cfgPs ([bfi, bfi, bfi, .input (.reconfigured 0 true), bfi, bfi, bfi])).2.filter
+  (· == BfrOutput.indicatePscellBeamFailure)).length == 2
+#guard ((bfRun cfgPs ([bfi, bfi, bfi, .input .scgDeactivated, bfi, bfi, bfi])).2.filter
+  (· == BfrOutput.indicatePscellBeamFailure)).length == 2
+-- A reconfiguration without BFD-RS change does not re-arm the indication.
+#guard ((bfRun cfgPs ([bfi, bfi, bfi, .input (.reconfigured 0), bfi, bfi, bfi])).2.filter
+  (· == BfrOutput.indicatePscellBeamFailure)).length == 1
+-- The reconfiguration only resets the counter (no timer command).
+#guard (bfRun cfgBf [bfi, .input (.reconfigured 0)]).1.timers.isRunning (.beamFailureDetectionTimer 0)
+
 end FiveGLean.TS38321.Tests
