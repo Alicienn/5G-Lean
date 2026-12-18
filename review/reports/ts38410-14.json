@@ -1,0 +1,474 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38410..TS38414 (Principles, Layer1, TS38412 Model+Machine, TS38414 Model)",
+ "raw_files": [
+  "raw/38/38410/4.1.md",
+  "raw/38/38410/6.20.md",
+  "raw/38/38412/7.md",
+  "raw/38/38414/5.3.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38410-4.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38410-4.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38410-4.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38410-4.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38410-5.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38410-5.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38410-6.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38410-6.20-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38410-6.20-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38410-8.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38411-5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38411-6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38411-6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38411-6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38411-6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38412-7-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38412-7-016",
+   "verdict": "not_implemented",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38414-5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38414-5.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.3-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38414-5.3-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.3-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38414-5.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38414-5.4-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38410-4.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38410/4.1.md",
+    "text": "(in NG-RAN or 5GC) shall independently fulfil the requirements of the relevant NG specifications"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38410/Principles.lean",
+    "declaration": "AccessPoint.conforms",
+    "excerpt": "a.ngc.all ngcOk && a.ngu.all nguOk"
+   },
+   "explanation": "Conformance of an access point covers only TS 38.412 shall-violations and TS 38.414 capability checks; TS 38.411 layer 1 and the 38.413 (NGAP) requirements are not part of it, and NG-U packet-level checks are excluded.",
+   "severity_rationale": "Partial coverage of a shall on conformance; only the aggregate predicate is affected."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38410-6.20-001",
+    "REQ-38410-6.20-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38410/6.20.md",
+    "text": "If the UE Radio Capability is not included, this may trigger the NG-RAN node to request the UE Radio Capability from the UE and to provide it to the AMF in the UE RADIO CAPABILITY INFO INDICATION message."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38410/Principles.lean",
+    "declaration": "radio_capability_procs_class2",
+    "excerpt": "EP.cls .connectionEstablishmentIndication = .class2 ∧ EP.cls .ueRadioCapabilityInfoIndication = .class2"
+   },
+   "explanation": "The code only states the procedure classes; neither the optional provision of the UE Radio Capability nor the optional trigger when it is absent is modelled.",
+   "severity_rationale": "Both sentences are `may`; the theorem is close to vacuous but no wire behaviour is forced."
+  },
+  {
+   "id": "F3",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38412-7-001",
+    "REQ-38412-7-002",
+    "REQ-38412-7-008"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38412/7.md",
+    "text": "The Payload Protocol Identifier (ppid) to be used by SCTP for the application layer protocol NGAP and for DTLS over SCTP (IETF RFC 6083 \\[8\\]) is assigned by IANA in \\[10\\]."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38412/Model.lean",
+    "declaration": "TransportParams / checkAssoc",
+    "excerpt": "ngapPpid : Nat := 60 ... dtlsPpid : Nat := 47 ... ngapPort : Nat := 38412 ... dynPortMin : Nat := 49152"
+   },
+   "explanation": "The model hard-codes numeric PPID, port and dynamic-range values and rejects any other (wrongPpid, wrongDestPort); RAW only says they are assigned by IANA elsewhere. wrongPpid is also attributed to REQ-38412-7-001, which does not concern PPIDs.",
+   "severity_rationale": "Values come from outside RAW and are parameters with defaults; narrow effect."
+  },
+  {
+   "id": "F4",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38412-7-010"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38412/7.md",
+    "text": "A single pair of stream identifiers shall be reserved over at least one SCTP association for the sole use of NGAP elementary procedures that utilize non UE-associated signalling."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38412/Model.lean",
+    "declaration": "checkStreams",
+    "excerpt": "rest.all (·.stream == r.stream) then [] else [.manyNonUePairs]"
+   },
+   "explanation": "The single-pair check compares only stream numbers, not association ids, so non-UE reservations on two different associations with the same stream number are accepted as one pair, and the pair can be reserved on several associations.",
+   "severity_rationale": "Ambiguity in RAW (over at least one association); affects static configuration validation only."
+  },
+  {
+   "id": "F5",
+   "category": "wrong order",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38412-7-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38412/7.md",
+    "text": "the RAN configuration update procedure shall be the first NGAP procedure triggered on an additional TNLA of an already setup NG-C interface instance after the TNL association has become operational"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38412/Machine.lean",
+    "declaration": "step",
+    "excerpt": "| .nonUeMsg a st => (s, msgChecks cfg s .nonUe a st)"
+   },
+   "explanation": "Only `.proc` events on a pending TNLA are checked; nonUeMsg and ueMsg on a TNLA that has not yet carried the RAN Configuration Update are accepted. The additional-TNLA rule also does not check that multiple endpoints are supported, and treats any association established after the first as additional (including AMF-requested ones).",
+   "severity_rationale": "A shall on ordering is only partly enforced in the dynamic monitor."
+  },
+  {
+   "id": "F6",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38412-7-013"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38412/7.md",
+    "text": "the SCTP association/stream should not be changed during the communication of the UE-associated signalling until after current SCTP association is failed or removed, or TNL binding update is performed as described in TS 23.502 \\[3\\]."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38412/Machine.lean",
+    "declaration": "step",
+    "excerpt": "(if (s.bind.lookup ue).any (· != (a, st)) then [.dyn (.ueStreamChanged ue)] else [])"
+   },
+   "explanation": "A change is reported as a violation with no strength distinction although the text says `should not`; the binding is also cleared on `ueEnd`, an event RAW does not list.",
+   "severity_rationale": "`should not` part forced and extra reset event; narrow effect."
+  },
+  {
+   "id": "F7",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38412-7-006"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38412/7.md",
+    "text": "the AMF may request the NG-RAN node to restrict the usage of SCTP association for certain types of NG-C signalling."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38412/Model.lean",
+    "declaration": "checkStreams",
+    "excerpt": "some (.reservationRestricted r.assoc r.stream)"
+   },
+   "explanation": "A static stream reservation on an association whose restriction does not allow the kind is reported as a violation of the stream-reservation shalls; RAW does not tie restrictions to stream reservations.",
+   "severity_rationale": "Static config validation only, restriction is optional (may)."
+  },
+  {
+   "id": "F8",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38414-5.3-002",
+    "REQ-38414-5.4-001",
+    "REQ-38414-5.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38414/5.3.md",
+    "text": "The UDP port number for GTP-U shall be as defined in TS 29.281 \\[3\\]."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38414/Model.lean",
+    "declaration": "checkPacket",
+    "excerpt": "(if p.dstPort == c.params.udpPort then [] else [.wrongUdpPort p.dstPort]) ++ ... (if p.dscp < 64 ...) ... (if p.gtpu.teid == (s.target d).2 ...)"
+   },
+   "explanation": "Hard-codes udpPort 2152 (not in RAW), a DSCP < 64 range check and a TEID equality check as packet violations; none is stated in the TS 38.414 text. The source port is not checked.",
+   "severity_rationale": "Values from outside RAW with narrow effect on conformance."
+  },
+  {
+   "id": "F9",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38414-5.3-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38414/5.3.md",
+    "text": "There may be one or several IP addresses in the NG-RAN node and in the 5GC."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38414/Model.lean",
+    "declaration": "checkCaps",
+    "excerpt": "(if c.localAddrs.all IpAddr.wf then [] else [.noAddress])"
+   },
+   "explanation": "A `may` requirement is turned into a violation (noAddress) for address byte-length errors; RAW states no such rule.",
+   "severity_rationale": "Optional-item requirement forced as a check; no wire impact."
+  }
+ ],
+ "summary": {
+  "requirements_total": 47,
+  "faithful": 32,
+  "divergent": 14,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 3,
+   "low": 6
+  }
+ }
+}

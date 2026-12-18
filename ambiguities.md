@@ -2091,3 +2091,47 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
+### AMB-6101: presence of octet 3 of the DL PDU SESSION INFORMATION frame
+- **TS / clause**: TS 38.415, clauses 5.5.2.1 and 5.5.3.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Figure 5.5.2.1-1 shows octet 3 (PPI, spare, BSSI, TTNBI) with length "0 or 1". Only the PPP flag in octet 2 ("This parameter indicates the presence of the Paging Policy Indicator (PPI)") says anything about its presence. The BSSI and TTNBI flags live in the same octet, so the text does not say whether the octet exists when PPP = 0 and BSSize or TTNB is to be sent.
+- **Interpretation chosen**: octet 3 is present exactly when PPP = 1. BSSize and TTNB can therefore only be signalled together with a PPI (they are fields of `DlPaging`). A decoder cannot do anything else, since PPP is the only presence indication in octets 1 and 2.
+- **Alternatives**: octet 3 present when PPP, BSSI or TTNBI would be set (undecodable without another flag).
+- **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo`, `FiveGLean.TS38415.dlBody`
+### AMB-6102: position of the new IEs relative to the extension octets of the New IE Flags (UL frame)
+- **TS / clause**: TS 38.415, clause 5.5.2.2 and annex A.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Annex A.1 says that extension octets of the New IE Flags "shall follow directly after the first octet of the New IE Flags IE" and shows the new IEs after the flags. Clause 5.5.2.2 defines only flags 0 to 4 in the first octet. The text does not say where the IEs announced by flags of an extension octet are placed relative to the IEs of the first octet, nor what the receiver does with flags 5 and 6 of the first octet it does not know.
+- **Interpretation chosen**: the extension octets directly follow the first flags octet; then come the IEs of flags 0 to 4 in the order of figure 5.5.2.2-1; whatever follows (new IEs announced by unknown flags) is a future extension that the receiver removes together with the padding (clause 5.5.1). Unknown flags are not checked.
+- **Alternatives**: IEs of extension flags interleaved with those of the first octet.
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlNewIe`, `FiveGLean.TS38415.newIeDec`, `FiveGLean.TS38415.UlInfo.decodeFrame`
+### AMB-6103: future extension and padding cannot be told apart by the receiver
+- **TS / clause**: TS 38.415, clauses 5.5.1 and 5.5.3.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Padding of 0 to 3 octets is added after any future extension so that the length is n * 4 - 2. The padding octets have no stated value and the future extension has no length field in the DL frame, so the receiver of a frame with an extension cannot separate the two.
+- **Interpretation chosen**: the sender sets padding to zero; the receiver reads the defined fields and removes everything after them (extension and padding together, returned to the caller). The self-delimiting decoder `decode` is for frames without extension and skips the computed padding length.
+- **Alternatives**: none that can be decoded.
+- **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo.decodeFrame`, `FiveGLean.TS38415.UlInfo.decodeFrame`, `FiveGLean.TS38415.padded`
+### AMB-6104: QMP and the three UL time stamps
+- **TS / clause**: TS 38.415, clauses 5.4.2.1 and 5.5.3.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Clause 5.4.2.1 says the UL frame "may include a QoS Monitoring Packet (QMP) field, a DL Sending Time Stamp Repeated field, a DL Receiving Time Stamp field, a UL Sending Time Stamp field, and/or Delay Result". Clause 5.5.3.8 says QMP "also indicates the presence of the DL Sending Time Stamp Repeated, the DL Receiving Time Stamp, the UL Sending Time Stamp in the UL PDU Session Information frame". With a single QMP flag in the frame, the three time stamps cannot be present independently.
+- **Interpretation chosen**: QMP = 1 if and only if all three time stamps are present.
+- **Alternatives**: independent presence (no flag exists for it).
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlQmp`, `FiveGLean.TS38415.UlInfo`
+### AMB-6105: position of the spare bits in octet 4 of the DL PDU SET INFORMATION frame
+- **TS / clause**: TS 38.415, clause 6.5.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The converted figure shows "Spare" and "PSI" in octet 4 without the bit boundaries; PSI has 4 bits (clause 6.5.3.9).
+- **Interpretation chosen**: spare in bits 8 to 5, PSI in bits 4 to 1.
+- **Alternatives**: PSI in the high nibble.
+- **Affected Lean declarations**: `FiveGLean.TS38415.SetInfo`, `FiveGLean.TS38415.setBody`
+### AMB-6106: behaviour on invalid frames (unsuccessful operation)
+- **TS / clause**: TS 38.415, clauses 5.4.1.2, 5.4.2.2 and 6.4.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The clauses on unsuccessful operation are "Void" and no sentence says what a receiver does with a frame that is truncated, has an unknown PDU type (2 to 15 are "reserved for future PDU type extensions") or values outside the ranges of clause 5.5.3.
+- **Interpretation chosen**: the receivers do not accept the frame (counter unchanged) and apply a policy supplied as a parameter. The decoders reject truncated frames and frames of the wrong PDU type; they do not check value ranges (the ranges are a sender obligation) nor the n * 4 - 2 length.
+- **Alternatives**: reject out-of-range values.
+- **Affected Lean declarations**: `FiveGLean.TS38415.dlReceiver`, `FiveGLean.TS38415.ulReceiver`, `FiveGLean.TS38415.setReceiver`

@@ -1,0 +1,380 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38415/{Common,Dl,Ul,Set,Procedures}.lean",
+ "raw_files": [
+  "raw/38/38415/5.4.1.1.md",
+  "raw/38/38415/5.4.2.1.md",
+  "raw/38/38415/5.5.1.md",
+  "raw/38/38415/5.5.2.1.md",
+  "raw/38/38415/5.5.2.2.md",
+  "raw/38/38415/6.4.1.1.md",
+  "raw/38/38415/6.5.2.1.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38415-5.4.1.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.1.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-5.4.2.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.11-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.12-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.14-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.16-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.22-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.25-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.25-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.26-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-5.5.3.26-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-6.4.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-6.4.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-6.5.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38415-6.5.3.9-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-6.5.3.11-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38415-6.5.3.13-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38415-6.5.3.11-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38415/6.5.3.11.md",
+    "text": "The PSN shall be set to 0 for the first PDU in the PDU Set and incremented monotonically for every PDU in the PDU set in order of transmission from the sender."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38415/Set.lean",
+    "declaration": "FiveGLean.TS38415.psnSequence",
+    "excerpt": "def psnSequence (n : Nat) : List Nat := List.range n"
+   },
+   "explanation": "PSN numbering is only a standalone list function with theorems about itself; no sender or encoder assigns or checks the PSN (SetInfo.psn is an arbitrary Nat < 256), so the shall is not enforced.",
+   "severity_rationale": "A sender conforming to the model may emit any PSN sequence, violating a shall on the wire."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38415-6.5.3.9-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38415/6.5.3.9.md",
+    "text": "Lower values shall indicate a higher importance with the exception that value “0” means that the sender cannot define the importance."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38415/Set.lean",
+    "declaration": "FiveGLean.TS38415.moreImportant",
+    "excerpt": "def moreImportant (a b : Nat) : Prop := a ≠ 0 ∧ b ≠ 0 ∧ a < b"
+   },
+   "explanation": "The ordering is a free-standing predicate that no receiver, sender or frame decoder uses; the PSI field is carried as a plain number.",
+   "severity_rationale": "Semantic of a field value with no wire-level effect in the model."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38415-5.4.2.1-007"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38415/5.4.2.1.md",
+    "text": "If the ECN Marking or Congestion Information Reporting Status is active for a QoS flow indicated by the QFI field, the UL PDU SESSION INFORMATION frame should include an UL Congestion Information field and/or a DL Congestion Information field."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38415/Procedures.lean",
+    "declaration": "FiveGLean.TS38415.UlInfo.congestionIncluded",
+    "excerpt": "∃ n, x.newIe = some n ∧ (n.ulCong.isSome = true ∨ n.dlCong.isSome = true)"
+   },
+   "explanation": "congestionIncluded is a predicate that is never used by ulSender (which only strips fields), so the should is not realised as a default.",
+   "severity_rationale": "Only a should item."
+  },
+  {
+   "id": "F4",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38415-5.4.2.1-002",
+    "REQ-38415-5.4.2.1-003",
+    "REQ-38415-5.4.2.1-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38415/5.4.2.1.md",
+    "text": "If the Monitoring Request on Available Bitrate is requested for a QoS flow indicated by the QFI field, the UL PDU SESSION INFORMATION frame may include an UL Available Bitrate field and/or a DL Available Bitrate field."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38415/Procedures.lean",
+    "declaration": "FiveGLean.TS38415.UlInfo.restrict",
+    "excerpt": "ulAbr := if r.bitrateRequested then n.ulAbr else none"
+   },
+   "explanation": "ulSender/restrict unconditionally removes optional fields (QMP, delays, N3/N9, congestion, bitrate) when not requested; the text only says they may be included when requested and does not explicitly prohibit them otherwise.",
+   "severity_rationale": "Reading of an ambiguous 'may include if requested' as a prohibition; narrow effect."
+  },
+  {
+   "id": "F5",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38415-5.4.1.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38415/5.4.1.1.md",
+    "text": "In the case of uplink and downlink data forwarding the DL PDU Session Information procedure shall also be used to send control information elements related to the PDU Session from NG-RAN node to UPF, or from UPF to NG-RAN node, or between NG-RAN nodes."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38415/Procedures.lean",
+    "declaration": "FiveGLean.TS38415.DlPath.allowed",
+    "excerpt": "| .ranToUpf => forwarding"
+   },
+   "explanation": "Paths RAN-to-UPF and RAN-to-RAN are declared disallowed when no forwarding is in progress, which the text does not state; the predicate is also never used by dlReceiver/dlSender.",
+   "severity_rationale": "Ambiguity in the text; predicate has no effect on the machines."
+  }
+ ],
+ "summary": {
+  "requirements_total": 47,
+  "faithful": 40,
+  "divergent": 7,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 1,
+   "low": 4
+  }
+ }
+}
