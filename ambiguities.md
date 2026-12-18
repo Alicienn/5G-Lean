@@ -1596,11 +1596,11 @@ Decisions made by the IE formalization; none changes the wire format of a clearl
 - 9.11.3.86: the MNC text puts digit 3 in octet q+2, the figure in octet q+3; the figure is followed.
 - 9.11.4.29, 9.11.4.30, 9.11.4.31, 9.11.4.37, 9.11.4.41: several layout details are underspecified
   (TMGI length octet, optional octet j+1, list without length); each module documents the reading.
-- IEs whose clause only says "See TS 24.008 / TS 24.301 clause ..." (those specs are not in the
-  scope of this repository yet) are opaque bytes, except the ones in `Mm1G.lean`, which were typed
-  from the worker's recollection of the TS 24.008 and 24.301 layouts and carry no requirement links:
-  9.11.3.14, .15, .16, .17, .19, .23, .23A, .25, .26A, .28. They must be re-checked against
-  TS 24.008 and TS 24.301 when those are formalized (wave J5 or later).
+- IEs whose clause only says "See TS 24.008 / TS 24.301 clause ..." (9.11.3.14 to .28 and others) are
+  typed in `Mm1G.lean` from the referenced clauses (24.008 10.5.3.x, 10.5.5.x and 24.301 9.9.x), now in scope
+  in wave J4. 24.008 10.5.3.12 does not say what a receiver does with the reserved daylight saving
+  time value 11 (kept as received). 24.008 10.5.3.13 and 24.301 9.9.3.37A refer to the digit table of
+  24.008 10.5.118 without saying whether `*`, `#`, a, b, c are allowed in emergency numbers: they are allowed.
 - Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
   clause 10.5.7 is formalized.
 ## TS 38.423 (XnAP): `cLI-Indication` listed as class 1

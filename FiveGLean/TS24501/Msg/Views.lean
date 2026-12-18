@@ -86,6 +86,7 @@ def toBody {s : MsgSpec} (v : View s) : Body := ⟨v.imp, mkIEs s.knownShapes v.
 def ofBody (s : MsgSpec) (b : Body) : View s := ⟨b.imp, s.knownShapes.map (lookupIE · b.ies)⟩
 
 /-- One value per IE, of the right kind and length, over IEs with pairwise distinct IEIs. -/
+@[req "REQ-24501-9.1.1-002"]
 def WellFormed {s : MsgSpec} (v : View s) : Prop :=
   s.knownShapes.Pairwise ShapesDisjoint ∧ v.opt.length = s.knownShapes.length ∧
   (∀ p ∈ s.knownShapes.zip v.opt, ∀ x, p.2 = some x → IEVal.WellTyped p.1 x)
