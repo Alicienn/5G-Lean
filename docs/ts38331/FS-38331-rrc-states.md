@@ -5,7 +5,7 @@ clauses: ["5.3.3.2", "5.3.3.3", "5.3.3.4", "5.3.3.5", "5.3.3.7", "5.3.3.8", "5.3
 version: "19.4.0"
 raw: raw/38/38331/5.3.*.md
 depends_on: [Core.LTS, Core.Timer, FS-38304-idle]
-lean: FiveGLean/TS38331/{Timers,Messages,UE,Invariants,Tests}.lean
+lean: FiveGLean/TS38331/{Timers,Messages,UE,Invariants,Tests,GNB,System,SystemTests}.lean
 level_target: N4
 status: formalized
 critical: true
@@ -103,6 +103,19 @@ Coverage of the clauses touched by this sheet:
 
 Proved (`Invariants.lean`), for every configuration, expiry order and input sequence: the state invariant `StInv` (no security, bearers or context in IDLE; stored context and no active bearer in INACTIVE; SRB1 and no stored context in CONNECTED; procedures only in their state; re-establishment only with AS security), its corollaries `srb2_drb_only_connected` and `security_only_connected`, and `timersBounded_invariant` (each running timer is at most the largest value of its ASN.1 table).
 
+## AS protection, the gNB and the UE-gNB system
+
+A downlink message reaches the UE as a `DlPdu`: the message and whether the network applied AS security (ciphering and integrity protection) to it. The UE discards a protected `RRCReconfiguration` or `RRCRelease` it cannot decipher (no AS security) and treats an unprotected one received with AS security active as an integrity check failure (`withProtection`, AMB-0124).
+
+`GNB.lean` is one network that follows clause 5.3.1.1 (AMB-0125): `RRCSetup` with SRB1 only, fallback to `RRCSetup` for re-establishment and for resume without a stored context, `SecurityModeCommand` once the UE context is available from the 5GC, SRB2 and DRBs only protected and only after initiating the security activation (possibly before its confirmation, REQ-38331-5.3.1.1-002), release on a failed security activation (REQ-38331-5.3.1.1-003), SRB2 if and only if at least one DRB (`configOk`), suspension only with AS security, resumption from the stored context. Its `view` is the UE configuration as known by the network, updated on `RRCReconfigurationComplete`.
+
+`System.lean` connects both with `Machine.connect` (FIFO channels, reliable or lossy). The input sequence chooses the schedule, the losses, the UE clock, the lower and upper layer events, the network decisions and the outcome of each check of the UE. Proved:
+
+- `bearers_need_security`: for every configuration, expiry order, link kind and input sequence, the UE has SRB2 or a DRB only with AS security activated. The proof uses the system invariant `SysInv`: the UE property `BearerSec` and the well-formedness (`DlPdu.wf`) of every PDU in flight on the downlink. It only depends on the downlink PDUs being well formed, so it holds against any network that sends SRB2 and DRB additions protected.
+- `reconfiguration_agreement`: from a state where both sides agree (`Aligned`), a reconfiguration without sync accepted by the gNB, which the UE can comply with, delivered and answered, leaves both sides aligned on the previous configuration with the reconfiguration applied. This is the nominal exchange; agreement over every schedule is an open point.
+
+`SystemTests.lean` replays the nominal setup with early bearer establishment, a failed security activation, a lost `SecurityModeCommand`, a refused release of every DRB, and suspension followed by resumption.
+
 ## Messages and IEs
 
 The machine reads the abstract view of `Messages.lean`: `RRCSetup` and `RRCResume` (radioBearerConfig), `RRCReject` (waitTime), `SecurityModeCommand`, `RRCReconfiguration` (radioBearerConfig, reconfigurationWithSync.t304), `RRCRelease` (suspendConfig.t380 and nextHopChainingCount, waitTime), `RRCReestablishment` (nextHopChainingCount); it sends `RRCSetupRequest` (establishmentCause), `RRCSetupComplete`, `SecurityModeComplete`, `SecurityModeFailure`, `RRCReconfigurationComplete`, `RRCResumeRequest` (resumeCause), `RRCResumeComplete`, `RRCReestablishmentRequest` (reestablishmentCause), `RRCReestablishmentComplete`. Enumerated fields keep their ASN.1 index; timer values come from the ASN.1 tables (`Timers.lean`).
@@ -110,5 +123,7 @@ The machine reads the abstract view of `Messages.lean`: `RRCSetup` and `RRCResum
 ## Open points
 
 - AMB-0114 (events not expected in the current state are ignored), AMB-0115 (SRB2/DRB before AS security on the UE side).
-- Next sheets: the gNB side and the UE-gNB composition (security before SRB2/DRB, configuration agreement after reconfiguration), typed views between this message view and the generated ASN.1 values, system information (5.2), measurements (5.5), mobility (5.4), UE capability transfer (5.6.1), information transfer (5.7.1, 5.7.2), cell group configuration (5.3.5.5), failure reports.
+- AMB-0124 (AS protection flag of downlink PDUs), AMB-0125 (the gNB model is one admissible network; it sends no `RRCReject` and no `RRCReestablishment`).
+- Configuration agreement as an invariant over every schedule (losses, radio link failure, release racing with a reconfiguration).
+- Next sheets: typed views between this message view and the generated ASN.1 values, system information (5.2), measurements (5.5), mobility (5.4), UE capability transfer (5.6.1), information transfer (5.7.1, 5.7.2), cell group configuration (5.3.5.5), failure reports.
 - Not modelled in this sheet: T390 and access categories other than the T302 rule, SDT, MCG failure information (T316), conditional and LTM reconfiguration, MR-DC.
