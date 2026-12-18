@@ -19,6 +19,9 @@ def polarIntlMax : Array Nat := #[0, 2, 4, 7, 9, 14, 19, 20, 24, 25, 26, 28, 31,
 /-- Table 5.4.1.1-1: sub-block interleaver pattern `P(i)`. -/
 def subBlockPattern : Array Nat := #[0, 1, 2, 4, 3, 5, 6, 7, 8, 16, 9, 17, 10, 18, 11, 19, 12, 20, 13, 21, 14, 22, 15, 23, 24, 25, 26, 28, 27, 29, 30, 31]
 
+/-- Table 7.1.1-1: PBCH payload interleaver pattern `G(j)`. -/
+def pbchInterleaver : Array Nat := #[16, 23, 18, 17, 8, 30, 10, 6, 24, 7, 0, 5, 3, 2, 1, 4, 9, 11, 12, 13, 14, 15, 19, 20, 21, 22, 25, 26, 27, 28, 29, 31]
+
 /-- Table 5.3.3.3-1: basis sequences `M_{i,k}` of the (32, K) code, `i = 0..31`, `k = 0..10`. -/
 def basisSeq : Array (Array Nat) := #[
   #[1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],

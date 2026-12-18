@@ -19,6 +19,8 @@ import FiveGLean.TS38212.SmallBlock
 import FiveGLean.TS38212.RateMatching
 import FiveGLean.TS38212.Dci
 import FiveGLean.TS38212.Uci
+import FiveGLean.TS38212.Bch
+import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
 
 /-!

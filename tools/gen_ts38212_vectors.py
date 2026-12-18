@@ -42,6 +42,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.Dci
 import FiveGLean.TS38212.Uci
+import FiveGLean.TS38212.Bch
+import FiveGLean.TS38212.Sch
 
 /-!
 # TS 38.212 test vectors (generated)
@@ -161,6 +163,191 @@ for k, n in [(20, 64), (20, 200), (30, 100), (50, 200), (100, 432), (100, 200), 
         w(f"#guard chkB (uciPolar1 (genBits {k + n} {k}) {n}) == {chk(cw)}")
     except Exception as e:
         print("skip uplink", k, n, e, file=sys.stderr)
+w("")
+
+# ---- BCH (py3gpp nrBCH)
+from py3gpp import nrBCH
+w("/-! ## BCH chain (py3gpp `nrBCH`; the three payload bits beyond the HRF are zero) -/\n")
+for seed, sfn, hrf, lmax, nid in [(1, 0, 0, 4, 0), (2, 5, 1, 8, 17), (3, 1023, 0, 64, 1007), (4, 300, 1, 64, 5),
+                                  (5, 257, 0, 4, 333), (6, 770, 1, 8, 2)]:
+    tb = gen_bits(seed, 24)
+    cw = nrBCH(np.array(tb), sfn, hrf, lmax, 0, nid).astype(int).tolist()
+    w(f"#guard chkB (bchEncode {{ Lmax := {lmax}, sfn := {sfn}, hrf := {'true' if hrf else 'false'}, extra := [false, false, false], nid := {nid} }} "
+      f"(genBits {seed} 24)) == {chk(cw)}")
+w("")
+
+# ---- Transport channel chain (py3gpp pieces)
+w("/-! ## UL-SCH / DL-SCH chain (py3gpp CRC, segmentation, LDPC, rate matching) -/\n")
+for bgn, A, G, Qm, rv, rn, rd in [(2, 700, 2400, 2, 0, 1, 5), (1, 4000, 7000, 4, 1, 3, 4), (1, 12000, 30000, 6, 2, 3, 4),
+                                  (2, 3000, 8000, 2, 3, 1, 2), (1, 5000, 6000, 2, 0, 9, 10)]:
+    a = gen_bits(A + 3, A)
+    L = 24 if A > 3824 else 16
+    b = nrCRCEncode(np.array(a), "24A" if A > 3824 else "16")[:, 0]
+    cbs = nrCodeBlockSegmentLDPC(b, bgn)
+    enc = nrLDPCEncode(cbs, bgn)
+    rm = nrRateMatchLDPC(enc, G, rv, mods[Qm], 1)
+    c = chk(rm.astype(int).tolist())
+    w(f"#guard (schEncode (genBits {A + 3} {A}) {{ rNum := {rn}, rDen := {rd}, NL := 1, Qm := {Qm}, G := {G}, rv := {rv}, lbrm := none }}).map chkB == some {c}")
+w("")
+
+# ---- Polar with parity check bits and two code blocks: transcription of the specification
+import re
+tabs = open("FiveGLean/TS38212/Tables.lean").read()
+Q1024 = [int(x) for x in re.search(r"def polarSeq1024 : Array Nat := #\[([^\]]*)\]", tabs).group(1).split(",")]
+PSUB = [int(x) for x in re.search(r"def subBlockPattern : Array Nat := #\[([^\]]*)\]", tabs).group(1).split(",")]
+
+
+def crc_bits(bits, poly_exps):
+    L = poly_exps[0]
+    reg = 0
+    poly = sum(1 << e for e in poly_exps)
+    for b in bits:
+        if ((reg >> (L - 1)) & 1) != b:
+            reg = ((reg << 1) ^ poly) & ((1 << L) - 1)
+        else:
+            reg = (reg << 1) & ((1 << L) - 1)
+    return [(reg >> (L - 1 - i)) & 1 for i in range(L)]
+
+
+def ceil_log2(x):
+    c = 0
+    while (1 << c) < x:
+        c += 1
+    return c
+
+
+def polar_pc_chain(a, Etot, nmax=10):
+    """UCI polar chain, A >= 12, from the specification text of clauses 5.2.1, 5.3.1, 5.4.1, 6.3.1."""
+    A = len(a)
+    iseg = (A >= 360 and Etot >= 1088) or A >= 1013
+    C = 2 if iseg else 1
+    Lcrc, exps = (6, [6, 5, 0]) if A <= 19 else (11, [11, 10, 9, 5, 0])
+    Ap = -(-A // C) * C
+    ap = [0] * (Ap - A) + a
+    Er = Etot // C
+    fs = []
+    for r in range(C):
+        seg = ap[r * (Ap // C):(r + 1) * (Ap // C)]
+        c = seg + crc_bits(seg, exps)
+        K = len(c)
+        nPC = 3 if K <= 25 else 0
+        nPCwm = 1 if (nPC and Er - K + 3 > 192) else 0
+        E = Er
+        c1 = ceil_log2(E)
+        n1 = c1 - 1 if (E <= 9 * 2 ** (c1 - 1) / 8 and K / E < 9 / 16) else c1
+        n2 = ceil_log2(K * 8)
+        n = max(min(n1, n2, nmax), 5)
+        N = 2 ** n
+        Q = [q for q in Q1024 if q < N]
+        J = lambda m: PSUB[32 * m // N] * (N // 32) + m % (N // 32)
+        F = set()
+        if E < N:
+            if K / E <= 7 / 16:
+                for m in range(N - E):
+                    F.add(J(m))
+                if E >= 3 * N / 4:
+                    F |= set(range(int(np.ceil(3 * N / 4 - E / 2))))
+                else:
+                    F |= set(range(int(np.ceil(9 * N / 16 - E / 4))))
+            else:
+                for m in range(E, N):
+                    F.add(J(m))
+        Itmp = [q for q in Q if q not in F]
+        QI = Itmp[len(Itmp) - (K + nPC):]
+        wt = lambda j: bin(j).count("1")
+        QPC = []
+        if nPC:
+            QPC = QI[:nPC - nPCwm]
+            tilde = QI[nPC:]
+            mw = min(wt(j) for j in tilde)
+            cand = [j for j in tilde if wt(j) == mw]
+            QPC += cand[::-1][:nPCwm]
+        u = [0] * N
+        y = [0] * 5
+        k = 0
+        for m in range(N):
+            if nPC:
+                yt = y[0]
+                y = y[1:] + [yt]
+            if m in QI:
+                if m in QPC:
+                    u[m] = y[0]
+                else:
+                    u[m] = c[k]
+                    k += 1
+                    if nPC:
+                        y[0] ^= u[m]
+            else:
+                u[m] = 0
+        G2 = np.array([[1, 0], [1, 1]])
+        GN = np.array([[1]])
+        for _ in range(n):
+            GN = np.kron(GN, G2)
+        d = (np.array(u) @ GN % 2).astype(int).tolist()
+        yv = [d[J(m)] for m in range(N)]
+        if E >= N:
+            e = [yv[m % N] for m in range(E)]
+        elif K / E <= 7 / 16:
+            e = [yv[m + N - E] for m in range(E)]
+        else:
+            e = yv[:E]
+        T = 0
+        while T * (T + 1) // 2 < E:
+            T += 1
+        v = {}
+        k = 0
+        for i in range(T):
+            for j in range(T - i):
+                v[(i, j)] = e[k] if k < E else None
+                k += 1
+        f = []
+        for j in range(T):
+            for i in range(T - j):
+                if v[(i, j)] is not None:
+                    f.append(v[(i, j)])
+        fs.append(f)
+    g = [b for f in fs for b in f] + [0] * (Etot % C)
+    return g
+
+
+w("/-! ## UCI polar chain: parity check bits and two code blocks (transcription of the specification, see `tools/gen_ts38212_vectors.py`) -/\n")
+for k, n in [(12, 54), (12, 100), (15, 200), (19, 300), (14, 40), (19, 64), (20, 200), (36, 400), (400, 1200), (700, 2400), (360, 1100), (1100, 2200)]:
+    bits = gen_bits(k + n + 9, k)
+    g = polar_pc_chain(bits, n)
+    w(f"#guard chkB (uciPolar1 (genBits {k + n + 9} {k}) {n}) == {chk(g)}")
+w("")
+
+# ---- Small block codes (transcription of Tables 5.3.3.1-1, 5.3.3.2-1, 5.3.3.3-1)
+bs = tabs.split("def basisSeq")[1].split("\n]\n")[0]
+M = [[int(x) for x in row.split(",")] for row in re.findall(r"#\[([01, ]+)\]", bs)]
+assert len(M) == 32
+w("/-! ## Small block codes -/\n")
+w("""def sbitsStr (l : List SBit) : String :=
+  String.ofList (l.map fun | .val true => '1' | .val false => '0' | .x => 'x' | .y => 'y')
+""")
+for K in range(1, 12):
+    for Qm in ([1, 2, 4, 6, 8] if K <= 2 else [2]):
+        c = gen_bits(K * 7 + Qm, K)
+        if K == 1:
+            d = [str(c[0])] if Qm == 1 else [str(c[0]), "y"] + ["x"] * (Qm - 2)
+        elif K == 2:
+            c2 = (c[0] + c[1]) % 2
+            C_ = [str(c[0]), str(c[1]), str(c2)]
+            if Qm == 1:
+                d = C_
+            elif Qm == 2:
+                d = C_ + C_
+            else:
+                xs = ["x"] * (Qm - 2)
+                d = [str(c[0]), str(c[1])] + xs + [str(c2), str(c[0])] + xs + [str(c[1]), str(c2)] + xs
+        else:
+            d = [str(sum(c[k] * M[i][k] for k in range(K)) % 2) for i in range(32)]
+        ds = "".join(d)
+        w(f'#guard sbitsStr (smallEncode {Qm} (genBits {K * 7 + Qm} {K})) == "{ds}"')
+# rate matching by repetition and truncation
+w('#guard sbitsStr (smallRateMatch 70 (smallEncode 2 (genBits 9 5))) == "' + "".join(
+    str(sum(gen_bits(9, 5)[k] * M[i][k] for k in range(5)) % 2) for i in range(32)) * 2 + "".join(
+    str(sum(gen_bits(9, 5)[k] * M[i][k] for k in range(5)) % 2) for i in range(32))[:6] + '"')
 w("")
 w("end FiveGLean.TS38212.Vectors")
 print("\n".join(out))

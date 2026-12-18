@@ -3,6 +3,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.Dci
 import FiveGLean.TS38212.Uci
+import FiveGLean.TS38212.Bch
+import FiveGLean.TS38212.Sch
 
 /-!
 # TS 38.212 test vectors (generated)
@@ -129,5 +131,63 @@ def uciPolar1 (a : Bits) (E : Nat) : Bits := uciPolarEncode a E
 #guard chkB (uciPolar1 (genBits 800 200) 600) == (600, 163264122936642496)
 #guard chkB (uciPolar1 (genBits 1300 300) 1000) == (1000, 2066568459800934852)
 #guard chkB (uciPolar1 (genBits 1088 64) 1024) == (1024, 1383166882937109104)
+
+/-! ## BCH chain (py3gpp `nrBCH`; the three payload bits beyond the HRF are zero) -/
+
+#guard chkB (bchEncode { Lmax := 4, sfn := 0, hrf := false, extra := [false, false, false], nid := 0 } (genBits 1 24)) == (864, 831713137560359145)
+#guard chkB (bchEncode { Lmax := 8, sfn := 5, hrf := true, extra := [false, false, false], nid := 17 } (genBits 2 24)) == (864, 157612381095077068)
+#guard chkB (bchEncode { Lmax := 64, sfn := 1023, hrf := false, extra := [false, false, false], nid := 1007 } (genBits 3 24)) == (864, 1619871436745539148)
+#guard chkB (bchEncode { Lmax := 64, sfn := 300, hrf := true, extra := [false, false, false], nid := 5 } (genBits 4 24)) == (864, 1930399802120758864)
+#guard chkB (bchEncode { Lmax := 4, sfn := 257, hrf := false, extra := [false, false, false], nid := 333 } (genBits 5 24)) == (864, 1881731126780148269)
+#guard chkB (bchEncode { Lmax := 8, sfn := 770, hrf := true, extra := [false, false, false], nid := 2 } (genBits 6 24)) == (864, 933811881372938567)
+
+/-! ## UL-SCH / DL-SCH chain (py3gpp CRC, segmentation, LDPC, rate matching) -/
+
+#guard (schEncode (genBits 703 700) { rNum := 1, rDen := 5, NL := 1, Qm := 2, G := 2400, rv := 0, lbrm := none }).map chkB == some (2400, 1185708842793331333)
+#guard (schEncode (genBits 4003 4000) { rNum := 3, rDen := 4, NL := 1, Qm := 4, G := 7000, rv := 1, lbrm := none }).map chkB == some (7000, 1655995634476864726)
+#guard (schEncode (genBits 12003 12000) { rNum := 3, rDen := 4, NL := 1, Qm := 6, G := 30000, rv := 2, lbrm := none }).map chkB == some (30000, 346457981739180046)
+#guard (schEncode (genBits 3003 3000) { rNum := 1, rDen := 2, NL := 1, Qm := 2, G := 8000, rv := 3, lbrm := none }).map chkB == some (8000, 2135413389102792847)
+#guard (schEncode (genBits 5003 5000) { rNum := 9, rDen := 10, NL := 1, Qm := 2, G := 6000, rv := 0, lbrm := none }).map chkB == some (6000, 1545004134491984201)
+
+/-! ## UCI polar chain: parity check bits and two code blocks (transcription of the specification, see `tools/gen_ts38212_vectors.py`) -/
+
+#guard chkB (uciPolar1 (genBits 75 12) 54) == (54, 2230259539581546773)
+#guard chkB (uciPolar1 (genBits 121 12) 100) == (100, 1210270395660183965)
+#guard chkB (uciPolar1 (genBits 224 15) 200) == (200, 487614132158997903)
+#guard chkB (uciPolar1 (genBits 328 19) 300) == (300, 1600012408148565542)
+#guard chkB (uciPolar1 (genBits 63 14) 40) == (40, 1455876636617797026)
+#guard chkB (uciPolar1 (genBits 92 19) 64) == (64, 447203288988543175)
+#guard chkB (uciPolar1 (genBits 229 20) 200) == (200, 132784057232713964)
+#guard chkB (uciPolar1 (genBits 445 36) 400) == (400, 2175915507001564623)
+#guard chkB (uciPolar1 (genBits 1609 400) 1200) == (1200, 996307823008566901)
+#guard chkB (uciPolar1 (genBits 3109 700) 2400) == (2400, 756425482355034024)
+#guard chkB (uciPolar1 (genBits 1469 360) 1100) == (1100, 758148756294319006)
+#guard chkB (uciPolar1 (genBits 3309 1100) 2200) == (2200, 316715276562386675)
+
+/-! ## Small block codes -/
+
+def sbitsStr (l : List SBit) : String :=
+  String.ofList (l.map fun | .val true => '1' | .val false => '0' | .x => 'x' | .y => 'y')
+
+#guard sbitsStr (smallEncode 1 (genBits 8 1)) == "0"
+#guard sbitsStr (smallEncode 2 (genBits 9 1)) == "1y"
+#guard sbitsStr (smallEncode 4 (genBits 11 1)) == "1yxx"
+#guard sbitsStr (smallEncode 6 (genBits 13 1)) == "0yxxxx"
+#guard sbitsStr (smallEncode 8 (genBits 15 1)) == "1yxxxxxx"
+#guard sbitsStr (smallEncode 1 (genBits 15 2)) == "110"
+#guard sbitsStr (smallEncode 2 (genBits 16 2)) == "101101"
+#guard sbitsStr (smallEncode 4 (genBits 18 2)) == "00xx00xx00xx"
+#guard sbitsStr (smallEncode 6 (genBits 20 2)) == "11xxxx01xxxx10xxxx"
+#guard sbitsStr (smallEncode 8 (genBits 22 2)) == "10xxxxxx11xxxxxx01xxxxxx"
+#guard sbitsStr (smallEncode 2 (genBits 23 3)) == "00000000000000000000000000000000"
+#guard sbitsStr (smallEncode 2 (genBits 30 4)) == "11110101010110011100000101100100"
+#guard sbitsStr (smallEncode 2 (genBits 37 5)) == "01101001000110101101001110010011"
+#guard sbitsStr (smallEncode 2 (genBits 44 6)) == "10100101100011110111011001000001"
+#guard sbitsStr (smallEncode 2 (genBits 51 7)) == "00011000011111100011111111110110"
+#guard sbitsStr (smallEncode 2 (genBits 58 8)) == "11011001011110110100100010001100"
+#guard sbitsStr (smallEncode 2 (genBits 65 9)) == "01011110001111010110000001010011"
+#guard sbitsStr (smallEncode 2 (genBits 72 10)) == "00000000000000000000000000000000"
+#guard sbitsStr (smallEncode 2 (genBits 79 11)) == "01110111001111001001100010010010"
+#guard sbitsStr (smallRateMatch 70 (smallEncode 2 (genBits 9 5))) == "0101000011010110101101110010010101010000110101101011011100100101010100"
 
 end FiveGLean.TS38212.Vectors

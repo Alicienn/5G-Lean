@@ -182,6 +182,18 @@ def main():
     w("def subBlockPattern : Array Nat := #" + lean_list(p[i] for i in range(32)))
     w("")
 
+    # PBCH payload interleaver (Table 7.1.1-1): (j, G(j)) pairs, 8 per row.
+    rows = md_rows("7.1.1.md", "Table 7.1.1-1", 16)
+    g = {}
+    for r in rows:
+        v = ints(r)
+        for k in range(0, len(v), 2):
+            g[v[k]] = v[k + 1]
+    assert sorted(g) == list(range(32)), "PBCH interleaver incomplete"
+    w("/-- Table 7.1.1-1: PBCH payload interleaver pattern `G(j)`. -/")
+    w("def pbchInterleaver : Array Nat := #" + lean_list(g[j] for j in range(32)))
+    w("")
+
     # Basis sequences (Table 5.3.3.3-1): rows i = 0..31, columns M_{i,0..10}.
     rows = md_rows("5.3.3.3.md", "Table 5.3.3.3-1", 12)
     m = {int(r[0]): [int(x) for x in r[1:]] for r in rows}
