@@ -1849,3 +1849,81 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38323.route`, `FiveGLean.TS38323.onDuplication`, `FiveGLean.TS38323.initialPath`, `FiveGLean.TS38323.volumeIndication`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-9701: mapping restrictions for a grant that lacks the restricted attribute
+
+- **TS / clause**: TS 38.321, clause 5.4.3.1.2
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: `allowedCG-List` must "include the configured grant index associated to the UL grant", `allowedPHY-PriorityIndex` the priority index "associated to the dynamic UL grant", `allowedHARQ-mode` the mode of the HARQ process. A dynamic grant has no configured grant index and a configured grant has no PHY priority index, so the condition cannot be evaluated literally.
+- **Interpretation chosen**: a mapping restriction applies only when the grant has the attribute it restricts; otherwise it is satisfied (`inclOpt`). The same reading is used for `configuredGrantType1Allowed` (restricts only Type 1 grants).
+- **Alternatives**: treat a missing attribute as "not included", which would forbid every dynamic grant for a channel with `allowedCG-List`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.inclOpt`, `FiveGLean.TS38321.LcpChannel.allowedOn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9702: granularity, ties and priority adjustment in the LCP allocation
+
+- **TS / clause**: TS 38.321, clause 5.4.3.1.3
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: (a) the first round is described as serving channels with Bj > 0 "in decreasing priority order" without saying that a channel receives at most Bj, and NOTE 1 says Bj can be negative, which needs whole-SDU service; (b) channels of equal applied priority "should be served equally" without a rule; (c) when "no priority adjustable PDCP SDUs [are] left" is not defined at byte granularity.
+- **Interpretation chosen**: service is at byte granularity (segmentation allowed, which the clause permits); in the first round a channel receives at most min(Bj, data) (all data for an infinite PBR) and Bj is decremented by the bytes served in the first round only; ties are served in list order; priority adjustable data is a number of bytes at the head of the buffer and `additionalPriority` applies while fewer bytes than that have been served.
+- **Alternatives**: whole-SDU service (Bj may go negative), round-robin or proportional sharing among equal priorities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.serve`, `FiveGLean.TS38321.pass`, `FiveGLean.TS38321.Slot.applied`, `FiveGLean.TS38321.sortSlots`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9703: sizes of BSR MAC CEs for the padding decisions
+
+- **TS / clause**: TS 38.321, clauses 5.4.5, 6.1.3.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the padding BSR rules compare the number of padding bits with "the size of the Short BSR plus its subheader", "the Long BSR plus its subheader", etc.; the size of a Long BSR depends on the number of LCGs reported, and the Long Truncated size on the number of fields that fit.
+- **Interpretation chosen**: the sizes are a parameter (`BsrSizes`) of the procedure; `BsrSizes.default` takes one octet per Buffer Size field, one octet of LCG bitmap, a 1-octet subheader for the fixed-size formats and a 2-octet (3 for eLCID formats) subheader for the variable-size ones. The codec worker's size functions can replace it.
+- **Alternatives**: sizes taken from the codec module of clause 6.1.3.1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.BsrSizes`, `FiveGLean.TS38321.BsrSizes.default`, `FiveGLean.TS38321.choosePadding`, `FiveGLean.TS38321.choosePaddingIab`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9704: "higher priority than the priority of any logical channel" in the regular BSR trigger
+
+- **TS / clause**: TS 38.321, clause 5.4.5
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: a regular BSR is triggered when the new data "belongs to a logical channel with higher priority than the priority of any logical channel containing available UL data". Literally this is satisfied as soon as one buffered channel has lower priority.
+- **Interpretation chosen**: the new data's channel has strictly higher priority than every channel (of an LCG) that has data, as in the intent of the rule (a BSR when the most urgent data changes).
+- **Alternatives**: higher than at least one buffered channel.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.regularTrigger`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9705: NTN HARQ RTT timers as separate timers
+
+- **TS / clause**: TS 38.321, clause 5.7
+- **Version**: 19.5.0
+- **Kind**: modelling
+- **Issue**: `HARQ-RTT-TimerDL-NTN` and `HARQ-RTT-TimerUL-NTN` are separate timers that replace `drx-HARQ-RTT-Timer*` when the UE-gNB RTT is added; they are never running together with the plain timer for the same process.
+- **Interpretation chosen**: one RTT timer per process; the NTN case starts it with `drx-HARQ-RTT-Timer + RTT`, which is observationally the same. DL NTN timer values are given by the environment through `ntnRtt` for UL; the DL value is a configuration value.
+- **Alternatives**: separate timer constructors.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.drxHandle`, `FiveGLean.TS38321.DrxTimer`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9706: moment a PUSCH transmission is performed, and MAC PDU source
+
+- **TS / clause**: TS 38.321, clauses 5.4.1, 5.4.2
+- **Version**: 19.5.0
+- **Kind**: modelling
+- **Issue**: the HARQ timers start "when the transmission is performed" (first symbol of the PUSCH), which happens after the grant is delivered, and the decision where the MAC PDU is obtained from depends on several lower-layer and Random Access facts.
+- **Interpretation chosen**: the HARQ entity stores the grant kind at delivery and starts the timers on the input `transmitted`; the buffer availability of Msg3, MSGA and Multiplexing and Assembly is given by input flags. Sidelink prioritization of "generate a transmission" is not modelled.
+- **Alternatives**: fold the timers into the delivery step.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.harqHandle`, `FiveGLean.TS38321.pduSource`, `FiveGLean.TS38321.txTimerCmds`
+- **Status**: open
+- **Decided by**: author, 2026-12-18

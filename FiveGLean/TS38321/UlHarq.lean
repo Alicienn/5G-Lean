@@ -418,6 +418,7 @@ structure UlHarqSt where
 grants (and `configuredGrantTimer` for C-RNTI grants on a CG process), the
 SDT and RRC retransmission timers for their grants; none on LBT failure
 for the first two. -/
+@[req "REQ-38321-5.4.2.1-012" "REQ-38321-5.4.2.1-013" "REQ-38321-5.4.2.1-014" "REQ-38321-5.4.2.1-015" "REQ-38321-5.4.2.1-016" "REQ-38321-5.4.2.1-022" "REQ-38321-5.4.2.1-023" "REQ-38321-5.4.2.1-024" "REQ-38321-5.4.2.1-025" "REQ-38321-5.4.2.1-026" "REQ-38321-5.4.2.1-029"]
 def txTimerCmds (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
     (lbt : Bool) : List (TimerCmd HarqTimer) :=
   (if !lbt && (a == .configured || (a == .cRnti && c.cgProcess h)) then
@@ -436,6 +437,7 @@ def txTimerCmds (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
     else [])
 
 /-- Timers stopped when a grant for the process is received (5.4.1). -/
+@[req "REQ-38321-5.4.1-005" "REQ-38321-5.4.1-006" "REQ-38321-5.4.1-007"]
 def grantStopCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :=
   if g.addr == .cRnti || g.addr == .csRnti then
     [.stop (.cgRetransmission g.harq), .stop (.cgSdtRetransmission g.harq),
@@ -443,6 +445,7 @@ def grantStopCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer)
   else []
 
 /-- The handler of the HARQ entity. -/
+@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.1-017" "REQ-38321-5.4.2.1-018" "REQ-38321-5.4.2.1-019" "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.1-027" "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005" "REQ-38321-5.4.2.2-006" "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009" "REQ-38321-5.4.2.2-011"]
 def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
     TEvent UlHarqInput HarqTimer → UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput
   | .input (.grant g autoObtained) =>

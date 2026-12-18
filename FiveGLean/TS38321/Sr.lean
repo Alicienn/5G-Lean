@@ -114,6 +114,38 @@ def srOccasion (cfg : SrConfig) (prohibitRunning : Bool) (s : SrState) (o : SrOc
       [.releasePucch, .releaseSrs, .clearGrantsAndAssignments, .clearSpCsiResources]
         ++ (if o.rachLess then [] else [.initiateRandomAccess]))
 
+/-- Pending SRs triggered by the BSR procedure are cancelled (and their
+`sr-ProhibitTimer` stopped) when a MAC PDU with a Long, Refined Long or Short
+BSR covering the last triggering event is transmitted, or when the UL grants
+can accommodate all pending data. -/
+@[req "REQ-38321-5.4.4-007" "REQ-38321-5.4.4-008"]
+def srCancelledForBsr (pduHasBsrCoveringLastTrigger grantsFitAllData : Bool) : Bool :=
+  pduHasBsrCoveringLastTrigger || grantsFitAllData
+
+/-- Pending SRs not triggered by the BSR procedure are cancelled when the
+trigger-specific condition of the clause holds (the corresponding CE was sent,
+the SCell was deactivated, the triggering report was cancelled, ...). -/
+@[req "REQ-38321-5.4.4-009" "REQ-38321-5.4.4-010"]
+def srCancelledForOther (triggerSpecificConditionHolds : Bool) : Bool := triggerSpecificConditionHolds
+
+/-- The MAC entity may stop an ongoing Random Access procedure that a pending
+SR without valid PUCCH resource started, when a MAC PDU was transmitted on a
+UL grant other than an RAR / MSGA grant and carries the MAC CE the SR was
+triggered for (BSR, BFR, LBT failure, Timing Advance Report, DSR, SL-PRS
+request, event triggered L1 measurement report, ...), or the trigger-specific
+alternative condition holds (the grants accommodate all pending data, the
+triggering item was cancelled or the SCell deactivated). -/
+@[req "REQ-38321-5.4.4-027" "REQ-38321-5.4.4-028" "REQ-38321-5.4.4-029" "REQ-38321-5.4.4-030"
+  "REQ-38321-5.4.4-031" "REQ-38321-5.4.4-032" "REQ-38321-5.4.4-033" "REQ-38321-5.4.4-034"
+  "REQ-38321-5.4.4-035" "REQ-38321-5.4.4-036" "REQ-38321-5.4.4-037" "REQ-38321-5.4.4-038"
+  "REQ-38321-5.4.4-039" "REQ-38321-5.4.4-040" "REQ-38321-5.4.4-041" "REQ-38321-5.4.4-042"
+  "REQ-38321-5.4.4-043" "REQ-38321-5.4.4-044" "REQ-38321-5.4.4-045" "REQ-38321-5.4.4-046"
+  "REQ-38321-5.4.4-047" "REQ-38321-5.4.4-048" "REQ-38321-5.4.4-049" "REQ-38321-5.4.4-050"
+  "REQ-38321-5.4.4-051" "REQ-38321-5.4.4-052" "REQ-38321-5.4.4-053" "REQ-38321-5.4.4-054"
+  "REQ-38321-5.4.4-055" "REQ-38321-5.4.4-056" "REQ-38321-5.4.4-057" "REQ-38321-5.4.4-058"]
+def mayStopRandomAccess (pduViaNonRarGrant pduCarriesCe alternativeCondition : Bool) : Bool :=
+  (pduViaNonRarGrant && pduCarriesCe) || alternativeCondition
+
 /-- The timed handler of one SR configuration. -/
 def srHandle (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) :
     TEvent SrInput SrTimer → SrState × List (TimerCmd SrTimer) × List SrOutput

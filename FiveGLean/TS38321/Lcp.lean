@@ -26,7 +26,7 @@ The module is executable (`lcp`, `LcpMachine`) and proved:
 * `served_allowed`: only channels whose mapping restrictions admit the grant
   are served.
 
-Modelling choices (see `ambiguities.md`, AMB-9701 to AMB-9703): the grant is
+Modelling choices (see `ambiguities.md`, AMB-9701 and AMB-9702): the grant is
 a number of bytes available to MAC SDUs and their subheaders (control
 elements are subtracted by the caller); service is at byte granularity (RLC
 segmentation is allowed, the clause says the UE "should not" segment when a

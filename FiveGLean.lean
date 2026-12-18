@@ -118,6 +118,18 @@ import FiveGLean.TS24501.Security.Accept
 import FiveGLean.TS24501.Security.Smc
 import FiveGLean.TS24501.Security.SmcProofs
 import FiveGLean.TS24501.Security.Tests
+import FiveGLean.TS38321.UlCommon
+import FiveGLean.TS38321.Lcp
+import FiveGLean.TS38321.Sr
+import FiveGLean.TS38321.BsrTables
+import FiveGLean.TS38321.Bsr
+import FiveGLean.TS38321.UlReports
+import FiveGLean.TS38321.Phr
+import FiveGLean.TS38321.Drx
+import FiveGLean.TS38321.Cg
+import FiveGLean.TS38321.UlHarq
+import FiveGLean.TS38321.UlTests
+
 /-!
 # FiveGLean
 

@@ -88,7 +88,6 @@ theorem levelIdx_mono (l : List Nat) :
       omega
 
 /-- 5-bit Buffer Size field (Table 6.1.3.1-1): index 31 is `> 150000`. -/
-@[req "REQ-38321-6.1.3.1-001"]
 def bsIndex5 (bytes : Nat) : Nat := levelIdx bsTable5 bytes
 
 /-- 8-bit Buffer Size field (Table 6.1.3.1-2): index 254 is `> 81338368`. -/
