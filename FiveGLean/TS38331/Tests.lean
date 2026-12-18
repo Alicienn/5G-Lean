@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38331.UE
+
+/-!
+# Executable runs of the UE RRC state machine
+
+Scenarios of clause 5.3 replayed on `ueM` (one tick = 1 ms), with the
+`UE-TimersAndConstants` below. Each `#guard` checks the outputs, the RRC state
+or the timers after a run.
+-/
+
+namespace FiveGLean.TS38331.Tests
+
+open FiveGLean.Core FiveGLean.TS38331
+
+/-- T300 = T301 = T319 = 1000 ms (index 5), T310 = 1000 ms (index 5),
+N310 = 2 (index 1), T311 = 3000 ms (index 1), N311 = 1 (index 0). -/
+def cfg₀ : Config := ⟨⟨5, 5, 5, 1, 1, 0, 5⟩⟩
+
+def m := ueM cfg₀ .canonical
+
+def run (is : List (TInput Input)) := m.run m.init is
+
+def inp (i : Input) : TInput Input := .input i
+def dl (msg : DlMsg) : TInput Input := .input (.dl msg true)
+def ticks (n : Nat) : List (TInput Input) := List.replicate n .tick
+
+/-- Establishment request for access category 3 (`mo-Signalling` cause 3),
+allowed by the barring check. -/
+def establish : TInput Input := inp (.upper (.establish 3 3 true))
+/-- SRB2 and DRB 1 (index 0). -/
+def rbFull : RadioBearerConfig := { srb2Add := true, drbToAdd := [0] }
+
+def connectedRun : List (TInput Input) :=
+  [establish, dl (.rrcSetup {}), dl .securityModeCommand, dl (.rrcReconfiguration rbFull none)]
+
+-- Nominal establishment, security activation and bearer setup.
+#guard (run connectedRun).2 ==
+  [.ul (.rrcSetupRequest 3), .ul .rrcSetupComplete, .upper .connected,
+   .ul .securityModeComplete, .ul .rrcReconfigurationComplete]
+#guard (run connectedRun).1.st.rrc == .connected
+#guard (run connectedRun).1.st.security
+#guard (run connectedRun).1.st.bearers == { srb1 := true, srb2 := true, drbs := [0] }
+-- T300 was started and is stopped by RRCSetup.
+#guard (run [establish]).1.timers.remaining .t300 == some 1000
+#guard (run [establish, dl (.rrcSetup {})]).1.timers.remaining .t300 == none
+
+-- T300 expires after exactly 1000 ms: establishment failure, still RRC_IDLE.
+#guard (run (establish :: ticks 999)).2 == [.ul (.rrcSetupRequest 3)]
+#guard (run (establish :: ticks 1000)).2 ==
+  [.ul (.rrcSetupRequest 3), .upper .establishmentFailure]
+#guard (run (establish :: ticks 1000)).1.st == {}
+
+-- RRCReject with waitTime 2 s (index 1): T302 runs, new attempts of category 3
+-- are barred, category 2 (emergency) is not, and barring is alleviated at expiry.
+def rejected : List (TInput Input) := [establish, dl (.rrcReject (some 1))]
+#guard (run rejected).1.timers.remaining .t302 == some 2000
+#guard (run (rejected ++ [establish])).2.getLast? == some (.upper .accessBarred)
+#guard (run (rejected ++ [inp (.upper (.establish 2 0 true))])).2.getLast? ==
+  some (.ul (.rrcSetupRequest 0))
+#guard (run (rejected ++ ticks 2000)).2.getLast? == some (.upper .barringAlleviated)
+
+-- Failed integrity check of SecurityModeCommand: SecurityModeFailure, no security.
+#guard (run [establish, dl (.rrcSetup {}), .input (.dl .securityModeCommand false)]).2.getLast?
+  == some (.ul .securityModeFailure)
+#guard !(run [establish, dl (.rrcSetup {}), .input (.dl .securityModeCommand false)]).1.st.security
+
+-- Reconfiguration with sync before security: unable to comply, RRC_IDLE.
+#guard (run [establish, dl (.rrcSetup {}), dl (.rrcReconfiguration {} (some 0))]).1.st == {}
+
+-- Release with suspendConfig (T380 = 5 min, index 0): RRC_INACTIVE with the
+-- context stored; resume restores the bearers.
+def suspendCfg : SuspendConfig := ⟨some 0, 3⟩
+def inactiveRun := connectedRun ++ [dl (.rrcRelease (some suspendCfg) none)]
+#guard (run inactiveRun).1.st.rrc == .inactive
+#guard (run inactiveRun).1.st.inactive.isSome
+#guard (run inactiveRun).1.timers.remaining .t380 == some 300000
+def resumedRun := inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcResume {})]
+#guard (run resumedRun).1.st.rrc == .connected
+#guard (run resumedRun).1.st.bearers == { srb1 := true, srb2 := true, drbs := [0] }
+#guard (run resumedRun).2.drop 5 ==
+  [.ul (.rrcResumeRequest 4), .upper .resumed, .ul .rrcResumeComplete]
+
+-- T380 expiry triggers a resume with cause rna-Update; T319 expiry then sends
+-- the UE to RRC_IDLE with release cause 'RRC Resume failure'.
+#guard (run (inactiveRun ++ ticks 300000)).2.getLast? ==
+  some (.ul (.rrcResumeRequest resumeCauseRnaUpdate))
+#guard (run (inactiveRun ++ ticks 301000)).2.getLast? ==
+  some (.upper (.released .rrcResumeFailure))
+#guard (run (inactiveRun ++ ticks 301000)).1.st == {}
+
+-- Resume answered by RRCSetup: fallback, then connected without security.
+#guard (run (inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcSetup {})])).2.drop 6 ==
+  [.upper .fallback, .ul .rrcSetupComplete, .upper .connected]
+#guard !(run (inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcSetup {})])).1.st.security
+
+-- Radio link failure: N310 = 2 out-of-sync indications start T310 (1000 ms); at
+-- its expiry the UE re-establishes (security and SRB2/DRB present).
+def oos : TInput Input := inp (.lower .outOfSync)
+#guard (run (connectedRun ++ [oos])).1.timers.remaining .t310 == none
+#guard (run (connectedRun ++ [oos, oos])).1.timers.remaining .t310 == some 1000
+#guard (run (connectedRun ++ [oos, oos, inp (.lower .inSync)])).1.timers.remaining .t310 == none
+def rlfRun := connectedRun ++ [oos, oos] ++ ticks 1000
+#guard (run rlfRun).1.st.proc == .reestSelecting .otherFailure
+#guard (run rlfRun).1.timers.remaining .t311 == some 3000
+#guard (run rlfRun).1.st.bearers.suspended
+-- Suitable cell found: RRCReestablishmentRequest, then RRCReestablishment.
+def reestRun := rlfRun ++ [inp (.lower (.cellSelected true)), dl (.rrcReestablishment 2)]
+#guard (run reestRun).2.drop 5 ==
+  [.ul (.rrcReestablishmentRequest .otherFailure), .ul .rrcReestablishmentComplete]
+#guard (run reestRun).1.st.proc == .none
+-- The first reconfiguration after re-establishment resumes SRB2 and the DRBs.
+#guard !(run (reestRun ++ [dl (.rrcReconfiguration {} none)])).1.st.bearers.suspended
+-- No suitable cell within T311: RRC_IDLE with 'RRC connection failure'.
+#guard (run (rlfRun ++ ticks 3000)).2.getLast? ==
+  some (.upper (.released .rrcConnectionFailure))
+-- Radio link failure before security activation: RRC_IDLE with cause 'other'.
+#guard (run ([establish, dl (.rrcSetup {}), oos, oos] ++ ticks 1000)).2.getLast? ==
+  some (.upper (.released .other))
+
+-- Handover: reconfiguration with sync starts T304 (ms50, index 0); random
+-- access success stops it; otherwise its expiry triggers re-establishment with
+-- cause handoverFailure.
+def hoRun := connectedRun ++ [dl (.rrcReconfiguration {} (some 0))]
+#guard (run hoRun).1.timers.remaining .t304 == some 50
+#guard (run (hoRun ++ [inp (.lower .randomAccessSuccess)] ++ ticks 50)).1.st.proc == .none
+#guard (run (hoRun ++ ticks 50)).1.st.proc == .reestSelecting .handoverFailure
+
+-- Release without suspendConfig with waitTime 16 s (index 15).
+#guard (run (connectedRun ++ [dl (.rrcRelease none (some 15))])).1.timers.remaining .t302
+  == some 16000
+#guard (run (connectedRun ++ [dl (.rrcRelease none (some 15))])).1.st == {}
+
+-- Replay of an observed trace and localisation of a divergence.
+def observed : List (TInput Input × List Output) :=
+  [(establish, [.ul (.rrcSetupRequest 3)]),
+   (dl (.rrcSetup {}), [.ul .rrcSetupComplete, .upper .connected])]
+#guard (m.replay m.init observed).isSome
+#guard m.firstDivergence m.init [(establish, [.ul (.rrcSetupRequest 3)]), (dl (.rrcSetup {}), [])]
+  == some 1
+
+end FiveGLean.TS38331.Tests
