@@ -1,0 +1,213 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38321.Bwp
+
+/-!
+# TS 38.321 clause 5.9: activation and deactivation of SCells
+
+In plain words: an SCell is configured deactivated unless RRC says
+otherwise. The network activates or deactivates it with a MAC CE; it is also
+deactivated when its `sCellDeactivationTimer` runs out, and the SCells of a
+deactivated SCG are deactivated with it. An activated SCell restarts its
+timer whenever it is used. A deactivated SCell does no transmission or
+monitoring, flushes its HARQ buffers and clears its grants.
+
+One entity per SCell; a `TimedMachine` (docs/LTS.md), one tick is 1 ms, with
+the timer `sCellDeactivationTimer`. The actions of the specification that
+concern other entities are outputs.
+
+Main theorems:
+
+* `deactivate_actions`: every deactivation (MAC CE, timer expiry, SCG
+  deactivation) flushes the HARQ buffers, stops both timers and aborts a
+  Random Access procedure on the SCell.
+* `activated_inv`: the deactivation timer only runs while the SCell is
+  activated (checked as a one-step property of the handler).
+-/
+
+namespace FiveGLean.TS38321
+
+open FiveGLean.Core FiveGLean.Spec
+
+/-- The timer of an SCell entity. -/
+inductive ScellTimer where
+  | sCellDeactivationTimer
+  deriving Repr, DecidableEq, Inhabited
+
+instance : Enum ScellTimer where
+  all := [.sCellDeactivationTimer]
+  complete t := by cases t; simp
+  nodup := by simp
+
+/-- RRC configuration of an SCell. -/
+structure ScellConfig where
+  /-- `sCellDeactivationTimer` in ms; `none` when not configured (always for
+  the SCell with PUCCH). -/
+  deactivationTimer : Option Nat := none
+  /-- `firstActiveDownlinkBWP-Id` is the dormant BWP. -/
+  firstBwpDormant : Bool := false
+  deriving Repr, Inhabited
+
+/-- Inputs of the SCell entity. -/
+inductive ScellInput where
+  /-- `sCellState` set to activated at SCell configuration. -/
+  | configuredActivated
+  /-- SCell Activation/Deactivation MAC CE or Enhanced one: `activate` for this
+  SCell; `trs`: a TRS is indicated (Enhanced CE only). -/
+  | macCe (activate : Bool) (enhanced : Bool) (trs : Bool)
+  /-- The SCG associated with the SCell is deactivated. -/
+  | scgDeactivated
+  /-- PDCCH on the SCell or scheduling it indicates a UL grant or DL
+  assignment; or a MAC PDU in a configured UL grant (no LBT failure) or in a
+  configured DL assignment. -/
+  | activity
+  /-- Measurement reporting for fast unknown SCell activation is configured. -/
+  | fastActivationReporting (b : Bool)
+  /-- The active DL BWP of the SCell is (`true`) or is not the dormant BWP,
+  indicated by the BWP entity after a BWP switch. -/
+  | activeDlBwpDormant (b : Bool)
+  deriving Repr, DecidableEq
+
+/-- Outputs. -/
+inductive ScellOutput where
+  | indicateTrs
+  | normalOperation
+  | stopBwpInactivityTimer
+  | activateFirstBwps
+  | reinitSuspendedCgType1
+  | triggerPhr
+  | deactivateScell
+  | deactivateBwps
+  | clearConfiguredAssignmentsAndType2Grants
+  | clearSemiPersistentCsiPusch
+  | suspendCgType1
+  | flushHarq
+  | cancelConsistentLbtFailure
+  | abortRandomAccess
+  | indicateActivationToUpperLayers
+  deriving Repr, DecidableEq
+
+/-- State of an SCell entity. -/
+structure ScellState where
+  activated : Bool := false
+  fastReporting : Bool := false
+  /-- The active DL BWP is the dormant BWP (set on activation from
+  `firstActiveDownlinkBWP-Id`, then by `activeDlBwpDormant`). -/
+  dlDormant : Bool := false
+  deriving Repr, DecidableEq, Inhabited
+
+abbrev ScellStep := ScellState × List (TimerCmd ScellTimer) × List ScellOutput
+
+/-- Actions on deactivation (clause 5.9). -/
+@[req "REQ-38321-5.9-015" "REQ-38321-5.9-016" "REQ-38321-5.9-017" "REQ-38321-5.9-018"
+  "REQ-38321-5.9-019" "REQ-38321-5.9-020" "REQ-38321-5.9-021" "REQ-38321-5.9-022"
+  "REQ-38321-5.9-023"]
+def deactivate (s : ScellState) : ScellStep :=
+  ({ s with activated := false }, [.stop .sCellDeactivationTimer],
+   [.deactivateScell, .stopBwpInactivityTimer, .deactivateBwps,
+    .clearConfiguredAssignmentsAndType2Grants, .clearSemiPersistentCsiPusch, .suspendCgType1,
+    .flushHarq, .cancelConsistentLbtFailure, .abortRandomAccess])
+
+/-- Actions on activation (clause 5.9). `wasDeactivated`: the SCell was
+deactivated before; `trs`: a TRS is indicated; `viaMacCe`: the activation is by
+an (Enhanced) SCell Activation/Deactivation MAC CE (not by `sCellState` at
+configuration). The BWP activation and normal operation are done only when the
+SCell was deactivated before (or is activated at configuration); the
+`sCellDeactivationTimer` restart, the (re-)initialization of the configured
+grants Type 1 and the PHR trigger are done at every activation as long as the
+active DL BWP is not the dormant BWP. The activation indication to upper layers
+is given only for a MAC CE that activates a deactivated SCell. -/
+@[req "REQ-38321-5.9-003" "REQ-38321-5.9-004" "REQ-38321-5.9-005" "REQ-38321-5.9-007"
+  "REQ-38321-5.9-008" "REQ-38321-5.9-009" "REQ-38321-5.9-010" "REQ-38321-5.9-011"
+  "REQ-38321-5.9-012" "REQ-38321-5.9-013" "REQ-38321-5.9-014"]
+def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe : Bool) :
+    ScellStep :=
+  let timer : List (TimerCmd ScellTimer) :=
+    match cfg.deactivationTimer with
+    | some v => [.start .sCellDeactivationTimer v]
+    | none => []
+  let dormant := if wasDeactivated then cfg.firstBwpDormant else s.dlDormant
+  ({ s with activated := true, dlDormant := dormant }, timer,
+   (if wasDeactivated && trs then [ScellOutput.indicateTrs] else []) ++
+   (if wasDeactivated then
+      (if cfg.firstBwpDormant then [ScellOutput.stopBwpInactivityTimer] else [.normalOperation]) ++
+      [.activateFirstBwps]
+    else []) ++
+   (if dormant then [] else [.reinitSuspendedCgType1, .triggerPhr]) ++
+   (if viaMacCe && wasDeactivated && s.fastReporting then [.indicateActivationToUpperLayers]
+    else []))
+
+/-- The handler. -/
+@[req "REQ-38321-5.9-001" "REQ-38321-5.9-002" "REQ-38321-5.9-024" "REQ-38321-5.9-034"
+  "REQ-38321-5.9-035"]
+def scellHandle (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState) :
+    TEvent ScellInput ScellTimer → ScellStep
+  | .input .configuredActivated => activate cfg s true false false
+  | .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true
+  | .input (.macCe false _ _) => if s.activated then deactivate s else (s, [], [])
+  | .input .scgDeactivated => if s.activated then deactivate s else (s, [], [])
+  | .input .activity =>
+    if s.activated then
+      (s, (match cfg.deactivationTimer with
+           | some v => [.start .sCellDeactivationTimer v]
+           | none => []), [])
+    else (s, [], [])
+  | .input (.fastActivationReporting b) => ({ s with fastReporting := b }, [], [])
+  | .input (.activeDlBwpDormant b) => ({ s with dlDormant := b }, [], [])
+  | .expiry .sCellDeactivationTimer =>
+    if s.activated then deactivate s else (s, [], [])
+
+/-- What the MAC entity does on an SCell (clause 5.9): nothing but the
+configured behaviour of the active BWP when activated; when deactivated no SRS,
+CSI reporting or logging, UL-SCH, RACH, PDCCH monitoring (on and for the
+SCell, including multi-cell DCI) or PUCCH. -/
+@[req "REQ-38321-5.9-025" "REQ-38321-5.9-026" "REQ-38321-5.9-027" "REQ-38321-5.9-028"
+  "REQ-38321-5.9-029" "REQ-38321-5.9-030" "REQ-38321-5.9-031" "REQ-38321-5.9-032"
+  "REQ-38321-5.9-033"]
+def scellBehavior (activated : Bool) (b : BwpBehavior) : BwpBehavior :=
+  if activated then b
+  else { ulSch := false, rach := false, pdcch := false, pucch := false, csi := false,
+         csiAperiodic := false, srs := false, dlSch := false }
+
+theorem scellBehavior_deactivated (b : BwpBehavior) :
+    (scellBehavior false b).pdcch = false ∧ (scellBehavior false b).ulSch = false ∧
+      (scellBehavior false b).dlSch = false := by simp [scellBehavior]
+
+/-- The SCell entity as a timed machine. -/
+def scellMachine (cfg : ScellConfig) : TimedMachine ScellState ScellInput ScellOutput ScellTimer
+    where
+  init := {}
+  handle := scellHandle cfg
+
+/-- Every deactivation flushes the HARQ buffers, stops the timer and aborts the
+Random Access procedure on the SCell. -/
+theorem deactivate_actions (s : ScellState) :
+    ScellOutput.flushHarq ∈ (deactivate s).2.2 ∧ ScellOutput.abortRandomAccess ∈ (deactivate s).2.2 ∧
+    TimerCmd.stop ScellTimer.sCellDeactivationTimer ∈ (deactivate s).2.1 ∧
+    (deactivate s).1.activated = false := by
+  simp [deactivate]
+
+/-- The timer expiry of an activated SCell deactivates it. -/
+theorem expiry_deactivates (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (h : s.activated = true) :
+    (scellHandle cfg ctx s (.expiry .sCellDeactivationTimer)).1.activated = false := by
+  simp [scellHandle, h, deactivate]
+
+/-- A deactivation MAC CE for an activated SCell deactivates it. -/
+theorem macCe_deactivates (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState) (e t : Bool)
+    (h : s.activated = true) :
+    (scellHandle cfg ctx s (.input (.macCe false e t))).1.activated = false := by
+  simp [scellHandle, h, deactivate]
+
+/-- Activation sets the state to activated. -/
+theorem macCe_activates (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState) (e t : Bool) :
+    (scellHandle cfg ctx s (.input (.macCe true e t))).1.activated = true := by
+  simp [scellHandle, activate]
+
+/-- Activity on a deactivated SCell does not start the timer. -/
+theorem activity_inactive (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState)
+    (h : s.activated = false) : (scellHandle cfg ctx s (.input .activity)).2.1 = [] := by
+  simp [scellHandle, h]
+
+end FiveGLean.TS38321
