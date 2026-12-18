@@ -100,10 +100,33 @@ def SliceD (D : Nat → Option Bytes) (x : Amd) : Prop :=
   ∃ d, D x.sn = some d ∧ SduBuf.Valid d x.so x.data ∧
     (x.si.isLastSeg = true ↔ x.so + x.data.length = d.length)
 
-/-- Every partly received SDU of the reception buffer holds slices of the SDU `D` gives its
-SN. -/
+/-- While the length of the SDU `d` is unknown, no received segment reaches its last byte. -/
+def SduBuf.Short (d : Bytes) (b : SduBuf) : Prop :=
+  b.total = none → ∀ p ∈ b.pieces, p.1 + p.2.length < d.length
+
+theorem SduBuf.short_empty (d : Bytes) : SduBuf.Short d {} := by
+  intro _ p hp; simp at hp
+
+theorem SduBuf.short_insert {d : Bytes} {b : SduBuf} (h : SduBuf.Short d b) {so : Nat}
+    {data : Bytes} {last : Bool} (hv : SduBuf.Valid d so data)
+    (hl : last = true ↔ so + data.length = d.length) : SduBuf.Short d (b.insert so data last) := by
+  intro ht p hp
+  simp only [SduBuf.insert] at ht hp
+  cases last
+  · simp only [Bool.false_eq_true, ite_false] at ht
+    rcases List.mem_cons.mp hp with rfl | hp
+    · have h1 := hv.1
+      have h2 : ¬ (so + data.length = d.length) := fun e => by simpa using hl.mpr e
+      simp only; omega
+    · exact h ht p hp
+  · simp at ht
+
+/-- Every partly received SDU of the reception buffer holds slices of the SDU `D` gives its SN,
+is not complete, and no segment reaching its last byte was received while its length is
+unknown. -/
 def BufFaith (D : Nat → Option Bytes) (rb : RxBuf) : Prop :=
-  ∀ s b, rb.get s = some (.part b) → ∃ d, D s = some d ∧ SduBuf.Consistent d b
+  ∀ s b, rb.get s = some (.part b) → ∃ d, D s = some d ∧ SduBuf.Consistent d b ∧
+    SduBuf.Short d b ∧ b.complete = false
 
 namespace RxBuf
 
@@ -134,7 +157,8 @@ theorem bufFaith_nil (D : Nat → Option Bytes) : BufFaith D [] := by
   intro s b hb; simp [RxBuf.get, List.lookup] at hb
 
 theorem bufFaith_commit {D : Nat → Option Bytes} {rb : RxBuf} (h : BufFaith D rb) {sn : Nat}
-    {b : SduBuf} {d : Bytes} (hd : D sn = some d) (hc : SduBuf.Consistent d b) :
+    {b : SduBuf} {d : Bytes} (hd : D sn = some d) (hc : SduBuf.Consistent d b)
+    (hs : SduBuf.Short d b) :
     BufFaith D (rb.commit sn b).1 ∧ ∀ d', (rb.commit sn b).2 = some d' → D sn = some d' := by
   unfold RxBuf.commit
   split
@@ -149,9 +173,11 @@ theorem bufFaith_commit {D : Nat → Option Bytes} {rb : RxBuf} (h : BufFaith D 
       rw [← hd', SduBuf.reassemble_eq hc hcomp]; exact hd
   · refine ⟨?_, by simp⟩
     intro s b' hb'
-    by_cases hs : s = sn
-    · subst hs; rw [RxBuf.get_set_self] at hb'; simp at hb'; subst hb'; exact ⟨d, hd, hc⟩
-    · rw [RxBuf.get_set_ne _ hs] at hb'; exact h s b' hb'
+    by_cases hs' : s = sn
+    · subst hs'; rw [RxBuf.get_set_self] at hb'; simp at hb'; subst hb'
+      rename_i hcomp
+      exact ⟨d, hd, hc, hs, by simpa using hcomp⟩
+    · rw [RxBuf.get_set_ne _ hs'] at hb'; exact h s b' hb'
 
 theorem bufFaith_receive {D : Nat → Option Bytes} {rb : RxBuf} (h : BufFaith D rb) {x : Amd}
     (hx : SliceD D x) :
@@ -162,10 +188,11 @@ theorem bufFaith_receive {D : Nat → Option Bytes} {rb : RxBuf} (h : BufFaith D
   split
   · exact ⟨h, by simp⟩
   · rename_i b hb
-    obtain ⟨d0, hd0, hc⟩ := h _ b hb
+    obtain ⟨d0, hd0, hc, hs, _⟩ := h _ b hb
     rw [hd] at hd0; cases hd0
-    exact bufFaith_commit h hd (SduBuf.consistent_insert hc hv hl.mp)
+    exact bufFaith_commit h hd (SduBuf.consistent_insert hc hv hl.mp) (SduBuf.short_insert hs hv hl)
   · exact bufFaith_commit h hd (SduBuf.consistent_insert (SduBuf.consistent_empty d) hv hl.mp)
+      (SduBuf.short_insert (SduBuf.short_empty d) hv hl)
 
 /-- **Faithful reassembly of one AMD PDU.** If the reception buffer is faithful to `D` and the
 received AMD PDU is a slice of the SDU `D` gives its SN, the buffer stays faithful and every SDU
