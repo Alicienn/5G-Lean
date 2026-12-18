@@ -1,11 +1,10 @@
-/.lake
-
-# Spec acquisition artefacts (raw spec text must never be committed: copyright)
-.cache/
-build/
-raw/
-asn1/
-FiveGLean/Gen/
 
 # Python bytecode
+# Spec acquisition artefacts (raw spec text must never be committed: copyright)
+.cache/
+/.lake
+FiveGLean/Gen/
 __pycache__/
+asn1/
+build/
+raw/
