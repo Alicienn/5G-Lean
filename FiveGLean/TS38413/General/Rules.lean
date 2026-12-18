@@ -266,7 +266,7 @@ def msgPresenceOk (specs : List IESpec) (m : NgMsg) : Bool :=
 10.3.5. -/
 theorem presence_ok_no_missing (specs : List IESpec) (m : NgMsg)
     (h : msgPresenceOk specs m = true) : missingIEs specs m.toRx.ies = [] := by
-  unfold missingIEs
+  unfold missingIEs RanAp.Crit.missingIEs
   rw [List.filterMap_eq_nil_iff]
   intro s hs
   unfold msgPresenceOk at h
