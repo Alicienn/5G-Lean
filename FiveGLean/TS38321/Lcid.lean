@@ -1041,41 +1041,41 @@ inductive UlLcidX where
   /-- Codepoint 1: CCCH of size 64 bits for an eRedCap UE. -/
   | ccch64ERedCap
   /-- Codepoint 2: CCCH of size 48 bits for PUCCH repetition of Msg4 HARQ-ACK, except for an (e)RedCap UE. -/
-  | cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE
+  | ccch48PucchHarqRepExceptRedCap
   /-- Codepoint 3: CCCH of size 64 bits for PUCCH repetition of Msg4 HARQ-ACK, except for an (e)RedCap UE. -/
-  | cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE
+  | ccch64PucchHarqRepExceptRedCap
   /-- Codepoint 4: CCCH of size 48 bits for PUCCH repetition of Msg4 HARQ-ACK of a RedCap UE. -/
-  | cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE
+  | ccch48PucchHarqRepRedCap
   /-- Codepoint 5: CCCH of size 64 bits for PUCCH repetition of Msg4 HARQ-ACK of a RedCap UE. -/
-  | cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE
+  | ccch64PucchHarqRepRedCap
   /-- Codepoint 6: CCCH of size 48 bits for PUCCH repetition of Msg4 HARQ-ACK of an eRedCap UE. -/
-  | cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE
+  | ccch48PucchHarqRepERedCap
   /-- Codepoint 7: CCCH of size 64 bits for PUCCH repetition of Msg4 HARQ-ACK of an eRedCap UE. -/
-  | cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE
+  | ccch64PucchHarqRepERedCap
   /-- Codepoint 8: CCCH of size 48 bits for PDSCH repetition of Msg4, except for an (e)RedCap UE. -/
-  | cCCHOfSize48BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
+  | ccch48PdschRepExceptRedCap
   /-- Codepoint 9: CCCH of size 64 bits for PDSCH repetition of Msg4, except for an (e)RedCap UE. -/
-  | cCCHOfSize64BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
+  | ccch64PdschRepExceptRedCap
   /-- Codepoint 10: CCCH of size 48 bits for PDSCH repetition of Msg4 of a RedCap UE. -/
-  | cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfARedCapUE
+  | ccch48PdschRepRedCap
   /-- Codepoint 11: CCCH of size 64 bits for PDSCH repetition of Msg4 of a RedCap UE. -/
-  | cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfARedCapUE
+  | ccch64PdschRepRedCap
   /-- Codepoint 12: CCCH of size 48 bits for PDSCH repetition of Msg4 of an eRedCap UE. -/
-  | cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE
+  | ccch48PdschRepERedCap
   /-- Codepoint 13: CCCH of size 64 bits for PDSCH repetition of Msg4 of an eRedCap UE. -/
-  | cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE
+  | ccch64PdschRepERedCap
   /-- Codepoint 14: CCCH of size 48 bits for PUCCH repetition of Msg4 HARQ-ACK and PDSCH repetition of Msg4, except for an (e)RedCap UE. -/
-  | cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
+  | ccch48PucchHarqPdschRepExceptRedCap
   /-- Codepoint 15: CCCH of size 64 bits for PUCCH repetition of Msg4 HARQ-ACK and PDSCH repetition of Msg4, except for an (e)RedCap UE. -/
-  | cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
+  | ccch64PucchHarqPdschRepExceptRedCap
   /-- Codepoint 16: CCCH of size 48 bits for PUCCH repetition of Msg4 HARQ-ACK and PDSCH repetition of Msg4 of a RedCap UE. -/
-  | cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE
+  | ccch48PucchHarqPdschRepRedCap
   /-- Codepoint 17: CCCH of size 64 bits for PUCCH repetition of Msg4 HARQ-ACK and PDSCH repetition of Msg4 of a RedCap UE. -/
-  | cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE
+  | ccch64PucchHarqPdschRepRedCap
   /-- Codepoint 18: CCCH of size 48 bits for PUCCH repetition of Msg4 HARQ-ACK and PDSCH repetition of Msg4 of an eRedCap UE. -/
-  | cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE
+  | ccch48PucchHarqPdschRepERedCap
   /-- Codepoint 19: CCCH of size 64 bits for PUCCH repetition of Msg4 HARQ-ACK and PDSCH repetition of Msg4 of an eRedCap UE. -/
-  | cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE
+  | ccch64PucchHarqPdschRepERedCap
   /-- A reserved codepoint. -/
   | reserved (n : Nat)
   deriving Repr, DecidableEq, Inhabited
@@ -1086,72 +1086,72 @@ namespace UlLcidX
 def code : UlLcidX → Nat
   | .ccch48ERedCap => 0
   | .ccch64ERedCap => 1
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE => 2
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE => 3
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE => 4
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE => 5
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE => 6
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE => 7
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => 8
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => 9
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfARedCapUE => 10
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfARedCapUE => 11
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE => 12
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE => 13
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => 14
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => 15
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE => 16
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE => 17
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE => 18
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE => 19
+  | .ccch48PucchHarqRepExceptRedCap => 2
+  | .ccch64PucchHarqRepExceptRedCap => 3
+  | .ccch48PucchHarqRepRedCap => 4
+  | .ccch64PucchHarqRepRedCap => 5
+  | .ccch48PucchHarqRepERedCap => 6
+  | .ccch64PucchHarqRepERedCap => 7
+  | .ccch48PdschRepExceptRedCap => 8
+  | .ccch64PdschRepExceptRedCap => 9
+  | .ccch48PdschRepRedCap => 10
+  | .ccch64PdschRepRedCap => 11
+  | .ccch48PdschRepERedCap => 12
+  | .ccch64PdschRepERedCap => 13
+  | .ccch48PucchHarqPdschRepExceptRedCap => 14
+  | .ccch64PucchHarqPdschRepExceptRedCap => 15
+  | .ccch48PucchHarqPdschRepRedCap => 16
+  | .ccch64PucchHarqPdschRepRedCap => 17
+  | .ccch48PucchHarqPdschRepERedCap => 18
+  | .ccch64PucchHarqPdschRepERedCap => 19
   | .reserved n => n
 
 /-- The value of `UlLcidX` at a codepoint (codepoints outside the table are `reserved`). -/
 def ofCode (n : Nat) : UlLcidX :=
   if n = 0 then .ccch48ERedCap
   else if n = 1 then .ccch64ERedCap
-  else if n = 2 then .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE
-  else if n = 3 then .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE
-  else if n = 4 then .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE
-  else if n = 5 then .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE
-  else if n = 6 then .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE
-  else if n = 7 then .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE
-  else if n = 8 then .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
-  else if n = 9 then .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
-  else if n = 10 then .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfARedCapUE
-  else if n = 11 then .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfARedCapUE
-  else if n = 12 then .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE
-  else if n = 13 then .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE
-  else if n = 14 then .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
-  else if n = 15 then .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE
-  else if n = 16 then .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE
-  else if n = 17 then .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE
-  else if n = 18 then .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE
-  else if n = 19 then .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE
+  else if n = 2 then .ccch48PucchHarqRepExceptRedCap
+  else if n = 3 then .ccch64PucchHarqRepExceptRedCap
+  else if n = 4 then .ccch48PucchHarqRepRedCap
+  else if n = 5 then .ccch64PucchHarqRepRedCap
+  else if n = 6 then .ccch48PucchHarqRepERedCap
+  else if n = 7 then .ccch64PucchHarqRepERedCap
+  else if n = 8 then .ccch48PdschRepExceptRedCap
+  else if n = 9 then .ccch64PdschRepExceptRedCap
+  else if n = 10 then .ccch48PdschRepRedCap
+  else if n = 11 then .ccch64PdschRepRedCap
+  else if n = 12 then .ccch48PdschRepERedCap
+  else if n = 13 then .ccch64PdschRepERedCap
+  else if n = 14 then .ccch48PucchHarqPdschRepExceptRedCap
+  else if n = 15 then .ccch64PucchHarqPdschRepExceptRedCap
+  else if n = 16 then .ccch48PucchHarqPdschRepRedCap
+  else if n = 17 then .ccch64PucchHarqPdschRepRedCap
+  else if n = 18 then .ccch48PucchHarqPdschRepERedCap
+  else if n = 19 then .ccch64PucchHarqPdschRepERedCap
   else .reserved n
 
 /-- Well-formed values: parameters lie in the range of their constructor. -/
 def wf : UlLcidX → Bool
   | .ccch48ERedCap => true
   | .ccch64ERedCap => true
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE => true
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE => true
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE => true
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE => true
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE => true
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE => true
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => true
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => true
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfARedCapUE => true
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfARedCapUE => true
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE => true
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE => true
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => true
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE => true
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE => true
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE => true
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE => true
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE => true
+  | .ccch48PucchHarqRepExceptRedCap => true
+  | .ccch64PucchHarqRepExceptRedCap => true
+  | .ccch48PucchHarqRepRedCap => true
+  | .ccch64PucchHarqRepRedCap => true
+  | .ccch48PucchHarqRepERedCap => true
+  | .ccch64PucchHarqRepERedCap => true
+  | .ccch48PdschRepExceptRedCap => true
+  | .ccch64PdschRepExceptRedCap => true
+  | .ccch48PdschRepRedCap => true
+  | .ccch64PdschRepRedCap => true
+  | .ccch48PdschRepERedCap => true
+  | .ccch64PdschRepERedCap => true
+  | .ccch48PucchHarqPdschRepExceptRedCap => true
+  | .ccch64PucchHarqPdschRepExceptRedCap => true
+  | .ccch48PucchHarqPdschRepRedCap => true
+  | .ccch64PucchHarqPdschRepRedCap => true
+  | .ccch48PucchHarqPdschRepERedCap => true
+  | .ccch64PucchHarqPdschRepERedCap => true
   | .reserved n => (decide (20 ≤ n) && decide (n ≤ 63))
 
 /-- Well-formedness (see `wf`). -/
@@ -1169,24 +1169,24 @@ theorem ofCode_reserved : ∀ n : Fin 64, UlLcidX.wf (.reserved n) = true → of
 theorem ofCode_code : ∀ (l : UlLcidX), l.Wf → ofCode l.code = l
   | .ccch48ERedCap, _ => by decide
   | .ccch64ERedCap, _ => by decide
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKExceptForAnERedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfARedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKOfAnERedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4ExceptForAnERedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfARedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfARedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPDSCHRepetitionOfMsg4OfAnERedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4ExceptForAnERedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfARedCapUE, _ => by decide
-  | .cCCHOfSize48BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE, _ => by decide
-  | .cCCHOfSize64BitsForPUCCHRepetitionOfMsg4HARQACKAndPDSCHRepetitionOfMsg4OfAnERedCapUE, _ => by decide
+  | .ccch48PucchHarqRepExceptRedCap, _ => by decide
+  | .ccch64PucchHarqRepExceptRedCap, _ => by decide
+  | .ccch48PucchHarqRepRedCap, _ => by decide
+  | .ccch64PucchHarqRepRedCap, _ => by decide
+  | .ccch48PucchHarqRepERedCap, _ => by decide
+  | .ccch64PucchHarqRepERedCap, _ => by decide
+  | .ccch48PdschRepExceptRedCap, _ => by decide
+  | .ccch64PdschRepExceptRedCap, _ => by decide
+  | .ccch48PdschRepRedCap, _ => by decide
+  | .ccch64PdschRepRedCap, _ => by decide
+  | .ccch48PdschRepERedCap, _ => by decide
+  | .ccch64PdschRepERedCap, _ => by decide
+  | .ccch48PucchHarqPdschRepExceptRedCap, _ => by decide
+  | .ccch64PucchHarqPdschRepExceptRedCap, _ => by decide
+  | .ccch48PucchHarqPdschRepRedCap, _ => by decide
+  | .ccch64PucchHarqPdschRepRedCap, _ => by decide
+  | .ccch48PucchHarqPdschRepERedCap, _ => by decide
+  | .ccch64PucchHarqPdschRepERedCap, _ => by decide
   | .reserved n, h => ofCode_reserved ⟨n, by simp only [Wf, wf, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h; omega⟩ h
 
 end UlLcidX
@@ -1194,29 +1194,29 @@ end UlLcidX
 /-- LCID values for the SL-SCH (table 6.2.4-1). -/
 inductive SlLcid where
   /-- Codepoint 0: SCCH carrying PC5-S messages that are not protected. -/
-  | sCCHCarryingPC5SMessagesThatAreNotProtected
+  | pc5sNotProtected
   /-- Codepoint 1: SCCH carrying PC5-S messages "Direct Security Mode Command" and "Direct Security Mode Complete","ProSe direct link security mode command" and "ProSe direct link security mode complete". -/
-  | sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteProSeDirectLinkSecurityModeCommandAndProSeDirectLinkSecurityModeComplete
+  | pc5sSecurityMode
   /-- Codepoint 2: SCCH carrying other PC5-S messages that are protected. -/
-  | sCCHCarryingOtherPC5SMessagesThatAreProtected
+  | pc5sProtected
   /-- Codepoint 3: SCCH carrying PC5-RRC messages. -/
-  | sCCHCarryingPC5RRCMessages
+  | pc5Rrc
   /-- Codepoint 20: SCCH carrying PC5-S messages ("Direct Security Mode Command" and "Direct Security Mode Complete") which is used for duplication. -/
-  | sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteWhichIsUsedForDuplication
+  | pc5sSecurityModeDup
   /-- Codepoint 21: SCCH carrying other PC5-S messages that are protected which is used for duplication. -/
-  | sCCHCarryingOtherPC5SMessagesThatAreProtectedWhichIsUsedForDuplication
+  | pc5sProtectedDup
   /-- Codepoint 22: SCCH carrying PC5-RRC messages which is used for duplication. -/
-  | sCCHCarryingPC5RRCMessagesWhichIsUsedForDuplication
+  | pc5RrcDup
   /-- Codepoint 53: Enhanced Sidelink Inter-UE Coordination Request. -/
   | enhancedSidelinkInterUECoordinationRequest
   /-- Codepoint 54: Enhanced Sidelink Inter-UE Coordination Information. -/
   | enhancedSidelinkInterUECoordinationInformation
   /-- Codepoint 55: SCCH carrying end-to-end SL-SRB0/1/2/3 messages delivered via SL-U2U-RLC as specified in TS 38.331 \[5\]. -/
-  | sCCHCarryingEndToEndSLSRB0123MessagesDeliveredViaSLU2URLCAsSpecifiedInTS383315
+  | endToEndSlSrbViaU2uRlc
   /-- Codepoint 56: SCCH carrying RRC messages delivered via SL-RLC0 as specified in TS 38.331 \[5\]. -/
-  | sCCHCarryingRRCMessagesDeliveredViaSLRLC0AsSpecifiedInTS383315
+  | rrcViaSlRlc0
   /-- Codepoint 57: SCCH carrying RRC message delivered via SL-RLC1 as specified in TS 38.331 \[5\]. -/
-  | sCCHCarryingRRCMessageDeliveredViaSLRLC1AsSpecifiedInTS383315
+  | rrcViaSlRlc1
   /-- Codepoint 58: SCCH for Sidelink Discovery Messages. -/
   | sCCHForSidelinkDiscoveryMessages
   /-- Codepoint 59: Sidelink Inter-UE Coordination Request. -/
@@ -1239,18 +1239,18 @@ namespace SlLcid
 
 /-- The codepoint of a value of `SlLcid`. -/
 def code : SlLcid → Nat
-  | .sCCHCarryingPC5SMessagesThatAreNotProtected => 0
-  | .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteProSeDirectLinkSecurityModeCommandAndProSeDirectLinkSecurityModeComplete => 1
-  | .sCCHCarryingOtherPC5SMessagesThatAreProtected => 2
-  | .sCCHCarryingPC5RRCMessages => 3
-  | .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteWhichIsUsedForDuplication => 20
-  | .sCCHCarryingOtherPC5SMessagesThatAreProtectedWhichIsUsedForDuplication => 21
-  | .sCCHCarryingPC5RRCMessagesWhichIsUsedForDuplication => 22
+  | .pc5sNotProtected => 0
+  | .pc5sSecurityMode => 1
+  | .pc5sProtected => 2
+  | .pc5Rrc => 3
+  | .pc5sSecurityModeDup => 20
+  | .pc5sProtectedDup => 21
+  | .pc5RrcDup => 22
   | .enhancedSidelinkInterUECoordinationRequest => 53
   | .enhancedSidelinkInterUECoordinationInformation => 54
-  | .sCCHCarryingEndToEndSLSRB0123MessagesDeliveredViaSLU2URLCAsSpecifiedInTS383315 => 55
-  | .sCCHCarryingRRCMessagesDeliveredViaSLRLC0AsSpecifiedInTS383315 => 56
-  | .sCCHCarryingRRCMessageDeliveredViaSLRLC1AsSpecifiedInTS383315 => 57
+  | .endToEndSlSrbViaU2uRlc => 55
+  | .rrcViaSlRlc0 => 56
+  | .rrcViaSlRlc1 => 57
   | .sCCHForSidelinkDiscoveryMessages => 58
   | .sidelinkInterUECoordinationRequest => 59
   | .sidelinkInterUECoordinationInformation => 60
@@ -1263,20 +1263,20 @@ def code : SlLcid → Nat
 
 /-- The value of `SlLcid` at a codepoint (codepoints outside the table are `reserved`). -/
 def ofCode (n : Nat) : SlLcid :=
-  if n = 0 then .sCCHCarryingPC5SMessagesThatAreNotProtected
-  else if n = 1 then .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteProSeDirectLinkSecurityModeCommandAndProSeDirectLinkSecurityModeComplete
-  else if n = 2 then .sCCHCarryingOtherPC5SMessagesThatAreProtected
-  else if n = 3 then .sCCHCarryingPC5RRCMessages
+  if n = 0 then .pc5sNotProtected
+  else if n = 1 then .pc5sSecurityMode
+  else if n = 2 then .pc5sProtected
+  else if n = 3 then .pc5Rrc
   else if 4 ≤ n ∧ n ≤ 19 then .logicalChannel n
-  else if n = 20 then .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteWhichIsUsedForDuplication
-  else if n = 21 then .sCCHCarryingOtherPC5SMessagesThatAreProtectedWhichIsUsedForDuplication
-  else if n = 22 then .sCCHCarryingPC5RRCMessagesWhichIsUsedForDuplication
+  else if n = 20 then .pc5sSecurityModeDup
+  else if n = 21 then .pc5sProtectedDup
+  else if n = 22 then .pc5RrcDup
   else if 23 ≤ n ∧ n ≤ 38 then .duplicatedLogicalChannel n
   else if n = 53 then .enhancedSidelinkInterUECoordinationRequest
   else if n = 54 then .enhancedSidelinkInterUECoordinationInformation
-  else if n = 55 then .sCCHCarryingEndToEndSLSRB0123MessagesDeliveredViaSLU2URLCAsSpecifiedInTS383315
-  else if n = 56 then .sCCHCarryingRRCMessagesDeliveredViaSLRLC0AsSpecifiedInTS383315
-  else if n = 57 then .sCCHCarryingRRCMessageDeliveredViaSLRLC1AsSpecifiedInTS383315
+  else if n = 55 then .endToEndSlSrbViaU2uRlc
+  else if n = 56 then .rrcViaSlRlc0
+  else if n = 57 then .rrcViaSlRlc1
   else if n = 58 then .sCCHForSidelinkDiscoveryMessages
   else if n = 59 then .sidelinkInterUECoordinationRequest
   else if n = 60 then .sidelinkInterUECoordinationInformation
@@ -1287,18 +1287,18 @@ def ofCode (n : Nat) : SlLcid :=
 
 /-- Well-formed values: parameters lie in the range of their constructor. -/
 def wf : SlLcid → Bool
-  | .sCCHCarryingPC5SMessagesThatAreNotProtected => true
-  | .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteProSeDirectLinkSecurityModeCommandAndProSeDirectLinkSecurityModeComplete => true
-  | .sCCHCarryingOtherPC5SMessagesThatAreProtected => true
-  | .sCCHCarryingPC5RRCMessages => true
-  | .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteWhichIsUsedForDuplication => true
-  | .sCCHCarryingOtherPC5SMessagesThatAreProtectedWhichIsUsedForDuplication => true
-  | .sCCHCarryingPC5RRCMessagesWhichIsUsedForDuplication => true
+  | .pc5sNotProtected => true
+  | .pc5sSecurityMode => true
+  | .pc5sProtected => true
+  | .pc5Rrc => true
+  | .pc5sSecurityModeDup => true
+  | .pc5sProtectedDup => true
+  | .pc5RrcDup => true
   | .enhancedSidelinkInterUECoordinationRequest => true
   | .enhancedSidelinkInterUECoordinationInformation => true
-  | .sCCHCarryingEndToEndSLSRB0123MessagesDeliveredViaSLU2URLCAsSpecifiedInTS383315 => true
-  | .sCCHCarryingRRCMessagesDeliveredViaSLRLC0AsSpecifiedInTS383315 => true
-  | .sCCHCarryingRRCMessageDeliveredViaSLRLC1AsSpecifiedInTS383315 => true
+  | .endToEndSlSrbViaU2uRlc => true
+  | .rrcViaSlRlc0 => true
+  | .rrcViaSlRlc1 => true
   | .sCCHForSidelinkDiscoveryMessages => true
   | .sidelinkInterUECoordinationRequest => true
   | .sidelinkInterUECoordinationInformation => true
@@ -1328,18 +1328,18 @@ set_option maxRecDepth 100000 in
 theorem ofCode_reserved : ∀ n : Fin 64, SlLcid.wf (.reserved n) = true → ofCode n = .reserved n := by decide
 
 theorem ofCode_code : ∀ (l : SlLcid), l.Wf → ofCode l.code = l
-  | .sCCHCarryingPC5SMessagesThatAreNotProtected, _ => by decide
-  | .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteProSeDirectLinkSecurityModeCommandAndProSeDirectLinkSecurityModeComplete, _ => by decide
-  | .sCCHCarryingOtherPC5SMessagesThatAreProtected, _ => by decide
-  | .sCCHCarryingPC5RRCMessages, _ => by decide
-  | .sCCHCarryingPC5SMessagesDirectSecurityModeCommandAndDirectSecurityModeCompleteWhichIsUsedForDuplication, _ => by decide
-  | .sCCHCarryingOtherPC5SMessagesThatAreProtectedWhichIsUsedForDuplication, _ => by decide
-  | .sCCHCarryingPC5RRCMessagesWhichIsUsedForDuplication, _ => by decide
+  | .pc5sNotProtected, _ => by decide
+  | .pc5sSecurityMode, _ => by decide
+  | .pc5sProtected, _ => by decide
+  | .pc5Rrc, _ => by decide
+  | .pc5sSecurityModeDup, _ => by decide
+  | .pc5sProtectedDup, _ => by decide
+  | .pc5RrcDup, _ => by decide
   | .enhancedSidelinkInterUECoordinationRequest, _ => by decide
   | .enhancedSidelinkInterUECoordinationInformation, _ => by decide
-  | .sCCHCarryingEndToEndSLSRB0123MessagesDeliveredViaSLU2URLCAsSpecifiedInTS383315, _ => by decide
-  | .sCCHCarryingRRCMessagesDeliveredViaSLRLC0AsSpecifiedInTS383315, _ => by decide
-  | .sCCHCarryingRRCMessageDeliveredViaSLRLC1AsSpecifiedInTS383315, _ => by decide
+  | .endToEndSlSrbViaU2uRlc, _ => by decide
+  | .rrcViaSlRlc0, _ => by decide
+  | .rrcViaSlRlc1, _ => by decide
   | .sCCHForSidelinkDiscoveryMessages, _ => by decide
   | .sidelinkInterUECoordinationRequest, _ => by decide
   | .sidelinkInterUECoordinationInformation, _ => by decide
