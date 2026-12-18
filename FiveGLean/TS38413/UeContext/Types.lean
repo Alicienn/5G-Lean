@@ -80,6 +80,29 @@ structure ResumeAdmission where
   failed QoS flow identifiers and the encoded transfer. -/
   qosFailed : List (Nat × List Nat × List UInt8) := []
 
+/-- Reading of REQ-38413-8.3.3.4-001 (AMB-6401): "If the UE Context Release procedure is not
+initiated towards the NG-RAN node before the expiry of the timer TNGRELOCOverall, the NG-RAN node
+shall request the AMF to release the UE context". -/
+inductive ExpiryReading where
+  /-- A UE CONTEXT RELEASE REQUEST of the node that the AMF has not answered yet counts as the
+  release being under way: the expiry sends no second request. -/
+  | requestIfNone
+  /-- Only a UE CONTEXT RELEASE COMMAND (the procedure initiated *towards* the node) counts: the
+  expiry sends a UE CONTEXT RELEASE REQUEST even if an earlier request is unanswered. -/
+  | requestAlways
+  deriving DecidableEq, Repr
+
+/-- Reading of the QoS flow level admission of the UE CONTEXT RESUME REQUEST (AMB-6402,
+REQ-38413-8.3.12.2-001, -002 and -006). -/
+inductive QosResumeReading where
+  /-- A PDU session whose QoS flows are only partly admitted is admitted: the flows that cannot
+  be admitted are in the `QoS Flow Failed to Resume List` of its transfer. -/
+  | flowLevel
+  /-- A PDU session with a QoS flow that cannot be admitted is a PDU session the node cannot
+  admit: it is in the `PDU Session Resource Failed to Resume List` and released as a whole. -/
+  | sessionLevel
+  deriving DecidableEq, Repr
+
 /-- Parameters of the NG-RAN node. -/
 structure GnbCfg where
   /-- A gNB (`true`) or an ng-eNB (`false`). -/
@@ -104,6 +127,13 @@ structure GnbCfg where
   /-- The `PDU Session Resource Setup Unsuccessful Transfer` content for a
   cause, used for the PDU sessions of a request that fails as a whole. -/
   unsuccessfulTransfer : Cause → List UInt8 := fun _ => []
+  /-- Reading of the expiry of `TNGRELOCOverall` (AMB-6401). -/
+  relocExpiryReading : ExpiryReading := .requestIfNone
+  /-- Reading of the QoS flow level admission on resume (AMB-6402). -/
+  qosResume : QosResumeReading := .flowLevel
+  /-- Reading of the Ranging and Sidelink Positioning Service Information IE of the
+  CONNECTION ESTABLISHMENT INDICATION (AMB-6403). -/
+  rangingCei : RangingReading := .asWritten
 
 /-! ## Timers -/
 

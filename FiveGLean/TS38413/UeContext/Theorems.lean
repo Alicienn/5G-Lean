@@ -291,15 +291,15 @@ theorem gnbEnv_rel_acc (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) (e : GnbEnv)
     rrcStateStep, ueReturnedStep, ueRadioCapStep, suspendStep, resumeStep, mtStep, ranCpRelocStep,
     retrieveUeInfoStep] <;> gnbAcc
 
-theorem relocExpiry_acc (s : GnbState) (ep : EP) (hne : ep ≠ .ueContextReleaseRequest) :
-    ((relocExpiry s).2.2.map (respG ep)).sum = 0 := by
+theorem relocExpiry_acc (cfg : GnbCfg) (s : GnbState) (ep : EP) (hne : ep ≠ .ueContextReleaseRequest) :
+    ((relocExpiry cfg s).2.2.map (respG ep)).sum = 0 := by
   unfold relocExpiry
   repeat' split
   all_goals simp_all [respG, releaseRequest, mkMsg]
 
-theorem relocExpiry_state (s : GnbState) :
-    (relocExpiry s).1.ics = s.ics ∧ (relocExpiry s).1.mod = s.mod ∧
-      (relocExpiry s).1.relCmd = s.relCmd := by
+theorem relocExpiry_state (cfg : GnbCfg) (s : GnbState) :
+    (relocExpiry cfg s).1.ics = s.ics ∧ (relocExpiry cfg s).1.mod = s.mod ∧
+      (relocExpiry cfg s).1.relCmd = s.relCmd := by
   unfold relocExpiry
   repeat' split <;> simp_all
 
@@ -338,8 +338,8 @@ theorem gnb_ics_responses_le_requests (cfg : GnbCfg) (ord : ExpiryOrder Tm)
     | inr e => simpa [gnbTimed] using gnbEnv_ics_acc cfg tc s e
   · intro tc s t
     cases t
-    have h1 := relocExpiry_acc s .initialContextSetup (by decide)
-    have h2 := relocExpiry_state s
+    have h1 := relocExpiry_acc cfg s .initialContextSetup (by decide)
+    have h2 := relocExpiry_state cfg s
     simp [gnbTimed, h1, pendIcs, h2.1]
 
 /-- UE Context Modification (clause 8.3.4): at most one UE CONTEXT MODIFICATION
@@ -355,8 +355,8 @@ theorem gnb_mod_responses_le_requests (cfg : GnbCfg) (ord : ExpiryOrder Tm)
     | inr e => simpa [gnbTimed] using gnbEnv_mod_acc cfg tc s e
   · intro tc s t
     cases t
-    have h1 := relocExpiry_acc s .ueContextModification (by decide)
-    have h2 := relocExpiry_state s
+    have h1 := relocExpiry_acc cfg s .ueContextModification (by decide)
+    have h2 := relocExpiry_state cfg s
     simp [gnbTimed, h1, pendMod, h2.2.1]
 
 /-- UE Context Release (clause 8.3.3): at most one UE CONTEXT RELEASE COMPLETE
@@ -372,8 +372,8 @@ theorem gnb_release_responses_le_requests (cfg : GnbCfg) (ord : ExpiryOrder Tm)
     | inr e => simpa [gnbTimed] using gnbEnv_rel_acc cfg tc s e
   · intro tc s t
     cases t
-    have h1 := relocExpiry_acc s .ueContextRelease (by decide)
-    have h2 := relocExpiry_state s
+    have h1 := relocExpiry_acc cfg s .ueContextRelease (by decide)
+    have h2 := relocExpiry_state cfg s
     simp [gnbTimed, h1, pendRel, h2.2.2]
 
 /-! ## Accounting of the AMF -/
@@ -535,8 +535,8 @@ theorem recvRelComplete_clean (cfg : Params) (s : AmfState) (m : NgMsg)
 
 /-- The UE CONTEXT RELEASE REQUEST sent on expiry of `TNGRELOCOverall` carries the
 identifiers of the established association. -/
-theorem relocExpiry_ids (s : GnbState) (m : NgMsg)
-    (h : Sum.inl m ∈ (relocExpiry s).2.2) : m.amfUeId = s.amfId ∧ m.ranUeId = s.ranId := by
+theorem relocExpiry_ids (cfg : GnbCfg) (s : GnbState) (m : NgMsg)
+    (h : Sum.inl m ∈ (relocExpiry cfg s).2.2) : m.amfUeId = s.amfId ∧ m.ranUeId = s.ranId := by
   unfold relocExpiry at h
   split at h <;> (try split at h) <;> simp_all [releaseRequest, mkMsg]
 
@@ -563,5 +563,67 @@ theorem reconcile_subset (req : List Nat) (setup failed : List (Nat × List UInt
     intro hij
     subst hij
     simp_all
+
+/-! ## Safety under every reading (AMB-6401 to AMB-6403) -/
+
+/-- Whatever the reading of the expiry of `TNGRELOCOverall`: after a UE CONTEXT RELEASE COMMAND
+the expiry changes nothing and sends nothing; otherwise it sends at most one message, a UE CONTEXT
+RELEASE REQUEST. -/
+@[req "REQ-38413-8.3.3.4-001" "REQ-38413-8.3.3.4-002"]
+theorem relocExpiry_safe (cfg : GnbCfg) (s : GnbState) :
+    (s.relCmd = true → relocExpiry cfg s = (s, [], [])) ∧
+    (∀ m, Sum.inl m ∈ (relocExpiry cfg s).2.2 →
+      m.ep = .ueContextReleaseRequest ∧ (relocExpiry cfg s).2.2.length = 1) := by
+  unfold relocExpiry
+  refine ⟨?_, ?_⟩
+  · intro h; split <;> simp [h]
+  · intro m hm
+    revert hm
+    split <;> (try split) <;> simp_all [releaseRequest, mkMsg]
+
+/-- Under `requestIfNone` the expiry is silent while a request is unanswered; under
+`requestAlways` it asks again. Both readings agree when no request is pending. -/
+theorem relocExpiry_readings (cfg : GnbCfg) (s : GnbState) (a r : Nat)
+    (ha : s.amfId = some a) (hr : s.ranId = some r) (hc : s.relCmd = false) :
+    (cfg.relocExpiryReading = .requestIfNone ∧ s.relReq = true → relocExpiry cfg s = (s, [], [])) ∧
+    (cfg.relocExpiryReading = .requestAlways → (relocExpiry cfg s).1.relReq = true) ∧
+    (s.relReq = false → (relocExpiry cfg s).1.relReq = true) := by
+  unfold relocExpiry
+  rw [ha, hr]
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨h1, h2⟩; simp [h1, h2, hc]
+  · intro h; simp [h, hc]
+  · intro h; cases cfg.relocExpiryReading <;> simp [h, hc]
+
+/-- The resume request of the node, for every reading of the QoS flow level admission: the PDU
+sessions it keeps are those of the context that it admits (or the context is untouched), the ones
+it releases are exactly the others, and none of them stays in the context. -/
+@[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002" "REQ-38413-8.3.12.2-006"]
+theorem resumeStep_partition (cfg : GnbCfg) (s : GnbState) (cause : Val) (adm : ResumeAdmission)
+    (extra : List NgIE) (c : UeCtx) (hc : s.ctx = some c) :
+    (∀ c', (resumeStep cfg s cause adm extra).1.ctx = some c' →
+      c'.pdus = c.pdus ∨ c'.pdus = c.pdus.filter (resumeAdmits cfg adm)) ∧
+    (∀ l, (Sum.inr (GnbOut.releasePduResources l) : GOut) ∈ (resumeStep cfg s cause adm extra).2.2 →
+      l = c.pdus.filter (fun i => !resumeAdmits cfg adm i) ∧
+      ∀ c', (resumeStep cfg s cause adm extra).1.ctx = some c' → ∀ i ∈ l, i ∉ c'.pdus) := by
+  unfold resumeStep
+  rw [hc]
+  refine ⟨?_, ?_⟩
+  · intro c' h
+    split at h <;> (try split at h) <;> simp_all
+    right; rw [← h]
+  · intro l hl
+    split at hl <;> (try split at hl) <;> simp_all
+
+/-- The CONNECTION ESTABLISHMENT INDICATION sends no message to the AMF, and never changes the
+timer, for every reading of the Ranging and Sidelink Positioning IE. -/
+@[req "REQ-38413-8.3.6.2-007"]
+theorem recvCei_no_message (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
+    (recvCei cfg s m).2.1 = [] ∧ ∀ x, Sum.inl x ∉ (recvCei cfg s m).2.2 := by
+  unfold recvCei
+  refine ⟨?_, ?_⟩
+  · split <;> (try split) <;> (try split) <;> simp
+  · intro x
+    split <;> (try split) <;> (try split) <;> simp [effOuts] <;> split <;> simp
 
 end FiveGLean.TS38413.UeContext
