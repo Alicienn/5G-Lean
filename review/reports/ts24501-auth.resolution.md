@@ -55,3 +55,14 @@ clauses 5.1.3, 5.4.1 and 5.4.3 (version 19.8.0).
 | F5, F7 to F12 | low | F5 fixed with V3 F4; F7 is AMB-0125; F8 fixed (V3 F9); F9 see V3 F6; F10 fixed (V3 F5); F11 kept (a stored RAND means the ngKSI was checked with the first request); F12 kept (NO-SUPI and NO-CELL-AVAILABLE restrictions come from the registration clauses). |
 
 V3 misses found by V4: F2 (shared cell) and F6 (stored RAND), both fixed.
+
+## V3 re-review of the fixes (`ts24501-auth.rereview.json`)
+
+29 requirements, 20 faithful; 0 high, 2 medium, 2 low.
+
+| Finding | Severity | Resolution |
+|---|---|---|
+| F1 (shared cell without GUTI) | low | AMB-0124. |
+| F2 (validity restored when T3245 expires) | medium | Deferred: T3245 and its expiry are specified in clause 5.3.19A, formalized with the 5GMM common handling of clause 5.3; the "until" limits are restored there. |
+| F3 (5.4.1.3.5-028, non-EPS validity in the SNPN branch) | medium | Fixed in `rejectUnprotected`. |
+| F4 (5.4.1.3.5-017, onboarding branch) | low | Fixed in `rejectAccepted`. |

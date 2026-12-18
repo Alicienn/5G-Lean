@@ -347,7 +347,7 @@ def rejectAccepted (cfg : UeConfig) (u : UeMm) :
       ({ u1 with entryValid3gpp := false, usimValid3gpp := false, usimValidNonEps := ne, counters := { u1.counters with snpnThreeGpp := mx, snpnNonThreeGpp := mx } },
         false, [])
     | .snpn true _ =>
-      ({ u1 with forbiddenOnboarding := u.servingNet :: u1.forbiddenOnboarding, counters := { u1.counters with snpnSpecific := mx } },
+      ({ u1 with forbiddenOnboarding := u.servingNet :: u1.forbiddenOnboarding, usimValidNonEps := ne, counters := { u1.counters with snpnSpecific := mx } },
         true, [.inr .snpnSelection])
   let emm : List (Ul ⊕ UeOut) := if cfg.singleRegistration then [.inr .emmNotAccepted] else []
   let (u3, cmds, outs) := rejectTail cfg u2 search
@@ -390,7 +390,7 @@ def rejectUnprotected (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) :
       else ({ u with ntg := notAllowed u.ntg, usimValidNon3gpp := false, counters := { u.counters with nonThreeGpp := mx } }, false, [])
     | .snpn false _, .threeGpp =>
       if u.counters.snpnThreeGpp < mx then (u, false, [.inr (.asCause3 .threeGpp)])
-      else ({ u with tg := notAllowed u.tg, entryValid3gpp := false, usimValid3gpp := false, counters := { u.counters with snpnThreeGpp := mx } }, false, emm)
+      else ({ u with tg := notAllowed u.tg, entryValid3gpp := false, usimValid3gpp := false, usimValidNonEps := if cfg.singleRegistration then false else u.usimValidNonEps, counters := { u.counters with snpnThreeGpp := mx } }, false, emm)
     | .snpn false _, .nonThreeGpp =>
       if u.counters.snpnNonThreeGpp < mx then (u, false, [.inr (.asCause3 .nonThreeGpp)])
       else ({ u with ntg := notAllowed u.ntg, entryValidNon3gpp := false, usimValidNon3gpp := false, counters := { u.counters with snpnNonThreeGpp := mx } }, false, [])
