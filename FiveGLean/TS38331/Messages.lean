@@ -79,6 +79,18 @@ inductive DlMsg where
   | rrcReestablishment (ncc : Fin 8)
   deriving Repr, DecidableEq
 
+/-- A downlink RRC message as carried by the PDCP entity of its signalling
+radio bearer: the message and whether the network applied AS security
+(integrity protection and ciphering, clause 5.3.1.2) to it. The UE does not
+read a flag: a message protected with keys the UE does not have cannot be
+deciphered, and an unprotected message on a radio bearer where AS security is
+active fails the integrity check. The flag models both outcomes (see
+AMB-0124). -/
+structure DlPdu where
+  msg : DlMsg
+  asProtected : Bool
+  deriving Repr, DecidableEq
+
 /-- Uplink RRC messages (UL-CCCH and UL-DCCH) sent by the UE state machine. -/
 inductive UlMsg where
   /-- `RRCSetupRequest` with its `establishmentCause` index. -/

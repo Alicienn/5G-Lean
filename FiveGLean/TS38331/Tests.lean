@@ -24,7 +24,10 @@ def m := ueM cfg₀ .canonical
 def run (is : List (TInput Input)) := m.run m.init is
 
 def inp (i : Input) : TInput Input := .input i
-def dl (msg : DlMsg) : TInput Input := .input (.dl msg true)
+/-- A message sent without AS protection (before AS security activation). -/
+def dl (msg : DlMsg) : TInput Input := .input (.dl ⟨msg, false⟩ true)
+/-- A message sent with AS protection (after AS security activation). -/
+def dls (msg : DlMsg) : TInput Input := .input (.dl ⟨msg, true⟩ true)
 def ticks (n : Nat) : List (TInput Input) := List.replicate n .tick
 
 /-- Establishment request for access category 3 (`mo-Signalling` cause 3),
@@ -34,7 +37,7 @@ def establish : TInput Input := inp (.upper (.establish 3 3 true))
 def rbFull : RadioBearerConfig := { srb2Add := true, drbToAdd := [0] }
 
 def connectedRun : List (TInput Input) :=
-  [establish, dl (.rrcSetup {}), dl .securityModeCommand, dl (.rrcReconfiguration rbFull none)]
+  [establish, dl (.rrcSetup {}), dl .securityModeCommand, dls (.rrcReconfiguration rbFull none)]
 
 -- Nominal establishment, security activation and bearer setup.
 #guard (run connectedRun).2 ==
@@ -63,9 +66,9 @@ def rejected : List (TInput Input) := [establish, dl (.rrcReject (some 1))]
 #guard (run (rejected ++ ticks 2000)).2.getLast? == some (.upper .barringAlleviated)
 
 -- Failed integrity check of SecurityModeCommand: SecurityModeFailure, no security.
-#guard (run [establish, dl (.rrcSetup {}), .input (.dl .securityModeCommand false)]).2.getLast?
+#guard (run [establish, dl (.rrcSetup {}), .input (.dl ⟨.securityModeCommand, false⟩ false)]).2.getLast?
   == some (.ul .securityModeFailure)
-#guard !(run [establish, dl (.rrcSetup {}), .input (.dl .securityModeCommand false)]).1.st.security
+#guard !(run [establish, dl (.rrcSetup {}), .input (.dl ⟨.securityModeCommand, false⟩ false)]).1.st.security
 
 -- Reconfiguration with sync before security: unable to comply, RRC_IDLE.
 #guard (run [establish, dl (.rrcSetup {}), dl (.rrcReconfiguration {} (some 0))]).1.st == {}
@@ -73,11 +76,11 @@ def rejected : List (TInput Input) := [establish, dl (.rrcReject (some 1))]
 -- Release with suspendConfig (T380 = 5 min, index 0): RRC_INACTIVE with the
 -- context stored; resume restores the bearers.
 def suspendCfg : SuspendConfig := ⟨some 0, 3⟩
-def inactiveRun := connectedRun ++ [dl (.rrcRelease (some suspendCfg) none)]
+def inactiveRun := connectedRun ++ [dls (.rrcRelease (some suspendCfg) none)]
 #guard (run inactiveRun).1.st.rrc == .inactive
 #guard (run inactiveRun).1.st.inactive.isSome
 #guard (run inactiveRun).1.timers.remaining .t380 == some 300000
-def resumedRun := inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcResume {})]
+def resumedRun := inactiveRun ++ [inp (.upper (.resume 3 4 true)), dls (.rrcResume {})]
 #guard (run resumedRun).1.st.rrc == .connected
 #guard (run resumedRun).1.st.bearers == { srb1 := true, srb2 := true, drbs := [0] }
 #guard (run resumedRun).2.drop 6 ==
@@ -112,7 +115,7 @@ def reestRun := rlfRun ++ [inp (.lower (.cellSelected true)), dl (.rrcReestablis
   [.ul (.rrcReestablishmentRequest .otherFailure), .ul .rrcReestablishmentComplete]
 #guard (run reestRun).1.st.proc == .none
 -- The first reconfiguration after re-establishment resumes SRB2 and the DRBs.
-#guard !(run (reestRun ++ [dl (.rrcReconfiguration {} none)])).1.st.bearers.suspended
+#guard !(run (reestRun ++ [dls (.rrcReconfiguration {} none)])).1.st.bearers.suspended
 -- No suitable cell within T311: RRC_IDLE with 'RRC connection failure'.
 #guard (run (rlfRun ++ ticks 3000)).2.getLast? ==
   some (.upper (.released .rrcConnectionFailure))
@@ -123,15 +126,15 @@ def reestRun := rlfRun ++ [inp (.lower (.cellSelected true)), dl (.rrcReestablis
 -- Handover: reconfiguration with sync starts T304 (ms50, index 0); random
 -- access success stops it; otherwise its expiry triggers re-establishment with
 -- cause handoverFailure.
-def hoRun := connectedRun ++ [dl (.rrcReconfiguration {} (some 0))]
+def hoRun := connectedRun ++ [dls (.rrcReconfiguration {} (some 0))]
 #guard (run hoRun).1.timers.remaining .t304 == some 50
 #guard (run (hoRun ++ [inp (.lower .randomAccessSuccess)] ++ ticks 50)).1.st.proc == .none
 #guard (run (hoRun ++ ticks 50)).1.st.proc == .reestSelecting .handoverFailure
 
 -- Release without suspendConfig with waitTime 16 s (index 15).
-#guard (run (connectedRun ++ [dl (.rrcRelease none (some 15))])).1.timers.remaining .t302
+#guard (run (connectedRun ++ [dls (.rrcRelease none (some 15))])).1.timers.remaining .t302
   == some 16000
-#guard (run (connectedRun ++ [dl (.rrcRelease none (some 15))])).1.st == {}
+#guard (run (connectedRun ++ [dls (.rrcRelease none (some 15))])).1.st == {}
 
 -- Replay of an observed trace and localisation of a divergence.
 def observed : List (TInput Input × List Output) :=
@@ -150,7 +153,7 @@ def runB (is : List (TInput Input)) := mB.run mB.init is
 #guard (runB (inactiveRun ++ ticks 300000)).1.st.proc == .none
 -- With T302 running (waitTime 1 s, index 0) when the release arrives, T302
 -- expiry alleviates barring and triggers the pending RNA update.
-def inactiveWait := connectedRun ++ [dl (.rrcRelease (some ⟨some 0, 3⟩) (some 0))]
+def inactiveWait := connectedRun ++ [dls (.rrcRelease (some ⟨some 0, 3⟩) (some 0))]
 #guard (runB inactiveWait).1.timers.remaining .t302 == some 1000
 #guard (runB inactiveWait).2.getLast? == some (.upper .suspended)
 
@@ -165,16 +168,41 @@ def rnaRejected := inactiveRun ++ ticks 300000 ++ [dl (.rrcReject (some 0))]
 -- Release with suspendConfig in response to a resume request: back to
 -- RRC_INACTIVE with the stored bearers.
 def resumeReleased := inactiveRun ++ [inp (.upper (.resume 3 4 true)),
-  dl (.rrcRelease (some ⟨none, 5⟩) none)]
+  dls (.rrcRelease (some ⟨none, 5⟩) none)]
 #guard (run resumeReleased).1.st.rrc == .inactive
 #guard ((run resumeReleased).1.st.inactive.map (·.bearers.drbs)) == some [0]
 
 -- Unable to comply with a reconfiguration (SRB2 and a DRB set up): re-establishment
 -- with cause reconfigurationFailure.
-#guard (run (connectedRun ++ [.input (.dl (.rrcReconfiguration {} none) false)])).1.st.proc ==
+#guard (run (connectedRun ++ [.input (.dl ⟨.rrcReconfiguration {} none, true⟩ false)])).1.st.proc ==
   .reestSelecting .reconfigurationFailure
 -- Unable to comply before AS security: RRC_IDLE with cause 'other'.
-#guard (run [establish, dl (.rrcSetup {}), .input (.dl (.rrcReconfiguration {} none) false)]).2.getLast?
+#guard (run [establish, dl (.rrcSetup {}), .input (.dl ⟨.rrcReconfiguration {} none, false⟩ false)]).2.getLast?
   == some (.upper (.released .other))
+
+-- AS protection (clause 5.3.1.2): a protected reconfiguration that the UE cannot
+-- decipher (no AS security) is discarded, so no SRB2 or DRB is set up.
+#guard (run [establish, dl (.rrcSetup {}), dls (.rrcReconfiguration rbFull none)]).1.st.bearers ==
+  { srb1 := true }
+#guard (run [establish, dl (.rrcSetup {}), dls (.rrcReconfiguration rbFull none)]).2.length == 3
+-- An unprotected reconfiguration after AS security activation fails the
+-- integrity check: re-establishment.
+#guard (run (connectedRun ++ [dl (.rrcReconfiguration {} none)])).1.st.proc ==
+  .reestSelecting .otherFailure
+-- An unprotected release after AS security activation is not acted upon.
+#guard (run (connectedRun ++ [dl (.rrcRelease none none)])).1.st.rrc == .connected
+-- A protected release before AS security activation is discarded; an
+-- unprotected one releases the connection.
+#guard (run [establish, dl (.rrcSetup {}), dls (.rrcRelease none none)]).1.st.rrc == .connected
+#guard (run [establish, dl (.rrcSetup {}), dl (.rrcRelease none none)]).1.st == {}
+
+-- RRCResume failing the integrity check (clause 5.3.13.5): RRC_IDLE with cause
+-- 'RRC Resume failure'.
+#guard (run (inactiveRun ++ [inp (.upper (.resume 3 4 true)), .input (.dl ⟨.rrcResume {}, true⟩ false)])).2.getLast?
+  == some (.upper (.released .rrcResumeFailure))
+-- Integrity failure with AS security but without SRB2 and a DRB (clause
+-- 5.3.7.1): RRC_IDLE with cause 'RRC connection failure', no re-establishment.
+#guard (run [establish, dl (.rrcSetup {}), dl .securityModeCommand, inp (.lower .integrityFailure)]).2.getLast?
+  == some (.upper (.released .rrcConnectionFailure))
 
 end FiveGLean.TS38331.Tests

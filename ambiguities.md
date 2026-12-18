@@ -1580,6 +1580,29 @@ None yet.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
 
+## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
+
+Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
+- Reserved values with no stated receiver behaviour (for example list types, cause values, SST-less
+  entries in the rejected NSSAI IE 9.11.3.46 and 9.11.3.75, operation code 0 of 9.11.4.8, recurrence
+  patterns 10 to 15 in 9.11.3.101) are rejected by the decoder. Where the clause says "interpreted as"
+  another value (registration type, 5GMM cause, probabilities in 9.11.3.80 and 9.11.3.111) the
+  decoder follows it.
+- "Length of rejected S-NSSAI" (9.11.3.46 and 9.11.3.75) is not defined in its clause; it is read as
+  the number of octets after the first octet, as in the S-NSSAI IE.
+- 9.11.3.18B: the table says PDU session identity in bits 1 to 4 and DDX in bits 5 to 6, the figure says
+  bits 3 to 1 and bits 5 to 4; the figure is followed.
+- 9.11.3.18C: table row "positioning SIB type 6-2" refers to type 6-3 (apparent typo).
+- 9.11.3.86: the MNC text puts digit 3 in octet q+2, the figure in octet q+3; the figure is followed.
+- 9.11.4.29, 9.11.4.30, 9.11.4.31, 9.11.4.37, 9.11.4.41: several layout details are underspecified
+  (TMGI length octet, optional octet j+1, list without length); each module documents the reading.
+- IEs whose clause only says "See TS 24.008 / TS 24.301 clause ..." (those specs are not in the
+  scope of this repository yet) are opaque bytes, except the ones in `Mm1G.lean`, which were typed
+  from the worker's recollection of the TS 24.008 and 24.301 layouts and carry no requirement links:
+  9.11.3.14, .15, .16, .17, .19, .23, .23A, .25, .26A, .28. They must be re-checked against
+  TS 24.008 and TS 24.301 when those are formalized (wave J5 or later).
+- Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
+  clause 10.5.7 is formalized.
 ## TS 38.423 (XnAP): `cLI-Indication` listed as class 1
 
 `XNAP-ELEMENTARY-PROCEDURES-CLASS-1` lists `cLI-Indication`, but its procedure
@@ -1616,7 +1639,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the UE model accepts the radio bearer configuration in any `RRC_CONNECTED` state. "No SRB2 or DRB before AS security activation" is a property of the network and is stated and proved on the composition of the UE with the gNB, not on the UE alone.
 - **Alternatives**: the UE treats such a configuration as a failure to comply (clause 5.3.5.8.2).
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`, `FiveGLean.TS38331.bearers_need_security`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
@@ -1847,5 +1870,31 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: only the RLC entities listed by RRC; leave the choice as a parameter.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38323.route`, `FiveGLean.TS38323.onDuplication`, `FiveGLean.TS38323.initialPath`, `FiveGLean.TS38323.volumeIndication`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0124: AS protection of downlink RRC messages as seen by the UE
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.1.2, 5.3.7.2; TS 38.323
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: TS 38.331 does not say what the UE does with an RRC message on SRB1 that was ciphered and integrity protected with keys the UE does not have (for example a reconfiguration sent by the network after initiating the security activation, when the security activation failed at the UE or its command was lost), nor with an unprotected message received after AS security activation. PDCP (TS 38.323) discards PDUs that fail the integrity check and indicates the failure to RRC.
+- **Interpretation chosen**: a downlink PDU carries a protection flag. The UE discards a protected `RRCReconfiguration` or `RRCRelease` when AS security does not apply to SRB1 (deciphering is impossible), and handles an unprotected one received while AS security applies as an integrity check failure (re-establishment, or `RRC_IDLE` while resuming). The flag is not read for `RRCSetup`, `RRCReject` (SRB0), `SecurityModeCommand` (checked with the keys it activates), `RRCResume` and `RRCReestablishment` (checked with the restored or refreshed keys, an input of the model).
+- **Alternatives**: the UE drops the unprotected message silently without treating it as an integrity failure; the UE treats an undecipherable message as a configuration it cannot comply with (clause 5.3.5.8.2). Clause 10.2 ("ignore the message") covers BCCH, CCCH and PCCH only, and clause 10.4 leaves DCCH errors unspecified. The flag means "ciphered and integrity protected"; the gNB model sets it on `SecurityModeCommand`, which is integrity protected only, and the UE does not read it there.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.DlPdu`, `FiveGLean.TS38331.withProtection`, `FiveGLean.TS38331.onIntegrityFailure`, `FiveGLean.TS38331.onInput`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0125: the network behaviour of the gNB model
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.7.8, 5.3.13.7
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: TS 38.331 specifies the UE; the network is constrained by descriptive text only (clause 5.3.1.1) and is otherwise free (it may answer a re-establishment or a resume request with `RRCSetup`, choose when to activate security, which bearers to configure, when to release).
+- **Interpretation chosen**: the gNB model is one admissible network: re-establishment requests and resume requests without a stored context are answered with `RRCSetup` (fallback); a reconfiguration establishing SRB2 or a DRB is sent only after the security activation has been initiated, protected; before it, only reconfigurations that establish no radio bearer and carry no reconfiguration with sync are sent, unprotected; one reconfiguration is in progress at a time, and a lost `RRCReconfigurationComplete` blocks further reconfigurations until a release; suspension is refused while a reconfiguration is in progress; release is possible in every connected phase, unprotected before the security activation completes, and in answer to a resume request; network supervision timers are not modelled (the decision to release on a missing response is an input). The gNB never sends `RRCReject` or `RRCReestablishment`, so the UE paths that follow them are not exercised by the composition. The decisions of the network are inputs, so the theorems hold for every such decision.
+- **Alternatives**: a gNB that performs re-establishment with a stored context; several reconfigurations in flight.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.gnbStep`, `FiveGLean.TS38331.configOk`, `FiveGLean.TS38331.system`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
