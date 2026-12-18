@@ -1,0 +1,762 @@
+{
+ "module": "FiveGLean.TS24501.Security.Gaps",
+ "statements": [
+  {
+   "n": 1,
+   "text": "Creation shall be an enumeration with exactly three values: primaryAuthentication, n1ToN1Handover, s1ToN1Mapped.",
+   "lean_decl": "Creation",
+   "constants": [
+    "primaryAuthentication",
+    "n1ToN1Handover",
+    "s1ToN1Mapped"
+   ]
+  },
+  {
+   "n": 2,
+   "text": "mayCreate(singleReg, amfNoIwWithoutN26, kind) shall return true for primaryAuthentication, true for n1ToN1Handover, and for s1ToN1Mapped shall return the conjunction (singleReg AND amfNoIwWithoutN26).",
+   "lean_decl": "mayCreate",
+   "constants": [
+    "true"
+   ]
+  },
+  {
+   "n": 3,
+   "text": "A Dual record, parameterised by a type E, shall hold two fields: eps, an optional value of type E, and five, a security-context Store.",
+   "lean_decl": "Dual",
+   "constants": []
+  },
+  {
+   "n": 4,
+   "text": "DualProc shall be an enumeration with two values: epsAttach and initialRegistration.",
+   "lean_decl": "DualProc",
+   "constants": [
+    "epsAttach",
+    "initialRegistration"
+   ]
+  },
+  {
+   "n": 5,
+   "text": "Dual.attach(d, e) shall return d with the eps field set to some e; the five field shall be unchanged.",
+   "lean_decl": "Dual.attach",
+   "constants": []
+  },
+  {
+   "n": 6,
+   "text": "Dual.initialReg(d, s) shall return d with the five field replaced by s; the eps field shall be unchanged.",
+   "lean_decl": "Dual.initialReg",
+   "constants": []
+  },
+  {
+   "n": 7,
+   "text": "A Records value shall hold a boolean flag multi and a list recs of security contexts.",
+   "lean_decl": "Records",
+   "constants": []
+  },
+  {
+   "n": 8,
+   "text": "Records.replaceFirst(r, samePlmnAndAccess, previousAssociatedWithOtherAccessGuti, new) shall return r unchanged when r.multi is false.",
+   "lean_decl": "Records.replaceFirst",
+   "constants": []
+  },
+  {
+   "n": 9,
+   "text": "When r.multi is true and (samePlmnAndAccess is true OR previousAssociatedWithOtherAccessGuti is false), replaceFirst shall return r with recs replaced by new followed by all elements of recs except the first (the first element, if any, is dropped and new is prepended; an empty list becomes the one-element list [new]).",
+   "lean_decl": "Records.replaceFirst",
+   "constants": []
+  },
+  {
+   "n": 10,
+   "text": "When r.multi is true and samePlmnAndAccess is false and previousAssociatedWithOtherAccessGuti is true, replaceFirst shall return r with recs replaced by new followed by the first element of recs only (at most one element kept; the rest dropped).",
+   "lean_decl": "Records.replaceFirst",
+   "constants": []
+  },
+  {
+   "n": 11,
+   "text": "markBothInvalid(capableBoth, lastSamePlmn, deregisteredBoth, trigger, a, b) shall return the pair (markInvalid a, markInvalid b) if and only if all four booleans are true; otherwise it shall return (a, b) unchanged. markInvalid sets the valid flag of a stored context to false and leaves its ctx unchanged.",
+   "lean_decl": "markBothInvalid",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "storeBoth(capableBoth, samePlmn, enteredDereg, abortedInitial, a, b, ca, cb, emA, emB) shall return (storeCurrent a ca emA, storeCurrent b cb emB) if and only if capableBoth AND samePlmn AND (enteredDereg OR abortedInitial) are true; otherwise it shall return (a, b) unchanged.",
+   "lean_decl": "storeBoth",
+   "constants": []
+  },
+  {
+   "n": 13,
+   "text": "storeCurrent(s, current, emergencyNull) shall return a stored context holding c with valid=true when current is some c, c has a native ngKSI type and emergencyNull is false; in every other case (no context, mapped context, or emergencyNull true) it shall return s unchanged.",
+   "lean_decl": "storeBoth",
+   "constants": []
+  },
+  {
+   "n": 14,
+   "text": "selectAlg(prefs, supported) shall return the first element of the ordered list prefs (elements are values 0 to 7) for which supported returns true, or none if no element satisfies supported.",
+   "lean_decl": "selectAlg",
+   "constants": []
+  },
+  {
+   "n": 15,
+   "text": "An S1N1Container shall hold: mac (byte string), algs (a pair of integrity algorithm 0-7 and ciphering algorithm 0-7), ncc (a value 0-7), and ksi (a key set identifier made of a type native/mapped and a value 0-6). It shall support decidable equality.",
+   "lean_decl": "S1N1Container",
+   "constants": []
+  },
+  {
+   "n": 16,
+   "text": "amfMapped(kdf, kasme, v, algs) shall return a security context with ngKSI = (type mapped, value v with v in 0-6), key = kdf(kasme), algorithms = some algs, sending counter fresh (next NAS COUNT 0), receiving counter fresh (nothing received, no accepted values), and epsAlgs = none.",
+   "lean_decl": "amfMapped",
+   "constants": [
+    "mapped",
+    "0"
+   ]
+  },
+  {
+   "n": 17,
+   "text": "amfContainer(mac, ncc, c) shall return an S1N1Container with mac as given, algs = the algorithms of c if present and otherwise the null algorithms (integrity 0, ciphering 0), ncc as given, and ksi = the ngKSI of c.",
+   "lean_decl": "amfContainer",
+   "constants": []
+  },
+  {
+   "n": 18,
+   "text": "amfEmergencyMapped(localKamf) shall return a security context with ngKSI = (type mapped, value 0), key = localKamf, algorithms = some null algorithms (integrity 0, ciphering 0), fresh sending counter, fresh receiving counter, and epsAlgs = none.",
+   "lean_decl": "amfEmergencyMapped",
+   "constants": [
+    "mapped",
+    "0"
+   ]
+  },
+  {
+   "n": 19,
+   "text": "ContainerResult shall be either context(c) carrying a security context or invalid.",
+   "lean_decl": "ContainerResult",
+   "constants": []
+  },
+  {
+   "n": 20,
+   "text": "ueMapped(kdf, kasme, localKamf, emergencyPdn, macOk, c) shall first test whether emergencyPdn is true AND c.algs equals the null algorithms (0,0); if so it shall return context(x) where x has ngKSI = (mapped, c.ksi.value), key = localKamf, algorithms = some null algorithms, fresh counters and epsAlgs = none.",
+   "lean_decl": "ueMapped",
+   "constants": [
+    "mapped",
+    "0"
+   ]
+  },
+  {
+   "n": 21,
+   "text": "Otherwise, if macOk is true, ueMapped shall return context(x) where x has ngKSI = (mapped, c.ksi.value), key = kdf(kasme), algorithms = some c.algs, fresh counters and epsAlgs = none. If neither condition holds it shall return invalid. The emergency/null test takes precedence over macOk and does not consult macOk.",
+   "lean_decl": "ueMapped",
+   "constants": [
+    "mapped"
+   ]
+  },
+  {
+   "n": 22,
+   "text": "OtherMode shall be an enumeration with two values: idle and connected.",
+   "lean_decl": "OtherMode",
+   "constants": [
+    "idle",
+    "connected"
+   ]
+  },
+  {
+   "n": 23,
+   "text": "Acc shall be an enumeration with two values: threeGpp and nonThreeGpp.",
+   "lean_decl": "Acc",
+   "constants": [
+    "threeGpp",
+    "nonThreeGpp"
+   ]
+  },
+  {
+   "n": 24,
+   "text": "OtherAction shall be either activateAfterRegistrationAccept, or sendSmc(over, ksi) where over is an Acc and ksi is a key set identifier.",
+   "lean_decl": "OtherAction",
+   "constants": []
+  },
+  {
+   "n": 25,
+   "text": "otherAccess(target, c, mode) shall return activateAfterRegistrationAccept when mode is idle, and sendSmc(target, c.ksi) when mode is connected.",
+   "lean_decl": "otherAccess",
+   "constants": []
+  },
+  {
+   "n": 26,
+   "text": "keepNativeAsNonCurrent(s, m, algs) shall return the result of takeMappedIntoUse on store s with mapped context m and algorithms algs. takeMappedIntoUse sets m with algorithms some algs as the new current context; if the previous current context exists and is native it becomes the non-current context; if the previous current context exists and is mapped it is discarded and the previous non-current context is kept; if there was no current context the previous non-current context is kept.",
+   "lean_decl": "keepNativeAsNonCurrent",
+   "constants": []
+  },
+  {
+   "n": 27,
+   "text": "s1ToN1Failed(singleReg, n26, s) shall return deleteMapped(s) when singleReg AND n26 are both true, otherwise s unchanged. deleteMapped: if a non-current context exists and is native and full (has algorithms) it becomes the current context and the non-current slot is emptied; otherwise the current context is kept only if native (else removed) and the non-current slot is left unchanged.",
+   "lean_decl": "s1ToN1Failed",
+   "constants": []
+  },
+  {
+   "n": 28,
+   "text": "n1ToS1Failed shall ignore its argument and return none (an empty optional value) for any input.",
+   "lean_decl": "n1ToS1Failed",
+   "constants": []
+  },
+  {
+   "n": 29,
+   "text": "amfMappedEps(kdf, c) shall return a triple: (1) kdf(c.kamf, c.tx.next); (2) the largest received NAS COUNT of c.rx if present, otherwise NAS COUNT zero (overflow 0, sqn 0); (3) c.tx.next. The context itself is not modified.",
+   "lean_decl": "amfMappedEps",
+   "constants": []
+  },
+  {
+   "n": 30,
+   "text": "ueMappedEps(kdf, c, dl) shall return none when dl is none. When dl is some d it shall return some of the 4-tuple (kdf(c.kamf, d), c.tx.next, the largest received NAS COUNT of c.rx or NAS COUNT zero if none, c.epsAlgs).",
+   "lean_decl": "ueMappedEps",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "targetAmfDerives(c, newKamf) shall return the context component (second element) of amfIntraN1Container(c, newKamf). amfIntraN1Container: signalled sqn = low 8 bits of c.tx.next; if newKamf is some k the context gets kamf = k and both counters reset to fresh, otherwise it is unchanged; then the sending counter next value is replaced by the successor of the current next value, with a full 24-bit wrap-around to NAS COUNT zero (succWrap), where the successor increments sqn and carries into the 16-bit overflow counter.",
+   "lean_decl": "targetAmfDerives",
+   "constants": []
+  },
+  {
+   "n": 32,
+   "text": "ueIntraN1Checked(countValid, macOk, c, newKamf) shall return (ueIntraN1(c, newKamf), false) when countValid AND macOk are both true, and (c, true) otherwise. ueIntraN1 sets kamf to k and resets both counters to fresh when newKamf is some k, otherwise returns c unchanged. The second component of the result indicates failure.",
+   "lean_decl": "ueIntraN1Checked",
+   "constants": []
+  },
+  {
+   "n": 33,
+   "text": "otherAccessCounts(fresh, c) shall return c with both the sending and receiving counters reset to fresh when fresh is true, and c unchanged otherwise.",
+   "lean_decl": "otherAccessCounts",
+   "constants": []
+  },
+  {
+   "n": 34,
+   "text": "Horizontal shall be an enumeration with two values: kamfDerivationRequired and kamfDerivationNotRequired.",
+   "lean_decl": "Horizontal",
+   "constants": [
+    "kamfDerivationRequired",
+    "kamfDerivationNotRequired"
+   ]
+  },
+  {
+   "n": 35,
+   "text": "otherAccessSmc(c) shall return the pair (c.ksi, kamfDerivationNotRequired) for every c.",
+   "lean_decl": "otherAccessSmc",
+   "constants": []
+  },
+  {
+   "n": 36,
+   "text": "ueHorizontal(kdf, h, c) shall, when h is kamfDerivationRequired, return c with kamf replaced by kdf(c.kamf) and both counters reset to fresh; when h is kamfDerivationNotRequired it shall return c unchanged.",
+   "lean_decl": "ueHorizontal",
+   "constants": []
+  },
+  {
+   "n": 37,
+   "text": "regenerateMapped(st, k) shall return true if and only if k has type mapped AND the ngKSI of the current context of st is not equal to some k (including the case where there is no current context).",
+   "lean_decl": "regenerateMapped",
+   "constants": []
+  },
+  {
+   "n": 38,
+   "text": "ignoreReplayedS1 shall ignore its argument and return none for any input.",
+   "lean_decl": "ignoreReplayedS1",
+   "constants": []
+  },
+  {
+   "n": 39,
+   "text": "setEpsAlgs(singleReg, afterIscConnected, c, received, fromSourceMme) shall return c unchanged when singleReg is false.",
+   "lean_decl": "setEpsAlgs",
+   "constants": []
+  },
+  {
+   "n": 40,
+   "text": "When singleReg is true and received is some a, setEpsAlgs shall return c with epsAlgs = some a (fromSourceMme and afterIscConnected not consulted).",
+   "lean_decl": "setEpsAlgs",
+   "constants": []
+  },
+  {
+   "n": 41,
+   "text": "When singleReg is true, received is none and fromSourceMme is some a, setEpsAlgs shall return c with epsAlgs = some a if afterIscConnected is true, and c unchanged if afterIscConnected is false. When singleReg is true and both received and fromSourceMme are none it shall return c unchanged.",
+   "lean_decl": "setEpsAlgs",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "InitialProtection shall be either plain or integrity(ksi) where ksi is an optional key set identifier.",
+   "lean_decl": "InitialProtection",
+   "constants": []
+  },
+  {
+   "n": 43,
+   "text": "initialMessage(st) shall return integrity(some c.ksi) when st has a current context c that is full (has algorithms); plain when the current context exists but is partial; and plain when there is no current context. The non-current context is not consulted.",
+   "lean_decl": "initialMessage",
+   "constants": []
+  },
+  {
+   "n": 44,
+   "text": "InitialCheck shall be an enumeration with three values: ok, ksiUnknown, macFailed.",
+   "lean_decl": "InitialCheck",
+   "constants": [
+    "ok",
+    "ksiUnknown",
+    "macFailed"
+   ]
+  },
+  {
+   "n": 45,
+   "text": "amfCheckInitial(st, k, macOk) shall look up k in st (lookup checks the non-current context first, then the current context, by ngKSI equality). If not found it shall return ksiUnknown; if found it shall return ok when macOk is true and macFailed when macOk is false.",
+   "lean_decl": "amfCheckInitial",
+   "constants": []
+  },
+  {
+   "n": 46,
+   "text": "Reestablish shall be an enumeration with two values: protectedReply and smc.",
+   "lean_decl": "Reestablish",
+   "constants": [
+    "protectedReply",
+    "smc"
+   ]
+  },
+  {
+   "n": 47,
+   "text": "Secured shall be a record of six fields: choice (Reestablish), integrityProtected, cipheredExceptClause445, usesCurrentContext, nonCurrentTakenIntoUse, newAlgorithms (all booleans except choice).",
+   "lean_decl": "Secured",
+   "constants": []
+  },
+  {
+   "n": 48,
+   "text": "reestablish(check, choice, takeNonCurrent, newAlgs) shall return none unless check equals ok.",
+   "lean_decl": "reestablish",
+   "constants": []
+  },
+  {
+   "n": 49,
+   "text": "When check is ok and choice is protectedReply, reestablish shall return some Secured with choice=protectedReply, integrityProtected=true, cipheredExceptClause445=true, usesCurrentContext=true, nonCurrentTakenIntoUse=false, newAlgorithms=false (takeNonCurrent and newAlgs ignored).",
+   "lean_decl": "reestablish",
+   "constants": []
+  },
+  {
+   "n": 50,
+   "text": "When check is ok and choice is smc, reestablish shall return some Secured with choice=smc, integrityProtected=true, cipheredExceptClause445=true, usesCurrentContext = NOT takeNonCurrent, nonCurrentTakenIntoUse = takeNonCurrent, newAlgorithms = newAlgs.",
+   "lean_decl": "reestablish",
+   "constants": []
+  },
+  {
+   "n": 51,
+   "text": "afterHandover(s) shall return s unchanged (identity function on the store).",
+   "lean_decl": "afterHandover",
+   "constants": []
+  },
+  {
+   "n": 52,
+   "text": "AfterIsc shall be an enumeration with two values: freshMapped and primaryAuthentication.",
+   "lean_decl": "AfterIsc",
+   "constants": [
+    "freshMapped",
+    "primaryAuthentication"
+   ]
+  },
+  {
+   "n": 53,
+   "text": "amfAfterIsc(n26, epsNull, preferMapped) shall return primaryAuthentication when n26 is false or epsNull is true; otherwise it shall return freshMapped when preferMapped is true and primaryAuthentication when preferMapped is false.",
+   "lean_decl": "amfAfterIsc",
+   "constants": []
+  },
+  {
+   "n": 54,
+   "text": "containerIntegrityInput(value) shall return value with its first 4 bytes removed (the byte string unchanged if shorter than 4 gives the empty string).",
+   "lean_decl": "containerIntegrityInput",
+   "constants": [
+    "4"
+   ]
+  },
+  {
+   "n": 55,
+   "text": "InitialSplit shall be a record with fields cleartext (bytes), container (optional bytes), ciot (optional bytes), integrityProtected (boolean).",
+   "lean_decl": "InitialSplit",
+   "constants": []
+  },
+  {
+   "n": 56,
+   "text": "InitialKind shall be an enumeration with four values: registration, deregistration, serviceRequest, controlPlaneServiceRequest.",
+   "lean_decl": "InitialKind",
+   "constants": [
+    "registration",
+    "deregistration",
+    "serviceRequest",
+    "controlPlaneServiceRequest"
+   ]
+  },
+  {
+   "n": 57,
+   "text": "splitInitial(cipher, validCtx, kind, cleartext, whole, nonClear, ciotOnly, hasNonClear) shall, when validCtx is false, return InitialSplit(cleartext, container=none, ciot=none, integrityProtected=false) regardless of kind and other inputs.",
+   "lean_decl": "splitInitial",
+   "constants": []
+  },
+  {
+   "n": 58,
+   "text": "With validCtx true, kind controlPlaneServiceRequest and ciotOnly = some c, splitInitial shall return (cleartext, container=none, ciot=some cipher(c), integrityProtected=true), irrespective of hasNonClear.",
+   "lean_decl": "splitInitial",
+   "constants": []
+  },
+  {
+   "n": 59,
+   "text": "With validCtx true, kind controlPlaneServiceRequest and ciotOnly = none, splitInitial shall return (cleartext, container=some cipher(nonClear), ciot=none, integrityProtected=true) if hasNonClear is true, and (cleartext, none, none, false) if hasNonClear is false.",
+   "lean_decl": "splitInitial",
+   "constants": []
+  },
+  {
+   "n": 60,
+   "text": "With validCtx true and any other kind (registration, deregistration, serviceRequest), splitInitial shall ignore ciotOnly and return (cleartext, container=some cipher(whole), ciot=none, integrityProtected=true) if hasNonClear is true, and (cleartext, none, none, false) if hasNonClear is false.",
+   "lean_decl": "splitInitial",
+   "constants": []
+  },
+  {
+   "n": 61,
+   "text": "amfOpenInitial(decipher, s) shall return the pair (decipher applied to s.container if present, decipher applied to s.ciot if present); each component is none when the corresponding field is none.",
+   "lean_decl": "amfOpenInitial",
+   "constants": []
+  },
+  {
+   "n": 62,
+   "text": "PlmnSelection shall be a record with a Store field and a boolean cleartextOnlyOverNewAccess.",
+   "lean_decl": "PlmnSelection",
+   "constants": []
+  },
+  {
+   "n": 63,
+   "text": "onPlmnSelection(ea0, otherPlmn, registeredOverOtherAccess, s) shall return a PlmnSelection whose store is deleteKsi(s) (the current context removed, non-current kept) when ea0 AND otherPlmn AND NOT registeredOverOtherAccess, else s unchanged; and whose cleartextOnlyOverNewAccess = (ea0 AND otherPlmn), independent of registeredOverOtherAccess.",
+   "lean_decl": "onPlmnSelection",
+   "constants": []
+  },
+  {
+   "n": 64,
+   "text": "startCiphering(established) shall return established (identity on booleans).",
+   "lean_decl": "startCiphering",
+   "constants": []
+  },
+  {
+   "n": 65,
+   "text": "amfCipheringAlg(unciphered, selected) shall return ciphering algorithm 0 when unciphered is true, and selected otherwise.",
+   "lean_decl": "amfCipheringAlg",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 66,
+   "text": "closeToWrap(margin, c) shall return true if and only if 2^24 <= toNat(c) + margin, where toNat(c) = overflow*256 + sqn.",
+   "lean_decl": "closeToWrap",
+   "constants": [
+    "2^24",
+    "256"
+   ]
+  },
+  {
+   "n": 67,
+   "text": "WrapAction shall be an enumeration with three values: useNonCurrent, authenticate, continueCurrent.",
+   "lean_decl": "WrapAction",
+   "constants": [
+    "useNonCurrent",
+    "authenticate",
+    "continueCurrent"
+   ]
+  },
+  {
+   "n": 68,
+   "text": "amfWrapAction(margin, nullIntegrity, st, dl, ul) shall return continueCurrent when neither closeToWrap(margin, dl) nor closeToWrap(margin, ul) holds.",
+   "lean_decl": "amfWrapAction",
+   "constants": []
+  },
+  {
+   "n": 69,
+   "text": "Otherwise (at least one of dl, ul is close to wrap), amfWrapAction shall return continueCurrent when nullIntegrity is true.",
+   "lean_decl": "amfWrapAction",
+   "constants": []
+  },
+  {
+   "n": 70,
+   "text": "Otherwise, if st has a non-current context n, amfWrapAction shall return useNonCurrent if n is native AND full AND NOT closeToWrap(margin, n.tx.next) AND NOT closeToWrap(margin, largest received NAS COUNT of n.rx, or zero if none); else authenticate. If st has no non-current context it shall return authenticate.",
+   "lean_decl": "amfWrapAction",
+   "constants": []
+  },
+  {
+   "n": 71,
+   "text": "ueReleaseOnWrap(nullIntegrity, newKamfEstablished, wrapsAround) shall return wrapsAround AND NOT nullIntegrity AND NOT newKamfEstablished.",
+   "lean_decl": "ueReleaseOnWrap",
+   "constants": []
+  },
+  {
+   "n": 72,
+   "text": "Initial shall be one of four constructors: initialRegistration(emergency: Bool); mobilityRegistration(epsContainerVerified: Bool, onlyNonEmergencyPdu: Bool); deregistration(switchOff: Bool); serviceRequest(onlyNonEmergencyPdu: Bool).",
+   "lean_decl": "Initial",
+   "constants": []
+  },
+  {
+   "n": 73,
+   "text": "Failure shall be an enumeration with seven values: authenticateThenSmc, mappedThenSmc, smcOnly, serviceReject9, ignore, proceed, emergencyProcedure.",
+   "lean_decl": "Failure",
+   "constants": [
+    "authenticateThenSmc",
+    "mappedThenSmc",
+    "smcOnly",
+    "serviceReject9",
+    "ignore",
+    "proceed",
+    "emergencyProcedure",
+    "9"
+   ]
+  },
+  {
+   "n": 74,
+   "text": "For initialRegistration(emergency), onIntegrityFailure shall return emergencyProcedure if emergency is true and authenticateThenSmc if false.",
+   "lean_decl": "onIntegrityFailure",
+   "constants": []
+  },
+  {
+   "n": 75,
+   "text": "For mobilityRegistration(verified, onlyNonEm), onIntegrityFailure shall return mappedThenSmc if verified AND useMapped; otherwise authenticateThenSmc if onlyNonEm is true; otherwise emergencyProcedure.",
+   "lean_decl": "onIntegrityFailure",
+   "constants": []
+  },
+  {
+   "n": 76,
+   "text": "For deregistration(switchOff), onIntegrityFailure shall return authenticateThenSmc if NOT switchOff AND canAuthenticate; otherwise ignore if ignoreDereg is true; otherwise proceed.",
+   "lean_decl": "onIntegrityFailure",
+   "constants": []
+  },
+  {
+   "n": 77,
+   "text": "For serviceRequest(onlyNonEm), onIntegrityFailure shall return serviceReject9 if onlyNonEm is true; otherwise smcOnly if skipAuthEmergency is true; otherwise authenticateThenSmc.",
+   "lean_decl": "onIntegrityFailure",
+   "constants": [
+    "9"
+   ]
+  },
+  {
+   "n": 78,
+   "text": "rinmrForContainer(integrityFailed, cannotDecipher) shall return integrityFailed OR cannotDecipher.",
+   "lean_decl": "rinmrForContainer",
+   "constants": []
+  },
+  {
+   "n": 79,
+   "text": "rinmrSet(f) shall return true for authenticateThenSmc, mappedThenSmc and smcOnly, and false for serviceReject9, ignore, proceed and emergencyProcedure.",
+   "lean_decl": "rinmrSet",
+   "constants": []
+  },
+  {
+   "n": 80,
+   "text": "afterFailedAuthentication(st) shall return st unchanged.",
+   "lean_decl": "afterFailedAuthentication",
+   "constants": []
+  },
+  {
+   "n": 81,
+   "text": "releaseAfterService(isEmergency, sessions) shall return the sub-list of sessions for which isEmergency is true, preserving order; all other sessions are removed.",
+   "lean_decl": "releaseAfterService",
+   "constants": []
+  },
+  {
+   "n": 82,
+   "text": "amfInitialSmc(m, algs) shall first set the sending counter of m to fresh (next NAS COUNT zero) giving c. It shall return a pair: (a) a security mode command with ksi = c.ksi, algs = algs, replayedCaps = empty list, rinmr = false, imeisvRequested = false, epsAlgs = none; and (b) c with algorithms set to some algs. The receiving counter of m is not reset.",
+   "lean_decl": "amfInitialSmc",
+   "constants": []
+  },
+  {
+   "n": 83,
+   "text": "EmergencyCase shall be one of: initialRegistration(emergencyServices: Bool), mobilityUpdate, serviceRequest, afterFailedAuth.",
+   "lean_decl": "EmergencyCase",
+   "constants": []
+  },
+  {
+   "n": 84,
+   "text": "nullAllowed(noValidCtx, hasEmergencyPdu, continuedUsePossible, case) shall return: for initialRegistration(emergency), emergency AND noValidCtx; for mobilityUpdate, hasEmergencyPdu AND noValidCtx; for serviceRequest, hasEmergencyPdu AND noValidCtx; for afterFailedAuth, hasEmergencyPdu AND NOT continuedUsePossible.",
+   "lean_decl": "nullAllowed",
+   "constants": []
+  },
+  {
+   "n": 85,
+   "text": "ueProcessesNull(hasEmergencyPdu, case) shall return: for initialRegistration(emergency), emergency; for mobilityUpdate, serviceRequest and afterFailedAuth, hasEmergencyPdu.",
+   "lean_decl": "ueProcessesNull",
+   "constants": []
+  },
+  {
+   "n": 86,
+   "text": "nullCommandEps(n26, s1Supported, case, c) shall return c with epsAlgs = some null algorithms (0,0) when n26 AND s1Supported AND case is not afterFailedAuth AND c is a local-null command (c.ksi.value equals 0 and c.algs equals the null algorithms); otherwise it shall return c unchanged.",
+   "lean_decl": "nullCommandEps",
+   "constants": []
+  },
+  {
+   "n": 87,
+   "text": "ngksiForUnknown(mappedKsi, emergencyNull) shall return some (type native, value 0) when emergencyNull is true, otherwise mappedKsi.",
+   "lean_decl": "ngksiForUnknown",
+   "constants": [
+    "native",
+    "0"
+   ]
+  },
+  {
+   "n": 88,
+   "text": "needEpsAlgsSmc(n26, s1Supported, disasterRoaming, provided) shall return n26 AND s1Supported AND NOT disasterRoaming AND NOT provided.",
+   "lean_decl": "needEpsAlgsSmc",
+   "constants": []
+  },
+  {
+   "n": 89,
+   "text": "secondSmcNeeded(n26, containerHasRegistrationRequest, s1Supported) shall return n26 AND containerHasRegistrationRequest AND s1Supported.",
+   "lean_decl": "secondSmcNeeded",
+   "constants": []
+  },
+  {
+   "n": 90,
+   "text": "ngksiForNative(nativeCtx) shall return the ngKSI of nativeCtx.",
+   "lean_decl": "ngksiForNative",
+   "constants": []
+  },
+  {
+   "n": 91,
+   "text": "replayedContent(caps, a, k) shall return the triple (caps, a, k) unchanged.",
+   "lean_decl": "replayedContent",
+   "constants": []
+  },
+  {
+   "n": 92,
+   "text": "takeIntoUseOtherAccess(other, c) shall return other with its current context set to some c; the non-current context is unchanged and no algorithm modification is done.",
+   "lean_decl": "takeIntoUseOtherAccess",
+   "constants": []
+  },
+  {
+   "n": 93,
+   "text": "otherAccessContext(c, horizontal) shall return the pair (c.ksi, some kamfDerivationRequired) if horizontal is true, and (c.ksi, none) if horizontal is false.",
+   "lean_decl": "otherAccessContext",
+   "constants": []
+  },
+  {
+   "n": 94,
+   "text": "changeAlgs(c, a) shall return c with algorithms set to some a; all other fields unchanged.",
+   "lean_decl": "changeAlgs",
+   "constants": []
+  },
+  {
+   "n": 95,
+   "text": "requestImeisv(cmd) shall return cmd with imeisvRequested = true; all other fields unchanged.",
+   "lean_decl": "requestImeisv",
+   "constants": []
+  },
+  {
+   "n": 96,
+   "text": "smcEapMessage(afterEapAuth, bringsPartialIntoUse, eapSuccess) shall return some eapSuccess if afterEapAuth AND bringsPartialIntoUse, otherwise none.",
+   "lean_decl": "smcEapMessage",
+   "constants": []
+  },
+  {
+   "n": 97,
+   "text": "aun3Key(rgForAun3, eapSuccessSet, keyHierarchy, msk, kwagf) shall return none unless rgForAun3 AND eapSuccessSet; if both are true it shall return some kwagf when keyHierarchy is true and some msk when keyHierarchy is false.",
+   "lean_decl": "aun3Key",
+   "constants": []
+  },
+  {
+   "n": 98,
+   "text": "Pei shall be one of three constructors: imeisv(bytes), eui64(bytes), mac(bytes, usage: natural number).",
+   "lean_decl": "Pei",
+   "constants": []
+  },
+  {
+   "n": 99,
+   "text": "peiOf(requested, supports3gpp, imeisv, eui64, mac, usage, macCase) shall return none when requested is false.",
+   "lean_decl": "peiOf",
+   "constants": []
+  },
+  {
+   "n": 100,
+   "text": "When requested is true and macCase is true, peiOf shall return some mac(mac, usage), regardless of supports3gpp.",
+   "lean_decl": "peiOf",
+   "constants": []
+  },
+  {
+   "n": 101,
+   "text": "When requested is true and macCase is false, peiOf shall return some imeisv(imeisv) if supports3gpp is true, and some eui64(eui64) if supports3gpp is false.",
+   "lean_decl": "peiOf",
+   "constants": []
+  },
+  {
+   "n": 102,
+   "text": "completeContainerIes(isUplinkDataStatus, ies) shall return the sub-list of ies consisting of the elements for which isUplinkDataStatus is true, preserving order.",
+   "lean_decl": "completeContainerIes",
+   "constants": []
+  },
+  {
+   "n": 103,
+   "text": "Keys shall be a record with kausf (optional bytes), kseaf (optional bytes), sorCounter (natural number), upuCounter (natural number).",
+   "lean_decl": "Keys",
+   "constants": []
+  },
+  {
+   "n": 104,
+   "text": "adoptNewKeys(afterAka, bringsPartialIntoUse, accepted, old, kausf, kseaf) shall return Keys(some kausf, some kseaf, 0, 0) if afterAka AND bringsPartialIntoUse AND accepted are all true, and old unchanged otherwise. When adopted, both the SOR counter and the UPU counter are set to 0.",
+   "lean_decl": "adoptNewKeys",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 105,
+   "text": "NetworkSmcPurpose shall be an enumeration with three values: changeAlgorithms, changeUplinkCount, provideEpsAlgorithms.",
+   "lean_decl": "NetworkSmcPurpose",
+   "constants": [
+    "changeAlgorithms",
+    "changeUplinkCount",
+    "provideEpsAlgorithms"
+   ]
+  },
+  {
+   "n": 106,
+   "text": "Trigger shall be either registration or serviceRequest(taiInList: Bool).",
+   "lean_decl": "Trigger",
+   "constants": []
+  },
+  {
+   "n": 107,
+   "text": "AfterAbort shall be an enumeration with three values: reinitiateRegistration, ueImplementationReruns, registrationProcedure.",
+   "lean_decl": "AfterAbort",
+   "constants": [
+    "reinitiateRegistration",
+    "ueImplementationReruns",
+    "registrationProcedure"
+   ]
+  },
+  {
+   "n": 108,
+   "text": "abortSmc(t) shall return reinitiateRegistration for registration; registrationProcedure for serviceRequest(false); ueImplementationReruns for serviceRequest(true).",
+   "lean_decl": "abortSmc",
+   "constants": []
+  },
+  {
+   "n": 109,
+   "text": "FallbackOutcome shall be a record of five fields: stopTimer (natural number), releaseN1, newState, selectEutra, disableN1 (booleans).",
+   "lean_decl": "FallbackOutcome",
+   "constants": []
+  },
+  {
+   "n": 110,
+   "text": "emergencyFallback(timer, changedToS1, singleReg) shall return FallbackOutcome with stopTimer = timer, releaseN1 = true, newState = true, selectEutra = true, disableN1 = (changedToS1 AND singleReg).",
+   "lean_decl": "emergencyFallback",
+   "constants": []
+  },
+  {
+   "n": 111,
+   "text": "Progress shall be a record of two booleans, first and second.",
+   "lean_decl": "Progress",
+   "constants": []
+  },
+  {
+   "n": 112,
+   "text": "progressBoth shall be the Progress value with first = true and second = true.",
+   "lean_decl": "progressBoth",
+   "constants": []
+  },
+  {
+   "n": 113,
+   "text": "The module shall leave unconstrained: the key derivation functions (kdf), ciphering and deciphering functions, and the MAC check outcomes are caller-supplied parameters; the values of all boolean condition inputs are supplied by the caller; the module defines no timers and no byte-level encodings. No function in the module is nondeterministic; all are total pure functions.",
+   "lean_decl": "(module)",
+   "constants": []
+  }
+ ]
+}

@@ -1,0 +1,146 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "SecurityGaps",
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-4.4.2.5-010",
+    "REQ-24501-4.4.6-009"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.2.5.md",
+    "text": "the UE shall transmit the initial NAS message integrity protected with the current 5G NAS security context"
+   },
+   "translation_ref": {
+    "n": 59,
+    "text": "With validCtx true, kind controlPlaneServiceRequest and ciotOnly = none, splitInitial shall return (cleartext, container=some cipher(nonClear), ciot=none, integrityProtected=true) if hasNonClear is true, and (cleartext, none, none, false) if hasNonClear is false. (same shape in statement 60)"
+   },
+   "explanation": "When the UE has a valid current context and no non-cleartext IEs, clause 4.4.6 b)3/b)4 sends the message without the NAS message container, but 4.4.2.5 still requires the initial NAS message to be integrity protected with the current context. The translation yields integrityProtected=false in that case (statements 59, 60), and also in no way says that a CIoT-only message is protected by the same rule. Statement 43 (initialMessage) does return integrity(ksi) for the same situation, so the module is internally inconsistent.",
+   "severity_rationale": "A model that sends an unprotected initial message when a valid context exists and there is nothing to hide violates a shall of 4.4.2.5; the field may only mean 'security header set because of the container' (4.4.6 sentence on NAS message container), in which case it is a naming issue."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.4.2.2-023"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.4.2.2.md",
+    "text": "The AMF shall include the replayed security capabilities of the UE"
+   },
+   "translation_ref": {
+    "n": 82,
+    "text": "amfInitialSmc(m, algs) ... shall return ... a security mode command with ksi = c.ksi, algs = algs, replayedCaps = empty list, rinmr = false, imeisvRequested = false, epsAlgs = none."
+   },
+   "explanation": "The only SECURITY MODE COMMAND constructor builds the message with an empty replayedCaps list. Statement 91 (replayedContent) is the identity on (caps, a, k) and no function takes the UE security capabilities as input and places them into the command. The AMF obligation to include the replayed UE capabilities (and E-UTRAN capabilities if the UE sent them) is therefore not implemented, unless the caller overwrites the field.",
+   "severity_rationale": "A conforming SMC must carry the replayed capabilities (bidding-down protection); an implementation built from this constructor would emit an empty list. Confidence is low because the caller may fill the record afterwards."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-4.4.3.5-003"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.3.5.md",
+    "text": "the node (AMF or UE) in need of sending a NAS message shall instead release the NAS signalling connection."
+   },
+   "translation_ref": {
+    "n": 71,
+    "text": "ueReleaseOnWrap(nullIntegrity, newKamfEstablished, wrapsAround) shall return wrapsAround AND NOT nullIntegrity AND NOT newKamfEstablished."
+   },
+   "explanation": "Only the UE side has a release decision. For the AMF, amfWrapAction (statements 67-70) can return useNonCurrent, authenticate or continueCurrent but never a release; there is no AMF counterpart of ueReleaseOnWrap. The sentence applies to both nodes.",
+   "severity_rationale": "AMF-side release when no new KAMF was established before wrap is a shall; omission leaves the AMF case unmodelled, though the AMF could be handled by a symmetric call of the UE function."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-4.4.3.5-003"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.3.5.md",
+    "text": "Prior to sending the next uplink NAS message, the UE shall delete the ngKSI indicating the current 5G NAS security context."
+   },
+   "translation_ref": {
+    "n": 71,
+    "text": "ueReleaseOnWrap ... shall return wrapsAround AND NOT nullIntegrity AND NOT newKamfEstablished."
+   },
+   "explanation": "The translation has no statement that the UE deletes the ngKSI of the current context before the next uplink message after the release decision (the release boolean is the only output).",
+   "severity_rationale": "Context deletion may be done by the store module on the release action; only a linkage gap."
+  },
+  {
+   "id": "F5",
+   "category": "wrong order",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-4.4.2.2-007",
+    "REQ-24501-4.4.2.2-008"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.2.2.md",
+    "text": "The UE shall then verify the received NAS MAC."
+   },
+   "translation_ref": {
+    "n": 21,
+    "text": "The emergency/null test takes precedence over macOk and does not consult macOk."
+   },
+   "explanation": "Clause 4.4.2.2 states unconditionally that the UE verifies the received NAS MAC and discards the container if verification fails. The translation returns a context for the emergency/null-algorithm case without ever consulting the MAC result. The spec text for the emergency case (second paragraph) does not exempt it from the MAC check, though a null integrity algorithm could make the check trivial.",
+   "severity_rationale": "Edge case limited to emergency PDN with null algorithms; spec is arguably ambiguous."
+  },
+  {
+   "id": "F6",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-4.4.2.2-022"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.2.2.md",
+    "text": "shall delete the new mapped 5G NAS security context."
+   },
+   "translation_ref": {
+    "n": 27,
+    "text": "deleteMapped: if a non-current context exists and is native and full (has algorithms) it becomes the current context and the non-current slot is emptied; otherwise the current context is kept only if native (else removed) and the non-current slot is left unchanged."
+   },
+   "explanation": "The failure clause only requires deleting the new mapped context. Promotion of the non-current native context to current on failure is not stated in 4.4.2.2 (clause 4.4.2.1.1 g), h) and i) state promotion for other events, not for a failed S1 to N1 change).",
+   "severity_rationale": "Plausible consequence of the context-store rules; low risk."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-4.4.2.4-003"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/4.4.2.4.md",
+    "text": "The AMF shall select the NAS algorithms identifiers to be used in the target MME"
+   },
+   "translation_ref": {
+    "n": 29,
+    "text": "amfMappedEps(kdf, c) shall return a triple: (1) kdf(c.kamf, c.tx.next); (2) the largest received NAS COUNT of c.rx ...; (3) c.tx.next."
+   },
+   "explanation": "amfMappedEps returns only the key and counts; no statement selects EPS NAS algorithm identifiers for the target MME. Generic selectAlg (statement 14) exists but nothing ties it to this step.",
+   "severity_rationale": "Selection may be done by the caller with selectAlg; documented as linkage gap."
+  }
+ ],
+ "summary": {
+  "requirements": 170,
+  "faithful": 162,
+  "findings": 7
+ }
+}

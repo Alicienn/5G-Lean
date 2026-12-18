@@ -4135,6 +4135,542 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: Count it as a retransmission.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Nssaa.retransmit`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0229: Order of the substate items after PLMN-SEARCH
+
+- **TS / clause**: TS 24.501, clause 5.2.2.2.1
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The items a to g that select the 5GMM-DEREGISTERED substate after the PLMN-SEARCH of a power-on have no stated precedence, and the clause does not say which substate applies when a suitable cell is found in a forbidden area or network.
+- **Interpretation chosen**: The first match in this order: no cell selected (NO-CELL-AVAILABLE), eCall only (ECALL-INACTIVE), no SUPI (NO-SUPI), manual selection without a cell (NO-CELL-AVAILABLE), limited cell (LIMITED-SERVICE), suitable allowed cell (NORMAL-SERVICE). A suitable but forbidden cell, and every case not listed, gives LIMITED-SERVICE, which makes the function total.
+- **Alternatives**: Another order of the items, for example eCall only before the missing cell.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Behaviour.afterPlmnSearchSubstate`, `FiveGLean.TS24501.MM.Behaviour.powerOnSubstate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0230: Order of the substate items when returning to 5GMM-DEREGISTERED
+
+- **TS / clause**: TS 24.501, clause 5.2.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The items that select the substate on return to 5GMM-DEREGISTERED (initial registration to be performed, PLMN reselection, eCall only, limited cell) are not ordered. The clause only says that a PLMN-SEARCH is not required for the eCall case.
+- **Interpretation chosen**: The first match in this order: no cell found, no SUPI, initial registration required (ATTEMPTING-REGISTRATION), PLMN reselection (PLMN-SEARCH), eCall only with T3444 and T3445 idle (ECALL-INACTIVE), limited cell (LIMITED-SERVICE), suitable allowed cell (NORMAL-SERVICE). ECALL-INACTIVE is tested before LIMITED-SERVICE and NORMAL-SERVICE, as in the selection after PLMN-SEARCH; LIMITED-SERVICE is the completion when nothing matches.
+- **Alternatives**: ECALL-INACTIVE after LIMITED-SERVICE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Behaviour.returnSubstate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0231: Substate after the entry to 5GMM-DEREGISTERED on an inter-system change
+
+- **TS / clause**: TS 24.501, clause 5.1.4.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: On an inter-system change from N1 mode to S1 mode and on the handover attach the UE enters 5GMM-DEREGISTERED; the sentence does not give the substate.
+- **Interpretation chosen**: The substate is a parameter `deregSub` of `iscN1ToS1` and `iscS1ToN1Idle`; no substate is invented in the model.
+- **Alternatives**: NORMAL-SERVICE, or the substate of the return rules of clause 5.2.2.4.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Behaviour.iscN1ToS1`, `FiveGLean.TS24501.MM.Behaviour.iscN1ToS1Idle`, `FiveGLean.TS24501.MM.Behaviour.iscS1ToN1Idle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0232: Truncated item for the de-registration on switch off in 5GMM-REGISTERED.NORMAL-SERVICE
+
+- **TS / clause**: TS 24.501, clause 5.2.3.2.3
+- **Version**: 19.8.0
+- **Kind**: spec error
+- **Issue**: Item n of the list of the UE behaviour in 5GMM-REGISTERED.NORMAL-SERVICE (de-registration because of switch off) is truncated in the specification text, so its conditions are unknown.
+- **Interpretation chosen**: The de-registration signalling is offered with the switch-off flag set (`Act.deregistrationSignalling true`) without extra conditions.
+- **Alternatives**: Restrict the option to the situations of the other items of the list.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Behaviour.Act.deregistrationSignalling`, `FiveGLean.TS24501.MM.Behaviour.regNormalService`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0233: Normal de-registration only if the current TAI is in the TAI list
+
+- **TS / clause**: TS 24.501, clause 5.2.3.2.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The sentence says that the UE performs the normal de-registration only if the current TAI is part of the TAI list. It does not say whether this restricts the other de-registration types.
+- **Interpretation chosen**: The restriction applies only to the normal de-registration, which is offered only when the TAI is in the list; the other types are not restricted.
+- **Alternatives**: The restriction applies to every de-registration type.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Behaviour.regAttempting3gpp`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0234: Local de-registration and initial registration after PLMN-SEARCH in 5GMM-REGISTERED
+
+- **TS / clause**: TS 24.501, clause 5.2.3.2.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The text says that the UE "may" perform a de-registration locally and "shall" initiate an initial registration. It does not say whether the local de-registration is a precondition of the registration.
+- **Interpretation chosen**: The local de-registration is an optional action and the initial registration is mandatory in the same branch (`Act.localDeregistration` as `may`, the registration as `shall`). The option with a limited-service cell (local de-registration and emergency registration) is offered after a new network was selected.
+- **Alternatives**: The registration is mandatory only after the local de-registration.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Behaviour.regPlmnSearch`, `FiveGLean.TS24501.MM.Behaviour.Act.localDeregistration`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0235: Which cases of clause 5.3.1.3 start T3540 when a message matches several
+
+- **TS / clause**: TS 24.501, clause 5.3.1.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The sentence "shall start the timer T3540 for a UE in 3GPP access if" lists cases. One message can match several cases (for instance a SERVICE ACCEPT matches f, i, m and n), and the actions on expiry depend on the case.
+- **Interpretation chosen**: `startsT3540All` returns every matching case and the machine keeps the others in `St.others3540`; `startsT3540` is the first match in the order of the clause. The reaction of the first case runs; the others are merged by `runReactionAll`.
+- **Alternatives**: Only the first matching case is considered.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Conn.startsT3540All`, `FiveGLean.TS24501.MM.Conn.startsT3540`, `FiveGLean.TS24501.MM.Conn.Case.onExpiry`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0236: No allowed PDU session and no re-establishment in case b of clause 5.3.1.3
+
+- **TS / clause**: TS 24.501, clause 5.3.1.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Item 4 of case b has the UE start T3540 when it included the Allowed PDU session status IE "indicating there is no PDU session" but the accept does not indicate re-established user-plane resources. The sentence mixes the IE with the re-establishment indication and applies to a registration and to a service accept.
+- **Interpretation chosen**: The condition holds when no allowed PDU session was indicated or the accept re-establishes none (`!allowedPsiIncluded || !acceptReestablishes`); the same flags serve the REGISTRATION ACCEPT (case b) and the SERVICE ACCEPT (case f).
+- **Alternatives**: Both conditions must hold.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Conn.caseB`, `FiveGLean.TS24501.MM.Conn.caseF`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0237: Actions on expiry of T3540 for the cases listed together
+
+- **TS / clause**: TS 24.501, clause 5.3.1.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The sentence on expiry of T3540 names a group of cases (a, a1, b and others) and then separate groups for the registration actions. Which cases release locally and which also register is partly implicit.
+- **Interpretation chosen**: The listed cases release the NAS signalling connection locally; cases c and d also initiate a registration, case e a new registration and case l an initial registration.
+- **Alternatives**: A uniform release for all cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Conn.Case.onExpiry`, `FiveGLean.TS24501.MM.Conn.ExpiryAct`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0238: Meaning of a pending NAS procedure in clause 5.3.1
+
+- **TS / clause**: TS 24.501, clause 5.3.1.2, 5.3.1.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The text refers to "no pending NAS procedure" and to a "pending NAS procedure other than registration, service request, de-registration" without defining the term.
+- **Interpretation chosen**: A registration, service request or de-registration is a pending procedure of its own kind (`PendProc`); every other NAS procedure is `PendProc.otherNas`, which is what the second rule tests.
+- **Alternatives**: Any NAS message waiting for transmission counts.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Conn.PendProc`, `FiveGLean.TS24501.MM.Conn.fallbackAct`, `FiveGLean.TS24501.MM.Conn.inactiveResumeFailed`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0239: Value of the MAC address usage restriction indication of an AUN3 device
+
+- **TS / clause**: TS 24.501, clause 5.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The PEI of a 5G-RG for AUN3 devices carries the MAC address together with the MAC address usage restriction indication, but the clause does not give the value of the indication.
+- **Interpretation chosen**: The value is the field `PeiCtx.aun3Restriction`, default "no restrictions"; the PEI always carries an indication.
+- **Alternatives**: "MAC address not usable".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.General.PeiCtx.aun3Restriction`, `FiveGLean.TS24501.MM.General.pei`, `FiveGLean.TS24501.MM.General.includesMacPei`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0240: Which T3512 value the AMF takes into account for MICO
+
+- **TS / clause**: TS 24.501, clause 5.3.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The AMF "shall take the UE requested T3512 value into consideration" when MICO and an active time are accepted. The text does not say whether the value is adopted or only considered.
+- **Interpretation chosen**: The condition is that the UE requested an active time and MICO is accepted; adoption of the requested value is the parameter `adopt` (default true) of `amfT3512`.
+- **Alternatives**: The AMF always uses its own value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.General.amfT3512`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0241: MICO disabled by the establishment of an emergency PDU session
+
+- **TS / clause**: TS 24.501, clause 5.3.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "When an emergency PDU session is successfully established and the MICO mode is disabled, the UE shall stop timer T3512." The sentence can mean that the establishment disables MICO, or that MICO is disabled at that time.
+- **Interpretation chosen**: The first reading: T3512 is stopped when MICO was enabled and the emergency PDU session resets it. A later REGISTRATION ACCEPT applies as received.
+- **Alternatives**: Stop T3512 whenever MICO is disabled at the establishment.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.General.ueHandle`, `FiveGLean.TS24501.MM.General.amfHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0242: Registration attempt that the UE ignores after an emergency PDU session in MICO mode
+
+- **TS / clause**: TS 24.501, clause 5.3.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The UE "behaves as if no" MICO indication was given "in the last registration attempt". It is not said whether later registrations are also affected.
+- **Interpretation chosen**: Only the attempt before the emergency PDU session is treated as if the indication was not given; later registrations are unaffected.
+- **Alternatives**: All registrations while the emergency PDU session exists.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.General.ueHandle`, `FiveGLean.TS24501.MM.General.amfHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0243: Substate after the local de-registration of an emergency registered UE
+
+- **TS / clause**: TS 24.501, clause 5.3.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The clause requires a local de-registration of a UE registered for emergency services in some cases and says that the UE re-registers to regain normal service. It does not give the substate entered.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.LIMITED-SERVICE.
+- **Alternatives**: NORMAL-SERVICE or ATTEMPTING-REGISTRATION.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.General.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0244: Mobile reachable timer at connection release in MICO mode
+
+- **TS / clause**: TS 24.501, clause 5.3.7
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The mobile reachable timer is reset and started when the AMF releases the NAS signalling connection, with no exception for MICO, but the clause starts the implicit de-registration timer directly for a UE in MICO mode.
+- **Interpretation chosen**: `AmfCfg.mobileReachableWithMico` (default false) starts the mobile reachable timer also in MICO mode; by default MICO follows the implicit de-registration rule.
+- **Alternatives**: Always start the mobile reachable timer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.General.AmfCfg.mobileReachableWithMico`, `FiveGLean.TS24501.MM.General.amfHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0245: Registration area outside the area of the service area restrictions
+
+- **TS / clause**: TS 24.501, clause 5.3.5.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The rules of the allowed and non-allowed areas apply "while the UE is camped on a cell which is in the registration area". The clause gives no rule for a TAI outside the registration area.
+- **Interpretation chosen**: `substate` returns `none` (the 5GMM substate is unchanged) outside the registration area.
+- **Alternatives**: NORMAL-SERVICE outside the registration area.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.ServiceArea.substate`, `FiveGLean.TS24501.MM.ServiceArea.applyState`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0246: High priority access in the non-allowed area, connected mode
+
+- **TS / clause**: TS 24.501, clause 5.3.5.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The exception "for emergency services or for high priority access" appears in the rule for a service request with uplink data in the non-allowed list, connected mode, although the section covers other cases as well.
+- **Interpretation chosen**: `permitSrUplink` allows high priority access only for the non-allowed list in connected mode.
+- **Alternatives**: The exception applies to every service request in a service area restriction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.ServiceArea.permitSrUplink`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0247: CONFIGURATION UPDATE COMMAND without the service area list
+
+- **TS / clause**: TS 24.501, clause 5.3.5.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text deletes or replaces the stored restrictions when the REGISTRATION ACCEPT lacks the service area list. It does not say what a CONFIGURATION UPDATE COMMAND without the IE does.
+- **Interpretation chosen**: The stored restrictions are kept.
+- **Alternatives**: The restrictions are deleted.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.ServiceArea.onConfigurationUpdate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0248: Retention of the emergency number lists when the network changes
+
+- **TS / clause**: TS 24.501, clause 5.3.12
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Items 009 to 012 keep the local list unless the UE registered in a different country and keep the extended list when no new list is received and the PLMN has not changed. They do not say what happens to the extended list when the network changed.
+- **Interpretation chosen**: The local list is deleted when the MCC of the registered network differs from the MCC of the sender. For the extended list the indication of the stored list decides: only-PLMN deletes it, country keeps it unless the country changed (`extKeep`).
+- **Alternatives**: The extended list is always deleted when the PLMN changed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Misc.localOn3gpp`, `FiveGLean.TS24501.MM.Misc.extKeep`, `FiveGLean.TS24501.MM.Misc.extOn3gpp`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0249: Source of the stored emergency number lists on a reception over non-3GPP access
+
+- **TS / clause**: TS 24.501, clause 5.3.12A.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The stored local list is replaced "if the previously stored local emergency numbers list was also received via non-3GPP access" or the extended list was. The sentence can be read per list or for both lists together.
+- **Interpretation chosen**: Each list is replaced on the source flag of that list.
+- **Alternatives**: Either flag permits the replacement of either list.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Misc.onAcceptNon3gpp`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0250: Which forbidden list a reject cause updates
+
+- **TS / clause**: TS 24.501, clause 5.3.13
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The causes #12, #13, #15 and #62 add the TAI to a forbidden list. The text does not say which list the cause #62 updates and does not say how a TAI already in the list is handled.
+- **Interpretation chosen**: #12 updates the regional-provision list, #13, #15 and #62 the roaming list; a TAI already present moves to the newest position (no duplicates).
+- **Alternatives**: Cause #62 updates the regional-provision list.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Misc.causeList`, `FiveGLean.TS24501.MM.Misc.onCause`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0251: Which forbidden lists a subscriber entry update erases
+
+- **TS / clause**: TS 24.501, clause 5.3.13
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: On an update of an entry of the subscriber data the lists "associated with" the entry are erased. The association of the lists with the entries is not described.
+- **Interpretation chosen**: The erasure carries the SNPN identity and an optional entry; it erases the lists of that SNPN (all entries when no entry is given) for both accesses. Other events erase all lists.
+- **Alternatives**: Erase only the lists of the updated entry.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Misc.forbErase`, `FiveGLean.TS24501.MM.Misc.ForbErase.subscriberEntryUpdated`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0252: Behaviour of a UE that has not indicated support for CIoT after a reject without integrity protection
+
+- **TS / clause**: TS 24.501, clause 5.3.20.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The rule for the causes without integrity protection refers to a "UE that has indicated support for CIoT"; the clause gives no behaviour for a UE that has not.
+- **Interpretation chosen**: The UE proceeds as in clauses 5.5.1 and 5.6.1 (`Act.proceed`) and nothing else is done.
+- **Alternatives**: The UE handles the cause as a CIoT UE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unprot.cause367Ntg`, `FiveGLean.TS24501.MM.Gen2.Unprot.Act.proceed`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0253: Registration attempt over another access point or another access
+
+- **TS / clause**: TS 24.501, clause 5.3.20.2, 5.3.20.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The UE "may either perform registration attempt over" another access point "or" over 3GPP access. It is not said whether the two options exclude each other.
+- **Interpretation chosen**: They exclude each other; `Config.preferAp` chooses which one (`mayTryApOrOther`).
+- **Alternatives**: Both attempts may be made.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unprot.mayTryApOrOther`, `FiveGLean.TS24501.MM.Gen2.Unprot.Config.preferAp`, `FiveGLean.TS24501.MM.Gen2.Unprot.cause367Ntg`, `FiveGLean.TS24501.MM.Gen2.Unprot.cause11Home`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0254: Counter of the PLMN with disaster condition
+
+- **TS / clause**: TS 24.501, clause 5.3.20.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: A counter is kept "for the UE determined PLMN with disaster condition". The determined PLMN and the PLMN that sent the reject can differ.
+- **Interpretation chosen**: The counter is keyed by the PLMN that sent the reject (`Facts.net`) in the single list `Ctx.disCnt`; the determined PLMN is not a separate key.
+- **Alternatives**: A counter per determined PLMN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unprot.Ctx.disCnt`, `FiveGLean.TS24501.MM.Gen2.Unprot.cause80`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0255: Selected entry of the subscriber data and forbidden TAI lists of an SNPN
+
+- **TS / clause**: TS 24.501, clause 5.3.20.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The counters and lists are kept for the "selected entry of the list of subscriber data" or the "selected PLMN subscription"; the model holds one selected entry.
+- **Interpretation chosen**: One selected entry (`UeMm.entryValid*`, counters `snpnThreeGpp` and `snpnNonThreeGpp`); the forbidden TAI list is keyed by the network identity and the TAI.
+- **Alternatives**: A list of forbidden TAIs per entry.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unprot.SnpnForbidden`, `FiveGLean.TS24501.MM.Gen2.Unprot.handleSnpn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0256: Range of T3247 for the SNPN
+
+- **TS / clause**: TS 24.501, clause 5.3.20.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The value of T3247 is a random value in a range given from the start of an unavailability period and for 30 minutes after, with two alternatives for the limit.
+- **Interpretation chosen**: The range ends at the start plus the smaller of the limit and the length of the period (`snpnT3247`).
+- **Alternatives**: The range always ends 30 minutes after the start.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unprot.snpnT3247`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0257: Control plane only indication and cases not covered by the lists
+
+- **TS / clause**: TS 24.501, clause 5.3.21
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The AMF decides the control plane only indication "based on local policies" when items a), b) and c) apply. The clause does not say what the AMF does when none applies.
+- **Interpretation chosen**: `cpOnly` is true for the NEF unstructured case and for NB-N1 mode when a side lacks N3 data transfer, and follows the `policy` parameter for the remaining cases of items a) to c); in every other case (a side lacks control plane or N3 data support, outside NB-N1 mode) it returns false.
+- **Alternatives**: The indication is set from the local policy alone.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Ciot.cpOnly`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0258: Multiple paging occasions during the active time
+
+- **TS / clause**: TS 24.501, clause 5.3.22
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The MICO mode with extended idle mode DRX is allowed when the active time covers "multiple paging occasions". The number is not given.
+- **Interpretation chosen**: At least two paging cycles fit in the active time (`2 * cycle <= active`).
+- **Alternatives**: A single paging cycle.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Ciot.edrxAllowsPaging`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0259: Registrations that count as the last registration for the paging assistance IEs
+
+- **TS / clause**: TS 24.501, clause 5.3.24, 5.3.25, 5.3.27
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The UE includes the capability or the assistance IE when it did so in the "last registration procedure". Clause 5.3.24 does not restrict the type; clauses 5.3.25 and 5.3.27 name initial registration or mobility registration update.
+- **Interpretation chosen**: Any registration counts for WUS; only initial and mobility registration update count for PEIPS and LP-WUSPS (a periodic update does not).
+- **Alternatives**: Any registration counts for all three.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Assist.counts`, `FiveGLean.TS24501.MM.Gen2.Assist.ueOnRegistration`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0260: Mobile reachable timer value with an unavailability period
+
+- **TS / clause**: TS 24.501, clause 5.3.26
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The AMF sets the mobile reachable timer "based on" the unavailability duration and start; the formula is not given.
+- **Interpretation chosen**: The maximum of the usual value and the remaining time until the end of the period plus one (`mobileReachable`), which satisfies NOTE 3; this is one admissible choice.
+- **Alternatives**: Exactly the remaining period plus the usual value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unavail.mobileReachable`, `FiveGLean.TS24501.MM.Gen2.Unavail.amfTimers`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0261: Start time of the unavailability period that the AMF uses
+
+- **TS / clause**: TS 24.501, clause 5.3.26
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: When the UE gave no start of the period, the AMF "shall consider" the start the time at which it received the REGISTRATION REQUEST. The text does not say whether this applies when the AMF has its own start.
+- **Interpretation chosen**: When the UE gave no start, the reception time is used; if the UE gave a start and the AMF considers it, the UE start is used; otherwise the AMF's own start, else the reception time.
+- **Alternatives**: The AMF's own start wins over the reception time.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gen2.Unavail.amfStart`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0262: Interworking without N26 and the mapped context
+
+- **TS / clause**: TS 24.501, clause 4.4.2.1.1
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "The AMF not supporting interworking without N26 and the UE operating in single-registration mode may derive a mapped 5G NAS security context." It is not clear which AMF the condition describes.
+- **Interpretation chosen**: The AMF that does not support interworking without N26, that is the AMF for which N26 is used, as the flag of `mayCreate`.
+- **Alternatives**: An AMF that supports interworking without N26.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.mayCreate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0263: Meaning of close to wrap around of the NAS COUNT
+
+- **TS / clause**: TS 24.501, clause 4.4.3.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The AMF and the UE act when the NAS COUNT is "close to wrap around (close to 2^24)". The distance is not given.
+- **Interpretation chosen**: The distance is the parameter `margin` of `closeToWrap`; both the uplink and downlink counts are tested (`amfWrapAction`).
+- **Alternatives**: A fixed distance.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.closeToWrap`, `FiveGLean.TS24501.Security.Gaps.amfWrapAction`, `FiveGLean.TS24501.Security.Gaps.ueReleaseOnWrap`, `FiveGLean.TS24501.Security.Gaps.amfReleaseOnWrap`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0264: Octet numbering of the integrity input of the intra N1 mode container
+
+- **TS / clause**: TS 24.501, clause 4.4.3.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The integrity input starts "from octet 7" of the container. The octet numbers can refer to the figure of the IE (the IEI is octet 1) or to the value part.
+- **Interpretation chosen**: The numbering of the IE figure: the MAC is octets 3 to 6 and the input starts at octet 7, so the IEI, the length and the MAC are left out (`containerIntegrityInput`).
+- **Alternatives**: Octets counted from the value part.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.containerIntegrityInput`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0265: Access over which a security mode command is sent for the other access
+
+- **TS / clause**: TS 24.501, clause 4.4.2.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The security mode command for the context of the other access is sent "over one access"; the sentence does not fix which one.
+- **Interpretation chosen**: The access is the parameter `target` of `otherAccess` (the access where the context is activated).
+- **Alternatives**: Always the access of the registration.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.otherAccess`, `FiveGLean.TS24501.Security.Gaps.OtherAction.sendSmc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0266: NAS COUNT values of the current context given to the mapped EPS context
+
+- **TS / clause**: TS 24.501, clause 4.4.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The uplink and downlink NAS COUNT of the current 5G NAS security context are used for the mapped EPS context. The text does not say which values of the AMF and the UE are meant.
+- **Interpretation chosen**: AMF: uplink is the largest received count, downlink the next sending count. UE: the mirror (uplink is the next sending count, downlink the largest received count). K'_ASME is derived with the count estimated from the container.
+- **Alternatives**: The count of the last message in each direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.amfMappedEps`, `FiveGLean.TS24501.Security.Gaps.ueMappedEps`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0267: Truncated items of the replayed NAS message rule (RINMR)
+
+- **TS / clause**: TS 24.501, clause 5.4.2.2
+- **Version**: 19.8.0
+- **Kind**: spec error
+- **Issue**: Items 029 to 031 of the list that sets the RINMR bit are truncated in the specification text.
+- **Interpretation chosen**: The bit is set for the failure outcomes of clause 4.4.4.3 after which a security mode control procedure follows: integrity failure or deciphering failure of the container (`rinmrForContainer`) and the other cases of `rinmrSet`.
+- **Alternatives**: The bit is set for every integrity failure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.rinmrForContainer`, `FiveGLean.TS24501.Security.Gaps.rinmrSet`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0268: Initial NAS message with a valid current context and no NAS message container
+
+- **TS / clause**: TS 24.501, clause 4.4.2.5, 4.4.6
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: Clause 4.4.6 sends the initial NAS message without a NAS message container when there are no non-cleartext IEs to protect, but clause 4.4.2.5 requires the initial NAS message to be integrity protected with the current context whenever the UE has a valid one.
+- **Interpretation chosen**: Read literally: a UE with a valid current context always sends the initial NAS message integrity protected, with or without the container and also for CIoT data (`splitInitial` gives `integrityProtected = true` whenever `validCtx`).
+- **Alternatives**: Without non-cleartext IEs the message is sent in plain text, as the sentences of 4.4.6 b) 3 and 4 alone suggest.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.Security.Gaps.splitInitial`, `FiveGLean.TS24501.Security.Gaps.amfCheckInitial`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0269: Counters reset by an EPS procedure completed in single-registration mode
+
+- **TS / clause**: TS 24.501, clause 5.5.1.1
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The list of the events that reset the registration attempt counter and the lower layer counter merges the completion of an EPS procedure in single-registration mode with the reset of the counter for 3GPP access.
+- **Interpretation chosen**: The EPS event resets both counters for 3GPP access only.
+- **Alternatives**: The EPS event resets only the registration attempt counter, or both counters for both accesses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gaps.resetsLowerLayer`, `FiveGLean.TS24501.MM.Gaps.resetsRegAttempts`, `FiveGLean.TS24501.MM.Gaps.RegCounters.apply`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-6301: PDU session of a Setup Request in which no QoS flow is established
 - **TS / clause**: TS 38.413, clauses 8.2.1.2 and 8.2.1.4 (REQ-38413-8.2.1.4-004, REQ-38413-8.2.1.2-063, REQ-38413-8.2.1.2-065); ASN.1 `PDUSessionResourceSetupResponseTransfer`, `QosFlowPerTNLInformation`
 - **Version**: Release 19 version from specs/specs.lock
