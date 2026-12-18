@@ -1,0 +1,248 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "UpdCore",
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-069"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "if the value of T3502 as indicated by the network is zero, the UE shall perform the actions defined for the expiry of the timer T3502."
+   },
+   "translation_ref": {
+    "n": 26,
+    "text": "In fail with n >= 5 and v = 0: the machine shall immediately perform send on the updated UeMm with procedure state r1 having attempts := 0"
+   },
+   "explanation": "The zero-value branch re-sends the request unconditionally, while the actual T3502 expiry handling (statement 58) re-sends only if restartAllowed (stillRequired and mayStart, i.e. T3346/T3447/T3448 and barring rules). The two paths that RAW equates behave differently, so a request can be sent while T3346 is running. Also v is taken from the MaxRetryTimer override (statement 41), not only from the network-indicated value, so a configured MaxRetryTimer of 0 takes the zero branch.",
+   "severity_rationale": "Error path with a request sent in a state where the spec forbids starting it, rarely reached."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-070",
+    "REQ-24501-5.5.1.3.7-071",
+    "REQ-24501-5.5.1.3.7-073",
+    "REQ-24501-5.5.1.3.7-074"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "if the procedure is performed via NG-RAN access over non-satellite NG-RAN cells and the UE is operating in single-registration mode:"
+   },
+   "translation_ref": {
+    "n": 24,
+    "text": "the 'fifth' output list shall be: empty if NOT cfg.singleRegistration; otherwise if cfg.satellite: ... This list does not depend on cfg.access."
+   },
+   "explanation": "At counter 5 the EPS handling, E-UTRAN selection and N1/satellite disabling outputs are conditioned only on singleRegistration and satellite, not on the procedure being performed via NG-RAN (3GPP) access. The below-five branch (statement 20) does test the access type, so the two branches are inconsistent; for non-3GPP access RAW gives no basis for these outputs.",
+   "severity_rationale": "Differs only for non-3GPP access in single-registration mode, an uncommon combination."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-060",
+    "REQ-24501-5.5.1.3.7-061",
+    "REQ-24501-5.5.1.3.7-064",
+    "REQ-24501-5.5.1.3.7-036"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "if the TAI of the current serving cell is not included in the TAI list or the 5GS update status is different to 5U1 UPDATED or if the registration procedure was triggered due to cases c, g, n, v in clause"
+   },
+   "translation_ref": {
+    "n": 62,
+    "text": "On accept, the procedure state shall become: ... waitingBarring, before, identity, startCtx and taiInList are unchanged."
+   },
+   "explanation": "The test 'TAI of the current serving cell is (not) in the TAI list' is read from the stored taiInList flag, which changes only on a taiChanged event (statement 44) and is not refreshed on accept, when the network delivers a new TAI list. After an out-of-list TAI change followed by a successful registration the flag stays false, so later failures take the wrong branch and a later completeTransmissionFailure re-initiates instead of leaving it to the implementation. Unless the outer layer always sends taiChanged after accept this diverges.",
+   "severity_rationale": "Depends on an outer-layer contract that is not visible; affects branch selection on failure paths."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-041",
+    "REQ-24501-5.5.1.3.7-048"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "The mobility and periodic registration update procedure is started, if still necessary, when timer T3447 expires or timer T3447 is stopped."
+   },
+   "translation_ref": {
+    "n": 31,
+    "text": "if the condition of the previous statement does not hold, the machine shall make no other state change ... The retry field shall not be changed in this case."
+   },
+   "explanation": "A request blocked by T3447 or T3448 is dropped without being remembered, and expiry of other timers does nothing (statement 59); the later start 'if still necessary' on T3447 expiry/stop or T3448 expiry is not modelled. It works only if the outer layer, which runs these timers, re-submits an update event; the translation shows no such obligation.",
+   "severity_rationale": "Deferred start in a less common case; may be covered by the outer layer, hence low confidence."
+  },
+  {
+   "id": "F5",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-041"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "The UE shall not start any registration procedure for mobility and registration update with Uplink data status IE or Follow-on request indicator set to \"Follow-on request pending\" unless:"
+   },
+   "translation_ref": {
+    "n": 7,
+    "text": "(b) NOT (c.t3447Running AND r.followOn), OR mayStartWhileT3447(c)"
+   },
+   "explanation": "The T3447 restriction applies to requests with the Uplink data status IE or with the follow-on indicator; the translation tests only followOn. A request carrying only the Uplink data status IE is not restricted unless the outer layer folds it into followOn.",
+   "severity_rationale": "Narrow, depends on how the outer layer fills followOn."
+  },
+  {
+   "id": "F6",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-036"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "k\\) Transmission failure of REGISTRATION COMPLETE message indication without change in the current TAI.\n\nIt is up to the UE implementation how to re-run the ongoing procedure."
+   },
+   "translation_ref": {
+    "n": 46,
+    "text": "if taiInList is false, it shall set completeSent := none and perform resend with q."
+   },
+   "explanation": "The model cannot tell case j (TAI changed) from case k (no change): whenever the stored flag says the TAI is not in the list it forces re-initiation, though for k RAW leaves it to the UE implementation.",
+   "severity_rationale": "Narrow: only a TAI outside the list without a TAI change, with a free choice in RAW."
+  },
+  {
+   "id": "F7",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-033"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "shall be aborted only if the DEREGISTRATION REQUEST message indicates in the access type that the access in which the registration procedure for mobility and periodic registration update was attempted shall be de-registered. Otherwise both the procedures shall be progressed."
+   },
+   "translation_ref": {
+    "n": 48,
+    "text": "if sameAccess is false, nothing shall change, no timers, outputs [progressDeregistration]. Else if cause is some value in progressCauses, ... outputs [abortDeregistration]."
+   },
+   "explanation": "For sameAccess false the translation never looks at the cause: it always reports progressDeregistration, even when the cause is in the list for which the de-registration shall be aborted. RAW's NOTE is ambiguous for this combination (the note says both progress, the main text says the de-registration is aborted).",
+   "severity_rationale": "Ambiguity in RAW; narrow combination (other-access de-registration with a listed cause)."
+  },
+  {
+   "id": "F8",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-054"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "The UE shall consider itself as being registered to only the access where the REGISTRATION ACCEPT message is received."
+   },
+   "translation_ref": null,
+   "explanation": "No statement describes treating the UE as registered only on the access of the REGISTRATION ACCEPT (case o); possibly implemented elsewhere, as stated in the context.",
+   "severity_rationale": "Possibly elsewhere."
+  },
+  {
+   "id": "F9",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-014",
+    "REQ-24501-5.5.1.3.7-016",
+    "REQ-24501-5.5.1.3.7-017"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "If the REGISTRATION REQUEST message has not been sent, the UE shall proceed as specified for case b."
+   },
+   "translation_ref": {
+    "n": 34,
+    "text": "the reaction barringReaction(b, cat, sent) shall decide: if it returns none, no change"
+   },
+   "explanation": "Which barring indications are treated as case b, as case ba (proceed as e plus restart) or ignored is delegated entirely to the configuration function barringReaction, which is unconstrained in the translation. The category conditions of cases b and ba are therefore not visible in the module.",
+   "severity_rationale": "Classification may be fixed elsewhere, so low."
+  },
+  {
+   "id": "F10",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-014",
+    "REQ-24501-5.5.1.3.7-019"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "The UE shall abort the registration update procedure and the N1 NAS signalling connection, if any, shall be released locally."
+   },
+   "translation_ref": {
+    "n": 55,
+    "text": "the state of the UeMm shall be set to procedure.before; ongoing := none ... outputs [releaseLocally, esFallbackFailed]"
+   },
+   "explanation": "On T3510 timeout with emergency services fallback, and on case b (statement 35), the 5GMM state is reset to the state before the attempt, and in case b T3510 is stopped; RAW states none of this for these cases.",
+   "severity_rationale": "Modelling choice with no RAW basis; limited visible effect."
+  },
+  {
+   "id": "F11",
+   "category": "wrong order",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.2-033",
+    "REQ-24501-5.5.1.3.2-034",
+    "REQ-24501-5.5.1.3.2-035"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.2.md",
+    "text": "After sending the REGISTRATION REQUEST message to the AMF the UE shall start timer T3510. If timer T3502 is currently running, the UE shall stop timer T3502. If timer T3511 is currently running, the UE shall stop timer T3511."
+   },
+   "translation_ref": {
+    "n": 17,
+    "text": "stop t3502, stop t3511, start t3510 with duration cfg.timers(t3510)"
+   },
+   "explanation": "The timer commands are in a different order than RAW (start T3510 first, then stop T3502, then stop T3511), and the stops are unconditional commands. The timers are independent, so the effect is probably nil.",
+   "severity_rationale": "Order of independent timer commands, no observable effect."
+  },
+  {
+   "id": "F12",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-5.5.1.3.7-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/5.5.1.3.7.md",
+    "text": "The UE shall not start the registration procedure for mobility and periodic registration update unless:"
+   },
+   "translation_ref": {
+    "n": 30,
+    "text": "the current state (at cfg.access).mayInitiate(cfg.access, false, kind) holds"
+   },
+   "explanation": "Starting is additionally gated by an opaque state predicate mayInitiate and by ongoing/waitingBarring being none; RAW case a lists only the T3346 conditions. The ongoing and waitingBarring guards are reasonable, the state predicate is not supported by this clause.",
+   "severity_rationale": "Gate from outside the clause, unconstrained in the translation."
+  }
+ ],
+ "summary": {
+  "requirements": 78,
+  "faithful": 57,
+  "findings": 12
+ }
+}

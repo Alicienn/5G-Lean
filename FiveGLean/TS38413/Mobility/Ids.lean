@@ -212,6 +212,9 @@ def idRedCapIndication : Nat := 333
 /-- `id-ERedCapIndication` -/
 def idERedCapIndication : Nat := 427
 
+/-- `id-RRCState` (the value of `asn1/38413.asn`). -/
+def idRRCState : Nat := 92
+
 /-- `id-UserLocationInformation` -/
 def idUserLocationInformation : Nat := 121
 

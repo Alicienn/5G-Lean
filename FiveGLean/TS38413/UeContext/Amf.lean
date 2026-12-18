@@ -136,7 +136,7 @@ def recvSuspendReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
       then [.inr (.smfSuspend ids)] else []))
 
 /-- The AMF receives a UE CONTEXT RESUME REQUEST. -/
-@[req "REQ-38413-8.3.12.2-003"]
+@[req "REQ-38413-8.3.12.2-003" "REQ-38413-8.3.12.2-008"]
 def recvResumeReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
   if !s.idsMatch m then (s, [.inr (.protocolError (.radioNetwork 15))])
   else if s.resumeIn || !s.suspended then
@@ -144,7 +144,12 @@ def recvResumeReq (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
         (.protocol .messageNotCompatibleWithReceiverState))])
   else
     let (st, effs) := applyRules cfg amfRetainRules m s.store
-    ({ s with resumeIn := true, store := st }, [.inr (.act .ueContextResume)] ++ aEffOuts effs)
+    -- 8.3.12.2-008: "if supported", the AMF considers that the node requests an
+    -- immediate transition to RRC_IDLE with Suspend
+    let susp := m.has idSuspendRequestIndication && cfg.supports (.top idSuspendRequestIndication)
+    ({ s with resumeIn := true, store := st, suspendRequested := susp },
+     [.inr (.act .ueContextResume)] ++ aEffOuts effs ++
+     (if susp then [.inr .considerSuspendRequest] else []))
 
 /-- The AMF receives a MT COMMUNICATION HANDLING REQUEST. -/
 @[req "REQ-38413-8.3.13.2-001" "REQ-38413-8.3.13.2-002"]
@@ -156,7 +161,11 @@ def recvMtReq (s : AmfState) (m : NgMsg) : ARes :=
       if s.mtIn.isSome then
         (s, [.inl (mtFailure (s.amfId.getD 0) (s.ranId.getD 0)
             (.protocol .messageNotCompatibleWithReceiverState))])
-      else ({ s with mtIn := some a }, [.inr (.mtHandling a (pduIds l) l)])
+      else
+        -- 8.3.13.2-001: for "HLCom Activate" the NR Paging Long eDRX Information for
+        -- RRC INACTIVE is taken into account when applying MT communication handling
+        let edrx := ((m.find? idFiveGCAction).bind Val.activatePayload?)
+        ({ s with mtIn := some a }, [.inr (.mtHandling a (pduIds l) l edrx)])
     | _, _ => (s, [.inr (.protocolError (.protocol .abstractSyntaxErrorReject))])
 
 /-- Receive a message from the NG-RAN node. -/
@@ -271,7 +280,7 @@ def resumeDecisionStep (s : AmfState) (d : ResumeDecision) : ARes :=
   | some a, some r =>
     if s.resumeIn then
       if d.ok then
-        ({ s with resumeIn := false, suspended := d.suspendResponse },
+        ({ s with resumeIn := false, suspendRequested := false, suspended := d.suspendResponse },
          [.inl (resumeResponse a r
             ((if d.resumed.isEmpty then [] else
                [ie idPDUSessionResourceResumeListRESRes .reject (pduList d.resumed)]) ++

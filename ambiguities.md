@@ -1580,6 +1580,298 @@ None yet.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
 
+### AMB-9401: SDAP: mapping rules configured in the establishment request
+
+- **TS / clause**: TS 37.324, clause 5.1.1, 5.3.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: Clause 5.1.1 says the UE establishes the entity and follows clauses 5.2.1 and 5.2.2; the first bullet of 5.3.1 applies "if the SDAP entity has already been established". It is not said whether the rules that RRC configures together with the establishment go through 5.3.1.
+- **Interpretation chosen**: The rules of the establishment request are stored through the procedure of 5.3.1 with the entity regarded as not yet established, so no end-marker is sent on the default DRB; the second bullet (stored rule different) can still fire if the same request maps a flow twice.
+- **Alternatives**: Store the rules without any end-marker.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.step` (case `establish`), `FiveGLean.TS37324.State.mapRule`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9402: SDAP: sidelink entity and SL-DRB header configuration
+
+- **TS / clause**: TS 37.324, clause 5.2.3, 5.2.4, 5.5
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The sidelink clauses repeat the Uu procedures with PC5 QoS flows and SL-DRBs. The configuration IE that tells whether an SL-DRB has the SDAP header is defined in TS 38.331, not here. Clause 5.5.1 applies end-markers "for unicast" only, and the entity is per Destination Layer-2 ID and cast type.
+- **Interpretation chosen**: A sidelink entity is the same machine built with `sidelink := true`; the header presence of an SL-DRB is its `headerUL` flag (used for both transmission and reception); PQFI is a `QFI`; the SL header has the bits of the UL header; the cast type is not modelled, so end-markers are produced for every cast type.
+- **Alternatives**: A separate machine and configuration structure for sidelink.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.step`, `FiveGLean.TS37324.State.stepDl`, `FiveGLean.TS37324.SlHeader`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9403: SDAP: undefined and unspecified cases
+
+- **TS / clause**: TS 37.324, clause 5.2.1, 5.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: NOTE 1 of 5.2.1: UE behaviour is not defined if there is neither a default DRB nor a stored rule. The text does not say what the entity does with inputs before establishment, with PDUs from a DRB it does not know, or with an empty PDU on a DRB with header.
+- **Interpretation chosen**: Neither a rule nor a default DRB: output `ulNoMapping` and nothing is sent. Before establishment, all inputs but `establish` are ignored. A PDU on an unknown DRB or too short to hold the header is dropped.
+- **Alternatives**: Send on any DRB (rejected: arbitrary).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.State.stepUl`, `FiveGLean.TS37324.State.stepDl`, `FiveGLean.TS37324.step`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9404: SDAP: end-marker for reflective mapping on the default DRB
+
+- **TS / clause**: TS 37.324, clause 5.3.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The first bullet of 5.3.2 (no stored rule and a default DRB) has no condition on the DRB the DL PDU arrived on, so a PDU received on the default DRB itself makes the UE send an end-marker on the default DRB.
+- **Interpretation chosen**: The text is followed literally (the end-marker is sent whatever DRB the PDU came from).
+- **Alternatives**: Skip the end-marker when the PDU arrived on the default DRB.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.State.mapRule`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9411: BAP: position of the R bits in the flow control feedback per BAP routing ID
+
+- **TS / clause**: TS 38.340, clause 6.2.3.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: Figure 6.2.3.1-2 is an EMF drawing without coordinates in the converted document. It shows per entry the 20-bit BAP routing ID over three octets, the Available Buffer Size over three octets, and four R bits per entry (13 octets for two entries).
+- **Interpretation chosen**: Each entry is 6 octets: the BAP routing ID in the first 20 bits, the four R bits in the last four bits of the third octet, then the 24-bit Available Buffer Size.
+- **Alternatives**: R bits before the routing ID.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.FcRouteEntry.encode`, `FiveGLean.TS38340.FcRouteEntry.decode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9412: BAP: strictness of control PDU decoding
+
+- **TS / clause**: TS 38.340, clause 5.5, 6.2.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: Clause 5.5 discards a control PDU "that contains reserved or invalid values" without saying what is invalid. Control PDUs of types 2 to 5 consist of octet 1 only; feedback PDUs hold a whole number of entries.
+- **Interpretation chosen**: Reserved PDU types, D/C mismatch, a body on a body-less type and a partial entry are invalid. An empty feedback list (octet 1 only) is accepted.
+- **Alternatives**: Ignore trailing octets.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.ControlPdu.decode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9413: BAP: default UL routing ID and channel for F1-U traffic
+
+- **TS / clause**: TS 38.340, clause 5.2.1.2.1, 5.2.1.3, 5.2.1.4.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: When the F1AP configuration has not been (re)configured after the RRC default, the text selects the default routing ID and the default BH RLC channel "for non-F1-U packets". It says nothing about F1-U packets in that situation.
+- **Interpretation chosen**: The default values are used for every UL SDU in that situation.
+- **Alternatives**: No routing for F1-U packets (the SDU is reported as `noMapping`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.ridUl`, `FiveGLean.TS38340.chanUl`, `FiveGLean.TS38340.useDefaultLink`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9414: BAP: clearing the congested state of a link
+
+- **TS / clause**: TS 38.340, clause 5.3.1.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: A feedback with an available buffer below the Buffer Size Threshold lets the entity "consider the BH link as congested for this BAP routing ID". Nothing says when the link stops being considered congested (NOTE 3 of 5.2.1.3 only says an egress link may not be available if congested).
+- **Interpretation chosen**: A later feedback for the same (link, routing ID) with a buffer at or above the threshold clears the congestion. Acting on feedback is a configuration flag (`actOnFeedback`) because the text says "may".
+- **Alternatives**: A timer, or never clearing.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.rx`, `FiveGLean.TS38340.Links.avail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9415: BAP: IPv6 address prefix matching
+
+- **TS / clause**: TS 38.340, clause 5.2.1.2.2, 5.2.1.4.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The destination IP address of a mapping entry may be an IPv4 address, an IPv6 address or an IPv6 address prefix, and the SDU "matches" it; prefix lengths are not part of the BAP text.
+- **Interpretation chosen**: IP addresses are numbers compared for equality; prefix matching is left to the configuration layer.
+- **Alternatives**: A prefix length in the entry.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.DlMatch.matches`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9416: BAP: re-routing choice and topology conditions
+
+- **TS / clause**: TS 38.340, clause 5.2.1.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The last bullet of the routing procedure picks "this egress link" when at least one is available and the topology conditions hold, then rewrites the header with the entry of that link; if several links and entries qualify, the choice is not specified. The entries in the second and third bullets are limited to the topology of the PDU by the paragraph before the bullets.
+- **Interpretation chosen**: The entry among all available qualifying entries is an implementation `Choice`; the topology condition is `topoOk`; bullets 2 and 3 only use entries whose topology indicator equals the "routed to non-F1-terminating topology" flag.
+- **Alternatives**: Fix the first qualifying link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38340.route`, `FiveGLean.TS38340.routeReroute`, `FiveGLean.TS38340.topoOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9421: TS 38.314: undefined means and floors
+
+- **TS / clause**: TS 38.314, clause 4.2.1.2 to 4.2.1.10
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The formulas divide by the number of samples or by a sum of available resources, which can be zero, and apply a floor at places that depend on the typesetting ("floor(sum/I * 10)/10", an unfloored weighted delay in 4.2.1.9.3 and 4.2.1.9.4).
+- **Interpretation chosen**: A measurement without sample (or with a zero denominator) is `none`; mean counts are reported in units of 0.1 as `floor(sum * 10 / I)`; the weighted split-DRB delay is floored (integer delay units); resource usage is `floor(used * 100 / (available * constant))` with the constants in hundredths.
+- **Alternatives**: Rational results.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38314.meanFloor`, `FiveGLean.TS38314.meanTenths`, `FiveGLean.TS38314.usagePct`, `FiveGLean.TS38314.splitDelayNoDup`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9422: TS 38.314: excess delay report for a ratio of 0
+
+- **TS / clause**: TS 38.314, clause 4.3.1.2.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: The mapping table covers "0 < ratio <= 100 %" only; a measurement period without any SDU above the threshold has a ratio of 0.
+- **Interpretation chosen**: No level is defined for a ratio of 0 (`none`); the caller decides what the UE reports.
+- **Alternatives**: Report level 0.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38314.excessDelayLevel`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9423: TS 38.314: counting active UEs
+
+- **TS / clause**: TS 38.314, clause 4.2.1.3
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: "Number of UEs for which there is data available for transmission" does not say how a UE with several DRBs of the same class, or several rows, is counted.
+- **Interpretation chosen**: Each UE is counted once per sampling occasion and per measurement (distinct UE identities among the active rows).
+- **Alternatives**: Count rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38314.activeUes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9424: TS 38.314: references to tables that do not exist
+
+- **TS / clause**: TS 38.314, clause 4.2.1.2.4, 4.2.1.3.9
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: 4.2.1.2.4 refers to "table 4.1.1.2.4-2" (the parameter table is 4.2.1.2.4-2) and 4.2.1.3.9-2 refers to "table 4.2.1.3.9-1" for its explanations; the RRC_INACTIVE variants repeat table headings of the RRC_CONNECTED ones.
+- **Interpretation chosen**: The nearest parameter table is read.
+- **Alternatives**: None.
+- **CR reference**: none
+- **Affected Lean declarations**: none (documentation only)
+
+<!-- AMB-93xx: numbers 9301 and upward are reserved for the TS 38.322 formalization (J7). -->
+
+### AMB-9301: UM receive window update nesting
+
+- **TS / clause**: TS 38.322, clauses 5.2.2.2.2 and 5.2.2.2.3
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The converted text flattens the list levels around "else if x falls outside of the reassembly window"; it could be the else of "if x = RX_Next_Reassembly" or of "if all byte segments with SN = x are received".
+- **Interpretation chosen**: The paragraph styles of the source document (B1 for both "if all byte segments with SN = x are received" and "else if x falls outside of the reassembly window", B2 for "if x = RX_Next_Reassembly") make it the else of the former: the window update runs only when the SDU is not complete.
+- **Alternatives**: Else of "if x = RX_Next_Reassembly"; independent of completion (previous reading).
+- **CR reference**: none
+- **Affected Lean declarations**: `UmRx.handlePdu`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9302: AM SN assignment time
+
+- **TS / clause**: TS 38.322, clauses 5.2.3.1.1 and 5.4
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The text assigns a sequence number to an SDU when it is first transmitted but also allows SDU discard of an SDU not yet transmitted; assigning at SDU arrival would leave an SN gap after a discard.
+- **Interpretation chosen**: SN is assigned lazily when the first PDU of the SDU is built, so a discard never creates an SN gap.
+- **Alternatives**: Assign at arrival and retransmit or fill the gap.
+- **CR reference**: none
+- **Affected Lean declarations**: `AmTxState.buildPdu`, `AmTxState.fill`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9303: NR AM RLC is not in-sequence
+
+- **TS / clause**: TS 38.322, clauses 4.2.1.3.3, 5.2.3.2
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: spec gap (brief mismatch)
+- **Issue**: The work brief asks for an in-order delivery theorem for the AM receiver. NR RLC AM delivers an SDU as soon as it is complete and leaves ordering to PDCP, so such a theorem is false. Liveness is also not proved.
+- **Interpretation chosen**: Proved no duplicate delivery and window safety instead (`no_duplicate_delivery`).
+- **Alternatives**: Model in-order delivery as an optional layer.
+- **CR reference**: none
+- **Affected Lean declarations**: `no_duplicate_delivery`, `AmRxState.handleAmd`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9304: Restrictions and rejected PDUs
+
+- **TS / clause**: TS 38.322, clauses 5.2, 5.3.4, 5.6.1
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: design choice
+- **Issue**: The text does not bound SDU size, allow empty SDUs, or say what happens to an empty data field, a NACK range of 0 or octets after the last NACK set.
+- **Interpretation chosen**: SDUs must be non-empty and shorter than 65536 bytes; PDUs with an empty data field or NACK range 0 are discarded as invalid; trailing octets of a STATUS PDU are ignored.
+- **Alternatives**: Accept and clamp.
+- **CR reference**: none
+- **Affected Lean declarations**: `sduOk`, `decodeAmd`, `decodeStatus`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9305: Bit positions recovered from figures
+
+- **TS / clause**: TS 38.322, clause 6.2.2
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: spec gap
+- **Issue**: The converted figures keep field labels but not their positions. Layouts were recovered from field counts. The order of SOstart/SOend and the NACK range inside a NACK set (SO first, range last) is inferred.
+- **Interpretation chosen**: Layouts as documented in `Pdu.lean`; round-trip proofs only cover this layout.
+- **Alternatives**: Range before SO.
+- **CR reference**: none
+- **Affected Lean declarations**: `Status.encode`, `Amd.encode`, `Umd.encode`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9306: STATUS PDU with ACK_SN beyond TX_Next
+
+- **TS / clause**: TS 38.322, clause 5.3.3.2
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: spec gap
+- **Issue**: The text does not say what a transmitting AM entity does with a STATUS PDU acknowledging SNs it has not sent.
+- **Interpretation chosen**: The STATUS PDU is ignored.
+- **Alternatives**: Treat as protocol error and trigger re-establishment.
+- **CR reference**: none
+- **Affected Lean declarations**: `AmTxState.handleStatus`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9307: Data volume units and delay-critical reporting
+
+- **TS / clause**: TS 38.322, clause 5.5
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: design choice
+- **Issue**: Data volume is expressed in bytes without saying whether headers of future PDUs are counted; the delay-critical and multi-entry reporting items (5.5-005 to 5.5-011) depend on upper layer indications.
+- **Interpretation chosen**: Data bytes plus one header per queued item plus an estimate for a pending STATUS PDU; delay-critical and delay-reporting volumes are computed from predicates over SDU ids that stand for the upper layer indications (delay-critical marking, DSR data indication threshold).
+- **Alternatives**: Count data bytes only.
+- **CR reference**: none
+- **Affected Lean declarations**: `AmState.dataVolume`, `UmTxState.dataVolume`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9308: Grant filling and STATUS grouping
+
+- **TS / clause**: TS 38.322, clauses 5.2.2.1.1, 5.2.3.1, 5.3.4
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: design choice
+- **Issue**: The text does not fix how many PDUs fill a grant, nor how missing ranges are grouped into NACK sets and ranges.
+- **Interpretation chosen**: UM builds one PDU per opportunity; AM fills the grant with several PDUs (STATUS first, subject to t-StatusProhibit); missing SNs are grouped into NACK ranges where consecutive.
+- **Alternatives**: Different grouping or one PDU per opportunity.
+- **CR reference**: none
+- **Affected Lean declarations**: `umTxOpp`, `AmTxState.fill`, `AmRxState.buildStatus`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 ## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
 
 Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
@@ -2513,5 +2805,337 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: A query without a configured timer is sent as soon as there is room.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.rbrServe`
+### AMB-0138: apparent typos in the network-side abnormal cases
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.8
+- **Version**: 19.8.0
+- **Kind**: spec error
+- **Issue**: Under a missing Negotiated PEIPS assistance information IE the text deletes "old LP-WUSPS assistance information"; and "If the new LP-WUS status is "LP-WUS disabled", the AMF shall delete "LP-WUS disabled"".
+- **Interpretation chosen**: Read as typos: the old PEIPS information is deleted; the stored LP-WUS disabled flag is deleted when the new status is not disabled.
+- **Alternatives**: Literal readings.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0139: Requested NSSAI for disaster roaming mobility updates
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The Requested NSSAI rules name "mobility registration updating" only; the "disaster roaming mobility registration updating" type is not named.
+- **Interpretation chosen**: The rules also apply to the disaster roaming type; only the periodic type has no Requested NSSAI.
+- **Alternatives**: No Requested NSSAI for disaster roaming updates.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Request.requestOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0140: old and new 5G-GUTI both valid
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.8
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The paragraph that keeps both the old and the new 5G-GUTI and TAI list valid sits under case a) and is referenced by case c).
+- **Interpretation chosen**: The "both valid" state is set when the procedure is aborted (lower layer failure, fifth T3550 expiry), not while T3550 runs.
+- **Alternatives**: Both valid from the sending of the ACCEPT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Amf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0141: MA PDU session status per access
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For MA PDU sessions the PDU session status bit "indicated by the UE as no user plane resources are being established or established" can refer to the access of the message or to the whole session.
+- **Interpretation chosen**: The bit concerns the user plane on the access of the message; a session established only on that access is released, otherwise only its user plane on that access.
+- **Alternatives**: The bit concerns the whole session.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.pduSync`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0142: unavailability values from the UE or the AMF
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The unavailability period and start are "provided by the UE; or determined by the AMF", mixing UE reasons and satellite coverage.
+- **Interpretation chosen**: For UE reasons the UE's values are used; otherwise the AMF-determined value (satellite NG-RAN) is preferred, else the UE's. Without an Unavailability information IE nothing is stored.
+- **Alternatives**: Always the UE's values when present.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.unavailabilityOutcome`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0143: release after unavailability versus follow-on pending
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: The AMF "shall not immediately release" the connection with a follow-on request pending, and shall release it after an unavailability due to UE reasons.
+- **Interpretation chosen**: The specific unavailability rule wins.
+- **Alternatives**: The follow-on rule wins.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.releasesImmediately`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0144: disaster roaming "no additional information"
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.4
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The registration result cases distinguish a forbidden RPLMN and an allowable PLMN with or without the disaster broadcast, but not the case where none applies.
+- **Interpretation chosen**: Neither fact means registered for normal services.
+- **Alternatives**: Registered for disaster roaming services.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Accept.resultActions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0145: 5GMM-DEREGISTERED without substate (#9, #72, #77)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Several causes say "enter the state 5GMM-DEREGISTERED" without a substate.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.NORMAL-SERVICE, as the initial registration module does for #72 and #77.
+- **Alternatives**: ATTEMPTING-REGISTRATION, or a substate chosen by the cell situation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Reject.handle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0146: #13 in dual-registration mode
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "If the UE is registered in S1 mode and operating in dual-registration mode, the PLMN ... is specified in clause 4.8.3. Otherwise if: ..." can include or exclude the TAI storing.
+- **Interpretation chosen**: No TAI storing in dual-registration mode, only the PLMN choice of clause 4.8.3.
+- **Alternatives**: Store the TAI as in clause 5.5.1.2.5.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Reject.cause13`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0147: #9: retrievable context or reject
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The network items a) retrievable context and c) "If the AMF needs to reject" do not say which wins.
+- **Interpretation chosen**: The reject wins (parameter rejectOverridesContext, default true).
+- **Alternatives**: Proceed when the context is retrievable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.Reject.decide`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0148: #12 state with the Forbidden TAI IE
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "enter the state 5GMM-DEREGISTERED.LIMITED-SERVICE" for #12 follows the "IE absent" and SNPN bullets.
+- **Interpretation chosen**: The state is entered in all cases (as for the initial registration, AMB-0136).
+- **Alternatives**: Only in those branches.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.Reject.cause12`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0149: update aborted by a cause without state (#22 for an emergency PDU session)
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For #22 and a request for an emergency PDU session the text only aborts the procedure.
+- **Interpretation chosen**: The UE returns to its state before the procedure (UpdCore restores it when the cause handling leaves 5GMM-REGISTERED-INITIATED).
+- **Alternatives**: Stay in 5GMM-REGISTERED-INITIATED until another event.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0150: restart of an update blocked by T3346, T3447 or T3448
+
+- **TS / clause**: TS 24.501, clause 5.5.1.3.7
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For T3447 and T3448 the update "is started, if still necessary" when the timer expires or stops; for T3346 nothing is said.
+- **Interpretation chosen**: A blocked update is remembered and started when the start conditions given by the 5GMM layer allow it, if still needed (also for T3346).
+- **Alternatives**: Only for T3447 and T3448.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Upd.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+## TS 24.501 clause 9.11 blind review resolution (J4-a)
+
+- 9.11.2.14 (SLAR/C2AR): the figure fixes the fields (SLAR bits 2-1, C2AR bits 4-3) and the table heads its columns "1 2" and "3 4". Rows are read as binary values (successful = 1), as pycrate does. Checked against the official Rel-19 text (24501-j80).
+- 9.11.4.29-002 and 9.11.4.31-004: sender-side "spare shall be coded as zero" sentences, waived (the first contradicts its own figure).
+- Mm3 9.11.3.75-005 (no-SD rule) is a predicate and a constructor, not a type invariant.
+- Mm2 F4, Mm3 F5, Common2 F3/F4/F6 and Sm1 F4-F6, Sm2 F3-F6/F8/F9/F13/F15 are recorded in review/reports/ts24501-ie-*.json as low-severity or spec ambiguities and left open.
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
+### AMB-6101: presence of octet 3 of the DL PDU SESSION INFORMATION frame
+- **TS / clause**: TS 38.415, clauses 5.5.2.1 and 5.5.3.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Figure 5.5.2.1-1 shows octet 3 (PPI, spare, BSSI, TTNBI) with length "0 or 1". Only the PPP flag in octet 2 ("This parameter indicates the presence of the Paging Policy Indicator (PPI)") says anything about its presence. The BSSI and TTNBI flags live in the same octet, so the text does not say whether the octet exists when PPP = 0 and BSSize or TTNB is to be sent.
+- **Interpretation chosen**: octet 3 is present exactly when PPP = 1. BSSize and TTNB can therefore only be signalled together with a PPI (they are fields of `DlPaging`). A decoder cannot do anything else, since PPP is the only presence indication in octets 1 and 2.
+- **Alternatives**: octet 3 present when PPP, BSSI or TTNBI would be set (undecodable without another flag).
+- **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo`, `FiveGLean.TS38415.dlBody`
+### AMB-6102: position of the new IEs relative to the extension octets of the New IE Flags (UL frame)
+- **TS / clause**: TS 38.415, clause 5.5.2.2 and annex A.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Annex A.1 says that extension octets of the New IE Flags "shall follow directly after the first octet of the New IE Flags IE" and shows the new IEs after the flags. Clause 5.5.2.2 defines only flags 0 to 4 in the first octet. The text does not say where the IEs announced by flags of an extension octet are placed relative to the IEs of the first octet, nor what the receiver does with flags 5 and 6 of the first octet it does not know.
+- **Interpretation chosen**: the extension octets directly follow the first flags octet; then come the IEs of flags 0 to 4 in the order of figure 5.5.2.2-1; whatever follows (new IEs announced by unknown flags) is a future extension that the receiver removes together with the padding (clause 5.5.1). Unknown flags are not checked.
+- **Alternatives**: IEs of extension flags interleaved with those of the first octet.
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlNewIe`, `FiveGLean.TS38415.newIeDec`, `FiveGLean.TS38415.UlInfo.decodeFrame`
+### AMB-6103: future extension and padding cannot be told apart by the receiver
+- **TS / clause**: TS 38.415, clauses 5.5.1 and 5.5.3.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Padding of 0 to 3 octets is added after any future extension so that the length is n * 4 - 2. The padding octets have no stated value and the future extension has no length field in the DL frame, so the receiver of a frame with an extension cannot separate the two.
+- **Interpretation chosen**: the sender sets padding to zero; the receiver reads the defined fields and removes everything after them (extension and padding together, returned to the caller). The self-delimiting decoder `decode` is for frames without extension and skips the computed padding length.
+- **Alternatives**: none that can be decoded.
+- **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo.decodeFrame`, `FiveGLean.TS38415.UlInfo.decodeFrame`, `FiveGLean.TS38415.padded`
+### AMB-6104: QMP and the three UL time stamps
+- **TS / clause**: TS 38.415, clauses 5.4.2.1 and 5.5.3.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: Clause 5.4.2.1 says the UL frame "may include a QoS Monitoring Packet (QMP) field, a DL Sending Time Stamp Repeated field, a DL Receiving Time Stamp field, a UL Sending Time Stamp field, and/or Delay Result". Clause 5.5.3.8 says QMP "also indicates the presence of the DL Sending Time Stamp Repeated, the DL Receiving Time Stamp, the UL Sending Time Stamp in the UL PDU Session Information frame". With a single QMP flag in the frame, the three time stamps cannot be present independently.
+- **Interpretation chosen**: QMP = 1 if and only if all three time stamps are present.
+- **Alternatives**: independent presence (no flag exists for it).
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlQmp`, `FiveGLean.TS38415.UlInfo`
+### AMB-6105: position of the spare bits in octet 4 of the DL PDU SET INFORMATION frame
+- **TS / clause**: TS 38.415, clause 6.5.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The converted figure shows "Spare" and "PSI" in octet 4 without the bit boundaries; PSI has 4 bits (clause 6.5.3.9).
+- **Interpretation chosen**: spare in bits 8 to 5, PSI in bits 4 to 1.
+- **Alternatives**: PSI in the high nibble.
+- **Affected Lean declarations**: `FiveGLean.TS38415.SetInfo`, `FiveGLean.TS38415.setBody`
+### AMB-6106: behaviour on invalid frames (unsuccessful operation)
+- **TS / clause**: TS 38.415, clauses 5.4.1.2, 5.4.2.2 and 6.4.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The clauses on unsuccessful operation are "Void" and no sentence says what a receiver does with a frame that is truncated, has an unknown PDU type (2 to 15 are "reserved for future PDU type extensions") or values outside the ranges of clause 5.5.3.
+- **Interpretation chosen**: the receivers do not accept the frame (counter unchanged) and apply a policy supplied as a parameter. The decoders reject truncated frames and frames of the wrong PDU type; they do not check value ranges (the ranges are a sender obligation) nor the n * 4 - 2 length.
+- **Alternatives**: reject out-of-range values.
+- **Affected Lean declarations**: `FiveGLean.TS38415.dlReceiver`, `FiveGLean.TS38415.ulReceiver`, `FiveGLean.TS38415.setReceiver`
+
+### AMB-0151: final state of a dual-mode UE after de-registration
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: "If the UE supports N1 mode only and the de-registration request is not due to switch off" the UE enters 5GMM-NULL; nothing is said for UEs that also support S1 mode.
+- **Interpretation chosen**: Dual-mode UEs enter 5GMM-DEREGISTERED (parameter n1ModeOnly).
+- **Alternatives**: The same rule for every UE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.finalState`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0152: identity for USIM removal without T3519
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The SUCI rules cover T3519 running and a de-registration not due to USIM removal, but not USIM removal with T3519 not running.
+- **Interpretation chosen**: A fresh SUCI is used, T3519 is not started and nothing is stored.
+- **Alternatives**: Reuse a stored SUCI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0153: USIM removal with an unavailability period
+
+- **TS / clause**: TS 24.501, clause 5.5.2.1
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: A de-registration due to USIM removal is "switch off", while clause 5.5.2.2.1 lets the UE indicate an unavailability period.
+- **Interpretation chosen**: "switch off" wins; no Unavailability information IE.
+- **Alternatives**: Include the unavailability information.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0154: network request after an abnormal UE de-registration
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.7
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: 5.5.2.2.2 sends a DEREGISTRATION ACCEPT when the type is not "switch off"; 5.5.2.2.7 says "the network shall initiate the de-registration procedure" without "instead".
+- **Interpretation chosen**: The AMF sends the ACCEPT and initiates the network de-registration (onRequestWith true).
+- **Alternatives**: The network request only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.Amf.onRequest`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0155: barring after the DEREGISTRATION REQUEST was sent
+
+- **TS / clause**: TS 24.501, clause 5.5.2.2.6
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Case ba with the request sent says "proceed as specified for case a", with no restart at alleviation (unlike the registration clauses).
+- **Interpretation chosen**: The procedure is aborted without restart.
+- **Alternatives**: Restart when barring is alleviated.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Ue.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0156: DEREGISTRATION ACCEPT in the network-initiated procedure
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The UE "shall send a DEREGISTRATION ACCEPT"; the abnormal cases of 5.5.2.3.4 do not repeat it.
+- **Interpretation chosen**: The ACCEPT is always sent, also in the abnormal cases.
+- **Alternatives**: Only in the listed cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0157: rejected NSSAI stored and deleted
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "Upon sending a DEREGISTRATION ACCEPT message, the UE shall delete the rejected NSSAI" can mean the NSSAI just received or the previous one.
+- **Interpretation chosen**: The rejected NSSAI of the request is stored, the ACCEPT sent, then the rejected NSSAI deleted.
+- **Alternatives**: Delete the previous one before storing.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.nssaiActions`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0158: #72 outside the two named situations
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: #72 is defined for two access combinations; only 3GPP-received and 3GPP-only is named abnormal.
+- **Interpretation chosen**: That combination is abnormal case b; other combinations do nothing.
+- **Alternatives**: All other combinations abnormal.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.cause72`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0159: MBSR and IAB triggers without a fixed cause or type
+
+- **TS / clause**: TS 24.501, clause 5.5.2.3.1
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For a MBSR no longer allowed the clause fixes no 5GMM cause; for IAB it fixes cause #36 but not the de-registration type.
+- **Interpretation chosen**: MBSR: no cause, re-registration required iff the UE may operate as a UE. IAB: #36 with re-registration not required.
+- **Alternatives**: Other causes or types.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.plan`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

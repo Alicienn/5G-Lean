@@ -19,6 +19,22 @@ open FiveGLean.Core FiveGLean.ASN1 FiveGLean.TS38413 FiveGLean.TS38413.Mobility
 
 /-! ## Fixtures -/
 
+/-- A `PDU Session Resource Setup Request Transfer` with these QoS flows (identifier, ECN
+request) and, optionally, a redundant UL NG-U UP TNL information. -/
+def reqTr (flows : List (Nat × Bool)) (redundant : Bool) : Val :=
+  .seq [some (.seqOf ([.seq [some (.int 136), some (.enum 0), some (.seqOf (flows.map fun (q, ecn) =>
+      .seq [some (.int (Int.ofNat q)), none, none,
+        if ecn then some (.seqOf [.seq [some (.int 425), some (.enum 0), some .null] []]) else none] []))] []] ++
+    (if redundant then [.seq [some (.int 195), some (.enum 1), some .null] []] else [])))] []
+
+/-- A `Handover Request Acknowledge Transfer` with these QoS flows set up and failed, and the
+extension IEs `ids`. -/
+def ackTr (setup failed ids : List Nat) : Val :=
+  .seq [some .null, none, none, some (.seqOf (setup.map fun q => .seq [some (.int (Int.ofNat q)), none] [])),
+    (if failed.isEmpty then none else some (.seqOf (failed.map fun q => .seq [some (.int (Int.ofNat q)), none] []))),
+    none,
+    (if ids.isEmpty then none else some (.seqOf (ids.map fun i => .seq [some (.int (Int.ofNat i)), some (.enum 0), some .null] [])))] []
+
 /-- A toy codec: tag `[1]` of a `HandoverCommandTransfer` has a DL forwarding tunnel, tag `[2]`
 has no tunnel at all. -/
 def cd : Codec where
@@ -29,10 +45,46 @@ def cd : Codec where
     | "HandoverRequestAcknowledgeTransfer", [20] =>
         some (.seq [some .null, none, none, some .null, none, none, none] [])
     | "SourceNGRANNode-ToTargetNGRANNode-TransparentContainer", [1] =>
-        some (.seq [none, some (.seqOf [.seq [none, none, some (.seqOf [.seq [none, none,
+        some (.seq [none, some (.seqOf [.seq [none, none, some (.seqOf [.seq [some (.int 7), none,
           some (.seqOf [.seq [some (.int 266), some (.enum 0), some .null] []])] []])] []])] [])
+    -- a source container with the Source Node ID
+    | "SourceNGRANNode-ToTargetNGRANNode-TransparentContainer", [3] =>
+        some (.seq [none, none, none, none, none, none,
+          some (.seqOf [.seq [some (.int 286), some (.enum 0), some .null] []])] [])
+    -- the DAPS Response Information List: DRB 7 / only DRB 8
     | "TargetNGRANNode-ToSourceNGRANNode-TransparentContainer", [30] =>
-        some (.seq [some .null, some (.seqOf [.seq [some (.int 267), some (.enum 1), some .null] []])] [])
+        some (.seq [some .null, some (.seqOf [.seq [some (.int 267), some (.enum 1),
+          some (.seqOf [.seq [some (.int 7), some .null, none] []])] []])] [])
+    | "TargetNGRANNode-ToSourceNGRANNode-TransparentContainer", [31] =>
+        some (.seq [some .null, some (.seqOf [.seq [some (.int 267), some (.enum 1),
+          some (.seqOf [.seq [some (.int 8), some .null, none] []])] []])] [])
+    -- the Direct Forwarding Path Availability IE
+    | "TargetNGRANNode-ToSourceNGRANNode-TransparentContainer", [33] =>
+        some (.seq [some .null, some (.seqOf [.seq [some (.int 22), some (.enum 1), some .null] []])] [])
+    | "TargetNGRANNode-ToSourceNGRANNode-TransparentContainer", [34] => some (.seq [some .null, none] [])
+    -- PDU Session Resource Setup Request Transfer: QoS flows 5, 6; with the ECN request on flow 5;
+    -- with a redundant UL NG-U UP TNL information
+    | "PDUSessionResourceSetupRequestTransfer", [40] => some (reqTr [(5, false), (6, false)] false)
+    | "PDUSessionResourceSetupRequestTransfer", [41] => some (reqTr [(5, true), (6, false)] false)
+    | "PDUSessionResourceSetupRequestTransfer", [42] => some (reqTr [(5, false), (6, false)] true)
+    -- Handover Request Acknowledge Transfer: flows 5 and 6 set up (+ECN status / redundant DL /
+    -- PDU Set indicator), 5 set up and 6 failed, only 5 reported
+    | "HandoverRequestAcknowledgeTransfer", [50] => some (ackTr [5, 6] [] [])
+    | "HandoverRequestAcknowledgeTransfer", [51] => some (ackTr [5] [6] [])
+    | "HandoverRequestAcknowledgeTransfer", [52] => some (ackTr [5] [] [])
+    | "HandoverRequestAcknowledgeTransfer", [53] => some (ackTr [5, 6] [] [426])
+    | "HandoverRequestAcknowledgeTransfer", [54] => some (ackTr [5, 6] [] [192])
+    | "HandoverRequestAcknowledgeTransfer", [55] => some (ackTr [5, 6] [] [423])
+    -- Path Switch Request Transfer: complete, without the accepted QoS flows, with the PDU Set
+    -- based Handling Indicator and the ECN status
+    | "PathSwitchRequestTransfer", [1] => some (.seq [some .null, none, none, some .null, none] [])
+    | "PathSwitchRequestTransfer", [2] => some (.seq [some .null, none, none, some .null, none] [])
+    | "PathSwitchRequestTransfer", [4] => some (.seq [some .null, none, none, some .null,
+        some (.seqOf [.seq [some (.int 423), some (.enum 0), some .null] [],
+                      .seq [some (.int 426), some (.enum 0), some .null] []])] [])
+    | "PathSwitchRequestTransfer", [5] => some (.seq [some .null, none, none, none, none] [])
+    | "PathSwitchRequestAcknowledgeTransfer", [60] => some (.seq [some .null, none] [])
+    | "PathSwitchRequestSetupFailedTransfer", [6] => some (.seq [some .null, none] [])
     | "RANStatusTransfer-TransparentContainer", [5] =>
         some (statusVal [⟨1, .choice 0 (.seq [some (.int 3), some (.bits [true])] []), .choice 0 (.int 4)⟩])
     | "EarlyStatusTransfer-TransparentContainer", [6] => some (earlyVal [⟨2, .null, .choice 0 (.int 8)⟩])
@@ -45,7 +97,9 @@ def cd : Codec where
 /-- A configuration: everything supported, NEA/NIA 0 and 1 allowed. -/
 def cfg : Cfg where
   codec := cd
-  supports := fun _ => true
+  supports := fun k => !["hoAckPduSetHandling", "prPduSetHandling", "prEcn"].contains k
+  ueIsIabMt := true
+  ueIsMobileIabMt := true
   supportsIe := fun i => i != 7
   tPrep := 3
   tOverall := 5
@@ -157,10 +211,15 @@ def cancelPrepared : List Inp := nominal ++ [G (.cancelHandover (.radioNetwork c
 #guard amfSrcOf (run (cancelPrepared ++ [.deliverAB, .deliverBA])) == .idle
 #guard anyA (run (cancelPrepared ++ [.deliverAB])).2 fun | .preparationCancelled => true | _ => false
 
--- TNGRELOCoverall expires on a prepared handover: the node cancels it.
-#guard srcOf (run (nominal ++ [tick, tick, tick, tick, tick])) == .cancelling false
-#guard (run (nominal ++ [tick, tick, tick, tick, tick])).1.ab.getLast? ==
+-- TNGRELOCoverall expires on a prepared handover: the node requests the release of the UE
+-- context (8.3.3.4-001) with the cause "TNGRELOCoverall expiry"; no HANDOVER CANCEL is sent.
+#guard srcOf (run (nominal ++ [tick, tick, tick, tick, tick])) == .idle
+#guard anyG (run (nominal ++ [tick, tick, tick, tick, tick])).2
+  fun | .requestUeContextRelease c => c == .radioNetwork causeTNGRelocOverallExpiry | _ => false
+#guard (run (nominal ++ [tick, tick, tick, tick, tick])).1.ab.getLast? !=
   some (mkHandoverCancel amfId ranId (.radioNetwork causeTNGRelocOverallExpiry))
+-- before the expiry nothing is requested
+#guard !anyG (run (nominal ++ [tick, tick, tick])).2 fun | .requestUeContextRelease _ => true | _ => false
 
 /-! ## Interaction with the AMF initiated PDU session management -/
 
@@ -302,7 +361,7 @@ def tgtNominal : List Inp :=
 -- with an unsuccessful transfer IE (cause "no resources")
 #guard (trun [A (.requestHandover 40 reqC), .deliverBA,
   G (.allocation (allocRes (.done [(1, .admitted [20]), (2, .admitted [22])] [4] []))), .deliverAB]).1.sentAB ==
-  [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, (checkAdmitted cfg [(2, .admitted [22])]).headD (2, .failed []) |>.2 |> fun | .failed t => t | .admitted t => t), (3, [99])] [4] []]
+  [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, (checkAdmitted cfg (mkHandoverRequest 40 reqC) [(2, SessionResult.admitted [22])]).headD (2, SessionResult.failed []) |>.2 |> fun | .failed t => t | .admitted t => t), (3, [99])] [4] []]
 
 -- a DAPS request needs the DAPS response in the container: without it the handover fails
 #guard (trun [A (.requestHandover 40 dapsReqC), .deliverBA,
@@ -375,9 +434,190 @@ def tgtFull : List Inp :=
 
 /-- No PDU Session Indication: no session needs to be admitted and the AMF ignores the admitted list. -/
 def tgtNoPdu : List Inp :=
-  [A (.requestHandover 40 { reqC with extra := [ie idNoPDUSessionIndication .ignore .null] }), .deliverBA,
+  [A (.requestHandover 40 { reqC with extra := [ie idNoPDUSessionIndication .ignore .null, ie idMobileIABAuthorized .ignore .null] }), .deliverBA,
    G (.allocation (allocRes (.done [] [4] []))), .deliverAB]
 #guard (trun tgtNoPdu).1.a.st.tgt matches .prepared 40 55 false
 #guard anyA (trun tgtNoPdu).2 fun | .ignored .noPduSessionList => true | _ => false
+
+
+/-! ## Review fixes (findings F1 to F19 of the blind review) -/
+
+def trunC (c : Cfg) (is : List Inp) :=
+  (Machine.connect .reliable ((gnb c amfId ranId .canonical).comap gnbInput) (amf c 0 0 70)).run
+    (Machine.connect .reliable ((gnb c amfId ranId .canonical).comap gnbInput) (amf c 0 0 70)).init is
+
+/-- A request with one session whose request transfer is the tag `t`. -/
+def reqOne (t : UInt8) (extra : List NgIE := []) : HoRequestContent :=
+  { reqC with sessions := [(1, [t])], extra := extra }
+
+/-- Is the handover prepared (the acknowledge was sent), when the admission control returns
+this result for the session? -/
+def prepared (c : Cfg) (rq : HoRequestContent) (res : List (Nat × SessionResult))
+    (container : List UInt8 := [4]) (extra : List NgIE := []) (a : AllocResult → AllocResult := id) : Bool :=
+  match (trunC c [A (.requestHandover 40 rq), .deliverBA,
+      G (.allocation (a (allocRes (.done res container extra)))), .deliverAB]).1.a.st.tgt with
+  | .prepared .. => true
+  | _ => false
+
+-- F1: the UE context storage sentences of the HANDOVER REQUEST are rules fired by the IEs
+#guard anyG (trun [A (.requestHandover 40 reqC), .deliverBA]).2 fun | .directive d => d.key == "hoUeAmbr" | _ => false
+#guard anyG (trun [A (.requestHandover 40 reqC), .deliverBA]).2 fun | .directive d => d.key == "hoUeSecurityCapabilities" | _ => false
+#guard anyG (trun [A (.requestHandover 40 reqC), .deliverBA]).2 fun | .directive d => d.key == "hoSecurityContext" | _ => false
+#guard anyG (trun [A (.requestHandover 40 { reqC with extra := [ie idMobilityRestrictionList .ignore .null] }), .deliverBA]).2
+  fun | .directive d => d.key == "hoMobilityRestrictionStore" | _ => false
+#guard anyG (trun [A (.requestHandover 40 { reqC with extra := [ie idUESliceMaximumBitRateList .ignore .null] }), .deliverBA]).2
+  fun | .directive d => d.key == "hoUeSliceMbr" | _ => false
+
+-- F2: per QoS flow content of the Handover Request Acknowledge Transfer (flows 5 and 6 requested)
+#guard prepared cfg (reqOne 40) [(1, .admitted [50])]
+#guard prepared cfg (reqOne 40) [(1, .admitted [51])]
+-- flow 6 is neither set up nor failed
+#guard !prepared cfg (reqOne 40) [(1, .admitted [52])]
+-- the ECN request of flow 5 needs the ECN status; the redundant UL TNL the redundant DL TNL
+#guard !prepared cfg (reqOne 41) [(1, .admitted [50])]
+#guard prepared cfg (reqOne 41) [(1, .admitted [53])]
+#guard !prepared cfg (reqOne 42) [(1, .admitted [50])]
+#guard prepared cfg (reqOne 42) [(1, .admitted [54])]
+-- PDU Set based Handling Indicator when supported
+def cfgPduSet : Cfg := { cfg with supports := fun k => k != "prPduSetHandling" && k != "prEcn" }
+#guard !prepared cfgPduSet (reqOne 40) [(1, .admitted [50])]
+#guard prepared cfgPduSet (reqOne 40) [(1, .admitted [55])]
+
+-- F3: Direct Forwarding Path Availability in the Target to Source Transparent Container
+#guard !prepared cfg (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [34]
+  (a := fun r => { r with directPathAvailable := true })
+#guard prepared cfg (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [33]
+  (a := fun r => { r with directPathAvailable := true })
+-- the path is not available: nothing is required
+#guard prepared cfg (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [34]
+
+-- F4: the NPN Access Information is required for a CAG target cell, inter-system from E-UTRAN
+#guard !prepared cfg { (reqOne 40) with handoverType := 2 } [(1, .admitted [50])] [4] []
+  (a := fun r => { r with targetCellCag := true })
+#guard prepared cfg { (reqOne 40) with handoverType := 2 } [(1, .admitted [50])] [4]
+  [ie idNPNAccessInformation .ignore .null] (a := fun r => { r with targetCellCag := true })
+#guard prepared cfg { (reqOne 40) with handoverType := 0 } [(1, .admitted [50])] [4] []
+  (a := fun r => { r with targetCellCag := true })
+
+-- F5: with the No PDU Session Indication the setup list is ignored: no id, no failed entry
+def noPduReq : HoRequestContent :=
+  { reqC with extra := [ie idNoPDUSessionIndication .ignore .null, ie idMobileIABAuthorized .ignore .null] }
+#guard (trun [A (.requestHandover 40 noPduReq), .deliverBA]).1.a.st.tgt matches .allocating 40 [] true _
+#guard (trun [A (.requestHandover 40 noPduReq), .deliverBA,
+  G (.allocation (allocRes (.done [] [4] []))), .deliverAB]).1.sentAB ==
+  [mkHandoverRequestAcknowledge 40 55 [] [] [4] []]
+-- the indication alone (without the Mobile IAB Authorized IE) does not ignore the list
+#guard (trun [A (.requestHandover 40 { reqC with extra := [ie idNoPDUSessionIndication .ignore .null] }), .deliverBA]).1.a.st.tgt
+  matches .allocating 40 [1, 2, 3] false _
+
+-- F7: one DAPS Response Information for each DRB requested with DAPS (DRB 7 in the request)
+#guard prepared cfg { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [30]
+#guard !prepared cfg { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [31]
+#guard !prepared cfg { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+-- no "if supported" gate: the check also applies when the feature is not marked supported
+def cfgNoDaps : Cfg := { cfg with supports := fun k => k != "hoDAPS" }
+#guard !prepared cfgNoDaps { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+
+-- F9: restrictions of the target
+#guard anyG (trun [A (.requestHandover 40 reqC), .deliverBA]).2 fun | .accessRestrictions false false => true | _ => false
+#guard anyG (trun [A (.requestHandover 40 { reqC with extra := [ie idMobilityRestrictionList .ignore .null] }), .deliverBA]).2
+  fun | .accessRestrictions true false => true | _ => false
+def cfgArp : Cfg := { cfg with arpExempt := fun _ => true, allowedPniNpn := fun _ => true }
+#guard anyG (trunC cfgArp [A (.requestHandover 40 { reqC with extra := [ie idMobilityRestrictionList .ignore .null] }), .deliverBA]).2
+  fun | .accessRestrictions false true => true | _ => false
+
+-- F10: MDT conditions (Trace Activation with MDT Configuration-NR in the extension IE 255)
+def mdtTrace (activation : Nat) (areaPni : Bool) : NgIE :=
+  ie idTraceActivation .ignore (.seq [none, none, none, none,
+    some (.seqOf [.seq [some (.int 255), some (.enum 1), some (.seq [some (.seq
+      [some (.enum activation),
+       some (if areaPni then .choice 4 (.seq [some (.int 410), some (.enum 1), some .null] []) else .choice 2 .null),
+       none, none, some (.seqOf [.seq [some (.int 409), some (.enum 1), some .null] [],
+                                 .seq [some (.int 447), some (.enum 1), some .null] []])] []), none, none] [])] []])] [])
+def mdtDirs (a : Nat) (p : Bool) :=
+  (trun [A (.requestHandover 40 { reqC with extra := [mdtTrace a p] }), .deliverBA]).2
+-- "Logged MDT only" (1): Network Slice Area Scope of MDT ignored
+#guard anyG (mdtDirs 1 false) fun | .directive d => d.key == "hoNetworkSliceAreaMdt" && d.handling == .ignore | _ => false
+#guard anyG (mdtDirs 0 false) fun | .directive d => d.key == "hoNetworkSliceAreaMdt" && d.handling == .use | _ => false
+-- Area Scope "PNI-NPN Based MDT": PNI-NPN Area Scope of MDT ignored
+#guard anyG (mdtDirs 0 true) fun | .directive d => d.key == "hoPniNpnAreaMdt" && d.handling == .ignore | _ => false
+#guard anyG (mdtDirs 0 false) fun | .directive d => d.key == "hoPniNpnAreaMdt" && d.handling == .use | _ => false
+
+-- F13: RRC INACTIVE TRANSITION REPORT
+def rrcHo (v : Nat) : List Inp :=
+  [A (.requestHandover 40 { reqC with extra := [ie idRRCInactiveTransitionReportRequest .ignore (.enum v)] }), .deliverBA,
+   G (.allocation (allocRes (.done [(1, .admitted [20])] [4] []))), .deliverAB]
+def sentReports (r : Net (TState GnbState GTimer) AmfState NgMsg NgMsg × List (GnbOut ⊕ AmfOut)) : Nat :=
+  (r.1.sentAB.filter fun m => m.ep == .rrcInactiveTransitionReport).length
+-- "subsequent state transition report" at the target: a report on each entry and exit
+#guard sentReports (trun (rrcHo 0 ++ [G (.rrcStateChange true (.int 1))])) == 1
+#guard sentReports (trun (rrcHo 0 ++ [G (.rrcStateChange true (.int 1)), G (.rrcStateChange false (.int 2))])) == 2
+-- no request: no report
+#guard sentReports (trun (rrcHo 2 ++ [G (.rrcStateChange true (.int 1))])) == 0
+-- path switch acknowledge: single report, UE connected: one report now
+def psAckWith (v : Nat) (inactive : Bool) : List Inp :=
+  (if inactive then [G (.rrcStateChange true (.int 5))] else []) ++
+  [G (.startPathSwitch psStart), .deliverAB,
+   A (.pathSwitchResult { psRes with extra := [ie idRRCInactiveTransitionReportRequest .ignore (.enum v)] }), .deliverBA]
+#guard sentReports (run (psAckWith 1 false)) == 1
+#guard sentReports (run (psAckWith 1 false ++ [G (.rrcStateChange true (.int 6))])) == 1
+-- single report, UE in RRC_INACTIVE: one now plus one on return to RRC_CONNECTED
+#guard sentReports (run (psAckWith 1 true)) == 1
+#guard sentReports (run (psAckWith 1 true ++ [G (.rrcStateChange false (.int 6))])) == 2
+#guard sentReports (run (psAckWith 1 true ++ [G (.rrcStateChange false (.int 6)), G (.rrcStateChange true (.int 7))])) == 2
+-- subsequent: one now, then on each entry and exit
+#guard sentReports (run (psAckWith 0 false ++ [G (.rrcStateChange true (.int 6)), G (.rrcStateChange false (.int 7))])) == 3
+
+-- F14: no PDU session ID 0: SMF directives not produced (HANDOVER REQUIRED and PATH SWITCH REQUEST)
+def hoReqdIab : List Inp := [G (.startHandover { hoStart with sessions := [(0, [10])] }), .deliverAB]
+#guard anyA (run hoReqdIab).2 fun | .noPduSession => true | _ => false
+#guard !anyA (run hoReqdIab).2 fun | .directive d => d.who == .smf | _ => false
+#guard !anyA (run hoReqdIab).2 fun | .transferToSmf _ => true | _ => false
+#guard !anyA (run [G (.startPathSwitch { psStart with switched := [(0, [1])] }), .deliverAB]).2
+  fun | .directive d => d.who == .smf | _ => false
+-- the condition includes the UE being an IAB-MT (mobile IAB-MT for the handover): otherwise the
+-- session ID 0 is an ordinary session
+def cfgNoIab : Cfg := { cfg with ueIsIabMt := false, ueIsMobileIabMt := false }
+def srcSysC (c : Cfg) := Machine.connect .reliable
+  ((gnb c amfId ranId .canonical).comap gnbInput) (amf c amfId ranId 70)
+#guard !anyA ((srcSysC cfgNoIab).run (srcSysC cfgNoIab).init hoReqdIab).2 fun | .noPduSession => true | _ => false
+#guard anyA ((srcSysC cfgNoIab).run (srcSysC cfgNoIab).init hoReqdIab).2 fun | .transferToSmf [0] => true | _ => false
+def cfgIabOnly : Cfg := { cfg with ueIsIabMt := true, ueIsMobileIabMt := false }
+#guard !anyA ((srcSysC cfgIabOnly).run (srcSysC cfgIabOnly).init hoReqdIab).2 fun | .noPduSession => true | _ => false
+#guard anyA ((srcSysC cfgIabOnly).run (srcSysC cfgIabOnly).init
+  [G (.startPathSwitch { psStart with switched := [(0, [1])] }), .deliverAB]).2 fun | .noPduSession => true | _ => false
+
+-- F15: with no PDU session the rules on the PDU Session Resource Switched List do not fire
+def psSwitchedRule (r : Net (TState GnbState GTimer) AmfState NgMsg NgMsg × List (GnbOut ⊕ AmfOut)) : Bool :=
+  anyG r.2 fun | .directive d => d.key == "psUlNguTnl" || d.key == "psAltQos" || d.key == "psSecIndication" | _ => false
+def switchedAck (ids : Nat) : List Inp :=
+  [G (.startPathSwitch { psStart with switched := [(ids, [1])] }), .deliverAB,
+   A (.pathSwitchResult { psRes with switched := [], released := [] }), .deliverBA]
+#guard !psSwitchedRule (run (switchedAck 0))
+-- control: with a PDU session the rule on the Switched List fires
+def switchedAckOk : List Inp :=
+  [G (.startPathSwitch { psStart with switched := [(1, [1])] }), .deliverAB,
+   A (.pathSwitchResult { psRes with switched := [(1, [60])], released := [] }), .deliverBA]
+#guard psSwitchedRule (run switchedAckOk)
+def switchedAckIab : List Inp :=
+  [G (.startPathSwitch { psStart with switched := [(0, [1])] }), .deliverAB,
+   A (.pathSwitchResult { psRes with switched := [(0, [60])], released := [] }), .deliverBA]
+#guard !psSwitchedRule (run switchedAckIab)
+
+-- F16: after the expiry nothing remains of the handover role
+#guard srcOf (run (nominal ++ [tick, tick, tick, tick, tick])) == .idle
+
+-- F19: the Path Switch Request Transfer carries the accepted QoS flows
+#guard (run [G (.startPathSwitch { psStart with switched := [(1, [5])] })]).1.ab.length == 0
+#guard anyG (run [G (.startPathSwitch { psStart with switched := [(1, [5])] })]).2 fun | .ignored .invalidTransfer => true | _ => false
+#guard (run [G (.startPathSwitch { psStart with switched := [(1, [1])] })]).1.ab.length == 1
+-- PDU Set based Handling Indicator and ECN status when supported
+def cfgPs : Cfg := { cfg with supports := fun _ => true }
+def psSysC := Machine.connect .reliable ((gnb cfgPs amfId ranId .canonical).comap gnbInput) (amf cfgPs amfId ranId 70)
+#guard (psSysC.run psSysC.init [G (.startPathSwitch { psStart with switched := [(1, [1])] })]).1.ab.length == 0
+#guard (psSysC.run psSysC.init [G (.startPathSwitch { psStart with switched := [(1, [4])] })]).1.ab.length == 1
+-- the failed setup list
+#guard (run [G (.startPathSwitch { psStart with failedSetup := [(2, [6])] })]).1.ab.length == 1
+#guard (run [G (.startPathSwitch { psStart with failedSetup := [(2, [1])] })]).1.ab.length == 0
 
 end FiveGLean.TS38413.Mobility.Tests

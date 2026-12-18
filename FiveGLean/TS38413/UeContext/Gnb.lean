@@ -170,8 +170,12 @@ def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState �
   let keyInUse := keyV.isSome && !nullInt && cfg.activateSecurity
   let capNeeded := !(m.has idUERadioCapability) && !(m.has idUERadioCapabilityID) &&
     cfg.params.supports (nodeK "ue-radio-capability-request")
-  let pagingUpdate := m.has idUERadioCapabilityForPaging &&
-    !(cfg.views.pagingCapComplete m) && cfg.params.supports (.top idUERadioCapabilityForPaging)
+  -- the UE Radio Capability for Paging, at the top level or inside the Core Network
+  -- Assistance Information for RRC INACTIVE (8.3.1.2-030): check and update it
+  let pagingUpdate :=
+    ((m.has idUERadioCapabilityForPaging && cfg.params.supports (.top idUERadioCapabilityForPaging)) ||
+     ((cnaiPagingCapKey.find? m).isSome && cfg.params.supportsKey cnaiPagingCapKey)) &&
+    !(cfg.views.pagingCapComplete m)
   let ctx : UeCtx :=
     { store := st2, rrc := .connected, report := reportOfIcs cfg m,
       nullIntegrity := nullInt, keyInUse := keyInUse,
@@ -466,20 +470,40 @@ def recvSuspendFail (s : GnbState) (m : NgMsg) : GRes :=
      [.inr (.refused .ueContextSuspend (((m.find? idCause).bind Val.toCause?).getD (.radioNetwork 0)))])
   else (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
 
+/-- The UE CONTEXT RESUME REQUEST. The suspended PDU sessions held in the UE context
+(`UeCtx.pdus`) are split by the admission decision of the node (`ResumeAdmission`):
+those it cannot admit are indicated, with a cause, in the `PDU Session Resource
+Failed to Resume List` (8.3.12.2-001), and the admitted ones are listed in the
+`PDU Session Resource Resume List` with the `UE Context Resume Request Transfer`
+that carries the `QoS Flow Failed to Resume List` of the QoS flows the node cannot
+admit (8.3.12.2-002). The node releases the resources of each PDU session and QoS
+flow failed to resume (8.3.12.2-006). The two lists are always the ones derived
+from the decision: the `extra` IEs never carry them. -/
 @[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002" "REQ-38413-8.3.12.2-006"]
-def resumeStep (s : GnbState) (cause : Val) (extra : List NgIE) : GRes :=
+def resumeStep (s : GnbState) (cause : Val) (adm : ResumeAdmission) (extra : List NgIE) : GRes :=
   match s.ctx, s.amfId, s.ranId with
   | some c, some a, some r =>
     if s.suspendReq || s.resumeReq || !c.suspended || s.relCmd then
       (s, [], [.inr (.notApplicable "resume")])
     else
-      -- the PDU sessions that the node itself reports as failed to resume are released (8.3.12.2-006)
-      let failedIds := (((extra.find? fun ie => ie.id == idPDUSessionResourceFailedToResumeListRESReq).map
-        fun ie => pduIds ie.val)).getD []
-      let c1 := { c with pdus := c.pdus.filter fun i => !failedIds.contains i }
+      let admitted := c.pdus.filter fun i => adm.admit.contains i
+      let failed := c.pdus.filter fun i => !adm.admit.contains i
+      let resumeList := admitted.map fun i =>
+        (i, ((adm.qosFailed.find? (·.1 == i)).map (·.2.2)).getD [])
+      let qosRel := adm.qosFailed.filter fun q => admitted.contains q.1 && !q.2.1.isEmpty
+      let lists : List NgIE :=
+        (if resumeList.isEmpty then [] else
+          [ie idPDUSessionResourceResumeListRESReq .reject (pduList resumeList)]) ++
+        (if failed.isEmpty then [] else
+          [ie idPDUSessionResourceFailedToResumeListRESReq .reject
+            (pduCauseList (failed.map fun i => (i, adm.cause)))])
+      let others := extra.filter fun ie =>
+        ie.id != idPDUSessionResourceResumeListRESReq && ie.id != idPDUSessionResourceFailedToResumeListRESReq
+      let c1 := { c with pdus := admitted }
       ({ s with resumeReq := true, ctx := some c1 }, [],
-       [.inl (resumeRequest a r cause extra)] ++
-       (if failedIds.isEmpty then [] else [.inr (.releasePduResources failedIds)]))
+       [.inl (resumeRequest a r cause (lists ++ others))] ++
+       (if failed.isEmpty then [] else [.inr (.releasePduResources failed)]) ++
+       qosRel.map fun q => .inr (.releaseQosFlows q.1 q.2.1))
   | _, _, _ => (s, [], [.inr (.notApplicable "resume")])
 
 @[req "REQ-38413-8.3.12.2-006" "REQ-38413-8.3.12.2-007" "REQ-38413-8.3.12.2-009"
@@ -493,10 +517,13 @@ def recvResumeResp (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
       let c1 := storeSecCtx c m
       let c2 := { c1 with suspended := suspendAgain,
                           pdus := c1.pdus.filter fun i => !failedIds.contains i }
+      let qosRel := (cfg.views.resumeRespQosFailed m).filter fun q =>
+        !q.2.isEmpty && !failedIds.contains q.1
       let ect := if cfg.params.supports (.top idExtendedConnectedTime) && m.has idExtendedConnectedTime
         then [Eff.use (.top idExtendedConnectedTime)] else []
       ({ s with resumeReq := false, ctx := some c2 }, [],
        (if failedIds.isEmpty then [] else [.inr (.releasePduResources failedIds)]) ++
+       qosRel.map (fun q => .inr (.releaseQosFlows q.1 q.2)) ++
        effOuts ect ++
        (if suspendAgain then [.inr .suspendCtx, .inr .sendToIdle] else []))
     else (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
@@ -510,11 +537,11 @@ def recvResumeFail (s : GnbState) (m : NgMsg) : GRes :=
 
 /-! ## MT Communication Handling (clause 8.3.13) -/
 
-def mtStep (s : GnbState) (act : FiveGAction) (pdus : List (Nat × List UInt8)) : GRes :=
+def mtStep (s : GnbState) (act : FiveGAction) (payload : Val) (pdus : List (Nat × List UInt8)) : GRes :=
   match s.ctx, s.amfId, s.ranId with
   | some _, some a, some r =>
     if s.mtReq || s.relCmd then (s, [], [.inr (.notApplicable "MT communication handling")])
-    else ({ s with mtReq := true }, [], [.inl (mtRequest a r act pdus)])
+    else ({ s with mtReq := true }, [], [.inl (mtRequest a r act pdus payload)])
   | _, _, _ => (s, [], [.inr (.notApplicable "MT communication handling")])
 
 def recvMtResp (s : GnbState) (m : NgMsg) : GRes :=
@@ -578,8 +605,8 @@ def gnbEnvStep (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) : GnbEnv → GRes
   | .ueReturned => ueReturnedStep tc s
   | .ueRadioCap cap fp => ueRadioCapStep s cap fp
   | .suspend x => suspendStep s x
-  | .resume c x => resumeStep s c x
-  | .mtComm a p => mtStep s a p
+  | .resume c adm x => resumeStep s c adm x
+  | .mtComm a pl p => mtStep s a pl p
   | .ranCpReloc ran a b c d => ranCpRelocStep s ran a b c d
   | .retrieveUeInfo st => retrieveUeInfoStep s st
 

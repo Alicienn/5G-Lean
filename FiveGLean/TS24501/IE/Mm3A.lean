@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.Core.Bytes
 import FiveGLean.TS24501.IE.Basic
+import FiveGLean.TS24501.IE.Common2A
 
 /-!
 # TS 24.501 clauses 9.11.3.61 to 9.11.3.81: typed information elements
@@ -492,9 +493,47 @@ def WellFormed (x : T) : Prop :=
   (∀ l ∈ x, l.WellFormed) ∧ (x.flatMap (·.items)).length ≤ 8 ∧
   3 ≤ (encode x).length ∧ (encode x).length ≤ 88
 
+/-- Parses partial lists until 8 rejected S-NSSAIs are parsed (`c` counts them); the
+remaining octets are ignored without being parsed. -/
+def parseCapped : Nat → Nat → Bytes → Option T
+  | _, _, [] => some []
+  | 0, _, _ :: _ => none
+  | n + 1, c, b@(_ :: _) =>
+    if 8 ≤ c then some []
+    else
+      match PartialRejectedList.decode b with
+      | none => none
+      | some (x, r) => (parseCapped n (c + x.items.length) r).map (x :: ·)
+
+/-- "If more than 8 rejected S-NSSAIs are included in this information element, the UE
+shall store the first 8 rejected S-NSSAIs and ignore the remaining octets": once 8
+rejected S-NSSAIs are parsed, the rest is not parsed, so malformed octets after them do
+not reject the IE. -/
+@[req "REQ-24501-9.11.3.75-002"]
 def decode (bs : Bytes) : Option T :=
   if bs.length < 3 ∨ 88 < bs.length then none
-  else parseMany PartialRejectedList.decode bs.length bs
+  else parseCapped bs.length 0 bs
+
+theorem parseCapped_flatMap :
+    ∀ (xs : T) (n c : Nat), (∀ x ∈ xs, x.WellFormed) →
+      c + (xs.flatMap (·.items)).length ≤ 8 → xs.length ≤ n →
+      parseCapped n c (xs.flatMap PartialRejectedList.encode) = some xs
+  | [], n, c, _, _, _ => by cases n <;> simp [parseCapped]
+  | x :: xs, n, c, hw, hc, hn => by
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
+    have hx := hw x (by simp)
+    have hpos : 1 ≤ x.items.length := hx.1
+    simp only [List.flatMap_cons, List.length_append] at hc
+    have ih := parseCapped_flatMap xs m (c + x.items.length)
+      (fun y hy => hw y (by simp [hy])) (by omega) (by simp at hn; omega)
+    obtain ⟨a, as, he⟩ := List.exists_cons_of_ne_nil (by simp [PartialRejectedList.encode] : PartialRejectedList.encode x ≠ [])
+    have key := PartialRejectedList.decode_encode x (xs.flatMap PartialRejectedList.encode) hx
+    rw [List.flatMap_cons]
+    rw [he] at key ⊢
+    rw [List.cons_append] at key ⊢
+    simp only [parseCapped, key]
+    have h8 : ¬ 8 ≤ c := by omega
+    simp [h8, ih]
 
 theorem encode_ne_nil (l : PartialRejectedList) : l.encode ≠ [] := by
   simp [PartialRejectedList.encode]
@@ -508,13 +547,11 @@ theorem length_le_encode (x : T) : x.length ≤ (encode x).length := by
     rw [List.flatMap_cons, List.length_append, List.length_cons]; omega
 
 theorem decode_encode (x : T) (h : WellFormed x) : decode (encode x) = some x := by
-  obtain ⟨h1, _, h3, h4⟩ := h
+  obtain ⟨h1, h2, h3, h4⟩ := h
   unfold decode
   rw [if_neg (by omega)]
   have hlen : x.length ≤ (encode x).length := length_le_encode x
-  exact parseMany_flatMap _ PartialRejectedList.encode PartialRejectedList.WellFormed
-    (fun a _ => encode_ne_nil a)
-    (fun a r h => PartialRejectedList.decode_encode a r h) x _ h1 hlen
+  exact parseCapped_flatMap x _ 0 h1 (by omega) hlen
 
 /-- "If more than 8 rejected S-NSSAIs are included in this information element, the UE
 shall store the first 8 rejected S-NSSAIs and ignore the remaining octets." The result
@@ -523,10 +560,34 @@ is the stored sequence (timer, rejected S-NSSAI) in order of reception. -/
 def stored (x : T) : List (Option UInt8 × RejectedSnssai) :=
   ((x.flatMap fun l => l.items.map fun i => (l.timer, i))).take 8
 
-/-- "The sender shall set the SD value to 'no SD value associated with the SST'" when a
-mapped HPLMN SST is included without a valid SD: the SD is then 0xFFFFFF. -/
+/-- The SD value "no SD value associated with the SST": `0xFFFFFF`, the value of
+TS 23.003 to which clause 9.11.2.8 refers for the coding of the SD (it is not part of the
+raw text of this repository). -/
+abbrev noSd : SD := FiveGLean.TS24501.IE.Common2.noSd
+
+/-- The SD of an S-NSSAI, if it has one. -/
+def sdOf : SNssai → Option SD
+  | .sstSd _ d => some d
+  | .sstSdMapped _ d _ => some d
+  | .full _ d _ _ => some d
+  | _ => none
+
+/-- "If the SST is not associated with a valid SD value, and the sender needs to include a
+mapped HPLMN SST and a mapped HPLMN SD, then the sender shall set the SD value to 'no SD
+value associated with the SST'". `sdValid` tells whether the SST has a valid SD. -/
 @[req "REQ-24501-9.11.3.75-005"]
-def noSd : SD := (0xFF, 0xFF, 0xFF)
+def NoSdRule (sdValid : Bool) (r : RejectedSnssai) : Prop :=
+  (match r.slice with | .full .. => True | _ => False) → sdValid = false → sdOf r.slice = some noSd
+
+/-- Builds a rejected S-NSSAI with a mapped HPLMN SST and SD; an SST without a valid SD
+(`none`) gets the "no SD" value. -/
+def RejectedSnssai.withMapped (c : RejectCause) (s : UInt8) (sd : Option SD) (m : UInt8)
+    (md : SD) : RejectedSnssai :=
+  ⟨c, Common2.SNssai.withMapped s sd m md⟩
+
+theorem RejectedSnssai.withMapped_noSdRule (c : RejectCause) (s : UInt8) (sd : Option SD)
+    (m : UInt8) (md : SD) : NoSdRule sd.isSome (RejectedSnssai.withMapped c s sd m md) := by
+  cases sd <;> simp [NoSdRule, RejectedSnssai.withMapped, Common2.SNssai.withMapped, sdOf]
 
 /-- A list with one rejected S-NSSAI with cause 0 (not available in the PLMN): SST 1.
 Partial list header `0x00`, rejected S-NSSAI `0x10 0x00`... the first octet holds length 1 in
@@ -540,6 +601,14 @@ example : encode [⟨some 0x21, [⟨.maxUesReached, .sstSd 1 (0, 0, 5)⟩, ⟨.m
 
 example : decode [0x00, 0x10, 0x01] = some [⟨none, [⟨.notAvailableInPlmnOrSnpn, .sst 1⟩]⟩] := by
   decide +kernel
+
+/-- Malformed octets after the first 8 rejected S-NSSAIs are ignored. -/
+example : (decode ([0x07] ++ (List.replicate 8 [0x10, 0x01]).flatten ++ [0xFF, 0xFF])).isSome := by
+  decide +kernel
+
+/-- A mapped HPLMN SST and SD with no valid SD: the SD octets are 0xFFFFFF. -/
+example : (RejectedSnssai.withMapped .notAvailableInPlmnOrSnpn 1 none 2 (0, 0, 7)).encode =
+    [0x80, 1, 0xFF, 0xFF, 0xFF, 2, 0, 0, 7] := by decide +kernel
 
 end ExtendedRejectedNssai
 
@@ -595,9 +664,11 @@ def unrestricted (p : PagingRestriction) (i : Nat) : Bool :=
 /-- Spare bits 5 to 8 of octet 3 and PSI(0) are zero; no octets 6 to 35 are sent. -/
 @[req "REQ-24501-9.11.3.77-001" "REQ-24501-9.11.3.77-002" "REQ-24501-9.11.3.77-003"]
 def encode (p : PagingRestriction) : Bytes :=
-  octet p.type.toBits :: (if p.type.hasPsi then [p.psi0to7, p.psi8to15] else [])
+  octet p.type.toBits ::
+    (if p.type.hasPsi then [p.psi0to7 &&& 0xFE, p.psi8to15] else [])
 
-/-- Octets 6 to 35 (at most 30 octets) are spare: they are accepted and ignored. -/
+/-- Octets 6 to 35 (at most 30 octets) are spare: they are accepted and ignored; PSI(0) is
+spare and ignored too. -/
 def decode : Bytes → Option PagingRestriction
   | [] => none
   | x :: rest =>
@@ -606,13 +677,18 @@ def decode : Bytes → Option PagingRestriction
     | some t =>
       if t.hasPsi then
         match rest with
-        | p4 :: p5 :: spare => if spare.length ≤ 30 then some ⟨t, p4, p5⟩ else none
+        | p4 :: p5 :: spare => if spare.length ≤ 30 then some ⟨t, p4 &&& 0xFE, p5⟩ else none
         | _ => none
       else if rest.length ≤ 32 then some ⟨t, 0, 0⟩ else none
+
+theorem mask_even (a : UInt8) (h : a.toNat % 2 = 0) : a &&& 0xFE = a := by
+  revert h; revert a; decide +kernel
 
 theorem decode_encode (p : PagingRestriction) (h : p.WellFormed) : decode (encode p) = some p := by
   obtain ⟨t, a, b⟩ := p
   obtain ⟨h1, h2⟩ := h
+  have hm := mask_even a h2
+  have hm2 : a &&& 254 = a := hm
   have hlo : (lo (octet t.toBits)).val = t.toBits := by
     have : t.toBits < 16 := by cases t <;> decide
     simp only [lo, toNat_octet (by omega : t.toBits < 256)]; omega

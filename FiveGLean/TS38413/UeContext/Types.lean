@@ -61,6 +61,24 @@ structure OpenViews where
   /-- Whether the UE Radio Capability for Paging received includes the radio
   capability for paging of all the RATs the UE supports. -/
   pagingCapComplete : NgMsg → Bool
+  /-- The QoS flows reported as failed to resume, per PDU session, in the `UE
+  Context Resume Response Transfer` items of a UE CONTEXT RESUME RESPONSE
+  (decoder of the open type `QoS Flow Failed to Resume List`). -/
+  resumeRespQosFailed : NgMsg → List (Nat × List Nat) := fun _ => []
+
+/-- The admission decision of the NG-RAN node for a UE CONTEXT RESUME REQUEST
+(clause 8.3.12.2): which of the suspended PDU sessions of the UE context it can
+admit, the cause for the others, and for admitted sessions the QoS flows it cannot
+admit with the encoded `UE Context Resume Request Transfer` carrying the `QoS Flow
+Failed to Resume List`. The lists of the request are derived from it. -/
+structure ResumeAdmission where
+  /-- Suspended PDU sessions that the node is able to admit. -/
+  admit : List Nat := []
+  /-- Cause reported for the suspended PDU sessions the node cannot admit. -/
+  cause : Cause := .radioNetwork 0
+  /-- Admitted PDU sessions for which some QoS flows cannot be admitted: the
+  failed QoS flow identifiers and the encoded transfer. -/
+  qosFailed : List (Nat × List Nat × List UInt8) := []
 
 /-- Parameters of the NG-RAN node. -/
 structure GnbCfg where
@@ -207,9 +225,9 @@ inductive GnbEnv where
   /-- The node suspends the UE context: optional IEs of the request. -/
   | suspend (extra : List NgIE)
   /-- The node resumes the UE context: RRC resume cause and the IEs of the request. -/
-  | resume (cause : Val) (extra : List NgIE)
+  | resume (cause : Val) (adm : ResumeAdmission) (extra : List NgIE)
   /-- The node requests CN based MT communication handling. -/
-  | mtComm (act : FiveGAction) (pdus : List (Nat × List UInt8))
+  | mtComm (act : FiveGAction) (payload : Val) (pdus : List (Nat × List UInt8))
   /-- RAN CP relocation: the RAN UE NGAP ID allocated, 5G-S-TMSI, E-UTRA CGI, TAI
   and UL CP Security Information. -/
   | ranCpReloc (ran : Nat) (stmsi cgi tai ulcp : Val)
@@ -239,6 +257,8 @@ inductive GnbOut where
   | sendToIdle
   /-- Release the resources of the PDU sessions that failed to resume. -/
   | releasePduResources (ids : List Nat)
+  /-- Release the resources of the QoS flows of a PDU session that failed to resume. -/
+  | releaseQosFlows (pdu : Nat) (flows : List Nat)
   /-- Request the UE radio capability from the UE. -/
   | requestUeRadioCap
   /-- Compute the UE radio capability for paging of all the RATs. -/
@@ -285,6 +305,10 @@ structure AmfState where
   relPending : Bool := false
   suspendIn : Bool := false
   resumeIn : Bool := false
+  /-- The Suspend Request Indication was received in the UE CONTEXT RESUME REQUEST:
+  the AMF considers that the node requests an immediate transition to RRC_IDLE
+  with Suspend. -/
+  suspendRequested : Bool := false
   mtIn : Option FiveGAction := none
   /-- RAN CP Relocation Indication received: the RAN UE NGAP ID awaiting authentication. -/
   ranCpIn : Option Nat := none
@@ -360,7 +384,10 @@ inductive AmfOut where
   | smfSuspend (ids : List Nat)
   /-- MT communication handling: activate or deactivate for these PDU sessions,
   with the PDU session list as received. -/
-  | mtHandling (act : FiveGAction) (ids : List Nat) (pdus : Val)
+  | mtHandling (act : FiveGAction) (ids : List Nat) (pdus : Val) (longEdrx : Option Val)
+  /-- The AMF considers that the NG-RAN node requests an immediate transition to
+  RRC_IDLE with Suspend (Suspend Request Indication of a UE CONTEXT RESUME REQUEST). -/
+  | considerSuspendRequest
   /-- Authenticate the UE's request with the UL CP Security Information. -/
   | authenticate (ulcp : Val)
   /-- Provide the UE information for a 5G-S-TMSI. -/

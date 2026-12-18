@@ -37,9 +37,9 @@ namespace AAParam
 
 def WellFormed : AAParam → Prop
   | deviceId d => d.WellFormed
-  | serverAddress a => a.WellFormed
+  | serverAddress a => a.WellFormed ∧ a.ignoreSpare = some a
   | response _ => True
-  | payload t p => t.WellFormed ∧ p.WellFormed
+  | payload t p => t.WellFormed ∧ t.ignoreSpare = some t ∧ p.WellFormed
   | pending _ => True
   | status _ => True
 
@@ -80,8 +80,9 @@ theorem splitLv2_lv2 (v rest : Bytes) (h : v.length < 65536) :
   have e : v.length / 256 * 256 + v.length % 256 = v.length := by omega
   simp [lv2, splitLv2, toNat_octet h1, toNat_octet h2, e]
 
-/-- Parses one parameter. `some (none, rest)`: a parameter with an unknown IEI, to be
-ignored (REQ-24501-9.11.2.10-002). The format of an unknown IEI is not known: an IEI
+/-- Parses one parameter. `some (none, rest)`: a parameter with an unknown IEI, a server
+address with a spare type or a payload type with a spare value (with its payload), to be
+ignored (REQ-24501-9.11.2.10-002, 9.11.2.12-001, 9.11.2.15-001). The format of an unknown IEI is not known: an IEI
 with bit 8 set is skipped as a one-octet type 1 or 2 element, any other as a type 4
 element (see the ambiguity notes). `none`: malformed. -/
 def parse : Bytes → Option (Option AAParam × Bytes)
@@ -92,7 +93,7 @@ def parse : Bytes → Option (Option AAParam × Bytes)
         (ServiceLevelDeviceId.decode v).map fun d => (some (deviceId d), rest)
     else if i = 0x20 then
       (splitLv1 r).bind fun (v, rest) =>
-        (ServerAddress.decode v).map fun a => (some (serverAddress a), rest)
+        (ServerAddress.decodeIgnoring v).map fun a => ((a.map serverAddress), rest)
     else if i = 0x30 then
       (splitLv1 r).bind fun (v, rest) =>
         (ServiceLevelAAResponse.decode v).map fun x => (some (response x), rest)
@@ -101,12 +102,15 @@ def parse : Bytes → Option (Option AAParam × Bytes)
         (ServiceLevelAAServiceStatus.decode v).map fun x => (some (status x), rest)
     else if i = 0x40 then
       (splitLv1 r).bind fun (v, rest) =>
-        (PayloadType.decode v).bind fun t =>
-          match rest with
-          | 0x70 :: rest' =>
+        (PayloadType.decodeIgnoring v).bind fun t =>
+          match t, rest with
+          | some t, 0x70 :: rest' =>
             (splitLv2 rest').bind fun (pv, rest'') =>
               (ServiceLevelAAPayload.decode pv).map fun p => (some (payload t p), rest'')
-          | _ => none
+          | some _, _ => none
+          -- a spare payload type is ignored together with the payload that follows it
+          | none, 0x70 :: rest' => (splitLv2 rest').map fun (_, rest'') => (none, rest'')
+          | none, _ => some (none, rest)
     else if i = 0x70 then none
     else if i.toNat / 16 = 0xA then
       some (some (pending (ServiceLevelAAPendingIndication.ofNibble (lo i))), r)
@@ -129,11 +133,12 @@ theorem parse_encode (p : AAParam) (rest : Bytes) (h : p.WellFormed) :
     have : d.encode.length < 256 := by simp [ServiceLevelDeviceId.encode]; omega
     simp [encode, parse, splitLv1_lv1 _ _ this, ServiceLevelDeviceId.decode_encode d ⟨h1, h2⟩]
   | serverAddress a =>
-    have h1 : a.WellFormed := h
+    have h1 : a.WellFormed ∧ a.ignoreSpare = some a := h
     have h2 : a.encode.length < 256 := by
-      clear h
+      have h' := h1.1
+      clear h h1
       cases a <;> simp_all [ServerAddress.WellFormed, ServerAddress.encode] <;> omega
-    simp [encode, parse, splitLv1_lv1 _ _ h2, ServerAddress.decode_encode a h1]
+    simp [encode, parse, splitLv1_lv1 _ _ h2, ServerAddress.decodeIgnoring_encode a h1.1, h1.2]
   | response r =>
     simp [encode, parse, splitLv1_lv1 _ _ (show r.encode.length < 256 by simp [ServiceLevelAAResponse.encode]),
       ServiceLevelAAResponse.decode_encode]
@@ -141,11 +146,11 @@ theorem parse_encode (p : AAParam) (rest : Bytes) (h : p.WellFormed) :
     simp [encode, parse, splitLv1_lv1 _ _ (show s.encode.length < 256 by simp [ServiceLevelAAServiceStatus.encode]),
       ServiceLevelAAServiceStatus.decode_encode]
   | payload t p =>
-    obtain ⟨ht, hp1, hp2⟩ := h
+    obtain ⟨ht, hs, hp1, hp2⟩ := h
     have h1 : t.encode.length < 256 := by cases t <;> simp [PayloadType.encode]
     have h2 : p.encode.length < 65536 := by simp [ServiceLevelAAPayload.encode]; omega
     simp [encode, parse, List.append_assoc, splitLv1_lv1 _ _ h1, splitLv2_lv2 _ _ h2,
-      PayloadType.decode_encode t ht, ServiceLevelAAPayload.decode_encode p ⟨hp1, hp2⟩]
+      PayloadType.decodeIgnoring_encode t ht, hs, ServiceLevelAAPayload.decode_encode p ⟨hp1, hp2⟩]
   | pending p =>
     obtain ⟨b⟩ := p
     cases b
@@ -238,7 +243,7 @@ theorem decode_encode (c : ServiceLevelAAContainer) (h : c.WellFormed) :
   · rfl
   · exact length_le_encodeParams ps
 
-/-- Response "successful" (octet 1) followed by a pending indication (IEI `A1`). -/
+/-- Response "successful" (octet 0x01) followed by a pending indication (IEI `A1`). -/
 example : encode ⟨[.response ⟨.successful, .noInformation⟩, .pending ⟨true⟩]⟩ =
     [0x30, 0x01, 0x01, 0xA1] := by decide
 
@@ -247,6 +252,12 @@ example : decode [0x30, 0x01, 0x01, 0xA1] =
 
 /-- A parameter with an unknown IEI (here `60`, type 4 format assumed) is ignored. -/
 example : decode [0x60, 0x02, 0xAA, 0xBB, 0x50, 0x01, 0x01] =
+    some ⟨[.status ⟨true⟩]⟩ := by decide
+
+/-- A server address with a spare type, and a spare payload type with its payload, are
+ignored. -/
+example : decode [0x20, 0x01, 0x09, 0x50, 0x01, 0x01] = some ⟨[.status ⟨true⟩]⟩ := by decide
+example : decode [0x40, 0x01, 0x7F, 0x70, 0x00, 0x01, 0xAB, 0x50, 0x01, 0x01] =
     some ⟨[.status ⟨true⟩]⟩ := by decide
 
 /-- A payload type is always followed by its payload. -/
@@ -260,7 +271,8 @@ end FiveGLean.TS24501.IE.Common2
 
 -- waived: REQ-24501-9.11.2.10-001 the error handling of clauses 7.6.1, 7.6.3 and 7.7.1
 -- applies to the parameters; it is a procedure of the receiving entity, not a coding rule.
--- Ambiguities: the format (type 1, 4 or 6) of an unknown IEI cannot be known, so the
+-- Ambiguities: the bit order of the SLAR and C2AR value pairs of 9.11.2.14 (the table
+-- heads the columns "1 2" and "3 4"; rows read as binary values, see `ServiceLevelAAResponse`); the format (type 1, 4 or 6) of an unknown IEI cannot be known, so the
 -- decoder assumes type 1/2 (one octet) when bit 8 is set and type 4 otherwise; the IEI
 -- of the service-level-AA payload (70) is assumed to be a type 6 element (two-octet
 -- length) although the table does not state it; the IEI of the pending indication is

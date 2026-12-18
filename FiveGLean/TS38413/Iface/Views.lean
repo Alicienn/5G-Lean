@@ -123,7 +123,7 @@ def guamiOf (v : Val) : Option Guami := do
   let q ← bitsNat? (← comp? v 3)
   pure ⟨p, r, s, q⟩
 
-private def bitsOfNat (n k : Nat) : List Bool :=
+def bitsOfNat (n k : Nat) : List Bool :=
   (List.range k).reverse.map fun i => n / 2 ^ i % 2 == 1
 
 def guamiVal (g : Guami) : Val :=
@@ -145,6 +145,53 @@ def tnlAddrOf (v : Val) : Option TnlAddr :=
   | _ => none
 
 def tnlAddrVal (a : TnlAddr) : Val := .choice 0 (.bits a)
+
+/-- Decoder of the content of an open type: the type name and the value, the decoded value
+(as `Cfg.decodeOpen` in `FiveGLean/TS38413/Misc/State.lean`). -/
+abbrev OpenDec := String → Val → Option Val
+
+/-- The default decoder: structured values are unchanged, undecoded open types fail. -/
+def defaultOpenDec : OpenDec := fun _ v =>
+  match v with | .open _ | .octets _ => none | v => some v
+
+/-- A TNL endpoint: an IP address with an optional port number (`EndpointIPAddressAndPort`;
+a `CPTransportLayerInformation` without a port number has `port = none`). -/
+structure Endpoint where
+  addr : TnlAddr
+  port : Option Nat := none
+  deriving DecidableEq, Repr, Inhabited
+
+/-- `CPTransportLayerInformation` as an endpoint: the alternative `endpointIPAddress` has no
+port number; the extension alternative holds an `EndpointIPAddressAndPort`. -/
+def endpointOf (dec : OpenDec) : Val → Option Endpoint
+  | .choice 0 (.bits bs) => some ⟨bs, none⟩
+  | .choice 1 w => do
+    let v ← dec "EndpointIPAddressAndPort" w
+    let a ← match comp? v 0 with | some (.bits bs) => some bs | _ => none
+    let p ← (comp? v 1).bind octetsNat?
+    pure ⟨a, some p⟩
+  | _ => none
+
+def endpointVal : Endpoint → Val
+  | ⟨a, none⟩ => .choice 0 (.bits a)
+  | ⟨a, some p⟩ => .choice 1 (mkSeq [some (.bits a), some (.octets (octetsOfNat p 2)), none])
+
+/-- The endpoint pattern `pat` identifies the endpoint `e`: same address and, if the pattern
+carries a port number, the same port number; otherwise any port number
+(REQ-38413-8.7.3.2-008). -/
+def Endpoint.matches (pat e : Endpoint) : Bool :=
+  pat.addr == e.addr && (pat.port.isNone || pat.port == e.port)
+
+/-- A TNL association between an AMF endpoint and an NG-RAN node endpoint. -/
+structure TnlAssoc where
+  amf : Endpoint
+  ran : Endpoint
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Whether the removal item (AMF endpoint pattern, optional NG-RAN endpoint pattern)
+indicates the association. -/
+def TnlAssoc.removedBy (a : TnlAssoc) (amfPat : Endpoint) (ranPat : Option Endpoint) : Bool :=
+  amfPat.matches a.amf && ranPat.all (·.matches a.ran)
 
 /-- Items of a list, each decoded by `f`; fails if one item fails. -/
 def listOf {α : Type} (f : Val → Option α) (v : Val) : Option (List α) :=
@@ -360,5 +407,140 @@ def ranIdIE (r : Nat) : NgIE := ie idRANUENGAPID .reject (.int r)
 /-- The optional IEs `ies` present in a message, in the order of `ids`, filtered by `keep`. -/
 def pick (m : NgMsg) (ids : List Nat) : List NgIE :=
   ids.filterMap fun i => (m.ies.find? (·.id == i))
+
+/-! ### Extension IEs and open types -/
+
+/-- An item of an `iE-Extensions` container: `SEQUENCE { id, criticality, extensionValue }`. -/
+def extItemVal (id : Nat) (c : Criticality) (v : Val) : Val :=
+  mkSeq [some (.int id), some (.enum (critIdx c)), some v]
+
+/-- The value of the extension with identifier `id` in the component `i` of `v`, with the
+open type decoded by `dec` under the type name `ty`. -/
+def extValue? (dec : OpenDec) (ty : String) (v : Val) (i id : Nat) : Option Val := do
+  let es ← (comp? v i).bind elems?
+  let e ← es.find? fun e => (comp? e 0).bind nat? == some id
+  (comp? e 2).bind (dec ty)
+
+/-! ### Served GUAMI items (Backup AMF Name and Extended Backup AMF Name) -/
+
+/-- `Extended-AMFName` (`SEQUENCE { aMFNameVisibleString, aMFNameUTF8String }`). -/
+def extendedNameVal (n : List Nat) : Val := mkSeq [some (.chars n), none, none]
+
+def extendedNameOf (v : Val) : Option (List Nat) :=
+  match comp? v 0, comp? v 1 with
+  | some (.chars n), _ => some n
+  | none, some (.chars n) => some n
+  | _, _ => none
+
+/-- A `ServedGUAMIItem`: the GUAMI, the Backup AMF Name and, in the extension, the Extended
+Backup AMF Name (`id-ExtendedBackupAMFName`). -/
+structure ServedGuami where
+  guami : Guami
+  backup : Option (List Nat) := none
+  extBackup : Option (List Nat) := none
+  deriving DecidableEq, Repr, Inhabited
+
+def servedGuamiVal (s : ServedGuami) : Val :=
+  mkSeq [some (guamiVal s.guami), s.backup.map (.chars ·),
+    s.extBackup.map fun n => .seqOf [extItemVal idExtendedBackupAMFName .ignore (extendedNameVal n)]]
+
+def servedGuamiOf (dec : OpenDec) (it : Val) : Option ServedGuami := do
+  let g ← (comp? it 0).bind guamiOf
+  let backup := match comp? it 1 with | some (.chars n) => some n | _ => none
+  let ext := (extValue? dec "Extended-AMFName" it 2 idExtendedBackupAMFName).bind extendedNameOf
+  pure ⟨g, backup, ext⟩
+
+def servedGuamiListVal (l : List ServedGuami) : Val := .seqOf (l.map servedGuamiVal)
+
+def servedGuamiListOf (dec : OpenDec) : Val → Option (List ServedGuami) :=
+  listOf (servedGuamiOf dec)
+
+/-- The served GUAMI items of `gs` with the (extended) backup AMF names configured for them. -/
+def withBackupNames (bs ebs : List (Guami × List Nat)) (gs : List Guami) : List ServedGuami :=
+  gs.map fun g => ⟨g, (bs.find? (·.1 == g)).map (·.2), (ebs.find? (·.1 == g)).map (·.2)⟩
+
+theorem servedGuamiOf_val (dec : OpenDec) (hd : ∀ ty v, dec ty v = some v) (s : ServedGuami)
+    (hg : guamiOf (guamiVal s.guami) = some s.guami) :
+    servedGuamiOf dec (servedGuamiVal s) = some s := by
+  obtain ⟨g, b, e⟩ := s
+  simp only at hg
+  cases b <;> cases e <;>
+    simp [servedGuamiOf, servedGuamiVal, comp?, mkSeq, hg, extValue?, extItemVal, elems?, nat?,
+      hd, extendedNameOf, extendedNameVal]
+
+/-! ### PLMN Support items (NPN Support, NID, Onboarding Support) -/
+
+/-- A `PLMNSupportItem`: a PLMN, or an SNPN when `nid` (the 44-bit NID as a number) is given
+(`id-NPN-Support` extension), with the Onboarding Support extension. -/
+structure PlmnItem where
+  plmn : Nat
+  nid : Option Nat := none
+  onboarding : Bool := false
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The `NPN-Support` value of an SNPN: `CHOICE { sNPN NID }`. -/
+def npnSupportVal (nid : Nat) : Val := .choice 0 (.bits (bitsOfNat nid 44))
+
+def npnNidOf : Val → Option Nat
+  | .choice 0 (.bits bs) => some (natOfBits bs)
+  | _ => none
+
+def plmnItemVal (p : PlmnItem) : Val :=
+  let exts := (p.nid.map fun n => extItemVal idNPNSupport .reject (npnSupportVal n)).toList ++
+    (if p.onboarding then [extItemVal idOnboardingSupport .ignore (.enum 0)] else [])
+  mkSeq [some (.octets (octetsOfNat p.plmn 3)), some (.seqOf []),
+    if exts.isEmpty then none else some (.seqOf exts)]
+
+def plmnItemOf (dec : OpenDec) (it : Val) : Option PlmnItem := do
+  let p ← (comp? it 0).bind octetsNat?
+  let nid := (extValue? dec "NPN-Support" it 2 idNPNSupport).bind npnNidOf
+  let onb := (extValue? dec "OnboardingSupport" it 2 idOnboardingSupport).bind enum? == some 0
+  pure ⟨p, nid, onb⟩
+
+def plmnItemListVal (l : List PlmnItem) : Val := .seqOf (l.map plmnItemVal)
+
+def plmnItemListOf (dec : OpenDec) : Val → Option (List PlmnItem) := listOf (plmnItemOf dec)
+
+theorem plmnItemOf_val (dec : OpenDec) (hd : ∀ ty v, dec ty v = some v) (p : PlmnItem)
+    (hp : natOfOctets (octetsOfNat p.plmn 3) = p.plmn)
+    (hn : ∀ n, p.nid = some n → natOfBits (bitsOfNat n 44) = n) :
+    plmnItemOf dec (plmnItemVal p) = some p := by
+  obtain ⟨pl, n, o⟩ := p
+  simp only at hp hn
+  cases n <;> cases o <;>
+    simp_all [plmnItemOf, plmnItemVal, comp?, mkSeq, octetsNat?, extValue?, extItemVal, elems?,
+      nat?, npnSupportVal, npnNidOf, enum?, idNPNSupport, idOnboardingSupport]
+
+/-- A supported TA with an SNPN: the TAC, the SNPN (PLMN and NID) and the S-NSSAIs supported
+for it (the NPN Support extension of the `BroadcastPLMNItem`). -/
+structure SnpnTaSupport where
+  tac : Nat
+  plmn : Nat
+  nid : Nat
+  slices : List SNssai := []
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The `SupportedTAList` of a node: one `SupportedTAItem` per TAC with the PLMNs it broadcasts
+(slice lists empty) and the SNPNs of that TAC with their S-NSSAIs. -/
+def supportedTAListValN (tacs : List Nat) (plmns : List Nat) (snpn : List SnpnTaSupport) : Val :=
+  .seqOf (tacs.map fun t =>
+    mkSeq [some (.octets (octetsOfNat t 3)),
+      some (.seqOf (plmns.map (fun p =>
+        mkSeq [some (.octets (octetsOfNat p 3)), some (.seqOf []), none]) ++
+        (snpn.filter (·.tac == t)).map fun s =>
+          mkSeq [some (.octets (octetsOfNat s.plmn 3)),
+            some (.seqOf (s.slices.map fun x => mkSeq [some (snssaiVal x), none])),
+            some (.seqOf [extItemVal idNPNSupport .reject (npnSupportVal s.nid)])])), none])
+
+/-- The SNPNs (with TAC and S-NSSAIs) of a `SupportedTAList`. -/
+def snpnTaOf (dec : OpenDec) (v : Val) : List SnpnTaSupport :=
+  ((elems? v).getD []).flatMap fun it =>
+    match (comp? it 0).bind octetsNat?, (comp? it 1).bind elems? with
+    | some t, some bs => bs.filterMap fun b => do
+        let p ← (comp? b 0).bind octetsNat?
+        let nid ← (extValue? dec "NPN-Support" b 2 idNPNSupport).bind npnNidOf
+        let sl := ((comp? b 1).bind (listOf fun x => comp? x 0 >>= snssaiOf)).getD []
+        pure ⟨t, p, nid, sl⟩
+    | _, _ => []
 
 end FiveGLean.TS38413.Iface
