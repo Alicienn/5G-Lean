@@ -280,20 +280,20 @@ def sn (n : Nat) : SNssai := ⟨n, none⟩
     ((gOuts r.2).filter (fun | .refused _ => true | _ => false)).length == 1
 
 #guard
-  let add : List TnlAddr := [[true, false], [false]]
-  let rm : List TnlAddr := [[true]]
+  let add : List Endpoint := [⟨[true, false], none⟩, ⟨[false], none⟩]
+  let rm : List (Endpoint × Option Endpoint) := [(⟨[true], none⟩, none)]
   let u : AmfCfgUpdate := { guamis := some [guami1, guami2], name := some [66], tnlToAdd := add, tnlToRemove := rm }
   let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
   n.a.servedGuamis == [guami1, guami2] && n.a.amfName == some [66] &&
-    n.a.tnl == [[true, false], [false]] && n.b.cfgPending == none
+    n.a.tnl.map (·.amf.addr) == [[true, false], [false]] && n.b.cfgPending == none
 
 -- A failed TNL association is reported; the update is acknowledged.
 #guard
   let cg := { gcfg with tnlEstablish := fun a => if a == [false] then some (.transport 0) else none }
-  let u : AmfCfgUpdate := { tnlToAdd := [[true, false], [false]] }
+  let u : AmfCfgUpdate := { tnlToAdd := [⟨[true, false], none⟩, ⟨[false], none⟩] }
   let r := runNetOut cg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
   let n := (runNet cg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2))
-  n.a.tnl == [[true, false]] && n.b.cfgPending == none &&
+  n.a.tnl.map (·.amf.addr) == [[true, false]] && n.b.cfgPending == none &&
     (gOuts r.2).any (fun | .establishTnl [false] => true | _ => false)
 
 -- The NG-RAN node cannot accept the update: failure with a Time to Wait; AMF waits.
@@ -460,5 +460,170 @@ def ovl (a : Nat) (gs : List Guami) : List NgIE :=
   match (Gnb.onMsg gcfg {} (mkMsg .overloadStart .initiating (ovl 1 []))).2 with
   | [.inl e] => e.ep == .errorIndication && (e.find? idCause).bind causeOf == some (.protocol .messageNotCompatibleWithReceiverState)
   | _ => false
+
+/-! ### Review triage fixes -/
+
+def gB : Guami := ⟨1, 2, 3, 6⟩
+
+-- F1, F2: the AMF includes the Backup AMF Name and the Extended Backup AMF Name of a served
+-- GUAMI in the NG SETUP RESPONSE; the NG-RAN node stores them (the extended one if supported).
+def acfgB : AmfCfg :=
+  { acfg with servedGuamis := [guami1, gB], backupNames := [(guami1, [66])],
+              extBackupNames := [(guami1, [67, 68])] }
+
+#guard
+  let n := runNet gcfg acfgB setupSched
+  n.a.servedGuamis == [guami1, gB] && n.a.backupAmfs == [.chars [66]] &&
+    n.a.extBackupAmfs == [[67, 68]]
+
+#guard
+  let cg := { gcfg with supports := fun i => i != idExtendedBackupAMFName }
+  let n := runNet cg acfgB setupSched
+  n.a.backupAmfs == [.chars [66]] && n.a.extBackupAmfs == []
+
+-- The names are on the wire in the Served GUAMI List.
+#guard
+  let outs := (Amf.onSetupRequest acfgB {} (Gnb.setupReqMsg setupReq)).2
+  let ms := outs.filterMap fun | .inl m => some m | .inr _ => none
+  ms.any fun m => m.ep == EP.ngSetup && m.kind == MsgKind.successful &&
+    (m.find? idServedGUAMIList).bind (servedGuamiListOf defaultOpenDec) ==
+      some [ServedGuami.mk guami1 (some [66]) (some [67, 68]), ⟨gB, none, none⟩]
+
+-- Round trip of the view of a served GUAMI item.
+#guard
+  [ServedGuami.mk guami1 none none, ⟨guami1, some [66], none⟩, ⟨gB, none, some [1, 2]⟩,
+   ⟨guami2, some [70], some [71]⟩].all fun s =>
+    servedGuamiOf defaultOpenDec (servedGuamiVal s) == some s
+
+-- AMF Configuration Update: the served GUAMI list is overwritten with its names.
+#guard
+  let u : AmfCfgUpdate := { guamis := some [gB], backupNames := [(gB, [90])] }
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
+  n.a.servedGuamis == [gB] && n.a.backupAmfs == [.chars [90]] && n.a.extBackupAmfs == []
+
+-- F3: TNL association removal by AMF endpoint and NG-RAN node endpoint, with port number rules.
+def epA : Endpoint := ⟨[true, false], none⟩
+def twoAssoc : List NetIn :=
+  setupSched ++ [.envB (.startCfgUpdate
+    { tnlToAdd := [⟨[true, false], some 5000⟩, ⟨[true, false], none⟩, ⟨[false], none⟩] })] ++ settle 2
+
+def gcfgRan : GnbCfg := { gcfg with ranEndpointFor := fun e => ⟨[true, true], e.port⟩ }
+
+#guard (runNet gcfgRan acfg twoAssoc).a.tnl.map (·.amf) ==
+  [⟨[true, false], some 5000⟩, ⟨[true, false], some defaultNgcPort⟩, ⟨[false], some defaultNgcPort⟩]
+
+-- Without port: all ports of the address; with a port: that endpoint only.
+#guard (runNet gcfgRan acfg (twoAssoc ++ [.envB (.startCfgUpdate { tnlToRemove := [(epA, none)] })] ++
+  settle 2)).a.tnl.map (·.amf.addr) == [[false]]
+#guard (runNet gcfgRan acfg (twoAssoc ++
+  [.envB (.startCfgUpdate { tnlToRemove := [(⟨[true, false], some 5000⟩, none)] })] ++
+  settle 2)).a.tnl.map (·.amf.port) == [some defaultNgcPort, some defaultNgcPort]
+-- With an NG-RAN node endpoint: only the associations with that endpoint.
+#guard (runNet gcfgRan acfg (twoAssoc ++
+  [.envB (.startCfgUpdate { tnlToRemove := [(epA, some ⟨[false, false], none⟩)] })] ++
+  settle 2)).a.tnl.length == 3
+#guard (runNet gcfgRan acfg (twoAssoc ++
+  [.envB (.startCfgUpdate { tnlToRemove := [(epA, some ⟨[true, true], some 5000⟩)] })] ++
+  settle 2)).a.tnl.map (·.amf.port) == [some defaultNgcPort, some defaultNgcPort]
+
+-- F7: SNPN support, NID and Onboarding Support in the PLMN Support List.
+def snpn1 : PlmnItem := ⟨1, some 0x123456789, true⟩
+
+#guard
+  let ca := { acfg with snpnSupport := [snpn1] }
+  let n := runNet gcfg ca setupSched
+  n.a.plmnSupport == [1] && n.a.snpnSupport == [snpn1]
+
+#guard
+  let ca := { acfg with snpnSupport := [snpn1] }
+  let cg := { gcfg with supports := fun i => i != idOnboardingSupport }
+  (runNet cg ca setupSched).a.snpnSupport == [{ snpn1 with onboarding := false }]
+
+#guard plmnItemListOf defaultOpenDec (plmnItemListVal [⟨1, none, false⟩, snpn1]) ==
+  some [⟨1, none, false⟩, snpn1]
+
+-- AMF Configuration Update with SNPN support (overwrites the list).
+#guard
+  let u : AmfCfgUpdate := { plmnSupport := some [], snpnSupport := [snpn1] }
+  let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
+  n.a.plmnSupport == [] && n.a.snpnSupport == [snpn1]
+
+-- NG SETUP REQUEST / RAN CONFIGURATION UPDATE: the S-NSSAIs supported for a TAC and an SNPN.
+def snp : SnpnTaSupport := ⟨100, 1, 42, [⟨1, none⟩, ⟨2, some 7⟩]⟩
+
+#guard (runNet gcfg acfg [.envA (.startSetup { setupReq with snpn := [snp] })]).b.ran.snpnTa == []
+#guard (runNet gcfg acfg ([.envA (.startSetup { setupReq with snpn := [snp] })] ++ settle 2)).b.ran.snpnTa == [snp]
+#guard
+  let u : RanCfgUpdate := { tacs := some [100], plmns := [1], snpn := [{ snp with nid := 43 }] }
+  (runNet gcfg acfg (setupSched ++ [.envA (.ranConfigUpdate u)] ++ settle 2)).b.ran.snpnTa ==
+    [{ snp with nid := 43 }]
+
+-- F5: the traffic that is rejected or reduced during an overload.
+def gOv (a : Option Nat) (red : Option Nat) (gs : List Guami := []) : GnbState :=
+  { phase := .up, overloads := [{ guamis := gs, action := a, reduction := red, nssai := none }] }
+
+#guard (Gnb.admission gcfg (gOv (some 0) none) 4 none []) == .reject      -- mo-Data
+#guard (Gnb.admission gcfg (gOv (some 0) none) 3 none []) == .admit       -- mo-Signalling
+#guard (Gnb.admission gcfg (gOv (some 1) none) 3 none []) == .reject
+#guard (Gnb.admission gcfg (gOv (some 1) none) 2 none []) == .admit       -- mt-Access
+#guard (Gnb.admission gcfg (gOv (some 2) none) 0 none []) == .admit       -- emergency
+#guard (Gnb.admission gcfg (gOv (some 2) none) 1 none []) == .reject
+#guard (Gnb.admission gcfg (gOv (some 3) none) 8 none []) == .admit       -- mps-PriorityAccess
+#guard (Gnb.admission gcfg (gOv (some 3) none) 0 none []) == .reject
+#guard (Gnb.admission gcfg (gOv (some 0) (some 40)) 4 none []) == .reduce 40
+#guard (Gnb.admission gcfg (gOv (some 0) (some 40)) 0 none []) == .admit
+#guard (Gnb.admission gcfg (gOv none none) 4 none []) == .admit
+-- GUAMI scope: only the traffic of the listed GUAMIs.
+#guard (Gnb.admission gcfg (gOv (some 0) none [guami1]) 4 (some guami1) []) == .reject
+#guard (Gnb.admission gcfg (gOv (some 0) none [guami1]) 4 (some guami2) []) == .admit
+-- Slice overload: UEs whose requested NSSAI only includes listed S-NSSAIs.
+def sliceOv (red : Option Nat) : GnbState :=
+  let item := mkSeq [some (.seqOf [mkSeq [some (snssaiVal ⟨1, none⟩), none]]), none,
+    red.map (fun x => Val.int x), none]
+  let o : Overload := { guamis := [], action := none, reduction := none, nssai := some (.seqOf [item]) }
+  { phase := .up, overloads := [o] }
+#guard (Gnb.admission gcfg (sliceOv none) 4 none [⟨1, none⟩]) == .reject
+#guard (Gnb.admission gcfg (sliceOv none) 4 none [⟨1, none⟩, ⟨2, none⟩]) == .admit
+#guard (Gnb.admission gcfg (sliceOv (some 30)) 4 none [⟨1, none⟩]) == .reduce 30
+#guard (Gnb.admission gcfg (sliceOv (some 30)) 4 none [⟨3, none⟩]) == .admit
+
+-- The decision applies to the INITIAL UE MESSAGE: rejected, or reduced when the request is shed.
+def ueP : InitialUeParams := { nas := nas1, uli := uli, rrcCause := 4 }
+#guard (Gnb.onInitialUe gcfg (gOv (some 0) none) ueP).2 == [.inr (.rrcRejected 4)]
+#guard (Gnb.onInitialUe gcfg (gOv (some 0) (some 40)) ueP).2.length == 1 &&
+  (Gnb.onInitialUe gcfg (gOv (some 0) (some 40)) ueP).2 != [.inr (.rrcRejected 4)]
+#guard (Gnb.onInitialUe { gcfg with shed := fun x => x == 40 } (gOv (some 0) (some 40)) ueP).2 ==
+  [.inr (.rrcRejected 4)]
+#guard (Gnb.onInitialUe gcfg (gOv (some 0) none) { ueP with rrcCause := 3 }).2.length == 1 &&
+  (Gnb.onInitialUe gcfg (gOv (some 0) none) { ueP with rrcCause := 3 }).2 != [.inr (.rrcRejected 3)]
+
+-- F13: roaming and CAG access only if the Allowed PNI-NPN List is in the message.
+def mrlWith (ext : List Val) : Val :=
+  mkSeq [some (.octets [0, 0, 1]), none, none, none, none,
+    if ext.isEmpty then none else some (.seqOf ext)]
+def pniExt : Val := extItemVal idNPNMobilityInformation .reject
+  (.choice 1 (mkSeq [some (.seqOf []), none]))
+
+#guard
+  let m := mkMsg .downlinkNASTransport .initiating
+    [amfIdIE 1, ranIdIE 1, ie idNASPDU .reject nas1, ie idMobilityRestrictionList .ignore (mrlWith [pniExt])]
+  Gnb.cagAccessAllowed (Gnb.applyDl gcfg m {})
+#guard
+  let m := mkMsg .downlinkNASTransport .initiating
+    [amfIdIE 1, ranIdIE 1, ie idNASPDU .reject nas1, ie idMobilityRestrictionList .ignore (mrlWith [])]
+  !Gnb.cagAccessAllowed (Gnb.applyDl gcfg m {})
+#guard !Gnb.cagAccessAllowed {}
+
+-- F14: the NR CGI of the Target RAN Node ID identifies the target (if supported).
+def targetWithCgi : Val :=
+  mkSeq [some (.choice 0 .null), none, some (.seqOf [extItemVal idNRCGI .ignore (.int 99)])]
+
+#guard Amf.sonTarget acfg idSONConfigurationTransferUL (mkSeq [some targetWithCgi, none, none]) ==
+  .nrCgi (.int 99)
+#guard Amf.sonTarget { acfg with supports := fun i => i != idNRCGI } idSONConfigurationTransferUL
+    (mkSeq [some targetWithCgi, none, none]) == .node targetWithCgi
+#guard Amf.sonTarget acfg idSONConfigurationTransferUL
+    (mkSeq [some (mkSeq [some (.choice 0 .null), none, none]), none, none]) ==
+  .node (mkSeq [some (.choice 0 .null), none, none])
 
 end FiveGLean.TS38413.Iface.Tests

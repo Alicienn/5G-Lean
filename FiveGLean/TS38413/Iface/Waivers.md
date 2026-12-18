@@ -1,14 +1,8 @@
 # Waivers and abstractions: TS 38.413 clauses 8.5 to 8.8 (group `Iface`)
 
-Every normative sentence of clauses 8.5 to 8.8 is linked with `@[req]` except the two below,
-which cannot be formalized with the abstractions of the model.
-
-## Not formalized
-
-| Requirement | Reason |
-|---|---|
-| REQ-38413-8.6.2.2-009 | Roaming and CAG-cell access allowed only if the Allowed PNI-NPN List IE is in the message. That IE is an extension of the Mobility Restriction List whose value is an open type; the model stores the Mobility Restriction List as a whole (`UeCtx.mrl`) and does not interpret its extensions. |
-| REQ-38413-8.8.1.2-002 | The AMF ignores the Global RAN Node ID when an NR CGI is present in the Target RAN Node ID and uses the NR CGI to identify the target. The NR CGI is in an extension (open type); the model forwards toward the whole Target RAN Node ID value (`Amf.sonTarget`). |
+Every normative sentence of clauses 8.5 to 8.8 is linked with `@[req]`; nothing is waived.
+The two sentences that were waived in the first version (REQ-38413-8.6.2.2-009 and
+REQ-38413-8.8.1.2-002) are now formalized (see "Review triage").
 
 ## Linked but abstracted (what the model does and does not capture)
 
@@ -21,13 +15,17 @@ which cannot be formalized with the abstractions of the model.
 * "May" requirements are implementation choices: they are tied to the same `supports` predicate.
 * AIOTF variants: a node-level flag (`aiotf`) selects the A-IoT behaviour; the IEs that are
   not applicable (clause 9.2.6) are dropped in `Gnb.onSetupResponse`.
-* TNL associations are abstract bit strings; the port number cannot be carried by the
-  `CPTransportLayerInformation` of this ASN.1 version, so the default port 38412 is always
-  assumed (`defaultNgcPort`, REQ-38413-8.7.3.2-004). The result of establishing an association
-  is a parameter (`GnbCfg.tnlEstablish`).
-* Overload actions are stored (`GnbState.overloads`, with their GUAMI scope, action,
-  reduction percentage and NSSAI list) and reported (`GnbOut.overloadStarted`); the actual
-  rejection of RRC establishments is outside the model.
+* TNL endpoints are an IP address (bit string) with an optional port number (`Endpoint`, read from
+  `CPTransportLayerInformation` including the `EndpointIPAddressAndPort` alternative); an add item
+  without port gets 38412 (`defaultNgcPort`, REQ-38413-8.7.3.2-004). The result of establishing an
+  association (`GnbCfg.tnlEstablish`) and the NG-RAN node endpoint used toward an AMF endpoint
+  (`GnbCfg.ranEndpointFor`) are parameters.
+* Content of open types (extension IEs) is read with `OpenDec` (`GnbCfg.decodeOpen`,
+  `AmfCfg.decodeOpen`), the same pattern as `Cfg.decodeOpen` in `FiveGLean/TS38413/Misc`; the
+  default leaves structured values unchanged.
+* Overload actions are stored (`GnbState.overloads`) and reported (`GnbOut.overloadStarted`); the
+  decision on a request is `Gnb.admission` (see "Review triage"). Which requests fall in a
+  percentage reduction is the parameter `GnbCfg.shed`.
 * Mobility restrictions: stored and overwritten (`UeCtx.mrl`); the use for mobility, SCG and RNA
   selection is a `useIe` effect (REQ-38413-8.6.2.2-004 to -007).
 * SON information (clause 8.8.2): the IEs are handed over (`GnbOut.sonTransfer`); the
@@ -47,24 +45,41 @@ which cannot be formalized with the abstractions of the model.
 ## Review triage
 
 Blind review of this group (findings F1 to F14, `review/reports/ts38413-iface.json`; one line per
-finding in `review/reports/ts38413-iface-triage.md`).
+finding in `review/reports/ts38413-iface-triage.md`). Every finding that was first accepted as a
+modelling choice is now fixed in the Lean; none is disputed.
 
-* Fixed: `Gnb.hasNoReporting` now matches the Reporting System ("No Reporting") only as the first
-  component of the Inter-system SON Information Request (extension alternative of the
-  Inter-system SON Information, not the Report); the previous test shape was wrong and was
-  corrected. The LP-WUS Disable Indication of a PAGING message is stored when supported
-  (`GnbState.lpwusDisable`).
-* Accepted abstractions (the NG Setup / AMF Configuration Update content that depends on open-type
-  extensions is carried as opaque values):
-  * Backup AMF Name and Extended Backup AMF Name inside the Served GUAMI List, and the NPN
-    Support / NID / Onboarding Support of PLMN Support Items (REQ-38413-8.7.1.2-005, -007, -014 to
-    -016, 8.7.2.2-010, 8.7.3.2-016, -017): the AMF configuration (`AmfCfg.servedGuamis`,
-    `plmnSupport`) keeps GUAMIs and PLMN numbers only; the gNB stores the served GUAMI items as
-    received but does not act on the extension components.
-  * TNL association removal (REQ-38413-8.7.3.2-008): associations are identified by the AMF
-    endpoint only (`GnbState.tnl : List TnlAddr`); the NG-RAN endpoint and port-number wildcard
-    rules are not modelled.
-  * AMF Traffic Load Reduction / Overload Action (REQ-38413-8.7.7.2-002 to -004): the decision to
-    reject or reduce traffic is a radio-side behaviour outside the model; the indication is stored
-    and reported (see above).
-  * REQ-38413-8.6.2.2-009 and REQ-38413-8.8.1.2-002 remain waived (see the table above).
+* F4, F6 (fixed earlier): `Gnb.hasNoReporting` matches the Reporting System ("No Reporting") only
+  as the first component of the Inter-system SON Information Request; the LP-WUS Disable
+  Indication of a PAGING message is stored when supported (`GnbState.lpwusDisable`).
+* F1, F2 (REQ-38413-8.7.1.2-005, -007): `AmfCfg.backupNames` / `extBackupNames` give the Backup AMF
+  Name and the Extended Backup AMF Name (extension `id-ExtendedBackupAMFName`) of a served GUAMI;
+  `Amf.onSetupRequest` and `Amf.amfCfgUpdateMsg` emit `ServedGuami` items
+  (`servedGuamiVal`, round trip `servedGuamiOf_val`). The NG-RAN node stores them
+  (`GnbState.backupAmfs`, `extBackupAmfs`, the latter only if supported), at NG Setup and at AMF
+  Configuration Update.
+* F3 (REQ-38413-8.7.3.2-008): associations are `TnlAssoc` (AMF endpoint, NG-RAN node endpoint);
+  removal items carry the AMF endpoint and the optional NG-RAN node endpoint
+  (`id-TNLAssociationTransportLayerAddressNGRAN`), and a pattern without port number matches any
+  port (`Endpoint.matches`, `TnlAssoc.removedBy`). The same rule applies to the RAN Configuration
+  Update at the AMF.
+* F5 (REQ-38413-8.7.7.2-002 to -004): `Gnb.verdict` / `Gnb.admission` decide, for an RRC
+  establishment cause, the GUAMI and the requested NSSAI of a request, whether it is admitted,
+  subject to a load reduction by a percentage or rejected (Overload Action traffic classes
+  `actionAffects`, AMF and Slice Traffic Load Reduction Indications, Overload Start NSSAI List,
+  GUAMI List if supported); `Gnb.onInitialUe` applies it and reports `GnbOut.rrcRejected`.
+  Interpretation: the slice Overload Action, when present, restricts the slice reduction or
+  rejection to its traffic class. Whether a request is in the reduced fraction is
+  `GnbCfg.shed`.
+* F7 (REQ-38413-8.7.1.2-014 to -016, 8.7.2.2-010, 8.7.3.2-016, -017): `PlmnItem` (PLMN, optional
+  NID of the NPN Support extension, Onboarding Support extension) in the PLMN Support List of the
+  NG SETUP RESPONSE and AMF CONFIGURATION UPDATE (`AmfCfg.snpnSupport`, stored in
+  `GnbState.snpnSupport`, Onboarding Support only if supported); `SnpnTaSupport` (TAC, SNPN,
+  S-NSSAIs) in the Supported TA List of the NG SETUP REQUEST and RAN CONFIGURATION UPDATE
+  (`SetupReq.snpn`, `RanCfgUpdate.snpn`, stored in `RanInfo.snpnTa`).
+* F13 (REQ-38413-8.6.2.2-009): `Gnb.applyDl` stores the Allowed PNI-NPN List of the
+  `NPN-MobilityInformation` extension of the Mobility Restriction List (`UeCtx.allowedPniNpn`);
+  `Gnb.cagAccessAllowed` is true only if it was contained in the message.
+* F14 (REQ-38413-8.8.1.2-002): the NR CGI is an extension of the `TargetRANNodeID-SON`
+  (`id-NR-CGI`); `Amf.sonTarget` forwards toward the gNB identified by it (`SonTarget.nrCgi`) when
+  supported, ignoring the Global RAN Node ID, otherwise toward the Global RAN Node ID.
+* Not part of the triage file and unchanged: low-severity findings F8 to F12.

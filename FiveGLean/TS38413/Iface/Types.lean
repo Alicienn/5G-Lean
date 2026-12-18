@@ -90,6 +90,9 @@ structure UeCtx where
   partiallyAllowed : Option Val := none
   mobileIab : Option Val := none
   masked : Option Val := none
+  /-- `Allowed PNI-NPN List` of the last Mobility Restriction List received: roaming or access
+  to CAG cells is allowed only if it is present (REQ-38413-8.6.2.2-009). -/
+  allowedPniNpn : Option Val := none
   /-- `End Indication` is "no further data". -/
   noFurtherNas : Bool := false
   /-- The AMF asked for the UE capability information and it was not yet retrieved. -/
@@ -116,6 +119,14 @@ structure GnbCfg where
   echoEmpty : Bool := false
   /-- One IPsec tunnel is used for all NG and Xn traffic (IPsec star topology). -/
   ipsecStar : Bool := false
+  /-- Decodes the content of an open type (extension IEs), as `Cfg.decodeOpen` of the other
+  procedures of this specification. -/
+  decodeOpen : OpenDec := defaultOpenDec
+  /-- Whether a signalling request that is subject to a traffic load reduction by the given
+  percentage (OVERLOAD START) falls in the reduced fraction and is rejected. -/
+  shed : Nat → Bool := fun _ => false
+  /-- The NG-RAN node TNL endpoint used for a TNL association toward the given AMF endpoint. -/
+  ranEndpointFor : Endpoint → Endpoint := fun _ => ⟨[], some 0⟩
 
 /-- State of the NG-RAN node for one NG interface instance. -/
 structure GnbState where
@@ -135,8 +146,14 @@ structure GnbState where
   amfName : Option (List Nat) := none
   amfExtName : Option (List Nat) := none
   backupAmfs : List Val := []
+  /-- Extended Backup AMF Names of the served GUAMIs (kept if the node supports them). -/
+  extBackupAmfs : List (List Nat) := []
   servedGuamis : List Guami := []
+  /-- PLMNs supported by the AMF. -/
   plmnSupport : List Nat := []
+  /-- SNPNs supported by the AMF (PLMN Support Items with an NPN Support IE); the
+  Onboarding Support is kept only if the node supports it. -/
+  snpnSupport : List PlmnItem := []
   guamiType : Option Val := none
   iabSupported : Bool := false
   mobileIabSupported : Bool := false
@@ -145,7 +162,8 @@ structure GnbState where
   amfOverloaded : Bool := false
   /-- LP-WUS Disable Indication of the last PAGING message that carried it (stored if supported). -/
   lpwusDisable : Option Val := none
-  tnl : List TnlAddr := []
+  /-- TNL associations with the AMF (AMF endpoint, NG-RAN node endpoint). -/
+  tnl : List TnlAssoc := []
   conns : List Conn := []
   nextRan : Nat := 1
   ues : List (Nat × UeCtx) := []
@@ -174,6 +192,8 @@ structure SetupReq where
   plmns : List Nat
   defaultPagingDrx : Nat := 0
   retain : Bool := false
+  /-- SNPNs supported per TAC, with their S-NSSAIs. -/
+  snpn : List SnpnTaSupport := []
   extra : List NgIE := []
   deriving Repr, Inhabited, BEq
 
@@ -185,6 +205,7 @@ structure RanCfgUpdate where
   defaultPagingDrx : Option Nat := none
   ranNodeId : Option Val := none
   tnlToRemove : Option Val := none
+  snpn : List SnpnTaSupport := []
   extra : List NgIE := []
   deriving Repr, Inhabited, BEq
 
@@ -203,10 +224,13 @@ inductive GnbOut where
   | abortProcedures (ran : Nat)
   | procedureFailed (ep : EP)
   | refused (ep : EP)
+  /-- An RRC connection establishment (with this RRC establishment cause) is rejected because of
+  an AMF overload (clause 8.7.7). -/
+  | rrcRejected (cause : Nat)
   | triggerUeCapInfo (ran : Nat)
   | amfReselect (items : List Unavail)
   | establishTnl (addr : TnlAddr)
-  | removeTnl (addr : TnlAddr)
+  | removeTnl (assoc : TnlAssoc)
   | setupDone
   | setupFailed (cause : Cause) (wait : Option Nat)
   | updateFailed (ep : EP) (cause : Cause) (wait : Option Nat)
@@ -273,6 +297,14 @@ structure AmfCfg where
   aiotf : Bool := false
   /-- The AMF removes all resources of the NG-RAN node after an NG Removal (it may). -/
   releaseOnRemoval : Bool := false
+  /-- Backup AMF Name of a served GUAMI, when available (REQ-38413-8.7.1.2-005). -/
+  backupNames : List (Guami × List Nat) := []
+  /-- Extended Backup AMF Name of a served GUAMI, when available. -/
+  extBackupNames : List (Guami × List Nat) := []
+  /-- SNPNs supported by the AMF, announced in the PLMN Support List. -/
+  snpnSupport : List PlmnItem := []
+  /-- Decodes the content of an open type (extension IEs). -/
+  decodeOpen : OpenDec := defaultOpenDec
   /-- Whether the AMF supports the AMF configuration of an association: unused. -/
   unit : Unit := ()
 
@@ -288,6 +320,8 @@ structure RanInfo where
   ranNodeId : Option Val := none
   additionalUli : Option Val := none
   aiot : Option Nat := none
+  /-- SNPNs of the Supported TA List with their TAC and S-NSSAIs. -/
+  snpnTa : List SnpnTaSupport := []
   deriving Repr, Inhabited, BEq
 
 structure AmfState where
@@ -297,7 +331,7 @@ structure AmfState where
   waitCfg : Nat := 0
   cfgPending : Option NgMsg := none
   resetPending : Nat := 0
-  tnl : List TnlAddr := []
+  tnl : List TnlAssoc := []
   conns : List Conn := []
   ambrSent : List Nat := []
   nextAmf : Nat := 1
@@ -310,8 +344,13 @@ structure AmfCfgUpdate where
   name : Option (List Nat) := none
   guamis : Option (List Guami) := none
   plmnSupport : Option (List Nat) := none
-  tnlToAdd : List TnlAddr := []
-  tnlToRemove : List TnlAddr := []
+  snpnSupport : List PlmnItem := []
+  backupNames : List (Guami × List Nat) := []
+  extBackupNames : List (Guami × List Nat) := []
+  /-- AMF endpoints to add (without port number: 38412 is assumed). -/
+  tnlToAdd : List Endpoint := []
+  /-- AMF endpoint (with port number or any port) and optional NG-RAN node endpoint. -/
+  tnlToRemove : List (Endpoint × Option Endpoint) := []
   extra : List NgIE := []
   deriving Repr, Inhabited, BEq
 
@@ -322,6 +361,14 @@ structure DlNas where
   /-- The UE-AMBR the AMF holds for the UE. -/
   ambr : Option Val := none
   extra : List NgIE := []
+  deriving Repr, Inhabited, BEq
+
+/-- The target of a SON transfer forwarded by the AMF: the NG-RAN node (Global RAN Node ID of the
+Target RAN Node ID) or, when the NR CGI is present and supported, the gNB identified by the
+NR CGI (the Global RAN Node ID is then ignored). -/
+inductive SonTarget where
+  | node (id : Val)
+  | nrCgi (cgi : Val)
   deriving Repr, Inhabited, BEq
 
 inductive AmfOut where
@@ -340,13 +387,13 @@ inductive AmfOut where
   | updateAccepted (ep : EP)
   | updateRejected (ep : EP) (cause : Cause)
   /-- Remove the TNL association of the NG-RAN endpoint (and AMF endpoint when given). -/
-  | removeTnl (ranEndpoint : TnlAddr) (amfEndpoint : Option TnlAddr)
+  | removeTnl (ranEndpoint : Endpoint) (amfEndpoint : Option Endpoint)
   | errorIndicationRx (amf ran : Option Nat) (tmsi : Option Val) (cause : Option Cause)
       (diag : Option CritDiag)
   | resetDone
   | removalAccepted
   | removalRefused (cause : Cause)
-  | forwardSon (target : Val) (msg : NgMsg)
+  | forwardSon (target : SonTarget) (msg : NgMsg)
   | localError (ep : EP)
   deriving Repr, Inhabited, BEq
 
