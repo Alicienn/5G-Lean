@@ -523,7 +523,7 @@ def onStartRemoval (st : GnbState) (id : Val) : R :=
 
 /-- NG REMOVAL RESPONSE: the TNL association is removed, the application level configuration
 data is erased. -/
-@[req "REQ-38413-8.7.9.1-001" "REQ-38413-8.7.9.2-002" "REQ-38413-8.7.9.2-004"]
+@[req "REQ-38413-8.7.9.2-002" "REQ-38413-8.7.9.2-004"]
 def onRemovalResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if !st.removalPending then (st, [eff (.localError .ngRemoval)]) else
   ({ st with phase := .down, removalPending := false, amfName := none, amfExtName := none,

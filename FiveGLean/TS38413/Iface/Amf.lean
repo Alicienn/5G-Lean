@@ -365,7 +365,7 @@ def onOverloadStop (st : AmfState) (gs : Option (List Guami)) : R :=
 
 /-- NG REMOVAL REQUEST: answered by a response, or by a failure with a cause when the AMF cannot
 accept the removal. After the response the application level data are erased. -/
-@[req "REQ-38413-8.7.9.1-001" "REQ-38413-8.7.9.2-001" "REQ-38413-8.7.9.2-003"
+@[req "REQ-38413-8.7.9.2-001" "REQ-38413-8.7.9.2-003"
   "REQ-38413-8.7.9.3-001"]
 def onRemovalRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   if st.phase != .up then
