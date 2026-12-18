@@ -72,8 +72,9 @@ Everything committed is in English: code, comments, docs, commit messages, PR te
 1. [MAP.md](MAP.md): the 5G system explained from the 4G starting point, with the TS and milestone for each element.
 2. [GLOSSARY.md](GLOSSARY.md): acronyms.
 3. [TEMPLATE.md](TEMPLATE.md): how a fact sheet looks, with a full example (5GMM initial registration).
-4. [../review/README.md](../review/README.md): how formalizations are checked.
-5. `specs/scope.toml`: what is in scope and in which wave.
+4. [LTS.md](LTS.md): the behavioural framework (machines, timers, composition, refinement) every protocol model is written in.
+5. [../review/README.md](../review/README.md): how formalizations are checked.
+6. `specs/scope.toml`: what is in scope and in which wave.
 
 ## Milestones
 
