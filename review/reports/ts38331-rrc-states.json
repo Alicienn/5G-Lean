@@ -1,0 +1,1246 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38331/UE.lean",
+ "raw_files": [
+  "raw/38/38331/5.3.10.1.md",
+  "raw/38/38331/5.3.10.2.md",
+  "raw/38/38331/5.3.10.3.md",
+  "raw/38/38331/5.3.11.md",
+  "raw/38/38331/5.3.13.10.md",
+  "raw/38/38331/5.3.13.2.md",
+  "raw/38/38331/5.3.13.4.md",
+  "raw/38/38331/5.3.13.5.md",
+  "raw/38/38331/5.3.13.7.md",
+  "raw/38/38331/5.3.13.8.md",
+  "raw/38/38331/5.3.13.9.md",
+  "raw/38/38331/5.3.14.2.md",
+  "raw/38/38331/5.3.14.4.md",
+  "raw/38/38331/5.3.15.2.md",
+  "raw/38/38331/5.3.3.2.md",
+  "raw/38/38331/5.3.3.3.md",
+  "raw/38/38331/5.3.3.4.md",
+  "raw/38/38331/5.3.3.5.md",
+  "raw/38/38331/5.3.3.7.md",
+  "raw/38/38331/5.3.3.8.md",
+  "raw/38/38331/5.3.4.3.md",
+  "raw/38/38331/5.3.5.3.md",
+  "raw/38/38331/5.3.5.6.1.md",
+  "raw/38/38331/5.3.5.6.3.md",
+  "raw/38/38331/5.3.5.6.4.md",
+  "raw/38/38331/5.3.5.6.5.md",
+  "raw/38/38331/5.3.5.8.2.md",
+  "raw/38/38331/5.3.5.8.3.md",
+  "raw/38/38331/5.3.7.2.md",
+  "raw/38/38331/5.3.7.3.md",
+  "raw/38/38331/5.3.7.4.md",
+  "raw/38/38331/5.3.7.5.md",
+  "raw/38/38331/5.3.7.6.md",
+  "raw/38/38331/5.3.7.7.md",
+  "raw/38/38331/5.3.7.8.md",
+  "raw/38/38331/5.3.8.3.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38331-5.3.10.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.10.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.10.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.10.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.10.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.10.3-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.11-032",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.10-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.2-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-013",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-019",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-024",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.4-044",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.7-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.8-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.8-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.13.9-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7",
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.14.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.14.2-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.14.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.14.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.14.4-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-012",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.15.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.2-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-030",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-031",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-033",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.4-054",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.7-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.8-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.3.8-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-008",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.4.3-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12",
+    "F21"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.6.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.6.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.6.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.6.3-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.6.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.6.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.8.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11",
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.8.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.5.8.3-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.2-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.4-008",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.4-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.4-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-010",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.5-011",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.7-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.7.8-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38331-5.3.8.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38331-5.3.10.2-001",
+    "REQ-38331-5.3.10.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.10.2.md",
+    "text": "Upon receiving N311 consecutive \"in-sync\" indications for the SpCell from lower layers while T310 is running, the UE shall:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onInput",
+    "excerpt": "if s.rrc = .connected && s.proc = .none && !ctx.timers.isRunning .t304 &&\n        !ctx.timers.isRunning .t310 then ... else (s, [], [])"
+   },
+   "explanation": "The in-sync counter is only reset inside the out-of-sync branch, which is skipped while T310 runs; an out-of-sync indication received while T310 is running does not reset `inSync`, so non-consecutive in-sync indications can stop T310.",
+   "severity_rationale": "RLF handling differs: T310 can be stopped without N311 consecutive in-sync indications."
+  },
+  {
+   "id": "F2",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.10.1-001",
+    "REQ-38331-5.3.10.1-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.10.1.md",
+    "text": "upon receiving N310 consecutive \"out-of-sync\" indications for the SpCell from lower layers while neither T300, T301, T304, T311, T316 nor T319 are running:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onInput",
+    "excerpt": "!ctx.timers.isRunning .t310"
+   },
+   "explanation": "Lean additionally requires T310 not to be running before counting out-of-sync indications; the text lists no such condition.",
+   "severity_rationale": "Narrow case, T310 already running."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38331-5.3.15.2-008"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.15.2.md",
+    "text": "if *RRCReject* is received in response to a request from upper layers:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcReject",
+    "excerpt": "let wout : List Output := match waitTime with\n    | some _ => [.upper .accessBarred]\n    | none => []"
+   },
+   "explanation": "Barring is indicated to upper layers only when a waitTime is present, and regardless of whether the request came from upper layers (also for an RNA-update resume); the text conditions it on the request being from upper layers, not on waitTime.",
+   "severity_rationale": "Wrong indication to upper layers in the reject error path."
+  },
+  {
+   "id": "F4",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.15.2-010"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.15.2.md",
+    "text": "inform upper layers about the failure to resume the RRC connection;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcReject",
+    "excerpt": "let failure : UpperInd := if s.proc = .resuming then .resumeFailure else .establishmentFailure"
+   },
+   "explanation": "The failure to resume is indicated whenever the reject answers a resume request, including an RNA-update resume (initiated by T380); the text requires it only if the resume is triggered by upper layers, and requires pendingRNA-Update to be set to true for an RNA update, which is not modelled.",
+   "severity_rationale": "Error path of RNA update."
+  },
+  {
+   "id": "F5",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38331-5.3.13.8-001",
+    "REQ-38331-5.3.13.8-002",
+    "REQ-38331-5.3.13.2-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.13.8.md",
+    "text": "initiate RRC connection resume procedure in 5.3.13.2 with *resumeCause* set to *rna-Update*;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onExpiry",
+    "excerpt": "initiateResume cfg ctx s 8 resumeCauseRnaUpdate true"
+   },
+   "explanation": "For an RNA update, `uacAllowed` is hard-coded to true, so the unified access control outcome of 5.3.14.5 is bypassed (only T302 can bar). When barred, the text sets pendingRNA-Update to true and does not inform upper layers; Lean emits `.accessBarred`, never records pendingRNA-Update, and never resumes upon alleviation of Access Category '8' or '2'. Emergency (Access Category '2') is also not modelled.",
+   "severity_rationale": "State-transition and access-control path of RNA update."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.14.4-001",
+    "REQ-38331-5.3.14.4-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.14.4.md",
+    "text": "if the Access Category was informed to upper layers as barred:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onExpiry",
+    "excerpt": ".t302 => (s, [], [.upper .barringAlleviated])"
+   },
+   "explanation": "Barring alleviation is indicated unconditionally on T302 expiry (and in goIdle whenever T302 runs), without checking that barring was informed to upper layers (e.g. T302 started by an RNA-update reject is never informed).",
+   "severity_rationale": "Narrow case."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38331-5.3.8.3-001",
+    "REQ-38331-5.3.13.9-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.8.3.md",
+    "text": "if the *RRCRelease* message is including the *waitTime*:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcRelease",
+    "excerpt": "| some sc =>\n      let st : UE := ...  (no use of waitTime)"
+   },
+   "explanation": "In the suspendConfig branch the waitTime is ignored: T302 is not started and access barring is not indicated to upper layers.",
+   "severity_rationale": "Wire-visible behaviour of RRCRelease with suspendConfig and waitTime."
+  },
+  {
+   "id": "F8",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.8.3-001",
+    "REQ-38331-5.3.13.9-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.8.3.md",
+    "text": "if the AS security is not activated:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcRelease",
+    "excerpt": "if !s.security then goIdle ctx .other waitTime"
+   },
+   "explanation": "After suspension the UE state has `security := false` and initiateResume does not set it, so an RRCRelease with suspendConfig received in response to RRCResumeRequest always takes the 'AS security not activated' branch and goes to RRC_IDLE; the text only does this when AS security is not activated. RAW does not say whether security counts as activated during resume (ambiguity).",
+   "severity_rationale": "State transition of release after resume request."
+  },
+  {
+   "id": "F9",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.8.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.8.3.md",
+    "text": "if the *RRCRelease* message with *suspendConfig* was received in response to an *RRCResumeRequest* or an *RRCResumeRequest1*:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcRelease",
+    "excerpt": "[.stop .t380, .stop .t300, .stop .t301, .stop .t304, .stop .t310, .stop .t311,\n          .stop .t319]"
+   },
+   "explanation": "Lean stops T300, T301, T304, T310, T311 and T319 on suspension; the text stops T380 and T320, and T319 only when responding to a resume request.",
+   "severity_rationale": "No practical effect in reachable states."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.8.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.8.3.md",
+    "text": "delay the following actions defined in this clause 60 ms from the moment the *RRCRelease* message was received"
+   },
+   "lean_ref": null,
+   "explanation": "The 60 ms delay of the release actions is not modelled; the actions are taken immediately.",
+   "severity_rationale": "Timing detail."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38331-5.3.7.4-008",
+    "REQ-38331-5.3.5.8.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.7.4.md",
+    "text": "set the *reestablishmentCause* to the value *reconfigurationFailure*;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.initiateReestablishment",
+    "excerpt": "ReestablishmentCause.reconfigurationFailure is never produced (only .otherFailure and .handoverFailure are passed)"
+   },
+   "explanation": "Inability to comply with an RRCReconfiguration (clause 5.3.5.8.2: continue prior configuration, re-establishment with reconfigurationFailure when security and SRB2/DRB are set up) is not modelled; the cause value is never selected.",
+   "severity_rationale": "Reconfiguration failure path cannot reach re-establishment."
+  },
+  {
+   "id": "F12",
+   "category": "extra",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.5.8.2-001",
+    "REQ-38331-5.3.5.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.5.8.2.md",
+    "text": "if AS security has not been activated:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcReconfiguration",
+    "excerpt": "if withSync.isSome && !s.security then goIdle ctx .other none"
+   },
+   "explanation": "A reconfiguration with sync before AS security is treated as inability to comply (justified by clause 5.3.1.1, not part of RAW). RAW defines no such compliance condition and says nothing about when the UE is unable to comply.",
+   "severity_rationale": "Error-path behaviour without RAW basis."
+  },
+  {
+   "id": "F13",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.3.4-001",
+    "REQ-38331-5.3.13.4-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.3.4.md",
+    "text": "if T302 is running:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcSetup",
+    "excerpt": "(st, [.stop .t300, .stop .t301, .stop .t319], ...)"
+   },
+   "explanation": "RRCSetup (and RRCResume in onRrcResume) neither stop T302 nor perform the actions of 5.3.14.4 (barring alleviation); RRCSetup also does not stop T380 when discarding the inactive context.",
+   "severity_rationale": "Timer and upper-layer indication differences in a common path."
+  },
+  {
+   "id": "F14",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.11-002",
+    "REQ-38331-5.3.15.2-006",
+    "REQ-38331-5.3.3.7-002",
+    "REQ-38331-5.3.3.8-003",
+    "REQ-38331-5.3.7.2-008"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.3.7.md",
+    "text": "reset MAC, release the MAC configuration and re-establish RLC for all RBs that are established (except broadcast MRBs)"
+   },
+   "lean_ref": null,
+   "explanation": "Lower-layer actions (reset MAC, release the MAC configuration, re-establish RLC) are not represented in the state or outputs of the machine.",
+   "severity_rationale": "Lower layers are declared environment."
+  },
+  {
+   "id": "F15",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.7.5-005",
+    "REQ-38331-5.3.13.4-013"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.7.5.md",
+    "text": "store the *nextHopChainingCount* value indicated in the *RRCReestablishment* message;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.handle",
+    "excerpt": ".dl (.rrcReestablishment _) ok =>"
+   },
+   "explanation": "The nextHopChainingCount of RRCReestablishment is discarded (and in onRrcResume the used value is not stored); it is not kept in the UE state.",
+   "severity_rationale": "Security state not tracked."
+  },
+  {
+   "id": "F16",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.4.3-002",
+    "REQ-38331-5.3.4.3-003",
+    "REQ-38331-5.3.4.3-005",
+    "REQ-38331-5.3.4.3-006",
+    "REQ-38331-5.3.4.3-007",
+    "REQ-38331-5.3.4.3-008",
+    "REQ-38331-5.3.7.5-004",
+    "REQ-38331-5.3.7.5-006",
+    "REQ-38331-5.3.7.5-007",
+    "REQ-38331-5.3.7.5-010",
+    "REQ-38331-5.3.7.5-011",
+    "REQ-38331-5.3.13.4-024",
+    "REQ-38331-5.3.15.2-012"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.4.3.md",
+    "text": "derive the K<sub>gNB</sub> key, as specified in TS 33.501 \\[11\\];"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onSecurityModeCommand",
+    "excerpt": "if integrityOk then ({ s with security := true }, [], [.ul .securityModeComplete])"
+   },
+   "explanation": "Key derivation, update and discard, and the configuration of SRB integrity/ciphering (including the order: integrity immediately, ciphering after completion; resume for SRB1 on re-establishment) are not represented; security is a single Bool.",
+   "severity_rationale": "Abstraction; wire behaviour of keys not checkable in the model."
+  },
+  {
+   "id": "F17",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.3.4-031",
+    "REQ-38331-5.3.3.4-033",
+    "REQ-38331-5.3.3.4-054",
+    "REQ-38331-5.3.13.4-019"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.3.4.md",
+    "text": "set the *dedicatedNAS-Message* to include the information received from upper layers;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcSetup",
+    "excerpt": "[.ul .rrcSetupComplete, .upper .connected]"
+   },
+   "explanation": "RRCSetupComplete carries no dedicatedNAS-Message; stopping cell re-selection, considering the cell as PCell and releasing suspendConfig except ran-NotificationAreaInfo are not represented.",
+   "severity_rationale": "Content/environment details."
+  },
+  {
+   "id": "F18",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.3.2-001",
+    "REQ-38331-5.3.13.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.3.2.md",
+    "text": "The UE shall ensure having valid and up to date essential system information as specified in clause 5.2.2.2 before initiating this procedure."
+   },
+   "lean_ref": null,
+   "explanation": "The precondition of valid essential system information is not modelled.",
+   "severity_rationale": "Environment precondition."
+  },
+  {
+   "id": "F19",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.14.2-001",
+    "REQ-38331-5.3.14.2-003",
+    "REQ-38331-5.3.14.2-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.14.2.md",
+    "text": "inform upper layers that the access attempt for the Access Category is barred, upon which the procedure ends;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.accessBarred",
+    "excerpt": "if ctx.timers.isRunning .t302 && cat.val ≠ 0 && cat.val ≠ 2 then true"
+   },
+   "explanation": "A single `.accessBarred` output is used both for 'barring applicable for all categories except 0 and 2' (T302 running) and 'access attempt for the Access Category is barred'; 'allowed' is never indicated; T390, uac-Barring parameters and the multicast cat '0' case are not modelled (the draw is an input).",
+   "severity_rationale": "Indication distinction lost."
+  },
+  {
+   "id": "F20",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38331-5.3.4.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.4.3.md",
+    "text": "derive the K<sub>gNB</sub> key, as specified in TS 33.501 \\[11\\];"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onInput",
+    "excerpt": ".dl .securityModeCommand ok =>\n    if s.rrc = .connected && s.proc = .none && !s.security then"
+   },
+   "explanation": "SecurityModeCommand is ignored when AS security is already activated; no sentence of RAW supports this guard.",
+   "severity_rationale": "Narrow case."
+  },
+  {
+   "id": "F21",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38331-5.3.5.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38331/5.3.5.3.md",
+    "text": "The UE shall perform the following actions upon reception of the *RRCReconfiguration,*"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38331/UE.lean",
+    "declaration": "FiveGLean.TS38331.onRrcReconfiguration",
+    "excerpt": "| some v => [.stop .t310, .start .t304 (msOfT304 v)]"
+   },
+   "explanation": "Stopping T310 and starting T304 (and stopping T304 on random access success in onInput) have no basis in the RAW clause 5.3.5.3 text (they belong to other clauses).",
+   "severity_rationale": "No conformance effect visible from RAW."
+  }
+ ],
+ "summary": {
+  "requirements_total": 129,
+  "faithful": 81,
+  "divergent": 26,
+  "not_implemented": 22,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 9,
+   "low": 12
+  }
+ }
+}

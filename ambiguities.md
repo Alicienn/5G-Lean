@@ -1515,6 +1515,46 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+
+### AMB-6001: reject error and structural error in the same message
+
+- **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: a message can contain both a not comprehended IE marked "Reject IE" (clause 10.3.4.2) and IEs in wrong order (clause 10.3.6). Both clauses reject the procedure but require different cause values ("Abstract Syntax Error (Reject)" or "Abstract Syntax Error (Falsely Constructed Message)"), and clause 10.5 does not order them.
+- **Interpretation chosen**: the choice is the parameter `Policy.falselyConstructedFirst`; every theorem holds for both values. The default prefers the falsely constructed message cause. The diagnostics of all reportable IEs are included in either case.
+- **Alternatives**: the other value of the parameter.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.iesVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6002: erroneous AP ID to release when the remote AP ID is inconsistent
+
+- **TS / clause**: TS 38.413, clause 10.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for a message with an inconsistent remote AP ID, the text releases "any established UE-associated logical connection having the erroneous AP ID as either the local or remote identifier" without saying which of the two received AP IDs is the erroneous one.
+- **Interpretation chosen**: when the local AP ID is unknown it is the erroneous one; when it is known but the remote AP ID differs from the stored one, the received remote AP ID is the erroneous one. Both received AP IDs are always included in the Error Indication.
+- **Alternatives**: treat both received AP IDs as erroneous.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.apReceive`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6003: cause value of an Error Indication for a transfer syntax error
+
+- **TS / clause**: TS 38.413, clauses 10.2 and 10.3.4.1A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: clause 10.3.4.1A asks for "an appropriate cause value" when the Type of Message IE cannot be decoded, without naming it.
+- **Interpretation chosen**: the cause "Transfer Syntax Error", the one clause 10.2 names for transfer syntax errors.
+- **Alternatives**: any other protocol cause.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.undecodableVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission
@@ -1563,3 +1603,80 @@ Decisions made by the IE formalization; none changes the wire format of a clearl
   TS 24.008 and TS 24.301 when those are formalized (wave J5 or later).
 - Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
   clause 10.5.7 is formalized.
+### AMB-0114: RRC events that the current UE state does not expect
+
+- **TS / clause**: TS 38.331, clause 5.3
+- **Version**: 19.4.0
+- **Kind**: omission
+- **Issue**: Clause 5.3 says what the UE does when it receives each message within the procedure that expects it (for example `RRCReestablishment` after `RRCReestablishmentRequest`), but not what it does when the message arrives in a state where no such procedure runs (an `RRCResume` in `RRC_CONNECTED`, a `SecurityModeCommand` once AS security is activated, a cell selection result outside re-establishment).
+- **Interpretation chosen**: the UE ignores such events (no state change, no output). The `T304` expiry handler also tests that AS security is activated, which always holds because a reconfiguration with sync is refused without AS security (clause 5.3.1.1 and 5.3.5.8.2).
+- **Alternatives**: treat the message as a protocol error (clause 10) and trigger a failure procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.onInput`, `FiveGLean.TS38331.onExpiry`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0115: SRB2 and DRB setup before AS security activation (UE side)
+
+- **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.5.6.3, 5.3.5.6.5
+- **Version**: 19.4.0
+- **Kind**: ambiguity
+- **Issue**: Clause 5.3.1.1 (descriptive text) says that the network establishes SRB2 and DRBs only after initiating AS security activation. The UE procedures of clauses 5.3.5.6.3 and 5.3.5.6.5 configure PDCP security "if AS security has been activated", which implies that the UE could add SRB2 or a DRB without it; nothing tells the UE to refuse such a configuration.
+- **Interpretation chosen**: the UE model accepts the radio bearer configuration in any `RRC_CONNECTED` state. "No SRB2 or DRB before AS security activation" is a property of the network and is stated and proved on the composition of the UE with the gNB, not on the UE alone.
+- **Alternatives**: the UE treats such a configuration as a failure to comply (clause 5.3.5.8.2).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0116: paging frame formula when N does not divide T, and undefined DRX cycles
+
+- **TS / clause**: TS 38.304, clause 7.1
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: The PF equation `(SFN + PF_offset) mod T = (T div N)(UE_ID mod N)` partitions the cycle cleanly only when N divides T, which the parameter ranges of TS 38.331 guarantee (`oneT`, `halfT`, `quarterT`, `oneEighthT`, `oneSixteenthT`) but clause 7.1 does not state. The rules for T do not cover a CN eDRX cycle of at most 1024 radio frames with a RAN eDRX cycle longer than 1024 radio frames, nor the case outside the CN PTW without an RRC-configured DRX value. When `firstPDCCH-MonitoringOccasionOfPO` has fewer than `i_s + 1` values, the start of the PO is undefined.
+- **Interpretation chosen**: theorems on the PF assume `N ∣ T`; the uncovered DRX and PO cases return `none`.
+- **Alternatives**: fall back to the default DRX cycle broadcast in system information.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.exists_unique_pf_in_window`, `FiveGLean.TS38304.drxInactiveEdrx`, `FiveGLean.TS38304.poStartMO`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0117: eDRX paging time window formulas
+
+- **TS / clause**: TS 38.304, clause 7.4
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: The PTW end formula, taken modulo 1024, loses information when the PTW length spans more than one hyperframe. The RAN-configured PTW start formula reuses the CN parameter names (`i_eDRX_CN`, `T_eDRX_CN`), which looks like a copy of the CN formula.
+- **Interpretation chosen**: the PTW end is computed modulo 1024 as written; no separate RAN PTW start is modelled.
+- **Alternatives**: a RAN PTW start computed with the RAN eDRX cycle.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.ptwStart`, `FiveGLean.TS38304.ptwEnd`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0118: reselection timing, range to the best cell and ties
+
+- **TS / clause**: TS 38.304, clauses 5.2.4.5 and 5.2.4.6
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: "during a time interval Treselection" does not say whether the condition must hold for at least, or strictly more than, Treselection. "within rangeToBestCell" does not say whether the bound is inclusive. Ties between equally ranked cells, or equal numbers of good beams, are not resolved.
+- **Interpretation chosen**: the condition holds for at least Treselection (`≤`); the range is inclusive (`R_best − R ≤ range`); ties are resolved by the order of the candidate list, which is the implementation's choice (a parameter).
+- **Alternatives**: strict bounds.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.heldFor`, `FiveGLean.TS38304.selectRanked`, `FiveGLean.TS38304.selectByPriority`, `FiveGLean.TS38304.shallReselect`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0119: mobility state detection and rounding of scaled Treselection
+
+- **TS / clause**: TS 38.304, clauses 5.2.4.3.0 and 5.2.4.3.1
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: "consecutive reselections where a cell is reselected again right after one reselection" (REQ-38304-5.2.4.3.0-001) gives no time bound, so it cannot be evaluated. The rounding "up to the nearest second after all scalings" applies to a value whose unit is not stated for intermediate scalings.
+- **Interpretation chosen**: REQ-38304-5.2.4.3.0-001 is waived; the scaled Treselection is computed exactly and rounded up to a whole second once.
+- **Alternatives**: none credible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38304.nextMobilityState`, `FiveGLean.TS38304.scaleTreselection`
+- **Status**: open
+- **Decided by**: author, 2026-12-18

@@ -33,6 +33,14 @@ import FiveGLean.Core.Examples.ReqResp
 import FiveGLean.Core.Examples.TwoTimers
 import FiveGLean.ASN1.PERPrims
 import FiveGLean.ASN1.PERProofs
+import FiveGLean.TS38304.Paging
+import FiveGLean.TS38304.CellSelection
+import FiveGLean.TS38304.Reselection
+import FiveGLean.TS38331.Timers
+import FiveGLean.TS38331.Messages
+import FiveGLean.TS38331.UE
+import FiveGLean.TS38331.Invariants
+import FiveGLean.TS38331.Tests
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
 import FiveGLean.TS24501.Msg.Dispatch
@@ -52,6 +60,9 @@ import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
 import FiveGLean.TS38212.Properties
+import FiveGLean.TS38212.UciMux
+import FiveGLean.TS38212.UciMuxTests
+import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS23003.Annexes
 import FiveGLean.TS23003.Apn
 import FiveGLean.TS23003.Basic
@@ -105,6 +116,11 @@ import FiveGLean.TS24501.IE.SmH
 import FiveGLean.TS24501.IE.SmI
 import FiveGLean.TS24501.IE.SmJ
 import FiveGLean.TS24501.IE.SmK
+import FiveGLean.TS38413.Basic
+import FiveGLean.TS38413.Procedure
+import FiveGLean.TS38413.Criticality
+import FiveGLean.TS38413.ApId
+import FiveGLean.TS38413.CriticalityTests
 
 /-!
 # FiveGLean

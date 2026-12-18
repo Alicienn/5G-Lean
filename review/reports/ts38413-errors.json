@@ -1,0 +1,534 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38413/Errors.lean (with Basic.lean, Procedure.lean, ApId.lean)",
+ "raw_files": [
+  "raw/38/38413/10.1.md",
+  "raw/38/38413/10.2.md",
+  "raw/38/38413/10.3.1.md",
+  "raw/38/38413/10.3.2.md",
+  "raw/38/38413/10.3.3.md",
+  "raw/38/38413/10.3.4.1.md",
+  "raw/38/38413/10.3.4.1A.md",
+  "raw/38/38413/10.3.4.2.md",
+  "raw/38/38413/10.3.5.md",
+  "raw/38/38413/10.3.6.md",
+  "raw/38/38413/10.4.md",
+  "raw/38/38413/10.5.md",
+  "raw/38/38413/10.6.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38413-10.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.3.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.3.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.3.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.1A-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.4.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.5-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.3.6-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.4-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.4-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.4-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.4-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.4-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.5-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.6-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3",
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.6-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38413-10.6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38413-10.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-10.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.2.md",
+    "text": "If a Transfer Syntax Error occurs, the receiver should initiate Error Indication procedure with appropriate cause value for the Transfer Syntax protocol error."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.undecodableVerdict",
+    "excerpt": "⟨false, .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩⟩"
+   },
+   "explanation": "The same verdict is used for every transfer syntax error and always forces an Error Indication, although clause 10.2 only says 'should'; only the undecodable Type of Message case (10.3.4.1A) is a 'shall'.",
+   "severity_rationale": "Forces a 'should' as a hard rule, removing the valid behaviour of not initiating Error Indication."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-10.5-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.5.md",
+    "text": "If an AP ID error is detected, the error handling as described in clause 10.6 shall be applied."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.Receiver.receive",
+    "excerpt": "| .msg m =>\n      match r.epOf m.procCode with"
+   },
+   "explanation": "Receiver.receive never calls apReceive and no declaration is tagged with this requirement; AP ID errors are not integrated into the clause 10 handling, so the precedence of 10.6 over other error handling is not modelled.",
+   "severity_rationale": "An AP ID error in a message that also has other errors would be handled by the generic path, a rare error-path case."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38413-10.6-001",
+    "REQ-38413-10.6-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.6.md",
+    "text": "If a node receives a first returned message that includes an unknown local AP ID, the receiving node shall initiate an Error Indication procedure with inclusion of the received AP IDs from the peer node and an appropriate cause value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.ApResult",
+    "excerpt": "errorIndication : Option (List Nat)"
+   },
+   "explanation": "The result of apReceive carries the received AP IDs but no cause value for the Error Indication, so the 'appropriate cause value' part is not represented.",
+   "severity_rationale": "Only the cause field of the report is absent; AP IDs and release behaviour are modelled."
+  },
+  {
+   "id": "F4",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-10.6-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.6.md",
+    "text": "If a node receives a first returned message that includes an unknown local AP ID, the receiving node shall initiate an Error Indication procedure with inclusion of the received AP IDs from the peer node and an appropriate cause value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.apReceive",
+    "excerpt": "else if tbl.any (fun c => c.loc == some loc && c.rem == some rem) then ⟨tbl, none⟩"
+   },
+   "explanation": "A repeated first returned message with matching IDs is silently accepted, and a first returned message with a known local AP ID but a different stored remote AP ID is treated as an error; the text only addresses an unknown local AP ID.",
+   "severity_rationale": "Narrow edge case not covered by any sentence of RAW."
+  },
+  {
+   "id": "F5",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-10.3.6-007"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.3.6.md",
+    "text": "When determining the correct order only the IEs specified in the specification version used by the receiver shall be considered."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.orderedOk",
+    "excerpt": "ies.filterMap fun ie => if comprehends specs ie.id then specIndex specs ie.id else none"
+   },
+   "explanation": "Order is checked only over IEs that are specified and also supported (comprehends requires supported); an IE specified in the receiver's version but not supported is dropped from the order check although the text only restricts to IEs specified in the version.",
+   "severity_rationale": "Narrow divergence that only matters for unsupported-but-specified IEs."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-10.3.1-001",
+    "REQ-38413-10.3.1-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.3.3.md",
+    "text": "If an IE/IE group is not included in a received message and the presence of the IE/IE group is mandatory or the presence is conditional and the condition is true according to the version of the specification used by the receiver, an abstract syntax error occurs due to a missing IE/IE group."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.requiredSpec",
+    "excerpt": "s.supported && (s.presence == .mandatory || (s.presence == .conditional && s.condHolds))"
+   },
+   "explanation": "Missing-IE detection (and erroneouslyPresent) additionally requires the IE to be supported by the receiver; RAW conditions missing and erroneously present IEs only on presence and the condition.",
+   "severity_rationale": "Only affects IEs that are specified but not supported by the receiver."
+  },
+  {
+   "id": "F7",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38413-10.3.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38413/10.3.2.md",
+    "text": "the entire item (IE or IE group) which is not (fully or partially) comprehended shall be treated in accordance with its own criticality information as specified in clause 10.3.4."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38413/Errors.lean",
+    "declaration": "FiveGLean.TS38413.reactionOf",
+    "excerpt": "if comprehends specs ie.id then .accepted"
+   },
+   "explanation": "Comprehension is a per-ID boolean on a flat IE list; there is no notion of an IE group partially comprehended being treated as a whole with its own criticality.",
+   "severity_rationale": "Modelling granularity limit with no effect on single-level IEs."
+  }
+ ],
+ "summary": {
+  "requirements_total": 68,
+  "faithful": 60,
+  "divergent": 7,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 2,
+   "low": 5
+  }
+ }
+}
