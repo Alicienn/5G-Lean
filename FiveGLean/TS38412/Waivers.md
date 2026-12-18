@@ -17,3 +17,15 @@ None. REQ-38412-7-016 (a `may`) is modelled as the monitor event `Ev.congestion`
 * **REQ-38412-7-013** ("should not be changed ... until"): enforced as a reported violation (`ueStreamChanged`), as the `shall` part (one association and one stream) requires; the binding ends on association failure or removal, on the end of the UE-associated signalling, and on a TNL binding update. How the NG-RAN node chooses the association and stream is in TS 23.501 and 23.502 and is an input of the monitor.
 * **Selection of the SCTP association** (TS 23.501, 23.502) and the NG-C IP point-to-point sentence and A-IoT sentences (not requirements with IDs) are not modelled.
 * **REQ-38412-7-009** (additional TNLA): a TNLA is additional when the NG-RAN node adds it to an already set up interface instance, multiple endpoints are supported, and it is not added at the AMF's request (`Assoc.dynamic`). Every message on a TNLA awaiting its RAN Configuration Update is reported.
+
+## Contested readings as configuration parameters
+
+Each contested reading is a field of `TransportParams` (a parameter of every check); both
+readings are implemented, linked to the requirement, tested and covered by the theorems. Details in
+`ambiguities.md`.
+
+| Parameter | Default | Other value | ID |
+|---|---|---|---|
+| `pairScope` (REQ-38412-7-010, "a single pair of stream identifiers") | `acrossAssocs`: one stream number for all non UE-associated reservations | `perAssoc`: one stream number on each association that carries them (`nonUePairsOk`, `nonUePairsOk_across_imp_per`) | AMB-6501 |
+| `restrictionBinds` (REQ-38412-7-006) | `true`: a reservation or message of an excluded kind on a restricted association is reported | `false`: the AMF restriction is not enforced (`restricted_unreported`) | AMB-6502 |
+| `ueRebindIsShall` (REQ-38412-7-013) | `true`: a change of association or stream of a UE is a `shall` report | `false`: advisory (`should`), still reported (`DViol.strength`, `ue_rebind_strength`) | AMB-6503 |

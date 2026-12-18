@@ -27,7 +27,9 @@ Implementation-dependent points are parameters, never fixed arbitrarily:
   (clause 10.5);
 * `Policy.falselyConstructedFirst`: which cause value is returned when a
   message has both a not comprehended "reject" IE and a structural error
-  (the specification does not order the two; see `ambiguities.md`).
+  (the specification does not order the two; see `ambiguities.md`, AMB-6001);
+* `Policy.undecodableCause`: the "appropriate cause value" of the Error Indication
+  for a transfer syntax error or an undecodable Type of Message (AMB-6003).
 -/
 
 namespace FiveGLean.RanAp.Crit
@@ -97,6 +99,11 @@ structure Policy where
   /-- Clause 10.2 says the receiver "should" initiate an Error Indication for a
   transfer syntax error: `false` models a receiver that does not. -/
   initiateEIOnTransferSyntax : Bool := true
+  /-- The cause of the Error Indication for a transfer syntax error or an undecodable
+  Type of Message. The default is the cause of clause 10.2, "Transfer Syntax Error";
+  any other cause is the other reading of "appropriate cause value" (clause
+  10.3.4.1A). -/
+  undecodableCause : Cause := .protocol .transferSyntaxError
   deriving DecidableEq, Repr, Inhabited
 
 /-! ## Reactions of the receiver -/
@@ -297,7 +304,7 @@ def applyPrecedence (r : Receiver ε) (isEI : Bool) (v : Verdict) : Verdict :=
 group. -/
 def undecodableVerdict (pol : Policy) : Verdict :=
   ⟨false, if pol.initiateEIOnTransferSyntax then
-    .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩ else .none⟩
+    .errorIndication pol.undecodableCause ⟨none, none, none, []⟩ else .none⟩
 
 /-- The complete reaction of a receiver to one NGAP-PDU (clause 10). -/
 def Receiver.receive (r : Receiver ε) (pol : Policy) : Rx ε → Verdict

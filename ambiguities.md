@@ -1555,6 +1555,110 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-6501: a single pair of stream identifiers for non UE-associated signalling: per association or across associations
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-010)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "A single pair of stream identifiers shall be reserved over at least one SCTP association for the sole use of NGAP elementary procedures that utilize non UE-associated signalling." It is not said whether the single pair is one for the whole node pair (the same stream number on every association that carries it) or one for each association.
+- **Interpretation chosen**: configuration parameter `TransportParams.pairScope`. Default `PairScope.acrossAssocs`: every non UE-associated reservation uses the same stream number. Both readings report `manyNonUePairs` for two numbers on one association. The default is the stricter reading (`nonUePairsOk_across_imp_per`).
+- **Alternatives**: `PairScope.perAssoc`: one stream number on each association that carries non UE-associated signalling; different associations may use different numbers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.PairScope`, `FiveGLean.TS38412.nonUePairsOk`, `FiveGLean.TS38412.checkStreams`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6502: effect of the AMF usage restriction on stream reservations and messages
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-006)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "the AMF may request the NG-RAN node to restrict the usage of SCTP association for certain types of NG-C signalling." The text does not say whether a reservation or a message of an excluded kind on a restricted association breaks a requirement.
+- **Interpretation chosen**: configuration parameter `TransportParams.restrictionBinds`. Default `true`: a static reservation (`reservationRestricted`) or a message (`DViol.restricted`) of a kind that the restriction excludes is reported.
+- **Alternatives**: `false`: the restriction is a `may` request that the checks do not enforce; nothing is reported (`restricted_unreported`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.TransportParams.restrictionBinds`, `FiveGLean.TS38412.checkStreams`, `FiveGLean.TS38412.msgChecks`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6503: change of association or stream of the UE-associated signalling of a UE
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-013)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence combines a `shall` (use one SCTP association and one SCTP stream for the UE-associated signalling of a UE) and a `should not be changed` until failure, removal or TNL binding update. It is not clear whether a change is a `shall` violation or advisory.
+- **Interpretation chosen**: configuration parameter `TransportParams.ueRebindIsShall`. Default `true`: `DViol.ueStreamChanged` has strength `shall`.
+- **Alternatives**: `false`: the same report has strength `should` (advisory). The event is reported under both values (`DViol.strength`, `ue_rebind_strength`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.TransportParams.ueRebindIsShall`, `FiveGLean.TS38412.DViol.strength`, `FiveGLean.TS38412.step`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6504: Available Bitrate fields of the UL PDU SESSION INFORMATION frame when not requested
+
+- **TS / clause**: TS 38.415, clause 5.4.2.1 (REQ-38415-5.4.2.1-009)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the Monitoring Request on Available Bitrate is requested ... the frame may include an UL Available Bitrate field and/or a DL Available Bitrate field." The text does not say whether the fields are forbidden when the request was not made.
+- **Interpretation chosen**: configuration parameter `UlRequest.bitrateOnlyWhenRequested`. Default `true`: the sender sends the fields only when requested (`UlInfo.restrict`, `UlInfo.permitted`).
+- **Alternatives**: `false`: the fields are not restricted by the request; a frame with them is permitted and the sender does not remove them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlRequest`, `FiveGLean.TS38415.UlInfo.permitted`, `FiveGLean.TS38415.UlInfo.restrict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6505: reaction of the NG-RAN node to a missing UE Radio Capability
+
+- **TS / clause**: TS 38.410, clause 6.20 (REQ-38410-6.20-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the UE Radio Capability is not included, this may trigger the NG-RAN node to request the UE Radio Capability from the UE": it is not said whether the absence obliges the request.
+- **Interpretation chosen**: configuration parameter `RadioCapReading`. Default `optional`: any behaviour is acceptable (`may`).
+- **Alternatives**: `triggers`: a missing UE Radio Capability must be followed by a request (`radioCapBehaviourOk`, `radioCap_readings`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38410.RadioCapReading`, `FiveGLean.TS38410.radioCapBehaviourOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6506: configuration parameter for AMB-6002: erroneous AP ID to release
+
+- **TS / clause**: TS 38.413, clause 10.6 (REQ-38413-10.6-002, -004, -005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: see AMB-6002.
+- **Interpretation chosen**: `apReceiveWith (bothErroneous : Bool)` implements both readings; `apReceive` is the default `bothErroneous = false` (the unknown local AP ID, or the received remote AP ID when the local AP ID is known). Every theorem of `ApId.lean` is stated for both values; the Error Indication is the same for both (`apReceiveWith_errorIndication_irrel`) and the other reading only releases more connections (`apReceive_both_sublist`). The NG-RAN and AMF machines use `apReceive` (the default).
+- **Alternatives**: `bothErroneous = true` (`apReceiveBoth`): both received AP IDs are erroneous.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.erroneousIds`, `FiveGLean.TS38413.apReceiveWith`, `FiveGLean.TS38413.apReceive`, `FiveGLean.TS38413.apReceiveBoth`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6507: configuration parameter for AMB-6001: both readings proved
+
+- **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5 (REQ-38413-10.3.6-003, REQ-38413-10.3.4.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: see AMB-6001.
+- **Interpretation chosen**: `Policy.falselyConstructedFirst` (default `true`). Both values are implemented in `iesVerdict`; `iesVerdict_both_falsely` and `iesVerdict_both_reject` state the cause for each value, and `construction_error_not_executed` holds for every value (the earlier hypothesis on the parameter is removed).
+- **Alternatives**: `falselyConstructedFirst = false`: "Abstract Syntax Error (Reject)" is returned.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.RanAp.Crit.Policy`, `FiveGLean.TS38413.iesVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6508: configuration parameter for AMB-6003: cause of the Error Indication for a transfer syntax error
+
+- **TS / clause**: TS 38.413, clauses 10.2 and 10.3.4.1A (REQ-38413-10.2-001, REQ-38413-10.3.4.1A-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: see AMB-6003.
+- **Interpretation chosen**: `Policy.undecodableCause : Cause`, default "Transfer Syntax Error". `undecodable_error_indication` holds for every value (together with `initiateEIOnTransferSyntax`).
+- **Alternatives**: any other cause (the tests use "Abstract Syntax Error (Falsely Constructed Message)").
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.RanAp.Crit.Policy.undecodableCause`, `FiveGLean.TS38413.undecodableVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission
@@ -3137,5 +3241,173 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: Other causes or types.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.plan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+### AMB-6301: PDU session of a Setup Request in which no QoS flow is established
+- **TS / clause**: TS 38.413, clauses 8.2.1.2 and 8.2.1.4 (REQ-38413-8.2.1.4-004, REQ-38413-8.2.1.2-063, REQ-38413-8.2.1.2-065); ASN.1 `PDUSessionResourceSetupResponseTransfer`, `QosFlowPerTNLInformation`
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Clause 8.2.1.4 says that a QoS flow that is faulty (GBR flow without GBR QoS Flow Information, delay critical flow without Maximum Data Burst Volume) is reported "as failed in the PDU Session Resource Setup Response Transfer IE", and 8.2.1.2-065 allows to report an IMS voice flow as failed "in the PDU Session Resource Setup Response Transfer IE or in the PDU Session Resource Setup Unsuccessful Transfer IE". Clause 8.2.1.2-063 says that "for each PDU session resource which failed to be setup" the Unsuccessful Transfer IE is included. The text does not say which applies when the faulty flows are all the flows of the session, so that no flow is established. The Response Transfer has the mandatory QoS Flow per TNL Information IE whose `associatedQosFlowList` has `SIZE(1..maxnoofQosFlows)`, so a Response Transfer without established flow cannot be PER-encoded as such.
+- **Interpretation chosen**: both readings are implemented and selected by `GnbCfg.noFlowSetup`. Default `NoFlowReport.sessionFailure` (reading A): the session is reported as failed with the Unsuccessful Transfer IE, with the cause of the first failed flow. Reading B, `NoFlowReport.responseTransfer`: the session is reported in the successful list with a Response Transfer without bearer whose failed list names every requested flow with its cause; the session is established in the UE context without flow (the encoding of that content is left to the `Codec`). A refusal of the whole session by the environment (`SetupAns.fail`) is a session failure under both readings.
+- **Alternatives**: the two readings above are the alternatives; a third (a dummy QoS flow in the Response Transfer) was rejected because it invents an established flow.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.PduSession.NoFlowReport`, `FiveGLean.TS38413.PduSession.GnbCfg.noFlowSetup`, `FiveGLean.TS38413.PduSession.settleSetup`, `FiveGLean.TS38413.PduSession.precheckSetup`; theorem `settleSetup_noFlow`
+- **Status**: open
+- **Decided by**: author, pending review
+
+### AMB-6302: PDU session of a Modify Request in which no QoS flow could be added or modified
+- **TS / clause**: TS 38.413, clauses 8.2.3.2 and 8.2.3.4 (REQ-38413-8.2.3.4-003, REQ-38413-8.2.3.4-004, REQ-38413-8.2.3.2-049, REQ-38413-8.2.3.2-060)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The same question as AMB-6301 for a Modify Request whose only content is the addition or modification of flows that all fail: 8.2.3.4 says the flow is reported "as failed in the PDU Session Resource Modify Response Transfer IE" (all IEs of that transfer are optional, so it can be encoded), 8.2.3.2-049 says that "for each PDU session which failed to be modified" the Modify Unsuccessful Transfer IE is included. The text does not say whether a session on which no change was applied has "failed to be modified".
+- **Interpretation chosen**: both readings are implemented and selected by `GnbCfg.noFlowModify`. Default `NoFlowReport.sessionFailure` (reading A): when no flow could be added or modified and the request asks for nothing else, the session is reported as failed with the Unsuccessful Transfer IE. Reading B, `NoFlowReport.responseTransfer`: the session is reported in the successful list with a Modify Response Transfer whose failed list names the flows; the configuration is unchanged (REQ-38413-8.2.3.2-059).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.PduSession.GnbCfg.noFlowModify`, `FiveGLean.TS38413.PduSession.settleModify`; theorem `settleModify_noFlow`
+- **Status**: open
+- **Decided by**: author, pending review
+
+### AMB-6303: group messages received while the NG interface is not set up
+- **TS / clause**: TS 38.413, clauses 8.7.1 and 8.2 (REQ-38413-8.7.1.1-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: UE-associated procedures presuppose an NG interface instance that has completed NG Setup, but clause 8.2 does not say what a node does with a PDU session message received before. The interface model (`Iface`) answers such a UE-associated message with an ERROR INDICATION (message not compatible with the receiver state).
+- **Interpretation chosen**: the PDU session machines know nothing about the phase. The wrapper `gate` hands a group message to the machine only when the interface phase is `up`; otherwise the message is refused (inner state, log and outputs unchanged except a local `GateOut.refused` report). Sending an ERROR INDICATION is the business of the interface machines; the gate does not choose it.
+- **Alternatives**: process the message regardless of the phase (the ungated machines `gnb` and `amf`, still available and used by the end-to-end theorems of `Composition/PduSession.lean`); send an ERROR INDICATION from the gate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Composition.Pdu.gate`, `FiveGLean.TS38413.Composition.Pdu.joint`
+- **Status**: open
+- **Decided by**: author, pending review
+## TS 38.413 clause 8.3 (UE context management): readings implemented both ways (J6)
+
+### AMB-6401: UE context release when TNGRELOCOverall expires
+- **TS / clause**: TS 38.413, clauses 8.3.3.4 and 8.3.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "If the UE Context Release procedure is not initiated towards the NG-RAN node before the expiry of the timer TNGRELOCOverall, the NG-RAN node shall request the AMF to release the UE context." The UE Context Release procedure (8.3.3) is initiated by the AMF; the node's own UE CONTEXT RELEASE REQUEST (8.3.2) is not "initiated towards" the node. The text does not say whether an earlier request of the node, not yet answered, already counts.
+- **Interpretation chosen**: both are implemented; the parameter `GnbCfg.relocExpiryReading` selects. Default `requestIfNone`: an unanswered request of the node suppresses a second one at the expiry. Both readings stay silent after a UE CONTEXT RELEASE COMMAND and send at most one UE CONTEXT RELEASE REQUEST (cause "TNGRELOCOverall Expiry") per expiry (`relocExpiry_safe`).
+- **Alternatives**: `requestAlways`: only the command suppresses the request.
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.relocExpiry`, `FiveGLean.TS38413.UeContext.ExpiryReading`
+### AMB-6402: QoS flow level admission of a UE CONTEXT RESUME REQUEST
+- **TS / clause**: TS 38.413, clause 8.3.12.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "If the NG-RAN node is not able to admit any suspended PDU sessions, ... PDU Session Resource Failed to Resume List" and "If the NG-RAN node is not able to admit certain QoS flows for a PDU session, ... QoS Flow Failed to Resume List ... for that PDU session"; "release resources for each PDU session or QoS flow failed to resume". It is not said whether a PDU session some of whose QoS flows cannot be admitted is still an admitted PDU session (flow level reporting) or a failed one.
+- **Interpretation chosen**: both are implemented; `GnbCfg.qosResume` selects. Default `flowLevel`: the PDU session is admitted, the failed flows are reported in its `UE Context Resume Request Transfer` and released as QoS flows.
+- **Alternatives**: `sessionLevel`: the PDU session is reported in the `PDU Session Resource Failed to Resume List` and released as a whole. For every value the kept and released PDU sessions partition the suspended PDU sessions (`resumeStep_partition`).
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.resumeAdmits`, `FiveGLean.TS38413.UeContext.resumeStep`, `FiveGLean.TS38413.UeContext.QosResumeReading`
+### AMB-6403: Ranging and Sidelink Positioning Service Information in the CONNECTION ESTABLISHMENT INDICATION clause
+- **TS / clause**: TS 38.413, clause 8.3.6.2 (REQ-38413-8.3.6.2-007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The sentence says "If the Ranging and Sidelink Positioning Service Information IE is contained in the HANDOVER REQUEST message" in the clause of the CONNECTION ESTABLISHMENT INDICATION, whose other sentences all speak of that message.
+- **Interpretation chosen**: both are implemented; `GnbCfg.rangingCei` selects. Default `asWritten`: the sentence is about the HANDOVER REQUEST, which the handover group handles; a CONNECTION ESTABLISHMENT INDICATION carrying the IE triggers nothing.
+- **Alternatives**: `ceiIe`: editorial slip; the node, if it supports the IE, stores and takes it into account.
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.connEstRulesFor`, `FiveGLean.TS38413.UeContext.recvCei`, `FiveGLean.TS38413.UeContext.RangingReading`
+### AMB-6404: Old or New AMF UE NGAP ID in the UE CONTEXT MODIFICATION FAILURE
+- **TS / clause**: TS 38.413, clause 8.3.4.3 (REQ-38413-8.3.4.3-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "the NG-RAN node may use the received New AMF UE NGAP ID IE or Old AMF UE NGAP ID IE in the UE CONTEXT MODIFICATION FAILURE message".
+- **Interpretation chosen**: a parameter, `GnbCfg.failureUsesOldAmfId`; default `false` (New). Recorded here with AMB-6401 to AMB-6403; the composition theorems cover both values.
+- **Alternatives**: `true` (Old).
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.modResultStep`
+### AMB-6201: Data Forwarding Accepted IE
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The list of IEs of the Handover Request Acknowledge Transfer includes "The Data Forwarding Accepted IE if the data forwarding for the QoS flow is accepted." Whether the node accepts the forwarding is a decision of the node, and the list reads either as an obligation or as a description of what the IE is used for.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for every QoS flow whose forwarding the node accepted (`FwdChoice.dataFwdAccepted`), otherwise the session is reported as failed. Relaxed (default): the presence of the IE is the decision of the node and nothing is checked (`Readings.dataFwdAccepted`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6202: Security Result IE of the Handover Request Acknowledge Transfer
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-011, clause 9.3.4.11)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The list introduced by "for each PDU session resource successfully setup, it shall include" contains "The security result associated to the PDU session." without condition, while clause 9.3.4.11 marks the Security Result IE optional ("Security Result | O").
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required in every admitted session. Relaxed (default): the IE is optional, as in the IE definition (`Readings.securityResult`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6203: Global RAN Node ID of Secondary NG-RAN Node
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-020)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the PDU Session Type IE is set to \"ethernet\" and the redundancy requirement is fulfilled using a secondary NG-RAN node, the NG-RAN node shall, if supported, include the Global RAN Node ID of Secondary NG-RAN Node IE". Whether a secondary node serves the redundancy is internal to the node.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions that the node declares to use a secondary node (`FwdChoice.secondary`), when it supports the feature (`hoAckSecondaryNode`). Relaxed (default): nothing is checked (`Readings.secondaryNode`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6204: DL Forwarding UP TNL Information, intra-system
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-023)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the downlink data forwarding for at least one QoS flow ..., it may include the DL Forwarding UP TNL Information IE ... as forwarding tunnel". The "may" leaves the inclusion to the node, but a tunnel is needed for the forwarding it accepted.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions with accepted downlink forwarding (`FwdChoice.dlFwd`). Relaxed (default): "may": nothing is checked (`Readings.dlFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6205: UL Forwarding UP TNL Information, intra-system
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-024)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the uplink data forwarding ..., it may include the UL Forwarding UP TNL Information IE".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions with accepted uplink forwarding (`FwdChoice.ulFwd`). Relaxed (default): "may": nothing is checked (`Readings.ulFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6206: DL Forwarding UP TNL Information of a DRB
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-027)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the data forwarding for a successfully configured DRB, the target NG-RAN node may include the DL Forwarding UP TNL Information IE for the DRB within the Data Forwarding Response DRB List IE".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: a DRB item with the tunnel is required for the sessions with accepted DRB forwarding (`FwdChoice.drbFwd`). Relaxed (default): "may": nothing is checked (`Readings.drbFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6207: DL Forwarding UP TNL Information, inter-system with indirect forwarding
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-030)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... it shall include the DL Forwarding UP TNL Information IE in the PDU Session Resource Setup Response Transfer IE for that PDU session within the PDU Session Resources Admitted List IE of the HANDOVER REQUEST ACKNOWLEDGE message." The named transfer IE does not belong to the acknowledge, whose transfer IE is the Handover Request Acknowledge Transfer; whether the acceptance of the forwarding is observable is a decision of the node.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the DL Forwarding UP TNL Information of the Handover Request Acknowledge Transfer is required for the sessions with accepted downlink forwarding when the handover is inter-system (`FwdChoice.dlFwd`). Relaxed (default): nothing is checked (`Readings.interSysFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6208: Behaviour on missing mandatory content of the acknowledge (finding F7)
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-091, -092, -095, -096, -032, REQ-38413-8.4.2.3-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The clause requires the Target to Source Transparent Container to carry one DAPS Response Information per requested DRB, the Direct Forwarding Path Availability IE when the path is available, and the NPN Access Information IE for a CAG cell, but gives no reaction when the node cannot provide them. Clause 8.4.2.3 gives the HANDOVER FAILURE for "does not admit any of the PDU session resources, or a failure occurs during the Handover Preparation".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: a missing content is a failure during the Handover Preparation: HANDOVER FAILURE with the cause "no resources" instead of the acknowledge (`Readings.failure = .strict`, default). Relaxed (default): the node is trusted to build the acknowledge: it is sent as given by the environment, and only the cases of 8.4.2.3 give a HANDOVER FAILURE (`Readings.failure = .relaxed`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.tgtAllocation`, `FiveGLean.TS38413.Mobility.dapsResponseOk`, `FiveGLean.TS38413.Mobility.directPathOk`, `FiveGLean.TS38413.Mobility.npnAccessOk`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

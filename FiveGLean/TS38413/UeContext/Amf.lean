@@ -113,11 +113,12 @@ def recvRanCpReloc (s : AmfState) (m : NgMsg) : ARes :=
     else ({ s with ranCpIn := some r }, [.inr (.authenticate ul)])
   | _, _ => (s, [.inr (.protocolError (.protocol .semanticError))])
 
-/-- The AMF receives a RETRIEVE UE INFORMATION. -/
-def recvRetrieve (m : NgMsg) : ARes :=
+/-- The AMF receives a RETRIEVE UE INFORMATION. The procedure is not UE-associated: the state of
+the UE-associated logical NG-connection is left as it is. -/
+def recvRetrieve (s : AmfState) (m : NgMsg) : ARes :=
   match m.find? idFiveGSTMSI with
-  | some v => ({}, [.inr (.provideUeInfo v)])
-  | none => ({}, [.inr (.protocolError (.protocol .semanticError))])
+  | some v => (s, [.inr (.provideUeInfo v)])
+  | none => (s, [.inr (.protocolError (.protocol .semanticError))])
 
 /-- The AMF receives a UE CONTEXT SUSPEND REQUEST. -/
 @[req "REQ-38413-8.3.11.2-001" "REQ-38413-8.3.11.2-003" "REQ-38413-8.3.11.2-004"
@@ -179,7 +180,7 @@ def amfRecv (cfg : Params) (s : AmfState) (m : NgMsg) : ARes :=
   | .ueContextModification, .unsuccessful => recvModResp s m
   | .rrcInactiveTransitionReport, .initiating => recvRrcReport s m
   | .rancpRelocationIndication, .initiating => recvRanCpReloc s m
-  | .retrieveUEInformation, .initiating => recvRetrieve m
+  | .retrieveUEInformation, .initiating => recvRetrieve s m
   | .ueContextSuspend, .initiating => recvSuspendReq cfg s m
   | .ueContextResume, .initiating => recvResumeReq cfg s m
   | .mtCommunicationHandling, .initiating => recvMtReq s m

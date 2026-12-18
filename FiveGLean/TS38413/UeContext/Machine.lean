@@ -27,7 +27,7 @@ def gnbTimed (cfg : GnbCfg) : TimedMachine GnbState (NgMsg âŠ• GnbEnv) (NgMsg âŠ
   handle tc s
     | .input (.inl m) => gnbRecv cfg s m
     | .input (.inr e) => gnbEnvStep cfg tc s e
-    | .expiry .ngRelocOverall => relocExpiry s
+    | .expiry .ngRelocOverall => relocExpiry cfg s
 
 /-- The mapping of the inputs of the NG-RAN node machine to the inputs of the timed
 machine: `GnbEnv.tick` is the clock tick. -/

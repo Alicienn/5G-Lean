@@ -6,7 +6,7 @@ Every other requirement of clause 8.3 is linked with `@[req]` to a declaration.
 | Requirement | Reason |
 | --- | --- |
 | REQ-38413-8.3.1.2-010 | Behaviour of the SMF (removal of the Additional Transport Layer Information); the SMF is outside the NG-RAN node and AMF models. |
-| REQ-38413-8.3.6.2-007 | The sentence refers to the HANDOVER REQUEST message, which does not belong to the CONNECTION ESTABLISHMENT INDICATION procedure; it is handled by the handover group and the Ranging and Sidelink Positioning service is outside the model. |
+| REQ-38413-8.3.6.2-007 | Waived only under the reading `RangingReading.asWritten` (default): the sentence refers to the HANDOVER REQUEST message, which does not belong to the CONNECTION ESTABLISHMENT INDICATION procedure; it is handled by the handover group and the Ranging and Sidelink Positioning service is outside the model. Under `RangingReading.ceiIe` it is formalized (`connEstRulesFor`), see AMB-6403 and the section "Both readings" below. |
 | REQ-38413-8.3.12.2-005 | Behaviour of the SMF (QoS Flow Failed to Resume List); the SMF is outside the model. The AMF only forwards the list built by the SMF. |
 
 ## Review triage
@@ -33,3 +33,29 @@ All findings of the blind review of this group are fixed in the model (none is w
 The effects `Eff.use` and `Act.mtHandling` hand the received information to the environment of the
 node, which applies it "as specified elsewhere" (TS 23.501, TS 23.502, TS 38.304); the NG interface only
 determines which information is held and which uses are triggered.
+
+## Both readings (contested points)
+
+Where the text allows two readings, the machine implements both and the node configuration (`GnbCfg`)
+selects one; every safety theorem (`Theorems.lean`, `Composition/UeContext*.lean`) is stated for all
+values of the parameters. The default is the reading that was implemented before the review of the
+parameters. Each choice has an entry in `ambiguities.md`.
+
+| ID | Requirements | Parameter | Readings |
+| --- | --- | --- | --- |
+| AMB-6401 | REQ-38413-8.3.3.4-001, REQ-38413-8.3.2.2-001 | `GnbCfg.relocExpiryReading : ExpiryReading` | `requestIfNone` (default): no second UE CONTEXT RELEASE REQUEST at the expiry of `TNGRELOCOverall` while the node's own request is unanswered; `requestAlways`: only a UE CONTEXT RELEASE COMMAND (the procedure initiated towards the node) suppresses the request, a pending request does not. |
+| AMB-6402 | REQ-38413-8.3.12.2-001, -002, -006 | `GnbCfg.qosResume : QosResumeReading` | `flowLevel` (default): a PDU session with only some QoS flows admitted is admitted, the other flows are in the `QoS Flow Failed to Resume List` and released as QoS flows; `sessionLevel`: such a PDU session is a PDU session the node cannot admit (`PDU Session Resource Failed to Resume List`, released as a whole). |
+| AMB-6403 | REQ-38413-8.3.6.2-007 | `GnbCfg.rangingCei : RangingReading` | `asWritten` (default): the sentence is about the HANDOVER REQUEST, nothing is done for a CONNECTION ESTABLISHMENT INDICATION; `ceiIe`: editorial slip, the IE of the CONNECTION ESTABLISHMENT INDICATION is stored and taken into account if supported. |
+| AMB-6404 | REQ-38413-8.3.4.3-002 | `GnbCfg.failureUsesOldAmfId : Bool` | `false` (default): the UE CONTEXT MODIFICATION FAILURE carries the New AMF UE NGAP ID; `true`: the Old one ("may use ... New ... or Old ..."). Existing parameter, recorded here for completeness. |
+
+Tests for every value: `Tests.lean` (`relocTwice`, `relocCmd`, `resQos`, `resReqQ`, `ceiRanging`, `mod7`).
+Safety for all values: `relocExpiry_safe`, `relocExpiry_readings`, `resumeStep_partition`,
+`recvCei_no_message` (`Theorems.lean`), and the composition theorems of `Composition/UeContext*.lean`,
+which quantify over the whole `GnbCfg`.
+
+## Finding fixed while composing the group
+
+`recvRetrieve` (the AMF receiving a RETRIEVE UE INFORMATION) returned the empty `AmfState`, which
+dropped the UE-associated logical NG-connection of the AMF. The procedure is not UE-associated; the
+handler now keeps the state (`recvRetrieve s m`). Found by the identifier invariants of
+`Composition/UeContextStep.lean` (`AmfBoth`, provenance of identifiers).

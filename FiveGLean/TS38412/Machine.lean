@@ -84,6 +84,14 @@ inductive DViol where
   | msgBeforeRanConfigUpdate (assoc : Nat)
   deriving DecidableEq, Repr
 
+/-- Strength of a dynamic violation (AMB-6503): the report that a UE-associated signalling
+changed its association or stream is a `shall` or only advisory (`should`) according to
+`TransportParams.ueRebindIsShall`. -/
+@[req "REQ-38412-7-013"]
+def DViol.strength (p : TransportParams) : DViol → Strength
+  | .ueStreamChanged _ => if p.ueRebindIsShall then .shall else .should
+  | _ => .shall
+
 /-- State of the monitor. -/
 structure St where
   /-- Established associations. -/
@@ -123,7 +131,8 @@ def msgChecks (cfg : Config) (s : St) (k : SigKind) (assoc stream : Nat) : List 
   | none => [.dyn (.unknownAssoc assoc)]
   | some a =>
     (if St.reserved cfg k assoc stream then [] else [.dyn (.wrongStream assoc stream)]) ++
-    (if a.restriction.allows k then [] else [.dyn (.restricted assoc)])
+    (if !cfg.params.restrictionBinds || a.restriction.allows k then []
+     else [.dyn (.restricted assoc)])
 
 /-- A message on a TNLA that is still awaiting its first procedure is not the RAN
 Configuration Update: every NGAP message sent on a pending TNLA is checked. -/
@@ -224,9 +233,26 @@ theorem ue_unreserved_reported (cfg : Config) (s : St) (ue a st : Nat) (as : Ass
 UE-associated signalling is always reported. -/
 @[req "REQ-38412-7-006"]
 theorem ue_restricted_reported (cfg : Config) (s : St) (ue a st : Nat) (as : Assoc)
-    (ha : s.findAssoc a = some as) (hr : as.restriction.allows .ue = false) :
+    (ha : s.findAssoc a = some as) (hr : as.restriction.allows .ue = false)
+    (hb : cfg.params.restrictionBinds = true) :
     Out2.dyn (.restricted a) ∈ (step cfg s (.ueMsg ue a st)).2 := by
-  simp [step, msgChecks, ha, hr]
+  simp [step, msgChecks, ha, hr, hb]
+
+/-- With the other reading of AMB-6502 (`restrictionBinds = false`) a restriction is never
+reported, for any message. -/
+@[req "REQ-38412-7-006"]
+theorem restricted_unreported (cfg : Config) (s : St) (k : SigKind) (a st : Nat)
+    (hb : cfg.params.restrictionBinds = false) :
+    Out2.dyn (.restricted a) ∉ msgChecks cfg s k a st := by
+  unfold msgChecks
+  split <;> simp [hb]
+
+/-- The UE rebinding report is a `shall` in the default reading and advisory in the other
+(AMB-6503); it is reported in both. -/
+@[req "REQ-38412-7-013"]
+theorem ue_rebind_strength (p : TransportParams) (ue : Nat) :
+    (DViol.strength p (.ueStreamChanged ue) = .shall ↔ p.ueRebindIsShall = true) := by
+  unfold DViol.strength; cases p.ueRebindIsShall <;> simp
 
 /-- The first NGAP procedure on an additional TNLA must be the RAN Configuration Update:
 any other one is reported and the TNLA stays unassociated. -/
