@@ -1,15 +1,21 @@
-import FiveGLean
+import FiveGLean.Core.Spec
 
 /-!
 # Audit executable
 
-`lake exe audit <links.json>` imports the `FiveGLean` library and:
+`lake exe audit <links.json>` loads the compiled `FiveGLean` library (its
+`.olean` files, at run time) and:
 
 1. checks that no declaration of the library depends on `sorryAx` or on any
    axiom other than `propext`, `Classical.choice` and `Quot.sound`;
 2. writes every `@[req]` link to `<links.json>` for the coverage report.
 
 Exit code 1 if the axiom check fails.
+
+The executable statically imports only `FiveGLean.Core.Spec` (for the `@[req]`
+extension). Importing the whole library would link Mathlib's native code into
+the executable, which means compiling Mathlib from source. Build the library
+(`lake build`) before running the audit.
 -/
 
 open Lean
