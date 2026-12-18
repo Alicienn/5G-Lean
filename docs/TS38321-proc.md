@@ -17,7 +17,7 @@ critical: false
 
 MAC is the layer that shares the radio between users and logical channels. This sheet covers its downlink and connection-control procedures: Random Access (how a UE gets in touch with a cell, with power ramping, backoff and contention resolution, 4-step and 2-step), uplink time alignment (a timer per timing group that says the UE knows its timing), DL-SCH reception (HARQ processes decide new data or retransmission from the NDI), paging and broadcast reception, SCell activation, PDCP duplication orders, MAC reset, measurement gaps, bandwidth part switching, and beam failure detection and recovery. Uplink-side procedures (HARQ, LCP, BSR, SR, PHR, DRX) and the PDU/CE codecs are in other modules. The 4G counterpart is TS 36.321.
 
-Modules in `FiveGLean/TS38321/`: `RandomAccess` (5.1 variables, RNTI and power formulas, initialization, resource selection decisions), `RaProcedure` (5.1.3 to 5.1.6 machine), `TimingAdvance` (5.2), `DlSch` (5.3, 5.5, 5.6, 5.13), `Bwp` (5.15.1, 5.16), `Scell` (5.9), `MacMisc` (5.10, 5.11, 5.12, 5.14), `Bfr` (5.17), `ProcTests`.
+Modules in `FiveGLean/TS38321/`: `RandomAccess` (5.1 variables, RNTI and power formulas, initialization, resource selection decisions), `RaResources` (5.1.1b to 5.1.1e feature and resource-set selection, Msg1/Msg3 repetition, RO-type and repetition switching, occasions, MSGA PUSCH occasions, windows and timers), `RaProcedure` (5.1.3 to 5.1.6 machine), `TimingAdvance` (5.2), `DlSch` (5.3, 5.5, 5.6, 5.13), `Bwp` (5.15.1, 5.16), `Scell` (5.9), `MacMisc` (5.10, 5.11, 5.12, 5.14), `Bfr` (5.17), `ProcTests`.
 
 All machines are `TimedMachine`s (docs/LTS.md); one tick is 1 ms. Physical-layer events and random draws are inputs.
 
@@ -27,25 +27,25 @@ Per clause (linked / total `REQ-38321` requirements of the clause file; the clau
 
 | Clause | Linked | Main Lean declarations |
 |---|---|---|
-| 5.1.1 | 48/112 | `initVars`, `initTypeVars`, `selectCarrier`, `initialRoType`, `initialRaType`, `scellInitiationAllowed`, `initiateRa` |
-| 5.1.2 | 42/59 | `select4`, `select2`, `group4`, `group2` |
-| 5.1.3 | 27/39 | `startSelection`, `raRnti`, `msgbRnti`, `receivedTargetPower`, `msgAReceivedTargetPower`, `ctrIncrement`, `fallbackTo4Step` |
-| 5.1.4 | 43/58 | `onRar`, `onMsgB`, `onMsgBCRnti`, `rarBackoff`, `backoffFromBi`, `rampingApplied`, `indicatedTargetPower4`, `indicatedTargetPower2` |
-| 5.1.5 | 21/54 | `crDecide`, `onCrPdcch`, `onFailure`, `afterFailure`, `randomBackoff` |
-| 5.1.6 | 3/7 | `complete` |
-| 5.2 | 70/93 | `onTacMacCe`, `onAbsoluteTac`, `onTacInRar`, `onTatExpiry`, `onOtherExpiry`, `taHandle`, `ulAllowed` |
-| 5.3.1 | 13/19 | `onDlAssignment`, `onConfiguredAssignment`, `configuredHarqId` |
+| 5.1.1 | 112/112 | `initVars`, `initTypeVars`, `selectCarrier`, `initialRoType`, `initialRaType`, `scellInitiationAllowed`, `initiateRa`, `msg3RepApplicable`, `msg1RepDecision`, `selectSet` (RaResources) |
+| 5.1.2 | 59/59 | `select4`, `select2`, `group4`, `group2`, `nextOccasion`, `siPreamble`, `msgAGrant` |
+| 5.1.3 | 39/39 | `startSelection`, `raRnti`, `msgbRnti`, `receivedTargetPower`, `msgAReceivedTargetPower`, `ctrIncrement`, `fallbackTo4Step`, `onLbtFailure` |
+| 5.1.4 | 58/58 | `onRar`, `onMsgB`, `onMsgBCRnti`, `rarBackoff`, `backoffFromBi`, `rampingApplied`, `indicatedTargetPower4`, `indicatedTargetPower2` |
+| 5.1.5 | 54/54 | `crDecide`, `onCrPdcch`, `onCrExpiry`, `onFailure`, `afterFailure`, `switchSets`, `roSwitch`, `repSwitch`, `crTimerPlan`, `randomBackoff` |
+| 5.1.6 | 7/7 | `complete` |
+| 5.2 | 93/93 | `onTacMacCe`, `onAbsoluteTac`, `onTacInRar`, `onTatExpiry`, `onOtherExpiry`, `taHandle`, `ulAllowed`, `ulAllowedAnyCell`, `ulAllowedByTci` (LTM and CLTM candidate cells in `taHandle`) |
+| 5.3.1 | 19/19 | `onDlAssignment`, `onConfiguredAssignment`, `configuredHarqId`, `onBroadcastAssignment` |
 | 5.3.2.1, 5.3.2.2 | 17/17 | `DlHarqEntity.receive`, `harqReceive`, `isNewTx`, `generateFeedback` |
-| 5.3.3, 5.13 | 6/11 | `disassembleKeep` |
+| 5.3.3, 5.13 | 11/11 | `disassembleKeep`, `slDisassembleKeep` |
 | 5.5, 5.6 | 6/6 | `pchDeliver`, `bchDeliver` |
-| 5.9 | 34/36 | `activate`, `deactivate`, `scellHandle`, `scellBehavior` |
+| 5.9 | 36/36 | `activate`, `deactivate`, `scellHandle`, `scellBehavior` |
 | 5.10 | 7/7 | `dupIndicate` |
 | 5.11 | 6/6 | `reconfEffect` |
-| 5.12 | 52/65 | `resetActions` |
+| 5.12 | 65/65 | `resetActions`, `slResetActions` |
 | 5.14 | 9/9 | `gapBehavior` |
-| 5.15.1 | 48/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies` |
+| 5.15.1 | 65/65 | `bwpHandle`, `bwpBehavior`, `BwpConfig.expiryTarget`, `deactivationEffects`, `dormantEntryEffects`, `restartIfApplies`, `redCapIdleRaBwps`, `uiReportIndicationAllowed` |
 | 5.16 | 1/1 | `sulSwitchGrantIgnored` |
-| 5.17 | 27/28 | `bfrHandle`, `onBfi`, `bfrCeDecision`, `cancelOnCeTransmitted` |
+| 5.17 | 28/28 | `bfrHandle`, `bfrHandleIfConfigured`, `onBfi`, `bfrCeDecision`, `cancelOnCeTransmitted` |
 
 The RA-RNTI and MSGB-RNTI formulas are not requirements (no normative keyword): they are `raRnti` and `msgbRnti`, linked to the requirement that says to compute them. Tables 7.2-1 and 7.3-1/7.3-2 carry no requirements; they are `backoffTableMs`, `deltaPreambleLong`, `deltaPreambleShort`.
 
@@ -83,10 +83,11 @@ MAC CEs received or relayed: Timing Advance Command, Absolute Timing Advance Com
 - `expiry_switches_to_default`, `expiry_switches_to_initial`, `activity_restarts`, `behavior_dormant_silent`, `behavior_inactive_silent`.
 - `deactivate_actions`, `expiry_deactivates`, `macCe_deactivates`, `activity_inactive`.
 - `bfi_below_max_silent`, `bfi_reaches_max_triggers`, `timer_expiry_resets`.
+- `roSwitch_changes`, `roSwitch_cfra`, `repSwitch_higher`, `siPreamble_in_range`, `nextOccasion_permits`, `slDisassembleKeep_length`, `ulAllowedByTci_not_running`, `scellCe_feedback_not_suppressed`, `uiReportIndication_blocked`, `slReset_initializes_sbj`.
 - `reset_stops_ra`, `reset_flushes_dl`, `reset_cancels`, `reset_expires_tat`.
 
 ## Open points
 
 - Ambiguities: AMB-9601 (ongoing procedure vs new trigger), AMB-9602 (backoff units, reserved BI), AMB-9603 (behaviour after the problem indication), AMB-9604 (timers started by a TA command), AMB-9605 (slicing vs Access Identity prioritization), AMB-9606 (physical-layer facts as inputs).
 - Composition of the entities (Random Access with time alignment, BWP, SCell deactivation aborting Random Access) is by their input and output types: for example `RaOutput.processTimingAdvance` is the input `TaInput.tacInRar`. A single combined MAC entity machine is left to the integration step.
-- Msg1/Msg3 repetition, feature combinations and LTM variants remain to be formalized (see the list above).
+- Second pass (all 212 previously unlinked requirements are linked): Msg1/Msg3 repetition, resource-set selection and switching are decisions over supplied facts (`RepFacts`, `SetSelFacts`), wired into `initiateRa` and `afterFailure`. Additional ambiguities: AMB-9611 to AMB-9615.
