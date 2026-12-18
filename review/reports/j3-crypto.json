@@ -1,0 +1,1094 @@
+{
+  "prompt_version": "1.0.0",
+  "module": "FiveGLean/Crypto/Kdf.lean, FiveGLean/Crypto/Nea2.lean, FiveGLean/Crypto/Milenage.lean (+ nea0/nea1/nea3/nia0/nia1/nia3 of Zuc.lean, Snow3G.lean)",
+  "raw_files": [
+    "raw/33/33220/B.2.0.md",
+    "raw/33/33220/B.2.1.1.md",
+    "raw/33/33220/B.2.1.2.md",
+    "raw/33/33220/B.2.1.3.md",
+    "raw/33/33220/B.2.2.md",
+    "raw/33/33501/A.1.1.md..A.23.md",
+    "raw/33/33501/D.1.md",
+    "raw/33/33501/D.2.1.1.md",
+    "raw/33/33501/D.3.1.1.md",
+    "raw/33/33501/D.2.1.3.md",
+    "raw/33/33501/D.3.1.3.md",
+    "raw/35/35206/2.1.md..5.4.md"
+  ],
+  "verdicts": [
+    {
+      "req_id": "REQ-33220-B.2.0-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33220-B.2.0-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F3"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.0-003",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.0-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33220-B.2.0-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.2-001",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.3-001",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.3-002",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.3-003",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.3-004",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F2"
+      ]
+    },
+    {
+      "req_id": "REQ-33220-B.2.1.3-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33220-B.2.2-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F4"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.1.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.10-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.10-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.10-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.11-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.11-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.12-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.12-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.13-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.13-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.13-003",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F6"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.13-004",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F6"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.14.1-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.14.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.14.2-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.14.2-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.15.1-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.15.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.15.2-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.15.2-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.16-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.16-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.16-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.16-004",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.16-005",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.17-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.17-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.17-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.18-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.18-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.19-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.19-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-006",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.2-007",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F10"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.2-008",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.2-009",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.20-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.20-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.21-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.21-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.22-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.22-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.22-003",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.22-004",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.22-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.23-003",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.23-004",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F8"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.23-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-006",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-007",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-008",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-009",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-010",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.23-011",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.3-001",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F5"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.4-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.4-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.4-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.5-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.5-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.5-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.5-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.6-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.6-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.6-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.6-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.6-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.6-006",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-006",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.0-007",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F1"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.7.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.7.1-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-005",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-006",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-007",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.8-008",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F11"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.9-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F9"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.9-002",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.9-003",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.9-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-A.9-005",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-A.9-006",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F7"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-D.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.1-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.1-004",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.1-005",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F12"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-D.1-006",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F12"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-D.1-007",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F12"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-D.1-008",
+      "verdict": "not_implemented",
+      "finding_ids": [
+        "F12"
+      ]
+    },
+    {
+      "req_id": "REQ-33501-D.2.1.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.2.1.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.2.1.1-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-33501-D.3.1.1-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F13"
+      ]
+    },
+    {
+      "req_id": "REQ-35206-2.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-35206-3-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F14"
+      ]
+    },
+    {
+      "req_id": "REQ-35206-5.1-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-35206-5.1-002",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-35206-5.1-003",
+      "verdict": "faithful",
+      "finding_ids": []
+    },
+    {
+      "req_id": "REQ-35206-5.2-001",
+      "verdict": "divergent",
+      "finding_ids": [
+        "F14"
+      ]
+    },
+    {
+      "req_id": "REQ-35206-5.4-001",
+      "verdict": "faithful",
+      "finding_ids": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "high",
+      "req_ids": [
+        "REQ-33220-B.2.1.2-001",
+        "REQ-33501-A.7.0-007"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33220/B.2.1.2.md",
+        "text": "A character string shall be encoded to an octet string according to UTF-8 encoding rules"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kdf",
+        "excerpt": "def kdf (key : List UInt8) (fc : List UInt8) (ps : List (List UInt8)) : List UInt8 :="
+      },
+      "explanation": "No UTF-8 encoding or NFKC normalization exists anywhere in the module; kdf and kamf take already-encoded byte lists (SNN, SUPI/NAI), so the shall is neither implemented nor checked.",
+      "severity_rationale": "A non-normalized SNN or NAI yields a different derived key on the wire (security-relevant), though only for non-ASCII or non-NFKC strings."
+    },
+    {
+      "id": "F2",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33220-B.2.1.3-001",
+        "REQ-33220-B.2.1.3-002",
+        "REQ-33220-B.2.1.3-003",
+        "REQ-33220-B.2.1.3-004"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33220/B.2.1.3.md",
+        "text": "A non-negative integer value j, which is input to the KDF, shall be encoded into"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kamfPrime",
+        "excerpt": "(count : List UInt8)"
+      },
+      "explanation": "No integer-to-octet-string encoder (n bits, big-endian, zero padding) is implemented; integer inputs (NAS COUNT, SN counter, Counter_SoR) are passed as pre-encoded byte lists, so the encoding rule is delegated to callers.",
+      "severity_rationale": "Interoperability only breaks if a caller encodes wrongly; the model itself computes correctly for correct bytes (ambiguity: encoding may be considered caller responsibility)."
+    },
+    {
+      "id": "F3",
+      "category": "under-specified",
+      "severity": "low",
+      "confidence": "high",
+      "req_ids": [
+        "REQ-33220-B.2.0-002"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33220/B.2.0.md",
+        "text": "express the number of octets in input parameter Pi as a number k in the range"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.len16",
+        "excerpt": "[UInt8.ofNat (n / 256 % 256), UInt8.ofNat (n % 256)]"
+      },
+      "explanation": "len16 silently reduces lengths of 65536 octets or more modulo 65536 instead of rejecting them; the spec restricts k to [0, 65535].",
+      "severity_rationale": "Only parameters longer than 65535 octets are affected, which no Annex A input approaches."
+    },
+    {
+      "id": "F4",
+      "category": "under-specified",
+      "severity": "low",
+      "confidence": "low",
+      "req_ids": [
+        "REQ-33220-B.2.0-003",
+        "REQ-33220-B.2.2-001"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33220/B.2.2.md",
+        "text": "FC values shall only be assigned to a key derivation function by their allocated specification."
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kdf",
+        "excerpt": "(fc : List UInt8)"
+      },
+      "explanation": "kdf accepts any FC byte string (including more than two octets, or two octets not starting with 0xFF, or unallocated ranges). All FC constants used by the Annex A functions are inside the 33.501 allocation, so only the generic function is unconstrained.",
+      "severity_rationale": "Only the generic entry point is unconstrained; the concrete derivations use allocated values (mapping of IDs to sentences by order is approximate)."
+    },
+    {
+      "id": "F5",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "high",
+      "req_ids": [
+        "REQ-33501-A.3-001"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.3.md",
+        "text": "When deriving CK' and IK' then the KDF of TS 33.402"
+      },
+      "lean_ref": null,
+      "explanation": "No declaration derives CK' and IK' (KDF of TS 33.402 clause A.2 with the serving network name as P0); Kdf.lean contains no such function.",
+      "severity_rationale": "A required key derivation of the 5G EAP-AKA' path is absent from the reviewed modules."
+    },
+    {
+      "id": "F6",
+      "category": "under-specified",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33501-A.13-003",
+        "REQ-33501-A.13-004"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.13.md",
+        "text": "DIRECTION shall be 0x01 and COUNT shall be the downlink NAS COUNT of the 3GPP access"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kamfPrime",
+        "excerpt": "def kamfPrime (kamf : List UInt8) (direction : UInt8) (count : List UInt8) : List UInt8 :="
+      },
+      "explanation": "DIRECTION and COUNT are free parameters; the coupling (handover: 0x01 with downlink COUNT, idle mode: 0x00 with uplink COUNT of the Registration Request) is not enforced and any other combination or direction value is accepted.",
+      "severity_rationale": "Inconsistent direction/COUNT pairs would derive a wrong K_AMF' in security procedures if a caller errs."
+    },
+    {
+      "id": "F7",
+      "category": "under-specified",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33501-A.9-002",
+        "REQ-33501-A.9-003",
+        "REQ-33501-A.9-005",
+        "REQ-33501-A.9-006",
+        "REQ-33501-A.22-002",
+        "REQ-33501-A.22-003",
+        "REQ-33501-A.22-004"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.9.md",
+        "text": "The access type distinguisher shall be set to the value for 3GPP (0x01) when deriving"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kgnb",
+        "excerpt": "(accessType : UInt8)"
+      },
+      "explanation": "The access type distinguisher (kgnb) and usage type distinguisher (ktnap) are raw UInt8 values: reserved values (0x00, 0x03..0xFF for A.9) are accepted, the binding between derived key and distinguisher is not enforced, and the rule that Uplink NAS COUNT is 0 for K_TWIF/K_WAGF is not modelled.",
+      "severity_rationale": "Wrong distinguisher or COUNT leads to a wrong access-network key but only through caller error."
+    },
+    {
+      "id": "F8",
+      "category": "under-specified",
+      "severity": "low",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33501-A.10-002",
+        "REQ-33501-A.11-002",
+        "REQ-33501-A.12-002",
+        "REQ-33501-A.16-005",
+        "REQ-33501-A.23-002",
+        "REQ-33501-A.23-003",
+        "REQ-33501-A.23-004"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.10.md",
+        "text": "The SYNC-input parameter shall be the newly derived K<sub>gNB</sub> for the initial NH derivation, and the previous NH for all subsequent derivations."
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.nextHop",
+        "excerpt": "def nextHop (kamf sync : List UInt8) : List UInt8 :="
+      },
+      "explanation": "Selection of the input key or SYNC-input (initial K_gNB vs previous NH; NH vs K_gNB/K_eNB depending on NCC; K_eNB/K_gNB/S-K_gNB/K_SN for K_SN and K_IAB) is left entirely to the caller; the conditions are not modelled. ID mapping to sentences is approximate.",
+      "severity_rationale": "The functions are single derivation steps; the case split lives outside the reviewed modules."
+    },
+    {
+      "id": "F9",
+      "category": "under-specified",
+      "severity": "low",
+      "confidence": "low",
+      "req_ids": [
+        "REQ-33501-A.2-006",
+        "REQ-33501-A.4-001",
+        "REQ-33501-A.9-001",
+        "REQ-33501-A.10-001",
+        "REQ-33501-A.11-001",
+        "REQ-33501-A.12-001",
+        "REQ-33501-A.13-001",
+        "REQ-33501-A.14.1-001",
+        "REQ-33501-A.14.2-001",
+        "REQ-33501-A.15.1-001",
+        "REQ-33501-A.15.2-001",
+        "REQ-33501-A.21-001",
+        "REQ-33501-A.22-001",
+        "REQ-33501-A.16-004"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.9.md",
+        "text": "L0 = length of uplink NAS COUNT (i.e. 0x00 0x04)"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kgnb",
+        "excerpt": "kdf kamf [0x6E] [nasCount, [accessType]]"
+      },
+      "explanation": "Fixed parameter lengths stated by the spec (e.g. 0x00 0x04 for COUNT, 0x00 0x06 for SQN xor AK, 0x00 0x10 for RAND, 0x00 0x20 for NH/SYNC, 0x00 0x02/0x03 for PCI/ARFCN) are not enforced: Li is computed from whatever list is passed, so wrong-sized inputs produce a different L. Applies to the listed derivations.",
+      "severity_rationale": "Only malformed inputs are affected (ID mapping for this cross-cutting finding is approximate)."
+    },
+    {
+      "id": "F10",
+      "category": "missing",
+      "severity": "low",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33501-A.2-007"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.2.md",
+        "text": "If AK is not used, AK shall be treated in accordance with TS 33.102"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.kausf",
+        "excerpt": "kdf (ck ++ ik) [0x6A] [snn, sqnXorAk]"
+      },
+      "explanation": "kausf receives the already combined SQN xor AK; the zero-AK rule when AK is not used is not modelled in the reviewed code.",
+      "severity_rationale": "Concerns how the caller forms P1; the derivation given P1 is correct."
+    },
+    {
+      "id": "F11",
+      "category": "under-specified",
+      "severity": "low",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33501-A.8-008"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/A.8.md",
+        "text": "the n least significant bits of the 256 bits of the KDF output shall be used as the algorithm key"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Kdf.lean",
+        "declaration": "Kdf.algKey",
+        "excerpt": "lsb (nBits / 8) (kdf key [0x69] [[t.code], [algId &&& 0x0F]])"
+      },
+      "explanation": "For n not a multiple of 8 the key is truncated down to whole bytes (docstring admits it), and the bytes-vs-bits rounding silently differs from the spec for such n; algId is masked rather than constrained.",
+      "severity_rationale": "Algorithm keys of non-multiple-of-8 length do not occur in the specification text."
+    },
+    {
+      "id": "F12",
+      "category": "missing",
+      "severity": "medium",
+      "confidence": "medium",
+      "req_ids": [
+        "REQ-33501-D.1-005",
+        "REQ-33501-D.1-006",
+        "REQ-33501-D.1-007",
+        "REQ-33501-D.1-008"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/D.1.md",
+        "text": "The NIA0 shall not be used for data radio bearers (DRBs)."
+      },
+      "lean_ref": null,
+      "explanation": "Only the all-zero MAC (nia0) is modelled. Nothing in the reviewed modules enforces: no replay protection with NIA0, receiver not checking the MAC (same processing otherwise), NIA0 not used for SRBs except unauthenticated emergency sessions in LSM, and not for DRBs.",
+      "severity_rationale": "Missing shall-not restrictions on NIA0 usage have a direct security impact, although they belong to procedures outside a primitives module (scope ambiguity)."
+    },
+    {
+      "id": "F13",
+      "category": "missing",
+      "severity": "low",
+      "confidence": "low",
+      "req_ids": [
+        "REQ-33501-D.3.1.1-001"
+      ],
+      "spec_quote": {
+        "file": "raw/33/33501/D.3.1.1.md",
+        "text": "The bit length of the MESSAGE is LENGTH."
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Nea2.lean",
+        "declaration": "Nea2.nia2",
+        "excerpt": "(msg : List UInt8) : List UInt8 :="
+      },
+      "explanation": "nia2 only accepts whole octets and has no LENGTH parameter, so messages whose bit length is not a multiple of 8 cannot be expressed (nea2 does take a bit length). The quoted sentence is descriptive, not a shall (ambiguity).",
+      "severity_rationale": "Narrow: affects only non-octet-aligned messages for NIA2."
+    },
+    {
+      "id": "F14",
+      "category": "over-specified",
+      "severity": "low",
+      "confidence": "low",
+      "req_ids": [
+        "REQ-35206-3-001",
+        "REQ-35206-5.2-001"
+      ],
+      "spec_quote": {
+        "file": "raw/35/35206/5.2.md",
+        "text": "Strictly speaking, in fact, the kernel function does not have to be a block cipher"
+      },
+      "lean_ref": {
+        "file": "FiveGLean/Crypto/Milenage.lean",
+        "declaration": "Milenage.kernel",
+        "excerpt": "def kernel (k x : List UInt8) : List UInt8 := Aes.encryptBlock k x"
+      },
+      "explanation": "The docstring says the kernel is passed as a parameter so an operator variant can replace it, but the code hard-wires Aes.encryptBlock and f1..f5* call it directly (comment/code mismatch). Fixing Rijndael is consistent with clause 4.2 for the example set, hence low.",
+      "severity_rationale": "Clause 4.2 fixes Rijndael for the example algorithm set; only the replaceability claim is unsupported."
+    }
+  ],
+  "summary": {
+    "requirements_total": 131,
+    "faithful": 82,
+    "divergent": 38,
+    "not_implemented": 11,
+    "not_judgeable": 0,
+    "findings_by_severity": {
+      "high": 0,
+      "medium": 6,
+      "low": 8
+    }
+  }
+}
