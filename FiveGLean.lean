@@ -8,6 +8,8 @@ import FiveGLean.Core.Timer
 import FiveGLean.Core.Compose
 import FiveGLean.Core.Examples.ReqResp
 import FiveGLean.Core.Examples.TwoTimers
+import FiveGLean.ASN1.PERPrims
+import FiveGLean.ASN1.PERProofs
 
 /-!
 # FiveGLean
