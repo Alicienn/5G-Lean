@@ -25,3 +25,12 @@ constrain the frame (a field is allowed) and never force it.
 
 Frame-level behaviour not required by a sentence of the list is recorded in `ambiguities.md`
 (AMB-6101 to AMB-6106).
+
+## Contested reading as a configuration parameter
+
+REQ-38415-5.4.2.1-009 (Available Bitrate fields of the UL PDU SESSION INFORMATION frame): the
+field `UlRequest.bitrateOnlyWhenRequested` selects between the default (the sender sends the
+fields only when the Monitoring Request on Available Bitrate was requested; `UlInfo.permitted`
+forbids them otherwise) and the other reading (the request only grants the option and the fields
+are not restricted). Both are implemented in `UlInfo.restrict` and `UlInfo.permitted`,
+`restrict_permitted` holds for both values, and the tests cover both (AMB-6504).

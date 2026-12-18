@@ -98,3 +98,30 @@ disputed with a quote. Nothing is waived on the strength of "modelling choice".
   Unsuccessful Transfer cause of the first failed flow.
 * F13 (8.2.5.2-016): `Sess.deassociateDrb` removes only the DRB of the flow
   (the flow stays in the UE context without DRB and without NG-U transport bearer).
+
+## Both readings (AMB-6301, AMB-6302, AMB-6303)
+
+F10 is no longer decided by the model: the text allows two readings, both are implemented, and the
+choice is a configuration parameter. All theorems of `Theorems.lean` and of
+`Composition/PduSession*.lean` hold for every value of the parameters.
+
+* F10 (8.2.1.4-004), AMB-6301: `GnbCfg.noFlowSetup`. `.sessionFailure` (default): a session without
+  established QoS flow is reported failed with the Unsuccessful Transfer IE (cause of the first failed
+  flow; before this change the generic "resources not available" cause was used when the flow
+  faults were found on arrival). `.responseTransfer`: the session is reported with a Response
+  Transfer whose failed list names every requested flow (no bearer; the encoding is the `Codec`'s
+  business, the ASN.1 module asks for at least one flow in *QoS Flow per TNL Information*); the
+  session is established without flow. Linked: `settleSetup`, `precheckSetup`, `NoFlowReport`.
+  Theorem `settleSetup_noFlow` (an established session without flow exists only under
+  `.responseTransfer` and has no bearer); tests `q1` to `q5` in `Tests.lean`; `setupFold_sessions_ok`
+  (the sessions added to the UE context are exactly the ones reported successful, both readings).
+* Same question for the Modify Request (8.2.3.4-003, -004, 8.2.3.2-049), AMB-6302:
+  `GnbCfg.noFlowModify`. `.sessionFailure` (default): when no flow could be added or modified and the
+  request asks for nothing else, the session fails (Unsuccessful Transfer); `.responseTransfer`:
+  Modify Response Transfer with the failed list, configuration unchanged. Theorem
+  `settleModify_noFlow` (a node failure of an accepted answer occurs only under `.sessionFailure`);
+  test `q6`.
+* 8.2.1.2-065 / 8.2.3.2-060 ("in the Response Transfer IE or in the Unsuccessful Transfer IE"): the
+  same two parameters decide the IMS voice case when the IMS flow is the only flow.
+* AMB-6303: the interface precondition is the wrapper `gate` of
+  `Composition/PduSessionGate.lean`, not a parameter of the machines.

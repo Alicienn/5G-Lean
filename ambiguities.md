@@ -1555,6 +1555,110 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-6501: a single pair of stream identifiers for non UE-associated signalling: per association or across associations
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-010)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "A single pair of stream identifiers shall be reserved over at least one SCTP association for the sole use of NGAP elementary procedures that utilize non UE-associated signalling." It is not said whether the single pair is one for the whole node pair (the same stream number on every association that carries it) or one for each association.
+- **Interpretation chosen**: configuration parameter `TransportParams.pairScope`. Default `PairScope.acrossAssocs`: every non UE-associated reservation uses the same stream number. Both readings report `manyNonUePairs` for two numbers on one association. The default is the stricter reading (`nonUePairsOk_across_imp_per`).
+- **Alternatives**: `PairScope.perAssoc`: one stream number on each association that carries non UE-associated signalling; different associations may use different numbers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.PairScope`, `FiveGLean.TS38412.nonUePairsOk`, `FiveGLean.TS38412.checkStreams`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6502: effect of the AMF usage restriction on stream reservations and messages
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-006)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "the AMF may request the NG-RAN node to restrict the usage of SCTP association for certain types of NG-C signalling." The text does not say whether a reservation or a message of an excluded kind on a restricted association breaks a requirement.
+- **Interpretation chosen**: configuration parameter `TransportParams.restrictionBinds`. Default `true`: a static reservation (`reservationRestricted`) or a message (`DViol.restricted`) of a kind that the restriction excludes is reported.
+- **Alternatives**: `false`: the restriction is a `may` request that the checks do not enforce; nothing is reported (`restricted_unreported`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.TransportParams.restrictionBinds`, `FiveGLean.TS38412.checkStreams`, `FiveGLean.TS38412.msgChecks`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6503: change of association or stream of the UE-associated signalling of a UE
+
+- **TS / clause**: TS 38.412, clause 7 (REQ-38412-7-013)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence combines a `shall` (use one SCTP association and one SCTP stream for the UE-associated signalling of a UE) and a `should not be changed` until failure, removal or TNL binding update. It is not clear whether a change is a `shall` violation or advisory.
+- **Interpretation chosen**: configuration parameter `TransportParams.ueRebindIsShall`. Default `true`: `DViol.ueStreamChanged` has strength `shall`.
+- **Alternatives**: `false`: the same report has strength `should` (advisory). The event is reported under both values (`DViol.strength`, `ue_rebind_strength`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38412.TransportParams.ueRebindIsShall`, `FiveGLean.TS38412.DViol.strength`, `FiveGLean.TS38412.step`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6504: Available Bitrate fields of the UL PDU SESSION INFORMATION frame when not requested
+
+- **TS / clause**: TS 38.415, clause 5.4.2.1 (REQ-38415-5.4.2.1-009)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the Monitoring Request on Available Bitrate is requested ... the frame may include an UL Available Bitrate field and/or a DL Available Bitrate field." The text does not say whether the fields are forbidden when the request was not made.
+- **Interpretation chosen**: configuration parameter `UlRequest.bitrateOnlyWhenRequested`. Default `true`: the sender sends the fields only when requested (`UlInfo.restrict`, `UlInfo.permitted`).
+- **Alternatives**: `false`: the fields are not restricted by the request; a frame with them is permitted and the sender does not remove them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38415.UlRequest`, `FiveGLean.TS38415.UlInfo.permitted`, `FiveGLean.TS38415.UlInfo.restrict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6505: reaction of the NG-RAN node to a missing UE Radio Capability
+
+- **TS / clause**: TS 38.410, clause 6.20 (REQ-38410-6.20-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the UE Radio Capability is not included, this may trigger the NG-RAN node to request the UE Radio Capability from the UE": it is not said whether the absence obliges the request.
+- **Interpretation chosen**: configuration parameter `RadioCapReading`. Default `optional`: any behaviour is acceptable (`may`).
+- **Alternatives**: `triggers`: a missing UE Radio Capability must be followed by a request (`radioCapBehaviourOk`, `radioCap_readings`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38410.RadioCapReading`, `FiveGLean.TS38410.radioCapBehaviourOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6506: configuration parameter for AMB-6002: erroneous AP ID to release
+
+- **TS / clause**: TS 38.413, clause 10.6 (REQ-38413-10.6-002, -004, -005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: see AMB-6002.
+- **Interpretation chosen**: `apReceiveWith (bothErroneous : Bool)` implements both readings; `apReceive` is the default `bothErroneous = false` (the unknown local AP ID, or the received remote AP ID when the local AP ID is known). Every theorem of `ApId.lean` is stated for both values; the Error Indication is the same for both (`apReceiveWith_errorIndication_irrel`) and the other reading only releases more connections (`apReceive_both_sublist`). The NG-RAN and AMF machines use `apReceive` (the default).
+- **Alternatives**: `bothErroneous = true` (`apReceiveBoth`): both received AP IDs are erroneous.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.erroneousIds`, `FiveGLean.TS38413.apReceiveWith`, `FiveGLean.TS38413.apReceive`, `FiveGLean.TS38413.apReceiveBoth`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6507: configuration parameter for AMB-6001: both readings proved
+
+- **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5 (REQ-38413-10.3.6-003, REQ-38413-10.3.4.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: see AMB-6001.
+- **Interpretation chosen**: `Policy.falselyConstructedFirst` (default `true`). Both values are implemented in `iesVerdict`; `iesVerdict_both_falsely` and `iesVerdict_both_reject` state the cause for each value, and `construction_error_not_executed` holds for every value (the earlier hypothesis on the parameter is removed).
+- **Alternatives**: `falselyConstructedFirst = false`: "Abstract Syntax Error (Reject)" is returned.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.RanAp.Crit.Policy`, `FiveGLean.TS38413.iesVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6508: configuration parameter for AMB-6003: cause of the Error Indication for a transfer syntax error
+
+- **TS / clause**: TS 38.413, clauses 10.2 and 10.3.4.1A (REQ-38413-10.2-001, REQ-38413-10.3.4.1A-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: see AMB-6003.
+- **Interpretation chosen**: `Policy.undecodableCause : Cause`, default "Transfer Syntax Error". `undecodable_error_indication` holds for every value (together with `initiateEIOnTransferSyntax`).
+- **Alternatives**: any other cause (the tests use "Abstract Syntax Error (Falsely Constructed Message)").
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.RanAp.Crit.Policy.undecodableCause`, `FiveGLean.TS38413.undecodableVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission
@@ -2105,6 +2209,13 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **TS / clause**: TS 38.323, clause 5.1.4, 5.2.1
 - **Version**: 19.1.0
 - **Kind**: omission
+- **Issue**: nothing says how SDUs received between suspend and resume or re-establishment are handled.
+- **Interpretation chosen**: they are kept in a pending list, not numbered, and processed as newly received SDUs at re-establishment (5.1.2) or resume.
+- **Alternatives**: number them at once; discard them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.TxState.pending`, `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.txReestablish`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
 - **Issue**: nothing says how SDUs received between suspend and re-establishment are handled; 5.2.1 applies at reception of any SDU, but after suspend TX_NEXT is back to its initial value under the same key.
 - **Interpretation chosen**: (superseded reading: SDUs kept pending, after the V4 review) 5.2.1 applies unchanged: the SDU gets COUNT = TX_NEXT and its discard timer at reception. The key-uniqueness theorem `run_count_unique` assumes that upper layers give no SDU to a suspended entity (`NoSduWhileSuspended`), which is what RRC does when it suspends the radio bearer.
 - **Alternatives**: keep SDUs pending until re-establishment (no basis in the text); discard them.
@@ -2165,6 +2276,257 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-9701: mapping restrictions for a grant that lacks the restricted attribute
+
+- **TS / clause**: TS 38.321, clause 5.4.3.1.2
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: `allowedCG-List` must "include the configured grant index associated to the UL grant", `allowedPHY-PriorityIndex` the priority index "associated to the dynamic UL grant", `allowedHARQ-mode` the mode of the HARQ process. A dynamic grant has no configured grant index and a configured grant has no PHY priority index, so the condition cannot be evaluated literally.
+- **Interpretation chosen**: a mapping restriction applies only when the grant has the attribute it restricts; otherwise it is satisfied (`inclOpt`). The same reading is used for `configuredGrantType1Allowed` (restricts only Type 1 grants).
+- **Alternatives**: treat a missing attribute as "not included", which would forbid every dynamic grant for a channel with `allowedCG-List`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.inclOpt`, `FiveGLean.TS38321.LcpChannel.allowedOn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9702: granularity, ties and priority adjustment in the LCP allocation
+
+- **TS / clause**: TS 38.321, clause 5.4.3.1.3
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: (a) the first round is described as serving channels with Bj > 0 "in decreasing priority order" without saying that a channel receives at most Bj, and NOTE 1 says Bj can be negative, which needs whole-SDU service; (b) channels of equal applied priority "should be served equally" without a rule; (c) when "no priority adjustable PDCP SDUs [are] left" is not defined at byte granularity.
+- **Interpretation chosen**: service is at byte granularity (segmentation allowed, which the clause permits); in the first round a channel receives at most min(Bj, data) (all data for an infinite PBR) and Bj is decremented by the bytes served in the first round only; ties are served in list order; priority adjustable data is a number of bytes at the head of the buffer and `additionalPriority` applies while fewer bytes than that have been served.
+- **Alternatives**: whole-SDU service (Bj may go negative), round-robin or proportional sharing among equal priorities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.serve`, `FiveGLean.TS38321.pass`, `FiveGLean.TS38321.Slot.applied`, `FiveGLean.TS38321.sortSlots`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9703: sizes of BSR MAC CEs for the padding decisions
+
+- **TS / clause**: TS 38.321, clauses 5.4.5, 6.1.3.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the padding BSR rules compare the number of padding bits with "the size of the Short BSR plus its subheader", "the Long BSR plus its subheader", etc.; the size of a Long BSR depends on the number of LCGs reported, and the Long Truncated size on the number of fields that fit.
+- **Interpretation chosen**: the sizes are a parameter (`BsrSizes`) of the procedure; `BsrSizes.default` takes one octet per Buffer Size field, one octet of LCG bitmap, a 1-octet subheader for the fixed-size formats and a 2-octet (3 for eLCID formats) subheader for the variable-size ones. The codec worker's size functions can replace it.
+- **Alternatives**: sizes taken from the codec module of clause 6.1.3.1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.BsrSizes`, `FiveGLean.TS38321.BsrSizes.default`, `FiveGLean.TS38321.choosePadding`, `FiveGLean.TS38321.choosePaddingIab`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9704: "higher priority than the priority of any logical channel" in the regular BSR trigger
+
+- **TS / clause**: TS 38.321, clause 5.4.5
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: a regular BSR is triggered when the new data "belongs to a logical channel with higher priority than the priority of any logical channel containing available UL data". Literally this is satisfied as soon as one buffered channel has lower priority.
+- **Interpretation chosen**: the new data's channel has strictly higher priority than every channel (of an LCG) that has data, as in the intent of the rule (a BSR when the most urgent data changes).
+- **Alternatives**: higher than at least one buffered channel.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.regularTrigger`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9705: NTN HARQ RTT timers as separate timers
+
+- **TS / clause**: TS 38.321, clause 5.7
+- **Version**: 19.5.0
+- **Kind**: modelling
+- **Issue**: `HARQ-RTT-TimerDL-NTN` and `HARQ-RTT-TimerUL-NTN` are separate timers that replace `drx-HARQ-RTT-Timer*` when the UE-gNB RTT is added; they are never running together with the plain timer for the same process.
+- **Interpretation chosen**: one RTT timer per process; the NTN case starts it with `drx-HARQ-RTT-Timer + RTT`, which is observationally the same. DL NTN timer values are given by the environment through `ntnRtt` for UL; the DL value is a configuration value.
+- **Alternatives**: separate timer constructors.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.drxHandle`, `FiveGLean.TS38321.DrxTimer`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9706: moment a PUSCH transmission is performed, and MAC PDU source
+
+- **TS / clause**: TS 38.321, clauses 5.4.1, 5.4.2
+- **Version**: 19.5.0
+- **Kind**: modelling
+- **Issue**: the HARQ timers start "when the transmission is performed" (first symbol of the PUSCH), which happens after the grant is delivered, and the decision where the MAC PDU is obtained from depends on several lower-layer and Random Access facts.
+- **Interpretation chosen**: the HARQ entity stores the grant kind at delivery and starts the timers on the input `transmitted`; the buffer availability of Msg3, MSGA and Multiplexing and Assembly is given by input flags. Sidelink prioritization of "generate a transmission" is not modelled.
+- **Alternatives**: fold the timers into the delivery step.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.harqHandle`, `FiveGLean.TS38321.pduSource`, `FiveGLean.TS38321.txTimerCmds`
+### AMB-9601: A new Random Access procedure is triggered while another is ongoing
+
+- **TS / clause**: TS 38.321, clause 5.1 (NOTE 1)
+- **Version**: 19.5.0
+- **Kind**: implementation freedom
+- **Issue**: it is up to the UE implementation whether to continue the ongoing procedure or to start the new one.
+- **Interpretation chosen**: `RaConfig.preferNewProcedure` selects the behaviour; the default continues the ongoing procedure and ignores the new trigger. Theorems hold for both values.
+- **Alternatives**: none (the choice is explicitly the implementation's).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.raHandle`, `FiveGLean.TS38321.RaConfig`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9602: Reserved Backoff Indicator values and rounding of the backoff time
+
+- **TS / clause**: TS 38.321, clauses 5.1.4, 5.1.4a, 7.2 (Table 7.2-1)
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: BI indices 14 and 15 are reserved and the text does not say what a UE does on receiving them. The product of the BI value (ms) and SCALING_FACTOR_BI has no stated unit or rounding, and the uniform random backoff is not turned into timer ticks.
+- **Interpretation chosen**: a reserved index is treated as a backoff of 0 ms; PREAMBLE_BACKOFF is kept exactly in units of 0.01 ms (BI in ms times SCALING_FACTOR_BI in percent); the random draw is an oracle clamped to `[0, PREAMBLE_BACKOFF]` and converted to 1 ms ticks rounding up.
+- **Alternatives**: ignore the Backoff Indicator subPDU for a reserved index.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.backoffFromBi`, `FiveGLean.TS38321.randomBackoff`, `FiveGLean.TS38321.backoffTicks`, `FiveGLean.TS38321.rarBackoff`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9603: Behaviour after the preamble counter exceeds preambleTransMax + 1
+
+- **TS / clause**: TS 38.321, clauses 5.1.3, 5.1.3a, 5.1.4, 5.1.4a, 5.1.5
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: when `PREAMBLE_TRANSMISSION_COUNTER = preambleTransMax + 1` on the SpCell (not an SI request) a Random Access problem is indicated, but the procedure is not said to stop: "if the Random Access procedure is not completed" continues with a new selection. Further failures increment the counter beyond the limit, so the equality is met only once.
+- **Interpretation chosen**: the procedure continues (the counter keeps increasing) until upper layers stop it; the problem is indicated exactly once, when the counter becomes `preambleTransMax + 1`. SCell procedures and SI requests end unsuccessfully at that point. The branches that end the procedure for SI requests only (LBT failure, MSGB window, contention resolution) do not end it for a SIB1 request.
+- **Alternatives**: treat a SIB1 request like an SI request in every branch.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.ctrIncrement`, `FiveGLean.TS38321.onFailure`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9604: Which timers a Timing Advance Command MAC CE starts
+
+- **TS / clause**: TS 38.321, clause 5.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: for a Timing Advance Command MAC CE the text lists the positioning SRS timers (if that transmission is ongoing), then "if CG-SDT is ongoing: start cg-SDT-TimeAlignmentTimer, else: start timeAlignmentTimer". Whether the positioning timer is started in addition to the other one is not stated.
+- **Interpretation chosen**: both bullets are independent: the positioning SRS timer (validity-area timer if configured) is started when that transmission is ongoing, and in addition the `cg-SDT-TimeAlignmentTimer` (CG-SDT ongoing) or the `timeAlignmentTimer` of the TAG.
+- **Alternatives**: positioning SRS replaces the `timeAlignmentTimer` restart.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.onTacMacCe`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9605: Prioritization parameters when both slicing and Access Identity apply without enableRA-PrioritizationForSlicing
+
+- **TS / clause**: TS 38.321, clause 5.1.1a (NOTE)
+- **Version**: 19.5.0
+- **Kind**: implementation freedom
+- **Issue**: if `enableRA-PrioritizationForSlicing` is not configured and both the NSAG-ID and the Access Identity are configured with `ra-Prioritization`, the values of PREAMBLE_POWER_RAMPING_STEP and SCALING_FACTOR_BI are up to the implementation.
+- **Interpretation chosen**: the Access Identity entry is used when the flag is false or absent (`RaPrioSources.enableSlicing := false`); a caller can set the flag to choose the slicing entry.
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.RaPrioSources.resolve`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9606: Abstraction of physical-layer decisions in the Random Access resource selection
+
+- **TS / clause**: TS 38.321, clauses 5.1.2, 5.1.2a
+- **Version**: 19.5.0
+- **Kind**: design choice
+- **Issue**: the selection of an SSB "with SS-RSRP above the threshold", of a random preamble "with equal probability" and of a PRACH occasion depends on measurements and on TS 38.213 occasion tables.
+- **Interpretation chosen**: these are inputs (`RaSelFacts`): the environment gives the selected SSB, preamble and occasion; the model decides which kind of resource applies and the preamble group.
+- **Alternatives**: model SSB-to-RO mapping of TS 38.213 in a separate module.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.RaSelFacts`, `FiveGLean.TS38321.select4`, `FiveGLean.TS38321.select2`
+### AMB-9501: Fixed-size control elements with a two-octet eLCID
+
+- **TS / clause**: TS 38.321, clauses 6.1.2, 6.2.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the text says that LCID 33 is followed by two eLCID octets and LCID 34 by one, and figure 6.1.2-3 shows only the one-octet case (`R/R/LCID/eLCID`) for subheaders without L. No fixed-size control element has a two-octet eLCID in tables 6.2.1-1a and 6.2.1-2a (they identify logical channels).
+- **Interpretation chosen**: a subheader without L field carries the same eLCID octets as one with L (`LcidField.ext`); a two-octet eLCID is always a logical channel, hence with L.
+- **Alternatives**: reject LCID 33 on subheaders without L.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.encodeSubheader`, `FiveGLean.TS38321.lenClass`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9502: Which subheaders have an L field
+
+- **TS / clause**: TS 38.321, clauses 6.1.2, 6.2.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the L and F fields are absent for fixed-sized MAC CEs, padding and UL CCCH SDUs, but the spec does not list the fixed-sized CEs in one place; each clause 6.1.3.x says "fixed size" or "variable size". Reserved codepoints have no size at all.
+- **Interpretation chosen**: the size class is derived from the control element format of the LCID or eLCID (`CeKind.fixedSize`: no items and no optional block); padding is LCID 63; UL CCCH is LCID 0, 35, 36, 52 (8, 8, 6, 6 octets) and LX = 1 codepoints 0 to 19 (even = 48 bits, odd = 64 bits, by the table 6.2.1-2c rows); everything else, reserved codepoints included, has an L field.
+- **Alternatives**: carry an explicit size table taken from the text of each clause 6.1.3.x.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.lenClass`, `FiveGLean.TS38321.CeKind.fixedSize`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9503: Control elements with flag-dependent trailing octets
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.9, 6.1.3.12a, 6.1.3.17, 6.1.3.24, 6.1.3.36, 6.1.3.45, 6.1.3.46, 6.1.3.49, 6.1.3.51, 6.1.3.79 and the control elements listed as "kept as octets" in `Ce.lean`
+- **Version**: 19.5.0
+- **Kind**: design choice
+- **Issue**: in these figures the presence or the layout of later octets depends on flags in earlier octets (V of the PHR entries, F and C of the SRS resources, C_i of the TCI states) and on RRC configuration.
+- **Interpretation chosen**: the header is decoded field by field; the trailing octets are kept as a list of one-octet items (`octet`), so that the codec is exact on the wire and a later layer can interpret them. IAB, NCR timing, event-triggered L1 report, Inter-UE coordination and the STx2P PHR control elements, whose figures were not transcribed, are kept entirely as octets. Since the review of the clause, the items of the control elements of clauses 6.1.3.24, 6.1.3.26, 6.1.3.29, 6.1.3.59 and 6.1.3.60 are decoded (see AMB-9507), the DSR control elements of 6.1.3.72 and the enhanced SP CSI reporting CE of 6.1.3.80 have their layout, and the LTM Cell Switch Command control elements are decoded in `CeLtm.lean` with the RRC configuration as a parameter.
+- **Alternatives**: model every flag-dependent block with a dedicated structure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.Ce`, `FiveGLean.TS38321.CeKind`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9504: MAC SDUs in an MSGB PDU
+
+- **TS / clause**: TS 38.321, clause 6.1.5a
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the MAC subPDUs for MAC SDU are "placed immediately after" the successRAR subPDU whose S field is 1, and E = 0 marks the last subPDU other than those for MAC SDU. MAC SDU subheaders cannot be told from RAR subheaders by their first octet, so SDUs followed by further RAR subPDUs could not be parsed.
+- **Interpretation chosen**: the SDU subPDUs (and the optional padding subPDU) follow the last RAR-type subPDU, which is then the successRAR with S = 1; no other subPDU has S = 1.
+- **Alternatives**: allow SDUs between RAR-type subPDUs with an out-of-band count.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.MsgbPdu`, `FiveGLean.TS38321.MsgbPdu.Wf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9505: Guard Symbols MAC CE for Case-6 and Case-7 timing, field names
+
+- **TS / clause**: TS 38.321, clause 6.1.3.37
+- **Version**: 19.5.0
+- **Kind**: spec error
+- **Issue**: the text defines `NmbGS_i` without a range for i and the drawing of figures 6.1.3.37-1 and 6.1.3.37-2 is clipped (three octets: R, Serving Cell ID, SCS; four R bits, NmbGS_9 and the first bit of NmbGS_10; the rest of NmbGS_10 and two further 3-bit fields).
+- **Interpretation chosen**: four 3-bit fields after the four R bits, named NmbGS_9, 10, 13, 14 for Case-6 and NmbGS_11, 12, 15, 16 for Case-7, as the labels of the figures read.
+- **Alternatives**: number the fields 1 to 4.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.ProvidedGuardSymbolsCase6`, `FiveGLean.TS38321.ProvidedGuardSymbolsCase7`, `FiveGLean.TS38321.DesiredGuardSymbolsCase6`, `FiveGLean.TS38321.DesiredGuardSymbolsCase7`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9506: Bit 8 of a UL subheader
+
+- **TS / clause**: TS 38.321, clauses 6.1.1, 6.2.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "the MAC entity shall ignore the value of the Reserved bits in downlink MAC PDUs" says nothing about UL PDUs, while in a UL subheader without L the first bit is LX (or R).
+- **Interpretation chosen**: in the UL direction a first bit set to 1 is the LX bit (table 6.2.1-2c); in the DL direction it is a reserved bit and ignored. Bit 7 (F or R) is ignored when the subheader has no L field.
+- **Alternatives**: reject UL subheaders with the LX bit set when the CCCH extension is not configured.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.decodeLcidField`, `FiveGLean.TS38321.decodeSubPdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9507: Octets with Resource Serving Cell ID and Resource BWP ID when C = 0
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.26, 6.1.3.29, 6.1.3.59, 6.1.3.60
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: C "indicates whether the octets containing Resource Serving Cell ID field(s) and Resource BWP ID field(s) are present". In figures 6.1.3.26-1 and 6.1.3.29-1 the F_i bit is drawn in the same octet as these fields, so the text can be read as removing F_i too. Figure 6.1.3.29-1 shows C only in the first SRS Resource octet (the later ones have R), while figure 6.1.3.60-1 shows a C bit in every SRS Resource octet and figures 6.1.3.26-1 and 6.1.3.59-1 have one C bit in octet 2.
+- **Interpretation chosen**: with C = 0 the whole octet drawn with the Resource Serving Cell ID and Resource BWP ID (F_i included in 6.1.3.26 and 6.1.3.29) is absent and F_i reads as 0; for 6.1.3.26 and 6.1.3.59 the C bit of the header decides, for 6.1.3.29 the C bit of the first item decides for all items, for 6.1.3.60 each item has its own C bit. With C = 0 the cell and BWP of the set (or of the SRS resource) apply to all resources, as the text of the Cell ID fields says (`resourceCellBwp`).
+- **Alternatives**: keep the F_i octet and drop only the cell and BWP bits (not representable in the figure); one C bit for the whole of 6.1.3.60.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.EnhancedSpApSrsSpatialRelationIndication`, `FiveGLean.TS38321.ServingCellSetSrsSpatialRelationIndication`, `FiveGLean.TS38321.SpApSrsTciStateIndication`, `FiveGLean.TS38321.ServingCellSetSrsTciStateIndication`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9508: Scope of "at most one BFR MAC CE" per MAC PDU
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.23, 6.1.3.43
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "A MAC PDU shall contain at most one BFR MAC CE" (6.1.3.23) and "at most one MAC CE for BFR" (6.1.3.43) do not say whether the Truncated variants count, nor whether the BFR and the Enhanced BFR MAC CEs share one limit.
+- **Interpretation chosen**: the BFR and Truncated BFR formats share one limit, the Enhanced BFR and Truncated Enhanced BFR formats share another (`AtMostOneBfr`).
+- **Alternatives**: one limit over all eight formats; truncated formats not counted.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.AtMostOneBfr`, `FiveGLean.TS38321.PduValid`
 ### AMB-0124: AS protection of downlink RRC messages as seen by the UE
 
 - **TS / clause**: TS 38.331, clauses 5.3.1.1, 5.3.1.2, 5.3.7.2; TS 38.323
@@ -2384,6 +2746,169 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-9801: scope of "SBj > 0, in case there is any logical channel having SBj > 0" in the sidelink destination selection
+
+- **TS / clause**: TS 38.321, clause 5.22.1.4.1.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The condition `SBj > 0, in case there is any logical channel having SBj > 0` does not say over which set of logical channels "any" ranges: the channels of the candidate destination, of all destinations, or of the whole MAC entity.
+- **Interpretation chosen**: "Any" ranges over the logical channels of all destinations that satisfy the other conditions of the list (data available, mapping restrictions, HARQ feedback, carrier), so that one destination with `SBj > 0` channels excludes the `SBj <= 0` channels of every destination.
+- **Alternatives**: The set is limited to one destination (each destination applies the filter to its own channels); or it ranges over all channels without the other conditions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slAnyPositive`, `FiveGLean.TS38321.slEligible`, `FiveGLean.TS38321.slBestDests`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9802: ties between logical channels in the HARQ feedback mode of a sidelink MAC PDU
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.4.1.2 and 5.22.1.4.1.3
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: The `sl-HARQ-FeedbackEnabled` value of the MAC PDU is that of "the highest priority logical channel satisfying the above conditions". When several logical channels share the highest priority with different values, none is designated. The "equal priority should be served equally" rule of the allocation is a `should` without a defined granularity (see AMB-9702).
+- **Interpretation chosen**: The first channel in list order among those of the highest priority decides the HARQ feedback mode; ties in the allocation are served in list order as for the uplink LCP.
+- **Alternatives**: The UE chooses among the tied channels; or the mode with more data wins.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slHighest`, `FiveGLean.TS38321.slSelectChannels`, `FiveGLean.TS38321.slAllocate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9803: trigger list of the SL-BSR with a final "else" branch that repeats the mode 1 condition
+
+- **TS / clause**: TS 38.321, clause 5.22.1.6
+- **Version**: 19.5.0
+- **Kind**: spec error
+- **Issue**: The events that trigger an SL-BSR are listed under "if the MAC entity has been configured with Sidelink resource allocation mode 1", and the final "else" branch (not mode 1) states "Sidelink resource allocation mode 1 is configured by RRC and SL data is available for transmission in the RLC or PDCP entity", which contradicts the `else`.
+- **Interpretation chosen**: Only the mode 1 events trigger an SL-BSR (the else branch is read as part of mode 1 as well); in mode 2 RRC cancels all triggered SL-BSRs and stops the timers, as the clause states at its end. The padding and expiry triggers are inputs of `SlBsrMachine` (`paddingFits`, timer expiry).
+- **Alternatives**: In mode 2 the Regular SL-BSR is triggered when SL data becomes available (as the final branch suggests with "not mode 1").
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slBsrHandle`, `FiveGLean.TS38321.SlBsrMachine`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9804: keeping the selected sidelink grant at counter zero
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.1 and 5.22.1.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: When `SL_RESOURCE_RESELECTION_COUNTER` is 0 and the value drawn in `[0, 1]` when it was 1 is less than or equal to `sl-ProbResourceKeep`, the clause says to clear the selected sidelink grant, draw a new counter, and reuse the previously selected sidelink grant. The sequence clears and reuses the same grant. The probability `sl-ProbResourceKeep` is an enumerated value of RRC and the draw has no stated granularity.
+- **Interpretation chosen**: Keep means the grant is retained and a new counter is drawn; the check of 5.22.1.2 triggers the reselection exactly when the draw is above the probability (`slKeepGrant_not`). The draw and the probability are percentages in `[0, 100]`.
+- **Alternatives**: The "clear" refers to clearing the resources of the previous reservation period of the grant, which are then reused.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slKeepGrant`, `FiveGLean.TS38321.slDrawCounter`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9805: minimum time gap between selected resources
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.1 and 5.22.1.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The selected resources must keep "the minimum time gap between any two selected resources" when PSFCH is configured; the gap is defined from the end of the last PSSCH symbol of the first resource, which depends on the resources and on UE implementation (the time required for PSFCH processing and retransmission preparation).
+- **Interpretation chosen**: The gap is a parameter in slots and has to hold between consecutive selected resources in time order (`slGapOk`); the resources are checked by `slSelectionValid`, which the oracle that selects the resources has to satisfy.
+- **Alternatives**: The gap applies only between a resource and the retransmission resources it can announce through a prior SCI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slGapOk`, `FiveGLean.TS38321.slSelectionValid`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9806: SL DRX cycle and timer selection for groupcast and broadcast
+
+- **TS / clause**: TS 38.321, clause 5.28.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The selection of the cycle (shortest), on-duration timer (longest) and inactivity timer (longest) distinguishes a "single" value from "multiple" values, with the default included only when a QoS profile of the destination cannot be mapped; the sentences do not say what applies when the default is the only candidate and every QoS profile maps, or when the list is empty.
+- **Interpretation chosen**: The candidates are the mapped values plus the default if at least one QoS profile cannot be mapped; the single and the multiple cases are both "the shortest" or "the longest" of the candidates (equal for a single value); with no candidate nothing is selected (`none`).
+- **Alternatives**: The default is always a candidate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slSelectCycle`, `FiveGLean.TS38321.slSelectTimer`
+### AMB-9901: LTM Cell Switch Command: scope of the MAC reset condition
+
+- **TS / clause**: TS 38.321, clause 5.18.35
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: In the (Enhanced) LTM Cell Switch Command procedure the actions for the SR Configuration ID and for the TCI state information are listed at level 3, i.e. under the condition that the MAC reset operation is performed. The clause does not say whether the TCI state information is meant to be indicated to the lower layers also when no MAC reset is performed.
+- **Interpretation chosen**: The indentation of the specification text is followed literally: the SR configuration and the TCI state indication are only produced when the MAC reset operation is performed (`LtmCtx.macReset`).
+- **Alternatives**: Indicate the TCI state information (and the SR configuration) on every reception of the command.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.onLtmCellSwitch`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9902: Positioning gap request: cancelled request and the later actions
+
+- **TS / clause**: TS 38.321, clause 5.25
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: The three level-2 actions under a triggered Positioning Measurement Gap Activation/Deactivation Request are listed in sequence: cancel on upper-layer indication, cancel when the gap is already in the requested state, then generate the CE or trigger a scheduling request. The text does not say whether a request cancelled by the first two items is still served by the third.
+- **Interpretation chosen**: A request cancelled by one of the first two rules is not served: no CE is generated and no scheduling request is triggered.
+- **Alternatives**: Evaluate the third item on the state before the cancellation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.PosGapRequest.evaluate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9903: SRS in RRC_INACTIVE: scope of "when validity area is configured"
+
+- **TS / clause**: TS 38.321, clause 5.26.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The validity of the timing advance for SRS in RRC_INACTIVE is stated with "has not increased/decreased by more than inactivePosSRS-RSRP-ChangeThreshold, if configured, or inactivePosSRS-ValidityAreaRSRP, if configured, when SRS positioning validity area is configured" and "inactivePosSRS-TimeAlignmentTimer is running or inactivePosSRS-ValidityAreaTAT is running when SRS positioning validity area is configured". The scope of "when SRS positioning validity area is configured" is not clear.
+- **Interpretation chosen**: The validity-area threshold is used when the validity area is configured, the change threshold otherwise; a threshold that is not configured gives no condition. The timer condition is: the time alignment timer is running, or the validity area is configured and `inactivePosSRS-ValidityAreaTAT` is running.
+- **Alternatives**: Both thresholds apply whenever configured; the validity-area timer is the only one considered when the validity area is configured.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.posSrsTaValid`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9904: SDT: values of the variables when the parameter is not configured
+
+- **TS / clause**: TS 38.321, clause 5.27.1
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: `MAX_DURATION_TO_NEXT_CG_OCCASION` and `RSRP_THRESHOLD` are set "if configured"; the text does not give their value when the parameter is not configured, nor whether a value set by an earlier SDT procedure is kept. For configured grant Type 1 the text also says "configuredGrantType1Allowed, if configured for CG-SDT, is configured with value true" without saying what holds when it is not configured.
+- **Interpretation chosen**: The variables are unset at the start of each initiation (unset `RSRP_THRESHOLD`: no RSRP condition; unset `MAX_DURATION_TO_NEXT_CG_OCCASION`: no time condition); a logical channel without `configuredGrantType1Allowed` does not prevent CG-SDT.
+- **Alternatives**: Keep the value of the previous initiation; treat a missing `configuredGrantType1Allowed` as false.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.sdtRsrpThreshold`, `FiveGLean.TS38321.sdtMaxDuration`, `FiveGLean.TS38321.sdtCgOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9905: Cell DTX/DRX: slot offset of the on-duration timer
+
+- **TS / clause**: TS 38.321, clause 5.34.2 and 5.34.3
+- **Version**: 19.5.0
+- **Kind**: design choice
+- **Issue**: `cellDTX-DRX-onDurationTimer` is started "after cellDTX-DRX-SlotOffset from the beginning of the subframe". The slot offset is smaller than a subframe, while the timers of the model count milliseconds.
+- **Interpretation chosen**: The timer is started at the subframe given by the modulo formula plus the slot offset: the offset is reported in the output `startOnDuration`; when the caller gives it in ticks (`slotOffsetTicks` > 0) the start is delayed by that many ticks with a delay timer, otherwise (below one tick) the timer starts at the subframe.
+- **Alternatives**: Add the slot offset to the timer value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.cellDtxDrxHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9906: Event triggered L1 report: BEAM_LEAVING_LIST re-entry and scope of the entry rule
+
+- **TS / clause**: TS 38.321, clause 5.35.3.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: When the entry condition is fulfilled during TTT for a reference signal that is in BEAM_LEAVING_LIST, the text removes it from BEAM_LEAVING_LIST and includes it in BEAM_REPORTED_LIST "if the RS resource index of the concerned RS has been removed from BEAM_REPORTED_LIST". It also says "for each applicable RS for which the entry condition is fulfilled" without restricting to those that are not already in BEAM_ENTERING_LIST or BEAM_REPORTED_LIST.
+- **Interpretation chosen**: Only the reference signals that are in neither BEAM_ENTERING_LIST nor BEAM_REPORTED_LIST are processed; one that is in BEAM_LEAVING_LIST is removed from it and put back in BEAM_REPORTED_LIST (it had been removed from it when it entered BEAM_LEAVING_LIST), the others are included in BEAM_ENTERING_LIST.
+- **Alternatives**: Process every reference signal whose entry condition is fulfilled, including those already in BEAM_REPORTED_LIST.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.l1Evaluate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9907: Recommended bit rate: prohibit timer "configured, and not running"
+
+- **TS / clause**: TS 38.321, clause 5.18.10
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: A Recommended bit rate MAC CE is generated "if bitRateQueryProhibitTimer for the logical channel and the direction of this Recommended bit rate query is configured, and it is not running". It is not said whether a query whose timer is not configured can be sent.
+- **Interpretation chosen**: Literal reading: the timer must be configured and not running; with no timer configured the query is never sent.
+- **Alternatives**: A query without a configured timer is sent as soon as there is room.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.rbrServe`
 ### AMB-0138: apparent typos in the network-side abnormal cases
 
 - **TS / clause**: TS 24.501, clause 5.5.1.3.8
@@ -3184,5 +3709,171 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: Always replace the pending notification.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.amfHandle`, `FiveGLean.TS24501.MM.Notif.Notification.AmfConfig.dropTriggerWhileBusy`
+### AMB-6301: PDU session of a Setup Request in which no QoS flow is established
+- **TS / clause**: TS 38.413, clauses 8.2.1.2 and 8.2.1.4 (REQ-38413-8.2.1.4-004, REQ-38413-8.2.1.2-063, REQ-38413-8.2.1.2-065); ASN.1 `PDUSessionResourceSetupResponseTransfer`, `QosFlowPerTNLInformation`
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Clause 8.2.1.4 says that a QoS flow that is faulty (GBR flow without GBR QoS Flow Information, delay critical flow without Maximum Data Burst Volume) is reported "as failed in the PDU Session Resource Setup Response Transfer IE", and 8.2.1.2-065 allows to report an IMS voice flow as failed "in the PDU Session Resource Setup Response Transfer IE or in the PDU Session Resource Setup Unsuccessful Transfer IE". Clause 8.2.1.2-063 says that "for each PDU session resource which failed to be setup" the Unsuccessful Transfer IE is included. The text does not say which applies when the faulty flows are all the flows of the session, so that no flow is established. The Response Transfer has the mandatory QoS Flow per TNL Information IE whose `associatedQosFlowList` has `SIZE(1..maxnoofQosFlows)`, so a Response Transfer without established flow cannot be PER-encoded as such.
+- **Interpretation chosen**: both readings are implemented and selected by `GnbCfg.noFlowSetup`. Default `NoFlowReport.sessionFailure` (reading A): the session is reported as failed with the Unsuccessful Transfer IE, with the cause of the first failed flow. Reading B, `NoFlowReport.responseTransfer`: the session is reported in the successful list with a Response Transfer without bearer whose failed list names every requested flow with its cause; the session is established in the UE context without flow (the encoding of that content is left to the `Codec`). A refusal of the whole session by the environment (`SetupAns.fail`) is a session failure under both readings.
+- **Alternatives**: the two readings above are the alternatives; a third (a dummy QoS flow in the Response Transfer) was rejected because it invents an established flow.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.PduSession.NoFlowReport`, `FiveGLean.TS38413.PduSession.GnbCfg.noFlowSetup`, `FiveGLean.TS38413.PduSession.settleSetup`, `FiveGLean.TS38413.PduSession.precheckSetup`; theorem `settleSetup_noFlow`
+- **Status**: open
+- **Decided by**: author, pending review
+
+### AMB-6302: PDU session of a Modify Request in which no QoS flow could be added or modified
+- **TS / clause**: TS 38.413, clauses 8.2.3.2 and 8.2.3.4 (REQ-38413-8.2.3.4-003, REQ-38413-8.2.3.4-004, REQ-38413-8.2.3.2-049, REQ-38413-8.2.3.2-060)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The same question as AMB-6301 for a Modify Request whose only content is the addition or modification of flows that all fail: 8.2.3.4 says the flow is reported "as failed in the PDU Session Resource Modify Response Transfer IE" (all IEs of that transfer are optional, so it can be encoded), 8.2.3.2-049 says that "for each PDU session which failed to be modified" the Modify Unsuccessful Transfer IE is included. The text does not say whether a session on which no change was applied has "failed to be modified".
+- **Interpretation chosen**: both readings are implemented and selected by `GnbCfg.noFlowModify`. Default `NoFlowReport.sessionFailure` (reading A): when no flow could be added or modified and the request asks for nothing else, the session is reported as failed with the Unsuccessful Transfer IE. Reading B, `NoFlowReport.responseTransfer`: the session is reported in the successful list with a Modify Response Transfer whose failed list names the flows; the configuration is unchanged (REQ-38413-8.2.3.2-059).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.PduSession.GnbCfg.noFlowModify`, `FiveGLean.TS38413.PduSession.settleModify`; theorem `settleModify_noFlow`
+- **Status**: open
+- **Decided by**: author, pending review
+
+### AMB-6303: group messages received while the NG interface is not set up
+- **TS / clause**: TS 38.413, clauses 8.7.1 and 8.2 (REQ-38413-8.7.1.1-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: UE-associated procedures presuppose an NG interface instance that has completed NG Setup, but clause 8.2 does not say what a node does with a PDU session message received before. The interface model (`Iface`) answers such a UE-associated message with an ERROR INDICATION (message not compatible with the receiver state).
+- **Interpretation chosen**: the PDU session machines know nothing about the phase. The wrapper `gate` hands a group message to the machine only when the interface phase is `up`; otherwise the message is refused (inner state, log and outputs unchanged except a local `GateOut.refused` report). Sending an ERROR INDICATION is the business of the interface machines; the gate does not choose it.
+- **Alternatives**: process the message regardless of the phase (the ungated machines `gnb` and `amf`, still available and used by the end-to-end theorems of `Composition/PduSession.lean`); send an ERROR INDICATION from the gate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Composition.Pdu.gate`, `FiveGLean.TS38413.Composition.Pdu.joint`
+- **Status**: open
+- **Decided by**: author, pending review
+## TS 38.413 clause 8.3 (UE context management): readings implemented both ways (J6)
+
+### AMB-6401: UE context release when TNGRELOCOverall expires
+- **TS / clause**: TS 38.413, clauses 8.3.3.4 and 8.3.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "If the UE Context Release procedure is not initiated towards the NG-RAN node before the expiry of the timer TNGRELOCOverall, the NG-RAN node shall request the AMF to release the UE context." The UE Context Release procedure (8.3.3) is initiated by the AMF; the node's own UE CONTEXT RELEASE REQUEST (8.3.2) is not "initiated towards" the node. The text does not say whether an earlier request of the node, not yet answered, already counts.
+- **Interpretation chosen**: both are implemented; the parameter `GnbCfg.relocExpiryReading` selects. Default `requestIfNone`: an unanswered request of the node suppresses a second one at the expiry. Both readings stay silent after a UE CONTEXT RELEASE COMMAND and send at most one UE CONTEXT RELEASE REQUEST (cause "TNGRELOCOverall Expiry") per expiry (`relocExpiry_safe`).
+- **Alternatives**: `requestAlways`: only the command suppresses the request.
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.relocExpiry`, `FiveGLean.TS38413.UeContext.ExpiryReading`
+### AMB-6402: QoS flow level admission of a UE CONTEXT RESUME REQUEST
+- **TS / clause**: TS 38.413, clause 8.3.12.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "If the NG-RAN node is not able to admit any suspended PDU sessions, ... PDU Session Resource Failed to Resume List" and "If the NG-RAN node is not able to admit certain QoS flows for a PDU session, ... QoS Flow Failed to Resume List ... for that PDU session"; "release resources for each PDU session or QoS flow failed to resume". It is not said whether a PDU session some of whose QoS flows cannot be admitted is still an admitted PDU session (flow level reporting) or a failed one.
+- **Interpretation chosen**: both are implemented; `GnbCfg.qosResume` selects. Default `flowLevel`: the PDU session is admitted, the failed flows are reported in its `UE Context Resume Request Transfer` and released as QoS flows.
+- **Alternatives**: `sessionLevel`: the PDU session is reported in the `PDU Session Resource Failed to Resume List` and released as a whole. For every value the kept and released PDU sessions partition the suspended PDU sessions (`resumeStep_partition`).
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.resumeAdmits`, `FiveGLean.TS38413.UeContext.resumeStep`, `FiveGLean.TS38413.UeContext.QosResumeReading`
+### AMB-6403: Ranging and Sidelink Positioning Service Information in the CONNECTION ESTABLISHMENT INDICATION clause
+- **TS / clause**: TS 38.413, clause 8.3.6.2 (REQ-38413-8.3.6.2-007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: The sentence says "If the Ranging and Sidelink Positioning Service Information IE is contained in the HANDOVER REQUEST message" in the clause of the CONNECTION ESTABLISHMENT INDICATION, whose other sentences all speak of that message.
+- **Interpretation chosen**: both are implemented; `GnbCfg.rangingCei` selects. Default `asWritten`: the sentence is about the HANDOVER REQUEST, which the handover group handles; a CONNECTION ESTABLISHMENT INDICATION carrying the IE triggers nothing.
+- **Alternatives**: `ceiIe`: editorial slip; the node, if it supports the IE, stores and takes it into account.
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.connEstRulesFor`, `FiveGLean.TS38413.UeContext.recvCei`, `FiveGLean.TS38413.UeContext.RangingReading`
+### AMB-6404: Old or New AMF UE NGAP ID in the UE CONTEXT MODIFICATION FAILURE
+- **TS / clause**: TS 38.413, clause 8.3.4.3 (REQ-38413-8.3.4.3-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Issue**: "the NG-RAN node may use the received New AMF UE NGAP ID IE or Old AMF UE NGAP ID IE in the UE CONTEXT MODIFICATION FAILURE message".
+- **Interpretation chosen**: a parameter, `GnbCfg.failureUsesOldAmfId`; default `false` (New). Recorded here with AMB-6401 to AMB-6403; the composition theorems cover both values.
+- **Alternatives**: `true` (Old).
+- **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.modResultStep`
+### AMB-6201: Data Forwarding Accepted IE
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The list of IEs of the Handover Request Acknowledge Transfer includes "The Data Forwarding Accepted IE if the data forwarding for the QoS flow is accepted." Whether the node accepts the forwarding is a decision of the node, and the list reads either as an obligation or as a description of what the IE is used for.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for every QoS flow whose forwarding the node accepted (`FwdChoice.dataFwdAccepted`), otherwise the session is reported as failed. Relaxed (default): the presence of the IE is the decision of the node and nothing is checked (`Readings.dataFwdAccepted`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6202: Security Result IE of the Handover Request Acknowledge Transfer
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-011, clause 9.3.4.11)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The list introduced by "for each PDU session resource successfully setup, it shall include" contains "The security result associated to the PDU session." without condition, while clause 9.3.4.11 marks the Security Result IE optional ("Security Result | O").
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required in every admitted session. Relaxed (default): the IE is optional, as in the IE definition (`Readings.securityResult`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6203: Global RAN Node ID of Secondary NG-RAN Node
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-020)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the PDU Session Type IE is set to \"ethernet\" and the redundancy requirement is fulfilled using a secondary NG-RAN node, the NG-RAN node shall, if supported, include the Global RAN Node ID of Secondary NG-RAN Node IE". Whether a secondary node serves the redundancy is internal to the node.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions that the node declares to use a secondary node (`FwdChoice.secondary`), when it supports the feature (`hoAckSecondaryNode`). Relaxed (default): nothing is checked (`Readings.secondaryNode`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6204: DL Forwarding UP TNL Information, intra-system
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-023)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the downlink data forwarding for at least one QoS flow ..., it may include the DL Forwarding UP TNL Information IE ... as forwarding tunnel". The "may" leaves the inclusion to the node, but a tunnel is needed for the forwarding it accepted.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions with accepted downlink forwarding (`FwdChoice.dlFwd`). Relaxed (default): "may": nothing is checked (`Readings.dlFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6205: UL Forwarding UP TNL Information, intra-system
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-024)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the uplink data forwarding ..., it may include the UL Forwarding UP TNL Information IE".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions with accepted uplink forwarding (`FwdChoice.ulFwd`). Relaxed (default): "may": nothing is checked (`Readings.ulFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6206: DL Forwarding UP TNL Information of a DRB
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-027)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the data forwarding for a successfully configured DRB, the target NG-RAN node may include the DL Forwarding UP TNL Information IE for the DRB within the Data Forwarding Response DRB List IE".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: a DRB item with the tunnel is required for the sessions with accepted DRB forwarding (`FwdChoice.drbFwd`). Relaxed (default): "may": nothing is checked (`Readings.drbFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6207: DL Forwarding UP TNL Information, inter-system with indirect forwarding
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-030)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... it shall include the DL Forwarding UP TNL Information IE in the PDU Session Resource Setup Response Transfer IE for that PDU session within the PDU Session Resources Admitted List IE of the HANDOVER REQUEST ACKNOWLEDGE message." The named transfer IE does not belong to the acknowledge, whose transfer IE is the Handover Request Acknowledge Transfer; whether the acceptance of the forwarding is observable is a decision of the node.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the DL Forwarding UP TNL Information of the Handover Request Acknowledge Transfer is required for the sessions with accepted downlink forwarding when the handover is inter-system (`FwdChoice.dlFwd`). Relaxed (default): nothing is checked (`Readings.interSysFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6208: Behaviour on missing mandatory content of the acknowledge (finding F7)
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-091, -092, -095, -096, -032, REQ-38413-8.4.2.3-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The clause requires the Target to Source Transparent Container to carry one DAPS Response Information per requested DRB, the Direct Forwarding Path Availability IE when the path is available, and the NPN Access Information IE for a CAG cell, but gives no reaction when the node cannot provide them. Clause 8.4.2.3 gives the HANDOVER FAILURE for "does not admit any of the PDU session resources, or a failure occurs during the Handover Preparation".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: a missing content is a failure during the Handover Preparation: HANDOVER FAILURE with the cause "no resources" instead of the acknowledge (`Readings.failure = .strict`, default). Relaxed (default): the node is trusted to build the acknowledge: it is sent as given by the environment, and only the cases of 8.4.2.3 give a HANDOVER FAILURE (`Readings.failure = .relaxed`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.tgtAllocation`, `FiveGLean.TS38413.Mobility.dapsResponseOk`, `FiveGLean.TS38413.Mobility.directPathOk`, `FiveGLean.TS38413.Mobility.npnAccessOk`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

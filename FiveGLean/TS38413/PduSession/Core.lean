@@ -52,6 +52,24 @@ inductive FailAct where
   | keep     -- keep the previous transport layer information
   deriving DecidableEq, Repr, Inhabited
 
+/-- How the NG-RAN node reports a PDU session of which no QoS flow could be established, although
+the session as such is not refused (the contested reading of clauses 8.2.1.4 and 8.2.3.4, see
+`ambiguities.md` AMB-6301 and AMB-6302).
+* `sessionFailure`: the session is reported as failed, with the Unsuccessful Transfer IE and a cause
+  (`REQ-38413-8.2.1.2-063`, `REQ-38413-8.2.3.2-049`).
+* `responseTransfer`: the session is reported with the Response Transfer IE that lists each requested
+  QoS flow in its failed list (`REQ-38413-8.2.1.4-004`: "report the establishment of the
+  corresponding QoS flow as failed in the PDU Session Resource Setup Response Transfer IE";
+  `REQ-38413-8.2.1.2-065`, `REQ-38413-8.2.3.4-003`). The Setup Response Transfer then has no QoS flow
+  per TNL information, which the ASN.1 module does not allow (`SIZE(1..maxnoofQosFlows)`); the
+  `Codec` is responsible for the encoding of that content. -/
+@[req "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.1.2-063" "REQ-38413-8.2.1.2-065"
+  "REQ-38413-8.2.3.2-049" "REQ-38413-8.2.3.4-003" "REQ-38413-8.2.3.4-004"]
+inductive NoFlowReport where
+  | sessionFailure
+  | responseTransfer
+  deriving DecidableEq, Repr, Inhabited
+
 /-- Static parameters of an NG-RAN node. -/
 structure GnbCfg where
   codec : Codec
@@ -68,6 +86,11 @@ structure GnbCfg where
   causes : Causes := {}
   onFlowFail : PsId → Qfi → FailAct := fun _ _ => .release
   onSessFail : PsId → FailAct := fun _ => .release
+  /-- Report of a session of a Setup Request in which no QoS flow is established (AMB-6301). -/
+  noFlowSetup : NoFlowReport := .sessionFailure
+  /-- Report of a session of a Modify Request in which no QoS flow could be added or modified and
+  which has nothing else to modify (AMB-6302). -/
+  noFlowModify : NoFlowReport := .sessionFailure
 
 /-! ## UE context -/
 
@@ -170,7 +193,7 @@ inductive SetupPre where
 /-- Checks on arrival of a Setup Request item. `dups` are the PDU session IDs
 that occur several times in the request, `active` the established sessions. -/
 @[req "REQ-38413-8.2.1.4-001" "REQ-38413-8.2.1.4-002" "REQ-38413-8.2.1.4-003"
-  "REQ-38413-8.2.1.2-022" "REQ-38413-8.2.1.2-021" "REQ-38413-8.2.1.2-023"
+  "REQ-38413-8.2.1.4-004" "REQ-38413-8.2.1.2-022" "REQ-38413-8.2.1.2-021" "REQ-38413-8.2.1.2-023"
   "REQ-38413-8.2.1.2-065" "REQ-38413-8.2.1.2-062" "REQ-38413-8.2.1.2-063"
   "REQ-38413-8.2.1.2-026" "REQ-38413-8.2.1.2-027" "REQ-38413-8.2.1.2-028"]
 def precheckSetup (cfg : GnbCfg) (active dups : List PsId) (it : Item) : SetupPre :=
@@ -191,7 +214,8 @@ where
   adm (cfg : GnbCfg) (t : SetupTransfer) : SetupPre :=
     let bad := t.flows.filterMap fun f => (flowFault cfg f).map (f.qfi, ·)
     let ok := t.flows.filter fun f => (flowFault cfg f).isNone
-    if ok.isEmpty && bad.any (fun p => p.2 == cfg.causes.imsFallback) then
+    if cfg.noFlowSetup == .sessionFailure && ok.isEmpty &&
+        bad.any (fun p => p.2 == cfg.causes.imsFallback) then
       .rejected cfg.causes.imsFallback
     else .admitted { t with flows := ok } bad
 
@@ -328,7 +352,8 @@ transfer content and the new session context. -/
   "REQ-38413-8.2.1.2-062" "REQ-38413-8.2.1.2-063" "REQ-38413-8.2.1.2-011"
   "REQ-38413-8.2.1.2-012" "REQ-38413-8.2.1.2-016" "REQ-38413-8.2.1.2-017"
   "REQ-38413-8.2.1.2-020" "REQ-38413-8.2.1.2-024" "REQ-38413-8.2.1.2-074"
-  "REQ-38413-8.2.1.2-075" "REQ-38413-8.2.1.2-069"]
+  "REQ-38413-8.2.1.2-075" "REQ-38413-8.2.1.2-069" "REQ-38413-8.2.1.4-004"
+  "REQ-38413-8.2.1.2-065" "REQ-38413-8.2.1.2-061"]
 def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTransfer)
     (preFailed : List (Qfi × Cause)) (a : SetupAns) : SetupSettled :=
   match a with
@@ -348,25 +373,28 @@ def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTrans
     let redMax := (if redOn then 1 else 0) +
       (if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
     let rbs := restrictBearers (keepBearers redMax reqd o.redBearers) okq.contains
-    match okFlows with
-    | [] => .failure ((bad.head?.map (·.2)).getD cfg.causes.noResources)
-    | _ =>
-     if redOn && rbs.isEmpty then .failure cfg.causes.noResources else
-      let sec := t.security
-      let res : SetupRes := ⟨bs', preFailed ++ bad, setupRespIes cfg t o.ies, rbs⟩
-      let ses : Sess := {
-        id := id, ulTnl := t.ulTnl, pduType := t.pduType, aggMbr := t.aggMbr, security := sec,
-        integrityOn := (match sec with | some s => integrityPerformed cfg s | none => false),
-        cipherOn := (match sec with | some s => cipherPerformed cfg s | none => false),
-        snssai := snssai,
-        flows := okFlows.map fun f => f.ctx cfg (o.drb.lookup f.qfi), bearers := bs',
-        stored := keptIes cfg t.ies,
-        ulOf := assignUl (fun _ => none) (t.ulTnl :: t.addUl) bs',
-        redBearers := rbs,
-        redUlOf := assignUl (fun _ => none) (t.redUl.toList ++ t.addRedUl) rbs,
-        maxIntDl := sec.bind (·.maxIntDl), maxIntUl := sec.bind (·.maxIntUl) }
-      let victims := okFlows.flatMap fun f => (o.preempt.lookup f.qfi).getD []
-      .success res ses victims
+    let sec := t.security
+    let res : SetupRes := ⟨bs', preFailed ++ bad, setupRespIes cfg t o.ies, rbs⟩
+    let ses : Sess := {
+      id := id, ulTnl := t.ulTnl, pduType := t.pduType, aggMbr := t.aggMbr, security := sec,
+      integrityOn := (match sec with | some s => integrityPerformed cfg s | none => false),
+      cipherOn := (match sec with | some s => cipherPerformed cfg s | none => false),
+      snssai := snssai,
+      flows := okFlows.map fun f => f.ctx cfg (o.drb.lookup f.qfi), bearers := bs',
+      stored := keptIes cfg t.ies,
+      ulOf := assignUl (fun _ => none) (t.ulTnl :: t.addUl) bs',
+      redBearers := rbs,
+      redUlOf := assignUl (fun _ => none) (t.redUl.toList ++ t.addRedUl) rbs,
+      maxIntDl := sec.bind (·.maxIntDl), maxIntUl := sec.bind (·.maxIntUl) }
+    let victims := okFlows.flatMap fun f => (o.preempt.lookup f.qfi).getD []
+    if okFlows.isEmpty then
+      -- no QoS flow established: the two readings of AMB-6301
+      match cfg.noFlowSetup with
+      | .sessionFailure =>
+        .failure (((preFailed ++ bad).head?.map (·.2)).getD cfg.causes.noResources)
+      | .responseTransfer => .success res ses victims
+    else if redOn && rbs.isEmpty then .failure cfg.causes.noResources
+    else .success res ses victims
 
 /-! ## PDU Session Resource Modify (clause 8.2.3) -/
 
@@ -505,7 +533,8 @@ session keeps the configuration it had (the caller keeps the old context). -/
   "REQ-38413-8.2.3.2-050" "REQ-38413-8.2.3.2-051" "REQ-38413-8.2.3.2-052"
   "REQ-38413-8.2.3.2-053" "REQ-38413-8.2.3.2-054" "REQ-38413-8.2.3.2-055"
   "REQ-38413-8.2.3.2-059" "REQ-38413-8.2.3.2-061" "REQ-38413-8.2.3.2-064"
-  "REQ-38413-8.2.3.2-065" "REQ-38413-8.2.3.2-001"]
+  "REQ-38413-8.2.3.2-065" "REQ-38413-8.2.3.2-001" "REQ-38413-8.2.3.4-003"
+  "REQ-38413-8.2.3.4-004" "REQ-38413-8.2.3.2-049" "REQ-38413-8.2.3.2-060"]
 def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTransfer)
     (preFailed : List (Qfi × Cause)) (a : ModAns) : ModSettled :=
   match a with
@@ -547,7 +576,8 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
     let rbs := restrictBearers (keepBearers redMax (t.add.map (·.qfi)) o.redBearers) okq.contains
     let nothingElse := t.release.isEmpty && !t.aggMbr && t.security.isNone && t.ies.isEmpty &&
       t.upFail.isNone && t.ulTnlMod.isEmpty && t.redUlTnlMod.isEmpty
-    if okFlows.isEmpty && (!t.add.isEmpty || !preFailed.isEmpty) && nothingElse then
+    if okFlows.isEmpty && (!t.add.isEmpty || !preFailed.isEmpty) && nothingElse &&
+        cfg.noFlowModify == .sessionFailure then
       .failure (((preFailed ++ bad).head?.map (·.2)).getD cfg.causes.noResources)
     else
       let flows' := (old.flows.filter fun c => !okq.contains c.qfi && !t.release.contains c.qfi) ++
