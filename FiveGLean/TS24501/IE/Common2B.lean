@@ -243,11 +243,11 @@ theorem decode_encode (c : ServiceLevelAAContainer) (h : c.WellFormed) :
   · rfl
   · exact length_le_encodeParams ps
 
-/-- Response "successful" (octet 0x02) followed by a pending indication (IEI `A1`). -/
+/-- Response "successful" (octet 0x01) followed by a pending indication (IEI `A1`). -/
 example : encode ⟨[.response ⟨.successful, .noInformation⟩, .pending ⟨true⟩]⟩ =
-    [0x30, 0x01, 0x02, 0xA1] := by decide
+    [0x30, 0x01, 0x01, 0xA1] := by decide
 
-example : decode [0x30, 0x01, 0x02, 0xA1] =
+example : decode [0x30, 0x01, 0x01, 0xA1] =
     some ⟨[.response ⟨.successful, .noInformation⟩, .pending ⟨true⟩]⟩ := by decide
 
 /-- A parameter with an unknown IEI (here `60`, type 4 format assumed) is ignored. -/
@@ -272,7 +272,7 @@ end FiveGLean.TS24501.IE.Common2
 -- waived: REQ-24501-9.11.2.10-001 the error handling of clauses 7.6.1, 7.6.3 and 7.7.1
 -- applies to the parameters; it is a procedure of the receiving entity, not a coding rule.
 -- Ambiguities: the bit order of the SLAR and C2AR value pairs of 9.11.2.14 (the table
--- heads the columns "1 2" and "3 4"; read literally, see `ServiceLevelAAResponse`); the format (type 1, 4 or 6) of an unknown IEI cannot be known, so the
+-- heads the columns "1 2" and "3 4"; rows read as binary values, see `ServiceLevelAAResponse`); the format (type 1, 4 or 6) of an unknown IEI cannot be known, so the
 -- decoder assumes type 1/2 (one octet) when bit 8 is set and type 4 otherwise; the IEI
 -- of the service-level-AA payload (70) is assumed to be a type 6 element (two-octet
 -- length) although the table does not state it; the IEI of the pending indication is

@@ -514,22 +514,10 @@ def ofBits (n : Nat) : AAResult :=
   | 2 => unsuccessfulOrRevoked
   | _ => reserved
 
-/-- Exchanges the two bits of a two-bit value. The tables of 9.11.2.14 list the columns
-in ascending bit order (first the lower-numbered bit), so the pattern "0 1" of a row has
-the lower bit of the field at 0 and the higher bit at 1. -/
-def swap2 (n : Nat) : Nat := (n % 2) * 2 + (n / 2) % 2
+/-- The two-bit field value of the result (the binary value of the row of the table). -/
+def toField (r : AAResult) : Nat := r.toBits
 
-theorem swap2_swap2 (n : Nat) (h : n < 4) : swap2 (swap2 n) = n := by
-  match n, h with
-  | 0, _ => rfl
-  | 1, _ => rfl
-  | 2, _ => rfl
-  | 3, _ => rfl
-
-/-- The two bits of the field, lower bit of the field first as in the table. -/
-def toField (r : AAResult) : Nat := swap2 r.toBits
-
-def ofField (n : Nat) : AAResult := ofBits (swap2 (n % 4))
+def ofField (n : Nat) : AAResult := ofBits (n % 4)
 
 theorem ofBits_toBits (r : AAResult) : ofBits r.toBits = r := by cases r <;> rfl
 
@@ -545,14 +533,11 @@ end AAResult
 authorization result), C2AR in bits 3 and 4 (C2 authorization result), bits 8 to 5
 spare.
 
-Bit order. Table 9.11.2.14.1 heads the SLAR columns "1 2" and the C2AR columns "3 4"
-(ascending, unlike the descending "8 7 ... 1" headers of the other tables of the
-clause), and the figure only shows C2AR left of SLAR. Read literally, the first value
-column is the lower-numbered bit: "0 1" (successful) is bit 1 = 0, bit 2 = 1, i.e. the
-field value 2 (octet 0x02 for SLAR, 0x08 for C2AR) and "1 0" (not successful or revoked)
-is bit 1 = 1, bit 2 = 0, i.e. 1 (octet 0x01 for SLAR, 0x04 for C2AR). This is the
-reading implemented (`AAResult.toField`); the conventional descending reading would
-exchange the two non-trivial values (see the ambiguity notes). -/
+Bit order. Table 9.11.2.14.1 heads the columns "1 2" and "3 4" (ascending), while the
+figure puts SLAR in bits 2 and 1 and C2AR in bits 4 and 3. The rows are read as the
+binary value of the field, as implementations such as pycrate do: "0 1" (successful) is
+the field value 1 (octet 0x01 for SLAR, 0x04 for C2AR) and "1 0" (not successful or
+revoked) is 2 (octet 0x02 for SLAR, 0x08 for C2AR). -/
 structure ServiceLevelAAResponse where
   slar : AAResult
   c2ar : AAResult
@@ -579,12 +564,12 @@ theorem encode_spare_zero (r : ServiceLevelAAResponse) : field r.octet 5 4 = 0 :
   obtain ⟨a, b⟩ := r
   cases a <;> cases b <;> decide
 
-/-- Successful service level authorization (bits 1, 2 = "0 1"), no C2 information:
-octet value 0x02. -/
-example : encode ⟨.successful, .noInformation⟩ = [0x02] := by decide
-/-- Revoked service level authorization (bits 1, 2 = "1 0") and successful C2
-authorization (bits 3, 4 = "0 1"): 0b0000_1001. -/
-example : encode ⟨.unsuccessfulOrRevoked, .successful⟩ = [0x09] := by decide
+/-- Successful service level authorization (row "0 1", field value 1), no C2 information:
+octet value 0x01. -/
+example : encode ⟨.successful, .noInformation⟩ = [0x01] := by decide
+/-- Revoked service level authorization (row "1 0", field value 2) and successful C2
+authorization (row "0 1", field value 1): 0b0000_0110. -/
+example : encode ⟨.unsuccessfulOrRevoked, .successful⟩ = [0x06] := by decide
 
 end ServiceLevelAAResponse
 
