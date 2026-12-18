@@ -373,6 +373,8 @@ structure ProcState where
   prevNdi : Bool := false
   /-- The last grant delivered to the process was a retransmission. -/
   isRetx : Bool := false
+  /-- The stored grant is configured with `autonomousTx`. -/
+  autonomousTx : Bool := false
   deriving Repr, DecidableEq
 
 /-- State of the HARQ entity. -/
@@ -463,6 +465,24 @@ unless the grant is a de-prioritized `autonomousTx` configured grant (5.4.2.1). 
 @[req "REQ-38321-5.4.2.1-010"]
 def newTxDelivered (g : UlGrantIn) : Bool := !g.autonomousTx || g.prioritized
 
+/-- What cancels the PUSCH transmission of a configured grant (5.4.1). -/
+inductive CgCancelCause where
+  /-- Cancelled by CI-RNTI (clause 11.2A of TS 38.213). -/
+  | ciRnti
+  /-- Cancelled by a high PHY-priority PUCCH transmission (clause 9 of TS 38.213). -/
+  | highPriorityPucch
+  deriving Repr, DecidableEq
+
+/-- With `lch-basedPrioritization`, a configured grant whose PUSCH is cancelled is a
+de-prioritized uplink grant; with `autonomousTx` its `configuredGrantTimer` and
+`cg-RetransmissionTimer` are stopped if running. -/
+@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
+def cancelledCgCmds (autonomousTx : Bool) (ts : Timers HarqTimer) (h : Fin 32) :
+    List (TimerCmd HarqTimer) :=
+  (if autonomousTx && ts.isRunning (.configuredGrant h) then [.stop (.configuredGrant h)] else [])
+  ++ (if autonomousTx && ts.isRunning (.cgRetransmission h) then [.stop (.cgRetransmission h)]
+      else [])
+
 /-- Inputs of the HARQ entity. -/
 inductive UlHarqInput where
   /-- An uplink grant (PDCCH, RAR, MSGA, configured) for a HARQ process. -/
@@ -474,6 +494,9 @@ inductive UlHarqInput where
   | feedback (h : Fin 32) (ack : Bool)
   /-- A PDCCH for the C-RNTI was received after the initial CG-SDT transmission. -/
   | sdtPdcchReceived
+  /-- The PUSCH transmission of the configured grant of a HARQ process is cancelled
+  (by CI-RNTI or by a high PHY-priority PUCCH transmission). -/
+  | cgCancelled (h : Fin 32) (cause : CgCancelCause)
   deriving Repr
 
 /-- Outputs towards other entities. -/
@@ -484,6 +507,8 @@ inductive UlHarqOutput where
   | flush (h : Fin 32)
   /-- A PDU was obtained for a de-prioritized `autonomousTx` grant: not delivered. -/
   | notDelivered
+  /-- The configured grant of the process was de-prioritized (its PUSCH cancelled). -/
+  | deprioritized (h : Fin 32)
   | ignored
   | sdtFailure
   deriving Repr, DecidableEq
@@ -558,7 +583,7 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
       match pduSource c g autoObtained with
       | some src =>
         if newTxDelivered g then
-          let p' := { p with bufferEmpty := false, isRetx := false,
+          let p' := { p with bufferEmpty := false, isRetx := false, autonomousTx := g.autonomousTx,
                              prevNdi := if g.addr == .tempCRnti then p.prevNdi else g.ndi }
           ({ st with harq := (s.setProc g.harq p').setStored g.harq (some (g.addr, g.kind)) },
             rx, [.newTx g.harq src])
@@ -568,7 +593,7 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
           rx, [.flush g.harq])
     else if retxIgnored c g p then (st, rx, [.ignored])
     else
-      let s' := (s.setProc g.harq { p with isRetx := true }).setStored g.harq
+      let s' := (s.setProc g.harq { p with isRetx := true, autonomousTx := g.autonomousTx }).setStored g.harq
         (some (g.addr, g.kind))
       ({ st with harq := s' }, rx, [.retx g.harq])
   | .input (.transmitted h lbt) =>
@@ -592,11 +617,42 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
   | .input (.feedback h ack) =>
     (st, [.stop (.cgRetransmission h)] ++ (if ack then [.stop (.configuredGrant h)] else []), [])
   | .input .sdtPdcchReceived => ({ st with sdtPdcch := true }, [], [])
+  | .input (.cgCancelled h _) =>
+    -- the trigger concerns a configured grant (stored for the process) and needs
+    -- `lch-basedPrioritization`
+    match st.harq.stored h with
+    | some (.configured, _) =>
+      if c.lchBasedPrioritization then
+        (st, cancelledCgCmds (st.harq.procs h).autonomousTx ctx.timers h, [.deprioritized h])
+      else (st, [], [])
+    | _ => (st, [], [])
   | .expiry (.configuredGrant h) =>
     (st, [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h),
           .stop (.cgRrcRetransmission h)],
       if (st.harq.stored h).map (·.2) == some .sdtInitial && !st.sdtPdcch then [.sdtFailure] else [])
   | .expiry _ => (st, [], [])
+
+/-- The cancellation of a configured grant stops no timer without `autonomousTx`. -/
+@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
+theorem cancelledCgCmds_needs_autonomousTx (ts : Timers HarqTimer) (h : Fin 32) :
+    cancelledCgCmds false ts h = [] := by
+  simp [cancelledCgCmds]
+
+/-- A timer that does not run is not stopped. -/
+@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
+theorem cancelledCgCmds_only_running (ts : Timers HarqTimer) (h : Fin 32)
+    (h1 : ts.isRunning (.configuredGrant h) = false) (h2 : ts.isRunning (.cgRetransmission h) = false) :
+    cancelledCgCmds true ts h = [] := by
+  simp [cancelledCgCmds, h1, h2]
+
+/-- Without `lch-basedPrioritization` the cancellation has no MAC effect. -/
+@[req "REQ-38321-5.4.1-027"]
+theorem cgCancelled_needs_lchBased (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
+    (h : Fin 32) (cause : CgCancelCause) (hc : c.lchBasedPrioritization = false) :
+    harqHandle c ctx st (.input (.cgCancelled h cause)) = (st, [], []) := by
+  unfold harqHandle
+  simp only
+  split <;> simp [hc]
 
 /-- The UL HARQ entity as a timed machine. -/
 @[req "REQ-38321-5.4.1-001" "REQ-38321-5.4.2.1-001" "REQ-38321-5.4.2.2-003"

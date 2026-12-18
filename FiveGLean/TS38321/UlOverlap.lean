@@ -161,14 +161,6 @@ started are stopped. -/
 def evalSrOverlap (srWins : Bool) (grants : List OvGrant) : OvResult :=
   if srWins then winOutcome grants [] true else { prioritized := false }
 
-/-- A configured grant cancelled by a CI-RNTI or by a high PHY-priority PUCCH
-transmission is de-prioritized (with `lch-basedPrioritization`); with
-`autonomousTx` its `configuredGrantTimer` and `cg-RetransmissionTimer` are
-stopped if running. -/
-@[req "REQ-38321-5.4.1-027" "REQ-38321-5.4.1-028"]
-def cancelledCgCmds (autonomousTx : Bool) (h : Fin 32) : List (TimerCmd HarqTimer) :=
-  if autonomousTx then [.stop (.configuredGrant h), .stop (.cgRetransmission h)] else []
-
 /-- Every grant de-prioritized by a winning SR transmission is one that is not
 allowed to go simultaneously with the SR. -/
 @[req "REQ-38321-5.4.4-014"]

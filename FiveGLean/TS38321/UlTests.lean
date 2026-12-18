@@ -388,6 +388,25 @@ def gRar : UlGrantIn := { addr := .rar, harq := 0, msg3Pdu := true, msgaPdu := t
 #guard (pduSource hcfg { gC false with msg3Pdu := true } false == some .muxAssembly)
 #guard (pduSource hcfg { gC false with msg3Pdu := true, bfrRaCompleted := true } false == some .msg3Buffer)
 
+-- A configured grant cancelled by CI-RNTI / high PHY-priority PUCCH is de-prioritized; with
+-- autonomousTx (and lch-basedPrioritization) its running timers stop.
+def hcfgL : UlHarqConfig := { hcfg with lchBasedPrioritization := true }
+def gCgA : UlGrantIn := { addr := .configured, harq := 4, ndi := true, autonomousTx := true, muxPdu := true }
+def cancelRun (cfg : UlHarqConfig) (g : UlGrantIn) (cause : CgCancelCause) :=
+  let m := (UlHarqMachine cfg).toMachine .canonical
+  m.run m.init [.input (.grant g false), .input (.transmitted 4 false), .input (.cgCancelled 4 cause)]
+#guard (cancelRun hcfgL gCgA .ciRnti).2 == [.newTx 4 .muxAssembly, .deprioritized 4]
+#guard (cancelRun hcfgL gCgA .highPriorityPucch).2 == [.newTx 4 .muxAssembly, .deprioritized 4]
+#guard !(cancelRun hcfgL gCgA .ciRnti).1.timers.isRunning (.configuredGrant 4)
+#guard !(cancelRun hcfgL gCgA .ciRnti).1.timers.isRunning (.cgRetransmission 4)
+-- without autonomousTx the timers keep running
+#guard (cancelRun hcfgL { gCgA with autonomousTx := false } .ciRnti).1.timers.isRunning (.configuredGrant 4)
+-- without lch-basedPrioritization nothing happens
+#guard (cancelRun hcfg gCgA .ciRnti).2 == [.newTx 4 .muxAssembly]
+#guard (cancelRun hcfg gCgA .ciRnti).1.timers.isRunning (.configuredGrant 4)
+-- a grant that is not a configured grant is not concerned
+#guard (cancelRun hcfgL (gC false) .ciRnti).2 == [.newTx 1 .muxAssembly]
+
 -- A C-RNTI PDCCH counts for the SDT failure indication only when received after the initial
 -- CG-SDT transmission whose configuredGrantTimer expires.
 def gSdt : UlGrantIn := { addr := .configured, harq := 4, ndi := true, kind := .sdtInitial, muxPdu := true }
