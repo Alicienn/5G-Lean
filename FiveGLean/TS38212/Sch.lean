@@ -50,4 +50,8 @@ def schEncode (a : Bits) (p : SchParams) : Option Bits := do
   let fs := (encs.zip Er).map fun (d, E) => ldpcRateMatch bg s.Zc Ncb p.rv E p.Qm d
   some (concatBlocks fs)
 
+/-- Clause 7.2.5: DL-SCH and PCH always use `I_LBRM = 1`, with `TBS_LBRM` of TS 38.214. -/
+def dlSchEncode (a : Bits) (p : SchParams) (tbsLbrm : Nat) : Option Bits :=
+  schEncode a { p with lbrm := some tbsLbrm }
+
 end FiveGLean.TS38212

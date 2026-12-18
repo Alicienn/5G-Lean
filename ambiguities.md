@@ -31,3 +31,25 @@ Rules:
 ## Entries
 
 None yet.
+
+### AMB-0100: SFN bit positions in the BCH payload
+
+- **TS / clause**: TS 38.212, clause 7.1.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: "if ā_i is an SFN bit" does not say which bits of the transport block carry the SFN.
+- **Interpretation chosen**: the BCCH-BCH message starts with the message type bit, then the six SFN most significant bits of the MIB (TS 38.331), so positions 1 to 6, plus the four appended least significant bits.
+- **Alternatives**: none considered.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pbchSfnPos`
+
+### AMB-0101: I_seg threshold for UCI polar segmentation
+
+- **TS / clause**: TS 38.212, clause 6.3.1.2.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: the second condition of `I_seg = 1` is an equation image lost by the converter; the formalization assumes `A ≥ 1013`. Sionna (which segments at the same threshold) was used to cross-check, but not a 3GPP source.
+- **Interpretation chosen**: `A ≥ 1013`.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.uciIseg`

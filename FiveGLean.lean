@@ -22,6 +22,7 @@ import FiveGLean.TS38212.Uci
 import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
+import FiveGLean.TS38212.Properties
 
 /-!
 # FiveGLean
