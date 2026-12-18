@@ -15,8 +15,9 @@ for the messages the machines send. The shape of the abstract values
   absent OPTIONAL field being `none`:
   * setup request item: `[PDUSessionID, NAS-PDU?, S-NSSAI, transfer, iE-Extensions?]`,
   * modify request item: `[PDUSessionID, NAS-PDU?, transfer, iE-Extensions?]`
-    (the S-NSSAI of the Modify Request item is an extension IE; its presence
-    is read as the presence of the extension container),
+    (the S-NSSAI of the Modify Request item is the extension IE `id-S-NSSAI` (148)
+    of the `iE-Extensions` container, a `.seqOf` of `.seq [some (.int id),
+    some (.enum crit), some value]`; other extension IEs are ignored),
   * every other item: `[PDUSessionID, transfer, iE-Extensions?]`;
 * `PDUSessionID` is `.int`, the transfer and the NAS-PDU are `.octets`;
 * a `Cause` is `.choice g (.enum v)` with `g` 0..4 for radioNetwork,
@@ -40,17 +41,31 @@ inductive ItemKind where
 structure Item where
   id : PsId
   nas : Option Octets := none
-  /-- S-NSSAI (setup request) or the extension container carrying it (modify request). -/
+  /-- S-NSSAI (setup request) or the S-NSSAI extension IE (modify request). -/
   snssai : Option Val := none
   transfer : Octets
   deriving Repr, Inhabited, BEq
+
+/-- `ProtocolIE-ID` of the S-NSSAI extension IE of the modify request item. -/
+def idSnssaiExt : Int := 148
+
+/-- The S-NSSAI among the extension IEs of an `iE-Extensions` container. -/
+def snssaiOfExt : Option Val → Option Val
+  | some (.seqOf es) => es.findSome? fun
+      | .seq [some (.int i), some _, some x] _ => if i == idSnssaiExt then some x else none
+      | _ => none
+  | _ => none
+
+/-- The `iE-Extensions` container carrying an S-NSSAI (criticality `reject`). -/
+def snssaiExtVal (s : Option Val) : Option Val :=
+  s.map fun x => .seqOf [.seq [some (.int idSnssaiExt), some (.enum 0), some x] []]
 
 /-- Value of an item. -/
 def Item.toVal (k : ItemKind) (i : Item) : Val :=
   let nas := i.nas.map Val.octets
   match k with
   | .setupReq => .seq [some (.int i.id), nas, some (i.snssai.getD .null), some (.octets i.transfer), none] []
-  | .modReq => .seq [some (.int i.id), nas, some (.octets i.transfer), i.snssai] []
+  | .modReq => .seq [some (.int i.id), nas, some (.octets i.transfer), snssaiExtVal i.snssai] []
   | .plain => .seq [some (.int i.id), some (.octets i.transfer), none] []
 
 def Item.ofVal (k : ItemKind) : Val → Option Item
@@ -59,7 +74,7 @@ def Item.ofVal (k : ItemKind) : Val → Option Item
     | .setupReq, [some (.int id), nas, some s, some (.octets t), _] =>
       some ⟨id.toNat, nas.bind fun | .octets o => some o | _ => none, some s, t⟩
     | .modReq, [some (.int id), nas, some (.octets t), ext] =>
-      some ⟨id.toNat, nas.bind (fun | .octets o => some o | _ => none), ext, t⟩
+      some ⟨id.toNat, nas.bind (fun | .octets o => some o | _ => none), snssaiOfExt ext, t⟩
     | .plain, [some (.int id), some (.octets t), _] => some ⟨id.toNat, none, none, t⟩
     | _, _ => none
   | _ => none

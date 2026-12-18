@@ -27,8 +27,8 @@ def encCause : Cause → List Nat
 def encB (b : Bearer) : List Nat := [b.tnl, b.flows.length] ++ b.flows
 def encF (l : List (Qfi × Cause)) : List Nat := [l.length] ++ l.flatMap fun p => p.1 :: encCause p.2
 def ieNum : RespIe → Nat
-  | .redundantDlQosFlowPerTnl => 1 | .integrityProtectionResult => 2
-  | .confidentialityProtectionResult => 3 | .uplinkTlContainer => 4
+  | .integrityProtectionResult p => if p then 2 else 14
+  | .confidentialityProtectionResult p => if p then 3 else 15 | .uplinkTlContainer => 4
   | .pduSetBasedHandlingIndicator => 5 | .globalRanNodeIdSecondary => 6
   | .currentQosParaSetIndex => 7 | .anPdbUplink => 8 | .tscFeedback => 9 | .ecnStatus => 10
   | .upFailureReportReleased => 11 | .upFailureReportMoved => 12 | .upFailureReportNewAddress => 13
@@ -36,14 +36,14 @@ def ieNum : RespIe → Nat
 def tSetup : Nat → Option SetupTransfer
   | 1 => some { ulTnl := 100, flows := [{ qfi := 1, gbr := false }] }
   | 2 => some { ulTnl := 200, flows := [{ qfi := 1, gbr := false }, { qfi := 2, gbr := false }],
-                ies := [.addUlTnl, .dlTlContainer] }
+                addUl := [250], ies := [.dlTlContainer] }
   | 3 => some { ulTnl := 300, aggMbr := false, flows := [{ qfi := 1, gbr := false }] }
   | 4 => some { ulTnl := 400, flows := [{ qfi := 1, gbr := true, gbrInfo := false },
                                          { qfi := 2, gbr := false }] }
   | 5 => some { ulTnl := 500, flows := [{ qfi := 1, gbr := false, imsVoice := true }] }
-  | 6 => some { ulTnl := 600, security := some ⟨.required, .notNeeded, false, false⟩,
+  | 6 => some { ulTnl := 600, security := some ⟨.required, .notNeeded, none, none⟩,
                 flows := [{ qfi := 1, gbr := false }] }
-  | 7 => some { ulTnl := 700, security := some ⟨.preferred, .preferred, false, false⟩,
+  | 7 => some { ulTnl := 700, security := some ⟨.preferred, .preferred, none, none⟩,
                 flows := [{ qfi := 1, gbr := false }] }
   | 8 => some { ulTnl := 800, flows := [{ qfi := 1, gbr := false, delayCritical := true,
                                            mdbvDyn := false }, { qfi := 2, gbr := false }] }
@@ -53,7 +53,7 @@ def tMod : Nat → Option ModTransfer
   | 1 => some { add := [{ qfi := 3, gbr := false }] }
   | 2 => some { add := [{ qfi := 1, gbr := false }, { qfi := 9, gbr := false }], release := [1] }
   | 3 => some { release := [2] }
-  | 4 => some { add := [{ qfi := 5, gbr := false }], ies := [.userPlaneFailureIndication] }
+  | 4 => some { add := [{ qfi := 5, gbr := false }], upFail := some { ul := 150, dl := 10 } }
   | 5 => some { add := [{ qfi := 6, gbr := true, gbrInfo := false }] }
   | _ => none
 
@@ -154,12 +154,12 @@ def r4 := runI (is := [amfSetup [itm 1 3], .deliverBA, .deliverAB])
 def r5 := runI (is := [amfSetup [itm 1 4], .deliverBA,
   setupDone 0 fun _ => .ok { bearers := [⟨11, [2]⟩], drb := [(2, 1)] }, .deliverAB])
 #guard (aOuts r5).filterMap (fun | .toSmf _ i t true => some (i, t) | _ => none)
-  == [(1, testCodec.encSetupRes ⟨[⟨11, [2]⟩], [(1, rn crnInvalidQosCombination)], []⟩)]
+  == [(1, testCodec.encSetupRes ⟨[⟨11, [2]⟩], [(1, rn crnInvalidQosCombination)], [], []⟩)]
 -- delay critical without MDBV: flow failed
 def r6 := runI (is := [amfSetup [itm 1 8], .deliverBA,
   setupDone 0 fun _ => .ok { bearers := [⟨11, [2]⟩], drb := [(2, 1)] }, .deliverAB])
 #guard (aOuts r6).filterMap (fun | .toSmf _ i t true => some (i, t) | _ => none)
-  == [(1, testCodec.encSetupRes ⟨[⟨11, [2]⟩], [(1, rn crnInvalidQosCombination)], []⟩)]
+  == [(1, testCodec.encSetupRes ⟨[⟨11, [2]⟩], [(1, rn crnInvalidQosCombination)], [], []⟩)]
 
 /-! ### Setup, unsuccessful operation -/
 
@@ -188,7 +188,7 @@ def r9 := runI ({ cfg with supportsImsVoice := false }) (is := [amfSetup [itm 1 
 -- preferred security: the results are reported
 def r10 := runI (is := [amfSetup [itm 1 7], .deliverBA, setupDone 0 allAns, .deliverAB])
 #guard (aOuts r10).filterMap (fun | .toSmf _ i t true => some (i, t) | _ => none)
-  == [(1, testCodec.encSetupRes ⟨[⟨1001, [1]⟩], [(2, rn crnRadioResourcesNotAvailable)] |>.take 0, [.integrityProtectionResult, .confidentialityProtectionResult]⟩)]
+  == [(1, testCodec.encSetupRes ⟨[⟨1001, [1]⟩], [(2, rn crnRadioResourcesNotAvailable)] |>.take 0, [.integrityProtectionResult true, .confidentialityProtectionResult true], []⟩)]
 
 -- additional DL bearer not offered by the request is dropped, its flows fail
 def r11 := runI (is := [amfSetup [itm 1 1], .deliverBA, .deliverAB] ++ [])
@@ -239,7 +239,7 @@ def r30 := runI (is := base ++ [amfMod [itm 1 1], .deliverBA,
   modDone 1 fun _ => .ok { accepted := [3], drb := [(3, 3)], bearers := [] }, .deliverAB])
 #guard (r30.1.a.sessions.find? (·.id == 1)).map (fun s => s.flows.map (·.qfi)) == some [1, 3]
 #guard (aOuts r30).filterMap (fun | .toSmf .pduSessionResourceModify i t true => some (i, t) | _ => none)
-  == [(1, testCodec.encModRes ⟨[], [3], [], []⟩)]
+  == [(1, testCodec.encModRes ⟨[], [3], [], [], []⟩)]
 
 -- unknown PDU session and duplicates fail
 def r31 := runI (is := base ++ [amfMod [itm 7 1, itm 1 1, itm 1 1], .deliverBA, .deliverAB])
@@ -253,7 +253,7 @@ def r32 := runI (is := base ++ [amfMod [itm 1 2], .deliverBA,
   modDone 1 fun _ => .ok { accepted := [9], drb := [(9, 4)] }, .deliverAB])
 #guard (r32.1.a.sessions.find? (·.id == 1)).map (fun s => s.flows.map (·.qfi)) == some [1, 9]
 #guard (aOuts r32).filterMap (fun | .toSmf .pduSessionResourceModify i t true => some (i, t) | _ => none)
-  == [(1, testCodec.encModRes ⟨[], [9], [(1, rn crnMultipleQosFlowIdInstances)], []⟩)]
+  == [(1, testCodec.encModRes ⟨[], [9], [(1, rn crnMultipleQosFlowIdInstances)], [], []⟩)]
 
 -- GBR flow without GBR information: failed, nothing else requested -> the session fails
 def r33 := runI (is := base ++ [amfMod [itm 1 5], .deliverBA,
@@ -274,10 +274,10 @@ def r35 := runI (is := base ++ [amfMod [itm 1 1], .deliverBA,
 
 -- user plane failure: reported with the matching IE; Notify is triggered
 def r36 := runI (is := base ++ [amfMod [itm 1 4], .deliverBA,
-  modDone 1 fun _ => .ok { accepted := [5], drb := [(5, 3)], upAct := some .release }, .deliverAB])
+  modDone 1 fun _ => .ok { accepted := [5], drb := [(5, 3)], upAct := .release }, .deliverAB])
 #guard (gOuts r36).any (fun | .triggerNotify 1 => true | _ => false)
 #guard (aOuts r36).filterMap (fun | .toSmf .pduSessionResourceModify i t true => some (i, t) | _ => none)
-  == [(1, testCodec.encModRes ⟨[], [5], [], [.upFailureReportReleased]⟩)]
+  == [(1, testCodec.encModRes ⟨[], [5], [], [.upFailureReportReleased], []⟩)]
 
 -- handover during modify
 def r37 := runI (is := base ++ [amfMod [itm 1 1], .deliverBA, NetInput.envA (GnbEnv.handover .ngIntraSystem), .deliverAB])
@@ -314,7 +314,9 @@ def r52 := runI (is := base ++ [ind, .deliverAB, NetInput.envB (AmfEnv.smfResult
 #guard r52.1.a.sessions.map (·.id) == [2]
 -- failed QoS flow: de-associate or keep the previous information
 def r53 := runI (is := base ++ [ind, .deliverAB, NetInput.envB (AmfEnv.smfResult fun _ => .ok [2]), .deliverBA])
-#guard (r53.1.a.sessions.find? (·.id == 1)).map (·.flows.length) == some 0
+-- the QoS flow stays in the UE context, only its DRB is de-associated (8.2.5.2-016)
+#guard (r53.1.a.sessions.find? (·.id == 1)).map (·.flows.map (·.drb)) == some [none]
+#guard (r53.1.a.sessions.find? (·.id == 1)).map (·.flows.length) == some 1
 def r54 := runI ({ cfg with onFlowFail := fun _ _ => .keep }) (is := base ++ [ind, .deliverAB,
   NetInput.envB (AmfEnv.smfResult fun _ => .ok [2]), .deliverBA])
 #guard (r54.1.a.sessions.find? (·.id == 1)).map (·.bearers) == some [⟨1001, [1]⟩]
@@ -340,5 +342,88 @@ def wrongIds : NgMsg := { (SetupReq.toMsg ⟨⟨6, 9⟩, none, none, [itm 1 1], 
 -- the UE AMBR is sent once
 def r60 := runI (cfg) ({ ueAmbr := some (.int 5) }) [amfSetup [itm 1 1], amfSetup [itm 2 1]]
 #guard r60.1.ba.map (fun m => m.has idUeAggregateMaximumBitRate) == [true, false]
+-- the AMF may send it again (it "should" be sent only if not sent previously)
+def r61 := runI (cfg) ({ ueAmbr := some (.int 5) })
+  [amfSetup [itm 1 1], NetInput.envB (AmfEnv.startSetup none none [itm 2 1] true)]
+#guard r61.1.ba.map (fun m => m.has idUeAggregateMaximumBitRate) == [true, true]
+-- the slice list does not depend on the UE AMBR having been sent
+def r62 := runI (cfg) ({ ueAmbr := some (.int 5), sliceAmbr := some (.seqOf []) })
+  [amfSetup [itm 1 1], amfSetup [itm 2 1]]
+#guard r62.1.ba.map (fun m => m.has idUeSliceMaximumBitRateList) == [true, true]
+
+/-! ### Review findings: content of the IEs (see `Waivers.md`) -/
+
+def flowC (q d : Nat) : FlowCtx :=
+  ⟨q, some d, ⟨8, false, true⟩, false, false, [], false⟩
+
+def sess0 : Sess :=
+  { id := 1, ulTnl := 100, pduType := .ipv4, aggMbr := true, security := none,
+    integrityOn := false, cipherOn := false, snssai := none,
+    flows := [flowC 1 1, flowC 2 2],
+    bearers := [⟨10, [1]⟩, ⟨20, [2]⟩], stored := [], ulOf := [(10, 100), (20, 200)] }
+
+def settled (t : ModTransfer) (o : ModOk) (g : GnbCfg := cfg) : Option (ModRes × Sess × Option UpAct) :=
+  match settleModify g sess0 none t [] (.ok o) with
+  | .success r s _ u => some (r, s, u)
+  | .failure _ => none
+
+def upT : ModTransfer := { upFail := some { ul := 150, dl := 10 } }
+-- 8.2.3.2-039: only the failed tunnel and its QoS flows are released
+#guard (settled upT {}).map (fun (_, s, u) => (s.bearers, s.flows.map (·.qfi), u))
+  == some ([⟨20, [2]⟩], [2], some .release)
+-- 8.2.3.2-038, -040: one of the actions is always performed; `move` needs another tunnel
+#guard (settled upT { upAct := .move }).map (·.2.2) == some (some .move)
+#guard (match settleModify cfg { sess0 with bearers := [⟨10, [1, 2]⟩] } none upT [] (.ok { upAct := .move }) with
+  | .success _ _ _ u => u == some .release | _ => false)
+#guard (settled upT { upAct := .newTunnel }).map (·.2.2) == some (some .release)
+-- a node that does not support the IE does nothing
+#guard (settled upT {} { cfg with supports := fun i => i != .userPlaneFailureIndication }).map
+  (fun (_, s, u) => (s.bearers.length, u)) == some (2, none)
+-- 8.2.3.2-041: new tunnel, UL TNL of the indication used for the uplink
+#guard (settled upT { upAct := .newTunnel, bearers := [⟨30, [1]⟩] }).map
+  (fun (_, s, u) => (s.bearers, s.ulOf, u)) == some ([⟨20, [2]⟩, ⟨30, [1]⟩], [(20, 200), (30, 150)], some .newTunnel)
+-- 8.2.3.2-029: the UL TNL is updated for the bearer identified by the DL TNL only
+#guard (settled { ulTnlMod := [(111, 20)] } {}).map (fun (_, s, _) => (s.ulOf, s.ulTnl))
+  == some ([(10, 100), (20, 111)], 100)
+#guard (settled { ulTnlMod := [(222, 10)] } {}).map (fun (_, s, _) => (s.ulOf, s.ulTnl))
+  == some ([(10, 222), (20, 200)], 222)
+-- 8.2.3.2-024: a flow with an UL TNL needs a DL TNL in the response
+def flowUl : ModTransfer := { add := [{ qfi := 1, gbr := false, ulTnl := some 300 }] }
+#guard (settled flowUl { accepted := [1] }).isNone
+#guard (settled flowUl { accepted := [1], bearers := [⟨40, [1]⟩] }).map
+  (fun (r, s, _) => (r.bearers, r.accepted, s.ulOf)) == some ([⟨40, [1]⟩], [1], [(20, 200), (40, 300)])
+-- 8.2.3.2-034, -036: redundant bearers with their UL TNL
+#guard (settled { add := [{ qfi := 1, gbr := false }], redUl := some 500 }
+    { accepted := [1], redBearers := [⟨50, [1]⟩, ⟨51, [1]⟩] }).map
+  (fun (r, s, _) => (r.redBearers, s.redUlOf)) == some ([⟨50, [1]⟩], [(50, 500)])
+-- 8.2.3.2-037: only the rates present are updated
+def secT (dl ul : Option Nat) : ModTransfer :=
+  { security := some ⟨.required, .required, dl, ul⟩ }
+#guard (settled (secT (some 1) none) {}).map (fun (_, s, _) => (s.maxIntDl, s.maxIntUl)) == some (some 1, none)
+#guard (match settleModify cfg { sess0 with maxIntDl := some 0, maxIntUl := some 0 } none
+    (secT none (some 1)) [] (.ok {}) with
+  | .success _ s _ _ => (s.maxIntDl, s.maxIntUl) == (some 0, some 1) | _ => false)
+-- 8.2.1.2-024: the reported result is the actual one
+def secS (c : GnbCfg) := match c.codec.decSetup [7] with
+  | some t => match settleSetup c 1 none t [] (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)] }) with
+    | .success r s _ => some (r.ies, s.integrityOn, s.cipherOn) | _ => none
+  | none => none
+#guard secS cfg == some ([.integrityProtectionResult true, .confidentialityProtectionResult true], true, true)
+#guard secS { cfg with canIntegrity := false } ==
+  some ([.integrityProtectionResult false, .confidentialityProtectionResult true], false, true)
+-- 8.2.1.2-013, -014: redundant bearer content
+def redT : SetupTransfer := { ulTnl := 100, redUl := some 400, flows := [{ qfi := 1, gbr := false }] }
+#guard (match settleSetup cfg 1 none redT []
+    (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)], redBearers := [⟨2, [1]⟩] }) with
+  | .success r s _ => (r.redBearers, s.redUlOf) == ([⟨2, [1]⟩], [(2, 400)]) | _ => false)
+#guard (match settleSetup cfg 1 none redT [] (.ok { bearers := [⟨1, [1]⟩], drb := [(1, 1)] }) with
+  | .failure _ => true | _ => false)
+-- 8.2.3.2-004: the S-NSSAI is the extension IE with `id-S-NSSAI`, other extensions are ignored
+def snssaiItem (ext : Option Val) : Val :=
+  .seq [some (.int 1), none, some (.octets [1]), ext] []
+#guard (Item.ofVal .modReq (snssaiItem (some (.seqOf [.seq [some (.int 99), some (.enum 1), some (.int 7)] []])))).bind (·.snssai) == none
+#guard (Item.ofVal .modReq (snssaiItem (some (.seqOf [.seq [some (.int 99), some (.enum 1), some (.int 7)] [],
+    .seq [some (.int 148), some (.enum 0), some (.int 5)] []])))).bind (·.snssai) == some (.int 5)
+#guard (Item.ofVal .modReq (Item.toVal .modReq ⟨1, none, some (.int 5), [1]⟩)).bind (·.snssai) == some (.int 5)
 
 end FiveGLean.TS38413.PduSession.Tests
