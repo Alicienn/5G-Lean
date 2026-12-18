@@ -70,8 +70,8 @@ theorem EiContent.toMsg_ids (c : EiContent) (a r : Nat) (m : NgMsg) (h : c.ids =
 /-! ## NG Setup precedes UE-associated procedures -/
 
 /-- No INITIAL UE MESSAGE before the NG Setup is done. -/
-theorem onInitialUe_requires_up (st : GnbState) (p : InitialUeParams) (h : st.phase ≠ .up) :
-    Gnb.onInitialUe st p = (st, [.inr (.refused .initialUEMessage)]) := by
+theorem onInitialUe_requires_up (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams) (h : st.phase ≠ .up) :
+    Gnb.onInitialUe cfg st p = (st, [.inr (.refused .initialUEMessage)]) := by
   simp [Gnb.onInitialUe, h, Gnb.eff]
 
 theorem onUplinkNas_requires_up (st : GnbState) (ran : Nat) (pdu uli : Val) (h : st.phase ≠ .up) :
@@ -95,7 +95,7 @@ the NG Setup. -/
 theorem gnb_ue_needs_ng_setup (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams)
     (h : st.phase ≠ .up) :
     peerMsgs ((gnb cfg).step st (.inr (.initialUe p))).2 = [] := by
-  simp [gnb, Gnb.machine, Gnb.onEnv, onInitialUe_requires_up st p h, peerMsgs, Gnb.eff]
+  simp [gnb, Gnb.machine, Gnb.onEnv, onInitialUe_requires_up cfg st p h, peerMsgs, Gnb.eff]
 
 theorem amf_ue_needs_ng_setup (cfg : AmfCfg) (st : AmfState) (d : DlNas) (h : st.phase ≠ .up) :
     peerMsgs ((amf cfg).step st (.inr (.downlinkNas d))).2 = [] := by

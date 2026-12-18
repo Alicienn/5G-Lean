@@ -596,8 +596,18 @@ def idConfiguredTACIndication : Nat := 272
 def idExtendedBackupAMFName : Nat := 442
 /-- `id-OnboardingSupport` (extension IE of `PLMNSupportItem`) -/
 def idOnboardingSupport : Nat := 325
+/-- `id-NPN-Support` (extension IE of `PLMNSupportItem` and `BroadcastPLMNItem`) -/
+def idNPNSupport : Nat := 258
+/-- `id-NPN-MobilityInformation` (extension IE of `MobilityRestrictionList`) -/
+def idNPNMobilityInformation : Nat := 261
+/-- `id-NR-CGI` (extension IE of `TargetRANNodeID-SON`) -/
+def idNRCGI : Nat := 45
+/-- `id-TNLAssociationTransportLayerAddressNGRAN` (extension IE of `AMF-TNLAssociationToRemoveItem`) -/
+def idTNLAssocAddrNgran : Nat := 168
 /-- `id-TAINSAGSupportList` (extension IE of `BroadcastPLMNItem`) -/
 def idTAINSAGSupportList : Nat := 353
+
+#guard [idNPNSupport, idNPNMobilityInformation, idNRCGI, idTNLAssocAddrNgran] == [258, 261, 45, 168]
 
 #guard [idConfiguredTACIndication, idExtendedBackupAMFName, idOnboardingSupport,
   idTAINSAGSupportList] == [272, 442, 325, 353]
