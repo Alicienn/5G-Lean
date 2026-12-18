@@ -245,7 +245,7 @@ inductive SlBsrFormat where
   | truncatedPrioritized
   deriving Repr, DecidableEq
 
-@[req "REQ-38321-5.22.1.6-008" "REQ-38321-5.22.1.6-009" "REQ-38321-5.22.1.6-010"
+@[req "REQ-38321-5.22.1.6-007" "REQ-38321-5.22.1.6-008" "REQ-38321-5.22.1.6-009" "REQ-38321-5.22.1.6-010"
   "REQ-38321-5.22.1.6-011" "REQ-38321-5.22.1.6-012"]
 def slBsrFormat (padding : Bool) (prioritizing notPrioritizedBsr : Bool) (availBits allBits prioBits : Nat) :
     SlBsrFormat :=

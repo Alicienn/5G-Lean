@@ -191,6 +191,15 @@ import FiveGLean.TS38321.Pdu
 import FiveGLean.TS38321.PduRar
 import FiveGLean.TS38321.PduSl
 import FiveGLean.TS38321.PduTests
+import FiveGLean.TS38321.SlCommon
+import FiveGLean.TS38321.SlLcp
+import FiveGLean.TS38321.SlGrant
+import FiveGLean.TS38321.SlHarq
+import FiveGLean.TS38321.SlReports
+import FiveGLean.TS38321.SlDrx
+import FiveGLean.TS38321.SlLbt
+import FiveGLean.TS38321.SlBwp
+import FiveGLean.TS38321.SlTests
 import FiveGLean.TS24501.MM.Timers
 import FiveGLean.TS24501.MM.State
 import FiveGLean.TS24501.MM.Aka

@@ -328,6 +328,7 @@ def slCgHarqId (currentSlot periodicity nProcs offset : Nat) : Nat :=
 
 /-- SL-PRS Process ID of a configured sidelink grant on a Dedicated SL-PRS resource
 pool: `[floor(CURRENT_slot / PeriodicitySL)] modulo nrOfSL-PRSProc`. -/
+@[req "REQ-38321-5.22.1.1-020"]
 def slCgPrsProcId (currentSlot periodicity nProcs : Nat) : Nat :=
   (currentSlot / periodicity) % nProcs
 
@@ -339,6 +340,7 @@ theorem slCgHarqId_lt (c p n o : Nat) (h : 0 < n) : slCgHarqId c p n o < n + o :
 /-- First PSSCH / PSCCH opportunity of an activated configured grant within its
 period: the process id is set, the duration is an initial transmission, and the HARQ
 buffer of the Sidelink process is flushed. -/
+@[req "REQ-38321-5.22.1.1-021"]
 def slCgFirstOpportunity (activated firstInPeriod : Bool) : Bool := activated && firstInPeriod
 
 /-! ## TX resource (re-)selection check (5.22.1.2) -/
@@ -489,7 +491,7 @@ structure SlPoolNeed where
 /-- The pools among which the MAC entity may select (single carrier, NR sidelink
 communication and discovery), without the pools in which all RB sets had a Sidelink
 consistent LBT failure. -/
-@[req "REQ-38321-5.22.1.1-013"]
+@[req "REQ-38321-5.22.1.1-013" "REQ-38321-5.22.1.11-011" "REQ-38321-5.22.1.11-012"]
 def slPoolCandidates (need : SlPoolNeed) (pools : List SlPool) : List SlPool :=
   let notDedicated := pools.filter fun (p : SlPool) => p.kind != SlPoolKind.dedicatedPrs
   let plain := pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal

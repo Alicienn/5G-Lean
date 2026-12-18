@@ -200,7 +200,7 @@ inductive SlTxOut where
   | retx (proc : Nat)
   /-- Flush the HARQ buffer of the process. -/
   | flush (proc : Nat)
-  deriving Repr
+  deriving Repr, DecidableEq
 
 /-- State of the transmitting HARQ entity of a carrier: its processes (at most 16; 4 for
 mode 2 with multiple MAC PDUs) and the NDI table. -/
@@ -230,7 +230,8 @@ structure SlTxChoices where
 
 /-- Handling of one sidelink grant by the Sidelink HARQ entity. -/
 @[req "REQ-38321-5.22.1.3.1-002" "REQ-38321-5.22.1.3.1-003" "REQ-38321-5.22.1.3.1-004"
-  "REQ-38321-5.22.1.3.1-005" "REQ-38321-5.22.1.3.1-007" "REQ-38321-5.22.1.3.1-008"]
+  "REQ-38321-5.22.1.3.1-005" "REQ-38321-5.22.1.3.1-007" "REQ-38321-5.22.1.3.1-008"
+  "REQ-38321-5.22.1.3.1-009"]
 def slTxGrant (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices) : SlTxEntity × SlTxOut :=
   if g.initialTx || g.cgNoPdu || g.prevNoPdu then
     if g.initialNotActive then (e, .ignored)
@@ -484,7 +485,7 @@ Destination Layer-2 ID, the Source ID is the 12 LSB or the full Source Layer-2 I
 `sl-SRC-ID-LenDedicatedSL-PRS-RP`, the cast type and the priority come from the upper layers. -/
 @[req "REQ-38321-5.22.1.3.4-001" "REQ-38321-5.22.1.3.4-002" "REQ-38321-5.22.1.3.4-003"
   "REQ-38321-5.22.1.3.4-004" "REQ-38321-5.22.1.3.4-005" "REQ-38321-5.22.1.3.4-006"
-  "REQ-38321-5.22.1.3.4-007" "REQ-38321-5.22.1.3.4-008"]
+  "REQ-38321-5.22.1.3.4-007" "REQ-38321-5.22.1.3.4-008" "REQ-38321-5.22.1.1-022"]
 def slPrsTxInfo (len : SlPrsSrcIdLen) (srcL2 dstL2 : Nat) (cast : SlCast) (prio rid : Nat) :
     SlPrsTxInfo :=
   { dstId := dstL2,
@@ -497,6 +498,42 @@ SCI and SL-PRS are generated and the counter is decremented, if available. -/
   "REQ-38321-5.22.1.3.5-004"]
 def slPrsTx (c : SlCounter) : List SlPhyOut × SlCounter :=
   ([.transmitSci, .generateTransmission], slDecrement c)
+
+/-! ## SCI reception (5.22.2.1) -/
+
+inductive SlSciAction where
+  /-- Determine the set of PSSCH durations of the 2nd stage SCI and the TB from the received part
+  of the SCI. -/
+  | determinePsschDurations
+  /-- Store the SCI as a valid SCI (with the HARQ and QoS information). -/
+  | storeValidSci
+  /-- Determine the SL-PRS transmission occasion of an SCI received on the Dedicated SL-PRS pool. -/
+  | determinePrsOccasion
+  | storeValidPrsSci
+  deriving Repr, DecidableEq
+
+/-- Handling of a PSCCH duration in which the MAC entity monitors PSCCH: a 1st stage SCI starts the
+determination of the PSSCH durations, and the SCI is stored as valid once the 2nd stage SCI is
+received on the PSSCH; an SCI received on the Dedicated SL-PRS resource pool is stored with its
+SL-PRS occasion. -/
+@[req "REQ-38321-5.22.2.1-001" "REQ-38321-5.22.2.1-002" "REQ-38321-5.22.2.1-003"
+  "REQ-38321-5.22.2.1-004" "REQ-38321-5.22.2.1-005"]
+def slSciReception (firstStage secondStageRx dedicatedPrsSci : Bool) : List SlSciAction :=
+  if firstStage then
+    .determinePsschDurations :: (if secondStageRx then [.storeValidSci] else [])
+  else if dedicatedPrsSci then [.determinePrsOccasion, .storeValidPrsSci]
+  else []
+
+/-- For each PSSCH duration with a valid SCI, the SCI and the sidelink transmission information are
+delivered to the Sidelink HARQ entity; for each SL-PRS occasion with a valid SCI the SL-PRS reception is
+performed (shared pool: 5.22.2.2.2, dedicated pool: 5.22.2.4). -/
+@[req "REQ-38321-5.22.2.1-006" "REQ-38321-5.22.2.1-007"]
+def slSciDeliver (validSci : Bool) : Bool := validSci
+
+/-- A stored valid SCI needs the 2nd stage SCI: without it nothing is stored. -/
+theorem slSciReception_needs_second_stage (d : Bool) :
+    SlSciAction.storeValidSci ∉ slSciReception true false d := by
+  simp [slSciReception]
 
 /-! ## Reception (5.22.2.2.1) -/
 

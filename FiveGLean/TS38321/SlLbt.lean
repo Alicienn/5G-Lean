@@ -20,10 +20,10 @@ and 5.22.1.2 avoids pools in which every RB set has a triggered, uncancelled fai
 The machine handles up to 8 RB sets (`Fin 8`); RB sets beyond the configured number `nRb` are
 ignored. Timers count ms.
 
-Theorems: `slLbt_counter_bound` (an RB set's counter stays below the maximum, as it is reset when it
-reaches it only through the trigger: after a trigger the counter is at the maximum), `slLbt_trigger_iff`
-(a failure is triggered exactly when the counter reaches the maximum), `slLbt_detect_expiry_resets`,
-`slLbt_reconfig_resets`.
+Theorems: `slLbt_trigger_iff` (a failure is triggered exactly when the counter reaches the maximum),
+`slLbt_detection_started`, `slLbt_detect_expiry_resets`, `slLbt_reconfig_resets`,
+`slLbt_reconfigRecovery_cancels`, `slLbt_recovery_expiry_cancels`, `slLbt_pdu_cancels` and
+`slLbt_rlf_needs_all` (the unicast RLF indication needs a triggered failure in every RB set).
 -/
 
 namespace FiveGLean.TS38321

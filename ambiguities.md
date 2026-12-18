@@ -2349,3 +2349,81 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Reg.fail`, `FiveGLean.TS24501.MM.Reg.restartAllowed`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-9801: scope of "SBj > 0, in case there is any logical channel having SBj > 0" in the sidelink destination selection
+
+- **TS / clause**: TS 38.321, clause 5.22.1.4.1.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The condition `SBj > 0, in case there is any logical channel having SBj > 0` does not say over which set of logical channels "any" ranges: the channels of the candidate destination, of all destinations, or of the whole MAC entity.
+- **Interpretation chosen**: "Any" ranges over the logical channels of all destinations that satisfy the other conditions of the list (data available, mapping restrictions, HARQ feedback, carrier), so that one destination with `SBj > 0` channels excludes the `SBj <= 0` channels of every destination.
+- **Alternatives**: The set is limited to one destination (each destination applies the filter to its own channels); or it ranges over all channels without the other conditions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slAnyPositive`, `FiveGLean.TS38321.slEligible`, `FiveGLean.TS38321.slBestDests`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9802: ties between logical channels in the HARQ feedback mode of a sidelink MAC PDU
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.4.1.2 and 5.22.1.4.1.3
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: The `sl-HARQ-FeedbackEnabled` value of the MAC PDU is that of "the highest priority logical channel satisfying the above conditions". When several logical channels share the highest priority with different values, none is designated. The "equal priority should be served equally" rule of the allocation is a `should` without a defined granularity (see AMB-9702).
+- **Interpretation chosen**: The first channel in list order among those of the highest priority decides the HARQ feedback mode; ties in the allocation are served in list order as for the uplink LCP.
+- **Alternatives**: The UE chooses among the tied channels; or the mode with more data wins.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slHighest`, `FiveGLean.TS38321.slSelectChannels`, `FiveGLean.TS38321.slAllocate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9803: trigger list of the SL-BSR with a final "else" branch that repeats the mode 1 condition
+
+- **TS / clause**: TS 38.321, clause 5.22.1.6
+- **Version**: 19.5.0
+- **Kind**: spec error
+- **Issue**: The events that trigger an SL-BSR are listed under "if the MAC entity has been configured with Sidelink resource allocation mode 1", and the final "else" branch (not mode 1) states "Sidelink resource allocation mode 1 is configured by RRC and SL data is available for transmission in the RLC or PDCP entity", which contradicts the `else`.
+- **Interpretation chosen**: Only the mode 1 events trigger an SL-BSR (the else branch is read as part of mode 1 as well); in mode 2 RRC cancels all triggered SL-BSRs and stops the timers, as the clause states at its end. The padding and expiry triggers are inputs of `SlBsrMachine` (`paddingFits`, timer expiry).
+- **Alternatives**: In mode 2 the Regular SL-BSR is triggered when SL data becomes available (as the final branch suggests with "not mode 1").
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slBsrHandle`, `FiveGLean.TS38321.SlBsrMachine`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9804: keeping the selected sidelink grant at counter zero
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.1 and 5.22.1.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: When `SL_RESOURCE_RESELECTION_COUNTER` is 0 and the value drawn in `[0, 1]` when it was 1 is less than or equal to `sl-ProbResourceKeep`, the clause says to clear the selected sidelink grant, draw a new counter, and reuse the previously selected sidelink grant. The sequence clears and reuses the same grant. The probability `sl-ProbResourceKeep` is an enumerated value of RRC and the draw has no stated granularity.
+- **Interpretation chosen**: Keep means the grant is retained and a new counter is drawn; the check of 5.22.1.2 triggers the reselection exactly when the draw is above the probability (`slKeepGrant_not`). The draw and the probability are percentages in `[0, 100]`.
+- **Alternatives**: The "clear" refers to clearing the resources of the previous reservation period of the grant, which are then reused.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slKeepGrant`, `FiveGLean.TS38321.slDrawCounter`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9805: minimum time gap between selected resources
+
+- **TS / clause**: TS 38.321, clauses 5.22.1.1 and 5.22.1.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The selected resources must keep "the minimum time gap between any two selected resources" when PSFCH is configured; the gap is defined from the end of the last PSSCH symbol of the first resource, which depends on the resources and on UE implementation (the time required for PSFCH processing and retransmission preparation).
+- **Interpretation chosen**: The gap is a parameter in slots and has to hold between consecutive selected resources in time order (`slGapOk`); the resources are checked by `slSelectionValid`, which the oracle that selects the resources has to satisfy.
+- **Alternatives**: The gap applies only between a resource and the retransmission resources it can announce through a prior SCI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slGapOk`, `FiveGLean.TS38321.slSelectionValid`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9806: SL DRX cycle and timer selection for groupcast and broadcast
+
+- **TS / clause**: TS 38.321, clause 5.28.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: The selection of the cycle (shortest), on-duration timer (longest) and inactivity timer (longest) distinguishes a "single" value from "multiple" values, with the default included only when a QoS profile of the destination cannot be mapped; the sentences do not say what applies when the default is the only candidate and every QoS profile maps, or when the list is empty.
+- **Interpretation chosen**: The candidates are the mapped values plus the default if at least one QoS profile cannot be mapped; the single and the multiple cases are both "the shortest" or "the longest" of the candidates (equal for a single value); with no candidate nothing is selected (`none`).
+- **Alternatives**: The default is always a candidate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slSelectCycle`, `FiveGLean.TS38321.slSelectTimer`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
