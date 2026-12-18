@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38212.UciMux
+import FiveGLean.TS38212.UciPusch
 
 /-!
 # TS 38.212 clause 6.3.1: tests of the UCI multiplexing
@@ -41,5 +42,13 @@ namespace FiveGLean.TS38212
 #guard eUciPart1 1000 2 1 2 20 20 == 62
 #guard eUciPart2 1000 2 1 2 20 20 == 938
 #guard eUciPart1 50 2 1 2 20 20 == 50
+
+-- Q'_ACK: O = 2 bits + L = 0, beta = 5/2, 12 symbols of 288 REs with DMRS on symbols 2 and 3,
+-- sum K = 3000, alpha = 1: min(ceil(2 * 2.5 * 2880 / 3000), ceil(1 * 2304)) = 5.
+#guard
+  let m : List Nat := [288, 288, 0, 0, 288, 288, 288, 288, 288, 288, 288, 288]
+  qAck 2 5 2 1 1 4 m 3000 == 5
+-- The alpha bound can bind: tiny shared bandwidth.
+#guard qAck 100 20 1 1 2 0 [4, 4] 10 == 4
 
 end FiveGLean.TS38212
