@@ -170,15 +170,18 @@ receiver estimates the NAS COUNT from the received sequence number
 a NAS COUNT value at most once, then updates its stored NAS COUNT and
 deciphers octets 8 to n if the header type says the message is ciphered. With
 5G-IA0, a message whose header indicates integrity protection is regarded as
-integrity protected: no verification and no replay check. -/
-@[req "REQ-24501-4.4.3.3-002" "REQ-24501-4.4.3.3-005" "REQ-24501-4.4.3.4-002"
+integrity protected: no verification and no replay check; when the overflow
+counter cannot be increased any more, the NAS COUNT wraps around to an overflow
+of zero. -/
+@[req "REQ-24501-4.4.3.5-005" "REQ-24501-4.4.3.5-006" "REQ-24501-4.4.3.3-002" "REQ-24501-4.4.3.3-005" "REQ-24501-4.4.3.4-002"
   "REQ-24501-4.4.4.1-002" "REQ-24501-4.4.3.2-002"]
 def check (ctx : SecCtx) (bearer : Fin 32) (dir : Direction) (guaranteed : Bool)
     (choice : Estimate) (s : Sealed) : CheckResult :=
   match ctx.algs with
   | none => .fail
   | some algs =>
-    match ctx.rx.estimate guaranteed choice s.sqn with
+    match (ctx.rx.estimate guaranteed choice s.sqn).orElse
+        (fun _ => if algs.integrity = 0 then some ⟨0, s.sqn⟩ else none) with
     | none => .fail
     | some e =>
       match verifyRx A algs ctx e bearer dir s with
@@ -188,11 +191,12 @@ def check (ctx : SecCtx) (bearer : Fin 32) (dir : Direction) (guaranteed : Bool)
           { ctx with rx := rx }
 where
   /-- The integrity verification and replay check, and the updated receiving
-  counter. With 5G-IA0 neither applies. -/
+  counter. With 5G-IA0 neither applies, and the stored value becomes the
+  estimated one, so that the NAS COUNT can wrap around. -/
   verifyRx (A : Algorithms) (algs : Algs) (ctx : SecCtx) (e : NasCount) (bearer : Fin 32)
       (dir : Direction) (s : Sealed) : Option Rx :=
     if algs.integrity = 0 then
-      some ⟨some (match ctx.rx.largest with | none => e | some l => l.max e), ctx.rx.accepted⟩
+      some ⟨some e, ctx.rx.accepted⟩
     else if computeMac A algs ctx.kamf e bearer dir s.sqn s.body ≠ s.mac then none
     else ctx.rx.accept e
 
@@ -230,7 +234,7 @@ theorem check_protect {tx rx tx' : SecCtx} {bearer : Fin 32} {dir : Direction} {
       subst hc
       unfold check
       rw [← halgs, ha]
-      simp only [hest, check.verifyRx]
+      simp only [hest, Option.orElse, check.verifyRx]
       rw [← hkamf]
       subst hu
       by_cases hz : algs.integrity = 0
@@ -250,10 +254,10 @@ theorem check_replay {ctx ctx' : SecCtx} {b : Fin 32} {d : Direction} {g : Bool}
   rw [ha] at h
   simp only at h
   cases hest : ctx.rx.estimate g ch s.sqn with
-  | none => rw [hest] at h; cases h
+  | none => rw [hest] at h; simp [Option.orElse, hnull] at h
   | some e =>
     rw [hest] at h
-    simp only at h
+    simp only [Option.orElse] at h
     cases hv : check.verifyRx A algs ctx e b d s with
     | none => rw [hv] at h; cases h
     | some rx =>
@@ -266,6 +270,6 @@ theorem check_replay {ctx ctx' : SecCtx} {b : Fin 32} {d : Direction} {g : Bool}
       · obtain ⟨-, hrx⟩ := Rx.accept_fresh hv
         have hacc : rx.accept e = none := by simp [Rx.accept, hrx]
         unfold check
-        simp only [ha, h', check.verifyRx, hnull, ↓reduceIte, hacc, ite_self]
+        simp only [h', Option.orElse, check.verifyRx, hnull, ↓reduceIte, hacc, ite_self]
 
 end FiveGLean.TS24501.Security

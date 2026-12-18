@@ -27,6 +27,11 @@ activation except those 4.4.4.x allows"):
   processed message passed the integrity check and was ciphered.
 * `amfReceive_unchecked`, `amfReceive_plain`, `amfReceive_established`: the same
   for the AMF with the lists of clause 4.4.4.3.
+* `send_established`: once the secure exchange is established, every message
+  sent with the current context (other than the SECURITY MODE COMMAND, which the
+  procedure of clause 5.4.2 builds itself) is integrity protected and ciphered.
+* `send_release_uplink`: when the UE releases the connection instead of letting
+  the NAS COUNT wrap around, it deletes the ngKSI first.
 -/
 
 namespace FiveGLean.TS24501.Security
@@ -171,7 +176,8 @@ structure as `ueReceive`, with the lists of clause 4.4.4.3; a message that
 fails the check before the secure exchange is established is processed (with
 `checked = false`) if it is in the second list of clause 4.4.4.3. The secure
 exchange is established by the AMF itself (security mode control, or reply
-protected with the current context, clause 4.4.2.5), not by receiving. -/
+protected with the current context, clause 4.4.2.5), not by receiving. See
+AMB-0115. -/
 @[req "REQ-24501-4.4.4.3-001" "REQ-24501-4.4.4.3-009" "REQ-24501-4.4.4.3-033"
   "REQ-24501-4.4.4.3-034" "REQ-24501-4.4.4.3-035" "REQ-24501-4.4.5-009"
   "REQ-24501-4.4.4.1-002"]
@@ -293,5 +299,76 @@ theorem amfReceive_established (he : r.established = true)
       · split at h
         · cases h
         · simp_all
+
+/-! ## Sending (clauses 4.4.3.5 and 4.4.5) -/
+
+/-- The security header type of an outbound message. Once the secure exchange of
+NAS messages is established, every message is integrity protected and ciphered,
+whatever the ciphering algorithm (5G-EA0 included), unless the procedure that
+sends it explicitly defines otherwise (`exempt`, for instance the SECURITY MODE
+COMMAND); before, or for an exempt message, the procedure decides
+(`requested`). The SECURITY MODE COMMAND, SECURITY MODE COMPLETE and SECURITY
+MODE REJECT messages are built by the procedure of clause 5.4.2. -/
+@[req "REQ-24501-4.4.5-002" "REQ-24501-4.4.5-004" "REQ-24501-4.4.5-005"
+  "REQ-24501-4.4.5-007" "REQ-24501-5.4.2.3-027" "REQ-24501-5.4.2.4-002"]
+def outboundSht (established : Bool) (requested : Sht) (exempt : Bool := false) : Sht :=
+  if established && !exempt then .integrityCiphered else requested
+
+/-- Result of sending a message with the current context. -/
+inductive SendOutcome where
+  /-- No current context: the message is sent without protection. -/
+  | plain (m : Bytes)
+  /-- The protected message and the store with its sending NAS COUNT increased. -/
+  | sent (s : Sealed) (st : Store)
+  /-- The NAS COUNT would wrap around with a non-null integrity algorithm: the
+  NAS signalling connection is released. -/
+  | release (st : Store)
+  deriving Repr
+
+/-- Send a message with the current context of the store. On a release instead
+of a NAS COUNT wrap-around, the UE (uplink direction) deletes the ngKSI of the
+current context before its next uplink message, so that the next initial NAS
+message triggers a new primary authentication. -/
+@[req "REQ-24501-4.4.3.5-003" "REQ-24501-4.4.3.5-004"]
+def send (A : Algorithms) (st : Store) (bearer : Fin 32) (dir : Direction)
+    (established : Bool) (requested : Sht) (m : Bytes) (exempt : Bool := false) : SendOutcome :=
+  match st.current with
+  | none => .plain m
+  | some c =>
+    match protect A c bearer dir (outboundSht established requested exempt) m with
+    | .ok s c' => .sent s { st with current := some c' }
+    | .release => .release (if dir = .uplink then st.deleteKsi else st)
+
+theorem protect_sht {c c' : SecCtx} {bearer : Fin 32} {dir : Direction} {sht : Sht}
+    {s : Sealed} (h : protect A c bearer dir sht m = .ok s c') : s.sht = sht := by
+  unfold protect at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · cases h; rfl
+
+theorem send_established {established : Bool} {st st' : Store} {bearer : Fin 32} {dir : Direction} {req : Sht}
+    {s : Sealed} (he : established = true)
+    (h : send A st bearer dir established req m = .sent s st') :
+    s.sht = .integrityCiphered ∧ s.sht.ciphered = true := by
+  unfold send at h
+  split at h
+  · cases h
+  · split at h
+    · rename_i hp
+      cases h
+      have := protect_sht hp
+      simp [this, outboundSht, he, Sht.ciphered]
+    · cases h
+
+theorem send_release_uplink {st st' : Store} {bearer : Fin 32} {req : Sht} {e : Bool}
+    (h : send A st bearer .uplink e req m = .release st') : st'.current = none := by
+  unfold send at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · cases h; rfl
 
 end FiveGLean.TS24501.Security

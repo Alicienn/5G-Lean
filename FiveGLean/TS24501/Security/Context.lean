@@ -231,6 +231,12 @@ clause 4.4.3.5). -/
 @[req "REQ-24501-4.4.2.1.1-003" "REQ-24501-4.4.2.1.1-004" "REQ-24501-4.4.3.5-004"]
 def deleteKsi (s : Store) : Store := { s with current := none }
 
+/-- The UE is deregistered from emergency services (for instance before
+registering for normal service): the current context, which was not written to
+the USIM or the non-volatile memory, is deleted (clause 4.4.2.1.1 rule c). -/
+@[req "REQ-24501-4.4.2.1.1-014"]
+def deregisteredFromEmergency (s : Store) : Store := { s with current := none }
+
 /-! ### Well-formedness is preserved -/
 
 theorem afterAuthentication_wf {s : Store} (h : s.WF) (v : Fin 7) (k : Bytes) :
@@ -326,6 +332,10 @@ theorem deleteMapped_wf {s : Store} (h : s.WF) : s.deleteMapped.WF := by
 
 theorem deleteKsi_wf {s : Store} (h : s.WF) : s.deleteKsi.WF :=
   ⟨by simp [deleteKsi], h.2⟩
+
+theorem deregisteredFromEmergency_wf {s : Store} (h : s.WF) :
+    s.deregisteredFromEmergency.WF :=
+  ⟨by simp [deregisteredFromEmergency], h.2⟩
 
 end Store
 

@@ -80,8 +80,7 @@ def isNullLocal (c : Command) : Bool := c.ksi.value.val == 0 && c.algs == Algs.n
 set, and whether the NAS COUNTs restart from zero: for a partial native context
 created by a primary authentication, for a new mapped context (one that is not
 the current context), and for a locally generated K_AMF. -/
-@[req "REQ-24501-5.4.2.2-001" "REQ-24501-5.4.2.2-002" "REQ-24501-5.4.2.3-008"
-  "REQ-24501-5.4.2.3-009" "REQ-24501-5.4.2.3-010"]
+@[req "REQ-24501-5.4.2.2-002" "REQ-24501-5.4.2.3-008" "REQ-24501-5.4.2.3-009"]
 def candidate (st : Store) (c : Command) (localKamf : Bytes) :
     Option (Option Store.SmcTarget × SecCtx × Bool) :=
   if isNullLocal c then some (none, ⟨c.ksi, localKamf, none, Tx.fresh, Rx.fresh, none⟩, true)
