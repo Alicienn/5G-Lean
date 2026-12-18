@@ -452,6 +452,18 @@ def run_one(tsnodot: str) -> str:
     return f"{ts}: {len(ir['modules'])} modules, {ntypes} types, {nvals} values -> {out.relative_to(ROOT)}"
 
 
+# ASN.1 of newly scoped specifications that the pipeline cannot compile yet. They
+# are skipped in the default run (not when named with --ts) and listed here so that
+# nothing is dropped silently; each one is a follow-up for the ASN.1 chain.
+KNOWN_UNSUPPORTED = {
+    "28550": "pycrate cannot resolve the textual definition of component frameContent in PDSU",
+    "37355": "UTCTime is not supported by the JSON IR (asn1_export.py) and the Lean generator",
+    "37473": "pycrate: value id-MeasGapSharingConfig is undefined in the W1AP modules",
+    "38355": "UTCTime is not supported by the JSON IR (asn1_export.py) and the Lean generator",
+    "38455": "pycrate text parser fails on a line with two '::=' in the NRPPa modules",
+}
+
+
 def _child(tsnodot: str) -> str:
     # one interpreter per TS: pycrate keeps global compiler state
     r = subprocess.run(
@@ -478,6 +490,10 @@ def main(argv=None) -> int:
         tss = [t.replace(".", "") for t in args.ts]
     else:
         tss = sorted(p.stem for p in ASN1_DIR.glob("*.asn"))
+        for t in tss:
+            if t in KNOWN_UNSUPPORTED:
+                print(f"NOTE: {t} skipped (known limit): {KNOWN_UNSUPPORTED[t]}", file=sys.stderr)
+        tss = [t for t in tss if t not in KNOWN_UNSUPPORTED]
     if not tss:
         print("no ASN.1 modules found in asn1/ (run convert_specs.py first)", file=sys.stderr)
         return 1
