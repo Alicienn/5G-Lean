@@ -118,6 +118,13 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## TS 24.501 clause 8 and 9 (J4-a)
+
+- Conditional presence ("shall be included if ...") rules of clauses 8.2.x.y are not part of the
+  message descriptions: every non-mandatory IE is modelled with presence O and the conditions are
+  left to the procedure formalization (5GMM procedures, J4-b), which knows the state they depend on.
+- Security header type values 5 to 15 are reserved (table 9.3.1); the decoder reads such a header
+  as plain 5GMM and does not reject it (`Msg.isSecuredSht`).
 ### AMB-0006: TS 38.473 ASN.1 runs two constant assignments together
 
 - **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)

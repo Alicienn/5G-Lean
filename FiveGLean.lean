@@ -33,6 +33,12 @@ import FiveGLean.Core.Examples.ReqResp
 import FiveGLean.Core.Examples.TwoTimers
 import FiveGLean.ASN1.PERPrims
 import FiveGLean.ASN1.PERProofs
+import FiveGLean.TS24501.Msg.Spec
+import FiveGLean.TS24501.Msg.Tables
+import FiveGLean.TS24501.Msg.Dispatch
+import FiveGLean.TS24501.IE.Basic
+import FiveGLean.TS24501.Msg.Typed
+import FiveGLean.TS24501.Tests
 import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
