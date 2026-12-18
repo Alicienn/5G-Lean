@@ -118,6 +118,9 @@ import FiveGLean.TS24501.Security.Accept
 import FiveGLean.TS24501.Security.Smc
 import FiveGLean.TS24501.Security.SmcProofs
 import FiveGLean.TS24501.Security.Tests
+import FiveGLean.TS38321.RandomAccess
+import FiveGLean.TS38321.RaProcedure
+
 /-!
 # FiveGLean
 
