@@ -1,0 +1,10 @@
+name = "FiveGLean"
+version = "0.1.0"
+defaultTargets = ["fiveglean"]
+
+[[lean_lib]]
+name = "FiveGLean"
+
+[[lean_exe]]
+name = "fiveglean"
+root = "Main"
