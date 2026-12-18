@@ -33,6 +33,20 @@ namespace FiveGLean.TS38321
 
 open FiveGLean.Core FiveGLean.Spec
 
+/-! ## 5.35.2: the evaluation uses the layer 1 filtered result -/
+
+/-- A measurement result of an RS: the raw sample and the result after layer 1 filtering. -/
+structure L1Sample where
+  raw : Int
+  filtered : Int
+  deriving Repr, DecidableEq
+
+/-- The result used for the evaluation of the reporting criteria, the measurement reporting and
+the execution condition is the one after layer 1 filtering. Every event condition below reads its
+measurement through this function, never the raw sample. -/
+@[req "REQ-38321-5.35.2-001" "REQ-38321-5.35.2-002"]
+def L1Sample.used (s : L1Sample) : Int := s.filtered
+
 /-! ## 5.35.3.2 to 5.35.3.5: the events -/
 
 /-- Parameters of an event of the `LTM-CSI-ReportConfig`. -/
@@ -53,58 +67,80 @@ structure LtmEventParams where
 
 /-- Event LTM2 (serving beam becomes worse than a threshold): condition LTM2-1, `Ms + Hys < Thresh`. -/
 @[req "REQ-38321-5.35.3.2-001" "REQ-38321-5.35.3.2-002"]
-def ltm2Enter (p : LtmEventParams) (ms : Int) : Bool := decide (ms + p.hys < p.thresh1)
+def ltm2Enter (p : LtmEventParams) (ms : L1Sample) : Bool := decide (ms.used + p.hys < p.thresh1)
 
 /-- Condition LTM2-2, `Ms - Hys > Thresh`. -/
 @[req "REQ-38321-5.35.3.2-003"]
-def ltm2Leave (p : LtmEventParams) (ms : Int) : Bool := decide (ms - p.hys > p.thresh1)
+def ltm2Leave (p : LtmEventParams) (ms : L1Sample) : Bool := decide (ms.used - p.hys > p.thresh1)
 
 /-- Event LTM3 (candidate beam becomes offset better than the serving beam): condition LTM3-1,
 `Mn + Obn - Hys > Ms + Obs + Off`. -/
 @[req "REQ-38321-5.35.3.3-001" "REQ-38321-5.35.3.3-002"]
-def ltm3Enter (p : LtmEventParams) (mn ms : Int) : Bool :=
-  decide (mn + p.obn - p.hys > ms + p.obs + p.off)
+def ltm3Enter (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
+  decide (mn.used + p.obn - p.hys > ms.used + p.obs + p.off)
 
 /-- Condition LTM3-2, `Mn + Obn + Hys < Ms + Obs + Off`. -/
 @[req "REQ-38321-5.35.3.3-003"]
-def ltm3Leave (p : LtmEventParams) (mn ms : Int) : Bool :=
-  decide (mn + p.obn + p.hys < ms + p.obs + p.off)
+def ltm3Leave (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
+  decide (mn.used + p.obn + p.hys < ms.used + p.obs + p.off)
 
 /-- Event LTM4 (candidate beam becomes better than a threshold): condition LTM4-1,
 `Mn + Obn - Hys > Thresh`. -/
 @[req "REQ-38321-5.35.3.4-001" "REQ-38321-5.35.3.4-002"]
-def ltm4Enter (p : LtmEventParams) (mn : Int) : Bool := decide (mn + p.obn - p.hys > p.thresh1)
+def ltm4Enter (p : LtmEventParams) (mn : L1Sample) : Bool := decide (mn.used + p.obn - p.hys > p.thresh1)
 
 /-- Condition LTM4-2, `Mn + Obn + Hys < Thresh`. -/
 @[req "REQ-38321-5.35.3.4-003"]
-def ltm4Leave (p : LtmEventParams) (mn : Int) : Bool := decide (mn + p.obn + p.hys < p.thresh1)
+def ltm4Leave (p : LtmEventParams) (mn : L1Sample) : Bool := decide (mn.used + p.obn + p.hys < p.thresh1)
 
 /-- Event LTM5 (serving beam worse than Thresh1 and candidate better than Thresh2): entering
 requires both LTM5-1 `Ms + Hys < Thresh1` and LTM5-2 `Mn + Obn - Hys > Thresh2`. -/
 @[req "REQ-38321-5.35.3.5-001" "REQ-38321-5.35.3.5-002"]
-def ltm5Enter (p : LtmEventParams) (mn ms : Int) : Bool :=
-  decide (ms + p.hys < p.thresh1) && decide (mn + p.obn - p.hys > p.thresh2)
+def ltm5Enter (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
+  decide (ms.used + p.hys < p.thresh1) && decide (mn.used + p.obn - p.hys > p.thresh2)
 
 /-- Leaving requires LTM5-3 `Ms - Hys > Thresh1` or LTM5-4 `Mn + Obn + Hys < Thresh2` (at least one). -/
 @[req "REQ-38321-5.35.3.5-003"]
-def ltm5Leave (p : LtmEventParams) (mn ms : Int) : Bool :=
-  decide (ms - p.hys > p.thresh1) || decide (mn + p.obn + p.hys < p.thresh2)
+def ltm5Leave (p : LtmEventParams) (mn ms : L1Sample) : Bool :=
+  decide (ms.used - p.hys > p.thresh1) || decide (mn.used + p.obn + p.hys < p.thresh2)
 
-theorem event2_exclusive (p : LtmEventParams) (ms : Int) (h : 0 ≤ p.hys) :
+theorem event2_exclusive (p : LtmEventParams) (ms : L1Sample) (h : 0 ≤ p.hys) :
     ¬ (ltm2Enter p ms = true ∧ ltm2Leave p ms = true) := by
-  simp only [ltm2Enter, ltm2Leave, decide_eq_true_eq]; omega
+  unfold ltm2Enter ltm2Leave
+  rintro ⟨h1, h2⟩
+  have := of_decide_eq_true h1
+  have := of_decide_eq_true h2
+  simp only [L1Sample.used] at *
+  omega
 
-theorem event3_exclusive (p : LtmEventParams) (mn ms : Int) (h : 0 ≤ p.hys) :
+theorem event3_exclusive (p : LtmEventParams) (mn ms : L1Sample) (h : 0 ≤ p.hys) :
     ¬ (ltm3Enter p mn ms = true ∧ ltm3Leave p mn ms = true) := by
-  simp only [ltm3Enter, ltm3Leave, decide_eq_true_eq]; omega
+  unfold ltm3Enter ltm3Leave
+  rintro ⟨h1, h2⟩
+  have := of_decide_eq_true h1
+  have := of_decide_eq_true h2
+  simp only [L1Sample.used] at *
+  omega
 
-theorem event4_exclusive (p : LtmEventParams) (mn : Int) (h : 0 ≤ p.hys) :
+theorem event4_exclusive (p : LtmEventParams) (mn : L1Sample) (h : 0 ≤ p.hys) :
     ¬ (ltm4Enter p mn = true ∧ ltm4Leave p mn = true) := by
-  simp only [ltm4Enter, ltm4Leave, decide_eq_true_eq]; omega
+  unfold ltm4Enter ltm4Leave
+  rintro ⟨h1, h2⟩
+  have := of_decide_eq_true h1
+  have := of_decide_eq_true h2
+  simp only [L1Sample.used] at *
+  omega
 
-theorem event5_exclusive (p : LtmEventParams) (mn ms : Int) (h : 0 ≤ p.hys) :
+theorem event5_exclusive (p : LtmEventParams) (mn ms : L1Sample) (h : 0 ≤ p.hys) :
     ¬ (ltm5Enter p mn ms = true ∧ ltm5Leave p mn ms = true) := by
-  simp only [ltm5Enter, ltm5Leave, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; omega
+  unfold ltm5Enter ltm5Leave
+  rintro ⟨h1, h2⟩
+  simp only [Bool.and_eq_true, Bool.or_eq_true] at h1 h2
+  obtain ⟨h1a, h1b⟩ := h1
+  have a1 := of_decide_eq_true h1a
+  have a2 := of_decide_eq_true h1b
+  simp only [L1Sample.used] at *
+  rcases h2 with h2 | h2 <;> have := of_decide_eq_true h2 <;> omega
 
 /-! ## 5.35.2: measurements; 5.35.3.1: applicable RSs -/
 
@@ -145,10 +181,20 @@ structure L1Applicability where
   qclSsb : Nat := 0
   /-- `ltm-CandidateReportConfigList`, if configured: the candidate cells listed. -/
   candidateList : Option (List Nat) := none
-  /-- The RSs of the associated `LTM-CSI-ResourceConfig` per LTM candidate cell (the SpCell is
-  not in this list). -/
-  candidateRs : List (Nat × List Nat) := []
+  /-- The `LTM-CSI-ResourceConfig`s of the UE: for each resource configuration identifier, the RSs
+  per LTM candidate cell (the SpCell is not in this list). -/
+  resourceConfigs : List (Nat × List (Nat × List Nat)) := []
+  /-- `ltm-ResourcesForChannelMeasurement` of the `LTM-CSI-ReportConfig`: the identifier of the LTM
+  resource configuration containing the RSs of the LTM candidate cells that may be measured for the
+  event (5.35.1). -/
+  resourcesForChannelMeasurement : Nat := 0
   deriving Repr
+
+/-- The RSs of the LTM candidate cells that may be measured for the event: those of the resource
+configuration that `ltm-ResourcesForChannelMeasurement` designates. -/
+@[req "REQ-38321-5.35.1-008"]
+def L1Applicability.candidateRs (a : L1Applicability) : List (Nat × List Nat) :=
+  (a.resourceConfigs.lookup a.resourcesForChannelMeasurement).getD []
 
 /-- The RS of the current beam of the serving cell. -/
 def L1Applicability.servingRs (a : L1Applicability) : Nat := if a.nzpCsiRs then a.tciRs else a.qclSsb
@@ -280,6 +326,43 @@ def l1Evaluate (cfg : L1ReportConfig) (s : L1ReportState) (entryRs leaveRs : Lis
                  leaving := inRep.foldl addNew s.leaving }
       if cfg.reportOnLeave then s1.addTrig .leave else s1
     else s
+
+/-- The measured RSs (with their samples) whose entering condition is fulfilled; this list is the
+`entryRs` input of `l1Evaluate`. Only the filtered result matters. -/
+def l1Fulfilled (cond : L1Sample → Bool) (ss : List (Nat × L1Sample)) : List Nat :=
+  (ss.filter fun x => cond x.2).map (·.1)
+
+/-- The entering and leaving RSs of an LTM2 report configuration, from the measured samples of the
+serving beam, evaluated and fed to the report entity. -/
+def l1EvaluateLtm2 (cfg : L1ReportConfig) (p : LtmEventParams) (s : L1ReportState)
+    (ss : List (Nat × L1Sample)) : L1ReportState :=
+  l1Evaluate cfg s (l1Fulfilled (ltm2Enter p) ss) (l1Fulfilled (ltm2Leave p) ss)
+
+/-- The raw sample does not influence the evaluation of the report configuration: two sets of
+measurements with the same filtered results give the same state. -/
+theorem l1EvaluateLtm2_filtered (cfg : L1ReportConfig) (p : LtmEventParams) (s : L1ReportState)
+    (ss ss' : List (Nat × L1Sample))
+    (h : ss.map (fun x => (x.1, x.2.filtered)) = ss'.map (fun x => (x.1, x.2.filtered))) :
+    l1EvaluateLtm2 cfg p s ss = l1EvaluateLtm2 cfg p s ss' := by
+  have key : ∀ cond : L1Sample → Bool, (∀ a b : L1Sample, a.filtered = b.filtered → cond a = cond b) →
+      l1Fulfilled cond ss = l1Fulfilled cond ss' := by
+    intro cond hc
+    unfold l1Fulfilled
+    induction ss generalizing ss' with
+    | nil => cases ss' with
+      | nil => rfl
+      | cons _ _ => simp at h
+    | cons x xs ih => cases ss' with
+      | nil => simp at h
+      | cons y ys =>
+        simp only [List.map_cons, List.cons.injEq, Prod.mk.injEq] at h
+        obtain ⟨⟨h1, h2⟩, h3⟩ := h
+        have := ih ys h3
+        simp only [List.filter_cons, hc x.2 y.2 h2, h1]
+        split <;> simp_all
+  unfold l1EvaluateLtm2
+  rw [key (ltm2Enter p) (fun a b e => by unfold ltm2Enter L1Sample.used; rw [e]),
+      key (ltm2Leave p) (fun a b e => by unfold ltm2Leave L1Sample.used; rw [e])]
 
 /-- A report is also triggered on expiry of the periodical reporting timer. -/
 @[req "REQ-38321-5.35.3.1-018"]

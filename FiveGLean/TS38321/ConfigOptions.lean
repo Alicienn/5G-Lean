@@ -20,7 +20,7 @@ for, the rule that evaluation uses the layer 1 filtered result, and where the ta
 of a conditional LTM cell switch comes from.
 
 Main theorems: `diConfigFor_not_connected`, `lbtHandleOpt_unconfigured`,
-`cellDtxOperates_iff`, `l1Evaluate_filtered`, `cltmTargetConfig_l3`.
+`cellDtxOperates_iff`, `l1Evaluate_filtered`, `cltmTargetConfig_l3_before_reset`.
 -/
 
 namespace FiveGLean.TS38321
@@ -83,17 +83,20 @@ theorem lbtHandleOpt_configured (c : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtSt
 
 /-! ## 5.27.1: SDT is optional -/
 
-/-- The small data transmission procedure is initiated by RRC for MO-SDT or MT-SDT only when the
-MAC entity is configured with SDT; otherwise the conditions are not fulfilled. -/
+/-- The small data transmission procedure only exists when RRC configured the MAC entity with SDT
+(and initiates it for MO-SDT or MT-SDT): then the conditions of the clause are evaluated and the
+result is indicated to upper layers. A MAC entity that is not configured with SDT runs no
+procedure and indicates nothing (the text gives the "conditions not fulfilled" indication only to
+a procedure that RRC initiated, AMB-9524). -/
 @[req "REQ-38321-5.27.1-001"]
-def sdtDecideOpt (cfg : Option SdtConfig) (f : SdtFacts) : SdtResult :=
+def sdtDecideOpt (cfg : Option SdtConfig) (f : SdtFacts) : Option SdtResult :=
   match cfg with
-  | none => .notFulfilled
-  | some c => sdtDecide c f
+  | none => none
+  | some c => some (sdtDecide c f)
 
-theorem sdtDecideOpt_unconfigured (f : SdtFacts) : sdtDecideOpt none f = .notFulfilled := rfl
+theorem sdtDecideOpt_unconfigured (f : SdtFacts) : sdtDecideOpt none f = none := rfl
 
-theorem sdtDecideOpt_configured (c : SdtConfig) (f : SdtFacts) : sdtDecideOpt (some c) f = sdtDecide c f := rfl
+theorem sdtDecideOpt_configured (c : SdtConfig) (f : SdtFacts) : sdtDecideOpt (some c) f = some (sdtDecide c f) := rfl
 
 /-! ## 5.34.1: cell DTX and cell DRX patterns are per Serving Cell and optional -/
 
@@ -196,45 +199,26 @@ def L1MeasConfig.cells (c : L1MeasConfig) (rrcConnected : Bool) (serving : Nat) 
 theorem L1MeasConfig.cells_idle (c : L1MeasConfig) (s : Nat) (cs : List Nat) :
     c.cells false s cs = [] := by simp [L1MeasConfig.cells]
 
-/-- `ltm-ResourcesForChannelMeasurement` contains the RSs of the LTM candidate cells that may be
-measured for the event: every RS the applicable computation selects belongs to it. -/
-@[req "REQ-38321-5.35.1-008"]
-def L1Applicability.measurableRs (a : L1Applicability) : List (Nat × Nat) :=
-  a.candidateRs.flatMap fun c => c.2.map fun r => (c.1, r)
-
+/-- Every RS the applicable computation selects belongs to the LTM resource configuration that
+`ltm-ResourcesForChannelMeasurement` designates (the RSs of another resource configuration are
+never measured for the event). -/
 theorem L1Applicability.applicable_measurable (a : L1Applicability) (x : Nat × Nat)
-    (h : x ∈ a.applicable.2) : x ∈ a.measurableRs := by
+    (h : x ∈ a.applicable.2) :
+    ∃ cands, a.resourceConfigs.lookup a.resourcesForChannelMeasurement = some cands ∧
+      ∃ rs, (x.1, rs) ∈ cands ∧ x.2 ∈ rs := by
   unfold L1Applicability.applicable at h
-  unfold L1Applicability.measurableRs
   dsimp only at h
-  by_cases hc : (a.eventLtm3 || a.eventLtm4 || a.eventLtm5) = true
-  · rw [if_pos hc] at h
-    simp only [List.mem_flatMap, List.mem_filter, List.mem_map] at h ⊢
+  split at h
+  · simp only [List.mem_flatMap, List.mem_filter, List.mem_map] at h
     obtain ⟨cc, ⟨hcc, _⟩, rr, hr, he⟩ := h
-    exact ⟨cc, hcc, rr, hr, he⟩
-  · rw [if_neg hc] at h
-    simp at h
-
-/-! ## 5.35.2: evaluation uses the layer 1 filtered result -/
-
-/-- A measurement result of an RS: the raw sample and the result after layer 1 filtering. -/
-structure L1Sample where
-  raw : Int
-  filtered : Int
-  deriving Repr, DecidableEq
-
-/-- The result used for the evaluation of the reporting criteria, the measurement reporting and
-the execution condition is the one after layer 1 filtering. -/
-@[req "REQ-38321-5.35.2-001" "REQ-38321-5.35.2-002"]
-def L1Sample.used (s : L1Sample) : Int := s.filtered
-
-/-- Event LTM2 (serving cell becomes worse than the threshold) evaluated on the filtered result. -/
-def ltm2EnterSample (p : LtmEventParams) (s : L1Sample) : Bool := ltm2Enter p s.used
-/-- Event LTM3 on filtered results. -/
-def ltm3EnterSample (p : LtmEventParams) (n s : L1Sample) : Bool := ltm3Enter p n.used s.used
-
-theorem l1Evaluate_filtered (p : LtmEventParams) (s : L1Sample) (raw : Int) :
-    ltm2EnterSample p s = ltm2EnterSample p { s with raw := raw } := rfl
+    unfold L1Applicability.candidateRs at hcc
+    cases hl : a.resourceConfigs.lookup a.resourcesForChannelMeasurement with
+    | none => simp [hl] at hcc
+    | some cands =>
+      simp only [hl, Option.getD_some] at hcc
+      obtain ⟨e1, e2⟩ := Prod.mk.inj he
+      exact ⟨cands, rfl, cc.2, by rw [← e1]; exact hcc, by rw [← e2]; exact hr⟩
+  · simp at h
 
 /-! ## 5.36: conditional LTM trigger and target configuration -/
 
@@ -251,20 +235,35 @@ theorem cltmTrigger_l3 (es : List CltmL1Entry) (h : cltmFulfilled es = []) : clt
   simp [cltmTrigger, h]
 
 /-- The Target Configuration ID of the switch: for an L1 event it is the `ltm-CandidateId` minus 1
-of the selected candidate (5.36.3); for an L3 event the MAC entity acquires it from upper layers,
-if any, after the MAC reset. -/
+of the selected candidate, indicated to upper layers when the event triggers (5.36.3); for an L3
+event the MAC entity acquires it from upper layers, if any, only when the MAC reset operation of
+clause 5.12 is performed as requested by upper layers due to the execution of the conditional LTM
+cell switch (`macReset`). -/
 @[req "REQ-38321-5.36.3-003"]
-def cltmTargetConfig (t : CltmTrigger) (es : List CltmL1Entry) (pick : Nat) (fromUpper : Option Nat) :
-    Option Nat :=
+def cltmTargetConfig (t : CltmTrigger) (es : List CltmL1Entry) (pick : Nat) (macReset : Bool)
+    (fromUpper : Option Nat) : Option Nat :=
   match t with
   | .l1 => (cltmSelect es pick).map targetConfigId
-  | .l3 => fromUpper
+  | .l3 => if macReset then fromUpper else none
 
-theorem cltmTargetConfig_l3 (es : List CltmL1Entry) (pick : Nat) (u : Option Nat) :
-    cltmTargetConfig .l3 es pick u = u := rfl
+/-- Before the MAC reset of the cell switch, an L3 event has no Target Configuration ID. -/
+theorem cltmTargetConfig_l3_before_reset (es : List CltmL1Entry) (pick : Nat) (u : Option Nat) :
+    cltmTargetConfig .l3 es pick false u = none := rfl
 
-theorem cltmTargetConfig_l1 (es : List CltmL1Entry) (pick c : Nat) (h : cltmSelect es pick = some c) :
-    cltmTargetConfig .l1 es pick none = some (c - 1) := by
+/-- After the MAC reset, an L3 event takes the identifier from upper layers. -/
+theorem cltmTargetConfig_l3_after_reset (es : List CltmL1Entry) (pick : Nat) (u : Option Nat) :
+    cltmTargetConfig .l3 es pick true u = u := rfl
+
+theorem cltmTargetConfig_l1 (es : List CltmL1Entry) (pick c : Nat) (r : Bool) (u : Option Nat)
+    (h : cltmSelect es pick = some c) :
+    cltmTargetConfig .l1 es pick r u = some (c - 1) := by
   simp [cltmTargetConfig, h, targetConfigId]
+
+/-! ## Examples -/
+
+#guard cltmTargetConfig .l3 [] 0 false (some 4) == none
+#guard cltmTargetConfig .l3 [] 0 true (some 4) == some 4
+#guard cltmTargetConfig .l3 [] 0 true none == none
+#guard cltmTargetConfig .l1 [{ candidateId := 3, fulfilledForTtt := true }] 3 false none == some 2
 
 end FiveGLean.TS38321
