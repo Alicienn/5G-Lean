@@ -1707,3 +1707,68 @@ None yet.
 - **Affected Lean declarations**: `FiveGLean.TS24501.Security.amfReceive`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-0124: serving network identity in a shared cell without a valid GUTI
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Rule b) covers a shared network cell only when the UE has a valid 5G-GUTI or a valid 4G-GUTI (REQ-24501-5.4.1.3.3-007, REQ-24501-5.4.1.3.3-008). Nothing says which PLMN or SNPN identity is used for K_AMF in a shared cell without either.
+- **Interpretation chosen**: The identity received as part of the broadcast system information is used, as for a cell that is not shared.
+- **Alternatives**: Fail the challenge; use the selected PLMN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.servingNetworkId`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0125: substate entered after an AUTHENTICATION REJECT
+
+- **TS / clause**: TS 24.501, clause 5.4.1.3.5, 5.4.1.2.2.11
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE shall "enter state 5GMM-DEREGISTERED" (REQ-24501-5.4.1.3.5-038) without a substate.
+- **Interpretation chosen**: 5GMM-DEREGISTERED.PLMN-SEARCH when an SNPN selection follows, 5GMM-DEREGISTERED.NO-SUPI when the subscriber data of the access are no longer valid (clause 5.1.3.2.1.3.6), otherwise 5GMM-DEREGISTERED.LIMITED-SERVICE.
+- **Alternatives**: Leave the substate to the procedure that handles cause #3 (clause 5.3.20).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Aka.rejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0126: AUTHENTICATION REJECT without integrity protection in EAP based authentication
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.11 and siblings
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: For 5G AKA, T3247 is started on an unprotected AUTHENTICATION REJECT only if "timer T3516 or T3520 is running" (REQ-24501-5.4.1.3.5-018); the EAP clauses omit that condition, and also list fewer timers to stop and no attempt counter reset.
+- **Interpretation chosen**: The EAP text as written, with a configuration flag for the 5G AKA style guard (default off).
+- **Alternatives**: Apply the 5G AKA conditions to EAP.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.onReject`, `FiveGLean.TS24501.MM.Eap.eapRejectTail`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0127: ngKSI check on later EAP requests of the same exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.2.2, 5.4.1.2.2.3, 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The network sends the selected ngKSI with each EAP message, the UE answers cause #71 when the ngKSI is already in use, and the partial native context is created with the ngKSI of the EAP-request/AKA'-challenge. Read literally, a later EAP request of the same exchange would be refused against the context created by the first.
+- **Interpretation chosen**: The context created by the ongoing exchange is excluded from the check.
+- **Alternatives**: Check against every stored context.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0128: second cause #71 and EAP-success outside an exchange
+
+- **TS / clause**: TS 24.501, clause 5.4.1.2.4.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The network selects a new ngKSI "upon the first receipt" of cause #71; a second receipt is not covered. Nor does the text say whether an EAP-success received with no exchange in progress is processed.
+- **Interpretation chosen**: The AMF aborts on a second cause #71; the UE processes an EAP-success unconditionally.
+- **Alternatives**: Retry with another ngKSI; ignore an unexpected EAP-success.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Eap.amfHandle`, `FiveGLean.TS24501.MM.Eap.ueHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
