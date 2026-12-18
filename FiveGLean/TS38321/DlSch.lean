@@ -375,6 +375,47 @@ def bchDeliver (decoded : Bool) : Bool := decoded
 theorem pchDeliver_iff (a d : Bool) : pchDeliver a d = true ↔ a = true ∧ d = true := by
   simp [pchDeliver]
 
+/-! ## Broadcast downlink assignments (clause 5.3.1) -/
+
+/-- The broadcast logical channels whose downlink assignments the MAC entity may
+read based on the scheduling information from RRC. -/
+inductive BroadcastChannel where
+  /-- BCCH, assignment on the SI-RNTI. -/
+  | bcch
+  /-- MCCH, assignment on the MCCH-RNTI or Multicast MCCH-RNTI. -/
+  | mcch
+  /-- Broadcast MTCH, assignment on the G-RNTI configured for broadcast MTCH. -/
+  | mtch
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Actions of the MAC entity on a broadcast downlink assignment. -/
+inductive BroadcastAction where
+  /-- Indicate a downlink assignment and redundancy version for the dedicated
+  broadcast HARQ process to the HARQ entity. -/
+  | dedicatedBroadcastHarq (harqId : Nat) (rv : Nat)
+  /-- Indicate a downlink assignment and redundancy version for the selected HARQ
+  process to the HARQ entity. -/
+  | selectedHarq (harqId : Nat) (rv : Nat)
+  /-- Indicate the presence of a downlink assignment and deliver the associated HARQ
+  information for the selected HARQ process to the HARQ entity. -/
+  | presenceAndHarqInfo (harqId : Nat)
+  deriving Repr, DecidableEq
+
+/-- Reading of a broadcast channel (clause 5.3.1). The MAC entity "may", when it
+needs to read the channel, indicate the assignment received for this PDCCH occasion:
+`needsRead` is the choice (from the scheduling information of RRC); without it
+nothing is indicated even if an assignment was received. -/
+@[req "REQ-38321-5.3.1-014" "REQ-38321-5.3.1-015" "REQ-38321-5.3.1-016"
+  "REQ-38321-5.3.1-017" "REQ-38321-5.3.1-018" "REQ-38321-5.3.1-019"]
+def onBroadcastAssignment (ch : BroadcastChannel) (needsRead assignmentReceived : Bool)
+    (harqId rv : Nat) : List BroadcastAction :=
+  if needsRead && assignmentReceived then
+    match ch with
+    | .bcch => [.dedicatedBroadcastHarq harqId rv]
+    | .mcch => [.selectedHarq harqId rv]
+    | .mtch => [.presenceAndHarqInfo harqId]
+  else []
+
 /-! ## Handling of unknown, unforeseen and erroneous data (clauses 5.3.3, 5.13) -/
 
 /-- How a subPDU's LCID or eLCID is classified when the MAC entity receives a
@@ -394,7 +435,7 @@ subPDUs; a subPDU with an LCID that is not configured or belongs to a
 suspended RB is discarded alone. Returns, for each subPDU, whether it is
 kept. -/
 @[req "REQ-38321-5.13-001" "REQ-38321-5.13-002" "REQ-38321-5.13-003"
-  "REQ-38321-5.13-004" "REQ-38321-5.3.3-002" "REQ-38321-5.3.3-003"]
+  "REQ-38321-5.13-004" "REQ-38321-5.3.3-001" "REQ-38321-5.3.3-002" "REQ-38321-5.3.3-003"]
 def disassembleKeep : List SubPduClass → List Bool
   | [] => []
   | .ok :: r => true :: disassembleKeep r
@@ -417,5 +458,22 @@ theorem disassembleKeep_reserved (pre post : List SubPduClass) (hpre : ∀ c ∈
     have hc : c = .ok := hpre c (by simp)
     subst hc
     simpa [disassembleKeep] using ih (fun x hx => hpre x (by simp [hx]))
+
+/-- Disassembly of a MAC PDU received on SL-SCH (clause 5.13). For broadcast and
+groupcast a subPDU with a reserved LCID or an LCID that is not configured is
+discarded alone; for unicast a subPDU with a reserved LCID is discarded together
+with all the remaining subPDUs. Returns, for each subPDU, whether it is kept. -/
+@[req "REQ-38321-5.13-005" "REQ-38321-5.13-006" "REQ-38321-5.13-007" "REQ-38321-5.13-008"]
+def slDisassembleKeep (unicast : Bool) : List SubPduClass → List Bool
+  | [] => []
+  | .reserved :: r => false :: (if unicast then r.map (fun _ => false) else slDisassembleKeep unicast r)
+  | .notConfigured :: r => (if unicast then true else false) :: slDisassembleKeep unicast r
+  | _ :: r => true :: slDisassembleKeep unicast r
+
+theorem slDisassembleKeep_length (u : Bool) (l : List SubPduClass) :
+    (slDisassembleKeep u l).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons c r ih => cases c <;> cases u <;> simp [slDisassembleKeep, ih]
 
 end FiveGLean.TS38321

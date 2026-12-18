@@ -3202,5 +3202,67 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: model the MBS mapping through the SDAP entity state; model each logical DU with its own routing configuration.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS37324.MrbMap`, `FiveGLean.TS38340.supportingEntity`
+### AMB-9611: Msg1 repetition numbers 'includes' several values
+
+- **TS / clause**: TS 38.321, clause 5.1.1b
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: when several repetition numbers qualify the text says the applicable Msg1 repetition number 'includes' 8, 4 or 2; it does not say which one the UE finally transmits with.
+- **Interpretation chosen**: `Msg1Rep.numbers` holds all qualifying numbers; the choice among them is left to the transmitting entity.
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.msg1RepMixed`, `FiveGLean.TS38321.msg1RepOnly`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9612: Feature priority rule without decision
+
+- **TS / clause**: TS 38.321, clause 5.1.1d
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the priority procedure may end with several candidate sets after all features were considered; the text does not say which one is selected.
+- **Interpretation chosen**: the first remaining candidate.
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.selectByPriority`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9613: Preamble among those of SI request or SIB1 request resources
+
+- **TS / clause**: TS 38.321, clause 5.1.2
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the Random Access Preamble is 'selected' among those determined by `ra-PreambleStartIndex` or `sib1-RA-PreambleStartIndex` for the selected SSB; the split of the range between SSBs is in TS 38.331.
+- **Interpretation chosen**: the SSBs share the range in order, each with its own number of preambles; the draw is an input.
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.siPreamble`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9614: Unicast SL-SCH subPDU with a not configured LCID
+
+- **TS / clause**: TS 38.321, clause 5.13
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: for sidelink unicast only a reserved LCID is specified (discard the subPDU and the remaining ones); the case of an LCID that is not configured is not specified.
+- **Interpretation chosen**: such a subPDU is kept (not discarded by the MAC rule).
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeep`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9615: Unit of the UE-gNB round trip time for ra-ContentionResolutionTimer
+
+- **TS / clause**: TS 38.321, clause 5.1.5
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the timer starts 'after the end of Msg3 plus the UE-gNB RTT'; the unit and the source of the RTT are not given.
+- **Interpretation chosen**: the RTT is an input in ms, equal to the timer tick; the timer is started with its value plus the RTT.
+- **Alternatives**: expose the choice as an oracle per procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.CrTimerPlan.delayMs`, `FiveGLean.TS38321.RaSelFacts`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

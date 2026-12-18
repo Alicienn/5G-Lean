@@ -76,6 +76,15 @@ inductive RaTrigger where
   | bfrBothSets
   | reconfWithSync
   | scgActivation
+  /-- LTM cell switch (clause 5.1.1b): contention-free resources may come from
+  the (Enhanced) LTM Cell Switch Command MAC CE. -/
+  | ltmCellSwitch
+  /-- Reconfiguration with sync for a DAPS handover (clause 5.1.6). -/
+  | dapsHandover
+  /-- PDCCH order for an LTM candidate cell; `retransmission`: the PDCCH order
+  indicates preamble re-transmission rather than initial transmission
+  (clauses 5.1.1 and 5.1.3). -/
+  | ltmCandidatePdcchOrder (retransmission : Bool)
   | other
   deriving Repr, DecidableEq, Inhabited
 
@@ -84,6 +93,70 @@ inductive RaTrigger where
 def RaTrigger.isBfr : RaTrigger → Bool
   | .spCellBfr | .bfrBothSets => true
   | _ => false
+
+/-! ## Features, sets of Random Access resources and Msg1 repetition
+(clauses 5.1.1b to 5.1.1e) -/
+
+/-- The features that a set of Random Access resources can be configured with
+and that can be applicable to a Random Access procedure (clauses 5.1.1b and
+5.1.1c). -/
+inductive RaFeature where
+  | eRedCap
+  | redCap
+  | slicing
+  | sdt
+  | msg3Repetition
+  | msg1Repetition
+  deriving Repr, DecidableEq, Inhabited
+
+/-- A set of Random Access resources, as far as clauses 5.1.1b to 5.1.1d use
+it. `featureCombination` is the identity of its `FeatureCombination` (none:
+not configured); the flags are the indications `eRedCap`, `redCap`,
+`smallData`, `NSAG-List`, `msg3-Repetitions` and `msg1-Repetitions`. A set
+with `msg1Repetitions` is associated with one Msg1 repetition number. -/
+structure RaSet where
+  id : Nat := 0
+  featureCombination : Option Nat := none
+  eRedCap : Bool := false
+  redCap : Bool := false
+  smallData : Bool := false
+  nsagList : List Nat := []
+  msg3Repetitions : Bool := false
+  msg1Repetitions : Bool := false
+  msg1RepNum : Option Nat := none
+  /-- `prach-ConfigurationIndex` of the set. -/
+  prachConfigurationIndex : Nat := 0
+  /-- The kinds of PRACH occasions (first, second) that the set provides. -/
+  roTypes : List RoType := [.first]
+  deriving Repr, DecidableEq, Inhabited
+
+/-- The Msg1 repetition decision of clause 5.1.1b: whether Msg1 repetition is
+applicable to the procedure and which repetition numbers the procedure
+includes (the set of numbers that qualify, or the single number to use). -/
+structure Msg1Rep where
+  applicable : Bool := false
+  numbers : List Nat := []
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Partition parameters that are initialized from the selected set of Random
+Access resources (clause 5.1.1 and clause 5.1.5). -/
+structure RaPartition where
+  startPreambleForThisPartition : Nat := 0
+  numberOfPreamblesPerSSBForThisPartition : Nat := 0
+  numberOfRaPreamblesGroupA : Nat := 0
+  msg1RepetitionTimeOffsetRoGroup : Nat := 0
+  deriving Repr, DecidableEq, Inhabited
+
+/-- The values that the RRC configuration of one set of Random Access
+resources overrides (a `none` keeps the value of the common configuration). -/
+structure RaSetParams where
+  partition : RaPartition := {}
+  powerRampingStep : Option Int := none
+  msgAPowerRampingStep : Option Int := none
+  preambleReceivedTargetPower : Option Int := none
+  msgAPreambleReceivedTargetPower : Option Int := none
+  preambleTransMax : Option Nat := none
+  deriving Repr, DecidableEq, Inhabited
 
 /-! ## Executable formulas -/
 
@@ -190,6 +263,99 @@ def deltaPreambleShort (fmt : String) (mu : Nat) : Option Int :=
   | "C0" => some (11 + 3 * m)
   | _ => none
 
+/-- RSRP thresholds of the Msg1 repetition numbers 2, 4 and 8
+(`rsrp-ThresholdMsg1-RepetitionNumX` or `sbfd-RSRP-ThresholdMsg1-RepetitionNumX`),
+in the unit of the RSRP of the downlink pathloss reference. -/
+structure RepThr where
+  n2 : Option Int := none
+  n4 : Option Int := none
+  n8 : Option Int := none
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Facts for the decision on Msg3 and Msg1 repetition (clause 5.1.1b). -/
+structure RepFacts where
+  /-- RSRP of the downlink pathloss reference. -/
+  rsrp : Int := 0
+  /-- The BWP is configured with sets with and without `msg3-Repetitions`,
+  or only with sets with it. -/
+  msg3Both : Bool := false
+  msg3Only : Bool := false
+  rsrpThresholdMsg3 : Option Int := none
+  /-- Contention-free resources were provided in the (Enhanced) LTM Cell
+  Switch Command MAC CE and the repetition number it indicates (0: none). -/
+  ltmCeCfra : Bool := false
+  ltmCeRepNum : Nat := 0
+  /-- Contention-free resources were provided and `rach-ConfigDedicated`
+  indicates a Msg1 repetition number. -/
+  cfraProvided : Bool := false
+  dedicatedRepNum : Option Nat := none
+  /-- For the selected RO type, the BWP is configured with sets with and
+  without `msg1-Repetitions`, or only with sets with it; the Msg1 repetition
+  numbers of its sets. -/
+  msg1Mixed : Bool := false
+  msg1Only : Bool := false
+  bwpRepNumbers : List Nat := []
+  sbfdSingle : Bool := false
+  sbfdDual : Bool := false
+  rsrpThr : RepThr := {}
+  sbfdThr : RepThr := {}
+  /-- Msg1 repetition for SI request: `si-RequestResourcesRepetitionNum2/4/8`
+  configured, and the SI request resources are provided. -/
+  siRep2 : Bool := false
+  siRep4 : Bool := false
+  siRep8 : Bool := false
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Facts for the selection of the set of Random Access resources
+(clauses 5.1.1b to 5.1.1d). -/
+structure SetSelFacts where
+  rep : RepFacts := {}
+  eRedCapApplicable : Bool := false
+  redCapApplicable : Bool := false
+  /-- SDT is applicable (clause 5.27) and not for MT-SDT. -/
+  sdtApplicable : Bool := false
+  /-- `NSAG-ID`s for which the procedure is triggered. -/
+  nsagIds : List Nat := []
+  /-- `featurePriorities`, highest priority first. -/
+  featurePriorities : List RaFeature := []
+  /-- Set associated with the `additionalPCI` of the active TCI states, and the
+  set configured in `EarlyUL-SyncConfig` for the carrier and cell of the
+  PDCCH order for an LTM candidate cell (identities of the sets). -/
+  additionalPciSet : Option Nat := none
+  earlyUlSyncSet : Option Nat := none
+  /-- `SSB-MTC-AdditionalPCI` is configured. -/
+  additionalPciConfigured : Bool := false
+  /-- Random Access resources for SI request with Msg1 repetition and its
+  number were provided (clause 5.1.1b), and the selected BWP is
+  `initialUplinkBWP-RedCap`. -/
+  siRepNum : Option Nat := none
+  redCapInitialUlBwp : Bool := false
+  /-- Contention-free resources provided by the BeamFailureRecoveryConfig. -/
+  bfrCfra : Bool := false
+  deriving Repr, Inhabited
+
+/-- A PUSCH occasion of MSGA: the slot of the PRACH occasion it corresponds to
+and its index in the configuration. -/
+structure PuschOcc where
+  prachSlot : Nat := 0
+  index : Nat := 0
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Facts for the PUSCH occasion of MSGA (clause 5.1.2a). -/
+structure MsgAPuschFacts where
+  /-- `msgA-CFRA-PUSCH` occasions and `msgA-PUSCH-Resource-Index` of the
+  selected SSB. -/
+  cfraOccasions : List PuschOcc := []
+  cfraResourceIndex : Option Nat := none
+  /-- Mapping of (preamble, PRACH slot) to a valid PUSCH occasion
+  (clause 8.1A of TS 38.213). -/
+  cbMapping : List (Nat × Nat × PuschOcc) := []
+  /-- `msgA-PUSCH-ResourceGroupA` and `msgA-PUSCH-ResourceGroupB` (the index of
+  the PUSCH configuration). -/
+  groupA : Option Nat := none
+  groupB : Option Nat := none
+  deriving Repr, Inhabited
+
 /-! ## Configuration -/
 
 /-- One `ra-Prioritization`-like entry: `powerRampingStepHighPriority` and
@@ -240,8 +406,26 @@ structure RaConfig where
   preambleTransMax : Nat := 7
   /-- `preambleTransMax` of `RACH-ConfigGenericTwoStepRA`. -/
   preambleTransMaxTwoStep : Nat := 7
-  /-- `msgA-TransMax`, when both RA types are configured. -/
+  /-- `msgA-TransMax` included in `RACH-ConfigCommonTwoStepRA`, when both RA
+  types are configured. -/
   msgATransMax : Option Nat := none
+  /-- `cfra-TwoStep` is configured for the selected carrier, with its own
+  `msgA-TransMax` if any (clause 5.1.1a). -/
+  cfraTwoStep : Option (Option Nat) := none
+  /-- `preambleTransMaxRO-Type` and `preambleTransMax-Msg1-Repetition`, when
+  applied (clauses 5.1.4 and 5.1.5). -/
+  preambleTransMaxRoType : Option Nat := none
+  preambleTransMaxMsg1Repetition : Option Nat := none
+  /-- After a fallbackRAR the MAC entity may stop `msgB-ResponseWindow`
+  (clause 5.1.4a, "may"): true stops it, false leaves it running (it has no
+  effect on the outcome). -/
+  stopMsgBWindowOnFallback : Bool := true
+  /-- `sbfd-RACH-DualConfig` is configured for the procedure. -/
+  sbfdDualConfigured : Bool := false
+  /-- The sets of Random Access resources configured in the BWP and the
+  values that each of them overrides. -/
+  sets : List RaSet := []
+  setParams : List (Nat × RaSetParams) := []
   powerRampingStep : Int := 2
   msgAPowerRampingStep : Int := 2
   preambleReceivedTargetPower : Int := -100
@@ -315,7 +499,31 @@ structure RaVars where
   /-- `msgA-TransMax` in force (clause 5.1.1a). -/
   msgATransMaxApplied : Option Nat := none
   carrier : RaCarrier := .nul
+  /-- The selected set of Random Access resources (clause 5.1.1b), the
+  partition parameters initialized from it, and the Msg1 repetition decision. -/
+  setId : Option Nat := none
+  partition : RaPartition := {}
+  msg1Rep : Msg1Rep := {}
   deriving Repr, DecidableEq, Inhabited
+
+/-- The configuration in force for the selected set of Random Access
+resources: the values the set overrides replace the common ones (clause 5.1.1,
+"according to the values configured by RRC for the selected set"). -/
+def RaConfig.forSet (cfg : RaConfig) (id : Option Nat) : RaConfig :=
+  match id with
+  | none => cfg
+  | some i =>
+    match cfg.setParams.lookup i with
+    | none => cfg
+    | some p =>
+      { cfg with
+        powerRampingStep := p.powerRampingStep.getD cfg.powerRampingStep
+        msgAPowerRampingStep := p.msgAPowerRampingStep.getD cfg.msgAPowerRampingStep
+        preambleReceivedTargetPower :=
+          p.preambleReceivedTargetPower.getD cfg.preambleReceivedTargetPower
+        msgAPreambleReceivedTargetPower :=
+          p.msgAPreambleReceivedTargetPower.getD cfg.msgAPreambleReceivedTargetPower
+        preambleTransMax := p.preambleTransMax.getD cfg.preambleTransMax }
 
 /-- Facts known when a Random Access procedure is initiated (clause 5.1.1). -/
 structure RaInitFacts where
@@ -361,6 +569,14 @@ structure RaInitFacts where
   rsrpAboveMsgAThreshold : Bool := false
   /-- At least one Serving Cell of the MAC entity has two BFD-RS sets. -/
   anyCellTwoBfdSets : Bool := false
+  /-- Contention-free resources were provided in the (Enhanced) LTM Cell
+  Switch Command MAC CE, and its RO field is set to 1. -/
+  ltmCeCfra : Bool := false
+  ltmCeRoField : Bool := false
+  /-- The PDCCH order has the PRACH association indicator set to 1. -/
+  prachAssociationIndicator : Bool := false
+  /-- Facts for the selection of the set of Random Access resources. -/
+  setSel : SetSelFacts := {}
   deriving Repr, Inhabited
 
 /-! ## Initialization (clause 5.1.1) -/
@@ -384,10 +600,12 @@ by an implementation choice; else the first occasions. -/
 def initialRoType (trig : RaTrigger) (f : RaInitFacts) : RoType :=
   let pdcchNonZero := match trig with | .pdcchOrder i => i ≠ 0 | _ => false
   let cfraProvided :=
-    pdcchNonZero || f.bfrCfra4 || f.reconfCfra4 || f.reconfCfra2 || f.siResources
+    pdcchNonZero || f.bfrCfra4 || f.reconfCfra4 || f.reconfCfra2 || f.siResources ||
+      f.ltmCeCfra
   if (pdcchNonZero && f.rachOccasionIndicator) ||
      (trig.isBfr && f.bfrCfra4 && f.occasionTypeSbfd) ||
-     (trig == .reconfWithSync && f.reconfCfra4 && f.occasionTypeSbfd) then .second
+     (trig == .reconfWithSync && f.reconfCfra4 && f.occasionTypeSbfd) ||
+     (f.ltmCeCfra && f.ltmCeRoField) then .second
   else if !cfraProvided && f.sbfdConfigured then
     match f.sbfdRoType with
     | some true => .second
@@ -410,7 +628,7 @@ def initialRaType (trig : RaTrigger) (ro : RoType) (f : RaInitFacts) : RaType :=
   let pdcchNonZero := match trig with | .pdcchOrder i => i ≠ 0 | _ => false
   if pdcchNonZero || (trig == .siRequest && f.siResources) ||
      (trig.isBfr && f.bfrCfra4) || (trig == .reconfWithSync && f.reconfCfra4) ||
-     ro == .second || (trig == .sib1Request && f.sib1Resources) then .fourStep
+     ro == .second || (trig == .sib1Request && f.sib1Resources) || f.ltmCeCfra then .fourStep
   else if (f.bwpBoth && f.rsrpAboveMsgAThreshold) || f.bwpOnly2Step ||
           (trig == .reconfWithSync && f.reconfCfra2) then .twoStep
   else .fourStep
@@ -420,8 +638,8 @@ initiation (`switched = false`) or after the type was switched from 2-step to
 4-step. `bfrInit`: initiated for (SpCell) beam failure recovery with
 `beamFailureRecoveryConfig` configured on the active UL BWP; `dedInit`:
 initiated for reconfiguration with sync or SCG activation. -/
-@[req "REQ-38321-5.1.1-022" "REQ-38321-5.1.1-023" "REQ-38321-5.1.1-024"
-  "REQ-38321-5.1.1-027" "REQ-38321-5.1.1-028" "REQ-38321-5.1.1-029"
+@[req "REQ-38321-5.1.1-021" "REQ-38321-5.1.1-022" "REQ-38321-5.1.1-023" "REQ-38321-5.1.1-024"
+  "REQ-38321-5.1.1-025" "REQ-38321-5.1.1-026" "REQ-38321-5.1.1-027" "REQ-38321-5.1.1-028" "REQ-38321-5.1.1-029"
   "REQ-38321-5.1.1-030" "REQ-38321-5.1.1-031" "REQ-38321-5.1.1-032"
   "REQ-38321-5.1.1-033" "REQ-38321-5.1.1-034" "REQ-38321-5.1.1-035"
   "REQ-38321-5.1.1-036" "REQ-38321-5.1.1-037" "REQ-38321-5.1.1-038"
@@ -441,7 +659,10 @@ def initTypeVars (cfg : RaConfig) (v : RaVars) (trig : RaTrigger) (switched : Bo
       powerRampingStep := step
       scalingFactorBi := p.scalingFactorBI.getD 100
       transMax := cfg.preambleTransMaxTwoStep
-      msgATransMaxApplied := cfg.msgATransMax
+      msgATransMaxApplied :=
+        match cfg.cfraTwoStep with
+        | some own => if dedInit then own else cfg.msgATransMax
+        | none => cfg.msgATransMax
       msgAPowerRampingStep := step }
   | .fourStep =>
     let base : RaVars :=
@@ -556,6 +777,25 @@ structure RaSelFacts where
   occasion : RaOccasion := {}
   /-- Random draw for the backoff, in 0.01 ms (clamped by `randomBackoff`). -/
   backoffDraw : Nat := 0
+  /-- The preamble or Msg3 is transmitted on a non-terrestrial network. -/
+  ntn : Bool := false
+  /-- The Msg3 transmission is scheduled with PUSCH repetition Type A. -/
+  msg3PuschRepTypeA : Bool := false
+  /-- A PDCCH addressed to the TC-RNTI with an uplink grant for a Msg3
+  retransmission was received after the contention resolution timer started
+  (NTN, clause 5.1.5). -/
+  msg3RetxGrantReceived : Bool := false
+  /-- The partition of preambles of the SI request or SIB1 request resources:
+  `(ra-PreambleStartIndex or sib1-RA-PreambleStartIndex, preambles per SSB,
+  rank of the selected SSB)` (clause 5.1.2). -/
+  siPartition : Option (Nat × Nat × Nat) := none
+  /-- UE-gNB round trip time in ms (NTN). -/
+  ueGnbRtt : Nat := 0
+  /-- The PDCCH order for an LTM candidate cell indicates the same LTM
+  candidate cell and the same SSB as the last preamble transmission. -/
+  sameLtmCellAndSsb : Bool := false
+  /-- PUSCH occasions of MSGA. -/
+  msgAPusch : MsgAPuschFacts := {}
   /-- The criteria to select contention-free resources are met during the
   backoff time (clauses 5.1.4, 5.1.4a, 5.1.5). -/
   cfraCriteriaMet : Bool := false
@@ -640,6 +880,30 @@ def group2 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
       else .a
     else if cfg.groupB2Configured && f.dedicatedMsgAIsGroupB then .b else .a
 
+/-- The preamble that corresponds to the selected SSB among those determined by
+`ra-PreambleStartIndex` (SI request) or `sib1-RA-PreambleStartIndex` (SIB1
+request): the SSBs share the range from the start index in order, each with
+`perSsb` preambles; the draw picks one of them (clause 5.1.2; see AMB-9613). -/
+@[req "REQ-38321-5.1.2-015" "REQ-38321-5.1.2-019"]
+def siPreamble (startIndex perSsb ssbRank draw : Nat) : Nat :=
+  startIndex + ssbRank * perSsb + draw % (max perSsb 1)
+
+theorem siPreamble_in_range (startIndex perSsb ssbRank draw : Nat) (h : 0 < perSsb) :
+    startIndex + ssbRank * perSsb ≤ siPreamble startIndex perSsb ssbRank draw ∧
+    siPreamble startIndex perSsb ssbRank draw < startIndex + (ssbRank + 1) * perSsb := by
+  unfold siPreamble
+  have h1 : draw % (max perSsb 1) < perSsb := by
+    rw [Nat.max_eq_left (by omega)]; exact Nat.mod_lt _ h
+  constructor <;> (try omega)
+  rw [Nat.add_mul, Nat.one_mul]; omega
+
+/-- The preamble of the SI request or SIB1 request resources for the selected
+SSB: the draw is the preamble chosen by the environment (`RaSelFacts.preamble`). -/
+def siPre (f : RaSelFacts) : Nat :=
+  match f.siPartition with
+  | some (s, p, r) => siPreamble s p r f.preamble
+  | none => f.preamble
+
 /-- Random Access Resource selection for 4-step RA type (clause 5.1.2): the
 first matching case of the specification decides how the preamble is chosen. -/
 @[req "REQ-38321-5.1.2-002" "REQ-38321-5.1.2-003" "REQ-38321-5.1.2-004"
@@ -684,10 +948,10 @@ where
         match trig with
         -- SI / SIB1 request without provided resources: contention-based.
         | .siRequest =>
-          if f.siResources then { kind := .siRequest, preamble := f.preamble, ssb := some ssb }
+          if f.siResources then { kind := .siRequest, preamble := siPre f, ssb := some ssb }
           else { kind := .contentionBased (group4 cfg v f), preamble := f.preamble, ssb := some ssb }
         | .sib1Request =>
-          if f.sib1Resources then { kind := .sib1Request, preamble := f.preamble, ssb := some ssb }
+          if f.sib1Resources then { kind := .sib1Request, preamble := siPre f, ssb := some ssb }
           else { kind := .contentionBased (group4 cfg v f), preamble := f.preamble, ssb := some ssb }
         | _ => { kind := .contentionBased (group4 cfg v f), preamble := f.preamble,
                  ssb := some ssb }
