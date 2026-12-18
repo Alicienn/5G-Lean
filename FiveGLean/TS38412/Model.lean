@@ -75,6 +75,17 @@ inductive DataLink where
   | other (name : String)
   deriving DecidableEq, Repr
 
+/-- Scope of "a single pair of stream identifiers" for non UE-associated signalling
+(REQ-38412-7-010, AMB-6501). -/
+inductive PairScope where
+  /-- One stream pair number for the whole node pair: every non UE-associated reservation uses
+  the same stream number, on at least one association (default). -/
+  | acrossAssocs
+  /-- One pair per association: on each association that carries non UE-associated signalling
+  a single stream number is reserved; different associations may use different numbers. -/
+  | perAssoc
+  deriving DecidableEq, Repr
+
 /-- IANA assignments and dynamic port range referred to by TS 38.412 (implementation
 parameters of the model: the specification text only points to them). -/
 structure TransportParams where
@@ -88,6 +99,17 @@ structure TransportParams where
   dynPortMin : Nat := 49152
   /-- Last port of the dynamic range. -/
   dynPortMax : Nat := 65535
+  /-- Reading of REQ-38412-7-010 (AMB-6501). -/
+  pairScope : PairScope := .acrossAssocs
+  /-- Reading of REQ-38412-7-006 (AMB-6502). `true` (default): once an association has an AMF
+  usage restriction, a stream reservation or a message of an excluded kind on it is a violation.
+  `false`: the restriction is a `may` request of the AMF that the checks do not enforce. -/
+  restrictionBinds : Bool := true
+  /-- Reading of REQ-38412-7-013 (AMB-6503). `true` (default): changing the association or
+  stream of the UE-associated signalling of a UE is a `shall` violation (the NG-RAN node "shall
+  use one SCTP association and one SCTP stream"). `false`: only the `should not be changed`
+  applies and the report is advisory. -/
+  ueRebindIsShall : Bool := true
   deriving DecidableEq, Repr
 
 /-- The four bytes of a 32-bit PPID in big-endian (network) order. -/
@@ -258,16 +280,46 @@ def checkAssoc (p : TransportParams) (a : Assoc) : List Violation :=
 /-- The reservations of one kind. -/
 def resOf (k : SigKind) (rs : List StreamRes) : List StreamRes := rs.filter (·.kind == k)
 
+/-- "A single pair of stream identifiers" for non UE-associated signalling, under either
+reading of AMB-6501. -/
+@[req "REQ-38412-7-010"]
+def nonUePairsOk : PairScope → List StreamRes → Bool
+  | .acrossAssocs, [] => true
+  | .acrossAssocs, r :: rest => rest.all (·.stream == r.stream)
+  | .perAssoc, non =>
+    !(non.any fun r => non.any fun q => q.assoc == r.assoc && q.stream != r.stream)
+
+/-- A configuration with one stream number everywhere (default reading) also has one pair on
+each association (the other reading): the per-association reading is the weaker constraint. -/
+@[req "REQ-38412-7-010"]
+theorem nonUePairsOk_across_imp_per (non : List StreamRes)
+    (h : nonUePairsOk .acrossAssocs non = true) : nonUePairsOk .perAssoc non = true := by
+  cases non with
+  | nil => simp [nonUePairsOk]
+  | cons r rest =>
+    simp only [nonUePairsOk, List.all_eq_true, beq_iff_eq] at h
+    have key : ∀ x, x ∈ r :: rest → x.stream = r.stream := by
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · rfl
+      · exact h x hx
+    simp only [nonUePairsOk, Bool.not_eq_true']
+    rw [List.any_eq_false]
+    intro a ha
+    rw [Bool.not_eq_true, List.any_eq_false]
+    intro q hq
+    have : q.stream = a.stream := (key q hq).trans (key a ha).symm
+    simp [this]
+
 /-- Checks on the stream reservations of the node pair. -/
 @[req "REQ-38412-7-010" "REQ-38412-7-011" "REQ-38412-7-012" "REQ-38412-7-006"]
-def checkStreams (as : List Assoc) (rs : List StreamRes) : List Violation :=
+def checkStreams (as : List Assoc) (rs : List StreamRes) (p : TransportParams := {}) :
+    List Violation :=
   let non := resOf .nonUe rs
   let ue := resOf .ue rs
   (if non.isEmpty then [.noNonUeStream] else []) ++
   -- a single pair of stream identifiers: every non UE reservation uses the same number
-  (match non with
-   | [] => []
-   | r :: rest => if rest.all (·.stream == r.stream) then [] else [.manyNonUePairs]) ++
+  (if nonUePairsOk p.pairScope non then [] else [.manyNonUePairs]) ++
   (if ue.isEmpty then [.noUeStream]
    else if ue.length ≤ 1 then [.fewUeStreams] else []) ++
   (rs.filterMap fun r =>
@@ -277,7 +329,7 @@ def checkStreams (as : List Assoc) (rs : List StreamRes) : List Violation :=
   (rs.filterMap fun r =>
     match as.find? (·.id == r.assoc) with
     | none => some (.reservationUnknownAssoc r.assoc)
-    | some a => if a.restriction.allows r.kind then none
+    | some a => if !p.restrictionBinds || a.restriction.allows r.kind then none
                 else some (.reservationRestricted r.assoc r.stream))
 
 /-- The checker of a whole NG-C transport configuration: all violations found. -/
@@ -287,7 +339,7 @@ def checkStreams (as : List Assoc) (rs : List StreamRes) : List Violation :=
   "REQ-38412-7-015"]
 def checkNgc (c : Config) : List Violation :=
   checkCaps c.caps ++ (c.assocs.flatMap (checkAssoc c.params)) ++
-    checkStreams c.assocs c.reservations ++
+    checkStreams c.assocs c.reservations c.params ++
     (if c.assocs.any (·.remoteAddrs > 1) && !c.caps.multihomedRemote then [.noMultihoming] else [])
 
 /-- Only the `shall` violations. -/
