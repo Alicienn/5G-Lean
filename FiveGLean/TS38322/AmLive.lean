@@ -253,4 +253,191 @@ theorem handleAmd_live (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x :
       refine ⟨hw', by rw [RxBuf.isDone_of_get hget]; exact hnd,
         fun so len ⟨b, hb1, hk⟩ => ⟨b, by rw [hget]; exact hb1, hk⟩, fun h => absurd h hxs⟩
 
+/-! ## The AM entity -/
+
+theorem pend_same {l : AmSn} {s : Nat} {st st' : AmState} (hp : Pend l s st)
+    (h1 : st'.rx.vars.rxNext = st.rx.vars.rxNext) (h2 : st'.rx.buf = st.rx.buf)
+    (h3 : st'.released = false) :
+    Pend l s st' ∧ ∀ so len, Got st.rx.buf s so len → Got st'.rx.buf s so len := by
+  obtain ⟨p1, p2, p3⟩ := hp
+  refine ⟨⟨h3, ?_, h2 ▸ p3⟩, fun so len hg => h2 ▸ hg⟩
+  unfold AmRxVars.inRxWindow at p2 ⊢; rw [h1]; exact p2
+
+set_option hygiene false in
+/-- The side conditions of `pend_same`. -/
+local macro "pend_leaf" : tactic => `(tactic| first
+  | rfl
+  | (simp [hrel]; done)
+  | exact (expireReass_frame cfg _).1
+  | exact (expireReass_frame cfg _).2
+  | (split <;> (try split) <;> rfl))
+
+set_option hygiene false in
+/-- Shows that an event leaving the reception state alone keeps `s` pending. -/
+local macro "pend_tac" : tactic => `(tactic| first
+  | (refine (pend_same hp ?_ ?_ ?_).1 <;> pend_leaf)
+  | (refine (pend_same hp ?_ ?_ ?_).2 <;> pend_leaf)
+  | (intro so len hg
+     first
+     | (rw [(expireReass_frame cfg _).2]; exact hg)
+     | (split <;> (try split) <;> exact hg)))
+
+/-- Any event of the receiving AM entity other than re-establishment and release, with
+`t-RxDiscard` not configured: either the SDU `s` is delivered, or it stays pending, every byte
+received before is still known, and the bytes of a received AMD PDU of SN `s` are now known. -/
+theorem amHandle_live (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none) (ctx : TCtx AmTimer)
+    (st : AmState) (ev : TEvent AmIn AmTimer)
+    (hev : ev ≠ .input .reestablish ∧ ev ≠ .input .release) {s : Nat}
+    (hs : s < cfg.snLen.modulus) (hp : Pend cfg.snLen s st) :
+    (∃ d', AmOut.deliver s d' ∈ (amHandle cfg ctx st ev).2.2) ∨
+      (Pend cfg.snLen s (amHandle cfg ctx st ev).1 ∧
+        (∀ so len, Got st.rx.buf s so len → Got (amHandle cfg ctx st ev).1.rx.buf s so len) ∧
+        ∀ bs x, ev = .input (.pdu bs) → decodeAmPdu cfg.snLen bs = .ok (.data x) → x.sn = s →
+          Got (amHandle cfg ctx st ev).1.rx.buf s x.so x.data.length) := by
+  have hrel : st.released = false := hp.1
+  have nopdu : ∀ e, (∀ bs, e ≠ AmIn.pdu bs) → ∀ bs x, TEvent.input (τ := AmTimer) e =
+      .input (.pdu bs) → decodeAmPdu cfg.snLen bs = .ok (.data x) → x.sn = s →
+        Got (amHandle cfg ctx st (.input e)).1.rx.buf s x.so x.data.length := by
+    intro e he bs x h; cases h; exact absurd rfl (he bs)
+  cases ev with
+  | input i =>
+    cases i with
+    | pdu bs =>
+      simp only [amHandle, hrel, Bool.false_eq_true, ite_false]
+      split
+      · refine .inr ⟨?_, ?_,
+          fun bs' x h hx _ => by cases h; simp_all⟩ <;> pend_tac
+      · rename_i x hx
+        rcases handleAmd_live cfg _ _ st.rx x hs (decode_data_sn_lt hx) hp.2.1 hp.2.2 with
+          h | ⟨h1, h2, h3, h4⟩
+        · exact .inl h
+        · refine .inr ⟨⟨by simp [hrel], h1, h2⟩, h3, ?_⟩
+          intro bs' y hbs hy hys
+          cases hbs; rw [hx] at hy; cases hy; exact h4 hys
+      · refine .inr ⟨?_, ?_,
+          fun bs' x h hx _ => by cases h; simp_all⟩ <;> pend_tac
+    | sdu id d =>
+      refine .inr ⟨?_, ?_, nopdu _ (fun _ h => by cases h)⟩ <;>
+        simp only [amHandle, hrel, Bool.false_eq_true, ite_false] <;> (repeat' split) <;> pend_tac
+    | discard id =>
+      refine .inr ⟨?_, ?_, nopdu _ (fun _ h => by cases h)⟩ <;>
+        simp only [amHandle, hrel, Bool.false_eq_true, ite_false] <;> (repeat' split) <;> pend_tac
+    | txOpp g =>
+      refine .inr ⟨?_, ?_, nopdu _ (fun _ h => by cases h)⟩ <;>
+        simp only [amHandle, hrel, Bool.false_eq_true, ite_false] <;> pend_tac
+    | pollInd =>
+      refine .inr ⟨?_, ?_, nopdu _ (fun _ h => by cases h)⟩ <;>
+        simp only [amHandle, hrel, Bool.false_eq_true, ite_false] <;> pend_tac
+    | retxInd id =>
+      refine .inr ⟨?_, ?_, nopdu _ (fun _ h => by cases h)⟩ <;>
+        simp only [amHandle, hrel, Bool.false_eq_true, ite_false] <;> (repeat' split) <;> pend_tac
+    | reestablish => exact absurd rfl hev.1
+    | release => exact absurd rfl hev.2
+  | expiry t =>
+    have nopdu' : ∀ bs x, TEvent.expiry (ι := AmIn) t = .input (.pdu bs) →
+        decodeAmPdu cfg.snLen bs = .ok (.data x) → x.sn = s →
+        Got (amHandle cfg ctx st (.expiry t)).1.rx.buf s x.so x.data.length := by
+      intro bs x h; cases h
+    refine .inr ⟨?_, ?_, nopdu'⟩ <;> cases t <;>
+      simp only [amHandle, hrel, Bool.false_eq_true, ite_false, hcfg] <;> (repeat' split) <;>
+      pend_tac
+
+theorem amHandle_expiry_no_deliver (cfg : AmConfig) (ctx : TCtx AmTimer) (st : AmState)
+    (t : AmTimer) (h : PeerInv cfg.snLen st) (sn : Nat) (d : Bytes) :
+    AmOut.deliver sn d ∉ (amHandle cfg ctx st (.expiry t)).2.2 := by
+  intro hm
+  by_cases hrel : st.released = true
+  · simp [amHandle, hrel] at hm
+  have hrel' : st.released = false := by simpa using hrel
+  cases t with
+  | pollRetransmit =>
+    simp only [amHandle, hrel', Bool.false_eq_true, ite_false] at hm
+    split at hm
+    · split at hm
+      · have := (AmTxState.considerAll_inv cfg h.1 _ _).2 _ hm
+        simp [AmOut.isInd] at this
+      · simp at hm
+    · simp at hm
+  | reassembly => simp [amHandle, hrel'] at hm
+  | statusProhibit => simp [amHandle, hrel'] at hm
+  | rxDiscard =>
+    simp only [amHandle, hrel', Bool.false_eq_true, ite_false] at hm
+    split at hm <;> simp at hm
+
+theorem mem_envOuts_of {L : List AmOut} {sn : Nat} {d : Bytes} (h : AmOut.deliver sn d ∈ L) :
+    AmOut.deliver sn d ∈ envOuts (L.map amOutSplit) := by
+  unfold envOuts
+  exact List.mem_filterMap.mpr ⟨.inr (.deliver sn d), List.mem_map.mpr ⟨_, h, rfl⟩, rfl⟩
+
+/-- `amHandle_live` for an AM peer of the link (ticks included). -/
+theorem amPeer_live (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none) (ord : ExpiryOrder AmTimer)
+    (st : TState AmState AmTimer) (i : Bytes ⊕ TInput AmIn)
+    (hi : i ≠ .inr (.input .reestablish) ∧ i ≠ .inr (.input .release)) {s : Nat}
+    (hs : s < cfg.snLen.modulus) (hpi : PeerInv cfg.snLen st.st) (hp : Pend cfg.snLen s st.st) :
+    (∃ d', AmOut.deliver s d' ∈ envOuts ((amPeer cfg ord).step st i).2) ∨
+      (Pend cfg.snLen s ((amPeer cfg ord).step st i).1.st ∧
+        (∀ so len, Got st.st.rx.buf s so len → Got ((amPeer cfg ord).step st i).1.st.rx.buf s so len) ∧
+        ∀ bs x, i = .inl bs → decodeAmPdu cfg.snLen bs = .ok (.data x) → x.sn = s →
+          Got ((amPeer cfg ord).step st i).1.st.rx.buf s x.so x.data.length) := by
+  have hin : ∀ e, TEvent.input (τ := AmTimer) e ≠ .input .reestablish →
+      TEvent.input (τ := AmTimer) e ≠ .input .release →
+      (∃ d', AmOut.deliver s d' ∈ envOuts (((amEntity cfg).handleEvent st (.input e)).2.map
+        amOutSplit)) ∨
+      (Pend cfg.snLen s ((amEntity cfg).handleEvent st (.input e)).1.st ∧
+        (∀ so len, Got st.st.rx.buf s so len →
+          Got ((amEntity cfg).handleEvent st (.input e)).1.st.rx.buf s so len) ∧
+        ∀ bs x, TEvent.input (τ := AmTimer) e = .input (.pdu bs) →
+          decodeAmPdu cfg.snLen bs = .ok (.data x) → x.sn = s →
+          Got ((amEntity cfg).handleEvent st (.input e)).1.st.rx.buf s x.so x.data.length) := by
+    intro e h1 h2
+    rcases amHandle_live cfg hcfg ⟨st.timers, st.now⟩ st.st (.input e) ⟨h1, h2⟩ hs hp with
+      ⟨d', hd'⟩ | h
+    · exact .inl ⟨d', mem_envOuts_of hd'⟩
+    · exact .inr h
+  match i with
+  | .inl bs =>
+    rcases hin (.pdu bs) (by intro h; cases h) (by intro h; cases h) with h | ⟨h1, h2, h3⟩
+    · exact .inl h
+    · exact .inr ⟨h1, h2, fun bs' x hb hx hxs => by cases hb; exact h3 bs x rfl hx hxs⟩
+  | .inr (.input (.pdu _)) =>
+    exact .inr ⟨hp, fun so len hg => hg, fun _ _ h => by cases h⟩
+  | .inr (.input .reestablish) => exact absurd rfl hi.1
+  | .inr (.input .release) => exact absurd rfl hi.2
+  | .inr (.input (.sdu id d)) =>
+    rcases hin (.sdu id d) (by intro h; cases h) (by intro h; cases h) with h | ⟨h1, h2, _⟩
+    · exact .inl h
+    · exact .inr ⟨h1, h2, fun _ _ h => by cases h⟩
+  | .inr (.input (.discard id)) =>
+    rcases hin (.discard id) (by intro h; cases h) (by intro h; cases h) with h | ⟨h1, h2, _⟩
+    · exact .inl h
+    · exact .inr ⟨h1, h2, fun _ _ h => by cases h⟩
+  | .inr (.input (.txOpp g)) =>
+    rcases hin (.txOpp g) (by intro h; cases h) (by intro h; cases h) with h | ⟨h1, h2, _⟩
+    · exact .inl h
+    · exact .inr ⟨h1, h2, fun _ _ h => by cases h⟩
+  | .inr (.input .pollInd) =>
+    rcases hin .pollInd (by intro h; cases h) (by intro h; cases h) with h | ⟨h1, h2, _⟩
+    · exact .inl h
+    · exact .inr ⟨h1, h2, fun _ _ h => by cases h⟩
+  | .inr (.input (.retxInd id)) =>
+    rcases hin (.retxInd id) (by intro h; cases h) (by intro h; cases h) with h | ⟨h1, h2, _⟩
+    · exact .inl h
+    · exact .inr ⟨h1, h2, fun _ _ h => by cases h⟩
+  | .inr .tick =>
+    right
+    let P : TState AmState AmTimer → Prop := fun t => PeerInv cfg.snLen t.st ∧
+      Pend cfg.snLen s t.st ∧ ∀ so len, Got st.st.rx.buf s so len → Got t.st.rx.buf s so len
+    have hP : ∀ t e, P t → P ((amEntity cfg).handleEvent t (.expiry e)).1 := by
+      intro t e ⟨q1, q2, q3⟩
+      refine ⟨(amHandle_tx cfg _ t.st (.expiry e) q1).1, ?_⟩
+      rcases amHandle_live cfg hcfg ⟨t.timers, t.now⟩ t.st (.expiry e)
+          ⟨(by intro h; cases h), (by intro h; cases h)⟩ hs q2 with ⟨d', hd'⟩ | ⟨h1, h2, _⟩
+      · exact absurd hd' (amHandle_expiry_no_deliver cfg _ t.st e q1 s d')
+      · exact ⟨h1, fun so len hg => h2 so len (q3 so len hg)⟩
+    let TS : TState AmState AmTimer :=
+      { st with timers := (st.timers.tick ord st.now).1, now := st.now + 1 }
+    have := TimedMachine.handleExpiries_preserve (m := amEntity cfg) (P := P) hP
+      (st.timers.tick ord st.now).2 TS ⟨hpi, hp, fun so len hg => hg⟩
+    exact ⟨this.2.1, this.2.2, fun _ _ h => by cases h⟩
+
 end FiveGLean.TS38322
