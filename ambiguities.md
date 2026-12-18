@@ -1515,6 +1515,46 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+
+### AMB-6001: reject error and structural error in the same message
+
+- **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: a message can contain both a not comprehended IE marked "Reject IE" (clause 10.3.4.2) and IEs in wrong order (clause 10.3.6). Both clauses reject the procedure but require different cause values ("Abstract Syntax Error (Reject)" or "Abstract Syntax Error (Falsely Constructed Message)"), and clause 10.5 does not order them.
+- **Interpretation chosen**: the choice is the parameter `Policy.falselyConstructedFirst`; every theorem holds for both values. The default prefers the falsely constructed message cause. The diagnostics of all reportable IEs are included in either case.
+- **Alternatives**: the other value of the parameter.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.iesVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6002: erroneous AP ID to release when the remote AP ID is inconsistent
+
+- **TS / clause**: TS 38.413, clause 10.6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for a message with an inconsistent remote AP ID, the text releases "any established UE-associated logical connection having the erroneous AP ID as either the local or remote identifier" without saying which of the two received AP IDs is the erroneous one.
+- **Interpretation chosen**: when the local AP ID is unknown it is the erroneous one; when it is known but the remote AP ID differs from the stored one, the received remote AP ID is the erroneous one. Both received AP IDs are always included in the Error Indication.
+- **Alternatives**: treat both received AP IDs as erroneous.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.apReceive`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6003: cause value of an Error Indication for a transfer syntax error
+
+- **TS / clause**: TS 38.413, clauses 10.2 and 10.3.4.1A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: clause 10.3.4.1A asks for "an appropriate cause value" when the Type of Message IE cannot be decoded, without naming it.
+- **Interpretation chosen**: the cause "Transfer Syntax Error", the one clause 10.2 names for transfer syntax errors.
+- **Alternatives**: any other protocol cause.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.undecodableVerdict`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission

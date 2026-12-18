@@ -86,6 +86,11 @@ import FiveGLean.TS23003.Plmn
 import FiveGLean.TS23003.Slicing
 import FiveGLean.TS23003.Subscriber
 import FiveGLean.TS23003.Wlan
+import FiveGLean.TS38413.Basic
+import FiveGLean.TS38413.Procedure
+import FiveGLean.TS38413.Criticality
+import FiveGLean.TS38413.ApId
+import FiveGLean.TS38413.CriticalityTests
 
 /-!
 # FiveGLean
