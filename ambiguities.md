@@ -1603,6 +1603,20 @@ Decisions made by the IE formalization; none changes the wire format of a clearl
   TS 24.008 and TS 24.301 when those are formalized (wave J5 or later).
 - Timer values coded as GPRS timer 2 or 3 (9.11.2.3 to 9.11.2.5) are single octets until TS 24.008
   clause 10.5.7 is formalized.
+## TS 38.423 (XnAP): `cLI-Indication` listed as class 1
+
+`XNAP-ELEMENTARY-PROCEDURES-CLASS-1` lists `cLI-Indication`, but its procedure
+object defines an initiating message only (no outcome), like the class 2
+procedures. The generated table keeps the ASN.1 classification
+(`FiveGLean.RanAp.Xn.procedures_class1_without_outcome`); the link monitor
+expects a response only when an outcome is defined (`ProcDesc.expectsResponse`).
+
+## TS 38.423: procedures allowed before setup
+
+F1AP (8.2.3.1) and E1AP (clause 4) make setup the first procedure, so their
+monitors allow nothing before it. The XnAP clauses give no such rule; the XnAP
+monitor lets Reset, Error Indication and Private Message through before setup
+(`ApSpec.freeCodes`, a parameter, never fixed by theorems).
 ### AMB-0114: RRC events that the current UE state does not expect
 
 - **TS / clause**: TS 38.331, clause 5.3
