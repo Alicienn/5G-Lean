@@ -532,7 +532,7 @@ def grantRxCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :
   | .msgA | .configured => []
 
 /-- The handler of the HARQ entity. -/
-@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.1-017" "REQ-38321-5.4.2.1-018" "REQ-38321-5.4.2.1-019" "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.1-027" "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005" "REQ-38321-5.4.2.2-006" "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009"]
+@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.1-017" "REQ-38321-5.4.2.1-018" "REQ-38321-5.4.2.1-019" "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.1-027" "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005" "REQ-38321-5.4.2.2-006" "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009" "REQ-38321-5.4.2.2-019"]
 def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
     TEvent UlHarqInput HarqTimer → UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput
   | .input (.grant g autoObtained) =>

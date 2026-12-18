@@ -224,7 +224,8 @@ def drxHandle (c : DrxConfig) (_ : TCtx DrxTimer) (s : DrxState) :
 
 /-- One DRX group as a timed machine. -/
 @[req "REQ-38321-5.7-001" "REQ-38321-5.7-002" "REQ-38321-5.7-003" "REQ-38321-5.7-005"
-  "REQ-38321-5.7-009" "REQ-38321-5.7-012" "REQ-38321-5.7-004"]
+  "REQ-38321-5.7-009" "REQ-38321-5.7-012" "REQ-38321-5.7-004" "REQ-38321-5.7-010"
+  "REQ-38321-5.7-011"]
 def DrxMachine (c : DrxConfig) : TimedMachine DrxState DrxInput DrxOutput DrxTimer where
   init := {}
   handle := drxHandle c
