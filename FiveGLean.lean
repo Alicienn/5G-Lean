@@ -121,6 +121,7 @@ import FiveGLean.TS24501.Security.Tests
 import FiveGLean.TS38321.RandomAccess
 import FiveGLean.TS38321.RaProcedure
 import FiveGLean.TS38321.TimingAdvance
+import FiveGLean.TS38321.DlSch
 
 /-!
 # FiveGLean
