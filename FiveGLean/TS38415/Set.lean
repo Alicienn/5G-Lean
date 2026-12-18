@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.LTS
 import FiveGLean.TS38415.Common
 
 /-!
@@ -166,5 +167,95 @@ theorem psnSequence_first (n : Nat) (h : 0 < n) : (psnSequence n).head? = some 0
 theorem psnSequence_succ (n i : Nat) (h : i + 1 < n) :
     (psnSequence n)[i+1]? = ((psnSequence n)[i]?).map (· + 1) := by
   simp [psnSequence, h, show i < n by omega]
+
+/-! ## Sender of the PDU Set Information frames -/
+
+/-- What the sender decides for one PDU of a PDU Set; the PSN is not a choice. -/
+structure PduReq where
+  edb : Bool
+  /-- This PDU is the last one of its PDU Set. -/
+  epdu : Bool
+  qfi : Nat
+  psi : Nat
+  pssize : Option Nat
+  deriving Repr, DecidableEq
+
+/-- State of the sender: the PDU Set Sequence Number of the current PDU Set and the PSN
+of the next PDU in it. -/
+structure SetSender where
+  pssn : Nat := 0
+  next : Nat := 0
+  deriving Repr, DecidableEq
+
+/-- The sender assigns the PSN: 0 for the first PDU of a PDU Set, incremented by one for each
+following PDU in order of transmission; the end PDU closes the set (the next PDU belongs to
+the next PDU Set and has PSN 0). A PDU that would need a PSN beyond the field range
+(`{0..255}`) cannot be sent: no frame is produced. -/
+@[req "REQ-38415-6.5.3.11-001"]
+def SetSender.step (s : SetSender) (r : PduReq) : SetSender × List SetInfo :=
+  if s.next < 256 then
+    (if r.epdu then ⟨(s.pssn + 1) % 1024, 0⟩ else ⟨s.pssn, s.next + 1⟩,
+     [⟨r.edb, r.epdu, r.qfi, s.pssn, r.psi, s.next, r.pssize⟩])
+  else (s, [])
+
+/-- The sender as a machine. -/
+def setSender : Machine SetSender PduReq SetInfo where
+  init := {}
+  step := SetSender.step
+
+/-- The first PDU of a PDU Set carries PSN 0: at the start and after an end PDU. -/
+@[req "REQ-38415-6.5.3.11-001"]
+theorem sender_first_psn0 (s : SetSender) (r : PduReq) (h : s.next = 0) :
+    (s.step r).2.map (·.psn) = [0] := by
+  simp [SetSender.step, h]
+
+@[req "REQ-38415-6.5.3.11-001"]
+theorem sender_after_epdu (s : SetSender) (r : PduReq) (hr : r.epdu = true) (h : s.next < 256) :
+    (s.step r).1.next = 0 := by
+  simp [SetSender.step, h, hr]
+
+/-- Inside a PDU Set, the PSN of the next PDU is the PSN of the current one plus one. -/
+@[req "REQ-38415-6.5.3.11-001"]
+theorem sender_increment (s : SetSender) (r r' : PduReq) (hr : r.epdu = false) (h : s.next < 256) :
+    (s.step r).2.map (·.psn) = [s.next] ∧
+    ((s.step r).1.step r').2.map (·.psn) = if s.next + 1 < 256 then [s.next + 1] else [] := by
+  simp [SetSender.step, h, hr]
+  split <;> simp_all
+
+/-- Every PSN the sender emits fits the field. -/
+@[req "REQ-38415-6.5.3.11-001"]
+theorem sender_psn_lt (s : SetSender) (r : PduReq) :
+    ∀ f ∈ (s.step r).2, f.psn < 256 := by
+  intro f hf
+  unfold SetSender.step at hf
+  split at hf
+  · simp at hf; subst hf; assumption
+  · simp at hf
+
+/-- A PDU Set of `n` PDUs sent from the start of a set (all but possibly the last are not
+end PDUs) is numbered `0, 1, ..., n-1`: this is `psnSequence`. -/
+@[req "REQ-38415-6.5.3.11-001"]
+theorem sender_set_numbering (n : Nat) (rs : List PduReq) (hn : n ≤ 256) (hl : rs.length = n)
+    (hne : ∀ r ∈ rs, r.epdu = false) :
+    ((setSender.run {pssn := 0, next := 0} rs).2.map (·.psn)) = psnSequence n := by
+  have key : ∀ (rs : List PduReq) (m : Nat), m + rs.length ≤ 256 → (∀ r ∈ rs, r.epdu = false) →
+      ∀ pssn, ((setSender.run ⟨pssn, m⟩ rs).2.map (·.psn)) = (List.range rs.length).map (m + ·) := by
+    intro rs
+    induction rs with
+    | nil => intro m _ _ pssn; simp [Machine.run]
+    | cons r rs ih =>
+      intro m hm hr pssn
+      have hr0 : r.epdu = false := hr r (by simp)
+      have hlt : m < 256 := by simp at hm; omega
+      have := ih (m + 1) (by simp at hm; omega) (fun x hx => hr x (by simp [hx])) pssn
+      simp only [Machine.run, setSender, SetSender.step, hlt, hr0, ite_true, List.map_append,
+        List.map_cons, List.map_nil, List.length_cons, List.range_succ_eq_map] at this ⊢
+      simp only [Bool.false_eq_true, ite_false, List.singleton_append,
+        List.cons.injEq, true_and, Nat.add_zero] at this ⊢
+      rw [this]
+      simp [List.map_map, Function.comp_def, Nat.add_assoc, Nat.add_comm 1]
+  subst hl
+  have := key rs 0 (by omega) hne 0
+  simpa [psnSequence] using this
 
 end FiveGLean.TS38415

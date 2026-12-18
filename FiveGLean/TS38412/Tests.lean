@@ -60,6 +60,8 @@ abbrev run (evs : List Ev) := ((machine good).run {} evs)
 private def estab1 : Ev := .establish { id := 1 } .ngRan
 private def estab2 : Ev := .establish { id := 2, dynamic := true, destPort := 50000,
                                          restriction := .ueOnly } .ngRan
+-- an additional TNLA added by the NG-RAN node (not at the AMF's request)
+private def estab3 : Ev := .establish { id := 3 } .ngRan
 
 -- nominal: setup on association 1, UE signalling on a reserved stream, repeated
 #guard (run [estab1, .nonUeMsg 1 0, .ueMsg 7 1 1, .ueMsg 7 1 1]).2 == [[], [], [], []]
@@ -78,12 +80,28 @@ private def estab2 : Ev := .establish { id := 2, dynamic := true, destPort := 50
 #guard (run [estab1, .restrict 1 .nonUeOnly, .ueMsg 7 1 1]).2.getLast? ==
   some [.dyn (.restricted 1)]
 -- additional TNLA: first procedure must be RAN Configuration Update with the RAN node ID
-#guard (run [estab1, estab2, .proc 2 .other none]).2.getLast? ==
-  some [.dyn (.firstProcNotRanConfigUpdate 2)]
-#guard (run [estab1, estab2, .proc 2 .ranConfigurationUpdate none]).2.getLast? ==
-  some [.dyn (.missingGlobalRanNodeId 2)]
-#guard (run [estab1, estab2, .proc 2 .ranConfigurationUpdate (some 99), .proc 2 .other none]).2
-  == [[], [], [.base (.associated 2 99)], []]
+#guard (run [estab1, estab3, .proc 3 .other none]).2.getLast? ==
+  some [.dyn (.firstProcNotRanConfigUpdate 3)]
+#guard (run [estab1, estab3, .proc 3 .ranConfigurationUpdate none]).2.getLast? ==
+  some [.dyn (.missingGlobalRanNodeId 3)]
+#guard (run [estab1, estab3, .proc 3 .ranConfigurationUpdate (some 99), .proc 3 .other none]).2
+  == [[], [], [.base (.associated 3 99)], []]
+-- any message on a pending TNLA is reported, not only procedures
+#guard (run [estab1, estab3, .nonUeMsg 3 0]).2.getLast? ==
+  some [.dyn (.msgBeforeRanConfigUpdate 3), .dyn (.wrongStream 3 0)]
+#guard (run [estab1, estab3, .ueMsg 7 3 1]).2.getLast? ==
+  some [.dyn (.msgBeforeRanConfigUpdate 3), .dyn (.wrongStream 3 1)]
+-- ... and no longer after the RAN Configuration Update
+#guard (run [estab1, estab3, .proc 3 .ranConfigurationUpdate (some 99), .nonUeMsg 3 0]).2.getLast?
+  == some [.dyn (.wrongStream 3 0)]
+-- an association added at the AMF's request is not additional
+#guard (run [estab1, estab2, .proc 2 .other none, .ueMsg 7 2 1]).2 == [[], [], [], []]
+-- without support of multiple endpoints no TNLA is additional
+#guard ((machine { good with caps := { multiEndpoints := false } }).run {}
+  [estab1, estab3, .proc 3 .other none]).2.getLast? == some []
+-- SCTP congestion control: informative, never a violation
+#guard (run [estab1, .congestion 1, .nonUeMsg 1 0]).2 == [[], [], []]
+#guard (run [.congestion 9]).2 == [[.dyn (.unknownAssoc 9)]]
 -- the first association is set up by NG Setup, no constraint
 #guard (run [estab1, .proc 1 .ngSetup none]).2 == [[], []]
 -- establishment by the AMF, port outside the allowed set

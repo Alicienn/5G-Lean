@@ -59,6 +59,9 @@ inductive Ev where
   | tnlBindingUpdate (ue : Nat)
   /-- An INIT arrives on an already established association. -/
   | initOnEstablished (assoc : Nat)
+  /-- The SCTP congestion control of the association asks the higher layers to reduce the
+  signalling traffic and to prioritise certain messages. -/
+  | congestion (assoc : Nat)
   deriving DecidableEq, Repr
 
 /-- Outputs: a detected violation, or the association of a TNLA to the interface
@@ -76,6 +79,9 @@ inductive DViol where
   | wrongStream (assoc stream : Nat)
   | restricted (assoc : Nat)
   | ueStreamChanged (ue : Nat)
+  /-- A NGAP message other than the RAN Configuration Update (which is `Ev.proc`) was sent
+  on an additional TNLA that has not yet carried it. -/
+  | msgBeforeRanConfigUpdate (assoc : Nat)
   deriving DecidableEq, Repr
 
 /-- State of the monitor. -/
@@ -88,6 +94,9 @@ structure St where
   linked : List (Nat × Nat) := []
   /-- Binding of each UE-associated signalling to its association and stream. -/
   bind : List (Nat × (Nat × Nat)) := []
+  /-- Associations on which the SCTP congestion control asked the higher layers to reduce
+  the signalling traffic (REQ-38412-7-016, a `may`: informative state, never a violation). -/
+  congested : List Nat := []
   deriving Repr
 
 /-- Dynamic violations are reported as `Out.viol`-like values through `Out2`. -/
@@ -116,6 +125,11 @@ def msgChecks (cfg : Config) (s : St) (k : SigKind) (assoc stream : Nat) : List 
     (if St.reserved cfg k assoc stream then [] else [.dyn (.wrongStream assoc stream)]) ++
     (if a.restriction.allows k then [] else [.dyn (.restricted assoc)])
 
+/-- A message on a TNLA that is still awaiting its first procedure is not the RAN
+Configuration Update: every NGAP message sent on a pending TNLA is checked. -/
+def pendingCheck (s : St) (assoc : Nat) : List Out2 :=
+  if s.pending.contains assoc then [.dyn (.msgBeforeRanConfigUpdate assoc)] else []
+
 /-- Bind a UE to its first association and stream; keep an existing binding. -/
 def ueBindUpd (bind : List (Nat × (Nat × Nat))) (ue a st : Nat) : List (Nat × (Nat × Nat)) :=
   match bind.lookup ue with
@@ -125,13 +139,14 @@ def ueBindUpd (bind : List (Nat × (Nat × Nat))) (ue a st : Nat) : List (Nat ×
 /-- Transition function. -/
 @[req "REQ-38412-7-005" "REQ-38412-7-006" "REQ-38412-7-007" "REQ-38412-7-008"
   "REQ-38412-7-009" "REQ-38412-7-010" "REQ-38412-7-011" "REQ-38412-7-013"
-  "REQ-38412-7-015"]
+  "REQ-38412-7-015" "REQ-38412-7-016"]
 def step (cfg : Config) (s : St) : Ev → St × List Out2
   | .establish a by_ =>
     let vs := (if by_ == .ngRan then [] else [Out2.base (.viol (.notEstablishedByRan a.id))]) ++
       ((if portOk cfg.params a then [] else [.wrongDestPort a.id]).map (Out2.base ∘ Out.viol))
-    -- a TNLA added to an interface instance that is already set up is "additional"
-    let additional := !s.assocs.isEmpty
+    -- an "additional" TNLA: added by the NG-RAN node (not at the AMF's request) to an
+    -- interface instance that is already set up, when multiple endpoints are supported
+    let additional := !s.assocs.isEmpty && !a.dynamic && cfg.caps.multiEndpoints
     ({ s with assocs := a :: s.assocs.filter (·.id != a.id),
               pending := if additional then a.id :: s.pending.filter (· != a.id)
                          else s.pending.filter (· != a.id) }, vs)
@@ -139,6 +154,7 @@ def step (cfg : Config) (s : St) : Ev → St × List Out2
     ({ s with assocs := s.assocs.filter (·.id != id),
               pending := s.pending.filter (· != id),
               linked := s.linked.filter (·.1 != id),
+              congested := s.congested.filter (· != id),
               bind := s.bind.filter (fun b => b.2.1 != id) }, [])
   | .restrict id r =>
     ({ s with assocs := s.assocs.map fun a => if a.id == id then { a with restriction := r } else a },
@@ -153,15 +169,18 @@ def step (cfg : Config) (s : St) : Ev → St × List Out2
                               linked := (id, r) :: s.linked },
                      [.base (.associated id r)])
     else (s, [])
-  | .nonUeMsg a st => (s, msgChecks cfg s .nonUe a st)
+  | .nonUeMsg a st => (s, pendingCheck s a ++ msgChecks cfg s .nonUe a st)
   | .ueMsg ue a st =>
     ({ s with bind := ueBindUpd s.bind ue a st },
-     msgChecks cfg s .ue a st ++
+     pendingCheck s a ++ msgChecks cfg s .ue a st ++
        (if (s.bind.lookup ue).any (· != (a, st)) then [.dyn (.ueStreamChanged ue)] else []))
   | .ueEnd ue => ({ s with bind := s.bind.filter (·.1 != ue) }, [])
   | .tnlBindingUpdate ue => ({ s with bind := s.bind.filter (·.1 != ue) }, [])
   | .initOnEstablished _ =>
     (s, if cfg.caps.initOnEstablished then [] else [.base (.viol .noInitHandling)])
+  | .congestion id =>
+    ({ s with congested := if s.congested.contains id then s.congested else id :: s.congested },
+     if (s.findAssoc id).isSome then [] else [.dyn (.unknownAssoc id)])
 
 /-- The monitor as a machine. -/
 def machine (cfg : Config) : Machine St Ev (List Out2) where
@@ -270,6 +289,43 @@ theorem step_bindNodup (cfg : Config) (s : St) (e : Ev) (h : BindNodup s) :
   | ueEnd ue => exact hf _
   | tnlBindingUpdate ue => exact hf _
   | initOnEstablished a => exact h
+  | congestion a => exact h
+
+/-- A NGAP message on an additional TNLA that has not yet carried the RAN Configuration
+Update is always reported, for non UE-associated and UE-associated messages alike. -/
+@[req "REQ-38412-7-009"]
+theorem pending_msg_reported (cfg : Config) (s : St) (id st ue : Nat)
+    (hp : s.pending.contains id = true) :
+    Out2.dyn (.msgBeforeRanConfigUpdate id) ∈ (step cfg s (.nonUeMsg id st)).2 ∧
+    Out2.dyn (.msgBeforeRanConfigUpdate id) ∈ (step cfg s (.ueMsg ue id st)).2 := by
+  have hp' : id ∈ s.pending := by simpa using hp
+  simp [step, pendingCheck, hp']
+
+/-- A TNLA established at the AMF's request is never an additional TNLA. -/
+@[req "REQ-38412-7-009" "REQ-38412-7-005"]
+theorem amf_requested_not_pending (cfg : Config) (s : St) (a : Assoc) (r : Role)
+    (hd : a.dynamic = true) (_h : ∀ x ∈ s.pending, x ≠ a.id) :
+    a.id ∉ (step cfg s (.establish a r)).1.pending := by
+  simp [step, hd]
+
+/-- Without support of multiple SCTP endpoints no TNLA is additional. -/
+@[req "REQ-38412-7-009"]
+theorem no_multi_no_pending (cfg : Config) (s : St) (a : Assoc) (r : Role)
+    (hm : cfg.caps.multiEndpoints = false) (_h : ∀ x ∈ s.pending, x ≠ a.id) :
+    a.id ∉ (step cfg s (.establish a r)).1.pending := by
+  simp [step, hm]
+
+/-- The SCTP congestion indication never reports a violation on an established association
+and does not change what any message check reports: the `may` of REQ-38412-7-016 is an
+option of the node, not a constraint. -/
+@[req "REQ-38412-7-016"]
+theorem congestion_optional (cfg : Config) (s : St) (id : Nat) (a : Assoc)
+    (ha : s.findAssoc id = some a) :
+    (step cfg s (.congestion id)).2 = [] ∧
+    ∀ k as st, msgChecks cfg (step cfg s (.congestion id)).1 k as st = msgChecks cfg s k as st := by
+  refine ⟨by simp [step, ha], ?_⟩
+  intro k as st
+  simp only [step, msgChecks, St.findAssoc]
 
 /-- The monitor keeps at most one binding per UE, in every reachable state. -/
 @[req "REQ-38412-7-013"]
