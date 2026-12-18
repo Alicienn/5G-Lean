@@ -2718,3 +2718,432 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.plan`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-0196: Acknowledgement of a command that carries only registration requested
+
+- **TS / clause**: TS 24.501, clause 5.4.4.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "Acknowledgement shall be requested for all parameters except when only NITZ information is included": a command with only the registration requested bit has no parameter.
+- **Interpretation chosen**: Acknowledgement is requested (`ackRequired` is false only for NITZ alone), so the AMF learns that the UE received the command.
+- **Alternatives**: No acknowledgement for a command without parameters.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.Cmd.ackRequired`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0197: Registration requested: meaning of "no other information elements"
+
+- **TS / clause**: TS 24.501, clause 5.4.4.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Case a) applies when the command has no other IEs or one of a list of NSSAI IEs; cases b), c) and d) list the NSSAI group without the partially allowed NSSAI; the text is silent when none of a) to d) applies.
+- **Interpretation chosen**: "No other IEs" means no parameter and no NITZ; the NSSAI groups are followed literally; when none of a) to d) applies nothing is started.
+- **Alternatives**: Count NITZ as no parameter; start a registration when no case applies.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.regDecision`, `FiveGLean.TS24501.MM.Gucu.Cmd.nssaiGroup`, `FiveGLean.TS24501.MM.Gucu.Cmd.regGroup`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0198: Registration type for the MICO renegotiation
+
+- **TS / clause**: TS 24.501, clause 5.4.4.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE starts a "periodic registration procedure" to renegotiate MICO mode, but the registration type to use is not fixed.
+- **Interpretation chosen**: The model starts a registration over the existing N1 NAS signalling connection (`startRegistration .viaExistingN1`); the type is decided by clause 5.5.1.3.
+- **Alternatives**: A fixed registration type.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.regDecision`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0199: Validity of the new 5G-GUTI on several accesses
+
+- **TS / clause**: TS 24.501, clause 5.4.4.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE considers the new 5G-GUTI valid after the command; the text does not say for which access when the UE is registered over both.
+- **Interpretation chosen**: Valid on the receiving access, and on both accesses when registered on both in the same PLMN (`UeFacts.registeredBoth`).
+- **Alternatives**: Valid on the receiving access only.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.updMm`, `FiveGLean.TS24501.MM.Gucu.UeFacts.registeredBoth`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0200: Lower layer failure with a new 5G-GUTI
+
+- **TS / clause**: TS 24.501, clause 5.4.4.6
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Case b) 1) is silent on T3555 after a lower layer failure when a new 5G-GUTI was assigned; b) 2) ii) lets the network either abort or retransmit.
+- **Interpretation chosen**: T3555 is stopped, old and new values stay valid and the command is kept for re-initiation; "retransmit" is `NetConfig.retransmitAfterFailure` (same bound of four after the failure, `Pending.afterFailure`).
+- **Alternatives**: Abort the procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.amfLowerFailure`, `FiveGLean.TS24501.MM.Gucu.retxLimit`, `FiveGLean.TS24501.MM.Gucu.NetConfig.retransmitAfterFailure`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0201: Several commands for the same UE
+
+- **TS / clause**: TS 24.501, clause 5.4.4.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The network "may send none, one, or more" commands; the interaction with a command that is still pending is not described.
+- **Interpretation chosen**: A new start while one is pending replaces it and restarts the counter; the bound of four retransmissions holds per command.
+- **Alternatives**: Queue the new command or ignore it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.amfHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0202: Maximum number of UEs reached for an S-NSSAI
+
+- **TS / clause**: TS 24.501, clause 5.4.4.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The AMF includes the S-NSSAI with a back-off timer in the rejected NSSAI; the text does not say whether the S-NSSAI also leaves the allowed NSSAI of a UE that supports the extended rejected NSSAI, and what a zero back-off value means for the UE.
+- **Interpretation chosen**: For a UE with the extended rejected NSSAI the S-NSSAI stays in the allowed NSSAI; for other UEs it is removed from it (`NetConfig.dropMaxUesFromAllowed`, default true, a "should") and the cause is converted to "current registration area"; a zero back-off value means the S-NSSAI is not added to the rejected NSSAI.
+- **Alternatives**: Always remove it from the allowed NSSAI; treat zero as a very short back-off.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.rejectedIe`, `FiveGLean.TS24501.MM.Gucu.ueCommand`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0203: MPS and MCS indicator update when the UE cannot be updated
+
+- **TS / clause**: TS 24.501, clause 5.4.4.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "Otherwise, the AMF shall indicate registration requested" can refer to a UE that supports neither update or to each indicator separately.
+- **Interpretation chosen**: Per indicator: access identity 1 (2) information goes in the Priority indicator IE only if the UE supports the MPS (MCS) update, else registration requested; `priorityByRegistration` selects the alternative branches 1) b) and 2) b).
+- **Alternatives**: Registration requested only when the UE supports neither update.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.regRequestedBit`, `FiveGLean.TS24501.MM.Gucu.priorityNeedsRegistration`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0204: NSSRG common value for an allowed NSSAI
+
+- **TS / clause**: TS 24.501, clause 5.4.4.2
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The allowed NSSAI "shall be associated with at least one common NSSRG value"; the AMF cannot invent NSSRG values, and the text does not say what to send when the constraint fails.
+- **Interpretation chosen**: A non-compliant allowed NSSAI IE (and an unsatisfiable configured NSSAI IE) is withheld instead of failing the whole command.
+- **Alternatives**: Fail the command.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.nssrgIe`, `FiveGLean.TS24501.MM.Gucu.nssrgConstraint`, `FiveGLean.TS24501.MM.Gucu.commonNssrg`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0205: Re-initiation after a response from the old and new TAI lists
+
+- **TS / clause**: TS 24.501, clause 5.4.4.6
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "If the response is received from a tracking area within the old and new TAI list, the network shall re-initiate" sits in the paging-with-old-identity step.
+- **Interpretation chosen**: It applies to old-identity paging only; a response that uses the new 5G-GUTI commits the new values without re-initiation.
+- **Alternatives**: Re-initiate for any response from a tracking area in both lists.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Gucu.amfHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0206: Order of the reasons to send a UL NAS TRANSPORT message back
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.4
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The conditions for sending the message back (congestion, maximum number of PDU sessions, CIoT limit, NS-AoS, NSSAA, UAS, service area, satellite) overlap and no order is given.
+- **Interpretation chosen**: Service area, satellite, congestion, maximum PDU sessions, CIoT, NS-AoS, NSSAA, UAS (`n1Early`, then `n1Abnormal`), then routing.
+- **Alternatives**: Another priority order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.n1Early`, `FiveGLean.TS24501.MM.Transport.n1Abnormal`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0207: Service gap control with T3447 running: case e) or case f)
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The abnormal case says to send back "as specified in case e) or case f)" without saying whether cause #90 or #22 is used.
+- **Interpretation chosen**: Case e) (#90, no back-off); `AmfCfg.serviceGapAsCongestion` selects case f) (#22 with the T3447 back-off).
+- **Alternatives**: Case f) by default.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.n1Abnormal`, `FiveGLean.TS24501.MM.Transport.AmfCfg.serviceGapAsCongestion`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0208: Abnormal cases that allow case e), case f) or case h4
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.5
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Several abnormal cases say "case e) or case f)" (or case h4 for the maximum number of UEs of a slice) without a criterion; cause #91 would need the reason of an SMF selection failure.
+- **Interpretation chosen**: Case h4 (#69) when the maximum number of UEs of the slice is reached, otherwise case e) (#90, no back-off); #91 only when the context says the DNN is not supported in the slice (`dnnNotSupportedInSlice`), with the back-off `backoffOnCause91`.
+- **Alternatives**: Case f) (#22) for the congestion-like cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.n1Abnormal`, `FiveGLean.TS24501.MM.Transport.selectionFailure`, `FiveGLean.TS24501.MM.Transport.backoffFor`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0209: Old PDU session ID combinations not listed
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The rules for an Old PDU session ID list only some combinations of request type and existing context.
+- **Interpretation chosen**: The other combinations are handled as without an old PDU session ID.
+- **Alternatives**: Treat them as abnormal.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.n1Handle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0210: "May send back" cases when the option is off
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Where the AMF "may" send the message back (a3, a7, a8, a10, g) the text does not say what happens when it does not.
+- **Interpretation chosen**: The AMF does nothing and aborts the procedure.
+- **Alternatives**: Forward the message anyway.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.n1Handle`, `FiveGLean.TS24501.MM.Transport.otherHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0211: Initial emergency request with a non-emergency context
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.5
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: An initial request for an emergency PDU session with a non-emergency context (a5), and a10 with the option off, have no stated outcome.
+- **Interpretation chosen**: The AMF replies with cause #90 in case a5 and forwards in case a10 with the option off.
+- **Alternatives**: Abort the procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.n1Handle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0212: Nested and empty Multiple payloads entries
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: An entry of type "Multiple payloads" inside a Multiple payloads container, or an empty container, is not described.
+- **Interpretation chosen**: A nested entry is aborted on the AMF side and discarded on the UE side; an empty container is discarded.
+- **Alternatives**: Process nested entries recursively.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.amfHandle`, `FiveGLean.TS24501.MM.Transport.Ue.entries`, `FiveGLean.TS24501.MM.Transport.DlEnv.buildMultiple`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0213: S-NSSAI selection by operator policy
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The AMF selects "an S-NSSAI in the allowed NSSAI selected based on operator policy", and may select from the partially allowed NSSAI or the allowed NSSAI.
+- **Interpretation chosen**: The policy (`AmfCfg.operatorPick`) picks any member of the allowed NSSAI, not only a default S-NSSAI; `preferPartiallyAllowed` selects the partially allowed NSSAI first.
+- **Alternatives**: Pick only among the default S-NSSAIs.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.selectFromAllowed`, `FiveGLean.TS24501.MM.Transport.selectSnssai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0214: No S-NSSAI selectable
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text selects nothing when the UE is outside the NS-AoS, when two or more S-NSSAIs have no default in the allowed NSSAI, or when the UE has only a partially allowed NSSAI.
+- **Interpretation chosen**: The selection is `none` (S-NSSAI left unset) and is not an SMF selection failure; the failure stays the input `smfSelectionOk`.
+- **Alternatives**: Treat it as an SMF selection failure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.selectSnssai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0215: Onboarding without S-NSSAI, DNN or configured SMF
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For an onboarding UE where none of the S-NSSAI, DNN and configured SMF is available the text says only "implementation specific".
+- **Interpretation chosen**: The normal selection rules are applied.
+- **Alternatives**: Fail the selection.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.selectOnboarding`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0216: LADN DNN of the network or of the UE
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: The send list uses "DNN selected by the network is a LADN DNN" while the notes and items 22 to 24 of clause 5.4.5.2.5 refer to the DNN received from the UE.
+- **Interpretation chosen**: The UE presence in the LADN service area uses the network-selected DNN (else the determined one); the MA PDU session information suppression uses the DNN requested by the UE.
+- **Alternatives**: Use the UE DNN for both.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.smfFwd`, `FiveGLean.TS24501.MM.Transport.AmfCtx.ladnPresence`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0217: Check order in the UE when T3447 or T3346 runs
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.6
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The abnormal cases f and h (T3447 or T3346 running) and the exceptions (NB-N1 exception data, receipt of mobile terminated signalling) are listed without a check order.
+- **Interpretation chosen**: The order g, a/aa, b, f, h; the exceptions are input flags.
+- **Alternatives**: Another order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.UeTxEnv.gate`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0218: Back-off timer passed to 5GSM for 5GMM causes
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: For case g) the back-off value is passed for #22, #67, #69 and #91; nothing is said for #65, #92, #79, #28 and #78.
+- **Interpretation chosen**: The back-off is passed (optionally) only for #22, #67, #69, #91; #90 is ignored; no back-off for the other causes.
+- **Alternatives**: Pass the back-off value for every cause that carries it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.n1SmWithCause`, `FiveGLean.TS24501.MM.Transport.Ue.indOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0219: CIoT user data container with a 5GMM cause
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The UE side does not cover a container for CIoT user data that carries a 5GMM cause (AMF cases l1 and l2).
+- **Interpretation chosen**: Causes #22, #67, #69 and #90 are delivered to 5GSM (back-off for the first three); any other cause gives `DlAct.ciotUnexpectedCause` with no state change.
+- **Alternatives**: Discard the message.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.ciotNotFwdAct`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0220: Location services and UPP-CMI with an unexpected 5GMM cause
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Cases j) (location services) and m2) (UPP-CMI) with a 5GMM cause other than #94 are not described.
+- **Interpretation chosen**: Such a message is discarded (`causeNotExpected`).
+- **Alternatives**: Deliver the cause to the upper layer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.single`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0221: Cause #28 over non-3GPP access in the NAS transport procedure
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Cause #28 enters 5GMM-REGISTERED.NON-ALLOWED-SERVICE, which clause 5.1.3.2.1.4.3 makes applicable only to 3GPP and wireline access.
+- **Interpretation chosen**: Over non-3GPP access the state is left unchanged and no registration is started.
+- **Alternatives**: Enter another substate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.restrictedArea`, `FiveGLean.TS24501.MM.Transport.Ue.notAllowedAtLocation`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0222: Cause #78 handling per access and PLMN
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Setting 5U3 and deleting the last visited registered TAI and TAI list does not say for which access; a PLMN without satellite features is "unexpected cause" with no other effect.
+- **Interpretation chosen**: Applied to the access of the received message; a PLMN without satellite features gives the unexpected cause only.
+- **Alternatives**: Apply to both accesses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.notAllowedAtLocation`, `FiveGLean.TS24501.MM.Transport.Ue.indOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0223: Re-registration plans after UE parameters update data
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Case i) C) says the UE waits until emergency services have completed; for iv) with the two accesses in different networks no plan is given.
+- **Interpretation chosen**: The plan is only named (`ReReg`), `deleteGuti` is set when the other access is not in the same PLMN or SNPN; for iv) with different networks there is no plan.
+- **Alternatives**: Define a plan for registrations on different networks.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.reRegPlanI`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0224: Acknowledgement from several UE parameters update data sets
+
+- **TS / clause**: TS 24.501, clause 5.4.5.3.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: Items i) ii) A), iii) A) and iv) A) each say "send an acknowledgement"; a single message with several data sets is not covered.
+- **Interpretation chosen**: At most one acknowledgement is sent (`upuActs_ack_le_one`).
+- **Alternatives**: One acknowledgement per data set.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.Ue.upuActs`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0225: Service-level device ID that is not a CAA-level UAV ID
+
+- **TS / clause**: TS 24.501, clause 5.4.5.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text defines no AMF behaviour for a present Service-level device ID that is not a CAA-level UAV ID, nor for the case where neither ID is present.
+- **Interpretation chosen**: The AMF aborts the procedure.
+- **Alternatives**: Forward the container unchanged.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Transport.AmfCtx.serviceLevelDeviceIdPresent`, `FiveGLean.TS24501.MM.Transport.amfHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0226: NSSAA re-initiation after a de-registration collision
+
+- **TS / clause**: TS 24.501, clause 5.4.7.2.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "The AMF may initiate the NSSAA for the S-NSSAI which is completed as a failure" does not say which S-NSSAI is meant.
+- **Interpretation chosen**: The S-NSSAI whose procedure was aborted by a DEREGISTRATION REQUEST on the same access, when `AmfCfg.reinitiateAfterFailure` is set; the aborted procedure completes as a failure.
+- **Alternatives**: Any S-NSSAI whose retained result is a failure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Nssaa.amfHandle`, `FiveGLean.TS24501.MM.Nssaa.AmfCfg.reinitiateAfterFailure`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0227: Unavailability period start together with a release request
+
+- **TS / clause**: TS 24.501, clause 5.4.7.2.3
+- **Version**: 19.8.0
+- **Kind**: contradiction
+- **Issue**: A REGISTRATION REQUEST with the Unavailability information IE (start of the period) and request type "NAS signalling connection release" matches both the "progress both procedures" sentence and the release rule that aborts.
+- **Interpretation chosen**: `AmfCfg.startAndReleaseAborts` (default true) aborts the NSSAA procedure; the UE side proceeds with both.
+- **Alternatives**: Progress both procedures.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Nssaa.amfHandle`, `FiveGLean.TS24501.MM.Nssaa.AmfCfg.startAndReleaseAborts`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0228: T3575 on a retransmission after a handover
+
+- **TS / clause**: TS 24.501, clause 5.4.7.2.3
+- **Version**: 19.8.0
+- **Kind**: omission
+- **Issue**: The text does not say whether the retransmission after a handover restarts T3575 or counts as a retransmission.
+- **Interpretation chosen**: T3575 is restarted on the retransmission and the retransmission counter is not increased.
+- **Alternatives**: Count it as a retransmission.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.MM.Nssaa.retransmit`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
