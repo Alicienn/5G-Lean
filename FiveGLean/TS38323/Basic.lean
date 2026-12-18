@@ -196,6 +196,10 @@ structure DiscardConfig where
   psiDiscardActive : Bool := false
   /-- `pdu-SetDiscard`. -/
   pduSetDiscard : Bool := false
+  /-- `remainingTimeThresholdRLC-ReTx` (5.17), in ticks. -/
+  remainingTimeThresholdReTx : Option Nat := none
+  /-- `remainingTimeThresholdRLC-Polling` (5.17), in ticks. -/
+  remainingTimeThresholdPolling : Option Nat := none
   deriving Repr, DecidableEq, Inhabited
 
 /-- Lower-layer association and routing configuration (5.2.1, 5.6, 5.11). -/
@@ -283,13 +287,40 @@ structure InitialValues where
   rxReord : Nat := 0
   deriving Repr, DecidableEq, Inhabited
 
-/-- Sidelink broadcast/groupcast and SL-SRB4 (7.1): the SN parts of RX_NEXT
-and RX_DELIV come from the SN `x` of the first received PDU; the HFN part is
-chosen by the UE implementation (`hfn`). -/
+/-- Initial values from the first received Data PDU (7.1): for NR sidelink
+broadcast and groupcast and sidelink SRB4 (`n` = sl-PDCP-SN-Size), and for
+multicast MRBs whose COUNT is not synchronized and broadcast MRBs (`n` =
+PDCP-SN-SizeDL). `x` is the SN of the first received Data PDU. The SN part
+of RX_NEXT is (x + 1) mod 2^n and the SN part of RX_DELIV is
+(x - 0.5 * 2^(n-1)) mod 2^n; the HFN parts are chosen by the UE
+implementation (NOTE 1 to NOTE 3), here through `hfn`, the HFN of the COUNT
+the first PDU is taken to have: RX_NEXT = [hfn, x] + 1 and RX_DELIV =
+[hfn, x] - Window_Size / 2, so both SN parts are as specified and
+RX_DELIV < RX_NEXT. NOTE 1 asks for a positive RX_DELIV: choose `hfn ≥ 1`
+(see `firstPduInitialValues_rxDeliv_pos`). -/
+@[req "REQ-38323-7.1-004"]
+def firstPduInitialValues (n : SnLength) (hfn x : Nat) : InitialValues :=
+  { rxNext := mkCount n hfn x + 1
+    rxDeliv := mkCount n hfn x - windowSize n / 2 }
+-- 0.5 × 2^(n - 1) = Window_Size / 2.
+
+/-- Sidelink broadcast/groupcast and SL-SRB4 (7.1), `n` = sl-PDCP-SN-Size. -/
 @[req "REQ-38323-7.1-004"]
 def slInitialValues (n : SnLength) (hfn x : Nat) : InitialValues :=
-  { rxNext := mkCount n hfn ((x + 1) % n.modulus)
-    rxDeliv := mkCount n hfn ((x + n.modulus - windowSize n / 2) % n.modulus) }
--- 0.5 × 2^(sl-PDCP-SN-Size - 1) = Window_Size / 2.
+  firstPduInitialValues n hfn x
+
+theorem firstPduInitialValues_lt (n : SnLength) (hfn x : Nat) :
+    (firstPduInitialValues n hfn x).rxDeliv < (firstPduInitialValues n hfn x).rxNext := by
+  simp only [firstPduInitialValues]; omega
+
+theorem windowSize_half_lt (n : SnLength) : windowSize n / 2 < n.modulus := by
+  cases n <;> decide
+
+/-- With an HFN of at least 1, the initial RX_DELIV is positive (7.1 NOTE 1). -/
+theorem firstPduInitialValues_rxDeliv_pos (n : SnLength) (hfn x : Nat) (h : 1 ≤ hfn) :
+    0 < (firstPduInitialValues n hfn x).rxDeliv := by
+  have h1 := windowSize_half_lt n
+  have h2 : n.modulus ≤ hfn * n.modulus := Nat.le_mul_of_pos_left _ h
+  simp only [firstPduInitialValues, mkCount]; omega
 
 end FiveGLean.TS38323

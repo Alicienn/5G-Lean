@@ -1540,7 +1540,7 @@ None yet.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
 
-### AMB-0114: Transmitting side behaviour when COUNT is exhausted
+### AMB-7301: Transmitting side behaviour when COUNT is exhausted
 
 - **TS / clause**: TS 38.323, clause 6.3.5, 5.2.1
 - **Version**: 19.1.0
@@ -1553,7 +1553,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0115: RCVD_COUNT outside the 32-bit COUNT space
+### AMB-7302: RCVD_COUNT outside the 32-bit COUNT space
 
 - **TS / clause**: TS 38.323, clause 5.2.2.1
 - **Version**: 19.1.0
@@ -1566,7 +1566,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0116: Out-of-order delivery followed by in-order delivery
+### AMB-7303: Out-of-order delivery followed by in-order delivery
 
 - **TS / clause**: TS 38.323, clause 5.2.2.1, 5.2.2.2
 - **Version**: 19.1.0
@@ -1579,7 +1579,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0117: "Not submitted by any RLC entity to lower layers" in the SN gap report trigger
+### AMB-7304: "Not submitted by any RLC entity to lower layers" in the SN gap report trigger
 
 - **TS / clause**: TS 38.323, clause 5.16.1
 - **Version**: 19.1.0
@@ -1592,7 +1592,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0118: Status report bitmap for SDUs whose decompression failed
+### AMB-7305: Status report bitmap for SDUs whose decompression failed
 
 - **TS / clause**: TS 38.323, clause 5.4.1
 - **Version**: 19.1.0
@@ -1605,7 +1605,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0119: SDUs from upper layers while the transmitting entity is suspended
+### AMB-7306: SDUs from upper layers while the transmitting entity is suspended
 
 - **TS / clause**: TS 38.323, clause 5.1.4, 5.2.1
 - **Version**: 19.1.0
@@ -1618,7 +1618,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0120: Control PDUs that do not apply to the bearer
+### AMB-7307: Control PDUs that do not apply to the bearer
 
 - **TS / clause**: TS 38.323, clause 6.2.3, 6.3.7
 - **Version**: 19.1.0
@@ -1631,7 +1631,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0121: Header compression is modelled as a stateless parameter
+### AMB-7308: Header compression is modelled as a stateless parameter
 
 - **TS / clause**: TS 38.323, clause 5.7, 5.12, 5.9
 - **Version**: 19.1.0
@@ -1644,7 +1644,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0122: Deciphering law for NEA2 is a hypothesis
+### AMB-7309: Deciphering law for NEA2 is a hypothesis
 
 - **TS / clause**: TS 38.323, clause 5.8
 - **Version**: 19.1.0
@@ -1654,5 +1654,18 @@ None yet.
 - **Alternatives**: prove the AES-CTR length lemma in `FiveGLean.Crypto.Nea2`.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.CipherInverse`, `FiveGLean.TS38323.cipherInverse_of_alg`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7310: RLC entities that carry duplicates when duplication is activated without a list
+
+- **TS / clause**: TS 38.323, clauses 5.2.1, 5.2.3, 5.6, 5.11.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: Data PDUs are duplicated on "the associated RLC entities activated for PDCP duplication" (REQ-38323-5.2.1-015), but for SRBs (REQ-38323-5.11.1-002), for a DRB whose activation is indicated for the DRB only (REQ-38323-5.11.1-003) and for a sidelink bearer with two RLC entities (REQ-38323-5.2.3-004) no per-RLC-entity activation is given. The text also does not say that the primary RLC entity is activated for duplication, and 5.6 does not name the SRAP path when the MP primary path is the direct path.
+- **Interpretation chosen**: in these three cases every associated RLC entity is activated for duplication; the primary RLC entity always carries Data PDU duplicates when it is on the primary path; with the MP primary path direct and duplication activated, the SRAP/N3C path is treated as a secondary path (volume without Control PDUs).
+- **Alternatives**: only the RLC entities listed by RRC; leave the choice as a parameter.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.route`, `FiveGLean.TS38323.onDuplication`, `FiveGLean.TS38323.initialPath`, `FiveGLean.TS38323.volumeIndication`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

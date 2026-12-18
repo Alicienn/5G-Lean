@@ -135,7 +135,7 @@ def txpDiscard : TxParams := { cfg := { cfg with discard := { discardTimer := so
     [.sdu { data := [1] }, .pull 0, .tick, .tick]).2.contains (.discardIndication 0)
 -- Discarding a non-submitted SDU with a later one stored triggers an SN gap report.
 #guard ((txMachine txpDiscard sec).run (txMachine txpDiscard sec).init
-    [.sdu { data := [1] }, .tick, .sdu { data := [2] }, .tick]).1.ctrl == [.snGapReport 0 []]
+    [.sdu { data := [1] }, .tick, .sdu { data := [2] }, .tick]).1.ctrl == [(.snGapReport 0 [], false)]
 -- Re-establishment of an AM DRB re-protects unconfirmed SDUs with their COUNT under the new key.
 def sec2 : SecurityConfig := { sec with cipherKey := hex "82b70eee7f1a5039bef07ec2347f066e" }
 #guard (secUses ((txMachine txp sec).run (txMachine txp sec).init
@@ -154,5 +154,80 @@ def sec2 : SecurityConfig := { sec with cipherKey := hex "82b70eee7f1a5039bef07e
   true false false 0 == [.rlc 0, .rlc 1]
 #guard route { rlcCount := 2, duplicationConfigured := true } { dupActive := true, dupRlc := [0, 1] }
   false false false 0 == [.rlc 0]
+
+/-! ## Review fixes (V3) -/
+
+-- SRB with pdcp-Duplication: Data PDUs duplicated on both RLC entities from the start.
+def txpSrbDup : TxParams :=
+  { cfg := { kind := .srb, routing := { rlcCount := 2, duplicationConfigured := true } } }
+#guard (((txMachine txpSrbDup sec).run (txMachine txpSrbDup sec).init
+    [.sdu { data := [1] }, .pull 0]).2.filterMap fun o => match o with
+      | .submit q _ => some q
+      | _ => none) == [.rlc 0, .rlc 1]
+-- Sidelink unicast DRB with two RLC entities: duplication considered activated (5.2.3).
+def txpSl : TxParams :=
+  { cfg := { kind := .slDrbUnicast true, routing := { rlcCount := 2 } } }
+#guard (((txMachine txpSl {}).run (txMachine txpSl {}).init
+    [.sdu { data := [1] }, .pull 0]).2.filterMap fun o => match o with
+      | .submit q _ => some q
+      | _ => none) == [.rlc 0, .rlc 1]
+-- DRB duplication activated for the DRB alone: all associated RLC entities.
+def txpDrbDup : TxParams := { cfg := { cfg with routing := { rlcCount := 2, duplicationConfigured := true } } }
+#guard ((txMachine txpDrbDup sec).run (txMachine txpDrbDup sec).init
+    [.duplication (some true) []]).1.path.dupRlc == [0, 1]
+-- A confirmation on the SRAP path does not trigger discard indications (5.11.2).
+#guard ((txMachine txpSrbDup sec).run (txMachine txpSrbDup sec).init
+    [.sdu { data := [1] }, .pull 0, .deliveryConfirmed 0 .srapOrN3c]).2.all
+    (fun o => !(o matches .discardDuplicate ..))
+#guard ((txMachine txpSrbDup sec).run (txMachine txpSrbDup sec).init
+    [.sdu { data := [1] }, .pull 0, .deliveryConfirmed 0 (.rlc 0)]).2.contains
+    (.discardDuplicate (.rlc 1) (some 0))
+-- Data recovery: only PDUs submitted to the re-established RLC entity are resent (5.5).
+def txpSplit : TxParams :=
+  { cfg := { cfg with routing := { rlcCount := 2, splitSecondary := some 1, ulDataSplitThreshold := some 0 } },
+    preferSecondary := fun c => c == 1 }
+#guard (((txMachine txpSplit sec).run (txMachine txpSplit sec).init
+    [.sdu { data := [1] }, .sdu { data := [2] }, .pull 10, .dataRecovery [.rlc 1], .pull 10]).2.filterMap
+    fun o => match o with
+      | .submit q _ => some q
+      | _ => none) == [.rlc 0, .rlc 1, .rlc 1]
+-- Remaining-time indications (5.17): discardTimer 10, thresholds 5 and 3.
+def dRt : DiscardConfig :=
+  { discardTimer := some 10, remainingTimeThresholdReTx := some 5,
+    remainingTimeThresholdPolling := some 3 }
+def txpRt : TxParams := { cfg := { cfg with discard := dRt } }
+#guard ((txMachine txpRt sec).run (txMachine txpRt sec).init
+    ([.sdu { data := [1] }, .pull 0] ++ List.replicate 8 .tick)).2.filter
+    (fun o => o matches .remainingTimeReTx _ || o matches .remainingTimePolling _) ==
+  [.remainingTimeReTx 0, .remainingTimePolling 0]
+-- DAPS after uplink data switching: ROHC feedback for the source cell is indicated there (5.6).
+#guard volumeIndication { rlcCount := 2, daps := true } { ulSwitched := true } 100 10 4 0 0 ==
+  [(.targetCell, 96), (.sourceCell, 4)]
+-- Multi-path with a split secondary RLC entity and the primary path indirect, above the threshold:
+-- the SRAP MAC and the split secondary (direct path) RLC entity get the volume (5.6).
+def rcMp : RoutingConfig :=
+  { rlcCount := 2, srapOrN3c := true, mpPrimaryIndirect := true, splitSecondary := some 1,
+    ulDataSplitThreshold := some 50 }
+#guard volumeIndication rcMp {} 100 0 0 0 60 ==
+  [(.srapOrN3c, 100), (.rlc 0, 0), (.rlc 1, 100)]
+-- KNRP-sess ID is 0 for an SLRB without protection (6.3.13).
+#guard knrpFor { txpSl with knrp := 7 } {} == 0
+#guard knrpFor { txpSl with knrp := 7 } { cipher := some .nea2 } == 7
+-- A sidelink SRB PDU carrying the Direct Security Mode Command is not ciphered (5.8).
+def slSrbCfg : PdcpConfig := { kind := .slSrbUnicast }
+#guard (protect slSrbCfg sec .uplink 0 0 0 [1, 2, 3] true).pdu.data == [1, 2, 3]
+#guard (protect slSrbCfg sec .uplink 0 0 0 [1, 2, 3]).pdu.data != [1, 2, 3]
+-- Initial values from the first received PDU (7.1): SN parts (x + 1) and (x - Window_Size/2).
+#guard snOf .len12 (firstPduInitialValues .len12 1 100).rxNext == 101
+#guard snOf .len12 (firstPduInitialValues .len12 1 100).rxDeliv == (100 + 4096 - 1024) % 4096
+#guard snOf .len12 (firstPduInitialValues .len12 1 4095).rxNext == 0
+-- A sidelink non-IP SDU is not decompressed on reception (5.2.4).
+def slCfg : PdcpConfig := { kind := .slDrbGroupcast }
+def hcMark : HeaderCompression := { decompress := fun b => 0 :: b }
+def slRx := (rxMachine slCfg {} .uplink hcMark {}).toMachine .canonical
+#guard ((slRx.run slRx.init [.input (.pdu (encodeData .slBcast { sn := 0, sduType := 1, data := [5] }))]).2)
+  == [.deliver 0 [5]]
+#guard ((slRx.run slRx.init [.input (.pdu (encodeData .slBcast { sn := 0, sduType := 0, data := [5] }))]).2)
+  == [.deliver 0 [0, 5]]
 
 end FiveGLean.TS38323.Tests

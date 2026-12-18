@@ -56,7 +56,7 @@ def rcvdHfn (n : SnLength) (rxDeliv rcvdSn : Nat) : Option Nat :=
 `none` when the HFN would be negative (`HFN(RX_DELIV) - 1` with
 `HFN(RX_DELIV) = 0`) or when the COUNT would not fit in 32 bits (COUNT does
 not wrap around, 6.3.5): such a PDU is necessarily outside the window and is
-discarded (see AMB-0115). -/
+discarded (see AMB-7302). -/
 @[req "REQ-38323-5.2.2.1-001" "REQ-38323-5.2.2.1-005"]
 def rcvdCount (n : SnLength) (rxDeliv rcvdSn : Nat) : Option Nat :=
   match rcvdHfn n rxDeliv rcvdSn with
@@ -108,6 +108,9 @@ structure RxEntry where
   count : Nat
   sdu : Bytes
   delivered : Bool := false
+  /-- Header decompression applies: not for a sidelink SDU whose SDU Type is
+  not IP (5.2.4, 6.3.12). -/
+  decomp : Bool := true
   deriving Repr, DecidableEq, Inhabited
 
 /-- State of a receiving PDCP entity (7.1). -/
@@ -295,7 +298,8 @@ delivered out of order, after header decompression (5.2.2.1: "after
 performing header decompression, if not decompressed before"). -/
 @[req "REQ-38323-5.2.2.1-015" "REQ-38323-5.2.2.2-001"]
 def deliverOuts (hc : HeaderCompression) (es : List RxEntry) : List RxOutput :=
-  (es.filter fun e => !e.delivered).map fun e => .deliver e.count (hc.decompress e.sdu)
+  (es.filter fun e => !e.delivered).map fun e =>
+    .deliver e.count (if e.decomp then hc.decompress e.sdu else e.sdu)
 
 theorem deliveredCounts_deliverOuts (hc : HeaderCompression) (es : List RxEntry) :
     deliveredCounts (deliverOuts hc es) = ((es.filter fun e => !e.delivered).map RxEntry.count) := by
@@ -362,9 +366,11 @@ def onData (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) (st : R
       if c < st.rxDeliv || st.buf.any (fun e => e.count == c) then (st, [], [.discardPdu])
       else
         let ooo := cfg.outOfOrderDelivery
-        let st1 := { st with buf := insertEntry ⟨c, sdu, ooo⟩ st.buf,
+        let dc := !(cfg.kind.isSidelink && p.sduType != 0)
+        let st1 := { st with buf := insertEntry ⟨c, sdu, ooo, dc⟩ st.buf,
                              rxNext := if st.rxNext ≤ c then c + 1 else st.rxNext }
-        let o1 : List RxOutput := if ooo then [.deliver c (hc.decompress sdu)] else []
+        let o1 : List RxOutput :=
+          if ooo then [.deliver c (if dc then hc.decompress sdu else sdu)] else []
         let r2 := if c = st1.rxDeliv then advanceFrom hc st1 st1.rxDeliv else (st1, [])
         let r3 := reorderTail cfg r2.1
         (r3.1, r3.2, o1 ++ r2.2)
@@ -449,7 +455,7 @@ def maxStatusPduSize : Nat := 9000
 RX_NEXT, a Bitmap from RX_DELIV + 1 up to the last out-of-sequence SDU stored,
 rounded up to whole octets, cut so that the PDU is at most 9000 octets; a bit
 is 1 for an SDU that has been received (stored). The optional marking of SDUs
-whose decompression failed is not used (see AMB-0118). -/
+whose decompression failed is not used (see AMB-7305). -/
 @[req "REQ-38323-5.4.1-013" "REQ-38323-5.4.1-014" "REQ-38323-5.4.1-015" "REQ-38323-5.4.1-016"
   "REQ-38323-5.4.1-017"]
 def compileStatusReport (st : RxState) : ControlPdu :=
@@ -741,7 +747,7 @@ theorem onData_ok (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) 
         obtain ⟨i1, i2, i3, i4, i5⟩ := hi
         simp only [hooo, Bool.false_eq_true, ↓reduceIte]
         have := tail_ok cfg hc st
-          { st with buf := insertEntry ⟨c, sdu, false⟩ st.buf,
+          { st with buf := insertEntry ⟨c, sdu, false, !(cfg.kind.isSidelink && p.sduType != 0)⟩ st.buf,
                     rxNext := if st.rxNext ≤ c then c + 1 else st.rxNext }
           (decide (c = st.rxDeliv)) ⟨i1, i2, i3, i4, i5⟩
           (sorted_insertEntry _ _ i1 (fun x hx h => hc2 x hx h))

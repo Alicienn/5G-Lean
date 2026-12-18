@@ -164,8 +164,8 @@ theorem newSdus_inv (p : TxParams) (xs : List (SduIn × Option Nat)) :
 theorem secUses_reprotect (p : TxParams) (sec : SecurityConfig) (es : List TxEntry) :
     secUses (reprotect p sec es).2 =
       es.map fun e => (sec.cipherKey, e.count,
-        (protect p.cfg sec p.dir e.count e.sdu.sduType
-          (if p.cfg.kind.isSidelink then p.knrp else 0) (compressSdu p e.sdu)).plaintext) := by
+        (protect p.cfg sec p.dir e.count e.sdu.sduType (knrpFor p sec) (compressSdu p e.sdu)
+          (p.cfg.kind.isSrb && p.cfg.kind.isSidelink && e.sdu.directSecurityModeCommand)).plaintext) := by
   induction es with
   | nil => rfl
   | cons e es ih =>
@@ -285,6 +285,16 @@ theorem counts_fromFirst (st : TxState) :
     ((fromFirstUnconfirmed st.buf).map (·.count)).Sublist (counts st) :=
   (List.dropWhile_sublist _).map _
 
+theorem secUses_remainingTimeCheck (cfg : PdcpConfig) (now : Nat) (e : TxEntry) :
+    (remainingTimeCheck cfg now e).2.filterMap (fun o => match o with
+      | .secUse k c m => some (k, c, m)
+      | _ => none) = [] := by
+  unfold remainingTimeCheck
+  split
+  · rfl
+  · simp only [List.filterMap_append]
+    split <;> split <;> rfl
+
 theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse) (K : List Bytes)
     (hi : TxInv st L K) (hfresh : ∀ k, i.newKey = some k → k ∉ K) :
     TxInv (txStep p st i).1 (L ++ secUses (txStep p st i).2) (nextKeys i K) := by
@@ -304,12 +314,23 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     simp only [nextKeys, TxInput.newKey, onPull]
     rw [secUses_map_submit]
     exact txInv_frame hi rfl rfl rfl rfl
-      (counts_map_same (fun e => if e.pdu.isSome then { e with submitted := true } else e)
-        (fun e => by split <;> rfl) rfl)
+      (counts_map_same (markSubmitted p st v) (markSubmitted_count p st v) rfl)
   | tick =>
     simp only [nextKeys, TxInput.newKey, onTick, discardWhere]
-    rw [show secUses _ = [] by simp [secUses]]
-    exact txInv_frame hi rfl rfl rfl rfl (counts_filter _ rfl)
+    rw [show secUses _ = [] by
+      simp only [secUses_append]
+      rw [show secUses _ = [] by simp [secUses]]
+      simp only [List.nil_append, secUses, List.filterMap_flatMap]
+      apply List.flatMap_eq_nil_iff.mpr
+      intro x hx
+      obtain ⟨e, _, rfl⟩ := List.mem_map.mp hx
+      exact secUses_remainingTimeCheck _ _ e]
+    refine txInv_frame hi rfl rfl rfl rfl ?_
+    unfold counts
+    simp only [List.map_map]
+    rw [show ((·.count) ∘ (·.1) ∘ remainingTimeCheck p.cfg (st.now + 1) : TxEntry → Nat) = (·.count)
+      from funext fun e => remainingTimeCheck_count _ _ e]
+    exact (List.filter_sublist).map _
   | deliveryConfirmed c q =>
     simp only [nextKeys, TxInput.newKey, onConfirmed]
     rw [show secUses _ = [] by simp [secUses]]
@@ -322,7 +343,7 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
     · rw [show secUses _ = [] by simp [secUses]]
       exact txInv_frame hi rfl rfl rfl rfl (counts_filter _ rfl)
     · exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
-  | sendControl c =>
+  | sendControl c src =>
     simp only [nextKeys, TxInput.newKey]
     split <;> exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
   | reestablish sec =>
@@ -368,12 +389,11 @@ theorem txStep_inv (p : TxParams) (st : TxState) (i : TxInput) (L : List SecUse)
   | release =>
     simp only [nextKeys, TxInput.newKey]
     exact txInv_frame hi rfl rfl rfl rfl (by simp [counts])
-  | dataRecovery =>
+  | dataRecovery rlcs =>
     simp only [nextKeys, TxInput.newKey, onDataRecovery]
     split
     · exact txInv_frame hi rfl rfl rfl rfl
-        (counts_map_same (fun e => if e.submitted && !e.confirmed then { e with submitted := false } else e)
-          (fun e => by split <;> rfl) rfl)
+        (counts_map_same (recoverEntry rlcs) (fun e => by unfold recoverEntry; split <;> rfl) rfl)
     · exact txInv_frame hi rfl rfl rfl rfl (List.Sublist.refl _)
   | discardRequest =>
     simp only [nextKeys, TxInput.newKey]

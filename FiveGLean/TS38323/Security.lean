@@ -154,10 +154,11 @@ structure Protected where
 /-- Builds the wire Data PDU of a (compressed) SDU with COUNT `count`
 (5.2.1, 5.8, 5.9): the SN is `count mod 2^n`; the MAC-I is computed over the
 header and the SDU before ciphering; the MAC-I and the SDU after the SDAP
-header are ciphered. -/
-@[req "REQ-38323-5.2.1-004" "REQ-38323-5.8-002" "REQ-38323-5.9-002" "REQ-38323-6.3.13-001"]
+header are ciphered, except when upper layers exempt this PDU (`noCipher`:
+a sidelink SRB PDU carrying the Direct Security Mode Command, 5.8). -/
+@[req "REQ-38323-5.2.1-004" "REQ-38323-5.8-002" "REQ-38323-5.8-005" "REQ-38323-5.9-002"]
 def protect (cfg : PdcpConfig) (sec : SecurityConfig) (dir : Direction) (count : Nat)
-    (sduType knrp : Nat) (sdu : Bytes) : Protected :=
+    (sduType knrp : Nat) (sdu : Bytes) (noCipher : Bool := false) : Protected :=
   let f := DataFormat.ofKind cfg.kind cfg.snLength
   let hdr : DataPdu := { sn := snOf cfg.snLength count, sduType := sduType, knrpSessId := knrp,
                          data := [] }
@@ -167,7 +168,8 @@ def protect (cfg : PdcpConfig) (sec : SecurityConfig) (dir : Direction) (count :
   let sdap := sdu.take cfg.sdapHeaderLen
   let body := sdu.drop cfg.sdapHeaderLen
   let plain := body ++ mac
-  let ct := if cfg.kind.cipheringApplicable then sec.encipher dir count plain else plain
+  let ct := if cfg.kind.cipheringApplicable && !noCipher then sec.encipher dir count plain
+    else plain
   { pdu := { hdr with data := sdap ++ ct.take body.length,
                       macI := if cfg.macIPresent then some (ct.drop body.length) else none }
     plaintext := plain }
