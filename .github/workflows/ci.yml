@@ -32,8 +32,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install pandoc
-        run: sudo apt-get update && sudo apt-get install -y pandoc
+      - name: Install pandoc and LibreOffice (equation conversion)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui
       - name: Cache spec archives
         uses: actions/cache@v4
         with:
@@ -68,7 +68,7 @@ jobs:
           python-version: "3.13"
       - name: Install pandoc and pycrate (pinned)
         run: |
-          sudo apt-get update && sudo apt-get install -y pandoc
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui
           python3 -m pip install -r tools/requirements-asn1.txt
       - name: Cache spec archives
         uses: actions/cache@v4

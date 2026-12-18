@@ -1,6 +1,6 @@
 # Spec-acquisition tooling
 
-Python 3.13, standard library only (plus `pandoc` on the PATH). Run every tool
+Python 3.13, standard library only (plus `pandoc` and LibreOffice `soffice` on the PATH; LibreOffice converts legacy equation objects and .doc files). Run every tool
 from the repository root with `python3 -I tools/<name>.py`.
 
 Raw specification text is copyrighted: `.cache/`, `build/`, `raw/` and `asn1/`
@@ -49,7 +49,6 @@ and the requirement identifiers (no sentence text) are public.
 
 ## Known limitations
 
-* `.doc`-only specs (currently 35.205, 35.231, 38.201) are not converted.
 * The 29.5xx zips also ship OpenAPI `.yaml` files; they are not used yet.
 * Normative keywords are matched lexically; a "may" that is not a permission
   is still counted. Sentence splitting is heuristic.
