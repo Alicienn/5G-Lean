@@ -420,6 +420,48 @@ def requestsEcn (cd : Codec) (rv : Val) : Bool :=
   (Step.follow cd (.ie idQosFlowSetupRequestList) rv).any fun l =>
     (Step.follow cd .item l).any fun it => !(Step.follow cd (.ext 3 425) it).isEmpty
 
+/-- The QoS flows of a QoS flow list with data forwarding (`QosFlowListWithDataForwarding`) whose
+item carries the Data Forwarding Accepted IE (component 1 of the item). -/
+def fwdAcceptedQfis (cd : Codec) (l : Val) : List Nat :=
+  (Step.follow cd .item l).filterMap fun it =>
+    if (Step.follow cd (.root 1) it).isEmpty then none
+    else (Step.follow cd (.root 0) it).findSome? Val.nat?
+
+/-- The contested content of the Handover Request Acknowledge Transfer IE of PDU session `i` for
+the readings of `cfg.readings` (see `Waivers.md`). Under a `relaxed` reading nothing is checked;
+under a `strict` reading the content is required whenever the condition of the sentence holds,
+the conditions being the decisions `fwd` of the node:
+
+* 8.4.2.2-008: every QoS flow whose forwarding is accepted has the Data Forwarding Accepted IE;
+* 8.4.2.2-011: the security result is present;
+* 8.4.2.2-020: the Global RAN Node ID of the Secondary NG-RAN Node is present (if supported);
+* 8.4.2.2-023, 8.4.2.2-030: the DL Forwarding UP TNL Information is present when the downlink
+  forwarding is accepted (intra-system, respectively inter-system with indirect forwarding);
+* 8.4.2.2-024: the UL Forwarding UP TNL Information is present when the uplink forwarding is
+  accepted (intra-system);
+* 8.4.2.2-027: a DRB of the Data Forwarding Response DRB List has the DL Forwarding UP TNL
+  Information when the forwarding of a DRB is accepted (intra-system). -/
+@[req "REQ-38413-8.4.2.2-008" "REQ-38413-8.4.2.2-011" "REQ-38413-8.4.2.2-020"
+  "REQ-38413-8.4.2.2-023" "REQ-38413-8.4.2.2-024" "REQ-38413-8.4.2.2-027"
+  "REQ-38413-8.4.2.2-030"]
+def fwdOk (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (i : Nat) (v : Val) : Bool :=
+  let cd := cfg.codec
+  let rd := cfg.readings
+  let intra := req.handoverType? == some hoIntra5gs
+  let accepted := (fwd.dataFwdAccepted.filter (·.1 == i)).map (·.2)
+  let acceptedQfis := (Step.follow cd (.root 3) v).flatMap (fwdAcceptedQfis cd)
+  let dlPresent := !(Step.follow cd (.root 1) v).isEmpty
+  let ulPresent := !(Step.follow cd (.ext 6 idULForwardingUPTNLInformation) v).isEmpty
+  let drbPresent := (Step.follow cd (.root 5) v).any fun l =>
+    (Step.follow cd .item l).any fun it => !(Step.follow cd (.root 1) it).isEmpty
+  (rd.dataFwdAccepted == .relaxed || accepted.all acceptedQfis.contains) &&
+  (rd.securityResult == .relaxed || !(Step.follow cd (.root 2) v).isEmpty) &&
+  (rd.secondaryNode == .relaxed || !fwd.secondary.contains i || !cfg.supports "hoAckSecondaryNode" ||
+    !(Step.follow cd (.ext 6 idGlobalRANNodeID) v).isEmpty) &&
+  ((if intra then rd.dlFwdTnl else rd.interSysFwdTnl) == .relaxed || !fwd.dlFwd.contains i || dlPresent) &&
+  (!intra || rd.ulFwdTnl == .relaxed || !fwd.ulFwd.contains i || ulPresent) &&
+  (!intra || rd.drbFwdTnl == .relaxed || !fwd.drbFwd.contains i || drbPresent)
+
 /-- The Handover Request Acknowledge Transfer IE of an admitted PDU session carries what the
 specification lists (8.4.2.2-006 and its items):
 
@@ -435,12 +477,13 @@ specification lists (8.4.2.2-006 and its items):
 * the ECN Marking or Congestion Information Reporting Status when a QoS flow of the request
   carries the ECN request, 8.4.2.2-014.
 
-The remaining items are decisions of the node and optional in the IE definition (see
-`Waivers.md`): the Data Forwarding Accepted IE and the forwarding tunnels ("if accepted"/"may"),
-the security result and the Global RAN Node ID of the Secondary NG-RAN Node. -/
+The remaining items are contested (see `Waivers.md`, AMB-6201 to AMB-6207): the Data Forwarding
+Accepted IE, the forwarding tunnels, the security result and the Global RAN Node ID of the
+Secondary NG-RAN Node. They are checked by `fwdOk` under the strict reading of each sentence and
+not checked under the relaxed one (`Cfg.readings`). -/
 @[req "REQ-38413-8.4.2.2-007" "REQ-38413-8.4.2.2-009" "REQ-38413-8.4.2.2-010"
   "REQ-38413-8.4.2.2-012" "REQ-38413-8.4.2.2-013" "REQ-38413-8.4.2.2-014"]
-def ackTransferOk (cfg : Cfg) (req : NgMsg) (i : Nat) (transfer : List UInt8) : Bool :=
+def ackTransferOk (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (i : Nat) (transfer : List UInt8) : Bool :=
   let cd := cfg.codec
   match cd.dec "HandoverRequestAcknowledgeTransfer" transfer with
   | some v =>
@@ -457,7 +500,7 @@ def ackTransferOk (cfg : Cfg) (req : NgMsg) (i : Nat) (transfer : List UInt8) : 
             (!(requestsEcn cd rv) ||
               !(Step.follow cd (.ext 6 idECNMarkingorCongestionInformationReportingStatus) v).isEmpty)
         | none => true
-      base && reqCond &&
+      base && reqCond && fwdOk cfg req fwd i v &&
         (!cfg.supports "hoAckPduSetHandling" ||
           !(Step.follow cd (.ext 6 idPDUSetbasedHandlingIndicator) v).isEmpty)
   | none => false
@@ -515,12 +558,12 @@ def npnAccessOk (req : NgMsg) (cag : Bool) (extra : List NgIE) : Bool :=
 /-- An admitted session whose transfer IE does not carry the required content is reported as
 failed, with a Handover Resource Allocation Unsuccessful Transfer IE carrying the cause
 "no resources available" (the acknowledge transfer cannot be used in the failed list). -/
-def checkAdmitted (cfg : Cfg) (req : NgMsg) (results : List (Nat × SessionResult)) :
+def checkAdmitted (cfg : Cfg) (req : NgMsg) (fwd : FwdChoice) (results : List (Nat × SessionResult)) :
     List (Nat × SessionResult) :=
   results.map fun (i, r) =>
     match r with
     | .admitted t =>
-        if ackTransferOk cfg req i t then (i, r)
+        if ackTransferOk cfg req fwd i t then (i, r)
         else (i, .failed (cfg.codec.enc "HandoverResourceAllocationUnsuccessfulTransfer"
           (.seq [some (cfg.cause .noResources).toVal, none] [])))
     | _ => (i, r)
@@ -539,12 +582,15 @@ def tgtAllocation (cfg : Cfg) (s : GnbState) (r : AllocResult) : Res :=
       | .failure cause cont =>
           ({ s with tgt := .idle }, [], .inl (mkHandoverFailure a cause cont) :: info)
       | .done results container extra =>
-          let (adm, fail) := sessionLists ids (checkAdmitted cfg req results) r.defaultFailure
+          let (adm, fail) := sessionLists ids (checkAdmitted cfg req r.fwd results) r.defaultFailure
           -- The target never sends an acknowledge that lacks content the specification requires
           -- of it: a failure during the Handover Preparation is reported (8.4.2.3-001).
-          if (adm.isEmpty && !noPdu) || !dapsResponseOk cfg req container ||
-              !directPathOk cfg req r.directPathAvailable container ||
-              !npnAccessOk req r.targetCellCag extra then
+          -- Reading `relaxed` of finding F7 (AMB-6208): the acknowledge is sent as built by the node.
+          if (adm.isEmpty && !noPdu) ||
+              (cfg.readings.failure == .strict &&
+                (!dapsResponseOk cfg req container ||
+                 !directPathOk cfg req r.directPathAvailable container ||
+                 !npnAccessOk req r.targetCellCag extra)) then
             ({ s with tgt := .idle }, [],
               .inl (mkHandoverFailure a (cfg.cause .noResources) none) :: info)
           else

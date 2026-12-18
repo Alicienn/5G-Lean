@@ -3308,3 +3308,106 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: a parameter, `GnbCfg.failureUsesOldAmfId`; default `false` (New). Recorded here with AMB-6401 to AMB-6403; the composition theorems cover both values.
 - **Alternatives**: `true` (Old).
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.modResultStep`
+### AMB-6201: Data Forwarding Accepted IE
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The list of IEs of the Handover Request Acknowledge Transfer includes "The Data Forwarding Accepted IE if the data forwarding for the QoS flow is accepted." Whether the node accepts the forwarding is a decision of the node, and the list reads either as an obligation or as a description of what the IE is used for.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for every QoS flow whose forwarding the node accepted (`FwdChoice.dataFwdAccepted`), otherwise the session is reported as failed. Relaxed (default): the presence of the IE is the decision of the node and nothing is checked (`Readings.dataFwdAccepted`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6202: Security Result IE of the Handover Request Acknowledge Transfer
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-011, clause 9.3.4.11)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The list introduced by "for each PDU session resource successfully setup, it shall include" contains "The security result associated to the PDU session." without condition, while clause 9.3.4.11 marks the Security Result IE optional ("Security Result | O").
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required in every admitted session. Relaxed (default): the IE is optional, as in the IE definition (`Readings.securityResult`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6203: Global RAN Node ID of Secondary NG-RAN Node
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-020)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the PDU Session Type IE is set to \"ethernet\" and the redundancy requirement is fulfilled using a secondary NG-RAN node, the NG-RAN node shall, if supported, include the Global RAN Node ID of Secondary NG-RAN Node IE". Whether a secondary node serves the redundancy is internal to the node.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions that the node declares to use a secondary node (`FwdChoice.secondary`), when it supports the feature (`hoAckSecondaryNode`). Relaxed (default): nothing is checked (`Readings.secondaryNode`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6204: DL Forwarding UP TNL Information, intra-system
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-023)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the downlink data forwarding for at least one QoS flow ..., it may include the DL Forwarding UP TNL Information IE ... as forwarding tunnel". The "may" leaves the inclusion to the node, but a tunnel is needed for the forwarding it accepted.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions with accepted downlink forwarding (`FwdChoice.dlFwd`). Relaxed (default): "may": nothing is checked (`Readings.dlFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6205: UL Forwarding UP TNL Information, intra-system
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-024)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the uplink data forwarding ..., it may include the UL Forwarding UP TNL Information IE".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the IE is required for the sessions with accepted uplink forwarding (`FwdChoice.ulFwd`). Relaxed (default): "may": nothing is checked (`Readings.ulFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6206: DL Forwarding UP TNL Information of a DRB
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-027)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... if the target NG-RAN node accepts the data forwarding for a successfully configured DRB, the target NG-RAN node may include the DL Forwarding UP TNL Information IE for the DRB within the Data Forwarding Response DRB List IE".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: a DRB item with the tunnel is required for the sessions with accepted DRB forwarding (`FwdChoice.drbFwd`). Relaxed (default): "may": nothing is checked (`Readings.drbFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6207: DL Forwarding UP TNL Information, inter-system with indirect forwarding
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-030)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "... it shall include the DL Forwarding UP TNL Information IE in the PDU Session Resource Setup Response Transfer IE for that PDU session within the PDU Session Resources Admitted List IE of the HANDOVER REQUEST ACKNOWLEDGE message." The named transfer IE does not belong to the acknowledge, whose transfer IE is the Handover Request Acknowledge Transfer; whether the acceptance of the forwarding is observable is a decision of the node.
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: the DL Forwarding UP TNL Information of the Handover Request Acknowledge Transfer is required for the sessions with accepted downlink forwarding when the handover is inter-system (`FwdChoice.dlFwd`). Relaxed (default): nothing is checked (`Readings.interSysFwdTnl`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.fwdOk`, `FiveGLean.TS38413.Mobility.ackTransferOk`, `FiveGLean.TS38413.Mobility.Readings`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-6208: Behaviour on missing mandatory content of the acknowledge (finding F7)
+
+- **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-091, -092, -095, -096, -032, REQ-38413-8.4.2.3-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The clause requires the Target to Source Transparent Container to carry one DAPS Response Information per requested DRB, the Direct Forwarding Path Availability IE when the path is available, and the NPN Access Information IE for a CAG cell, but gives no reaction when the node cannot provide them. Clause 8.4.2.3 gives the HANDOVER FAILURE for "does not admit any of the PDU session resources, or a failure occurs during the Handover Preparation".
+- **Interpretation chosen**: both readings are implemented and selected by a configuration parameter. Strict: a missing content is a failure during the Handover Preparation: HANDOVER FAILURE with the cause "no resources" instead of the acknowledge (`Readings.failure = .strict`, default). Relaxed (default): the node is trusted to build the acknowledge: it is sent as given by the environment, and only the cases of 8.4.2.3 give a HANDOVER FAILURE (`Readings.failure = .relaxed`).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.tgtAllocation`, `FiveGLean.TS38413.Mobility.dapsResponseOk`, `FiveGLean.TS38413.Mobility.directPathOk`, `FiveGLean.TS38413.Mobility.npnAccessOk`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
