@@ -17,9 +17,13 @@ lake build
 
 ## Layout
 
-- `FiveGLean.lean`: library entry point
-- `FiveGLean/`: formalization modules
-- `Main.lean`: demo executable
+- `FiveGLean.lean`: library entry point; `FiveGLean/`: formalization modules
+- `Audit.lean`: `lake exe audit`, checks axioms and exports requirement links
+- `specs/`: scope (`scope.toml`) and frozen Release 19 versions (`specs.lock`)
+- `tools/`: download, conversion and requirement extraction (see `tools/README.md`)
+- `docs/`: documentation, starting with `docs/README.md` and `docs/MAP.md`
+- `review/`: review prompts and reports
+- `ambiguities.md`: ambiguities and errors found in the specifications
 
 ## Contributing
 

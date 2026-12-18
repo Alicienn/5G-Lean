@@ -1,0 +1,63 @@
+# Scope of the formalization: every 3GPP Technical Specification (TS) that
+# defines the 5G system in Release 19. The goal is 100% of the normative
+# requirements of every TS listed here.
+#
+# Each entry is assigned to the milestone (wave) that formalizes it.
+# `tools/lock_specs.py` resolves each TS to its latest Release 19 version and
+# records it in `specs/specs.lock` (version, URL, SHA-256).
+#
+# Ranges ("29.500-29.599") expand to every TS of the 3GPP archive in that range
+# that has a Release 19 version. Technical Reports (TR) are informative and
+# therefore out of scope by nature.
+
+release = 19
+
+[[wave]]
+id = "J1"
+name = "Foundations I: identifiers"
+specs = ["23.003"]
+
+[[wave]]
+id = "J3"
+name = "Security"
+specs = [
+  "33.501", "33.220", "33.535",
+  "35.205", "35.206", "35.207", "35.208",
+  "35.215", "35.216", "35.217",
+  "35.221", "35.222", "35.223",
+  "35.231", "35.232", "35.233",
+  "35.240-35.249",
+]
+
+[[wave]]
+id = "J4"
+name = "NAS"
+specs = ["24.501", "24.502", "24.526"]
+
+[[wave]]
+id = "J5"
+name = "RRC and idle mode"
+specs = ["38.331", "38.304", "38.306", "38.300"]
+
+[[wave]]
+id = "J6"
+name = "RAN interfaces"
+specs = ["38.401", "38.410-38.415", "38.420-38.425", "38.460-38.463", "38.470-38.475"]
+
+[[wave]]
+id = "J7"
+name = "Layer 2"
+specs = ["38.321", "38.322", "38.323", "37.324", "38.314", "38.340"]
+
+[[wave]]
+id = "J8"
+name = "5G Core"
+specs = ["23.501", "23.502", "23.503", "29.244", "29.281", "29.500-29.599"]
+
+[[wave]]
+id = "J9"
+name = "Physical layer"
+specs = ["38.201", "38.202", "38.211", "38.212", "38.213", "38.214", "38.215", "37.213"]
+
+# J11 extensions (EPS interworking, NTN, sidelink, MBS, positioning, RF and
+# conformance specifications) are added here when their wave starts.

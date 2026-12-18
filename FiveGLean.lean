@@ -1,3 +1,8 @@
--- This module serves as the root of the `FiveGLean` library.
--- Import modules here that should be built as part of the library.
-import FiveGLean.Basic
+import FiveGLean.Core.Spec
+
+/-!
+# FiveGLean
+
+Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
+(Release 19) in Lean 4. Import every module of the library here.
+-/
