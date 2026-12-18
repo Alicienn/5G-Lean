@@ -735,4 +735,265 @@ theorem onEnv_facts (cfg : Cfg) (s : GnbState) (e : GnbEnv) :
   | qosParamsNotApplicable ids => exact psQosFailure_facts cfg s ids
   | rrcStateChange inactive uli => exact rrcStateChange_facts s inactive uli
 
+/-! ### Acceptance of the answers to a HANDOVER REQUIRED (timers included) -/
+
+/-- `1` when the source role is in `preparing` state (TNGRELOCprep running). -/
+def gPrep : SrcSt → Nat
+  | .preparing _ => 1
+  | _ => 0
+
+/-- The output is the acceptance of an answer of the AMF to the HANDOVER REQUIRED (the command, or
+the failure of the preparation). -/
+def isAcc : NgMsg ⊕ GnbOut → Bool
+  | .inr (.handoverCommand ..) => true
+  | .inr (.preparationFailed ..) => true
+  | _ => false
+
+/-- Number of acceptances among the outputs. -/
+def accCnt (os : List (NgMsg ⊕ GnbOut)) : Nat := os.countP isAcc
+
+/-- One reaction of the NG-RAN node: an answer is accepted only in `preparing` state, which it
+leaves, and `preparing` is entered only by sending a HANDOVER REQUIRED. -/
+structure GAcc (s s' : GnbState) (outs : List (NgMsg ⊕ GnbOut)) : Prop where
+  only : accCnt outs ≤ gPrep s.src
+  pot : accCnt outs + gPrep s'.src ≤ gPrep s.src + cnt qReq (msgsOf outs)
+
+theorem accCnt_inr_dirs (l : List GnbOut) (f : Directive → GnbOut) (ds : List Directive)
+    (hf : ∀ d, isAcc (.inr (f d)) = false) :
+    accCnt (ds.map fun d => (Sum.inr (f d) : NgMsg ⊕ GnbOut)) = 0 := by
+  simp only [accCnt]
+  apply List.countP_eq_zero.mpr
+  intro x hx
+  obtain ⟨d, _, rfl⟩ := List.mem_map.mp hx
+  simp [hf]
+
+theorem accCnt_ranDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : accCnt (ranDirs cfg rules m) = 0 := by
+  unfold ranDirs
+  exact accCnt_inr_dirs [] (fun d => .directive d) _ (fun _ => rfl)
+
+theorem accCnt_hoDirs (cfg : Cfg) (m : NgMsg) : accCnt (hoDirs cfg m) = 0 := by
+  unfold hoDirs
+  simp only [accCnt]
+  apply List.countP_eq_zero.mpr
+  intro x hx
+  obtain ⟨d, _, rfl⟩ := List.mem_map.mp hx
+  simp [isAcc]
+
+theorem accCnt_append (a b : List (NgMsg ⊕ GnbOut)) : accCnt (a ++ b) = accCnt a + accCnt b := by
+  simp [accCnt, List.countP_append]
+
+theorem accCnt_ite (c : Prop) [Decidable c] (a b : List (NgMsg ⊕ GnbOut)) :
+    accCnt (if c then a else b) = if c then accCnt a else accCnt b := by split <;> rfl
+
+theorem accCnt_nil : accCnt [] = 0 := rfl
+theorem accCnt_cons (x : NgMsg ⊕ GnbOut) (l : List (NgMsg ⊕ GnbOut)) :
+    accCnt (x :: l) = (if isAcc x then 1 else 0) + accCnt l := by
+  simp [accCnt, List.countP_cons]; omega
+
+/-- Close the goals of a `GAcc`. -/
+macro "gacc" : tactic =>
+  `(tactic| (refine ⟨?_, ?_⟩ <;> (try split) <;>
+    simp_all [accCnt_append, accCnt_ite, accCnt_ranDirs, accCnt_hoDirs, countP_ite', msgsOf_ite,
+      msgsOf_append, msgsOf_cons_inr, msgsOf_cons_inl, msgsOf_ranDirs, msgsOf_nil', msgsOf_hoDirs,
+      List.countP_append, List.countP_cons, accCnt_nil, accCnt_cons, isAcc, ign, gPrep, cnt, qReq, Cls]))
+
+theorem srcStart_acc (cfg : Cfg) (s : GnbState) (h : HoStart) :
+    GAcc s (srcStart cfg s h).1 (srcStart cfg s h).2.2 := by
+  unfold srcStart
+  rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> gacc
+
+theorem srcCancel_acc (s : GnbState) (c : Cause) (r : Bool) :
+    GAcc s (srcCancel s c r).1 (srcCancel s c r).2.2 := by
+  unfold srcCancel
+  rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> gacc
+
+theorem srcCancelDone_acc (s : GnbState) :
+    GAcc s (srcCancelDone s).1 (srcCancelDone s).2.2 := by
+  unfold srcCancelDone
+  rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> gacc
+
+theorem srcPduMgmt_acc (cfg : Cfg) (s : GnbState) (c : PduMgmtChoice) :
+    GAcc s (srcPduMgmt cfg s c).1 (srcPduMgmt cfg s c).2.2 := by
+  cases c with
+  | cancelFirst cause =>
+    simp only [srcPduMgmt]
+    rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> first | exact srcCancel_acc s cause true | gacc
+  | terminate cause =>
+    simp only [srcPduMgmt]
+    rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> gacc
+
+theorem srcUlStatus_acc (cfg : Cfg) (s : GnbState) (d : List DrbStatus) :
+    GAcc s (srcUlStatus cfg s d).1 (srcUlStatus cfg s d).2.2 := by
+  unfold srcUlStatus
+  rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> gacc
+
+theorem srcUlEarlyStatus_acc (cfg : Cfg) (s : GnbState) (d : List DrbStatus) :
+    GAcc s (srcUlEarlyStatus cfg s d).1 (srcUlEarlyStatus cfg s d).2.2 := by
+  unfold srcUlEarlyStatus
+  rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> gacc
+
+theorem srcCommand_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (srcCommand cfg s m).1 (srcCommand cfg s m).2.2 := by
+  unfold srcCommand
+  split
+  · simp only [ign]; gacc
+  · rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem srcPrepFailure_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (srcPrepFailure cfg s m).1 (srcPrepFailure cfg s m).2.2 := by
+  unfold srcPrepFailure
+  split
+  · simp only [ign]; gacc
+  · rcases hs : s.src with _ | _ | _ | _ <;> simp only [ign] <;> gacc
+
+theorem srcSuccess_acc (s : GnbState) (m : NgMsg) :
+    GAcc s (srcSuccess s m).1 (srcSuccess s m).2.2 := by
+  unfold srcSuccess
+  split
+  · simp only [ign]; gacc
+  · rcases hs : s.src with _ | _ | _ | _ <;> simp only [ign] <;> gacc
+
+theorem tgtRequest_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (tgtRequest cfg s m).1 (tgtRequest cfg s m).2.2 := by
+  unfold tgtRequest
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem tgtAllocation_acc (cfg : Cfg) (s : GnbState) (r : AllocResult) :
+    GAcc s (tgtAllocation cfg s r).1 (tgtAllocation cfg s r).2.2 := by
+  unfold tgtAllocation
+  split <;> (try split) <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem tgtNotify_acc (s : GnbState) (u : Val) (n : Bool) :
+    GAcc s (tgtNotify s u n).1 (tgtNotify s u n).2.2 := by
+  unfold tgtNotify
+  split <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem tgtStatus_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (tgtStatus cfg s m).1 (tgtStatus cfg s m).2.2 := by
+  unfold tgtStatus
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem tgtEarlyStatus_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (tgtEarlyStatus cfg s m).1 (tgtEarlyStatus cfg s m).2.2 := by
+  unfold tgtEarlyStatus
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem psStart_acc (cfg : Cfg) (s : GnbState) (p : PsStart) :
+    GAcc s (psStart cfg s p).1 (psStart cfg s p).2.2 := by
+  unfold psStart
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem psAck_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (psAck cfg s m).1 (psAck cfg s m).2.2 := by
+  unfold psAck
+  split <;> (try split) <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem psFailure_acc (s : GnbState) (m : NgMsg) :
+    GAcc s (psFailure s m).1 (psFailure s m).2.2 := by
+  unfold psFailure
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem psQosFailure_acc (cfg : Cfg) (s : GnbState) (ids : List Nat) :
+    GAcc s (psQosFailure cfg s ids).1 (psQosFailure cfg s ids).2.2 := by
+  unfold psQosFailure
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem rrcStateChange_acc (s : GnbState) (i : Bool) (u : Val) :
+    GAcc s (rrcStateChange s i u).1 (rrcStateChange s i u).2.2 := by
+  unfold rrcStateChange
+  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+
+theorem onMsg_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
+    GAcc s (onMsg cfg s m).1 (onMsg cfg s m).2.2 := by
+  unfold onMsg
+  split
+  · exact srcCommand_acc cfg s m
+  · exact srcPrepFailure_acc cfg s m
+  · split
+    · exact srcCancelDone_acc s
+    · simp only [ign]; gacc
+  · exact srcSuccess_acc s m
+  · exact tgtRequest_acc cfg s m
+  · exact tgtStatus_acc cfg s m
+  · exact tgtEarlyStatus_acc cfg s m
+  · exact psAck_acc cfg s m
+  · exact psFailure_acc s m
+  · simp only [ign]; gacc
+
+theorem onEnv_acc (cfg : Cfg) (s : GnbState) (e : GnbEnv) :
+    GAcc s (onEnv cfg s e).1 (onEnv cfg s e).2.2 := by
+  cases e with
+  | startHandover h => exact srcStart_acc cfg s h
+  | cancelHandover c => exact srcCancel_acc s c false
+  | amfPduMgmt ch => exact srcPduMgmt_acc cfg s ch
+  | cancelAckMissing => exact srcCancelDone_acc s
+  | sendUlStatus d => exact srcUlStatus_acc cfg s d
+  | sendUlEarlyStatus d => exact srcUlEarlyStatus_acc cfg s d
+  | allocation r => exact tgtAllocation_acc cfg s r
+  | ueArrived uli n => exact tgtNotify_acc s uli n
+  | startPathSwitch p => exact psStart_acc cfg s p
+  | qosParamsNotApplicable ids => exact psQosFailure_acc cfg s ids
+  | rrcStateChange inactive uli => exact rrcStateChange_acc s inactive uli
+
+/-- A clock tick never accepts an answer and never enters `preparing`. -/
+structure TickAcc (s s' : GnbState) (outs : List (NgMsg ⊕ GnbOut)) : Prop where
+  none : accCnt outs = 0
+  le : gPrep s'.src ≤ gPrep s.src
+
+theorem TickAcc.refl (s : GnbState) : TickAcc s s [] := ⟨rfl, Nat.le_refl _⟩
+
+theorem TickAcc.trans {s s1 s2 : GnbState} {o1 o2 : List (NgMsg ⊕ GnbOut)} (h1 : TickAcc s s1 o1)
+    (h2 : TickAcc s1 s2 o2) : TickAcc s s2 (o1 ++ o2) :=
+  ⟨by rw [accCnt_append, h1.none, h2.none], Nat.le_trans h2.le h1.le⟩
+
+theorem TickAcc.gacc {s s' : GnbState} {o : List (NgMsg ⊕ GnbOut)} (h : TickAcc s s' o) :
+    GAcc s s' o :=
+  ⟨by rw [h.none]; exact Nat.zero_le _, by have := h.le; rw [h.none]; omega⟩
+
+theorem expiry_acc (cfg : Cfg) (ctx : TCtx GTimer) (s : GnbState) (t : GTimer) :
+    TickAcc s (gnbHandle cfg ctx s (.expiry t)).1 (gnbHandle cfg ctx s (.expiry t)).2.2 := by
+  cases t <;> simp only [gnbHandle, srcPrepExpiry, srcOverallExpiry, srcCancel, ign] <;>
+    rcases hs : s.src with _ | _ | _ | _ <;> simp only [] <;>
+    first
+    | exact TickAcc.refl s
+    | exact ⟨by simp [accCnt_cons, isAcc, accCnt_nil], by simp [gPrep, hs]⟩
+
+theorem expiries_acc (cfg : Cfg) (A R : Nat) (ts : List GTimer)
+    (s : TState GnbState GTimer) (c : List GTimer) :
+    TickAcc s.st ((gnbT cfg A R).handleExpiriesAux s c ts).1.st
+      ((gnbT cfg A R).handleExpiriesAux s c ts).2 := by
+  induction ts generalizing s c with
+  | nil => exact TickAcc.refl _
+  | cons t ts ih =>
+    simp only [TimedMachine.handleExpiriesAux]
+    split
+    · exact ih s c
+    · have h1 := expiry_acc cfg ⟨s.timers, s.now⟩ s.st t
+      simp only [TimedMachine.handleEvent, TimedMachine.react, gnbT]
+      exact h1.trans (ih ⟨(gnbHandle cfg ⟨s.timers, s.now⟩ s.st (.expiry t)).1,
+        s.timers.applyAll (gnbHandle cfg ⟨s.timers, s.now⟩ s.st (.expiry t)).2.1, s.now⟩ _)
+
+/-- Timer statements. The expiry of `TNGRELOCprep` in `preparing` leaves the source role in
+`cancelling`; a late answer of the AMF in `cancelling` is ignored (no state change, no
+acceptance). -/
+theorem prepExpiry_cancelling (cfg : Cfg) (s : GnbState) (ht : _) (h : s.src = .preparing ht) :
+    ∃ r, (srcPrepExpiry cfg s).1.src = .cancelling r := by
+  simp [srcPrepExpiry, srcCancel, h]
+
+theorem srcCommand_cancelling (cfg : Cfg) (s : GnbState) (m : NgMsg) (r : Bool)
+    (h : s.src = .cancelling r) :
+    (srcCommand cfg s m).1 = s ∧ accCnt (srcCommand cfg s m).2.2 = 0 := by
+  unfold srcCommand
+  split
+  · simp [ign, accCnt_cons, isAcc, accCnt_nil]
+  · simp [h, ign, accCnt_cons, isAcc, accCnt_nil]
+
+theorem srcPrepFailure_cancelling (cfg : Cfg) (s : GnbState) (m : NgMsg) (r : Bool)
+    (h : s.src = .cancelling r) :
+    (srcPrepFailure cfg s m).1 = s ∧ accCnt (srcPrepFailure cfg s m).2.2 = 0 := by
+  unfold srcPrepFailure
+  split
+  · simp [ign, accCnt_cons, isAcc, accCnt_nil]
+  · simp [h, ign, accCnt_cons, isAcc, accCnt_nil]
+
 end FiveGLean.TS38413.Composition.Mob
