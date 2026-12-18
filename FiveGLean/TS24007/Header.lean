@@ -80,7 +80,8 @@ def toOctet : EPD → UInt8
   | fiveGSM => 0x2E
   | fiveGMM => 0x7E
 
-/-- Table 11.2.3.1.1A.1 read backwards; every other value is reserved. -/
+/-- Table 11.2.3.1.1A.1 read backwards; every other value, reserved ones
+included, is not a specified EPD (see AMB-0005). -/
 def ofOctet? (b : UInt8) : Option EPD :=
   if b = 0x2E then some fiveGSM else if b = 0x7E then some fiveGMM else none
 
