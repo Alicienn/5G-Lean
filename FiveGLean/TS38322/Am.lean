@@ -636,7 +636,8 @@ def amHandle (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) :
   "REQ-38322-5.3.4-008" "REQ-38322-5.3.4-009" "REQ-38322-5.3.4-010" "REQ-38322-5.4-001"
   "REQ-38322-5.4-002" "REQ-38322-5.2.3.1.1-015" "REQ-38322-5.6.1-001" "REQ-38322-5.6.1-002"
   "REQ-38322-5.2.3.2.1-007" "REQ-38322-5.2.3.2.1-008" "REQ-38322-5.2.3.2.1-009"
-  "REQ-38322-5.2.3.2.1-010"]
+  "REQ-38322-5.2.3.2.1-010" "REQ-38322-5.1.1-001" "REQ-38322-5.1.1-002" "REQ-38322-5.1.1-003"
+  "REQ-38322-5.1.1-004"]
 def amEntity (cfg : AmConfig) : TimedMachine AmState AmIn AmOut AmTimer where
   init := {}
   handle := amHandle cfg

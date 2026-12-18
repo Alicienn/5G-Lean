@@ -52,7 +52,6 @@ inductive SI where
 namespace SI
 
 /-- The two bits of the SI field. -/
-@[req "REQ-38322-6.2.3.4-001"]
 def code : SI → Nat
   | full => 0
   | first => 1

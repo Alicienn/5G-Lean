@@ -207,7 +207,8 @@ end UmRx
 invalid values) is discarded (clause 5.6.1). Delivered SDUs are the outputs. -/
 @[req "REQ-38322-5.2.2.2.1-007" "REQ-38322-5.2.2.2.1-008" "REQ-38322-5.6.1-001"
   "REQ-38322-5.6.1-002" "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003"
-  "REQ-38322-5.1.2-004"]
+  "REQ-38322-5.1.2-004" "REQ-38322-5.1.1-006" "REQ-38322-5.1.1-007" "REQ-38322-5.1.1-008"
+  "REQ-38322-4.2.1.2.3-002"]
 def umRx (cfg : UmConfig) : TimedMachine UmRxState UmRxIn Bytes UmTimer where
   init := {}
   handle ctx st ev :=
