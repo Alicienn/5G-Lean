@@ -2260,6 +2260,71 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-9721: "and/or" in the sidelink coexistence conditions of the UL transmission
+
+- **TS / clause**: TS 38.321, clause 5.4.2.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the second condition requires the MAC entity to be able to perform the UL transmission simultaneously "with the NR sidelink transmission and/or the transmission(s) of V2X sidelink communication" when both an NR sidelink grant and V2X configured grants exist; "and/or" does not say whether one of them suffices. The second alternative of the fourth condition ("there is a sidelink grant for NR sidelink transmission ... and the MAC entity is able to perform this UL transmission simultaneously with the NR sidelink transmission") is not restricted by "only".
+- **Interpretation chosen**: with both kinds present, simultaneity with both is required (the conjunction); the NR alternative of the fourth condition holds whenever an NR sidelink grant exists and simultaneity with it is possible, with or without V2X grants.
+- **Alternatives**: simultaneity with at least one of the two.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.ulOverSidelink`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9722: Conditions of a prioritized SR transmission
+
+- **TS / clause**: TS 38.321, clause 5.4.4
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the lch-based condition compares the priority of the logical channel that triggered the SR with "the priority of the uplink grant(s) for any UL-SCH resource(s)" (all or at least one); the thresholds condition says the value of the highest priority of the logical channels "is higher than or equal to ul-PrioritizationThres" (numeric value or priority).
+- **Interpretation chosen**: "any" is read as every overlapping, not already de-prioritized grant that cannot be transmitted simultaneously; the threshold comparisons are on the numeric priority values as written (SR priority value below `sl-PrioritizationThres`, highest logical channel priority value at least `ul-PrioritizationThres`).
+- **Alternatives**: the SR beats at least one grant; threshold comparisons on priorities instead of values.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.srPrioritized`, `FiveGLean.TS38321.SrCtx`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9723: RLC SDU granularity in the LCP allocation
+
+- **TS / clause**: TS 38.321, clause 5.4.3.1.3
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: the segmentation rules speak of an RLC SDU that "fits into the remaining resources of the associated MAC entity" and of the segment that "fills the grant", while the first round gives resources "up to Bj" and NOTE 1 allows Bj to be negative; the text does not say whether a channel may start an SDU when Bj is smaller than the SDU. The "equal service" turn is not defined either.
+- **Interpretation chosen**: `lcpSdu` starts an SDU while Bj (the credit) is positive, serves it whole when it fits into the remaining grant (Bj becomes negative, NOTE 1), and cuts the first SDU that does not fit to fill the grant; zero-size SDUs are dropped; equal service shares what is left after the subheaders of the channels with data equally in turns. The byte-level `lcp` of AMB-9702 remains for callers with no SDU boundaries.
+- **Alternatives**: cut every SDU at Bj (the byte model); round-robin by SDU.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.sduServe`, `FiveGLean.TS38321.lcpSdu`, `FiveGLean.TS38321.fairShare`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9724: Starting instants and cancelled waits of the DRX timers
+
+- **TS / clause**: TS 38.321, clauses 5.7, 5.7a, 5.7b
+- **Version**: 19.5.0
+- **Kind**: underspecification
+- **Issue**: (a) the RTT timers start "in the first symbol after the end of the transmission carrying the HARQ feedback" and the on-duration timer "after drx-SlotOffset(PTM)"; the model works in ms ticks. (b) A DRX Command received while the slot offset wait is running is not specified. (c) The configuration "downlinkHARQ-FeedbackDisabled" is per cell and "HARQ feedback enabled" per process.
+- **Interpretation chosen**: (a) the host emits the DL/UL transmission input at the instant given by the clause; the MBS on-duration start is delayed by a timer `slotOffsetPtm`; (b) a DRX Command stops the wait; (c) `RttMode` (plain, ntn, noTimer) per process carries both facts; the NTN timer shares the timer of the ordinary one (AMB-9705).
+- **Alternatives**: a DRX Command does not cancel the wait; separate NTN timers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.RttMode`, `FiveGLean.TS38321.MbsTimer`, `FiveGLean.TS38321.mbsHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9725: UL CCCH SDU in the PDU layout and the SDT failure observation window
+
+- **TS / clause**: TS 38.321, clauses 5.4.3.2, 6.1.2, 5.4.2.2
+- **Version**: 19.5.0
+- **Kind**: modelling
+- **Issue**: (a) 6.1.2 places UL subPDUs with MAC CEs after those with MAC SDUs; the priority list has a single item for the C-RNTI MAC CE and the data from UL-CCCH. (b) The SDT failure test refers to "a PDCCH ... not received after initial transmission for the CG-SDT".
+- **Interpretation chosen**: (a) the shared item is placed with the MAC CEs (when the item is a UL CCCH SDU it is a subPDU with a MAC SDU in 6.1.2, so a host using the item for the SDU should treat the layout as an upper bound); (b) a C-RNTI PDCCH counts only after the latest initial CG-SDT transmission (that transmission clears the flag).
+- **Alternatives**: separate items for the CE and the CCCH SDU; per-process flags.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.ulPduLayout`, `FiveGLean.TS38321.UlHarqSt`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
 ### AMB-9601: A new Random Access procedure is triggered while another is ongoing
 
 - **TS / clause**: TS 38.321, clause 5.1 (NOTE 1)

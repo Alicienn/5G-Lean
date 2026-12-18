@@ -11,16 +11,18 @@ In plain words: three rules complete the logical channel prioritization.
 first pass of this formalization serves them in list order (a legal choice for a
 `should`); here an explicit tie policy `TiePolicy.equalShare` splits the
 remaining grant between the channels of equal priority in turn.
-(2) The UE should not segment an RLC SDU that fits into the remaining
-resources, and when it must segment it shall fill the grant with the largest
-segment possible; in general it should maximise the transmission of data. In the
-byte model of `Slot` a channel is "segmented" when it takes fewer bytes than it
-has available, and the rules are theorems about `Slot.take`.
+(2) The UE should not segment an RLC SDU that fits into the
+remaining resources, and when it must segment it shall fill the grant with the largest
+segment possible; in general it should maximise the transmission of data. The byte
+model of `Slot` cannot express this, so the data of a channel is also given as a
+queue of RLC SDUs (`SduSlot`): `sduServe` serves whole SDUs while credit (`Bj`)
+remains and cuts only the first SDU that does not fit, filling the grant; `lcpSdu`
+and `LcpSduMachine` run the two rounds on it, with theorems for the three rules.
 (3) The MAC entity multiplexes MAC CEs and MAC SDUs into the PDU according to the
 priority order of 5.4.3.1 and the layout of 6.1.2: in the uplink the subPDUs
 with SDUs come first, then those with MAC CEs, then padding.
 
-Modelling choices (AMB-9711): the C-RNTI MAC CE and the UL CCCH SDU share one item
+Modelling choices (AMB-9711, AMB-9723): the C-RNTI MAC CE and the UL CCCH SDU share one item
 of the priority list (`cRntiCeOrUlCcchData`); in the PDU layout this item is
 placed with the MAC CEs.
 -/
