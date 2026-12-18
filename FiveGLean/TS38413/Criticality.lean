@@ -174,4 +174,15 @@ theorem ei_never_answers_ei (r : Receiver) (v : Verdict) :
       (applyPrecedence r true v).report = .localError :=
   RanAp.Crit.ei_never_answers_ei r v
 
+/-- Transfer syntax error (clause 10.2) and undecodable type of message
+(clause 10.3.4.1A): the receiver initiates an Error Indication with a cause of
+the transfer syntax group (when it does initiate one, clause 10.2 says
+"should"). -/
+@[req "REQ-38413-10.2-001" "REQ-38413-10.3.4.1A-001"]
+theorem undecodable_error_indication (pol : Policy)
+    (h : pol.initiateEIOnTransferSyntax = true) :
+    undecodableVerdict pol =
+      ⟨false, .errorIndication (.protocol .transferSyntaxError) ⟨none, none, none, []⟩⟩ := by
+  simp [undecodableVerdict, h]
+
 end FiveGLean.TS38413
