@@ -105,7 +105,7 @@ inductive Mobility where
 /-- The PLMN or SNPN identity used for the calculation of K_AMF
 (clause 5.4.1.3.3 rules a and b). When the target cell is a shared network
 cell and the UE has neither a valid 5G-GUTI nor a valid 4G-GUTI, a case the
-clause does not cover, the broadcast identity is used. See AMB-0124. -/
+clause does not cover, the broadcast identity is used. See AMB-0126. -/
 @[req "REQ-24501-5.4.1.3.3-003" "REQ-24501-5.4.1.3.3-004" "REQ-24501-5.4.1.3.3-005"
   "REQ-24501-5.4.1.3.3-006" "REQ-24501-5.4.1.3.3-007" "REQ-24501-5.4.1.3.3-008"]
 def servingNetworkId : Mobility → Bytes
@@ -305,7 +305,7 @@ where
 5.4.1.3.5, last paragraphs): abort any 5GMM signalling procedure, stop T3510,
 T3516, T3517, T3519, T3520 and T3521, enter 5GMM-DEREGISTERED and delete any
 stored SUCI. The substate is PLMN-SEARCH when an SNPN selection follows, and
-NO-SUPI when the subscriber data of the access are no longer valid. See AMB-0125. -/
+NO-SUPI when the subscriber data of the access are no longer valid. See AMB-0127. -/
 @[req "REQ-24501-5.4.1.3.5-038" "REQ-24501-5.4.1.3.3-018"]
 def rejectTail (cfg : UeConfig) (u : UeMm) (search : Bool) :
     UeMm × List (TimerCmd UeTimer) × List (Ul ⊕ UeOut) :=

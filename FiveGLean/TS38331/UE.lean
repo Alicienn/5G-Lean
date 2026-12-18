@@ -155,10 +155,12 @@ inductive UpperReq where
 procedure performs on the message and that depends on the UE: the integrity
 check by lower layers for `SecurityModeCommand` and `RRCReestablishment`
 (clauses 5.3.4.3, 5.3.7.5), the ability to comply with the configuration for
-`RRCReconfiguration` (clause 5.3.5.8.2). It is ignored for the other
-messages. -/
+`RRCReconfiguration` (clause 5.3.5.8.2), the integrity check for `RRCResume`
+(clauses 5.3.13.3, 5.3.13.5). It is ignored for the other messages. The
+protection flag of the PDU is read for `RRCReconfiguration`, `RRCRelease` and
+`RRCResume` (see `onInput` and AMB-0124). -/
 inductive Input where
-  | dl (m : DlMsg) (checkOk : Bool)
+  | dl (p : DlPdu) (checkOk : Bool)
   | lower (i : LowerInd)
   | upper (r : UpperReq)
   deriving Repr, DecidableEq
@@ -441,6 +443,31 @@ def initiateResume (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (cause 
 
 /-! ## The handler -/
 
+/-- Integrity check failure indication from lower layers concerning SRB1 or
+SRB2: in `RRC_CONNECTED` with AS security activated, initiate the
+re-establishment procedure (clause 5.3.7.2), or go to `RRC_IDLE` with release
+cause 'RRC connection failure' if SRB2 and at least one DRB are not set up
+(clause 5.3.7.1, `mcgFailure`); while resuming, go to `RRC_IDLE` with release
+cause 'RRC Resume failure' (clause 5.3.13.5). -/
+@[req "REQ-38331-5.3.7.2-001" "REQ-38331-5.3.13.5-001"]
+def onIntegrityFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
+  if s.rrc = .connected && s.proc = .none && s.security then
+    mcgFailure cfg ctx s .otherFailure
+  else if s.proc = .resuming then goIdle ctx .rrcResumeFailure none
+  else (s, [], [])
+
+-- see AMB-0124
+/-- AS protection of a message received on SRB1 (clause 5.3.1.2): a protected
+message that the UE cannot decipher (no AS security) is discarded; an
+unprotected message received while AS security applies fails the integrity
+check (`onIntegrityFailure`); otherwise the procedure `k` runs. `secure` is
+whether AS security applies to SRB1 for this message. -/
+def withProtection (cfg : Config) (ctx : TCtx T) (s : UE) (secure prot : Bool)
+    (k : Reaction) : Reaction :=
+  if prot && !secure then (s, [], [])
+  else if !prot && secure then onIntegrityFailure cfg ctx s
+  else k
+
 -- see AMB-0114
 /-- Inputs. -/
 def onInput (cfg : Config) (ctx : TCtx T) (s : UE) : Input → Reaction
@@ -460,27 +487,32 @@ def onInput (cfg : Config) (ctx : TCtx T) (s : UE) : Input → Reaction
   | .upper .abortEstablishment =>
     if s.proc = .establishing then ({ s with proc := .none }, [.stop .t300], [])
     else (s, [], [])
-  | .dl (.rrcSetup rb) _ =>
+  | .dl ⟨.rrcSetup rb, _⟩ _ =>
     if s.proc = .establishing || s.proc = .resuming || s.proc = .reestWaiting then
       onRrcSetup ctx s rb
     else (s, [], [])
-  | .dl (.rrcReject w) _ =>
+  | .dl ⟨.rrcReject w, _⟩ _ =>
     if s.proc = .establishing || s.proc = .resuming then onRrcReject s w else (s, [], [])
-  | .dl .securityModeCommand ok =>
+  | .dl ⟨.securityModeCommand, _⟩ ok =>
     if s.rrc = .connected && s.proc = .none && !s.security then onSecurityModeCommand s ok
     else (s, [], [])
-  | .dl (.rrcReconfiguration rb sync) ok =>
-    if s.rrc = .connected && s.proc = .none then onRrcReconfiguration cfg ctx s rb sync ok
+  | .dl ⟨.rrcReconfiguration rb sync, prot⟩ ok =>
+    if s.rrc = .connected && s.proc = .none then
+      withProtection cfg ctx s s.security prot (onRrcReconfiguration cfg ctx s rb sync ok)
     else (s, [], [])
-  | .dl (.rrcRelease sc w) _ =>
+  | .dl ⟨.rrcRelease sc w, prot⟩ _ =>
     if (s.rrc = .connected && s.proc = .none) || s.proc = .resuming then
-      onRrcRelease ctx s sc w
+      withProtection cfg ctx s (s.security || s.proc = .resuming) prot (onRrcRelease ctx s sc w)
     else (s, [], [])
-  | .dl (.rrcResume rb) _ =>
+  -- 5.3.13.3: SRB1 is protected with the keys restored from the UE Inactive
+  -- AS context; an integrity check failure is handled by 5.3.13.5.
+  | .dl ⟨.rrcResume rb, prot⟩ ok =>
     match s.proc, s.inactive with
-    | .resuming, some c => onRrcResume ctx c rb
+    | .resuming, some c =>
+      withProtection cfg ctx s true prot
+        (if ok then onRrcResume ctx c rb else onIntegrityFailure cfg ctx s)
     | _, _ => (s, [], [])
-  | .dl (.rrcReestablishment ncc) ok =>
+  | .dl ⟨.rrcReestablishment ncc, _⟩ ok =>
     if s.proc = .reestWaiting then onRrcReestablishment ctx s ncc ok else (s, [], [])
   -- 5.3.10.1: N310 consecutive out-of-sync indications start T310, while none
   -- of T300, T301, T304, T311 and T319 is running.
@@ -508,11 +540,7 @@ def onInput (cfg : Config) (ctx : TCtx T) (s : UE) : Input → Reaction
     if s.rrc = .connected && s.proc = .none then mcgFailure cfg ctx s .otherFailure
     else (s, [], [])
   -- 5.3.7.2 (integrity failure on SRB1/SRB2), 5.3.13.5 (while resuming).
-  | .lower .integrityFailure =>
-    if s.rrc = .connected && s.proc = .none && s.security then
-      initiateReestablishment cfg s .otherFailure
-    else if s.proc = .resuming then goIdle ctx .rrcResumeFailure none
-    else (s, [], [])
+  | .lower .integrityFailure => onIntegrityFailure cfg ctx s
   -- 5.3.5.3: random access completed after a reconfiguration with sync.
   | .lower .randomAccessSuccess =>
     if s.rrc = .connected then (s, [.stop .t304], []) else (s, [], [])

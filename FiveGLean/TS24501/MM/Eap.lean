@@ -765,7 +765,7 @@ T3517, T3519 and T3521 stopped, USIM and single-registration handling only for
 methods that use the USIM credentials). The `startT3247` output carries
 `t3247Ticks`; its receiver starts T3247 only if it is not running. A W-AGF or
 5G-RG always starts T3247 and handles the reject for the non-3GPP access like the
-unprotected case. See AMB-0126. -/
+unprotected case. See AMB-0128. -/
 @[req "REQ-24501-5.4.1.2.2.10-002" "REQ-24501-5.4.1.2.2.10-003" "REQ-24501-5.4.1.2.2.11-002"
   "REQ-24501-5.4.1.2.2.11-003" "REQ-24501-5.4.1.2.2.11-004" "REQ-24501-5.4.1.2.2.11-005"
   "REQ-24501-5.4.1.2.2.11-006" "REQ-24501-5.4.1.2.2.11-007" "REQ-24501-5.4.1.2.2.11-008"
@@ -820,7 +820,7 @@ def onReject (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm) (a : UeEap) (ic : B
 
 /-- The UE handler. An EAP-failure outside an AUTHENTICATION REJECT removes the
 exchange and completes the procedure; the lower layers' indications are handled
-as in 5G AKA. See AMB-0127 and AMB-0128. -/
+as in 5G AKA. See AMB-0129 and AMB-0130. -/
 @[req "REQ-24501-5.4.1.2.2.11-002" "REQ-24501-5.4.1.2.4.5-005" "REQ-24501-5.4.1.2.4.5-006"
   "REQ-24501-5.4.1.2.4.5-007" "REQ-24501-5.4.1.2.4.5-008" "REQ-24501-5.4.1.2.4.5-012"
   "REQ-24501-5.4.1.2.4.5-018" "REQ-24501-5.4.1.2.4.5-020" "REQ-24501-5.4.1.2.4.5-021"
@@ -1032,7 +1032,7 @@ pending request, which is not retransmitted any more since T3560 is stopped. The
 response with the identifier of the pending request goes to the EAP server (EAP
 encapsulation, clause 5.4.1.2.2.6A for an identification). After a first cause #71 the AMF keeps the
 request, to send it again with a new ngKSI. A request that could not be delivered
-because of a handover is retransmitted. See AMB-0128. -/
+because of a handover is retransmitted. See AMB-0130. -/
 @[req "REQ-24501-5.4.1.2.2.2-004" "REQ-24501-5.4.1.2.4.3-004" "REQ-24501-5.4.1.2.4.4-001"
   "REQ-24501-5.4.1.2.4.4-002" "REQ-24501-5.4.1.2.4.4-003" "REQ-24501-5.4.1.2.4.4-004"
   "REQ-24501-5.4.1.2.4.5-001"]
