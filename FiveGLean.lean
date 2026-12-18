@@ -83,6 +83,10 @@ import FiveGLean.TS38340.Pdu
 import FiveGLean.TS38340.Routing
 import FiveGLean.TS38340.Entity
 import FiveGLean.TS38340.Tests
+import FiveGLean.TS38314.Basic
+import FiveGLean.TS38314.Loss
+import FiveGLean.TS38314.Usage
+import FiveGLean.TS38314.Tests
 
 /-!
 # FiveGLean
