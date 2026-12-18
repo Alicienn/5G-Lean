@@ -232,6 +232,7 @@ import FiveGLean.TS38321.RestCommon
 import FiveGLean.TS38321.CeProcedures
 import FiveGLean.TS38321.CeQueries
 import FiveGLean.TS38321.CeNetwork
+import FiveGLean.TS38321.ConfigOptions
 import FiveGLean.TS38321.CeFields2
 import FiveGLean.TS38321.SlResel
 import FiveGLean.TS38321.Ltm
