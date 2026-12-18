@@ -426,7 +426,10 @@ structure SlCoexist where
 
 /-- The UL transmission is prioritized over sidelink transmission or can be
 simultaneous with it (conditions of 5.4.2.2; the case of no sidelink
-transmission at all is included). -/
+transmission at all is included). The second condition reads "and/or" as: able to
+be simultaneous with both the NR sidelink and the V2X transmissions (AMB-9721); the
+second alternative of the fourth condition applies whenever an NR sidelink grant
+exists, with or without V2X configured grants. -/
 @[req "REQ-38321-5.4.2.2-011"]
 def ulOverSidelink (x : SlCoexist) : Bool :=
   (!x.nrSlGrant && !x.v2xCg)
@@ -434,7 +437,9 @@ def ulOverSidelink (x : SlCoexist) : Bool :=
       ((!x.nrPrioritized && !x.v2xPrioritized) || x.simultaneousNr && x.simultaneousV2x
         || ((x.nrPrioritized != x.v2xPrioritized) && x.simultaneousPrioritized)))
   || (!x.nrSlGrant && x.v2xCg && (!x.v2xPrioritized || x.simultaneousV2x))
-  || (x.nrSlGrant && !x.v2xCg && (!x.nrPrioritized || x.simultaneousNr))
+  || (x.nrSlGrant && !x.v2xCg && !x.nrPrioritized)
+  -- fourth condition, second alternative: any NR sidelink grant, whatever the V2X grants
+  || (x.nrSlGrant && x.simultaneousNr)
 
 /-- Context of the "generate a transmission" step of a HARQ process. -/
 structure GenTxCtx where

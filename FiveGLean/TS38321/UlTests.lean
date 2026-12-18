@@ -569,4 +569,10 @@ def srT : SrCtx :=
 #guard (evalSrOverlap srT [ovG 1 1]).prioritized
 #guard !(evalSrOverlap { srT with prioritizedCeInPdu := true } [ovG 1 1]).prioritized
 
+-- Sidelink coexistence: the NR alternative of the fourth condition holds with V2X grants too.
+#guard ulOverSidelink { nrSlGrant := true, v2xCg := true, nrPrioritized := true, v2xPrioritized := true, simultaneousNr := true }
+#guard !ulOverSidelink { nrSlGrant := true, v2xCg := true, nrPrioritized := true, v2xPrioritized := true }
+#guard ulOverSidelink { nrSlGrant := true, nrPrioritized := false }
+#guard !ulOverSidelink { nrSlGrant := true, nrPrioritized := true }
+
 end FiveGLean.TS38321.Tests
