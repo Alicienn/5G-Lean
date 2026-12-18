@@ -1,5 +1,7 @@
 import FiveGLean.Core.Spec
 import FiveGLean.Crypto.Bytes
+import FiveGLean.Crypto.Zuc
+import FiveGLean.Crypto.ZucTests
 import FiveGLean.ASN1.Schema
 import FiveGLean.ASN1.Bits
 import FiveGLean.ASN1.PER
