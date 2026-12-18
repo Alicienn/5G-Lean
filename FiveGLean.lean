@@ -52,6 +52,9 @@ import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
 import FiveGLean.TS38212.Properties
+import FiveGLean.TS38212.UciMux
+import FiveGLean.TS38212.UciMuxTests
+import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS23003.Annexes
 import FiveGLean.TS23003.Apn
 import FiveGLean.TS23003.Basic
