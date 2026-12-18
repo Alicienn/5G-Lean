@@ -35,6 +35,17 @@ def ackTr (setup failed ids : List Nat) : Val :=
     none,
     (if ids.isEmpty then none else some (.seqOf (ids.map fun i => .seq [some (.int (Int.ofNat i)), some (.enum 0), some .null] [])))] []
 
+/-- A `Handover Request Acknowledge Transfer` with flows 5 and 6 set up, the Data Forwarding
+Accepted IE on the flows `acc`, the security result (`sec`), the DL forwarding tunnel (`dl`), a DRB
+with a DL forwarding tunnel (`drb`) and the extension IEs `ids`. -/
+def ackFwd (acc : List Nat) (sec dl drb : Bool) (ids : List Nat) : Val :=
+  .seq [some .null, (if dl then some .null else none), (if sec then some .null else none),
+    some (.seqOf ([5, 6].map fun q =>
+      .seq [some (.int (Int.ofNat q)), if acc.contains q then some (.enum 0) else none] [])),
+    none,
+    (if drb then some (.seqOf [.seq [some (.int 7), some .null, none] []]) else none),
+    (if ids.isEmpty then none else some (.seqOf (ids.map fun i => .seq [some (.int (Int.ofNat i)), some (.enum 0), some .null] [])))] []
+
 /-- A toy codec: tag `[1]` of a `HandoverCommandTransfer` has a DL forwarding tunnel, tag `[2]`
 has no tunnel at all. -/
 def cd : Codec where
@@ -75,6 +86,14 @@ def cd : Codec where
     | "HandoverRequestAcknowledgeTransfer", [53] => some (ackTr [5, 6] [] [426])
     | "HandoverRequestAcknowledgeTransfer", [54] => some (ackTr [5, 6] [] [192])
     | "HandoverRequestAcknowledgeTransfer", [55] => some (ackTr [5, 6] [] [423])
+    -- contested content: flow 5 accepted for forwarding / security result / DL tunnel /
+    -- UL tunnel (extension 164) / DRB with DL tunnel / Global RAN Node ID (extension 27)
+    | "HandoverRequestAcknowledgeTransfer", [71] => some (ackFwd [5] false false false [])
+    | "HandoverRequestAcknowledgeTransfer", [72] => some (ackFwd [] true false false [])
+    | "HandoverRequestAcknowledgeTransfer", [73] => some (ackFwd [] false true false [])
+    | "HandoverRequestAcknowledgeTransfer", [74] => some (ackFwd [] false false false [164])
+    | "HandoverRequestAcknowledgeTransfer", [75] => some (ackFwd [] false false true [])
+    | "HandoverRequestAcknowledgeTransfer", [76] => some (ackFwd [] false false false [27])
     -- Path Switch Request Transfer: complete, without the accepted QoS flows, with the PDU Set
     -- based Handling Indicator and the ECN status
     | "PathSwitchRequestTransfer", [1] => some (.seq [some .null, none, none, some .null, none] [])
@@ -361,7 +380,7 @@ def tgtNominal : List Inp :=
 -- with an unsuccessful transfer IE (cause "no resources")
 #guard (trun [A (.requestHandover 40 reqC), .deliverBA,
   G (.allocation (allocRes (.done [(1, .admitted [20]), (2, .admitted [22])] [4] []))), .deliverAB]).1.sentAB ==
-  [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, (checkAdmitted cfg (mkHandoverRequest 40 reqC) [(2, SessionResult.admitted [22])]).headD (2, SessionResult.failed []) |>.2 |> fun | .failed t => t | .admitted t => t), (3, [99])] [4] []]
+  [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, (checkAdmitted cfg (mkHandoverRequest 40 reqC) {} [(2, SessionResult.admitted [22])]).headD (2, SessionResult.failed []) |>.2 |> fun | .failed t => t | .admitted t => t), (3, [99])] [4] []]
 
 -- a DAPS request needs the DAPS response in the container: without it the handover fails
 #guard (trun [A (.requestHandover 40 dapsReqC), .deliverBA,
@@ -619,5 +638,93 @@ def psSysC := Machine.connect .reliable ((gnb cfgPs amfId ranId .canonical).coma
 -- the failed setup list
 #guard (run [G (.startPathSwitch { psStart with failedSetup := [(2, [6])] })]).1.ab.length == 1
 #guard (run [G (.startPathSwitch { psStart with failedSetup := [(2, [1])] })]).1.ab.length == 0
+
+/-! ## Both readings of the contested sentences (AMB-6201 to AMB-6208) -/
+
+def strictAll : Readings :=
+  { dataFwdAccepted := .strict, securityResult := .strict, secondaryNode := .strict,
+    dlFwdTnl := .strict, ulFwdTnl := .strict, drbFwdTnl := .strict, interSysFwdTnl := .strict,
+    failure := .strict }
+def cfgS (r : Readings) : Cfg := { cfg with readings := r }
+def fwdA (f : FwdChoice) : AllocResult → AllocResult := fun r => { r with fwd := f }
+
+-- the defaults are the former behaviour: nothing of the contested content is checked
+#guard prepared cfg (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA { dataFwdAccepted := [(1, 5)], dlFwd := [1], ulFwd := [1], drbFwd := [1], secondary := [1] })
+
+-- 8.4.2.2-008 Data Forwarding Accepted: flow 5 accepted by the node
+def fa : FwdChoice := { dataFwdAccepted := [(1, 5)] }
+#guard prepared (cfgS { dataFwdAccepted := .relaxed }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fa)
+#guard !prepared (cfgS { dataFwdAccepted := .strict }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fa)
+#guard prepared (cfgS { dataFwdAccepted := .strict }) (reqOne 40) [(1, .admitted [71])] [4] [] (a := fwdA fa)
+-- no acceptance decision: nothing required
+#guard prepared (cfgS { dataFwdAccepted := .strict }) (reqOne 40) [(1, .admitted [50])] [4] []
+
+-- 8.4.2.2-011 security result
+#guard prepared (cfgS { securityResult := .relaxed }) (reqOne 40) [(1, .admitted [50])]
+#guard !prepared (cfgS { securityResult := .strict }) (reqOne 40) [(1, .admitted [50])]
+#guard prepared (cfgS { securityResult := .strict }) (reqOne 40) [(1, .admitted [72])]
+
+-- 8.4.2.2-020 Global RAN Node ID of the Secondary NG-RAN Node (if supported)
+def fsec : FwdChoice := { secondary := [1] }
+#guard prepared (cfgS { secondaryNode := .relaxed }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fsec)
+#guard !prepared (cfgS { secondaryNode := .strict }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fsec)
+#guard prepared (cfgS { secondaryNode := .strict }) (reqOne 40) [(1, .admitted [76])] [4] [] (a := fwdA fsec)
+-- the feature is not supported: no obligation
+#guard prepared { cfgS { secondaryNode := .strict } with supports := fun k => k != "hoAckSecondaryNode" &&
+    k != "hoAckPduSetHandling" && k != "prPduSetHandling" && k != "prEcn" }
+  (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fsec)
+
+-- 8.4.2.2-023 DL Forwarding UP TNL Information (intra-system)
+def fdl : FwdChoice := { dlFwd := [1] }
+#guard prepared (cfgS { dlFwdTnl := .relaxed }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fdl)
+#guard !prepared (cfgS { dlFwdTnl := .strict }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fdl)
+#guard prepared (cfgS { dlFwdTnl := .strict }) (reqOne 40) [(1, .admitted [73])] [4] [] (a := fwdA fdl)
+-- (the reading of 8.4.2.2-030 does not apply to an intra-system handover)
+#guard prepared (cfgS { interSysFwdTnl := .strict }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fdl)
+
+-- 8.4.2.2-030 the same decision in an inter-system handover with indirect forwarding
+def interReq : HoRequestContent := { reqOne 40 with handoverType := 2 }
+#guard prepared (cfgS { interSysFwdTnl := .relaxed }) interReq [(1, .admitted [50])] [4] [] (a := fwdA fdl)
+#guard !prepared (cfgS { interSysFwdTnl := .strict }) interReq [(1, .admitted [50])] [4] [] (a := fwdA fdl)
+#guard prepared (cfgS { interSysFwdTnl := .strict }) interReq [(1, .admitted [73])] [4] [] (a := fwdA fdl)
+#guard prepared (cfgS { dlFwdTnl := .strict }) interReq [(1, .admitted [50])] [4] [] (a := fwdA fdl)
+
+-- 8.4.2.2-024 UL Forwarding UP TNL Information (intra-system)
+def ful : FwdChoice := { ulFwd := [1] }
+#guard prepared (cfgS { ulFwdTnl := .relaxed }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA ful)
+#guard !prepared (cfgS { ulFwdTnl := .strict }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA ful)
+#guard prepared (cfgS { ulFwdTnl := .strict }) (reqOne 40) [(1, .admitted [74])] [4] [] (a := fwdA ful)
+
+-- 8.4.2.2-027 DL Forwarding UP TNL Information of a DRB (intra-system)
+def fdrb : FwdChoice := { drbFwd := [1] }
+#guard prepared (cfgS { drbFwdTnl := .relaxed }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fdrb)
+#guard !prepared (cfgS { drbFwdTnl := .strict }) (reqOne 40) [(1, .admitted [50])] [4] [] (a := fwdA fdrb)
+#guard prepared (cfgS { drbFwdTnl := .strict }) (reqOne 40) [(1, .admitted [75])] [4] [] (a := fwdA fdrb)
+
+-- an admitted session that fails the strict check is reported failed in the acknowledge
+#guard (trunC (cfgS { securityResult := .strict }) [A (.requestHandover 40 (reqOne 40)), .deliverBA,
+    G (.allocation (allocRes (.done [(1, .admitted [50])] [4] []))), .deliverAB]).1.sentAB.length == 1
+
+-- everything strict, a transfer with all the content is accepted
+#guard prepared (cfgS strictAll) (reqOne 40) [(1, .admitted [50])] [4] []
+  (a := fwdA { dataFwdAccepted := [(1, 5)] })  == false
+#guard prepared (cfgS { strictAll with securityResult := .relaxed }) (reqOne 40) [(1, .admitted [71])] [4] []
+  (a := fwdA { dataFwdAccepted := [(1, 5)] })
+
+-- F7 failure behaviour: the content required of the Target to Source Transparent Container
+def cfgF7 (r : Reading) : Cfg := cfgS { failure := r }
+#guard !prepared (cfgF7 .strict) { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+#guard prepared (cfgF7 .relaxed) { reqC with container := [1], sessions := [(1, [40])] } [(1, .admitted [50])] [4]
+#guard !prepared (cfgF7 .strict) (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [34]
+  (a := fun r => { r with directPathAvailable := true })
+#guard prepared (cfgF7 .relaxed) (reqOne 40 |> fun r => { r with container := [3] }) [(1, .admitted [50])] [34]
+  (a := fun r => { r with directPathAvailable := true })
+#guard !prepared (cfgF7 .strict) { (reqOne 40) with handoverType := 2 } [(1, .admitted [50])] [4] []
+  (a := fun r => { r with targetCellCag := true })
+#guard prepared (cfgF7 .relaxed) { (reqOne 40) with handoverType := 2 } [(1, .admitted [50])] [4] []
+  (a := fun r => { r with targetCellCag := true })
+-- in both readings no admitted session (8.4.2.3) is a HANDOVER FAILURE
+#guard !prepared (cfgF7 .relaxed) (reqOne 40) [] [4]
+#guard !prepared (cfgF7 .strict) (reqOne 40) [] [4]
 
 end FiveGLean.TS38413.Mobility.Tests
