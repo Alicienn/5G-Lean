@@ -231,6 +231,9 @@ import FiveGLean.TS38321.SlTests
 import FiveGLean.TS38321.RestCommon
 import FiveGLean.TS38321.CeProcedures
 import FiveGLean.TS38321.CeQueries
+import FiveGLean.TS38321.CeNetwork
+import FiveGLean.TS38321.CeFields2
+import FiveGLean.TS38321.SlResel
 import FiveGLean.TS38321.Ltm
 import FiveGLean.TS38321.DataInactivity
 import FiveGLean.TS38321.Positioning
