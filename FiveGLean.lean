@@ -138,7 +138,6 @@ import FiveGLean.TS38413.Procedure
 import FiveGLean.TS38413.Criticality
 import FiveGLean.TS38413.ApId
 import FiveGLean.TS38413.CriticalityTests
-
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
 import FiveGLean.TS24501.Security.Protect
@@ -155,6 +154,10 @@ import FiveGLean.TS24501.MM.Tests
 import FiveGLean.TS24501.MM.Eap
 import FiveGLean.TS24501.MM.EapProofs
 import FiveGLean.TS24501.MM.EapTests
+import FiveGLean.TS38425.Bits
+import FiveGLean.TS38425.Frames
+import FiveGLean.TS38425.Tests
+
 /-!
 # FiveGLean
 
