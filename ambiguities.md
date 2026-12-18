@@ -3279,3 +3279,42 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38321.CrTimerPlan.delayMs`, `FiveGLean.TS38321.RaSelFacts`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-7331: Header compression and UDC at PDCP re-establishment of an AM DRB
+
+- **TS / clause**: TS 38.323, clause 5.1.2
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: The procedure performs header compression (ROHC and/or EHC) of each stored SDU, then "if drb-ContinueUDC is configured and if the PDCP SDU has been compressed before" submits the previously compressed SDU, else compresses it with UDC. The text does not say what "compressed before" means (compressed by UDC with FU = 1, or merely processed by UDC), nor how the ROHC/EHC reset is observable when the compression algorithms are outside the specification.
+- **Interpretation chosen**: The entity keeps, per stored SDU, the SDU as received from upper layers and a flag set when the UDC packet it was sent in had FU = 1 (`UdcRec`). At re-establishment header compression is redone from the SDU as received with the protocol in force after the reset (`UdcTxParams.hcReset`, kept unless both drb-ContinueROHC and drb-ContinueEHC-UL are configured; one abstract protocol stands for ROHC and EHC together), then the previously compressed SDU is kept or the SDU is UDC compressed again.
+- **Alternatives**: 'Compressed before' meaning any SDU that went through the UDC procedure; separate protocols (and resets) for ROHC and EHC.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.udcReprepare`, `FiveGLean.TS38323.UdcRec`, `FiveGLean.TS38323.UdcTxParams.hcAfter`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7332: Delay status reporting: retransmitted data and its association with thresholds
+
+- **TS / clause**: TS 38.323, clause 5.15
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: For multiple entry delay status reporting the bullets for data to be retransmitted ("if i = 1, for AM DRBs, ...") are separate from the delay-reporting bullets, whose k < i exclusion mentions delay-reporting data only. Whether retransmitted data that is also associated with a threshold above 1 is counted there as well is not stated.
+- **Interpretation chosen**: The bullets are literal: retransmitted data of AM DRBs is counted for threshold 1 and, independently, for the threshold it is associated with as delay-reporting data (once per threshold; `dsrVolume_le` still bounds each threshold).
+- **Alternatives**: Retransmitted data counted for threshold 1 only (the previous model).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.DsrAssoc.slot`, `FiveGLean.TS38323.DsrAssoc.retxCounted`, `FiveGLean.TS38323.dsrVolume`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7333: Header compression protocol of the DAPS target cell
+
+- **TS / clause**: TS 38.323, clauses 5.1.5, 5.7.4
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: The reconfiguration to configure DAPS says to establish a header compression protocol for the bearer and apply the configuration provided by upper layers; the specification does not define how the protocol is represented.
+- **Interpretation chosen**: The configuration event carries the header compression protocol with its configuration (`configureDaps sec hc`); it is stored in the state (`hcTarget`) and used for PDUs of the target cell and for SDUs after uplink data switching; releasing the target cell drops it. Before the configuration the source protocol is used as a fallback on the transmitting side.
+- **Alternatives**: A constant parameter of the entity (the previous model).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.DapsRxInput.configureDaps`, `FiveGLean.TS38323.TxInput.configureDaps`, `FiveGLean.TS38323.TxParams.target`
+- **Status**: open
+- **Decided by**: author, 2026-12-18

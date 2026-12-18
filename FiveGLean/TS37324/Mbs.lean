@@ -1,16 +1,15 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Conformance
 import FiveGLean.TS37324.Entity
 
 /-!
-# TS 37.324 clause 4.2: MBS QoS flow to MRB mapping and implementation freedom
+# TS 37.324 clause 4.2: MBS QoS flow to MRB mapping
 
 In plain words: for multicast/broadcast services the SDAP sublayer of the UE maps MBS QoS
-flows to MRBs (downlink only), and several MBS QoS flows may share one MRB. The figures of the
-SDAP sublayer are one possible structure and do not restrict implementations: any
-implementation with the same outputs conforms.
+flows to MRBs (downlink only), and several MBS QoS flows may share one MRB. (The sentences
+saying that the SDAP figures should not restrict implementation are informative and waived:
+`docs/TS37324-waivers.md`.)
 -/
 
 namespace FiveGLean.TS37324
@@ -43,14 +42,6 @@ def MrbMap.flowsOf (m : MrbMap) (r : MrbId) (qs : List QFI) : List QFI :=
 theorem flowsOf_two (m : MrbMap) (q₁ q₂ : QFI) (r : MrbId) (h : q₁ ≠ q₂) :
     ((m.put q₁ r).put q₂ r).flowsOf r [q₁, q₂] = [q₁, q₂] := by
   simp [MrbMap.flowsOf, MrbMap.put, h]
-
-/-- The SDAP sublayer figures (4.2.1-1, 4.2.2-1) are one possible structure: an
-implementation with private additional state, or any other internal decomposition with the
-same outputs, conforms to the entity of the specification. -/
-@[req "REQ-37324-4.2.1-001" "REQ-37324-4.2.2-002"]
-theorem implementation_free (m : Mode) {α : Type} (a₀ : α) (upd : α → Input → α) :
-    ((machine m).withAux a₀ upd).ObsEq (machine m) :=
-  Machine.withAux_obsEq _ a₀ upd
 
 #guard (((({} : MrbMap).put 1 7).put 2 7).flowsOf 7 [1, 2, 3]) == [1, 2]
 #guard (((({} : MrbMap).put 1 7).put 2 8).flowsOf 7 [1, 2, 3]) == [1]

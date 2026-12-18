@@ -62,7 +62,7 @@ namespace DsrAssoc
 SDU or (if configured) non-delay-reporting SDU: the smallest one it is associated with (5.15:
 "and are not considered ... associated with any of the k:th ... where k < i"). Data to be
 retransmitted is counted by its own bullet (`DsrAssoc.retxCounted`), independently of this
-association (AMB-7333). -/
+association (AMB-7332). -/
 def slot (a : DsrAssoc) (n : Nat) (e : TxEntry) : Option Nat :=
   firstFrom (fun i => a.delay e i || (a.reportNonDelay && a.nonDelay e i)) n 1
 

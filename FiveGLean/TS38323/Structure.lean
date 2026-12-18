@@ -9,11 +9,9 @@ import FiveGLean.TS38323.HeaderComp
 /-!
 # TS 38.323 clause 4 and clauses 5.8, 5.9: structure of the sublayer, sidelink security
 
-In plain words: a UE has one PDCP entity per radio bearer, and several of them at once; the
-figures of the PDCP sublayer show one possible internal structure and "should not restrict
-implementation". What the model fixes is the behaviour at the interfaces of an entity: any
-implementation whose outputs are the same for every input sequence conforms, whatever its
-internal decomposition (`Machine.ObsEq`). For NR sidelink the ciphering and integrity
+In plain words: a UE has one PDCP entity per radio bearer, and several of them at once. (The
+sentences saying that the figures of the sublayer "should not restrict implementation" are
+informative and are waived: `docs/TS38323-waivers.md`.) For NR sidelink the ciphering and integrity
 algorithms and keys are given by upper layers (TS 24.587) and the methods are those of
 TS 33.536; `slSecurity` builds the entity's security configuration from them.
 -/
@@ -22,7 +20,7 @@ namespace FiveGLean.TS38323
 
 open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.Spec
 
-/-! ## Several PDCP entities in a UE, implementation freedom (4.2) -/
+/-! ## Several PDCP entities in a UE (4.2.2) -/
 
 /-- The PDCP entities of a UE, one per radio bearer (4.2.2: "Several PDCP entities may be
 defined for a UE. Each PDCP entity is carrying the data of one radio bearer"): the receiving
@@ -38,35 +36,6 @@ theorem ueRxEntities_independent (cfg : PdcpConfig) (init : InitialValues) (dir 
     (u : Nat → TState RxState RxTimer) (i : Nat × TInput RxInput) (n : Nat) (h : n ≠ i.1) :
     ((ueRxEntities cfg init dir hc sec order).step u i).1 n = u n :=
   Machine.family_other _ u i n h
-
-/-- The PDCP sublayer figures (4.2.1-1 .. 3, 4.2.2-1) are one possible structure: an
-implementation that keeps additional private state (caches, statistics, a different split into
-functions) conforms to the entity of the specification as long as it has the same outputs. -/
-@[req "REQ-38323-4.2.1-001" "REQ-38323-4.2.2-002"]
-theorem rx_implementation_free (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hc : HeaderCompression) (sec : SecurityConfig) (order : ExpiryOrder RxTimer)
-    {α : Type} (a₀ : α) (upd : α → TInput RxInput → α) :
-    (((rxMachine cfg init dir hc sec).toMachine order).withAux a₀ upd).ObsEq
-      ((rxMachine cfg init dir hc sec).toMachine order) :=
-  Machine.withAux_obsEq _ a₀ upd
-
-/-- The same for the transmitting entity. -/
-@[req "REQ-38323-4.2.1-001" "REQ-38323-4.2.2-002"]
-theorem tx_implementation_free (p : TxParams) (sec : SecurityConfig)
-    {α : Type} (a₀ : α) (upd : α → TxInput → α) :
-    ((txMachine p sec).withAux a₀ upd).ObsEq (txMachine p sec) :=
-  Machine.withAux_obsEq _ a₀ upd
-
-/-- The DAPS bearer (4.2.2-2): two sets of security functions and two sets of header
-compression protocols are held by the one entity (`DapsRxState.target`, `hcSource`,
-`hcTarget`), and any implementation structure with the same outputs conforms. -/
-@[req "REQ-38323-4.2.2-003"]
-theorem daps_implementation_free (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
-    (hcS : HeaderCompression) (sec : SecurityConfig) (order : ExpiryOrder RxTimer)
-    {α : Type} (a₀ : α) (upd : α → TInput DapsRxInput → α) :
-    (((dapsRxMachine cfg init dir hcS sec).toMachine order).withAux a₀ upd).ObsEq
-      ((dapsRxMachine cfg init dir hcS sec).toMachine order) :=
-  Machine.withAux_obsEq _ a₀ upd
 
 /-! ## NR sidelink security (5.8, 5.9) -/
 

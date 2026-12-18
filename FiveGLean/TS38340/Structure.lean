@@ -1,17 +1,16 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Conformance
 import FiveGLean.TS38340.Entity
 
 /-!
-# TS 38.340 clause 4.2: BAP entities of an IAB node and implementation freedom
+# TS 38.340 clause 4.2: BAP entities of an IAB node
 
 In plain words: an IAB-node has one BAP entity at its MT function and a separate collocated
 one at its DU function. A mobile IAB-node may have two logical DU functions; both are
 supported by the one common BAP entity at the MT and it has no BAP entity at the DU function.
-The figures of the BAP sublayer are examples and do not restrict implementations: any
-implementation with the same outputs conforms.
+(The sentences saying that the figures of the BAP sublayer should not restrict implementation
+are informative and waived: `docs/TS38340-waivers.md`.)
 -/
 
 namespace FiveGLean.TS38340
@@ -54,14 +53,5 @@ theorem mobile_two_dus_one_entity :
 #guard entities .stationary == [.mt, .du]
 #guard entities (.mobile 2) == [.mt]
 #guard supportingEntity .stationary 0 == .du
-
-/-- The BAP sublayer figures (4.2.1-1, 4.2.2-1) do not restrict implementation: an
-implementation with private additional state, or any other decomposition with the same
-outputs, conforms to the entity of the specification. -/
-@[req "REQ-38340-4.2.1-001" "REQ-38340-4.2.2-002"]
-theorem implementation_free (ch : Choice) (src : FcSource) (init : Config) {α : Type} (a₀ : α)
-    (upd : α → Input → α) :
-    ((machine ch src init).withAux a₀ upd).ObsEq (machine ch src init) :=
-  Machine.withAux_obsEq _ a₀ upd
 
 end FiveGLean.TS38340

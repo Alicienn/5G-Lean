@@ -50,7 +50,7 @@ structure RohcConfig where
   deriving Repr, DecidableEq, Inhabited
 
 /-- The reserved CID lies in the CID space `0 .. MAX_CID` (5.7.3: one CID value shall always be
-reserved for uncompressed flows; AMB-7332). -/
+reserved for uncompressed flows; AMB-7321). -/
 def RohcConfig.valid (c : RohcConfig) : Bool := decide (c.reservedCid ≤ c.maxCid)
 
 /-- LARGE_CIDS is not configured but inferred: TRUE iff MAX_CID > 15 (5.7.3). -/
@@ -127,7 +127,7 @@ structure EhcConfig where
   reservedCid : Nat := 0
   deriving Repr, DecidableEq, Inhabited
 
-/-- The reserved CID lies in `0 .. maxCID-EHC-UL` (AMB-7332). -/
+/-- The reserved CID lies in `0 .. maxCID-EHC-UL` (AMB-7321). -/
 def EhcConfig.valid (c : EhcConfig) : Bool := decide (c.reservedCid ≤ c.maxCidUl)
 
 /-- CIDs usable by the EHC compressor in the uplink (5.12.3). -/

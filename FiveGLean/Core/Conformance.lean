@@ -6,13 +6,11 @@ import FiveGLean.Core.LTS
 /-!
 # Conformance of implementations to a computable machine
 
-In plain words: several layer 2 specifications show figures of the internal structure of a
-sublayer and say that the figure "should not restrict implementation". What a specification
-fixes is the behaviour at the interfaces, not the internal decomposition. This module defines
-that notion for `Machine`s: an implementation conforms to a reference machine when it produces
-the same outputs for every sequence of inputs, whatever its internal state is, and a simulation
-(a map from the implementation's states to the reference's states that commutes with the
-steps) is a sufficient proof.
+In plain words: observational equivalence of `Machine`s (the same outputs for every sequence of
+inputs, whatever the internal state is), a simulation as a sufficient proof of it, and several
+instances of one machine side by side (the entities of a UE, one per radio bearer). The layer 2
+sentences saying that a structure figure "should not restrict implementation" are informative
+and are waived in the per-TS waiver tables, not linked to a theorem here.
 -/
 
 namespace FiveGLean.Core
@@ -66,17 +64,6 @@ theorem Sim.obsEq {m' : Machine σ' ι ο} {m : Machine σ ι ο} (S : Sim m' m)
   have := S.run_eq m'.init is
   rw [S.init_eq] at this
   exact congrArg Prod.snd this
-
-/-- A machine with an extra implementation-private component `aux` in its state (a cache, a
-statistics counter, a different data structure...), updated arbitrarily by the inputs. -/
-def withAux (m : Machine σ ι ο) {α : Type} (a₀ : α) (upd : α → ι → α) : Machine (σ × α) ι ο where
-  init := (m.init, a₀)
-  step s i := let r := m.step s.1 i; ((r.1, upd s.2 i), r.2)
-
-/-- An implementation-private component never changes the observable behaviour. -/
-theorem withAux_obsEq (m : Machine σ ι ο) {α : Type} (a₀ : α) (upd : α → ι → α) :
-    (m.withAux a₀ upd).ObsEq m :=
-  Sim.obsEq { abs := Prod.fst, init_eq := rfl, step_eq := fun _ _ => rfl }
 
 /-- Several instances of one machine side by side, indexed by a number (for example the PDCP
 entities of a UE, one per radio bearer): each input is addressed to one instance and the
