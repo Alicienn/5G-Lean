@@ -1,0 +1,1941 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38323",
+ "raw_files": [
+  "raw/38/38323/*.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38323-4.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-4.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-4.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.4-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-018",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-019",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-020",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-021",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.1-022",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.1-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.2.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.3-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.3-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.2.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.2.4-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.1-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.4.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.5-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-012",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-015",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-017",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.6-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.6-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.5-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.6.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.6.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.6.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.6.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.8-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.8-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.8-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.8-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.8-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.9-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.10-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.11.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.11.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.11.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.12.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.12.6.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.6.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.6.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.6.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.7-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.12.7-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.12.7-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.13-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.13-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.13-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.13-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.13-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.13-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.13-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.2-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.2-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.7-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.8-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-008",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-009",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.16.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.17-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.17-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.17-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.17-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-6.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-6.3.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-6.3.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-6.3.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-6.3.12-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-6.3.13-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-6.3.14-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-7.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.1-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-7.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-7.3-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-A.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-B.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.2.1-009",
+    "REQ-38323-5.2.1-015",
+    "REQ-38323-5.11.1-002",
+    "REQ-38323-5.11.1-003",
+    "REQ-38323-5.11.1-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.2.1.md",
+    "text": "duplicate the PDCP Data PDU and submit the PDCP Data PDU to the associated RLC entities activated for PDCP duplication;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "txInit / onDuplication / route",
+    "excerpt": "path := { dupActive := p.cfg.kind.isSrb && p.cfg.routing.duplicationConfigured }  ...  if isData then ps.dupRlc.map .rlc"
+   },
+   "explanation": "Activating duplication for an SRB, or for a DRB without an RLC list, sets dupActive but leaves dupRlc empty, so route returns [] for Data PDUs and they are never submitted to any RLC entity (for MP only the SRAP/N3C copy remains).",
+   "severity_rationale": "A configured duplicated bearer silently loses all Data PDUs."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.2.3-001",
+    "REQ-38323-5.2.3-004",
+    "REQ-38323-5.2.3-005",
+    "REQ-38323-5.11.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.2.3.md",
+    "text": "consider PDCP duplication as activated;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "route",
+    "excerpt": "if ps.dupActive then ... else match rc.splitSecondary with ... | none => ... else [.rlc 0]"
+   },
+   "explanation": "For a sidelink bearer associated with two RLC entities nothing sets dupActive (txInit only does so for SRBs), so route sends Data PDUs on the primary RLC only instead of duplicating on both; the onConfirmed sidelink case also relies on dupRlc that is never filled.",
+   "severity_rationale": "Violates a shall on SLRB transmission; the duplicate path is never used."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.6-009",
+    "REQ-38323-5.6-010",
+    "REQ-38323-5.6-011",
+    "REQ-38323-5.6-012",
+    "REQ-38323-5.6-016",
+    "REQ-38323-5.6-017",
+    "REQ-38323-5.15-014",
+    "REQ-38323-5.15-015"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.6.md",
+    "text": "indicate the PDCP data volume to both the MAC entity associated with the Uu RLC entity (i.e., either primary RLC entity or split secondary RLC entity) and the MAC entity associated with the SRAP entity;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "volumeIndication",
+    "excerpt": "match rc.splitSecondary with | some j => ... | none => ... if rc.srapOrN3c && rc.mpPrimaryIndirect then (.srapOrN3c, vol) :: rlcs.map fun i => (.rlc i, 0)"
+   },
+   "explanation": "The splitSecondary match shadows the SRAP/N3C branches, so an MP bearer with a split secondary never indicates volume to the SRAP MAC; and with MP primary indirect the above-threshold test is skipped, so the direct-path Uu RLC gets 0 although the volume is at or above ul-DataSplitThreshold (route does use the threshold there).",
+   "severity_rationale": "Wrong buffer status reported to MAC for multi-path bearers, a less common configuration."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38323-5.6-014",
+    "REQ-38323-5.6-015"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.6.md",
+    "text": "indicate the PDCP data volume of PDCP Control PDU for interspersed ROHC feedback associated with the source cell to the MAC entity associated with the source cell;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "volumeIndication",
+    "excerpt": "if rc.daps then (if ps.ulSwitched then [(.targetCell, vol)] else [(.sourceCell, vol)])"
+   },
+   "explanation": "After uplink data switching the whole volume is indicated to the target cell; the ROHC feedback Control PDU volume is neither excluded from the target indication nor indicated to the source cell. No code tagged for 5.6-014/015.",
+   "severity_rationale": "Affects DAPS BSR only after uplink switching."
+  },
+  {
+   "id": "F5",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-5.2.1-018",
+    "REQ-38323-5.2.1-019",
+    "REQ-38323-5.2.1-020",
+    "REQ-38323-5.2.1-021",
+    "REQ-38323-5.2.1-022",
+    "REQ-38323-5.6-013"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.2.1.md",
+    "text": "else, if the transmitting PDCP entity is associated with the DAPS bearer:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "route / volumeIndication",
+    "excerpt": "match rc.splitSecondary with | some j => if aboveThreshold then ... else [.rlc 0] | none => if rc.daps then ..."
+   },
+   "explanation": "The DAPS branch is evaluated only when no split secondary is configured; the text evaluates it for any DAPS bearer whose split-secondary threshold test fails.",
+   "severity_rationale": "Narrow combination (DAPS with split secondary)."
+  },
+  {
+   "id": "F6",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38323-5.15-005",
+    "REQ-38323-5.15-006",
+    "REQ-38323-5.15-007",
+    "REQ-38323-5.15-008",
+    "REQ-38323-5.15-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.15.md",
+    "text": "For the purpose of MAC multiple entry delay status reporting, the transmitting PDCP entity shall evaluate the delay-reporting PDCP data volume in ascending order of"
+   },
+   "lean_ref": null,
+   "explanation": "No model of per-DSR-ReportingThreshold delay-reporting volume (nor of dsr-ReportNonDelayCriticalData); only the single-entry delayCriticalVolume exists, and it ignores SDUs still pending without a PDU (5.15-002).",
+   "severity_rationale": "MAC delay status reporting is not wire-visible PDCP behaviour but is a shall."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38323-5.17-001",
+    "REQ-38323-5.17-002",
+    "REQ-38323-5.17-003",
+    "REQ-38323-5.17-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.17.md",
+    "text": "indicate to lower layers that the condition for remaining-time-based RLC retransmission is met for the corresponding PDCP Data PDU."
+   },
+   "lean_ref": null,
+   "explanation": "No remaining-time check against remainingTimeThresholdRLC-ReTx or -Polling and no indication to lower layers exists in the Lean code.",
+   "severity_rationale": "Optional-feature lower-layer indication absent; no wire effect in PDCP itself."
+  },
+  {
+   "id": "F8",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38323-5.1.2-009",
+    "REQ-38323-5.1.2-010",
+    "REQ-38323-5.14.1-001",
+    "REQ-38323-5.14.2-001",
+    "REQ-38323-5.14.2-002",
+    "REQ-38323-5.14.2-003",
+    "REQ-38323-5.14.3-001",
+    "REQ-38323-5.14.7-001",
+    "REQ-38323-5.14.8-001",
+    "REQ-38323-6.3.14-001",
+    "REQ-38323-B.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.14.2.md",
+    "text": "If pre-defined dictionary is not configured by upper layers, UE shall set the compression buffer to all zeros."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "compressSdu / reprotect",
+    "excerpt": "p.hc.compress x.data  (drbContinueUDC is declared in PdcpConfig but never read)"
+   },
+   "explanation": "UDC is reduced to one abstract compress function: no compression buffer zeroing or dictionary prefill, no buffer reset on checksum error (FE = 1) or feedback, no FR bit set after reset, no UDC header position after SDAP, no reuse of a previously compressed SDU when drb-ContinueUDC is configured (5.1.2).",
+   "severity_rationale": "UDC behaviour on re-establishment and reset is not modelled; affects UDC-configured DRBs only."
+  },
+  {
+   "id": "F9",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.12.7-001",
+    "REQ-38323-5.12.7-002",
+    "REQ-38323-5.12.7-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.12.7.md",
+    "text": "If a PDCP SDU including non-IP Ethernet packet is received from upper layers, the EHC compressor shall bypass the ROHC compressor and submit the EHC compressed non-IP Ethernet packet to lower layers according to clause 5.2.1."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "compressSdu",
+    "excerpt": "if p.cfg.kind.isSidelink && x.sduType != 0 then x.data else p.hc.compress x.data"
+   },
+   "explanation": "ROHC and EHC are one abstract compressor/decompressor pair: no ROHC-after-EHC ordering and no ROHC bypass for non-IP Ethernet packets on Uu bearers.",
+   "severity_rationale": "Header-compression internals are delegated outside the model."
+  },
+  {
+   "id": "F10",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38323-5.2.4-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.2.4.md",
+    "text": "perform the header decompression using ROHC as specified in clause 5.7.5, if SDU Type is IP."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Rx.lean",
+    "declaration": "deliverOuts / onData",
+    "excerpt": "(es.filter fun e => !e.delivered).map fun e => .deliver e.count (hc.decompress e.sdu)"
+   },
+   "explanation": "The transmitter skips ROHC for sidelink SDUs whose type is not IP (compressSdu), but the receiver applies hc.decompress to every SDU; RxEntry does not even store the SDU type, so non-IP sidelink SDUs are decompressed.",
+   "severity_rationale": "Non-IP sidelink SDUs would be corrupted by decompression."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.8-003",
+    "REQ-38323-5.9-003",
+    "REQ-38323-5.7.4-001",
+    "REQ-38323-5.7.5-001",
+    "REQ-38323-5.1.5-002",
+    "REQ-38323-5.1.5-003",
+    "REQ-38323-5.1.5-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.8.md",
+    "text": "For DAPS bearers, the PDCP entity shall perform the ciphering or deciphering for the PDCP SDU using the ciphering algorithm and key either configured for the source cell or configured for the target cell, based on to/from which cell the PDCP SDU is transmitted/received."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Rx.lean",
+    "declaration": "RxState / rxHandle",
+    "excerpt": "sec : SecurityConfig := {}   ...   | .input (.setSecurity sec) => ({ st with sec := sec }, [], [])"
+   },
+   "explanation": "The receiver has a single security configuration: no second ciphering/integrity function for the other cell, no selection by source or target cell; ROHC per cell for DAPS (5.7.4, 5.7.5) is not modelled either. Only the transmitter has secTarget.",
+   "severity_rationale": "DAPS downlink PDUs from the other cell cannot be deciphered or verified correctly."
+  },
+  {
+   "id": "F12",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-6.3.13-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/6.3.13.md",
+    "text": "the UE shall set K<sub>NRP-sess</sub> ID to \"0\" in the PDCP PDU header."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Security.lean",
+    "declaration": "protect / Tx.buildPdu",
+    "excerpt": "knrpSessId := knrp   (knrp := if p.cfg.kind.isSidelink then p.knrp else 0)"
+   },
+   "explanation": "KNRP-sess ID is whatever the caller supplies for any sidelink bearer; it is not forced to 0 when the SLRB has neither integrity nor ciphering protection.",
+   "severity_rationale": "Wrong header field on unprotected sidelink unicast bearers."
+  },
+  {
+   "id": "F13",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.8-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.8.md",
+    "text": "(except for carrying Direct Security Mode Command message as specified in TS 33.536"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Security.lean",
+    "declaration": "protect / RbKind.cipheringApplicable",
+    "excerpt": "let ct := if cfg.kind.cipheringApplicable then sec.encipher dir count plain else plain"
+   },
+   "explanation": "No per-PDU exemption: a sidelink SRB Data PDU carrying the Direct Security Mode Command is ciphered like any other once a cipher is configured.",
+   "severity_rationale": "Unicast link set-up message would be ciphered when it must not be."
+  },
+  {
+   "id": "F14",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.11.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.11.2.md",
+    "text": "if the successful delivery of a PDCP Data PDU is confirmed by one of the associated AM RLC entities and the AM RLC entity is not associated with an SRAP entity:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "onConfirmed",
+    "excerpt": "(st.path.dupRlc.map LowerPath.rlc).filter (· ≠ from_)"
+   },
+   "explanation": "Confirmation arriving on the SRAP path (from_ = srapOrN3c) still triggers discard indications to the Uu RLC entities; the SRAP-associated case is not excluded.",
+   "severity_rationale": "Error-path divergence in multi-path duplication."
+  },
+  {
+   "id": "F15",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.5-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.5.md",
+    "text": "perform retransmission of all the PDCP Data PDUs previously submitted to re-established or released AM RLC entities in ascending order of the associated COUNT values for which the successful delivery has not been confirmed by lower layers, following the data submission procedure in clause 5.2.1."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "onDataRecovery",
+    "excerpt": "if e.submitted && !e.confirmed then { e with submitted := false } else e"
+   },
+   "explanation": "All submitted-but-unconfirmed PDUs are retransmitted regardless of the RLC entity they were submitted to (TxEntry keeps no path), and the guard covers AM MRBs and sidelink AM DRBs instead of AM DRBs only.",
+   "severity_rationale": "Extra retransmissions on split or duplicated bearers; receiver discards duplicates."
+  },
+  {
+   "id": "F16",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-5.1.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.1.3.md",
+    "text": "for UM DRBs, AM DRBs, UM MRBs and AM MRBs, deliver the PDCP SDUs stored in the receiving PDCP entity to upper layers in ascending order of associated COUNT values after performing header decompression, if not decompressed before;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Rx.lean",
+    "declaration": "onRelease",
+    "excerpt": ".drb _ | .mrb _ => deliverAll hc st  | _ => []"
+   },
+   "explanation": "Sidelink DRBs for unicast are DRBs but their stored SDUs are not delivered at release (only .drb and .mrb are matched).",
+   "severity_rationale": "Narrow: sidelink unicast DRB release."
+  },
+  {
+   "id": "F17",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-7.1-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/7.1.md",
+    "text": "the initial value of the SN part of RX_DELIV is (x – 0.5 × 2<sup>"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Basic.lean",
+    "declaration": "slInitialValues",
+    "excerpt": "rxDeliv := mkCount n hfn ((x + n.modulus - windowSize n / 2) % n.modulus)"
+   },
+   "explanation": "RX_DELIV takes the same HFN as RX_NEXT even when the SN part wraps (x below Window_Size/2), giving RX_DELIV > RX_NEXT; the text fixes only the SN parts and says the HFN is UE-chosen so that RX_DELIV is positive (ambiguity). The MRB variants with PDCP-SN-SizeDL are not provided.",
+   "severity_rationale": "Ambiguous text; invariant RX_DELIV <= RX_NEXT can break at start-up."
+  },
+  {
+   "id": "F18",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-5.16.1-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.16.1.md",
+    "text": "there is at least one stored PDCP SDU(s) which is associated with a COUNT value larger than the COUNT value associated to the discarded PDCP SDU(s); and"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "gapReport",
+    "excerpt": "remaining.any (·.count > fdc)"
+   },
+   "explanation": "The comparison uses the smallest discarded COUNT, not the largest; the text is ambiguous when several SDUs are discarded and the Lean code makes a choice.",
+   "severity_rationale": "Ambiguity in the text; only affects reports with non-contiguous discards."
+  },
+  {
+   "id": "F19",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.7.3-001",
+    "REQ-38323-5.7.3-002",
+    "REQ-38323-5.7.3-003",
+    "REQ-38323-5.7.3-004",
+    "REQ-38323-5.12.3-001",
+    "REQ-38323-5.12.3-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.7.3.md",
+    "text": "One CID value shall always be reserved for uncompressed flows."
+   },
+   "lean_ref": null,
+   "explanation": "ROHC/EHC channel parameters (MAX_CID with a reserved CID, same values on both channels, feedback referring to the opposite channel) have no representation; the compressors are abstract.",
+   "severity_rationale": "Delegated to the header compression protocols outside this module."
+  },
+  {
+   "id": "F20",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-5.15-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.15.md",
+    "text": "the delay-critical PDCP SDUs for which no PDCP Data PDUs have been constructed;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Tx.lean",
+    "declaration": "delayCriticalVolume",
+    "excerpt": "(st.buf.map fun e => if !e.submitted && critical e then ... else 0).sum + controlVolume st"
+   },
+   "explanation": "SDUs held in st.pending (no PDU constructed while suspended) are not counted as delay-critical volume; only buffered entries are tested.",
+   "severity_rationale": "Narrow: only while the entity is suspended."
+  }
+ ],
+ "summary": {
+  "requirements_total": 268,
+  "faithful": 198,
+  "divergent": 54,
+  "not_implemented": 16,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 2,
+   "medium": 12,
+   "low": 6
+  }
+ }
+}
