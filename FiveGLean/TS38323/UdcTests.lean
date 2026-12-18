@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38323.Structure
+import FiveGLean.TS38323.UdcEntity
 
 /-!
 # TS 38.323 tests: UDC, header compression parameters, DAPS receive, delay status reporting
@@ -48,11 +49,54 @@ open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.TS38323
     (udcDecompress Deflate.stored { UdcState.init c with buf := [9, 9, 9, 9] } r.2).2 == .sdu [7]
 -- No notification: nothing changes.
 #guard (UdcState.init { bufferSize := 4 }).onFeedback false == UdcState.init { bufferSize := 4 }
+-- The block of the packet has the Z_SYNC_FLUSH tail removed and the decompressor puts it back
+-- (5.14.1): with the stored DEFLATE the stream is the SDU plus the tail.
+#guard Deflate.stored.compress [0, 0, 0, 0] [7, 8] == some [7, 8, 0, 0, 0xFF, 0xFF]
+#guard (udcCompress Deflate.stored (UdcState.init { bufferSize := 4 }) [7, 8]).2.drop 1 == [7, 8]
+#guard udcBlockOfFlushed [7, 0, 0, 0xFF, 0xFF] == [7]
+#guard udcFlushedOfBlock [7] == [7, 0, 0, 0xFF, 0xFF]
 -- The SDAP header stays in front of the UDC header (5.14.3).
 #guard (udcCompressSdu Deflate.stored 1 (UdcState.init { bufferSize := 4 }) [0xAA, 7]).2 ==
   [0xAA, encodeUdcHeader (.compressed false (udcChecksum [0, 0, 0, 0])), 7]
 -- UDC only on DRBs.
 #guard udcAllowed (.drb true) && !udcAllowed (.mrb true) && !udcAllowed .srb
+
+/-! ## Re-establishment with UDC and header compression (5.1.2) -/
+
+private def hcOld : HeaderCompression := { compress := fun b => b.map (· + 1) }
+private def hcNew : HeaderCompression := { compress := fun b => b.map (· + 2) }
+
+private def udcQ (cont : Bool) (contRohc : Bool := false) : UdcTxParams :=
+  { tx := { cfg := { kind := .drb true, snLength := .len12, drbContinueUDC := cont,
+                     drbContinueROHC := contRohc, drbContinueEHCUL := contRohc } },
+    hc := hcOld, hcReset := hcNew, udc := { bufferSize := 4 }, deflate := Deflate.stored }
+
+private def udcSec : SecurityConfig := {}
+
+/-- Plaintexts that went through the security functions, in order, over a run. -/
+private def udcPlain (q : UdcTxParams) (is : List UdcTxInput) : List (List UInt8) :=
+  (secUses ((udcTxMachine q udcSec).run (udcTxMachine q udcSec).init is).2).map (·.2.2)
+
+private def udcIns : List UdcTxInput :=
+  [.pdcp (.sdu { data := [5, 6] }), .pdcp (.reestablish udcSec)]
+
+-- Without drb-ContinueROHC/EHC-UL, header compression is redone after the reset (ROHC/EHC with
+-- the freshly reset protocol), before UDC: the retransmitted PDU carries the SDU compressed
+-- with the new protocol (+2), not the one stored before (+1).
+#guard udcPlain (udcQ false) udcIns ==
+  [encodeUdcHeader (.compressed false (udcChecksum [0, 0, 0, 0])) :: [6, 7],
+   encodeUdcHeader (.compressed false (udcChecksum [0, 0, 0, 0])) :: [7, 8]]
+-- With drb-ContinueROHC and drb-ContinueEHC-UL the protocol is continued (no reset).
+#guard (udcPlain (udcQ false true) udcIns).getLast? ==
+  some (encodeUdcHeader (.compressed false (udcChecksum [0, 0, 0, 0])) :: [6, 7])
+-- With drb-ContinueUDC an SDU compressed before keeps its UDC packet as it was.
+#guard (udcPlain (udcQ true) udcIns).getLast? ==
+  some (encodeUdcHeader (.compressed false (udcChecksum [0, 0, 0, 0])) :: [6, 7])
+-- Whether an SDU "has been compressed before" is tracked: an SDU that UDC did not compress
+-- (FU = 0) is compressed again with drb-ContinueUDC, with the new header compression.
+#guard
+  let q := { udcQ true with deflate := { Deflate.stored with compress := fun _ _ => none } }
+  (udcPlain q udcIns).getLast? == some (encodeUdcHeader .uncompressed :: [7, 8])
 
 /-! ## ROHC and EHC parameters, header layout -/
 

@@ -45,30 +45,6 @@ structure UdcConfig where
   dictionary : Option Bytes := none
   deriving Repr, DecidableEq, Inhabited
 
-/-- DEFLATE as an abstract compressor (RFC 1951, static Huffman coding, 5.14.1). `compress buf
-sdu` is the UDC data block for `sdu` given the current compression buffer `buf`, or `none` when
-the UE does not compress it (B.1 NOTE: the UE may skip compression); `decompress buf block` is
-the SDU the block stands for. -/
-structure Deflate where
-  compress : Bytes → Bytes → Option Bytes
-  decompress : Bytes → Bytes → Option Bytes
-
-/-- The law a DEFLATE implementation must satisfy for UDC to be lossless: a block produced
-against a buffer inflates, against the same buffer, to the original SDU. -/
-def Deflate.Sound (D : Deflate) : Prop :=
-  ∀ buf sdu blk, D.compress buf sdu = some blk → D.decompress buf blk = some sdu
-
-/-- The "stored" DEFLATE: blocks are the SDUs themselves (a valid, if useless, instance used by
-the tests). -/
-def Deflate.stored : Deflate where
-  compress _ sdu := if sdu.isEmpty then none else some sdu
-  decompress _ blk := some blk
-
-theorem Deflate.stored_sound : Deflate.stored.Sound := by
-  intro buf sdu blk h
-  simp only [Deflate.stored] at h ⊢
-  split at h <;> simp_all
-
 /-! ## Byte alignment (5.14.1) -/
 
 /-- The four octets that DEFLATE's Z_SYNC_FLUSH appends and that UDC removes before
@@ -76,20 +52,55 @@ transmission (5.14.1). -/
 def udcFlushTail : Bytes := [0x00, 0x00, 0xFF, 0xFF]
 
 /-- UDC data block of a DEFLATE output flushed with Z_SYNC_FLUSH: the fixed last four octets are
-removed. Because the block is an octet string, it is byte aligned by construction (5.14.1: "UDC
-Data Block should be byte-alignment"); the flush makes DEFLATE end on an octet boundary. -/
+removed (5.14.1: the UDC Data Block is byte aligned, the flush makes DEFLATE end on an octet
+boundary and the tail is not transmitted). `udcCompress` puts exactly this into the packet. -/
 @[req "REQ-38323-5.14.1-001"]
 def udcBlockOfFlushed (flushed : Bytes) : Bytes :=
   if flushed.length ≥ 4 && flushed.drop (flushed.length - 4) == udcFlushTail
   then flushed.take (flushed.length - 4) else flushed
 
-/-- What the decompressor feeds to inflate: the received block with the flush tail put back. -/
+/-- What the decompressor feeds to inflate: the received block with the flush tail put back
+(`udcDecompress`). -/
 def udcFlushedOfBlock (block : Bytes) : Bytes := block ++ udcFlushTail
 
 /-- Removing and restoring the flush tail is the identity on flushed DEFLATE output. -/
 theorem udcFlushedOfBlock_blockOfFlushed (body : Bytes) :
     udcBlockOfFlushed (udcFlushedOfBlock body) = body := by
   simp [udcBlockOfFlushed, udcFlushedOfBlock, udcFlushTail]
+
+/-- DEFLATE as an abstract compressor (RFC 1951, static Huffman coding, 5.14.1). `compress buf
+sdu` is the DEFLATE output for `sdu` given the current compression buffer `buf`, ending with
+the Z_SYNC_FLUSH tail, or `none` when the UE does not compress it (B.1 NOTE: the UE may skip
+compression); `decompress buf flushed` is the SDU a flushed stream stands for. -/
+structure Deflate where
+  compress : Bytes → Bytes → Option Bytes
+  decompress : Bytes → Bytes → Option Bytes
+
+/-- The law a DEFLATE implementation must satisfy for UDC to be lossless: its output ends with
+the Z_SYNC_FLUSH tail, and a flushed stream produced against a buffer inflates, against the same
+buffer, to the original SDU. -/
+def Deflate.Sound (D : Deflate) : Prop :=
+  ∀ buf sdu out, D.compress buf sdu = some out →
+    (∃ body, out = udcFlushedOfBlock body) ∧ D.decompress buf out = some sdu
+
+/-- The "stored" DEFLATE: the stream is the SDU followed by the flush tail (a valid, if useless,
+instance used by the tests). -/
+def Deflate.stored : Deflate where
+  compress _ sdu := if sdu.isEmpty then none else some (udcFlushedOfBlock sdu)
+  decompress _ out := some (udcBlockOfFlushed out)
+
+theorem Deflate.stored_sound : Deflate.stored.Sound := by
+  intro buf sdu out h
+  simp only [Deflate.stored] at h ⊢
+  split at h
+  · simp at h
+  · cases h
+    exact ⟨⟨sdu, rfl⟩, by simp [udcFlushedOfBlock_blockOfFlushed]⟩
+
+theorem udcBlockOfFlushed_flushedOfBlock_flushed (out : Bytes) (h : ∃ body, out = udcFlushedOfBlock body) :
+    udcFlushedOfBlock (udcBlockOfFlushed out) = out := by
+  obtain ⟨body, rfl⟩ := h
+  rw [udcFlushedOfBlock_blockOfFlushed]
 
 /-! ## UDC header (annex B.2) -/
 
@@ -231,9 +242,9 @@ the SDU as is and the buffer is unchanged. -/
 @[req "REQ-38323-5.14.2-001" "REQ-38323-B.1-001"]
 def udcCompress (D : Deflate) (st : UdcState) (sdu : Bytes) : UdcState × Bytes :=
   match D.compress st.buf sdu with
-  | some blk =>
+  | some out =>
     ({ st with buf := fifoPush st.size st.buf sdu, resetPending := false },
-     (UdcPacket.mk (.compressed st.resetPending (udcChecksum st.buf)) blk).encode)
+     (UdcPacket.mk (.compressed st.resetPending (udcChecksum st.buf)) (udcBlockOfFlushed out)).encode)
   | none => (st, (UdcPacket.mk .uncompressed sdu).encode)
 
 /-- UDC on a PDCP SDU that may start with an SDAP header: the SDAP header is not compressed
@@ -268,7 +279,7 @@ def udcDecompress (D : Deflate) (st : UdcState) (pkt : Bytes) : UdcState × UdcR
   | .ok ⟨.compressed fr cs, blk⟩ =>
     let st1 := if fr then { st with buf := List.replicate st.size 0 } else st
     if cs == udcChecksum st1.buf then
-      match D.decompress st1.buf blk with
+      match D.decompress st1.buf (udcFlushedOfBlock blk) with
       | some sdu => ({ st1 with buf := fifoPush st1.size st1.buf sdu }, .sdu sdu)
       | none => (st1, .error)
     else (st1, .error)
@@ -313,7 +324,9 @@ theorem udc_roundtrip (D : Deflate) (hD : D.Sound) (tx rx : UdcState) (sdu : Byt
       toNat_octet, UdcState.Sync, hsz, hbuf]
   | some blk =>
     left
-    have hd := hD _ _ _ hc
+    obtain ⟨hfl, hd0⟩ := hD _ _ _ hc
+    have hd : D.decompress tx.buf (udcFlushedOfBlock (udcBlockOfFlushed blk)) = some sdu := by
+      rw [udcBlockOfFlushed_flushedOfBlock_flushed blk hfl]; exact hd0
     have hck := udcChecksum_lt tx.buf
     simp only [UdcPacket.encode, UdcPacket.decode, udcDecompress, hr]
     have hh : decodeUdcHeader (encodeUdcHeader (.compressed false (udcChecksum tx.buf))) =
@@ -330,7 +343,9 @@ theorem udc_resync (D : Deflate) (hD : D.Sound) (tx rx : UdcState) (sdu blk : By
     let c := udcCompress D tx.reset sdu
     let d := udcDecompress D rx c.2
     d.2 = .sdu sdu ∧ c.1.Sync d.1 ∧ c.1.resetPending = false := by
-  have hd := hD _ _ _ hc
+  obtain ⟨hfl, hd0⟩ := hD _ _ _ hc
+  have hd : D.decompress tx.reset.buf (udcFlushedOfBlock (udcBlockOfFlushed blk)) = some sdu := by
+    rw [udcBlockOfFlushed_flushedOfBlock_flushed blk hfl]; exact hd0
   have hck := udcChecksum_lt tx.reset.buf
   have hh : decodeUdcHeader (encodeUdcHeader (.compressed true (udcChecksum tx.reset.buf))) =
       .compressed true (udcChecksum tx.reset.buf) := udcHeader_roundtrip _ hck

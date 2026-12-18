@@ -15,7 +15,7 @@ reset the buffer and compress them again (5.1.2). The inner `txStep` and its pro
 (`run_count_unique`) are reused unchanged: the wrapper only changes the bytes of the SDU
 handed to it, never its COUNT.
 
-Order of the operations on an SDU: header compression (the `hc` parameter, ROHC or EHC), then
+Order of the operations on an SDU: header compression (the `hc` protocol in force, ROHC or EHC), then
 UDC (header after the SDAP header), then integrity protection and ciphering (inside `txStep`).
 -/
 
@@ -24,22 +24,42 @@ namespace FiveGLean.TS38323
 open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.Spec
 
 /-- Parameters of a transmitting entity with UDC. `tx.hc` is not used: header compression is
-the `hc` field, applied before UDC. -/
+the `hc` field, applied before UDC. `hcReset` is the header compression protocol (ROHC and EHC
+together) in its freshly reset state, which replaces `hc` at a re-establishment that resets ROHC
+or EHC (5.1.2, AMB-7331). -/
 structure UdcTxParams where
   tx : TxParams
   hc : HeaderCompression := {}
+  hcReset : HeaderCompression := hc
   udc : UdcConfig
   deflate : Deflate
 
 /-- The parameters handed to the inner entity (no header compression: done before UDC). -/
 def UdcTxParams.inner (q : UdcTxParams) : TxParams := { q.tx with hc := {} }
 
-/-- A transmitting entity with UDC: the PDCP state, the UDC compressor, and the stored SDUs as
-they were before UDC (COUNT and header-compressed SDU). -/
+/-- What the entity remembers of a stored SDU: its COUNT, the SDU as received from upper layers
+(before any header compression, so that ROHC/EHC can be redone after a reset), and whether UDC
+has compressed it before (the packet it was sent in has FU = 1, 5.1.2, AMB-7331). -/
+structure UdcRec where
+  count : Nat
+  raw : Bytes
+  udcCompressed : Bool
+  deriving Repr, DecidableEq
+
+/-- Whether a PDCP SDU after UDC (SDAP header of `sdapLen` octets, then a UDC packet) carries
+compressed data (FU = 1). -/
+def udcIsCompressed (sdapLen : Nat) (sdu : Bytes) : Bool :=
+  match UdcPacket.decode (sdu.drop sdapLen) with
+  | .ok ⟨.compressed _ _, _⟩ => true
+  | _ => false
+
+/-- A transmitting entity with UDC: the PDCP state, the header compression protocol in force,
+the UDC compressor, and the records of the stored SDUs. -/
 structure UdcTxState where
   tx : TxState
+  hc : HeaderCompression
   udc : UdcState
-  origs : List (Nat × Bytes) := []
+  origs : List UdcRec := []
 
 inductive UdcTxInput where
   | pdcp (i : TxInput)
@@ -48,60 +68,95 @@ inductive UdcTxInput where
   | feedback (fe : Bool)
   deriving Repr
 
-/-- Prepare stored SDUs again after re-establishment of an AM DRB (5.1.2): with
-`drb-ContinueUDC` an SDU that was compressed before keeps its UDC packet ("submit the PDCP SDU
-previously compressed to integrity protection and ciphering"); any other SDU is compressed
-again, in ascending COUNT order (5.14.4). -/
-@[req "REQ-38323-5.1.2-009" "REQ-38323-5.1.2-010"]
-def udcReprepare (q : UdcTxParams) (origs : List (Nat × Bytes)) :
-    UdcState → List TxEntry → UdcState × List TxEntry
-  | u, [] => (u, [])
-  | u, e :: es =>
-    if q.tx.cfg.drbContinueUDC && origs.any (·.1 == e.count) then
-      let r := udcReprepare q origs u es
-      (r.1, e :: r.2)
-    else
-      let pre := ((origs.find? (·.1 == e.count)).map (·.2)).getD e.sdu.data
-      let c := udcCompressSdu q.deflate q.tx.cfg.sdapHeaderLen u pre
-      let r := udcReprepare q origs c.1 es
-      (r.1, { e with sdu := { e.sdu with data := c.2 } } :: r.2)
+/-- Replace or add the record of a COUNT. -/
+def setUdcRec (os : List UdcRec) (r : UdcRec) : List UdcRec :=
+  if os.any (·.count == r.count) then os.map fun o => if o.count == r.count then r else o
+  else os ++ [r]
 
-/-- Keep the pre-UDC records of the SDUs still stored. -/
+/-- Prepare stored SDUs again after re-establishment of an AM DRB (5.1.2). Each SDU, in
+ascending COUNT order: header compression is performed again from the SDU as received from
+upper layers with the protocol `hc` in force after the ROHC/EHC reset (5.7.4, 5.12.4); then,
+if `drb-ContinueUDC` is configured and the SDU has been compressed by UDC before, the SDU
+previously compressed is submitted to integrity protection and ciphering as it was, else it is
+compressed by UDC again (5.14.4) from the header compressed SDU. -/
+@[req "REQ-38323-5.1.2-009" "REQ-38323-5.1.2-010"]
+def udcReprepare (q : UdcTxParams) (hc : HeaderCompression) :
+    List UdcRec → UdcState → List TxEntry → UdcState × List TxEntry × List UdcRec
+  | os, u, [] => (u, [], os)
+  | os, u, e :: es =>
+    let oldRec := os.find? (·.count == e.count)
+    let raw := (oldRec.map (·.raw)).getD e.sdu.data
+    let pre := compressSdu { q.tx with hc := hc } { e.sdu with data := raw }
+    if q.tx.cfg.drbContinueUDC && (oldRec.map (·.udcCompressed)).getD false then
+      let r := udcReprepare q hc os u es
+      (r.1, e :: r.2.1, r.2.2)
+    else
+      let c := udcCompressSdu q.deflate q.tx.cfg.sdapHeaderLen u pre
+      let os' := setUdcRec os
+        { count := e.count, raw := raw, udcCompressed := udcIsCompressed q.tx.cfg.sdapHeaderLen c.2 }
+      let r := udcReprepare q hc os' c.1 es
+      (r.1, { e with sdu := { e.sdu with data := c.2 } } :: r.2.1, r.2.2)
+
+/-- An SDU not (or not to be) kept as compressed is recompressed from the SDU as received from
+upper layers: header compression with the protocol in force after the reset first, UDC after it
+(the order of 5.1.2). -/
+theorem udcReprepare_recompress (q : UdcTxParams) (hc : HeaderCompression) (os : List UdcRec)
+    (u : UdcState) (e : TxEntry) (es : List TxEntry) (r : UdcRec)
+    (hr : os.find? (·.count == e.count) = some r)
+    (hk : (q.tx.cfg.drbContinueUDC && r.udcCompressed) = false) :
+    ((udcReprepare q hc os u (e :: es)).2.1.head?.map (·.sdu.data)) =
+      some (udcCompressSdu q.deflate q.tx.cfg.sdapHeaderLen u
+        (compressSdu { q.tx with hc := hc } { e.sdu with data := r.raw })).2 := by
+  simp [udcReprepare, hr, hk]
+
+/-- Keep the records of the SDUs still stored. -/
 def UdcTxState.prune (s : UdcTxState) : UdcTxState :=
-  { s with origs := s.origs.filter fun o => s.tx.buf.any (·.count == o.1) }
+  { s with origs := s.origs.filter fun o => s.tx.buf.any (·.count == o.count) }
+
+/-- The header compression protocol in force after a re-establishment of a DRB: reset (the
+`hcReset` protocol) unless both `drb-ContinueROHC` and `drb-ContinueEHC-UL` are configured
+(5.1.2; the one abstract protocol stands for ROHC and EHC together, AMB-7331). -/
+def UdcTxParams.hcAfter (q : UdcTxParams) (cur : HeaderCompression) : HeaderCompression :=
+  match q.tx.cfg.kind with
+  | .drb _ => if q.tx.cfg.drbContinueROHC && q.tx.cfg.drbContinueEHCUL then cur else q.hcReset
+  | _ => cur
 
 /-- One step of the transmitting entity with UDC. An SDU is header compressed, UDC compressed
 (5.14.2) and handed to the inner entity; if the inner entity does not accept it (COUNT
-exhausted, discarded PDU Set) the UDC buffer is left as it was. At re-establishment of an AM
-DRB without `drb-ContinueUDC` the compression buffer is reset and prefilled with the dictionary
-(5.1.2) before the stored SDUs are prepared again. -/
+exhausted, discarded PDU Set) the UDC buffer is left as it was. At re-establishment of a DRB
+the header compression protocol is reset (`hcAfter`); for an AM DRB the compression buffer is
+reset and prefilled with the dictionary unless `drb-ContinueUDC` (5.1.2) and the stored SDUs
+are prepared again (`udcReprepare`: header compression, then UDC). -/
 def udcTxStep (q : UdcTxParams) (s : UdcTxState) : UdcTxInput → UdcTxState × List TxOutput
   | .feedback fe => ({ s with udc := s.udc.onFeedback fe }, [])
   | .pdcp (.sdu x) =>
-    let pre := compressSdu { q.tx with hc := q.hc } x
+    let pre := compressSdu { q.tx with hc := s.hc } x
     let r := udcCompressSdu q.deflate q.tx.cfg.sdapHeaderLen s.udc pre
     let t := txStep q.inner s.tx (.sdu { x with data := r.2 })
     if t.1.txNext = s.tx.txNext then ({ s with tx := t.1 }, t.2)
-    else (UdcTxState.prune
-      { tx := t.1, udc := r.1, origs := s.origs ++ [(s.tx.txNext, pre)] }, t.2)
+    else
+      let isC := udcIsCompressed q.tx.cfg.sdapHeaderLen r.2
+      let newRec : UdcRec := { count := s.tx.txNext, raw := x.data, udcCompressed := isC }
+      (UdcTxState.prune { s with tx := t.1, udc := r.1, origs := setUdcRec s.origs newRec }, t.2)
   | .pdcp (.reestablish sec) =>
     let k := q.tx.cfg.kind
+    let hc := q.hcAfter s.hc
     if k.isAm && k.isUserPlane then
       let u0 := if q.tx.cfg.drbContinueUDC then s.udc else UdcState.init q.udc
       let keep := s.tx.buf.takeWhile (·.confirmed)
-      let r := udcReprepare q s.origs u0 (fromFirstUnconfirmed s.tx.buf)
-      let t := txStep q.inner { s.tx with buf := keep ++ r.2 } (.reestablish sec)
-      (UdcTxState.prune { tx := t.1, udc := r.1, origs := s.origs }, t.2)
+      let r := udcReprepare q hc s.origs u0 (fromFirstUnconfirmed s.tx.buf)
+      let t := txStep q.inner { s.tx with buf := keep ++ r.2.1 } (.reestablish sec)
+      (UdcTxState.prune { tx := t.1, hc := hc, udc := r.1, origs := r.2.2 }, t.2)
     else
       let t := txStep q.inner s.tx (.reestablish sec)
-      (UdcTxState.prune { s with tx := t.1 }, t.2)
+      (UdcTxState.prune { s with tx := t.1, hc := hc }, t.2)
   | .pdcp i =>
     let t := txStep q.inner s.tx i
     (UdcTxState.prune { s with tx := t.1 }, t.2)
 
 /-- The transmitting entity with UDC as a machine. -/
 def udcTxMachine (q : UdcTxParams) (sec : SecurityConfig) : Machine UdcTxState UdcTxInput TxOutput where
-  init := { tx := txInit q.inner sec, udc := UdcState.init q.udc }
+  init := { tx := txInit q.inner sec, hc := q.hc, udc := UdcState.init q.udc }
   step := udcTxStep q
 
 /-- The inner entity sees exactly what it would without UDC, except for the data: COUNT
