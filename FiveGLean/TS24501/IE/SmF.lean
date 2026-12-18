@@ -484,4 +484,4 @@ end Rsn
 #guard Rsn.encode .v2 = [1]
 
 end FiveGLean.TS24501.IE.Sm
--- waived: REQ-24501-9.11.4.29-002 spare bits are always encoded as zero by the encoder; no separate declaration
+-- waived: REQ-24501-9.11.4.29-002 sender-side sentence contradicting its own figure (bits 5 and 4 of octet j+1 carry UPRI4I and TPRI4I, see the ambiguity list); the encoder follows the figure and zeroes bits 8 to 6

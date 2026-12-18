@@ -1,0 +1,209 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/IE/Common2A.lean, Common2B.lean",
+ "raw_files": [
+  "raw/24/24501/9.11.2.1.md",
+  "raw/24/24501/9.11.2.10.md",
+  "raw/24/24501/9.11.2.11.md",
+  "raw/24/24501/9.11.2.12.md",
+  "raw/24/24501/9.11.2.13.md",
+  "raw/24/24501/9.11.2.14.md",
+  "raw/24/24501/9.11.2.15.md",
+  "raw/24/24501/9.11.2.16.md",
+  "raw/24/24501/9.11.2.17.md",
+  "raw/24/24501/9.11.2.18.md",
+  "raw/24/24501/9.11.2.19.md",
+  "raw/24/24501/9.11.2.1A.md",
+  "raw/24/24501/9.11.2.1B.md",
+  "raw/24/24501/9.11.2.2.md",
+  "raw/24/24501/9.11.2.21.md",
+  "raw/24/24501/9.11.2.3.md",
+  "raw/24/24501/9.11.2.4.md",
+  "raw/24/24501/9.11.2.5.md",
+  "raw/24/24501/9.11.2.6.md",
+  "raw/24/24501/9.11.2.7.md",
+  "raw/24/24501/9.11.2.8.md",
+  "raw/24/24501/9.11.2.9.md",
+  "raw/24/24501/9.11.3.32.md",
+  "raw/24/24501/9.11.3.34.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-9.11.2.8-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.10-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.10-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.12-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.14-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.15-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.2.18-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.2.14.md",
+    "text": "Service-level-AA result field (SLAR) (octet 3, bits 1 and 2)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Common2A.lean",
+    "declaration": "ServiceLevelAAResponse.octet / decode",
+    "excerpt": "Bytes.octet (r.slar.toBits + 4 * r.c2ar.toBits)  ... AAResult.ofBits (field b 1 2), AAResult.ofBits (field b 3 2)"
+   },
+   "explanation": "The RAW table lists the SLAR columns in the order bit 1, bit 2 (header '1 2') and the C2AR columns as bit 3, bit 4 (header '3 4'); the row '0 1' (successful) and '1 0' (not successful/revoked) therefore give bit1=0,bit2=1 (octet value 2) for SLAR and bit3=0,bit4=1 (octet value 8) for C2AR. Lean reads the pair with the higher-numbered bit as MSB, so successful encodes as octet value 1 (SLAR) / 4 (C2AR) and the two non-trivial values are swapped on the wire.",
+   "severity_rationale": "If the literal column order is right, successful and revoked are interchanged on the wire; the RAW header order is ambiguous versus the usual MSB-first convention, hence medium confidence."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.2.12-001",
+    "REQ-24501-9.11.2.15-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.2.15.md",
+    "text": "All other values are spare, and the receiving entity shall ignore the service-level-AA payload type value set to a spare value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Common2B.lean",
+    "declaration": "AAParam.parse",
+    "excerpt": "(PayloadType.decode v).bind fun t => ... (some (payload t p), rest'')  /  (ServerAddress.decode v).map fun a => (some (serverAddress a), rest)"
+   },
+   "explanation": "ignoreSpare (ServerAddress, PayloadType) is a standalone helper that no decode path calls. Container decoding keeps parameters with a spare address type or spare payload type as ordinary AAParam values instead of ignoring them, and ServerAddress.decode returns none (malformed, whole container rejected) for a spare type with an empty address. The 'shall ignore' requirement is therefore not enforced where the values are received (the same applies to 9.11.2.12: 'All other values are spare. If received they shall be ignored.').",
+   "severity_rationale": "Receive-side handling of a spare value differs from the shall in an uncommon case."
+  },
+  {
+   "id": "F3",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.2.10-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.2.10.md",
+    "text": "The receiving entity shall ignore service-level-AA parameter with type of service-level-AA parameter field containing an unknown IEI."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Common2B.lean",
+    "declaration": "AAParam.parse",
+    "excerpt": "else if 0x80 \u2264 i.toNat then some (none, r)\n    else (splitLv1 r).map fun (_, rest) => (none, rest)"
+   },
+   "explanation": "RAW gives no format for an unknown IEI; Lean fixes one (bit 8 set: single octet, otherwise type 4 with one length octet) and returns none (malformed container) if that guess does not fit, or desynchronises on following known parameters. Ambiguity in RAW; the Lean code makes a choice.",
+   "severity_rationale": "RAW is ambiguous; affects only containers carrying unknown parameters."
+  },
+  {
+   "id": "F4",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.2.10.md",
+    "text": "NOTE: A service-level-AA payload type is always followed by the associated service-level-AA payload as shown in figure\u00a09.11.2.10.5."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Common2B.lean",
+    "declaration": "AAParam.parse",
+    "excerpt": "else if i = 0x70 then none"
+   },
+   "explanation": "A payload parameter (IEI 70) not preceded by a payload type is rejected, failing the whole container. RAW only says a payload type is always followed by a payload, not the converse.",
+   "severity_rationale": "Narrow error-path difference."
+  },
+  {
+   "id": "F5",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.2.8-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.2.8.md",
+    "text": "This field contains the 24 bit SD value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Common2A.lean",
+    "declaration": "noSd",
+    "excerpt": "def noSd : SD := (0xFF, 0xFF, 0xFF)"
+   },
+   "explanation": "RAW does not give the coding of 'no SD value associated with the SST' (delegated to TS 23.003, not in RAW); the constant 0xFFFFFF is not supported by RAW text. The conditional logic itself (SD none => noSd when mapped values are included) matches.",
+   "severity_rationale": "Value cannot be verified from RAW; likely correct per the referenced spec."
+  },
+  {
+   "id": "F6",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.2.10-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.2.10.md",
+    "text": "The error handlings for service-level-AA parameters specified in clauses"
+   },
+   "lean_ref": null,
+   "explanation": "No code applies these error handlings to container parameters (waived in a trailing comment; clauses 7.6.1/7.6.3/7.7.1 are not in RAW). Decode returns none on any malformed parameter, which is not shown to match.",
+   "severity_rationale": "Procedural requirement outside RAW; coding-level effect limited."
+  }
+ ],
+ "summary": {
+  "requirements_total": 8,
+  "faithful": 3,
+  "divergent": 4,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 2,
+   "low": 3
+  }
+ }
+}

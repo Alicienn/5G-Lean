@@ -1,0 +1,530 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/IE/Mm2*",
+ "raw_files": [
+  "raw/24/24501/9.11.2.8.md",
+  "raw/24/24501/9.11.3.31.md",
+  "raw/24/24501/9.11.3.31A.md",
+  "raw/24/24501/9.11.3.31B.md",
+  "raw/24/24501/9.11.3.31C.md",
+  "raw/24/24501/9.11.3.33.md",
+  "raw/24/24501/9.11.3.35.md",
+  "raw/24/24501/9.11.3.36.md",
+  "raw/24/24501/9.11.3.36A.md",
+  "raw/24/24501/9.11.3.37.md",
+  "raw/24/24501/9.11.3.37A.md",
+  "raw/24/24501/9.11.3.38.md",
+  "raw/24/24501/9.11.3.39.md",
+  "raw/24/24501/9.11.3.40.md",
+  "raw/24/24501/9.11.3.41.md",
+  "raw/24/24501/9.11.3.42.md",
+  "raw/24/24501/9.11.3.43.md",
+  "raw/24/24501/9.11.3.44.md",
+  "raw/24/24501/9.11.3.45.md",
+  "raw/24/24501/9.11.3.46.md",
+  "raw/24/24501/9.11.3.46A.md",
+  "raw/24/24501/9.11.3.47.md",
+  "raw/24/24501/9.11.3.48.md",
+  "raw/24/24501/9.11.3.48A.md",
+  "raw/24/24501/9.11.3.49.md",
+  "raw/24/24501/9.11.3.50.md",
+  "raw/24/24501/9.11.3.50A.md",
+  "raw/24/24501/9.11.3.51.md",
+  "raw/24/24501/9.11.3.51A.md",
+  "raw/24/24501/9.11.3.52.md",
+  "raw/24/24501/9.11.3.53.md",
+  "raw/24/24501/9.11.3.53A.md",
+  "raw/24/24501/9.11.3.54.md",
+  "raw/24/24501/9.11.3.55.md",
+  "raw/24/24501/9.11.3.56.md",
+  "raw/24/24501/9.11.3.57.md",
+  "raw/24/24501/9.11.3.60.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-9.11.3.31-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.31-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.31A-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.36-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.36-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.36-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.37-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.37-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.37-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.37A-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.38-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.38-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.38-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.38-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.38-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-003",
+   "verdict": "not_judgeable",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.39-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.42-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.42-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.42-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.44-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.44-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.44-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.46-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.46-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.47-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.49-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.50-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.50-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.50-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.50-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.50-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.50A-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.51-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.54-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.55-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.56-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.57-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.57-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.57-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.3.49-003"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.49.md",
+    "text": "If more than 16 TAIs are included in this information element, the UE shall store the first 16 TAIs and ignore the remaining octets of the information element."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm2B.lean",
+    "declaration": "Mm2.ServiceAreaList.decode",
+    "excerpt": "(decodeAll PartialServiceAreaList.parse b).map (⟨·⟩)"
+   },
+   "explanation": "decode parses every octet of the IE strictly and fails if any partial list (including those after the 16th TAI) is malformed; storedTais only truncates afterwards. The spec says the remaining octets are ignored, not parsed.",
+   "severity_rationale": "Receiver error path for oversized lists; malformed ignored octets would wrongly reject the whole IE."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-24501-9.11.3.54-007",
+    "REQ-24501-9.11.3.54-008"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.54.md",
+    "text": "For the UE not supporting any security algorithm for AS security over E-UTRA connected to 5GCN, all bits in octets 5 to 10 are spare and shall be ignored, if the respective octet is received with the information element."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm2D.lean",
+    "declaration": "Mm2.UeSecurityCapability.decode",
+    "excerpt": "if r.length = 0 ∨ r.length = 2 ∨ r.length = 4 then some ⟨a, b, some (c, d), r⟩ else none"
+   },
+   "explanation": "decode returns none for value lengths 3, 5 or 7 (octet 5 without 6, octet 7 or 9 without its pair), and keeps octets 5/6 as eps instead of ignoring them; the spec says the received octets (spare for such a UE, octets 7 to 10 always) are ignored. The ignoring is only claimed in a waiver comment.",
+   "severity_rationale": "Receiver-side tolerance rule not implemented; interoperability differs only for unusual octet patterns."
+  },
+  {
+   "id": "F3",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.3.54-004"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.54.md",
+    "text": "If the UE does not support any security algorithm for AS security over E-UTRA connected to 5GCN, and if the network includes octets 7 to 10, then the network shall also include octets 5 to 6."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm2D.lean",
+    "declaration": "Mm2.UeSecurityCapability.Wf",
+    "excerpt": "(c.spare ≠ [] → c.eps.isSome)"
+   },
+   "explanation": "Wf and decode require octets 5 and 6 whenever octets 7 to 10 are present, whereas the text imposes this only when the UE supports no E-UTRA AS algorithm (the condition is not modelled). Ambiguity: the text does not say what applies for a UE that supports some algorithm.",
+   "severity_rationale": "Narrow case; condition of the shall is dropped and made unconditional."
+  },
+  {
+   "id": "F4",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.3.51-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.51.md",
+    "text": "The receiving entity shall ignore SOR-CMCI rule with criterion of criterion type set to a spare value."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm2C.lean",
+    "declaration": "Mm2.SorCriterion.decode",
+    "excerpt": "if l.toNat ≤ r.length then dnn (r.take l.toNat) else spare t v"
+   },
+   "explanation": "A rule with a defined criterion type (1 DNN, 2 SST, 3 SST and SD) whose value is too short is mapped to the spare constructor and is therefore silently dropped by SorCmciRule.effective, although its type is not a spare value.",
+   "severity_rationale": "Malformed-value error path only; no text says such rules are ignored."
+  }
+ ],
+ "summary": {
+  "requirements_total": 76,
+  "faithful": 70,
+  "divergent": 5,
+  "not_implemented": 0,
+  "not_judgeable": 1,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 2,
+   "low": 2
+  }
+ }
+}

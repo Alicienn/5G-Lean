@@ -377,6 +377,53 @@ protocol as unsupported." -/
 @[req "REQ-24501-9.11.4.12-005"]
 def networkUnsupported5Qi (v : Nat) : Bool := !fiveQiDefined v
 
+/-- True iff the parameters list includes a GFBR uplink, a GFBR downlink, a MFBR uplink and a MFBR
+downlink parameter (the QoS flow is then a GBR QoS flow; otherwise it is a non-GBR QoS flow). -/
+def isGbrFlow (ps : List FlowParam) : Bool :=
+  ps.any (fun | gfbrUl _ => true | _ => false) && ps.any (fun | gfbrDl _ => true | _ => false) &&
+  ps.any (fun | mfbrUl _ => true | _ => false) && ps.any (fun | mfbrDl _ => true | _ => false)
+
+/-- The 5QI of a QoS flow as used by the UE: the value for internal operations and the value kept
+for NAS signalling. -/
+structure FiveQiUse where
+  internal : UInt8
+  signalling : UInt8
+  deriving Repr, DecidableEq
+
+/-- "If the UE receives a 5QI value (excluding the reserved 5QI values) that it does not
+understand, the UE shall choose a 5QI value from the set of 5QI values defined in this version of
+the protocol and associated with GBR QoS flows, if the QoS flow includes a GFBR uplink parameter, a
+GFBR downlink parameter, a MFBR uplink parameter and a MFBR downlink parameter; and non-GBR QoS
+flows, if the QoS flow does not include any one of [them]." The sets of 5QI values defined in this
+version (TS 23.501) and associated with GBR and with non-GBR QoS flows are parameters (`gbr`,
+`nonGbr`); a value is understood iff it belongs to one of them. The choice among the candidates
+(the first) is an implementation matter. Reserved values (0 and 255) are left as received.
+"The UE shall use this chosen 5QI value for internal operations only. The UE shall use the
+received 5QI value in subsequent NAS signalling procedures." Returns `none` if the applicable set
+is empty. -/
+@[req "REQ-24501-9.11.4.12-006" "REQ-24501-9.11.4.12-007" "REQ-24501-9.11.4.12-008"]
+def resolve5Qi (gbr nonGbr : List UInt8) (ps : List FlowParam) (v : UInt8) : Option FiveQiUse :=
+  if v = 0 ∨ v = 255 ∨ v ∈ gbr ∨ v ∈ nonGbr then some ⟨v, v⟩
+  else ((if isGbrFlow ps then gbr else nonGbr).head?).map (fun c => ⟨c, v⟩)
+
+theorem resolve5Qi_signalling (gbr nonGbr : List UInt8) (ps : List FlowParam) (v : UInt8)
+    (u : FiveQiUse) (h : resolve5Qi gbr nonGbr ps v = some u) : u.signalling = v := by
+  unfold resolve5Qi at h
+  split at h
+  · cases h; rfl
+  · obtain ⟨c, _, hc⟩ := Option.map_eq_some_iff.mp h
+    subst hc; rfl
+
+theorem resolve5Qi_gbr (gbr nonGbr : List UInt8) (ps : List FlowParam) (v : UInt8)
+    (u : FiveQiUse) (hv : ¬ (v = 0 ∨ v = 255 ∨ v ∈ gbr ∨ v ∈ nonGbr))
+    (h : resolve5Qi gbr nonGbr ps v = some u) :
+    u.internal ∈ (if isGbrFlow ps = true then gbr else nonGbr) := by
+  unfold resolve5Qi at h
+  rw [if_neg hv] at h
+  obtain ⟨c, hc, he⟩ := Option.map_eq_some_iff.mp h
+  subst he
+  exact List.mem_of_mem_head? hc
+
 end FlowParam
 
 /-- The operation code (bits 8 to 6 of octet 5); other values are reserved. -/
@@ -501,8 +548,12 @@ end QosFlowDescriptions
 #guard FlowParam.isSyntacticalError [.mfbrUl ⟨1, 0⟩, .mfbrDl ⟨1, 5⟩] = false
 #guard FlowParam.networkUnsupported5Qi 11 = true
 #guard FlowParam.networkUnsupported5Qi 9 = false
+-- Unknown 5QI 11 on a GBR flow (all four bit rates) is replaced internally by the first known GBR
+-- 5QI (1); the received value stays in signalling. A non-GBR flow uses the non-GBR set (9).
+#guard FlowParam.resolve5Qi [1, 2] [9] [.gfbrUl ⟨1, 1⟩, .gfbrDl ⟨1, 1⟩, .mfbrUl ⟨1, 1⟩, .mfbrDl ⟨1, 1⟩] 11 =
+  some ⟨1, 11⟩
+#guard FlowParam.resolve5Qi [1, 2] [9] [.gfbrUl ⟨1, 1⟩] 11 = some ⟨9, 11⟩
+#guard FlowParam.resolve5Qi [1, 2] [9] [] 2 = some ⟨2, 2⟩
+#guard FlowParam.resolve5Qi [1, 2] [9] [] 0 = some ⟨0, 0⟩
 
 end FiveGLean.TS24501.IE.Sm
--- waived: REQ-24501-9.11.4.12-006 the UE-internal choice of a replacement 5QI is not part of the wire format
--- waived: REQ-24501-9.11.4.12-007 the chosen 5QI is used for internal operations only, not part of the wire format
--- waived: REQ-24501-9.11.4.12-008 the received 5QI is kept as received by the decoder; reuse in later procedures is outside the IE
