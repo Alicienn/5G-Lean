@@ -145,7 +145,7 @@ def checkCurrent (A : Algorithms) (st : Store) (p : CheckParams) (dir : Directio
   message is discarded (only the SECURITY MODE COMMAND is sent unciphered).
   If the check fails, the message is discarded once the secure exchange is
   established; before, it is processed only if it is readable and listed.
--- see AMB-0103 -/
+See AMB-0114. -/
 @[req "REQ-24501-4.4.4.2-001" "REQ-24501-4.4.4.2-009" "REQ-24501-4.4.4.2-010"
   "REQ-24501-4.4.4.2-011" "REQ-24501-4.4.5-004" "REQ-24501-4.4.5-009"
   "REQ-24501-4.4.4.1-002"]

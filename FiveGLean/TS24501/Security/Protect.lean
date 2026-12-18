@@ -181,15 +181,20 @@ def check (ctx : SecCtx) (bearer : Fin 32) (dir : Direction) (guaranteed : Bool)
     match ctx.rx.estimate guaranteed choice s.sqn with
     | none => .fail
     | some e =>
-      let plainOf := fun (rx : Rx) =>
-        CheckResult.ok (if s.sht.ciphered then applyCipher A algs ctx.kamf e bearer dir s.body
-          else s.body) e { ctx with rx := rx }
-      if algs.integrity = 0 then
-        plainOf ⟨some (match ctx.rx.largest with | none => e | some l => l.max e), ctx.rx.accepted⟩
-      else if computeMac A algs ctx.kamf e bearer dir s.sqn s.body ≠ s.mac then .fail
-      else match ctx.rx.accept e with
-        | none => .fail
-        | some rx => plainOf rx
+      match verifyRx A algs ctx e bearer dir s with
+      | none => .fail
+      | some rx =>
+        .ok (if s.sht.ciphered then applyCipher A algs ctx.kamf e bearer dir s.body else s.body) e
+          { ctx with rx := rx }
+where
+  /-- The integrity verification and replay check, and the updated receiving
+  counter. With 5G-IA0 neither applies. -/
+  verifyRx (A : Algorithms) (algs : Algs) (ctx : SecCtx) (e : NasCount) (bearer : Fin 32)
+      (dir : Direction) (s : Sealed) : Option Rx :=
+    if algs.integrity = 0 then
+      some ⟨some (match ctx.rx.largest with | none => e | some l => l.max e), ctx.rx.accepted⟩
+    else if computeMac A algs ctx.kamf e bearer dir s.sqn s.body ≠ s.mac then none
+    else ctx.rx.accept e
 
 /-- Two contexts agree on what protection depends on: same key, same
 algorithms. -/
@@ -225,12 +230,12 @@ theorem check_protect {tx rx tx' : SecCtx} {bearer : Fin 32} {dir : Direction} {
       subst hc
       unfold check
       rw [← halgs, ha]
-      simp only [hest]
+      simp only [hest, check.verifyRx]
       rw [← hkamf]
       subst hu
-      split
-      · split <;> simp [applyCipher_twice]
-      · split <;> simp [Rx.accept, hfresh, applyCipher_twice]
+      by_cases hz : algs.integrity = 0
+      · cases sht.ciphered <;> simp [hz, applyCipher_twice]
+      · cases sht.ciphered <;> simp [hz, Rx.accept, hfresh, applyCipher_twice]
 
 /-- Replay protection: a protected message accepted once with a non-null
 integrity algorithm is not accepted again by the updated receiver, whatever
@@ -248,21 +253,19 @@ theorem check_replay {ctx ctx' : SecCtx} {b : Fin 32} {d : Direction} {g : Bool}
   | none => rw [hest] at h; cases h
   | some e =>
     rw [hest] at h
-    simp only [hnull, ↓reduceIte] at h
-    split at h
-    · cases h
-    · cases hacc : ctx.rx.accept e with
-      | none => rw [hacc] at h; cases h
-      | some rx =>
-        rw [hacc] at h
-        simp only [CheckResult.ok.injEq] at h
-        obtain ⟨-, rfl, rfl⟩ := h
-        obtain ⟨-, hrx⟩ := Rx.accept_fresh hacc
+    simp only at h
+    cases hv : check.verifyRx A algs ctx e b d s with
+    | none => rw [hv] at h; cases h
+    | some rx =>
+      rw [hv] at h
+      simp only [CheckResult.ok.injEq] at h
+      obtain ⟨-, rfl, rfl⟩ := h
+      simp only [check.verifyRx, hnull, ↓reduceIte] at hv
+      split at hv
+      · cases hv
+      · obtain ⟨-, hrx⟩ := Rx.accept_fresh hv
+        have hacc : rx.accept e = none := by simp [Rx.accept, hrx]
         unfold check
-        simp only [h', hnull, ↓reduceIte]
-        split
-        · rfl
-        · unfold Rx.accept
-          simp [hrx]
+        simp only [ha, h', check.verifyRx, hnull, ↓reduceIte, hacc, ite_self]
 
 end FiveGLean.TS24501.Security
