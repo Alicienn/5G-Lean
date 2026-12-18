@@ -124,6 +124,8 @@ import FiveGLean.TS38321.TimingAdvance
 import FiveGLean.TS38321.DlSch
 import FiveGLean.TS38321.Bwp
 import FiveGLean.TS38321.Scell
+import FiveGLean.TS38321.MacMisc
+import FiveGLean.TS38321.Bfr
 
 /-!
 # FiveGLean
