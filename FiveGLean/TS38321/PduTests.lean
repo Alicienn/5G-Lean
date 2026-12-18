@@ -4,6 +4,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS38321.PduSl
 import FiveGLean.TS38321.PduRar
 import FiveGLean.TS38321.CeSemantics
+import FiveGLean.TS38321.CeRules
+import FiveGLean.TS38321.CeLtm
 
 /-!
 # TS 38.321 clause 6 tests
@@ -169,5 +171,223 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
     .ok ⟨⟨0, 0xABCD, 0x12⟩, [⟨.lcid 4, [1]⟩, ⟨.lcid 63, [0]⟩]⟩
 #guard (decodeSlsch [0, 1, 2]).toOption.isNone
 #guard decodeTransparent (encodeTransparent [1, 2, 3]) == [1, 2, 3]
+
+/-! ## Presence of the Resource Serving Cell ID and BWP ID octets (F1) -/
+
+-- Enhanced SP/AP SRS Spatial Relation Indication: C = 0, items are the Resource ID octet only.
+#guard EnhancedSpApSrsSpatialRelationIndication.encode ⟨1, 5, 2, 0, 0, 3, [⟨0, 0, 0, 0x42⟩]⟩ ==
+    [0x96, 0x03, 0x42]
+#guard EnhancedSpApSrsSpatialRelationIndication.decode [0x96, 0x03, 0x42] ==
+    .ok ⟨1, 5, 2, 0, 0, 3, [⟨0, 0, 0, 0x42⟩]⟩
+-- C = 1: F, Resource Serving Cell ID, Resource BWP ID, then Resource ID.
+#guard EnhancedSpApSrsSpatialRelationIndication.encode ⟨1, 5, 2, 1, 0, 3, [⟨1, 9, 1, 0x42⟩]⟩ ==
+    [0x96, 0x23, 0xA5, 0x42]
+#guard EnhancedSpApSrsSpatialRelationIndication.decode [0x96, 0x23, 0xA5, 0x42] ==
+    .ok ⟨1, 5, 2, 1, 0, 3, [⟨1, 9, 1, 0x42⟩]⟩
+-- A/D = 0 (deactivation): no item.
+#guard EnhancedSpApSrsSpatialRelationIndication.decode [0x16, 0x03] == .ok ⟨0, 5, 2, 0, 0, 3, []⟩
+-- A truncated item with C = 1 is rejected.
+#guard (EnhancedSpApSrsSpatialRelationIndication.decode [0x96, 0x23, 0xA5]).toOption.isNone
+-- The cell and BWP of a resource: the set's own when C = 0, the item's when C = 1.
+#guard (EnhancedSpApSrsSpatialRelationIndication.resourceCellBwp? ⟨1, 5, 2, 0, 0, 3, []⟩ ⟨0, 0, 0, 1⟩).isNone
+#guard EnhancedSpApSrsSpatialRelationIndication.resourceCellBwp ⟨1, 5, 2, 0, 0, 3, []⟩ ⟨0, 0, 0, 1⟩ == (5, 2)
+#guard EnhancedSpApSrsSpatialRelationIndication.resourceCellBwp ⟨1, 5, 2, 1, 0, 3, []⟩ ⟨1, 9, 1, 1⟩ == (9, 1)
+-- SP/AP SRS TCI State Indication.
+#guard SpApSrsTciStateIndication.encode ⟨1, 5, 2, 0, 0, 3, [⟨0, 0, 7⟩]⟩ == [0x96, 0x03, 0x07]
+#guard SpApSrsTciStateIndication.encode ⟨1, 5, 2, 1, 0, 3, [⟨9, 1, 7⟩]⟩ == [0x96, 0x23, 0x25, 0x07]
+#guard SpApSrsTciStateIndication.decode [0x96, 0x03, 0x07] == .ok ⟨1, 5, 2, 0, 0, 3, [⟨0, 0, 7⟩]⟩
+#guard SpApSrsTciStateIndication.decode [0x96, 0x23, 0x25, 0x07] ==
+    .ok ⟨1, 5, 2, 1, 0, 3, [⟨9, 1, 7⟩]⟩
+-- Serving Cell set based SRS Spatial Relation Indication: the C bit of the first item decides
+-- for all items.
+#guard ServingCellSetSrsSpatialRelationIndication.encode
+    ⟨4, 1, [⟨1, 5, 1, 7, 2, 0x33⟩, ⟨0, 6, 0, 3, 1, 0x44⟩]⟩ ==
+    [0x11, 0x45, 0x9E, 0x33, 0x06, 0x0D, 0x44]
+#guard ServingCellSetSrsSpatialRelationIndication.decode [0x11, 0x45, 0x9E, 0x33, 0x06, 0x0D, 0x44] ==
+    .ok ⟨4, 1, [⟨1, 5, 1, 7, 2, 0x33⟩, ⟨0, 6, 0, 3, 1, 0x44⟩]⟩
+#guard ServingCellSetSrsSpatialRelationIndication.decode [0x11, 0x05, 0x33, 0x06, 0x44] ==
+    .ok ⟨4, 1, [⟨0, 5, 0, 0, 0, 0x33⟩, ⟨0, 6, 0, 0, 0, 0x44⟩]⟩
+-- Serving Cell Set based SRS TCI State Indication: each item has its own C bit.
+#guard ServingCellSetSrsTciStateIndication.encode
+    ⟨1, 3, 0, [⟨1, 5, 9, 1, 7⟩, ⟨0, 6, 0, 0, 8⟩]⟩ == [0x8C, 0x45, 0x25, 0x07, 0x06, 0x08]
+#guard ServingCellSetSrsTciStateIndication.decode [0x8C, 0x45, 0x25, 0x07, 0x06, 0x08] ==
+    .ok ⟨1, 3, 0, [⟨1, 5, 9, 1, 7⟩, ⟨0, 6, 0, 0, 8⟩]⟩
+#guard (ServingCellSetSrsTciStateIndicationItem.tciStateCellBwp? ⟨0, 6, 0, 0, 8⟩).isNone
+-- Enhanced TCI States Activation/Deactivation for PDSCH: ID_i,2 present when C_i = 1, and the
+-- DCI codepoint is the ordinal position of the set (F5).
+#guard EnhancedTciStatesActivationDeactivationPdsch.encode ⟨2, 1, [⟨1, 5, 6⟩, ⟨0, 7, 0⟩]⟩ ==
+    [0x09, 0x85, 0x06, 0x07]
+#guard EnhancedTciStatesActivationDeactivationPdsch.decode [0x09, 0x85, 0x06, 0x07] ==
+    .ok ⟨2, 1, [⟨1, 5, 6⟩, ⟨0, 7, 0⟩]⟩
+#guard EnhancedTciStatesActivationDeactivationPdsch.codepoints ⟨2, 1, [⟨1, 5, 6⟩, ⟨0, 7, 0⟩]⟩ ==
+    [(0, [5, 6]), (1, [7])]
+
+/-! ## Receiver rules that depend on the configuration (F2, F4) -/
+
+#guard SCellActivationDeactivationOneOctet.activatedIf (fun i => decide (i ≤ 3)) ⟨0b1000001⟩ 1 == some true
+#guard SCellActivationDeactivationOneOctet.activatedIf (fun i => decide (i ≤ 3)) ⟨0b1000001⟩ 2 == some false
+#guard SCellActivationDeactivationOneOctet.activatedIf (fun i => decide (i ≤ 3)) ⟨0b1000001⟩ 7 == none
+#guard AperiodicCsiTriggerStateSubselection.selectedIf 3 ⟨0, 0, [⟨0b101⟩]⟩ 2 == some true
+#guard AperiodicCsiTriggerStateSubselection.selectedIf 3 ⟨0, 0, [⟨0b101⟩]⟩ 3 == none
+#guard TciStatesActivationDeactivationPdsch.activatedIf (fun i => decide (i < 4)) ⟨0, 0, 0, [⟨0b1000⟩]⟩ 3 == some true
+#guard TciStatesActivationDeactivationPdsch.activatedIf (fun i => decide (i < 4)) ⟨0, 0, 0, [⟨0b1000⟩]⟩ 5 == none
+-- CORESET Pool ID: ignored without coresetPoolIndex or for a cell list of several cells.
+#guard TciStatesActivationDeactivationPdsch.coresetPool true 1 ⟨1, 0, 0, []⟩ == some 1
+#guard TciStatesActivationDeactivationPdsch.coresetPool true 1 ⟨0, 0, 0, []⟩ == some 0
+#guard TciStatesActivationDeactivationPdsch.coresetPool false 1 ⟨1, 0, 0, []⟩ == none
+#guard TciStatesActivationDeactivationPdsch.coresetPool true 2 ⟨1, 0, 0, []⟩ == none
+-- SP CSI reporting on PUCCH: Si bits, ignore rule and sub-configuration deactivation.
+#guard SpCsiReportingPucchActivationDeactivation.activated ⟨1, 2, 0, 0b0010⟩ 1
+#guard !SpCsiReportingPucchActivationDeactivation.activated ⟨1, 2, 0, 0b0010⟩ 0
+#guard SpCsiReportingPucchActivationDeactivation.activatedIf 1 ⟨1, 2, 0, 0b0010⟩ 1 == none
+#guard SpCsiReportingPucchActivationDeactivation.activatedIf 2 ⟨1, 2, 0, 0b0010⟩ 1 == some true
+#guard SpCsiReportingPucchActivationDeactivation.deactivatesSubConfigs (fun i => i == 2) ⟨1, 2, 0, 0b0010⟩ 2
+#guard !SpCsiReportingPucchActivationDeactivation.deactivatesSubConfigs (fun i => i == 2) ⟨1, 2, 0, 0b0010⟩ 1
+-- PUCCH spatial relation: Si activates PUCCH-SpatialRelationInfoId i + 1.
+#guard PucchSpatialRelationActivationDeactivation.activeIds ⟨1, 2, 3, 0b00000101⟩ == [1, 3]
+#guard PucchSpatialRelationActivationDeactivation.activatedIf (fun id => id ≤ 2) ⟨1, 2, 3, 0b00000101⟩ 2 == none
+-- Enhanced SP CSI reporting on PUCCH: one N octet per S bit set.
+#guard EnhancedSpCsiReportingPucchActivationDeactivation.encode ⟨3, 1, 0b0101, [⟨0x81⟩, ⟨0x02⟩]⟩ ==
+    [0x0D, 0x05, 0x81, 0x02]
+#guard EnhancedSpCsiReportingPucchActivationDeactivation.decode [0x0D, 0x05, 0x81, 0x02] ==
+    .ok ⟨3, 1, 0b0101, [⟨0x81⟩, ⟨0x02⟩]⟩
+#guard decide (EnhancedSpCsiReportingPucchActivationDeactivation.Consistent ⟨3, 1, 0b0101, [⟨0x81⟩, ⟨0x02⟩]⟩)
+#guard EnhancedSpCsiReportingPucchActivationDeactivation.subActivated ⟨3, 1, 0b0101, [⟨0x81⟩, ⟨0x02⟩]⟩ 2 1 == some true
+#guard EnhancedSpCsiReportingPucchActivationDeactivation.subActivated ⟨3, 1, 0b0101, [⟨0x81⟩, ⟨0x02⟩]⟩ 0 7 == some true
+#guard EnhancedSpCsiReportingPucchActivationDeactivation.subActivated ⟨3, 1, 0b0101, [⟨0x81⟩, ⟨0x02⟩]⟩ 1 0 == none
+-- Aggregated SP Positioning SRS: header octets; the spatial relation octets are kept.
+#guard AggregatedSpPositioningSrsActivationDeactivation.encode ⟨2, 1, 0, 1, 1, 0, [⟨7⟩]⟩ == [0x15, 0x80, 7]
+#guard AggregatedSpPositioningSrsActivationDeactivation.activated ⟨2, 1, 0, 1, 1, 0, [⟨7⟩]⟩ 3
+#guard !AggregatedSpPositioningSrsActivationDeactivation.activated ⟨2, 1, 0, 1, 1, 0, [⟨7⟩]⟩ 2
+
+/-! ## DCI codepoints (F5) -/
+
+-- CSI trigger states 0 and 2 selected: codepoints 1 and 2 (the first is 1).
+#guard AperiodicCsiTriggerStateSubselection.codepoint ⟨0, 0, [⟨0b101⟩]⟩ 0 == some 1
+#guard AperiodicCsiTriggerStateSubselection.codepoint ⟨0, 0, [⟨0b101⟩]⟩ 2 == some 2
+#guard AperiodicCsiTriggerStateSubselection.codepoint ⟨0, 0, [⟨0b101⟩]⟩ 1 == none
+-- TCI states 1 and 3 activated: codepoints 0 and 1 (the first is 0).
+#guard TciStatesActivationDeactivationPdsch.codepoint ⟨0, 0, 0, [⟨0b1010⟩]⟩ 1 == some 0
+#guard TciStatesActivationDeactivationPdsch.codepoint ⟨0, 0, 0, [⟨0b1010⟩]⟩ 3 == some 1
+#guard TciStatesActivationDeactivationPdsch.codepoint ⟨0, 0, 0, [⟨0b1010⟩]⟩ 0 == none
+
+/-! ## P bit setting rules (F6) -/
+
+#guard mpePBit true true true == some 0
+#guard mpePBit true true false == some 1
+#guard mpePBit false true true == none
+#guard mpePBit true false true == none
+#guard pBit true true true true == 0
+#guard pBit true true false false == 1
+#guard pBit false true true true == 1
+#guard pBit false false false false == 0
+#guard mpePiBit true true false == some 1
+#guard mpePkBit true true true == some 0
+#guard backoffPkBit true == 1
+#guard decide (SingleEntryPhr.PCorrect true true false false ⟨1, 33, 2, 20⟩)
+
+/-! ## Buffer Size and Bit Rate tables (F7, F10) -/
+
+#guard bsTable5.size == 32 && bsTable8.size == 256 && bsTable5[31]? == some (.above 150000)
+#guard levelIndex bsTable5 0 == some 0
+#guard levelIndex bsTable5 10 == some 1
+#guard levelIndex bsTable5 11 == some 2
+#guard levelIndex bsTable5 150000 == some 30
+#guard levelIndex bsTable5 150001 == some 31
+#guard levelIndex bsTable8 81338368 == some 253
+#guard levelIndex bsTable8 81338369 == some 254
+#guard bsTable8[255]? == some .reserved
+-- Table 6.1.3.1-3 covers amounts above 4751 bytes.
+#guard levelIndex bsTableRefined 4751 == none
+#guard levelIndex bsTableRefined 4752 == some 0
+#guard levelIndex bsTableRefined 5000 == some 0
+#guard levelIndex bsTableRefined 5001 == some 1
+#guard levelIndex bsTableRefined 750000 == some 255
+#guard levelIndex bsTableRefined 750001 == none
+-- additionalBS-TableAllowed: table 6.1.3.1-3 when the amount is within it, else table 6.1.3.1-2.
+#guard bufferSizeChoice true 5001 == (1, some 1)
+#guard bufferSizeChoice false 5001 == (0, levelIndex bsTable8 5001)
+#guard bufferSizeChoice true 4000 == (0, levelIndex bsTable8 4000)
+#guard bufferSizeChoice true 800000 == (0, levelIndex bsTable8 800000)
+#guard bufferSizeLevel 1 0 == some (.between 4751 5000)
+#guard ShortBsr.level ⟨2, 3⟩ == some (.upTo 20)
+#guard (RefinedLongBsr.levels ⟨0b101, 0b100, [⟨5⟩, ⟨0⟩]⟩) ==
+    [(0, bsTable8[5]?), (2, some (.between 4751 5000))]
+-- Table 6.1.3.86-1.
+#guard bitRateTable.size == 256
+#guard bitRateIndex 0 == some 0
+#guard bitRateIndex 100 == some 1
+#guard bitRateIndex 101 == some 2
+#guard bitRateIndex 40000 == some 250
+#guard bitRateIndex 40001 == none
+#guard bitRateLevel 251 == some .reserved
+#guard decide (UlRateControl.Consistent ⟨0b101, 0, [⟨10⟩, ⟨20⟩]⟩)
+#guard !decide (UlRateControl.Consistent ⟨0b101, 0, [⟨10⟩]⟩)
+#guard !decide (UlRateControl.Consistent ⟨0b001, 0, [⟨251⟩]⟩)
+#guard UlRateControl.entries ⟨0b101, 0b1, [⟨10⟩, ⟨20⟩, ⟨30⟩]⟩ == [(0, 10), (2, 20), (8, 30)]
+
+/-! ## Delay Status Report (F9) -/
+
+-- Single Entry DSR: LCG0 and LCG2; two octets per LCG (BT, R, Remaining Time | Buffer Size).
+#guard SingleEntryDsr.encode ⟨0b101, [⟨1, 10, 200⟩, ⟨0, 5, 100⟩]⟩ == [0x05, 0x8A, 200, 0x05, 100]
+#guard SingleEntryDsr.decode [0x05, 0x8A, 200, 0x05, 100] == .ok ⟨0b101, [⟨1, 10, 200⟩, ⟨0, 5, 100⟩]⟩
+#guard SingleEntryDsr.entries ⟨0b101, [⟨1, 10, 200⟩, ⟨0, 5, 100⟩]⟩ ==
+    [(0, ⟨1, 10, 200⟩), (2, ⟨0, 5, 100⟩)]
+#guard decide (SingleEntryDsr.Consistent ⟨0b101, [⟨1, 10, 200⟩, ⟨0, 5, 100⟩]⟩)
+#guard !decide (SingleEntryDsr.Consistent ⟨0b101, [⟨1, 10, 200⟩]⟩)
+#guard decide (SingleEntryDsr.Complete (fun i => i == 2) ⟨0b101, []⟩)
+#guard !decide (SingleEntryDsr.Complete (fun i => i == 1) ⟨0b101, []⟩)
+-- Multiple Entry DSR: LCG0 has two thresholds (EXT = 1 on the first), LCG1 one.
+#guard MultipleEntryDsr.encode ⟨0b11, [⟨0, 1, 5, 50⟩, ⟨0, 0, 6, 60⟩, ⟨1, 0, 7, 70⟩]⟩ ==
+    [0x03, 0x45, 50, 0x06, 60, 0x87, 70]
+#guard MultipleEntryDsr.decode [0x03, 0x45, 50, 0x06, 60, 0x87, 70] ==
+    .ok ⟨0b11, [⟨0, 1, 5, 50⟩, ⟨0, 0, 6, 60⟩, ⟨1, 0, 7, 70⟩]⟩
+#guard MultipleEntryDsr.groups ⟨0b11, [⟨0, 1, 5, 50⟩, ⟨0, 0, 6, 60⟩, ⟨1, 0, 7, 70⟩]⟩ ==
+    [(0, [⟨0, 1, 5, 50⟩, ⟨0, 0, 6, 60⟩]), (1, [⟨1, 0, 7, 70⟩])]
+#guard decide (MultipleEntryDsr.Consistent ⟨0b11, [⟨0, 1, 5, 50⟩, ⟨0, 0, 6, 60⟩, ⟨1, 0, 7, 70⟩]⟩)
+-- A dangling EXT = 1 on the last entry is not consistent.
+#guard !decide (MultipleEntryDsr.Consistent ⟨0b01, [⟨0, 1, 5, 50⟩]⟩)
+#guard dsrBt? true 1 10 == some 1
+#guard dsrBt? true 1 0 == none
+#guard dsrBt? false 1 10 == none
+
+/-! ## LTM Cell Switch Command (F11) -/
+
+#guard LtmCellSwitch.encode ⟨3, 0xFFF, 0x55, some 9, some ⟨5, 7, 2, 1, 1, 3⟩, some 4⟩ ==
+    [0xBF, 0xFF, 0xD5, 0x09, 0x14, 0x72, 0x0F, 0x04]
+#guard LtmCellSwitch.decode true [0xBF, 0xFF, 0xD5, 0x09, 0x14, 0x72, 0x0F, 0x04] ==
+    .ok ⟨3, 0xFFF, 0x55, some 9, some ⟨5, 7, 2, 1, 1, 3⟩, some 4⟩
+#guard LtmCellSwitch.decode false [0x10, 0x05, 0x02] == .ok ⟨1, 5, 2, none, none, none⟩
+-- The UL TCI state ID octet is only read when the configuration says `separate`.
+#guard (LtmCellSwitch.decode true [0x10, 0x05, 0x02]).toOption.isNone
+#guard (LtmCellSwitch.decode false [0x10, 0x05, 0x02, 0x00]).toOption.isNone
+#guard (LtmCellSwitch.rachSsbIndex ⟨3, 0xFFF, 0x55, some 9, some ⟨5, 7, 2, 1, 1, 3⟩, some 4⟩) == some 7
+#guard (LtmCellSwitch.rachSsbIndex ⟨1, 5, 2, none, none, none⟩) == none
+#guard EnhancedLtmCellSwitch.encode ⟨3, 0xFFF, 0x55, some 9, 1, 5, 1, 3, some ⟨5, 7, 2⟩, some 4⟩ ==
+    [0xBF, 0xFF, 0xD5, 0x09, 0x6F, 0x14, 0x72, 0x04]
+#guard EnhancedLtmCellSwitch.decode true [0xBF, 0xFF, 0xD5, 0x09, 0x6F, 0x14, 0x72, 0x04] ==
+    .ok ⟨3, 0xFFF, 0x55, some 9, 1, 5, 1, 3, some ⟨5, 7, 2⟩, some 4⟩
+-- C = 0: the RO, NCC value, S/U and Repetition octet is still present, the resources are not.
+#guard EnhancedLtmCellSwitch.decode false [0x10, 0x05, 0x02, 0x28] ==
+    .ok ⟨1, 5, 2, none, 0, 5, 0, 0, none, none⟩
+
+/-! ## At most one BFR MAC CE per PDU (F8) -/
+
+#guard decide (AtMostOneBfr .ul [⟨.lcid 4, [1]⟩, ⟨.lcid 50, [0x01, 0x05]⟩])
+#guard !decide (AtMostOneBfr .ul [⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 50, [0x01, 0x05]⟩])
+#guard !decide (AtMostOneBfr .ul [⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 51, [0x01, 0x05]⟩])
+#guard decide (AtMostOneBfr .ul [⟨.elcid1 UlElcid.enhancedBFROneOctetCi.code, [0x01, 0x00, 0x05]⟩])
+#guard !decide (AtMostOneBfr .ul
+    [⟨.elcid1 UlElcid.enhancedBFROneOctetCi.code, [0x01, 0x00, 0x05]⟩,
+     ⟨.elcid1 UlElcid.enhancedBFROneOctetCi.code, [0x01, 0x00, 0x05]⟩])
+#guard decide (Ordered .ul [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 63, [0]⟩]) &&
+  decide (AtMostOneBfr .ul [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 63, [0]⟩])
+#guard decide (Ordered .ul [⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 50, [0x01, 0x05]⟩]) &&
+  !decide (AtMostOneBfr .ul [⟨.lcid 50, [0x01, 0x05]⟩, ⟨.lcid 50, [0x01, 0x05]⟩])
+
+-- On-demand SSB: C1 and C3 set, configuration indexes follow in order; C7 is not configured.
+#guard OnDemandSsbActivationDeactivationOneOctet.activated ⟨0b101, [⟨4⟩, ⟨9⟩]⟩ 3
+#guard OnDemandSsbActivationDeactivationOneOctet.configIndex ⟨0b101, [⟨4⟩, ⟨9⟩]⟩ 3 == some 9
+#guard OnDemandSsbActivationDeactivationOneOctet.activatedIf (fun i => decide (i ≤ 4)) ⟨0b1000000, []⟩ 7 == none
 
 end FiveGLean.TS38321.Tests

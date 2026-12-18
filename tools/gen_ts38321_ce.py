@@ -12,9 +12,12 @@ import sys
 CES = []
 
 
-def ce(name, clause, doc, lcids, hdr="", opt=None, item="", opaque=False):
+def ce(name, clause, doc, lcids, hdr="", opt=None, item="", opaque=False, cond=None):
+    """`cond` = (source, flag, optional octets, final fields): the item is `item`, then the optional
+    octets present when the flag (a header field, a field of the item itself or of the first item)
+    is non-zero, then the final fields (see ItemCond in CeLayout.lean)."""
     CES.append(dict(name=name, clause=clause, doc=doc, lcids=lcids, hdr=hdr, opt=opt, item=item,
-                    opaque=opaque))
+                    opaque=opaque, cond=cond))
 
 
 def op(name, clause, doc, lcids):
@@ -89,19 +92,21 @@ for nm, d, lc in [("Bfr", "BFR", "bFROneOctetCi"), ("TruncatedBfr", "Truncated B
 for nm, d, lc in [("Bfr", "BFR", "bFRFourOctetsCi"), ("TruncatedBfr", "Truncated BFR", "truncatedBFRFourOctetsCi")]:
     ce(nm + "FourOctets", "6.1.3.23", d + " with four octets Ci field", [("UlE", lc)], "c7to1:7 sp:1 c15to8:8 c23to16:8 c31to24:8", item="ac:1 R:1 candidateRsId:6")
 # ---- 6.1.3.24 - 6.1.3.32
-ce("EnhancedTciStatesActivationDeactivationPdsch", "6.1.3.24", "Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (the C_i-dependent octets are kept as octets)",
-   [("DlE", "enhancedTCIStatesActivationDeactivationForUESpecificPDSCH")], "R:1 servingCellId:5 bwpId:2", item="octet:8")
+ce("EnhancedTciStatesActivationDeactivationPdsch", "6.1.3.24", "Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (one item per TCI codepoint; the octet with TCI state ID_i,2 is present when C_i = 1)",
+   [("DlE", "enhancedTCIStatesActivationDeactivationForUESpecificPDSCH")], "R:1 servingCellId:5 bwpId:2", item="c:1 tciStateId1:7",
+   cond=("own", "c", "R:1 tciStateId2:7", ""))
 ce("EnhancedPucchSpatialRelationActivationDeactivation", "6.1.3.25", "Enhanced PUCCH Spatial Relation Activation/Deactivation",
    [("DlE", "enhancedPUCCHSpatialRelationActivationDeactivation")], "R:1 servingCellId:5 bwpId:2", item="R:1 pucchResourceId:7 R:2 spatialRelationInfoId:6")
 ce("EnhancedSpApSrsSpatialRelationIndication", "6.1.3.26", "Enhanced SP/AP SRS Spatial Relation Indication",
    [("DlE", "enhancedSPAPSRSSpatialRelationIndication")], "activate:1 srsResourceSetCellId:5 srsResourceSetBwpId:2 R:2 c:1 sul:1 srsResourceSetId:4",
-   item="f:1 resourceServingCellId:5 resourceBwpId:2 resourceId:8")
+   cond=("hdr", "c", "f:1 resourceServingCellId:5 resourceBwpId:2", "resourceId:8"))
 ce("SrsPathlossReferenceRsUpdate", "6.1.3.27", "SRS Pathloss Reference RS Update", [("DlE", "sRSPathlossReferenceRSUpdate")],
    "R:1 servingCellId:5 bwpId:2 R:4 srsResourceSetId:4 R:2 pathlossReferenceRsId:6")
 ce("PuschPathlossReferenceRsUpdate", "6.1.3.28", "PUSCH Pathloss Reference RS Update", [("DlE", "pUSCHPathlossReferenceRSUpdate")],
    "R:1 servingCellId:5 bwpId:2 t:1 c:1 puschPathlossReferenceRsId:6", item="sriIdHigh:4 sriIdLow:4")
 ce("ServingCellSetSrsSpatialRelationIndication", "6.1.3.29", "Serving Cell set based SRS Spatial Relation Indication", [("DlE", "servingCellSetBasedSRSSpatialRelationIndication")],
-   "R:1 srsResourceCellId:5 srsResourceBwpId:2", item="R:1 c:1 srsResourceId:6 f:1 resourceServingCellId:5 resourceBwpId:2 resourceId:8")
+   "R:1 srsResourceCellId:5 srsResourceBwpId:2", item="R:1 c:1 srsResourceId:6",
+   cond=("first", "c", "f:1 resourceServingCellId:5 resourceBwpId:2", "resourceId:8"))
 ce("LbtFailureOneOctet", "6.1.3.30", "LBT failure of one octet", [("Ul", "lBTFailureOneOctet")], "c:8")
 ce("LbtFailureFourOctets", "6.1.3.30", "LBT failure of four octets", [("Ul", "lBTFailureFourOctets")], "c7to0:8 c15to8:8 c23to16:8 c31to24:8")
 ce("MultipleEntryConfiguredGrantConfirmation", "6.1.3.31", "Multiple Entry Configured Grant Confirmation", [("UlE", "multipleEntryConfiguredGrantConfirmation")], "cg7to0:8 cg15to8:8 cg23to16:8 cg31to24:8")
@@ -161,9 +166,10 @@ ce("DifferentialKoffset", "6.1.3.57", "Differential Koffset", [("DlE", "differen
 ce("BfdRsIndication", "6.1.3.58", "BFD-RS Indication", [("DlE", "bFDRSIndication")],
    "R:1 servingCellId:5 bwpId:2 R:1 s1:1 set1BfdRsId0:6 R:2 set1BfdRsId1:6 R:1 s2:1 set2BfdRsId0:6 R:2 set2BfdRsId1:6")
 ce("SpApSrsTciStateIndication", "6.1.3.59", "SP/AP SRS TCI State Indication", [("DlE", "sPAPSRSTCIStateIndication")],
-   "activate:1 srsResourceSetCellId:5 srsResourceSetBwpId:2 R:2 c:1 sul:1 srsResourceSetId:4", item="R:1 tciStateServingCellId:5 tciStateBwpId:2 R:1 tciStateId:7")
+   "activate:1 srsResourceSetCellId:5 srsResourceSetBwpId:2 R:2 c:1 sul:1 srsResourceSetId:4", cond=("hdr", "c", "R:1 tciStateServingCellId:5 tciStateBwpId:2", "R:1 tciStateId:7"))
 ce("ServingCellSetSrsTciStateIndication", "6.1.3.60", "Serving Cell Set based SRS TCI State Indication", [("DlE", "servingCellSetBasedSRSTCIStateIndication")],
-   "activate:1 srsResourceCellId:5 srsResourceBwpId:2", item="R:1 c:1 srsResourceId:6 R:1 tciStateServingCellId:5 tciStateBwpId:2 R:1 tciStateId:7")
+   "activate:1 srsResourceCellId:5 srsResourceBwpId:2", item="R:1 c:1 srsResourceId:6",
+   cond=("own", "c", "R:1 tciStateServingCellId:5 tciStateBwpId:2", "R:1 tciStateId:7"))
 op("ChildIabDuRestrictedBeamIndication", "6.1.3.61", "Child IAB-DU Restricted Beam Indication", [("DlE", "childIABDURestrictedBeamIndication")])
 op("IabMtRecommendedBeamIndication", "6.1.3.62", "IAB-MT Recommended Beam Indication", [("UlE", "iABMTRecommendedBeamIndication")])
 op("DlTxPowerAdjustment", "6.1.3.63", "DL Tx Power Adjustment", [("DlE", "dLTxPowerAdjustment")])
@@ -178,8 +184,10 @@ ce("EnhancedUnifiedTciJoint", "6.1.3.70", "Enhanced Unified TCI states Activatio
    "R:1 servingCellId:5 dlBwpId:2 f:16", item="R:1 tciStateId:7")
 ce("EnhancedUnifiedTciSeparate", "6.1.3.71", "Enhanced Unified TCI states Activation/Deactivation for Separate TCI States", [("DlE", "enhancedUnifiedTCIStatesActivationDeactivationMACCEForSeparateTCIStates")],
    "R:1 servingCellId:5 dlBwpId:2 R:6 ulBwpId:2 fs:32", item="R:1 tciStateId:7")
-op("SingleEntryDsr", "6.1.3.72", "Single Entry DSR", [("UlE", "singleEntryDelayStatusReport")])
-op("MultipleEntryDsr", "6.1.3.72", "Multiple Entry DSR", [("UlE", "multipleEntryDelayStatusReport")])
+ce("SingleEntryDsr", "6.1.3.72", "Single Entry DSR (one two-octet entry per LCG_i set, in ascending order of i)", [("UlE", "singleEntryDelayStatusReport")],
+   "lcgBitmap:8", item="bt:1 R:1 remainingTime:6 bufferSize:8")
+ce("MultipleEntryDsr", "6.1.3.72", "Multiple Entry DSR (two-octet entries; EXT = 1 announces a further entry of the same LCG)", [("UlE", "multipleEntryDelayStatusReport")],
+   "lcgBitmap:8", item="bt:1 ext:1 remainingTime:6 bufferSize:8")
 ce("PsiBasedSduDiscardActivationDeactivation", "6.1.3.73", "PSI-Based SDU Discard Activation/Deactivation", [("DlE", "pSIBasedSDUDiscardActivationDeactivation")], "d:8")
 op("SlPrsResourceRequest", "6.1.3.74", "SL-PRS Resource Request", [("UlE", "sLPRSResourceRequest")])
 op("LtmCellSwitchCommand", "6.1.3.75", "LTM Cell Switch Command", [("DlE", "lTMCellSwitchCommand")])
@@ -191,11 +199,13 @@ ce("CrossRrhTciStateIndicationPdcch", "6.1.3.77", "Cross-RRH TCI State Indicatio
 ce("SingleEntryPhrAssumedPusch", "6.1.3.78", "Single Entry PHR with assumed PUSCH", [("UlE", "singleEntryPHRWithAssumedPUSCH")], "p:1 e:1 ph:6 mpeOrR:2 pCmax:6 R:2 pCmaxAssumedPusch:6")
 ce("MultipleEntryPhrAssumedPuschOneOctet", "6.1.3.79", "Multiple Entry PHR with assumed PUSCH, one-octet bitmaps; the entries follow as octets", [("UlE", "multipleEntryPHRWithAssumedPUSCHOneOctetsCi")], "c:7 R:1 e:8", item="octet:8")
 op("MultipleEntryPhrAssumedPuschFourOctets", "6.1.3.79", "Multiple Entry PHR with assumed PUSCH, four-octet bitmap", [("UlE", "multipleEntryPHRWithAssumedPUSCHFourOctetsCi")])
-op("EnhancedSpCsiReportingPucchActivationDeactivation", "6.1.3.80", "Enhanced SP CSI reporting on PUCCH Activation/Deactivation", [("DlE", "enhancedSPCSIReportingOnPUCCHActivationDeactivation")])
+ce("EnhancedSpCsiReportingPucchActivationDeactivation", "6.1.3.80", "Enhanced SP CSI reporting on PUCCH Activation/Deactivation (one N_i octet per S_i set, in ascending order of i)",
+   [("DlE", "enhancedSPCSIReportingOnPUCCHActivationDeactivation")], "R:1 servingCellId:5 bwpId:2 R:4 s:4", item="n:8")
 op("EnhancedSingleEntryPhrMultipleTrpStx2p", "6.1.3.81", "Enhanced Single Entry PHR for multiple TRP STx2P", [("UlE", "enhancedSingleEntryPHRForMultipleTRPSTx2P")])
 op("EnhancedMultipleEntryPhrMultipleTrpStx2pOneOctet", "6.1.3.82", "Enhanced Multiple Entry PHR for multiple TRP STx2P, one-octet bitmap", [("UlE", "enhancedMultipleEntryPHRForMultipleTRPSTx2POneOctetsCi")])
 op("EnhancedMultipleEntryPhrMultipleTrpStx2pFourOctets", "6.1.3.82", "Enhanced Multiple Entry PHR for multiple TRP STx2P, four-octet bitmap", [("UlE", "enhancedMultipleEntryPHRForMultipleTRPSTx2PFourOctetsCi")])
-op("AggregatedSpPositioningSrsActivationDeactivation", "6.1.3.83", "Aggregated SP Positioning SRS Activation/Deactivation", [("DlE", "aggregatedSPPositioningSRSActivationDeactivation")])
+ce("AggregatedSpPositioningSrsActivationDeactivation", "6.1.3.83", "Aggregated SP Positioning SRS Activation/Deactivation (the Spatial Relation for Resource ID octets are kept as octets)",
+   [("DlE", "aggregatedSPPositioningSRSActivationDeactivation")], "aggregationId:5 c1:1 c2:1 c3:1 s:1 c:1 R:6", item="octet:8")
 op("EventTriggeredL1MeasurementReport", "6.1.3.84", "Event triggered L1 measurement report", [("UlE", "eventTriggeredL1MeasurementReport")])
 op("TruncatedEventTriggeredL1MeasurementReport", "6.1.3.84", "Truncated event triggered L1 measurement report", [("UlE", "truncatedEventTriggeredL1MeasurementReport")])
 ce("PathlossOffsetUpdate", "6.1.3.85", "Pathloss Offset Update", [("DlE", "pathlossOffsetUpdate")], "R:1 servingCellId:5 bwpId:2", item="R:1 tciStateId:7 R:3 pathlossOffset:5")
@@ -285,8 +295,20 @@ open FiveGLean.Core
         if optf:
             gi = [n for n, _ in hv].index(guard)
         iv = vals(item)
+        cond = c["cond"]
+        if cond:
+            src, flag, copt, cpost = cond
+            copt = parse_fields(copt)
+            cpost = parse_fields(cpost) if cpost else []
+            if src == "hdr":
+                cidx = [n for n, _ in hv].index(flag)
+            else:
+                cidx = [n for n, _ in iv].index(flag)
+            for lay in (copt, cpost):
+                assert sum(w for _, w in lay) % 8 == 0, (name, lay)
+            iv = iv + vals(copt) + vals(cpost)
         # item structure
-        if item:
+        if item or cond:
             w(f"/-- One item of {c['doc']}. -/")
             w(f"structure {name}Item where")
             for n, wd in iv:
@@ -304,7 +326,7 @@ open FiveGLean.Core
             w(f"  {n} : Nat")
         if optf:
             w(f"  {vals(optf)[0][0]} : Option Nat := none")
-        if item:
+        if item or cond:
             w(f"  items : List {name}Item := []")
         w("  deriving Repr, DecidableEq, Inhabited")
         w("")
@@ -315,13 +337,17 @@ open FiveGLean.Core
         w(f"  {{ hdr := {layout_lean(hdr)}")
         if optf:
             w(f"    opt := some ({gi}, {layout_lean(optf)})")
-        w(f"    item := {layout_lean(item)} }}")
+        if cond:
+            w(f"    item := {layout_lean(item)}")
+            w(f"    cond := some {{ src := .{src}, idx := {cidx}, opt := {layout_lean(copt)}, post := {layout_lean(cpost)} }} }}")
+        else:
+            w(f"    item := {layout_lean(item)} }}")
         w("")
         w("def toVal (x : " + name + ") : Val :=")
         w("  { hdr := [" + ", ".join(f"x.{n}" for n, _ in hv) + "]")
         if optf:
             w(f"    opt := x.{vals(optf)[0][0]}.map (fun a => [a])")
-        if item:
+        if item or cond:
             w(f"    items := x.items.map {name}Item.toList")
         w("  }")
         w("")
@@ -329,12 +355,12 @@ open FiveGLean.Core
         parts = [f"{n} := v.hdr.getD {k} 0" for k, (n, _) in enumerate(hv)]
         if optf:
             parts.append(f"{vals(optf)[0][0]} := v.opt.map (fun l => l.getD 0 0)")
-        if item:
+        if item or cond:
             parts.append(f"items := v.items.map {name}Item.ofList")
         w("  { " + ", ".join(parts) + " }")
         w("")
         w(f"theorem ofVal_toVal (x : {name}) : ofVal (toVal x) = x := by")
-        if item:
+        if item or cond:
             w("  cases x with")
             w("  | mk " + " ".join([n for n, _ in hv] + ([vals(optf)[0][0]] if optf else []) + ["items"]) + " =>")
             w(f"    simp [ofVal, toVal, List.map_map, Function.comp_def, {name}Item.ofList_toList]")
@@ -360,7 +386,7 @@ open FiveGLean.Core
         w("")
         w(f"end {name}")
         w("")
-        fixed = (not item and not optf)
+        fixed = (not item and not optf and not cond)
         size = sum(w_ for _, w_ in hdr) // 8
         kinds.append((name, c, fixed, size))
     # CeKind

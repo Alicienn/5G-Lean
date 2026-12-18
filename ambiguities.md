@@ -1882,7 +1882,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: 19.5.0
 - **Kind**: design choice
 - **Issue**: in these figures the presence or the layout of later octets depends on flags in earlier octets (V of the PHR entries, F and C of the SRS resources, C_i of the TCI states) and on RRC configuration.
-- **Interpretation chosen**: the header is decoded field by field; the trailing octets are kept as a list of one-octet items (`octet`), so that the codec is exact on the wire and a later layer can interpret them. DSR, IAB, NCR timing, LTM cell switch, event-triggered L1 report, Inter-UE coordination and the STx2P PHR control elements, whose figures were not transcribed, are kept entirely as octets.
+- **Interpretation chosen**: the header is decoded field by field; the trailing octets are kept as a list of one-octet items (`octet`), so that the codec is exact on the wire and a later layer can interpret them. IAB, NCR timing, event-triggered L1 report, Inter-UE coordination and the STx2P PHR control elements, whose figures were not transcribed, are kept entirely as octets. Since the review of the clause, the items of the control elements of clauses 6.1.3.24, 6.1.3.26, 6.1.3.29, 6.1.3.59 and 6.1.3.60 are decoded (see AMB-9507), the DSR control elements of 6.1.3.72 and the enhanced SP CSI reporting CE of 6.1.3.80 have their layout, and the LTM Cell Switch Command control elements are decoded in `CeLtm.lean` with the RRC configuration as a parameter.
 - **Alternatives**: model every flag-dependent block with a dedicated structure.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.Ce`, `FiveGLean.TS38321.CeKind`
@@ -1925,5 +1925,31 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: reject UL subheaders with the LX bit set when the CCCH extension is not configured.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.decodeLcidField`, `FiveGLean.TS38321.decodeSubPdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9507: Octets with Resource Serving Cell ID and Resource BWP ID when C = 0
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.26, 6.1.3.29, 6.1.3.59, 6.1.3.60
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: C "indicates whether the octets containing Resource Serving Cell ID field(s) and Resource BWP ID field(s) are present". In figures 6.1.3.26-1 and 6.1.3.29-1 the F_i bit is drawn in the same octet as these fields, so the text can be read as removing F_i too. Figure 6.1.3.29-1 shows C only in the first SRS Resource octet (the later ones have R), while figure 6.1.3.60-1 shows a C bit in every SRS Resource octet and figures 6.1.3.26-1 and 6.1.3.59-1 have one C bit in octet 2.
+- **Interpretation chosen**: with C = 0 the whole octet drawn with the Resource Serving Cell ID and Resource BWP ID (F_i included in 6.1.3.26 and 6.1.3.29) is absent and F_i reads as 0; for 6.1.3.26 and 6.1.3.59 the C bit of the header decides, for 6.1.3.29 the C bit of the first item decides for all items, for 6.1.3.60 each item has its own C bit. With C = 0 the cell and BWP of the set (or of the SRS resource) apply to all resources, as the text of the Cell ID fields says (`resourceCellBwp`).
+- **Alternatives**: keep the F_i octet and drop only the cell and BWP bits (not representable in the figure); one C bit for the whole of 6.1.3.60.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.EnhancedSpApSrsSpatialRelationIndication`, `FiveGLean.TS38321.ServingCellSetSrsSpatialRelationIndication`, `FiveGLean.TS38321.SpApSrsTciStateIndication`, `FiveGLean.TS38321.ServingCellSetSrsTciStateIndication`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9508: Scope of "at most one BFR MAC CE" per MAC PDU
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.23, 6.1.3.43
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "A MAC PDU shall contain at most one BFR MAC CE" (6.1.3.23) and "at most one MAC CE for BFR" (6.1.3.43) do not say whether the Truncated variants count, nor whether the BFR and the Enhanced BFR MAC CEs share one limit.
+- **Interpretation chosen**: the BFR and Truncated BFR formats share one limit, the Enhanced BFR and Truncated Enhanced BFR formats share another (`AtMostOneBfr`).
+- **Alternatives**: one limit over all eight formats; truncated formats not counted.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.AtMostOneBfr`, `FiveGLean.TS38321.PduValid`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

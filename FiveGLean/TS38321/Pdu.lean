@@ -419,4 +419,57 @@ def Ordered (dir : Direction) (ss : List SubPdu) : Prop :=
 instance (dir : Direction) (ss : List SubPdu) : Decidable (Ordered dir ss) := by
   unfold Ordered; infer_instance
 
+/-! ### BFR MAC CEs (clauses 6.1.3.23 and 6.1.3.43) -/
+
+/-- The control element format that a subPDU carries, if its LCID or eLCID identifies one. -/
+def SubPdu.ceKind? (dir : Direction) (s : SubPdu) : Option CeKind :=
+  match s.lcid with
+  | .lcid n =>
+    match dir with
+    | .dl => CeKind.ofDlLcid (DlLcid.ofCode n)
+    | .ul => CeKind.ofUlLcid (UlLcid.ofCode n)
+    | .sl => CeKind.ofSlLcid (SlLcid.ofCode n)
+  | .elcid1 e =>
+    match dir with
+    | .dl => CeKind.ofDlElcid (DlElcid.ofCode e)
+    | .ul => CeKind.ofUlElcid (UlElcid.ofCode e)
+    | .sl => none
+  | _ => none
+
+/-- The formats of the BFR MAC CE of clause 6.1.3.23 (BFR and Truncated BFR, one or four octets
+of C_i). -/
+def CeKind.isBfr : CeKind → Bool
+  | .bfrOneOctet | .truncatedBfrOneOctet | .bfrFourOctets | .truncatedBfrFourOctets => true
+  | _ => false
+
+/-- The formats of the MAC CE for BFR of clause 6.1.3.43 (Enhanced BFR and Truncated Enhanced
+BFR). -/
+def CeKind.isEnhancedBfr : CeKind → Bool
+  | .enhancedBfrOneOctet | .truncatedEnhancedBfrOneOctet | .enhancedBfrFourOctets
+  | .truncatedEnhancedBfrFourOctets => true
+  | _ => false
+
+/-- Number of subPDUs of a PDU that carry a control element satisfying `p`. -/
+def countCe (dir : Direction) (p : CeKind → Bool) (ss : List SubPdu) : Nat :=
+  (ss.filter fun s => (s.ceKind? dir).any p).length
+
+open FiveGLean.Spec in
+/-- "A MAC PDU shall contain at most one BFR MAC CE" (6.1.3.23) and "at most one MAC CE for BFR"
+(6.1.3.43). The two clauses are read as two separate limits, one for each group of formats. -/
+@[req "REQ-38321-6.1.3.23-001" "REQ-38321-6.1.3.43-001"]
+def AtMostOneBfr (dir : Direction) (ss : List SubPdu) : Prop :=
+  countCe dir CeKind.isBfr ss ≤ 1 ∧ countCe dir CeKind.isEnhancedBfr ss ≤ 1
+
+instance (dir : Direction) (ss : List SubPdu) : Decidable (AtMostOneBfr dir ss) := by
+  unfold AtMostOneBfr; infer_instance
+
+/-- A valid MAC PDU: well-formed subPDUs, placement rules of 6.1.2 and at most one BFR MAC CE. -/
+def PduValid (dir : Direction) (ss : List SubPdu) : Prop :=
+  PduWf dir ss ∧ Ordered dir ss ∧ AtMostOneBfr dir ss
+
+/-- Valid PDUs round-trip through the codec. -/
+theorem decodePdu_encodePdu_valid (dir : Direction) (ss : List SubPdu) (h : PduValid dir ss) :
+    decodePdu dir (encodePdu dir ss) = .ok ss :=
+  decodePdu_encodePdu dir ss h.1
+
 end FiveGLean.TS38321

@@ -178,7 +178,7 @@ def RarPdu.Wf (noRar : Nat → Bool) (p : RarPdu) : Prop :=
   (∀ s ∈ p.subs.tail, ∀ bi, s ≠ .backoff bi)
 
 theorem length_macRar_encode (rar : MacRar) : rar.encode.length = 7 := by
-  simp [MacRar.encode, Fmt.encode, MacRar.toVal, MacRar.fmt, length_encodeFixed, Layout.width,
+  simp [MacRar.encode, Fmt.encode, Fmt.encodeTail, MacRar.toVal, MacRar.fmt, length_encodeFixed, Layout.width,
     Layout.Fld.width]
 
 theorem RarSub.header_div (e : Bool) (s : RarSub) (hs : ∀ bi, s = .backoff bi → bi < 16)
@@ -382,7 +382,7 @@ theorem MsgbSub.header_facts (e : Bool) (s : MsgbSub) (hw : s.Wf) :
     cases sb <;> cases e <;> simp [MsgbSub.header, toNat_octet] <;> omega
 
 theorem length_successRar_encode (rar : SuccessRar) : rar.encode.length = 11 := by
-  simp [SuccessRar.encode, Fmt.encode, SuccessRar.toVal, SuccessRar.fmt, length_encodeFixed,
+  simp [SuccessRar.encode, Fmt.encode, Fmt.encodeTail, SuccessRar.toVal, SuccessRar.fmt, length_encodeFixed,
     Layout.width, Layout.Fld.width]
 
 theorem decodeMsgbOne_encode (e : Bool) (s : MsgbSub) (hw : s.Wf) (rest : Bytes) :

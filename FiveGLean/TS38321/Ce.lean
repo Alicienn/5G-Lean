@@ -2109,16 +2109,18 @@ theorem decode_encode (x : TruncatedBfrFourOctets) (h : x.Wf) : decode (encode x
 
 end TruncatedBfrFourOctets
 
-/-- One item of Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (the C_i-dependent octets are kept as octets). -/
+/-- One item of Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (one item per TCI codepoint; the octet with TCI state ID_i,2 is present when C_i = 1). -/
 structure EnhancedTciStatesActivationDeactivationPdschItem where
-  octet : Nat
+  c : Nat
+  tciStateId1 : Nat
+  tciStateId2 : Nat
   deriving Repr, DecidableEq, Inhabited
 
-def EnhancedTciStatesActivationDeactivationPdschItem.toList (i : EnhancedTciStatesActivationDeactivationPdschItem) : List Nat := [i.octet]
-def EnhancedTciStatesActivationDeactivationPdschItem.ofList (l : List Nat) : EnhancedTciStatesActivationDeactivationPdschItem := { octet := l.getD 0 0 }
+def EnhancedTciStatesActivationDeactivationPdschItem.toList (i : EnhancedTciStatesActivationDeactivationPdschItem) : List Nat := [i.c, i.tciStateId1, i.tciStateId2]
+def EnhancedTciStatesActivationDeactivationPdschItem.ofList (l : List Nat) : EnhancedTciStatesActivationDeactivationPdschItem := { c := l.getD 0 0, tciStateId1 := l.getD 1 0, tciStateId2 := l.getD 2 0 }
 theorem EnhancedTciStatesActivationDeactivationPdschItem.ofList_toList (i : EnhancedTciStatesActivationDeactivationPdschItem) : EnhancedTciStatesActivationDeactivationPdschItem.ofList i.toList = i := by cases i; rfl
 
-/-- Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (the C_i-dependent octets are kept as octets) (clause 6.1.3.24). Field widths in bits: `servingCellId` 5, `bwpId` 2. -/
+/-- Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (one item per TCI codepoint; the octet with TCI state ID_i,2 is present when C_i = 1) (clause 6.1.3.24). Field widths in bits: `servingCellId` 5, `bwpId` 2. -/
 structure EnhancedTciStatesActivationDeactivationPdsch where
   servingCellId : Nat
   bwpId : Nat
@@ -2130,7 +2132,8 @@ namespace EnhancedTciStatesActivationDeactivationPdsch
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
   { hdr := [.r 1, .v 5, .v 2]
-    item := [.v 8] }
+    item := [.v 1, .v 7]
+    cond := some { src := .own, idx := 0, opt := [.r 1, .v 7], post := [] } }
 
 def toVal (x : EnhancedTciStatesActivationDeactivationPdsch) : Val :=
   { hdr := [x.servingCellId, x.bwpId]
@@ -2248,7 +2251,8 @@ namespace EnhancedSpApSrsSpatialRelationIndication
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
   { hdr := [.v 1, .v 5, .v 2, .r 2, .v 1, .v 1, .v 4]
-    item := [.v 1, .v 5, .v 2, .v 8] }
+    item := []
+    cond := some { src := .hdr, idx := 3, opt := [.v 1, .v 5, .v 2], post := [.v 8] } }
 
 def toVal (x : EnhancedSpApSrsSpatialRelationIndication) : Val :=
   { hdr := [x.activate, x.srsResourceSetCellId, x.srsResourceSetBwpId, x.c, x.sul, x.srsResourceSetId]
@@ -2411,7 +2415,8 @@ namespace ServingCellSetSrsSpatialRelationIndication
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
   { hdr := [.r 1, .v 5, .v 2]
-    item := [.r 1, .v 1, .v 6, .v 1, .v 5, .v 2, .v 8] }
+    item := [.r 1, .v 1, .v 6]
+    cond := some { src := .first, idx := 0, opt := [.v 1, .v 5, .v 2], post := [.v 8] } }
 
 def toVal (x : ServingCellSetSrsSpatialRelationIndication) : Val :=
   { hdr := [x.srsResourceCellId, x.srsResourceBwpId]
@@ -4585,7 +4590,8 @@ namespace SpApSrsTciStateIndication
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
   { hdr := [.v 1, .v 5, .v 2, .r 2, .v 1, .v 1, .v 4]
-    item := [.r 1, .v 5, .v 2, .r 1, .v 7] }
+    item := []
+    cond := some { src := .hdr, idx := 3, opt := [.r 1, .v 5, .v 2], post := [.r 1, .v 7] } }
 
 def toVal (x : SpApSrsTciStateIndication) : Val :=
   { hdr := [x.activate, x.srsResourceSetCellId, x.srsResourceSetBwpId, x.c, x.sul, x.srsResourceSetId]
@@ -4645,7 +4651,8 @@ namespace ServingCellSetSrsTciStateIndication
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
   { hdr := [.v 1, .v 5, .v 2]
-    item := [.r 1, .v 1, .v 6, .r 1, .v 5, .v 2, .r 1, .v 7] }
+    item := [.r 1, .v 1, .v 6]
+    cond := some { src := .own, idx := 0, opt := [.r 1, .v 5, .v 2], post := [.r 1, .v 7] } }
 
 def toVal (x : ServingCellSetSrsTciStateIndication) : Val :=
   { hdr := [x.activate, x.srsResourceCellId, x.srsResourceBwpId]
@@ -5289,17 +5296,20 @@ theorem decode_encode (x : EnhancedUnifiedTciSeparate) (h : x.Wf) : decode (enco
 
 end EnhancedUnifiedTciSeparate
 
-/-- One item of Single Entry DSR (field layout not decoded: the octets are kept as they are). -/
+/-- One item of Single Entry DSR (one two-octet entry per LCG_i set, in ascending order of i). -/
 structure SingleEntryDsrItem where
-  octet : Nat
+  bt : Nat
+  remainingTime : Nat
+  bufferSize : Nat
   deriving Repr, DecidableEq, Inhabited
 
-def SingleEntryDsrItem.toList (i : SingleEntryDsrItem) : List Nat := [i.octet]
-def SingleEntryDsrItem.ofList (l : List Nat) : SingleEntryDsrItem := { octet := l.getD 0 0 }
+def SingleEntryDsrItem.toList (i : SingleEntryDsrItem) : List Nat := [i.bt, i.remainingTime, i.bufferSize]
+def SingleEntryDsrItem.ofList (l : List Nat) : SingleEntryDsrItem := { bt := l.getD 0 0, remainingTime := l.getD 1 0, bufferSize := l.getD 2 0 }
 theorem SingleEntryDsrItem.ofList_toList (i : SingleEntryDsrItem) : SingleEntryDsrItem.ofList i.toList = i := by cases i; rfl
 
-/-- Single Entry DSR (field layout not decoded: the octets are kept as they are) (clause 6.1.3.72). Field widths in bits: . -/
+/-- Single Entry DSR (one two-octet entry per LCG_i set, in ascending order of i) (clause 6.1.3.72). Field widths in bits: `lcgBitmap` 8. -/
 structure SingleEntryDsr where
+  lcgBitmap : Nat
   items : List SingleEntryDsrItem := []
   deriving Repr, DecidableEq, Inhabited
 
@@ -5307,20 +5317,20 @@ namespace SingleEntryDsr
 
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
-  { hdr := []
-    item := [.v 8] }
+  { hdr := [.v 8]
+    item := [.v 1, .r 1, .v 6, .v 8] }
 
 def toVal (x : SingleEntryDsr) : Val :=
-  { hdr := []
+  { hdr := [x.lcgBitmap]
     items := x.items.map SingleEntryDsrItem.toList
   }
 
 def ofVal (v : Val) : SingleEntryDsr :=
-  { items := v.items.map SingleEntryDsrItem.ofList }
+  { lcgBitmap := v.hdr.getD 0 0, items := v.items.map SingleEntryDsrItem.ofList }
 
 theorem ofVal_toVal (x : SingleEntryDsr) : ofVal (toVal x) = x := by
   cases x with
-  | mk items =>
+  | mk lcgBitmap items =>
     simp [ofVal, toVal, List.map_map, Function.comp_def, SingleEntryDsrItem.ofList_toList]
 
 /-- Encoder. -/
@@ -5342,17 +5352,21 @@ theorem decode_encode (x : SingleEntryDsr) (h : x.Wf) : decode (encode x) = .ok 
 
 end SingleEntryDsr
 
-/-- One item of Multiple Entry DSR (field layout not decoded: the octets are kept as they are). -/
+/-- One item of Multiple Entry DSR (two-octet entries; EXT = 1 announces a further entry of the same LCG). -/
 structure MultipleEntryDsrItem where
-  octet : Nat
+  bt : Nat
+  ext : Nat
+  remainingTime : Nat
+  bufferSize : Nat
   deriving Repr, DecidableEq, Inhabited
 
-def MultipleEntryDsrItem.toList (i : MultipleEntryDsrItem) : List Nat := [i.octet]
-def MultipleEntryDsrItem.ofList (l : List Nat) : MultipleEntryDsrItem := { octet := l.getD 0 0 }
+def MultipleEntryDsrItem.toList (i : MultipleEntryDsrItem) : List Nat := [i.bt, i.ext, i.remainingTime, i.bufferSize]
+def MultipleEntryDsrItem.ofList (l : List Nat) : MultipleEntryDsrItem := { bt := l.getD 0 0, ext := l.getD 1 0, remainingTime := l.getD 2 0, bufferSize := l.getD 3 0 }
 theorem MultipleEntryDsrItem.ofList_toList (i : MultipleEntryDsrItem) : MultipleEntryDsrItem.ofList i.toList = i := by cases i; rfl
 
-/-- Multiple Entry DSR (field layout not decoded: the octets are kept as they are) (clause 6.1.3.72). Field widths in bits: . -/
+/-- Multiple Entry DSR (two-octet entries; EXT = 1 announces a further entry of the same LCG) (clause 6.1.3.72). Field widths in bits: `lcgBitmap` 8. -/
 structure MultipleEntryDsr where
+  lcgBitmap : Nat
   items : List MultipleEntryDsrItem := []
   deriving Repr, DecidableEq, Inhabited
 
@@ -5360,20 +5374,20 @@ namespace MultipleEntryDsr
 
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
-  { hdr := []
-    item := [.v 8] }
+  { hdr := [.v 8]
+    item := [.v 1, .v 1, .v 6, .v 8] }
 
 def toVal (x : MultipleEntryDsr) : Val :=
-  { hdr := []
+  { hdr := [x.lcgBitmap]
     items := x.items.map MultipleEntryDsrItem.toList
   }
 
 def ofVal (v : Val) : MultipleEntryDsr :=
-  { items := v.items.map MultipleEntryDsrItem.ofList }
+  { lcgBitmap := v.hdr.getD 0 0, items := v.items.map MultipleEntryDsrItem.ofList }
 
 theorem ofVal_toVal (x : MultipleEntryDsr) : ofVal (toVal x) = x := by
   cases x with
-  | mk items =>
+  | mk lcgBitmap items =>
     simp [ofVal, toVal, List.map_map, Function.comp_def, MultipleEntryDsrItem.ofList_toList]
 
 /-- Encoder. -/
@@ -5849,17 +5863,20 @@ theorem decode_encode (x : MultipleEntryPhrAssumedPuschFourOctets) (h : x.Wf) : 
 
 end MultipleEntryPhrAssumedPuschFourOctets
 
-/-- One item of Enhanced SP CSI reporting on PUCCH Activation/Deactivation (field layout not decoded: the octets are kept as they are). -/
+/-- One item of Enhanced SP CSI reporting on PUCCH Activation/Deactivation (one N_i octet per S_i set, in ascending order of i). -/
 structure EnhancedSpCsiReportingPucchActivationDeactivationItem where
-  octet : Nat
+  n : Nat
   deriving Repr, DecidableEq, Inhabited
 
-def EnhancedSpCsiReportingPucchActivationDeactivationItem.toList (i : EnhancedSpCsiReportingPucchActivationDeactivationItem) : List Nat := [i.octet]
-def EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList (l : List Nat) : EnhancedSpCsiReportingPucchActivationDeactivationItem := { octet := l.getD 0 0 }
+def EnhancedSpCsiReportingPucchActivationDeactivationItem.toList (i : EnhancedSpCsiReportingPucchActivationDeactivationItem) : List Nat := [i.n]
+def EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList (l : List Nat) : EnhancedSpCsiReportingPucchActivationDeactivationItem := { n := l.getD 0 0 }
 theorem EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList_toList (i : EnhancedSpCsiReportingPucchActivationDeactivationItem) : EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList i.toList = i := by cases i; rfl
 
-/-- Enhanced SP CSI reporting on PUCCH Activation/Deactivation (field layout not decoded: the octets are kept as they are) (clause 6.1.3.80). Field widths in bits: . -/
+/-- Enhanced SP CSI reporting on PUCCH Activation/Deactivation (one N_i octet per S_i set, in ascending order of i) (clause 6.1.3.80). Field widths in bits: `servingCellId` 5, `bwpId` 2, `s` 4. -/
 structure EnhancedSpCsiReportingPucchActivationDeactivation where
+  servingCellId : Nat
+  bwpId : Nat
+  s : Nat
   items : List EnhancedSpCsiReportingPucchActivationDeactivationItem := []
   deriving Repr, DecidableEq, Inhabited
 
@@ -5867,20 +5884,20 @@ namespace EnhancedSpCsiReportingPucchActivationDeactivation
 
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
-  { hdr := []
+  { hdr := [.r 1, .v 5, .v 2, .r 4, .v 4]
     item := [.v 8] }
 
 def toVal (x : EnhancedSpCsiReportingPucchActivationDeactivation) : Val :=
-  { hdr := []
+  { hdr := [x.servingCellId, x.bwpId, x.s]
     items := x.items.map EnhancedSpCsiReportingPucchActivationDeactivationItem.toList
   }
 
 def ofVal (v : Val) : EnhancedSpCsiReportingPucchActivationDeactivation :=
-  { items := v.items.map EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList }
+  { servingCellId := v.hdr.getD 0 0, bwpId := v.hdr.getD 1 0, s := v.hdr.getD 2 0, items := v.items.map EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList }
 
 theorem ofVal_toVal (x : EnhancedSpCsiReportingPucchActivationDeactivation) : ofVal (toVal x) = x := by
   cases x with
-  | mk items =>
+  | mk servingCellId bwpId s items =>
     simp [ofVal, toVal, List.map_map, Function.comp_def, EnhancedSpCsiReportingPucchActivationDeactivationItem.ofList_toList]
 
 /-- Encoder. -/
@@ -6061,7 +6078,7 @@ theorem decode_encode (x : EnhancedMultipleEntryPhrMultipleTrpStx2pFourOctets) (
 
 end EnhancedMultipleEntryPhrMultipleTrpStx2pFourOctets
 
-/-- One item of Aggregated SP Positioning SRS Activation/Deactivation (field layout not decoded: the octets are kept as they are). -/
+/-- One item of Aggregated SP Positioning SRS Activation/Deactivation (the Spatial Relation for Resource ID octets are kept as octets). -/
 structure AggregatedSpPositioningSrsActivationDeactivationItem where
   octet : Nat
   deriving Repr, DecidableEq, Inhabited
@@ -6070,8 +6087,14 @@ def AggregatedSpPositioningSrsActivationDeactivationItem.toList (i : AggregatedS
 def AggregatedSpPositioningSrsActivationDeactivationItem.ofList (l : List Nat) : AggregatedSpPositioningSrsActivationDeactivationItem := { octet := l.getD 0 0 }
 theorem AggregatedSpPositioningSrsActivationDeactivationItem.ofList_toList (i : AggregatedSpPositioningSrsActivationDeactivationItem) : AggregatedSpPositioningSrsActivationDeactivationItem.ofList i.toList = i := by cases i; rfl
 
-/-- Aggregated SP Positioning SRS Activation/Deactivation (field layout not decoded: the octets are kept as they are) (clause 6.1.3.83). Field widths in bits: . -/
+/-- Aggregated SP Positioning SRS Activation/Deactivation (the Spatial Relation for Resource ID octets are kept as octets) (clause 6.1.3.83). Field widths in bits: `aggregationId` 5, `c1` 1, `c2` 1, `c3` 1, `s` 1, `c` 1. -/
 structure AggregatedSpPositioningSrsActivationDeactivation where
+  aggregationId : Nat
+  c1 : Nat
+  c2 : Nat
+  c3 : Nat
+  s : Nat
+  c : Nat
   items : List AggregatedSpPositioningSrsActivationDeactivationItem := []
   deriving Repr, DecidableEq, Inhabited
 
@@ -6079,20 +6102,20 @@ namespace AggregatedSpPositioningSrsActivationDeactivation
 
 /-- The bit layout of the control element. -/
 def fmt : Fmt :=
-  { hdr := []
+  { hdr := [.v 5, .v 1, .v 1, .v 1, .v 1, .v 1, .r 6]
     item := [.v 8] }
 
 def toVal (x : AggregatedSpPositioningSrsActivationDeactivation) : Val :=
-  { hdr := []
+  { hdr := [x.aggregationId, x.c1, x.c2, x.c3, x.s, x.c]
     items := x.items.map AggregatedSpPositioningSrsActivationDeactivationItem.toList
   }
 
 def ofVal (v : Val) : AggregatedSpPositioningSrsActivationDeactivation :=
-  { items := v.items.map AggregatedSpPositioningSrsActivationDeactivationItem.ofList }
+  { aggregationId := v.hdr.getD 0 0, c1 := v.hdr.getD 1 0, c2 := v.hdr.getD 2 0, c3 := v.hdr.getD 3 0, s := v.hdr.getD 4 0, c := v.hdr.getD 5 0, items := v.items.map AggregatedSpPositioningSrsActivationDeactivationItem.ofList }
 
 theorem ofVal_toVal (x : AggregatedSpPositioningSrsActivationDeactivation) : ofVal (toVal x) = x := by
   cases x with
-  | mk items =>
+  | mk aggregationId c1 c2 c3 s c items =>
     simp [ofVal, toVal, List.map_map, Function.comp_def, AggregatedSpPositioningSrsActivationDeactivationItem.ofList_toList]
 
 /-- Encoder. -/
@@ -6587,7 +6610,7 @@ inductive CeKind where
   | bfrFourOctets
   /-- Truncated BFR with four octets Ci field (clause 6.1.3.23). -/
   | truncatedBfrFourOctets
-  /-- Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (the C_i-dependent octets are kept as octets) (clause 6.1.3.24). -/
+  /-- Enhanced TCI States Activation/Deactivation for UE-specific PDSCH (one item per TCI codepoint; the octet with TCI state ID_i,2 is present when C_i = 1) (clause 6.1.3.24). -/
   | enhancedTciStatesActivationDeactivationPdsch
   /-- Enhanced PUCCH Spatial Relation Activation/Deactivation (clause 6.1.3.25). -/
   | enhancedPucchSpatialRelationActivationDeactivation
@@ -6711,9 +6734,9 @@ inductive CeKind where
   | enhancedUnifiedTciJoint
   /-- Enhanced Unified TCI states Activation/Deactivation for Separate TCI States (clause 6.1.3.71). -/
   | enhancedUnifiedTciSeparate
-  /-- Single Entry DSR (field layout not decoded: the octets are kept as they are) (clause 6.1.3.72). -/
+  /-- Single Entry DSR (one two-octet entry per LCG_i set, in ascending order of i) (clause 6.1.3.72). -/
   | singleEntryDsr
-  /-- Multiple Entry DSR (field layout not decoded: the octets are kept as they are) (clause 6.1.3.72). -/
+  /-- Multiple Entry DSR (two-octet entries; EXT = 1 announces a further entry of the same LCG) (clause 6.1.3.72). -/
   | multipleEntryDsr
   /-- PSI-Based SDU Discard Activation/Deactivation (clause 6.1.3.73). -/
   | psiBasedSduDiscardActivationDeactivation
@@ -6733,7 +6756,7 @@ inductive CeKind where
   | multipleEntryPhrAssumedPuschOneOctet
   /-- Multiple Entry PHR with assumed PUSCH, four-octet bitmap (field layout not decoded: the octets are kept as they are) (clause 6.1.3.79). -/
   | multipleEntryPhrAssumedPuschFourOctets
-  /-- Enhanced SP CSI reporting on PUCCH Activation/Deactivation (field layout not decoded: the octets are kept as they are) (clause 6.1.3.80). -/
+  /-- Enhanced SP CSI reporting on PUCCH Activation/Deactivation (one N_i octet per S_i set, in ascending order of i) (clause 6.1.3.80). -/
   | enhancedSpCsiReportingPucchActivationDeactivation
   /-- Enhanced Single Entry PHR for multiple TRP STx2P (field layout not decoded: the octets are kept as they are) (clause 6.1.3.81). -/
   | enhancedSingleEntryPhrMultipleTrpStx2p
@@ -6741,7 +6764,7 @@ inductive CeKind where
   | enhancedMultipleEntryPhrMultipleTrpStx2pOneOctet
   /-- Enhanced Multiple Entry PHR for multiple TRP STx2P, four-octet bitmap (field layout not decoded: the octets are kept as they are) (clause 6.1.3.82). -/
   | enhancedMultipleEntryPhrMultipleTrpStx2pFourOctets
-  /-- Aggregated SP Positioning SRS Activation/Deactivation (field layout not decoded: the octets are kept as they are) (clause 6.1.3.83). -/
+  /-- Aggregated SP Positioning SRS Activation/Deactivation (the Spatial Relation for Resource ID octets are kept as octets) (clause 6.1.3.83). -/
   | aggregatedSpPositioningSrsActivationDeactivation
   /-- Event triggered L1 measurement report (field layout not decoded: the octets are kept as they are) (clause 6.1.3.84). -/
   | eventTriggeredL1MeasurementReport

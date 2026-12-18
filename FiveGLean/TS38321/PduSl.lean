@@ -51,7 +51,7 @@ theorem decode_encode (x : SlschSubheader) (h : x.Wf) : decode (encode x) = .ok 
   rw [Fmt.decode_encode fmt fmt_valid _ h]
   exact congrArg Except.ok (ofVal_toVal x)
 theorem length_encode (x : SlschSubheader) : x.encode.length = 4 := by
-  simp [encode, Fmt.encode, toVal, fmt, length_encodeFixed, Layout.width, Layout.Fld.width]
+  simp [encode, Fmt.encode, Fmt.encodeTail, toVal, fmt, length_encodeFixed, Layout.width, Layout.Fld.width]
 
 end SlschSubheader
 
