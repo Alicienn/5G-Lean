@@ -138,7 +138,7 @@ theorem cellDtxDrx_unconfigured_idle (p : CellDtxDrxParams) (ctx : TCtx CellDtxD
 
 /-- What the network configures the UE to report (clause 5.35.1): per SS/PBCH block the
 measurement result and the SSBRI; per CSI-RS resource the measurement result and the CRI. -/
-structure L1ReportContent where
+structure L1MeasReportContent where
   ssbResults : Bool := false
   ssbri : Bool := false
   csiRsResults : Bool := false
@@ -146,7 +146,7 @@ structure L1ReportContent where
   deriving Repr, DecidableEq
 
 /-- One item of the measurement information of the report. -/
-inductive L1ReportItem where
+inductive L1MeasReportItem where
   | ssbResult (ssb : Nat) (value : Int)
   | ssbIndicator (ssb : Nat)
   | csiRsResult (rs : Nat) (value : Int)
@@ -157,23 +157,23 @@ inductive L1ReportItem where
 `value`). -/
 @[req "REQ-38321-5.35.1-002" "REQ-38321-5.35.1-003" "REQ-38321-5.35.1-004"
   "REQ-38321-5.35.1-005" "REQ-38321-5.35.1-006" "REQ-38321-5.35.1-007"]
-def L1ReportContent.items (c : L1ReportContent) (ssb csi : List (Nat × Int)) : List L1ReportItem :=
+def L1MeasReportContent.items (c : L1MeasReportContent) (ssb csi : List (Nat × Int)) : List L1MeasReportItem :=
   (if c.ssbResults then ssb.map fun (i, v) => .ssbResult i v else []) ++
   (if c.ssbri then ssb.map fun (i, _) => .ssbIndicator i else []) ++
   (if c.csiRsResults then csi.map fun (i, v) => .csiRsResult i v else []) ++
   (if c.cri then csi.map fun (i, _) => .csiRsIndicator i else [])
 
 /-- Nothing configured, nothing reported. -/
-theorem L1ReportContent.items_default (ssb csi : List (Nat × Int)) :
-    ({} : L1ReportContent).items ssb csi = [] := by
-  simp [L1ReportContent.items]
+theorem L1MeasReportContent.items_default (ssb csi : List (Nat × Int)) :
+    ({} : L1MeasReportContent).items ssb csi = [] := by
+  simp [L1MeasReportContent.items]
 
 /-- Only the configured kind of information is reported: with SSB reporting only, there is no
 CSI-RS item. -/
-theorem L1ReportContent.items_ssb_only (ssb csi : List (Nat × Int)) :
-    ({ ssbResults := true, ssbri := true } : L1ReportContent).items ssb csi
-      = (ssb.map fun (i, v) => L1ReportItem.ssbResult i v) ++ (ssb.map fun (i, _) => L1ReportItem.ssbIndicator i) := by
-  simp [L1ReportContent.items]
+theorem L1MeasReportContent.items_ssb_only (ssb csi : List (Nat × Int)) :
+    ({ ssbResults := true, ssbri := true } : L1MeasReportContent).items ssb csi
+      = (ssb.map fun (i, v) => L1MeasReportItem.ssbResult i v) ++ (ssb.map fun (i, _) => L1MeasReportItem.ssbIndicator i) := by
+  simp [L1MeasReportContent.items]
 
 /-- What the network configures the UE to measure: the serving cell and/or the LTM candidate
 cells, for the event triggered report or the L1 based conditional LTM. -/
