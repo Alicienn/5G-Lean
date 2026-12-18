@@ -17,7 +17,7 @@ open FiveGLean.Core FiveGLean.TS38331
 
 /-- T300 = T301 = T319 = 1000 ms (index 5), T310 = 1000 ms (index 5),
 N310 = 2 (index 1), T311 = 3000 ms (index 1), N311 = 1 (index 0). -/
-def cfg₀ : Config := ⟨⟨5, 5, 5, 1, 1, 0, 5⟩⟩
+def cfg₀ : Config := ⟨⟨5, 5, 5, 1, 1, 0, 5⟩, fun _ => true⟩
 
 def m := ueM cfg₀ .canonical
 
@@ -80,7 +80,7 @@ def inactiveRun := connectedRun ++ [dl (.rrcRelease (some suspendCfg) none)]
 def resumedRun := inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcResume {})]
 #guard (run resumedRun).1.st.rrc == .connected
 #guard (run resumedRun).1.st.bearers == { srb1 := true, srb2 := true, drbs := [0] }
-#guard (run resumedRun).2.drop 5 ==
+#guard (run resumedRun).2.drop 6 ==
   [.ul (.rrcResumeRequest 4), .upper .resumed, .ul .rrcResumeComplete]
 
 -- T380 expiry triggers a resume with cause rna-Update; T319 expiry then sends
@@ -92,7 +92,7 @@ def resumedRun := inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcResum
 #guard (run (inactiveRun ++ ticks 301000)).1.st == {}
 
 -- Resume answered by RRCSetup: fallback, then connected without security.
-#guard (run (inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcSetup {})])).2.drop 6 ==
+#guard (run (inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcSetup {})])).2.drop 7 ==
   [.upper .fallback, .ul .rrcSetupComplete, .upper .connected]
 #guard !(run (inactiveRun ++ [inp (.upper (.resume 3 4 true)), dl (.rrcSetup {})])).1.st.security
 
@@ -140,5 +140,41 @@ def observed : List (TInput Input × List Output) :=
 #guard (m.replay m.init observed).isSome
 #guard m.firstDivergence m.init [(establish, [.ul (.rrcSetupRequest 3)]), (dl (.rrcSetup {}), [])]
   == some 1
+
+-- RNA update barred by the barring draw: pendingRNA-Update is set and nothing
+-- is sent; when T302 later expires, the RNA update is resumed.
+def cfgBarred : Config := ⟨cfg₀.tc, fun now => now ≥ 301000⟩
+def mB := ueM cfgBarred .canonical
+def runB (is : List (TInput Input)) := mB.run mB.init is
+#guard (runB (inactiveRun ++ ticks 300000)).1.st.pendingRnaUpdate
+#guard (runB (inactiveRun ++ ticks 300000)).1.st.proc == .none
+-- With T302 running (waitTime 1 s, index 0) when the release arrives, T302
+-- expiry alleviates barring and triggers the pending RNA update.
+def inactiveWait := connectedRun ++ [dl (.rrcRelease (some ⟨some 0, 3⟩) (some 0))]
+#guard (runB inactiveWait).1.timers.remaining .t302 == some 1000
+#guard (runB inactiveWait).2.getLast? == some (.upper .suspended)
+
+-- An RNA update rejected with waitTime: no barring indication to upper layers
+-- (not their request), pendingRNA-Update set.
+def rnaRejected := inactiveRun ++ ticks 300000 ++ [dl (.rrcReject (some 0))]
+#guard (run rnaRejected).1.st.pendingRnaUpdate
+#guard (run rnaRejected).2.drop 7 == []
+#guard (run (rnaRejected ++ ticks 1000)).2.drop 7 ==
+  [.upper .barringAlleviated, .ul (.rrcResumeRequest resumeCauseRnaUpdate)]
+
+-- Release with suspendConfig in response to a resume request: back to
+-- RRC_INACTIVE with the stored bearers.
+def resumeReleased := inactiveRun ++ [inp (.upper (.resume 3 4 true)),
+  dl (.rrcRelease (some ⟨none, 5⟩) none)]
+#guard (run resumeReleased).1.st.rrc == .inactive
+#guard ((run resumeReleased).1.st.inactive.map (·.bearers.drbs)) == some [0]
+
+-- Unable to comply with a reconfiguration (SRB2 and a DRB set up): re-establishment
+-- with cause reconfigurationFailure.
+#guard (run (connectedRun ++ [.input (.dl (.rrcReconfiguration {} none) false)])).1.st.proc ==
+  .reestSelecting .reconfigurationFailure
+-- Unable to comply before AS security: RRC_IDLE with cause 'other'.
+#guard (run [establish, dl (.rrcSetup {}), .input (.dl (.rrcReconfiguration {} none) false)]).2.getLast?
+  == some (.upper (.released .other))
 
 end FiveGLean.TS38331.Tests

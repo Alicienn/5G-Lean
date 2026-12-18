@@ -95,14 +95,16 @@ theorem mcgFailure_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (c : Reestablish
       exact initiateReestablishment_stInv cfg s c h hc (by simpa using h₁)
 
 theorem initiateResume_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
-    (cause : Fin 16) (u : Bool) (h : StInv s) (hc : s.rrc = .inactive) :
-    StInv (initiateResume cfg ctx s cat cause u).1 := by
+    (cause : Fin 16) (u b : Bool) (h : StInv s) (hc : s.rrc = .inactive) :
+    StInv (initiateResume cfg ctx s cat cause u b).1 := by
   unfold initiateResume
+  obtain ⟨_, h'⟩ := h
+  rw [hc] at h'
   split
-  · exact h
-  · obtain ⟨_, h⟩ := h
-    rw [hc] at h
-    simp_all [StInv, ProcOk]
+  · split
+    · exact ⟨by assumption, by rw [hc]; exact h'⟩
+    · simp_all [StInv, ProcOk]
+  · simp_all [StInv, ProcOk]
 
 theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : StInv s) :
     StInv (onInput cfg ctx s i).1 := by
@@ -125,7 +127,7 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
       split
       · next hc =>
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact initiateResume_stInv cfg ctx s cat cause u h hc.1
+        exact initiateResume_stInv cfg ctx s cat cause u _ h hc.1
       · exact h
     | abortEstablishment =>
       simp only [onInput]
@@ -214,7 +216,7 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
         simp only [onRrcReconfiguration]
         split
-        · exact goIdle_stInv ..
+        · exact mcgFailure_stInv cfg ctx s _ h hc.1
         · rw [hc.1] at hr
           split <;> simp_all [StInv, ProcOk, apply_srb1]
       · exact h
@@ -226,12 +228,12 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
         · exact goIdle_stInv ..
         · split
           · exact goIdle_stInv ..
-          · simp [StInv, ProcOk]
+          · simp only [StInv, ProcOk]; simp
       · exact h
     | rrcResume rb =>
       simp only [onInput]
       split
-      · simp [onRrcResume, StInv, ProcOk, apply_srb1]
+      · simp only [onRrcResume]; simp [StInv, ProcOk, apply_srb1]
       · exact h
     | rrcReestablishment ncc =>
       simp only [onInput]
@@ -253,7 +255,12 @@ theorem onExpiry_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : StInv
     · cases hrr : s.rrc <;> simp_all [StInv, ProcOk]
     · exact h
   | t301 => simp only [onExpiry]; split; exact goIdle_stInv ..; exact h
-  | t302 => exact h
+  | t302 =>
+    simp only [onExpiry]; split
+    · next hc =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+      exact initiateResume_stInv cfg ctx s _ _ _ _ h hc.1.1
+    · exact h
   | t304 =>
     simp only [onExpiry]; split
     · next hc =>
@@ -272,7 +279,7 @@ theorem onExpiry_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : StInv
     simp only [onExpiry]; split
     · next hc =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact initiateResume_stInv cfg ctx s _ _ _ h hc.1
+      exact initiateResume_stInv cfg ctx s _ _ _ _ h hc.1
     · exact h
 
 theorem handle_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input T)
@@ -377,9 +384,15 @@ theorem mcgFailure_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (c : Reestabli
     · exact initiateReestablishment_bounded _ _ _
 
 theorem initiateResume_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
-    (cause : Fin 16) (u : Bool) : ∀ x ∈ (initiateResume cfg ctx s cat cause u).2.1, cmdBounded x := by
+    (cause : Fin 16) (u b : Bool) :
+    ∀ x ∈ (initiateResume cfg ctx s cat cause u b).2.1, cmdBounded x := by
   unfold initiateResume
-  split <;> simp [cmdBounded, maxMs, msOfT300_le]
+  split
+  · split <;> simp
+  · simp [cmdBounded, maxMs, msOfT300_le]
+
+theorem stopT302_bounded (ctx : TCtx T) : ∀ x ∈ (stopT302 ctx).1, cmdBounded x := by
+  unfold stopT302; split <;> simp [cmdBounded]
 
 theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input T) :
     ∀ x ∈ (handle cfg ctx s e).2.1, cmdBounded x := by
@@ -391,7 +404,7 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
         | exact goIdle_bounded _ _ _
         | exact initiateReestablishment_bounded _ _ _
         | exact mcgFailure_bounded _ _ _ _
-        | exact initiateResume_bounded _ _ _ _ _ _
+        | exact initiateResume_bounded _ _ _ _ _ _ _
         | simp
   | input i =>
     simp only [handle]
@@ -399,7 +412,7 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
     | upper r =>
       cases r <;> simp only [onInput] <;> (try split) <;> (try split) <;>
         first
-          | exact initiateResume_bounded _ _ _ _ _ _
+          | exact initiateResume_bounded _ _ _ _ _ _ _
           | simp [cmdBounded, maxMs, msOfT300_le]
     | lower l =>
       cases l <;> simp only [onInput] <;> (try split) <;> (try split) <;>
@@ -411,7 +424,12 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
     | dl msg ok =>
       cases msg <;> simp only [onInput]
       · split
-        · simp [onRrcSetup, cmdBounded]
+        · intro x hx
+          simp only [onRrcSetup, List.mem_append] at hx
+          rcases hx with (hx | hx) | hx
+          · simp at hx; rcases hx with rfl | rfl | rfl <;> simp [cmdBounded]
+          · split at hx <;> simp_all [cmdBounded]
+          · exact stopT302_bounded ctx x hx
         · simp
       · split
         · simp only [onRrcReject]; split <;> simp [cmdBounded, maxMs, msOfWaitTime_le]
@@ -422,7 +440,7 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
       · split
         · simp only [onRrcReconfiguration]
           split
-          · exact goIdle_bounded _ _ _
+          · exact mcgFailure_bounded _ _ _ _
           · split <;> split <;> simp [cmdBounded, maxMs, msOfT304_le]
         · simp
       · split
@@ -431,10 +449,15 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
           · exact goIdle_bounded _ _ _
           · split
             · exact goIdle_bounded _ _ _
-            · split <;> simp [cmdBounded, maxMs, msOfT380_le]
+            · repeat' split
+              all_goals simp [cmdBounded, maxMs, msOfT380_le, msOfWaitTime_le]
         · simp
       · split
-        · simp [onRrcResume, cmdBounded]
+        · intro x hx
+          simp only [onRrcResume, List.mem_append] at hx
+          rcases hx with hx | hx
+          · simp at hx; rcases hx with rfl | rfl <;> simp [cmdBounded]
+          · exact stopT302_bounded ctx x hx
         · simp
       · split
         · simp only [onRrcReestablishment]
