@@ -44,13 +44,15 @@ inductive Indication where
   | required | preferred | notNeeded
   deriving DecidableEq, Repr, Inhabited
 
-/-- The *Security Indication* IE; the two flags tell whether the maximum
-integrity protected data rate IEs (downlink, uplink) are present. -/
+/-- The *Security Indication* IE; the two optional components are the values
+(index of the `MaximumIntegrityProtectedDataRate` enumeration: 0 for 64 kbit/s,
+1 for the maximum UE rate) of the maximum integrity protected data rate IEs
+(downlink, uplink). -/
 structure SecInd where
   integrity : Indication
   confidentiality : Indication
-  maxIntDl : Bool := false
-  maxIntUl : Bool := false
+  maxIntDl : Option Nat := none
+  maxIntUl : Option Nat := none
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- *Allocation and Retention Priority*: priority level (1 is the highest
@@ -62,7 +64,11 @@ structure Arp where
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- The optional IEs of the Setup and Modify Request Transfer IEs (and of the
-items around them) whose presence makes the NG-RAN node do something. -/
+items around them) whose presence makes the NG-RAN node do something.
+`addUlTnl`, `redundantUlTnl`, `addRedundantUlTnl`, `userPlaneFailureIndication`
+and `flowUlTnl` are IEs with a content that the behaviour depends on: they are
+carried by dedicated fields of the transfers (`SetupTransfer.addUl`, ...) and
+never listed in `ies`; the constructors only name them for `GnbCfg.supports`. -/
 inductive ReqIe where
   | addUlTnl                -- Additional UL NG-U UP TNL Information
   | networkInstance
@@ -97,9 +103,10 @@ inductive ReqIe where
 
 /-- The optional IEs the NG-RAN node puts in a response transfer. -/
 inductive RespIe where
-  | redundantDlQosFlowPerTnl
-  | integrityProtectionResult
-  | confidentialityProtectionResult
+  /-- *Integrity Protection Result*: `true` for "performed". -/
+  | integrityProtectionResult (performed : Bool)
+  /-- *Confidentiality Protection Result*: `true` for "performed". -/
+  | confidentialityProtectionResult (performed : Bool)
   | uplinkTlContainer
   | pduSetBasedHandlingIndicator
   | globalRanNodeIdSecondary
@@ -119,6 +126,8 @@ structure QosFlow where
   gbr : Bool
   /-- GBR QoS Flow Information IE present. -/
   gbrInfo : Bool := true
+  /-- UL NG-U UP TNL Information IE of the QoS flow (Modify only). -/
+  ulTnl : Option Tnl := none
   /-- Delay Critical IE of the Dynamic 5QI Descriptor is "delay critical". -/
   delayCritical : Bool := false
   /-- Maximum Data Burst Volume IE present in the Dynamic 5QI Descriptor. -/
@@ -133,9 +142,24 @@ structure QosFlow where
   ies : List ReqIe := []
   deriving DecidableEq, Repr, Inhabited, BEq
 
+/-- Content of the *User Plane Failure Indication* IE (clause 9.3.1.271): the
+type of the failure (index of `UserPlaneFailureType`) and the UL and DL NG-U UP
+TNL information that identify the failed NG-U tunnel. -/
+structure UpFailure where
+  failType : Nat := 0
+  ul : Tnl
+  dl : Tnl
+  deriving DecidableEq, Repr, Inhabited, BEq
+
 /-- Content of the *PDU Session Resource Setup Request Transfer* IE. -/
 structure SetupTransfer where
   ulTnl : Tnl
+  /-- UL NG-U UP TNL information of the *Additional UL NG-U UP TNL Information* IE. -/
+  addUl : List Tnl := []
+  /-- *Redundant UL NG-U UP TNL Information* IE. -/
+  redUl : Option Tnl := none
+  /-- UL NG-U UP TNL information of the *Additional Redundant UL NG-U UP TNL Information* IE. -/
+  addRedUl : List Tnl := []
   pduType : PduType := .ipv4
   /-- PDU Session Aggregate Maximum Bit Rate IE present. -/
   aggMbr : Bool := true
@@ -153,8 +177,17 @@ structure ModTransfer where
   add : List QosFlow := []
   /-- QoS Flow to Release List. -/
   release : List Qfi := []
-  /-- New UL transport layer information of the bearer (UL NG-U UP TNL Modify List). -/
-  ulTnlNew : Option Tnl := none
+  /-- *UL NG-U UP TNL Modify List*: new UL transport layer information and the
+  DL NG-U UP TNL information that identifies the concerned transport bearer. -/
+  ulTnlMod : List (Tnl × Tnl) := []
+  /-- The same for the redundant transport bearers (*Redundant UL NG-U UP TNL
+  Information* within the UL NG-U UP TNL Modify List). -/
+  redUlTnlMod : List (Tnl × Tnl) := []
+  addUl : List Tnl := []
+  redUl : Option Tnl := none
+  addRedUl : List Tnl := []
+  /-- *User Plane Failure Indication* IE. -/
+  upFail : Option UpFailure := none
   ies : List ReqIe := []
   deriving DecidableEq, Repr, Inhabited, BEq
 
@@ -177,6 +210,9 @@ structure SetupRes where
   bearers : List Bearer
   failed : List (Qfi × Cause)
   ies : List RespIe
+  /-- The *Redundant DL QoS Flow per TNL Information* IE (first bearer) and the
+  *Additional Redundant DL QoS Flow per TNL Information* IE (others). -/
+  redBearers : List Bearer := []
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Content of the *PDU Session Resource Modify Response Transfer* IE. -/
@@ -188,6 +224,9 @@ structure ModRes where
   /-- *QoS Flow Failed to Add or Modify List*. -/
   failed : List (Qfi × Cause)
   ies : List RespIe
+  /-- Redundant DL NG-U UP TNL information with their flows (*Redundant DL NG-U
+  UP TNL Information*, *Additional Redundant DL QoS Flow per TNL Information*). -/
+  redBearers : List Bearer := []
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Content of the *PDU Session Resource Release Response Transfer* IE. -/

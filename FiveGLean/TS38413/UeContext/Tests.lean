@@ -20,7 +20,8 @@ open FiveGLean.ASN1 FiveGLean.Core FiveGLean.TS38413 FiveGLean.TS38413.UeContext
 def allSup : Params := ⟨fun _ => true, fun _ => true⟩
 
 def noViews : OpenViews :=
-  ⟨fun _ => {}, fun _ => false, fun _ => false, fun _ => true⟩
+  { traceView := fun _ => {}, allowedPniNpn := fun _ => false, arpExempt := fun _ => false,
+    pagingCapComplete := fun _ => true }
 
 def cfg : GnbCfg := { params := allSup, allowedEnc := [0, 1, 2], allowedInt := [1, 2], views := noViews }
 
@@ -285,6 +286,49 @@ def rrc3 := run (ctxUp ++ [gEnv (.rrcStateChange .inactive (.int 1)), toAmf,
   gEnv (.rrcStateChange .inactive (.int 3)), toAmf, gEnv (.rrcStateChange .connected (.int 4)), toAmf])
 #guard (as rrc3).rrc == some .connected && ((gs rrc3).ctx.map (·.report)) == some none
 
+/-! ## Core Network Assistance Information for RRC INACTIVE -/
+
+/-- A Core Network Assistance Information whose `TAI List for RRC Inactive` (root
+component 4) is present, with the extension IEs `exts` (identifier, value). -/
+def cnaiVal (exts : List (Nat × Val)) : Val :=
+  .seq [none, none, none, none, some (.seqOf []), none,
+    some (.seqOf (exts.map fun e => .seq [some (.int e.1), some (.enum 0), some e.2] []))] []
+
+def cnaiMsg (exts : List (Nat × Val)) : NgMsg :=
+  mkMsg .initialContextSetup .initiating (some 7) (some 9)
+    [ie idCoreNetworkAssistanceInformationForInactive .ignore (cnaiVal exts)]
+
+-- 8.3.1.2-031 / 8.3.4.2-015: MICO All PLMN: full PLMN registration area, TAI List ignored
+#guard (effectsOf allSup cnaiRules (cnaiMsg [(idMicoAllPLMN, .enum 0)])).contains (.ignore taiListForInactiveKey)
+#guard (effectsOf allSup cnaiRules (cnaiMsg [(idMicoAllPLMN, .enum 0)])).contains (.use fullPlmnRegistrationArea)
+#guard !(effectsOf allSup cnaiRules (cnaiMsg [(idNRPagingeDRXInformation, .enum 0)])).contains (.ignore taiListForInactiveKey)
+#guard !(effectsOf allSup cnaiRules (cnaiMsg [(idNRPagingeDRXInformation, .enum 0)])).contains (.use fullPlmnRegistrationArea)
+-- not supported: nothing is done
+#guard (effectsOf ⟨fun _ => false, fun _ => false⟩ cnaiRules (cnaiMsg [(idMicoAllPLMN, .enum 0)])).isEmpty
+-- the same through the node: INITIAL CONTEXT SETUP REQUEST and UE CONTEXT MODIFICATION REQUEST
+def mico1 := run [aEnv (.attach 7 9),
+  aEnv (.sendIcs 77 (icsIes [] ++ [ie idCoreNetworkAssistanceInformationForInactive .ignore
+    (cnaiVal [(idMicoAllPLMN, .enum 0)])]) true true {}), toGnb]
+#guard hasOut mico1 (fun | .inl (.eff (.ignore k)) => k == taiListForInactiveKey | _ => false)
+#guard hasOut mico1 (fun | .inl (.eff (.use k)) => k == fullPlmnRegistrationArea | _ => false)
+def mico2 := run (ctxUp ++ [aEnv (.sendMod [ie idCoreNetworkAssistanceInformationForInactive .ignore
+    (cnaiVal [(idMicoAllPLMN, .enum 0)])]), toGnb, gEnv (.modResult { ok := true }), toAmf])
+#guard hasOut mico2 (fun | .inl (.eff (.ignore k)) => k == taiListForInactiveKey | _ => false)
+
+-- 8.3.1.2-030: the UE Radio Capability for Paging inside the Core Network Assistance
+-- Information is checked and updated like the top-level IE
+def incompleteViews : OpenViews := { noViews with pagingCapComplete := fun _ => false }
+def pag1 := run (c := { cfg with views := incompleteViews }) [aEnv (.attach 7 9),
+  aEnv (.sendIcs 77 (icsIes [] ++ [ie idCoreNetworkAssistanceInformationForInactive .ignore
+    (cnaiVal [(idUERadioCapabilityForPaging, .octets [1])])]) true true {}), toGnb]
+#guard hasOut pag1 (fun | .inl .computePagingCap => true | _ => false)
+#guard (gs pag1).awaitRadioCap
+-- complete capability: nothing to update
+def pag2 := run [aEnv (.attach 7 9),
+  aEnv (.sendIcs 77 (icsIes [] ++ [ie idCoreNetworkAssistanceInformationForInactive .ignore
+    (cnaiVal [(idUERadioCapabilityForPaging, .octets [1])])]) true true {}), toGnb]
+#guard !hasOut pag2 (fun | .inl .computePagingCap => true | _ => false)
+
 /-! ## Suspend and resume -/
 
 def susp1 := run (ctxUp ++ [gEnv (.suspend [ie idPDUSessionResourceSuspendListSUSReq .reject (pduList [(1, [])])]),
@@ -301,37 +345,80 @@ def susp3 := run (ctxUp ++ [gEnv (.suspend []), toAmf,
 #guard ((gs susp3).ctx.map (·.suspended)) == some false && !(gs susp3).suspendReq
 #guard hasOut susp3 (fun | .inl (.refused .ueContextSuspend c) => c == .radioNetwork 20 | _ => false)
 
-def res1 := run (ctxUp ++ [gEnv (.suspend []), toAmf,
-  aEnv (.suspendDecision true none (.radioNetwork 0)), toGnb,
-  gEnv (.resume (.enum 0) [ie idPDUSessionResourceFailedToResumeListRESReq .reject (pduList [(3, [])])]), toAmf,
+def ctxUp3 : List In :=
+  icsReq [(1, []), (2, []), (3, [])] ++
+  [gEnv (.icsResult { ok := true, setup := [(1, []), (2, []), (3, [])] }), toAmf]
+def suspended3 : List In :=
+  ctxUp3 ++ [gEnv (.suspend []), toAmf, aEnv (.suspendDecision true none (.radioNetwork 0)), toGnb]
+
+/-- The node admits PDU session 1, cannot admit session 2, and admits session 3 but
+not its QoS flows 4 and 5. The request lists what the node decided (8.3.12.2-001/002),
+and the node releases the sessions and QoS flows that failed (8.3.12.2-006). -/
+def res1 := run (suspended3 ++ [
+  gEnv (.resume (.enum 0)
+    { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4, 5], [0xC0])] } []), toAmf,
   aEnv (.resumeDecision { ok := true, resumed := [(1, [])], failed := [(2, [])], sec := some (.int 9) }), toGnb])
 #guard ((gs res1).ctx.map (·.suspended)) == some false
 #guard hasOut res1 (fun | .inl (.releasePduResources [2]) => true | _ => false)
+#guard hasOut res1 (fun | .inl (.releaseQosFlows 3 [4, 5]) => true | _ => false)
+#guard ((gs res1).ctx.map (·.pdus)) == some [1, 3]
 #guard ((gs res1).ctx.map fun c => c.store.get? (.top idSecurityContext)) == some (some (.int 9))
+-- the request carries the lists derived from the decision, not what `extra` says
+def resReq (adm : ResumeAdmission) (extra : List NgIE := []) : Option NgMsg :=
+  (resumeStep (gs (run suspended3)) (.enum 0) adm extra).2.2.findSome?
+    fun | .inl m => if m.ep == .ueContextResume then some m else none | _ => none
+#guard (resReq { admit := [1, 3], cause := .radioNetwork 26, qosFailed := [(3, [4], [0xC0])] }).map
+  (fun m => ((m.find? idPDUSessionResourceResumeListRESReq).map pduIds, 
+             (m.find? idPDUSessionResourceFailedToResumeListRESReq).map pduIds)) ==
+  some (some [1, 3], some [2])
+#guard (resReq { admit := [] }).map
+  (fun m => (m.has idPDUSessionResourceResumeListRESReq, (m.find? idPDUSessionResourceFailedToResumeListRESReq).map pduIds)) ==
+  some (false, some [1, 2, 3])
+#guard (resReq { admit := [1, 2, 3] }).map
+  (fun m => (m.has idPDUSessionResourceResumeListRESReq, m.has idPDUSessionResourceFailedToResumeListRESReq)) ==
+  some (true, false)
+-- a failed list supplied through `extra` is replaced by the derived one
+#guard (resReq { admit := [1, 2, 3] }
+  [ie idPDUSessionResourceFailedToResumeListRESReq .reject (pduCauseList [(9, .radioNetwork 0)])]).map
+  (fun m => m.has idPDUSessionResourceFailedToResumeListRESReq) == some false
 -- immediate return to RRC_IDLE with suspend
 def res2 := run (ctxUp ++ [gEnv (.suspend []), toAmf,
   aEnv (.suspendDecision true none (.radioNetwork 0)), toGnb,
-  gEnv (.resume (.enum 0) []), toAmf,
+  gEnv (.resume (.enum 0) {} []), toAmf,
   aEnv (.resumeDecision { ok := true, suspendResponse := true }), toGnb])
 #guard ((gs res2).ctx.map (·.suspended)) == some true
 -- the AMF cannot resume any PDU session: the connection is released
 def res3 := run (ctxUp ++ [gEnv (.suspend []), toAmf,
   aEnv (.suspendDecision true none (.radioNetwork 0)), toGnb,
-  gEnv (.resume (.enum 0) []), toAmf,
+  gEnv (.resume (.enum 0) {} []), toAmf,
   aEnv (.resumeDecision { ok := false, cause := .radioNetwork 22 }), toGnb])
 #guard (gs res3).ctx.isNone && (gs res3).amfId == none && (as res3).amfId == none
 #guard hasOut res3 (fun | .inl .releaseRrc => true | _ => false)
+-- 8.3.12.2-008: the Suspend Request Indication is read by the AMF
+def res5 := run (suspended3 ++ [gEnv (.resume (.enum 0) { admit := [1, 2, 3] } [ie idSuspendRequestIndication .ignore (.enum 0)]), toAmf])
+#guard (as res5).suspendRequested
+#guard hasOut res5 (fun | .inr .considerSuspendRequest => true | _ => false)
+def res6 := run (suspended3 ++ [gEnv (.resume (.enum 0) { admit := [1, 2, 3] } []), toAmf])
+#guard !(as res6).suspendRequested
+#guard !hasOut res6 (fun | .inr .considerSuspendRequest => true | _ => false)
+def res7 := run (suspended3 ++ [gEnv (.resume (.enum 0) { admit := [1, 2, 3] } [ie idSuspendRequestIndication .ignore (.enum 0)]),
+  toAmf, aEnv (.resumeDecision { ok := true, suspendResponse := true }), toGnb])
+#guard !(as res7).suspendRequested
 -- a resume without a suspended context is not applicable
-def res4 := run (ctxUp ++ [gEnv (.resume (.enum 0) [])])
+def res4 := run (ctxUp ++ [gEnv (.resume (.enum 0) {} [])])
 #guard hasOut res4 (fun | .inl (.notApplicable _) => true | _ => false)
 
 /-! ## MT Communication Handling and RAN paging -/
 
-def mt1 := run (ctxUp ++ [gEnv (.mtComm .activate [(1, [])]), toAmf, aEnv (.mtDecision true (.radioNetwork 0)), toGnb])
-#guard hasOut mt1 (fun | .inr (.mtHandling .activate [1] _) => true | _ => false)
+def mt1 := run (ctxUp ++ [gEnv (.mtComm .activate (.bits [true]) [(1, [])]), toAmf, aEnv (.mtDecision true (.radioNetwork 0)), toGnb])
+#guard hasOut mt1 (fun | .inr (.mtHandling .activate [1] _ (some (.bits [true]))) => true | _ => false)
 #guard !(gs mt1).mtReq && (as mt1).mtIn == none
-def mt2 := run (ctxUp ++ [gEnv (.mtComm .activate [(1, [])]), toAmf, aEnv (.mtDecision false (.radioNetwork 5)), toGnb])
+def mt2 := run (ctxUp ++ [gEnv (.mtComm .activate (.bits [true]) [(1, [])]), toAmf, aEnv (.mtDecision false (.radioNetwork 5)), toGnb])
 #guard hasOut mt2 (fun | .inl (.refused .mtCommunicationHandling c) => c == .radioNetwork 5 | _ => false)
+
+-- "HLCom Deactivate": the eDRX information is not taken into account
+def mt3 := run (ctxUp ++ [gEnv (.mtComm .deactivate (.enum 0) [(1, [])]), toAmf])
+#guard hasOut mt3 (fun | .inr (.mtHandling .deactivate [1] _ none) => true | _ => false)
 
 def page1 := run (ctxUp ++ [gEnv (.rrcStateChange .inactive (.int 1)), toAmf,
   aEnv (.ranPage [ie idDLSignalling .ignore (.enum 0)]), toGnb])

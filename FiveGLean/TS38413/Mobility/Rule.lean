@@ -41,6 +41,8 @@ inductive Handling where
   | collect
   | report
   | assignForwarding
+  /-- The IE is ignored (the sentence says that the node shall ignore it). -/
+  | ignore
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- One IE handling sentence of clause 8.4. -/

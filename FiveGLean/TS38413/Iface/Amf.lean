@@ -172,7 +172,7 @@ def setupFailureMsg (c : Cause) (w : Option Nat) : NgMsg :=
     ([ie idCause .ignore (causeVal c)] ++ (w.map fun x => ie idTimeToWait .ignore (.enum x)).toList)
 
 /-- Information stored from an NG SETUP REQUEST or RAN CONFIGURATION UPDATE. -/
-def ranInfoOf (m : NgMsg) (old : RanInfo) : RanInfo :=
+def ranInfoOf (dec : OpenDec) (m : NgMsg) (old : RanInfo) : RanInfo :=
   let chars (id : Nat) (o : Option (List Nat)) : Option (List Nat) :=
     match m.find? id with | some (.chars n) => some n | _ => o
   let ta := m.find? idSupportedTAList
@@ -185,7 +185,8 @@ def ranInfoOf (m : NgMsg) (old : RanInfo) : RanInfo :=
     nbIotDrx := (m.find? idNBIoTDefaultPagingDRX).bind enum? |>.or old.nbIotDrx
     ranNodeId := (m.find? idGlobalRANNodeID).or old.ranNodeId
     additionalUli := (m.find? idAdditionalULI).or old.additionalUli
-    aiot := (m.find? idAIoTSupport).bind enum? |>.or old.aiot }
+    aiot := (m.find? idAIoTSupport).bind enum? |>.or old.aiot
+    snpnTa := match ta with | some v => snpnTaOf dec v | none => old.snpnTa }
 
 /-- The name by which the NG-RAN node is known: the Extended RAN Node Name when present
 (the RAN Node Name is then ignored). -/
@@ -203,8 +204,8 @@ def ranCond : List Nat := [idAdditionalULI, idAIoTSupport, idSupportedTAList, id
 supported, or when the AMF cannot accept it; otherwise the configuration data of the node is
 replaced, and the UE contexts are re-initialised unless both nodes agree to retain them. -/
 @[req "REQ-38413-8.7.1.1-001" "REQ-38413-8.7.1.2-001" "REQ-38413-8.7.1.2-002"
-  "REQ-38413-8.7.1.2-012" "REQ-38413-8.7.1.2-013" "REQ-38413-8.7.1.2-014"
-  "REQ-38413-8.7.1.2-017" "REQ-38413-8.7.1.2-020" "REQ-38413-8.7.1.2-022"
+  "REQ-38413-8.7.1.2-005" "REQ-38413-8.7.1.2-012" "REQ-38413-8.7.1.2-013"
+  "REQ-38413-8.7.1.2-014" "REQ-38413-8.7.1.2-017" "REQ-38413-8.7.1.2-020" "REQ-38413-8.7.1.2-022"
   "REQ-38413-8.7.1.2-023" "REQ-38413-8.7.1.3-001" "REQ-38413-8.7.1.4-001"
   "REQ-38413-8.7.1.4-002"]
 def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
@@ -219,16 +220,18 @@ def onSetupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
     else if !cfg.accept then reject cfg.failCause cfg.failWait
     else
       let agree := m.find? idUERetentionInformation == some (.enum 0) && cfg.supports idUERetentionInformation
-      let ri := ranInfoOf m {}
+      let ri := ranInfoOf cfg.decodeOpen m {}
       let st1 : AmfState := { st with phase := .up, ran := ri, retained := agree, waitCfg := 0,
                                        cfgPending := none, resetPending := 0 }
       let (st2, rel) := if agree then (st1, []) else
         let (s, o) := releaseConns st1 st1.conns; (s, o)
       let resp := mkMsg .ngSetup .successful
         ([ie idAMFName .reject (.chars cfg.name),
-          ie idServedGUAMIList .reject (guamiListVal cfg.servedGuamis),
+          ie idServedGUAMIList .reject (servedGuamiListVal
+            (withBackupNames cfg.backupNames cfg.extBackupNames cfg.servedGuamis)),
           ie idRelativeAMFCapacity .ignore (.int cfg.relativeCapacity),
-          ie idPLMNSupportList .reject (plmnSupportListVal cfg.plmnSupport)] ++
+          ie idPLMNSupportList .reject (plmnItemListVal
+            (cfg.plmnSupport.map (fun p => ({ plmn := p } : PlmnItem)) ++ cfg.snpnSupport))] ++
          (if agree then [ie idUERetentionInformation .ignore (.enum 0)] else []) ++
          (if cfg.iab then [ie idIABSupported .ignore (.enum 0)] else []) ++
          (if cfg.mobileIab then [ie idMobileIABSupported .ignore (.enum 0)] else []))
@@ -253,11 +256,15 @@ def onRanCfgUpdate (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   match cfg.ranUpdateVerdict m with
   | some (c, w) => (st, [send (ranUpdateFailureMsg c w), eff (.updateRejected .ranConfigurationUpdate c)])
   | none =>
-    let removes := if cfg.supports idNGRANTNLAssociationToRemoveList then
+    let removes : List (Endpoint × Option Endpoint) := if cfg.supports idNGRANTNLAssociationToRemoveList then
       (((m.find? idNGRANTNLAssociationToRemoveList).bind elems?).getD []).filterMap fun it =>
-        (comp? it 0).bind tnlAddrOf |>.map fun a => (a, (comp? it 1).bind tnlAddrOf)
+        (comp? it 0).bind (endpointOf cfg.decodeOpen) |>.map fun a =>
+          (a, (comp? it 1).bind (endpointOf cfg.decodeOpen))
       else []
-    ({ st with ran := ranInfoOf m st.ran, tnl := st.tnl.filter fun a => !removes.any (·.1 == a) },
+    -- the NG-RAN node endpoint pattern is the first item, the AMF endpoint pattern the second
+    ({ st with ran := ranInfoOf cfg.decodeOpen m st.ran,
+               tnl := st.tnl.filter fun a => !removes.any fun (r, am) =>
+                 r.matches a.ran && am.all (·.matches a.amf) },
       [send (mkMsg .ranConfigurationUpdate .successful []), eff (.updateAccepted .ranConfigurationUpdate)] ++
       removes.map (fun (a, b) => eff (.removeTnl a b)) ++ uses cfg m ranAlways ranCond)
 
@@ -267,14 +274,20 @@ def onRanCfgUpdate (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
 def amfCfgUpdateMsg (u : AmfCfgUpdate) : NgMsg :=
   mkMsg .amfConfigurationUpdate .initiating
     ((u.name.map fun n => ie idAMFName .reject (.chars n)).toList ++
-     (u.guamis.map fun g => ie idServedGUAMIList .reject (guamiListVal g)).toList ++
-     (u.plmnSupport.map fun p => ie idPLMNSupportList .reject (plmnSupportListVal p)).toList ++
+     (u.guamis.map fun g => ie idServedGUAMIList .reject
+       (servedGuamiListVal (withBackupNames u.backupNames u.extBackupNames g))).toList ++
+     (if u.plmnSupport.isSome || !u.snpnSupport.isEmpty then
+       [ie idPLMNSupportList .reject (plmnItemListVal
+         ((u.plmnSupport.getD []).map (fun p => ({ plmn := p } : PlmnItem)) ++ u.snpnSupport))]
+      else []) ++
      (if u.tnlToAdd.isEmpty then [] else
        [ie idAMFTNLAssociationToAddList .ignore
-         (.seqOf (u.tnlToAdd.map fun a => mkSeq [some (tnlAddrVal a), none, some (.int 0), none]))]) ++
+         (.seqOf (u.tnlToAdd.map fun a => mkSeq [some (endpointVal a), none, some (.int 0), none]))]) ++
      (if u.tnlToRemove.isEmpty then [] else
        [ie idAMFTNLAssociationToRemoveList .ignore
-         (.seqOf (u.tnlToRemove.map fun a => mkSeq [some (tnlAddrVal a), none]))]) ++ u.extra)
+         (.seqOf (u.tnlToRemove.map fun (a, r) => mkSeq [some (endpointVal a),
+           r.map fun x => .seqOf [extItemVal idTNLAssocAddrNgran .reject (endpointVal x)]]))]) ++
+     u.extra)
 
 /-- Initiation of an AMF Configuration Update; while a previous update has no outcome only an
 identical update may be re-initiated; none while a Time to Wait runs. -/
@@ -391,17 +404,22 @@ def sonPairs : List (Nat × Nat) :=
 /-- The target of a SON transfer: the target RAN node of the SON Configuration Transfer, the
 eNB of the EN-DC and Inter-system transfers (the value as a whole, which the AMF does not
 interpret). -/
-def sonTarget (ulId : Nat) (v : Val) : Val :=
-  if ulId == idSONConfigurationTransferUL then (comp? v 0).getD v else v
+@[req "REQ-38413-8.8.1.2-002"]
+def sonTarget (cfg : AmfCfg) (ulId : Nat) (v : Val) : SonTarget :=
+  if ulId == idSONConfigurationTransferUL then
+    match (comp? v 0).bind (fun t => extValue? cfg.decodeOpen "NR-CGI" t 2 idNRCGI) with
+    | some cgi => if cfg.supports idNRCGI then .nrCgi cgi else .node ((comp? v 0).getD v)
+    | none => .node ((comp? v 0).getD v)
+  else .node v
 
 /-- UPLINK RAN CONFIGURATION TRANSFER: each SON IE is transferred transparently toward its
 target (a DOWNLINK RAN CONFIGURATION TRANSFER). -/
 @[req "REQ-38413-8.8.1.2-001" "REQ-38413-8.8.1.2-003"
   "REQ-38413-8.8.1.2-004"]
-def onUplinkSon (st : AmfState) (m : NgMsg) : R :=
+def onUplinkSon (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   (st, sonPairs.filterMap fun (u, d) =>
-    (m.find? u).map fun v => eff (.forwardSon (sonTarget u v)
+    (m.find? u).map fun v => eff (.forwardSon (sonTarget cfg u v)
       (mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v])))
 
 /-- DOWNLINK RAN CONFIGURATION TRANSFER to send. -/
@@ -430,7 +448,7 @@ def onMsg (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
   | .ngReset, .successful => onResetAck st
   | .errorIndication, .initiating => onErrorIndication st m
   | .ngRemoval, .initiating => onRemovalRequest cfg st m
-  | .uplinkRANConfigurationTransfer, .initiating => onUplinkSon st m
+  | .uplinkRANConfigurationTransfer, .initiating => onUplinkSon cfg st m
   | _, _ => (st, [eff (.localError m.ep)])
 
 def onEnv (_cfg : AmfCfg) (st : AmfState) : AmfEnv → R

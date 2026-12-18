@@ -736,7 +736,7 @@ theorem preemptionOk_spec (req : Arp) (vs : List Arp) (h : preemptionOk req vs =
     have := h2 w (by simpa using hw)
     simpa using this
 
-theorem keepBearers_subset (allowExtra : Bool) (requested : List Qfi) (bs : List Bearer) :
+theorem keepBearers_subset (allowExtra : Nat) (requested : List Qfi) (bs : List Bearer) :
     ∀ b ∈ keepBearers allowExtra requested bs, ∀ q ∈ b.flows, q ∈ requested := by
   unfold keepBearers
   dsimp only
@@ -764,6 +764,16 @@ theorem keepBearers_subset (allowExtra : Bool) (requested : List Qfi) (bs : List
       · exact h b hb q hq
       · simp only [List.mem_filter, Bool.and_eq_true, List.contains_iff_mem] at hq
         exact hq.2.1
+
+/-- Clause 8.2.3.2: a supporting node that receives the User Plane Failure
+Indication performs one of the three actions. -/
+theorem upActOf_isSome (cfg : GnbCfg) (t : ModTransfer) (hn ho : Bool) (o : ModOk)
+    (hs : cfg.supports .userPlaneFailureIndication = true) (hf : t.upFail.isSome = true) :
+    (upActOf cfg t hn ho o).isSome = true := by
+  unfold upActOf
+  cases h : t.upFail with
+  | none => simp [h] at hf
+  | some _ => cases o.upAct <;> simp [hs] <;> split <;> simp
 
 /-- A failed modification leaves the configuration as it was (clause 8.2.3.2):
 the NG-RAN node only reports the cause. -/

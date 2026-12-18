@@ -6,6 +6,7 @@ import FiveGLean.TS38411.Layer1
 import FiveGLean.TS38412.Model
 import FiveGLean.TS38414.Model
 import FiveGLean.TS38413.Procedure
+import FiveGLean.TS38413.ApId
 
 /-!
 # TS 38.410: NG general principles
@@ -23,6 +24,9 @@ import FiveGLean.TS38413.Procedure
   Indication, RRC Inactive Transition Report, UE Radio Capability Info Indication): the
   theorems check that those procedures exist in the NGAP procedure table with the class
   (class 2, initiated by the NG-RAN node) that makes them optional reports.
+* `AccessPoint.conforms` is the conjunction of the TS 38.411 layer 1 check, the TS 38.412
+  checker of every NG-C interface, the TS 38.414 checker of every NG-U interface and the
+  TS 38.413 AP ID table consistency (`AccessPoint.conforms_iff`).
 -/
 
 namespace FiveGLean.TS38410
@@ -34,8 +38,13 @@ open FiveGLean.Spec
 /-- One NG access point: its NG-C logical interfaces (each with its SCTP transport
 configuration) and its NG-U logical interfaces (each with its GTP-U transport). -/
 structure AccessPoint where
+  /-- Layer 1 of the NG interface (TS 38.411). -/
+  l1 : TS38411.L1Config := {}
   ngc : List TS38412.Config := []
   ngu : List TS38414.Config := []
+  /-- The UE-associated logical connections of each NG-C interface instance as seen by the
+  node (TS 38.413, clause 10.6): the NGAP state that the conformance predicate constrains. -/
+  ngap : List (List TS38413.Conn) := []
 
 /-- An NG-C interface instance fulfils TS 38.412: no `shall` violation. -/
 def ngcOk (c : TS38412.Config) : Bool := (TS38412.shallViolations c).isEmpty
@@ -43,10 +52,39 @@ def ngcOk (c : TS38412.Config) : Bool := (TS38412.shallViolations c).isEmpty
 /-- An NG-U interface fulfils TS 38.414: its transport support requirements hold. -/
 def nguOk (c : TS38414.Config) : Bool := (TS38414.checkCaps c).isEmpty
 
+/-- Layer 1 fulfils TS 38.411: every O&M function is foreseen (the requirements of
+TS 38.411 are `should` items, and conformance here is the strict reading). -/
+def l1Ok (c : TS38411.L1Config) : Bool := (TS38411.checkLayer1 c).isEmpty
+
+/-- Boolean form of `TS38413.Consistent`: a local AP ID identifies at most one connection. -/
+def apTableOk (tbl : List TS38413.Conn) : Bool :=
+  tbl.all fun c => tbl.all fun c' => !(c.loc.isSome && c.loc == c'.loc) || decide (c = c')
+
+theorem apTableOk_consistent (tbl : List TS38413.Conn) (h : apTableOk tbl = true) :
+    TS38413.Consistent tbl := by
+  intro c hc c' hc' hs he
+  simp only [apTableOk, List.all_eq_true] at h
+  have := h c hc c' hc'
+  rcases hb : c.loc with _ | n
+  · simp [hb] at hs
+  · simp only [hb, Option.isSome_some, Bool.true_and, ← he, beq_self_eq_true, Bool.not_true,
+      Bool.false_or, decide_eq_true_eq] at this
+    exact this
+
 /-- An access point fulfils the requirements on its own, whatever the other access
-points. Any number of NG-C and NG-U interfaces is allowed. -/
+points: TS 38.411 (layer 1), TS 38.412 (each NG-C interface), TS 38.414 (each NG-U
+interface) and TS 38.413 (consistent AP ID tables of each NG-C interface instance). Any
+number of NG-C and NG-U interfaces is allowed. -/
 @[req "REQ-38410-4.1-002" "REQ-38410-4.1-003" "REQ-38410-4.1-004"]
-def AccessPoint.conforms (a : AccessPoint) : Bool := a.ngc.all ngcOk && a.ngu.all nguOk
+def AccessPoint.conforms (a : AccessPoint) : Bool :=
+  l1Ok a.l1 && a.ngc.all ngcOk && a.ngu.all nguOk && a.ngap.all apTableOk
+
+/-- The conjunction over all the specifications covered by an access point. -/
+@[req "REQ-38410-4.1-002"]
+theorem AccessPoint.conforms_iff (a : AccessPoint) :
+    a.conforms = true ↔ l1Ok a.l1 = true ∧ (∀ c ∈ a.ngc, ngcOk c = true) ∧
+      (∀ c ∈ a.ngu, nguOk c = true) ∧ (∀ t ∈ a.ngap, apTableOk t = true) := by
+  simp [AccessPoint.conforms, and_assoc]
 
 /-- An NG-RAN node: any number of NG access points. -/
 @[req "REQ-38410-4.1-001"]
@@ -71,7 +109,7 @@ conforming: multiple logical interfaces are not a violation. -/
 @[req "REQ-38410-4.1-003" "REQ-38410-4.1-004"]
 theorem conforms_more_interfaces (a : AccessPoint) (c : TS38412.Config) (u : TS38414.Config)
     (ha : a.conforms = true) (hc : ngcOk c = true) (hu : nguOk u = true) :
-    ({ ngc := c :: a.ngc, ngu := u :: a.ngu } : AccessPoint).conforms = true := by
+    ({ a with ngc := c :: a.ngc, ngu := u :: a.ngu } : AccessPoint).conforms = true := by
   simp only [AccessPoint.conforms, Bool.and_eq_true, List.all_cons] at ha ⊢
   simp [hc, hu, ha]
 
@@ -159,6 +197,10 @@ private def okNgc : TS38412.Config :=
 #guard nguOk {}
 #guard (NgNode.mk [{ ngc := [okNgc, okNgc], ngu := [{}, {}, {}] }, { ngc := [okNgc] }]).conforms
 #guard !(NgNode.mk [{ ngc := [okNgc] }, { ngu := [{ caps := { gtpu := false } }] }]).conforms
+-- layer 1 (TS 38.411) and NGAP (TS 38.413) are part of the conjunction
+#guard !(NgNode.mk [{ l1 := { oam := [] } }]).conforms
+#guard !(NgNode.mk [{ ngap := [[⟨some 1, some 5⟩, ⟨some 1, some 6⟩]] }]).conforms
+#guard (NgNode.mk [{ ngap := [[⟨some 1, some 5⟩, ⟨some 2, some 6⟩]] }]).conforms
 
 private def pol : SelectPolicy Nat String where
   byTemp t := if t < 10 then some t else none

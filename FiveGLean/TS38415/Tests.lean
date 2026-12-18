@@ -142,6 +142,13 @@ def setEx : SetInfo := ⟨true, true, 10, 0x2AB, 3, 4, some 0x000102⟩
 #guard SetInfo.decodeFrame (ub [0x10, 0, 0, 0, 0, 0]) =
   .error (.invalid "PDU type is not 0 (DL PDU SET INFORMATION)")
 
+-- The sender assigns the PSN: 0 for the first PDU of each set, +1 for the following ones.
+private def req (e : Bool) : PduReq := ⟨false, e, 1, 1, none⟩
+#guard ((setSender.run {} [req false, req false, req true, req true, req false]).2.map
+  (fun f => (f.pssn, f.psn))) == [(0, 0), (0, 1), (0, 2), (1, 0), (2, 0)]
+-- a set longer than the PSN range cannot be sent
+#guard ((setSender.run {} ((List.replicate 257 (req false)))).2.length) == 256
+
 /-! ## Procedures -/
 
 def ranCfg : RanCfg := ⟨fun q => q == 9, fun q => q == 5, fun q => q == 33⟩
