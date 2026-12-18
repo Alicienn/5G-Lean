@@ -49,7 +49,18 @@ structure BfrConfig where
   beamFailureDetectionTimer : Nat := 10
   /-- The MAC entity is that of an NCR-MT. -/
   ncrMt : Bool := false
+  /-- The beam failure recovery procedure is configured by RRC for the Serving Cell
+  or the BFD-RS set; without it no beam failure instance is counted (clause 5.17). -/
+  configured : Bool := true
+  /-- The same for the second BFD-RS set, when `twoSets`; `configured` then is the
+  first set's. -/
+  configured1 : Bool := true
   deriving Repr, Inhabited
+
+/-- Whether the beam failure recovery procedure is configured for BFD-RS set `i`
+(the only set unless `twoSets`). -/
+def BfrConfig.setConfigured (cfg : BfrConfig) (i : Fin 2) : Bool :=
+  if cfg.twoSets && i = 1 then cfg.configured1 else cfg.configured
 
 /-- One `beamFailureDetectionTimer` per BFD-RS set. -/
 inductive BfrTimer where
@@ -177,10 +188,30 @@ def bfrHandle (cfg : BfrConfig) (_ctx : TCtx BfrTimer) (s : BfrState) :
     if ongoing then (s, [], [.stopRandomAccess, .initiateRandomAccess false]) else (s, [], [])
   | .expiry (.beamFailureDetectionTimer i) => (s.set i { s.get i with counter := 0 }, [], [])
 
+/-- The handler of the entity: the MAC entity may be configured by RRC per Serving Cell or
+per BFD-RS set with a beam failure recovery procedure. Events about a set for which it is
+not configured (beam failure instances, reconfiguration, grants, timer expiry) are ignored;
+the events that end or clean up a procedure (RA success, SCG or SCell deactivation,
+reconfiguration of `beamFailureRecoveryConfig`) are handled whatever the configuration. -/
+@[req "REQ-38321-5.17-001"]
+def bfrHandleIfConfigured (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) :
+    TEvent BfrInput BfrTimer → BfrStep
+  | .input (.beamFailureInstance i) =>
+    if cfg.setConfigured i then bfrHandle cfg ctx s (.input (.beamFailureInstance i))
+    else (s, [], [])
+  | .input (.reconfigured i b) =>
+    if cfg.setConfigured i then bfrHandle cfg ctx s (.input (.reconfigured i b)) else (s, [], [])
+  | .input (.ceGrantNewTx i) =>
+    if cfg.setConfigured i then bfrHandle cfg ctx s (.input (.ceGrantNewTx i)) else (s, [], [])
+  | .expiry (.beamFailureDetectionTimer i) =>
+    if cfg.setConfigured i then bfrHandle cfg ctx s (.expiry (.beamFailureDetectionTimer i))
+    else (s, [], [])
+  | e => bfrHandle cfg ctx s e
+
 /-- The beam failure entity as a timed machine. -/
 def bfrMachine (cfg : BfrConfig) : TimedMachine BfrState BfrInput BfrOutput BfrTimer where
   init := {}
-  handle := bfrHandle cfg
+  handle := bfrHandleIfConfigured cfg
 
 /-- A beam failure instance below `beamFailureInstanceMaxCount` only counts and
 (re)starts the timer. -/

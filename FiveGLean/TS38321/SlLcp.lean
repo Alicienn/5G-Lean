@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.SlCommon
 import FiveGLean.TS38321.Lcp
+import Mathlib.Data.List.SplitBy
 
 /-!
 # TS 38.321 clauses 5.22.1.4.0 to 5.22.1.4.2: sidelink logical channel prioritization
@@ -293,21 +294,132 @@ def SlGrantCtx.toLcp (g : SlGrantCtx) : LcpGrant :=
 def SlLchState.toSlot (c : SlLchState) : Slot :=
   { cfg := c.cfg.toLcp, avail := c.avail, bj := c.sbj }
 
+/-- Serving logical channels of equal priority "equally": the bytes of `rem` are given round by round
+in equal parts to the channels whose demand is not yet met (water filling); `fuel` bounds the
+rounds. -/
+def slFairShareGo : Nat → Nat → List Nat → List Nat → List Nat
+  | 0, _, _, served => served
+  | fuel + 1, rem, demand, served =>
+    let open_ := (demand.zip served).filter (fun (d, s) => s < d) |>.length
+    if open_ = 0 ∨ rem = 0 then served else
+      let q := rem / open_
+      if q = 0 then
+        -- fewer bytes than channels: one byte each to the first `rem` unsatisfied channels
+        let rec give : Nat → List (Nat × Nat) → List Nat
+          | _, [] => []
+          | k, (d, s) :: t => if s < d ∧ 0 < k then (s + 1) :: give (k - 1) t else s :: give k t
+        give rem (demand.zip served)
+      else
+        let served' := (demand.zip served).map fun (d, s) => if s < d then min d (s + q) else s
+        let used := (served'.zip served).foldl (fun a (x, y) => a + (x - y)) 0
+        slFairShareGo fuel (rem - used) demand served'
+
+/-- Equal share of `rem` bytes among channels of equal priority with the given demands. -/
+def slFairShare (rem : Nat) (demand : List Nat) : List Nat :=
+  slFairShareGo (demand.length + 1) rem demand (demand.map fun _ => 0)
+
+/-- How the UE serves logical channels of equal priority: "equally" (the default) or in list order
+(the other behaviour that the "should" permits). -/
+@[req "REQ-38321-5.22.1.4.1.3-010"]
+def slServeEqualPriority (equally : Bool) (rem : Nat) (demand : List Nat) : List Nat :=
+  if equally then slFairShare rem demand
+  else (demand.foldl (fun (a : Nat × List Nat) d => (a.1 - min a.1 d, a.2 ++ [min a.1 d])) (rem, [])).2
+
+/-- Segmentation policy of the UE for the RLC SDU (or partially transmitted SDU or retransmitted
+RLC PDU) of size `sdu` and remaining resources `room`: the UE does not segment when the whole
+SDU fits (the default, "should not"); `segmentAnyway` models the UE that segments nevertheless. If
+the SDU does not fit, the segment is maximised to fill the room. -/
+@[req "REQ-38321-5.22.1.4.1.3-012"]
+def slSegmentSize (segmentAnyway : Option Nat) (sdu room : Nat) : Nat :=
+  if sdu ≤ room then (match segmentAnyway with | some k => min k sdu | none => sdu) else room
+
+/-- The choices the UE makes during the SL scheduling: whether channels of equal priority are
+served equally (the "should"; otherwise in list order) and whether it segments an SDU that fits
+(`some k`: it serves `k` bytes of it; the "should not" default is `none`). -/
+structure SlSchedPolicy where
+  equalPriority : Bool := true
+  segmentAnyway : Option Nat := none
+  /-- Size in bytes of the next RLC SDU (or partially transmitted SDU or retransmitted RLC PDU) of
+  each channel, in the order of the channels; a missing or 0 entry means that it is unknown, then
+  no segmentation rule applies. -/
+  nextSdu : List Nat := []
+  deriving Repr, DecidableEq
+
+/-- A slot with the size of the next SDU of its channel. -/
+abbrev SdSlot := Slot × Nat
+
+/-- Serve one channel with a quota `q` of bytes (its share of the equal priority group): the bytes
+are those of `serve` limited by the quota, except that when the quota would cut the next SDU, the
+segmentation rule of the policy decides (`slSegmentSize`: the whole SDU when it fits, otherwise
+the segment fills the room). `Bj` is decremented by the bytes served in the first round (it may
+become negative, NOTE 1). -/
+def serveQ (hdr : Nat) (r : Round) (pol : SlSchedPolicy) (rem q : Nat) (p : SdSlot) : Nat × SdSlot :=
+  let s := p.1
+  let want := min (s.cap r) q
+  let t0 := if want < p.2 then slSegmentSize pol.segmentAnyway p.2 (s.room hdr rem) else want
+  let a := serve hdr .second rem { s with avail := min t0 s.avail }
+  let got := a.2.served - s.served
+  (a.1, ({ a.2 with avail := s.avail - got, bj := if r = .first then s.bj - (got : Int) else s.bj }, p.2))
+
+/-- One pass over the channels of one equal priority group with the given quotas (a missing quota
+is 0). -/
+def passQ (hdr : Nat) (r : Round) (pol : SlSchedPolicy) : Nat → List SdSlot → List Nat → Nat × List SdSlot
+  | rem, [], _ => (rem, [])
+  | rem, p :: t, qs =>
+    let a := serveQ hdr r pol rem (qs.headD 0) p
+    let b := passQ hdr r pol a.1 t qs.tail
+    (b.1, a.2 :: b.2)
+
+/-- The quotas of an equal priority group: with the equal-priority policy the room left is shared
+equally among the channels with data (`slServeEqualPriority`, after the subheaders of the channels
+not yet served), otherwise each channel may take all it can, in list order. -/
+def groupQuotas (hdr : Nat) (r : Round) (pol : SlSchedPolicy) (rem : Nat) (g : List SdSlot) : List Nat :=
+  let dem := g.map fun p => p.1.cap r
+  let k := ((g.zip dem).filter fun (p, d) => p.1.served = 0 && 0 < d).length
+  slServeEqualPriority pol.equalPriority (if pol.equalPriority then rem - hdr * k else rem) dem
+
+/-- One pass over the channels grouped by equal priority. -/
+def passG (hdr : Nat) (r : Round) (pol : SlSchedPolicy) : Nat → List (List SdSlot) → Nat × List SdSlot
+  | rem, [] => (rem, [])
+  | rem, g :: gs =>
+    let a := passQ hdr r pol rem g (groupQuotas hdr r pol rem g)
+    let b := passG hdr r pol a.1 gs
+    (b.1, a.2 ++ b.2)
+
+/-- Decreasing priority order, ties in list order, with the equal priority runs as groups. -/
+def sortGroups (l : List SdSlot) : List (List SdSlot) :=
+  (l.mergeSort (fun a b => decide (a.1.applied ≤ b.1.applied))).splitBy
+    (fun a b => a.1.applied == b.1.applied)
+
+/-- The LCP of the shared allocator with the equal priority and segmentation policy of 5.22.1.4.1.3
+(the two rounds of `lcp`). -/
+def lcpPol (hdr rem : Nat) (g : LcpGrant) (pol : SlSchedPolicy) (l : List SdSlot) : Nat × List SdSlot :=
+  let r1 := passG hdr .first pol rem (sortGroups (l.map fun p => (select g p.1, p.2)))
+  passG hdr .second pol r1.1 (sortGroups r1.2)
+
+/-- The channels as slots with the size of their next SDU. -/
+def slSdSlots (pol : SlSchedPolicy) (chs : List SlLchState) : List SdSlot :=
+  chs.zipIdx.map fun (c, i) => (c.toSlot, pol.nextSdu.getD i 0)
+
+theorem slSdSlots_mem (pol : SlSchedPolicy) (chs : List SlLchState) (p : SdSlot)
+    (h : p ∈ slSdSlots pol chs) : ∃ c ∈ chs, p.1 = c.toSlot := by
+  unfold slSdSlots at h
+  obtain ⟨⟨c, i⟩, hc, rfl⟩ := List.mem_map.mp h
+  exact ⟨c, List.mem_of_getElem? (List.mem_zipIdx_iff_getElem?.mp hc), rfl⟩
+
 /-- Resource allocation of a new SL-SCH transmission: the channels selected for the
 SCI with `SBj > 0` are served in decreasing priority order (all data of a channel
 with infinite `sPBR` first), `SBj` is decremented by the bytes served, then the
-remaining resources are served in strict decreasing priority order whatever `SBj`.
+remaining resources are served in strict decreasing priority order whatever `SBj`,
+channels of equal priority equally (`pol.equalPriority`, `slServeEqualPriority`), an SDU that
+fits not being segmented and a segment filling the grant (`slSegmentSize`).
 `hdr` is the subheader size, `rem` the bytes of the grant for SDUs and subheaders. -/
 @[req "REQ-38321-5.22.1.4.1.3-006" "REQ-38321-5.22.1.4.1.3-007" "REQ-38321-5.22.1.4.1.3-008"
   "REQ-38321-5.22.1.4.1.3-009" "REQ-38321-5.22.1.4.1.3-013"]
-def slAllocate (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState) : Nat × List Slot :=
-  lcp hdr rem g.toLcp (chs.map SlLchState.toSlot)
-
-/-- The bytes allocated, subheaders included, never exceed the grant. -/
-@[req "REQ-38321-5.22.1.4.1.3-006" "REQ-38321-5.22.1.4.1.3-014"]
-theorem slAllocate_cost_le (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState) :
-    totalCost hdr (slAllocate hdr rem g chs).2 ≤ rem :=
-  lcp_cost_le hdr rem g.toLcp _ (by intro s hs; obtain ⟨c, _, rfl⟩ := List.mem_map.mp hs; rfl)
+def slAllocate (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState)
+    (pol : SlSchedPolicy := {}) : Nat × List Slot :=
+  let r := lcpPol hdr rem g.toLcp pol (slSdSlots pol chs)
+  (r.1, r.2.map (·.1))
 
 theorem serve_cfg (hdr : Nat) (r : Round) (rem : Nat) (s : Slot) :
     (serve hdr r rem s).2.cfg = s.cfg := by
@@ -323,21 +435,148 @@ theorem pass_cfg_mem (hdr : Nat) (r : Round) :
     · obtain ⟨s0, hs0, e⟩ := pass_cfg_mem hdr r t _ s h
       exact ⟨s0, List.mem_cons_of_mem _ hs0, e⟩
 
+/-! ### Properties of the allocation -/
+
+/-- Bytes charged to the grant by a list of slots with SDU sizes. -/
+def costS (hdr : Nat) (l : List SdSlot) : Nat := (l.map fun p => p.1.cost hdr).sum
+
+def costG (hdr : Nat) (gs : List (List SdSlot)) : Nat := (gs.map (costS hdr)).sum
+
+theorem costG_eq (hdr : Nat) : ∀ gs : List (List SdSlot), costG hdr gs = costS hdr gs.flatten
+  | [] => rfl
+  | g :: gs => by
+    have := costG_eq hdr gs
+    simp only [costG, costS, List.map_cons, List.sum_cons, List.flatten_cons, List.map_append,
+      List.sum_append] at *
+    omega
+
+theorem serveQ_cost (hdr : Nat) (r : Round) (pol : SlSchedPolicy) (rem q : Nat) (p : SdSlot) :
+    (serveQ hdr r pol rem q p).1 + (serveQ hdr r pol rem q p).2.1.cost hdr = rem + p.1.cost hdr ∧
+    (serveQ hdr r pol rem q p).1 ≤ rem := by
+  unfold serveQ
+  dsimp only
+  generalize hs : ({ p.1 with avail := min (if min (p.1.cap r) q < p.2 then
+      slSegmentSize pol.segmentAnyway p.2 (p.1.room hdr rem) else min (p.1.cap r) q) p.1.avail } : Slot) = s'
+  have h := serve_cost hdr .second rem s'
+  have e : s'.cost hdr = p.1.cost hdr := by rw [← hs]; rfl
+  rw [e] at h
+  simpa [Slot.cost] using h
+
+theorem passQ_cost (hdr : Nat) (r : Round) (pol : SlSchedPolicy) :
+    ∀ (l : List SdSlot) (rem : Nat) (qs : List Nat),
+      (passQ hdr r pol rem l qs).1 + costS hdr (passQ hdr r pol rem l qs).2 = rem + costS hdr l ∧
+      (passQ hdr r pol rem l qs).1 ≤ rem
+  | [], rem, qs => by simp [passQ, costS]
+  | p :: t, rem, qs => by
+    have h1 := serveQ_cost hdr r pol rem (qs.headD 0) p
+    have h2 := passQ_cost hdr r pol t (serveQ hdr r pol rem (qs.headD 0) p).1 qs.tail
+    simp only [passQ, costS, List.map_cons, List.sum_cons] at h2 h1 ⊢
+    constructor <;> omega
+
+theorem passG_cost (hdr : Nat) (r : Round) (pol : SlSchedPolicy) :
+    ∀ (gs : List (List SdSlot)) (rem : Nat),
+      (passG hdr r pol rem gs).1 + costS hdr (passG hdr r pol rem gs).2 = rem + costG hdr gs ∧
+      (passG hdr r pol rem gs).1 ≤ rem
+  | [], rem => by simp [passG, costS, costG]
+  | g :: gs, rem => by
+    have h1 := passQ_cost hdr r pol g rem (groupQuotas hdr r pol rem g)
+    have h2 := passG_cost hdr r pol gs (passQ hdr r pol rem g (groupQuotas hdr r pol rem g)).1
+    simp only [passG, costG, costS, List.map_cons, List.sum_cons, List.map_append, List.sum_append] at h2 h1 ⊢
+    constructor <;> omega
+
+theorem sortGroups_flatten (l : List SdSlot) :
+    (sortGroups l).flatten = l.mergeSort (fun a b => decide (a.1.applied ≤ b.1.applied)) := by
+  unfold sortGroups
+  exact List.flatten_splitBy _ _
+
+theorem costS_perm (hdr : Nat) {l l' : List SdSlot} (h : l.Perm l') : costS hdr l = costS hdr l' :=
+  List.Perm.sum_nat (h.map _)
+
+theorem costG_sortGroups (hdr : Nat) (l : List SdSlot) : costG hdr (sortGroups l) = costS hdr l := by
+  rw [costG_eq, sortGroups_flatten]
+  exact costS_perm hdr (List.mergeSort_perm _ _)
+
+theorem costS_select (hdr : Nat) (g : LcpGrant) (l : List SdSlot) (h0 : ∀ p ∈ l, p.1.served = 0) :
+    costS hdr (l.map fun p => (select g p.1, p.2)) = 0 := by
+  unfold costS
+  induction l with
+  | nil => rfl
+  | cons p t ih =>
+    have hs := h0 p (List.mem_cons_self ..)
+    have hs' : (select g p.1).served = 0 := by unfold select; split <;> simp [hs]
+    simp only [List.map_cons, List.sum_cons, Slot.cost, hs', if_true, Nat.zero_add]
+    exact ih (fun x hx => h0 x (List.mem_cons_of_mem _ hx))
+
+theorem lcpPol_cost_le (hdr rem : Nat) (g : LcpGrant) (pol : SlSchedPolicy) (l : List SdSlot)
+    (h0 : ∀ p ∈ l, p.1.served = 0) :
+    costS hdr (lcpPol hdr rem g pol l).2 ≤ rem := by
+  unfold lcpPol
+  dsimp only
+  have h1 := passG_cost hdr .first pol (sortGroups (l.map fun p => (select g p.1, p.2))) rem
+  generalize passG hdr .first pol rem (sortGroups (l.map fun p => (select g p.1, p.2))) = r1 at *
+  have h2 := passG_cost hdr .second pol (sortGroups r1.2) r1.1
+  rw [costG_sortGroups, costS_select hdr g l h0] at h1
+  rw [costG_sortGroups] at h2
+  omega
+
+/-- The bytes allocated, subheaders included, never exceed the grant. -/
+@[req "REQ-38321-5.22.1.4.1.3-006" "REQ-38321-5.22.1.4.1.3-014"]
+theorem slAllocate_cost_le (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState)
+    (pol : SlSchedPolicy := {}) :
+    totalCost hdr (slAllocate hdr rem g chs pol).2 ≤ rem := by
+  have := lcpPol_cost_le hdr rem g.toLcp pol (slSdSlots pol chs)
+    (by intro p hp; obtain ⟨c, _, e⟩ := slSdSlots_mem pol chs p hp; rw [e]; rfl)
+  simpa [slAllocate, costS, totalCost, Function.comp_def] using this
+
+theorem serveQ_cfg (hdr : Nat) (r : Round) (pol : SlSchedPolicy) (rem q : Nat) (p : SdSlot) :
+    (serveQ hdr r pol rem q p).2.1.cfg = p.1.cfg := by
+  unfold serveQ
+  dsimp only
+  exact serve_cfg hdr .second rem _
+
+theorem passQ_cfg_mem (hdr : Nat) (r : Round) (pol : SlSchedPolicy) :
+    ∀ (l : List SdSlot) (rem : Nat) (qs : List Nat) (x : SdSlot),
+      x ∈ (passQ hdr r pol rem l qs).2 → ∃ p ∈ l, x.1.cfg = p.1.cfg
+  | [], rem, qs, x, h => by simp [passQ] at h
+  | p :: t, rem, qs, x, h => by
+    simp only [passQ, List.mem_cons] at h
+    rcases h with rfl | h
+    · exact ⟨p, List.mem_cons_self .., serveQ_cfg hdr r pol rem _ p⟩
+    · obtain ⟨p0, hp0, e⟩ := passQ_cfg_mem hdr r pol t _ qs.tail x h
+      exact ⟨p0, List.mem_cons_of_mem _ hp0, e⟩
+
+theorem passG_cfg_mem (hdr : Nat) (r : Round) (pol : SlSchedPolicy) :
+    ∀ (gs : List (List SdSlot)) (rem : Nat) (x : SdSlot),
+      x ∈ (passG hdr r pol rem gs).2 → ∃ p ∈ gs.flatten, x.1.cfg = p.1.cfg
+  | [], rem, x, h => by simp [passG] at h
+  | g :: gs, rem, x, h => by
+    simp only [passG, List.mem_append] at h
+    rcases h with h | h
+    · obtain ⟨p0, hp0, e⟩ := passQ_cfg_mem hdr r pol g rem _ x h
+      exact ⟨p0, by simp [hp0], e⟩
+    · obtain ⟨p0, hp0, e⟩ := passG_cfg_mem hdr r pol gs _ x h
+      exact ⟨p0, by simp [hp0], e⟩
+
 /-- Only the channels passed to the allocation (those of the selected
 destination) are served: every output slot has the configuration of an input. -/
 @[req "REQ-38321-5.22.1.4.0-001"]
 theorem slAllocate_cfg_mem (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState) (s : Slot)
-    (h : s ∈ (slAllocate hdr rem g chs).2) : ∃ c ∈ chs, s.cfg = c.cfg.toLcp := by
-  unfold slAllocate lcp at h
-  obtain ⟨s1, hs1, e1⟩ := pass_cfg_mem hdr .second _ _ s h
-  have hp := (sortSlots_perm _).mem_iff.mp hs1
-  obtain ⟨s2, hs2, e2⟩ := pass_cfg_mem hdr .first _ _ s1 hp
-  have hq := (sortSlots_perm _).mem_iff.mp hs2
-  obtain ⟨s3, hs3, rfl⟩ := List.mem_map.mp hq
-  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hs3
+    (pol : SlSchedPolicy := {})
+    (h : s ∈ (slAllocate hdr rem g chs pol).2) : ∃ c ∈ chs, s.cfg = c.cfg.toLcp := by
+  unfold slAllocate lcpPol at h
+  dsimp only at h
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
+  obtain ⟨p1, hp1, e1⟩ := passG_cfg_mem hdr .second pol _ _ x hx
+  rw [sortGroups_flatten] at hp1
+  have hp := (List.mergeSort_perm _ _).mem_iff.mp hp1
+  obtain ⟨p2, hp2, e2⟩ := passG_cfg_mem hdr .first pol _ _ p1 hp
+  rw [sortGroups_flatten] at hp2
+  have hq := (List.mergeSort_perm _ _).mem_iff.mp hp2
+  obtain ⟨p3, hp3, rfl⟩ := List.mem_map.mp hq
+  obtain ⟨c, hc, e3⟩ := slSdSlots_mem pol chs p3 hp3
   refine ⟨c, hc, ?_⟩
   rw [e1, e2]
-  unfold select; split <;> rfl
+  unfold select; split <;> rw [e3] <;> rfl
 
 /-- Pending SL-PRS on a Shared SL-PRS resource pool grant: the TBS is derived
 assuming the SL-PRS is transmitted (`tbsWithPrs`); the SL-PRS is transmitted if all

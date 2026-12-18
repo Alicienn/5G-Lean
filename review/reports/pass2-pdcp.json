@@ -1,0 +1,417 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38323/{Udc,UdcEntity,HeaderComp,Daps,Dsr,Structure,Tx}.lean; FiveGLean/Core/Conformance.lean; FiveGLean/TS37324/Mbs.lean; FiveGLean/TS38340/Structure.lean",
+ "raw_files": [
+  "raw/38/38323/",
+  "raw/37/37324/4.2.1.md",
+  "raw/37/37324/4.2.2.md",
+  "raw/38/38340/4.2.1.md",
+  "raw/38/38340/4.2.2.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38323-4.2.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-4.2.2-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-4.2.2-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.2-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.1.5-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.7.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.7.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.8-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.8-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.9-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.12.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.12.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.14.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.14.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-5.15-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-5.15-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38323-6.3.14-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-A.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38323-B.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-37324-4.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-37324-4.2.2-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-4.2.1-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38340-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38340-4.2.2-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F1"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-4.2.1-001",
+    "REQ-38323-4.2.2-002",
+    "REQ-38323-4.2.2-003",
+    "REQ-37324-4.2.1-001",
+    "REQ-37324-4.2.2-002",
+    "REQ-38340-4.2.1-001",
+    "REQ-38340-4.2.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/4.2.2.md",
+    "text": "Figure 4.2.2-1 represents the functional view of the PDCP entity for the PDCP sublayer; it should not restrict implementation."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/Core/Conformance.lean",
+    "declaration": "Machine.withAux_obsEq",
+    "excerpt": "theorem withAux_obsEq ... (m.withAux a₀ upd).ObsEq m := Sim.obsEq { abs := Prod.fst, ... }"
+   },
+   "explanation": "The tagged theorems (rx/tx/daps/SDAP/BAP implementation_free) only state that adding an extra state component that is projected away leaves outputs unchanged; this holds for any machine and constrains nothing about the clause's structure or freedom, so the links are vacuous.",
+   "severity_rationale": "Non-normative 'should not' sentences with no testable behaviour; no effect on conformance."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-5.1.2-010",
+    "REQ-38323-5.1.2-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.1.2.md",
+    "text": "perform header compression of the PDCP SDU using ROHC as specified in the clause 5.7.4 and/or using EHC as specified in the clause 5.12.4;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/UdcEntity.lean",
+    "declaration": "udcReprepare",
+    "excerpt": "let pre := ((origs.find? (·.1 == e.count)).map (·.2)).getD e.sdu.data"
+   },
+   "explanation": "At re-establishment the stored SDUs are fed to UDC from the pre-UDC record taken before re-establishment (already header-compressed with the old ROHC/EHC state); header compression is not redone after the ROHC/EHC reset, as the procedure order requires before UDC. Also 'has been compressed before' is approximated by presence of a pre-UDC record.",
+   "severity_rationale": "Affects retransmitted AM DRB data after re-establishment with UDC plus ROHC/EHC only."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.1.5-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.1.5.md",
+    "text": "establish a header compression protocol for the radio bearer and apply the header compression configuration provided by upper layers for the header compression protocol."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Daps.lean",
+    "declaration": "DapsRxInput.configureDaps / dapsRxHandle",
+    "excerpt": "| configureDaps (sec : SecurityConfig)   ...   | .input (.configureDaps sec) => ({ s with target := some sec }, [], [])"
+   },
+   "explanation": "The DAPS configuration event carries only a SecurityConfig; the header compression protocol and its configuration are a constant parameter (hcTarget), never established nor configured by the event (same in Tx: TxInput.configureDaps). The tag on dapsRxHandle/txStep covers only ciphering and integrity (5.1.5-002/003).",
+   "severity_rationale": "A shall on the DAPS reconfiguration state transition is only covered for two of three functions."
+  },
+  {
+   "id": "F4",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.7.3-003",
+    "REQ-38323-5.12.3-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.7.3.md",
+    "text": "One CID value shall always be reserved for uncompressed flows."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/HeaderComp.lean",
+    "declaration": "flowCids",
+    "excerpt": "(List.range (maxCid + 1)).filter (· != reserved)"
+   },
+   "explanation": "reservedCid is a free field; if reservedCid > maxCid (not excluded by HcConfig.valid or the structures) no CID is reserved and all of 0..maxCid are usable for compressed flows, contradicting 'always reserved'. The ambiguity (reserved inside or outside MAX_CID) is acknowledged but not enforced.",
+   "severity_rationale": "Spec text is ambiguous on the reserved value; narrow misconfiguration case."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38323-5.14.1-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.14.1.md",
+    "text": "UDC Data Block should be byte-alignment."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Udc.lean",
+    "declaration": "udcBlockOfFlushed",
+    "excerpt": "if flushed.length ≥ 4 && flushed.drop (flushed.length - 4) == udcFlushTail then flushed.take (flushed.length - 4) else flushed"
+   },
+   "explanation": "Byte alignment is trivially true of a List of octets; udcBlockOfFlushed/udcFlushedOfBlock are not used by udcCompress/udcDecompress (the Deflate parameter's block is used as is), so Z_SYNC_FLUSH tail removal is not part of the modelled UDC path and the link constrains nothing.",
+   "severity_rationale": "A 'should' with an abstract DEFLATE; no wire effect in the model."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38323-5.15-006",
+    "REQ-38323-5.15-007",
+    "REQ-38323-5.15-008",
+    "REQ-38323-5.15-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38323/5.15.md",
+    "text": "if i = 1, for AM DRBs, the PDCP SDUs to be retransmitted according to clause 5.1.2 and clause 5.13;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38323/Dsr.lean",
+    "declaration": "DsrAssoc.slot",
+    "excerpt": "if a.retx e then some 1 else firstFrom (fun i => a.delay e i || (a.reportNonDelay && a.nonDelay e i)) n 1"
+   },
+   "explanation": "Data to be retransmitted is forced into threshold 1 and excluded from the threshold it is associated with as delay-reporting; in the text the retransmission bullets are separate from the delay-reporting bullets (whose k < i exclusion only concerns delay-reporting volume), and 'for AM DRBs' is not checked in slot (retx is a free predicate).",
+   "severity_rationale": "Differs only for retransmitted data that is also associated with a threshold above 1; reading of the text is arguable."
+  }
+ ],
+ "summary": {
+  "requirements_total": 45,
+  "faithful": 28,
+  "divergent": 9,
+  "not_implemented": 8,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 3,
+   "low": 3
+  }
+ }
+}

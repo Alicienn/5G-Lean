@@ -1,0 +1,1681 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38321/{RaResources,RandomAccess,RaProcedure,TimingAdvance,DlSch,Bwp,Scell,MacMisc,Bfr}.lean",
+ "raw_files": [
+  "raw/38/38321/5.1.1.md",
+  "raw/38/38321/5.1.2.md",
+  "raw/38/38321/5.1.3.md",
+  "raw/38/38321/5.1.4.md",
+  "raw/38/38321/5.1.5.md",
+  "raw/38/38321/5.1.6.md",
+  "raw/38/38321/5.12.md",
+  "raw/38/38321/5.13.md",
+  "raw/38/38321/5.15.1.md",
+  "raw/38/38321/5.17.md",
+  "raw/38/38321/5.2.md",
+  "raw/38/38321/5.3.1.md",
+  "raw/38/38321/5.3.3.md",
+  "raw/38/38321/5.9.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38321-5.1.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-026",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-043",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-058",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-059",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-060",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-061",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-062",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-063",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-064",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-065",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-066",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-067",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-068",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-069",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-070",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-071",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-072",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-073",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-074",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-075",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-076",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-077",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-078",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-079",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-080",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-081",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-082",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-083",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-084",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-085",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-086",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-087",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-088",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-089",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-090",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-091",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2",
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-092",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-093",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-094",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-095",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-096",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-097",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-098",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-099",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-100",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-101",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-102",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-103",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-104",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-105",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-106",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-107",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-108",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-109",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-110",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-111",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.1-112",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-019",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-032",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-033",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-034",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-035",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-036",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-037",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-039",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-052",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-053",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-054",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-055",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-056",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-057",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.2-058",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-028",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-029",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-032",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.3-039",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-034",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-035",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-036",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-037",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.4-058",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-023",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-024",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-026",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-029",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-030",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-031",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-032",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-033",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-034",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-035",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-036",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-037",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-038",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-039",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-040",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-041",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-042",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8",
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-043",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8",
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-045",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-046",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-053",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.5-054",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.6-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.1.6-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-040",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-041",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-042",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-043",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-044",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-045",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-046",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-047",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-048",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-049",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-061",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.2-077",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.2-078",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-079",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-080",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-081",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-082",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-089",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-090",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-091",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-092",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.2-093",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.1-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.1-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.3.3-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.9-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.9-036",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-053",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.12-054",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-055",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-056",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-057",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-058",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-059",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-060",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-061",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-062",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-063",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-064",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.12-065",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.13-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.13-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.13-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.13-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-028",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-034",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-039",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-060",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-061",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-062",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-063",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-064",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.15.1-065",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-5.17-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.1-075",
+    "REQ-38321-5.1.1-076",
+    "REQ-38321-5.1.1-077",
+    "REQ-38321-5.1.1-078",
+    "REQ-38321-5.1.1-079",
+    "REQ-38321-5.1.1-080",
+    "REQ-38321-5.1.1-081",
+    "REQ-38321-5.1.1-082",
+    "REQ-38321-5.1.1-083",
+    "REQ-38321-5.1.1-084",
+    "REQ-38321-5.1.1-085",
+    "REQ-38321-5.1.1-086",
+    "REQ-38321-5.1.1-087",
+    "REQ-38321-5.1.1-088",
+    "REQ-38321-5.1.1-089",
+    "REQ-38321-5.1.1-090"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.1.md",
+    "text": "else if the BWP selected for Random Access procedure is configured only with the set(s) of Random Access resources with *msg1-Repetitions* set to *true* for the selected RO type:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaResources.lean",
+    "declaration": "FiveGLean.TS38321.msg1RepDecision",
+    "excerpt": "else if !f.cfraProvided && !f.ltmCeCfra && f.msg1Only then msg1RepOnly f ro"
+   },
+   "explanation": "The only-Msg1-repetition branch carries no contention-free precondition in the text, but the Lean guard requires that no contention-free resources were provided. With contention-free resources and no repetition number indicated, the text makes Msg1 repetition applicable (threshold rules), while the model returns not applicable.",
+   "severity_rationale": "Changes whether Msg1 repetition and which set is used for contention-free procedures on a repetition-only BWP, an uncommon case."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.2-032",
+    "REQ-38321-5.1.2-033",
+    "REQ-38321-5.1.2-034",
+    "REQ-38321-5.1.2-035",
+    "REQ-38321-5.1.2-036",
+    "REQ-38321-5.1.2-037",
+    "REQ-38321-5.1.2-052",
+    "REQ-38321-5.1.1-091",
+    "REQ-38321-5.1.1-092",
+    "REQ-38321-5.1.1-093"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.2.md",
+    "text": "determine the next available PRACH occasion from the PRACH occasions corresponding to the selected SSB in the association period given by *ra-AssociationPeriodIndex* in the *si-RequestPeriod* permitted by the restrictions given by the *ra-ssb-OccasionMaskIndex* if configured"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaResources.lean",
+    "declaration": "FiveGLean.TS38321.nextOccasion",
+    "excerpt": "def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)"
+   },
+   "explanation": "PRACH occasion determination (nextOccasion, nextOccasionSet) and the rach-ConfigAdapt applicability test (adaptOccasionsApplicable) are standalone functions that no part of the procedure calls: startSelection takes the occasion from RaSelFacts.occasion and the Lean model never checks it is the next available permitted one, nor consults rach-ConfigAdapt applicability. The links constrain nothing of the procedure behaviour.",
+   "severity_rationale": "A conforming model execution may transmit on any occasion, but the occasion is a physical-layer oracle input and the functions themselves are correct."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.2-053",
+    "REQ-38321-5.1.2-054",
+    "REQ-38321-5.1.2-055",
+    "REQ-38321-5.1.2-056",
+    "REQ-38321-5.1.2-057",
+    "REQ-38321-5.1.2-058",
+    "REQ-38321-5.1.1-005",
+    "REQ-38321-5.1.1-006"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.2.md",
+    "text": "deliver the UL grant and the associated HARQ information to the HARQ entity."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaResources.lean",
+    "declaration": "FiveGLean.TS38321.msgAGrant",
+    "excerpt": "def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)"
+   },
+   "explanation": "The MSGA payload UL grant derivation (msgAGrant, cfraPuschOccasion, cbPuschOccasion, puschResourceOfGroup) is not invoked by startSelection or any handler, and RaOutput has no output delivering the UL grant and HARQ information to the HARQ entity (txMsgA carries none). The group A/B PUSCH resource requirement is only a projection of a fact field.",
+   "severity_rationale": "The 2-step payload grant never reaches the procedure output, so the model does not constrain it."
+  },
+  {
+   "id": "F4",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.4-005",
+    "REQ-38321-5.1.4-006",
+    "REQ-38321-5.1.4-007",
+    "REQ-38321-5.1.4-008",
+    "REQ-38321-5.1.4-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.4.md",
+    "text": "else if the Random Access Preamble is transmitted with repetitions:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaProcedure.lean",
+    "declaration": "FiveGLean.TS38321.raHandle",
+    "excerpt": "else if s.trig == .sib1Request then cfg.raResponseWindowSib1 else cfg.raResponseWindow"
+   },
+   "explanation": "The handler picks the RACH-ConfigSIB1 window for every SIB1 request, but the text uses RACH-ConfigCommon when the preamble is sent on a non-terrestrial network or with repetitions, and RACH-ConfigSIB1 only in the remaining terrestrial, non-repetition case (raResponseWindowPlan encodes this but is not used by the handler).",
+   "severity_rationale": "Wrong window length for a SIB1 request in NTN or repetition cases."
+  },
+  {
+   "id": "F5",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.4-001",
+    "REQ-38321-5.1.4-002",
+    "REQ-38321-5.1.4-003",
+    "REQ-38321-5.1.4-004",
+    "REQ-38321-5.1.4-010",
+    "REQ-38321-5.1.4-034",
+    "REQ-38321-5.1.4-035",
+    "REQ-38321-5.1.4-036",
+    "REQ-38321-5.1.4-037",
+    "REQ-38321-5.1.5-006"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.4.md",
+    "text": "monitor the PDCCH of the SpCell for Random Access Response(s) identified by the RA-RNTI while the *ra-ResponseWindow* is running."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaResources.lean",
+    "declaration": "FiveGLean.TS38321.raResponseWindowPlan",
+    "excerpt": "regardlessOfGap : Bool := true"
+   },
+   "explanation": "Window start anchors, the RNTIs to monitor, and the regardless-of-measurement-gap rule exist only as fields of WindowPlan/CrTimerPlan values that raHandle never builds or reads (regardlessOfGap and monitorRegardlessOfGap are never read). The handler starts the timers at the tick of the input and does not constrain monitoring.",
+   "severity_rationale": "Monitoring and anchoring are not enforced by the machine; the plan functions themselves match the text."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.1-043"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.1.md",
+    "text": "if *beamFailureRecoveryConfig* is configured for the active UL BWP of the selected carrier:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaProcedure.lean",
+    "declaration": "FiveGLean.TS38321.initiateRa",
+    "excerpt": "if trig == .spCellBfr && (initVars cfg trig init).raType == .fourStep then match cfg.beamFailureRecoveryTimer with"
+   },
+   "explanation": "The beamFailureRecoveryTimer start is not guarded by beamFailureRecoveryConfig being configured for the active UL BWP (cfg.bfrParams.isSome), unlike fallbackTo4Step which checks it.",
+   "severity_rationale": "Only differs if a timer value exists without the BWP configuration."
+  },
+  {
+   "id": "F7",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.1.1-091"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.1.md",
+    "text": "if the Random Access procedure was initiated by SI request, SIB1 request, reconfiguration with sync, beam failure recovery, LTM Cell Switch, a PDCCH order for an LTM candidate cell, or a PDCCH order with the *PRACH association indicator* field in DCI set to 1:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaResources.lean",
+    "declaration": "FiveGLean.TS38321.adaptOccasionsApplicable",
+    "excerpt": "| .siRequest | .sib1Request | .reconfWithSync | .spCellBfr | .bfrBothSets | .ltmCellSwitch"
+   },
+   "explanation": "The exclusion list omits the .dapsHandover trigger, which is a reconfiguration with sync (see RaTrigger.dapsHandover), so rach-ConfigAdapt occasions are treated as applicable for it.",
+   "severity_rationale": "Narrow: DAPS handover only."
+  },
+  {
+   "id": "F8",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.1.5-030",
+    "REQ-38321-5.1.5-031",
+    "REQ-38321-5.1.5-036",
+    "REQ-38321-5.1.5-037",
+    "REQ-38321-5.1.5-042",
+    "REQ-38321-5.1.5-043"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.5.md",
+    "text": "if *preambleTransMaxRO-Type* is applied, and contention-free Random Access Resources have not been provided for this Random Access procedure, and *PREAMBLE_TRANSMISSION_COUNTER* = *preambleTransMaxRO-Type* + 1:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaProcedure.lean",
+    "declaration": "FiveGLean.TS38321.switchSets",
+    "excerpt": "let cfraOrSi := match s.sel with | some sel => !sel.kind.isContentionBased | none => false"
+   },
+   "explanation": "The condition is derived from the kind of the last selected preamble, not from whether contention-free resources were provided; a procedure with provided resources that fell back to a contention-based preamble (no SSB above threshold) can switch RO type or repetition number although the text forbids it.",
+   "severity_rationale": "Rare fallback case."
+  },
+  {
+   "id": "F9",
+   "category": "wrong order",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.1.5-042",
+    "REQ-38321-5.1.5-043"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.5.md",
+    "text": "if set of Random Access resources configured with the same *prach-ConfigurationIndex* and associated with a higher Msg1 repetition number with the same feature or feature combination as the current set of Random Access resources is available:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RaProcedure.lean",
+    "declaration": "FiveGLean.TS38321.switchSets",
+    "excerpt": "match repSwitch cfg.preambleTransMaxMsg1Repetition s.v.preambleTransmissionCounter cfraOrSi withRep c avail with"
+   },
+   "explanation": "The repetition switch runs after the RO type switch (sequential steps) but compares with the old current set c, not the set selected by the RO switch.",
+   "severity_rationale": "Only when both counters trigger at once."
+  },
+  {
+   "id": "F10",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.2-061"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.2.md",
+    "text": "if a configured grant Type 1 indicated in this *CSI-ReportConfig* is not indicated by any other *CSI-ReportConfig*:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/TimingAdvance.lean",
+    "declaration": "FiveGLean.TS38321.onTatExpiry",
+    "excerpt": "[.flushHarqOfScells g, .notifyRrcReleasePucch false, .clearCsiReportCg1,"
+   },
+   "explanation": "clearCsiReportCg1 is emitted unconditionally on every STAG expiry; the text clears the grant only if the PUCCH resource of a mode-B UE-initiated CSI-ReportConfig is released and no other CSI-ReportConfig indicates that grant. The output has no CSI-ReportConfig and no condition.",
+   "severity_rationale": "Configured grant cleared in cases the text does not allow."
+  },
+  {
+   "id": "F11",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.2-077"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.2.md",
+    "text": "the MAC entity shall not perform any uplink transmission on any Serving Cell except the Random Access Preamble and MSGA transmission on the SpCell."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/TimingAdvance.lean",
+    "declaration": "FiveGLean.TS38321.ulAllowedAnyCell",
+    "excerpt": "raPreambleOrMsgA || ptagRunning.any id || cgSdt || posSrs"
+   },
+   "explanation": "The exception is a bare Boolean raPreambleOrMsgA; the restriction to the SpCell is not represented, so an RA preamble or MSGA on an SCell is allowed.",
+   "severity_rationale": "Narrow predicate gap."
+  },
+  {
+   "id": "F12",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.3.3-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.3.3.md",
+    "text": "The MAC entity shall disassemble and demultiplex a MAC PDU as defined in clauses 6.1.2 and 6.1.5a."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/DlSch.lean",
+    "declaration": "FiveGLean.TS38321.disassembleKeep",
+    "excerpt": "def disassembleKeep : List SubPduClass → List Bool"
+   },
+   "explanation": "The linked declaration only decides which already classified subPDUs are kept after errors (clause 5.13); no disassembly or demultiplexing of a MAC PDU into subPDUs is modelled, so the link is vacuous for this sentence.",
+   "severity_rationale": "Requirement has no implementation in the linked modules."
+  },
+  {
+   "id": "F13",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.13-005",
+    "REQ-38321-5.13-006"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.13.md",
+    "text": "When a MAC entity receives a MAC PDU on SL-SCH containing a Reserved LCID value for broadcast or groupcast, or an LCID value which is not configured, the MAC entity shall:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/DlSch.lean",
+    "declaration": "FiveGLean.TS38321.slDisassembleKeep",
+    "excerpt": "| .notConfigured :: r => (if unicast then true else false) :: slDisassembleKeep unicast r"
+   },
+   "explanation": "The qualifier for broadcast or groupcast is attached only to the reserved LCID; an LCID not configured is listed without cast type, yet the model keeps an unconfigured-LCID subPDU for unicast. Ambiguity in the text; the code makes the choice.",
+   "severity_rationale": "Error-path handling of SL-SCH subPDUs; text is ambiguous."
+  },
+  {
+   "id": "F14",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.12-054",
+    "REQ-38321-5.12-055",
+    "REQ-38321-5.12-056",
+    "REQ-38321-5.12-057",
+    "REQ-38321-5.12-058",
+    "REQ-38321-5.12-059",
+    "REQ-38321-5.12-060",
+    "REQ-38321-5.12-061",
+    "REQ-38321-5.12-062",
+    "REQ-38321-5.12-063",
+    "REQ-38321-5.12-064",
+    "REQ-38321-5.12-065"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.12.md",
+    "text": "cancel, if any, triggered Scheduling Request procedure only associated to the PC5-RRC connection;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/MacMisc.lean",
+    "declaration": "FiveGLean.TS38321.slResetActions",
+    "excerpt": "def slResetActions : List SlResetAction :="
+   },
+   "explanation": "The actions are a fixed list with no PC5-RRC connection parameter, so scoping to the connection (only associated to, all timers associated to, SBj of associated logical channels) is not expressed.",
+   "severity_rationale": "Scope of the reset is not constrained."
+  },
+  {
+   "id": "F15",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.9-036"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.9.md",
+    "text": "HARQ feedback for the MAC PDU containing SCell Activation/Deactivation MAC CE or Enhanced SCell Activation/Deactivation MAC CE shall not be impacted by PCell, PSCell and PUCCH SCell interruptions"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Scell.lean",
+    "declaration": "FiveGLean.TS38321.harqFeedbackSuppressedByInterruption",
+    "excerpt": "interruption && !containsScellActDeactCe"
+   },
+   "explanation": "The function states that feedback of any other MAC PDU is suppressed by an interruption; no sentence says so (the text only protects PDUs with the CE).",
+   "severity_rationale": "Unsupported behaviour on a non-normative side of the sentence."
+  },
+  {
+   "id": "F16",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-5.15.1-013",
+    "REQ-38321-5.15.1-014"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.15.1.md",
+    "text": "stop the *lbt-FailureDetectionTimer*, if running;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Bwp.lean",
+    "declaration": "FiveGLean.TS38321.bwpBehavior",
+    "excerpt": "lbtMonitoring := lbtRecoveryConfigured"
+   },
+   "explanation": "Stopping lbt-FailureDetectionTimer and setting LBT_COUNTER to 0 are not separate outputs: one Boolean flag lbtMonitoring stands for the two actions and the monitoring, so they are not distinguishable.",
+   "severity_rationale": "Actions only claimed in a docstring."
+  },
+  {
+   "id": "F19",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.1.2-015",
+    "REQ-38321-5.1.2-019"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.1.2.md",
+    "text": "select a Random Access Preamble corresponding to the selected SSB, from the Random Access Preamble(s) determined according to *ra-PreambleStartIndex*"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/RandomAccess.lean",
+    "declaration": "FiveGLean.TS38321.siPreamble",
+    "excerpt": "startIndex + ssbRank * perSsb + draw % (max perSsb 1)"
+   },
+   "explanation": "The text does not give how the preambles are split between SSBs; the code fixes a consecutive per-SSB range (ambiguity in the text).",
+   "severity_rationale": "Ambiguity in the text; no sentence supports the layout."
+  },
+  {
+   "id": "F20",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-5.17-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/5.17.md",
+    "text": "The MAC entity may be configured by RRC per Serving Cell or per BFD-RS set with a beam failure recovery procedure"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Bfr.lean",
+    "declaration": "FiveGLean.TS38321.bfrHandleIfConfigured",
+    "excerpt": "if cfg.configured then bfrHandle cfg ctx s e else (s, [], [])"
+   },
+   "explanation": "Configuration is one Boolean per entity, not per BFD-RS set, and an unconfigured entity ignores every event (including cleanup events), which the text does not say.",
+   "severity_rationale": "Narrow modelling of an optional configuration."
+  }
+ ],
+ "summary": {
+  "requirements_total": 212,
+  "faithful": 133,
+  "divergent": 78,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 7,
+   "low": 11
+  }
+ }
+}

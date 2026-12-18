@@ -45,48 +45,48 @@ Every row of the table below is a requirement identifier of the clause files. Su
 
 | ID | Strength | Summary | Lean |
 |---|---|---|---|
-| REQ-38321-5.18.2-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI-RS/CSI-IM resource set). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.2-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI-RS/CSI-IM resource set). | `net_5_18_2_001` |
 | REQ-38321-5.18.2-002 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-persistent CSI-RS/CSI-IM resource set). | `onCe` |
 | REQ-38321-5.18.2-003 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-persistent CSI-RS/CSI-IM resource set). | `onCe` |
-| REQ-38321-5.18.3-001 | may | The network may use a control element or procedure (Aperiodic CSI Trigger State Subselection). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.3-001 | may | The network may use a control element or procedure (Aperiodic CSI Trigger State Subselection). | `net_5_18_3_001` |
 | REQ-38321-5.18.3-002 | shall | Introduces the actions of the MAC entity (Aperiodic CSI Trigger State Subselection). | `onCe` |
 | REQ-38321-5.18.3-003 | shall | Pass the CE information to lower layers (Aperiodic CSI Trigger State Subselection). | `onCe` |
-| REQ-38321-5.18.4-001 | may | The network may use a control element or procedure (Activation/Deactivation of UE-specific PDSCH TCI state). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.4-002 | may | The network may use a control element or procedure (Activation/Deactivation of UE-specific PDSCH TCI state). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.4-001 | may | The network may use a control element or procedure (Activation/Deactivation of UE-specific PDSCH TCI state). | `net_5_18_4_001` |
+| REQ-38321-5.18.4-002 | may | The network may use a control element or procedure (Activation/Deactivation of UE-specific PDSCH TCI state). | `net_5_18_4_002` |
 | REQ-38321-5.18.4-003 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of UE-specific PDSCH TCI state). | `onCe` |
 | REQ-38321-5.18.4-004 | shall | Pass the CE information to lower layers (Activation/Deactivation of UE-specific PDSCH TCI state). | `onCe` |
 | REQ-38321-5.18.4-005 | shall | Pass the CE information to lower layers (Activation/Deactivation of UE-specific PDSCH TCI state). | `onCe` |
-| REQ-38321-5.18.5-001 | may | The network may use a control element or procedure (Indication of TCI state for UE-specific PDCCH). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.5-002 | may | The network may use a control element or procedure (Indication of TCI state for UE-specific PDCCH). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.5-001 | may | The network may use a control element or procedure (Indication of TCI state for UE-specific PDCCH). | `net_5_18_5_001` |
+| REQ-38321-5.18.5-002 | may | The network may use a control element or procedure (Indication of TCI state for UE-specific PDCCH). | `net_5_18_5_002` |
 | REQ-38321-5.18.5-003 | shall | Introduces the actions of the MAC entity (Indication of TCI state for UE-specific PDCCH). | `onCe` |
 | REQ-38321-5.18.5-004 | shall | Pass the CE information to lower layers (Indication of TCI state for UE-specific PDCCH). | `onCe` |
 | REQ-38321-5.18.5-005 | shall | Pass the CE information to lower layers (Indication of TCI state for UE-specific PDCCH). | `onCe` |
 | REQ-38321-5.18.5-006 | shall | Pass the CE information to lower layers (Indication of TCI state for UE-specific PDCCH). | `onCe` |
-| REQ-38321-5.18.6-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.6-002 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.6-003 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.6-004 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.6-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `net_5_18_6_001` |
+| REQ-38321-5.18.6-002 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `spCsiNetworkMayActivate` (activation of a configuration with measurement prediction needs the UE-reported applicability) |
+| REQ-38321-5.18.6-003 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `spCsiApplyEnh` (sub-configuration flags) |
+| REQ-38321-5.18.6-004 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `spCsiApplySp` (`Si = 0` deactivates all sub-configurations) |
 | REQ-38321-5.18.6-005 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `onCe` |
 | REQ-38321-5.18.6-006 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `onCe` |
-| REQ-38321-5.18.7-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.7-002 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.7-003 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.7-004 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.7-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `net_5_18_7_001` |
+| REQ-38321-5.18.7-002 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `net_5_18_7_002` |
+| REQ-38321-5.18.7-003 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `net_5_18_7_003` |
+| REQ-38321-5.18.7-004 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `net_5_18_7_004` |
 | REQ-38321-5.18.7-005 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `onCe` |
 | REQ-38321-5.18.7-006 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `onCe` |
 | REQ-38321-5.18.7-007 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `onCe` |
 | REQ-38321-5.18.7-008 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `onCe` |
-| REQ-38321-5.18.8-001 | may | The network may use a control element or procedure (Activation/Deactivation of spatial relation of PUCCH resource). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.8-002 | may | The network may use a control element or procedure (Activation/Deactivation of spatial relation of PUCCH resource). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.8-003 | may | The network may use a control element or procedure (Activation/Deactivation of spatial relation of PUCCH resource). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.8-001 | may | The network may use a control element or procedure (Activation/Deactivation of spatial relation of PUCCH resource). | `net_5_18_8_001` |
+| REQ-38321-5.18.8-002 | may | The network may use a control element or procedure (Activation/Deactivation of spatial relation of PUCCH resource). | `net_5_18_8_002` |
+| REQ-38321-5.18.8-003 | may | The network may use a control element or procedure (Activation/Deactivation of spatial relation of PUCCH resource). | `net_5_18_8_003` |
 | REQ-38321-5.18.8-004 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of spatial relation of PUCCH resource). | `onCe` |
 | REQ-38321-5.18.8-005 | shall | Pass the CE information to lower layers (Activation/Deactivation of spatial relation of PUCCH resource). | `onCe` |
 | REQ-38321-5.18.8-006 | shall | Pass the CE information to lower layers (Activation/Deactivation of spatial relation of PUCCH resource). | `onCe` |
 | REQ-38321-5.18.8-007 | shall | Pass the CE information to lower layers (Activation/Deactivation of spatial relation of PUCCH resource). | `onCe` |
-| REQ-38321-5.18.9-001 | may | The network may use a control element or procedure (Activation/Deactivation of semi-persistent ZP CSI-RS resource set). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.9-001 | may | The network may use a control element or procedure (Activation/Deactivation of semi-persistent ZP CSI-RS resource set). | `net_5_18_9_001` |
 | REQ-38321-5.18.9-002 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of semi-persistent ZP CSI-RS resource set). | `onCe` |
 | REQ-38321-5.18.9-003 | shall | Pass the CE information to lower layers (Activation/Deactivation of semi-persistent ZP CSI-RS resource set). | `onCe` |
-| REQ-38321-5.18.10-001 | may | The network may use a control element or procedure (Recommended Bit Rate). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.10-001 | may | The network may use a control element or procedure (Recommended Bit Rate). | `net_5_18_10_001` |
 | REQ-38321-5.18.10-002 | shall | Introduces the actions of the MAC entity (Recommended Bit Rate). | `onCe`, `rbrHandle` |
 | REQ-38321-5.18.10-003 | shall | Indicate to upper layers (Recommended Bit Rate). | `onCe`, `rbrHandle` |
 | REQ-38321-5.18.10-004 | may | Normative statement (Recommended Bit Rate). | `rbrHandle` |
@@ -96,21 +96,21 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.10-008 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (Recommended Bit Rate). | `rbrHandle` |
 | REQ-38321-5.18.10-009 | shall | Start a timer or procedure (Recommended Bit Rate). | `rbrHandle` |
 | REQ-38321-5.18.10-010 | shall | Cancel a triggered item (Recommended Bit Rate). | `rbrHandle` |
-| REQ-38321-5.18.14-001 | may | The network may use a control element or procedure (Update of Pathloss Reference RS of SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.14-001 | may | The network may use a control element or procedure (Update of Pathloss Reference RS of SRS). | `net_5_18_14_001` |
 | REQ-38321-5.18.14-002 | shall | Introduces the actions of the MAC entity (Update of Pathloss Reference RS of SRS). | `onCe` |
 | REQ-38321-5.18.14-003 | shall | Pass the CE information to lower layers (Update of Pathloss Reference RS of SRS). | `onCe` |
-| REQ-38321-5.18.15-001 | may | The network may use a control element or procedure (Update of Pathloss Reference RS of PUSCH). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.15-001 | may | The network may use a control element or procedure (Update of Pathloss Reference RS of PUSCH). | `net_5_18_15_001` |
 | REQ-38321-5.18.15-002 | shall | Introduces the actions of the MAC entity (Update of Pathloss Reference RS of PUSCH). | `onCe` |
 | REQ-38321-5.18.15-003 | shall | Pass the CE information to lower layers (Update of Pathloss Reference RS of PUSCH). | `onCe` |
-| REQ-38321-5.18.16-001 | may | The network may use a control element or procedure (Indication of spatial relation of SRS resource for a Serving Cell set). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.16-001 | may | The network may use a control element or procedure (Indication of spatial relation of SRS resource for a Serving Cell set). | `net_5_18_16_001` |
 | REQ-38321-5.18.16-002 | shall | Introduces the actions of the MAC entity (Indication of spatial relation of SRS resource for a Serving Cell set). | `onCe` |
 | REQ-38321-5.18.16-003 | shall | Pass the CE information to lower layers (Indication of spatial relation of SRS resource for a Serving Cell set). | `onCe` |
 | REQ-38321-5.18.16-004 | shall | Pass the CE information to lower layers (Indication of spatial relation of SRS resource for a Serving Cell set). | `onCe` |
-| REQ-38321-5.18.17-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-Persistent Positioning SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.17-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-Persistent Positioning SRS). | `net_5_18_17_001` |
 | REQ-38321-5.18.17-002 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-Persistent Positioning SRS). | `onCe` |
 | REQ-38321-5.18.17-003 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-Persistent Positioning SRS). | `onCe` |
-| REQ-38321-5.18.18-001 | may | The network may use a control element or procedure (Timing offset adjustments for IAB). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.18.18-002 | may | Normative statement (Timing offset adjustments for IAB). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.18.18-001 | may | The network may use a control element or procedure (Timing offset adjustments for IAB). | `net_5_18_18_001` |
+| REQ-38321-5.18.18-002 | may | Normative statement (Timing offset adjustments for IAB). | `net_5_18_18_002` |
 | REQ-38321-5.18.18-003 | shall | Introduces the actions of the MAC entity (Timing offset adjustments for IAB). | `onCe` |
 | REQ-38321-5.18.18-004 | shall | Apply the signalled configuration or value (Timing offset adjustments for IAB). | `onCe` |
 | REQ-38321-5.18.18-005 | shall | Introduces the actions of the MAC entity (Timing offset adjustments for IAB). | `onCe` |
@@ -123,26 +123,26 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.19-006 | shall | Introduces the actions of the MAC entity (Guard symbols for IAB). | `QueryState.onUlResources` |
 | REQ-38321-5.18.19-007 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (Guard symbols for IAB). | `QueryState.onUlResources` |
 | REQ-38321-5.18.19-008 | shall | Cancel a triggered item (Guard symbols for IAB). | `QueryState.onUlResources` |
-| REQ-38321-5.18.20-001 | may | Normative statement (Positioning Measurement Gap Activation/Deactivation Command). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.18.20-001 | may | Normative statement (Positioning Measurement Gap Activation/Deactivation Command). | `net_5_18_20_001` |
 | REQ-38321-5.18.20-002 | shall | Activate (Positioning Measurement Gap Activation/Deactivation Command). | `PosGapState.onCommand` |
 | REQ-38321-5.18.20-003 | shall | Introduces the actions of the MAC entity (Positioning Measurement Gap Activation/Deactivation Command). | `PosGapState.onCommand` |
 | REQ-38321-5.18.20-004 | shall | Deactivate (Positioning Measurement Gap Activation/Deactivation Command). | `PosGapState.onCommand` |
 | REQ-38321-5.18.20-005 | shall | Activate (Positioning Measurement Gap Activation/Deactivation Command). | `PosGapState.onCommand` |
-| REQ-38321-5.18.21-001 | may | Normative statement (PPW Activation/Deactivation Command). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.18.21-001 | may | Normative statement (PPW Activation/Deactivation Command). | `net_5_18_21_001` |
 | REQ-38321-5.18.21-002 | shall | Activate (PPW Activation/Deactivation Command). | `PpwState.onCommand` |
 | REQ-38321-5.18.21-003 | shall | Introduces the actions of the MAC entity (PPW Activation/Deactivation Command). | `PpwState.onCommand` |
 | REQ-38321-5.18.21-004 | shall | Deactivate (PPW Activation/Deactivation Command). | `PpwState.onCommand` |
 | REQ-38321-5.18.21-005 | shall | Activate (PPW Activation/Deactivation Command). | `PpwState.onCommand` |
-| REQ-38321-5.18.22-001 | may | The network may use a control element or procedure (Update of PUCCH Power Control Set for multiple TRP PUCCH repetition). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.22-001 | may | The network may use a control element or procedure (Update of PUCCH Power Control Set for multiple TRP PUCCH repetition). | `net_5_18_22_001` |
 | REQ-38321-5.18.22-002 | shall | Introduces the actions of the MAC entity (Update of PUCCH Power Control Set for multiple TRP PUCCH repetition). | `onCe` |
 | REQ-38321-5.18.22-003 | shall | Pass the CE information to lower layers (Update of PUCCH Power Control Set for multiple TRP PUCCH repetition). | `onCe` |
-| REQ-38321-5.18.23-001 | may | The network may use a control element or procedure (Unified TCI States Activation/Deactivation MAC CE). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.23-001 | may | The network may use a control element or procedure (Unified TCI States Activation/Deactivation MAC CE). | `net_5_18_23_001` |
 | REQ-38321-5.18.23-002 | shall | Introduces the actions of the MAC entity (Unified TCI States Activation/Deactivation MAC CE). | `onCe` |
 | REQ-38321-5.18.23-003 | shall | Pass the CE information to lower layers (Unified TCI States Activation/Deactivation MAC CE). | `onCe` |
-| REQ-38321-5.18.24-001 | may | The network may use a control element or procedure (Update of Differential Koffset). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.24-001 | may | The network may use a control element or procedure (Update of Differential Koffset). | `net_5_18_24_001` |
 | REQ-38321-5.18.24-002 | shall | Introduces the actions of the MAC entity (Update of Differential Koffset). | `onCe` |
 | REQ-38321-5.18.24-003 | shall | Pass the CE information to lower layers (Update of Differential Koffset). | `onCe` |
-| REQ-38321-5.18.25-001 | may | The network may use a control element or procedure (BFD-RS Indication MAC CE). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.25-001 | may | The network may use a control element or procedure (BFD-RS Indication MAC CE). | `net_5_18_25_001` |
 | REQ-38321-5.18.25-002 | shall | Introduces the actions of the MAC entity (BFD-RS Indication MAC CE). | `onCe` |
 | REQ-38321-5.18.25-003 | shall | Pass the CE information to lower layers (BFD-RS Indication MAC CE). | `onCe` |
 | REQ-38321-5.18.26-001 | shall | Introduces the actions of the MAC entity (Restricted and recommended beam indication for IAB). | `onCe` |
@@ -164,7 +164,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.28-003 | shall | Introduces the actions of the MAC entity (UL PSD range adjustment for IAB). | `QueryState.onUlResources` |
 | REQ-38321-5.18.28-004 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (UL PSD range adjustment for IAB). | `QueryState.onUlResources` |
 | REQ-38321-5.18.28-005 | shall | Cancel a triggered item (UL PSD range adjustment for IAB). | `QueryState.onUlResources` |
-| REQ-38321-5.18.29-001 | should | Normative statement (Timing case indication for IAB). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.18.29-001 | should | Normative statement (Timing case indication for IAB). | `net_5_18_29_001` |
 | REQ-38321-5.18.29-002 | shall | Introduces the actions of the MAC entity (Timing case indication for IAB). | `onCe` |
 | REQ-38321-5.18.29-003 | shall | Apply the signalled configuration or value (Timing case indication for IAB). | `onCe` |
 | REQ-38321-5.18.30-001 | may | Introduces the actions of the MAC entity (Case-6 Timing Request). | `QueryState.trigger` |
@@ -178,13 +178,13 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.31-004 | shall | Indicate to NCR-Fwd to apply the configuration (Backhaul Link Beam Indication for NCR). | `onCe` |
 | REQ-38321-5.18.32-001 | shall | Introduces the actions of the MAC entity (Access Link Beam Indication for NCR). | `onCe` |
 | REQ-38321-5.18.32-002 | shall | Apply the signalled configuration or value (Access Link Beam Indication for NCR). | `onCe` |
-| REQ-38321-5.18.33-001 | may | The network may use a control element or procedure (Enhanced Unified TCI States Activation/Deactivation MAC CE). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.33-001 | may | The network may use a control element or procedure (Enhanced Unified TCI States Activation/Deactivation MAC CE). | `net_5_18_33_001` |
 | REQ-38321-5.18.33-002 | shall | Introduces the actions of the MAC entity (Enhanced Unified TCI States Activation/Deactivation MAC CE). | `onCe` |
 | REQ-38321-5.18.33-003 | shall | Pass the CE information to lower layers (Enhanced Unified TCI States Activation/Deactivation MAC CE). | `onCe` |
 | REQ-38321-5.18.34-001 | shall | Introduces the actions of the MAC entity (Activation/deactivation of PSI-based SDU discard). | `psiEffects` |
 | REQ-38321-5.18.34-002 | shall | Normative statement (Activation/deactivation of PSI-based SDU discard). | `psiEffects` |
 | REQ-38321-5.18.34-003 | shall | Normative statement (Activation/deactivation of PSI-based SDU discard). | `psiEffects` |
-| REQ-38321-5.18.35-001 | may | The network may use a control element or procedure ((Enhanced) LTM Cell Switch Command). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.35-001 | may | The network may use a control element or procedure ((Enhanced) LTM Cell Switch Command). | `net_5_18_35_001` |
 | REQ-38321-5.18.35-002 | shall | Introduces the actions of the MAC entity ((Enhanced) LTM Cell Switch Command). | `onLtmCellSwitch` |
 | REQ-38321-5.18.35-003 | shall | Indicate to upper layers ((Enhanced) LTM Cell Switch Command). | `onLtmCellSwitch` |
 | REQ-38321-5.18.35-004 | shall | Process a Timing Advance ((Enhanced) LTM Cell Switch Command). | `onLtmCellSwitch` |
@@ -200,18 +200,18 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.36-003 | shall | Activate (Candidate Cell TCI States Activation/Deactivation). | `LtmActivation.onSyncNotLtm` |
 | REQ-38321-5.18.36-004 | shall | Introduces the actions of the MAC entity (Candidate Cell TCI States Activation/Deactivation). | `onCe` |
 | REQ-38321-5.18.36-005 | shall | Pass the CE information to lower layers (Candidate Cell TCI States Activation/Deactivation). | `onCe` |
-| REQ-38321-5.18.37-001 | may | The network may use a control element or procedure (Activation/Deactivation of Aggregated Semi-Persistent Positioning SRS). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.37-001 | may | The network may use a control element or procedure (Activation/Deactivation of Aggregated Semi-Persistent Positioning SRS). | `net_5_18_37_001` |
 | REQ-38321-5.18.37-002 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Aggregated Semi-Persistent Positioning SRS). | `onCe` |
 | REQ-38321-5.18.37-003 | shall | Pass the CE information to lower layers (Activation/Deactivation of Aggregated Semi-Persistent Positioning SRS). | `onCe` |
-| REQ-38321-5.18.38-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.38-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `net_5_18_38_001` |
 | REQ-38321-5.18.38-002 | shall | Activate (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `LtmActivation.onSpCsiReconfigured` |
 | REQ-38321-5.18.38-003 | shall | Activate (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `LtmActivation.onSyncNotLtm` |
 | REQ-38321-5.18.38-004 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `onCe` |
 | REQ-38321-5.18.38-005 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-Persistent CSI-RS/CSI-IM resource set for candidate cell). | `onCe` |
-| REQ-38321-5.18.39-001 | may | The network may use a control element or procedure (Update of Pathloss Offset). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.39-001 | may | The network may use a control element or procedure (Update of Pathloss Offset). | `net_5_18_39_001` |
 | REQ-38321-5.18.39-002 | shall | Introduces the actions of the MAC entity (Update of Pathloss Offset). | `onCe` |
 | REQ-38321-5.18.39-003 | shall | Pass the CE information to lower layers (Update of Pathloss Offset). | `onCe` |
-| REQ-38321-5.18.40-001 | may | The network may use a control element or procedure (UL Rate Control). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.40-001 | may | The network may use a control element or procedure (UL Rate Control). | `net_5_18_40_001` |
 | REQ-38321-5.18.40-002 | shall | Normative statement (UL Rate Control). | `onCe`, `ulrcHandle` |
 | REQ-38321-5.18.40-003 | may | Normative statement (UL Rate Control). | `ulrcHandle` |
 | REQ-38321-5.18.40-004 | shall | Normative statement (UL Rate Control). | `ulrcHandle` |
@@ -220,19 +220,19 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.40-007 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (UL Rate Control). | `ulrcHandle` |
 | REQ-38321-5.18.40-008 | shall | Start a timer or procedure (UL Rate Control). | `ulrcHandle` |
 | REQ-38321-5.18.40-009 | shall | Cancel a triggered item (UL Rate Control). | `ulrcHandle` |
-| REQ-38321-5.18.41-001 | may | The network may use a control element or procedure (Activation/deactivation of semi-persistent CLI measurement resource set). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.41-001 | may | The network may use a control element or procedure (Activation/deactivation of semi-persistent CLI measurement resource set). | `net_5_18_41_001` |
 | REQ-38321-5.18.41-002 | shall | Introduces the actions of the MAC entity (Activation/deactivation of semi-persistent CLI measurement resource set). | `onCe` |
 | REQ-38321-5.18.41-003 | shall | Pass the CE information to lower layers (Activation/deactivation of semi-persistent CLI measurement resource set). | `onCe` |
-| REQ-38321-5.18.42-001 | may | The network may use a control element or procedure (On-demand SSB Activation/Deactivation). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.18.42-001 | may | The network may use a control element or procedure (On-demand SSB Activation/Deactivation). | `net_5_18_42_001` |
 | REQ-38321-5.18.42-002 | shall | Introduces the actions of the MAC entity (On-demand SSB Activation/Deactivation). | `onCe` |
 | REQ-38321-5.18.42-003 | shall | Indicate to upper layers (On-demand SSB Activation/Deactivation). | `onCe` |
 | REQ-38321-5.18.42-004 | shall | Pass the CE information to lower layers (On-demand SSB Activation/Deactivation). | `onCe` |
-| REQ-38321-5.19-001 | may | Monitor the PDCCH (Data inactivity monitoring). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.19-001 | may | Monitor the PDCCH (Data inactivity monitoring). | `diConfigFor` |
 | REQ-38321-5.19-002 | shall | Introduces the actions of the MAC entity (Data inactivity monitoring). | `diHandle` |
 | REQ-38321-5.19-003 | shall | Start or restart a timer (Data inactivity monitoring). | `diHandle` |
 | REQ-38321-5.19-004 | shall | Normative statement (Data inactivity monitoring). | `diHandle` |
-| REQ-38321-5.21.1-001 | may | Perform a transmission or procedure (General). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.21.2-001 | may | Normative statement (LBT failure detection and recovery procedure). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.21.1-001 | may | Perform a transmission or procedure (General). | `lbtFailureIndication` |
+| REQ-38321-5.21.2-001 | may | Normative statement (LBT failure detection and recovery procedure). | `lbtHandleOpt` |
 | REQ-38321-5.21.2-002 | shall | Introduces the actions of the MAC entity (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-003 | shall | Start or restart a timer (LBT failure detection and recovery procedure). | `lbtHandle` |
 | REQ-38321-5.21.2-004 | shall | Increment a counter (LBT failure detection and recovery procedure). | `lbtHandle` |
@@ -265,7 +265,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.26.2-005 | shall | Introduces the actions of the MAC entity (TA validation for SRS transmission in RRCINACTIVE). | `posSrsTaValid` |
 | REQ-38321-5.26.2-006 | shall | Condition on the RSRP change (TA validation for SRS transmission in RRCINACTIVE). | `posSrsTaValid` |
 | REQ-38321-5.26.2-007 | shall | Normative statement (TA validation for SRS transmission in RRCINACTIVE). | `posSrsTaValid` |
-| REQ-38321-5.27.1-001 | may | Normative statement (General). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.27.1-001 | may | Normative statement (General). | `sdtDecideOpt` (no procedure without SDT configuration, AMB-9524) |
 | REQ-38321-5.27.1-002 | shall | Introduces the actions of the MAC entity (General). | `sdtDecide` |
 | REQ-38321-5.27.1-003 | shall | Set a variable or counter (General). | `sdtMaxDurationMo` |
 | REQ-38321-5.27.1-004 | shall | Set a variable or counter (General). | `sdtRsrpThreshold` |
@@ -281,7 +281,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.27.2-004 | shall | Condition on the RSRP (TA Validation for CG-SDT). | `cgSdtTaValid` |
 | REQ-38321-5.27.2-005 | shall | Condition on the RSRP change (TA Validation for CG-SDT). | `cgSdtTaValid` |
 | REQ-38321-5.27.2-006 | shall | Normative statement (TA Validation for CG-SDT). | `cgSdtTaValid` |
-| REQ-38321-5.29-001 | may | The network may use a control element or procedure (Activation/Deactivation of SCG). | waived: network-side description of which CE the network sends (no UE obligation) |
+| REQ-38321-5.29-001 | may | The network may use a control element or procedure (Activation/Deactivation of SCG). | `scgNetwork` |
 | REQ-38321-5.29-002 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of SCG). | `scgStep` |
 | REQ-38321-5.29-003 | shall | Indicate to upper layers (Activation/Deactivation of SCG). | `scgStep` |
 | REQ-38321-5.29-004 | shall | Activate (Activation/Deactivation of SCG). | `scgStep` |
@@ -319,29 +319,29 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.33-005 | shall | Pass the CE information to lower layers (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
 | REQ-38321-5.33-006 | shall | Pass the CE information to lower layers (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
 | REQ-38321-5.33-007 | shall | Monitor the PDCCH (First PUSCH transmission of RACH-less handover). | `rachlessHo` |
-| REQ-38321-5.34.1-001 | may | Normative statement (General). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.34.1-002 | may | Activate (General). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.34.1-003 | may | Normative statement (General). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.34.1-004 | may | Activate (General). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.34.1-001 | may | Normative statement (General). | `cellDtxOperates` |
+| REQ-38321-5.34.1-002 | may | Activate (General). | `cellDtxOperates` |
+| REQ-38321-5.34.1-003 | may | Normative statement (General). | `cellDrxOperates` |
+| REQ-38321-5.34.1-004 | may | Activate (General). | `cellDrxOperates` |
 | REQ-38321-5.34.2-001 | shall | Introduces the actions of the MAC entity (Cell Discontinuous Transmission). | `cellDtxDrxHandle`, `dtxMustMonitor` |
 | REQ-38321-5.34.2-002 | shall | Start a timer or procedure (Cell Discontinuous Transmission). | `cellDtxDrxHandle` |
 | REQ-38321-5.34.3-001 | shall | Introduces the actions of the MAC entity (Cell Discontinuous Reception). | `cellDtxDrxHandle` |
 | REQ-38321-5.34.3-002 | shall | Start a timer or procedure (Cell Discontinuous Reception). | `cellDtxDrxHandle` |
-| REQ-38321-5.35.1-001 | may | The network may use a control element or procedure (Introduction). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.35.1-002 | may | The network may use a control element or procedure (Introduction). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.35.1-003 | may | Normative statement (Introduction). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.35.1-004 | may | Normative statement (Introduction). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.35.1-005 | may | The network may use a control element or procedure (Introduction). | waived: network-side description of which CE the network sends (no UE obligation) |
-| REQ-38321-5.35.1-006 | may | Normative statement (Introduction). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.35.1-007 | may | Normative statement (Introduction). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
-| REQ-38321-5.35.1-008 | may | Normative statement (Introduction). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.35.1-001 | may | The network may use a control element or procedure (Introduction). | `cells` |
+| REQ-38321-5.35.1-002 | may | The network may use a control element or procedure (Introduction). | `items` |
+| REQ-38321-5.35.1-003 | may | Normative statement (Introduction). | `items` |
+| REQ-38321-5.35.1-004 | may | Normative statement (Introduction). | `items` |
+| REQ-38321-5.35.1-005 | may | The network may use a control element or procedure (Introduction). | `items` |
+| REQ-38321-5.35.1-006 | may | Normative statement (Introduction). | `items` |
+| REQ-38321-5.35.1-007 | may | Normative statement (Introduction). | `items` |
+| REQ-38321-5.35.1-008 | may | Normative statement (Introduction). | `L1Applicability.candidateRs` (the resource configuration designated by `ltm-ResourcesForChannelMeasurement`), `applicable_measurable` |
 | REQ-38321-5.35.1-009 | shall | Trigger a query, report or failure (Introduction). | `l1Evaluate` |
 | REQ-38321-5.35.1-010 | shall | Introduces the actions of the MAC entity (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-011 | shall | Update a list variable (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-012 | shall | Stop a timer or procedure (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-013 | shall | Cancel a triggered item (Introduction). | `l1Remove` |
-| REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | not modelled: the layer 1 filtering is a lower-layer input |
-| REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | not modelled: the inputs of `l1Evaluate` are taken to be the L1-filtered values |
+| REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | `L1Sample.used` (every event condition of 5.35.3.x reads the filtered result), `l1EvaluateLtm2_filtered` |
+| REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | `L1Sample.used` (every event condition of 5.35.3.x reads the filtered result), `l1EvaluateLtm2_filtered` |
 | REQ-38321-5.35.2-003 | shall | Normative statement (Performing measurement). | `currentBeam` |
 | REQ-38321-5.35.3.1-001 | shall | Introduces the actions of the MAC entity (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-002 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |
@@ -388,7 +388,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.4-013 | shall | Instruct Multiplexing and Assembly to generate the MAC CE (Measurement report). | `l1Serve` |
 | REQ-38321-5.35.4-014 | shall | Trigger a Scheduling Request (Measurement report). | `l1Serve` |
 | REQ-38321-5.35.4-015 | shall | Stop a timer or procedure (Measurement report). | `l1Serve` |
-| REQ-38321-5.36.1-001 | may | Perform a transmission or procedure (Introduction). | waived: permission or description ("may"/"should" sentence), the UE rule is in the following items |
+| REQ-38321-5.36.1-001 | may | Perform a transmission or procedure (Introduction). | `cltmTrigger` |
 | REQ-38321-5.36.1-002 | shall | Switch the active UL BWP (Introduction). | `cltmResetTtt` |
 | REQ-38321-5.36.2-001 | shall | Introduces the actions of the MAC entity (L1 measurement based Conditional LTM triggering condition evaluation). | `cltmFulfilled` |
 | REQ-38321-5.36.2-002 | shall | Consider a state or condition to hold (L1 measurement based Conditional LTM triggering condition evaluation). | `cltmFulfilled` |
@@ -397,7 +397,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.36.2-005 | shall | Perform a transmission or procedure (L1 measurement based Conditional LTM triggering condition evaluation). | `cltmSelect` |
 | REQ-38321-5.36.3-001 | shall | Introduces the actions of the MAC entity (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-002 | shall | Indicate to upper layers (Conditional LTM execution). | `targetConfigId` |
-| REQ-38321-5.36.3-003 | shall | Acquire the Target Configuration ID (Conditional LTM execution). | not covered: the Target Configuration ID is an input of the model |
+| REQ-38321-5.36.3-003 | shall | Acquire the Target Configuration ID (Conditional LTM execution). | `cltmTargetConfig` (an L3 event acquires the identifier only after the MAC reset of the switch) |
 | REQ-38321-5.36.3-004 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-005 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-006 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |

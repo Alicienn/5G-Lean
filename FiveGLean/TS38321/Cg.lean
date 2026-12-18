@@ -307,4 +307,120 @@ theorem confirmation_format (s : CgState) (m : Bool) (h : s.confirmationPending 
     (cgStep s (.ulResources m)).2 = [.generateConfirmation m] := by
   simp [cgStep, h]
 
+/-! ## Release of SPS, initialisation of Type 1 grants, additional PUSCH allocations -/
+
+/-- A semi-persistent scheduling configuration (DL SPS, or MBS SPS with a
+G-CS-RNTI) of a Serving Cell and its stored downlink assignment. -/
+structure SpsState where
+  /-- The RRC configuration of the SPS (`cs-RNTI`, `nrofHARQ-Processes`,
+  `harq-ProcID-Offset`, `periodicity`, and for MBS the `g-cs-RNTI`) is present. -/
+  configured : Bool := false
+  /-- Start slot of the stored (activated) downlink assignment. -/
+  assignment : Option Nat := none
+  deriving Repr, DecidableEq
+
+/-- Events of an SPS configuration. -/
+inductive SpsEvent where
+  | configure
+  /-- Activation by L1 signalling: the assignment is stored. -/
+  | activate (slot : Nat)
+  /-- Deactivation by L1 signalling: the assignment is cleared. -/
+  | deactivate
+  /-- The SPS is released by upper layers. -/
+  | release
+  deriving Repr
+
+/-- Step of an SPS configuration: releasing the SPS by upper layers releases all
+the corresponding configurations (the RRC configuration and the stored
+assignment); activation needs a configuration. -/
+@[req "REQ-38321-5.8.1-001" "REQ-38321-5.8.1-003"]
+def spsStep (s : SpsState) : SpsEvent → SpsState
+  | .configure => { s with configured := true }
+  | .activate slot => if s.configured then { s with assignment := some slot } else s
+  | .deactivate => { s with assignment := none }
+  | .release => {}
+
+/-- Release of the SPS (unicast, 5.8.1) or of the MBS SPS (5.8.1a) leaves no
+configuration and no stored assignment. -/
+@[req "REQ-38321-5.8.1-001" "REQ-38321-5.8.1-003"]
+theorem sps_release_clears (s : SpsState) : spsStep s .release = {} := rfl
+
+/-- An assignment is stored only while the SPS is configured, over every run
+from the initial state. -/
+@[req "REQ-38321-5.8.1-001"]
+theorem sps_release_then_inactive (s : SpsState) (slot : Nat) :
+    (spsStep (spsStep s .release) (.activate slot)).assignment = none := rfl
+
+/-- Parameters for the initialisation of a configured grant Type 1. -/
+structure Type1Cfg where
+  timeReferenceSfn : Nat
+  timeDomainOffset : Nat
+  /-- Start symbol `S` (from `SLIV` or `startSymbol`). -/
+  S : Nat
+  periodicity : Nat
+  /-- `cg-SDT-PeriodicityExt`, if configured. -/
+  sdtPeriodicityExt : Option Nat := none
+  timeReferenceHsfn : Nat := 0
+  sfnPerHsfn : Nat := 1024
+  deriving Repr
+
+/-- Initialisation or re-initialisation of a configured grant Type 1 (5.8.2): the
+first symbol and the recurrence. With `cg-SDT-PeriodicityExt` the start uses
+`timeDomainOffset`, `timeReferenceHyperSFN`, `timeReferenceSFN` and `S`, and
+recurs with `cg-SDT-PeriodicityExt`; otherwise the start uses
+`timeDomainOffset`, `timeReferenceSFN` and `S`, and recurs with `periodicity`. -/
+@[req "REQ-38321-5.8.2-010" "REQ-38321-5.8.2-011"]
+def type1Init (p : FrameParams) (c : Type1Cfg) : Nat × Nat :=
+  match c.sdtPeriodicityExt with
+  | some e =>
+    (type1SymbolSdt p c.sfnPerHsfn c.timeReferenceHsfn c.timeReferenceSfn c.timeDomainOffset
+      c.S e 0, e)
+  | none => (type1Symbol p c.timeReferenceSfn c.timeDomainOffset c.S c.periodicity 0,
+      c.periodicity)
+
+/-- The recurrence of a re-initialised Type 1 grant is the extended periodicity
+when it is configured, `periodicity` otherwise. -/
+@[req "REQ-38321-5.8.2-010" "REQ-38321-5.8.2-011"]
+theorem type1Init_period (p : FrameParams) (c : Type1Cfg) :
+    (type1Init p c).2 = c.sdtPeriodicityExt.getD c.periodicity := by
+  unfold type1Init; cases c.sdtPeriodicityExt <;> rfl
+
+/-- The additional PUSCH allocations of a configured grant, as determined by
+clause 6.1.2.3 of TS 38.214 from `cg-nrofPUSCH-InSlot` / `cg-nrofSlots`: the
+symbol offsets, relative to the first configured uplink grant, of the extra
+allocations (that clause is not part of this formalization; the offsets are an
+input, AMB-9711). -/
+structure AddPusch where
+  nrofPuschInSlotConfigured : Bool := false
+  nrofSlotsConfigured : Bool := false
+  offsets : List Nat := []
+  deriving Repr
+
+/-- The uplink grants that occur for a configured grant of Type 1 or 2 whose first
+grant starts at `first`: the first grant, and, if `cg-nrofPUSCH-InSlot` or
+`cg-nrofSlots` is configured, the grants of the additional PUSCH allocations,
+which the MAC entity considers as uplink grants too. -/
+@[req "REQ-38321-5.8.2-042"]
+def cgGrantSymbols (a : AddPusch) (first : Nat) : List Nat :=
+  first :: (if a.nrofPuschInSlotConfigured || a.nrofSlotsConfigured then
+              a.offsets.map (first + ·) else [])
+
+/-- Without `cg-nrofPUSCH-InSlot` and `cg-nrofSlots` there is a single grant. -/
+@[req "REQ-38321-5.8.2-042"]
+theorem cgGrantSymbols_plain (a : AddPusch) (first : Nat)
+    (h1 : a.nrofPuschInSlotConfigured = false) (h2 : a.nrofSlotsConfigured = false) :
+    cgGrantSymbols a first = [first] := by
+  simp [cgGrantSymbols, h1, h2]
+
+/-- With one of them configured, every additional allocation is a grant. -/
+@[req "REQ-38321-5.8.2-042"]
+theorem cgGrantSymbols_additional (a : AddPusch) (first o : Nat)
+    (h : a.nrofPuschInSlotConfigured = true ∨ a.nrofSlotsConfigured = true) (ho : o ∈ a.offsets) :
+    first + o ∈ cgGrantSymbols a first := by
+  unfold cgGrantSymbols
+  have : (a.nrofPuschInSlotConfigured || a.nrofSlotsConfigured) = true := by
+    rcases h with h | h <;> simp [h]
+  simp only [this, if_true]
+  exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨o, ho, Nat.add_comm _ _ ▸ rfl⟩)
+
 end FiveGLean.TS38321

@@ -43,17 +43,46 @@ inductive TaTimer where
   | cgSdtTimeAlignmentTimer
   | inactivePosSrsTimeAlignmentTimer
   | inactivePosSrsValidityAreaTat
+  /-- `ltm-TimeAlignmentTimer` (`second = false`) or `ltm-TimeAlignmentTimerTag2`
+  (`second = true`) of the CLTM candidate cell in slot `c` (at most eight candidate
+  cells are tracked: a model bound, the number is not limited by clause 5.2b). -/
+  | ltmTimeAlignmentTimer (c : Fin 8) (second : Bool)
   deriving Repr, DecidableEq, Inhabited
 
 instance : Enum TaTimer where
   all := [.timeAlignmentTimer 0, .timeAlignmentTimer 1, .timeAlignmentTimer 2,
     .timeAlignmentTimer 3, .cgSdtTimeAlignmentTimer, .inactivePosSrsTimeAlignmentTimer,
-    .inactivePosSrsValidityAreaTat]
+    .inactivePosSrsValidityAreaTat] ++
+    (List.finRange 8).flatMap fun c => [.ltmTimeAlignmentTimer c false, .ltmTimeAlignmentTimer c true]
   complete t := by
     cases t with
     | timeAlignmentTimer g => revert g; decide
+    | ltmTimeAlignmentTimer c s => revert c s; decide
     | _ => simp
   nodup := by decide
+
+/-- A `CSI-ReportConfig` as clause 5.2 needs it on a `timeAlignmentTimer` expiry:
+the TAG of the SCell whose PUCCH resource for mode-B UE-initiated CSI reporting it
+indicates, whether it is a mode-B UE-initiated configuration, and the configured
+grant Type 1 it indicates (if any). -/
+structure CsiReportCfg where
+  id : Nat
+  tag : TagId := 0
+  modeB : Bool := true
+  cg1 : Option Nat := none
+  deriving Repr, DecidableEq, Inhabited
+
+/-- The configured grants Type 1 to clear when the PUCCH resources of the SCells of TAG
+`g` are released: those indicated in a mode-B UE-initiated `CSI-ReportConfig` of such an
+SCell and not indicated by any other `CSI-ReportConfig` (clause 5.2). -/
+@[req "REQ-38321-5.2-061"]
+def csiCg1ToClear (cs : List CsiReportCfg) (g : TagId) : List Nat :=
+  cs.filterMap fun c =>
+    match c.cg1 with
+    | some n =>
+      if c.modeB && c.tag == g && !(cs.any fun c' => c'.id != c.id && c'.cg1 == some n)
+      then some n else none
+    | none => none
 
 /-- RRC configuration of the TAGs and timer values (ms). -/
 structure TaConfig where
@@ -67,6 +96,10 @@ structure TaConfig where
   cgSdtValue : Nat := 1000
   posSrsValue : Nat := 1000
   posValidityValue : Nat := 1000
+  /-- `ltm-TimeAlignmentTimer` value of the CLTM candidate cells. -/
+  ltmTatValue : Nat := 1000
+  /-- The `CSI-ReportConfig`s of the cell group. -/
+  csiReports : List CsiReportCfg := []
   deriving Inhabited
 
 /-- Inputs of the time alignment entity. -/
@@ -108,6 +141,21 @@ inductive TaInput where
   `satelliteSwitch`: loss due to satellite switch with re-synchronization. -/
   | ulSyncIndication (afterSatelliteSwitchLoss : Bool)
   | ulSyncLoss (satelliteSwitch : Bool)
+  /-- (Enhanced) LTM Cell Switch Command MAC CE (clause 6.1.3.75 and 6.1.3.75a):
+  the Timing Advance Command (`isFff`: set as FFF) and whether the UE has
+  successfully measured the Timing Advance (clause 5.18.35). -/
+  | ltmCellSwitchCe (cmd : Nat) (isFff measured : Bool)
+  /-- Conditional LTM cell switch procedure triggered for a CLTM candidate cell or
+  indicated by upper layers (clause 5.36.3): the candidate cell, whether it has two
+  TAGs, whether the TAG of the selected SSB / CSI-RS is the second one, and whether
+  the UE has successfully measured the Timing Advance. -/
+  | cltmSwitchTriggered (c : Fin 8) (twoTags tag2 measured : Bool)
+  /-- LTM Candidate Timing Advance Command MAC CE (clause 6.1.3.4b) for a candidate
+  cell and TAG (`tag2`: the second TAG; `twoTags`: the cell has two TAGs). -/
+  | ltmCandidateTac (c : Fin 8) (twoTags tag2 : Bool) (cmd : Nat)
+  /-- The CLTM candidate configuration(s) or all execution condition(s) of the cell
+  were released (TS 38.331). -/
+  | cltmConfigReleased (c : Fin 8)
   deriving Repr, DecidableEq
 
 /-- Outputs: actions requested from other entities. -/
@@ -134,6 +182,13 @@ inductive TaOutput where
   | zeroDifferentialKoffset
   | allowUplink
   | disallowUplink
+  /-- Apply the Timing Advance measured by the UE (clause 5.18.35). -/
+  | applyMeasuredTimingAdvance (g : TagId)
+  /-- Apply the TA value stored for a CLTM candidate cell (clause 6.1.3.4b). -/
+  | applyStoredTimingAdvance (g : TagId) (value : Nat)
+  /-- Clear the configured grant Type 1 indicated in a `CSI-ReportConfig` whose
+  PUCCH resource for mode-B UE-initiated CSI reporting is released. -/
+  | clearCsiReportCg1 (grant : Nat)
   deriving Repr, DecidableEq
 
 /-- State of the time alignment entity. -/
@@ -152,6 +207,10 @@ structure TaState where
   ulSyncAllowed : Bool := true
   /-- A PDCCH-free record of the last command applied (for tests). -/
   lastCommand : Option (TagId × Nat) := none
+  /-- The TA value stored for each CLTM candidate cell and TAG (clause 5.2b). If the UE
+  receives more TA values than it can store, which ones are kept is an implementation
+  choice: here all (slots) are kept. -/
+  cltmStored : Fin 8 → Bool → Option Nat := fun _ _ => none
   deriving Inhabited
 
 /-- A step result. -/
@@ -238,7 +297,9 @@ def onTatExpiry (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) (g : TagId) 
         .considerAllTatExpired, .maintainNta true g])
   else if !cfg.isPtag g && !otherRunning then
     (s, [],
-     [.flushHarqOfScells g, .notifyRrcReleasePucch false, .notifyRrcReleaseSrs false,
+     [.flushHarqOfScells g, .notifyRrcReleasePucch false] ++
+     (csiCg1ToClear cfg.csiReports g).map TaOutput.clearCsiReportCg1 ++
+     [.notifyRrcReleaseSrs false,
       .clearConfiguredAssignmentsAndGrants false, .clearSpCsiPusch false, .maintainNta false g])
   else
     (s, [], [.clearByTciAssociation g, .maintainNta false g])
@@ -265,7 +326,11 @@ def onOtherExpiry (s : TaState) (t : TaTimer) (c_rntiPdcchAfterInitialTx : Bool 
   "REQ-38321-5.2-033" "REQ-38321-5.2-034" "REQ-38321-5.2-035" "REQ-38321-5.2-036"
   "REQ-38321-5.2-037" "REQ-38321-5.2-038" "REQ-38321-5.2-039" "REQ-38321-5.2-083"
   "REQ-38321-5.2-084" "REQ-38321-5.2-085" "REQ-38321-5.2-086" "REQ-38321-5.2-087"
-  "REQ-38321-5.2-088"]
+  "REQ-38321-5.2-088" "REQ-38321-5.2-001" "REQ-38321-5.2-082" "REQ-38321-5.2-089"
+  "REQ-38321-5.2-040" "REQ-38321-5.2-041" "REQ-38321-5.2-042" "REQ-38321-5.2-043"
+  "REQ-38321-5.2-044" "REQ-38321-5.2-045" "REQ-38321-5.2-046" "REQ-38321-5.2-047"
+  "REQ-38321-5.2-048" "REQ-38321-5.2-049" "REQ-38321-5.2-090" "REQ-38321-5.2-091"
+  "REQ-38321-5.2-092" "REQ-38321-5.2-093"]
 def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
     TEvent TaInput TaTimer → TaStep
   | .input (.tacMacCe g cmd) => onTacMacCe cfg s g cmd
@@ -326,6 +391,29 @@ def taHandle (cfg : TaConfig) (ctx : TCtx TaTimer) (s : TaState) :
   | .input (.ulSyncLoss satSwitch) =>
     ({ s with ulSyncAllowed := false }, [],
      (if satSwitch then [] else [.flushAllHarq]) ++ [.disallowUplink])
+  | .input (.ltmCellSwitchCe cmd isFff measured) =>
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    if !isFff then (s, [tatStart cfg ptag], [.applyTimingAdvance ptag cmd])
+    else if measured then (s, [tatStart cfg ptag], [.applyMeasuredTimingAdvance ptag])
+    else (s, [], [])
+  | .input (.cltmSwitchTriggered c twoTags tag2 measured) =>
+    let ptag : TagId := ((List.finRange 4).find? cfg.isPtag).getD 0
+    let second := twoTags && tag2
+    let t := TaTimer.ltmTimeAlignmentTimer c second
+    match ctx.timers.remaining t with
+    | some rem =>
+      (s, [.start (.timeAlignmentTimer ptag) rem],
+       [.applyStoredTimingAdvance ptag ((s.cltmStored c second).getD 0)])
+    | none =>
+      if measured then (s, [tatStart cfg ptag], [.applyMeasuredTimingAdvance ptag])
+      else (s, [], [])
+  | .input (.ltmCandidateTac c twoTags tag2 cmd) =>
+    let second := twoTags && tag2
+    ({ s with cltmStored := fun c' t' => if c' = c && t' = second then some cmd else s.cltmStored c' t' },
+     [.start (.ltmTimeAlignmentTimer c second) cfg.ltmTatValue], [])
+  | .input (.cltmConfigReleased c) =>
+    ({ s with cltmStored := fun c' t' => if c' = c then none else s.cltmStored c' t' },
+     [.stop (.ltmTimeAlignmentTimer c false), .stop (.ltmTimeAlignmentTimer c true)], [])
   | .expiry (.timeAlignmentTimer g) => onTatExpiry cfg ctx s g
   | .expiry t => onOtherExpiry s t
 
@@ -343,6 +431,52 @@ is ongoing (clause 5.2). -/
 @[req "REQ-38321-5.2-076"]
 def ulAllowed (running : TagId → Bool) (cellTags : List TagId) (cgSdt posSrs : Bool) : Bool :=
   cellTags.any running || cgSdt || posSrs
+
+/-- Uplink transmission on any Serving Cell, other than the Random Access Preamble and
+MSGA transmission on the SpCell, requires that a `timeAlignmentTimer` of a PTAG runs or
+a CG-SDT procedure or positioning SRS transmission in RRC_INACTIVE is ongoing
+(clause 5.2). `raPreambleOrMsgA`: the transmission is one of the excepted ones; `onSpCell`: it is on the SpCell. -/
+@[req "REQ-38321-5.2-077"]
+def ulAllowedAnyCell (ptagRunning : List Bool) (cgSdt posSrs raPreambleOrMsgA onSpCell : Bool) :
+    Bool :=
+  (raPreambleOrMsgA && onSpCell) || ptagRunning.any id || cgSdt || posSrs
+
+/-- The exception covers the SpCell only: a preamble or MSGA on an SCell is not allowed
+by it. -/
+theorem ulAllowedAnyCell_scell (ptagRunning : List Bool) (cgSdt posSrs : Bool)
+    (h : ptagRunning.any id = false) (hc : cgSdt = false) (hp : posSrs = false) :
+    ulAllowedAnyCell ptagRunning cgSdt posSrs true false = false := by
+  simp [ulAllowedAnyCell, h, hc, hp]
+
+/-- During an ongoing CG-SDT procedure no uplink transmission other than the Random
+Access Preamble and MSGA is performed when `cg-SDT-TimeAlignmentTimer` and the
+positioning SRS timers (`inactivePosSRS-TimeAlignmentTimer` or
+`inactivePosSRS-ValidityAreaTAT`) are not running. -/
+@[req "REQ-38321-5.2-078"]
+def ulAllowedCgSdt (cgSdtOngoing cgSdtTatRunning posSrsTatRunning raPreambleOrMsgA : Bool) :
+    Bool :=
+  raPreambleOrMsgA || !cgSdtOngoing || cgSdtTatRunning || posSrsTatRunning
+
+/-- Uplink transmission (other than the Random Access Preamble and MSGA) using TCI
+state(s) associated with a TAG is allowed only when its `timeAlignmentTimer` runs. -/
+@[req "REQ-38321-5.2-079"]
+def ulAllowedByTci (tciTagRunning : List Bool) (raPreambleOrMsgA : Bool) : Bool :=
+  raPreambleOrMsgA || tciTagRunning.all id
+
+/-- Multi-panel SDM PUSCH transmission is allowed only if every TCI state it uses is
+associated with a TAG whose `timeAlignmentTimer` runs. -/
+@[req "REQ-38321-5.2-080"]
+def multiPanelSdmPuschAllowed (tciTagRunning : List Bool) : Bool := tciTagRunning.all id
+
+/-- A UE Initiated Report Indication on PUCCH for a mode-B UE-initiated CSI report of a
+Serving Cell is transmitted only if its TAG's `timeAlignmentTimer` runs. -/
+@[req "REQ-38321-5.2-081"]
+def ueInitiatedReportIndicationAllowed (tagRunning : Bool) : Bool := tagRunning
+
+theorem ulAllowedByTci_not_running (l : List Bool) (h : ulAllowedByTci l false = true) :
+    false ∉ l := by
+  simp [ulAllowedByTci] at h
+  simpa using h
 
 theorem ulAllowed_implies_running (running : TagId → Bool) (cellTags : List TagId)
     (cgSdt posSrs : Bool) (h : ulAllowed running cellTags cgSdt posSrs = true) :

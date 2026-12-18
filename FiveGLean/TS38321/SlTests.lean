@@ -9,6 +9,7 @@ import FiveGLean.TS38321.SlReports
 import FiveGLean.TS38321.SlDrx
 import FiveGLean.TS38321.SlLbt
 import FiveGLean.TS38321.SlBwp
+import FiveGLean.TS38321.SlResel
 
 /-!
 # TS 38.321 sidelink: executable examples
@@ -500,5 +501,48 @@ def cgM := SlCgMachine
 #guard slSciDeliver true == true
 #guard (slDisassemble (encodeSlsch ⟨⟨0, 0xABCD, 0x12⟩, [⟨.lcid 4, [1]⟩, ⟨.lcid 63, [0]⟩]⟩)).toOption
   == some ⟨⟨0, 0xABCD, 0x12⟩, [⟨.lcid 4, [1]⟩, ⟨.lcid 63, [0]⟩]⟩
+
+/-! ## Resource (re-)selection and scheduling policy (5.22.1.2, 5.22.1.4.1.3) -/
+
+def rc : SlRselCfg := { now := 0, pdb := 20 }
+def opps : List SlOpp := (List.range 25).map fun i => { slot := i }
+-- The selected number of transmissions bounds the grant: two kept resources and maxTx = 3 leave one.
+#guard (slCandidates { rc with maxTx := 3 } .reevaluation false [{ slot := 2 }, { slot := 5 }] { slot := 9 } opps).length > 0
+#guard (slCandidates { rc with maxTx := 2 } .reevaluation false [{ slot := 2 }, { slot := 5 }] { slot := 9 } opps) == []
+#guard (slCandidates { rc with prsMaxTx := 1 } .reevaluation true [{ slot := 2 }] { slot := 9 } opps) == []
+-- Pre-emption on the dedicated SL-PRS pool uses the SCI window of clause 8.3.1.1 (data), not 8.3.1.2.
+#guard (slCandidates { rc with sciWindowData := 3, sciWindowPrs := 31 } .preemption true [{ slot := 2 }] { slot := 9 } opps).length == 6
+#guard (slCandidates { rc with sciWindowData := 3, sciWindowPrs := 31 } .reevaluation true [{ slot := 2 }] { slot := 9 } opps).length == 25
+-- IUC Scheme 1 co-existence is applied by the selection: the initial resource is in an even slot.
+def iucC : SlRselCfg := { rc with iuc := { scheme1 := true, coex := true } }
+#guard (slCandidates iucC .reevaluation false [] { slot := 9 } opps).all (·.slot % 2 == 0)
+#guard (slCandidates iucC .reevaluation false [{ slot := 4 }] { slot := 9 } opps).any (·.slot % 2 == 1)
+#guard (slCandidates { iucC with iuc := { scheme1 := true, coex := true, dedicatedPrs := true } } .reevaluation false [] { slot := 9 } opps).any (·.slot % 2 == 1)
+-- Re-selection by a conflict indication needs scheme 2, sensing and a conflict on the removed resource.
+def cc : SlRselCfg := { rc with iucScheme2 := true, conflict := fun o => o.slot == 9 }
+#guard slReselect true cc (.conflict 0 false) false [{ slot := 9 }] { slot := 9 } opps 3 != [{ slot := 9 }]
+#guard slReselect true { cc with iucScheme2 := false } (.conflict 0 false) false [{ slot := 9 }] { slot := 9 } opps 3 == [{ slot := 9 }]
+#guard slReselect true { cc with sensing := false } (.conflict 0 false) false [{ slot := 9 }] { slot := 9 } opps 3 == [{ slot := 9 }]
+#guard slReselect true cc (.conflict 0 false) false [{ slot := 8 }] { slot := 8 } opps 3 == [{ slot := 8 }]
+-- Sidelink LBT failure: mode 2, non multi-consecutive transmission.
+#guard (slLbtReselect true false false false rc [{ slot := 4 }] { slot := 4 } opps 7).isSome
+#guard (slLbtReselect false false false false rc [{ slot := 4 }] { slot := 4 } opps 7).isNone
+
+-- Equal priority channels are served equally; the policy `equalPriority := false` serves in list order.
+def eq1 : SlLch := { id := 1, priority := 3, spbr := .infinity }
+def eq2 : SlLch := { id := 2, priority := 3, spbr := .infinity }
+def eqCh : List SlLchState := [⟨eq1, 100, 0⟩, ⟨eq2, 100, 0⟩]
+#guard ((slAllocate 2 100 g eqCh).2.map (·.served)) == [48, 48]
+#guard ((slAllocate 2 100 g eqCh { equalPriority := false }).2.map (·.served)) == [98, 0]
+-- Different priorities stay strict (the result is in priority order).
+#guard ((slAllocate 2 100 g [⟨eq1, 100, 0⟩, ⟨{ eq2 with priority := 1 }, 100, 0⟩]).2.map (·.served)) == [98, 0]
+-- An SDU that fits the remaining room is not segmented; with the policy that segments anyway it is.
+def sduCh : List SlLchState := [⟨eq1, 100, 0⟩]
+#guard ((slAllocate 2 100 g sduCh).2.map (·.served)) == [98]
+#guard ((slAllocate 2 100 g [⟨{ eq1 with spbr := .finite 10, sbsd := 1 }, 100, 10⟩] { nextSdu := [30] }).2.map (·.served)) == [98]
+-- A segment fills the grant: an SDU larger than the room takes all of it.
+#guard ((slAllocate 2 50 g [⟨{ eq1 with spbr := .finite 10, sbsd := 1 }, 100, 10⟩] { nextSdu := [80] }).2.map (·.served)) == [48]
+#guard ((slAllocate 2 100 g [⟨{ eq1 with spbr := .finite 10, sbsd := 1 }, 30, 10⟩] { nextSdu := [30] }).2.map (·.served)) == [30]
+#guard ((slAllocate 2 100 g [⟨{ eq1 with spbr := .finite 10, sbsd := 1 }, 30, 10⟩] { nextSdu := [30], segmentAnyway := some 5 }).2.map (·.served)) == [10]
 
 end FiveGLean.TS38321.SlTests
