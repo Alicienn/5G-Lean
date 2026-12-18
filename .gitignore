@@ -5,3 +5,7 @@
 build/
 raw/
 asn1/
+FiveGLean/Gen/
+
+# Python bytecode
+__pycache__/
