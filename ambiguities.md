@@ -30,8 +30,6 @@ Rules:
 
 ## Entries
 
-None yet.
-
 ### AMB-0001: bits 7 and 8 of the 5GS message type octet at the receiver
 
 - **TS / clause**: TS 24.007, clause 11.2.3.2.2
