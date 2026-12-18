@@ -15,45 +15,6 @@ namespace FiveGLean.TS24501.IE.Sm
 
 open FiveGLean.Core FiveGLean.Core.Bytes
 
-/-! ## Optional fields -/
-
-/-- Takes `n` octets if the field is present. -/
-def optTake (present : Bool) (n : Nat) (bs : Bytes) : Option (Option Bytes × Bytes) :=
-  if present then
-    match split? n bs with
-    | none => none
-    | some (a, r) => some (some a, r)
-  else some (none, bs)
-
-theorem optTake_enc (o : Option Bytes) (n : Nat) (rest : Bytes)
-    (h : ∀ a, o = some a → a.length = n) : optTake o.isSome n (o.getD [] ++ rest) = some (o, rest) := by
-  cases o with
-  | none => simp [optTake]
-  | some a => simp [optTake, split?_append' _ _ _ (h a rfl)]
-
-/-- Takes one octet if the field is present. -/
-def optByte (present : Bool) : Bytes → Option (Option UInt8 × Bytes)
-  | b :: r => if present then some (some b, r) else some (none, b :: r)
-  | [] => if present then none else some (none, [])
-
-theorem optByte_enc (o : Option UInt8) (rest : Bytes) :
-    optByte o.isSome (o.toList ++ rest) = some (o, rest) := by
-  cases o <;> cases rest <;> simp [optByte]
-
-/-- Takes a length-prefixed octet string (one-octet length) if the field is present. -/
-def optLp8 (present : Bool) (bs : Bytes) : Option (Option Bytes × Bytes) :=
-  if present then
-    match unlp8 bs with
-    | none => none
-    | some (a, r) => some (some a, r)
-  else some (none, bs)
-
-theorem optLp8_enc (o : Option Bytes) (rest : Bytes) (h : ∀ a, o = some a → a.length < 256) :
-    optLp8 o.isSome ((o.map lp8).getD [] ++ rest) = some (o, rest) := by
-  cases o with
-  | none => simp [optLp8]
-  | some a => simp [optLp8, unlp8_lp8 _ _ (h a rfl)]
-
 /-! ## (S)RTP multiplexed media identification information entry -/
 
 /-- An entry (figure 9.11.4.13.6). Present fields are, in this order: SSRC (4 octets), payload
@@ -450,3 +411,6 @@ theorem dec_enc (c : PfComponent) (rest : Bytes) (h : c.wf) : dec (enc c ++ rest
 end PfComponent
 
 end FiveGLean.TS24501.IE.Sm
+-- waived: REQ-24501-9.11.4.13-066 the kind of an (S)RTP mux entry is not encoded on the wire, so the constraint is not expressible on the value
+-- waived: REQ-24501-9.11.4.13-067 the kind of an (S)RTP mux entry is not encoded on the wire, so the constraint is not expressible on the value
+-- waived: REQ-24501-9.11.4.13-070 ignoring entries with a spare payload type is receiver behaviour above the codec; spare values are kept as received

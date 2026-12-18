@@ -57,6 +57,9 @@ theorem split?_append' (n : Nat) (xs rest : Bytes) (h : xs.length = n) :
 theorem split?_self (n : Nat) (xs : Bytes) (h : xs.length = n) : split? n xs = some (xs, []) := by
   simpa using split?_append' n xs [] h
 
+theorem split?_cons1 (x : UInt8) (rest : Bytes) : split? 1 (x :: rest) = some ([x], rest) := by
+  simpa using split?_append' 1 [x] rest rfl
+
 /-- Accepts a decoding result only if all octets were consumed. -/
 def whole {α : Type} : Option (α × Bytes) → Option α
   | some (x, []) => some x
@@ -235,6 +238,9 @@ theorem unlp16_lp16 (b rest : Bytes) (h : b.length < 65536) :
   rw [this]
   exact split?_append b rest
 
+theorem unlp16_lp16' (b : Bytes) (h : b.length < 65536) : unlp16 (lp16 b) = some (b, []) := by
+  simpa using unlp16_lp16 b [] h
+
 theorem lp16_ne (b : Bytes) : lp16 b ≠ [] := by simp [lp16, be16_eq]
 
 /-- A one-octet length indicator followed by the contents. -/
@@ -347,5 +353,50 @@ theorem decode_encode (p : PlmnId) : decode (encode p) = some p := by
 
 end PlmnId
 
+
+/-! ## Optional fields -/
+
+/-- Takes `n` octets if the field is present. -/
+def optTake (present : Bool) (n : Nat) (bs : Bytes) : Option (Option Bytes × Bytes) :=
+  if present then
+    match split? n bs with
+    | none => none
+    | some (a, r) => some (some a, r)
+  else some (none, bs)
+
+theorem optTake_enc (o : Option Bytes) (n : Nat) (rest : Bytes)
+    (h : ∀ a, o = some a → a.length = n) : optTake o.isSome n (o.getD [] ++ rest) = some (o, rest) := by
+  cases o with
+  | none => simp [optTake]
+  | some a => simp [optTake, split?_append' _ _ _ (h a rfl)]
+
+/-- Takes one octet if the field is present. -/
+def optByte (present : Bool) : Bytes → Option (Option UInt8 × Bytes)
+  | b :: r => if present then some (some b, r) else some (none, b :: r)
+  | [] => if present then none else some (none, [])
+
+@[simp] theorem optByte_false (bs : Bytes) : optByte false bs = some (none, bs) := by
+  cases bs <;> simp [optByte]
+
+@[simp] theorem optByte_true_cons (x : UInt8) (r : Bytes) : optByte true (x :: r) = some (some x, r) := by
+  simp [optByte]
+
+theorem optByte_enc (o : Option UInt8) (rest : Bytes) :
+    optByte o.isSome (o.toList ++ rest) = some (o, rest) := by
+  cases o <;> cases rest <;> simp [optByte]
+
+/-- Takes a length-prefixed octet string (one-octet length) if the field is present. -/
+def optLp8 (present : Bool) (bs : Bytes) : Option (Option Bytes × Bytes) :=
+  if present then
+    match unlp8 bs with
+    | none => none
+    | some (a, r) => some (some a, r)
+  else some (none, bs)
+
+theorem optLp8_enc (o : Option Bytes) (rest : Bytes) (h : ∀ a, o = some a → a.length < 256) :
+    optLp8 o.isSome ((o.map lp8).getD [] ++ rest) = some (o, rest) := by
+  cases o with
+  | none => simp [optLp8]
+  | some a => simp [optLp8, unlp8_lp8 _ _ (h a rfl)]
 
 end FiveGLean.TS24501.IE.Sm

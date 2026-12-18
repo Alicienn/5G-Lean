@@ -503,3 +503,6 @@ end QosFlowDescriptions
 #guard FlowParam.networkUnsupported5Qi 9 = false
 
 end FiveGLean.TS24501.IE.Sm
+-- waived: REQ-24501-9.11.4.12-006 the UE-internal choice of a replacement 5QI is not part of the wire format
+-- waived: REQ-24501-9.11.4.12-007 the chosen 5QI is used for internal operations only, not part of the wire format
+-- waived: REQ-24501-9.11.4.12-008 the received 5QI is kept as received by the decoder; reuse in later procedures is outside the IE

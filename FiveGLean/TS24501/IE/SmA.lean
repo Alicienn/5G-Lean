@@ -540,4 +540,11 @@ end PduSessionType
 #guard PduSessionType.ofNibble 6 = .ipv4v6
 #guard PduSessionType.ofNibble 0 = .ipv4v6
 
+-- PDU address (9.11.4.10): IPv4 10.0.0.1, then IPv4v6 with interface identifier and address.
+#guard PduAddress.encode ⟨.ipv4 [10, 0, 0, 1], none⟩ = [0x01, 10, 0, 0, 1]
+#guard PduAddress.decode [0x01, 10, 0, 0, 1] = some ⟨.ipv4 [10, 0, 0, 1], none⟩
+#guard PduAddress.encode ⟨.ipv4v6 [1, 2, 3, 4, 5, 6, 7, 8] [10, 0, 0, 1], none⟩ =
+  [0x03, 1, 2, 3, 4, 5, 6, 7, 8, 10, 0, 0, 1]
+#guard PduAddress.decode [0x05, 10, 0, 0, 1] = none
+
 end FiveGLean.TS24501.IE.Sm
