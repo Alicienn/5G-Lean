@@ -1849,3 +1849,81 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38323.route`, `FiveGLean.TS38323.onDuplication`, `FiveGLean.TS38323.initialPath`, `FiveGLean.TS38323.volumeIndication`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-9501: Fixed-size control elements with a two-octet eLCID
+
+- **TS / clause**: TS 38.321, clauses 6.1.2, 6.2.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the text says that LCID 33 is followed by two eLCID octets and LCID 34 by one, and figure 6.1.2-3 shows only the one-octet case (`R/R/LCID/eLCID`) for subheaders without L. No fixed-size control element has a two-octet eLCID in tables 6.2.1-1a and 6.2.1-2a (they identify logical channels).
+- **Interpretation chosen**: a subheader without L field carries the same eLCID octets as one with L (`LcidField.ext`); a two-octet eLCID is always a logical channel, hence with L.
+- **Alternatives**: reject LCID 33 on subheaders without L.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.encodeSubheader`, `FiveGLean.TS38321.lenClass`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9502: Which subheaders have an L field
+
+- **TS / clause**: TS 38.321, clauses 6.1.2, 6.2.1
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: the L and F fields are absent for fixed-sized MAC CEs, padding and UL CCCH SDUs, but the spec does not list the fixed-sized CEs in one place; each clause 6.1.3.x says "fixed size" or "variable size". Reserved codepoints have no size at all.
+- **Interpretation chosen**: the size class is derived from the control element format of the LCID or eLCID (`CeKind.fixedSize`: no items and no optional block); padding is LCID 63; UL CCCH is LCID 0, 35, 36, 52 (8, 8, 6, 6 octets) and LX = 1 codepoints 0 to 19 (even = 48 bits, odd = 64 bits, by the table 6.2.1-2c rows); everything else, reserved codepoints included, has an L field.
+- **Alternatives**: carry an explicit size table taken from the text of each clause 6.1.3.x.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.lenClass`, `FiveGLean.TS38321.CeKind.fixedSize`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9503: Control elements with flag-dependent trailing octets
+
+- **TS / clause**: TS 38.321, clauses 6.1.3.9, 6.1.3.12a, 6.1.3.17, 6.1.3.24, 6.1.3.36, 6.1.3.45, 6.1.3.46, 6.1.3.49, 6.1.3.51, 6.1.3.79 and the control elements listed as "kept as octets" in `Ce.lean`
+- **Version**: 19.5.0
+- **Kind**: design choice
+- **Issue**: in these figures the presence or the layout of later octets depends on flags in earlier octets (V of the PHR entries, F and C of the SRS resources, C_i of the TCI states) and on RRC configuration.
+- **Interpretation chosen**: the header is decoded field by field; the trailing octets are kept as a list of one-octet items (`octet`), so that the codec is exact on the wire and a later layer can interpret them. DSR, IAB, NCR timing, LTM cell switch, event-triggered L1 report, Inter-UE coordination and the STx2P PHR control elements, whose figures were not transcribed, are kept entirely as octets.
+- **Alternatives**: model every flag-dependent block with a dedicated structure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.Ce`, `FiveGLean.TS38321.CeKind`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9504: MAC SDUs in an MSGB PDU
+
+- **TS / clause**: TS 38.321, clause 6.1.5a
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the MAC subPDUs for MAC SDU are "placed immediately after" the successRAR subPDU whose S field is 1, and E = 0 marks the last subPDU other than those for MAC SDU. MAC SDU subheaders cannot be told from RAR subheaders by their first octet, so SDUs followed by further RAR subPDUs could not be parsed.
+- **Interpretation chosen**: the SDU subPDUs (and the optional padding subPDU) follow the last RAR-type subPDU, which is then the successRAR with S = 1; no other subPDU has S = 1.
+- **Alternatives**: allow SDUs between RAR-type subPDUs with an out-of-band count.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.MsgbPdu`, `FiveGLean.TS38321.MsgbPdu.Wf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9505: Guard Symbols MAC CE for Case-6 and Case-7 timing, field names
+
+- **TS / clause**: TS 38.321, clause 6.1.3.37
+- **Version**: 19.5.0
+- **Kind**: spec error
+- **Issue**: the text defines `NmbGS_i` without a range for i and the drawing of figures 6.1.3.37-1 and 6.1.3.37-2 is clipped (three octets: R, Serving Cell ID, SCS; four R bits, NmbGS_9 and the first bit of NmbGS_10; the rest of NmbGS_10 and two further 3-bit fields).
+- **Interpretation chosen**: four 3-bit fields after the four R bits, named NmbGS_9, 10, 13, 14 for Case-6 and NmbGS_11, 12, 15, 16 for Case-7, as the labels of the figures read.
+- **Alternatives**: number the fields 1 to 4.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.ProvidedGuardSymbolsCase6`, `FiveGLean.TS38321.ProvidedGuardSymbolsCase7`, `FiveGLean.TS38321.DesiredGuardSymbolsCase6`, `FiveGLean.TS38321.DesiredGuardSymbolsCase7`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9506: Bit 8 of a UL subheader
+
+- **TS / clause**: TS 38.321, clauses 6.1.1, 6.2.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "the MAC entity shall ignore the value of the Reserved bits in downlink MAC PDUs" says nothing about UL PDUs, while in a UL subheader without L the first bit is LX (or R).
+- **Interpretation chosen**: in the UL direction a first bit set to 1 is the LX bit (table 6.2.1-2c); in the DL direction it is a reserved bit and ignored. Bit 7 (F or R) is ignored when the subheader has no L field.
+- **Alternatives**: reject UL subheaders with the LX bit set when the CCCH extension is not configured.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38321.decodeLcidField`, `FiveGLean.TS38321.decodeSubPdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18

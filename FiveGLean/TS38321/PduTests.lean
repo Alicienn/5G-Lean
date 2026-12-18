@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.PduSl
 import FiveGLean.TS38321.PduRar
+import FiveGLean.TS38321.CeSemantics
 
 /-!
 # TS 38.321 clause 6 tests
@@ -123,6 +124,21 @@ def ulPdu : List SubPdu := [⟨.lcid 4, [1, 2, 3]⟩, ⟨.lcid 58, [0x12, 0x34]�
     .ok ⟨1, 5, 2, 0, 7, none, [⟨4⟩]⟩
 -- Sum type and dispatch by the kind identified from the LCID.
 #guard (Ce.decode .cRnti [0x12, 0x34]).map Ce.encode == .ok [0x12, 0x34]
+
+-- Bitmap semantics: C1 and C7 activated in the one-octet SCell CE.
+#guard (SCellActivationDeactivationOneOctet.activated ⟨0b1000001⟩ 1) &&
+  (SCellActivationDeactivationOneOctet.activated ⟨0b1000001⟩ 7) &&
+  !(SCellActivationDeactivationOneOctet.activated ⟨0b1000001⟩ 2)
+#guard SCellActivationDeactivationFourOctets.activated ⟨0, 0, 0, 0x80⟩ 31
+#guard DuplicationActivationDeactivation.activated ⟨0b00000100⟩ 2
+-- TCI states 0 and 9 activated (T0 in octet 2, T9 = T1 of octet 3).
+#guard TciStatesActivationDeactivationPdsch.activated ⟨0, 1, 2, [⟨1⟩, ⟨2⟩]⟩ 0
+#guard TciStatesActivationDeactivationPdsch.activated ⟨0, 1, 2, [⟨1⟩, ⟨2⟩]⟩ 9
+#guard !TciStatesActivationDeactivationPdsch.activated ⟨0, 1, 2, [⟨1⟩, ⟨2⟩]⟩ 1
+-- Long BSR: buffer sizes follow the LCG bits in order.
+#guard decide (LongBsr.Consistent ⟨5, [⟨10⟩, ⟨20⟩]⟩)
+#guard LongBsr.bufferSize ⟨5, [⟨10⟩, ⟨20⟩]⟩ 2 == some 20
+#guard LongBsr.bufferSize ⟨5, [⟨10⟩, ⟨20⟩]⟩ 1 == none
 
 /-! ## Random access -/
 

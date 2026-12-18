@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Codec
+import FiveGLean.Core.Spec
 
 /-!
 # Bit layouts of MAC control elements and subheaders (TS 38.321 clause 6)
@@ -70,8 +71,10 @@ def pack : Layout → List Nat → Nat
   | .v w :: fs, x :: xs => x % 2 ^ w * 2 ^ width fs + pack fs xs
   | .r _ :: fs, xs => pack fs xs
 
-/-- The values of the value fields of the bit string `n` (reserved bits are
-ignored). -/
+open FiveGLean.Spec in
+/-- The values of the value fields of the bit string `n`: reserved bits are
+ignored (6.1.1, "the MAC entity shall ignore the value of the Reserved bits"). -/
+@[req "REQ-38321-6.1.1-001"]
 def unpack : Layout → Nat → List Nat
   | [], _ => []
   | .v w :: fs, n => (n / 2 ^ width fs % 2 ^ w) :: unpack fs (n % 2 ^ width fs)
