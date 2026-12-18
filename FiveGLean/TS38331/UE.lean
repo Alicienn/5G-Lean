@@ -36,7 +36,7 @@ simultaneous timer expiries.
 
 Totality: an event that the specification does not expect in the current state
 (for example an `RRCReconfiguration` in `RRC_IDLE`) is ignored. This is a
-modelling choice recorded in `ambiguities.md` (A-38331-001), not a rule of the
+modelling choice recorded in `ambiguities.md` (AMB-0007), not a rule of the
 specification.
 -/
 
@@ -182,6 +182,7 @@ abbrev Reaction := UE × List (TimerCmd T) × List Output
 
 /-! ## Helpers -/
 
+-- see AMB-0008
 /-- Apply a radio bearer configuration (clause 5.3.5.6.1): release the DRBs of
 `drb-ToReleaseList` (5.3.5.6.4), then add SRB2 and the DRBs of
 `drb-ToAddModList` that are not part of the current configuration (5.3.5.6.3,
@@ -305,6 +306,7 @@ def onSecurityModeCommand (s : UE) (integrityOk : Bool) : Reaction :=
   if integrityOk then ({ s with security := true }, [], [.ul .securityModeComplete])
   else (s, [], [.ul .securityModeFailure])
 
+-- see AMB-0008
 /-- Reception of `RRCReconfiguration` (clause 5.3.5.3). A reconfiguration with
 sync is only accepted once AS security is activated (clause 5.3.1.1); without
 it, the UE cannot comply and goes to `RRC_IDLE` with release cause 'other'
@@ -389,6 +391,7 @@ def initiateResume (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64) (cause 
 
 /-! ## The handler -/
 
+-- see AMB-0007
 /-- Inputs. -/
 def onInput (cfg : Config) (ctx : TCtx T) (s : UE) : Input → Reaction
   -- 5.3.3.2, 5.3.3.3: establishment requested by upper layers in RRC_IDLE.
@@ -473,6 +476,7 @@ def onInput (cfg : Config) (ctx : TCtx T) (s : UE) : Input → Reaction
     | .reestWaiting => if suitable then (s, [], []) else goIdle ctx .rrcConnectionFailure none
     | _ => (s, [], [])
 
+-- see AMB-0007
 /-- Timer expiries. -/
 def onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) : T → Reaction
   -- 5.3.3.7: inform upper layers about the failure to establish.

@@ -159,6 +159,7 @@ def detectedState (n nCRM nCRH : Nat) : MobilityState :=
   else if nCRM ≤ n then .medium
   else .normal
 
+-- see AMB-0012
 /-- State transition: high or medium as soon as their criteria are detected;
 Normal only when neither criterion has been detected during `TCRmaxHyst`
 (`quietMs` is the time elapsed since the last detection of medium or high
@@ -194,6 +195,7 @@ def scaleQhyst (st : MobilityState) (sf : SpeedScaling) (qhyst : Int) : Int :=
 /-- Rounds a duration in milliseconds up to the nearest second. -/
 def ceilSecond (ms : Nat) : Nat := (ms + 999) / 1000 * 1000
 
+-- see AMB-0012
 /-- Scaled `TreselectionRAT` in milliseconds: multiplies by the `sf-High` /
 `sf-Medium` percentage (if broadcast) and rounds up to the nearest second
 when a scaling is applied (the rounding is applied after the multiplication,
@@ -345,6 +347,7 @@ theorem rankLe_total (a b : RCell) : rankLe a b ∨ rankLe b a := Int.le_total _
 def highestRanked (cells : List RCell) : Option RCell :=
   argmaxBy (·.r) (cells.filter (·.sOk))
 
+-- see AMB-0011
 /-- Cell selected for reselection by ranking (before the timing
 conditions): the highest ranked cell when `rangeToBestCell` is not
 configured; with `rangeToBestCell = some w`, among the cells whose R value is
@@ -365,6 +368,7 @@ def selectRanked (rangeToBestCell : Option Int) (cells : List RCell) : Option RC
       | some c0 =>
         argmaxBy (·.r) (near.filter (fun c => c.beams == c0.beams))
 
+-- see AMB-0011
 /-- Timing conditions for reselecting to the selected cell `w`: it is not the
 serving cell, it has been better than the serving cell for at least
 `TreselectionRAT`, and more than 1 second has elapsed since the UE camped on
@@ -469,6 +473,7 @@ structure SQ where
   squal : Int
   deriving Repr
 
+-- see AMB-0011
 /-- `holdMs` ≥ `Treselection`: the criterion has held during the whole
 `TreselectionRAT`. -/
 def heldFor (holdMs tReselMs : Nat) : Bool := decide (tReselMs ≤ holdMs)
@@ -512,6 +517,7 @@ structure PrioCand where
   ok : Bool
   deriving Repr, DecidableEq
 
+-- see AMB-0011
 /-- Among the candidates meeting the criteria, a cell on the highest priority
 frequency wins; among those, the highest ranked (NR) or strongest (other
 RAT) one, expressed uniformly by `rank`. -/
