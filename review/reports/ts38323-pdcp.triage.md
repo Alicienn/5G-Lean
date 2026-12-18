@@ -20,8 +20,6 @@ Report: [ts38323-pdcp.json](ts38323-pdcp.json) (blind reviewer, Sonnet, prompt 1
 | F17 | medium | Fixed. `firstPduInitialValues` derives RX_NEXT and RX_DELIV from the COUNT of the first PDU, so both SN parts are as specified and RX_DELIV < RX_NEXT (`firstPduInitialValues_lt`, `firstPduInitialValues_rxDeliv_pos` with HFN ≥ 1, NOTE 1); it serves both sidelink and MRB cases with the SN size as argument. |
 
 Low findings (F5, F9, F16, F18, F19, F20) are left open for a later pass.
-<<<<<<< HEAD
-=======
 
 ## V4 (back-translation)
 
@@ -39,4 +37,3 @@ Translation: [ts38323-pdcp.v4.translation.json](ts38323-pdcp.v4.translation.json
 | F10 | low | Fixed. A received status report is acted on for AM DRBs only, not AM MRBs. |
 | F12 | low | Fixed. Re-establishment resets RX_NEXT/RX_DELIV of sidelink unicast UM DRBs too. |
 | F7, F9, F11, F13 | low | Left: F7 and F9 are documented choices (7.1 NOTE 1, AMB-7302), F11 is a format-level check, F13 `secUse` is an observation output used by the key-uniqueness theorem, not protocol behaviour. |
->>>>>>> origin/main

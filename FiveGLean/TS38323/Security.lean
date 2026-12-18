@@ -163,20 +163,12 @@ def protect (cfg : PdcpConfig) (sec : SecurityConfig) (dir : Direction) (count :
   let hdr : DataPdu := { sn := snOf cfg.snLength count, sduType := sduType, knrpSessId := knrp,
                          data := [] }
   let mac := if cfg.macIPresent then
-<<<<<<< HEAD
-      (if cfg.integrityOn then sec.macI dir count (encodeDataHeader f hdr ++ sdu) else [0, 0, 0, 0])
-=======
       (if cfg.integrityOn && sec.active then sec.macI dir count (encodeDataHeader f hdr ++ sdu) else [0, 0, 0, 0])
->>>>>>> origin/main
     else []
   let sdap := sdu.take cfg.sdapHeaderLen
   let body := sdu.drop cfg.sdapHeaderLen
   let plain := body ++ mac
-<<<<<<< HEAD
-  let ct := if cfg.kind.cipheringApplicable && !noCipher then sec.encipher dir count plain
-=======
   let ct := if cfg.kind.cipheringApplicable && sec.active && !noCipher then sec.encipher dir count plain
->>>>>>> origin/main
     else plain
   { pdu := { hdr with data := sdap ++ ct.take body.length,
                       macI := if cfg.macIPresent then some (ct.drop body.length) else none }
@@ -185,19 +177,6 @@ def protect (cfg : PdcpConfig) (sec : SecurityConfig) (dir : Direction) (count :
 /-- Receiver's security step (5.2.2.1, 5.8, 5.9): deciphers the data after
 the SDAP header and the MAC-I with COUNT `count`, then verifies the MAC-I
 over the received header octets and the deciphered SDU. `none` means that
-<<<<<<< HEAD
-integrity verification failed. -/
-@[req "REQ-38323-5.2.2.1-007" "REQ-38323-5.9-002" "REQ-38323-5.8-002"]
-def unprotect (cfg : PdcpConfig) (sec : SecurityConfig) (dir : Direction) (count : Nat)
-    (header : Bytes) (p : DataPdu) : Option Bytes :=
-  let sdap := p.data.take cfg.sdapHeaderLen
-  let body' := p.data.drop cfg.sdapHeaderLen
-  let ct := body' ++ p.macI.getD []
-  let plain := if cfg.kind.cipheringApplicable then sec.decipher dir count ct else ct
-  let sdu := sdap ++ plain.take body'.length
-  let mac := plain.drop body'.length
-  if cfg.macIPresent && cfg.integrityOn && sec.integrity.isSome then
-=======
 integrity verification failed. Nothing is deciphered or verified while
 security is not active (5.8, 5.9), and a sidelink SRB PDU that upper layers
 indicate as carrying the Direct Security Mode Command is not deciphered
@@ -212,7 +191,6 @@ def unprotect (cfg : PdcpConfig) (sec : SecurityConfig) (dir : Direction) (count
   let sdu := sdap ++ plain.take body'.length
   let mac := plain.drop body'.length
   if cfg.macIPresent && cfg.integrityOn && sec.active && sec.integrity.isSome then
->>>>>>> origin/main
     if sec.macI dir count (header ++ sdu) == mac then some sdu else none
   else some sdu
 

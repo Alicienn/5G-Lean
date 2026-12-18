@@ -230,8 +230,6 @@ def slRx := (rxMachine slCfg {} .uplink hcMark {}).toMachine .canonical
 #guard ((slRx.run slRx.init [.input (.pdu (encodeData .slBcast { sn := 0, sduType := 0, data := [5] }))]).2)
   == [.deliver 0 [0, 5]]
 
-<<<<<<< HEAD
-=======
 /-! ## Review fixes (V4) -/
 
 -- F1: a received sidelink SRB PDU carrying the Direct Security Mode Command is not deciphered.
@@ -271,5 +269,4 @@ def txpUm : TxParams := { cfg := { cfg with kind := .drb false } }
 #guard (onStatusReport { kind := .mrb true } { txNext := 1, buf := [{ count := 0, sdu := { data := [] }, pdu := none }] }
   1 []).1.buf.length == 1
 
->>>>>>> origin/main
 end FiveGLean.TS38323.Tests
