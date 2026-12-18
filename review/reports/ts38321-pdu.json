@@ -1,0 +1,1019 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS38321 (PDU)",
+ "raw_files": [
+  "raw/38/38321/4.2.*.md",
+  "raw/38/38321/6.*.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-38321-4.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-4.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.1-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.8-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.8-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.9-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.9-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.10-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.10-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.10-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.11-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.11-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.12-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.12-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.13-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.13-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.13-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.14-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.16-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2",
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.16-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.16-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.16-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.18-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.18-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.18-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.19-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.23-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.23-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.24-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.26-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.26-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.29-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.32-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.32-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.33-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.34-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.34-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.34-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.36-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.36-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.43-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.43-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.43-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.48-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.48-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.48-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.49-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.49-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.49-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.50-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.50-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.51-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.51-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.51-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.55-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.55-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.55-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.59-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.59-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.60-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.63-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.64-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-007",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.72-009",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.73-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.73-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.75-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.75-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.75-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.75-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.78-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.78-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.79-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.79-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.79-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.80-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.80-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.80-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.80-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.80-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.80-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.81-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.81-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.82-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.82-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.82-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.83-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.83-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.83-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.84-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.86-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.87-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.88-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.88-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-38321-6.1.3.88-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong condition",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.26-002",
+    "REQ-38321-6.1.3.29-001",
+    "REQ-38321-6.1.3.59-002",
+    "REQ-38321-6.1.3.60-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.26.md",
+    "text": "If this field is set to 1, Resource Serving Cell ID field(s) and Resource BWP ID field(s) are present, otherwise they are not present so MAC entity shall ignore Resource Serving Cell ID field(s) and Resource BWP ID field(s);"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "EnhancedSpApSrsSpatialRelationIndication.fmt",
+    "excerpt": "item := [.v 1, .v 5, .v 2, .v 8]"
+   },
+   "explanation": "The repeated item layout is fixed and contains the Resource Serving Cell ID and Resource BWP ID fields unconditionally; the C field (header bit, or per-item bit) never changes the layout. For C = 0 the spec says those fields are not present, so such a CE is mis-parsed or rejected. The same pattern holds for SpApSrsTciStateIndication (item := [.r 1, .v 5, .v 2, .r 1, .v 7]), ServingCellSetBasedSrsSpatialRelationIndication and ServingCellSetBasedSrsTciStateIndication.",
+   "severity_rationale": "Wrong parse of a normal wire case (C = 0) of variable-size CEs."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.10-001",
+    "REQ-38321-6.1.3.13-001",
+    "REQ-38321-6.1.3.14-001",
+    "REQ-38321-6.1.3.14-006",
+    "REQ-38321-6.1.3.14-007",
+    "REQ-38321-6.1.3.18-001",
+    "REQ-38321-6.1.3.34-001",
+    "REQ-38321-6.1.3.55-001",
+    "REQ-38321-6.1.3.16-001",
+    "REQ-38321-6.1.3.26-001",
+    "REQ-38321-6.1.3.59-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.10.md",
+    "text": "If there is an SCell configured for the MAC entity with *SCellIndex* i as specified in TS 38.331 \\[5\\], this field indicates the activation/deactivation status of the SCell with *SCellIndex* i, else the MAC entity shall ignore the C<sub>i</sub> field."
+   },
+   "lean_ref": null,
+   "explanation": "The accessors (SCellActivationDeactivationOneOctet.activated, TciStatesActivationDeactivationPdsch.activated, ...) return the raw bit with no notion of configured SCells, TCI states, report configurations, coresetPoolIndex, cell lists or AP SRS sets, so the receiver-side rules to ignore a field are not modelled.",
+   "severity_rationale": "Configuration-dependent receive rules are absent; effect limited to unconfigured indices."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.16-001",
+    "REQ-38321-6.1.3.80-001",
+    "REQ-38321-6.1.3.80-004",
+    "REQ-38321-6.1.3.80-002",
+    "REQ-38321-6.1.3.80-003",
+    "REQ-38321-6.1.3.80-005",
+    "REQ-38321-6.1.3.80-006",
+    "REQ-38321-6.1.3.83-001",
+    "REQ-38321-6.1.3.83-002",
+    "REQ-38321-6.1.3.83-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.80.md",
+    "text": "S<sub>i</sub> field is set to 1 to indicate that the corresponding Semi-Persistent CSI report configuration shall be activated."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "EnhancedSpCsiReportingOnPucchActivationDeactivation",
+    "excerpt": "field layout not decoded: the octets are kept as they are"
+   },
+   "explanation": "The Enhanced SP CSI reporting on PUCCH and Aggregated SP Positioning SRS CEs are opaque octet strings: Si, Ni,x, Ci fields, their ignore rules and the conditional presence of the Resource Serving Cell ID/BWP ID octets (F field, SRS-PosRRC-InactiveAggBW-ConfigList case) are not modelled.",
+   "severity_rationale": "Layout and activation semantics of these CEs are undecoded."
+  },
+  {
+   "id": "F4",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.16-002",
+    "REQ-38321-6.1.3.16-003",
+    "REQ-38321-6.1.3.16-004",
+    "REQ-38321-6.1.3.18-002",
+    "REQ-38321-6.1.3.18-003",
+    "REQ-38321-6.1.3.14-005"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.18.md",
+    "text": "S<sub>i</sub> field is set to 1 to indicate PUCCH Spatial Relation Info with *PUCCH-SpatialRelationInfoId* equal to i + 1 shall be activated."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "SpCsiReportingPucchActivationDeactivation / PucchSpatialRelationActivationDeactivation",
+    "excerpt": "hdr := [.r 1, .v 5, .v 2, .r 1, .v 7, .v 8]"
+   },
+   "explanation": "The Si fields (and the CORESET Pool ID bit of the TCI PDSCH CE) are carried as plain integers; CeSemantics provides no activated/deactivated reading for them (the PUCCH spatial relation Si to PUCCH-SpatialRelationInfoId i + 1 mapping, the Semi-Persistent CSI report configuration i and sub-configuration deactivation, the CORESET pool 0/1 selection).",
+   "severity_rationale": "Meaning of the bits is not exposed, unlike the SCell, DRB and TCI bitmaps."
+  },
+  {
+   "id": "F5",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-6.1.3.13-003",
+    "REQ-38321-6.1.3.14-004",
+    "REQ-38321-6.1.3.24-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.24.md",
+    "text": "The TCI codepoint to which the TCI States are mapped is determined by its ordinal position among all the TCI codepoints with sets of TCI state ID<sub>i,j</sub> fields, i.e."
+   },
+   "lean_ref": null,
+   "explanation": "No function derives the DCI codepoint from the ordinal position among set Ti fields or TCI codepoints (CSI trigger state: first is 1; TCI state: first is 0; enhanced TCI: first codepoint is 0). TciStatesActivationDeactivationPdsch.activated only tests one bit.",
+   "severity_rationale": "Codepoint assignment is the purpose of these CEs but is not modelled."
+  },
+  {
+   "id": "F6",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-6.1.3.8-001",
+    "REQ-38321-6.1.3.8-002",
+    "REQ-38321-6.1.3.9-002",
+    "REQ-38321-6.1.3.9-003",
+    "REQ-38321-6.1.3.48-001",
+    "REQ-38321-6.1.3.48-002",
+    "REQ-38321-6.1.3.48-003",
+    "REQ-38321-6.1.3.49-001",
+    "REQ-38321-6.1.3.49-002",
+    "REQ-38321-6.1.3.49-003",
+    "REQ-38321-6.1.3.50-001",
+    "REQ-38321-6.1.3.50-002",
+    "REQ-38321-6.1.3.51-002",
+    "REQ-38321-6.1.3.51-003",
+    "REQ-38321-6.1.3.78-001",
+    "REQ-38321-6.1.3.78-002",
+    "REQ-38321-6.1.3.79-002",
+    "REQ-38321-6.1.3.79-003",
+    "REQ-38321-6.1.3.81-001",
+    "REQ-38321-6.1.3.81-002",
+    "REQ-38321-6.1.3.82-002",
+    "REQ-38321-6.1.3.82-003"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.8.md",
+    "text": "- P: If *mpe-Reporting-FR2* is configured and the Serving Cell operates on FR2, the MAC entity shall set this field to 0 if the applied P-MPR value, to meet MPE requirements, as specified in TS 38.101-2 \\[15\\], is less than P-MPR_00 as specified in TS 38.133 \\[11\\] and to 1 otherwise."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "SingleEntryPhr",
+    "excerpt": "hdr := [.v 1, .r 1, .v 6, .v 2, .v 6]"
+   },
+   "explanation": "The P (and Pi, Pk) bits are free integer fields; no code relates them to mpe-Reporting-FR2, the applied P-MPR against P-MPR_00, or to power backoff changing PCMAX,f,c. The setting rules for P are not implemented.",
+   "severity_rationale": "Sender-side setting rules of the P field are unmodelled."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.1-002",
+    "REQ-38321-6.1.3.72-002"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.1.md",
+    "text": "For the Refined Long BSR format, if an LCG is configured with *additionalBS-TableAllowed* and the amount of data for the LCG is within the buffer sizes specified in Table 6.1.3.1-3, the MAC entity shall use the buffer sizes specified in Table 6.1.3.1-3 to set the value of this field;"
+   },
+   "lean_ref": null,
+   "explanation": "No Buffer Size tables (6.1.3.1-1 to 6.1.3.1-3) and no additionalBS-TableAllowed table selection exist in the Lean module; Buffer Size is a raw 5- or 8-bit value and the Refined Long BSR BT bits are unconstrained.",
+   "severity_rationale": "Table selection determines the meaning of Buffer Size on the wire but is not modelled."
+  },
+  {
+   "id": "F8",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-6.1.3.23-001",
+    "REQ-38321-6.1.3.43-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.23.md",
+    "text": "A MAC PDU shall contain at most one BFR MAC CE."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Pdu.lean",
+    "declaration": "OrderedDl / OrderedUl / PduWf",
+    "excerpt": "no predicate limits the number of BFR / Enhanced BFR subPDUs"
+   },
+   "explanation": "Neither PduWf nor the placement predicates check that a MAC PDU contains at most one BFR (or Enhanced BFR) MAC CE.",
+   "severity_rationale": "A 'shall' on PDU content is not enforced."
+  },
+  {
+   "id": "F9",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-6.1.3.72-001",
+    "REQ-38321-6.1.3.72-003",
+    "REQ-38321-6.1.3.72-004",
+    "REQ-38321-6.1.3.72-005",
+    "REQ-38321-6.1.3.72-006",
+    "REQ-38321-6.1.3.72-007",
+    "REQ-38321-6.1.3.72-009"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.72.md",
+    "text": "In the Single Entry DSR MAC CE, as illustrated in Figure 6.1.3.72-1, the Remaining Time, the BT, and the Buffer Size fields for an LCG shall be reported in two consecutive octets."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "SingleEntryDsr / MultipleEntryDsr",
+    "excerpt": "hdr := []\n    item := [.v 8]"
+   },
+   "explanation": "The DSR CEs are opaque octets; the two-octet entry layout (Remaining Time, BT, Buffer Size, EXT), the ascending LCG and threshold ordering, completeness of reported LCGs and the BT/Table 6.1.3.1-3 rule are not modelled.",
+   "severity_rationale": "Layout and ordering of the DSR CEs are undecoded."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-38321-6.1.3.86-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.86.md",
+    "text": "The MAC entity shall use the bit rates specified in Table 6.1.3.86-1 to set the value of this field."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "UlRateControl",
+    "excerpt": "item := [.v 8]"
+   },
+   "explanation": "Table 6.1.3.86-1 (Bit Rate index to kbit/s, reserved 251-255) is not represented; Bit Rate is a raw 8-bit value and the Fi presence-to-item consistency is not checked.",
+   "severity_rationale": "Value mapping of a field is absent."
+  },
+  {
+   "id": "F11",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-38321-6.1.3.75-002",
+    "REQ-38321-6.1.3.75-004"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.75.md",
+    "text": "SS/PBCH index: This field indicates the SS/PBCH that shall be used to determine the RACH occasion for the PRACH transmission of the contention-free Random Access Resources."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "LtmCellSwitchCommand",
+    "excerpt": "field layout not decoded: the octets are kept as they are"
+   },
+   "explanation": "The LTM Cell Switch Command CEs are opaque; the SS/PBCH index field is not decoded, so its use for the RACH occasion cannot be modelled.",
+   "severity_rationale": "Field semantics undecoded."
+  },
+  {
+   "id": "F12",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-38321-6.1.3.75-001",
+    "REQ-38321-6.1.3.75-003",
+    "REQ-38321-6.1.3.36-001",
+    "REQ-38321-6.1.3.36-002",
+    "REQ-38321-6.1.3.84-001"
+   ],
+   "spec_quote": {
+    "file": "raw/38/38321/6.1.3.75.md",
+    "text": "This field should not be set to 0b000000."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS38321/Ce.lean",
+    "declaration": "LtmCellSwitchCommand / SpPositioningSrsActivationDeactivation / EventTriggeredL1MeasurementReport",
+    "excerpt": "no rule on field values"
+   },
+   "explanation": "The 'should (not)' recommendations (do not set 0b000000, ignore the field, do not set 00, include minimum fields of a truncated report) are not modelled; they may legitimately remain defaults.",
+   "severity_rationale": "Recommendations only, no forced behaviour is lost."
+  }
+ ],
+ "summary": {
+  "requirements_total": 111,
+  "faithful": 37,
+  "divergent": 4,
+  "not_implemented": 70,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 10,
+   "low": 1
+  }
+ }
+}
