@@ -30,4 +30,18 @@ Rules:
 
 ## Entries
 
-None yet.
+### AMB-0001: TS 38.473 ASN.1 runs two constant assignments together
+
+- **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: the published ASN.1 contains the line
+  `id-EarlySyncInformationRelease ProtocolIE-ID ::= 925id-CSI-RSResourceSetToReleaseList ProtocolIE-ID ::= 926`:
+  the paragraph break between the two assignments is missing in the docx, so the module does not parse.
+- **Interpretation chosen**: two separate assignments (`... ::= 925` and `id-CSI-RSResourceSetToReleaseList ... ::= 926`),
+  applied as an exact-string erratum in `tools/asn1_export.py` (ERRATA table) that fails loudly once the spec is fixed.
+- **Alternatives**: none (the identifiers are both used elsewhere in the module).
+- **CR reference**: none
+- **Affected Lean declarations**: generated F1AP constants `id-EarlySyncInformationRelease`, `id-CSI-RSResourceSetToReleaseList`.
+- **Status**: accepted
+- **Decided by**: J2-b author, 2026-12-18.
