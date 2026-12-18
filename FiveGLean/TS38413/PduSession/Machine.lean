@@ -249,7 +249,7 @@ def confirmStep (cfg : GnbCfg) (c : Resp) (acc : GnbState × List GnbOut) (p : P
           let relQ := failedQ.filter fun q => cfg.onFlowFail p.id q == .release
           let good := restrictBearers p.proposed fun q => cf.modified.contains q
           let back := restrictBearers p.prev keepQ.contains
-          let ses' := ses.dropFlows relQ
+          let ses' := ses.deassociateDrb relQ
           let ses' := { ses' with bearers := unionBearers good back }
           ({ s with sessions := s.sessions.map fun x => if x.id == p.id then ses' else x }, outs)
 
@@ -455,7 +455,10 @@ structure AmfState where
   deriving Repr, BEq
 
 inductive AmfEnv where
+  /-- `resendAmbr`: send the UE Aggregate Maximum Bit Rate although it was sent
+  before (clause 8.2.1.2: it "should" be sent if not sent previously). -/
   | startSetup (nas : Option Octets) (paging : Option Nat) (items : List Item)
+      (resendAmbr : Bool := false)
   | startRelease (nas : Option Octets) (paging : Option Nat) (items : List Item)
   | startModify (paging : Option Nat) (items : List Item)
   /-- The SMF answered the oldest Modify Indication. -/
@@ -526,11 +529,11 @@ def amfStep (cfg : AmfCfg) (s : AmfState) : NgMsg ⊕ AmfEnv → AmfState × Lis
         | some n => ({ s with inds := s.inds ++ [n.items.map (·.id)] },
             (fwd .pduSessionResourceModifyIndication true n.items ++ uliOut n.uli).map Sum.inr)
       | ep, k => bad (.unexpected ep k)
-  | .inr (.startSetup nas paging items) =>
+  | .inr (.startSetup nas paging items resendAmbr) =>
     if items.isEmpty then (s, [.inr .invalidStart]) else
-    let sendAmbr := !s.ambrSent && cfg.ueAmbr.isSome
-    let msg := SetupReq.toMsg ⟨s.ids, paging, nas, items, if s.ambrSent then none else cfg.ueAmbr,
-      if s.ambrSent then none else cfg.sliceAmbr⟩
+    let sendAmbr := (!s.ambrSent || resendAmbr) && cfg.ueAmbr.isSome
+    let msg := SetupReq.toMsg ⟨s.ids, paging, nas, items, if sendAmbr then cfg.ueAmbr else none,
+      cfg.sliceAmbr⟩
     ({ s with ambrSent := s.ambrSent || sendAmbr, setups := s.setups ++ [items.map (·.id)] },
       [.inl msg])
   | .inr (.startRelease nas paging items) =>

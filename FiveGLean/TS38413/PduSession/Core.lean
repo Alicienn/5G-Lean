@@ -99,12 +99,21 @@ structure Sess where
   /-- The NG-U transport bearers (DL transport layer information, QoS flows). -/
   bearers : List Bearer
   stored : List ReqIe
+  /-- The UL NG-U UP TNL information of each transport bearer, as pairs
+  (DL transport layer information of the bearer, UL transport layer information). -/
+  ulOf : List (Tnl × Tnl) := []
+  /-- The redundant NG-U transport bearers and their UL transport layer information. -/
+  redBearers : List Bearer := []
+  redUlOf : List (Tnl × Tnl) := []
+  /-- The stored maximum integrity protected data rates (downlink, uplink). -/
+  maxIntDl : Option Nat := none
+  maxIntUl : Option Nat := none
   deriving Repr, Inhabited, BEq
 
 /-- Maximum integrity protected data rates are enforced only when integrity
 protection is performed (clause 8.2.1.2). -/
 def Sess.enforcesMaxInt (s : Sess) : Bool :=
-  s.integrityOn && (match s.security with | some k => k.maxIntDl || k.maxIntUl | none => false)
+  s.integrityOn && (s.maxIntDl.isSome || s.maxIntUl.isSome)
 
 /-! ## Helpers -/
 
@@ -194,6 +203,9 @@ structure SetupOk where
   /-- NG-U transport bearers; the first one is the *QoS Flow per TNL
   Information*, the others the *Additional DL QoS Flow per TNL Information*. -/
   bearers : List Bearer
+  /-- Redundant NG-U transport bearers (first: *Redundant QoS Flow per TNL
+  Information*, others: *Additional Redundant DL QoS Flow per TNL Information*). -/
+  redBearers : List Bearer := []
   failed : List (Qfi × Cause) := []
   drb : List (Qfi × Nat) := []
   /-- Victims (in order) pre-empted for each flow. -/
@@ -218,11 +230,11 @@ def flowVerdict (cfg : GnbCfg) (assigned : List Qfi) (failed : List (Qfi × Caus
     else if !preemptionOk f.arp ((preempt.lookup f.qfi).getD []) then some cfg.causes.noResources
     else none
 
-/-- The bearers kept from the environment's proposal: extra bearers only when
-the request offers an additional UL NG-U UP TNL, each flow at most once and
-only if it was requested; empty bearers disappear. -/
-def keepBearers (allowExtra : Bool) (requested : List Qfi) (bs : List Bearer) : List Bearer :=
-  let bs := if allowExtra then bs else bs.take 1
+/-- The bearers kept from the environment's proposal: at most `max` bearers
+(one per UL NG-U UP TNL information offered by the request), each flow at most
+once and only if it was requested; empty bearers disappear. -/
+def keepBearers (max : Nat) (requested : List Qfi) (bs : List Bearer) : List Bearer :=
+  let bs := bs.take max
   let step := fun (acc : List Qfi × List Bearer) (b : Bearer) =>
     let fl := (dedup b.flows).filter fun q => requested.contains q && !acc.1.contains q
     (acc.1 ++ fl, if fl.isEmpty then acc.2 else acc.2 ++ [⟨b.tnl, fl⟩])
@@ -232,6 +244,26 @@ def Bearer.restrict (b : Bearer) (keep : Qfi → Bool) : Bearer := ⟨b.tnl, b.f
 
 def restrictBearers (bs : List Bearer) (keep : Qfi → Bool) : List Bearer :=
   (bs.map (·.restrict keep)).filter fun b => !b.flows.isEmpty
+
+/-- Pair the bearers with the UL NG-U UP TNL information they use: the one of a
+QoS flow of the bearer if some flow carries it, else the next one of `pool`. -/
+def assignUl (flowUl : Qfi → Option Tnl) : List Tnl → List Bearer → List (Tnl × Tnl)
+  | _, [] => []
+  | pool, b :: bs =>
+    match b.flows.findSome? flowUl with
+    | some u => (b.tnl, u) :: assignUl flowUl pool bs
+    | none =>
+      match pool with
+      | [] => assignUl flowUl [] bs
+      | u :: p => (b.tnl, u) :: assignUl flowUl p bs
+
+/-- Integrity protection is performed for a session (clause 8.2.1.2): when
+required, or when preferred and the node can. -/
+def integrityPerformed (cfg : GnbCfg) (s : SecInd) : Bool :=
+  s.integrity == .required || (s.integrity == .preferred && cfg.canIntegrity)
+
+def cipherPerformed (cfg : GnbCfg) (s : SecInd) : Bool :=
+  s.confidentiality == .required || (s.confidentiality == .preferred && cfg.canCipher)
 
 def ReqIe.ofFlows (fs : List QosFlow) (p : ReqIe) : Bool := fs.any fun f => f.ies.contains p
 
@@ -254,11 +286,12 @@ def setupRespIes (cfg : GnbCfg) (t : SetupTransfer) (wanted : List RespIe) : Lis
   let fl := ReqIe.ofFlows t.flows
   let sec := t.security
   let forced :=
-    (if t.ies.contains .redundantUlTnl && cfg.supports .redundantUlTnl then
-      [RespIe.redundantDlQosFlowPerTnl] else []) ++
     (match sec with
-     | some s => (if s.integrity == .preferred then [RespIe.integrityProtectionResult] else []) ++
-         (if s.confidentiality == .preferred then [RespIe.confidentialityProtectionResult] else [])
+     | some s =>
+         (if s.integrity == .preferred then
+           [RespIe.integrityProtectionResult (integrityPerformed cfg s)] else []) ++
+         (if s.confidentiality == .preferred then
+           [RespIe.confidentialityProtectionResult (cipherPerformed cfg s)] else [])
      | none => []) ++
     (if t.ies.contains .dlTlContainer && cfg.supports .dlTlContainer then
       [RespIe.uplinkTlContainer] else []) ++
@@ -269,8 +302,7 @@ def setupRespIes (cfg : GnbCfg) (t : SetupTransfer) (wanted : List RespIe) : Lis
     onlyIf (t.ies.contains .tscTraffic || fl .tscTraffic) RespIe.tscFeedback ++
     onlyIf (fl .altQosParamSet) RespIe.currentQosParaSetIndex ++
     onlyIf (fl .ecnRequest || t.ies.contains .ecnRequest) RespIe.ecnStatus ++
-    onlyIf (t.pduType == .ethernet && t.ies.contains .redundantPduSession) RespIe.globalRanNodeIdSecondary ++
-    onlyIf (t.ies.contains .redundantUlTnl) RespIe.redundantDlQosFlowPerTnl
+    onlyIf (t.pduType == .ethernet && t.ies.contains .redundantPduSession) RespIe.globalRanNodeIdSecondary
   nodup (respIes allowed forced wanted)
 
 /-- What settling a Setup answer produced for one PDU session. -/
@@ -303,26 +335,36 @@ def settleSetup (cfg : GnbCfg) (id : PsId) (snssai : Option Val) (t : SetupTrans
   | .fail c => .failure c
   | .ok o =>
     let reqd := t.flows.map (·.qfi)
-    let bs := keepBearers (t.ies.contains .addUlTnl) reqd o.bearers
+    let bs := keepBearers (1 + t.addUl.length) reqd o.bearers
     let assigned := bs.flatMap (·.flows)
     let verdict := flowVerdict cfg assigned o.failed (fun q => o.drb.lookup q) o.preempt
     let okFlows := t.flows.filter fun f => (verdict f).isNone
     let bad := t.flows.filterMap fun f => (verdict f).map (f.qfi, ·)
     let okq := okFlows.map (·.qfi)
     let bs' := restrictBearers bs okq.contains
+    -- redundant transmission (8.2.1.2-013, -014): the NG-RAN node shall include the
+    -- Redundant QoS Flow per TNL Information, and may add additional redundant bearers
+    let redOn := t.redUl.isSome && cfg.supports .redundantUlTnl
+    let redMax := (if redOn then 1 else 0) +
+      (if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
+    let rbs := restrictBearers (keepBearers redMax reqd o.redBearers) okq.contains
     match okFlows with
     | [] => .failure ((bad.head?.map (·.2)).getD cfg.causes.noResources)
     | _ =>
+     if redOn && rbs.isEmpty then .failure cfg.causes.noResources else
       let sec := t.security
-      let res : SetupRes := ⟨bs', preFailed ++ bad, setupRespIes cfg t o.ies⟩
-      let ses : Sess := ⟨id, t.ulTnl, t.pduType, t.aggMbr, sec,
-        (match sec with | some s => s.integrity == .required ||
-          (s.integrity == .preferred && cfg.canIntegrity) | none => false),
-        (match sec with | some s => s.confidentiality == .required ||
-          (s.confidentiality == .preferred && cfg.canCipher) | none => false),
-        snssai,
-        okFlows.map fun f => f.ctx cfg (o.drb.lookup f.qfi), bs',
-        keptIes cfg t.ies⟩
+      let res : SetupRes := ⟨bs', preFailed ++ bad, setupRespIes cfg t o.ies, rbs⟩
+      let ses : Sess := {
+        id := id, ulTnl := t.ulTnl, pduType := t.pduType, aggMbr := t.aggMbr, security := sec,
+        integrityOn := (match sec with | some s => integrityPerformed cfg s | none => false),
+        cipherOn := (match sec with | some s => cipherPerformed cfg s | none => false),
+        snssai := snssai,
+        flows := okFlows.map fun f => f.ctx cfg (o.drb.lookup f.qfi), bearers := bs',
+        stored := keptIes cfg t.ies,
+        ulOf := assignUl (fun _ => none) (t.ulTnl :: t.addUl) bs',
+        redBearers := rbs,
+        redUlOf := assignUl (fun _ => none) (t.redUl.toList ++ t.addRedUl) rbs,
+        maxIntDl := sec.bind (·.maxIntDl), maxIntUl := sec.bind (·.maxIntUl) }
       let victims := okFlows.flatMap fun f => (o.preempt.lookup f.qfi).getD []
       .success res ses victims
 
@@ -338,12 +380,18 @@ inductive UpAct where
 @[req "REQ-38413-8.2.3.2-012"]
 structure ModOk where
   bearers : List Bearer := []
+  /-- Redundant NG-U transport bearers allocated (clause 8.2.3.2). -/
+  redBearers : List Bearer := []
   accepted : List Qfi := []
   failed : List (Qfi × Cause) := []
   drb : List (Qfi × Nat) := []
   preempt : List (Qfi × List Arp) := []
   ies : List RespIe := []
-  upAct : Option UpAct := none
+  /-- The alternative the node takes on a *User Plane Failure Indication* IE
+  (clause 8.2.3.2: "perform one of the below actions"). An alternative that is not
+  possible (a new tunnel without any DL NG-U UP TNL information, moving the flows
+  without another existing tunnel) is replaced by `release`. -/
+  upAct : UpAct := .release
   deriving Repr, Inhabited, BEq
 
 inductive ModAns where
@@ -384,16 +432,14 @@ def precheckModify (cfg : GnbCfg) (known dups : List PsId) (it : Item) : ModPre 
   "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073" "REQ-38413-8.2.3.2-041"
   "REQ-38413-8.2.3.2-036" "REQ-38413-8.2.3.2-034" "REQ-38413-8.2.3.2-068"
   "REQ-38413-8.2.3.2-067"]
-def modRespIes (cfg : GnbCfg) (t : ModTransfer) (hasBearers : Bool) (o : ModOk) : List RespIe :=
+def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) : List RespIe :=
   let fl := ReqIe.ofFlows t.add
-  let upOk := t.ies.contains .userPlaneFailureIndication && cfg.supports .userPlaneFailureIndication
-  let upAct := if upOk && (o.upAct != some .newTunnel || hasBearers) then o.upAct else none
   let forced :=
     (if t.ies.contains .dlTlContainer || fl .dlTlContainer then
       (if cfg.supports .dlTlContainer then [RespIe.uplinkTlContainer] else []) else []) ++
     (if (fl .pduSetQosParams || t.ies.contains .dlPduSetMarkingSupport) &&
         cfg.supports .pduSetQosParams then [RespIe.pduSetBasedHandlingIndicator] else []) ++
-    (match upAct with
+    (match up with
      | some .release => [RespIe.upFailureReportReleased]
      | some .move => [RespIe.upFailureReportMoved]
      | some .newTunnel => [RespIe.upFailureReportNewAddress]
@@ -402,14 +448,24 @@ def modRespIes (cfg : GnbCfg) (t : ModTransfer) (hasBearers : Bool) (o : ModOk) 
     onlyIf (fl .burstArrival || t.ies.contains .burstArrival) RespIe.anPdbUplink ++
     onlyIf (t.ies.contains .tscTraffic) RespIe.tscFeedback ++
     onlyIf (fl .altQosParamSet) RespIe.currentQosParaSetIndex ++
-    onlyIf (fl .ecnRequest || t.ies.contains .ecnRequest) RespIe.ecnStatus ++
-    onlyIf (t.ies.contains .redundantUlTnl) RespIe.redundantDlQosFlowPerTnl
+    onlyIf (fl .ecnRequest || t.ies.contains .ecnRequest) RespIe.ecnStatus
   nodup (respIes allowed forced o.ies)
 
-/-- The user plane failure action actually taken (clause 8.2.3.2). -/
-def upActOf (cfg : GnbCfg) (t : ModTransfer) (hasBearers : Bool) (o : ModOk) : Option UpAct :=
-  if t.ies.contains .userPlaneFailureIndication && cfg.supports .userPlaneFailureIndication &&
-      (o.upAct != some .newTunnel || hasBearers) then o.upAct else none
+/-- The user plane failure action actually taken (clause 8.2.3.2): when the
+*User Plane Failure Indication* IE is included and supported, the node performs
+one of the three alternatives; `newTunnel` needs a new DL NG-U UP TNL
+Information (`hasNew`) and `move` another existing tunnel (`hasOther`). -/
+@[req "REQ-38413-8.2.3.2-038" "REQ-38413-8.2.3.2-040" "REQ-38413-8.2.3.2-041"]
+def upActOf (cfg : GnbCfg) (t : ModTransfer) (hasNew hasOther : Bool) (o : ModOk) :
+    Option UpAct :=
+  match t.upFail with
+  | none => none
+  | some _ =>
+    if !cfg.supports .userPlaneFailureIndication then none
+    else some (match o.upAct with
+      | .newTunnel => if hasNew then .newTunnel else .release
+      | .move => if hasOther then .move else .release
+      | .release => .release)
 
 inductive ModSettled where
   | success (res : ModRes) (sess : Sess) (victims : List Arp) (up : Option UpAct)
@@ -424,6 +480,13 @@ def mergeBearers (old new : List Bearer) : List Bearer :=
   -- a new bearer with the TNL of an old one replaces it
   let kept := kept.filter fun b => !new.any (·.tnl == b.tnl)
   kept ++ new
+
+/-- Replace the UL transport layer information of the bearers identified by the
+DL transport layer information of the pairs (UL, DL) of a modify list. -/
+def updUl (m mods : List (Tnl × Tnl)) : List (Tnl × Tnl) :=
+  m.map fun (dl, ul) => match mods.find? (·.2 == dl) with
+    | some (u, _) => (dl, u)
+    | none => (dl, ul)
 
 /-- Settle the environment's answer for a Modify Request item. On failure the
 session keeps the configuration it had (the caller keeps the old context). -/
@@ -448,10 +511,16 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
   match a with
   | .fail c => .failure c
   | .ok o =>
-    let allowBearer := fun (f : QosFlow) => f.ies.contains .flowUlTnl || t.ies.contains .addUlTnl ||
-      o.upAct == some .newTunnel
-    let movable := t.add.filter allowBearer |>.map (·.qfi)
-    let bs := keepBearers (t.ies.contains .addUlTnl || o.upAct == some .newTunnel) movable o.bearers
+    let wantsNew := t.upFail.isSome && cfg.supports .userPlaneFailureIndication &&
+      o.upAct == .newTunnel
+    let allowBearer := fun (f : QosFlow) => f.ulTnl.isSome || !t.addUl.isEmpty || wantsNew
+    -- a new tunnel replaces the failed one and takes over its QoS flows
+    let failedFlows := match t.upFail with
+      | some uf => (old.bearers.filter (·.tnl == uf.dl)).flatMap (·.flows)
+      | none => []
+    let movable := (t.add.filter allowBearer |>.map (·.qfi)) ++ (if wantsNew then failedFlows else [])
+    let bs := keepBearers (1 + t.addUl.length) movable o.bearers
+    let assigned := bs.flatMap (·.flows)
     let existing := fun q => old.flows.find? (·.qfi == q)
     let drbOf := fun q => match o.drb.lookup q with
       | some d => some d | none => (existing q).bind (·.drb)
@@ -463,12 +532,21 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
         else if !f.mbs && (drbOf f.qfi).isNone then some cfg.causes.noResources
         else if !preemptionOk f.arp ((o.preempt.lookup f.qfi).getD []) then
           some cfg.causes.noResources
+        -- 8.2.3.2-024: the DL NG-U UP TNL Information is included for a flow that
+        -- carries an UL NG-U UP TNL Information
+        else if f.ulTnl.isSome && cfg.supports .flowUlTnl && !assigned.contains f.qfi then
+          some cfg.causes.noResources
         else none
     let okFlows := t.add.filter fun f => (verdict f).isNone
     let bad := t.add.filterMap fun f => (verdict f).map (f.qfi, ·)
     let okq := okFlows.map (·.qfi)
-    let bs' := restrictBearers bs okq.contains
-    let nothingElse := t.release.isEmpty && !t.aggMbr && t.security.isNone && t.ies.isEmpty
+    let bs' := restrictBearers bs fun q => okq.contains q || (wantsNew && failedFlows.contains q)
+    -- redundant transport bearers (8.2.3.2-034, -036)
+    let redMax := (if t.redUl.isSome && cfg.supports .redundantUlTnl then 1 else 0) +
+      (if cfg.supports .addRedundantUlTnl then t.addRedUl.length else 0)
+    let rbs := restrictBearers (keepBearers redMax (t.add.map (·.qfi)) o.redBearers) okq.contains
+    let nothingElse := t.release.isEmpty && !t.aggMbr && t.security.isNone && t.ies.isEmpty &&
+      t.upFail.isNone && t.ulTnlMod.isEmpty && t.redUlTnlMod.isEmpty
     if okFlows.isEmpty && (!t.add.isEmpty || !preFailed.isEmpty) && nothingElse then
       .failure (((preFailed ++ bad).head?.map (·.2)).getD cfg.causes.noResources)
     else
@@ -476,17 +554,47 @@ def settleModify (cfg : GnbCfg) (old : Sess) (snssai : Option Val) (t : ModTrans
         okFlows.map fun f => f.ctx cfg (drbOf f.qfi)
       let rel := restrictBearers old.bearers fun q => !t.release.contains q
       let bearers := mergeBearers rel bs'
+      let redBearers := mergeBearers (restrictBearers old.redBearers fun q => !t.release.contains q) rbs
       let hasB := !bs'.isEmpty
-      let res : ModRes := ⟨bs', okq, preFailed ++ bad, nodup (modRespIes cfg t hasB o)⟩
-      let sec := match t.security, old.security with
-        | some s, some p => some { p with maxIntDl := s.maxIntDl, maxIntUl := s.maxIntUl }
-        | _, p => p
-      let up := upActOf cfg t hasB o
-      let bearers := if up == some .release then [] else bearers
-      let flows' := if up == some .release then [] else flows'
+      let failDl := t.upFail.map (·.dl)
+      let hasOther := old.bearers.any fun b => some b.tnl != failDl
+      let up := upActOf cfg t hasB hasOther o
+      let res : ModRes := ⟨bs', okq, preFailed ++ bad, nodup (modRespIes cfg t up o), rbs⟩
+      -- UL transport layer information (8.2.3.2-029, -033, -035)
+      let pool := (if up == some .newTunnel then (t.upFail.map (·.ul)).toList else []) ++ t.addUl
+      let fresh := bs'.filter fun b => !old.ulOf.any (·.1 == b.tnl)
+      let ulOf := updUl old.ulOf t.ulTnlMod ++
+        assignUl (fun q => (t.add.find? (·.qfi == q)).bind (·.ulTnl)) pool fresh
+      let freshR := rbs.filter fun b => !old.redUlOf.any (·.1 == b.tnl)
+      let redUlOf := updUl old.redUlOf t.redUlTnlMod ++
+        assignUl (fun _ => none) (t.redUl.toList ++ t.addRedUl) freshR
+      let primary := old.bearers.head?.map (·.tnl)
+      let ulTnl :=
+        if up == some .newTunnel && primary == failDl && failDl.isSome then
+          ((t.upFail.map (·.ul)).getD old.ulTnl)
+        else match primary with
+          | some d => ((t.ulTnlMod.find? (·.2 == d)).map (·.1)).getD old.ulTnl
+          | none => old.ulTnl
+      -- user plane failure (8.2.3.2-039): the failed tunnel is identified by its
+      -- DL NG-U UP TNL information; its QoS flows are released with it
+      let gone : List Tnl := if up == some .release || up == some .newTunnel then failDl.toList else []
+      let goneFlows := if up == some .release then
+        (bearers.filter fun b => gone.contains b.tnl).flatMap (·.flows) else []
+      let bearers := bearers.filter fun b => !gone.contains b.tnl
+      let redBearers := redBearers.filter fun b => !gone.contains b.tnl
+      let flows' := flows'.filter fun c => !goneFlows.contains c.qfi
+      -- Security Indication: only the maximum integrity protected data rates are updated
+      let upd := t.security.isSome && cfg.canIntegrity
       let ses : Sess := { old with
-        ulTnl := t.ulTnlNew.getD old.ulTnl, aggMbr := old.aggMbr || t.aggMbr, security := sec,
+        ulTnl := ulTnl, aggMbr := old.aggMbr || t.aggMbr,
+        maxIntDl := if upd then (t.security.bind (·.maxIntDl)).orElse fun _ => old.maxIntDl
+          else old.maxIntDl,
+        maxIntUl := if upd then (t.security.bind (·.maxIntUl)).orElse fun _ => old.maxIntUl
+          else old.maxIntUl,
         snssai := snssai.orElse fun _ => old.snssai, flows := flows', bearers := bearers,
+        ulOf := ulOf.filter fun p => bearers.any (·.tnl == p.1),
+        redBearers := redBearers,
+        redUlOf := redUlOf.filter fun p => redBearers.any (·.tnl == p.1),
         stored := old.stored ++ (keptIes cfg t.ies).filter fun i => !old.stored.contains i }
       .success res ses ((okFlows.flatMap fun f => (o.preempt.lookup f.qfi).getD [])) up
 
@@ -497,6 +605,14 @@ disappear (clause 8.2.4.2: the NG-U UP TNL information is available again). -/
 @[req "REQ-38413-8.2.4.2-004" "REQ-38413-8.2.3.2-023" "REQ-38413-8.2.3.2-032"]
 def Sess.dropFlows (s : Sess) (qs : List Qfi) : Sess :=
   { s with flows := s.flows.filter (fun c => !qs.contains c.qfi),
+           bearers := restrictBearers s.bearers fun q => !qs.contains q }
+
+/-- Clause 8.2.5.2: the NG-RAN node de-associates the DRB of the QoS flows whose
+modification failed. The QoS flows stay in the UE context, without DRB and
+without NG-U transport bearer. -/
+@[req "REQ-38413-8.2.5.2-016"]
+def Sess.deassociateDrb (s : Sess) (qs : List Qfi) : Sess :=
+  { s with flows := s.flows.map fun c => if qs.contains c.qfi then { c with drb := none } else c,
            bearers := restrictBearers s.bearers fun q => !qs.contains q }
 
 /-- Content of a Notify Transfer cleaned up as the procedure text requires: the

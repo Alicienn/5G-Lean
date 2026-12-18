@@ -47,44 +47,54 @@ keep the previous transport layer information"): `GnbCfg.onFlowFail` and
 
 ## Not formalized beyond the abnormal-condition checks
 
-* The user plane failure actions of 8.2.3.2-038 to -041, -072, -073 are modelled
-  as the environment's choice `ModOk.upAct`; the model sets the
-  `User Plane Failure Indication Report` IE and signals `triggerNotify` or
-  `triggerModInd`, but the triggered Notify or Modify Indication procedure is a
-  separate input of the environment.
-* The `S-NSSAI` of a Modify Request item is read as the presence of the item's
-  extension container (see `Views.lean`).
 * The values of the cause IEs are the closest radio network causes (`Causes`);
   the specification only asks for "an appropriate cause value".
 
 ## Review triage
 
 Outcome of the blind V3 review of this module (see
-`review/reports/ts38413-pdusession-triage.md`). The findings below are justified
-modelling choices, not divergences of the NGAP-visible behaviour.
+`review/reports/ts38413-pdusession-triage.md`). Each medium finding was checked
+against the raw text of clause 8.2: ten are fixed in the model and one is
+disputed with a quote. Nothing is waived on the strength of "modelling choice".
 
-* The transfer IEs are modelled by presence flags and per-flow data, not by the
-  full ASN.1 content. This covers the redundant-path IEs (8.2.1.2-013, -014;
-  8.2.3.2-033, -034, -036: no redundant bearer or TNL lists), the integrity and
-  confidentiality protection results (8.2.1.2-024: the IE is reported, its value
-  is not tied to `Sess.integrityOn`), the maximum integrity protected data rate
-  update (8.2.3.2-037: flags stand for the IE values) and the S-NSSAI of a Modify
-  item (8.2.3.2-004: presence of the extension container, see `Views.lean`).
-* The NG-U tunnel is a single session-level object (`Sess.ulTnl`, one tunnel per
-  session). The model has no notion of which tunnel failed, so the user plane
-  failure action `release` (8.2.3.2-039) releases all bearers and flows of the
-  session, and the UL TNL update of 8.2.3.2-029 and -033 replaces the session
-  value. The three alternatives of 8.2.3.2-038, -040 and -041 are the environment's
-  choice `ModOk.upAct`; `none` stands for a node that does not act on the
-  indication.
-* 8.2.3.2-024: a flow with a UL NG-U UP TNL Information may be given a bearer; the
-  DL TNL information is part of the resource decision `ModAns` (the node includes
-  it "if supported").
-* 8.2.1.4-004: when all flows of a Setup fail, the session is reported as failed
-  (Unsuccessful Transfer) with the cause of the first failed flow; this is the
-  specification's own outcome when no resource is established, and the failed
-  flows keep their causes.
-* 8.2.1.2-067: "should" is modelled as the AMF policy that sends the UE AMBR (and
-  the slice AMBR list) once per session (`ambrSent`).
-* 8.2.5.2-016: removing the QoS flow context models the de-association of its DRB
-  at the NGAP level, where a flow without DRB has no observable state.
+* F1, F2 (8.2.3.2-038 to -041): `ModTransfer.upFail` carries the content of the
+  *User Plane Failure Indication* IE (failure type, UL and DL NG-U UP TNL
+  information). The failed tunnel is the bearer whose DL TNL it names; `release`
+  removes that bearer and its QoS flows only, `newTunnel` replaces it (the new
+  tunnel takes over its flows and uses the UL TNL of the indication), `move` is
+  the Modify Indication procedure. A supporting node always performs one of the
+  three (`upActOf`, theorem `upActOf_isSome`); `ModOk.upAct` is no longer
+  optional and an impossible alternative (a new tunnel without DL TNL, moving
+  without another tunnel) becomes `release`.
+* F3 (8.2.3.2-024): a flow of the Modify Request with a UL NG-U UP TNL
+  Information (`QosFlow.ulTnl`) is failed unless it is in a bearer of the
+  response, i.e. its DL NG-U UP TNL Information is included.
+* F4 (8.2.3.2-029, -033): `Sess.ulOf` and `Sess.redUlOf` keep the UL TNL of each
+  transport bearer; the UL NG-U UP TNL Modify List (`ulTnlMod`, `redUlTnlMod`,
+  pairs UL, DL) updates the bearer identified by the DL TNL.
+* F5 (8.2.1.2-013, -014; 8.2.3.2-034, -036): `addUl`, `redUl`, `addRedUl` carry the
+  UL TNL lists of the requests and `redBearers` the redundant DL TNL with the
+  associated flows of the responses (kept only for the flows of the request, at
+  most one bearer per UL TNL offered). In a Setup the *Redundant QoS Flow per
+  TNL Information* is mandatory when the node supports redundant transmission:
+  an answer without redundant bearer fails the session.
+* F6 (8.2.3.2-004): the S-NSSAI of a Modify Request item is the extension IE
+  `id-S-NSSAI` (148) of the item (`Views.snssaiOfExt`); other extensions are
+  ignored.
+* F7 (8.2.3.2-037): `SecInd.maxIntDl` and `maxIntUl` are the IE values; the
+  Modify Request updates only the rates it carries (`Sess.maxIntDl/Ul`).
+* F8 (8.2.1.2-024): `RespIe.integrityProtectionResult` and
+  `confidentialityProtectionResult` carry the value, equal to `Sess.integrityOn`
+  and `Sess.cipherOn` (`integrityPerformed`, `cipherPerformed`).
+* F9 (8.2.1.2-067): "should": the AMF sends the UE AMBR if it has not sent it, and
+  again on request (`AmfEnv.startSetup ... resendAmbr`); the UE Slice Maximum Bit
+  Rate List no longer depends on `ambrSent`.
+* F10 (8.2.1.4-004): disputed. `PDU Session Resource Setup Response Transfer`
+  has the mandatory *QoS Flow per TNL Information* IE whose
+  `associatedQosFlowList` has `SIZE(1..maxnoofQosFlows)`; with no established flow
+  the Response Transfer cannot be built, and 8.2.1.2 says "For each PDU session
+  resource which failed to be setup, the *PDU Session Resource Setup Unsuccessful
+  Transfer* IE shall be included". The flows keep their causes in the
+  Unsuccessful Transfer cause of the first failed flow.
+* F13 (8.2.5.2-016): `Sess.deassociateDrb` removes only the DRB of the flow
+  (the flow stays in the UE context without DRB and without NG-U transport bearer).
