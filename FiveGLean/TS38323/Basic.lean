@@ -184,6 +184,12 @@ structure SecurityConfig where
   /-- BEARER input: RB identity - 1 on Uu (5.8, 5.9), LSB 5 bits of the
   LCID on sidelink. -/
   bearer : Nat := 0
+  /-- Security is activated and not suspended (5.8, 5.9: "the ciphering
+  function is activated/suspended/resumed by upper layers"). Upper layers
+  install a configuration with `active` set at the PDU from which protection
+  applies: every PDU processed after the input that installs it is protected,
+  none before (see AMB-7312). -/
+  active : Bool := true
   deriving Repr, DecidableEq, Inhabited
 
 /-- What triggers the discard of the SDUs of a PDU Set (5.3). -/

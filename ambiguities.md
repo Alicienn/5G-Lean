@@ -1813,13 +1813,13 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **TS / clause**: TS 38.323, clause 5.1.4, 5.2.1
 - **Version**: 19.1.0
 - **Kind**: omission
-- **Issue**: nothing says how SDUs received between suspend and resume or re-establishment are handled.
-- **Interpretation chosen**: they are kept in a pending list, not numbered, and processed as newly received SDUs at re-establishment (5.1.2) or resume.
-- **Alternatives**: number them at once; discard them.
+- **Issue**: nothing says how SDUs received between suspend and re-establishment are handled; 5.2.1 applies at reception of any SDU, but after suspend TX_NEXT is back to its initial value under the same key.
+- **Interpretation chosen**: (superseded reading: SDUs kept pending, after the V4 review) 5.2.1 applies unchanged: the SDU gets COUNT = TX_NEXT and its discard timer at reception. The key-uniqueness theorem `run_count_unique` assumes that upper layers give no SDU to a suspended entity (`NoSduWhileSuspended`), which is what RRC does when it suspends the radio bearer.
+- **Alternatives**: keep SDUs pending until re-establishment (no basis in the text); discard them.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38323.TxState.pending`, `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.txReestablish`
+- **Affected Lean declarations**: `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.NoSduWhileSuspended`, `FiveGLean.TS38323.run_count_unique`
 - **Status**: open
-- **Decided by**: author, 2026-12-18
+- **Decided by**: author, 2026-12-18 (revised after V4)
 
 ### AMB-7307: Control PDUs that do not apply to the bearer
 
@@ -1896,5 +1896,44 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: a gNB that performs re-establishment with a stored context; several reconfigurations in flight.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38331.gnbStep`, `FiveGLean.TS38331.configOk`, `FiveGLean.TS38331.system`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7311: Receiving a sidelink SRB PDU that carries the Direct Security Mode Command
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: ciphering is not applied to PDUs carrying the Direct Security Mode Command (REQ-38323-5.8-005), but the receiving PDCP entity cannot see that a PDU carries it before deciphering.
+- **Interpretation chosen**: upper layers (PC5-S) indicate it with the input `directSecurityModeCommand`; while the indication is set, received PDUs of a sidelink SRB are not deciphered (integrity verification still applies).
+- **Alternatives**: try both with and without deciphering; derive it from the security activation state.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxInput.directSecurityModeCommand`, `FiveGLean.TS38323.unprotect`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7312: The PDU from which security applies
+
+- **TS / clause**: TS 38.323, clauses 5.8, 5.9
+- **Version**: 19.1.0
+- **Kind**: implementation-defined
+- **Issue**: ciphering and integrity protection are activated, suspended and resumed by upper layers and apply from "the PDU indicated by upper layers".
+- **Interpretation chosen**: the security configuration carries `active`; upper layers install it with `setSecurity` (or re-establishment) exactly before the indicated PDU, so the position of that input in the input sequence is the indication. While not active, nothing is ciphered or deciphered and the MAC-I (when present) is zero padding on transmission and not verified on reception.
+- **Alternatives**: an explicit "first protected COUNT" per direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.active`, `FiveGLean.TS38323.protect`, `FiveGLean.TS38323.unprotect`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7313: "Larger than the COUNT value associated to the discarded PDCP SDU(s)" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1 (REQ-38323-5.16.1-003)
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: when several SDUs are discarded, the stored SDU may have to be larger than the smallest or than every discarded COUNT.
+- **Interpretation chosen**: larger than the smallest discarded COUNT (the FDC): then the receiver is waiting for a discarded SDU below a stored one, which is the reordering delay the report removes.
+- **Alternatives**: larger than the largest discarded COUNT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`
 - **Status**: open
 - **Decided by**: author, 2026-12-18

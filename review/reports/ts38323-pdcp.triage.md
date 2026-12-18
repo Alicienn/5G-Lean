@@ -20,3 +20,20 @@ Report: [ts38323-pdcp.json](ts38323-pdcp.json) (blind reviewer, Sonnet, prompt 1
 | F17 | medium | Fixed. `firstPduInitialValues` derives RX_NEXT and RX_DELIV from the COUNT of the first PDU, so both SN parts are as specified and RX_DELIV < RX_NEXT (`firstPduInitialValues_lt`, `firstPduInitialValues_rxDeliv_pos` with HFN ≥ 1, NOTE 1); it serves both sidelink and MRB cases with the SN size as argument. |
 
 Low findings (F5, F9, F16, F18, F19, F20) are left open for a later pass.
+
+## V4 (back-translation)
+
+Translation: [ts38323-pdcp.v4.translation.json](ts38323-pdcp.v4.translation.json) (Sonnet, Lean only). Comparison: [ts38323-pdcp.v4.compare.json](ts38323-pdcp.v4.compare.json) (Sonnet, spec and translation). 13 findings (1 high, 5 medium, 7 low).
+
+| ID | Sev. | Resolution |
+|---|---|---|
+| F1 | high | Fixed. `unprotect` takes `noCipher`; the receiving entity does not decipher a sidelink SRB PDU while upper layers indicate the Direct Security Mode Command (`RxInput.directSecurityModeCommand`, AMB-7311). Tests in `Tests.lean` (V4). |
+| F2 | medium | Fixed. In `route`, DAPS routing (and otherwise the primary RLC entity) is the else branch of the split-threshold test, as in 5.2.1 and `volumeIndication`. |
+| F3 | medium | Fixed. An SDU received while suspended is processed by 5.2.1 at once (COUNT = TX_NEXT, discard timer started); the pending list is removed. `run_count_unique` now assumes that upper layers give no SDU to a suspended entity (`NoSduWhileSuspended`, AMB-7306 revised). |
+| F4 | medium | Fixed. `txSuspend` discards the stored PDUs but keeps whether each was submitted, so a later UM re-establishment only processes SDUs whose PDU was never submitted. |
+| F5 | medium | Interpretation recorded (AMB-7313): the stored SDU must be larger than the smallest discarded COUNT; the larger-than-all reading would miss the reordering stall the report removes. |
+| F6 | medium | Fixed. `SecurityConfig.active` (activated and not suspended); `protect`/`unprotect` cipher, decipher and verify only while active; the indicated PDU is the position of the installing input (AMB-7312). |
+| F8 | low | Fixed. Header compression only for user-plane bearers (`compressSdu`, receive `decomp` flag). |
+| F10 | low | Fixed. A received status report is acted on for AM DRBs only, not AM MRBs. |
+| F12 | low | Fixed. Re-establishment resets RX_NEXT/RX_DELIV of sidelink unicast UM DRBs too. |
+| F7, F9, F11, F13 | low | Left: F7 and F9 are documented choices (7.1 NOTE 1, AMB-7302), F11 is a format-level check, F13 `secUse` is an observation output used by the key-uniqueness theorem, not protocol behaviour. |

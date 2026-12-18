@@ -126,6 +126,9 @@ structure RxState where
   /-- COUNTs considered as discarded after a PDCP SN gap report (5.16.2). -/
   disc : List Nat := []
   sec : SecurityConfig := {}
+  /-- Upper layers indicate that the PDUs received on this sidelink SRB carry
+  the Direct Security Mode Command, which is not ciphered (5.8, AMB-7311). -/
+  dsmc : Bool := false
   released : Bool := false
   deriving Repr, Inhabited
 
@@ -170,6 +173,9 @@ inductive RxInput where
   /-- Security (re)configured by upper layers without re-establishment
   (activation, DAPS configuration 5.1.5). -/
   | setSecurity (sec : SecurityConfig)
+  /-- Upper layers indicate whether the next PDUs of this sidelink SRB carry
+  the Direct Security Mode Command (not ciphered, 5.8; see AMB-7311). -/
+  | directSecurityModeCommand (expected : Bool)
   deriving Repr
 
 /-- Outputs of the receiving entity. -/
@@ -360,13 +366,14 @@ def onData (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) (st : R
   match rcvdCount cfg.snLength st.rxDeliv p.sn with
   | none => (st, [], [.discardPdu])
   | some c =>
-    match unprotect cfg st.sec dir c (raw.take f.headerLen) p with
+    let noCipher := cfg.kind.isSrb && cfg.kind.isSidelink && st.dsmc
+    match unprotect cfg st.sec dir c (raw.take f.headerLen) p noCipher with
     | none => (st, [], [.integrityFailure c])
     | some sdu =>
       if c < st.rxDeliv || st.buf.any (fun e => e.count == c) then (st, [], [.discardPdu])
       else
         let ooo := cfg.outOfOrderDelivery
-        let dc := !(cfg.kind.isSidelink && p.sduType != 0)
+        let dc := cfg.kind.isUserPlane && !(cfg.kind.isSidelink && p.sduType != 0)
         let st1 := { st with buf := insertEntry ⟨c, sdu, ooo, dc⟩ st.buf,
                              rxNext := if st.rxNext ≤ c then c + 1 else st.rxNext }
         let o1 : List RxOutput :=
@@ -488,7 +495,7 @@ def onReestablish (cfg : PdcpConfig) (init : InitialValues) (hc : HeaderCompress
   let o1 := if isUm then deliverAll hc r1.1 else []
   let st2 := if isUm then { r1.1 with buf := [], disc := [] } else r1.1
   -- set RX_NEXT and RX_DELIV to the initial value
-  let reset := k.isSrb || (match k with | .drb false => true | _ => false) ||
+  let reset := k.isSrb || (match k with | .drb false | .slDrbUnicast false => true | _ => false) ||
     (k.isMrb && cfg.initialRxDelivConfigured)
   let st3 := if reset then { st2 with rxNext := init.rxNext, rxDeliv := init.rxDeliv } else st2
   let st4 := { st3 with sec := sec }
@@ -545,6 +552,7 @@ def rxHandle (cfg : PdcpConfig) (init : InitialValues) (dir : Direction) (hc : H
     | .input .release => onRelease cfg hc st
     | .input .tReorderingReconfigured => onReconfig cfg st
     | .input (.setSecurity sec) => ({ st with sec := sec }, [], [])
+    | .input (.directSecurityModeCommand b) => ({ st with dsmc := b }, [], [])
     | .expiry .tReordering => onReorderingExpiry cfg hc st
 
 /-- Initial state of a receiving entity (5.1.1: state variables set to their
@@ -747,7 +755,8 @@ theorem onData_ok (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) 
         obtain ⟨i1, i2, i3, i4, i5⟩ := hi
         simp only [hooo, Bool.false_eq_true, ↓reduceIte]
         have := tail_ok cfg hc st
-          { st with buf := insertEntry ⟨c, sdu, false, !(cfg.kind.isSidelink && p.sduType != 0)⟩ st.buf,
+          { st with buf := insertEntry ⟨c, sdu, false,
+                      cfg.kind.isUserPlane && !(cfg.kind.isSidelink && p.sduType != 0)⟩ st.buf,
                     rxNext := if st.rxNext ≤ c then c + 1 else st.rxNext }
           (decide (c = st.rxDeliv)) ⟨i1, i2, i3, i4, i5⟩
           (sorted_insertEntry _ _ i1 (fun x hx h => hc2 x hx h))
