@@ -123,6 +123,13 @@ import FiveGLean.TS38413.Criticality
 import FiveGLean.TS38413.ApId
 import FiveGLean.TS38413.CriticalityTests
 
+import FiveGLean.TS24501.Security.Count
+import FiveGLean.TS24501.Security.Context
+import FiveGLean.TS24501.Security.Protect
+import FiveGLean.TS24501.Security.Accept
+import FiveGLean.TS24501.Security.Smc
+import FiveGLean.TS24501.Security.SmcProofs
+import FiveGLean.TS24501.Security.Tests
 /-!
 # FiveGLean
 
