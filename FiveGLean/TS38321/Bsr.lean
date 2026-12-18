@@ -295,6 +295,8 @@ structure BsrState where
   padding : Bool := false
   /-- Logical channel that triggered the pending regular BSR. -/
   trigger : Option Nat := none
+  /-- Number of padding bits of the MAC PDU that triggered the Padding BSR. -/
+  padBits : Nat := 0
   sdt : Bool := false
   deriving Repr
 
@@ -315,8 +317,9 @@ inductive BsrInput where
   | newDataGrant
   /-- A MAC PDU with a BSR covering the last triggering event is transmitted. -/
   | pduWithBsr
-  /-- The grant can accommodate all pending data but not the BSR CE. -/
-  | grantFitsAllData
+  /-- The grant can accommodate all pending data but not the BSR CE; the MAC
+  entity may cancel all triggered BSRs (`true`) or keep them (`false`). -/
+  | grantFitsAllData (cancel : Bool)
   deriving Repr
 
 /-- Outputs: the BSR to generate, the SR trigger, the SR cancellation. -/
@@ -352,10 +355,15 @@ def srDelayCmds (cfg : BsrConfig) (sdt : Bool) (c : BsrLch) : List (TimerCmd Bsr
 
 def anyTriggered (s : BsrState) : Bool := s.regular || s.periodic || s.padding
 
-/-- The BSR to generate when resources are available and accommodate the CE. -/
+/-- The BSR to generate when resources are available and accommodate the CE.
+A Padding BSR (no regular or periodic trigger) is carried in the padding bits
+themselves, so it needs no room from the logical channel prioritization; its
+format is chosen from the number of padding bits of the PDU. -/
 @[req "REQ-38321-5.4.5-029" "REQ-38321-5.4.5-030"]
 def bsrGen (cfg : BsrConfig) (s : BsrState) (available accommodates : Bool) : Option BsrFormat :=
-  if anyTriggered s && available && accommodates then bsrFormat cfg s 0 else none
+  let padOnly := s.padding && !s.regular && !s.periodic
+  if anyTriggered s && available && (accommodates || padOnly) then bsrFormat cfg s s.padBits
+  else none
 
 /-- Timers to start after generating a BSR: `periodicBSR-Timer` unless every
 generated BSR is truncated, and `retxBSR-Timer`. -/
@@ -393,22 +401,26 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
       else (s', [], [])
   | .input (.setSdt b) => ({ s with sdt := b }, [], [])
   | .input (.padding padBits) =>
-    if cfg.sizes .short 0 ≤ padBits then ({ s with padding := true }, [], []) else (s, [], [])
+    if cfg.sizes .short 0 ≤ padBits then ({ s with padding := true, padBits := padBits }, [], [])
+    else (s, [], [])
   | .input (.evaluate available accommodates cgConfigured mappingOk) =>
     let gen := bsrGen cfg s available accommodates
     let sr := srNeeded s (ctx.timers.isRunning .srDelay) available cgConfigured mappingOk
     (s, bsrGenCmds cfg gen, gen.toList.map BsrOutput.generate ++ (if sr then [.triggerSr] else []))
   | .input .newDataGrant => (s, [.start .retx cfg.retxTicks], [])
   | .input .pduWithBsr =>
-    ({ s with regular := false, periodic := false, padding := false, trigger := none }, [],
-      [.cancelSr])
-  | .input .grantFitsAllData =>
-    ({ s with regular := false, periodic := false, padding := false, trigger := none }, [],
-      [.cancelSr])
+    ({ s with regular := false, periodic := false, padding := false, padBits := 0,
+               trigger := none }, [], [.cancelSr])
+  | .input (.grantFitsAllData cancel) =>
+    if cancel then
+      ({ s with regular := false, periodic := false, padding := false, padBits := 0,
+                 trigger := none }, [], [.cancelSr])
+    else (s, [], [])
   | .expiry .retx =>
     if s.chs.any (·.buffered) then
       let top := (s.chs.filter (·.buffered)).mergeSort (fun a b => decide (a.priority ≤ b.priority))
-      ({ s with regular := true, trigger := top.head?.map (·.id) }, [], [])
+      ({ s with regular := true, trigger := top.head?.map (·.id) },
+        (match top.head? with | some c => srDelayCmds cfg s.sdt c | none => []), [])
     else (s, [], [])
   | .expiry .periodic => ({ s with periodic := true }, [], [])
   | .expiry .srDelay => (s, [], [])

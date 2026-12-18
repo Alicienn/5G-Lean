@@ -250,8 +250,7 @@ for MAC SDUs and their subheaders (`hdr` bytes each). Round one serves the
 allowed channels in decreasing applied priority up to `Bj`; round two serves
 all of them in strict decreasing priority (priorities re-evaluated) until
 data or grant is exhausted. -/
-@[req "REQ-38321-5.4.3.1.3-003" "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-010"
-  "REQ-38321-5.4.3.1.3-011"]
+@[req "REQ-38321-5.4.3.1.3-003" "REQ-38321-5.4.3.1.3-006" "REQ-38321-5.4.3.1.3-010"]
 def lcp (hdr rem : Nat) (g : LcpGrant) (l : List Slot) : Nat × List Slot :=
   let r1 := pass hdr .first rem (sortSlots (l.map (select g)))
   pass hdr .second r1.1 (sortSlots r1.2)

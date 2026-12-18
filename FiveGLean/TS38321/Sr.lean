@@ -48,10 +48,56 @@ instance : Enum SrTimer where
   complete t := by cases t; simp
   nodup := by simp
 
-/-- State: `SR_COUNTER` and whether an SR is pending. -/
+/-- What triggered an SR (the cancellation rules depend on it). -/
+inductive SrTrigger where
+  /-- The BSR procedure (5.4.5). -/
+  | bsr
+  | preemptiveBsr
+  /-- Beam failure recovery of an SCell. -/
+  | bfrScell
+  /-- Beam failure recovery of a BFD-RS set of a Serving Cell. -/
+  | bfrBfdSet
+  /-- Beam failure recovery of a BFD-RS set of an SCell. -/
+  | bfrBfdSetScell
+  /-- Positioning measurement gap activation/deactivation request (5.25). -/
+  | posGapRequest
+  /-- Consistent LBT failure recovery of an SCell (5.21). -/
+  | lbtFailure
+  /-- Timing Advance reporting (5.4.8). -/
+  | timingAdvanceReport
+  /-- DSR procedure (5.4.9). -/
+  | dsr
+  /-- Event triggered L1 measurement report (5.35). -/
+  | l1Report
+  deriving Repr, DecidableEq
+
+/-- Events that cancel a pending SR (5.4.4). -/
+inductive SrCancelEvent where
+  /-- A MAC PDU is transmitted with a Long, Refined Long or Short BSR MAC CE
+  covering the last event that triggered a BSR before the PDU assembly. -/
+  | bsrPduTransmitted
+  /-- The UL grant(s) can accommodate all pending data. -/
+  | grantsFitAllData
+  /-- A MAC PDU with the Pre-emptive BSR MAC CE is transmitted. -/
+  | preemptiveBsrPduTransmitted
+  /-- A MAC PDU with the (Enhanced / Truncated Enhanced) BFR MAC CE that holds
+  the beam failure recovery information of the SCell or BFD-RS set. -/
+  | bfrPduTransmitted
+  /-- The SCell is deactivated. -/
+  | scellDeactivated
+  /-- A MAC PDU with an LBT failure MAC CE for the SCell is transmitted. -/
+  | lbtFailurePduTransmitted
+  /-- The MAC CE, report or request that triggered the SR was cancelled (all
+  triggered consistent LBT failures / Timing Advance reports, the DSR, the
+  event triggered L1 measurement report, the positioning gap request CE). -/
+  | triggerCancelled
+  deriving Repr, DecidableEq
+
+/-- State: `SR_COUNTER`, whether an SR is pending and what triggered it. -/
 structure SrState where
   counter : Nat := 0
   pending : Bool := false
+  trigger : Option SrTrigger := none
   deriving Repr, DecidableEq
 
 /-- What happens at an SR transmission occasion on a valid PUCCH resource. -/
@@ -71,8 +117,14 @@ structure SrOccasion where
 
 /-- Inputs of the SR procedure. -/
 inductive SrInput where
-  /-- An SR is triggered (by a BSR, a DSR, beam failure recovery, ...). -/
+  /-- An SR is triggered (by a BSR, a DSR, beam failure recovery, ...); the
+  trigger is unknown, so no event cancels it (see `triggerBy`). -/
   | trigger
+  /-- An SR is triggered by the given procedure. -/
+  | triggerBy (t : SrTrigger)
+  /-- An event of the clause that cancels the pending SR if the rule of its
+  trigger says so (`srCancelledBy`). -/
+  | cancelEvent (e : SrCancelEvent)
   /-- The pending SR is cancelled (a BSR was sent, the grant fits all data, a
   trigger-specific cancellation condition holds). -/
   | cancel
@@ -122,11 +174,25 @@ can accommodate all pending data. -/
 def srCancelledForBsr (pduHasBsrCoveringLastTrigger grantsFitAllData : Bool) : Bool :=
   pduHasBsrCoveringLastTrigger || grantsFitAllData
 
-/-- Pending SRs not triggered by the BSR procedure are cancelled when the
-trigger-specific condition of the clause holds (the corresponding CE was sent,
-the SCell was deactivated, the triggering report was cancelled, ...). -/
+/-- Whether an event cancels a pending SR of the given trigger (5.4.4): for a
+BSR the BSR PDU or a grant fitting all data; for the other triggers the rule
+of the trigger (Pre-emptive BSR: its PDU; beam failure recovery: the BFR PDU or
+the deactivation of the SCell; consistent LBT failure: its PDU or the
+cancellation; positioning gap, Timing Advance report, DSR and L1 report: the
+cancellation of the triggering item). Pre-emptive BSR needs its own PDU. -/
 @[req "REQ-38321-5.4.4-009" "REQ-38321-5.4.4-010"]
-def srCancelledForOther (triggerSpecificConditionHolds : Bool) : Bool := triggerSpecificConditionHolds
+def srCancelledBy : SrTrigger → SrCancelEvent → Bool
+  | .bsr, .bsrPduTransmitted | .bsr, .grantsFitAllData => true
+  | .preemptiveBsr, .preemptiveBsrPduTransmitted => true
+  | .bfrScell, .bfrPduTransmitted | .bfrScell, .scellDeactivated => true
+  | .bfrBfdSet, .bfrPduTransmitted => true
+  | .bfrBfdSetScell, .bfrPduTransmitted | .bfrBfdSetScell, .scellDeactivated => true
+  | .posGapRequest, .triggerCancelled => true
+  | .lbtFailure, .lbtFailurePduTransmitted | .lbtFailure, .triggerCancelled => true
+  | .timingAdvanceReport, .triggerCancelled => true
+  | .dsr, .triggerCancelled => true
+  | .l1Report, .triggerCancelled => true
+  | _, _ => false
 
 /-- The MAC entity may stop an ongoing Random Access procedure that a pending
 SR without valid PUCCH resource started, when a MAC PDU was transmitted on a
@@ -152,6 +218,14 @@ def srHandle (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) :
   | .input .trigger =>
     -- REQ-38321-5.4.4-005, 006
     (if s.pending then s else { counter := 0, pending := true }, [], [])
+  | .input (.triggerBy t) =>
+    (if s.pending then s else { counter := 0, pending := true, trigger := some t }, [], [])
+  | .input (.cancelEvent e) =>
+    match s.trigger with
+    | some t =>
+      if s.pending && srCancelledBy t e then ({ s with pending := false }, [.stop .prohibit], [])
+      else (s, [], [])
+    | none => (s, [], [])
   | .input .cancel => ({ s with pending := false }, [.stop .prohibit], [])
   | .input (.check valid rachLess) =>
     if s.pending && !valid && !rachLess then ({ s with pending := false }, [], [.initiateRandomAccess])
@@ -229,6 +303,16 @@ theorem srHandle_inv (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) (e : TE
       split
       · exact h
       · simp [SrInv]
+    | triggerBy t =>
+      simp only [srHandle]
+      split
+      · exact h
+      · simp [SrInv]
+    | cancelEvent e =>
+      simp only [srHandle]
+      split
+      · split <;> first | exact h | simpa [SrInv] using h
+      · exact h
     | cancel => exact h
     | check v r =>
       simp only [srHandle]

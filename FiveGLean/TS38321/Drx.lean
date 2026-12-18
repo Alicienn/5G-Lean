@@ -198,7 +198,8 @@ def drxHandle (c : DrxConfig) (_ : TCtx DrxTimer) (s : DrxState) :
     if start then (s, [.start .onDuration c.onDurationTicks], [.onDurationStarted])
     else (s, [], [])
   | .input .newTx => (s, [.start .inactivity c.inactivityTicks], [])
-  | .input (.dlTx h _) => (s, [.start (.rttDl h) c.rttDlTicks, .stop (.retxDl h)], [])
+  | .input (.dlTx h rtt) =>
+    (s, [.start (.rttDl h) (c.rttDlTicks + rtt.getD 0), .stop (.retxDl h)], [])
   | .input (.dlResult h ok) =>
     ({ s with notDecoded := if ok then s.notDecoded.filter (· ≠ h)
                             else if h ∈ s.notDecoded then s.notDecoded else h :: s.notDecoded },

@@ -126,8 +126,9 @@ inductive PhrInput where
   /-- The required power backoff changed by `db` dB since the last PHR on a
   cell with UL resources or PUCCH. -/
   | powerBackoffChange (db : Nat) (ulResourcesOrPucch : Bool)
-  /-- Measured P-MPR for MPE (FR2): value and change in dB since the last PHR. -/
-  | mpe (pmpr changeDb : Nat)
+  /-- Measured P-MPR for MPE (FR2): the current value, the value before the
+  change, and the change in dB since the last PHR. -/
+  | mpe (pmpr prevPmpr changeDb : Nat)
   /-- UL resources are allocated for a new transmission; whether they can
   accommodate the PHR MAC CE plus its subheader after LCP, and the format
   parameters of the PCell. -/
@@ -152,10 +153,13 @@ def phrHandle (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) :
   | .input (.powerBackoffChange db res) =>
     if !ctx.timers.isRunning .prohibit && res && decide (c.txPowerFactorChange < db)
     then ({ s with triggered := true }, [], []) else (s, [], [])
-  | .input (.mpe pmpr change) =>
+  | .input (.mpe pmpr prevPmpr change) =>
+    -- the P-MPR is at least `mpe-Threshold`, or it changed by more than
+    -- `phr-Tx-PowerFactorChange` dB due to the measured P-MPR being at least
+    -- `mpe-Threshold` (before or after the change)
     if c.mpeReportingFr2 && !ctx.timers.isRunning .mpeProhibit &&
         (decide (c.mpeThreshold ≤ pmpr) ||
-          (decide (c.txPowerFactorChange < change) && decide (c.mpeThreshold ≤ pmpr)))
+          (decide (c.txPowerFactorChange < change) && decide (c.mpeThreshold ≤ prevPmpr)))
     then ({ s with triggered := true, mpeTriggered := true }, [], []) else (s, [], [])
   | .input (.ulResources acc mp mt) =>
     let startFirst : List (TimerCmd PhrTimer) :=
@@ -171,7 +175,8 @@ def phrHandle (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) :
         [.generate (phrFormat c mp mt)])
     else (s1, startFirst, [])
   | .input .sdtGrantTooSmall => ({ s with triggered := false, mpeTriggered := false }, [], [])
-  | .input .macReset => ({}, [], [])
+  -- since the last MAC reset (5.4.6): the next first UL resource starts `phr-PeriodicTimer`
+  | .input .macReset => ({ s with seenFirstResource := false }, [], [])
   | .expiry .periodic => ({ s with triggered := true }, [], [])
   | .expiry _ => (s, [], [])
 

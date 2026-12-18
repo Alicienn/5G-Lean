@@ -303,7 +303,181 @@ def gCg : UlGrantIn := { addr := .configured, harq := 4, ndi := true, muxPdu := 
 -- Prioritization.
 #guard (prioritizedGrant .rar false false false == true)
 #guard (prioritizedGrant .configured true false true == false)
-#guard (grantPriority [5, 3, 8] == some 3)
+-- Grant priority with priorityAdjustmentThreshold (F4): the better of priority and
+-- additionalPriority while the PDU is not built; the applied one afterwards.
+def chAdjT : LcpChannel :=
+  { id := 1, priority := 5, additionalPriority := some 2, priorityAdjustmentThreshold := some 10 }
+def chP : LcpChannel := { id := 2, priority := 3 }
+#guard (grantPriority [(chAdjT, none), (chP, none)] == some 2)
+#guard (grantPriority [(chAdjT, some false), (chP, none)] == some 3)
+#guard (grantPriority [(chAdjT, some true), (chP, some false)] == some 2)
+#guard (grantPriority [] == none)
 #guard (grantPriorityBetter (some 3) none == true)
+
+
+
+/-! ## Review fixes -/
+
+-- F1: a configured-grant retransmission is not delivered while cg-RetransmissionTimer runs.
+#guard (cgGrantDelivery { cgRetxConfigured := true, cgRetxRunning := true, prevDeliveredWasCg := true }
+  == none)
+#guard (cgGrantDelivery { cgRetxConfigured := true, prevDeliveredWasCg := true, procPending := true }
+  == some false)
+#guard (cgGrantDelivery { cgRetxConfigured := true } == some true)
+#guard (cgGrantDelivery { cgRetxConfigured := true, cgTimerRunning := true } == none)
+#guard (cgGrantDelivery { newTxAllowed := true } == some true)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRetxRunning := true, sdtRrcNew := true } == none)
+#guard (cgGrantDelivery { sdtRetxConfigured := true, sdtRrcNew := true } == some true)
+#guard (cgGrantDelivery { rrcRetxConfigured := true, sdtRrcRetx := true } == some false)
+
+-- F2: timer actions at grant reception.
+def hc2 : UlHarqConfig := { hcfg with cgSdtRetransmissionTimer := some 4, cgRrcRetransmissionTimer := some 6 }
+#guard (grantRxCmds hc2 { addr := .tempCRnti, harq := 1 }
+  == [.stop (.cgSdtRetransmission 1), .stop (.cgRrcRetransmission 1)])
+#guard (grantRxCmds hc2 { addr := .rar, harq := 2 }
+  == [.stop (.cgSdtRetransmission 2), .stop (.cgRrcRetransmission 2)])
+#guard (grantRxCmds hc2 { addr := .cRnti, harq := 2 }
+  == [.start (.configuredGrant 2) 5, .stop (.cgRetransmission 2),
+      .stop (.cgSdtRetransmission 2), .stop (.cgRrcRetransmission 2)])
+#guard (grantRxCmds hc2 { addr := .cRnti, harq := 1 }
+  == [.stop (.cgSdtRetransmission 1), .stop (.cgRrcRetransmission 1)])
+#guard (grantRxCmds hc2 { addr := .csRnti, harq := 3, ndi := true }
+  == [.start (.configuredGrant 3) 5, .stop (.cgRetransmission 3),
+      .stop (.cgSdtRetransmission 3), .stop (.cgRrcRetransmission 3)])
+-- CS-RNTI activation (NDI 0) stops only configuredGrantTimer and cg-RetransmissionTimer.
+#guard (grantRxCmds hc2 { addr := .csRnti, harq := 3, ndi := false }
+  == [.stop (.configuredGrant 3), .stop (.cgRetransmission 3)])
+-- A CS-RNTI grant with NDI 1 is never a toggled NDI: a retransmission (ignored on an empty buffer).
+#guard (ndiToggled { addr := .csRnti, harq := 1, ndi := true } false == false)
+#guard (isNewTx { addr := .csRnti, harq := 1, ndi := true } { bufferEmpty := false } == false)
+#guard (isNewTx { addr := .csRnti, harq := 1, ndi := true } { bufferEmpty := true } == false)
+
+-- F3: completion of the RACH-less handover only for a grant on the C-RNTI.
+def rc : CRntiGrantCtx :=
+  { forCRnti := true, prevCsOrConfigured := false, procCg := false, afterFirstPusch := true,
+    ongoingRachlessHo := true, ongoingRachlessLtm := false }
+#guard (cRntiGrantActions rc).contains .rachlessHoCompleted
+#guard !(cRntiGrantActions { rc with forCRnti := false }).contains .rachlessHoCompleted
+#guard (cRntiGrantActions { rc with ongoingRachlessHo := false, ongoingRachlessLtm := true }).contains
+  .ltmCellSwitchCompleted
+
+-- F5: PDU source.
+def gRar : UlGrantIn := { addr := .rar, harq := 0, msg3Pdu := true, msgaPdu := true, muxPdu := true }
+-- A MAC RAR (not fallback) takes the Msg3 buffer even if a MSGA PDU exists.
+#guard (pduSource hcfg gRar false == some .msg3Buffer)
+-- A fallbackRAR that completed the Random Access takes the MSGA buffer; if it did not, Msg3.
+#guard (pduSource hcfg { gRar with fallbackRar := true, raCompleted := true } false == some .msgaBuffer)
+#guard (pduSource hcfg { gRar with fallbackRar := true } false == some .msg3Buffer)
+#guard (pduSource hcfg { gRar with addr := .msgA } false == some .msgaBuffer)
+-- Msg3 size mismatch with a completed procedure: subPDUs included in a PDU from Multiplexing.
+#guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true, raCompleted := true } false
+  == some .msg3ThenMux)
+#guard (pduSource hcfg { gRar with msgaPdu := false, grantSizeMismatch := true } false == some .msg3Buffer)
+-- A C-RNTI grant takes the Msg3 buffer only after a beam failure recovery Random Access.
+#guard (pduSource hcfg { gC false with msg3Pdu := true } false == some .muxAssembly)
+#guard (pduSource hcfg { gC false with msg3Pdu := true, bfrRaCompleted := true } false == some .msg3Buffer)
+
+-- F6: a PDU already obtained for a de-prioritized autonomousTx grant is not delivered.
+def gAuto : UlGrantIn := { addr := .configured, harq := 4, ndi := true, autonomousTx := true, muxPdu := true }
+#guard ((harq.run harq.init [.input (.grant gAuto true)]).2 == [.newTx 4 .alreadyObtained])
+#guard ((harq.run harq.init [.input (.grant { gAuto with prioritized := false } true)]).2 == [.notDelivered])
+#guard ((harq.run harq.init [.input (.grant { gAuto with prioritized := false } true)]).1.st.harq.procs 4
+  == {})
+
+-- F7: new transmission versus retransmission timer commands (cg-RetransmissionTimer 3, configuredGrantTimer 5).
+def hNew : UlGrantIn := { addr := .configured, harq := 4, ndi := true, muxPdu := true }
+-- The process 4 is a configured-grant process only through addr .configured.
+-- A configured-grant retransmission of a non-pending process restarts only cg-RetransmissionTimer.
+#guard (txTimerCmds hcfg 4 .configured .normal false true false == [.start (.cgRetransmission 4) 3])
+-- ... and of a pending process also configuredGrantTimer.
+#guard (txTimerCmds hcfg 4 .configured .normal false true true
+  == [.start (.configuredGrant 4) 5, .start (.cgRetransmission 4) 3])
+-- A CS-RNTI retransmission starts configuredGrantTimer; a CS-RNTI new transmission does not.
+#guard (txTimerCmds hcfg 4 .csRnti .normal false true false == [.start (.configuredGrant 4) 5])
+#guard (txTimerCmds hcfg 4 .csRnti .normal false false false == [])
+-- End to end: new tx with LBT failure marks the process pending, the retransmission without
+-- LBT failure starts both timers and clears the pending flag; a retx on a non-pending
+-- process with LBT failure does not mark it pending.
+def hRun1 := harq.run harq.init [.input (.grant hNew false), .input (.transmitted 4 true),
+  .input (.grant { hNew with ndi := true } false), .input (.transmitted 4 false)]
+#guard (hRun1.1.st.harq.procs 4).pending == false
+#guard (hRun1.1.timers.remaining (.configuredGrant 4) == some 5)
+#guard (hRun1.1.timers.remaining (.cgRetransmission 4) == some 3)
+def hRun2 := harq.run harq.init [.input (.grant hNew false), .input (.transmitted 4 false),
+  .input (.grant hNew false), .input (.transmitted 4 true)]
+#guard (hRun2.1.st.harq.procs 4).pending == false
+
+-- F8: pending is cleared by a new transmission without LBT failure.
+#guard ((harq.run harq.init [.input (.grant hNew false), .input (.transmitted 4 true),
+  .input (.transmitted 4 false)]).1.st.harq.procs 4).pending == false
+
+-- F9/F10: nothing else is modelled for the retransmission on another configured grant.
+
+-- F11: a Padding BSR is generated from the padding bits of the MAC PDU.
+def padRun (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input (.setData 2 100),
+  .input .pduWithBsr, .input (.padding p), .input (.evaluate true false false true)]
+#guard (padRun 24).2 == [.cancelSr, .generate .longTruncated]
+#guard (padRun 16).2 == [.cancelSr, .generate .shortTruncated]
+#guard (padRun 48).2 == [.cancelSr, .generate .long]
+#guard (padRun 8).2 == [.cancelSr]
+def padRun1 (p : Nat) := bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr,
+  .input (.padding p), .input (.evaluate true false false true)]
+#guard (padRun1 16).2 == [.cancelSr, .generate .short]
+-- Periodic BSR timer is not restarted for a truncated BSR but retxBSR-Timer is.
+#guard ((padRun 24).1.timers.remaining .retx == some 20) && ((padRun 24).1.timers.remaining .periodic == none)
+-- A regular BSR has precedence over the padding BSR.
+#guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.padding 100),
+  .input (.evaluate true true false true)]).2 == [.generate .short])
+
+-- F12: a Regular BSR triggered by retxBSR-Timer expiry handles logicalChannelSR-DelayTimer.
+def bsrChsD : List BsrLch :=
+  [{ id := 1, priority := 5, lcg := some 1, logicalChannelSrDelayTimerApplied := true },
+   { id := 2, priority := 2, lcg := some 2 }]
+def bsrCfgD : BsrConfig := { retxTicks := 2, srDelayTicks := some 7 }
+def bsrD := (BsrMachine bsrCfgD bsrChsD).toMachine .canonical
+#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsr, .input .newDataGrant,
+  .tick, .tick]).1.timers.remaining .srDelay == some 7)
+-- ... with a channel without the delay timer applied, the running timer is stopped.
+#guard ((bsrD.run bsrD.init [.input (.setData 1 100), .input .pduWithBsr, .input (.setData 2 100),
+  .input .pduWithBsr, .input .newDataGrant, .input (.setData 1 0),
+  .tick, .tick]).1.timers.remaining .srDelay == none)
+
+-- F13: cancelling all triggered BSRs when the grant fits all data but not the BSR CE is a choice.
+#guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.grantFitsAllData true)]).1.st.regular == false)
+#guard ((bsr.run bsr.init [.input (.setData 1 100), .input (.grantFitsAllData false)]).1.st.regular == true)
+
+-- F16: the DL RTT timer includes the UE-gNB RTT in NTN.
+#guard ((drx.run drx.init [.input (.dlTx 3 (some 5))]).1.timers.remaining (.rttDl 3) == some 7)
+#guard ((drx.run drx.init [.input (.dlTx 3 none)]).1.timers.remaining (.rttDl 3) == some 2)
+
+-- F18: the MPE P-MPR change trigger fires on a change from a value at or above mpe-Threshold,
+-- while the current value is below it.
+def phrM : PhrConfig := { phrCfg with mpeReportingFr2 := true, mpeThreshold := 10 }
+def phrMm := (PhrMachine phrM).toMachine .canonical
+#guard ((phrMm.run phrMm.init [.input (.mpe 12 0 0)]).1.st.mpeTriggered == true)
+#guard ((phrMm.run phrMm.init [.input (.mpe 4 12 5)]).1.st.mpeTriggered == true)
+#guard ((phrMm.run phrMm.init [.input (.mpe 4 12 2)]).1.st.mpeTriggered == false)
+#guard ((phrMm.run phrMm.init [.input (.mpe 4 5 5)]).1.st.mpeTriggered == false)
+
+-- F19: per-trigger cancellation of pending SRs.
+#guard (srCancelledBy .bsr .bsrPduTransmitted) && (srCancelledBy .bsr .grantsFitAllData)
+#guard !(srCancelledBy .bsr .triggerCancelled) && !(srCancelledBy .bsr .scellDeactivated)
+#guard (srCancelledBy .preemptiveBsr .preemptiveBsrPduTransmitted)
+#guard !(srCancelledBy .preemptiveBsr .grantsFitAllData)
+#guard (srCancelledBy .bfrScell .bfrPduTransmitted) && (srCancelledBy .bfrScell .scellDeactivated)
+#guard (srCancelledBy .bfrBfdSet .bfrPduTransmitted) && !(srCancelledBy .bfrBfdSet .scellDeactivated)
+#guard (srCancelledBy .bfrBfdSetScell .scellDeactivated)
+#guard (srCancelledBy .lbtFailure .lbtFailurePduTransmitted) && (srCancelledBy .lbtFailure .triggerCancelled)
+#guard (srCancelledBy .timingAdvanceReport .triggerCancelled) && !(srCancelledBy .timingAdvanceReport .bsrPduTransmitted)
+#guard (srCancelledBy .dsr .triggerCancelled) && (srCancelledBy .l1Report .triggerCancelled)
+#guard (srCancelledBy .posGapRequest .triggerCancelled) && !(srCancelledBy .posGapRequest .scellDeactivated)
+-- In the machine: a TAR-triggered SR is cancelled when the report is cancelled, not by a BSR PDU.
+#guard ((sr.run sr.init [.input (.triggerBy .timingAdvanceReport), .input (.cancelEvent .bsrPduTransmitted)]).1.st.pending == true)
+#guard ((sr.run sr.init [.input (.triggerBy .timingAdvanceReport), .input (.cancelEvent .triggerCancelled)]).1.st.pending == false)
+#guard ((sr.run sr.init [.input .trigger, .input (.cancelEvent .triggerCancelled)]).1.st.pending == true)
+
+-- F24: a MAC reset only forgets that a first UL resource was seen; a triggered PHR stays.
+#guard ((phr.run phr.init [.input (.event .configured), .input (.ulResources false false false),
+  .input .macReset]).1.st == { triggered := true, seenFirstResource := false })
 
 end FiveGLean.TS38321.Tests

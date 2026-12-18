@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS38321.UlCommon
+import FiveGLean.TS38321.Lcp
 
 /-!
 # TS 38.321 clauses 5.4.1 and 5.4.2: uplink grant reception and the UL HARQ entity
@@ -26,7 +27,8 @@ entity with its per-process state (buffer, pending flag, last NDI) and four
 timers per process.
 
 Theorems: `ndi_toggle_new_tx`, `rar_is_new_tx`, `ignored_retx_not_delivered`
-(an ignored grant changes nothing), `cg_timer_stopped_by_ack`,
+(an ignored grant only triggers the timer actions of its reception),
+`cg_delivery_blocked_while_retx_timer_runs`, `cg_timer_stopped_by_ack`,
 `cgTimer_expiry_stops_retx_timers`, `pending_only_with_lbt_failure`,
 `harq_id_lt` (the configured-grant HARQ process ID is below
 `nrofHARQ-Processes` plus offset).
@@ -34,8 +36,10 @@ Theorems: `ndi_toggle_new_tx`, `rar_is_new_tx`, `ignored_retx_not_delivered`
 Modelling choices (AMB-9706): the MAC PDU source (Msg3 buffer, MSGA buffer,
 Multiplexing and Assembly) is an output decision from input flags; the
 "transmission is performed" moment is the input `transmitted`; the
-sidelink-related conditions of "generate a transmission" and the NR sidelink
-prioritization are not modelled (they depend on SL, outside 5.4).
+"generate a transmission" guard of 5.4.2.2 (measurement gap, collision with a
+Msg3 / MSGA transmission, NR sidelink prioritization) is not modelled, and
+neither is the retransmission of a process on another configured grant
+configuration with the same TBS.
 -/
 
 namespace FiveGLean.TS38321
@@ -103,6 +107,9 @@ inductive PduSource where
   | msgaBuffer
   | msg3Buffer
   | muxAssembly
+  /-- The Msg3 PDU, then (grant size mismatch, Random Access completed) a new
+  PDU from Multiplexing and Assembly that includes the Msg3 MAC subPDU(s). -/
+  | msg3ThenMux
   | alreadyObtained
   deriving Repr, DecidableEq
 
@@ -148,9 +155,13 @@ structure UlGrantIn where
   msg3Pdu : Bool := false
   msgaPdu : Bool := false
   muxPdu : Bool := false
-  /-- Uplink grant size matches the buffered Msg3 PDU, and the Random Access
-  completed with this grant. -/
-  msg3SizeMismatchRaDone : Bool := false
+  /-- The grant in a Random Access Response is a fallbackRAR. -/
+  fallbackRar : Bool := false
+  /-- The Random Access procedure was successfully completed upon receiving
+  this grant (fallbackRAR for the MSGA buffer; Msg3 size mismatch rule). -/
+  raCompleted : Bool := false
+  /-- The uplink grant size does not match the size of the Msg3 PDU. -/
+  grantSizeMismatch : Bool := false
   deriving Repr
 
 /-- RRC parameters of the entity. Timer values in ticks; `none` = not
@@ -194,8 +205,9 @@ structure CRntiGrantCtx where
   prevCsOrConfigured : Bool
   /-- The identified HARQ process is configured for a configured grant. -/
   procCg : Bool
-  /-- A first PUSCH transmission already happened and this grant is a new
-  transmission on the same HARQ process. -/
+  /-- The grant is received on the PDCCH for the C-RNTI after the first PUSCH
+  transmission, and is a new transmission on the same HARQ process used for
+  the first PUSCH transmission. -/
   afterFirstPusch : Bool
   ongoingRachlessHo : Bool
   ongoingRachlessLtm : Bool
@@ -207,7 +219,7 @@ def cRntiGrantActions (x : CRntiGrantCtx) : List GrantAction :=
   (if x.forCRnti && x.prevCsOrConfigured then [.considerNdiToggled] else [])
   ++ (if x.forCRnti && x.procCg then [.startCgTimer, .stopCgRetxTimer] else [])
   ++ [.stopSdtRetxTimer, .stopRrcRetxTimer]
-  ++ (if x.afterFirstPusch then
+  ++ (if x.forCRnti && x.afterFirstPusch then
         (if x.ongoingRachlessHo then [.rachlessHoCompleted]
          else if x.ongoingRachlessLtm then [.ltmCellSwitchCompleted] else [])
       else [])
@@ -228,36 +240,56 @@ def csRntiGrantActions (ndi activation deactivation survivalMuxed : Bool) : List
   else []
 
 /-- A configured uplink grant delivered to the HARQ entity, with its NDI
-treatment (5.4.1): `some true` = delivered with NDI toggled, `some false` =
-delivered with NDI not toggled, `none` = not delivered. -/
+treatment (5.4.1): the state of the timers of the HARQ process and the
+conditions of the clause. -/
 structure CgDeliveryCtx where
-  cgTimerRunning : Bool
-  cgRetxConfigured : Bool
-  sdtOrRrcRetxConfigured : Bool
-  procPending : Bool
-  prevDeliveredWasCg : Bool
+  /-- `configuredGrantTimer` of the process is running. -/
+  cgTimerRunning : Bool := false
+  cgRetxConfigured : Bool := false
+  /-- `cg-RetransmissionTimer` of the process is running. -/
+  cgRetxRunning : Bool := false
+  sdtRetxConfigured : Bool := false
+  sdtRetxRunning : Bool := false
+  rrcRetxConfigured : Bool := false
+  rrcRetxRunning : Bool := false
+  procPending : Bool := false
+  prevDeliveredWasCg : Bool := false
   /-- No ongoing CG-SDT, RACH-less handover or RACH-less LTM; or the grant is
-  the first one of one of them (new transmission conditions). -/
-  newTxAllowed : Bool
+  the first one of one of them, or a C-RNTI PDCCH arrived during CG-SDT (new
+  transmission conditions). -/
+  newTxAllowed : Bool := false
   /-- Retransmission conditions of the SDT / RRC variants hold. -/
-  sdtRrcRetx : Bool
+  sdtRrcRetx : Bool := false
   /-- New transmission conditions of the SDT / RRC variants hold. -/
-  sdtRrcNew : Bool
+  sdtRrcNew : Bool := false
 
+/-- Delivery of a configured grant to the HARQ entity: `some true` = delivered
+with NDI toggled, `some false` = delivered with NDI not toggled, `none` = not
+delivered. A retransmission timer branch is entered only when its timer is
+configured and not running. -/
 @[req "REQ-38321-5.4.1-010" "REQ-38321-5.4.1-011" "REQ-38321-5.4.1-012" "REQ-38321-5.4.1-013"
   "REQ-38321-5.4.1-014" "REQ-38321-5.4.1-015" "REQ-38321-5.4.1-016" "REQ-38321-5.4.1-017"
   "REQ-38321-5.4.1-018" "REQ-38321-5.4.1-019" "REQ-38321-5.4.1-020"]
 def cgGrantDelivery (x : CgDeliveryCtx) : Option Bool :=
-  if !x.cgRetxConfigured && !x.sdtOrRrcRetxConfigured && !x.cgTimerRunning then
+  if !x.cgTimerRunning && !x.cgRetxConfigured && !x.sdtRetxConfigured && !x.rrcRetxConfigured then
     -- new transmission, no retransmission timer configured
     if x.newTxAllowed then some true else none
-  else if x.cgRetxConfigured then
+  else if x.cgRetxConfigured && !x.cgRetxRunning then
     if !x.cgTimerRunning && !x.procPending then some true
     else if x.prevDeliveredWasCg then some false else none
-  else if x.sdtOrRrcRetxConfigured then
+  else if (x.sdtRetxConfigured && !x.sdtRetxRunning) || (x.rrcRetxConfigured && !x.rrcRetxRunning)
+  then
     if x.sdtRrcNew then some true
     else if x.sdtRrcRetx then some false else none
   else none
+
+/-- A configured grant is not delivered while the `cg-RetransmissionTimer` of
+its process runs and no SDT / RRC retransmission timer is configured. -/
+theorem cg_delivery_blocked_while_retx_timer_runs (x : CgDeliveryCtx)
+    (h1 : x.cgRetxConfigured = true) (h2 : x.cgRetxRunning = true)
+    (h3 : x.sdtRetxConfigured = false) (h4 : x.rrcRetxConfigured = false) :
+    cgGrantDelivery x = none := by
+  simp [cgGrantDelivery, h1, h2, h3, h4]
 
 /-! ## Prioritization of overlapping grants (5.4.1, `lch-basedPrioritization`) -/
 
@@ -285,10 +317,26 @@ def grantPriorityBetter (a b : Option Nat) : Bool :=
   | some _, none => true
   | none, _ => false
 
-/-- Priority of a grant: the highest priority among the logical channels in
-the PDU. -/
+/-- Priority value a channel counts with in the priority of a grant or HARQ
+process (5.4.1): without `priorityAdjustmentThreshold` its `priority`; with it,
+the highest priority (lowest value) that can be applied for the MAC PDU
+(`none`: the PDU is not built yet) or has been applied (`some true`: the
+adjusted `additionalPriority` was applied, `some false`: the normal one). -/
 @[req "REQ-38321-5.4.1-026"]
-def grantPriority (lchPriorities : List Nat) : Option Nat := lchPriorities.min?
+def LcpChannel.grantPrio (c : LcpChannel) (appliedAdjusted : Option Bool) : Nat :=
+  match c.priorityAdjustmentThreshold, c.additionalPriority with
+  | some _, some p =>
+    match appliedAdjusted with
+    | none => min c.priority p
+    | some true => p
+    | some false => c.priority
+  | _, _ => c.priority
+
+/-- Priority of a grant: the highest priority among the logical channels in
+the PDU (`none` if there are none), each with its `grantPrio`. -/
+@[req "REQ-38321-5.4.1-026"]
+def grantPriority (chs : List (LcpChannel × Option Bool)) : Option Nat :=
+  (chs.map fun x => x.1.grantPrio x.2).min?
 
 /-- HARQ process selection among those available to a configured grant with
 `cg-RetransmissionTimer`: with `intraCG-Prioritization` the highest priority
@@ -313,6 +361,8 @@ structure ProcState where
   pending : Bool := false
   /-- NDI of the previous transmission of the TB. -/
   prevNdi : Bool := false
+  /-- The last grant delivered to the process was a retransmission. -/
+  isRetx : Bool := false
   deriving Repr, DecidableEq
 
 /-- State of the HARQ entity. -/
@@ -347,11 +397,12 @@ instance : Enum HarqTimer where
     set_option maxRecDepth 20000 in decide
 
 /-- The NDI has toggled compared to the previous transmission of the TB; the
-NDI of grants for the Temporary C-RNTI is ignored, and a C-RNTI grant after a
-CS-RNTI or configured grant counts as toggled whatever its NDI (5.4.1). -/
+NDI of grants for the Temporary C-RNTI is ignored, a C-RNTI grant after a
+CS-RNTI or configured grant counts as toggled whatever its NDI, and a CS-RNTI
+grant with NDI 1 counts as not toggled (5.4.1). -/
 @[req "REQ-38321-5.4.1-003" "REQ-38321-5.4.2.1-028"]
 def ndiToggled (g : UlGrantIn) (prevNdi : Bool) : Bool :=
-  g.addr != .tempCRnti && (g.ndi != prevNdi || (g.addr == .cRnti && g.prevWasCsOrConfigured))
+  g.addr != .tempCRnti && g.addr != .csRnti && (g.ndi != prevNdi || (g.addr == .cRnti && g.prevWasCsOrConfigured))
 
 /-- The HARQ entity treats the grant as a new transmission (5.4.2.1). -/
 @[req "REQ-38321-5.4.2.1-001" "REQ-38321-5.4.2.1-002"]
@@ -373,16 +424,29 @@ def retxIgnored (c : UlHarqConfig) (g : UlGrantIn) (p : ProcState) : Bool :=
   || (c.lchBasedPrioritization && !g.prioritized)
 
 /-- Where the MAC PDU of a new transmission is obtained (5.4.2.1); `none` if
-no PDU is obtained and the buffer is flushed. -/
+no PDU is obtained and the buffer is flushed. The MSGA buffer serves an MSGA
+payload grant or a fallbackRAR that completed the Random Access procedure; the
+Msg3 buffer a RAR grant or a C-RNTI grant that completed a beam failure
+recovery Random Access (with a size mismatch and a completed procedure the
+Msg3 subPDUs are included in a PDU from Multiplexing and Assembly). A PDU
+already obtained for an `autonomousTx` configured grant is reused. -/
 @[req "REQ-38321-5.4.2.1-003" "REQ-38321-5.4.2.1-004" "REQ-38321-5.4.2.1-005"
   "REQ-38321-5.4.2.1-007" "REQ-38321-5.4.2.1-008" "REQ-38321-5.4.2.1-009"]
 def pduSource (c : UlHarqConfig) (g : UlGrantIn) (alreadyObtainedAuto : Bool) :
     Option PduSource :=
-  if g.msgaPdu && (g.addr == .msgA || g.addr == .rar) then some .msgaBuffer
-  else if g.msg3Pdu && (g.addr == .rar || g.addr == .cRnti) then some .msg3Buffer
+  if g.msgaPdu && (g.addr == .msgA || (g.addr == .rar && g.fallbackRar && g.raCompleted))
+  then some .msgaBuffer
+  else if g.msg3Pdu && (g.addr == .rar || (g.addr == .cRnti && g.bfrRaCompleted)) then
+    if g.grantSizeMismatch && g.raCompleted && g.muxPdu then some .msg3ThenMux
+    else some .msg3Buffer
   else if g.autonomousTx && alreadyObtainedAuto then some .alreadyObtained
   else if (!c.lchBasedPrioritization || g.prioritized) && g.muxPdu then some .muxAssembly
   else none
+
+/-- A MAC PDU obtained for a new transmission is delivered to the HARQ process
+unless the grant is a de-prioritized `autonomousTx` configured grant (5.4.2.1). -/
+@[req "REQ-38321-5.4.2.1-010"]
+def newTxDelivered (g : UlGrantIn) : Bool := !g.autonomousTx || g.prioritized
 
 /-- Inputs of the HARQ entity. -/
 inductive UlHarqInput where
@@ -403,6 +467,8 @@ inductive UlHarqOutput where
   | newTx (h : Fin 32) (src : PduSource)
   | retx (h : Fin 32)
   | flush (h : Fin 32)
+  /-- A PDU was obtained for a de-prioritized `autonomousTx` grant: not delivered. -/
+  | notDelivered
   | ignored
   | sdtFailure
   deriving Repr, DecidableEq
@@ -414,14 +480,20 @@ structure UlHarqSt where
   sdtPdcch : Bool := false
 
 /-- Timer start commands when the transmission of a process is performed
-(5.4.2.1): `configuredGrantTimer` and `cg-RetransmissionTimer` for configured
-grants (and `configuredGrantTimer` for C-RNTI grants on a CG process), the
-SDT and RRC retransmission timers for their grants; none on LBT failure
-for the first two. -/
+(5.4.2.1). New transmission: `configuredGrantTimer` and `cg-RetransmissionTimer`
+for configured grants (and `configuredGrantTimer` for C-RNTI grants on a
+configured-grant process). Retransmission: `configuredGrantTimer` for CS-RNTI
+grants, C-RNTI grants on a configured-grant process and configured grants of a
+pending process; `cg-RetransmissionTimer` for configured grants. The SDT and RRC
+retransmission timers start for their grants in both cases. Nothing starts the
+first two timers on an LBT failure. -/
 @[req "REQ-38321-5.4.2.1-012" "REQ-38321-5.4.2.1-013" "REQ-38321-5.4.2.1-014" "REQ-38321-5.4.2.1-015" "REQ-38321-5.4.2.1-016" "REQ-38321-5.4.2.1-022" "REQ-38321-5.4.2.1-023" "REQ-38321-5.4.2.1-024" "REQ-38321-5.4.2.1-025" "REQ-38321-5.4.2.1-026" "REQ-38321-5.4.2.1-029"]
 def txTimerCmds (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
-    (lbt : Bool) : List (TimerCmd HarqTimer) :=
-  (if !lbt && (a == .configured || (a == .cRnti && c.cgProcess h)) then
+    (lbt isRetx wasPending : Bool) : List (TimerCmd HarqTimer) :=
+  let startCg : Bool :=
+    if isRetx then a == .csRnti || (a == .cRnti && c.cgProcess h) || (a == .configured && wasPending)
+    else a == .configured || (a == .cRnti && c.cgProcess h)
+  (if !lbt && startCg then
       (match c.configuredGrantTimer with | some v => [.start (.configuredGrant h) v] | none => [])
     else [])
   ++ (if !lbt && a == .configured then
@@ -436,43 +508,68 @@ def txTimerCmds (c : UlHarqConfig) (h : Fin 32) (a : GrantAddr) (k : GrantKind)
        | some v => [.start (.cgRrcRetransmission h) v] | none => [])
     else [])
 
-/-- Timers stopped when a grant for the process is received (5.4.1). -/
+/-- Timer actions at the reception of a grant (5.4.1). Grant for the C-RNTI,
+Temporary C-RNTI or in a RAR: the SDT and RRC retransmission timers stop; for
+the C-RNTI and a configured-grant process `configuredGrantTimer` restarts and
+`cg-RetransmissionTimer` stops. CS-RNTI with NDI 1: `configuredGrantTimer`
+restarts and the three retransmission timers stop. CS-RNTI with NDI 0 is a
+configured grant activation: `configuredGrantTimer` and `cg-RetransmissionTimer`
+stop. -/
 @[req "REQ-38321-5.4.1-005" "REQ-38321-5.4.1-006" "REQ-38321-5.4.1-007"]
-def grantStopCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :=
-  if g.addr == .cRnti || g.addr == .csRnti then
-    [.stop (.cgRetransmission g.harq), .stop (.cgSdtRetransmission g.harq),
-     .stop (.cgRrcRetransmission g.harq)]
-  else []
+def grantRxCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :=
+  let h := g.harq
+  let startCg : List (TimerCmd HarqTimer) :=
+    match c.configuredGrantTimer with | some v => [.start (.configuredGrant h) v] | none => []
+  match g.addr with
+  | .cRnti | .tempCRnti | .rar =>
+    (if g.addr == .cRnti && c.cgProcess h then startCg ++ [.stop (.cgRetransmission h)] else [])
+    ++ [.stop (.cgSdtRetransmission h), .stop (.cgRrcRetransmission h)]
+  | .csRnti =>
+    if g.ndi then
+      startCg ++ [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h),
+        .stop (.cgRrcRetransmission h)]
+    else [.stop (.configuredGrant h), .stop (.cgRetransmission h)]
+  | .msgA | .configured => []
 
 /-- The handler of the HARQ entity. -/
-@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.1-017" "REQ-38321-5.4.2.1-018" "REQ-38321-5.4.2.1-019" "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.1-027" "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005" "REQ-38321-5.4.2.2-006" "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009" "REQ-38321-5.4.2.2-011"]
+@[req "REQ-38321-5.4.2.1-010" "REQ-38321-5.4.2.1-011" "REQ-38321-5.4.2.1-017" "REQ-38321-5.4.2.1-018" "REQ-38321-5.4.2.1-019" "REQ-38321-5.4.2.1-020" "REQ-38321-5.4.2.1-021" "REQ-38321-5.4.2.1-027" "REQ-38321-5.4.2.2-004" "REQ-38321-5.4.2.2-005" "REQ-38321-5.4.2.2-006" "REQ-38321-5.4.2.2-008" "REQ-38321-5.4.2.2-009"]
 def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
     TEvent UlHarqInput HarqTimer → UlHarqSt × List (TimerCmd HarqTimer) × List UlHarqOutput
   | .input (.grant g autoObtained) =>
     let s := st.harq
     let p := s.procs g.harq
+    let rx := grantRxCmds c g
     if isNewTx g p then
       match pduSource c g autoObtained with
       | some src =>
-        let p' := { p with bufferEmpty := false, prevNdi := if g.addr == .tempCRnti then p.prevNdi else g.ndi }
-        ({ st with harq := (s.setProc g.harq p').setStored g.harq (some (g.addr, g.kind)) },
-          grantStopCmds c g, [.newTx g.harq src])
+        if newTxDelivered g then
+          let p' := { p with bufferEmpty := false, isRetx := false,
+                             prevNdi := if g.addr == .tempCRnti then p.prevNdi else g.ndi }
+          ({ st with harq := (s.setProc g.harq p').setStored g.harq (some (g.addr, g.kind)) },
+            rx, [.newTx g.harq src])
+        else (st, rx, [.notDelivered])
       | none =>
         ({ st with harq := s.setProc g.harq { p with bufferEmpty := true, pending := false } },
-          [], [.flush g.harq])
-    else if retxIgnored c g p then (st, [], [.ignored])
+          rx, [.flush g.harq])
+    else if retxIgnored c g p then (st, rx, [.ignored])
     else
-      ({ st with harq := s.setStored g.harq (some (g.addr, g.kind)) }, grantStopCmds c g,
-        [.retx g.harq])
+      let s' := (s.setProc g.harq { p with isRetx := true }).setStored g.harq
+        (some (g.addr, g.kind))
+      ({ st with harq := s' }, rx, [.retx g.harq])
   | .input (.transmitted h lbt) =>
     let s := st.harq
     let p := s.procs h
     match s.stored h with
     | none => (st, [], [])
     | some (a, k) =>
-      let p' := if c.cgRetransmissionTimer.isSome && a == .configured then
-          { p with pending := lbt } else p
-      ({ st with harq := s.setProc h p' }, txTimerCmds c h a k lbt, [])
+      -- pending: a new transmission with LBT failure marks the process pending,
+      -- a transmission without LBT failure clears it
+      let p' :=
+        if c.cgRetransmissionTimer.isSome && (a == .configured || c.cgProcess h) then
+          (if p.isRetx then (if p.pending && !lbt then { p with pending := false } else p)
+           else { p with pending := lbt })
+        else p
+      ({ st with harq := s.setProc h p' }, txTimerCmds c h a k lbt p.isRetx p.pending, [])
   | .input (.feedback h ack) =>
     (st, [.stop (.cgRetransmission h)] ++ (if ack then [.stop (.configuredGrant h)] else []), [])
   | .input .sdtPdcchReceived => ({ st with sdtPdcch := true }, [], [])
@@ -490,10 +587,10 @@ def UlHarqMachine (c : UlHarqConfig) : TimedMachine UlHarqSt UlHarqInput UlHarqO
   init := {}
   handle := harqHandle c
 
-/-- A toggled NDI (grant not for the Temporary C-RNTI) is a new transmission. -/
+/-- A toggled NDI (grant not for the Temporary C-RNTI or CS-RNTI) is a new transmission. -/
 @[req "REQ-38321-5.4.2.1-001"]
 theorem ndi_toggle_new_tx (g : UlGrantIn) (p : ProcState) (hn : g.addr ≠ .tempCRnti)
-    (ht : g.ndi ≠ p.prevNdi) : isNewTx g p = true := by
+    (hc : g.addr ≠ .csRnti) (ht : g.ndi ≠ p.prevNdi) : isNewTx g p = true := by
   unfold isNewTx ndiToggled
   cases ha : g.addr <;> simp_all
 
@@ -508,12 +605,12 @@ theorem rar_is_new_tx (g : UlGrantIn) (p : ProcState) (h : g.addr = .rar) :
 theorem tempCRnti_ndi_ignored (g : UlGrantIn) (prev : Bool) (h : g.addr = .tempCRnti) :
     ndiToggled g prev = false := by simp [ndiToggled, h]
 
-/-- An ignored grant changes nothing. -/
+/-- An ignored grant changes nothing but the timer actions of its reception. -/
 @[req "REQ-38321-5.4.2.1-019"]
 theorem ignored_retx_not_delivered (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool) (hn : isNewTx g (st.harq.procs g.harq) = false)
     (hi : retxIgnored c g (st.harq.procs g.harq) = true) :
-    harqHandle c ctx st (.input (.grant g a)) = (st, [], [.ignored]) := by
+    harqHandle c ctx st (.input (.grant g a)) = (st, grantRxCmds c g, [.ignored]) := by
   simp [harqHandle, hn, hi]
 
 /-- An acknowledgement stops `configuredGrantTimer` and the feedback stops
@@ -533,9 +630,8 @@ theorem cgTimer_expiry_stops_retx_timers (c : UlHarqConfig) (ctx : TCtx HarqTime
       [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h),
        .stop (.cgRrcRetransmission h)] := rfl
 
-/-- A process is marked pending only when `cg-RetransmissionTimer` is
-configured and an LBT failure was indicated. -/
-@[req "REQ-38321-5.4.2.2-001"]
+/-- A process is marked pending only when an LBT failure was indicated. -/
+@[req "REQ-38321-5.4.2.2-003"]
 theorem pending_only_with_lbt_failure (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (h h' : Fin 32) (lbt : Bool) (hp : (st.harq.procs h').pending = false)
     (hq : ((harqHandle c ctx st (.input (.transmitted h lbt))).1.harq.procs h').pending = true) :
@@ -549,7 +645,11 @@ theorem pending_only_with_lbt_failure (c : UlHarqConfig) (ctx : TCtx HarqTimer) 
     · subst hh
       simp at hq
       split at hq
-      · simpa using hq
+      · split at hq
+        · split at hq
+          · simp at hq
+          · simp_all
+        · simpa using hq
       · simp_all
     · simp [hh] at hq; simp_all
 
