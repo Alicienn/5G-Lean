@@ -1742,6 +1742,134 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: before the secure exchange is established, process only the listed messages even when they pass the integrity check.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.Security.amfReceive`
+
+### AMB-7301: Transmitting side behaviour when COUNT is exhausted
+
+- **TS / clause**: TS 38.323, clause 6.3.5, 5.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: COUNT does not wrap around and the UE notifies upper layers before COUNT wraps around, but no behaviour is given for an SDU that arrives when TX_NEXT has reached 2^32.
+- **Interpretation chosen**: the SDU is not numbered, not transmitted, and a `countExhausted` indication is output; TX_NEXT stays at 2^32.
+- **Alternatives**: wrap around (forbidden by 6.3.5); release the entity.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.newSdu`, `FiveGLean.TS38323.TxOutput.countExhausted`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7302: RCVD_COUNT outside the 32-bit COUNT space
+
+- **TS / clause**: TS 38.323, clause 5.2.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: RCVD_HFN = HFN(RX_DELIV) - 1 is undefined when HFN(RX_DELIV) = 0, and RCVD_HFN = HFN(RX_DELIV) + 1 can give a COUNT of 2^32 or more.
+- **Interpretation chosen**: `rcvdCount` returns `none` in both cases and the PDU is discarded, like a PDU below RX_DELIV.
+- **Alternatives**: wrap the HFN modulo 2^(32 - SN length).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.rcvdHfn`, `FiveGLean.TS38323.rcvdCount`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7303: Out-of-order delivery followed by in-order delivery
+
+- **TS / clause**: TS 38.323, clause 5.2.2.1, 5.2.2.2
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: with outOfOrderDelivery the SDU is delivered at once, but the in-order delivery steps (5.2.2.1 and 5.2.2.2) still say to deliver stored SDUs with consecutive COUNTs.
+- **Interpretation chosen**: the SDU is stored with a `delivered` mark and the later in-order steps skip marked SDUs, so no SDU is delivered twice; the in-order delivery theorem `run_delivers_in_order` assumes outOfOrderDelivery is not configured.
+- **Alternatives**: deliver twice; do not store SDUs delivered out of order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxEntry`, `FiveGLean.TS38323.deliverOuts`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7304: "Not submitted by any RLC entity to lower layers" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: the trigger depends on whether RLC submitted the PDU to lower layers, which PDCP does not observe.
+- **Interpretation chosen**: approximated by "the PDCP Data PDU was not submitted to lower layers by PDCP" (`submitted` flag of the transmission buffer entry).
+- **Alternatives**: add an explicit RLC indication input.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`, `FiveGLean.TS38323.onTick`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7305: Status report bitmap for SDUs whose decompression failed
+
+- **TS / clause**: TS 38.323, clause 5.4.1
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: the receiver may mark as missing an SDU whose header decompression failed.
+- **Interpretation chosen**: the option is not used: header decompression is a total function parameter, so a stored SDU is always marked as received.
+- **Alternatives**: model decompression failures and mark them as 0.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.compileStatusReport`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7306: SDUs from upper layers while the transmitting entity is suspended
+
+- **TS / clause**: TS 38.323, clause 5.1.4, 5.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: nothing says how SDUs received between suspend and re-establishment are handled; 5.2.1 applies at reception of any SDU, but after suspend TX_NEXT is back to its initial value under the same key.
+- **Interpretation chosen**: (superseded reading: SDUs kept pending, after the V4 review) 5.2.1 applies unchanged: the SDU gets COUNT = TX_NEXT and its discard timer at reception. The key-uniqueness theorem `run_count_unique` assumes that upper layers give no SDU to a suspended entity (`NoSduWhileSuspended`), which is what RRC does when it suspends the radio bearer.
+- **Alternatives**: keep SDUs pending until re-establishment (no basis in the text); discard them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.NoSduWhileSuspended`, `FiveGLean.TS38323.run_count_unique`
+- **Status**: open
+- **Decided by**: author, 2026-12-18 (revised after V4)
+
+### AMB-7307: Control PDUs that do not apply to the bearer
+
+- **TS / clause**: TS 38.323, clause 6.2.3, 6.3.7
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: control PDU types (status report for non-AM bearers, ROHC/EHC/UDC feedback when not configured, SN gap report) are defined only for some bearers, but the reception of a non-applicable one is not specified.
+- **Interpretation chosen**: a received control PDU that does not apply to the bearer kind is discarded like an invalid PDU (`ControlPdu.applicable`).
+- **Alternatives**: process it anyway.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.ControlPdu.applicable`, `FiveGLean.TS38323.onPdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7308: Header compression is modelled as a stateless parameter
+
+- **TS / clause**: TS 38.323, clause 5.7, 5.12, 5.9
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: ROHC, EHC and UDC are stateful protocols largely specified outside TS 38.323.
+- **Interpretation chosen**: compression and decompression are opaque total functions (`HeaderCompression`, defaults identity); their feedback PDUs are only passed through. Context resets on re-establishment are not modelled.
+- **Alternatives**: model ROHC (RFC 5795) and the EHC/UDC procedures in separate modules.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.HeaderCompression`, `FiveGLean.TS38323.compressSdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7309: Deciphering law for NEA2 is a hypothesis
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: deciphering equals ciphering for every NEA algorithm; this is proved for NEA0, NEA1 and NEA3 (length lemmas) but not yet for NEA2 (AES-CTR).
+- **Interpretation chosen**: `SecurityConfig.CipherInverse` is a stated law; `cipherInverse_of_alg` proves it for none, NEA0, NEA1 and NEA3, and NEA2 is checked by test vectors only.
+- **Alternatives**: prove the AES-CTR length lemma in `FiveGLean.Crypto.Nea2`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.CipherInverse`, `FiveGLean.TS38323.cipherInverse_of_alg`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7310: RLC entities that carry duplicates when duplication is activated without a list
+
+- **TS / clause**: TS 38.323, clauses 5.2.1, 5.2.3, 5.6, 5.11.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: Data PDUs are duplicated on "the associated RLC entities activated for PDCP duplication" (REQ-38323-5.2.1-015), but for SRBs (REQ-38323-5.11.1-002), for a DRB whose activation is indicated for the DRB only (REQ-38323-5.11.1-003) and for a sidelink bearer with two RLC entities (REQ-38323-5.2.3-004) no per-RLC-entity activation is given. The text also does not say that the primary RLC entity is activated for duplication, and 5.6 does not name the SRAP path when the MP primary path is the direct path.
+- **Interpretation chosen**: in these three cases every associated RLC entity is activated for duplication; the primary RLC entity always carries Data PDU duplicates when it is on the primary path; with the MP primary path direct and duplication activated, the SRAP/N3C path is treated as a secondary path (volume without Control PDUs).
+- **Alternatives**: only the RLC entities listed by RRC; leave the choice as a parameter.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.route`, `FiveGLean.TS38323.onDuplication`, `FiveGLean.TS38323.initialPath`, `FiveGLean.TS38323.volumeIndication`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
@@ -1768,5 +1896,44 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: a gNB that performs re-establishment with a stored context; several reconfigurations in flight.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38331.gnbStep`, `FiveGLean.TS38331.configOk`, `FiveGLean.TS38331.system`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7311: Receiving a sidelink SRB PDU that carries the Direct Security Mode Command
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: ciphering is not applied to PDUs carrying the Direct Security Mode Command (REQ-38323-5.8-005), but the receiving PDCP entity cannot see that a PDU carries it before deciphering.
+- **Interpretation chosen**: upper layers (PC5-S) indicate it with the input `directSecurityModeCommand`; while the indication is set, received PDUs of a sidelink SRB are not deciphered (integrity verification still applies).
+- **Alternatives**: try both with and without deciphering; derive it from the security activation state.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxInput.directSecurityModeCommand`, `FiveGLean.TS38323.unprotect`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7312: The PDU from which security applies
+
+- **TS / clause**: TS 38.323, clauses 5.8, 5.9
+- **Version**: 19.1.0
+- **Kind**: implementation-defined
+- **Issue**: ciphering and integrity protection are activated, suspended and resumed by upper layers and apply from "the PDU indicated by upper layers".
+- **Interpretation chosen**: the security configuration carries `active`; upper layers install it with `setSecurity` (or re-establishment) exactly before the indicated PDU, so the position of that input in the input sequence is the indication. While not active, nothing is ciphered or deciphered and the MAC-I (when present) is zero padding on transmission and not verified on reception.
+- **Alternatives**: an explicit "first protected COUNT" per direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.active`, `FiveGLean.TS38323.protect`, `FiveGLean.TS38323.unprotect`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7313: "Larger than the COUNT value associated to the discarded PDCP SDU(s)" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1 (REQ-38323-5.16.1-003)
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: when several SDUs are discarded, the stored SDU may have to be larger than the smallest or than every discarded COUNT.
+- **Interpretation chosen**: larger than the smallest discarded COUNT (the FDC): then the receiver is waiting for a discarded SDU below a stored one, which is the reordering delay the report removes.
+- **Alternatives**: larger than the largest discarded COUNT.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
