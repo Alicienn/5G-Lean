@@ -82,23 +82,76 @@ theorem net_5_18_6_001 (x0 : SpCsiReportingPucchActivationDeactivation) (x1 : En
     macReceive none = [] := by
   refine ⟨⟨rfl, by simp [onCe], rfl⟩, ⟨rfl, by simp [onCe], rfl⟩, rfl⟩
 
+/-! ## 5.18.6: activation and deactivation of Semi-persistent CSI reporting on PUCCH -/
+
+/-- A Semi-persistent CSI reporting on PUCCH configuration: whether it is configured with
+measurement prediction and the number of its sub-configurations (`csi-ReportSubConfigToAddModList`).
+-/
+structure SpCsiPucchCfg where
+  measPrediction : Bool := false
+  nSubConfigs : Nat := 0
+  deriving Repr, DecidableEq
+
+/-- The activation state of a configuration: it is initially deactivated upon (re-)configuration
+by upper layers and after reconfiguration with sync. -/
+structure SpCsiPucchState where
+  active : Bool := false
+  /-- Indices of the activated sub-configurations. -/
+  subActive : List Nat := []
+  deriving Repr, DecidableEq
+
+/-- The network may activate a configuration configured with measurement prediction only when the
+UE reported its applicability (TS 38.331); deactivation, and configurations without measurement
+prediction, are not restricted. -/
 @[req "REQ-38321-5.18.6-002"]
-theorem net_5_18_6_002 (x0 : SpCsiReportingPucchActivationDeactivation) :
-    ((Ce.spCsiReportingPucchActivationDeactivation x0).kind.clause518 = some "5.18.6" ∧ onCe (Ce.spCsiReportingPucchActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spCsiReportingPucchActivationDeactivation x0)) = onCe (Ce.spCsiReportingPucchActivationDeactivation x0)) ∧
-    macReceive none = [] := by
-  refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
+def spCsiNetworkMayActivate (c : SpCsiPucchCfg) (applicableReportedByUe : Bool) (activate : Bool) : Bool :=
+  !activate || !c.measPrediction || applicableReportedByUe
 
-@[req "REQ-38321-5.18.6-003"]
-theorem net_5_18_6_003 (x0 : EnhancedSpCsiReportingPucchActivationDeactivation) :
-    ((Ce.enhancedSpCsiReportingPucchActivationDeactivation x0).kind.clause518 = some "5.18.6" ∧ onCe (Ce.enhancedSpCsiReportingPucchActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.enhancedSpCsiReportingPucchActivationDeactivation x0)) = onCe (Ce.enhancedSpCsiReportingPucchActivationDeactivation x0)) ∧
-    macReceive none = [] := by
-  refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
+theorem spCsiNetworkMayActivate_prediction (c : SpCsiPucchCfg) (h : c.measPrediction = true) (ap : Bool) :
+    spCsiNetworkMayActivate c ap true = ap := by
+  simp [spCsiNetworkMayActivate, h]
 
+theorem spCsiNetworkMayActivate_deactivate (c : SpCsiPucchCfg) (ap : Bool) :
+    spCsiNetworkMayActivate c ap false = true := by
+  simp [spCsiNetworkMayActivate]
+
+/-- The SP CSI reporting on PUCCH Activation/Deactivation MAC CE (6.1.3.16) for a configuration:
+`Si = 1` activates it, `Si = 0` deactivates it and all its sub-configurations. -/
 @[req "REQ-38321-5.18.6-004"]
-theorem net_5_18_6_004 (x0 : SpCsiReportingPucchActivationDeactivation) :
-    ((Ce.spCsiReportingPucchActivationDeactivation x0).kind.clause518 = some "5.18.6" ∧ onCe (Ce.spCsiReportingPucchActivationDeactivation x0) ≠ [] ∧ macReceive (some (Ce.spCsiReportingPucchActivationDeactivation x0)) = onCe (Ce.spCsiReportingPucchActivationDeactivation x0)) ∧
-    macReceive none = [] := by
-  refine ⟨⟨rfl, by simp [onCe], rfl⟩, rfl⟩
+def spCsiApplySp (st : SpCsiPucchState) (si : Bool) : SpCsiPucchState :=
+  if si then { st with active := true } else { active := false, subActive := [] }
+
+/-- Sending the SP CSI reporting on PUCCH Activation/Deactivation MAC CE with `Si = 0` deactivates
+all configured sub-configurations. -/
+theorem spCsiApplySp_deactivate_all (st : SpCsiPucchState) :
+    spCsiApplySp st false = { active := false, subActive := [] } := by
+  simp [spCsiApplySp]
+
+theorem spCsiApplySp_activate_keeps_sub (st : SpCsiPucchState) :
+    (spCsiApplySp st true).subActive = st.subActive := by
+  simp [spCsiApplySp]
+
+/-- The Enhanced SP CSI reporting on PUCCH Activation/Deactivation MAC CE (6.1.3.80) for a
+configuration: `Si = 1` activates it and the flags `N_{i,x}` activate or deactivate its
+sub-configurations (a flag for a sub-configuration that is not configured is ignored); `Si = 0`
+deactivates it and all its sub-configurations. -/
+@[req "REQ-38321-5.18.6-003"]
+def spCsiApplyEnh (c : SpCsiPucchCfg) (si : Bool) (n : List Bool) : SpCsiPucchState :=
+  if si then { active := true, subActive := (List.range c.nSubConfigs).filter fun x => n.getD x false }
+  else { active := false, subActive := [] }
+
+theorem spCsiApplyEnh_sub (c : SpCsiPucchCfg) (n : List Bool) (x : Nat) :
+    x ∈ (spCsiApplyEnh c true n).subActive ↔ x < c.nSubConfigs ∧ n.getD x false = true := by
+  simp [spCsiApplyEnh, List.mem_filter, List.mem_range]
+
+/-- The MAC entity applies a received control element of this clause to the state of the
+configuration; any other control element leaves it. -/
+def spCsiOnCe (c : SpCsiPucchCfg) (st : SpCsiPucchState) (ce : Ce) (si : Bool) (n : List Bool) :
+    SpCsiPucchState :=
+  match ce with
+  | .spCsiReportingPucchActivationDeactivation _ => spCsiApplySp st si
+  | .enhancedSpCsiReportingPucchActivationDeactivation _ => spCsiApplyEnh c si n
+  | _ => st
 
 @[req "REQ-38321-5.18.7-001"]
 theorem net_5_18_7_001 (x0 : SpSrsActivationDeactivation) :
@@ -468,5 +521,15 @@ theorem scgNetwork_none (s : ScgState) : scgNetwork s none = s := rfl
 theorem scgNetwork_activate (s : ScgState) (b t : Bool) : (scgNetwork s (some (.activated b t))).active = true := rfl
 
 theorem scgNetwork_deactivate (s : ScgState) : (scgNetwork s (some .deactivated)).active = false := rfl
+
+/-! ## Examples -/
+
+#guard !spCsiNetworkMayActivate { measPrediction := true } false true
+#guard spCsiNetworkMayActivate { measPrediction := true } true true
+#guard spCsiNetworkMayActivate { measPrediction := true } false false
+#guard spCsiNetworkMayActivate {} false true
+#guard spCsiApplySp { active := true, subActive := [0, 2] } false == {}
+#guard (spCsiApplyEnh { nSubConfigs := 3 } true [true, false, true, true]).subActive == [0, 2]
+#guard (spCsiApplyEnh { nSubConfigs := 3 } false [true, true, true]) == {}
 
 end FiveGLean.TS38321

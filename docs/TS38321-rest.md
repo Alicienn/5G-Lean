@@ -63,9 +63,9 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.18.5-005 | shall | Pass the CE information to lower layers (Indication of TCI state for UE-specific PDCCH). | `onCe` |
 | REQ-38321-5.18.5-006 | shall | Pass the CE information to lower layers (Indication of TCI state for UE-specific PDCCH). | `onCe` |
 | REQ-38321-5.18.6-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `net_5_18_6_001` |
-| REQ-38321-5.18.6-002 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `net_5_18_6_002` |
-| REQ-38321-5.18.6-003 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `net_5_18_6_003` |
-| REQ-38321-5.18.6-004 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `net_5_18_6_004` |
+| REQ-38321-5.18.6-002 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `spCsiNetworkMayActivate` (activation of a configuration with measurement prediction needs the UE-reported applicability) |
+| REQ-38321-5.18.6-003 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `spCsiApplyEnh` (sub-configuration flags) |
+| REQ-38321-5.18.6-004 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `spCsiApplySp` (`Si = 0` deactivates all sub-configurations) |
 | REQ-38321-5.18.6-005 | shall | Introduces the actions of the MAC entity (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `onCe` |
 | REQ-38321-5.18.6-006 | shall | Pass the CE information to lower layers (Activation/Deactivation of Semi-persistent CSI reporting on PUCCH). | `onCe` |
 | REQ-38321-5.18.7-001 | may | The network may use a control element or procedure (Activation/Deactivation of Semi-persistent SRS and Indication of spatial relation of SP/AP SRS). | `net_5_18_7_001` |
@@ -265,7 +265,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.26.2-005 | shall | Introduces the actions of the MAC entity (TA validation for SRS transmission in RRCINACTIVE). | `posSrsTaValid` |
 | REQ-38321-5.26.2-006 | shall | Condition on the RSRP change (TA validation for SRS transmission in RRCINACTIVE). | `posSrsTaValid` |
 | REQ-38321-5.26.2-007 | shall | Normative statement (TA validation for SRS transmission in RRCINACTIVE). | `posSrsTaValid` |
-| REQ-38321-5.27.1-001 | may | Normative statement (General). | `sdtDecideOpt` |
+| REQ-38321-5.27.1-001 | may | Normative statement (General). | `sdtDecideOpt` (no procedure without SDT configuration, AMB-9524) |
 | REQ-38321-5.27.1-002 | shall | Introduces the actions of the MAC entity (General). | `sdtDecide` |
 | REQ-38321-5.27.1-003 | shall | Set a variable or counter (General). | `sdtMaxDurationMo` |
 | REQ-38321-5.27.1-004 | shall | Set a variable or counter (General). | `sdtRsrpThreshold` |
@@ -334,14 +334,14 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.35.1-005 | may | The network may use a control element or procedure (Introduction). | `items` |
 | REQ-38321-5.35.1-006 | may | Normative statement (Introduction). | `items` |
 | REQ-38321-5.35.1-007 | may | Normative statement (Introduction). | `items` |
-| REQ-38321-5.35.1-008 | may | Normative statement (Introduction). | `measurableRs` |
+| REQ-38321-5.35.1-008 | may | Normative statement (Introduction). | `L1Applicability.candidateRs` (the resource configuration designated by `ltm-ResourcesForChannelMeasurement`), `applicable_measurable` |
 | REQ-38321-5.35.1-009 | shall | Trigger a query, report or failure (Introduction). | `l1Evaluate` |
 | REQ-38321-5.35.1-010 | shall | Introduces the actions of the MAC entity (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-011 | shall | Update a list variable (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-012 | shall | Stop a timer or procedure (Introduction). | `l1Remove` |
 | REQ-38321-5.35.1-013 | shall | Cancel a triggered item (Introduction). | `l1Remove` |
-| REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | `used` |
-| REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | `used` |
+| REQ-38321-5.35.2-001 | shall | Introduces the actions of the MAC entity (Performing measurement). | `L1Sample.used` (every event condition of 5.35.3.x reads the filtered result), `l1EvaluateLtm2_filtered` |
+| REQ-38321-5.35.2-002 | shall | Use L1-filtered measurements (Performing measurement). | `L1Sample.used` (every event condition of 5.35.3.x reads the filtered result), `l1EvaluateLtm2_filtered` |
 | REQ-38321-5.35.2-003 | shall | Normative statement (Performing measurement). | `currentBeam` |
 | REQ-38321-5.35.3.1-001 | shall | Introduces the actions of the MAC entity (General). | `L1Applicability.applicable` |
 | REQ-38321-5.35.3.1-002 | shall | Consider a state or condition to hold (General). | `L1Applicability.applicable` |
@@ -397,7 +397,7 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.36.2-005 | shall | Perform a transmission or procedure (L1 measurement based Conditional LTM triggering condition evaluation). | `cltmSelect` |
 | REQ-38321-5.36.3-001 | shall | Introduces the actions of the MAC entity (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-002 | shall | Indicate to upper layers (Conditional LTM execution). | `targetConfigId` |
-| REQ-38321-5.36.3-003 | shall | Acquire the Target Configuration ID (Conditional LTM execution). | `cltmTargetConfig` |
+| REQ-38321-5.36.3-003 | shall | Acquire the Target Configuration ID (Conditional LTM execution). | `cltmTargetConfig` (an L3 event acquires the identifier only after the MAC reset of the switch) |
 | REQ-38321-5.36.3-004 | shall | Select a resource (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-005 | shall | Process a Timing Advance (Conditional LTM execution). | `cltmDecide` |
 | REQ-38321-5.36.3-006 | shall | Consider a state or condition to hold (Conditional LTM execution). | `cltmDecide` |

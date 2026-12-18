@@ -385,37 +385,45 @@ def cdMD := (cellDtxDrxMachine cdpD).toMachine .canonical
 
 /-! ## 5.35: L1 measurement and event triggered report -/
 
+def smp (v : Int) : L1Sample := ⟨v + 7, v⟩ -- the raw sample differs from the filtered result
+
 def ep : LtmEventParams := { hys := 2, thresh1 := -100, thresh2 := -90, off := 3, obn := 1, obs := 0 }
 
-#guard ltm2Enter ep (-105)
-#guard !ltm2Enter ep (-102)
-#guard ltm2Leave ep (-97)
-#guard !ltm2Leave ep (-98)
-#guard ltm3Enter ep (-80) (-90)
-#guard !ltm3Enter ep (-87) (-90)
-#guard ltm3Leave ep (-95) (-90)
-#guard ltm4Enter { ep with thresh1 := -95 } (-90)
-#guard !ltm4Enter { ep with thresh1 := -95 } (-94)
-#guard ltm4Leave { ep with thresh1 := -95 } (-100)
-#guard ltm5Enter ep (-90) (-80) -- Ms + Hys < -100 fails
+#guard ltm2Enter ep (smp (-105))
+#guard !ltm2Enter ep (smp (-102))
+#guard ltm2Leave ep (smp (-97))
+#guard !ltm2Leave ep (smp (-98))
+#guard ltm3Enter ep (smp (-80)) (smp (-90))
+#guard !ltm3Enter ep (smp (-87)) (smp (-90))
+#guard ltm3Leave ep (smp (-95)) (smp (-90))
+#guard ltm4Enter { ep with thresh1 := -95 } (smp (-90))
+#guard !ltm4Enter { ep with thresh1 := -95 } (smp (-94))
+#guard ltm4Leave { ep with thresh1 := -95 } (smp (-100))
+#guard ltm5Enter ep (smp (-90)) (smp (-80)) -- Ms + Hys < -100 fails
   == false
-#guard ltm5Enter ep (-80) (-110) -- Ms = -110: -108 < -100 and Mn + 1 - 2 = -81 > -90
-#guard ltm5Leave ep (-80) (-90)
-#guard !ltm5Leave ep (-80) (-102)
+#guard ltm5Enter ep (smp (-80)) (smp (-110)) -- Ms = -110: -108 < -100 and Mn + 1 - 2 = -81 > -90
+#guard ltm5Leave ep (smp (-80)) (smp (-90))
+#guard !ltm5Leave ep (smp (-80)) (smp (-102))
 #guard currentBeam [4] 9 == some 4
 #guard currentBeam [4, 6] 6 == some 6
 #guard currentBeam [4, 6] 7 == none
 #guard currentBeam [] 0 == none
+-- Evaluation uses the layer 1 filtered result, not the raw sample (here 7 dB better than filtered).
+#guard ltm2Enter ep ⟨-95, -105⟩
+#guard !ltm2Enter ep ⟨-105, -95⟩
+#guard (l1EvaluateLtm2 {} ep {} [(5, ⟨-95, -105⟩), (6, ⟨-105, -95⟩)]).entering == [5]
 
 def app : L1Applicability :=
   { eventLtm2 := true, eventLtm3 := true, nzpCsiRs := true, tciRs := 12, qclSsb := 3,
-    candidateRs := [(1, [10, 11]), (2, [20]), (3, [30])] }
+    resourceConfigs := [(0, [(1, [10, 11]), (2, [20]), (3, [30])]), (1, [(9, [90])])] }
 
 #guard app.applicable == ([12], [(1, 10), (1, 11), (2, 20), (3, 30)])
 #guard { app with nzpCsiRs := false }.applicable.1 == [3]
 #guard { app with candidateList := some [2] }.applicable.2 == [(2, 20)]
 #guard { app with eventLtm3 := false }.applicable.2 == []
 #guard { app with eventLtm2 := false }.applicable.1 == []
+#guard { app with resourcesForChannelMeasurement := 1 }.applicable.2 == [(9, 90)]
+#guard { app with resourcesForChannelMeasurement := 5 }.applicable.2 == []
 #guard app.measuresCurrentBeam == some 12
 #guard { app with eventLtm3 := false, eventLtm4 := true }.measuresCurrentBeam == none
 #guard { app with eventLtm3 := false, eventLtm4 := true, reportCurrentBeam := true }.measuresCurrentBeam == some 12

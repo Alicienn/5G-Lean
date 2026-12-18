@@ -174,12 +174,14 @@ inductive AggList where
   deriving Repr, DecidableEq
 
 /-- Whether the octets with Resource Serving Cell ID and Resource BWP ID of the Spatial Relation
-for Resource IDi are present: for `SRS-PosResourceSetAggBW-CombinationList` exactly when C is 1; for
+for Resource IDi are present, for an entry whose spatial relation is of type `ty` (the F field):
+for `SRS-PosResourceSetAggBW-CombinationList` exactly when C is 1, except for a Spatial Relation
+Resource IDi with DL-PRS or SSB, which never has them (AMB-9521); for
 `SRS-PosRRC-InactiveAggBW-ConfigList` never. -/
 @[req "REQ-38321-6.1.3.83-003"]
-def aggResourceOctetsPresent (l : AggList) (c : Nat) : Bool :=
+def aggResourceOctetsPresent (l : AggList) (c : Nat) (ty : SpatialRelationType) : Bool :=
   match l with
-  | .bwCombination => c == 1
+  | .bwCombination => c == 1 && ty != .dlPrs && ty != .ssb
   | .rrcInactive => false
 
 /-- The C field is a valid value: a bit for the combination list, and 0 for the RRC_INACTIVE list
@@ -189,14 +191,22 @@ def aggCValid (l : AggList) (c : Nat) : Bool :=
   | .bwCombination => decide (c ≤ 1)
   | .rrcInactive => c == 0
 
-theorem aggResourceOctets_inactive (c : Nat) (h : aggCValid .rrcInactive c = true) :
-    aggResourceOctetsPresent .rrcInactive c = false ∧ c = 0 := by
+theorem aggResourceOctets_inactive (c : Nat) (ty : SpatialRelationType)
+    (h : aggCValid .rrcInactive c = true) :
+    aggResourceOctetsPresent .rrcInactive c ty = false ∧ c = 0 := by
   simp only [aggCValid, beq_iff_eq] at h
   exact ⟨rfl, h⟩
 
-theorem aggResourceOctets_iff (c : Nat) (h : aggCValid .bwCombination c = true) :
-    aggResourceOctetsPresent .bwCombination c = true ↔ c = 1 := by
-  simp [aggResourceOctetsPresent]
+theorem aggResourceOctets_iff (c : Nat) (ty : SpatialRelationType)
+    (h : aggCValid .bwCombination c = true) :
+    aggResourceOctetsPresent .bwCombination c ty = true ↔
+      (c = 1 ∧ ty ≠ .dlPrs ∧ ty ≠ .ssb) := by
+  simp [aggResourceOctetsPresent, and_assoc]
+
+/-- A DL-PRS or SSB spatial relation never has the octets, whatever C. -/
+theorem aggResourceOctets_dlPrs_ssb (l : AggList) (c : Nat) :
+    aggResourceOctetsPresent l c .dlPrs = false ∧ aggResourceOctetsPresent l c .ssb = false := by
+  cases l <;> simp [aggResourceOctetsPresent]
 
 /-! ## DU resource configuration of the IAB power adjustment control elements (6.1.3.63, 6.1.3.64) -/
 
@@ -235,12 +245,17 @@ theorem DuResourceConfig.ofCode_code (c : DuResourceConfig) : ofCode c.code = so
 
 /-! ## Delay Status Report (6.1.3.72) -/
 
-/-- The Remaining Time field: set to 0 if only PDCP/RLC Control PDUs and PDCP/RLC SDUs to be
-retransmitted are associated with the first reporting threshold of the LCG at the assembly of the
-MAC PDU, otherwise the measured remaining time. -/
+/-- The Remaining Time field of the `j`-th reporting threshold (1-based) of an LCG: set to 0 if
+only PDCP/RLC Control PDUs and PDCP/RLC SDUs to be retransmitted are associated with the first
+reporting threshold (j = 1) of the LCG at the assembly of the MAC PDU, otherwise the measured
+remaining time. The rule is for the first threshold only. -/
 @[req "REQ-38321-6.1.3.72-001"]
-def dsrRemainingTime (onlyControlOrRetx : Bool) (measured : Nat) : Nat :=
-  if onlyControlOrRetx then 0 else measured
+def dsrRemainingTime (j : Nat) (onlyControlOrRetx : Bool) (measured : Nat) : Nat :=
+  if j == 1 && onlyControlOrRetx then 0 else measured
+
+theorem dsrRemainingTime_other_threshold (j : Nat) (h : j ≠ 1) (b : Bool) (m : Nat) :
+    dsrRemainingTime j b m = m := by
+  simp [dsrRemainingTime, h]
 
 /-- The delay status of the reporting thresholds of an LCG, ordered consecutively in ascending order
 of the thresholds (the default, `ascending = true`; `false` keeps the order given). Each entry is
@@ -306,5 +321,17 @@ theorem truncatedL1_min_fields (rc : Bool) (n : Nat) (full : L1ReportContent)
     have : 0 < max n 1 := by omega
     obtain ⟨k, hk⟩ : ∃ k, max n 1 = k + 1 := ⟨max n 1 - 1, by omega⟩
     rw [hk]; simp
+
+/-! ## Examples -/
+
+#guard aggResourceOctetsPresent .bwCombination 1 .srs
+#guard aggResourceOctetsPresent .bwCombination 1 .nzpCsiRs
+#guard !aggResourceOctetsPresent .bwCombination 1 .ssb
+#guard !aggResourceOctetsPresent .bwCombination 1 .dlPrs
+#guard !aggResourceOctetsPresent .bwCombination 0 .srs
+#guard !aggResourceOctetsPresent .rrcInactive 0 .srs
+#guard dsrRemainingTime 1 true 17 == 0
+#guard dsrRemainingTime 2 true 17 == 17
+#guard dsrRemainingTime 1 false 17 == 17
 
 end FiveGLean.TS38321
