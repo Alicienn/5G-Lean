@@ -58,6 +58,27 @@ inductive CauseProtocol where
   | unspecified
   deriving DecidableEq, Repr, Inhabited, BEq
 
+/-- Index of a protocol cause in the ASN.1 enumeration `CauseProtocol`. -/
+def CauseProtocol.idx : CauseProtocol → Nat
+  | .transferSyntaxError => 0
+  | .abstractSyntaxErrorReject => 1
+  | .abstractSyntaxErrorIgnoreAndNotify => 2
+  | .messageNotCompatibleWithReceiverState => 3
+  | .semanticError => 4
+  | .abstractSyntaxErrorFalselyConstructedMessage => 5
+  | .unspecified => 6
+
+/-- The protocol cause with the given index. -/
+def CauseProtocol.ofIdx? : Nat → Option CauseProtocol
+  | 0 => some .transferSyntaxError
+  | 1 => some .abstractSyntaxErrorReject
+  | 2 => some .abstractSyntaxErrorIgnoreAndNotify
+  | 3 => some .messageNotCompatibleWithReceiverState
+  | 4 => some .semanticError
+  | 5 => some .abstractSyntaxErrorFalselyConstructedMessage
+  | 6 => some .unspecified
+  | _ => none
+
 /-- Causes. Only the protocol group is given a structure here; the other groups
 are carried by their numeric ASN.1 value so that the model can transport any
 cause. -/

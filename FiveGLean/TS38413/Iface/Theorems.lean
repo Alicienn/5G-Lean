@@ -1,0 +1,368 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38413.Iface.Machine
+
+/-!
+# Properties of the NG interface models (TS 38.413 clauses 8.5 to 8.8)
+
+* NG Setup precedes every procedure that uses UE-associated signalling: the messages of
+  such procedures are sent only when the NG Setup is done.
+* A response is accepted only after the matching request was sent, and only once
+  (NG Setup, RAN Configuration Update, NG Reset, NG Removal, AMF Configuration Update).
+* Final states are clean: no procedure is left pending after its outcome; a Time to Wait
+  prevents a new initiation.
+* The UE NGAP ID pairs in the messages are the ones of an established connection.
+* NG Reset leaves no connection of the scope; the acknowledgement lists the items in order.
+* Overload state, paging, Error Indication.
+-/
+
+namespace FiveGLean.TS38413.Iface
+
+open FiveGLean.Core FiveGLean.TS38413 FiveGLean.ASN1
+
+/-! ## Reset items and Error Indication -/
+
+theorem ackItems_sublist (e : Bool) (items : List ConnItem) :
+    (ackItems e items).Sublist items := List.filter_sublist
+
+/-- With `echoEmpty` the acknowledgement carries exactly the received items, in order. -/
+theorem ackItems_true (items : List ConnItem) : ackItems true items = items := by
+  simp [ackItems]
+
+/-- Without it, exactly the non-empty items, in order. -/
+theorem ackItems_false (items : List ConnItem) :
+    ackItems false items = items.filter (fun it => !it.isEmpty) := by
+  simp [ackItems]
+
+theorem resetItemOf_val (it : ConnItem) : resetItemOf (resetItemVal it) = it := by
+  obtain ⟨a, r⟩ := it
+  cases a <;> cases r <;> simp [resetItemOf, resetItemVal, comp?, mkSeq, nat?]
+
+/-- The scope of an NG RESET is recovered from the message. -/
+theorem resetScopeOf_resetMsg (c : Cause) (s : ResetScope) :
+    resetScopeOf (resetMsg c s) = some s := by
+  cases s with
+  | all => simp [resetScopeOf, resetMsg, resetScopeVal, mkMsg, NgMsg.lift, NgMsg.find?, ie,
+      idCause, idResetType]
+  | part items =>
+    simp [resetScopeOf, resetMsg, resetScopeVal, mkMsg, NgMsg.lift, NgMsg.find?, ie,
+      idCause, idResetType, List.map_map, Function.comp_def, resetItemOf_val]
+
+/-- An ERROR INDICATION is built exactly when it carries the Cause or the Criticality
+Diagnostics IE. -/
+theorem EiContent.toMsg_isSome (c : EiContent) :
+    c.toMsg.isSome ↔ (c.cause.isSome ∨ c.diag.isSome) := by
+  unfold EiContent.toMsg
+  cases hc : c.cause <;> cases hd : c.diag <;> simp
+
+/-- With UE-associated signalling both UE NGAP IDs are in the message. -/
+theorem EiContent.toMsg_ids (c : EiContent) (a r : Nat) (m : NgMsg) (h : c.ids = some (a, r))
+    (hm : c.toMsg = some m) : m.amfUeId = some a ∧ m.ranUeId = some r := by
+  unfold EiContent.toMsg at hm
+  split at hm
+  · simp at hm
+  · simp at hm
+    subst hm
+    simp [h, mkMsg, NgMsg.lift, NgMsg.find?, ie, nat?, idAMFUENGAPID, idRANUENGAPID, idCause,
+      idCriticalityDiagnostics, idFiveGSTMSI]
+
+/-! ## NG Setup precedes UE-associated procedures -/
+
+/-- No INITIAL UE MESSAGE before the NG Setup is done. -/
+theorem onInitialUe_requires_up (st : GnbState) (p : InitialUeParams) (h : st.phase ≠ .up) :
+    Gnb.onInitialUe st p = (st, [.inr (.refused .initialUEMessage)]) := by
+  simp [Gnb.onInitialUe, h, Gnb.eff]
+
+theorem onUplinkNas_requires_up (st : GnbState) (ran : Nat) (pdu uli : Val) (h : st.phase ≠ .up) :
+    Gnb.onUplinkNas st ran pdu uli = (st, [.inr (.refused .uplinkNASTransport)]) := by
+  unfold Gnb.onUplinkNas
+  cases hp : st.phase <;> simp_all [Gnb.eff]
+
+theorem onNasNotDelivered_requires_up (st : GnbState) (ran : Nat) (pdu : Val) (c : Cause)
+    (h : st.phase ≠ .up) :
+    Gnb.onNasNotDelivered st ran pdu c = (st, [.inr (.refused .nasNonDeliveryIndication)]) := by
+  unfold Gnb.onNasNotDelivered
+  cases hp : st.phase <;> simp_all [Gnb.eff]
+
+/-- The AMF sends no DOWNLINK NAS TRANSPORT before the NG Setup is done. -/
+theorem onDownlinkNas_requires_up (st : AmfState) (d : DlNas) (h : st.phase ≠ .up) :
+    Amf.onDownlinkNas st d = (st, [.inr (.refused .downlinkNASTransport)]) := by
+  simp [Amf.onDownlinkNas, h, Amf.eff]
+
+/-- Machine level: the environment triggers of UE-associated signalling send nothing before
+the NG Setup. -/
+theorem gnb_ue_needs_ng_setup (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams)
+    (h : st.phase ≠ .up) :
+    peerMsgs ((gnb cfg).step st (.inr (.initialUe p))).2 = [] := by
+  simp [gnb, Gnb.machine, Gnb.onEnv, onInitialUe_requires_up st p h, peerMsgs, Gnb.eff]
+
+theorem amf_ue_needs_ng_setup (cfg : AmfCfg) (st : AmfState) (d : DlNas) (h : st.phase ≠ .up) :
+    peerMsgs ((amf cfg).step st (.inr (.downlinkNas d))).2 = [] := by
+  simp [amf, Amf.machine, Amf.onEnv, onDownlinkNas_requires_up st d h, peerMsgs, Amf.eff]
+
+/-- NG Setup is the first procedure: while no setup is done (or pending), the node initiates
+nothing else among the UE-associated procedures and re-initiates the setup only when no Time to
+Wait runs. -/
+theorem onStartSetup_wait (st : GnbState) (r : SetupReq) (h : st.waitSetup ≠ 0) :
+    Gnb.onStartSetup st r = (st, [.inr (.refused .ngSetup)]) := by
+  simp [Gnb.onStartSetup, h, Gnb.eff]
+
+theorem onStartSetup_sends (st : GnbState) (r : SetupReq) (h : st.phase = .down) (hw : st.waitSetup = 0) :
+    Gnb.onStartSetup st r =
+      ({ st with phase := .setupPending, proposedRetain := r.retain }, [.inl (Gnb.setupReqMsg r)]) := by
+  simp [Gnb.onStartSetup, h, hw, Gnb.send, Gnb.eff]
+
+/-! ## A response only after a matching request, and once -/
+
+theorem onSetupResponse_needs_request (cfg : GnbCfg) (st : GnbState) (m : NgMsg)
+    (h : st.phase ≠ .setupPending) :
+    Gnb.onSetupResponse cfg st m = (st, [.inr (.localError .ngSetup)]) := by
+  simp [Gnb.onSetupResponse, h, Gnb.eff]
+
+theorem onSetupFailure_needs_request (st : GnbState) (m : NgMsg) (h : st.phase ≠ .setupPending) :
+    Gnb.onSetupFailure st m = (st, [.inr (.localError .ngSetup)]) := by
+  simp [Gnb.onSetupFailure, h, Gnb.eff]
+
+/-- An outcome of the setup leaves no setup pending: the node is up, or down. -/
+theorem onSetupResponse_done (cfg : GnbCfg) (st : GnbState) (m : NgMsg)
+    (hp : st.phase = .setupPending) :
+    (Gnb.onSetupResponse cfg st m).1.phase = .up ∨ (Gnb.onSetupResponse cfg st m).1 = st := by
+  unfold Gnb.onSetupResponse
+  simp only [hp, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  split
+  · left; split <;> rfl
+  · right; rfl
+
+theorem onSetupFailure_done (st : GnbState) (m : NgMsg) (hp : st.phase = .setupPending) :
+    (Gnb.onSetupFailure st m).1.phase = .down ∨ (Gnb.onSetupFailure st m).1 = st := by
+  unfold Gnb.onSetupFailure
+  simp only [hp, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  split
+  · left; rfl
+  · right; rfl
+
+/-- The NG Setup clears the AMF overload state at the NG-RAN node. -/
+theorem onSetupResponse_clears_overload (cfg : GnbCfg) (st : GnbState) (m : NgMsg)
+    (hp : st.phase = .setupPending) :
+    (Gnb.onSetupResponse cfg st m).1.phase = .up →
+      (Gnb.onSetupResponse cfg st m).1.overloads = [] ∧
+      (Gnb.onSetupResponse cfg st m).1.amfOverloaded = false := by
+  unfold Gnb.onSetupResponse
+  simp only [hp, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  split
+  · intro _
+    split <;> exact ⟨rfl, rfl⟩
+  · intro h; simp [hp] at h
+
+theorem onRanCfgAck_needs_request (st : GnbState) (h : st.ranCfgPending = none) :
+    Gnb.onRanCfgAck st = (st, [.inr (.localError .ranConfigurationUpdate)]) := by
+  simp [Gnb.onRanCfgAck, h, Gnb.eff]
+
+theorem onRanCfgAck_clears (st : GnbState) (m : NgMsg) (h : st.ranCfgPending = some m) :
+    (Gnb.onRanCfgAck st).1.ranCfgPending = none := by
+  simp [Gnb.onRanCfgAck, h]
+
+theorem onResetAck_needs_request (st : GnbState) (h : st.resetPending = 0) :
+    Gnb.onResetAck st = (st, [.inr (.localError .ngReset)]) := by
+  simp [Gnb.onResetAck, h, Gnb.eff]
+
+theorem onResetAck_decrements (st : GnbState) (h : st.resetPending ≠ 0) :
+    (Gnb.onResetAck st).1.resetPending = st.resetPending - 1 := by
+  simp [Gnb.onResetAck, h]
+
+theorem amf_onResetAck_needs_request (st : AmfState) (h : st.resetPending = 0) :
+    Amf.onResetAck st = (st, [.inr (.localError .ngReset)]) := by
+  simp [Amf.onResetAck, h, Amf.eff]
+
+theorem amf_onCfgUpdateAck_needs_request (st : AmfState) (h : st.cfgPending = none) :
+    Amf.onCfgUpdateAck st = (st, [.inr (.localError .amfConfigurationUpdate)]) := by
+  simp [Amf.onCfgUpdateAck, h, Amf.eff]
+
+theorem amf_onCfgUpdateAck_clears (st : AmfState) (m : NgMsg) (h : st.cfgPending = some m) :
+    (Amf.onCfgUpdateAck st).1.cfgPending = none := by
+  simp [Amf.onCfgUpdateAck, h]
+
+theorem onRemovalResponse_needs_request (cfg : GnbCfg) (st : GnbState) (m : NgMsg)
+    (h : st.removalPending = false) :
+    Gnb.onRemovalResponse cfg st m = (st, [.inr (.localError .ngRemoval)]) := by
+  simp [Gnb.onRemovalResponse, h, Gnb.eff]
+
+/-- After the NG Removal the interface is down and the application level data is erased. -/
+theorem onRemovalResponse_clean (cfg : GnbCfg) (st : GnbState) (m : NgMsg)
+    (h : st.removalPending = true) :
+    (Gnb.onRemovalResponse cfg st m).1.phase = .down ∧
+    (Gnb.onRemovalResponse cfg st m).1.removalPending = false ∧
+    (Gnb.onRemovalResponse cfg st m).1.servedGuamis = [] := by
+  simp [Gnb.onRemovalResponse, h]
+
+/-- During a Time to Wait no RAN Configuration Update is initiated. -/
+theorem onStartRanCfg_wait (st : GnbState) (u : RanCfgUpdate) (h : st.waitRanCfg ≠ 0) :
+    Gnb.onStartRanCfg st u = (st, [.inr (.refused .ranConfigurationUpdate)]) := by
+  simp [Gnb.onStartRanCfg, h, Gnb.eff]
+
+theorem amf_onStartCfgUpdate_wait (st : AmfState) (u : AmfCfgUpdate) (h : st.waitCfg ≠ 0) :
+    Amf.onStartCfgUpdate st u = (st, [.inr (.refused .amfConfigurationUpdate)]) := by
+  simp [Amf.onStartCfgUpdate, h, Amf.eff]
+
+/-- A pending RAN Configuration Update can be re-initiated only with identical content. -/
+theorem onStartRanCfg_retry (st : GnbState) (u : RanCfgUpdate) (p : NgMsg) (hp : st.phase = .up)
+    (hw : st.waitRanCfg = 0) (h : st.ranCfgPending = some p) :
+    Gnb.onStartRanCfg st u =
+      if p == Gnb.ranCfgUpdateMsg u then (st, [.inl (Gnb.ranCfgUpdateMsg u)])
+      else (st, [.inr (.refused .ranConfigurationUpdate)]) := by
+  simp [Gnb.onStartRanCfg, hp, hw, h, Gnb.send, Gnb.eff]
+
+/-! ## Overload -/
+
+theorem onOverloadStart_overloaded (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (h : st.phase = .up) :
+    (Gnb.onOverloadStart cfg st m).1.amfOverloaded = true := by
+  simp [Gnb.onOverloadStart, h]
+
+/-- OVERLOAD STOP without GUAMI list ends every overload action. -/
+theorem onOverloadStop_all (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (h : st.phase = .up)
+    (hg : (if cfg.supports idGUAMIList then ((m.find? idGUAMIList).bind guamiListOf).getD [] else [])
+      = []) :
+    (Gnb.onOverloadStop cfg st m).1.overloads = [] ∧
+    (Gnb.onOverloadStop cfg st m).1.amfOverloaded = false := by
+  unfold Gnb.onOverloadStop
+  simp [h, hg]
+
+/-! ## Paging -/
+
+/-- A page is generated in every cell of a tracking area of the list, once per cell. -/
+theorem onPaging_pages (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (tais : List Tai)
+    (h : (m.find? idTAIListForPaging).bind taiListOf = some tais) :
+    (Gnb.onPaging cfg st m).2.length = (cfg.cells.filter (tais.contains ·.tai)).length := by
+  simp [Gnb.onPaging, h]
+
+theorem onPaging_cells (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (tais : List Tai)
+    (h : (m.find? idTAIListForPaging).bind taiListOf = some tais) (c : Nat) (t : Nat) (u : List NgIE) :
+    Sum.inr (GnbOut.page c t u) ∈ (Gnb.onPaging cfg st m).2 →
+      ∃ cell ∈ cfg.cells, cell.id = c ∧ cell.tai ∈ tais := by
+  intro hm
+  simp [Gnb.onPaging, h, Gnb.eff] at hm
+  obtain ⟨cell, ⟨hc, ht⟩, rfl, _⟩ := hm
+  exact ⟨cell, hc, rfl, by simpa using ht⟩
+
+
+/-! ## UE NGAP ID pairs -/
+
+theorem inConns_of_mem (l : List Conn) (c : Conn) (h : c ∈ l) : inConns l c = true := by
+  simp only [inConns, List.any_eq_true]
+  exact ⟨c, h, by simp⟩
+
+/-- A UE-associated message that is accepted carries a pair of identifiers that is in the
+connection table (`apReceive` raises no Error Indication only for an established pair). -/
+theorem apReceive_other_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
+    (h : (apReceive tbl f c (.other l r false)).errorIndication = none) :
+    (⟨some l, some r⟩ : Conn) ∈ tbl := by
+  by_cases hm : (⟨some l, some r⟩ : Conn) ∈ tbl
+  · exact hm
+  · rw [apReceive_other_error tbl f l r c false hm] at h
+    simp at h
+
+/-- A first returned message that is accepted leaves the pair established. -/
+theorem apReceive_firstReturned_mem (tbl : List Conn) (f : Nat) (c : Cause) (l r : Nat)
+    (h : (apReceive tbl f c (.firstReturned l r)).errorIndication = none) :
+    (⟨some l, some r⟩ : Conn) ∈ (apReceive tbl f c (.firstReturned l r)).table := by
+  simp only [apReceive] at h ⊢
+  by_cases h1 : (tbl.any fun c => c.loc == some l && c.rem.isNone) = true
+  · simp only [h1, ite_true]
+    simp only [List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h1
+    obtain ⟨x, hx, hl, hr⟩ := h1
+    simp only [List.mem_map]
+    refine ⟨x, hx, ?_⟩
+    obtain ⟨xl, xr⟩ := x
+    simp_all
+  · by_cases h2 : (tbl.any fun c => c.loc == some l && c.rem == some r) = true
+    · simp only [h1, h2, ite_true, Bool.false_eq_true, ite_false]
+      simp only [List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h2
+      obtain ⟨x, hx, hl, hr⟩ := h2
+      obtain ⟨xl, xr⟩ := x
+      simp_all
+    · simp [h1, h2] at h
+
+/-- The NG-RAN node sends an uplink NAS PDU only on an established connection, with the
+identifiers of that connection. -/
+theorem onUplinkNas_pair (st : GnbState) (ran : Nat) (pdu uli : Val) (m : NgMsg)
+    (h : Sum.inl m ∈ (Gnb.onUplinkNas st ran pdu uli).2) :
+    st.phase = .up ∧ m.ranUeId = some ran ∧
+      ∃ amf, m.amfUeId = some amf ∧ (⟨some ran, some amf⟩ : Conn) ∈ st.conns := by
+  unfold Gnb.onUplinkNas at h
+  rcases he : Gnb.establishedAmf st ran with _ | amf
+  · cases hp : st.phase <;> simp_all [Gnb.eff]
+  · cases hp : st.phase <;> simp_all [Gnb.eff]
+    · simp only [Gnb.send, Sum.inl.injEq] at h
+      subst h
+      simp [mkMsg, NgMsg.lift, NgMsg.find?, amfIdIE, ranIdIE, ie, nat?, idAMFUENGAPID, idRANUENGAPID,
+        idNASPDU, idUserLocationInformation]
+      unfold Gnb.establishedAmf at he
+      cases hf : st.conns.find? (·.loc == some ran) with
+      | none => simp [hf] at he
+      | some c =>
+        simp only [hf, Option.bind_some] at he
+        have hm := List.mem_of_find?_eq_some hf
+        have hl := List.find?_some hf
+        obtain ⟨cl, cr⟩ := c
+        simp only [beq_iff_eq] at hl
+        simp only at he
+        subst he; subst hl
+        exact hm
+
+/-- After an NG RESET no connection of the scope remains at the NG-RAN node. -/
+theorem onReset_removes_scope (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (s : ResetScope)
+    (hup : st.phase = .up) (hs : resetScopeOf m = some s) :
+    ∀ c ∈ (Gnb.onReset cfg st m).1.conns, scopeMatches true s c = false := by
+  intro c hc
+  simp only [Gnb.onReset, hup, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, hs,
+    Gnb.releaseConns, splitScope, List.mem_filter] at hc
+  cases hm : scopeMatches true s c
+  · rfl
+  · have := inConns_of_mem (st.conns.filter (scopeMatches true s ·)) c
+      (List.mem_filter.mpr ⟨hc.1, hm⟩)
+    simp [this] at hc
+
+
+/-! ## Exactly one reply per request -/
+
+theorem peerMsgs_append {o : Type} (a b : List (NgMsg ⊕ o)) :
+    peerMsgs (a ++ b) = peerMsgs a ++ peerMsgs b := by
+  simp [peerMsgs, List.filterMap_append]
+
+theorem peerMsgs_map_inr {o β : Type} (l : List β) (g : β → o) :
+    peerMsgs (l.map fun x => (Sum.inr (g x) : NgMsg ⊕ o)) = [] := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simpa [peerMsgs] using ih
+
+theorem amf_releaseConns_peerMsgs (st : AmfState) (rel : List Conn) :
+    peerMsgs (Amf.releaseConns st rel).2 = [] := by
+  simp only [Amf.releaseConns, Amf.eff]
+  exact peerMsgs_map_inr _ (fun a => AmfOut.releaseUe a)
+
+theorem amf_uses_peerMsgs (cfg : AmfCfg) (m : NgMsg) (a c : List Nat) :
+    peerMsgs (Amf.uses cfg m a c) = [] := by
+  simp only [Amf.uses, Amf.eff]
+  exact peerMsgs_map_inr _ (fun (i : NgIE) => AmfOut.useIe m.ep i.id i.val)
+
+/-- The AMF answers an NG SETUP REQUEST (with a SupportedTAList) with exactly one message, an
+NG SETUP RESPONSE or an NG SETUP FAILURE; the other outputs are effects. -/
+theorem onSetupRequest_one_reply (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (ta : Val)
+    (h : m.find? idSupportedTAList = some ta) :
+    (peerMsgs (Amf.onSetupRequest cfg st m).2).length = 1 ∧
+    ∀ r ∈ peerMsgs (Amf.onSetupRequest cfg st m).2, r.ep = .ngSetup ∧ r.kind ≠ .initiating := by
+  unfold Amf.onSetupRequest
+  simp only [h]
+  split
+  · simp [peerMsgs, Amf.send, Amf.eff, Amf.setupFailureMsg, mkMsg, NgMsg.lift]
+  split
+  · simp [peerMsgs, Amf.send, Amf.eff, Amf.setupFailureMsg, mkMsg, NgMsg.lift]
+  split
+  · simp [peerMsgs, Amf.send, Amf.eff, Amf.setupFailureMsg, mkMsg, NgMsg.lift]
+  · simp only [peerMsgs_append]
+    split <;>
+      simp only [peerMsgs_append, amf_uses_peerMsgs, amf_releaseConns_peerMsgs, List.append_nil] <;>
+      simp [peerMsgs, Amf.send, Amf.eff, mkMsg, NgMsg.lift]
+
+end FiveGLean.TS38413.Iface

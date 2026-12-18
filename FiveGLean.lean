@@ -154,6 +154,13 @@ import FiveGLean.TS38413.Procedure
 import FiveGLean.TS38413.Criticality
 import FiveGLean.TS38413.ApId
 import FiveGLean.TS38413.CriticalityTests
+import FiveGLean.TS38413.Message
+import FiveGLean.TS38413.PduSession
+import FiveGLean.TS38413.UeContext
+import FiveGLean.TS38413.Mobility
+import FiveGLean.TS38413.Iface
+import FiveGLean.TS38413.Misc
+
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
 import FiveGLean.TS24501.Security.Protect
@@ -170,6 +177,19 @@ import FiveGLean.TS24501.MM.Tests
 import FiveGLean.TS24501.MM.Eap
 import FiveGLean.TS24501.MM.EapProofs
 import FiveGLean.TS24501.MM.EapTests
+import FiveGLean.TS24501.MM.RegCore
+import FiveGLean.TS24501.MM.RegProofs
+import FiveGLean.TS24501.MM.RegRequest
+import FiveGLean.TS24501.MM.RegAmf
+import FiveGLean.TS24501.MM.RegRequestProofs
+import FiveGLean.TS24501.MM.RegRequestTests
+import FiveGLean.TS24501.MM.RegAccept
+import FiveGLean.TS24501.MM.RegAcceptProofs
+import FiveGLean.TS24501.MM.RegAcceptTests
+import FiveGLean.TS24501.MM.RegReject
+import FiveGLean.TS24501.MM.RegAbnormal
+import FiveGLean.TS24501.MM.RegRejectProofs
+import FiveGLean.TS24501.MM.RegRejectTests
 import FiveGLean.TS38425.Bits
 import FiveGLean.TS38425.Frames
 import FiveGLean.TS38425.Tests

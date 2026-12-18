@@ -1,0 +1,396 @@
+{
+ "module": "FiveGLean.TS24501.MM.Reg (RegCore)",
+ "statements": [
+  {
+   "n": 1,
+   "text": "The module shall define an enumeration Kind with five constructors: initial, emergency, snpnOnboarding, disasterRoaming, and emergencyPdu carrying one Boolean field named existing. Kind has decidable equality.",
+   "lean_decl": "Kind",
+   "constants": []
+  },
+  {
+   "n": 2,
+   "text": "emergencyLike(k) shall be true when k is emergency or emergencyPdu with either value of existing, and false for initial, snpnOnboarding and disasterRoaming.",
+   "lean_decl": "Kind.emergencyLike",
+   "constants": []
+  },
+  {
+   "n": 3,
+   "text": "emergencyOrExisting(k) shall be true only when k is emergency or emergencyPdu with existing = true; it shall be false for emergencyPdu with existing = false, and for initial, snpnOnboarding and disasterRoaming.",
+   "lean_decl": "Kind.emergencyOrExisting",
+   "constants": []
+  },
+  {
+   "n": 4,
+   "text": "The module shall define: AcceptView with fields t3502 (optional natural number) and needsComplete (Boolean); RejectOutcome with constructors discarded, handled and abnormal(setAttemptsToMax: Boolean); uplink messages Ul = request(k: Kind, ies: Bytes) | complete; downlink messages Dl = accept(v: AcceptView, ies: Bytes) | reject(cause: natural number, ies: Bytes).",
+   "lean_decl": "AcceptView, RejectOutcome, Ul, Dl",
+   "constants": []
+  },
+  {
+   "n": 5,
+   "text": "StartCtx shall be a record of eight Boolean fields, each defaulting to false: t3346Running, t3447Running, followOn, highPriority, reRegistrationRequired, exceptionDataRequested, exceptionDataAllowed, t3346StartedForExceptionData.",
+   "lean_decl": "StartCtx",
+   "constants": []
+  },
+  {
+   "n": 6,
+   "text": "mayStartWhileT3346(c,k) shall be the logical OR of: c.highPriority; k equals emergency (plain emergency only); c.reRegistrationRequired; (c.exceptionDataRequested AND c.exceptionDataAllowed AND NOT c.t3346StartedForExceptionData); k is emergencyPdu with any value of existing.",
+   "lean_decl": "mayStartWhileT3346",
+   "constants": []
+  },
+  {
+   "n": 7,
+   "text": "mayStartFollowOnWhileT3447(c,k) shall be the logical OR of: c.highPriority; k equals emergency (plain emergency only); (c.exceptionDataRequested AND c.exceptionDataAllowed).",
+   "lean_decl": "mayStartFollowOnWhileT3447",
+   "constants": []
+  },
+  {
+   "n": 8,
+   "text": "mayStart(c,k) shall be the AND of two terms: (NOT c.t3346Running OR mayStartWhileT3346(c,k)) and (NOT (c.t3447Running AND c.followOn) OR mayStartFollowOnWhileT3447(c,k)).",
+   "lean_decl": "mayStart",
+   "constants": []
+  },
+  {
+   "n": 9,
+   "text": "Barring has three constructors: category, allExcept0And2, allExcept0. applies(b,cat) shall be true for category regardless of cat; for allExcept0And2 it shall be (cat != 0 AND cat != 2); for allExcept0 it shall be (cat != 0). cat is a natural number.",
+   "lean_decl": "Barring.applies",
+   "constants": []
+  },
+  {
+   "n": 10,
+   "text": "barringReaction(b,cat,requestSent) shall return none when applies(b,cat) is false. Otherwise it shall return asCaseB when b is category; and for b = allExcept0And2 or allExcept0 it shall return asCaseEAndRestart if requestSent is true and asCaseB if requestSent is false. The result type has exactly three values: asCaseB, asCaseEAndRestart, none.",
+   "lean_decl": "barringReaction",
+   "constants": []
+  },
+  {
+   "n": 11,
+   "text": "FifthAction shall have five constructors: emmAttachFailedAtFive(satellite: Boolean), selectEutran, maySelectNgRanOrEutran, disableN1, disableSatelliteNgRan.",
+   "lean_decl": "FifthAction",
+   "constants": []
+  },
+  {
+   "n": 12,
+   "text": "fifthFailure(singleRegistration, satellite, disableN1, disableSat) shall return the empty list when singleRegistration is false.",
+   "lean_decl": "fifthFailure",
+   "constants": []
+  },
+  {
+   "n": 13,
+   "text": "When singleRegistration is true and satellite is true, fifthFailure shall return, in order: emmAttachFailedAtFive(true), maySelectNgRanOrEutran, followed by disableSatelliteNgRan only if disableSat is true. The disableN1 argument shall be ignored in this case.",
+   "lean_decl": "fifthFailure",
+   "constants": []
+  },
+  {
+   "n": 14,
+   "text": "When singleRegistration is true and satellite is false, fifthFailure shall return, in order: emmAttachFailedAtFive(false), selectEutran, followed by disableN1 only if disableN1 is true. The disableSat argument shall be ignored in this case.",
+   "lean_decl": "fifthFailure",
+   "constants": []
+  },
+  {
+   "n": 15,
+   "text": "UeIn (UE-internal inputs) shall have constructors: register(k: Kind, c: StartCtx, default all-false StartCtx), barred(b: Barring, cat: Nat, requestSent: Bool), barringAlleviated, lowerLayerFailure(d1: Bool), requestTransmissionFailure, taiChanged, deregistrationRequired. UeOut shall have constructors: releaseLocally, deregister(identity: Bytes), registered, rejected(cause: Nat), mayReselect, fifth(a: FifthAction). The machine input type is the sum Dl (left) or UeIn (right); the output type is the sum Ul (left) or UeOut (right).",
+   "lean_decl": "UeIn, UeOut",
+   "constants": []
+  },
+  {
+   "n": 16,
+   "text": "The registration state RegUe shall have fields: attempts (Nat), llf (Nat), ongoing (optional Kind), waitingBarring (optional Kind), retry (optional Kind), t3502 (optional Nat), before (UeState, default deregistered normalService), identity (Bytes, default empty). RegUe.init shall set attempts = 0, llf = 0, ongoing = none, waitingBarring = none, retry = none, t3502 = none, before = deregistered normalService, identity = empty.",
+   "lean_decl": "RegUe, RegUe.init",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 17,
+   "text": "Hooks shall hold four functions supplied from outside: request(UeMm, Kind) -> (Bytes, UeMm, list of timer commands); accept(UeMm, AcceptView, Bytes) -> UeMm; reject(UeMm, Nat cause, Bytes) -> (UeMm, RejectOutcome); identity(Bytes) -> Bytes, default the identity function. Config shall hold: hooks, timers (a mapping from timer name to a value), access, singleRegistrationNgRan (Bool), satellite (Bool, default false), disableN1AtFifth (Bool, default false), disableSatAtFifth (Bool, default false), samePlmnBothAccesses (Bool), maxMinRetry (Nat), minRetryTimer (Nat), maxRetryTimer (Nat). The behaviour of the hooks and the values of the Config fields are not constrained by this module.",
+   "lean_decl": "Hooks, Config",
+   "constants": []
+  },
+  {
+   "n": 18,
+   "text": "state(cfg,u) shall read the state field of the per-access data of u selected by cfg.access. setState(cfg,u,s) shall set only that state field of the per-access data selected by cfg.access, leaving everything else of u unchanged.",
+   "lean_decl": "state, setState",
+   "constants": []
+  },
+  {
+   "n": 19,
+   "text": "counted(k) shall be true exactly when k is not emergencyLike (that is, for initial, snpnOnboarding, disasterRoaming).",
+   "lean_decl": "counted",
+   "constants": []
+  },
+  {
+   "n": 20,
+   "text": "send(cfg,u,r,k) shall call hooks.request(u,k) once, obtaining bytes B, updated UE u_q and hook timer commands C. The resulting UE shall be u_q with its state (for cfg.access) set to registeredInitiated.",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 21,
+   "text": "send shall update RegUe as: ongoing = some k; retry = none; before = state(cfg,u) where u is the UE passed to send BEFORE the hook is applied; identity = hooks.identity(B). All other RegUe fields (attempts, llf, waitingBarring, t3502) shall be unchanged.",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 22,
+   "text": "send shall emit timer commands in this order: stop t3502, stop t3511, start t3510 with duration cfg.timers(t3510), followed by the hook commands C in their given order.",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 23,
+   "text": "send shall emit exactly one output: the uplink message request(k, B) where B is the raw bytes returned by hooks.request (not passed through hooks.identity).",
+   "lean_decl": "send",
+   "constants": []
+  },
+  {
+   "n": 24,
+   "text": "fail(cfg,u,r,k,bump,t3511Override,t3502Override) shall compute n = r.attempts + 1 if (bump AND counted(k) AND r.attempts < 5), otherwise n = r.attempts. It shall form r1 = r with attempts = n, ongoing = none, retry = some k.",
+   "lean_decl": "fail",
+   "constants": [
+    "5",
+    "1"
+   ]
+  },
+  {
+   "n": 25,
+   "text": "In fail, if n < 5 and k equals plain emergency, the result shall be: UE = u with state set to deregistered attemptingRegistration; RegUe = r1; timer commands = [stop t3510]; no outputs.",
+   "lean_decl": "fail",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 26,
+   "text": "In fail, if n < 5 and k is not plain emergency (including emergencyPdu), the result shall be: UE = u with state set to deregistered attemptingRegistration; RegUe = r1; timer commands = [stop t3510, start t3511 with duration t3511Override if present, otherwise cfg.timers(t3511)]; no outputs.",
+   "lean_decl": "fail",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 27,
+   "text": "In fail, if n >= 5, the UE shall first be modified (for the access cfg.access) by: taiList = empty list, lastVisitedTai = none, updateStatus = notUpdated, state = deregistered attemptingRegistration, giving u1.",
+   "lean_decl": "fail",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 28,
+   "text": "In fail with n >= 5, if cfg.samePlmnBothAccesses is true the UE shall be u1; if false, the UE shall additionally have, for access cfg.access, guti = none and its security store replaced by store.deleteKsi, and (at UE level) ePlmns = empty list and eSnpns = empty list. Call the result u2.",
+   "lean_decl": "fail",
+   "constants": []
+  },
+  {
+   "n": 29,
+   "text": "In fail with n >= 5, the retry-timer value v shall be t3502Override if present, otherwise r.t3502 if present, otherwise cfg.timers(t3502).",
+   "lean_decl": "fail",
+   "constants": []
+  },
+  {
+   "n": 30,
+   "text": "In fail with n >= 5, the list of fifth-failure outputs E shall be fifthFailure(cfg.singleRegistrationNgRan, cfg.satellite, cfg.disableN1AtFifth, cfg.disableSatAtFifth), each element wrapped as an UeOut fifth(a), in list order.",
+   "lean_decl": "fail",
+   "constants": []
+  },
+  {
+   "n": 31,
+   "text": "In fail with n >= 5 and v != 0: the UE shall be u2; RegUe = r1 (attempts = n, ongoing none, retry some k); timer commands = [stop t3510, start t3502 with duration v]; outputs = E followed by mayReselect.",
+   "lean_decl": "fail",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 32,
+   "text": "In fail with n >= 5 and v = 0: the result shall be that of send(cfg,u2,r1 with attempts = 0,k); timer commands shall be stop t3510 followed by the timer commands of that send (stop t3502, stop t3511, start t3510, hook commands); outputs shall be E, then mayReselect, then the outputs of that send (the request message). In that send the before field is the state of u2 (deregistered attemptingRegistration) and the hook request is invoked on u2.",
+   "lean_decl": "fail",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 33,
+   "text": "The TCtx argument of ueHandle shall be ignored. ueHandle shall be a deterministic total function of (UeMm, RegUe) state and event, returning new state, a list of timer commands and a list of outputs. Every case not listed below shall return the state unchanged with no timer commands and no outputs.",
+   "lean_decl": "ueHandle",
+   "constants": []
+  },
+  {
+   "n": 34,
+   "text": "On input register(k,c), if ongoing = none AND waitingBarring = none AND state(cfg,u).mayInitiate(cfg.access, false, initialRegistration) is true AND mayStart(c,k) is true, the machine shall behave as send(cfg,u,r,k). Otherwise it shall leave state unchanged with no commands and no outputs. The mayInitiate predicate is defined elsewhere and is not constrained here.",
+   "lean_decl": "ueHandle: register",
+   "constants": []
+  },
+  {
+   "n": 35,
+   "text": "On input barred(b,cat,sent) with ongoing = none, the machine shall do nothing (no state change, commands or outputs).",
+   "lean_decl": "ueHandle: barred",
+   "constants": []
+  },
+  {
+   "n": 36,
+   "text": "On input barred(b,cat,sent) with ongoing = some k, if barringReaction(b,cat,sent) is none, the machine shall do nothing.",
+   "lean_decl": "ueHandle: barred",
+   "constants": []
+  },
+  {
+   "n": 37,
+   "text": "On input barred with ongoing = some k and reaction asCaseB, the machine shall set the UE state (for cfg.access) to r.before, set ongoing = none and waitingBarring = some k (retry and attempts unchanged), emit timer command [stop t3510] and no outputs.",
+   "lean_decl": "ueHandle: barred",
+   "constants": []
+  },
+  {
+   "n": 38,
+   "text": "On input barred with ongoing = some k and reaction asCaseEAndRestart, the machine shall apply fail(cfg,u,r,k,bump=true,none,none), then set waitingBarring = some k in the resulting RegUe, and return fail's UE, timer commands and outputs unchanged otherwise.",
+   "lean_decl": "ueHandle: barred",
+   "constants": []
+  },
+  {
+   "n": 39,
+   "text": "On input barringAlleviated with waitingBarring = some k, the machine shall behave as send(cfg,u, r with waitingBarring = none, k), with no check of mayInitiate or mayStart. With waitingBarring = none it shall do nothing.",
+   "lean_decl": "ueHandle: barringAlleviated",
+   "constants": []
+  },
+  {
+   "n": 40,
+   "text": "On input lowerLayerFailure(d1) with ongoing = none, the machine shall do nothing.",
+   "lean_decl": "ueHandle: lowerLayerFailure",
+   "constants": []
+  },
+  {
+   "n": 41,
+   "text": "On input lowerLayerFailure(d1) with ongoing = some k, if d1 is true AND k is not emergencyLike, and r.llf + 1 < cfg.maxMinRetry, the machine shall apply fail(cfg,u, r with llf = r.llf+1, k, bump=false, t3511Override = some cfg.minRetryTimer, t3502Override = none) and return its results unchanged.",
+   "lean_decl": "ueHandle: lowerLayerFailure",
+   "constants": []
+  },
+  {
+   "n": 42,
+   "text": "On input lowerLayerFailure(d1) with ongoing = some k, if d1 is true AND k is not emergencyLike, and r.llf + 1 >= cfg.maxMinRetry, the machine shall apply fail(cfg,u, r with llf = r.llf+1 and attempts = 5, k, bump=false, t3511Override = none, t3502Override = some cfg.maxRetryTimer) and return its results unchanged (so fail takes its n >= 5 branch).",
+   "lean_decl": "ueHandle: lowerLayerFailure",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 43,
+   "text": "On input lowerLayerFailure(d1) with ongoing = some k, if d1 is false OR k is emergencyLike, the machine shall apply fail(cfg,u,r,k,bump=true,none,none) (llf unchanged) and return its results unchanged.",
+   "lean_decl": "ueHandle: lowerLayerFailure",
+   "constants": []
+  },
+  {
+   "n": 44,
+   "text": "On input requestTransmissionFailure with ongoing = some k, the machine shall behave as send(cfg,u,r,k) (so before is overwritten with the current state, retry is cleared, the hook request is invoked again). With ongoing = none it shall do nothing.",
+   "lean_decl": "ueHandle: requestTransmissionFailure",
+   "constants": []
+  },
+  {
+   "n": 45,
+   "text": "On input taiChanged with ongoing = some k, the machine shall behave as send(cfg,u,r,k), identical to the requestTransmissionFailure case. With ongoing = none it shall do nothing.",
+   "lean_decl": "ueHandle: taiChanged",
+   "constants": []
+  },
+  {
+   "n": 46,
+   "text": "On input deregistrationRequired with ongoing = some _, the machine shall leave the UE unchanged, set ongoing = none (other RegUe fields unchanged), emit timer commands [stop t3510] and the single output deregister(r.identity). With ongoing = none it shall do nothing.",
+   "lean_decl": "ueHandle: deregistrationRequired",
+   "constants": []
+  },
+  {
+   "n": 47,
+   "text": "On expiry of t3510 with ongoing = none, the machine shall do nothing.",
+   "lean_decl": "ueHandle: expiry t3510",
+   "constants": []
+  },
+  {
+   "n": 48,
+   "text": "On expiry of t3510 with ongoing = some k, the machine shall apply fail(cfg,u,r,k,bump=true,none,none) and return its UE, RegUe and timer commands. Its outputs shall be fail outputs only if k is emergencyOrExisting; otherwise the output list shall be releaseLocally followed by fail outputs.",
+   "lean_decl": "ueHandle: expiry t3510",
+   "constants": []
+  },
+  {
+   "n": 49,
+   "text": "On expiry of t3511 with retry = some k AND ongoing = none, the machine shall behave as send(cfg,u,r,k) with attempts unchanged. In any other combination it shall do nothing.",
+   "lean_decl": "ueHandle: expiry t3511",
+   "constants": []
+  },
+  {
+   "n": 50,
+   "text": "On expiry of t3502 with retry = some k AND ongoing = none, the machine shall behave as send(cfg,u, r with attempts = 0, k). In any other combination it shall do nothing.",
+   "lean_decl": "ueHandle: expiry t3502",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 51,
+   "text": "Expiry of any timer other than t3510, t3511 and t3502 shall cause no change, commands or outputs.",
+   "lean_decl": "ueHandle: expiry other",
+   "constants": []
+  },
+  {
+   "n": 52,
+   "text": "On downlink accept(v,ies) with ongoing = none, the machine shall do nothing.",
+   "lean_decl": "ueHandle: accept",
+   "constants": []
+  },
+  {
+   "n": 53,
+   "text": "On downlink accept(v,ies) with ongoing = some _, the machine shall first compute u = hooks.accept(u,v,ies). Then, if the state of u for cfg.access is registered(sub), that state shall be kept; for any other state it shall become registered normalService. The state shall be written to u and updateStatus (for cfg.access) shall be set to updated.",
+   "lean_decl": "ueHandle: accept",
+   "constants": []
+  },
+  {
+   "n": 54,
+   "text": "On accept with ongoing = some _, RegUe shall become: attempts = 0, llf = 0, ongoing = none, retry = none, t3502 = v.t3502 if present, otherwise the previous r.t3502; waitingBarring, before and identity shall be unchanged.",
+   "lean_decl": "ueHandle: accept",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 55,
+   "text": "On accept with ongoing = some _, timer commands shall be [stop t3510], and outputs shall be: the uplink complete message if v.needsComplete is true (first), followed by the output registered.",
+   "lean_decl": "ueHandle: accept",
+   "constants": []
+  },
+  {
+   "n": 56,
+   "text": "On downlink reject(cause,ies) with ongoing = none, the machine shall do nothing.",
+   "lean_decl": "ueHandle: reject",
+   "constants": []
+  },
+  {
+   "n": 57,
+   "text": "On downlink reject(cause,ies) with ongoing = some k, the machine shall call hooks.reject(u,cause,ies) obtaining (u_h, outcome). If outcome is discarded, the machine shall return the original state (u_h ignored), no commands, no outputs.",
+   "lean_decl": "ueHandle: reject",
+   "constants": []
+  },
+  {
+   "n": 58,
+   "text": "On reject with outcome handled, the UE shall be u_h; RegUe shall have attempts = 0, llf = 0, ongoing = none, retry = none (other fields unchanged); timer commands = [stop t3510]; outputs = [rejected(cause)].",
+   "lean_decl": "ueHandle: reject",
+   "constants": [
+    "0"
+   ]
+  },
+  {
+   "n": 59,
+   "text": "On reject with outcome abnormal(toMax), let r2 = r with attempts = 5 if (toMax AND k is not emergencyOrExisting), otherwise r2 = r. The machine shall apply fail(cfg,u_h,r2,k,bump = NOT toMax,none,none) and return fail's UE, RegUe and timer commands; outputs shall be rejected(cause) followed by fail outputs.",
+   "lean_decl": "ueHandle: reject",
+   "constants": [
+    "5"
+   ]
+  },
+  {
+   "n": 60,
+   "text": "ue(cfg,u0) shall be a timed machine with initial state (u0, RegUe.init) and transition function ueHandle(cfg).",
+   "lean_decl": "ue",
+   "constants": []
+  },
+  {
+   "n": 61,
+   "text": "The module shall not constrain: the hook functions (request, accept, reject, identity), mayInitiate, the timer duration mapping cfg.timers, the Config numeric fields (a maxMinRetry of 0 makes the llf+1 < maxMinRetry test always false), the contents of the bytes, or the meaning of UeState/UeMm. There is no nondeterminism in the module itself; all choices depend on state, input and the supplied hooks and configuration. Timer expiry and stop/start commands are only emitted, never checked for being currently running, and no guard rejects an input based on its source other than the ongoing/waitingBarring/retry conditions listed.",
+   "lean_decl": "module",
+   "constants": []
+  }
+ ]
+}
