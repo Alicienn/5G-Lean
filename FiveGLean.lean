@@ -79,6 +79,10 @@ import FiveGLean.TS37324.Pdu
 import FiveGLean.TS37324.Config
 import FiveGLean.TS37324.Entity
 import FiveGLean.TS37324.Tests
+import FiveGLean.TS38340.Pdu
+import FiveGLean.TS38340.Routing
+import FiveGLean.TS38340.Entity
+import FiveGLean.TS38340.Tests
 
 /-!
 # FiveGLean
