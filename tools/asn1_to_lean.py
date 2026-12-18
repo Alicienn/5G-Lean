@@ -292,6 +292,8 @@ def main(argv=None) -> int:
     ap.add_argument("--part-size", type=int, default=150)
     args = ap.parse_args(argv)
     tss = [t.replace(".", "") for t in args.ts] if args.ts else sorted(p.stem for p in IR_DIR.glob("*.json"))
+    # a TS whose ASN.1 blocks hold no module (e.g. 38.523-1, test text) has nothing to generate
+    tss = [t for t in tss if any(m["types"] for m in json.loads((IR_DIR / f"{t}.json").read_text())["modules"])]
     if not tss:
         print("no IR in build/asn1 (run tools/asn1_export.py first)", file=sys.stderr)
         return 1
