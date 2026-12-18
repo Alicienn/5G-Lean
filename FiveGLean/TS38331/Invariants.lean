@@ -106,6 +106,27 @@ theorem initiateResume_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 6
     · simp_all [StInv, ProcOk]
   · simp_all [StInv, ProcOk]
 
+theorem onIntegrityFailure_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (h : StInv s) :
+    StInv (onIntegrityFailure cfg ctx s).1 := by
+  unfold onIntegrityFailure
+  split
+  · next hc =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+    exact mcgFailure_stInv cfg ctx s _ h hc.1.1
+  · split
+    · exact goIdle_stInv ..
+    · exact h
+
+theorem withProtection_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (sec prot : Bool)
+    (k : Reaction) (h : StInv s) (hk : StInv k.1) :
+    StInv (withProtection cfg ctx s sec prot k).1 := by
+  unfold withProtection
+  split
+  · exact h
+  · split
+    · exact onIntegrityFailure_stInv cfg ctx s h
+    · exact hk
+
 theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : StInv s) :
     StInv (onInput cfg ctx s i).1 := by
   have h' := h
@@ -161,15 +182,7 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
         exact mcgFailure_stInv cfg ctx s _ h hc.1
       · exact h
-    | integrityFailure =>
-      simp only [onInput]
-      split
-      · next hc =>
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact initiateReestablishment_stInv cfg s _ h hc.1.1 hc.2
-      · split
-        · exact goIdle_stInv ..
-        · exact h
+    | integrityFailure => exact onIntegrityFailure_stInv cfg ctx s h
     | randomAccessSuccess =>
       simp only [onInput]
       split <;> exact h
@@ -185,7 +198,8 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
         · exact h
         · exact goIdle_stInv ..
       · exact h
-  | dl msg ok =>
+  | dl p ok =>
+    obtain ⟨msg, prot⟩ := p
     cases msg with
     | rrcSetup rb =>
       simp only [onInput]
@@ -214,6 +228,7 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
       split
       · next hc =>
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+        refine withProtection_stInv cfg ctx s _ _ _ h ?_
         simp only [onRrcReconfiguration]
         split
         · exact mcgFailure_stInv cfg ctx s _ h hc.1
@@ -223,7 +238,8 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
     | rrcRelease sc w =>
       simp only [onInput]
       split
-      · simp only [onRrcRelease]
+      · refine withProtection_stInv cfg ctx s _ _ _ h ?_
+        simp only [onRrcRelease]
         split
         · exact goIdle_stInv ..
         · split
@@ -233,7 +249,10 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
     | rrcResume rb =>
       simp only [onInput]
       split
-      · simp only [onRrcResume]; simp [StInv, ProcOk, apply_srb1]
+      · refine withProtection_stInv cfg ctx s _ _ _ h ?_
+        split
+        · simp only [onRrcResume]; simp [StInv, ProcOk, apply_srb1]
+        · exact onIntegrityFailure_stInv cfg ctx s h
       · exact h
     | rrcReestablishment ncc =>
       simp only [onInput]
@@ -394,6 +413,25 @@ theorem initiateResume_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin
 theorem stopT302_bounded (ctx : TCtx T) : ∀ x ∈ (stopT302 ctx).1, cmdBounded x := by
   unfold stopT302; split <;> simp [cmdBounded]
 
+theorem onIntegrityFailure_bounded (cfg : Config) (ctx : TCtx T) (s : UE) :
+    ∀ x ∈ (onIntegrityFailure cfg ctx s).2.1, cmdBounded x := by
+  unfold onIntegrityFailure
+  split
+  · exact mcgFailure_bounded _ _ _ _
+  · split
+    · exact goIdle_bounded _ _ _
+    · simp
+
+theorem withProtection_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (sec prot : Bool)
+    (k : Reaction) (hk : ∀ x ∈ k.2.1, cmdBounded x) :
+    ∀ x ∈ (withProtection cfg ctx s sec prot k).2.1, cmdBounded x := by
+  unfold withProtection
+  split
+  · simp
+  · split
+    · exact onIntegrityFailure_bounded cfg ctx s
+    · exact hk
+
 theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input T) :
     ∀ x ∈ (handle cfg ctx s e).2.1, cmdBounded x := by
   cases e with
@@ -420,8 +458,10 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
           | exact goIdle_bounded _ _ _
           | exact initiateReestablishment_bounded _ _ _
           | exact mcgFailure_bounded _ _ _ _
+          | exact onIntegrityFailure_bounded _ _ _
           | simp [cmdBounded, maxMs, msOfT300_le, msOfT310_le]
-    | dl msg ok =>
+    | dl p ok =>
+      obtain ⟨msg, prot⟩ := p
       cases msg <;> simp only [onInput]
       · split
         · intro x hx
@@ -438,13 +478,15 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
         · simp only [onSecurityModeCommand]; split <;> simp
         · simp
       · split
-        · simp only [onRrcReconfiguration]
+        · refine withProtection_bounded _ _ _ _ _ _ ?_
+          simp only [onRrcReconfiguration]
           split
           · exact mcgFailure_bounded _ _ _ _
           · split <;> split <;> simp [cmdBounded, maxMs, msOfT304_le]
         · simp
       · split
-        · simp only [onRrcRelease]
+        · refine withProtection_bounded _ _ _ _ _ _ ?_
+          simp only [onRrcRelease]
           split
           · exact goIdle_bounded _ _ _
           · split
@@ -453,11 +495,14 @@ theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input 
               all_goals simp [cmdBounded, maxMs, msOfT380_le, msOfWaitTime_le]
         · simp
       · split
-        · intro x hx
-          simp only [onRrcResume, List.mem_append] at hx
-          rcases hx with hx | hx
-          · simp at hx; rcases hx with rfl | rfl <;> simp [cmdBounded]
-          · exact stopT302_bounded ctx x hx
+        · refine withProtection_bounded _ _ _ _ _ _ ?_
+          split
+          · intro x hx
+            simp only [onRrcResume, List.mem_append] at hx
+            rcases hx with hx | hx
+            · simp at hx; rcases hx with rfl | rfl <;> simp [cmdBounded]
+            · exact stopT302_bounded ctx x hx
+          · exact onIntegrityFailure_bounded _ _ _
         · simp
       · split
         · simp only [onRrcReestablishment]
