@@ -6,3 +6,4 @@ build/
 raw/
 asn1/
 FiveGLean/Gen/
+__pycache__/
