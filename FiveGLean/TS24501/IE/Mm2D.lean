@@ -527,9 +527,10 @@ end SmsIndication
 
 /-! ## UE security capability (9.11.3.54) -/
 
-/-- Value part (2, 4, 6 or 8 octets). `ea` and `ia` are octets 3 and 4 (5G-EA0 in
-bit 8 down to 5G-EA7 in bit 1, likewise the integrity algorithms); `eps` holds
-octets 5 and 6 (EEA, EIA) when present; `spare` holds octets 7 to 10 verbatim. -/
+/-- Value part (2 to 8 octets: the whole IE has 4 to 10 octets). `ea` and `ia` are octets 3
+and 4 (5G-EA0 in bit 8 down to 5G-EA7 in bit 1, likewise the integrity algorithms); `eps`
+holds octets 5 and 6 (EEA, EIA) when present; `spare` holds octets 7 to 10 and is filled
+only by the AMF view of decoding (`decodeStoring`), which stores them as received. -/
 structure UeSecurityCapability where
   ea : UInt8
   ia : UInt8
@@ -542,19 +543,44 @@ namespace UeSecurityCapability
 def encode (c : UeSecurityCapability) : Bytes :=
   [c.ea, c.ia] ++ (match c.eps with | none => [] | some (a, b) => [a, b]) ++ c.spare
 
-/-- Octets 5 to 10 are optional; octet 5 implies octet 6 and octets 7 and 9 imply 8 and 10,
-so the length is 2, 4, 6 or 8. -/
-def decode : Bytes → Option UeSecurityCapability
-  | [a, b] => some ⟨a, b, none, []⟩
-  | a :: b :: c :: d :: r =>
-    if r.length = 0 ∨ r.length = 2 ∨ r.length = 4 then some ⟨a, b, some (c, d), r⟩ else none
+/-- AMF view (REQ-24501-9.11.3.54-009): octets 7 to 10 are stored as received so that
+they can be sent back to the UE. Value lengths 2 to 8 are accepted; octet 5 without octet
+6 (length 3) is incomplete and ignored. -/
+@[req "REQ-24501-9.11.3.54-009"]
+def decodeStoring : Bytes → Option UeSecurityCapability
+  | a :: b :: r =>
+    if r.length ≤ 6 then
+      match r with
+      | c :: d :: r' => some ⟨a, b, some (c, d), r'⟩
+      | _ => some ⟨a, b, none, []⟩
+    else none
   | _ => none
 
-/-- Octets 7 to 10 come in pairs, and require octets 5 and 6. -/
-@[req "REQ-24501-9.11.3.54-001" "REQ-24501-9.11.3.54-004" "REQ-24501-9.11.3.54-005"
-  "REQ-24501-9.11.3.54-006"]
+/-- UE side decoding: octets 7 to 10 are spare and ignored ("shall be ignored, if the
+respective octet is received"), whatever their number, and so is an incomplete octet 5. -/
+@[req "REQ-24501-9.11.3.54-008"]
+def decode (b : Bytes) : Option UeSecurityCapability :=
+  (decodeStoring b).map fun c => { c with spare := [] }
+
+/-- Octets 7 to 10 can only be placed after octets 5 and 6 (octet 5 implies octet 6, and
+octets 7 and 9 imply 8 and 10), so the length of `spare` is 0, 2 or 4. -/
+@[req "REQ-24501-9.11.3.54-001" "REQ-24501-9.11.3.54-005" "REQ-24501-9.11.3.54-006"]
 def Wf (c : UeSecurityCapability) : Prop :=
   (c.spare.length = 0 ∨ c.spare.length = 2 ∨ c.spare.length = 4) ∧ (c.spare ≠ [] → c.eps.isSome)
+
+/-- Network side: when the UE supports no algorithm for AS security over E-UTRA connected
+to 5GCN (`noEutra`) and the network includes octets 7 to 10, it also includes octets 5 and
+6. -/
+@[req "REQ-24501-9.11.3.54-004"]
+def WfNetwork (noEutra : Bool) (c : UeSecurityCapability) : Prop :=
+  c.Wf ∧ (noEutra = true → c.spare ≠ [] → c.eps.isSome)
+
+/-- For a UE supporting no algorithm for AS security over E-UTRA connected to 5GCN, all
+bits of the received octets 5 to 10 are spare and ignored; otherwise only octets 7 to 10
+are (already dropped by `decode`). -/
+@[req "REQ-24501-9.11.3.54-007"]
+def ignoreSpare (noEutra : Bool) (c : UeSecurityCapability) : UeSecurityCapability :=
+  if noEutra then { c with eps := none, spare := [] } else { c with spare := [] }
 
 /-- Sender side of the UE: it never includes octets 7 to 10, and does not
 include octets 5 and 6 when it supports no algorithm for AS security over E-UTRA
@@ -567,10 +593,11 @@ def WfUe (c : UeSecurityCapability) : Prop :=
 def supportsEa (c : UeSecurityCapability) (x : Fin 8) : Bool := bit c.ea (8 - x.val)
 def supportsIa (c : UeSecurityCapability) (x : Fin 8) : Bool := bit c.ia (8 - x.val)
 
-/-- The AMF stores octets 7 to 10 as received: decoding keeps them (the round trip
-theorem shows nothing is lost). -/
-@[req "REQ-24501-9.11.3.54-009"]
-theorem decode_encode (c : UeSecurityCapability) (h : c.Wf) : decode c.encode = some c := by
+theorem Wf_WfNetwork (noEutra : Bool) (c : UeSecurityCapability) (h : c.Wf) :
+    c.WfNetwork noEutra := ⟨h, fun _ => h.2⟩
+
+theorem decodeStoring_encode (c : UeSecurityCapability) (h : c.Wf) :
+    decodeStoring c.encode = some c := by
   obtain ⟨ea, ia, eps, sp⟩ := c
   obtain ⟨h1, h2⟩ := h
   cases eps with
@@ -579,12 +606,30 @@ theorem decode_encode (c : UeSecurityCapability) (h : c.Wf) : decode c.encode = 
     subst this; rfl
   | some p =>
     obtain ⟨a, b⟩ := p
-    simp only [encode, decode, List.cons_append, List.nil_append, List.length_cons] at *
+    simp only [encode, decodeStoring, List.cons_append, List.nil_append, List.length_cons] at *
     rcases h1 with h | h | h <;> simp [h]
+
+/-- The UE side round trip, for capabilities without octets 7 to 10. -/
+theorem decode_encode (c : UeSecurityCapability) (h : c.Wf) (hs : c.spare = []) :
+    decode c.encode = some c := by
+  have := decodeStoring_encode c h
+  simp [decode, this, ← hs]
+
+theorem decode_ignores_octets_7_to_10 (ea ia a b : UInt8) (sp : Bytes) (h : sp.length ≤ 4) :
+    decode ([ea, ia, a, b] ++ sp) = some ⟨ea, ia, some (a, b), []⟩ := by
+  simp [decode, decodeStoring]
+  omega
 
 -- UE supporting 5G-EA0, 128-5G-EA1, 128-5G-EA2 and the same integrity algorithms.
 example : (UeSecurityCapability.mk 0xE0 0xE0 none []).encode = [0xE0, 0xE0] := by decide
 example : (UeSecurityCapability.mk 0xE0 0xE0 none []).supportsEa 2 = true := by decide
+-- Lengths 3 and 7 are accepted; octets 7 to 10 are ignored by the UE side.
+example : decode [0xE0, 0xE0, 0x80] = some ⟨0xE0, 0xE0, none, []⟩ := by decide
+example : decode [0xE0, 0xE0, 0x80, 0x80, 1, 2, 3] = some ⟨0xE0, 0xE0, some (0x80, 0x80), []⟩ := by
+  decide
+example : decodeStoring [0xE0, 0xE0, 0x80, 0x80, 1, 2] = some ⟨0xE0, 0xE0, some (0x80, 0x80), [1, 2]⟩ := by
+  decide
+example : decode [0xE0] = none := by decide
 end UeSecurityCapability
 
 /-! ## UE's usage setting (9.11.3.55) and UE status (9.11.3.56), one octet -/
@@ -676,7 +721,4 @@ theorem parseCounted_enc_mem {p : Parser α} {enc : α → Bytes} {xs : List α}
 
 end FiveGLean.TS24501.IE.Mm2
 
--- waived: REQ-24501-9.11.3.54-007 receiver rule: octets 5 to 10 are spare and ignored for a UE
---   without E-UTRA AS algorithms; the model keeps the octets verbatim, the consumer ignores them
--- waived: REQ-24501-9.11.3.54-008 receiver rule: octets 7 to 10 are spare and ignored; kept verbatim
 

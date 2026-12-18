@@ -184,8 +184,47 @@ namespace ServiceAreaList
 
 def encode (s : ServiceAreaList) : Bytes := s.lists.flatMap PartialServiceAreaList.encode
 
+/-- Parses partial lists until the 16 TAIs are stored (`c` counts the TAIs parsed so far);
+the remaining octets are ignored without being parsed. -/
+def parseCapped : Nat → Nat → Bytes → Option (List PartialServiceAreaList)
+  | _, _, [] => some []
+  | 0, _, _ :: _ => none
+  | n + 1, c, b@(_ :: _) =>
+    if 16 ≤ c then some []
+    else
+      match PartialServiceAreaList.parse b with
+      | none => none
+      | some (x, r) => (parseCapped n (c + x.expand.length) r).map (x :: ·)
+
+/-- "If more than 16 TAIs are included in this information element, the UE shall store the
+first 16 TAIs and ignore the remaining octets": once 16 TAIs are parsed, the rest of the
+octets is not parsed (a malformed tail does not reject the IE). The partial list that
+contains the 16th TAI is kept whole; `storedTais` keeps the first 16 TAIs. -/
+@[req "REQ-24501-9.11.3.49-003"]
 def decode (b : Bytes) : Option ServiceAreaList :=
-  (decodeAll PartialServiceAreaList.parse b).map (⟨·⟩)
+  (parseCapped b.length 0 b).map (⟨·⟩)
+
+/-- Lists that a decoder parses completely: every list starts before 16 TAIs are stored. -/
+def Capped : Nat → List PartialServiceAreaList → Prop
+  | _, [] => True
+  | c, x :: xs => c < 16 ∧ Capped (c + x.expand.length) xs
+
+theorem parseCapped_flatMap :
+    ∀ (xs : List PartialServiceAreaList) (n c : Nat), (∀ x ∈ xs, x.Wf) → Capped c xs →
+      xs.length ≤ n → parseCapped n c (xs.flatMap PartialServiceAreaList.encode) = some xs
+  | [], n, c, _, _, _ => by cases n <;> simp [parseCapped]
+  | x :: xs, n, c, hw, hc, hn => by
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
+    obtain ⟨h16, hc'⟩ := hc
+    have ih := parseCapped_flatMap xs m (c + x.expand.length)
+      (fun y hy => hw y (by simp [hy])) hc' (by simp at hn; omega)
+    obtain ⟨a, as, hx⟩ := List.exists_cons_of_ne_nil (PartialServiceAreaList.encode_ne x)
+    have key := PartialServiceAreaList.parse_encode x (hw x (by simp)) (xs.flatMap PartialServiceAreaList.encode)
+    rw [List.flatMap_cons]
+    rw [hx] at key ⊢
+    rw [List.cons_append] at key ⊢
+    simp only [parseCapped, key]
+    simp [h16, ih]
 
 /-- All the TAIs of the list, in order. -/
 def tais (s : ServiceAreaList) : List (PlmnId × Nat) :=
@@ -200,23 +239,31 @@ well formed; at least one partial list and at most 16 TAIs. -/
 @[req "REQ-24501-9.11.3.49-001"]
 def Wf (s : ServiceAreaList) : Prop :=
   1 ≤ s.lists.length ∧ s.tais.length ≤ 16 ∧ (∀ l ∈ s.lists, l.Wf) ∧
-  (∀ l ∈ s.lists, ∀ l' ∈ s.lists, l.nonAllowed = l'.nonAllowed)
+  (∀ l ∈ s.lists, ∀ l' ∈ s.lists, l.nonAllowed = l'.nonAllowed) ∧ Capped 0 s.lists
 
-theorem decode_encode (s : ServiceAreaList) (h : ∀ l ∈ s.lists, l.Wf) :
+theorem decode_encode (s : ServiceAreaList) (h : ∀ l ∈ s.lists, l.Wf) (hc : Capped 0 s.lists) :
     decode s.encode = some s := by
   obtain ⟨xs⟩ := s
-  have hp : ∀ x ∈ xs, ∀ r, PartialServiceAreaList.parse (x.encode ++ r) = some (x, r) :=
-    fun x hx r => PartialServiceAreaList.parse_encode x (h x hx) r
-  simp [decode, encode, decodeAll_flatMap_mem PartialServiceAreaList.encode_ne xs hp]
+  have := parseCapped_flatMap xs (xs.flatMap PartialServiceAreaList.encode).length 0 h hc
+    (length_le_flatMap PartialServiceAreaList.encode_ne xs)
+  show (parseCapped (xs.flatMap PartialServiceAreaList.encode).length 0
+    (xs.flatMap PartialServiceAreaList.encode)).map (fun l => (⟨l⟩ : ServiceAreaList)) =
+      some ⟨xs⟩
+  rw [this]; rfl
 
 /-- Strict round trip under the full well-formedness predicate. -/
 theorem decode_encode_wf (s : ServiceAreaList) (h : s.Wf) : decode s.encode = some s :=
-  decode_encode s h.2.2.1
+  decode_encode s h.2.2.1 h.2.2.2.2
 
 /-- Mixed lists of the example: PLMN 001/01, TACs 1 and 2 (type "00"). -/
 example :
     (PartialServiceAreaList.tacs false ⟨(0, 0, 1), 0, 1, none⟩ [1, 2]).encode =
       [0x01, 0x00, 0xF1, 0x10, 0, 0, 1, 0, 0, 2] := by decide
+
+/-- Octets after the first 16 TAIs are ignored even when malformed. -/
+example :
+    decode ([0x0F, 0x00, 0xF1, 0x10] ++ (List.range 16).flatMap (fun i => [0, 0, i.toUInt8 + 1]) ++
+      [0xFF, 0xFF]) ≠ none := by decide
 
 end ServiceAreaList
 

@@ -356,7 +356,9 @@ def decodeContents (bs : Bytes) : Option CagIdWithInfo :=
         (parseN (takeChunk 16) n.toNat ps).map fun (periods, _) => ⟨i, .time periods⟩
     else some ⟨i, .absent⟩
 
-/-- The receiving entity ignores a CAG-ID with additional information whose SVII is set. -/
+/-- The receiving entity ignores a CAG-ID with additional information whose SVII is set;
+`CagEntry.decodeContent` drops such entries. -/
+@[req "REQ-24501-9.11.3.86-007"]
 def ignored (c : CagIdWithInfo) : Bool :=
   match c.validity with | .unspecified .. => true | _ => false
 
@@ -462,7 +464,7 @@ def CapabilityConsistent (supportsEnhanced : Bool) (e : CagEntry) : Prop :=
 
 def WellFormed (e : CagEntry) : Prop :=
   (e.additional.isSome = true → e.lci = true) ∧
-  (∀ l, e.additional = some l → ∀ c ∈ l, c.WellFormed) ∧
+  (∀ l, e.additional = some l → ∀ c ∈ l, c.WellFormed ∧ c.ignored = false) ∧
   e.idsBytes.length < 65536 ∧
   (∀ l, e.additional = some l → (infoBytes l).length < 65536) ∧
   e.content.length < 65536
@@ -493,7 +495,7 @@ def decodeContent (bs : Bytes) : Option CagEntry :=
         if caili then
           match withLen2 parseInfos rest2 with
           | none => none
-          | some (l, _) => some ⟨p, cagOnly, true, ids, some l⟩
+          | some (l, _) => some ⟨p, cagOnly, true, ids, some (l.filter fun c => !c.ignored)⟩
         else some ⟨p, cagOnly, true, ids, none⟩
     else if caili then none
     else (parseIds rest).map fun ids => ⟨p, cagOnly, false, ids, none⟩
@@ -561,13 +563,16 @@ theorem decodeContent_content (e : CagEntry) (h : e.WellFormed) :
       rw [w]
     | some l =>
       have hl4 := h4 l rfl
-      have hl2 := h2 l rfl
+      have hl2 := fun c hc => (h2 l rfl c hc).1
+      have hl5 : l.filter (fun c => !c.ignored) = l :=
+        List.filter_eq_self.mpr fun c hc => by simp [(h2 l rfl c hc).2]
       simp only [idsBytes, addlBytes, if_true, Option.isSome_some, List.cons_append, ite_true]
       rw [withLen2_enc parseIds _ _ ids hl3 hids]
       have w := withLen2_enc parseInfos (infoBytes l) [] l hl4 (parseInfos_enc l hl2)
       simp only [List.append_nil] at w
       dsimp only
       rw [w]
+      simp [hl5]
 
 theorem content_length_lt_of (e : CagEntry) (h : e.WellFormed) : e.content.length < 65536 := h.2.2.2.2
 
@@ -624,6 +629,12 @@ example : decode [0x00, 0x08, 0x00, 0xF1, 0x10, 0x01, 0x00, 0x00, 0x00, 0x01] =
 example : (CagIdWithInfo.decodeContents
     ([0x00, 0x00, 0x00, 0x03, 0x01, 0x01] ++ List.replicate 16 0x00)) =
     some ⟨3, .time [List.replicate 16 0x00]⟩ := by decide +kernel
+
+/-- SVII set: the entry is dropped from the decoded CAG-ID with additional information
+list. -/
+example : (CagEntry.decodeContent ([0x00, 0xF1, 0x10, 0x0C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07,
+    0x00, 0x05, 0x00, 0x00, 0x00, 0x03, 0x04])) =
+    some ⟨⟨0, 0, 1, 0, 1, none⟩, false, true, [], some []⟩ := by decide +kernel
 
 /-- SVII set: the CAG-ID with additional information is to be ignored by the receiver. -/
 example : (CagIdWithInfo.decodeContents [0x00, 0x00, 0x00, 0x03, 0x04]).map (·.ignored) =

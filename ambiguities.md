@@ -2092,6 +2092,12 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## TS 24.501 clause 9.11 blind review resolution (J4-a)
+
+- 9.11.2.14 (SLAR/C2AR): the bit order is read literally from the table headers (first column is the lower bit). The figure does not settle it; confirm against the real figure.
+- 9.11.4.29-002 and 9.11.4.31-004: sender-side "spare shall be coded as zero" sentences, waived (the first contradicts its own figure).
+- Mm3 9.11.3.75-005 (no-SD rule) is a predicate and a constructor, not a type invariant.
+- Mm2 F4, Mm3 F5, Common2 F3/F4/F6 and Sm1 F4-F6, Sm2 F3-F6/F8/F9/F13/F15 are recorded in review/reports/ts24501-ie-*.json as low-severity or spec ambiguities and left open.
 - **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
 ### AMB-6101: presence of octet 3 of the DL PDU SESSION INFORMATION frame
 - **TS / clause**: TS 38.415, clauses 5.5.2.1 and 5.5.3.6

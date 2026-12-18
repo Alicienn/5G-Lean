@@ -1,0 +1,195 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501/IE/Mm4A.lean, FiveGLean/TS24501/IE/Mm4B.lean",
+ "raw_files": [
+  "raw/24/24501/9.11.3.90.md",
+  "raw/24/24501/9.11.3.91.md",
+  "raw/24/24501/9.11.3.92.md",
+  "raw/24/24501/9.11.3.93.md",
+  "raw/24/24501/9.11.3.94.md",
+  "raw/24/24501/9.11.3.95.md",
+  "raw/24/24501/9.11.3.96.md",
+  "raw/24/24501/9.11.3.97.md",
+  "raw/24/24501/9.11.3.98.md",
+  "raw/24/24501/9.11.3.99.md",
+  "raw/24/24501/9.11.3.100.md",
+  "raw/24/24501/9.11.3.101.md",
+  "raw/24/24501/9.11.3.102.md",
+  "raw/24/24501/9.11.3.103.md",
+  "raw/24/24501/9.11.3.104.md",
+  "raw/24/24501/9.11.3.105.md",
+  "raw/24/24501/9.11.3.106.md",
+  "raw/24/24501/9.11.3.107.md",
+  "raw/24/24501/9.11.3.108.md",
+  "raw/24/24501/9.11.3.109.md",
+  "raw/24/24501/9.11.3.110.md",
+  "raw/24/24501/9.11.3.111.md",
+  "raw/24/24501/9.11.3.112.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-9.11.3.91-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.92-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.92-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.92-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.94-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.94-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.95-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.96-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.96-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.97-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.98-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.99-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.100-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.100-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.100-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.100-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.102-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.104-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.105-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.106-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.107-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.108-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.109-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.111-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.112-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-24501-9.11.3.108-001",
+    "REQ-24501-9.11.3.97-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.108.md",
+    "text": "The number of information of on-demand S-NSSAIs shall not exceed 16."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501/IE/Mm4B.lean",
+    "declaration": "Mm4.OnDemandNssai.decode",
+    "excerpt": "(bounded 1 16 l).map OnDemandNssai.mk"
+   },
+   "explanation": "The shall-not is a constraint on the encoded IE; the text gives no receiver behaviour (unlike 9.11.3.96, which says to keep the first 8). decode rejects the whole IE when the limit is exceeded; AlternativeNssai.decode does the same with bounded 0 8 (raw/24/24501/9.11.3.97.md: \"The number of entries shall not exceed eight.\").",
+   "severity_rationale": "Receiver behaviour on an over-limit list is unspecified, so this is a narrow error-path choice."
+  }
+ ],
+ "summary": {
+  "requirements_total": 25,
+  "faithful": 23,
+  "divergent": 2,
+  "not_implemented": 0,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 0,
+   "medium": 0,
+   "low": 1
+  }
+ }
+}

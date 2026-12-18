@@ -260,7 +260,10 @@ end N1ToS1Container
 
 /-! ## S-NSSAI (9.11.2.8) -/
 
-/-- The SD value "no SD value associated with the SST" (TS 23.003: `0xFFFFFF`). -/
+/-- The SD value "no SD value associated with the SST". Clause 9.11.2.8 only refers to
+TS 23.003 [4] for the coding of the SD value part; the value `0xFFFFFF` is the one of
+TS 23.003 (clause 28.4.2, "no SD value associated with the SST"), which is not part of
+the raw text of this repository. -/
 def noSd : SD := (0xFF, 0xFF, 0xFF)
 
 /-- The S-NSSAI a sender builds when it includes a mapped HPLMN SST and SD: when the
@@ -426,10 +429,44 @@ def ignoreSpare : ServerAddress → Option ServerAddress
 
 theorem ignoreSpare_spare (t : UInt8) (a : Bytes) : ignoreSpare (spare t a) = none := rfl
 
+/-- The address type octet is one of the defined values 1 to 4. -/
+def definedType : Bytes → Bool
+  | t :: _ => t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4
+  | [] => false
+
+/-- Receiver decoding of the value part: `some none` means that the server address
+carries a spare type and is ignored whatever follows the type octet (REQ-24501-9.11.2.12-001),
+`none` means malformed. -/
+@[req "REQ-24501-9.11.2.12-001"]
+def decodeIgnoring (b : Bytes) : Option (Option ServerAddress) :=
+  match b with
+  | [] => none
+  | _ :: _ => if definedType b then (decode b).map some else some none
+
+theorem decodeIgnoring_spare (t : UInt8) (a : Bytes) (h1 : t ≠ 1) (h2 : t ≠ 2) (h3 : t ≠ 3)
+    (h4 : t ≠ 4) : decodeIgnoring (t :: a) = some none := by
+  simp [decodeIgnoring, definedType, h1, h2, h3, h4]
+
+theorem decodeIgnoring_encode (x : ServerAddress) (h : x.WellFormed) :
+    decodeIgnoring x.encode = some (ignoreSpare x) := by
+  cases x with
+  | spare t a =>
+    obtain ⟨h1, h2, h3, h4, _⟩ := h
+    simpa [encode, ignoreSpare] using decodeIgnoring_spare t a h1 h2 h3 h4
+  | ipv4 a => simp_all [WellFormed, encode, decodeIgnoring, definedType, decode, ignoreSpare]
+  | ipv6 a => simp_all [WellFormed, encode, decodeIgnoring, definedType, decode, ignoreSpare]
+  | ipv4v6 v4 v6 =>
+    obtain ⟨h4, h6⟩ := h
+    simp [encode, decodeIgnoring, definedType, decode, h4, h6, List.take_left', List.drop_left',
+      ignoreSpare]
+  | fqdn n => simp_all [WellFormed, encode, decodeIgnoring, definedType, decode, ignoreSpare]
+
 /-- 192.0.2.1 as IPv4. -/
 example : encode (ipv4 [192, 0, 2, 1]) = [1, 192, 0, 2, 1] := rfl
 example : decode [1, 192, 0, 2] = none := by decide
 example : (decode [9, 1, 2]).bind ignoreSpare = none := by decide
+example : decodeIgnoring [9] = some none := by decide
+example : decodeIgnoring [1, 192, 0, 2] = none := by decide
 
 end ServerAddress
 
@@ -477,16 +514,45 @@ def ofBits (n : Nat) : AAResult :=
   | 2 => unsuccessfulOrRevoked
   | _ => reserved
 
+/-- Exchanges the two bits of a two-bit value. The tables of 9.11.2.14 list the columns
+in ascending bit order (first the lower-numbered bit), so the pattern "0 1" of a row has
+the lower bit of the field at 0 and the higher bit at 1. -/
+def swap2 (n : Nat) : Nat := (n % 2) * 2 + (n / 2) % 2
+
+theorem swap2_swap2 (n : Nat) (h : n < 4) : swap2 (swap2 n) = n := by
+  match n, h with
+  | 0, _ => rfl
+  | 1, _ => rfl
+  | 2, _ => rfl
+  | 3, _ => rfl
+
+/-- The two bits of the field, lower bit of the field first as in the table. -/
+def toField (r : AAResult) : Nat := swap2 r.toBits
+
+def ofField (n : Nat) : AAResult := ofBits (swap2 (n % 4))
+
 theorem ofBits_toBits (r : AAResult) : ofBits r.toBits = r := by cases r <;> rfl
 
 theorem toBits_lt (r : AAResult) : r.toBits < 4 := by cases r <;> decide
 
+theorem ofField_toField (r : AAResult) : ofField r.toField = r := by cases r <;> decide
+
+theorem toField_lt (r : AAResult) : r.toField < 4 := by cases r <;> decide
+
 end AAResult
 
-/-- Value part, octet 3: SLAR in bits 2 and 1 (service level authentication and
-authorization result), C2AR in bits 4 and 3 (C2 authorization result), bits 8 to 5
-spare. The bit pair is read as a binary number (bit 2 more significant); the table
-header lists the bits as "1 2" (see the ambiguity notes). -/
+/-- Value part, octet 3: SLAR in bits 1 and 2 (service level authentication and
+authorization result), C2AR in bits 3 and 4 (C2 authorization result), bits 8 to 5
+spare.
+
+Bit order. Table 9.11.2.14.1 heads the SLAR columns "1 2" and the C2AR columns "3 4"
+(ascending, unlike the descending "8 7 ... 1" headers of the other tables of the
+clause), and the figure only shows C2AR left of SLAR. Read literally, the first value
+column is the lower-numbered bit: "0 1" (successful) is bit 1 = 0, bit 2 = 1, i.e. the
+field value 2 (octet 0x02 for SLAR, 0x08 for C2AR) and "1 0" (not successful or revoked)
+is bit 1 = 1, bit 2 = 0, i.e. 1 (octet 0x01 for SLAR, 0x04 for C2AR). This is the
+reading implemented (`AAResult.toField`); the conventional descending reading would
+exchange the two non-trivial values (see the ambiguity notes). -/
 structure ServiceLevelAAResponse where
   slar : AAResult
   c2ar : AAResult
@@ -494,7 +560,7 @@ structure ServiceLevelAAResponse where
 
 namespace ServiceLevelAAResponse
 
-def octet (r : ServiceLevelAAResponse) : UInt8 := Bytes.octet (r.slar.toBits + 4 * r.c2ar.toBits)
+def octet (r : ServiceLevelAAResponse) : UInt8 := Bytes.octet (r.slar.toField + 4 * r.c2ar.toField)
 
 /-- "Bits 5 to 8 of octet 3 are spare and shall be coded as zero." -/
 @[req "REQ-24501-9.11.2.14-001"]
@@ -502,7 +568,7 @@ def encode (r : ServiceLevelAAResponse) : Bytes := [r.octet]
 
 /-- Spare bits are ignored on receipt; the value part has exactly one octet. -/
 def decode : Bytes → Option ServiceLevelAAResponse
-  | [b] => some ⟨AAResult.ofBits (field b 1 2), AAResult.ofBits (field b 3 2)⟩
+  | [b] => some ⟨AAResult.ofField (field b 1 2), AAResult.ofField (field b 3 2)⟩
   | _ => none
 
 theorem decode_encode (r : ServiceLevelAAResponse) : decode r.encode = some r := by
@@ -513,10 +579,12 @@ theorem encode_spare_zero (r : ServiceLevelAAResponse) : field r.octet 5 4 = 0 :
   obtain ⟨a, b⟩ := r
   cases a <;> cases b <;> decide
 
-/-- Successful service level authorization, no C2 information: octet value 1. -/
-example : encode ⟨.successful, .noInformation⟩ = [0x01] := by decide
-/-- Revoked service level authorization and successful C2 authorization: 0b0000_0110. -/
-example : encode ⟨.unsuccessfulOrRevoked, .successful⟩ = [0x06] := by decide
+/-- Successful service level authorization (bits 1, 2 = "0 1"), no C2 information:
+octet value 0x02. -/
+example : encode ⟨.successful, .noInformation⟩ = [0x02] := by decide
+/-- Revoked service level authorization (bits 1, 2 = "1 0") and successful C2
+authorization (bits 3, 4 = "0 1"): 0b0000_1001. -/
+example : encode ⟨.unsuccessfulOrRevoked, .successful⟩ = [0x09] := by decide
 
 end ServiceLevelAAResponse
 
@@ -559,6 +627,19 @@ spare value." -/
 def ignoreSpare : PayloadType → Option PayloadType
   | spare _ => none
   | t => some t
+
+/-- Receiver decoding of the value part: `some none` for a spare payload type value, which
+is ignored (REQ-24501-9.11.2.15-001); `none` for a malformed value part. -/
+@[req "REQ-24501-9.11.2.15-001"]
+def decodeIgnoring (b : Bytes) : Option (Option PayloadType) :=
+  (decode b).map ignoreSpare
+
+theorem decodeIgnoring_encode (t : PayloadType) (h : t.WellFormed) :
+    decodeIgnoring t.encode = some (ignoreSpare t) := by
+  simp [decodeIgnoring, decode_encode t h]
+
+example : decodeIgnoring [0x7F] = some none := by decide
+example : decodeIgnoring [2] = some (some c2Authorization) := by decide
 
 example : encode c2Authorization = [2] := rfl
 example : (decode [0x7F]).bind ignoreSpare = none := by decide
