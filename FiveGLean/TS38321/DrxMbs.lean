@@ -24,8 +24,10 @@ the unicast `drx-RetransmissionTimerDL` of the process and starts the unicast
 `drx-HARQ-RTT-TimerDL` when the clause says so, so its timer type contains
 those unicast timers; a host maps them onto the timers of `DrxMachine`.
 
-Modelling choices: `onDurationScheduled` carries `drx-SlotOffsetPTM` (the timer
-starts after it), as the unicast machine does with `drx-SlotOffset`. The
+Modelling choices: at the beginning of a cycle the timer `slotOffsetPtm` (of the
+value `drx-SlotOffsetPTM`, when it is not zero) runs first and its expiry starts
+`drx-onDurationTimerPTM`, so the on-duration timer, and with it the Active Time, really
+starts after the offset; `onDurationScheduled` announces the cycle start and the offset. The
 conditions on the transmission (HARQ feedback enabled, first HARQ-ACK mode, NTN,
 RRC_INACTIVE) are inputs (`McTxCtx`).
 -/
@@ -48,6 +50,8 @@ inductive MbsMode where
 /-- Timers of an MBS DRX context, plus the unicast timers it acts on. -/
 inductive MbsTimer where
   | onDurationPtm
+  /-- The wait of `drx-SlotOffsetPTM` before `drx-onDurationTimerPTM` starts. -/
+  | slotOffsetPtm
   | inactivityPtm
   | rttPtm (h : DrxHarqId)
   | rttPtmNtn (h : DrxHarqId)
@@ -62,7 +66,7 @@ inductive MbsTimer where
 instance : Inhabited MbsTimer := ⟨.onDurationPtm⟩
 
 instance : Enum MbsTimer where
-  all := [.onDurationPtm, .inactivityPtm] ++ (List.finRange 16).map .rttPtm
+  all := [.onDurationPtm, .slotOffsetPtm, .inactivityPtm] ++ (List.finRange 16).map .rttPtm
     ++ (List.finRange 16).map .rttPtmNtn ++ (List.finRange 16).map .retxPtm
     ++ (List.finRange 16).map .rttUni ++ (List.finRange 16).map .rttUniNtn
     ++ (List.finRange 16).map .retxUni
@@ -232,7 +236,9 @@ def mbsHandle (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     TEvent MbsInput MbsTimer → MbsState × List (TimerCmd MbsTimer) × List MbsOutput
   | .input (.subframe sfn sub) =>
     if longStart c.longCycle c.startOffset sfn sub && c.mode != .multicastUnicastDrx then
-      (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled c.slotOffset])
+      if c.slotOffset = 0 then
+        (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0])
+      else (s, [.start .slotOffsetPtm c.slotOffset], [.onDurationScheduled c.slotOffset])
     else (s, [], [])
   | .input .occasion =>
     if c.mode == .multicastUnicastDrx || mbsActiveTime c ctx.timers then (s, [], [.monitorPdcch])
@@ -250,7 +256,9 @@ def mbsHandle (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
   | .input (.dlResult h ok) =>
     ({ notDecoded := if ok then s.notDecoded.filter (· ≠ h)
                      else if h ∈ s.notDecoded then s.notDecoded else h :: s.notDecoded }, [], [])
-  | .input .drxCommand => (s, [.stop .onDurationPtm, .stop .inactivityPtm], [])
+  | .input .drxCommand =>
+    (s, [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm], [])
+  | .expiry .slotOffsetPtm => (s, [.start .onDurationPtm c.onDurationTicks], [])
   | .expiry (.rttPtm h) =>
     (s, if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else [], [])
   | .expiry (.rttPtmNtn h) =>
@@ -271,23 +279,40 @@ def MbsDrxMachine (c : MbsDrxConfig) : TimedMachine MbsState MbsInput MbsOutput 
 
 /-! ### Properties -/
 
-/-- A DRX Command MAC CE stops `drx-onDurationTimerPTM` and
-`drx-InactivityTimerPTM`. -/
+/-- A DRX Command MAC CE stops `drx-onDurationTimerPTM` (also while it waits for
+its slot offset) and `drx-InactivityTimerPTM`. -/
 @[req "REQ-38321-5.7-040" "REQ-38321-5.7-041"]
 theorem mbs_drxCommand_stops (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
-    (mbsHandle c ctx s (.input .drxCommand)).2.1 = [.stop .onDurationPtm, .stop .inactivityPtm] :=
+    (mbsHandle c ctx s (.input .drxCommand)).2.1
+      = [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm] :=
   rfl
 
 /-- The cycle start condition of the PTM DRX is the Long cycle formula with
-`drx-LongCycle-PTM` and `drx-StartOffset-PTM`; the on-duration timer starts after
-the slot offset. -/
+`drx-LongCycle-PTM` and `drx-StartOffset-PTM`; with a non-zero
+`drx-SlotOffsetPTM` the cycle start only starts the offset wait, not the
+on-duration timer. -/
 @[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
-theorem mbs_onDuration_at_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+theorem mbs_cycle_start_waits_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
-    (h : longStart c.longCycle c.startOffset sfn sub = true) :
+    (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset ≠ 0) :
     mbsHandle c ctx s (.input (.subframe sfn sub)) =
-      (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled c.slotOffset]) := by
-  simp [mbsHandle, h, hm]
+      (s, [.start .slotOffsetPtm c.slotOffset], [.onDurationScheduled c.slotOffset]) := by
+  simp [mbsHandle, h, hm, ho]
+
+/-- Without an offset the on-duration timer starts at the cycle start. -/
+@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
+theorem mbs_cycle_start_no_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
+    (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
+    (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset = 0) :
+    mbsHandle c ctx s (.input (.subframe sfn sub)) =
+      (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0]) := by
+  simp [mbsHandle, h, hm, ho]
+
+/-- After `drx-SlotOffsetPTM`, `drx-onDurationTimerPTM` starts. -/
+@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
+theorem mbs_onDuration_after_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
+    (mbsHandle c ctx s (.expiry .slotOffsetPtm)).2.1 = [.start .onDurationPtm c.onDurationTicks] :=
+  rfl
 
 /-- A new multicast transmission signalled while the context is in Active Time
 starts or restarts `drx-InactivityTimerPTM`. -/

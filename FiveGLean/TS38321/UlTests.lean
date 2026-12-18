@@ -10,6 +10,7 @@ import FiveGLean.TS38321.Drx
 import FiveGLean.TS38321.Cg
 import FiveGLean.TS38321.UlHarq
 import FiveGLean.TS38321.UlOverlap
+import FiveGLean.TS38321.DrxMbs
 
 /-!
 # TS 38.321 UL-SCH procedures: executable examples
@@ -502,5 +503,20 @@ def phrMm := (PhrMachine phrM).toMachine .canonical
 -- F24: a MAC reset only forgets that a first UL resource was seen; a triggered PHR stays.
 #guard ((phr.run phr.init [.input (.event .configured), .input (.ulResources false false false),
   .input .macReset]).1.st == { triggered := true, seenFirstResource := false })
+
+-- MBS DRX: the on-duration timer starts after drx-SlotOffsetPTM, not at the cycle start.
+def mbsC : MbsDrxConfig :=
+  { mode := .multicastConfigured, onDurationTicks := 4, slotOffset := 3, longCycle := 20, startOffset := 0 }
+def mbsM := (MbsDrxMachine mbsC).toMachine .canonical
+#guard ((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .slotOffsetPtm)
+#guard !((mbsM.run mbsM.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick]).1.timers)
+#guard (mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .tick, .tick]).1.timers)
+#guard ((mbsM.run mbsM.init (.input (.subframe 0 0) :: List.replicate 3 .tick)).1.timers.remaining .onDurationPtm == some 4)
+-- A DRX Command during the wait cancels the start.
+#guard !(mbsActiveTime mbsC (mbsM.run mbsM.init [.input (.subframe 0 0), .tick, .input .drxCommand, .tick, .tick, .tick]).1.timers)
+-- No offset: immediate.
+def mbsM0 := (MbsDrxMachine { mbsC with slotOffset := 0 }).toMachine .canonical
+#guard ((mbsM0.run mbsM0.init [.input (.subframe 0 0)]).1.timers.isRunning .onDurationPtm)
 
 end FiveGLean.TS38321.Tests
