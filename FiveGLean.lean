@@ -103,6 +103,12 @@ import FiveGLean.TS38413.Procedure
 import FiveGLean.TS38413.Criticality
 import FiveGLean.TS38413.ApId
 import FiveGLean.TS38413.CriticalityTests
+import FiveGLean.TS38413.Message
+import FiveGLean.TS38413.PduSession
+import FiveGLean.TS38413.UeContext
+import FiveGLean.TS38413.Mobility
+import FiveGLean.TS38413.Iface
+import FiveGLean.TS38413.Misc
 
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
