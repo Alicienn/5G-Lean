@@ -205,6 +205,13 @@ def idIes (c : Criticality) (amf ran : Nat) : List NgIE :=
 
 /-! ### Messages sent by the NG-RAN node, source side -/
 
+/-- RRC INACTIVE TRANSITION REPORT (clause 9.2.5.1): the RRC state (`inactive` is the
+enumeration index 0, `connected` 1) and the user location information. -/
+def mkRrcInactiveTransitionReport (amf ran : Nat) (inactive : Bool) (uli : Val) : NgMsg :=
+  mkMsg .rrcInactiveTransitionReport .initiating
+    (idIes .reject amf ran ++ [ie idRRCState .ignore (.enum (if inactive then 0 else 1)),
+      ie idUserLocationInformation .ignore uli])
+
 /-- HANDOVER REQUIRED (clause 9.2.3.1). -/
 def mkHandoverRequired (amf ran handoverType : Nat) (cause : Cause) (targetId : Val)
     (directFwd : Option Nat) (sessions : List (Nat × List UInt8)) (container : List UInt8) :

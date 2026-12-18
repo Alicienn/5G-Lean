@@ -202,6 +202,14 @@ procedure only relays). -/
 def pduItem (id : Nat) (transfer : List UInt8) : Val :=
   .seq [some (.int id), some (.octets transfer), none] []
 
+/-- A PDU session item with a cause (failed to resume items). -/
+def pduCauseItem (id : Nat) (c : Cause) : Val :=
+  .seq [some (.int id), some c.toVal, none] []
+
+/-- A list of PDU session items with a cause. -/
+def pduCauseList (l : List (Nat × Cause)) : Val :=
+  .seqOf (l.map fun p => pduCauseItem p.1 p.2)
+
 /-- A list of PDU session items. -/
 def pduList (l : List (Nat × List UInt8)) : Val :=
   .seqOf (l.map fun p => pduItem p.1 p.2)
@@ -264,9 +272,18 @@ inductive FiveGAction where
   | deactivate
   deriving DecidableEq, Repr, BEq, Inhabited
 
-def FiveGAction.toVal : FiveGAction → Val
-  | .activate => .choice 0 .null
-  | .deactivate => .choice 1 .null
+/-- The choice value; `payload` is the `NR Paging Long eDRX Information for RRC
+INACTIVE` of "HLCom Activate" or the `UE Reachability Indication` of "HLCom
+Deactivate". -/
+def FiveGAction.toVal (payload : Val := .null) : FiveGAction → Val
+  | .activate => .choice 0 payload
+  | .deactivate => .choice 1 payload
+
+/-- The payload of the choice: for "HLCom Activate", the NR Paging Long eDRX
+Information for RRC INACTIVE. -/
+def _root_.FiveGLean.ASN1.Val.activatePayload? : Val → Option Val
+  | .choice 0 v => some v
+  | _ => none
 
 def _root_.FiveGLean.ASN1.Val.toFiveGAction? : Val → Option FiveGAction
   | .choice 0 _ => some .activate
@@ -410,9 +427,10 @@ def resumeFailure (amf ran : Nat) (c : Cause) : NgMsg :=
   mkMsg .ueContextResume .unsuccessful (some amf) (some ran) [ie idCause .ignore c.toVal]
 
 /-- MT COMMUNICATION HANDLING REQUEST (clause 9.2.2.23). -/
-def mtRequest (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8)) : NgMsg :=
+def mtRequest (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8))
+    (payload : Val := .null) : NgMsg :=
   mkMsg .mtCommunicationHandling .initiating (some amf) (some ran)
-    [ie idFiveGCAction .reject act.toVal, ie idPDUSessionListMTCommHReq .reject (pduList pdus)]
+    [ie idFiveGCAction .reject (act.toVal payload), ie idPDUSessionListMTCommHReq .reject (pduList pdus)]
 
 /-- MT COMMUNICATION HANDLING RESPONSE (clause 9.2.2.24). -/
 def mtResponse (amf ran : Nat) : NgMsg :=
@@ -468,8 +486,8 @@ def ranPagingRequest (amf ran : Nat) (extra : List NgIE) : NgMsg :=
 @[simp] theorem mtResponse_kind (amf ran : Nat) : (mtResponse amf ran).kind = .successful := rfl
 @[simp] theorem mtFailure_ep (amf ran : Nat) (c : Cause) : (mtFailure amf ran c).ep = .mtCommunicationHandling := rfl
 @[simp] theorem mtFailure_kind (amf ran : Nat) (c : Cause) : (mtFailure amf ran c).kind = .unsuccessful := rfl
-@[simp] theorem mtRequest_ep (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8)) : (mtRequest amf ran act pdus).ep = .mtCommunicationHandling := rfl
-@[simp] theorem mtRequest_kind (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8)) : (mtRequest amf ran act pdus).kind = .initiating := rfl
+@[simp] theorem mtRequest_ep (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8)) (payload : Val) : (mtRequest amf ran act pdus payload).ep = .mtCommunicationHandling := rfl
+@[simp] theorem mtRequest_kind (amf ran : Nat) (act : FiveGAction) (pdus : List (Nat × List UInt8)) (payload : Val) : (mtRequest amf ran act pdus payload).kind = .initiating := rfl
 @[simp] theorem ranPagingRequest_ep (amf ran : Nat) (extra : List NgIE) : (ranPagingRequest amf ran extra).ep = .ranPagingRequest := rfl
 @[simp] theorem ranPagingRequest_kind (amf ran : Nat) (extra : List NgIE) : (ranPagingRequest amf ran extra).kind = .initiating := rfl
 @[simp] theorem icsResponse_ep (amf ran : Nat) (setup failed : List (Nat × List UInt8)) : (icsResponse amf ran setup failed).ep = .initialContextSetup := rfl

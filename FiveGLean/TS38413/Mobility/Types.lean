@@ -70,6 +70,15 @@ structure Cfg where
   cause : FailReason → Cause
   /-- The error handling of clause 10 of the node (for the logical error of clause 8.4.1.4). -/
   receiver : Receiver
+  /-- The UE is an IAB-MT (mobile or not). -/
+  ueIsIabMt : Bool := false
+  /-- The UE is a mobile IAB-MT. -/
+  ueIsMobileIabMt : Bool := false
+  /-- One of the QoS flows of the request includes the particular ARP value that lifts the
+  roaming and access restrictions (TS 23.501). -/
+  arpExempt : NgMsg → Bool := fun _ => false
+  /-- The `Allowed PNI-NPN List` IE is present in the Mobility Restriction List. -/
+  allowedPniNpn : NgMsg → Bool := fun _ => false
 
 /-! ## Timers of the source NG-RAN node -/
 
@@ -124,6 +133,10 @@ structure AllocResult where
   fullConfig : Bool := false
   /-- The transfer IE sent for a requested session without a result. -/
   defaultFailure : List UInt8 := []
+  /-- The direct forwarding path between the target and the source node is available. -/
+  directPathAvailable : Bool := false
+  /-- The target cell is a CAG cell. -/
+  targetCellCag : Bool := false
   outcome : AllocOutcome
 
 /-- How the source node reacts to an AMF initiated PDU session management procedure that
@@ -182,6 +195,8 @@ inductive GnbEnv where
   /-- Path switch: QoS related parameters of the acknowledge cannot be applied for these
   sessions. -/
   | qosParamsNotApplicable (ids : List Nat)
+  /-- The RRC state of the UE changed (`true`: RRC_INACTIVE), with the user location. -/
+  | rrcStateChange (inactive : Bool) (uli : Val)
   deriving Inhabited
 
 /-- Why a received message or IE is ignored. -/
@@ -200,6 +215,8 @@ inductive IgnoreReason where
   | noPduSessionList
   /-- A procedure is already ongoing for this UE. -/
   | procedureOngoing
+  /-- The environment gave a transfer IE that lacks content the specification requires. -/
+  | invalidTransfer
   deriving DecidableEq, Repr, Inhabited, BEq
 
 /-- Outputs of an NG-RAN node to its environment. -/
@@ -238,6 +255,13 @@ inductive GnbOut where
   | pathSwitchFailed (released : List Nat)
   /-- Send a PDU SESSION RESOURCE NOTIFY message for these sessions. -/
   | pduSessionNotify (ids : List Nat)
+  /-- Target: the roaming and access restrictions that apply to the UE (clause 8.4.2.2):
+  `restricted` when restrictions apply, `cagAllowed` when roaming or access to CAG cells is
+  allowed. -/
+  | accessRestrictions (restricted cagAllowed : Bool)
+  /-- Source: the timer `TNGRELOCoverall` expired; the NG-RAN node requests the AMF to release
+  the UE context with this cause (UE CONTEXT RELEASE REQUEST of clause 8.3.2). -/
+  | requestUeContextRelease (cause : Cause)
   /-- A message or IE is ignored. -/
   | ignored (why : IgnoreReason)
   /-- Error handling of clause 10 (logical error of clause 8.4.1.4). -/
@@ -409,6 +433,9 @@ def _root_.FiveGLean.TS38413.NgMsg.handoverType? (m : NgMsg) : Option Nat := (m.
 
 /-- `Handover Type` `intra5gs`. -/
 def hoIntra5gs : Nat := 0
+
+/-- `Handover Type` `eps-to-5gs`: inter-system handover from E-UTRAN. -/
+def hoEpsTo5gs : Nat := 2
 
 /-- The PDU session IDs are not all different. -/
 def hasDuplicates : List Nat → Bool
