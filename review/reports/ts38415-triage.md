@@ -2,5 +2,11 @@
 
 No high finding. One medium finding:
 
-- F1 (REQ-38415-6.5.3.11-001): the PSN numbering rule is stated as a function over a sequence of PDUs with theorems (first is 0, monotonic increment); the sender state machine that assigns it is left to the user plane composition. Open point.
-Low findings are listed in the JSON report and need no change.
+- F1 (REQ-38415-6.5.3.11-001): FIXED. `SetSender` / `setSender` (`FiveGLean/TS38415/Set.lean`) is a sender state machine that assigns the PSN: `sender_first_psn0` (first PDU of a set has PSN 0), `sender_after_epdu` (the next set restarts at 0), `sender_increment` (+1 within a set), `sender_psn_lt` (fits the field), `sender_set_numbering` (a set of n PDUs is numbered `psnSequence n`).
+
+Low findings:
+
+- F2 (PSI ordering): kept as a predicate; the text defines a value semantics ("Lower values shall indicate a higher importance with the exception that value 0 means that the sender cannot define the importance."), with no receiver behaviour to model.
+- F3 (congestion `should`): kept; the text says "should include", so the sender may omit it and `ulSender` does not force it.
+- F4: DISPUTED. The optional fields are defined as sent only on request: "the UL PDU SESSION INFORMATION frame may include an UL Available Bitrate field and/or a DL Available Bitrate field" under "If the Monitoring Request on Available Bitrate is requested"; the sender restricts them to the requested case.
+- F5: kept; `DlPath.allowed` is a descriptive predicate not used by the machines.
