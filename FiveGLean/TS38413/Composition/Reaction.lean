@@ -128,7 +128,7 @@ def amfReact (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : AmfRx → AmfState × 
   | .resetAck => Amf.onResetAck st
   | .errorIndication => Amf.onErrorIndication st m
   | .removalRequest => Amf.onRemovalRequest cfg st m
-  | .uplinkSon => Amf.onUplinkSon st m
+  | .uplinkSon => Amf.onUplinkSon cfg st m
   | .unsupported => (st, [.inr (.localError m.ep)])
 
 theorem amf_onMsg_eq (cfg : AmfCfg) (st : AmfState) (m : NgMsg) :
@@ -183,7 +183,9 @@ theorem ie_reaction_total (specs : List IESpec) (m : NgMsg) :
   refine ⟨by simp [NgMsg.toRx], ?_⟩
   intro ie _
   refine ⟨?_, reaction_accepted_iff specs ie⟩
-  unfold reactionOf
+  show RanAp.Crit.reactionOf specs ie = .accepted ∨ RanAp.Crit.reactionOf specs ie = .rejected ∨
+    RanAp.Crit.reactionOf specs ie = .notified ∨ RanAp.Crit.reactionOf specs ie = .ignored
+  unfold RanAp.Crit.reactionOf
   split
   · exact Or.inl rfl
   · cases ie.crit <;> simp
@@ -199,12 +201,12 @@ theorem delivered_verdict_cases (r : Receiver) (pol : Policy) (m : NgMsg) :
       r.receive pol (.msg m.toRx) =
         applyPrecedence r (ep == .errorIndication) (iesVerdict r pol ep m.toRx) := by
   cases h : r.epOf m.toRx.procCode with
-  | none => exact Or.inl ⟨rfl, by simp only [Receiver.receive, h]⟩
-  | some ep => exact Or.inr ⟨ep, rfl, by simp only [Receiver.receive, h]⟩
+  | none => exact Or.inl ⟨rfl, by simp only [Receiver.receive, RanAp.Crit.Receiver.receive, h]⟩
+  | some ep => exact Or.inr ⟨ep, rfl, by simp only [Receiver.receive, RanAp.Crit.Receiver.receive, h]; rfl⟩
 
 theorem applyPrecedence_not_executed (r : Receiver) (isEI : Bool) (v : Verdict)
     (h : v.execute = false) : (applyPrecedence r isEI v).execute = false := by
-  unfold applyPrecedence
+  unfold applyPrecedence RanAp.Crit.applyPrecedence
   split
   · exact h
   · split
@@ -219,7 +221,7 @@ theorem delivered_reject_not_executed (r : Receiver) (pol : Policy) (m : NgMsg) 
     (hep : r.epOf m.toRx.procCode = some ep) (hk : m.kind = .initiating)
     (hr : hasReject (diagsOf (r.spec ep m.kind) m.toRx.ies) = true) :
     (r.receive pol (.msg m.toRx)).execute = false := by
-  simp only [Receiver.receive, hep]
+  simp only [Receiver.receive, RanAp.Crit.Receiver.receive, hep]
   exact applyPrecedence_not_executed r _ _
     (iesVerdict_reject_not_executed r pol ep m.toRx hk hr)
 

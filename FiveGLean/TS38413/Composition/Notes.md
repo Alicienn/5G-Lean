@@ -71,3 +71,22 @@ only) and the converse direction (AMF connection implies NG-RAN connection or me
   the `iesVerdict` rule, after `applyPrecedence`), `delivered_reject_not_executed` (from
   `iesVerdict_reject_not_executed`), and `net_delivered_verdicts` (these facts for every message in
   the delivered logs of every reachable state).
+
+## Adaptation to the extended Iface group
+
+The proofs were repaired for the current `Iface` group (endpoint-based TNL associations, backup
+names, SNPN support, `decodeOpen`, `Gnb.onInitialUe` and `Amf.onUplinkSon` taking the configuration,
+the overload admission decision with the `rrcRejected` output, `SonTarget` in `forwardSon`). No
+theorem statement changed. The only changes are in the proofs:
+
+* `g_initialUe` takes the configuration and also covers the new branch in which the request is
+  rejected by the admission decision (the node only emits a local `rrcRejected` output and its
+  state is unchanged, so the step is "boring").
+* `ab_upson` and the `uplinkSon` reaction of `Reaction.lean` take the AMF configuration.
+* `b_amfcfg` (the AMF CONFIGURATION UPDATE handler grew considerably) needs a larger heartbeat
+  budget (`set_option maxHeartbeats 4000000`); the proof itself is unchanged.
+* `Reaction.lean`: `Receiver.receive` and `applyPrecedence` of `TS38413/Criticality.lean` are now
+  wrappers of `RanAp.Crit`, so the proofs unfold the underlying definitions.
+
+No theorem became false. `#print axioms` of the main theorems: `propext`, `Classical.choice`,
+`Quot.sound` at most; no `sorry`.

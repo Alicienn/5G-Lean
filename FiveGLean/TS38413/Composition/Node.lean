@@ -103,6 +103,7 @@ theorem b_mpaging (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : GBoring st (Gnb.o
 theorem b_uplink (st : GnbState) (ran : Nat) (p u : FiveGLean.ASN1.Val) : GBoring st (Gnb.onUplinkNas st ran p u) := by
   unfold Gnb.onUplinkNas; hand
 
+set_option maxHeartbeats 4000000 in
 theorem b_amfcfg (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : GBoring st (Gnb.onAmfCfgUpdate cfg st m) := by
   unfold Gnb.onAmfCfgUpdate; hand
 
@@ -186,16 +187,21 @@ theorem GAll_of_boring {st : GnbState} {x : NgMsg ⊕ GnbEnv} {r : GR} (h : GBor
     GAll st x r :=
   ⟨fun hp => Or.inl (h.1 hp), h.2.1, Or.inl ⟨h.2.2.1, h.2.2.2⟩⟩
 
-theorem g_initialUe (st : GnbState) (p : InitialUeParams) :
-    GAll st (.inr (.initialUe p)) (Gnb.onInitialUe st p) := by
+theorem g_initialUe (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams) :
+    GAll st (.inr (.initialUe p)) (Gnb.onInitialUe cfg st p) := by
   unfold Gnb.onInitialUe
   by_cases h : st.phase != .up
   · simp only [h]
     exact GAll_of_boring (by simp_all [GBoring, peerMsgs, Gnb.eff])
   · simp only [h]
     have hp : st.phase = .up := by simpa using h
-    refine ⟨fun _ => Or.inl hp, ?_, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
-    intro m _ _; exact hp
+    rw [if_neg (by simp)]
+    cases hA : Gnb.admission cfg st p.rrcCause (p.guami.bind guamiOf)
+        ((p.requestedNssai.bind nssaiListOf).getD []) <;> simp only [hA, ↓reduceIte] <;>
+      (try split) <;>
+      first
+      | exact ⟨fun _ => Or.inl hp, fun _ _ _ => hp, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
+      | exact GAll_of_boring (by simp_all [GBoring, peerMsgs, Gnb.eff])
 
 theorem g_dlNas (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (hep : m.ep = .downlinkNASTransport) :
     GAll st (.inl m) (Gnb.onDlNas cfg st m) := by
@@ -263,7 +269,7 @@ theorem g_step (cfg : GnbCfg) (st : GnbState) (x : NgMsg ⊕ GnbEnv) :
   · show GAll st (.inr e) (Gnb.onEnv cfg st e)
     cases e
     all_goals first
-      | exact g_initialUe _ _
+      | exact g_initialUe _ _ _
       | (simp only [Gnb.onEnv]; first
           | (refine GAll_of_boring ?_; apply b_paging) | (refine GAll_of_boring ?_; apply b_mpaging) | (refine GAll_of_boring ?_; apply b_uplink) | (refine GAll_of_boring ?_; apply b_amfcfg) | (refine GAll_of_boring ?_; apply b_reset) | (refine GAll_of_boring ?_; apply b_startreset) | (refine GAll_of_boring ?_; apply b_ranstart) | (refine GAll_of_boring ?_; apply b_rancfgack) | (refine GAll_of_boring ?_; apply b_rancfgfail) | (refine GAll_of_boring ?_; apply b_startsetup) | (refine GAll_of_boring ?_; apply b_setupfail) | (refine GAll_of_boring ?_; apply b_nasnd) | (refine GAll_of_boring ?_; apply b_ucap) | (refine GAll_of_boring ?_; apply b_reroute) | (refine GAll_of_boring ?_; apply b_resetack) | (refine GAll_of_boring ?_; apply b_ei) | (refine GAll_of_boring ?_; apply b_status) | (refine GAll_of_boring ?_; apply b_ovstart) | (refine GAll_of_boring ?_; apply b_ovstop) | (refine GAll_of_boring ?_; apply b_startrem) | (refine GAll_of_boring ?_; apply b_remresp) | (refine GAll_of_boring ?_; apply b_remfail) | (refine GAll_of_boring ?_; apply b_upson) | (refine GAll_of_boring ?_; apply b_dnson) | (refine GAll_of_boring ?_; apply b_report) | (refine GAll_of_boring ?_; apply b_tick) | (refine GAll_of_boring ?_; apply b_incompat))
       | (refine GAll_of_boring ?_; simp [Gnb.onEnv, GBoring, peerMsgs])
@@ -361,9 +367,9 @@ theorem ab_ovstop (st : AmfState) (gs : Option (List Guami)) : ABoring st (Amf.o
 theorem ab_removal (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : ABoring st (Amf.onRemovalRequest cfg st m) := by
   unfold Amf.onRemovalRequest; ahand
 
-theorem ab_upson (st : AmfState) (m : NgMsg) : ABoring st (Amf.onUplinkSon st m) := by
+theorem ab_upson (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : ABoring st (Amf.onUplinkSon cfg st m) := by
   have hp : peerMsgs (Amf.sonPairs.filterMap fun (u, d) =>
-      (m.find? u).map fun v => Amf.eff (.forwardSon (Amf.sonTarget u v)
+      (m.find? u).map fun v => Amf.eff (.forwardSon (Amf.sonTarget cfg u v)
         (mkMsg .downlinkRANConfigurationTransfer .initiating [ie d .ignore v]))) = [] :=
     peerMsgs_filterMap _ _ (by
       intro a x h
