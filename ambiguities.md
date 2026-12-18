@@ -30,7 +30,1451 @@ Rules:
 
 ## Entries
 
-### AMB-0001: Provenance of SNOW 3G, ZUC and TUAK algorithm text
+### AMB-0001: bits 7 and 8 of the 5GS message type octet at the receiver
+
+- **TS / clause**: TS 24.007, clause 11.2.3.2.2
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: REQ-24007-11.2.3.2.2-002 applies to "a protocol entity expecting a standard L3 message, and not using the transmission functionality provided by the RR and/or access stratum layer". 5GMM and 5GSM messages are carried by the access stratum, yet the same clause says 5GMM and 5GSM do not use layer-3 sequence numbering and gives default values for bits 7 and 8.
+- **Interpretation chosen**: the condition is a parameter `usesLowerLayerTransport` of `checkDefaultBits` and `diagnoseMessageType`; the 5GS model (J4) is expected to pass `false`, so a 5GMM message type with bit 8 = 1 or bit 7 = 0 is "not defined for the PD".
+- **Alternatives**: never check bits 7 and 8 for 5GS.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.checkDefaultBits`, `FiveGLean.TS24007.diagnoseMessageType`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0002: TI extension octet with EXT bit 0
+
+- **TS / clause**: TS 24.007, clause 11.2.3.1.3 (figure 11.9)
+- **Version**: 19.5.0
+- **Kind**: omission
+- **Issue**: REQ-24007-11.2.3.1.3-006 says the TI extension "may in future evolution" be extended by setting EXT to 0, without defining the format.
+- **Interpretation chosen**: `TI.decode` returns a decode error for EXT = 0, since the following octets cannot be delimited.
+- **Alternatives**: skip octets until EXT = 1 and ignore them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.TI.decode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0003: which 5GS headers carry a security header type
+
+- **TS / clause**: TS 24.007, clause 11.2.3.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the security protected 5GS header has "an octet used as security header type (1/2 octet) plus a spare half octet", but the text does not say which EPD it carries, and octet 2 of a 5GSM message is the PDU session identity.
+- **Interpretation chosen**: only a header with the 5GMM EPD can be security protected; `Header5GS.decode` decides with a parameter `isSecured` on the security header type (values defined in TS 24.501).
+- **Alternatives**: allow the 5GSM EPD in a security protected header.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.Header5GS.decode`, `FiveGLean.TS24007.Header5GS.encode`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0004: flows reset after SRVCC handover
+
+- **TS / clause**: TS 24.007, clause 11.2.3.2.3.2.1
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: "After successful completion of SRVCC handover ..., the mobile station shall set the send state variable V(SD) to 0" does not say which flows. SRVCC establishes a new RR connection, and establishing an RR connection sets all V(SD) to 0.
+- **Interpretation chosen**: `Sequenced.msStep` resets every flow and uses modulo 4 for MM+CC+SS.
+- **Alternatives**: reset only the MM+CC+SS flow.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.Sequenced.msStep`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0005: reserved EPD values
+
+- **TS / clause**: TS 24.007, clause 11.2.3.1.1A (table 11.2.3.1.1A.1)
+- **Version**: 19.5.0
+- **Kind**: ambiguity
+- **Issue**: the table lists reserved values; the reception rules apply to "an EPD different from those specified in table 11.2.3.1.1A.1".
+- **Interpretation chosen**: a reserved value is not a specified EPD, so the unknown-EPD reactions apply (`EPD.ofOctet?` returns `none`).
+- **Alternatives**: treat reserved values as specified but unsupported (same MS reaction, different network reaction).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24007.EPD.ofOctet?`, `FiveGLean.TS24007.msProtocolOf`, `FiveGLean.TS24007.networkProtocolOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0006: TS 38.473 ASN.1 runs two constant assignments together
+
+- **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: the published ASN.1 contains the line
+  `id-EarlySyncInformationRelease ProtocolIE-ID ::= 925id-CSI-RSResourceSetToReleaseList ProtocolIE-ID ::= 926`:
+  the paragraph break between the two assignments is missing in the docx, so the module does not parse.
+- **Interpretation chosen**: two separate assignments (`... ::= 925` and `id-CSI-RSResourceSetToReleaseList ... ::= 926`),
+  applied as an exact-string erratum in `tools/asn1_export.py` (ERRATA table) that fails loudly once the spec is fixed.
+- **Alternatives**: none (the identifiers are both used elsewhere in the module).
+- **CR reference**: none
+- **Affected Lean declarations**: generated F1AP constants `id-EarlySyncInformationRelease`, `id-CSI-RSResourceSetToReleaseList`.
+- **Status**: accepted
+- **Decided by**: J2-b author, 2026-12-18.
+
+### AMB-0007: Scheme output for spare and unassigned protection scheme values
+
+- **TS / clause**: TS 23.003, clause 2.2B item 4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The clause says the Protection Scheme Identifier is in 0..15 and refers to Annex C.1 of TS 33.501, which is not in the corpus. Only null, profile A and profile B are described here.
+- **Interpretation chosen**: 0 is null, 1 is profile A, 2 is profile B, 3..15 are treated as proprietary / HPLMN-specified schemes with a free hexadecimal output.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Subscriber`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0008: SUCI with a spare SUPI type
+
+- **TS / clause**: TS 23.003, clause 2.2B item 1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Values 4 to 7 are spare, and nothing says which home network identifier or scheme output they carry.
+- **Interpretation chosen**: a spare type accepts either form of home network identifier and, for the null scheme, either a MSIN or a username output; no derivation of a SUPI is defined for it.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Subscriber`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0009: Minimum length of the MSIN and MNC length in an IMSI string
+
+- **TS / clause**: TS 23.003, clause 2.2, 2.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The IMSI is only bounded above (15 digits). The MNC length (2 or 3) cannot be recovered from the digit string.
+- **Interpretation chosen**: no lower bound on the MSIN; the IMSI parser takes the MNC length as a parameter (known from the MCC allocation).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Subscriber`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0010: NSI/GLI/GCI NAI syntax
+
+- **TS / clause**: TS 23.003, clause 2.2A, 2.2B
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The NAI format is defined in clauses 28.7.2, 28.15.2 and 28.16.2 (other workers) and in RFC 7542.
+- **Interpretation chosen**: here a NAI is `username@realm` with an `@`-free (possibly empty) username and a realm that is a domain name; the stricter per-type rules belong to those clauses.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Subscriber`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0011: MSISDN dummy value split
+
+- **TS / clause**: TS 23.003, clause 3.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The dummy MSISDN is "15 digits set to 0 (encoded as an international E.164 number)" with no country code / NDC split.
+- **Interpretation chosen**: represented as CC = 000, empty NDC, SN = 12 zeros; only the digit string matters.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Subscriber`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0012: Spare digit of the IMEI and the check digit
+
+- **TS / clause**: TS 23.003, clause 6.2.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The text says the check digit is "not part of the digits transmitted when the IMEI is checked" while the structure is 15 digits.
+- **Interpretation chosen**: the 15th digit is a Check Digit or a Spare Digit; the Luhn computation of annex B covers the 14 digits TAC || SNR.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Subscriber`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0013: M-TMSI top bits in the mapping from P-TMSI to GUTI
+
+- **TS / clause**: TS 23.003, clause 2.8.2.2.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Only bits 29..24 and 15..0 of the P-TMSI are mapped into the M-TMSI; bits 31..30 of the M-TMSI and (together with RAC) bits 23..16 are specified, but the two topmost bits are not.
+- **Interpretation chosen**: the two topmost bits of the M-TMSI are copied from the P-TMSI (always 11), consistent with clause 2.8.2.0 and 2.8.2.1.3, so that the two mappings are mutually inverse for M-TMSIs with 11 on top.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0014: GUTI to P-TMSI mapping is not injective on all M-TMSIs
+
+- **TS / clause**: TS 23.003, clause 2.8.2.1.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the M-TMSI bits 31..30 are dropped and the P-TMSI gets 11 on top; 2.8.2.0 says the UE sets them to 11 only if it may hand over to GERAN/UTRAN.
+- **Interpretation chosen**: the round trip is proved only for M-TMSIs with 11 on top (Mtmsi.HandoverCapable).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0015: MME Code choice in the reverse mapping
+
+- **TS / clause**: TS 23.003, clause 2.8.2.1.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the MME Code is set "either" to the NRI byte "or" to the RAC.
+- **Interpretation chosen**: a Boolean parameter selects the source; both give the same GUTI when the UE did the forward mapping (RAC = MMEC = NRI byte).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0016: Missing requirement text for clause 2.8.2.2.3
+
+- **TS / clause**: TS 23.003, clause 2.8.2.2.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the clause has normative text ("the new MME extracts only the RAI and P-TMSI...") but no requirement ID in build/reqtext.
+- **Interpretation chosen**: modelled by reverseMapGutiToUtran without a requirement link.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0017: TLLI codespace not covered by table 1
+
+- **TS / clause**: TS 23.003, clause 2.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: table 1 lists no row for bits 31..28 = 0010 and 0011 (001x).
+- **Interpretation chosen**: such values are classified as `unlisted`.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0018: Figures 6a, 7 (BSIC 9 bit, RSZI) not available
+
+- **TS / clause**: TS 23.003, clause 4.3.2, 4.4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: figure layouts are missing; the 9-bit BSIC fields besides NCC and BCC are unknown, and the RSZI filler ("trailing filler, if required") is not defined.
+- **Interpretation chosen**: Bsic9 = NCC (3) || BCC (3) || ext (3); RSZI keeps CC (1..3 digits), NDC (1..12 digits) and ZC (16 bits) without filler.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0019: HNB realm label count
+
+- **TS / clause**: TS 23.003, clause 4.10
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "REALM denotes the realm which may consist of 3 labels" is a "may".
+- **Interpretation chosen**: any domain name (RFC 1035) is accepted as realm.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0020: Uniqueness of AMF Set ID + AMF Pointer versus pointer sharing
+
+- **TS / clause**: TS 23.003, clause 2.10.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the combination must be unique within the region, yet the NOTE allows several AMFs to share one AMF Pointer value.
+- **Interpretation chosen**: uniqueness is per owner (an AMF or the group of AMFs sharing the pointer): entries with equal set, pointer and overlapping region must have the same owner.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Guti`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0021: NID examples with ten hexadecimal digits
+
+- **TS / clause**: TS 23.003, clause 28.7.9.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The SNPN examples use NID `345678ABCD` and `45678ABCDE` (10 hexadecimal digits), but clause 12.7 defines the NID as 11 hexadecimal digits (assignment mode digit + 40-bit value); the example in 28.7.6 (`000007ed9d5`) has 11 digits.
+- **Interpretation chosen**: The NID is the 11-digit `Nid` of Plmn.lean. The examples are formalized with a leading `0` mode digit (`0345678abcd`, `045678abcde`).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0022: Upper-case hexadecimal digits in examples
+
+- **TS / clause**: TS 23.003, clause 28.7.3, 28.7.4, 28.7.9.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Examples print hexadecimal digits in upper case (`0123456789ABCDEF`, `4445535400AB`, `345678ABCD`), while the 5G-GUTI example uses digits only.
+- **Interpretation chosen**: Printers emit lower case; parsers accept both cases (hexadecimal is case-insensitive in realms; the userid of a null-scheme SUCI is an opaque username, so the upper-case anonymous example is checked as a username string).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0023: Inconsistent NSWO label (`5gc-nswo` vs `5g-nswo`)
+
+- **TS / clause**: TS 23.003, clause 28.7.9.2, 28.7.12
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: PLMN forms and the examples use the label `5gc-nswo`, the SNPN decorated forms of 28.7.9.2 use `5g-nswo`, while 28.7.12 and the SNPN examples use `5gc-nswo.nid...`.
+- **Interpretation chosen**: The label is a parameter of the generic NAI types. Non-decorated 28.7.12 NAIs and the PLMN decorated NAI use `5gc-nswo.`; the SNPN decorated forms of 28.7.9.2 (including the AAA forms) use `5g-nswo.` as printed in the normative text.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0024: Typo "any_non_mull_string" and "homeMNC" used for homeMCC
+
+- **TS / clause**: TS 23.003, clause 28.7.6, 28.7.9.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The TNGF forms use `<any_non_mull_string>`; the HPLMN holder form of 28.7.9.1 writes `mcc<homeMNC>`.
+- **Interpretation chosen**: Both are read as the intended `any_non_null_string` and `homeMCC`.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0025: Proprietary scheme output label with a space
+
+- **TS / clause**: TS 23.003, clause 28.7.3 c)
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: `hnkey<id>. out<HPLMN defined scheme output>` contains a space after the dot.
+- **Interpretation chosen**: The label is `out`, without space, like the other labels.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0026: "64-bit random number ... 16 (decimal) ASCII coded hexadecimal digits"
+
+- **TS / clause**: TS 23.003, clause 28.7.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "decimal" and "hexadecimal" contradict each other.
+- **Interpretation chosen**: 16 hexadecimal digits (the example `0123456789ABCDEF`).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0027: Realm form of the decorated NAI for SUCI in the HPLMN holder case
+
+- **TS / clause**: TS 23.003, clause 28.7.9.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The decorated form for SNPN scenarios with an HPLMN credentials holder is a "should"; the "Homerealm" of the generic form is "the realm of the NAI format for SUCI" (`5gc.mnc..`), while the forms with labels replace the leading `5gc` by the use case label.
+- **Interpretation chosen**: A decorated NAI carries one common leading label for both realms (parameter `pre`); `DecoratedSuciNai.ofSuci` builds the `5gc.` case whose home realm equals the SUCI realm.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0028: RFC 7542 username syntax
+
+- **TS / clause**: TS 23.003, clause 28.15.4, 28.7.x
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Username syntax is only referenced (RFC 7542 clause 2.2: dot-atom with escapes and UTF-8).
+- **Interpretation chosen**: `Username` is a string of ASCII letters, digits, the `atext` specials and dots (no `@`, no escapes, no UTF-8). Dots are allowed anywhere. The GCI and GLI (base64 includes `+`, `/`, `=`) fit in this class.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0029: Protection scheme identifier ranges
+
+- **TS / clause**: TS 23.003, clause 28.7.3, 2.2B
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: 2.2B says the scheme id is 0..15 without allocating the values here.
+- **Interpretation chosen**: 0 null, 1 and 2 ECIES Profile A and B, 3 to 15 HPLMN proprietary (`SchemeOutput.SchemeIdOk`); Home Network Public Key Identifier 0 iff null scheme.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0030: 5G-GUTI AMF Pointer width
+
+- **TS / clause**: TS 23.003, clause 28.7.8
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The AMF Pointer is a 6-bit field but is printed with 2 hexadecimal digits; the AMF Set ID is 10 bits printed with 3 digits.
+- **Interpretation chosen**: Fields are `Fin (2^6)` and `Fin (2^10)`; the parser rejects values out of range.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0031: Clause 28.7.7.2 second form for PLMN holder
+
+- **TS / clause**: TS 23.003, clause 28.7.7.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The form is described for "SNPN scenarios" with `nai.5gc-nn.mnc<homeMNC>...` home realm and an SNPN visited realm.
+- **Interpretation chosen**: `DecoratedNai.IsPlmnHolderInSnpn` (home without NID, visited with NID).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Nai`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0032: Non-hexadecimal NID in the SNPN emergency NAPTR example
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.6.4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the example c) uses the NID 234567CDEFG, which contains the character G and is not a hexadecimal string, although the NID is 11 hexadecimal digits (clause 12.7.1).
+- **Interpretation chosen**: the third record is omitted from the Lean example; the first two records are checked.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0033: Upper-case hexadecimal digits of the NID in examples
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.6.1, 28.3.2.2.6.4, 28.3.2.2.7.2, 28.3.2.5, 28.3.2.7
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the SNPN examples write the NID in upper case (456789ABCDE) while other examples use lower case for hexadecimal fields (tac-lb21, region48).
+- **Interpretation chosen**: printers emit lower case; readers accept both cases; examples are compared after case folding (DNS names are case-insensitive, RFC 4343).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0034: Onboarding SNPN NAPTR example is titled "Visited Country Emergency SNPN FQDN"
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.7.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the example says "NAPTR records associated to the Visited Country Emergency SNPN FQDN" but the owner name shown is the onboarding one (onboarding.n3iwf.snpn-5gc.mcc345.visited-country...).
+- **Interpretation chosen**: the owner is the Visited Country FQDN for SNPN N3IWF supporting Onboarding.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0035: Visited Country Onboarding SNPN FQDN: "onboarding" prefix and the replacement name
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.6.2, 28.3.2.2.7.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: 28.3.2.2.6.2 says "the last four labels shall be visited-country.pub.3gppnetwork.org" and "the fourth label shall identify the MCC", mixing counts from both ends; the replacement of 28.3.2.2.7.2 is named "Operator Identifier based Onboarding FQDN for SNPN N3IWF" although it carries an SNPN identifier.
+- **Interpretation chosen**: labels are numbered from the left (onboarding, n3iwf, snpn-5gc, mcc<MCC>, visited-country, pub, 3gppnetwork, org); the replacement is onboarding.n3iwf.5gc.snpnid<SNPNID>.mcc<MCC>.pub.3gppnetwork.org.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0036: Onboarding Visited Country FQDN written with a space
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.4.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the format is printed as "onboarding.n3iwf.5gc.mcc<MCC>.visited-country. pub.3gppnetwork.org" with a space after the dot (also "5gc. mnc" in 28.3.2.6, "set12. smfset" in 28.3.2.9, "nid000007ed9d5. mnc012" in 28.3.2.7).
+- **Interpretation chosen**: the spaces are typesetting errors; no space occurs in a domain name.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0037: SMF Set and AMF Set wording
+
+- **TS / clause**: TS 23.003, clause 28.3.2.9
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the padding sentence for the SMF Set FQDN says "AMF Set FQDN" (copy and paste).
+- **Interpretation chosen**: it applies to the SMF Set FQDN.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0038: Counting of labels in the emergency SNPN FQDN
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.6.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "The first label shall be "sos"" has a stray quote and "forth" for "fourth"; "composed of eight labels" counts sos.n3iwf.snpn-5gc.mcc<MCC>.visited-country.pub.3gppnetwork.org as eight, which is correct, but the fifth label is visited-country (label numbers from the left).
+- **Interpretation chosen**: eight labels numbered from the left.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0039: SNPNID uses a three digit MNC
+
+- **TS / clause**: TS 23.003, clause 28.3.2.2.6.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: SNPNID = PLMN ID || NID with PLMN ID = MCC || MNC does not say whether a two digit MNC is padded; the example uses the three digit MNC 305.
+- **Interpretation chosen**: the MNC is always three digits (zero padded), as in every FQDN of the clause; readers get the MNC length as a hint, as for all PLMN based FQDNs.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0040: SMF Set Id and SMSF labels
+
+- **TS / clause**: TS 23.003, clause 28.3.2.9, 28.3.2.10
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the <Set Id> of an SMF Set is defined by clause 28.12 and the "label(s) assigned by a PLMN" of the SMSF FQDN are not constrained.
+- **Interpretation chosen**: the SMF set label is "set" followed by a string such that the whole is a DNS label; the SMSF labels are a non-empty sequence of DNS labels.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0041: "Home Network Realm/Domain" and PLMN Network Domain
+
+- **TS / clause**: TS 23.003, clause 28.3.2.7, 28.3.2.9, 28.5.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "Home Network Realm/Domain (see clause 28.2)" and "PLMN Network Domain" are used without exact definitions.
+- **Interpretation chosen**: both denote the Home Network Domain of clause 28.2 (5gc.mnc<MNC>.mcc<MCC>.3gppnetwork.org); the FQDN of the SEPP in the request initiating PLMN is an input of the Telescopic FQDN.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0042: NRF FQDN for SUPI of type other than IMSI
+
+- **TS / clause**: TS 23.003, clause 28.3.2.3.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the text mixes "nrf.operator.com" (NSI style SUPI) with the SNPN form "nrf.5gc.nid<NID>.mnc<MNC>.mcc<MCC>.3gppnetwork.org" under one sentence.
+- **Interpretation chosen**: three cases: IMSI (NRF of the PLMN owning the MCC/MNC), NSI realm (nrf.<realm>), and the SNPN form with NID.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Fqdn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0043: Wildcard and S-NSSAI without SD
+
+- **TS / clause**: TS 23.003, clause 28.4.3, 28.4.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the wildcard flag "represents all SD values for the common SST", but it is not said whether an S-NSSAI with no SD (reserved value FFFFFF) is among them.
+- **Interpretation chosen**: an S-NSSAI without SD has the SD value FFFFFF (clause 28.4.2), so wildcard and ranges that contain FFFFFF cover it.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0044: S-NSSAI with SD equal to FFFFFF
+
+- **TS / clause**: TS 23.003, clause 28.4.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: FFFFFF means "no SD value associated with the SST", and in some protocols the SD is omitted for the same meaning, so two encodings denote the same S-NSSAI.
+- **Interpretation chosen**: `Snssai.Equiv` identifies an absent SD with FFFFFF; `normalize` gives the canonical form (absent SD).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0045: NCI structure and gNB ID
+
+- **TS / clause**: TS 23.003, clause 19.6A
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the clause only says the NCI has 36 bits and that its exact coding is the operator's responsibility; the gNB ID split of TS 38.413 is not mentioned.
+- **Interpretation chosen**: the NCI is an opaque 36-bit value (9 hexadecimal digits); no gNB ID is modelled.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0046: MNC length in printed identifiers
+
+- **TS / clause**: TS 23.003, clause 28.6, 19.6A, 28.12, 28.13
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the MNC is 2 or 3 digits and the clauses do not say how the length is recovered when reading back.
+- **Interpretation chosen**: the TAI and NCGI strings are PLMN digits followed by fixed-width hexadecimal fields, so the MNC length is deduced from the total length; the NF Set and NF Service Set names take the MNC length as an input of the parser (as `PlmnId.parseLabels?`).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0047: Internal-Group Identifier format
+
+- **TS / clause**: TS 23.003, clause 28.9, 19.9
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the Internal-Group Identifier is "composed in the same way as the IMSI-Group Identifier", whose text gives the four parts but no bit or character layout, and no minimum length for the Local Group Id ("up to 10 octets").
+- **Interpretation chosen**: structure with a 4-octet Group Service Identifier, a PLMN-Id and a Local Group Id of 0 to 10 octets; no printed form.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0048: PRA ID ranges and overlap
+
+- **TS / clause**: TS 23.003, clause 28.10
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the ranges give 0..8388607 and 8388608..16777215 (24 bits); "PRA IDs may overlap between different UEs" for UE-dedicated PRAs, while the CN predefined ones are global.
+- **Interpretation chosen**: `PraConfig` has one global table for CN predefined PRAs and one table per UE; the no-mixing rule says a CN predefined ID is never defined in any UE table.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0049: AMF Set ID encoding in the NF Set Identifier
+
+- **TS / clause**: TS 23.003, clause 28.12
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the normative sentence is garbled by the extraction ("the Set ID shall be set to "-region""); the intended text is "<AMF Set ID>-region<AMF Region ID>". The widths are not given in 23.003 (TS 29.571 defines them).
+- **Interpretation chosen**: AMF Set ID on 10 bits printed as 3 hexadecimal digits, AMF Region ID on 8 bits printed as 2 hexadecimal digits (matches EXAMPLE 3: set001-region48). The former encoding "<AMF Set ID>.region<AMF Region ID>" is parsed by `parseAmfSetIdLegacy?`.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0050: NF type value and service name syntax
+
+- **TS / clause**: TS 23.003, clause 28.12, 28.13
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the NF type is "a value of Table 6.1.6.3.3-1 of TS 29.510 but with lower case characters" and the service name is defined by TS 29.510; neither table is available here. NOTE 1 of 28.12 says an underscore in the NF type is replaced by a hyphen in the FQDN, although the NF Set Identifier itself keeps it.
+- **Interpretation chosen**: NF type = non-empty string of lower-case letters, digits and underscores; service name = non-empty string of lower-case letters, digits and hyphens; neither contains a dot, so the name splits unambiguously at dots.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0051: Equivalence of NF Service Sets
+
+- **TS / clause**: TS 23.003, clause 28.13
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the clause states equivalence twice (instances / sets) with the same condition.
+- **Interpretation chosen**: one predicate `NfServiceSetId.Equiv` comparing MCC, MNC, NID, service name and Set ID (case-insensitive) and ignoring the NF instance.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Slicing`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0052: Field widths of the UTRAN identifiers
+
+- **TS / clause**: TS 23.003, clause 12.2 to 12.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the clauses define the identifiers as concatenations (PLMN-Id || LAC || RAC, etc.) but give no widths and defer to TS 25.413.
+- **Interpretation chosen**: LAC 16 bits, RAC 8 bits, SAC 16 bits, CN-Id 12 bits, RNC-Id up to 16 bits, SNAC 16 bits; printed as PLMN digits followed by fixed-width hexadecimal fields. These widths are an assumption taken from TS 25.413, not from the clause text.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0053: PLMN Identifier nibble layout in the AIoT identifiers
+
+- **TS / clause**: TS 23.003, clause 31.2, 31.3, 31.4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "Bits 23 to 20 indicate the most significant MCC digit, bits 11 to 8 indicate the most significant MNC digit of a 3-digit MNC or a filler (1111) for a 2-digit MNC" does not say where the other MCC and MNC digits go, and the nibble order differs from the TBCD layout of TS 24.008. The PLMN layout of the AIoT Area ID (31.4) and of the Filtering Element for PLMN ID (31.3) is not given at all.
+- **Interpretation chosen**: six nibbles MCC1 MCC2 MCC3 MNC1 MNC2 MNC3 from bit 23 down to bit 0, with MNC1 = 1111 for a 2-digit MNC (so the 2 digit MNC uses the nibbles MNC2 MNC3); the same layout is used for 31.3 and 31.4.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0054: NID in the AIoT Device Permanent Identifier
+
+- **TS / clause**: TS 23.003, clause 31.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "Bits 43 to 40 indicate the Assignment mode digit, bits 39 to 0 indicates the NID value" (44 bits).
+- **Interpretation chosen**: mode * 2^40 + value written on 44 bits, most significant bit first.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0055: Order of the optional parts of the AIoT Device Permanent Identifier
+
+- **TS / clause**: TS 23.003, clause 31.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the three optional parts of the Domain Information (PLMN, NID, Third Party Identifier) are listed in that order but their placement relative to the ID Type is only in a figure (missing).
+- **Interpretation chosen**: ID Type, PLMN, NID, Third Party Identifier, Identification Information, each optional part present iff its ID Type flag is set.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0056: Presence of the NID in the AIoT Area ID
+
+- **TS / clause**: TS 23.003, clause 31.4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the NID is "Optional" but no indicator of its presence is given in the text.
+- **Interpretation chosen**: the binary decoder takes the presence of the NID as an input (known from the interface); the order is PLMN, Area Code, NID.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0057: Filtering Element fields
+
+- **TS / clause**: TS 23.003, clause 31.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the Filtering Information is "a list of filtering elements" with a 4-bit count; the order and exact layout of the Filtering Type, Offset, Length and Component Value are only in figures. The ID Type element "variant length 7 to 14 bits" is consistent with 3+3+(1..8) bits, and the Identification Information element "19 to 514 bits" with 9+9+(1..496).
+- **Interpretation chosen**: Filtering Type (3 bits) first, then offset, length, component value; offset 0 means the first (leftmost) bit; an element whose component is absent from the identifier does not match.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0058: Stored T-ID Update Indication
+
+- **TS / clause**: TS 23.003, clause 31.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the indication is "present only if the T-ID Type is set to 0" while the T-ID Type values are given as 00 (stored) and 01 (concealed).
+- **Interpretation chosen**: the indication is present exactly for the stored type (00).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0059: TMGI field order
+
+- **TS / clause**: TS 23.003, clause 30.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the parts are listed as MBS Service ID, MCC, MNC but the layout is in a figure.
+- **Interpretation chosen**: the printed TMGI is the 6 hexadecimal digits of the MBS Service ID followed by the MCC and MNC digits.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0060: Area Session ID text form
+
+- **TS / clause**: TS 23.003, clause 30.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "a decimal number between 0 and 65535" gives no fixed-width text form.
+- **Interpretation chosen**: numeric type `Fin 65536`, with a text printer in plain decimal (no leading zeros); no parser.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc5g`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0061: eNodeB-ID digits in the Global eNodeB-ID FQDN
+
+- **TS / clause**: TS 23.003, clause 19.4.2.10
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "coded using a full hexadecimal representation. If there are less than 4 significant digits, 0 digits are inserted at the left to fill the 4 digit coding." A macro eNodeB-ID has 20 bits (5 digits) and a home eNodeB-ID has 28 bits (7 digits), but the text only fixes a 4 digit minimum.
+- **Interpretation chosen**: the ID is printed on its significant hexadecimal digits, zero-padded to at least 4 (so 0x0ABCD gives `enbabcd`). The parser accepts 4 to 7 digits. The macro/home distinction is not recoverable from the FQDN.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0062: Routing Area Code width in the RAI, SGSN FQDNs
+
+- **TS / clause**: TS 23.003, clause 19.4.2.5, 19.4.2.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the RAC and LAC are both said to be coded on 4 hexadecimal digits, although the RAC is 8 bits long elsewhere (clause 4.2); the text says "<RAC> and <LAC> shall be Hex coded digits representing the LAC and RAC codes respectively" (order swapped).
+- **Interpretation chosen**: RAC and LAC are 16-bit fields printed on 4 digits each; the label order is rac<RAC>.lac<LAC> as in the FQDN template.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0063: NRI length
+
+- **TS / clause**: TS 23.003, clause 19.4.2.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the NRI is padded to 4 hexadecimal digits although the NRI is at most 10 bits long (TS 23.236) and the MME derives it from an 8-bit MME code.
+- **Interpretation chosen**: NRI is a 16-bit field printed on 4 digits; the derivation from the MME Code keeps the X most significant bits as a number below 2^X.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0064: Fast re-authentication / pseudonym NAI when AAA returns a complete NAI and the UE roams
+
+- **TS / clause**: TS 23.003, clause 19.3.4, 19.3.5
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the text says the returned complete NAI "shall be used" and that the username part "shall be decorated as described in 19.3.3 if the Selected PLMN is different from the HPLMN", but does not say which realm is the decorating realm in that case.
+- **Interpretation chosen**: with a complete NAI, the decoration is the realm of the returned NAI and the other realm is the nai realm of the selected PLMN; with a bare username the decoration is the nai realm of the HPLMN (matches examples 3 of 19.3.4 and 19.3.5).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0065: Spaces before "!" in decorated NAI examples
+
+- **TS / clause**: TS 23.003, clause 19.3.3, 19.3.4, 19.3.5
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the examples show "3gppnetwork.org !0234..." and "! 258405..." with stray spaces, which are not valid NAI characters.
+- **Interpretation chosen**: no spaces (typographic artefacts).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0066: Table 19.4.3.1 note 4 truncated
+
+- **TS / clause**: TS 23.003, clause 19.4.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: REQ-23003-19.4.3-004 ends in mid-sentence ("... where <ue usage type> contains one or more UE usage type values and the").
+- **Interpretation chosen**: both suffixes may be appended to the app-protocol name in either order, as in the examples x-s5-gtp+nc-<cap>+ue-<type> and x-s5-gtp+ue-<type>+nc-<cap>.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0067: MNC length of the PLMN in textual forms
+
+- **TS / clause**: TS 23.003, clause 19.2, 19.4.2.9.2 and others
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the FQDNs always use a 3-digit MNC, so a 2-digit MNC and the same MNC with a leading zero give the same name; the length is not recoverable from the text.
+- **Interpretation chosen**: parsers take a flag telling whether the MNC has two digits (as in Plmn.lean).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0068: IMSI-Group Identifier layout
+
+- **TS / clause**: TS 23.003, clause 19.9
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: figure 19.9-1 is missing; no octet layout is given for the MCC/MNC part.
+- **Interpretation chosen**: textual printing as 8 hexadecimal digits of the Group Service Identifier, the 5 or 6 digits of the PLMN-Id, then the Local Group Id as hexadecimal octets (0 to 10).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0069: Alternative NAI "not derived from the IMSI"
+
+- **TS / clause**: TS 23.003, clause 19.3.7
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "not derived from the IMSI" is not defined precisely.
+- **Interpretation chosen**: a username is IMSI-derived when it is the IMSI digit string (5 to 15 digits), optionally with the leading EAP method digit.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Epc`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0070: Figures 9, 12, 13 to 19 are not available in the text
+
+- **TS / clause**: TS 23.003, clause 5.1, 7.3, 10, 11
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The figures (GSN Address, Voice Group Call Reference, CTSMSI, FPBI, IFPEI, IFPSI, LSA ID) are missing from the extracted text.
+- **Interpretation chosen**: Layouts are inferred from the bullet lists (GSN Address: 2 bit type, 6 bit length, address; CTSMSI 2+20 bits; FPBI 2+17 bits; IFPEI 6+2+6+2 digits; IFPSI MCC 3 + CON 3 + FPIN, at most 15 digits, so FPIN has 1 to 9 digits; LSA ID: bit 0 kind, bits 1 to 23 code). The widths of Group ID and Group Call Area ID in the call reference (clause 7.3) are an operator-specific parameter of the model.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0071: Value excluded for the APN Network Identifier
+
+- **TS / clause**: TS 23.003, clause 9.1.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The requirement text reads 'it shall not take the value ""' while the specification says the value "*" (the asterisk was lost in Markdown conversion).
+- **Interpretation chosen**: Both the wild card "*" and the empty text are excluded from valid Network Identifiers.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0072: Operator Identifier with three labels versus SNPN DNN OI
+
+- **TS / clause**: TS 23.003, clause 9.1.2 and 9 (DNN, SNPN)
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: 9.1.2 says the Operator Identifier is composed of three labels, while the SNPN DNN Operator Identifier "nid<NID>.mnc<MNC>.mcc<MCC>.gprs" has four labels.
+- **Interpretation chosen**: The three-label rule applies to PLMN APNs (default OI); the SNPN OI is modelled separately with four labels.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0073: Case sensitivity of OI recognition
+
+- **TS / clause**: TS 23.003, clause 9.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The case of alphabetic characters is not significant, but the OI format uses lower-case literals "mnc", "mcc", "gprs".
+- **Interpretation chosen**: Printers emit lower case; parsers of Operator Identifiers compare after lower-casing.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0074: Default CTSMSI from the IMSI
+
+- **TS / clause**: TS 23.003, clause 10.2.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "The default Individual CTSMSI contains the least significant portion of the IMSI" does not say how the 20 bits are extracted.
+- **Interpretation chosen**: The IMSI number modulo 2^20 (informative function, no requirement is attached).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0075: Hexadecimal case in CTSMSI example
+
+- **TS / clause**: TS 23.003, clause 10.2.4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The example is printed in upper case ("39 20 BC", with spaces).
+- **Interpretation chosen**: Printers use lower case without spaces; the value 0x3920BC is checked numerically and as the text "3920bc".
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0076: MME number and entity numbers
+
+- **TS / clause**: TS 23.003, clause 5.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Entity numbers are "E.164 numbers and/or Signalling Point Codes"; the SPC format is not given in this clause.
+- **Interpretation chosen**: SPC is an opaque natural number.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0077: APN-OI length limits
+
+- **TS / clause**: TS 23.003, clause 9.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The 100 octet limit applies to an APN consisting of both Network Identifier and Operator Identifier; the 63 octet limit applies to the Network Identifier encoded form (length octet included).
+- **Interpretation chosen**: Both limits are measured on the encoded form (one length octet per label, no terminating zero octet).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Apn`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0078: Missing http:// prefix in two XCAP examples
+
+- **TS / clause**: TS 23.003, clause 13.9.1.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The first example gives "http://xcap.operator.com" but the second and third examples give "xcap.ims.mnc015.mcc234.pub.3gppnetwork.org" and "xcap.ims.mnc012.mcc345.pub.3gppnetwork.org" without the "http://" scheme although they are said to be the overall XCAP Root URI.
+- **Interpretation chosen**: The XCAP Root URI always carries the "http://" scheme; the host part matches the examples.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Ims`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0079: Wrong-looking angle brackets and lost placeholders in IMS clauses
+
+- **TS / clause**: TS 23.003, clause 13.2, 13.9.1.2, 13.12.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Placeholders such as <MNC> and <MCC> were stripped in some requirement sentences ("ims.mnc.mcc.pub.3gppnetwork.org", "mnc.mcc.3gppnetwork.org").
+- **Interpretation chosen**: Read as mnc<MNC>.mcc<MCC> with the MNC padded to three digits.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Ims`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0080: Realm of NAI-based SNPN identities
+
+- **TS / clause**: TS 23.003, clause 13.2, 13.3, 13.4B
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: For an SNPN subscriber with an NAI-type SUPI, 13.3 says the realm is "identical with the Home domain defined in clause 13.2", while 13.4B says the temporary public identity uses the realm of the "NAI SUPI derived Private User Identity".
+- **Interpretation chosen**: Home domain = "ims." followed by the NAI realm; private identity realm = that home domain; temporary public identity = sip: + that private identity.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Ims`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0081: imeival grammar
+
+- **TS / clause**: TS 23.003, clause 13.8, 13.13
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The ABNF of imeival is in RFC 7254 and is not reproduced.
+- **Interpretation chosen**: imeival = 8 hexadecimal digits (TAC), "-", 6 hexadecimal digits (SNR), "-", 1 hexadecimal digit (check digit), as in the example 90420156-025763-0; hexadecimal digits are printed in lower case.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Ims`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0082: Port in the SIP URI of an II-NNI PSI
+
+- **TS / clause**: TS 23.003, clause 13.5
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The recommendation "SIP URI without including a port number" does not say how a port is recognised inside the host part.
+- **Interpretation chosen**: A port is a colon after the last "]" (so IPv6 literals in brackets are not mistaken for ports).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Ims`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0083: Scope of the 3GPP2 derivations
+
+- **TS / clause**: TS 23.003, clause 13.2, 13.3, 13.4B
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The derivations for 3GPP2 systems are defined in an external specification (3GPP2 X.S0013-004 Annex C).
+- **Interpretation chosen**: Modelled only as the condition under which the external derivation applies (no IMC present); its result is a parameter.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Ims`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0084: Stray space in decorated NAI examples
+
+- **TS / clause**: TS 23.003, clause 14.4 and 14.4A (EXAMPLE 3)
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The decorated forms are printed with a space before `!` (for instance `...3gppnetwork.org !0<IMSI>@wlan...`), which is not a valid NAI character.
+- **Interpretation chosen**: The space is a typesetting artefact; the NAI is `homerealm!username@otherrealm` without spaces.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0085: Realm of the emergency decorated NAI
+
+- **TS / clause**: TS 23.003, clause 14.8
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "The NAI for emergency cases shall be of the form as specified in clauses 14.3 and 14.4, with the addition of the emergency realm" does not say which realm of a decorated NAI (homerealm or otherrealm) gets the `sos.` label.
+- **Interpretation chosen**: The root form uses the emergency realm `sos.wlan...` as its realm; the decorated form uses it for `otherrealm` (`emergencyDecoratedNai`), `homerealm` stays the normal home realm.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0086: Alternative NAI "not routable"
+
+- **TS / clause**: TS 23.003, clause 14.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "shall not be routable from any AAA server" is a property of the AAA infrastructure, not of the identity format.
+- **Interpretation chosen**: Modelled as a predicate over a routing relation supplied by the caller (`AltRealmUnroutable`).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0087: Reserved temporary identity "whole username coded with FF"
+
+- **TS / clause**: TS 23.003, clause 14.5
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: It is not stated whether the reserved username is the single octet FF or any username made only of FF octets.
+- **Interpretation chosen**: The single octet `FF` (`reservedNoTempIdentity`); UTF-8 conformance (RFC 2279) and the generation of TS 33.234 are predicates supplied by the caller.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0088: Clause 9.1.1 constraints on the W-APN Network Identifier
+
+- **TS / clause**: TS 23.003, clause 14.7.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The W-APN Network Identifier follows clause 9.1.1 (APN), which belongs to another module.
+- **Interpretation chosen**: Only the domain name syntax and the two extra constraints of 14.7.1 (no `w-apn.`, not ending in `.3gppnetwork.org`) are modelled in `wapnNiOk`.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0089: MNC length for the home realm
+
+- **TS / clause**: TS 23.003, clause 14.2, 15.4, 16.2, 17.2.1, 17.3.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The three digit coding of a two digit MNC loses the MNC length; the spec leaves its determination implementation dependent (NOTE in 14.2, 17.x).
+- **Interpretation chosen**: Parsers take a Boolean `isTwo`; round trips hold for the flag derived from the value.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0090: Requirement ID split of the realm derivation in 14.2
+
+- **TS / clause**: TS 23.003, clause 14.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The step 2 text `"mnc<MNC>.mcc<MCC>. 3gppnetwork.org"` is split in two requirement sentences (14.2-004, 14.2-005) and contains a stray space.
+- **Interpretation chosen**: Both are linked to the single step 2 function `derivStep2`.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Wlan`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0091: "uniquely assigned per IMSI" for the A-MSISDN
+
+- **TS / clause**: TS 23.003, clause 18.9
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: It is unclear whether this means one A-MSISDN per IMSI (functional) or that an A-MSISDN is not shared between IMSIs (injective).
+- **Interpretation chosen**: Both: `AMsisdnAssignment` requires an `Imsi -> Option AMsisdn` assignment (functional by type) and that no two IMSIs share an A-MSISDN.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Legacy14to18`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0092: MBMS SAI uniqueness within a PLMN
+
+- **TS / clause**: TS 23.003, clause 15.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "shall be unique within a PLMN" constrains the operator allocation; a single allocation as a function cannot violate it.
+- **Interpretation chosen**: A `SaiAllocation` is the allocation of one PLMN, so uniqueness holds by construction; `Valid` states the MBMS capability condition.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Legacy14to18`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0093: MBMS SAI printed form
+
+- **TS / clause**: TS 23.003, clause 15.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "a decimal number between 0 and 65,535" gives no digit count.
+- **Interpretation chosen**: The model is `Fin 65536`; the five-digit fixed-width text form is only a display convention.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Legacy14to18`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0094: ISIM-based BSF address: case of labels
+
+- **TS / clause**: TS 23.003, clause 16.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Whether the comparison of the last two IMPI domain labels with `3gppnetwork.org` is case sensitive.
+- **Interpretation chosen**: Case insensitive, since the case of alphabetic characters is not significant; labels other than the compared ones are copied unchanged.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Legacy14to18`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0095: TMGI MNC length
+
+- **TS / clause**: TS 23.003, clause 15.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: The TMGI MNC has two or three digits depending on the PLMN; the text form has no separator.
+- **Interpretation chosen**: The MNC length follows from the total length of the digit string (`Tmgi.parse?`).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Legacy14to18`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0096: MvPnC examples omit the `oam` label
+
+- **TS / clause**: TS 23.003, clause 23.3.2.3.2, 23.3.2.3.3, 23.3.2.3.4
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the text gives `<vendor ID>.<system>.<OAM realm>` and the base examples `cara.oam.mnc045...`, but the vendor variant examples print `vendorabcd.cara.mnc045.mcc123.3gppnetwork.org` (no `oam` label), and the generic vendor formula `vendor<ViD>.cara.oam.mnc<MNC>.mcc<MCC>...` contains it.
+- **Interpretation chosen**: the `oam` label is always present (pattern of 23.3.2.3.1); the examples of the vendor variant are read as a typographical omission.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0097: Order of Scope, N and E in the ProSe Application Code PLMN ID
+
+- **TS / clause**: TS 23.003, clause 24.3.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: Figure 24.3.2-1 is not available; the text lists the six parts as Scope, N bit, E bit, MCC, MNC, NID.
+- **Interpretation chosen**: bit layout Scope (2 bits) || N (1) || E (1) || MCC (10) || MNC (10) || NID (44), most significant bit first. The lengths of the temporary identity (180, 160, 116) are consistent with this layout (4, 24 and 68 bits of PLMN ID part).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0098: Coding of a two digit MNC in the ProSe Application Code
+
+- **TS / clause**: TS 23.003, clause 24.3.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the MNC field is "the binary representation of their decimal value" on 10 bits, so MNC 12 and MNC 012 have the same code.
+- **Interpretation chosen**: the field stores the decimal value; the MNC length is not recoverable from the code.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0099: NID coding in the ProSe Application Code
+
+- **TS / clause**: TS 23.003, clause 24.3.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "binary representation of the hexadecimal digits of the NID" is not further specified.
+- **Interpretation chosen**: 11 hexadecimal digits = 44 bits (assignment mode digit then the 40 bit value), consistent with 116 = 160 - 44.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0100: ProSe Discovery UE ID layout
+
+- **TS / clause**: TS 23.003, clause 24.11.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the structure is in Figure 24.11.2-1 which is not available; only "64 bits, PLMN ID of the ProSe Function (MCC, MNC) plus a temporary identifier" is given.
+- **Interpretation chosen**: modelled as an opaque 64-bit field (`BitField 64`).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0101: Clause 24.2.6 example NID letters
+
+- **TS / clause**: TS 23.003, clause 24.2.6
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the example NID `456789ABCDE` uses upper case hexadecimal digits while clause 12.7 and 28.2 examples use lower case.
+- **Interpretation chosen**: the ProSe SNPN ID is printed in upper case; the parser accepts both cases.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0102: Reserved Service Labels and "3 or more labels"
+
+- **TS / clause**: TS 23.003, clause 21.2.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "consisting of 3 or more labels and starting with a Reserved Service Label, or consisting of a Reserved Service Label alone" leaves 2 labels undefined.
+- **Interpretation chosen**: the predicate `IndicatesHaByService` holds exactly for those two cases; a name with exactly 2 labels never indicates a HA by service.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0103: Relay node OAM FQDN hexadecimal case
+
+- **TS / clause**: TS 23.003, clause 23.3.2.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the case of the hexadecimal strings TAC-high-byte and TAC-low-byte is not specified (DNS names are case-insensitive).
+- **Interpretation chosen**: printed in lower case, parsed in either case.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0104: Relay node FQDN "less than 2 significant digits in MNC/MCC"
+
+- **TS / clause**: TS 23.003, clause 23.3.2.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the zero-fill sentence mentions only TAC bytes in the formula but refers to the 2 digit coding; the MNC/MCC coding is the three digit one of clause 23.2.
+- **Interpretation chosen**: TAC bytes use two hexadecimal digits, MNC and MCC the three digit coding.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0105: Pattern of FQDN with ".mnc.mcc" in the extracted requirement text
+
+- **TS / clause**: TS 23.003, clause 20.3.2, 21.2.3, 22.2.2, 23.2, 24.5, 27.2.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the requirement sentences lost the `<MNC>`/`<MCC>` placeholders (e.g. "the and coding"), because of the angle brackets in the source.
+- **Interpretation chosen**: read from the raw clause text.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Misc20to27`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0106: Stray space in the SGSN name example
+
+- **TS / clause**: TS 23.003, clause C.2
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the example is printed `sgsn1B34. mnc092.mcc167.gprs` with a space after the first dot, while the format is `sgsnXXXX.mncYYY.mccZZZ.gprs`.
+- **Interpretation chosen**: the space is a typographical error, not part of the name.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0107: "Y and Z single digits" in annex C
+
+- **TS / clause**: TS 23.003, clause C.1, C.2, C.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: "Y and Z shall be encoded as single digits (in the range 0-9)" refers to the three digit fields YYY and ZZZ, each position being a single decimal digit.
+- **Interpretation chosen**: MNC coded with three digits (`0` inserted at the left for two digits) and MCC with three digits.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0108: Number of bits of RAC, LAC, NRI in annex C
+
+- **TS / clause**: TS 23.003, clause C.1
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: only "4 hexadecimal digits" are given; the NRI length of a given deployment may be shorter than 16 bits.
+- **Interpretation chosen**: all of RAC, LAC, NRI and the SGSN/RNC identifiers are 16-bit values printed with 4 hexadecimal digits (zero filled).
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0109: Case of hexadecimal digits in annex C
+
+- **TS / clause**: TS 23.003, clause C.1, C.2, C.3
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: examples use upper case (123A, 234B), DNS is case-insensitive.
+- **Interpretation chosen**: printed in upper case, parsed in either case.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0110: Single vs multiple labels in the Annex E service_id
+
+- **TS / clause**: TS 23.003, clause E
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: `<service_id>` is called a label (NOTE 1) but NOTE 4 allows new labels to the left of an approved `<service_ID>`.
+- **Interpretation chosen**: a `<service_id>` is a single dot-free label; additional labels to the left are out of the model.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0111: MNC length for the visited-country format
+
+- **TS / clause**: TS 23.003, clause E
+- **Version**: 19.9.0
+- **Kind**: ambiguity
+- **Issue**: the format `<service_id>.mcc<MCC>.visited-country.pub.3gppnetwork.org` has no MNC.
+- **Interpretation chosen**: only the MCC is present; NOTE 2 on MNC padding does not apply.
+- **Alternatives**: see issue
+- **CR reference**: none
+- **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+
+### AMB-0112: Provenance of SNOW 3G, ZUC and TUAK algorithm text
 
 - **Kind**: omission
 - **Issue**: TS 35.215/35.216/35.221/35.222 only point to ETSI SAGE documents and TS 35.231 is not in the locked text set; 33.501 Annex D points to TS 33.401 Annex B for NEA1/NEA2/NIA1/NIA2.
@@ -41,7 +1485,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0002: String encoding and CK'/IK' derivation in the KDF
+### AMB-0113: String encoding and CK'/IK' derivation in the KDF
 
 - **Kind**: omission
 - **Issue**: TS 33.220 B.2.1.2 requires UTF-8 after NFKC normalization of character strings; 33.501 A.3 delegates CK'/IK' to TS 33.402 clause A.2 (not in the locked set).

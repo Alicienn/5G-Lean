@@ -358,6 +358,15 @@ def charAlign (al : Bool) (a : Alphabet) (sz : SizeC) : Bool × Bool :=
   | some u => (decide (u * charBits al a > 16), decide (u * charBits al a ≥ 16))
   | none => (true, true)
 
+/-- The transmitted value of a BIT STRING defined with a NamedBitList
+(X.691 clauses 16.2 and 16.3): trailing zero bits removed, then zero bits
+added up to the lower bound of the size constraint. Schema generators map such
+types to `Ty.bitString`; applications apply this function to the abstract
+value before encoding. -/
+def namedBitsValue (sz : SizeC) (bs : Bits) : Bits :=
+  let t := (bs.reverse.dropWhile (· == false)).reverse
+  t ++ List.replicate (sz.lb - t.length) false
+
 /-! ## Open types (X.691 clauses 11.1 and 11.2) -/
 
 /-- Padding of a complete encoding (X.691 clause 11.1): an empty encoding
@@ -401,10 +410,18 @@ def preamble : Comps → List (Option Val) → Bits
 /-- Number of OPTIONAL and DEFAULT components. -/
 def numOpt (fs : Comps) : Nat := (fs.filter fun f => f.2.2.isOpt).length
 
+/-- Whether a present value may be encoded for a component: a DEFAULT
+component equal to its default value is absent from the encoding (X.691
+clause 19.5, applied to every type, which is the CANONICAL-PER choice and one
+of the choices BASIC-PER allows); such a value must be given as `none`. -/
+def _root_.FiveGLean.ASN1.Presence.allows : Presence → Val → Bool
+  | .default d, v => !(v == d)
+  | _, _ => true
+
 /-- The fields of the present root components (X.691 clause 19.4). -/
 def encComps (rec : Ty → Val → Enc) : Comps → List (Option Val) → Enc
   | [], [] => Enc.emit []
-  | (_, t, _) :: fs, some v :: vs => rec t v ++ encComps rec fs vs
+  | (_, t, pr) :: fs, some v :: vs => Enc.guard (pr.allows v) (rec t v ++ encComps rec fs vs)
   | (_, _, pr) :: fs, none :: vs => Enc.guard pr.isOpt (encComps rec fs vs)
   | _, _ => Enc.fail
 
@@ -485,7 +502,9 @@ def encSeq (al : Bool) (g : Nat) (rec : Ty → Val → Enc) (fs : Comps)
   | none => Enc.guard extv.isEmpty (encRoot rec fs root)
   | some adds =>
     let eb := extv.any Option.isSome
-    Enc.guard (eb || extv.isEmpty)
+    -- 19.7: the bitmap has one bit per extension addition of the type; values
+    -- received from a newer version may carry more (kept as open types).
+    Enc.guard ((eb && adds.length ≤ extv.length) || extv.isEmpty)
       (Enc.bit eb ++ (encRoot rec fs root ++
         (match eb with
          | false => Enc.emit []
