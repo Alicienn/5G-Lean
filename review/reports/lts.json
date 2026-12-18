@@ -1,0 +1,583 @@
+{
+ "prompt_version": "design-1.0",
+ "modules": [
+  "FiveGLean/Core/LTS.lean",
+  "FiveGLean/Core/Timer.lean",
+  "FiveGLean/Core/Compose.lean",
+  "FiveGLean/Core/Examples/ReqResp.lean"
+ ],
+ "backtranslation": [
+  {
+   "decl": "LTS",
+   "meaning": "A relational system is a set of initial states plus a three-place step relation (state, label, state)."
+  },
+  {
+   "decl": "LTS.Exec",
+   "meaning": "The reflexive-transitive closure of Step labelled by the list of labels taken in order."
+  },
+  {
+   "decl": "LTS.Reachable",
+   "meaning": "A state is reachable if some initial state executes some label list to it."
+  },
+  {
+   "decl": "LTS.Traces",
+   "meaning": "A label list is a trace if it can be executed from some initial state to some state."
+  },
+  {
+   "decl": "LTS.Stable",
+   "meaning": "A predicate is stable if every Step from a state satisfying it leads to a state satisfying it."
+  },
+  {
+   "decl": "LTS.Inductive",
+   "meaning": "A predicate holds on all initial states and is stable."
+  },
+  {
+   "decl": "LTS.Exec.single/append/split, exec_nil_iff, exec_cons_iff, exec_singleton_iff",
+   "meaning": "Standard algebra of Exec: singleton steps, concatenation and splitting of executions, and unfolding of nil/cons/singleton executions."
+  },
+  {
+   "decl": "LTS.Exec.preserve",
+   "meaning": "A stable predicate holding at the start holds at the end of every execution."
+  },
+  {
+   "decl": "LTS.Inductive.reachable",
+   "meaning": "An inductive predicate holds at every reachable state."
+  },
+  {
+   "decl": "LTS.invariant_of_inductive",
+   "meaning": "If Q is inductive and implies P, then P holds at every reachable state."
+  },
+  {
+   "decl": "LTS.Inductive.conj",
+   "meaning": "Given an inductive I, P is inductive together with I if P holds initially and is preserved by steps from states satisfying I and P."
+  },
+  {
+   "decl": "LTS.Reachable.init / Reachable.step",
+   "meaning": "Initial states are reachable and one step from a reachable state stays reachable."
+  },
+  {
+   "decl": "LTS.relabel",
+   "meaning": "Same states and initial states; a step labelled b exists iff some original step has a label a with f a = b (total map, no silent labels despite the docstring)."
+  },
+  {
+   "decl": "LTS.Simulation",
+   "meaning": "A relation R between concrete and abstract states such that every concrete initial state relates to an abstract initial state, and every concrete step labelled a from related states is matched by an abstract execution of at most one label (f a as a list) ending in related states."
+  },
+  {
+   "decl": "LTS.Refines",
+   "meaning": "Every concrete trace, with labels filtered through f (none dropped), is an abstract trace."
+  },
+  {
+   "decl": "LTS.filterMap_cons_eq",
+   "meaning": "filterMap on a cons equals the option-as-list of the head followed by filterMap of the tail."
+  },
+  {
+   "decl": "LTS.Simulation.exec / refines",
+   "meaning": "A simulation lifts to whole executions and therefore implies finite-trace refinement."
+  },
+  {
+   "decl": "LTS.Refines.refl / trans",
+   "meaning": "Refinement is reflexive with `some` and transitive with composed (Kleisli) label maps."
+  },
+  {
+   "decl": "Machine",
+   "meaning": "A deterministic total Mealy machine: an initial state and a function from (state, input) to (new state, list of outputs)."
+  },
+  {
+   "decl": "Machine.run",
+   "meaning": "Feeds a list of inputs and returns the final state and the concatenation of all outputs."
+  },
+  {
+   "decl": "Machine.trace",
+   "meaning": "Feeds a list of inputs and returns the final state and the list of (input, outputs-of-that-step) pairs."
+  },
+  {
+   "decl": "Machine.toLTS",
+   "meaning": "LTS whose initial state is m.init and where a step labelled (i, os) goes from s to s' iff m.step s i = (s', os)."
+  },
+  {
+   "decl": "Machine.replay",
+   "meaning": "Checks an observed list of (input, outputs) against the machine: continue while the computed outputs exactly equal the recorded ones, return final state, or none on first mismatch."
+  },
+  {
+   "decl": "Machine.firstDivergence",
+   "meaning": "Index of the first step whose computed outputs differ from the recorded ones, or none."
+  },
+  {
+   "decl": "Machine.ofOracle",
+   "meaning": "Builds a machine whose input is the pair (input, choice) and whose step function receives the choice as an extra argument."
+  },
+  {
+   "decl": "Machine.comap",
+   "meaning": "Precomposes the input type with a function."
+  },
+  {
+   "decl": "Machine.mapOut",
+   "meaning": "Maps a function over every output."
+  },
+  {
+   "decl": "Machine.Stable",
+   "meaning": "A predicate preserved by every step of the machine."
+  },
+  {
+   "decl": "Machine.run_nil/run_cons/run_append, trace_fst/trace_outputs/trace_inputs",
+   "meaning": "Unfolding and concatenation lemmas relating run and trace (same final state, outputs are the flattening of trace outputs, inputs are recovered)."
+  },
+  {
+   "decl": "Machine.toLTS_step_iff, toLTS_deterministic",
+   "meaning": "The LTS step is equality of m.step; given state and input, next state and outputs are unique."
+  },
+  {
+   "decl": "Machine.exec_iff_trace",
+   "meaning": "Relational executions of toLTS over label list l hold iff the computed trace of the inputs of l equals (s', l)."
+  },
+  {
+   "decl": "Machine.exec_trace / traces_trace / reachable_run",
+   "meaning": "The computed trace is an execution; computed traces from init are traces of toLTS; states reached by run are reachable."
+  },
+  {
+   "decl": "Machine.replay_iff",
+   "meaning": "replay returns some s' iff the observed trace is an execution of toLTS to s'."
+  },
+  {
+   "decl": "Machine.Stable.toLTS / Stable.run / invariant",
+   "meaning": "Machine-level stability implies LTS stability; stable predicates hold after runs from the initial state."
+  },
+  {
+   "decl": "Machine.simulationOfAbs",
+   "meaning": "Given an invariant I and abstraction function abs such that each concrete step preserves I and the abstract executes the mapped label from abs s to abs s', builds a Simulation with R = I s and sa = abs s."
+  },
+  {
+   "decl": "Enum",
+   "meaning": "A class giving a complete duplicate-free list of all values of a type."
+  },
+  {
+   "decl": "Timers",
+   "meaning": "A map from timer names to optional remaining tick counts (none = stopped)."
+  },
+  {
+   "decl": "TimerCmd",
+   "meaning": "Command to start (with a tick count) or stop a timer."
+  },
+  {
+   "decl": "TimerConfig / TimerConfig.set",
+   "meaning": "A function from timers to default tick values and a pointwise override."
+  },
+  {
+   "decl": "ExpiryOrder",
+   "meaning": "A fixed function on lists of timer names returning a permutation of its argument."
+  },
+  {
+   "decl": "ExpiryOrder.canonical",
+   "meaning": "The identity reordering (order of Enum.all)."
+  },
+  {
+   "decl": "Timers.empty / isRunning",
+   "meaning": "No timer running; a timer is running iff its remaining value is some."
+  },
+  {
+   "decl": "Timers.start / stop / apply / applyAll",
+   "meaning": "Set a timer to some v (overwriting), set to none, apply one command, fold commands left to right."
+  },
+  {
+   "decl": "Timers.start_running / stop_not_running / simp lemmas",
+   "meaning": "Started timer is running, stopped is not; unfolding lemmas."
+  },
+  {
+   "decl": "Timers.firesNext / decr",
+   "meaning": "A running timer fires at next tick iff its value is at most 1 (0 and 1 are equivalent); decr stops it if <=1 else subtracts 1."
+  },
+  {
+   "decl": "Timers.tick",
+   "meaning": "One tick: every timer is decremented (those with value <=1 become stopped) and the list of firing timers, in Enum order passed through ord.reorder, is returned."
+  },
+  {
+   "decl": "Timers.mem_tick_fired / tick_fired_nodup / tick_fired_stopped",
+   "meaning": "The returned list contains exactly timers with value <=1, without duplicates, and those are stopped afterwards."
+  },
+  {
+   "decl": "Timers.tickN",
+   "meaning": "Apply tick n times, discarding the expiry lists."
+  },
+  {
+   "decl": "Timers.tickN_remaining",
+   "meaning": "A timer with value v>k that is only ticked k times has v-k remaining."
+  },
+  {
+   "decl": "Timers.expires_exactly",
+   "meaning": "With only ticks (no commands), a timer with value v>=1 is reported expired at the v-th tick and not at earlier ticks."
+  },
+  {
+   "decl": "TEvent / TInput",
+   "meaning": "Event = input or timer expiry; machine input = input or tick."
+  },
+  {
+   "decl": "TState",
+   "meaning": "Protocol state, timers and a tick counter."
+  },
+  {
+   "decl": "TimedMachine",
+   "meaning": "An initial protocol state and a handler from (current timers, state, event) to (state, timer commands, outputs)."
+  },
+  {
+   "decl": "TimedMachine.handleEvent",
+   "meaning": "Runs the handler on the current timers, then applies its commands in order; time unchanged."
+  },
+  {
+   "decl": "TimedMachine.handleExpiries",
+   "meaning": "Handles a list of expiry events sequentially, threading the state, concatenating outputs."
+  },
+  {
+   "decl": "TimedMachine.toMachine",
+   "meaning": "Machine starting with empty timers and now=0; input events go to the handler; tick advances timers (expired ones already stopped), increments now, then handles expiries in ord order."
+  },
+  {
+   "decl": "TimedMachine.ticks",
+   "meaning": "List of n tick inputs."
+  },
+  {
+   "decl": "TimedMachine.handleExpiries_nil/cons, handleExpiries_preserve, handleEvent_now, handleExpiries_now, toMachine_now_input/tick",
+   "meaning": "Unfolding lemmas; handlers preserve any predicate preserved by a single expiry; the clock is unchanged by input and increased by 1 per tick."
+  },
+  {
+   "decl": "Machine.par",
+   "meaning": "Product state; each input (left or right) steps exactly one component and tags its outputs."
+  },
+  {
+   "decl": "Machine.sync",
+   "meaning": "Both components step on every input; outputs of the first precede those of the second."
+  },
+  {
+   "decl": "Machine.cascade",
+   "meaning": "m1 steps on the input and m2 is run on the list of m1 outputs; only m2 outputs are visible."
+  },
+  {
+   "decl": "Machine.cascade_run",
+   "meaning": "Running a cascade on an input list equals running m1 then running m2 on all of m1's outputs."
+  },
+  {
+   "decl": "Machine.par_stable / sync_stable",
+   "meaning": "Component invariants give conjunction invariants of the products."
+  },
+  {
+   "decl": "LinkKind",
+   "meaning": "Reliable or lossy."
+  },
+  {
+   "decl": "Net",
+   "meaning": "Two peer states, two in-flight queues, and four logs of sent/received messages."
+  },
+  {
+   "decl": "NetInput",
+   "meaning": "Scheduler inputs: environment input to A or B, deliver or lose head of either queue."
+  },
+  {
+   "decl": "peerMsgs / envOuts",
+   "meaning": "Split a peer's output list into messages to the other peer and outputs to the environment."
+  },
+  {
+   "decl": "Machine.connect",
+   "meaning": "Product machine where peer outputs of left type are appended to the other direction's queue and logged, deliver pops the head and steps the receiver (no-op if empty), lose drops the head only on lossy links (no-op on reliable)."
+  },
+  {
+   "decl": "ReliableInv",
+   "meaning": "received ++ in-flight = sent in both directions."
+  },
+  {
+   "decl": "LossyInv",
+   "meaning": "received ++ in-flight is a sublist of sent in both directions."
+  },
+  {
+   "decl": "reliableInv_stable / lossyInv_stable",
+   "meaning": "The respective invariants are preserved by every step of connect with the matching kind, for any peers."
+  },
+  {
+   "decl": "reliable_recv_prefix / lossy_recv_sublist",
+   "meaning": "After any input list, received messages are a prefix (reliable) or sublist (lossy) of the sent ones."
+  },
+  {
+   "decl": "ReqResp.Msg/Cmd/Result/T/CState/Config",
+   "meaning": "Toy vocabulary: request/response messages, start command, success/failure results, a single timer retx, client states idle/waiting r/done/failed, config with maxRetries and retxTicks."
+  },
+  {
+   "decl": "ReqResp.handle",
+   "meaning": "Idle+start: go waiting 0, start retx, send request. Waiting+response: done, stop retx, report success. Waiting+expiry: if r<maxRetries retransmit and restart else fail. Everything else: ignore."
+  },
+  {
+   "decl": "ReqResp.client / clientM",
+   "meaning": "The handler packaged as a TimedMachine and its executable machine for a given ExpiryOrder."
+  },
+  {
+   "decl": "ReqResp.server",
+   "meaning": "Counter machine answering each request with a response and ignoring everything else."
+  },
+  {
+   "decl": "ReqResp.clientInput / system",
+   "meaning": "Embeds link messages and env inputs into client inputs; client and server connected by a link of given kind."
+  },
+  {
+   "decl": "ReqResp #guard runs",
+   "meaning": "Concrete executions show nominal success, retransmission after loss, failure after all requests lost, loss no-op on reliable link, late response handling."
+  },
+  {
+   "decl": "ReqResp.observed + replay guards",
+   "meaning": "An observed client trace replays; a variant with early retransmission diverges at index 2."
+  },
+  {
+   "decl": "ReqResp.Inv",
+   "meaning": "Waiting r implies r<=maxRetries and retx running; any other state implies retx stopped."
+  },
+  {
+   "decl": "ReqResp.tick_fired",
+   "meaning": "With the single timer type, the tick's expiry list is [retx] iff retx fires, regardless of ord."
+  },
+  {
+   "decl": "ReqResp.AState/AEv/specNext/spec",
+   "meaning": "A three-event abstract LTS idle -start-> pending -succeed/fail-> done/failed."
+  },
+  {
+   "decl": "ReqResp.observe",
+   "meaning": "Maps a client step to start if input start with outputs exactly [request], to succeed/fail if outputs are exactly [success]/[failure], else silent."
+  },
+  {
+   "decl": "ReqResp.abs",
+   "meaning": "Maps client states to abstract states forgetting retry count and timers."
+  },
+  {
+   "decl": "ReqResp.step_ok",
+   "meaning": "Under Inv, a client step preserves Inv and the abstract spec can execute the observed label (or stutter) between the abstractions."
+  },
+  {
+   "decl": "ReqResp.inv_reachable / retries_bounded",
+   "meaning": "Inv holds after every run from init for any cfg and ord; hence waiting r implies r<=maxRetries."
+  },
+  {
+   "decl": "ReqResp.client_refines_spec",
+   "meaning": "For all cfg and ord, finite client traces mapped through observe are finite traces of the abstract spec (safety only)."
+  },
+  {
+   "decl": "ReqResp.SentInv",
+   "meaning": "Inv on the client plus an exact/upper bound relation between client state and length of sentAB."
+  },
+  {
+   "decl": "ReqResp.client_sends",
+   "meaning": "Under Inv, a client step emits at most one peer message, and sending or not-sending corresponds to specific state transitions."
+  },
+  {
+   "decl": "ReqResp.requests_bounded",
+   "meaning": "For any schedule on a lossy link, the number of requests ever sent is at most maxRetries+1."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "high",
+   "category": "semantic",
+   "decl": "TimedMachine.toMachine / Timers.tick",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "m.handleExpiries { s with timers := r.1, now := s.now + 1 } r.2",
+   "explanation": "All firing timers are stopped and the expiry list is fixed before any handler runs. If the handler of the first expiry stops or restarts another timer that expired on the same tick, that timer's expiry event is still delivered afterwards (stale expiry), and during the first handler isRunning of the other timer is already false. So 'stop' does not guarantee no later expiry, and a restarted timer gets a spurious expiry. Not exercised by the example (single timer).",
+   "suggestion": "Deliver expiries one at a time: after each handler, re-check that the timer is still due (or keep fired timers in a pending-expiry set that stop/start remove from); alternatively process one expiry per internal step and make stop clear the pending set. Prove 'after stop t no expiry of t is delivered'."
+  },
+  {
+   "id": "F2",
+   "severity": "medium",
+   "category": "semantic",
+   "decl": "ExpiryOrder",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "reorder : List \u03c4 \u2192 List \u03c4",
+   "explanation": "The order is a fixed function of the list of fired timers, so the same set always gets the same order across all ticks; an implementation choosing differently at different ticks (or interleaving expiries with inputs) is not covered, contrary to 'proved for every order'. It also never depends on state.",
+   "suggestion": "Make the order an oracle supplied per tick (e.g. TInput.tick carries a permutation or a choice of the next expiring timer), or deliver expiries as separate nondeterministically ordered inputs."
+  },
+  {
+   "id": "F3",
+   "severity": "medium",
+   "category": "design",
+   "decl": "TimedMachine.handle / Machine.ofOracle",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "handle : Timers \u03c4 \u2192 \u03c3 \u2192 TEvent \u03b9 \u03c4 \u2192 \u03c3 \u00d7 List (TimerCmd \u03c4) \u00d7 List \u03bf",
+   "explanation": "R2 oracles exist only through Machine.ofOracle, but TimedMachine.toMachine builds the machine itself: expiry events (and ticks) carry no choice, so implementation-dependent decisions taken on timer expiry (e.g. which retry strategy, whether to stay silent) cannot be an oracle, and ofOracle cannot be combined with timers except by encoding the choice in the input type for input events only.",
+   "suggestion": "Add an oracle type parameter to TimedMachine/TInput/TEvent (expiry carries a choice) or provide toMachineOracle."
+  },
+  {
+   "id": "F4",
+   "severity": "medium",
+   "category": "design",
+   "decl": "Timers.tick / Timers.start",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "\u27e8fun t => decr (ts.remaining t)\u27e9",
+   "explanation": "Timers is a bare function; every tick and every start wraps the previous closure, so after n ticks a lookup costs O(n) and memory is retained. Long executable runs and trace replays (N4) become quadratic. Also Timers/TState have no Repr or DecidableEq, so states cannot be printed or compared in #guard/replay diagnostics.",
+   "suggestion": "Represent Timers with a finite structure (e.g. List (\u03c4 \u00d7 Nat) over Enum.all, or an Array/ RBMap) with extensionality lemma, and derive Repr/DecidableEq."
+  },
+  {
+   "id": "F5",
+   "severity": "medium",
+   "category": "design",
+   "decl": "Enum / Timers",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "class Enum (\u03c4 : Type) where all : List \u03c4",
+   "explanation": "Timers are indexed by a finite enumerated name type only. Per-instance 3GPP timers (per PDU session T3580, per UE context, per cell) need families indexed by ids; either a finite bound must be imposed artificially or the model cannot be written.",
+   "suggestion": "Allow keys with DecidableEq only and store running timers as a finite map; compute expiries by scanning the map with a deterministic base order plus ExpiryOrder."
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "category": "design",
+   "decl": "TEvent / handle (no time access)",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "handle : Timers \u03c4 \u2192 \u03c3 \u2192 TEvent \u03b9 \u03c4 \u2192 ...",
+   "explanation": "Handler sees remaining ticks but not 'now', and in the expiry event the expiring timer shows as none and other simultaneously-expiring timers show as stopped; a procedure that must know whether a timer is running or has just expired cannot distinguish 'stopped' from 'expired this tick'. Guards on elapsed time (e.g. T3346 started at an earlier instant) need now.",
+   "suggestion": "Pass now (or a TState view) to handle and the set of timers expiring on this tick to expiry handlers."
+  },
+  {
+   "id": "F7",
+   "severity": "low",
+   "category": "semantic",
+   "decl": "Timers.firesNext / Timers.start",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "| some r => r \u2264 1",
+   "explanation": "Value 0 behaves as 1 (fires at the next tick); a zero-length timer cannot fire in the same step it is started, and expires_exactly requires v \u2265 1 so the 0 case is unspecified in theorems. Documented in the Timers docstring but start with 0 ticks is allowed by TimerCmd and silently means 1.",
+   "suggestion": "Document or forbid 0 (Nat+ / precondition), or define 0 as immediate expiry."
+  },
+  {
+   "id": "F8",
+   "severity": "low",
+   "category": "semantic",
+   "decl": "Timers.expires_exactly",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "(hv : ts.remaining t = some v) ... tickN ord (v - 1) ts",
+   "explanation": "The exactness theorem is about pure ticking with no commands or handlers in between, so it does not state that a timer started by a handler expires at the v-th tick of the executable machine in the presence of other events (nor connects to TState.now). The docstring 'not touched since' is accurate but the property at the Machine level is not proved.",
+   "suggestion": "State the lemma for toMachine: started at now = n, expiry event delivered at the step with now = n + v if no stop/start intervenes."
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "category": "design",
+   "decl": "Machine.connect (clocks)",
+   "file": "FiveGLean/Core/Compose.lean",
+   "quote": "| .envA i => ... | .envB i => ...",
+   "explanation": "Each peer's tick is an independent environment input, so there is no common time base between peers and the channel has no delay: any relation between UE timers and network timers or channel latency (e.g. network supervision timer longer than UE retransmission plus RTT) cannot be stated or relied on; every property is quantified over arbitrary clock skew. Real timing arguments need a shared clock or bounded skew/delay.",
+   "suggestion": "Add a joint tick input NetInput.tick advancing both peers and ageing in-flight messages (with min/max delay), keeping the independent version as a skew-tolerant option."
+  },
+  {
+   "id": "F10",
+   "severity": "medium",
+   "category": "design",
+   "decl": "LinkKind / Machine.connect",
+   "file": "FiveGLean/Core/Compose.lean",
+   "quote": "inductive LinkKind | reliable | lossy",
+   "explanation": "One kind for both directions; no reordering, duplication, delay, corruption or bounded capacity channels, and no per-direction kind. Radio (RLC/HARQ reordering, PDCP duplicates), UDP/GTP-U (reorder, duplicate) and mixed links cannot be modelled; the docstring 'eventually deliverable' for reliable is not expressed (no fairness).",
+   "suggestion": "Make the channel a parameter (a relation or a record of deliver/lose/dup/reorder choices) per direction; add fairness assumptions as separate hypotheses for liveness."
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "category": "mismatch",
+   "decl": "Machine.connect docstring",
+   "file": "FiveGLean/Core/Compose.lean",
+   "quote": "Losing only the oldest message in flight is not a restriction: ... it realizes every pattern of losses",
+   "explanation": "True for the deliver/lose scheduling of the full machine, but not for the reliable case where loss is a silent no-op, and the reliability docstring 'Every message sent is eventually deliverable' is only a safety (prefix) invariant. Minor wording but could mislead about what is proved.",
+   "suggestion": "Reword: safety only; no liveness."
+  },
+  {
+   "id": "F12",
+   "severity": "medium",
+   "category": "design",
+   "decl": "Machine.cascade / par / sync",
+   "file": "FiveGLean/Core/Compose.lean",
+   "quote": "def cascade (m\u2081 : Machine \u03c3\u2081 \u03b9\u2081 \u03bf\u2081) (m\u2082 : Machine \u03c3\u2082 \u03bf\u2081 \u03bf\u2082)",
+   "explanation": "Cascade is one-directional; protocol layers (NAS over RRC, PDCP over RLC) exchange data in both directions, and no feedback/bidirectional layered composition or shared-action synchronisation (CSP-style) exists. Also par gives no lemma that executions of the product project onto components, and there is no refinement-compositionality theorem (a refinement of each component gives a refinement of the product), which is the main use of composition in R5.",
+   "suggestion": "Add a bidirectional layer combinator and prove compositionality of Refines for par/sync/connect."
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "category": "design",
+   "decl": "Net",
+   "file": "FiveGLean/Core/Compose.lean",
+   "quote": "sentAB : List mab ... recvBA : List mba",
+   "explanation": "Observation logs are part of the machine state, making the state space infinite and every state comparison depend on history; they also appear in simulation relations. Acceptable for proofs but blocks finite-state exploration and bounded model checking of the connected system.",
+   "suggestion": "Keep logs as ghost variables in a wrapper machine, or provide a projection-forgetting-logs and a lemma that behaviour does not depend on them."
+  },
+  {
+   "id": "F14",
+   "severity": "medium",
+   "category": "design",
+   "decl": "Machine.replay / replay_iff",
+   "file": "FiveGLean/Core/LTS.lean",
+   "quote": "if r.2 = os then replay r.1 l else none",
+   "explanation": "Replay needs a full trace of (input, complete output list) with exact equality and ticks as explicit unit inputs. Real captures contain partial observations (only some messages visible), timestamps rather than ticks, and timer expiries logged as events; there is no way to replay with wildcard/unobserved outputs, to convert timestamps into ticks, or to feed expiry events (TInput has no expiry constructor, TEvent.expiry is internal). Replay of observed timed traces will therefore need ad hoc glue.",
+   "suggestion": "Add a replay with an observation filter/predicate on outputs and a timestamp-to-tick conversion; allow an input constructor forcing an expiry for trace validation."
+  },
+  {
+   "id": "F15",
+   "severity": "medium",
+   "category": "mismatch",
+   "decl": "LTS.relabel",
+   "file": "FiveGLean/Core/LTS.lean",
+   "quote": "def relabel {\u03b2 : Type} (L : LTS \u03c3 \u03b1) (f : \u03b1 \u2192 \u03b2) ... Labels mapped to `none` become internal",
+   "explanation": "The docstring talks about labels mapped to none becoming silent, but f is a total function \u03b1 \u2192 \u03b2 with no Option; relabel cannot hide anything and the docstring also contradicts itself ('Silent steps are kept as stuttering by Simulation, not here').",
+   "suggestion": "Fix the docstring or change f to \u03b1 \u2192 Option \u03b2 and add stuttering/internal steps."
+  },
+  {
+   "id": "F16",
+   "severity": "medium",
+   "category": "design",
+   "decl": "LTS.Simulation",
+   "file": "FiveGLean/Core/LTS.lean",
+   "quote": "\u2203 sa', A.Exec sa (f a).toList sa' \u2227 R sc' sa'",
+   "explanation": "A concrete step is matched by at most one abstract label. A concrete step realising several abstract events (e.g. one message batch observed as two spec events) or an abstract spec with internal (silent) steps is not covered; only forward simulation and finite-trace inclusion exist (no backward/prophecy simulation, no liveness/fairness or deadlock preservation). The refinement of the example is therefore safety-only: a client that does nothing also refines the spec.",
+   "suggestion": "Allow a list of abstract labels per concrete step; state clearly that Refines is safety; add simple progress statements (e.g. under fairness, pending leads to done/failed) for R6."
+  },
+  {
+   "id": "F17",
+   "severity": "medium",
+   "category": "design",
+   "decl": "Machine (totality) / ReqResp.handle",
+   "file": "FiveGLean/Core/Examples/ReqResp.lean",
+   "quote": "| s, _ => (s, [], [])",
+   "explanation": "Machines are total and the catch-all silently ignores every unspecified input (e.g. a response while idle, an expiry in a non-waiting state). 3GPP distinguishes 'ignore', 'error handling' and 'unspecified'; the framework gives no way to mark a case as unspecified or to prove that a handler is complete with respect to the spec's cases, which hides modelling gaps and fixes an arbitrary behaviour contrary to R2.",
+   "suggestion": "Add an explicit 'unspecified' output/flag or a Prop guard enumerating specified cases, and expose ignoring as a policy parameter."
+  },
+  {
+   "id": "F18",
+   "severity": "low",
+   "category": "semantic",
+   "decl": "ReqResp.observe",
+   "file": "FiveGLean/Core/Examples/ReqResp.lean",
+   "quote": "| (_, [.inr .success]) => some .succeed",
+   "explanation": "Observation matches only exact singleton output lists; a step that emitted, say, [.inl .request, .inr .success] would be silently classified as internal (none). It is sound here only because step_ok is proved for this client; the design of observe over (input, whole output list) is fragile for multi-output steps typical of 3GPP.",
+   "suggestion": "Provide an observation as a function from output elements (filterMap on the list) rather than pattern matching on the whole list."
+  },
+  {
+   "id": "F19",
+   "severity": "low",
+   "category": "semantic",
+   "decl": "ReqResp.Inv",
+   "file": "FiveGLean/Core/Examples/ReqResp.lean",
+   "quote": "| .waiting r => r \u2264 cfg.maxRetries \u2227 s.timers.remaining .retx \u2260 none",
+   "explanation": "Docstring says 'timer hygiene' but the invariant only says retx is running; it does not bound the remaining ticks by retxTicks, so it does not show the timer eventually fires or that the retry/failure path terminates in time. R6 'invariant proof' is thus modest.",
+   "suggestion": "Add remaining \u2264 retxTicks (and \u2265 1) and a bound on total time to failure."
+  },
+  {
+   "id": "F20",
+   "severity": "low",
+   "category": "design",
+   "decl": "ReqResp example coverage",
+   "file": "FiveGLean/Core/Examples/ReqResp.lean",
+   "quote": "def handle (cfg : Config) (_ : Timers T)",
+   "explanation": "The example ignores the Timers argument, uses a single timer (so ExpiryOrder, simultaneous expiry and isRunning guards are never exercised, and tick_fired is specific to one timer), and uses a fixed config rather than a network-provided value from the state. The hard parts of R2/R3 are untested by the worked example.",
+   "suggestion": "Add a second timer (e.g. an overall supervision timer) and a network-provided retxTicks stored in the state to exercise them."
+  },
+  {
+   "id": "F21",
+   "severity": "low",
+   "category": "design",
+   "decl": "TimedMachine.init",
+   "file": "FiveGLean/Core/Timer.lean",
+   "quote": "init : \u03c3",
+   "explanation": "Initial timers are always empty and now = 0; a model whose initial state has running timers (e.g. a machine resumed from a context) cannot be expressed.",
+   "suggestion": "Let init also give initial timer commands."
+  }
+ ]
+}
