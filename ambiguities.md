@@ -2601,3 +2601,39 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the receivers do not accept the frame (counter unchanged) and apply a policy supplied as a parameter. The decoders reject truncated frames and frames of the wrong PDU type; they do not check value ranges (the ranges are a sender obligation) nor the n * 4 - 2 length.
 - **Alternatives**: reject out-of-range values.
 - **Affected Lean declarations**: `FiveGLean.TS38415.dlReceiver`, `FiveGLean.TS38415.ulReceiver`, `FiveGLean.TS38415.setReceiver`
+
+### AMB-6301: PDU session of a Setup Request in which no QoS flow is established
+- **TS / clause**: TS 38.413, clauses 8.2.1.2 and 8.2.1.4 (REQ-38413-8.2.1.4-004, REQ-38413-8.2.1.2-063, REQ-38413-8.2.1.2-065); ASN.1 `PDUSessionResourceSetupResponseTransfer`, `QosFlowPerTNLInformation`
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Clause 8.2.1.4 says that a QoS flow that is faulty (GBR flow without GBR QoS Flow Information, delay critical flow without Maximum Data Burst Volume) is reported "as failed in the PDU Session Resource Setup Response Transfer IE", and 8.2.1.2-065 allows to report an IMS voice flow as failed "in the PDU Session Resource Setup Response Transfer IE or in the PDU Session Resource Setup Unsuccessful Transfer IE". Clause 8.2.1.2-063 says that "for each PDU session resource which failed to be setup" the Unsuccessful Transfer IE is included. The text does not say which applies when the faulty flows are all the flows of the session, so that no flow is established. The Response Transfer has the mandatory QoS Flow per TNL Information IE whose `associatedQosFlowList` has `SIZE(1..maxnoofQosFlows)`, so a Response Transfer without established flow cannot be PER-encoded as such.
+- **Interpretation chosen**: both readings are implemented and selected by `GnbCfg.noFlowSetup`. Default `NoFlowReport.sessionFailure` (reading A): the session is reported as failed with the Unsuccessful Transfer IE, with the cause of the first failed flow. Reading B, `NoFlowReport.responseTransfer`: the session is reported in the successful list with a Response Transfer without bearer whose failed list names every requested flow with its cause; the session is established in the UE context without flow (the encoding of that content is left to the `Codec`). A refusal of the whole session by the environment (`SetupAns.fail`) is a session failure under both readings.
+- **Alternatives**: the two readings above are the alternatives; a third (a dummy QoS flow in the Response Transfer) was rejected because it invents an established flow.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.PduSession.NoFlowReport`, `FiveGLean.TS38413.PduSession.GnbCfg.noFlowSetup`, `FiveGLean.TS38413.PduSession.settleSetup`, `FiveGLean.TS38413.PduSession.precheckSetup`; theorem `settleSetup_noFlow`
+- **Status**: open
+- **Decided by**: author, pending review
+
+### AMB-6302: PDU session of a Modify Request in which no QoS flow could be added or modified
+- **TS / clause**: TS 38.413, clauses 8.2.3.2 and 8.2.3.4 (REQ-38413-8.2.3.4-003, REQ-38413-8.2.3.4-004, REQ-38413-8.2.3.2-049, REQ-38413-8.2.3.2-060)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The same question as AMB-6301 for a Modify Request whose only content is the addition or modification of flows that all fail: 8.2.3.4 says the flow is reported "as failed in the PDU Session Resource Modify Response Transfer IE" (all IEs of that transfer are optional, so it can be encoded), 8.2.3.2-049 says that "for each PDU session which failed to be modified" the Modify Unsuccessful Transfer IE is included. The text does not say whether a session on which no change was applied has "failed to be modified".
+- **Interpretation chosen**: both readings are implemented and selected by `GnbCfg.noFlowModify`. Default `NoFlowReport.sessionFailure` (reading A): when no flow could be added or modified and the request asks for nothing else, the session is reported as failed with the Unsuccessful Transfer IE. Reading B, `NoFlowReport.responseTransfer`: the session is reported in the successful list with a Modify Response Transfer whose failed list names the flows; the configuration is unchanged (REQ-38413-8.2.3.2-059).
+- **Alternatives**: the two readings above.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.PduSession.GnbCfg.noFlowModify`, `FiveGLean.TS38413.PduSession.settleModify`; theorem `settleModify_noFlow`
+- **Status**: open
+- **Decided by**: author, pending review
+
+### AMB-6303: group messages received while the NG interface is not set up
+- **TS / clause**: TS 38.413, clauses 8.7.1 and 8.2 (REQ-38413-8.7.1.1-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: UE-associated procedures presuppose an NG interface instance that has completed NG Setup, but clause 8.2 does not say what a node does with a PDU session message received before. The interface model (`Iface`) answers such a UE-associated message with an ERROR INDICATION (message not compatible with the receiver state).
+- **Interpretation chosen**: the PDU session machines know nothing about the phase. The wrapper `gate` hands a group message to the machine only when the interface phase is `up`; otherwise the message is refused (inner state, log and outputs unchanged except a local `GateOut.refused` report). Sending an ERROR INDICATION is the business of the interface machines; the gate does not choose it.
+- **Alternatives**: process the message regardless of the phase (the ungated machines `gnb` and `amf`, still available and used by the end-to-end theorems of `Composition/PduSession.lean`); send an ERROR INDICATION from the gate.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38413.Composition.Pdu.gate`, `FiveGLean.TS38413.Composition.Pdu.joint`
+- **Status**: open
+- **Decided by**: author, pending review

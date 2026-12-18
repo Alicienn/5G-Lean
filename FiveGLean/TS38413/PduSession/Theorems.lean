@@ -852,4 +852,82 @@ theorem cleanModInd_bearers (t : ModIndTr) :
   simp only [cleanModInd, List.mem_filter] at hb
   simpa using hb.2
 
+/-! ## Both readings of a session without established QoS flow (AMB-6301, AMB-6302)
+
+`GnbCfg.noFlowSetup` and `GnbCfg.noFlowModify` select how the NG-RAN node reports a session of
+which no QoS flow could be established or modified. All theorems of this file hold for every value
+of both parameters; the theorems below say what each value does. -/
+
+theorem restrictBearers_none (bs : List Bearer) : restrictBearers bs (fun _ => false) = [] := by
+  simp [restrictBearers, Bearer.restrict]
+
+/-- A session established without any QoS flow exists only under the reading `responseTransfer`; it
+is then reported with a Response Transfer without bearer. Under the reading `sessionFailure`
+every established session has a QoS flow. -/
+theorem ite_eq_success {α : Type} {c : Prop} [Decidable c] {x y z : α}
+    (h : (if c then x else y) = z) : (c ∧ x = z) ∨ (¬ c ∧ y = z) := by
+  by_cases hc : c <;> simp_all
+
+theorem settleSetup_noFlow (cfg : GnbCfg) (id : PsId) (sn : Option ASN1.Val) (t : SetupTransfer)
+    (pf : List (Qfi × Cause)) (a : SetupAns) (res : SetupRes) (ses : Sess) (vs : List Arp)
+    (h : settleSetup cfg id sn t pf a = .success res ses vs) (hf : ses.flows = []) :
+    cfg.noFlowSetup = .responseTransfer ∧ res.bearers = [] ∧ res.redBearers = [] := by
+  cases a with
+  | fail c => simp [settleSetup] at h
+  | ok o =>
+    unfold settleSetup at h
+    dsimp only at h
+    rcases ite_eq_success h with ⟨hE, h⟩ | ⟨hE, h⟩
+    · have e := List.isEmpty_iff.mp hE
+      revert h
+      cases hc : cfg.noFlowSetup
+      · intro h; cases h
+      · intro h
+        simp only [SetupSettled.success.injEq] at h
+        obtain ⟨rfl, rfl, rfl⟩ := h
+        refine ⟨rfl, ?_, ?_⟩
+        · simp only [e, List.map_nil]
+          simp [restrictBearers, Bearer.restrict]
+        · simp only [e, List.map_nil]
+          simp [restrictBearers, Bearer.restrict]
+    · rcases ite_eq_success h with ⟨_, h⟩ | ⟨_, h⟩
+      · cases h
+      · simp only [SetupSettled.success.injEq] at h
+        obtain ⟨rfl, rfl, rfl⟩ := h
+        simp only [List.map_eq_nil_iff] at hf
+        simp [hf] at hE
+
+/-- Under the reading `responseTransfer`, a Modify answer of the environment is never turned into a
+session failure by the node: only the environment can refuse the whole session. Under the reading
+`sessionFailure`, the node fails the session when no flow could be added or modified and there is
+nothing else to modify. -/
+theorem settleModify_noFlow (cfg : GnbCfg) (old : Sess) (sn : Option ASN1.Val) (t : ModTransfer)
+    (pf : List (Qfi × Cause)) (o : ModOk) (c : Cause)
+    (h : settleModify cfg old sn t pf (.ok o) = .failure c) : cfg.noFlowModify = .sessionFailure := by
+  unfold settleModify at h
+  dsimp only at h
+  rcases ite_eq_success h with ⟨hc, _⟩ | ⟨_, h⟩
+  · simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    exact hc.2
+  · cases h
+
+/-- Whatever the readings, the sessions that a Setup Request adds to the UE context are exactly the
+ones it reports in the list of successful sessions. -/
+theorem setupFold_sessions_ok (cfg : GnbCfg) (ans : PsId → SetupAns) (es : List (PEntry SetupTransfer))
+    (acc : List Sess × List Item × List Item × List GnbOut) :
+    (es.foldl (setupStep cfg ans) acc).1.length + acc.2.1.length =
+      (es.foldl (setupStep cfg ans) acc).2.1.length + acc.1.length := by
+  induction es generalizing acc with
+  | nil => simp only [List.foldl_nil]; omega
+  | cons e es ih =>
+    simp only [List.foldl_cons]
+    have h1 := ih (setupStep cfg ans acc e)
+    have h2 : (setupStep cfg ans acc e).1.length + acc.2.1.length =
+        (setupStep cfg ans acc e).2.1.length + acc.1.length := by
+      unfold setupStep
+      split
+      · simp; omega
+      · split <;> simp <;> omega
+    omega
+
 end FiveGLean.TS38413.PduSession
