@@ -119,13 +119,18 @@ def dec : Bytes → Option PdBody
         | some pl => some ⟨fld fl 0 4, e, pl⟩
   | [] => Option.none
 
+/-- Field ranges and the clause's constraints: "the RTP header extension id [...] coded as binary
+representation of an integer between 1 (inclusive) and 255 (inclusive)" and "In this release of the
+specification, the RTP payload information list shall contain only one RTP payload information
+entry" (note 2). -/
 def wf (b : PdBody) : Prop :=
   b.transport < 16 ∧
-  ∀ l, b.payloads = some l → (∀ p ∈ l, p.wf) ∧ (encodeItems RtpPayloadInfo.enc l).length < 65536
+  (∀ l, b.payloads = some l → (∀ p ∈ l, p.wf) ∧ (encodeItems RtpPayloadInfo.enc l).length < 65536) ∧
+  (∀ x, b.ext = some x → x.2 ≠ 0) ∧ (∀ l, b.payloads = some l → l.length = 1)
 
 theorem dec_enc (b : PdBody) (h : b.wf) : dec b.enc = some b := by
   obtain ⟨t, e, pl⟩ := b
-  obtain ⟨h1, h2⟩ := h
+  obtain ⟨h1, h2, _, _⟩ := h
   dsimp only at h1 h2
   have hb1 := bn_le e.isSome
   have hb2 := bn_le pl.isSome
