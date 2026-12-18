@@ -29,6 +29,8 @@ Node format (`t` is the kind; optional keys are omitted when absent):
   {"t": "SEQUENCE OF", "size": C, "item": N}
   {"t": "CHOICE", "root": [A], "ext": null | [A]}
   {"t": "OPEN_TYPE", "table": T}                  T present for table-constrained open types
+  Any node may carry "tabField": the class field (e.g. "id", "criticality") that a
+  component takes from the same table row as the open type next to it.
   {"t": "OBJECT IDENTIFIER"} and other kinds are passed through by name.
 
   F = {"name": s, "type": N, "opt": bool, "default": V}  (default only when present)
@@ -260,6 +262,16 @@ class Exporter:
         return f
 
     def body(self, obj) -> dict:
+        node = self.body_core(obj)
+        # a non-open component constrained by an information object table
+        # (e.g. `criticality` next to `id`): record which class field it takes
+        if obj.TYPE != self.U.TYPE_OPEN and getattr(obj, "_const_tab", None) is not None \
+                and getattr(obj, "_const_tab_id", None) is not None:
+            node = dict(node)
+            node["tabField"] = obj._const_tab_id
+        return node
+
+    def body_core(self, obj) -> dict:
         U = self.U
         T = obj.TYPE
         if T in (U.TYPE_NULL, U.TYPE_BOOL):

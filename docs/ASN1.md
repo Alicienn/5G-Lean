@@ -44,6 +44,21 @@ The node format is documented in the header of `tools/asn1_export.py`.
 Current output (Release 19 lock): 38.331: 6 modules, 2870 types; 38.413: 1297 types;
 38.423: 1535 types; 38.473: 1846 types.
 
+### 2. Random values and IR self-test
+
+`tools/asn1_values.py` draws random values from the IR alone (bounds, extension values,
+optional components, extension additions and groups, open types whose key, criticality and value
+agree with one row of the information object table, contents constraints filled with the encoding
+of the contained value) and checks that pycrate accepts each one and round-trips it with the codec
+of the TS (UPER for 38.331, APER for the others). CI runs it on every named type of every module
+(`--count 3`); locally 60 000 values (`--count 8`) pass. The same generator feeds the differential
+harness, and its value JSON format is documented in the script header.
+
+pycrate 0.8.1 decodes BIT STRING values of 16K bits or more (fragmented length determinant,
+X.691 clause 11.9.3.8) incorrectly; its encoder is correct (cross-checked with asn1tools for
+16 384 to 70 000 bits). The self-test therefore only encodes such values, and the differential
+harness compares encodings (pycrate encoder against the Lean encoder) and decodes with Lean.
+
 Known gaps:
 
 - E1AP: TS 38.463 V19.0.0 is a stub that points to TS 37.483, which is not in `specs/scope.toml`
