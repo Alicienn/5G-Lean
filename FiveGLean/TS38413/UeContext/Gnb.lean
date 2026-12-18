@@ -466,13 +466,20 @@ def recvSuspendFail (s : GnbState) (m : NgMsg) : GRes :=
      [.inr (.refused .ueContextSuspend (((m.find? idCause).bind Val.toCause?).getD (.radioNetwork 0)))])
   else (s, [], [.inr (.protocolError (.protocol .messageNotCompatibleWithReceiverState))])
 
-@[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002"]
+@[req "REQ-38413-8.3.12.2-001" "REQ-38413-8.3.12.2-002" "REQ-38413-8.3.12.2-006"]
 def resumeStep (s : GnbState) (cause : Val) (extra : List NgIE) : GRes :=
   match s.ctx, s.amfId, s.ranId with
   | some c, some a, some r =>
     if s.suspendReq || s.resumeReq || !c.suspended || s.relCmd then
       (s, [], [.inr (.notApplicable "resume")])
-    else ({ s with resumeReq := true }, [], [.inl (resumeRequest a r cause extra)])
+    else
+      -- the PDU sessions that the node itself reports as failed to resume are released (8.3.12.2-006)
+      let failedIds := (((extra.find? fun ie => ie.id == idPDUSessionResourceFailedToResumeListRESReq).map
+        fun ie => pduIds ie.val)).getD []
+      let c1 := { c with pdus := c.pdus.filter fun i => !failedIds.contains i }
+      ({ s with resumeReq := true, ctx := some c1 }, [],
+       [.inl (resumeRequest a r cause extra)] ++
+       (if failedIds.isEmpty then [] else [.inr (.releasePduResources failedIds)]))
   | _, _, _ => (s, [], [.inr (.notApplicable "resume")])
 
 @[req "REQ-38413-8.3.12.2-006" "REQ-38413-8.3.12.2-007" "REQ-38413-8.3.12.2-009"

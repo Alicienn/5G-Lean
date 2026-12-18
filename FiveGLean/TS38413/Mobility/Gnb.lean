@@ -305,7 +305,8 @@ def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
              | l => [.inr (.supportInfo l)]))
       | none =>
           let noPdu := m.has idNoPDUSessionIndication
-          let ids := (m.pduList idPDUSessionResourceSetupListHOReq).map (·.1)
+          -- With the No PDU Session Indication IE the setup list is ignored (no session is set up).
+          let ids := if noPdu then [] else (m.pduList idPDUSessionResourceSetupListHOReq).map (·.1)
           ({ s with tgt := .allocating a ids noPdu m }, [],
             ranDirs cfg handoverRequestRules m ++ [.inr (.admit m)])
   | .idle, none => ign s .noContext
@@ -355,18 +356,22 @@ Container of the acknowledge holds the DAPS Response Information List. -/
 def dapsResponseOk (cfg : Cfg) (req : NgMsg) (container : List UInt8) : Bool :=
   match findRule? "hoDAPS" with
   | some r =>
-      !cfg.supports r.key || (r.values cfg.codec req).isEmpty ||
+      (r.values cfg.codec req).isEmpty ||
         match cfg.codec.dec "TargetNGRANNode-ToSourceNGRANNode-TransparentContainer" container with
         | some v => !(Step.follow cfg.codec (.ext 1 idDAPSResponseInfoList) v).isEmpty
         | none => false
   | none => true
 
 /-- An admitted session whose transfer IE does not carry the required content is reported as
-failed. -/
-def checkAdmitted (cd : Codec) (results : List (Nat × SessionResult)) : List (Nat × SessionResult) :=
+failed, with a Handover Resource Allocation Unsuccessful Transfer IE carrying the cause
+"no resources available" (the acknowledge transfer cannot be used in the failed list). -/
+def checkAdmitted (cfg : Cfg) (results : List (Nat × SessionResult)) : List (Nat × SessionResult) :=
   results.map fun (i, r) =>
     match r with
-    | .admitted t => if ackTransferOk cd t then (i, r) else (i, .failed t)
+    | .admitted t =>
+        if ackTransferOk cfg.codec t then (i, r)
+        else (i, .failed (cfg.codec.enc "HandoverResourceAllocationUnsuccessfulTransfer"
+          (.seq [some (cfg.cause .noResources).toVal, none] [])))
     | _ => (i, r)
 
 /-- The admission control finished: HANDOVER REQUEST ACKNOWLEDGE with the result for each
@@ -383,7 +388,7 @@ def tgtAllocation (cfg : Cfg) (s : GnbState) (r : AllocResult) : Res :=
       | .failure cause cont =>
           ({ s with tgt := .idle }, [], .inl (mkHandoverFailure a cause cont) :: info)
       | .done results container extra =>
-          let (adm, fail) := sessionLists ids (checkAdmitted cfg.codec results) r.defaultFailure
+          let (adm, fail) := sessionLists ids (checkAdmitted cfg results) r.defaultFailure
           if (adm.isEmpty && !noPdu) || !dapsResponseOk cfg req container then
             ({ s with tgt := .idle }, [],
               .inl (mkHandoverFailure a (cfg.cause .noResources) none) :: info)
@@ -460,7 +465,10 @@ def psAck (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
       else
         let released := (m.pduList idPDUSessionResourceReleasedListPSAck).map (·.1)
         ({ s with ps := .done a ran }, [],
-          ranDirs cfg pathSwitchAckRules m ++
+          -- With no PDU session the PDU Session Resource Switched List is ignored.
+          (if noPdu then
+            ranDirs cfg (pathSwitchAckRules.filter fun r => !r.paths.any (·.top == idPDUSessionResourceSwitchedList)) m
+           else ranDirs cfg pathSwitchAckRules m) ++
           (if released.isEmpty then [] else [.inr (.releaseSessions released)]) ++
           (if noPdu then [.inr (.ignored .noPduSessionList)] else []) ++ [.inr .pathSwitched])
   | _, _ => ign s .noContext

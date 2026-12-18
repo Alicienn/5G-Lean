@@ -66,6 +66,10 @@ def coreDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ AmfOu
   (applyRules cfg.codec cfg.supports .amf rules m ++ applyRules cfg.codec cfg.supports .smf rules m).map
     fun d => .inr (.directive d)
 
+/-- Like `coreDirs` without the SMF directives (the PDU session list is ignored). -/
+def amfDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ AmfOut) :=
+  (applyRules cfg.codec cfg.supports .amf rules m).map fun d => .inr (.directive d)
+
 /-- The message belongs to the source connection. -/
 def AmfState.srcIds (s : AmfState) (m : NgMsg) : Bool :=
   m.amfUeId == some s.amf && m.ranUeId == some s.ran
@@ -86,7 +90,9 @@ def aRequired (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
         ({ s with src := .required ids },
           .inr (.relocationRequired m) ::
           (if ids.contains noPduSessionId then [.inr .noPduSession]
-           else [.inr (.transferToSmf ids)]) ++ coreDirs cfg handoverRequiredRules m)
+           else [.inr (.transferToSmf ids)]) ++
+          (if ids.contains noPduSessionId then amfDirs cfg handoverRequiredRules m
+           else coreDirs cfg handoverRequiredRules m))
     | _ => aign s .procedureOngoing
 
 /-- HANDOVER CANCEL received: acknowledged in every case; a handover in preparation or prepared
@@ -226,7 +232,8 @@ def aPathSwitch (cfg : Cfg) (s : AmfState) (m : NgMsg) : ARes :=
         ({ s with ps := .switching ran noPdu },
           [.inr (.pathSwitchRequested m)] ++
           (if noPdu then [.inr .noPduSession] else [.inr (.transferToSmf ids)]) ++
-          [.inr .deactivateMtCommunication] ++ coreDirs cfg pathSwitchRequestRules m)
+          [.inr .deactivateMtCommunication] ++
+          (if noPdu then amfDirs cfg pathSwitchRequestRules m else coreDirs cfg pathSwitchRequestRules m))
   | _, _ => aign s .procedureOngoing
 
 /-! ## The machine -/

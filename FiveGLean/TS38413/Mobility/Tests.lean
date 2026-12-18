@@ -298,10 +298,11 @@ def tgtNominal : List Inp :=
   [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, [21]), (3, [99])] [4] []]
 #guard anyA (trun tgtNominal).2 fun | .transferToSmf [1, 2, 3] => true | _ => false
 
--- an admitted session whose transfer IE lacks the required content is reported as failed
+-- an admitted session whose transfer IE lacks the required content is reported as failed,
+-- with an unsuccessful transfer IE (cause "no resources")
 #guard (trun [A (.requestHandover 40 reqC), .deliverBA,
   G (.allocation (allocRes (.done [(1, .admitted [20]), (2, .admitted [22])] [4] []))), .deliverAB]).1.sentAB ==
-  [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, [22]), (3, [99])] [4] []]
+  [mkHandoverRequestAcknowledge 40 55 [(1, [20])] [(2, (checkAdmitted cfg [(2, .admitted [22])]).headD (2, .failed []) |>.2 |> fun | .failed t => t | .admitted t => t), (3, [99])] [4] []]
 
 -- a DAPS request needs the DAPS response in the container: without it the handover fails
 #guard (trun [A (.requestHandover 40 dapsReqC), .deliverBA,

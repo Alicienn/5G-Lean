@@ -143,6 +143,8 @@ structure GnbState where
   unavailable : List Guami := []
   overloads : List Overload := []
   amfOverloaded : Bool := false
+  /-- LP-WUS Disable Indication of the last PAGING message that carried it (stored if supported). -/
+  lpwusDisable : Option Val := none
   tnl : List TnlAddr := []
   conns : List Conn := []
   nextRan : Nat := 1

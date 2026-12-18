@@ -466,17 +466,12 @@ theorem bcReleaseRx_removes (st m s) (h : m.find? idMBSSessionID = some s) :
   intro r hr
   unfold bcReleaseRx at hr
   simp only [h] at hr
+  unfold answerNow at hr
   split at hr
-  · rename_i hn
-    simp only [mbsRec?, Option.isNone_iff_eq_none, List.find?_eq_none] at hn
-    have := hn r hr
-    simp [bne, this]
-  · unfold answerNow at hr
-    split at hr
-    all_goals
-      have h2 : r ∈ (mbsDrop st s).mbs := hr
-      simp [mbsDrop, List.mem_filter] at h2
-      exact h2.2
+  all_goals
+    have h2 : r ∈ (mbsDrop st s).mbs := hr
+    simp [mbsDrop, List.mem_filter] at h2
+    exact h2.2
 
 /-- A-IoT Session Release Command removes the session of the NG-RAN node. -/
 theorem aiotReleaseRx_removes (cfg st m id) (h : aiotId? m = some id) :

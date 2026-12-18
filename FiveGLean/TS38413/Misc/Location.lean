@@ -110,7 +110,8 @@ def locControlRx (cfg : Cfg) (st : NodeState) (m : NgMsg) : R :=
 
 /-- Whether a new location triggers a report for the record. -/
 def reportsOn (l : LocRec) (presence : Option Val) (pscell : Bool) : Bool :=
-  let rel := !pscell || l.psCell
+  -- a PSCell change also triggers a report of a change-of-serving-cell request (8.12.1.2)
+  let rel := true || pscell
   match l.event with
   | .direct => true
   | .changeOfServeCell => rel

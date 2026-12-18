@@ -351,7 +351,7 @@ def mdtConf? (v : Val) : Option MdtConf :=
     let ext := V.ext v 2
     some { nr, eutraPresent := eu,
            eutraActivation := (V.field? v 1) >>= (fun e => (V.field? e 0) >>= mdtActivation?),
-           mnOnly := (ext.lookup idMNonlyMDTcollection).isSome, raw := v }
+           mnOnly := (ext.lookup idMNonlyMDTcollection) == some (.enum 0), raw := v }
   | _ => none
 
 /-- Reads the Trace Activation IE of a TRACE START message. `open_` decodes the
@@ -414,7 +414,7 @@ def locReqType? (v : Val) : Option LocReqType := do
   let ext := V.ext v 4
   pure { event := ev, aoiRefs := refs, aoiPresent := aoi.isSome,
          toBeCancelled := (V.field? v 3) >>= V.nat?,
-         includePSCell := (ext.lookup idLocationReportingAdditionalInfo).isSome,
+         includePSCell := (ext.lookup idLocationReportingAdditionalInfo) == some (.enum 0),
          additionalCancelled := ext.lookup idAdditionalCancelledlocationReportingReferenceIDList,
          aerialControl := ext.lookup idAerialUEFlightInformationReportingControlList }
 

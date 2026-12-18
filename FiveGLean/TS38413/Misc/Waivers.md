@@ -15,3 +15,11 @@ behavioural content lies outside the NG interface and is abstracted as follows.
 | 8.19, 8.20 A-IoT device inventory and command content | Device identification and command results are environment inputs; radio-side behaviour is not modelled. |
 | Open type contents (transfer IEs) | Decoded by `Cfg.decodeOpen`, whose default passes the structured value through. |
 | Clause 10 (general error handling) | Assumed applied before the machine, except the UE-associated connection table (REQ 8.11.1.1-001, 8.14.2.2-001), which is modelled in `Engine.gate`. |
+
+## Review triage
+
+Blind V3 review findings, checked against the raw clauses (see `review/reports/ts38413-misc-triage.md`).
+
+- F3 (MN Only MDT Collection, 8.11.1.2-012): the IE is carried in the extension container of the MDT Configuration IE, itself inside the Trace Activation IE, so the nested lookup is the structural reading of "the Trace Activation IE includes the MN Only MDT Collection IE". The "set to MN only" value test was missing and is now modelled (`mdtConf?` requires `.enum 0`).
+- F4 (Include PSCell, 8.12.1.2-003/-004): the PSCell-change report is no longer conditioned on Include PSCell; the value of the Additional Location Information IE is now tested (`.enum 0`).
+- F6 (8.17.3.2-001, 8.18.4.2-001): the Broadcast Session Release and Multicast Session Deactivation requests are answered even when the session is not in the node table; only the release/deactivate effects depend on the session being known.

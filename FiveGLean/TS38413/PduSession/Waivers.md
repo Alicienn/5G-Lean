@@ -56,3 +56,35 @@ keep the previous transport layer information"): `GnbCfg.onFlowFail` and
   extension container (see `Views.lean`).
 * The values of the cause IEs are the closest radio network causes (`Causes`);
   the specification only asks for "an appropriate cause value".
+
+## Review triage
+
+Outcome of the blind V3 review of this module (see
+`review/reports/ts38413-pdusession-triage.md`). The findings below are justified
+modelling choices, not divergences of the NGAP-visible behaviour.
+
+* The transfer IEs are modelled by presence flags and per-flow data, not by the
+  full ASN.1 content. This covers the redundant-path IEs (8.2.1.2-013, -014;
+  8.2.3.2-033, -034, -036: no redundant bearer or TNL lists), the integrity and
+  confidentiality protection results (8.2.1.2-024: the IE is reported, its value
+  is not tied to `Sess.integrityOn`), the maximum integrity protected data rate
+  update (8.2.3.2-037: flags stand for the IE values) and the S-NSSAI of a Modify
+  item (8.2.3.2-004: presence of the extension container, see `Views.lean`).
+* The NG-U tunnel is a single session-level object (`Sess.ulTnl`, one tunnel per
+  session). The model has no notion of which tunnel failed, so the user plane
+  failure action `release` (8.2.3.2-039) releases all bearers and flows of the
+  session, and the UL TNL update of 8.2.3.2-029 and -033 replaces the session
+  value. The three alternatives of 8.2.3.2-038, -040 and -041 are the environment's
+  choice `ModOk.upAct`; `none` stands for a node that does not act on the
+  indication.
+* 8.2.3.2-024: a flow with a UL NG-U UP TNL Information may be given a bearer; the
+  DL TNL information is part of the resource decision `ModAns` (the node includes
+  it "if supported").
+* 8.2.1.4-004: when all flows of a Setup fail, the session is reported as failed
+  (Unsuccessful Transfer) with the cause of the first failed flow; this is the
+  specification's own outcome when no resource is established, and the failed
+  flows keep their causes.
+* 8.2.1.2-067: "should" is modelled as the AMF policy that sends the UE AMBR (and
+  the slice AMBR list) once per session (`ambrSent`).
+* 8.2.5.2-016: removing the QoS flow context models the de-association of its DRB
+  at the NGAP level, where a flow without DRB has no observable state.

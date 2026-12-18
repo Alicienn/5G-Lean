@@ -396,7 +396,7 @@ def m6 := run cfgG cfgA [.envB (.initiate (bmod [])), .deliverBA, .deliverAB]
 -- Release Required: the AMF initiates the release with the same cause.
 def m7 := run cfgG cfgA [.envA (.initiate (mkMsg .broadcastSessionReleaseRequired .initiating
   [(idMBSSessionID, sess), (idCause, causeVal (.radioNetwork 9))])), .deliverAB, .deliverBA]
-#guard m7.1.b.awaiting.length == 1 && (gE m7).any fun | .ignored .. => true | _ => false
+#guard m7.1.b.awaiting.length == 1 && !((gE m7).any fun | .ignored .. => true | _ => false)
 -- Transport.
 def btr := mkMsg .broadcastSessionTransport .initiating
   [(idMBSSessionID, sess), (idBroadcastTransportRequestTransfer,

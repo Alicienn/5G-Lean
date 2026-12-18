@@ -88,7 +88,10 @@ def onPaging (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   | some tais =>
     let used := (usedIes cfg.supports m pagingAlways pagingCond).filter fun i =>
       i.id != idCEmodeBrestricted || ceModeBUsable m
-    ((st), (cfg.cells.filter (tais.contains ·.tai)).map fun c => eff (.page c.id st.now used))
+    let st' := match m.find? idLPWUSDisableIndication with
+      | some v => if cfg.supports idLPWUSDisableIndication then { st with lpwusDisable := some v } else st
+      | none => st
+    (st', (cfg.cells.filter (tais.contains ·.tai)).map fun c => eff (.page c.id st.now used))
 
 /-- Multicast group paging of an MBS session. -/
 @[req "REQ-38413-8.5.2.2-001" "REQ-38413-8.5.2.2-002" "REQ-38413-8.5.2.2-003"
@@ -543,13 +546,17 @@ def onUplinkSon (st : GnbState) (ies : List NgIE) : R :=
   if st.phase != .up then (st, [eff (.refused .uplinkRANConfigurationTransfer)])
   else (st, [send (mkMsg .uplinkRANConfigurationTransfer .initiating ies)])
 
-/-- Whether a `ReportingSystem` set to "No Reporting" occurs in a value (the Inter-system SON
-Information Request is carried in an extension that is searched as a whole). -/
-partial def hasNoReporting : Val → Bool
-  | .choice 2 .null => true
-  | .choice _ v => hasNoReporting v
-  | .seq r e => (r ++ e).any fun o => match o with | some x => hasNoReporting x | none => false
-  | .seqOf l => l.any hasNoReporting
+/-- Whether the Reporting System of an Inter-system SON Information Request is "No Reporting".
+The Inter-system SON Configuration Transfer is `seq [transferType, information]`; the Request is
+carried in the extension alternative of the information choice (alternative 0 is the Report), and
+the Reporting System is the first component of the Resource Status Request. -/
+partial def noReportingIn : Val → Bool
+  | .choice _ v => noReportingIn v
+  | .seq r _ => match r with | some (.choice 2 .null) :: _ => true | _ => false
+  | _ => false
+
+def hasNoReporting : Val → Bool
+  | .seq (_ :: some (.choice i v) :: _) _ => i != 0 && noReportingIn v
   | _ => false
 
 /-- DOWNLINK RAN CONFIGURATION TRANSFER: the SON information is used when the node chooses

@@ -449,7 +449,7 @@ def ovl (a : Nat) (gs : List Guami) : List NgIE :=
 
 -- Inter-system SON information with "No Reporting": the message is ignored.
 #guard
-  let v := mkSeq [some (.enum 0), some (.choice 0 (mkSeq [some (.choice 2 .null)]))]
+  let v := mkSeq [some (.enum 0), some (.choice 1 (.choice 1 (mkSeq [some (.choice 2 .null)])))]
   let r := runNetOut gcfg acfg (setupSched ++ [.envB (.downlinkSon [ie idIntersystemSONConfigurationTransferDL .ignore v]),
     .deliverBA])
   ((gOuts r.2).filter (fun | .sonTransfer .. => true | _ => false)) == []

@@ -95,8 +95,7 @@ def bcReleaseRx (st : NodeState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID with
   | none => (st, effs [.ignored m .logicalError])
   | some s =>
-    if (mbsRec? st s).isNone then (st, effs [.ignored m .logicalError])
-    else answerNow (mbsDrop st s) m [.mbsRelease s] (.accept [])
+    answerNow (mbsDrop st s) m (if (mbsRec? st s).isNone then [] else [.mbsRelease s]) (.accept [])
 
 /-- Reception of a BROADCAST SESSION RELEASE REQUIRED by the AMF: the AMF
 realises that the NG-RAN node lacks MBS session resources and initiates the
@@ -181,7 +180,7 @@ def mcDeactivateRx (st : NodeState) (m : NgMsg) : R :=
   | none => (st, effs [.ignored m .logicalError])
   | some s =>
     match mbsRec? st s with
-    | none => (st, effs [.ignored m .logicalError])
+    | none => answerNow st m [] (.accept [])
     | some r =>
       answerNow (mbsSet st { r with active := false })
         m (if r.active then [.mbsDeactivate s] else []) (.accept [])

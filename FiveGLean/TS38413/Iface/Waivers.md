@@ -43,3 +43,28 @@ which cannot be formalized with the abstractions of the model.
   request is a `localError` effect.
 * The NG Setup response/failure causes for "no PLMN identified" and "no RAT supported" use
   `unknown-PLMN-or-SNPN` and `unspecified` (the specification says "appropriate cause").
+
+## Review triage
+
+Blind review of this group (findings F1 to F14, `review/reports/ts38413-iface.json`; one line per
+finding in `review/reports/ts38413-iface-triage.md`).
+
+* Fixed: `Gnb.hasNoReporting` now matches the Reporting System ("No Reporting") only as the first
+  component of the Inter-system SON Information Request (extension alternative of the
+  Inter-system SON Information, not the Report); the previous test shape was wrong and was
+  corrected. The LP-WUS Disable Indication of a PAGING message is stored when supported
+  (`GnbState.lpwusDisable`).
+* Accepted abstractions (the NG Setup / AMF Configuration Update content that depends on open-type
+  extensions is carried as opaque values):
+  * Backup AMF Name and Extended Backup AMF Name inside the Served GUAMI List, and the NPN
+    Support / NID / Onboarding Support of PLMN Support Items (REQ-38413-8.7.1.2-005, -007, -014 to
+    -016, 8.7.2.2-010, 8.7.3.2-016, -017): the AMF configuration (`AmfCfg.servedGuamis`,
+    `plmnSupport`) keeps GUAMIs and PLMN numbers only; the gNB stores the served GUAMI items as
+    received but does not act on the extension components.
+  * TNL association removal (REQ-38413-8.7.3.2-008): associations are identified by the AMF
+    endpoint only (`GnbState.tnl : List TnlAddr`); the NG-RAN endpoint and port-number wildcard
+    rules are not modelled.
+  * AMF Traffic Load Reduction / Overload Action (REQ-38413-8.7.7.2-002 to -004): the decision to
+    reject or reduce traffic is a radio-side behaviour outside the model; the indication is stored
+    and reported (see above).
+  * REQ-38413-8.6.2.2-009 and REQ-38413-8.8.1.2-002 remain waived (see the table above).
