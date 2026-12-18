@@ -65,7 +65,7 @@ inductive Val where
   | seqOf (elems : List Val)
   | choice (idx : Nat) (v : Val)
   | «open» (os : List UInt8)
-  deriving Repr, Inhabited
+  deriving Repr, Inhabited, BEq
 
 /-- A PER-visible value-range constraint on INTEGER (X.691 clauses 10.5 to
 10.9 and 13): `lb`/`ub` absent means no lower/upper bound; `ext` marks an
