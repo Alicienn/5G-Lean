@@ -377,7 +377,7 @@ namespace SecCtx
 /-- Increase the sending NAS COUNT by one (for the AMF: the downlink NAS COUNT),
 as done after the creation of a NAS transparent container. A wrap-around is
 handled as in `Tx.send` with the null integrity algorithm, since no message is
-protected with this value. See AMB-0113. -/
+protected with this value. See AMB-0121. -/
 def bumpTx (c : SecCtx) : SecCtx := { c with tx := ⟨c.tx.next.succWrap⟩ }
 
 /-- AMF, N1 mode to N1 mode handover (clauses 4.4.2.3 and 4.4.3.1): the 8 least

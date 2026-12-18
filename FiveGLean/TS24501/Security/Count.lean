@@ -253,7 +253,7 @@ inductive Estimate where
 successfully integrity checked message (`none` while no message has been
 accepted with this security context), and the values accepted so far, which
 realise replay protection (any mechanism is allowed; this one is exact).
-See AMB-0112. -/
+See AMB-0120. -/
 @[req "REQ-24501-4.4.3.1-001" "REQ-24501-4.4.3.2-001"]
 structure Rx where
   largest : Option NasCount
@@ -268,7 +268,7 @@ def fresh : Rx := ⟨none, []⟩
 /-- The smallest NAS COUNT higher than the stored one with the received
 sequence number. With nothing stored, the overflow counter is zero (the
 estimate for the first message after a reset of the NAS COUNT). `none` if no
-such value exists in 24 bits. See AMB-0112. -/
+such value exists in 24 bits. See AMB-0120. -/
 def estimateHigher (stored : Option NasCount) (sqn : Fin 256) : Option NasCount :=
   match stored with
   | none => some ⟨0, sqn⟩

@@ -1,0 +1,637 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS24501",
+ "raw_files": [
+  "raw/24/24501/8.2.1.1.md",
+  "raw/24/24501/8.2.25.1.md",
+  "raw/24/24501/8.2.25.2.md",
+  "raw/24/24501/8.2.25.4.md",
+  "raw/24/24501/8.2.25.5.md",
+  "raw/24/24501/8.2.25.7.md",
+  "raw/24/24501/8.2.25.8.md",
+  "raw/24/24501/8.2.25.9.md",
+  "raw/24/24501/8.2.6.1.md",
+  "raw/24/24501/8.2.6.10.md",
+  "raw/24/24501/8.2.6.11.md",
+  "raw/24/24501/8.2.6.12.md",
+  "raw/24/24501/8.2.6.13.md",
+  "raw/24/24501/8.2.6.14.md",
+  "raw/24/24501/8.2.6.15.md",
+  "raw/24/24501/8.2.6.16.md",
+  "raw/24/24501/8.2.6.17.md",
+  "raw/24/24501/8.2.6.17A.md",
+  "raw/24/24501/8.2.6.18.md",
+  "raw/24/24501/8.2.6.19.md",
+  "raw/24/24501/8.2.6.2.md",
+  "raw/24/24501/8.2.6.20.md",
+  "raw/24/24501/8.2.6.21.md",
+  "raw/24/24501/8.2.6.22.md",
+  "raw/24/24501/8.2.6.23.md",
+  "raw/24/24501/8.2.6.24.md",
+  "raw/24/24501/8.2.6.25.md",
+  "raw/24/24501/8.2.6.26.md",
+  "raw/24/24501/8.2.6.27.md",
+  "raw/24/24501/8.2.6.28.md",
+  "raw/24/24501/8.2.6.29.md",
+  "raw/24/24501/8.2.6.3.md",
+  "raw/24/24501/8.2.6.30.md",
+  "raw/24/24501/8.2.6.32.md",
+  "raw/24/24501/8.2.6.33.md",
+  "raw/24/24501/8.2.6.34.md",
+  "raw/24/24501/8.2.6.35.md",
+  "raw/24/24501/8.2.6.36.md",
+  "raw/24/24501/8.2.6.37.md",
+  "raw/24/24501/8.2.6.38.md",
+  "raw/24/24501/8.2.6.39.md",
+  "raw/24/24501/8.2.6.4.md",
+  "raw/24/24501/8.2.6.40.md",
+  "raw/24/24501/8.2.6.41.md",
+  "raw/24/24501/8.2.6.42.md",
+  "raw/24/24501/8.2.6.43.md",
+  "raw/24/24501/8.2.6.6.md",
+  "raw/24/24501/8.2.6.7.md",
+  "raw/24/24501/8.2.6.8.md",
+  "raw/24/24501/8.2.6.9.md",
+  "raw/24/24501/9.11.2.8.md",
+  "raw/24/24501/9.11.3.2.md",
+  "raw/24/24501/9.11.3.32.md",
+  "raw/24/24501/9.11.3.34.md",
+  "raw/24/24501/9.11.3.7.md",
+  "raw/24/24501/9.3.md",
+  "raw/24/24501/9.7.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-24501-8.2.6.2-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.3-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.4-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.6-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.7-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.8-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.9-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.11-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.12-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.12-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.13-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.14-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.15-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.16-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.16-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.17-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.17A-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.18-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.18-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.18-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.18-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.18-005",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.18-006",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.19-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.20-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.20-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.20-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.20-004",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.21-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.22-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.23-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.24-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.25-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.26-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.27-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.28-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.29-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.30-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.32-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.33-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.34-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.35-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.35-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.36-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.37-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.38-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.39-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.40-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.41-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.42-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.6.43-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.4-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.5-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.5-002",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.5-003",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.7-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.8-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-8.2.25.9-001",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.2-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-24501-9.11.3.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-24501-9.11.3.2-001",
+    "REQ-24501-9.11.3.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.2.md",
+    "text": "Any other value received by the network shall be treated as 0110 1111, \"protocol error, unspecified\"."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501",
+    "declaration": "FiveGLean.TS24501.IE.Cause5GMM.defined",
+    "excerpt": "[3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 31, 43, 62, 65, 67,\n    69, 72, 73, 74, 75, 76, 77, 78, 79, 90, 91, 92, 95, 96, 97, 99, 100, 101, 111]"
+   },
+   "explanation": "Table 9.11.3.2.1 defines causes 36, 71, 80, 81, 82, 93, 94 and 98 but `defined` omits them, so `normalize` wrongly maps these defined values to 111 (protocol error, unspecified).",
+   "severity_rationale": "Valid cause values received on the wire are misinterpreted, changing the UE or network reaction."
+  },
+  {
+   "id": "F2",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-24501-9.11.3.2-001",
+    "REQ-24501-9.11.3.2-002"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/9.11.3.2.md",
+    "text": "Any other value received by the network shall be treated as 0110 1111, \"protocol error, unspecified\"."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501",
+    "declaration": "FiveGLean.TS24501.IE.Cause5GMM.normalize",
+    "excerpt": "if c.value.toNat \u2208 defined then c else \u27e8111\u27e9 (defined contains 8 and 25)"
+   },
+   "explanation": "Values 8 and 25 are listed as defined in `defined` but are not in table 9.11.3.2.1, so they are kept unchanged instead of being treated as 0110 1111.",
+   "severity_rationale": "Narrow error path: undefined values escape the mandated fallback to protocol error, unspecified."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-24501-8.2.6.2-001",
+    "REQ-24501-8.2.6.3-001",
+    "REQ-24501-8.2.6.4-001",
+    "REQ-24501-8.2.6.6-001",
+    "REQ-24501-8.2.6.7-001",
+    "REQ-24501-8.2.6.8-001",
+    "REQ-24501-8.2.6.9-001",
+    "REQ-24501-8.2.6.11-001",
+    "REQ-24501-8.2.6.12-001",
+    "REQ-24501-8.2.6.12-002",
+    "REQ-24501-8.2.6.13-001",
+    "REQ-24501-8.2.6.14-001",
+    "REQ-24501-8.2.6.15-001",
+    "REQ-24501-8.2.6.16-001",
+    "REQ-24501-8.2.6.16-002",
+    "REQ-24501-8.2.6.17-001",
+    "REQ-24501-8.2.6.17A-001",
+    "REQ-24501-8.2.6.18-001",
+    "REQ-24501-8.2.6.18-002",
+    "REQ-24501-8.2.6.18-003",
+    "REQ-24501-8.2.6.18-004",
+    "REQ-24501-8.2.6.18-005",
+    "REQ-24501-8.2.6.18-006",
+    "REQ-24501-8.2.6.19-001",
+    "REQ-24501-8.2.6.20-001",
+    "REQ-24501-8.2.6.20-002",
+    "REQ-24501-8.2.6.20-003",
+    "REQ-24501-8.2.6.20-004",
+    "REQ-24501-8.2.6.21-001",
+    "REQ-24501-8.2.6.22-001",
+    "REQ-24501-8.2.6.23-001",
+    "REQ-24501-8.2.6.25-001",
+    "REQ-24501-8.2.6.26-001",
+    "REQ-24501-8.2.6.27-001",
+    "REQ-24501-8.2.6.28-001",
+    "REQ-24501-8.2.6.29-001",
+    "REQ-24501-8.2.6.32-001",
+    "REQ-24501-8.2.6.33-001",
+    "REQ-24501-8.2.6.34-001",
+    "REQ-24501-8.2.6.35-001",
+    "REQ-24501-8.2.6.35-002",
+    "REQ-24501-8.2.6.36-001",
+    "REQ-24501-8.2.6.37-001",
+    "REQ-24501-8.2.6.40-001",
+    "REQ-24501-8.2.6.42-001",
+    "REQ-24501-8.2.25.4-001",
+    "REQ-24501-8.2.25.5-001",
+    "REQ-24501-8.2.25.5-002",
+    "REQ-24501-8.2.25.5-003",
+    "REQ-24501-8.2.25.7-001",
+    "REQ-24501-8.2.25.8-001",
+    "REQ-24501-8.2.25.9-001"
+   ],
+   "spec_quote": {
+    "file": "raw/24/24501/8.2.6.3.md",
+    "text": "The UE shall include this IE, unless the UE performs a periodic registration updating procedure."
+   },
+   "lean_ref": null,
+   "explanation": "Every `shall` inclusion condition of REGISTRATION REQUEST (8.2.6.x) and SECURITY MODE COMMAND (8.2.25.x) is only tagged with @[req] on `registrationRequest` / `securityModeCommand`; the code gives each IE presence `.O` with no condition or predicate, so no shall-level inclusion rule (including the 8.2.25.8 dependency on the EPS algorithms IE and the fragmentary 8.2.6.12-001/-002, 8.2.6.16-002, 8.2.6.18-001..006, 8.2.25.5-001..003 items) is enforced or even expressed.",
+   "severity_rationale": "Mandatory-when-conditional presence is vacuously modelled as optional, so non-conforming messages are admitted and the tags overstate coverage."
+  },
+  {
+   "id": "F4",
+   "category": "under-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [],
+   "spec_quote": {
+    "file": "raw/24/24501/8.2.1.1.md",
+    "text": "Authentication parameter AUTN (5G authentication challenge)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS24501",
+    "declaration": "FiveGLean.TS24501.Msg.AuthenticationRequest.WellFormed",
+    "excerpt": "(\u2200 a, m.autn = some a \u2192 a.length \u2264 255)"
+   },
+   "explanation": "The table gives AUTN a fixed length of 18 octets (and RAND is checked as 16) but typed WellFormed only bounds AUTN by the length-indicator range; the Length column bounds (lenMin/lenMax) of the IE specs are not enforced by Body.WellFormed in general.",
+   "severity_rationale": "Admits AUTN values of the wrong length in the typed model; no requirement ID covers it."
+  }
+ ],
+ "summary": {
+  "requirements_total": 63,
+  "faithful": 9,
+  "divergent": 2,
+  "not_implemented": 52,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 1,
+   "medium": 2,
+   "low": 1
+  }
+ },
+ "resolution": {
+  "F1": "fixed: defined list regenerated from table 9.11.3.2.1",
+  "F2": "fixed with F1",
+  "F3": "recorded in ambiguities.md: conditional presence belongs to procedures (J4-b)",
+  "F4": "fixed: AUTN length 16 in AuthenticationRequest.WellFormed"
+ }
+}

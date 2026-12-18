@@ -30,6 +30,29 @@ Rules:
 
 ## Entries
 
+None yet.
+
+### AMB-0100: SFN bit positions in the BCH payload
+
+- **TS / clause**: TS 38.212, clause 7.1.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: "if ā_i is an SFN bit" does not say which bits of the transport block carry the SFN.
+- **Interpretation chosen**: the BCCH-BCH message starts with the message type bit, then the six SFN most significant bits of the MIB (TS 38.331), so positions 1 to 6, plus the four appended least significant bits.
+- **Alternatives**: none considered.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pbchSfnPos`
+
+### AMB-0101: I_seg threshold for UCI polar segmentation
+
+- **TS / clause**: TS 38.212, clause 6.3.1.2.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: omission
+- **Issue**: the second condition of `I_seg = 1` is an equation image lost by the converter; the formalization assumes `A ≥ 1013`. Sionna (which segments at the same threshold) was used to cross-check, but not a 3GPP source.
+- **Interpretation chosen**: `A ≥ 1013`.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.uciIseg`
 ### AMB-0001: bits 7 and 8 of the 5GS message type octet at the receiver
 
 - **TS / clause**: TS 24.007, clause 11.2.3.2.2
@@ -95,6 +118,13 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## TS 24.501 clause 8 and 9 (J4-a)
+
+- Conditional presence ("shall be included if ...") rules of clauses 8.2.x.y are not part of the
+  message descriptions: every non-mandatory IE is modelled with presence O and the conditions are
+  left to the procedure formalization (5GMM procedures, J4-b), which knows the state they depend on.
+- Security header type values 5 to 15 are reserved (table 9.3.1); the decoder reads such a header
+  as plain 5GMM and does not reject it (`Msg.isSecuredSht`).
 ### AMB-0006: TS 38.473 ASN.1 runs two constant assignments together
 
 - **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)
@@ -1473,10 +1503,44 @@ Rules:
 - **Alternatives**: see issue
 - **CR reference**: none
 - **Affected Lean declarations**: module `FiveGLean.TS23003.Annexes`
+
+### AMB-0112: Provenance of SNOW 3G, ZUC and TUAK algorithm text
+
+- **Kind**: omission
+- **Issue**: TS 35.215/35.216/35.221/35.222 only point to ETSI SAGE documents and TS 35.231 is not in the locked text set; 33.501 Annex D points to TS 33.401 Annex B for NEA1/NEA2/NIA1/NIA2.
+- **Interpretation chosen**: the algorithms are implemented from the public SAGE and 33.401 definitions and validated on published test sets (35.232/35.233 for TUAK, public sets for SNOW 3G, ZUC and AES; the vectors do not come from the locked raw text except TUAK and MILENAGE).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.Crypto.Snow3G.*`, `FiveGLean.Crypto.Zuc.*`, `FiveGLean.Crypto.Tuak.*`, `FiveGLean.Crypto.Nea2.*`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0112: stored receiving NAS COUNT before the first message, and its update
+### AMB-0113: String encoding and CK'/IK' derivation in the KDF
+
+- **Kind**: omission
+- **Issue**: TS 33.220 B.2.1.2 requires UTF-8 after NFKC normalization of character strings; 33.501 A.3 delegates CK'/IK' to TS 33.402 clause A.2 (not in the locked set).
+- **Interpretation chosen**: `utf8` encodes without NFKC (serving network names are ASCII); CK'/IK' derivation is left to the TS 33.402 milestone.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.Crypto.Kdf.utf8`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+
+### AMB-0112: TS 37.483 ASN.1 stop marker misspelt
+
+- **TS / clause**: TS 37.483, clause 9.4.8 (Container definitions)
+- **Version**: 19.x (as locked in specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the E1AP-Containers module ends with the marker `-- ASN1STO` instead of `-- ASN1STOP`, so a strict extractor drops the whole module and every module importing it fails to compile.
+- **Interpretation chosen**: `-- ASN1STO` is read as the stop marker (`tools/convert_specs.py`, `tools/extract_reqs.py`).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: generated E1AP container types.
+- **Status**: accepted
+- **Decided by**: orchestrator, 2026-12-18
+
+### AMB-0120: stored receiving NAS COUNT before the first message, and its update
 
 - **TS / clause**: TS 24.501, clauses 4.4.3.1 and 4.4.3.3
 - **Version**: 19.8.0
@@ -1489,7 +1553,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0113: downlink NAS COUNT increase after a NAS transparent container at wrap-around
+### AMB-0121: downlink NAS COUNT increase after a NAS transparent container at wrap-around
 
 - **TS / clause**: TS 24.501, clauses 4.4.2.3, 4.4.2.4, 4.4.3.1
 - **Version**: 19.8.0
@@ -1502,7 +1566,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0114: when the UE regards the secure exchange of NAS messages as established
+### AMB-0122: when the UE regards the secure exchange of NAS messages as established
 
 - **TS / clause**: TS 24.501, clauses 4.4.2.5, 4.4.4.2, 4.4.5
 - **Version**: 19.8.0
@@ -1515,7 +1579,7 @@ Rules:
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-0115: messages the AMF processes before the secure exchange is established
+### AMB-0123: messages the AMF processes before the secure exchange is established
 
 - **TS / clause**: TS 24.501, clause 4.4.4.3
 - **Version**: 19.8.0
