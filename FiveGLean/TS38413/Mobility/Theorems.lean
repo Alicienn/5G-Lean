@@ -246,6 +246,21 @@ theorem tgtNotify_once (s : GnbState) (uli : Val) (n : Bool) (a r : Nat) (f : Bo
   intro uli' n'
   simp [tgtNotify, hs, msgsOf, ign]
 
+/-- The target never reports as admitted a session whose Handover Request Acknowledge Transfer
+lacks the required content (`ackTransferOk`). -/
+theorem checkAdmitted_conform (cfg : Cfg) (req : NgMsg) (res : List (Nat × SessionResult)) :
+    ∀ p ∈ checkAdmitted cfg req res, ∀ t, p.2 = .admitted t → ackTransferOk cfg req p.1 t = true := by
+  intro p hp t ht
+  unfold checkAdmitted at hp
+  obtain ⟨⟨i, r⟩, hr, rfl⟩ := List.mem_map.mp hp
+  cases r with
+  | admitted t' =>
+    by_cases h : ackTransferOk cfg req i t' = true
+    · simp [h] at ht ⊢
+      subst ht; exact h
+    · simp [h] at ht
+  | failed t' => simp at ht
+
 theorem sessionLists_adm (ids : List Nat) (res : List (Nat × SessionResult)) (d : List UInt8) :
     (sessionLists ids res d).1.map (·.1) = ids.filter (admittedIn res) ∧
     (sessionLists ids res d).2.map (·.1) = ids.filter (fun i => !admittedIn res i) := by
@@ -278,9 +293,10 @@ theorem psStart_ran (s : GnbState) (p : PsStart) :
     ∀ m ∈ msgsOf (psStart cfg s p).2.2, m.ranUeId = some p.ran := by
   intro m hm
   unfold psStart at hm
-  split at hm <;> simp [msgsOf, ign] at hm
-  subst hm
-  simp [mkPathSwitchRequest, mkMsg, idRANUENGAPID, ie, Val.nat?]
+  repeat' split at hm
+  all_goals simp [msgsOf, ign] at hm
+  all_goals subst hm
+  all_goals simp [mkPathSwitchRequest, mkMsg, idRANUENGAPID, ie, Val.nat?]
 
 /-- (a)(b) A path switch request is answered once: the acknowledge or failure leaves the
 `requested` state. -/
@@ -396,7 +412,7 @@ theorem onEnv_ids (s : GnbState) (e : GnbEnv) :
     (onEnv cfg s e).1.srcAmf = s.srcAmf ∧ (onEnv cfg s e).1.srcRan = s.srcRan := by
   cases e <;>
   unfold onEnv srcStart srcCancel srcPduMgmt srcCancelDone srcUlStatus srcUlEarlyStatus
-    tgtAllocation tgtNotify psStart psQosFailure ign srcCancel <;>
+    tgtAllocation tgtNotify psStart psQosFailure rrcStateChange ign srcCancel <;>
   (repeat' split) <;> simp_all
 
 /-- ... nor by the expiry of a timer. -/
