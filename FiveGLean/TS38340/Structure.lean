@@ -51,6 +51,10 @@ theorem mobile_two_dus_one_entity :
     supportingEntity (.mobile 2) 0 = supportingEntity (.mobile 2) 1 ∧
     supportingEntity (.mobile 2) 0 = .mt ∧ BapSite.du ∉ entities (.mobile 2) := by decide
 
+#guard entities .stationary == [.mt, .du]
+#guard entities (.mobile 2) == [.mt]
+#guard supportingEntity .stationary 0 == .du
+
 /-- The BAP sublayer figures (4.2.1-1, 4.2.2-1) do not restrict implementation: an
 implementation with private additional state, or any other decomposition with the same
 outputs, conforms to the entity of the specification. -/

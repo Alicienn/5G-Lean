@@ -127,6 +127,7 @@ import FiveGLean.TS38323.HeaderComp
 import FiveGLean.TS38323.Daps
 import FiveGLean.TS38323.Dsr
 import FiveGLean.TS38323.Structure
+import FiveGLean.TS38323.UdcTests
 import FiveGLean.TS38323.Tests
 import FiveGLean.TS24501.IE.Common2A
 import FiveGLean.TS24501.IE.Common2B

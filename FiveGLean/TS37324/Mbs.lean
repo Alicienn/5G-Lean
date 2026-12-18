@@ -52,4 +52,7 @@ theorem implementation_free (m : Mode) {α : Type} (a₀ : α) (upd : α → Inp
     ((machine m).withAux a₀ upd).ObsEq (machine m) :=
   Machine.withAux_obsEq _ a₀ upd
 
+#guard (((({} : MrbMap).put 1 7).put 2 7).flowsOf 7 [1, 2, 3]) == [1, 2]
+#guard (((({} : MrbMap).put 1 7).put 2 8).flowsOf 7 [1, 2, 3]) == [1]
+
 end FiveGLean.TS37324

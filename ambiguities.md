@@ -3139,3 +3139,68 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Dereg.Net.plan`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-7321: Reserved CID, UDC header reserved bits and UDC buffer size
+
+- **TS / clause**: TS 38.323, clauses 5.7.3, 5.12.3, 5.14.2, annex B
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: "One CID value shall always be reserved for uncompressed flows" does not say which value; the figure of the UDC header gives the field positions but the reserved bits are not stated to be set to 0 on transmission or ignored on reception; the compression buffer size is configured by upper layers.
+- **Interpretation chosen**: the reserved CID is a configuration field (`reservedCid`, default 0) inside the range `0 .. MAX_CID`; the reserved UDC header bits are written as 0 and ignored on reception; the buffer size is `UdcConfig.bufferSize`.
+- **Alternatives**: the reserved CID outside the range (MAX_CID + 1 usable values); reserved bits checked on reception.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.flowCids`, `FiveGLean.TS38323.RohcConfig.reservedCid`, `FiveGLean.TS38323.encodeUdcHeader`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7322: Handling of a packet whose UDC checksum does not match
+
+- **TS / clause**: TS 38.323, clauses 5.14.3, 5.14.8, annex B
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: the receiver's behaviour on a checksum mismatch (or an inflate failure) is only given through the checksum error notification; what happens to the packet and to the receiver's buffer is not stated.
+- **Interpretation chosen**: the packet is dropped (`UdcRx.error`), the receiver's buffer is left as it is, and a checksum error notification (UDC feedback with FE = 1) is sent; the transmitter then resets its buffer and sets FR on the next compressed packet.
+- **Alternatives**: deliver the inflated data anyway; reset the receiver's buffer immediately.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.udcDecompress`, `FiveGLean.TS38323.UdcState.onFeedback`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7323: Association of SDUs with DSR-ReportingThreshold values
+
+- **TS / clause**: TS 38.323, clause 5.15
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: which PDCP SDUs are delay-reporting or non-delay-reporting and with which threshold they are associated depends on the remaining delay budget known to lower layers and on the UE implementation; the volume of data to be retransmitted and of control PDUs is not assigned to a threshold.
+- **Interpretation chosen**: the association is the parameter `DsrAssoc`; an SDU counts for the smallest threshold it is associated with; PDCP Control PDUs and data to be retransmitted count for the first threshold.
+- **Alternatives**: control PDUs counted for every threshold or for none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.DsrAssoc`, `FiveGLean.TS38323.dsrVolume`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-7324: Receiving side of a DAPS bearer after release of one cell
+
+- **TS / clause**: TS 38.323, clauses 5.1.5, 5.7.5, 5.8, 5.9
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: the clauses say that functions of the cell a PDU is received from are used, but not how PDUs still arriving from the released source cell are treated after DAPS release, nor how the target cell's security becomes the entity's own.
+- **Interpretation chosen**: after release of the source cell its PDUs are discarded and the target cell's security configuration and header compression become the only ones; after release of the target cell its configuration is dropped.
+- **Alternatives**: keep processing late source cell PDUs with the old functions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.dapsRxHandle`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-9431: Modelling of MBS QoS flow mapping and of the logical DU functions of a mobile IAB-node
+
+- **TS / clause**: TS 37.324 clause 4.2.1; TS 38.340 clause 4.2.2
+- **Version**: 19.1.0 (TS 37.324), 19.1.0 (TS 38.340)
+- **Kind**: design choice
+- **Issue**: TS 37.324 says that MBS QoS flows may be mapped onto one MRB but gives no configuration or procedure; TS 38.340 says that a mobile IAB-node may have two logical DU functions served by one BAP entity at the MT without any behaviour.
+- **Interpretation chosen**: a plain flow to MRB map (`MrbMap`) and a function giving the BAP entity that supports a logical DU function (`supportingEntity`), with theorems that several flows share an MRB and that both logical DUs share the MT entity; no further behaviour is invented.
+- **Alternatives**: model the MBS mapping through the SDAP entity state; model each logical DU with its own routing configuration.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37324.MrbMap`, `FiveGLean.TS38340.supportingEntity`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
