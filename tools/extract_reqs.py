@@ -24,6 +24,14 @@ Extraction rules
   The strength is that of the FIRST keyword in the sentence. A list
   introduction such as "The UE shall:" and each list item that has its own
   keyword are separate requirements.
+* Action lists: after a sentence with a keyword that ends with ":" (for example
+  "The UE shall perform the following actions:"), every following list item
+  (markdown bullets, "a)" items, and the RRC-style "1>", "2>" ... items) that
+  has no keyword of its own is a requirement too, with the strength of that
+  introduction, unless it is a condition (it starts with if, else, otherwise,
+  for, when, upon, while, unless, in case) or itself ends with ":". Conditions
+  are formalized as part of the actions they guard. The list ends at the first
+  unit that is not a list item.
 * n restarts at 1 in every clause, in document order. id =
   REQ-{tsnodot}-{clause}-{n:03d}. sha256 = SHA-256 of the normalised sentence
   (NFKC, markup removed, whitespace collapsed, case kept), UTF-8.
@@ -53,6 +61,8 @@ ASN_START = re.compile(r"^--\s*(?:/\w+/\s*)?ASN1START\s*$")
 ASN_STOP = re.compile(r"^--\s*(?:/\w+/\s*)?ASN1STOP\s*$")
 CELL_TAGS = re.compile(r"(?i)</?(?:td|th|tr|p|table|thead|tbody|tfoot|colgroup|caption|ul|ol|li|div)\b[^>]*>|<br\s*/?>")
 ANY_TAG = re.compile(r"<[^>]+>")
+LIST_MARK = re.compile(r"^(?:[-+*]|\d+[.)>]|\(?[a-z]{1,2}\))\s+")
+CONDITION = re.compile(r"(?i)^(?:if|else|otherwise|for|when|upon|while|unless|in case)\b")
 
 
 def normalise(s):
@@ -93,7 +103,7 @@ def units(text):
 
 def sentences(unit):
     t = normalise(unit)
-    t = re.sub(r"^(?:[-+*]|\d+[.)]|\(?[a-z]{1,2}\))\s+", "", t)  # list marker
+    t = LIST_MARK.sub("", t)  # list marker
     if not t or NOTE.match(t):
         return
     out, start = [], 0
@@ -125,10 +135,20 @@ def process_ts(tsdir):
             continue
         text = (tsdir / cl["file"]).read_text(encoding="utf-8")
         n = 0
+        inherit = None
         for u in units(text):
+            is_item = bool(LIST_MARK.match(normalise(u)))
+            if not is_item:
+                inherit = None
             for s in sentences(u):
                 m = KEYWORD.search(s)
-                if not m:
+                if m:
+                    strength = m[1]
+                    if s.endswith(":"):
+                        inherit = strength
+                elif inherit and is_item and not CONDITION.match(s) and not s.endswith(":"):
+                    strength = inherit
+                else:
                     continue
                 n += 1
                 reqs.append({
@@ -136,7 +156,7 @@ def process_ts(tsdir):
                     "ts": ts,
                     "clause": cid,
                     "n": n,
-                    "strength": m[1],
+                    "strength": strength,
                     "sha256": hashlib.sha256(s.encode("utf-8")).hexdigest(),
                 })
     return ts, reqs
