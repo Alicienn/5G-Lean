@@ -1580,6 +1580,119 @@ None yet.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
 
+
+<!-- AMB-93xx: numbers 9301 and upward are reserved for the TS 38.322 formalization (J7). -->
+
+### AMB-9301: UM receive window update nesting
+
+- **TS / clause**: TS 38.322, clauses 5.2.2.2.2 and 5.2.2.2.3
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The converted text flattens the list levels around "else if x falls outside of the reassembly window"; it could be the else of "if x = RX_Next_Reassembly" or of "if all byte segments with SN = x are received".
+- **Interpretation chosen**: The paragraph styles of the source document (B1 for both "if all byte segments with SN = x are received" and "else if x falls outside of the reassembly window", B2 for "if x = RX_Next_Reassembly") make it the else of the former: the window update runs only when the SDU is not complete.
+- **Alternatives**: Else of "if x = RX_Next_Reassembly"; independent of completion (previous reading).
+- **CR reference**: none
+- **Affected Lean declarations**: `UmRx.handlePdu`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9302: AM SN assignment time
+
+- **TS / clause**: TS 38.322, clauses 5.2.3.1.1 and 5.4
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: ambiguity
+- **Issue**: The text assigns a sequence number to an SDU when it is first transmitted but also allows SDU discard of an SDU not yet transmitted; assigning at SDU arrival would leave an SN gap after a discard.
+- **Interpretation chosen**: SN is assigned lazily when the first PDU of the SDU is built, so a discard never creates an SN gap.
+- **Alternatives**: Assign at arrival and retransmit or fill the gap.
+- **CR reference**: none
+- **Affected Lean declarations**: `AmTxState.buildPdu`, `AmTxState.fill`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9303: NR AM RLC is not in-sequence
+
+- **TS / clause**: TS 38.322, clauses 4.2.1.3.3, 5.2.3.2
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: spec gap (brief mismatch)
+- **Issue**: The work brief asks for an in-order delivery theorem for the AM receiver. NR RLC AM delivers an SDU as soon as it is complete and leaves ordering to PDCP, so such a theorem is false. Liveness is also not proved.
+- **Interpretation chosen**: Proved no duplicate delivery and window safety instead (`no_duplicate_delivery`).
+- **Alternatives**: Model in-order delivery as an optional layer.
+- **CR reference**: none
+- **Affected Lean declarations**: `no_duplicate_delivery`, `AmRxState.handleAmd`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9304: Restrictions and rejected PDUs
+
+- **TS / clause**: TS 38.322, clauses 5.2, 5.3.4, 5.6.1
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: design choice
+- **Issue**: The text does not bound SDU size, allow empty SDUs, or say what happens to an empty data field, a NACK range of 0 or octets after the last NACK set.
+- **Interpretation chosen**: SDUs must be non-empty and shorter than 65536 bytes; PDUs with an empty data field or NACK range 0 are discarded as invalid; trailing octets of a STATUS PDU are ignored.
+- **Alternatives**: Accept and clamp.
+- **CR reference**: none
+- **Affected Lean declarations**: `sduOk`, `decodeAmd`, `decodeStatus`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9305: Bit positions recovered from figures
+
+- **TS / clause**: TS 38.322, clause 6.2.2
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: spec gap
+- **Issue**: The converted figures keep field labels but not their positions. Layouts were recovered from field counts. The order of SOstart/SOend and the NACK range inside a NACK set (SO first, range last) is inferred.
+- **Interpretation chosen**: Layouts as documented in `Pdu.lean`; round-trip proofs only cover this layout.
+- **Alternatives**: Range before SO.
+- **CR reference**: none
+- **Affected Lean declarations**: `Status.encode`, `Amd.encode`, `Umd.encode`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9306: STATUS PDU with ACK_SN beyond TX_Next
+
+- **TS / clause**: TS 38.322, clause 5.3.3.2
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: spec gap
+- **Issue**: The text does not say what a transmitting AM entity does with a STATUS PDU acknowledging SNs it has not sent.
+- **Interpretation chosen**: The STATUS PDU is ignored.
+- **Alternatives**: Treat as protocol error and trigger re-establishment.
+- **CR reference**: none
+- **Affected Lean declarations**: `AmTxState.handleStatus`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9307: Data volume units and delay-critical reporting
+
+- **TS / clause**: TS 38.322, clause 5.5
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: design choice
+- **Issue**: Data volume is expressed in bytes without saying whether headers of future PDUs are counted; the delay-critical and multi-entry reporting items (5.5-005 to 5.5-011) depend on upper layer indications.
+- **Interpretation chosen**: Data bytes plus one header per queued item plus an estimate for a pending STATUS PDU; delay-critical and delay-reporting volumes are computed from predicates over SDU ids that stand for the upper layer indications (delay-critical marking, DSR data indication threshold).
+- **Alternatives**: Count data bytes only.
+- **CR reference**: none
+- **Affected Lean declarations**: `AmState.dataVolume`, `UmTxState.dataVolume`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
+
+### AMB-9308: Grant filling and STATUS grouping
+
+- **TS / clause**: TS 38.322, clauses 5.2.2.1.1, 5.2.3.1, 5.3.4
+- **Version**: 19.3.0 (as locked in specs/specs.lock)
+- **Kind**: design choice
+- **Issue**: The text does not fix how many PDUs fill a grant, nor how missing ranges are grouped into NACK sets and ranges.
+- **Interpretation chosen**: UM builds one PDU per opportunity; AM fills the grant with several PDUs (STATUS first, subject to t-StatusProhibit); missing SNs are grouped into NACK ranges where consecutive.
+- **Alternatives**: Different grouping or one PDU per opportunity.
+- **CR reference**: none
+- **Affected Lean declarations**: `umTxOpp`, `AmTxState.fill`, `AmRxState.buildStatus`
+- **Status**: proposed
+- **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 ## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
 
 Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
