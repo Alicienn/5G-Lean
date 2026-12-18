@@ -49,6 +49,9 @@ structure BfrConfig where
   beamFailureDetectionTimer : Nat := 10
   /-- The MAC entity is that of an NCR-MT. -/
   ncrMt : Bool := false
+  /-- The beam failure recovery procedure is configured by RRC for the Serving Cell
+  or the BFD-RS set; without it no beam failure instance is counted (clause 5.17). -/
+  configured : Bool := true
   deriving Repr, Inhabited
 
 /-- One `beamFailureDetectionTimer` per BFD-RS set. -/
@@ -177,10 +180,17 @@ def bfrHandle (cfg : BfrConfig) (_ctx : TCtx BfrTimer) (s : BfrState) :
     if ongoing then (s, [], [.stopRandomAccess, .initiateRandomAccess false]) else (s, [], [])
   | .expiry (.beamFailureDetectionTimer i) => (s.set i { s.get i with counter := 0 }, [], [])
 
+/-- The handler of the entity: the MAC entity may be configured by RRC with a beam
+failure recovery procedure; an unconfigured entity ignores every event. -/
+@[req "REQ-38321-5.17-001"]
+def bfrHandleIfConfigured (cfg : BfrConfig) (ctx : TCtx BfrTimer) (s : BfrState) :
+    TEvent BfrInput BfrTimer → BfrStep :=
+  fun e => if cfg.configured then bfrHandle cfg ctx s e else (s, [], [])
+
 /-- The beam failure entity as a timed machine. -/
 def bfrMachine (cfg : BfrConfig) : TimedMachine BfrState BfrInput BfrOutput BfrTimer where
   init := {}
-  handle := bfrHandle cfg
+  handle := bfrHandleIfConfigured cfg
 
 /-- A beam failure instance below `beamFailureInstanceMaxCount` only counts and
 (re)starts the timer. -/

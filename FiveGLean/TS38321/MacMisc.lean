@@ -239,6 +239,39 @@ theorem reset_expires_tat (m : Bool) :
     ResetAction.considerTatExpired ["timeAlignmentTimer"] ∈ resetActions .reconfWithSync m := by
   simp [resetActions]
 
+/-! ## Sidelink specific MAC reset (clause 5.12) -/
+
+/-- Actions of a sidelink specific reset for one PC5-RRC connection. -/
+inductive SlResetAction where
+  | flushSlSoftBuffers
+  | considerSlProcessesUnoccupied
+  | cancelSchedulingRequest
+  | cancelSlBsr
+  | cancelSlPrsResourceRequest
+  | cancelSlCsiReporting
+  | cancelSlDrxCommandIndication
+  | cancelSlIucRequest
+  | cancelSlIucInformationReporting
+  | stopTimers
+  | resetNumConsecutiveDtx
+  | initSBjZero
+  deriving Repr, DecidableEq
+
+/-- The actions of a sidelink specific reset requested by upper layers for a PC5-RRC
+connection (clause 5.12), in order. -/
+@[req "REQ-38321-5.12-053" "REQ-38321-5.12-054" "REQ-38321-5.12-055" "REQ-38321-5.12-056"
+  "REQ-38321-5.12-057" "REQ-38321-5.12-058" "REQ-38321-5.12-059" "REQ-38321-5.12-060"
+  "REQ-38321-5.12-061" "REQ-38321-5.12-062" "REQ-38321-5.12-063" "REQ-38321-5.12-064"
+  "REQ-38321-5.12-065"]
+def slResetActions : List SlResetAction :=
+  [.flushSlSoftBuffers, .considerSlProcessesUnoccupied, .cancelSchedulingRequest, .cancelSlBsr,
+   .cancelSlPrsResourceRequest, .cancelSlCsiReporting, .cancelSlDrxCommandIndication,
+   .cancelSlIucRequest, .cancelSlIucInformationReporting, .stopTimers, .resetNumConsecutiveDtx,
+   .initSBjZero]
+
+theorem slReset_initializes_sbj : SlResetAction.initSBjZero ∈ slResetActions := by
+  simp [slResetActions]
+
 /-! ## Measurement gaps (clause 5.14) -/
 
 /-- What the MAC entity does during an activated measurement gap that is not
