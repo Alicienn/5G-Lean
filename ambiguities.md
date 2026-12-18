@@ -1539,3 +1539,120 @@ None yet.
 - **Affected Lean declarations**: generated E1AP container types.
 - **Status**: accepted
 - **Decided by**: orchestrator, 2026-12-18
+
+### AMB-0114: Transmitting side behaviour when COUNT is exhausted
+
+- **TS / clause**: TS 38.323, clause 6.3.5, 5.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: COUNT does not wrap around and the UE notifies upper layers before COUNT wraps around, but no behaviour is given for an SDU that arrives when TX_NEXT has reached 2^32.
+- **Interpretation chosen**: the SDU is not numbered, not transmitted, and a `countExhausted` indication is output; TX_NEXT stays at 2^32.
+- **Alternatives**: wrap around (forbidden by 6.3.5); release the entity.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.newSdu`, `FiveGLean.TS38323.TxOutput.countExhausted`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0115: RCVD_COUNT outside the 32-bit COUNT space
+
+- **TS / clause**: TS 38.323, clause 5.2.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: RCVD_HFN = HFN(RX_DELIV) - 1 is undefined when HFN(RX_DELIV) = 0, and RCVD_HFN = HFN(RX_DELIV) + 1 can give a COUNT of 2^32 or more.
+- **Interpretation chosen**: `rcvdCount` returns `none` in both cases and the PDU is discarded, like a PDU below RX_DELIV.
+- **Alternatives**: wrap the HFN modulo 2^(32 - SN length).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.rcvdHfn`, `FiveGLean.TS38323.rcvdCount`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0116: Out-of-order delivery followed by in-order delivery
+
+- **TS / clause**: TS 38.323, clause 5.2.2.1, 5.2.2.2
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: with outOfOrderDelivery the SDU is delivered at once, but the in-order delivery steps (5.2.2.1 and 5.2.2.2) still say to deliver stored SDUs with consecutive COUNTs.
+- **Interpretation chosen**: the SDU is stored with a `delivered` mark and the later in-order steps skip marked SDUs, so no SDU is delivered twice; the in-order delivery theorem `run_delivers_in_order` assumes outOfOrderDelivery is not configured.
+- **Alternatives**: deliver twice; do not store SDUs delivered out of order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.RxEntry`, `FiveGLean.TS38323.deliverOuts`, `FiveGLean.TS38323.onData`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0117: "Not submitted by any RLC entity to lower layers" in the SN gap report trigger
+
+- **TS / clause**: TS 38.323, clause 5.16.1
+- **Version**: 19.1.0
+- **Kind**: ambiguity
+- **Issue**: the trigger depends on whether RLC submitted the PDU to lower layers, which PDCP does not observe.
+- **Interpretation chosen**: approximated by "the PDCP Data PDU was not submitted to lower layers by PDCP" (`submitted` flag of the transmission buffer entry).
+- **Alternatives**: add an explicit RLC indication input.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.gapReport`, `FiveGLean.TS38323.onTick`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0118: Status report bitmap for SDUs whose decompression failed
+
+- **TS / clause**: TS 38.323, clause 5.4.1
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: the receiver may mark as missing an SDU whose header decompression failed.
+- **Interpretation chosen**: the option is not used: header decompression is a total function parameter, so a stored SDU is always marked as received.
+- **Alternatives**: model decompression failures and mark them as 0.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.compileStatusReport`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0119: SDUs from upper layers while the transmitting entity is suspended
+
+- **TS / clause**: TS 38.323, clause 5.1.4, 5.2.1
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: nothing says how SDUs received between suspend and resume or re-establishment are handled.
+- **Interpretation chosen**: they are kept in a pending list, not numbered, and processed as newly received SDUs at re-establishment (5.1.2) or resume.
+- **Alternatives**: number them at once; discard them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.TxState.pending`, `FiveGLean.TS38323.txStep`, `FiveGLean.TS38323.txReestablish`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0120: Control PDUs that do not apply to the bearer
+
+- **TS / clause**: TS 38.323, clause 6.2.3, 6.3.7
+- **Version**: 19.1.0
+- **Kind**: omission
+- **Issue**: control PDU types (status report for non-AM bearers, ROHC/EHC/UDC feedback when not configured, SN gap report) are defined only for some bearers, but the reception of a non-applicable one is not specified.
+- **Interpretation chosen**: a received control PDU that does not apply to the bearer kind is discarded like an invalid PDU (`ControlPdu.applicable`).
+- **Alternatives**: process it anyway.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.ControlPdu.applicable`, `FiveGLean.TS38323.onPdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0121: Header compression is modelled as a stateless parameter
+
+- **TS / clause**: TS 38.323, clause 5.7, 5.12, 5.9
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: ROHC, EHC and UDC are stateful protocols largely specified outside TS 38.323.
+- **Interpretation chosen**: compression and decompression are opaque total functions (`HeaderCompression`, defaults identity); their feedback PDUs are only passed through. Context resets on re-establishment are not modelled.
+- **Alternatives**: model ROHC (RFC 5795) and the EHC/UDC procedures in separate modules.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.HeaderCompression`, `FiveGLean.TS38323.compressSdu`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
+
+### AMB-0122: Deciphering law for NEA2 is a hypothesis
+
+- **TS / clause**: TS 38.323, clause 5.8
+- **Version**: 19.1.0
+- **Kind**: design choice
+- **Issue**: deciphering equals ciphering for every NEA algorithm; this is proved for NEA0, NEA1 and NEA3 (length lemmas) but not yet for NEA2 (AES-CTR).
+- **Interpretation chosen**: `SecurityConfig.CipherInverse` is a stated law; `cipherInverse_of_alg` proves it for none, NEA0, NEA1 and NEA3, and NEA2 is checked by test vectors only.
+- **Alternatives**: prove the AES-CTR length lemma in `FiveGLean.Crypto.Nea2`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38323.SecurityConfig.CipherInverse`, `FiveGLean.TS38323.cipherInverse_of_alg`
+- **Status**: open
+- **Decided by**: author, 2026-12-18
