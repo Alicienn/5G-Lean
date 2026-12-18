@@ -347,6 +347,26 @@ theorem handleExpiries_preserve {P : TState σ τ → Prop}
     · exact ih c s hs
     · exact ih _ _ (h s t hs)
 
+/-- Outputs of a list of expiries: if a predicate `P` is preserved by handling any expiry,
+and every output of an expiry handled in a state satisfying `P` satisfies `Q`, then every
+output of the whole list satisfies `Q`. -/
+theorem handleExpiries_outputs {P : TState σ τ → Prop} {Q : ο → Prop}
+    (h : ∀ s t, P s → P (m.handleEvent s (.expiry t)).1)
+    (hq : ∀ s t, P s → ∀ o ∈ (m.handleEvent s (.expiry t)).2, Q o) (ts : List τ)
+    (s : TState σ τ) (hs : P s) : ∀ o ∈ (m.handleExpiries s ts).2, Q o := by
+  suffices ∀ c s, P s → ∀ o ∈ (m.handleExpiriesAux s c ts).2, Q o from this [] s hs
+  induction ts with
+  | nil => intro c s _ o ho; simp [handleExpiriesAux] at ho
+  | cons t ts ih =>
+    intro c s hs
+    simp only [handleExpiriesAux]
+    split
+    · exact ih c s hs
+    · intro o ho
+      rcases List.mem_append.mp ho with ho | ho
+      · exact hq s t hs o ho
+      · exact ih _ _ (h s t hs) o ho
+
 /-- The clock counts ticks: handlers never change the time. -/
 theorem handleEvent_now (s : TState σ τ) (e : TEvent ι τ) :
     (m.handleEvent s e).1.now = s.now := rfl

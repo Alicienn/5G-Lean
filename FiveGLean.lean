@@ -30,6 +30,7 @@ import FiveGLean.Core.LTS
 import FiveGLean.Core.Conformance
 import FiveGLean.Core.Timer
 import FiveGLean.Core.Compose
+import FiveGLean.Core.Channel
 import FiveGLean.Core.Examples.ReqResp
 import FiveGLean.Core.Examples.TwoTimers
 import FiveGLean.ASN1.PERPrims
@@ -114,6 +115,9 @@ import FiveGLean.TS38322.Tm
 import FiveGLean.TS38322.Um
 import FiveGLean.TS38322.Am
 import FiveGLean.TS38322.AmProofs
+import FiveGLean.TS38322.AmTxProofs
+import FiveGLean.TS38322.AmLink
+import FiveGLean.TS38322.AmLive
 import FiveGLean.TS38322.Tests
 import FiveGLean.TS38323.Basic
 import FiveGLean.TS38323.Pdu
