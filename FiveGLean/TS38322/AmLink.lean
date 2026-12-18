@@ -4,6 +4,33 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS38322.AmTxProofs
 import FiveGLean.Core.Channel
 
+/-!
+# TS 38.322: content faithfulness of AM over an unreliable channel (N3)
+
+Two complete AM RLC entities (`amEntity`, with their real timers through
+`TimedMachine.toMachine`) are composed with `Machine.connectBag`: every RLC PDU ever sent stays
+available and the schedule delivers any of them, at any time, any number of times, or never.
+So the channel loses, duplicates, reorders and delays PDUs, in both directions, and the
+schedule also chooses the ticks of each entity and the inputs of its upper layer.
+
+* `amHandle_tx`: for any event and timer state, an AM entity keeps its transmitting window
+  invariant (`TxInv`, see `AmTxProofs.lean`) and every PDU it submits that decodes as an AMD
+  PDU is a well-formed slice of an SDU of its window. STATUS PDUs never decode as AMD PDUs
+  (`decode_status_ne_data`).
+* `amHandle_rx`: for any event and timer state, if every received AMD PDU is a slice of the SDU
+  `D` gives its SN, the reception buffer stays faithful (`BufFaith`) and every delivered SDU is
+  `D sn` (reassembly uses `SduBuf.reassemble_eq`, which holds whatever the order and duplication
+  of the segments).
+* `am_link_faithful`: over every schedule, every SDU delivered by `b` with SN `sn` is exactly
+  the SDU to which `a` gave the SN `sn`, for every map `D` consistent with `a`'s transmitting
+  window along the run.
+
+Modelling choices. The channel carries bytes: the receiving entity decodes what the
+transmitting entity encoded (the AMD codec round trip `decodeAmPdu_encode` is used). The
+environment of an entity cannot inject lower-layer PDUs (`amPeer` ignores them): PDUs come only
+from the peer. Timer states are the real ones; ticks of the two entities are independent.
+-/
+
 namespace FiveGLean.TS38322
 
 open FiveGLean.Core

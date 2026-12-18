@@ -15,8 +15,8 @@ the receiver (inside its receiving window and not yet delivered):
   some AMD PDU of SN `s` that the schedule delivers to the receiver after it was sent (the
   copies may come from different transmissions, segmentations and retransmissions, and may be
   interleaved with any loss, duplicate, reordering, tick, timer expiry or other PDU), the
-  receiving entity delivers the SDU `D s` to its upper layer during the continuation. With
-  `no_duplicate_delivery` (at most once) this gives "exactly once".
+  receiving entity delivers the SDU `D s` to its upper layer during the continuation. At most
+  once is `no_duplicate_delivery` (receiving side, under its window assumption).
 
 Assumptions: `t-RxDiscard` is not configured (its expiry abandons missing SDUs on purpose,
 clause 5.2.3.2.5), and the faithfulness hypothesis of `am_link_faithful` (no SN reuse during
@@ -267,6 +267,7 @@ set_option hygiene false in
 /-- The side conditions of `pend_same`. -/
 local macro "pend_leaf" : tactic => `(tactic| first
   | rfl
+  | (simp; done)
   | (simp [hrel]; done)
   | exact (expireReass_frame cfg _).1
   | exact (expireReass_frame cfg _).2
@@ -439,5 +440,196 @@ theorem amPeer_live (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none) (ord : Expir
     have := TimedMachine.handleExpiries_preserve (m := amEntity cfg) (P := P) hP
       (st.timers.tick ord st.now).2 TS ⟨hpi, hp, fun so len hg => hg⟩
     exact ⟨this.2.1, this.2.2, fun _ _ h => by cases h⟩
+
+/-! ## The link -/
+
+/-- One scheduling step of the link: either the receiving entity `b` delivers the SDU `s`, or
+`s` stays pending at `b`, every byte of it known before is still known, and the bytes of a
+delivered AMD PDU of SN `s` are now known. -/
+theorem link_live_step (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none) (ord : ExpiryOrder AmTimer)
+    (n : BagNet (TState AmState AmTimer) (TState AmState AmTimer) Bytes Bytes)
+    (i : BagInput (TInput AmIn) (TInput AmIn))
+    (hi : ∀ j, i = .envB j → j ≠ .input .reestablish ∧ j ≠ .input .release) {s : Nat}
+    (hs : s < cfg.snLen.modulus) (hpi : PeerInv cfg.snLen n.b.st) (hp : Pend cfg.snLen s n.b.st) :
+    (∃ d', .inr (AmOut.deliver s d') ∈ ((amLink cfg ord).step n i).2) ∨
+      (Pend cfg.snLen s ((amLink cfg ord).step n i).1.b.st ∧
+        (∀ so len, Got n.b.st.rx.buf s so len →
+          Got ((amLink cfg ord).step n i).1.b.st.rx.buf s so len) ∧
+        ∀ k bs x, i = .deliverAB k → n.sentAB[k]? = some bs →
+          decodeAmPdu cfg.snLen bs = .ok (.data x) → x.sn = s →
+          Got ((amLink cfg ord).step n i).1.b.st.rx.buf s x.so x.data.length) := by
+  cases i with
+  | envA j => exact .inr ⟨hp, fun _ _ h => h, fun _ _ _ h => by cases h⟩
+  | deliverBA k =>
+    simp only [amLink, Machine.connectBag]
+    cases n.sentBA[k]? with
+    | none => exact .inr ⟨hp, fun _ _ h => h, fun _ _ _ h => by cases h⟩
+    | some x => exact .inr ⟨hp, fun _ _ h => h, fun _ _ _ h => by cases h⟩
+  | envB j =>
+    obtain ⟨h1, h2⟩ := hi j rfl
+    rcases amPeer_live cfg hcfg ord n.b (.inr j) ⟨fun h => h1 (Sum.inr.inj h),
+        fun h => h2 (Sum.inr.inj h)⟩ hs hpi hp with ⟨d', hd'⟩ | ⟨q1, q2, _⟩
+    · exact .inl ⟨d', by simp only [amLink, Machine.connectBag]; exact List.mem_map_of_mem hd'⟩
+    · exact .inr ⟨q1, q2, fun _ _ _ h => by cases h⟩
+  | deliverAB k =>
+    simp only [amLink, Machine.connectBag]
+    cases hk : n.sentAB[k]? with
+    | none => exact .inr ⟨hp, fun _ _ h => h, fun _ _ _ he h => by cases he; rw [hk] at h; cases h⟩
+    | some y =>
+      rcases amPeer_live cfg hcfg ord n.b (.inl y) ⟨(fun h => by cases h), (fun h => by cases h)⟩
+          hs hpi hp with ⟨d', hd'⟩ | ⟨q1, q2, q3⟩
+      · exact .inl ⟨d', List.mem_map_of_mem hd'⟩
+      · refine .inr ⟨q1, q2, ?_⟩
+        intro k' bs x hk' hbs hx hxs
+        cases hk'
+        rw [hk] at hbs; cases hbs
+        exact q3 _ x rfl hx hxs
+
+theorem SduBuf.covered_piece {b : SduBuf} {i : Nat} (h : b.covered i = true) :
+    ∃ p ∈ b.pieces, p.1 ≤ i ∧ i < p.1 + p.2.length := by
+  unfold SduBuf.covered SduBuf.byteAt at h
+  rw [Option.isSome_iff_exists] at h
+  obtain ⟨y, hy⟩ := h
+  obtain ⟨p, hp, hfp⟩ := List.exists_of_findSome?_eq_some hy
+  by_cases hc : p.1 ≤ i ∧ i < p.1 + p.2.length
+  · exact ⟨p, hp, hc⟩
+  · simp [hc] at hfp
+
+/-- A faithful reception buffer that knows every byte of the SDU `s` has delivered it: a
+pending SDU cannot have all its bytes received. -/
+theorem got_cover_false {D : Nat → Option Bytes} {rb : RxBuf} (hf : BufFaith D rb) {s : Nat}
+    {d : Bytes} (hd : D s = some d) (hpos : 0 < d.length)
+    (hcov : ∀ i < d.length, ∃ so len, Got rb s so len ∧ so ≤ i ∧ i < so + len) : False := by
+  obtain ⟨_, _, ⟨b, hb, _⟩, _⟩ := hcov 0 hpos
+  have hcv : ∀ i < d.length, b.covered i = true := by
+    intro i hi
+    obtain ⟨so, len, ⟨b', hb', hk⟩, h1, h2⟩ := hcov i hi
+    rw [hb] at hb'; cases hb'
+    simp only [SduBuf.knows, List.all_eq_true, List.mem_range] at hk
+    have := hk (i - so) (by omega)
+    rwa [show so + (i - so) = i by omega] at this
+  obtain ⟨d0, hd0, hc, hsh, hcomp⟩ := hf s b hb
+  rw [hd] at hd0; cases hd0
+  cases ht : b.total with
+  | none =>
+    obtain ⟨p, hp, h1, h2⟩ := SduBuf.covered_piece (hcv (d.length - 1) (by omega))
+    have := hsh ht p hp
+    omega
+  | some k =>
+    have hk := hc.2 k ht
+    subst hk
+    have : b.complete = true := by
+      unfold SduBuf.complete; rw [ht]
+      simp only [List.all_eq_true, List.mem_range]
+      exact hcv
+    rw [this] at hcomp; cases hcomp
+
+theorem am_link_live_aux (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none)
+    (ord : ExpiryOrder AmTimer) (D : Nat → Option Bytes) {s : Nat} {d : Bytes}
+    (hs : s < cfg.snLen.modulus) (hd : D s = some d) (hpos : 0 < d.length) :
+    ∀ (σ : List (BagInput (TInput AmIn) (TInput AmIn))) n, LinkInv cfg.snLen D n →
+      (∀ k, 0 < k → TxConsistent D ((amLink cfg ord).run n (σ.take k)).1.a.st.tx) →
+      Pend cfg.snLen s n.b.st →
+      (∀ j, .envB j ∈ σ → j ≠ .input .reestablish ∧ j ≠ .input .release) →
+      (∀ i < d.length, (∃ so len, Got n.b.st.rx.buf s so len ∧ so ≤ i ∧ i < so + len) ∨
+        ∃ j k bs x, σ[j]? = some (.deliverAB k) ∧
+          ((amLink cfg ord).run n (σ.take j)).1.sentAB[k]? = some bs ∧
+          decodeAmPdu cfg.snLen bs = .ok (.data x) ∧ x.sn = s ∧ x.so ≤ i ∧
+          i < x.so + x.data.length) →
+      ∃ d', .inr (AmOut.deliver s d') ∈ ((amLink cfg ord).run n σ).2
+  | [], n, hinv, _, _, _, hcov => by
+    exfalso
+    refine got_cover_false hinv.bbuf hd hpos (fun i hi => ?_)
+    rcases hcov i hi with h | ⟨j, _, _, _, hj, _⟩
+    · exact h
+    · simp at hj
+  | e :: σ, n, hinv, hD, hp, hσ, hcov => by
+    have h1 := hD 1 (by omega)
+    simp only [List.take, Machine.run_cons, Machine.run] at h1
+    obtain ⟨inv1, _⟩ := link_step cfg ord e hinv h1
+    rcases link_live_step cfg hcfg ord n e
+        (fun j hj => by subst hj; exact hσ j List.mem_cons_self) hs hinv.b hp with
+      ⟨d', hd'⟩ | ⟨p1, mono, newg⟩
+    · exact ⟨d', by rw [Machine.run_cons]; exact List.mem_append_left _ hd'⟩
+    · obtain ⟨d', hd'⟩ := am_link_live_aux cfg hcfg ord D hs hd hpos σ _ inv1
+        (fun k hk => by
+          have := hD (k + 1) (by omega)
+          simpa only [List.take, Machine.run_cons] using this) p1
+        (fun j hj => hσ j (List.mem_cons_of_mem _ hj))
+        (fun i hi => by
+          rcases hcov i hi with ⟨so, len, hg, h1, h2⟩ | ⟨j, k, bs, x, hj, hk, hx, hxs, h1, h2⟩
+          · exact .inl ⟨so, len, mono so len hg, h1, h2⟩
+          · cases j with
+            | zero =>
+              simp only [List.getElem?_cons_zero, Option.some.injEq] at hj
+              simp only [List.take, Machine.run] at hk
+              exact .inl ⟨x.so, x.data.length, newg k bs x hj hk hx hxs, h1, h2⟩
+            | succ j =>
+              simp only [List.getElem?_cons_succ] at hj
+              simp only [List.take, Machine.run_cons] at hk
+              exact .inr ⟨j, k, bs, x, hj, hk, hx, hxs, h1, h2⟩)
+      exact ⟨d', by rw [Machine.run_cons]; exact List.mem_append_right _ hd'⟩
+
+/-- Fairness of a schedule `σ` for the SDU `s` of length `len`, from the link state `n`: every
+byte of the SDU is carried by some AMD PDU of SN `s` that `σ` delivers to the receiving entity
+`b` after it was sent (`σ[j] = deliverAB k`, where `k` indexes a PDU already sent at that
+point). The copies may come from different transmissions, segmentations and retransmissions. -/
+def FairFor (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (s len : Nat)
+    (n : BagNet (TState AmState AmTimer) (TState AmState AmTimer) Bytes Bytes)
+    (σ : List (BagInput (TInput AmIn) (TInput AmIn))) : Prop :=
+  ∀ i < len, ∃ j k bs x, σ[j]? = some (.deliverAB k) ∧
+    ((amLink cfg ord).run n (σ.take j)).1.sentAB[k]? = some bs ∧
+    decodeAmPdu cfg.snLen bs = .ok (.data x) ∧ x.sn = s ∧ x.so ≤ i ∧ i < x.so + x.data.length
+
+/-- **Liveness of AM delivery (bounded, under fairness).** Two AM entities `a` and `b` are linked
+by a channel that may lose, duplicate, reorder and delay PDUs (`amLink`). Run any schedule
+`pre`, after which the SDU with SN `s` (the non-empty SDU `D s`) is pending at `b`: inside its
+receiving window and not yet delivered. Then for every continuation `σ` that does not
+re-establish or release `b` and is fair for `s` (`FairFor`: every byte of the SDU is carried by
+some AMD PDU of SN `s` that `σ` delivers to `b` after it was sent), `b` delivers exactly the SDU
+`D s` to its upper layer during `σ`. Any interleaving of other events (ticks and timer expiries
+of both entities, upper-layer inputs, STATUS PDUs, other PDUs, duplicates) is allowed.
+
+Assumptions: `t-RxDiscard` is not configured, and `D` agrees with the transmitting window of `a`
+along the whole run (no SN reuse, as in `am_link_faithful`). At most once is
+`no_duplicate_delivery` (receiving side, under its window assumption). -/
+@[req "REQ-38322-4.2.1.3.3-004" "REQ-38322-5.2.3.2.2-001" "REQ-38322-5.2.3.2.3-003"]
+theorem am_link_live (cfg : AmConfig) (hcfg : cfg.tRxDiscard = none) (ord : ExpiryOrder AmTimer)
+    (D : Nat → Option Bytes) (pre σ : List (BagInput (TInput AmIn) (TInput AmIn))) {s : Nat}
+    {d : Bytes} (hs : s < cfg.snLen.modulus) (hd : D s = some d) (hne : d ≠ [])
+    (hD : ∀ k, TxConsistent D
+      ((amLink cfg ord).run (amLink cfg ord).init ((pre ++ σ).take k)).1.a.st.tx)
+    (hp : Pend cfg.snLen s ((amLink cfg ord).run (amLink cfg ord).init pre).1.b.st)
+    (hσ : ∀ j, .envB j ∈ σ → j ≠ .input .reestablish ∧ j ≠ .input .release)
+    (hfair : FairFor cfg ord s d.length ((amLink cfg ord).run (amLink cfg ord).init pre).1 σ) :
+    .inr (AmOut.deliver s d) ∈
+      ((amLink cfg ord).run ((amLink cfg ord).run (amLink cfg ord).init pre).1 σ).2 := by
+  set L := amLink cfg ord
+  set n := (L.run L.init pre).1 with hn
+  have hpos : 0 < d.length := List.length_pos_iff.mpr hne
+  have hpre : LinkInv cfg.snLen D n := by
+    refine (link_run cfg ord D pre _ (linkInv_init cfg ord D) (fun k _ => ?_)).1
+    by_cases hk : k ≤ pre.length
+    · have := hD k
+      rwa [List.take_append, show k - pre.length = 0 by omega, List.take_zero, List.append_nil]
+        at this
+    · have := hD pre.length
+      rw [List.take_append, Nat.sub_self, List.take_zero, List.append_nil, List.take_length] at this
+      rw [List.take_of_length_le (by omega)]
+      exact this
+  have hshift : ∀ k, 0 < k → TxConsistent D (L.run n (σ.take k)).1.a.st.tx := by
+    intro k _
+    have := hD (pre.length + k)
+    rw [List.take_append, List.take_of_length_le (by omega),
+      show pre.length + k - pre.length = k by omega, Machine.run_append] at this
+    exact this
+  obtain ⟨d', hd'⟩ := am_link_live_aux cfg hcfg ord D hs hd hpos σ n hpre hshift hp hσ
+    (fun i hi => .inr (hfair i hi))
+  have hall := am_link_faithful cfg ord D (pre ++ σ) hD
+  have : .inr (AmOut.deliver s d') ∈ (L.run L.init (pre ++ σ)).2 := by
+    rw [Machine.run_append]; exact List.mem_append_right _ hd'
+  have := hall s d' this
+  rw [hd] at this; cases this
+  exact hd'
 
 end FiveGLean.TS38322

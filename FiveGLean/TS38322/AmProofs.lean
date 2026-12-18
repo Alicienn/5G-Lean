@@ -26,8 +26,9 @@ received AMD PDUs and timer expiries:
 
 Not proved (and not true of NR RLC): in-sequence delivery. The AM receiver of NR delivers an
 RLC SDU as soon as all its bytes are received, even when earlier SNs are still missing
-(clause 5.2.3.2.3); reordering is done by PDCP. Liveness (every SDU is eventually delivered under
-a fair lossy channel) is not proved either. See `AMB-9303` and `docs/TS38322.md`.
+(clause 5.2.3.2.3); reordering is done by PDCP. See `AMB-9303` and `docs/TS38322.md`. End-to-end
+faithfulness over an unreliable channel is in `AmLink.lean`, liveness under fairness in
+`AmLive.lean`.
 -/
 
 namespace FiveGLean.TS38322

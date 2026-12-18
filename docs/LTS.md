@@ -1,7 +1,8 @@
 # Behavioural framework: machines, timers, composition, refinement
 
 Status: formalized (V3 design review done, see `review/reports/lts.json` and `review/reports/lts-triage.md`).
-Modules: `FiveGLean/Core/LTS.lean`, `FiveGLean/Core/Timer.lean`, `FiveGLean/Core/Compose.lean`.
+Modules: `FiveGLean/Core/LTS.lean`, `FiveGLean/Core/Timer.lean`, `FiveGLean/Core/Compose.lean`,
+`FiveGLean/Core/Channel.lean`.
 Examples: `FiveGLean/Core/Examples/ReqResp.lean`, `FiveGLean/Core/Examples/TwoTimers.lean`.
 
 Every protocol procedure of the project (5GMM, 5GSM, RRC, NGAP, PDCP, ...) is written with this framework. This page explains the design and how to use it.
@@ -46,6 +47,7 @@ Semantics, all proved or checked:
 
 - A timer started with `v ≥ 1` ticks expires on exactly the `v`-th tick (`Timers.expires_exactly`). A value of `0` expires at the next tick; when a specification gives a zero value a special meaning (such as "deactivated"), the model handles it before issuing `start`.
 - Each expired timer is reported once (`tick_fired_nodup`) and is stopped (`tick_fired_stopped`).
+- Reasoning about a tick from single events: `handleExpiries_preserve` (a predicate preserved by every expiry is preserved by a tick) and `handleExpiries_outputs` (if every output of an expiry handled in such a state satisfies `Q`, so does every output of the tick).
 - Simultaneous expiries: the order is a parameter (`ExpiryOrder`, which may differ from tick to tick). If the handler of one expiry starts or stops a timer whose expiry is pending on the same tick, that pending expiry is cancelled (it would be stale). See `TwoTimers.lean`.
 - Time: `toMachine_now_tick` (a tick advances the clock by one) and `toMachine_now_input` (an input does not).
 - How long a tick lasts is chosen by each model (one second for NAS timers, one millisecond for RRC, ...).
@@ -59,13 +61,15 @@ Semantics, all proved or checked:
 
 Not modelled by `connect` (by design, to be built on top when a protocol needs it): reordering, duplication, bounded capacity, a shared clock between peers (each peer gets its own ticks, so all relative timings are covered).
 
+- `Machine.connectBag A B` (`Channel.lean`): the same peer interface over the weakest channel. The state `BagNet` keeps the log of every message ever sent in each direction, and that log *is* the channel: a message is never removed from it. The schedule (`BagInput`) is an environment input to either peer or `deliverAB k` / `deliverBA k`, which delivers a copy of the `k`-th message ever sent. Loss (never delivered), duplication (delivered twice), reordering and unbounded delay are therefore all choices of the input sequence. Proved: `bag_recv_sent` (every delivered message was sent) and `connectBag_sent_prefix` (the logs only grow). The FIFO lossy link of `connect` is the special case that delivers in order and at most once. Used by the RLC AM end-to-end proofs (`FiveGLean/TS38322/AmLink.lean`, `AmLive.lean`).
+
 ## Proof tools
 
 - Executions and reachability: `LTS.Exec`, `LTS.Reachable`, `LTS.Traces`, with `Exec.append`, `Exec.split`.
 - Invariants: `LTS.Inductive` and `Inductive.reachable` (the inductive invariant principle), `invariant_of_inductive` (strengthening), `Inductive.conj` (prove a new invariant using one already established). For machines, `Machine.Stable` and `Machine.invariant`.
 - Refinement: `LTS.Simulation C A f` is a forward simulation where a concrete label `a` is matched by an abstract label when `f a = some b` and by stuttering when `f a = none`. `Simulation.refines` proves trace inclusion `LTS.Refines` (every concrete trace, mapped by `f`, is an abstract trace). `Refines.trans` composes refinements. `Machine.simulationOfAbs` builds a simulation from an abstraction function and an invariant, which is the usual case for deterministic machines.
 
-Refinement here is a safety notion (nothing bad happens). Liveness (something good eventually happens, under fairness assumptions on the schedule) is not yet part of the framework; it will be added when a procedure needs it.
+Refinement here is a safety notion (nothing bad happens). Liveness (something good eventually happens, under fairness assumptions on the schedule) has no generic support yet: executions are finite input sequences. Liveness is stated in bounded form instead: for every finite schedule that satisfies an explicit fairness condition (for example "every byte of the SDU is carried by some PDU that the schedule delivers after it was sent"), the good event happens within that schedule. See `am_link_live` in `FiveGLean/TS38322/AmLive.lean`.
 
 ## Worked example (`ReqResp.lean`)
 
@@ -88,6 +92,6 @@ A client sends a request, starts a retransmission timer, retransmits on expiry u
 ## Open points
 
 - Compositionality theorems for refinement (refinement of components implies refinement of `par`, `sync`, `connect`).
-- Liveness and fairness.
-- Richer channel models (reordering, duplication, delay) as explicit channel machines.
+- Liveness over infinite executions and generic fairness notions (weak and strong fairness); only bounded liveness with explicit fairness conditions is used so far.
+- Bounded-capacity and bounded-delay channels (`connectBag` has unbounded delay; properties that need a bound, such as the absence of SN wrap-around with stale PDUs, are stated as hypotheses).
 - Replay of partial observations (traces with timestamps but without explicit ticks, or with missing messages).
