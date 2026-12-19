@@ -5384,3 +5384,82 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the procedure ends (PROCEDURE TRANSACTION INACTIVE) after the chosen reaction; the choice is the `Cfg.emergency` parameter.
 - **Affected Lean declarations**: `EstAbn.handle`, `EstAbn.Cfg`
 - **Status**: open
+## AMB 24501-SM-ModRel
+
+### AMB 24501-SM-ModRel-1: PTI release when a procedure is aborted
+
+- **TS / clause**: TS 24.501, clauses 6.4.2.5 c), f), g), g1), g2) and 6.4.3.5 c), g), h)
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: On the fifth expiry of T3581/T3582 and in some abnormal cases the text says the UE aborts the procedure but does not say whether the PTI is released.
+- **Interpretation chosen**: configuration parameter `Config.releasePtiOnAbort`.
+- **Alternatives**: keep the PTI allocated until a later explicit release.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.abortMod`, `FiveGLean.TS24501.SM.ModRel.abortRel`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-2: Overlapping ATSSS items and void items
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.2 (ATSSS items a), h), i))
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Several ATSSS rejection conditions can hold at once, and some items are void.
+- **Interpretation chosen**: conditions are evaluated in the order of the clause; void items are modelled as `none`.
+- **Alternatives**: any admissible cause among the holding conditions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.smfAtsss`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-3: Several simultaneous reject conditions at the SMF
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Several "shall reject" conditions may hold for one request, with different causes.
+- **Interpretation chosen**: the SMF is parameterised by a `Policy` that picks among the admissible causes; for an inactive session cause #43 is the only candidate.
+- **Alternatives**: a fixed priority order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.Policy`, `FiveGLean.TS24501.SM.ModRel.smfMod`, `FiveGLean.TS24501.SM.ModRel.modCandidates`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-4: Not-forwarded congestion indication during a modification
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.3 and 6.4.2.5
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: The text defines the back-off handling of a congestion indication that was not forwarded but does not say whether the running modification procedure is aborted.
+- **Interpretation chosen**: the modification is aborted and T3581 is stopped (input `notFwdCongestion`).
+- **Alternatives**: let T3581 run to expiry.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.modNotFwd`, `FiveGLean.TS24501.SM.ModRel.Input.notFwdCongestion`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-5: Back-off timers and NON-ALLOWED-SERVICE running together
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.3 e)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Item e) does not say which condition wins when back-off timers and the non-allowed service area state apply together.
+- **Interpretation chosen**: the timers are deferred first.
+- **Alternatives**: the service-area deferral first.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.startMod`, `FiveGLean.TS24501.SM.ModRel.startDeferred`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-6: Access scope of T3585
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.3
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: It is unclear whether T3585 applies to one access type or to both.
+- **Interpretation chosen**: the scope is an input (`t3585Access`).
+- **Alternatives**: always both accesses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
