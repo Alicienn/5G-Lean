@@ -5541,3 +5541,69 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: Only running timers block.
 - **CR reference**: none
 - **Affected Lean declarations**: `NetAuth.reportBlocked`
+## AMB 24501-SM-NetMod
+
+### AMB 24501-SM-NetMod-1: precedence among several QoS errors in one command
+
+- **TS / clause**: TS 24.501, clause 6.3.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: a command may contain several errors, some requiring a rejection, a release or a follow-up modification request; the clause does not say which wins.
+- **Interpretation chosen**: the QoS rules are processed in order, then the flow descriptions; the first rejection or release decides (`verdictOf`), otherwise the follow-up deletions of all items are requested in one PDU SESSION MODIFICATION REQUEST.
+- **Alternatives**: release before reject; the error with the lowest case number.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.verdictOf`, `FiveGLean.TS24501.SM.NetMod.reactions`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-2: "has received Always-on PDU session indication required"
+
+- **TS / clause**: TS 24.501, clause 6.3.2.3 (always-on items)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: it is not said whether a later "Always-on PDU session not allowed" cancels an earlier "required" for a command without the IE.
+- **Interpretation chosen**: the latest indication wins: "not allowed" clears the flag.
+- **Alternatives**: "required" is sticky.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.alwaysOnAfter`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-3: other valid QoS rule or flow description
+
+- **TS / clause**: TS 24.501, clause 6.3.2.4, syntactical errors 7 and 8
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "at least one other valid QoS rule (or flow description)" is not defined for items processed later in the same command.
+- **Interpretation chosen**: another rule without any error under the rules known so far, or, for flow descriptions, any other item in the command.
+- **Alternatives**: validity assessed after the whole command is processed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.reactions`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-4: reaction to errors without a stated reaction
+
+- **TS / clause**: TS 24.501, clause 6.3.2.4, cases a8, a13, b1, b2 and others stating only "otherwise reject"
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: the semantic cases 1 to 3, 8, 13, 17, 18 have no dedicated sentence; the closing "otherwise" of group a) is taken as their reaction.
+- **Interpretation chosen**: rejection with #83 (group a) or #84 (group b).
+- **Alternatives**: none known.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.ruleReaction`, `FiveGLean.TS24501.SM.NetMod.flowReaction`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-5: SMF handling after the fifth T3591 expiry and unnumbered retransmission count
+
+- **TS / clause**: TS 24.501, clause 6.3.2.5 a)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "continue with the previous configuration or initiate the network-requested release", and the marking of rules to be synchronised are optional; "repeated four times" counts the retransmissions, so the fifth expiry aborts.
+- **Interpretation chosen**: both choices are parameters of `SmfConfig`; four retransmissions (`maxRetransmissions = 4`).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.Smf.handle`, `FiveGLean.TS24501.SM.NetMod.SmfConfig`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
