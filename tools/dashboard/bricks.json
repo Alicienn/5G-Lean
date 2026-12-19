@@ -1,0 +1,398 @@
+[
+ {
+  "id": "f1",
+  "layer": "Foundations",
+  "component": "Spec tooling (locked download, conversion, requirement extraction)",
+  "specs": "all",
+  "status": "Merged",
+  "prs": "2; 16",
+  "detail": "155 Rel-19 TS locked; equations kept; 139,159 requirements extracted"
+ },
+ {
+  "id": "f2",
+  "layer": "Foundations",
+  "component": "@[req] attribute and audit (no sorry, standard axioms)",
+  "specs": "n/a",
+  "status": "Merged",
+  "prs": "2; 4",
+  "detail": "Requirement-to-declaration links exported in CI"
+ },
+ {
+  "id": "f3",
+  "layer": "Foundations",
+  "component": "Proven ASN.1 PER runtime (UPER and APER)",
+  "specs": "X.691",
+  "status": "Merged",
+  "prs": "3; 6; 8",
+  "detail": "One round-trip theorem for all types"
+ },
+ {
+  "id": "f4",
+  "layer": "Foundations",
+  "component": "ASN.1 to Lean generator and pycrate differential tests",
+  "specs": "RRC; NGAP; F1AP; E1AP; XnAP",
+  "status": "Merged",
+  "prs": "5; 10",
+  "detail": "Schemas generated in CI"
+ },
+ {
+  "id": "f5",
+  "layer": "Foundations",
+  "component": "LTS, timers and refinement",
+  "specs": "n/a",
+  "status": "Merged",
+  "prs": "7",
+  "detail": "State machine and composition framework"
+ },
+ {
+  "id": "f6",
+  "layer": "Foundations",
+  "component": "Bytes, codecs and NAS IE formats",
+  "specs": "24.007",
+  "status": "Merged",
+  "prs": "9",
+  "detail": "Codecs with round-trip proofs"
+ },
+ {
+  "id": "f7",
+  "layer": "Foundations",
+  "component": "Identifiers (IMSI, SUPI, SUCI, GUTI, TAI...)",
+  "specs": "23.003",
+  "status": "Merged",
+  "prs": "13",
+  "detail": "1119 of 1119 requirements"
+ },
+ {
+  "id": "s1",
+  "layer": "Security",
+  "component": "Primitives (SHA-256, HMAC, AES, CMAC, CTR)",
+  "specs": "33.220",
+  "status": "Merged",
+  "prs": "14",
+  "detail": "Official vectors checked"
+ },
+ {
+  "id": "s2",
+  "layer": "Security",
+  "component": "5G key derivations (annex A)",
+  "specs": "33.501",
+  "status": "Merged",
+  "prs": "14",
+  "detail": "KDF and key hierarchy"
+ },
+ {
+  "id": "s3",
+  "layer": "Security",
+  "component": "NEA1-3 and NIA1-3 (SNOW 3G, AES, ZUC)",
+  "specs": "35.2xx",
+  "status": "Merged",
+  "prs": "14",
+  "detail": "Ciphering and integrity"
+ },
+ {
+  "id": "s4",
+  "layer": "Security",
+  "component": "MILENAGE and TUAK",
+  "specs": "35.205-35.233",
+  "status": "Merged",
+  "prs": "14",
+  "detail": "Authentication functions"
+ },
+ {
+  "id": "s5",
+  "layer": "Security",
+  "component": "33.501 security procedures (except annex A) and AKMA",
+  "specs": "33.501; 33.535",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "n1",
+  "layer": "NAS",
+  "component": "The 56 5G NAS messages with codec and dispatch",
+  "specs": "24.501 cl. 8",
+  "status": "Merged",
+  "prs": "12",
+  "detail": "Round trip proved"
+ },
+ {
+  "id": "n2",
+  "layer": "NAS",
+  "component": "All IEs of 9.11 typed and reviewed",
+  "specs": "24.501 cl. 9",
+  "status": "Merged",
+  "prs": "23; 27; 32; 36",
+  "detail": "IEs checked against 24.008 and 24.301"
+ },
+ {
+  "id": "n3",
+  "layer": "NAS",
+  "component": "NAS security (COUNT, protection, SMC)",
+  "specs": "24.501 cl. 4.4; 5.4.2",
+  "status": "Merged",
+  "prs": "20",
+  "detail": "UE/AMF agreement after SMC proved"
+ },
+ {
+  "id": "n4",
+  "layer": "NAS",
+  "component": "5GMM states, 5G AKA and EAP authentication, identification",
+  "specs": "24.501 cl. 5.1.3; 5.4.1; 5.4.3",
+  "status": "Merged",
+  "prs": "25",
+  "detail": "UE/AMF agreement after authentication"
+ },
+ {
+  "id": "n5",
+  "layer": "NAS",
+  "component": "Registration and deregistration",
+  "specs": "24.501 cl. 5.5",
+  "status": "Merged",
+  "prs": "33; 41",
+  "detail": ""
+ },
+ {
+  "id": "n6",
+  "layer": "NAS",
+  "component": "Service request, paging, notification, GUCU, NAS transport",
+  "specs": "24.501 cl. 5.4.4-5.6",
+  "status": "Merged",
+  "prs": "45; 46",
+  "detail": ""
+ },
+ {
+  "id": "n7",
+  "layer": "NAS",
+  "component": "Rest of 5GMM (4.4 and 5 complete)",
+  "specs": "24.501",
+  "status": "Merged",
+  "prs": "48",
+  "detail": "Clauses 4.4 and 5 fully linked"
+ },
+ {
+  "id": "n8",
+  "layer": "NAS",
+  "component": "5GSM session management and rest of 24.501",
+  "specs": "24.501 cl. 6; 7; 10",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "n9",
+  "layer": "NAS",
+  "component": "Non-3GPP access and URSP",
+  "specs": "24.502; 24.526",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "r1",
+  "layer": "RRC",
+  "component": "UE RRC state machine, timers, invariants",
+  "specs": "38.331 cl. 5.3",
+  "status": "Merged",
+  "prs": "19",
+  "detail": "IDLE, INACTIVE, CONNECTED"
+ },
+ {
+  "id": "r2",
+  "layer": "RRC",
+  "component": "Cell selection and reselection, paging",
+  "specs": "38.304",
+  "status": "Merged",
+  "prs": "19",
+  "detail": "Executable S and R criteria"
+ },
+ {
+  "id": "r3",
+  "layer": "RRC",
+  "component": "gNB model and UE-gNB composition",
+  "specs": "38.331",
+  "status": "Merged",
+  "prs": "24",
+  "detail": "No SRB2 or DRB without AS security (proved)"
+ },
+ {
+  "id": "r4",
+  "layer": "RRC",
+  "component": "Typed ASN.1 views, SI, measurements, mobility, UE capabilities",
+  "specs": "38.331; 38.306",
+  "status": "In progress",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "l1",
+  "layer": "Layer 2",
+  "component": "PDCP (formats, entities, COUNT)",
+  "specs": "38.323",
+  "status": "Merged",
+  "prs": "26",
+  "detail": "COUNT never reused (proved), in-order delivery"
+ },
+ {
+  "id": "l2",
+  "layer": "Layer 2",
+  "component": "RLC (TM, UM, AM, ARQ)",
+  "specs": "38.322",
+  "status": "Merged",
+  "prs": "35",
+  "detail": "200 of 200 requirements"
+ },
+ {
+  "id": "l3",
+  "layer": "Layer 2",
+  "component": "SDAP, BAP, layer 2 measurements",
+  "specs": "37.324; 38.340; 38.314",
+  "status": "Merged",
+  "prs": "40",
+  "detail": ""
+ },
+ {
+  "id": "l4",
+  "layer": "Layer 2",
+  "component": "MAC (PDU, CE, random access, HARQ, DRX, LCP...)",
+  "specs": "38.321",
+  "status": "Merged",
+  "prs": "43",
+  "detail": ""
+ },
+ {
+  "id": "l5",
+  "layer": "Layer 2",
+  "component": "Layer 2 gaps (UDC, DSR, RA variants, NTN, SL...)",
+  "specs": "38.321; 38.323",
+  "status": "Merged",
+  "prs": "47",
+  "detail": "38.321 complete; remaining informative sentences waived"
+ },
+ {
+  "id": "l6",
+  "layer": "Layer 2",
+  "component": "RLC AM proofs (content fidelity, bounded liveness)",
+  "specs": "38.322",
+  "status": "Merged",
+  "prs": "49",
+  "detail": ""
+ },
+ {
+  "id": "p1",
+  "layer": "Physical layer",
+  "component": "Coding chains (CRC, LDPC, polar, rate matching, DCI, UCI, BCH)",
+  "specs": "38.212",
+  "status": "Merged",
+  "prs": "15; 17; 22",
+  "detail": "Cross-checked vectors"
+ },
+ {
+  "id": "p2",
+  "layer": "Physical layer",
+  "component": "Rest of 38.212 (6.2.7, 6.3.2, 7.3.1, CSI tables)",
+  "specs": "38.212",
+  "status": "In progress",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "p3",
+  "layer": "Physical layer",
+  "component": "Modulation and physical channels",
+  "specs": "38.211",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "p4",
+  "layer": "Physical layer",
+  "component": "Control and data procedures",
+  "specs": "38.213; 38.214",
+  "status": "In progress",
+  "prs": "51; 52",
+  "detail": "TBS, MCS, resource allocation, UL power control, PDCCH monitoring merged"
+ },
+ {
+  "id": "i1",
+  "layer": "RAN interfaces",
+  "component": "NGAP error handling (criticality)",
+  "specs": "38.413 cl. 10",
+  "status": "Merged",
+  "prs": "18; 44",
+  "detail": "Generic framework reused by F1/E1/Xn"
+ },
+ {
+  "id": "i2",
+  "layer": "RAN interfaces",
+  "component": "NGAP machines on gNB and AMF sides",
+  "specs": "38.413 cl. 8",
+  "status": "Merged",
+  "prs": "30; 34; 37; 42",
+  "detail": "Composition proved; 1264 of 1273 requirements"
+ },
+ {
+  "id": "i3",
+  "layer": "RAN interfaces",
+  "component": "F1AP, E1AP, XnAP tables and link monitor",
+  "specs": "38.473; 37.483; 38.423",
+  "status": "Merged",
+  "prs": "21",
+  "detail": "Setup before any UE procedure (proved)"
+ },
+ {
+  "id": "i4",
+  "layer": "RAN interfaces",
+  "component": "NR user plane frames",
+  "specs": "38.425",
+  "status": "Merged",
+  "prs": "28",
+  "detail": "Round trip proved"
+ },
+ {
+  "id": "i5",
+  "layer": "RAN interfaces",
+  "component": "F1AP, E1AP, XnAP error handling",
+  "specs": "38.473; 37.483; 38.423 cl. 10",
+  "status": "Merged",
+  "prs": "31",
+  "detail": ""
+ },
+ {
+  "id": "i6",
+  "layer": "RAN interfaces",
+  "component": "Typed IE views and per-procedure machines for F1/E1/Xn",
+  "specs": "38.473; 37.483; 38.423",
+  "status": "In progress",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "c1",
+  "layer": "5G core",
+  "component": "5GC architecture and procedures",
+  "specs": "23.501; 23.502; 23.503",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "c2",
+  "layer": "5G core",
+  "component": "Service-based APIs (OpenAPI generator)",
+  "specs": "29.5xx",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ },
+ {
+  "id": "c3",
+  "layer": "5G core",
+  "component": "PFCP and GTP-U",
+  "specs": "29.244; 29.281",
+  "status": "Not started",
+  "prs": "",
+  "detail": ""
+ }
+]
