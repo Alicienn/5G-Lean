@@ -75,6 +75,32 @@ def resourceReject (i : UeIn) : Option Nat :=
 def followUpCauses (i : UeIn) (after : List Reac) : List Nat :=
   (after.map Reac.cause) ++ (i.epsDeletions.map (·.2)) ++ (if i.ebi85 then [Cause.invalidMappedEbi] else [])
 
+/-- What the UE does first: abort its own UE-requested modification when the command has "No
+procedure transaction identity assigned" for the same PDU session while that modification is
+pending (clause 6.3.2.6), and stop T3581 when the command carries the PTI of the UE-requested
+procedure. -/
+def uePre (i : UeIn) : List UeOut :=
+  (if i.state == .pduSessionModificationPending && i.cmd.pti == 0 && i.ownSameSession
+   then [.abortOwnModification] else []) ++
+  (if stopsT3581 i.cmd.pti i.ownPti then [.stopT3581] else [])
+
+/-- The reaction for a PDU session that is not in state PDU SESSION INACTIVE. -/
+def ueActive (i : UeIn) : UeRes :=
+  match resourceReject i with
+  | some c => { state := .pduSessionActive, outs := uePre i ++ [.commandReject c true] }
+  | none =>
+    match i.qos with
+    | .reject c => { state := .pduSessionActive, outs := uePre i ++ [.commandReject c true] }
+    | .release c => { state := .pduSessionActive, outs := uePre i ++ [.release c] }
+    | .accept after =>
+      let causes := followUpCauses i after
+      let follow : List UeOut :=
+        if causes.isEmpty && i.createNoFlow == 0 then []
+        else match combinedCause causes with
+          | some c => [.followUpRequest c]
+          | none => []
+      { state := .pduSessionActive, outs := uePre i ++ [.complete i.portToDeliver] ++ follow }
+
 /-- The UE's reaction to a PDU SESSION MODIFICATION COMMAND. -/
 @[req "REQ-24501-6.3.2.3-045" "REQ-24501-6.3.2.3-109" "REQ-24501-6.3.2.3-112"
   "REQ-24501-6.3.2.4-001" "REQ-24501-6.3.2.4-004" "REQ-24501-6.3.2.4-039"
@@ -82,26 +108,32 @@ def followUpCauses (i : UeIn) (after : List Reac) : List Nat :=
 def ueHandle (i : UeIn) : UeRes :=
   if i.state == .pduSessionInactive then
     { state := i.state, outs := [.status Cause.invalidPsi] }
-  else
-    let collision := i.state == .pduSessionModificationPending && i.cmd.pti == 0 && i.ownSameSession
-    let pre : List UeOut :=
-      (if collision then [.abortOwnModification] else []) ++
-      (if stopsT3581 i.cmd.pti i.ownPti then [.stopT3581] else [])
-    let rejectOut (c : Nat) : UeRes :=
-      { state := .pduSessionActive, outs := pre ++ [.commandReject c true] }
-    match resourceReject i with
-    | some c => rejectOut c
-    | none =>
-      match i.qos with
-      | .reject c => rejectOut c
-      | .release c => { state := .pduSessionActive, outs := pre ++ [.release c] }
-      | .accept after =>
-        let causes := followUpCauses i after
-        let follow : List UeOut :=
-          if causes.isEmpty && i.createNoFlow == 0 then []
-          else match combinedCause causes with
-            | some c => [.followUpRequest c]
-            | none => []
-        { state := .pduSessionActive, outs := pre ++ [.complete i.portToDeliver] ++ follow }
+  else ueActive i
+
+/-- The UE processes the QoS rules, the mapped EPS bearer contexts and the QoS flow descriptions
+sequentially, starting with the first one: a left fold over the list. -/
+@[req "REQ-24501-6.3.2.3-011" "REQ-24501-6.3.2.3-014" "REQ-24501-6.3.2.3-015"]
+def processSequentially {α β : Type} (step : β → α → β) (init : β) (xs : List α) : β :=
+  xs.foldl step init
+
+/-- What the UE stores for the PDU session. -/
+structure StoredQos where
+  rules : List FiveGLean.TS24501.IE.Sm.QosRule := []
+  flows : List FiveGLean.TS24501.IE.Sm.QosFlowDescription := []
+  sessionAmbr : Option Nat := none
+  deriving Repr
+
+/-- The UE replaces the stored authorized QoS rules, QoS flow descriptions and session-AMBR with
+the received values, if any (the rules and flow descriptions are the result of the operations
+processed in order; the ones not received are kept). -/
+@[req "REQ-24501-6.3.2.3-017"]
+def replaceStored (s : StoredQos) (rules : Option (List FiveGLean.TS24501.IE.Sm.QosRule))
+    (flows : Option (List FiveGLean.TS24501.IE.Sm.QosFlowDescription))
+    (ambr : Option Nat) : StoredQos where
+  rules := match rules with
+    | some rs => processSequentially stepRules s.rules rs
+    | none => s.rules
+  flows := flows.getD s.flows
+  sessionAmbr := ambr <|> s.sessionAmbr
 
 end FiveGLean.TS24501.SM.NetMod
