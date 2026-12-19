@@ -70,6 +70,9 @@ import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
 import FiveGLean.TS38214.Tests
+import FiveGLean.TS38213.Pdcch
+import FiveGLean.TS38213.PowerControl
+import FiveGLean.TS38213.Tests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests

@@ -5171,14 +5171,14 @@ monitor lets Reset, Error Indication and Private Message through before setup
 
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
-- **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2
+- **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 7.1.1, 7.2.1, 7.3.1, 10.1
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling)
 - **Issue**: the conversion to `raw/` drops every equation object (SLIV, RIV, `N_RE`, `N_info`, the quantisation of steps 3 and 4, `N_RBG`). Requirement IDs for these sentences exist (for example REQ-38214-5.1.3.2-022) but the sentence text is empty.
 - **Interpretation chosen**: the equations are taken from the published TS 38.214 as known to the author (they have been stable since Rel-15) and cross-checked by an independent exact-rational implementation (`FiveGLean/TS38214/Tests.lean`). The extended CP form of SLIV uses `N = 12` with threshold `⌊N/2⌋`.
 - **Alternatives**: none known; a V3 review that reads the equation images would settle it.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38214.slEncode`, `FiveGLean.TS38214.nRe`, `FiveGLean.TS38214.tbs`, `FiveGLean.TS38214.numRbg`
+- **Affected Lean declarations**: `FiveGLean.TS38213.tenLog10`, `FiveGLean.TS38213.candidateCce`, `FiveGLean.TS38213.puschPower`, `FiveGLean.TS38214.slEncode`, `FiveGLean.TS38214.nRe`, `FiveGLean.TS38214.tbs`, `FiveGLean.TS38214.numRbg`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
