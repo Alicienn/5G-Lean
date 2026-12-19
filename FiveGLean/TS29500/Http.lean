@@ -1,0 +1,608 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 29.500: HTTP/2 usage and standard headers (clauses 5.2.1, 5.2.2)
+
+Computable model of the HTTP/2 protocol requirements and mandatory-to-support
+standard headers on the 5GC Service-Based Interface (SBI):
+
+* HTTP protocol version (`HttpVersion`, RFC 9113 HTTP/2 requirement in 5.2.1);
+* HTTP methods (`HttpMethod`) and SBI media types (`MediaType`);
+* Mandatory request standard headers (Table 5.2.2.2-1, 12 headers) and
+  mandatory response standard headers (Table 5.2.2.2-2, 14 headers);
+* Cache-Control directives mandated in Table 5.2.2.2-2;
+* Simple HTTP/2 message records (`HttpRequest`, `HttpResponse`) and context
+  types (`RequestContext`, `ResponseContext`);
+* Computable checkers (`checkHeaderCaps`, `checkRequest`, `checkRequestWarnings`,
+  `checkResponse`, `checkResponseWarnings`, `checkScpForwardedRequest`) that
+  report violations of the normative "shall" and "should" rules;
+* Decidable consistency proofs on the header tables and directive list.
+-/
+
+namespace FiveGLean.TS29500
+
+open FiveGLean.Spec
+
+/-! ## Protocol version, HTTP methods, and media types -/
+
+/-- HTTP protocol version observed on an SBI interface. -/
+inductive HttpVersion where
+  | http10
+  | http11
+  | http2
+  | http3
+  | other (name : String)
+  deriving DecidableEq, Repr
+
+/-- Whether the protocol version satisfies the SBI HTTP/2 requirement (RFC 9113). -/
+@[req "REQ-29500-5.2.1-001"]
+def HttpVersion.isHttp2 : HttpVersion → Bool
+  | .http2 => true
+  | _ => false
+
+/-- HTTP methods used on the 5GC SBI (Table 5.2.7.1-1). -/
+inductive HttpMethod where
+  | delete
+  | get
+  | patch
+  | post
+  | put
+  | options
+  deriving DecidableEq, Repr
+
+/-- All six HTTP methods listed in Table 5.2.7.1-1. -/
+def allHttpMethods : List HttpMethod :=
+  [.delete, .get, .patch, .post, .put, .options]
+
+/-- Canonical uppercase token for an HTTP method. -/
+def HttpMethod.toString : HttpMethod → String
+  | .delete => "DELETE"
+  | .get => "GET"
+  | .patch => "PATCH"
+  | .post => "POST"
+  | .put => "PUT"
+  | .options => "OPTIONS"
+
+/-- Media types commonly used on the 5GC SBI. -/
+inductive MediaType where
+  | json
+  | problemJson
+  | mergePatchJson
+  | jsonPatchJson
+  | multipartRelated
+  | other (value : String)
+  deriving DecidableEq, Repr
+
+/-- Wire string of a media type. -/
+def MediaType.toString : MediaType → String
+  | .json => "application/json"
+  | .problemJson => "application/problem+json"
+  | .mergePatchJson => "application/merge-patch+json"
+  | .jsonPatchJson => "application/json-patch+json"
+  | .multipartRelated => "multipart/related"
+  | .other v => v
+
+/-- Whether a media type is one of the two PATCH document media types. -/
+def MediaType.isPatchDocument : MediaType → Bool
+  | .mergePatchJson => true
+  | .jsonPatchJson => true
+  | _ => false
+
+/-- Mandatory response Cache-Control directives (Table 5.2.2.2-2). -/
+inductive CacheDirective where
+  | noCache
+  | noStore
+  | maxAge
+  | mustRevalidate
+  deriving DecidableEq, Repr
+
+/-- Wire token for a mandatory Cache-Control directive. -/
+def CacheDirective.toString : CacheDirective → String
+  | .noCache => "no-cache"
+  | .noStore => "no-store"
+  | .maxAge => "max-age"
+  | .mustRevalidate => "must-revalidate"
+
+/-- All four Cache-Control directives required to be supported. -/
+@[req "REQ-29500-5.2.2.2-022"]
+def mandatoryCacheDirectives : List CacheDirective :=
+  [.noCache, .noStore, .maxAge, .mustRevalidate]
+
+/-! ## Mandatory standard headers (Tables 5.2.2.2-1 and 5.2.2.2-2) -/
+
+/-- HTTP request standard headers required to be supported on SBI (Table 5.2.2.2-1). -/
+@[req "REQ-29500-5.2.2.1-001" "REQ-29500-5.2.2.2-001"]
+inductive ReqHeaderName where
+  | accept
+  | acceptEncoding
+  | contentLength
+  | contentType
+  | contentEncoding
+  | userAgent
+  | cacheControl
+  | ifModifiedSince
+  | ifNoneMatch
+  | ifMatch
+  | via
+  | authorization
+  deriving DecidableEq, Repr
+
+/-- Canonical field name of a request standard header (lowercase per HTTP/2). -/
+def ReqHeaderName.toLower : ReqHeaderName → String
+  | .accept => "accept"
+  | .acceptEncoding => "accept-encoding"
+  | .contentLength => "content-length"
+  | .contentType => "content-type"
+  | .contentEncoding => "content-encoding"
+  | .userAgent => "user-agent"
+  | .cacheControl => "cache-control"
+  | .ifModifiedSince => "if-modified-since"
+  | .ifNoneMatch => "if-none-match"
+  | .ifMatch => "if-match"
+  | .via => "via"
+  | .authorization => "authorization"
+
+/-- All 12 mandatory-to-support HTTP request standard headers (Table 5.2.2.2-1). -/
+@[req "REQ-29500-5.2.2.1-001" "REQ-29500-5.2.2.2-001"
+  "REQ-29500-5.2.2.2-002" "REQ-29500-5.2.2.2-003" "REQ-29500-5.2.2.2-004"
+  "REQ-29500-5.2.2.2-009" "REQ-29500-5.2.2.2-010" "REQ-29500-5.2.2.2-011"
+  "REQ-29500-5.2.2.2-012" "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017"]
+def mandatoryReqHeaders : List ReqHeaderName :=
+  [.accept, .acceptEncoding, .contentLength, .contentType, .contentEncoding,
+   .userAgent, .cacheControl, .ifModifiedSince, .ifNoneMatch, .ifMatch,
+   .via, .authorization]
+
+/-- HTTP response standard headers required to be supported on SBI (Table 5.2.2.2-2). -/
+@[req "REQ-29500-5.2.2.1-001" "REQ-29500-5.2.2.2-001"]
+inductive RespHeaderName where
+  | contentLength
+  | contentType
+  | location
+  | retryAfter
+  | contentEncoding
+  | cacheControl
+  | age
+  | lastModified
+  | eTag
+  | via
+  | allow
+  | wwwAuthenticate
+  | acceptEncoding
+  | server
+  deriving DecidableEq, Repr
+
+/-- Canonical field name of a response standard header (lowercase per HTTP/2). -/
+def RespHeaderName.toLower : RespHeaderName → String
+  | .contentLength => "content-length"
+  | .contentType => "content-type"
+  | .location => "location"
+  | .retryAfter => "retry-after"
+  | .contentEncoding => "content-encoding"
+  | .cacheControl => "cache-control"
+  | .age => "age"
+  | .lastModified => "last-modified"
+  | .eTag => "etag"
+  | .via => "via"
+  | .allow => "allow"
+  | .wwwAuthenticate => "www-authenticate"
+  | .acceptEncoding => "accept-encoding"
+  | .server => "server"
+
+/-- All 14 mandatory-to-support HTTP response standard headers (Table 5.2.2.2-2). -/
+@[req "REQ-29500-5.2.2.1-001" "REQ-29500-5.2.2.2-001"
+  "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017" "REQ-29500-5.2.2.2-018"
+  "REQ-29500-5.2.2.2-019" "REQ-29500-5.2.2.2-020" "REQ-29500-5.2.2.2-021"
+  "REQ-29500-5.2.2.2-023" "REQ-29500-5.2.2.2-024" "REQ-29500-5.2.2.2-025"
+  "REQ-29500-5.2.2.2-030" "REQ-29500-5.2.2.2-033"]
+def mandatoryRespHeaders : List RespHeaderName :=
+  [.contentLength, .contentType, .location, .retryAfter, .contentEncoding,
+   .cacheControl, .age, .lastModified, .eTag, .via,
+   .allow, .wwwAuthenticate, .acceptEncoding, .server]
+
+/-- General HTTP header field carried in a request or response.
+`other` permits additional IETF RFC or 3GPP custom headers (clause 5.2.2.1). -/
+@[req "REQ-29500-5.2.2.1-001"]
+structure HttpHeader where
+  /-- Header field name (matched case-insensitively). -/
+  name : String
+  /-- Header field value. -/
+  value : String
+  deriving DecidableEq, Repr
+
+/-- Whether a request standard header is permitted conditionally for the given HTTP method
+according to Table 5.2.2.2-1. -/
+@[req "REQ-29500-5.2.2.2-010" "REQ-29500-5.2.2.2-011" "REQ-29500-5.2.2.2-012"]
+def reqHeaderAllowedForMethod (h : ReqHeaderName) (m : HttpMethod) : Bool :=
+  match h with
+  | .ifModifiedSince => m == .get
+  | .ifNoneMatch => m == .get
+  | .ifMatch => m == .post || m == .put || m == .delete || m == .patch
+  | _ => true
+
+/-- Whether a response header may be sent to pair with conditional request headers. -/
+@[req "REQ-29500-5.2.2.2-024" "REQ-29500-5.2.2.2-025"]
+def respHeaderEnablesConditional : RespHeaderName → List ReqHeaderName
+  | .lastModified => [.ifModifiedSince]
+  | .eTag => [.ifNoneMatch, .ifMatch]
+  | _ => []
+
+/-- Reported HTTP/2 and header support capabilities of an NF, SCP, or SEPP. -/
+structure HeaderCaps where
+  /-- HTTP protocol version supported on SBI. -/
+  version : HttpVersion := .http2
+  /-- Request standard headers supported. -/
+  supportedReqHeaders : List ReqHeaderName := mandatoryReqHeaders
+  /-- Response standard headers supported. -/
+  supportedRespHeaders : List RespHeaderName := mandatoryRespHeaders
+  /-- Cache-Control directives supported in responses. -/
+  supportedCacheDirectives : List CacheDirective := mandatoryCacheDirectives
+  deriving DecidableEq, Repr
+
+/-! ## Header value formatting helpers -/
+
+/-- Whether a string is a non-empty base-10 unsigned integer (e.g. Content-Length). -/
+def isDecimalNat (s : String) : Bool :=
+  !s.isEmpty && s.all Char.isDigit
+
+/-- Split a header value on the first `'-'` character, returning `(prefix, rest)`. -/
+def splitFirstDash (s : String) : Option (String × String) :=
+  match s.splitOn "-" with
+  | [] => none
+  | [_] => none
+  | p :: rest => some (p, String.intercalate "-" rest)
+
+/-- Uppercase prefix check for `User-Agent` (Table 5.2.2.2-1):
+either the exact token or `<token>-<info>` where `<token>` is in `allowedNfTypes`
+or equals `"SCP"` (case-insensitive). -/
+@[req "REQ-29500-5.2.2.2-004" "REQ-29500-5.2.2.2-007" "REQ-29500-5.2.2.2-008"]
+def hasValidUserAgentPattern (value : String) (allowedNfTypes : List String)
+    (mustBeScp : Bool := false) : Bool :=
+  let v := value.trimAscii.toString
+  if v.isEmpty then false
+  else
+    let prefixTok :=
+      match splitFirstDash v with
+      | some (p, _) => p.toUpper
+      | none => v.toUpper
+    if mustBeScp then prefixTok == "SCP"
+    else prefixTok == "SCP" || allowedNfTypes.any (fun t => t.toUpper == prefixTok)
+
+/-- Check the `Via` header format recommended for SCP and SEPP (Table 5.2.2.2-2):
+`<protocol> <received-by>` where `<protocol>` is `"HTTP/2.0"` or `"2.0"` and
+`<received-by>` starts with `"SCP-"` or `"SEPP-"` followed by a non-empty FQDN. -/
+@[req "REQ-29500-5.2.2.2-014" "REQ-29500-5.2.2.2-029"]
+def hasValidViaFormat (value : String) : Bool :=
+  let parts := value.trimAscii.toString.splitOn " "
+  match parts.filter (fun p => !p.isEmpty) with
+  | proto :: receivedBy :: _ =>
+    let protoOk := proto == "HTTP/2.0" || proto == "2.0"
+    let byOk :=
+      match splitFirstDash receivedBy with
+      | some (kind, fqdn) =>
+        (kind == "SCP" || kind == "SEPP") && !fqdn.isEmpty
+      | none => false
+    protoOk && byOk
+  | _ => false
+
+/-- Check the `Server` header format recommended for NF, SCP, and SEPP (Table 5.2.2.2-2):
+`"SCP-<FQDN>"`, `"SEPP-<FQDN>"`, or `"<NFType>-<NF Instance ID>"`. -/
+@[req "REQ-29500-5.2.2.2-034"]
+def hasValidServerFormat (value : String) (allowedNfTypes : List String) : Bool :=
+  match splitFirstDash value.trimAscii.toString with
+  | some (kind, rest) =>
+    let k := kind.toUpper
+    !rest.isEmpty &&
+      (k == "SCP" || k == "SEPP" || allowedNfTypes.any (fun t => t.toUpper == k))
+  | none => false
+
+/-! ## Simple HTTP/2 message records -/
+
+/-- Simple model of an HTTP/2 request on SBI. -/
+structure HttpRequest where
+  /-- HTTP protocol version. -/
+  version : HttpVersion := .http2
+  /-- HTTP request method (`:method`). -/
+  method : HttpMethod
+  /-- Request target path (`:path`). -/
+  path : String
+  /-- Header fields carried in the request (excluding pseudo-headers). -/
+  headers : List HttpHeader := []
+  /-- Media type of the request representation, if a body is present. -/
+  bodyMediaType : Option MediaType := none
+  /-- Byte length of the request body (`0` if no body). -/
+  bodyLength : Nat := 0
+  deriving DecidableEq, Repr
+
+/-- Simple model of an HTTP/2 response on SBI. -/
+structure HttpResponse where
+  /-- HTTP protocol version. -/
+  version : HttpVersion := .http2
+  /-- HTTP status code (`:status`). -/
+  status : Nat
+  /-- Header fields carried in the response (excluding pseudo-headers). -/
+  headers : List HttpHeader := []
+  /-- Media type of the response representation, if a body is present. -/
+  bodyMediaType : Option MediaType := none
+  /-- Byte length of the response body (`0` if no body). -/
+  bodyLength : Nat := 0
+  deriving DecidableEq, Repr
+
+/-- Look up the first header matching `name` (case-insensitive). -/
+def lookupHeader (headers : List HttpHeader) (name : String) : Option String :=
+  let target := name.toLower
+  (headers.find? (fun h => h.name.toLower == target)).map (·.value)
+
+/-- Look up all headers matching `name` (case-insensitive). -/
+def lookupHeaders (headers : List HttpHeader) (name : String) : List String :=
+  let target := name.toLower
+  (headers.filter (fun h => h.name.toLower == target)).map (·.value)
+
+/-- Convenience lookup on a request. -/
+def HttpRequest.headerValue (req : HttpRequest) (name : String) : Option String :=
+  lookupHeader req.headers name
+
+/-- Convenience lookup on a response. -/
+def HttpResponse.headerValue (resp : HttpResponse) (name : String) : Option String :=
+  lookupHeader resp.headers name
+
+/-- Whether a request contains a header (case-insensitive). -/
+def HttpRequest.hasHeader (req : HttpRequest) (name : String) : Bool :=
+  (req.headerValue name).isSome
+
+/-- Whether a response contains a header (case-insensitive). -/
+def HttpResponse.hasHeader (resp : HttpResponse) (name : String) : Bool :=
+  (resp.headerValue name).isSome
+
+/-- Sender/relay role for checking request rules. -/
+inductive RequestRole where
+  /-- Direct NF-to-NF request. -/
+  | directNf
+  /-- Indirect request requiring target NF (re-)selection at the SCP. -/
+  | indirectSelectionAtScp
+  /-- Request relayed by an HTTP proxy, SCP, or SEPP. -/
+  | relayedByProxyOrScpSepp
+  /-- Request originated by an SCP towards the NRF. -/
+  | scpToNrf
+  deriving DecidableEq, Repr
+
+/-- Context for validating an HTTP/2 request. -/
+structure RequestContext where
+  /-- Sender or relay role. -/
+  role : RequestRole := .directNf
+  /-- Whether OAuth 2.0 Client Credentials authorization is used. -/
+  oauthClientCredentials : Bool := false
+  /-- Whether the request carries a representation body. -/
+  hasBody : Bool := false
+  /-- Allowed NF type enumerations (from TS 29.510) for `User-Agent` validation. -/
+  allowedNfTypes : List String :=
+    ["NRF", "UDM", "AMF", "SMF", "AUSF", "NEF", "PCF", "SMSF", "NSSF", "UDR",
+     "LMF", "GMLC", "5G_EIR", "SEPP", "UPF", "N3IWF", "AF", "UDSF", "BSF", "CHF"]
+  deriving DecidableEq, Repr
+
+/-- Context for validating an HTTP/2 response. -/
+structure ResponseContext where
+  /-- Whether the response is relayed by an HTTP proxy. -/
+  relayedByHttpProxy : Bool := false
+  /-- Whether the response is relayed by an SCP or SEPP. -/
+  relayedByScpOrSepp : Bool := false
+  /-- Whether the response is originated by an NF, SCP, or SEPP (rather than a third party). -/
+  originatedBy3gppEntity : Bool := true
+  /-- Whether the response carries a representation body. -/
+  hasBody : Bool := false
+  /-- Allowed NF type enumerations (from TS 29.510) for `Server` validation. -/
+  allowedNfTypes : List String :=
+    ["NRF", "UDM", "AMF", "SMF", "AUSF", "NEF", "PCF", "SMSF", "NSSF", "UDR",
+     "LMF", "GMLC", "5G_EIR", "SEPP", "UPF", "N3IWF", "AF", "UDSF", "BSF", "CHF"]
+  deriving DecidableEq, Repr
+
+/-! ## Violations and checkers -/
+
+/-- Normative violations detected on HTTP/2 capabilities, requests, or responses. -/
+inductive HeaderViolation where
+  | notHttp2 (found : HttpVersion)
+  | missingReqHeaderSupport (header : ReqHeaderName)
+  | missingRespHeaderSupport (header : RespHeaderName)
+  | missingCacheDirectiveSupport (directive : CacheDirective)
+  | missingUserAgent
+  | invalidUserAgentFormat (value : String)
+  | userAgentNotForwarded
+  | missingVia
+  | invalidViaFormat (value : String)
+  | missingAuthorization
+  | missingContentType
+  | invalidContentLength (value : String)
+  | missingWwwAuthenticate
+  | missingServerOnError
+  | invalidServerFormat (value : String)
+  | conditionalHeaderWrongMethod (header : ReqHeaderName) (method : HttpMethod)
+  deriving DecidableEq, Repr
+
+/-- Check that an NF/SCP/SEPP supports HTTP/2, all Table 5.2.2.2-1 request headers,
+all Table 5.2.2.2-2 response headers, and the mandatory Cache-Control directives. -/
+@[req "REQ-29500-5.2.1-001" "REQ-29500-5.2.2.1-001" "REQ-29500-5.2.2.2-001"
+  "REQ-29500-5.2.2.2-022"]
+def checkHeaderCaps (caps : HeaderCaps) : List HeaderViolation :=
+  (if caps.version.isHttp2 then [] else [.notHttp2 caps.version]) ++
+  (mandatoryReqHeaders.filter (fun h => !caps.supportedReqHeaders.contains h)
+    |>.map .missingReqHeaderSupport) ++
+  (mandatoryRespHeaders.filter (fun h => !caps.supportedRespHeaders.contains h)
+    |>.map .missingRespHeaderSupport) ++
+  (mandatoryCacheDirectives.filter (fun d => !caps.supportedCacheDirectives.contains d)
+    |>.map .missingCacheDirectiveSupport)
+
+/-- Check mandatory ("shall") rules on an HTTP/2 request (clauses 5.2.1 and 5.2.2.2). -/
+@[req "REQ-29500-5.2.1-001" "REQ-29500-5.2.2.2-004" "REQ-29500-5.2.2.2-005"
+  "REQ-29500-5.2.2.2-007" "REQ-29500-5.2.2.2-010" "REQ-29500-5.2.2.2-011"
+  "REQ-29500-5.2.2.2-012" "REQ-29500-5.2.2.2-013" "REQ-29500-5.2.2.2-015"
+  "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017"]
+def checkRequest (ctx : RequestContext) (req : HttpRequest) : List HeaderViolation :=
+  let vProto := if req.version.isHttp2 then [] else [.notHttp2 req.version]
+  let vUserAgent :=
+    match ctx.role, req.headerValue "user-agent" with
+    | .indirectSelectionAtScp, none => [.missingUserAgent]
+    | .scpToNrf, none => [.missingUserAgent]
+    | .scpToNrf, some ua =>
+      if hasValidUserAgentPattern ua ctx.allowedNfTypes (mustBeScp := true) then []
+      else [.invalidUserAgentFormat ua]
+    | _, _ => []
+  let vVia :=
+    match ctx.role with
+    | .relayedByProxyOrScpSepp =>
+      if req.hasHeader "via" then [] else [.missingVia]
+    | _ => []
+  let vAuth :=
+    if ctx.oauthClientCredentials && !req.hasHeader "authorization" then
+      [.missingAuthorization]
+    else []
+  let vContentType :=
+    if (ctx.hasBody || req.bodyMediaType.isSome) && !req.hasHeader "content-type" then
+      [.missingContentType]
+    else []
+  let vContentLength :=
+    match req.headerValue "content-length" with
+    | some cl => if isDecimalNat cl then [] else [.invalidContentLength cl]
+    | none => []
+  let vCond :=
+    [ReqHeaderName.ifModifiedSince, .ifNoneMatch, .ifMatch].filterMap fun h =>
+      if req.hasHeader h.toLower && !reqHeaderAllowedForMethod h req.method then
+        some (.conditionalHeaderWrongMethod h req.method)
+      else none
+  vProto ++ vUserAgent ++ vVia ++ vAuth ++ vContentType ++ vContentLength ++ vCond
+
+/-- Check recommended ("should") rules on an HTTP/2 request (clause 5.2.2.2). -/
+@[req "REQ-29500-5.2.2.2-005" "REQ-29500-5.2.2.2-008" "REQ-29500-5.2.2.2-014"]
+def checkRequestWarnings (ctx : RequestContext) (req : HttpRequest) : List HeaderViolation :=
+  let wUa :=
+    match req.headerValue "user-agent" with
+    | none => [.missingUserAgent]
+    | some ua =>
+      if hasValidUserAgentPattern ua ctx.allowedNfTypes (ctx.role == .scpToNrf) then []
+      else [.invalidUserAgentFormat ua]
+  let wVia :=
+    match ctx.role, req.headerValue "via" with
+    | .relayedByProxyOrScpSepp, some via =>
+      if hasValidViaFormat via then [] else [.invalidViaFormat via]
+    | _, _ => []
+  wUa ++ wVia
+
+/-- Check that an SCP forwarding a request preserves the original NF's `User-Agent`
+header and inserts a `Via` header (clause 5.2.2.2). -/
+@[req "REQ-29500-5.2.2.2-006" "REQ-29500-5.2.2.2-013"]
+def checkScpForwardedRequest (incoming forwarded : HttpRequest) : List HeaderViolation :=
+  let vUa :=
+    if incoming.headerValue "user-agent" == forwarded.headerValue "user-agent" then []
+    else [.userAgentNotForwarded]
+  let vVia :=
+    if forwarded.hasHeader "via" then [] else [.missingVia]
+  vUa ++ vVia
+
+/-- Check mandatory ("shall") rules on an HTTP/2 response (clauses 5.2.1 and 5.2.2.2). -/
+@[req "REQ-29500-5.2.1-001" "REQ-29500-5.2.2.2-016" "REQ-29500-5.2.2.2-017"
+  "REQ-29500-5.2.2.2-026" "REQ-29500-5.2.2.2-027" "REQ-29500-5.2.2.2-028"
+  "REQ-29500-5.2.2.2-031"]
+def checkResponse (ctx : ResponseContext) (resp : HttpResponse) : List HeaderViolation :=
+  let isError := resp.status >= 400 && resp.status < 600
+  let vProto := if resp.version.isHttp2 then [] else [.notHttp2 resp.version]
+  let vContentType :=
+    if (ctx.hasBody || resp.bodyMediaType.isSome) && !resp.hasHeader "content-type" then
+      [.missingContentType]
+    else []
+  let vContentLength :=
+    match resp.headerValue "content-length" with
+    | some cl => if isDecimalNat cl then [] else [.invalidContentLength cl]
+    | none => []
+  let vVia :=
+    if (ctx.relayedByHttpProxy || (ctx.relayedByScpOrSepp && isError)) && !resp.hasHeader "via" then
+      [.missingVia]
+    else []
+  let vWwwAuth :=
+    if resp.status == 401 && !resp.hasHeader "www-authenticate" then
+      [.missingWwwAuthenticate]
+    else []
+  vProto ++ vContentType ++ vContentLength ++ vVia ++ vWwwAuth
+
+/-- Check recommended ("should") rules on an HTTP/2 response (clause 5.2.2.2). -/
+@[req "REQ-29500-5.2.2.2-029" "REQ-29500-5.2.2.2-032" "REQ-29500-5.2.2.2-034"]
+def checkResponseWarnings (ctx : ResponseContext) (resp : HttpResponse) : List HeaderViolation :=
+  let isError := resp.status >= 400 && resp.status < 600
+  let wVia :=
+    match ctx.relayedByScpOrSepp, resp.headerValue "via" with
+    | true, some via => if hasValidViaFormat via then [] else [.invalidViaFormat via]
+    | _, _ => []
+  let wServer :=
+    if ctx.originatedBy3gppEntity then
+      match resp.headerValue "server" with
+      | none => if isError then [.missingServerOnError] else []
+      | some srv =>
+        if hasValidServerFormat srv ctx.allowedNfTypes then []
+        else [.invalidServerFormat srv]
+    else []
+  wVia ++ wServer
+
+/-! ## Consistency proofs -/
+
+/-- No request header appears twice in `mandatoryReqHeaders`. -/
+theorem mandatoryReqHeaders_nodup : mandatoryReqHeaders.Nodup := by decide
+
+/-- No response header appears twice in `mandatoryRespHeaders`. -/
+theorem mandatoryRespHeaders_nodup : mandatoryRespHeaders.Nodup := by decide
+
+/-- No cache directive appears twice in `mandatoryCacheDirectives`. -/
+theorem mandatoryCacheDirectives_nodup : mandatoryCacheDirectives.Nodup := by decide
+
+/-- All canonical request header names are distinct. -/
+theorem mandatoryReqHeaders_names_nodup :
+    (mandatoryReqHeaders.map ReqHeaderName.toLower).Nodup := by decide
+
+/-- All canonical response header names are distinct. -/
+theorem mandatoryRespHeaders_names_nodup :
+    (mandatoryRespHeaders.map RespHeaderName.toLower).Nodup := by decide
+
+/-- Table 5.2.2.2-1 lists exactly 12 request headers. -/
+theorem mandatoryReqHeaders_length : mandatoryReqHeaders.length = 12 := by decide
+
+/-- Table 5.2.2.2-2 lists exactly 14 response headers. -/
+theorem mandatoryRespHeaders_length : mandatoryRespHeaders.length = 14 := by decide
+
+/-- Table 5.2.2.2-2 mandates exactly 4 Cache-Control directives. -/
+theorem mandatoryCacheDirectives_length : mandatoryCacheDirectives.length = 4 := by decide
+
+/-- Default `HeaderCaps` satisfies all capability requirements. -/
+theorem checkHeaderCaps_default_ok : checkHeaderCaps {} = [] := by decide
+
+/-- `If-Modified-Since` and `If-None-Match` are permitted only for GET. -/
+theorem conditional_get_headers_only_get :
+    ∀ m ∈ allHttpMethods,
+      (reqHeaderAllowedForMethod .ifModifiedSince m = true ↔ m = .get) ∧
+      (reqHeaderAllowedForMethod .ifNoneMatch m = true ↔ m = .get) := by decide
+
+/-- `If-Match` is permitted for POST, PUT, DELETE, and PATCH, and not GET or OPTIONS. -/
+theorem ifMatch_allowed_methods :
+    ∀ m ∈ allHttpMethods,
+      reqHeaderAllowedForMethod .ifMatch m = true ↔
+        m = .post ∨ m = .put ∨ m = .delete ∨ m = .patch := by decide
+
+/-- Every HTTP/2 request fails validation if its protocol version is not HTTP/2. -/
+@[req "REQ-29500-5.2.1-001"]
+theorem checkRequest_non_http2_rejected (ctx : RequestContext) (req : HttpRequest)
+    (h : req.version ≠ .http2) :
+    HeaderViolation.notHttp2 req.version ∈ checkRequest ctx req := by
+  have hFalse : req.version.isHttp2 = false := by
+    cases hv : req.version <;> simp [HttpVersion.isHttp2] at h hv ⊢
+    all_goals exact (h hv).elim
+  simp [checkRequest, hFalse]
+
+/-- Every HTTP/2 response fails validation if its protocol version is not HTTP/2. -/
+@[req "REQ-29500-5.2.1-001"]
+theorem checkResponse_non_http2_rejected (ctx : ResponseContext) (resp : HttpResponse)
+    (h : resp.version ≠ .http2) :
+    HeaderViolation.notHttp2 resp.version ∈ checkResponse ctx resp := by
+  have hFalse : resp.version.isHttp2 = false := by
+    cases hv : resp.version <;> simp [HttpVersion.isHttp2] at h hv ⊢
+    all_goals exact (h hv).elim
+  simp [checkResponse, hFalse]
+
+end FiveGLean.TS29500
