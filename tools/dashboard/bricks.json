@@ -373,26 +373,26 @@
   "layer": "5G core",
   "component": "5GC architecture and procedures",
   "specs": "23.501; 23.502; 23.503",
-  "status": "Not started",
-  "prs": "",
-  "detail": ""
+  "status": "In progress",
+  "prs": "53; 59",
+  "detail": "TS 23.501 RM/CM state models (5.3.2-5.3.3) and SSC modes, PDU session types, always-on (5.6.9, 5.6.10, 5.6.13)"
  },
  {
   "id": "c2",
   "layer": "5G core",
   "component": "Service-based APIs (OpenAPI generator)",
   "specs": "29.5xx",
-  "status": "Not started",
-  "prs": "",
-  "detail": ""
+  "status": "In progress",
+  "prs": "55; 57; 58",
+  "detail": "TS 29.571 generic data types (5.2), TS 29.510 NRF management (5.2.2.2-5.2.2.4), TS 29.500 HTTP/2 usage and status codes (5.2.1, 5.2.2, 5.2.7)"
  },
  {
   "id": "c3",
   "layer": "5G core",
   "component": "PFCP and GTP-U",
   "specs": "29.244; 29.281",
-  "status": "Not started",
-  "prs": "",
-  "detail": ""
+  "status": "In progress",
+  "prs": "60",
+  "detail": "TS 29.244 PFCP header, IE framing and bundling codec with round trips (7.2)"
  }
 ]
