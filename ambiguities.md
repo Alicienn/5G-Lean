@@ -5347,3 +5347,40 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.ue`
 - **Status**: open
 - **Decided by**: author
+## AMB 24501-SM-EstAbn: unaccepted PDU session establishment (clauses 6.4.1.4 to 6.4.1.7)
+
+### AMB 24501-SM-EstAbn-1: precedence among simultaneously mandated 5GSM causes
+
+- **TS / clause**: TS 24.501, clause 6.4.1.4.1 (REQ-24501-6.4.1.4.1-003 to -021)
+- **Kind**: ambiguity
+- **Issue**: Many "shall include cause #X" rules can hold for one request (for example an unsupported PDU session type together with an out-of-LADN-area request); the clause gives no precedence.
+- **Interpretation chosen**: `mandated` lists every cause the rules mandate and the SMF `Policy` picks one of them (`Policy.pick_mem`); the theorem `reject_cause_mandated` holds for every policy.
+- **Affected Lean declarations**: `EstAbn.mandated`, `EstAbn.Policy`, `EstAbn.reject`
+- **Status**: open
+
+### AMB 24501-SM-EstAbn-2: order of the SMF abnormal checks
+
+- **TS / clause**: TS 24.501, clause 6.4.1.7
+- **Kind**: ambiguity
+- **Issue**: The six abnormal cases are not ordered; several can hold at once (for example a request of type "existing PDU session" for an unknown session with a non-compliant AA container).
+- **Interpretation chosen**: `abnormal` checks them in the order: emergency replacement, unknown existing session, AA non-compliance, same-ID replacement, MA capability, accept not forwarded.
+- **Affected Lean declarations**: `EstAbn.abnormal`
+- **Status**: open
+
+### AMB 24501-SM-EstAbn-3: Re-attempt indicator without Back-off timer value
+
+- **TS / clause**: TS 24.501, clauses 6.4.1.4.1 and 6.4.1.4.3 (REQ-24501-6.4.1.4.1-026, REQ-24501-6.4.1.4.3-039)
+- **Kind**: ambiguity
+- **Issue**: Clause 6.4.1.4.3 says the UE ignores the Re-attempt indicator IE when the Back-off timer value IE is absent, while clause 6.4.1.4.1 allows the network to send it without the timer for #50, #51, #57, #58 and #61.
+- **Interpretation chosen**: for those five causes the Re-attempt indicator is not ignored (the EPLMNC bit is used for the bar; RATC is ignored); for all other causes it is ignored when no timer is present.
+- **Affected Lean declarations**: `EstAbn.directive`, `EstAbn.Bar.ofReject`
+- **Status**: open
+
+### AMB 24501-SM-EstAbn-4: end of the procedure after an emergency T3580 expiry
+
+- **TS / clause**: TS 24.501, clause 6.4.1.6 item a (REQ-24501-6.4.1.6-002 to -004)
+- **Kind**: ambiguity
+- **Issue**: On the first expiry for an emergency request the UE "may inform the upper layers or de-register"; the clause does not say whether the PTI is released or the procedure stays pending.
+- **Interpretation chosen**: the procedure ends (PROCEDURE TRANSACTION INACTIVE) after the chosen reaction; the choice is the `Cfg.emergency` parameter.
+- **Affected Lean declarations**: `EstAbn.handle`, `EstAbn.Cfg`
+- **Status**: open

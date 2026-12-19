@@ -400,3 +400,10 @@ import FiveGLean.TS24501.SM.EstTests
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
+import FiveGLean.TS24501.SM.EstAbnNet
+import FiveGLean.TS24501.SM.EstAbnUe
+import FiveGLean.TS24501.SM.EstAbnBackoff
+import FiveGLean.TS24501.SM.EstAbnMax
+import FiveGLean.TS24501.SM.EstAbnBar
+import FiveGLean.TS24501.SM.EstAbnProofs
+import FiveGLean.TS24501.SM.EstAbnTests
