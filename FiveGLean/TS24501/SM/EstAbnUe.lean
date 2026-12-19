@@ -192,7 +192,11 @@ def emergencyOut (c : Cfg) : List Out :=
 def finish (s : St) : St := { s with pending := none }
 
 /-- The handler of the UE machine. -/
-@[req "REQ-24501-6.4.1.4.1-028" "REQ-24501-6.4.1.6-001"]
+@[req "REQ-24501-6.4.1.4.1-028" "REQ-24501-6.4.1.4.1-029" "REQ-24501-6.4.1.4.1-030" "REQ-24501-6.4.1.4.1-031" "REQ-24501-6.4.1.4.1-032"
+  "REQ-24501-6.4.1.4.1-033" "REQ-24501-6.4.1.4.1-034" "REQ-24501-6.4.1.4.1-035" "REQ-24501-6.4.1.4.1-036" "REQ-24501-6.4.1.4.1-037" "REQ-24501-6.4.1.6-001" "REQ-24501-6.4.1.6-002"
+  "REQ-24501-6.4.1.6-003" "REQ-24501-6.4.1.6-004" "REQ-24501-6.4.1.6-005" "REQ-24501-6.4.1.6-006" "REQ-24501-6.4.1.6-007" "REQ-24501-6.4.1.6-008" "REQ-24501-6.4.1.6-009" "REQ-24501-6.4.1.6-010"
+  "REQ-24501-6.4.1.6-011" "REQ-24501-6.4.1.6-012" "REQ-24501-6.4.1.6-013" "REQ-24501-6.4.1.6-014" "REQ-24501-6.4.1.6-015" "REQ-24501-6.4.1.6-016" "REQ-24501-6.4.1.6-017" "REQ-24501-6.4.1.6-018"
+  "REQ-24501-6.4.1.6-019" "REQ-24501-6.4.1.6-020" "REQ-24501-6.4.1.6-021" "REQ-24501-6.4.1.6-022" "REQ-24501-6.4.1.6-023" "REQ-24501-6.4.1.6-024" "REQ-24501-6.4.1.6-025" "REQ-24501-6.4.1.6-026" "REQ-24501-6.4.1.6-027" "REQ-24501-6.4.1.6-028" "REQ-24501-6.4.1.6-029"]
 def handle (c : Cfg) (_ctx : TCtx UeTimer) (s : St) : TEvent In UeTimer →
     St × List (TimerCmd UeTimer) × List Out
   | .input (.start p) =>
@@ -200,7 +204,7 @@ def handle (c : Cfg) (_ctx : TCtx UeTimer) (s : St) : TEvent In UeTimer →
     | some _ => (s, [], [])
     | none =>
       if s.uasBarred then (s, [], [])
-      else ({ s with pending := some p }, [.start .t3580 c.t3580], [.sendRequest p.pti false])
+      else ({ s with pending := some { p with expiries := 0 } }, [.start .t3580 c.t3580], [.sendRequest p.pti false])
   | .input (.reject psi cs x) =>
     match s.pending with
     | some p =>
