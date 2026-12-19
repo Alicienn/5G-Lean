@@ -187,6 +187,6 @@ def qosActions (c : QosCtx) (rules : List QosRule) (flows : List QosFlowDescript
   let flowActs := (flows.zipIdx.map fun (d, k) =>
       (flowErrs c defQfi (c.existingFlows ++ flows.take k) d).filterMap
         fun e => reaction resulting defQfi (.flow d) e).flatten
-  ruleActs ++ noDefault ++ flowActs
+  (ruleActs ++ noDefault ++ flowActs).eraseDups
 
 end FiveGLean.TS24501.SM.Est
