@@ -5169,6 +5169,298 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## AMB 24501-SM-Eps: clauses 6.1.3, 6.1.4, 6.1.4A and 6.1.5 (EPS interworking of 5GSM)
+
+### AMB 24501-SM-Eps-1: state of a dedicated mapped EPS bearer context, NB-N1 to NB-S1
+
+- **TS / clause**: TS 24.501, clause 6.1.4.1 (REQ-24501-6.1.4.1-021 to -024)
+- **Issue**: for an inter-system change to NB-S1 mode the text sets the state of the mapped context of the default bearer to BEARER CONTEXT ACTIVE and, only "from WB-N1 mode to NB-S1 mode", the state of a dedicated bearer to BEARER CONTEXT INACTIVE. It does not say what happens to a dedicated bearer when the UE comes from NB-N1 mode.
+- **Interpretation chosen**: `Eps.mappedBearerState` returns `none` (not specified) for that combination instead of choosing a state.
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.mappedBearerState`
+- **Status**: open
+
+### AMB 24501-SM-Eps-2: flow description without QoS rule, bearer context not active
+
+- **TS / clause**: TS 24.501, clause 6.1.4.1 (REQ-24501-6.1.4.1-073, -074)
+- **Issue**: a QoS flow description with no QoS rule but with a mapped EPS bearer context is associated with the context if it is active after the change; the case of an inactive context is not stated.
+- **Interpretation chosen**: the flow description is kept (`FlowDescAction.keep`).
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.flowDescAction`
+- **Status**: open
+
+### AMB 24501-SM-Eps-3: several error cases on one QoS operation, scope of "case N"
+
+- **TS / clause**: TS 24.501, clause 6.1.4.1 (REQ-24501-6.1.4.1-052 to -069, -099 to -109)
+- **Issue**: (a) the clause does not say which case decides the handling of an operation to which several error cases apply; it only says that one 5GSM cause is sent and that the choice is up to the UE (NOTE 4, NOTE 8). (b) The handling sentences "In case N" are written for the list a) or d) they follow; "In case 3 ... if no error according to items c and d was detected" (b3) and "In case 1" (d1) have no obvious scope outside their list. (c) The cause #44 is named "semantic errors in packet filter(s)" in the handling and "semantic error in packet filter(s)" in NOTE 4. (d) For cases 19 and 20 of the modify list "one match-all packet filter is to be associated" is read as "at least one match-all packet filter in the list"; case 16 and 14 are read per EPS bearer context of the PDN connection with the store as view.
+- **Interpretation chosen**: the cases are tested in the order of the clause (semantic, syntactical, packet filter semantic, packet filter syntactical); the first decides the action; all the causes found are offered to `Pick`, the selection made by the UE (`Pick.first` is one valid selection). Handling of d1 distinguishes duplicate identifiers within the message (#45) from duplicates with the old filters (old ones deleted).
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.cases`, `handle`, `verdict`, `validate`, `Pick`
+- **Status**: open
+
+### AMB 24501-SM-Eps-4: transitions of the 5GSM states are in figures
+
+- **TS / clause**: TS 24.501, clauses 6.1.3.2.1, 6.1.3.2.8, 6.1.3.3.1, 6.1.3.3.7
+- **Issue**: the transitions are only in figures 6.1.3.2.1.1, 6.1.3.2.8.1, 6.1.3.3.1.1 and 6.1.3.3.7.1 (not converted to text, and not complete: NOTE 1). The clause 6.1.3.3 has no PDU SESSION ACTIVE PENDING state, although `NetState` (clause 6.1.3.3 vocabulary in `Core.lean`) has it.
+- **Interpretation chosen**: the step functions encode the transitions of the procedures of clauses 6.3 and 6.4 that the figures summarize; a PDU SESSION MODIFICATION COMMAND received in PDU SESSION MODIFICATION PENDING completes the network-requested procedure and the state becomes PDU SESSION ACTIVE. The network never enters PDU SESSION ACTIVE PENDING (theorem `netStep_ne_activePending`). The procedure modules of the other clauses must agree with `ueStep` and `netStep`.
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.ueStep`, `netStep`
+- **Status**: open
+## AMB 24501-SM-Gen: TS 24.501 clause 6.2 (general aspects of 5GSM)
+
+### AMB-SM-Gen-01: PTI of a command message: "valid PTI" or the PTI of the request
+
+- **TS / clause**: TS 24.501, clause 6.2.1 (REQ-24501-6.2.1-001, -003, -004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The first sentence says that a transaction related procedure is initiated with "a valid PTI value in the message header of the request message or of the command message". The third and fourth sentences say that a command carries the PTI of the request that triggered it, or "no procedure transaction identity assigned" when it is not a result of a request. A command that carries the "no PTI assigned" value does not carry a valid PTI.
+- **Interpretation chosen**: The first sentence applies to request messages; the command messages follow the third and fourth sentences (`Gen.ptiToSend`). A command that is not triggered by a request, or triggered by a received command, gets "no PTI assigned" (0).
+- **Alternatives**: A network-requested command always carries a freshly assigned valid PTI (contradicts the fourth sentence and figure 6.2.1.4).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.ptiToSend`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-02: "highest precedence value" of the default QoS rule
+
+- **TS / clause**: TS 24.501, clause 6.2.5.1.1.2 (REQ-24501-6.2.5.1.1.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the default QoS rule contains a match-all packet filter, then the highest precedence value shall be used". Rules are evaluated in increasing order of their precedence values (clause 6.2.5.1.3), so "highest precedence" could mean the first evaluated (numerically lowest) or the numerically highest value.
+- **Interpretation chosen**: The numerically highest value (255, the maximum of the one-octet field), which is evaluated last, so that the match-all filter acts as a catch-all. This agrees with the default QoS rule example of clause 9.11.4.13 (precedence 255).
+- **Alternatives**: Numerically lowest value (evaluated first, which would hide every other rule).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.maxPrecedence`, `FiveGLean.TS24501.SM.Gen.SRule.wfIp`
+- **Status**: accepted
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-03: shape of the packet filter set of the default QoS rule
+
+- **TS / clause**: TS 24.501, clause 6.2.5.1.1.2 (REQ-24501-6.2.5.1.1.2-001, -002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The set contains "zero or more packet filters for DL direction, and may additionally contain one of the following" A) to E), but "the set of packet filters for the default QoS rule shall not be empty" while case E) and the DL-only case allow sets without UL filters.
+- **Interpretation chosen**: The UL and bidirectional filters are either a single match-all filter (cases A and B) or no match-all filter at all (cases C, D, E and none); the whole set is non-empty (`defaultUlBiOk`, `SRule.wfIp`). A match-all filter for DL is not constrained (note 2 of the clause only says it is not supported).
+- **Alternatives**: Requiring at least one UL or bidirectional filter in the default rule (excludes the DL-only default rule of note 1a).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.defaultUlBiOk`, `FiveGLean.TS24501.SM.Gen.SRule.wfIp`
+- **Status**: accepted
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-04: reflective QoS with a deactivated or zero RQ timer, and prefix lengths of derived filters
+
+- **TS / clause**: TS 24.501, clauses 6.2.5.1.4.2 to 6.2.5.1.4.5 (REQ-24501-6.2.5.1.4.3-005, -6.2.5.1.4.5-003, -6.2.5.1.4.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: (a) The RQ timer can be "deactivated" or zero when the network accepts the revocation of reflective QoS; the clause does not say what the UE does with a DL packet that carries an RQI afterwards (which T3583 value would be started). (b) For an Ethernet session whose frame carries IP data that is not TCP, UDP or ESP with an uplink SA, the text adds the IP components "as described in bullet a)", where the same situation means that no filter can be derived. (c) The IPv4 mask and the IPv6 prefix length of the remote and local address components are not stated.
+- **Interpretation chosen**: (a) With a deactivated or zero RQ timer, reflective QoS is revoked: the RQI is ignored and no derived QoS rule is created. (b) The Ethernet components are kept and the IP components are omitted, because item c) lists the Ethernet components unconditionally. (c) Full-length masks (255.255.255.255, prefix length 128): the filter matches exactly the address of the DL packet.
+- **Alternatives**: (a) Create the rule with a zero-tick timer; (b) no filter at all for the Ethernet frame; (c) shorter prefixes.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.t3583Ticks`, `FiveGLean.TS24501.SM.Gen.ethComps`, `FiveGLean.TS24501.SM.Gen.ipComps`, `FiveGLean.TS24501.SM.Gen.rqStep`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-05: back-off timers: replacement, zero value, exemptions and re-attempt in S1 mode
+
+- **TS / clause**: TS 24.501, clauses 6.2.7, 6.2.8 and 6.2.12 (REQ-24501-6.2.12-003, -004, -009, REQ-24501-6.2.8-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: (a) The clauses do not say what happens to a running timer of the same combination when a new value is received, nor what a zero value means (the stop and zero-value rules belong to clauses 6.3 and 6.4). (b) The exemption for a change of the 3GPP PS data off UE status is written for T3396, T3584 and T3585 but not for the back-off timer of clause 6.2.12. (c) The text derives the re-attempt in S1 mode "allowed / not allowed" and the RATC bit semantics (RATC set: not allowed to re-attempt in S1 mode, see clause 9.11.4.17) in two different places (clause 6.2.12 and clauses 6.4.1.4.3, 6.4.2.4.3).
+- **Interpretation chosen**: (a) A new timer replaces the timer of the same kind, DNN, S-NSSAI, procedure and access; a zero value starts nothing (the stop is left to clauses 6.3 and 6.4). (b) Only a UE configured for high priority access is exempt from the timer of clause 6.2.12. (c) RATC set (or, without the IE, the value derived by the UE, a parameter) means the timer also applies to the EPS session management; in an SNPN it never does (REQ-24501-6.2.12-009).
+- **Alternatives**: (b) Exempting the data off report from every timer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.startBackoff`, `FiveGLean.TS24501.SM.Gen.blocked`, `FiveGLean.TS24501.SM.Gen.BoStart.s1Applies`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-06: typographical error in the SNPN emergency sentence of clause 6.2.12
+
+- **TS / clause**: TS 24.501, clause 6.2.12 (the SNPN paragraph that follows the PLMN paragraph on emergency PDU sessions)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: "If the back-off timer associated with the back-off timer associated with the [SNPN, ...] combination, it does not affect the ability of the UE to request an emergency PDU session" repeats words and lacks the verb ("is running").
+- **Interpretation chosen**: The sentence has the meaning of the PLMN paragraph: a running back-off timer associated with the [SNPN, entry, no DNN, no S-NSSAI] or [SNPN, entry, no DNN] combination does not affect an emergency PDU session request. The SNPN and PLMN cases are one rule on the opaque network identifier.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.blocked`, `FiveGLean.TS24501.SM.Gen.neverStartedForEmergency`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+## AMB 24501-SM-Est
+
+### AMB 24501-SM-Est-1: S-NSSAI of a handover of a non-emergency PDU session
+
+- **TS / clause**: TS 24.501, clause 6.4.1.2 (REQ-24501-6.4.1.2-046, -047)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Item 1 forbids a handover between the accesses if the S-NSSAI is not in the allowed NSSAI for the target access; item 2 forbids a handover from non-3GPP to 3GPP access if the S-NSSAI is not in the partially allowed NSSAI for 3GPP access, or is in it but the current TAI is not in the list of TAs. Read cumulatively, item 1 would forbid every handover of an S-NSSAI that is only in the partially allowed NSSAI.
+- **Interpretation chosen**: toward 3GPP access an S-NSSAI in the partially allowed NSSAI is accepted when the current TAI is in the list of TAs (`Refusal.snssaiNotAllowedForTarget` is not raised in that case); toward non-3GPP access item 1 applies alone.
+- **Alternatives**: cumulative reading of items 1 and 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.conds`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-2: SSC mode of an Ethernet or Unstructured request that asks for SSC mode 3
+
+- **TS / clause**: TS 24.501, clause 6.4.1.2 (REQ-24501-6.4.1.2-013)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-dependent behaviour
+- **Issue**: For "Ethernet" and "Unstructured" the UE shall omit the SSC mode IE or set it to mode 1 or 2; the clause does not say what the UE does when its configuration asks for mode 3.
+- **Interpretation chosen**: the SSC mode IE is omitted (`sscMode`).
+- **Alternatives**: SSC mode 1 or 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.sscMode`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-3: ATSSS bits of the 5GSM capability for a request that is not for an MA PDU session
+
+- **TS / clause**: TS 24.501, clause 6.4.1.2 (REQ-24501-6.4.1.2-061 to -063)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The UE shall set the ATSSS bits when it requests an MA PDU session or allows an upgrade; the clause does not say whether the bits are zero otherwise.
+- **Interpretation chosen**: zero otherwise (`capability`).
+- **Alternatives**: always set to the supported functionalities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.capability`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-4: Reaction to the QoS errors without a stated reaction
+
+- **TS / clause**: TS 24.501, clause 6.4.1.3 (REQ-24501-6.4.1.3-075 to -090)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Case a11 (non-default rule with a match-all packet filter) and cases a1 to a3 have no explicit reaction except "otherwise for all the cases above": release with cause #83. Case a2 (no default QoS rule) has no rule to delete. Several errors in one message give several reactions.
+- **Interpretation chosen**: a1, a2, a3, a11 give a PDU SESSION RELEASE REQUEST with #83; duplicate actions are removed (`qosActions` ends with `eraseDups`); the UE may merge modifications with one cause (`combine`).
+- **Alternatives**: a PDU SESSION MODIFICATION REQUEST deleting the non-default rule for a11.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.reaction`, `FiveGLean.TS24501.SM.Est.qosActions`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-5: Procedure transaction states of a transfer and of the second access of an MA PDU session
+
+- **TS / clause**: TS 24.501, clauses 6.1.3.2 and 6.4.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A handover or transfer reuses the PDU session ID of an existing PDU session; the 5GSM state per access is not defined in the clause.
+- **Interpretation chosen**: one machine per PDU session; every request, including a handover, puts the PDU session in PDU SESSION ACTIVE PENDING until the ACCEPT.
+- **Alternatives**: one machine per access.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.ue`
+- **Status**: open
+- **Decided by**: author
+## AMB 24501-SM-EstAbn: unaccepted PDU session establishment (clauses 6.4.1.4 to 6.4.1.7)
+
+### AMB 24501-SM-EstAbn-1: precedence among simultaneously mandated 5GSM causes
+
+- **TS / clause**: TS 24.501, clause 6.4.1.4.1 (REQ-24501-6.4.1.4.1-003 to -021)
+- **Kind**: ambiguity
+- **Issue**: Many "shall include cause #X" rules can hold for one request (for example an unsupported PDU session type together with an out-of-LADN-area request); the clause gives no precedence.
+- **Interpretation chosen**: `mandated` lists every cause the rules mandate and the SMF `Policy` picks one of them (`Policy.pick_mem`); the theorem `reject_cause_mandated` holds for every policy.
+- **Affected Lean declarations**: `EstAbn.mandated`, `EstAbn.Policy`, `EstAbn.reject`
+- **Status**: open
+
+### AMB 24501-SM-EstAbn-2: order of the SMF abnormal checks
+
+- **TS / clause**: TS 24.501, clause 6.4.1.7
+- **Kind**: ambiguity
+- **Issue**: The six abnormal cases are not ordered; several can hold at once (for example a request of type "existing PDU session" for an unknown session with a non-compliant AA container).
+- **Interpretation chosen**: `abnormal` checks them in the order: emergency replacement, unknown existing session, AA non-compliance, same-ID replacement, MA capability, accept not forwarded.
+- **Affected Lean declarations**: `EstAbn.abnormal`
+- **Status**: open
+
+### AMB 24501-SM-EstAbn-3: Re-attempt indicator without Back-off timer value
+
+- **TS / clause**: TS 24.501, clauses 6.4.1.4.1 and 6.4.1.4.3 (REQ-24501-6.4.1.4.1-026, REQ-24501-6.4.1.4.3-039)
+- **Kind**: ambiguity
+- **Issue**: Clause 6.4.1.4.3 says the UE ignores the Re-attempt indicator IE when the Back-off timer value IE is absent, while clause 6.4.1.4.1 allows the network to send it without the timer for #50, #51, #57, #58 and #61.
+- **Interpretation chosen**: for those five causes the Re-attempt indicator is not ignored (the EPLMNC bit is used for the bar; RATC is ignored); for all other causes it is ignored when no timer is present.
+- **Affected Lean declarations**: `EstAbn.directive`, `EstAbn.Bar.ofReject`
+- **Status**: open
+
+### AMB 24501-SM-EstAbn-4: end of the procedure after an emergency T3580 expiry
+
+- **TS / clause**: TS 24.501, clause 6.4.1.6 item a (REQ-24501-6.4.1.6-002 to -004)
+- **Kind**: ambiguity
+- **Issue**: On the first expiry for an emergency request the UE "may inform the upper layers or de-register"; the clause does not say whether the PTI is released or the procedure stays pending.
+- **Interpretation chosen**: the procedure ends (PROCEDURE TRANSACTION INACTIVE) after the chosen reaction; the choice is the `Cfg.emergency` parameter.
+- **Affected Lean declarations**: `EstAbn.handle`, `EstAbn.Cfg`
+- **Status**: open
+## AMB 24501-SM-ModRel
+
+### AMB 24501-SM-ModRel-1: PTI release when a procedure is aborted
+
+- **TS / clause**: TS 24.501, clauses 6.4.2.5 c), f), g), g1), g2) and 6.4.3.5 c), g), h)
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: On the fifth expiry of T3581/T3582 and in some abnormal cases the text says the UE aborts the procedure but does not say whether the PTI is released.
+- **Interpretation chosen**: configuration parameter `Config.releasePtiOnAbort`.
+- **Alternatives**: keep the PTI allocated until a later explicit release.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.abortMod`, `FiveGLean.TS24501.SM.ModRel.abortRel`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-2: Overlapping ATSSS items and void items
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.2 (ATSSS items a), h), i))
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Several ATSSS rejection conditions can hold at once, and some items are void.
+- **Interpretation chosen**: conditions are evaluated in the order of the clause; void items are modelled as `none`.
+- **Alternatives**: any admissible cause among the holding conditions.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.smfAtsss`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-3: Several simultaneous reject conditions at the SMF
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Several "shall reject" conditions may hold for one request, with different causes.
+- **Interpretation chosen**: the SMF is parameterised by a `Policy` that picks among the admissible causes; for an inactive session cause #43 is the only candidate.
+- **Alternatives**: a fixed priority order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.Policy`, `FiveGLean.TS24501.SM.ModRel.smfMod`, `FiveGLean.TS24501.SM.ModRel.modCandidates`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-4: Not-forwarded congestion indication during a modification
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.3 and 6.4.2.5
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: The text defines the back-off handling of a congestion indication that was not forwarded but does not say whether the running modification procedure is aborted.
+- **Interpretation chosen**: the modification is aborted and T3581 is stopped (input `notFwdCongestion`).
+- **Alternatives**: let T3581 run to expiry.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.modNotFwd`, `FiveGLean.TS24501.SM.ModRel.Input.notFwdCongestion`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-5: Back-off timers and NON-ALLOWED-SERVICE running together
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.3 e)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Item e) does not say which condition wins when back-off timers and the non-allowed service area state apply together.
+- **Interpretation chosen**: the timers are deferred first.
+- **Alternatives**: the service-area deferral first.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.startMod`, `FiveGLean.TS24501.SM.ModRel.startDeferred`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-ModRel-6: Access scope of T3585
+
+- **TS / clause**: TS 24.501, clause 6.4.2.4.3
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: It is unclear whether T3585 applies to one access type or to both.
+- **Interpretation chosen**: the scope is an input (`t3585Access`).
+- **Alternatives**: always both accesses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
 - **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 7.1.1, 7.2.1, 7.3.1, 10.1
