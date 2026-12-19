@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.TS24501.SM.EstAbnMax
+import FiveGLean.TS24501.SM.EstAbnBar
 
 /-!
 # Theorems about the unaccepted PDU session establishment (clauses 6.4.1.4 to 6.4.1.7)
@@ -300,5 +300,31 @@ theorem releaseFor_local_ma (s : Session) (hm : s.ma = true) (hp : s.pdnUp = tru
 
 /-- An explicit release signals the session. -/
 theorem releaseFor_explicit (s : Session) : releaseFor s .explicit = [.explicitRelease s.id] := rfl
+
+
+/-! ## Bars -/
+
+/-- Switch off and USIM removal lift every bar. -/
+theorem bar_switchOff (bars : List Bar) : Bar.step bars .switchOff = [] := by
+  simp [Bar.step, Bar.lifted]
+
+theorem bar_usimRemoved (bars : List Bar) : Bar.step bars .usimRemoved = [] := by
+  simp [Bar.step, Bar.lifted]
+
+/-- Registering to the same network never lifts a bar. -/
+theorem bar_same_net (b : Bar) : b.lifted (.register b.net) = false := by
+  simp [Bar.lifted]
+
+/-- A bar whose reject came without allowance for equivalent networks is not lifted by a network
+of the equivalent list (for the type bar). -/
+theorem bar_equivalent_kept (b : Bar) (n : Net) (hn : n ∈ b.eqAtReject) (h : b.eplmnAllowed = false) :
+    b.lifted (.register n) = false := by
+  simp [Bar.lifted, hn, h]
+
+/-- The causes without a bar create none. -/
+theorem ofReject_none (cs : Cause5GSM) (net : Net) (eq : List Net) (e : Option Bool)
+    (dnn snssai : Option Nat) (h1 : cs.num ∉ typeOnlyCauses) (h2 : cs.num ≠ 68) :
+    Bar.ofReject cs net eq e dnn snssai = none := by
+  simp [Bar.ofReject, h1, h2]
 
 end FiveGLean.TS24501.SM.EstAbn

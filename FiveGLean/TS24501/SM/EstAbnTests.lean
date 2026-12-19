@@ -200,4 +200,22 @@ def u0 : UeMax := { sessions := ss, implMax := 8 }
 #guard exceptionDataRoom { sessions := [{ id := 1, exceptionData := true }, { id := 2 }] }
   (fun l => l.head?) = [.explicitRelease 2]
 
+
+/-! ## Bars -/
+
+def b50 : Option Bar := Bar.ofReject ⟨50⟩ plmn1 [plmn1, .plmn 2] (some true) (some 10) (some 20)
+#guard b50.isSome
+#guard (Bar.ofReject ⟨29⟩ plmn1 [] none none none).isNone
+#guard b50.all (·.blocks { net := plmn1, dnn := some 10, snssai := some 20, differentType := true })
+#guard b50.all (fun b => !b.blocks { net := plmn1, dnn := some 11, snssai := some 20, differentType := true })
+-- Equivalent PLMN with EPLMNC set: still barred; a new unrelated PLMN lifts the bar.
+#guard b50.all (fun b => !b.lifted (.register (.plmn 2)))
+#guard b50.all (fun b => b.lifted (.register (.plmn 3)))
+#guard b50.all (fun b => b.lifted .switchOff)
+def b68 : Option Bar := Bar.ofReject ⟨68⟩ plmn1 [] none (some 10) (some 20)
+#guard b68.all (fun b => b.lifted (.sscChanged (some 10) (some 20)))
+#guard b68.all (fun b => !b.lifted (.sscChanged (some 11) (some 20)))
+#guard ladnBlocked true false
+#guard !ladnBlocked true true
+
 end FiveGLean.TS24501.SM.EstAbn.Tests

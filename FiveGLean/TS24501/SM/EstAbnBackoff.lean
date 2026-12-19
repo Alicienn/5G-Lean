@@ -131,7 +131,14 @@ def Entry.blocks (e : Entry) (r : Req) : Bool :=
 /-- Is the request blocked by some timer of the store? -/
 def Store.blocked (st : Store) (r : Req) : Bool := st.any (fun e => e.blocks r)
 
-/-- The UE may send the request when no timer blocks it. -/
+/-- The UE may send the request when no timer blocks it (the "may send another request" cases of
+the clauses: timer stopped, zero, other DNN, S-NSSAI, network or key; emergency services allowed). -/
+@[req "REQ-24501-6.4.1.4.2-015" "REQ-24501-6.4.1.4.2-017" "REQ-24501-6.4.1.4.2-020"
+  "REQ-24501-6.4.1.4.2-049" "REQ-24501-6.4.1.4.2-051" "REQ-24501-6.4.1.4.2-053"
+  "REQ-24501-6.4.1.4.2-055" "REQ-24501-6.4.1.4.2-058" "REQ-24501-6.4.1.4.2-075"
+  "REQ-24501-6.4.1.4.2-077" "REQ-24501-6.4.1.4.2-082" "REQ-24501-6.4.1.4.3-035"
+  "REQ-24501-6.4.1.4.3-037" "REQ-24501-6.4.1.4.3-038" "REQ-24501-6.4.1.4.3-058"
+  "REQ-24501-6.4.1.4.3-059"]
 def Store.mayRequest (st : Store) (r : Req) : Bool := !st.blocked r
 
 /-! ## Starting, stopping, counting down -/
@@ -232,6 +239,21 @@ def Store.switchOn (saved : List Entry) (elapsed : Option Nat) (usimSame : Bool)
     | none => some e
     | some t => if e.remaining > t then some { e with status := .running (e.remaining - t) }
         else none
+
+/-- Inter-system change in the HPLMN or an EHPLMN: the configured SM_RetryAtRATChange value
+(`allow`, per timer) tells whether a running general timer does not prevent the request in the other
+system; such timers are stopped. -/
+@[req "REQ-24501-6.4.1.4.3-066"]
+def Store.interSystemChange (st : Store) (inHplmnOrEhplmn : Bool) (allow : Entry → Bool) : Store :=
+  if inHplmnOrEhplmn then st.filter (fun e => !(e.kind == .general && allow e)) else st
+
+/-- After a reject without Re-attempt indicator for #8, #32, #33, #70 or #27, the UE may decide
+(implementation option, `choice`) not to automatically send the request in a new equivalent PLMN
+or SNPN with the same PDU session type. -/
+@[req "REQ-24501-6.4.1.4.3-060" "REQ-24501-6.4.1.4.3-061" "REQ-24501-6.4.1.4.3-062"
+  "REQ-24501-6.4.1.4.3-063" "REQ-24501-6.4.1.4.3-064" "REQ-24501-6.4.1.4.3-065"]
+def mayWithholdInEquivalent (cs : Cause5GSM) (hasReattemptIe : Bool) (choice : Bool) : Bool :=
+  decide (cs.num ∈ [8, 32, 33, 70, 27]) && !hasReattemptIe && choice
 
 /-! ## Reject handling -/
 
