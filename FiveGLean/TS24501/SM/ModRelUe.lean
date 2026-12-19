@@ -159,13 +159,15 @@ procedure and the start of T3581; the PDU session enters PDU SESSION MODIFICATIO
 Reflective QoS support is never indicated again once revoked. -/
 @[req "REQ-24501-6.4.2.2-001" "REQ-24501-6.4.2.2-002" "REQ-24501-6.4.2.2-021"
   "REQ-24501-6.4.2.2-051"]
+def modInitFacts (cfg : Config) (st : UeSt) (f : ModFacts) : ModFacts :=
+  { f with init := { f.init with
+      blocked := f.init.blocked ||
+        blocks cfg.stickyOn cfg.eqNet st.table (modAttempt st f.init.purpose.exemptFromBackoff) } }
+
 def startMod (cfg : Config) (st : UeSt) (f : ModFacts) (overN1 : Bool) : Step :=
-  let blocked := f.init.blocked ||
-    blocks cfg.stickyOn cfg.eqNet st.table (modAttempt st f.init.purpose.exemptFromBackoff)
-  let f' := { f with init := { f.init with blocked := blocked } }
   if st.mod.isSome || st.sess != .pduSessionActive then (st, [], [.refused])
   else
-    match initDecision f'.init with
+    match initDecision (modInitFacts cfg st f).init with
     | .refused => (st, [], [.refused])
     | .initiateRelease => (st, [], [.initiateRelease])
     | .deferUntilTimersExpire | .deferUntilNormalService =>
@@ -174,6 +176,7 @@ def startMod (cfg : Config) (st : UeSt) (f : ModFacts) (overN1 : Bool) : Step :=
       match allocPti st.used with
       | none => (st, [], [.refused])
       | some pti =>
+        let f' := modInitFacts cfg st f
         let c0 := buildContent f' pti
         let c := { c0 with cap := { c0.cap with rqos := rqosAllowed st.rqosRevoked c0.cap.rqos } }
         let tx := transportOf f' c
@@ -213,7 +216,7 @@ def modExpiry (cfg : Config) (st : UeSt) : Step :=
        [.start .t3581 (cfg.timers .t3581)], [.sendMod m.tx true])
     else
       let r := abortMod st m true
-      (r.1, [], r.2)
+      (r.1, [.stop .t3581], r.2)
 
 /-- The congestion timer a reject started, for the re-initiation after its expiry. -/
 def startedTimer (r : Reject) : Option BoKind :=
@@ -249,16 +252,18 @@ def rxModReject (cfg : Config) (st : UeSt) (pti : Pti) (r : Reject) : Step :=
           | .leave => [.leaveMbs]
         | none => []
       let deletedNonDefault := m.tx.msg.qosRules.any fun q => q.op == .delete
-      let special : UeSt × List Out :=
-        if r.cause == Cause.invalidPsi then ({ base with sess := .pduSessionInactive }, [.localRelease])
-        else if r.cause == Cause.requestRejectedUnspecified && deletedNonDefault then
-          if cfg.releaseOnUnspecified then
-            ({ base with sess := .pduSessionInactive }, [.localRelease, .register (regAccesses st.info)])
-          else (base, [.initiateRelease])
-        else (base, [])
-      (special.1, [.stop .t3581],
+      let unspec := r.cause == Cause.requestRejectedUnspecified && deletedNonDefault
+      let localRel := r.cause == Cause.invalidPsi || (unspec && cfg.releaseOnUnspecified)
+      let special : List Out :=
+        if r.cause == Cause.invalidPsi then [.localRelease]
+        else if unspec then
+          (if cfg.releaseOnUnspecified then [.localRelease, .register (regAccesses st.info)]
+           else [.initiateRelease])
+        else []
+      ({ base with sess := if localRel then .pduSessionInactive else .pduSessionActive },
+       [.stop .t3581],
        [.releasePti pti] ++ (if res.passCauseUp then [.passCause r.cause] else []) ++
-         (if res.ladnWait then [.ladnWait] else []) ++ mbsOuts ++ special.2)
+         (if res.ladnWait then [.ladnWait] else []) ++ mbsOuts ++ special)
 
 /-- A 5GSM message that was not forwarded (clause 6.4.2.5, items f), g), g1) and g2)): the UE
 stops T3581 and aborts the procedure (it releases the PTI as `Config.releasePtiOnAbort`

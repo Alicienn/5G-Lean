@@ -73,7 +73,7 @@ def relExpiry (cfg : Config) (st : UeSt) : Step :=
       ({ st with rel := some { r with retx := r.retx + 1, lastByExpiry := true } },
        [.start .t3582 (cfg.timers .t3582)], [.sendRel st.info.psi r.pti r.cause true])
     else
-      ({ abortRel st r true with sess := .pduSessionInactive }, [],
+      ({ abortRel st r true with sess := .pduSessionInactive }, [.stop .t3582],
        [.releasePti r.pti, .relAborted] ++ localReleaseOuts st ++ [.register (regAccesses st.info)])
 
 /-- A PDU SESSION MODIFICATION COMMAND for the PDU session that the UE requested to release is
@@ -82,6 +82,13 @@ ignored and the release procedure goes on (clause 6.4.3.5, item b)). -/
 def modCommandDuringRel (st : UeSt) (psi : Nat) : Step :=
   if st.rel.isSome && psi == st.info.psi then (st, [], [.ignoreMsg])
   else (st, [], [.collisionNetMod])
+
+/-- The PDU session is an MA PDU session with user-plane resources on an access different from
+the one of the Access type IE. -/
+def bothProcedures (st : UeSt) (acc : Option Access) : Bool :=
+  st.info.ma && (match acc with
+    | some a => st.info.upAccesses.any fun a' => a' != a
+    | none => false)
 
 /-- A PDU SESSION RELEASE COMMAND for the PDU session during the UE-requested release
 (clause 6.4.3.5, item c)). With "No procedure transaction identity assigned" (`pti = 0`): for an
@@ -95,10 +102,7 @@ def relCommand (cfg : Config) (st : UeSt) (psi : Nat) (pti : Pti) (acc : Option 
   | some r =>
     if psi != st.info.psi then (st, [], [])
     else if pti == 0 then
-      let both := st.info.ma && (match acc with
-        | some a => st.info.upAccesses.any fun a' => a' != a
-        | none => false)
-      if both then (st, [], [.proceedNetRelease])
+      if bothProcedures st acc then (st, [], [.proceedNetRelease])
       else (abortRel st r cfg.releasePtiOnAbort, [.stop .t3582],
             (if cfg.releasePtiOnAbort then [.releasePti r.pti] else []) ++
               [.relAborted, .proceedNetRelease])
