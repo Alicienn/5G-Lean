@@ -21,9 +21,9 @@ A `TimedMachine` over `SmfTimer` for one PDU session in the SMF:
   and the indication to re-establish the user-plane resources.
 -/
 
-namespace FiveGLean.TS24501.SM.NetRel
+namespace FiveGLean.TS24501.SM.NetRel.Smf
 
-open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.Spec
+open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.TS24501.SM.NetRel FiveGLean.Spec
 
 /-- Static facts about the PDU session in the SMF. -/
 structure SmfInfo where
@@ -203,4 +203,4 @@ def machine (cfg : SmfConfig) (info : SmfInfo) : TimedMachine SmfSt Input Out Sm
   init := { info := info }
   handle := handle cfg
 
-end FiveGLean.TS24501.SM.NetRel
+end FiveGLean.TS24501.SM.NetRel.Smf

@@ -22,9 +22,9 @@ import FiveGLean.TS24501.IE.SmE
   of #29 is forwarded to the upper layers.
 -/
 
-namespace FiveGLean.TS24501.SM.NetRel
+namespace FiveGLean.TS24501.SM.NetRel.Ue
 
-open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.Spec
+open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.TS24501.SM.NetRel FiveGLean.Spec
 open FiveGLean.TS24501.IE.Sm (SscMode)
 
 /-- Static facts about the PDU session in the UE. -/
@@ -81,7 +81,7 @@ structure ReestReq where
   snssai : Option Nat
   mapped : Option Nat
   alt : Option AltSnssai
-  deriving Repr
+  deriving DecidableEq, Repr
 
 inductive Out where
   | sendStatus (psi : Nat) (cause : Nat)
@@ -93,7 +93,7 @@ inductive Out where
   | forwardSlaa
   | startSliceTimer (a : Access)
   | reestablish (r : ReestReq)
-  deriving Repr
+  deriving DecidableEq, Repr
 
 abbrev Step := UeSt × List (TimerCmd UeTimer) × List Out
 
@@ -218,4 +218,4 @@ def machine (cfg : Config) (info : UeInfo) : TimedMachine UeSt Input Out UeTimer
   init := { info := info }
   handle := handle cfg
 
-end FiveGLean.TS24501.SM.NetRel
+end FiveGLean.TS24501.SM.NetRel.Ue
