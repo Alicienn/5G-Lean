@@ -382,3 +382,5 @@ Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 import FiveGLean.TS24501.SM.ModRelCore
 import FiveGLean.TS24501.SM.ModRelRequest
 import FiveGLean.TS24501.SM.ModRelBackoff
+import FiveGLean.TS24501.SM.ModRelUe
+import FiveGLean.TS24501.SM.ModRelRelUe
