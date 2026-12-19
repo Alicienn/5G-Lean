@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24501.SM.NetModUeRecv
+
+/-!
+# TS 24.501 clause 6.3.2.3: the UE handles the Received MBS container
+
+For each Received MBS information the UE updates what it knows of the multicast MBS sessions
+(`MbsSt`) and tells the lower layers and the upper layers (`MbsOut`). The back-off timer T3587 is
+kept per TMGI.
+-/
+
+namespace FiveGLean.TS24501.SM.NetMod
+
+open FiveGLean.Core FiveGLean.TS24501.SM.ModRel FiveGLean.Spec
+
+/-- The state of the T3587 back-off of one TMGI: running with the remaining seconds, or
+deactivated (until switch off, USIM removal or update of the SNPN entry). -/
+inductive T3587 where
+  | running (secs : Nat)
+  | deactivated
+  deriving DecidableEq, Repr
+
+/-- What the UE knows about the multicast MBS sessions. -/
+structure MbsSt where
+  joined : List Nat := []
+  released : List Nat := []
+  /-- TMGIs given to the lower layers. -/
+  lower : List Nat := []
+  /-- TMGIs with a stored MBS service area / MBS security information. -/
+  areas : List Nat := []
+  security : List Nat := []
+  /-- The UE shall not request to join again (outside the local MBS service area). -/
+  noRejoinOutside : List Nat := []
+  backoffs : List (Nat × T3587) := []
+  deriving DecidableEq, Repr
+
+inductive MbsOut where
+  | tmgiToLower (tmgi : Nat)
+  | deleteTmgiInLower (tmgi : Nat)
+  | startTimeToUpper (tmgi : Nat)
+  | startT3587 (tmgi secs : Nat)
+  deriving DecidableEq, Repr
+
+/-- Where the UE is relative to the received MBS service area (the current TAI or the CGI of the
+current cell is part of it). -/
+abbrev InArea := Bool
+
+/-- Handling of one Received MBS information. -/
+@[req "REQ-24501-6.3.2.3-079" "REQ-24501-6.3.2.3-080" "REQ-24501-6.3.2.3-081"
+  "REQ-24501-6.3.2.3-082" "REQ-24501-6.3.2.3-083" "REQ-24501-6.3.2.3-084"
+  "REQ-24501-6.3.2.3-085" "REQ-24501-6.3.2.3-086" "REQ-24501-6.3.2.3-087"
+  "REQ-24501-6.3.2.3-088" "REQ-24501-6.3.2.3-089" "REQ-24501-6.3.2.3-090"
+  "REQ-24501-6.3.2.3-091" "REQ-24501-6.3.2.3-092"]
+def applyMbs (s : MbsSt) (i : MbsInfo) : MbsSt × List MbsOut :=
+  let t := i.tmgi
+  let area := if i.serviceArea && !s.areas.contains t then t :: s.areas else s.areas
+  match i.decision with
+  | .joinAccepted =>
+    ({ s with joined := if s.joined.contains t then s.joined else t :: s.joined,
+              lower := if s.lower.contains t then s.lower else t :: s.lower, areas := area },
+     [.tmgiToLower t] ++ (if i.startTime then [.startTimeToUpper t] else []))
+  | .joinRejected =>
+    let s1 := { s with areas := area }
+    match i.rejection with
+    | some .outsideLocalArea =>
+      ({ s1 with noRejoinOutside := if s1.noRejoinOutside.contains t then s1.noRejoinOutside
+                                    else t :: s1.noRejoinOutside }, [])
+    | some .notStarted =>
+      match i.backoff with
+      | some (.secs n) =>
+        ({ s1 with backoffs := (t, .running n) :: s1.backoffs.filter (·.1 != t) },
+         [.startT3587 t n])
+      | some .deactivated =>
+        ({ s1 with backoffs := (t, .deactivated) :: s1.backoffs.filter (·.1 != t) }, [])
+      | _ => (s1, [])
+    | _ => (s1, [])
+  | .removed =>
+    ({ s with joined := s.joined.erase t, lower := s.lower.erase t,
+              released := if i.rejection == some .released && !s.released.contains t
+                          then t :: s.released else s.released },
+     [.deleteTmgiInLower t])
+  | .serviceAreaUpdate =>
+    ({ s with areas := if s.areas.contains t then s.areas else t :: s.areas }, [])
+  | .securityUpdate =>
+    ({ s with security := if s.security.contains t then s.security else t :: s.security }, [])
+
+/-- Handling of the whole container, in order. -/
+def applyMbsAll (s : MbsSt) (is : List MbsInfo) : MbsSt × List MbsOut :=
+  is.foldl (fun (acc : MbsSt × List MbsOut) i =>
+    let r := applyMbs acc.1 i
+    (r.1, acc.2 ++ r.2)) (s, [])
+
+/-- May the UE attempt to join the multicast MBS session `tmgi` (also identified by the source or
+destination IP address information of the TMGI)? Not while T3587 runs or is deactivated for the
+TMGI, and not after the rejection "outside of local MBS service area" unless the current TAI or
+cell is now part of the service area. A back-off value of zero leaves the UE free to try. -/
+@[req "REQ-24501-6.3.2.3-085" "REQ-24501-6.3.2.3-086" "REQ-24501-6.3.2.3-087"
+  "REQ-24501-6.3.2.3-088"]
+def mayJoin (s : MbsSt) (tmgi : Nat) (inAreaNow : InArea) : Bool :=
+  !(s.backoffs.any fun b => b.1 == tmgi) &&
+  (!s.noRejoinOutside.contains tmgi || inAreaNow)
+
+/-- Restart of T3587 after switch off and on with the same USIM: with `t1` the remaining time at
+switch off and `t` the elapsed time, the timer is restarted with `t1 - t` if `t1 > t`, and need
+not be restarted otherwise (the existing rule for the other back-off timers). -/
+@[req "REQ-24501-6.3.2.3-093" "REQ-24501-6.3.2.3-094"]
+def t3587AfterPowerOff (t1 t : Nat) : Option Nat := restoreAfterPowerOff t1 (some t)
+
+end FiveGLean.TS24501.SM.NetMod
