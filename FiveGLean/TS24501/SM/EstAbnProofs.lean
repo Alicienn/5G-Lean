@@ -87,4 +87,96 @@ theorem abnormal_unknown (a : AbnCtx) (h1 : a.requestType = .existingPduSession)
     (h2 : a.knowsSession = false) : abnormal a = .reject (cause 54) := by
   simp [abnormal, h1, h2]
 
+
+/-! ## UE side -/
+
+/-- The retransmission counter of a pending procedure stays below the fifth expiry. -/
+def CounterOk (s : St) : Prop := ∀ p, s.pending = some p → p.expiries < maxExpiries
+
+theorem counterOk_init : CounterOk ({} : St) := by
+  intro p h; simp at h
+
+/-- The handler preserves the counter bound: at most four retransmissions. -/
+theorem handle_counterOk (c : Cfg) (ctx : TCtx UeTimer) (s : St) (ev : TEvent In UeTimer)
+    (h : CounterOk s) : CounterOk (handle c ctx s ev).1 := by
+  intro q hq
+  have key : ∀ p, s.pending = some p → p.expiries < maxExpiries := h
+  rcases ev with i | t
+  · cases i <;> simp only [handle] at hq <;> repeat' split at hq
+    all_goals (try simp [finish] at hq)
+    all_goals first
+      | exact key q hq
+      | (subst hq; simp [maxExpiries]; done)
+      | (subst hq; simp [maxExpiries]; omega)
+      | (subst hq; simp_all)
+  · cases t <;> simp only [handle] at hq <;> repeat' split at hq
+    all_goals (try simp [finish] at hq)
+    all_goals first
+      | exact key q hq
+      | (subst hq; simp [maxExpiries]; done)
+      | (subst hq; simp [maxExpiries]; omega)
+      | (subst hq; simp_all)
+
+/-- On the fifth expiry of T3580 for a non-emergency request the UE aborts the procedure and
+releases the PTI. -/
+theorem fifth_expiry_aborts (c : Cfg) (ctx : TCtx UeTimer) (s : St) (p : Pending)
+    (hp : s.pending = some p) (hn : p.expiries = 4) (he : p.reqType.isEmergency = false) :
+    (handle c ctx s (.expiry .t3580)).1.pending = none ∧
+      Out.abortProcedure ∈ (handle c ctx s (.expiry .t3580)).2.2 ∧
+      Out.releasePti p.pti ∈ (handle c ctx s (.expiry .t3580)).2.2 := by
+  simp [handle, hp, hn, he, finish, maxExpiries]
+
+/-- Before the fifth expiry (non-emergency), the UE retransmits and restarts T3580. -/
+theorem early_expiry_retransmits (c : Cfg) (ctx : TCtx UeTimer) (s : St) (p : Pending)
+    (hp : s.pending = some p) (hn : p.expiries < 4) (he : p.reqType.isEmergency = false) :
+    (handle c ctx s (.expiry .t3580)).2.1 = [.start .t3580 c.t3580] ∧
+      (handle c ctx s (.expiry .t3580)).2.2 = [.sendRequest p.pti true] := by
+  have : ¬ (p.expiries + 1 ≥ maxExpiries) := by simp [maxExpiries]; omega
+  simp [handle, hp, he, this]
+
+/-- A reject stops T3580, releases the PTI and ends the procedure. -/
+theorem reject_stops (c : Cfg) (ctx : TCtx UeTimer) (s : St) (p : Pending) (cs : Cause5GSM)
+    (x : CauseCtx) (hp : s.pending = some p) :
+    (handle c ctx s (.input (.reject p.psi cs x))).1.pending = none ∧
+      (handle c ctx s (.input (.reject p.psi cs x))).2.1 = [.stop .t3580] ∧
+      Out.releasePti p.pti ∈ (handle c ctx s (.input (.reject p.psi cs x))).2.2 := by
+  simp [handle, hp]
+
+/-- A start with a pending procedure changes nothing. -/
+theorem start_when_pending (c : Cfg) (ctx : TCtx UeTimer) (s : St) (p q : Pending)
+    (hp : s.pending = some q) : handle c ctx s (.input (.start p)) = (s, [], []) := by
+  simp [handle, hp]
+
+/-- When an event other than a timer expiry ends the procedure, T3580 is stopped. -/
+theorem input_end_stops (c : Cfg) (ctx : TCtx UeTimer) (s : St) (i : In) (p : Pending)
+    (hp : s.pending = some p) (hend : (handle c ctx s (.input i)).1.pending = none) :
+    TimerCmd.stop UeTimer.t3580 ∈ (handle c ctx s (.input i)).2.1 := by
+  cases i <;> simp only [handle] at hend ⊢ <;> repeat' split at hend
+  all_goals (try simp [finish, hp] at hend)
+  all_goals (try simp_all [finish])
+  all_goals (repeat' split)
+  all_goals simp_all
+
+/-- The causes #39, #46, #54, #68, #86 (and #28 with a type) make the UE ignore the Back-off timer
+value and the Re-attempt indicator. -/
+theorem directive_ignores (cs : Cause5GSM) (x : CauseCtx)
+    (h : cs.num = 39 ∨ cs.num = 46 ∨ cs.num = 54 ∨ cs.num = 68 ∨ cs.num = 86) :
+    (directive cs x).ignoreBackoff = true ∧ (directive cs x).ignoreReattempt = true := by
+  rcases h with h | h | h | h | h <;> simp [directive, h]
+
+/-- The causes "PDU session type X only allowed" make the UE ignore the Back-off timer value IE. -/
+theorem directive_type_only (cs : Cause5GSM) (x : CauseCtx) (h : cs.num ∈ typeOnlyCauses) :
+    (directive cs x).ignoreBackoff = true := by
+  simp [typeOnlyCauses] at h
+  rcases h with h | h | h | h | h <;> simp [directive, h]
+
+/-- Without a Back-off timer value IE the Re-attempt indicator is ignored, except for the
+"type only" causes where the clause allows it without the timer. -/
+theorem directive_no_backoff (cs : Cause5GSM) (x : CauseCtx) (hb : x.hasBackoffIe = false)
+    (h : cs.num ∉ typeOnlyCauses) : (directive cs x).ignoreReattempt = true := by
+  simp [typeOnlyCauses] at h
+  unfold directive
+  simp only [hb]
+  split <;> (try split) <;> simp_all
+
 end FiveGLean.TS24501.SM.EstAbn
