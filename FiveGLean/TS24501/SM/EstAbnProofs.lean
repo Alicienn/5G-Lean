@@ -179,4 +179,126 @@ theorem directive_no_backoff (cs : Cause5GSM) (x : CauseCtx) (hb : x.hasBackoffI
   simp only [hb]
   split <;> (try split) <;> simp_all
 
+
+/-! ## Back-off timers -/
+
+/-- A PLMN or SNPN change, or an inter-system change, does not stop any back-off timer. -/
+theorem networkChange_id (st : Store) : st.networkChange = st := rfl
+
+/-- Ignoring the Back-off timer value IE leaves the store unchanged. -/
+theorem onReject_ignore (st : Store) (ts : Nat) (cs : Cause5GSM) (r : RejInfo) (d : Directive)
+    (bo : Option Value) (h : d.ignoreBackoff = true) : st.onReject ts cs r d bo = st := by
+  simp [Store.onReject, h]
+
+/-- After the USIM is removed, no timer blocks any request. -/
+theorem usimRemoved_mayRequest (st : Store) (r : Req) : (st.usimRemoved).mayRequest r = true := by
+  simp [Store.usimRemoved, Store.mayRequest, Store.blocked]
+
+/-- A started timer is in the store. -/
+theorem mem_start (st : Store) (e : Entry) : e ∈ st.start e := by
+  simp [Store.start]
+
+/-- A timer that blocks a request still blocks it after being started (it is the entry that stays
+in the store). -/
+theorem start_blocks (st : Store) (e : Entry) (r : Req) (h : e.blocks r = true) :
+    (st.start e).blocked r = true := by
+  simp only [Store.blocked, List.any_eq_true]
+  exact ⟨e, mem_start st e, h⟩
+
+/-- A timer value of zero removes every timer of the key: the UE may send again. -/
+theorem apply_zero_no_key (st : Store) (e : Entry) :
+    ∀ x ∈ st.apply e .zero, x.sameKey e = false := by
+  intro x hx
+  simp only [Store.apply, Store.stopKey, List.mem_filter] at hx
+  simpa using hx.2
+
+/-- Starting a timer leaves exactly one timer of the key. -/
+theorem start_single_key (st : Store) (e : Entry) :
+    ∀ x ∈ st.start e, x.sameKey e = true → x = e := by
+  intro x hx hk
+  simp only [Store.start, Store.stopKey, List.mem_append, List.mem_filter, List.mem_singleton]
+    at hx
+  rcases hx with ⟨_, h2⟩ | h
+  · simp [hk] at h2
+  · exact h
+
+/-- The tick never adds timers. -/
+theorem tick_length (st : Store) : st.tick.length ≤ st.length := by
+  unfold Store.tick
+  exact List.length_filterMap_le _ _
+
+/-- A deactivated timer is unchanged by the tick. -/
+theorem tick_deactivated (e : Entry) (h : e.status = .deactivated) :
+    Store.tick [e] = [e] := by
+  simp [Store.tick, h]
+
+/-- A running timer with one tick left expires at the next tick. -/
+theorem tick_expires (e : Entry) (h : e.status = .running 1) : Store.tick [e] = [] := by
+  simp [Store.tick, h]
+
+/-- Switching on without the elapsed time restarts each saved timer with its saved value. -/
+theorem switchOn_unknown_elapsed (saved : List Entry) :
+    Store.switchOn saved none true (fun _ => false) = saved := by
+  simp [Store.switchOn]
+
+/-- A timer restarted at switch on never exceeds its saved remaining time. -/
+theorem switchOn_le (saved : List Entry) (t : Nat) (u : Entry → Bool) :
+    ∀ x ∈ Store.switchOn saved (some t) true u, ∃ e ∈ saved, x.remaining ≤ e.remaining := by
+  intro x hx
+  simp only [Store.switchOn, Bool.not_true, Bool.false_eq_true, if_false, List.mem_filterMap] at hx
+  obtain ⟨e, he, hx⟩ := hx
+  refine ⟨e, he, ?_⟩
+  by_cases hu : u e = true
+  · simp [hu] at hx
+  · simp only [Bool.not_eq_true] at hu
+    simp only [hu] at hx
+    by_cases hr : e.remaining > t
+    · simp [hr] at hx
+      subst hx
+      simp [Entry.remaining]
+    · simp [hr] at hx
+
+/-! ## Maximum number of PDU sessions -/
+
+theorem effective_le_protocol (u : UeMax) (n : Net) : u.effective n ≤ protocolMax := by
+  unfold UeMax.effective; exact Nat.min_le_left _ _
+
+theorem effective_le_impl (u : UeMax) (n : Net) : u.effective n ≤ u.implMax := by
+  simp [UeMax.effective]; omega
+
+/-- After a determination the maximum of the network is at most the number of active sessions. -/
+theorem determine_effective (u : UeMax) (n : Net) : (u.determine n).effective n ≤ u.active := by
+  simp [UeMax.determine, UeMax.effective, UeMax.active]
+  omega
+
+/-- A switch off clears the determinations: the maximum is the protocol or implementation one. -/
+theorem switchOff_effective (u : UeMax) (n : Net) :
+    (u.switchOff).effective n = min protocolMax u.implMax := by
+  simp [UeMax.switchOff, UeMax.effective]
+
+/-- At the maximum, the UE does not send a request. -/
+theorem maySend_false (u : UeMax) (n : Net) (h : u.effective n ≤ u.active) :
+    u.maySend n = false := by
+  simp [UeMax.maySend]; omega
+
+/-- Releasing a session frees room only if the session exists: removal never increases the
+number of sessions. -/
+theorem remove_active_le (u : UeMax) (id : Nat) : (u.remove id).active ≤ u.active := by
+  simp [UeMax.remove, UeMax.active]
+  exact List.length_filter_le _ _
+
+/-- The emergency PDU session is never a release candidate, nor the exception data one. -/
+theorem candidates_safe (u : UeMax) : ∀ s ∈ u.candidates, s.emergency = false ∧ s.exceptionData = false := by
+  intro s hs
+  simp [UeMax.candidates] at hs
+  simp [hs.2]
+
+/-- A local release of an MA PDU session with a PDN connection is followed by both updates. -/
+theorem releaseFor_local_ma (s : Session) (hm : s.ma = true) (hp : s.pdnUp = true) :
+    releaseFor s .local = [.registrationUpdate true, .trackingAreaUpdate] := by
+  simp [releaseFor, hm, hp]
+
+/-- An explicit release signals the session. -/
+theorem releaseFor_explicit (s : Session) : releaseFor s .explicit = [.explicitRelease s.id] := rfl
+
 end FiveGLean.TS24501.SM.EstAbn
