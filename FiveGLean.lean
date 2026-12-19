@@ -346,7 +346,6 @@ import FiveGLean.RanAp.Crit
 import FiveGLean.RanAp.ErrorHandling
 import FiveGLean.RanAp.ErrorHandlingTests
 import FiveGLean.TS29244
-
 import FiveGLean.TS24501.MM.Conn
 import FiveGLean.TS24501.MM.Gaps
 import FiveGLean.TS24501.MM.Gen2Assist
@@ -433,17 +432,6 @@ import FiveGLean.TS24501.SM.NetModUeQos
 import FiveGLean.TS24501.SM.NetModUe
 import FiveGLean.TS24501.SM.NetModProofs
 import FiveGLean.TS24501.SM.NetModTests
-
-
-
-
-
-/-!
-# FiveGLean
-
-Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
-(Release 19) in Lean 4. Import every module of the library here.
--/
 import FiveGLean.TS24501.SM.NetAuthCore
 import FiveGLean.TS24501.SM.NetAuthAa
 import FiveGLean.TS24501.SM.NetAuthStatus
@@ -460,3 +448,15 @@ import FiveGLean.TS24501.SM.NetRelSmfProofs
 import FiveGLean.TS24501.SM.NetRelProofs
 import FiveGLean.TS24501.SM.NetRelUeProofs
 import FiveGLean.TS24501.SM.NetRelTests
+
+
+
+
+
+
+/-!
+# FiveGLean
+
+Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
+(Release 19) in Lean 4. Import every module of the library here.
+-/
