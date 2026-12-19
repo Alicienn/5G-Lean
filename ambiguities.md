@@ -5168,3 +5168,37 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.tgtAllocation`, `FiveGLean.TS38413.Mobility.dapsResponseOk`, `FiveGLean.TS38413.Mobility.directPathOk`, `FiveGLean.TS38413.Mobility.npnAccessOk`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+## AMB 24501-SM-Eps: clauses 6.1.3, 6.1.4, 6.1.4A and 6.1.5 (EPS interworking of 5GSM)
+
+### AMB 24501-SM-Eps-1: state of a dedicated mapped EPS bearer context, NB-N1 to NB-S1
+
+- **TS / clause**: TS 24.501, clause 6.1.4.1 (REQ-24501-6.1.4.1-021 to -024)
+- **Issue**: for an inter-system change to NB-S1 mode the text sets the state of the mapped context of the default bearer to BEARER CONTEXT ACTIVE and, only "from WB-N1 mode to NB-S1 mode", the state of a dedicated bearer to BEARER CONTEXT INACTIVE. It does not say what happens to a dedicated bearer when the UE comes from NB-N1 mode.
+- **Interpretation chosen**: `Eps.mappedBearerState` returns `none` (not specified) for that combination instead of choosing a state.
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.mappedBearerState`
+- **Status**: open
+
+### AMB 24501-SM-Eps-2: flow description without QoS rule, bearer context not active
+
+- **TS / clause**: TS 24.501, clause 6.1.4.1 (REQ-24501-6.1.4.1-073, -074)
+- **Issue**: a QoS flow description with no QoS rule but with a mapped EPS bearer context is associated with the context if it is active after the change; the case of an inactive context is not stated.
+- **Interpretation chosen**: the flow description is kept (`FlowDescAction.keep`).
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.flowDescAction`
+- **Status**: open
+
+### AMB 24501-SM-Eps-3: several error cases on one QoS operation, scope of "case N"
+
+- **TS / clause**: TS 24.501, clause 6.1.4.1 (REQ-24501-6.1.4.1-052 to -069, -099 to -109)
+- **Issue**: (a) the clause does not say which case decides the handling of an operation to which several error cases apply; it only says that one 5GSM cause is sent and that the choice is up to the UE (NOTE 4, NOTE 8). (b) The handling sentences "In case N" are written for the list a) or d) they follow; "In case 3 ... if no error according to items c and d was detected" (b3) and "In case 1" (d1) have no obvious scope outside their list. (c) The cause #44 is named "semantic errors in packet filter(s)" in the handling and "semantic error in packet filter(s)" in NOTE 4. (d) For cases 19 and 20 of the modify list "one match-all packet filter is to be associated" is read as "at least one match-all packet filter in the list"; case 16 and 14 are read per EPS bearer context of the PDN connection with the store as view.
+- **Interpretation chosen**: the cases are tested in the order of the clause (semantic, syntactical, packet filter semantic, packet filter syntactical); the first decides the action; all the causes found are offered to `Pick`, the selection made by the UE (`Pick.first` is one valid selection). Handling of d1 distinguishes duplicate identifiers within the message (#45) from duplicates with the old filters (old ones deleted).
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.cases`, `handle`, `verdict`, `validate`, `Pick`
+- **Status**: open
+
+### AMB 24501-SM-Eps-4: transitions of the 5GSM states are in figures
+
+- **TS / clause**: TS 24.501, clauses 6.1.3.2.1, 6.1.3.2.8, 6.1.3.3.1, 6.1.3.3.7
+- **Issue**: the transitions are only in figures 6.1.3.2.1.1, 6.1.3.2.8.1, 6.1.3.3.1.1 and 6.1.3.3.7.1 (not converted to text, and not complete: NOTE 1). The clause 6.1.3.3 has no PDU SESSION ACTIVE PENDING state, although `NetState` (clause 6.1.3.3 vocabulary in `Core.lean`) has it.
+- **Interpretation chosen**: the step functions encode the transitions of the procedures of clauses 6.3 and 6.4 that the figures summarize; a PDU SESSION MODIFICATION COMMAND received in PDU SESSION MODIFICATION PENDING completes the network-requested procedure and the state becomes PDU SESSION ACTIVE. The network never enters PDU SESSION ACTIVE PENDING (theorem `netStep_ne_activePending`). The procedure modules of the other clauses must agree with `ueStep` and `netStep`.
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Eps.ueStep`, `netStep`
+- **Status**: open

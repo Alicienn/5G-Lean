@@ -382,4 +382,63 @@ PDU session. -/
 @[req "REQ-24501-6.1.4.1-148"]
 def deleteEbisAfterHandover (_ : FlowMap) : FlowMap := []
 
+
+/-- QoS flows of a transferred session that have not been transferred to EPS (`(QFI, transferred)`
+pairs) are locally released by the UE and the SMF. -/
+@[req "REQ-24501-6.1.4.1-072"]
+def flowsToRelease (fs : List (Nat × Bool)) : List Nat := (fs.filter fun f => !f.2).map (·.1)
+
+/-- In idle mode a flow description not associated with any QoS rule is released. -/
+@[req "REQ-24501-6.1.4.2-021"]
+def flowDescReleasedIdle (hasRule : Bool) : Bool := !hasRule
+
+/-- The session-AMBR of an MA PDU session whose PDN connection is a user-plane resource is set
+from the network's value (or the stored association) unless the MA PDU session is established
+over non-3GPP access too. -/
+@[req "REQ-24501-6.1.4.1-123"]
+def maSessionAmbrAtS1N1 (old : Option SessionAmbr) (onNon3gpp : Bool)
+    (provided assoc : Option SessionAmbr) : Option SessionAmbr :=
+  if onNon3gpp then old else provided <|> assoc
+
+/-- What a QoS flow mapped from an EPS bearer context is associated with. -/
+structure FlowAssoc where
+  ebi : Nat
+  qos : Option Bytes
+  extQos : Option Bytes
+  tft : Option Bytes
+  deriving DecidableEq, Repr
+
+/-- The EPS bearer identity, EPS QoS parameters, extended EPS QoS parameters and traffic flow
+template (if available) of the EPS bearer context are associated with the QoS flow. -/
+@[req "REQ-24501-6.1.4.1-135" "REQ-24501-6.1.4.1-136"]
+def flowAssocOfBearer (b : BearerCtx) : FlowAssoc :=
+  { ebi := b.ebi, qos := b.qos, extQos := b.extQos, tft := b.tft }
+
+/-- For a PDN connection established in S1 mode, the SMF determines the always-on PDU session
+indication (clause 6.3.2.2) if no UE-requested modification has succeeded yet. -/
+@[req "REQ-24501-6.1.4.1-140"]
+def smfDeterminesAlwaysOn (establishedInS1 modificationDone : Bool) : Bool :=
+  establishedInS1 && !modificationDone
+
+/-- Applies one mapped EPS bearer context to the list of bearer contexts: create adds, delete
+removes, modify replaces the parameters present in the context. -/
+def applyMappedOne (bs : List BearerCtx) (m : MappedEpsBearerContext) : List BearerCtx :=
+  match m.op with
+  | .create => bearerOfMapped m (bs.isEmpty) .active :: bs.filter (·.ebi != m.ebi.val)
+  | .delete => bs.filter (·.ebi != m.ebi.val)
+  | .modify =>
+    bs.map fun b =>
+      if b.ebi == m.ebi.val then
+        { b with qos := epsParam m.params 1 <|> b.qos, extQos := epsParam m.params 2 <|> b.extQos
+                 tft := epsParam m.params 3 <|> b.tft
+                 apnAmbr := epsParam m.params 4 <|> b.apnAmbr
+                 extApnAmbr := epsParam m.params 5 <|> b.extApnAmbr }
+      else b
+
+/-- The mapped EPS bearer contexts of a PDU SESSION MODIFICATION COMMAND are processed
+sequentially starting with the first. -/
+@[req "REQ-24501-6.1.4.1-141"]
+def applyMapped (bs : List BearerCtx) (ms : List MappedEpsBearerContext) : List BearerCtx :=
+  ms.foldl applyMappedOne bs
+
 end FiveGLean.TS24501.SM.Eps
