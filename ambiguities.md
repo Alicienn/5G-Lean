@@ -5486,3 +5486,188 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38214.rbgSize`, `FiveGLean.TS38214.nRe`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetAuth-1: Abort of the authentication procedures on the last expiry
+
+- **TS / clause**: TS 24.501, clause 6.3.1.2.3 and 6.3.1A.4
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: Clause 6.3.1A.4 says the SMF aborts and sends a PDU SESSION ESTABLISHMENT REJECT with cause #29, which only makes sense during the establishment; clause 6.3.1.2.3 says only "abort" without saying what happens to a pending establishment.
+- **Interpretation chosen**: The establishment reject #29 is sent for the service-level procedure only when it ran during the establishment; the EAP procedure only outputs the abort.
+- **Alternatives**: Always send the reject; also reject the establishment after an EAP abort.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.smfExpiry`
+
+### AMB 24501-SM-NetAuth-2: Service-level command for an inactive PDU session
+
+- **TS / clause**: TS 24.501, clause 6.3.1A.5
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: Unlike clauses 6.3.1.2.4 and 6.3.1.3.2, clause 6.3.1A has no abnormal case for a PDU session in state PDU SESSION INACTIVE.
+- **Interpretation chosen**: A parameter (`UeConfig.statusForSlaInactive`, default true) selects the 5GSM STATUS #43 of clause 6.3.1.2.4 a); otherwise the message is ignored. Back-off timers are stopped only when the message is processed, not when it is ignored or answered with a status.
+- **Alternatives**: Always ignore; stop the timers before the checks.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.ueRx`, `NetAuth.UeConfig`
+
+### AMB 24501-SM-NetAuth-3: "The PTI or PDU session ID" of a 5GSM STATUS
+
+- **TS / clause**: TS 24.501, clause 6.5.2 and 6.5.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The causes #97 (UE and SMF), #96 and #43 (SMF) abort the procedures "related to the PTI or PDU session ID"; it is not said when which applies.
+- **Interpretation chosen**: The procedure of the PTI when the message carries an assigned PTI (1 to 254), the procedures of the PDU session otherwise.
+- **Alternatives**: Abort the procedures matching either identifier.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.targetOf`, `NetAuth.ueStatus`, `NetAuth.smfStatus`
+
+### AMB 24501-SM-NetAuth-4: Order of the Remote UE ID alternatives
+
+- **TS / clause**: TS 24.501, clause 6.6.2.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Items a), b) and c) of the Remote UE ID overlap when the RSC is specific for emergency services and the remote UE has a PRUK ID and a PEI.
+- **Interpretation chosen**: The PEI is used when the RSC is emergency specific and the remote UE is identified by a PEI; otherwise the PRUK ID matching the security mode.
+- **Alternatives**: PRUK ID first.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.idKind`
+
+### AMB 24501-SM-NetAuth-5: Deactivated back-off timers and the remote UE report
+
+- **TS / clause**: TS 24.501, clause 6.6.2.1
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: The UE does not initiate the report while T3396, T3584 or T3585 "is running"; a deactivated timer is not running but blocks other messages (clause 6.4.2.4.2).
+- **Interpretation chosen**: A timer of the table that applies to the PDU session blocks the report whether running or deactivated.
+- **Alternatives**: Only running timers block.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.reportBlocked`
+## AMB 24501-SM-NetMod
+
+### AMB 24501-SM-NetMod-1: precedence among several QoS errors in one command
+
+- **TS / clause**: TS 24.501, clause 6.3.2.4
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: a command may contain several errors, some requiring a rejection, a release or a follow-up modification request; the clause does not say which wins.
+- **Interpretation chosen**: the QoS rules are processed in order, then the flow descriptions; the first rejection or release decides (`verdictOf`), otherwise the follow-up deletions of all items are requested in one PDU SESSION MODIFICATION REQUEST.
+- **Alternatives**: release before reject; the error with the lowest case number.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.verdictOf`, `FiveGLean.TS24501.SM.NetMod.reactions`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-2: "has received Always-on PDU session indication required"
+
+- **TS / clause**: TS 24.501, clause 6.3.2.3 (always-on items)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: it is not said whether a later "Always-on PDU session not allowed" cancels an earlier "required" for a command without the IE.
+- **Interpretation chosen**: the latest indication wins: "not allowed" clears the flag.
+- **Alternatives**: "required" is sticky.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.alwaysOnAfter`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-3: other valid QoS rule or flow description
+
+- **TS / clause**: TS 24.501, clause 6.3.2.4, syntactical errors 7 and 8
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "at least one other valid QoS rule (or flow description)" is not defined for items processed later in the same command.
+- **Interpretation chosen**: another rule without any error under the rules known so far, or, for flow descriptions, any other item in the command.
+- **Alternatives**: validity assessed after the whole command is processed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.reactions`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-4: reaction to errors without a stated reaction
+
+- **TS / clause**: TS 24.501, clause 6.3.2.4, cases a8, a13, b1, b2 and others stating only "otherwise reject"
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: the semantic cases 1 to 3, 8, 13, 17, 18 have no dedicated sentence; the closing "otherwise" of group a) is taken as their reaction.
+- **Interpretation chosen**: rejection with #83 (group a) or #84 (group b).
+- **Alternatives**: none known.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.ruleReaction`, `FiveGLean.TS24501.SM.NetMod.flowReaction`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetMod-5: SMF handling after the fifth T3591 expiry and unnumbered retransmission count
+
+- **TS / clause**: TS 24.501, clause 6.3.2.5 a)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: "continue with the previous configuration or initiate the network-requested release", and the marking of rules to be synchronised are optional; "repeated four times" counts the retransmissions, so the fifth expiry aborts.
+- **Interpretation chosen**: both choices are parameters of `SmfConfig`; four retransmissions (`maxRetransmissions = 4`).
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.Smf.handle`, `FiveGLean.TS24501.SM.NetMod.SmfConfig`
+## AMB 24501-SM-NetRel
+
+### AMB 24501-SM-NetRel-1: Release of one access of an MA PDU session: completion, #46 and #39
+
+- **TS / clause**: TS 24.501, clauses 6.3.3.2, 6.3.3.3 (REQ-24501-6.3.3.3-157, REQ-24501-6.3.3.2-013, REQ-24501-6.3.3.3-013)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The SMF "shall consider the PDU session as released" on a PDU SESSION RELEASE COMPLETE, although the procedure may release only the user-plane resources of one access. Cause #46 says the UE "shall release the PDU session" without mentioning the Access type IE, and #39 says the UE should re-initiate the establishment after the release even when only one access was released.
+- **Interpretation chosen**: The SMF releases the user-plane resources of the access only if the command has an Access type IE and the MA PDU session has resources on another access (`Smf.finish`); #46 releases the whole PDU session in the UE (`effectOf`); #39 triggers the re-establishment for every command that carries it, as the text says.
+- **Alternatives**: Whole release in all cases (SMF); keep the access-specific release for #46; no re-establishment when the PDU session stays active.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.Smf.finish`, `FiveGLean.TS24501.SM.NetRel.Ue.effectOf`, `FiveGLean.TS24501.SM.NetRel.Ue.rxCmd`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-2: Several mandated causes at once
+
+- **TS / clause**: TS 24.501, clause 6.3.3.2 (REQ-24501-6.3.3.2-003 to -012, -021 to -026)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The clause mandates #39 (SSC mode 2 relocation, S-NSSAI replacement), #46 (LADN) and #29 (UAS failures) independently; nothing says which cause the SMF uses when two triggers coincide. The choice among #39 and another cause after the NB-N1/WB-N1 movement is explicitly implementation dependent (NOTE 2).
+- **Interpretation chosen**: `mandated` lists the causes of all the triggers that hold; `relCause` takes one of them through a `Policy` (a parameter), and the reason of the release when none holds. The Alternative S-NSSAI and Service-level-AA container IEs are built from their own triggers.
+- **Alternatives**: A fixed precedence; reject the combination.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.mandated`, `FiveGLean.TS24501.SM.NetRel.relCause`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-3: "No PDU session associated" with an on-demand S-NSSAI after an access release
+
+- **TS / clause**: TS 24.501, clause 6.3.3.3 (REQ-24501-6.3.3.3-007 to -009)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Item c) starts the slice deregistration inactivity timer when the user-plane resources of an MA PDU session over one access are released and "there is no PDU session associated with this on-demand S-NSSAI". The MA PDU session is itself still associated, so read literally the condition never holds. Items a) and b) combine "no PDU session" with "no user-plane resources of an MA PDU session", which is then redundant.
+- **Interpretation chosen**: "PDU session" means a PDU session other than the one just released (`UeInfo.onDemandOthers`); both conditions of each item are evaluated as written.
+- **Alternatives**: Count the released MA PDU session as associated (the timer never starts for item c).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.Ue.sliceTimers`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-4: Editorial defects of the back-off text of clause 6.3.3.3
+
+- **TS / clause**: TS 24.501, clause 6.3.3.3 (T3585, T3396 and T3584 lists for an SNPN)
+- **Version**: 19.8.0
+- **Kind**: spec error
+- **Issue**: The lists for an SNPN say "the access over which the PDU SESSION AUTHENTICATION COMMAND message is received" in a PDU SESSION RELEASE COMMAND clause; the T3585 "zero" lists repeat item A twice and speak of "current access type"; item iv) of the SNPN T3585 list says "registered PLMN". Cause #29 has no emergency exemption, and the key of its timer ("(mapped) HPLMN S-NSSAI", "(mapped) subscribed SNPN S-NSSAI") is the S-NSSAI that identifies the session.
+- **Interpretation chosen**: The lists are read as the same four timers as in the PLMN case with SNPN scoping (`hit`, `stopT`); the access is that of the command; `Ctx.key.snssai` is the (mapped) S-NSSAI; the timers of #29 are not exempt for emergency PDU sessions.
+- **Alternatives**: Exempt emergency PDU sessions from the timers of #29, as for the congestion timers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.hit`, `FiveGLean.TS24501.SM.NetRel.onAuth`, `FiveGLean.TS24501.SM.NetRel.authBlocks`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-5: Back-off timer value IE for other causes; PTI of the COMPLETE
+
+- **TS / clause**: TS 24.501, clauses 6.3.3.2, 6.3.3.3
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: The clauses define the Back-off timer value IE only for #26, #67, #69 and #29 (and say it is ignored for #39). They do not say what the SMF does for other causes or whether it checks the PTI of a PDU SESSION RELEASE COMPLETE against its command (PTI handling is in clause 7.3.1).
+- **Interpretation chosen**: The SMF includes the IE only for those four causes (`backoffIE`); the UE only reacts to them. The SMF accepts the COMPLETE for the PDU session ID, without PTI check.
+- **Alternatives**: Include the IE for any cause allowed by clause 6.2.12; reject a COMPLETE with another PTI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.backoffIE`, `FiveGLean.TS24501.SM.NetRel.Smf.rxComplete`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
