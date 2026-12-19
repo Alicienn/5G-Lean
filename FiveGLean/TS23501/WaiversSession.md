@@ -1,0 +1,9 @@
+# Waivers and abstractions: TS 23.501 clauses 5.6.9, 5.6.10 and 5.6.13
+
+All requirements of these clauses are linked with `@[req]` except one.
+
+* **REQ-23501-5.6.10.2-006** (the forwarding behaviour of the UPF acting as PSA is managed by the SMF as specified in clause 5.8.2.5): a pointer to the N4 rules of clause 5.8.2.5, which is outside this packet. The UPF behaviour modelled here (`upfUplink`, `upfDownlink`, `MacTable`) is parameterized by the policy the SMF provides.
+* **Permissive requirements as data.** Many "may" sentences (configuration the UE may acquire, tunnelling techniques, relocation triggers, VLAN sources) are linked to the structure or inductive type that lists the possibilities (`IpConfig`, `UeSessionInfo`, `N6Config`, `PtpTunnel`, `RelocTrigger`, `VlanSource`, `TeMtu`); they cannot be violated, the types only record them.
+* **SSC mode permissions** (REQ-23501-5.6.9.1-001, 5.6.9.2.x): `permittedAction` says which network actions an SSC mode permits; it is an over-approximation of what the network may do, not a requirement that the network does it.
+* **SSC selection fallback.** The text says the SMF "applies local configuration" when the UE gives no mode and does not specify what happens when neither the default nor the local mode is usable; `selectSscMode` then rejects with the usable modes. A static address forces mode 1 (REQ-23501-5.6.9.3-004); the property that the selected mode is allowed by the subscription (`selected_allowed`) assumes mode 1 is subscribed in that case.
+* **Frames.** An Ethernet frame is reduced to its VLAN tags and payload; the "only if untagged" option for the N6 tag (REQ-23501-5.6.10.2-012) is a flag, and the downlink removal cannot tell an inserted tag from a UE tag in that mode (`upfDownlink_uplink` requires the flag to be off).
