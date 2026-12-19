@@ -429,3 +429,8 @@ import FiveGLean.TS29571
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
+import FiveGLean.TS24501.SM.NetRelCore
+import FiveGLean.TS24501.SM.NetRelRequest
+import FiveGLean.TS24501.SM.NetRelSmf
+import FiveGLean.TS24501.SM.NetRelBackoff
+import FiveGLean.TS24501.SM.NetRelUe
