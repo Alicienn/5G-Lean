@@ -5605,5 +5605,69 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: none.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetMod.Smf.handle`, `FiveGLean.TS24501.SM.NetMod.SmfConfig`
+## AMB 24501-SM-NetRel
+
+### AMB 24501-SM-NetRel-1: Release of one access of an MA PDU session: completion, #46 and #39
+
+- **TS / clause**: TS 24.501, clauses 6.3.3.2, 6.3.3.3 (REQ-24501-6.3.3.3-157, REQ-24501-6.3.3.2-013, REQ-24501-6.3.3.3-013)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The SMF "shall consider the PDU session as released" on a PDU SESSION RELEASE COMPLETE, although the procedure may release only the user-plane resources of one access. Cause #46 says the UE "shall release the PDU session" without mentioning the Access type IE, and #39 says the UE should re-initiate the establishment after the release even when only one access was released.
+- **Interpretation chosen**: The SMF releases the user-plane resources of the access only if the command has an Access type IE and the MA PDU session has resources on another access (`Smf.finish`); #46 releases the whole PDU session in the UE (`effectOf`); #39 triggers the re-establishment for every command that carries it, as the text says.
+- **Alternatives**: Whole release in all cases (SMF); keep the access-specific release for #46; no re-establishment when the PDU session stays active.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.Smf.finish`, `FiveGLean.TS24501.SM.NetRel.Ue.effectOf`, `FiveGLean.TS24501.SM.NetRel.Ue.rxCmd`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-2: Several mandated causes at once
+
+- **TS / clause**: TS 24.501, clause 6.3.3.2 (REQ-24501-6.3.3.2-003 to -012, -021 to -026)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The clause mandates #39 (SSC mode 2 relocation, S-NSSAI replacement), #46 (LADN) and #29 (UAS failures) independently; nothing says which cause the SMF uses when two triggers coincide. The choice among #39 and another cause after the NB-N1/WB-N1 movement is explicitly implementation dependent (NOTE 2).
+- **Interpretation chosen**: `mandated` lists the causes of all the triggers that hold; `relCause` takes one of them through a `Policy` (a parameter), and the reason of the release when none holds. The Alternative S-NSSAI and Service-level-AA container IEs are built from their own triggers.
+- **Alternatives**: A fixed precedence; reject the combination.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.mandated`, `FiveGLean.TS24501.SM.NetRel.relCause`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-3: "No PDU session associated" with an on-demand S-NSSAI after an access release
+
+- **TS / clause**: TS 24.501, clause 6.3.3.3 (REQ-24501-6.3.3.3-007 to -009)
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Item c) starts the slice deregistration inactivity timer when the user-plane resources of an MA PDU session over one access are released and "there is no PDU session associated with this on-demand S-NSSAI". The MA PDU session is itself still associated, so read literally the condition never holds. Items a) and b) combine "no PDU session" with "no user-plane resources of an MA PDU session", which is then redundant.
+- **Interpretation chosen**: "PDU session" means a PDU session other than the one just released (`UeInfo.onDemandOthers`); both conditions of each item are evaluated as written.
+- **Alternatives**: Count the released MA PDU session as associated (the timer never starts for item c).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.Ue.sliceTimers`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-4: Editorial defects of the back-off text of clause 6.3.3.3
+
+- **TS / clause**: TS 24.501, clause 6.3.3.3 (T3585, T3396 and T3584 lists for an SNPN)
+- **Version**: 19.8.0
+- **Kind**: spec error
+- **Issue**: The lists for an SNPN say "the access over which the PDU SESSION AUTHENTICATION COMMAND message is received" in a PDU SESSION RELEASE COMMAND clause; the T3585 "zero" lists repeat item A twice and speak of "current access type"; item iv) of the SNPN T3585 list says "registered PLMN". Cause #29 has no emergency exemption, and the key of its timer ("(mapped) HPLMN S-NSSAI", "(mapped) subscribed SNPN S-NSSAI") is the S-NSSAI that identifies the session.
+- **Interpretation chosen**: The lists are read as the same four timers as in the PLMN case with SNPN scoping (`hit`, `stopT`); the access is that of the command; `Ctx.key.snssai` is the (mapped) S-NSSAI; the timers of #29 are not exempt for emergency PDU sessions.
+- **Alternatives**: Exempt emergency PDU sessions from the timers of #29, as for the congestion timers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.hit`, `FiveGLean.TS24501.SM.NetRel.onAuth`, `FiveGLean.TS24501.SM.NetRel.authBlocks`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetRel-5: Back-off timer value IE for other causes; PTI of the COMPLETE
+
+- **TS / clause**: TS 24.501, clauses 6.3.3.2, 6.3.3.3
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: The clauses define the Back-off timer value IE only for #26, #67, #69 and #29 (and say it is ignored for #39). They do not say what the SMF does for other causes or whether it checks the PTI of a PDU SESSION RELEASE COMPLETE against its command (PTI handling is in clause 7.3.1).
+- **Interpretation chosen**: The SMF includes the IE only for those four causes (`backoffIE`); the UE only reacts to them. The SMF accepts the COMPLETE for the PDU session ID, without PTI check.
+- **Alternatives**: Include the IE for any cause allowed by clause 6.2.12; reject a COMPLETE with another PTI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.backoffIE`, `FiveGLean.TS24501.SM.NetRel.Smf.rxComplete`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
