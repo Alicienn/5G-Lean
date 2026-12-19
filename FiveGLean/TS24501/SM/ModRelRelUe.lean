@@ -166,6 +166,9 @@ inductive Input where
   | rxModCommand (psi : Nat)
   | notFwdMod (psi : Nat) (why : NotFwd)
   | notFwdRel (psi : Nat) (why : NotFwd)
+  /-- The message was not forwarded due to (S-NSSAI and) DNN based congestion control, with the
+  back-off value (clauses 6.4.2.4.2, items b) and c)). -/
+  | notFwdCongestion (psi : Nat) (r : Reject)
   | n1Release
   | boEvent (e : BoEvent)
   | dlRqi
@@ -207,6 +210,10 @@ def handle (cfg : Config) (_ctx : TCtx UeTimer) (st : UeSt) : TEvent Input UeTim
     | .rxModCommand psi => modCommandDuringRel st psi
     | .notFwdMod psi w => if psi == st.info.psi then modNotFwd cfg st w else (st, [], [])
     | .notFwdRel psi w => if psi == st.info.psi then relNotFwd cfg st w else (st, [], [])
+    | .notFwdCongestion psi r =>
+      if psi == st.info.psi then
+        modNotFwd cfg { st with table := (onReject st.info.bo r st.table).table } .unexpected
+      else (st, [], [])
     | .n1Release =>
       let a := modN1Release cfg st
       let b := relN1Release cfg a.1

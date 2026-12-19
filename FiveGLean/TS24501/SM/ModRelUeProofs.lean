@@ -253,6 +253,13 @@ theorem input_pres (cfg : Config) (ctx : TCtx UeTimer) (i : Input) :
     split
     · exact relNotFwd_pres cfg w st ts hs ht
     · exact ⟨hs.of_fields rfl rfl rfl, ht.of_fields rfl rfl⟩
+  | notFwdCongestion psi r =>
+    intro st ts hs ht
+    unfold handle
+    dsimp only
+    split
+    · exact modNotFwd_pres cfg _ _ ts (hs.of_fields rfl rfl rfl) (ht.of_fields rfl rfl)
+    · exact ⟨hs.of_fields rfl rfl rfl, ht.of_fields rfl rfl⟩
   | n1Release => exact n1Release_pres cfg
   | boEvent e => exact chain_pres cfg (boEvent_pres cfg e)
   | dlRqi =>
