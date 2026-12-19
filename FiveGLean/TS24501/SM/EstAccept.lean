@@ -48,6 +48,8 @@ inductive EpcoRx where
   | pcscfAddresses (v : Bytes)
   | edcUsageAllowed
   | edcUsageRequired
+  | macAddressRangeSupport
+  | urspProvisioningInEps
   deriving DecidableEq, Repr
 
 /-- The PDU SESSION ESTABLISHMENT ACCEPT as seen by the UE. -/
@@ -73,6 +75,10 @@ structure AcceptMsg where
   slaa : Option Bytes := none
   mbs : Option ReceivedMbsContainer := none
   eap : Bool := false
+  rqTimer : Option Nat := none
+  n3qai : Bool := false
+  protocolDescription : Bool := false
+  ecnL4s : Bool := false
   deriving DecidableEq
 
 /-- The TFT errors of a mapped EPS bearer context (clause 6.4.1.3 b). The TFT is coded as in
