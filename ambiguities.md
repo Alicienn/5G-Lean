@@ -5168,3 +5168,70 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.tgtAllocation`, `FiveGLean.TS38413.Mobility.dapsResponseOk`, `FiveGLean.TS38413.Mobility.directPathOk`, `FiveGLean.TS38413.Mobility.npnAccessOk`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+## AMB 24501-SM-Est
+
+### AMB 24501-SM-Est-1: S-NSSAI of a handover of a non-emergency PDU session
+
+- **TS / clause**: TS 24.501, clause 6.4.1.2 (REQ-24501-6.4.1.2-046, -047)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Item 1 forbids a handover between the accesses if the S-NSSAI is not in the allowed NSSAI for the target access; item 2 forbids a handover from non-3GPP to 3GPP access if the S-NSSAI is not in the partially allowed NSSAI for 3GPP access, or is in it but the current TAI is not in the list of TAs. Read cumulatively, item 1 would forbid every handover of an S-NSSAI that is only in the partially allowed NSSAI.
+- **Interpretation chosen**: toward 3GPP access an S-NSSAI in the partially allowed NSSAI is accepted when the current TAI is in the list of TAs (`Refusal.snssaiNotAllowedForTarget` is not raised in that case); toward non-3GPP access item 1 applies alone.
+- **Alternatives**: cumulative reading of items 1 and 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.conds`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-2: SSC mode of an Ethernet or Unstructured request that asks for SSC mode 3
+
+- **TS / clause**: TS 24.501, clause 6.4.1.2 (REQ-24501-6.4.1.2-013)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-dependent behaviour
+- **Issue**: For "Ethernet" and "Unstructured" the UE shall omit the SSC mode IE or set it to mode 1 or 2; the clause does not say what the UE does when its configuration asks for mode 3.
+- **Interpretation chosen**: the SSC mode IE is omitted (`sscMode`).
+- **Alternatives**: SSC mode 1 or 2.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.sscMode`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-3: ATSSS bits of the 5GSM capability for a request that is not for an MA PDU session
+
+- **TS / clause**: TS 24.501, clause 6.4.1.2 (REQ-24501-6.4.1.2-061 to -063)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The UE shall set the ATSSS bits when it requests an MA PDU session or allows an upgrade; the clause does not say whether the bits are zero otherwise.
+- **Interpretation chosen**: zero otherwise (`capability`).
+- **Alternatives**: always set to the supported functionalities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.capability`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-4: Reaction to the QoS errors without a stated reaction
+
+- **TS / clause**: TS 24.501, clause 6.4.1.3 (REQ-24501-6.4.1.3-075 to -090)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Case a11 (non-default rule with a match-all packet filter) and cases a1 to a3 have no explicit reaction except "otherwise for all the cases above": release with cause #83. Case a2 (no default QoS rule) has no rule to delete. Several errors in one message give several reactions.
+- **Interpretation chosen**: a1, a2, a3, a11 give a PDU SESSION RELEASE REQUEST with #83; duplicate actions are removed (`qosActions` ends with `eraseDups`); the UE may merge modifications with one cause (`combine`).
+- **Alternatives**: a PDU SESSION MODIFICATION REQUEST deleting the non-default rule for a11.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.reaction`, `FiveGLean.TS24501.SM.Est.qosActions`
+- **Status**: open
+- **Decided by**: author
+
+### AMB 24501-SM-Est-5: Procedure transaction states of a transfer and of the second access of an MA PDU session
+
+- **TS / clause**: TS 24.501, clauses 6.1.3.2 and 6.4.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A handover or transfer reuses the PDU session ID of an existing PDU session; the 5GSM state per access is not defined in the clause.
+- **Interpretation chosen**: one machine per PDU session; every request, including a handover, puts the PDU session in PDU SESSION ACTIVE PENDING until the ACCEPT.
+- **Alternatives**: one machine per access.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Est.ue`
+- **Status**: open
+- **Decided by**: author

@@ -44,6 +44,7 @@ inductive EpcoItem where
   | easRediscovery
   | pvsInformationRequest
   | edcSupport
+  | pcscfRequest
   | macAddressRangeSupport
   deriving DecidableEq, Repr
 
@@ -109,6 +110,7 @@ structure Params where
   easRediscovery : Bool := false
   needsPvs : Bool := false
   edc : Bool := false
+  pcscf : Bool := false
   macRange : Bool := false
   /-- Control plane CIoT 5GS optimization with IP / Ethernet header compression, indicated by the
   UE and by the network (conditions b and c of clause 6.4.1.2). -/
@@ -121,6 +123,9 @@ structure Params where
   /-- The service-level-AA container (UAS services). -/
   slaa : Option Bytes := none
   mbs : Option RequestedMbsContainer := none
+  /-- The multicast MBS session is for a local MBS service and the UE is outside its MBS service
+  area (the UE has valid information of the area). -/
+  mbsOutsideArea : MbsRequest → Bool := fun _ => false
   pairId : Option PduSessionPairId := none
   rsn : Option Rsn := none
   urspReport : Bool := false
@@ -257,7 +262,8 @@ theorem chooseDnn_none (c : DnnCtx) (h : c.matchingNonDefault = none) (h1 : c.co
 registered for onboarding services; the stored ones for an existing PDU session. -/
 @[req "REQ-24501-6.4.1.2-106" "REQ-24501-6.4.1.2-044" "REQ-24501-6.4.1.2-045"
   "REQ-24501-6.4.1.2-048" "REQ-24501-6.4.1.2-059" "REQ-24501-6.4.1.2-060" "REQ-24501-6.4.1.2-108"
-  "REQ-24501-6.4.1.2-109" "REQ-24501-6.4.1.2-116"]
+  "REQ-24501-6.4.1.2-109" "REQ-24501-6.4.1.2-116" "REQ-24501-6.4.1.2-043" "REQ-24501-6.4.1.2-056"
+  "REQ-24501-6.4.1.2-057"]
 def info (e : Env) (i : Intent) (p : Params) : Option PduSessionInfo :=
   let idOpt : Option Nat := if i.kind.isExisting then p.storedId else allocId e
   idOpt.map fun n =>
@@ -287,7 +293,9 @@ def maCaps (i : Intent) : Bool := i.kind.isMa
 /-- The 5GSM capability IE of the request. -/
 @[req "REQ-24501-6.4.1.2-024" "REQ-24501-6.4.1.2-032" "REQ-24501-6.4.1.2-036" "REQ-24501-6.4.1.2-039"
   "REQ-24501-6.4.1.2-061" "REQ-24501-6.4.1.2-062" "REQ-24501-6.4.1.2-063" "REQ-24501-6.4.1.2-064"
-  "REQ-24501-6.4.1.2-083" "REQ-24501-6.4.1.2-084" "REQ-24501-6.4.1.2-085"]
+  "REQ-24501-6.4.1.2-083" "REQ-24501-6.4.1.2-084" "REQ-24501-6.4.1.2-085" "REQ-24501-6.4.1.2-025"
+  "REQ-24501-6.4.1.2-026" "REQ-24501-6.4.1.2-027" "REQ-24501-6.4.1.2-033" "REQ-24501-6.4.1.2-034"
+  "REQ-24501-6.4.1.2-037" "REQ-24501-6.4.1.2-038"]
 def capability (i : Intent) (p : Params) (ty : PduSessionType) : Capability5GSM :=
   let ma := maCaps i
   { tpmic := p.tpmic
@@ -329,7 +337,60 @@ def epco (i : Intent) (p : Params) (ty : PduSessionType) : List EpcoItem :=
   (if p.easRediscovery then [.easRediscovery] else []) ++
   (if p.needsPvs && !p.onboarding then [.pvsInformationRequest] else []) ++
   (if p.edc then [.edcSupport] else []) ++
+  (if p.pcscf then [.pcscfRequest] else []) ++
   (if p.macRange then [.macAddressRangeSupport] else [])
+
+/-! ## Requested MBS container -/
+
+/-- The Requested MBS container: the sessions to join, without the local-service sessions whose
+MBS service area does not contain the UE (the UE should not request them), `none` when no session
+remains. The operation of every entry is "Join multicast MBS session" and the type of the
+multicast MBS session ID is TMGI or source specific IP multicast address (the constructors of
+`MbsSessionId`). -/
+@[req "REQ-24501-6.4.1.2-018" "REQ-24501-6.4.1.2-019" "REQ-24501-6.4.1.2-020" "REQ-24501-6.4.1.2-021"
+  "REQ-24501-6.4.1.2-022" "REQ-24501-6.4.1.2-023"]
+def mbsContainer (p : Params) : Option RequestedMbsContainer :=
+  match p.mbs with
+  | none => none
+  | some c =>
+    let l := (c.sessions.filter fun s => !p.mbsOutsideArea s).map fun s => { s with op := .join }
+    if l.isEmpty then none else some ⟨l⟩
+
+theorem mbsContainer_join (p : Params) (c : RequestedMbsContainer) (h : mbsContainer p = some c) :
+    ∀ s ∈ c.sessions, s.op = .join := by
+  unfold mbsContainer at h
+  split at h
+  · simp at h
+  · dsimp only at h
+    split at h
+    · simp at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      intro s hs
+      simp only [List.mem_map] at hs
+      obtain ⟨x, _, rfl⟩ := hs
+      rfl
+
+theorem mbsContainer_not_outside (p : Params) (c : RequestedMbsContainer) (h : mbsContainer p = some c) :
+    ∀ s ∈ c.sessions, ∃ s', p.mbsOutsideArea s' = false ∧ s = { s' with op := .join } := by
+  unfold mbsContainer at h
+  split at h
+  · simp at h
+  · dsimp only at h
+    split at h
+    · simp at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      intro s hs
+      simp only [List.mem_map, List.mem_filter, Bool.not_eq_true'] at hs
+      obtain ⟨x, ⟨_, hx⟩, rfl⟩ := hs
+      exact ⟨x, by simpa using hx, rfl⟩
+
+/-- The SMF uses the default DNN when the request has none (clause 6.4.1.2). -/
+@[req "REQ-24501-6.4.1.2-117"]
+def effectiveDnn (requested default_ : Option Dnn) : Option Dnn := requested <|> default_
+
+theorem effectiveDnn_none (d : Option Dnn) : effectiveDnn none d = d := by simp [effectiveDnn]
 
 /-! ## The request -/
 
@@ -364,7 +425,7 @@ def buildRequest (e : Env) (i : Intent) (p : Params) : Option Request :=
           suggestedIid := if ty == .ipv6 || ty == .ipv4v6 then p.suggestedIid else none
           slaa := p.slaa
           mbs := if i.kind == .new || i.kind == .handover || i.kind == .epsTransfer
-            || i.kind == .untrustedTransfer || i.kind == .maOtherAccess then p.mbs else none
+            || i.kind == .untrustedTransfer || i.kind == .maOtherAccess then mbsContainer p else none
           pairId := p.pairId
           rsn := p.rsn
           urspReport := p.urspReport

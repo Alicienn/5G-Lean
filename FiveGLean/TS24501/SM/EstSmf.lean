@@ -113,6 +113,17 @@ structure Policy where
   n3qai : Bool := false
   slaaResponse : Option Bytes := none
   mbs : Option ReceivedMbsContainer := none
+  /-- Conditions that require the Authorized QoS flow descriptions IE (clause 6.4.1.3): at least one
+  GBR QoS flow, a QFI different from the 5QI, a QoS flow mappable to an EPS bearer, a PDU session
+  used for relaying. -/
+  hasGbrFlow : Bool := false
+  qfiDiffers5qi : Bool := false
+  mappableToEps : Bool := false
+  relaying : Bool := false
+  /-- DNS server addresses and P-CSCF addresses to provide (EPCO). -/
+  dnsServers : Option Bytes := none
+  pcscf : Option Bytes := none
+  imsSignalling : Bool := false
   ipHcConfig : Bool := false
   ehcConfig : Bool := false
   deriving Inhabited
@@ -165,13 +176,38 @@ def filterCount (rules : List QosRule) : Nat := (rules.map fun r => r.pfs.length
 
 /-- The EPCO indications of the ACCEPT: each one answers a feature indicated in the request. -/
 @[req "REQ-24501-6.4.1.3-140" "REQ-24501-6.4.1.3-175" "REQ-24501-6.4.1.3-177" "REQ-24501-6.4.1.3-180"
-  "REQ-24501-6.4.1.3-184"]
+  "REQ-24501-6.4.1.3-184" "REQ-24501-6.4.1.3-157" "REQ-24501-6.4.1.3-171"]
 def epcoTx (v : ReqView) (pol : Policy) (ueEdc : Bool) : List EpcoRx :=
   (if pol.rdsAccepted && v.epco.contains .rdsRequest then [.rdsAccepted] else []) ++
   (if ueEdc && pol.edcAllowed then [.edcUsageAllowed] else []) ++
   (if ueEdc && pol.edcRequired then [.edcUsageRequired] else []) ++
   (if pol.macRangeSupport && v.epco.contains .macAddressRangeSupport then [.macAddressRangeSupport] else []) ++
+  (match pol.dnsServers with
+    | some d => if v.epco.contains .dnsIpv4Request || v.epco.contains .dnsIpv6Request then [.dnsServers d] else []
+    | none => []) ++
+  (match pol.pcscf with
+    | some d => if pol.imsSignalling && v.epco.contains .pcscfRequest then [.pcscfAddresses d] else []
+    | none => []) ++
   (if pol.urspInEps && v.epco.contains .urspProvisioningInEps then [.urspProvisioningInEps] else [])
+
+/-- The flow descriptions are required by the conditions of clause 6.4.1.3. -/
+@[req "REQ-24501-6.4.1.3-006" "REQ-24501-6.4.1.3-007" "REQ-24501-6.4.1.3-008" "REQ-24501-6.4.1.3-009"
+  "REQ-24501-6.4.1.3-010"]
+def flowsRequired (pol : Policy) : Bool :=
+  pol.hasGbrFlow || pol.qfiDiffers5qi || pol.mappableToEps || pol.relaying
+
+/-- The interworking contexts are consistent with the flow descriptions: each mapped EPS bearer
+context created has a flow description carrying its EPS bearer identity and each EPS bearer identity
+of a created flow description has a mapped context (clause 6.4.1.3). -/
+@[req "REQ-24501-6.4.1.3-014" "REQ-24501-6.4.1.3-015"]
+def epsConsistent (flows : Option (List QosFlowDescription)) (mapped : Option (List MappedEpsBearerContext)) : Bool :=
+  let fl := flows.getD []
+  let ms := mapped.getD []
+  let flowEbis := fl.flatMap fun d => d.params.filterMap fun | .epsBearerId i => some i | _ => none
+  (ms.all fun c => c.op != .create || flowEbis.contains c.ebi) &&
+  (fl.all fun d => d.op != .create || d.params.all fun
+    | .epsBearerId i => ms.any (·.ebi == i)
+    | _ => true)
 
 /-- The PDU SESSION ESTABLISHMENT ACCEPT of the SMF. -/
 @[req "REQ-24501-6.4.1.3-001" "REQ-24501-6.4.1.3-002" "REQ-24501-6.4.1.3-003" "REQ-24501-6.4.1.3-004"
@@ -181,14 +217,15 @@ def epcoTx (v : ReqView) (pol : Policy) (ueEdc : Bool) : List EpcoRx :=
   "REQ-24501-6.4.1.3-042" "REQ-24501-6.4.1.3-043" "REQ-24501-6.4.1.3-044" "REQ-24501-6.4.1.3-045"
   "REQ-24501-6.4.1.3-046" "REQ-24501-6.4.1.3-047" "REQ-24501-6.4.1.3-048" "REQ-24501-6.4.1.3-049"
   "REQ-24501-6.4.1.3-050" "REQ-24501-6.4.1.3-051" "REQ-24501-6.4.1.3-052" "REQ-24501-6.4.1.3-053"
-  "REQ-24501-6.4.1.3-054" "REQ-24501-6.4.1.3-055" "REQ-24501-6.4.1.3-062" "REQ-24501-6.4.1.3-147"]
+  "REQ-24501-6.4.1.3-054" "REQ-24501-6.4.1.3-055" "REQ-24501-6.4.1.3-062" "REQ-24501-6.4.1.3-147" "REQ-24501-6.4.1.3-183"]
 def smfAccept (v : ReqView) (pol : Policy) (ueEdc wagf : Bool) : Option AcceptMsg :=
   let ty := (selectType v.sessionType pol).1
   let cause := (selectType v.sessionType pol).2
   let emergency := v.requestType == .initialEmergencyRequest || v.requestType == .existingEmergencyPduSession
   let noSlice := emergency || v.onboarding
   let rqos := (v.capability.map (·.rqos)).getD false
-  if filterCount pol.qosRules ≤ v.maxPacketFilters then
+  if filterCount pol.qosRules ≤ v.maxPacketFilters && (!flowsRequired pol || pol.flows.isSome) &&
+      (!pol.interworking || epsConsistent pol.flows pol.mapped) then
     some
       { pduType := ty
         ssc := selectSsc emergency ty v.sscMode pol
@@ -277,7 +314,9 @@ theorem smfAccept_filters {v : ReqView} {pol : Policy} {e w : Bool} {m : AcceptM
     (h : smfAccept v pol e w = some m) : filterCount m.qosRules ≤ v.maxPacketFilters := by
   unfold smfAccept at h
   split at h
-  · rename_i hc; simp only [Option.some.injEq] at h; subst h; exact hc
+  · rename_i hc; simp only [Option.some.injEq] at h; subst h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+    exact hc.1.1
   · simp at h
 
 theorem smfAccept_emergency {v : ReqView} {pol : Policy} {e w : Bool} {m : AcceptMsg}

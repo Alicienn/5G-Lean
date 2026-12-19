@@ -372,6 +372,14 @@ import FiveGLean.TS24501.MM.ServiceAreaTests
 import FiveGLean.TS24501.MM.StateBehaviourTests
 import FiveGLean.TS24501.Security.GapsTests
 import FiveGLean.TS24501.SM.Core
+import FiveGLean.TS24501.SM.EstCore
+import FiveGLean.TS24501.SM.EstRequest
+import FiveGLean.TS24501.SM.EstQos
+import FiveGLean.TS24501.SM.EstAccept
+import FiveGLean.TS24501.SM.EstSmf
+import FiveGLean.TS24501.SM.EstUe
+import FiveGLean.TS24501.SM.EstProofs
+import FiveGLean.TS24501.SM.EstTests
 
 /-!
 # FiveGLean

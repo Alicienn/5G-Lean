@@ -256,6 +256,24 @@ def stored0 : Stored := {}
 #guard (combine 85 [.deleteRule 1 83]).2 == none
 #guard (combine 12 [.deleteRule 1 83, .deleteEps 5 41]).2 == none
 
+/-! ## Further rules -/
+
+def mbs1 : MbsRequest := ⟨.join, .tmgi [1, 2, 3, 4, 5, 6]⟩
+def mbs2 : MbsRequest := ⟨.leave, .ssmIpv4 [10, 0, 0, 1] [232, 1, 1, 1]⟩
+#guard (mbsContainer { mbs := some ⟨[mbs1, mbs2]⟩ }).map (·.sessions.map (·.op)) = some [.join, .join]
+#guard (mbsContainer { mbs := some ⟨[mbs1]⟩, mbsOutsideArea := fun _ => true }).isNone
+#guard t3587AfterSwitchOn 10 4 == some 6
+#guard t3587AfterSwitchOn 10 10 == none
+#guard sdrcInUse false (some [1]) (some [2]) == some [1]
+#guard sdrcInUse true (some [1]) (some [2]) == some [2]
+#guard (smfAccept view1 { hasGbrFlow := true } false false).isNone
+#guard (smfAccept view1 { hasGbrFlow := true, flows := some [] } false false).isSome
+#guard (smfAccept { view1 with epco := [.dnsIpv4Request] } { dnsServers := some [8, 8, 8, 8] } false false).map (·.epco)
+  == some [.dnsServers [8, 8, 8, 8]]
+#guard (smfAccept { view1 with epco := [] } { dnsServers := some [8, 8, 8, 8] } false false).map (·.epco) == some []
+#guard refusal { maSnssaiNotInBoth := true } ⟨.maNew, false, .threeGpp⟩ = some .maSnssaiNotInBoth
+#guard effectiveDnn none (some ⟨[1]⟩) == some ⟨[1]⟩
+
 /-! ## Clause 6.4.1.5A -/
 
 #guard maxUpResources true == 2

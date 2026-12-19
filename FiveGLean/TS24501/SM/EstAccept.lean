@@ -145,6 +145,10 @@ structure Stored where
   epcoStored : List EpcoRx := []
   servingPlmnRate : Option ServingPlmnRateControl := none
   multicastJoined : List Bytes := []
+  /-- A protocol description (PDU sets) and the ECN marking for L4S indication are stored for every
+  QoS rule. -/
+  protocolDescription : Bool := false
+  ecnL4s : Bool := false
   deriving DecidableEq
 
 /-- Indications to the upper layers and other layers. -/
@@ -157,6 +161,8 @@ inductive Ind where
   | dnsServers (v : Bytes)
   | edcAllowed
   | edcRequired
+  | macRangeSupported
+  | napsSupported
   | slaaContainer (v : Bytes)
   | rdsAccepted
   | stopSliceDeregTimer (bothAccesses : Bool)
@@ -327,7 +333,8 @@ def mbsInds (c : ReceivedMbsContainer) : List Bytes × List Ind :=
 /-- The indications of the EPCO parameters of the ACCEPT. -/
 @[req "REQ-24501-6.4.1.3-129" "REQ-24501-6.4.1.3-130" "REQ-24501-6.4.1.3-131" "REQ-24501-6.4.1.3-132"
   "REQ-24501-6.4.1.3-133" "REQ-24501-6.4.1.3-136" "REQ-24501-6.4.1.3-138" "REQ-24501-6.4.1.3-142"
-  "REQ-24501-6.4.1.3-143" "REQ-24501-6.4.1.3-154" "REQ-24501-6.4.1.3-156"]
+  "REQ-24501-6.4.1.3-143" "REQ-24501-6.4.1.3-154" "REQ-24501-6.4.1.3-156" "REQ-24501-6.4.1.3-158"
+  "REQ-24501-6.4.1.3-176" "REQ-24501-6.4.1.3-178" "REQ-24501-6.4.1.3-182"]
 def epcoInds (cfg : AccCfg) : EpcoRx → List Ind
   | e@(.ipv4LinkMtu _) | e@(.ethernetFramePayloadMtu _) | e@(.unstructuredLinkMtu _)
   | e@(.nonIpLinkMtu _) => [.mtu e]
@@ -339,6 +346,7 @@ def epcoInds (cfg : AccCfg) : EpcoRx → List Ind
   | .rdsAccepted => [.rdsAccepted]
   | .edcUsageAllowed => if cfg.edc then [.edcAllowed] else []
   | .edcUsageRequired => if cfg.edc then [.edcRequired] else []
+  | .macAddressRangeSupport => [.macRangeSupported]
   | _ => []
 
 /-- The EPCO parameters the UE stores: with CIoT 5GS optimizations the small data rate control and
@@ -372,7 +380,8 @@ with the requested PDU session type `requested`; `old` is the PDU session contex
   "REQ-24501-6.4.1.3-095" "REQ-24501-6.4.1.3-108" "REQ-24501-6.4.1.3-109" "REQ-24501-6.4.1.3-123"
   "REQ-24501-6.4.1.3-124" "REQ-24501-6.4.1.3-125" "REQ-24501-6.4.1.3-126" "REQ-24501-6.4.1.3-127"
   "REQ-24501-6.4.1.3-128" "REQ-24501-6.4.1.3-135" "REQ-24501-6.4.1.3-149" "REQ-24501-6.4.1.3-172"
-  "REQ-24501-6.4.1.3-173" "REQ-24501-6.4.1.3-174"]
+  "REQ-24501-6.4.1.3-173" "REQ-24501-6.4.1.3-174" "REQ-24501-6.4.1.3-181" "REQ-24501-6.4.1.3-188"
+  "REQ-24501-6.4.1.3-190"]
 def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionType)
     (old : Stored) (m : AcceptMsg) : Result :=
   -- the stored information that is deleted before the new one is processed
@@ -428,6 +437,7 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
   let inds : List Ind :=
     (if cfg.nslu && cfg.onDemandSnssai then [.stopSliceDeregTimer (i.kind.isMa)] else []) ++
     (if m.cpOnly then [.controlPlaneOnly] else []) ++
+    (match m.nfs with | some n => if n.naps then [.napsSupported] else [] | none => []) ++
     (m.epco.flatMap (epcoInds cfg)) ++
     (match m.slaa with | some v => [.slaaContainer v] | none => []) ++
     (if isHandover && i.access == .nonThreeGpp then [.mbsLeaveLocally] else []) ++
@@ -444,6 +454,8 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
         snssai := m.snssai.orElse (fun _ => base.snssai)
         address := m.pduAddress
         pairId := req.pairId, rsn := req.rsn
+        protocolDescription := m.protocolDescription
+        ecnL4s := m.ecnL4s
         epcoStored := epcoStore cfg base.epcoStored m.epco
         servingPlmnRate := m.servingPlmnRate.orElse (fun _ => base.servingPlmnRate)
         multicastJoined := base.multicastJoined ++ mbs.1 }
@@ -451,6 +463,20 @@ def handle (cfg : AccCfg) (i : Intent) (req : Request) (requested : PduSessionTy
     inds := inds
     lockout := lock
     alwaysOn := alwaysOn }
+
+/-- The small data rate control parameters in use: the initial parameters until their validity
+period expires, then the regular ones (clause 6.4.1.3). -/
+@[req "REQ-24501-6.4.1.3-134"]
+def sdrcInUse (initialExpired : Bool) (initial regular : Option Bytes) : Option Bytes :=
+  if initialExpired then regular else initial <|> regular
+
+/-- T3587 across a switch off (clause 6.4.1.3): with `t1` ticks remaining at switch off and `t`
+elapsed ticks until switch on, the timer is restarted with `t1 - t` iff `t1 > t`. -/
+@[req "REQ-24501-6.4.1.3-169" "REQ-24501-6.4.1.3-170"]
+def t3587AfterSwitchOn (t1 t : Nat) : Option Nat := if t < t1 then some (t1 - t) else none
+
+theorem t3587_restart (t1 t : Nat) : (t3587AfterSwitchOn t1 t).isSome = true ↔ t < t1 := by
+  unfold t3587AfterSwitchOn; split <;> simp_all
 
 /-! ## Theorems -/
 

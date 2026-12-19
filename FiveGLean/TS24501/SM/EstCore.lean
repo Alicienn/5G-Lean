@@ -129,6 +129,9 @@ structure Env where
   snssaiPartial3gpp : Bool := false
   /-- The current TAI is in the list of TAs for which the S-NSSAI is allowed. -/
   taInAllowedList : Bool := true
+  /-- The UE is registered over both accesses in the same PLMN and the S-NSSAI to provide is not in
+  the allowed NSSAIs of both accesses. -/
+  maSnssaiNotInBoth : Bool := false
   /-- The network supports ATSSS. -/
   atsssSupported : Bool := true
   /-- A service level authentication and authorization procedure is ongoing for the same DNN and
@@ -155,6 +158,7 @@ inductive Refusal where
   | snssaiNotAllowedForTarget
   | snssaiPartialTaNotAllowed
   | maWithoutAtsss
+  | maSnssaiNotInBoth
   | slaaOngoing
   deriving DecidableEq, Repr
 
@@ -166,7 +170,8 @@ def Intent.toThreeGpp (i : Intent) : Bool :=
 environment, in the order of the clauses. -/
 @[req "REQ-24501-6.4.1.1-001" "REQ-24501-6.4.1.2-006" "REQ-24501-6.4.1.2-007"
   "REQ-24501-6.4.1.2-008" "REQ-24501-6.4.1.2-041" "REQ-24501-6.4.1.2-046" "REQ-24501-6.4.1.2-047"
-  "REQ-24501-6.4.1.2-051" "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-076" "REQ-24501-6.4.1.2-132"]
+  "REQ-24501-6.4.1.2-051" "REQ-24501-6.4.1.2-054" "REQ-24501-6.4.1.2-055" "REQ-24501-6.4.1.2-076"
+  "REQ-24501-6.4.1.2-132"]
 def conds (e : Env) (i : Intent) : List (Refusal × Bool) :=
   let c := i.access == i.access  -- the access of the request
   let _ := c
@@ -200,6 +205,7 @@ def conds (e : Env) (i : Intent) : List (Refusal × Bool) :=
       !i.emergency && i.kind == .handover && i.access == .threeGpp &&
         !e.snssaiAllowed .threeGpp && e.snssaiPartial3gpp && !e.taInAllowedList),
     (.maWithoutAtsss, i.kind.isMa && !e.atsssSupported),
+    (.maSnssaiNotInBoth, i.kind == .maNew && e.maSnssaiNotInBoth),
     (.slaaOngoing, e.slaaOngoingSame) ]
 
 /-- All the refusals that apply. -/
@@ -274,6 +280,12 @@ theorem nonEmergency_refused {e : Env} {i : Intent} (he : i.emergency = false)
 theorem ma_refused {e : Env} {i : Intent} (hk : i.kind.isMa = true) (h : e.atsssSupported = false) :
     .maWithoutAtsss ∈ refusals e i := by
   rw [mem_refusals]; simp [conds, hk, h]
+
+/-- The UE may transfer an existing emergency PDU session even if it already has one. -/
+@[req "REQ-24501-6.4.1.2-042"]
+theorem emergency_transfer_not_second {e : Env} {i : Intent} (hk : i.kind.isExisting = true) :
+    .secondEmergency ∉ refusals e i := by
+  rw [mem_refusals]; simp [conds, hk]
 
 /-! ## Allocation of the PDU session ID and of the PTI (clause 6.4.1.2) -/
 
