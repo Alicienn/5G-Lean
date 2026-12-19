@@ -65,6 +65,14 @@ import FiveGLean.TS38212.Uci
 import FiveGLean.TS38212.Bch
 import FiveGLean.TS38212.Sch
 import FiveGLean.TS38212.Vectors
+import FiveGLean.TS38214.McsTables
+import FiveGLean.TS38214.DefaultTables
+import FiveGLean.TS38214.Tbs
+import FiveGLean.TS38214.Alloc
+import FiveGLean.TS38214.Tests
+import FiveGLean.TS38213.Pdcch
+import FiveGLean.TS38213.PowerControl
+import FiveGLean.TS38213.Tests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
