@@ -141,7 +141,6 @@ def assocKey (cause : Nat) (m : Memo) (reg : RegCtx) (fromEstablishment : Bool) 
 /-- A back-off timer without DNN that an emergency PDU session procedure never starts:
 [no DNN] for T3396, [no DNN, S-NSSAI] for T3584, [no DNN, no S-NSSAI] and [no DNN] for the timer
 of clause 6.2.12. No such timer affects an emergency PDU session request (see `blocked`). -/
-@[req "REQ-24501-6.2.7-002" "REQ-24501-6.2.12-005"]
 def neverStartedForEmergency (k : BoKind) (dnn : Option Dnn) (s : SKey) : Bool :=
   dnn.isNone &&
     match k, s with
@@ -178,7 +177,7 @@ structure BoStart where
 PLMNs; in an SNPN, the equivalent SNPNs when supported. T3584 and T3585: all networks if the
 ABO bit says so, else the registered one. Others: the equivalent networks if the re-attempt
 indicator says so (the PLMN and SNPN variants of clause 6.2.12). -/
-@[req "REQ-24501-6.2.7-001" "REQ-24501-6.2.8-001" "REQ-24501-6.2.12-007" "REQ-24501-6.2.12-008"]
+@[req "REQ-24501-6.2.12-007" "REQ-24501-6.2.12-008"]
 def BoStart.scope (b : BoStart) : NetScope :=
   match BoKind.ofCause b.cause with
   | .t3396 =>
@@ -294,7 +293,6 @@ def BoEntry.active (e : BoEntry) : Bool :=
 deactivated, unless it is a UE configured for high priority access, or (T3396, T3584, T3585)
 the request reports a change of the 3GPP PS data off UE status. A timer that has no DNN does
 not affect an emergency PDU session request. -/
-@[req "REQ-24501-6.2.7-002" "REQ-24501-6.2.12-005"]
 def blocked (t : BoTable) (r : BoRequest) : Bool :=
   !r.highPriority &&
   t.any fun e =>
@@ -362,7 +360,6 @@ theorem expBackoff_mono (base a : Nat) : expBackoff base a ≤ expBackoff base (
   exact Nat.mul_le_mul_left base this
 
 /-- A high priority UE is never blocked. -/
-@[req "REQ-24501-6.2.7-002" "REQ-24501-6.2.12-001"]
 theorem blocked_highPriority (t : BoTable) (r : BoRequest) (h : r.highPriority = true) :
     blocked t r = false := by simp [blocked, h]
 

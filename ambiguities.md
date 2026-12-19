@@ -5168,3 +5168,83 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38413.Mobility.tgtAllocation`, `FiveGLean.TS38413.Mobility.dapsResponseOk`, `FiveGLean.TS38413.Mobility.directPathOk`, `FiveGLean.TS38413.Mobility.npnAccessOk`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+## AMB 24501-SM-Gen: TS 24.501 clause 6.2 (general aspects of 5GSM)
+
+### AMB-SM-Gen-01: PTI of a command message: "valid PTI" or the PTI of the request
+
+- **TS / clause**: TS 24.501, clause 6.2.1 (REQ-24501-6.2.1-001, -003, -004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The first sentence says that a transaction related procedure is initiated with "a valid PTI value in the message header of the request message or of the command message". The third and fourth sentences say that a command carries the PTI of the request that triggered it, or "no procedure transaction identity assigned" when it is not a result of a request. A command that carries the "no PTI assigned" value does not carry a valid PTI.
+- **Interpretation chosen**: The first sentence applies to request messages; the command messages follow the third and fourth sentences (`Gen.ptiToSend`). A command that is not triggered by a request, or triggered by a received command, gets "no PTI assigned" (0).
+- **Alternatives**: A network-requested command always carries a freshly assigned valid PTI (contradicts the fourth sentence and figure 6.2.1.4).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.ptiToSend`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-02: "highest precedence value" of the default QoS rule
+
+- **TS / clause**: TS 24.501, clause 6.2.5.1.1.2 (REQ-24501-6.2.5.1.1.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If the default QoS rule contains a match-all packet filter, then the highest precedence value shall be used". Rules are evaluated in increasing order of their precedence values (clause 6.2.5.1.3), so "highest precedence" could mean the first evaluated (numerically lowest) or the numerically highest value.
+- **Interpretation chosen**: The numerically highest value (255, the maximum of the one-octet field), which is evaluated last, so that the match-all filter acts as a catch-all. This agrees with the default QoS rule example of clause 9.11.4.13 (precedence 255).
+- **Alternatives**: Numerically lowest value (evaluated first, which would hide every other rule).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.maxPrecedence`, `FiveGLean.TS24501.SM.Gen.SRule.wfIp`
+- **Status**: accepted
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-03: shape of the packet filter set of the default QoS rule
+
+- **TS / clause**: TS 24.501, clause 6.2.5.1.1.2 (REQ-24501-6.2.5.1.1.2-001, -002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The set contains "zero or more packet filters for DL direction, and may additionally contain one of the following" A) to E), but "the set of packet filters for the default QoS rule shall not be empty" while case E) and the DL-only case allow sets without UL filters.
+- **Interpretation chosen**: The UL and bidirectional filters are either a single match-all filter (cases A and B) or no match-all filter at all (cases C, D, E and none); the whole set is non-empty (`defaultUlBiOk`, `SRule.wfIp`). A match-all filter for DL is not constrained (note 2 of the clause only says it is not supported).
+- **Alternatives**: Requiring at least one UL or bidirectional filter in the default rule (excludes the DL-only default rule of note 1a).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.defaultUlBiOk`, `FiveGLean.TS24501.SM.Gen.SRule.wfIp`
+- **Status**: accepted
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-04: reflective QoS with a deactivated or zero RQ timer, and prefix lengths of derived filters
+
+- **TS / clause**: TS 24.501, clauses 6.2.5.1.4.2 to 6.2.5.1.4.5 (REQ-24501-6.2.5.1.4.3-005, -6.2.5.1.4.5-003, -6.2.5.1.4.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: (a) The RQ timer can be "deactivated" or zero when the network accepts the revocation of reflective QoS; the clause does not say what the UE does with a DL packet that carries an RQI afterwards (which T3583 value would be started). (b) For an Ethernet session whose frame carries IP data that is not TCP, UDP or ESP with an uplink SA, the text adds the IP components "as described in bullet a)", where the same situation means that no filter can be derived. (c) The IPv4 mask and the IPv6 prefix length of the remote and local address components are not stated.
+- **Interpretation chosen**: (a) With a deactivated or zero RQ timer, reflective QoS is revoked: the RQI is ignored and no derived QoS rule is created. (b) The Ethernet components are kept and the IP components are omitted, because item c) lists the Ethernet components unconditionally. (c) Full-length masks (255.255.255.255, prefix length 128): the filter matches exactly the address of the DL packet.
+- **Alternatives**: (a) Create the rule with a zero-tick timer; (b) no filter at all for the Ethernet frame; (c) shorter prefixes.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.t3583Ticks`, `FiveGLean.TS24501.SM.Gen.ethComps`, `FiveGLean.TS24501.SM.Gen.ipComps`, `FiveGLean.TS24501.SM.Gen.rqStep`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-05: back-off timers: replacement, zero value, exemptions and re-attempt in S1 mode
+
+- **TS / clause**: TS 24.501, clauses 6.2.7, 6.2.8 and 6.2.12 (REQ-24501-6.2.12-003, -004, -009, REQ-24501-6.2.8-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: (a) The clauses do not say what happens to a running timer of the same combination when a new value is received, nor what a zero value means (the stop and zero-value rules belong to clauses 6.3 and 6.4). (b) The exemption for a change of the 3GPP PS data off UE status is written for T3396, T3584 and T3585 but not for the back-off timer of clause 6.2.12. (c) The text derives the re-attempt in S1 mode "allowed / not allowed" and the RATC bit semantics (RATC set: not allowed to re-attempt in S1 mode, see clause 9.11.4.17) in two different places (clause 6.2.12 and clauses 6.4.1.4.3, 6.4.2.4.3).
+- **Interpretation chosen**: (a) A new timer replaces the timer of the same kind, DNN, S-NSSAI, procedure and access; a zero value starts nothing (the stop is left to clauses 6.3 and 6.4). (b) Only a UE configured for high priority access is exempt from the timer of clause 6.2.12. (c) RATC set (or, without the IE, the value derived by the UE, a parameter) means the timer also applies to the EPS session management; in an SNPN it never does (REQ-24501-6.2.12-009).
+- **Alternatives**: (b) Exempting the data off report from every timer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.startBackoff`, `FiveGLean.TS24501.SM.Gen.blocked`, `FiveGLean.TS24501.SM.Gen.BoStart.s1Applies`
+- **Status**: open
+- **Decided by**: author, 2026-12-19
+
+### AMB-SM-Gen-06: typographical error in the SNPN emergency sentence of clause 6.2.12
+
+- **TS / clause**: TS 24.501, clause 6.2.12 (the SNPN paragraph that follows the PLMN paragraph on emergency PDU sessions)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: "If the back-off timer associated with the back-off timer associated with the [SNPN, ...] combination, it does not affect the ability of the UE to request an emergency PDU session" repeats words and lacks the verb ("is running").
+- **Interpretation chosen**: The sentence has the meaning of the PLMN paragraph: a running back-off timer associated with the [SNPN, entry, no DNN, no S-NSSAI] or [SNPN, entry, no DNN] combination does not affect an emergency PDU session request. The SNPN and PLMN cases are one rule on the opaque network identifier.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24501.SM.Gen.blocked`, `FiveGLean.TS24501.SM.Gen.neverStartedForEmergency`
+- **Status**: open
+- **Decided by**: author, 2026-12-19

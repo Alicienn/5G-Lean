@@ -190,7 +190,6 @@ no uplink IP packets are sent via 3GPP access except those of the exempt service
 in use, those of the EF3GPPPSDATAOFF USIM file, and the traffic of the procedures of TS 24.229 and
 TS 24.623 (`imsProcedure`); no Ethernet and no Unstructured user data packet is sent via 3GPP
 access. Otherwise, and via non-3GPP access, without restriction. -/
-@[req "REQ-24501-6.2.10-001" "REQ-24501-6.2.10-002"]
 def psDataOffAllows (activated : Bool) (access : Access) (t : UlTraffic)
     (inUse usim : List Nat) (imsProcedure : Bool) : Bool :=
   if !activated || access == .non3gpp then true
