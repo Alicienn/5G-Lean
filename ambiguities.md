@@ -5486,3 +5486,58 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38214.rbgSize`, `FiveGLean.TS38214.nRe`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
+
+### AMB 24501-SM-NetAuth-1: Abort of the authentication procedures on the last expiry
+
+- **TS / clause**: TS 24.501, clause 6.3.1.2.3 and 6.3.1A.4
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: Clause 6.3.1A.4 says the SMF aborts and sends a PDU SESSION ESTABLISHMENT REJECT with cause #29, which only makes sense during the establishment; clause 6.3.1.2.3 says only "abort" without saying what happens to a pending establishment.
+- **Interpretation chosen**: The establishment reject #29 is sent for the service-level procedure only when it ran during the establishment; the EAP procedure only outputs the abort.
+- **Alternatives**: Always send the reject; also reject the establishment after an EAP abort.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.smfExpiry`
+
+### AMB 24501-SM-NetAuth-2: Service-level command for an inactive PDU session
+
+- **TS / clause**: TS 24.501, clause 6.3.1A.5
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: Unlike clauses 6.3.1.2.4 and 6.3.1.3.2, clause 6.3.1A has no abnormal case for a PDU session in state PDU SESSION INACTIVE.
+- **Interpretation chosen**: A parameter (`UeConfig.statusForSlaInactive`, default true) selects the 5GSM STATUS #43 of clause 6.3.1.2.4 a); otherwise the message is ignored. Back-off timers are stopped only when the message is processed, not when it is ignored or answered with a status.
+- **Alternatives**: Always ignore; stop the timers before the checks.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.ueRx`, `NetAuth.UeConfig`
+
+### AMB 24501-SM-NetAuth-3: "The PTI or PDU session ID" of a 5GSM STATUS
+
+- **TS / clause**: TS 24.501, clause 6.5.2 and 6.5.3
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: The causes #97 (UE and SMF), #96 and #43 (SMF) abort the procedures "related to the PTI or PDU session ID"; it is not said when which applies.
+- **Interpretation chosen**: The procedure of the PTI when the message carries an assigned PTI (1 to 254), the procedures of the PDU session otherwise.
+- **Alternatives**: Abort the procedures matching either identifier.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.targetOf`, `NetAuth.ueStatus`, `NetAuth.smfStatus`
+
+### AMB 24501-SM-NetAuth-4: Order of the Remote UE ID alternatives
+
+- **TS / clause**: TS 24.501, clause 6.6.2.2
+- **Version**: 19.8.0
+- **Kind**: ambiguity
+- **Issue**: Items a), b) and c) of the Remote UE ID overlap when the RSC is specific for emergency services and the remote UE has a PRUK ID and a PEI.
+- **Interpretation chosen**: The PEI is used when the RSC is emergency specific and the remote UE is identified by a PEI; otherwise the PRUK ID matching the security mode.
+- **Alternatives**: PRUK ID first.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.idKind`
+
+### AMB 24501-SM-NetAuth-5: Deactivated back-off timers and the remote UE report
+
+- **TS / clause**: TS 24.501, clause 6.6.2.1
+- **Version**: 19.8.0
+- **Kind**: gap
+- **Issue**: The UE does not initiate the report while T3396, T3584 or T3585 "is running"; a deactivated timer is not running but blocks other messages (clause 6.4.2.4.2).
+- **Interpretation chosen**: A timer of the table that applies to the PDU session blocks the report whether running or deactivated.
+- **Alternatives**: Only running timers block.
+- **CR reference**: none
+- **Affected Lean declarations**: `NetAuth.reportBlocked`
