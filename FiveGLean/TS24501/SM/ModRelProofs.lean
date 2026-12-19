@@ -251,7 +251,6 @@ theorem deactivated_t3396_blocks (c : Ctx) (r : Reject) (t : Table) (d : Nat)
 /-- Emergency PDU session establishment is never blocked (clause 6.4.2.4.2: "when the timer is
 running or deactivated, the UE is allowed to initiate a PDU session establishment procedure for
 emergency services"). -/
-@[req "REQ-24501-6.4.2.4.2-269"]
 theorem emergency_est_not_blocked (stickyOn : Bool) (eq : Nat → Nat → Bool) (t : Table)
     (a : Attempt) (h1 : a.msg = .estReq) (h2 : a.key.emergency = true) :
     blocks stickyOn eq t a = false := by

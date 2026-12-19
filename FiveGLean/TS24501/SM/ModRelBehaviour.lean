@@ -65,7 +65,6 @@ theorem rxModReject_mbs (cfg : Config) (st : UeSt) (m : ModCtx) (r : Reject) (c 
 
 /-- The release procedure is never refused because of a back-off timer or the LADN service
 area: the handler does not read the table (clause 6.4.3.1). -/
-@[req "REQ-24501-6.4.3.1-001"]
 theorem startRel_ignores_table (cfg : Config) (st : UeSt) (t : Table) (c : Option Nat)
     (m o : Bool) :
     (startRel cfg { st with table := t } c m o).2 = (startRel cfg st c m o).2 := by
