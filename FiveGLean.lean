@@ -345,6 +345,8 @@ import FiveGLean.TS38425.Tests
 import FiveGLean.RanAp.Crit
 import FiveGLean.RanAp.ErrorHandling
 import FiveGLean.RanAp.ErrorHandlingTests
+import FiveGLean.TS29244
+
 import FiveGLean.TS24501.MM.Conn
 import FiveGLean.TS24501.MM.Gaps
 import FiveGLean.TS24501.MM.Gen2Assist
