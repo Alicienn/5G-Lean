@@ -384,3 +384,8 @@ import FiveGLean.TS24501.SM.ModRelRequest
 import FiveGLean.TS24501.SM.ModRelBackoff
 import FiveGLean.TS24501.SM.ModRelUe
 import FiveGLean.TS24501.SM.ModRelRelUe
+import FiveGLean.TS24501.SM.ModRelSmf
+import FiveGLean.TS24501.SM.ModRelProofs
+import FiveGLean.TS24501.SM.ModRelUeProofs
+import FiveGLean.TS24501.SM.ModRelBehaviour
+import FiveGLean.TS24501.SM.ModRelTests
