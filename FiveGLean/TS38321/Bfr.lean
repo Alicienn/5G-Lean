@@ -284,4 +284,55 @@ theorem cancelOnCeTransmitted_not_triggered (s : BfrState) (i : Fin 2) :
   unfold cancelOnCeTransmitted BfrState.get BfrState.set
   by_cases h : i = 0 <;> simp [h]
 
+/-- Trigger status of the beam failure recovery of one Serving Cell, as seen by the MAC
+entity when it decides to generate a BFR MAC CE (clause 5.17). -/
+structure BfrTriggerCell where
+  kind : BfrCellKind
+  /-- BFR triggered and not cancelled, for BFD-RS set 0 and set 1. -/
+  triggered0 : Bool := false
+  triggered1 : Bool := false
+  /-- Evaluation of the candidate beams according to TS 38.133 has been completed. -/
+  evalCompleted : Bool := false
+  deriving Repr, DecidableEq, Inhabited
+
+/-- Guard of the MAC CE generation: when no Serving Cell has two BFD-RS sets, a BFR
+triggered and not cancelled for an SCell with completed candidate beam evaluation; when
+some cell has two sets, the same for either set of an SCell, or exactly one set triggered
+for an SpCell with completed evaluation (clause 5.17). -/
+def bfrCeTriggered (anyCellTwoSets : Bool) (cells : List BfrTriggerCell) : Bool :=
+  cells.any fun c =>
+    c.evalCompleted &&
+      (match c.kind with
+       | .scell => c.triggered0 || (anyCellTwoSets && c.triggered1)
+       | _ => anyCellTwoSets && (c.triggered0 != c.triggered1))
+
+/-- The MAC CE (or scheduling request) actions including the trigger guard. -/
+def bfrCeActions (anyCellTwoSets : Bool) (cells : List BfrTriggerCell)
+    (ulNew fitsFull fitsTruncated : Bool) : List BfrCeAction :=
+  if bfrCeTriggered anyCellTwoSets cells then
+    bfrCeDecision anyCellTwoSets ulNew fitsFull fitsTruncated
+  else []
+
+/-- Nothing is generated while no BFR is triggered with a completed evaluation. -/
+theorem bfrCeActions_not_triggered (two : Bool) (cells : List BfrTriggerCell)
+    (u f t : Bool) (h : bfrCeTriggered two cells = false) :
+    bfrCeActions two cells u f t = [] := by
+  simp [bfrCeActions, h]
+
+/-- A triggered SCell BFR with completed evaluation generates a CE or a request. -/
+theorem bfrCeActions_scell (cells : List BfrTriggerCell) (c : BfrTriggerCell)
+    (hc : c ∈ cells) (hk : c.kind = .scell) (h0 : c.triggered0 = true)
+    (he : c.evalCompleted = true) (u f t : Bool) :
+    bfrCeActions false cells u f t ≠ [] := by
+  have : bfrCeTriggered false cells = true := by
+    simp only [bfrCeTriggered, List.any_eq_true]
+    exact ⟨c, hc, by simp [he, hk, h0]⟩
+  simp only [bfrCeActions, this, ite_true, bfrCeDecision, Bool.not_false]
+  split <;> (try split) <;> simp
+
+/-- An unevaluated candidate beam list never triggers the CE. -/
+theorem bfrCeTriggered_needs_evaluation (two : Bool) (c : BfrTriggerCell)
+    (he : c.evalCompleted = false) : bfrCeTriggered two [c] = false := by
+  simp [bfrCeTriggered, he]
+
 end FiveGLean.TS38321
