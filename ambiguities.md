@@ -6002,3 +6002,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.Ptrs.kRefRb`, `FiveGLean.TS38211.Ptrs.subcarrier`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3855: TS 38.211 Table 7.4.1.1.2-3 mapping type B columns damaged in the conversion
+
+- **TS / clause**: TS 38.211, clause 7.4.1.1.2, Tables 7.4.1.1.2-3 and 7.4.1.1.2-4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The mapping type B columns of Table 7.4.1.1.2-3 have merged cells that shift values between columns, and Table 7.4.1.1.2-4 (double-symbol DM-RS) is similarly damaged. For `l_d = 13, 14` and `pos1` the type A cell reads `l_0, l_1` in the converted text.
+- **Interpretation chosen**: Only mapping type A single-symbol positions are encoded, as read from the converted text, with `l_1` kept symbolic.
+- **Alternatives**: `l_1` could be the fixed symbol 11 of the published table.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.DmrsPositions.typeA`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
