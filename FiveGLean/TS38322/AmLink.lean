@@ -811,7 +811,7 @@ SN: this excludes the reuse of an SN while old PDUs carrying it are still in the
 wrap-around with unbounded delays, or a re-establishment of `a` while old PDUs are in flight);
 NR relies on the lower layers bounding the delay for this. -/
 @[req "REQ-38322-4.2.1.3.2-001" "REQ-38322-4.2.1.3.2-002" "REQ-38322-4.2.1.3.3-004"
-  "REQ-38322-5.2.3.1.1-001" "REQ-38322-5.2.3.1.1-002" "REQ-38322-5.2.3.2.3-003"]
+  "REQ-38322-5.2.3.2.3-003"]
 theorem am_link_faithful (cfg : AmConfig) (ord : ExpiryOrder AmTimer) (D : Nat → Option Bytes)
     (is : List (BagInput (TInput AmIn) (TInput AmIn)))
     (hD : ∀ k, TxConsistent D ((amLink cfg ord).run (amLink cfg ord).init (is.take k)).1.a.st.tx) :
