@@ -138,7 +138,7 @@ def AccessTarget.covers (t : AccessTarget) (a : Access) : Bool :=
   | _, _ => false
 
 /-- Metadata for an established PDU Session tracked by the AMF. -/
-structure PduSessionInfo where
+structure DeregPduSession where
   id : Nat
   access : Access
   isEmergency : Bool := false
@@ -148,21 +148,21 @@ structure PduSessionInfo where
   deriving DecidableEq, Repr
 
 /-- Remove all PDU Sessions belonging to the specified `AccessTarget`. -/
-def clearSessionsForTarget (target : AccessTarget) (sessions : List PduSessionInfo) :
-    List PduSessionInfo :=
+def clearSessionsForTarget (target : AccessTarget) (sessions : List DeregPduSession) :
+    List DeregPduSession :=
   sessions.filter (fun p => !(target.covers p.access))
 
 /-- Select PDU Sessions belonging to the specified `AccessTarget`. -/
-def sessionsForTarget (target : AccessTarget) (sessions : List PduSessionInfo) :
-    List PduSessionInfo :=
+def sessionsForTarget (target : AccessTarget) (sessions : List DeregPduSession) :
+    List DeregPduSession :=
   sessions.filter (fun p => target.covers p.access)
 
 /-- Check whether the UE has any established emergency PDU Session. -/
-def hasEmergencySession (sessions : List PduSessionInfo) : Bool :=
+def hasEmergencySession (sessions : List DeregPduSession) : Bool :=
   sessions.any (fun p => p.isEmergency)
 
 /-- Check whether the UE has any established regulatory prioritized PDU Session. -/
-def hasRegulatoryPrioritizedSession (sessions : List PduSessionInfo) : Bool :=
+def hasRegulatoryPrioritizedSession (sessions : List DeregPduSession) : Bool :=
   sessions.any (fun p => p.isRegulatoryPrioritized)
 
 /-! ## Section 3: Deregistration types and normative rules (4.2.2.3) -/
@@ -541,7 +541,7 @@ structure UeState where
   servingPlmn : Nat := 20801
   rm : DualRmState := { threeGpp := .registered, nonThreeGpp := .registered }
   cm : DualCmState := { threeGpp := .connected, nonThreeGpp := .connected }
-  sessions : List PduSessionInfo := []
+  sessions : List DeregPduSession := []
   allPlmnSliceConfig : List PlmnSliceConfig := []
   racsCapIds : List (Nat × Nat) := []
   pendingReRegistration : Bool := false
@@ -709,7 +709,7 @@ structure AmfState where
   cm : DualCmState := { threeGpp := .connected, nonThreeGpp := .connected }
   reachableThreeGpp : Bool := true
   reachableNonThreeGpp : Bool := true
-  sessions : List PduSessionInfo := []
+  sessions : List DeregPduSession := []
   hasAmPolicyAssoc : Bool := false
   hasUePolicyAssoc : Bool := false
   waitingForSecondaryRatReport : Bool := false
@@ -768,16 +768,16 @@ def pcfTerminationMsgs (rm : DualRmState) (supi : Nat) (hasAm hasUe : Bool) :
   else []
 
 /-- Helper: emit `Nsmf_PDUSession_ReleaseSMContext` for each PDU Session on `target`. -/
-def sessionReleaseMsgs (target : AccessTarget) (sessions : List PduSessionInfo) :
+def sessionReleaseMsgs (target : AccessTarget) (sessions : List DeregPduSession) :
     List ProtocolMsg :=
   (sessionsForTarget target sessions).map (fun p => .nsmfReleaseSmContextRequest p.id)
 
 /-- Helper: emit `Nsmf_PDUSession_ReleaseSMContext` for non-emergency PDU Sessions. -/
-def nonEmergencyReleaseMsgs (sessions : List PduSessionInfo) : List ProtocolMsg :=
+def nonEmergencyReleaseMsgs (sessions : List DeregPduSession) : List ProtocolMsg :=
   (sessions.filter (fun p => !p.isEmergency)).map (fun p => .nsmfReleaseSmContextRequest p.id)
 
 /-- Helper: emit `Nsmf_PDUSession_ReleaseSMContext` for non-regulatory-prioritized sessions. -/
-def nonRegulatoryReleaseMsgs (sessions : List PduSessionInfo) : List ProtocolMsg :=
+def nonRegulatoryReleaseMsgs (sessions : List DeregPduSession) : List ProtocolMsg :=
   (sessions.filter (fun p => !p.isRegulatoryPrioritized)).map
     (fun p => .nsmfReleaseSmContextRequest p.id)
 
@@ -1028,7 +1028,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
 
 /-- State held by the SMF for PDU Session release and AN release handling. -/
 structure SmfState where
-  activeSessions : List PduSessionInfo := []
+  activeSessions : List DeregPduSession := []
   preservedGbrSessions : List Nat := []
   modifiedGbrSessions : List Nat := []
   deriving DecidableEq, Repr

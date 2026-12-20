@@ -17,15 +17,15 @@ def testContext : AccessContext :=
   { rm := .registered, cm := .connected, pduSessions := [1, 2] }
 
 /-- Normal non-emergency PDU session on 3GPP access. -/
-def sess3gppNormal : PduSessionInfo :=
+def sess3gppNormal : DeregPduSession :=
   { id := 10, access := .threeGpp, snssai := 1 }
 
 /-- Emergency PDU session on 3GPP access. -/
-def sess3gppEmergency : PduSessionInfo :=
+def sess3gppEmergency : DeregPduSession :=
   { id := 11, access := .threeGpp, isEmergency := true, isRegulatoryPrioritized := true, snssai := 1 }
 
 /-- Normal PDU session on non-3GPP access. -/
-def sessNon3gpp : PduSessionInfo :=
+def sessNon3gpp : DeregPduSession :=
   { id := 12, access := .nonThreeGpp, snssai := 2 }
 
 /-- Base UE state registered and connected on both accesses. -/
