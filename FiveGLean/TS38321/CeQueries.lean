@@ -52,11 +52,37 @@ structure QueryState where
   deriving Repr
 
 /-- The MAC entity may trigger a query for a Serving Cell if none is triggered for it. -/
-@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-004" "REQ-38321-5.18.19-005" "REQ-38321-5.18.26-003"
-  "REQ-38321-5.18.26-004" "REQ-38321-5.18.27-003" "REQ-38321-5.18.27-004"
-  "REQ-38321-5.18.28-001" "REQ-38321-5.18.28-002" "REQ-38321-5.18.30-001" "REQ-38321-5.18.30-002"]
 def QueryState.trigger (s : QueryState) (k : QueryKind) (cell : Nat) : QueryState :=
   if (k, cell) ∈ s.pending then s else { pending := s.pending ++ [(k, cell)] }
+
+/-- Trigger a Desired Guard Symbol query for a Serving Cell if none is pending (clause 5.18.19). -/
+@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-004" "REQ-38321-5.18.19-005"]
+def QueryState.triggerDesiredGuardSymbols (s : QueryState) (cell : Nat) : QueryState :=
+  s.trigger .desiredGuardSymbols cell
+
+/-- Trigger an IAB-MT Recommended Beam Indication query for a Serving Cell if none is pending
+(clause 5.18.26). -/
+@[req "REQ-38321-5.18.26-003" "REQ-38321-5.18.26-004"]
+def QueryState.triggerIabMtRecommendedBeam (s : QueryState) (cell : Nat) : QueryState :=
+  s.trigger .iabMtRecommendedBeam cell
+
+/-- Trigger a Desired DL TX Power Adjustment query for a Serving Cell if none is pending
+(clause 5.18.27). -/
+@[req "REQ-38321-5.18.27-003" "REQ-38321-5.18.27-004"]
+def QueryState.triggerDesiredDlTxPowerAdjustment (s : QueryState) (cell : Nat) : QueryState :=
+  s.trigger .desiredDlTxPowerAdjustment cell
+
+/-- Trigger a Desired IAB-MT PSD range query for a Serving Cell if none is pending
+(clause 5.18.28). -/
+@[req "REQ-38321-5.18.28-001" "REQ-38321-5.18.28-002"]
+def QueryState.triggerDesiredIabMtPsdRange (s : QueryState) (cell : Nat) : QueryState :=
+  s.trigger .desiredIabMtPsdRange cell
+
+/-- Trigger a Case-6 Timing Request query for a Serving Cell if none is pending
+(clause 5.18.30). -/
+@[req "REQ-38321-5.18.30-001" "REQ-38321-5.18.30-002"]
+def QueryState.triggerCase6TimingRequest (s : QueryState) (cell : Nat) : QueryState :=
+  s.trigger .case6TimingRequest cell
 
 /-- Serve the pending queries in order while the grant has room: a query whose control element
 is generated is cancelled. Result: the queries that remain pending, and the generated ones. -/
@@ -70,14 +96,84 @@ def QueryState.serve : Nat → List (QueryKind × Nat) → List (QueryKind × Na
 /-- UL resources are allocated for a new transmission with room for `room` control elements: for
 each triggered and not cancelled query that fits, instruct Multiplexing and Assembly to generate
 the control element and cancel the query. -/
-@[req "REQ-38321-5.18.19-006" "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"
-  "REQ-38321-5.18.26-005" "REQ-38321-5.18.26-006" "REQ-38321-5.18.26-007"
-  "REQ-38321-5.18.27-005" "REQ-38321-5.18.27-006" "REQ-38321-5.18.27-007"
-  "REQ-38321-5.18.28-003" "REQ-38321-5.18.28-004" "REQ-38321-5.18.28-005"
-  "REQ-38321-5.18.30-003" "REQ-38321-5.18.30-004" "REQ-38321-5.18.30-005"]
 def QueryState.onUlResources (s : QueryState) (room : Nat) : QueryState × List (QueryKind × Nat) :=
   let r := QueryState.serve room s.pending
   ({ pending := r.1 }, r.2)
+
+/-- Serve one pending query of kind `k` for `cell` when UL resources for a new transmission can
+accommodate its MAC CE: generate `k.ceKind` and cancel the pending query. -/
+def QueryState.serveOne (s : QueryState) (k : QueryKind) (cell : Nat) (accommodates : Bool) :
+    QueryState × List CeKind :=
+  if (k, cell) ∈ s.pending && accommodates then
+    ({ pending := s.pending.filter (· != (k, cell)) }, [k.ceKind])
+  else (s, [])
+
+/-- Serve a pending Desired Guard Symbol query on UL resources (clause 5.18.19). -/
+@[req "REQ-38321-5.18.19-006" "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
+def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat) (accommodates : Bool) :
+    QueryState × List CeKind :=
+  s.serveOne .desiredGuardSymbols cell accommodates
+
+/-- Serve a pending IAB-MT Recommended Beam Indication query on UL resources (clause 5.18.26). -/
+@[req "REQ-38321-5.18.26-005" "REQ-38321-5.18.26-006" "REQ-38321-5.18.26-007"]
+def QueryState.serveIabMtRecommendedBeam (s : QueryState) (cell : Nat) (accommodates : Bool) :
+    QueryState × List CeKind :=
+  s.serveOne .iabMtRecommendedBeam cell accommodates
+
+/-- Serve a pending Desired DL TX Power Adjustment query on UL resources (clause 5.18.27). -/
+@[req "REQ-38321-5.18.27-005" "REQ-38321-5.18.27-006" "REQ-38321-5.18.27-007"]
+def QueryState.serveDesiredDlTxPowerAdjustment (s : QueryState) (cell : Nat) (accommodates : Bool) :
+    QueryState × List CeKind :=
+  s.serveOne .desiredDlTxPowerAdjustment cell accommodates
+
+/-- Serve a pending Desired IAB-MT PSD range query on UL resources (clause 5.18.28). -/
+@[req "REQ-38321-5.18.28-003" "REQ-38321-5.18.28-004" "REQ-38321-5.18.28-005"]
+def QueryState.serveDesiredIabMtPsdRange (s : QueryState) (cell : Nat) (accommodates : Bool) :
+    QueryState × List CeKind :=
+  s.serveOne .desiredIabMtPsdRange cell accommodates
+
+/-- Serve a pending Case-6 Timing Request query on UL resources (clause 5.18.30). -/
+@[req "REQ-38321-5.18.30-003" "REQ-38321-5.18.30-004" "REQ-38321-5.18.30-005"]
+def QueryState.serveCase6TimingRequest (s : QueryState) (cell : Nat) (accommodates : Bool) :
+    QueryState × List CeKind :=
+  s.serveOne .case6TimingRequest cell accommodates
+
+/-- Serving a pending query generates its control element and removes it from `pending`. -/
+theorem QueryState.serveOne_generates_and_cancels (s : QueryState) (k : QueryKind) (cell : Nat)
+    (h : (k, cell) ∈ s.pending) :
+    (s.serveOne k cell true).2 = [k.ceKind] ∧
+      (k, cell) ∉ (s.serveOne k cell true).1.pending := by
+  simp [serveOne, h]
+
+theorem QueryState.serveDesiredGuardSymbols_ok (s : QueryState) (cell : Nat)
+    (h : (.desiredGuardSymbols, cell) ∈ s.pending) :
+    (s.serveDesiredGuardSymbols cell true).2 = [.desiredGuardSymbols] ∧
+      (.desiredGuardSymbols, cell) ∉ (s.serveDesiredGuardSymbols cell true).1.pending :=
+  s.serveOne_generates_and_cancels .desiredGuardSymbols cell h
+
+theorem QueryState.serveIabMtRecommendedBeam_ok (s : QueryState) (cell : Nat)
+    (h : (.iabMtRecommendedBeam, cell) ∈ s.pending) :
+    (s.serveIabMtRecommendedBeam cell true).2 = [.iabMtRecommendedBeamIndication] ∧
+      (.iabMtRecommendedBeam, cell) ∉ (s.serveIabMtRecommendedBeam cell true).1.pending :=
+  s.serveOne_generates_and_cancels .iabMtRecommendedBeam cell h
+
+theorem QueryState.serveDesiredDlTxPowerAdjustment_ok (s : QueryState) (cell : Nat)
+    (h : (.desiredDlTxPowerAdjustment, cell) ∈ s.pending) :
+    (s.serveDesiredDlTxPowerAdjustment cell true).2 = [.desiredDlTxPowerAdjustment] ∧
+      (.desiredDlTxPowerAdjustment, cell) ∉ (s.serveDesiredDlTxPowerAdjustment cell true).1.pending :=
+  s.serveOne_generates_and_cancels .desiredDlTxPowerAdjustment cell h
+
+theorem QueryState.serveDesiredIabMtPsdRange_ok (s : QueryState) (cell : Nat)
+    (h : (.desiredIabMtPsdRange, cell) ∈ s.pending) :
+    (s.serveDesiredIabMtPsdRange cell true).2 = [.desiredIabMtPsdRange] ∧
+      (.desiredIabMtPsdRange, cell) ∉ (s.serveDesiredIabMtPsdRange cell true).1.pending :=
+  s.serveOne_generates_and_cancels .desiredIabMtPsdRange cell h
+
+theorem QueryState.serveCase6TimingRequest_ok (s : QueryState) (cell : Nat)
+    (h : (.case6TimingRequest, cell) ∈ s.pending) :
+    (s.serveCase6TimingRequest cell true).2 = [.case6TimingRequest] ∧
+      (.case6TimingRequest, cell) ∉ (s.serveCase6TimingRequest cell true).1.pending :=
+  s.serveOne_generates_and_cancels .case6TimingRequest cell h
 
 theorem QueryState.trigger_idempotent (s : QueryState) (k : QueryKind) (c : Nat) :
     (s.trigger k c).trigger k c = s.trigger k c := by
@@ -197,22 +293,34 @@ def rbrServe (cfg : RbrConfig) (running : Nat → Bool → Bool) :
       let r := rbrServe cfg running room qs
       (q :: r.1, r.2)
 
+/-- Upon receiving a Recommended bit rate MAC CE, indicate it to upper layers (clause 5.18.10). -/
+@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003"]
+def rbrOnReceived (q : RbrQuery) : List RbrOutput := [.indicate q]
+
+/-- Trigger a Recommended bit rate query on upper-layer request if none is pending for the same
+logical channel and direction (clause 5.18.10). -/
+@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-005" "REQ-38321-5.18.10-006"]
+def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
+  if s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) then s
+  else { pending := s.pending ++ [q] }
+
+/-- Serve pending Recommended bit rate queries on UL resources allocated for a new transmission:
+generate the MAC CE, start `bitRateQueryProhibitTimer`, and cancel each generated query
+(clause 5.18.10). -/
+@[req "REQ-38321-5.18.10-007" "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
+def rbrOnUlNewTx (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat) :
+    RbrState × List (TimerCmd (Fin 128)) × List RbrOutput :=
+  let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u)) room s.pending
+  ({ pending := r.1 },
+   r.2.filterMap (fun q => (cfg.prohibit q.lcid q.uplink).map fun v => .start (rbrTimer q.lcid q.uplink) v),
+   r.2.map .generate)
+
 /-- The handler of the Recommended bit rate procedure. -/
-@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003" "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-005"
-  "REQ-38321-5.18.10-006" "REQ-38321-5.18.10-007" "REQ-38321-5.18.10-008"
-  "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
 def rbrHandle (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) :
     TEvent RbrInput (Fin 128) → RbrState × List (TimerCmd (Fin 128)) × List RbrOutput
-  | .input (.request q) =>
-    -- trigger only if no query for this logical channel and direction has been triggered
-    if s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) then (s, [], [])
-    else ({ pending := s.pending ++ [q] }, [], [])
-  | .input (.ulNewTx room) =>
-    let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u)) room s.pending
-    ({ pending := r.1 },
-     r.2.filterMap (fun q => (cfg.prohibit q.lcid q.uplink).map fun v => .start (rbrTimer q.lcid q.uplink) v),
-     r.2.map .generate)
-  | .input (.received q) => (s, [], [.indicate q])
+  | .input (.request q) => (rbrOnRequest s q, [], [])
+  | .input (.ulNewTx room) => rbrOnUlNewTx cfg ctx s room
+  | .input (.received q) => (s, [], rbrOnReceived q)
   | .expiry _ => (s, [], [])
 
 def rbrMachine (cfg : RbrConfig) : TimedMachine RbrState RbrInput RbrOutput (Fin 128) where
@@ -258,12 +366,23 @@ and not running; the number of CEs generated never exceeds the room of the grant
 theorem rbrHandle_generate_ok (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat)
     (q : RbrQuery) (h : RbrOutput.generate q ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.2) :
     (cfg.prohibit q.lcid q.uplink).isSome = true ∧ ctx.timers.isRunning (rbrTimer q.lcid q.uplink) = false := by
-  simp only [rbrHandle, List.mem_map] at h
+  simp only [rbrHandle, rbrOnUlNewTx, List.mem_map] at h
   obtain ⟨q', hq', hqq⟩ := h
   have hq : q' = q := RbrOutput.generate.inj hqq
   subst hq
   obtain ⟨_, b, c⟩ := rbrServe_generated_ok cfg _ room s.pending q' hq'
   exact ⟨b, c⟩
+
+/-- Every generated Recommended bit rate query starts its configured `bitRateQueryProhibitTimer`. -/
+theorem rbrHandle_starts_prohibit (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat)
+    (q : RbrQuery) (v : Nat) (hp : cfg.prohibit q.lcid q.uplink = some v)
+    (h : RbrOutput.generate q ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.2) :
+    TimerCmd.start (rbrTimer q.lcid q.uplink) v ∈ (rbrHandle cfg ctx s (.input (.ulNewTx room))).2.1 := by
+  simp only [rbrHandle, rbrOnUlNewTx, List.mem_map, List.mem_filterMap] at h ⊢
+  obtain ⟨q', hq', hqq⟩ := h
+  have hq : q' = q := RbrOutput.generate.inj hqq
+  subst hq
+  exact ⟨q', hq', by simp [hp]⟩
 
 /-- A generated query is not pending any more (the query is cancelled). A second request for the
 same logical channel and direction while one is pending does not add a query. -/
@@ -271,7 +390,7 @@ theorem rbrHandle_request_idempotent (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s
     (q : RbrQuery) :
     (rbrHandle cfg ctx (rbrHandle cfg ctx s (.input (.request q))).1 (.input (.request q))).1 =
       (rbrHandle cfg ctx s (.input (.request q))).1 := by
-  unfold rbrHandle
+  unfold rbrHandle rbrOnRequest
   by_cases h : s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) = true
   · simp [h]
   · simp only [Bool.not_eq_true] at h
@@ -316,25 +435,40 @@ inductive UlrcOutput where
 
 /-- The pending queries of the flows whose `ul-RateQueryProhibitTimer` is not running: the "list
 of pending bit rate queries". -/
+@[req "REQ-38321-5.18.40-006"]
 def ulrcEligible (ctx : TCtx (Fin 16)) (s : UlrcState) : List UlrcQuery :=
   s.pending.filter fun q => !ctx.timers.isRunning (ulrcTimer q.flow)
 
-@[req "REQ-38321-5.18.40-002" "REQ-38321-5.18.40-003" "REQ-38321-5.18.40-004" "REQ-38321-5.18.40-005"
-  "REQ-38321-5.18.40-006" "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008" "REQ-38321-5.18.40-009"]
+/-- Upon reception of an UL Rate Control MAC CE, indicate the recommended bit rates to upper
+layers (clause 5.18.40). -/
+@[req "REQ-38321-5.18.40-002"]
+def ulrcOnReceived (rs : List UlrcQuery) : List UlrcOutput := [.indicateRates rs]
+
+/-- Trigger a bit rate query for a QoS flow on upper-layer request if none is already pending for
+the same flow (clause 5.18.40). -/
+@[req "REQ-38321-5.18.40-003" "REQ-38321-5.18.40-004"]
+def ulrcOnRequest (s : UlrcState) (q : UlrcQuery) : UlrcState :=
+  if s.pending.any (·.flow == q.flow) then s
+  else { pending := s.pending ++ [q] }
+
+/-- Serve eligible pending UL Rate Control queries on UL-SCH resources: generate the MAC CE,
+start `ul-RateQueryProhibitTimer` for each included flow (when configured), and cancel each
+included query (clause 5.18.40). -/
+@[req "REQ-38321-5.18.40-005" "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008" "REQ-38321-5.18.40-009"]
+def ulrcOnUlSch (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) (inc : List Nat) :
+    UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput :=
+  let sent := (ulrcEligible ctx s).filter fun q => q.flow ∈ inc
+  if sent.isEmpty then (s, [], [])
+  else
+    ({ pending := s.pending.filter fun q => q ∉ sent },
+     (sent.filter fun q => 0 < cfg.prohibit q.flow).map fun q => .start (ulrcTimer q.flow) (cfg.prohibit q.flow),
+     [.generate sent])
+
 def ulrcHandle (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) :
     TEvent UlrcInput (Fin 16) → UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput
-  | .input (.request q) =>
-    -- trigger only if no other bit rate query is already pending for the same QoS flow
-    if s.pending.any (·.flow == q.flow) then (s, [], [])
-    else ({ pending := s.pending ++ [q] }, [], [])
-  | .input (.ulSchResources inc) =>
-    let sent := (ulrcEligible ctx s).filter fun q => q.flow ∈ inc
-    if sent.isEmpty then (s, [], [])
-    else
-      ({ pending := s.pending.filter fun q => q ∉ sent },
-       (sent.filter fun q => 0 < cfg.prohibit q.flow).map fun q => .start (ulrcTimer q.flow) (cfg.prohibit q.flow),
-       [.generate sent])
-  | .input (.received rs) => (s, [], [.indicateRates rs])
+  | .input (.request q) => (ulrcOnRequest s q, [], [])
+  | .input (.ulSchResources inc) => ulrcOnUlSch cfg ctx s inc
+  | .input (.received rs) => (s, [], ulrcOnReceived rs)
   | .expiry _ => (s, [], [])
 
 def ulrcMachine (cfg : UlrcConfig) : TimedMachine UlrcState UlrcInput UlrcOutput (Fin 16) where
@@ -346,13 +480,13 @@ theorem ulrcHandle_generate_ok (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : Ulr
     (inc : List Nat) (qs : List UlrcQuery)
     (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
     ∀ q ∈ qs, q ∈ s.pending ∧ ctx.timers.isRunning (ulrcTimer q.flow) = false := by
-  simp only [ulrcHandle] at h
+  simp only [ulrcHandle, ulrcOnUlSch] at h
   split at h
   · simp at h
   · simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
     subst h
     intro q hq
-    simp only [ulrcEligible, List.mem_filter, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hq
+    simp only [ulrcEligible, List.mem_filter, decide_eq_true_eq, Bool.not_eq_true'] at hq
     exact ⟨hq.1.1, hq.1.2⟩
 
 /-- The queries included in a generated CE are cancelled. -/
@@ -361,7 +495,7 @@ theorem ulrcHandle_cancel (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcStat
     (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2) :
     ∀ q ∈ qs, q ∉ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).1.pending := by
   intro q hq
-  simp only [ulrcHandle] at h ⊢
+  simp only [ulrcHandle, ulrcOnUlSch] at h ⊢
   split at h
   · simp at h
   · rename_i hne
@@ -371,5 +505,23 @@ theorem ulrcHandle_cancel (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcStat
     simp [hne]
     intro _
     exact ⟨hq'.1, by simpa using hq'.2⟩
+
+/-- Every included query with a configured `ul-RateQueryProhibitTimer` starts its timer. -/
+theorem ulrcHandle_starts_prohibit (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState)
+    (inc : List Nat) (qs : List UlrcQuery) (q : UlrcQuery)
+    (h : UlrcOutput.generate qs ∈ (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.2)
+    (hq : q ∈ qs) (hp : 0 < cfg.prohibit q.flow) :
+    TimerCmd.start (ulrcTimer q.flow) (cfg.prohibit q.flow) ∈
+      (ulrcHandle cfg ctx s (.input (.ulSchResources inc))).2.1 := by
+  simp only [ulrcHandle, ulrcOnUlSch] at h ⊢
+  split at h
+  · simp at h
+  · rename_i hne
+    simp only [List.mem_singleton, UlrcOutput.generate.injEq] at h
+    subst h
+    simp only [hne, Bool.false_eq_true, ite_false, List.mem_map, List.mem_filter,
+      decide_eq_true_eq]
+    have hq' := List.mem_filter.1 hq
+    exact ⟨q, ⟨⟨hq'.1, by simpa using hq'.2⟩, hp⟩, rfl⟩
 
 end FiveGLean.TS38321
