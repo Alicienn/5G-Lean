@@ -109,58 +109,89 @@ resources on the cell. -/
 def PhrCellCtx.hasUl (c : PhrConfig) (x : PhrCellCtx) : Bool :=
   x.ulResources || (x.otherMacUlResources && c.modeOtherCgReal)
 
+/-- Multiple Entry PHR power headroom queries when this MAC entity is configured with
+`twoPHRMode` (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-005" "REQ-38321-5.4.6-006" "REQ-38321-5.4.6-007" "REQ-38321-5.4.6-008"]
+def phrMultiHeadroomTwoPhr (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  if x.multipanel && x.cellMacTwoPhr then [.type1Two]
+  else if x.mtrp && x.cellMacTwoPhr then
+    (if c.mtrpType1Reporting then [.type1Two] else [.type1TwoOrType3])
+  else [.type1OrType3]
+
+/-- Multiple Entry PHR power headroom queries when this MAC entity is not configured with
+`twoPHRMode` and a real PUSCH transmission takes place in the slot (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-009" "REQ-38321-5.4.6-010" "REQ-38321-5.4.6-011"]
+def phrMultiHeadroomOnePhrReal (x : PhrCellCtx) : List PhrQuery :=
+  if x.multipanel then
+    (if x.firstTciApplied then [.type1RealTci1] else [.type1RealTci2])
+  else [.type1RealFirst]
+
+/-- Multiple Entry PHR power headroom queries when this MAC entity is not configured with
+`twoPHRMode` and there is no real PUSCH transmission in the slot (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-012" "REQ-38321-5.4.6-013" "REQ-38321-5.4.6-014"]
+def phrMultiHeadroomOnePhrRef (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  if x.multipanel then [.type1RefTci1]
+  else if c.mtrpType1Reporting then [.type1RefSrsLow] else [.type1RefSrsLowOrType3]
+
 /-- The power headroom values requested for one cell with the Multiple Entry
 PHR, first part: the Type 1 / Type 3 values (5.4.6, REQ 005 to 015). -/
-@[req "REQ-38321-5.4.6-005" "REQ-38321-5.4.6-006" "REQ-38321-5.4.6-007" "REQ-38321-5.4.6-008"
-  "REQ-38321-5.4.6-009" "REQ-38321-5.4.6-010" "REQ-38321-5.4.6-011" "REQ-38321-5.4.6-012"
-  "REQ-38321-5.4.6-013" "REQ-38321-5.4.6-014" "REQ-38321-5.4.6-015"]
+@[req "REQ-38321-5.4.6-015"]
 def phrMultiHeadroom (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
-  if c.twoPhrMode then
-    if x.multipanel && x.cellMacTwoPhr then [.type1Two]
-    else if x.mtrp && x.cellMacTwoPhr then
-      (if c.mtrpType1Reporting then [.type1Two] else [.type1TwoOrType3])
-    else [.type1OrType3]
-  else
-    if (x.mtrp || x.multipanel) && x.cellMacTwoPhr then
-      if x.realPusch then
-        (if x.multipanel then
-          (if x.firstTciApplied then [.type1RealTci1] else [.type1RealTci2])
-         else [.type1RealFirst])
-      else
-        (if x.multipanel then [.type1RefTci1]
-         else if c.mtrpType1Reporting then [.type1RefSrsLow] else [.type1RefSrsLowOrType3])
-    else [.type1OrType3]
+  if c.twoPhrMode then phrMultiHeadroomTwoPhr c x
+  else if (x.mtrp || x.multipanel) && x.cellMacTwoPhr then
+    if x.realPusch then phrMultiHeadroomOnePhrReal x
+    else phrMultiHeadroomOnePhrRef c x
+  else [.type1OrType3]
+
+/-- Multiple Entry PHR `P_CMAX` and MPE fields with `phr-AssumedPUSCH-Reporting` (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-016" "REQ-38321-5.4.6-017" "REQ-38321-5.4.6-018"]
+def phrMultiFieldsAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  if x.hasUl c then
+    (if x.dynTransformPrecoder then [.pcmaxAssumed] else [])
+    ++ [.pcmax]
+    ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
+  else []
+
+/-- Multiple Entry PHR two-panel `P_CMAX,f,c,k` and `MPE_k` fields under `twoPHRMode`
+(clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-019" "REQ-38321-5.4.6-020"]
+def phrMultiFieldsTwoPhrMultipanel (mpeOn : Bool) : List PhrQuery :=
+  [.pcmaxK2] ++ (if mpeOn then [.mpeK2] else [])
+
+/-- Multiple Entry PHR per-TCI `P_CMAX,f,c` and MPE fields for a real PUSCH transmission
+(clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-021" "REQ-38321-5.4.6-022" "REQ-38321-5.4.6-023" "REQ-38321-5.4.6-024"]
+def phrMultiFieldsTci (x : PhrCellCtx) (mpeOn : Bool) : List PhrQuery :=
+  if x.firstTciApplied && x.realPusch then
+    [.pcmaxTci1] ++ (if mpeOn then [.mpeTci1] else [])
+  else if !x.firstTciApplied && x.realPusch then
+    [.pcmaxTci2] ++ (if mpeOn then [.mpeTci2] else [])
+  else []
+
+/-- Multiple Entry PHR standard `P_CMAX,f,c` and FR2 MPE fields (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-025" "REQ-38321-5.4.6-026"]
+def phrMultiFieldsPcmaxMpe (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  [.pcmax] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
+
+/-- Multiple Entry PHR `MPE_i`, `Resource_i` and DPC fields (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-027" "REQ-38321-5.4.6-028" "REQ-38321-5.4.6-029"]
+def phrMultiFieldsExt (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  (if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI] else [])
+  ++ (if c.dpcReportingFr1 && x.dpcTriggered && x.fr1 && x.assocThisMac then [.dpc] else [])
 
 /-- Second part: the `P_CMAX`, MPE, MPE_i, Resource_i and DPC fields requested
 for one cell with the Multiple Entry PHR (REQ 016 to 029). -/
-@[req "REQ-38321-5.4.6-016" "REQ-38321-5.4.6-017" "REQ-38321-5.4.6-018" "REQ-38321-5.4.6-019"
-  "REQ-38321-5.4.6-020" "REQ-38321-5.4.6-021" "REQ-38321-5.4.6-022" "REQ-38321-5.4.6-023"
-  "REQ-38321-5.4.6-024" "REQ-38321-5.4.6-025" "REQ-38321-5.4.6-026" "REQ-38321-5.4.6-027"
-  "REQ-38321-5.4.6-028" "REQ-38321-5.4.6-029"]
 def phrMultiFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   let mpeOn := x.cellMacMpe && x.fr2
-  if c.assumedPusch then
-    (if x.hasUl c then
-      (if x.dynTransformPrecoder then [.pcmaxAssumed] else [])
-      ++ [.pcmax]
-      ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
-     else [])
+  if c.assumedPusch then phrMultiFieldsAssumed c x
   else if c.twoPhrMode && c.anyMultipanel && x.multipanel && x.cellMacTwoPhr then
-    [.pcmaxK2] ++ (if mpeOn then [.mpeK2] else [])
+    phrMultiFieldsTwoPhrMultipanel mpeOn
   else if (!c.twoPhrMode || (c.twoPhrMode && c.anyMtrpRepetition))
       && x.multipanel && x.cellMacTwoPhr then
-    if x.firstTciApplied && x.realPusch then
-      [.pcmaxTci1] ++ (if mpeOn then [.mpeTci1] else [])
-    else if !x.firstTciApplied && x.realPusch then
-      [.pcmaxTci2] ++ (if mpeOn then [.mpeTci2] else [])
-    else []
-  else
-    if x.hasUl c then
-      [.pcmax]
-      ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpe] else [])
-      ++ (if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI] else [])
-      ++ (if c.dpcReportingFr1 && x.dpcTriggered && x.fr1 && x.assocThisMac then [.dpc] else [])
-    else []
+    phrMultiFieldsTci x mpeOn
+  else if x.hasUl c then
+    phrMultiFieldsPcmaxMpe c x ++ phrMultiFieldsExt c x
+  else []
 
 /-- The Type 2 headroom and `P_CMAX` of the SpCell of the other (E-UTRA) MAC
 entity, requested when `phr-Type2OtherCell` is true (REQ 030, 031). -/
@@ -174,34 +205,63 @@ def phrOtherCellQueries (c : PhrConfig) : List PhrQuery :=
 def phrMultiQueries (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
   phrMultiHeadroom c x ++ phrMultiFields c x
 
+/-- Single Entry PHR power headroom values for the PCell (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-037" "REQ-38321-5.4.6-038"]
+def phrSingleHeadroom (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  if c.twoPhrMode && (x.multipanel || x.mtrp) then [.type1Two] else [.type1]
+
+/-- Single Entry PHR `P_CMAX,f,c` for assumed PUSCH when enabled (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-039"]
+def phrSingleAssumed (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  if c.assumedPusch && x.dynTransformPrecoder then [.pcmaxAssumed] else []
+
+/-- Single Entry PHR two-panel `P_CMAX,f,c,k` and `MPE_k` fields (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-040" "REQ-38321-5.4.6-041"]
+def phrSingleTwoPhrFields (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  [.pcmaxK2] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpeK2] else [])
+
+/-- Single Entry PHR standard `P_CMAX,f,c` and FR2 MPE fields (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-042" "REQ-38321-5.4.6-043"]
+def phrSingleStdPcmaxMpe (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  [.pcmax] ++ (if c.mpeReportingFr2 && x.fr2 then [.mpe] else [])
+
+/-- Single Entry PHR `MPE_i`, `Resource_i` and DPC fields (clause 5.4.6). -/
+@[req "REQ-38321-5.4.6-044" "REQ-38321-5.4.6-045" "REQ-38321-5.4.6-046"]
+def phrSingleStdExt (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
+  (if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI] else [])
+  ++ (if c.dpcReportingFr1 && x.fr1 then [.dpc] else [])
+
 /-- The values requested for the PCell with the Single Entry PHR (REQ 037 to 046). -/
-@[req "REQ-38321-5.4.6-037" "REQ-38321-5.4.6-038" "REQ-38321-5.4.6-039" "REQ-38321-5.4.6-040"
-  "REQ-38321-5.4.6-041" "REQ-38321-5.4.6-042" "REQ-38321-5.4.6-043" "REQ-38321-5.4.6-044"
-  "REQ-38321-5.4.6-045" "REQ-38321-5.4.6-046"]
 def phrSingleQueries (c : PhrConfig) (x : PhrCellCtx) : List PhrQuery :=
-  (if c.twoPhrMode && (x.multipanel || x.mtrp) then [.type1Two] else [.type1])
-  ++ (if c.assumedPusch && x.dynTransformPrecoder then [.pcmaxAssumed] else [])
-  ++ (if c.twoPhrMode && x.multipanel then
-        [.pcmaxK2] ++ (if c.mpeReportingFr2 && x.fr2 && x.assocThisMac then [.mpeK2] else [])
-      else
-        [.pcmax]
-        ++ (if c.mpeReportingFr2 && x.fr2 then [.mpe] else [])
-        ++ (if c.mpeReportingFr2R17 && x.fr2 && x.assocThisMac then [.mpeI, .resourceI] else [])
-        ++ (if c.dpcReportingFr1 && x.fr1 then [.dpc] else []))
+  phrSingleHeadroom c x
+  ++ phrSingleAssumed c x
+  ++ (if c.twoPhrMode && x.multipanel then phrSingleTwoPhrFields c x
+      else phrSingleStdPcmaxMpe c x ++ phrSingleStdExt c x)
 
 /-- The fields with a value from the physical layer in the Multiple Entry PHR
 of an FR1 cell never include an MPE field. -/
 theorem phrMultiFields_fr1_no_mpe (c : PhrConfig) (x : PhrCellCtx) (h : x.fr2 = false) :
     PhrQuery.mpe ∉ phrMultiFields c x ∧ PhrQuery.mpeI ∉ phrMultiFields c x := by
-  unfold phrMultiFields
+  unfold phrMultiFields phrMultiFieldsAssumed phrMultiFieldsTwoPhrMultipanel
+    phrMultiFieldsTci phrMultiFieldsPcmaxMpe phrMultiFieldsExt
+  simp only [h, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false]
   split <;> (try split) <;> (try split) <;> (try split) <;> simp_all
 
 /-- With the assumed PUSCH reporting, the `P_CMAX` of the assumed PUSCH is
 requested only if the transform precoder field is enabled. -/
 theorem pcmaxAssumed_needs_dyn (c : PhrConfig) (x : PhrCellCtx)
     (h : PhrQuery.pcmaxAssumed ∈ phrMultiFields c x) : x.dynTransformPrecoder = true := by
-  unfold phrMultiFields at h
+  unfold phrMultiFields phrMultiFieldsAssumed phrMultiFieldsTwoPhrMultipanel
+    phrMultiFieldsTci phrMultiFieldsPcmaxMpe phrMultiFieldsExt at h
   split at h <;> (try split at h) <;> (try split at h) <;> (try split at h) <;> simp_all
+
+/-- The Single Entry PHR of an FR1 cell never includes an MPE field. -/
+theorem phrSingleQueries_fr1_no_mpe (c : PhrConfig) (x : PhrCellCtx) (h : x.fr2 = false) :
+    PhrQuery.mpe ∉ phrSingleQueries c x ∧ PhrQuery.mpeI ∉ phrSingleQueries c x := by
+  unfold phrSingleQueries phrSingleHeadroom phrSingleAssumed phrSingleTwoPhrFields
+    phrSingleStdPcmaxMpe phrSingleStdExt
+  simp only [h, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false]
+  split <;> (try split) <;> (try split) <;> simp_all
 
 /-! ## Tests -/
 
