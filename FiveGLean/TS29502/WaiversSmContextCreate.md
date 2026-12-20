@@ -1,6 +1,6 @@
 # Waivers and abstractions: TS 29.502 clause 5.2.2.2
 
-All 169 normative requirements of clause 5.2.2.2 are linked with `@[req]` in `FiveGLean/TS29502/SmContextCreate.lean`. Only one extracted ID is waived:
+All 170 normative requirements of clause 5.2.2.2 are tightly linked with `@[req]` (at most 4 IDs per attribute, each on a declaration that directly encodes the cited rule) in `FiveGLean/TS29502/SmContextCreate.lean`, except one extracted ID that is waived:
 
 * `REQ-29502-5.2.2.2.1-031`: Cross-reference ("See clause 4.3.2.2.1 of TS 23.502 [3];") matched by the lexical extractor; it introduces no standalone TS 29.502 protocol rule beyond the SPAE notification attribute already formalized under `REQ-29502-5.2.2.2.1-030` and `REQ-29502-5.2.2.2.1-052`.
 
