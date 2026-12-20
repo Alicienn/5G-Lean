@@ -5,6 +5,10 @@ import FiveGLean.TS23502.UeServiceRequest
 import FiveGLean.TS23502.UeServiceRequestTests
 import FiveGLean.TS23502.NwServiceRequest
 import FiveGLean.TS23502.NwServiceRequestTests
+import FiveGLean.TS23502.AfInfluence
+import FiveGLean.TS23502.AfInfluenceTests
+import FiveGLean.TS23502.PduRelease
+import FiveGLean.TS23502.PduReleaseTests
 import FiveGLean.TS23502.PduModification
 import FiveGLean.TS23502.PduModificationTests
 import FiveGLean.TS23502.PduEstablishment
@@ -26,6 +30,11 @@ Umbrella of the models of TS 23.502:
 * network triggered Service Request (clause 4.2.3.3):
   `FiveGLean/TS23502/NwServiceRequest.lean`, waivers in
   `FiveGLean/TS23502/WaiversNwServiceRequest.md`;
+* AF influence, UP deactivation and slice selection (clauses 4.3.6 to 4.3.8):
+  `FiveGLean/TS23502/AfInfluence.lean`.
+* PDU Session Release and SSC mode 2/3 procedures (clauses 4.3.4 and 4.3.5):
+  `FiveGLean/TS23502/PduRelease.lean`, waivers in
+  `FiveGLean/TS23502/WaiversPduRelease.md`.
 * UE or network requested PDU Session Modification (clauses 4.3.3.1, 4.3.3.2, 4.3.3.3):
   `FiveGLean/TS23502/PduModification.lean`, waivers in
   `FiveGLean/TS23502/WaiversPduModification.md`.
