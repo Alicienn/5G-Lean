@@ -11,6 +11,10 @@ import FiveGLean.TS23501.RmCmTests
 import FiveGLean.TS23501.Session
 import FiveGLean.TS23501.SessionMisc
 import FiveGLean.TS23501.SessionTests
+import FiveGLean.TS23501.SessionOverview
+import FiveGLean.TS23501.SessionOverviewTests
+import FiveGLean.TS23501.SmfAmf
+import FiveGLean.TS23501.SmfAmfTests
 import FiveGLean.TS23501.SessionMiscTests
 import FiveGLean.TS23501.QosChar
 import FiveGLean.TS23501.QosCharTests

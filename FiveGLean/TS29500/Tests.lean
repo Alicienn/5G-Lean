@@ -229,4 +229,27 @@ example : statusSupportFor 422 .post = some .notApplicable := by decide
 #guard checkScpSeppResponse { status := 307, headers := [{ name := "Location", value := "https://scp2" }] }
   (problem := some { status := some 307, cause := some "INVALID_CAUSE" }) == [.invalidRedirectCause "INVALID_CAUSE"]
 
+/-! ## Tightened helper checks (clauses 5.2.2, 5.2.7) -/
+
+#guard isReqEncodingHeader .acceptEncoding && isReqEncodingHeader .contentEncoding
+#guard !isReqEncodingHeader .userAgent
+#guard isRespEncodingHeader .contentEncoding && !isRespEncodingHeader .location
+#guard isReqCacheControlHeader .cacheControl && isRespCacheControlHeader .cacheControl
+#guard isRespLocationHeader .location && isRespRetryAfterHeader .retryAfter
+#guard isRespAgeHeader .age && isRespAllowHeader .allow
+#guard extractCacheDirectives "no-cache, max-age=60, must-revalidate" ==
+  [.noCache, .maxAge, .mustRevalidate]
+#guard (checkRequestUserAgent { role := .indirectSelectionAtScp }
+  { method := .get, path := "/" }) == [.missingUserAgent]
+#guard (checkRequestAuth { oauthClientCredentials := true }
+  { method := .get, path := "/" }) == [.missingAuthorization]
+#guard (checkResponseWwwAuth { status := 401 }) == [.missingWwwAuthenticate]
+#guard decideServerMethodOrResource { methodSupportedByApi := false } == some (.reject 501 none)
+#guard decideServerPayloadError { contentTooLarge := true } == some (.reject 413 none)
+#guard decideServerSchemaOrDuplicate { postEquivalentResourceExists := true } ==
+  some (.reject 303 none (needsLocation := true))
+#guard canSendNewOptionalIe true false && !canSendNewOptionalIe false false
+#guard (checkServerStatusHeaders .get { status := 405 }) == [.missingAllowOn405]
+#guard (checkServerProblemDetails { status := 400 }) == [.missingProblemDetailsContentType 400]
+
 end FiveGLean.TS29500.Tests

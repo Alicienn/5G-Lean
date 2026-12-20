@@ -70,6 +70,11 @@ import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
+import FiveGLean.TS38214.CsiCommon
+import FiveGLean.TS38214.CsiBeam
+import FiveGLean.TS38214.CsiTypeI
+import FiveGLean.TS38214.CsiTypeII
+import FiveGLean.TS38214.TdraSelect
 import FiveGLean.TS38214.Tests
 import FiveGLean.TS38214.CsiTables
 import FiveGLean.TS38214.Csi
@@ -78,6 +83,13 @@ import FiveGLean.TS38214.CsiPriority
 import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
+import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.VrbPrb
+import FiveGLean.TS38214.CsiRsConfig
+import FiveGLean.TS38214.Srs
+import FiveGLean.TS38214.SpsCg
+import FiveGLean.TS38214.FreqHop
+import FiveGLean.TS38214.MappingTests
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
@@ -220,6 +232,7 @@ import FiveGLean.TS38410
 import FiveGLean.TS38411
 import FiveGLean.TS38412
 import FiveGLean.TS29510
+import FiveGLean.TS29518
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
