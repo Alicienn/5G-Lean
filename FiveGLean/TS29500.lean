@@ -5,6 +5,8 @@ import FiveGLean.TS29500.Http
 import FiveGLean.TS29500.StatusCodes
 import FiveGLean.TS29500.RespHeaders
 import FiveGLean.TS29500.Tests
+import FiveGLean.TS29500.ReqHeaders
+import FiveGLean.TS29500.ReqHeadersTests
 import FiveGLean.TS29500.RespHeadersTests
 
 /-!
