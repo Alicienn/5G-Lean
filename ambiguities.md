@@ -5470,7 +5470,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the equations are taken from the published TS 38.214 as known to the author (they have been stable since Rel-15) and cross-checked by an independent exact-rational implementation (`FiveGLean/TS38214/Tests.lean`). The extended CP form of SLIV uses `N = 12` with threshold `⌊N/2⌋`.
 - **Alternatives**: none known; a V3 review that reads the equation images would settle it.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38213.tenLog10`, `FiveGLean.TS38213.candidateCce`, `FiveGLean.TS38213.puschPower`, `FiveGLean.TS38214.slEncode`, `FiveGLean.TS38214.nRe`, `FiveGLean.TS38214.tbs`, `FiveGLean.TS38214.numRbg`
+- **Affected Lean declarations**: `FiveGLean.TS38213.tenLog10`, `FiveGLean.TS38213.candidateCce`, `FiveGLean.TS38213.puschPower`, `FiveGLean.TS38214.slEncode`, `FiveGLean.TS38214.nRe`, `FiveGLean.TS38214.tbs`, `FiveGLean.TS38214.numRbg`, `FiveGLean.TS38214.csiPri`, `FiveGLean.TS38214.nCqiRef`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.periodicReportSlot`, `FiveGLean.TS38214.subbandPartition`, `FiveGLean.TS38214.cpuUpdated`, `FiveGLean.TS38214.timeDensity`, `FiveGLean.TS38214.ptrsTpPattern`, `FiveGLean.TS38214.ptrsPowerFactor`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
@@ -5487,6 +5487,16 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
+### AMB-3810: TS 38.214 clauses 5.2, 5.1.6, 6.1.2 and 6.2: lost parameters and derived readings
+
+- **TS / clause**: TS 38.214, clauses 5.1.3.1, 5.1.6.2, 5.2.1.4, 5.2.2.5, 5.2.5, 5.2.6, 6.2.2, 6.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling) and ambiguity
+- **Issue**: (a) The `ca-SlotOffset` terms of the CSI timing equations and the mapping from the numerology to the aperiodic triggering offset sets (clause 5.2.1.5.1) are not in the converted text. (b) The `k` value of L1-RSRP type reports and the exact `Pri_iCSI` bounds depend on lost equations. (c) Clause 6.2.3.2 says PT-RS with transform precoding is absent for the TC-RNTI; the surrounding sentence is cut. (d) The number of REs per CDM group (6 for type 1, 4 for type 2 per PRB and symbol) is defined in TS 38.211, not in TS 38.214. (e) For DCI format 1_0 the number of DM-RS CDM groups without data is not stated; it follows from the fallback DM-RS assumption (single port 1000).
+- **Interpretation chosen**: (a) `ca-SlotOffset` is taken as zero; the offset sets are a parameter (`OffsetSet`). (b) `k = 0` for beam quantities, `1` otherwise; `N_cells` and `M_s` are parameters (`PriParams`). (c) TC-RNTI implies PT-RS absent (`ptrsTp`, `ptrsUl`). (d) 6 and 4 as in TS 38.211 (`DmrsType.resPerGroup`). (e) 2 groups, or 1 for a 2-symbol type B allocation (`dlFallbackCdmGroupsWithoutData`).
+- **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
 ### AMB-3803: Table 5-1 column header is garbled
 
 - **TS / clause**: TS 38.213, clause 5, Table 5-1
@@ -5710,3 +5720,5 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.backoffIE`, `FiveGLean.TS24501.SM.NetRel.Smf.rxComplete`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
+
+Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.

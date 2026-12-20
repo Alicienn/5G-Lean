@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check requirement links (at most 4 ids per @[req])
+        run: python3 -I tools/check_req_links.py
       - uses: leanprover/lean-action@v1
       - name: Audit (no sorry, standard axioms only, export @[req] links)
         run: lake exe audit build/links.json
