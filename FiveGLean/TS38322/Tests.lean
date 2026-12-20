@@ -290,4 +290,19 @@ def dsrOf : Nat → Option Nat := fun id => if id == 1 then some 2 else some 1
   { queue := [(1, [b 1, b 2]), (2, [b 3])], off := 1 } (· == 2) == 2
 #guard UmTxState.delayCriticalVolume .six
   { queue := [(1, [b 1, b 2]), (2, [b 3])], off := 1 } (· == 1) == 2
+
+/-! ## Tightened requirement checks -/
+
+#guard AmTxVars.init.inTxWindow .twelve 2047 == true
+#guard AmTxVars.init.inTxWindow .twelve 2048 == false
+#guard AmRxVars.init.inRxWindow .twelve 2047 == true
+#guard AmRxVars.init.inRxWindow .twelve 2048 == false
+#guard UmRxVars.init.inReassemblyWindow .six 63 == true
+#guard UmRxVars.init.inReassemblyWindow .six 31 == false
+#guard (tmTx.step { queue := [[b 1, b 2, b 3]] } (.txOpp 2)) == ({ queue := [[b 1, b 2, b 3]] }, [])
+#guard (segLoop 1 1 3 sdu30 0 [10, 10, 10, 10]).length == 4
+#guard AmRxState.buildStatus .twelve {} 2 == none
+#guard AmRxState.buildStatus .twelve {} 3 == some ⟨0, []⟩
+#guard AmRxState.discardTimer amCfg true {} == ({}, [])
+
 end FiveGLean.TS38322.Tests

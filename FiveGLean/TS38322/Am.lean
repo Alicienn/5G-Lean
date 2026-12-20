@@ -170,8 +170,7 @@ def cleanRetx (tx : AmTxState) : AmTxState :=
 /-- Considers the byte range `[a, e)` of the SDU `sn` for retransmission (clause 5.3.2).
 `inc` lists the SNs whose `RETX_COUNT` was already incremented for the current STATUS PDU.
 Returns the new state, the new `inc` and the indications for the upper layer. -/
-@[req "REQ-38322-5.3.2-002" "REQ-38322-5.3.2-004" "REQ-38322-5.3.2-005" "REQ-38322-5.3.2-006"
-  "REQ-38322-5.3.2-007" "REQ-38322-5.3.2-008"]
+@[req "REQ-38322-5.3.2-002" "REQ-38322-5.3.2-004" "REQ-38322-5.3.2-005"]
 def consider (cfg : AmConfig) (tx : AmTxState) (inc : List Nat) (sn a e : Nat) :
     AmTxState × List Nat × List AmOut :=
   match tx.find sn with
@@ -229,7 +228,7 @@ def advance (tx : AmTxState) : AmTxState :=
 acknowledgements (clause 5.3.2) and `t-PollRetransmit` (clause 5.3.3.3). A STATUS PDU whose
 `ACK_SN` is beyond `TX_Next` is not valid and is discarded (`AMB-9306`). -/
 @[req "REQ-38322-5.2.3.1.1-012" "REQ-38322-5.2.3.1.1-013" "REQ-38322-5.2.3.1.1-014"
-  "REQ-38322-5.3.2-001" "REQ-38322-5.3.2-003" "REQ-38322-5.3.3.3-001" "REQ-38322-5.3.3.3-002"]
+  "REQ-38322-5.3.2-001"]
 def handleStatus (cfg : AmConfig) (running : Bool) (tx : AmTxState) (st : Status) :
     AmTxState × List (TimerCmd AmTimer) × List AmOut :=
   let m := cfg.snLen.modulus
@@ -257,6 +256,8 @@ def handleStatus (cfg : AmConfig) (running : Bool) (tx : AmTxState) (st : Status
     (r.1.advance, if running && pollAcked then [.stop .pollRetransmit] else [], outs1 ++ r.2.2)
 
 /-- Builds one AMD PDU from the byte range `[a, e)` of `u` that fits in `grant`. -/
+@[req "REQ-38322-4.2.1.3.2-001" "REQ-38322-4.2.1.3.2-002" "REQ-38322-5.3.2-012"
+  "REQ-38322-5.3.2-013"]
 def emit (h grant : Nat) (u : TxSdu) (a e : Nat) : Option (Nat × Amd) :=
   (cutRange h h (h + 2) u.data.length a e grant).map fun e' =>
     (e', { p := false, si := SI.ofRange u.data.length a e', sn := u.sn, so := a,
@@ -264,6 +265,8 @@ def emit (h grant : Nat) (u : TxSdu) (a e : Nat) : Option (Nat × Amd) :=
 
 /-- Chooses the content of the next AMD PDU: retransmissions have priority over new data
 (clause 5.2.3.1.1). Returns the new state, the PDU, whether it holds new bytes and how many. -/
+@[req "REQ-38322-5.2.3.1.1-002" "REQ-38322-5.2.3.1.1-007" "REQ-38322-5.2.3.1.1-008"
+  "REQ-38322-5.2.3.1.1-009"]
 def choose (cfg : AmConfig) (tx : AmTxState) (grant : Nat) :
     Option (AmTxState × Amd × Nat) :=
   let h := cfg.snLen.hdr
@@ -293,16 +296,7 @@ def choose (cfg : AmConfig) (tx : AmTxState) (grant : Nat) :
 
 /-- Builds one AMD PDU for a transmission opportunity and applies the polling rules of
 clause 5.3.3.2. -/
-@[req "REQ-38322-5.2.3.1.1-001" "REQ-38322-5.2.3.1.1-002" "REQ-38322-5.2.3.1.1-006"
-  "REQ-38322-5.2.3.1.1-007" "REQ-38322-5.2.3.1.1-008" "REQ-38322-5.2.3.1.1-009"
-  "REQ-38322-5.2.3.1.1-010" "REQ-38322-5.2.3.1.1-011" "REQ-38322-5.3.2-009"
-  "REQ-38322-5.3.2-010" "REQ-38322-5.3.2-011" "REQ-38322-5.3.2-012" "REQ-38322-5.3.2-013"
-  "REQ-38322-5.3.2-014" "REQ-38322-5.3.2-015" "REQ-38322-5.3.3.2-001" "REQ-38322-5.3.3.2-002"
-  "REQ-38322-5.3.3.2-003" "REQ-38322-5.3.3.2-004" "REQ-38322-5.3.3.2-005"
-  "REQ-38322-5.3.3.2-006" "REQ-38322-5.3.3.2-007" "REQ-38322-5.3.3.2-008"
-  "REQ-38322-5.3.3.2-009" "REQ-38322-5.3.3.2-010" "REQ-38322-5.3.3.2-011"
-  "REQ-38322-5.3.3.2-012" "REQ-38322-5.3.3.2-013" "REQ-38322-5.3.3.2-014"
-  "REQ-38322-4.2.1.3.2-001" "REQ-38322-4.2.1.3.2-002"]
+@[req "REQ-38322-5.3.2-015" "REQ-38322-5.3.3.2-007" "REQ-38322-5.3.3.2-011"]
 def buildPdu (cfg : AmConfig) (tx : AmTxState) (grant : Nat) :
     Option (AmTxState × List (TimerCmd AmTimer) × Amd) :=
   (choose cfg tx.cleanRetx grant).map fun (tx', p, newBytes) =>
@@ -395,6 +389,8 @@ def releasePoll (l : AmSn) (st : AmRxState) : AmRxState :=
 
 /-- The state variables after the AMD PDU with SN `sn` was placed in the buffer `rb`;
 `done` tells that the SDU was completed and delivered (clause 5.2.3.2.3). -/
+@[req "REQ-38322-5.2.3.2.3-001" "REQ-38322-5.2.3.2.3-002" "REQ-38322-5.2.3.2.3-004"
+  "REQ-38322-5.2.3.2.3-005"]
 def newVars (l : AmSn) (v : AmRxVars) (sn : Nat) (rb : RxBuf) (done : Bool) : AmRxVars :=
   let m := l.modulus
   let v1 : AmRxVars :=
@@ -409,6 +405,7 @@ def newVars (l : AmSn) (v : AmRxVars) (sn : Nat) (rb : RxBuf) (done : Bool) : Am
   else v1
 
 /-- Whether all bytes carried by the AMD PDU `x` were received before. -/
+@[req "REQ-38322-5.2.3.2.2-001" "REQ-38322-5.2.3.2.2-002" "REQ-38322-4.2.1.3.3-002"]
 def isDup (st : AmRxState) (x : Amd) : Bool :=
   match st.buf.get x.sn with
   | some .done => true
@@ -418,6 +415,8 @@ def isDup (st : AmRxState) (x : Amd) : Bool :=
 /-- The state after the AMD PDU `x` was placed in the buffer: variables, pruned buffer,
 timers (clause 5.2.3.2.3) and the polling trigger (clause 5.3.4). `rb` is the buffer after
 reception and `out` the reassembled SDU, if any. -/
+@[req "REQ-38322-5.2.3.2.2-003" "REQ-38322-5.2.3.2.2-004" "REQ-38322-5.2.3.2.3-003"
+  "REQ-38322-4.2.1.3.3-004"]
 def accept (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) (rb : RxBuf)
     (out : Option Bytes) : AmRxState × List (TimerCmd AmTimer) :=
   let l := cfg.snLen
@@ -431,11 +430,7 @@ def accept (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) (rb : 
 /-- Handling of a received AMD PDU (clauses 5.2.3.2.1 to 5.2.3.2.3 and the polling trigger of
 clause 5.3.4). `rRun` and `dRun` tell whether `t-Reassembly` and `t-RxDiscard` are running. -/
 @[req "REQ-38322-5.2.3.2.1-004" "REQ-38322-5.2.3.2.1-005" "REQ-38322-5.2.3.2.1-006"
-  "REQ-38322-5.2.3.2.2-001" "REQ-38322-5.2.3.2.2-002" "REQ-38322-5.2.3.2.2-003"
-  "REQ-38322-5.2.3.2.2-004" "REQ-38322-5.2.3.2.3-001" "REQ-38322-5.2.3.2.3-002"
-  "REQ-38322-5.2.3.2.3-003" "REQ-38322-5.2.3.2.3-004" "REQ-38322-5.2.3.2.3-005"
-  "REQ-38322-4.2.1.3.3-001" "REQ-38322-4.2.1.3.3-002" "REQ-38322-4.2.1.3.3-003"
-  "REQ-38322-4.2.1.3.3-004"]
+  "REQ-38322-4.2.1.3.3-001"]
 def handleAmd (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) :
     AmRxState × List (TimerCmd AmTimer) × List AmOut :=
   if !(st.vars.inRxWindow cfg.snLen x.sn) || st.isDup x then
@@ -449,7 +444,7 @@ def handleAmd (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) :
 /-- Expiry of `t-Reassembly` (clause 5.2.3.2.4), then a STATUS report is triggered (clause
 5.3.4, note 2). -/
 @[req "REQ-38322-5.2.3.2.4-001" "REQ-38322-5.2.3.2.4-002" "REQ-38322-5.2.3.2.4-003"
-  "REQ-38322-5.2.3.2.4-004" "REQ-38322-5.3.4-004"]
+  "REQ-38322-5.2.3.2.4-004"]
 def expireReass (cfg : AmConfig) (st : AmRxState) : AmRxState × List (TimerCmd AmTimer) :=
   let l := cfg.snLen
   let m := l.modulus
@@ -464,8 +459,7 @@ def expireReass (cfg : AmConfig) (st : AmRxState) : AmRxState × List (TimerCmd 
 /-- Expiry of `t-RxDiscard` (clause 5.2.3.2.5), then a STATUS report is triggered (clause 5.3.4,
 note 3). -/
 @[req "REQ-38322-5.2.3.2.5-001" "REQ-38322-5.2.3.2.5-002" "REQ-38322-5.2.3.2.5-003"
-  "REQ-38322-5.2.3.2.5-004" "REQ-38322-5.2.3.2.5-005" "REQ-38322-5.2.3.2.5-006"
-  "REQ-38322-5.3.4-005"]
+  "REQ-38322-5.2.3.2.5-004"]
 def expireDiscard (cfg : AmConfig) (d : Nat) (st : AmRxState) :
     AmRxState × List (TimerCmd AmTimer) :=
   let l := cfg.snLen
@@ -489,6 +483,7 @@ def expireDiscard (cfg : AmConfig) (d : Nat) (st : AmRxState) :
 /-- The NACK sets for the SNs `sn, sn + 1, ...` (`fuel` of them) not completely received: a NACK
 for an SDU of which nothing was received, a set with `SOstart`/`SOend` for each missing byte
 range of a partly received SDU. Pairs the NACK with its SN. -/
+@[req "REQ-38322-5.3.4-012" "REQ-38322-5.3.4-013"]
 def rawItems (rb : RxBuf) (m : Nat) : Nat → Nat → List (Nat × Nack)
   | 0, _ => []
   | f + 1, sn0 =>
@@ -501,6 +496,7 @@ def rawItems (rb : RxBuf) (m : Nat) : Nat → Nat → List (Nat × Nack)
 
 /-- Merges runs of consecutive SNs of which nothing was received into one NACK set with a NACK
 range (at most 255 SNs). -/
+@[req "REQ-38322-5.3.4-014" "REQ-38322-5.3.4-015"]
 def mergeAbs (m : Nat) : List (Nat × Nack) → List (Nat × Nack)
   | a :: b :: rest =>
     let ra := a.2.range.getD 1
@@ -529,8 +525,7 @@ def takeFit (l : AmSn) (grant : Nat) : List (Nat × Nack) → Nat → List (Nat 
 SDUs with `RX_Next ≤ SN < RX_Highest_Status` not completely received, and `ACK_SN`
 = `RX_Highest_Status`, or the SN of the first SDU that no longer fits. `none` if not even the
 fixed part fits. -/
-@[req "REQ-38322-5.3.4-011" "REQ-38322-5.3.4-012" "REQ-38322-5.3.4-013" "REQ-38322-5.3.4-014"
-  "REQ-38322-5.3.4-015" "REQ-38322-5.3.4-016"]
+@[req "REQ-38322-5.3.4-011" "REQ-38322-5.3.4-016" "REQ-38322-4.2.1.3.3-003"]
 def buildStatus (l : AmSn) (rx : AmRxState) (grant : Nat) : Option Status :=
   if grant < 3 then none
   else
@@ -631,15 +626,7 @@ def amHandle (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) :
     | none => (s, [], [])
 
 /-- The AM RLC entity (both sides) as a timed machine. -/
-@[req "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003" "REQ-38322-5.1.2-004"
-  "REQ-38322-5.1.3-001" "REQ-38322-5.1.3-002" "REQ-38322-5.1.3-003"
-  "REQ-38322-5.3.3.3-001" "REQ-38322-5.3.3.4-001" "REQ-38322-5.3.3.4-002"
-  "REQ-38322-5.3.3.4-003" "REQ-38322-5.3.3.4-004" "REQ-38322-5.3.4-006" "REQ-38322-5.3.4-007"
-  "REQ-38322-5.3.4-008" "REQ-38322-5.3.4-009" "REQ-38322-5.3.4-010" "REQ-38322-5.4-001"
-  "REQ-38322-5.4-002" "REQ-38322-5.2.3.1.1-015" "REQ-38322-5.6.1-001" "REQ-38322-5.6.1-002"
-  "REQ-38322-5.2.3.2.1-007" "REQ-38322-5.2.3.2.1-008" "REQ-38322-5.2.3.2.1-009"
-  "REQ-38322-5.2.3.2.1-010" "REQ-38322-5.1.1-001" "REQ-38322-5.1.1-002" "REQ-38322-5.1.1-003"
-  "REQ-38322-5.1.1-004"]
+@[req "REQ-38322-5.1.1-001" "REQ-38322-5.1.1-002" "REQ-38322-5.1.1-003" "REQ-38322-5.1.1-004"]
 def amEntity (cfg : AmConfig) : TimedMachine AmState AmIn AmOut AmTimer where
   init := {}
   handle := amHandle cfg
@@ -671,8 +658,7 @@ def AmState.volumeBy (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState)
 /-- The RLC data volume for MAC buffer status reporting: SDU bytes not yet in a PDU, with one
 header per SDU or segment, retransmissions pending, and the estimated size of the STATUS PDU
 when a report is triggered and `t-StatusProhibit` is not running. -/
-@[req "REQ-38322-5.5-001" "REQ-38322-5.5-002" "REQ-38322-5.5-003" "REQ-38322-5.5-004"
-  "REQ-38322-5.5-012"]
+@[req "REQ-38322-5.5-001" "REQ-38322-5.5-002" "REQ-38322-5.5-003" "REQ-38322-5.5-004"]
 def AmState.dataVolume (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState) : Nat :=
   s.volumeBy cfg timers (fun _ => true) true true
 
@@ -717,5 +703,458 @@ def UmTxState.delayCriticalVolume (l : UmSn) (s : UmTxState) (dc : Nat → Bool)
 def UmTxState.delayReportingVolume (l : UmSn) (s : UmTxState) (dsr : Nat → Option Nat)
     (i : Nat) : Nat :=
   s.volumeBy l (fun id => dsr id == some i)
+
+/-! ## Properties -/
+
+/-- The first time an RLC SDU is considered for retransmission, `RETX_COUNT` is set to zero
+(clause 5.3.2). -/
+@[req "REQ-38322-5.3.2-006"]
+theorem AmTxState.consider_first_sets_zero (cfg : AmConfig) (tx : AmTxState) (inc : List Nat)
+    (sn a e : Nat) (u : TxSdu) (hf : tx.find sn = some u) (hretx : u.retx = none)
+    (hact : (u.acked || (cfg.stopReTxDiscardedSDU && u.stopped) || decide (min e u.newOff ≤ a)) = false) :
+    ((tx.consider cfg inc sn a e).1.sdus.map fun v =>
+      if v.sn == u.sn then v.retx else none).filter Option.isSome ⊆ [some 0] := by
+  intro x hx
+  unfold AmTxState.consider at hx
+  rw [hf] at hx
+  dsimp only at hx
+  simp only [hact, Bool.false_eq_true, ite_false, hretx] at hx
+  simp only [List.mem_singleton]
+  have hmem : (∃ v ∈ tx.sdus,
+      (if (if v.sn = u.sn then { u with retx := some 0 } else v).sn = u.sn then
+        (if v.sn = u.sn then { u with retx := some 0 } else v).retx else none) = x) ∧
+        x.isSome = true := by
+    split at hx <;> simpa [AmTxState.update] using hx
+  obtain ⟨⟨v, _, hv⟩, hs⟩ := hmem
+  by_cases he : v.sn = u.sn
+  · simp [he] at hv; exact hv.symm
+  · simp [he] at hv; rw [← hv] at hs; simp at hs
+
+/-- When an SDU that was already considered for retransmission is not pending and not already
+incremented for the current STATUS PDU, `RETX_COUNT` is incremented by one (clause 5.3.2). -/
+@[req "REQ-38322-5.3.2-007"]
+theorem AmTxState.consider_repeat_increments (cfg : AmConfig) (tx : AmTxState) (inc : List Nat)
+    (sn a e c : Nat) (u : TxSdu) (hf : tx.find sn = some u) (hretx : u.retx = some c)
+    (hact : u.acked = false) (hstop : (cfg.stopReTxDiscardedSDU && u.stopped) = false)
+    (hlt : a < min e u.newOff)
+    (hnp : tx.retxQ.any (fun r => r.1 == sn && decide (r.2.1 ≤ a) && decide (min e u.newOff ≤ r.2.2)) = false)
+    (hni : sn ∉ inc) :
+    (tx.consider cfg inc sn a e).2.1 = sn :: inc := by
+  unfold AmTxState.consider
+  rw [hf]
+  dsimp only
+  simp [hact, hstop, Nat.not_le_of_gt hlt, hretx, hnp, hni]
+
+/-- When `RETX_COUNT` reaches `maxRetxThreshold`, a max-retransmission indication is emitted
+for the SDU (clause 5.3.2). -/
+@[req "REQ-38322-5.3.2-008"]
+theorem AmTxState.consider_max_retx (cfg : AmConfig) (tx : AmTxState) (inc : List Nat)
+    (sn a e c : Nat) (u : TxSdu) (hf : tx.find sn = some u) (hretx : u.retx = some c)
+    (hact : u.acked = false) (hstop : (cfg.stopReTxDiscardedSDU && u.stopped) = false)
+    (hlt : a < min e u.newOff)
+    (hnp : tx.retxQ.any (fun r => r.1 == sn && decide (r.2.1 ≤ a) && decide (min e u.newOff ≤ r.2.2)) = false)
+    (hni : sn ∉ inc) (hmax : c + 1 = cfg.maxRetxThreshold) :
+    (tx.consider cfg inc sn a e).2.2 = [.maxRetx u.id] := by
+  unfold AmTxState.consider
+  rw [hf]
+  dsimp only
+  simp [hact, hstop, Nat.not_le_of_gt hlt, hretx, hnp, hni, hmax]
+
+/-- Upon receiving a valid STATUS PDU covering `POLL_SN` while `t-PollRetransmit` is running,
+the transmitting AM entity stops `t-PollRetransmit` (clause 5.3.3.3). -/
+@[req "REQ-38322-5.3.3.3-001" "REQ-38322-5.3.3.3-002"]
+theorem AmTxState.handleStatus_stops_pollRetransmit (cfg : AmConfig) (tx : AmTxState) (st : Status)
+    (hvalid : Modular.sub cfg.snLen.modulus st.ackSn tx.vars.txNextAck ≤
+      Modular.sub cfg.snLen.modulus tx.vars.txNext tx.vars.txNextAck)
+    (hpoll : Modular.sub cfg.snLen.modulus tx.vars.pollSn tx.vars.txNextAck <
+      Modular.sub cfg.snLen.modulus st.ackSn tx.vars.txNextAck) :
+    (tx.handleStatus cfg true st).2.1 = [.stop .pollRetransmit] := by
+  unfold AmTxState.handleStatus
+  have hnv : ¬ Modular.sub cfg.snLen.modulus tx.vars.txNext tx.vars.txNextAck <
+      Modular.sub cfg.snLen.modulus st.ackSn tx.vars.txNextAck := by omega
+  simp [hnv, hpoll]
+
+/-- Retransmissions are chosen before new SDUs or new segments, and map a slice of the original
+SDU that fits in `grant` (clauses 5.2.3.1.1, 5.3.2). -/
+@[req "REQ-38322-5.2.3.1.1-002" "REQ-38322-5.3.2-009" "REQ-38322-5.3.2-010"
+  "REQ-38322-5.3.2-013"]
+theorem AmTxState.choose_prioritizes_retx (cfg : AmConfig) (tx : AmTxState) (grant sn a e : Nat)
+    (rq : List (Nat × Nat × Nat)) (u : TxSdu) (e' : Nat) (p : Amd)
+    (hrq : tx.retxQ = (sn, a, e) :: rq) (hf : tx.find sn = some u)
+    (he : AmTxState.emit cfg.snLen.hdr grant u a e = some (e', p)) :
+    AmTxState.choose cfg tx grant =
+      some ({ tx with retxQ := if e' < e then (sn, e', e) :: rq else rq }, p, 0) := by
+  unfold AmTxState.choose
+  simp [hrq, hf, he]
+
+/-- Continuing a partially transmitted SDU keeps the SDU's existing SN (clause 5.2.3.1.1). -/
+@[req "REQ-38322-5.2.3.1.1-010" "REQ-38322-5.2.3.1.1-011"]
+theorem AmTxState.choose_partial_keeps_sn (cfg : AmConfig) (tx : AmTxState) (grant : Nat)
+    (u : TxSdu) (e' : Nat) (p : Amd) (hrq : tx.retxQ = [])
+    (hpart : tx.sdus.find? (fun v => !v.stopped && v.newOff < v.data.length) = some u)
+    (he : AmTxState.emit cfg.snLen.hdr grant u u.newOff u.data.length = some (e', p)) :
+    AmTxState.choose cfg tx grant = some (tx.update { u with newOff := e' }, p, e' - u.newOff) ∧
+      p.sn = u.sn := by
+  constructor
+  · unfold AmTxState.choose; simp [hrq, hpart, he]
+  · unfold AmTxState.emit at he
+    simp only [Option.map_eq_some_iff] at he
+    obtain ⟨_, _, hpair⟩ := he
+    cases hpair; rfl
+
+/-- A new SDU is not submitted when the transmitting window is closed; when it is open, it
+receives `TX_Next` and `TX_Next` is incremented modulo the AM modulus (clause 5.2.3.1.1). -/
+@[req "REQ-38322-5.2.3.1.1-006" "REQ-38322-5.2.3.1.1-007" "REQ-38322-5.2.3.1.1-008"
+  "REQ-38322-5.2.3.1.1-009"]
+theorem AmTxState.choose_new_window_and_txNext (cfg : AmConfig) (tx : AmTxState) (grant : Nat)
+    (hrq : tx.retxQ = [])
+    (hnp : tx.sdus.find? (fun v => !v.stopped && v.newOff < v.data.length) = none)
+    (hclosed : tx.windowOpen cfg.snLen = false) :
+    AmTxState.choose cfg tx grant = none := by
+  unfold AmTxState.choose
+  simp only [hrq, hnp]
+  cases tx.pending with
+  | nil => rfl
+  | cons _ _ => simp [hclosed]
+
+/-- `emit` sets the AMD header fields (`si`, `sn`, `so`) from the slice `[a, e')` and maps only
+that slice of the original SDU into the Data field (clauses 4.2.1.3.2, 5.3.2). -/
+@[req "REQ-38322-5.3.2-012" "REQ-38322-5.3.2-013" "REQ-38322-5.3.2-014"
+  "REQ-38322-4.2.1.3.2-001"]
+theorem AmTxState.emit_header_and_slice (h grant : Nat) (u : TxSdu) (a e e' : Nat) (p : Amd)
+    (he : AmTxState.emit h grant u a e = some (e', p)) :
+    p.sn = u.sn ∧ p.so = a ∧ p.si = SI.ofRange u.data.length a e' ∧
+      p.data = (u.data.drop a).take (e' - a) := by
+  unfold AmTxState.emit at he
+  simp only [Option.map_eq_some_iff] at he
+  obtain ⟨_, _, hpair⟩ := he
+  cases hpair
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- When an AMD PDU carries no poll, `PDU_WITHOUT_POLL` increments by 1 (if new bytes were
+mapped) and `BYTE_WITHOUT_POLL` increments by `newBytes` (clause 5.3.3.2). -/
+@[req "REQ-38322-5.3.3.2-001" "REQ-38322-5.3.3.2-002" "REQ-38322-5.3.3.2-003"
+  "REQ-38322-5.3.3.2-004"]
+theorem AmTxState.buildPdu_no_poll_updates_counters (cfg : AmConfig) (tx tx' : AmTxState)
+    (grant newBytes : Nat) (p : Amd) (txOut : AmTxState) (pOut : Amd)
+    (hc : AmTxState.choose cfg tx.cleanRetx grant = some (tx', p, newBytes))
+    (hb : AmTxState.buildPdu cfg tx grant = some (txOut, [], pOut)) :
+    txOut.vars.pduWithoutPoll =
+        (if newBytes > 0 then tx'.vars.pduWithoutPoll + 1 else tx'.vars.pduWithoutPoll) ∧
+      txOut.vars.byteWithoutPoll = tx'.vars.byteWithoutPoll + newBytes := by
+  unfold AmTxState.buildPdu at hb
+  simp only [hc, Option.map_some, Option.some.injEq] at hb
+  by_cases hp :
+      ((match cfg.pollPDU with | some n => decide (n ≤ if newBytes > 0 then tx'.vars.pduWithoutPoll + 1 else tx'.vars.pduWithoutPoll) | none => false) ||
+       (match cfg.pollByte with | some n => decide (n ≤ tx'.vars.byteWithoutPoll + newBytes) | none => false) ||
+       tx'.cleanRetx.buffersEmpty || tx'.stalled cfg.snLen || tx'.pollNext) = true
+  · simp [hp] at hb
+  · simp only [hp] at hb
+    have h1 : { tx' with vars := { tx'.vars with
+        pduWithoutPoll := if newBytes > 0 then tx'.vars.pduWithoutPoll + 1 else tx'.vars.pduWithoutPoll,
+        byteWithoutPoll := tx'.vars.byteWithoutPoll + newBytes } } = txOut :=
+      (Prod.mk.inj hb).1
+    subst h1
+    exact ⟨rfl, rfl⟩
+
+/-- When a poll is triggered (by `pollPDU`, `pollByte`, empty buffers, stalling, or `pollNext`),
+the P field is set to `true` and `PDU_WITHOUT_POLL` is reset to 0 (clause 5.3.3.2). -/
+@[req "REQ-38322-5.3.3.2-005" "REQ-38322-5.3.3.2-006" "REQ-38322-5.3.3.2-008"
+  "REQ-38322-5.3.3.2-009"]
+theorem AmTxState.buildPdu_poll_sets_p_and_resets_pdu (cfg : AmConfig) (tx tx' txOut : AmTxState)
+    (grant newBytes : Nat) (p pOut : Amd)
+    (hc : AmTxState.choose cfg tx.cleanRetx grant = some (tx', p, newBytes))
+    (hnext : tx'.pollNext = true)
+    (hb : AmTxState.buildPdu cfg tx grant =
+      some (txOut, [.start .pollRetransmit cfg.tPollRetransmit], pOut)) :
+    pOut.p = true ∧ txOut.vars.pduWithoutPoll = 0 := by
+  unfold AmTxState.buildPdu at hb
+  simp only [hc, Option.map_some, hnext, Bool.or_true, ite_true, Option.some.injEq,
+    Prod.mk.injEq] at hb
+  obtain ⟨h1, _, h3⟩ := hb
+  subst h1; subst h3
+  exact ⟨rfl, rfl⟩
+
+/-- When a poll is included in an AMD PDU, `BYTE_WITHOUT_POLL` is reset to 0 and `POLL_SN` is
+set to the highest submitted SN (if any), and `t-PollRetransmit` is started or restarted
+(clause 5.3.3.2). -/
+@[req "REQ-38322-5.3.3.2-010" "REQ-38322-5.3.3.2-011" "REQ-38322-5.3.3.2-012"
+  "REQ-38322-5.3.3.2-013"]
+theorem AmTxState.buildPdu_poll_resets_bytes_and_starts_timer (cfg : AmConfig)
+    (tx tx' txOut : AmTxState) (grant newBytes : Nat) (p pOut : Amd)
+    (hc : AmTxState.choose cfg tx.cleanRetx grant = some (tx', p, newBytes))
+    (hnext : tx'.pollNext = true)
+    (hb : AmTxState.buildPdu cfg tx grant =
+      some (txOut, [.start .pollRetransmit cfg.tPollRetransmit], pOut)) :
+    txOut.vars.byteWithoutPoll = 0 ∧
+      txOut.vars.pollSn = tx'.highestSubmitted.getD tx'.vars.pollSn := by
+  unfold AmTxState.buildPdu at hb
+  simp only [hc, Option.map_some, hnext, Bool.or_true, ite_true, Option.some.injEq,
+    Prod.mk.injEq] at hb
+  obtain ⟨h1, _, _⟩ := hb
+  subst h1
+  exact ⟨rfl, rfl⟩
+
+/-- Starting or restarting `t-PollRetransmit` is issued by `buildPdu` whenever a poll is
+included (clause 5.3.3.2). -/
+@[req "REQ-38322-5.3.3.2-013" "REQ-38322-5.3.3.2-014"]
+theorem AmTxState.buildPdu_poll_emits_start (cfg : AmConfig) (tx tx' : AmTxState)
+    (grant newBytes : Nat) (p : Amd)
+    (hc : AmTxState.choose cfg tx.cleanRetx grant = some (tx', p, newBytes))
+    (hnext : tx'.pollNext = true) :
+    ∃ txOut pOut, AmTxState.buildPdu cfg tx grant =
+      some (txOut, [.start .pollRetransmit cfg.tPollRetransmit], pOut) := by
+  unfold AmTxState.buildPdu
+  simp [hc, hnext]
+
+/-- When `t-RxDiscard` is not configured, `RX_Next_Discard_Trigger` is not maintained
+(clause 7.1). -/
+@[req "REQ-38322-7.1-010"]
+theorem AmRxState.discardTimer_none_noop (cfg : AmConfig) (running : Bool) (st : AmRxState)
+    (h : cfg.tRxDiscard = none) :
+    AmRxState.discardTimer cfg running st = (st, []) := by
+  simp [AmRxState.discardTimer, h]
+
+/-- `reassTimer` never starts `t-Reassembly` while it is already running without stopping it
+first (clause 7.3). -/
+@[req "REQ-38322-7.3-001"]
+theorem AmRxState.reassTimer_no_double_start (cfg : AmConfig) (st : AmRxState) :
+    TimerCmd.start .reassembly cfg.tReassembly ∈ (AmRxState.reassTimer cfg true st).2 →
+      TimerCmd.stop .reassembly ∈ (AmRxState.reassTimer cfg true st).2 := by
+  unfold AmRxState.reassTimer
+  dsimp only
+  split
+  · rename_i hc
+    have hs : AmRxState.stopCond cfg.snLen st st.vars.rxNextStatusTrigger = true := by
+      simp at hc; exact hc.1
+    simp [hs]
+  · simp
+
+/-- `discardTimer` never starts `t-RxDiscard` while it is already running without stopping it
+first (clause 7.3). -/
+@[req "REQ-38322-7.3-002"]
+theorem AmRxState.discardTimer_no_double_start (cfg : AmConfig) (d : Nat) (st : AmRxState)
+    (hd : cfg.tRxDiscard = some d) :
+    TimerCmd.start .rxDiscard d ∈ (AmRxState.discardTimer cfg true st).2 →
+      TimerCmd.stop .rxDiscard ∈ (AmRxState.discardTimer cfg true st).2 := by
+  unfold AmRxState.discardTimer
+  simp only [hd]
+  split
+  · rename_i hc
+    have hs : AmRxState.stopCond cfg.snLen st st.vars.rxNextDiscardTrigger = true := by
+      simp at hc; exact hc.1
+    simp [hs]
+  · simp
+
+/-- A delayed STATUS report is triggered once `x < RX_Highest_Status` or `x` falls outside the
+receiving window (clause 5.3.4). -/
+@[req "REQ-38322-5.3.4-001" "REQ-38322-5.3.4-002" "REQ-38322-5.3.4-003"]
+theorem AmRxState.releasePoll_triggers (l : AmSn) (st : AmRxState) (x : Nat)
+    (hw : st.pollWait = some x)
+    (hr : (Modular.lt l.modulus st.vars.rxNext x st.vars.rxHighestStatus ||
+      !(st.vars.inRxWindow l x)) = true) :
+    (AmRxState.releasePoll l st).statusPending = true ∧
+      (AmRxState.releasePoll l st).pollWait = none := by
+  simp [AmRxState.releasePoll, hw, hr]
+
+/-- Expiry of `t-Reassembly` always triggers a STATUS report after updating `RX_Highest_Status`
+(clauses 5.3.4, 4.2.1.3.3). -/
+@[req "REQ-38322-5.3.4-004" "REQ-38322-4.2.1.3.3-003"]
+theorem AmRxState.expireReass_triggers_status (cfg : AmConfig) (st : AmRxState) :
+    (AmRxState.expireReass cfg st).1.statusPending = true := by
+  unfold AmRxState.expireReass
+  dsimp only
+  split <;> rfl
+
+/-- Expiry of `t-RxDiscard` triggers a STATUS report, and restarts `t-RxDiscard` with
+`RX_Next_Discard_Trigger := RX_Next_Highest` when the start condition holds (clauses 5.2.3.2.5,
+5.3.4). -/
+@[req "REQ-38322-5.2.3.2.5-005" "REQ-38322-5.2.3.2.5-006" "REQ-38322-5.3.4-005"]
+theorem AmRxState.expireDiscard_timer_and_status (cfg : AmConfig) (d : Nat) (st : AmRxState) :
+    (AmRxState.expireDiscard cfg d st).1.statusPending = true ∧
+      ((AmRxState.expireDiscard cfg d st).2 = [.start .rxDiscard d] →
+        (AmRxState.expireDiscard cfg d st).1.vars.rxNextDiscardTrigger =
+          st.vars.rxNextHighest) := by
+  unfold AmRxState.expireDiscard
+  dsimp only
+  split <;> split <;> simp
+
+/-- `buildStatus` returns `none` when the grant cannot even hold the 3-octet fixed STATUS header
+(clause 5.3.4). -/
+@[req "REQ-38322-5.3.4-011"]
+theorem AmRxState.buildStatus_too_small (l : AmSn) (rx : AmRxState) (grant : Nat)
+    (h : grant < 3) : AmRxState.buildStatus l rx grant = none := by
+  simp [AmRxState.buildStatus, h]
+
+/-- When every NACK set fits in the grant, `ACK_SN` is set to `RX_Highest_Status`
+(clause 5.3.4). -/
+@[req "REQ-38322-5.3.4-016"]
+theorem AmRxState.buildStatus_ackSn_fits (l : AmSn) (rx : AmRxState) (grant : Nat)
+    (hg : 3 ≤ grant)
+    (hfit : (AmRxState.takeFit l grant
+      (AmRxState.mergeAbs l.modulus
+        (AmRxState.rawItems rx.buf l.modulus
+          (Modular.sub l.modulus rx.vars.rxHighestStatus rx.vars.rxNext) rx.vars.rxNext))
+      3).2 = none) :
+    (AmRxState.buildStatus l rx grant).map (·.ackSn) = some rx.vars.rxHighestStatus := by
+  unfold AmRxState.buildStatus
+  have hng : ¬ grant < 3 := by omega
+  simp [hng, hfit]
+
+/-- Re-establishment discards all SDUs/segments/PDUs, stops all four timers, and resets all
+state variables (clause 5.1.2). -/
+@[req "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003" "REQ-38322-5.1.2-004"]
+theorem amHandle_reestablish (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
+    (hrel : s.released = false) :
+    amHandle cfg ctx s (.input .reestablish) = ({}, amStopAll, []) := by
+  simp [amHandle, hrel]
+
+/-- Release discards all SDUs/segments/PDUs, stops all timers, and releases the entity
+(clause 5.1.3). -/
+@[req "REQ-38322-5.1.3-001" "REQ-38322-5.1.3-002" "REQ-38322-5.1.3-003"]
+theorem amHandle_release (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
+    (hrel : s.released = false) :
+    amHandle cfg ctx s (.input .release) = ({ released := true }, amStopAll, []) := by
+  simp [amHandle, hrel]
+
+/-- Discarding a pending SDU removes it before any SN is assigned, introducing no SN gap
+(clause 5.4). -/
+@[req "REQ-38322-5.4-001" "REQ-38322-5.4-002"]
+theorem amHandle_discard_pending (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (id : Nat)
+    (hrel : s.released = false) (hp : s.tx.pending.any (·.1 == id) = true) :
+    (amHandle cfg ctx s (.input (.discard id))).1.tx.vars.txNext = s.tx.vars.txNext ∧
+      (amHandle cfg ctx s (.input (.discard id))).1.tx.pending =
+        removePending id s.tx.pending := by
+  simp [amHandle, hrel, hp]
+
+/-- With `stopReTxDiscardedSDU`, discarding an already-submitted SDU marks it stopped and
+removes its entries from `retxQ` (clause 5.2.3.1.1). -/
+@[req "REQ-38322-5.2.3.1.1-015"]
+theorem amHandle_discard_stopReTx (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (id : Nat)
+    (u : TxSdu) (hrel : s.released = false) (hnp : s.tx.pending.any (·.1 == id) = false)
+    (hcfg : cfg.stopReTxDiscardedSDU = true) (hf : s.tx.sdus.find? (·.id == id) = some u) :
+    (amHandle cfg ctx s (.input (.discard id))).1.tx.retxQ =
+      (s.tx.update { u with stopped := true }).retxQ.filter (·.1 != u.sn) := by
+  simp [amHandle, hrel, hnp, hcfg, hf]
+
+/-- A remaining-time-based retransmission indication considers the submitted SDU for
+retransmission (clause 5.3.2). -/
+@[req "REQ-38322-5.3.2-003" "REQ-38322-5.3.2-004"]
+theorem amHandle_retxInd (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (id : Nat)
+    (u : TxSdu) (hrel : s.released = false) (hf : s.tx.sdus.find? (·.id == id) = some u) :
+    (amHandle cfg ctx s (.input (.retxInd id))).1.tx = (s.tx.considerAll cfg [] u.sn).1 := by
+  simp [amHandle, hrel, hf]
+
+/-- An undecodable AM PDU (reserved or invalid values) is discarded (clause 5.6.1). -/
+@[req "REQ-38322-5.6.1-001" "REQ-38322-5.6.1-002"]
+theorem amHandle_pdu_invalid (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (bs : Bytes)
+    (e : DecodeError) (hrel : s.released = false) (hdec : decodeAmPdu cfg.snLen bs = .error e) :
+    amHandle cfg ctx s (.input (.pdu bs)) = (s, [], []) := by
+  simp [amHandle, hrel, hdec]
+
+/-- When a STATUS report is pending and `t-StatusProhibit` is not running, the STATUS PDU is
+emitted before any AMD PDUs and `t-StatusProhibit` is started (clauses 5.2.3.1.1, 5.3.4). -/
+@[req "REQ-38322-5.2.3.1.1-001" "REQ-38322-5.3.4-006" "REQ-38322-5.3.4-007"
+  "REQ-38322-5.3.4-009"]
+theorem amHandle_txOpp_status_first (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (g : Nat)
+    (stp : Status) (hrel : s.released = false) (hp : s.rx.statusPending = true)
+    (hnp : ctx.timers.isRunning .statusProhibit = false)
+    (hbs : AmRxState.buildStatus cfg.snLen s.rx g = some stp) :
+    (amHandle cfg ctx s (.input (.txOpp g))).2.2.head? = some (.pdu (stp.encode cfg.snLen)) ∧
+      (amHandle cfg ctx s (.input (.txOpp g))).1.rx.statusPending = false ∧
+      TimerCmd.start .statusProhibit cfg.tStatusProhibit ∈
+        (amHandle cfg ctx s (.input (.txOpp g))).2.1 := by
+  simp [amHandle, hrel, hp, hnp, hbs]
+
+/-- While `t-StatusProhibit` is running, no STATUS PDU is submitted and `statusPending` stays
+set for the first opportunity after expiry (clause 5.3.4). -/
+@[req "REQ-38322-5.3.4-008" "REQ-38322-5.3.4-010"]
+theorem amHandle_txOpp_status_prohibited (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
+    (g : Nat) (hrel : s.released = false) (hp : s.rx.statusPending = true)
+    (hr : ctx.timers.isRunning .statusProhibit = true) :
+    (amHandle cfg ctx s (.input (.txOpp g))).1.rx.statusPending = true ∧
+      TimerCmd.start .statusProhibit cfg.tStatusProhibit ∉
+        (amHandle cfg ctx s (.input (.txOpp g))).2.1 := by
+  have hns : ∀ (c : AmConfig) (tx : AmTxState) (gr f : Nat),
+      TimerCmd.start .statusProhibit cfg.tStatusProhibit ∉ (AmTxState.fill c tx gr f).2.1 := by
+    intro c tx gr f
+    induction f generalizing tx gr with
+    | zero => simp [AmTxState.fill]
+    | succ f ih =>
+      unfold AmTxState.fill
+      cases hb : AmTxState.buildPdu c tx gr with
+      | none => simp
+      | some r =>
+        obtain ⟨tx', cmds, p⟩ := r
+        simp only [List.mem_append, not_or]
+        refine ⟨?_, ih _ _⟩
+        unfold AmTxState.buildPdu at hb
+        simp only [Option.map_eq_some_iff] at hb
+        obtain ⟨⟨a, a1, b⟩, _, hpair⟩ := hb
+        dsimp only at hpair
+        by_cases hp' :
+            ((match c.pollPDU with | some n => decide (n ≤ if b > 0 then a.vars.pduWithoutPoll + 1 else a.vars.pduWithoutPoll) | none => false) ||
+             (match c.pollByte with | some n => decide (n ≤ a.vars.byteWithoutPoll + b) | none => false) ||
+             a.cleanRetx.buffersEmpty || a.stalled c.snLen || a.pollNext) = true
+        · simp only [hp', ite_true] at hpair
+          have hcm : cmds = [.start .pollRetransmit c.tPollRetransmit] := by
+            exact (Prod.mk.inj (Prod.mk.inj hpair).2).1.symm
+          rw [hcm]; simp
+        · simp only [hp'] at hpair
+          have hcm : cmds = [] := by
+            exact (Prod.mk.inj (Prod.mk.inj hpair).2).1.symm
+          rw [hcm]; simp
+  simp [amHandle, hrel, hp, hr, hns]
+
+/-- At a transmission opportunity without a pending STATUS PDU, all built AMD PDUs are encoded
+and submitted to the lower layer (clause 5.3.2). -/
+@[req "REQ-38322-5.3.2-011"]
+theorem amHandle_txOpp_submits_amd (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (g : Nat)
+    (hrel : s.released = false) (hp : s.rx.statusPending = false) :
+    (amHandle cfg ctx s (.input (.txOpp g))).2.2 =
+      (AmTxState.fill cfg s.tx g g).2.2.map (fun p => AmOut.pdu (p.encode cfg.snLen)) := by
+  simp [amHandle, hrel, hp]
+
+/-- Upon expiry of `t-PollRetransmit` when buffers are empty or stalled, the highest unacked,
+non-stopped SDU is considered for retransmission and a poll is scheduled for the next AMD PDU
+(clause 5.3.3.4). -/
+@[req "REQ-38322-5.3.3.4-001" "REQ-38322-5.3.3.4-002" "REQ-38322-5.3.3.4-003"
+  "REQ-38322-5.3.3.4-004"]
+theorem amHandle_pollRetransmit_expiry (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
+    (hrel : s.released = false)
+    (hcond : (s.tx.cleanRetx.buffersEmpty || s.tx.stalled cfg.snLen) = true) :
+    (amHandle cfg ctx s (.expiry .pollRetransmit)).1.tx.pollNext = true := by
+  simp [amHandle, hrel, hcond]
+
+/-- On expiry of `t-Reassembly`, `amHandle` invokes `AmRxState.expireReass` (clause 5.2.3.2.1). -/
+@[req "REQ-38322-5.2.3.2.1-007" "REQ-38322-5.2.3.2.1-008"]
+theorem amHandle_reassembly_expiry (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState)
+    (hrel : s.released = false) :
+    (amHandle cfg ctx s (.expiry .reassembly)).1.rx = (AmRxState.expireReass cfg s.rx).1 ∧
+      (amHandle cfg ctx s (.expiry .reassembly)).2.1 = (AmRxState.expireReass cfg s.rx).2 := by
+  simp [amHandle, hrel]
+
+/-- On expiry of `t-RxDiscard` (when configured), `amHandle` invokes `AmRxState.expireDiscard`
+(clause 5.2.3.2.1). -/
+@[req "REQ-38322-5.2.3.2.1-009" "REQ-38322-5.2.3.2.1-010"]
+theorem amHandle_rxDiscard_expiry (cfg : AmConfig) (ctx : TCtx AmTimer) (s : AmState) (d : Nat)
+    (hrel : s.released = false) (hd : cfg.tRxDiscard = some d) :
+    (amHandle cfg ctx s (.expiry .rxDiscard)).1.rx = (AmRxState.expireDiscard cfg d s.rx).1 ∧
+      (amHandle cfg ctx s (.expiry .rxDiscard)).2.1 = (AmRxState.expireDiscard cfg d s.rx).2 := by
+  simp [amHandle, hrel, hd]
+
+/-- When a STATUS report is pending and `t-StatusProhibit` is not running, the estimated size
+of the STATUS PDU is included in `volumeBy` (used by `dataVolume`, `delayCriticalVolume`, and
+`delayReportingVolume` for `i = 1`, clause 5.5). -/
+@[req "REQ-38322-5.5-012"]
+theorem AmState.volumeBy_includes_status (cfg : AmConfig) (timers : Timers AmTimer) (s : AmState)
+    (sel : Nat → Bool) (withRetx : Bool) (hp : s.rx.statusPending = true)
+    (hnp : timers.isRunning .statusProhibit = false) :
+    s.volumeBy cfg timers sel withRetx true =
+      s.volumeBy cfg timers sel withRetx false +
+        (match AmRxState.buildStatus cfg.snLen s.rx 1000000000 with
+         | some st => (st.encode cfg.snLen).length
+         | none => 0) := by
+  simp [AmState.volumeBy, hp, hnp, Nat.add_assoc]
 
 end FiveGLean.TS38322

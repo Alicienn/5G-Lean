@@ -150,13 +150,16 @@ theorem add_sub {m : Nat} (hm : 0 < m) (a b : Nat) : add m b (sub m a b) = a % m
 /-- `a` lies in the window `base ≤ a < base + size`, evaluated after subtracting the
 modulus base: `[a - base] mod m < [size] mod m`... for `size ≤ m` this is exactly
 `(a - base) mod m < size`. -/
+@[req "REQ-38322-7.1-001"]
 def inWindow (m base size a : Nat) : Bool := decide (sub m a base < size)
 
 /-- `a ≤ b` seen from the modulus base `base`: both are reduced to their distance
 from `base` and compared as natural numbers. -/
+@[req "REQ-38322-7.1-001"]
 def le (m base a b : Nat) : Bool := decide (sub m a base ≤ sub m b base)
 
 /-- `a < b` seen from the modulus base `base`. -/
+@[req "REQ-38322-7.1-001"]
 def lt (m base a b : Nat) : Bool := decide (sub m a base < sub m b base)
 
 theorem le_refl (m base a : Nat) : le m base a a = true := by simp [le]
@@ -327,24 +330,104 @@ def UmRxVars.init : UmRxVars := {}
 
 /-- The AM transmitting window: `TX_Next_Ack ≤ SN < TX_Next_Ack + AM_Window_Size`,
 evaluated with `TX_Next_Ack` as modulus base. -/
-@[req "REQ-38322-5.2.3.1.1-003" "REQ-38322-5.2.3.1.1-004" "REQ-38322-5.2.3.1.1-005"
-  "REQ-38322-7.1-001" "REQ-38322-7.1-002"]
+@[req "REQ-38322-5.2.3.1.1-003" "REQ-38322-5.2.3.1.1-004" "REQ-38322-5.2.3.1.1-005"]
 def AmTxVars.inTxWindow (l : AmSn) (v : AmTxVars) (sn : Nat) : Bool :=
   Modular.inWindow l.modulus v.txNextAck l.windowSize sn
 
 /-- The AM receiving window: `RX_Next ≤ SN < RX_Next + AM_Window_Size`, evaluated with
 `RX_Next` as modulus base. -/
-@[req "REQ-38322-5.2.3.2.1-001" "REQ-38322-5.2.3.2.1-002" "REQ-38322-5.2.3.2.1-003"
-  "REQ-38322-7.1-001" "REQ-38322-7.1-002"]
+@[req "REQ-38322-5.2.3.2.1-001" "REQ-38322-5.2.3.2.1-002" "REQ-38322-5.2.3.2.1-003"]
 def AmRxVars.inRxWindow (l : AmSn) (v : AmRxVars) (sn : Nat) : Bool :=
   Modular.inWindow l.modulus v.rxNext l.windowSize sn
 
 /-- The UM reassembly window: `(RX_Next_Highest - UM_Window_Size) ≤ SN < RX_Next_Highest`,
 with `RX_Next_Highest - UM_Window_Size` as modulus base. -/
-@[req "REQ-38322-5.2.2.2.1-001" "REQ-38322-5.2.2.2.1-002" "REQ-38322-5.2.2.2.1-003"
-  "REQ-38322-7.1-001" "REQ-38322-7.1-003"]
+@[req "REQ-38322-5.2.2.2.1-001" "REQ-38322-5.2.2.2.1-002" "REQ-38322-5.2.2.2.1-003"]
 def UmRxVars.inReassemblyWindow (l : UmSn) (v : UmRxVars) (sn : Nat) : Bool :=
   Modular.inWindow l.modulus (Modular.sub l.modulus v.rxNextHighest l.windowSize)
     l.windowSize sn
+
+/-! ## Properties of initial values and window predicates -/
+
+/-- The initial AM transmitting state variables and poll counters are all zero. -/
+@[req "REQ-38322-7.1-004" "REQ-38322-7.1-005" "REQ-38322-7.1-006" "REQ-38322-7.1-007"]
+theorem AmTxVars.init_values :
+    AmTxVars.init.txNextAck = 0 ∧ AmTxVars.init.txNext = 0 ∧
+      AmTxVars.init.pollSn = 0 ∧ AmTxVars.init.pduWithoutPoll = 0 ∧
+      AmTxVars.init.byteWithoutPoll = 0 :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The initial AM receiving state variables are all zero. -/
+@[req "REQ-38322-7.1-008" "REQ-38322-7.1-009"]
+theorem AmRxVars.init_values :
+    AmRxVars.init.rxNext = 0 ∧ AmRxVars.init.rxNextStatusTrigger = 0 ∧
+      AmRxVars.init.rxHighestStatus = 0 ∧ AmRxVars.init.rxNextHighest = 0 ∧
+      AmRxVars.init.rxNextDiscardTrigger = 0 :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The initial UM transmitting state variable `TX_Next` is zero. -/
+@[req "REQ-38322-7.1-011" "REQ-38322-7.1-012"]
+theorem UmTxVars.init_txNext : UmTxVars.init.txNext = 0 := rfl
+
+/-- The initial UM receiving state variables are all zero. -/
+@[req "REQ-38322-7.1-013" "REQ-38322-7.1-014"]
+theorem UmRxVars.init_values :
+    UmRxVars.init.rxNextReassembly = 0 ∧ UmRxVars.init.rxTimerTrigger = 0 ∧
+      UmRxVars.init.rxNextHighest = 0 :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Window membership and exclusion for the AM transmitting window, using `TX_Next_Ack` as
+the modulus base (clauses 5.2.3.1.1, 7.1). -/
+@[req "REQ-38322-5.2.3.1.1-004" "REQ-38322-5.2.3.1.1-005" "REQ-38322-7.1-001"
+  "REQ-38322-7.1-002"]
+theorem AmTxVars.inTxWindow_iff (l : AmSn) (v : AmTxVars) (sn : Nat) :
+    v.inTxWindow l sn = true ↔ Modular.sub l.modulus sn v.txNextAck < l.windowSize := by
+  simp [inTxWindow, Modular.inWindow]
+
+/-- An SN whose distance from `TX_Next_Ack` is at least `AM_Window_Size` falls outside the
+AM transmitting window. -/
+@[req "REQ-38322-5.2.3.1.1-005"]
+theorem AmTxVars.inTxWindow_outside (l : AmSn) (v : AmTxVars) (sn : Nat)
+    (h : l.windowSize ≤ Modular.sub l.modulus sn v.txNextAck) :
+    v.inTxWindow l sn = false := by
+  simp only [inTxWindow, Modular.inWindow, decide_eq_false_iff_not]
+  omega
+
+/-- Window membership and exclusion for the AM receiving window, using `RX_Next` as the
+modulus base (clauses 5.2.3.2.1, 7.1). -/
+@[req "REQ-38322-5.2.3.2.1-002" "REQ-38322-5.2.3.2.1-003" "REQ-38322-7.1-001"
+  "REQ-38322-7.1-002"]
+theorem AmRxVars.inRxWindow_iff (l : AmSn) (v : AmRxVars) (sn : Nat) :
+    v.inRxWindow l sn = true ↔ Modular.sub l.modulus sn v.rxNext < l.windowSize := by
+  simp [inRxWindow, Modular.inWindow]
+
+/-- An SN whose distance from `RX_Next` is at least `AM_Window_Size` falls outside the AM
+receiving window. -/
+@[req "REQ-38322-5.2.3.2.1-003"]
+theorem AmRxVars.inRxWindow_outside (l : AmSn) (v : AmRxVars) (sn : Nat)
+    (h : l.windowSize ≤ Modular.sub l.modulus sn v.rxNext) :
+    v.inRxWindow l sn = false := by
+  simp only [inRxWindow, Modular.inWindow, decide_eq_false_iff_not]
+  omega
+
+/-- Window membership and exclusion for the UM reassembly window, using
+`RX_Next_Highest - UM_Window_Size` as the modulus base (clauses 5.2.2.2.1, 7.1). -/
+@[req "REQ-38322-5.2.2.2.1-002" "REQ-38322-5.2.2.2.1-003" "REQ-38322-7.1-001"
+  "REQ-38322-7.1-003"]
+theorem UmRxVars.inReassemblyWindow_iff (l : UmSn) (v : UmRxVars) (sn : Nat) :
+    v.inReassemblyWindow l sn = true ↔
+      Modular.sub l.modulus sn (Modular.sub l.modulus v.rxNextHighest l.windowSize) <
+        l.windowSize := by
+  simp [inReassemblyWindow, Modular.inWindow]
+
+/-- An SN whose distance from `RX_Next_Highest - UM_Window_Size` is at least `UM_Window_Size`
+falls outside the UM reassembly window. -/
+@[req "REQ-38322-5.2.2.2.1-003"]
+theorem UmRxVars.inReassemblyWindow_outside (l : UmSn) (v : UmRxVars) (sn : Nat)
+    (h : l.windowSize ≤
+      Modular.sub l.modulus sn (Modular.sub l.modulus v.rxNextHighest l.windowSize)) :
+    v.inReassemblyWindow l sn = false := by
+  simp only [inReassemblyWindow, Modular.inWindow, decide_eq_false_iff_not]
+  omega
 
 end FiveGLean.TS38322
