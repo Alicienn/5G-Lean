@@ -639,7 +639,7 @@ inductive UeIndication where
   deriving DecidableEq, Repr
 
 /-- Reactions of the UE. -/
-inductive UeReaction where
+inductive NwUeReaction where
   | serviceRequest (over : Access) (withAllowedList : Bool)
   | connectionResume
   | stopBackoffThenServiceRequest (over : Access)
@@ -650,7 +650,7 @@ inductive UeReaction where
 @[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-063" "REQ-23502-4.2.3.3-064"
   "REQ-23502-4.2.3.3-065" "REQ-23502-4.2.3.3-066"]
 def ueOnIndication (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable
-    threeGppAvailable : Bool) : UeIndication → UeReaction
+    threeGppAvailable : Bool) : UeIndication → NwUeReaction
   | .paging .threeGpp =>
     if cm.threeGpp == .idle then
       (if ciotSuspended then .connectionResume else .serviceRequest .threeGpp false)
