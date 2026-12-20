@@ -504,6 +504,17 @@ import FiveGLean.TS24501.SM.NetRelProofs
 import FiveGLean.TS24501.SM.NetRelUeProofs
 import FiveGLean.TS24501.SM.NetRelTests
 import FiveGLean.TS38211.Frame
+import FiveGLean.TS38211.LowPaprTables
+import FiveGLean.TS38211.Modulation
+import FiveGLean.TS38211.Sequences
+import FiveGLean.TS38211.Ofdm
+import FiveGLean.TS38211.Channels
+import FiveGLean.TS38211.Sync
+import FiveGLean.TS38215.Meas
+import FiveGLean.TS38215.ApplTables
+import FiveGLean.TS38211.PrachRoots
+import FiveGLean.TS38211.Prach
+import FiveGLean.TS38211.DmrsTables
 
 
 
