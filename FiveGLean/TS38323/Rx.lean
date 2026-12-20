@@ -322,8 +322,7 @@ theorem deliveredCounts_deliverOuts (hc : HeaderCompression) (es : List RxEntry)
 first COUNT neither delivered nor considered as discarded (5.2.2.1,
 5.2.2.2, 5.16.2). Entries and discard marks below the new RX_DELIV are
 dropped. -/
-@[req "REQ-38323-5.2.2.1-015" "REQ-38323-5.2.2.1-016" "REQ-38323-5.2.2.1-017"
-  "REQ-38323-5.2.2.2-003" "REQ-38323-5.2.2.2-004" "REQ-38323-5.16.2-004" "REQ-38323-5.16.2-005"]
+@[req "REQ-38323-5.2.2.1-016" "REQ-38323-5.2.2.1-017"]
 def advanceFrom (hc : HeaderCompression) (st : RxState) (c : Nat) : RxState × List RxOutput :=
   let r := consecutive st.buf st.disc (st.buf.length + st.disc.length + 1) c
   ({ st with rxDeliv := r.2, buf := st.buf.filter (fun e => r.2 ≤ e.count),
@@ -346,8 +345,7 @@ def stopReord (st : RxState) : RxState × List (TimerCmd RxTimer) :=
 /-- The t-Reordering steps that end 5.2.2.1 and 5.16.2: stop it if RX_DELIV
 reached RX_REORD, then start it if it is not running and some SDU is
 missing. Only one t-Reordering runs at a time (7.3). -/
-@[req "REQ-38323-5.2.2.1-018" "REQ-38323-5.2.2.1-019" "REQ-38323-5.2.2.1-020"
-  "REQ-38323-5.16.2-006" "REQ-38323-5.16.2-007" "REQ-38323-5.16.2-008" "REQ-38323-7.3-005"]
+@[req "REQ-38323-7.3-005"]
 def reorderTail (cfg : PdcpConfig) (st : RxState) : RxState × List (TimerCmd RxTimer) :=
   let r1 := if st.reordRunning && st.rxReord ≤ st.rxDeliv then stopReord st else (st, [])
   if !r1.1.reordRunning && r1.1.rxDeliv < r1.1.rxNext then
@@ -355,14 +353,36 @@ def reorderTail (cfg : PdcpConfig) (st : RxState) : RxState × List (TimerCmd Rx
     (r2.1, r1.2 ++ r2.2)
   else r1
 
+/-- When t-Reordering is already running and RX_DELIV < RX_REORD, it is not started again (7.3). -/
+theorem reorderTail_no_double_start (cfg : PdcpConfig) (st : RxState)
+    (hrun : st.reordRunning = true) (hlt : st.rxDeliv < st.rxReord) :
+    reorderTail cfg st = (st, []) := by
+  have hle : ¬ st.rxReord ≤ st.rxDeliv := by omega
+  simp [reorderTail, hrun, hle]
+
+/-- Stop and reset t-Reordering once RX_DELIV reaches or passes RX_REORD (5.2.2.1). -/
+@[req "REQ-38323-5.2.2.1-018"]
+theorem reorderTail_stops_when_caught_up (cfg : PdcpConfig) (st : RxState)
+    (hrun : st.reordRunning = true) (hge : st.rxReord ≤ st.rxDeliv)
+    (hnolt : ¬ st.rxDeliv < st.rxNext) :
+    reorderTail cfg st = ({ st with reordRunning := false }, [.stop .tReordering]) := by
+  simp [reorderTail, hrun, hge, hnolt, stopReord]
+
+/-- Start t-Reordering with RX_REORD set to RX_NEXT when it is not running and RX_DELIV < RX_NEXT
+(5.2.2.1). -/
+@[req "REQ-38323-5.2.2.1-019" "REQ-38323-5.2.2.1-020"]
+theorem reorderTail_starts_with_rxNext (cfg : PdcpConfig) (st : RxState) (v : Nat)
+    (hrun : st.reordRunning = false) (hlt : st.rxDeliv < st.rxNext)
+    (hv : cfg.tReordering = some v) :
+    reorderTail cfg st =
+      ({ st with rxReord := st.rxNext, reordRunning := true }, [.start .tReordering v]) := by
+  simp [reorderTail, hrun, hlt, startReord, hv]
+
 /-! ## Event handlers -/
 
 /-- Reception of a Data PDU (5.2.2.1). `raw` is the received octet string
 (its header octets are the integrity-protected header). -/
-@[req "REQ-38323-5.2.2.1-006" "REQ-38323-5.2.2.1-007" "REQ-38323-5.2.2.1-008"
-  "REQ-38323-5.2.2.1-009" "REQ-38323-5.2.2.1-010" "REQ-38323-5.2.2.1-011"
-  "REQ-38323-5.2.2.1-012" "REQ-38323-5.2.2.1-013" "REQ-38323-5.2.2.1-014"
-  "REQ-38323-5.2.4-001" "REQ-38323-5.2.4-002" "REQ-38323-5.12.7-003" "REQ-38323-6.3.12-001"]
+@[req "REQ-38323-5.2.2.1-006" "REQ-38323-5.2.2.1-007"]
 def onData (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) (st : RxState)
     (raw : Bytes) (p : DataPdu) : RxState × List (TimerCmd RxTimer) × List RxOutput :=
   let f := DataFormat.ofKind cfg.kind cfg.snLength
@@ -385,9 +405,97 @@ def onData (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) (st : R
         let r3 := reorderTail cfg r2.1
         (r3.1, r3.2, o1 ++ r2.2)
 
+/-- An integrity verification failure indicates failure for `RCVD_COUNT`, discards the PDU,
+and leaves the receiving state unchanged (5.2.2.1). -/
+@[req "REQ-38323-5.2.2.1-008" "REQ-38323-5.2.2.1-009"]
+theorem onData_integrity_failure_discards (cfg : PdcpConfig) (dir : Direction)
+    (hc : HeaderCompression) (st : RxState) (raw : Bytes) (p : DataPdu) (c : Nat)
+    (hcnt : rcvdCount cfg.snLength st.rxDeliv p.sn = some c)
+    (hfail : unprotect cfg st.sec dir c (raw.take (DataFormat.ofKind cfg.kind cfg.snLength).headerLen)
+      p (cfg.kind.isSrb && cfg.kind.isSidelink && st.dsmc) = none) :
+    onData cfg dir hc st raw p = (st, [], [.integrityFailure c]) := by
+  simp [onData, hcnt, hfail]
+
+/-- A Data PDU whose COUNT is below RX_DELIV or already stored is discarded without changing
+state (5.2.2.1). -/
+@[req "REQ-38323-5.2.2.1-010"]
+theorem onData_duplicate_or_old_discards (cfg : PdcpConfig) (dir : Direction)
+    (hc : HeaderCompression) (st : RxState) (raw : Bytes) (p : DataPdu) (c : Nat) (sdu : Bytes)
+    (hcnt : rcvdCount cfg.snLength st.rxDeliv p.sn = some c)
+    (hok : unprotect cfg st.sec dir c (raw.take (DataFormat.ofKind cfg.kind cfg.snLength).headerLen)
+      p (cfg.kind.isSrb && cfg.kind.isSidelink && st.dsmc) = some sdu)
+    (hdup : c < st.rxDeliv ∨ st.buf.any (fun e => e.count == c) = true) :
+    onData cfg dir hc st raw p = (st, [], [.discardPdu]) := by
+  have hb : (decide (c < st.rxDeliv) || st.buf.any (fun e => e.count == c)) = true := by
+    rcases hdup with h | h <;> simp [h]
+  simp [onData, hcnt, hok, hb]
+
+/-- A valid non-duplicate Data PDU above RX_DELIV is stored in the reception buffer and
+advances RX_NEXT to `c + 1` when `RX_NEXT <= c` (5.2.2.1). -/
+@[req "REQ-38323-5.2.2.1-011" "REQ-38323-5.2.2.1-012" "REQ-38323-5.2.2.1-013"]
+theorem onData_stores_and_updates_rxNext (cfg : PdcpConfig) (dir : Direction)
+    (hc : HeaderCompression) (st : RxState) (raw : Bytes) (p : DataPdu) (c : Nat) (sdu : Bytes)
+    (hcnt : rcvdCount cfg.snLength st.rxDeliv p.sn = some c)
+    (hok : unprotect cfg st.sec dir c (raw.take (DataFormat.ofKind cfg.kind cfg.snLength).headerLen)
+      p (cfg.kind.isSrb && cfg.kind.isSidelink && st.dsmc) = some sdu)
+    (hge : st.rxDeliv ≤ c) (hnew : st.buf.any (fun e => e.count == c) = false)
+    (hne : c ≠ st.rxDeliv) (hnx : st.rxNext ≤ c) :
+    let st' := (onData cfg dir hc st raw p).1
+    st'.rxNext = c + 1 ∧
+      ∃ e ∈ st'.buf, e.count = c ∧ e.sdu = sdu := by
+  have hnotlt : ¬ c < st.rxDeliv := by omega
+  have hbuf : ∀ r : RxState,
+      (reorderTail cfg r).1.rxNext = r.rxNext ∧ (reorderTail cfg r).1.buf = r.buf := by
+    intro r; unfold reorderTail
+    split <;> dsimp only <;> split <;> simp [stopReord, startReord]
+  have ⟨hrx, hbf⟩ := hbuf { st with
+      buf := insertEntry ⟨c, sdu, cfg.outOfOrderDelivery,
+        cfg.kind.isUserPlane && !(cfg.kind.isSidelink && p.sduType != 0)⟩ st.buf,
+      rxNext := c + 1 }
+  refine ⟨?_, ?_⟩
+  · simpa [onData, hcnt, hok, hnotlt, hnew, hne, hnx] using hrx
+  · refine ⟨⟨c, sdu, cfg.outOfOrderDelivery,
+        cfg.kind.isUserPlane && !(cfg.kind.isSidelink && p.sduType != 0)⟩, ?_, rfl, rfl⟩
+    simp only [onData, hcnt, hok, hnotlt, hnew, hne, hnx, ↓reduceIte, Bool.or_false,
+      decide_false, Bool.false_eq_true]
+    rw [hbf]
+    exact mem_insertEntry.mpr (Or.inl rfl)
+
+/-- When `outOfOrderDelivery` is configured, a valid non-duplicate Data PDU is delivered
+immediately after optional header decompression (5.2.2.1). -/
+@[req "REQ-38323-5.2.2.1-014"]
+theorem onData_outOfOrder_delivers (cfg : PdcpConfig) (dir : Direction)
+    (hc : HeaderCompression) (st : RxState) (raw : Bytes) (p : DataPdu) (c : Nat) (sdu : Bytes)
+    (hcnt : rcvdCount cfg.snLength st.rxDeliv p.sn = some c)
+    (hok : unprotect cfg st.sec dir c (raw.take (DataFormat.ofKind cfg.kind cfg.snLength).headerLen)
+      p (cfg.kind.isSrb && cfg.kind.isSidelink && st.dsmc) = some sdu)
+    (hge : st.rxDeliv ≤ c) (hnew : st.buf.any (fun e => e.count == c) = false)
+    (hne : c ≠ st.rxDeliv) (hooo : cfg.outOfOrderDelivery = true) :
+    (onData cfg dir hc st raw p).2.2 =
+      [.deliver c (if cfg.kind.isUserPlane && !(cfg.kind.isSidelink && p.sduType != 0)
+                   then hc.decompress sdu else sdu)] := by
+  have hnotlt : ¬ c < st.rxDeliv := by omega
+  simp [onData, hcnt, hok, hnotlt, hnew, hne, hooo]
+
+/-- On sidelink DRBs, header decompression is applied only when SDU Type is IP (`0`) and
+skipped for non-IP SDU types (5.2.4, 6.3.12). -/
+@[req "REQ-38323-5.2.4-001" "REQ-38323-5.2.4-002" "REQ-38323-6.3.12-001"]
+theorem onData_sidelink_ip_decomp (cfg : PdcpConfig) (dir : Direction)
+    (hc : HeaderCompression) (st : RxState) (raw : Bytes) (p : DataPdu) (c : Nat) (sdu : Bytes)
+    (hsl : cfg.kind.isSidelink = true) (hup : cfg.kind.isUserPlane = true)
+    (hcnt : rcvdCount cfg.snLength st.rxDeliv p.sn = some c)
+    (hok : unprotect cfg st.sec dir c (raw.take (DataFormat.ofKind cfg.kind cfg.snLength).headerLen)
+      p (cfg.kind.isSrb && cfg.kind.isSidelink && st.dsmc) = some sdu)
+    (hge : st.rxDeliv ≤ c) (hnew : st.buf.any (fun e => e.count == c) = false)
+    (hne : c ≠ st.rxDeliv) (hooo : cfg.outOfOrderDelivery = true) :
+    (onData cfg dir hc st raw p).2.2 =
+      [.deliver c (if p.sduType == 0 then hc.decompress sdu else sdu)] := by
+  have h := onData_outOfOrder_delivers cfg dir hc st raw p c sdu hcnt hok hge hnew hne hooo
+  rw [h, hsl, hup]
+  cases hb : p.sduType == 0 <;> simp_all
+
 /-- Expiry of t-Reordering (5.2.2.2). -/
-@[req "REQ-38323-5.2.2.2-001" "REQ-38323-5.2.2.2-002" "REQ-38323-5.2.2.2-003"
-  "REQ-38323-5.2.2.2-004" "REQ-38323-5.2.2.2-005" "REQ-38323-5.2.2.2-006"]
+@[req "REQ-38323-5.2.2.2-001" "REQ-38323-5.2.2.2-002"]
 def onReorderingExpiry (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState) :
     RxState × List (TimerCmd RxTimer) × List RxOutput :=
   if !st.reordRunning then (st, [], [])
@@ -401,14 +509,39 @@ def onReorderingExpiry (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState
       (r2.1, r2.2, o)
     else (st1, [], o)
 
+/-- On t-Reordering expiry, after delivering SDUs below RX_REORD, the entity delivers
+consecutive stored SDUs starting from RX_REORD and sets RX_DELIV to the first gap (5.2.2.2). -/
+@[req "REQ-38323-5.2.2.2-003" "REQ-38323-5.2.2.2-004"]
+theorem onReorderingExpiry_advances_from_reord (cfg : PdcpConfig) (hc : HeaderCompression)
+    (st : RxState) (hrun : st.reordRunning = true) :
+    let r := onReorderingExpiry cfg hc st
+    let a := advanceFrom hc st st.rxReord
+    r.1.rxDeliv = a.1.rxDeliv ∧
+    r.2.2 = deliverOuts hc (st.buf.filter fun e => e.count < st.rxReord) ++ a.2 := by
+  simp only [onReorderingExpiry, hrun, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  split <;> simp [startReord]
+
+/-- If RX_DELIV remains below RX_NEXT after t-Reordering expiry, RX_REORD is set to RX_NEXT
+and t-Reordering is restarted (5.2.2.2). -/
+@[req "REQ-38323-5.2.2.2-005" "REQ-38323-5.2.2.2-006"]
+theorem onReorderingExpiry_restarts_timer (cfg : PdcpConfig) (hc : HeaderCompression)
+    (st : RxState) (v : Nat) (hrun : st.reordRunning = true) (hv : cfg.tReordering = some v)
+    (hlt : (advanceFrom hc st st.rxReord).1.rxDeliv < (advanceFrom hc st st.rxReord).1.rxNext) :
+    (onReorderingExpiry cfg hc st).1.rxReord = st.rxNext ∧
+    (onReorderingExpiry cfg hc st).1.reordRunning = true ∧
+    (onReorderingExpiry cfg hc st).2.1 = [.start .tReordering v] := by
+  have hnext : (advanceFrom hc st st.rxReord).1.rxNext = st.rxNext := rfl
+  simp only [onReorderingExpiry, hrun, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
+    hnext] at hlt ⊢
+  simp [hlt, startReord, hv]
+
 /-- The COUNTs considered as discarded by a PDCP SN gap report: FDC and the
 COUNTs whose bit is set in the Discard Bitmap (5.16.2, table 6.3.16-1). -/
 @[req "REQ-38323-5.16.2-002"]
 def gapCounts (fdc : Nat) (bm : Bytes) : List Nat := fdc :: bitmapCounts fdc bm
 
 /-- Reception of a PDCP SN gap report (5.16.2). -/
-@[req "REQ-38323-5.16.2-001" "REQ-38323-5.16.2-002" "REQ-38323-5.16.2-003"
-  "REQ-38323-5.16.2-004" "REQ-38323-5.16.2-005"]
+@[req "REQ-38323-5.16.2-001" "REQ-38323-5.16.2-003"]
 def onGapReport (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState) (fdc : Nat)
     (bm : Bytes) : RxState × List (TimerCmd RxTimer) × List RxOutput :=
   let ds := gapCounts fdc bm
@@ -421,11 +554,83 @@ def onGapReport (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState) (fdc 
     (r3.1, r3.2, r2.2)
   else (st, [], [])
 
+/-- When a gap report includes RX_DELIV, consecutive stored and discarded SDUs from RX_DELIV
+are delivered and RX_DELIV advances past them (5.16.2). -/
+@[req "REQ-38323-5.16.2-004" "REQ-38323-5.16.2-005"]
+theorem onGapReport_advances_rxDeliv (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState)
+    (fdc : Nat) (bm : Bytes) (hle : st.rxDeliv ≤ (gapCounts fdc bm).foldl max fdc)
+    (hmem : (gapCounts fdc bm).contains st.rxDeliv = true) :
+    let ds := gapCounts fdc bm
+    let mx := ds.foldl max fdc
+    let st1 : RxState := { st with rxNext := if st.rxNext ≤ mx then mx + 1 else st.rxNext,
+                                   disc := st.disc ++ ds.filter (fun d => st.rxDeliv ≤ d) }
+    let a := advanceFrom hc st1 st1.rxDeliv
+    (onGapReport cfg hc st fdc bm).1.rxDeliv = a.1.rxDeliv ∧
+    (onGapReport cfg hc st fdc bm).2.2 = a.2 := by
+  have hrt : ∀ r : RxState, (reorderTail cfg r).1.rxDeliv = r.rxDeliv := by
+    intro r; unfold reorderTail
+    split <;> dsimp only <;> split <;> simp [stopReord, startReord]
+  simp only [onGapReport, hle, hmem, ↓reduceIte]
+  exact ⟨hrt _, trivial⟩
+
+/-- If RX_DELIV reaches RX_REORD after processing a gap report (and catches up to RX_NEXT),
+t-Reordering is stopped and reset (5.16.2). -/
+@[req "REQ-38323-5.16.2-006"]
+theorem onGapReport_reordering_stop (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState)
+    (fdc : Nat) (bm : Bytes) (hrun : st.reordRunning = true)
+    (hle : st.rxDeliv ≤ (gapCounts fdc bm).foldl max fdc)
+    (hmem : (gapCounts fdc bm).contains st.rxDeliv = true)
+    (hstop : st.rxReord ≤ (advanceFrom hc
+        { st with rxNext := if st.rxNext ≤ (gapCounts fdc bm).foldl max fdc
+                            then (gapCounts fdc bm).foldl max fdc + 1 else st.rxNext,
+                  disc := st.disc ++ (gapCounts fdc bm).filter (fun d => st.rxDeliv ≤ d) }
+        st.rxDeliv).1.rxDeliv)
+    (hnolt : ¬ (advanceFrom hc
+        { st with rxNext := if st.rxNext ≤ (gapCounts fdc bm).foldl max fdc
+                            then (gapCounts fdc bm).foldl max fdc + 1 else st.rxNext,
+                  disc := st.disc ++ (gapCounts fdc bm).filter (fun d => st.rxDeliv ≤ d) }
+        st.rxDeliv).1.rxDeliv <
+      (if st.rxNext ≤ (gapCounts fdc bm).foldl max fdc
+       then (gapCounts fdc bm).foldl max fdc + 1 else st.rxNext)) :
+    (onGapReport cfg hc st fdc bm).1.reordRunning = false ∧
+    (onGapReport cfg hc st fdc bm).2.1 = [.stop .tReordering] := by
+  simp only [onGapReport, hle, hmem, ↓reduceIte]
+  let st1 : RxState :=
+    { st with rxNext := if st.rxNext ≤ (gapCounts fdc bm).foldl max fdc
+                        then (gapCounts fdc bm).foldl max fdc + 1 else st.rxNext,
+              disc := st.disc ++ (gapCounts fdc bm).filter (fun d => st.rxDeliv ≤ d) }
+  have hrr : (advanceFrom hc st1 st.rxDeliv).1.reordRunning = true := hrun
+  have hre : (advanceFrom hc st1 st.rxDeliv).1.rxReord = st.rxReord := rfl
+  have hnx : (advanceFrom hc st1 st.rxDeliv).1.rxNext = st1.rxNext := rfl
+  change (reorderTail cfg (advanceFrom hc st1 st.rxDeliv).1).1.reordRunning = false ∧
+         (reorderTail cfg (advanceFrom hc st1 st.rxDeliv).1).2 = [.stop .tReordering]
+  unfold reorderTail
+  have hstop' : st.rxReord ≤ (advanceFrom hc st1 st.rxDeliv).1.rxDeliv := hstop
+  have hnolt' : ¬ (advanceFrom hc st1 st.rxDeliv).1.rxDeliv < st1.rxNext := hnolt
+  simp [hrr, hre, hnx, hstop', hnolt', stopReord]
+
+/-- If t-Reordering is not running and RX_DELIV < RX_NEXT after a gap report, RX_REORD is set
+to RX_NEXT and t-Reordering is started (5.16.2). -/
+@[req "REQ-38323-5.16.2-007" "REQ-38323-5.16.2-008"]
+theorem onGapReport_reordering_start (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState)
+    (fdc : Nat) (bm : Bytes) (v : Nat) (hrun : st.reordRunning = false)
+    (hv : cfg.tReordering = some v)
+    (hle : st.rxDeliv ≤ (gapCounts fdc bm).foldl max fdc)
+    (hmiss : (gapCounts fdc bm).contains st.rxDeliv = false)
+    (hlt : st.rxDeliv < (if st.rxNext ≤ (gapCounts fdc bm).foldl max fdc
+                         then (gapCounts fdc bm).foldl max fdc + 1 else st.rxNext)) :
+    (onGapReport cfg hc st fdc bm).1.rxReord =
+      (if st.rxNext ≤ (gapCounts fdc bm).foldl max fdc
+       then (gapCounts fdc bm).foldl max fdc + 1 else st.rxNext) ∧
+    (onGapReport cfg hc st fdc bm).1.reordRunning = true ∧
+    (onGapReport cfg hc st fdc bm).2.1 = [.start .tReordering v] := by
+  have hmiss' : st.rxDeliv ∉ gapCounts fdc bm := by
+    simpa [List.contains_eq_mem] using hmiss
+  simp only [onGapReport, hle, ↓reduceIte, List.contains_eq_mem, hmiss']
+  simp [reorderTail, hrun, hlt, startReord, hv]
+
 /-- Reception of a PDU from lower layers: Data PDUs (5.2.2.1), Control PDUs
 (5.4.2, 5.7.6.2, 5.12.6.2, 5.14.5, 5.16.2), invalid PDUs (5.10). -/
-@[req "REQ-38323-5.10-001" "REQ-38323-5.10-002" "REQ-38323-5.7.6.2-001" "REQ-38323-5.7.6.2-002"
-  "REQ-38323-5.12.6.2-001" "REQ-38323-5.12.6.2-002" "REQ-38323-5.14.5-001" "REQ-38323-5.14.5-002"
-  "REQ-38323-5.4.2-001"]
 def onPdu (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) (st : RxState)
     (raw : Bytes) : RxState × List (TimerCmd RxTimer) × List RxOutput :=
   let f := DataFormat.ofKind cfg.kind cfg.snLength
@@ -441,12 +646,62 @@ def onPdu (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression) (st : Rx
       | .statusReport fmc bm => (st, [], [.statusReportReceived fmc bm])
       | .snGapReport fdc bm => onGapReport cfg hc st fdc bm
 
+/-- A PDU that fails decoding (invalid or reserved values) is discarded without changing state
+(5.10). -/
+@[req "REQ-38323-5.10-001" "REQ-38323-5.10-002"]
+theorem onPdu_invalid_discards (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression)
+    (st : RxState) (raw : Bytes) (err : DecodeError)
+    (h : decodePdu (DataFormat.ofKind cfg.kind cfg.snLength) cfg.macIPresent raw = .error err) :
+    onPdu cfg dir hc st raw = (st, [], [.discardPdu]) := by
+  simp [onPdu, h]
+
+/-- An applicable ROHC feedback Control PDU is delivered to the ROHC protocol without
+deciphering or modifying state (5.7.6.2). -/
+@[req "REQ-38323-5.7.6.2-001" "REQ-38323-5.7.6.2-002"]
+theorem onPdu_rohcFeedback_bypass (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression)
+    (st : RxState) (raw fb : Bytes)
+    (h : decodePdu (DataFormat.ofKind cfg.kind cfg.snLength) cfg.macIPresent raw =
+      .ok (.control (.rohcFeedback fb)))
+    (happ : (ControlPdu.rohcFeedback fb).applicable cfg.kind = true) :
+    onPdu cfg dir hc st raw = (st, [], [.rohcFeedback fb]) := by
+  simp [onPdu, h, happ]
+
+/-- An applicable EHC feedback Control PDU is delivered to the EHC protocol without
+deciphering or integrity verification (5.12.6.2). -/
+@[req "REQ-38323-5.12.6.2-001" "REQ-38323-5.12.6.2-002"]
+theorem onPdu_ehcFeedback_bypass (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression)
+    (st : RxState) (raw fb : Bytes)
+    (h : decodePdu (DataFormat.ofKind cfg.kind cfg.snLength) cfg.macIPresent raw =
+      .ok (.control (.ehcFeedback fb)))
+    (happ : (ControlPdu.ehcFeedback fb).applicable cfg.kind = true) :
+    onPdu cfg dir hc st raw = (st, [], [.ehcFeedback fb]) := by
+  simp [onPdu, h, happ]
+
+/-- An applicable UDC feedback Control PDU is delivered to the UDC protocol without
+deciphering or integrity verification (5.14.5). -/
+@[req "REQ-38323-5.14.5-001" "REQ-38323-5.14.5-002"]
+theorem onPdu_udcFeedback_bypass (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression)
+    (st : RxState) (raw : Bytes) (fe : Bool)
+    (h : decodePdu (DataFormat.ofKind cfg.kind cfg.snLength) cfg.macIPresent raw =
+      .ok (.control (.udcFeedback fe)))
+    (happ : (ControlPdu.udcFeedback fe).applicable cfg.kind = true) :
+    onPdu cfg dir hc st raw = (st, [], [.udcFeedback fe]) := by
+  simp [onPdu, h, happ]
+
+/-- An applicable PDCP status report Control PDU is forwarded to the transmitting entity
+without modifying receiving state (5.4.2). -/
+@[req "REQ-38323-5.4.2-001"]
+theorem onPdu_statusReport_received (cfg : PdcpConfig) (dir : Direction) (hc : HeaderCompression)
+    (st : RxState) (raw bm : Bytes) (fmc : Nat)
+    (h : decodePdu (DataFormat.ofKind cfg.kind cfg.snLength) cfg.macIPresent raw =
+      .ok (.control (.statusReport fmc bm)))
+    (happ : (ControlPdu.statusReport fmc bm).applicable cfg.kind = true) :
+    onPdu cfg dir hc st raw = (st, [], [.statusReportReceived fmc bm]) := by
+  simp [onPdu, h, happ]
+
 /-! ## Status report (5.4.1) -/
 
 /-- Whether an upper-layer request triggers a PDCP status report (5.4.1). -/
-@[req "REQ-38323-5.4.1-001" "REQ-38323-5.4.1-002" "REQ-38323-5.4.1-003" "REQ-38323-5.4.1-004"
-  "REQ-38323-5.4.1-005" "REQ-38323-5.4.1-006" "REQ-38323-5.4.1-007" "REQ-38323-5.4.1-008"
-  "REQ-38323-5.4.1-009" "REQ-38323-5.4.1-010" "REQ-38323-5.4.1-011" "REQ-38323-5.4.1-012"]
 def statusTriggered (cfg : PdcpConfig) (t : StatusTrigger) : Bool :=
   match cfg.kind with
   | .drb true => cfg.statusReportRequired &&
@@ -458,6 +713,44 @@ def statusTriggered (cfg : PdcpConfig) (t : StatusTrigger) : Bool :=
   | .mrb true => cfg.statusReportRequired && (t == .reestablishment || t == .dataRecovery)
   | _ => false
 
+/-- For AM DRBs with `statusReportRequired`, re-establishment and data recovery trigger a
+PDCP status report (5.4.1). -/
+@[req "REQ-38323-5.4.1-001" "REQ-38323-5.4.1-002" "REQ-38323-5.4.1-003"]
+theorem statusTriggered_amDrb_reestab_recovery (cfg : PdcpConfig) (hk : cfg.kind = .drb true) :
+    statusTriggered cfg .reestablishment = cfg.statusReportRequired ∧
+    statusTriggered cfg .dataRecovery = cfg.statusReportRequired := by
+  simp [statusTriggered, hk]
+
+/-- For AM DRBs with `statusReportRequired`, uplink data switching and DAPS release with
+`daps-SourceRelease` trigger a PDCP status report (5.4.1). -/
+@[req "REQ-38323-5.4.1-004" "REQ-38323-5.4.1-005"]
+theorem statusTriggered_amDrb_daps (cfg : PdcpConfig) (hk : cfg.kind = .drb true) (r : Bool) :
+    statusTriggered cfg .ulDataSwitching = cfg.statusReportRequired ∧
+    statusTriggered cfg (.dapsRelease r) = (cfg.statusReportRequired && r) := by
+  simp [statusTriggered, hk]
+
+/-- For UM DRBs with `statusReportRequired`, only uplink data switching triggers a PDCP status
+report (5.4.1). -/
+@[req "REQ-38323-5.4.1-006" "REQ-38323-5.4.1-007"]
+theorem statusTriggered_umDrb (cfg : PdcpConfig) (hk : cfg.kind = .drb false) (t : StatusTrigger) :
+    statusTriggered cfg t = (cfg.statusReportRequired && (t == .ulDataSwitching)) := by
+  simp [statusTriggered, hk]
+
+/-- For sidelink AM DRBs, re-establishment triggers a PDCP status report (5.4.1). -/
+@[req "REQ-38323-5.4.1-008" "REQ-38323-5.4.1-009"]
+theorem statusTriggered_slAmDrb (cfg : PdcpConfig) (hk : cfg.kind = .slDrbUnicast true)
+    (t : StatusTrigger) :
+    statusTriggered cfg t = (t == .reestablishment) := by
+  simp [statusTriggered, hk]
+
+/-- For AM MRBs with `statusReportRequired`, re-establishment and data recovery trigger a PDCP
+status report (5.4.1). -/
+@[req "REQ-38323-5.4.1-010" "REQ-38323-5.4.1-011" "REQ-38323-5.4.1-012"]
+theorem statusTriggered_amMrb (cfg : PdcpConfig) (hk : cfg.kind = .mrb true) (t : StatusTrigger) :
+    statusTriggered cfg t =
+      (cfg.statusReportRequired && (t == .reestablishment || t == .dataRecovery)) := by
+  simp [statusTriggered, hk]
+
 /-- Maximum size of a PDCP Control PDU carrying a status report (5.4.1). -/
 def maxStatusPduSize : Nat := 9000
 
@@ -466,8 +759,7 @@ RX_NEXT, a Bitmap from RX_DELIV + 1 up to the last out-of-sequence SDU stored,
 rounded up to whole octets, cut so that the PDU is at most 9000 octets; a bit
 is 1 for an SDU that has been received (stored). The optional marking of SDUs
 whose decompression failed is not used (see AMB-7305). -/
-@[req "REQ-38323-5.4.1-013" "REQ-38323-5.4.1-014" "REQ-38323-5.4.1-015" "REQ-38323-5.4.1-016"
-  "REQ-38323-5.4.1-017"]
+@[req "REQ-38323-5.4.1-013" "REQ-38323-5.4.1-014"]
 def compileStatusReport (st : RxState) : ControlPdu :=
   if st.rxDeliv < st.rxNext then
     let last := st.buf.foldl (fun m e => max m e.count) st.rxDeliv
@@ -477,13 +769,51 @@ def compileStatusReport (st : RxState) : ControlPdu :=
     .statusReport (st.rxDeliv % 2 ^ 32) (bitsToBytes bits)
   else .statusReport (st.rxDeliv % 2 ^ 32) []
 
+/-- Byte length bound for `bitsToBytes`: `n` bits fit in `(n + 7) / 8` octets. -/
+theorem bitsToBytes_len_le : ∀ (bs : List Bool), (bitsToBytes bs).length ≤ (bs.length + 7) / 8
+  | [] => by simp [bitsToBytes]
+  | b :: bs' => by
+    rw [bitsToBytes]
+    simp only [List.length_cons]
+    have hih := bitsToBytes_len_le ((b :: bs').drop 8)
+    simp only [List.length_drop, List.length_cons] at hih
+    omega
+termination_by bs => bs.length
+decreasing_by simp only [List.length_drop, List.length_cons]; omega
+
+/-- The compiled status report encodes FMC = RX_DELIV mod 2^32 and caps its bitmap to
+`maxStatusPduSize - 5` octets, with bit `i` set iff COUNT `RX_DELIV + i + 1` is stored (5.4.1). -/
+@[req "REQ-38323-5.4.1-015" "REQ-38323-5.4.1-016" "REQ-38323-5.4.1-017"]
+theorem compileStatusReport_bitmap_spec (st : RxState) (i : Nat)
+    (hlt : st.rxDeliv < st.rxNext)
+    (hi : i < min (st.buf.foldl (fun m e => max m e.count) st.rxDeliv - st.rxDeliv)
+        (8 * (maxStatusPduSize - 5))) :
+    let last := st.buf.foldl (fun m e => max m e.count) st.rxDeliv
+    let nbits := min (last - st.rxDeliv) (8 * (maxStatusPduSize - 5))
+    let bits := (List.range nbits).map fun j =>
+      st.buf.any fun e => e.count == st.rxDeliv + j + 1
+    compileStatusReport st = .statusReport (st.rxDeliv % 2 ^ 32) (bitsToBytes bits) ∧
+    (bitsToBytes bits).length ≤ maxStatusPduSize - 5 ∧
+    bits[i]! = st.buf.any (fun e => e.count == st.rxDeliv + i + 1) := by
+  refine ⟨?_, ?_, ?_⟩
+  · simp [compileStatusReport, hlt]
+  · have hlen := bitsToBytes_len_le ((List.range
+        (min (st.buf.foldl (fun m e => max m e.count) st.rxDeliv - st.rxDeliv)
+          (8 * (maxStatusPduSize - 5)))).map fun j =>
+        st.buf.any fun e => e.count == st.rxDeliv + j + 1)
+    simp only [List.length_map, List.length_range] at hlen
+    have hmin : min (st.buf.foldl (fun m e => max m e.count) st.rxDeliv - st.rxDeliv)
+        (8 * (maxStatusPduSize - 5)) ≤ 8 * (maxStatusPduSize - 5) := Nat.min_le_right _ _
+    unfold maxStatusPduSize at hmin hlen ⊢
+    omega
+  · simp [hi]
+
 /-- Deliver all stored SDUs in ascending COUNT order (5.1.2, 5.1.3, 5.1.4). -/
 def deliverAll (hc : HeaderCompression) (st : RxState) : List RxOutput :=
   deliverOuts hc st.buf
 
 /-- PDCP entity re-establishment, receiving side (5.1.2). -/
-@[req "REQ-38323-5.1.2-001" "REQ-38323-5.1.2-002" "REQ-38323-5.1.2-013" "REQ-38323-5.1.2-014"
-  "REQ-38323-5.1.2-015" "REQ-38323-5.1.2-016" "REQ-38323-5.1.2-017" "REQ-38323-5.4.1-018"]
+@[req "REQ-38323-5.1.2-001" "REQ-38323-5.1.2-002" "REQ-38323-5.1.2-013"]
 def onReestablish (cfg : PdcpConfig) (init : InitialValues) (hc : HeaderCompression)
     (st : RxState) (sec : SecurityConfig) : RxState × List (TimerCmd RxTimer) × List RxOutput :=
   let k := cfg.kind
@@ -506,6 +836,31 @@ def onReestablish (cfg : PdcpConfig) (init : InitialValues) (hc : HeaderCompress
     else []
   (st4, r1.2, o1 ++ o2)
 
+/-- Re-establishment stops and resets t-Reordering for SRBs when it is running (5.1.2). -/
+@[req "REQ-38323-5.1.2-015"]
+theorem onReestablish_stops_reordering (cfg : PdcpConfig) (init : InitialValues)
+    (hc : HeaderCompression) (st : RxState) (sec : SecurityConfig)
+    (hsrb : cfg.kind = .srb) (hrun : st.reordRunning = true) :
+    (onReestablish cfg init hc st sec).1.reordRunning = false ∧
+    (onReestablish cfg init hc st sec).2.1 = [.stop .tReordering] := by
+  simp [onReestablish, hsrb, hrun, RbKind.isSrb, RbKind.isMrb, stopReord, statusTriggered]
+
+/-- Re-establishment installs the ciphering and integrity protection configuration provided by
+upper layers (5.1.2). -/
+@[req "REQ-38323-5.1.2-016" "REQ-38323-5.1.2-017"]
+theorem onReestablish_applies_security (cfg : PdcpConfig) (init : InitialValues)
+    (hc : HeaderCompression) (st : RxState) (sec : SecurityConfig) :
+    (onReestablish cfg init hc st sec).1.sec = sec := rfl
+
+/-- Re-establishment emits a compiled PDCP status report when `statusTriggered` holds (5.4.1). -/
+@[req "REQ-38323-5.4.1-018"]
+theorem onReestablish_emits_statusReport (cfg : PdcpConfig) (init : InitialValues)
+    (hc : HeaderCompression) (st : RxState) (sec : SecurityConfig)
+    (hk : cfg.kind = .drb true) (hr : cfg.statusReportRequired = true) :
+    (onReestablish cfg init hc st sec).2.2 =
+      [.statusReport (compileStatusReport { st with sec := sec })] := by
+  simp [onReestablish, hk, hr, RbKind.isSrb, RbKind.isMrb, statusTriggered]
+
 /-- PDCP entity suspend, receiving side (5.1.4). -/
 @[req "REQ-38323-5.1.4-004" "REQ-38323-5.1.4-005" "REQ-38323-5.1.4-006" "REQ-38323-5.1.4-007"]
 def onSuspend (init : InitialValues) (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState) :
@@ -515,6 +870,15 @@ def onSuspend (init : InitialValues) (cfg : PdcpConfig) (hc : HeaderCompression)
   let st2 := { r1.1 with buf := [], disc := [] }
   let st3 := if cfg.kind.isMrb then st2 else { st2 with rxNext := init.rxNext, rxDeliv := init.rxDeliv }
   (st3, r1.2, o)
+
+/-- Suspend stops t-Reordering, delivers all stored SDUs, and resets RX_NEXT and RX_DELIV for
+non-MRB bearers (5.1.4). -/
+theorem onSuspend_resets_nonMrb (init : InitialValues) (cfg : PdcpConfig) (hc : HeaderCompression)
+    (st : RxState) (hnm : cfg.kind.isMrb = false) :
+    let r := onSuspend init cfg hc st
+    r.1.reordRunning = false ∧ r.1.rxNext = init.rxNext ∧ r.1.rxDeliv = init.rxDeliv ∧
+    r.2.2 = deliverAll hc st := by
+  cases hr : st.reordRunning <;> simp [onSuspend, hnm, hr, stopReord, deliverAll]
 
 /-- PDCP entity release, receiving side (5.1.3): deliver stored SDUs of
 DRBs and MRBs, then release the entity. -/
@@ -527,6 +891,13 @@ def onRelease (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState) :
   ({ st with buf := [], disc := [], released := true, reordRunning := false },
    [.stop .tReordering], o)
 
+/-- Release marks the entity released, stops t-Reordering, and clears buffered SDUs (5.1.3). -/
+theorem onRelease_marks_released (cfg : PdcpConfig) (hc : HeaderCompression) (st : RxState) :
+    (onRelease cfg hc st).1.released = true ∧
+    (onRelease cfg hc st).1.reordRunning = false ∧
+    (onRelease cfg hc st).1.buf = [] := by
+  simp [onRelease]
+
 /-- Reconfiguration of the t-Reordering value while it runs (5.2.2.3). -/
 @[req "REQ-38323-5.2.2.3-001" "REQ-38323-5.2.2.3-002" "REQ-38323-5.2.2.3-003"]
 def onReconfig (cfg : PdcpConfig) (st : RxState) : RxState × List (TimerCmd RxTimer) × List RxOutput :=
@@ -534,6 +905,14 @@ def onReconfig (cfg : PdcpConfig) (st : RxState) : RxState × List (TimerCmd RxT
     let r := startReord cfg { st with reordRunning := false }
     (r.1, .stop .tReordering :: r.2, [])
   else (st, [], [])
+
+/-- Reconfiguring t-Reordering while running updates RX_REORD to RX_NEXT and stops then restarts
+the timer (5.2.2.3). -/
+theorem onReconfig_updates_and_restarts (cfg : PdcpConfig) (st : RxState) (v : Nat)
+    (hrun : st.reordRunning = true) (hv : cfg.tReordering = some v) :
+    (onReconfig cfg st).1.rxReord = st.rxNext ∧
+    (onReconfig cfg st).2.1 = [.stop .tReordering, .start .tReordering v] := by
+  simp [onReconfig, hrun, startReord, hv]
 
 /-- The status report output for an upper-layer request (5.4.1). -/
 def statusOut (cfg : PdcpConfig) (st : RxState) (t : StatusTrigger) : List RxOutput :=
@@ -563,6 +942,13 @@ initial values). -/
 @[req "REQ-38323-5.1.1-002" "REQ-38323-5.1.1-003"]
 def rxInit (init : InitialValues) (sec : SecurityConfig) : RxState :=
   { rxNext := init.rxNext, rxDeliv := init.rxDeliv, rxReord := init.rxReord, sec := sec }
+
+/-- `rxInit` initializes RX_NEXT, RX_DELIV, and RX_REORD to the configured initial values (5.1.1). -/
+theorem rxInit_sets_vars (init : InitialValues) (sec : SecurityConfig) :
+    (rxInit init sec).rxNext = init.rxNext ∧
+    (rxInit init sec).rxDeliv = init.rxDeliv ∧
+    (rxInit init sec).rxReord = init.rxReord := by
+  simp [rxInit]
 
 /-- The receiving PDCP entity as a timed machine. -/
 def rxMachine (cfg : PdcpConfig) (init : InitialValues) (dir : Direction) (hc : HeaderCompression)
