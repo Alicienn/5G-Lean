@@ -5487,6 +5487,58 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
+### AMB-3803: TS 38.214 clause 5.2.2.2 codebook tables and equations missing from the converted text
+
+- **TS / clause**: TS 38.214, clauses 5.2.2.2.1, 5.2.2.2.2, 5.2.2.2.3, 5.2.2.2.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: as for AMB-3801 every equation object is dropped, and in addition the bodies of the codebook tables (Tables 5.2.2.2.1-3 to 5.2.2.2.1-12, 5.2.2.2.2-2 to 5.2.2.2.2-6, 5.2.2.2.3-2, 5.2.2.2.5-2, 5.2.2.2.5-3) lose their symbols; only the sentence skeleton and the numeric tables (5.2.2.2.1-2, 5.2.2.2.2-1, 5.2.2.2.3-1, 5.2.2.2.3-4, 5.2.2.2.5-1, 5.2.2.2.5-4) survive.
+- **Interpretation chosen**: the index ranges (`i₁,₁`, `i₁,₂`, `i₁,₃`, `i₁,₄`, `i₂`, `q₁`, `q₂`, `n₁`, `n₂`, `i₁,₅` to `i₁,₈`, `i₂,₃` to `i₂,₅`), the `(k₁, k₂)` mappings, the amplitude tables and the beam selection algorithm are taken from the rendered published specification (TS 38.214 as served by the 3GPP Scout service, same release family) and checked internally: Table 5.2.2.2.3-1 and Table 5.2.2.2.5-4 equal the binomial coefficients, the selection index algorithm is a verified bijection, `paramCombination-r16` rows satisfy the stated constraints. The precoding matrices themselves are not modelled.
+- **Alternatives**: none known; reading the equation images of the PDF would settle every symbol.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.Csi.spRange`, `FiveGLean.TS38214.Csi.mpRange`, `FiveGLean.TS38214.Csi.k12Rank2`, `FiveGLean.TS38214.Csi.k12Rank34`, `FiveGLean.TS38214.Csi.combDecode`, `FiveGLean.TS38214.Csi.paramCombR16`, `FiveGLean.TS38214.Csi.eI1Bits`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3804: PMI payload widths and `M_initial` are defined outside TS 38.214
+
+- **TS / clause**: TS 38.214, clauses 5.2.2.2.1 to 5.2.2.2.5; TS 38.212, clause 6.3.1.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: TS 38.214 fixes the value ranges of the PMI fields but not their bit widths (TS 38.212 Tables 6.3.1.1.2-5 to 6.3.1.1.2-8) and does not give the map from `i₁,₅` to `M_initial`. For the enhanced Type II codebook the wideband index `i₁,₈,l` of a single layer is derived from the bitmap and amplitude data.
+- **Interpretation chosen**: the width of a field with `n` values is `⌈log₂ n⌉`; fields with one value take no bits; `M_initial = i₁,₅ − 2M + 1`; `i₁,₈,l` is counted (with `⌈log₂ 2L⌉` bits) only for `υ > 1`; the subband coefficients of eType II cost 4 bits per `k⁽¹⁾`, 3 bits per `k⁽²⁾` and 4 bits per phase; Type II subband bits follow the "reported" rules of clause 5.2.2.2.3. These are size models, not the TS 38.212 encoding.
+- **Alternatives**: the exact TS 38.212 mapping of the fields to Part 1 and Part 2 of the UCI.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.Csi.SpRange.bits`, `FiveGLean.TS38214.Csi.typeIIWidebandBits`, `FiveGLean.TS38214.Csi.typeIILayerSubbandBits`, `FiveGLean.TS38214.Csi.eI1Bits`, `FiveGLean.TS38214.Csi.eI2Bits`, `FiveGLean.TS38214.Csi.minitOf`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3805: L1-RSRP and L1-SINR quantisation tables are in TS 38.133; at most four beams
+
+- **TS / clause**: TS 38.214, clauses 5.2.1.4.3 and 5.2.1.4.4; TS 38.133, clauses 10.1.6 and 10.1.16; TS 38.331 `CSI-ReportConfig`
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: TS 38.214 gives the ranges and step sizes (7-bit `[-140, -44]` dBm in 1 dB steps and `[-23, 40]` dB in 0.5 dB steps; 4-bit differential values in 2 dB and 1 dB steps) but delegates the exact bins to TS 38.133, and the maximum `nrofReportedRS` to RRC.
+- **Interpretation chosen**: index 0 is "below the range", index `n` covers one step starting at the lower edge, the top index (97 for RSRP, 127 for SINR) means "at or above the upper limit"; differential index `d` covers `[d·step, (d+1)·step)` below the best value, with 15 saturating. `nrofReportedRS ∈ {1,…,4}`, and two beams with group based reporting. CRI and SSBRI fields use `⌈log₂ K⌉` bits.
+- **Alternatives**: bins closed on the other side (`-140 < x ≤ -139`).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.Csi.rsrpIndex`, `FiveGLean.TS38214.Csi.rsrpDiffIndex`, `FiveGLean.TS38214.Csi.sinrIndex`, `FiveGLean.TS38214.Csi.sinrDiffIndex`, `FiveGLean.TS38214.Csi.validNrofReported`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3806: Overlapping rows in the time domain allocation table selection
+
+- **TS / clause**: TS 38.214, Tables 5.1.2.1.1-1 and 6.1.2.1.1-1A to 6.1.2.1.1-1C
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the rows are not mutually exclusive when several optional lists are configured at once, for example `pdsch-TimeDomainAllocationList` and `pdsch-TimeDomainAllocationListForMultiPDSCH` (the latter is "applicable to DCI format 1_1 only"), or `pusch-TimeDomainAllocationListDCI-0-1` together with `pusch-TimeDomainAllocationListForMultiPUSCH` (both rows have `-` for the other list).
+- **Interpretation chosen**: for DCI format 1_1 the multi list wins, else the dedicated list; for DCI format 0_1 the order is dedicated list, DCI-0-1 list, multi list; for DCI format 0_3 the multi list wins. Extended CP has default A only (Tables 5.1.2.1.1-3, 6.1.2.1.1-3).
+- **Alternatives**: the opposite priority between the dedicated list and the DCI specific list.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.pdschTdra`, `FiveGLean.TS38214.puschTdra`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
 ### AMB 24501-SM-NetAuth-1: Abort of the authentication procedures on the last expiry
 
 - **TS / clause**: TS 24.501, clause 6.3.1.2.3 and 6.3.1A.4
