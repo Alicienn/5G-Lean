@@ -252,6 +252,9 @@ import FiveGLean.TS24301.TauRequestTests
 import FiveGLean.TS24301.TauAcceptMme
 import FiveGLean.TS24301.TauAcceptUe
 import FiveGLean.TS24301.TauAcceptTests
+import FiveGLean.TS24301.TauReject
+import FiveGLean.TS24301.TauAbnormal
+import FiveGLean.TS24301.TauRejectTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
 import FiveGLean.TS24501.Security.Count
