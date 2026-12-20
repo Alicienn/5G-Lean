@@ -35,6 +35,7 @@ equations, e.g. with libreoffice-math installed).
 | 38.211 | 7.4.1.5.2, 7.4.1.5.3 | `CsiRsSeq.*` | none | nothing from memory: equations are in the converted text; Tables 7.4.1.5.3-1 to -5 are not encoded | raw |
 | 38.211 | 7.4.1.7.2, 7.4.1.7.3 | `Prs.*` | none | nothing from memory: equations and Table 7.4.1.7.3-1 are in the converted text | raw |
 | 38.211 | 6.3.3.2 | `PrachConfig.fr1Paired`, `fr1Unpaired`, `fr2Unpaired` | none | nothing from memory: generated from the converted HTML tables | raw |
+| 38.211 | 6.4.1.4.3 | `SrsBandwidth.table` | none | nothing from memory: generated from the converted table | raw |
 | 38.214 | 5.1.2.1 to 6.1.4.2 | SLIV, RIV, N_RE, N_info, TBS quantisation, N_RBG (TS38214 modules) | 3801 | equations lost | diff |
 | 38.213 | 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4 | UL power control, PDCCH monitoring, UCI, RACH (TS38213 modules) | 3801 | equations lost | diff |
 | 38.214 | 5.2.2.2 | CSI codebooks and amplitude tables (CsiTypeI, CsiTypeII) | 3811 | codebook table bodies lost | unchecked |

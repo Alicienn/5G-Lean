@@ -523,6 +523,7 @@ import FiveGLean.TS38211.Ptrs
 import FiveGLean.TS38211.CsiRsSeq
 import FiveGLean.TS38211.Prs
 import FiveGLean.TS38211.PrachConfig
+import FiveGLean.TS38211.SrsBandwidth
 
 
 
