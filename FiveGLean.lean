@@ -531,6 +531,7 @@ import FiveGLean.TS38211.DmrsPositionsB
 import FiveGLean.TS38211.Codebook
 import FiveGLean.TS38211.Codebook3
 import FiveGLean.TS38211.Codebook8
+import FiveGLean.TS38211.Codebook8Sub
 import FiveGLean.TS38211.SrsBandwidth
 import FiveGLean.TS38211.SrsFreq
 import FiveGLean.TS38211.CsiRsTable
