@@ -70,6 +70,13 @@ import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
 import FiveGLean.TS38214.Tests
+import FiveGLean.TS38214.CsiTables
+import FiveGLean.TS38214.Csi
+import FiveGLean.TS38214.CsiTiming
+import FiveGLean.TS38214.CsiPriority
+import FiveGLean.TS38214.McsSelect
+import FiveGLean.TS38214.DmrsPtrs
+import FiveGLean.TS38214.CsiTests
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
