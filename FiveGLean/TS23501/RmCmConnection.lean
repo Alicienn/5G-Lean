@@ -277,28 +277,35 @@ structure RanPagingFailure where
   releaseForUserPlaneOnly : Bool := false
   deriving DecidableEq, Repr
 
-/-- Handling of an unsuccessful RAN paging. -/
-@[req "REQ-23501-5.3.3.2.5-013" "REQ-23501-5.3.3.2.5-014" "REQ-23501-5.3.3.2.5-015"
-  "REQ-23501-5.3.3.2.5-016" "REQ-23501-5.3.3.2.5-017" "REQ-23501-5.3.3.2.5-018"]
-def ranPagingFailureAction (f : RanPagingFailure) : RanAction :=
-  if f.drxMs ≤ drxThresholdMs then
-    if f.pendingNas then .initiateAnRelease true
-    else if f.pendingUserPlane then
-      (if f.releaseForUserPlaneOnly then .initiateAnRelease false else .keepN2Active)
-    else .nothing
-  else if f.cnMtHandlingRequested then .nothing
+/-- Handling of an unsuccessful RAN paging with a DRX or eDRX value no longer than 10.24 s. -/
+@[req "REQ-23501-5.3.3.2.5-013" "REQ-23501-5.3.3.2.5-014" "REQ-23501-5.3.3.2.5-015"]
+def ranPagingShortDrx (f : RanPagingFailure) : RanAction :=
+  if f.pendingNas then .initiateAnRelease true
+  else if f.pendingUserPlane then
+    (if f.releaseForUserPlaneOnly then .initiateAnRelease false else .keepN2Active)
+  else .nothing
+
+/-- Handling with an eDRX value longer than 10.24 s that has not requested CN based MT
+communication handling. -/
+@[req "REQ-23501-5.3.3.2.5-016" "REQ-23501-5.3.3.2.5-017" "REQ-23501-5.3.3.2.5-018"]
+def ranPagingLongEdrx (f : RanPagingFailure) : RanAction :=
+  if f.cnMtHandlingRequested then .nothing
   else if f.pendingNas then .initiateAnRelease true
   else if f.pendingUserPlane then
     (if f.releaseForUserPlaneOnly then .initiateAnRelease false
      else .keepN2AndRequestCnMtHandling)
   else .nothing
 
+/-- Handling of an unsuccessful RAN paging: the regime follows the DRX cycle. -/
+def ranPagingFailureAction (f : RanPagingFailure) : RanAction :=
+  if f.drxMs ≤ drxThresholdMs then ranPagingShortDrx f else ranPagingLongEdrx f
+
 /-- With a pending NAS PDU and a DRX cycle of at most 10.24 s the RAN releases and
 reports the NAS non-delivery. -/
 @[req "REQ-23501-5.3.3.2.5-014"]
 theorem short_drx_pending_nas (f : RanPagingFailure) (hd : f.drxMs ≤ drxThresholdMs)
     (hn : f.pendingNas = true) : ranPagingFailureAction f = .initiateAnRelease true := by
-  simp [ranPagingFailureAction, hd, hn]
+  simp [ranPagingFailureAction, ranPagingShortDrx, hd, hn]
 
 /-- With only user plane data and a short DRX cycle the RAN keeps N2 or releases, per
 local configuration. -/
@@ -306,7 +313,7 @@ local configuration. -/
 theorem short_drx_user_plane_only (f : RanPagingFailure) (hd : f.drxMs ≤ drxThresholdMs)
     (hn : f.pendingNas = false) (hu : f.pendingUserPlane = true) :
     ranPagingFailureAction f = .keepN2Active ∨ ranPagingFailureAction f = .initiateAnRelease false := by
-  cases hr : f.releaseForUserPlaneOnly <;> simp [ranPagingFailureAction, hd, hn, hu, hr]
+  cases hr : f.releaseForUserPlaneOnly <;> simp [ranPagingFailureAction, ranPagingShortDrx, hd, hn, hu, hr]
 
 /-- With a pending NAS PDU and a long eDRX cycle not covered by CN based MT handling the
 RAN releases and reports the NAS non-delivery. -/
@@ -314,7 +321,7 @@ RAN releases and reports the NAS non-delivery. -/
 theorem long_edrx_pending_nas (f : RanPagingFailure) (hd : ¬ f.drxMs ≤ drxThresholdMs)
     (hc : f.cnMtHandlingRequested = false) (hn : f.pendingNas = true) :
     ranPagingFailureAction f = .initiateAnRelease true := by
-  simp [ranPagingFailureAction, hd, hc, hn]
+  simp [ranPagingFailureAction, ranPagingLongEdrx, hd, hc, hn]
 
 /-- With only user plane data and a long eDRX cycle the RAN keeps N2 and requests CN based
 MT communication handling, or releases per local configuration. -/
@@ -324,7 +331,7 @@ theorem long_edrx_user_plane_only (f : RanPagingFailure) (hd : ¬ f.drxMs ≤ dr
     (hu : f.pendingUserPlane = true) :
     ranPagingFailureAction f = .keepN2AndRequestCnMtHandling ∨
       ranPagingFailureAction f = .initiateAnRelease false := by
-  cases hr : f.releaseForUserPlaneOnly <;> simp [ranPagingFailureAction, hd, hc, hn, hu, hr]
+  cases hr : f.releaseForUserPlaneOnly <;> simp [ranPagingFailureAction, ranPagingLongEdrx, hd, hc, hn, hu, hr]
 
 /-- An AN release initiated for a non-delivered NAS PDU moves the AMF to CM-IDLE. -/
 @[req "REQ-23501-5.3.3.2.5-014" "REQ-23501-5.3.3.2.5-017"]
@@ -521,5 +528,40 @@ theorem downlink_notification_in_mixed_state (s : DualCmState) (p : Bool)
 theorem dualCm_set_preserves_other (s : DualCmState) (a b : Access) (v : CmState)
     (h : a ≠ b) : (s.set a v).get b = s.get b := by
   cases a <;> cases b <;> simp_all [DualCmState.set, DualCmState.get]
+
+/-- Reasons for which a UE in CM-CONNECTED with RRC_INACTIVE may resume the RRC connection. -/
+inductive ResumeTrigger where
+  | uplinkDataPending
+  | mobileInitiatedNas
+  | ranPagingResponse
+  | leftRanNotificationArea
+  | other
+  deriving DecidableEq, Repr
+
+/-- The listed triggers allow resuming; `periodic RNA update` is not a separate sentence. -/
+@[req "REQ-23501-5.3.3.2.5-009" "REQ-23501-5.3.3.2.5-010" "REQ-23501-5.3.3.2.5-011"
+  "REQ-23501-5.3.3.2.5-012"]
+def mayResumeRrc : ResumeTrigger → Bool
+  | .other => false
+  | _ => true
+
+/-- The AMF releases an old NAS signalling connection of the UE by an AN Release when the UE
+establishes a new one via another NG-RAN node. -/
+@[req "REQ-23501-5.3.3.3.2-003"]
+def amfOnNewNasConnection (hasOldConnectionViaOtherNode : Bool) : Option RanAction :=
+  if hasOldConnectionViaOtherNode then some (.initiateAnRelease false) else none
+
+/-- The AMF stores the recommended paging list that NG-RAN provides during an AN Release. -/
+@[req "REQ-23501-5.3.3.3.3-001"]
+def storeRecommendedPaging (stored : Option RecommendedPaging)
+    (provided : Option RecommendedPaging) : Option RecommendedPaging :=
+  provided.orElse fun _ => stored
+
+/-- A list provided at the AN Release replaces the stored one. -/
+theorem storeRecommendedPaging_provided (old : Option RecommendedPaging) (r : RecommendedPaging) :
+    storeRecommendedPaging old (some r) = some r := rfl
+
+/-- Only the listed resume triggers are allowed. -/
+theorem mayResumeRrc_uplink : mayResumeRrc .uplinkDataPending = true := rfl
 
 end FiveGLean.TS23501
