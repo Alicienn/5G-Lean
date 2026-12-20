@@ -421,7 +421,6 @@ import FiveGLean.TS24501.SM.ModRelUeProofs
 import FiveGLean.TS24501.SM.ModRelBehaviour
 import FiveGLean.TS24501.SM.ModRelTests
 import FiveGLean.TS29571
-import FiveGLean.TS23502
 import FiveGLean.TS24501.SM.NetModCore
 import FiveGLean.TS24501.SM.NetModMbs
 import FiveGLean.TS24501.SM.NetModCommand
