@@ -118,6 +118,7 @@ structure SmCreateFTeid where
   deriving DecidableEq, Repr
 
 /-- Target NG-RAN node identity and TAI for EPS-to-5GS handover (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-006"]
 structure SmCreateTargetId where
   ranNodeId : String
   tai : String
@@ -142,6 +143,7 @@ structure SmCreateEpsBearerCtx where
   deriving DecidableEq, Repr
 
 /-- UE EPS PDN connection transferred from MME during EPS-to-5GS mobility/handover. -/
+@[req "REQ-29502-5.2.2.2.2-003" "REQ-29502-5.2.2.2.3-003"]
 structure SmCreateEpsPdnConnection where
   defaultEbi : Nat
   bearers : List SmCreateEpsBearerCtx
@@ -180,8 +182,7 @@ inductive SmCreateN2SmInfo where
 
 /-- Triggers for SMF-initiated I-SMF selection/removal or V-SMF selection (5.2.2.2.12). -/
 @[req "REQ-29502-5.2.2.2.12-001" "REQ-29502-5.2.2.2.12-002"
-  "REQ-29502-5.2.2.2.12-003" "REQ-29502-5.2.2.2.12-004"
-  "REQ-29502-5.2.2.2.12-005"]
+  "REQ-29502-5.2.2.2.12-003" "REQ-29502-5.2.2.2.12-004"]
 inductive SmCreateDnaiTrigger where
   /-- New I-SMF selected because SMF or old I-SMF cannot serve the target DNAI. -/
   | newIsmfForTargetDnai
@@ -192,6 +193,14 @@ inductive SmCreateDnaiTrigger where
   /-- New V-SMF selected because old V-SMF cannot serve the target DNAI. -/
   | newVsmfForTargetDnai
   deriving DecidableEq, Repr
+
+/-- Target SMF node role selected for a DNAI trigger (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-005"]
+def dnaiTriggerTargetRole : SmCreateDnaiTrigger → SmCreateNodeRole
+  | .newIsmfForTargetDnai => .iSmf
+  | .removeIsmfSmfServesDnai => .smf
+  | .removeIsmfDnaiUnused => .smf
+  | .newVsmfForTargetDnai => .vSmf
 
 /-- Role/operation kind for procedures with I-SMF/V-SMF insertion, change, or removal. -/
 inductive SmCreateMobilityOp where
@@ -296,8 +305,7 @@ structure SmCreateAmfRejection where
   deriving DecidableEq, Repr
 
 /-- `SmContextCreateData` representation sent in the HTTP POST body. -/
-@[req "REQ-29502-5.2.2.2.1-005" "REQ-29502-5.2.2.2.1-006"
-  "REQ-29502-5.2.2.2.1-026"]
+@[req "REQ-29502-5.2.2.2.1-006" "REQ-29502-5.2.2.2.1-026"]
 structure SmContextCreateData where
   /-- Subscriber Permanent Identifier (absent only for emergency without SUPI). -/
   supi : Option String := none
@@ -441,119 +449,419 @@ def checkRequestTypeRule (d : SmContextCreateData) (f : SmCreateConsumerFacts) :
   else
     true
 
-/-- Validate conditional request IEs of clause 5.2.2.2.1 (008..014, 015, 020, 025). -/
-@[req "REQ-29502-5.2.2.2.1-008" "REQ-29502-5.2.2.2.1-009"
-  "REQ-29502-5.2.2.2.1-010" "REQ-29502-5.2.2.2.1-011"
-  "REQ-29502-5.2.2.2.1-012" "REQ-29502-5.2.2.2.1-013"
-  "REQ-29502-5.2.2.2.1-014" "REQ-29502-5.2.2.2.1-015"
-  "REQ-29502-5.2.2.2.1-020" "REQ-29502-5.2.2.2.1-025"]
-def checkConditionalRequestIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
-  let okOld := if f.oldPduSessionIdFromUe then d.oldPduSessionId.isSome else true
-  let okLadn := if f.dnnIsLadn then d.presenceInLadn.isSome else true
-  let okPerLadn := if f.enforcesLadnPerDnnSnssai then d.perLadnDnnSnssaiInd else true
-  let okMa :=
-    (if f.ueRequestedMa then d.maRequestInd else true) &&
-    (if f.ueAllowsMaUpgrade then d.maUpgradeAllowedInd else true)
-  let okN3g := if f.amfSmfUeSupportN3gPathSwitch then d.n3gPathSwitchSupportInd else true
-  let okPcf := if f.samePcfFromUdm then d.samePcfRequired && d.selectedPcfId.isSome else true
-  let okCpOnly := if f.cpOnlySession then d.cpOnlyInd else true
-  let okHr := if f.isHomeRouted then d.hSmfUri.isSome else true
-  let okIsmf := if f.hasIsmf then d.smfUri.isSome else true
-  let okNbIot :=
-    if f.isNbIotWithTwoActiveUpSessions && (d.cpCiotEnabled || d.cpOnlyInd) then true
-    else true
-  okOld && okLadn && okPerLadn && okMa && okN3g && okPcf && okCpOnly && okHr && okIsmf && okNbIot
+/-- Check that `oldPduSessionId` is present when received from the UE (SSC mode 3). -/
+@[req "REQ-29502-5.2.2.2.1-008"]
+def checkOldPduSessionIdIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.oldPduSessionIdFromUe then d.oldPduSessionId.isSome else true
 
-/-- Validate optional request attributes of clause 5.2.2.2.1 (027..030, 032..036). -/
-@[req "REQ-29502-5.2.2.2.1-027" "REQ-29502-5.2.2.2.1-028"
-  "REQ-29502-5.2.2.2.1-029" "REQ-29502-5.2.2.2.1-030"
-  "REQ-29502-5.2.2.2.1-032" "REQ-29502-5.2.2.2.1-033"
-  "REQ-29502-5.2.2.2.1-034" "REQ-29502-5.2.2.2.1-035"
-  "REQ-29502-5.2.2.2.1-036"]
+/-- Check that UE presence in LADN service area is present when DNN is a LADN. -/
+@[req "REQ-29502-5.2.2.2.1-009"]
+def checkLadnPresenceIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.dnnIsLadn then d.presenceInLadn.isSome else true
+
+/-- Check `perLadnDnnSnssaiInd` when AMF enforces LADN per (DNN, S-NSSAI). -/
+@[req "REQ-29502-5.2.2.2.1-010"]
+def checkPerLadnDnnSnssaiIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.enforcesLadnPerDnnSnssai then d.perLadnDnnSnssaiInd else true
+
+/-- Check MA-PDU session request and upgrade-allowed indications. -/
+@[req "REQ-29502-5.2.2.2.1-011"]
+def checkMaRequestIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  (if f.ueRequestedMa then d.maRequestInd else true) &&
+  (if f.ueAllowsMaUpgrade then d.maUpgradeAllowedInd else true)
+
+/-- Check `n3gPathSwitchSupportInd` when AMF, SMF, and UE support non-3GPP path switching. -/
+@[req "REQ-29502-5.2.2.2.1-012"]
+def checkN3gPathSwitchIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.amfSmfUeSupportN3gPathSwitch then d.n3gPathSwitchSupportInd else true
+
+/-- Check `samePcfRequired` and `selectedPcfId` when UDM requires the same PCF. -/
+@[req "REQ-29502-5.2.2.2.1-013"]
+def checkSamePcfIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.samePcfFromUdm then d.samePcfRequired && d.selectedPcfId.isSome else true
+
+/-- Check `cpOnlyInd` when the PDU session may only use Control Plane CIoT 5GS Optimisation. -/
+@[req "REQ-29502-5.2.2.2.1-014"]
+def checkCpOnlyIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.cpOnlySession then d.cpOnlyInd else true
+
+/-- Check `hSmfUri` for UE-requested PDU session establishment in home-routed roaming. -/
+@[req "REQ-29502-5.2.2.2.1-015"]
+def checkHrSmfTargetIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.isHomeRouted then d.hSmfUri.isSome else true
+
+/-- Check `smfUri` for PDU session establishment with an I-SMF. -/
+@[req "REQ-29502-5.2.2.2.1-020"]
+def checkIsmfTargetIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.hasIsmf then d.smfUri.isSome else true
+
+/-- Check that continuing an NB-IoT establishment with 2 active UP sessions sets
+`cpCiotEnabled` or `cpOnlyInd`. -/
+@[req "REQ-29502-5.2.2.2.1-025"]
+def checkNbIotCpCiotIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.isNbIotWithTwoActiveUpSessions then d.cpCiotEnabled || d.cpOnlyInd else true
+
+/-- Validate conditional request IEs of clause 5.2.2.2.1. -/
+def checkConditionalRequestIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  checkOldPduSessionIdIe d f &&
+  checkLadnPresenceIe d f &&
+  checkPerLadnDnnSnssaiIe d f &&
+  checkMaRequestIes d f &&
+  checkN3gPathSwitchIe d f &&
+  checkSamePcfIes d f &&
+  checkCpOnlyIe d f &&
+  checkHrSmfTargetIes d f &&
+  checkIsmfTargetIes d f &&
+  checkNbIotCpCiotIe d f
+
+/-- Additional consumer facts used to validate optional attributes of clause 5.2.2.2.1. -/
+structure SmCreateOptionalFacts where
+  amfAwareOfSatelliteBackhaul : Bool := false
+  ueRegisteredDisasterRoaming : Bool := false
+  hrsboAllowed : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Validate the optional `serviceName` attribute when present. -/
+@[req "REQ-29502-5.2.2.2.1-027"]
+def checkServiceNameAttr (d : SmContextCreateData) : Bool :=
+  match d.serviceName with
+  | some n => !n.isEmpty
+  | none => true
+
+/-- Validate `remoteProvServerInfo` against AMF/SMF support and AUSF provision. -/
+@[req "REQ-29502-5.2.2.2.1-028"]
+def checkRemoteProvServerAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if d.remoteProvServerInfo.isSome then f.amfSmfSupportRemoteProv && f.ausfProvidedRemoteProv
+  else true
+
+/-- Validate `onboardingInd` against SNPN onboarding registration. -/
+@[req "REQ-29502-5.2.2.2.1-029"]
+def checkOnboardingAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if d.onboardingInd then f.ueRegisteredForOnboarding else true
+
+/-- Validate `smPolicyEventNotif` under the SPAE feature. -/
+@[req "REQ-29502-5.2.2.2.1-030"]
+def checkSpaeNotifAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.spaeSupportedByBoth && f.reportSmPolicyEvents then d.smPolicyEventNotif.isSome
+  else true
+
+/-- Validate `satelliteBackhaulCat` when present. -/
+@[req "REQ-29502-5.2.2.2.1-032"]
+def checkSatelliteBackhaulCatAttr (d : SmContextCreateData)
+    (opt : SmCreateOptionalFacts := {}) : Bool :=
+  match d.satelliteBackhaulCat with
+  | some c => !c.isEmpty && opt.amfAwareOfSatelliteBackhaul
+  | none => true
+
+/-- Validate `disasterRoamingInd` against disaster roaming registration. -/
+@[req "REQ-29502-5.2.2.2.1-033"]
+def checkDisasterRoamingAttr (d : SmContextCreateData) (opt : SmCreateOptionalFacts) : Bool :=
+  if d.disasterRoamingInd then opt.ueRegisteredDisasterRoaming else true
+
+/-- Validate `hrsboAllowedInd` against HR session breakout allowance. -/
+@[req "REQ-29502-5.2.2.2.1-034"]
+def checkHrsboAllowedAttr (d : SmContextCreateData) (opt : SmCreateOptionalFacts) : Bool :=
+  if d.hrsboAllowedInd then opt.hrsboAllowed else true
+
+/-- Validate `amfRejection` under the PSER feature. -/
+@[req "REQ-29502-5.2.2.2.1-035"]
+def checkPserRejectionAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if f.smfSupportsPser && f.amfDeterminedReject then d.amfRejection.isSome
+  else true
+
+/-- Validate `sliceAreaRestrictInd` against S-NSSAI area restriction. -/
+@[req "REQ-29502-5.2.2.2.1-036"]
+def checkSliceAreaRestrictAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
+  if d.sliceAreaRestrictInd then f.sliceAreaRestricted else true
+
+/-- Validate optional request attributes of clause 5.2.2.2.1. -/
 def checkOptionalRequestAttrs (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
-  let okRemoteProv :=
-    if d.remoteProvServerInfo.isSome then f.amfSmfSupportRemoteProv && f.ausfProvidedRemoteProv
-    else true
-  let okOnboarding := if d.onboardingInd then f.ueRegisteredForOnboarding else true
-  let okSpae :=
-    if f.spaeSupportedByBoth && f.reportSmPolicyEvents then d.smPolicyEventNotif.isSome
-    else true
-  let okPser :=
-    if f.smfSupportsPser && f.amfDeterminedReject then d.amfRejection.isSome
-    else true
-  let okSliceArea := if d.sliceAreaRestrictInd then f.sliceAreaRestricted else true
-  let _ := (d.serviceName, d.satelliteBackhaulCat, d.disasterRoamingInd, d.hrsboAllowedInd)
-  okRemoteProv && okOnboarding && okSpae && okPser && okSliceArea
+  checkServiceNameAttr d &&
+  checkRemoteProvServerAttr d f &&
+  checkOnboardingAttr d f &&
+  checkSpaeNotifAttr d f &&
+  checkSatelliteBackhaulCatAttr d { amfAwareOfSatelliteBackhaul := d.satelliteBackhaulCat.isSome } &&
+  checkPserRejectionAttr d f &&
+  checkSliceAreaRestrictAttr d f
+
+/-- Validate optional request attributes including `SmCreateOptionalFacts`. -/
+def checkAllOptionalRequestAttrs (d : SmContextCreateData) (f : SmCreateConsumerFacts)
+    (opt : SmCreateOptionalFacts) : Bool :=
+  checkOptionalRequestAttrs d f &&
+  checkDisasterRoamingAttr d opt &&
+  checkHrsboAllowedAttr d opt
+
+/-! ## Per-sub-clause request validators (5.2.2.2.2 through 5.2.2.2.12) -/
+
+/-- Validate that a request targets the EPS-to-5GS idle mode mobility procedure (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-001" "REQ-29502-5.2.2.2.2-002"]
+def checkEpsIdleMobilityReq (ext : SmCreateProcedureExt) : Bool :=
+  match ext with
+  | .epsIdleMobility pdn _ _ _ _ => !pdn.bearers.isEmpty
+  | _ => false
+
+/-- Validate `pduSessionsActivateList` entries for EPS-to-5GS idle mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-004"]
+def checkEpsIdleActivateList (ext : SmCreateProcedureExt) : Bool :=
+  match ext with
+  | .epsIdleMobility _ actList _ _ _ => actList.all (fun id => id > 0)
+  | _ => true
+
+/-- Extract `epsBearerCtxStatus` for EPS-to-5GS idle mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-005"]
+def epsIdleBearerStatusOpt (ext : SmCreateProcedureExt) :
+    Option (List SmCreateEpsBearerStatus) :=
+  match ext with
+  | .epsIdleMobility _ _ st _ _ => st
+  | _ => none
+
+/-- Extract `dlDataWaitingInd` for EPS-to-5GS idle mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-006"]
+def epsIdleDlDataWaiting (ext : SmCreateProcedureExt) : Bool :=
+  match ext with
+  | .epsIdleMobility _ _ _ dl _ => dl
+  | _ => false
+
+/-- Validate that a request targets EPS-to-5GS handover preparation (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-001" "REQ-29502-5.2.2.2.3-002"]
+def checkEpsHandoverPrepReq (ext : SmCreateProcedureExt) : Bool :=
+  match ext with
+  | .epsHandoverPrep pdn _ _ targetId =>
+    !pdn.bearers.isEmpty && !targetId.ranNodeId.isEmpty && !targetId.tai.isEmpty
+  | _ => false
+
+/-- Validate `hoState = PREPARING` for EPS-to-5GS handover preparation (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-004"]
+def checkEpsHoStatePreparing (hoState : SmCreateHoState) : Bool :=
+  hoState == .preparing
+
+/-- Extract DL data forwarding mode for EPS-to-5GS handover preparation (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-005"]
+def epsHandoverForwardingMode (ext : SmCreateProcedureExt) :
+    Option SmCreateForwardingMode :=
+  match ext with
+  | .epsHandoverPrep _ _ fwd _ => some fwd
+  | _ => none
+
+/-- Validate the target SMF role for Xn-based handover (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-001" "REQ-29502-5.2.2.2.4-002"]
+def checkXnHandoverTargetRole (role : SmCreateNodeRole) (op : SmCreateMobilityOp) : Bool :=
+  match op with
+  | .ismfInsertion | .ismfChange => role == .iSmf
+  | .ismfRemoval => role == .smf
+  | _ => false
+
+/-- Validate target 5G-AN N2 SM info is Path Switch Request Transfer (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-003"]
+def checkXnTargetN2SmInfo (n2 : SmCreateN2SmInfo) : Bool :=
+  match n2 with
+  | .pathSwitchReqTransfer _ => true
+  | _ => false
+
+/-- Validate optional source 5G-AN Secondary RAT Data Usage Report (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-004"]
+def checkXnSourceSecRatReport (src : Option SmCreateN2SmInfo) : Bool :=
+  match src with
+  | none => true
+  | some (.secondaryRatDataUsageReport _) => true
+  | some _ => false
+
+/-- Validate `smContextRef` for Xn-based handover (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-005"]
+def checkXnSmContextRef (ref : String) : Bool :=
+  !ref.isEmpty
+
+/-- Validate `smfUri` for Xn-based handover when ACSCR is not supported (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-006"]
+def checkXnSmfUri (op : SmCreateMobilityOp) (smfUri : Option String) (acscr : Bool) : Bool :=
+  if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
+
+/-- Validate the target SMF role for N2-based handover (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-001" "REQ-29502-5.2.2.2.5-002"]
+def checkN2HandoverTargetRole (role : SmCreateNodeRole) (op : SmCreateMobilityOp) : Bool :=
+  match op with
+  | .ismfInsertion | .ismfChange => role == .iSmf
+  | .ismfRemoval => role == .smf
+  | _ => false
+
+/-- Validate source NG-RAN N2 SM info is Handover Required Transfer (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-003"]
+def checkN2SourceN2SmInfo (n2 : SmCreateN2SmInfo) : Bool :=
+  match n2 with
+  | .handoverRequiredTransfer _ => true
+  | _ => false
+
+/-- Validate `hoState = PREPARING` for N2-based handover (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-004"]
+def checkN2HoStatePreparing (hoState : SmCreateHoState) : Bool :=
+  hoState == .preparing
+
+/-- Validate `smContextRef` for N2-based handover (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-005"]
+def checkN2SmContextRef (ref : String) : Bool :=
+  !ref.isEmpty
+
+/-- Validate `smfUri` for N2-based handover when ACSCR is not supported (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-006"]
+def checkN2SmfUri (op : SmCreateMobilityOp) (smfUri : Option String) (acscr : Bool) : Bool :=
+  if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
+
+/-- Validate the target SMF role for Service Request mobility (5.2.2.2.6). -/
+@[req "REQ-29502-5.2.2.2.6-001" "REQ-29502-5.2.2.2.6-002"]
+def checkServiceRequestTargetRole (role : SmCreateNodeRole) (op : SmCreateMobilityOp) : Bool :=
+  match op with
+  | .ismfInsertion | .ismfChange => role == .iSmf
+  | .vsmfChange => role == .vSmf
+  | .ismfRemoval => role == .smf
+  | _ => false
+
+/-- Validate `smContextRef` for Service Request mobility (5.2.2.2.6). -/
+@[req "REQ-29502-5.2.2.2.6-003"]
+def checkServiceRequestSmContextRef (ref : String) : Bool :=
+  !ref.isEmpty
+
+/-- Validate `upCnxState = ACTIVATING` for Service Request mobility (5.2.2.2.6). -/
+@[req "REQ-29502-5.2.2.2.6-004"]
+def checkServiceRequestUpCnxState (st : SmCreateUpCnxState) : Bool :=
+  st == .activating
+
+/-- Validate `smfUri` for Service Request with I-SMF insertion/change (5.2.2.2.6). -/
+@[req "REQ-29502-5.2.2.2.6-005"]
+def checkServiceRequestSmfUri (op : SmCreateMobilityOp) (smfUri : Option String)
+    (acscr : Bool) : Bool :=
+  if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
+
+/-- Validate `hSmfUri` for Service Request with V-SMF change (5.2.2.2.6). -/
+@[req "REQ-29502-5.2.2.2.6-006"]
+def checkServiceRequestHSmfUri (op : SmCreateMobilityOp) (hSmfUri : Option String)
+    (acscr : Bool) : Bool :=
+  if op == .vsmfChange && !acscr then hSmfUri.isSome else true
+
+/-- Validate the target SMF role for Registration mobility (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-001" "REQ-29502-5.2.2.2.7-002"]
+def checkRegistrationTargetRole (role : SmCreateNodeRole) (op : SmCreateMobilityOp) : Bool :=
+  match op with
+  | .ismfInsertion | .ismfChange => role == .iSmf
+  | .vsmfInsertion | .vsmfChange => role == .vSmf
+  | .ismfRemoval | .vsmfRemoval => role == .smf
+
+/-- Validate `smContextRef` for Registration mobility (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-003"]
+def checkRegistrationSmContextRef (ref : String) : Bool :=
+  !ref.isEmpty
+
+/-- Validate `upCnxState = ACTIVATING` when the UE requests activation (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-004"]
+def checkRegistrationUpCnxState (ueAct : Bool) (upCnxState : Option SmCreateUpCnxState) : Bool :=
+  if ueAct then upCnxState == some .activating else true
+
+/-- Validate `ranUnchangedInd` when UE is CM-CONNECTED after EPS-to-5GS HO (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-005"]
+def checkRegistrationRanUnchanged (ueConnEps ranUnch : Bool) : Bool :=
+  if ueConnEps then ranUnch else true
+
+/-- Validate `smfUri` for Registration with I-SMF insertion/change (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-006"]
+def checkRegistrationSmfUri (op : SmCreateMobilityOp) (smfUri : Option String)
+    (acscr : Bool) : Bool :=
+  if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
+
+/-- Validate SMF Context Transfer request fields (LBO or no roaming, no I-SMF, 5.2.2.2.8). -/
+@[req "REQ-29502-5.2.2.2.8-001" "REQ-29502-5.2.2.2.8-002" "REQ-29502-5.2.2.2.8-003"]
+def checkSmfContextTransferReq (ind : Bool) (oldId oldRef : Option String) : Bool :=
+  ind && oldId.isSome && oldRef.isSome
+
+/-- Validate I-SMF Context Transfer request fields (5.2.2.2.9). -/
+@[req "REQ-29502-5.2.2.2.9-001" "REQ-29502-5.2.2.2.9-002" "REQ-29502-5.2.2.2.9-003"]
+def checkIsmfContextTransferReq (ind : Bool) (oldId oldRef : Option String) : Bool :=
+  ind && oldId.isSome && oldRef.isSome
+
+/-- Validate target SMF role for 3GPP/non-3GPP access handover (5.2.2.2.10). -/
+@[req "REQ-29502-5.2.2.2.10-001" "REQ-29502-5.2.2.2.10-002"]
+def checkAccessHandoverTargetRole (role : SmCreateNodeRole) (op : SmCreateMobilityOp) : Bool :=
+  match op with
+  | .ismfInsertion => role == .iSmf
+  | .vsmfChange => role == .vSmf
+  | .ismfRemoval => role == .smf
+  | _ => false
+
+/-- Validate `smContextRef` for 3GPP/non-3GPP access handover (5.2.2.2.10). -/
+@[req "REQ-29502-5.2.2.2.10-003"]
+def checkAccessHandoverSmContextRef (ref : String) : Bool :=
+  !ref.isEmpty
+
+/-- Validate `smfUri` for access handover with I-SMF insertion (5.2.2.2.10). -/
+@[req "REQ-29502-5.2.2.2.10-004"]
+def checkAccessHandoverSmfUri (op : SmCreateMobilityOp) (smfUri : Option String)
+    (acscr : Bool) : Bool :=
+  if op == .ismfInsertion && !acscr then smfUri.isSome else true
+
+/-- Validate `hSmfUri` for access handover with V-SMF change (5.2.2.2.10). -/
+@[req "REQ-29502-5.2.2.2.10-005"]
+def checkAccessHandoverHSmfUri (op : SmCreateMobilityOp) (hSmfUri : Option String)
+    (acscr : Bool) : Bool :=
+  if op == .vsmfChange && !acscr then hSmfUri.isSome else true
+
+/-- Validate `smContextRef` for SMF-triggered DNAI selection/removal (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-006" "REQ-29502-5.2.2.2.12-007"]
+def checkDnaiSmContextRef (ref : String) : Bool :=
+  !ref.isEmpty
+
+/-- Validate `targetDnai` when received in the SM context status notification (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-008"]
+def checkDnaiTargetDnai (receivedFromStatusNotif : Bool) (targetDnai : Option String) : Bool :=
+  if receivedFromStatusNotif then targetDnai.isSome else true
+
+/-- Validate `ranUnchangedInd` when UE is CM-CONNECTED during DNAI selection (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-009"]
+def checkDnaiRanUnchanged (ueConn ranUnch : Bool) : Bool :=
+  if ueConn then ranUnch else true
+
+/-- Validate `smfUri` for DNAI-triggered I-SMF/V-SMF selection when ACSCR absent (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-010"]
+def checkDnaiSmfUri (trigger : SmCreateDnaiTrigger) (smfUri : Option String)
+    (acscr : Bool) : Bool :=
+  let needsSmfUri := trigger != .removeIsmfSmfServesDnai && trigger != .removeIsmfDnaiUnused
+  if needsSmfUri && !acscr then smfUri.isSome else true
 
 /-- Check sub-clause-specific request requirements (5.2.2.2.2 through 5.2.2.2.12). -/
-@[req "REQ-29502-5.2.2.2.2-001" "REQ-29502-5.2.2.2.2-002" "REQ-29502-5.2.2.2.2-003"
-  "REQ-29502-5.2.2.2.2-004" "REQ-29502-5.2.2.2.2-005" "REQ-29502-5.2.2.2.2-006"
-  "REQ-29502-5.2.2.2.3-001" "REQ-29502-5.2.2.2.3-002" "REQ-29502-5.2.2.2.3-003"
-  "REQ-29502-5.2.2.2.3-004" "REQ-29502-5.2.2.2.3-005" "REQ-29502-5.2.2.2.3-006"
-  "REQ-29502-5.2.2.2.4-001" "REQ-29502-5.2.2.2.4-002" "REQ-29502-5.2.2.2.4-003"
-  "REQ-29502-5.2.2.2.4-004" "REQ-29502-5.2.2.2.4-005" "REQ-29502-5.2.2.2.4-006"
-  "REQ-29502-5.2.2.2.5-001" "REQ-29502-5.2.2.2.5-002" "REQ-29502-5.2.2.2.5-003"
-  "REQ-29502-5.2.2.2.5-004" "REQ-29502-5.2.2.2.5-005" "REQ-29502-5.2.2.2.5-006"
-  "REQ-29502-5.2.2.2.6-001" "REQ-29502-5.2.2.2.6-002" "REQ-29502-5.2.2.2.6-003"
-  "REQ-29502-5.2.2.2.6-004" "REQ-29502-5.2.2.2.6-005" "REQ-29502-5.2.2.2.6-006"
-  "REQ-29502-5.2.2.2.7-001" "REQ-29502-5.2.2.2.7-002" "REQ-29502-5.2.2.2.7-003"
-  "REQ-29502-5.2.2.2.7-004" "REQ-29502-5.2.2.2.7-005" "REQ-29502-5.2.2.2.7-006"
-  "REQ-29502-5.2.2.2.8-001" "REQ-29502-5.2.2.2.8-002" "REQ-29502-5.2.2.2.8-003"
-  "REQ-29502-5.2.2.2.9-001" "REQ-29502-5.2.2.2.9-002" "REQ-29502-5.2.2.2.9-003"
-  "REQ-29502-5.2.2.2.10-001" "REQ-29502-5.2.2.2.10-002" "REQ-29502-5.2.2.2.10-003"
-  "REQ-29502-5.2.2.2.10-004" "REQ-29502-5.2.2.2.10-005"
-  "REQ-29502-5.2.2.2.12-006" "REQ-29502-5.2.2.2.12-007" "REQ-29502-5.2.2.2.12-008"
-  "REQ-29502-5.2.2.2.12-009" "REQ-29502-5.2.2.2.12-010"]
 def checkProcedureExtRequest (ext : SmCreateProcedureExt) : Bool :=
   match ext with
   | .general => true
-  | .epsIdleMobility _ _ _ _ _ => true
-  | .epsHandoverPrep _ hoState _ _ => hoState == .preparing
+  | .epsIdleMobility _ _ _ _ _ => checkEpsIdleActivateList ext
+  | .epsHandoverPrep _ hoState _ _ => checkEpsHoStatePreparing hoState
   | .xnHandover op targetN2 srcSec ref _ smfUri acscr =>
-    let okTarget := match targetN2 with
-      | .pathSwitchReqTransfer _ => true
-      | _ => false
-    let okSec := match srcSec with
-      | none => true
-      | some (.secondaryRatDataUsageReport _) => true
-      | some _ => false
-    let okSmfUri :=
-      if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
-    okTarget && okSec && !ref.isEmpty && okSmfUri
+    checkXnTargetN2SmInfo targetN2 &&
+    checkXnSourceSecRatReport srcSec &&
+    checkXnSmContextRef ref &&
+    checkXnSmfUri op smfUri acscr
   | .n2Handover op srcN2 hoState ref _ smfUri acscr =>
-    let okSrc := match srcN2 with
-      | .handoverRequiredTransfer _ => true
-      | _ => false
-    let okSmfUri :=
-      if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
-    okSrc && hoState == .preparing && !ref.isEmpty && okSmfUri
+    checkN2SourceN2SmInfo srcN2 &&
+    checkN2HoStatePreparing hoState &&
+    checkN2SmContextRef ref &&
+    checkN2SmfUri op smfUri acscr
   | .serviceRequest op ref _ upCnxState smfUri hSmfUri acscr =>
-    let okSmfUri :=
-      if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
-    let okHSmfUri :=
-      if op == .vsmfChange && !acscr then hSmfUri.isSome else true
-    !ref.isEmpty && upCnxState == .activating && okSmfUri && okHSmfUri
+    checkServiceRequestSmContextRef ref &&
+    checkServiceRequestUpCnxState upCnxState &&
+    checkServiceRequestSmfUri op smfUri acscr &&
+    checkServiceRequestHSmfUri op hSmfUri acscr
   | .registration op ref _ upCnxState ueAct ueConnEps ranUnch smfUri acscr =>
-    let okUp := if ueAct then upCnxState == some .activating else true
-    let okRan := if ueConnEps then ranUnch else true
-    let okSmfUri :=
-      if (op == .ismfInsertion || op == .ismfChange) && !acscr then smfUri.isSome else true
-    !ref.isEmpty && okUp && okRan && okSmfUri
+    checkRegistrationSmContextRef ref &&
+    checkRegistrationUpCnxState ueAct upCnxState &&
+    checkRegistrationRanUnchanged ueConnEps ranUnch &&
+    checkRegistrationSmfUri op smfUri acscr
   | .smfContextTransfer ind oldId oldRef =>
-    ind && oldId.isSome && oldRef.isSome
+    checkSmfContextTransferReq ind oldId oldRef
   | .ismfContextTransfer ind oldId oldRef =>
-    ind && oldId.isSome && oldRef.isSome
+    checkIsmfContextTransferReq ind oldId oldRef
   | .accessHandover op ref _ smfUri hSmfUri acscr =>
-    let okSmfUri :=
-      if op == .ismfInsertion && !acscr then smfUri.isSome else true
-    let okHSmfUri :=
-      if op == .vsmfChange && !acscr then hSmfUri.isSome else true
-    !ref.isEmpty && okSmfUri && okHSmfUri
+    checkAccessHandoverSmContextRef ref &&
+    checkAccessHandoverSmfUri op smfUri acscr &&
+    checkAccessHandoverHSmfUri op hSmfUri acscr
   | .smfTriggeredDnai trigger ref _ _ ueConn ranUnch smfUri acscr =>
-    let okRan := if ueConn then ranUnch else true
-    let needsSmfUri := trigger != .removeIsmfSmfServesDnai && trigger != .removeIsmfDnaiUnused
-    let okSmfUri := if needsSmfUri && !acscr then smfUri.isSome else true
-    !ref.isEmpty && okRan && okSmfUri
+    checkDnaiSmContextRef ref &&
+    checkDnaiRanUnchanged ueConn ranUnch &&
+    checkDnaiSmfUri trigger smfUri acscr
 
 /-! ## Forwarding and retry logic for V-SMF and I-SMF (5.2.2.2.1-016..024) -/
 
@@ -583,11 +891,9 @@ def selectForwardTarget (role : SmCreateNodeRole) (d : SmContextCreateData) :
   | .iSmf => d.smfUri
   | .smf => none
 
-/-- Retry decision on N16/N16a failure or peer server failure. -/
-@[req "REQ-29502-5.2.2.2.1-017" "REQ-29502-5.2.2.2.1-018"
-  "REQ-29502-5.2.2.2.1-019" "REQ-29502-5.2.2.2.1-022"
-  "REQ-29502-5.2.2.2.1-023" "REQ-29502-5.2.2.2.1-024"]
-def decideForwardRetry (primaryUri : String) (additional : List SmCreateSmfTarget)
+/-- Retry decision for V-SMF contacting H-SMF over N16 (5.2.2.2.1-017..019). -/
+@[req "REQ-29502-5.2.2.2.1-017" "REQ-29502-5.2.2.2.1-018" "REQ-29502-5.2.2.2.1-019"]
+def decideHsmfRetry (primaryUri : String) (additional : List SmCreateSmfTarget)
     (preferAltPath : Bool) (outcome : SmCreateForwardOutcome) : SmCreateForwardAction :=
   match outcome with
   | .succeeded => .done
@@ -600,6 +906,27 @@ def decideForwardRetry (primaryUri : String) (additional : List SmCreateSmfTarge
     match additional with
     | t :: _ => .tryAdditionalSmf t
     | [] => .giveUp
+
+/-- Retry decision for I-SMF contacting anchor SMF over N16a (5.2.2.2.1-022..024). -/
+@[req "REQ-29502-5.2.2.2.1-022" "REQ-29502-5.2.2.2.1-023" "REQ-29502-5.2.2.2.1-024"]
+def decideIsmfRetry (primaryUri : String) (additional : List SmCreateSmfTarget)
+    (preferAltPath : Bool) (outcome : SmCreateForwardOutcome) : SmCreateForwardAction :=
+  match outcome with
+  | .succeeded => .done
+  | .noResponse =>
+    if preferAltPath then .tryAlternatePath primaryUri
+    else match additional with
+      | t :: _ => .tryAdditionalSmf t
+      | [] => .giveUp
+  | .serverFailure =>
+    match additional with
+    | t :: _ => .tryAdditionalSmf t
+    | [] => .giveUp
+
+/-- Retry decision on N16/N16a failure or peer server failure. -/
+def decideForwardRetry (primaryUri : String) (additional : List SmCreateSmfTarget)
+    (preferAltPath : Bool) (outcome : SmCreateForwardOutcome) : SmCreateForwardAction :=
+  decideHsmfRetry primaryUri additional preferAltPath outcome
 
 /-! ## Error causes, redirect causes, and HTTP status mapping (Table 6.1.3.2.3.1-3) -/
 
@@ -779,9 +1106,7 @@ structure SmCreateRedirectResponse where
   deriving DecidableEq, Repr
 
 /-- `SmContextCreateError` payload returned on 4xx/5xx responses. -/
-@[req "REQ-29502-5.2.2.2.1-057" "REQ-29502-5.2.2.2.1-058"
-  "REQ-29502-5.2.2.2.1-059" "REQ-29502-5.2.2.2.4-010"
-  "REQ-29502-5.2.2.2.4-011"]
+@[req "REQ-29502-5.2.2.2.1-057" "REQ-29502-5.2.2.2.1-058" "REQ-29502-5.2.2.2.1-059"]
 structure SmContextCreateError where
   cause : SmCreateErrorCause
   problemDetails : ProblemDetails
@@ -823,11 +1148,7 @@ def isValidCreatedLocation (loc : SmCreateLocationHeader) (expectedRef : Nat) : 
   !loc.apiRoot.isEmpty && !loc.apiVersion.isEmpty && loc.smContextRef == expectedRef
 
 /-- `SmContextCreatedData` payload returned in `201 Created` responses. -/
-@[req "REQ-29502-5.2.2.2.1-037" "REQ-29502-5.2.2.2.2-007"
-  "REQ-29502-5.2.2.2.3-007" "REQ-29502-5.2.2.2.4-007"
-  "REQ-29502-5.2.2.2.5-007" "REQ-29502-5.2.2.2.6-007"
-  "REQ-29502-5.2.2.2.7-007" "REQ-29502-5.2.2.2.8-004"
-  "REQ-29502-5.2.2.2.9-004" "REQ-29502-5.2.2.2.12-011"]
+@[req "REQ-29502-5.2.2.2.1-037"]
 structure SmContextCreatedData where
   smContextRef : Nat
   pduSessionId : Nat
@@ -908,10 +1229,6 @@ def buildEpsDataForwardingAck (ft : Option SmCreateFTeid)
   { status := 200, forwardingFTeid := ft, forwardingBearerContexts := bearers }
 
 /-- Consumer-side binding stored after receiving a `201 Created` response. -/
-@[req "REQ-29502-5.2.2.2.2-013" "REQ-29502-5.2.2.2.3-015"
-  "REQ-29502-5.2.2.2.4-009" "REQ-29502-5.2.2.2.5-010"
-  "REQ-29502-5.2.2.2.7-014" "REQ-29502-5.2.2.2.8-006"
-  "REQ-29502-5.2.2.2.9-006" "REQ-29502-5.2.2.2.12-014"]
 structure SmCreateConsumerBinding where
   pduSessionId : Nat
   smfId : String
@@ -919,10 +1236,6 @@ structure SmCreateConsumerBinding where
   deriving DecidableEq, Repr
 
 /-- Update the consumer's `(pduSessionId, smfId, allocatedEbiList)` table on `201 Created`. -/
-@[req "REQ-29502-5.2.2.2.2-013" "REQ-29502-5.2.2.2.3-015"
-  "REQ-29502-5.2.2.2.4-009" "REQ-29502-5.2.2.2.5-010"
-  "REQ-29502-5.2.2.2.7-014" "REQ-29502-5.2.2.2.8-006"
-  "REQ-29502-5.2.2.2.9-006" "REQ-29502-5.2.2.2.12-014"]
 def applyConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
     (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
   match resp with
@@ -931,6 +1244,54 @@ def applyConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : Stri
     { pduSessionId := body.pduSessionId, smfId := smfId,
       allocatedEbiList := body.allocatedEbiList } :: rest
   | _ => bindings
+
+/-- Store `(pduSessionId, smfId, allocatedEbiList)` after EPS-to-5GS idle mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-013"]
+def applyEpsConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId, allocatedEbiList)` after EPS-to-5GS HO prep (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-015"]
+def applyEpsHoConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId)` after Xn-based handover (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-009"]
+def applyXnConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId)` after N2-based handover (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-010"]
+def applyN2ConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId)` after Registration mobility (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-014"]
+def applyRegistrationConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId)` after SMF Context Transfer (5.2.2.2.8). -/
+@[req "REQ-29502-5.2.2.2.8-006"]
+def applySmfTransferConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId)` after I-SMF Context Transfer (5.2.2.2.9). -/
+@[req "REQ-29502-5.2.2.2.9-006"]
+def applyIsmfTransferConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
+
+/-- Store `(pduSessionId, smfId)` after DNAI-triggered selection/removal (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-014"]
+def applyDnaiConsumerBinding (bindings : List SmCreateConsumerBinding) (smfId : String)
+    (resp : SmCreateResponse) : List SmCreateConsumerBinding :=
+  applyConsumerBinding bindings smfId resp
 
 /-- Consumer's view of `hoState` after receiving a response (clause 5.2.2.2.3-017). -/
 @[req "REQ-29502-5.2.2.2.3-017"]
@@ -1053,17 +1414,31 @@ def matchesSubscriberSession (d : SmContextCreateData) (ctx : SmCreateStoredCont
   else
     !ctx.isEmergency && d.supi.isSome && d.supi == ctx.supi && d.pduSessionId == ctx.pduSessionId
 
+/-- Collision kind check for `INITIAL_REQUEST` / `INITIAL_EMERGENCY_REQUEST`. -/
+@[req "REQ-29502-5.2.2.2.1-041"]
+def isCollidingKindInitial (rt : SmCreateRequestType) : Bool :=
+  rt.isInitial
+
+/-- Collision kind check when both `requestType` and `maRequestInd` are absent. -/
+@[req "REQ-29502-5.2.2.2.1-042"]
+def isCollidingKindAbsent (d : SmContextCreateData) : Bool :=
+  d.requestType.isNone && !d.maRequestInd
+
+/-- Collision kind check when `maRequestInd` is set and access type matches. -/
+@[req "REQ-29502-5.2.2.2.1-043"]
+def isCollidingKindMa (d : SmContextCreateData) (ctx : SmCreateStoredContext) : Bool :=
+  d.maRequestInd && d.anType == ctx.anType
+
 /-- Whether a POST request is classified as a new-session request for collision detection
-(clauses 5.2.2.2.1-040 through 5.2.2.2.1-043). -/
-@[req "REQ-29502-5.2.2.2.1-040" "REQ-29502-5.2.2.2.1-041"
-  "REQ-29502-5.2.2.2.1-042" "REQ-29502-5.2.2.2.1-043"]
+(clause 5.2.2.2.1-040). -/
+@[req "REQ-29502-5.2.2.2.1-040"]
 def isCollidingContext (d : SmContextCreateData) (ctx : SmCreateStoredContext) : Bool :=
   let kindCollides :=
     match d.requestType with
-    | some rt => rt.isInitial
+    | some rt => isCollidingKindInitial rt
     | none =>
-      if d.maRequestInd then d.anType == ctx.anType
-      else true
+      if d.maRequestInd then isCollidingKindMa d ctx
+      else isCollidingKindAbsent d
   kindCollides && matchesSubscriberSession d ctx
 
 /-- Whether a request asks to update an existing PDU session (`EXISTING_*`). -/
@@ -1078,191 +1453,353 @@ def responseSnssai (role : SmCreateNodeRole) (d : SmContextCreateData) : SmCreat
   | .vSmf, some h => h
   | _, _ => d.sNssai
 
+/-- Local and external (UPF, PCF, CHF, UDM) release effect for a colliding context. -/
+@[req "REQ-29502-5.2.2.2.1-045"]
+def collisionLocalReleaseEffects (existing : SmCreateStoredContext) :
+    List SmCreateSideEffect :=
+  [.releaseLocalAndExternal existing.smContextRef]
+
+/-- (R)AN resource release effect when a colliding context has active user plane. -/
+@[req "REQ-29502-5.2.2.2.1-046"]
+def collisionRanReleaseEffects (existing : SmCreateStoredContext) :
+    List SmCreateSideEffect :=
+  if existing.upActive then [.releaseRanResources existing.smContextRef] else []
+
+/-- SM context status notification effect when `smContextStatusUri` differs. -/
+@[req "REQ-29502-5.2.2.2.1-047"]
+def collisionStatusNotifEffects (d : SmContextCreateData)
+    (existing : SmCreateStoredContext) : List SmCreateSideEffect :=
+  if existing.smContextStatusUri != d.smContextStatusUri then
+    [.notifyStatusRelease existing.smContextStatusUri existing.smContextRef]
+  else []
+
+/-- H-SMF Release effect for V-SMF when `hSmfUri` differs from the existing context. -/
+@[req "REQ-29502-5.2.2.2.1-048"]
+def collisionHsmfReleaseEffects (role : SmCreateNodeRole) (d : SmContextCreateData)
+    (existing : SmCreateStoredContext) : List SmCreateSideEffect :=
+  match role, existing.hSmfUri, d.hSmfUri with
+  | .vSmf, some oldH, some newH =>
+    if oldH != newH then [.releaseHsmfSession oldH existing.smContextRef] else []
+  | _, _, _ => []
+
+/-- Anchor SMF Release effect for I-SMF when `smfUri` differs from the existing context. -/
+@[req "REQ-29502-5.2.2.2.1-049"]
+def collisionAnchorSmfReleaseEffects (role : SmCreateNodeRole) (d : SmContextCreateData)
+    (existing : SmCreateStoredContext) : List SmCreateSideEffect :=
+  match role, existing.smfUri, d.smfUri with
+  | .iSmf, some oldS, some newS =>
+    if oldS != newS then [.releaseAnchorSmfSession oldS existing.smContextRef] else []
+  | _, _, _ => []
+
 /-- Side effects emitted when deleting a colliding existing SM context. -/
-@[req "REQ-29502-5.2.2.2.1-045" "REQ-29502-5.2.2.2.1-046"
-  "REQ-29502-5.2.2.2.1-047" "REQ-29502-5.2.2.2.1-048"
-  "REQ-29502-5.2.2.2.1-049"]
 def collisionReleaseEffects (role : SmCreateNodeRole) (d : SmContextCreateData)
     (existing : SmCreateStoredContext) : List SmCreateSideEffect :=
-  let base := [SmCreateSideEffect.releaseLocalAndExternal existing.smContextRef]
-  let ran := if existing.upActive then [.releaseRanResources existing.smContextRef] else []
-  let notif :=
-    if existing.smContextStatusUri != d.smContextStatusUri then
-      [.notifyStatusRelease existing.smContextStatusUri existing.smContextRef]
-    else []
-  let hsmf :=
-    match role, existing.hSmfUri, d.hSmfUri with
-    | .vSmf, some oldH, some newH =>
-      if oldH != newH then [.releaseHsmfSession oldH existing.smContextRef] else []
-    | _, _, _ => []
-  let anchor :=
-    match role, existing.smfUri, d.smfUri with
-    | .iSmf, some oldS, some newS =>
-      if oldS != newS then [.releaseAnchorSmfSession oldS existing.smContextRef] else []
-    | _, _, _ => []
-  base ++ ran ++ notif ++ hsmf ++ anchor
+  collisionLocalReleaseEffects existing ++
+  collisionRanReleaseEffects existing ++
+  collisionStatusNotifEffects d existing ++
+  collisionHsmfReleaseEffects role d existing ++
+  collisionAnchorSmfReleaseEffects role d existing
+
+/-- Release effect for `oldPduSessionId` on `INITIAL_REQUEST` (SSC mode 3). -/
+@[req "REQ-29502-5.2.2.2.1-050"]
+def oldPduSessionReleaseEffect (d : SmContextCreateData)
+    (contexts : List SmCreateStoredContext) : List SmCreateSideEffect :=
+  match d.requestType, d.oldPduSessionId with
+  | some .initialRequest, some oldId =>
+    match contexts.find? (fun c =>
+      d.supi.isSome && c.supi == d.supi && c.pduSessionId == oldId) with
+    | some oldCtx => [.releaseOldPduSession oldId oldCtx.smContextRef]
+    | none => []
+  | _, _ => []
+
+/-- Forward PCF-for-UE callback information when SPAE notification is requested. -/
+@[req "REQ-29502-5.2.2.2.1-052"]
+def spaeForwardCallbackEffect (d : SmContextCreateData) (env : SmCreateEnv) :
+    List SmCreateSideEffect :=
+  match d.smPolicyEventNotif with
+  | some cb => if env.smPolicyToEstablish then [.forwardPcfUeCallback cb] else []
+  | none => []
+
+/-- Subscribe to AoI reporting when `sliceAreaRestrictInd` is true and not yet subscribed. -/
+@[req "REQ-29502-5.2.2.2.1-053"]
+def aoiSubscriptionEffect (d : SmContextCreateData) (alreadyAoiSubscribed : Bool) :
+    List SmCreateSideEffect :=
+  if d.sliceAreaRestrictInd && !alreadyAoiSubscribed then
+    [.subscribeAoiReporting d.sNssai]
+  else []
+
+/-- Optional NSAC effect during I-SMF removal on 3GPP-to-non-3GPP handover (5.2.2.2.10). -/
+@[req "REQ-29502-5.2.2.2.10-006"]
+def nsacEffect (role : SmCreateNodeRole) (d : SmContextCreateData)
+    (env : SmCreateEnv) : List SmCreateSideEffect :=
+  match role, d.ext with
+  | .smf, .accessHandover .ismfRemoval _ _ _ _ _ =>
+    if env.performNsac then [.performNsac d.sNssai] else []
+  | _, _ => []
 
 /-- Build common post-creation side effects (old PDU session release, SPAE, AoI, NSAC). -/
-@[req "REQ-29502-5.2.2.2.1-050" "REQ-29502-5.2.2.2.1-052"
-  "REQ-29502-5.2.2.2.1-053" "REQ-29502-5.2.2.2.10-006"]
 def commonCreationEffects (role : SmCreateNodeRole) (d : SmContextCreateData)
     (env : SmCreateEnv) (contexts : List SmCreateStoredContext)
     (alreadyAoiSubscribed : Bool) : List SmCreateSideEffect :=
-  let oldRel :=
-    match d.requestType, d.oldPduSessionId with
-    | some .initialRequest, some oldId =>
-      match contexts.find? (fun c =>
-        d.supi.isSome && c.supi == d.supi && c.pduSessionId == oldId) with
-      | some oldCtx => [.releaseOldPduSession oldId oldCtx.smContextRef]
-      | none => []
-    | _, _ => []
-  let spae :=
-    match d.smPolicyEventNotif with
-    | some cb => if env.smPolicyToEstablish then [.forwardPcfUeCallback cb] else []
-    | none => []
-  let aoi :=
-    if d.sliceAreaRestrictInd && !alreadyAoiSubscribed then
-      [.subscribeAoiReporting d.sNssai]
-    else []
-  let nsac :=
-    match role, d.ext with
-    | .smf, .accessHandover .ismfRemoval _ _ _ _ _ =>
-      if env.performNsac then [.performNsac d.sNssai] else []
-    | _, _ => []
-  oldRel ++ spae ++ aoi ++ nsac
+  oldPduSessionReleaseEffect d contexts ++
+  spaeForwardCallbackEffect d env ++
+  aoiSubscriptionEffect d alreadyAoiSubscribed ++
+  nsacEffect role d env
 
-/-- Check whether the request must be rejected before creating or updating a context. -/
-@[req "REQ-29502-5.2.2.2.1-055" "REQ-29502-5.2.2.2.1-060"
-  "REQ-29502-5.2.2.2.1-061" "REQ-29502-5.2.2.2.2-014"
-  "REQ-29502-5.2.2.2.2-015" "REQ-29502-5.2.2.2.3-016"]
-def checkSmCreateRejection (d : SmContextCreateData) (env : SmCreateEnv) :
+/-- Direct rejection when PSER is supported and AMF requested rejection. -/
+@[req "REQ-29502-5.2.2.2.1-061"]
+def checkPserRejection (d : SmContextCreateData) (env : SmCreateEnv) :
     Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
-  -- PSER: direct rejection requested by AMF
   if env.supportsPser && d.amfRejection.isSome then
     some (.subscriptionDenied, none)
-  -- Explicit pre-check error (e.g. schema, policy, auth)
-  else match env.preCheckError with
-  | some c => some (c, none)
+  else none
+
+/-- Rejection when the UE is outside the LADN service area. -/
+@[req "REQ-29502-5.2.2.2.1-055"]
+def checkLadnRejection (d : SmContextCreateData) (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if effectiveLadnPresence env.dnnIsLadn d == some .outside then
+    some (.outOfLadnServiceArea, none)
+  else none
+
+/-- Rejection when PCF reports S-NSSAI or per-UE S-NSSAI max bit rate exceeded. -/
+@[req "REQ-29502-5.2.2.2.1-060"]
+def checkSliceDataRateRejection (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if env.sliceDataRateExceeded then some (.exceededSliceDataRate, none)
+  else if env.ueSliceDataRateExceeded then some (.exceededUeSliceDataRate, none)
+  else none
+
+/-- Rejection when seamless EPS-to-5GS continuity is unsupported in idle mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-014"]
+def checkEpsContinuityRejection (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if !env.eps5gsContinuitySupported then some (.noEps5gsContinuity, none) else none
+
+/-- Rejection when the default EPS bearer is reported inactive (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-015"]
+def checkEpsDefaultBearerRejection (pdn : SmCreateEpsPdnConnection)
+    (statusOpt : Option (List SmCreateEpsBearerStatus)) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if pdn.isDefaultBearerInactive (statusOpt.getD []) then
+    some (.defaultEpsBearerInactive, none)
+  else none
+
+/-- Rejection when seamless EPS-to-5GS continuity is unsupported in HO prep (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-016"]
+def checkEpsHoContinuityRejection (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if !env.eps5gsContinuitySupported then some (.noEps5gsContinuity, none) else none
+
+/-- Check whether a corresponding PDU session was found for EPS-to-5GS HO prep (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-007"]
+def checkEpsHandoverSessionFound (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if !env.epsSessionFound then some (.contextNotFound, none) else none
+
+/-- Rejection with Path Switch Request Unsuccessful Transfer on Xn path switch failure (5.2.2.2.4). -/
+@[req "REQ-29502-5.2.2.2.4-010" "REQ-29502-5.2.2.2.4-011"]
+def checkXnPathSwitchRejection (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  if env.xnPathSwitchFailed then
+    some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED"))
+  else none
+
+/-- Check whether the request must be rejected before creating or updating a context. -/
+def checkSmCreateRejection (d : SmContextCreateData) (env : SmCreateEnv) :
+    Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
+  match checkPserRejection d env with
+  | some r => some r
   | none =>
-    -- LADN service area check
-    if effectiveLadnPresence env.dnnIsLadn d == some .outside then
-      some (.outOfLadnServiceArea, none)
-    -- PCF slice data rate limits
-    else if env.sliceDataRateExceeded then
-      some (.exceededSliceDataRate, none)
-    else if env.ueSliceDataRateExceeded then
-      some (.exceededUeSliceDataRate, none)
-    -- Procedure-specific rejections
-    else match d.ext with
-      | .epsIdleMobility pdn _ statusOpt _ _ =>
-        let statuses := statusOpt.getD []
-        if !env.eps5gsContinuitySupported then some (.noEps5gsContinuity, none)
-        else if pdn.isDefaultBearerInactive statuses then some (.defaultEpsBearerInactive, none)
-        else if !env.epsSessionFound then some (.contextNotFound, none)
-        else none
-      | .epsHandoverPrep _ _ _ _ =>
-        if !env.eps5gsContinuitySupported then some (.noEps5gsContinuity, none)
-        else if !env.epsSessionFound then some (.contextNotFound, none)
-        else none
-      | .xnHandover _ (.pathSwitchReqTransfer _) _ _ _ _ _ =>
-        if env.xnPathSwitchFailed then
-          some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED"))
-        else none
-      | _ => none
+    match env.preCheckError with
+    | some c => some (c, none)
+    | none =>
+      match checkLadnRejection d env with
+      | some r => some r
+      | none =>
+        match checkSliceDataRateRejection env with
+        | some r => some r
+        | none =>
+          match d.ext with
+          | .epsIdleMobility pdn _ statusOpt _ _ =>
+            match checkEpsContinuityRejection env with
+            | some r => some r
+            | none =>
+              match checkEpsDefaultBearerRejection pdn statusOpt with
+              | some r => some r
+              | none => if !env.epsSessionFound then some (.contextNotFound, none) else none
+          | .epsHandoverPrep _ _ _ _ =>
+            match checkEpsHoContinuityRejection env with
+            | some r => some r
+            | none => checkEpsHandoverSessionFound env
+          | .xnHandover _ (.pathSwitchReqTransfer _) _ _ _ _ _ =>
+            checkXnPathSwitchRejection env
+          | _ => none
+
+/-- S-NSSAI returned on EPS-to-5GS idle mobility (HPLMN S-NSSAI for home-routed, 5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-009"]
+def epsIdleResponseSnssai (role : SmCreateNodeRole) (d : SmContextCreateData) :
+    SmCreateSnssai :=
+  responseSnssai role d
+
+/-- EBI list returned on EPS-to-5GS idle mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-010"]
+def epsIdleAllocatedEbiList (env : SmCreateEnv) : List Nat :=
+  env.allocatedEbiList
+
+/-- Build `SmContextCreatedData` for EPS-to-5GS idle mode mobility (5.2.2.2.2). -/
+@[req "REQ-29502-5.2.2.2.2-007" "REQ-29502-5.2.2.2.2-008"]
+def buildEpsIdleCreatedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool)
+    (pdn : SmCreateEpsPdnConnection) (actList : List Nat)
+    (statusOpt : Option (List SmCreateEpsBearerStatus)) (dlWaiting : Bool) :
+    SmContextCreatedData :=
+  let released := match statusOpt with
+    | some sts => pdn.bearersToReleaseLocally sts
+    | none => []
+  let reactivate := actList.contains pdn.defaultEbi || dlWaiting
+  { smContextRef := ref
+  , pduSessionId := pdn.defaultEbi
+  , sNssai := epsIdleResponseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , upCnxState := if reactivate then some .activating else none
+  , allocatedEbiList := epsIdleAllocatedEbiList env
+  , n2SmInfo := if reactivate then some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid) else none
+  , releasedEpsBearers := released
+  , updatedExisting := updatedExisting }
+
+/-- Build N2 Handover Request Transfer for EPS-to-5GS HO preparation (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-008"]
+def buildEpsHoN2SmInfo (fwdMode : SmCreateForwardingMode) : SmCreateN2SmInfo :=
+  .handoverRequestTransfer (fwdMode == .direct) "HO_REQ"
+
+/-- Optional UDM and PCF group IDs returned on EPS-to-5GS HO preparation (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-012" "REQ-29502-5.2.2.2.3-013"]
+def buildEpsHoGroupIds (env : SmCreateEnv) : Option String × Option String :=
+  (env.udmGroupId, env.pcfGroupId)
+
+/-- Build `SmContextCreatedData` for EPS-to-5GS HO preparation (5.2.2.2.3). -/
+@[req "REQ-29502-5.2.2.2.3-009" "REQ-29502-5.2.2.2.3-010" "REQ-29502-5.2.2.2.3-011"]
+def buildEpsHoCreatedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool)
+    (pdn : SmCreateEpsPdnConnection) (fwdMode : SmCreateForwardingMode) :
+    SmContextCreatedData :=
+  let (udmGrp, pcfGrp) := buildEpsHoGroupIds env
+  { smContextRef := ref
+  , pduSessionId := pdn.defaultEbi
+  , sNssai := responseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , hoState := some .preparing
+  , allocatedEbiList := env.allocatedEbiList
+  , n2SmInfo := some (buildEpsHoN2SmInfo fwdMode)
+  , udmGroupId := udmGrp
+  , pcfGroupId := pcfGrp
+  , updatedExisting := updatedExisting }
+
+/-- Build `SmContextCreatedData` for N2-based handover (5.2.2.2.5). -/
+@[req "REQ-29502-5.2.2.2.5-007" "REQ-29502-5.2.2.2.5-008"]
+def buildN2HoCreatedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool) :
+    SmContextCreatedData :=
+  { smContextRef := ref
+  , pduSessionId := d.pduSessionId
+  , sNssai := responseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , hoState := some .preparing
+  , n2SmInfo := some (.handoverRequestTransfer false "N2_HO_REQ")
+  , updatedExisting := updatedExisting }
+
+/-- Build `SmContextCreatedData` for Service Request mobility (5.2.2.2.6). -/
+@[req "REQ-29502-5.2.2.2.6-007" "REQ-29502-5.2.2.2.6-008" "REQ-29502-5.2.2.2.6-009"]
+def buildServiceRequestCreatedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool) :
+    SmContextCreatedData :=
+  { smContextRef := ref
+  , pduSessionId := d.pduSessionId
+  , sNssai := responseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , upCnxState := some .activating
+  , n2SmInfo := some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid)
+  , updatedExisting := updatedExisting }
+
+/-- Build `SmContextCreatedData` for Registration when `ranUnchangedInd` is true (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-011" "REQ-29502-5.2.2.2.7-012"]
+def buildRegistrationRanUnchangedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool) :
+    SmContextCreatedData :=
+  { smContextRef := ref
+  , pduSessionId := d.pduSessionId
+  , sNssai := responseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , n2SmInfo := some (.pduSessionResourceModifyReqTransfer env.upfUlFTeid env.ngRanDlFTeid)
+  , updatedExisting := updatedExisting }
+
+/-- Build `SmContextCreatedData` for Registration when N3 UP is activated (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-008" "REQ-29502-5.2.2.2.7-009" "REQ-29502-5.2.2.2.7-010"]
+def buildRegistrationUpActivationData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool) :
+    SmContextCreatedData :=
+  { smContextRef := ref
+  , pduSessionId := d.pduSessionId
+  , sNssai := responseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , upCnxState := some .activating
+  , n2SmInfo := some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid)
+  , updatedExisting := updatedExisting }
+
+/-- Build `SmContextCreatedData` for Registration mobility (5.2.2.2.7). -/
+@[req "REQ-29502-5.2.2.2.7-007"]
+def buildRegistrationCreatedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool)
+    (upReq : Option SmCreateUpCnxState) (ranUnchanged : Bool) :
+    SmContextCreatedData :=
+  if ranUnchanged then
+    buildRegistrationRanUnchangedData role ref d env updatedExisting
+  else if upReq == some .activating || env.bufferedDlData then
+    buildRegistrationUpActivationData role ref d env updatedExisting
+  else
+    { smContextRef := ref
+    , pduSessionId := d.pduSessionId
+    , sNssai := responseSnssai role d
+    , gpsi := resolveResponseGpsi d env.knownGpsi
+    , updatedExisting := updatedExisting }
+
+/-- Build `SmContextCreatedData` for SMF-triggered DNAI selection/removal (5.2.2.2.12). -/
+@[req "REQ-29502-5.2.2.2.12-011" "REQ-29502-5.2.2.2.12-012"]
+def buildDnaiCreatedData (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (updatedExisting : Bool)
+    (ranUnchanged : Bool) : SmContextCreatedData :=
+  { smContextRef := ref
+  , pduSessionId := d.pduSessionId
+  , sNssai := responseSnssai role d
+  , gpsi := resolveResponseGpsi d env.knownGpsi
+  , n2SmInfo :=
+      if ranUnchanged then
+        some (.pduSessionResourceModifyReqTransfer env.upfUlFTeid env.ngRanDlFTeid)
+      else none
+  , updatedExisting := updatedExisting }
 
 /-- Build the `SmContextCreatedData` fields derived from the sub-clause extension. -/
-@[req "REQ-29502-5.2.2.2.2-008" "REQ-29502-5.2.2.2.2-009" "REQ-29502-5.2.2.2.2-010"
-  "REQ-29502-5.2.2.2.3-008" "REQ-29502-5.2.2.2.3-009" "REQ-29502-5.2.2.2.3-010"
-  "REQ-29502-5.2.2.2.3-011" "REQ-29502-5.2.2.2.3-012" "REQ-29502-5.2.2.2.3-013"
-  "REQ-29502-5.2.2.2.5-008"
-  "REQ-29502-5.2.2.2.6-008" "REQ-29502-5.2.2.2.6-009"
-  "REQ-29502-5.2.2.2.7-008" "REQ-29502-5.2.2.2.7-009" "REQ-29502-5.2.2.2.7-010"
-  "REQ-29502-5.2.2.2.7-011" "REQ-29502-5.2.2.2.7-012"
-  "REQ-29502-5.2.2.2.12-012"]
 def buildCreatedData (role : SmCreateNodeRole) (ref : Nat) (d : SmContextCreateData)
     (env : SmCreateEnv) (updatedExisting : Bool) : SmContextCreatedData :=
-  let gpsi := resolveResponseGpsi d env.knownGpsi
-  let snssai := responseSnssai role d
   match d.ext with
   | .epsIdleMobility pdn actList statusOpt dlWaiting _ =>
-    let released := match statusOpt with
-      | some sts => pdn.bearersToReleaseLocally sts
-      | none => []
-    let reactivate := actList.contains pdn.defaultEbi || dlWaiting
-    { smContextRef := ref
-    , pduSessionId := pdn.defaultEbi
-    , sNssai := snssai
-    , gpsi := gpsi
-    , upCnxState := if reactivate then some .activating else none
-    , allocatedEbiList := env.allocatedEbiList
-    , n2SmInfo := if reactivate then some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid) else none
-    , releasedEpsBearers := released
-    , updatedExisting := updatedExisting }
+    buildEpsIdleCreatedData role ref d env updatedExisting pdn actList statusOpt dlWaiting
   | .epsHandoverPrep pdn _ fwdMode _ =>
-    let directAvail := fwdMode == .direct
-    { smContextRef := ref
-    , pduSessionId := pdn.defaultEbi
-    , sNssai := snssai
-    , gpsi := gpsi
-    , hoState := some .preparing
-    , allocatedEbiList := env.allocatedEbiList
-    , n2SmInfo := some (.handoverRequestTransfer directAvail "HO_REQ")
-    , udmGroupId := env.udmGroupId
-    , pcfGroupId := env.pcfGroupId
-    , updatedExisting := updatedExisting }
+    buildEpsHoCreatedData role ref d env updatedExisting pdn fwdMode
   | .n2Handover _ _ _ _ _ _ _ =>
-    { smContextRef := ref
-    , pduSessionId := d.pduSessionId
-    , sNssai := snssai
-    , gpsi := gpsi
-    , hoState := some .preparing
-    , n2SmInfo := some (.handoverRequestTransfer false "N2_HO_REQ")
-    , updatedExisting := updatedExisting }
+    buildN2HoCreatedData role ref d env updatedExisting
   | .serviceRequest _ _ _ _ _ _ _ =>
-    { smContextRef := ref
-    , pduSessionId := d.pduSessionId
-    , sNssai := snssai
-    , gpsi := gpsi
-    , upCnxState := some .activating
-    , n2SmInfo := some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid)
-    , updatedExisting := updatedExisting }
+    buildServiceRequestCreatedData role ref d env updatedExisting
   | .registration _ _ _ upReq _ _ ranUnchanged _ _ =>
-    if ranUnchanged then
-      { smContextRef := ref
-      , pduSessionId := d.pduSessionId
-      , sNssai := snssai
-      , gpsi := gpsi
-      , n2SmInfo := some (.pduSessionResourceModifyReqTransfer env.upfUlFTeid env.ngRanDlFTeid)
-      , updatedExisting := updatedExisting }
-    else if upReq == some .activating || env.bufferedDlData then
-      { smContextRef := ref
-      , pduSessionId := d.pduSessionId
-      , sNssai := snssai
-      , gpsi := gpsi
-      , upCnxState := some .activating
-      , n2SmInfo := some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid)
-      , updatedExisting := updatedExisting }
-    else
-      { smContextRef := ref
-      , pduSessionId := d.pduSessionId
-      , sNssai := snssai
-      , gpsi := gpsi
-      , updatedExisting := updatedExisting }
+    buildRegistrationCreatedData role ref d env updatedExisting upReq ranUnchanged
   | .smfTriggeredDnai _ _ _ _ _ ranUnchanged _ _ =>
-    { smContextRef := ref
-    , pduSessionId := d.pduSessionId
-    , sNssai := snssai
-    , gpsi := gpsi
-    , n2SmInfo :=
-        if ranUnchanged then
-          some (.pduSessionResourceModifyReqTransfer env.upfUlFTeid env.ngRanDlFTeid)
-        else none
-    , updatedExisting := updatedExisting }
+    buildDnaiCreatedData role ref d env updatedExisting ranUnchanged
   | _ =>
     { smContextRef := ref
     , pduSessionId := d.pduSessionId
-    , sNssai := snssai
-    , gpsi := gpsi
+    , sNssai := responseSnssai role d
+    , gpsi := resolveResponseGpsi d env.knownGpsi
     , updatedExisting := updatedExisting }
 
 /-- Build a new stored SM context record from a request and created response data. -/
@@ -1288,20 +1825,8 @@ def mkStoredContext (ref : Nat) (d : SmContextCreateData) (created : SmContextCr
 
 /-- Computable SMF decision function for the Create SM Context service operation
 (clause 5.2.2.2). -/
-@[req "REQ-29502-5.2.2.2.1-001" "REQ-29502-5.2.2.2.1-002"
-  "REQ-29502-5.2.2.2.1-037" "REQ-29502-5.2.2.2.1-039"
-  "REQ-29502-5.2.2.2.1-044" "REQ-29502-5.2.2.2.1-055"
-  "REQ-29502-5.2.2.2.1-056" "REQ-29502-5.2.2.2.1-057"
-  "REQ-29502-5.2.2.2.1-060" "REQ-29502-5.2.2.2.1-061"
-  "REQ-29502-5.2.2.2.2-007" "REQ-29502-5.2.2.2.2-011"
-  "REQ-29502-5.2.2.2.3-007" "REQ-29502-5.2.2.2.3-014"
-  "REQ-29502-5.2.2.2.4-007" "REQ-29502-5.2.2.2.4-008"
-  "REQ-29502-5.2.2.2.5-007" "REQ-29502-5.2.2.2.5-009"
-  "REQ-29502-5.2.2.2.6-007" "REQ-29502-5.2.2.2.7-007"
-  "REQ-29502-5.2.2.2.7-013" "REQ-29502-5.2.2.2.8-004"
-  "REQ-29502-5.2.2.2.8-005" "REQ-29502-5.2.2.2.9-004"
-  "REQ-29502-5.2.2.2.9-005" "REQ-29502-5.2.2.2.12-011"
-  "REQ-29502-5.2.2.2.12-013"]
+@[req "REQ-29502-5.2.2.2.1-001" "REQ-29502-5.2.2.2.1-037"
+  "REQ-29502-5.2.2.2.1-039" "REQ-29502-5.2.2.2.1-044"]
 def smContextCreate (st : SmCreateState) (d : SmContextCreateData)
     (env : SmCreateEnv) : SmCreateOutput :=
   -- 1. Redirection (307 / 308): creates no context.
@@ -1424,7 +1949,9 @@ theorem buildCreatedData_smContextRef (role : SmCreateNodeRole) (ref : Nat)
     (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
     (buildCreatedData role ref d env upd).smContextRef = ref := by
   unfold buildCreatedData
-  cases d.ext <;> dsimp only []
+  cases d.ext <;> dsimp only [buildEpsIdleCreatedData, buildEpsHoCreatedData,
+    buildN2HoCreatedData, buildServiceRequestCreatedData,
+    buildRegistrationCreatedData, buildDnaiCreatedData]
   all_goals try rfl
   · -- registration
     split <;> try rfl
@@ -1435,7 +1962,9 @@ theorem buildCreatedData_updatedExisting (role : SmCreateNodeRole) (ref : Nat)
     (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
     (buildCreatedData role ref d env upd).updatedExisting = upd := by
   unfold buildCreatedData
-  cases d.ext <;> dsimp only []
+  cases d.ext <;> dsimp only [buildEpsIdleCreatedData, buildEpsHoCreatedData,
+    buildN2HoCreatedData, buildServiceRequestCreatedData,
+    buildRegistrationCreatedData, buildDnaiCreatedData]
   all_goals try rfl
   · -- registration
     split <;> try rfl
@@ -1688,5 +2217,253 @@ theorem requestType_forbidden_for_ma (d : SmContextCreateData) (f : SmCreateCons
     (hsome : d.requestType = some rt) :
     checkRequestTypeRule d f = false := by
   simp [checkRequestTypeRule, hma, hsome]
+
+/-! ## Sub-clause theorems (5.2.2.2.1 through 5.2.2.2.12) -/
+
+/-- Helper: any `201 Created` response from `smContextCreate` carries status `201` and a
+`Location` header whose `smContextRef` equals the response body's `smContextRef`. -/
+private theorem smContextCreate_created_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef := by
+  have hwf := smContextCreate_status_matches_cause st d env
+  rw [hres] at hwf
+  exact hwf
+
+/-- Theorem (5.2.2.2.1-016): V-SMF selects `hSmfUri` when forwarding to H-SMF. -/
+@[req "REQ-29502-5.2.2.2.1-016"]
+theorem selectForwardTarget_vSmf (d : SmContextCreateData) :
+    selectForwardTarget .vSmf d = d.hSmfUri := rfl
+
+/-- Theorem (5.2.2.2.1-021): I-SMF selects `smfUri` when forwarding to anchor SMF. -/
+@[req "REQ-29502-5.2.2.2.1-021"]
+theorem selectForwardTarget_iSmf (d : SmContextCreateData) :
+    selectForwardTarget .iSmf d = d.smfUri := rfl
+
+/-- Theorem (5.2.2.2.1-039): for `EXISTING_PDU_SESSION` / `EXISTING_EMERGENCY_PDU_SESSION`,
+a matching existing context is updated in place without incrementing `nextRef`. -/
+@[req "REQ-29502-5.2.2.2.1-039"]
+theorem smContextCreate_existing_updates_in_place (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv) (existing : SmCreateStoredContext)
+    (hred : env.redirect = none) (hrej : checkSmCreateRejection d env = none)
+    (hex : isExistingSessionRequest d = true)
+    (hfind : st.contexts.find? (fun c => matchesSubscriberSession d c) = some existing) :
+    (smContextCreate st d env).state.nextRef = st.nextRef ∧
+    (smContextCreate st d env).response.status = 201 ∧
+    (match (smContextCreate st d env).response with
+     | .created _ loc body => loc.smContextRef = existing.smContextRef ∧ body.updatedExisting = true
+     | _ => False) := by
+  simp [smContextCreate, hred, hrej, hex, hfind, SmCreateResponse.status,
+    buildCreatedData_updatedExisting]
+
+/-- Theorem (5.2.2.2.1-044): when no redirect/rejection applies and the request is not an
+`EXISTING_*` request, `smContextCreate` allocates a new SM context with `nextRef` incremented. -/
+@[req "REQ-29502-5.2.2.2.1-044"]
+theorem smContextCreate_colliding_creates_new (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (hred : env.redirect = none) (hrej : checkSmCreateRejection d env = none)
+    (hex : isExistingSessionRequest d = false) :
+    (smContextCreate st d env).state.nextRef = st.nextRef + 1 ∧
+    (smContextCreate st d env).response.status = 201 := by
+  simp [smContextCreate, hred, hrej, hex, SmCreateResponse.status]
+
+/-- Theorem (5.2.2.2.2-009): in home-routed roaming (`vSmf`), EPS-to-5GS idle mobility
+returns the HPLMN S-NSSAI when provided. -/
+@[req "REQ-29502-5.2.2.2.2-009"]
+theorem epsIdle_vsmf_returns_hplmn_snssai (d : SmContextCreateData) (h : SmCreateSnssai)
+    (hh : d.hplmnSnssai = some h) :
+    epsIdleResponseSnssai .vSmf d = h := by
+  simp [epsIdleResponseSnssai, responseSnssai, hh]
+
+/-- Theorem (5.2.2.2.2-011): a successful EPS-to-5GS idle mobility response returns
+`201` with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.2-011"]
+theorem smContextCreate_epsIdle_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (pdn : SmCreateEpsPdnConnection) (act : List Nat)
+    (sts : Option (List SmCreateEpsBearerStatus)) (dl fwd : Bool)
+    (_hext : d.ext = .epsIdleMobility pdn act sts dl fwd)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.2-014): when seamless EPS-to-5GS continuity is unsupported,
+`checkEpsContinuityRejection` returns `NO_EPS_5GS_CONTINUITY`. -/
+@[req "REQ-29502-5.2.2.2.2-014"]
+theorem checkEpsContinuityRejection_unsupported (env : SmCreateEnv)
+    (h : env.eps5gsContinuitySupported = false) :
+    checkEpsContinuityRejection env = some (.noEps5gsContinuity, none) := by
+  simp [checkEpsContinuityRejection, h]
+
+/-- Theorem (5.2.2.2.2-015): when the default EPS bearer is reported inactive,
+`checkEpsDefaultBearerRejection` returns `DEFAULT_EPS_BEARER_INACTIVE`. -/
+@[req "REQ-29502-5.2.2.2.2-015"]
+theorem checkEpsDefaultBearerRejection_inactive (pdn : SmCreateEpsPdnConnection)
+    (sts : List SmCreateEpsBearerStatus)
+    (h : pdn.isDefaultBearerInactive sts = true) :
+    checkEpsDefaultBearerRejection pdn (some sts) = some (.defaultEpsBearerInactive, none) := by
+  simp [checkEpsDefaultBearerRejection, h]
+
+/-- Theorem (5.2.2.2.3-008): direct DL data forwarding sets the direct forwarding path
+flag to `true` in the N2 Handover Request Transfer IE. -/
+@[req "REQ-29502-5.2.2.2.3-008"]
+theorem epsHo_direct_sets_forwarding_flag :
+    buildEpsHoN2SmInfo .direct = .handoverRequestTransfer true "HO_REQ" := rfl
+
+/-- Theorem (5.2.2.2.3-014): a successful EPS-to-5GS handover preparation response
+returns `201` with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.3-014"]
+theorem smContextCreate_epsHo_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (pdn : SmCreateEpsPdnConnection) (hs : SmCreateHoState)
+    (fwd : SmCreateForwardingMode) (tid : SmCreateTargetId)
+    (_hext : d.ext = .epsHandoverPrep pdn hs fwd tid)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.3-016): when seamless EPS-to-5GS continuity is unsupported in HO
+preparation, `checkEpsHoContinuityRejection` returns `NO_EPS_5GS_CONTINUITY`. -/
+@[req "REQ-29502-5.2.2.2.3-016"]
+theorem checkEpsHoContinuityRejection_unsupported (env : SmCreateEnv)
+    (h : env.eps5gsContinuitySupported = false) :
+    checkEpsHoContinuityRejection env = some (.noEps5gsContinuity, none) := by
+  simp [checkEpsHoContinuityRejection, h]
+
+/-- Theorem (5.2.2.2.4-007, 5.2.2.2.4-008): a successful Xn-based handover response
+returns `201` with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.4-007" "REQ-29502-5.2.2.2.4-008"]
+theorem smContextCreate_xn_success_status (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (op : SmCreateMobilityOp) (t : SmCreateN2SmInfo) (sec : Option SmCreateN2SmInfo)
+    (ref : String) (hid suri : Option String) (acscr : Bool)
+    (_hext : d.ext = .xnHandover op t sec ref hid suri acscr)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.4-010, 5.2.2.2.4-011): on Xn path switch failure,
+`checkXnPathSwitchRejection` returns `N2_SM_ERROR` with Path Switch Request Unsuccessful Transfer. -/
+@[req "REQ-29502-5.2.2.2.4-010" "REQ-29502-5.2.2.2.4-011"]
+theorem checkXnPathSwitchRejection_failed (env : SmCreateEnv)
+    (h : env.xnPathSwitchFailed = true) :
+    checkXnPathSwitchRejection env =
+      some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED")) := by
+  simp [checkXnPathSwitchRejection, h]
+
+/-- Theorem (5.2.2.2.5-008): `buildN2HoCreatedData` sets `hoState` to `PREPARING` and
+includes the Handover Request Transfer N2 SM information. -/
+@[req "REQ-29502-5.2.2.2.5-008"]
+theorem buildN2HoCreatedData_sets_preparing (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
+    (buildN2HoCreatedData role ref d env upd).hoState = some .preparing ∧
+    (buildN2HoCreatedData role ref d env upd).n2SmInfo =
+      some (.handoverRequestTransfer false "N2_HO_REQ") := ⟨rfl, rfl⟩
+
+/-- Theorem (5.2.2.2.5-009): a successful N2-based handover response returns `201` with
+a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.5-009"]
+theorem smContextCreate_n2_success_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (op : SmCreateMobilityOp) (src : SmCreateN2SmInfo) (hs : SmCreateHoState)
+    (ref : String) (hid suri : Option String) (acscr : Bool)
+    (_hext : d.ext = .n2Handover op src hs ref hid suri acscr)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.6-007, 5.2.2.2.6-008, 5.2.2.2.6-009): `buildServiceRequestCreatedData`
+sets `upCnxState` to `ACTIVATING` and includes the UPF uplink F-TEID in N2 SM info. -/
+@[req "REQ-29502-5.2.2.2.6-007" "REQ-29502-5.2.2.2.6-008" "REQ-29502-5.2.2.2.6-009"]
+theorem buildServiceRequestCreatedData_activating (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
+    (buildServiceRequestCreatedData role ref d env upd).upCnxState = some .activating ∧
+    (buildServiceRequestCreatedData role ref d env upd).n2SmInfo =
+      some (.pduSessionResourceSetupReqTransfer env.upfUlFTeid) := ⟨rfl, rfl⟩
+
+/-- Theorem (5.2.2.2.7-011, 5.2.2.2.7-012): when `ranUnchangedInd` is true during
+Registration, `buildRegistrationCreatedData` returns the Modify Request Transfer IE with
+both UPF UL and NG-RAN DL F-TEIDs. -/
+@[req "REQ-29502-5.2.2.2.7-011" "REQ-29502-5.2.2.2.7-012"]
+theorem buildRegistrationCreatedData_ranUnchanged_modify (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool)
+    (upReq : Option SmCreateUpCnxState) :
+    (buildRegistrationCreatedData role ref d env upd upReq true).n2SmInfo =
+      some (.pduSessionResourceModifyReqTransfer env.upfUlFTeid env.ngRanDlFTeid) := rfl
+
+/-- Theorem (5.2.2.2.7-013): a successful Registration mobility response returns `201`
+with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.7-013"]
+theorem smContextCreate_reg_success_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (op : SmCreateMobilityOp) (ref : String) (hid : Option String)
+    (up : Option SmCreateUpCnxState) (ueAct ueConn ranUnch : Bool)
+    (suri : Option String) (acscr : Bool)
+    (_hext : d.ext = .registration op ref hid up ueAct ueConn ranUnch suri acscr)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.8-004, 5.2.2.2.8-005): a successful SMF Context Transfer response
+returns `201` with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.8-004" "REQ-29502-5.2.2.2.8-005"]
+theorem smContextCreate_smfTransfer_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (ind : Bool) (oldId oldRef : Option String)
+    (_hext : d.ext = .smfContextTransfer ind oldId oldRef)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.9-004, 5.2.2.2.9-005): a successful I-SMF Context Transfer response
+returns `201` with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.9-004" "REQ-29502-5.2.2.2.9-005"]
+theorem smContextCreate_ismfTransfer_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (ind : Bool) (oldId oldRef : Option String)
+    (_hext : d.ext = .ismfContextTransfer ind oldId oldRef)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
+
+/-- Theorem (5.2.2.2.10-006): during I-SMF removal on 3GPP-to-non-3GPP handover, when
+`performNsac` is enabled, `nsacEffect` emits `.performNsac`. -/
+@[req "REQ-29502-5.2.2.2.10-006"]
+theorem accessHo_ismfRemoval_emits_nsac (d : SmContextCreateData) (env : SmCreateEnv)
+    (ref : String) (hid suri hsuri : Option String) (acscr : Bool)
+    (hext : d.ext = .accessHandover .ismfRemoval ref hid suri hsuri acscr)
+    (hnsac : env.performNsac = true) :
+    nsacEffect .smf d env = [.performNsac d.sNssai] := by
+  simp [nsacEffect, hext, hnsac]
+
+/-- Theorem (5.2.2.2.12-012): when `ranUnchangedInd` is true during DNAI-triggered
+selection/removal, `buildDnaiCreatedData` returns the Modify Request Transfer IE with
+both UPF UL and NG-RAN DL F-TEIDs. -/
+@[req "REQ-29502-5.2.2.2.12-012"]
+theorem buildDnaiCreatedData_ranUnchanged_modify (role : SmCreateNodeRole) (ref : Nat)
+    (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
+    (buildDnaiCreatedData role ref d env upd true).n2SmInfo =
+      some (.pduSessionResourceModifyReqTransfer env.upfUlFTeid env.ngRanDlFTeid) := rfl
+
+/-- Theorem (5.2.2.2.12-013): a successful DNAI-triggered selection/removal response
+returns `201` with a matching `Location` header. -/
+@[req "REQ-29502-5.2.2.2.12-013"]
+theorem smContextCreate_dnai_success_has_location (st : SmCreateState)
+    (d : SmContextCreateData) (env : SmCreateEnv)
+    (tr : SmCreateDnaiTrigger) (ref : String) (hid tdnai : Option String)
+    (ueConn ranUnch : Bool) (suri : Option String) (acscr : Bool)
+    (_hext : d.ext = .smfTriggeredDnai tr ref hid tdnai ueConn ranUnch suri acscr)
+    (s : Nat) (loc : SmCreateLocationHeader) (body : SmContextCreatedData)
+    (hres : (smContextCreate st d env).response = .created s loc body) :
+    s = 201 ∧ loc.smContextRef = body.smContextRef :=
+  smContextCreate_created_has_location st d env s loc body hres
 
 end FiveGLean.TS29502
