@@ -7,3 +7,5 @@ import FiveGLean.TS29244.NodeProc
 import FiveGLean.TS29244.NodeProcTests
 import FiveGLean.TS29244.SessionProc
 import FiveGLean.TS29244.SessionProcTests
+import FiveGLean.TS29244.Urr
+import FiveGLean.TS29244.UrrTests
