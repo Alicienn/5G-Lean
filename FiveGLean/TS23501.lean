@@ -8,6 +8,8 @@ import FiveGLean.TS23501.RmCmRegistration
 import FiveGLean.TS23501.RmCmTests
 import FiveGLean.TS23501.Session
 import FiveGLean.TS23501.SessionTests
+import FiveGLean.TS23501.SmfAmf
+import FiveGLean.TS23501.SmfAmfTests
 
 /-!
 # TS 23.501: 5G system architecture
