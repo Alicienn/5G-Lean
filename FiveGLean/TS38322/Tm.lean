@@ -77,10 +77,24 @@ def tmRx : Machine Bool TmRxIn Bytes where
 
 /-- A TM entity does not segment and does not add a header: an SDU that is submitted is the
 SDU as received from the upper layer. -/
-@[req "REQ-38322-4.2.1.1.2-001" "REQ-38322-4.2.1.1.2-002" "REQ-38322-4.2.1.1.2-003"
-  "REQ-38322-5.2.1.1.1-001" "REQ-38322-5.2.1.1.1-002"]
+@[req "REQ-38322-4.2.1.1.2-001" "REQ-38322-4.2.1.1.2-002" "REQ-38322-4.2.1.1.2-003"]
 theorem tmTx_submits_sdu_unchanged (d : Bytes) (q : List Bytes) (g : Nat) (h : d.length ≤ g) :
     tmTx.step { queue := d :: q } (.txOpp g) = ({ queue := q }, [d]) := by
+  simp [tmTx, h, encodeTmd]
+
+/-- A TM entity never segments an SDU that exceeds the transmission opportunity: it stays
+queued and no TMD PDU is submitted. -/
+@[req "REQ-38322-4.2.1.1.2-002"]
+theorem tmTx_no_segment_if_too_large (d : Bytes) (q : List Bytes) (g : Nat) (h : g < d.length) :
+    tmTx.step { queue := d :: q } (.txOpp g) = ({ queue := d :: q }, []) := by
+  have hn : ¬ d.length ≤ g := by omega
+  simp [tmTx, hn]
+
+/-- When submitting a new TMD PDU to lower layer, the transmitting TM entity submits the SDU
+without any modification. -/
+@[req "REQ-38322-5.2.1.1.1-001" "REQ-38322-5.2.1.1.1-002"]
+theorem tmTx_new_tmd_unchanged (d : Bytes) (q : List Bytes) (g : Nat) (h : d.length ≤ g) :
+    (tmTx.step { queue := d :: q } (.txOpp g)).2 = [d] := by
   simp [tmTx, h, encodeTmd]
 
 /-- The receiving TM entity delivers the TMD PDU without modification. -/
@@ -88,16 +102,28 @@ theorem tmTx_submits_sdu_unchanged (d : Bytes) (q : List Bytes) (g : Nat) (h : d
   "REQ-38322-5.2.1.2.1-002"]
 theorem tmRx_delivers_pdu_unchanged (bs : Bytes) : tmRx.step false (.pdu bs) = (false, [bs]) := rfl
 
-/-- Re-establishment discards the queued SDUs and resets the entity. -/
-@[req "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003" "REQ-38322-5.1.2-004"]
+/-- Re-establishment discards the queued SDUs and resets the transmitting TM entity. -/
+@[req "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-004"]
 theorem tmTx_reestablish (s : TmTxState) (h : s.released = false) :
     tmTx.step s .reestablish = ({}, []) := by
   simp [tmTx, h]
 
-/-- Release discards the queued SDUs. -/
+/-- Release discards the queued SDUs and marks the transmitting TM entity released. -/
 @[req "REQ-38322-5.1.3-001" "REQ-38322-5.1.3-002" "REQ-38322-5.1.3-003"]
 theorem tmTx_release (s : TmTxState) (h : s.released = false) :
     tmTx.step s .release = ({ released := true }, []) := by
   simp [tmTx, h]
+
+/-- A released transmitting TM entity ignores all subsequent inputs. -/
+@[req "REQ-38322-5.1.3-003"]
+theorem tmTx_released_ignores (s : TmTxState) (h : s.released = true) (i : TmTxIn) :
+    tmTx.step s i = (s, []) := by
+  simp [tmTx, h]
+
+/-- Re-establishment resets the receiving TM entity. -/
+theorem tmRx_reestablish : tmRx.step false .reestablish = (false, []) := rfl
+
+/-- Release marks the receiving TM entity released. -/
+theorem tmRx_release : tmRx.step false .release = (true, []) := rfl
 
 end FiveGLean.TS38322
