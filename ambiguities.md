@@ -6015,3 +6015,13 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.DmrsPositions.typeA`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3856: TS 38.211 Table 6.3.1.5-1 lost four of its six codewords in the conversion
+
+- **TS / clause**: TS 38.211, clause 6.3.1.5, Table 6.3.1.5-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The row for TPMI 0 to 5 holds only two matrices in the converted text (TPMI 0 and 1); the other four cells are empty.
+- **Interpretation chosen**: TPMI 2 to 5 are the codewords `[1 1]^T`, `[1 -1]^T`, `[1 j]^T`, `[1 -j]^T` with scale `1/sqrt 2`, written from knowledge of the published table.
+- **Alternatives**: none known.
+- **CR reference**: none
