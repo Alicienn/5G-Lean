@@ -110,9 +110,14 @@ restriction (it deletes it). -/
 def releaseRequestWf (cm : CmState) (release : Bool) (restr : Option Nat) : Bool :=
   !release || (cm != .idle) || restr.isNone
 
+/-- Whether the Service Request carries the exemption from restriction indication
+(e.g. PS Data Off status change report while in a Non-Allowed Area). -/
+@[req "REQ-23502-4.2.3.2-022"]
+def ueExemptFlag (ue : UeCtx) (t : Trigger) : Bool :=
+  t == .psDataOffReport && ue.inNonAllowedArea
+
 /-- The PDU sessions the UE lists in the List Of PDU Sessions To Be Activated. -/
-@[req "REQ-23502-4.2.3.2-018" "REQ-23502-4.2.3.2-019" "REQ-23502-4.2.3.2-022"
-  "REQ-23502-4.2.3.2-023" "REQ-23502-4.2.3.2-024" "REQ-23502-4.2.3.2-025"]
+@[req "REQ-23502-4.2.3.2-018" "REQ-23502-4.2.3.2-019" "REQ-23502-4.2.3.2-023"]
 def ueSelect (ue : UeCtx) (t : Trigger) (acc : Access) : List PduSession :=
   if t = .psDataOffReport ∧ ue.inNonAllowedArea = true then []
   else ue.sessions.filter fun s =>
@@ -176,12 +181,14 @@ def nasContainerRequired (initialNas needsNonCleartext : Bool) : Bool :=
   initialNas && needsNonCleartext
 
 /-- The UE builds the Service Request message. -/
-@[req "REQ-23502-4.2.3.2-013" "REQ-23502-4.2.3.2-018" "REQ-23502-4.2.3.2-020"]
+@[req "REQ-23502-4.2.3.2-013" "REQ-23502-4.2.3.2-018"
+  "REQ-23502-4.2.3.2-020" "REQ-23502-4.2.3.2-022"]
 def ueBuildMsg (ue : UeCtx) (t : Trigger) (acc : Access) (an : AnParams)
     (initialNas needsNonCleartext : Bool) : SrMsg :=
   { access := acc, trigger := t, an := an
     toActivate := (ueSelect ue t acc).map (·.id)
     allowed := (ueAllowedList ue t).map (·.id)
+    exempt := ueExemptFlag ue t
     nasContainer := nasContainerRequired initialNas needsNonCleartext }
 
 /-- Cause of a Service Reject. -/
@@ -241,7 +248,7 @@ def steeringPermitted (a : AmfCtx) : Bool := a.steer && a.epcAvailable && a.beha
 /-- AMF decision on the Service Request: `none` accepts, `some c` rejects with cause `c`.
 An unprotected message is rejected; a Non-Allowed Area UE with the exemption indication
 is not rejected for the area; the Service Gap and the satellite PLMN check may reject. -/
-@[req "REQ-23502-4.2.3.2-008" "REQ-23502-4.2.3.2-010" "REQ-23502-4.2.3.2-028"
+@[req "REQ-23502-4.2.3.2-008" "REQ-23502-4.2.3.2-028"
   "REQ-23502-4.2.3.2-033" "REQ-23502-4.2.3.2-034"]
 def amfDecide (a : AmfCtx) (m : SrMsg) : Option RejectCause :=
   if m.integrityProtected = false then some .integrityFailure
@@ -592,9 +599,8 @@ structure N2Inputs where
   deriving DecidableEq, Repr
 
 /-- Build the N2 Request. -/
-@[req "REQ-23502-4.2.3.2-031" "REQ-23502-4.2.3.2-064" "REQ-23502-4.2.3.2-066"
-  "REQ-23502-4.2.3.2-070" "REQ-23502-4.2.3.2-037" "REQ-23502-4.2.3.2-050"
-  "REQ-23502-4.2.3.2-051"]
+@[req "REQ-23502-4.2.3.2-050" "REQ-23502-4.2.3.2-051"
+  "REQ-23502-4.2.3.2-066" "REQ-23502-4.2.3.2-070"]
 def buildN2Request (i : N2Inputs) : N2Request :=
   { n2Sm := if n2SmForwardable i.smfTriggered i.area i.loc then i.smfInfos else []
     recommended := i.recommended
@@ -705,6 +711,7 @@ inductive RanQosFeature where
   deriving DecidableEq, Repr
 
 /-- N2 SM information of one QoS flow. -/
+@[req "REQ-23502-4.2.3.2-052"]
 structure QosFlowN2 where
   /-- QoS Flow Identifier. -/
   qfi : Nat
@@ -715,7 +722,7 @@ structure QosFlowN2 where
   deriving DecidableEq, Repr
 
 /-- The features requested for a flow. -/
-@[req "REQ-23502-4.2.3.2-052" "REQ-23502-4.2.3.2-053" "REQ-23502-4.2.3.2-054"
+@[req "REQ-23502-4.2.3.2-053" "REQ-23502-4.2.3.2-054"
   "REQ-23502-4.2.3.2-055" "REQ-23502-4.2.3.2-056"]
 def QosFlowN2.requests (f : QosFlowN2) : List RanQosFeature :=
   match f.feature with

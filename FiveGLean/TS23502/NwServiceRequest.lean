@@ -181,9 +181,8 @@ def amfPageOrReject (c : AmfUeContext) : Decision :=
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
 
 /-- Handling of a `Namf_Communication_N1N2MessageTransfer` request by the AMF. -/
-@[req "REQ-23502-4.2.3.3-002" "REQ-23502-4.2.3.3-003" "REQ-23502-4.2.3.3-011"
-  "REQ-23502-4.2.3.3-015" "REQ-23502-4.2.3.3-031" "REQ-23502-4.2.3.3-059"
-  "REQ-23502-4.2.3.3-060"]
+@[req "REQ-23502-4.2.3.3-002" "REQ-23502-4.2.3.3-003"
+  "REQ-23502-4.2.3.3-031" "REQ-23502-4.2.3.3-059"]
 def amfHandleN1N2 (c : AmfUeContext) (r : N1N2Request) : Decision :=
   if c.regWithAmfChange then ⟨.temporarilyRejected, .none, false⟩
   else if !idleOn c r.pduAccess then ⟨.transferred, .deliver, false⟩
@@ -296,23 +295,50 @@ inductive SmfChoice where
   | reportUpSetupFailure
   deriving DecidableEq, Repr
 
-/-- Whether the SMF may take a choice after an AMF answer; `extBuf` tells that Extended
-Buffering applies. -/
-@[req "REQ-23502-4.2.3.3-010" "REQ-23502-4.2.3.3-018" "REQ-23502-4.2.3.3-019"
-  "REQ-23502-4.2.3.3-020" "REQ-23502-4.2.3.3-021" "REQ-23502-4.2.3.3-022"
-  "REQ-23502-4.2.3.3-023" "REQ-23502-4.2.3.3-024" "REQ-23502-4.2.3.3-025"]
-def smfMayChoose (resp : N1N2Response) (extBuf : Bool) : SmfChoice → Bool
-  | .stopDataNotifications | .discardBufferedDl | .stopNotificationsAndDiscard
-  | .refrainFromN1N2 =>
+/-- UPF notification/buffering actions available when the UE is unreachable or
+reachable only for regulatory prioritized service without Extended Buffering,
+or when paging is blocked. -/
+@[req "REQ-23502-4.2.3.3-020" "REQ-23502-4.2.3.3-021"
+  "REQ-23502-4.2.3.3-022" "REQ-23502-4.2.3.3-023"]
+def smfUnreachableUpfAction (resp : N1N2Response) (extBuf : Bool) : SmfChoice → Bool
+  | .stopDataNotifications | .discardBufferedDl | .stopNotificationsAndDiscard =>
     match resp with
     | .ueNotReachable | .reachableOnlyRegulatory => !extBuf
     | .pagingBlocked _ => true
     | _ => false
+  | _ => false
+
+/-- SMF refraining from further `Namf_Communication_N1N2MessageTransfer` requests
+while the UE is unreachable (without Extended Buffering) or paging is blocked. -/
+@[req "REQ-23502-4.2.3.3-024"]
+def smfMayRefrainFromN1N2 (resp : N1N2Response) (extBuf : Bool) : Bool :=
+  match resp with
+  | .ueNotReachable | .reachableOnlyRegulatory => !extBuf
+  | .pagingBlocked _ => true
+  | _ => false
+
+/-- SMF options to ask the UPF to discard DL data / suppress Data Notifications
+or to report User Plane setup failure. -/
+@[req "REQ-23502-4.2.3.3-010" "REQ-23502-4.2.3.3-019"]
+def smfUpfControlChoice : SmfChoice → Bool
+  | .forwardDlToSmf | .reportUpSetupFailure => true
+  | _ => false
+
+/-- Whether the SMF may take a choice after an AMF answer; `extBuf` tells that Extended
+Buffering applies. -/
+@[req "REQ-23502-4.2.3.3-025"]
+def smfMayChoose (resp : N1N2Response) (extBuf : Bool) : SmfChoice → Bool
+  | .stopDataNotifications => smfUnreachableUpfAction resp extBuf .stopDataNotifications
+  | .discardBufferedDl => smfUnreachableUpfAction resp extBuf .discardBufferedDl
+  | .stopNotificationsAndDiscard =>
+      smfUnreachableUpfAction resp extBuf .stopNotificationsAndDiscard
+  | .refrainFromN1N2 => smfMayRefrainFromN1N2 resp extBuf
   | .temporaryBuffering =>
     match resp with
     | .temporarilyRejected => true
     | _ => false
-  | .forwardDlToSmf | .reportUpSetupFailure => true
+  | .forwardDlToSmf => smfUpfControlChoice .forwardDlToSmf
+  | .reportUpSetupFailure => smfUpfControlChoice .reportUpSetupFailure
 
 /-- UPF instruction for downlink data when the SMF applies control plane buffering. -/
 @[req "REQ-23502-4.2.3.3-018"]
@@ -382,8 +408,7 @@ structure ExtBufferingPlan where
 
 /-- Build the plan from the Estimated Maximum Wait time, the SMF choice of time, the
 Suggested Number of Downlink Packets (if configured) and a default count. -/
-@[req "REQ-23502-4.2.3.3-026" "REQ-23502-4.2.3.3-027" "REQ-23502-4.2.3.3-028"
-  "REQ-23502-4.2.3.3-029" "REQ-23502-4.2.3.3-030"]
+@[req "REQ-23502-4.2.3.3-026" "REQ-23502-4.2.3.3-028" "REQ-23502-4.2.3.3-029"]
 def planExtendedBuffering (maxWait chosen : Nat) (suggested : Option Nat)
     (defaultCount : Nat) (stopDn : Bool) : ExtBufferingPlan :=
   ⟨max chosen maxWait, suggested.getD defaultCount, false, stopDn⟩
@@ -533,9 +558,8 @@ def cellsFor (p : PagingInputs) (n : Nat) : List Nat :=
   | none => []
 
 /-- The N2 Paging messages, one per selected node. -/
-@[req "REQ-23502-4.2.3.3-032" "REQ-23502-4.2.3.3-038" "REQ-23502-4.2.3.3-047"
-  "REQ-23502-4.2.3.3-049" "REQ-23502-4.2.3.3-050" "REQ-23502-4.2.3.3-051"
-  "REQ-23502-4.2.3.3-052" "REQ-23502-4.2.3.3-053" "REQ-23502-4.2.3.3-054"]
+@[req "REQ-23502-4.2.3.3-050" "REQ-23502-4.2.3.3-051"
+  "REQ-23502-4.2.3.3-053" "REQ-23502-4.2.3.3-054"]
 def buildPaging (p : PagingInputs) : List NgapPaging :=
   (pagingNodes p).map fun n =>
     ⟨n, cellsFor p n, some p.attemptCount,
@@ -646,42 +670,52 @@ inductive NwUeReaction where
   | ignore
   deriving DecidableEq, Repr
 
-/-- The UE reaction to a paging request or a NAS Notification. -/
-@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-063" "REQ-23502-4.2.3.3-064"
-  "REQ-23502-4.2.3.3-065" "REQ-23502-4.2.3.3-066"]
-def ueOnIndication (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable
-    threeGppAvailable : Bool) : UeIndication → NwUeReaction
-  | .paging .threeGpp =>
+/-- UE reaction to a paging request over 3GPP access (for a 3GPP or non-3GPP session). -/
+@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-063" "REQ-23502-4.2.3.3-065"]
+def ueOnPaging (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable : Bool) :
+    Access → NwUeReaction
+  | .threeGpp =>
     if cm.threeGpp == .idle then
       (if ciotSuspended then .connectionResume else .serviceRequest .threeGpp false)
     else .ignore
-  | .paging .nonThreeGpp =>
+  | .nonThreeGpp =>
     if cm.threeGpp == .idle && cm.nonThreeGpp == .idle then
       (if backoffRunning then
         (if nonThreeGppAvailable then .stopBackoffThenServiceRequest .nonThreeGpp else .ignore)
        else .serviceRequest .threeGpp true)
     else .ignore
-  | .nasNotification .threeGpp .nonThreeGpp =>
+
+/-- UE reaction to a NAS Notification received over one access naming the other access. -/
+@[req "REQ-23502-4.2.3.3-064" "REQ-23502-4.2.3.3-066"]
+def ueOnNasNotification (cm : DualCmState) (threeGppAvailable : Bool) :
+    Access → Access → NwUeReaction
+  | .threeGpp, .nonThreeGpp =>
     if cm.nonThreeGpp == .idle && cm.threeGpp != .idle then .serviceRequest .threeGpp true
     else .ignore
-  | .nasNotification .nonThreeGpp .threeGpp =>
+  | .nonThreeGpp, .threeGpp =>
     if cm.threeGpp == .idle && cm.nonThreeGpp != .idle && threeGppAvailable then
       .serviceRequest .threeGpp false
     else .ignore
-  | .nasNotification _ _ => .ignore
+  | _, _ => .ignore
+
+/-- The UE reaction to a paging request or a NAS Notification. -/
+def ueOnIndication (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable
+    threeGppAvailable : Bool) : UeIndication → NwUeReaction
+  | .paging a => ueOnPaging cm ciotSuspended backoffRunning nonThreeGppAvailable a
+  | .nasNotification via a => ueOnNasNotification cm threeGppAvailable via a
 
 /-- A CM-IDLE UE paged on 3GPP access starts the UE Triggered Service Request. -/
 @[req "REQ-23502-4.2.3.3-062"]
 theorem ue_idle_paged_requests_service (cm : DualCmState) (b n t : Bool)
     (h : cm.threeGpp = .idle) :
     ueOnIndication cm false b n t (.paging .threeGpp) = .serviceRequest .threeGpp false := by
-  simp [ueOnIndication, h]
+  simp [ueOnIndication, ueOnPaging, h]
 
 /-- A UE idle on both accesses paged for non-3GPP access sends the allowed list over 3GPP. -/
 @[req "REQ-23502-4.2.3.3-063"]
 theorem ue_both_idle_allowed_list (cm : DualCmState) (c n t : Bool)
     (h3 : cm.threeGpp = .idle) (hn : cm.nonThreeGpp = .idle) :
     ueOnIndication cm c false n t (.paging .nonThreeGpp) = .serviceRequest .threeGpp true := by
-  simp [ueOnIndication, h3, hn]
+  simp [ueOnIndication, ueOnPaging, h3, hn]
 
 end FiveGLean.TS23502
