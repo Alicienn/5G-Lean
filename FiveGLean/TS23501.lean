@@ -11,6 +11,12 @@ import FiveGLean.TS23501.RmCmTests
 import FiveGLean.TS23501.Session
 import FiveGLean.TS23501.SessionMisc
 import FiveGLean.TS23501.SessionTests
+import FiveGLean.TS23501.LadnSecAuth
+import FiveGLean.TS23501.LadnSecAuthTests
+import FiveGLean.TS23501.SessionOverview
+import FiveGLean.TS23501.SessionOverviewTests
+import FiveGLean.TS23501.SmfAmf
+import FiveGLean.TS23501.SmfAmfTests
 import FiveGLean.TS23501.SessionMiscTests
 import FiveGLean.TS23501.QosChar
 import FiveGLean.TS23501.QosCharTests
@@ -29,6 +35,9 @@ Umbrella of the models of TS 23.501:
 * QoS model and parameters (clauses 5.7.1, 5.7.2): `FiveGLean/TS23501/Qos.lean`,
   tests in `FiveGLean/TS23501/QosTests.lean`, waivers in `FiveGLean/TS23501/WaiversQos.md`.
   waivers in `FiveGLean/TS23501/WaiversSession.md`.
+* LADN and secondary DN authentication (clauses 5.6.5 and 5.6.6):
+  `FiveGLean/TS23501/LadnSecAuth.lean`, with tests in
+  `FiveGLean/TS23501/LadnSecAuthTests.lean`.
 * QoS characteristics and reflective QoS (clauses 5.7.3 and 5.7.5):
   `FiveGLean/TS23501/QosChar.lean`, with executable checks in
   `FiveGLean/TS23501/QosCharTests.lean`.
