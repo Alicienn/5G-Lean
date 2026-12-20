@@ -257,4 +257,20 @@ def exConn : Http2Conn :=
 example : uriComponentReservedBytes.length = 22 := by decide
 example : formUrlEncodedReservedBytes.length = 15 := by decide
 
+/-! ## Tightened helper checks (clauses 5.2.3.3, 5.2.6, 5.2.8) -/
+
+#guard checkSelectionReselection [{ reselection := some true }, { reselection := some false }] ==
+  [.inconsistentReselectionValues]
+#guard checkSelectionExclusions [{ criteria := [(.notSelectNfServInst, "s1")] }] ==
+  [.nfServInstWithoutScope]
+#guard checkRequestInfoFlags [.retrans false, .redirect false] ==
+  [.retransMustBeTrue, .redirectMustBeTrue]
+#guard checkRequestInfoCausesAndIds [.redirectionCause "c"] ==
+  [.redirectionCauseWithout3xxRedirect]
+#guard checkConnPoolExchangeAndPing { peerHost := "nf.example", peerPort := 443, supportsReqRespExchange := false } ==
+  [.missingReqRespExchange]
+#guard checkConnPoolConnections { peerHost := "nf.example", peerPort := 443, maxConnsSupported := 1 } ==
+  [.fewerThanTwoConnectionsSupported]
+#guard isRetrySafe { method := .get } && !isRetrySafe { method := .post }
+
 end FiveGLean.TS29500.RespHeadersTests

@@ -1,4 +1,5 @@
 import FiveGLean.Core.Spec
+import FiveGLean.TS29502
 import FiveGLean.Crypto.Bytes
 import FiveGLean.Crypto.Sha256
 import FiveGLean.Crypto.Aes
@@ -223,6 +224,8 @@ import FiveGLean.TS29518
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
+import FiveGLean.TS24301.AttachInit
+import FiveGLean.TS24301.AttachInitTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
 import FiveGLean.TS24501.Security.Count
@@ -403,7 +406,6 @@ import FiveGLean.TS24501.MM.ServiceAreaTests
 import FiveGLean.TS24501.MM.StateBehaviourTests
 import FiveGLean.TS24501.Security.GapsTests
 import FiveGLean.TS29500
-import FiveGLean.TS29502
 import FiveGLean.TS24501.SM.Core
 import FiveGLean.TS24501.SM.EpsMap
 import FiveGLean.TS24501.SM.EpsIsc
@@ -472,6 +474,7 @@ import FiveGLean.TS24501.SM.NetRelSmfProofs
 import FiveGLean.TS24501.SM.NetRelProofs
 import FiveGLean.TS24501.SM.NetRelUeProofs
 import FiveGLean.TS24501.SM.NetRelTests
+import FiveGLean.TS29518
 
 
 
@@ -484,3 +487,4 @@ import FiveGLean.TS24501.SM.NetRelTests
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
+
