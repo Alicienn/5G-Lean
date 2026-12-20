@@ -5,6 +5,8 @@ import FiveGLean.TS23502.UeServiceRequest
 import FiveGLean.TS23502.UeServiceRequestTests
 import FiveGLean.TS23502.NwServiceRequest
 import FiveGLean.TS23502.NwServiceRequestTests
+import FiveGLean.TS23502.PduModification
+import FiveGLean.TS23502.PduModificationTests
 import FiveGLean.TS23502.PduEstablishment
 import FiveGLean.TS23502.PduEstablishmentTests
 import FiveGLean.TS23502.DeregConfig
@@ -24,6 +26,9 @@ Umbrella of the models of TS 23.502:
 * network triggered Service Request (clause 4.2.3.3):
   `FiveGLean/TS23502/NwServiceRequest.lean`, waivers in
   `FiveGLean/TS23502/WaiversNwServiceRequest.md`;
+* UE or network requested PDU Session Modification (clauses 4.3.3.1, 4.3.3.2, 4.3.3.3):
+  `FiveGLean/TS23502/PduModification.lean`, waivers in
+  `FiveGLean/TS23502/WaiversPduModification.md`.
 * UE requested PDU Session Establishment (clauses 4.3.2.1, 4.3.2.2):
   `FiveGLean/TS23502/PduEstablishment.lean`, waivers in
   `FiveGLean/TS23502/WaiversPduEstablishment.md`.
