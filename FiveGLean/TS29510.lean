@@ -16,4 +16,7 @@ subscription and notification model (`FiveGLean/TS29510/Subscription.lean`) and 
 NF discovery model (`FiveGLean/TS29510/Discovery.lean`).
 Waivers: `FiveGLean/TS29510/Waivers.md`, `FiveGLean/TS29510/WaiversSubscription.md`,
 `FiveGLean/TS29510/WaiversDiscovery.md`.
+Umbrella of the NRF NF management model (`FiveGLean/TS29510/Management.lean`) and
+NF discovery model (`FiveGLean/TS29510/Discovery.lean`).
+Waivers: `FiveGLean/TS29510/Waivers.md`, `FiveGLean/TS29510/WaiversDiscovery.md`.
 -/
