@@ -1,6 +1,8 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS23501.Qos
+import FiveGLean.TS23501.QosTests
 import FiveGLean.TS23501.RmCm
 import FiveGLean.TS23501.RmCmConnection
 import FiveGLean.TS23501.RmCmExtTests
@@ -19,5 +21,7 @@ Umbrella of the models of TS 23.501:
   `FiveGLean/TS23501/RmCmRegistration.lean` (5.3.2) and
   `FiveGLean/TS23501/RmCmConnection.lean` (5.3.3), waivers in `FiveGLean/TS23501/WaiversRmCm.md`;
 * session part (clauses 5.6.9, 5.6.10, 5.6.13): `FiveGLean/TS23501/Session.lean`,
-  waivers in `FiveGLean/TS23501/WaiversSession.md`.
+  waivers in `FiveGLean/TS23501/WaiversSession.md`;
+* QoS model and parameters (clauses 5.7.1, 5.7.2): `FiveGLean/TS23501/Qos.lean`,
+  tests in `FiveGLean/TS23501/QosTests.lean`, waivers in `FiveGLean/TS23501/WaiversQos.md`.
 -/
