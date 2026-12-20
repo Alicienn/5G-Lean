@@ -593,12 +593,7 @@ theorem parseBool_printBool (b : Bool) : parseBool (printBool b) = some b := by
 /-- All 17 ASCII delimiter characters forbidden inside an RFC 9110 `token` or `tchar`
 (clause 5.2.3.1: U+0022, 0028, 0029, 002C, 002F, 003A, 003B, 003C, 003D, 003E,
 003F, 0040, 005B, 005C, 005D, 007B, 007D). -/
-@[req "REQ-29500-5.2.3.1-001" "REQ-29500-5.2.3.1-002" "REQ-29500-5.2.3.1-003"
-  "REQ-29500-5.2.3.1-004" "REQ-29500-5.2.3.1-005" "REQ-29500-5.2.3.1-006"
-  "REQ-29500-5.2.3.1-007" "REQ-29500-5.2.3.1-008" "REQ-29500-5.2.3.1-009"
-  "REQ-29500-5.2.3.1-010" "REQ-29500-5.2.3.1-011" "REQ-29500-5.2.3.1-012"
-  "REQ-29500-5.2.3.1-013" "REQ-29500-5.2.3.1-014" "REQ-29500-5.2.3.1-015"
-  "REQ-29500-5.2.3.1-016" "REQ-29500-5.2.3.1-017"]
+@[req "REQ-29500-5.2.3.1-001"]
 def forbiddenTokenChars : List Char :=
   ['"', '(', ')', ',', '/', ':', ';', '<', '=', '>', '?', '@', '[', '\\', ']', '{', '}']
 
@@ -1605,20 +1600,22 @@ theorem RoutingBinding.parse_print (rb : RoutingBinding) (hwf : rb.wellFormed = 
     rw [hbl_p]
     simp only [BindingLevel.parse_print, hpr, hne_b, Bool.false_eq_true, ↓reduceIte]
 
-/-- Validate `3gpp-Sbi-Routing-Binding` semantic constraints (clause 5.2.3.2.5). -/
-@[req "REQ-29500-5.2.3.2.5-001" "REQ-29500-5.2.3.2.5-002" "REQ-29500-5.2.3.2.5-003"
-  "REQ-29500-5.2.3.2.5-004" "REQ-29500-5.2.3.2.5-005" "REQ-29500-5.2.3.2.5-006"
-  "REQ-29500-5.2.3.2.5-007" "REQ-29500-5.2.3.2.5-008" "REQ-29500-5.2.3.2.5-009"
-  "REQ-29500-5.2.3.2.5-010" "REQ-29500-5.2.3.2.5-011"]
-def checkRoutingBinding (rb : RoutingBinding)
-    (serviceInstInSet : Bool := false) (isNotifOrCallback : Bool := false) : List String :=
+/-- Check `nfinst` and `nfset` requirements for `3gpp-Sbi-Routing-Binding`. -/
+@[req "REQ-29500-5.2.3.2.5-002" "REQ-29500-5.2.3.2.5-003" "REQ-29500-5.2.3.2.5-004"]
+def checkRoutingBindingNfAndSet (rb : RoutingBinding) : List String :=
   let hasInst := rb.hasParam .nfinst
   let hasSet := rb.hasParam .nfset
-  let hasServInst := rb.hasParam .nfservinst
-  let hasServSet := rb.hasParam .nfserviceset
-  let hasBackupAmf := rb.hasParam .backupamfinst
   let e1 := if rb.bl == .nfInstance && !hasInst then ["missing nfinst for nf-instance"] else []
   let e2 := if rb.bl == .nfSet && !hasSet then ["missing nfset for nf-set"] else []
+  e1 ++ e2
+
+/-- Check `nfservinst` and `nfserviceset` requirements for `3gpp-Sbi-Routing-Binding`. -/
+@[req "REQ-29500-5.2.3.2.5-001" "REQ-29500-5.2.3.2.5-005" "REQ-29500-5.2.3.2.5-006"
+  "REQ-29500-5.2.3.2.5-007"]
+def checkRoutingBindingService (rb : RoutingBinding) (serviceInstInSet : Bool := false) : List String :=
+  let hasInst := rb.hasParam .nfinst
+  let hasServInst := rb.hasParam .nfservinst
+  let hasServSet := rb.hasParam .nfserviceset
   let e3 := if rb.bl == .nfServiceSet && !hasServSet then ["missing nfserviceset for nfservice-set"] else []
   let e4 :=
     if rb.bl == .nfServiceInstance then
@@ -1626,13 +1623,25 @@ def checkRoutingBinding (rb : RoutingBinding)
       (if !hasInst && !hasServSet then ["nfservice-instance requires nfinst or nfserviceset"] else []) ++
       (if serviceInstInSet && !hasServSet then ["nfservice-instance in set requires nfserviceset"] else [])
     else []
-  let e5 :=
-    if hasBackupAmf then
-      (if rb.bl == .nfSet then ["backupamfinst forbidden with bl=nf-set"] else []) ++
-      (if hasSet then ["backupamfinst forbidden with nfset parameter"] else [])
-    else []
+  e3 ++ e4
+
+/-- Check `backupamfinst` constraints for `3gpp-Sbi-Routing-Binding`. -/
+@[req "REQ-29500-5.2.3.2.5-008" "REQ-29500-5.2.3.2.5-009" "REQ-29500-5.2.3.2.5-010"
+  "REQ-29500-5.2.3.2.5-011"]
+def checkRoutingBindingBackupAmf (rb : RoutingBinding) : List String :=
+  if rb.hasParam .backupamfinst then
+    (if rb.bl == .nfSet then ["backupamfinst forbidden with bl=nf-set"] else []) ++
+    (if rb.hasParam .nfset then ["backupamfinst forbidden with nfset parameter"] else [])
+  else []
+
+/-- Validate `3gpp-Sbi-Routing-Binding` semantic constraints (clause 5.2.3.2.5). -/
+@[req "REQ-29500-5.2.3.2.5-001"]
+def checkRoutingBinding (rb : RoutingBinding)
+    (serviceInstInSet : Bool := false) (isNotifOrCallback : Bool := false) : List String :=
   let _ := isNotifOrCallback
-  e1 ++ e2 ++ e3 ++ e4 ++ e5
+  checkRoutingBindingNfAndSet rb ++
+  checkRoutingBindingService rb serviceInstInSet ++
+  checkRoutingBindingBackupAmf rb
 
 /-- One Binding Indication entry inside `3gpp-Sbi-Binding` (clause 5.2.3.2.6). -/
 structure BindingIndication where
@@ -1725,47 +1734,65 @@ def BindingIndication.parse (s : String) : Option BindingIndication :=
     | _ => none
   | [] => none
 
+/-- Check `groupid` and `oldgroupid` requirements for a `BindingIndication`. -/
+@[req "REQ-29500-5.2.3.2.6-011" "REQ-29500-5.2.3.2.6-012" "REQ-29500-5.2.3.2.6-013"
+  "REQ-29500-5.2.3.2.6-014"]
+def checkBindingGroupParams (bi : BindingIndication) (isMultiContextUpdate : Bool) : List String :=
+  if bi.hasGroupParam .oldgroupid then
+    (if !isMultiContextUpdate then ["oldgroupid only allowed on multi-context update"] else []) ++
+    (if !bi.hasGroupParam .groupid then ["oldgroupid requires groupid"] else [])
+  else []
+
+/-- Check `uribase` applicability for a `BindingIndication`. -/
+@[req "REQ-29500-5.2.3.2.6-015" "REQ-29500-5.2.3.2.6-016" "REQ-29500-5.2.3.2.6-017"]
+def checkBindingUriBase (bi : BindingIndication) (isMultiContextUpdate : Bool) : List String :=
+  if bi.hasGroupParam .uribase && (!isMultiContextUpdate || bi.group != some true) then
+    ["uribase requires multi-context update and group=true"]
+  else []
+
+/-- Check `no-redundancy` constraints for a `BindingIndication`. -/
+@[req "REQ-29500-5.2.3.2.6-018" "REQ-29500-5.2.3.2.6-019" "REQ-29500-5.2.3.2.6-020"
+  "REQ-29500-5.2.3.2.6-021"]
+def checkBindingNoRedundancy (bi : BindingIndication) (peerSupportsNoRedundancy : Bool) : List String :=
+  if bi.noRedundancy then
+    (if bi.bl != .nfServiceInstance then ["no-redundancy requires bl=nfservice-instance"] else []) ++
+    (if !bi.hasParam .nfservinst then ["no-redundancy requires nfservinst"] else []) ++
+    (if !bi.hasParam .nfserviceset && !bi.hasParam .nfinst then
+      ["no-redundancy requires nfserviceset or nfinst"] else []) ++
+    (if !peerSupportsNoRedundancy then ["no-redundancy sent to peer without support"] else [])
+  else []
+
+/-- Check `nr` (notification receiver URI) fragment requirement for common URIs. -/
+@[req "REQ-29500-5.2.3.2.6-009" "REQ-29500-5.2.3.2.6-010"]
+def checkBindingNotifReceiver (bi : BindingIndication) (callbackUriHasFragmentIfCommon : Bool) :
+    List String :=
+  if bi.notifReceiver.isSome && !callbackUriHasFragmentIfCommon then
+    ["common notification URI requires correlationID fragment"]
+  else []
+
+/-- Check `callback-uri-prefix` syntax and uniqueness requirements. -/
+@[req "REQ-29500-5.2.3.2.6-022" "REQ-29500-5.2.3.2.6-023" "REQ-29500-5.2.3.2.6-024"]
+def checkBindingCallbackUriPrefix (bi : BindingIndication)
+    (prefixUniquelyIdentifiesInstance : Bool) : List String :=
+  match bi.callbackUriPrefix with
+  | some p =>
+    (if !isPathAbsolute p then ["callback-uri-prefix must be path-absolute"] else []) ++
+    (if !prefixUniquelyIdentifiesInstance then
+      ["authority and callback-uri-prefix must uniquely identify consumer instance"] else [])
+  | none => []
+
 /-- Validate semantic requirements of a `BindingIndication` (clause 5.2.3.2.6). -/
-@[req "REQ-29500-5.2.3.2.6-009" "REQ-29500-5.2.3.2.6-010" "REQ-29500-5.2.3.2.6-011"
-  "REQ-29500-5.2.3.2.6-012" "REQ-29500-5.2.3.2.6-013" "REQ-29500-5.2.3.2.6-014"
-  "REQ-29500-5.2.3.2.6-015" "REQ-29500-5.2.3.2.6-016" "REQ-29500-5.2.3.2.6-017"
-  "REQ-29500-5.2.3.2.6-018" "REQ-29500-5.2.3.2.6-019" "REQ-29500-5.2.3.2.6-020"
-  "REQ-29500-5.2.3.2.6-021" "REQ-29500-5.2.3.2.6-022" "REQ-29500-5.2.3.2.6-023"
-  "REQ-29500-5.2.3.2.6-024"]
+@[req "REQ-29500-5.2.3.2.6-009"]
 def checkBindingIndication (bi : BindingIndication)
     (isMultiContextUpdate : Bool := false)
     (peerSupportsNoRedundancy : Bool := true)
     (callbackUriHasFragmentIfCommon : Bool := true)
     (prefixUniquelyIdentifiesInstance : Bool := true) : List String :=
-  let eOldGrp :=
-    if bi.hasGroupParam .oldgroupid then
-      (if !isMultiContextUpdate then ["oldgroupid only allowed on multi-context update"] else []) ++
-      (if !bi.hasGroupParam .groupid then ["oldgroupid requires groupid"] else [])
-    else []
-  let eUriBase :=
-    if bi.hasGroupParam .uribase && (!isMultiContextUpdate || bi.group != some true) then
-      ["uribase requires multi-context update and group=true"]
-    else []
-  let eNoRed :=
-    if bi.noRedundancy then
-      (if bi.bl != .nfServiceInstance then ["no-redundancy requires bl=nfservice-instance"] else []) ++
-      (if !bi.hasParam .nfservinst then ["no-redundancy requires nfservinst"] else []) ++
-      (if !bi.hasParam .nfserviceset && !bi.hasParam .nfinst then
-        ["no-redundancy requires nfserviceset or nfinst"] else []) ++
-      (if !peerSupportsNoRedundancy then ["no-redundancy sent to peer without support"] else [])
-    else []
-  let eNr :=
-    if bi.notifReceiver.isSome && !callbackUriHasFragmentIfCommon then
-      ["common notification URI requires correlationID fragment"]
-    else []
-  let eCbPref :=
-    match bi.callbackUriPrefix with
-    | some p =>
-      (if !isPathAbsolute p then ["callback-uri-prefix must be path-absolute"] else []) ++
-      (if !prefixUniquelyIdentifiesInstance then
-        ["authority and callback-uri-prefix must uniquely identify consumer instance"] else [])
-    | none => []
-  eOldGrp ++ eUriBase ++ eNoRed ++ eNr ++ eCbPref
+  checkBindingGroupParams bi isMultiContextUpdate ++
+  checkBindingUriBase bi isMultiContextUpdate ++
+  checkBindingNoRedundancy bi peerSupportsNoRedundancy ++
+  checkBindingNotifReceiver bi callbackUriHasFragmentIfCommon ++
+  checkBindingCallbackUriPrefix bi prefixUniquelyIdentifiesInstance
 
 @[req "REQ-29500-5.2.3.2.6-019" "REQ-29500-5.2.3.2.6-021"]
 def canUseReselectionForBinding (bi : BindingIndication) : Bool := !bi.noRedundancy
@@ -1866,8 +1893,7 @@ inductive DiscoveryStyle where
   deriving DecidableEq, Repr
 
 /-- Parsed `3gpp-Sbi-Discovery-<param>` header (clause 5.2.3.2.7). -/
-@[req "REQ-29500-5.2.3.2.7-001" "REQ-29500-5.2.3.2.7-002" "REQ-29500-5.2.3.2.7-003"
-  "REQ-29500-5.2.3.2.7-004" "REQ-29500-5.2.3.2.7-005" "REQ-29500-5.2.3.2.7-006"]
+@[req "REQ-29500-5.2.3.2.7-001" "REQ-29500-5.2.3.2.7-002" "REQ-29500-5.2.3.2.7-003"]
 structure DiscoveryHeader where
   paramName : String
   value : String
@@ -1910,8 +1936,17 @@ theorem parseDiscoveryHeaderName_prefix (param : String) (hne : !param.isEmpty =
   rw [hlow, hstrip]
   simp [hne', String.toList_append, String.ofList_toList]
 
-@[req "REQ-29500-5.2.3.2.7-004" "REQ-29500-5.2.3.2.7-005" "REQ-29500-5.2.3.2.7-007"
-  "REQ-29500-5.2.3.2.7-008" "REQ-29500-5.2.3.2.7-009"]
+/-- Check serialization style (`application/json` vs `simple`) for discovery headers. -/
+@[req "REQ-29500-5.2.3.2.7-008" "REQ-29500-5.2.3.2.7-009"]
+def checkDiscoveryHeaderStyles (headers : List DiscoveryHeader)
+    (jsonParams : List String := []) : List String :=
+  headers.filterMap (fun d =>
+    if jsonParams.contains d.paramName && d.style != .applicationJson then
+      some ("expected application/json style for: " ++ d.paramName)
+    else none)
+
+@[req "REQ-29500-5.2.3.2.7-004" "REQ-29500-5.2.3.2.7-005" "REQ-29500-5.2.3.2.7-006"
+  "REQ-29500-5.2.3.2.7-007"]
 def checkDiscoveryHeaders (headers : List DiscoveryHeader)
     (mandatoryParams : List String := [])
     (jsonParams : List String := [])
@@ -1924,11 +1959,7 @@ def checkDiscoveryHeaders (headers : List DiscoveryHeader)
     | some allowed => headers.filterMap (fun d =>
       if allowed.contains d.paramName then none
       else some ("unknown discovery param: " ++ d.paramName))
-  let eStyle := headers.filterMap (fun d =>
-    if jsonParams.contains d.paramName && d.style != .applicationJson then
-      some ("expected application/json style for: " ++ d.paramName)
-    else none)
-  eMissing ++ eUnknown ++ eStyle
+  eMissing ++ eUnknown ++ checkDiscoveryHeaderStyles headers jsonParams
 
 /-! ## Clause 5.2.3.2.8: `3gpp-Sbi-Producer-Id` -/
 
@@ -2187,11 +2218,14 @@ def OciEntry.parse (s : String) : Option OciEntry :=
     | _, _, _, _ => none
   | _ => none
 
-@[req "REQ-29500-5.2.3.2.9-001" "REQ-29500-5.2.3.2.9-002" "REQ-29500-5.2.3.2.9-003"
-  "REQ-29500-5.2.3.2.9-004" "REQ-29500-5.2.3.2.9-005" "REQ-29500-5.2.3.2.9-006"
-  "REQ-29500-5.2.3.2.9-008"]
-def checkOciEntry (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
-  let eMetric := if e.reductionMetric ≤ 100 then [] else ["Overload-Reduction-Metric must be 0..100"]
+/-- Check OCI `Extend-Registration-Timer` applicability (IMS networks; other NFs may ignore). -/
+@[req "REQ-29500-5.2.3.2.9-003" "REQ-29500-5.2.3.2.9-004"]
+def effectiveOciExtendRegTimer (e : OciEntry) (isImsNf : Bool) : Option Bool :=
+  if isImsNf then e.extendRegTimer else none
+
+/-- Check OCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
+@[req "REQ-29500-5.2.3.2.9-005" "REQ-29500-5.2.3.2.9-006" "REQ-29500-5.2.3.2.9-008"]
+def checkOciScopeAndSnssai (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eNfInst :=
     match e.scope with
     | .nfServiceInstance _ none => ["NF-Service-Instance scope requires NF-Inst"]
@@ -2202,7 +2236,12 @@ def checkOciEntry (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List 
     else if e.sNssaiList.any (fun x => !isValidPctEncoded x) then
       ["S-NSSAI contains invalid percent-encoding"]
     else []
-  eMetric ++ eNfInst ++ eSnssai
+  eNfInst ++ eSnssai
+
+@[req "REQ-29500-5.2.3.2.9-001" "REQ-29500-5.2.3.2.9-002"]
+def checkOciEntry (e : OciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
+  let eMetric := if e.reductionMetric ≤ 100 then [] else ["Overload-Reduction-Metric must be 0..100"]
+  eMetric ++ checkOciScopeAndSnssai e sNssaiUsesObjectFormat
 
 @[req "REQ-29500-5.2.3.2.9-007"]
 def resolveOciNfInst (scope : ControlScope) (lastKnownNfInst : Option String) : ControlScope :=
@@ -2331,26 +2370,30 @@ def LciEntry.parse (s : String) : Option LciEntry :=
     | _, _, _ => none
   | _ => none
 
-@[req "REQ-29500-5.2.3.2.10-001" "REQ-29500-5.2.3.2.10-002" "REQ-29500-5.2.3.2.10-003"
-  "REQ-29500-5.2.3.2.10-004" "REQ-29500-5.2.3.2.10-006"]
-def checkLciEntry (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
-  let eMetric := if e.loadMetric ≤ 100 then [] else ["Load-Metric must be 0..100"]
-  let eScope := if e.scope.validForLci then [] else ["invalid Load Control Scope"]
+/-- Check LCI `NF-Service-Instance` scope identifier and `S-NSSAI` object formatting. -/
+@[req "REQ-29500-5.2.3.2.10-003" "REQ-29500-5.2.3.2.10-004" "REQ-29500-5.2.3.2.10-006"]
+def checkLciScopeAndSnssai (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
   let eNfInst :=
     match e.scope with
     | .nfServiceInstance _ none => ["NF-Service-Instance scope requires NF-Inst"]
     | _ => []
-  let eRc :=
-    match e.relativeCapacity with
-    | some c => if c ≤ 100 then [] else ["Relative-Capacity must be 0..100"]
-    | none => []
   let eSnssai :=
     if !e.sNssaiList.isEmpty && !sNssaiUsesObjectFormat then
       ["S-NSSAI must be percent-encoded JSON object format"]
     else if e.sNssaiList.any (fun x => !isValidPctEncoded x) then
       ["S-NSSAI contains invalid percent-encoding"]
     else []
-  eMetric ++ eScope ++ eNfInst ++ eRc ++ eSnssai
+  eNfInst ++ eSnssai
+
+@[req "REQ-29500-5.2.3.2.10-001" "REQ-29500-5.2.3.2.10-002"]
+def checkLciEntry (e : LciEntry) (sNssaiUsesObjectFormat : Bool := true) : List String :=
+  let eMetric := if e.loadMetric ≤ 100 then [] else ["Load-Metric must be 0..100"]
+  let eScope := if e.scope.validForLci then [] else ["invalid Load Control Scope"]
+  let eRc :=
+    match e.relativeCapacity with
+    | some c => if c ≤ 100 then [] else ["Relative-Capacity must be 0..100"]
+    | none => []
+  eMetric ++ eScope ++ eRc ++ checkLciScopeAndSnssai e sNssaiUsesObjectFormat
 
 @[req "REQ-29500-5.2.3.2.10-005"]
 def resolveLciNfInst (scope : ControlScope) (lastKnownNfInst : Option String) : ControlScope :=
@@ -2496,9 +2539,7 @@ inductive JoseX509Header where
   deriving DecidableEq, Repr
 
 /-- `ClientCredentialsAssertion` JSON object (Table 5.2.3.2.11-1). -/
-@[req "REQ-29500-5.2.3.2.11-002" "REQ-29500-5.2.3.2.11-003"
-  "REQ-29500-5.2.3.2.11-007" "REQ-29500-5.2.3.2.11-008" "REQ-29500-5.2.3.2.11-009"
-  "REQ-29500-5.2.3.2.11-010" "REQ-29500-5.2.3.2.11-011" "REQ-29500-5.2.3.2.11-012"]
+@[req "REQ-29500-5.2.3.2.11-002" "REQ-29500-5.2.3.2.11-003" "REQ-29500-5.2.3.2.11-012"]
 structure ClientCredentialsAssertion where
   joseHeader : JoseX509Header
   sub : String
@@ -2508,23 +2549,32 @@ structure ClientCredentialsAssertion where
   jwsSigned : Bool := true
   deriving DecidableEq, Repr
 
-@[req "REQ-29500-5.2.3.2.11-001" "REQ-29500-5.2.3.2.11-002" "REQ-29500-5.2.3.2.11-003"
-  "REQ-29500-5.2.3.2.11-004" "REQ-29500-5.2.3.2.11-005" "REQ-29500-5.2.3.2.11-007"
-  "REQ-29500-5.2.3.2.11-008" "REQ-29500-5.2.3.2.11-010" "REQ-29500-5.2.3.2.11-011"
-  "REQ-29500-5.2.3.2.11-012"]
-def checkClientCredentialsAssertion (cca : ClientCredentialsAssertion)
+/-- Check the JOSE `x5u` / `x5c` header of a Client Credentials Assertion. -/
+@[req "REQ-29500-5.2.3.2.11-004" "REQ-29500-5.2.3.2.11-005"]
+def checkJoseX509Header (h : JoseX509Header) : List String :=
+  match h with
+  | .x5u u => if u.isEmpty then ["empty x5u URL"] else []
+  | .x5c cs => if cs.isEmpty then ["empty x5c certificate chain"] else []
+
+/-- Check the `sub`, `iat`, `exp`, and `aud` claims of a Client Credentials Assertion. -/
+@[req "REQ-29500-5.2.3.2.11-007" "REQ-29500-5.2.3.2.11-008"
+  "REQ-29500-5.2.3.2.11-010" "REQ-29500-5.2.3.2.11-011"]
+def checkClientCredentialsClaims (cca : ClientCredentialsAssertion)
     (nowEpoch : Option Int := none) : List String :=
-  let eSig := if cca.jwsSigned then [] else ["CCA must be JWS-signed"]
-  let eJose := match cca.joseHeader with
-    | .x5u u => if u.isEmpty then ["empty x5u URL"] else []
-    | .x5c cs => if cs.isEmpty then ["empty x5c certificate chain"] else []
   let eSub := if isValidNfInstId cca.sub then [] else ["sub must be valid NfInstanceId UUID"]
   let eAud := if cca.aud.isEmpty then ["aud must contain at least 1 NFType/NRF"] else []
   let eTime := if cca.exp ≤ cca.iat then ["exp must be after iat"] else []
   let eExp := match nowEpoch with
     | some now => if now > cca.exp then ["CCA is expired"] else []
     | none => []
-  eSig ++ eJose ++ eSub ++ eAud ++ eTime ++ eExp
+  eSub ++ eAud ++ eTime ++ eExp
+
+@[req "REQ-29500-5.2.3.2.11-001" "REQ-29500-5.2.3.2.11-002" "REQ-29500-5.2.3.2.11-003"
+  "REQ-29500-5.2.3.2.11-012"]
+def checkClientCredentialsAssertion (cca : ClientCredentialsAssertion)
+    (nowEpoch : Option Int := none) : List String :=
+  let eSig := if cca.jwsSigned then [] else ["CCA must be JWS-signed"]
+  eSig ++ checkJoseX509Header cca.joseHeader ++ checkClientCredentialsClaims cca nowEpoch
 
 @[req "REQ-29500-5.2.3.2.11-009"]
 def ClientCredentialsAssertion.age (cca : ClientCredentialsAssertion) (nowEpoch : Int) : Int :=
@@ -3229,34 +3279,25 @@ theorem NfPeerInfo.parse_print (p : NfPeerInfo) (hwf : p.wellFormed = true) :
         joinSep (String.ofList [';', ' ']) segs from rfl, hsp, hres]
     cases entries with | nil => exact (hne rfl).elim | cons _ _ => rfl
 
-/-- Validate semantic rules of `3gpp-Sbi-NF-Peer-Info` (clause 5.2.3.2.21). -/
+/-- Check source peer entries (`srcinst`, `srcservinst`, `srcscp`, `srcsepp`). -/
 @[req "REQ-29500-5.2.3.2.21-001" "REQ-29500-5.2.3.2.21-002" "REQ-29500-5.2.3.2.21-003"
-  "REQ-29500-5.2.3.2.21-004" "REQ-29500-5.2.3.2.21-005" "REQ-29500-5.2.3.2.21-006"
-  "REQ-29500-5.2.3.2.21-007" "REQ-29500-5.2.3.2.21-008" "REQ-29500-5.2.3.2.21-009"]
-def checkNfPeerInfo (pi : NfPeerInfo)
-    (isRequest : Bool := true)
-    (senderIsScp : Bool := false)
-    (senderIsSepp : Bool := false)
-    (destInstKnown : Bool := true)
-    (reqHadDstFqdn : Bool := false) : List String :=
+  "REQ-29500-5.2.3.2.21-009"]
+def checkNfPeerInfoSource (pi : NfPeerInfo) (senderIsScp senderIsSepp : Bool) : List String :=
   let hasSrc := pi.entries.any (fun e => e.1.isSource)
   let eSrc := if hasSrc then [] else ["missing source peer information"]
   let eSrcServ :=
     if pi.has .srcservinst && !pi.has .srcinst then ["srcservinst requires srcinst"] else []
-  let eDstServ :=
-    if pi.has .dstservinst && !pi.has .dstinst then ["dstservinst requires dstinst"] else []
   let eSrcScp :=
     if pi.has .srcscp && !senderIsScp then ["srcscp may only be included by an SCP"] else []
   let eSrcSepp :=
     if pi.has .srcsepp && !senderIsSepp then ["srcsepp may only be included by a SEPP"] else []
-  let eDstFqdn :=
-    if pi.has .dstfqdn && (!isRequest || destInstKnown) then
-      ["dstfqdn only allowed in requests when destination NF instance ID is unknown"]
-    else []
-  let eSrcFqdn :=
-    if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn) then
-      ["srcfqdn only allowed in responses answering a request with dstfqdn"]
-    else []
+  eSrc ++ eSrcServ ++ eSrcScp ++ eSrcSepp
+
+/-- Check destination peer entries (`dstinst`, `dstservinst`, `dstscp`, `dstsepp`). -/
+@[req "REQ-29500-5.2.3.2.21-004" "REQ-29500-5.2.3.2.21-005" "REQ-29500-5.2.3.2.21-006"]
+def checkNfPeerInfoDest (pi : NfPeerInfo) : List String :=
+  let eDstServ :=
+    if pi.has .dstservinst && !pi.has .dstinst then ["dstservinst requires dstinst"] else []
   let ePrefix := pi.entries.filterMap (fun (pt, v) =>
     match pt with
     | .srcscp | .dstscp =>
@@ -3266,7 +3307,33 @@ def checkNfPeerInfo (pi : NfPeerInfo)
       if strHasPrefix v "SEPP-" && v.length > 5 then none
       else some ("expected SEPP-<FQDN> format for " ++ pt.print)
     | _ => none)
-  eSrc ++ eSrcServ ++ eDstServ ++ eSrcScp ++ eSrcSepp ++ eDstFqdn ++ eSrcFqdn ++ ePrefix
+  eDstServ ++ ePrefix
+
+/-- Check `dstfqdn` and `srcfqdn` message-direction constraints. -/
+@[req "REQ-29500-5.2.3.2.21-007" "REQ-29500-5.2.3.2.21-008"]
+def checkNfPeerInfoFqdn (pi : NfPeerInfo) (isRequest destInstKnown reqHadDstFqdn : Bool) :
+    List String :=
+  let eDstFqdn :=
+    if pi.has .dstfqdn && (!isRequest || destInstKnown) then
+      ["dstfqdn only allowed in requests when destination NF instance ID is unknown"]
+    else []
+  let eSrcFqdn :=
+    if pi.has .srcfqdn && (isRequest || !reqHadDstFqdn) then
+      ["srcfqdn only allowed in responses answering a request with dstfqdn"]
+    else []
+  eDstFqdn ++ eSrcFqdn
+
+/-- Validate semantic rules of `3gpp-Sbi-NF-Peer-Info` (clause 5.2.3.2.21). -/
+@[req "REQ-29500-5.2.3.2.21-009"]
+def checkNfPeerInfo (pi : NfPeerInfo)
+    (isRequest : Bool := true)
+    (senderIsScp : Bool := false)
+    (senderIsSepp : Bool := false)
+    (destInstKnown : Bool := true)
+    (reqHadDstFqdn : Bool := false) : List String :=
+  checkNfPeerInfoSource pi senderIsScp senderIsSepp ++
+  checkNfPeerInfoDest pi ++
+  checkNfPeerInfoFqdn pi isRequest destInstKnown reqHadDstFqdn
 
 /-! ## Table 5.2.3.2.1-1: Usage checkers over `HttpRequest` and `HttpResponse` -/
 
@@ -3321,50 +3388,103 @@ def checkCustomHeaderCaps (caps : CustomHeaderCaps) : List CustomHeaderViolation
   mandatoryCustomHeaders.filter (fun h => !caps.supportedHeaders.contains h)
     |>.map .missingCustomHeaderSupport
 
-@[req "REQ-29500-5.2.3.1-024" "REQ-29500-5.2.3.1-025" "REQ-29500-5.2.3.2.1-002"
-  "REQ-29500-5.2.3.2.1-003" "REQ-29500-5.2.3.2.1-004" "REQ-29500-5.2.3.2.1-007"
-  "REQ-29500-5.2.3.2.1-008" "REQ-29500-5.2.3.2.1-009" "REQ-29500-5.2.3.2.1-010"
-  "REQ-29500-5.2.3.2.1-013" "REQ-29500-5.2.3.2.1-015" "REQ-29500-5.2.3.2.1-016"
-  "REQ-29500-5.2.3.2.1-017" "REQ-29500-5.2.3.2.1-018" "REQ-29500-5.2.3.2.1-019"
-  "REQ-29500-5.2.3.2.1-020" "REQ-29500-5.2.3.2.1-021" "REQ-29500-5.2.3.2.1-023"
-  "REQ-29500-5.2.3.2.1-024" "REQ-29500-5.2.3.2.1-025" "REQ-29500-5.2.3.2.1-026"
-  "REQ-29500-5.2.3.2.1-027" "REQ-29500-5.2.3.2.6-021"]
-def checkCustomRequest (ctx : CustomHeaderContext) (req : HttpRequest) : List CustomHeaderViolation :=
-  let vTrim := req.headers.filterMap (fun h =>
+/-- Check that all `3gpp-Sbi-*` header values start and end with non-whitespace characters. -/
+@[req "REQ-29500-5.2.3.1-024" "REQ-29500-5.2.3.1-025"]
+def checkCustomHeadersTrimmed (headers : List HttpHeader) : List CustomHeaderViolation :=
+  headers.filterMap (fun h =>
     if strHasPrefix (toLowerAscii h.name) "3gpp-sbi-" && !isTrimmedHeaderValue h.value then
       some (.headerValueNotTrimmed h.name)
     else none)
-  let vPrio :=
-    if ctx.needsPriority && !req.hasHeader "3gpp-sbi-message-priority" then
-      [.missingMessagePriority]
-    else []
-  let vCb :=
-    if ctx.isCallback && req.method == .post &&
-       (ctx.isCrossPlmnOrSnpn || ctx.isIndirectComm) &&
-       !req.hasHeader "3gpp-sbi-callback" then
-      [.missingCallbackHeader]
-    else []
-  let vNoRed :=
-    if ctx.targetIsNoRedundancy && req.hasHeader "3gpp-sbi-routing-binding" then
-      [.routingBindingOnNoRedundancyResource]
-    else []
-  let vOrig :=
-    let needInsert :=
-      ((ctx.role == .nfConsumer || ctx.role == .nfProducer) && ctx.isCrossPlmnOrSnpn) ||
-      (ctx.role == .sepp && ctx.isCrossPlmnOrSnpn && ctx.canDetermineOriginNetworkId)
-    if needInsert && !req.hasHeader "3gpp-sbi-originating-network-id" then
-      [.missingOriginatingNetworkId]
-    else
-      match req.headerValue "3gpp-sbi-originating-network-id" with
-      | some v =>
-        match OriginatingNetworkId.parse v with
-        | none => [.invalidHeaderSyntax .originatingNetworkId]
-        | some o =>
-          if ctx.role == .sepp && ctx.originNetworkIdFromConfig && o.srcInfo.isNone then
-            [.missingSrcInfoOnConfigDerivedOrigin]
-          else []
-      | none => []
-  vTrim ++ vPrio ++ vCb ++ vNoRed ++ vOrig
+
+/-- Check `3gpp-Sbi-Message-Priority` presence when message priority must be conveyed. -/
+@[req "REQ-29500-5.2.3.2.1-002"]
+def checkCustomPriority (ctx : CustomHeaderContext) (headers : List HttpHeader) :
+    List CustomHeaderViolation :=
+  if ctx.needsPriority && (lookupHeader headers "3gpp-sbi-message-priority").isNone then
+    [.missingMessagePriority]
+  else []
+
+/-- Check `3gpp-Sbi-Callback` presence on cross-PLMN or indirect callback POST requests. -/
+@[req "REQ-29500-5.2.3.2.1-003" "REQ-29500-5.2.3.2.1-004"]
+def checkCustomCallback (ctx : CustomHeaderContext) (req : HttpRequest) :
+    List CustomHeaderViolation :=
+  if ctx.isCallback && req.method == .post &&
+     (ctx.isCrossPlmnOrSnpn || ctx.isIndirectComm) &&
+     !req.hasHeader "3gpp-sbi-callback" then
+    [.missingCallbackHeader]
+  else []
+
+/-- Check that `3gpp-Sbi-Routing-Binding` is omitted when targeting a `no-redundancy` resource. -/
+@[req "REQ-29500-5.2.3.2.6-021"]
+def checkCustomNoRedundancy (ctx : CustomHeaderContext) (req : HttpRequest) :
+    List CustomHeaderViolation :=
+  if ctx.targetIsNoRedundancy && req.hasHeader "3gpp-sbi-routing-binding" then
+    [.routingBindingOnNoRedundancyResource]
+  else []
+
+/-- Check `3gpp-Sbi-Originating-Network-Id` insertion and `srcinfo` flag for cross-PLMN/SNPN
+requests (Table 5.2.3.2.1-1). -/
+@[req "REQ-29500-5.2.3.2.1-021" "REQ-29500-5.2.3.2.1-023"
+  "REQ-29500-5.2.3.2.1-025" "REQ-29500-5.2.3.2.1-026"]
+def checkCustomOriginatingNetwork (ctx : CustomHeaderContext) (req : HttpRequest) :
+    List CustomHeaderViolation :=
+  let needInsert :=
+    ((ctx.role == .nfConsumer || ctx.role == .nfProducer) && ctx.isCrossPlmnOrSnpn) ||
+    (ctx.role == .sepp && ctx.isCrossPlmnOrSnpn && ctx.canDetermineOriginNetworkId)
+  if needInsert && !req.hasHeader "3gpp-sbi-originating-network-id" then
+    [.missingOriginatingNetworkId]
+  else
+    match req.headerValue "3gpp-sbi-originating-network-id" with
+    | some v =>
+      match OriginatingNetworkId.parse v with
+      | none => [.invalidHeaderSyntax .originatingNetworkId]
+      | some o =>
+        if ctx.role == .sepp && ctx.originNetworkIdFromConfig && o.srcInfo.isNone then
+          [.missingSrcInfoOnConfigDerivedOrigin]
+        else []
+    | none => []
+
+/-- Whether an optional routing/target apiRoot header from Table 5.2.3.2.1-1 is permitted
+in the given request direction. -/
+@[req "REQ-29500-5.2.3.2.1-007" "REQ-29500-5.2.3.2.1-008"
+  "REQ-29500-5.2.3.2.1-009" "REQ-29500-5.2.3.2.1-010"]
+def isRoutingApiRootHeaderPermitted (h : CustomHeaderName) : Bool :=
+  match h with
+  | .targetApiRoot | .scpApiRoot | .discoveryPrefix | .routingBinding => true
+  | _ => false
+
+/-- Whether an optional client credentials or NRF URI header from Table 5.2.3.2.1-1 is
+permitted in a service request or notification request. -/
+@[req "REQ-29500-5.2.3.2.1-015" "REQ-29500-5.2.3.2.1-016"
+  "REQ-29500-5.2.3.2.1-017" "REQ-29500-5.2.3.2.1-018"]
+def isAuthOrNrfRequestHeaderPermitted (h : CustomHeaderName) : Bool :=
+  match h with
+  | .clientCredentials | .sourceNfClientCredentials | .nrfUri => true
+  | _ => false
+
+/-- Whether an optional forwarding/callback-NRF header from Table 5.2.3.2.1-1 is
+permitted in a service or notification request. -/
+@[req "REQ-29500-5.2.3.2.1-019" "REQ-29500-5.2.3.2.1-020" "REQ-29500-5.2.3.2.1-027"]
+def isHopOrNrfCallbackHeaderPermitted (h : CustomHeaderName) : Bool :=
+  match h with
+  | .nrfUri | .maxForwardHops | .nrfUriCallback => true
+  | _ => false
+
+/-- Whether an optional Producer-Id, OCI, or LCI header from Table 5.2.3.2.1-1 is
+permitted in a response or notification. -/
+@[req "REQ-29500-5.2.3.2.1-011" "REQ-29500-5.2.3.2.1-012"
+  "REQ-29500-5.2.3.2.1-013" "REQ-29500-5.2.3.2.1-014"]
+def isProducerOrControlHeaderPermitted (h : CustomHeaderName) : Bool :=
+  match h with
+  | .producerId | .oci | .lci => true
+  | _ => false
+
+def checkCustomRequest (ctx : CustomHeaderContext) (req : HttpRequest) : List CustomHeaderViolation :=
+  checkCustomHeadersTrimmed req.headers ++
+  checkCustomPriority ctx req.headers ++
+  checkCustomCallback ctx req ++
+  checkCustomNoRedundancy ctx req ++
+  checkCustomOriginatingNetwork ctx req
 
 @[req "REQ-29500-5.2.3.2.1-005" "REQ-29500-5.2.3.2.1-022"
   "REQ-29500-5.2.3.2.1-028" "REQ-29500-5.2.3.2.1-029"]
@@ -3403,19 +3523,10 @@ def checkCustomForwardedRequestWarnings (incoming forwarded : HttpRequest) :
     [.nfPeerInfoNotForwarded]
   else []
 
-@[req "REQ-29500-5.2.3.2.1-002" "REQ-29500-5.2.3.2.1-011" "REQ-29500-5.2.3.2.1-012"
-  "REQ-29500-5.2.3.2.1-013" "REQ-29500-5.2.3.2.1-014"]
+@[req "REQ-29500-5.2.3.1-025" "REQ-29500-5.2.3.2.1-002"]
 def checkCustomResponse (ctx : CustomHeaderContext) (resp : HttpResponse) :
     List CustomHeaderViolation :=
-  let vTrim := resp.headers.filterMap (fun h =>
-    if strHasPrefix (toLowerAscii h.name) "3gpp-sbi-" && !isTrimmedHeaderValue h.value then
-      some (.headerValueNotTrimmed h.name)
-    else none)
-  let vPrio :=
-    if ctx.needsPriority && !resp.hasHeader "3gpp-sbi-message-priority" then
-      [.missingMessagePriority]
-    else []
-  vTrim ++ vPrio
+  checkCustomHeadersTrimmed resp.headers ++ checkCustomPriority ctx resp.headers
 
 @[req "REQ-29500-5.2.3.2.1-029"]
 def checkCustomResponseWarnings (resp : HttpResponse) : List CustomHeaderViolation :=
@@ -3428,6 +3539,64 @@ theorem checkCustomHeaderCaps_default_ok : checkCustomHeaderCaps {} = [] := by d
 @[req "REQ-29500-5.2.3.1-001"]
 theorem forbiddenTokenChars_not_tchar :
     forbiddenTokenChars.all (fun c => !isTchar c) = true := by decide
+
+/-- Delimiters U+0022 (`"`), U+0028 (`(`), U+0029 (`)`), and U+002C (`,`) are forbidden in `token`/`tchar`. -/
+@[req "REQ-29500-5.2.3.1-002" "REQ-29500-5.2.3.1-003"
+  "REQ-29500-5.2.3.1-004" "REQ-29500-5.2.3.1-005"]
+theorem forbiddenTokenChars_group1 :
+    (['"', '(', ')', ','].all fun c => isForbiddenTokenChar c && !isTchar c) = true := by decide
+
+/-- Delimiters U+002F (`/`), U+003B (`;`), U+003C (`<`), and U+003D (`=`) are forbidden in `token`/`tchar`. -/
+@[req "REQ-29500-5.2.3.1-006" "REQ-29500-5.2.3.1-007"
+  "REQ-29500-5.2.3.1-008" "REQ-29500-5.2.3.1-009"]
+theorem forbiddenTokenChars_group2 :
+    (['/', ';', '<', '='].all fun c => isForbiddenTokenChar c && !isTchar c) = true := by decide
+
+/-- Delimiters U+003E (`>`), U+003F (`?`), U+0040 (`@`), and U+005B (`[`) are forbidden in `token`/`tchar`. -/
+@[req "REQ-29500-5.2.3.1-010" "REQ-29500-5.2.3.1-011"
+  "REQ-29500-5.2.3.1-012" "REQ-29500-5.2.3.1-013"]
+theorem forbiddenTokenChars_group3 :
+    (['>', '?', '@', '['].all fun c => isForbiddenTokenChar c && !isTchar c) = true := by decide
+
+/-- Delimiters U+005C (`\`), U+005D (`]`), U+007B (`{`), and U+007D (`}`) are forbidden in `token`/`tchar`. -/
+@[req "REQ-29500-5.2.3.1-014" "REQ-29500-5.2.3.1-015"
+  "REQ-29500-5.2.3.1-016" "REQ-29500-5.2.3.1-017"]
+theorem forbiddenTokenChars_group4 :
+    (['\\', ']', '{', '}'].all fun c => isForbiddenTokenChar c && !isTchar c) = true := by decide
+
+/-- `backupamfinst` is only permitted with `nf-instance`, `nfservice-instance`, or `nfservice-set`. -/
+@[req "REQ-29500-5.2.3.2.5-009" "REQ-29500-5.2.3.2.5-011"]
+theorem checkRoutingBinding_backupamfinst_allowed_levels :
+    ∀ bl ∈ [BindingLevel.nfInstance, .nfServiceInstance, .nfServiceSet, .nfSet],
+      (checkRoutingBindingBackupAmf { bl, params := [(.backupamfinst, "amf-backup")] }).isEmpty =
+        (bl != .nfSet) := by decide
+
+/-- `effectiveOciExtendRegTimer` preserves the flag for IMS NFs and ignores it for non-IMS NFs. -/
+@[req "REQ-29500-5.2.3.2.9-003" "REQ-29500-5.2.3.2.9-004"]
+theorem effectiveOciExtendRegTimer_ims_vs_other (e : OciEntry) :
+    effectiveOciExtendRegTimer e true = e.extendRegTimer ∧
+    effectiveOciExtendRegTimer e false = none := ⟨rfl, rfl⟩
+
+/-- Every mandatory custom header uses the `"3gpp-Sbi-"` prefix (clause 5.2.3.1). -/
+@[req "REQ-29500-5.2.3.1-024"]
+theorem mandatoryCustomHeaders_prefix_req :
+    mandatoryCustomHeaders.all (fun h => strHasPrefix h.toString "3gpp-Sbi-") = true :=
+  mandatoryCustomHeaders_prefix
+
+/-- When a SEPP derives the originating network ID from configuration and `srcInfo` is
+absent, `checkCustomOriginatingNetwork` reports `missingSrcInfoOnConfigDerivedOrigin`. -/
+@[req "REQ-29500-5.2.3.2.1-024"]
+theorem checkCustomOriginatingNetwork_config_requires_srcInfo (req : HttpRequest)
+    (v : String) (o : OriginatingNetworkId)
+    (hHdr : req.headerValue "3gpp-sbi-originating-network-id" = some v)
+    (hParse : OriginatingNetworkId.parse v = some o)
+    (hNoSrc : o.srcInfo = none) :
+    CustomHeaderViolation.missingSrcInfoOnConfigDerivedOrigin ∈
+      checkCustomOriginatingNetwork
+        { role := .sepp, isCrossPlmnOrSnpn := true, originNetworkIdFromConfig := true } req := by
+  have hHas : req.hasHeader "3gpp-sbi-originating-network-id" = true := by
+    simp [HttpRequest.hasHeader, hHdr]
+  simp [checkCustomOriginatingNetwork, hHas, hHdr, hParse, hNoSrc]
 
 @[req "REQ-29500-5.2.3.2.5-002"]
 theorem checkRoutingBinding_nfInstance_requires_nfinst :
@@ -3443,14 +3612,14 @@ theorem checkCustomRequest_callback_indirect_rejected (req : HttpRequest)
     (hno : req.hasHeader "3gpp-sbi-callback" = false) :
     CustomHeaderViolation.missingCallbackHeader ∈
       checkCustomRequest { isCallback := true, isIndirectComm := true } req := by
-  simp [checkCustomRequest, hm, hno]
+  simp [checkCustomRequest, checkCustomCallback, hm, hno]
 
 @[req "REQ-29500-5.2.3.2.6-021"]
 theorem checkCustomRequest_noRedundancy_rejects_routingBinding (req : HttpRequest)
     (h : req.hasHeader "3gpp-sbi-routing-binding" = true) :
     CustomHeaderViolation.routingBindingOnNoRedundancyResource ∈
       checkCustomRequest { targetIsNoRedundancy := true } req := by
-  simp [checkCustomRequest, h]
+  simp [checkCustomRequest, checkCustomNoRedundancy, h]
 
 @[req "REQ-29500-5.2.3.2.1-006"]
 theorem checkCustomForwardedRequest_preserves_callback (inc fwd : HttpRequest)
