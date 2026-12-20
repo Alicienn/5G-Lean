@@ -4,7 +4,6 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS29502.SmContextUpdate
 import FiveGLean.TS29502.SmContextUpdateTests
 
-/-! TS 29.502 Update SM Context model and executable checks. -/
 import FiveGLean.TS29502.SmContextCreate
 import FiveGLean.TS29502.SmContextCreateTests
 
@@ -17,5 +16,9 @@ Umbrella module for the TS 29.502 formalization:
   operation (clause 5.2.2.2);
 * `FiveGLean.TS29502.SmContextCreateTests`: executable `#guard` and `decide` tests.
 
-Waivers and abstractions: `FiveGLean/TS29502/WaiversSmContextCreate.md`.
+* `FiveGLean.TS29502.SmContextUpdate`: Update SM Context, user plane activation and deactivation
+  (clauses 5.2.2.3.1 to 5.2.2.3.3).
+
+Waivers and abstractions: `FiveGLean/TS29502/WaiversSmContextCreate.md`,
+`FiveGLean/TS29502/WaiversSmContextUpdate.md`.
 -/
