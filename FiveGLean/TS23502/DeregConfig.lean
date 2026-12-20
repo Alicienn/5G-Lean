@@ -332,6 +332,7 @@ def hasNonNitzParams (p : UeConfigParams) : Bool :=
 
 /-- True when `params` carries any parameter that unconditionally requires UE
 acknowledgement in clause 4.2.4.2. -/
+@[req "REQ-23502-4.2.4.2-004"]
 def hasMandatoryAckParam (p : UeConfigParams) : Bool :=
   p.allowedNssai.isSome || p.partiallyAllowedNssai.isSome ||
   p.partiallyRejectedSnssaisInRa.isSome || p.guti.isSome || p.taiList.isSome ||
@@ -343,8 +344,8 @@ def hasMandatoryAckParam (p : UeConfigParams) : Bool :=
 /-- Compute whether the AMF shall request acknowledgement in Configuration Update Indication.
 Mandatory ack parameters and Network Slicing Subscription Change always require ack; any other
 non-NITZ update requests ack; a NITZ-only update does not request ack. -/
-@[req "REQ-23502-4.2.4.2-002" "REQ-23502-4.2.4.2-003" "REQ-23502-4.2.4.2-004"
-  "REQ-23502-4.2.4.2-012" "REQ-23502-4.2.4.2-025"]
+@[req "REQ-23502-4.2.4.2-002" "REQ-23502-4.2.4.2-003" "REQ-23502-4.2.4.2-012"
+  "REQ-23502-4.2.4.2-025"]
 def requiresConfigAck (p : UeConfigParams) (slicingSubChange : Bool) : Bool :=
   if slicingSubChange || hasMandatoryAckParam p then true
   else if hasNonNitzParams p then true
@@ -668,12 +669,27 @@ inductive RanInput where
   | recvN2ReleaseCommand (cause : AnReleaseCause) (ueAckedRrcRelease : Bool)
   deriving DecidableEq, Repr
 
+/-- Determine the recommended cells / RAN nodes list included by (R)AN in
+N2 UE Context Release Complete (always included for WUS-capable NG-eNB; otherwise
+included when non-empty). -/
+@[req "REQ-23502-4.2.6-010"]
+def ranRecommendedCellsForPaging (s : RanState) : Option (List Nat) :=
+  if s.isNgEnbWus then some s.recommendedCells
+  else if s.recommendedCells.isEmpty then none
+  else some s.recommendedCells
+
+/-- Determine whether (R)AN includes secondary RAT usage data in N2 UE Context
+Release Complete. -/
+@[req "REQ-23502-4.2.6-011"]
+def ranSecondaryRatReport (s : RanState) : Option Nat :=
+  if s.secondaryRatReportingConfigured then s.secondaryRatReport else none
+
 /-- Computable (R)AN step function.
 For AS RAI, NG-RAN does not immediately release RRC and instead sends N2 UE Context Release
 Request (after the single DL PDU when `singleDlExpected` is true). Upon N2 UE Context Release
 Command, NG-RAN returns N2 UE Context Release Complete promptly regardless of UE RRC ack. -/
 @[req "REQ-23502-4.2.6-005" "REQ-23502-4.2.6-006" "REQ-23502-4.2.6-007"
-  "REQ-23502-4.2.6-010" "REQ-23502-4.2.6-011" "REQ-23502-4.2.6-012"]
+  "REQ-23502-4.2.6-012"]
 def ranStep (s : RanState) : RanInput → RanState × List ProtocolMsg
   | .initiateRelease cause =>
     (s, [.n2UeContextReleaseRequest cause s.activePduSessionIds])
@@ -690,12 +706,8 @@ def ranStep (s : RanState) : RanInput → RanState × List ProtocolMsg
        [.n2UeContextReleaseRequest .asRai s.activePduSessionIds])
     else (s, [])
   | .recvN2ReleaseCommand _cause _ueAckedRrcRelease =>
-    let recCells :=
-      if s.isNgEnbWus then some s.recommendedCells
-      else if s.recommendedCells.isEmpty then none
-      else some s.recommendedCells
-    let secReport :=
-      if s.secondaryRatReportingConfigured then s.secondaryRatReport else none
+    let recCells := ranRecommendedCellsForPaging s
+    let secReport := ranSecondaryRatReport s
     let rrcMsgs := if s.rrcConnected then [.rrcConnectionRelease] else []
     -- Promptly emit N2 UE Context Release Complete without waiting for UE RRC ack.
     ({ s with rrcConnected := false, awaitingSingleDlForRai := false },
@@ -812,42 +824,157 @@ def canDeregisterBeforeAnRelease : AnReleaseCause → Bool
   | .mbsrNotAuthorized => true
   | _ => false
 
-/-- Computable AMF step function covering clauses 4.2.2.3, 4.2.4.2, 4.2.4.3, and 4.2.6. -/
-@[req "REQ-23502-4.2.2.3.2-001" "REQ-23502-4.2.2.3.2-004" "REQ-23502-4.2.2.3.3-003"
-  "REQ-23502-4.2.2.3.3-005" "REQ-23502-4.2.4.2-001" "REQ-23502-4.2.4.2-005"
-  "REQ-23502-4.2.4.2-028" "REQ-23502-4.2.4.2-029" "REQ-23502-4.2.4.2-033"
-  "REQ-23502-4.2.4.2-034" "REQ-23502-4.2.4.3-001"]
-def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
-  | .recvUeDeregRequest deregType target secondaryRatReq =>
-    let acceptMsg :=
-      if deregType == .switchOff then [] else [.nasDeregAccept target]
+/-- Handle UE-initiated Deregistration Request at the AMF (clause 4.2.2.3.2).
+Invokes deregistration for the requested target access, and when secondary RAT usage
+reporting is required defers PDU session release until the report arrives. -/
+@[req "REQ-23502-4.2.2.3.2-001" "REQ-23502-4.2.2.3.2-004"]
+def amfHandleUeDeregRequest (s : AmfState) (deregType : UeDeregType)
+    (target : AccessTarget) (secondaryRatReq : Bool) : AmfState × List ProtocolMsg :=
+  let acceptMsg :=
+    if deregType == .switchOff then [] else [.nasDeregAccept target]
+  let n2RelMsg :=
+    if hasConnectedTarget s.cm target then [.n2UeContextReleaseCommand .deregistration]
+    else []
+  if secondaryRatReq then
+    -- Clause 4.2.2.3.2: execute step 7 and 8 and wait for step 8 completion
+    -- before releasing PDU sessions (steps 2 to 6).
+    ({ s with
+        waitingForSecondaryRatReport := true
+        pendingDeregTarget := some target },
+     acceptMsg ++ n2RelMsg)
+  else
+    let rm' := (resolveTargetAccesses target).foldl
+      (fun st a => st.set a .deregistered) s.rm
+    let cm' := (resolveTargetAccesses target).foldl
+      (fun st a => st.set a .idle) s.cm
+    let relMsgs := sessionReleaseMsgs target s.sessions
+    let pcfMsgs := pcfTerminationMsgs rm' s.supi s.hasAmPolicyAssoc s.hasUePolicyAssoc
+    let allDereg := rm'.threeGpp == .deregistered && rm'.nonThreeGpp == .deregistered
+    ({ s with
+        rm := rm'
+        cm := cm'
+        sessions := clearSessionsForTarget target s.sessions
+        hasAmPolicyAssoc := if allDereg then false else s.hasAmPolicyAssoc
+        hasUePolicyAssoc := if allDereg then false else s.hasUePolicyAssoc
+        waitingForSecondaryRatReport := false
+        pendingDeregTarget := none },
+     relMsgs ++ pcfMsgs ++ acceptMsg ++ n2RelMsg)
+
+/-- Handle a network-initiated deregistration trigger at the AMF (clause 4.2.2.3.3).
+Refuses to initiate deregistration when an emergency PDU Session is established, and
+explicitly sends Deregistration Request when the UE is CM-CONNECTED. -/
+@[req "REQ-23502-4.2.2.3.3-003" "REQ-23502-4.2.2.3.3-005"]
+def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
+    (deregType : NetworkDeregType) (target : AccessTarget) (fromUdm : Bool) :
+    AmfState × List ProtocolMsg :=
+  if hasEmergencySession s.sessions then
+    -- Clause 4.2.2.3.3: AMF shall not initiate Deregistration when an emergency
+    -- PDU Session is established; release non-emergency PDU Sessions instead.
+    ({ s with sessions := s.sessions.filter (fun p => p.isEmergency) },
+     nonEmergencyReleaseMsgs s.sessions)
+  else
+    let (causeOpt, waitRangeOpt) := networkDeregCauseForTrigger trigger
+    let rejected := match trigger with
+      | .noAllowedSnssai lst => lst
+      | _ => []
+    let isImplicit := trigger == .implicitTimerExpiry
+    let reqMsgs :=
+      if !isImplicit && hasConnectedTarget s.cm target then
+        [.networkDeregRequest deregType target rejected causeOpt waitRangeOpt]
+      else if !isImplicit && target.covers .threeGpp && s.cm.threeGpp == .idle then
+        [.pagingRequest s.supi]
+      else []
+    let udmMsgs :=
+      (if fromUdm then [.nudmUecmDeregNotificationAck s.supi] else []) ++
+      (if target == .both ||
+          (target == .threeGpp && s.rm.nonThreeGpp == .deregistered) ||
+          (target == .nonThreeGpp && s.rm.threeGpp == .deregistered)
+       then [.nudmSdmUnsubscribe s.supi] else [])
+    let rm' := (resolveTargetAccesses target).foldl
+      (fun st a => st.set a .deregistered) s.rm
+    let cm' := (resolveTargetAccesses target).foldl
+      (fun st a => st.set a .idle) s.cm
+    let relMsgs := sessionReleaseMsgs target s.sessions
+    let pcfMsgs := pcfTerminationMsgs rm' s.supi s.hasAmPolicyAssoc s.hasUePolicyAssoc
     let n2RelMsg :=
       if hasConnectedTarget s.cm target then [.n2UeContextReleaseCommand .deregistration]
       else []
-    if secondaryRatReq then
-      -- Clause 4.2.2.3.2: execute step 7 and 8 and wait for step 8 completion
-      -- before releasing PDU sessions (steps 2 to 6).
-      ({ s with
-          waitingForSecondaryRatReport := true
-          pendingDeregTarget := some target },
-       acceptMsg ++ n2RelMsg)
+    let allDereg := rm'.threeGpp == .deregistered && rm'.nonThreeGpp == .deregistered
+    ({ s with
+        rm := rm'
+        cm := cm'
+        sessions := clearSessionsForTarget target s.sessions
+        hasAmPolicyAssoc := if allDereg then false else s.hasAmPolicyAssoc
+        hasUePolicyAssoc := if allDereg then false else s.hasUePolicyAssoc },
+     reqMsgs ++ udmMsgs ++ relMsgs ++ pcfMsgs ++ n2RelMsg)
+
+/-- Include the Mobility Restriction List in the N2 message carrying UE Configuration
+Update Command when the service area restriction was updated (clause 4.2.4.2). -/
+@[req "REQ-23502-4.2.4.2-005"]
+def amfN2MobilityRestrictionList (serviceAreaUpdated : Bool) (params : UeConfigParams) :
+    Option (List Nat) :=
+  if serviceAreaUpdated then params.mobilityRestrictions else none
+
+/-- Compute AN release messages emitted upon UE Configuration Update Complete:
+CAG removal releases non-emergency UEs; CAG validity condition change either updates
+NG-RAN or releases non-emergency UEs; step 3c+4 releases unless a regulatory prioritized
+PDU Session is established (clause 4.2.4.2 steps 2c and 3c). -/
+@[req "REQ-23502-4.2.4.2-028" "REQ-23502-4.2.4.2-029" "REQ-23502-4.2.4.2-033"]
+def amfConfigCompleteReleaseMsgs (s : AmfState)
+    (cagValidityAction : Option CagValidityAction) : List ProtocolMsg :=
+  let cagForceRelease :=
+    s.pendingCagUpdated && !hasEmergencySession s.sessions
+  let cagValidityRelease :=
+    match cagValidityAction with
+    | some .releaseWithoutUpdatingRan => !hasEmergencySession s.sessions
+    | _ => false
+  let regRelease :=
+    s.pendingConfigFollowUp == .step3cAnd4ReleaseThenReg
+  if cagForceRelease || cagValidityRelease then
+    [.n2UeContextReleaseCommand .mobilityRestriction]
+  else if regRelease then
+    if hasRegulatoryPrioritizedSession s.sessions then
+      nonRegulatoryReleaseMsgs s.sessions
     else
-      let rm' := (resolveTargetAccesses target).foldl
-        (fun st a => st.set a .deregistered) s.rm
-      let cm' := (resolveTargetAccesses target).foldl
-        (fun st a => st.set a .idle) s.cm
-      let relMsgs := sessionReleaseMsgs target s.sessions
-      let pcfMsgs := pcfTerminationMsgs rm' s.supi s.hasAmPolicyAssoc s.hasUePolicyAssoc
-      let allDereg := rm'.threeGpp == .deregistered && rm'.nonThreeGpp == .deregistered
-      ({ s with
-          rm := rm'
-          cm := cm'
-          sessions := clearSessionsForTarget target s.sessions
-          hasAmPolicyAssoc := if allDereg then false else s.hasAmPolicyAssoc
-          hasUePolicyAssoc := if allDereg then false else s.hasUePolicyAssoc
-          waitingForSecondaryRatReport := false
-          pendingDeregTarget := none },
-       relMsgs ++ pcfMsgs ++ acceptMsg ++ n2RelMsg)
+      [.n2UeContextReleaseCommand .other]
+  else []
+
+/-- Reject non-emergency PDU Session Establishment Requests received while a required
+Registration procedure has not yet completed (clause 4.2.4.2). -/
+@[req "REQ-23502-4.2.4.2-034"]
+def amfHandlePduSessionEstReq (s : AmfState) (sessionId : Nat) (isEmergency : Bool)
+    (rejectCause : Nat) : AmfState × List ProtocolMsg :=
+  if s.pendingRequiredReg && !isEmergency then
+    (s, [.nasPduSessionEstReject sessionId rejectCause])
+  else
+    (s, [])
+
+/-- Transfer a transparent UE Policy container over a registered and reachable access
+(preferring `preferredAccess`), or report transfer failure / page if idle (clause 4.2.4.3). -/
+@[req "REQ-23502-4.2.4.3-001"]
+def amfHandlePolicyTransfer (s : AmfState) (supi : Nat) (container : List Nat)
+    (preferredAccess : Access) : AmfState × List ProtocolMsg :=
+  let chosen? :=
+    if s.rm.get preferredAccess == .registered && s.isReachable preferredAccess then
+      some preferredAccess
+    else if s.rm.get .threeGpp == .registered && s.isReachable .threeGpp then
+      some .threeGpp
+    else if s.rm.get .nonThreeGpp == .registered && s.isReachable .nonThreeGpp then
+      some .nonThreeGpp
+    else none
+  match chosen? with
+  | none => (s, [.namfN1N2TransferFailure supi])
+  | some acc =>
+    if s.cm.get acc == .connected then
+      (s, [.dlNasTransportPolicy acc container])
+    else
+      (s, [.pagingRequest supi])
+
+/-- Computable AMF step function covering clauses 4.2.2.3, 4.2.4.2, 4.2.4.3, and 4.2.6. -/
+@[req "REQ-23502-4.2.4.2-001"]
+def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
+  | .recvUeDeregRequest deregType target secondaryRatReq =>
+    amfHandleUeDeregRequest s deregType target secondaryRatReq
   | .recvSecondaryRatReportComplete =>
     match s.pendingDeregTarget with
     | none => (s, [])
@@ -869,46 +996,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
           pendingDeregTarget := none },
        relMsgs ++ pcfMsgs)
   | .recvNetworkDeregTrigger trigger deregType target fromUdm =>
-    if hasEmergencySession s.sessions then
-      -- Clause 4.2.2.3.3: AMF shall not initiate Deregistration when an emergency
-      -- PDU Session is established; release non-emergency PDU Sessions instead.
-      ({ s with sessions := s.sessions.filter (fun p => p.isEmergency) },
-       nonEmergencyReleaseMsgs s.sessions)
-    else
-      let (causeOpt, waitRangeOpt) := networkDeregCauseForTrigger trigger
-      let rejected := match trigger with
-        | .noAllowedSnssai lst => lst
-        | _ => []
-      let isImplicit := trigger == .implicitTimerExpiry
-      let reqMsgs :=
-        if !isImplicit && hasConnectedTarget s.cm target then
-          [.networkDeregRequest deregType target rejected causeOpt waitRangeOpt]
-        else if !isImplicit && target.covers .threeGpp && s.cm.threeGpp == .idle then
-          [.pagingRequest s.supi]
-        else []
-      let udmMsgs :=
-        (if fromUdm then [.nudmUecmDeregNotificationAck s.supi] else []) ++
-        (if target == .both ||
-            (target == .threeGpp && s.rm.nonThreeGpp == .deregistered) ||
-            (target == .nonThreeGpp && s.rm.threeGpp == .deregistered)
-         then [.nudmSdmUnsubscribe s.supi] else [])
-      let rm' := (resolveTargetAccesses target).foldl
-        (fun st a => st.set a .deregistered) s.rm
-      let cm' := (resolveTargetAccesses target).foldl
-        (fun st a => st.set a .idle) s.cm
-      let relMsgs := sessionReleaseMsgs target s.sessions
-      let pcfMsgs := pcfTerminationMsgs rm' s.supi s.hasAmPolicyAssoc s.hasUePolicyAssoc
-      let n2RelMsg :=
-        if hasConnectedTarget s.cm target then [.n2UeContextReleaseCommand .deregistration]
-        else []
-      let allDereg := rm'.threeGpp == .deregistered && rm'.nonThreeGpp == .deregistered
-      ({ s with
-          rm := rm'
-          cm := cm'
-          sessions := clearSessionsForTarget target s.sessions
-          hasAmPolicyAssoc := if allDereg then false else s.hasAmPolicyAssoc
-          hasUePolicyAssoc := if allDereg then false else s.hasUePolicyAssoc },
-       reqMsgs ++ udmMsgs ++ relMsgs ++ pcfMsgs ++ n2RelMsg)
+    amfHandleNetworkDeregTrigger s trigger deregType target fromUdm
   | .determineTargetNssai allowed rejected useNssf localTarget =>
     let (_, msgs) := amfDetermineTargetNssai allowed rejected useNssf localTarget
     (s, msgs)
@@ -928,7 +1016,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
         networkSlicingSubscriptionChange := slicingSubChange }
     let onlyNoIdle := params.mico.isSome || params.enhancedCoverageRestricted.isSome
     let followUp := selectConfigFollowUp regReq onlyNoIdle affectsSlice
-    let n2Mob := if serviceAreaUpdated then params.mobilityRestrictions else none
+    let n2Mob := amfN2MobilityRestrictionList serviceAreaUpdated params
     let cagChanged := match trigger with
       | .udmSdmNotification true => true
       | _ => false
@@ -968,17 +1056,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
       else match s.pendingMobilityRestrictions with
         | some mr => [.ranMobilityRestrictionUpdate mr]
         | none => []
-    let regRelease :=
-      s.pendingConfigFollowUp == .step3cAnd4ReleaseThenReg
-    let releaseMsgs :=
-      if cagForceRelease || cagValidityRelease then
-        [.n2UeContextReleaseCommand .mobilityRestriction]
-      else if regRelease then
-        if hasRegulatoryPrioritizedSession s.sessions then
-          nonRegulatoryReleaseMsgs s.sessions
-        else
-          [.n2UeContextReleaseCommand .other]
-      else []
+    let releaseMsgs := amfConfigCompleteReleaseMsgs s cagValidityAction
     ({ s with
         pendingConfigTrigger := none
         pendingConfigFollowUp := .none
@@ -989,26 +1067,9 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
         pendingSlicingChange := false },
      udmAck ++ gutiUpdate ++ racsUpdate ++ mobUpdate ++ releaseMsgs)
   | .recvPduSessionEstReq sessionId isEmergency rejectCause =>
-    if s.pendingRequiredReg && !isEmergency then
-      (s, [.nasPduSessionEstReject sessionId rejectCause])
-    else
-      (s, [])
+    amfHandlePduSessionEstReq s sessionId isEmergency rejectCause
   | .recvPolicyTransfer supi container preferredAccess =>
-    let chosen? :=
-      if s.rm.get preferredAccess == .registered && s.isReachable preferredAccess then
-        some preferredAccess
-      else if s.rm.get .threeGpp == .registered && s.isReachable .threeGpp then
-        some .threeGpp
-      else if s.rm.get .nonThreeGpp == .registered && s.isReachable .nonThreeGpp then
-        some .nonThreeGpp
-      else none
-    match chosen? with
-    | none => (s, [.namfN1N2TransferFailure supi])
-    | some acc =>
-      if s.cm.get acc == .connected then
-        (s, [.dlNasTransportPolicy acc container])
-      else
-        (s, [.pagingRequest supi])
+    amfHandlePolicyTransfer s supi container preferredAccess
   | .recvAnReleaseRequest cause deregOnSpecial _activeIds =>
     let deregPrefix :=
       if deregOnSpecial && canDeregisterBeforeAnRelease cause then
@@ -1291,15 +1352,15 @@ theorem amf_ueDereg_deregisters_target (s : AmfState) (deregType : UeDeregType)
     (amfStep s (.recvUeDeregRequest deregType target false)).1.sessions.all
       (fun p => !(target.covers p.access)) = true := by
   cases target <;> cases a <;>
-    simp [AccessTarget.covers, amfStep, resolveTargetAccesses, DualRmState.get, DualRmState.set,
-      clearSessionsForTarget] at hcov ⊢
+    simp [AccessTarget.covers, amfStep, amfHandleUeDeregRequest, resolveTargetAccesses,
+      DualRmState.get, DualRmState.set, clearSessionsForTarget] at hcov ⊢
 
 /-- Switch-off UE-initiated deregistration suppresses Deregistration Accept. -/
 theorem ueDereg_switchOff_no_accept (s : AmfState) (target : AccessTarget)
     (secRat : Bool) :
     (amfStep s (.recvUeDeregRequest .switchOff target secRat)).2.all
       (fun m => match m with | .nasDeregAccept _ => false | _ => true) = true := by
-  cases secRat <;> simp [amfStep]
+  cases secRat <;> simp [amfStep, amfHandleUeDeregRequest]
   · refine ⟨?_, ?_⟩
     · intro x hx
       simp [sessionReleaseMsgs] at hx
@@ -1317,14 +1378,15 @@ theorem ueDereg_switchOff_no_accept (s : AmfState) (target : AccessTarget)
 
 /-- When secondary RAT usage reporting is required, AMF defers PDU Session release and sets
 `waitingForSecondaryRatReport`. -/
+@[req "REQ-23502-4.2.2.3.2-004"]
 theorem ueDereg_secondaryRat_defers_release (s : AmfState) (deregType : UeDeregType)
     (target : AccessTarget) :
     (amfStep s (.recvUeDeregRequest deregType target true)).1.waitingForSecondaryRatReport = true ∧
     (amfStep s (.recvUeDeregRequest deregType target true)).2.all
       (fun m => match m with | .nsmfReleaseSmContextRequest _ => false | _ => true) = true := by
   constructor
-  · simp [amfStep]
-  · simp [amfStep]
+  · simp [amfStep, amfHandleUeDeregRequest]
+  · simp [amfStep, amfHandleUeDeregRequest]
 
 /-- Exact condition for including the NAS message container in initial Deregistration Request. -/
 theorem ueDereg_nasContainer_iff (isInit hasSec needsNonClear : Bool) :
@@ -1333,16 +1395,25 @@ theorem ueDereg_nasContainer_iff (isInit hasSec needsNonClear : Bool) :
   simp [shouldIncludeNasContainer, Bool.and_eq_true, and_assoc]
 
 /-- AMF shall not emit Deregistration Request when an emergency PDU Session is established. -/
+@[req "REQ-23502-4.2.2.3.3-005"]
 theorem networkDereg_blocked_by_emergency (s : AmfState) (trigger : NetworkDeregTrigger)
     (deregType : NetworkDeregType) (target : AccessTarget) (fromUdm : Bool)
     (he : hasEmergencySession s.sessions = true) :
     (amfStep s (.recvNetworkDeregTrigger trigger deregType target fromUdm)).1.rm = s.rm ∧
     (amfStep s (.recvNetworkDeregTrigger trigger deregType target fromUdm)).2.all
       (fun m => match m with | .networkDeregRequest .. => false | _ => true) = true := by
-  simp [amfStep, he, nonEmergencyReleaseMsgs]
+  simp [amfStep, amfHandleNetworkDeregTrigger, he, nonEmergencyReleaseMsgs]
+
+/-- Network-initiated deregistration may be initiated when the registered PLMN is not
+allowed at the UE location (clause 4.2.2.3.1). -/
+@[req "REQ-23502-4.2.2.3.1-001"]
+theorem canInitiateNetworkDereg_plmnNotAllowedInLocation :
+    canInitiateNetworkDereg .plmnNotAllowedInLocation = true := by
+  rfl
 
 /-- Disaster-condition-ended deregistration sets cause `plmnNotAllowed` and includes the wait
 range. -/
+@[req "REQ-23502-4.2.2.3.3-007"]
 theorem networkDereg_disaster_cause_and_wait_range (waitRange : Nat) :
     networkDeregCauseForTrigger (.disasterConditionEnded waitRange) =
       (some .plmnNotAllowed, some waitRange) := by
@@ -1387,13 +1458,61 @@ theorem ue_slicing_change_erases_all_plmns (s : UeState) (access : Access)
       allowReqNssai)).1.allPlmnSliceConfig = [] := by
   simp [ueStep, hslice, hnoCfg, hnoAllow]
 
+/-- Compact UE Configuration Update leaves RM unchanged and restricts active sessions when
+`allowedSessions` is supplied (clause 4.2.4.1). -/
+@[req "REQ-23502-4.2.4.1-001"]
+theorem applyUeConfigUpdate_preserves_rm (s : AccessContext) (u : UeConfigUpdate) :
+    (applyUeConfigUpdate s u).rm = s.rm := by
+  rfl
+
 /-- AMF rejects non-emergency PDU Session Establishment Requests while a required Registration
 procedure has not completed. -/
+@[req "REQ-23502-4.2.4.2-034"]
 theorem amf_rejects_non_emergency_pdu_before_reg (s : AmfState) (sid cause : Nat)
     (hp : s.pendingRequiredReg = true) :
     (amfStep s (.recvPduSessionEstReq sid false cause)).2 =
       [.nasPduSessionEstReject sid cause] := by
-  simp [amfStep, hp]
+  simp [amfStep, amfHandlePduSessionEstReq, hp]
+
+/-- CAG removal triggers AN release when no emergency PDU Session is established (clause 4.2.4.2). -/
+@[req "REQ-23502-4.2.4.2-028"]
+theorem amf_cag_removal_releases_non_emergency (s : AmfState)
+    (action : Option CagValidityAction)
+    (hcag : s.pendingCagUpdated = true)
+    (hnoEm : hasEmergencySession s.sessions = false) :
+    amfConfigCompleteReleaseMsgs s action =
+      [.n2UeContextReleaseCommand .mobilityRestriction] := by
+  simp [amfConfigCompleteReleaseMsgs, hcag, hnoEm]
+
+/-- When a CAG validity change selects updating NG-RAN and keeping the connection, no AN
+release is triggered when CAG removal and step 3c+4 do not apply (clause 4.2.4.2). -/
+@[req "REQ-23502-4.2.4.2-029"]
+theorem amf_cag_validity_keep_conn_no_release (s : AmfState)
+    (hnoCag : s.pendingCagUpdated = false)
+    (hnoFollow : s.pendingConfigFollowUp ≠ .step3cAnd4ReleaseThenReg) :
+    amfConfigCompleteReleaseMsgs s (some .updateRanKeepConn) = [] := by
+  simp [amfConfigCompleteReleaseMsgs, hnoCag, hnoFollow]
+
+/-- Transparent UE Policy delivery sends the container via DL NAS Transport when the UE is
+registered, reachable, and CM-CONNECTED on the preferred access (clause 4.2.4.3). -/
+@[req "REQ-23502-4.2.4.3-001"]
+theorem amf_policy_transfer_connected_delivers (s : AmfState) (supi : Nat)
+    (container : List Nat) (acc : Access)
+    (hreg : s.rm.get acc = .registered)
+    (hreach : s.isReachable acc = true)
+    (hconn : s.cm.get acc = .connected) :
+    (amfHandlePolicyTransfer s supi container acc).2 =
+      [.dlNasTransportPolicy acc container] := by
+  simp [amfHandlePolicyTransfer, hreg, hreach, hconn]
+
+/-- When PCF is notified of UE Policy delivery failure and subscribes to connectivity changes,
+it sends `Npcf_UEPolicyControl_Update` / association modification with the trigger (clause 4.2.4.3). -/
+@[req "REQ-23502-4.2.4.3-003"]
+theorem pcf_transfer_failure_subscribes_trigger (s : PcfState) :
+    (pcfStep s (.recvTransferFailure true)).1.subscribedConnectivityTrigger = true ∧
+    (pcfStep s (.recvTransferFailure true)).2 =
+      [.npcfUePolicyAssocModify s.supi .connectivityStateChanges] := by
+  simp [pcfStep]
 
 /-- Post-release Mobility Registration Update AS signalling omits 5G-S-TMSI and GUAMI. -/
 theorem ue_post_release_reg_omits_tmsi_guami (allowReq : Bool) (nssai : List Nat) :

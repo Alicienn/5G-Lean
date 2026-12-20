@@ -156,4 +156,36 @@ example : amfShouldRegisterWithUdm { regType := .emergency, ueId := .suci 1 } fa
 example : (amfEvaluateSignallingRelease false false (some { duration := some 3 })).1 = true := by decide
 example : (amfEvaluateSignallingRelease false false (some { start := some 3 })).2 = true := by decide
 
+/-! ## Checks on tightened helper functions -/
+
+#guard selectPlmnInitialUeId { validEpsGuti := some (10, 2), suci := some 99 } == .mappedEpsGuti 10 2
+#guard selectSnpnInitialUeId { validEpsGuti := some (10, 2), nativeGutis := [testGutiSame], suci := some 99 }
+  == .nativeGuti testGutiSame
+#guard selectEmergencyUeId { pei := some 555 } == .pei 555
+#guard selectLadnRequest
+  { access := .threeGpp, network := .plmn 1, regType := .initial,
+    ladnDnns := [1], requestLadnInfo := true } == ([1], false)
+#guard amfSelectEquivalentLists (.plmn 1) true [2, 3] [9] == ([2, 3], [])
+#guard amfSelectEquivalentLists (.snpn 1 7) true [2, 3] [9] == ([], [9])
+#guard amfSelectEquivalentLists (.snpn 1 7) false [2, 3] [9] == ([], [])
+#guard amfSelectLadnInfo { sampleCfg with ladnInfo := [
+  { dnn := 1, snssai := none, taiList := [testTai1] },
+  { dnn := 2, snssai := some testSliceA, taiList := [testTai1] } ] }
+  { regType := .initial, ueId := .suci 1, ueMmCap := { ladnPerDnnSnssai := false } }
+  == [{ dnn := 1, snssai := none, taiList := [testTai1] }]
+#guard amfDetermineSatelliteEdrx
+  { regType := .initial, ueId := .suci 1,
+    requestedEdrx := some { cycle := 4 }, unavailability := some { duration := some 10 } }
+  == some { cycle := 10 }
+#guard amfDeterminePeriodicRegTimer
+  { regType := .initial, ueId := .suci 1,
+    unavailability := some { duration := some 20 } } (some 12) == some 20
+#guard amfSelectRacsAccept { sampleCfg with racsSupported := true }
+  { regType := .initial, ueId := .suci 1, ueMmCap := { racs := true }, ueRadioCapId := some 7 } true
+  == (none, true)
+#guard amfSelectSatelliteReturnAndOffset true true (some 5) == (true, some 5)
+#guard amfSelectSatelliteReturnAndOffset false true (some 5) == (false, none)
+#guard amfSelectDisasterRoamingInfo true [10] (some 2) (some 3) == ([10], some 2, some 3)
+#guard amfSelectDisasterRoamingInfo false [10] (some 2) (some 3) == ([], none, none)
+
 end FiveGLean.TS23502
