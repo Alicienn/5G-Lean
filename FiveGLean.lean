@@ -129,6 +129,7 @@ import FiveGLean.TS38314.Tests
 import FiveGLean.TS38322.Basic
 import FiveGLean.TS38322.Pdu
 import FiveGLean.TS38322.Segment
+import FiveGLean.TS23502
 import FiveGLean.TS38322.Reception
 import FiveGLean.TS38322.Tm
 import FiveGLean.TS38322.Um
@@ -216,7 +217,6 @@ import FiveGLean.TS38415
 import FiveGLean.TS23501
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
-import FiveGLean.TS23502
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context
 import FiveGLean.TS24501.Security.Protect
