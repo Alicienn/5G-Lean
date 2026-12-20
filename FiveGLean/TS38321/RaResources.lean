@@ -78,36 +78,107 @@ def repQualifying (f : RepFacts) (ro : RoType) : List Nat :=
 /-- The smallest element of a list (0 when empty). -/
 def listMin (l : List Nat) : Nat := l.foldl min (l.headD 0)
 
+/-- Mixed Msg1 repetition for 2nd-RO with `sbfd-RACH-SingleConfig`: uses SBFD thresholds when
+configured, falling back to plain RSRP thresholds (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-063" "REQ-38321-5.1.1-064" "REQ-38321-5.1.1-065" "REQ-38321-5.1.1-066"]
+def msg1RepMixedSbfdSingle (f : RepFacts) : Msg1Rep :=
+  let q := [8, 4, 2].filter fun x =>
+    x ∈ f.bwpRepNumbers &&
+    match (f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x) with
+    | some t => decide (f.rsrp < t)
+    | none => false
+  { applicable := !q.isEmpty, numbers := q }
+
+/-- Mixed Msg1 repetition for 2nd-RO with `sbfd-RACH-DualConfig`: uses SBFD thresholds only
+(clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-067" "REQ-38321-5.1.1-068" "REQ-38321-5.1.1-069" "REQ-38321-5.1.1-070"]
+def msg1RepMixedSbfdDual (f : RepFacts) : Msg1Rep :=
+  let q := [8, 4, 2].filter fun x =>
+    x ∈ f.bwpRepNumbers &&
+    match f.sbfdThr.get x with
+    | some t => decide (f.rsrp < t)
+    | none => false
+  { applicable := !q.isEmpty, numbers := q }
+
+/-- Mixed Msg1 repetition when neither 2nd-RO SBFD mode applies: uses plain RSRP thresholds
+(clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-071" "REQ-38321-5.1.1-072" "REQ-38321-5.1.1-073" "REQ-38321-5.1.1-074"]
+def msg1RepMixedPlain (f : RepFacts) : Msg1Rep :=
+  let q := [8, 4, 2].filter fun x =>
+    x ∈ f.bwpRepNumbers &&
+    match f.rsrpThr.get x with
+    | some t => decide (f.rsrp < t)
+    | none => false
+  { applicable := !q.isEmpty, numbers := q }
+
 /-- BWP with sets with and without `msg1-Repetitions` for the selected RO type:
 for each number that has a set in the BWP and whose threshold is above the
 RSRP, Msg1 repetition applies and its numbers include that number; when no
 threshold exceeds the RSRP, Msg1 repetition is not applicable (clause 5.1.1b;
 second PRACH occasions with `sbfd-RACH-SingleConfig`, with
 `sbfd-RACH-DualConfig`, and the other cases). -/
-@[req "REQ-38321-5.1.1-063" "REQ-38321-5.1.1-064" "REQ-38321-5.1.1-065"
-  "REQ-38321-5.1.1-066" "REQ-38321-5.1.1-067" "REQ-38321-5.1.1-068"
-  "REQ-38321-5.1.1-069" "REQ-38321-5.1.1-070" "REQ-38321-5.1.1-071"
-  "REQ-38321-5.1.1-072" "REQ-38321-5.1.1-073" "REQ-38321-5.1.1-074"]
 def msg1RepMixed (f : RepFacts) (ro : RoType) : Msg1Rep :=
-  let q := (repQualifying f ro).filter (· ∈ f.bwpRepNumbers)
-  { applicable := !q.isEmpty, numbers := q }
+  if ro == .second && f.sbfdSingle then msg1RepMixedSbfdSingle f
+  else if ro == .second && f.sbfdDual then msg1RepMixedSbfdDual f
+  else msg1RepMixedPlain f
+
+/-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-SingleConfig` and at least one threshold
+configured: selects qualifying numbers among 8, 4, 2, else the lowest configured (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-076" "REQ-38321-5.1.1-077" "REQ-38321-5.1.1-078" "REQ-38321-5.1.1-079"]
+def msg1RepOnlySbfdSingleThr (f : RepFacts) : List Nat :=
+  let q := [8, 4, 2].filter fun x =>
+    match (f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x) with
+    | some t => decide (f.rsrp < t)
+    | none => false
+  if q.isEmpty then [listMin f.bwpRepNumbers] else q
+
+/-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-SingleConfig` (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-080"]
+def msg1RepOnlySbfdSingle (f : RepFacts) : Msg1Rep :=
+  let any := [8, 4, 2].any fun x => ((f.sbfdThr.get x).orElse (fun _ => f.rsrpThr.get x)).isSome
+  { applicable := true, numbers := if any then msg1RepOnlySbfdSingleThr f else f.bwpRepNumbers.take 1 }
+
+/-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-DualConfig` and at least one SBFD threshold
+configured: selects qualifying numbers among 8, 4, 2, else the lowest configured (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-081" "REQ-38321-5.1.1-082" "REQ-38321-5.1.1-083" "REQ-38321-5.1.1-084"]
+def msg1RepOnlySbfdDualThr (f : RepFacts) : List Nat :=
+  let q := [8, 4, 2].filter fun x =>
+    match f.sbfdThr.get x with
+    | some t => decide (f.rsrp < t)
+    | none => false
+  if q.isEmpty then [listMin f.bwpRepNumbers] else q
+
+/-- Only-repetition BWP, 2nd-RO with `sbfd-RACH-DualConfig` (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-085"]
+def msg1RepOnlySbfdDual (f : RepFacts) : Msg1Rep :=
+  let any := [8, 4, 2].any fun x => (f.sbfdThr.get x).isSome
+  { applicable := true, numbers := if any then msg1RepOnlySbfdDualThr f else f.bwpRepNumbers.take 1 }
+
+/-- Only-repetition BWP, plain mode with at least one RSRP threshold configured: selects
+qualifying numbers among 8, 4, 2, else the lowest configured (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-086" "REQ-38321-5.1.1-087" "REQ-38321-5.1.1-088" "REQ-38321-5.1.1-089"]
+def msg1RepOnlyPlainThr (f : RepFacts) : List Nat :=
+  let q := [8, 4, 2].filter fun x =>
+    match f.rsrpThr.get x with
+    | some t => decide (f.rsrp < t)
+    | none => false
+  if q.isEmpty then [listMin f.bwpRepNumbers] else q
+
+/-- Only-repetition BWP, plain mode (clause 5.1.1b). -/
+@[req "REQ-38321-5.1.1-090"]
+def msg1RepOnlyPlain (f : RepFacts) : Msg1Rep :=
+  let any := [8, 4, 2].any fun x => (f.rsrpThr.get x).isSome
+  { applicable := true, numbers := if any then msg1RepOnlyPlainThr f else f.bwpRepNumbers.take 1 }
 
 /-- BWP only with sets with `msg1-Repetitions`: Msg1 repetition is applicable;
 when thresholds are configured the numbers include those whose threshold is
 above the RSRP, else the lowest number configured for the BWP; without any
 threshold, the number configured for the BWP (clause 5.1.1b). -/
-@[req "REQ-38321-5.1.1-075" "REQ-38321-5.1.1-076" "REQ-38321-5.1.1-077"
-  "REQ-38321-5.1.1-078" "REQ-38321-5.1.1-079" "REQ-38321-5.1.1-080"
-  "REQ-38321-5.1.1-081" "REQ-38321-5.1.1-082" "REQ-38321-5.1.1-083"
-  "REQ-38321-5.1.1-084" "REQ-38321-5.1.1-085" "REQ-38321-5.1.1-086"
-  "REQ-38321-5.1.1-087" "REQ-38321-5.1.1-088" "REQ-38321-5.1.1-089"
-  "REQ-38321-5.1.1-090"]
+@[req "REQ-38321-5.1.1-075"]
 def msg1RepOnly (f : RepFacts) (ro : RoType) : Msg1Rep :=
-  if repAnyThreshold f ro then
-    let q := repQualifying f ro
-    if q.isEmpty then { applicable := true, numbers := [listMin f.bwpRepNumbers] }
-    else { applicable := true, numbers := q }
-  else { applicable := true, numbers := f.bwpRepNumbers.take 1 }
+  if ro == .second && f.sbfdSingle then msg1RepOnlySbfdSingle f
+  else if ro == .second && f.sbfdDual then msg1RepOnlySbfdDual f
+  else msg1RepOnlyPlain f
 
 /-- The Msg1 repetition decision of clause 5.1.1b: the number indicated in the
 (Enhanced) LTM Cell Switch Command MAC CE (when non-zero), else the one in
@@ -123,36 +194,46 @@ def msg1RepDecision (f : RepFacts) (ro : RoType) : Msg1Rep :=
   else if f.msg1Only then msg1RepOnly f ro
   else {}
 
+/-- Applicable Msg1 repetition number for SI request: 8, 4, 2 (largest qualifying), or `none`
+when criteria are not met (clause 5.1.1e). -/
+@[req "REQ-38321-5.1.1-109" "REQ-38321-5.1.1-110" "REQ-38321-5.1.1-111" "REQ-38321-5.1.1-112"]
+def siMsg1RepNum (f : RepFacts) : Option Nat :=
+  let ok (cfg : Bool) (x : Nat) : Bool :=
+    cfg && (match f.rsrpThr.get x with | some t => decide (f.rsrp < t) | none => false)
+  if ok f.siRep8 8 then some 8
+  else if ok f.siRep4 4 then some 4
+  else if ok f.siRep2 2 then some 2
+  else none
+
 /-- Msg1 repetition for SI request (clause 5.1.1e): the largest number whose
 `si-RequestResourcesRepetitionNumX` is configured and whose threshold is above
 the RSRP; otherwise the criteria are not met. -/
-@[req "REQ-38321-5.1.1-108" "REQ-38321-5.1.1-109" "REQ-38321-5.1.1-110"
-  "REQ-38321-5.1.1-111" "REQ-38321-5.1.1-112"]
+@[req "REQ-38321-5.1.1-108"]
 def siMsg1Rep (f : RepFacts) : Msg1Rep :=
-  let ok (cfg : Bool) (x : Nat) : Bool :=
-    cfg && (match f.rsrpThr.get x with | some t => decide (f.rsrp < t) | none => false)
-  if ok f.siRep8 8 then { applicable := true, numbers := [8] }
-  else if ok f.siRep4 4 then { applicable := true, numbers := [4] }
-  else if ok f.siRep2 2 then { applicable := true, numbers := [2] }
-  else {}
+  match siMsg1RepNum f with
+  | some n => { applicable := true, numbers := [n] }
+  | none => {}
 
 /-- With Msg1 repetition decided from thresholds the numbers are among 2, 4, 8
 and a mixed decision is applicable exactly when some number qualifies. -/
 theorem msg1RepMixed_applicable_iff (f : RepFacts) (ro : RoType) :
     (msg1RepMixed f ro).applicable = true ↔ (msg1RepMixed f ro).numbers ≠ [] := by
-  simp [msg1RepMixed]
+  unfold msg1RepMixed
+  split
+  · simp [msg1RepMixedSbfdSingle]
+  · split
+    · simp [msg1RepMixedSbfdDual]
+    · simp [msg1RepMixedPlain]
 
 /-- Msg1 repetition for SI request is never met without a configured number. -/
 theorem siMsg1Rep_not_met (f : RepFacts) (h2 : f.siRep2 = false) (h4 : f.siRep4 = false)
     (h8 : f.siRep8 = false) : (siMsg1Rep f).applicable = false := by
-  simp [siMsg1Rep, h2, h4, h8]
+  simp [siMsg1Rep, siMsg1RepNum, h2, h4, h8]
 
 /-- An only-repetition BWP always has Msg1 repetition applicable. -/
 theorem msg1RepOnly_applicable (f : RepFacts) (ro : RoType) : (msg1RepOnly f ro).applicable = true := by
-  unfold msg1RepOnly
-  split
-  · dsimp only; split <;> rfl
-  · rfl
+  unfold msg1RepOnly msg1RepOnlySbfdSingle msg1RepOnlySbfdDual msg1RepOnlyPlain
+  split <;> (try split) <;> rfl
 
 /-! ## `rach-ConfigAdapt` and availability of sets (clauses 5.1.1b, 5.1.1c) -/
 
@@ -198,17 +279,16 @@ def RaSet.features (s : RaSet) : List RaFeature :=
     (if s.msg3Repetitions then [.msg3Repetition] else []) ++
     (if s.msg1Repetitions then [.msg1Repetition] else [])
 
-/-- Availability of a set of Random Access resources (clause 5.1.1c): a set
-with `eRedCap`, `redCap`, `smallData`, an `NSAG-List`, `msg3-Repetitions` or
-`msg1-Repetitions` is not available when the corresponding feature is not
-applicable (for `NSAG-List`, unless triggered for one of its NSAG-IDs; for
-`msg1-Repetitions`, also when none of the applicable Msg1 repetition numbers
-is the set's). -/
-@[req "REQ-38321-5.1.1-094" "REQ-38321-5.1.1-095" "REQ-38321-5.1.1-096"
-  "REQ-38321-5.1.1-097" "REQ-38321-5.1.1-098" "REQ-38321-5.1.1-099"
-  "REQ-38321-5.1.1-100"]
-def RaSet.available (c : RaFeatureCtx) (s : RaSet) : Bool :=
-  (!s.eRedCap || c.eRedCap) && (!s.redCap || c.redCap) && (!s.smallData || c.sdt) &&
+/-- Device-type and small-data availability checks for a set of Random Access resources:
+`eRedCap`, `redCap`, and `smallData` (RA-SDT) (clause 5.1.1c). -/
+@[req "REQ-38321-5.1.1-095" "REQ-38321-5.1.1-096" "REQ-38321-5.1.1-097"]
+def RaSet.availableDeviceFeatures (c : RaFeatureCtx) (s : RaSet) : Bool :=
+  (!s.eRedCap || c.eRedCap) && (!s.redCap || c.redCap) && (!s.smallData || c.sdt)
+
+/-- Slicing and repetition availability checks for a set of Random Access resources:
+`NSAG-List`, `msg3-Repetitions`, and `msg1-Repetitions` (clause 5.1.1c). -/
+@[req "REQ-38321-5.1.1-098" "REQ-38321-5.1.1-099" "REQ-38321-5.1.1-100"]
+def RaSet.availableSliceAndRep (c : RaFeatureCtx) (s : RaSet) : Bool :=
   (s.nsagList.isEmpty || s.nsagList.any (· ∈ c.nsagIds)) &&
   (!s.msg3Repetitions || c.msg3) &&
   (!s.msg1Repetitions ||
@@ -217,6 +297,16 @@ def RaSet.available (c : RaFeatureCtx) (s : RaSet) : Bool :=
        | some n => decide (n ∈ c.msg1.numbers)
        | none => false)))
 
+/-- Availability of a set of Random Access resources (clause 5.1.1c): a set
+with `eRedCap`, `redCap`, `smallData`, an `NSAG-List`, `msg3-Repetitions` or
+`msg1-Repetitions` is not available when the corresponding feature is not
+applicable (for `NSAG-List`, unless triggered for one of its NSAG-IDs; for
+`msg1-Repetitions`, also when none of the applicable Msg1 repetition numbers
+is the set's). -/
+@[req "REQ-38321-5.1.1-094"]
+def RaSet.available (c : RaFeatureCtx) (s : RaSet) : Bool :=
+  s.availableDeviceFeatures c && s.availableSliceAndRep c
+
 /-- The available sets among the configured ones. -/
 def availableSets (c : RaFeatureCtx) (sets : List RaSet) : List RaSet := sets.filter (·.available c)
 
@@ -224,7 +314,7 @@ def availableSets (c : RaFeatureCtx) (sets : List RaSet) : List RaSet := sets.fi
 eRedCap is not applicable. -/
 theorem RaSet.not_available_eRedCap (c : RaFeatureCtx) (s : RaSet) (hs : s.eRedCap = true)
     (hc : c.eRedCap = false) : s.available c = false := by
-  simp [RaSet.available, hs, hc]
+  simp [RaSet.available, RaSet.availableDeviceFeatures, hs, hc]
 
 /-- A set without `FeatureCombination` is associated with no feature. -/
 theorem RaSet.features_none (s : RaSet) (h : s.featureCombination = none) : s.features = [] := by
@@ -254,6 +344,23 @@ def allRepSameCombination (l : List RaSet) : Bool :=
   | [] => true
   | s :: r => l.all (·.msg1Repetitions) && r.all (·.featureCombination == s.featureCombination)
 
+/-- Identify the candidate sets configured with feature `f` (clause 5.1.1d). -/
+@[req "REQ-38321-5.1.1-103"]
+def identifyByFeature (f : RaFeature) (cands : List RaSet) : List RaSet :=
+  cands.filter (fun s => decide (f ∈ s.features))
+
+/-- Resolution step for feature prioritization: a single identified set is selected; several
+sets with Msg1 repetition and identical feature combination pick the highest repetition number;
+otherwise recurse on the identified sets (or on the previous candidates when none matched)
+(clause 5.1.1d). -/
+@[req "REQ-38321-5.1.1-104" "REQ-38321-5.1.1-105" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
+def selectByPriorityStep (f : RaFeature) (cands : List RaSet)
+    (cont : List RaSet → Option RaSet) : Option RaSet :=
+  match identifyByFeature f cands with
+  | [s] => some s
+  | [] => cont cands
+  | ident => if allRepSameCombination ident then highestRep ident else cont ident
+
 /-- Selection by feature priority (clause 5.1.1d). `remaining` are the
 applicable features ordered by decreasing priority and not yet considered; the
 candidates are the available sets. The highest-priority remaining feature
@@ -264,16 +371,10 @@ selected, else the procedure is repeated on the identified sets with the
 remaining features; if none is identified it is repeated on the previous
 candidates. When all features are considered without a decision the first
 remaining candidate is used (the specification does not say; see AMB-9612). -/
-@[req "REQ-38321-5.1.1-102" "REQ-38321-5.1.1-103" "REQ-38321-5.1.1-104"
-  "REQ-38321-5.1.1-105" "REQ-38321-5.1.1-106" "REQ-38321-5.1.1-107"]
+@[req "REQ-38321-5.1.1-102"]
 def selectByPriority : List RaFeature → List RaSet → Option RaSet
   | [], cands => cands.head?
-  | f :: rest, cands =>
-    match cands.filter (fun s => decide (f ∈ s.features)) with
-    | [s] => some s
-    | [] => selectByPriority rest cands
-    | ident =>
-      if allRepSameCombination ident then highestRep ident else selectByPriority rest ident
+  | f :: rest, cands => selectByPriorityStep f cands (selectByPriority rest)
 
 /-- The applicable features ordered by `featurePriorities` (highest first);
 applicable features without a priority are not considered. -/
@@ -284,7 +385,7 @@ def orderedFeatures (prio applicable : List RaFeature) : List RaFeature :=
 theorem selectByPriority_single (f : RaFeature) (rest : List RaFeature) (cands : List RaSet)
     (s : RaSet) (h : cands.filter (fun s => decide (f ∈ s.features)) = [s]) :
     selectByPriority (f :: rest) cands = some s := by
-  simp [selectByPriority, h]
+  simp [selectByPriority, selectByPriorityStep, identifyByFeature, h]
 
 /-! ## Selection of the set of Random Access resources (clause 5.1.1b) -/
 
@@ -454,17 +555,13 @@ theorem roSwitch_cfra (roMax counter ro cur avail withRep) :
     roSwitch roMax counter ro true cur avail withRep = none := by
   unfold roSwitch; split <;> simp
 
-/-- Variable updates of an RO type switch (clauses 5.1.5): `RO_TYPE`, the set,
-and with `sbfd-RACH-DualConfig` the previous ramping step, the re-initialized
-step and scaling factor from the new set's values, and
-`POWER_OFFSET_RO_TYPE = (PREAMBLE_POWER_RAMPING_COUNTER - 1) x
-(PREVIOUS_RO_TYPE_PREAMBLE_POWER_RAMPING_STEP - PREAMBLE_POWER_RAMPING_STEP)`. -/
-@[req "REQ-38321-5.1.5-032" "REQ-38321-5.1.5-033" "REQ-38321-5.1.5-034"
-  "REQ-38321-5.1.5-035" "REQ-38321-5.1.5-038" "REQ-38321-5.1.5-039"
-  "REQ-38321-5.1.5-040" "REQ-38321-5.1.5-041"]
-def applyRoSwitch (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
+/-- Variable updates when switching `RO_TYPE` to 1st-RO: record the previous ramping step,
+re-initialize parameters from the selected set, re-initialize ramping step and `SCALING_FACTOR_BI`,
+and compute `POWER_OFFSET_RO_TYPE` under `sbfd-RACH-DualConfig` (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-032" "REQ-38321-5.1.5-033" "REQ-38321-5.1.5-034" "REQ-38321-5.1.5-035"]
+def applyRoSwitchToFirst (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
     (bfrCfgOnBwp ded : Bool) : RaVars :=
-  let v1 : RaVars := { v with roType := sw.newRo, setId := some sw.newSet.id }
+  let v1 : RaVars := { v with roType := .first, setId := some sw.newSet.id }
   let cfg' := cfg.forSet (some sw.newSet.id)
   let part := ((cfg.setParams.lookup sw.newSet.id).map (·.partition)).getD v.partition
   if cfg.sbfdDualConfigured then
@@ -474,6 +571,34 @@ def applyRoSwitch (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigge
               powerOffsetRoType :=
                 ((v.powerRampingCounter : Int) - 1) * (prev - v2.powerRampingStep) }
   else { v1 with partition := part }
+
+/-- Variable updates when switching `RO_TYPE` to 2nd-RO: record the previous ramping step,
+re-initialize parameters from the selected set, re-initialize ramping step and `SCALING_FACTOR_BI`,
+and compute `POWER_OFFSET_RO_TYPE` under `sbfd-RACH-DualConfig` (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-038" "REQ-38321-5.1.5-039" "REQ-38321-5.1.5-040" "REQ-38321-5.1.5-041"]
+def applyRoSwitchToSecond (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
+    (bfrCfgOnBwp ded : Bool) : RaVars :=
+  let v1 : RaVars := { v with roType := .second, setId := some sw.newSet.id }
+  let cfg' := cfg.forSet (some sw.newSet.id)
+  let part := ((cfg.setParams.lookup sw.newSet.id).map (·.partition)).getD v.partition
+  if cfg.sbfdDualConfigured then
+    let prev := v.powerRampingStep
+    let v2 := { initTypeVars cfg' v1 trig false bfrCfgOnBwp ded with partition := part }
+    { v2 with previousRoTypePowerRampingStep := prev
+              powerOffsetRoType :=
+                ((v.powerRampingCounter : Int) - 1) * (prev - v2.powerRampingStep) }
+  else { v1 with partition := part }
+
+/-- Variable updates of an RO type switch (clauses 5.1.5): `RO_TYPE`, the set,
+and with `sbfd-RACH-DualConfig` the previous ramping step, the re-initialized
+step and scaling factor from the new set's values, and
+`POWER_OFFSET_RO_TYPE = (PREAMBLE_POWER_RAMPING_COUNTER - 1) x
+(PREVIOUS_RO_TYPE_PREAMBLE_POWER_RAMPING_STEP - PREAMBLE_POWER_RAMPING_STEP)`. -/
+def applyRoSwitch (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
+    (bfrCfgOnBwp ded : Bool) : RaVars :=
+  match sw.newRo with
+  | .first => applyRoSwitchToFirst cfg v sw trig bfrCfgOnBwp ded
+  | .second => applyRoSwitchToSecond cfg v sw trig bfrCfgOnBwp ded
 
 /-- Switch to the set with the next higher Msg1 repetition number: when the
 preamble is transmitted with repetitions, no contention-free or SI request
@@ -599,14 +724,9 @@ def OccConstraint.permits (c : OccConstraint) (o : PrachOcc) : Bool :=
   (match c.assocPeriod with | some p => o.assocPeriod == p | none => true) &&
   (match c.occasionList with | some l => decide (o.index ∈ l) | none => true)
 
-/-- The next available PRACH occasion (clauses 5.1.2, 5.1.2a): among the
-occasions not before `now` that satisfy the constraints and that the MAC entity
-accepts (`gapOk`: it may take into account measurement and MUSIM gaps), take
-the earliest one's group of consecutive occasions and select one randomly with
-equal probability (the index `draw`, reduced modulo the group size). -/
-@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-035"
-  "REQ-38321-5.1.2-036" "REQ-38321-5.1.2-037" "REQ-38321-5.1.2-052"]
-def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+/-- Core selection of the next available PRACH occasion: earliest cluster of consecutive
+occasions not before `now` satisfying `c` and `gapOk`, chosen by `draw` modulo group size. -/
+def nextOccasionCore (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
   let cands := occs.filter fun o => decide (now ≤ o.time) && c.permits o && gapOk o
   match cands.foldl (fun acc o => match acc with
@@ -617,14 +737,58 @@ def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     let group := cands.filter (·.cluster == first.cluster)
     group[draw % group.length]?
 
+/-- Next available PRACH occasion for an SI or SIB1 request within its configured association
+period and occasion mask (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033"]
+def nextOccasionSi (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
+  nextOccasionCore occs now c gapOk draw
+
+/-- Next available PRACH occasion for a CSI-RS (either via a quasi-colocated SSB or from
+`ra-OccasionList`) (clause 5.1.2). -/
+@[req "REQ-38321-5.1.2-036" "REQ-38321-5.1.2-037"]
+def nextOccasionCsi (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
+  nextOccasionCore occs now c gapOk draw
+
+/-- Next available PRACH occasion for a 2-step RA SSB masked by `msgA-SSB-SharedRO-MaskIndex`,
+`ra-ssb-OccasionMaskIndex`, or `ssb-SharedRO-MaskIndex` (clause 5.1.2a). -/
+@[req "REQ-38321-5.1.2-052"]
+def nextOccasionTwoStep (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
+  nextOccasionCore occs now c gapOk draw
+
+/-- The next available PRACH occasion (clauses 5.1.2, 5.1.2a): among the
+occasions not before `now` that satisfy the constraints and that the MAC entity
+accepts (`gapOk`: it may take into account measurement and MUSIM gaps), take
+the earliest one's group of consecutive occasions and select one randomly with
+equal probability (the index `draw`, reduced modulo the group size). -/
+@[req "REQ-38321-5.1.2-035"]
+def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
+  if c.assocPeriod.isSome then nextOccasionSi occs now c gapOk draw
+  else if c.csiRs.isSome then nextOccasionCsi occs now c gapOk draw
+  else if (c.mask.map (·.1)) == some .msgASsbSharedRoMaskIndex then
+    nextOccasionTwoStep occs now c gapOk draw
+  else nextOccasionCore occs now c gapOk draw
+
 theorem nextOccasion_permits (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool) (draw : Nat) (o : PrachOcc)
     (h : nextOccasion occs now c gapOk draw = some o) : c.permits o = true := by
-  unfold nextOccasion at h
-  dsimp only at h
-  split at h
-  · cases h
-  · have hm := List.mem_of_getElem? h
+  have hcore : nextOccasionCore occs now c gapOk draw = some o := by
+    unfold nextOccasion at h
+    split at h
+    · simpa [nextOccasionSi] using h
+    · split at h
+      · simpa [nextOccasionCsi] using h
+      · split at h
+        · simpa [nextOccasionTwoStep] using h
+        · exact h
+  unfold nextOccasionCore at hcore
+  dsimp only at hcore
+  split at hcore
+  · cases hcore
+  · have hm := List.mem_of_getElem? hcore
     simp only [List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hm
     exact hm.1.2.1.2
 
@@ -717,6 +881,26 @@ theorem chooseOccasion_roType (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
   simp only [OccConstraint.permits, Bool.and_eq_true, beq_iff_eq] at this
   exact this.1.1.1.2
 
+private theorem nextOccasion_mem (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+    (gapOk : PrachOcc → Bool) (draw : Nat) (o : PrachOcc)
+    (h : nextOccasion occs now c gapOk draw = some o) : o ∈ occs := by
+  have hcore : nextOccasionCore occs now c gapOk draw = some o := by
+    unfold nextOccasion at h
+    split at h
+    · simpa [nextOccasionSi] using h
+    · split at h
+      · simpa [nextOccasionCsi] using h
+      · split at h
+        · simpa [nextOccasionTwoStep] using h
+        · exact h
+  unfold nextOccasionCore at hcore
+  dsimp only at hcore
+  split at hcore
+  · cases hcore
+  · have hm := List.mem_of_getElem? hcore
+    simp only [List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hm
+    exact hm.1.1
+
 /-- A selected occasion of `rach-ConfigAdapt` is never one the procedure excludes. -/
 theorem chooseOccasion_adapt (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
     (ssb csi : Option Nat) (o : OccFacts) (p : PrachOcc)
@@ -724,16 +908,10 @@ theorem chooseOccasion_adapt (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
     adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p.repSet = true := by
   unfold chooseOccasion at h
   simp only at h
-  unfold nextOccasion at h
-  simp only at h
-  split at h
-  · cases h
-  · have hm := List.mem_of_getElem? h
-    simp only [List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hm
-    unfold OccFacts.usable at hm
-    simp only [List.mem_filter, ha, Bool.not_true, Bool.false_or, Bool.and_eq_true,
-      decide_eq_true_eq] at hm
-    exact hm.1.1.2
+  have hm := nextOccasion_mem _ _ _ _ _ p h
+  simp only [List.mem_filter] at hm
+  unfold OccFacts.usable at hm
+  simpa [ha] using hm.2
 
 /-! ## PUSCH occasion of the MSGA payload (clause 5.1.2a) -/
 
@@ -828,6 +1006,35 @@ structure WindowPlan where
   regardlessOfGap : Bool := true
   deriving Repr, DecidableEq, Inhabited
 
+/-- `ra-ResponseWindow` plan for contention-free SpCell beam failure recovery: length from
+`BeamFailureRecoveryConfig`, anchored at the PDCCH occasion on NTN or first PDCCH after the
+preamble on TN, monitoring `recoverySearchSpaceId` for the C-RNTI (clause 5.1.4). -/
+@[req "REQ-38321-5.1.4-002" "REQ-38321-5.1.4-003" "REQ-38321-5.1.4-004"]
+def raWindowPlanBfr (ntn : Bool) : WindowPlan :=
+  { config := .beamFailureRecoveryConfig,
+    anchor := if ntn then .pdcchOccasion else .firstPdcchAfterPreamble,
+    monitor := [.recoverySearchSpaceCRnti] }
+
+/-- `ra-ResponseWindow` plan for non-terrestrial networks (non-BFR-CFRA): length from
+`RACH-ConfigCommon`, anchored at the PDCCH occasion after all repetitions when repeating or at
+the PDCCH occasion otherwise (clause 5.1.4). -/
+@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006"]
+def raWindowPlanCommonNtn (repetitions : Bool) : WindowPlan :=
+  { config := .rachConfigCommon,
+    anchor := if repetitions then .pdcchAfterAllRepetitions else .pdcchOccasion,
+    monitor := [.raRnti] }
+
+/-- `ra-ResponseWindow` plan for terrestrial networks (non-BFR-CFRA): handles Msg1 repetition
+end-of-repetitions anchor, `RACH-ConfigSIB1` for SIB1 requests, `RACH-ConfigCommon` otherwise,
+monitoring the RA-RNTI (clause 5.1.4). -/
+@[req "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009" "REQ-38321-5.1.4-010"]
+def raWindowPlanCommonTn (repetitions sib1 : Bool) : WindowPlan :=
+  if repetitions then
+    { config := .rachConfigCommon, anchor := .firstPdcchAfterAllRepetitions, monitor := [.raRnti] }
+  else if sib1 then
+    { config := .rachConfigSib1, anchor := .firstPdcchAfterPreamble, monitor := [.raRnti] }
+  else { config := .rachConfigCommon, anchor := .firstPdcchAfterPreamble, monitor := [.raRnti] }
+
 /-- `ra-ResponseWindow` (clause 5.1.4). For a contention-free preamble for beam
 failure recovery: the window of the `BeamFailureRecoveryConfig`, at the PDCCH
 occasion on a non-terrestrial network, else at the first one from the end of the
@@ -837,24 +1044,15 @@ request), monitoring the RA-RNTI: on a non-terrestrial network at the PDCCH
 occasion, from the end of all repetitions when repeating; on a terrestrial
 network at the first PDCCH occasion, from the end of all repetitions when
 repeating. -/
-@[req "REQ-38321-5.1.4-001" "REQ-38321-5.1.4-002" "REQ-38321-5.1.4-003"
-  "REQ-38321-5.1.4-004" "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006"
-  "REQ-38321-5.1.4-007" "REQ-38321-5.1.4-008" "REQ-38321-5.1.4-009"
-  "REQ-38321-5.1.4-010"]
+@[req "REQ-38321-5.1.4-001"]
 def raResponseWindowPlan (bfrCfra ntn repetitions sib1 : Bool) : WindowPlan :=
-  if bfrCfra then
-    { config := .beamFailureRecoveryConfig,
-      anchor := if ntn then .pdcchOccasion else .firstPdcchAfterPreamble,
-      monitor := [.recoverySearchSpaceCRnti] }
-  else if ntn then
-    { config := .rachConfigCommon,
-      anchor := if repetitions then .pdcchAfterAllRepetitions else .pdcchOccasion,
-      monitor := [.raRnti] }
-  else if repetitions then
-    { config := .rachConfigCommon, anchor := .firstPdcchAfterAllRepetitions, monitor := [.raRnti] }
-  else if sib1 then
-    { config := .rachConfigSib1, anchor := .firstPdcchAfterPreamble, monitor := [.raRnti] }
-  else { config := .rachConfigCommon, anchor := .firstPdcchAfterPreamble, monitor := [.raRnti] }
+  if bfrCfra then raWindowPlanBfr ntn
+  else if ntn then raWindowPlanCommonNtn repetitions
+  else raWindowPlanCommonTn repetitions sib1
+
+/-- `ra-ResponseWindow` for BFR CFRA always monitors the recovery search space for C-RNTI. -/
+theorem raResponseWindowPlan_bfr_monitor (ntn rep sib1 : Bool) :
+    (raResponseWindowPlan true ntn rep sib1).monitor = [.recoverySearchSpaceCRnti] := rfl
 
 /-- `msgB-ResponseWindow` (clause 5.1.4a): starts at the PDCCH occasion of clause
 8.2A of TS 38.213, monitoring the MSGB-RNTI, and also the C-RNTI when a C-RNTI
@@ -875,13 +1073,24 @@ structure CrTimerPlan where
   monitorRegardlessOfGap : Bool := true
   deriving Repr, DecidableEq, Inhabited
 
-@[req "REQ-38321-5.1.5-001" "REQ-38321-5.1.5-002" "REQ-38321-5.1.5-003"
-  "REQ-38321-5.1.5-004" "REQ-38321-5.1.5-005" "REQ-38321-5.1.5-006"]
-def crTimerPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
+/-- Start timing of `ra-ContentionResolutionTimer` covering all four combinations of PUSCH
+repetition Type A and non-terrestrial network RTT delay (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-002" "REQ-38321-5.1.5-003" "REQ-38321-5.1.5-004" "REQ-38321-5.1.5-005"]
+def crTimerStartPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
   { afterAllRepetitions := puschRepTypeA, plusRtt := ntn }
+
+/-- Plan of `ra-ContentionResolutionTimer`: start timing plus PDCCH monitoring regardless of
+measurement gaps (clause 5.1.5). -/
+@[req "REQ-38321-5.1.5-001" "REQ-38321-5.1.5-006"]
+def crTimerPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
+  { crTimerStartPlan puschRepTypeA ntn with monitorRegardlessOfGap := true }
 
 /-- The number of ms by which the timer start is delayed after the end of the
 Msg3 transmission: the round trip time on a non-terrestrial network. -/
 def CrTimerPlan.delayMs (p : CrTimerPlan) (rtt : Nat) : Nat := if p.plusRtt then rtt else 0
+
+/-- On a non-terrestrial network, `ra-ContentionResolutionTimer` is delayed by `rtt`. -/
+theorem crTimerPlan_ntn_delay (rep : Bool) (rtt : Nat) :
+    (crTimerPlan rep true).delayMs rtt = rtt := rfl
 
 end FiveGLean.TS38321
