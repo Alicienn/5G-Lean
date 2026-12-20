@@ -5963,3 +5963,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.Sequences.type1Base`, `FiveGLean.TS38211.Sequences.type2`, `FiveGLean.TS38211.Sequences.zcRoot`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3852: TS 38.211 clause 6.3.3.1 PRACH equations missing
+
+- **TS / clause**: TS 38.211, clause 6.3.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equations of the restricted set cyclic shifts (`d_u`, sets A and B) and of the preamble formats are lost in the conversion.
+- **Interpretation chosen**: Written from the specification; compared with the locally converted text that contains the equations (libreoffice-math) and with an independent Python implementation. See `docs/FROM_MEMORY.md`.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Prach.dU`, `FiveGLean.TS38211.Prach.restrictedA`, `FiveGLean.TS38211.Prach.restrictedB`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
