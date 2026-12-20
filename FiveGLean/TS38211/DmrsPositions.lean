@@ -35,7 +35,6 @@ def typeA : List (Nat × List (List Pos)) := [
   (14, [[l0], [l0, l1], [l0, sym 7, sym 11], [l0, sym 5, sym 8, sym 11]])]
 
 /-- The longest row has 1, 2, 3 and 4 DM-RS symbols for `pos0` to `pos3`. -/
-symbols: `1, 2, 3, 4` in the longest rows. -/
 theorem longest_counts : (typeA.getLast?.map fun r => r.2.map List.length) = some [1, 2, 3, 4] := by
   decide
 
