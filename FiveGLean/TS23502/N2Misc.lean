@@ -133,7 +133,7 @@ def configurationUpdateRequestsRegistration (needsAmfReallocation : Bool) : Bool
   needsAmfReallocation
 
 /-- A PDU session identifier in the small N3 transfer model. -/
-abbrev PduSession := Nat
+abbrev N2PduSession := Nat
 
 /-- Access radio type for the active-user-plane cap. -/
 inductive RatType where
@@ -149,7 +149,7 @@ structure N3Negotiation where
 
 /-- A session's control-plane-only restriction. -/
 structure SessionPolicy where
-  session : PduSession
+  session : N2PduSession
   controlPlaneOnly : Bool
   deriving DecidableEq, Repr
 
