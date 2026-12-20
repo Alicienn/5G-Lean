@@ -263,4 +263,17 @@ example : ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).
 #guard ({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
   SnssaiReplaceInfo).appliesToAllUes == false
 
+#guard ({ proseDirectDiscoveryAuth := some .authorized } : ProseServiceAuth).isDirectDiscoveryAuthorized
+#guard !({ proseL2RelayAuth := some .notAuthorized } : ProseServiceAuth).isL2RelayAuthorized
+#guard ({ numericValNumUes := some 10 } : SACInfo).numUesValid
+#guard !({ percValueNumPduSess := some 101 } : SACInfo).percPduSessValid
+#guard ({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
+  SnssaiReplaceInfo).mitigationInfoContextOk
+  { statusChanged := false, altSnssaiRequested := false, isTerminationNotif := false,
+    isRoaming := false, impactedIsHplmn := false, isReplacementNotif := true }
+#guard !({ snssai := { sst := 1 }, mitigationInfo := some { newUesInd := some true } } :
+  SnssaiReplaceInfo).mitigationInfoContextOk
+  { statusChanged := false, altSnssaiRequested := false, isTerminationNotif := false,
+    isRoaming := false, impactedIsHplmn := false, isReplacementNotif := false }
+
 end FiveGLean.TS29571.Subscription2Tests
