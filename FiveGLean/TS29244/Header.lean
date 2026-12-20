@@ -68,6 +68,7 @@ def Header.wf (h : Header) : Prop :=
 
 /-- Value of octet 1: version = 1 in bits 6–8, spare = 0 in bits 4–5,
 FO in bit 3, MP in bit 2, S in bit 1. -/
+@[req "REQ-29244-7.2.2.1-003" "REQ-29244-7.2.2.4.1-001" "REQ-29244-7.2.2.4.1-002"]
 def Header.firstOctet (h : Header) : Nat :=
   32 + (if h.priority.isSome then 2 else 0) + (if h.followOn then 4 else 0) +
     (if h.seid.isSome then 1 else 0)
@@ -76,30 +77,51 @@ theorem Header.firstOctet_lt_256 (h : Header) : h.firstOctet < 256 := by
   unfold Header.firstOctet
   cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
 
+@[req "REQ-29244-7.2.2.1-004" "REQ-29244-7.2.2.4.1-003"]
 theorem Header.firstOctet_s_bit (h : Header) :
     Bytes.field (Bytes.octet h.firstOctet) 1 1 = if h.seid.isSome then 1 else 0 := by
   rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
   unfold Header.firstOctet
   cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
 
+@[req "REQ-29244-7.2.2.1-005" "REQ-29244-7.2.2.4.1-007"]
 theorem Header.firstOctet_mp_bit (h : Header) :
     Bytes.field (Bytes.octet h.firstOctet) 2 1 = if h.priority.isSome then 1 else 0 := by
   rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
   unfold Header.firstOctet
   cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
 
+@[req "REQ-29244-7.2.2.1-006" "REQ-29244-7.2.2.4.1-010"]
 theorem Header.firstOctet_fo_bit (h : Header) :
     Bytes.field (Bytes.octet h.firstOctet) 3 1 = if h.followOn then 1 else 0 := by
   rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
   unfold Header.firstOctet
   cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
 
+@[req "REQ-29244-7.2.2.1-007" "REQ-29244-7.2.2.4.1-011" "REQ-29244-7.2.2.4.1-013"]
 theorem Header.firstOctet_spare_bits (h : Header) :
     Bytes.field (Bytes.octet h.firstOctet) 4 2 = 0 := by
   rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
   unfold Header.firstOctet
   cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
 
+/-- Bit 4 (spare bit) is set to 0 by the sender. -/
+@[req "REQ-29244-7.2.2.4.1-011"]
+theorem Header.firstOctet_spare_bit4 (h : Header) :
+    Bytes.field (Bytes.octet h.firstOctet) 4 1 = 0 := by
+  rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
+  unfold Header.firstOctet
+  cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
+
+/-- Bit 5 (spare bit) is set to 0 by the sender. -/
+@[req "REQ-29244-7.2.2.4.1-013"]
+theorem Header.firstOctet_spare_bit5 (h : Header) :
+    Bytes.field (Bytes.octet h.firstOctet) 5 1 = 0 := by
+  rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
+  unfold Header.firstOctet
+  cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
+
+@[req "REQ-29244-7.2.2.1-008" "REQ-29244-7.2.2.4.1-015"]
 theorem Header.firstOctet_version_bits (h : Header) :
     Bytes.field (Bytes.octet h.firstOctet) 6 3 = 1 := by
   rw [Bytes.field, Bytes.toNat_octet h.firstOctet_lt_256]
@@ -119,18 +141,60 @@ def Header.encodeWithLength (h : Header) (len : Nat) : List UInt8 :=
 
 /-- Encode a standalone PFCP header (length field counts only the remaining
 header octets). -/
-@[req "REQ-29244-7.2.2.1-001" "REQ-29244-7.2.2.1-002" "REQ-29244-7.2.2.1-003"
-  "REQ-29244-7.2.2.1-004" "REQ-29244-7.2.2.1-005" "REQ-29244-7.2.2.1-006"
-  "REQ-29244-7.2.2.1-007" "REQ-29244-7.2.2.1-008" "REQ-29244-7.2.2.2-001"
-  "REQ-29244-7.2.2.2-002" "REQ-29244-7.2.2.3-001" "REQ-29244-7.2.2.3-002"
-  "REQ-29244-7.2.2.4.1-002" "REQ-29244-7.2.2.4.1-003" "REQ-29244-7.2.2.4.1-004"
-  "REQ-29244-7.2.2.4.1-005" "REQ-29244-7.2.2.4.1-007" "REQ-29244-7.2.2.4.1-008"
-  "REQ-29244-7.2.2.4.1-009" "REQ-29244-7.2.2.4.1-010" "REQ-29244-7.2.2.4.1-011"
-  "REQ-29244-7.2.2.4.1-012" "REQ-29244-7.2.2.4.1-013" "REQ-29244-7.2.2.4.1-014"
-  "REQ-29244-7.2.2.4.1-015" "REQ-29244-7.2.2.4.1-016" "REQ-29244-7.2.2.4.1-017"
-  "REQ-29244-7.2.2.4.1-018" "REQ-29244-7.2.2.4.1-019"]
 def Header.encode (h : Header) : List UInt8 :=
   h.encodeWithLength h.length
+
+/-- Octet 2 of an encoded PFCP header carries the message type field. -/
+@[req "REQ-29244-7.2.2.4.1-016" "REQ-29244-7.2.2.4.1-017"]
+theorem Header.encodeWithLength_msgType_octet (h : Header) (len : Nat) :
+    ((h.encodeWithLength len).drop 1).head? = some (Bytes.octet h.messageType) := by
+  simp [Header.encodeWithLength]
+
+/-- When S = 1 (`seid = some s`), octets 5–12 carry the big-endian 8-octet SEID. -/
+@[req "REQ-29244-7.2.2.1-002" "REQ-29244-7.2.2.4.1-005"]
+theorem Header.encodeWithLength_seid_octets (h : Header) (len s : Nat) (hs : h.seid = some s) :
+    ((h.encodeWithLength len).drop 4).take 8 = Bytes.beEncode 8 s := by
+  simp [Header.encodeWithLength, hs]
+
+/-- When S = 0 (`seid = none`), no SEID field is present and the 3-octet
+sequence number immediately follows the length field at octets 5–7. -/
+@[req "REQ-29244-7.2.2.4.1-004" "REQ-29244-7.2.2.2-001"]
+theorem Header.encodeWithLength_node_format (h : Header) (len : Nat) (hs : h.seid = none) :
+    (h.encodeWithLength len).drop 4 =
+      Bytes.beEncode 3 h.sequence ++ [Bytes.octet (h.priority.getD 0 * 16)] := by
+  simp [Header.encodeWithLength, hs]
+
+/-- Session-related headers (S = 1) place the 8-octet SEID, the 3-octet
+sequence number, and the trailing spare/priority octet after the first 4 octets. -/
+@[req "REQ-29244-7.2.2.3-001"]
+theorem Header.encodeWithLength_session_format (h : Header) (len s : Nat) (hs : h.seid = some s) :
+    (h.encodeWithLength len).drop 4 =
+      Bytes.beEncode 8 s ++ Bytes.beEncode 3 h.sequence ++ [Bytes.octet (h.priority.getD 0 * 16)] := by
+  simp [Header.encodeWithLength, hs]
+
+/-- When MP = 1 (`priority = some p` with `p < 16`), bits 8–5 of the trailing
+octet (octet 16 for session headers) encode the 4-bit binary priority value. -/
+@[req "REQ-29244-7.2.2.4.1-008" "REQ-29244-7.2.2.4.1-009"]
+theorem Header.encodeWithLength_priority_bits (h : Header) (_len p : Nat)
+    (hp : h.priority = some p) (hlt : p < 16) :
+    Bytes.field (Bytes.octet (h.priority.getD 0 * 16)) 5 4 = p := by
+  simp only [hp, Option.getD_some]
+  rw [Bytes.field, Bytes.toNat_octet (by omega)]
+  have h1 : p * 16 / 2 ^ 4 = p := by omega
+  omega
+
+/-- Compare two message priorities: numerically smaller values have higher
+priority (0 is highest, 15 is lowest). -/
+@[req "REQ-29244-7.2.2.4.1-009"]
+def isHigherMessagePriority (p1 p2 : Nat) : Bool := p1 < p2
+
+/-- When MP = 0 (`priority = none`), the trailing spare octet is zeroed by the sender. -/
+@[req "REQ-29244-7.2.2.2-002" "REQ-29244-7.2.2.3-002"]
+theorem Header.encodeWithLength_spare_octet_zero (h : Header) (len : Nat) (hp : h.priority = none) :
+    (h.encodeWithLength len).getLast? = some (Bytes.octet 0) := by
+  unfold Header.encodeWithLength
+  simp only [hp, Option.getD_none, Nat.zero_mul]
+  rw [List.getLast?_concat]
 
 theorem Header.encodeWithLength_length (h : Header) (len : Nat) :
     (h.encodeWithLength len).length = 4 + h.length := by
@@ -336,13 +400,118 @@ theorem decodeHeader_encode (h : Header) (rest : List UInt8) (hw : h.wf) :
   rw [decodeHeaderWithLength_encode h h.length rest hw (Nat.le_refl _) hlen_lt]
   simp
 
+/-- The decoder ignores spare bit 4 (mask 8) and spare bit 5 (mask 16) in octet 1. -/
+@[req "REQ-29244-7.2.2.4.1-012" "REQ-29244-7.2.2.4.1-014"]
+theorem decodeHeaderWithLength_ignores_spare_bits (flags : Nat) (tl : List UInt8)
+    (h4 : flags < 256) (hbit4 : flags / 8 % 2 = 0) (hbit5 : flags / 16 % 2 = 0)
+    (b4 b5 : Bool) :
+    let flags' := flags + (if b4 then 8 else 0) + (if b5 then 16 else 0)
+    decodeHeaderWithLength (Bytes.octet flags' :: tl) =
+      decodeHeaderWithLength (Bytes.octet flags :: tl) := by
+  intro flags'
+  have hf'_lt : flags' < 256 := by
+    cases b4 <;> cases b5 <;> simp only [flags', ↓reduceIte, Bool.false_eq_true] <;> omega
+  have hs_eq : flags' % 2 = flags % 2 := by
+    cases b4 <;> cases b5 <;> simp only [flags', ↓reduceIte, Bool.false_eq_true] <;> omega
+  have hmp_eq : flags' / 2 % 2 = flags / 2 % 2 := by
+    cases b4 <;> cases b5 <;> simp only [flags', ↓reduceIte, Bool.false_eq_true] <;> omega
+  have hfo_eq : flags' / 4 % 2 = flags / 4 % 2 := by
+    cases b4 <;> cases b5 <;> simp only [flags', ↓reduceIte, Bool.false_eq_true] <;> omega
+  unfold decodeHeaderWithLength
+  rw [readNat_one_cons _ hf'_lt, readNat_one_cons _ h4]
+  simp only [Option.bind_eq_bind, Option.bind_some, hs_eq, hmp_eq, hfo_eq]
+
+/-- The decoder ignores the spare octet (when MP = 0) and low 4 spare bits (when MP = 1). -/
+@[req "REQ-29244-7.2.2.2-002" "REQ-29244-7.2.2.3-002"]
+theorem decodeHeaderWithLength_ignores_spare_octet (h : Header) (len : Nat) (rest : List UInt8)
+    (hw : h.wf) (hl : h.length ≤ len) (hlb : len < 2 ^ 16) (spare : Nat)
+    (hsp : if h.priority.isSome then spare < 16 else spare < 256) :
+    let prefixBytes :=
+      [Bytes.octet h.firstOctet, Bytes.octet h.messageType] ++ Bytes.beEncode 2 len ++
+        (match h.seid with | none => [] | some s => Bytes.beEncode 8 s) ++
+        Bytes.beEncode 3 h.sequence
+    decodeHeaderWithLength (prefixBytes ++ [Bytes.octet (h.priority.getD 0 * 16 + spare)] ++ rest) =
+      some (h, len, rest) := by
+  intro prefixBytes
+  obtain ⟨hmt, hseq, hseid, hprio⟩ := hw
+  have hfirst_lt := h.firstOctet_lt_256
+  have hlen_lt : len < 256 ^ 2 := by simpa using hlb
+  have hseq_lt : h.sequence < 256 ^ 3 := by simpa using hseq
+  have hp_lt : h.priority.getD 0 * 16 + spare < 256 := by
+    cases hpr : h.priority with
+    | none => simp [hpr] at hsp ⊢; exact hsp
+    | some p => simp [hpr] at hprio hsp ⊢; omega
+  have hflags_s : h.firstOctet % 2 = if h.seid.isSome then 1 else 0 := by
+    unfold Header.firstOctet
+    cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
+  have hflags_mp : h.firstOctet / 2 % 2 = if h.priority.isSome then 1 else 0 := by
+    unfold Header.firstOctet
+    cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
+  have hflags_fo : h.firstOctet / 4 % 2 = if h.followOn then 1 else 0 := by
+    unfold Header.firstOctet
+    cases h.priority <;> cases h.followOn <;> cases h.seid <;> simp
+  have hprio_dec :
+      (if (h.firstOctet / 2 % 2 == 1) then some ((h.priority.getD 0 * 16 + spare) / 16) else none) =
+      h.priority := by
+    rw [hflags_mp]
+    cases hpr : h.priority with
+    | none => simp
+    | some p =>
+      simp only [hpr, Option.isSome_some, ↓reduceIte, beq_self_eq_true, Option.getD_some,
+        Option.some.injEq] at hsp ⊢
+      omega
+  have hfo_dec : (h.firstOctet / 4 % 2 == 1) = h.followOn := by
+    rw [hflags_fo]
+    cases h.followOn <;> decide
+  unfold decodeHeaderWithLength
+  cases hs : h.seid with
+  | none =>
+    have hs_flag : (h.firstOctet % 2 == 1) = false := by simp [hflags_s, hs]
+    have hnot_lt : ¬(len < 4) := by simp [Header.length, hs] at hl; omega
+    simp only [prefixBytes, hs, List.cons_append, List.nil_append, List.append_assoc]
+    rw [readNat_one_cons _ hfirst_lt]
+    simp only [Option.bind_eq_bind, Option.bind_some]
+    rw [readNat_one_cons _ hmt]
+    simp only [Option.bind_some]
+    rw [readNat_beEncode_append _ hlen_lt]
+    simp only [Option.bind_some, hs_flag, Bool.false_eq_true, ↓reduceIte, Option.pure_def]
+    rw [readNat_beEncode_append _ hseq_lt]
+    simp only [Option.bind_some]
+    rw [readNat_one_cons _ hp_lt]
+    simp only [Option.bind_some, hnot_lt, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    refine ⟨?_, trivial⟩
+    cases h
+    simp only [Header.mk.injEq]
+    exact ⟨trivial, by simpa using hs.symm, trivial, hprio_dec, hfo_dec⟩
+  | some s =>
+    have hs_lt : s < 256 ^ 8 := by simp [hs] at hseid; simpa using hseid
+    have hs_flag : (h.firstOctet % 2 == 1) = true := by simp [hflags_s, hs]
+    have hnot_lt : ¬(len < 12) := by simp [Header.length, hs] at hl; omega
+    simp only [prefixBytes, hs, List.cons_append, List.nil_append, List.append_assoc]
+    rw [readNat_one_cons _ hfirst_lt]
+    simp only [Option.bind_eq_bind, Option.bind_some]
+    rw [readNat_one_cons _ hmt]
+    simp only [Option.bind_some]
+    rw [readNat_beEncode_append _ hlen_lt]
+    simp only [Option.bind_some, hs_flag, ↓reduceIte]
+    rw [readNat_beEncode_append _ hs_lt]
+    simp only [Option.bind_some, Option.pure_def]
+    rw [readNat_beEncode_append _ hseq_lt]
+    simp only [Option.bind_some]
+    rw [readNat_one_cons _ hp_lt]
+    simp only [Option.bind_some, hnot_lt, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    refine ⟨?_, trivial⟩
+    cases h
+    simp only [Header.mk.injEq]
+    exact ⟨trivial, by simpa using hs.symm, trivial, hprio_dec, hfo_dec⟩
+
 /-! ## Header usage rules (clauses 7.2.2.2 and 7.2.2.4) -/
 
 /-- Check header SEID usage for session-related and node-related messages.
 Node-related messages carry no SEID (S = 0); session-related messages always
 carry a SEID (S = 1), set to 0 when the peer's SEID is not available. -/
-@[req "REQ-29244-7.2.2.4.1-001" "REQ-29244-7.2.2.4.1-006"
-  "REQ-29244-7.2.2.4.1-021" "REQ-29244-7.2.2.4.2-001" "REQ-29244-7.2.2.4.2-002"]
+@[req "REQ-29244-7.2.2.4.1-006" "REQ-29244-7.2.2.4.1-021"
+  "REQ-29244-7.2.2.4.2-001" "REQ-29244-7.2.2.4.2-002"]
 def Header.validUsage (sessionRelated : Bool) (peerSeidAvailable : Bool) (h : Header) : Bool :=
   if sessionRelated then
     if peerSeidAvailable then h.seid.isSome else h.seid == some 0
@@ -353,11 +522,13 @@ theorem Header.validUsage_node_iff (avail : Bool) (h : Header) :
     h.validUsage false avail = true ↔ h.seid = none := by
   simp [Header.validUsage]
 
+@[req "REQ-29244-7.2.2.4.1-006"]
 theorem Header.validUsage_session_has_seid (avail : Bool) (h : Header)
     (hv : h.validUsage true avail = true) : h.seid.isSome = true := by
   unfold Header.validUsage at hv
   cases avail <;> cases hs : h.seid <;> simp [hs] at hv ⊢
 
+@[req "REQ-29244-7.2.2.4.1-021" "REQ-29244-7.2.2.4.2-001" "REQ-29244-7.2.2.4.2-002"]
 theorem Header.validUsage_session_unavailable_iff (h : Header) :
     h.validUsage true false = true ↔ h.seid = some 0 := by
   simp [Header.validUsage]
@@ -394,20 +565,28 @@ inductive ResponseCause where
   deriving DecidableEq, Repr
 
 /-- Check the SEID and cause constraints for error responses (clause 7.2.2.4.2). -/
-@[req "REQ-29244-7.2.2.4.2-003" "REQ-29244-7.2.2.4.2-004"
-  "REQ-29244-7.2.2.4.2-005" "REQ-29244-7.2.2.4.2-006" "REQ-29244-7.2.2.4.2-007"]
 def validErrorResponse (kind : ErrorResponseKind) (respSeid : Nat) (cause : ResponseCause) : Bool :=
   match kind with
   | .unknownSession => respSeid == 0 && cause == .sessionContextNotFound
   | .protocolError true => true
   | .protocolError false => respSeid == 0 && cause != .sessionContextNotFound
 
+@[req "REQ-29244-7.2.2.4.2-003"]
 theorem validErrorResponse_unknownSession_seid_zero {seid : Nat} {c : ResponseCause}
     (h : validErrorResponse .unknownSession seid c = true) :
     seid = 0 ∧ c = .sessionContextNotFound := by
   simp [validErrorResponse] at h
   exact h
 
+/-- When rejecting a protocol-error request after looking up the peer's SEID,
+any response SEID and error cause are permitted. -/
+@[req "REQ-29244-7.2.2.4.2-004" "REQ-29244-7.2.2.4.2-005"]
+theorem validErrorResponse_protocolError_lookup (seid : Nat) (c : ResponseCause) :
+    validErrorResponse (.protocolError true) seid c = true := rfl
+
+/-- When rejecting a protocol-error request without looking up the peer's SEID,
+SEID = 0 is allowed provided the cause is not "Session context not found". -/
+@[req "REQ-29244-7.2.2.4.2-006" "REQ-29244-7.2.2.4.2-007"]
 theorem validErrorResponse_no_lookup_forbids_sessionNotFound {seid : Nat} {c : ResponseCause}
     (h : validErrorResponse (.protocolError false) seid c = true) :
     seid = 0 ∧ c ≠ .sessionContextNotFound := by
@@ -457,6 +636,7 @@ def decodeRawMessage (bs : List UInt8) : Option (RawMessage × List UInt8) := do
   else pure ({ header := h, body := afterHdr.take bodyLen }, afterHdr.drop bodyLen)
 
 /-- Round trip for `decodeRawMessage` on well-formed PFCP messages. -/
+@[req "REQ-29244-7.2.1-001"]
 theorem decodeRawMessage_encode (m : RawMessage) (rest : List UInt8) (hw : m.wf) :
     decodeRawMessage (m.encode ++ rest) = some (m, rest) := by
   obtain ⟨hh, hlen_lt⟩ := hw
@@ -528,6 +708,7 @@ private theorem splitBundle_eq_step {bs : List UInt8} (hne : bs ≠ []) :
 
 /-- Round trip: splitting a bundle of well-formed PFCP messages with valid FO
 flags recovers every encoded message verbatim. -/
+@[req "REQ-29244-7.2.1A-001" "REQ-29244-7.2.1A-002" "REQ-29244-7.2.1A-003"]
 theorem splitBundle_encodeBundle (msgs : List RawMessage)
     (hw : ∀ m ∈ msgs, m.wf)
     (hfo : Bundle.followOnValid (msgs.map (·.header)) = true) :
@@ -657,19 +838,34 @@ theorem encodeBundle_splitBundle (bs : List UInt8) (chunks : List (List UInt8))
 /-! ## Information element presence requirements (clause 7.2.3.2) -/
 
 /-- Presence classes for information elements. -/
+@[req "REQ-29244-7.2.3.2-001"]
 inductive Presence where
   | mandatory | conditional | conditionalOptional | optional
   deriving DecidableEq, Repr
 
 /-- Sender-side presence check for an information element. -/
-@[req "REQ-29244-7.2.3.2-001" "REQ-29244-7.2.3.2-002" "REQ-29244-7.2.3.2-005"
-  "REQ-29244-7.2.3.2-009" "REQ-29244-7.2.3.2-014" "REQ-29244-7.2.3.2-015"]
 def presenceIncluded (p : Presence) (conditionMet included : Bool) : Bool :=
   match p with
   | .mandatory => included
   | .conditional => !conditionMet || included
   | .conditionalOptional => true
   | .optional => true
+
+@[req "REQ-29244-7.2.3.2-002"]
+theorem presenceIncluded_mandatory (cond inc : Bool) :
+    presenceIncluded .mandatory cond inc = inc := rfl
+
+@[req "REQ-29244-7.2.3.2-005"]
+theorem presenceIncluded_conditional (cond inc : Bool) :
+    presenceIncluded .conditional cond inc = (!cond || inc) := rfl
+
+@[req "REQ-29244-7.2.3.2-009"]
+theorem presenceIncluded_conditionalOptional (cond inc : Bool) :
+    presenceIncluded .conditionalOptional cond inc = true := rfl
+
+@[req "REQ-29244-7.2.3.2-014" "REQ-29244-7.2.3.2-015"]
+theorem presenceIncluded_optional (cond inc : Bool) :
+    presenceIncluded .optional cond inc = true := rfl
 
 /-- Receiver-side outcome when checking the presence of an IE. -/
 inductive PresenceOutcome where
@@ -681,9 +877,6 @@ inductive PresenceOutcome where
 /-- Receiver-side presence check (clause 7.2.3.2). Missing mandatory IEs abort;
 missing conditional IEs abort only when the receiver has sufficient information
 to evaluate the condition; conditional-optional and optional IEs never abort. -/
-@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-004" "REQ-29244-7.2.3.2-006"
-  "REQ-29244-7.2.3.2-007" "REQ-29244-7.2.3.2-008" "REQ-29244-7.2.3.2-011"
-  "REQ-29244-7.2.3.2-012"]
 def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet included : Bool) :
     PresenceOutcome :=
   if included then .ok
@@ -695,6 +888,15 @@ def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet 
       else .ok
     | .conditionalOptional => .ok
     | .optional => .ok
+
+@[req "REQ-29244-7.2.3.2-003" "REQ-29244-7.2.3.2-004"]
+theorem checkPresence_mandatory_missing (t : Nat) (s c : Bool) :
+    checkPresence t .mandatory s c false = .abortMissingMandatory t := rfl
+
+@[req "REQ-29244-7.2.3.2-006" "REQ-29244-7.2.3.2-007" "REQ-29244-7.2.3.2-008"]
+theorem checkPresence_conditional_missing (t : Nat) (s c : Bool) :
+    checkPresence t .conditional s c false =
+      if s && c then .abortMissingConditional t else .ok := rfl
 
 /-- Effective presence requirement of an embedded IE inside a grouped IE
 (clause 7.2.3.2). -/
@@ -712,6 +914,7 @@ def embeddedPresence (outer inner : Presence) : Presence :=
   | .conditionalOptional, .optional => .optional
   | .optional, _ => .optional
 
+@[req "REQ-29244-7.2.3.2-011" "REQ-29244-7.2.3.2-012"]
 theorem checkPresence_conditionalOptional_never_aborts (t : Nat) (s c i : Bool) :
     checkPresence t .conditionalOptional s c i = .ok := by
   cases i <;> rfl
@@ -809,6 +1012,7 @@ theorem decodeIE_min_length {bs rest : List UInt8} {ie : IE}
             exact ⟨by omega, by rw [List.length_drop]; omega⟩
 
 /-- Round trip for `decodeIE` on every well-formed opaque IE. -/
+@[req "REQ-29244-7.2.3.3-001" "REQ-29244-7.2.3.3-002"]
 theorem decodeIE_encode (ie : IE) (rest : List UInt8) (hw : ie.wf) :
     decodeIE (ie.encode ++ rest) = some (ie, rest) := by
   obtain ⟨hkind, hent⟩ := hw
@@ -1118,8 +1322,15 @@ theorem decodeNestedIEs_encode (isGrouped : Nat → Bool) (ies : List NestedIE)
     decodeNestedIEs isGrouped (NestedIE.encodeList ies) = some ies :=
   decodeNestedIEs_encode_aux isGrouped (NestedIE.encodeList ies).length ies (Nat.le_refl _) hw
 
+/-- `collectByType` keeps exactly the IEs matching the requested type `t`. -/
+@[req "REQ-29244-7.2.3.3-005"]
+theorem collectByType_mem_iff (ies : List IE) (t : Nat) (ie : IE) :
+    ie ∈ collectByType ies t ↔ ie ∈ ies ∧ ie.kind = t := by
+  simp [collectByType]
+
 /-- Round trip for decoding a single well-formed `NestedIE` (with arbitrarily
 deep grouped IE nesting). -/
+@[req "REQ-29244-7.2.3.3-001" "REQ-29244-7.2.3.3-002"]
 theorem decodeNestedIE_encode (isGrouped : Nat → Bool) (ie : NestedIE) (rest : List UInt8)
     (hw : ie.wf isGrouped) :
     decodeNestedIE isGrouped (ie.encode ++ rest) = some (ie, rest) := by

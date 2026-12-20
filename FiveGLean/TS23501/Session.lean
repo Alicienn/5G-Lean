@@ -99,14 +99,43 @@ inductive NetAction where
 PDU session anchors (multi-homing or UL CL). Mode 1 keeps the anchor, mode 2 releases the
 session when it has a single anchor, mode 3 moves to a new anchor before releasing the old one,
 either inside the session (IPv6 types) or through a new session. -/
-@[req "REQ-23501-5.6.9.1-001" "REQ-23501-5.6.9.2.1-001" "REQ-23501-5.6.9.2.2-001"
-  "REQ-23501-5.6.9.2.2-002" "REQ-23501-5.6.9.2.3-001" "REQ-23501-5.6.9.2.3-002"
-  "REQ-23501-5.6.9.2.3-003"]
 def permittedAction (m : SscMode) (t : PduType) (multi : Bool) : NetAction → Bool
   | .changeExtraAnchor => multi
   | .releaseSession => m == .m2 && !multi
   | .newAnchorSameSession => m == .m3 && t.hasIpv6
   | .newSession => m == .m3 && t.isIp
+
+/-- In mode 1 with multiple anchors, additional anchors may be allocated or released. -/
+@[req "REQ-23501-5.6.9.2.1-001"]
+theorem mode1_extra_anchor_allowed (t : PduType) :
+    permittedAction .m1 t true .changeExtraAnchor = true := rfl
+
+/-- In mode 2 with a single anchor, the network may release the PDU session. -/
+@[req "REQ-23501-5.6.9.1-001" "REQ-23501-5.6.9.2.2-001"]
+theorem mode2_single_anchor_may_release (t : PduType) :
+    permittedAction .m2 t false .releaseSession = true := rfl
+
+/-- In mode 2 with multiple anchors, additional anchors may be allocated or released. -/
+@[req "REQ-23501-5.6.9.2.2-002"]
+theorem mode2_multi_anchor_extra (t : PduType) :
+    permittedAction .m2 t true .changeExtraAnchor = true := rfl
+
+/-- In mode 3 for an IPv6-capable session, a new anchor may be added inside the same session. -/
+@[req "REQ-23501-5.6.9.2.3-001"]
+theorem mode3_ipv6_same_session (t : PduType) (multi : Bool) (h : t.hasIpv6 = true) :
+    permittedAction .m3 t multi .newAnchorSameSession = true := by
+  simp [permittedAction, h]
+
+/-- In mode 3 for an IP session, a new address/prefix may be allocated in a new PDU session. -/
+@[req "REQ-23501-5.6.9.2.3-002"]
+theorem mode3_new_session (t : PduType) (multi : Bool) (h : t.isIp = true) :
+    permittedAction .m3 t multi .newSession = true := by
+  simp [permittedAction, h]
+
+/-- In mode 3 with multiple anchors, additional anchors may be allocated or released. -/
+@[req "REQ-23501-5.6.9.2.3-003"]
+theorem mode3_multi_anchor_extra (t : PduType) :
+    permittedAction .m3 t true .changeExtraAnchor = true := rfl
 
 /-- In mode 1 the network never releases the session or moves the main anchor. -/
 theorem mode1_keeps_anchor (t : PduType) (multi : Bool) :
@@ -310,8 +339,7 @@ theorem reattemptMode_allowed (c a : List SscMode) (m : SscMode)
 /-! ### Clause 5.6.10.1: IP PDU session type -/
 
 /-- Configuration the UE may acquire from the SMF during the lifetime of an IP PDU session. -/
-@[req "REQ-23501-5.6.10.1-001" "REQ-23501-5.6.10.1-002" "REQ-23501-5.6.10.1-003"
-  "REQ-23501-5.6.10.1-004" "REQ-23501-5.6.10.1-005" "REQ-23501-5.6.10.1-006"]
+@[req "REQ-23501-5.6.10.1-001"]
 structure IpConfig where
   /-- Addresses of P-CSCFs. -/
   pcscf : List String := []
@@ -324,6 +352,22 @@ structure IpConfig where
   /-- The MTU the UE shall consider, given at PDU session establishment. -/
   mtu : Option Nat := none
   deriving Repr
+
+/-- P-CSCF address list carried in the IP configuration. -/
+@[req "REQ-23501-5.6.10.1-002"]
+def IpConfig.pcscfAddrs (c : IpConfig) : List String := c.pcscf
+
+/-- DNS server address list carried in the IP configuration. -/
+@[req "REQ-23501-5.6.10.1-003"]
+def IpConfig.dnsAddrs (c : IpConfig) : List String := c.dns
+
+/-- UE GPSI carried in the IP configuration, when provided. -/
+@[req "REQ-23501-5.6.10.1-005"]
+def IpConfig.gpsiValue (c : IpConfig) : Option String := c.gpsi
+
+/-- MTU value provided to the UE at PDU session establishment. -/
+@[req "REQ-23501-5.6.10.1-006"]
+def IpConfig.mtuValue (c : IpConfig) : Option Nat := c.mtu
 
 /-- Information the UE may provide to the SMF during the lifetime of a PDU session. -/
 @[req "REQ-23501-5.6.10.1-007" "REQ-23501-5.6.10.1-008" "REQ-23501-5.6.10.1-009"]
@@ -340,6 +384,7 @@ and the network wants to enforce it. -/
 def pcoDnsSecurity (ueSupports networkEnforces : Bool) (info : String) : Option String :=
   if ueSupports && networkEnforces then some info else none
 
+@[req "REQ-23501-5.6.10.1-004"]
 theorem pcoDnsSecurity_iff (u n : Bool) (i : String) :
     (pcoDnsSecurity u n i).isSome = (u && n) := by
   cases u <;> cases n <;> simp [pcoDnsSecurity]
@@ -500,6 +545,7 @@ theorem upfDownlink_uplink (p : UpfVlanPolicy) (f g : Frame) (h0 : p.onlyIfUntag
 def vlanSwitchOk (src dst : Frame) : Bool := src.tags.head? == dst.tags.head?
 
 /-- Switching is symmetric and reflexive. -/
+@[req "REQ-23501-5.6.10.2-015"]
 theorem vlanSwitchOk_refl (f : Frame) : vlanSwitchOk f f = true := by simp [vlanSwitchOk]
 
 /-- Ethernet packet filter set: fields of the Ethernet frame structure and the UE MAC. -/
@@ -637,6 +683,7 @@ both directions. -/
 @[req "REQ-23501-5.6.10.4-003"]
 def unstructuredLimit (configured : Nat) : Nat := max 128 configured
 
+@[req "REQ-23501-5.6.10.4-003"]
 theorem unstructuredLimit_ge (c : Nat) : 128 ≤ unstructuredLimit c := Nat.le_max_left _ _
 
 /-- A packet size limit is acceptable for the type. -/
@@ -676,6 +723,7 @@ def alwaysOnDecision (r : AlwaysOnRequest) : Bool :=
 
 /-- An always-on session needs the UE request, and in the Home Routed case the V-SMF
 approval. -/
+@[req "REQ-23501-5.6.13-002"]
 theorem alwaysOn_needs_vsmf (r : AlwaysOnRequest) (h : alwaysOnDecision r = true) :
     r.ueRequested = true ∧ (r.homeRouted = true → r.vsmfOk = true) := by
   cases a : r.ueRequested <;> cases b : r.smfPolicyOk <;> cases c : r.homeRouted <;>
@@ -687,6 +735,7 @@ theorem alwaysOn_needs_vsmf (r : AlwaysOnRequest) (h : alwaysOnDecision r = true
 def mustReactivate (alwaysOn areaRestricted enteredNsAos : Bool) : Bool :=
   alwaysOn && areaRestricted && enteredNsAos
 
+@[req "REQ-23501-5.6.13-003"]
 theorem mustReactivate_iff (a b c : Bool) :
     mustReactivate a b c = true ↔ (a = true ∧ b = true ∧ c = true) := by
   cases a <;> cases b <;> cases c <;> simp [mustReactivate]

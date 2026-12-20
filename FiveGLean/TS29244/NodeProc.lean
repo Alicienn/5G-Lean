@@ -213,10 +213,7 @@ theorem canSendExtParam_noncritical_always (support : PeerSupport) (p : ExtParam
 /-! ## PFCP inclusion policies (clauses 6.2.3.3.3 and 6.2.4.3.3) -/
 
 /-- Sender policy governing when LCI or OCI IEs are piggybacked in PFCP messages. -/
-@[req "REQ-29244-6.2.3.3.3-002" "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.3.3.3-004"
-  "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.3.3.3-007"
-  "REQ-29244-6.2.4.3.3-002" "REQ-29244-6.2.4.3.3-003" "REQ-29244-6.2.4.3.3-004"
-  "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006" "REQ-29244-6.2.4.3.3-007"]
+@[req "REQ-29244-6.2.3.3.3-002" "REQ-29244-6.2.4.3.3-002"]
 inductive InclusionPolicy where
   /-- Include only when the current value has not yet been sent to the peer. -/
   | onChange
@@ -231,10 +228,6 @@ inductive InclusionPolicy where
   deriving DecidableEq, Repr
 
 /-- Evaluate whether an LCI or OCI IE should be piggybacked in an outgoing message. -/
-@[req "REQ-29244-6.2.3.3.3-002" "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.3.3.3-004"
-  "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.3.3.3-007"
-  "REQ-29244-6.2.4.3.3-002" "REQ-29244-6.2.4.3.3-003" "REQ-29244-6.2.4.3.3-004"
-  "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006" "REQ-29244-6.2.4.3.3-007"]
 def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
     (tick msgType : Nat) : Bool :=
   match policy with
@@ -248,6 +241,37 @@ def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
     shouldIncludeInfo p1 changedForPeer tick msgType &&
       shouldIncludeInfo p2 changedForPeer tick msgType
 
+/-- On-change policy includes LCI/OCI iff the value has not yet been sent to the peer. -/
+@[req "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.4.3.3-003"]
+theorem shouldIncludeInfo_onChange (changed : Bool) (tick msgType : Nat) :
+    shouldIncludeInfo .onChange changed tick msgType = changed := rfl
+
+/-- Every-message policy includes LCI in every eligible message. -/
+@[req "REQ-29244-6.2.3.3.3-004"]
+theorem shouldIncludeInfo_everyMessage (changed : Bool) (tick msgType : Nat) :
+    shouldIncludeInfo .everyMessage changed tick msgType = true := rfl
+
+/-- Periodic policy includes LCI/OCI during the first `onTicks` of each cycle. -/
+@[req "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.4.3.3-005"]
+theorem shouldIncludeInfo_periodic (onT offT tick msgType : Nat) (changed : Bool) :
+    shouldIncludeInfo (.periodic onT offT) changed tick msgType =
+      if onT + offT == 0 then false else decide (tick % (onT + offT) < onT) := rfl
+
+/-- Combined policy applies the conjunction of two inclusion policies. -/
+@[req "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.4.3.3-006"]
+theorem shouldIncludeInfo_combined (p1 p2 : InclusionPolicy) (changed : Bool)
+    (tick msgType : Nat) :
+    shouldIncludeInfo (.combined p1 p2) changed tick msgType =
+      (shouldIncludeInfo p1 changed tick msgType && shouldIncludeInfo p2 changed tick msgType) :=
+  rfl
+
+/-- Message-subset policy includes LCI/OCI only in listed PFCP message types. -/
+@[req "REQ-29244-6.2.3.3.3-007" "REQ-29244-6.2.4.3.3-004" "REQ-29244-6.2.4.3.3-007"]
+theorem shouldIncludeInfo_messageSubset (allowed : List Nat) (changed : Bool)
+    (tick msgType : Nat) :
+    shouldIncludeInfo (.messageSubset allowed) changed tick msgType =
+      allowed.contains msgType := rfl
+
 /-- Check whether a metric change magnitude meets the sender's significance threshold
 (default 5 units) to avoid advertising tiny fluctuations. -/
 @[req "REQ-29244-6.2.3.3.2.2-005" "REQ-29244-6.2.3.3.2.2-006"
@@ -259,9 +283,7 @@ def shouldAdvertiseMetricChange (threshold oldMetric newMetric : Nat) : Bool :=
 /-! ## Load Control Information (clause 6.2.3) -/
 
 /-- Node-level Load Control Information (LCI) IE payload. -/
-@[req "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.2.1-001"
-  "REQ-29244-6.2.3.3.2.1-002" "REQ-29244-6.2.3.3.2.2-001"
-  "REQ-29244-6.2.3.3.2.2-003" "REQ-29244-6.2.3.3.2.2-004"]
+@[req "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.2.1-002" "REQ-29244-6.2.3.3.2.2-004"]
 structure LoadControlInfo where
   /-- Load Control Sequence Number (always present in LCI). -/
   seqNum : SeqNum
@@ -272,7 +294,7 @@ structure LoadControlInfo where
   deriving DecidableEq, Repr
 
 /-- Well-formedness of a Load Metric (percentage in `[0, 100]`). -/
-@[req "REQ-29244-6.2.3.3.2.2-001"]
+@[req "REQ-29244-6.2.3.3.2.2-001" "REQ-29244-6.2.3.3.2.2-003"]
 def LoadControlInfo.metricWf (lci : LoadControlInfo) : Prop :=
   lci.metric ≤ 100
 
@@ -293,8 +315,8 @@ def nextLciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level LCI state. Increments the Load
 Control Sequence Number if and only if the LCI content changed. -/
-@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.1-003"
-  "REQ-29244-6.2.3.3.2.1-001" "REQ-29244-6.2.3.3.2.1-003" "REQ-29244-6.2.3.3.2.1-004"]
+@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.1-002"
+  "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-001"]
 def publishLci (current : Option LoadControlInfo) (newMetric : Nat)
     (newExt : List ExtParam := []) (genTime : Option Nat := none) : LoadControlInfo :=
   let clamped := min newMetric 100
@@ -308,7 +330,7 @@ def publishLci (current : Option LoadControlInfo) (newMetric : Nat)
       { seqNum := nextLciSeq prev.seqNum genTime, metric := clamped, extParams := newExt }
 
 /-- Determine whether a received LCI differs from the stored LCI according to LCSN. -/
-@[req "REQ-29244-6.2.3.3.2.1-007"]
+@[req "REQ-29244-6.2.3.3.2.1-001" "REQ-29244-6.2.3.3.2.1-007"]
 def lciChanged (stored : Option LoadControlInfo) (incoming : LoadControlInfo) : Bool :=
   match stored with
   | none => true
@@ -317,8 +339,7 @@ def lciChanged (stored : Option LoadControlInfo) (incoming : LoadControlInfo) : 
 /-- Receiver update rule for node-level LCI keyed by UP Node ID.
 Overwrites the stored LCI if none exists, if the incoming LCSN is strictly
 higher, or if `allowReset` signals a rollover or peer restart. -/
-@[req "REQ-29244-6.2.3.3.1-004" "REQ-29244-6.2.3.3.1-005"
-  "REQ-29244-6.2.3.3.2.1-006" "REQ-29244-6.2.3.3.2.1-008" "REQ-29244-6.2.3.3.2.1-009"]
+@[req "REQ-29244-6.2.3.3.1-004" "REQ-29244-6.2.3.3.1-005"]
 def recvLci (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
     (incoming : LoadControlInfo) (allowReset : Bool := false) :
     List (NodeId × LoadControlInfo) :=
@@ -373,9 +394,8 @@ def ociTargetKey (sessionUpEntityIp : EntityAddr) (explicitNodeId : Option NodeI
   | some nid => .byNode nid
 
 /-- Node-level Overload Control Information (OCI) IE payload. -/
-@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.2.1-002"
-  "REQ-29244-6.2.4.3.2.1-003" "REQ-29244-6.2.4.3.2.2-004"
-  "REQ-29244-6.2.4.3.2.3-001" "REQ-29244-6.2.4.3.2.3-004"]
+@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.2.1-003"
+  "REQ-29244-6.2.4.3.2.2-004" "REQ-29244-6.2.4.3.2.3-004"]
 structure OverloadControlInfo where
   /-- Overload Control Sequence Number (always present in OCI). -/
   seqNum : SeqNum
@@ -407,8 +427,8 @@ def nextOciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
 
 /-- Update the UP function's full node-level OCI state. Increments the Overload
 Control Sequence Number if and only if the OCI content changed. -/
-@[req "REQ-29244-6.2.4.2-001" "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.1-003"
-  "REQ-29244-6.2.4.3.2.1-004" "REQ-29244-6.2.4.3.2.1-005" "REQ-29244-6.2.4.4.2.1-001"]
+@[req "REQ-29244-6.2.4.2-001" "REQ-29244-6.2.4.3.1-002"
+  "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.4.2.1-001"]
 def publishOci (current : Option OverloadControlInfo) (validityPeriod reductionMetric : Nat)
     (explicitNodeIdScope : Option NodeId := none) (newExt : List ExtParam := [])
     (genTime : Option Nat := none) : OverloadControlInfo :=
@@ -448,7 +468,7 @@ structure StoredOci where
   deriving DecidableEq, Repr
 
 /-- Determine whether an incoming OCI carries a different OCSN than the stored one. -/
-@[req "REQ-29244-6.2.4.3.2.1-008"]
+@[req "REQ-29244-6.2.4.3.2.1-002" "REQ-29244-6.2.4.3.2.1-008"]
 def ociChanged (stored : Option StoredOci) (incoming : OverloadControlInfo) : Bool :=
   match stored with
   | none => true
@@ -466,9 +486,7 @@ def activeOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey) (n
 Ignores stale/duplicate OCSNs (without restarting the validity timer) unless
 `allowReset` signals a rollover or peer restart, or the stored entry has expired. -/
 @[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.1-001"
-  "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.1-009"
-  "REQ-29244-6.2.4.3.2.1-010" "REQ-29244-6.2.4.3.2.1-011"
-  "REQ-29244-6.2.4.3.2.2-001" "REQ-29244-6.2.4.3.2.2-002"]
+  "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.2-001"]
 def recvOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey)
     (incoming : OverloadControlInfo) (now : Nat) (allowReset : Bool := false) :
     List (OciTargetKey × StoredOci) :=
@@ -594,6 +612,7 @@ def throttleDecision (msg : CandidateMessage) (shouldDrop : Bool) : ThrottleActi
 /-- Insert a candidate message into a list sorted by descending numeric priority
 value (lowest-priority messages first, so they are throttled before higher-priority
 messages). -/
+@[req "REQ-29244-6.2.4.5.1-002"]
 def insertByDropOrder (cfg : NodeConfig) (m : CandidateMessage) :
     List CandidateMessage → List CandidateMessage
   | [] => [m]
@@ -603,6 +622,7 @@ def insertByDropOrder (cfg : NodeConfig) (m : CandidateMessage) :
     if pm ≥ px then m :: x :: xs else x :: insertByDropOrder cfg m xs
 
 /-- Sort a list of messages in throttling drop order (lowest priority first). -/
+@[req "REQ-29244-6.2.4.5.1-002"]
 def sortByDropOrder (cfg : NodeConfig) : List CandidateMessage → List CandidateMessage
   | [] => []
   | m :: ms => insertByDropOrder cfg m (sortByDropOrder cfg ms)
@@ -612,9 +632,8 @@ Responses are never throttled. Non-priority requests are ordered from lowest
 priority to highest priority and throttled before priority (eMPS/emergency)
 requests; priority requests are exempted unless the requested reduction cannot
 be satisfied without throttling them. -/
-@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-001" "REQ-29244-6.2.4.4.1-002"
-  "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004" "REQ-29244-6.2.4.4.1-005"
-  "REQ-29244-6.2.4.4.2.1-002" "REQ-29244-6.2.4.5.1-001" "REQ-29244-6.2.4.5.1-002"]
+@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-001"
+  "REQ-29244-6.2.4.4.1-002" "REQ-29244-6.2.4.4.1-005"]
 def throttleBatch (cfg : NodeConfig) (reductionMetric : Nat)
     (msgs : List CandidateMessage) : List (CandidateMessage × ThrottleAction) :=
   let reqs := msgs.filter (·.isRequest)
@@ -632,6 +651,90 @@ def throttleBatch (cfg : NodeConfig) (reductionMetric : Nat)
   resps.map (fun m => (m, .send)) ++
     decideList normalReqs normalDropCount ++
     decideList prioReqs prioDropCount
+
+/-- Priority (eMPS/emergency) requests are never throttled while the requested
+drop target can be satisfied by non-priority requests alone. -/
+@[req "REQ-29244-6.2.4.5.1-001"]
+theorem throttleBatch_priority_exempt_when_room (cfg : NodeConfig) (reductionMetric : Nat)
+    (msgs : List CandidateMessage) (m : CandidateMessage) (act : ThrottleAction)
+    (hprio : m.isPriorityTraffic = true)
+    (hroom : lossDropCount (msgs.filter (·.isRequest)).length reductionMetric ≤
+      ((msgs.filter (·.isRequest)).filter (fun x => !x.isPriorityTraffic)).length)
+    (hmem : (m, act) ∈ throttleBatch cfg reductionMetric msgs) :
+    act = .send := by
+  have hlen_sort : ∀ xs : List CandidateMessage,
+      (sortByDropOrder cfg xs).length = xs.length := by
+    intro xs
+    induction xs with
+    | nil => rfl
+    | cons x rest ih =>
+      have hins : ∀ (a : CandidateMessage) (ys : List CandidateMessage),
+          (insertByDropOrder cfg a ys).length = ys.length + 1 := by
+        intro a ys
+        induction ys with
+        | nil => rfl
+        | cons y yt ihy =>
+          unfold insertByDropOrder
+          dsimp only
+          split <;> simp [ihy]
+      simp [sortByDropOrder, hins, ih]
+  have hmem_sort : ∀ (xs : List CandidateMessage) (a : CandidateMessage),
+      a ∈ sortByDropOrder cfg xs → a ∈ xs := by
+    intro xs a
+    induction xs with
+    | nil => simp [sortByDropOrder]
+    | cons x rest ih =>
+      have hins_mem : ∀ (b : CandidateMessage) (ys : List CandidateMessage),
+          a ∈ insertByDropOrder cfg b ys → a = b ∨ a ∈ ys := by
+        intro b ys
+        induction ys with
+        | nil => simp [insertByDropOrder]
+        | cons y yt ihy =>
+          unfold insertByDropOrder
+          dsimp only
+          split
+          · intro h; simp only [List.mem_cons] at h
+            rcases h with rfl | h
+            · exact Or.inl rfl
+            · exact Or.inr (by simp [h])
+          · intro h; simp only [List.mem_cons] at h
+            rcases h with rfl | h
+            · exact Or.inr (List.mem_cons_self ..)
+            · rcases ihy h with rfl | hyt
+              · exact Or.inl rfl
+              · exact Or.inr (List.mem_cons_of_mem _ hyt)
+      intro h
+      rcases hins_mem x _ h with rfl | hr
+      · exact List.mem_cons_self ..
+      · exact List.mem_cons_of_mem _ (ih hr)
+  unfold throttleBatch at hmem
+  dsimp only at hmem
+  have hzero : lossDropCount (msgs.filter (·.isRequest)).length reductionMetric -
+      min (lossDropCount (msgs.filter (·.isRequest)).length reductionMetric)
+        (sortByDropOrder cfg ((msgs.filter (·.isRequest)).filter (fun x => !x.isPriorityTraffic))).length = 0 := by
+    rw [hlen_sort]; omega
+  rw [hzero] at hmem
+  simp only [List.take_zero, List.map_nil, List.nil_append, List.drop_zero,
+    List.mem_append, List.mem_map, Prod.mk.injEq] at hmem
+  rcases hmem with (h1 | (h2 | h3)) | h4
+  · obtain ⟨_, _, _, hx2⟩ := h1
+    exact hx2.symm
+  · obtain ⟨x, hx, hx1, _⟩ := h2
+    subst hx1
+    have hnorm := hmem_sort _ _ (List.mem_of_mem_take hx)
+    simp only [List.mem_filter, Bool.not_eq_true'] at hnorm
+    rw [hprio] at hnorm
+    simp at hnorm
+  · obtain ⟨x, hx, hx1, _⟩ := h3
+    subst hx1
+    have hnorm := hmem_sort _ _ (List.mem_of_mem_drop hx)
+    simp only [List.mem_filter, Bool.not_eq_true'] at hnorm
+    rw [hprio] at hnorm
+    simp at hnorm
+  · obtain ⟨x, _, _, hx2⟩ := h4
+    rw [← hx2]
+    unfold throttleDecision
+    cases x.isRequest <;> simp
 
 /-- Prioritize incoming initial Request messages at an overloaded node
 (highest priority, i.e. smallest numeric priority value, first). -/
@@ -727,8 +830,7 @@ def applyAppPfds (table : List (AppId × List PfdEntry)) :
   identifying the offending Application ID.
 Also returns the list of reported active Application IDs requiring an application
 stop report. -/
-@[req "REQ-29244-6.2.5.1-001" "REQ-29244-6.2.5.1-003" "REQ-29244-6.2.5.3-001"
-  "REQ-29244-6.2.5.3-002" "REQ-29244-6.2.5.3-003" "REQ-29244-6.2.5.3-004"]
+@[req "REQ-29244-6.2.5.1-001" "REQ-29244-6.2.5.1-003"]
 def handlePfdRequest (table : List (AppId × List PfdEntry))
     (reportedActiveApps : List AppId)
     (upSupportsPapfd cpSupportsPapfd : Bool)
@@ -1227,5 +1329,49 @@ theorem handlePfdRequest_papfd_partial (table : List (AppId × List PfdEntry))
   | cons x xs =>
     have hb : (partitionAppPfds val (x :: xs)).2 = bad :: restBad := by simpa [he] using hbad
     simp [hb]
+
+/-- Load control and overload control activation flags are independent. -/
+@[req "REQ-29244-6.2.3.1-001" "REQ-29244-6.2.4.1-001"]
+theorem nodeConfig_lc_oc_independent (lc oc : Bool) :
+    let cfg : NodeConfig := { loadControlEnabled := lc, overloadControlEnabled := oc }
+    cfg.loadControlEnabled = lc ∧ cfg.overloadControlEnabled = oc := ⟨rfl, rfl⟩
+
+/-- `publishLci` clamps the Load Metric into `[0, 100]`. -/
+@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.2.2-001"]
+theorem publishLci_metric_le_100 (cur : Option LoadControlInfo) (m : Nat)
+    (ext : List ExtParam) (gt : Option Nat) (hcur : ∀ p, cur = some p → p.metric ≤ 100) :
+    (publishLci cur m ext gt).metric ≤ 100 := by
+  cases cur with
+  | none => exact Nat.min_le_right _ _
+  | some p =>
+    unfold publishLci
+    dsimp only
+    split
+    · exact hcur p rfl
+    · exact Nat.min_le_right _ _
+
+/-- `publishOci` clamps the Overload Reduction Metric into `[0, 100]`. -/
+@[req "REQ-29244-6.2.4.2-001" "REQ-29244-6.2.4.3.2.3-001"]
+theorem publishOci_metric_le_100 (cur : Option OverloadControlInfo) (vp rm : Nat)
+    (sc : Option NodeId) (ext : List ExtParam) (gt : Option Nat)
+    (hcur : ∀ p, cur = some p → p.reductionMetric ≤ 100) :
+    (publishOci cur vp rm sc ext gt).reductionMetric ≤ 100 := by
+  cases cur with
+  | none => exact Nat.min_le_right _ _
+  | some p =>
+    unfold publishOci
+    dsimp only
+    split
+    · exact hcur p rfl
+    · exact Nat.min_le_right _ _
+
+/-- When the UP rejects a PFD Management Request without PAPFD, the CP keeps
+its previously recorded PFD table unchanged. -/
+@[req "REQ-29244-6.2.5.2-002" "REQ-29244-6.2.5.2-003"]
+theorem handlePfdResponse_error_keeps_table (prov : List (AppId × List PfdEntry))
+    (req : PfdMgmtRequest) (bad : AppId) (resp : PfdMgmtResponse)
+    (hc : resp.cause = .errorInvalid bad) :
+    handlePfdResponse prov req resp = prov := by
+  simp [handlePfdResponse, hc]
 
 end FiveGLean.TS29244
