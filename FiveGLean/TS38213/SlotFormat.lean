@@ -33,66 +33,136 @@ def Sym.ofChar : Char → Sym
   | 'U' => .U
   | _ => .F
 
-/-- Table 11.1.1-1: slot formats 0 to 55 for the normal cyclic prefix, as
-strings of fourteen symbols `D`, `U`, `F`. -/
-@[req "REQ-38213-11.1.1-028" "REQ-38213-11.1.1-029" "REQ-38213-11.1.1-030" "REQ-38213-11.1.1-031" "REQ-38213-11.1.1-032" "REQ-38213-11.1.1-033" "REQ-38213-11.1.1-034" "REQ-38213-11.1.1-035" "REQ-38213-11.1.1-036" "REQ-38213-11.1.1-037" "REQ-38213-11.1.1-038" "REQ-38213-11.1.1-039" "REQ-38213-11.1.1-040" "REQ-38213-11.1.1-041" "REQ-38213-11.1.1-042" "REQ-38213-11.1.1-043" "REQ-38213-11.1.1-044" "REQ-38213-11.1.1-045" "REQ-38213-11.1.1-046" "REQ-38213-11.1.1-047" "REQ-38213-11.1.1-048" "REQ-38213-11.1.1-049" "REQ-38213-11.1.1-050" "REQ-38213-11.1.1-051" "REQ-38213-11.1.1-052" "REQ-38213-11.1.1-053" "REQ-38213-11.1.1-054" "REQ-38213-11.1.1-055" "REQ-38213-11.1.1-056" "REQ-38213-11.1.1-057" "REQ-38213-11.1.1-058" "REQ-38213-11.1.1-059" "REQ-38213-11.1.1-060" "REQ-38213-11.1.1-061" "REQ-38213-11.1.1-062" "REQ-38213-11.1.1-063" "REQ-38213-11.1.1-064" "REQ-38213-11.1.1-065" "REQ-38213-11.1.1-066" "REQ-38213-11.1.1-067" "REQ-38213-11.1.1-068" "REQ-38213-11.1.1-069" "REQ-38213-11.1.1-070" "REQ-38213-11.1.1-071" "REQ-38213-11.1.1-072" "REQ-38213-11.1.1-073" "REQ-38213-11.1.1-074" "REQ-38213-11.1.1-075" "REQ-38213-11.1.1-076" "REQ-38213-11.1.1-077" "REQ-38213-11.1.1-078" "REQ-38213-11.1.1-079" "REQ-38213-11.1.1-080" "REQ-38213-11.1.1-081" "REQ-38213-11.1.1-082" "REQ-38213-11.1.1-083" "REQ-38213-11.1.1-084" "REQ-38213-11.1.1-085" "REQ-38213-11.1.1-086" "REQ-38213-11.1.1-087" "REQ-38213-11.1.1-088"]
-def sfiTable : List String := [
+/-- Table 11.1.1-1, slot formats 0 to 3. -/
+@[req "REQ-38213-11.1.1-031" "REQ-38213-11.1.1-032" "REQ-38213-11.1.1-033" "REQ-38213-11.1.1-034"]
+def sfiRows0 : List String := [
   "DDDDDDDDDDDDDD",
   "UUUUUUUUUUUUUU",
   "FFFFFFFFFFFFFF",
-  "DDDDDDDDDDDDDF",
+  "DDDDDDDDDDDDDF"]
+
+/-- Table 11.1.1-1, slot formats 4 to 7. -/
+@[req "REQ-38213-11.1.1-035" "REQ-38213-11.1.1-036" "REQ-38213-11.1.1-037" "REQ-38213-11.1.1-038"]
+def sfiRows1 : List String := [
   "DDDDDDDDDDDDFF",
   "DDDDDDDDDDDFFF",
   "DDDDDDDDDDFFFF",
-  "DDDDDDDDDFFFFF",
+  "DDDDDDDDDFFFFF"]
+
+/-- Table 11.1.1-1, slot formats 8 to 11. -/
+@[req "REQ-38213-11.1.1-039" "REQ-38213-11.1.1-040" "REQ-38213-11.1.1-041" "REQ-38213-11.1.1-042"]
+def sfiRows2 : List String := [
   "FFFFFFFFFFFFFU",
   "FFFFFFFFFFFFUU",
   "FUUUUUUUUUUUUU",
-  "FFUUUUUUUUUUUU",
+  "FFUUUUUUUUUUUU"]
+
+/-- Table 11.1.1-1, slot formats 12 to 15. -/
+@[req "REQ-38213-11.1.1-043" "REQ-38213-11.1.1-044" "REQ-38213-11.1.1-045" "REQ-38213-11.1.1-046"]
+def sfiRows3 : List String := [
   "FFFUUUUUUUUUUU",
   "FFFFUUUUUUUUUU",
   "FFFFFUUUUUUUUU",
-  "FFFFFFUUUUUUUU",
+  "FFFFFFUUUUUUUU"]
+
+/-- Table 11.1.1-1, slot formats 16 to 19. -/
+@[req "REQ-38213-11.1.1-047" "REQ-38213-11.1.1-048" "REQ-38213-11.1.1-049" "REQ-38213-11.1.1-050"]
+def sfiRows4 : List String := [
   "DFFFFFFFFFFFFF",
   "DDFFFFFFFFFFFF",
   "DDDFFFFFFFFFFF",
-  "DFFFFFFFFFFFFU",
+  "DFFFFFFFFFFFFU"]
+
+/-- Table 11.1.1-1, slot formats 20 to 23. -/
+@[req "REQ-38213-11.1.1-051" "REQ-38213-11.1.1-052" "REQ-38213-11.1.1-053" "REQ-38213-11.1.1-054"]
+def sfiRows5 : List String := [
   "DDFFFFFFFFFFFU",
   "DDDFFFFFFFFFFU",
   "DFFFFFFFFFFFUU",
-  "DDFFFFFFFFFFUU",
+  "DDFFFFFFFFFFUU"]
+
+/-- Table 11.1.1-1, slot formats 24 to 27. -/
+@[req "REQ-38213-11.1.1-055" "REQ-38213-11.1.1-056" "REQ-38213-11.1.1-057" "REQ-38213-11.1.1-058"]
+def sfiRows6 : List String := [
   "DDDFFFFFFFFFUU",
   "DFFFFFFFFFFUUU",
   "DDFFFFFFFFFUUU",
-  "DDDFFFFFFFFUUU",
+  "DDDFFFFFFFFUUU"]
+
+/-- Table 11.1.1-1, slot formats 28 to 31. -/
+@[req "REQ-38213-11.1.1-059" "REQ-38213-11.1.1-060" "REQ-38213-11.1.1-061" "REQ-38213-11.1.1-062"]
+def sfiRows7 : List String := [
   "DDDDDDDDDDDDFU",
   "DDDDDDDDDDDFFU",
   "DDDDDDDDDDFFFU",
-  "DDDDDDDDDDDFUU",
+  "DDDDDDDDDDDFUU"]
+
+/-- Table 11.1.1-1, slot formats 32 to 35. -/
+@[req "REQ-38213-11.1.1-063" "REQ-38213-11.1.1-064" "REQ-38213-11.1.1-065" "REQ-38213-11.1.1-066"]
+def sfiRows8 : List String := [
   "DDDDDDDDDDFFUU",
   "DDDDDDDDDFFFUU",
   "DFUUUUUUUUUUUU",
-  "DDFUUUUUUUUUUU",
+  "DDFUUUUUUUUUUU"]
+
+/-- Table 11.1.1-1, slot formats 36 to 39. -/
+@[req "REQ-38213-11.1.1-067" "REQ-38213-11.1.1-068" "REQ-38213-11.1.1-069" "REQ-38213-11.1.1-070"]
+def sfiRows9 : List String := [
   "DDDFUUUUUUUUUU",
   "DFFUUUUUUUUUUU",
   "DDFFUUUUUUUUUU",
-  "DDDFFUUUUUUUUU",
+  "DDDFFUUUUUUUUU"]
+
+/-- Table 11.1.1-1, slot formats 40 to 43. -/
+@[req "REQ-38213-11.1.1-071" "REQ-38213-11.1.1-072" "REQ-38213-11.1.1-073" "REQ-38213-11.1.1-074"]
+def sfiRows10 : List String := [
   "DFFFUUUUUUUUUU",
   "DDFFFUUUUUUUUU",
   "DDDFFFUUUUUUUU",
-  "DDDDDDDDDFFFFU",
+  "DDDDDDDDDFFFFU"]
+
+/-- Table 11.1.1-1, slot formats 44 to 47. -/
+@[req "REQ-38213-11.1.1-075" "REQ-38213-11.1.1-076" "REQ-38213-11.1.1-077" "REQ-38213-11.1.1-078"]
+def sfiRows11 : List String := [
   "DDDDDDFFFFFFUU",
   "DDDDDDFFUUUUUU",
   "DDDDDFUDDDDDFU",
-  "DDFUUUUDDFUUUU",
+  "DDFUUUUDDFUUUU"]
+
+/-- Table 11.1.1-1, slot formats 48 to 51. -/
+@[req "REQ-38213-11.1.1-079" "REQ-38213-11.1.1-080" "REQ-38213-11.1.1-081" "REQ-38213-11.1.1-082"]
+def sfiRows12 : List String := [
   "DFUUUUUDFUUUUU",
   "DDDDFFUDDDDFFU",
   "DDFFUUUDDFFUUU",
-  "DFFUUUUDFFUUUU",
+  "DFFUUUUDFFUUUU"]
+
+/-- Table 11.1.1-1, slot formats 52 to 55. -/
+@[req "REQ-38213-11.1.1-083" "REQ-38213-11.1.1-084" "REQ-38213-11.1.1-085" "REQ-38213-11.1.1-086"]
+def sfiRows13 : List String := [
   "DFFFFFUDFFFFFU",
   "DDFFFFUDDFFFFU",
   "FFFFFFFDDDDDDD",
   "DDFFFUUUDDDDDD"]
+
+/-- Table 11.1.1-1: slot formats 0 to 55 for the normal cyclic prefix, as
+strings of fourteen symbols `D`, `U`, `F`. -/
+@[req "REQ-38213-11.1.1-028"]
+def sfiTable : List String :=
+  sfiRows0 ++
+    sfiRows1 ++
+    sfiRows2 ++
+    sfiRows3 ++
+    sfiRows4 ++
+    sfiRows5 ++
+    sfiRows6 ++
+    sfiRows7 ++
+    sfiRows8 ++
+    sfiRows9 ++
+    sfiRows10 ++
+    sfiRows11 ++
+    sfiRows12 ++
+    sfiRows13
 
 /-- The slot format of a format index of Table 11.1.1-1; `none` for the
 reserved indexes 56 to 254 and for 255 (format determined by the
@@ -127,9 +197,7 @@ def Pattern.wf (p : Pattern) : Prop :=
 slots are downlink, the last `nUlSlots` uplink, the `nDlSyms` symbols after
 the DL slots are downlink, the `nUlSyms` symbols before the UL slots are
 uplink, all remaining symbols are flexible. -/
-@[req "REQ-38213-11.1-018" "REQ-38213-11.1-019" "REQ-38213-11.1-020" "REQ-38213-11.1-021"
-  "REQ-38213-11.1-032" "REQ-38213-11.1-033" "REQ-38213-11.1-034" "REQ-38213-11.1-035"
-  "REQ-38213-11.1-009" "REQ-38213-11.1-010" "REQ-38213-11.1-011" "REQ-38213-11.1-012"]
+@[req "REQ-38213-11.1-018" "REQ-38213-11.1-019" "REQ-38213-11.1-020" "REQ-38213-11.1-021"]
 def Pattern.sym (p : Pattern) (i s : Nat) : Sym :=
   if i < p.nDlSlots then .D
   else if p.period ≤ i + p.nUlSlots then .U
@@ -139,8 +207,7 @@ def Pattern.sym (p : Pattern) (i s : Nat) : Sym :=
 
 /-- Symbol of slot `j` with `pattern1` followed by an optional `pattern2`
 (common configuration, clause 11.1); the pair repeats. -/
-@[req "REQ-38213-11.1-003" "REQ-38213-11.1-004" "REQ-38213-11.1-006" "REQ-38213-11.1-007"
-  "REQ-38213-11.1-023" "REQ-38213-11.1-024" "REQ-38213-11.1-031" "REQ-38213-11.1-039"]
+@[req "REQ-38213-11.1-003" "REQ-38213-11.1-023" "REQ-38213-11.1-031" "REQ-38213-11.1-039"]
 def commonSym (p1 : Pattern) (p2 : Option Pattern) (j s : Nat) : Sym :=
   match p2 with
   | none => p1.sym (j % p1.period) s
@@ -152,8 +219,7 @@ def commonSym (p1 : Pattern) (p2 : Option Pattern) (j s : Nat) : Sym :=
 numerology `mu`: 0.5 ms for `mu ∈ {1,2,3}`, 0.625 ms for `mu = 3`, 1 ms, 2 ms,
 3, 4, 5, 10 ms for all `mu ≤ 3`, 1.25 ms for `mu ∈ {2,3}`, 2.5 ms for
 `mu ∈ {1,2,3}`. -/
-@[req "REQ-38213-11.1-013" "REQ-38213-11.1-014" "REQ-38213-11.1-015" "REQ-38213-11.1-016"
-  "REQ-38213-11.1-036"]
+@[req "REQ-38213-11.1-013" "REQ-38213-11.1-014" "REQ-38213-11.1-015" "REQ-38213-11.1-016"]
 def validPeriod (mu : Nat) (us : Nat) : Bool :=
   match us with
   | 500 => decide (1 ≤ mu ∧ mu ≤ 3)
@@ -199,8 +265,7 @@ inductive DedSlot
   | explicit (nDl nUl : Nat)
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-11.1-074" "REQ-38213-11.1-075" "REQ-38213-11.1-076" "REQ-38213-11.1-077"
-  "REQ-38213-11.1-078"]
+@[req "REQ-38213-11.1-074" "REQ-38213-11.1-075" "REQ-38213-11.1-076" "REQ-38213-11.1-078"]
 def DedSlot.sym : DedSlot → Nat → Sym
   | .allDownlink, _ => .D
   | .allUplink, _ => .U
@@ -255,8 +320,7 @@ def sfiConsistent (semi : Sym) (x : Sym) : Bool := dedConsistent semi x && (semi
 downlink symbols, and in flexible symbols (when a DCI format indicates it);
 transmission in uplink symbols, and in flexible symbols when a DCI format,
 RAR UL grant, fallbackRAR UL grant or successRAR indicates it. -/
-@[req "REQ-38213-11.1-084" "REQ-38213-11.1-085" "REQ-38213-11.1-086" "REQ-38213-11.1-087"
-  "REQ-38213-11.1.1-122" "REQ-38213-11.1.1-124" "REQ-38213-11.1.1-125"]
+@[req "REQ-38213-11.1-084" "REQ-38213-11.1-086" "REQ-38213-11.1-087" "REQ-38213-11.1.1-124"]
 def canReceive (eff : Sym) (indicatedByDci : Bool) : Bool :=
   match eff with
   | .D => true

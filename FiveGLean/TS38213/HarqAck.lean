@@ -29,9 +29,7 @@ namespace FiveGLean.TS38213.HarqAck
 
 /-- Table 9.1.3-1: the DAI field `(MSB, LSB)` as a number `0..3` stands for the
 value `V_DAI = field + 1`. -/
-@[req "REQ-38213-9.1.3.1-343" "REQ-38213-9.1.3.1-344" "REQ-38213-9.1.3.1-345"
-  "REQ-38213-9.1.3.1-346" "REQ-38213-9.1.3.1-347" "REQ-38213-9.1.3.1-021"
-  "REQ-38213-9.1.3.1-022"]
+@[req "REQ-38213-9.1.3.1-343" "REQ-38213-9.1.3.1-021" "REQ-38213-9.1.3.1-022"]
 def daiValue (field : Fin 4) : Nat := field.val + 1
 
 /-- Table 9.1.3-1A: a one bit counter DAI field stands for `field + 1`. -/
@@ -76,12 +74,7 @@ structure T2State where
 /-- One iteration of the pseudo-code for a detected DCI format, with `nTB`
 bits per pair. The detections are processed in the order of the pseudo-code:
 monitoring occasion first, serving cell second. -/
-@[req "REQ-38213-9.1.3.1-026" "REQ-38213-9.1.3.1-035" "REQ-38213-9.1.3.1-036"
-  "REQ-38213-9.1.3.1-037" "REQ-38213-9.1.3.1-040" "REQ-38213-9.1.3.1-041"
-  "REQ-38213-9.1.3.1-042" "REQ-38213-9.1.3.1-043" "REQ-38213-9.1.3.1-044"
-  "REQ-38213-9.1.3.1-045" "REQ-38213-9.1.3.1-046" "REQ-38213-9.1.3.1-047"
-  "REQ-38213-9.1.3.1-048" "REQ-38213-9.1.3.1-049" "REQ-38213-9.1.3.1-050"
-  "REQ-38213-9.1.3.1-051" "REQ-38213-9.1.3.1-052"]
+@[req "REQ-38213-9.1.3.1-026" "REQ-38213-9.1.3.1-036" "REQ-38213-9.1.3.1-040"]
 def t2Step (nTB : Nat) (s : T2State) (d : Detection) : T2State :=
   let c := daiValue d.cField
   let j := if c ≤ s.vTemp then s.j + 1 else s.j
@@ -94,9 +87,7 @@ def t2Step (nTB : Nat) (s : T2State) (d : Detection) : T2State :=
 
 /-- The final codebook size `O^ACK`: after the loops, `j` is incremented if
 `V_temp2 < V_temp`, and the size is `nTB · (4 j + V_temp2)`. -/
-@[req "REQ-38213-9.1.3.1-058" "REQ-38213-9.1.3.1-059" "REQ-38213-9.1.3.1-060"
-  "REQ-38213-9.1.3.1-061" "REQ-38213-9.1.3.1-062" "REQ-38213-9.1.3.1-063"
-  "REQ-38213-9.1.3.1-064"]
+@[req "REQ-38213-9.1.3.1-058" "REQ-38213-9.1.3.1-060" "REQ-38213-9.1.3.1-062"]
 def t2Size (nTB : Nat) (s : T2State) : Nat :=
   let j := if s.vTemp2 < s.vTemp then s.j + 1 else s.j
   nTB * (4 * j + s.vTemp2)
@@ -182,10 +173,7 @@ slot is handled separately (`one`). In the multi-PDSCH case the rows are
 grouped: take the smallest last symbol `l`, all rows starting before the end
 of that row form one occasion, remove them, repeat. `fuel` bounds the number
 of rounds (the number of rows suffices). -/
-@[req "REQ-38213-9.1.2.1-103" "REQ-38213-9.1.2.1-104" "REQ-38213-9.1.2.1-105"
-  "REQ-38213-9.1.2.1-106" "REQ-38213-9.1.2.1-107" "REQ-38213-9.1.2.1-108"
-  "REQ-38213-9.1.2.1-109" "REQ-38213-9.1.2.1-110" "REQ-38213-9.1.2.1-111"
-  "REQ-38213-9.1.2.1-112" "REQ-38213-9.1.2.1-113" "REQ-38213-9.1.2.1-114"]
+@[req "REQ-38213-9.1.2.1-103" "REQ-38213-9.1.2.1-104" "REQ-38213-9.1.2.1-108" "REQ-38213-9.1.2.1-113"]
 def groupOccasions : Nat → List Sliv → Nat
   | 0, _ => 0
   | _ + 1, [] => 0
@@ -223,8 +211,7 @@ def slotOccasions (multiPdsch : Bool) (ulOverlap : Sliv → Bool) (rows : List S
 /-- Total number of occasions `M_{A,c}` of one serving cell: sum over the slot
 timing values (one DL slot each; `ulOverlapAt k` is the UL-overlap predicate of
 the DL slot `n_U - k`). -/
-@[req "REQ-38213-9.1.2.1-075" "REQ-38213-9.1.2.1-077" "REQ-38213-9.1.2.1-078"
-  "REQ-38213-9.1.2.1-079" "REQ-38213-9.1.2.1-177" "REQ-38213-9.1.2.1-182"]
+@[req "REQ-38213-9.1.2.1-075" "REQ-38213-9.1.2.1-078" "REQ-38213-9.1.2.1-079" "REQ-38213-9.1.2.1-177"]
 def cellOccasions (multiPdsch : Bool) (k1 : List Nat) (ulOverlapAt : Nat → Sliv → Bool)
     (rows : List Sliv) : Nat :=
   (k1.map fun k => slotOccasions multiPdsch (ulOverlapAt k) rows).sum
@@ -233,11 +220,7 @@ def cellOccasions (multiPdsch : Bool) (k1 : List Nat) (ulOverlapAt : Nat → Sli
 occasion, where `nTB = 2` if two transport blocks are configured and spatial
 bundling is not provided, otherwise `1`. It depends on the configuration only,
 not on what was received: unreceived occasions are reported as NACK. -/
-@[req "REQ-38213-9.1.2.1-175" "REQ-38213-9.1.2.1-178" "REQ-38213-9.1.2.1-179"
-  "REQ-38213-9.1.2.1-180" "REQ-38213-9.1.2.1-181" "REQ-38213-9.1.2.1-183"
-  "REQ-38213-9.1.2.1-185" "REQ-38213-9.1.2.1-208" "REQ-38213-9.1.2.1-209"
-  "REQ-38213-9.1.2.1-210" "REQ-38213-9.1.2.1-211" "REQ-38213-9.1.2.1-212"
-  "REQ-38213-9.1.2.1-224" "REQ-38213-9.1.2.1-176"]
+@[req "REQ-38213-9.1.2.1-175" "REQ-38213-9.1.2.1-176" "REQ-38213-9.1.2.1-185" "REQ-38213-9.1.2.1-208"]
 def type1Size (cells : List (Nat × Nat)) : Nat :=
   (cells.map fun (m, nTB) => m * nTB).sum
 

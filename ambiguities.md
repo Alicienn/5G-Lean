@@ -5463,14 +5463,14 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
-- **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 7.1.1, 7.2.1, 7.3.1, 10.1
+- **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling)
 - **Issue**: the conversion to `raw/` drops every equation object (SLIV, RIV, `N_RE`, `N_info`, the quantisation of steps 3 and 4, `N_RBG`). Requirement IDs for these sentences exist (for example REQ-38214-5.1.3.2-022) but the sentence text is empty.
 - **Interpretation chosen**: the equations are taken from the published TS 38.214 as known to the author (they have been stable since Rel-15) and cross-checked by an independent exact-rational implementation (`FiveGLean/TS38214/Tests.lean`). The extended CP form of SLIV uses `N = 12` with threshold `⌊N/2⌋`.
 - **Alternatives**: none known; a V3 review that reads the equation images would settle it.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38213.tenLog10`, `FiveGLean.TS38213.candidateCce`, `FiveGLean.TS38213.puschPower`, `FiveGLean.TS38214.slEncode`, `FiveGLean.TS38214.nRe`, `FiveGLean.TS38214.tbs`, `FiveGLean.TS38214.numRbg`
+- **Affected Lean declarations**: `FiveGLean.TS38213.tenLog10`, `FiveGLean.TS38213.candidateCce`, `FiveGLean.TS38213.puschPower`, `FiveGLean.TS38214.slEncode`, `FiveGLean.TS38214.nRe`, `FiveGLean.TS38214.tbs`, `FiveGLean.TS38214.numRbg`, `FiveGLean.TS38214.csiPri`, `FiveGLean.TS38214.nCqiRef`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.periodicReportSlot`, `FiveGLean.TS38214.subbandPartition`, `FiveGLean.TS38214.cpuUpdated`, `FiveGLean.TS38214.timeDensity`, `FiveGLean.TS38214.ptrsTpPattern`, `FiveGLean.TS38214.ptrsPowerFactor`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
@@ -5487,7 +5487,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
-### AMB-3803: TS 38.214 clause 5.2.2.2 codebook tables and equations missing from the converted text
+### AMB-3811: TS 38.214 clause 5.2.2.2 codebook tables and equations missing from the converted text
 
 - **TS / clause**: TS 38.214, clauses 5.2.2.2.1, 5.2.2.2.2, 5.2.2.2.3, 5.2.2.2.5
 - **Version**: Release 19 version from specs/specs.lock
@@ -5500,7 +5500,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
-### AMB-3804: PMI payload widths and `M_initial` are defined outside TS 38.214
+### AMB-3812: PMI payload widths and `M_initial` are defined outside TS 38.214
 
 - **TS / clause**: TS 38.214, clauses 5.2.2.2.1 to 5.2.2.2.5; TS 38.212, clause 6.3.1.1.2
 - **Version**: Release 19 version from specs/specs.lock
@@ -5513,7 +5513,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
-### AMB-3805: L1-RSRP and L1-SINR quantisation tables are in TS 38.133; at most four beams
+### AMB-3813: L1-RSRP and L1-SINR quantisation tables are in TS 38.133; at most four beams
 
 - **TS / clause**: TS 38.214, clauses 5.2.1.4.3 and 5.2.1.4.4; TS 38.133, clauses 10.1.6 and 10.1.16; TS 38.331 `CSI-ReportConfig`
 - **Version**: Release 19 version from specs/specs.lock
@@ -5526,7 +5526,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
-### AMB-3806: Overlapping rows in the time domain allocation table selection
+### AMB-3814: Overlapping rows in the time domain allocation table selection
 
 - **TS / clause**: TS 38.214, Tables 5.1.2.1.1-1 and 6.1.2.1.1-1A to 6.1.2.1.1-1C
 - **Version**: Release 19 version from specs/specs.lock
@@ -5536,6 +5536,52 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: the opposite priority between the dedicated list and the DCI specific list.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.pdschTdra`, `FiveGLean.TS38214.puschTdra`
+### AMB-3810: TS 38.214 clauses 5.2, 5.1.6, 6.1.2 and 6.2: lost parameters and derived readings
+
+- **TS / clause**: TS 38.214, clauses 5.1.3.1, 5.1.6.2, 5.2.1.4, 5.2.2.5, 5.2.5, 5.2.6, 6.2.2, 6.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling) and ambiguity
+- **Issue**: (a) The `ca-SlotOffset` terms of the CSI timing equations and the mapping from the numerology to the aperiodic triggering offset sets (clause 5.2.1.5.1) are not in the converted text. (b) The `k` value of L1-RSRP type reports and the exact `Pri_iCSI` bounds depend on lost equations. (c) Clause 6.2.3.2 says PT-RS with transform precoding is absent for the TC-RNTI; the surrounding sentence is cut. (d) The number of REs per CDM group (6 for type 1, 4 for type 2 per PRB and symbol) is defined in TS 38.211, not in TS 38.214. (e) For DCI format 1_0 the number of DM-RS CDM groups without data is not stated; it follows from the fallback DM-RS assumption (single port 1000).
+- **Interpretation chosen**: (a) `ca-SlotOffset` is taken as zero; the offset sets are a parameter (`OffsetSet`). (b) `k = 0` for beam quantities, `1` otherwise; `N_cells` and `M_s` are parameters (`PriParams`). (c) TC-RNTI implies PT-RS absent (`ptrsTp`, `ptrsUl`). (d) 6 and 4 as in TS 38.211 (`DmrsType.resPerGroup`). (e) 2 groups, or 1 for a 2-symbol type B allocation (`dlFallbackCdmGroupsWithoutData`).
+- **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
+### AMB-3803: Table 5-1 column header is garbled
+
+- **TS / clause**: TS 38.213, clause 5, Table 5-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: the symbols of the column headers are dropped by the conversion; the rows are `4: 2, 2`, `8: 6, 4`, `64: 8, 8`.
+- **Interpretation chosen**: the columns are `L_max`, `N_LR-RLM` (reference signals configurable for link recovery and RLM) and `N_RLM` (used for RLM), since the text says that up to `N_RLM` of the `N_LR-RLM` signals are used for RLM.
+- **Alternatives**: the two value columns swapped (would give `N_RLM > N_LR-RLM`, contradicting the text).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.rlmTable`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3804: Order of the path loss reference selection bullets
+
+- **TS / clause**: TS 38.213, clause 7.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the bullets that determine the path loss RS of a PUSCH (MIB SSB, same as PRACH, DCI format 0_0 cases, `enableDefaultBeamPL-ForSRS`, SRI mapping, index zero) are a flat list with overlapping conditions and no explicit precedence.
+- **Interpretation chosen**: the order of the bullets in the clause, first match wins, with the first bullet read as "neither `PUSCH-PathlossReferenceRS` nor `enableDefaultBeamPL-ForSRS` provided, or before dedicated parameters".
+- **Alternatives**: the first bullet read as "not provided the pair"; configured-grant specific bullets (not modelled).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.selectPlRs`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3805: Clause numbering of radio link monitoring and beam failure recovery
+
+- **TS / clause**: TS 38.213, clauses 5, 6, 12, 13
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: the work item names "clause 12 and 13" for radio link monitoring and beam failure recovery; in the Release 19 text these are clauses 5 and 6, while clauses 12 and 13 are the bandwidth part operation and the Type0-PDCCH tables. The PRACH response window start after beam failure recovery (`n + 4` plus `kmac`) is in an equation absent from the text (AMB-3801), and the counters and timers (`N310`, `N311`, `T310`, `BFI_COUNTER`) are in TS 38.331 and TS 38.321.
+- **Interpretation chosen**: clauses 5 and 6 are formalized; the window start is `n + 4 + kmac` slots; the state machines follow TS 38.331 / TS 38.321 as known to the author and carry no requirement links.
+- **Alternatives**: scaling of `kmac` by the SCS ratio.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.bfrWindowStart`, `FiveGLean.TS38213.RlfState.indicate`, `FiveGLean.TS38213.BfdState.instance`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
@@ -5723,3 +5769,5 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.backoffIE`, `FiveGLean.TS24501.SM.NetRel.Smf.rxComplete`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
+
+Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.

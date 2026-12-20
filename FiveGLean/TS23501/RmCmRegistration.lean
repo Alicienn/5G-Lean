@@ -57,14 +57,14 @@ def ueRmActions : RmState → UeRmContext → List UeRmAction
     (if c.rejectedOrDeregisteredByNetwork then [UeRmAction.enterDeregistered] else [])
 
 /-- A UE in RM-DEREGISTERED that needs a registered service attempts initial registration. -/
-@[req "REQ-23501-5.3.2.2.2-002"]
+@[req "REQ-23501-5.3.2.2.2-002" "REQ-23501-5.3.2.2.2-003"]
 theorem ue_deregistered_attempts_registration (c : UeRmContext)
     (h : c.needsRegisteredService = true) :
     UeRmAction.initialRegistration ∈ ueRmActions .deregistered c := by
   simp [ueRmActions, h]
 
 /-- A registered UE outside its TAI list performs a mobility registration update. -/
-@[req "REQ-23501-5.3.2.2.3-001"]
+@[req "REQ-23501-5.3.2.2.3-001" "REQ-23501-5.3.2.2.3-002"]
 theorem ue_registered_outside_tai_list_updates (c : UeRmContext)
     (h : c.currentTaiInList = false) :
     UeRmAction.mobilityRegistrationUpdate ∈ ueRmActions .registered c := by
@@ -161,8 +161,8 @@ inductive BaseRat where
   deriving DecidableEq, Repr
 
 /-- RAT type determination: the AMF starts from the reported RAT and may refine it. -/
-@[req "REQ-23501-5.3.2.3-010" "REQ-23501-5.3.2.3-011" "REQ-23501-5.3.2.3-012"
-  "REQ-23501-5.3.2.3-013" "REQ-23501-5.3.2.3-014" "REQ-23501-5.3.2.3-015"]
+@[req "REQ-23501-5.3.2.3-011" "REQ-23501-5.3.2.3-012"
+  "REQ-23501-5.3.2.3-013" "REQ-23501-5.3.2.3-014"]
 def determineRatType : BaseRat → RatHints → RatType
   | .nr, h =>
     match h.satellite with

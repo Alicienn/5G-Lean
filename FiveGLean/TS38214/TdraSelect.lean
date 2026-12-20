@@ -63,7 +63,7 @@ inductive PdschCase where
   deriving DecidableEq, Repr
 
 /-- DCI format class for the selection of Tables 5.1.2.1.1-1, -1A and -1B. -/
-inductive PdschDci where
+inductive TdraPdschDci where
   /-- Formats 1_0, 1_1, 4_0, 4_1, 4_2 (`is11` for DCI format 1_1). -/
   | other (is11 : Bool)
   | dci12
@@ -144,7 +144,7 @@ applies. `pattern` is the SS/PBCH block and CORESET multiplexing pattern
 (1, 2 or 3); it matters only for the common search spaces with default A/B/C.
 `none` if the combination is not allowed by the table. -/
 @[req "REQ-38214-5.1.2.1.1-001" "REQ-38214-5.1.2.1.1-002"]
-def pdschTdra (c : PdschCase) (dci : PdschDci) (pattern : Nat) (l : PdschLists) :
+def pdschTdra (c : PdschCase) (dci : TdraPdschDci) (pattern : Nat) (l : PdschLists) :
     Option TdraSource :=
   match dci with
   | .dci12 => pdschTdraDci12 l
@@ -295,7 +295,7 @@ theorem puschTdra_dedicated_beats_common (c : PuschCase) (hc : c ≠ .rar ∧ c 
 /-- With no RRC list at all the PDSCH default A applies for every unicast case
 except the system information and paging cases, which depend on the
 multiplexing pattern. -/
-theorem pdschTdra_unconfigured_A (c : PdschCase) (dci : PdschDci)
+theorem pdschTdra_unconfigured_A (c : PdschCase) (dci : TdraPdschDci)
     (hc : c ≠ .siType0 ∧ c ≠ .siType0A ∧ c ≠ .pType2) :
     pdschTdra c dci 1 ⟨false, false, false⟩ = some .defaultA := by
   rcases hc with ⟨h1, h2, h3⟩
