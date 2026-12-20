@@ -201,4 +201,15 @@ example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency =
     pduEstSmfShouldSecondaryAuth reqType dnAuth = false :=
   pduEst_emergency_no_secondary_auth reqType dnAuth h
 
+#guard PduEstProcedureKind.networkTriggered.isNetworkTriggered == true
+#guard PduEstProcedureKind.ueInitiated.isNetworkTriggered == false
+#guard pduEstAmfNbIotDecision { tAmf with ratType := .nbIot, nbIotActiveUpSessions := 1, nbIotMaxUpSessions := 1 } ==
+  .continueCpCiot
+#guard pduEstAmfNbIotDecision { tAmf with ratType := .nbIot, nbIotActiveUpSessions := 0, nbIotMaxUpSessions := 0 } ==
+  .continueCpOnly
+#guard pduEstSmfAcceptsDnnMode .verified false == true
+#guard pduEstSmfAcceptsDnnMode .netProvidedNotVerified false == false
+#guard pduEstPcfBridgeRouterArmed { tsnBridgeRouterTrigger := true } true == true
+#guard pduEstPcfDetNetMtu true (some 1400) == some 1400
+
 end FiveGLean.TS23502

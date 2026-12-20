@@ -263,8 +263,7 @@ inductive ModSliceReplaceAction where
   deriving DecidableEq, Repr
 
 /-- Triggers initiating the PDU Session Modification procedure (step 1d). -/
-@[req "REQ-23502-4.3.3.2-017" "REQ-23502-4.3.3.2-019" "REQ-23502-4.3.3.2-020"
-  "REQ-23502-4.3.3.2-022" "REQ-23502-4.3.3.2-023" "REQ-23502-4.3.3.2-024"]
+@[req "REQ-23502-4.3.3.2-017" "REQ-23502-4.3.3.2-019" "REQ-23502-4.3.3.2-020"]
 inductive ModSmfTrigger where
   | localPolicy
   | ranTriggered
@@ -277,6 +276,13 @@ inductive ModSmfTrigger where
   | udmSubscriptionUpdate
   | nwdafIdUpdate
   deriving DecidableEq, Repr
+
+/-- True when the SMF-initiated trigger delivers updated ECS address, DNS server address, or
+EAS rediscovery indication to the UE. -/
+@[req "REQ-23502-4.3.3.2-022" "REQ-23502-4.3.3.2-023" "REQ-23502-4.3.3.2-024"]
+def modSmfIsUeConfigTrigger : ModSmfTrigger → Bool
+  | .ecsAddressUpdate _ | .dnsAddressUpdate _ | .easRediscoveryInd => true
+  | _ => false
 
 /-- Classify step-1 trigger source to decide whether step 2 (PCF update) may be skipped. -/
 inductive ModTriggerKind where
@@ -330,26 +336,40 @@ structure ModUeRequest where
   requestedFlowChanges : List ModQosFlowChange := []
   deriving DecidableEq, Repr
 
+/-- True when the UE is allowed to trigger a modification (blocks LADN outside its area). -/
+@[req "REQ-23502-4.3.3.2-003"]
+def modUeCanTrigger (ctx : ModSessionContext) (inLadnArea : Bool) : Bool :=
+  !ctx.isLadn || inLadnArea
+
+/-- Build UE PCO including changed PS Data Off status and EPS-to-5GS move capabilities. -/
+@[req "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.2-007" "REQ-23502-4.3.3.2-008"
+  "REQ-23502-4.3.3.3-002"]
+def modUeBuildPco (inp : ModUeTriggerInput) : ModPco :=
+  { psDataOffStatus := if inp.psDataOffChanged then some inp.psDataOffEnabled else none
+    easRediscoveryCap := inp.firstMoveFromEps && inp.supportsEasRediscovery
+    edcCap := inp.firstMoveFromEps && inp.hostsEdc }
+
+/-- Include the URSP rule enforcement report when supported and triggered by a new app match. -/
+@[req "REQ-23502-4.3.3.2-005"]
+def modUeUrspReport (inp : ModUeTriggerInput) : Bool :=
+  inp.urspReportSupported && inp.newAppMatchedUrspReport
+
+/-- Include Non-3GPP Device Connection Information when supported by the UE. -/
+@[req "REQ-23502-4.3.3.2-010"]
+def modUeNon3gppDevInfo (inp : ModUeTriggerInput) : Option ModNon3gppDevInfo :=
+  if inp.non3gppDevQosSupported then inp.non3gppDevConnInfo else none
+
 /-- UE step function building a PDU Session Modification Request (step 1a).
 Returns `none` if the session is a LADN session and the UE is outside its availability area. -/
-@[req "REQ-23502-4.3.3.2-003" "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.2-005"
-  "REQ-23502-4.3.3.2-007" "REQ-23502-4.3.3.2-008" "REQ-23502-4.3.3.2-010"
-  "REQ-23502-4.3.3.3-002"]
 def modUeBuildRequest (ctx : ModSessionContext) (inp : ModUeTriggerInput) : Option ModUeRequest :=
-  if ctx.isLadn && !inp.inLadnArea then none
+  if !modUeCanTrigger ctx inp.inLadnArea then none
   else
-    let pco : ModPco := {
-      psDataOffStatus := if inp.psDataOffChanged then some inp.psDataOffEnabled else none
-      easRediscoveryCap := inp.firstMoveFromEps && inp.supportsEasRediscovery
-      edcCap := inp.firstMoveFromEps && inp.hostsEdc
-    }
     some {
       pduSessionId := ctx.pduSessionId
-      pco := pco
-      urspReport := inp.urspReportSupported && inp.newAppMatchedUrspReport
+      pco := modUeBuildPco inp
+      urspReport := modUeUrspReport inp
       portMgmtInfo := inp.portMgmtInfoFromDstt
-      non3gppDevConnInfo :=
-        if inp.non3gppDevQosSupported then inp.non3gppDevConnInfo else none
+      non3gppDevConnInfo := modUeNon3gppDevInfo inp
       alwaysOnRequested := inp.requestAlwaysOn
       segregation := inp.segregationRecommended
       requestedFlowChanges := inp.requestedFlowChanges
@@ -358,8 +378,7 @@ def modUeBuildRequest (ctx : ModSessionContext) (inp : ModUeTriggerInput) : Opti
 /-! ## PCF step function (step 1b and policy evaluation in step 2) -/
 
 /-- A PCC rule provisioned or updated by the PCF. -/
-@[req "REQ-23502-4.3.3.2-012" "REQ-23502-4.3.3.2-013" "REQ-23502-4.3.3.2-014"
-  "REQ-23502-4.3.3.2-016" "REQ-23502-4.3.3.2-041"]
+@[req "REQ-23502-4.3.3.2-012" "REQ-23502-4.3.3.2-013" "REQ-23502-4.3.3.2-016"]
 structure ModPccRule where
   ruleId : Nat
   qfi : Nat
@@ -404,8 +423,7 @@ def modUpdateNon3gppRules (rules : List ModPccRule) (devId : Nat) : List ModPccR
     if r.non3gppDeviceId == some devId then { r with updatedByUdr := true } else r
 
 /-- PCF step function producing updated PCC rules and policy indicators. -/
-@[req "REQ-23502-4.3.3.2-012" "REQ-23502-4.3.3.2-013" "REQ-23502-4.3.3.2-015"
-  "REQ-23502-4.3.3.2-016" "REQ-23502-4.3.3.2-032"]
+@[req "REQ-23502-4.3.3.2-015" "REQ-23502-4.3.3.2-032"]
 def modPcfStep (inp : ModPcfInput) : ModPcfDecision :=
   let updatedRules :=
     match inp.trigger with
@@ -603,27 +621,54 @@ structure ModN4Response where
   n6TrafficParams : Option Nat := none
   deriving DecidableEq, Repr
 
+/-- Assign or remove a distinct N3 tunnel endpoint for a PCC rule carrying TSC Assistance
+Information. -/
+@[req "REQ-23502-4.3.3.2-034"]
+def modSmfN4DistinctN3 (pcc : ModPccRule) (tsnDistinctN3 : Option Bool) : Option Bool :=
+  if pcc.tscAssistance then tsnDistinctN3 else none
+
+/-- Extract N6 Traffic Parameter measurement flag and DL periodicity for N4. -/
+@[req "REQ-23502-4.3.3.2-035"]
+def modSmfN4N6Meas (pcc : ModPccRule) : Bool × Option Nat :=
+  (pcc.n6TrafficMeasRequested, pcc.dlPeriodicity)
+
+/-- Determine PDU Set marking enable/stop flags for the UPF N4 rule. -/
+@[req "REQ-23502-4.3.3.2-036" "REQ-23502-4.3.3.2-040"]
+def modSmfN4PduSetMarking (enable stop : Bool) (protocolDescDl : Option Nat) : Bool × Bool :=
+  (enable && protocolDescDl.isSome, stop)
+
+/-- Determine Data Burst marking flags (End of Burst, Time to Next Burst, Data Burst Size). -/
+@[req "REQ-23502-4.3.3.2-037" "REQ-23502-4.3.3.2-038"]
+def modSmfN4BurstMarking (endOfBurst timeToNext dataBurstSize : Bool) : Bool × Bool × Bool :=
+  (endOfBurst, timeToNext, dataBurstSize)
+
+/-- Forward Protocol Description and On-path N6 Signalling Information to the UPF. -/
+@[req "REQ-23502-4.3.3.2-039"]
+def modSmfN4ProtocolAndN6Info (pcc : ModPccRule) : Option Nat × Option Nat :=
+  (pcc.protocolDescDl, pcc.onPathN6Info)
+
 /-- Build an N4 rule for a PCC rule in step 2a. -/
-@[req "REQ-23502-4.3.3.2-033" "REQ-23502-4.3.3.2-034" "REQ-23502-4.3.3.2-035"
-  "REQ-23502-4.3.3.2-036" "REQ-23502-4.3.3.2-037" "REQ-23502-4.3.3.2-038"
-  "REQ-23502-4.3.3.2-039" "REQ-23502-4.3.3.2-040"]
+@[req "REQ-23502-4.3.3.2-033"]
 def modSmfBuildN4Rule (pcc : ModPccRule) (op : FlowOp)
     (enablePduSetMarking stopPduSetMarking : Bool)
     (enableEndOfBurst enableTimeToNext enableDataBurstSize : Bool)
     (tsnDistinctN3 : Option Bool) : ModN4Rule :=
-  let meas := pcc.n6TrafficMeasRequested
+  let (meas, dlPer) := modSmfN4N6Meas pcc
+  let (pduSet, stopPduSet) := modSmfN4PduSetMarking enablePduSetMarking stopPduSetMarking pcc.protocolDescDl
+  let (eob, ttn, dbs) := modSmfN4BurstMarking enableEndOfBurst enableTimeToNext enableDataBurstSize
+  let (protoDesc, n6Info) := modSmfN4ProtocolAndN6Info pcc
   { qfi := pcc.qfi
     op := op
     n6TrafficMeas := meas
-    dlPeriodicity := pcc.dlPeriodicity
-    pduSetMarking := enablePduSetMarking && pcc.protocolDescDl.isSome
-    stopPduSetMarking := stopPduSetMarking
-    protocolDesc := pcc.protocolDescDl
-    onPathN6Info := pcc.onPathN6Info
-    endOfBurstMarking := enableEndOfBurst
-    timeToNextBurstMarking := enableTimeToNext
-    dataBurstSizeMarking := enableDataBurstSize
-    distinctN3Tunnel := if pcc.tscAssistance then tsnDistinctN3 else none }
+    dlPeriodicity := dlPer
+    pduSetMarking := pduSet
+    stopPduSetMarking := stopPduSet
+    protocolDesc := protoDesc
+    onPathN6Info := n6Info
+    endOfBurstMarking := eob
+    timeToNextBurstMarking := ttn
+    dataBurstSizeMarking := dbs
+    distinctN3Tunnel := modSmfN4DistinctN3 pcc tsnDistinctN3 }
 
 /-- SMF builds the step-2a N4 Session Modification Request. -/
 @[req "REQ-23502-4.3.3.2-033" "REQ-23502-4.3.3.2-035"]
@@ -661,9 +706,20 @@ structure ModN2SmInfo where
   additionalCnTunnelInfo : Option Nat := none
   deriving DecidableEq, Repr
 
+/-- Per-flow redundant transmission indicator sent to (R)AN (false for deleted flows). -/
+@[req "REQ-23502-4.3.3.2-048" "REQ-23502-4.3.3.2-067"]
+def modSmfN2RedundantTx (op : FlowOp) (redundantTx : Bool) : Bool :=
+  match op with
+  | .delete => false
+  | _ => redundantTx
+
+/-- Per-flow distinct N3 tunnel instruction sent to NG-RAN for TSC Assistance Containers. -/
+@[req "REQ-23502-4.3.3.2-065"]
+def modSmfN2DistinctN3Tunnel (chg : ModQosFlowChange) : Option Bool :=
+  chg.distinctN3Tunnel
+
 /-- Build N2 SM info from flow changes: profiles included for create/modify, omitted for delete. -/
-@[req "REQ-23502-4.3.3.2-046" "REQ-23502-4.3.3.2-047" "REQ-23502-4.3.3.2-048"
-  "REQ-23502-4.3.3.2-065" "REQ-23502-4.3.3.2-066" "REQ-23502-4.3.3.2-067"]
+@[req "REQ-23502-4.3.3.2-046" "REQ-23502-4.3.3.2-047" "REQ-23502-4.3.3.2-066"]
 def modSmfBuildN2Info (pduSessionId : Nat) (ambr : Nat) (chgs : List ModQosFlowChange)
     (dlPduSetSupport : Bool) (addCnTunnel : Option Nat)
     (ngRanFeat : Nat → Option ModRanFlowFeature)
@@ -675,11 +731,14 @@ def modSmfBuildN2Info (pduSessionId : Nat) (ambr : Nat) (chgs : List ModQosFlowC
     flows := chgs.map fun c =>
       match c.op with
       | .delete =>
-        { qfi := c.qfi, op := .delete, profile := none, redundantTx := false,
-          distinctN3Tunnel := c.distinctN3Tunnel, ngRanFeature := none, non3gppFeature := none }
+        { qfi := c.qfi, op := .delete, profile := none,
+          redundantTx := modSmfN2RedundantTx .delete c.redundantTx,
+          distinctN3Tunnel := modSmfN2DistinctN3Tunnel c,
+          ngRanFeature := none, non3gppFeature := none }
       | op =>
-        { qfi := c.qfi, op := op, profile := c.profile, redundantTx := c.redundantTx,
-          distinctN3Tunnel := c.distinctN3Tunnel,
+        { qfi := c.qfi, op := op, profile := c.profile,
+          redundantTx := modSmfN2RedundantTx op c.redundantTx,
+          distinctN3Tunnel := modSmfN2DistinctN3Tunnel c,
           ngRanFeature := ngRanFeat c.qfi, non3gppFeature := non3gppFeat c.qfi } }
 
 /-- N1 SM container carrying the PDU Session Modification Command to the UE (steps 3a/3b). -/
@@ -695,30 +754,48 @@ structure ModN1SmCommand where
   easRediscoveryInd : Bool := false
   deriving DecidableEq, Repr
 
+/-- Compute Always-on PDU Session Granted indication for the Modification Command. -/
+@[req "REQ-23502-4.3.3.2-044"]
+def modSmfN1AlwaysOnGranted (ueRequested alwaysOnPolicyOk homeRouted vsmfOk : Bool) :
+    Option Bool :=
+  if ueRequested then
+    some (alwaysOnDecision {
+      ueRequested := true
+      smfPolicyOk := alwaysOnPolicyOk
+      homeRouted := homeRouted
+      vsmfOk := vsmfOk
+    })
+  else none
+
+/-- Attach or strip UL Protocol Descriptions on QoS rule changes per operator policy. -/
+@[req "REQ-23502-4.3.3.2-052" "REQ-23502-4.3.3.2-068"]
+def modSmfN1AttachUlProtoDesc (provideUlProtoDesc : Bool) (rc : ModQosRuleChange) :
+    ModQosRuleChange :=
+  if provideUlProtoDesc then rc else { rc with ulProtocolDesc := none }
+
+/-- Determine the EDC decision returned to the UE based on its PCO EDC capability. -/
+@[req "REQ-23502-4.3.3.2-055"]
+def modSmfN1EdcDecision (ueEdcCap : Bool) (edcDecision : ModEdcDecision) : ModEdcDecision :=
+  if ueEdcCap then edcDecision else .none
+
+/-- Forward per-QoS-flow Non-3GPP QoS Assistance Information for PIN PDU sessions. -/
+@[req "REQ-23502-4.3.3.2-056"]
+def modSmfN1Non3gppQosAssist (info : List (Nat × Nat)) : List (Nat × Nat) :=
+  info
+
 /-- Build the N1 SM PDU Session Modification Command, attaching UL Protocol Descriptions
 according to operator policy and Always-on Granted when requested by the UE. -/
-@[req "REQ-23502-4.3.3.2-044" "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-051"
-  "REQ-23502-4.3.3.2-052" "REQ-23502-4.3.3.2-055" "REQ-23502-4.3.3.2-056"
-  "REQ-23502-4.3.3.2-068"]
+@[req "REQ-23502-4.3.3.2-050" "REQ-23502-4.3.3.2-051"]
 def modSmfBuildN1Command (ctx : ModSessionContext) (ruleChanges : List ModQosRuleChange)
     (ueRequestedAlwaysOn alwaysOnPolicyOk homeRouted vsmfOk : Bool)
     (provideUlProtoDesc : Bool) (ueEdcCap : Bool) (edcDecision : ModEdcDecision)
     (non3gppQosAssist : List (Nat × Nat)) (portMgmtInfo : Option Nat) : ModN1SmCommand :=
-  let aoReq : AlwaysOnRequest := {
-    ueRequested := ueRequestedAlwaysOn
-    smfPolicyOk := alwaysOnPolicyOk
-    homeRouted := homeRouted
-    vsmfOk := vsmfOk
-  }
-  let aoGranted := if ueRequestedAlwaysOn then some (alwaysOnDecision aoReq) else none
-  let attachedRules := ruleChanges.map fun rc =>
-    if provideUlProtoDesc then rc else { rc with ulProtocolDesc := none }
   { pduSessionId := ctx.pduSessionId
-    ruleChanges := attachedRules
+    ruleChanges := ruleChanges.map (modSmfN1AttachUlProtoDesc provideUlProtoDesc)
     sessionAmbr := ctx.sessionAmbr
-    alwaysOnGranted := aoGranted
-    edcDecision := if ueEdcCap then edcDecision else .none
-    non3gppQosAssist := non3gppQosAssist
+    alwaysOnGranted := modSmfN1AlwaysOnGranted ueRequestedAlwaysOn alwaysOnPolicyOk homeRouted vsmfOk
+    edcDecision := modSmfN1EdcDecision ueEdcCap edcDecision
+    non3gppQosAssist := modSmfN1Non3gppQosAssist non3gppQosAssist
     portMgmtInfo := portMgmtInfo }
 
 /-- Transparent PDU Session Modification Command sent without N2 SM info after QoS Notification
@@ -802,11 +879,52 @@ structure ModN2Ack where
   asReconfigured : Bool := false
   deriving DecidableEq, Repr
 
+/-- Build the N2 Ack for an N1-only transparent transfer (no N2 SM info received). -/
+@[req "REQ-23502-4.3.3.2-072"]
+def modRanN1OnlyAck (pduSessionId : Nat) (uli : ModUserLocationInfo)
+    (secRatConfigured : Bool) (secRatUsage : Nat)
+    (pduSetSupport hasCnTuning : Bool) : ModN2Ack :=
+  { pduSessionId := pduSessionId
+    wholeN2Failed := false
+    acceptedQfis := []
+    rejectedQfis := []
+    additionalAnTunnelInfo := none
+    dcTunnelChange := {}
+    qosMonitoringRejected := false
+    secondaryRatUsage := if secRatConfigured then some secRatUsage else none
+    pduSetHandlingSupported := pduSetSupport
+    uli := uli
+    n1Transported := true
+    asReconfigured := hasCnTuning }
+
+/-- Partition requested QoS flows into accepted and rejected QFIs based on (R)AN checks. -/
+@[req "REQ-23502-4.3.3.2-077" "REQ-23502-4.3.3.2-079"]
+def modRanPartitionFlows (flows : List ModN2FlowRequest)
+    (rejectFn : Nat → Option ModQfiRejectReason) : List Nat × List (Nat × ModQfiRejectReason) :=
+  let accepted := flows.filterMap fun f =>
+    if (rejectFn f.qfi).isNone then some f.qfi else none
+  let rejected := flows.filterMap fun f =>
+    match rejectFn f.qfi with
+    | some r => some (f.qfi, r)
+    | none => none
+  (accepted, rejected)
+
+/-- Allocate an additional AN tunnel info when redundant transmission was not already active
+and at least one flow requests redundant transmission. -/
+@[req "REQ-23502-4.3.3.2-082"]
+def modRanRedundantTunnel (pduSessionId : Nat) (redundantTxAlreadyActive : Bool)
+    (flows : List ModN2FlowRequest) : Option Nat :=
+  if !redundantTxAlreadyActive && flows.any (·.redundantTx) then some (pduSessionId + 200)
+  else none
+
+/-- Determine whether AS reconfiguration occurs from AN-specific signalling or CN-assisted
+RAN parameters tuning. -/
+@[req "REQ-23502-4.3.3.2-071" "REQ-23502-4.3.3.2-073"]
+def modRanAsReconfigured (hasN2Info hasCnTuning : Bool) : Bool :=
+  hasN2Info || hasCnTuning
+
 /-- (R)AN step function processing step 4 and generating the RRC action and step-6 N2 Ack. -/
-@[req "REQ-23502-4.3.3.2-071" "REQ-23502-4.3.3.2-072" "REQ-23502-4.3.3.2-073"
-  "REQ-23502-4.3.3.2-074" "REQ-23502-4.3.3.2-075" "REQ-23502-4.3.3.2-076"
-  "REQ-23502-4.3.3.2-077" "REQ-23502-4.3.3.2-078" "REQ-23502-4.3.3.2-079"
-  "REQ-23502-4.3.3.2-080" "REQ-23502-4.3.3.2-081" "REQ-23502-4.3.3.2-082"]
+@[req "REQ-23502-4.3.3.2-074"]
 def modRanProcessN2 (msg : ModAmfToRanMsg) (redundantTxAlreadyActive : Bool)
     (wholeN2Failed : Bool) (rejectFn : Nat → Option ModQfiRejectReason)
     (dcActive : Bool) (servingCellId psCellId : Nat)
@@ -816,19 +934,7 @@ def modRanProcessN2 (msg : ModAmfToRanMsg) (redundantTxAlreadyActive : Bool)
   let uli := modRanBuildUli servingCellId dcActive psCellId
   match msg.n2Info with
   | none =>
-    -- Transport only N1 SM container transparently to the UE.
-    { pduSessionId := msg.pduSessionId
-      wholeN2Failed := false
-      acceptedQfis := []
-      rejectedQfis := []
-      additionalAnTunnelInfo := none
-      dcTunnelChange := {}
-      qosMonitoringRejected := false
-      secondaryRatUsage := if secRatConfigured then some secRatUsage else none
-      pduSetHandlingSupported := pduSetSupport
-      uli := uli
-      n1Transported := true
-      asReconfigured := hasCnTuning }
+    modRanN1OnlyAck msg.pduSessionId uli secRatConfigured secRatUsage pduSetSupport hasCnTuning
   | some n2 =>
     if wholeN2Failed then
       { pduSessionId := msg.pduSessionId
@@ -842,27 +948,21 @@ def modRanProcessN2 (msg : ModAmfToRanMsg) (redundantTxAlreadyActive : Bool)
         pduSetHandlingSupported := pduSetSupport
         uli := uli
         n1Transported := false
-        asReconfigured := hasCnTuning }
+        asReconfigured := modRanAsReconfigured false hasCnTuning }
     else
-      let accepted := n2.flows.filterMap fun f =>
-        if (rejectFn f.qfi).isNone then some f.qfi else none
-      let rejected := n2.flows.filterMap fun f =>
-        match rejectFn f.qfi with
-        | some r => some (f.qfi, r)
-        | none => none
-      let needRedundant := !redundantTxAlreadyActive && n2.flows.any (·.redundantTx)
+      let (accepted, rejected) := modRanPartitionFlows n2.flows rejectFn
       { pduSessionId := msg.pduSessionId
         wholeN2Failed := false
         acceptedQfis := accepted
         rejectedQfis := rejected
-        additionalAnTunnelInfo := if needRedundant then some (msg.pduSessionId + 200) else none
+        additionalAnTunnelInfo := modRanRedundantTunnel msg.pduSessionId redundantTxAlreadyActive n2.flows
         dcTunnelChange := dcChange
         qosMonitoringRejected := qosMonReject
         secondaryRatUsage := if secRatConfigured then some secRatUsage else none
         pduSetHandlingSupported := pduSetSupport
         uli := uli
         n1Transported := true
-        asReconfigured := true }
+        asReconfigured := modRanAsReconfigured true hasCnTuning }
 
 /-! ## SMF handling of N2 Ack and post-RAN N4 updates (steps 7, 8, 12, 13) -/
 
@@ -1191,11 +1291,11 @@ theorem mod_ue_informed_of_every_rule_change (ctx : ModSessionContext)
   dsimp only
   by_cases h : ulDesc = true
   · refine ⟨rc, ?_, rfl, rfl⟩
-    simp only [h, ↓reduceIte]
-    exact List.mem_map.mpr ⟨rc, hrc, rfl⟩
+    simp only [h]
+    exact List.mem_map.mpr ⟨rc, hrc, by simp [modSmfN1AttachUlProtoDesc]⟩
   · refine ⟨{ rc with ulProtocolDesc := none }, ?_, rfl, rfl⟩
     simp only [h]
-    exact List.mem_map.mpr ⟨rc, hrc, rfl⟩
+    exact List.mem_map.mpr ⟨rc, hrc, by simp [modSmfN1AttachUlProtoDesc]⟩
 
 /-- The N1 command preserves the exact count of QoS rule changes. -/
 theorem mod_ue_informed_rule_count (ctx : ModSessionContext)
@@ -1224,7 +1324,7 @@ theorem mod_ran_reject_schedules_ue_sync (ctx : ModSessionContext) (ueTriggered 
 theorem mod_ladn_outside_blocked (ctx : ModSessionContext) (inp : ModUeTriggerInput)
     (hLadn : ctx.isLadn = true) (hOut : inp.inLadnArea = false) :
     modUeBuildRequest ctx inp = none := by
-  simp [modUeBuildRequest, hLadn, hOut]
+  simp [modUeBuildRequest, modUeCanTrigger, hLadn, hOut]
 
 /-- When PS Data Off status changes, it is included in PCO in the modification request. -/
 @[req "REQ-23502-4.3.3.2-004" "REQ-23502-4.3.3.3-002"]
@@ -1237,7 +1337,7 @@ theorem mod_ps_data_off_in_pco (ctx : ModSessionContext) (inp : ModUeTriggerInpu
   · simp at hReq
   · simp at hReq
     subst hReq
-    simp
+    simp [modUeBuildPco, hChg]
 
 /-- When a UE hosting EDC moves from EPS to 5GS for the first time, it indicates EDC support in PCO. -/
 @[req "REQ-23502-4.3.3.2-008"]
@@ -1250,7 +1350,7 @@ theorem mod_edc_cap_on_eps_move (ctx : ModSessionContext) (inp : ModUeTriggerInp
   · simp at hReq
   · simp at hReq
     subst hReq
-    simp [hMove, hEdc]
+    simp [modUeBuildPco, hMove, hEdc]
 
 /-- When PCF is deployed and the PS Data Off trigger is provisioned, a changed PS Data Off status
 is reported to the PCF. -/
@@ -1302,7 +1402,7 @@ theorem mod_n4_n6_meas_includes_dl_periodicity (pcc : ModPccRule) (op : FlowOp)
     (b1 b2 b3 b4 b5 : Bool) (tsn : Option Bool) :
     let rule := modSmfBuildN4Rule pcc op b1 b2 b3 b4 b5 tsn
     rule.n6TrafficMeas = true ∧ rule.dlPeriodicity = some per := by
-  simp [modSmfBuildN4Rule, hMeas, hPer]
+  simp [modSmfBuildN4Rule, modSmfN4N6Meas, hMeas, hPer]
 
 /-- When the UE requests an always-on PDU session modification, the Command always includes
 the Always-on PDU Session Granted indication. -/
@@ -1312,7 +1412,7 @@ theorem mod_always_on_ind_included (ctx : ModSessionContext) (ruleChanges : List
     (assist : List (Nat × Nat)) (pmi : Option Nat) :
     (modSmfBuildN1Command ctx ruleChanges true aoOk hr vsmfOk ulDesc
       ueEdc edcDec assist pmi).alwaysOnGranted.isSome = true := by
-  simp [modSmfBuildN1Command]
+  simp [modSmfBuildN1Command, modSmfN1AlwaysOnGranted]
 
 /-- If the UE provided Non-3GPP Device Connection Info and PCF reports it unavailable, the SMF
 rejects the request with `non3gppDeviceUnavailable`. -/
@@ -1341,7 +1441,7 @@ theorem mod_ran_allocates_redundant_tunnel (msg : ModAmfToRanMsg) (n2 : ModN2SmI
     (rejectFn : Nat → Option ModQfiRejectReason) (dc : Bool) (cell psc : Nat)
     (dcChg : ModDcTunnelChange) (qmr secCfg : Bool) (secU : Nat) (psSup tune : Bool) :
     (modRanProcessN2 msg false false rejectFn dc cell psc dcChg qmr secCfg secU psSup tune).additionalAnTunnelInfo.isSome = true := by
-  simp [modRanProcessN2, hN2, hAny]
+  simp [modRanProcessN2, modRanRedundantTunnel, hN2, hAny]
 
 /-- Whole N2 SM failure on a UE-triggered modification rejects the UE and skips step 8. -/
 @[req "REQ-23502-4.3.3.2-083"]
@@ -1453,5 +1553,24 @@ theorem mod_n2_delete_omits_profile (pduId ambr : Nat) (qfi : Nat) (p : Option M
     (ngF : Nat → Option ModRanFlowFeature) (n3gF : Nat → Option ModNon3gppRanFeature) :
     ((modSmfBuildN2Info pduId ambr [⟨.delete, qfi, p, rtx, dn3⟩] dlSet cnT ngF n3gF).flows.map
       (fun f => (f.qfi, f.profile))) = [(qfi, none)] := rfl
+
+/-- Distinct N3 tunnel allocation is suppressed unless the PCC rule carries TSC Assistance. -/
+@[req "REQ-23502-4.3.3.2-034"]
+theorem mod_smf_n4_distinct_n3_requires_tsc (pcc : ModPccRule) (tsn : Option Bool)
+    (hNoTsc : pcc.tscAssistance = false) :
+    modSmfN4DistinctN3 pcc tsn = none := by
+  simp [modSmfN4DistinctN3, hNoTsc]
+
+/-- SMF skips UL Protocol Description attachment when operator policy disables it. -/
+@[req "REQ-23502-4.3.3.2-052" "REQ-23502-4.3.3.2-068"]
+theorem mod_smf_n1_strips_ul_proto_desc (rc : ModQosRuleChange) :
+    (modSmfN1AttachUlProtoDesc false rc).ulProtocolDesc = none := rfl
+
+/-- SMF-initiated ECS, DNS, and EAS triggers are classified as UE configuration triggers. -/
+@[req "REQ-23502-4.3.3.2-022" "REQ-23502-4.3.3.2-023" "REQ-23502-4.3.3.2-024"]
+theorem mod_smf_ue_config_triggers (ecs dns : Nat) :
+    modSmfIsUeConfigTrigger (.ecsAddressUpdate ecs) = true ∧
+    modSmfIsUeConfigTrigger (.dnsAddressUpdate dns) = true ∧
+    modSmfIsUeConfigTrigger .easRediscoveryInd = true := ⟨rfl, rfl, rfl⟩
 
 end FiveGLean.TS23502

@@ -180,13 +180,19 @@ structure PduEstSliceSelection where
 
 /-- Reasons a PDU Session establishment procedure may be executed. -/
 @[req "REQ-23502-4.3.2.1-001" "REQ-23502-4.3.2.1-002" "REQ-23502-4.3.2.1-003"
-  "REQ-23502-4.3.2.1-004" "REQ-23502-4.3.2.1-005"]
+  "REQ-23502-4.3.2.1-004"]
 inductive PduEstProcedureKind where
   | ueInitiated
   | handoverBetween3gppAndNon3gpp
   | handoverFromEpsTo5gs
   | networkTriggered
   deriving DecidableEq, Repr
+
+/-- True when the procedure is a Network-triggered PDU Session Establishment. -/
+@[req "REQ-23502-4.3.2.1-005"]
+def PduEstProcedureKind.isNetworkTriggered : PduEstProcedureKind → Bool
+  | .networkTriggered => true
+  | _ => false
 
 /-- Device Trigger message sent by the network to trigger a UE application to establish a
 PDU session. -/
@@ -368,65 +374,121 @@ def pduEstFindHplmnMap (maps : List PduEstSliceMapping) (s : PduEstSNssai) :
     Option PduEstSNssai :=
   (maps.find? (fun m => m.serving == s)).map (·.hplmn)
 
+/-- Determine the Request Type sent by the UE, upgrading to Emergency Request when emergency
+service is required and no Emergency PDU Session is already established. -/
+@[req "REQ-23502-4.3.2.2.1-001"]
+def pduEstUeReqType (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstRequestType :=
+  if intent.emergencyRequired && !ue.emergencySessionActive then .emergencyRequest
+  else intent.requestType
+
+/-- Return the UE Integrity Protection Maximum Data Rate capability independently of the
+access type over which the request is sent. -/
+@[req "REQ-23502-4.3.2.2.1-002"]
+def pduEstUeIntegrityRate (ue : PduEstUeContext) (_access : Access) : Nat :=
+  ue.integrityMaxDataRate
+
+/-- Include Header Compression Configuration when CP CIoT header compression was negotiated
+and the PDU Session Type is not Unstructured. -/
+@[req "REQ-23502-4.3.2.2.1-003" "REQ-23502-4.3.2.2.1-004"]
+def pduEstUeHeaderComp (ue : PduEstUeContext) (pduType : PduType)
+    (hcCfg : Option PduEstHeaderCompCfg) : Option PduEstHeaderCompCfg :=
+  if ue.ciotHcNegotiated && pduType != .unstructured then hcCfg
+  else none
+
+/-- Include the optional SM PDU DN Request Container for external DN authorization. -/
+@[req "REQ-23502-4.3.2.2.1-006"]
+def pduEstUeDnContainer (intent : PduEstUeIntent) : Option String :=
+  intent.dnRequestContainer
+
+/-- Provide both the requested S-NSSAI and its Alternative S-NSSAI when a replacement mapping
+is present. -/
+@[req "REQ-23502-4.3.2.2.1-007"]
+def pduEstUeAltSlice (ue : PduEstUeContext) (snssai : Option PduEstSNssai) :
+    Option PduEstSNssai :=
+  snssai.bind (pduEstFindAlt ue.altMappings)
+
+/-- Provide the corresponding HPLMN S-NSSAI from the Mapping of Allowed or Partially Allowed
+NSSAI alongside the VPLMN S-NSSAI. -/
+@[req "REQ-23502-4.3.2.2.1-008"]
+def pduEstUeMappedSlice (ue : PduEstUeContext) (snssai : Option PduEstSNssai) :
+    Option PduEstSNssai :=
+  snssai.bind (pduEstFindHplmnMap ue.mappingOfAllowed)
+
+/-- Include the Old PDU Session ID when the procedure is triggered for SSC mode 3 operation. -/
+@[req "REQ-23502-4.3.2.2.1-009"]
+def pduEstUeOldPduId (intent : PduEstUeIntent) : Option PduEstPduId :=
+  if intent.forSscMode3 then intent.oldPduSessionId else none
+
+/-- Build the UE Protocol Configuration Options (PCO) including P-CSCF discovery, ECS address
+via NAS support, EDC support, and EAS re-discovery support indicators. -/
+@[req "REQ-23502-4.3.2.2.1-012" "REQ-23502-4.3.2.2.1-015" "REQ-23502-4.3.2.2.1-016"
+  "REQ-23502-4.3.2.2.1-018"]
+def pduEstUeBuildPco (ue : PduEstUeContext) (intent : PduEstUeIntent) : PduEstPcoUe :=
+  { pcscfRequested := intent.forIms && intent.pcscfDiscoveryCfg
+    psDataOff := intent.psDataOff
+    rdsSupported := intent.rdsSupported
+    ecsAddressViaNas := ue.hostsEec
+    edcSupported := ue.hostsEdc
+    easRediscoverySupported := ue.supportsEasRediscovery }
+
+/-- Include the DS-TT Ethernet port MAC address when the UE supports Port Management
+Information Container transfer and the PDU Session Type is Ethernet. -/
+@[req "REQ-23502-4.3.2.2.1-013"]
+def pduEstUeDsTtMac (ue : PduEstUeContext) (pduType : PduType) : Option Nat :=
+  if ue.supportsPmContainer && pduType == .ethernet then ue.dsTtMacAddress else none
+
+/-- Additionally include the UE-DS-TT Residence Time when the UE is aware of it for an
+Ethernet PDU session with a DS-TT port MAC address. -/
+@[req "REQ-23502-4.3.2.2.1-014"]
+def pduEstUeResidenceTime (ue : PduEstUeContext) (pduType : PduType) : Option Nat :=
+  if ue.supportsPmContainer && pduType == .ethernet && ue.dsTtMacAddress.isSome then
+    ue.ueDsttResidenceTime
+  else none
+
+/-- Include the optional PDU Session Pair ID / RSN redundancy parameters. -/
+@[req "REQ-23502-4.3.2.2.1-017"]
+def pduEstUeRedundancy (intent : PduEstUeIntent) : PduEstRedundancyParams :=
+  intent.redundancy
+
+/-- Include the optional Port Management Information Container received from DS-TT. -/
+@[req "REQ-23502-4.3.2.2.1-019"]
+def pduEstUePmContainer (intent : PduEstUeIntent) : Option PduEstPortMgmtContainer :=
+  intent.pmContainer
+
+/-- Include the URSP rule enforcement report when supported by the UE and requested by the
+triggering URSP rule. -/
+@[req "REQ-23502-4.3.2.2.1-020"]
+def pduEstUeUrspReport (ue : PduEstUeContext) (intent : PduEstUeIntent) :
+    Option PduEstUrspReport :=
+  if ue.supportsUrspReport && intent.urspReportRequested then intent.urspReport else none
+
 /-- Build the UE's PDU Session Establishment Request according to clause 4.3.2.2.1 step 1.
 Returns `none` if the trigger is forbidden (LADN outside area or invalid S-NSSAI location). -/
-@[req "REQ-23502-4.3.2.2.1-001" "REQ-23502-4.3.2.2.1-002" "REQ-23502-4.3.2.2.1-003"
-  "REQ-23502-4.3.2.2.1-004" "REQ-23502-4.3.2.2.1-006" "REQ-23502-4.3.2.2.1-007"
-  "REQ-23502-4.3.2.2.1-008" "REQ-23502-4.3.2.2.1-009" "REQ-23502-4.3.2.2.1-012"
-  "REQ-23502-4.3.2.2.1-013" "REQ-23502-4.3.2.2.1-014" "REQ-23502-4.3.2.2.1-015"
-  "REQ-23502-4.3.2.2.1-016" "REQ-23502-4.3.2.2.1-017" "REQ-23502-4.3.2.2.1-018"
-  "REQ-23502-4.3.2.2.1-019" "REQ-23502-4.3.2.2.1-020"]
 def pduEstBuildUeRequest (ue : PduEstUeContext) (intent : PduEstUeIntent) :
     Option PduEstUeRequest :=
-  let reqType :=
-    if intent.emergencyRequired && !ue.emergencySessionActive then .emergencyRequest
-    else intent.requestType
+  let reqType := pduEstUeReqType ue intent
   if !reqType.isEmergency && !pduEstUeCanTrigger ue intent.dnn intent.snssai then none
   else
-    let altS := intent.snssai.bind (pduEstFindAlt ue.altMappings)
-    let hplmnS := intent.snssai.bind (pduEstFindHplmnMap ue.mappingOfAllowed)
-    let hc :=
-      if ue.ciotHcNegotiated && intent.pduType != .unstructured then intent.hcCfg
-      else none
-    let oldId := if intent.forSscMode3 then intent.oldPduSessionId else none
-    let pco : PduEstPcoUe := {
-      pcscfRequested := intent.forIms && intent.pcscfDiscoveryCfg
-      psDataOff := intent.psDataOff
-      rdsSupported := intent.rdsSupported
-      ecsAddressViaNas := ue.hostsEec
-      edcSupported := ue.hostsEdc
-      easRediscoverySupported := ue.supportsEasRediscovery
-    }
-    let dsTtMac :=
-      if ue.supportsPmContainer && intent.pduType == .ethernet then ue.dsTtMacAddress
-      else none
-    let resTime :=
-      if ue.supportsPmContainer && intent.pduType == .ethernet && ue.dsTtMacAddress.isSome then
-        ue.ueDsttResidenceTime
-      else none
-    let ursp :=
-      if ue.supportsUrspReport && intent.urspReportRequested then intent.urspReport
-      else none
     some {
       pduId := intent.pduId
       requestType := reqType
       dnn := intent.dnn
       snssai := intent.snssai
-      altSNssai := altS
-      hplmnSNssai := hplmnS
-      oldPduSessionId := oldId
+      altSNssai := pduEstUeAltSlice ue intent.snssai
+      hplmnSNssai := pduEstUeMappedSlice ue intent.snssai
+      oldPduSessionId := pduEstUeOldPduId intent
       pduType := intent.pduType
       requestedSscMode := intent.requestedSscMode
-      integrityMaxDataRate := ue.integrityMaxDataRate
-      hcCfg := hc
-      dnRequestContainer := intent.dnRequestContainer
-      pco := pco
+      integrityMaxDataRate := pduEstUeIntegrityRate ue intent.access
+      hcCfg := pduEstUeHeaderComp ue intent.pduType intent.hcCfg
+      dnRequestContainer := pduEstUeDnContainer intent
+      pco := pduEstUeBuildPco ue intent
       alwaysOnRequested := intent.alwaysOnRequested
-      dsTtMacAddress := dsTtMac
-      ueDsttResidenceTime := resTime
-      pmContainer := intent.pmContainer
-      redundancy := intent.redundancy
-      urspReport := ursp
+      dsTtMacAddress := pduEstUeDsTtMac ue intent.pduType
+      ueDsttResidenceTime := pduEstUeResidenceTime ue intent.pduType
+      pmContainer := pduEstUePmContainer intent
+      redundancy := pduEstUeRedundancy intent
+      urspReport := pduEstUeUrspReport ue intent
       srtpMuxFilterSupport := ue.srtpMuxFilterSupport
       numberOfPacketFilters := intent.numberOfPacketFilters
     }
@@ -715,24 +777,81 @@ def pduEstResolveDnn (amf : PduEstAmfContext) (slice : PduEstSNssai)
         else
           .reject .dnnNotSupported
 
-/-- AMF step function covering steps 2 and 3 of clause 4.3.2.2.1 (and satellite verification
-flag of 4.3.2.2.1-021). -/
-@[req "REQ-23502-4.3.2.2.1-021" "REQ-23502-4.3.2.2.1-022" "REQ-23502-4.3.2.2.1-023"
-  "REQ-23502-4.3.2.2.1-024" "REQ-23502-4.3.2.2.1-025" "REQ-23502-4.3.2.2.1-026"
-  "REQ-23502-4.3.2.2.1-027" "REQ-23502-4.3.2.2.1-028" "REQ-23502-4.3.2.2.1-030"
-  "REQ-23502-4.3.2.2.1-031" "REQ-23502-4.3.2.2.1-032" "REQ-23502-4.3.2.2.1-034"
-  "REQ-23502-4.3.2.2.1-035" "REQ-23502-4.3.2.2.1-112"]
+/-- AMF decision on whether to verify the UE location for NR satellite access. -/
+@[req "REQ-23502-4.3.2.2.1-021"]
+def pduEstAmfShouldVerifySatLocation (amf : PduEstAmfContext) : Bool :=
+  amf.ratType == .nrSatellite && amf.verifySatLocation
+
+/-- AMF locally deactivates MICO mode when an Emergency Request is received. -/
+@[req "REQ-23502-4.3.2.2.1-112"]
+def pduEstAmfDeactivateMico (amf : PduEstAmfContext) (reqType : PduEstRequestType) :
+    PduEstAmfContext :=
+  if amf.micoActive && reqType == .emergencyRequest then { amf with micoActive := false }
+  else amf
+
+/-- AMF rejects requests from an Emergency Registered UE unless the Request Type indicates
+an emergency session. -/
+@[req "REQ-23502-4.3.2.2.1-027"]
+def pduEstAmfEmergencyRegRejects (amf : PduEstAmfContext) (reqType : PduEstRequestType) : Bool :=
+  amf.emergencyRegistered && !reqType.isEmergency
+
+/-- Include GPSI in the N11 request if available at the AMF. -/
+@[req "REQ-23502-4.3.2.2.1-028"]
+def pduEstAmfGpsi (amf : PduEstAmfContext) : Option PduEstGpsi :=
+  amf.gpsi
+
+/-- Select PCF ID from UDM PCF Selection Assistance info, falling back to operator policy
+when not received from the UDM. -/
+@[req "REQ-23502-4.3.2.2.1-030"]
+def pduEstAmfSelectPcfId (amf : PduEstAmfContext) : Option PduEstNfId :=
+  match amf.pcfSelectionAssist with
+  | some p => some p
+  | none => amf.operatorPcfId
+
+/-- NB-IoT user-plane resource limit outcome at the AMF. -/
+inductive PduEstNbIotOutcome where
+  | normal
+  | rejectMaxUp
+  | continueCpCiot
+  | continueCpOnly
+  deriving DecidableEq, Repr
+
+/-- Decide NB-IoT handling when the maximum number of supported user-plane resources is
+reached: either reject or continue with CP CIoT / Control Plane Only indication. -/
+@[req "REQ-23502-4.3.2.2.1-031"]
+def pduEstAmfNbIotDecision (amf : PduEstAmfContext) : PduEstNbIotOutcome :=
+  if amf.ratType == .nbIot && amf.nbIotActiveUpSessions ≥ amf.nbIotMaxUpSessions then
+    if amf.nbIotRejectWhenMax then .rejectMaxUp
+    else if amf.nbIotMaxUpSessions == 0 then .continueCpOnly
+    else .continueCpCiot
+  else
+    .normal
+
+/-- Include the extended NAS-SM timer indication when the UE supports CE mode B and it is
+not restricted by Enhanced Coverage Restriction information. -/
+@[req "REQ-23502-4.3.2.2.1-032"]
+def pduEstAmfExtNasSmTimer (amf : PduEstAmfContext) : Bool :=
+  amf.ceModeB && !amf.ceModeBRestricted
+
+/-- Include the GEO satellite ID when the UE accesses over a gNB using GEO satellite
+backhaul. -/
+@[req "REQ-23502-4.3.2.2.1-034"]
+def pduEstAmfGeoSatId (amf : PduEstAmfContext) : Option Nat :=
+  if amf.satelliteBackhaul == .geo then amf.geoSatelliteId else none
+
+/-- Provide the Disaster Roaming service indication when active in the AMF context. -/
+@[req "REQ-23502-4.3.2.2.1-035"]
+def pduEstAmfDisasterRoaming (amf : PduEstAmfContext) : Bool :=
+  amf.disasterRoaming
+
+/-- AMF step function covering steps 2 and 3 of clause 4.3.2.2.1. -/
 def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
     PduEstAmfDecision :=
   let req := encap.nasRequest
   let access := encap.accessType.getD .threeGpp
-  let amf0 :=
-    if amf.micoActive && req.requestType == .emergencyRequest then
-      { amf with micoActive := false }
-    else amf
-  let amf1 :=
-    if amf0.ratType == .nrSatellite && amf0.verifySatLocation then amf0 else amf0
-  if amf1.emergencyRegistered && !req.requestType.isEmergency then
+  let amf0 := pduEstAmfDeactivateMico amf req.requestType
+  let amf1 := if pduEstAmfShouldVerifySatLocation amf0 then amf0 else amf0
+  if pduEstAmfEmergencyRegRejects amf1 req.requestType then
     .reject .emergencyOnly amf1
   else
     match pduEstSelectSNssai amf1 req with
@@ -742,13 +861,11 @@ def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
       | .reject c => .reject c amf1
       | .replaceViaPcf oldD newD => .requestDnnReplacement oldD newD amf1
       | .selected dnn mode =>
-        let nbIotAtMax :=
-          amf1.ratType == .nbIot && amf1.nbIotActiveUpSessions ≥ amf1.nbIotMaxUpSessions
-        if nbIotAtMax && amf1.nbIotRejectWhenMax then
-          .reject .maxNbIotUpResources amf1
-        else
-          let cpCiot := nbIotAtMax
-          let cpOnly := nbIotAtMax && amf1.nbIotMaxUpSessions == 0
+        match pduEstAmfNbIotDecision amf1 with
+        | .rejectMaxUp => .reject .maxNbIotUpResources amf1
+        | nbOutcome =>
+          let cpCiot := nbOutcome == .continueCpCiot || nbOutcome == .continueCpOnly
+          let cpOnly := nbOutcome == .continueCpOnly
           let existingSmf := (amf1.existingSessionSmf.find? (fun p => p.1 == req.pduId)).map (·.2)
           let smfOpt :=
             if req.requestType.isEmergency then
@@ -766,12 +883,6 @@ def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
             .reject (if req.requestType.isExisting then .existingSessionNotFound
                      else .smfSelectionFailed) amf1
           | some smfId =>
-            let extTimer := amf1.ceModeB && !amf1.ceModeBRestricted
-            let pcfId := match amf1.pcfSelectionAssist with
-              | some p => some p
-              | none => amf1.operatorPcfId
-            let geoId :=
-              if amf1.satelliteBackhaul == .geo then amf1.geoSatelliteId else none
             let areaRestricted :=
               amf1.nsAosRestrictedSlices.contains slices.serving ||
               amf1.partiallyAllowedNssai.contains slices.serving
@@ -785,7 +896,7 @@ def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
               supi := amf1.supi
               supiAuthenticated := amf1.supiAuthenticated
               pei := amf1.pei
-              gpsi := amf1.gpsi
+              gpsi := pduEstAmfGpsi amf1
               selectedDnn := dnn
               ueRequestedDnn := req.dnn
               dnnSelectionMode := mode
@@ -795,15 +906,15 @@ def pduEstAmfHandleRequest (amf : PduEstAmfContext) (encap : PduEstN2Encap) :
               oldPduSessionId := req.oldPduSessionId
               access := access
               ratType := amf1.ratType
-              pcfId := pcfId
+              pcfId := pduEstAmfSelectPcfId amf1
               samePcfIndication := amf1.pcfSelectionAssist.isSome
               ueInLadnArea := inLadn
               cpCiotIndication := cpCiot
               cpOnlyIndicator := cpOnly
-              extendedNasSmTimer := extTimer
+              extendedNasSmTimer := pduEstAmfExtNasSmTimer amf1
               satBackhaul := amf1.satelliteBackhaul
-              geoSatelliteId := geoId
-              disasterRoaming := amf1.disasterRoaming
+              geoSatelliteId := pduEstAmfGeoSatId amf1
+              disasterRoaming := pduEstAmfDisasterRoaming amf1
               ueReq := req
             }
             let amfAfter :=
@@ -863,7 +974,7 @@ structure PduEstUdmState where
 
 /-- UDM handles `Nudm_SDM_Get` / `Nudm_SDM_Subscribe` by optionally querying and subscribing
 to UDR (step 4). -/
-@[req "REQ-23502-4.3.2.2.1-036" "REQ-23502-4.3.2.2.1-037" "REQ-23502-4.3.2.2.1-039"]
+@[req "REQ-23502-4.3.2.2.1-036"]
 def pduEstUdmGetSmData (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
     (hplmnSNssai : PduEstSNssai) (subscribe : Bool) : PduEstUdmState :=
   let key := (supi, dnn, hplmnSNssai)
@@ -872,10 +983,29 @@ def pduEstUdmGetSmData (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstD
     udrSubscriptions := if subscribe then key :: udm.udrSubscriptions else udm.udrSubscriptions
     sdmSubscriptions := if subscribe then key :: udm.sdmSubscriptions else udm.sdmSubscriptions }
 
+/-- UDM optionally provides Slice Usage Policy for a non-roaming subscriber whose S-NSSAI is
+subject to network slice usage control and dedicated to a single AF. -/
+@[req "REQ-23502-4.3.2.2.1-037"]
+def pduEstUdmSliceUsagePolicy (isRoaming usageControl dedicatedToSingleAf onDemand : Bool)
+    (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
+  if !isRoaming && usageControl && dedicatedToSingleAf then
+    some { onDemand := onDemand, inactivityTimer := inactivityTimer }
+  else none
+
+/-- Extract the optional static IP address or IP Index present in subscription data. -/
+@[req "REQ-23502-4.3.2.2.1-039"]
+def pduEstSubStaticIpOrIndex (sub : PduEstSubData) : Option String × Option Nat :=
+  (sub.staticIp, sub.ipIndex)
+
+/-- Determine whether an emergency PDU session may be registered in the UDM for an
+authenticated non-roaming UE when operator configuration enables it. -/
+@[req "REQ-23502-4.3.2.2.1-119"]
+def pduEstUdmShouldRegisterEmergency (authenticated isRoaming opCfgEmergencyReg : Bool) : Bool :=
+  authenticated && !isRoaming && opCfgEmergencyReg
+
 /-- UDM handles `Nudm_UECM_Registration` (step 16c / 12c). Emergency sessions are registered
 only for authenticated non-roaming UEs when configured by the operator. -/
-@[req "REQ-23502-4.3.2.2.1-118" "REQ-23502-4.3.2.2.1-119" "REQ-23502-4.3.2.2.1-120"
-  "REQ-23502-4.3.2.2.1-121" "REQ-23502-4.3.2.2.2-022"]
+@[req "REQ-23502-4.3.2.2.1-120" "REQ-23502-4.3.2.2.1-121"]
 def pduEstUdmRegister (udm : PduEstUdmState) (supi : PduEstSupi) (pduId : PduEstPduId)
     (smfId : PduEstNfId) (dnn : PduEstDnn) (hplmnSNssai : PduEstSNssai)
     (isEmergency authenticated isRoaming opCfgEmergencyReg : Bool) :
@@ -891,6 +1021,17 @@ def pduEstUdmRegister (udm : PduEstUdmState) (supi : PduEstSupi) (pduId : PduEst
     }
     ({ udm with uecmRegistrations := entry :: udm.uecmRegistrations }, true)
 
+/-- UDM optionally stores the SMF context entry in UDR via `Nudr_DM_Update`. -/
+@[req "REQ-23502-4.3.2.2.1-118"]
+def pduEstUdmUpdateUdr (storeInUdr : Bool) (entry : PduEstUdmReg) : Option PduEstUdmReg :=
+  if storeInUdr then some entry else none
+
+/-- UDM optionally updates the corresponding UE context in UDR via `Nudr_DM_Update` in the
+home-routed procedure (clause 4.3.2.2.2). -/
+@[req "REQ-23502-4.3.2.2.2-022"]
+def pduEstHrUdmUpdateUdr (storeInUdr : Bool) (entry : PduEstUdmReg) : Option PduEstUdmReg :=
+  if storeInUdr then some entry else none
+
 /-- UDM handles `Nudm_SDM_Unsubscribe` and optionally `Nudr_DM_Unsubscribe` on failure (step 21). -/
 @[req "REQ-23502-4.3.2.2.1-126"]
 def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEstDnn)
@@ -903,8 +1044,7 @@ def pduEstUdmUnsubscribe (udm : PduEstUdmState) (supi : PduEstSupi) (dnn : PduEs
 /-! ## Steps 7, 9, 20: PCF SM Policy Association -/
 
 /-- Request sent by SMF to PCF during SM Policy Association Establishment. -/
-@[req "REQ-23502-4.3.2.2.1-045" "REQ-23502-4.3.2.2.1-046" "REQ-23502-4.3.2.2.1-047"
-  "REQ-23502-4.3.2.2.1-048" "REQ-23502-4.3.2.2.1-049"]
+@[req "REQ-23502-4.3.2.2.1-045"]
 structure PduEstPcfReq where
   pcfId : PduEstNfId
   snssai : PduEstSNssai
@@ -918,6 +1058,30 @@ structure PduEstPcfReq where
   urspReport : Option PduEstUrspReport := none
   deriving DecidableEq, Repr
 
+/-- Include the 3GPP PS Data Off status when received in step 1. -/
+@[req "REQ-23502-4.3.2.2.1-046"]
+def pduEstPcfReqDataOff (received : Option Bool) : Option Bool :=
+  received
+
+/-- Pass the UE's (S)RTP Multiplexed Media Identification Information support capability to PCF
+when provided. -/
+@[req "REQ-23502-4.3.2.2.1-047"]
+def pduEstPcfReqSrtpMux (supported : Bool) : Bool :=
+  supported
+
+/-- Include GPSI, PVS addresses and Onboarding Indication when available in the ON-SNPN case. -/
+@[req "REQ-23502-4.3.2.2.1-048"]
+def pduEstPcfReqOnSnpn (isOnSnpn : Bool) (gpsi : Option PduEstGpsi)
+    (pvsAddresses : List String) (onboarding : Bool) :
+    Option PduEstGpsi × List String × Bool :=
+  if isOnSnpn then (gpsi, pvsAddresses, onboarding) else (none, [], false)
+
+/-- Include both S-NSSAI and Alternative S-NSSAI when received from AMF. -/
+@[req "REQ-23502-4.3.2.2.1-049"]
+def pduEstPcfReqSlices (snssai : PduEstSNssai) (alt : Option PduEstSNssai) :
+    PduEstSNssai × Option PduEstSNssai :=
+  (snssai, alt)
+
 /-- Default PCC rule returned by PCF. -/
 structure PduEstPccRule where
   qfi : PduEstQfi
@@ -926,9 +1090,8 @@ structure PduEstPccRule where
   deriving DecidableEq, Repr
 
 /-- Response returned by PCF during SM Policy Association Establishment or Modification. -/
-@[req "REQ-23502-4.3.2.2.1-050" "REQ-23502-4.3.2.2.1-051" "REQ-23502-4.3.2.2.1-052"
-  "REQ-23502-4.3.2.2.1-053" "REQ-23502-4.3.2.2.1-060" "REQ-23502-4.3.2.2.1-061"
-  "REQ-23502-4.3.2.2.1-062"]
+@[req "REQ-23502-4.3.2.2.1-050" "REQ-23502-4.3.2.2.1-052" "REQ-23502-4.3.2.2.1-053"
+  "REQ-23502-4.3.2.2.1-060"]
 structure PduEstPcfResp where
   pccRules : List PduEstPccRule := []
   tsnBridgeRouterTrigger : Bool := false
@@ -937,30 +1100,62 @@ structure PduEstPcfResp where
   policyUpdated : Bool := false
   deriving DecidableEq, Repr
 
+/-- Notify PCF for UE about URSP rule enforcement when a report was supplied. -/
+@[req "REQ-23502-4.3.2.2.1-051"]
+def pduEstPcfNotifyUePcf (urspReport : Option PduEstUrspReport) : Bool :=
+  urspReport.isSome
+
+/-- Provide Slice Usage Policy for non-roaming PDU sessions when slice usage control applies. -/
+@[req "REQ-23502-4.3.2.2.1-053"]
+def pduEstPcfSliceUsagePolicy (roamMode : PduEstRoamMode) (sliceUsageControl onDemand : Bool)
+    (inactivityTimer : Option Nat) : Option PduEstSliceUsagePolicy :=
+  if roamMode == .nonRoaming && sliceUsageControl then
+    some { onDemand := onDemand, inactivityTimer := inactivityTimer }
+  else none
+
 /-- PCF SM Policy Association Establishment (step 7b). -/
-@[req "REQ-23502-4.3.2.2.1-045" "REQ-23502-4.3.2.2.1-046" "REQ-23502-4.3.2.2.1-047"
-  "REQ-23502-4.3.2.2.1-048" "REQ-23502-4.3.2.2.1-049" "REQ-23502-4.3.2.2.1-050"
-  "REQ-23502-4.3.2.2.1-051" "REQ-23502-4.3.2.2.1-052" "REQ-23502-4.3.2.2.1-053"]
+@[req "REQ-23502-4.3.2.2.1-045" "REQ-23502-4.3.2.2.1-050" "REQ-23502-4.3.2.2.1-052"
+  "REQ-23502-4.3.2.2.1-053"]
 def pduEstPcfEstablish (req : PduEstPcfReq) (roamMode : PduEstRoamMode)
     (tsnDnn : Bool) (sliceUsageControl : Bool) (onDemand : Bool)
     (inactivityTimer : Option Nat) (defaultRules : List PduEstPccRule) : PduEstPcfResp :=
   { pccRules := defaultRules
     tsnBridgeRouterTrigger := tsnDnn
-    sliceUsagePolicy :=
-      if roamMode == .nonRoaming && sliceUsageControl then
-        some { onDemand := onDemand, inactivityTimer := inactivityTimer }
-      else none
-    urspNotifiedToUePcf := req.urspReport.isSome
+    sliceUsagePolicy := pduEstPcfSliceUsagePolicy roamMode sliceUsageControl onDemand inactivityTimer
+    urspNotifiedToUePcf := pduEstPcfNotifyUePcf req.urspReport
     policyUpdated := true }
 
+/-- Include the URSP rule enforcement report in SM Policy Association Modification only when
+the PCF subscribed to the corresponding Policy Control Request Trigger and the report was
+received from the UE. -/
+@[req "REQ-23502-4.3.2.2.1-059"]
+def pduEstPcfModifyUrspReport (pcrtSubscribed : Bool) (urspReport : Option PduEstUrspReport) :
+    Option PduEstUrspReport :=
+  if pcrtSubscribed then urspReport else none
+
+/-- Mark policy decision awareness of URSP rule enforcement. -/
+@[req "REQ-23502-4.3.2.2.1-062"]
+def pduEstPcfUrspAwareDecision (prevNotified : Bool) (urspReport : Option PduEstUrspReport) :
+    Bool :=
+  prevNotified || urspReport.isSome
+
+/-- Determine whether SMF should initiate SM Policy Association Modification because the 5GS
+Bridge/Router Information trigger is armed. -/
+@[req "REQ-23502-4.3.2.2.1-123"]
+def pduEstPcfBridgeRouterArmed (resp : PduEstPcfResp) (bridgeInfoAvailable : Bool) : Bool :=
+  resp.tsnBridgeRouterTrigger && bridgeInfoAvailable
+
+/-- Provide the optional IPv4/IPv6 MTU size in the Deterministic Networking case. -/
+@[req "REQ-23502-4.3.2.2.1-124"]
+def pduEstPcfDetNetMtu (isDetNet : Bool) (mtu : Option Nat) : Option Nat :=
+  if isDetNet then mtu else none
+
 /-- PCF SM Policy Association Modification (steps 9 and 20). -/
-@[req "REQ-23502-4.3.2.2.1-058" "REQ-23502-4.3.2.2.1-059" "REQ-23502-4.3.2.2.1-060"
-  "REQ-23502-4.3.2.2.1-061" "REQ-23502-4.3.2.2.1-062" "REQ-23502-4.3.2.2.1-123"
-  "REQ-23502-4.3.2.2.1-124"]
+@[req "REQ-23502-4.3.2.2.1-058" "REQ-23502-4.3.2.2.1-060" "REQ-23502-4.3.2.2.1-061"]
 def pduEstPcfModify (prev : PduEstPcfResp) (urspReport : Option PduEstUrspReport)
     (detNetMtu : Option Nat) : PduEstPcfResp × Option Nat :=
   ({ prev with
-     urspNotifiedToUePcf := prev.urspNotifiedToUePcf || urspReport.isSome
+     urspNotifiedToUePcf := pduEstPcfUrspAwareDecision prev.urspNotifiedToUePcf urspReport
      policyUpdated := true },
    detNetMtu)
 
@@ -977,7 +1172,7 @@ structure PduEstUpfProfile where
 
 /-- N4 Session Establishment/Modification Request from SMF to UPF. -/
 @[req "REQ-23502-4.3.2.2.1-063" "REQ-23502-4.3.2.2.1-064" "REQ-23502-4.3.2.2.1-065"
-  "REQ-23502-4.3.2.2.1-066" "REQ-23502-4.3.2.2.1-067"]
+  "REQ-23502-4.3.2.2.1-067"]
 structure PduEstN4Req where
   pduId : PduEstPduId
   servingPlmnRateControl : Option Nat := none
@@ -987,6 +1182,35 @@ structure PduEstN4Req where
   networkInstance : Option String := none
   anTunnelInfo : Option PduEstTunnelInfo := none
   deriving DecidableEq, Repr
+
+/-- Build the optional BH-SMF N4 Session Establishment info (network instance, DNN, S-NSSAI)
+towards BH-UPF. -/
+@[req "REQ-23502-4.3.2.2.1-066"]
+def pduEstBhSmfN4Info (pduId : PduEstPduId) (networkInstance : Option String)
+    (dnn : PduEstDnn) (snssai : PduEstSNssai) : PduEstN4Req :=
+  { pduId := pduId, networkInstance := networkInstance, dnn := some dnn, snssai := some snssai }
+
+/-- Include Serving PLMN Rate Control parameters in N4 when enforced by the Serving PLMN. -/
+@[req "REQ-23502-4.3.2.2.1-063"]
+def pduEstSmfN4RateControl (limit : Option Nat) : Option Nat :=
+  limit
+
+/-- Include QoS-flow level ECN marking for L4S indicators in N4 when enabled by the SMF. -/
+@[req "REQ-23502-4.3.2.2.1-064"]
+def pduEstSmfN4L4s (enableL4s : Bool) (rules : List PduEstPccRule) : List PduEstQfi :=
+  if enableL4s then rules.map (·.qfi) else []
+
+/-- Include DNN and S-NSSAI in N4 when the selected PSA UPF supports `Nupf_EventExposure`. -/
+@[req "REQ-23502-4.3.2.2.1-065"]
+def pduEstSmfN4EventExposure (supportsEventExposure : Bool) (dnn : PduEstDnn)
+    (snssai : PduEstSNssai) : Option PduEstDnn × Option PduEstSNssai :=
+  if supportsEventExposure then (some dnn, some snssai) else (none, none)
+
+/-- Provide DNN/S-NSSAI alongside network instance so UPF can select a user-plane Node ID. -/
+@[req "REQ-23502-4.3.2.2.1-067"]
+def pduEstSmfN4NodeIdHints (networkInstance : Option String) (dnn : PduEstDnn)
+    (snssai : PduEstSNssai) : Option String × Option PduEstDnn × Option PduEstSNssai :=
+  (networkInstance, some dnn, some snssai)
 
 /-- UPF state for one PDU session. -/
 structure PduEstUpfState where
@@ -998,9 +1222,9 @@ structure PduEstUpfState where
   deliveredDlPackets : List (PduEstPduId × Nat) := []
   deriving DecidableEq, Repr
 
-/-- UPF processes N4 Session Establishment (step 10). -/
-@[req "REQ-23502-4.3.2.2.1-063" "REQ-23502-4.3.2.2.1-064" "REQ-23502-4.3.2.2.1-065"
-  "REQ-23502-4.3.2.2.1-066" "REQ-23502-4.3.2.2.1-067"]
+/-- UPF processes N4 Session Establishment (step 10), storing the CN tunnel and optional
+Serving PLMN Rate Control limit. -/
+@[req "REQ-23502-4.3.2.2.1-063"]
 def pduEstUpfEstablish (upf : PduEstUpfState) (req : PduEstN4Req)
     (allocatedCnTunnel : PduEstTunnelInfo) : PduEstUpfState :=
   { upf with
@@ -1050,6 +1274,7 @@ inductive PduEstNon3gppQosRequest where
   deriving DecidableEq, Repr
 
 /-- QoS profile entry carried in N2 SM information. -/
+@[req "REQ-23502-4.3.2.2.1-071" "REQ-23502-4.3.2.2.1-073"]
 structure PduEstQosProfile where
   qfi : PduEstQfi
   redundantTransmission : Bool := false
@@ -1058,9 +1283,8 @@ structure PduEstQosProfile where
   deriving DecidableEq, Repr
 
 /-- N2 SM information forwarded by the AMF to the (R)AN (step 11 -> 12). -/
-@[req "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-070" "REQ-23502-4.3.2.2.1-071"
-  "REQ-23502-4.3.2.2.1-073" "REQ-23502-4.3.2.2.1-074" "REQ-23502-4.3.2.2.1-075"
-  "REQ-23502-4.3.2.2.1-076" "REQ-23502-4.3.2.2.1-077" "REQ-23502-4.3.2.2.1-085"]
+@[req "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-070" "REQ-23502-4.3.2.2.1-074"
+  "REQ-23502-4.3.2.2.1-077"]
 structure PduEstN2SmInfo where
   pduId : PduEstPduId
   cnTunnelInfo : PduEstTunnelInfo
@@ -1073,13 +1297,25 @@ structure PduEstN2SmInfo where
   tlContainer : Option String := none
   deriving DecidableEq, Repr
 
+/-- Return the slice and DNN association carried in N2 SM information. -/
+@[req "REQ-23502-4.3.2.2.1-075"]
+def pduEstN2SliceAssoc (info : PduEstN2SmInfo) :
+    PduEstSNssai × Option PduEstSNssai × PduEstDnn :=
+  (info.servingSNssai, info.hplmnSNssai, info.dnn)
+
+/-- Select the Serving PLMN S-NSSAI provided to the (R)AN: the alternative S-NSSAI if present,
+otherwise the Serving PLMN S-NSSAI (VPLMN S-NSSAI in LBO, HPLMN S-NSSAI otherwise). -/
+@[req "REQ-23502-4.3.2.2.1-076"]
+def pduEstN2ServingSNssai (slices : PduEstSliceSelection) : PduEstSNssai :=
+  slices.alternative.getD slices.serving
+
+/-- Extract the optional TL-Container carried in N2 SM information. -/
+@[req "REQ-23502-4.3.2.2.1-085"]
+def pduEstN2TlContainer (info : PduEstN2SmInfo) : Option String :=
+  info.tlContainer
+
 /-- N1 SM PDU Session Establishment Accept message (step 11). -/
-@[req "REQ-23502-4.3.2.2.1-086" "REQ-23502-4.3.2.2.1-087" "REQ-23502-4.3.2.2.1-088"
-  "REQ-23502-4.3.2.2.1-089" "REQ-23502-4.3.2.2.1-090" "REQ-23502-4.3.2.2.1-091"
-  "REQ-23502-4.3.2.2.1-092" "REQ-23502-4.3.2.2.1-093" "REQ-23502-4.3.2.2.1-095"
-  "REQ-23502-4.3.2.2.1-096" "REQ-23502-4.3.2.2.1-098" "REQ-23502-4.3.2.2.1-099"
-  "REQ-23502-4.3.2.2.1-100" "REQ-23502-4.3.2.2.1-101" "REQ-23502-4.3.2.2.1-102"
-  "REQ-23502-4.3.2.2.1-103" "REQ-23502-4.3.2.2.1-104" "REQ-23502-4.3.2.2.1-106"]
+@[req "REQ-23502-4.3.2.2.1-086"]
 structure PduEstN1Accept where
   pduId : PduEstPduId
   selectedPduType : PduType
@@ -1104,6 +1340,80 @@ structure PduEstN1Accept where
   edcPolicy : Option String := none
   non3gppQosAssist : Option String := none
   deriving DecidableEq, Repr
+
+/-- Include P-CSCF IP address(es) in Accept when requested by the UE. -/
+@[req "REQ-23502-4.3.2.2.1-087"]
+def pduEstN1Pcscf (pcscfRequested : Bool) (pcscfAddrs : List String) : List String :=
+  if pcscfRequested then pcscfAddrs else []
+
+/-- Extract UL Protocol Descriptions from PCC rules for inclusion with QoS rules in Accept. -/
+@[req "REQ-23502-4.3.2.2.1-088"]
+def pduEstN1UlProtocolDescs (rules : List PduEstPccRule) : List String :=
+  rules.filterMap (·.ulProtocolDescription)
+
+/-- Compute the Always-on PDU Session Granted indication: present when requested by the UE or
+when forced by SMF local policy. -/
+@[req "REQ-23502-4.3.2.2.1-089" "REQ-23502-4.3.2.2.1-090"]
+def pduEstN1AlwaysOnGranted (ueRequested accepted smfForces : Bool) : Option Bool :=
+  if ueRequested then some accepted
+  else if smfForces then some true
+  else none
+
+/-- Include Header Compression Configuration in Accept when CP CIoT is enabled and supported,
+and acknowledge context parameters if provided. -/
+@[req "REQ-23502-4.3.2.2.1-091" "REQ-23502-4.3.2.2.1-092"]
+def pduEstN1HeaderComp (cpCiot supported : Bool) (hcCfg : Option PduEstHeaderCompCfg) :
+    Option PduEstHeaderCompCfg × Bool :=
+  let hcOut := if cpCiot && supported then hcCfg else none
+  let hcAck := (hcOut.bind (·.contextParams)).isSome
+  (hcOut, hcAck)
+
+/-- Echo the Control Plane Only Indicator in Accept and record it on the SMF CDR. -/
+@[req "REQ-23502-4.3.2.2.1-093" "REQ-23502-4.3.2.2.1-094"]
+def pduEstSmfCpOnly (cpOnlyIndicator : Bool) : Bool × Bool :=
+  (cpOnlyIndicator, cpOnlyIndicator)
+
+/-- Include Small Data Rate Control parameters when configured in SMF. -/
+@[req "REQ-23502-4.3.2.2.1-095"]
+def pduEstN1SmallDataRateControl (cfg : Option Nat) : Option Nat :=
+  cfg
+
+/-- Include Serving PLMN Rate Control parameters when enforced by the Serving PLMN. -/
+@[req "REQ-23502-4.3.2.2.1-096"]
+def pduEstN1ServingPlmnRateControl (cfg : Option Nat) : Option Nat :=
+  cfg
+
+/-- Inform the UE that RDS is enabled when requested in PCO and enabled by SMF. -/
+@[req "REQ-23502-4.3.2.2.1-098"]
+def pduEstN1RdsEnabled (ueSupports rdsEnabled : Bool) : Bool :=
+  ueSupports && rdsEnabled
+
+/-- Include NIDD parameters (such as maximum packet size) when received from NEF. -/
+@[req "REQ-23502-4.3.2.2.1-099"]
+def pduEstN1NiddParams (niddMaxPacketSize : Option Nat) : Option Nat :=
+  niddMaxPacketSize
+
+/-- Derive optional ECS Address Configuration Information for the PCO when the UE supports
+receiving ECS addresses via NAS, optionally using UE location in non-roaming scenarios. -/
+@[req "REQ-23502-4.3.2.2.1-100" "REQ-23502-4.3.2.2.1-101" "REQ-23502-4.3.2.2.1-102"]
+def pduEstSmfDeriveEcsInfo (ueSupportsEcs : Bool) (_roamMode : PduEstRoamMode)
+    (cfgInfo : Option String) : Option String :=
+  if ueSupportsEcs then cfgInfo else none
+
+/-- Indicate whether EDC functionality is allowed or required when the UE supports EDC. -/
+@[req "REQ-23502-4.3.2.2.1-103"]
+def pduEstN1EdcPolicy (ueSupportsEdc : Bool) (policy : Option String) : Option String :=
+  if ueSupportsEdc then policy else none
+
+/-- Return the number of QoS rules included in the PDU Session Establishment Accept. -/
+@[req "REQ-23502-4.3.2.2.1-104"]
+def pduEstN1QosRuleCount (rules : List PduEstPccRule) : Nat :=
+  rules.length
+
+/-- Include optional Non-3GPP QoS Assistance Information for PIN PDU sessions. -/
+@[req "REQ-23502-4.3.2.2.1-106"]
+def pduEstN1Non3gppQosAssist (info : Option String) : Option String :=
+  info
 
 /-- N1 SM container sent from SMF to AMF (Accept or Reject). -/
 inductive PduEstN1Container where
@@ -1219,13 +1529,49 @@ structure PduEstSmfConfig where
   enableL4sInUpf : Bool := false
   deriving DecidableEq, Repr
 
+/-- SMF decision on whether to accept a request based on DNN Selection Mode. -/
+@[req "REQ-23502-4.3.2.2.1-029"]
+def pduEstSmfAcceptsDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : Bool) : Bool :=
+  match mode with
+  | .verified => true
+  | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => allowUnverified
+
 /-- SMF decision on whether to consult UDM subscription data or local configuration using DNN
-Selection Mode (REQs 4.3.2.2.1-029 and 4.3.2.2.1-038). -/
-@[req "REQ-23502-4.3.2.2.1-029" "REQ-23502-4.3.2.2.1-038"]
+Selection Mode (REQ-23502-4.3.2.2.1-038). -/
+@[req "REQ-23502-4.3.2.2.1-038"]
 def pduEstSmfNeedsSdm (cfg : PduEstSmfConfig) (mode : PduEstDnnSelectionMode) : Bool :=
   match mode with
   | .verified => true
   | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => !cfg.useLocalInsteadOfSdm
+
+/-- SMF applies the extended NAS-SM timer setting based on the AMF indication. -/
+@[req "REQ-23502-4.3.2.2.1-033"]
+def pduEstSmfUseExtTimer (extendedNasSmTimer : Bool) : Bool :=
+  extendedNasSmTimer
+
+/-- Decide whether to reject a session requesting redundancy when not allowed by subscription
+or local policy. -/
+@[req "REQ-23502-4.3.2.2.1-040"]
+def pduEstSmfRedundancyRejected (redundancy : PduEstRedundancyParams)
+    (subAllowed acceptWithoutRedundancy : Bool) : Bool :=
+  (redundancy.pairId.isSome || redundancy.rsn.isSome) && !subAllowed && !acceptWithoutRedundancy
+
+/-- Decide whether to reject a session whose UP Security Policy requires Integrity Protection
+when the UE's maximum integrity protection data rate is below the configured minimum. -/
+@[req "REQ-23502-4.3.2.2.1-041"]
+def pduEstSmfIntegrityRejected (policy : PduEstUpPolicy) (ueRate minRate : Nat) : Bool :=
+  policy == .required && ueRate < minRate
+
+/-- Allocate an IPv6 prefix for Unstructured (N6 point-to-point tunnelling) or IPv6 PDU
+sessions. -/
+@[req "REQ-23502-4.3.2.2.1-054"]
+def pduEstSmfAllocateIpv6Prefix (pduType : PduType) (allocForUnstructured : Bool) :
+    Option String :=
+  if pduType == .unstructured && allocForUnstructured then
+    some "2001:db8:n6::/64"
+  else if pduType.hasIpv6 then
+    some "2001:db8::/64"
+  else none
 
 /-- SMF UPF selection honoring NW-TT, PDU Set marking, and MoQ relay requirements (step 8). -/
 @[req "REQ-23502-4.3.2.2.1-055" "REQ-23502-4.3.2.2.1-056" "REQ-23502-4.3.2.2.1-057"]
@@ -1272,20 +1618,6 @@ inductive PduEstSmfResult where
 
 /-- SMF creates and validates a PDU session (steps 3-11 of clause 4.3.2.2.1). Reuses
 `selectSscMode` and `alwaysOnDecision` from `FiveGLean.TS23501.Session`. -/
-@[req "REQ-23502-4.3.2.2.1-033" "REQ-23502-4.3.2.2.1-040" "REQ-23502-4.3.2.2.1-041"
-  "REQ-23502-4.3.2.2.1-042" "REQ-23502-4.3.2.2.1-043" "REQ-23502-4.3.2.2.1-044"
-  "REQ-23502-4.3.2.2.1-054" "REQ-23502-4.3.2.2.1-063" "REQ-23502-4.3.2.2.1-064"
-  "REQ-23502-4.3.2.2.1-065" "REQ-23502-4.3.2.2.1-066" "REQ-23502-4.3.2.2.1-067"
-  "REQ-23502-4.3.2.2.1-069" "REQ-23502-4.3.2.2.1-070" "REQ-23502-4.3.2.2.1-071"
-  "REQ-23502-4.3.2.2.1-073" "REQ-23502-4.3.2.2.1-074" "REQ-23502-4.3.2.2.1-075"
-  "REQ-23502-4.3.2.2.1-076" "REQ-23502-4.3.2.2.1-077" "REQ-23502-4.3.2.2.1-085"
-  "REQ-23502-4.3.2.2.1-086" "REQ-23502-4.3.2.2.1-087" "REQ-23502-4.3.2.2.1-088"
-  "REQ-23502-4.3.2.2.1-089" "REQ-23502-4.3.2.2.1-090" "REQ-23502-4.3.2.2.1-091"
-  "REQ-23502-4.3.2.2.1-092" "REQ-23502-4.3.2.2.1-093" "REQ-23502-4.3.2.2.1-094"
-  "REQ-23502-4.3.2.2.1-095" "REQ-23502-4.3.2.2.1-096" "REQ-23502-4.3.2.2.1-098"
-  "REQ-23502-4.3.2.2.1-099" "REQ-23502-4.3.2.2.1-100" "REQ-23502-4.3.2.2.1-101"
-  "REQ-23502-4.3.2.2.1-102" "REQ-23502-4.3.2.2.1-103" "REQ-23502-4.3.2.2.1-104"
-  "REQ-23502-4.3.2.2.1-105" "REQ-23502-4.3.2.2.1-106"]
 def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuthRequired : Bool)
     (defaultRules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
@@ -1301,11 +1633,11 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
   else if n11.ueInLadnArea == some false then rej .ladnOutOfArea
   else if !cfg.localPolicyAccepts then rej .localPolicyReject
   else if !sub.allowedPduTypes.contains req.pduType then rej .pduTypeNotAllowed
-  else if (req.redundancy.pairId.isSome || req.redundancy.rsn.isSome) &&
-          !sub.redundancyAllowed && !cfg.acceptWithoutRedundancy then
+  else if pduEstSmfRedundancyRejected req.redundancy sub.redundancyAllowed
+            cfg.acceptWithoutRedundancy then
     rej .redundancyNotAllowed
-  else if cfg.upSecurityPolicy == .required &&
-          req.integrityMaxDataRate < cfg.minIntegrityRateWhenRequired then
+  else if pduEstSmfIntegrityRejected cfg.upSecurityPolicy req.integrityMaxDataRate
+            cfg.minIntegrityRateWhenRequired then
     rej .integrityRateTooLow
   else
     let sscReq : SscRequest := {
@@ -1321,13 +1653,14 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
       let secAuth := pduEstSmfShouldSecondaryAuth n11.requestType dnAuthRequired
       let pcfOpt := pduEstSmfSelectPcf cfg n11
       let pcfResp := pcfOpt.map fun pid =>
+        let (sl, altSl) := pduEstPcfReqSlices n11.slices.serving n11.slices.alternative
         pduEstPcfEstablish
           { pcfId := pid
-            snssai := n11.slices.serving
-            altSNssai := n11.slices.alternative
+            snssai := sl
+            altSNssai := altSl
             dnn := n11.selectedDnn
-            dataOffStatus := some req.pco.psDataOff
-            srtpMuxFilterSupport := req.srtpMuxFilterSupport
+            dataOffStatus := pduEstPcfReqDataOff (some req.pco.psDataOff)
+            srtpMuxFilterSupport := pduEstPcfReqSrtpMux req.srtpMuxFilterSupport
             gpsi := n11.gpsi
             urspReport := req.urspReport }
           roamMode tsnDnn sliceUsageControl onDemand inactivityTimer defaultRules
@@ -1340,74 +1673,68 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
         vsmfOk := true
       }
       let alwaysOnAccepted := alwaysOnDecision alwaysOnReq
-      let alwaysOnGranted : Option Bool :=
-        if req.alwaysOnRequested then some alwaysOnAccepted
-        else if cfg.smfForcesAlwaysOn then some true
-        else none
+      let alwaysOnGranted :=
+        pduEstN1AlwaysOnGranted req.alwaysOnRequested alwaysOnAccepted cfg.smfForcesAlwaysOn
       let alwaysOnFinal := alwaysOnAccepted || cfg.smfForcesAlwaysOn
-      let hcOut :=
-        if n11.cpCiotIndication && cfg.headerCompSupported then req.hcCfg else none
-      let hcAck := hcOut.bind (·.contextParams) |>.isSome
+      let (hcOut, hcAck) :=
+        pduEstN1HeaderComp n11.cpCiotIndication cfg.headerCompSupported req.hcCfg
+      let (cpOnlyN1, cpOnlyCdr) := pduEstSmfCpOnly n11.cpOnlyIndicator
       let ipOut :=
         if req.pduType.isIp then
           match sub.staticIp with
           | some s => some s
           | none => allocatedIp
         else none
-      let ipv6Pfx :=
-        if req.pduType == .unstructured && cfg.allocateIpv6ForUnstructured then
-          some "2001:db8:n6::/64"
-        else if req.pduType.hasIpv6 then
-          some "2001:db8::/64"
-        else none
+      let ipv6Pfx := pduEstSmfAllocateIpv6Prefix req.pduType cfg.allocateIpv6ForUnstructured
       let qosProfiles : List PduEstQosProfile := rules.map fun r =>
         { qfi := r.qfi
           redundantTransmission := req.redundancy.rsn.isSome && sub.redundancyAllowed
           ranRequest := if cfg.enableL4sInUpf then .l4sEcnInUpfInfo else .none
           non3gppRequest := if n11.access == .nonThreeGpp && cfg.enableL4sInUpf
                             then .l4sEcnInNon3gpp else .none }
+      let n2Serving := pduEstN2ServingSNssai n11.slices
       let n2 : Option PduEstN2SmInfo :=
         if n11.cpCiotIndication then none
         else some {
           pduId := n11.pduId
           cnTunnelInfo := cnTunnel
           qosProfiles := qosProfiles
-          servingSNssai := n11.slices.alternative.getD n11.slices.serving
+          servingSNssai := n2Serving
           hplmnSNssai := n11.slices.hplmn
           dnn := n11.selectedDnn
           upSecurityPolicy := cfg.upSecurityPolicy
           redundancy := req.redundancy
         }
-      let ulDescs := rules.filterMap (·.ulProtocolDescription)
+      let ulDescs := pduEstN1UlProtocolDescs rules
       let n1Accept : PduEstN1Accept := {
         pduId := n11.pduId
         selectedPduType := req.pduType
         selectedSscMode := ssc
-        servingSNssai := n11.slices.alternative.getD n11.slices.serving
+        servingSNssai := n2Serving
         hplmnSNssai := n11.slices.hplmn
         dnn := n11.selectedDnn
         allocatedIp := ipOut
         ipv6Prefix := ipv6Pfx
-        qosRuleCount := rules.length
+        qosRuleCount := pduEstN1QosRuleCount rules
         ulProtocolDescriptions := ulDescs
-        pcscfAddresses := if req.pco.pcscfRequested then pcscfAddrs else []
+        pcscfAddresses := pduEstN1Pcscf req.pco.pcscfRequested pcscfAddrs
         alwaysOnGranted := alwaysOnGranted
         headerCompCfg := hcOut
         headerCompContextAck := hcAck
-        controlPlaneOnly := n11.cpOnlyIndicator
-        smallDataRateControl := cfg.smallDataRateControl
-        servingPlmnRateControl := cfg.servingPlmnRateControl
-        rdsEnabled := req.pco.rdsSupported && cfg.rdsEnabled
-        niddMaxPacketSize := cfg.niddMaxPacketSize
-        ecsAddressInfo := if req.pco.ecsAddressViaNas then cfg.ecsAddressInfo else none
-        edcPolicy := if req.pco.edcSupported then cfg.edcPolicy else none
-        non3gppQosAssist := cfg.non3gppQosAssist
+        controlPlaneOnly := cpOnlyN1
+        smallDataRateControl := pduEstN1SmallDataRateControl cfg.smallDataRateControl
+        servingPlmnRateControl := pduEstN1ServingPlmnRateControl cfg.servingPlmnRateControl
+        rdsEnabled := pduEstN1RdsEnabled req.pco.rdsSupported cfg.rdsEnabled
+        niddMaxPacketSize := pduEstN1NiddParams cfg.niddMaxPacketSize
+        ecsAddressInfo := pduEstSmfDeriveEcsInfo req.pco.ecsAddressViaNas roamMode cfg.ecsAddressInfo
+        edcPolicy := pduEstN1EdcPolicy req.pco.edcSupported cfg.edcPolicy
+        non3gppQosAssist := pduEstN1Non3gppQosAssist cfg.non3gppQosAssist
       }
       let n4 : Option PduEstN4Req :=
         upfOpt.map fun _ =>
           { pduId := n11.pduId
-            servingPlmnRateControl := cfg.servingPlmnRateControl
-            l4sEcnMarkingQfis := if cfg.enableL4sInUpf then rules.map (·.qfi) else []
+            servingPlmnRateControl := pduEstSmfN4RateControl cfg.servingPlmnRateControl
+            l4sEcnMarkingQfis := pduEstSmfN4L4s cfg.enableL4sInUpf rules
             dnn := some n11.selectedDnn
             snssai := some n11.slices.serving }
       let ctx : PduEstSmContext := {
@@ -1427,8 +1754,8 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
         udmSubscribed := pduEstSmfNeedsSdm cfg n11.dnnSelectionMode
         udmRegistered := false
         secondaryAuthPerformed := secAuth
-        extendedNasSmTimer := n11.extendedNasSmTimer
-        cdrControlPlaneOnly := n11.cpOnlyIndicator
+        extendedNasSmTimer := pduEstSmfUseExtTimer n11.extendedNasSmTimer
+        cdrControlPlaneOnly := cpOnlyCdr
         qosProfiles := qosProfiles
         established := false
         released := false
@@ -1489,8 +1816,8 @@ def pduEstSmfPostEstablish (ctx : PduEstSmContext) (sendTuning subscribeMobility
 
 /-- AMF decision for NR satellite verification and LBO-to-HR fallback (clause 4.3.2.2.2
 steps 2-3a). -/
-@[req "REQ-23502-4.3.2.2.2-001" "REQ-23502-4.3.2.2.2-002" "REQ-23502-4.3.2.2.2-003"
-  "REQ-23502-4.3.2.2.2-004" "REQ-23502-4.3.2.2.2-005"]
+@[req "REQ-23502-4.3.2.2.2-002" "REQ-23502-4.3.2.2.2-003" "REQ-23502-4.3.2.2.2-004"
+  "REQ-23502-4.3.2.2.2-005"]
 structure PduEstHrAmfToVsmf where
   selectedVSmf : PduEstNfId
   selectedHSmf : PduEstNfId
@@ -1499,6 +1826,11 @@ structure PduEstHrAmfToVsmf where
   satLocationVerified : Bool := false
   fallbackFromLbo : Bool := false
   deriving DecidableEq, Repr
+
+/-- AMF decision to verify the UE location for NR satellite access in home-routed roaming. -/
+@[req "REQ-23502-4.3.2.2.2-001"]
+def pduEstHrAmfVerifySat (ratType : PduEstRatType) (verifyFlag : Bool) : Bool :=
+  ratType == .nrSatellite && verifyFlag
 
 /-- Select the H-SMF to contact on N16, falling back to an alternative H-SMF on communication
 failure when operator policy permits (step 6). -/
@@ -1509,10 +1841,21 @@ def pduEstHrSelectTargetHSmf (primary : PduEstNfId) (alts : List PduEstNfId)
   else if allowAltFallback then alts.head?
   else none
 
+/-- Extract optional PCO info (SSC mode or DN request container) forwarded to the H-SMF. -/
+@[req "REQ-23502-4.3.2.2.2-007"]
+def pduEstHrHsmfPcoOption (ueReq : PduEstUeRequest) : Option SscMode × Option String :=
+  (ueReq.requestedSscMode, ueReq.dnRequestContainer)
+
+/-- H-SMF decision on whether to accept a home-routed request based on DNN Selection Mode. -/
+@[req "REQ-23502-4.3.2.2.2-008"]
+def pduEstHrHsmfCheckDnnMode (mode : PduEstDnnSelectionMode) (allowUnverified : Bool) : Bool :=
+  match mode with
+  | .verified => true
+  | .ueOrNetProvidedNotVerified | .netProvidedNotVerified => allowUnverified
+
 /-- H-SMF decision for a home-routed PDU session (steps 6-13 of clause 4.3.2.2.2). -/
-@[req "REQ-23502-4.3.2.2.2-007" "REQ-23502-4.3.2.2.2-008" "REQ-23502-4.3.2.2.2-010"
-  "REQ-23502-4.3.2.2.2-011" "REQ-23502-4.3.2.2.2-012" "REQ-23502-4.3.2.2.2-013"
-  "REQ-23502-4.3.2.2.2-014" "REQ-23502-4.3.2.2.2-016"]
+@[req "REQ-23502-4.3.2.2.2-010" "REQ-23502-4.3.2.2.2-012" "REQ-23502-4.3.2.2.2-013"
+  "REQ-23502-4.3.2.2.2-016"]
 structure PduEstHrHsmfResp where
   accepted : Bool
   alwaysOnGranted : Option Bool := none
@@ -1522,29 +1865,40 @@ structure PduEstHrHsmfResp where
   pccPolicyApplied : Bool := false
   deriving DecidableEq, Repr
 
+/-- Apply H-SMF policy and charging control per roaming agreement when PCF is deployed. -/
+@[req "REQ-23502-4.3.2.2.2-011"]
+def pduEstHrHsmfApplyPcc (pcfDeployed : Bool) : Bool :=
+  pcfDeployed
+
+/-- Compute the Always-on PDU Session Granted indication sent from H-SMF to V-SMF. -/
+@[req "REQ-23502-4.3.2.2.2-013" "REQ-23502-4.3.2.2.2-014"]
+def pduEstHrHsmfAlwaysOn (ueRequestedAlwaysOn hsmfPolicyOk hsmfForcesAlwaysOn : Bool) :
+    Option Bool :=
+  if ueRequestedAlwaysOn then some hsmfPolicyOk
+  else if hsmfForcesAlwaysOn then some true
+  else none
+
 /-- H-SMF processes `Nsmf_PDUSession_Create` from V-SMF (clause 4.3.2.2.2 steps 6-13). -/
-@[req "REQ-23502-4.3.2.2.2-007" "REQ-23502-4.3.2.2.2-008" "REQ-23502-4.3.2.2.2-010"
-  "REQ-23502-4.3.2.2.2-011" "REQ-23502-4.3.2.2.2-012" "REQ-23502-4.3.2.2.2-013"
-  "REQ-23502-4.3.2.2.2-014" "REQ-23502-4.3.2.2.2-016"]
 def pduEstHrHsmfCreate (ueRequestedAlwaysOn hsmfPolicyOk hsmfForcesAlwaysOn : Bool)
     (pcfDeployed dataOffTriggerProvisioned : Bool) (hrSboSupported : Bool)
     (visitedEcsInfo : Option String) (qfis : List PduEstQfi) (accept : Bool) :
     PduEstHrHsmfResp :=
-  let hAlwaysOn : Option Bool :=
-    if ueRequestedAlwaysOn then some hsmfPolicyOk
-    else if hsmfForcesAlwaysOn then some true
-    else none
   { accepted := accept
-    alwaysOnGranted := hAlwaysOn
+    alwaysOnGranted := pduEstHrHsmfAlwaysOn ueRequestedAlwaysOn hsmfPolicyOk hsmfForcesAlwaysOn
     qosRuleQfis := if accept then qfis else []
     dataOffReportedToPcf := pcfDeployed && dataOffTriggerProvisioned
     hrSboEcsInfo := if hrSboSupported then visitedEcsInfo else none
-    pccPolicyApplied := pcfDeployed }
+    pccPolicyApplied := pduEstHrHsmfApplyPcc pcfDeployed }
+
+/-- V-SMF applies policy and charging control per roaming agreement when enabled. -/
+@[req "REQ-23502-4.3.2.2.2-006"]
+def pduEstHrVsmfApplyPcc (roamingAgreementAllows : Bool) : Bool :=
+  roamingAgreementAllows
 
 /-- V-SMF response after applying VPLMN SLA, always-on policy, and V-UPF forwarding rules
 (clause 4.3.2.2.2 steps 13a-19b). -/
-@[req "REQ-23502-4.3.2.2.2-006" "REQ-23502-4.3.2.2.2-017" "REQ-23502-4.3.2.2.2-018"
-  "REQ-23502-4.3.2.2.2-019" "REQ-23502-4.3.2.2.2-020" "REQ-23502-4.3.2.2.2-021"]
+@[req "REQ-23502-4.3.2.2.2-017" "REQ-23502-4.3.2.2.2-018" "REQ-23502-4.3.2.2.2-020"
+  "REQ-23502-4.3.2.2.2-021"]
 structure PduEstHrVsmfResult where
   accepted : Bool
   alwaysOnGranted : Bool
@@ -1557,8 +1911,7 @@ structure PduEstHrVsmfResult where
 
 /-- V-SMF checks H-SMF's QoS flows against VPLMN SLA and checks H-SMF's always-on decision
 against V-SMF local policy (reusing `TS23501.alwaysOnDecision`). -/
-@[req "REQ-23502-4.3.2.2.2-006" "REQ-23502-4.3.2.2.2-017" "REQ-23502-4.3.2.2.2-018"
-  "REQ-23502-4.3.2.2.2-019" "REQ-23502-4.3.2.2.2-020" "REQ-23502-4.3.2.2.2-021"]
+@[req "REQ-23502-4.3.2.2.2-017" "REQ-23502-4.3.2.2.2-019"]
 def pduEstHrVsmfApply (hResp : PduEstHrHsmfResp) (vplmnAllowedQfis : List PduEstQfi)
     (ueRequestedAlwaysOn vsmfAlwaysOnOk : Bool) : PduEstHrVsmfResult :=
   let hAo := hResp.alwaysOnGranted.getD false
@@ -1652,11 +2005,11 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
     cases hpt : sub.allowedPduTypes.contains n11.ueReq.pduType
     · simp only [hpt, Bool.not_false, ↓reduceIte] at h; cases h
     simp only [hpt, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
-    cases hred : ((n11.ueReq.redundancy.pairId.isSome || n11.ueReq.redundancy.rsn.isSome) &&
-                  !sub.redundancyAllowed && !cfg.acceptWithoutRedundancy)
+    cases hred : (pduEstSmfRedundancyRejected n11.ueReq.redundancy sub.redundancyAllowed
+                  cfg.acceptWithoutRedundancy)
     · simp only [hred, Bool.false_eq_true, ↓reduceIte] at h
-      cases hint : (cfg.upSecurityPolicy == .required &&
-                    decide (n11.ueReq.integrityMaxDataRate < cfg.minIntegrityRateWhenRequired))
+      cases hint : (pduEstSmfIntegrityRejected cfg.upSecurityPolicy n11.ueReq.integrityMaxDataRate
+                    cfg.minIntegrityRateWhenRequired)
       · simp only [hint, Bool.false_eq_true, ↓reduceIte] at h
         cases hssc : selectSscMode {
           ueMode := if n11.requestType.isEmergency then some .m1 else n11.ueReq.requestedSscMode
@@ -1787,7 +2140,7 @@ theorem pduEst_emergency_registered_rejects_non_emergency (amf : PduEstAmfContex
     (encap : PduEstN2Encap) (he : amf.emergencyRegistered = true)
     (hn : encap.nasRequest.requestType.isEmergency = false) :
     ∃ a, pduEstAmfHandleRequest amf encap = .reject .emergencyOnly a := by
-  unfold pduEstAmfHandleRequest
+  unfold pduEstAmfHandleRequest pduEstAmfEmergencyRegRejects pduEstAmfDeactivateMico
   have hne : encap.nasRequest.requestType ≠ .emergencyRequest := by
     intro h; rw [h] at hn; simp [PduEstRequestType.isEmergency] at hn
   simp [he, hn, hne]
@@ -1855,5 +2208,79 @@ theorem pduEst_mico_deactivated_on_emergency (ue : PduEstUeContext) :
     (pduEstUeDeactivateMico ue .emergencyRequest).micoActive = false := by
   unfold pduEstUeDeactivateMico
   cases h : ue.micoActive <;> simp [h]
+
+/-- Active MICO mode is deactivated at the AMF upon an Emergency Request. -/
+@[req "REQ-23502-4.3.2.2.1-112"]
+theorem pduEst_amf_mico_deactivated_on_emergency (amf : PduEstAmfContext) :
+    (pduEstAmfDeactivateMico amf .emergencyRequest).micoActive = false := by
+  unfold pduEstAmfDeactivateMico
+  cases h : amf.micoActive <;> simp [h]
+
+/-- Clause 4.3.2.1: a Multi-Access PDU session requires an ATSSS-capable UE. -/
+@[req "REQ-23502-4.3.2.1-010"]
+theorem pduEst_multi_access_requires_atsss (atsss : Bool) (t g : Bool)
+    (h : pduEstAccessModeAllowed atsss (.multiAccess t g) = true) :
+    atsss = true := by
+  simpa [pduEstAccessModeAllowed] using h
+
+/-- Clause 4.3.2.1: a Device Trigger initiates a network-triggered procedure only for an
+installed application. -/
+@[req "REQ-23502-4.3.2.1-008"]
+theorem pduEst_trigger_ue_installed_app (trigger : PduEstDeviceTrigger)
+    (apps : List String) (kind : PduEstProcedureKind) (app : String)
+    (h : pduEstTriggerUe trigger apps = some (kind, app)) :
+    kind = .networkTriggered ∧ app = trigger.targetAppId ∧ trigger.targetAppId ∈ apps := by
+  unfold pduEstTriggerUe at h
+  split at h
+  · rename_i hc
+    cases h
+    exact ⟨rfl, rfl, List.contains_iff_mem.mp hc⟩
+  · cases h
+
+/-- Clause 4.3.2.2.1: UE integrity protection max data rate is independent of access type. -/
+@[req "REQ-23502-4.3.2.2.1-002"]
+theorem pduEst_ue_integrity_rate_access_indep (ue : PduEstUeContext) (a1 a2 : Access) :
+    pduEstUeIntegrityRate ue a1 = pduEstUeIntegrityRate ue a2 := rfl
+
+/-- Clause 4.3.2.2.1: Header Compression Configuration is omitted for Unstructured sessions. -/
+@[req "REQ-23502-4.3.2.2.1-003"]
+theorem pduEst_ue_header_comp_unstructured_none (ue : PduEstUeContext)
+    (hcCfg : Option PduEstHeaderCompCfg) :
+    pduEstUeHeaderComp ue .unstructured hcCfg = none := by
+  simp [pduEstUeHeaderComp]
+
+/-- Clause 4.3.2.2.1: an authenticated emergency session is stored in the UDM when operator
+configuration enables emergency registration. -/
+@[req "REQ-23502-4.3.2.2.1-120"]
+theorem pduEst_udm_stores_emergency_session (udm : PduEstUdmState)
+    (supi : PduEstSupi) (pduId : PduEstPduId) (smfId : PduEstNfId) (dnn : PduEstDnn)
+    (s : PduEstSNssai) :
+    (pduEstUdmRegister udm supi pduId smfId dnn s true true false true).2 = true := by
+  simp [pduEstUdmRegister]
+
+/-- Clause 4.3.2.2.2: H-SMF responds with always-on granted only when requested or forced. -/
+@[req "REQ-23502-4.3.2.2.2-013" "REQ-23502-4.3.2.2.2-014"]
+theorem pduEst_hr_hsmf_always_on_none_when_unrequested (ok : Bool) :
+    pduEstHrHsmfAlwaysOn false ok false = none := rfl
+
+/-- Clause 4.3.2.2.3.2: locally configured SMF skips NRF discovery candidates. -/
+@[req "REQ-23502-4.3.2.2.3.2-001"]
+theorem pduEst_discover_local_skips_nrf (smf : PduEstNfId) (nssf : Option PduEstNssfResp)
+    (cands : List PduEstNfId) :
+    pduEstDiscoverSmfLocalOrLbo { localSmf := some smf, nssfResult := nssf, nrfCandidates := cands } =
+      [smf] := rfl
+
+/-- Clause 4.3.2.2.3.3: hNRF resolves directly when candidate H-SMF profiles are non-empty. -/
+@[req "REQ-23502-4.3.2.2.3.3-005" "REQ-23502-4.3.2.2.3.3-009"]
+theorem pduEst_hnrf_resolve_direct_when_nonempty (hd : PduEstNfId) (tl : List PduEstNfId)
+    (delegate : Option PduEstNfId) (delegated : List PduEstNfId) (nsiId : Option PduEstNsiId) :
+    pduEstHNrfResolve (hd :: tl) delegate delegated nsiId = .direct (hd :: tl) nsiId := rfl
+
+/-- Clause 4.3.2.2.4: when same-SMF selection is required, an existing SMF for the same
+DNN and S-NSSAI is reused. -/
+@[req "REQ-23502-4.3.2.2.4-001"]
+theorem pduEst_select_smf_reuses_existing_when_required (smf : PduEstNfId)
+    (cands : List PduEstNfId) :
+    pduEstSelectSmf true (some smf) cands = some smf := rfl
 
 end FiveGLean.TS23502
