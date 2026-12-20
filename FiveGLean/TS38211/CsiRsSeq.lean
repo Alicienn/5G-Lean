@@ -32,6 +32,7 @@ theorem sgn_sq (x : Nat) : sgn x * sgn x = 1 := by
   rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h]
 
 /-- `r(m)` times `√2`, as `(re, im)` with entries `±1`. -/
+@[req "REQ-38211-7.4.1.5.2-001"]
 def seqPair (c : List Nat) (m : Nat) : Int × Int :=
   (sgn (c.getD (2 * m) 0), sgn (c.getD (2 * m + 1) 0))
 

@@ -17,6 +17,7 @@ namespace FiveGLean.TS38211.Ptrs
 
 /-- One run of steps 2 to 5. `len` is the PDSCH allocation length, `L` is `L_PT-RS`,
 `dmrs` the DM-RS symbols relative to the allocation start. State: `i`, `lref`, results. -/
+@[req "REQ-38211-7.4.1.2.2-008" "REQ-38211-7.4.1.2.2-012"]
 def times (len L : Nat) (dmrs : List Nat) : List Nat :=
   let rec go : Nat → Nat → Nat → List Nat → List Nat
     | 0, _, _, acc => acc.reverse
@@ -44,6 +45,7 @@ theorem times_valid : ∀ len ∈ List.range 15, ∀ L ∈ [1, 2, 4], ∀ d ∈ 
     (times len L [d]).all (fun t => t < len ∧ t ≠ d) = true := by decide
 
 /-- `k_ref^RB` (`n_RNTI` selects the RB offset of the PT-RS comb). -/
+@[req "REQ-38211-7.4.1.2.2-025" "REQ-38211-7.4.1.2.2-026" "REQ-38211-7.4.1.2.2-027"]
 def kRefRb (nRnti nRb K : Nat) : Nat :=
   if nRb % K = 0 then nRnti % K else nRnti % (nRb % K)
 
@@ -55,6 +57,7 @@ theorem kRefRb_lt (nRnti nRb K : Nat) (hK : 0 < K) : kRefRb nRnti nRb K < K := b
     exact Nat.lt_trans (Nat.mod_lt _ (Nat.pos_of_ne_zero (fun e => h (by simp [e])))) (Nat.mod_lt _ hK)
 
 /-- Subcarrier of the `i`-th PT-RS in the scheduled RB numbering. -/
+@[req "REQ-38211-7.4.1.2.2-020"]
 def subcarrier (kRefRe i K kRb : Nat) : Nat := kRefRe + (i * K + kRb) * 12
 
 end FiveGLean.TS38211.Ptrs

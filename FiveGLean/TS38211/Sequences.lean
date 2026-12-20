@@ -41,11 +41,12 @@ def x1 (len : Nat) : Array Nat :=
 
 /-- Second m-sequence initialised by `c_init = Σ x₂(i) 2^i`,
 `x₂(n + 31) = (x₂(n + 3) + x₂(n + 2) + x₂(n + 1) + x₂(n)) mod 2`. -/
+@[req "REQ-38211-5.2.1-010"]
 def x2 (cInit len : Nat) : Array Nat :=
   lfsr (Array.ofFn (n := 31) fun i => (cInit / 2 ^ i.val) % 2) [3, 2, 1, 0] len
 
 /-- `c(n) = (x₁(n + N_C) + x₂(n + N_C)) mod 2` for `n = 0 .. len - 1`. -/
-@[req "REQ-38211-5.2.1-001"]
+@[req "REQ-38211-5.2.1-001" "REQ-38211-5.2.1-005" "REQ-38211-5.2.1-006" "REQ-38211-5.2.1-007"]
 def gold (cInit len : Nat) : List Nat :=
   let a := x1 (goldNc + len)
   let b := x2 cInit (goldNc + len)
@@ -111,6 +112,7 @@ theorem lastPrimeLE_le : ∀ n, lastPrimeLE n ≤ n := by
       · have := ih (n + 1) (by omega); omega
 
 /-- `N_ZC`: the largest prime number smaller than `M_ZC`. -/
+@[req "REQ-38211-5.2.2.1-013"]
 def nZc (m : Nat) : Nat := lastPrimeLE (m - 1)
 
 theorem nZc_lt (m : Nat) (h : 3 ≤ m) : nZc m < m := by
@@ -125,7 +127,7 @@ theorem nZc_prime (m : Nat) (h : 3 ≤ m) : isPrime (nZc m) = true :=
 def maxV (m : Nat) : Nat := if 72 ≤ m then 1 else 0
 
 /-- Root index `q = ⌊q̄ + 1/2⌋ + v · (-1)^{⌊2q̄⌋}` with `q̄ = N_ZC (u + 1) / 31`. -/
-@[req "REQ-38211-5.2.2.1-007"]
+@[req "REQ-38211-5.2.2.1-007" "REQ-38211-5.2.2.1-010" "REQ-38211-5.2.2.1-011"]
 def zcRoot (m u v : Nat) : Int :=
   let n := nZc m
   let a := n * (u + 1)
@@ -137,7 +139,7 @@ def zcRoot (m u v : Nat) : Int :=
 def zcTerm (q : Int) (nz : Nat) (m : Nat) : Ph := ⟨-(q * m * (m + 1)), nz⟩
 
 /-- Base sequence of length `M_ZC ≥ 36`: `r̄(n) = x_q(n mod N_ZC)`. -/
-@[req "REQ-38211-5.2.2.1-007"]
+@[req "REQ-38211-5.2.2.1-007" "REQ-38211-5.2.2.1-004" "REQ-38211-5.2.2.1-005"]
 def zcBase (m u v n : Nat) : Ph := zcTerm (zcRoot m u v) (nZc m) (n % nZc m)
 
 /-- Zadoff-Chu terms repeat with period `N_ZC` when `N_ZC` is odd. -/
@@ -161,6 +163,7 @@ theorem zcTerm_periodic (q : Int) (nz : Nat) (hodd : nz % 2 = 1) (m : Nat) :
 /-- Type 1 base sequence value `r̄_{u,v}(n)` for any length: tables for
 `M_ZC ∈ {6, 12, 18, 24}` (`e^{jφ(n)π/4}`), the closed form
 `e^{-jπ (u + 1)(n + 1)(n + 2) / 31}` for `M_ZC = 30`, Zadoff-Chu otherwise. -/
+@[req "REQ-38211-5.2.2.2-001" "REQ-38211-5.2.2.2-004" "REQ-38211-5.2.2.2-006" "REQ-38211-5.2.2.2-010"]
 def type1Base (m u v n : Nat) : Option Ph :=
   let tbl : Option (List (List Int)) :=
     if m = 6 then some LowPaprTables.type1M6

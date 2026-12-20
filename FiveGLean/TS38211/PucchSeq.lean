@@ -24,6 +24,7 @@ def byteAt (c : List Nat) (off : Nat) : Nat :=
   (List.range 8).foldl (fun s m => s + 2 ^ m * (c.getD (off + m) 0 % 2)) 0
 
 /-- `n_cs(n_s, l)` of clause 6.3.2.2.2; `c` is the Gold sequence with `c_init = n_ID`. -/
+@[req "REQ-38211-6.3.2.2.2-013"]
 def ncs (c : List Nat) (nSymbSlot ns l : Nat) : Nat := byteAt c (8 * nSymbSlot * ns + 8 * l)
 
 theorem byteAt_lt (c : List Nat) (off : Nat) : byteAt c off < 256 := by
@@ -64,6 +65,7 @@ def groupCinit : Hopping → Nat → Nat
   | .disable, nId => 32 * (nId / 30) + nId % 30
 
 /-- Cyclic shift index `(m₀ + m_cs + m_int + n_cs) mod 12` (the angle is `2π/12` times it). -/
+@[req "REQ-38211-6.3.2.2.2-001" "REQ-38211-6.3.2.2.2-009"]
 def alphaIndex (m0 mcs mint ncs' : Nat) : Nat := (m0 + mcs + mint + ncs') % 12
 
 theorem alphaIndex_lt (a b c d : Nat) : alphaIndex a b c d < 12 := Nat.mod_lt _ (by decide)
@@ -72,6 +74,7 @@ theorem alphaIndex_lt (a b c d : Nat) : alphaIndex a b c d < 12 := Nat.mod_lt _ 
 def mInt (interlaced : Bool) (nIrb : Nat) : Nat := if interlaced then 5 * nIrb else 0
 
 /-- Table 6.3.2.4.1-1: `N_SF` for `m' = 0, 1` with the hop (no hopping: `(N_SF, 0)` total). -/
+@[req "REQ-38211-6.3.2.4.1-011"]
 def nSfNoHop (len : Nat) : Nat := len / 2
 
 /-- Intra-slot hopping rows `(m'=0, m'=1)`: `⌊len/4⌋`... see table; stored explicitly. -/
@@ -84,7 +87,7 @@ theorem nSf_total : ∀ len ∈ List.range' 4 11,
     (nSfHop len).1 + (nSfHop len).2 = nSfNoHop len := by decide
 
 /-- Table 6.3.2.4.1-2: orthogonal sequence phases, rows for `N_SF = 1..7`, index `i`. -/
-@[req "REQ-38211-6.3.2.4.1-024"]
+@[req "REQ-38211-6.3.2.4.1-024" "REQ-38211-6.3.2.4.1-013"]
 def orth (nSf i : Nat) : List Nat :=
   match nSf, i with
   | 1, 0 => [0]

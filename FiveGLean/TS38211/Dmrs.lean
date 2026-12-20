@@ -17,7 +17,7 @@ See `docs/FROM_MEMORY.md`.
 namespace FiveGLean.TS38211.Dmrs
 
 /-- DM-RS sequence initialisation (clause 7.4.1.1.1). `nId` is `N_ID^{n_SCID}`. -/
-@[req "REQ-38211-7.4.1.1.1-003"]
+@[req "REQ-38211-7.4.1.1.1-003" "REQ-38211-7.4.1.1.1-006"]
 def cinit (nSymbSlot ns l nId nScid lambdaBar : Nat) : Nat :=
   (2 ^ 17 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + 2 ^ 17 * (lambdaBar / 2)
     + 2 * nId + nScid) % 2 ^ 31
@@ -36,6 +36,7 @@ theorem type1_parity (n k' : Nat) (_hk : k' < 2) :
   unfold subcarrier; simp; omega
 
 /-- DM-RS generation uses the Gold sequence of this initialisation. -/
+@[req "REQ-38211-7.4.1.1.1-001" "REQ-38211-7.4.1.1.1-002"]
 def sequenceBits (c len : Nat) : List Nat := Sequences.gold c len
 
 end FiveGLean.TS38211.Dmrs

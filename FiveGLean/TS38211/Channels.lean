@@ -237,7 +237,7 @@ def maxAggregationLevel : Nat := 16
 def regsPerCce : Nat := 6
 
 /-- CORESET: `N_RB` resource blocks, `N_symb` symbols (1 to 3). Number of REGs. -/
-@[req "REQ-38211-7.3.2.2-003"]
+@[req "REQ-38211-7.3.2.2-003" "REQ-38211-7.3.2.2-001"]
 def coresetRegs (nRb nSym : Nat) : Nat := nRb * nSym
 
 /-- REG number of resource block `rb` and symbol `l` (time-first numbering). -/
@@ -248,7 +248,7 @@ def regBundleCount (nReg bundleSize : Nat) : Nat := nReg / bundleSize
 
 /-- The block interleaver `f(x) = (r C + c + n_shift) mod (N_REG / L)` with
 `x = c R + r`, `r = 0 .. R-1`, `c = 0 .. C-1` and `C = N_REG / (L R)`. -/
-@[req "REQ-38211-7.3.2.2-011"]
+@[req "REQ-38211-7.3.2.2-011" "REQ-38211-7.3.2.2-019" "REQ-38211-7.3.2.2-020"]
 def reggInterleave (nReg bundleSize rr nShift x : Nat) : Nat :=
   let b := nReg / bundleSize
   let c := b / rr
