@@ -32,6 +32,7 @@ equations, e.g. with libreoffice-math installed).
 | 38.211 | 6.3.2.2.1, 6.3.2.2.2 | `PucchSeq.uv` (f_gh, v equations), `PucchSeq.ncs` | 3853 | equations lost; c_init and Tables 6.3.2.4.1-1/2 read from text | unchecked |
 | 38.211 | 6.4.1.4.2, 6.4.1.4.3 | `SrsSeq.*` | none | nothing from memory: all equations are in the converted text; `msc` and `kTcPort` rows transcribed from it | raw |
 | 38.211 | 7.4.1.2.2 | `Ptrs.kRefRb`, `Ptrs.subcarrier`; table 7.4.1.2.2-1 not encoded | 3854 | equation and table cells lost (the time-index procedure `Ptrs.times` is from the text) | unchecked |
+| 38.211 | 6.4.1.2.1.2, 6.4.1.2.2.2 | `PtrsPusch.*` | none | nothing from memory: transcribed from the converted text; the reading of Table 6.4.1.2.2.2-1 cases (s, k, n) follows the text | raw |
 | 38.211 | 7.4.1.5.2, 7.4.1.5.3 | `CsiRsSeq.*` | none | nothing from memory: equations are in the converted text; Tables 7.4.1.5.3-1 to -5 are not encoded | raw |
 | 38.211 | 7.4.1.7.2, 7.4.1.7.3 | `Prs.*` | none | nothing from memory: equations and Table 7.4.1.7.3-1 are in the converted text | raw |
 | 38.211 | 6.3.3.2 | `PrachConfig.fr1Paired`, `fr1Unpaired`, `fr2Unpaired` | none | nothing from memory: generated from the converted HTML tables | raw |
