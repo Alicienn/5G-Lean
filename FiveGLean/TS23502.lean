@@ -1,0 +1,2 @@
+import FiveGLean.TS23502.DeregConfig
+import FiveGLean.TS23502.DeregConfigTests
