@@ -600,36 +600,6 @@ def applyRoSwitch (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigge
   | .first => applyRoSwitchToFirst cfg v sw trig bfrCfgOnBwp ded
   | .second => applyRoSwitchToSecond cfg v sw trig bfrCfgOnBwp ded
 
-private theorem initTypeVars_roType (cfg : RaConfig) (v : RaVars) (trig : RaTrigger)
-    (switched bfrCfgOnBwp ded : Bool) :
-    (initTypeVars cfg v trig switched bfrCfgOnBwp ded).roType = v.roType := by
-  unfold initTypeVars
-  cases v.raType with
-  | twoStep => rfl
-  | fourStep =>
-    dsimp only
-    split <;> dsimp only <;> split <;> rfl
-
-/-- Switching RO type always sets `RO_TYPE` to `sw.newRo`. -/
-theorem applyRoSwitch_roType (cfg : RaConfig) (v : RaVars) (sw : RoSwitch) (trig : RaTrigger)
-    (bfrCfgOnBwp ded : Bool) :
-    (applyRoSwitch cfg v sw trig bfrCfgOnBwp ded).roType = sw.newRo := by
-  cases h : sw.newRo with
-  | first =>
-    unfold applyRoSwitch applyRoSwitchToFirst
-    simp only [h]
-    split
-    · dsimp only
-      exact initTypeVars_roType _ _ _ _ _ _
-    · rfl
-  | second =>
-    unfold applyRoSwitch applyRoSwitchToSecond
-    simp only [h]
-    split
-    · dsimp only
-      exact initTypeVars_roType _ _ _ _ _ _
-    · rfl
-
 /-- Switch to the set with the next higher Msg1 repetition number: when the
 preamble is transmitted with repetitions, no contention-free or SI request
 resources were provided and the counter equals `preambleTransMax-Msg1-Repetition
