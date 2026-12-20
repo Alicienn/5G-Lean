@@ -38,11 +38,11 @@ def binLower (lo : Int) (step : Nat) (i : Nat) : Int := lo + (i - 1 : Nat) * ste
 
 /-- 7-bit L1-RSRP index: `RSRP_0 < -140 dBm`, `RSRP_n` for
 `-140 + (n-1) ≤ x < -140 + n`, and `RSRP_97 ≥ -44 dBm`. -/
-@[req "REQ-38214-5.2.1.4.3-005" "REQ-38214-5.2.1.4.3-007"]
+@[req "REQ-38214-5.2.1.4.3-007"]
 def rsrpIndex (x : Int) : Nat := quantAbs (-1400) 10 97 x
 
 /-- 4-bit differential L1-RSRP index (2 dB steps; `15` means `≤ -30 dB`). -/
-@[req "REQ-38214-5.2.1.4.3-005" "REQ-38214-5.2.1.4.3-006"]
+@[req "REQ-38214-5.2.1.4.3-006"]
 def rsrpDiffIndex (best x : Int) : Nat := quantDiff 20 (best - x)
 
 /-! ### L1-SINR (units of 0.1 dB) -/
@@ -81,7 +81,6 @@ theorem quantDiff_zero (step : Nat) : quantDiff step 0 = 0 := by
   simp [quantDiff]
 
 /-- Every L1-RSRP index fits in the 7-bit field. -/
-@[req "REQ-38214-5.2.1.4.3-005"]
 theorem rsrpIndex_lt (x : Int) : rsrpIndex x < 2 ^ absBits := by
   have := quantAbs_le (-1400) 10 97 x
   unfold rsrpIndex absBits; omega
@@ -144,13 +143,13 @@ def validNrofReported (n : Nat) : Bool := 1 ≤ n && n ≤ 4
 /-- Clause 5.2.1.4.3 / 5.2.1.4.4: differential reporting is used when more than
 one beam is reported or group based beam reporting is enabled; a single beam
 is reported as an absolute value. -/
-@[req "REQ-38214-5.2.1.4.3-005" "REQ-38214-5.2.1.4.4-003"]
+@[req "REQ-38214-5.2.1.4.4-003"]
 def usesDifferential (nrofReportedRS : Nat) (groupBased : Bool) : Bool :=
   decide (1 < nrofReportedRS) || groupBased
 
 /-- Number of beams in one report instance: two with group based reporting,
 else `nrofReportedRS` (clause 5.2.1.4.2). -/
-@[req "REQ-38214-5.2.1.4.2-041" "REQ-38214-5.2.1.4.2-042"]
+@[req "REQ-38214-5.2.1.4.2-041"]
 def reportedBeams (nrofReportedRS : Nat) (groupBased : Bool) : Nat :=
   if groupBased then 2 else nrofReportedRS
 
@@ -214,7 +213,7 @@ def buildReportCore (absIdx : Int → Nat) (diffIdx : Int → Int → Nat) (n : 
 
 /-- L1-RSRP report of the `n` strongest beams (clause 5.2.1.4.3): 7-bit best
 value and 4-bit differential values with a 2 dB step. -/
-@[req "REQ-38214-5.2.1.4.3-005" "REQ-38214-5.2.1.4.3-006"]
+@[req "REQ-38214-5.2.1.4.3-006"]
 def buildReportRsrp (n : Nat) (ms : List BeamMeas) : Option BeamReport :=
   buildReportCore rsrpIndex rsrpDiffIndex n ms
 
