@@ -54,8 +54,7 @@ def csiK (carriesBeamQuantity : Bool) : Nat := if carriesBeamQuantity then 0 els
 /-- `Pri_iCSI(y, k, c, s) = 2·N_cells·M_s·y + N_cells·M_s·k + M_s·c + s` with `nCells` the value of
 `maxNrofServingCells` and `ms` the value of `maxNrofCSI-ReportConfigurations` (or of
 `maxNrofLTM-CSI-ReportConfigurations` for an LTM report). -/
-@[req "REQ-38214-5.2.5-002" "REQ-38214-5.2.5-005" "REQ-38214-5.2.5-006" "REQ-38214-5.2.5-007"
-  "REQ-38214-5.2.5-008"]
+@[req "REQ-38214-5.2.5-002" "REQ-38214-5.2.5-005" "REQ-38214-5.2.5-007" "REQ-38214-5.2.5-008"]
 def csiPri (nCells ms y k c s : Nat) : Nat :=
   2 * nCells * ms * y + nCells * ms * k + ms * c + s
 
@@ -245,8 +244,7 @@ inductive CollisionOutcome where
 `CSI-ReportConfig` irrespective of the priority value. Otherwise, if the `y` values differ (except
 for the pair 4 and 5), the report with the higher priority value is not sent; in all other cases the
 reports are multiplexed or one is dropped per TS 38.213. -/
-@[req "REQ-38214-5.2.5-011" "REQ-38214-5.2.5-012" "REQ-38214-5.2.5-013" "REQ-38214-5.2.5-014"
-  "REQ-38214-5.2.5-015"]
+@[req "REQ-38214-5.2.5-012" "REQ-38214-5.2.5-013" "REQ-38214-5.2.5-014" "REQ-38214-5.2.5-015"]
 def collisionOutcome (p : PriParams) (a b : CsiReport) : CollisionOutcome :=
   if a.ltm && !b.ltm then .dropSecond
   else if b.ltm && !a.ltm then .dropFirst
@@ -389,9 +387,7 @@ inductive Part2Group where
 /-- Priority level of Group `g` CSI of CSI report `n` (`n = 1, …, N_Rep`, ordered by
 priority value) in Table 5.2.3-1: priority 0 for the Group 0 CSI of all reports, `2n − 1` for
 Group 1 and `2n` for Group 2 of report `n`. -/
-@[req "REQ-38214-5.2.3-051" "REQ-38214-5.2.3-052" "REQ-38214-5.2.3-095" "REQ-38214-5.2.3-096"
-  "REQ-38214-5.2.3-098" "REQ-38214-5.2.3-100" "REQ-38214-5.2.3-102" "REQ-38214-5.2.3-104"
-  "REQ-38214-5.2.3-106" "REQ-38214-5.2.3-108"]
+@[req "REQ-38214-5.2.3-051" "REQ-38214-5.2.3-052" "REQ-38214-5.2.3-095" "REQ-38214-5.2.3-096"]
 def part2Level (n : Nat) : Part2Group → Nat
   | .group0 => 0
   | .group1 => 2 * n - 1
@@ -413,8 +409,7 @@ theorem part2Level_injective (n m : Nat) (hn : 1 ≤ n) (hm : 1 ≤ m) (g h : Pa
 /-- Number of priority levels kept when omitting Part 2 CSI level by level, lowest priority first,
 until the payload (`levels`: the bits of priority level 0, 1, 2, …) satisfies the code rate
 condition `fits` on the total number of bits. -/
-@[req "REQ-38214-5.2.3-050" "REQ-38214-5.2.3-111" "REQ-38214-5.2.3-113" "REQ-38214-5.2.3-118"
-  "REQ-38214-5.2.4-030" "REQ-38214-5.2.4-031" "REQ-38214-5.2.4-033"]
+@[req "REQ-38214-5.2.3-111" "REQ-38214-5.2.3-113" "REQ-38214-5.2.3-118" "REQ-38214-5.2.4-033"]
 def keptLevels (fits : Nat → Bool) (levels : List Nat) : Nat :=
   cqiSelectAux (fun m => fits (levels.take m).sum) levels.length
 

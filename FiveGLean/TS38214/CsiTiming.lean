@@ -284,10 +284,7 @@ def allBits (b : Bool) (f : Option (List Bool)) : Bool :=
 
 /-- Table 5.2.1.5.2-1: validation of an activation: HARQ process number and redundancy version
 (if present) set to all '0's, and the CRC scrambled with `sp-CSI-RNTI`. -/
-@[req "REQ-38214-5.2.1.5.2-015" "REQ-38214-5.2.1.5.2-016" "REQ-38214-5.2.1.5.2-017"
-  "REQ-38214-5.2.1.5.2-020" "REQ-38214-5.2.1.5.2-021" "REQ-38214-5.2.1.5.2-022"
-  "REQ-38214-5.2.1.5.2-023" "REQ-38214-5.2.1.5.2-024" "REQ-38214-5.2.1.5.2-025"
-  "REQ-38214-5.2.1.5.2-026" "REQ-38214-5.2.1.5.2-027"]
+@[req "REQ-38214-5.2.1.5.2-015" "REQ-38214-5.2.1.5.2-016" "REQ-38214-5.2.1.5.2-024" "REQ-38214-5.2.1.5.2-027"]
 def spCsiActivationValid (d : SpCsiDci) : Bool :=
   d.crcSpCsiRnti && allBits false d.harqProcess && allBits false d.redundancyVersion
 
@@ -301,20 +298,25 @@ def raFieldRequiredBit (ra : RaConfig) (field : List Bool) (mu : Nat) : Option B
   | .dynamic01 => (field.head?).map (fun msb => msb)
   | .type2 => if mu = 0 then some true else if mu = 1 then some false else none
 
+/-- Table 5.2.1.5.2-2, resource block assignment of a release: all '0's for resource allocation
+type 0 only, all '1's for type 1 only, by the MSB when dynamically switching between type 0 and 1
+(all '0's if the MSB is '0', else all '1's), and for type 2 all '1's if `μ = 0` and all '0's if
+`μ = 1`. -/
+@[req "REQ-38214-5.2.1.5.2-036" "REQ-38214-5.2.1.5.2-037" "REQ-38214-5.2.1.5.2-038"
+  "REQ-38214-5.2.1.5.2-039"]
+def spCsiReleaseRaValid (ra : RaConfig) (mu : Nat) (d : SpCsiDci) : Bool :=
+  match raFieldRequiredBit ra d.resourceBlockAssignment mu with
+  | some b => d.resourceBlockAssignment.all (· == b)
+  | none => false
+
 /-- Table 5.2.1.5.2-2: validation of a release: HARQ process number (if present) all '0's, MCS
 all '1's, resource block assignment per the resource allocation type, redundancy version (if
 present) all '0's. -/
-@[req "REQ-38214-5.2.1.5.2-015" "REQ-38214-5.2.1.5.2-016" "REQ-38214-5.2.1.5.2-017"
-  "REQ-38214-5.2.1.5.2-028" "REQ-38214-5.2.1.5.2-029" "REQ-38214-5.2.1.5.2-030"
-  "REQ-38214-5.2.1.5.2-031" "REQ-38214-5.2.1.5.2-032" "REQ-38214-5.2.1.5.2-033"
-  "REQ-38214-5.2.1.5.2-034" "REQ-38214-5.2.1.5.2-035" "REQ-38214-5.2.1.5.2-036"
-  "REQ-38214-5.2.1.5.2-037" "REQ-38214-5.2.1.5.2-038" "REQ-38214-5.2.1.5.2-039"
-  "REQ-38214-5.2.1.5.2-040" "REQ-38214-5.2.1.5.2-041" "REQ-38214-5.2.1.5.2-042"]
+@[req "REQ-38214-5.2.1.5.2-016" "REQ-38214-5.2.1.5.2-032" "REQ-38214-5.2.1.5.2-034"
+  "REQ-38214-5.2.1.5.2-042"]
 def spCsiReleaseValid (ra : RaConfig) (mu : Nat) (d : SpCsiDci) : Bool :=
   d.crcSpCsiRnti && allBits false d.harqProcess && d.mcs.all (· == true) &&
-    (match raFieldRequiredBit ra d.resourceBlockAssignment mu with
-     | some b => d.resourceBlockAssignment.all (· == b)
-     | none => false) &&
+    spCsiReleaseRaValid ra mu d &&
     allBits false d.redundancyVersion
 
 /-- A DCI without the `sp-CSI-RNTI` is never a valid activation or release (it is considered to

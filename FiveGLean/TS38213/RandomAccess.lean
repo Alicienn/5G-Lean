@@ -50,17 +50,26 @@ theorem preambleStart_range (N T n : Nat) (hN : 0 < N) (hd : T % N = 0) (hn : n 
   rw [Nat.add_mul, Nat.one_mul] at this
   exact this
 
-/-- Table 8.1-1: the admissible association periods (in PRACH configuration
-periods) for a PRACH configuration period in ms. -/
-@[req "REQ-38213-8.1-049" "REQ-38213-8.1-050" "REQ-38213-8.1-051" "REQ-38213-8.1-052"
-  "REQ-38213-8.1-053" "REQ-38213-8.1-054" "REQ-38213-8.1-055" "REQ-38213-8.1-045"]
-def associationPeriods : Nat → List Nat
+/-- Table 8.1-1, rows for PRACH configuration periods of 10, 20 and 40 ms. -/
+@[req "REQ-38213-8.1-049" "REQ-38213-8.1-051" "REQ-38213-8.1-052" "REQ-38213-8.1-053"]
+def associationPeriodsShort : Nat → List Nat
   | 10 => [1, 2, 4, 8, 16]
   | 20 => [1, 2, 4, 8]
   | 40 => [1, 2, 4]
+  | _ => []
+
+/-- Table 8.1-1, rows for PRACH configuration periods of 80 and 160 ms. -/
+@[req "REQ-38213-8.1-054" "REQ-38213-8.1-055"]
+def associationPeriodsLong : Nat → List Nat
   | 80 => [1, 2]
   | 160 => [1]
   | _ => []
+
+/-- Table 8.1-1: the admissible association periods (in PRACH configuration
+periods) for a PRACH configuration period in ms. -/
+@[req "REQ-38213-8.1-045" "REQ-38213-8.1-050"]
+def associationPeriods (cfgMs : Nat) : List Nat :=
+  associationPeriodsShort cfgMs ++ associationPeriodsLong cfgMs
 
 /-- The association period is the smallest admissible value such that every
 SS/PBCH block is mapped at least once; `mapped k` tells whether that holds
@@ -75,8 +84,7 @@ theorem associationPeriod_mem (c : Nat) (m : Nat → Bool) (k : Nat)
 
 /-- Table 8.1-2: `N_gap` in symbols for the preamble SCS in kHz (1.25 and 5:
 0; 15, 30, 60, 120: 2; 480: 8; 960: 16). -/
-@[req "REQ-38213-8.1-107" "REQ-38213-8.1-108" "REQ-38213-8.1-109" "REQ-38213-8.1-110"
-  "REQ-38213-8.1-111" "REQ-38213-8.1-112"]
+@[req "REQ-38213-8.1-109" "REQ-38213-8.1-110" "REQ-38213-8.1-111" "REQ-38213-8.1-112"]
 def nGap (scsKhz : Nat) : Option Nat :=
   match scsKhz with
   | 1 | 5 => some 0   -- 1.25 kHz is written as `1` by convention of the caller
@@ -135,14 +143,22 @@ structure RarGrant where
   cpext : Nat
   deriving DecidableEq, Repr
 
+/-- Table 8.2-1 field sizes for operation with shared spectrum channel access in FR1 or for FR2-2
+when `ChannelAccessMode2-r17` is provided, MSB first: hopping, frequency (12), time, MCS, TPC, CSI,
+CPext (2). -/
+@[req "REQ-38213-8.2-028" "REQ-38213-8.2-030" "REQ-38213-8.2-032" "REQ-38213-8.2-037"]
+def rarWidthsShared : List Nat := [1, 12, 4, 4, 3, 1, 2]
+
+/-- Table 8.2-1 field sizes otherwise, MSB first: hopping, frequency (14), time, MCS, TPC, CSI,
+CPext (0). -/
+@[req "REQ-38213-8.2-029" "REQ-38213-8.2-031" "REQ-38213-8.2-033" "REQ-38213-8.2-038"]
+def rarWidthsOther : List Nat := [1, 14, 4, 4, 3, 1, 0]
+
 /-- Field widths in order MSB first: hopping, frequency, time, MCS, TPC, CSI,
 CPext. -/
-@[req "REQ-38213-8.2-018" "REQ-38213-8.2-025" "REQ-38213-8.2-028" "REQ-38213-8.2-029"
-  "REQ-38213-8.2-030" "REQ-38213-8.2-031" "REQ-38213-8.2-032" "REQ-38213-8.2-033"
-  "REQ-38213-8.2-034" "REQ-38213-8.2-035" "REQ-38213-8.2-036" "REQ-38213-8.2-037"
-  "REQ-38213-8.2-038"]
+@[req "REQ-38213-8.2-018" "REQ-38213-8.2-025" "REQ-38213-8.2-034" "REQ-38213-8.2-035"]
 def rarWidths (shared : Bool) : List Nat :=
-  if shared then [1, 12, 4, 4, 3, 1, 2] else [1, 14, 4, 4, 3, 1, 0]
+  if shared then rarWidthsShared else rarWidthsOther
 
 /-- Total size of the grant: 27 bits in both cases. -/
 theorem rarWidths_sum (b : Bool) : (rarWidths b).sum = 27 := by cases b <;> rfl
@@ -188,12 +204,30 @@ theorem decode_encode_shared (g : RarGrant) (h : g.wf true) :
   simp only [decodeRar, encodeRar, ite_true, RarGrant.mk.injEq] at *
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
 
+/-- Table 8.2-2, rows 0 to 3: TPC command of the RAR grant in dB. -/
+@[req "REQ-38213-8.2-041" "REQ-38213-8.2-042" "REQ-38213-8.2-043" "REQ-38213-8.2-044"]
+def rarTpcDbLow (cmd : Nat) : Option Int :=
+  if cmd < 4 then some (2 * (cmd : Int) - 6) else none
+
+/-- Table 8.2-2, rows 4 to 7: TPC command of the RAR grant in dB. -/
+@[req "REQ-38213-8.2-045" "REQ-38213-8.2-046" "REQ-38213-8.2-047" "REQ-38213-8.2-048"]
+def rarTpcDbHigh (cmd : Nat) : Option Int :=
+  if 4 ≤ cmd ∧ cmd < 8 then some (2 * (cmd : Int) - 6) else none
+
 /-- Table 8.2-2: TPC command of the RAR grant in dB. -/
-@[req "REQ-38213-8.2-021" "REQ-38213-8.2-039" "REQ-38213-8.2-040" "REQ-38213-8.2-041"
-  "REQ-38213-8.2-042" "REQ-38213-8.2-043" "REQ-38213-8.2-044" "REQ-38213-8.2-045"
-  "REQ-38213-8.2-046" "REQ-38213-8.2-047" "REQ-38213-8.2-048"]
+@[req "REQ-38213-8.2-021" "REQ-38213-8.2-039"]
 def rarTpcDb (cmd : Nat) : Option Int :=
   if cmd < 8 then some (2 * (cmd : Int) - 6) else none
+
+/-- The two row groups of Table 8.2-2 together give `rarTpcDb`. -/
+theorem rarTpcDb_rows (cmd : Nat) : rarTpcDb cmd = (rarTpcDbLow cmd).or (rarTpcDbHigh cmd) := by
+  unfold rarTpcDb rarTpcDbLow rarTpcDbHigh
+  by_cases h1 : cmd < 4
+  · have h2 : cmd < 8 := by omega
+    simp [h1, h2]
+  · by_cases h2 : cmd < 8
+    · simp [h1, h2]
+    · simp [h1, h2]
 
 /-- Every command of the table is an even value between -6 and 8 dB. -/
 theorem rarTpcDb_range (c : Nat) (v : Int) (h : rarTpcDb c = some v) : -6 ≤ v ∧ v ≤ 8 := by
@@ -257,8 +291,7 @@ power ramping counter `counter ≥ 1`. -/
 def targetPower (initial delta step counter : Int) : Int := initial + delta + (counter - 1) * step
 
 /-- Transmit power `min(P_CMAX, P_target + PL)`. -/
-@[req "REQ-38213-7.4-001" "REQ-38213-7.4-002" "REQ-38213-7.4-004" "REQ-38213-7.4-005"
-  "REQ-38213-7.4-006"]
+@[req "REQ-38213-7.4-001" "REQ-38213-7.4-004" "REQ-38213-7.4-005" "REQ-38213-7.4-006"]
 def prachPower (pcmax initial delta step counter pl : Int) : Int :=
   min pcmax (targetPower initial delta step counter + pl)
 

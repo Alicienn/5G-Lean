@@ -29,19 +29,42 @@ structure CommonRes where
   csSet : List Nat
   deriving Repr, DecidableEq
 
-/-- Table 9.2.1-1. Row 15 has no PRB offset. -/
-@[req "REQ-38213-9.2.1-032" "REQ-38213-9.2.1-033" "REQ-38213-9.2.1-034" "REQ-38213-9.2.1-035"
-  "REQ-38213-9.2.1-036" "REQ-38213-9.2.1-037" "REQ-38213-9.2.1-038" "REQ-38213-9.2.1-039"
-  "REQ-38213-9.2.1-040" "REQ-38213-9.2.1-041" "REQ-38213-9.2.1-042" "REQ-38213-9.2.1-043"
-  "REQ-38213-9.2.1-044" "REQ-38213-9.2.1-045" "REQ-38213-9.2.1-046" "REQ-38213-9.2.1-047"
-  "REQ-38213-9.2.1-048" "REQ-38213-9.2.1-001" "REQ-38213-9.2.1-003"]
-def commonTable : List CommonRes := [
-  ⟨0, 12, 2, some 0, [0, 3]⟩, ⟨0, 12, 2, some 0, [0, 4, 8]⟩, ⟨0, 12, 2, some 3, [0, 4, 8]⟩,
-  ⟨1, 10, 4, some 0, [0, 6]⟩, ⟨1, 10, 4, some 0, [0, 3, 6, 9]⟩, ⟨1, 10, 4, some 2, [0, 3, 6, 9]⟩,
-  ⟨1, 10, 4, some 4, [0, 3, 6, 9]⟩, ⟨1, 4, 10, some 0, [0, 6]⟩, ⟨1, 4, 10, some 0, [0, 3, 6, 9]⟩,
-  ⟨1, 4, 10, some 2, [0, 3, 6, 9]⟩, ⟨1, 4, 10, some 4, [0, 3, 6, 9]⟩, ⟨1, 0, 14, some 0, [0, 6]⟩,
-  ⟨1, 0, 14, some 0, [0, 3, 6, 9]⟩, ⟨1, 0, 14, some 2, [0, 3, 6, 9]⟩,
-  ⟨1, 0, 14, some 4, [0, 3, 6, 9]⟩, ⟨1, 0, 14, none, [0, 3, 6, 9]⟩]
+/-- Table 9.2.1-1, rows 0 to 3. -/
+@[req "REQ-38213-9.2.1-033" "REQ-38213-9.2.1-034" "REQ-38213-9.2.1-035" "REQ-38213-9.2.1-036"]
+def commonRows0 : List CommonRes := [
+  ⟨0, 12, 2, some 0, [0, 3]⟩,
+  ⟨0, 12, 2, some 0, [0, 4, 8]⟩,
+  ⟨0, 12, 2, some 3, [0, 4, 8]⟩,
+  ⟨1, 10, 4, some 0, [0, 6]⟩]
+
+/-- Table 9.2.1-1, rows 4 to 7. -/
+@[req "REQ-38213-9.2.1-037" "REQ-38213-9.2.1-038" "REQ-38213-9.2.1-039" "REQ-38213-9.2.1-040"]
+def commonRows1 : List CommonRes := [
+  ⟨1, 10, 4, some 0, [0, 3, 6, 9]⟩,
+  ⟨1, 10, 4, some 2, [0, 3, 6, 9]⟩,
+  ⟨1, 10, 4, some 4, [0, 3, 6, 9]⟩,
+  ⟨1, 4, 10, some 0, [0, 6]⟩]
+
+/-- Table 9.2.1-1, rows 8 to 11. -/
+@[req "REQ-38213-9.2.1-041" "REQ-38213-9.2.1-042" "REQ-38213-9.2.1-043" "REQ-38213-9.2.1-044"]
+def commonRows2 : List CommonRes := [
+  ⟨1, 4, 10, some 0, [0, 3, 6, 9]⟩,
+  ⟨1, 4, 10, some 2, [0, 3, 6, 9]⟩,
+  ⟨1, 4, 10, some 4, [0, 3, 6, 9]⟩,
+  ⟨1, 0, 14, some 0, [0, 6]⟩]
+
+/-- Table 9.2.1-1, rows 12 to 15. Row 15 has no PRB offset. -/
+@[req "REQ-38213-9.2.1-045" "REQ-38213-9.2.1-046" "REQ-38213-9.2.1-047" "REQ-38213-9.2.1-048"]
+def commonRows3 : List CommonRes := [
+  ⟨1, 0, 14, some 0, [0, 3, 6, 9]⟩,
+  ⟨1, 0, 14, some 2, [0, 3, 6, 9]⟩,
+  ⟨1, 0, 14, some 4, [0, 3, 6, 9]⟩,
+  ⟨1, 0, 14, none, [0, 3, 6, 9]⟩]
+
+/-- Table 9.2.1-1: the sixteen common PUCCH resources of a PUCCH resource set. -/
+@[req "REQ-38213-9.2.1-001" "REQ-38213-9.2.1-003"]
+def commonTable : List CommonRes :=
+  commonRows0 ++ commonRows1 ++ commonRows2 ++ commonRows3
 
 /-- The table has sixteen rows, and every resource fits in a slot. -/
 theorem commonTable_wf : commonTable.length = 16 ∧
@@ -57,8 +80,7 @@ def maxUci : Nat := 1706
 /-- Upper UCI size bounds of the four sets: `2`, `N₂`, `N₃`, `1706`, where
 `N₂`, `N₃` are `maxPayloadSize` of sets 1 and 2 or `1706`. `cfg i` is
 `none` if set `i` is not provided, else its optional `maxPayloadSize`. -/
-@[req "REQ-38213-9.2.1-076" "REQ-38213-9.2.1-078" "REQ-38213-9.2.1-081" "REQ-38213-9.2.1-082"
-  "REQ-38213-9.2.1-083" "REQ-38213-9.2.1-084" "REQ-38213-9.2.1-085"]
+@[req "REQ-38213-9.2.1-076" "REQ-38213-9.2.1-078" "REQ-38213-9.2.1-083" "REQ-38213-9.2.1-084"]
 def setBound (cfg : Nat → Option (Option Nat)) : Nat → Nat
   | 0 => 2
   | 1 => ((cfg 1).bind id).getD maxUci
@@ -68,8 +90,7 @@ def setBound (cfg : Nat → Option (Option Nat)) : Nat → Nat
 /-- The PUCCH resource set `pucch-ResourceSetId` for `o` UCI bits that include
 HARQ-ACK: the provided set `i` with `bound(i-1) < o ≤ bound(i)`. Set 0 is
 always provided. -/
-@[req "REQ-38213-9.2.1-081" "REQ-38213-9.2.1-082" "REQ-38213-9.2.1-083"
-  "REQ-38213-9.2.1-084" "REQ-38213-9.2.1-085"]
+@[req "REQ-38213-9.2.1-082" "REQ-38213-9.2.1-083" "REQ-38213-9.2.1-084" "REQ-38213-9.2.1-085"]
 def selectSet (cfg : Nat → Option (Option Nat)) (o : Nat) : Option Nat :=
   [0, 1, 2, 3].find? fun i =>
     (i == 0 || (cfg i).isSome) && (i == 0 || setBound cfg (i - 1) < o) && o ≤ setBound cfg i
@@ -112,9 +133,7 @@ theorem rPucchCommon_lt (n N pri : Nat) (hn : n < N) (hp : pri < 8) :
 
 /-- Resource index in the first dedicated set with `R` resources: `Δ_PRI`
 for `R ≤ 8`, otherwise the CCE based formula of clause 9.2.3. -/
-@[req "REQ-38213-9.2.3-014" "REQ-38213-9.2.3-015" "REQ-38213-9.2.3-016"
-  "REQ-38213-9.2.3-017" "REQ-38213-9.2.3-018" "REQ-38213-9.2.3-019"
-  "REQ-38213-9.2.3-020"]
+@[req "REQ-38213-9.2.1-008"]
 def rPucchDedicated (R nCce nCceTotal pri : Nat) : Nat :=
   if R ≤ 8 then pri
   else if pri < R % 8 then nCce * ((R + 7) / 8) / nCceTotal + pri * ((R + 7) / 8)
@@ -186,31 +205,54 @@ inductive SrAction
   | srBitsAppended (fmt : Fmt)    -- format 2/3/4: SR bits appended to UCI
   deriving DecidableEq, Repr
 
+/-- Clause 9.2.5.1, HARQ-ACK on a PUCCH format 0 resource: with a positive SR and at most two
+HARQ-ACK bits the cyclic shift carries the SR, otherwise only the HARQ-ACK is sent. -/
+@[req "REQ-38213-9.2.5.1-005" "REQ-38213-9.2.5.1-007"]
+def srWithHarqF0 (harqBits : Nat) (srPositive : Bool) : SrAction :=
+  if srPositive && harqBits ≤ 2 then .harqCsShifted else .harqOnly .f0
+
+/-- Clause 9.2.5.1, HARQ-ACK on a PUCCH format 1 resource: the SR resource of format 0 is dropped;
+a positive SR on a format 1 resource with at most two HARQ-ACK bits moves the HARQ-ACK to the SR
+resource, otherwise only the HARQ-ACK is sent. -/
+@[req "REQ-38213-9.2.5.1-014" "REQ-38213-9.2.5.1-015" "REQ-38213-9.2.5.1-016"]
+def srWithHarqF1 (harqBits : Nat) (srFmt : Fmt) (srPositive : Bool) : SrAction :=
+  if srFmt = .f0 then .harqOnly .f1
+  else if srPositive && srFmt = .f1 && harqBits ≤ 2 then .harqOnSrResource
+  else .harqOnly .f1
+
 /-- Clause 9.2.5.1. `harqBits`: number of HARQ-ACK bits, `srFmt` the format
 of the SR resource, `harqFmt` the format of the HARQ-ACK resource, `srPositive`
-whether the SR is positive. -/
-@[req "REQ-38213-9.2.5.1-005" "REQ-38213-9.2.5.1-007" "REQ-38213-9.2.5.1-014"
-  "REQ-38213-9.2.5.1-015" "REQ-38213-9.2.5.1-016" "REQ-38213-9.2.5.1-017"]
+whether the SR is positive. For formats 2, 3 and 4 the SR bits are appended to the UCI. -/
+@[req "REQ-38213-9.2.5.1-017"]
 def srWithHarq (harqBits : Nat) (harqFmt srFmt : Fmt) (srPositive : Bool) : SrAction :=
   match harqFmt with
-  | .f0 => if srPositive && harqBits ≤ 2 then .harqCsShifted else .harqOnly .f0
-  | .f1 =>
-    if srFmt = .f0 then .harqOnly .f1
-    else if srPositive && srFmt = .f1 && harqBits ≤ 2 then .harqOnSrResource
-    else .harqOnly .f1
+  | .f0 => srWithHarqF0 harqBits srPositive
+  | .f1 => srWithHarqF1 harqBits srFmt srPositive
   | f => .srBitsAppended f
 
-/-- Cyclic shift selection of format 0 with a positive SR: the shift offset
-(in units of `N_cs/12` of 12) for one bit `{0 ↦ 3, 1 ↦ 9}` and for two bits
-`{00 ↦ 1, 01 ↦ 4, 11 ↦ 7, 10 ↦ 10}`. The tables are empty in the converted
-text (AMB-3801), values from TS 38.213 Tables 9.2.5-1 and 9.2.5-2. -/
-@[req "REQ-38213-9.2.5.1-006" "REQ-38213-9.2.5.1-008" "REQ-38213-9.2.5.1-009"
-  "REQ-38213-9.2.5.1-010" "REQ-38213-9.2.5.1-011" "REQ-38213-9.2.5.1-012"
-  "REQ-38213-9.2.5.1-013"]
-def srCyclicShift : List Bool → Option Nat
+/-- Table 9.2.5-1: cyclic shift selection of format 0 with a positive SR and one HARQ-ACK bit,
+`{0 ↦ 3, 1 ↦ 9}` in units of `N_cs/12` of 12. The table is empty in the converted text
+(AMB-3801), values from TS 38.213. -/
+@[req "REQ-38213-9.2.5.1-008" "REQ-38213-9.2.5.1-009" "REQ-38213-9.2.5.1-010"]
+def srCyclicShift1 : List Bool → Option Nat
   | [false] => some 3 | [true] => some 9
+  | _ => none
+
+/-- Table 9.2.5-2: cyclic shift selection of format 0 with a positive SR and two HARQ-ACK bits,
+`{00 ↦ 1, 01 ↦ 4, 11 ↦ 7, 10 ↦ 10}` in units of `N_cs/12` of 12. The table is empty in the
+converted text (AMB-3801), values from TS 38.213. -/
+@[req "REQ-38213-9.2.5.1-011" "REQ-38213-9.2.5.1-012" "REQ-38213-9.2.5.1-013"]
+def srCyclicShift2 : List Bool → Option Nat
   | [false, false] => some 1 | [false, true] => some 4
   | [true, true] => some 7 | [true, false] => some 10
+  | _ => none
+
+/-- Cyclic shift selection of format 0 with a positive SR: the shift offset
+(in units of `N_cs/12` of 12) for one bit (Table 9.2.5-1) and for two bits (Table 9.2.5-2). -/
+@[req "REQ-38213-9.2.5.1-006"]
+def srCyclicShift : List Bool → Option Nat
+  | [b] => srCyclicShift1 [b]
+  | [a, b] => srCyclicShift2 [a, b]
   | _ => none
 
 /-- UCI content of a PUCCH when HARQ-ACK and CSI overlap: both only with

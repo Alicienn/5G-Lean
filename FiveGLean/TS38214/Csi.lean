@@ -50,8 +50,7 @@ inductive CsiTrigger where
 
 /-- Table 5.2.1.4-1: the way a report of a given type is triggered for a given CSI-RS
 configuration, or `none` when the combination is not supported. -/
-@[req "REQ-38214-5.2.1.4-008" "REQ-38214-5.2.1.4-015" "REQ-38214-5.2.1.4-016"
-  "REQ-38214-5.2.1.4-017" "REQ-38214-5.2.1.4-018"]
+@[req "REQ-38214-5.2.1.4-008" "REQ-38214-5.2.1.4-016" "REQ-38214-5.2.1.4-017" "REQ-38214-5.2.1.4-018"]
 def csiTriggering : CsiRsResType → ReportConfigType → Option CsiTrigger
   | .periodic, .periodic => some .none
   | .periodic, .semiPersistentOnPucch => some .macActivation
@@ -107,8 +106,7 @@ def CsiQuantity.pos : CsiQuantity → Nat
   | .cri => 0 | .ri => 1 | .pmi => 2 | .cqi => 3 | .li => 4
 
 /-- `a` is calculated conditioned on the reported `b`. -/
-@[req "REQ-38214-5.2.1.4-001" "REQ-38214-5.2.1.4-002" "REQ-38214-5.2.1.4-003"
-  "REQ-38214-5.2.1.4-004" "REQ-38214-5.2.1.4-005"]
+@[req "REQ-38214-5.2.1.4-002" "REQ-38214-5.2.1.4-003" "REQ-38214-5.2.1.4-004" "REQ-38214-5.2.1.4-005"]
 def CsiQuantity.dependsOn (a b : CsiQuantity) : Bool := b.pos < a.pos
 
 /-- The dependency relation is irreflexive. -/
@@ -186,13 +184,10 @@ structure GranularityCfg where
   /-- `subbandSizeCJTC` is `wideband`. -/
   cjtcWideband : Bool
 
-/-- A CSI Reporting Setting has wideband frequency granularity exactly in the cases listed in
-clause 5.2.1.4; otherwise it has sub-band granularity. -/
-@[req "REQ-38214-5.2.1.4-054" "REQ-38214-5.2.1.4-055" "REQ-38214-5.2.1.4-056"
-  "REQ-38214-5.2.1.4-057" "REQ-38214-5.2.1.4-058" "REQ-38214-5.2.1.4-059"
-  "REQ-38214-5.2.1.4-060" "REQ-38214-5.2.1.4-061" "REQ-38214-5.2.1.4-062"
-  "REQ-38214-5.2.1.4-063" "REQ-38214-5.2.1.4-064"]
-def GranularityCfg.isWideband (c : GranularityCfg) : Bool :=
+/-- Wideband granularity of the report quantities based on CQI/PMI formats: `cri-RI-PMI-CQI`,
+`cri-RI-LI-PMI-CQI`, `cri-RI-i1`, `cri-RI-CQI` and `cri-RI-i1-CQI`. -/
+@[req "REQ-38214-5.2.1.4-055" "REQ-38214-5.2.1.4-056" "REQ-38214-5.2.1.4-057" "REQ-38214-5.2.1.4-058"]
+def GranularityCfg.isWidebandCqiPmi (c : GranularityCfg) : Bool :=
   match c.quantity with
   | .criRiPmiCqi =>
     (c.cqiFormat == .wideband && c.pmiFormat == .wideband) ||
@@ -200,13 +195,32 @@ def GranularityCfg.isWideband (c : GranularityCfg) : Bool :=
   | .criRiLiPmiCqi => c.cqiFormat == .wideband && c.pmiFormat == .wideband
   | .criRiI1 => true
   | .criRiCqi | .criRiI1Cqi => c.cqiFormat == .wideband
+  | _ => false
+
+/-- Wideband granularity of the beam management report quantities (RSRP, SINR and index
+reports). -/
+@[req "REQ-38214-5.2.1.4-059"]
+def GranularityCfg.isWidebandBeam (c : GranularityCfg) : Bool :=
+  match c.quantity with
   | .criRsrp | .ssbIndexRsrp | .criSinr | .ssbIndexSinr | .criRsrpIndex | .ssbIndexRsrpIndex
   | .criSinrIndex | .ssbIndexSinrIndex | .pCri | .pCriRsrp | .pSsbIndex | .pSsbIndexRsrp
   | .rsPai | .csiPai => true
+  | _ => false
+
+/-- Wideband granularity of the `tdcp`, `cjtc-*` and CLI report quantities. -/
+@[req "REQ-38214-5.2.1.4-060" "REQ-38214-5.2.1.4-061" "REQ-38214-5.2.1.4-062" "REQ-38214-5.2.1.4-063"]
+def GranularityCfg.isWidebandOther (c : GranularityCfg) : Bool :=
+  match c.quantity with
   | .tdcp | .cjtcDd | .cjtcF | .cjtcDdF => true
   | .cjtcP => c.cjtcWideband
   | .cliSrsRsrp | .cliRssi => true
-  | .none => false
+  | _ => false
+
+/-- A CSI Reporting Setting has wideband frequency granularity exactly in the cases listed in
+clause 5.2.1.4; otherwise it has sub-band granularity. -/
+@[req "REQ-38214-5.2.1.4-054" "REQ-38214-5.2.1.4-064"]
+def GranularityCfg.isWideband (c : GranularityCfg) : Bool :=
+  c.isWidebandCqiPmi || c.isWidebandBeam || c.isWidebandOther
 
 /-- Sub-band frequency granularity is the complement of wideband granularity. -/
 def GranularityCfg.isSubband (c : GranularityCfg) : Bool := !c.isWideband
@@ -220,7 +234,8 @@ def bwpGranularityExpected (nPrb : Nat) (c : GranularityCfg) : Bool :=
 have no sub-band variant. -/
 theorem beam_reports_wideband (c : GranularityCfg) (h : c.quantity = .criRsrp) :
     c.isWideband = true := by
-  simp [GranularityCfg.isWideband, h]
+  simp [GranularityCfg.isWideband, GranularityCfg.isWidebandCqiPmi, GranularityCfg.isWidebandBeam,
+    GranularityCfg.isWidebandOther, h]
 
 /-! ### Slot of periodic and semi-persistent reports -/
 
@@ -288,8 +303,7 @@ def selectedReportOffset (offsets : List Nat) (dciIndex : Nat) : Option Nat := o
 
 /-- Table 5.2.1.4-2: the two configurable sub-band sizes for a bandwidth part of `nPrb` PRBs;
 `none` below 24 and above 275 PRBs. -/
-@[req "REQ-38214-5.2.1.4-033" "REQ-38214-5.2.1.4-034" "REQ-38214-5.2.1.4-035"
-  "REQ-38214-5.2.1.4-036" "REQ-38214-5.2.1.4-037" "REQ-38214-5.2.1.4-038"]
+@[req "REQ-38214-5.2.1.4-033" "REQ-38214-5.2.1.4-036" "REQ-38214-5.2.1.4-037" "REQ-38214-5.2.1.4-038"]
 def subbandSizeChoices (nPrb : Nat) : Option (Nat × Nat) :=
   if nPrb < 24 then none
   else if nPrb ≤ 72 then some (4, 8)

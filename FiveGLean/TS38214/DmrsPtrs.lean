@@ -44,11 +44,9 @@ structure PtrsMcsThresholds where
   mcs4 : Nat
   deriving DecidableEq, Repr
 
-/-- Tables 5.1.6.3-1 and 6.2.3.1-1: time density as a function of the scheduled MCS. -/
-@[req "REQ-38214-5.1.6.3-016" "REQ-38214-5.1.6.3-017" "REQ-38214-5.1.6.3-018"
-  "REQ-38214-5.1.6.3-019" "REQ-38214-5.1.6.3-020" "REQ-38214-5.1.6.3-021"
-  "REQ-38214-6.2.3.1-008" "REQ-38214-6.2.3.1-009" "REQ-38214-6.2.3.1-010"
-  "REQ-38214-6.2.3.1-011" "REQ-38214-6.2.3.1-012" "REQ-38214-6.2.3.1-013"]
+/-- Table 5.1.6.3-1: time density of the PDSCH PT-RS as a function of the scheduled MCS. -/
+@[req "REQ-38214-5.1.6.3-018" "REQ-38214-5.1.6.3-019" "REQ-38214-5.1.6.3-020"
+  "REQ-38214-5.1.6.3-021"]
 def timeDensity (t : PtrsMcsThresholds) (imcs : Nat) : PtrsDensity :=
   if imcs < t.mcs1 then .notPresent
   else if imcs < t.mcs2 then .value 4
@@ -56,15 +54,26 @@ def timeDensity (t : PtrsMcsThresholds) (imcs : Nat) : PtrsDensity :=
   else if imcs < t.mcs4 then .value 1
   else .undefined
 
-/-- Tables 5.1.6.3-2 and 6.2.3.1-2: frequency density as a function of the scheduled bandwidth. -/
-@[req "REQ-38214-5.1.6.3-022" "REQ-38214-5.1.6.3-023" "REQ-38214-5.1.6.3-024"
-  "REQ-38214-5.1.6.3-025" "REQ-38214-5.1.6.3-026" "REQ-38214-6.2.3.1-014"
-  "REQ-38214-6.2.3.1-015" "REQ-38214-6.2.3.1-016" "REQ-38214-6.2.3.1-017"
-  "REQ-38214-6.2.3.1-018"]
+/-- Table 5.1.6.3-2: frequency density of the PDSCH PT-RS as a function of the scheduled
+bandwidth. -/
+@[req "REQ-38214-5.1.6.3-022" "REQ-38214-5.1.6.3-024" "REQ-38214-5.1.6.3-025"
+  "REQ-38214-5.1.6.3-026"]
 def freqDensity (nRb0 nRb1 nRb : Nat) : PtrsDensity :=
   if nRb < nRb0 then .notPresent
   else if nRb < nRb1 then .value 2
   else .value 4
+
+/-- Table 6.2.3.1-1: time density of the PUSCH PT-RS as a function of the scheduled MCS; the same
+table as Table 5.1.6.3-1. -/
+@[req "REQ-38214-6.2.3.1-010" "REQ-38214-6.2.3.1-011" "REQ-38214-6.2.3.1-012"
+  "REQ-38214-6.2.3.1-013"]
+def timeDensityUl (t : PtrsMcsThresholds) (imcs : Nat) : PtrsDensity := timeDensity t imcs
+
+/-- Table 6.2.3.1-2: frequency density of the PUSCH PT-RS as a function of the scheduled
+bandwidth; the same table as Table 5.1.6.3-2. -/
+@[req "REQ-38214-6.2.3.1-014" "REQ-38214-6.2.3.1-016" "REQ-38214-6.2.3.1-017"
+  "REQ-38214-6.2.3.1-018"]
+def freqDensityUl (nRb0 nRb1 nRb : Nat) : PtrsDensity := freqDensity nRb0 nRb1 nRb
 
 /-- Rank of a density for ordering (not present < 2 < 4). -/
 def PtrsDensity.freqRank : PtrsDensity → Nat
@@ -194,28 +203,37 @@ def combineDensities (dur : Nat) (l k : PtrsDensity) : Option PtrsPattern :=
   | .notPresent, _ | _, .notPresent => some .absent
   | .value lv, .value kv => some (if ptrsShortAllocation dur lv then .absent else .present lv kv)
 
+/-- PT-RS pattern of a PDSCH scheduled with MCS-C-RNTI, C-RNTI or CS-RNTI when `phaseTrackingRS`
+is configured: with `timeDensity` and/or `frequencyDensity` configured the densities follow the
+thresholds (`L = 1` or `K = 2` for the parameter that is not configured); with neither configured
+PT-RS is absent if the MCS is below the default threshold or fewer than 3 RBs are scheduled, and
+otherwise `L = 1`, `K = 2`. -/
+@[req "REQ-38214-5.1.6.3-006" "REQ-38214-5.1.6.3-007" "REQ-38214-5.1.6.3-008"
+  "REQ-38214-5.1.6.3-009"]
+def ptrsDlDensities (cfg : PtrsDlCfg) (tbl : PdschMcsTable) (imcsEff dur nRb : Nat) :
+    Option PtrsPattern :=
+  if cfg.timeDensity.isSome || cfg.frequencyDensity.isSome then
+    let l := match cfg.timeDensity with
+      | some (a, b, c) => timeDensity ⟨a, b, c, ptrsMcs4Dl tbl⟩ imcsEff
+      | none => .value 1
+    let k := match cfg.frequencyDensity with
+      | some (a, b) => freqDensity a b nRb
+      | none => .value 2
+    combineDensities dur l k
+  else if imcsEff < ptrsDefaultMcsThreshold tbl || nRb < 3 then some .absent
+  else some (.present 1 2)
+
 /-- PT-RS of the PDSCH (clause 5.1.6.3). `none` when the clause does not specify the outcome (RNTI not
 listed, or a scheduled value outside the density tables). `imcsEff` is the MCS used for the density
 (after the retransmission rule), `dur` the PDSCH allocation duration in symbols and `nRb` the
 number of scheduled RBs. -/
-@[req "REQ-38214-5.1.6.3-004" "REQ-38214-5.1.6.3-005" "REQ-38214-5.1.6.3-006"
-  "REQ-38214-5.1.6.3-007" "REQ-38214-5.1.6.3-008" "REQ-38214-5.1.6.3-009"
-  "REQ-38214-5.1.6.3-014" "REQ-38214-5.1.6.3-015" "REQ-38214-5.1.6.3-027"]
+@[req "REQ-38214-5.1.6.3-004" "REQ-38214-5.1.6.3-005" "REQ-38214-5.1.6.3-015"
+  "REQ-38214-5.1.6.3-027"]
 def ptrsDl (cfg : PtrsDlCfg) (rnti : PdschRnti) (tbl : PdschMcsTable) (imcsEff dur nRb : Nat) :
     Option PtrsPattern :=
   if !cfg.configured then some .absent
   else match rnti with
-    | .mcsCRnti | .cRnti | .csRnti =>
-      if cfg.timeDensity.isSome || cfg.frequencyDensity.isSome then
-        let l := match cfg.timeDensity with
-          | some (a, b, c) => timeDensity ⟨a, b, c, ptrsMcs4Dl tbl⟩ imcsEff
-          | none => .value 1
-        let k := match cfg.frequencyDensity with
-          | some (a, b) => freqDensity a b nRb
-          | none => .value 2
-        combineDensities dur l k
-      else if imcsEff < ptrsDefaultMcsThreshold tbl || nRb < 3 then some .absent
-      else some (.present 1 2)
+    | .mcsCRnti | .cRnti | .csRnti => ptrsDlDensities cfg tbl imcsEff dur nRb
     | .raRnti | .msgbRnti | .siRnti | .pRnti => some .absent
     | _ => none
 
@@ -236,13 +254,12 @@ theorem ptrsDl_common_rnti (cfg : PtrsDlCfg) (rnti : PdschRnti) (tbl : PdschMcsT
 threshold and at least 3 RBs has `L_PT-RS = 1` and `K_PT-RS = 2`. -/
 theorem ptrsDl_default (tbl : PdschMcsTable) (m d n : Nat) (hm : ptrsDefaultMcsThreshold tbl ≤ m)
     (hn : 3 ≤ n) : ptrsDl ⟨true, none, none⟩ .cRnti tbl m d n = some (.present 1 2) := by
-  simp [ptrsDl]
+  simp [ptrsDl, ptrsDlDensities]
   omega
 
 /-- The PT-RS antenna port follows the codeword with the higher MCS; with equal MCS indices it is
 codeword 0. -/
-@[req "REQ-38214-5.1.6.3-037" "REQ-38214-5.1.6.3-038" "REQ-38214-5.1.6.3-039"
-  "REQ-38214-6.2.3.1-049" "REQ-38214-6.2.3.1-050" "REQ-38214-6.2.3.1-051"]
+@[req "REQ-38214-5.1.6.3-038" "REQ-38214-5.1.6.3-039" "REQ-38214-6.2.3.1-049" "REQ-38214-6.2.3.1-051"]
 def ptrsCodeword (mcs0 mcs1 : Nat) : Nat := if mcs0 < mcs1 then 1 else 0
 
 theorem ptrsCodeword_tie (m : Nat) : ptrsCodeword m m = 0 := by simp [ptrsCodeword]
@@ -254,24 +271,31 @@ inductive PtrsUlSource where
   | mcsCRnti | cRnti | csRnti | spCsiRnti | configuredGrant | tcRnti | other
   deriving DecidableEq, Repr
 
+/-- Densities of the PUSCH PT-RS with transform precoding disabled and `phaseTrackingRS`
+configured: they follow the configured thresholds, with `L = 1` when `timeDensity` is not
+configured and `K = 2` when `frequencyDensity` is not configured (so `L = 1`, `K = 2` when neither
+is). -/
+@[req "REQ-38214-6.2.3.1-003" "REQ-38214-6.2.3.1-004" "REQ-38214-6.2.3.1-005"
+  "REQ-38214-6.2.3.1-007"]
+def ptrsUlDensities (cfg : PtrsDlCfg) (tblMcs4 imcsEff dur nRb : Nat) : Option PtrsPattern :=
+  let l := match cfg.timeDensity with
+    | some (a, b, c) => timeDensity ⟨a, b, c, tblMcs4⟩ imcsEff
+    | none => .value 1
+  let k := match cfg.frequencyDensity with
+    | some (a, b) => freqDensity a b nRb
+    | none => .value 2
+  combineDensities dur l k
+
 /-- PT-RS of a PUSCH with transform precoding disabled (clause 6.2.3.1): present only on PUSCH
 scheduled with MCS-C-RNTI, C-RNTI, CS-RNTI, SP-CSI-RNTI or with configured grant; the densities
 follow the configured parameters, `L = 1` and `K = 2` when not configured. -/
-@[req "REQ-38214-6.2.3-002" "REQ-38214-6.2.3-004" "REQ-38214-6.2.3.1-001" "REQ-38214-6.2.3.1-002"
-  "REQ-38214-6.2.3.1-003" "REQ-38214-6.2.3.1-004" "REQ-38214-6.2.3.1-005"
-  "REQ-38214-6.2.3.1-007"]
+@[req "REQ-38214-6.2.3-002" "REQ-38214-6.2.3-004" "REQ-38214-6.2.3.1-001" "REQ-38214-6.2.3.1-002"]
 def ptrsUl (cfg : PtrsDlCfg) (src : PtrsUlSource) (tblMcs4 imcsEff dur nRb : Nat) :
     Option PtrsPattern :=
   if !cfg.configured then some .absent
   else match src with
     | .mcsCRnti | .cRnti | .csRnti | .spCsiRnti | .configuredGrant =>
-      let l := match cfg.timeDensity with
-        | some (a, b, c) => timeDensity ⟨a, b, c, tblMcs4⟩ imcsEff
-        | none => .value 1
-      let k := match cfg.frequencyDensity with
-        | some (a, b) => freqDensity a b nRb
-        | none => .value 2
-      combineDensities dur l k
+      ptrsUlDensities cfg tblMcs4 imcsEff dur nRb
     | _ => some .absent
 
 /-- `ptrs-MCS4` of the PUSCH: 29 for Tables 5.1.3.1-1 and -3, 28 for Table 5.1.3.1-2. -/
@@ -291,19 +315,30 @@ def retxMcsLimitUl : PuschMcsTable → Nat
 theorem ptrsUl_default (src : PtrsUlSource) (t m d n : Nat)
     (h : src = .cRnti ∨ src = .mcsCRnti ∨ src = .csRnti ∨ src = .spCsiRnti ∨ src = .configuredGrant) :
     ptrsUl ⟨true, none, none⟩ src t m d n = some (.present 1 2) := by
-  rcases h with rfl | rfl | rfl | rfl | rfl <;> simp [ptrsUl, combineDensities, ptrsShortAllocation]
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> simp [ptrsUl, ptrsUlDensities, combineDensities, ptrsShortAllocation]
 
 /-- Only the listed scheduling types transmit PT-RS. -/
 theorem ptrsUl_other (cfg : PtrsDlCfg) (t m d n : Nat) :
     ptrsUl cfg .tcRnti t m d n = some .absent := by
   simp [ptrsUl]
 
+/-- Table 6.2.3.2-1, rows `N_RB0 ≤ N_RB < N_RB1`, `N_RB1 ≤ N_RB < N_RB2` and
+`N_RB2 ≤ N_RB < N_RB3`: number of PT-RS groups and samples per group (`none` outside these rows). -/
+@[req "REQ-38214-6.2.3.2-012" "REQ-38214-6.2.3.2-013" "REQ-38214-6.2.3.2-014"]
+def ptrsTpRowsLow (n1 n2 n3 nRb : Nat) : Option (Nat × Nat) :=
+  if nRb < n1 then some (2, 2)
+  else if nRb < n2 then some (2, 4)
+  else if nRb < n3 then some (4, 2)
+  else none
+
+/-- Table 6.2.3.2-1, rows `N_RB3 ≤ N_RB < N_RB4` and `N_RB4 ≤ N_RB` (for `N_RB ≥ N_RB3`). -/
+@[req "REQ-38214-6.2.3.2-015" "REQ-38214-6.2.3.2-016"]
+def ptrsTpRowsHigh (n4 nRb : Nat) : Option (Nat × Nat) :=
+  if nRb < n4 then some (4, 4) else some (8, 4)
+
 /-- PT-RS group pattern with transform precoding (Table 6.2.3.2-1): number of groups and samples per
 group, as a function of the scheduled bandwidth and the thresholds `N_RB0..4`. -/
-@[req "REQ-38214-6.2.3.2-002" "REQ-38214-6.2.3.2-007" "REQ-38214-6.2.3.2-008"
-  "REQ-38214-6.2.3.2-009" "REQ-38214-6.2.3.2-010" "REQ-38214-6.2.3.2-011"
-  "REQ-38214-6.2.3.2-012" "REQ-38214-6.2.3.2-013" "REQ-38214-6.2.3.2-014"
-  "REQ-38214-6.2.3.2-015" "REQ-38214-6.2.3.2-016"]
+@[req "REQ-38214-6.2.3.2-002" "REQ-38214-6.2.3.2-007"]
 def ptrsTpPattern (n0 n1 n2 n3 n4 nRb : Nat) : Option (Nat × Nat) :=
   if nRb < n0 then none
   else if nRb < n1 then some (2, 2)
@@ -311,6 +346,15 @@ def ptrsTpPattern (n0 n1 n2 n3 n4 nRb : Nat) : Option (Nat × Nat) :=
   else if nRb < n3 then some (4, 2)
   else if nRb < n4 then some (4, 4)
   else some (8, 4)
+
+/-- The pattern is given by the row groups of Table 6.2.3.2-1. -/
+theorem ptrsTpPattern_rows (n0 n1 n2 n3 n4 nRb : Nat) (h1 : n1 ≤ n3) (h2 : n2 ≤ n3) :
+    ptrsTpPattern n0 n1 n2 n3 n4 nRb =
+      if nRb < n0 then none
+      else if nRb < n3 then ptrsTpRowsLow n1 n2 n3 nRb else ptrsTpRowsHigh n4 nRb := by
+  unfold ptrsTpPattern ptrsTpRowsLow ptrsTpRowsHigh
+  by_cases h0 : nRb < n0 <;> by_cases c1 : nRb < n1 <;> by_cases c2 : nRb < n2 <;>
+    by_cases c3 : nRb < n3 <;> by_cases c4 : nRb < n4 <;> simp [h0, c1, c2, c3, c4] <;> omega
 
 /-- The number of PT-RS samples (groups times samples per group) does not decrease with the bandwidth
 for thresholds in increasing order. -/
@@ -328,8 +372,7 @@ theorem ptrsTpPattern_mono (n0 n1 n2 n3 n4 a b : Nat) (x y : Nat × Nat) (h1 : n
 /-- PT-RS with transform precoding: absent if `N_RB0 > 1` and fewer than `N_RB0` RBs are scheduled or
 if the RNTI is the TC-RNTI; otherwise the pattern of Table 6.2.3.2-1; the time density is 2 if
 `timeDensityTransformPrecoding` is configured, else 1. -/
-@[req "REQ-38214-6.2.3.2-001" "REQ-38214-6.2.3.2-003" "REQ-38214-6.2.3.2-004"
-  "REQ-38214-6.2.3.2-005" "REQ-38214-6.2.3.2-006"]
+@[req "REQ-38214-6.2.3.2-001" "REQ-38214-6.2.3.2-003" "REQ-38214-6.2.3.2-004" "REQ-38214-6.2.3.2-005"]
 def ptrsTp (n0 n1 n2 n3 n4 nRb : Nat) (tcRnti timeDensity2 : Bool) :
     Option (Nat × Nat × Nat) :=
   if tcRnti || (1 < n0 && nRb < n0) then none
@@ -340,12 +383,40 @@ inductive UlCoherence where
   | full | partialCoh | nonCoherentOrNonCodebook
   deriving DecidableEq, Repr
 
+/-- Table 6.2.3.1-3, row `00`: factor related to the PUSCH to PT-RS power ratio per layer per RE in
+units of 0.01 dB, by the number of layers, the coherence capability and the number `qp` of PT-RS
+ports. -/
+@[req "REQ-38214-6.2.3.1-053" "REQ-38214-6.2.3.1-058" "REQ-38214-6.2.3.1-062"]
+def ptrsPowerState0 (layers : Nat) (coh : UlCoherence) (qp : Nat) : Option Int :=
+  match layers with
+  | 1 => some 0
+  | 2 => (match coh with
+          | .full => some 300
+          | _ => some (300 * (qp : Int) - 300))
+  | 3 => (match coh with
+          | .full => some 477
+          | _ => some (300 * (qp : Int) - 300))
+  | 4 => (match coh with
+          | .full => some 600
+          | .partialCoh => some (300 * (qp : Int))
+          | .nonCoherentOrNonCodebook => some (300 * (qp : Int) - 300))
+  | _ => none
+
+/-- Table 6.2.3.1-3, row `01`: factor related to the PUSCH to PT-RS power ratio per layer per RE in
+units of 0.01 dB, by the number of layers (it does not depend on the coherence capability). -/
+@[req "REQ-38214-6.2.3.1-053" "REQ-38214-6.2.3.1-063"]
+def ptrsPowerState1 (layers : Nat) : Option Int :=
+  match layers with
+  | 1 => some 0
+  | 2 => some 300
+  | 3 => some 477
+  | 4 => some 600
+  | _ => none
+
 /-- Table 6.2.3.1-3: factor related to the PUSCH to PT-RS power ratio per layer per RE, in units of
 0.01 dB; `ptrsPower` is the value `0` (state "00") or `1` (state "01"), `qp` the number of PT-RS
 ports. States "10" and "11" are reserved. -/
-@[req "REQ-38214-6.2.3.1-053" "REQ-38214-6.2.3.1-054" "REQ-38214-6.2.3.1-055"
-  "REQ-38214-6.2.3.1-058" "REQ-38214-6.2.3.1-059" "REQ-38214-6.2.3.1-060" "REQ-38214-6.2.3.1-061"
-  "REQ-38214-6.2.3.1-062" "REQ-38214-6.2.3.1-063" "REQ-38214-6.2.3.1-064"
+@[req "REQ-38214-6.2.3.1-054" "REQ-38214-6.2.3.1-055" "REQ-38214-6.2.3.1-064"
   "REQ-38214-6.2.3.1-065"]
 def ptrsPowerFactor (ptrsPower layers : Nat) (coh : UlCoherence) (qp : Nat) : Option Int :=
   if ptrsPower > 1 then none
@@ -362,6 +433,21 @@ def ptrsPowerFactor (ptrsPower layers : Nat) (coh : UlCoherence) (qp : Nat) : Op
           | .partialCoh => if ptrsPower = 0 then some (300 * (qp : Int)) else some 600
           | .nonCoherentOrNonCodebook => if ptrsPower = 0 then some (300 * (qp : Int) - 300) else some 600)
   | _ => none
+
+/-- The factor is given by the rows `00` and `01` of Table 6.2.3.1-3. -/
+theorem ptrsPowerFactor_rows (ptrsPower layers : Nat) (coh : UlCoherence) (qp : Nat) :
+    ptrsPowerFactor ptrsPower layers coh qp =
+      if ptrsPower = 0 then ptrsPowerState0 layers coh qp
+      else if ptrsPower = 1 then ptrsPowerState1 layers else none := by
+  unfold ptrsPowerFactor ptrsPowerState0 ptrsPowerState1
+  by_cases h0 : ptrsPower = 0
+  · subst h0
+    rcases layers with _ | _ | _ | _ | _ | _ <;> cases coh <;> simp
+  · by_cases h1 : ptrsPower = 1
+    · subst h1
+      rcases layers with _ | _ | _ | _ | _ | _ <;> cases coh <;> simp
+    · have : ptrsPower > 1 := by omega
+      simp [this, h0, h1]
 
 /-! ### DM-RS -/
 
@@ -475,8 +561,7 @@ theorem ulFallback_data_in_dmrs_symbol (d : Nat) (act : Bool) (t : DmrsType) (h 
 
 /-- Table 6.2.2-1: ratio of PUSCH EPRE to DM-RS EPRE in units of 0.01 dB by the number of DM-RS CDM
 groups without data; 3 groups exist only for type 2 and enhanced type 2. -/
-@[req "REQ-38214-6.2.2-033" "REQ-38214-6.2.2-035" "REQ-38214-6.2.2-036" "REQ-38214-6.2.2-037"
-  "REQ-38214-6.2.2-038" "REQ-38214-6.2.2-039"]
+@[req "REQ-38214-6.2.2-033" "REQ-38214-6.2.2-037" "REQ-38214-6.2.2-038" "REQ-38214-6.2.2-039"]
 def puschDmrsEpreRatio (t : DmrsType) (cdmGroupsWithoutData : Nat) : Option Int :=
   match cdmGroupsWithoutData with
   | 1 => some 0
@@ -487,8 +572,7 @@ def puschDmrsEpreRatio (t : DmrsType) (cdmGroupsWithoutData : Nat) : Option Int 
 /-- Default UL DM-RS assumption of a PUSCH scheduled neither by DCI format 0_1/0_2/0_3 with C-RNTI, CS-RNTI,
 SP-CSI-RNTI or MCS-C-RNTI nor by a configured grant: single-symbol front-loaded type 1 on port 0,
 `dmrs-AdditionalPosition` `pos2` without frequency hopping and `pos1` with it. -/
-@[req "REQ-38214-6.2.2-003" "REQ-38214-6.2.2-004" "REQ-38214-6.2.2-005" "REQ-38214-6.2.2-006"
-  "REQ-38214-6.2.2-007"]
+@[req "REQ-38214-6.2.2-004" "REQ-38214-6.2.2-005" "REQ-38214-6.2.2-006" "REQ-38214-6.2.2-007"]
 def ulFallbackAdditionalPosition (frequencyHopping : Bool) : Nat := if frequencyHopping then 1 else 2
 
 /-- With frequency hopping fewer additional DM-RS are assumed. -/
