@@ -19,4 +19,5 @@ Umbrella of the models of TS 23.502:
   waivers in `FiveGLean/TS23502/WaiversNwServiceRequest.md`;
 * deregistration, UE configuration update and AN release (clauses 4.2.2.3, 4.2.4, 4.2.6):
   `FiveGLean/TS23502/DeregConfig.lean`, waivers in `FiveGLean/TS23502/WaiversDeregConfig.md`.
+  waivers in `FiveGLean/TS23502/WaiversNwServiceRequest.md`.
 -/
