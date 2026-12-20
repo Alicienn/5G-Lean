@@ -1,0 +1,1231 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+import FiveGLean.TS29244.Header
+
+/-!
+# TS 29.244 PFCP node-related procedures
+
+Computable state machines and invariants for PFCP node-related procedures:
+association setup/update/release gating, heartbeat and recovery timestamps
+(clause 6.2.2), load control (clause 6.2.3), overload control with validity
+timers, Loss throttling and message prioritization (clause 6.2.4), and PFD
+management (clause 6.2.5). Reuses `Header` framing types from
+`FiveGLean.TS29244.Header`.
+-/
+
+namespace FiveGLean.TS29244
+
+open FiveGLean.Spec
+
+/-! ## Association-list helpers -/
+
+/-- Lookup the first entry matching `k` in an association list. -/
+def assocLookup {K V : Type} [BEq K] (m : List (K × V)) (k : K) : Option V :=
+  match m with
+  | [] => none
+  | (k', v) :: rest => if k == k' then some v else assocLookup rest k
+
+/-- Insert or replace the entry for `k` in an association list. -/
+def assocSet {K V : Type} [BEq K] (m : List (K × V)) (k : K) (v : V) : List (K × V) :=
+  match m with
+  | [] => [(k, v)]
+  | (k', v') :: rest => if k == k' then (k, v) :: rest else (k', v') :: assocSet rest k v
+
+/-- Remove the first entry matching `k` in an association list. -/
+def assocErase {K V : Type} [BEq K] (m : List (K × V)) (k : K) : List (K × V) :=
+  match m with
+  | [] => []
+  | (k', v') :: rest => if k == k' then rest else (k', v') :: assocErase rest k
+
+theorem assocLookup_set_self {K V : Type} [BEq K] [LawfulBEq K]
+    (m : List (K × V)) (k : K) (v : V) :
+    assocLookup (assocSet m k v) k = some v := by
+  induction m with
+  | nil => simp [assocSet, assocLookup]
+  | cons hd tl ih =>
+    rcases hd with ⟨k', v'⟩
+    by_cases h : k = k'
+    · subst h; simp [assocSet, assocLookup]
+    · have hne : (k == k') = false := beq_eq_false_iff_ne.mpr h
+      simp [assocSet, assocLookup, hne, ih]
+
+theorem assocLookup_set_ne {K V : Type} [BEq K] [LawfulBEq K]
+    (m : List (K × V)) {k1 k2 : K} (v : V) (hne : k1 ≠ k2) :
+    assocLookup (assocSet m k2 v) k1 = assocLookup m k1 := by
+  induction m with
+  | nil =>
+    have hf : (k1 == k2) = false := beq_eq_false_iff_ne.mpr hne
+    simp [assocSet, assocLookup, hf]
+  | cons hd tl ih =>
+    rcases hd with ⟨k', v'⟩
+    by_cases h2 : k2 = k'
+    · subst h2
+      have hf : (k1 == k2) = false := beq_eq_false_iff_ne.mpr hne
+      simp [assocSet, assocLookup, hf]
+    · have h2f : (k2 == k') = false := beq_eq_false_iff_ne.mpr h2
+      by_cases h1 : k1 = k'
+      · subst h1; simp [assocSet, assocLookup, h2f]
+      · have h1f : (k1 == k') = false := beq_eq_false_iff_ne.mpr h1
+        simp [assocSet, assocLookup, h2f, h1f, ih]
+
+theorem assocLookup_erase_self_nodup {K V : Type} [BEq K] [LawfulBEq K]
+    (m : List (K × V)) (k : K) (hnd : (m.map Prod.fst).Nodup) :
+    assocLookup (assocErase m k) k = none := by
+  induction m with
+  | nil => rfl
+  | cons hd tl ih =>
+    rcases hd with ⟨k', v'⟩
+    simp only [List.map_cons, List.nodup_cons] at hnd
+    by_cases h : k = k'
+    · subst h
+      simp only [assocErase, beq_self_eq_true, ↓reduceIte]
+      clear ih
+      induction tl with
+      | nil => rfl
+      | cons hd2 tl2 ih2 =>
+        rcases hd2 with ⟨k2, v2⟩
+        have hnd' := hnd
+        simp only [List.mem_map, Prod.exists, exists_and_right, exists_eq_right, not_exists] at hnd'
+        have hne : k ≠ k2 := fun heq => by
+          subst heq
+          exact hnd'.1 v2 (List.mem_cons_self ..)
+        have hne_b : (k == k2) = false := beq_eq_false_iff_ne.mpr hne
+        simp only [assocLookup, hne_b, Bool.false_eq_true, ↓reduceIte]
+        apply ih2
+        refine ⟨?_, (List.nodup_cons.mp hnd.2).2⟩
+        intro hm
+        exact hnd.1 (List.mem_cons_of_mem _ hm)
+    · have hne : (k == k') = false := beq_eq_false_iff_ne.mpr h
+      simp only [assocErase, assocLookup, hne, Bool.false_eq_true, ↓reduceIte]
+      exact ih hnd.2
+
+/-! ## Common node identifiers, features, and configuration -/
+
+/-- Node identifier (FQDN or IP address used for PFCP node-level signalling). -/
+abbrev NodeId := String
+
+/-- PFCP entity address (e.g. IP address of a specific PFCP entity within a node). -/
+abbrev EntityAddr := String
+
+/-- Application identifier used by PFD management. -/
+abbrev AppId := String
+
+/-- PFD identifier inside an Application ID's PFD set. -/
+abbrev PfdId := String
+
+/-- 32-bit style recovery timestamp counter (seconds since epoch). -/
+abbrev RecoveryTimestamp := Nat
+
+/-- Unsigned sequence number counter for PFCP, LCI, or OCI messages. -/
+abbrev SeqNum := Nat
+
+/-- Feature flags advertised by a UP function (including PFDM and PAPFD). -/
+structure UpFeatures where
+  /-- PFD Management feature flag (`PFDM`, clause 8.2.25). -/
+  pfdm : Bool := false
+  /-- Partial Acceptance of PFD Management feature flag (`PAPFD`). -/
+  papfd : Bool := false
+  /-- Load Control support flag. -/
+  loadControl : Bool := false
+  /-- Overload Control support flag. -/
+  overloadControl : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Feature flags advertised by a CP function (including PAPFD). -/
+structure CpFeatures where
+  /-- Partial Acceptance of PFD Management feature flag (`PAPFD`, clause 8.2.58). -/
+  papfd : Bool := false
+  /-- Load Control support flag. -/
+  loadControl : Bool := false
+  /-- Overload Control support flag. -/
+  overloadControl : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Independent activation configuration for load control, overload control,
+and header message priority (operator policy). -/
+@[req "REQ-29244-6.2.3.1-001" "REQ-29244-6.2.4.1-001" "REQ-29244-6.2.4.5.2-002"]
+structure NodeConfig where
+  /-- Whether load control is supported and activated. -/
+  loadControlEnabled : Bool := false
+  /-- Whether overload control is supported and activated. -/
+  overloadControlEnabled : Bool := false
+  /-- Whether PFCP message priority in the header is set and used. -/
+  useMessagePriority : Bool := false
+  /-- Default message priority applied when an incoming Request lacks MP. -/
+  defaultPriority : Nat := 8
+  /-- Minimum metric change considered significant for advertising updates. -/
+  metricChangeThreshold : Nat := 5
+  deriving DecidableEq, Repr
+
+/-- Peer support knowledge for future critical optional parameters in LCI/OCI,
+learned via signalling or local configuration. -/
+@[req "REQ-29244-6.2.3.3.1-010" "REQ-29244-6.2.4.3.1-009"]
+inductive PeerSupportSource where
+  | signalling
+  | configuration
+  deriving DecidableEq, Repr
+
+/-- Known peer capability tags for optional LCI/OCI extension parameters. -/
+structure PeerSupport where
+  /-- Extension parameter identifiers known to be supported by the peer. -/
+  supportedCriticalParams : List Nat := []
+  /-- How the support knowledge was obtained. -/
+  source : PeerSupportSource := .configuration
+  deriving DecidableEq, Repr
+
+/-- Future extension parameter carried inside an LCI or OCI IE. -/
+@[req "REQ-29244-6.2.3.3.1-007" "REQ-29244-6.2.4.3.1-006"]
+structure ExtParam where
+  /-- Parameter identifier. -/
+  paramId : Nat
+  /-- Whether receiver support is critical to interpret the enclosing IE. -/
+  critical : Bool
+  /-- Opaque encoded parameter bytes. -/
+  value : List UInt8 := []
+  deriving DecidableEq, Repr
+
+/-- Check whether the sender is permitted to include an optional extension
+parameter towards a peer: non-critical parameters may always be sent;
+critical parameters require confirmed peer support. -/
+@[req "REQ-29244-6.2.3.3.1-008" "REQ-29244-6.2.3.3.1-009"
+  "REQ-29244-6.2.4.3.1-007" "REQ-29244-6.2.4.3.1-008"]
+def canSendExtParam (support : PeerSupport) (p : ExtParam) : Bool :=
+  !p.critical || support.supportedCriticalParams.contains p.paramId
+
+/-- Check whether all extension parameters in a list may be sent to a peer. -/
+@[req "REQ-29244-6.2.3.3.1-008" "REQ-29244-6.2.3.3.1-009"
+  "REQ-29244-6.2.4.3.1-007" "REQ-29244-6.2.4.3.1-008"]
+def canSendExtParams (support : PeerSupport) (ps : List ExtParam) : Bool :=
+  ps.all (canSendExtParam support)
+
+theorem canSendExtParams_critical_requires_support (support : PeerSupport) (p : ExtParam)
+    (hc : p.critical = true) (hok : canSendExtParam support p = true) :
+    support.supportedCriticalParams.contains p.paramId = true := by
+  simpa [canSendExtParam, hc] using hok
+
+theorem canSendExtParam_noncritical_always (support : PeerSupport) (p : ExtParam)
+    (hnc : p.critical = false) :
+    canSendExtParam support p = true := by
+  simp [canSendExtParam, hnc]
+
+/-! ## PFCP inclusion policies (clauses 6.2.3.3.3 and 6.2.4.3.3) -/
+
+/-- Sender policy governing when LCI or OCI IEs are piggybacked in PFCP messages. -/
+@[req "REQ-29244-6.2.3.3.3-002" "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.3.3.3-004"
+  "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.3.3.3-007"
+  "REQ-29244-6.2.4.3.3-002" "REQ-29244-6.2.4.3.3-003" "REQ-29244-6.2.4.3.3-004"
+  "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006" "REQ-29244-6.2.4.3.3-007"]
+inductive InclusionPolicy where
+  /-- Include only when the current value has not yet been sent to the peer. -/
+  | onChange
+  /-- Include in every eligible PFCP message towards the peer. -/
+  | everyMessage
+  /-- Include during active ticks of a repeating `(onTicks, offTicks)` window. -/
+  | periodic (onTicks offTicks : Nat)
+  /-- Include only in messages whose PFCP message type is in `allowedTypes`. -/
+  | messageSubset (allowedTypes : List Nat)
+  /-- Combine two policies (both must permit inclusion). -/
+  | combined (p1 p2 : InclusionPolicy)
+  deriving DecidableEq, Repr
+
+/-- Evaluate whether an LCI or OCI IE should be piggybacked in an outgoing message. -/
+@[req "REQ-29244-6.2.3.3.3-002" "REQ-29244-6.2.3.3.3-003" "REQ-29244-6.2.3.3.3-004"
+  "REQ-29244-6.2.3.3.3-005" "REQ-29244-6.2.3.3.3-006" "REQ-29244-6.2.3.3.3-007"
+  "REQ-29244-6.2.4.3.3-002" "REQ-29244-6.2.4.3.3-003" "REQ-29244-6.2.4.3.3-004"
+  "REQ-29244-6.2.4.3.3-005" "REQ-29244-6.2.4.3.3-006" "REQ-29244-6.2.4.3.3-007"]
+def shouldIncludeInfo (policy : InclusionPolicy) (changedForPeer : Bool)
+    (tick msgType : Nat) : Bool :=
+  match policy with
+  | .onChange => changedForPeer
+  | .everyMessage => true
+  | .periodic onTicks offTicks =>
+    let period := onTicks + offTicks
+    if period == 0 then false else (tick % period) < onTicks
+  | .messageSubset allowedTypes => allowedTypes.contains msgType
+  | .combined p1 p2 =>
+    shouldIncludeInfo p1 changedForPeer tick msgType &&
+      shouldIncludeInfo p2 changedForPeer tick msgType
+
+/-- Check whether a metric change magnitude meets the sender's significance threshold
+(default 5 units) to avoid advertising tiny fluctuations. -/
+@[req "REQ-29244-6.2.3.3.2.2-005" "REQ-29244-6.2.3.3.2.2-006"
+  "REQ-29244-6.2.4.3.2.3-002" "REQ-29244-6.2.4.3.2.3-003"]
+def shouldAdvertiseMetricChange (threshold oldMetric newMetric : Nat) : Bool :=
+  let diff := if oldMetric ≤ newMetric then newMetric - oldMetric else oldMetric - newMetric
+  diff ≥ threshold
+
+/-! ## Load Control Information (clause 6.2.3) -/
+
+/-- Node-level Load Control Information (LCI) IE payload. -/
+@[req "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.2.1-001"
+  "REQ-29244-6.2.3.3.2.1-002" "REQ-29244-6.2.3.3.2.2-001"
+  "REQ-29244-6.2.3.3.2.2-003" "REQ-29244-6.2.3.3.2.2-004"]
+structure LoadControlInfo where
+  /-- Load Control Sequence Number (always present in LCI). -/
+  seqNum : SeqNum
+  /-- Load Metric as a percentage in `[0, 100]` (always present in LCI). -/
+  metric : Nat
+  /-- Optional future extension parameters. -/
+  extParams : List ExtParam := []
+  deriving DecidableEq, Repr
+
+/-- Well-formedness of a Load Metric (percentage in `[0, 100]`). -/
+@[req "REQ-29244-6.2.3.3.2.2-001"]
+def LoadControlInfo.metricWf (lci : LoadControlInfo) : Prop :=
+  lci.metric ≤ 100
+
+/-- Decidable check for Load Metric range `[0, 100]`. -/
+def LoadControlInfo.metricValid (lci : LoadControlInfo) : Bool :=
+  lci.metric ≤ 100
+
+/-- Compare the payload fields of two LCI instances, ignoring sequence number. -/
+def LoadControlInfo.samePayload (a b : LoadControlInfo) : Bool :=
+  a.metric == b.metric && a.extParams == b.extParams
+
+/-- Compute the next LCSN, optionally deriving it from generation time. -/
+@[req "REQ-29244-6.2.3.3.2.1-005"]
+def nextLciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
+  match genTime with
+  | some t => if t > prevSeq then t else prevSeq + 1
+  | none => prevSeq + 1
+
+/-- Update the UP function's full node-level LCI state. Increments the Load
+Control Sequence Number if and only if the LCI content changed. -/
+@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.1-002" "REQ-29244-6.2.3.3.1-003"
+  "REQ-29244-6.2.3.3.2.1-001" "REQ-29244-6.2.3.3.2.1-003" "REQ-29244-6.2.3.3.2.1-004"]
+def publishLci (current : Option LoadControlInfo) (newMetric : Nat)
+    (newExt : List ExtParam := []) (genTime : Option Nat := none) : LoadControlInfo :=
+  let clamped := min newMetric 100
+  match current with
+  | none =>
+    { seqNum := genTime.getD 1, metric := clamped, extParams := newExt }
+  | some prev =>
+    if prev.metric == clamped && prev.extParams == newExt then
+      prev
+    else
+      { seqNum := nextLciSeq prev.seqNum genTime, metric := clamped, extParams := newExt }
+
+/-- Determine whether a received LCI differs from the stored LCI according to LCSN. -/
+@[req "REQ-29244-6.2.3.3.2.1-007"]
+def lciChanged (stored : Option LoadControlInfo) (incoming : LoadControlInfo) : Bool :=
+  match stored with
+  | none => true
+  | some prev => prev.seqNum != incoming.seqNum
+
+/-- Receiver update rule for node-level LCI keyed by UP Node ID.
+Overwrites the stored LCI if none exists, if the incoming LCSN is strictly
+higher, or if `allowReset` signals a rollover or peer restart. -/
+@[req "REQ-29244-6.2.3.3.1-004" "REQ-29244-6.2.3.3.1-005"
+  "REQ-29244-6.2.3.3.2.1-006" "REQ-29244-6.2.3.3.2.1-008" "REQ-29244-6.2.3.3.2.1-009"]
+def recvLci (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
+    (incoming : LoadControlInfo) (allowReset : Bool := false) :
+    List (NodeId × LoadControlInfo) :=
+  match assocLookup table peer with
+  | none => assocSet table peer incoming
+  | some prev =>
+    if incoming.seqNum > prev.seqNum || allowReset then
+      assocSet table peer incoming
+    else
+      table
+
+/-- UPF selection helper that inspects every parameter of the stored LCI IE
+instance for each candidate node in conjunction. -/
+@[req "REQ-29244-6.2.3.2-001" "REQ-29244-6.2.3.3.1-006"]
+def selectUpf (table : List (NodeId × LoadControlInfo))
+    (scoreFn : LoadControlInfo → Nat) (candidates : List NodeId) : Option NodeId :=
+  let scored := candidates.filterMap fun nid =>
+    match assocLookup table nid with
+    | none => some (nid, 0)
+    | some lci => some (nid, scoreFn lci)
+  match scored with
+  | [] => none
+  | first :: rest =>
+    some (rest.foldl (fun best cand => if cand.2 < best.2 then cand else best) first).1
+
+/-! ## Overload Control Information (clause 6.2.4) -/
+
+/-- Scope to which an Overload Control Information IE applies.
+Default is the PFCP entity IP address from UP F-SEID; Node ID scope requires
+an explicit indication. -/
+@[req "REQ-29244-6.2.4.3.1-010" "REQ-29244-6.2.4.3.1-011" "REQ-29244-6.2.4.3.1-012"]
+inductive OciScope where
+  /-- Default scope: PFCP entity IP address carried in UP F-SEID. -/
+  | pfcpEntity (entityIp : EntityAddr)
+  /-- Explicit Node ID scope (FQDN or IP used during UPF selection). -/
+  | nodeId (id : NodeId)
+  deriving DecidableEq, Repr
+
+/-- Key under which stored OCI is indexed. -/
+inductive OciTargetKey where
+  | byEntity (entityIp : EntityAddr)
+  | byNode (id : NodeId)
+  deriving DecidableEq, Repr
+
+/-- Map an OCI scope indication (defaulting to the session's UP F-SEID entity IP
+unless explicit Node ID scope is signalled) to its table key. -/
+@[req "REQ-29244-6.2.4.3.1-010" "REQ-29244-6.2.4.3.1-011" "REQ-29244-6.2.4.3.1-012"]
+def ociTargetKey (sessionUpEntityIp : EntityAddr) (explicitNodeId : Option NodeId) :
+    OciTargetKey :=
+  match explicitNodeId with
+  | none => .byEntity sessionUpEntityIp
+  | some nid => .byNode nid
+
+/-- Node-level Overload Control Information (OCI) IE payload. -/
+@[req "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.2.1-002"
+  "REQ-29244-6.2.4.3.2.1-003" "REQ-29244-6.2.4.3.2.2-004"
+  "REQ-29244-6.2.4.3.2.3-001" "REQ-29244-6.2.4.3.2.3-004"]
+structure OverloadControlInfo where
+  /-- Overload Control Sequence Number (always present in OCI). -/
+  seqNum : SeqNum
+  /-- Period of validity in time units. -/
+  validityPeriod : Nat
+  /-- Requested percentage traffic reduction in `[0, 100]` (`0` = no overload). -/
+  reductionMetric : Nat
+  /-- Scope indication (entity IP by default, or explicit Node ID). -/
+  explicitNodeIdScope : Option NodeId := none
+  /-- Optional future extension parameters. -/
+  extParams : List ExtParam := []
+  deriving DecidableEq, Repr
+
+/-- Well-formedness of an Overload Reduction Metric (percentage in `[0, 100]`). -/
+@[req "REQ-29244-6.2.4.3.2.3-001"]
+def OverloadControlInfo.metricWf (oci : OverloadControlInfo) : Prop :=
+  oci.reductionMetric ≤ 100
+
+/-- Decidable check for Overload Reduction Metric range `[0, 100]`. -/
+def OverloadControlInfo.metricValid (oci : OverloadControlInfo) : Bool :=
+  oci.reductionMetric ≤ 100
+
+/-- Compute the next OCSN, optionally deriving it from generation time. -/
+@[req "REQ-29244-6.2.4.3.2.1-006"]
+def nextOciSeq (prevSeq : SeqNum) (genTime : Option Nat) : SeqNum :=
+  match genTime with
+  | some t => if t > prevSeq then t else prevSeq + 1
+  | none => prevSeq + 1
+
+/-- Update the UP function's full node-level OCI state. Increments the Overload
+Control Sequence Number if and only if the OCI content changed. -/
+@[req "REQ-29244-6.2.4.2-001" "REQ-29244-6.2.4.3.1-002" "REQ-29244-6.2.4.3.1-003"
+  "REQ-29244-6.2.4.3.2.1-004" "REQ-29244-6.2.4.3.2.1-005" "REQ-29244-6.2.4.4.2.1-001"]
+def publishOci (current : Option OverloadControlInfo) (validityPeriod reductionMetric : Nat)
+    (explicitNodeIdScope : Option NodeId := none) (newExt : List ExtParam := [])
+    (genTime : Option Nat := none) : OverloadControlInfo :=
+  let clamped := min reductionMetric 100
+  match current with
+  | none =>
+    { seqNum := genTime.getD 1, validityPeriod, reductionMetric := clamped,
+      explicitNodeIdScope, extParams := newExt }
+  | some prev =>
+    if prev.validityPeriod == validityPeriod &&
+       prev.reductionMetric == clamped &&
+       prev.explicitNodeIdScope == explicitNodeIdScope &&
+       prev.extParams == newExt then
+      prev
+    else
+      { seqNum := nextOciSeq prev.seqNum genTime, validityPeriod,
+        reductionMetric := clamped, explicitNodeIdScope, extParams := newExt }
+
+/-- Periodically adjust the requested traffic reduction metric based on the
+current reduction factor, current utilization, and target utilization. -/
+@[req "REQ-29244-6.2.4.4.2.1-004"]
+def adjustReductionMetric (currentReduction currentUtil targetUtil step : Nat) : Nat :=
+  if currentUtil > targetUtil then
+    min 100 (currentReduction + step)
+  else if currentUtil < targetUtil then
+    currentReduction - step
+  else
+    currentReduction
+
+/-- Stored OCI entry paired with the expiration timestamp of its validity timer. -/
+@[req "REQ-29244-6.2.4.3.2.2-001"]
+structure StoredOci where
+  /-- Most recent accepted OCI payload. -/
+  info : OverloadControlInfo
+  /-- Absolute clock time at which the validity period expires. -/
+  expiresAt : Nat
+  deriving DecidableEq, Repr
+
+/-- Determine whether an incoming OCI carries a different OCSN than the stored one. -/
+@[req "REQ-29244-6.2.4.3.2.1-008"]
+def ociChanged (stored : Option StoredOci) (incoming : OverloadControlInfo) : Bool :=
+  match stored with
+  | none => true
+  | some prev => prev.info.seqNum != incoming.seqNum
+
+/-- Return the active OCI for `key` at time `now`, or `none` if absent or expired. -/
+@[req "REQ-29244-6.2.4.3.1-005" "REQ-29244-6.2.4.3.2.2-001" "REQ-29244-6.2.4.3.2.2-003"]
+def activeOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey) (now : Nat) :
+    Option OverloadControlInfo :=
+  match assocLookup table key with
+  | none => none
+  | some s => if now < s.expiresAt then some s.info else none
+
+/-- Receiver update rule for OCI keyed by entity IP or explicit Node ID.
+Ignores stale/duplicate OCSNs (without restarting the validity timer) unless
+`allowReset` signals a rollover or peer restart, or the stored entry has expired. -/
+@[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.1-001"
+  "REQ-29244-6.2.4.3.2.1-007" "REQ-29244-6.2.4.3.2.1-009"
+  "REQ-29244-6.2.4.3.2.1-010" "REQ-29244-6.2.4.3.2.1-011"
+  "REQ-29244-6.2.4.3.2.2-001" "REQ-29244-6.2.4.3.2.2-002"]
+def recvOci (table : List (OciTargetKey × StoredOci)) (key : OciTargetKey)
+    (incoming : OverloadControlInfo) (now : Nat) (allowReset : Bool := false) :
+    List (OciTargetKey × StoredOci) :=
+  match assocLookup table key with
+  | none =>
+    assocSet table key { info := incoming, expiresAt := now + incoming.validityPeriod }
+  | some prev =>
+    let expired := now ≥ prev.expiresAt
+    if incoming.seqNum > prev.info.seqNum || allowReset || expired then
+      assocSet table key { info := incoming, expiresAt := now + incoming.validityPeriod }
+    else
+      table
+
+/-- Purge all expired OCI entries at clock time `now`. -/
+@[req "REQ-29244-6.2.4.3.2.2-003"]
+def expireOci (table : List (OciTargetKey × StoredOci)) (now : Nat) :
+    List (OciTargetKey × StoredOci) :=
+  table.filter (fun entry => now < entry.2.expiresAt)
+
+/-! ## Piggybacked LCI/OCI container (clauses 6.2.3.3.1 and 6.2.4.3.1) -/
+
+/-- Optional node-level LCI and OCI piggybacked in a single PFCP message
+(at most one instance of each). -/
+@[req "REQ-29244-6.2.3.3.1-001" "REQ-29244-6.2.4.3.1-001"]
+structure PiggybackInfo where
+  /-- Optional Load Control Information IE instance. -/
+  lci : Option LoadControlInfo := none
+  /-- Optional Overload Control Information IE instance. -/
+  oci : Option OverloadControlInfo := none
+  deriving DecidableEq, Repr
+
+/-! ## Message throttling ("Loss" algorithm) and prioritization (clauses 6.2.4.4–6.2.4.5) -/
+
+/-- Source from which a PFCP request's relative priority may be derived. -/
+@[req "REQ-29244-6.2.4.5.1-003"]
+inductive PrioritySource where
+  | procedure
+  | apn
+  | qci
+  | arp (level : Nat)
+  | lapi
+  deriving DecidableEq, Repr
+
+/-- Select the highest priority (numerically smallest) ARP value across multiple bearers. -/
+@[req "REQ-29244-6.2.4.5.2-005"]
+def highestArpPriority (arps : List Nat) (defaultArp : Nat) : Nat :=
+  match arps with
+  | [] => defaultArp
+  | a :: rest => rest.foldl min a
+
+/-- Derive the relative message priority (0..15, smaller = higher priority)
+from session/procedure attributes. -/
+@[req "REQ-29244-6.2.4.5.1-003" "REQ-29244-6.2.4.5.2-004"]
+def deriveMessagePriority (isEmergencyOrEmps : Bool) (arps : List Nat)
+    (defaultPriority : Nat) : Nat :=
+  if isEmergencyOrEmps then 0 else min 15 (highestArpPriority arps defaultPriority)
+
+/-- Set header priority on an outgoing message according to operator policy. -/
+@[req "REQ-29244-6.2.4.5.2-002" "REQ-29244-6.2.4.5.2-003" "REQ-29244-6.2.4.5.2-004"]
+def applyOutgoingPriority (cfg : NodeConfig) (derivedPriority : Nat) (h : Header) : Header :=
+  if cfg.useMessagePriority then
+    { h with priority := some (min 15 derivedPriority) }
+  else
+    { h with priority := none }
+
+/-- Mirror the Request's header priority onto the matching Response message. -/
+@[req "REQ-29244-6.2.4.5.2-006"]
+def responsePriority (reqHeader : Header) (respHeader : Header) : Header :=
+  { respHeader with priority := reqHeader.priority }
+
+/-- Determine the effective priority of an incoming PFCP message using the
+PFCP header priority field (clause 7.2.2.3).
+Requests without header priority get `cfg.defaultPriority`; Responses without
+header priority inherit `originalReqPriority`. -/
+@[req "REQ-29244-6.2.4.5.2-001" "REQ-29244-6.2.4.5.2-003"
+  "REQ-29244-6.2.4.5.2-007" "REQ-29244-6.2.4.5.2-008"]
+def effectivePriority (cfg : NodeConfig) (isRequest : Bool) (h : Header)
+    (originalReqPriority : Option Nat := none) : Nat :=
+  match h.priority with
+  | some p => p
+  | none =>
+    if isRequest then cfg.defaultPriority
+    else originalReqPriority.getD cfg.defaultPriority
+
+/-- Action taken on an outgoing PFCP message under overload control. -/
+@[req "REQ-29244-6.2.4.4.2.1-002"]
+inductive ThrottleAction where
+  /-- Forward the message to the target UP function. -/
+  | send
+  /-- Redirect the request to an alternate UP function. -/
+  | redirect
+  /-- Fail the request locally as if rejected by the UP function. -/
+  | failLocal
+  deriving DecidableEq, Repr
+
+/-- Number of requests to throttle out of `total` requests for a given
+Overload Reduction Metric percentage `metric` (Loss algorithm). -/
+@[req "REQ-29244-6.2.4.4.1-002" "REQ-29244-6.2.4.4.1-005" "REQ-29244-6.2.4.4.2.1-003"]
+def lossDropCount (total metric : Nat) : Nat :=
+  (total * min metric 100) / 100
+
+/-- Candidate PFCP message evaluated for throttling. -/
+structure CandidateMessage where
+  /-- PFCP header (carrying optional priority field). -/
+  header : Header
+  /-- True for Request messages, false for Response messages. -/
+  isRequest : Bool
+  /-- True for priority traffic (eMPS or emergency services). -/
+  isPriorityTraffic : Bool := false
+  /-- True if an alternate UP function is available for redirection. -/
+  canRedirect : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Single-message throttling decision. Response messages are never throttled. -/
+@[req "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004"
+  "REQ-29244-6.2.4.4.1-005" "REQ-29244-6.2.4.4.2.1-002"]
+def throttleDecision (msg : CandidateMessage) (shouldDrop : Bool) : ThrottleAction :=
+  if !msg.isRequest then .send
+  else if !shouldDrop then .send
+  else if msg.canRedirect then .redirect
+  else .failLocal
+
+/-- Insert a candidate message into a list sorted by descending numeric priority
+value (lowest-priority messages first, so they are throttled before higher-priority
+messages). -/
+def insertByDropOrder (cfg : NodeConfig) (m : CandidateMessage) :
+    List CandidateMessage → List CandidateMessage
+  | [] => [m]
+  | x :: xs =>
+    let pm := effectivePriority cfg true m.header
+    let px := effectivePriority cfg true x.header
+    if pm ≥ px then m :: x :: xs else x :: insertByDropOrder cfg m xs
+
+/-- Sort a list of messages in throttling drop order (lowest priority first). -/
+def sortByDropOrder (cfg : NodeConfig) : List CandidateMessage → List CandidateMessage
+  | [] => []
+  | m :: ms => insertByDropOrder cfg m (sortByDropOrder cfg ms)
+
+/-- Apply the Loss throttling algorithm to a batch of candidate messages.
+Responses are never throttled. Non-priority requests are ordered from lowest
+priority to highest priority and throttled before priority (eMPS/emergency)
+requests; priority requests are exempted unless the requested reduction cannot
+be satisfied without throttling them. -/
+@[req "REQ-29244-6.2.4.2-004" "REQ-29244-6.2.4.4.1-001" "REQ-29244-6.2.4.4.1-002"
+  "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004" "REQ-29244-6.2.4.4.1-005"
+  "REQ-29244-6.2.4.4.2.1-002" "REQ-29244-6.2.4.5.1-001" "REQ-29244-6.2.4.5.1-002"]
+def throttleBatch (cfg : NodeConfig) (reductionMetric : Nat)
+    (msgs : List CandidateMessage) : List (CandidateMessage × ThrottleAction) :=
+  let reqs := msgs.filter (·.isRequest)
+  let resps := msgs.filter (fun m => !m.isRequest)
+  let dropTarget := lossDropCount reqs.length reductionMetric
+  let normalReqs := sortByDropOrder cfg (reqs.filter (fun m => !m.isPriorityTraffic))
+  let prioReqs := sortByDropOrder cfg (reqs.filter (·.isPriorityTraffic))
+  let normalDropCount := min dropTarget normalReqs.length
+  let prioDropCount := dropTarget - normalDropCount
+  let decideList (xs : List CandidateMessage) (nDrop : Nat) :
+      List (CandidateMessage × ThrottleAction) :=
+    let dropped := (xs.take nDrop).map fun m => (m, throttleDecision m true)
+    let kept := (xs.drop nDrop).map fun m => (m, throttleDecision m false)
+    dropped ++ kept
+  resps.map (fun m => (m, .send)) ++
+    decideList normalReqs normalDropCount ++
+    decideList prioReqs prioDropCount
+
+/-- Prioritize incoming initial Request messages at an overloaded node
+(highest priority, i.e. smallest numeric priority value, first). -/
+def insertByAcceptOrder (cfg : NodeConfig) (m : CandidateMessage) :
+    List CandidateMessage → List CandidateMessage
+  | [] => [m]
+  | x :: xs =>
+    let pm := effectivePriority cfg true m.header
+    let px := effectivePriority cfg true x.header
+    if pm ≤ px then m :: x :: xs else x :: insertByAcceptOrder cfg m xs
+
+/-- Order incoming messages for self-protection processing during overload. -/
+@[req "REQ-29244-6.2.4.5.1-004"]
+def prioritizeIncoming (cfg : NodeConfig) : List CandidateMessage → List CandidateMessage
+  | [] => []
+  | m :: ms => insertByAcceptOrder cfg m (prioritizeIncoming cfg ms)
+
+/-! ## PFD Management (clause 6.2.5) -/
+
+/-- A Packet Flow Description (PFD) entry identified by PFD ID and opaque content. -/
+structure PfdEntry where
+  /-- PFD identifier unique within an Application ID. -/
+  pfdId : PfdId
+  /-- Encoded PFD contents. -/
+  content : List UInt8 := []
+  deriving DecidableEq, Repr
+
+/-- Full set of PFD entries provisioned for one Application Identifier. -/
+structure AppPfds where
+  /-- Application Identifier. -/
+  appId : AppId
+  /-- Complete set of PFDs for this Application Identifier. -/
+  pfds : List PfdEntry
+  deriving DecidableEq, Repr
+
+/-- Cause values for PFCP PFD Management Response messages. -/
+inductive PfdCause where
+  | requestAccepted
+  | requestPartiallyAccepted
+  | errorInvalid (offendingAppId : AppId)
+  deriving DecidableEq, Repr
+
+/-- PFCP PFD Management Request message. -/
+@[req "REQ-29244-6.2.5.1-001" "REQ-29244-6.2.5.2-001"]
+structure PfdMgmtRequest where
+  /-- Full set of PFD IDs and contents per Application Identifier; empty deletes all. -/
+  appPfds : List AppPfds
+  deriving DecidableEq, Repr
+
+/-- PFCP PFD Management Response message. -/
+structure PfdMgmtResponse where
+  /-- Outcome cause. -/
+  cause : PfdCause
+  /-- Application IDs that failed to be stored/applied (used with PAPFD). -/
+  failedAppIds : List AppId := []
+  /-- Application IDs whose PFDs were accepted and stored. -/
+  acceptedAppIds : List AppId := []
+  deriving DecidableEq, Repr
+
+/-- Check that a UP function sets the `PFDM` feature flag whenever it supports
+the PFD Management procedure. -/
+@[req "REQ-29244-6.2.5.1-002"]
+def validUpFeaturesForPfdm (supportsPfdm : Bool) (feats : UpFeatures) : Bool :=
+  !supportsPfdm || feats.pfdm
+
+/-- Detect active reported applications that can no longer be detected after a
+PFD table update, requiring an application-stop report to the CP function. -/
+@[req "REQ-29244-6.2.5.3-002"]
+def detectAppStops (reportedActiveApps : List AppId)
+    (newTable : List (AppId × List PfdEntry)) : List AppId :=
+  reportedActiveApps.filter fun aid =>
+    match assocLookup newTable aid with
+    | none => true
+    | some pfds => pfds.isEmpty
+
+/-- Partition a list of `AppPfds` into valid and invalid entries using `validate`. -/
+def partitionAppPfds (validate : AppPfds → Bool) (xs : List AppPfds) :
+    List AppPfds × List AppPfds :=
+  (xs.filter validate, xs.filter (fun a => !validate a))
+
+/-- Apply a list of `AppPfds` replacements to a PFD table. -/
+def applyAppPfds (table : List (AppId × List PfdEntry)) :
+    List AppPfds → List (AppId × List PfdEntry)
+  | [] => table
+  | a :: rest => applyAppPfds (assocSet table a.appId a.pfds) rest
+
+/-- UP function handling of a PFCP PFD Management Request.
+- Empty request clears all provisioned PFDs.
+- If all entries are valid, replaces PFDs for the indicated App IDs and returns success.
+- If at least one entry fails and both CP and UP support PAPFD, applies the valid
+  entries and returns partial acceptance.
+- Otherwise leaves the PFD table completely unchanged and returns an error cause
+  identifying the offending Application ID.
+Also returns the list of reported active Application IDs requiring an application
+stop report. -/
+@[req "REQ-29244-6.2.5.1-001" "REQ-29244-6.2.5.1-003" "REQ-29244-6.2.5.3-001"
+  "REQ-29244-6.2.5.3-002" "REQ-29244-6.2.5.3-003" "REQ-29244-6.2.5.3-004"]
+def handlePfdRequest (table : List (AppId × List PfdEntry))
+    (reportedActiveApps : List AppId)
+    (upSupportsPapfd cpSupportsPapfd : Bool)
+    (validate : AppPfds → Bool)
+    (req : PfdMgmtRequest) :
+    List (AppId × List PfdEntry) × PfdMgmtResponse × List AppId :=
+  match req.appPfds with
+  | [] =>
+    let stops := detectAppStops reportedActiveApps []
+    ([], { cause := .requestAccepted }, stops)
+  | entries =>
+    let (valid, invalid) := partitionAppPfds validate entries
+    match invalid with
+    | [] =>
+      let table' := applyAppPfds table entries
+      let stops := detectAppStops reportedActiveApps table'
+      (table', { cause := .requestAccepted, acceptedAppIds := entries.map (·.appId) }, stops)
+    | firstBad :: _ =>
+      if upSupportsPapfd && cpSupportsPapfd then
+        let table' := applyAppPfds table valid
+        let stops := detectAppStops reportedActiveApps table'
+        (table',
+          { cause := .requestPartiallyAccepted,
+            acceptedAppIds := valid.map (·.appId),
+            failedAppIds := invalid.map (·.appId) },
+          stops)
+      else
+        (table,
+          { cause := .errorInvalid firstBad.appId,
+            failedAppIds := invalid.map (·.appId) },
+          [])
+
+/-- CP function tracking of requested vs confirmed provisioned PFDs. -/
+@[req "REQ-29244-6.2.5.2-001" "REQ-29244-6.2.5.2-002" "REQ-29244-6.2.5.2-003"]
+def handlePfdResponse (provisioned : List (AppId × List PfdEntry))
+    (req : PfdMgmtRequest) (resp : PfdMgmtResponse) : List (AppId × List PfdEntry) :=
+  match resp.cause with
+  | .requestAccepted =>
+    match req.appPfds with
+    | [] => []
+    | entries => applyAppPfds provisioned entries
+  | .requestPartiallyAccepted =>
+    let accepted := req.appPfds.filter (fun a => resp.acceptedAppIds.contains a.appId)
+    applyAppPfds provisioned accepted
+  | .errorInvalid _ => provisioned
+
+/-! ## Association table, heartbeat, and node state machines -/
+
+/-- Entry in a node's PFCP association table. -/
+structure Association where
+  /-- Peer Node ID. -/
+  peer : NodeId
+  /-- Peer PFCP entities associated with this node. -/
+  peerEntities : List EntityAddr := []
+  /-- Last observed recovery timestamp of the peer. -/
+  recoveryTimestamp : RecoveryTimestamp
+  /-- Peer PAPFD support negotiated during association setup or update. -/
+  peerPapfd : Bool := false
+  /-- True if a heartbeat response indicated the peer restarted. -/
+  peerRestarted : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Heartbeat Request message (clause 6.2.2.2). -/
+structure HeartbeatRequest where
+  /-- PFCP header (node-related, `seid = none`). -/
+  header : Header
+  /-- Sender's recovery timestamp. -/
+  recoveryTimestamp : RecoveryTimestamp
+  deriving DecidableEq, Repr
+
+/-- Heartbeat Response message (clause 6.2.2.3). -/
+structure HeartbeatResponse where
+  /-- PFCP header (node-related, `seid = none`, matching Request sequence). -/
+  header : Header
+  /-- Responder's recovery timestamp. -/
+  recoveryTimestamp : RecoveryTimestamp
+  deriving DecidableEq, Repr
+
+/-- PFCP node-related message type numbers (TS 29.244 clause 7.4.1). -/
+def msgTypeHeartbeatReq : Nat := 1
+def msgTypeHeartbeatResp : Nat := 2
+def msgTypePfdMgmtReq : Nat := 3
+def msgTypePfdMgmtResp : Nat := 4
+def msgTypeAssocSetupReq : Nat := 5
+def msgTypeAssocSetupResp : Nat := 6
+def msgTypeAssocUpdateReq : Nat := 7
+def msgTypeAssocUpdateResp : Nat := 8
+def msgTypeAssocReleaseReq : Nat := 9
+def msgTypeAssocReleaseResp : Nat := 10
+
+/-- State of a PFCP CP or UP node participating in node-related procedures. -/
+structure PfcpNodeState where
+  /-- Local Node ID. -/
+  nodeId : NodeId
+  /-- Local recovery timestamp. -/
+  recoveryTimestamp : RecoveryTimestamp
+  /-- Next outgoing PFCP sequence number (24-bit counter). -/
+  nextSeq : Nat := 1
+  /-- Active PFCP associations keyed by peer Node ID. -/
+  associations : List (NodeId × Association) := []
+  /-- Operator policy configuration. -/
+  config : NodeConfig := {}
+  /-- Local UP features (used when acting as a UP function). -/
+  upFeatures : UpFeatures := {}
+  /-- Local CP features (used when acting as a CP function). -/
+  cpFeatures : CpFeatures := {}
+  /-- Stored node-level LCI per peer UP Node ID (CP side). -/
+  lciTable : List (NodeId × LoadControlInfo) := []
+  /-- Local node-level LCI (UP side). -/
+  localLci : Option LoadControlInfo := none
+  /-- Stored OCI entries keyed by entity IP or explicit Node ID (CP side). -/
+  ociTable : List (OciTargetKey × StoredOci) := []
+  /-- Local node-level OCI (UP side). -/
+  localOci : Option OverloadControlInfo := none
+  /-- Provisioned PFDs keyed solely by AppId (shared across all CP sessions). -/
+  pfdTable : List (AppId × List PfdEntry) := []
+  /-- Reported active Application IDs with active PDR detection (UP side). -/
+  reportedActiveApps : List AppId := []
+  /-- Known peer support for future critical extension parameters. -/
+  peerSupport : List (NodeId × PeerSupport) := []
+  deriving DecidableEq, Repr
+
+/-- Advance the 24-bit PFCP sequence number counter. -/
+def PfcpNodeState.allocSeq (s : PfcpNodeState) : Nat × PfcpNodeState :=
+  (s.nextSeq, { s with nextSeq := (s.nextSeq + 1) % (2 ^ 24) })
+
+/-- Check whether `peer` has an active PFCP association. -/
+def PfcpNodeState.isAssociated (s : PfcpNodeState) (peer : NodeId) : Bool :=
+  (assocLookup s.associations peer).isSome
+
+/-- Gate for session-related messages: a node must hold an active PFCP
+association with the peer before accepting any message with `seid.isSome`. -/
+def PfcpNodeState.acceptsMessage (s : PfcpNodeState) (peer : NodeId) (h : Header) : Bool :=
+  if h.seid.isSome then s.isAssociated peer else true
+
+/-- List of peer PFCP entity addresses towards which Heartbeat Requests may be
+sent for established associations. -/
+@[req "REQ-29244-6.2.2.2-002"]
+def heartbeatTargets (s : PfcpNodeState) : List (NodeId × EntityAddr) :=
+  s.associations.flatMap fun (nid, a) => a.peerEntities.map (fun e => (nid, e))
+
+/-- Construct an outgoing Heartbeat Request message to check peer liveness. -/
+@[req "REQ-29244-6.2.2.2-001"]
+def sendHeartbeatRequest (s : PfcpNodeState) : HeartbeatRequest × PfcpNodeState :=
+  let (seq, s') := s.allocSeq
+  let hdr : Header := { messageType := msgTypeHeartbeatReq, seid := none, sequence := seq }
+  ({ header := hdr, recoveryTimestamp := s.recoveryTimestamp }, s')
+
+/-- Handle an incoming Heartbeat Request from any peer (even unknown or
+unassociated). Always produces a Heartbeat Response with matching sequence
+number and the local recovery timestamp. -/
+@[req "REQ-29244-6.2.2.2-003" "REQ-29244-6.2.2.3-001"]
+def handleHeartbeatRequest (s : PfcpNodeState) (req : HeartbeatRequest) :
+    PfcpNodeState × HeartbeatResponse :=
+  let hdr : Header :=
+    { messageType := msgTypeHeartbeatResp, seid := none, sequence := req.header.sequence }
+  (s, { header := hdr, recoveryTimestamp := s.recoveryTimestamp })
+
+/-- Handle an incoming Heartbeat Response from `peer`. If the peer is
+associated and its recovery timestamp differs from the stored value, record
+the new timestamp and flag `peerRestarted := true`. -/
+def handleHeartbeatResponse (s : PfcpNodeState) (peer : NodeId)
+    (resp : HeartbeatResponse) : PfcpNodeState × Bool :=
+  match assocLookup s.associations peer with
+  | none => (s, false)
+  | some assoc =>
+    if resp.recoveryTimestamp != assoc.recoveryTimestamp then
+      let updated := { assoc with
+        recoveryTimestamp := resp.recoveryTimestamp,
+        peerRestarted := true }
+      ({ s with associations := assocSet s.associations peer updated }, true)
+    else
+      (s, false)
+
+/-- Establish a PFCP association with `peer`. -/
+def assocSetup (s : PfcpNodeState) (peer : NodeId) (peerEntities : List EntityAddr)
+    (peerRecovery : RecoveryTimestamp) (peerPapfd : Bool := false) : PfcpNodeState :=
+  let a : Association := {
+    peer := peer,
+    peerEntities := peerEntities,
+    recoveryTimestamp := peerRecovery,
+    peerPapfd := peerPapfd,
+    peerRestarted := false
+  }
+  { s with associations := assocSet s.associations peer a }
+
+/-- Update an existing PFCP association (preserving membership and recovery
+timestamp while updating negotiated features or entities). -/
+def assocUpdate (s : PfcpNodeState) (peer : NodeId)
+    (newEntities : Option (List EntityAddr) := none)
+    (newPeerPapfd : Option Bool := none) : PfcpNodeState :=
+  match assocLookup s.associations peer with
+  | none => s
+  | some a =>
+    let a' : Association := { a with
+      peerEntities := newEntities.getD a.peerEntities,
+      peerPapfd := newPeerPapfd.getD a.peerPapfd }
+    { s with associations := assocSet s.associations peer a' }
+
+/-- Release a PFCP association with `peer`. -/
+def assocRelease (s : PfcpNodeState) (peer : NodeId) : PfcpNodeState :=
+  { s with associations := assocErase s.associations peer }
+
+/-- Process piggybacked Load Control Information received in any extended PFCP message. -/
+@[req "REQ-29244-6.2.3.3.3-008"]
+def handlePiggybackLci (s : PfcpNodeState) (peer : NodeId) (pb : PiggybackInfo)
+    (allowReset : Bool := false) : PfcpNodeState :=
+  match pb.lci with
+  | none => s
+  | some lci => { s with lciTable := recvLci s.lciTable peer lci allowReset }
+
+/-- Process piggybacked Overload Control Information received in any extended PFCP message. -/
+@[req "REQ-29244-6.2.4.3.3-008"]
+def handlePiggybackOci (s : PfcpNodeState) (sessionUpEntityIp : EntityAddr)
+    (pb : PiggybackInfo) (now : Nat) (allowReset : Bool := false) : PfcpNodeState :=
+  match pb.oci with
+  | none => s
+  | some oci =>
+    let key := ociTargetKey sessionUpEntityIp oci.explicitNodeIdScope
+    { s with ociTable := recvOci s.ociTable key oci now allowReset }
+
+/-- Look up provisioned PFDs for `appId` regardless of which CP function
+established a given PFCP session (global UP-wide scope). -/
+@[req "REQ-29244-6.2.5.1-004"]
+def PfcpNodeState.lookupPfd (s : PfcpNodeState) (_cpNodeId : NodeId) (appId : AppId) :
+    Option (List PfdEntry) :=
+  assocLookup s.pfdTable appId
+
+/-- Build a PFD Management Request carrying the full set of PFD IDs and
+contents per Application Identifier. -/
+@[req "REQ-29244-6.2.5.2-001"]
+def sendPfdRequest (s : PfcpNodeState) (appPfds : List AppPfds) :
+    PfdMgmtRequest × PfcpNodeState :=
+  let (_, s') := s.allocSeq
+  ({ appPfds := appPfds }, s')
+
+/-- Handle a PFD Management Request on a UP node, reading the CP peer's PAPFD
+capability from the association table. -/
+def handleNodePfdRequest (s : PfcpNodeState) (cpPeer : NodeId)
+    (validate : AppPfds → Bool) (req : PfdMgmtRequest) :
+    PfcpNodeState × PfdMgmtResponse × List AppId :=
+  let cpPapfd := match assocLookup s.associations cpPeer with
+    | some a => a.peerPapfd
+    | none => false
+  let (table', resp, stops) :=
+    handlePfdRequest s.pfdTable s.reportedActiveApps s.upFeatures.papfd cpPapfd validate req
+  ({ s with pfdTable := table' }, resp, stops)
+
+/-! ## Proved properties -/
+
+/-- No session-related PFCP message is accepted from a peer without an active association. -/
+theorem no_session_msg_without_assoc (s : PfcpNodeState) (peer : NodeId) (h : Header)
+    (hseid : h.seid.isSome = true) (hno : s.isAssociated peer = false) :
+    s.acceptsMessage peer h = false := by
+  simp [PfcpNodeState.acceptsMessage, hseid, hno]
+
+/-- After `assocSetup`, the peer is associated. -/
+theorem assocSetup_establishes (s : PfcpNodeState) (peer : NodeId)
+    (ents : List EntityAddr) (rt : RecoveryTimestamp) (papfd : Bool) :
+    (assocSetup s peer ents rt papfd).isAssociated peer = true := by
+  simp [assocSetup, PfcpNodeState.isAssociated, assocLookup_set_self]
+
+/-- After `assocRelease`, a peer with no duplicate table entries is no longer associated. -/
+theorem assocRelease_removes (s : PfcpNodeState) (peer : NodeId)
+    (hnd : (s.associations.map Prod.fst).Nodup) :
+    (assocRelease s peer).isAssociated peer = false := by
+  simp [assocRelease, PfcpNodeState.isAssociated, assocLookup_erase_self_nodup _ _ hnd]
+
+/-- `assocUpdate` preserves association membership. -/
+theorem assocUpdate_preserves_assoc (s : PfcpNodeState) (peer : NodeId)
+    (newEnts : Option (List EntityAddr)) (newPapfd : Option Bool) :
+    (assocUpdate s peer newEnts newPapfd).isAssociated peer = s.isAssociated peer := by
+  unfold assocUpdate PfcpNodeState.isAssociated
+  cases h : assocLookup s.associations peer with
+  | none => simp [h]
+  | some a => simp [assocLookup_set_self]
+
+/-- A Heartbeat Request from any peer (even unknown/unassociated) always yields
+a Heartbeat Response echoing the request sequence number and local timestamp. -/
+@[req "REQ-29244-6.2.2.2-003" "REQ-29244-6.2.2.3-001"]
+theorem heartbeat_always_replies (s : PfcpNodeState) (req : HeartbeatRequest) :
+    let (s', resp) := handleHeartbeatRequest s req
+    s' = s ∧
+    resp.header.messageType = msgTypeHeartbeatResp ∧
+    resp.header.sequence = req.header.sequence ∧
+    resp.header.seid = none ∧
+    resp.recoveryTimestamp = s.recoveryTimestamp := by
+  simp [handleHeartbeatRequest]
+
+/-- Changing a peer's stored recovery timestamp via Heartbeat Response implies
+the peer restarted (and flags `peerRestarted = true`). -/
+theorem recovery_timestamp_change_implies_restart (s : PfcpNodeState) (peer : NodeId)
+    (resp : HeartbeatResponse) (oldAssoc newAssoc : Association)
+    (hold : assocLookup s.associations peer = some oldAssoc)
+    (hnew : assocLookup (handleHeartbeatResponse s peer resp).1.associations peer = some newAssoc)
+    (hchg : newAssoc.recoveryTimestamp ≠ oldAssoc.recoveryTimestamp) :
+    newAssoc.peerRestarted = true ∧ (handleHeartbeatResponse s peer resp).2 = true := by
+  unfold handleHeartbeatResponse at hnew ⊢
+  rw [hold] at hnew ⊢
+  by_cases hne : (resp.recoveryTimestamp != oldAssoc.recoveryTimestamp) = true
+  · simp only [hne, ↓reduceIte, assocLookup_set_self, Option.some.injEq] at hnew ⊢
+    subst hnew
+    exact ⟨rfl, trivial⟩
+  · simp only [hne, Bool.false_eq_true, ↓reduceIte, hold, Option.some.injEq] at hnew
+    subst hnew
+    exact absurd rfl hchg
+
+/-- `publishLci` increments the LCSN iff the LCI payload changed (when already initialized). -/
+@[req "REQ-29244-6.2.3.3.1-003" "REQ-29244-6.2.3.3.2.1-003" "REQ-29244-6.2.3.3.2.1-004"]
+theorem publishLci_inc_seq_iff_changed (prev : LoadControlInfo) (newMetric : Nat)
+    (newExt : List ExtParam) (genTime : Option Nat) :
+    let next := publishLci (some prev) newMetric newExt genTime
+    next.seqNum > prev.seqNum ↔ ¬(prev.metric == min newMetric 100 && prev.extParams == newExt) := by
+  unfold publishLci
+  by_cases hsame : (prev.metric == min newMetric 100 && prev.extParams == newExt) = true
+  · simp [hsame]
+  · simp only [hsame, Bool.false_eq_true, ↓reduceIte, not_false_eq_true, iff_true]
+    unfold nextLciSeq
+    cases genTime with
+    | none => simp
+    | some t =>
+      by_cases hgt : t > prev.seqNum
+      · simp [hgt]
+      · simp [hgt]
+
+/-- `recvLci` overwrites the stored LCI when the incoming LCSN is strictly higher. -/
+@[req "REQ-29244-6.2.3.3.1-005"]
+theorem recvLci_updates_on_newer (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
+    (prev inc : LoadControlInfo) (hprev : assocLookup table peer = some prev)
+    (hgt : inc.seqNum > prev.seqNum) :
+    assocLookup (recvLci table peer inc false) peer = some inc := by
+  simp [recvLci, hprev, hgt, assocLookup_set_self]
+
+/-- `recvLci` ignores stale or duplicate LCSNs when reset is not allowed. -/
+@[req "REQ-29244-6.2.3.3.2.1-006" "REQ-29244-6.2.3.3.2.1-008"]
+theorem recvLci_ignores_stale (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
+    (prev inc : LoadControlInfo) (hprev : assocLookup table peer = some prev)
+    (hle : inc.seqNum ≤ prev.seqNum) :
+    recvLci table peer inc false = table := by
+  have hnot : ¬(inc.seqNum > prev.seqNum) := Nat.not_lt_of_ge hle
+  simp [recvLci, hprev, hnot]
+
+/-- `recvLci` accepts a lower LCSN when rollover or restart reset is signalled. -/
+@[req "REQ-29244-6.2.3.3.2.1-009"]
+theorem recvLci_accepts_reset (table : List (NodeId × LoadControlInfo)) (peer : NodeId)
+    (inc : LoadControlInfo) :
+    assocLookup (recvLci table peer inc true) peer = some inc := by
+  unfold recvLci
+  cases assocLookup table peer with
+  | none => exact assocLookup_set_self table peer inc
+  | some prev => simp [assocLookup_set_self]
+
+/-- `publishOci` increments the OCSN iff the OCI payload changed (when already initialized). -/
+@[req "REQ-29244-6.2.4.3.1-003" "REQ-29244-6.2.4.3.2.1-004" "REQ-29244-6.2.4.3.2.1-005"]
+theorem publishOci_inc_seq_iff_changed (prev : OverloadControlInfo)
+    (vp rm : Nat) (scope : Option NodeId) (ext : List ExtParam) (genTime : Option Nat) :
+    let next := publishOci (some prev) vp rm scope ext genTime
+    next.seqNum > prev.seqNum ↔
+      ¬(prev.validityPeriod == vp &&
+        prev.reductionMetric == min rm 100 &&
+        prev.explicitNodeIdScope == scope &&
+        prev.extParams == ext) := by
+  unfold publishOci
+  by_cases hsame :
+      (prev.validityPeriod == vp &&
+        prev.reductionMetric == min rm 100 &&
+        prev.explicitNodeIdScope == scope &&
+        prev.extParams == ext) = true
+  · simp [hsame]
+  · simp only [hsame, Bool.false_eq_true, ↓reduceIte, not_false_eq_true, iff_true]
+    unfold nextOciSeq
+    cases genTime with
+    | none => simp
+    | some t =>
+      by_cases hgt : t > prev.seqNum
+      · simp [hgt]
+      · simp [hgt]
+
+/-- Without explicit Node ID scope, OCI defaults to the session's UP F-SEID entity IP. -/
+theorem ociTargetKey_default_entity (entityIp : EntityAddr) :
+    ociTargetKey entityIp none = .byEntity entityIp := rfl
+
+/-- `recvOci` ignores stale or duplicate OCSNs while the stored OCI is still valid,
+and therefore does not restart the validity timer. -/
+@[req "REQ-29244-6.2.4.3.2.1-009" "REQ-29244-6.2.4.3.2.1-010"]
+theorem recvOci_same_or_stale_keeps_timer (table : List (OciTargetKey × StoredOci))
+    (key : OciTargetKey) (prev : StoredOci) (inc : OverloadControlInfo) (now : Nat)
+    (hprev : assocLookup table key = some prev)
+    (hvalid : now < prev.expiresAt)
+    (hle : inc.seqNum ≤ prev.info.seqNum) :
+    recvOci table key inc now false = table := by
+  have hnot_gt : ¬(inc.seqNum > prev.info.seqNum) := Nat.not_lt_of_ge hle
+  have hnot_exp : ¬(now ≥ prev.expiresAt) := Nat.not_le_of_gt hvalid
+  simp [recvOci, hprev, hnot_gt, hnot_exp]
+
+/-- Accepting a newer OCI restarts the validity timer to `now + inc.validityPeriod`. -/
+@[req "REQ-29244-6.2.4.3.1-004" "REQ-29244-6.2.4.3.2.2-002"]
+theorem recvOci_restarts_timer (table : List (OciTargetKey × StoredOci))
+    (key : OciTargetKey) (prev : StoredOci) (inc : OverloadControlInfo) (now : Nat)
+    (hprev : assocLookup table key = some prev)
+    (hgt : inc.seqNum > prev.info.seqNum) :
+    assocLookup (recvOci table key inc now false) key =
+      some { info := inc, expiresAt := now + inc.validityPeriod } := by
+  simp [recvOci, hprev, hgt, assocLookup_set_self]
+
+/-- `recvOci` accepts a lower OCSN on rollover or restart reset. -/
+@[req "REQ-29244-6.2.4.3.2.1-011"]
+theorem recvOci_accepts_reset (table : List (OciTargetKey × StoredOci))
+    (key : OciTargetKey) (inc : OverloadControlInfo) (now : Nat) :
+    assocLookup (recvOci table key inc now true) key =
+      some { info := inc, expiresAt := now + inc.validityPeriod } := by
+  unfold recvOci
+  cases assocLookup table key with
+  | none => exact assocLookup_set_self table key _
+  | some prev => simp [assocLookup_set_self]
+
+/-- At or after `expiresAt`, the active overload condition is cleared. -/
+@[req "REQ-29244-6.2.4.3.2.2-003"]
+theorem activeOci_expired_is_none (table : List (OciTargetKey × StoredOci))
+    (key : OciTargetKey) (s : StoredOci) (now : Nat)
+    (hs : assocLookup table key = some s) (hexp : now ≥ s.expiresAt) :
+    activeOci table key now = none := by
+  have hnot : ¬(now < s.expiresAt) := Nat.not_lt_of_ge hexp
+  simp [activeOci, hs, hnot]
+
+/-- Response messages are never throttled. -/
+@[req "REQ-29244-6.2.4.4.1-003" "REQ-29244-6.2.4.4.1-004"]
+theorem throttle_never_drops_response (msg : CandidateMessage) (drop : Bool)
+    (hresp : msg.isRequest = false) :
+    throttleDecision msg drop = .send := by
+  simp [throttleDecision, hresp]
+
+/-- A 10% Overload Reduction Metric throttles 10 requests out of 100. -/
+@[req "REQ-29244-6.2.4.4.2.1-003"]
+theorem lossDropCount_ten_percent : lossDropCount 100 10 = 10 := by
+  decide
+
+/-- Incoming Request without header priority receives `cfg.defaultPriority`. -/
+@[req "REQ-29244-6.2.4.5.2-007"]
+theorem effectivePriority_request_default (cfg : NodeConfig) (h : Header)
+    (hp : h.priority = none) :
+    effectivePriority cfg true h = cfg.defaultPriority := by
+  simp [effectivePriority, hp]
+
+/-- Incoming Response without header priority inherits the Request's priority. -/
+@[req "REQ-29244-6.2.4.5.2-008"]
+theorem effectivePriority_response_inherits (cfg : NodeConfig) (h : Header)
+    (reqPrio : Nat) (hp : h.priority = none) :
+    effectivePriority cfg false h (some reqPrio) = reqPrio := by
+  simp [effectivePriority, hp]
+
+/-- PFDs are shared across all CP functions because lookup ignores `cpNodeId`. -/
+@[req "REQ-29244-6.2.5.1-004"]
+theorem pfd_scope_shared_across_cps (s : PfcpNodeState) (cp1 cp2 : NodeId) (aid : AppId) :
+    s.lookupPfd cp1 aid = s.lookupPfd cp2 aid := rfl
+
+/-- An empty PFD Management Request clears all previously provisioned PFDs. -/
+@[req "REQ-29244-6.2.5.3-001"]
+theorem handlePfdRequest_empty_clears_all (table : List (AppId × List PfdEntry))
+    (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool) :
+    (handlePfdRequest table active upP cpP val { appPfds := [] }).1 = [] := rfl
+
+/-- Without mutual PAPFD support, a failing PFD Management Request leaves the
+UP function's PFD table completely unchanged and returns an error cause. -/
+@[req "REQ-29244-6.2.5.3-003"]
+theorem handlePfdRequest_no_papfd_atomic (table : List (AppId × List PfdEntry))
+    (active : List AppId) (upP cpP : Bool) (val : AppPfds → Bool)
+    (req : PfdMgmtRequest) (bad : AppPfds) (restBad : List AppPfds)
+    (hne : req.appPfds ≠ [])
+    (hbad : (partitionAppPfds val req.appPfds).2 = bad :: restBad)
+    (hnopapfd : (upP && cpP) = false) :
+    let (table', resp, stops) := handlePfdRequest table active upP cpP val req
+    table' = table ∧ resp.cause = .errorInvalid bad.appId ∧ stops = [] := by
+  unfold handlePfdRequest
+  cases he : req.appPfds with
+  | nil => exact absurd he hne
+  | cons x xs =>
+    have hb : (partitionAppPfds val (x :: xs)).2 = bad :: restBad := by simpa [he] using hbad
+    simp [hb, hnopapfd]
+
+/-- With mutual PAPFD support, a partially failing PFD Management Request
+returns `requestPartiallyAccepted` with the valid App IDs accepted and invalid
+App IDs reported as failed. -/
+@[req "REQ-29244-6.2.5.3-004"]
+theorem handlePfdRequest_papfd_partial (table : List (AppId × List PfdEntry))
+    (active : List AppId) (val : AppPfds → Bool)
+    (req : PfdMgmtRequest) (bad : AppPfds) (restBad : List AppPfds)
+    (hne : req.appPfds ≠ [])
+    (hbad : (partitionAppPfds val req.appPfds).2 = bad :: restBad) :
+    let (_, resp, _) := handlePfdRequest table active true true val req
+    resp.cause = .requestPartiallyAccepted ∧
+      resp.failedAppIds = (bad :: restBad).map (·.appId) := by
+  unfold handlePfdRequest
+  cases he : req.appPfds with
+  | nil => exact absurd he hne
+  | cons x xs =>
+    have hb : (partitionAppPfds val (x :: xs)).2 = bad :: restBad := by simpa [he] using hbad
+    simp [hb]
+
+end FiveGLean.TS29244
