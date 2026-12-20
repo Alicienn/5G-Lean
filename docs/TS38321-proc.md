@@ -58,7 +58,7 @@ Not modelled (unlinked requirements):
 - 5.12: the second half of the Sidelink-specific reset (PC5-RRC connection).
 - 5.13: the sidelink LCID rules (SL-SCH).
 - 5.15.1 (rest): the RedCap BWP selection for RRC_IDLE/INACTIVE (5.15.1-060 to 065), the CSI-report related rules; 5.15.2 (sidelink BWP) entirely.
-- 5.17 (rest): the single-set Random Access initiation sub-step (not numbered in the requirement list). `bfrCeDecision` does not model the trigger guard (BFR triggered and not cancelled, candidate beam evaluation completed, SpCell single-set case) or the per-SCell and per-set parametrization of the scheduling requests: these are the caller's.
+- 5.17 (rest): the per-SCell and per-set parametrization of the scheduling requests is the caller's. The trigger guard (BFR triggered and not cancelled, candidate beam evaluation completed, SpCell single-set case) is `bfrCeTriggered` and `bfrCeActions`.
 - Optional behaviour: stopping `ra-ResponseWindow` after a successful RAR is a "may" in the specification; the model always stops it (no effect on the outcome).
 - 5.8 (transmission without dynamic scheduling), 5.18 and later clauses: out of this sheet.
 

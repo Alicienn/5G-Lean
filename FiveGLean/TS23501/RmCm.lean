@@ -38,8 +38,7 @@ inductive RmEvent where
   deriving DecidableEq, Repr
 
 /-- UE-side RM transition, applied independently to each access. -/
-@[req "REQ-23501-5.3.2.2.2-003" "REQ-23501-5.3.2.2.2-004" "REQ-23501-5.3.2.2.2-005"
-  "REQ-23501-5.3.2.2.3-002" "REQ-23501-5.3.2.2.3-003"]
+@[req "REQ-23501-5.3.2.2.2-004" "REQ-23501-5.3.2.2.2-005" "REQ-23501-5.3.2.2.3-003"]
 def ueRmStep : RmState → RmEvent → RmState
   | .deregistered, .registrationAccept => .registered
   | .registered, .ueDeregister => .deregistered
@@ -61,7 +60,7 @@ structure AmfRmState where
 
 /-- AMF RM transition. Registration acceptance establishes valid routing context;
 deregistration removes it. -/
-@[req "REQ-23501-5.3.2.2.2-006" "REQ-23501-5.3.2.2.3-004" "REQ-23501-5.3.2.2.3-005"
+@[req "REQ-23501-5.3.2.2.3-004" "REQ-23501-5.3.2.2.3-005"
   "REQ-23501-5.3.2.2.3-007" "REQ-23501-5.3.2.2.3-008"]
 def amfRmStep (s : AmfRmState) (e : RmEvent) : AmfRmState :=
   match s.state, e with
@@ -184,8 +183,7 @@ inductive CmEvent where
 
 /-- UE-side CM transition. -/
 @[req "REQ-23501-5.3.3.2.2-007" "REQ-23501-5.3.3.2.3-003"
-  "REQ-23501-5.3.3.2.5-006" "REQ-23501-5.3.3.2.5-008" "REQ-23501-5.3.3.2.5-009" "REQ-23501-5.3.3.2.5-010" "REQ-23501-5.3.3.2.5-011" "REQ-23501-5.3.3.2.5-012"
-  "REQ-23501-5.3.3.3.2-002"]
+  "REQ-23501-5.3.3.2.5-006" "REQ-23501-5.3.3.2.5-008"]
 def ueCmStep : CmState → CmEvent → CmState
   | .idle, .anSignallingEstablished | .idle, .n2Established | .idle, .nasTransmit => .connected
   | .connected, .enterRrcInactive => .connectedInactive
@@ -195,9 +193,7 @@ def ueCmStep : CmState → CmEvent → CmState
   | s, _ => s
 
 /-- AMF-side CM transition. -/
-@[req "REQ-23501-5.3.3.2.2-010" "REQ-23501-5.3.3.2.3-005"
-  "REQ-23501-5.3.3.2.5-006" "REQ-23501-5.3.3.3.2-003"
-  "REQ-23501-5.3.3.3.3-001"]
+@[req "REQ-23501-5.3.3.2.2-010" "REQ-23501-5.3.3.2.3-005"]
 def amfCmStep : CmState → CmEvent → CmState
   | .idle, .n2Established | .idle, .anSignallingEstablished => .connected
   | .connected, .enterRrcInactive => .connectedInactive

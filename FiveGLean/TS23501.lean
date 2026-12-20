@@ -1,13 +1,21 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS23501.Qos
+import FiveGLean.TS23501.QosTests
 import FiveGLean.TS23501.RmCm
 import FiveGLean.TS23501.RmCmConnection
 import FiveGLean.TS23501.RmCmExtTests
 import FiveGLean.TS23501.RmCmRegistration
 import FiveGLean.TS23501.RmCmTests
 import FiveGLean.TS23501.Session
+import FiveGLean.TS23501.SessionMisc
 import FiveGLean.TS23501.SessionTests
+import FiveGLean.TS23501.SmfAmf
+import FiveGLean.TS23501.SmfAmfTests
+import FiveGLean.TS23501.SessionMiscTests
+import FiveGLean.TS23501.QosChar
+import FiveGLean.TS23501.QosCharTests
 
 /-!
 # TS 23.501: 5G system architecture
@@ -19,5 +27,11 @@ Umbrella of the models of TS 23.501:
   `FiveGLean/TS23501/RmCmRegistration.lean` (5.3.2) and
   `FiveGLean/TS23501/RmCmConnection.lean` (5.3.3), waivers in `FiveGLean/TS23501/WaiversRmCm.md`;
 * session part (clauses 5.6.9, 5.6.10, 5.6.13): `FiveGLean/TS23501/Session.lean`,
+  waivers in `FiveGLean/TS23501/WaiversSession.md`;
+* QoS model and parameters (clauses 5.7.1, 5.7.2): `FiveGLean/TS23501/Qos.lean`,
+  tests in `FiveGLean/TS23501/QosTests.lean`, waivers in `FiveGLean/TS23501/WaiversQos.md`.
   waivers in `FiveGLean/TS23501/WaiversSession.md`.
+* QoS characteristics and reflective QoS (clauses 5.7.3 and 5.7.5):
+  `FiveGLean/TS23501/QosChar.lean`, with executable checks in
+  `FiveGLean/TS23501/QosCharTests.lean`.
 -/
