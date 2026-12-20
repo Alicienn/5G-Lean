@@ -132,4 +132,14 @@ example (ctx : ModSessionContext) (flowChanges : List ModQosFlowChange)
   ⟨mod_preserves_session_id ctx true flowChanges ruleChanges ack,
    mod_preserves_session_type ctx true flowChanges ruleChanges ack⟩
 
+#guard modSmfIsUeConfigTrigger (.ecsAddressUpdate 1) == true
+#guard modSmfIsUeConfigTrigger .localPolicy == false
+#guard modUeCanTrigger { modTestBaseCtx with isLadn := true } false == false
+#guard modSmfN4PduSetMarking true false (some 3) == (true, false)
+#guard modSmfN4PduSetMarking true true none == (false, true)
+#guard modSmfN2RedundantTx .delete true == false
+#guard modSmfN2RedundantTx .modify true == true
+#guard modSmfN1EdcDecision false .required == .none
+#guard modSmfN1EdcDecision true .required == .required
+
 end FiveGLean.TS23502

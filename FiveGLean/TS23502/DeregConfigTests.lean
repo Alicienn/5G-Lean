@@ -296,4 +296,18 @@ def ranRaiWait := ranStep testRan (.asRaiReceived true)
 #guard (amfStep testAmf (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])).2.contains
   (.networkDeregRequest .noReRegistration .threeGpp [] (some .other) none)
 
+/-! ## Checks on tightened helper functions -/
+
+#guard hasMandatoryAckParam { guti := some 1 }
+#guard !(hasMandatoryAckParam { nitz := some 1 })
+#guard ranRecommendedCellsForPaging { isNgEnbWus := true, recommendedCells := [] } == some []
+#guard ranRecommendedCellsForPaging { isNgEnbWus := false, recommendedCells := [] } == none
+#guard ranSecondaryRatReport { secondaryRatReportingConfigured := true, secondaryRatReport := some 9 } == some 9
+#guard ranSecondaryRatReport { secondaryRatReportingConfigured := false, secondaryRatReport := some 9 } == none
+#guard amfN2MobilityRestrictionList true { mobilityRestrictions := some [3] } == some [3]
+#guard amfN2MobilityRestrictionList false { mobilityRestrictions := some [3] } == none
+#guard amfConfigCompleteReleaseMsgs { testAmf with pendingCagUpdated := true, sessions := [] } none
+  == [.n2UeContextReleaseCommand .mobilityRestriction]
+#guard (amfHandlePolicyTransfer testAmf 42 [7] .threeGpp).2 == [.dlNasTransportPolicy .threeGpp [7]]
+
 end FiveGLean.TS23502

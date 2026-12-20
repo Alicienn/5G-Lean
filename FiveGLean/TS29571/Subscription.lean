@@ -343,14 +343,12 @@ def isValidAmfName (s : AmfName) : Bool := isValidFqdn s
 abbrev N3IwfId := String
 
 /-- Validity predicate for `N3IwfId` (non-empty MSB-first hex string). -/
-@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012"
-      "REQ-29571-5.4.4.10-003" "REQ-29571-5.4.4.10-004" "REQ-29571-5.4.4.10-005"]
+@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012"]
 def isValidN3IwfId (s : N3IwfId) : Bool :=
   isHexDigitsNonEmpty s
 
 /-- Encodes an N3IWF identifier value as an MSB-first hexadecimal string. -/
-@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012" "REQ-29571-5.4.2-013"
-      "REQ-29571-5.4.4.10-003" "REQ-29571-5.4.4.10-005" "REQ-29571-5.4.4.10-006"]
+@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012" "REQ-29571-5.4.2-013"]
 def encodeN3IwfId (val : Nat) : N3IwfId := encodeHexMin val
 
 /-- Table 5.4.2-1 / 5.4.4.10-1 example: N3IWF Id `0x5BD6` encodes as `"5BD6"`. -/
@@ -690,34 +688,49 @@ structure OffloadIdentifierParts where
   version : Option Nat := none
   deriving DecidableEq, Repr
 
+/-- Validates the PLMN ID prefix (`[0-9]{3}-[0-9]{2,3}`) of an `OffloadIdentifier`. -/
+@[req "REQ-29571-5.4.2-039"]
+def isValidOffloadPlmnId (mcc : Mcc) (mnc : Mnc) : Bool :=
+  isValidMcc mcc && isValidMnc mnc
+
+/-- Validates the 8-hex-digit unique identifier part of an `OffloadIdentifier`. -/
+@[req "REQ-29571-5.4.2-040"]
+def isValidOffloadUniqueId (uid : String) : Bool :=
+  isHexDigitsLen 8 uid
+
+/-- Parses the optional version suffix (`-v[0-9]{1,2}`, value `0..99`) of an `OffloadIdentifier`. -/
+@[req "REQ-29571-5.4.2-041" "REQ-29571-5.4.2-042"]
+def parseOffloadVersion? (verCs : List Char) : Option Nat :=
+  match stripPrefix? ['v'] verCs with
+  | some digits =>
+    if 1 ≤ digits.length && digits.length ≤ 2 && digits.all isAsciiDigit then
+      match parseDigits? digits with
+      | some v => if v ≤ 99 then some v else none
+      | none => none
+    else none
+  | none => none
+
 /-- Parses an `OffloadIdentifier` matching
 `^[0-9]{3}-[0-9]{2,3}-[A-Fa-f0-9]{8}(-v[0-9]{1,2})?$`. -/
-@[req "REQ-29571-5.4.2-037" "REQ-29571-5.4.2-038" "REQ-29571-5.4.2-039"
-      "REQ-29571-5.4.2-040" "REQ-29571-5.4.2-041" "REQ-29571-5.4.2-042"]
+@[req "REQ-29571-5.4.2-037" "REQ-29571-5.4.2-038"]
 def parseOffloadIdentifier? (s : OffloadIdentifier) : Option OffloadIdentifierParts :=
   match splitOnChar '-' s.toList with
   | [mccCs, mncCs, idCs] =>
     let mcc := String.ofList mccCs
     let mnc := String.ofList mncCs
     let uid := String.ofList idCs
-    if isValidMcc mcc && isValidMnc mnc && isHexDigitsLen 8 uid then
+    if isValidOffloadPlmnId mcc mnc && isValidOffloadUniqueId uid then
       some { mcc, mnc, uniqueId := uid, version := none }
     else none
   | [mccCs, mncCs, idCs, verCs] =>
     let mcc := String.ofList mccCs
     let mnc := String.ofList mncCs
     let uid := String.ofList idCs
-    match stripPrefix? ['v'] verCs with
-    | some digits =>
-      if isValidMcc mcc && isValidMnc mnc && isHexDigitsLen 8 uid &&
-         1 ≤ digits.length && digits.length ≤ 2 && digits.all isAsciiDigit then
-        match parseDigits? digits with
-        | some v =>
-          if v ≤ 99 then some { mcc, mnc, uniqueId := uid, version := some v }
-          else none
-        | none => none
-      else none
-    | none => none
+    if isValidOffloadPlmnId mcc mnc && isValidOffloadUniqueId uid then
+      match parseOffloadVersion? verCs with
+      | some v => some { mcc, mnc, uniqueId := uid, version := some v }
+      | none => none
+    else none
   | _ => none
 
 /-- Validity predicate for `OffloadIdentifier`. -/
@@ -1940,37 +1953,104 @@ def GlobalRanNodeId.nodeIdCount (g : GlobalRanNodeId) : Nat :=
   (if g.tngfId.isSome then 1 else 0) +
   (if g.eNbId.isSome then 1 else 0)
 
+/-- Validates the optional `n3IwfId` identifier format. -/
+@[req "REQ-29571-5.4.4.28-002"]
+def GlobalRanNodeId.n3IwfIdFormatValid (g : GlobalRanNodeId) : Bool :=
+  match g.n3IwfId with | none => true | some x => isValidN3IwfId x
+
+/-- Validates the optional `gNbId` identifier format. -/
+@[req "REQ-29571-5.4.4.28-004"]
+def GlobalRanNodeId.gNbIdFormatValid (g : GlobalRanNodeId) : Bool :=
+  match g.gNbId with | none => true | some x => x.valid
+
+/-- Validates the optional `ngeNbId` identifier format. -/
+@[req "REQ-29571-5.4.4.28-006"]
+def GlobalRanNodeId.ngeNbIdFormatValid (g : GlobalRanNodeId) : Bool :=
+  match g.ngeNbId with | none => true | some x => isValidNgeNbId x
+
+/-- Validates the optional `wagfId` identifier format. -/
+@[req "REQ-29571-5.4.4.28-008"]
+def GlobalRanNodeId.wagfIdFormatValid (g : GlobalRanNodeId) : Bool :=
+  match g.wagfId with | none => true | some x => isValidWAgfId x
+
+/-- Validates the optional `tngfId` identifier format. -/
+@[req "REQ-29571-5.4.4.28-010"]
+def GlobalRanNodeId.tngfIdFormatValid (g : GlobalRanNodeId) : Bool :=
+  match g.tngfId with | none => true | some x => isValidTngfId x
+
+/-- Validates the optional `eNbId` identifier format. -/
+@[req "REQ-29571-5.4.4.28-013"]
+def GlobalRanNodeId.eNbIdFormatValid (g : GlobalRanNodeId) : Bool :=
+  match g.eNbId with | none => true | some x => isValidENbId x
+
 /-- Structural validity predicate for `GlobalRanNodeId`: valid `plmnId`,
 optional `nid`, exactly one of the six node identifiers present, and valid
 format for the present identifier. -/
-@[req "REQ-29571-5.4.4.28-002" "REQ-29571-5.4.4.28-004" "REQ-29571-5.4.4.28-006"
-      "REQ-29571-5.4.4.28-008" "REQ-29571-5.4.4.28-010" "REQ-29571-5.4.4.28-013"]
 def GlobalRanNodeId.valid (g : GlobalRanNodeId) : Bool :=
   g.plmnId.valid &&
   isValidNidRm g.nid &&
   g.nodeIdCount == 1 &&
-  (match g.n3IwfId with | none => true | some x => isValidN3IwfId x) &&
-  (match g.gNbId with | none => true | some x => x.valid) &&
-  (match g.ngeNbId with | none => true | some x => isValidNgeNbId x) &&
-  (match g.wagfId with | none => true | some x => isValidWAgfId x) &&
-  (match g.tngfId with | none => true | some x => isValidTngfId x) &&
-  (match g.eNbId with | none => true | some x => isValidENbId x)
+  g.n3IwfIdFormatValid &&
+  g.gNbIdFormatValid &&
+  g.ngeNbIdFormatValid &&
+  g.wagfIdFormatValid &&
+  g.tngfIdFormatValid &&
+  g.eNbIdFormatValid
+
+/-- Checks that `nid` is present for an SNPN. -/
+@[req "REQ-29571-5.4.4.28-011"]
+def GlobalRanNodeId.nidRequiredForSnpn (g : GlobalRanNodeId) (isSnpn : Bool) : Bool :=
+  if isSnpn then g.nid.isSome else true
+
+/-- Checks required `n3IwfId` presence when `kind = .n3iwf`. -/
+@[req "REQ-29571-5.4.4.28-001"]
+def GlobalRanNodeId.n3IwfPresenceFor (g : GlobalRanNodeId) (kind : RanNodeKind) : Bool :=
+  if kind == .n3iwf then g.n3IwfId.isSome else true
+
+/-- Checks required `gNbId` presence when `kind = .gnb`. -/
+@[req "REQ-29571-5.4.4.28-003"]
+def GlobalRanNodeId.gNbPresenceFor (g : GlobalRanNodeId) (kind : RanNodeKind) : Bool :=
+  if kind == .gnb then g.gNbId.isSome else true
+
+/-- Checks required `ngeNbId` presence when `kind = .ngenb`. -/
+@[req "REQ-29571-5.4.4.28-005"]
+def GlobalRanNodeId.ngeNbPresenceFor (g : GlobalRanNodeId) (kind : RanNodeKind) : Bool :=
+  if kind == .ngenb then g.ngeNbId.isSome else true
+
+/-- Checks required `wagfId` presence when `kind = .wagf`. -/
+@[req "REQ-29571-5.4.4.28-007"]
+def GlobalRanNodeId.wagfPresenceFor (g : GlobalRanNodeId) (kind : RanNodeKind) : Bool :=
+  if kind == .wagf then g.wagfId.isSome else true
+
+/-- Checks required `tngfId` presence when `kind = .tngf`. -/
+@[req "REQ-29571-5.4.4.28-009"]
+def GlobalRanNodeId.tngfPresenceFor (g : GlobalRanNodeId) (kind : RanNodeKind) : Bool :=
+  if kind == .tngf then g.tngfId.isSome else true
+
+/-- Checks required `eNbId` presence when `kind = .enb`. -/
+@[req "REQ-29571-5.4.4.28-012"]
+def GlobalRanNodeId.eNbPresenceFor (g : GlobalRanNodeId) (kind : RanNodeKind) : Bool :=
+  if kind == .enb then g.eNbId.isSome else true
 
 /-- Contextual validity predicate for `GlobalRanNodeId`, checking the required
 identifier for `kind` and `nid` presence in case of SNPN. -/
-@[req "REQ-29571-5.4.4.28-001" "REQ-29571-5.4.4.28-003" "REQ-29571-5.4.4.28-005"
-      "REQ-29571-5.4.4.28-007" "REQ-29571-5.4.4.28-009" "REQ-29571-5.4.4.28-011"
-      "REQ-29571-5.4.4.28-012"]
 def GlobalRanNodeId.validFor (g : GlobalRanNodeId) (kind : RanNodeKind) (isSnpn : Bool) : Bool :=
   g.valid &&
-  (if isSnpn then g.nid.isSome else true) &&
-  match kind with
-  | .n3iwf => g.n3IwfId.isSome
-  | .gnb => g.gNbId.isSome
-  | .ngenb => g.ngeNbId.isSome
-  | .wagf => g.wagfId.isSome
-  | .tngf => g.tngfId.isSome
-  | .enb => g.eNbId.isSome
+  g.nidRequiredForSnpn isSnpn &&
+  g.n3IwfPresenceFor kind &&
+  g.gNbPresenceFor kind &&
+  g.ngeNbPresenceFor kind &&
+  g.wagfPresenceFor kind &&
+  g.tngfPresenceFor kind &&
+  g.eNbPresenceFor kind
+
+/-- An SNPN `GlobalRanNodeId` is valid only when `nid` is present. -/
+@[req "REQ-29571-5.4.4.28-011"]
+theorem GlobalRanNodeId.validFor_snpn_requires_nid (g : GlobalRanNodeId) (kind : RanNodeKind)
+    (h : g.validFor kind true = true) : g.nid.isSome = true := by
+  simp only [GlobalRanNodeId.validFor, GlobalRanNodeId.nidRequiredForSnpn,
+    Bool.and_eq_true, ↓reduceIte] at h
+  exact h.1.1.1.1.1.1.2
 
 /-- Helper structure for clause 5.4.4.62 `TnapId` (referenced by `N3gaLocation`). -/
 structure TnapId where
@@ -2166,73 +2246,157 @@ structure N3gaLocation where
   gci : Option Gci := none
   deriving DecidableEq, Repr
 
+/-- Validates the optional `n3gppTai` field of `N3gaLocation`. -/
+@[req "REQ-29571-5.4.4.10-002"]
+def N3gaLocation.n3gppTaiValid (l : N3gaLocation) : Bool :=
+  match l.n3gppTai with | none => true | some t => t.valid
+
+/-- Validates the optional `n3IwfId` field (non-empty MSB-first hex string). -/
+@[req "REQ-29571-5.4.4.10-003" "REQ-29571-5.4.4.10-004" "REQ-29571-5.4.4.10-005"]
+def N3gaLocation.n3IwfIdValid (l : N3gaLocation) : Bool :=
+  match l.n3IwfId with | none => true | some x => isValidN3IwfId x
+
+/-- Validates the optional `protocol` field (UDP or TCP). -/
+@[req "REQ-29571-5.4.4.10-012"]
+def N3gaLocation.protocolValid (l : N3gaLocation) : Bool :=
+  match l.protocol with
+  | none => true
+  | some p => p == .udp || p == .tcp
+
+/-- Validates the optional `tnapId` field of `N3gaLocation`. -/
+@[req "REQ-29571-5.4.4.10-013"]
+def N3gaLocation.tnapIdValid (l : N3gaLocation) : Bool :=
+  match l.tnapId with | none => true | some t => t.valid
+
+/-- Validates the optional `hfcNodeId` field of `N3gaLocation`. -/
+@[req "REQ-29571-5.4.4.10-016"]
+def N3gaLocation.hfcNodeIdValid (l : N3gaLocation) : Bool :=
+  match l.hfcNodeId with | none => true | some h => h.valid
+
+/-- Validates the optional `gli` field of `N3gaLocation`. -/
+@[req "REQ-29571-5.4.4.10-018"]
+def N3gaLocation.gliValid (l : N3gaLocation) : Bool :=
+  match l.gli with | none => true | some g => isValidGli g
+
+/-- Validates the optional `w5gbanLineType` field (DSL or PON). -/
+@[req "REQ-29571-5.4.4.10-021"]
+def N3gaLocation.lineTypeValid (l : N3gaLocation) : Bool :=
+  match l.w5gbanLineType with
+  | none => true
+  | some lt => lt == .dsl || lt == .pon
+
+/-- Validates the optional `gci` field of `N3gaLocation`. -/
+@[req "REQ-29571-5.4.4.10-022"]
+def N3gaLocation.gciValid (l : N3gaLocation) : Bool :=
+  match l.gci with | none => true | some g => isValidGci g
+
 /-- Structural validity predicate for `N3gaLocation` (validates formats of all
 present fields). -/
-@[req "REQ-29571-5.4.4.10-002" "REQ-29571-5.4.4.10-012" "REQ-29571-5.4.4.10-013"
-      "REQ-29571-5.4.4.10-016" "REQ-29571-5.4.4.10-018" "REQ-29571-5.4.4.10-021"
-      "REQ-29571-5.4.4.10-022"]
 def N3gaLocation.valid (l : N3gaLocation) : Bool :=
-  (match l.n3gppTai with | none => true | some t => t.valid) &&
-  (match l.n3IwfId with | none => true | some x => isValidN3IwfId x) &&
+  l.n3gppTaiValid &&
+  l.n3IwfIdValid &&
   isValidIpv4AddrRm l.ueIpv4Addr &&
   isValidIpv6AddrRm l.ueIpv6Addr &&
   (match l.portNumber with | none => true | some p => isValidUinteger p && p ≤ 65535) &&
-  (match l.tnapId with | none => true | some t => t.valid) &&
+  l.protocolValid &&
+  l.tnapIdValid &&
   (match l.twapId with | none => true | some t => t.valid) &&
-  (match l.hfcNodeId with | none => true | some h => h.valid) &&
-  (match l.gli with | none => true | some g => isValidGli g) &&
-  (match l.gci with | none => true | some g => isValidGci g)
+  l.hfcNodeIdValid &&
+  l.gliValid &&
+  l.lineTypeValid &&
+  l.gciValid
+
+/-- Presence/absence check for `n3gppTai` depending on interface. -/
+@[req "REQ-29571-5.4.4.10-001"]
+def N3gaLocation.n3gppTaiContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if ctx.iface == .plmnInternal then l.n3gppTai.isSome
+  else if ctx.iface == .n5 || ctx.iface == .n7N40EpcInterworking then l.n3gppTai.isNone
+  else true
+
+/-- Presence/absence check for `n3IwfId` depending on interface and scenario. -/
+@[req "REQ-29571-5.4.4.10-007"]
+def N3gaLocation.n3IwfIdContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if ctx.iface == .plmnInternal && ctx.scenario == .untrustedN3ga then l.n3IwfId.isSome
+  else if ctx.iface == .n5 || ctx.iface == .n7N40EpcInterworking then l.n3IwfId.isNone
+  else true
+
+/-- Requires `ueIpv4Addr` or `ueIpv6Addr` for trusted/untrusted N3GA when available. -/
+@[req "REQ-29571-5.4.4.10-008" "REQ-29571-5.4.4.10-009"]
+def N3gaLocation.ueIpContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if (ctx.scenario == .trustedN3ga || ctx.scenario == .untrustedN3ga) && ctx.ipInfoAvailable then
+    l.ueIpv4Addr.isSome || l.ueIpv6Addr.isSome
+  else true
+
+/-- Requires `portNumber` when NAT is detected and port info is available. -/
+@[req "REQ-29571-5.4.4.10-010"]
+def N3gaLocation.portContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if (ctx.scenario == .trustedN3ga || ctx.scenario == .untrustedN3ga || ctx.scenario == .n5cw) &&
+     ctx.natDetected && ctx.portInfoAvailable then
+    l.portNumber.isSome
+  else true
+
+/-- Requires `portNumber` whenever `protocol` is present. -/
+@[req "REQ-29571-5.4.4.10-011"]
+def N3gaLocation.protocolContextOk (l : N3gaLocation) : Bool :=
+  if l.protocol.isSome then l.portNumber.isSome else true
+
+/-- Requires `twapId` for N5CW and ePDG/EPC interworking scenarios. -/
+@[req "REQ-29571-5.4.4.10-014" "REQ-29571-5.4.4.10-015"]
+def N3gaLocation.twapContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if ctx.scenario == .n5cw || ctx.scenario == .epdgEpcInterworking then
+    l.twapId.isSome
+  else true
+
+/-- Requires `hfcNodeId` for 5G-CRG/FN-CRG and AUN3 behind CRG. -/
+@[req "REQ-29571-5.4.4.10-017"]
+def N3gaLocation.hfcContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if ctx.scenario == .crg5gOrFnCrg || ctx.scenario == .aun3BehindCrg then
+    l.hfcNodeId.isSome
+  else true
+
+/-- Requires `gli` for 5G-BRG/FN-BRG and AUN3 behind BRG. -/
+@[req "REQ-29571-5.4.4.10-019"]
+def N3gaLocation.gliContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if ctx.scenario == .brg5gOrFnBrg || ctx.scenario == .aun3BehindBrg then
+    l.gli.isSome
+  else true
+
+/-- Checks optional `w5gbanLineType` presence for 5G-BRG/FN-BRG. -/
+@[req "REQ-29571-5.4.4.10-020"]
+def N3gaLocation.lineTypeContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  match l.w5gbanLineType with
+  | none => true
+  | some _ => ctx.scenario == .brg5gOrFnBrg
+
+/-- Requires `gci` for N5GC wireline and AUN3 behind CRG. -/
+@[req "REQ-29571-5.4.4.10-023"]
+def N3gaLocation.gciContextOk (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
+  if ctx.scenario == .n5gcWireline || ctx.scenario == .aun3BehindCrg then
+    l.gci.isSome
+  else true
 
 /-- Contextual validity predicate for `N3gaLocation`, checking every conditional
 presence and absence requirement of Table 5.4.4.10-1. -/
-@[req "REQ-29571-5.4.4.10-001" "REQ-29571-5.4.4.10-007"
-      "REQ-29571-5.4.4.10-008" "REQ-29571-5.4.4.10-009"
-      "REQ-29571-5.4.4.10-010" "REQ-29571-5.4.4.10-011"
-      "REQ-29571-5.4.4.10-014" "REQ-29571-5.4.4.10-015"
-      "REQ-29571-5.4.4.10-017" "REQ-29571-5.4.4.10-019"
-      "REQ-29571-5.4.4.10-020" "REQ-29571-5.4.4.10-023"]
 def N3gaLocation.validInContext (ctx : N3gaLocationContext) (l : N3gaLocation) : Bool :=
   l.valid &&
-  let isInternal := ctx.iface == .plmnInternal
-  let isExternal := ctx.iface == .n5 || ctx.iface == .n7N40EpcInterworking
-  let isTrustedOrUntrusted :=
-    ctx.scenario == .trustedN3ga || ctx.scenario == .untrustedN3ga
-  let taiOk :=
-    if isInternal then l.n3gppTai.isSome
-    else if isExternal then l.n3gppTai.isNone
-    else true
-  let n3iwfOk :=
-    if isInternal && ctx.scenario == .untrustedN3ga then l.n3IwfId.isSome
-    else if isExternal then l.n3IwfId.isNone
-    else true
-  let ipOk :=
-    if isTrustedOrUntrusted && ctx.ipInfoAvailable then
-      l.ueIpv4Addr.isSome || l.ueIpv6Addr.isSome
-    else true
-  let portOk :=
-    if (isTrustedOrUntrusted || ctx.scenario == .n5cw) &&
-       ctx.natDetected && ctx.portInfoAvailable then
-      l.portNumber.isSome
-    else true
-  let protoOk :=
-    if l.protocol.isSome then l.portNumber.isSome else true
-  let twapOk :=
-    if ctx.scenario == .n5cw || ctx.scenario == .epdgEpcInterworking then
-      l.twapId.isSome
-    else true
-  let hfcOk :=
-    if ctx.scenario == .crg5gOrFnCrg || ctx.scenario == .aun3BehindCrg then
-      l.hfcNodeId.isSome
-    else true
-  let gliOk :=
-    if ctx.scenario == .brg5gOrFnBrg || ctx.scenario == .aun3BehindBrg then
-      l.gli.isSome
-    else true
-  let gciOk :=
-    if ctx.scenario == .n5gcWireline || ctx.scenario == .aun3BehindCrg then
-      l.gci.isSome
-    else true
-  taiOk && n3iwfOk && ipOk && portOk && protoOk && twapOk && hfcOk && gliOk && gciOk
+  l.n3gppTaiContextOk ctx &&
+  l.n3IwfIdContextOk ctx &&
+  l.ueIpContextOk ctx &&
+  l.portContextOk ctx &&
+  l.protocolContextOk &&
+  l.twapContextOk ctx &&
+  l.hfcContextOk ctx &&
+  l.gliContextOk ctx &&
+  l.gciContextOk ctx
+
+/-- Over the N5 interface, `n3gppTai` must be absent in a valid `N3gaLocation`. -/
+@[req "REQ-29571-5.4.4.10-001"]
+theorem N3gaLocation.n3gppTaiContextOk_n5 (sc : N3gaAccessScenario) (l : N3gaLocation)
+    (h : l.n3gppTaiContextOk { iface := .n5, scenario := sc } = true) :
+    l.n3gppTai = none := by
+  unfold N3gaLocation.n3gppTaiContextOk at h
+  simp only [beq_self_eq_true, Bool.true_or, ↓reduceIte] at h
+  exact Option.isNone_iff_eq_none.mp h
 
 /-- Clause 5.4.4.11 (Table 5.4.4.11-1): `UpSecurity`. -/
 structure UpSecurity where
@@ -2431,25 +2595,57 @@ def PresenceInfo.targetPraId (p : PresenceInfo) : Option String :=
   | some id => some id
   | none => p.praId
 
+/-- Checks `praId` / `additionalPraId` presence for PRA and CN predefined PRA set interests. -/
+@[req "REQ-29571-5.4.4.27-001" "REQ-29571-5.4.4.27-003"]
+def PresenceInfo.praInterestOk (p : PresenceInfo) (isSet : Bool) : Bool :=
+  if isSet then p.praId.map isCnPredefinedPraId == some true
+  else p.praId.isSome && p.additionalPraId.isNone
+
+/-- Checks non-empty `trackingAreaList` presence and TAI validity for tracking-area interest. -/
+@[req "REQ-29571-5.4.4.27-005" "REQ-29571-5.4.4.27-006"]
+def PresenceInfo.trackingAreasInterestOk (p : PresenceInfo) (isNon3gpp : Bool) : Bool :=
+  match p.trackingAreaList with
+  | none => false
+  | some ts => !ts.isEmpty && (!isNon3gpp || ts.all Tai.valid)
+
+/-- Checks `ecgiList` presence for E-UTRAN cell interest. -/
+@[req "REQ-29571-5.4.4.27-007"]
+def PresenceInfo.ecgiInterestOk (p : PresenceInfo) : Bool :=
+  p.ecgiList.isSome
+
+/-- Checks `ncgiList` presence for NR cell interest. -/
+@[req "REQ-29571-5.4.4.27-008"]
+def PresenceInfo.ncgiInterestOk (p : PresenceInfo) : Bool :=
+  p.ncgiList.isSome
+
+/-- Checks `globalRanNodeIdList` presence for NG-RAN node interest. -/
+@[req "REQ-29571-5.4.4.27-009"]
+def PresenceInfo.ngRanNodeInterestOk (p : PresenceInfo) : Bool :=
+  p.globalRanNodeIdList.isSome
+
+/-- Checks `globaleNbIdList` presence for eNodeB interest. -/
+@[req "REQ-29571-5.4.4.27-010"]
+def PresenceInfo.eNbInterestOk (p : PresenceInfo) : Bool :=
+  p.globaleNbIdList.isSome
+
 /-- Contextual validity predicate for `PresenceInfo` for a given Area of Interest. -/
-@[req "REQ-29571-5.4.4.27-001" "REQ-29571-5.4.4.27-003"
-      "REQ-29571-5.4.4.27-005" "REQ-29571-5.4.4.27-006"
-      "REQ-29571-5.4.4.27-007" "REQ-29571-5.4.4.27-008"
-      "REQ-29571-5.4.4.27-009" "REQ-29571-5.4.4.27-010"]
 def PresenceInfo.validForInterest (p : PresenceInfo) (interest : PresenceAreaInterest)
     (isNon3gpp : Bool := false) : Bool :=
   p.valid &&
   match interest with
-  | .pra => p.praId.isSome && p.additionalPraId.isNone
-  | .cnPredefinedPraSet => p.praId.map isCnPredefinedPraId == some true
-  | .trackingAreas =>
-    match p.trackingAreaList with
-    | none => false
-    | some ts => !ts.isEmpty && (!isNon3gpp || ts.all Tai.valid)
-  | .eutranCells => p.ecgiList.isSome
-  | .nrCells => p.ncgiList.isSome
-  | .ngRanNodes => p.globalRanNodeIdList.isSome
-  | .enodeBs => p.globaleNbIdList.isSome
+  | .pra => p.praInterestOk false
+  | .cnPredefinedPraSet => p.praInterestOk true
+  | .trackingAreas => p.trackingAreasInterestOk isNon3gpp
+  | .eutranCells => p.ecgiInterestOk
+  | .nrCells => p.ncgiInterestOk
+  | .ngRanNodes => p.ngRanNodeInterestOk
+  | .enodeBs => p.eNbInterestOk
+
+/-- When `additionalPraId` is present, `targetPraId` selects it over `praId`. -/
+@[req "REQ-29571-5.4.4.27-004"]
+theorem PresenceInfo.targetPraId_additional (p : PresenceInfo) (id : String)
+    (h : p.additionalPraId = some id) : p.targetPraId = some id := by
+  simp [PresenceInfo.targetPraId, h]
 
 /-- Clause 5.4.4.32 (Table 5.4.4.32-1): `AtsssCapability`. -/
 structure AtsssCapability where
@@ -2485,28 +2681,88 @@ structure SmallDataRateStatus where
   remainExReportsDl : Option Int := none
   deriving DecidableEq, Repr
 
+/-- Validates `remainPacketsUl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.35-002"]
+def SmallDataRateStatus.remainPacketsUlValid (s : SmallDataRateStatus) : Bool :=
+  match s.remainPacketsUl with | none => true | some n => 0 ≤ n
+
+/-- Validates `remainPacketsDl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.35-004"]
+def SmallDataRateStatus.remainPacketsDlValid (s : SmallDataRateStatus) : Bool :=
+  match s.remainPacketsDl with | none => true | some n => 0 ≤ n
+
+/-- Validates `validityTime` is a valid RFC 3339 date-time when present. -/
+@[req "REQ-29571-5.4.4.35-006"]
+def SmallDataRateStatus.validityTimeValid (s : SmallDataRateStatus) : Bool :=
+  match s.validityTime with | none => true | some ts => isValidDateTime ts
+
+/-- Validates `remainExReportsUl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.35-008"]
+def SmallDataRateStatus.remainExReportsUlValid (s : SmallDataRateStatus) : Bool :=
+  match s.remainExReportsUl with | none => true | some n => 0 ≤ n
+
+/-- Validates `remainExReportsDl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.35-010"]
+def SmallDataRateStatus.remainExReportsDlValid (s : SmallDataRateStatus) : Bool :=
+  match s.remainExReportsDl with | none => true | some n => 0 ≤ n
+
 /-- Format/value validity predicate for `SmallDataRateStatus`. -/
-@[req "REQ-29571-5.4.4.35-002" "REQ-29571-5.4.4.35-004" "REQ-29571-5.4.4.35-006"
-      "REQ-29571-5.4.4.35-008" "REQ-29571-5.4.4.35-010"]
 def SmallDataRateStatus.valid (s : SmallDataRateStatus) : Bool :=
-  (match s.remainPacketsUl with | none => true | some n => 0 ≤ n) &&
-  (match s.remainPacketsDl with | none => true | some n => 0 ≤ n) &&
-  (match s.validityTime with | none => true | some ts => isValidDateTime ts) &&
-  (match s.remainExReportsUl with | none => true | some n => 0 ≤ n) &&
-  (match s.remainExReportsDl with | none => true | some n => 0 ≤ n)
+  s.remainPacketsUlValid &&
+  s.remainPacketsDlValid &&
+  s.validityTimeValid &&
+  s.remainExReportsUlValid &&
+  s.remainExReportsDlValid
+
+/-- Requires `remainPacketsUl` when available. -/
+@[req "REQ-29571-5.4.4.35-001"]
+def SmallDataRateStatus.remainPacketsUlPresent (avail : SmallDataRateAvailability)
+    (s : SmallDataRateStatus) : Bool :=
+  !avail.remainPacketsUlAvail || s.remainPacketsUl.isSome
+
+/-- Requires `remainPacketsDl` when available. -/
+@[req "REQ-29571-5.4.4.35-003"]
+def SmallDataRateStatus.remainPacketsDlPresent (avail : SmallDataRateAvailability)
+    (s : SmallDataRateStatus) : Bool :=
+  !avail.remainPacketsDlAvail || s.remainPacketsDl.isSome
+
+/-- Requires `validityTime` when available. -/
+@[req "REQ-29571-5.4.4.35-005"]
+def SmallDataRateStatus.validityTimePresent (avail : SmallDataRateAvailability)
+    (s : SmallDataRateStatus) : Bool :=
+  !avail.validityTimeAvail || s.validityTime.isSome
+
+/-- Requires `remainExReportsUl` when available. -/
+@[req "REQ-29571-5.4.4.35-007"]
+def SmallDataRateStatus.remainExReportsUlPresent (avail : SmallDataRateAvailability)
+    (s : SmallDataRateStatus) : Bool :=
+  !avail.remainExReportsUlAvail || s.remainExReportsUl.isSome
+
+/-- Requires `remainExReportsDl` when available. -/
+@[req "REQ-29571-5.4.4.35-009"]
+def SmallDataRateStatus.remainExReportsDlPresent (avail : SmallDataRateAvailability)
+    (s : SmallDataRateStatus) : Bool :=
+  !avail.remainExReportsDlAvail || s.remainExReportsDl.isSome
 
 /-- Conditional presence check for `SmallDataRateStatus`: each IE is included
 when available. -/
-@[req "REQ-29571-5.4.4.35-001" "REQ-29571-5.4.4.35-003" "REQ-29571-5.4.4.35-005"
-      "REQ-29571-5.4.4.35-007" "REQ-29571-5.4.4.35-009"]
 def SmallDataRateStatus.validFor (avail : SmallDataRateAvailability)
     (s : SmallDataRateStatus) : Bool :=
   s.valid &&
-  (!avail.remainPacketsUlAvail || s.remainPacketsUl.isSome) &&
-  (!avail.remainPacketsDlAvail || s.remainPacketsDl.isSome) &&
-  (!avail.validityTimeAvail || s.validityTime.isSome) &&
-  (!avail.remainExReportsUlAvail || s.remainExReportsUl.isSome) &&
-  (!avail.remainExReportsDlAvail || s.remainExReportsDl.isSome)
+  s.remainPacketsUlPresent avail &&
+  s.remainPacketsDlPresent avail &&
+  s.validityTimePresent avail &&
+  s.remainExReportsUlPresent avail &&
+  s.remainExReportsDlPresent avail
+
+/-- When `remainPacketsUlAvail = true`, `SmallDataRateStatus.validFor` guarantees presence. -/
+@[req "REQ-29571-5.4.4.35-001"]
+theorem SmallDataRateStatus.validFor_ul_present (avail : SmallDataRateAvailability)
+    (s : SmallDataRateStatus) (hAvail : avail.remainPacketsUlAvail = true)
+    (h : s.validFor avail = true) : s.remainPacketsUl.isSome = true := by
+  simp only [SmallDataRateStatus.validFor, SmallDataRateStatus.remainPacketsUlPresent,
+    Bool.and_eq_true, hAvail, Bool.not_true, Bool.false_or] at h
+  exact h.1.1.1.1.2
 
 /-- Availability context for `ApnRateStatus`. -/
 structure ApnRateAvailability where
@@ -2526,33 +2782,94 @@ structure ApnRateStatus where
   remainExReportsDl : Option Int := none
   deriving DecidableEq, Repr
 
+/-- Validates `remainPacketsUl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.40-002"]
+def ApnRateStatus.remainPacketsUlValid (s : ApnRateStatus) : Bool :=
+  match s.remainPacketsUl with | none => true | some n => 0 ≤ n
+
+/-- Validates `remainPacketsDl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.40-004"]
+def ApnRateStatus.remainPacketsDlValid (s : ApnRateStatus) : Bool :=
+  match s.remainPacketsDl with | none => true | some n => 0 ≤ n
+
+/-- Validates `validityTime` is a valid RFC 3339 date-time when present. -/
+@[req "REQ-29571-5.4.4.40-006"]
+def ApnRateStatus.validityTimeValid (s : ApnRateStatus) : Bool :=
+  match s.validityTime with | none => true | some ts => isValidDateTime ts
+
+/-- Validates `remainExReportsUl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.40-008"]
+def ApnRateStatus.remainExReportsUlValid (s : ApnRateStatus) : Bool :=
+  match s.remainExReportsUl with | none => true | some n => 0 ≤ n
+
+/-- Validates `remainExReportsDl` is non-negative when present. -/
+@[req "REQ-29571-5.4.4.40-010"]
+def ApnRateStatus.remainExReportsDlValid (s : ApnRateStatus) : Bool :=
+  match s.remainExReportsDl with | none => true | some n => 0 ≤ n
+
 /-- Format/value validity predicate for `ApnRateStatus`. -/
-@[req "REQ-29571-5.4.4.40-002" "REQ-29571-5.4.4.40-004" "REQ-29571-5.4.4.40-006"
-      "REQ-29571-5.4.4.40-008" "REQ-29571-5.4.4.40-010"]
 def ApnRateStatus.valid (s : ApnRateStatus) : Bool :=
-  (match s.remainPacketsUl with | none => true | some n => 0 ≤ n) &&
-  (match s.remainPacketsDl with | none => true | some n => 0 ≤ n) &&
-  (match s.validityTime with | none => true | some ts => isValidDateTime ts) &&
-  (match s.remainExReportsUl with | none => true | some n => 0 ≤ n) &&
-  (match s.remainExReportsDl with | none => true | some n => 0 ≤ n)
+  s.remainPacketsUlValid &&
+  s.remainPacketsDlValid &&
+  s.validityTimeValid &&
+  s.remainExReportsUlValid &&
+  s.remainExReportsDlValid
+
+/-- Requires `remainPacketsUl` when available. -/
+@[req "REQ-29571-5.4.4.40-001"]
+def ApnRateStatus.remainPacketsUlPresent (avail : ApnRateAvailability)
+    (s : ApnRateStatus) : Bool :=
+  !avail.remainPacketsUlAvail || s.remainPacketsUl.isSome
+
+/-- Requires `remainPacketsDl` when available. -/
+@[req "REQ-29571-5.4.4.40-003"]
+def ApnRateStatus.remainPacketsDlPresent (avail : ApnRateAvailability)
+    (s : ApnRateStatus) : Bool :=
+  !avail.remainPacketsDlAvail || s.remainPacketsDl.isSome
+
+/-- Requires `validityTime` when available. -/
+@[req "REQ-29571-5.4.4.40-005"]
+def ApnRateStatus.validityTimePresent (avail : ApnRateAvailability)
+    (s : ApnRateStatus) : Bool :=
+  !avail.validityTimeAvail || s.validityTime.isSome
+
+/-- Requires `remainExReportsUl` when available. -/
+@[req "REQ-29571-5.4.4.40-007"]
+def ApnRateStatus.remainExReportsUlPresent (avail : ApnRateAvailability)
+    (s : ApnRateStatus) : Bool :=
+  !avail.remainExReportsUlAvail || s.remainExReportsUl.isSome
+
+/-- Requires `remainExReportsDl` when available. -/
+@[req "REQ-29571-5.4.4.40-009"]
+def ApnRateStatus.remainExReportsDlPresent (avail : ApnRateAvailability)
+    (s : ApnRateStatus) : Bool :=
+  !avail.remainExReportsDlAvail || s.remainExReportsDl.isSome
 
 /-- Conditional presence check for `ApnRateStatus`: each IE is included when
 available. -/
-@[req "REQ-29571-5.4.4.40-001" "REQ-29571-5.4.4.40-003" "REQ-29571-5.4.4.40-005"
-      "REQ-29571-5.4.4.40-007" "REQ-29571-5.4.4.40-009"]
 def ApnRateStatus.validFor (avail : ApnRateAvailability)
     (s : ApnRateStatus) : Bool :=
   s.valid &&
-  (!avail.remainPacketsUlAvail || s.remainPacketsUl.isSome) &&
-  (!avail.remainPacketsDlAvail || s.remainPacketsDl.isSome) &&
-  (!avail.validityTimeAvail || s.validityTime.isSome) &&
-  (!avail.remainExReportsUlAvail || s.remainExReportsUl.isSome) &&
-  (!avail.remainExReportsDlAvail || s.remainExReportsDl.isSome)
+  s.remainPacketsUlPresent avail &&
+  s.remainPacketsDlPresent avail &&
+  s.validityTimePresent avail &&
+  s.remainExReportsUlPresent avail &&
+  s.remainExReportsDlPresent avail
+
+/-- When `remainPacketsUlAvail = true`, `ApnRateStatus.validFor` guarantees presence. -/
+@[req "REQ-29571-5.4.4.40-001"]
+theorem ApnRateStatus.validFor_ul_present (avail : ApnRateAvailability)
+    (s : ApnRateStatus) (hAvail : avail.remainPacketsUlAvail = true)
+    (h : s.validFor avail = true) : s.remainPacketsUl.isSome = true := by
+  simp only [ApnRateStatus.validFor, ApnRateStatus.remainPacketsUlPresent,
+    Bool.and_eq_true, hAvail, Bool.not_true, Bool.false_or] at h
+  exact h.1.1.1.1.2
 
 /-! ## Key round-trip and invariant theorems -/
 
 /-- `ServiceAreaRestriction.valid` implies `restrictionType` and `areas` are
 either both present or both absent. -/
+@[req "REQ-29571-5.4.4.18-001" "REQ-29571-5.4.4.18-002"]
 theorem ServiceAreaRestriction.valid_iff_presence (s : ServiceAreaRestriction)
     (h : s.valid = true) :
     s.restrictionType.isSome = s.areas.isSome := by
@@ -2562,6 +2879,7 @@ theorem ServiceAreaRestriction.valid_iff_presence (s : ServiceAreaRestriction)
 
 /-- `AtsssCapability.valid` implies that `rttWithoutPmf = some true` forces
 `mptcp = some true`. -/
+@[req "REQ-29571-5.4.4.32-001"]
 theorem AtsssCapability.valid_rtt_implies_mptcp (c : AtsssCapability)
     (h : c.valid = true) (hrtt : c.rttWithoutPmf = some true) :
     c.mptcp = some true := by
@@ -2570,12 +2888,14 @@ theorem AtsssCapability.valid_rtt_implies_mptcp (c : AtsssCapability)
   exact h
 
 /-- `Area.valid` ensures `tacs` and `areaCode` cannot both be present. -/
+@[req "REQ-29571-5.4.4.17-001"]
 theorem Area.valid_not_both (a : Area) (h : a.valid = true) :
     ¬(a.tacs.isSome = true ∧ a.areaCode.isSome = true) := by
   intro ⟨ht, hc⟩
   cases hta : a.tacs <;> cases hco : a.areaCode <;> simp [Area.valid, hta, hco] at h ht hc
 
 /-- `NotificationFlag.retrieval` always leaves muting active and empties the buffer. -/
+@[req "REQ-29571-5.4.3.37-002"]
 theorem NotificationFlag.retrieval_remutes {α : Type} (st : SubscriptionMuteState α) :
     (NotificationFlag.retrieval.apply st).1.muted = true ∧
     (NotificationFlag.retrieval.apply st).1.buffered = [] ∧
@@ -2583,6 +2903,7 @@ theorem NotificationFlag.retrieval_remutes {α : Type} (st : SubscriptionMuteSta
   simp [NotificationFlag.apply]
 
 /-- `SubscriptionAction.close` deactivates the subscription and clears state. -/
+@[req "REQ-29571-5.4.3.42-001"]
 theorem SubscriptionAction.close_deactivates {α : Type} (st : SubscriptionMuteState α) :
     (SubscriptionAction.close.applyOnException st).active = false ∧
     (SubscriptionAction.close.applyOnException st).buffered = [] := by

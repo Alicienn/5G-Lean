@@ -426,10 +426,18 @@ def removeObjField (key : String) : List (String × JsonValue) → Option (List 
     else (removeObjField key rest).map ((k, v) :: ·)
 
 /-- Inserts `val` at index `idx` in `items` if `idx ≤ items.length`. -/
+@[req "REQ-29571-5.2.3.3-003"]
 def insertAt? {α : Type} (idx : Nat) (val : α) (items : List α) : Option (List α) :=
   if idx ≤ items.length then
     some (items.take idx ++ [val] ++ items.drop idx)
   else none
+
+/-- Inserting beyond the array length fails (`REQ-29571-5.2.3.3-003`). -/
+@[req "REQ-29571-5.2.3.3-003"]
+theorem insertAt?_gt_length {α : Type} (idx : Nat) (val : α) (items : List α)
+    (h : items.length < idx) : insertAt? idx val items = none := by
+  have hle : ¬ idx ≤ items.length := Nat.not_le_of_gt h
+  simp [insertAt?, hle]
 
 /-- Removes the element at index `idx` in `items` if `idx < items.length`. -/
 def removeAt? {α : Type} (idx : Nat) (items : List α) : Option (List α) :=
@@ -444,6 +452,7 @@ def replaceAt? {α : Type} (idx : Nat) (val : α) (items : List α) : Option (Li
   else none
 
 /-- Applies an `ADD` operation along decoded JSON Pointer tokens. -/
+@[req "REQ-29571-5.2.3.3-002"]
 def jsonAddTokens : JsonValue → List String → JsonValue → Option JsonValue
   | _, [], val => some val
   | .obj fields, [tok], val => some (.obj (setObjField tok val fields))
@@ -471,6 +480,7 @@ def jsonAddTokens : JsonValue → List String → JsonValue → Option JsonValue
   | _, _ :: _, _ => none
 
 /-- Applies a `REMOVE` operation along decoded JSON Pointer tokens. -/
+@[req "REQ-29571-5.2.3.3-007"]
 def jsonRemoveTokens : JsonValue → List String → Option JsonValue
   | _, [] => none
   | .obj fields, [tok] => (removeObjField tok fields).map .obj
@@ -497,6 +507,7 @@ def jsonRemoveTokens : JsonValue → List String → Option JsonValue
 
 /-- Applies a `REPLACE` operation along decoded JSON Pointer tokens, preserving
 object member order when updating an existing member. -/
+@[req "REQ-29571-5.2.3.3-009"]
 def jsonReplaceTokens : JsonValue → List String → JsonValue → Option JsonValue
   | _, [], val => some val
   | .obj fields, [tok], val =>
@@ -524,6 +535,7 @@ def jsonReplaceTokens : JsonValue → List String → JsonValue → Option JsonV
   | _, _ :: _, _ => none
 
 /-- Applies a `MOVE` operation along decoded JSON Pointer tokens. -/
+@[req "REQ-29571-5.2.3.3-005" "REQ-29571-5.2.3.3-006"]
 def jsonMoveTokens (doc : JsonValue) (fromToks pathToks : List String) : Option JsonValue :=
   if isProperTokenPrefix fromToks pathToks then none
   else
@@ -533,6 +545,13 @@ def jsonMoveTokens (doc : JsonValue) (fromToks pathToks : List String) : Option 
       match jsonRemoveTokens doc fromToks with
       | none => none
       | some removed => jsonAddTokens removed pathToks val
+
+/-- Moving a location into one of its descendants is rejected. -/
+@[req "REQ-29571-5.2.3.3-006"]
+theorem jsonMoveTokens_rejects_proper_prefix (doc : JsonValue) (fromToks pathToks : List String)
+    (h : isProperTokenPrefix fromToks pathToks = true) :
+    jsonMoveTokens doc fromToks pathToks = none := by
+  simp [jsonMoveTokens, h]
 
 /-! ## Clause 5.2.2: Simple Data Types (Table 5.2.2-1 and Table 5.2.2-2) -/
 
@@ -1302,6 +1321,7 @@ def Fqdn.equiv (a b : Fqdn) : Bool :=
   asciiToLower a == asciiToLower b
 
 /-- Case-insensitive equivalence is reflexive. -/
+@[req "REQ-29571-5.2.2-013"]
 theorem Fqdn.equiv_refl (a : Fqdn) : Fqdn.equiv a a = true := by
   simp [Fqdn.equiv]
 
@@ -1606,20 +1626,72 @@ inductive InvalidParamKind where
   | accessTokenClaim (name : String)
   deriving DecidableEq, Repr
 
+/-- Formats a JSON body parameter name as a JSON Pointer. -/
+@[req "REQ-29571-5.2.4.6-001"]
+def formatJsonPointerParam (ptr : String) : String := ptr
+
+/-- Formats an HTTP header parameter name with the `"header: "` prefix. -/
+@[req "REQ-29571-5.2.4.6-002"]
+def formatHeaderParam (name : String) : String := "header: " ++ name
+
+/-- Formats a query parameter name with the `"query: "` prefix. -/
+@[req "REQ-29571-5.2.4.6-003"]
+def formatQueryParam (name : String) : String := "query: " ++ name
+
+/-- Formats a URI path variable parameter name wrapped in braces. -/
+@[req "REQ-29571-5.2.4.6-004"]
+def formatPathVarParam (name : String) : String := "{" ++ name ++ "}"
+
+/-- Formats a missing OAuth2 access token claim name with `"access-token-claim: "`. -/
+@[req "REQ-29571-5.2.4.6-005"]
+def formatAccessTokenClaimParam (name : String) : String := "access-token-claim: " ++ name
+
+/-- Checks whether `s` encodes a non-empty JSON Pointer invalid parameter name. -/
+@[req "REQ-29571-5.2.4.6-001"]
+def isValidJsonPointerParam (s : String) : Bool :=
+  !s.isEmpty && isValidJsonPointer s
+
+/-- Checks whether `s` encodes an HTTP header invalid parameter name. -/
+@[req "REQ-29571-5.2.4.6-002"]
+def isValidHeaderParam (s : String) : Bool :=
+  match stripPrefix? "header: ".toList s.toList with
+  | some r => !r.isEmpty
+  | none => false
+
+/-- Checks whether `s` encodes a query invalid parameter name. -/
+@[req "REQ-29571-5.2.4.6-003"]
+def isValidQueryParam (s : String) : Bool :=
+  match stripPrefix? "query: ".toList s.toList with
+  | some r => !r.isEmpty
+  | none => false
+
+/-- Checks whether `s` encodes a URI path variable invalid parameter name. -/
+@[req "REQ-29571-5.2.4.6-004"]
+def isValidPathVarParam (s : String) : Bool :=
+  match s.toList with
+  | '{' :: rest =>
+    match stripSuffix? ['}'] rest with
+    | some inner => !inner.isEmpty && !inner.contains '{' && !inner.contains '}'
+    | none => false
+  | _ => false
+
+/-- Checks whether `s` encodes a missing OAuth2 access token claim parameter name. -/
+@[req "REQ-29571-5.2.4.6-005"]
+def isValidAccessTokenClaimParam (s : String) : Bool :=
+  match stripPrefix? "access-token-claim: ".toList s.toList with
+  | some r => !r.isEmpty
+  | none => false
+
 /-- Formats an `InvalidParamKind` into its wire string encoding. -/
-@[req "REQ-29571-5.2.4.6-001" "REQ-29571-5.2.4.6-002" "REQ-29571-5.2.4.6-003"
-      "REQ-29571-5.2.4.6-004" "REQ-29571-5.2.4.6-005"]
 def InvalidParamKind.format : InvalidParamKind → String
-  | .jsonPointer ptr => ptr
-  | .header name => "header: " ++ name
-  | .query name => "query: " ++ name
-  | .pathVar name => "{" ++ name ++ "}"
-  | .accessTokenClaim name => "access-token-claim: " ++ name
+  | .jsonPointer ptr => formatJsonPointerParam ptr
+  | .header name => formatHeaderParam name
+  | .query name => formatQueryParam name
+  | .pathVar name => formatPathVarParam name
+  | .accessTokenClaim name => formatAccessTokenClaimParam name
 
 /-- Validates the syntax of an `InvalidParam.param` string against any of the
 five formats defined in Table 5.2.4.6-1. -/
-@[req "REQ-29571-5.2.4.6-001" "REQ-29571-5.2.4.6-002" "REQ-29571-5.2.4.6-003"
-      "REQ-29571-5.2.4.6-004" "REQ-29571-5.2.4.6-005"]
 def isValidInvalidParamName (s : String) : Bool :=
   let cs := s.toList
   if cs.isEmpty then false
@@ -1647,8 +1719,6 @@ structure InvalidParam where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `InvalidParam`. -/
-@[req "REQ-29571-5.2.4.6-001" "REQ-29571-5.2.4.6-002" "REQ-29571-5.2.4.6-003"
-      "REQ-29571-5.2.4.6-004" "REQ-29571-5.2.4.6-005"]
 def InvalidParam.valid (p : InvalidParam) : Bool :=
   isValidInvalidParamName p.param
 
@@ -1658,6 +1728,11 @@ def InvalidParam.hasPatchFailureIndex (p : InvalidParam) : Bool :=
   match p.reason with
   | some r => hasFailedOpIndex r
   | none => false
+
+/-- An `InvalidParam` without `reason` reports no PATCH failed operation index. -/
+@[req "REQ-29571-5.2.4.6-006"]
+theorem InvalidParam.hasPatchFailureIndex_none (param : String) :
+    InvalidParam.hasPatchFailureIndex { param, reason := none } = false := rfl
 
 /-- Context flags for conditional/contextual checks of `ProblemDetails` (Table 5.2.4.1-1). -/
 structure ProblemDetailsContext where
@@ -1691,6 +1766,13 @@ structure ProblemDetails where
   noProfileMatchInfo : Option NoProfileMatchInfo := none
   deriving DecidableEq, Repr
 
+/-- Checks format of `supportedApiVersions` entries as `apiVersionInUri`. -/
+@[req "REQ-29571-5.2.4.1-013"]
+def ProblemDetails.supportedApiVersionsFormatValid (p : ProblemDetails) : Bool :=
+  match p.supportedApiVersions with
+  | none => true
+  | some vs => !vs.isEmpty && vs.all isValidApiVersionInUri
+
 /-- Validity predicate for `ProblemDetails` checking field formats and cardinalities. -/
 @[req "REQ-29571-5.2.4.1-004" "REQ-29571-5.2.4.1-010"
       "REQ-29571-5.2.4.1-012" "REQ-29571-5.2.4.1-013"]
@@ -1700,55 +1782,102 @@ def ProblemDetails.valid (p : ProblemDetails) : Bool :=
   (match p.invalidParams with | none => true | some ps => !ps.isEmpty && ps.all InvalidParam.valid) &&
   (match p.supportedFeatures with | none => true | some sf => isValidSupportedFeatures sf) &&
   (match p.nrfId with | none => true | some f => isValidFqdn f) &&
-  (match p.supportedApiVersions with
-    | none => true
-    | some vs => !vs.isEmpty && vs.all isValidApiVersionInUri)
+  p.supportedApiVersionsFormatValid
 
 /-- Consistency check that two occurrences with the same `type` keep the same `title`. -/
 @[req "REQ-29571-5.2.4.1-001"]
 def ProblemDetails.titleConsistent (a b : ProblemDetails) : Bool :=
   if a.type == b.type then a.title == b.title else true
 
-/-- Checks contextual presence and value rules of `ProblemDetails` (Table 5.2.4.1-1). -/
-@[req "REQ-29571-5.2.4.1-002" "REQ-29571-5.2.4.1-003" "REQ-29571-5.2.4.1-004"
-      "REQ-29571-5.2.4.1-005" "REQ-29571-5.2.4.1-006" "REQ-29571-5.2.4.1-007"
-      "REQ-29571-5.2.4.1-008" "REQ-29571-5.2.4.1-009" "REQ-29571-5.2.4.1-010"
-      "REQ-29571-5.2.4.1-011" "REQ-29571-5.2.4.1-012" "REQ-29571-5.2.4.1-013"
-      "REQ-29571-5.2.4.1-014"]
-def ProblemDetails.validInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
-  p.valid &&
-  (!ctx.appErrorAvailable || p.cause.isSome) &&
-  (!(ctx.unsupportedQueryParam && ctx.serviceDefinesFeatures) || p.supportedFeatures.isSome) &&
-  (match p.supportedFeatures with
-    | some sf => if ctx.producerSupportsNoFeatures then sf == "0" else true
-    | none => true) &&
+/-- A `ProblemDetails` value is always title-consistent with itself. -/
+@[req "REQ-29571-5.2.4.1-001"]
+theorem ProblemDetails.titleConsistent_refl (a : ProblemDetails) :
+    ProblemDetails.titleConsistent a a = true := by
+  simp [ProblemDetails.titleConsistent]
+
+/-- Checks that `cause` is present whenever application error info is available. -/
+@[req "REQ-29571-5.2.4.1-002"]
+def ProblemDetails.causeValidInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
+  !ctx.appErrorAvailable || p.cause.isSome
+
+/-- Checks presence of `supportedFeatures` when rejecting an unsupported query
+parameter for a service defining at least one feature. -/
+@[req "REQ-29571-5.2.4.1-003"]
+def ProblemDetails.supportedFeaturesPresentInContext (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
+  !(ctx.unsupportedQueryParam && ctx.serviceDefinesFeatures) || p.supportedFeatures.isSome
+
+/-- Checks that `supportedFeatures` is `"0"` when the producer supports no features. -/
+@[req "REQ-29571-5.2.4.1-004"]
+def ProblemDetails.supportedFeaturesValueValid (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
+  match p.supportedFeatures with
+  | some sf => if ctx.producerSupportsNoFeatures then sf == "0" else true
+  | none => true
+
+/-- Checks presence and content of `accessTokenError` when SCP token fetch failed. -/
+@[req "REQ-29571-5.2.4.1-005" "REQ-29571-5.2.4.1-006"]
+def ProblemDetails.accessTokenErrorValidInContext (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
   (!ctx.scpTokenRejectedByNrf || p.accessTokenError.isSome) &&
   (match p.accessTokenError, ctx.expectedAccessTokenError with
     | some e, some exp => e == exp
-    | _, _ => true) &&
-  (match p.accessTokenRequest with
+    | _, _ => true)
+
+/-- Checks context and content of `accessTokenRequest`. -/
+@[req "REQ-29571-5.2.4.1-007" "REQ-29571-5.2.4.1-008"]
+def ProblemDetails.accessTokenRequestValidInContext (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
+  match p.accessTokenRequest with
+  | none => true
+  | some r =>
+    ctx.scpTokenRejectedByNrf &&
+    match ctx.expectedAccessTokenRequest with
+    | some exp => r == exp
     | none => true
-    | some r =>
-      ctx.scpTokenRejectedByNrf &&
-      match ctx.expectedAccessTokenRequest with
-      | some exp => r == exp
-      | none => true) &&
-  (match p.nrfId with
+
+/-- Checks context and content of `nrfId` (case-insensitive FQDN equivalence). -/
+@[req "REQ-29571-5.2.4.1-009" "REQ-29571-5.2.4.1-010"]
+def ProblemDetails.nrfIdValidInContext (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
+  match p.nrfId with
+  | none => true
+  | some n =>
+    ctx.scpTokenRejectedByNrf &&
+    match ctx.expectedNrfId with
+    | some exp => Fqdn.equiv n exp
     | none => true
-    | some n =>
-      ctx.scpTokenRejectedByNrf &&
-      match ctx.expectedNrfId with
-      | some exp => Fqdn.equiv n exp
-      | none => true) &&
-  (match p.supportedApiVersions with
-    | none => true
-    | some vs =>
-      ctx.scpMajorVersionMismatch &&
-      !ctx.knownMajorApiVersions.isEmpty &&
-      vs.all (fun v => ctx.knownMajorApiVersions.contains v)) &&
-  (match p.noProfileMatchInfo with
-    | none => true
-    | some _ => ctx.scpDiscoveryNoProfiles)
+
+/-- Checks context and membership of `supportedApiVersions`. -/
+@[req "REQ-29571-5.2.4.1-011" "REQ-29571-5.2.4.1-012"]
+def ProblemDetails.supportedApiVersionsValidInContext (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
+  match p.supportedApiVersions with
+  | none => true
+  | some vs =>
+    ctx.scpMajorVersionMismatch &&
+    !ctx.knownMajorApiVersions.isEmpty &&
+    vs.all (fun v => ctx.knownMajorApiVersions.contains v)
+
+/-- Checks context rule for `noProfileMatchInfo`. -/
+@[req "REQ-29571-5.2.4.1-014"]
+def ProblemDetails.noProfileMatchInfoValidInContext (ctx : ProblemDetailsContext)
+    (p : ProblemDetails) : Bool :=
+  match p.noProfileMatchInfo with
+  | none => true
+  | some _ => ctx.scpDiscoveryNoProfiles
+
+/-- Checks contextual presence and value rules of `ProblemDetails` (Table 5.2.4.1-1). -/
+def ProblemDetails.validInContext (ctx : ProblemDetailsContext) (p : ProblemDetails) : Bool :=
+  p.valid &&
+  p.causeValidInContext ctx &&
+  p.supportedFeaturesPresentInContext ctx &&
+  p.supportedFeaturesValueValid ctx &&
+  p.accessTokenErrorValidInContext ctx &&
+  p.accessTokenRequestValidInContext ctx &&
+  p.nrfIdValidInContext ctx &&
+  p.supportedApiVersionsValidInContext ctx &&
+  p.noProfileMatchInfoValidInContext ctx
 
 /-- Clause 5.2.4.2 (Table 5.2.4.2-1): `Link`. -/
 structure Link where
@@ -1844,27 +1973,42 @@ structure ChangeItem where
   newValue : Option JsonValue := none
   deriving DecidableEq, Repr
 
+/-- Validates `ChangeItem.fromPtr`, requiring it and forbidding proper prefixes
+of `path` for `MOVE`. -/
+@[req "REQ-29571-5.2.3.3-004" "REQ-29571-5.2.3.3-006" "REQ-29571-5.2.4.8-001"]
+def ChangeItem.fromValid (item : ChangeItem) : Bool :=
+  match item.op with
+  | .move =>
+    match item.fromPtr with
+    | some f => isValidJsonPointer f && !isProperJsonPointerPrefix f item.path
+    | none => false
+  | _ =>
+    match item.fromPtr with
+    | some f => isValidJsonPointer f
+    | none => true
+
+/-- Checks that `newValue` is present for `ADD` and `REPLACE` operations. -/
+@[req "REQ-29571-5.2.3.3-001" "REQ-29571-5.2.3.3-008" "REQ-29571-5.2.4.8-003"]
+def ChangeItem.newValuePresent (item : ChangeItem) : Bool :=
+  match item.op with
+  | .add | .replace => item.newValue.isSome
+  | _ => true
+
+/-- Checks applicability of `origValue` (`ADD` carries no original value). -/
+@[req "REQ-29571-5.2.4.8-002"]
+def ChangeItem.origValueValid (item : ChangeItem) : Bool :=
+  match item.op with
+  | .add => item.origValue.isNone
+  | _ => true
+
 /-- Validity predicate for `ChangeItem`: checks JSON Pointers, required `from` for
 `MOVE`, proper-prefix prohibition for `MOVE`, `origValue` applicability, and
 required `newValue` for `ADD`/`REPLACE` (allowing `null`). -/
-@[req "REQ-29571-5.2.3.3-001" "REQ-29571-5.2.3.3-004" "REQ-29571-5.2.3.3-006"
-      "REQ-29571-5.2.3.3-008" "REQ-29571-5.2.4.8-001" "REQ-29571-5.2.4.8-002"
-      "REQ-29571-5.2.4.8-003" "REQ-29571-5.2.4.8-005"]
 def ChangeItem.valid (item : ChangeItem) : Bool :=
   isValidJsonPointer item.path &&
-  (match item.op with
-    | .move =>
-      match item.fromPtr with
-      | some f => isValidJsonPointer f && !isProperJsonPointerPrefix f item.path
-      | none => false
-    | _ =>
-      match item.fromPtr with
-      | some f => isValidJsonPointer f
-      | none => true) &&
-  (match item.op with
-    | .add => item.newValue.isSome && item.origValue.isNone
-    | .replace => item.newValue.isSome
-    | _ => true)
+  item.fromValid &&
+  item.newValuePresent &&
+  item.origValueValid
 
 /-- Type-checked validity predicate for `ChangeItem`, verifying that `newValue`
 matches the target resource's JSON type (or is `null`). -/
@@ -1876,11 +2020,20 @@ def ChangeItem.validWithType (item : ChangeItem) (expected : JsonType) : Bool :=
   | some .null => true
   | some v => v.kind == expected
 
+/-- `null` is always accepted as `ChangeItem.newValue` for `ADD`/`REPLACE`. -/
+@[req "REQ-29571-5.2.4.8-005"]
+theorem ChangeItem.validWithType_null_allowed (op : ChangeType) (path : String)
+    (expected : JsonType) (hPath : isValidJsonPointer path = true)
+    (hOp : op = .add ∨ op = .replace) :
+    ChangeItem.validWithType
+      { op, path, fromPtr := none, origValue := none, newValue := some .null } expected = true := by
+  rcases hOp with rfl | rfl <;>
+    simp [ChangeItem.validWithType, ChangeItem.valid, ChangeItem.fromValid,
+      ChangeItem.newValuePresent, ChangeItem.origValueValid, hPath]
+
 /-- Applies one `ChangeItem` to a `JsonValue` document following clause 5.2.3.3
 (Table 5.2.3.3-1). Returns `none` if preconditions fail. -/
-@[req "REQ-29571-5.2.3.3-001" "REQ-29571-5.2.3.3-002" "REQ-29571-5.2.3.3-003"
-      "REQ-29571-5.2.3.3-004" "REQ-29571-5.2.3.3-005" "REQ-29571-5.2.3.3-006"
-      "REQ-29571-5.2.3.3-007" "REQ-29571-5.2.3.3-008" "REQ-29571-5.2.3.3-009"]
+@[req "REQ-29571-5.2.3.3-001" "REQ-29571-5.2.3.3-004" "REQ-29571-5.2.3.3-008"]
 def ChangeItem.apply (doc : JsonValue) (item : ChangeItem) : Option JsonValue :=
   match parseJsonPointer? item.path with
   | none => none
@@ -1924,6 +2077,12 @@ on `doc` when applying their change lists yields the same resulting document. -/
 def NotifyItem.equivalentOn (doc : JsonValue) (a b : NotifyItem) : Bool :=
   a.resourceId == b.resourceId && applyChanges doc a.changes == applyChanges doc b.changes
 
+/-- Semantic equivalence of `NotifyItem` values is reflexive on any document. -/
+@[req "REQ-29571-5.2.4.9-001"]
+theorem NotifyItem.equivalentOn_refl (doc : JsonValue) (a : NotifyItem) :
+    NotifyItem.equivalentOn doc a a = true := by
+  simp [NotifyItem.equivalentOn]
+
 /-- Clause 5.2.4.15 (Table 5.2.4.15-1): `Atom`. -/
 structure Atom where
   attr : String
@@ -1954,6 +2113,11 @@ def CnfUnit.valid (u : CnfUnit) : Bool :=
 def CnfUnit.eval (env : String → JsonValue → Bool) (u : CnfUnit) : Bool :=
   u.cnfUnit.any (Atom.eval env)
 
+/-- An empty `CnfUnit` evaluates to `false` (OR identity). -/
+@[req "REQ-29571-5.2.4.13-001"]
+theorem CnfUnit.eval_nil (env : String → JsonValue → Bool) :
+    CnfUnit.eval env ⟨[]⟩ = false := rfl
+
 /-- Clause 5.2.4.14 (Table 5.2.4.14-1): `DnfUnit` (logical AND of atoms). -/
 structure DnfUnit where
   dnfUnit : List Atom
@@ -1967,6 +2131,11 @@ def DnfUnit.valid (u : DnfUnit) : Bool :=
 @[req "REQ-29571-5.2.4.14-001"]
 def DnfUnit.eval (env : String → JsonValue → Bool) (u : DnfUnit) : Bool :=
   u.dnfUnit.all (Atom.eval env)
+
+/-- An empty `DnfUnit` evaluates to `true` (AND identity). -/
+@[req "REQ-29571-5.2.4.14-001"]
+theorem DnfUnit.eval_nil (env : String → JsonValue → Bool) :
+    DnfUnit.eval env ⟨[]⟩ = true := rfl
 
 /-- Clause 5.2.4.11 (Table 5.2.4.11-1): `Cnf` (logical AND of `CnfUnit`s). -/
 structure Cnf where
@@ -1982,6 +2151,11 @@ def Cnf.valid (c : Cnf) : Bool :=
 def Cnf.eval (env : String → JsonValue → Bool) (c : Cnf) : Bool :=
   c.cnfUnits.all (CnfUnit.eval env)
 
+/-- An empty `Cnf` evaluates to `true` (AND identity). -/
+@[req "REQ-29571-5.2.4.11-001"]
+theorem Cnf.eval_nil (env : String → JsonValue → Bool) :
+    Cnf.eval env ⟨[]⟩ = true := rfl
+
 /-- Clause 5.2.4.12 (Table 5.2.4.12-1): `Dnf` (logical OR of `DnfUnit`s). -/
 structure Dnf where
   dnfUnits : List DnfUnit
@@ -1995,6 +2169,11 @@ def Dnf.valid (d : Dnf) : Bool :=
 @[req "REQ-29571-5.2.4.12-001"]
 def Dnf.eval (env : String → JsonValue → Bool) (d : Dnf) : Bool :=
   d.dnfUnits.any (DnfUnit.eval env)
+
+/-- An empty `Dnf` evaluates to `false` (OR identity). -/
+@[req "REQ-29571-5.2.4.12-001"]
+theorem Dnf.eval_nil (env : String → JsonValue → Bool) :
+    Dnf.eval env ⟨[]⟩ = false := rfl
 
 /-- Clause 5.2.4.10 (Table 5.2.4.10-1): `ComplexQuery` — either `Cnf` or `Dnf`. -/
 inductive ComplexQuery where
@@ -2054,6 +2233,11 @@ def ReportItem.hasPatchFailureIndex (r : ReportItem) : Bool :=
   | some s => hasFailedOpIndex s
   | none => false
 
+/-- A `ReportItem` without `reason` reports no PATCH failed operation index. -/
+@[req "REQ-29571-5.2.4.18-001"]
+theorem ReportItem.hasPatchFailureIndex_none (path : String) :
+    ReportItem.hasPatchFailureIndex { path, reason := none } = false := rfl
+
 /-- Clause 5.2.4.17 (Table 5.2.4.17-1): `PatchResult`. -/
 structure PatchResult where
   report : List ReportItem
@@ -2079,6 +2263,15 @@ def Property.valid (p : Property) : Bool :=
   match p.value with
   | none => true
   | some v => isValidJsonText v
+
+/-- A `Property` with a non-empty name and omitted `value` is valid. -/
+@[req "REQ-29571-5.2.4.20-001"]
+theorem Property.valid_none_value (name : String) (req : Option Bool) (rx : Option String)
+    (hName : !name.isEmpty = true) :
+    Property.valid { name, required := req, regex := rx, value := none } = true := by
+  unfold Property.valid
+  simp only [Bool.and_true]
+  exact hName
 
 /-- Clause 5.2.4.19 (Table 5.2.4.19-1): `HalTemplate`. -/
 structure HalTemplate where
@@ -2155,6 +2348,22 @@ def RedirectResponse.validFor (init : RedirectInitiator) (r : RedirectResponse) 
   | .seppToSeppNonN32 => r.cause == some "SEPP_REDIRECTION"
   | .other => true
 
+/-- SCP-to-SCP redirection requires `cause = "SCP_REDIRECTION"`. -/
+@[req "REQ-29571-5.2.4.21-001"]
+theorem RedirectResponse.validFor_scp (r : RedirectResponse)
+    (h : RedirectResponse.validFor .scpToScp r = true) :
+    r.cause = some "SCP_REDIRECTION" := by
+  simp only [RedirectResponse.validFor, Bool.and_eq_true, beq_iff_eq] at h
+  exact h.2
+
+/-- Non-N32 SEPP-to-SEPP redirection requires `cause = "SEPP_REDIRECTION"`. -/
+@[req "REQ-29571-5.2.4.21-002"]
+theorem RedirectResponse.validFor_sepp (r : RedirectResponse)
+    (h : RedirectResponse.validFor .seppToSeppNonN32 r = true) :
+    r.cause = some "SEPP_REDIRECTION" := by
+  simp only [RedirectResponse.validFor, Bool.and_eq_true, beq_iff_eq] at h
+  exact h.2
+
 /-- Clause 5.2.4.22 (Table 5.2.4.22-1): `TunnelAddress`.
 Note: the TS 29.571 table spells the IPv6 attribute `Ipv6Addr`. -/
 structure TunnelAddress where
@@ -2185,6 +2394,11 @@ def StringMatchingCondition.valid (c : StringMatchingCondition) : Bool :=
   | .matchAll => true
   | _ => c.matchingString.isSome
 
+/-- `MATCH_ALL` conditions are valid regardless of `matchingString`. -/
+@[req "REQ-29571-5.2.4.25-001"]
+theorem StringMatchingCondition.valid_matchAll (ms : Option String) :
+    StringMatchingCondition.valid { matchingString := ms, matchingOperator := .matchAll } = true := rfl
+
 /-- Evaluates a `StringMatchingCondition` against `candidate`. -/
 def StringMatchingCondition.matches (c : StringMatchingCondition) (candidate : String) : Bool :=
   match c.matchingOperator, c.matchingString with
@@ -2212,6 +2426,13 @@ def StringMatchingRule.valid (r : StringMatchingRule) : Bool :=
 @[req "REQ-29571-5.2.4.24-001"]
 def StringMatchingRule.matches (r : StringMatchingRule) (candidate : String) : Bool :=
   r.stringMatchingConditions.all (fun c => c.matches candidate)
+
+/-- Evaluating a `StringMatchingRule` conjoins the head condition with the rest. -/
+@[req "REQ-29571-5.2.4.24-001"]
+theorem StringMatchingRule.matches_cons (c : StringMatchingCondition)
+    (cs : List StringMatchingCondition) (candidate : String) :
+    StringMatchingRule.matches ⟨c :: cs⟩ candidate =
+      (c.matches candidate && StringMatchingRule.matches ⟨cs⟩ candidate) := rfl
 
 /-- Clause 5.2.4.23 (Table 5.2.4.23-1): `FqdnPatternMatchingRule`. -/
 structure FqdnPatternMatchingRule where

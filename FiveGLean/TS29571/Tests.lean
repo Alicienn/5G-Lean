@@ -304,4 +304,21 @@ def sampleEnv (attr : String) (val : JsonValue) : Bool :=
         [{ tw := { startTime := "2026-12-19T00:00:00Z", stopTime := "2026-12-19T01:00:00Z" },
            nfSigInfoPerService := [{ nfServiceInstanceId := "svc-1", serviceName := "namf-comm" }] }] }
 
+#guard isValidJsonPointerParam "/a/b"
+#guard isValidHeaderParam (formatHeaderParam "3gpp-Sbi-Binding")
+#guard isValidQueryParam (formatQueryParam "supported-features")
+#guard isValidPathVarParam (formatPathVarParam "ueId")
+#guard isValidAccessTokenClaimParam (formatAccessTokenClaimParam "scope")
+#guard !isValidHeaderParam "query: x"
+#guard !isValidPathVarParam "{bad{id}}"
+#guard ({} : ProblemDetails).causeValidInContext { appErrorAvailable := false }
+#guard !({} : ProblemDetails).causeValidInContext { appErrorAvailable := true }
+#guard ({ supportedFeatures := some "0" } : ProblemDetails).supportedFeaturesValueValid
+  { producerSupportsNoFeatures := true }
+#guard !({ supportedFeatures := some "1" } : ProblemDetails).supportedFeaturesValueValid
+  { producerSupportsNoFeatures := true }
+#guard ({ op := .move, path := "/a/b", fromPtr := some "/a" } : ChangeItem).fromValid == false
+#guard ({ op := .add, path := "/a", newValue := some .null } : ChangeItem).newValuePresent
+#guard ({ op := .add, path := "/a", origValue := some .null } : ChangeItem).origValueValid == false
+
 end FiveGLean.TS29571.Tests
