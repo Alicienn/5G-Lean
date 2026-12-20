@@ -6,9 +6,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Pull requests cancel their superseded runs. Runs on main are never cancelled:
+# with frequent merges a cancelled main run would never finish, and the
+# dashboard workflow only deploys after a successful CI run on main.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lean:
