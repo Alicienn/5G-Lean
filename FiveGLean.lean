@@ -83,6 +83,13 @@ import FiveGLean.TS38214.CsiPriority
 import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
+import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.VrbPrb
+import FiveGLean.TS38214.CsiRsConfig
+import FiveGLean.TS38214.Srs
+import FiveGLean.TS38214.SpsCg
+import FiveGLean.TS38214.FreqHop
+import FiveGLean.TS38214.MappingTests
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
