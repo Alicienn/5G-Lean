@@ -28,20 +28,16 @@ structure Pt where
 def sgn (b : Nat) : Int := 1 - 2 * (b : Int)
 
 /-- π/2-BPSK: `d(i) = e^{jπ/2 (i mod 2)} / √2 · ((1 - 2b) + j(1 - 2b))`. -/
-@[req "REQ-38211-5.1.1-001"]
 def piHalfBpsk (i b : Nat) : Pt :=
   if i % 2 = 0 then ⟨sgn b, sgn b⟩ else ⟨-sgn b, sgn b⟩
 
 /-- BPSK. -/
-@[req "REQ-38211-5.1.2-001"]
 def bpsk (b : Nat) : Pt := ⟨sgn b, sgn b⟩
 
 /-- QPSK. -/
-@[req "REQ-38211-5.1.3-001"]
 def qpsk (b0 b1 : Nat) : Pt := ⟨sgn b0, sgn b1⟩
 
 /-- 16QAM. -/
-@[req "REQ-38211-5.1.4-001"]
 def qam16 (b0 b1 b2 b3 : Nat) : Pt :=
   ⟨sgn b0 * (2 - sgn b2), sgn b1 * (2 - sgn b3)⟩
 
@@ -49,14 +45,12 @@ def qam16 (b0 b1 b2 b3 : Nat) : Pt :=
 def axis64 (a b c : Nat) : Int := sgn a * (4 - sgn b * (2 - sgn c))
 
 /-- 64QAM. -/
-@[req "REQ-38211-5.1.5-001"]
 def qam64 (b0 b1 b2 b3 b4 b5 : Nat) : Pt := ⟨axis64 b0 b2 b4, axis64 b1 b3 b5⟩
 
 /-- One axis of 256QAM. -/
 def axis256 (a b c d : Nat) : Int := sgn a * (8 - sgn b * (4 - sgn c * (2 - sgn d)))
 
 /-- 256QAM. -/
-@[req "REQ-38211-5.1.6-001"]
 def qam256 (b0 b1 b2 b3 b4 b5 b6 b7 : Nat) : Pt :=
   ⟨axis256 b0 b2 b4 b6, axis256 b1 b3 b5 b7⟩
 
@@ -65,7 +59,6 @@ def axis1024 (a b c d e : Nat) : Int :=
   sgn a * (16 - sgn b * (8 - sgn c * (4 - sgn d * (2 - sgn e))))
 
 /-- 1024QAM. -/
-@[req "REQ-38211-5.1.7-001"]
 def qam1024 (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 : Nat) : Pt :=
   ⟨axis1024 b0 b2 b4 b6 b8, axis1024 b1 b3 b5 b7 b9⟩
 

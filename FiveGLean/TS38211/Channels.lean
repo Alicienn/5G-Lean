@@ -61,26 +61,24 @@ theorem dl_ports_distinct :
 /-! ## Scrambling initialisation -/
 
 /-- PDSCH: `c_init = n_RNTI · 2^15 + q · 2^14 + n_ID`, `q` the codeword index. -/
-@[req "REQ-38211-7.3.1.1-003" "REQ-38211-7.3.1.1-005" "REQ-38211-7.3.1.1-015"]
+@[req "REQ-38211-7.3.1.1-006" "REQ-38211-7.3.1.1-018"]
 def pdschCinit (nRnti q nId : Nat) : Nat := nRnti * 2 ^ 15 + q * 2 ^ 14 + nId
 
 /-- PUSCH: `c_init = n_RNTI · 2^15 + n_ID` (one codeword); msgA PUSCH uses
 `n_RNTI = RA-RNTI` and `n_ID` of `msgA-DataScramblingIndex`. -/
-@[req "REQ-38211-6.3.1.1-015" "REQ-38211-6.3.1.1-016" "REQ-38211-6.3.1.1-021"]
+@[req "REQ-38211-6.3.1.1-018" "REQ-38211-6.3.1.1-024" "REQ-38211-6.3.1.1-029"]
 def puschCinit (nRnti nId : Nat) : Nat := nRnti * 2 ^ 15 + nId
 
 /-- PDCCH: `c_init = (n_RNTI · 2^16 + n_ID) mod 2^31`. -/
-@[req "REQ-38211-7.3.2.3-001" "REQ-38211-7.3.2.3-003" "REQ-38211-7.3.2.3-008"]
+@[req "REQ-38211-7.3.2.3-005" "REQ-38211-7.3.2.3-010"]
 def pdcchCinit (nRnti nId : Nat) : Nat := (nRnti * 2 ^ 16 + nId) % 2 ^ 31
 
 /-- PBCH: `c_init = N_ID^cell` at the start of each SS/PBCH block. -/
-@[req "REQ-38211-7.3.3.1-001" "REQ-38211-7.3.3.1-003"]
 def pbchCinit (cellId : Nat) : Nat := cellId
 
 /-- PBCH scrambling uses the bits of the Gold sequence starting at `v · M`, where
 `v` is the 2 (for `L = 4`) or 3 (for `L = 8`, `64`) least significant bits of the
 candidate SS/PBCH block index. -/
-@[req "REQ-38211-7.3.3.1-004" "REQ-38211-7.3.3.1-005" "REQ-38211-7.3.3.1-006"]
 def pbchV (lMax iSsb : Nat) : Option Nat :=
   if lMax = 4 then some (iSsb % 4) else if lMax = 8 ∨ lMax = 64 then some (iSsb % 8) else none
 
@@ -133,11 +131,9 @@ def pdschSchemes : List Scheme := [.qpsk, .qam16, .qam64, .qam256]
 def pdschSchemes1024 : List Scheme := [.qam1024]
 
 /-- Table 6.3.1.2-1: PUSCH without transform precoding. -/
-@[req "REQ-38211-6.3.1.2-006" "REQ-38211-6.3.1.2-007" "REQ-38211-6.3.1.2-008" "REQ-38211-6.3.1.2-009"]
 def puschSchemes : List Scheme := [.qpsk, .qam16, .qam64, .qam256]
 
 /-- Table 6.3.1.2-1: PUSCH with transform precoding adds π/2-BPSK. -/
-@[req "REQ-38211-6.3.1.2-005"]
 def puschSchemesTp : List Scheme := .piHalfBpsk :: puschSchemes
 
 /-- Modulation orders of Table 7.3.1.2-1. -/
@@ -146,7 +142,6 @@ theorem pdsch_orders : (pdschSchemes ++ pdschSchemes1024).map Scheme.bits = [2, 
 theorem pusch_tp_orders : puschSchemesTp.map Scheme.bits = [1, 2, 4, 6, 8] := by decide
 
 /-- PDCCH and PBCH are QPSK modulated. -/
-@[req "REQ-38211-7.3.2.4-001" "REQ-38211-7.3.3.2-001"]
 def controlScheme : Scheme := .qpsk
 
 /-! ## Codeword to layer mapping (Table 7.3.1.3-1) -/
@@ -160,16 +155,14 @@ def layerMapCw {α : Type} [Inhabited α] (ν : Nat) (cw : List α) : List (List
   (List.range ν).map (layerOf ν cw)
 
 /-- Number of codewords and layers per codeword for `υ` layers (1 to 8). -/
-@[req "REQ-38211-7.3.1.3-005" "REQ-38211-7.3.1.3-006" "REQ-38211-7.3.1.3-007" "REQ-38211-7.3.1.3-008"]
 def layersPerCwLow (nl : Nat) : Option (Nat × Nat) :=
   if 1 ≤ nl ∧ nl ≤ 4 then some (nl, 0) else none
 
-@[req "REQ-38211-7.3.1.3-009" "REQ-38211-7.3.1.3-010" "REQ-38211-7.3.1.3-011" "REQ-38211-7.3.1.3-012"]
 def layersPerCwHigh (nl : Nat) : Option (Nat × Nat) :=
   if 5 ≤ nl ∧ nl ≤ 8 then some (nl / 2, nl - nl / 2) else none
 
 /-- Codeword-to-layer mapping: one codeword for 1 to 4 layers, two for 5 to 8. -/
-@[req "REQ-38211-7.3.1.3-001" "REQ-38211-7.3.1.3-002"]
+@[req "REQ-38211-7.3.1.3-001"]
 def layerMap {α : Type} [Inhabited α] (nl : Nat) (cw0 cw1 : List α) : Option (List (List α)) :=
   match layersPerCwLow nl, layersPerCwHigh nl with
   | some (ν, _), _ =>
@@ -219,7 +212,6 @@ theorem layer_roundtrip {α : Type} [Inhabited α] (ν : Nat) (hν : 0 < ν) (cw
 /-! ## PUSCH transform precoding size (6.3.1.4) -/
 
 /-- `M_RB^PUSCH = 2^α2 · 3^α3 · 5^α5` for non-negative integers. -/
-@[req "REQ-38211-6.3.1.4-010" "REQ-38211-6.3.1.4-011"]
 def tpRbValid (m : Nat) : Bool :=
   0 < m && (let rec go : Nat → Nat → Nat
       | 0, n => n
@@ -245,19 +237,18 @@ def maxAggregationLevel : Nat := 16
 def regsPerCce : Nat := 6
 
 /-- CORESET: `N_RB` resource blocks, `N_symb` symbols (1 to 3). Number of REGs. -/
-@[req "REQ-38211-7.3.2.2-001" "REQ-38211-7.3.2.2-003"]
+@[req "REQ-38211-7.3.2.2-003"]
 def coresetRegs (nRb nSym : Nat) : Nat := nRb * nSym
 
 /-- REG number of resource block `rb` and symbol `l` (time-first numbering). -/
 def regIndex (nSym rb l : Nat) : Nat := rb * nSym + l
 
 /-- Number of REG bundles `B = N_REG / L`. -/
-@[req "REQ-38211-7.3.2.2-007"]
 def regBundleCount (nReg bundleSize : Nat) : Nat := nReg / bundleSize
 
 /-- The block interleaver `f(x) = (r C + c + n_shift) mod (N_REG / L)` with
 `x = c R + r`, `r = 0 .. R-1`, `c = 0 .. C-1` and `C = N_REG / (L R)`. -/
-@[req "REQ-38211-7.3.2.2-008" "REQ-38211-7.3.2.2-010" "REQ-38211-7.3.2.2-011" "REQ-38211-7.3.2.2-012"]
+@[req "REQ-38211-7.3.2.2-011"]
 def reggInterleave (nReg bundleSize rr nShift x : Nat) : Nat :=
   let b := nReg / bundleSize
   let c := b / rr
@@ -266,16 +257,13 @@ def reggInterleave (nReg bundleSize rr nShift x : Nat) : Nat :=
   (row * c + col + nShift) % b
 
 /-- Non-interleaved mapping: `f(x) = x`. -/
-@[req "REQ-38211-7.3.2.2-009"]
 def regNonInterleaved (x : Nat) : Nat := x
 
 /-- REG bundles of CCE `j`: `f(6 j / L + k)` for `k = 0 .. 6/L - 1`. -/
-@[req "REQ-38211-7.3.2.2-008"]
 def cceBundles (f : Nat → Nat) (bundleSize j : Nat) : List Nat :=
   (List.range (6 / bundleSize)).map fun k => f (6 * j / bundleSize + k)
 
 /-- Configurations where `N_REG / (L R)` is not an integer are not valid. -/
-@[req "REQ-38211-7.3.2.2-013"]
 def interleaverValid (nReg bundleSize rr : Nat) : Bool :=
   0 < bundleSize && 0 < rr && nReg % bundleSize = 0 && (nReg / bundleSize) % rr = 0
 

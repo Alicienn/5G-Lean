@@ -24,7 +24,7 @@ open Sequences Modulation
 /-! ## Cell identity (7.4.2.1) -/
 
 /-- `N_ID^cell = 3 N_ID^(1) + N_ID^(2)` with `N_ID^(1) ∈ 0..335`, `N_ID^(2) ∈ 0..2`. -/
-@[req "REQ-38211-7.4.2.1-001" "REQ-38211-7.4.2.1-002"]
+@[req "REQ-38211-7.4.2.1-001"]
 def cellId (n1 n2 : Nat) : Nat := 3 * n1 + n2
 
 /-- The cell identity group and the identity within the group. -/
@@ -46,31 +46,29 @@ def mseq127 (init : List Nat) (taps : List Nat) : Array Nat :=
   lfsr init.toArray taps 120
 
 /-- PSS m-sequence: `x(i + 7) = (x(i + 4) + x(i)) mod 2`, `[x6 .. x0] = [1 1 1 0 1 1 0]`. -/
-@[req "REQ-38211-7.4.2.2.1-002" "REQ-38211-7.4.2.2.1-003"]
+@[req "REQ-38211-7.4.2.2.1-007" "REQ-38211-7.4.2.2.1-009"]
 def xPss : Array Nat := mseq127 [0, 1, 1, 0, 1, 1, 1] [4, 0]
 
 /-- `d_PSS(n) = 1 - 2 x((n + 43 N_ID^(2)) mod 127)`. -/
-@[req "REQ-38211-7.4.2.2.1-001"]
 def pss (n2 n : Nat) : Int := 1 - 2 * (xPss[(n + 43 * n2) % 127]! : Int)
 
 /-- First SSS m-sequence `x₀(i + 7) = (x₀(i + 4) + x₀(i)) mod 2`. -/
-@[req "REQ-38211-7.4.2.3.1-002" "REQ-38211-7.4.2.3.1-003"]
+@[req "REQ-38211-7.4.2.3.1-009" "REQ-38211-7.4.2.3.1-014"]
 def xSss0 : Array Nat := mseq127 [1, 0, 0, 0, 0, 0, 0] [4, 0]
 
 /-- Second SSS m-sequence `x₁(i + 7) = (x₁(i + 1) + x₁(i)) mod 2`. -/
-@[req "REQ-38211-7.4.2.3.1-002" "REQ-38211-7.4.2.3.1-003"]
+@[req "REQ-38211-7.4.2.3.1-009" "REQ-38211-7.4.2.3.1-014"]
 def xSss1 : Array Nat := mseq127 [1, 0, 0, 0, 0, 0, 0] [1, 0]
 
 /-- `d_SSS(n) = [1 - 2 x₀((n + m₀) mod 127)] [1 - 2 x₁((n + m₁) mod 127)]` with
 `m₀ = 15 ⌊N1/112⌋ + 5 N2` and `m₁ = N1 mod 112`. -/
-@[req "REQ-38211-7.4.2.3.1-001" "REQ-38211-7.4.2.3.1-002"]
+@[req "REQ-38211-7.4.2.3.1-009"]
 def sss (n1 n2 n : Nat) : Int :=
   let m0 := 15 * (n1 / 112) + 5 * n2
   let m1 := n1 % 112
   (1 - 2 * (xSss0[(n + m0) % 127]! : Int)) * (1 - 2 * (xSss1[(n + m1) % 127]! : Int))
 
 /-- Both synchronization sequences have length 127. -/
-@[req "REQ-38211-7.4.2.2.1-001" "REQ-38211-7.4.2.3.1-001"]
 def syncLength : Nat := 127
 
 theorem mseq_len : xPss.size = 127 ∧ xSss0.size = 127 ∧ xSss1.size = 127 := by decide +kernel
@@ -120,12 +118,11 @@ def countKind (ν : Nat) (kd : ReKind) : Nat :=
     ((List.range 240).filter fun k => reKind ν l k == some kd).length).sum
 
 /-- PSS and SSS each occupy 127 subcarriers. -/
-@[req "REQ-38211-7.4.3.1.1-001" "REQ-38211-7.4.3.1.2-001"]
 theorem sync_re_counts : ∀ ν ∈ [0, 1, 2, 3], countKind ν .pss = 127 ∧ countKind ν .sss = 127 := by
   decide +kernel
 
 /-- PBCH DM-RS: 144 resource elements; PBCH data: 432 resource elements (864 QPSK bits). -/
-@[req "REQ-38211-7.4.3.1.3-001" "REQ-38211-7.4.3.1.3-002" "REQ-38211-7.4.3.1.3-003" "REQ-38211-7.4.3.1.3-004"]
+@[req "REQ-38211-7.4.3.1.3-002"]
 theorem pbch_re_counts : ∀ ν ∈ [0, 1, 2, 3], countKind ν .dmrs = 144 ∧ countKind ν .pbch = 432 := by
   decide +kernel
 
@@ -145,7 +142,6 @@ theorem zero_guard : reKind 0 0 0 = some .zero ∧ reKind 0 0 55 = some .zero �
 /-! ## PBCH DM-RS sequence (7.4.3.1.3) -/
 
 /-- `c_init = 2^11 (ī + 1)(⌊N_ID^cell / 4⌋ + 1) + 2^6 (ī + 1) + (N_ID^cell mod 4)`. -/
-@[req "REQ-38211-7.4.3.1.3-004"]
 def pbchDmrsCinit (iBar cell : Nat) : Nat :=
   2 ^ 11 * (iBar + 1) * (cell / 4 + 1) + 2 ^ 6 * (iBar + 1) + cell % 4
 
