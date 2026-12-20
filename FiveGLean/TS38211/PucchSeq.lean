@@ -42,6 +42,7 @@ inductive Hopping | neither | enable | disable
 
 /-- Sequence group `u` and number `v` (clause 6.3.2.2.1). `c` is the Gold sequence of the
 mode's initialisation, `nHop` the frequency hopping index. -/
+@[req "REQ-38211-6.3.2.2.1-002" "REQ-38211-6.3.2.2.1-010" "REQ-38211-6.3.2.2.1-012"]
 def uv (mode : Hopping) (nId ns nHop : Nat) (c : List Nat) : Nat × Nat :=
   match mode with
   | .neither => (nId % 30, 0)
@@ -83,6 +84,7 @@ theorem nSf_total : ∀ len ∈ List.range' 4 11,
     (nSfHop len).1 + (nSfHop len).2 = nSfNoHop len := by decide
 
 /-- Table 6.3.2.4.1-2: orthogonal sequence phases, rows for `N_SF = 1..7`, index `i`. -/
+@[req "REQ-38211-6.3.2.4.1-024"]
 def orth (nSf i : Nat) : List Nat :=
   match nSf, i with
   | 1, 0 => [0]

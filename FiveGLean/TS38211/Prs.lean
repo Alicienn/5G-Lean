@@ -15,6 +15,7 @@ combinations, the frequency offset table `k'` (Table 7.4.1.7.3-1) and the subcar
 namespace FiveGLean.TS38211.Prs
 
 /-- `c_init` of the downlink PRS sequence (`nIdSeq ∈ 0..4095`). -/
+@[req "REQ-38211-7.4.1.7.2-005"]
 def cinit (nSymbSlot ns l nIdSeq : Nat) : Nat :=
   (2 ^ 22 * (nIdSeq / 1024) + 2 ^ 10 * (nSymbSlot * ns + l + 1) * (2 * (nIdSeq % 1024) + 1)
     + nIdSeq % 1024) % 2 ^ 31
