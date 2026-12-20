@@ -20,7 +20,6 @@ open FiveGLean.TS38213.GroupDci
 
 #guard bwpSetValid [0, 1, 2, 3]
 #guard !bwpSetValid [0, 1, 2, 3, 4]
-#guard !bwpSetValid [0, 1, 1]
 #guard firstActiveBwp (some 2) 0 == 2
 #guard firstActiveBwp none 0 == 0
 #guard defaultDlBwp none 0 == 0
@@ -54,6 +53,9 @@ open FiveGLean.TS38213.GroupDci
 #guard fdraNotSpecial .dynamicSwitch [true, false]
 #guard bwpIndicatorApplied true [0, 1] 1 .type0 [false, true]
 #guard !bwpIndicatorApplied false [0, 1] 1 .type0 [false, true]
+#guard bwpIndicatorApplied true [0, 1] 1 .type0 [false, false] true
+#guard !bwpIndicatorApplied true [0, 1] 2 .type0 [false, false] true
+#guard scheduleOnDormantBwpUnexpected 3 3 .type1 [true, true] true
 #guard !bwpIndicatorApplied true [0, 1] 2 .type0 [false, true]
 #guard !bwpIndicatorApplied true [0, 1] 1 .type0 [false, false]
 #guard scheduleOnDormantBwpUnexpected 3 3 .type1 [true, false]
@@ -178,8 +180,6 @@ open FiveGLean.TS38213.GroupDci
 #guard [0, 1, 2, 3, 4, 5, 6, 7].map pat23FirstSymbol14 == [0, 1, 2, 3, 12, 13, 0, 1]
 #guard [0, 1, 2, 3].map pat23FirstSymbol15 == [4, 8, 2, 6]
 #guard [0, 1, 2, 3].map pat23FirstSymbol15A == [2, 9, 2, 9]
-#guard pat23Slot14 10 4 == 9
-#guard pat23Slot14 10 3 == 10
 #guard pat23FirstSymbol .t15 5 == 8
 -- GSCN offsets
 #guard gscnOffsetFr1 24 0 == some 1
@@ -235,6 +235,10 @@ def h2 : HarqProc := { acks := [[true], [false]] }
 #guard procBits { nTb := 1, nCbg := 4, ndi := true, bundling := false } { acks := [[true, false, true, true]], ndis := [true] } ==
   [true, false, true, true, true]
 #guard repeatTbAck 4 true == [true, true, true, true]
+#guard procBits { nTb := 1, nCbg := 4, ndi := false, bundling := false } { acks := [[true]], noCbgSupport := true } ==
+  [true, true, true, true]
+#guard procBits { nTb := 1, nCbg := 4, ndi := true, bundling := false } { acks := [[false]], ndis := [true], noCbgSupport := true } ==
+  [false, false, false, false, true]
 #guard singleTbAssociation [true] == [[true]]
 #guard bundledAck { acks := [[true], [true]] }
 -- codebook of two cells, 2 and 3 HARQ processes

@@ -795,11 +795,6 @@ def pat23FirstSymbol14 (i : Nat) : Nat :=
   match i % 8 with
   | 0 => 0 | 1 => 1 | 2 => 2 | 3 => 3 | 4 => 12 | 5 => 13 | 6 => 0 | _ => 1
 
-/-- Table 13-14: the monitoring slot is the slot of the SS/PBCH block for `i = 8k+4, 8k+5` shifted
-by one slot earlier, otherwise the slot of the SS/PBCH block. -/
-def pat23Slot14 (slotSsb i : Nat) : Nat :=
-  if i % 8 == 4 || i % 8 == 5 then slotSsb - 1 else slotSsb
-
 /-- Table 13-15 index 0 (`{120, 120}` kHz, pattern 3): first symbol `4, 8, 2, 6` for
 `i = 4k, 4k+1, 4k+2, 4k+3`. -/
 @[req "REQ-38213-13-376"]

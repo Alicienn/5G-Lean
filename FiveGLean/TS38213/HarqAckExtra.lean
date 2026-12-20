@@ -137,11 +137,23 @@ structure HarqProc where
   acks : List (List Bool) := []
   ndis : List Bool := []
   reported : Bool := false
+  /-- The PDSCH is an SPS PDSCH or was scheduled by a DCI format that does not support CBG based
+  receptions: its transport block carries a single HARQ-ACK bit, repeated `N_CBG` times. -/
+  noCbgSupport : Bool := false
   deriving Repr, DecidableEq
 
-/-- The HARQ-ACK bits of transport block `t`, exactly `nCbg` bits (NACK for missing ones). -/
+/-- For an SPS PDSCH or a PDSCH scheduled by a DCI format without CBG support, when CBG based
+one-shot feedback is configured, the HARQ-ACK bit of the transport block is repeated `N_CBG`
+times. -/
+@[req "REQ-38213-9.1.4-065"]
+def repeatTbAck (nCbg : Nat) (bit : Bool) : List Bool := List.replicate nCbg bit
+
+/-- The HARQ-ACK bits of transport block `t`, exactly `nCbg` bits (NACK for missing ones). For an
+SPS PDSCH or a PDSCH of a DCI format without CBG support the HARQ-ACK bit of the transport block
+(NACK if none) is repeated `N_CBG` times. -/
 def tbAck (p : T3Params) (h : HarqProc) (t : Nat) : List Bool :=
-  (((h.acks[t]?).getD []) ++ List.replicate p.nCbg false).take p.nCbg
+  if h.noCbgSupport then repeatTbAck p.nCbg ((((h.acks[t]?).getD []).head?).getD false)
+  else (((h.acks[t]?).getD []) ++ List.replicate p.nCbg false).take p.nCbg
 
 /-- A spatially bundled HARQ-ACK bit: binary AND of the bits of the first and second transport
 block; with one transport block the UE assumes ACK for the second one. -/
@@ -157,12 +169,6 @@ def bundledAck (h : HarqProc) : Bool :=
 with the first transport block: the list of TB bits of a PDSCH with one TB is `[bits]`. -/
 @[req "REQ-38213-9.1.4-064"]
 def singleTbAssociation (bits : List Bool) : List (List Bool) := [bits]
-
-/-- For an SPS PDSCH or a PDSCH scheduled by a DCI format without CBG support, when CBG based
-one-shot feedback is configured, the HARQ-ACK bit of the transport block is repeated `N_CBG`
-times. -/
-@[req "REQ-38213-9.1.4-065"]
-def repeatTbAck (nCbg : Nat) (bit : Bool) : List Bool := List.replicate nCbg bit
 
 def repeatBits (n : Nat) (f : Nat → List Bool) : List Bool := (List.range n).flatMap f
 
@@ -206,9 +212,11 @@ theorem repeatBits_length (n : Nat) (f : Nat → List Bool) (k : Nat) (hf : ∀ 
     simp [hf, Nat.succ_mul]
 
 theorem tbAck_length (p : T3Params) (h : HarqProc) (t : Nat) : (tbAck p h t).length = p.nCbg := by
-  unfold tbAck
-  simp only [List.length_take, List.length_append, List.length_replicate]
-  omega
+  unfold tbAck repeatTbAck
+  split
+  · simp
+  · simp only [List.length_take, List.length_append, List.length_replicate]
+    omega
 
 /-- A HARQ process contributes `N_TB · (N_CBG + N_NDI)` bits (one bit when bundled), or none when its
 HARQ feedback is disabled. -/

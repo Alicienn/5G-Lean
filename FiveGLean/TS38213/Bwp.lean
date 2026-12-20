@@ -29,7 +29,7 @@ namespace FiveGLean.TS38213.Bwp
 
 /-- The BWP identifiers configured for the DL or the UL: at most four BWPs. -/
 @[req "REQ-38213-12-005"]
-def bwpSetValid (ids : List Nat) : Bool := ids.length ≤ 4 && ids.Nodup
+def bwpSetValid (ids : List Nat) : Bool := ids.length ≤ 4
 
 /-- Parameters of a configured BWP: SCS (as `μ`), cyclic prefix (`true` = extended),
 the start RB and the number of RBs (decoded from `locationAndBandwidth`), the index `BWP-Id`. -/
@@ -52,8 +52,8 @@ def initialDlBwp (provided : Option BwpParams) (coreset0 : BwpParams) : BwpParam
   | none => coreset0
 
 /-- First active BWP of a carrier of a primary or secondary cell: the BWP provided by
-`firstActiveDownlinkBWP-Id` / `firstActiveUplinkBWP-Id` when present, otherwise the initial BWP. -/
-@[req "REQ-38213-12-010" "REQ-38213-12-067"]
+`firstActiveDownlinkBWP-Id` / `firstActiveUplinkBWP-Id` when present. Clause 12 states no default;
+the initial BWP fallback is a modelling convenience for callers and carries no requirement link. -/
 def firstActiveBwp (provided : Option Nat) (initial : Nat) : Nat :=
   provided.getD initial
 
@@ -140,18 +140,21 @@ def fdraNotSpecial (ra : RaType) (block : List Bool) : Bool :=
 /-- DCI format 0_3/1_3: the UE applies the BWP indicator for a serving cell only if it is
 scheduled on the serving cell, the serving cell has a configured BWP with the indicated index and
 the frequency domain resource assignment block is not the special pattern; otherwise the value is
-not applied. (The `useInterlacePUCCH-PUSCH` alternative is not modelled, AMB-3820.) -/
+not applied. The `useInterlacePUCCH-PUSCH` alternative of the list of conditions (DCI format 0_3
+only) is the input `interlaceAlt`: the caller states whether `useInterlacePUCCH-PUSCH` is provided
+and the frequency domain resource assignment condition of that item holds (its qualifiers are lost
+in the converted text, AMB-3820). -/
 @[req "REQ-38213-12-029" "REQ-38213-12-030" "REQ-38213-12-031" "REQ-38213-12-036"]
 def bwpIndicatorApplied (scheduled : Bool) (configured : List Nat) (indicator : Nat)
-    (ra : RaType) (block : List Bool) : Bool :=
-  scheduled && decide (indicator ∈ configured) && fdraNotSpecial ra block
+    (ra : RaType) (block : List Bool) (interlaceAlt : Bool := false) : Bool :=
+  scheduled && decide (indicator ∈ configured) && (fdraNotSpecial ra block || interlaceAlt)
 
 /-- The UE does not expect to be scheduled on an activated SCell by DCI format 0_3/1_3 when the
 DCI indicates the dormant BWP and the resource assignment block is not the special pattern. -/
 @[req "REQ-38213-12-037" "REQ-38213-12-038" "REQ-38213-12-039" "REQ-38213-12-040"]
 def scheduleOnDormantBwpUnexpected (indicator dormantBwpId : Nat) (ra : RaType)
-    (block : List Bool) : Bool :=
-  indicator == dormantBwpId && fdraNotSpecial ra block
+    (block : List Bool) (interlaceAlt : Bool := false) : Bool :=
+  indicator == dormantBwpId && (fdraNotSpecial ra block || interlaceAlt)
 
 /-- Uplink resource allocation Type 2 after a change of SCS or number of RB sets: the MSB bits and
 the LSB bits of the field are independently truncated (from the MSBs) or zero padded (prepended). -/
@@ -192,7 +195,7 @@ theorem adaptType2_sizes (m l : List Bool) (a b : Nat) :
 
 /-- A special frequency domain resource assignment never lets the indicator apply. -/
 theorem bwpIndicatorApplied_special_type0 (configured : List Nat) (i : Nat) (blk : List Bool)
-    (h : allZero blk = true) : bwpIndicatorApplied true configured i .type0 blk = false := by
+    (h : allZero blk = true) : bwpIndicatorApplied true configured i .type0 blk false = false := by
   simp [bwpIndicatorApplied, fdraNotSpecial, h]
 
 /-- The indicator applies only to a configured BWP. -/
@@ -294,7 +297,8 @@ structure InactStep where
 /-- One subframe (FR1) or half subframe (FR2) of a running timer: when no restarting condition of
 TS 38.321 was met in the interval the timer is decremented, it expires on reaching 0; when a
 restarting condition was met the timer is restarted with the configured value `init`
-(TS 38.321). -/
+(TS 38.321). Only the decrement is stated in clause 12; the restart reload and the expiry at 0 are
+delegated to TS 38.321 and modelled here for executability. -/
 @[req "REQ-38213-12-064"]
 def inactivityTick (init : Nat) (restart : Bool) : InactState → InactStep
   | none => { state := none, expired := false }
