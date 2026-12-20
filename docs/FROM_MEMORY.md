@@ -56,3 +56,4 @@ equations, e.g. with libreoffice-math installed).
 | 38.214 | 6.3.1, 6.3.2 | frequency hopping starting RB equations | 3838 | equations lost | unchecked |
 | 38.211 | 7.4.1.1.2 | `DmrsPositionsB` single type B `l_d = 6, 7`, double type B `l_d = 6` (cells emptied by merged cells) | 3855 | pattern of neighbouring rows | unchecked |
 | 38.211 | 6.3.1.5 | `Codebook.tbl1` TPMI 2 to 5 (Table 6.3.1.5-1) | 3856 | four cells emptied in the conversion | unchecked |
+| 38.211 | 6.3.1.5 | `Codebook8F.extra29/39/40` explicit codewords (nested `matrix` cells decoded by hand), `Codebook8Sub.tbl38` | 3857 | nested LaTeX matrices in the conversion | unchecked |

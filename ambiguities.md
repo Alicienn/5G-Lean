@@ -6025,3 +6025,13 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Interpretation chosen**: TPMI 2 to 5 are the codewords `[1 1]^T`, `[1 -1]^T`, `[1 j]^T`, `[1 -j]^T` with scale `1/sqrt 2`, written from knowledge of the published table.
 - **Alternatives**: none known.
 - **CR reference**: none
+
+### AMB-3857: TS 38.211 Tables 6.3.1.5-29, -38, -39, -40 explicit codewords written as nested matrix blocks
+
+- **TS / clause**: TS 38.211, clause 6.3.1.5, Tables 6.3.1.5-29, 6.3.1.5-38, 6.3.1.5-39 and 6.3.1.5-40
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: Several explicit codewords are stored as deeply nested `matrix` blocks in the converted text, so their entries are only recoverable from the nesting.
+- **Interpretation chosen**: The nesting is read as the column vectors it denotes: all ones (8 x 1) for TPMI 32 of Table 29 and TPMI 16 of Table 39, columns `(1,1,1,1,0,0,0,0)` and `(0,0,0,0,1,1,1,1)` for TPMI 104 of Table 40, and `[[1,1],[1,-1]]` and `[[1,1],[j,-j]]` for Table 38.
+- **Alternatives**: none known.
+- **CR reference**: none
