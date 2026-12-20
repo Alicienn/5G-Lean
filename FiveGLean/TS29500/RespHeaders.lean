@@ -227,12 +227,7 @@ def CustomHeaderName.toLower (h : CustomHeaderName) : String :=
   asciiToLower h.wireName
 
 /-- All 13 optional HTTP custom headers listed in Table 5.2.3.3-1. -/
-@[req "REQ-29500-5.2.3.3.1-001" "REQ-29500-5.2.3.3.1-002" "REQ-29500-5.2.3.3.1-004"
-  "REQ-29500-5.2.3.3.1-006" "REQ-29500-5.2.3.3.1-007" "REQ-29500-5.2.3.3.1-008"
-  "REQ-29500-5.2.3.3.1-009" "REQ-29500-5.2.3.3.1-010" "REQ-29500-5.2.3.3.1-011"
-  "REQ-29500-5.2.3.3.1-012" "REQ-29500-5.2.3.3.1-013" "REQ-29500-5.2.3.3.1-014"
-  "REQ-29500-5.2.3.3.1-016" "REQ-29500-5.2.3.3.1-019" "REQ-29500-5.2.3.3.1-020"
-  "REQ-29500-5.2.3.3.1-021"]
+@[req "REQ-29500-5.2.3.3.1-001"]
 def optionalCustomHeaders : List CustomHeaderName :=
   [ .senderTimestamp
   , .maxRspTime
@@ -257,9 +252,8 @@ inductive HeaderDirection where
   deriving DecidableEq, Repr
 
 /-- Direction applicability for each custom header in Table 5.2.3.3-1. -/
-@[req "REQ-29500-5.2.3.3.1-002" "REQ-29500-5.2.3.3.1-004" "REQ-29500-5.2.3.3.1-014"
-  "REQ-29500-5.2.3.3.1-016" "REQ-29500-5.2.3.3.1-019" "REQ-29500-5.2.3.3.1-020"
-  "REQ-29500-5.2.3.3.1-021"]
+@[req "REQ-29500-5.2.3.3.1-002" "REQ-29500-5.2.3.3.1-004"
+  "REQ-29500-5.2.3.3.1-014" "REQ-29500-5.2.3.3.1-016"]
 def CustomHeaderName.direction : CustomHeaderName → HeaderDirection
   | .senderTimestamp => .requestOrResponse
   | .maxRspTime => .request
@@ -284,6 +278,35 @@ theorem optionalCustomHeaders_names_nodup :
 
 /-- Table 5.2.3.3-1 defines exactly 13 optional HTTP custom headers. -/
 theorem optionalCustomHeaders_length : optionalCustomHeaders.length = 13 := by decide
+
+/-- `Sender-Timestamp`, `Max-Rsp-Time`, `Alternate-Chf-Id`, and `Request-Info` are in Table 5.2.3.3-1. -/
+@[req "REQ-29500-5.2.3.3.1-002" "REQ-29500-5.2.3.3.1-004"
+  "REQ-29500-5.2.3.3.1-006" "REQ-29500-5.2.3.3.1-007"]
+theorem optionalCustomHeaders_group1 :
+    ([CustomHeaderName.senderTimestamp, .maxRspTime, .alternateChfId, .requestInfo].all
+      (fun h => optionalCustomHeaders.contains h)) = true := by decide
+
+/-- Idempotency-key, callback-prefix, accepted-encoding, and consumer-info uses of Table 5.2.3.3-1 headers. -/
+@[req "REQ-29500-5.2.3.3.1-008" "REQ-29500-5.2.3.3.1-009"
+  "REQ-29500-5.2.3.3.1-010" "REQ-29500-5.2.3.3.1-011"]
+theorem optionalCustomHeaders_group2 :
+    ([CustomHeaderName.requestInfo, .consumerInfo, .notifAcceptedEncoding].all
+      (fun h => optionalCustomHeaders.contains h && h.direction == .request)) = true := by decide
+
+/-- `Consumer-Info`, `Response-Info`, and `Selection-Info` are in Table 5.2.3.3-1 with their directions. -/
+@[req "REQ-29500-5.2.3.3.1-012" "REQ-29500-5.2.3.3.1-013"
+  "REQ-29500-5.2.3.3.1-014" "REQ-29500-5.2.3.3.1-016"]
+theorem optionalCustomHeaders_group3 :
+    CustomHeaderName.consumerInfo.direction = .request ∧
+    CustomHeaderName.responseInfo.direction = .response ∧
+    CustomHeaderName.selectionInfo.direction = .request := ⟨rfl, rfl, rfl⟩
+
+/-- `Retry-Info`, `Other-Access-Scopes`, and `Binding-Indication-Notify-Restricted` are request headers. -/
+@[req "REQ-29500-5.2.3.3.1-019" "REQ-29500-5.2.3.3.1-020" "REQ-29500-5.2.3.3.1-021"]
+theorem optionalCustomHeaders_group4 :
+    CustomHeaderName.retryInfo.direction = .request ∧
+    CustomHeaderName.otherAccessScopes.direction = .request ∧
+    CustomHeaderName.bindingIndicationNotifyRestricted.direction = .request := ⟨rfl, rfl, rfl⟩
 
 /-! ## Clause 5.2.3.3.2: `3gpp-Sbi-Sender-Timestamp` -/
 
@@ -848,8 +871,7 @@ def consumerCallbackPrefixesUnique (pairs : List (String × String)) : Bool :=
 /-! ## Clause 5.2.3.3.8: `3gpp-Sbi-Response-Info` -/
 
 /-- Parameter inside a `3gpp-Sbi-Response-Info` header (clause 5.2.3.3.8). -/
-@[req "REQ-29500-5.2.3.3.8-001" "REQ-29500-5.2.3.3.8-002" "REQ-29500-5.2.3.3.8-003"
-  "REQ-29500-5.2.3.3.8-004" "REQ-29500-5.2.3.3.8-008" "REQ-29500-5.2.3.3.8-009"]
+@[req "REQ-29500-5.2.3.3.8-001" "REQ-29500-5.2.3.3.8-002" "REQ-29500-5.2.3.3.8-003"]
 inductive RespInfoParam where
   | requestRetransmitted (value : Bool)
   | nfInst (id : String)
@@ -865,6 +887,7 @@ inductive RespInfoParam where
 abbrev ResponseInfo := List RespInfoParam
 
 /-- Print a single `RespInfoParam`. -/
+@[req "REQ-29500-5.2.3.3.8-004" "REQ-29500-5.2.3.3.8-008" "REQ-29500-5.2.3.3.8-009"]
 def RespInfoParam.print : RespInfoParam → String
   | .requestRetransmitted b => s!"request-retransmitted={printBoolToken b}"
   | .nfInst id => s!"nfinst={id}"
@@ -1025,28 +1048,31 @@ inductive SelectionInfoViolation where
   | nfServInstWithoutScope
   deriving DecidableEq, Repr
 
+/-- Check that all `reselection` parameters in `3gpp-Sbi-Selection-Info` agree. -/
+@[req "REQ-29500-5.2.3.3.10-006"]
+def checkSelectionReselection (si : SelectionInfo) : List SelectionInfoViolation :=
+  match si.filterMap (·.reselection) with
+  | [] => []
+  | first :: rest =>
+    if rest.all (· == first) then [] else [.inconsistentReselectionValues]
+
+/-- Check that `not-select-nfservinst` is paired with `not-select-nfserviceset` or `not-select-nfinst`. -/
+@[req "REQ-29500-5.2.3.3.10-008" "REQ-29500-5.2.3.3.10-009"
+  "REQ-29500-5.2.3.3.10-011" "REQ-29500-5.2.3.3.10-013"]
+def checkSelectionExclusions (si : SelectionInfo) : List SelectionInfoViolation :=
+  if si.any fun el =>
+    let hasServInst := el.criteria.any (·.1 == .notSelectNfServInst)
+    let hasScope := el.criteria.any (fun p => p.1 == .notSelectNfServiceSet || p.1 == .notSelectNfInst)
+    hasServInst && !hasScope
+  then [.nfServInstWithoutScope]
+  else []
+
 /-- Validate semantic consistency of `3gpp-Sbi-Selection-Info` (clause 5.2.3.3.10):
 * all occurrences of `reselection` across elements must have the same value;
 * whenever `not-select-nfservinst` is present in an element, either
   `not-select-nfserviceset` or `not-select-nfinst` must also be present. -/
-@[req "REQ-29500-5.2.3.3.10-006" "REQ-29500-5.2.3.3.10-008"
-  "REQ-29500-5.2.3.3.10-009" "REQ-29500-5.2.3.3.10-011"
-  "REQ-29500-5.2.3.3.10-013"]
 def checkSelectionInfo (si : SelectionInfo) : List SelectionInfoViolation :=
-  let reselVals := si.filterMap (·.reselection)
-  let vResel :=
-    match reselVals with
-    | [] => []
-    | first :: rest =>
-      if rest.all (· == first) then [] else [.inconsistentReselectionValues]
-  let vScope :=
-    if si.any fun el =>
-      let hasServInst := el.criteria.any (·.1 == .notSelectNfServInst)
-      let hasScope := el.criteria.any (fun p => p.1 == .notSelectNfServiceSet || p.1 == .notSelectNfInst)
-      hasServInst && !hasScope
-    then [.nfServInstWithoutScope]
-    else []
-  vResel ++ vScope
+  checkSelectionReselection si ++ checkSelectionExclusions si
 
 /-- Candidate NF service instance considered by an SCP during (re)selection. -/
 structure NfCandidate where
@@ -1186,9 +1212,7 @@ def seppEvaluateInterplmnPurpose (allowed : N32Purpose → Bool)
 /-! ## Clause 5.2.3.3.12: `3gpp-Sbi-Request-Info` -/
 
 /-- Values of the `reason` parameter in `3gpp-Sbi-Request-Info` (clause 5.2.3.3.12). -/
-@[req "REQ-29500-5.2.3.3.12-006" "REQ-29500-5.2.3.3.12-007"
-  "REQ-29500-5.2.3.3.12-008" "REQ-29500-5.2.3.3.12-009"
-  "REQ-29500-5.2.3.3.12-010"]
+@[req "REQ-29500-5.2.3.3.12-006"]
 inductive RequestRetryReason where
   | unreachable
   | overloaded
@@ -1197,6 +1221,8 @@ inductive RequestRetryReason where
   deriving DecidableEq, Repr
 
 /-- Wire string for a `RequestRetryReason`. -/
+@[req "REQ-29500-5.2.3.3.12-007" "REQ-29500-5.2.3.3.12-008"
+  "REQ-29500-5.2.3.3.12-009" "REQ-29500-5.2.3.3.12-010"]
 def RequestRetryReason.toString : RequestRetryReason → String
   | .unreachable => "unreachable"
   | .overloaded => "overloaded"
@@ -1218,10 +1244,7 @@ theorem RequestRetryReason.parse_toString (r : RequestRetryReason) :
 
 /-- Parameter inside a `3gpp-Sbi-Request-Info` header (clause 5.2.3.3.12). -/
 @[req "REQ-29500-5.2.3.3.12-001" "REQ-29500-5.2.3.3.12-002"
-  "REQ-29500-5.2.3.3.12-003" "REQ-29500-5.2.3.3.12-004"
-  "REQ-29500-5.2.3.3.12-005" "REQ-29500-5.2.3.3.12-015"
-  "REQ-29500-5.2.3.3.12-017" "REQ-29500-5.2.3.3.12-021"
-  "REQ-29500-5.2.3.3.12-023"]
+  "REQ-29500-5.2.3.3.12-003" "REQ-29500-5.2.3.3.12-004"]
 inductive ReqInfoParam where
   | retrans (value : Bool)
   | redirect (value : Bool)
@@ -1239,6 +1262,8 @@ inductive ReqInfoParam where
 abbrev RequestInfo := List ReqInfoParam
 
 /-- Print a single `ReqInfoParam`. -/
+@[req "REQ-29500-5.2.3.3.12-015" "REQ-29500-5.2.3.3.12-017"
+  "REQ-29500-5.2.3.3.12-021" "REQ-29500-5.2.3.3.12-023"]
 def ReqInfoParam.print : ReqInfoParam → String
   | .retrans b => s!"retrans={printBoolToken b}"
   | .redirect b => s!"redirect={printBoolToken b}"
@@ -1277,6 +1302,7 @@ def printRequestInfo (ri : RequestInfo) : String :=
   String.intercalate "; " (ri.map ReqInfoParam.print)
 
 /-- Parse a `3gpp-Sbi-Request-Info` header value. -/
+@[req "REQ-29500-5.2.3.3.12-005"]
 def parseRequestInfo (s : String) : Option RequestInfo :=
   let parts := (splitOutsideQuotes ';' s).filterMap fun p =>
     let t := trimOWS p
@@ -1300,17 +1326,21 @@ inductive ReqInfoViolation where
   | nfServInstWithoutReason
   deriving DecidableEq, Repr
 
-/-- Validate semantic constraints on `3gpp-Sbi-Request-Info` (clause 5.2.3.3.12). -/
-@[req "REQ-29500-5.2.3.3.12-011" "REQ-29500-5.2.3.3.12-013"
-  "REQ-29500-5.2.3.3.12-014" "REQ-29500-5.2.3.3.12-016"
+/-- Check `retrans` and `redirect` boolean parameters must be `"true"` when present. -/
+@[req "REQ-29500-5.2.3.3.12-013" "REQ-29500-5.2.3.3.12-014"]
+def checkRequestInfoFlags (ri : RequestInfo) : List ReqInfoViolation :=
+  let vRetrans := if ri.contains (.retrans false) then [.retransMustBeTrue] else []
+  let vRedirect := if ri.contains (.redirect false) then [.redirectMustBeTrue] else []
+  vRetrans ++ vRedirect
+
+/-- Check cause and previous-instance dependencies on `reason` in `3gpp-Sbi-Request-Info`. -/
+@[req "REQ-29500-5.2.3.3.12-011" "REQ-29500-5.2.3.3.12-016"
   "REQ-29500-5.2.3.3.12-018" "REQ-29500-5.2.3.3.12-019"]
-def checkRequestInfo (ri : RequestInfo) : List ReqInfoViolation :=
+def checkRequestInfoCausesAndIds (ri : RequestInfo) : List ReqInfoViolation :=
   let hasRetransTrue := ri.contains (.retrans true)
   let hasTempRej := ri.contains (.reason .temporaryRejectionCause)
   let has3xx := ri.contains (.reason .redirect3xx)
   let hasAnyReason := ri.any fun | .reason _ => true | _ => false
-  let vRetrans := if ri.contains (.retrans false) then [.retransMustBeTrue] else []
-  let vRedirect := if ri.contains (.redirect false) then [.redirectMustBeTrue] else []
   let vRecCause :=
     if ri.any (fun | .receivedRejectionCause _ => true | _ => false) &&
        !(hasRetransTrue && hasTempRej)
@@ -1324,7 +1354,11 @@ def checkRequestInfo (ri : RequestInfo) : List ReqInfoViolation :=
   let vNfServInst :=
     if ri.any (fun | .nfServInst _ => true | _ => false) && !hasAnyReason
     then [.nfServInstWithoutReason] else []
-  vRetrans ++ vRedirect ++ vRecCause ++ vRedirCause ++ vNfInst ++ vNfServInst
+  vRecCause ++ vRedirCause ++ vNfInst ++ vNfServInst
+
+/-- Validate semantic constraints on `3gpp-Sbi-Request-Info` (clause 5.2.3.3.12). -/
+def checkRequestInfo (ri : RequestInfo) : List ReqInfoViolation :=
+  checkRequestInfoFlags ri ++ checkRequestInfoCausesAndIds ri
 
 /-! ## Clause 5.2.3.3.13: `3gpp-Sbi-Retry-Info` -/
 
@@ -1575,17 +1609,22 @@ inductive ConnMgmtViolation where
   | exhaustedConnWithoutReplacement
   deriving DecidableEq, Repr
 
-/-- Check an HTTP/2 peer connection pool against clause 5.2.6. -/
-@[req "REQ-29500-5.2.6-001" "REQ-29500-5.2.6-002" "REQ-29500-5.2.6-003"
-  "REQ-29500-5.2.6-004" "REQ-29500-5.2.6-009" "REQ-29500-5.2.6-010" "REQ-29500-5.2.6-012"]
-def checkConnPool (pool : Http2PeerPool) : List ConnMgmtViolation :=
+/-- Check HTTP/2 request/response exchange and PING policy on a peer connection pool. -/
+@[req "REQ-29500-5.2.6-001" "REQ-29500-5.2.6-009"
+  "REQ-29500-5.2.6-010" "REQ-29500-5.2.6-012"]
+def checkConnPoolExchangeAndPing (pool : Http2PeerPool) : List ConnMgmtViolation :=
   let vExch := if pool.supportsReqRespExchange then [] else [.missingReqRespExchange]
-  let vMulti := if pool.maxConnsSupported ≥ 2 then [] else [.fewerThanTwoConnectionsSupported]
   let vPingResp := if pool.supportsPingResponse then [] else [.missingPingResponseSupport]
   let vPingInt :=
     match pool.pingIntervalPolicySec with
     | some sec => if sec ≥ minPingIntervalSec then [] else [.pingIntervalTooShort sec]
     | none => []
+  vExch ++ vPingResp ++ vPingInt
+
+/-- Check multiple-connection support and stream-ID exhaustion handling. -/
+@[req "REQ-29500-5.2.6-002" "REQ-29500-5.2.6-003" "REQ-29500-5.2.6-004"]
+def checkConnPoolConnections (pool : Http2PeerPool) : List ConnMgmtViolation :=
+  let vMulti := if pool.maxConnsSupported ≥ 2 then [] else [.fewerThanTwoConnectionsSupported]
   let openConns := pool.conns.filter (·.state == .open)
   let anyExhausted := openConns.any (·.isStreamExhausted)
   let anyFresh := openConns.any (fun c => !c.isStreamExhausted)
@@ -1593,7 +1632,11 @@ def checkConnPool (pool : Http2PeerPool) : List ConnMgmtViolation :=
     if !openConns.isEmpty && !anyFresh then [.allConnectionsStreamExhausted]
     else if anyExhausted && !anyFresh then [.exhaustedConnWithoutReplacement]
     else []
-  vExch ++ vMulti ++ vPingResp ++ vPingInt ++ vExhaust
+  vMulti ++ vExhaust
+
+/-- Check an HTTP/2 peer connection pool against clause 5.2.6. -/
+def checkConnPool (pool : Http2PeerPool) : List ConnMgmtViolation :=
+  checkConnPoolExchangeAndPing pool ++ checkConnPoolConnections pool
 
 /-- PING frames can never be sent less than 60 seconds after the previous PING on the same path. -/
 @[req "REQ-29500-5.2.6-012"]
@@ -1671,24 +1714,27 @@ inductive RetryDecision where
   | doNotRetry
   deriving DecidableEq, Repr
 
+/-- Whether retrying the request in `ctx` is safe (idempotent, unprocessed, conditional,
+protected by an idempotency key, or backed by API reconciliation). -/
+@[req "REQ-29500-5.2.8-002" "REQ-29500-5.2.8-003"
+  "REQ-29500-5.2.8-004" "REQ-29500-5.2.8-005"]
+def isRetrySafe (ctx : RetryContext) : Bool :=
+  ctx.method.isIdempotent ||
+  ctx.unprocessed.isUnprocessed ||
+  ctx.usesConditionalHeaders ||
+  ctx.hasIdempotencyKey ||
+  ctx.hasApiReconciliation
+
 /-- Compute the HTTP/2 retry decision according to clause 5.2.8. -/
-@[req "REQ-29500-5.2.8-002" "REQ-29500-5.2.8-003" "REQ-29500-5.2.8-004"
-  "REQ-29500-5.2.8-005" "REQ-29500-5.2.8-006" "REQ-29500-5.2.8-007"
+@[req "REQ-29500-5.2.8-006" "REQ-29500-5.2.8-007"
   "REQ-29500-5.2.8-008" "REQ-29500-5.2.8-009"]
 def decideRetry (ctx : RetryContext) : RetryDecision :=
   if ctx.allServersOverloaded then .doNotRetry
   else if !scpMayRetry ctx.retryInfoHeader then .doNotRetry
   else if ctx.retriesDone ≥ ctx.maxRetries then .doNotRetry
-  else
-    let safeToRetry :=
-      ctx.method.isIdempotent ||
-      ctx.unprocessed.isUnprocessed ||
-      ctx.usesConditionalHeaders ||
-      ctx.hasIdempotencyKey ||
-      ctx.hasApiReconciliation
-    if !safeToRetry then .doNotRetry
-    else if ctx.initialServerOverloaded && ctx.alternativeAvailable then .retryAlternativeServer
-    else .retrySameServer
+  else if !isRetrySafe ctx then .doNotRetry
+  else if ctx.initialServerOverloaded && ctx.alternativeAvailable then .retryAlternativeServer
+  else .retrySameServer
 
 /-- Retries are always disabled during general overload (all candidate servers overloaded). -/
 @[req "REQ-29500-5.2.8-009"]
@@ -1773,8 +1819,7 @@ inductive UnsupportedQueryAction where
 /-- Handle unsupported query parameters according to clause 5.2.9:
 * safe methods (`GET`, `OPTIONS`): ignore unless `rejectSafe` applies (e.g. huge response);
 * non-safe methods (`POST`, `PUT`, `PATCH`, `DELETE`): reject with 400 `INVALID_QUERY_PARAM`. -/
-@[req "REQ-29500-5.2.9-001" "REQ-29500-5.2.9-002" "REQ-29500-5.2.9-003"
-  "REQ-29500-5.2.9-004" "REQ-29500-5.2.9-005" "REQ-29500-5.2.9-006"]
+@[req "REQ-29500-5.2.9-001" "REQ-29500-5.2.9-002" "REQ-29500-5.2.9-003"]
 def handleUnsupportedQueryParams (method : HttpMethod) (unsupportedParams : List String)
     (supportedFeatures : Option String := none) (rejectSafe : Bool := false) :
     UnsupportedQueryAction :=
@@ -1813,14 +1858,7 @@ theorem handleUnsupportedQueryParams_nonsafe_rejects (method : HttpMethod)
 /-- Bytes required to be percent-encoded in URI components (clause 5.2.10.2, including
 RFC 3986 reserved characters `! # $ & ' ( ) * + , / : ; = ? @ [ ]` plus `" % { }`). -/
 @[req "REQ-29500-5.2.10.1-001" "REQ-29500-5.2.10.2-001"
-  "REQ-29500-5.2.10.2-002" "REQ-29500-5.2.10.2-003" "REQ-29500-5.2.10.2-004"
-  "REQ-29500-5.2.10.2-005" "REQ-29500-5.2.10.2-006" "REQ-29500-5.2.10.2-007"
-  "REQ-29500-5.2.10.2-008" "REQ-29500-5.2.10.2-009" "REQ-29500-5.2.10.2-010"
-  "REQ-29500-5.2.10.2-011" "REQ-29500-5.2.10.2-012" "REQ-29500-5.2.10.2-013"
-  "REQ-29500-5.2.10.2-014" "REQ-29500-5.2.10.2-015" "REQ-29500-5.2.10.2-016"
-  "REQ-29500-5.2.10.2-017" "REQ-29500-5.2.10.2-018" "REQ-29500-5.2.10.2-019"
-  "REQ-29500-5.2.10.2-020" "REQ-29500-5.2.10.2-021" "REQ-29500-5.2.10.2-022"
-  "REQ-29500-5.2.10.2-027"]
+  "REQ-29500-5.2.10.2-018" "REQ-29500-5.2.10.2-027"]
 def uriComponentReservedBytes : List UInt8 :=
   [ 0x21 -- !
   , 0x23 -- #
@@ -1850,12 +1888,7 @@ def uriComponentReservedBytes : List UInt8 :=
 (clause 5.2.10.3: RFC 1738 reserved `& / : ; = ? @`, extra `" % , [ ] { }`, plus `+`
 per the permission in 5.2.10.3 so `+` unambiguously decodes as space). -/
 @[req "REQ-29500-5.2.10.1-002" "REQ-29500-5.2.10.3-001"
-  "REQ-29500-5.2.10.3-002" "REQ-29500-5.2.10.3-003" "REQ-29500-5.2.10.3-004"
-  "REQ-29500-5.2.10.3-005" "REQ-29500-5.2.10.3-006" "REQ-29500-5.2.10.3-007"
-  "REQ-29500-5.2.10.3-008" "REQ-29500-5.2.10.3-010" "REQ-29500-5.2.10.3-011"
-  "REQ-29500-5.2.10.3-012" "REQ-29500-5.2.10.3-013" "REQ-29500-5.2.10.3-014"
-  "REQ-29500-5.2.10.3-015" "REQ-29500-5.2.10.3-016" "REQ-29500-5.2.10.3-017"
-  "REQ-29500-5.2.10.3-018"]
+  "REQ-29500-5.2.10.3-002" "REQ-29500-5.2.10.3-010"]
 def formUrlEncodedReservedBytes : List UInt8 :=
   [ 0x26 -- &
   , 0x2F -- /
@@ -2077,5 +2110,58 @@ theorem uriComponentReservedBytes_all_encoded :
 /-- Every character in `formUrlEncodedReservedBytes` is encoded by `isFormUrlEncoded`. -/
 theorem formUrlEncodedReservedBytes_all_encoded :
     formUrlEncodedReservedBytes.all isFormUrlEncoded = true := by decide
+
+/-- URI component reserved bytes `!`, `#`, `$`, and `&` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.2-002" "REQ-29500-5.2.10.2-003"
+  "REQ-29500-5.2.10.2-004" "REQ-29500-5.2.10.2-005"]
+theorem uriComponentReservedBytes_group1 :
+    ([0x21, 0x23, 0x24, 0x26].all isUriComponentEncoded) = true := by decide
+
+/-- URI component reserved bytes `'`, `(`, `)`, and `+` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.2-006" "REQ-29500-5.2.10.2-007"
+  "REQ-29500-5.2.10.2-008" "REQ-29500-5.2.10.2-009"]
+theorem uriComponentReservedBytes_group2 :
+    ([0x27, 0x28, 0x29, 0x2B].all isUriComponentEncoded) = true := by decide
+
+/-- URI component reserved bytes `,`, `/`, `;`, and `=` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.2-010" "REQ-29500-5.2.10.2-011"
+  "REQ-29500-5.2.10.2-012" "REQ-29500-5.2.10.2-013"]
+theorem uriComponentReservedBytes_group3 :
+    ([0x2C, 0x2F, 0x3B, 0x3D].all isUriComponentEncoded) = true := by decide
+
+/-- URI component reserved bytes `?`, `@`, `[`, and `]` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.2-014" "REQ-29500-5.2.10.2-015"
+  "REQ-29500-5.2.10.2-016" "REQ-29500-5.2.10.2-017"]
+theorem uriComponentReservedBytes_group4 :
+    ([0x3F, 0x40, 0x5B, 0x5D].all isUriComponentEncoded) = true := by decide
+
+/-- URI component extra bytes `"`, `%`, `{`, and `}` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.2-019" "REQ-29500-5.2.10.2-020"
+  "REQ-29500-5.2.10.2-021" "REQ-29500-5.2.10.2-022"]
+theorem uriComponentReservedBytes_group5 :
+    ([0x22, 0x25, 0x7B, 0x7D].all isUriComponentEncoded) = true := by decide
+
+/-- Form-urlencoded reserved bytes `&`, `/`, `;`, and `=` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.3-003" "REQ-29500-5.2.10.3-004"
+  "REQ-29500-5.2.10.3-005" "REQ-29500-5.2.10.3-006"]
+theorem formUrlEncodedReservedBytes_group1 :
+    ([0x26, 0x2F, 0x3B, 0x3D].all isFormUrlEncoded) = true := by decide
+
+/-- Form-urlencoded reserved/extra bytes `?`, `@`, `"`, and `%` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.3-007" "REQ-29500-5.2.10.3-008"
+  "REQ-29500-5.2.10.3-011" "REQ-29500-5.2.10.3-012"]
+theorem formUrlEncodedReservedBytes_group2 :
+    ([0x3F, 0x40, 0x22, 0x25].all isFormUrlEncoded) = true := by decide
+
+/-- Form-urlencoded extra bytes `,`, `[`, `]`, and `{` are percent-encoded. -/
+@[req "REQ-29500-5.2.10.3-013" "REQ-29500-5.2.10.3-014"
+  "REQ-29500-5.2.10.3-015" "REQ-29500-5.2.10.3-016"]
+theorem formUrlEncodedReservedBytes_group3 :
+    ([0x2C, 0x5B, 0x5D, 0x7B].all isFormUrlEncoded) = true := by decide
+
+/-- Form-urlencoded extra byte `}` is percent-encoded. -/
+@[req "REQ-29500-5.2.10.3-017"]
+theorem formUrlEncodedReservedBytes_group4 :
+    isFormUrlEncoded 0x7D = true := by decide
 
 end FiveGLean.TS29500

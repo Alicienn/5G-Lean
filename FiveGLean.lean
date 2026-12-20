@@ -70,6 +70,11 @@ import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
+import FiveGLean.TS38214.CsiCommon
+import FiveGLean.TS38214.CsiBeam
+import FiveGLean.TS38214.CsiTypeI
+import FiveGLean.TS38214.CsiTypeII
+import FiveGLean.TS38214.TdraSelect
 import FiveGLean.TS38214.Tests
 import FiveGLean.TS38214.CsiTables
 import FiveGLean.TS38214.Csi
@@ -78,6 +83,13 @@ import FiveGLean.TS38214.CsiPriority
 import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
+import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.VrbPrb
+import FiveGLean.TS38214.CsiRsConfig
+import FiveGLean.TS38214.Srs
+import FiveGLean.TS38214.SpsCg
+import FiveGLean.TS38214.FreqHop
+import FiveGLean.TS38214.MappingTests
 import FiveGLean.TS38213.HarqAck
 import FiveGLean.TS38213.PucchUci
 import FiveGLean.TS38213.RandomAccess
@@ -92,6 +104,11 @@ import FiveGLean.TS38213.PowerControlExt
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
+import FiveGLean.TS38213.Bwp
+import FiveGLean.TS38213.Type0Pdcch
+import FiveGLean.TS38213.HarqAckExtra
+import FiveGLean.TS38213.GroupCommonDci
+import FiveGLean.TS38213.BwpTests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
@@ -226,6 +243,8 @@ import FiveGLean.TS38415
 import FiveGLean.TS23501
 import FiveGLean.TS24301.AttachInit
 import FiveGLean.TS24301.AttachInitTests
+import FiveGLean.TS24301.AttachRequest
+import FiveGLean.TS24301.AttachRequestTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
 import FiveGLean.TS24501.Security.Count

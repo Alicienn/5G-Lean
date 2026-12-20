@@ -7,3 +7,11 @@ import FiveGLean.TS29244.NodeProc
 import FiveGLean.TS29244.NodeProcTests
 import FiveGLean.TS29244.SessionProc
 import FiveGLean.TS29244.SessionProcTests
+import FiveGLean.TS29244.NodeMsg
+import FiveGLean.TS29244.NodeMsgTests
+import FiveGLean.TS29244.Pcc
+import FiveGLean.TS29244.PccTests
+import FiveGLean.TS29244.Functions
+import FiveGLean.TS29244.FunctionsTests
+import FiveGLean.TS29244.AssocMsg
+import FiveGLean.TS29244.AssocMsgTests

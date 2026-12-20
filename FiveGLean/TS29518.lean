@@ -31,4 +31,20 @@ Waivers and abstractions: `FiveGLean/TS29518/WaiversMtLocation.md`.
   Waivers: `FiveGLean/TS29518/WaiversNonUeN2.md`.
 * `FiveGLean.TS29518.EventExposure` and `EventExposureTests`: the `Namf_EventExposure`
   service (clause 5.3). Waivers: `FiveGLean/TS29518/WaiversEventExposure.md`.
+* `FiveGLean.TS29518.N1N2`: `Namf_Communication` UE-specific N1/N2 message operations
+  (clause 5.2.2.3);
+* `FiveGLean.TS29518.N1N2Tests`: executable `#guard` and `decide` tests for clause 5.2.2.3.
+
+Waivers and abstractions: `FiveGLean/TS29518/WaiversN1N2.md`.
+* `FiveGLean.TS29518.UeContext`: `Namf_Communication` UE Context service
+  operations (clause 5.2.2.2: `UEContextTransfer`, `RegistrationStatusUpdate`,
+  `CreateUEContext`, `ReleaseUEContext`, `RelocateUEContext`,
+  `CancelRelocateUEContext`);
+* `FiveGLean.TS29518.UeContextTests`: executable `#guard` and `decide` tests.
+  Waivers: `FiveGLean/TS29518/WaiversUeContext.md`.
+* `FiveGLean.TS29518.NonUeN2` and `FiveGLean.TS29518.NonUeN2Tests`: clauses 5.2.2.4
+  and 5.2.2.5 (non-UE N2 message and AMF status change operations).
+  Waivers: `FiveGLean/TS29518/WaiversNonUeN2.md`.
+
+Waivers and abstractions: `FiveGLean/TS29518/WaiversUeContext.md`.
 -/
