@@ -226,4 +226,13 @@ def stSdSub : SubState := (subStep stSd1 (.subscribe (some sdSub))).1
 #guard (subStep { st0 with subCfg := { internalError := true } }
     (.unsubscribe "sub1")).2.1.code == 500
 
+-- 14. Request metadata helper checks
+#guard subRequestMethod (.subscribe (some amfSubData)) == "POST"
+#guard subRequestMethod (.updateSub "sub1" none) == "PATCH"
+#guard subRequestMethod (.unsubscribe "sub1") == "DELETE"
+#guard subRequestMethod (.listNfs none none smfAuth true) == "GET"
+#guard !subRequestHasBody (.unsubscribe "sub1")
+#guard !subRequestHasBody (.unsubscribeInterPlmn "123456-sub1" { code := 204 })
+#guard subRequestUri "https://nrf" (.getSharedDataList [sd1]) == "https://nrf/nnrf-nfm/v1/shared-data"
+
 end FiveGLean.TS29510.SubscriptionTests

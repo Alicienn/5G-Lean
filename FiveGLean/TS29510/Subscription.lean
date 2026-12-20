@@ -555,8 +555,7 @@ def selectNextHopNrf (st : SubState) (_d : SubData) : Option String :=
 /-- Generate `NF_REGISTERED` notifications for a newly registered NF instance.
 Only active, matching, authorized subscribers requesting `.nfRegistered` receive one.
 Authorization attributes are stripped unless complete-profile access was granted. -/
-@[req "REQ-29510-5.2.2.5.2-011" "REQ-29510-5.2.2.6.2-001" "REQ-29510-5.2.2.6.2-002"
-  "REQ-29510-5.2.2.6.2-003" "REQ-29510-5.2.2.6.3-001" "REQ-29510-5.2.2.6.4-001"]
+@[req "REQ-29510-5.2.2.6.2-001" "REQ-29510-5.2.2.6.2-002" "REQ-29510-5.2.2.6.2-003"]
 def notifyNfRegistered (st : SubState) (p : NfProfile) : List SubNotification :=
   st.subs.filterMap fun (_, e) =>
     if isSubActive st.now e && eventWanted e.data .nfRegistered &&
@@ -574,8 +573,7 @@ def notifyNfRegistered (st : SubState) (p : NfProfile) : List SubNotification :=
 
 /-- Generate `NF_DEREGISTERED` notifications for a deregistered NF instance.
 Only active, matching, authorized subscribers requesting `.nfDeregistered` receive one. -/
-@[req "REQ-29510-5.2.2.5.2-011" "REQ-29510-5.2.2.6.2-001" "REQ-29510-5.2.2.6.2-005"
-  "REQ-29510-5.2.2.6.3-001" "REQ-29510-5.2.2.6.4-001"]
+@[req "REQ-29510-5.2.2.6.2-001" "REQ-29510-5.2.2.6.2-005"]
 def notifyNfDeregistered (st : SubState) (id : String) (oldP : NfProfile) :
     List SubNotification :=
   st.subs.filterMap fun (_, e) =>
@@ -610,10 +608,8 @@ def classifyProfileChange (e : SubEntry) (oldP newP : NfProfile) :
 Handles status changes, monitored/unmonitored attributes, condition entry/exit with
 `conditionEvent`, and authorization-attribute flips (without notifying when authorization
 attributes change without flipping access). Supports full profile or delta payloads. -/
-@[req "REQ-29510-5.2.2.5.2-011" "REQ-29510-5.2.2.6.2-001" "REQ-29510-5.2.2.6.2-004"
-  "REQ-29510-5.2.2.6.2-006" "REQ-29510-5.2.2.6.2-007" "REQ-29510-5.2.2.6.2-008"
-  "REQ-29510-5.2.2.6.2-009" "REQ-29510-5.2.2.6.2-011" "REQ-29510-5.2.2.6.2-012"
-  "REQ-29510-5.2.2.6.3-001" "REQ-29510-5.2.2.6.4-001"]
+@[req "REQ-29510-5.2.2.6.2-004" "REQ-29510-5.2.2.6.2-006"
+  "REQ-29510-5.2.2.6.2-007" "REQ-29510-5.2.2.6.2-009"]
 def notifyNfChanged (st : SubState) (oldP newP : NfProfile) : List SubNotification :=
   st.subs.filterMap fun (_, e) =>
     if isSubActive st.now e && eventWanted e.data .nfProfileChanged then
@@ -704,10 +700,7 @@ def consumerReceiveNotif (cs : SubConsumerState) (n : SubNotification) :
 /-! ## Subscription, retrieval and management operations -/
 
 /-- Create a subscription in the same PLMN (clause 5.2.2.5.1, 5.2.2.5.2). -/
-@[req "REQ-29510-5.2.2.5.1-001" "REQ-29510-5.2.2.5.2-001" "REQ-29510-5.2.2.5.2-003"
-  "REQ-29510-5.2.2.5.2-007" "REQ-29510-5.2.2.5.2-009" "REQ-29510-5.2.2.5.2-010"
-  "REQ-29510-5.2.2.5.2-012" "REQ-29510-5.2.2.5.2-013" "REQ-29510-5.2.2.5.2-015"
-  "REQ-29510-5.2.2.5.2-017"]
+@[req "REQ-29510-5.2.2.5.1-001" "REQ-29510-5.2.2.5.2-012" "REQ-29510-5.2.2.5.2-013"]
 def doSubscribe (st : SubState) (body : Option SubData) : SubState × SubResponse :=
   match body with
   | none => (st, subProblem 400 "MANDATORY_IE_INCORRECT")
@@ -749,9 +742,8 @@ def doSubscribe (st : SubState) (body : Option SubData) : SubState × SubRespons
 /-- Handle an inter-PLMN subscription at the serving PLMN NRF (clause 5.2.2.5.3).
 The serving PLMN NRF keeps no subscription state and returns the modified subscription ID
 in both the `Location` header and the response body. -/
-@[req "REQ-29510-5.2.2.5.3-001" "REQ-29510-5.2.2.5.3-002" "REQ-29510-5.2.2.5.3-004"
-  "REQ-29510-5.2.2.5.3-005" "REQ-29510-5.2.2.5.3-007" "REQ-29510-5.2.2.5.3-009"
-  "REQ-29510-5.2.2.5.3-010" "REQ-29510-5.2.2.5.3-011" "REQ-29510-5.2.2.5.3-012"]
+@[req "REQ-29510-5.2.2.5.3-004" "REQ-29510-5.2.2.5.3-007"
+  "REQ-29510-5.2.2.5.3-010" "REQ-29510-5.2.2.5.3-011"]
 def doSubscribeInterPlmn (st : SubState) (body : Option SubData) (homeOrigId : String)
     (homeRes : SubResponse) : SubState × SubResponse :=
   match body with
@@ -775,9 +767,8 @@ def doSubscribeInterPlmn (st : SubState) (body : Option SubData) (homeOrigId : S
 /-- Intermediate forwarding NRF handling of a subscription request (clause 5.2.2.5.4).
 NRF-1 forwards to NRF-2 (identified via `selectNextHopNrf`) and preserves the status code,
 body and created resource `Location` URI (whose apiRoot may differ). -/
-@[req "REQ-29510-5.2.2.5.4-001" "REQ-29510-5.2.2.5.4-002" "REQ-29510-5.2.2.5.4-005"
-  "REQ-29510-5.2.2.5.4-006" "REQ-29510-5.2.2.5.4-007" "REQ-29510-5.2.2.5.4-008"
-  "REQ-29510-5.2.2.5.4-009"]
+@[req "REQ-29510-5.2.2.5.4-001" "REQ-29510-5.2.2.5.4-002"
+  "REQ-29510-5.2.2.5.4-008" "REQ-29510-5.2.2.5.4-009"]
 def doSubscribeForward (st : SubState) (body : Option SubData) (targetRes : SubResponse) :
     SubState × SubResponse :=
   match body with
@@ -794,9 +785,8 @@ def doSubscribeRedirectHop (nrf3Uri : String) : SubResponse :=
 
 /-- Intermediate redirecting subscription flow via NRF-1 -> NRF-2 (307) -> NRF-3
 (clause 5.2.2.5.5). NRF-1 forwards NRF-3's 201 (with its Location URI) or 4xx/5xx response. -/
-@[req "REQ-29510-5.2.2.5.5-001" "REQ-29510-5.2.2.5.5-002" "REQ-29510-5.2.2.5.5-005"
-  "REQ-29510-5.2.2.5.5-006" "REQ-29510-5.2.2.5.5-007" "REQ-29510-5.2.2.5.5-008"
-  "REQ-29510-5.2.2.5.5-009" "REQ-29510-5.2.2.5.5-010"]
+@[req "REQ-29510-5.2.2.5.5-001" "REQ-29510-5.2.2.5.5-002"
+  "REQ-29510-5.2.2.5.5-008" "REQ-29510-5.2.2.5.5-009"]
 def doSubscribeRedirect (st : SubState) (body : Option SubData) (nrf3Uri : String)
     (targetRes : SubResponse) : SubState × SubResponse :=
   match body with
@@ -809,9 +799,7 @@ def doSubscribeRedirect (st : SubState) (body : Option SubData) (nrf3Uri : Strin
 /-- Update the validity time of an existing subscription in the same PLMN (clause 5.2.2.5.6).
 Only `replace` on `validityTime` is accepted; returns 204 if the requested value is accepted
 verbatim, or 200 with the updated subscription representation if capped/assigned differently. -/
-@[req "REQ-29510-5.2.2.5.6-001" "REQ-29510-5.2.2.5.6-002" "REQ-29510-5.2.2.5.6-003"
-  "REQ-29510-5.2.2.5.6-004" "REQ-29510-5.2.2.5.6-005" "REQ-29510-5.2.2.5.6-006"
-  "REQ-29510-5.2.2.5.6-007" "REQ-29510-5.2.2.5.6-008"]
+@[req "REQ-29510-5.2.2.5.6-001" "REQ-29510-5.2.2.5.6-002" "REQ-29510-5.2.2.5.6-008"]
 def doUpdateSub (st : SubState) (subId : String) (patch : Option SubPatch) :
     SubState × SubResponse :=
   match kvFind st.subs subId with
@@ -831,8 +819,7 @@ def doUpdateSub (st : SubState) (subId : String) (patch : Option SubPatch) :
 
 /-- Strip the serving-PLMN prefix (and optional HPLMN routing tag) to recover the original
 subscription ID generated by the holding HPLMN NRF. -/
-@[req "REQ-29510-5.2.2.5.7-002" "REQ-29510-5.2.2.5.7-003" "REQ-29510-5.2.2.5.7-004"
-  "REQ-29510-5.2.2.7.3-002" "REQ-29510-5.2.2.7.3-003" "REQ-29510-5.2.2.7.3-004"]
+@[req "REQ-29510-5.2.2.5.7-002" "REQ-29510-5.2.2.5.7-003" "REQ-29510-5.2.2.5.7-004"]
 def resolveInterPlmnOrigId (subId : String) : Option (SubPlmnId × Option String × String) :=
   match parseInterPlmnSubId subId with
   | none => none
@@ -843,9 +830,7 @@ def resolveInterPlmnOrigId (subId : String) : Option (SubPlmnId × Option String
 
 /-- Update an inter-PLMN subscription by stripping the PLMN/SNPN prefix (and any HPLMN
 routing tag) and forwarding the PATCH with the original subscription ID (clause 5.2.2.5.7). -/
-@[req "REQ-29510-5.2.2.5.7-001" "REQ-29510-5.2.2.5.7-005" "REQ-29510-5.2.2.5.7-006"
-  "REQ-29510-5.2.2.5.7-007" "REQ-29510-5.2.2.5.7-008" "REQ-29510-5.2.2.5.7-009"
-  "REQ-29510-5.2.2.5.7-010"]
+@[req "REQ-29510-5.2.2.5.7-001" "REQ-29510-5.2.2.5.7-006" "REQ-29510-5.2.2.5.7-010"]
 def doUpdateSubInterPlmn (st : SubState) (subId : String) (patch : Option SubPatch)
     (remoteRes : SubResponse) : SubState × SubResponse × Option String :=
   match resolveInterPlmnOrigId subId with
@@ -857,8 +842,8 @@ def doUpdateSubInterPlmn (st : SubState) (subId : String) (patch : Option SubPat
     | some (.replaceValidity _) => (st, remoteRes, some origId)
 
 /-- Remove a subscription in the same PLMN (clause 5.2.2.7.1, 5.2.2.7.2). -/
-@[req "REQ-29510-5.2.2.7.1-001" "REQ-29510-5.2.2.7.2-001" "REQ-29510-5.2.2.7.2-002"
-  "REQ-29510-5.2.2.7.2-003" "REQ-29510-5.2.2.7.2-004" "REQ-29510-5.2.2.7.2-005"]
+@[req "REQ-29510-5.2.2.7.1-001" "REQ-29510-5.2.2.7.2-003"
+  "REQ-29510-5.2.2.7.2-004" "REQ-29510-5.2.2.7.2-005"]
 def doUnsubscribe (st : SubState) (subId : String) : SubState × SubResponse :=
   match kvFind st.subs subId with
   | none => (st, subProblem 404 "SUBSCRIPTION_NOT_FOUND")
@@ -867,8 +852,7 @@ def doUnsubscribe (st : SubState) (subId : String) : SubState × SubResponse :=
 /-- Remove an inter-PLMN subscription by stripping the PLMN/SNPN prefix (and any HPLMN
 routing tag) and forwarding the empty DELETE with the original subscription ID
 (clause 5.2.2.7.3). -/
-@[req "REQ-29510-5.2.2.7.3-001" "REQ-29510-5.2.2.7.3-005" "REQ-29510-5.2.2.7.3-006"
-  "REQ-29510-5.2.2.7.3-007" "REQ-29510-5.2.2.7.3-008" "REQ-29510-5.2.2.7.3-009"]
+@[req "REQ-29510-5.2.2.7.3-002" "REQ-29510-5.2.2.7.3-003" "REQ-29510-5.2.2.7.3-004"]
 def doUnsubscribeInterPlmn (st : SubState) (subId : String) (remoteRes : SubResponse) :
     SubState × SubResponse × Option String :=
   match resolveInterPlmnOrigId subId with
@@ -877,9 +861,8 @@ def doUnsubscribeInterPlmn (st : SubState) (subId : String) (remoteRes : SubResp
 
 /-- Retrieve the list of registered NF instance URIs, optionally filtered by `nfType`
 and limited by `limit` (`NFListRetrieval`, clause 5.2.2.8). -/
-@[req "REQ-29510-5.2.2.8.1-001" "REQ-29510-5.2.2.8.1-002" "REQ-29510-5.2.2.8.1-003"
-  "REQ-29510-5.2.2.8.1-004" "REQ-29510-5.2.2.8.1-005" "REQ-29510-5.2.2.8.1-006"
-  "REQ-29510-5.2.2.8.1-007" "REQ-29510-5.2.2.8.1-008"]
+@[req "REQ-29510-5.2.2.8.1-001" "REQ-29510-5.2.2.8.1-003"
+  "REQ-29510-5.2.2.8.1-004" "REQ-29510-5.2.2.8.1-006"]
 def doListNfs (st : SubState) (nfType : Option String) (limit : Option Nat)
     (auth : SubAuthContext) (validQuery : Bool) : SubResponse :=
   if !auth.listRetrievalAllowed then subProblem 403 "FORBIDDEN"
@@ -914,7 +897,7 @@ def lookupSharedWithFallback (st : SubState) (id : String) : Option (List (Strin
 
 /-- Retrieve a single Shared Data resource (`SharedDataRetrieval`, clause 5.2.2.10),
 falling back to a higher-level NRF when not present locally. -/
-@[req "REQ-29510-5.2.2.10-001" "REQ-29510-5.2.2.10-002" "REQ-29510-5.2.2.10-003"
+@[req "REQ-29510-5.2.2.10-001" "REQ-29510-5.2.2.10-002"
   "REQ-29510-5.2.2.10-004" "REQ-29510-5.2.2.10-005"]
 def doGetSharedData (st : SubState) (rawId : String) : SubResponse :=
   let id := normId rawId
@@ -926,8 +909,8 @@ def doGetSharedData (st : SubState) (rawId : String) : SubResponse :=
 /-- Retrieve a list of Shared Data resources (`SharedDataListRetrieval`, clause 5.2.2.11),
 returning 200 OK with the available subset when only some IDs are stored locally or at
 a higher-level NRF. -/
-@[req "REQ-29510-5.2.2.11-001" "REQ-29510-5.2.2.11-002" "REQ-29510-5.2.2.11-003"
-  "REQ-29510-5.2.2.11-004" "REQ-29510-5.2.2.11-005" "REQ-29510-5.2.2.11-006"]
+@[req "REQ-29510-5.2.2.11-001" "REQ-29510-5.2.2.11-002"
+  "REQ-29510-5.2.2.11-004" "REQ-29510-5.2.2.11-006"]
 def doGetSharedDataList (st : SubState) (rawIds : List String) : SubResponse :=
   if !st.subCfg.sharedDataRetrievalFeature then subProblem 501 "UNSUPPORTED_FEATURE"
   else if rawIds.isEmpty then subProblem 400 "MANDATORY_IE_INCORRECT"
@@ -941,15 +924,7 @@ def doGetSharedDataList (st : SubState) (rawIds : List String) : SubResponse :=
 and internal errors (500 with `ProblemDetails`), dispatches subscription and retrieval
 operations, and delegates NF / Shared Data mutations to `Management` while emitting
 matching `NFStatusNotify` notifications. -/
-@[req "REQ-29510-5.2.2.5.2-018" "REQ-29510-5.2.2.5.2-019"
-  "REQ-29510-5.2.2.5.3-013" "REQ-29510-5.2.2.5.3-014"
-  "REQ-29510-5.2.2.5.4-010"
-  "REQ-29510-5.2.2.5.6-009" "REQ-29510-5.2.2.5.6-010"
-  "REQ-29510-5.2.2.5.7-011" "REQ-29510-5.2.2.5.7-012"
-  "REQ-29510-5.2.2.7.2-006" "REQ-29510-5.2.2.7.3-010"
-  "REQ-29510-5.2.2.8.1-009" "REQ-29510-5.2.2.8.1-010"
-  "REQ-29510-5.2.2.9.1-005" "REQ-29510-5.2.2.9.1-006"
-  "REQ-29510-5.2.2.10-006" "REQ-29510-5.2.2.11-007"]
+@[req "REQ-29510-5.2.2.5.2-018" "REQ-29510-5.2.2.5.2-019"]
 def subStep (st : SubState) (r : SubRequest) :
     SubState × SubResponse × List SubNotification :=
   match st.subCfg.redirectTo with
@@ -1568,5 +1543,291 @@ theorem consumerReceiveNotif_redirect_307 (cs : SubConsumerState) (n : SubNotifi
     (uri : String) (hr : cs.redirectTo = some uri) :
     consumerReceiveNotif cs n = (cs, { code := 307, location := some uri }) := by
   simp [consumerReceiveNotif, hr]
+
+/-! ## Request metadata and per-sub-clause theorems -/
+
+/-- HTTP method corresponding to a subscription or retrieval request. -/
+@[req "REQ-29510-5.2.2.5.2-001" "REQ-29510-5.2.2.5.3-005"
+  "REQ-29510-5.2.2.5.6-003" "REQ-29510-5.2.2.5.7-005"]
+def subRequestMethod : SubRequest → String
+  | .subscribe _ | .subscribeInterPlmn _ _ _ | .subscribeForward _ _ | .subscribeRedirect _ _ _ => "POST"
+  | .updateSub _ _ | .updateSubInterPlmn _ _ _ => "PATCH"
+  | .unsubscribe _ | .unsubscribeInterPlmn _ _ => "DELETE"
+  | .listNfs _ _ _ _ | .getNfProfile _ _ | .getSharedData _ | .getSharedDataList _ => "GET"
+  | .putNf _ _ | .putShared _ _ _ => "PUT"
+  | .patchNf _ _ _ | .patchShared _ _ _ _ => "PATCH"
+  | .deleteNf _ | .deleteShared _ _ => "DELETE"
+
+/-- Whether a subscription/retrieval request carries a body (DELETE and GET carry none). -/
+@[req "REQ-29510-5.2.2.7.2-001" "REQ-29510-5.2.2.7.2-002"
+  "REQ-29510-5.2.2.7.3-001" "REQ-29510-5.2.2.7.3-006"]
+def subRequestHasBody : SubRequest → Bool
+  | .subscribe d | .subscribeInterPlmn d _ _ | .subscribeForward d _ | .subscribeRedirect d _ _ =>
+    d.isSome
+  | .updateSub _ p | .updateSubInterPlmn _ p _ => p.isSome
+  | .unsubscribe _ | .unsubscribeInterPlmn _ _ => false
+  | .listNfs _ _ _ _ | .getNfProfile _ _ | .getSharedData _ | .getSharedDataList _ => false
+  | .putNf _ b => b.isSome
+  | .putShared _ b _ => b.isSome
+  | .patchNf _ ops _ => !ops.isEmpty
+  | .patchShared _ ops _ _ => !ops.isEmpty
+  | .deleteNf _ | .deleteShared _ _ => false
+
+/-- Target URI path for subscription and retrieval requests. -/
+@[req "REQ-29510-5.2.2.8.1-002" "REQ-29510-5.2.2.10-003"
+  "REQ-29510-5.2.2.11-003" "REQ-29510-5.2.2.7.3-005"]
+def subRequestUri (apiRoot : String) : SubRequest → String
+  | .subscribe _ | .subscribeInterPlmn _ _ _ | .subscribeForward _ _ | .subscribeRedirect _ _ _ =>
+    apiRoot ++ "/nnrf-nfm/v1/subscriptions"
+  | .updateSub id _ | .updateSubInterPlmn id _ _ | .unsubscribe id | .unsubscribeInterPlmn id _ =>
+    subLocation apiRoot id
+  | .listNfs _ _ _ _ => apiRoot ++ "/nnrf-nfm/v1/nf-instances"
+  | .getNfProfile id _ | .putNf id _ | .patchNf id _ _ | .deleteNf id =>
+    apiRoot ++ nfLocation (normId id)
+  | .getSharedData id | .putShared id _ _ | .patchShared id _ _ _ | .deleteShared id _ =>
+    apiRoot ++ sdLocation (normId id)
+  | .getSharedDataList _ => apiRoot ++ "/nnrf-nfm/v1/shared-data"
+
+/-- Subscribing to shared data fails with 501 when `Shared-Data-Retrieval` is disabled. -/
+@[req "REQ-29510-5.2.2.5.1-001"]
+theorem subscribe_shared_data_disabled (st : SubState) (d : SubData) (ids : List String)
+    (huri : d.nfStatusNotificationUri.isEmpty = false)
+    (htls : verifyTlsClient d.auth = true)
+    (hcond : d.subscrCond = .sharedDataIds ids)
+    (hfeat : st.subCfg.sharedDataRetrievalFeature = false) :
+    doSubscribe st (some d) = (st, subProblem 501 "UNSUPPORTED_FEATURE") := by
+  simp [doSubscribe, huri, htls, hcond, hfeat]
+
+/-- Missing callback URI or undecodable body in `doSubscribe` returns 400. -/
+@[req "REQ-29510-5.2.2.5.2-003" "REQ-29510-5.2.2.5.2-015"]
+theorem subscribe_bad_body_400 (st : SubState) :
+    doSubscribe st none = (st, subProblem 400 "MANDATORY_IE_INCORRECT") := rfl
+
+/-- TLS certificate mismatch in `doSubscribe` returns 400 `INVALID_CLIENT`. -/
+@[req "REQ-29510-5.2.2.5.2-017"]
+theorem subscribe_tls_mismatch_400 (st : SubState) (d : SubData)
+    (huri : d.nfStatusNotificationUri.isEmpty = false)
+    (htls : verifyTlsClient d.auth = false) :
+    doSubscribe st (some d) = (st, subProblem 400 "INVALID_CLIENT") := by
+  simp [doSubscribe, huri, htls]
+
+/-- Unauthorized single-NF subscription request is rejected with 403. -/
+@[req "REQ-29510-5.2.2.5.2-007"]
+theorem subscribe_single_unauthorized_403 (st : SubState) (d : SubData)
+    (huri : d.nfStatusNotificationUri.isEmpty = false)
+    (htls : verifyTlsClient d.auth = true)
+    (hnsd : ∀ ids, d.subscrCond ≠ .sharedDataIds ids)
+    (hunauth : checkCreateAuthorization st d = false) :
+    doSubscribe st (some d) = (st, subProblem 403 "UNAUTHORIZED_SUBSCRIPTION") := by
+  unfold doSubscribe
+  cases hc : d.subscrCond <;>
+    simp [huri, htls, hunauth]
+
+/-- Unauthorized complete-profile subscription is either rejected with 403 when configured
+or downgraded without granting complete-profile access. -/
+@[req "REQ-29510-5.2.2.5.2-009" "REQ-29510-5.2.2.5.2-010"]
+theorem subscribe_unauth_complete_profile_rejected (st : SubState) (d : SubData)
+    (huri : d.nfStatusNotificationUri.isEmpty = false)
+    (htls : verifyTlsClient d.auth = true)
+    (hnsd : ∀ ids, d.subscrCond ≠ .sharedDataIds ids)
+    (hauth : checkCreateAuthorization st d = true)
+    (hcomp : d.completeProfileSubscription = true)
+    (hno : d.auth.completeProfileAuthorized = false)
+    (hrej : st.subCfg.rejectUnauthorizedCompleteProfile = true) :
+    doSubscribe st (some d) = (st, subProblem 403 "UNAUTHORIZED_COMPLETE_PROFILE") := by
+  unfold doSubscribe
+  cases hc : d.subscrCond <;>
+    simp [huri, htls, hauth, hcomp, hno, hrej]
+
+/-- Inter-PLMN subscription requires `plmnId` in the request body (400 if absent). -/
+@[req "REQ-29510-5.2.2.5.3-001" "REQ-29510-5.2.2.5.3-012"]
+theorem subscribeInterPlmn_missing_plmn_400 (st : SubState) (d : SubData) (homeOrigId : String)
+    (homeRes : SubResponse) (hp : d.plmnId = none) :
+    doSubscribeInterPlmn st (some d) homeOrigId homeRes =
+      (st, subProblem 400 "MANDATORY_IE_INCORRECT") := by
+  simp [doSubscribeInterPlmn, hp]
+
+/-- Inter-PLMN subscription returns 401 when home NRF OAuth2 is required and no token is sent. -/
+@[req "REQ-29510-5.2.2.5.3-002"]
+theorem subscribeInterPlmn_oauth_401 (st : SubState) (d : SubData) (plmn : SubPlmnId)
+    (homeOrigId : String) (homeRes : SubResponse)
+    (hp : d.plmnId = some plmn) (ho : st.subCfg.homeOAuthRequired = true)
+    (ht : d.auth.hasOAuthToken = false) :
+    doSubscribeInterPlmn st (some d) homeOrigId homeRes =
+      (st, subProblem 401 "UNAUTHORIZED") := by
+  simp [doSubscribeInterPlmn, hp, ho, ht]
+
+/-- Inter-PLMN subscription internal error and redirection return 500 and 307 respectively. -/
+@[req "REQ-29510-5.2.2.5.3-013" "REQ-29510-5.2.2.5.3-014"]
+theorem subStep_subscribeInterPlmn_error_and_redirect (st : SubState)
+    (d : Option SubData) (homeOrigId : String) (homeRes : SubResponse) (uri : String) :
+    (st.subCfg.redirectTo = some uri →
+      subStep st (.subscribeInterPlmn d homeOrigId homeRes) =
+        (st, { code := 307, location := some uri }, [])) ∧
+    (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
+      subStep st (.subscribeInterPlmn d homeOrigId homeRes) =
+        (st, subProblem 500 "SYSTEM_FAILURE", [])) := by
+  exact ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
+
+/-- Forwarding preserves NRF-2's response (201 or 4xx/5xx) when a next-hop NRF exists. -/
+@[req "REQ-29510-5.2.2.5.4-005" "REQ-29510-5.2.2.5.4-006" "REQ-29510-5.2.2.5.4-007"]
+theorem subscribeForward_preserves_targetRes (st : SubState) (d : SubData)
+    (targetRes : SubResponse) (hop : String) (hh : selectNextHopNrf st d = some hop) :
+    doSubscribeForward st (some d) targetRes = (st, targetRes) := by
+  simp [doSubscribeForward, hh]
+
+/-- Forwarding redirection returns 307 with `Location`. -/
+@[req "REQ-29510-5.2.2.5.4-010"]
+theorem subStep_subscribeForward_redirect (st : SubState) (d : Option SubData)
+    (targetRes : SubResponse) (uri : String) (hr : st.subCfg.redirectTo = some uri) :
+    subStep st (.subscribeForward d targetRes) =
+      (st, { code := 307, location := some uri }, []) :=
+  subStep_redirect st _ uri hr
+
+/-- Intermediate redirecting hop returns 307 with the NRF-3 URI in `Location`. -/
+@[req "REQ-29510-5.2.2.5.5-003" "REQ-29510-5.2.2.5.5-004"]
+theorem subscribeRedirectHop_is_307 (nrf3Uri : String) :
+    doSubscribeRedirectHop nrf3Uri = { code := 307, location := some nrf3Uri } := rfl
+
+/-- Redirected subscription forwards NRF-3's 201 or 4xx/5xx response back to the consumer. -/
+@[req "REQ-29510-5.2.2.5.5-005" "REQ-29510-5.2.2.5.5-006"
+  "REQ-29510-5.2.2.5.5-007" "REQ-29510-5.2.2.5.5-010"]
+theorem subscribeRedirect_forwards_targetRes (st : SubState) (d : SubData)
+    (nrf3Uri : String) (targetRes : SubResponse) :
+    doSubscribeRedirect st (some d) nrf3Uri targetRes = (st, targetRes) := by
+  simp [doSubscribeRedirect, doSubscribeRedirectHop]
+
+/-- Subscription update internal error and redirection return 500 and 307 respectively. -/
+@[req "REQ-29510-5.2.2.5.6-009" "REQ-29510-5.2.2.5.6-010"]
+theorem subStep_updateSub_error_and_redirect (st : SubState) (subId : String)
+    (p : Option SubPatch) (uri : String) :
+    (st.subCfg.redirectTo = some uri →
+      subStep st (.updateSub subId p) = (st, { code := 307, location := some uri }, [])) ∧
+    (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
+      subStep st (.updateSub subId p) = (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+  ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
+
+/-- Inter-PLMN subscription update forwards the home NRF's response (204, 200, or error)
+with the stripped original subscription identifier. -/
+@[req "REQ-29510-5.2.2.5.7-007" "REQ-29510-5.2.2.5.7-008" "REQ-29510-5.2.2.5.7-009"]
+theorem updateSubInterPlmn_forwards_res (st : SubState) (subId : String) (t : Nat)
+    (remoteRes : SubResponse) (plmn : SubPlmnId) (tag : Option String) (origId : String)
+    (hres : resolveInterPlmnOrigId subId = some (plmn, tag, origId)) :
+    doUpdateSubInterPlmn st subId (some (.replaceValidity t)) remoteRes =
+      (st, remoteRes, some origId) := by
+  simp [doUpdateSubInterPlmn, hres]
+
+/-- Inter-PLMN subscription update internal error and redirection return 500 and 307. -/
+@[req "REQ-29510-5.2.2.5.7-011" "REQ-29510-5.2.2.5.7-012"]
+theorem subStep_updateSubInterPlmn_error_and_redirect (st : SubState) (subId : String)
+    (p : Option SubPatch) (remoteRes : SubResponse) (uri : String) :
+    (st.subCfg.redirectTo = some uri →
+      subStep st (.updateSubInterPlmn subId p remoteRes) =
+        (st, { code := 307, location := some uri }, [])) ∧
+    (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
+      subStep st (.updateSubInterPlmn subId p remoteRes) =
+        (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+  ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
+
+/-- Shared data change notifications are suppressed when `Shared-Data-Retrieval` is disabled. -/
+@[req "REQ-29510-5.2.2.6.1-001"]
+theorem notifySharedChanged_disabled_empty (st : SubState) (sdId : String)
+    (c : Option (List (String × String))) (h : st.subCfg.sharedDataRetrievalFeature = false) :
+    notifySharedChanged st sdId c = [] := by
+  simp [notifySharedChanged, h]
+
+/-- Notifications carry `st.subCfg.nrfId` directly as `senderNrfId` (no serving/NRF-1 proxy). -/
+@[req "REQ-29510-5.2.2.6.3-001" "REQ-29510-5.2.2.6.4-001"]
+theorem notify_direct_sender_id (st : SubState) (p : NfProfile) (n : SubNotification)
+    (hn : n ∈ notifyNfRegistered st p) :
+    n.senderNrfId = st.subCfg.nrfId := by
+  rcases notifyNfRegistered_mem_sound st p n hn with ⟨_, _, _, _, _, _, _, _, _, _, hsender⟩
+  exact hsender
+
+/-- Authorization-attribute flips trigger an `NF_PROFILE_CHANGED` notification with
+`conditionEvent = nfAdded` or `nfRemoved`. -/
+@[req "REQ-29510-5.2.2.6.2-011"]
+theorem classifyProfileChange_auth_flip (e : SubEntry) (oldP newP : NfProfile)
+    (hc1 : condMatches e.data.subscrCond oldP = true)
+    (hc2 : condMatches e.data.subscrCond newP = true)
+    (ha1 : subAuthorized e.data.auth oldP = true)
+    (ha2 : subAuthorized e.data.auth newP = false) :
+    classifyProfileChange e oldP newP = some (some .nfRemoved) := by
+  simp [classifyProfileChange, hc1, hc2, ha1, ha2]
+
+/-- Consumer returns 204 No Content for a recognized callback URI. -/
+@[req "REQ-29510-5.2.2.6.2-014"]
+theorem consumerReceiveNotif_ok_204 (cs : SubConsumerState) (n : SubNotification)
+    (hr : cs.redirectTo = none) (hu : cs.validCallbackUris.contains n.callbackUri = true) :
+    (consumerReceiveNotif cs n).2 = { code := 204 } := by
+  simp only [consumerReceiveNotif, hr, hu, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+
+/-- Unsubscribing removes an active shared data subscription entry. -/
+@[req "REQ-29510-5.2.2.7.1-001"]
+theorem unsubscribe_shared_data_removes (st : SubState) (subId : String) (e : SubEntry)
+    (ids : List String) (_hcond : e.data.subscrCond = .sharedDataIds ids)
+    (h : kvFind st.subs subId = some e) :
+    (doUnsubscribe st subId).2 = { code := 204 } ∧
+    kvFind (doUnsubscribe st subId).1.subs subId = none := by
+  exact ⟨unsubscribe_known_204 st subId e h, unsubscribe_removes st subId⟩
+
+/-- Unsubscribe redirection returns 307 with `Location`. -/
+@[req "REQ-29510-5.2.2.7.2-006"]
+theorem subStep_unsubscribe_redirect (st : SubState) (subId uri : String)
+    (hr : st.subCfg.redirectTo = some uri) :
+    subStep st (.unsubscribe subId) = (st, { code := 307, location := some uri }, []) :=
+  subStep_redirect st _ uri hr
+
+/-- Inter-PLMN unsubscribe forwards the remote response with the stripped original ID. -/
+@[req "REQ-29510-5.2.2.7.3-007" "REQ-29510-5.2.2.7.3-008" "REQ-29510-5.2.2.7.3-009"]
+theorem unsubscribeInterPlmn_forwards_res (st : SubState) (subId : String)
+    (remoteRes : SubResponse) (plmn : SubPlmnId) (tag : Option String) (origId : String)
+    (hres : resolveInterPlmnOrigId subId = some (plmn, tag, origId)) :
+    doUnsubscribeInterPlmn st subId remoteRes = (st, remoteRes, some origId) := by
+  simp [doUnsubscribeInterPlmn, hres]
+
+/-- Inter-PLMN unsubscribe redirection returns 307 with `Location`. -/
+@[req "REQ-29510-5.2.2.7.3-010"]
+theorem subStep_unsubscribeInterPlmn_redirect (st : SubState) (subId : String)
+    (remoteRes : SubResponse) (uri : String) (hr : st.subCfg.redirectTo = some uri) :
+    subStep st (.unsubscribeInterPlmn subId remoteRes) =
+      (st, { code := 307, location := some uri }, []) :=
+  subStep_redirect st _ uri hr
+
+/-- `NFListRetrieval` internal error and redirection return 500 and 307 respectively. -/
+@[req "REQ-29510-5.2.2.8.1-009" "REQ-29510-5.2.2.8.1-010"]
+theorem subStep_listNfs_error_and_redirect (st : SubState) (nfType : Option String)
+    (limit : Option Nat) (auth : SubAuthContext) (valid : Bool) (uri : String) :
+    (st.subCfg.redirectTo = some uri →
+      subStep st (.listNfs nfType limit auth valid) =
+        (st, { code := 307, location := some uri }, [])) ∧
+    (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
+      subStep st (.listNfs nfType limit auth valid) =
+        (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+  ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
+
+/-- `NFProfileRetrieval` internal error and redirection return 500 and 307 respectively. -/
+@[req "REQ-29510-5.2.2.9.1-005" "REQ-29510-5.2.2.9.1-006"]
+theorem subStep_getNfProfile_error_and_redirect (st : SubState) (id : String)
+    (auth : SubAuthContext) (uri : String) :
+    (st.subCfg.redirectTo = some uri →
+      subStep st (.getNfProfile id auth) = (st, { code := 307, location := some uri }, [])) ∧
+    (st.subCfg.redirectTo = none → st.subCfg.internalError = true →
+      subStep st (.getNfProfile id auth) = (st, subProblem 500 "SYSTEM_FAILURE", [])) :=
+  ⟨subStep_redirect st _ uri, subStep_internal_error st _⟩
+
+/-- `SharedDataRetrieval` redirection returns 307 with `Location`. -/
+@[req "REQ-29510-5.2.2.10-006"]
+theorem subStep_getSharedData_redirect (st : SubState) (id uri : String)
+    (hr : st.subCfg.redirectTo = some uri) :
+    subStep st (.getSharedData id) = (st, { code := 307, location := some uri }, []) :=
+  subStep_redirect st _ uri hr
+
+/-- `SharedDataListRetrieval` redirection returns 307 with `Location`. -/
+@[req "REQ-29510-5.2.2.11-007"]
+theorem subStep_getSharedDataList_redirect (st : SubState) (ids : List String) (uri : String)
+    (hr : st.subCfg.redirectTo = some uri) :
+    subStep st (.getSharedDataList ids) = (st, { code := 307, location := some uri }, []) :=
+  subStep_redirect st _ uri hr
 
 end FiveGLean.TS29510

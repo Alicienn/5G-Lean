@@ -42,7 +42,7 @@ model (one ID per bullet):
   `doTargetPlmnResolution`) without modelling multi-node network sockets.
 * **Duplicate normative extraction.** `REQ-29510-5.3.2.2.5-010` and
   `REQ-29510-5.3.2.2.5-011` correspond to repeated redirection sentences in
-  clause 5.3.2.2.5 and are both linked to `discStep`.
+  clause 5.3.2.2.5 and are both linked to `discStep_intermediateForward_redirect`.
 * **BSF `serviceScenarioInd` filtering.** `filterBsfInfoByScenario` models the
   `BsfInfo` map filtering rule independently from the flat `NfProfile` record.
 * **SCP domain routing information.** Tables map each domain identifier to the

@@ -203,4 +203,12 @@ def routeCfg : PartnerRouteConfig :=
 #guard (discStep { baseDisc with nrf := { cfg := { internalError := true } } }
   (.nfDiscover qAmf)).2.code == 500
 
+-- request metadata helper checks
+#guard discRequestMethod (.nfDiscover qAmf) == "GET"
+#guard discRequestMethod (.scpRoutingSubscribe { callbackUri := "https://scp/cb" } 0) == "POST"
+#guard discRequestMethod (.scpRoutingUnsubscribe { subId := "sub-1" }) == "DELETE"
+#guard discRequestUri (.scpRoutingGet true) == "/nnrf-disc/v1/scp-domain-routing-info?local=true"
+#guard discRequestUri (.scpRoutingUnsubscribe { subId := "sub-1" }) == scpSubLocation "sub-1"
+#guard isForwardNextHopValid { supiPrefix := "imsi-208", targetNrfUri := "https://nrf3", source := .registered }
+
 end FiveGLean.TS29510.DiscoveryTests

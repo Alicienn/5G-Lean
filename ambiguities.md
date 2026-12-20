@@ -5937,3 +5937,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38214.hopStartRbIntraSlot`, `FiveGLean.TS38214.hopStartRbInterSlot`, `FiveGLean.TS38214.hopStartRbInterRepetition`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3850: TS 38.211 equations missing from the converted text
+
+- **TS / clause**: TS 38.211, all clauses
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: Like TS 38.213 and TS 38.214, the converted text of TS 38.211 has no equations. Requirement sentences that end in "where" or "given by" lose their formula.
+- **Interpretation chosen**: the formulas are written from the specification as published and are named in the docstring of the declaration. Clause 4 uses `T_c = 1 / (Δf_max · N_f)`, `κ = 64`, `n_CRB = n_PRB + N_BWP^start` and the interlace map `n_CRB = N_BWP^start + ((l − N_BWP^start mod M) mod M) + M · m`.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Frame.timingAdvanceTc`, `FiveGLean.TS38211.Frame.crbOfInterlace`
+- **Status**: open
+- **Decided by**: author, 2026-12-20

@@ -85,7 +85,7 @@ def tauUpdateType (u : TauIn) (q : TauReq) : TauReq :=
 /-- The UE radio capability information update needed IE for the cases n, za, zc and zh. -/
 @[req "REQ-24301-5.5.3.2.2-003"]
 def tauRadioCapabilityCases (u : TauIn) (q : TauReq) : TauReq :=
-  if u.cases.any (fun x => x == .n || x == .za || x == .zc || x == .zh) then
+  if u.cases.any (fun cz => cz == .n || cz == .za || cz == .zc || cz == .zh) then
     { q with radioCapabilityUpdateNeeded := true }
   else q
 
@@ -398,7 +398,7 @@ def tauCapRacs (u : TauIn) (q : TauReq) : TauReq := guarded u ruleRacs q
 current configuration otherwise (not case b). -/
 @[req "REQ-24301-5.5.3.2.2-102" "REQ-24301-5.5.3.2.2-103"]
 def tauUrcida (u : TauIn) (hasIdNew hasIdCurrent : Bool) (q : TauReq) : TauReq :=
-  let newCases := u.cases.any (fun x => x == .n || x == .za || x == .zc || x == .zh)
+  let newCases := u.cases.any (fun cz => cz == .n || cz == .za || cz == .zc || cz == .zh)
   { q with urcida := u.wbS1 &&
       (if newCases then u.racs && hasIdNew else !onlyPeriodic u.cases && hasIdCurrent) }
 

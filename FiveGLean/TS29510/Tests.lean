@@ -91,4 +91,20 @@ def s3 : NrfState := (step s0 (.putShared sd1 (some sdBody) true)).1
 #guard (step { s0 with cfg := { redirectTo := some "https://nrf2" } } (.deleteNf id1)).2.code == 307
 #guard (step { s0 with cfg := { internalError := true } } (.deleteNf id1)).2.code == 500
 
+-- tightened helper checks
+#guard formatNfProfileRepr .complete amf == amf
+#guard (formatNfProfileRepr .minimal amf).nfServices == []
+#guard (formatNfProfileRepr .minimal amf).nfInstanceId == id1
+#guard sharedDataErrorCause false == "SHARED_DATA_ID_UNKNOWN"
+#guard sharedDataErrorCause true == "SHARED_DATA_NOT_CONFIGURED"
+#guard nrfSupportsOauth2 { nrfP with nfServices := ["nnrf-disc", "nnrf-nfm", "nnrf-oauth2"] }
+#guard !nrfSupportsOauth2 nrfP
+#guard requestMethod (.putNf id1 (some amf)) == .put
+#guard requestMethod (.patchNf id1 hb none) == .patch
+#guard requestMethod (.deleteNf id1) == .delete
+#guard !requestHasBody (.deleteNf id1)
+#guard !requestHasBody (.deleteShared sd1 true)
+#guard requestTargetUri (.deleteNf idUpper) == nfLocation id1
+#guard requestTargetUri (.deleteShared sd1 true) == sdLocation sd1
+
 end FiveGLean.TS29510.Tests

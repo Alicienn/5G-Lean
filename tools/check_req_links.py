@@ -6,8 +6,8 @@ declaration), and every linked requirement must really be encoded by that
 declaration. Larger groups (for example the rows of a table) are split into
 smaller declarations that each carry their own ids.
 
-Usage: python3 -I tools/check_req_links.py [path ...]   (default: FiveGLean/TS38213 and
-FiveGLean/TS38214, the modules already brought into line with the rule)
+Usage: python3 -I tools/check_req_links.py [path ...]   (default: FiveGLean/TS38211,
+FiveGLean/TS38213, FiveGLean/TS38214 and FiveGLean/TS38215, the modules already brought into line with the rule)
 """
 import re
 import sys
@@ -19,7 +19,7 @@ ATTR = re.compile(r'@\[req((?:\s+"[^"]*")+)\s*\]')
 
 def main():
     base = Path(__file__).resolve().parent.parent / "FiveGLean"
-    roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38213", base / "TS38214"]
+    roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38211", base / "TS38213", base / "TS38214", base / "TS38215"]
     bad = 0
     total = 0
     for root in roots:
