@@ -23,4 +23,6 @@ Umbrella of the models of TS 23.502:
   `FiveGLean/TS23502/DeregConfig.lean`, waivers in `FiveGLean/TS23502/WaiversDeregConfig.md`;
 * N2 procedures (clauses 4.2.7 to 4.2.10): `FiveGLean/TS23502/N2Misc.lean`, waivers in
   `FiveGLean/TS23502/WaiversN2Misc.md`.
+  `FiveGLean/TS23502/DeregConfig.lean`, waivers in `FiveGLean/TS23502/WaiversDeregConfig.md`.
+  waivers in `FiveGLean/TS23502/WaiversNwServiceRequest.md`.
 -/
