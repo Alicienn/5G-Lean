@@ -67,8 +67,6 @@ configuration and header compression protocol, a PDU from the target cell with t
 cell's (5.7.5, 5.8, 5.9); the common state variables are shared. Releasing DAPS releases the
 functions of the released cell (5.1.5): if the source is released the target's become the
 only ones, if the target is released they are dropped. -/
-@[req "REQ-38323-5.1.5-002" "REQ-38323-5.1.5-003" "REQ-38323-5.1.5-004"
-  "REQ-38323-5.7.5-001" "REQ-38323-5.8-003" "REQ-38323-5.9-003"]
 def dapsRxHandle (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
     (hcSource : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
     (e : TEvent DapsRxInput RxTimer) :
@@ -124,12 +122,89 @@ theorem fromTarget_keeps_sec (cfg : PdcpConfig) (init : InitialValues) (dir : Di
 
 /-- The DAPS configuration establishes the header compression protocol of the target cell with
 the configuration it carries (5.1.5), on the receiving side ... -/
+@[req "REQ-38323-5.1.5-004"]
 theorem configureDaps_establishes_hc (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
     (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (sec : SecurityConfig)
     (hc : HeaderCompression) :
     (dapsRxHandle cfg init dir hcS ctx s (.input (.configureDaps sec hc))).1.hcTarget = some hc ∧
     (dapsRxHandle cfg init dir hcS ctx s (.input (.configureDaps sec hc))).1.target = some sec := by
   simp [dapsRxHandle]
+
+/-- DAPS configuration establishes the target cell's ciphering algorithm and key (5.1.5). -/
+@[req "REQ-38323-5.1.5-002"]
+theorem configureDaps_establishes_ciphering (cfg : PdcpConfig) (init : InitialValues)
+    (dir : Direction) (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
+    (sec : SecurityConfig) (hc : HeaderCompression) :
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.configureDaps sec hc))).1.target.map
+      (fun t => (t.cipher, t.cipherKey)) = some (sec.cipher, sec.cipherKey) := by
+  simp [dapsRxHandle]
+
+/-- DAPS configuration establishes the target cell's integrity protection algorithm and key
+(5.1.5). -/
+@[req "REQ-38323-5.1.5-003"]
+theorem configureDaps_establishes_integrity (cfg : PdcpConfig) (init : InitialValues)
+    (dir : Direction) (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
+    (sec : SecurityConfig) (hc : HeaderCompression) :
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.configureDaps sec hc))).1.target.map
+      (fun t => (t.integrity, t.integrityKey)) = some (sec.integrity, sec.integrityKey) := by
+  simp [dapsRxHandle]
+
+/-- Releasing the target cell drops its security functions and header compression protocol
+(5.1.5). -/
+theorem releaseDaps_target_drops_functions (cfg : PdcpConfig) (init : InitialValues)
+    (dir : Direction) (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) :
+    let s' := (dapsRxHandle cfg init dir hcS ctx s (.input (.releaseDaps false))).1
+    s'.target = none ∧ s'.hcTarget = none := by
+  simp [dapsRxHandle]
+
+/-- Releasing the source cell promotes the target cell's security configuration and marks the
+target cell as the only remaining cell (5.1.5). -/
+theorem releaseDaps_source_promotes_target (cfg : PdcpConfig) (init : InitialValues)
+    (dir : Direction) (hcS : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState)
+    (t : SecurityConfig) (ht : s.target = some t) :
+    let s' := (dapsRxHandle cfg init dir hcS ctx s (.input (.releaseDaps true))).1
+    s'.st.sec = t ∧ s'.target = none ∧ s'.targetOnly = true := by
+  simp [dapsRxHandle, ht]
+
+/-- A PDU received from the source or target cell uses the header decompression protocol
+configured for that cell (5.7.5). -/
+@[req "REQ-38323-5.7.5-001"]
+theorem fromCell_selects_hc (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
+    (hcS hcT : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (t : SecurityConfig)
+    (ht : s.target = some t) (hhc : s.hcTarget = some hcT) (ho : s.targetOnly = false)
+    (bs : Bytes) :
+    dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .source bs)) =
+      s.lift (rxHandle cfg init dir hcS ctx s.st (.input (.pdu bs))) ∧
+    dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .target bs)) =
+      let r := rxHandle cfg init dir hcT ctx { s.st with sec := t } (.input (.pdu bs))
+      ({ s with st := { r.1 with sec := s.st.sec } }, r.2.1, r.2.2) := by
+  simp [dapsRxHandle, ht, hhc, ho]
+
+/-- A PDU received from the source or target cell uses the ciphering algorithm and key
+configured for that cell (5.8). -/
+@[req "REQ-38323-5.8-003"]
+theorem fromCell_selects_ciphering (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
+    (hcS hcT : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (t : SecurityConfig)
+    (ht : s.target = some t) (hhc : s.hcTarget = some hcT) (ho : s.targetOnly = false)
+    (bs : Bytes) :
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .target bs))).2.2 =
+      (rxHandle cfg init dir hcT ctx { s.st with sec := t } (.input (.pdu bs))).2.2 ∧
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .source bs))).2.2 =
+      (rxHandle cfg init dir hcS ctx s.st (.input (.pdu bs))).2.2 := by
+  simp [dapsRxHandle, ht, hhc, ho, DapsRxState.lift]
+
+/-- A PDU received from the source or target cell uses the integrity protection algorithm and
+key configured for that cell (5.9). -/
+@[req "REQ-38323-5.9-003"]
+theorem fromCell_selects_integrity (cfg : PdcpConfig) (init : InitialValues) (dir : Direction)
+    (hcS hcT : HeaderCompression) (ctx : TCtx RxTimer) (s : DapsRxState) (t : SecurityConfig)
+    (ht : s.target = some t) (hhc : s.hcTarget = some hcT) (ho : s.targetOnly = false)
+    (bs : Bytes) :
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .target bs))).2.2 =
+      (rxHandle cfg init dir hcT ctx { s.st with sec := t } (.input (.pdu bs))).2.2 ∧
+    (dapsRxHandle cfg init dir hcS ctx s (.input (.fromCell .source bs))).1.st.sec =
+      (rxHandle cfg init dir hcS ctx s.st (.input (.pdu bs))).1.sec := by
+  simp [dapsRxHandle, ht, hhc, ho, DapsRxState.lift]
 
 /-- ... and on the transmitting side, where it is the protocol applied to the SDUs sent to the
 target cell (`TxParams.target`). -/
