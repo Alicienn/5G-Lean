@@ -133,6 +133,7 @@ structure SsAlloc where
   deriving Repr
 
 /-- New non-overlapped CCEs a set adds to the already counted ones. -/
+@[req "REQ-38213-10.1-338"]
 def newCces (seen : List CceUse) (s : SsAlloc) : List CceUse :=
   (s.cces.eraseDups).filter fun c => c ∉ seen
 
@@ -140,11 +141,8 @@ def newCces (seen : List CceUse) (s : SsAlloc) : List CceUse :=
 candidate budget `m` and CCE budget `c`, given the CCEs already counted (CSS sets
 and allocated USS sets): a set is allocated when its candidates and its new CCEs
 fit in what remains; the loop stops at the first set that does not fit. -/
-@[req "REQ-38213-10.1-328" "REQ-38213-10.1-329" "REQ-38213-10.1-330"
-  "REQ-38213-10.1-333" "REQ-38213-10.1-334" "REQ-38213-10.1-335"
-  "REQ-38213-10.1-337" "REQ-38213-10.1-338" "REQ-38213-10.1-339"
-  "REQ-38213-10.1-340" "REQ-38213-10.1-341" "REQ-38213-10.1-342"
-  "REQ-38213-10.1-343" "REQ-38213-10.1-344"]
+@[req "REQ-38213-10.1-328" "REQ-38213-10.1-334" "REQ-38213-10.1-342"
+  "REQ-38213-10.1-343"]
 def allocUss : Nat → Nat → List CceUse → List SsAlloc → List SsAlloc
   | _, _, _, [] => []
   | m, c, seen, s :: rest =>
@@ -213,8 +211,7 @@ private def minBy (key : TypeDSet → Nat × Nat) : List TypeDSet → Option Typ
 /-- The set whose CORESET `typeD` properties are kept: the CSS set with the lowest
 index in the lowest-index cell containing a CSS set, if any; otherwise the USS set
 with the lowest index in the cell with the lowest index. -/
-@[req "REQ-38213-10.1-345" "REQ-38213-10.1-346" "REQ-38213-10.1-347"
-  "REQ-38213-10.1-348" "REQ-38213-10.1-349" "REQ-38213-10.1-350"]
+@[req "REQ-38213-10.1-348" "REQ-38213-10.1-349" "REQ-38213-10.1-350"]
 def typeDWinner (l : List TypeDSet) : Option TypeDSet :=
   match minBy (fun s => (s.cell, s.ssIndex)) (l.filter (·.isCss)) with
   | some w => some w
@@ -313,18 +310,25 @@ def switchDelayMin (mu : Nat) (cap2 : Bool) : Option Nat :=
   | 0, true => some 10 | 1, true => some 12 | 2, true => some 22
   | _, _ => none
 
+/-- First slot starting at least `delta` symbols after symbol index `e`. -/
+@[req "REQ-38213-10.4-021" "REQ-38213-10.4-024" "REQ-38213-10.4-032"]
+def firstSlotAfter (e delta : Nat) : Nat := (e + delta + 13) / 14
+
+/-- First slot of a group of `groupLen` slots starting at least `delta` symbols
+after symbol index `e`. -/
+@[req "REQ-38213-10.4-022" "REQ-38213-10.4-025" "REQ-38213-10.4-033"]
+def firstGroupSlotAfter (e delta groupLen : Nat) : Nat :=
+  (firstSlotAfter e delta + groupLen - 1) / groupLen * groupLen
+
 /-- Slot (absolute) in which a group switch takes effect: the first slot that
 starts at least `delta` symbols after the last symbol (end symbol index `e`, i.e.
 the index of the next symbol) of the triggering PDCCH; with `μ ∈ {5, 6}` the first
 slot of a group of `groupLen` slots. -/
-@[req "REQ-38213-10.4-021" "REQ-38213-10.4-022" "REQ-38213-10.4-024" "REQ-38213-10.4-025"
-  "REQ-38213-10.4-032" "REQ-38213-10.4-033"]
 def switchSlot (e delta groupLen : Nat) : Nat :=
-  let s := (e + delta + 13) / 14
-  if groupLen ≤ 1 then s else (s + groupLen - 1) / groupLen * groupLen
+  if groupLen ≤ 1 then firstSlotAfter e delta else firstGroupSlotAfter e delta groupLen
 
 theorem switchSlot_ge (e delta : Nat) : e + delta ≤ 14 * switchSlot e delta 1 := by
-  simp [switchSlot]; omega
+  simp [switchSlot, firstSlotAfter]; omega
 
 /-- State of the search space set group switching of one serving cell. -/
 structure SsgState where

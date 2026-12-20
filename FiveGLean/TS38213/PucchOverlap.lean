@@ -81,8 +81,7 @@ structure Timeline where
   deriving Repr
 
 @[req "REQ-38213-9.2.5-015" "REQ-38213-9.2.5-016" "REQ-38213-9.2.5-017"
-  "REQ-38213-9.2.5-018" "REQ-38213-9.2.5-021" "REQ-38213-9.2.5-022"
-  "REQ-38213-9.2.5-023"]
+  "REQ-38213-9.2.5-021"]
 def Timeline.ok (t : Timeline) : Bool :=
   (t.pdsch ++ t.pdcchNoPdsch ++ t.dci).all (·.ok t.mu t.firstStart)
 
@@ -145,35 +144,45 @@ duration first. -/
 def Res.before (a b : Res) : Bool :=
   decide (a.first < b.first) || (a.first == b.first && decide (b.dur ≤ a.dur))
 
+@[req "REQ-38213-9.2.5-075"]
 def sortRes (rs : List Res) : List Res := rs.mergeSort Res.before
 
 theorem sortRes_length (rs : List Res) : (sortRes rs).length = rs.length := by
   simp [sortRes]
 
-/-- Exclusion rules before the merge loop. `simultaneous` is
-`simultaneousHARQ-ACK-CSI`. A negative SR that overlaps no HARQ-ACK or CSI
-resource is excluded; without `simultaneousHARQ-ACK-CSI`, CSI resources that
-cannot be multiplexed with HARQ-ACK are excluded. -/
-@[req "REQ-38213-9.2.5-055" "REQ-38213-9.2.5-056" "REQ-38213-9.2.5-057"
-  "REQ-38213-9.2.5-058" "REQ-38213-9.2.5-059"]
-def excludeRes (simultaneous : Bool) (rs : List Res) : List Res :=
+/-- Exclusion of a negative SR resource: it is excluded when it overlaps no
+HARQ-ACK or CSI resource of the set. -/
+@[req "REQ-38213-9.2.5-055"]
+def srKept (rs : List Res) (r : Res) : Bool :=
+  r.positive ||
+    rs.any fun o => (o.kind == .harq || o.kind == .csiHigh || o.kind == .csiLow) &&
+      o.overlaps r
+
+/-- Exclusion of a CSI resource when `simultaneousHARQ-ACK-CSI` is not provided:
+with HARQ-ACK on format 0 or 2, formats 2, 3 and 4 are excluded when they overlap
+a HARQ-ACK resource; with HARQ-ACK on format 1, 3 or 4, formats 3 and 4 are
+excluded and format 2 is excluded when it overlaps a HARQ-ACK resource. -/
+@[req "REQ-38213-9.2.5-056" "REQ-38213-9.2.5-057" "REQ-38213-9.2.5-058"
+  "REQ-38213-9.2.5-059"]
+def csiKept (simultaneous : Bool) (rs : List Res) (r : Res) : Bool :=
   let harq := rs.filter (·.kind == .harq)
   let hasF0F2 := harq.any fun h => h.fmt == .f0 || h.fmt == .f2
   let hasF1F3F4 := harq.any fun h => h.fmt == .f1 || h.fmt == .f3 || h.fmt == .f4
   let overlapsHarq (r : Res) := harq.any (Res.overlaps r)
+  if simultaneous then true
+  else if hasF1F3F4 then
+    !(r.fmt == .f3 || r.fmt == .f4) && !(r.fmt == .f2 && overlapsHarq r)
+  else if hasF0F2 then
+    !((r.fmt == .f2 || r.fmt == .f3 || r.fmt == .f4) && overlapsHarq r)
+  else true
+
+/-- Exclusion rules before the merge loop. `simultaneous` is
+`simultaneousHARQ-ACK-CSI`: see `srKept` and `csiKept`. -/
+def excludeRes (simultaneous : Bool) (rs : List Res) : List Res :=
   rs.filter fun r =>
     match r.kind with
-    | .sr =>
-      r.positive ||
-        rs.any fun o => (o.kind == .harq || o.kind == .csiHigh || o.kind == .csiLow) &&
-          o.overlaps r
-    | .csiHigh | .csiLow =>
-      if simultaneous then true
-      else if hasF1F3F4 then
-        !(r.fmt == .f3 || r.fmt == .f4) && !(r.fmt == .f2 && overlapsHarq r)
-      else if hasF0F2 then
-        !((r.fmt == .f2 || r.fmt == .f3 || r.fmt == .f4) && overlapsHarq r)
-      else true
+    | .sr => srKept rs r
+    | .csiHigh | .csiLow => csiKept simultaneous rs r
     | _ => true
 
 /-- Resources can be merged with the head of a group when they overlap and have
@@ -197,16 +206,8 @@ termination_by _ l => l.length
 ones, replace the group by the single resource `merge` (determined as in clauses
 9.2.5.1 to 9.2.5.3 and 18, a parameter here), re-sort and start again. `fuel`
 bounds the number of rounds (each merge shortens the list, so `length` suffices). -/
-@[req "REQ-38213-9.2.5-050" "REQ-38213-9.2.5-054" "REQ-38213-9.2.5-060"
-  "REQ-38213-9.2.5-061" "REQ-38213-9.2.5-062" "REQ-38213-9.2.5-063"
-  "REQ-38213-9.2.5-064" "REQ-38213-9.2.5-065" "REQ-38213-9.2.5-066"
-  "REQ-38213-9.2.5-069" "REQ-38213-9.2.5-070" "REQ-38213-9.2.5-071"
-  "REQ-38213-9.2.5-072" "REQ-38213-9.2.5-073" "REQ-38213-9.2.5-074"
-  "REQ-38213-9.2.5-075" "REQ-38213-9.2.5-076" "REQ-38213-9.2.5-077"
-  "REQ-38213-9.2.5-078" "REQ-38213-9.2.5-079" "REQ-38213-9.2.5-080"
-  "REQ-38213-9.2.5-081" "REQ-38213-9.2.5-082" "REQ-38213-9.2.5-083"
-  "REQ-38213-9.2.5-084" "REQ-38213-9.2.5-085" "REQ-38213-9.2.5-086"
-  "REQ-38213-9.2.5-087"]
+@[req "REQ-38213-9.2.5-054" "REQ-38213-9.2.5-072" "REQ-38213-9.2.5-073"
+  "REQ-38213-9.2.5-074"]
 def mergeLoop (muxDiffPrio : Bool) (merge : List Res → Res) : Nat → List Res → List Res
   | 0, rs => sortRes rs
   | fuel + 1, rs =>

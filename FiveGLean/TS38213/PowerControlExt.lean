@@ -78,33 +78,60 @@ structure PlCtx where
   defaultBeam00 : Bool := false
   deriving Repr
 
-/-- Path loss RS selection, in the order of the clause. -/
-@[req "REQ-38213-7.1.1-095" "REQ-38213-7.1.1-096" "REQ-38213-7.1.1-097"
-  "REQ-38213-7.1.1-102" "REQ-38213-7.1.1-103" "REQ-38213-7.1.1-105" "REQ-38213-7.1.1-106"
-  "REQ-38213-7.1.1-107" "REQ-38213-7.1.1-108" "REQ-38213-7.1.1-109" "REQ-38213-7.1.1-110"
-  "REQ-38213-7.1.1-111" "REQ-38213-7.1.1-112" "REQ-38213-7.1.1-113" "REQ-38213-7.1.1-114"
-  "REQ-38213-7.1.1-118" "REQ-38213-7.1.1-124"]
+/-- The MIB SS/PBCH block is the path loss RS before dedicated parameters are
+provided (or without `PUSCH-PathlossReferenceRS` and `enableDefaultBeamPL-ForSRS`). -/
+@[req "REQ-38213-7.1.1-096" "REQ-38213-7.1.1-097"]
+def plUsesMibSsb (c : PlCtx) : Bool := (!c.plRsProvided && !c.defaultBeamSrs) || !c.dedicated
+
+/-- A PUSCH scheduled by a RAR UL grant or of Type-2 random access uses the RS of
+the corresponding PRACH transmission. -/
+@[req "REQ-38213-7.1.1-102"]
+def plUsesPrach (c : PlCtx) : Bool := c.rarOrType2
+
+/-- DCI format 0_0 with a PUCCH spatial setting: the RS of that PUCCH setting. -/
+@[req "REQ-38213-7.1.1-105" "REQ-38213-7.1.1-106" "REQ-38213-7.1.1-107"]
+def plUsesPucchRs (c : PlCtx) : Bool := c.dci00 && c.pucchSpatial
+
+/-- DCI format 0_0 without a PUCCH spatial setting and with
+`enableDefaultBeamPL-ForPUSCH0-0`: the periodic RS of `typeD` of the lowest
+CORESET. -/
+@[req "REQ-38213-7.1.1-118" "REQ-38213-7.1.1-124"]
+def plUsesCoresetTypeD (c : PlCtx) : Bool := c.dci00 && !c.pucchSpatial && c.defaultBeam00
+
+/-- Not DCI format 0_0, `enableDefaultBeamPL-ForSRS` and no path loss RS: the RS of
+an SRS resource. -/
+@[req "REQ-38213-7.1.1-108"]
+def plUsesSrs (c : PlCtx) : Bool := c.defaultBeamSrs && !c.plRsProvided
+
+/-- With `SRI-PUSCH-PowerControl`, the path loss RS mapped from the SRI field. -/
+@[req "REQ-38213-7.1.1-103"]
+def plUsesSri (c : PlCtx) : Bool := c.hasSri && c.sriPcProvided
+
+/-- Path loss RS selection, in the order of the clause; the fallback is the RS
+with `PUSCH-PathlossReferenceRS-Id` equal to zero. -/
+@[req "REQ-38213-7.1.1-110" "REQ-38213-7.1.1-111" "REQ-38213-7.1.1-112"
+  "REQ-38213-7.1.1-113"]
 def selectPlRs (c : PlCtx) : PlRsSource :=
-  if (!c.plRsProvided && !c.defaultBeamSrs) || !c.dedicated then .mibSsb
-  else if c.rarOrType2 then .prachRs
+  if plUsesMibSsb c then .mibSsb
+  else if plUsesPrach c then .prachRs
   else if c.dci00 then
-    if c.pucchSpatial then .pucchRs
-    else if c.defaultBeam00 then .coresetTypeD
+    if plUsesPucchRs c then .pucchRs
+    else if plUsesCoresetTypeD c then .coresetTypeD
     else .id0
-  else if c.defaultBeamSrs && !c.plRsProvided then .srsRs
-  else if c.hasSri && c.sriPcProvided then .sriMapped
+  else if plUsesSrs c then .srsRs
+  else if plUsesSri c then .sriMapped
   else .id0
 
 /-- Before dedicated parameters the MIB SSB is always the reference. -/
 theorem selectPlRs_before_dedicated (c : PlCtx) (h : c.dedicated = false) :
     selectPlRs c = .mibSsb := by
-  simp [selectPlRs, h]
+  simp [selectPlRs, plUsesMibSsb, h]
 
 /-- A RAR UL grant PUSCH uses the PRACH reference signal (once dedicated
 parameters with a path loss RS exist). -/
 theorem selectPlRs_rar (c : PlCtx) (h1 : c.plRsProvided = true) (h2 : c.rarOrType2 = true)
     (h3 : c.dedicated = true) : selectPlRs c = .prachRs := by
-  simp [selectPlRs, h1, h2, h3]
+  simp [selectPlRs, plUsesMibSsb, plUsesPrach, h1, h2, h3]
 
 /-! ### `Δ_TF` -/
 
@@ -165,8 +192,8 @@ def phType1Actual (p : PuschPower) : Int := p.pcmax - puschFormula p
 /-- Reference PUSCH: `P̃_CMAX` computed with MPR = A-MPR = P-MPR = ΔT_C = 0 (a
 parameter `pcmaxRef`), `P_O` / `α` of set 0, path loss RS 0, `f = 0`, and no
 bandwidth or `Δ_TF` term. -/
-@[req "REQ-38213-7.7.1-021" "REQ-38213-7.7.1-029" "REQ-38213-7.7.1-030"
-  "REQ-38213-7.7.1-031" "REQ-38213-7.7.1-033"]
+@[req "REQ-38213-7.7.1-021" "REQ-38213-7.7.1-029" "REQ-38213-7.7.1-031"
+  "REQ-38213-7.7.1-033"]
 def phType1Reference (pcmaxRef p0 alphaPct pl : Int) : Int :=
   pcmaxRef - (p0 + alphaPl alphaPct pl)
 

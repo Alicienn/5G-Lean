@@ -82,8 +82,7 @@ def indicationPeriod (drxPeriod : Option Nat) (periodicities : List Nat) : Nat :
 SS/PBCH blocks per half frame): the number of `RadioLinkMonitoringRS` that can
 be configured for link recovery and RLM, and the number used for RLM. The column
 header of the converted table is garbled (AMB-3803). -/
-@[req "REQ-38213-5-018" "REQ-38213-5-019" "REQ-38213-5-020" "REQ-38213-5-021"
-  "REQ-38213-5-022"]
+@[req "REQ-38213-5-018" "REQ-38213-5-020" "REQ-38213-5-021" "REQ-38213-5-022"]
 def rlmTable : Nat → Option (Nat × Nat)
   | 4 => some (2, 2) | 8 => some (6, 4) | 64 => some (8, 8) | _ => none
 
@@ -98,14 +97,14 @@ structure TciRs where
 
 /-- RSs are taken in order of shortest monitoring periodicity; for equal
 periodicity the CORESET with the highest index first. -/
+@[req "REQ-38213-5-015" "REQ-38213-5-016" "REQ-38213-6-011"]
 def TciRs.before (a b : TciRs) : Bool :=
   decide (a.periodicity < b.periodicity) ||
     (a.periodicity == b.periodicity && decide (b.coreset ≤ a.coreset))
 
 /-- RLM RSs when `RadioLinkMonitoringRS` is not provided: at most `n` periodic RSs
 of the active TCI states for PDCCH, in the order above. -/
-@[req "REQ-38213-5-011" "REQ-38213-5-012" "REQ-38213-5-014" "REQ-38213-5-015"
-  "REQ-38213-5-016" "REQ-38213-5-017"]
+@[req "REQ-38213-5-014" "REQ-38213-5-017"]
 def defaultRlmRs (n : Nat) (cands : List TciRs) : List TciRs :=
   ((cands.filter (·.periodic)).mergeSort TciRs.before).take n
 
@@ -222,8 +221,7 @@ theorem newBeamSymbol_gt (n : Nat) : n < newBeamSymbol n := by simp [newBeamSymb
 /-- Default `q0` when not provided: RS of the active TCI states of the CORESETs in
 order of ascending monitoring periodicity (equal: descending CORESET index), at
 most `maxN` (two by default). Same order as for the RLM RSs. -/
-@[req "REQ-38213-6-004" "REQ-38213-6-008" "REQ-38213-6-009" "REQ-38213-6-010"
-  "REQ-38213-6-011"]
+@[req "REQ-38213-6-004" "REQ-38213-6-008" "REQ-38213-6-009" "REQ-38213-6-010"]
 def defaultBfdSet (maxN : Nat) (cands : List TciRs) : List TciRs :=
   (cands.mergeSort TciRs.before).take maxN
 
