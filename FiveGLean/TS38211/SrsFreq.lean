@@ -34,6 +34,7 @@ def fb (c bhop b nSrs : Nat) : Nat :=
   else (nBv / 2) * (nSrs / pLo)
 
 /-- `n_b` (clause 6.4.1.4.3): constant when `b_hop ≥ B_SRS`, hopping otherwise. -/
+@[req "REQ-38211-6.4.1.4.3-077" "REQ-38211-6.4.1.4.3-083" "REQ-38211-6.4.1.4.3-084"]
 def nIdx (c bSrs bhop nrrc b nSrs : Nat) : Nat :=
   let base := 4 * nrrc / mSrs c b
   if bhop ≥ bSrs ∨ b ≤ bhop then base % nBranch c b
@@ -52,10 +53,12 @@ def offsetFh (c bSrs bhop nrrc nSrs : Nat) : Nat :=
 def offsetRpfs (m kF khop pf : Nat) : Nat := 12 * (m * ((kF + khop) % pf)) / pf
 
 /-- `n_SRS` of an aperiodic resource: `⌊l' / (s R)⌋`. -/
+@[req "REQ-38211-6.4.1.4.3-087"]
 def nSrsAperiodic (l' s r : Nat) : Nat := l' / (s * r)
 
 /-- `n_SRS` of a periodic or semi-persistent resource in a slot with
 `(N_slot^frame n_f + n_s - T_offset) mod T_SRS = 0`. `slotAbs` is `N_slot^frame n_f + n_s`. -/
+@[req "REQ-38211-6.4.1.4.3-087" "REQ-38211-6.4.1.4.3-094"]
 def nSrsPeriodic (slotAbs toff tsrs nsymb s r l' : Nat) : Nat :=
   ((slotAbs - toff) / tsrs) * (nsymb / (s * r)) + l' / (s * r)
 

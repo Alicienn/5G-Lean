@@ -29,6 +29,7 @@ def deltaFMax : Nat := 480000
 def nF : Nat := 4096
 
 /-- `κ = T_s / T_c = 64`. -/
+@[req "REQ-38211-4.1-002"]
 def kappa : Nat := 64
 
 /-- `T_c = 1 / (Δf_max · N_f)`: number of `T_c` per second. -/
@@ -91,7 +92,7 @@ theorem half_frame_split : ∀ sf, sf < 10 → (halfFrameOfSubframe sf = 0 ↔ s
   intro sf _; unfold halfFrameOfSubframe; omega
 
 /-- Symbols per slot, Tables 4.3.2-1 and 4.3.2-2. -/
-@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-041"]
+@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-041" "REQ-38211-4.3.2-002"]
 def symbolsPerSlot : Cp → Nat
   | .normal => 14
   | .extended => 12
@@ -142,6 +143,7 @@ theorem slots_fill_subframe (μ : Nat) (h : μ ≤ 6) :
   revert μ; decide
 
 /-- Start of slot `n_s` in a subframe is aligned with symbol `n_s · N_symb`. -/
+@[req "REQ-38211-4.3.2-003"]
 def firstSymbolOfSlot (cp : Cp) (nsInSubframe : Nat) : Nat := nsInSubframe * symbolsPerSlot cp
 
 /-- Slot number within a frame from subframe and slot-in-subframe numbers. -/
@@ -208,6 +210,7 @@ theorem ul_starts_before (d ta : Int) (h : 0 < ta) : ulFrameStartTc d ta < d := 
 def nscRB : Nat := 12
 
 /-- Resource element `(k, l)` of a grid. -/
+@[req "REQ-38211-4.4.3-001" "REQ-38211-4.4.3-002"]
 structure Re where
   k : Nat
   l : Nat
@@ -234,6 +237,7 @@ theorem dc_downlink_no_undetermined (v : Nat) :
 
 /-- Common resource block containing subcarrier `k` (relative to point A):
 `n_CRB = ⌊k / N_sc^RB⌋`. -/
+@[req "REQ-38211-4.4.4.3-003" "REQ-38211-4.4.4.3-004"]
 def crbOfSubcarrier (k : Nat) : Nat := k / nscRB
 
 /-- Subcarrier `k` of common resource block `n`, offset `i` in the block. -/
@@ -249,6 +253,7 @@ structure Bwp where
   deriving DecidableEq, Repr
 
 /-- `n_CRB = n_PRB + N_BWP^start`. -/
+@[req "REQ-38211-4.4.4.4-002" "REQ-38211-4.4.4.4-005"]
 def crbOfPrb (b : Bwp) (nPrb : Nat) : Nat := nPrb + b.start
 
 /-- Inverse direction. -/
@@ -273,6 +278,7 @@ def interlaceCount (μ : Nat) : Option Nat :=
 /-- Interlaced resource block `m` of interlace `l`:
 `n_CRB = N_BWP^start + ((l - N_BWP^start mod M) mod M) + M · m`
 (formula from the specification, absent from the converted text). -/
+@[req "REQ-38211-4.4.4.6-002" "REQ-38211-4.4.4.6-005"]
 def crbOfInterlace (b : Bwp) (M l m : Nat) : Nat :=
   b.start + ((l + M - b.start % M) % M) + M * m
 
@@ -281,6 +287,7 @@ def interlaceBlocks (b : Bwp) (M l : Nat) : List Nat :=
   ((List.range b.size).map (crbOfPrb b)).filter fun c => c % M == l
 
 /-- The UE expects at least 10 common resource blocks per interlace within the BWP. -/
+@[req "REQ-38211-4.4.4.6-007"]
 def interlaceSizeOk (b : Bwp) (M l : Nat) : Bool :=
   decide (10 ≤ (interlaceBlocks b M l).length)
 
@@ -354,6 +361,7 @@ theorem ulTxAllowed_inside (b : Bwp) (c n : Nat) (h : ulTxAllowed b c n = true) 
 
 /-- `μ_offset`: the maximum of the lowest subcarrier spacing configurations of
 the PCell/PSCell and the SCell. -/
+@[req "REQ-38211-4.5-004"]
 def muOffset (lowestP lowestS : Nat) : Nat := max lowestP lowestS
 
 theorem muOffset_ge_left (a b : Nat) : a ≤ muOffset a b := Nat.le_max_left _ _

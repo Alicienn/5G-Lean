@@ -22,6 +22,7 @@ def nU (μ : Nat) : Nat := 2048 * kappa / 2 ^ μ
 /-- Cyclic prefix length `N_{CP,l}^μ` in `T_c` for symbol `l` of a subframe:
 normal `144 κ 2^{-μ}` (plus `16 κ` for `l = 0` and `l = 7 · 2^μ`),
 extended `512 κ 2^{-μ}`. -/
+@[req "REQ-38211-5.3.1-011" "REQ-38211-5.3.1-012" "REQ-38211-5.3.1-013"]
 def nCp (μ : Nat) (cp : Cp) (l : Nat) : Nat :=
   match cp with
   | .extended => 512 * kappa / 2 ^ μ
@@ -35,6 +36,7 @@ def symsPerSubframe (μ : Nat) (cp : Cp) : Nat := symbolsPerSlot cp * 2 ^ μ
 
 /-- Start of the OFDM symbol `l` in a subframe: `N_start^{μ,0} = 0`,
 `N_start^{μ,l} = N_start^{μ,l-1} + (N_u^μ + N_{CP,l-1}^μ)`. -/
+@[req "REQ-38211-5.3.1-020"]
 def nStart (μ : Nat) (cp : Cp) : Nat → Nat
   | 0 => 0
   | l + 1 => nStart μ cp l + symLen μ cp l

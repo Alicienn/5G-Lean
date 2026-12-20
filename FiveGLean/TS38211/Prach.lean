@@ -60,16 +60,18 @@ def restrictedSupported (long : Bool) : Bool := long
 def zcRoot (L u i : Nat) : Ph := ⟨-((u : Int) * i * (i + 1)), L⟩
 
 /-- Cyclic shifted sequence `x_{u,v}(n) = x_u((n + C_v) mod L_RA)`. -/
+@[req "REQ-38211-6.3.3.1-004" "REQ-38211-6.3.3.1-005"]
 def preambleSeq (L u cv n : Nat) : Ph := zcRoot L u ((n + cv) % L)
 
 /-- Unrestricted sets: `C_v = v · N_CS` (and `0` when `N_CS = 0`). -/
+@[req "REQ-38211-6.3.3.1-023" "REQ-38211-6.3.3.1-024"]
 def cyclicShiftUnrestricted (nCs v : Nat) : Nat := v * nCs
 
 /-- Number of cyclic shifts per root sequence: `⌊L_RA / N_CS⌋`, or 1 when `N_CS = 0`. -/
 def shiftsPerRoot (L nCs : Nat) : Nat := if nCs = 0 then 1 else L / nCs
 
 /-- Number of root sequences needed for 64 preambles. -/
-@[req "REQ-38211-6.3.3.1-016"]
+@[req "REQ-38211-6.3.3.1-016" "REQ-38211-6.3.3.1-011"]
 def rootsNeeded (L nCs : Nat) : Nat := (64 + shiftsPerRoot L nCs - 1) / shiftsPerRoot L nCs
 
 /-- Logical root index and sequence number: the order is cyclic in the table length. -/
@@ -173,7 +175,7 @@ def dU (L u : Nat) : Nat :=
   | none => 0
 
 /-- Restricted type A parameters `(n_shift, d_start, n_group, n̄_shift)`. -/
-@[req "REQ-38211-6.3.3.1-047"]
+@[req "REQ-38211-6.3.3.1-047" "REQ-38211-6.3.3.1-051" "REQ-38211-6.3.3.1-053"]
 def restrictedA (L nCs d : Nat) : Option (Nat × Nat × Nat × Nat) :=
   if nCs ≤ d ∧ 3 * d < L then
     let nShift := d / nCs
@@ -188,6 +190,7 @@ def restrictedA (L nCs d : Nat) : Option (Nat × Nat × Nat × Nat) :=
   else none
 
 /-- Cyclic shift of restricted set type A: `C_v = d_start ⌊v / n_shift⌋ + (v mod n_shift) N_CS`. -/
+@[req "REQ-38211-6.3.3.1-025"]
 def cyclicShiftA (nShift dStart nCs v : Nat) : Nat := dStart * (v / nShift) + (v % nShift) * nCs
 
 /-- Parameters of the restricted sets: `n_shift`, `d_start`, `d̄̄_start`, `d̄̄̄_start`,
@@ -209,7 +212,7 @@ def restrictedAFull (L nCs d : Nat) : Option Restricted :=
 
 /-- Restricted set type B, six ranges of `d_u` (clause 6.3.3.1). Returns `none` when there
 are no cyclic shifts in the restricted set. -/
-@[req "REQ-38211-6.3.3.1-064"]
+@[req "REQ-38211-6.3.3.1-064" "REQ-38211-6.3.3.1-051" "REQ-38211-6.3.3.1-069" "REQ-38211-6.3.3.1-053"]
 def restrictedB (L nCs d : Int) : Option Restricted :=
   if nCs ≤ 0 then none
   else if nCs ≤ d ∧ 5 * d < L then
@@ -250,6 +253,7 @@ def restrictedB (L nCs d : Int) : Option Restricted :=
   else none
 
 /-- Number `w` of cyclic shifts of the first group: `w = n_shift n_group + n̄_shift`. -/
+@[req "REQ-38211-6.3.3.1-029"]
 def restrictedW (r : Restricted) : Int := r.nShift * r.nGroup + r.n1
 
 /-- Cyclic shift `C_v` of restricted sets type A and B (`v < w`: groups; then the

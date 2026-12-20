@@ -16,6 +16,7 @@ table `w(i)` (Table 6.4.1.2.1.2-1), the PT-RS sample positions before transform 
 namespace FiveGLean.TS38211.PtrsPusch
 
 /-- `c_init = (2^17 (N_symb^slot n_s + l + 1)(2 N_ID + 1) + 2 N_ID) mod 2^31`. -/
+@[req "REQ-38211-6.4.1.2.1.2-004"]
 def cinit (nSymbSlot ns l nId : Nat) : Nat :=
   (2 ^ 17 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + 2 * nId) % 2 ^ 31
 

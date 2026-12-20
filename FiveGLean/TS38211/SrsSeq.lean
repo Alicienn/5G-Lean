@@ -23,6 +23,7 @@ def csMax (ktc : Nat) : Nat :=
   match ktc with | 2 => 8 | 4 => 12 | 8 => 6 | _ => 0
 
 /-- `p̄_i` and `N̄_ap` (`ports8tdm` folds 8 ports onto 4). `p` is the port number 1000 + i. -/
+@[req "REQ-38211-6.4.1.4.2-030" "REQ-38211-6.4.1.4.2-008"]
 def pBar (tdm8 : Bool) (nap p : Nat) : Nat × Nat :=
   if tdm8 && nap = 8 then
     (if p - 1000 < 4 then 1000 + p % 2 else 1000 + p % 2 + 2, 4)
@@ -39,6 +40,7 @@ theorem csPort_lt (ncs nmax nbar p : Nat) (h : 0 < nmax) : csPort ncs nmax nbar 
   unfold csPort; split_ifs <;> exact Nat.mod_lt _ h
 
 /-- Numerator of the cyclic shift angle over the denominator `K · n_max`. -/
+@[req "REQ-38211-6.4.1.4.2-018"]
 def alphaNum (k csI fcsh : Nat) : Nat := k * csI + fcsh
 
 /-- TDM weight for `ports8tdm`: ports 1000, 1001, 1004, 1005 on even symbols, the others on
