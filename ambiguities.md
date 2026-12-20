@@ -5976,3 +5976,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.Prach.dU`, `FiveGLean.TS38211.Prach.restrictedA`, `FiveGLean.TS38211.Prach.restrictedB`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3853: TS 38.211 clause 6.3.2.2 PUCCH group and sequence hopping equations missing
+
+- **TS / clause**: TS 38.211, clauses 6.3.2.2.1 and 6.3.2.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equations of `f_gh` and `v` for group hopping `enable` and sequence hopping `disable`, and the frequency hopping index `n_hop`, are lost in the conversion.
+- **Interpretation chosen**: `enable`: `f_gh = (Σ_{m<8} 2^m c(8 n_s + m)) mod 30`, `v = 0`; `disable`: `f_gh = 0`, `v = c(2 n_s + n_hop)`; `f_ss = n_ID mod 30`. The `c_init` values are those of the converted text.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.PucchSeq.uv`, `FiveGLean.TS38211.PucchSeq.groupCinit`
+- **Status**: open
+- **Decided by**: author, 2026-12-20

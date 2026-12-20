@@ -29,6 +29,7 @@ equations, e.g. with libreoffice-math installed).
 | 38.211 | 6.3.3.1 | PRACH formats N_u, N_CP, `dU`, `restrictedA`, `restrictedB`, `cyclicShiftRestricted` (Prach.lean) | 3852 | equations lost | raw, diff |
 | 38.211 | 7.4.1.1.2, 6.4.1.1.3 | DM-RS tables (`DmrsTables.lean`, in progress) | 3850 | merged or blank cells in the converted tables | unchecked |
 | 38.211 | 7.4.1.1.1, 6.4.1.1.3 | `Dmrs.cinit`, `Dmrs.subcarrier` (Dmrs.lean) | 3850 | equations lost | raw |
+| 38.211 | 6.3.2.2.1, 6.3.2.2.2 | `PucchSeq.uv` (f_gh, v equations), `PucchSeq.ncs` | 3853 | equations lost; c_init and Tables 6.3.2.4.1-1/2 read from text | unchecked |
 | 38.214 | 5.1.2.1 to 6.1.4.2 | SLIV, RIV, N_RE, N_info, TBS quantisation, N_RBG (TS38214 modules) | 3801 | equations lost | diff |
 | 38.213 | 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4 | UL power control, PDCCH monitoring, UCI, RACH (TS38213 modules) | 3801 | equations lost | diff |
 | 38.214 | 5.2.2.2 | CSI codebooks and amplitude tables (CsiTypeI, CsiTypeII) | 3811 | codebook table bodies lost | unchecked |
