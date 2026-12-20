@@ -104,6 +104,11 @@ import FiveGLean.TS38213.PowerControlExt
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
+import FiveGLean.TS38213.Bwp
+import FiveGLean.TS38213.Type0Pdcch
+import FiveGLean.TS38213.HarqAckExtra
+import FiveGLean.TS38213.GroupCommonDci
+import FiveGLean.TS38213.BwpTests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests

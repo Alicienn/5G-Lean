@@ -5772,6 +5772,55 @@ monitor lets Reset, Error Indication and Private Message through before setup
 
 Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.
 
+### AMB-3820: TS 38.213 clause 12: lost conditions in the BWP indicator rules
+
+- **TS / clause**: TS 38.213, clause 12 (DCI format 0_3/1_3 conditions, Type 2 uplink allocation, switching delay)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: the conversion drops the equations and symbols of clause 12: the `useInterlacePUCCH-PUSCH` alternative of the frequency domain resource assignment condition ("equal to 1 for ... or ... equal to 0 for ..."), the sizes `X` and `Y` and the SCS conditions of the Type 2 uplink allocation, and the delay values of TS 38.133. The restart conditions of `bwp-InactivityTimer` are in TS 38.321.
+- **Interpretation chosen**: the interlace alternative is not modelled and its requirements (REQ-38213-12-035, -042) are not linked; the Type 2 adaptation truncates from the MSBs or zero-pads on the front to the new size (`adaptType2`); the delays are inputs in slots; on a restart condition the timer is reloaded with the configured value (TS 38.321); times are in slots of the cell SCS with one tick per subframe (FR1) or half subframe (FR2).
+- **Alternatives**: a conversion of the equation images would settle the interlace case and the SCS dependent truncation direction (REQ-38213-12-050, -051 are therefore not linked).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.Bwp.bwpIndicatorApplied`, `FiveGLean.TS38213.Bwp.adaptType2`, `FiveGLean.TS38213.Bwp.inactivityTick`, `FiveGLean.TS38213.Bwp.timerExpiryInterruption`, `FiveGLean.TS38213.Bwp.timerChangeStart`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3821: TS 38.213 clause 13: lost symbols and equations of the Type0-PDCCH tables
+
+- **TS / clause**: TS 38.213, clause 13, Tables 13-7, 13-8, 13-10, 13-10A, 13-11 to 13-15A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: the column heads of Tables 13-11 to 13-12A (`O`, `M`, `N_symb^CORESET`), the conditions "-41 if / -42 if" (and "-20 if / -21 if"), the equation of `n_0` and the SFN parity, the cell contents of Tables 13-13 to 13-15A (slot and `i` ranges) and the value of `X` of Table 13-12A are missing from the converted text.
+- **Interpretation chosen**: the columns are read as `O` in ms, number of search space sets per slot, `M`, first symbol index (`0` for even and `N_symb^CORESET` or `7` for odd `i`); the negative offsets depend on `k_SSB = 0` (first value) or `k_SSB > 0` (second value); `n_0 = (O · 2^μ + ⌊i · M⌋) mod N_slot^frame` and `SFN_C mod 2 = ⌊(O · 2^μ + ⌊i · M⌋) / N_slot^frame⌋ mod 2`, as in the published specification; `X` is a parameter; the monitoring slot of patterns 2 and 3 is the slot of the SS/PBCH block (one slot earlier for `i = 8k+4, 8k+5` of Table 13-14). The conditions on `μ` of REQ-38213-13-016, -018, -019 are lost: only REQ-38213-13-016 is linked (Table 13-11 for `μ ∈ {0, 1}`, 13-12 for `μ ∈ {2, 3}`, 13-12A for `μ ∈ {5, 6}`).
+- **Alternatives**: a different assignment of `μ` to the tables for FR2-NTN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.Type0Pdcch.monitoringSlot`, `FiveGLean.TS38213.Type0Pdcch.monTableFor`, `FiveGLean.TS38213.Type0Pdcch.pat23FirstSymbol14`, `FiveGLean.TS38213.Type0Pdcch.pat23Slot14`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3822: TS 38.213 clause 9.1.4: lost conditions and `else` values of the Type-3 pseudo-code
+
+- **TS / clause**: TS 38.213, clauses 9.1.4 and 9.1.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: the pseudo-code lines have lost their symbols: the conditions of the two nested `if` lines, the value assigned when no HARQ-ACK information was obtained (`else`), the default of `N_HARQ,c` and the condition of the sentence about a PDSCH with one transport block (REQ-38213-9.1.4-064).
+- **Interpretation chosen**: the first `if` is read as "NDI feedback configured" (the NDI assignments occur only in that branch) and the second as "CBG based feedback"; the missing value is NACK (`0`); `N_HARQ,c` defaults to 8 (the default of `nrofHARQ-ProcessesForPDSCH` in TS 38.331); spatial bundling applies to the one-bit-per-transport-block case. Lines of the pseudo-code (`while`, `end if`, bare assignments) are not linked.
+- **Alternatives**: report the stored HARQ-ACK information also when it was reported before (without NDI); a different default for `N_HARQ,c`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.HarqAckExtra.procBits`, `FiveGLean.TS38213.HarqAckExtra.nHarqProcesses`, `FiveGLean.TS38213.HarqAckExtra.nTbMax`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3823: TS 38.213 clauses 11.2 to 11.4: lost equations of the group common DCI formats
+
+- **TS / clause**: TS 38.213, clauses 11.2, 11.2A, 11.3, 11.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: the conversion drops the symbol count `T_INT · N_symb^slot · 2^(μ - μ_INT)` and `N_INT`, the group sizes (`⌈·⌉` and `⌊·⌋` of the first and last groups) of `set0` / `set1` and of the DCI format 2_4 bits, the processing time of the first cancellation symbol, and the bit order inside the blocks of DCI format 2_3. The clause numbers of the work item (11.2 and 11.2A as slot format, 2_1 and TPC) differ from the text: 11.2 is DCI format 2_1, 11.2A is DCI format 2_4, 11.3 is DCI format 2_2, 11.4 is DCI format 2_3; the slot format indication (DCI format 2_0) is in clause 11.1.1 and was modelled earlier.
+- **Interpretation chosen**: the formulas of the published specification: `⌈N/G⌉` symbols in the first `N mod G` groups and `⌊N/G⌋` in the others; the first bit of a `set1` pair covers the first `⌈N_PRB/2⌉` PRBs; the `N_CI` bits of DCI format 2_4 are `N_part` sets of `N_CI / N_part` bits; PUSCH cancellation starts at the earliest symbol of a group with bit 1 whose PRB group overlaps the transmission; the first cancellable symbol is `T_proc` symbols after the PDCCH (`T_proc` is an input). The layout of DCI format 2_3 blocks is modelled by lengths only (2 bits per TPC command, 2 bits SRS request, 1 bit closed loop indicator).
+- **Alternatives**: none known.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
 
 - **TS / clause**: TS 38.214, clause 5.1.4.1
