@@ -76,8 +76,14 @@ import FiveGLean.TS38213.RandomAccess
 import FiveGLean.TS38213.SlotFormat
 import FiveGLean.TS38213.Pdcch
 import FiveGLean.TS38213.PowerControl
+import FiveGLean.TS38213.PucchRepetition
+import FiveGLean.TS38213.PucchOverlap
+import FiveGLean.TS38213.LinkRecovery
+import FiveGLean.TS38213.PdcchBudget
+import FiveGLean.TS38213.PowerControlExt
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
+import FiveGLean.TS38213.RemainderTests
 import FiveGLean.TS38212.Properties
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
@@ -208,6 +214,8 @@ import FiveGLean.TS29510
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
+import FiveGLean.TS24301.Detach
+import FiveGLean.TS24301.DetachTests
 import FiveGLean.TS23502
 import FiveGLean.TS24501.Security.Count
 import FiveGLean.TS24501.Security.Context

@@ -15,6 +15,11 @@ import FiveGLean.TS29502.SmContextCreateTests
 /-! # TS 29.502: SM Context handover procedures in clauses 5.2.2.3.4 and 5.2.2.3.5 -/
 
 
+/-! # TS 29.502: SM Context handover procedures in clauses 5.2.2.3.4 and 5.2.2.3.5 -/
+
+
+
+
 /-!
 # TS 29.502: 5G System; Session Management Services
 
@@ -29,4 +34,5 @@ Umbrella module for the TS 29.502 formalization:
 
 Waivers and abstractions: `FiveGLean/TS29502/WaiversSmContextCreate.md`,
 `FiveGLean/TS29502/WaiversSmContextUpdate.md`.
+Waivers and abstractions: `FiveGLean/TS29502/WaiversSmContextCreate.md`.
 -/
