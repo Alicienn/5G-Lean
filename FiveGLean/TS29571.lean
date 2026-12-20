@@ -18,4 +18,8 @@ Umbrella of the TS 29.571 formalization:
   `FiveGLean/TS29571/WaiversSubscription.md`;
 * clause 5.4, second half (namespace `FiveGLean.TS29571.Part2`):
   `FiveGLean/TS29571/Subscription2.lean`, waivers in `FiveGLean/TS29571/WaiversSubscription2.md`.
+Umbrella of the TS 29.571 formalization (`FiveGLean/TS29571/Generic.lean`,
+`FiveGLean/TS29571/Tests.lean`, `FiveGLean/TS29571/Subscription.lean`, and
+`FiveGLean/TS29571/SubscriptionTests.lean`). Waivers and abstractions:
+`FiveGLean/TS29571/Waivers.md`, `FiveGLean/TS29571/WaiversSubscription.md`.
 -/
