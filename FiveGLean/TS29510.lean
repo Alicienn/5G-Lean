@@ -7,6 +7,8 @@ import FiveGLean.TS29510.Discovery
 import FiveGLean.TS29510.DiscoveryTests
 import FiveGLean.TS29510.Subscription
 import FiveGLean.TS29510.SubscriptionTests
+import FiveGLean.TS29510.AccessToken
+import FiveGLean.TS29510.AccessTokenTests
 
 /-!
 # TS 29.510: NRF services

@@ -5821,5 +5821,119 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none known.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
+### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
+
+- **TS / clause**: TS 38.214, clause 5.1.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The text gives the unit length (the duration of the symbol level bitmap), that the pattern restarts at frames with `SFN mod 4 = 0` and the default mapping of one and two slot bitmaps to slots, but no equation.
+- **Interpretation chosen**: The unit index is `((SFN mod 4) · slotsPerFrame + slot) mod (bits · unitSlots) / unitSlots`; the slot inside a two slot unit is the remainder.
+- **Alternatives**: The alignment could be to absolute slot 0 of every 40 ms window of a different frame offset.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.RmPattern.slotInBitmap`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3831: LTE CRS pattern lists and semi-persistent ZP CSI-RS slot
+
+- **TS / clause**: TS 38.214, clauses 5.1.4.1 and 5.1.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: Which of `lte-CRS-PatternList1..4` apply when no `coresetPoolIndex` pair is configured is not stated for the Release 16 lists 1 and 2; the slot of an activated semi-persistent ZP CSI-RS is an equation that is missing from the text.
+- **Interpretation chosen**: Without two pool indices lists 1, 3 and 4 apply; slot `n + 3 · N_slot^subframe + 1 (+ K-Mac)`, as for SP CSI-RS (AMB-3801).
+- **Alternatives**: Lists 1 and 2 always together without two pool indices.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.rmLteCrsBlocked`, `FiveGLean.TS38214.zpSpApplyFromSlot`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3832: VRB-to-PRB interleaver is not in TS 38.214
+
+- **TS / clause**: TS 38.214, clause 5.1.2.2.2 (refers to TS 38.211, clause 7.3.1.6)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: TS 38.214 only says that type 1 allocations are interleaved or not and refers to the interleaver of TS 38.211, which is not in the converted set. No requirement of TS 38.214 states the interleaver.
+- **Interpretation chosen**: Written from the published specification: `R = 2` rows, `C = ⌊N_bundle / 2⌋`, bundle `2c + r` goes to `r · C + c`, the last bundle is fixed, first and last bundles may be partial. No requirement links.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.vrbBundleMap`, `FiveGLean.TS38214.vrbToPrb`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3833: PRG size equations missing
+
+- **TS / clause**: TS 38.214, clause 5.1.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The first and last PRG sizes and the condition on `N_start^BWP + N_size^BWP mod P'` are equations lost in the conversion.
+- **Interpretation chosen**: First PRG `P' − N_start mod P'`, last PRG `(N_start + N_size) mod P'` or `P'` if that is 0, PRGs counted from CRB 0 (a CORESET 0 start for SIB1 is not modelled).
+- **Alternatives**: The first PRG size `P'` when `N_start mod P' = 0` (the published equation has this form too).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.prgFirstSize`, `FiveGLean.TS38214.prgLastSize`, `FiveGLean.TS38214.prgIndex`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3834: CSI-RS row table not in the converted text
+
+- **TS / clause**: TS 38.214, clause 5.2.2.3.1 (refers to TS 38.211, Table 7.4.1.5.3-1)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The allowable ports, density and CDM types are in TS 38.211.
+- **Interpretation chosen**: The combinations of rows 1 to 18 are written from the published specification; rows added in later releases (for example more than 32 ports) are not modelled.
+- **Alternatives**: Include Release 18 rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.csiRsComboAllowed`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3835: CSI-RS bandwidth and CSI-IM pattern equations missing
+
+- **TS / clause**: TS 38.214, clauses 5.2.2.3.1 and 5.2.2.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The initial CRB, the bandwidth and the resource elements of CSI-IM `pattern0` and `pattern1` are equations lost in the conversion; the final sentence of 5.2.2.3.1 (a lower bound of the bandwidth) is not modelled because its form cannot be recovered.
+- **Interpretation chosen**: Initial CRB `max(N_start^BWP, startingRB)`, bandwidth `nrofRBs` limited to the end of the BWP; `pattern0` is a 2 by 2 block, `pattern1` four consecutive subcarriers in one symbol.
+- **Alternatives**: The lower bound `min(24, N_size^BWP)` on `nrofRBs` could be added.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.csiRsInitialCrb`, `FiveGLean.TS38214.csiRsBandwidth`, `FiveGLean.TS38214.csiImRes`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3836: SRS slot equations and clause numbering
+
+- **TS / clause**: TS 38.214, clause 6.2.1 (and TS 38.211, clause 6.4.1.4.4)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: Clause 6.3 of TS 38.214 is PUSCH frequency hopping, SRS is clause 6.2.1. The slot equations of the aperiodic SRS are missing; the periodic slot condition is in TS 38.211.
+- **Interpretation chosen**: `slot = ⌊n · 2^μSRS / 2^μPDCCH⌋ + k + K_offset` (the last term converted by the caller), with the `(t+1)`-th available slot counting when `availableSlotOffsetList` is configured. The `ca-SlotOffset` variants are not modelled.
+- **Alternatives**: include `ca-SlotOffset` as for AMB-3810
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.srsRefSlot`, `FiveGLean.TS38214.srsAperiodicSlotWithList`, `FiveGLean.TS38214.srsPeriodicSlot`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3837: `T_proc,1` equation and Table 5.3-1/5.3-2 values
+
+- **TS / clause**: TS 38.214, clause 5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equation of `T_proc,1` and the numeric cells of Tables 5.3-1 and 5.3-2 have no text with requirement IDs; the HARQ process identity formulas of SPS and configured grants are in TS 38.321, not in TS 38.214.
+- **Interpretation chosen**: `T_proc,1 = (N1 + d1,1 + d2) · (2048 + 144) · κ · 2^−μ · T_c + T_ext + T_switch` with `κ = 64`; tables as published (capability 2 in half symbols, FR1 only). HARQ identities are reused from TS 38.321 modules.
+- **Alternatives**: include `d3` in the sum for capability 2
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.pdschTproc1`, `FiveGLean.TS38214.pdschN1Cap1`, `FiveGLean.TS38214.pdschN1Cap2Half`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3838: Frequency hopping equations missing
+
+- **TS / clause**: TS 38.214, clauses 6.3.1 and 6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The starting RB equations of intra-slot, inter-slot and inter-repetition hopping are lost in the conversion.
+- **Interpretation chosen**: `RB_start(i) = RB_start` for the first hop and `(RB_start + RB_offset) mod N_size^BWP` for the second; slot and repetition parity select the hop; with DM-RS bundling the hop index is `⌊n_s / interval⌋ mod 2`.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38214.hopStartRbIntraSlot`, `FiveGLean.TS38214.hopStartRbInterSlot`, `FiveGLean.TS38214.hopStartRbInterRepetition`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
