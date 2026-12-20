@@ -4,6 +4,8 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS29500.Http
 import FiveGLean.TS29500.StatusCodes
 import FiveGLean.TS29500.Tests
+import FiveGLean.TS29500.ReqHeaders
+import FiveGLean.TS29500.ReqHeadersTests
 
 /-!
 # TS 29.500: 5G System; Technical Realization of Service Based Architecture
