@@ -513,6 +513,7 @@ import FiveGLean.TS38211.Channels
 import FiveGLean.TS38211.Sync
 import FiveGLean.TS38215.Meas
 import FiveGLean.TS38215.ApplTables
+import FiveGLean.TS38215.RefPoints
 import FiveGLean.TS38211.PrachRoots
 import FiveGLean.TS38211.Prach
 import FiveGLean.TS38211.DmrsTables
@@ -527,6 +528,12 @@ import FiveGLean.TS38211.PrachConfig
 import FiveGLean.TS38211.PrachTable1
 import FiveGLean.TS38211.LpssOok
 import FiveGLean.TS38211.PucchFormats
+import FiveGLean.TS38211.DmrsPositionsB
+import FiveGLean.TS38211.Codebook
+import FiveGLean.TS38211.Codebook3
+import FiveGLean.TS38211.Codebook8
+import FiveGLean.TS38211.Codebook8Sub
+import FiveGLean.TS38211.Codebook8F
 import FiveGLean.TS38211.SrsBandwidth
 import FiveGLean.TS38211.SrsFreq
 import FiveGLean.TS38211.CsiRsTable

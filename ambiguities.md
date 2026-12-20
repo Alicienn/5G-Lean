@@ -6009,9 +6009,29 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling)
 - **Issue**: The mapping type B columns of Table 7.4.1.1.2-3 have merged cells that shift values between columns, and Table 7.4.1.1.2-4 (double-symbol DM-RS) is similarly damaged. For `l_d = 13, 14` and `pos1` the type A cell reads `l_0, l_1` in the converted text.
-- **Interpretation chosen**: Only mapping type A single-symbol positions are encoded, as read from the converted text, with `l_1` kept symbolic.
+- **Interpretation chosen**: Type A single symbol is read from the converted text with `l_1` kept symbolic. Type B and double-symbol tables (`DmrsPositionsB`) are read from the text, and the cells emptied by merged cells (single type B `l_d = 6, 7`, double type B `l_d = 6`) are filled from the pattern of the neighbouring rows.
 - **Alternatives**: `l_1` could be the fixed symbol 11 of the published table.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38211.DmrsPositions.typeA`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3856: TS 38.211 Table 6.3.1.5-1 lost four of its six codewords in the conversion
+
+- **TS / clause**: TS 38.211, clause 6.3.1.5, Table 6.3.1.5-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The row for TPMI 0 to 5 holds only two matrices in the converted text (TPMI 0 and 1); the other four cells are empty.
+- **Interpretation chosen**: TPMI 2 to 5 are the codewords `[1 1]^T`, `[1 -1]^T`, `[1 j]^T`, `[1 -j]^T` with scale `1/sqrt 2`, written from knowledge of the published table.
+- **Alternatives**: none known.
+- **CR reference**: none
+
+### AMB-3857: TS 38.211 Tables 6.3.1.5-29, -38, -39, -40 explicit codewords written as nested matrix blocks
+
+- **TS / clause**: TS 38.211, clause 6.3.1.5, Tables 6.3.1.5-29, 6.3.1.5-38, 6.3.1.5-39 and 6.3.1.5-40
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: Several explicit codewords are stored as deeply nested `matrix` blocks in the converted text, so their entries are only recoverable from the nesting.
+- **Interpretation chosen**: The nesting is read as the column vectors it denotes: all ones (8 x 1) for TPMI 32 of Table 29 and TPMI 16 of Table 39, columns `(1,1,1,1,0,0,0,0)` and `(0,0,0,0,1,1,1,1)` for TPMI 104 of Table 40, and `[[1,1],[1,-1]]` and `[[1,1],[j,-j]]` for Table 38.
+- **Alternatives**: none known.
+- **CR reference**: none
