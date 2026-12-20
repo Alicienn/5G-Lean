@@ -529,6 +529,7 @@ import FiveGLean.TS38211.LpssOok
 import FiveGLean.TS38211.PucchFormats
 import FiveGLean.TS38211.DmrsPositionsB
 import FiveGLean.TS38211.Codebook
+import FiveGLean.TS38211.Codebook3
 import FiveGLean.TS38211.SrsBandwidth
 import FiveGLean.TS38211.SrsFreq
 import FiveGLean.TS38211.CsiRsTable

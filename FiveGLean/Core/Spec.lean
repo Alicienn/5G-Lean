@@ -55,13 +55,13 @@ def isTsParts (parts : List String) : Bool :=
     first.length == 5 && first.all Char.isDigit &&
     rest.all (fun p => !p.isEmpty && p.all Char.isDigit)
 
-/-- Checks the shape of a requirement ID: `REQ-<ts>-<clause>-<nnn>`. -/
+/-- Checks the shape of a requirement ID: `REQ-<ts>-<clause>-<nnn>` (at least three digits; a few clauses have more than 999 requirements). -/
 def isValidReqId (s : String) : Bool :=
   match s.splitOn "-" with
   | "REQ" :: rest =>
     match rest.reverse with
     | n :: clause :: tsRev =>
-      n.length == 3 && n.all Char.isDigit && isClause clause && isTsParts tsRev.reverse
+      3 ≤ n.length && n.all Char.isDigit && isClause clause && isTsParts tsRev.reverse
     | _ => false
   | _ => false
 
