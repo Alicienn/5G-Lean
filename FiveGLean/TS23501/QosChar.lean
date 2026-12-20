@@ -64,6 +64,7 @@ def QosCharacteristics.valid (q : QosCharacteristics) : Bool :=
   (q.maximumDataBurstVolume.isSome == q.resourceType.isDelayCritical)
 
 /-- Every valid record has a nonzero PER denominator. -/
+@[req "REQ-23501-5.7.3.1-002"]
 theorem QosCharacteristics.valid_denominator (q : QosCharacteristics)
     (h : q.valid = true) : q.packetErrorDenominator > 0 := by
   simp [QosCharacteristics.valid] at h
@@ -76,6 +77,12 @@ def signalledQosCharacteristics (q : QosCharacteristics) : Bool := q.valid
 /-- A flow may use static policy authorization when its resource type is Non-GBR. -/
 @[req "REQ-23501-5.7.3.2-001"]
 def mayUseStaticAuthorization (r : QosResourceType) : Bool := r == .nonGbr
+
+/-- Only Non-GBR flows may use static policy authorization. -/
+@[req "REQ-23501-5.7.3.2-001"]
+theorem mayUseStaticAuthorization_iff (r : QosResourceType) :
+    mayUseStaticAuthorization r = true ↔ r = .nonGbr := by
+  cases r <;> simp [mayUseStaticAuthorization]
 
 /-- Priority values sort in ascending order, so the lower number has higher priority. -/
 @[req "REQ-23501-5.7.3.3-001" "REQ-23501-5.7.3.3-002"]
@@ -90,11 +97,14 @@ def prioritizeQosFlows (priorities : List Nat) : List Nat := priorities.mergeSor
 def effectivePriority (defaultValue : Nat) (signalled : Option Nat) : Nat :=
   signalled.getD defaultValue
 
+/-- A signalled priority level overrides the default value. -/
+@[req "REQ-23501-5.7.3.3-004"]
+theorem effectivePriority_signalled (d s : Nat) :
+    effectivePriority d (some s) = s := rfl
+
 /-- The core-network part of a packet delay budget, with separate directional dynamic
 values and one static value. -/
-@[req "REQ-23501-5.7.3.4-001" "REQ-23501-5.7.3.4-003" "REQ-23501-5.7.3.4-004"
-  "REQ-23501-5.7.3.4-005" "REQ-23501-5.7.3.4-006" "REQ-23501-5.7.3.4-007"
-  "REQ-23501-5.7.3.4-008" "REQ-23501-5.7.3.4-009"]
+@[req "REQ-23501-5.7.3.4-001"]
 structure QosDelayBudget where
   endToEnd : Nat
   staticCore : Nat
@@ -102,18 +112,28 @@ structure QosDelayBudget where
   dynamicDownlink : Option Nat := none
   deriving DecidableEq, Repr
 
+/-- Select the effective core-network delay budget for a direction; dynamic overrides static. -/
+@[req "REQ-23501-5.7.3.4-004" "REQ-23501-5.7.3.4-005"]
+def QosDelayBudget.effectiveCore (d : QosDelayBudget) (direction : QosDirection) : Nat :=
+  match direction with
+  | .uplink => d.dynamicUplink.getD d.staticCore
+  | .downlink => d.dynamicDownlink.getD d.staticCore
+
 /-- The access-network delay budget after subtracting the selected core-network budget.
 Saturating subtraction keeps the checker total even for inconsistent configuration. -/
+@[req "REQ-23501-5.7.3.4-003"]
 def QosDelayBudget.accessBudget (d : QosDelayBudget) (direction : QosDirection) : Nat :=
-  let core := match direction with
-    | .uplink => d.dynamicUplink.getD d.staticCore
-    | .downlink => d.dynamicDownlink.getD d.staticCore
-  d.endToEnd - core
+  d.endToEnd - d.effectiveCore direction
 
 /-- A delay bound is met when the observed delay does not exceed the 5QI budget. -/
-@[req "REQ-23501-5.7.3.4-001" "REQ-23501-5.7.3.4-002" "REQ-23501-5.7.3.4-010"
-  "REQ-23501-5.7.3.4-011"]
-def withinQosDelayBudget (budget observed : Nat) : Bool := observed = budget
+@[req "REQ-23501-5.7.3.4-001" "REQ-23501-5.7.3.4-002"]
+def withinQosDelayBudget (budget observed : Nat) : Bool := decide (observed ≤ budget)
+
+/-- Observed delay meets the packet delay budget exactly when it does not exceed the budget. -/
+@[req "REQ-23501-5.7.3.4-001" "REQ-23501-5.7.3.4-002"]
+theorem withinQosDelayBudget_iff (budget observed : Nat) :
+    withinQosDelayBudget budget observed = true ↔ observed ≤ budget := by
+  simp [withinQosDelayBudget]
 
 /-- A packet exceeding the delay budget is counted as lost for delay-critical GBR only
 when the configured burst and rate limits are respected. -/
@@ -122,6 +142,7 @@ def delayCriticalPacketLost (r : QosResourceType) (delayExceeds : Bool)
   r.isDelayCritical && delayExceeds && burstWithinMdbv && rateWithinGfbr
 
 /-- Where a dynamic core-network delay value can be configured. -/
+@[req "REQ-23501-5.7.3.4-006" "REQ-23501-5.7.3.4-007" "REQ-23501-5.7.3.4-008"]
 inductive DynamicCnPdbSource where
   | ranNode
   | smf
@@ -147,6 +168,11 @@ def hasGbrAveragingWindow (q : QosCharacteristics) : Bool :=
 def effectiveAveragingWindow (defaultValue : Nat) (signalled : Option Nat) : Nat :=
   signalled.getD defaultValue
 
+/-- A signalled averaging window overrides the default value. -/
+@[req "REQ-23501-5.7.3.6-003"]
+theorem effectiveAveragingWindow_signalled (d s : Nat) :
+    effectiveAveragingWindow d (some s) = s := rfl
+
 /-- A delay-critical GBR flow has an associated maximum data burst volume. -/
 @[req "REQ-23501-5.7.3.7-001"]
 def hasMaximumDataBurstVolume (q : QosCharacteristics) : Bool :=
@@ -156,6 +182,11 @@ def hasMaximumDataBurstVolume (q : QosCharacteristics) : Bool :=
 @[req "REQ-23501-5.7.3.7-002" "REQ-23501-5.7.3.7-003"]
 def effectiveMaximumDataBurstVolume (defaultValue : Nat) (signalled : Option Nat) : Nat :=
   signalled.getD defaultValue
+
+/-- A signalled maximum data burst volume overrides the default value. -/
+@[req "REQ-23501-5.7.3.7-002"]
+theorem effectiveMaximumDataBurstVolume_signalled (d s : Nat) :
+    effectiveMaximumDataBurstVolume d (some s) = s := rfl
 
 /-! ## Clause 5.7.5: reflective QoS -/
 
@@ -176,8 +207,7 @@ structure DerivedQosRule where
   deriving DecidableEq, Repr
 
 /-- Session-lifetime reflective-support state shared by the UE and network. -/
-@[req "REQ-23501-5.7.5.1-004" "REQ-23501-5.7.5.1-005" "REQ-23501-5.7.5.1-006"
-  "REQ-23501-5.7.5.1-007" "REQ-23501-5.7.5.1-008" "REQ-23501-5.7.5.1-009"]
+@[req "REQ-23501-5.7.5.1-004" "REQ-23501-5.7.5.1-005"]
 structure ReflectiveSession where
   ueSupports : Bool
   networkKnowsSupport : Bool
@@ -189,16 +219,20 @@ structure ReflectiveSession where
 
 /-- Apply UE revocation: derived rules and enforcement are cleared, optional fallback rules
 may be supplied, and support stays revoked for the session lifetime. -/
+@[req "REQ-23501-5.7.5.1-006" "REQ-23501-5.7.5.1-007" "REQ-23501-5.7.5.1-008"
+  "REQ-23501-5.7.5.1-009"]
 def revokeReflectiveSupport (_s : ReflectiveSession) (fallback : List Nat) : ReflectiveSession :=
   { ueSupports := false, networkKnowsSupport := false, revokedForLifetime := true,
     derivedRules := [], networkEnforcement := false, signalledFallbackRules := fallback }
 
 /-- A UE cannot re-indicate reflective support after revocation in the same session. -/
+@[req "REQ-23501-5.7.5.1-009"]
 theorem revoked_support_stays_off (s : ReflectiveSession) (fallback : List Nat) :
     (revokeReflectiveSupport s fallback).ueSupports = false := by
   simp [revokeReflectiveSupport]
 
 /-- Revocation remains recorded for the lifetime of the session. -/
+@[req "REQ-23501-5.7.5.1-009"]
 theorem revoked_support_is_recorded (s : ReflectiveSession) (fallback : List Nat) :
     (revokeReflectiveSupport s fallback).revokedForLifetime = true := by
   simp [revokeReflectiveSupport]
@@ -224,48 +258,74 @@ inductive ReflectiveFlowEvent where
   | changeBinding (newQfi newBinding overlapTimer : Nat)
   deriving DecidableEq, Repr
 
+/-- Enable reflective QoS for a flow: provide RQA to NG-RAN and activate UPF RQI marking. -/
+@[req "REQ-23501-5.7.5.3-001" "REQ-23501-5.7.5.3-003" "REQ-23501-5.7.5.3-004"
+  "REQ-23501-5.7.5.3-005"]
+def reflectiveApplyStart (s : ReflectiveFlowState) : ReflectiveFlowState :=
+  { s with rqaProvided := true, upfMarking := true }
+
+/-- Disable reflective QoS for a flow: remove RQA and stop UPF RQI marking. -/
+@[req "REQ-23501-5.7.5.3-002" "REQ-23501-5.7.5.3-011" "REQ-23501-5.7.5.3-012"
+  "REQ-23501-5.7.5.3-013"]
+def reflectiveApplyStop (s : ReflectiveFlowState) : ReflectiveFlowState :=
+  { s with rqaProvided := false, upfMarking := false }
+
+/-- Process a marked downlink packet: create or refresh the UE-derived rule and restart RQ timer. -/
+@[req "REQ-23501-5.7.5.3-006" "REQ-23501-5.7.5.3-007" "REQ-23501-5.7.5.3-008"
+  "REQ-23501-5.7.5.3-009"]
+def reflectiveOnMarkedDownlink (s : ReflectiveFlowState) (qfi packetFilter rqTimer : Nat) :
+    ReflectiveFlowState :=
+  let rule : DerivedQosRule := { packetFilter, qfi, precedence := 0, timer := rqTimer }
+  let updated := { s with qfi := qfi }
+  let retained := s.derivedRules.filter (fun r => r.packetFilter != packetFilter)
+  { updated with derivedRules := rule :: retained }
+
+/-- Update the QFI on an existing UE-derived rule when the downlink packet carries a new QFI. -/
+@[req "REQ-23501-5.7.5.3-010"]
+def reflectiveUpdateRuleQfi (r : DerivedQosRule) (newQfi : Nat) : DerivedQosRule :=
+  if r.qfi != newQfi then { r with qfi := newQfi } else r
+
+/-- Change SDF binding while keeping the previous binding active for the overlap timer. -/
+@[req "REQ-23501-5.7.5.3-014"]
+def reflectiveOnBindingChange (s : ReflectiveFlowState) (newQfi newBinding overlapTimer : Nat) :
+    ReflectiveFlowState :=
+  { s with qfi := newQfi, previousBinding := some s.currentBinding,
+           previousBindingTimer := overlapTimer, currentBinding := newBinding }
+
 /-- Update one flow in response to reflective QoS control. RQA is present while the flow
 uses reflective QoS; marked DL packets update or create a UE rule and restart its timer;
 expiry removes it. Binding changes temporarily retain the old binding. -/
-@[req "REQ-23501-5.7.5.3-001" "REQ-23501-5.7.5.3-002" "REQ-23501-5.7.5.3-003"
-  "REQ-23501-5.7.5.3-004" "REQ-23501-5.7.5.3-005" "REQ-23501-5.7.5.3-006"
-  "REQ-23501-5.7.5.3-007" "REQ-23501-5.7.5.3-008" "REQ-23501-5.7.5.3-009"
-  "REQ-23501-5.7.5.3-010" "REQ-23501-5.7.5.3-011" "REQ-23501-5.7.5.3-012"
-  "REQ-23501-5.7.5.3-013" "REQ-23501-5.7.5.3-014"]
 def updateReflectiveFlow (s : ReflectiveFlowState) (event : ReflectiveFlowEvent) :
     ReflectiveFlowState :=
   match event with
-  | .useReflective => { s with rqaProvided := true, upfMarking := true }
-  | .noLongerReflective => { s with rqaProvided := false, upfMarking := false }
-  | .markedDownlink qfi packetFilter rqTimer =>
-      let rule : DerivedQosRule := { packetFilter, qfi, precedence := 0, timer := rqTimer }
-      let updated := { s with qfi := qfi }
-      let retained := s.derivedRules.filter (fun r => r.packetFilter != packetFilter)
-      { updated with derivedRules := rule :: retained }
+  | .useReflective => reflectiveApplyStart s
+  | .noLongerReflective => reflectiveApplyStop s
+  | .markedDownlink qfi packetFilter rqTimer => reflectiveOnMarkedDownlink s qfi packetFilter rqTimer
   | .timerExpired packetFilter =>
       { s with derivedRules := s.derivedRules.filter (fun r => r.packetFilter != packetFilter) }
   | .changeBinding newQfi newBinding overlapTimer =>
-      let updated := { s with qfi := newQfi }
-      let updated := { updated with previousBinding := some s.currentBinding }
-      let updated := { updated with previousBindingTimer := overlapTimer }
-      { updated with currentBinding := newBinding }
+      reflectiveOnBindingChange s newQfi newBinding overlapTimer
 
 /-- Applying reflective QoS sets both the RQA and the UPF marking instruction. -/
+@[req "REQ-23501-5.7.5.3-001"]
 theorem useReflective_enables_marking (s : ReflectiveFlowState) :
     (updateReflectiveFlow s .useReflective).rqaProvided = true := by
-  simp [updateReflectiveFlow]
+  simp [updateReflectiveFlow, reflectiveApplyStart]
 
 /-- Applying reflective QoS enables UPF marking. -/
+@[req "REQ-23501-5.7.5.3-005"]
 theorem useReflective_enables_upf_marking (s : ReflectiveFlowState) :
     (updateReflectiveFlow s .useReflective).upfMarking = true := by
-  simp [updateReflectiveFlow]
+  simp [updateReflectiveFlow, reflectiveApplyStart]
 
 /-- Stopping reflective QoS clears RQA and UPF marking. -/
+@[req "REQ-23501-5.7.5.3-002"]
 theorem stopReflective_clears_marking (s : ReflectiveFlowState) :
     (updateReflectiveFlow s .noLongerReflective).rqaProvided = false := by
-  simp [updateReflectiveFlow]
+  simp [updateReflectiveFlow, reflectiveApplyStop]
 
 /-- Stopping reflective QoS clears UPF marking. -/
+@[req "REQ-23501-5.7.5.3-012"]
 theorem stopReflective_clears_upf_marking (s : ReflectiveFlowState) :
     (updateReflectiveFlow s .noLongerReflective).upfMarking = false := by
-  simp [updateReflectiveFlow]
+  simp [updateReflectiveFlow, reflectiveApplyStop]

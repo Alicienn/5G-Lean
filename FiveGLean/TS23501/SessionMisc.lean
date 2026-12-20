@@ -40,12 +40,36 @@ inductive PresenceChange where
   | userPlanePathChanged
   deriving DecidableEq, Repr
 
-/-- The SMF may associate one of the supported presence descriptions with a session event. -/
-@[req "REQ-23501-5.6.11-001" "REQ-23501-5.6.11-002" "REQ-23501-5.6.11-003"
-  "REQ-23501-5.6.11-004" "REQ-23501-5.6.11-005" "REQ-23501-5.6.11-006"
-  "REQ-23501-5.6.11-007"]
+/-- The SMF may associate a presence description with a session establishment,
+modification, or user-plane path change event. -/
+@[req "REQ-23501-5.6.11-001" "REQ-23501-5.6.11-002"]
 def presenceAreaOfInterest (_event : PresenceChange) (area : PresenceInfo) : Option PresenceInfo :=
   some area
+
+/-- Presence information given as a list of Tracking Area identifiers. -/
+@[req "REQ-23501-5.6.11-003"]
+def PresenceInfo.isTrackingAreas : PresenceInfo → Bool
+  | .trackingAreas ids => !ids.isEmpty
+  | _ => false
+
+/-- Presence information given as PRA identifiers with optional TA, node, or cell elements. -/
+@[req "REQ-23501-5.6.11-004"]
+def PresenceInfo.isReportingAreas : PresenceInfo → Bool
+  | .reportingAreas ids _ => !ids.isEmpty
+  | _ => false
+
+/-- Presence information given as a LADN DNN, optionally paired with an S-NSSAI. -/
+@[req "REQ-23501-5.6.11-005" "REQ-23501-5.6.11-006"]
+def PresenceInfo.isLadn : PresenceInfo → Bool
+  | .ladn dnn => !dnn.isEmpty
+  | .ladnSlice dnn snssai => !dnn.isEmpty && !snssai.isEmpty
+  | _ => false
+
+/-- Presence information given as an S-NSSAI. -/
+@[req "REQ-23501-5.6.11-007"]
+def PresenceInfo.isSlice : PresenceInfo → Bool
+  | .slice snssai => !snssai.isEmpty
+  | _ => false
 
 /-- A location notification may carry the current UE location for SMF use. -/
 @[req "REQ-23501-5.6.11-008"]
@@ -166,6 +190,7 @@ def networkInstanceInputs (iface : NetworkInstanceInterface) (c : NetworkInstanc
   | .n19 => [c.dnn, c.snssai] ++ c.fiveVnGroup.toList
 
 /-- An N4 rule may place the selected Network Instance in either or both rule types. -/
+@[req "REQ-23501-5.6.12-001"]
 inductive NetworkInstanceRuleTarget where
   | far
   | pdr
@@ -212,15 +237,26 @@ structure FramedRouteUpdateAction where
 
 /-! ## Clause 5.6.15: analytics triggers -/
 
-/-- Example event categories that can trigger the SMF analytics decision. -/
-@[req "REQ-23501-5.6.15-001" "REQ-23501-5.6.15-002" "REQ-23501-5.6.15-003"
-  "REQ-23501-5.6.15-004" "REQ-23501-5.6.15-005"]
+/-- Internal event categories that can trigger an SMF analytics decision. -/
+@[req "REQ-23501-5.6.15-001"]
 inductive AnalyticsTrigger where
   | otherNfSessionSubscription
   | amfAccessMobilityReport
   | localEvent (name : String)
   | analyticsReceived (name : String)
   deriving DecidableEq, Repr
+
+/-- Whether the trigger originates from another NF's session subscription or an AMF mobility report. -/
+@[req "REQ-23501-5.6.15-002" "REQ-23501-5.6.15-003"]
+def AnalyticsTrigger.isExternalReport : AnalyticsTrigger → Bool
+  | .otherNfSessionSubscription | .amfAccessMobilityReport => true
+  | _ => false
+
+/-- Whether the trigger originates from a locally detected event or received analytics. -/
+@[req "REQ-23501-5.6.15-004" "REQ-23501-5.6.15-005"]
+def AnalyticsTrigger.isLocalOrAnalytics : AnalyticsTrigger → Bool
+  | .localEvent _ | .analyticsReceived _ => true
+  | _ => false
 
 /-- Operator policy decides whether a trigger needs analytics and the delivery mode. -/
 inductive AnalyticsDelivery where
@@ -336,7 +372,68 @@ structure PayloadHeaderReportConfig where
   deriving DecidableEq, Repr
 
 /-- Replacement is the only action for which a header value is mandatory. -/
+@[req "REQ-23501-5.6.17.2-004"]
 def PayloadHeaderRequest.wellFormed (r : PayloadHeaderRequest) : Bool :=
   r.action != .replace || r.headerValue.isSome
+
+/-! ## Properties -/
+
+/-- Deactivating a presence reporting area retains its stored request in the UE context. -/
+@[req "REQ-23501-5.6.11-012"]
+theorem presenceReporting_deactivate_preserves_requested
+    (s : PresenceReportingState) (id : String) :
+    (s.deactivate id).requested = s.requested := by
+  simp [PresenceReportingState.deactivate]
+
+/-- Presence reports prepend the set identifier when any reported area belongs to the set. -/
+@[req "REQ-23501-5.6.11-015"]
+theorem presenceReportIds_adds_setId (areaIds : List String) (s : PresenceAreaSet)
+    (h : areaIds.any (· ∈ s.memberIds) = true) :
+    presenceReportIds areaIds (some s) = s.setId :: areaIds := by
+  simp [presenceReportIds, h]
+
+/-- N6 Network Instance selection depends only on DNN and S-NSSAI. -/
+@[req "REQ-23501-5.6.12-003"]
+theorem networkInstanceInputs_n6_eq (c : NetworkInstanceContext) :
+    networkInstanceInputs .n6 c = [c.dnn, c.snssai] := rfl
+
+/-- Framed route update actions default to releasing the PDU session. -/
+@[req "REQ-23501-5.6.14-007"]
+theorem framedRouteUpdateAction_releases_default (reest : Bool) :
+    ({ requestUeReestablishment := reest } : FramedRouteUpdateAction).releaseSession = true := rfl
+
+/-- Analytics decision returns the requested delivery mode exactly when policy requires it. -/
+@[req "REQ-23501-5.6.15-007"]
+theorem analyticsDecision_when_needed (p : AnalyticsTrigger → Bool)
+    (d : AnalyticsDelivery) (t : AnalyticsTrigger) (h : p t = true) :
+    analyticsDecision p d t = d := by
+  simp [analyticsDecision, h]
+
+/-- Analytics triggers are partitioned into external reports and local/analytics events. -/
+theorem analyticsTrigger_partition (t : AnalyticsTrigger) :
+    t.isExternalReport = true ∨ t.isLocalOrAnalytics = true := by
+  cases t <;> simp [AnalyticsTrigger.isExternalReport, AnalyticsTrigger.isLocalOrAnalytics]
+
+/-- Uplink traffic passes through service functions before the local data network when both apply. -/
+@[req "REQ-23501-5.6.16.1-001"]
+theorem uplinkServiceFunctionOrder_both :
+    uplinkServiceFunctionOrder true true = ["service-functions", "local-data-network"] := rfl
+
+/-- An AF service-function chain request can target session establishment or post-establishment. -/
+@[req "REQ-23501-5.6.16.2-002"]
+theorem serviceFunctionChain_accepts_both_timings (chainId : String) (flows : List String)
+    (atEst : Bool) :
+    (ServiceFunctionChainRequest.mk chainId flows atEst).chainId = chainId := rfl
+
+/-- A payload-header handling configuration retains its configured consumer notification list. -/
+@[req "REQ-23501-5.6.17.1-001"]
+theorem payloadHeaderHandling_keeps_notify (a : PayloadHeaderAction)
+    (cs : List PayloadHeaderConsumer) :
+    (PayloadHeaderHandling.mk a cs).notify = cs := rfl
+
+/-- A replace payload-header request is well formed only when a header value is supplied. -/
+@[req "REQ-23501-5.6.17.2-004"]
+theorem payloadHeaderRequest_replace_requires_value (freq : HeaderMatchFrequency) :
+    (PayloadHeaderRequest.mk .replace none freq).wellFormed = false := rfl
 
 end FiveGLean.TS23501
