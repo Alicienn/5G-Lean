@@ -95,7 +95,7 @@ def srsRefSlot (n muPdcch muSrs k kOffsetSlots : Nat) : Nat :=
 
 /-- Without `availableSlotOffsetList` the aperiodic SRS is transmitted in the reference slot
 (`t = 0`). -/
-@[req "REQ-38214-6.2.1-111" "REQ-38214-6.2.1-114"]
+@[req "REQ-38214-6.2.1-114"]
 def srsAperiodicSlotNoList (n muPdcch muSrs k kOffsetSlots : Nat) : Nat :=
   srsRefSlot n muPdcch muSrs k kOffsetSlots
 
@@ -105,6 +105,13 @@ def nthAvailableSlot (avail : Nat → Bool) : Nat → Nat → Nat → Option Nat
   | fuel + 1, s, t =>
     if avail s then (if t = 0 then some s else nthAvailableSlot avail fuel (s + 1) (t - 1))
     else nthAvailableSlot avail fuel (s + 1) t
+
+/-- A set configured without `availableSlotOffsetList` while another set has one still follows the
+`(t + 1)`-th available slot rule, with `t = 0`. -/
+@[req "REQ-38214-6.2.1-111"]
+def srsAperiodicSlotMixedNoList (avail : Nat → Bool) (fuel n muPdcch muSrs k kOffsetSlots : Nat) :
+    Option Nat :=
+  nthAvailableSlot avail fuel (srsRefSlot n muPdcch muSrs k kOffsetSlots) 0
 
 /-- With `availableSlotOffsetList`, the SRS is transmitted in the `(t + 1)`-th available slot
 counting from the reference slot, `t` being the indicated value of the list. -/
@@ -232,10 +239,11 @@ def srsSwitchShapeB : SrsAntSwitch → Option (Nat × Nat)
   | .t2r6 => some (3, 2)
   | _ => none
 
-/-- Shape for `xT = xR`: one resource of `x` ports. -/
+/-- Shape for `xT = xR`: one resource of `x` ports, except `3T = 3R` where the resource has 4 ports
+(port 1003 disabled by `fourPortSRS-3Tx`). -/
 @[req "REQ-38214-6.2.1.2-043"]
 def srsSwitchShapeC : SrsAntSwitch → Option (Nat × Nat)
-  | .txRx x => some (1, x)
+  | .txRx x => some (1, if x == 3 then 4 else x)
   | _ => none
 
 /-- Shape of a periodic or semi-persistent set of every configuration. -/
@@ -270,15 +278,19 @@ def srsDroppedByPucch (t : SrsType) (p : PucchContent) (overlap : Bool) : Bool :
   overlap && (match p with | .ackSrEtc => true | .reportsOnly => t != .aperiodic)
 
 /-- A PUCCH with reports only is not transmitted when an aperiodic SRS is triggered in the same
-symbol. -/
+symbol and the PUCCH starts no earlier than the PUSCH preparation time `gap` (symbols) after the
+last symbol `trigEnd` of the PDCCH carrying the trigger (`pucchStart` is its first symbol, all on
+a common symbol timeline). -/
 @[req "REQ-38214-6.2.1-143"]
-def pucchDroppedByAperiodicSrs (t : SrsType) (p : PucchContent) (overlap : Bool) : Bool :=
-  overlap && t == .aperiodic && p == .reportsOnly
+def pucchDroppedByAperiodicSrs (t : SrsType) (p : PucchContent) (overlap : Bool)
+    (pucchStart trigEnd gap : Nat) : Bool :=
+  overlap && t == .aperiodic && p == .reportsOnly && decide (trigEnd + gap ≤ pucchStart)
 
-/-- Exactly one of the two is dropped when an SRS overlaps with a PUCCH with reports only. -/
-theorem srs_pucch_reports_exclusive (t : SrsType) :
-    srsDroppedByPucch t .reportsOnly true ≠ pucchDroppedByAperiodicSrs t .reportsOnly true := by
-  cases t <;> decide
+/-- Exactly one of the two is dropped when an SRS overlaps with a PUCCH with reports only that
+starts late enough after the trigger. -/
+theorem srs_pucch_reports_exclusive (t : SrsType) (s e g : Nat) (h : e + g ≤ s) :
+    srsDroppedByPucch t .reportsOnly true ≠ pucchDroppedByAperiodicSrs t .reportsOnly true s e g := by
+  cases t <;> simp [srsDroppedByPucch, pucchDroppedByAperiodicSrs, h] <;> decide
 
 /-- Only the SRS symbols that overlap with PUCCH symbols are dropped. -/
 @[req "REQ-38214-6.2.1-142"]

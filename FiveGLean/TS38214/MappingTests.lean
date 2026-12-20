@@ -69,6 +69,7 @@ def patB : RmPattern :=
 -- the pattern restarts at sfn mod 4 = 0: frame 1 slot 0 has index 20 = 5 * 4
 #guard patB.slotInBitmap 1 20 0 == some 0
 #guard rmPeriodicityLengthOk 40 && !rmPeriodicityLengthOk 3
+#guard rmPeriodicityDurationOk 40 1000 && !rmPeriodicityDurationOk 40 2000 && rmPeriodicityDurationOk 20 2000
 #guard rmPatternCountOk 4 4 && !rmPatternCountOk 5 0
 
 def grp : RmGroups := { group1 := [0], group2 := [1] }
@@ -123,6 +124,7 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard srsSpApplyFromSlot 10 2 == 17
 #guard srsRefSlot 3 1 1 2 0 == 5 && srsRefSlot 3 1 3 2 0 == 14 && srsRefSlot 7 3 1 0 0 == 1
 #guard srsAperiodicSlotNoList 3 1 1 2 0 == 5
+#guard srsAperiodicSlotMixedNoList (fun s => s % 5 != 0) 50 3 1 1 3 0 == some 6 && srsAperiodicSlotMixedNoList (fun s => s % 5 != 0) 50 3 1 1 2 0 == some 6
 #guard srsAperiodicSlotWithList (fun s => s % 5 != 0) 50 3 1 1 2 0 1 == some 7
 #guard srsAperiodicSlotWithList (fun s => s % 5 != 0) 50 3 1 1 3 0 0 == some 6
 #guard srsAperiodicSlotWithList (fun _ => false) 50 3 1 1 3 0 0 == none
@@ -131,10 +133,10 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard srsHopMode false 4 1 == .none && srsHopMode true 4 4 == .none
 #guard srsHopMode true 4 1 == .perSymbol && srsHopMode true 8 2 == .perRepetition
 #guard srsHopRepetitionOk 8 2 && !srsHopRepetitionOk 6 4 && !srsHopRepetitionOk 2 2
-#guard srsSwitchShape .t1r4 == (4, 1) && srsSwitchShape .t2r6 == (3, 2) && srsSwitchShape (.txRx 4) == (1, 4)
+#guard srsSwitchShape .t1r4 == (4, 1) && srsSwitchShape .t2r6 == (3, 2) && srsSwitchShape (.txRx 4) == (1, 4) && srsSwitchShape (.txRx 3) == (1, 4)
 #guard srsDroppedByPucch .periodic .reportsOnly true && !srsDroppedByPucch .aperiodic .reportsOnly true
 #guard srsDroppedByPucch .aperiodic .ackSrEtc true && !srsDroppedByPucch .periodic .ackSrEtc false
-#guard pucchDroppedByAperiodicSrs .aperiodic .reportsOnly true
+#guard pucchDroppedByAperiodicSrs .aperiodic .reportsOnly true 20 10 5 && !pucchDroppedByAperiodicSrs .aperiodic .reportsOnly true 12 10 5
 #guard srsSymbolsKept [8, 9, 10, 11] [10, 11, 12] == [8, 9]
 #guard srsDroppedBySrs .periodic .aperiodic && !srsDroppedBySrs .aperiodic .periodic
 #guard srsPosSetSizeOk 16 && !srsPosSetSizeOk 17 && !srsPosSetSizeOk 0
@@ -160,7 +162,7 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard !pdschUsesCap2 true 1 137 && pdschUsesCap2 true 1 136 && pdschUsesCap2 true 0 273
 #guard !pdschCap2Enabled true true && pdschCap2Enabled true false
 #guard minSchedZLow 2 == some 2 && minSchedZHigh 6 == some 16 && minSchedZLow 5 == none
-#guard minSchedZUsed 1 true == 2 && minSchedApplySlot 4 3 == 7
+#guard minSchedZUsed 1 true == 2 && minSchedApplySlot 4 3 == 7 && minSchedApplySlot 4 3 (some 9) == 9
 
 #guard cgRv none 3 == 0 && cgRv (some rvSeq0231) 1 == 0 && cgRv (some rvSeq0231) 2 == 2
 #guard cgRv (some rvSeq0231) 5 == 0 && cgRv (some rvSeq0231) 8 == 1
@@ -169,6 +171,7 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard cgInitialStartAllowed false rvSeq0303 none 3 4 && !cgInitialStartAllowed false rvSeq0303 none 2 4
 #guard cgInitialStartAllowed false rvSeq0000 none 7 8 && !cgInitialStartAllowed false rvSeq0000 none 8 8
 #guard cgInitialStartAllowed false rvSeq0000 none 4 4
+#guard cgInitialStartAllowed false rvSeq0303 (some 2) 1 8 && !cgInitialStartAllowed false rvSeq0303 (some 2) 3 8 && cgInitialStartAllowed false rvSeq0303 (some 2) 5 8
 #guard !cgInitialStartAllowed true rvSeq0000 none 2 4
 #guard !cgInitialStartAllowed false rvSeq0000 (some 2) 2 4 && cgInitialStartAllowed false rvSeq0000 (some 2) 3 4
 #guard cgAllocations 4 2 3 2 2 == [(4, 2, 3), (4, 5, 3), (5, 2, 3), (5, 5, 3)]

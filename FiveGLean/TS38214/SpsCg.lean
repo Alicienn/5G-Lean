@@ -170,9 +170,14 @@ first three symbols of the slot. -/
 def minSchedZUsed (z : Nat) (outsideFirstThreeSymbols : Bool) : Nat :=
   if outsideFirstThreeSymbols then z + 1 else z
 
-/-- A change of the minimum scheduling offset indicated in slot `n` is applied in slot `n + X`. -/
+/-- A change of the minimum scheduling offset indicated in slot `n` is applied in slot `n + X`,
+unless the DCI also indicates an active BWP change, in which case it applies from slot `bwpSlot`
+given by the time domain assignment. -/
 @[req "REQ-38214-5.3.1-003"]
-def minSchedApplySlot (n x : Nat) : Nat := n + x
+def minSchedApplySlot (n x : Nat) (bwpChange : Option Nat := none) : Nat :=
+  match bwpChange with
+  | some s => s
+  | none => n + x
 
 /-! ### Configured grant (clause 6.1.2.3) -/
 
@@ -244,7 +249,10 @@ def cgInitialStartAllowed (startFromRv0Off : Bool) (rvSeq : List Nat) (occ : Opt
   else
     let occOk := match occ with | none => true | some l => n % l == 1
     if rvSeq == rvSeq0231 then n == 1
-    else if rvSeq == rvSeq0303 then cgRv (some rvSeq) n == 0 && occOk
+    else if rvSeq == rvSeq0303 then
+      (match occ with
+       | none => cgRv (some rvSeq) n == 0
+       | some l => occOk && cgRvOcc rvSeq ((n - 1) / l + 1) == 0)
     else if rvSeq == rvSeq0000 then occOk && !(n == k && 8 ≤ k)
     else false
 

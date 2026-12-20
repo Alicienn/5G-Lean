@@ -83,6 +83,10 @@ def RmPattern.unitSlots (p : RmPattern) : Nat := p.symBitmap.length / 14
 @[req "REQ-38214-5.1.4.1-014"]
 def rmPeriodicityLengthOk (n : Nat) : Bool := [1, 2, 4, 5, 8, 10, 20, 40].contains n
 
+/-- Unit count allowed and total duration (`n` units of `unitUs` microseconds each) at most 40 ms. -/
+def rmPeriodicityDurationOk (n unitUs : Nat) : Bool :=
+  rmPeriodicityLengthOk n && n * unitUs ≤ 40000
+
 /-- The slot index within the unit and the presence bit of the pair for a slot.
 
 `slotInFrame` is the slot number in the radio frame, `slotsPerFrame` the number of slots of a
