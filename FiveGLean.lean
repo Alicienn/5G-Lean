@@ -70,6 +70,11 @@ import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
 import FiveGLean.TS38214.Tbs
 import FiveGLean.TS38214.Alloc
+import FiveGLean.TS38214.CsiCommon
+import FiveGLean.TS38214.CsiBeam
+import FiveGLean.TS38214.CsiTypeI
+import FiveGLean.TS38214.CsiTypeII
+import FiveGLean.TS38214.TdraSelect
 import FiveGLean.TS38214.Tests
 import FiveGLean.TS38214.CsiTables
 import FiveGLean.TS38214.Csi
