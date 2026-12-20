@@ -18,6 +18,7 @@ is `2π (K n_cs,i + f_csh) / (K n_max)`.
 namespace FiveGLean.TS38211.SrsSeq
 
 /-- Table 6.4.1.4.2-1: maximum number of cyclic shifts per comb number `K_TC`. -/
+@[req "REQ-38211-6.4.1.4.2-082" "REQ-38211-6.4.1.4.2-083" "REQ-38211-6.4.1.4.2-084"]
 def csMax (ktc : Nat) : Nat :=
   match ktc with | 2 => 8 | 4 => 12 | 8 => 6 | _ => 0
 
@@ -42,6 +43,7 @@ def alphaNum (k csI fcsh : Nat) : Nat := k * csI + fcsh
 
 /-- TDM weight for `ports8tdm`: ports 1000, 1001, 1004, 1005 on even symbols, the others on
 odd symbols; otherwise weight 1 on all symbols (`tdm8 = false`). -/
+@[req "REQ-38211-6.4.1.4.2-008" "REQ-38211-6.4.1.4.2-015"]
 def wTdm (tdm8 : Bool) (p l : Nat) : Nat :=
   if tdm8 then
     if l % 2 = 0 ∧ p ∈ [1000, 1001, 1004, 1005] then 1
@@ -54,10 +56,12 @@ theorem wTdm_four (l : Nat) :
   rcases Nat.mod_two_eq_zero_or_one l with h | h <;> simp [wTdm, h] <;> decide
 
 /-- `f_gh` for group hopping: `(Σ_m c(8 (n_s N_symb + l0 + l') + m) 2^m) mod 30`. -/
+@[req "REQ-38211-6.4.1.4.2-059"]
 def fGh (c : List Nat) (nSymbSlot ns l0 l' : Nat) : Nat :=
   PucchSeq.byteAt c (8 * (ns * nSymbSlot + l0 + l')) % 30
 
 /-- Sequence hopping `v`: `c(n_s N_symb + l0 + l')` when `M_sc ≥ 72`, else `0`. -/
+@[req "REQ-38211-6.4.1.4.2-066"]
 def seqV (c : List Nat) (nSymbSlot ns l0 l' msc : Nat) : Nat :=
   if 72 ≤ msc then c.getD (ns * nSymbSlot + l0 + l') 0 % 2 else 0
 
@@ -67,6 +71,7 @@ theorem seqV_lt (c : List Nat) (a b d e f : Nat) : seqV c a b d e f < 2 := by
 theorem fGh_lt (c : List Nat) (a b d e : Nat) : fGh c a b d e < 30 := Nat.mod_lt _ (by decide)
 
 /-- Sequence length `M_sc,b = m_{SRS,b} N_sc^RB / (K_TC P_F)`. -/
+@[req "REQ-38211-6.4.1.4.3-011"]
 def msc (mSrsB ktc pf : Nat) : Nat := mSrsB * 12 / (ktc * pf)
 
 /-- Start of the comb: `k_TC^{(p_i)}` from `k̄_TC` (the last row of the table: `k̄_TC`). -/

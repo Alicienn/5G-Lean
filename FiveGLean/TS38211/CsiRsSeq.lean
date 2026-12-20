@@ -18,6 +18,7 @@ namespace FiveGLean.TS38211.CsiRsSeq
 open FiveGLean.TS38211
 
 /-- `c_init = (2^10 (N_symb^slot n_s + l + 1)(2 n_ID + 1) + n_ID) mod 2^31`. -/
+@[req "REQ-38211-7.4.1.5.2-005"]
 def cinit (nSymbSlot ns l nId : Nat) : Nat :=
   (2 ^ 10 * (nSymbSlot * ns + l + 1) * (2 * nId + 1) + nId) % 2 ^ 31
 
