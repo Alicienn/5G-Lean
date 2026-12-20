@@ -1,6 +1,8 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29502.SmContextMore
+import FiveGLean.TS29502.SmContextMoreTests
 import FiveGLean.TS29502.SmContextMisc
 import FiveGLean.TS29502.SmContextMiscTests
 import FiveGLean.TS29502.SmContextHo
@@ -9,6 +11,8 @@ import FiveGLean.TS29502.SmContextUpdate
 import FiveGLean.TS29502.SmContextUpdateTests
 import FiveGLean.TS29502.SmContextCreate
 import FiveGLean.TS29502.SmContextCreateTests
+
+/-! Umbrella for TS 29.502 SM Context procedure models in this worktree. -/
 
 /-! TS 29.502 SM context miscellaneous Update procedures. -/
 

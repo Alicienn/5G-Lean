@@ -1,4 +1,5 @@
 import FiveGLean.Core.Spec
+import FiveGLean.TS29502
 import FiveGLean.Crypto.Bytes
 import FiveGLean.Crypto.Sha256
 import FiveGLean.Crypto.Aes
@@ -402,7 +403,6 @@ import FiveGLean.TS24501.MM.ServiceAreaTests
 import FiveGLean.TS24501.MM.StateBehaviourTests
 import FiveGLean.TS24501.Security.GapsTests
 import FiveGLean.TS29500
-import FiveGLean.TS29502
 import FiveGLean.TS24501.SM.Core
 import FiveGLean.TS24501.SM.EpsMap
 import FiveGLean.TS24501.SM.EpsIsc
@@ -483,3 +483,4 @@ import FiveGLean.TS24501.SM.NetRelTests
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
+
