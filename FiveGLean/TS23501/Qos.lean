@@ -300,11 +300,7 @@ def qosN2ControlValid (opt : QosFlowControlOption) (info : QosN2ControlInfo) : B
 /-! ## QoS Profile and Alternative QoS Profiles (clause 5.7.1.2) -/
 
 /-- QoS Profile sent to (R)AN for a QoS Flow. -/
-@[req "REQ-23501-5.7.1.2-002" "REQ-23501-5.7.1.2-003" "REQ-23501-5.7.1.2-004"
-  "REQ-23501-5.7.1.2-005" "REQ-23501-5.7.1.2-006" "REQ-23501-5.7.1.2-007"
-  "REQ-23501-5.7.1.2-008" "REQ-23501-5.7.1.2-009" "REQ-23501-5.7.1.2-010"
-  "REQ-23501-5.7.1.2-011" "REQ-23501-5.7.1.2-012" "REQ-23501-5.7.1.2-013"
-  "REQ-23501-5.7.1.2-014" "REQ-23501-5.7.1.2-015"]
+@[req "REQ-23501-5.7.1.2-002" "REQ-23501-5.7.1.2-003" "REQ-23501-5.7.1.2-004"]
 structure QosProfile where
   /-- Mandatory 5G QoS Identifier (5QI). -/
   fiveQi : QosFiveQi
@@ -329,18 +325,40 @@ structure QosProfile where
 def QosProfile.isGbr (p : QosProfile) : Bool :=
   !p.fiveQi.isNonGbr
 
-/-- Structural well-formedness of a QoS Profile per clause 5.7.1.2. -/
-@[req "REQ-23501-5.7.1.2-001" "REQ-23501-5.7.1.2-007" "REQ-23501-5.7.1.2-008"
-  "REQ-23501-5.7.1.2-009" "REQ-23501-5.7.1.2-010" "REQ-23501-5.7.1.2-011"
-  "REQ-23501-5.7.1.2-012" "REQ-23501-5.7.1.2-013" "REQ-23501-5.7.1.2-014"]
-def QosProfile.wf (p : QosProfile) : Bool :=
-  p.arp.wf &&
+/-- Optional PDU Set QoS parameters included in a QoS Profile. -/
+@[req "REQ-23501-5.7.1.2-005" "REQ-23501-5.7.1.2-006"]
+def QosProfile.pduSetInfo (p : QosProfile) : Option QosPduSetParams :=
+  p.pduSetParams
+
+/-- RQA may only be included in a Non-GBR QoS Profile. -/
+@[req "REQ-23501-5.7.1.2-007" "REQ-23501-5.7.1.2-008"]
+def QosProfile.nonGbrRqaOk (p : QosProfile) : Bool :=
+  !p.isGbr || p.rqa.isNone
+
+/-- UL/DL GFBR and MFBR are mandatory for GBR profiles and absent for Non-GBR profiles. -/
+@[req "REQ-23501-5.7.1.2-009" "REQ-23501-5.7.1.2-010" "REQ-23501-5.7.1.2-011"]
+def QosProfile.gbrRatesOk (p : QosProfile) : Bool :=
   if p.isGbr then
     match p.flowBitRates with
-    | some br => br.wf && p.rqa.isNone
+    | some br => br.wf
     | none => false
   else
-    p.flowBitRates.isNone && !p.notificationControl && p.maxPacketLossRate.isNone
+    p.flowBitRates.isNone
+
+/-- Notification control and MPLR are permitted only for GBR QoS Profiles. -/
+@[req "REQ-23501-5.7.1.2-012" "REQ-23501-5.7.1.2-013" "REQ-23501-5.7.1.2-014"]
+def QosProfile.gbrOptionalParamsOk (p : QosProfile) : Bool :=
+  p.isGbr || (!p.notificationControl && p.maxPacketLossRate.isNone)
+
+/-- Whether signalled 5G QoS characteristics accompany the QoS Profile. -/
+@[req "REQ-23501-5.7.1.2-015"]
+def QosProfile.hasSignalledChars (p : QosProfile) : Bool :=
+  p.signalledCharacteristics.isSome
+
+/-- Structural well-formedness of a QoS Profile per clause 5.7.1.2. -/
+@[req "REQ-23501-5.7.1.2-001"]
+def QosProfile.wf (p : QosProfile) : Bool :=
+  p.arp.wf && p.nonGbrRqaOk && p.gbrRatesOk && p.gbrOptionalParamsOk
 
 /-- An Alternative QoS Profile for a GBR QoS Flow with Notification control enabled. -/
 @[req "REQ-23501-5.7.1.2-019"]
@@ -678,29 +696,47 @@ def qosImpactedDir (ulOk dlOk : Bool) : Option QosDirection :=
   | true, false => some .dl
   | _, _ => none
 
+/-- Fulfilled-state branch without Alternative QoS Profiles: notify degradation while keeping flow. -/
+@[req "REQ-23501-5.7.2.4.1-004" "REQ-23501-5.7.2.4.1-005"]
+def qosNotifNoAltFulfilled (ulOk dlOk : Bool) : QosNotifState × Option QosNotifMessage :=
+  if ulOk && dlOk then (.fulfilled, none)
+  else (.degraded none false, some (.cannotGuarantee none false (qosImpactedDir ulOk dlOk)))
+
+/-- Degraded-state branch without Alternative QoS Profiles: notify recovery or stay degraded. -/
+@[req "REQ-23501-5.7.2.4.1-006" "REQ-23501-5.7.2.4.1-008" "REQ-23501-5.7.2.4.1-009"]
+def qosNotifNoAltDegraded (ulOk dlOk : Bool) : QosNotifState × Option QosNotifMessage :=
+  if ulOk && dlOk then (.fulfilled, some .canAgainGuarantee)
+  else (.degraded none false, none)
+
 /-- NG-RAN notification step without Alternative QoS Profiles (clause 5.7.2.4.1a). -/
-@[req "REQ-23501-5.7.2.4.1-004" "REQ-23501-5.7.2.4.1-005" "REQ-23501-5.7.2.4.1-006"
-  "REQ-23501-5.7.2.4.1-008" "REQ-23501-5.7.2.4.1-009"]
+@[req "REQ-23501-5.7.2.4.1-004"]
 def qosNotifStepNoAlt (notifEnabled : Bool) (state : QosNotifState)
     (ulOk dlOk forceRelease : Bool) : QosNotifState × Option QosNotifMessage :=
   if forceRelease then (.released, none)
   else if !notifEnabled then (state, none)
   else
-    let allOk := ulOk && dlOk
     match state with
     | .released => (.released, none)
-    | .fulfilled =>
-      if allOk then (.fulfilled, none)
-      else (.degraded none false, some (.cannotGuarantee none false (qosImpactedDir ulOk dlOk)))
-    | .degraded _ _ =>
-      if allOk then (.fulfilled, some .canAgainGuarantee)
-      else (.degraded none false, none)
+    | .fulfilled => qosNotifNoAltFulfilled ulOk dlOk
+    | .degraded _ _ => qosNotifNoAltDegraded ulOk dlOk
+
+/-- Select the highest-priority matching Alternative QoS Profile or report lowest unmet. -/
+@[req "REQ-23501-5.7.2.4.1-016" "REQ-23501-5.7.2.4.1-017" "REQ-23501-5.7.2.4.1-018"
+  "REQ-23501-5.7.2.4.1-019"]
+def qosNotifWithAltSelect (alts : List QosAltProfile) (base : QosCharacteristics)
+    (m : QosFulfilledMetrics) : QosNotifState × QosNotifMessage :=
+  match qosFindBestAlt alts base m with
+  | some ref => (.degraded (some ref) false, .cannotGuarantee (some ref) false none)
+  | none => (.degraded none true, .cannotGuarantee none true none)
+
+/-- Emit a notification only when the fulfilled Alternative QoS state changes. -/
+@[req "REQ-23501-5.7.2.4.1-020" "REQ-23501-5.7.2.4.1-021"]
+def qosNotifWithAltChanged (prev : QosNotifState) (candidate : QosNotifState × QosNotifMessage) :
+    QosNotifState × Option QosNotifMessage :=
+  if candidate.1 == prev then (prev, none) else (candidate.1, some candidate.2)
 
 /-- NG-RAN notification step with Alternative QoS Profiles (clause 5.7.2.4.1b). -/
-@[req "REQ-23501-5.7.1.2-021" "REQ-23501-5.7.1.2-022"
-  "REQ-23501-5.7.2.4.1-015" "REQ-23501-5.7.2.4.1-016" "REQ-23501-5.7.2.4.1-017"
-  "REQ-23501-5.7.2.4.1-018" "REQ-23501-5.7.2.4.1-019" "REQ-23501-5.7.2.4.1-020"
-  "REQ-23501-5.7.2.4.1-021"]
+@[req "REQ-23501-5.7.1.2-021" "REQ-23501-5.7.1.2-022" "REQ-23501-5.7.2.4.1-015"]
 def qosNotifStepWithAlt (notifEnabled : Bool) (alts : List QosAltProfile)
     (base : QosCharacteristics) (m : QosFulfilledMetrics)
     (primaryOk forceRelease : Bool) (state : QosNotifState) :
@@ -713,16 +749,7 @@ def qosNotifStepWithAlt (notifEnabled : Bool) (alts : List QosAltProfile)
     | .fulfilled => (.fulfilled, none)
     | _ => (.fulfilled, some .canAgainGuarantee)
   else
-    let best := qosFindBestAlt alts base m
-    let nextState :=
-      match best with
-      | some ref => QosNotifState.degraded (some ref) false
-      | none => QosNotifState.degraded none true
-    if nextState == state then (state, none)
-    else
-      match best with
-      | some ref => (nextState, some (.cannotGuarantee (some ref) false none))
-      | none => (nextState, some (.cannotGuarantee none true none))
+    qosNotifWithAltChanged state (qosNotifWithAltSelect alts base m)
 
 /-- SMF forwarding decision towards PCF upon receiving an NG-RAN notification. -/
 @[req "REQ-23501-5.7.2.4.1-007" "REQ-23501-5.7.2.4.1-022" "REQ-23501-5.7.2.4.1-023"]
@@ -740,30 +767,39 @@ structure QosHandoverSmfResult where
   notifyUeNas : Bool
   deriving DecidableEq, Repr
 
-/-- SMF interpretation of a transferred QoS Flow after handover. -/
+/-- SMF handling when a handed-over flow is accepted under an Alternative QoS Profile. -/
+@[req "REQ-23501-5.7.2.4.2-003" "REQ-23501-5.7.2.4.2-004"]
+def qosSmfOnHandoverAlt (prevState : QosNotifState) (ref : Nat) (pcfSuppressNas : Bool) :
+    QosHandoverSmfResult :=
+  let newState := QosNotifState.degraded (some ref) false
+  let changed := newState != prevState
+  { newState := newState
+    notifyPcf := if changed then some (.cannotGuarantee (some ref) false none) else none
+    notifyUeNas := !pcfSuppressNas }
+
+/-- SMF handling when a handed-over flow is listed without an Alternative QoS Profile. -/
 @[req "REQ-23501-5.7.2.4.1-010" "REQ-23501-5.7.2.4.1-012"
-  "REQ-23501-5.7.2.4.2-003" "REQ-23501-5.7.2.4.2-004" "REQ-23501-5.7.2.4.2-005"
-  "REQ-23501-5.7.2.4.2-006" "REQ-23501-5.7.2.4.2-007"]
+  "REQ-23501-5.7.2.4.2-005" "REQ-23501-5.7.2.4.2-006"]
+def qosSmfOnHandoverPrimary (prevState : QosNotifState) (ueHasAltParams : Bool)
+    (explicitDegradeWithinTimer : Bool) : QosHandoverSmfResult :=
+  let notifyPcf :=
+    match prevState with
+    | .degraded _ _ => if explicitDegradeWithinTimer then none else some .canAgainGuarantee
+    | _ => none
+  { newState := if explicitDegradeWithinTimer then prevState else .fulfilled
+    notifyPcf := notifyPcf
+    notifyUeNas := ueHasAltParams }
+
+/-- SMF interpretation of a transferred QoS Flow after handover. -/
+@[req "REQ-23501-5.7.2.4.2-007"]
 def qosSmfOnHandover (prevState : QosNotifState) (transferred : Bool)
     (altRefFromTarget : Option Nat) (ueHasAltParams : Bool) (pcfSuppressNas : Bool)
     (explicitDegradeWithinTimer : Bool) : QosHandoverSmfResult :=
   if !transferred then { newState := prevState, notifyPcf := none, notifyUeNas := false }
   else
     match altRefFromTarget with
-    | some ref =>
-      let newState := QosNotifState.degraded (some ref) false
-      let changed := newState != prevState
-      { newState := newState
-        notifyPcf := if changed then some (.cannotGuarantee (some ref) false none) else none
-        notifyUeNas := !pcfSuppressNas }
-    | none =>
-      let notifyPcf :=
-        match prevState with
-        | .degraded _ _ => if explicitDegradeWithinTimer then none else some .canAgainGuarantee
-        | _ => none
-      { newState := if explicitDegradeWithinTimer then prevState else .fulfilled
-        notifyPcf := notifyPcf
-        notifyUeNas := ueHasAltParams }
+    | some ref => qosSmfOnHandoverAlt prevState ref pcfSuppressNas
+    | none => qosSmfOnHandoverPrimary prevState ueHasAltParams explicitDegradeWithinTimer
 
 /-- Result of NG-RAN admission control with Alternative QoS Profiles (handover, est., mod.). -/
 inductive QosAltAdmissionResult where
@@ -775,12 +811,10 @@ inductive QosAltAdmissionResult where
   | reject
   deriving DecidableEq, Repr
 
-/-- NG-RAN admission control check with Alternative QoS Profiles (clauses 5.7.2.4.2, 5.7.2.4.3). -/
-@[req "REQ-23501-5.7.2.4.1-011"
-  "REQ-23501-5.7.2.4.2-001" "REQ-23501-5.7.2.4.2-002"
-  "REQ-23501-5.7.2.4.3-001" "REQ-23501-5.7.2.4.3-002" "REQ-23501-5.7.2.4.3-003"
+/-- NG-RAN admission decision for establishment/modification with Alternative QoS Profiles. -/
+@[req "REQ-23501-5.7.2.4.3-001" "REQ-23501-5.7.2.4.3-002" "REQ-23501-5.7.2.4.3-003"
   "REQ-23501-5.7.2.4.3-004"]
-def qosRanAdmissionWithAlt (primaryOk : Bool) (ranSupportsAlt : Bool)
+def qosRanEstModAlt (primaryOk ranSupportsAlt : Bool)
     (alts : List QosAltProfile) (base : QosCharacteristics) (m : QosFulfilledMetrics) :
     QosAltAdmissionResult :=
   if primaryOk then .acceptPrimary
@@ -789,6 +823,19 @@ def qosRanAdmissionWithAlt (primaryOk : Bool) (ranSupportsAlt : Bool)
     match qosFindBestAlt alts base m with
     | some ref => .acceptAlt ref true
     | none => .reject
+
+/-- Target NG-RAN handover admission using Alternative QoS Profiles. -/
+@[req "REQ-23501-5.7.2.4.1-011" "REQ-23501-5.7.2.4.2-001" "REQ-23501-5.7.2.4.2-002"]
+def qosRanHandoverAlt (primaryOk ranSupportsAlt : Bool)
+    (alts : List QosAltProfile) (base : QosCharacteristics) (m : QosFulfilledMetrics) :
+    QosAltAdmissionResult :=
+  qosRanEstModAlt primaryOk ranSupportsAlt alts base m
+
+/-- NG-RAN admission control check with Alternative QoS Profiles (clauses 5.7.2.4.2, 5.7.2.4.3). -/
+def qosRanAdmissionWithAlt (primaryOk : Bool) (ranSupportsAlt : Bool)
+    (alts : List QosAltProfile) (base : QosCharacteristics) (m : QosFulfilledMetrics) :
+    QosAltAdmissionResult :=
+  qosRanEstModAlt primaryOk ranSupportsAlt alts base m
 
 /-- SMF actions after receiving an Alternative QoS Profile reference during flow est./mod. -/
 @[req "REQ-23501-5.7.2.4.3-005" "REQ-23501-5.7.2.4.3-006"]
@@ -832,20 +879,32 @@ inductive QosUpfRole where
   | n6Terminating
   deriving DecidableEq, Repr
 
+/-- Session-AMBR enforcement for UL Classifier topology: UL/DL at UL CL, DL at each N6 UPF. -/
+@[req "REQ-23501-5.7.1.8-002" "REQ-23501-5.7.1.8-003"]
+def qosUpfEnforcesUlClassifier (role : QosUpfRole) (dir : QosDirection) : Bool :=
+  match role, dir with
+  | .ulClassifier, _ => true
+  | .n6Terminating, .dl => true
+  | _, _ => false
+
+/-- Session-AMBR enforcement for multi-homed topology: UL/DL at BP, DL at each N6 UPF. -/
+@[req "REQ-23501-5.7.1.8-004" "REQ-23501-5.7.1.8-005"]
+def qosUpfEnforcesMultiHomed (role : QosUpfRole) (dir : QosDirection) : Bool :=
+  match role, dir with
+  | .branchingPoint, _ => true
+  | .n6Terminating, .dl => true
+  | _, _ => false
+
 /-- Whether a UPF enforces UL and/or DL Session-AMBR (clause 5.7.1.8). -/
-@[req "REQ-23501-5.7.1.8-001" "REQ-23501-5.7.1.8-002" "REQ-23501-5.7.1.8-003"
-  "REQ-23501-5.7.1.8-004" "REQ-23501-5.7.1.8-005"]
+@[req "REQ-23501-5.7.1.8-001"]
 def qosUpfEnforcesSessionAmbr (topology : QosSessionTopology) (role : QosUpfRole)
     (hasSessionAmbr : Bool) (dir : QosDirection) : Bool :=
   if !hasSessionAmbr then false
   else
-    match topology, role, dir with
-    | .standard, .anchor, _ => true
-    | .ulClassifier, .ulClassifier, _ => true
-    | .ulClassifier, .n6Terminating, .dl => true
-    | .multiHomed, .branchingPoint, _ => true
-    | .multiHomed, .n6Terminating, .dl => true
-    | _, _, _ => false
+    match topology with
+    | .standard => role == .anchor
+    | .ulClassifier => qosUpfEnforcesUlClassifier role dir
+    | .multiHomed => qosUpfEnforcesMultiHomed role dir
 
 /-- (R)AN enforces UE-AMBR in UL and DL for Non-GBR QoS Flows. -/
 @[req "REQ-23501-5.7.1.8-006"]
@@ -951,9 +1010,7 @@ structure QosRoamingConstraints where
   deriving DecidableEq, Repr
 
 /-- Possible V-SMF policy actions for home-routed roaming QoS constraints. -/
-@[req "REQ-23501-5.7.1.11-001" "REQ-23501-5.7.1.11-002" "REQ-23501-5.7.1.11-004"
-  "REQ-23501-5.7.1.11-005" "REQ-23501-5.7.1.11-006" "REQ-23501-5.7.1.11-007"
-  "REQ-23501-5.7.1.11-008" "REQ-23501-5.7.1.11-009"]
+@[req "REQ-23501-5.7.1.11-001" "REQ-23501-5.7.1.11-002"]
 inductive QosRoamingAction where
   | accept
   | acceptTemporarily
@@ -975,22 +1032,30 @@ def qosCheckRoamingConstraints (c : QosRoamingConstraints) (d : QosDefaultParams
   (c.maxArpPriority.all (fun maxA => d.arp.priorityLevel ≤ maxA)) &&
   (c.maxSessionAmbr.all (fun maxB => ambr.ul ≤ maxB.ul && ambr.dl ≤ maxB.dl))
 
+/-- Mobility action when current QoS exceeds VPLMN constraints after V-SMF change/insertion. -/
+@[req "REQ-23501-5.7.1.11-006" "REQ-23501-5.7.1.11-007" "REQ-23501-5.7.1.11-008"]
+def qosVsmfMobilityAction (hplmnUpdated temporaryAccept localDowngrade : Bool) :
+    QosRoamingAction :=
+  if hplmnUpdated then .releaseSession
+  else if temporaryAccept then .acceptTemporarily
+  else if localDowngrade then .downgrade
+  else .releaseSession
+
+/-- V-SMF IMS voice ARP override according to local VPLMN policy. -/
+@[req "REQ-23501-5.7.1.11-009"]
+def qosVsmfImsOverride (imsLocalArp : Option QosArp) (constraintsOk : Bool) : QosRoamingAction :=
+  match imsLocalArp with
+  | some a => .overrideImsArp a
+  | none => if constraintsOk then .accept else .acceptTemporarily
+
 /-- Select a V-SMF policy action for home-routed roaming (establishment or mobility). -/
-@[req "REQ-23501-5.7.1.11-002" "REQ-23501-5.7.1.11-004" "REQ-23501-5.7.1.11-006"
-  "REQ-23501-5.7.1.11-007" "REQ-23501-5.7.1.11-008" "REQ-23501-5.7.1.11-009"]
+@[req "REQ-23501-5.7.1.11-002" "REQ-23501-5.7.1.11-004"]
 def qosVsmfRoamingDecision (isImsVoice : Bool) (imsLocalArp : Option QosArp)
     (constraintsOk isMobility hplmnUpdated temporaryAccept localDowngrade : Bool)
     (isSessionCritical : Bool) : QosRoamingAction :=
-  if isImsVoice then
-    match imsLocalArp with
-    | some a => .overrideImsArp a
-    | none => if constraintsOk then .accept else .acceptTemporarily
+  if isImsVoice then qosVsmfImsOverride imsLocalArp constraintsOk
   else if constraintsOk then .accept
-  else if isMobility then
-    if hplmnUpdated then .releaseSession
-    else if temporaryAccept then .acceptTemporarily
-    else if localDowngrade then .downgrade
-    else .releaseSession
+  else if isMobility then qosVsmfMobilityAction hplmnUpdated temporaryAccept localDowngrade
   else if isSessionCritical then .rejectSession else .rejectFlow
 
 /-! ## Proved Properties -/
@@ -1043,6 +1108,7 @@ theorem qosInsertByPrec_pairwise {α : Type} (key : α → Nat) (x : α) :
       · exact (List.pairwise_cons.mp h).1 z hz'
 
 /-- `qosSortByPrec` always produces a list sorted in increasing precedence order. -/
+@[req "REQ-23501-5.7.1.9-001"]
 theorem qosSortByPrec_pairwise {α : Type} (key : α → Nat) :
     ∀ xs : List α, (qosSortByPrec key xs).Pairwise (fun a b => key a ≤ key b)
   | [] => List.Pairwise.nil
@@ -1057,6 +1123,7 @@ theorem qosClassifyUl_unique (pduType : PduType) (rules : List QosRule) (pkt : Q
   exact Option.some.inj h2
 
 /-- Each DL packet maps to at most one `(qfi, rqi)` pair (uniqueness of `qosClassifyDl`). -/
+@[req "REQ-23501-5.7.1.6-001"]
 theorem qosClassifyDl_unique (pdrs : List QosDlPdr) (pkt : QosPacket)
     {r1 r2 : Nat × Bool}
     (h1 : qosClassifyDl pdrs pkt = some r1)
@@ -1093,6 +1160,7 @@ private theorem find?_min_key {α : Type} (key : α → Nat) (p : α → Bool) :
 /-- Soundness and precedence optimality of UL classification: whenever `qosClassifyUl`
 returns `some q`, there exists a matching rule in `rules` with QFI `q` whose precedence
 is less than or equal to every other matching rule's precedence. -/
+@[req "REQ-23501-5.7.1.5-004"]
 theorem qosClassifyUl_sound_min_prec (pduType : PduType) (rules : List QosRule)
     (pkt : QosPacket) {q : Nat} (hq : qosClassifyUl pduType rules pkt = some q) :
     ∃ r ∈ rules, r.qfi = q ∧ r.matches pduType pkt = true ∧
@@ -1139,6 +1207,7 @@ theorem qosDefaultRule_matches_all (pduType : PduType) (r : QosRule) (pkt : QosP
 
 /-- If the UE holds a default QoS rule that allows all packets, every UL packet is mapped
 to some QoS Flow (never discarded). -/
+@[req "REQ-23501-5.7.1.4-003"]
 theorem qosClassifyUl_with_default_isSome (pduType : PduType) (rules : List QosRule)
     (pkt : QosPacket) (r : QosRule)
     (hmem : r ∈ rules) (hdef : r.isDefault = true) (hall : r.allowsAll pduType = true) :
@@ -1152,61 +1221,64 @@ theorem qosClassifyUl_with_default_isSome (pduType : PduType) (rules : List QosR
   simpa [Option.isSome_map] using hfind
 
 /-- Every well-formed GBR QoS Profile carries UL and DL bit rates with `GFBR <= MFBR`. -/
+@[req "REQ-23501-5.7.1.2-010" "REQ-23501-5.7.1.2-011"]
 theorem qosProfile_gbr_gfbr_le_mfbr (p : QosProfile)
     (hgbr : p.isGbr = true) (hwf : p.wf = true) :
     ∃ br, p.flowBitRates = some br ∧ br.gfbrUl ≤ br.mfbrUl ∧ br.gfbrDl ≤ br.mfbrDl := by
-  unfold QosProfile.wf at hwf
+  unfold QosProfile.wf QosProfile.gbrRatesOk at hwf
   rw [hgbr] at hwf
   simp only [Bool.and_eq_true, ↓reduceIte] at hwf
   cases hbr : p.flowBitRates with
   | none => rw [hbr] at hwf; simp at hwf
   | some br =>
     rw [hbr] at hwf
-    simp only [Bool.and_eq_true, QosFlowBitRates.wf, decide_eq_true_eq] at hwf
-    exact ⟨br, rfl, hwf.2.1.1, hwf.2.1.2⟩
+    simp only [QosFlowBitRates.wf, Bool.and_eq_true, decide_eq_true_eq] at hwf
+    exact ⟨br, rfl, hwf.1.2.1, hwf.1.2.2⟩
 
 /-- Well-formed GBR QoS Profiles never include RQA. -/
+@[req "REQ-23501-5.7.1.2-008"]
 theorem qosProfile_gbr_no_rqa (p : QosProfile)
     (hgbr : p.isGbr = true) (hwf : p.wf = true) : p.rqa = none := by
-  unfold QosProfile.wf at hwf
+  unfold QosProfile.wf QosProfile.nonGbrRqaOk at hwf
   rw [hgbr] at hwf
-  simp only [Bool.and_eq_true, ↓reduceIte] at hwf
-  cases hbr : p.flowBitRates with
-  | none => rw [hbr] at hwf; simp at hwf
-  | some br =>
-    rw [hbr] at hwf
-    simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at hwf
-    exact hwf.2.2
+  simp only [Bool.and_eq_true, Bool.not_true, Bool.false_or, Option.isNone_iff_eq_none] at hwf
+  exact hwf.1.1.2
 
 /-- Well-formed Non-GBR QoS Profiles carry no flow bit rates, notification control, or MPLR. -/
+@[req "REQ-23501-5.7.1.2-012" "REQ-23501-5.7.1.2-013" "REQ-23501-5.7.1.2-014"]
 theorem qosProfile_nonGbr_no_gbr_params (p : QosProfile)
     (hnonGbr : p.isGbr = false) (hwf : p.wf = true) :
     p.flowBitRates = none ∧ p.notificationControl = false ∧ p.maxPacketLossRate = none := by
-  unfold QosProfile.wf at hwf
+  unfold QosProfile.wf QosProfile.gbrRatesOk QosProfile.gbrOptionalParamsOk at hwf
   rw [hnonGbr] at hwf
-  simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, Bool.not_eq_true',
+  simp only [Bool.false_eq_true, ↓reduceIte, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true',
     Option.isNone_iff_eq_none] at hwf
-  exact ⟨hwf.2.1.1, hwf.2.1.2, hwf.2.2⟩
+  exact ⟨hwf.1.2, hwf.2.1, hwf.2.2⟩
 
 /-- Rate shaping never exceeds MFBR. -/
+@[req "REQ-23501-5.7.2.5-001"]
 theorem qosShapeRate_le_mfbr (rate mfbr : Nat) : qosShapeRate rate mfbr ≤ mfbr :=
   Nat.min_le_right rate mfbr
 
 /-- Effective UE-AMBR never exceeds the value received from AMF. -/
+@[req "REQ-23501-5.7.2.6-001"]
 theorem qosComputeUeAmbr_le_amf (amfUeAmbr : Nat) (xs : List Nat) :
     qosComputeUeAmbr amfUeAmbr xs ≤ amfUeAmbr :=
   Nat.min_le_left amfUeAmbr (qosSum xs)
 
 /-- Effective UE-Slice-MBR never exceeds the value received from AMF. -/
+@[req "REQ-23501-5.7.2.6-004"]
 theorem qosComputeUeSliceMbr_le_amf (amfSliceMbr : Nat) (sessAmbrs gbrMfbrs : List Nat) :
     qosComputeUeSliceMbr amfSliceMbr sessAmbrs gbrMfbrs ≤ amfSliceMbr :=
   Nat.min_le_left amfSliceMbr (qosSum sessAmbrs + qosSum gbrMfbrs)
 
 /-- Option 1a is disallowed for 3GPP access. -/
+@[req "REQ-23501-5.7.1.3-007" "REQ-23501-5.7.1.3-008"]
 theorem qosControlOption_opt1a_disallowed_3gpp :
     qosControlOptionAllowed .threeGpp .opt1a = false := rfl
 
 /-- Pre-emption only succeeds when the incoming flow has strictly higher priority (lower number). -/
+@[req "REQ-23501-5.7.2.2-005"]
 theorem qosArp_canPreEmpt_strict (incoming existing : QosArp)
     (h : incoming.canPreEmpt existing = true) :
     incoming.priorityLevel < existing.priorityLevel := by
@@ -1215,14 +1287,57 @@ theorem qosArp_canPreEmpt_strict (incoming existing : QosArp)
   exact h.2
 
 /-- Impacted direction is omitted when both directions fail. -/
+@[req "REQ-23501-5.7.2.4.1-014"]
 theorem qosImpactedDir_both_fail : qosImpactedDir false false = none := rfl
 
 /-- Impacted direction is omitted when both directions succeed. -/
 theorem qosImpactedDir_both_ok : qosImpactedDir true true = none := rfl
 
 /-- Impacted direction is `some` if and only if exactly one direction fails. -/
+@[req "REQ-23501-5.7.2.4.1-013" "REQ-23501-5.7.2.4.1-014"]
 theorem qosImpactedDir_isSome_iff (ulOk dlOk : Bool) :
     (qosImpactedDir ulOk dlOk).isSome = true ↔ ulOk ≠ dlOk := by
   cases ulOk <;> cases dlOk <;> simp [qosImpactedDir]
+
+/-- No QFI fails the PDU-session requirement check for every PDU session type. -/
+@[req "REQ-23501-5.7.1.1-001"]
+theorem qosQfiRequired_none_false (t : PduType) : qosQfiRequiredForPduType t none = false := rfl
+
+/-- (R)AN enforces UE-AMBR exactly for Non-GBR QoS Flows. -/
+@[req "REQ-23501-5.7.1.8-006"]
+theorem qosRanEnforcesUeAmbr_iff (b : Bool) : qosRanEnforcesUeAmbr b = true ↔ b = true := by
+  simp [qosRanEnforcesUeAmbr]
+
+/-- Without a UE-Slice-MBR cap, GBR admission is unrestricted by slice MBR. -/
+@[req "REQ-23501-5.7.1.10-001"]
+theorem qosSliceAdmitGbr_none (admitted : List Nat) (newGfbr : Nat) :
+    qosSliceAdmitGbr none admitted newGfbr = true := rfl
+
+/-- For IMS voice with a local VPLMN ARP override policy, V-SMF overrides the ARP. -/
+@[req "REQ-23501-5.7.1.11-009"]
+theorem qosVsmfRoamingDecision_ims_override (a : QosArp) (c m u t d k : Bool) :
+    qosVsmfRoamingDecision true (some a) c m u t d k = .overrideImsArp a := rfl
+
+/-- An RQA created with `signalled := true` defaults to a context or flow event. -/
+@[req "REQ-23501-5.7.2.3-001"]
+theorem qosRqa_signalled_default :
+    ({ signalled := true } : QosRqa).contextOrFlowEvent = true := rfl
+
+/-- A degraded flow transferred on handover without an alternative profile recovers once the timer elapses. -/
+@[req "REQ-23501-5.7.2.4.2-005" "REQ-23501-5.7.2.4.2-006"]
+theorem qosSmfOnHandover_recovers_after_timer (ref : Option Nat) (lowest ueAlt suppress : Bool) :
+    (qosSmfOnHandover (.degraded ref lowest) true none ueAlt suppress false).notifyPcf =
+      some .canAgainGuarantee := rfl
+
+/-- Without NG-RAN support for Alternative QoS Profiles, an unfulfilled primary profile is rejected. -/
+@[req "REQ-23501-5.7.2.4.3-003"]
+theorem qosRanAdmissionWithAlt_reject_when_unsupported (alts : List QosAltProfile)
+    (base : QosCharacteristics) (m : QosFulfilledMetrics) :
+    qosRanAdmissionWithAlt false false alts base m = .reject := rfl
+
+/-- Under dynamic PCC, a PCF Session-AMBR override replaces the subscribed value. -/
+@[req "REQ-23501-5.7.2.7-005"]
+theorem qosResolveSessionAmbr_dynamic (sub pcf : QosAmbr) (loc : Option QosAmbr) :
+    qosResolveSessionAmbr sub true (some pcf) loc = pcf := rfl
 
 end FiveGLean.TS23501.QosModel

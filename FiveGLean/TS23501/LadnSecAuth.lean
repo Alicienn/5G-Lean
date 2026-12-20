@@ -54,9 +54,7 @@ inductive LadnInfoRequest where
   deriving DecidableEq, Repr
 
 /-- Select subscribed LADNs, respecting an explicit request and wildcard subscription. -/
-@[req "REQ-23501-5.6.5-002" "REQ-23501-5.6.5-003" "REQ-23501-5.6.5-024"
-  "REQ-23501-5.6.5-025" "REQ-23501-5.6.5-026" "REQ-23501-5.6.5-030"
-  "REQ-23501-5.6.5-031" "REQ-23501-5.6.5-032" "REQ-23501-5.6.5-033"]
+@[req "REQ-23501-5.6.5-002" "REQ-23501-5.6.5-003"]
 def selectLadnInfo (configured subscribed : List LadnKey) (wildcard : Bool)
     (request : LadnInfoRequest) : List LadnKey :=
   let candidates := match request with
@@ -64,6 +62,29 @@ def selectLadnInfo (configured subscribed : List LadnKey) (wildcard : Bool)
     | .selected keys => keys.filter (fun k => wildcard || k ∈ subscribed)
     | .all => if wildcard then configured else configured.filter (· ∈ subscribed)
   candidates.filter (fun k => k ∈ configured)
+
+/-- Flags describing LADN-per-(DNN, S-NSSAI) capability and provisioning support. -/
+@[req "REQ-23501-5.6.5-024" "REQ-23501-5.6.5-025" "REQ-23501-5.6.5-026"]
+structure LadnPerSliceSupport where
+  /-- Whether the 5GS supports LADN per DNN and S-NSSAI. -/
+  systemSupports : Bool
+  /-- Whether the UE indicated support in UE MM Core Network Capability. -/
+  ueSupports : Bool
+  /-- Whether the service area is provisioned for a group or an individual subscriber. -/
+  provisionedPerGroupOrSub : Bool
+  deriving DecidableEq, Repr
+
+/-- Select the LADN service area advertised to the UE according to UE per-slice support and
+whether DNN-only or (DNN, S-NSSAI) areas exist at the AMF. -/
+@[req "REQ-23501-5.6.5-030" "REQ-23501-5.6.5-031" "REQ-23501-5.6.5-032"
+  "REQ-23501-5.6.5-033"]
+def selectLadnAreaForUe (ueSupportsPerSlice singleSliceSub : Bool)
+    (dnnArea dnnSliceArea : Option LadnServiceArea) : Option LadnServiceArea :=
+  if ueSupportsPerSlice then dnnSliceArea
+  else match dnnArea, dnnSliceArea with
+    | some area, _ => some area
+    | none, some area => if singleSliceSub then some area else none
+    | none, none => none
 
 /-- LADN information is supplied at registration or configuration update when selected. -/
 @[req "REQ-23501-5.6.5-004"]
@@ -91,17 +112,33 @@ structure LadnUeActions where
   establishOrModify : Bool
   deriving DecidableEq, Repr
 
+/-- Outside the LADN service area, the UE shall not activate UP, send NAS user data, or
+establish/modify a PDU session for the LADN DNN. -/
+@[req "REQ-23501-5.6.5-006" "REQ-23501-5.6.5-007" "REQ-23501-5.6.5-008"]
+def ladnUeActionsOutside : LadnUeActions :=
+  { requestActivation := false, sendNasPayload := false, establishOrModify := false }
+
+/-- Inside the LADN service area, the UE may establish/modify, activate UP, and send NAS data. -/
+@[req "REQ-23501-5.6.5-009" "REQ-23501-5.6.5-010" "REQ-23501-5.6.5-011"]
+def ladnUeActionsInside : LadnUeActions :=
+  { requestActivation := true, sendNasPayload := true, establishOrModify := true }
+
 /-- UE LADN actions: no activation, payload or establishment/modification outside the area. -/
-@[req "REQ-23501-5.6.5-006" "REQ-23501-5.6.5-007" "REQ-23501-5.6.5-008"
-  "REQ-23501-5.6.5-009" "REQ-23501-5.6.5-010" "REQ-23501-5.6.5-011"]
 def ladnUeActions (inside : Bool) : LadnUeActions :=
-  { requestActivation := inside, sendNasPayload := inside, establishOrModify := inside }
+  if inside then ladnUeActionsInside else ladnUeActionsOutside
+
+/-- Outside the LADN service area, all three UE session actions are forbidden. -/
+@[req "REQ-23501-5.6.5-006" "REQ-23501-5.6.5-007" "REQ-23501-5.6.5-008"]
+theorem ladnUeActions_outside_forbidden :
+    ladnUeActions false = { requestActivation := false, sendNasPayload := false,
+                            establishOrModify := false } := rfl
 
 /-- AMF presence information forwarded for LADN establishment or service requests. -/
 @[req "REQ-23501-5.6.5-012" "REQ-23501-5.6.5-013" "REQ-23501-5.6.5-034"]
 def ladnSmfMayAccept (presence : Option Bool) : Bool := presence == some true
 
 /-- An LADN request is accepted only when presence is explicitly reported inside. -/
+@[req "REQ-23501-5.6.5-012"]
 theorem ladn_accept_implies_inside (p : Option Bool)
     (h : ladnSmfMayAccept p = true) : p = some true := by
   cases p with
@@ -133,16 +170,30 @@ inductive LadnOutsidePolicy where
   | retainDeactivated
   deriving DecidableEq, Repr
 
+/-- SMF action when UE presence in the LADN service area is OUT. -/
+@[req "REQ-23501-5.6.5-014" "REQ-23501-5.6.5-015" "REQ-23501-5.6.5-016"]
+def ladnOutsideAction : LadnOutsidePolicy → LadnSmfAction
+  | .release => .release
+  | .retainDeactivated => .deactivateAndDisableNotification
+
+/-- SMF action when UE presence in the LADN service area is IN. -/
+@[req "REQ-23501-5.6.5-017" "REQ-23501-5.6.5-018" "REQ-23501-5.6.5-019"]
+def ladnInsideAction : LadnSmfAction := .enableAndTriggerOnDownlink
+
+/-- SMF action when UE presence in the LADN service area is UNKNOWN. -/
+@[req "REQ-23501-5.6.5-020" "REQ-23501-5.6.5-021" "REQ-23501-5.6.5-022"]
+def ladnUnknownAction : LadnSmfAction := .enableNotification
+
+/-- Choose outside-area handling using mobility analytics when available. -/
+@[req "REQ-23501-5.6.5-023"]
+def ladnOutsidePolicyFromAnalytics (prefersRelease : Bool) : LadnOutsidePolicy :=
+  if prefersRelease then .release else .retainDeactivated
+
 /-- Handle LADN presence according to operator policy; inside/unknown enable notification. -/
-@[req "REQ-23501-5.6.5-014" "REQ-23501-5.6.5-015" "REQ-23501-5.6.5-016"
-  "REQ-23501-5.6.5-017" "REQ-23501-5.6.5-018" "REQ-23501-5.6.5-019"
-  "REQ-23501-5.6.5-020" "REQ-23501-5.6.5-021" "REQ-23501-5.6.5-022"
-  "REQ-23501-5.6.5-023"]
 def ladnPresenceAction : LadnPresence → LadnOutsidePolicy → LadnSmfAction
-  | .outside, .release => .release
-  | .outside, .retainDeactivated => .deactivateAndDisableNotification
-  | .inside, _ => .enableAndTriggerOnDownlink
-  | .unknown, _ => .enableNotification
+  | .outside, policy => ladnOutsideAction policy
+  | .inside, _ => ladnInsideAction
+  | .unknown, _ => ladnUnknownAction
 
 /-- An activated LADN UP connection is permitted only while inside its service area. -/
 @[req "REQ-23501-5.6.5-006" "REQ-23501-5.6.5-012"]
@@ -156,10 +207,7 @@ theorem ladn_activation_only_inside (inside : Bool)
 /-! ## Clause 5.6.6: secondary authentication and authorization -/
 
 /-- DN authorization data that may be returned for an established PDU session. -/
-@[req "REQ-23501-5.6.6-003" "REQ-23501-5.6.6-004" "REQ-23501-5.6.6-005"
-  "REQ-23501-5.6.6-006" "REQ-23501-5.6.6-007" "REQ-23501-5.6.6-008"
-  "REQ-23501-5.6.6-009" "REQ-23501-5.6.6-010" "REQ-23501-5.6.6-011"
-  "REQ-23501-5.6.6-012"]
+@[req "REQ-23501-5.6.6-003" "REQ-23501-5.6.6-004" "REQ-23501-5.6.6-005"]
 structure SecAuthData where
   profileIndex : Option Nat := none
   allowedMacs : List Mac := []
@@ -169,6 +217,11 @@ structure SecAuthData where
   framedRoutes : List String := []
   l2tpInfo : Option String := none
   deriving DecidableEq, Repr
+
+/-- Framed-route and L2TP fields carried in DN authorization data. -/
+@[req "REQ-23501-5.6.6-011" "REQ-23501-5.6.6-012"]
+def SecAuthData.tunnelAndRouteInfo (data : SecAuthData) : List String × Option String :=
+  (data.framedRoutes, data.l2tpInfo)
 
 /-- DN authorization lists apply only to Ethernet sessions. -/
 @[req "REQ-23501-5.6.6-006" "REQ-23501-5.6.6-007" "REQ-23501-5.6.6-008"]
@@ -180,6 +233,13 @@ def secAuthDataValidFor (data : SecAuthData) (kind : PduType) : Bool :=
 @[req "REQ-23501-5.6.6-009" "REQ-23501-5.6.6-010"]
 def secAuthEffectiveAmbr (subscribed : Nat) (data : SecAuthData) : Nat :=
   data.sessionAmbr.getD subscribed
+
+/-- A DN-authorized Session AMBR overrides the subscribed value. -/
+@[req "REQ-23501-5.6.6-010"]
+theorem secAuthEffectiveAmbr_dn_precedence (subscribed dnAmbr : Nat) (data : SecAuthData)
+    (h : data.sessionAmbr = some dnAmbr) :
+    secAuthEffectiveAmbr subscribed data = dnAmbr := by
+  simp [secAuthEffectiveAmbr, h]
 
 /-- Secondary authentication outcome for a PDU-session establishment. -/
 inductive SecAuthResult where
@@ -195,14 +255,14 @@ inductive SecAuthSessionState where
   deriving DecidableEq, Repr
 
 /-- Failed secondary authentication rejects establishment; success allows it. -/
-@[req "REQ-23501-5.6.6-001" "REQ-23501-5.6.6-002" "REQ-23501-5.6.6-013"
-  "REQ-23501-5.6.6-014" "REQ-23501-5.6.6-017"]
+@[req "REQ-23501-5.6.6-013" "REQ-23501-5.6.6-014" "REQ-23501-5.6.6-017"]
 def secAuthEstablishment : SecAuthResult → SecAuthSessionState
   | .failed => .rejected
   | .notRequired => .established none
   | .authorized data => .established data
 
 /-- Failed secondary authentication cannot yield an established PDU session. -/
+@[req "REQ-23501-5.6.6-014"]
 theorem secAuth_failure_rejects : secAuthEstablishment .failed = .rejected := rfl
 
 /-- DN-specific identity may be presented for authentication or authorization by the DN. -/

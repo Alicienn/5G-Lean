@@ -17,10 +17,7 @@ open FiveGLean.Spec
 /-! ## Clause 5.6.1: subscription and session overview -/
 
 /-- Per-DNN and per-S-NSSAI session subscription information. -/
-@[req "REQ-23501-5.6.1-001" "REQ-23501-5.6.1-008" "REQ-23501-5.6.1-009"
-  "REQ-23501-5.6.1-010" "REQ-23501-5.6.1-011" "REQ-23501-5.6.1-012"
-  "REQ-23501-5.6.1-013" "REQ-23501-5.6.1-014" "REQ-23501-5.6.1-015"
-  "REQ-23501-5.6.1-016" "REQ-23501-5.6.1-017" "REQ-23501-5.6.1-018"]
+@[req "REQ-23501-5.6.1-001" "REQ-23501-5.6.1-010"]
 structure SmSubscription where
   /-- Subscribed data network names. -/
   subscribedDnns : List String := []
@@ -44,6 +41,42 @@ structure SmSubscription where
   /-- Whether operator policy permits this information to be sent to a V-SMF in LBO mode. -/
   lboInformationSharing : Bool := false
   deriving Repr
+
+/-- SMF capability flags for LADN and 5G VN group PDU sessions. -/
+@[req "REQ-23501-5.6.1-008" "REQ-23501-5.6.1-009"]
+structure SmfSpecialSessionSupport where
+  /-- Whether the SMF supports LADN PDU sessions inside the LADN service area. -/
+  supportsLadn : Bool := false
+  /-- Whether the SMF supports 5G VN group PDU sessions for 5G LAN-type service. -/
+  supportsFiveVnGroup : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Subscribed allowed and default PDU session types. -/
+@[req "REQ-23501-5.6.1-011"]
+def SmSubscription.sessionTypeInfo (s : SmSubscription) : List PduType × Option PduType :=
+  (s.allowedTypes, s.defaultType)
+
+/-- Subscribed allowed and default SSC modes. -/
+@[req "REQ-23501-5.6.1-012"]
+def SmSubscription.sscModeInfo (s : SmSubscription) : List SscMode × Option SscMode :=
+  (s.allowedSscModes, s.defaultSscMode)
+
+/-- Subscribed Session-AMBR, default 5QI, and default ARP. -/
+@[req "REQ-23501-5.6.1-013"]
+def SmSubscription.qosInfo (s : SmSubscription) : Option Nat × Option Nat × Option Nat :=
+  (s.sessionAmbr, s.default5Qi, s.defaultArp)
+
+/-- Subscribed IP index, static IP prefix, user-plane security policy, and charging info. -/
+@[req "REQ-23501-5.6.1-014" "REQ-23501-5.6.1-015" "REQ-23501-5.6.1-016"
+  "REQ-23501-5.6.1-017"]
+def SmSubscription.ipAndSecurityInfo (s : SmSubscription) :
+    Option Nat × Option String × Option String × Option String :=
+  (s.ipIndex, s.staticIpPrefix, s.userPlaneSecurityPolicy, s.chargingCharacteristics)
+
+/-- Whether UDM/UDR operator policy allows sharing this data with a V-SMF in LBO mode. -/
+@[req "REQ-23501-5.6.1-018"]
+def SmSubscription.lboSharingAllowed (s : SmSubscription) : Bool :=
+  s.lboInformationSharing
 
 /-- Operator policy governing replacement of a requested DNN. -/
 @[req "REQ-23501-5.6.1-002" "REQ-23501-5.6.1-003"]
@@ -179,11 +212,7 @@ def smSetUdmRegistration (records : List SmUdmRegistration) (sessionId smfId : N
 
 /-- User-plane anchor configuration for a session, including optional UL classifiers and
 branching-point source-prefix routing. -/
-@[req "REQ-23501-5.6.4.1-001" "REQ-23501-5.6.4.2-001" "REQ-23501-5.6.4.2-002"
-  "REQ-23501-5.6.4.2-003" "REQ-23501-5.6.4.2-004" "REQ-23501-5.6.4.2-006"
-  "REQ-23501-5.6.4.2-007" "REQ-23501-5.6.4.2-008" "REQ-23501-5.6.4.2-009"
-  "REQ-23501-5.6.4.2-010" "REQ-23501-5.6.4.3-001" "REQ-23501-5.6.4.3-002"
-  "REQ-23501-5.6.4.3-003" "REQ-23501-5.6.4.3-005" "REQ-23501-5.6.4.3-006"]
+@[req "REQ-23501-5.6.4.1-001"]
 structure SmAnchorPath where
   pduType : PduType
   anchors : List Nat := []
@@ -211,6 +240,41 @@ structure SmAnchorPath where
   makeBeforeBreak : Bool := false
   localAndCentralService : Bool := false
   deriving Repr
+
+/-- Traffic measurement, replication, and Session-AMBR enforcement flags at an UL CL UPF. -/
+@[req "REQ-23501-5.6.4.2-006"]
+def SmAnchorPath.ulClTrafficFunctions (path : SmAnchorPath) : Bool × Bool × Bool :=
+  (path.trafficMeasurement, path.trafficReplication, path.bitRateEnforcement)
+
+/-- Temporary N9 forwarding tunnel between source and target UL CL nodes during relocation. -/
+@[req "REQ-23501-5.6.4.2-007" "REQ-23501-5.6.4.2-008"]
+def SmAnchorPath.ulClRelocationTunnel (path : SmAnchorPath) : Option (Nat × Nat) :=
+  path.temporaryN9Forwarding
+
+/-- AF influence on the N9 forwarding tunnel and late notification of DNAI changes. -/
+@[req "REQ-23501-5.6.4.2-009" "REQ-23501-5.6.4.2-010"]
+def SmAnchorPath.afUlClSignals (path : SmAnchorPath) : Bool × Bool :=
+  (path.afInfluencesForwarding, path.notifyAfOfDnaiChange)
+
+/-- Whether the PDU session is multi-homed with multiple IPv6 prefixes. -/
+@[req "REQ-23501-5.6.4.3-001"]
+def SmAnchorPath.isMultiHomed (path : SmAnchorPath) : Bool :=
+  2 ≤ path.ipv6Prefixes.length
+
+/-- Traffic measurement, replication, and Session-AMBR enforcement flags at a Branching Point. -/
+@[req "REQ-23501-5.6.4.3-002"]
+def SmAnchorPath.branchingPointFunctions (path : SmAnchorPath) : Bool × Bool × Bool :=
+  (path.trafficMeasurement, path.trafficReplication, path.bitRateEnforcement)
+
+/-- Insert or remove a Branching Point UPF in the session path. -/
+@[req "REQ-23501-5.6.4.3-003"]
+def smSetBranchingPoint (path : SmAnchorPath) (bp : Option Nat) : SmAnchorPath :=
+  { path with branchingPoint := bp }
+
+/-- Service-use flags for a multi-homed session: make-before-break and local+central access. -/
+@[req "REQ-23501-5.6.4.3-005" "REQ-23501-5.6.4.3-006"]
+def SmAnchorPath.multiHomingUseCases (path : SmAnchorPath) : Bool × Bool :=
+  (path.makeBeforeBreak, path.localAndCentralService)
 
 /-- Whether a PDU type can use a UL classifier. -/
 @[req "REQ-23501-5.6.4.2-001"]
@@ -321,7 +385,42 @@ def smDeactivateForInactivity (status : SmAlwaysOnStatus) : Bool := !status.alwa
 
 /-! ## Simple properties -/
 
+/-- Moving a control-plane-only session from 3GPP to non-3GPP access is rejected. -/
+@[req "REQ-23501-5.6.1-025"]
+theorem sm_reject_cp_only_move_3gpp_to_non3gpp :
+    smRejectCpOnlyMove .threeGpp .nonThreeGpp true = true := rfl
+
+/-- Updating UDM registration for one session leaves all other sessions unchanged. -/
+@[req "REQ-23501-5.6.1-033"]
+theorem sm_set_udm_registration_preserves_other (records : List SmUdmRegistration)
+    (sid smfId : Nat) (reg : Bool) (r : SmUdmRegistration)
+    (hr : r ∈ records) (hne : r.sessionId ≠ sid) :
+    r ∈ smSetUdmRegistration records sid smfId reg := by
+  have hkeep : r ∈ records.filter (fun x => x.sessionId != sid) :=
+    List.mem_filter.mpr ⟨hr, by simp [hne]⟩
+  unfold smSetUdmRegistration
+  split
+  · exact List.mem_cons_of_mem _ hkeep
+  · exact hkeep
+
+/-- EASDF traffic routing reports the configured flag on the anchor path. -/
+@[req "REQ-23501-5.6.4.1-003"]
+theorem sm_easdf_traffic_routing_eq (path : SmAnchorPath) :
+    smEasdfTrafficRouting path = path.easdfTrafficRouting := rfl
+
+/-- UL classifiers are allowed for every PDU type except Unstructured. -/
+@[req "REQ-23501-5.6.4.2-001"]
+theorem sm_ul_classifier_allowed_iff (t : PduType) :
+    smUlClassifierTypeAllowed t = true ↔ t ≠ .unstructured := by
+  cases t <;> simp [smUlClassifierTypeAllowed]
+
+/-- Setting a Branching Point updates only the branchingPoint field. -/
+@[req "REQ-23501-5.6.4.3-003"]
+theorem sm_set_branching_point_eq (path : SmAnchorPath) (bp : Option Nat) :
+    (smSetBranchingPoint path bp).branchingPoint = bp := rfl
+
 /-- A session is not reactivated unless it is in the allowed list and has pending downlink data. -/
+@[req "REQ-23501-5.6.8-006"]
 theorem sm_reactivate_requires_membership_and_data (id : Nat) (allowed : List Nat)
     (pending : Bool) (h : smReactivatePagedSession id allowed pending = true) :
     And (List.Mem id allowed) (pending = true) := by
@@ -329,6 +428,7 @@ theorem sm_reactivate_requires_membership_and_data (id : Nat) (allowed : List Na
   exact h
 
 /-- Always-on sessions are never deactivated for inactivity. -/
+@[req "REQ-23501-5.6.8-012"]
 theorem sm_always_on_not_deactivated (h : SmAlwaysOnStatus) (ha : h.alwaysOn = true) :
     smDeactivateForInactivity h = false := by
   simp [smDeactivateForInactivity, ha]
