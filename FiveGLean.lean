@@ -381,6 +381,7 @@ import FiveGLean.TS24501.MM.ServiceAreaTests
 import FiveGLean.TS24501.MM.StateBehaviourTests
 import FiveGLean.TS24501.Security.GapsTests
 import FiveGLean.TS29500
+import FiveGLean.TS29502
 import FiveGLean.TS24501.SM.Core
 import FiveGLean.TS24501.SM.EpsMap
 import FiveGLean.TS24501.SM.EpsIsc
