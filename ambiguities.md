@@ -5989,3 +5989,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.PucchSeq.uv`, `FiveGLean.TS38211.PucchSeq.groupCinit`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3854: TS 38.211 clause 7.4.1.2.2 PT-RS subcarrier equation missing
+
+- **TS / clause**: TS 38.211, clause 7.4.1.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equation giving the PT-RS subcarriers and `k_ref^RB` is lost in the conversion; the cell contents of Table 7.4.1.2.2-1 (`k_ref^RE`) are also lost.
+- **Interpretation chosen**: `k = k_ref^RE + (i K_PT-RS + k_ref^RB) N_sc^RB` with `k_ref^RB = n_RNTI mod K_PT-RS` if `N_RB mod K_PT-RS = 0`, else `n_RNTI mod (N_RB mod K_PT-RS)`. `k_ref^RE` is an input.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Ptrs.kRefRb`, `FiveGLean.TS38211.Ptrs.subcarrier`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
