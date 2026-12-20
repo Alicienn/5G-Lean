@@ -10,6 +10,8 @@ import FiveGLean.TS23501.RmCmRegistration
 import FiveGLean.TS23501.RmCmTests
 import FiveGLean.TS23501.Session
 import FiveGLean.TS23501.SessionTests
+import FiveGLean.TS23501.QosChar
+import FiveGLean.TS23501.QosCharTests
 
 /-!
 # TS 23.501: 5G system architecture
@@ -24,4 +26,8 @@ Umbrella of the models of TS 23.501:
   waivers in `FiveGLean/TS23501/WaiversSession.md`;
 * QoS model and parameters (clauses 5.7.1, 5.7.2): `FiveGLean/TS23501/Qos.lean`,
   tests in `FiveGLean/TS23501/QosTests.lean`, waivers in `FiveGLean/TS23501/WaiversQos.md`.
+  waivers in `FiveGLean/TS23501/WaiversSession.md`.
+* QoS characteristics and reflective QoS (clauses 5.7.3 and 5.7.5):
+  `FiveGLean/TS23501/QosChar.lean`, with executable checks in
+  `FiveGLean/TS23501/QosCharTests.lean`.
 -/
