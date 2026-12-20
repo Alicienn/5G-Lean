@@ -196,24 +196,39 @@ structure BeamReport where
   diffs : List Nat
   deriving DecidableEq, Repr
 
-/-- Builds the report of the `n` strongest beams (clause 5.2.1.4.3 for RSRP,
-5.2.1.4.4 for SINR): beams are ranked by decreasing measured value, ties kept
-in input order. Returns `none` if fewer than `n` beams were measured. -/
-@[req "REQ-38214-5.2.1.4.3-005" "REQ-38214-5.2.1.4.3-006" "REQ-38214-5.2.1.4.4-003"
-  "REQ-38214-5.2.1.4.4-004" "REQ-38214-5.2.1.4.2-041"]
-def buildReport (q : BeamQuantity) (n : Nat) (ms : List BeamMeas) : Option BeamReport :=
+/-- Common part of the report construction: beams are ranked by decreasing
+measured value, ties kept in input order, and the `n` different resource indices
+of the strongest beams are reported. Returns `none` if fewer than `n` beams were
+measured. -/
+@[req "REQ-38214-5.2.1.4.2-041"]
+def buildReportCore (absIdx : Int → Nat) (diffIdx : Int → Int → Nat) (n : Nat)
+    (ms : List BeamMeas) : Option BeamReport :=
   let sorted := ms.mergeSort (fun a b => decide (b.val ≤ a.val))
   let top := sorted.take n
   match top with
   | [] => none
   | b :: rest =>
     if top.length < n then none else
-    let (absIdx, diffIdx) : (Int → Nat) × (Int → Int → Nat) :=
-      match q with
-      | .rsrp => (rsrpIndex, rsrpDiffIndex)
-      | .sinr => (sinrIndex, sinrDiffIndex)
     some { ids := top.map (·.id), best := absIdx b.val,
            diffs := rest.map fun m => diffIdx b.val m.val }
+
+/-- L1-RSRP report of the `n` strongest beams (clause 5.2.1.4.3): 7-bit best
+value and 4-bit differential values with a 2 dB step. -/
+@[req "REQ-38214-5.2.1.4.3-005" "REQ-38214-5.2.1.4.3-006"]
+def buildReportRsrp (n : Nat) (ms : List BeamMeas) : Option BeamReport :=
+  buildReportCore rsrpIndex rsrpDiffIndex n ms
+
+/-- L1-SINR report of the `n` strongest beams (clause 5.2.1.4.4): 7-bit best
+value and 4-bit differential values with a 1 dB step. -/
+@[req "REQ-38214-5.2.1.4.4-003" "REQ-38214-5.2.1.4.4-004"]
+def buildReportSinr (n : Nat) (ms : List BeamMeas) : Option BeamReport :=
+  buildReportCore sinrIndex sinrDiffIndex n ms
+
+/-- Builds the report of the `n` strongest beams for the quantity `q`. -/
+def buildReport (q : BeamQuantity) (n : Nat) (ms : List BeamMeas) : Option BeamReport :=
+  match q with
+  | .rsrp => buildReportRsrp n ms
+  | .sinr => buildReportSinr n ms
 
 /-- Time instance indicator of P-L1-RSRP reporting: `⌈log₂ N⌉` bits for
 `nrofTimeInstance = N` (clause 5.2.1.4.3). -/
@@ -224,18 +239,25 @@ def timeInstanceBits (nrofTimeInstance : Nat) : Nat := ceilLog2 nrofTimeInstance
 theorem buildReport_lengths (q : BeamQuantity) (n : Nat) (ms : List BeamMeas)
     (r : BeamReport) (h : buildReport q n ms = some r) :
     r.ids.length = n ∧ r.diffs.length + 1 = n := by
-  unfold buildReport at h
-  generalize ms.mergeSort (fun a b => decide (b.val ≤ a.val)) = s at h
-  cases hk : s.take n with
-  | nil => simp [hk] at h
-  | cons b rest =>
-    simp only [hk] at h
-    have hl := congrArg List.length hk
-    simp only [List.length_take, List.length_cons] at hl
-    split at h
-    · simp at h
-    · rename_i hlt
-      cases q <;> (injection h with h; subst h; simp only [List.length_cons] at hlt; simp; omega)
+  have key : ∀ (absIdx : Int → Nat) (diffIdx : Int → Int → Nat),
+      buildReportCore absIdx diffIdx n ms = some r →
+      r.ids.length = n ∧ r.diffs.length + 1 = n := by
+    intro absIdx diffIdx h
+    unfold buildReportCore at h
+    generalize ms.mergeSort (fun a b => decide (b.val ≤ a.val)) = s at h
+    cases hk : s.take n with
+    | nil => simp [hk] at h
+    | cons b rest =>
+      simp only [hk] at h
+      have hl := congrArg List.length hk
+      simp only [List.length_take, List.length_cons] at hl
+      split at h
+      · simp at h
+      · rename_i hlt
+        injection h with h; subst h; simp only [List.length_cons] at hlt; simp; omega
+  cases q
+  · exact key _ _ h
+  · exact key _ _ h
 
 /-! ### Tests -/
 

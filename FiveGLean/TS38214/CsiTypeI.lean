@@ -66,10 +66,8 @@ theorem typeIConfigs_length : typeIConfigs.length = 13 := by decide
 def countRows (f : Nat → Option (Nat × Nat)) : Nat :=
   ((List.range 4).filter fun i => (f i).isSome).length
 
-/-- Table 5.2.2.2.1-3 (2 layers): `(k₁, k₂)` for `i₁,₃`. -/
-@[req "REQ-38214-5.2.2.2.1-016" "REQ-38214-5.2.2.2.1-037" "REQ-38214-5.2.2.2.1-038"
-  "REQ-38214-5.2.2.2.1-039" "REQ-38214-5.2.2.2.1-040" "REQ-38214-5.2.2.2.1-041"]
-def k12Rank2 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
+/-- Table 5.2.2.2.1-3 (2 layers): `(k₁, k₂)` for `i₁,₃` (all rows). -/
+def k12Rank2Core (p : Panel) (i : Nat) : Option (Nat × Nat) :=
   if p.n2 = 1 then
     if p.n1 = 2 then
       (match i with | 0 => some (0, 0) | 1 => some (p.o1, 0) | _ => none)
@@ -84,14 +82,36 @@ def k12Rank2 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
      | 3 => some (2 * p.o1, 0) | _ => none)
   else none
 
+/-- Table 5.2.2.2.1-3, row 0. -/
+@[req "REQ-38214-5.2.2.2.1-038"]
+def k12Rank2Row0 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 0
+
+/-- Table 5.2.2.2.1-3, row 1. -/
+@[req "REQ-38214-5.2.2.2.1-039"]
+def k12Rank2Row1 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 1
+
+/-- Table 5.2.2.2.1-3, row 2. -/
+@[req "REQ-38214-5.2.2.2.1-040"]
+def k12Rank2Row2 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 2
+
+/-- Table 5.2.2.2.1-3, row 3. -/
+@[req "REQ-38214-5.2.2.2.1-041"]
+def k12Rank2Row3 (p : Panel) : Option (Nat × Nat) := k12Rank2Core p 3
+
+/-- Mapping from `i₁,₃` to `(k₁, k₂)` for 2-layer reporting (Table 5.2.2.2.1-3). -/
+@[req "REQ-38214-5.2.2.2.1-016"]
+def k12Rank2 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
+  match i with
+  | 0 => k12Rank2Row0 p
+  | 1 => k12Rank2Row1 p
+  | 2 => k12Rank2Row2 p
+  | 3 => k12Rank2Row3 p
+  | _ => none
+
 /-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2 (3 and 4 layers, `P < 16` for single
-panel): `(k₁, k₂)` for `i₁,₃`. Row 0 of the table of `N₂ = 1` panels is
+panel): `(k₁, k₂)` for `i₁,₃` (all rows). Row 0 of the table of `N₂ = 1` panels is
 `(O₁, 0)`, row `i` is `((i+1) O₁, 0)`. -/
-@[req "REQ-38214-5.2.2.2.1-017" "REQ-38214-5.2.2.2.1-042" "REQ-38214-5.2.2.2.1-043"
-  "REQ-38214-5.2.2.2.1-044" "REQ-38214-5.2.2.2.1-045" "REQ-38214-5.2.2.2.1-046"
-  "REQ-38214-5.2.2.2.2-020" "REQ-38214-5.2.2.2.2-022" "REQ-38214-5.2.2.2.2-023"
-  "REQ-38214-5.2.2.2.2-024" "REQ-38214-5.2.2.2.2-025" "REQ-38214-5.2.2.2.2-026"]
-def k12Rank34 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
+def k12Rank34Core (p : Panel) (i : Nat) : Option (Nat × Nat) :=
   if p.n2 = 1 then
     let rows := if p.n1 = 2 then 1 else if p.n1 = 4 then 3 else 4
     if i < rows then some ((i + 1) * p.o1, 0) else none
@@ -104,6 +124,33 @@ def k12Rank34 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
        | 0 => some (p.o1, 0) | 1 => some (0, p.o2) | 2 => some (p.o1, p.o2)
        | 3 => some (2 * p.o1, 0) | _ => none)
   else none
+
+/-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 0. -/
+@[req "REQ-38214-5.2.2.2.1-043" "REQ-38214-5.2.2.2.2-023"]
+def k12Rank34Row0 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 0
+
+/-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 1. -/
+@[req "REQ-38214-5.2.2.2.1-044" "REQ-38214-5.2.2.2.2-024"]
+def k12Rank34Row1 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 1
+
+/-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 2. -/
+@[req "REQ-38214-5.2.2.2.1-045" "REQ-38214-5.2.2.2.2-025"]
+def k12Rank34Row2 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 2
+
+/-- Tables 5.2.2.2.1-4 and 5.2.2.2.2-2, row 3. -/
+@[req "REQ-38214-5.2.2.2.1-046" "REQ-38214-5.2.2.2.2-026"]
+def k12Rank34Row3 (p : Panel) : Option (Nat × Nat) := k12Rank34Core p 3
+
+/-- Mapping from `i₁,₃` to `(k₁, k₂)` for 3 and 4 layers (Tables 5.2.2.2.1-4 and
+5.2.2.2.2-2). -/
+@[req "REQ-38214-5.2.2.2.1-017" "REQ-38214-5.2.2.2.2-020"]
+def k12Rank34 (p : Panel) (i : Nat) : Option (Nat × Nat) :=
+  match i with
+  | 0 => k12Rank34Row0 p
+  | 1 => k12Rank34Row1 p
+  | 2 => k12Rank34Row2 p
+  | 3 => k12Rank34Row3 p
+  | _ => none
 
 /-! ### Type I single panel -/
 
@@ -126,11 +173,7 @@ def SpRange.bits (r : SpRange) : Nat :=
 
 /-- Index ranges of Tables 5.2.2.2.1-5 to 5.2.2.2.1-12 for `υ` layers.
 `none` if the rank is not defined for the panel. -/
-@[req "REQ-38214-5.2.2.2.1-012" "REQ-38214-5.2.2.2.1-013" "REQ-38214-5.2.2.2.1-014"
-  "REQ-38214-5.2.2.2.1-015" "REQ-38214-5.2.2.2.1-022" "REQ-38214-5.2.2.2.1-047"
-  "REQ-38214-5.2.2.2.1-062" "REQ-38214-5.2.2.2.1-072" "REQ-38214-5.2.2.2.1-078"
-  "REQ-38214-5.2.2.2.1-084" "REQ-38214-5.2.2.2.1-087" "REQ-38214-5.2.2.2.1-090"
-  "REQ-38214-5.2.2.2.1-093"]
+@[req "REQ-38214-5.2.2.2.1-013" "REQ-38214-5.2.2.2.1-022"]
 def spRange (p : Panel) (mode : CodebookMode) (v : Nat) : Option SpRange :=
   let a := p.n1 * p.o1
   let b := p.n2 * p.o2
@@ -302,10 +345,8 @@ def MpRange.size (r : MpRange) : Nat := r.i1.prod + r.i2.prod
 /-- Index ranges of Tables 5.2.2.2.2-3 to 5.2.2.2.2-6 (ranks 1 to 4):
 `i₁,₄,q ∈ {0,…,3}` (`N_g - 1` fields in mode 1, two in mode 2) and `i₂` as in
 the tables. -/
-@[req "REQ-38214-5.2.2.2.2-015" "REQ-38214-5.2.2.2.2-016" "REQ-38214-5.2.2.2.2-017"
-  "REQ-38214-5.2.2.2.2-018" "REQ-38214-5.2.2.2.2-019" "REQ-38214-5.2.2.2.2-021"
-  "REQ-38214-5.2.2.2.2-034" "REQ-38214-5.2.2.2.2-040" "REQ-38214-5.2.2.2.2-047"
-  "REQ-38214-5.2.2.2.2-054"]
+@[req "REQ-38214-5.2.2.2.2-015" "REQ-38214-5.2.2.2.2-017" "REQ-38214-5.2.2.2.2-018"
+  "REQ-38214-5.2.2.2.2-019"]
 def mpRange (m : MpPanel) (mode : CodebookMode) (v : Nat) : Option MpRange :=
   if v < 1 || 4 < v || !mpModeAllowed m mode then none else
   let a := m.n1 * m.o1

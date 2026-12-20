@@ -90,44 +90,73 @@ def defaultOfPattern (pattern : Nat) : Option TdraSource :=
   | 3 => some .defaultC
   | _ => none
 
+/-- Table 5.1.2.1.1-1, SI-RNTI in a Type0 common search space: default A, B or C
+according to the multiplexing pattern. -/
+@[req "REQ-38214-5.1.2.1.1-017" "REQ-38214-5.1.2.1.1-018" "REQ-38214-5.1.2.1.1-019"]
+def pdschTdraSiType0 (pattern : Nat) : Option TdraSource :=
+  defaultOfPattern pattern
+
+/-- Table 5.1.2.1.1-1, SI-RNTI in a Type0A common search space. -/
+@[req "REQ-38214-5.1.2.1.1-023" "REQ-38214-5.1.2.1.1-025" "REQ-38214-5.1.2.1.1-027" "REQ-38214-5.1.2.1.1-029"]
+def pdschTdraSiType0A (pattern : Nat) (l : PdschLists) : Option TdraSource :=
+  if l.common then some .commonList else defaultOfPattern pattern
+
+/-- Table 5.1.2.1.1-1, RA-RNTI, MsgB-RNTI or TC-RNTI in a Type1 common search space. -/
+@[req "REQ-38214-5.1.2.1.1-033" "REQ-38214-5.1.2.1.1-035"]
+def pdschTdraRaType1 (l : PdschLists) : Option TdraSource :=
+  if l.common then some .commonList else some .defaultA
+
+/-- Table 5.1.2.1.1-1, P-RNTI in a Type2 common search space. -/
+@[req "REQ-38214-5.1.2.1.1-039" "REQ-38214-5.1.2.1.1-041" "REQ-38214-5.1.2.1.1-043" "REQ-38214-5.1.2.1.1-045"]
+def pdschTdraPType2 (pattern : Nat) (l : PdschLists) : Option TdraSource :=
+  if l.common then some .commonList else defaultOfPattern pattern
+
+/-- Table 5.1.2.1.1-1, C-RNTI, MCS-C-RNTI or CS-RNTI in a common search space
+associated with CORESET 0. -/
+@[req "REQ-38214-5.1.2.1.1-117" "REQ-38214-5.1.2.1.1-119"]
+def pdschTdraCRntiCoreset0 (l : PdschLists) : Option TdraSource :=
+  if l.common then some .commonList else some .defaultA
+
+/-- Table 5.1.2.1.1-1, C-RNTI, MCS-C-RNTI or CS-RNTI in a common search space not
+associated with CORESET 0, or in the UE specific search space. -/
+@[req "REQ-38214-5.1.2.1.1-125" "REQ-38214-5.1.2.1.1-128" "REQ-38214-5.1.2.1.1-131" "REQ-38214-5.1.2.1.1-134"]
+def pdschTdraCRntiOther (is11 : Bool) (l : PdschLists) : Option TdraSource :=
+  if is11 && l.special then some .multiPdsch
+  else if l.dedicated then some .dedicatedList
+  else if l.common then some .commonList else some .defaultA
+
+/-- Table 5.1.2.1.1-1A: DCI format 1_2. -/
+@[req "REQ-38214-5.1.2.1.1-149" "REQ-38214-5.1.2.1.1-150" "REQ-38214-5.1.2.1.1-151" "REQ-38214-5.1.2.1.1-152"]
+def pdschTdraDci12 (l : PdschLists) : Option TdraSource :=
+  if l.special then some .dci12List
+  else if l.dedicated then some .dedicatedList
+  else if l.common then some .commonList else some .defaultA
+
+/-- Table 5.1.2.1.1-1B: DCI format 1_3. -/
+@[req "REQ-38214-5.1.2.1.1-155" "REQ-38214-5.1.2.1.1-156" "REQ-38214-5.1.2.1.1-157" "REQ-38214-5.1.2.1.1-158"]
+def pdschTdraDci13 (l : PdschLists) : Option TdraSource :=
+  if l.special then some .multiPdschDci13
+  else if l.dedicated then some .dedicatedList
+  else if l.common then some .commonList else some .defaultA
+
 /-- Tables 5.1.2.1.1-1, 5.1.2.1.1-1A and 5.1.2.1.1-1B: the allocation table that
 applies. `pattern` is the SS/PBCH block and CORESET multiplexing pattern
 (1, 2 or 3); it matters only for the common search spaces with default A/B/C.
 `none` if the combination is not allowed by the table. -/
-@[req "REQ-38214-5.1.2.1.1-001" "REQ-38214-5.1.2.1.1-002" "REQ-38214-5.1.2.1.1-017"
-  "REQ-38214-5.1.2.1.1-018" "REQ-38214-5.1.2.1.1-019" "REQ-38214-5.1.2.1.1-023"
-  "REQ-38214-5.1.2.1.1-025" "REQ-38214-5.1.2.1.1-027" "REQ-38214-5.1.2.1.1-029"
-  "REQ-38214-5.1.2.1.1-033" "REQ-38214-5.1.2.1.1-035" "REQ-38214-5.1.2.1.1-039"
-  "REQ-38214-5.1.2.1.1-041" "REQ-38214-5.1.2.1.1-043" "REQ-38214-5.1.2.1.1-045"
-  "REQ-38214-5.1.2.1.1-117" "REQ-38214-5.1.2.1.1-119" "REQ-38214-5.1.2.1.1-125"
-  "REQ-38214-5.1.2.1.1-128" "REQ-38214-5.1.2.1.1-131" "REQ-38214-5.1.2.1.1-134"
-  "REQ-38214-5.1.2.1.1-149" "REQ-38214-5.1.2.1.1-150" "REQ-38214-5.1.2.1.1-151"
-  "REQ-38214-5.1.2.1.1-152" "REQ-38214-5.1.2.1.1-155" "REQ-38214-5.1.2.1.1-156"
-  "REQ-38214-5.1.2.1.1-157" "REQ-38214-5.1.2.1.1-158"]
+@[req "REQ-38214-5.1.2.1.1-001" "REQ-38214-5.1.2.1.1-002"]
 def pdschTdra (c : PdschCase) (dci : PdschDci) (pattern : Nat) (l : PdschLists) :
     Option TdraSource :=
   match dci with
-  | .dci12 =>
-    if l.special then some .dci12List
-    else if l.dedicated then some .dedicatedList
-    else if l.common then some .commonList else some .defaultA
-  | .dci13 =>
-    if l.special then some .multiPdschDci13
-    else if l.dedicated then some .dedicatedList
-    else if l.common then some .commonList else some .defaultA
+  | .dci12 => pdschTdraDci12 l
+  | .dci13 => pdschTdraDci13 l
   | .other is11 =>
     match c with
-    | .siType0 => defaultOfPattern pattern
-    | .siType0A =>
-      if l.common then some .commonList else defaultOfPattern pattern
-    | .raType1 => if l.common then some .commonList else some .defaultA
-    | .pType2 =>
-      if l.common then some .commonList else defaultOfPattern pattern
-    | .cRntiCoreset0 => if l.common then some .commonList else some .defaultA
-    | .cRntiOther =>
-      if is11 && l.special then some .multiPdsch
-      else if l.dedicated then some .dedicatedList
-      else if l.common then some .commonList else some .defaultA
+    | .siType0 => pdschTdraSiType0 pattern
+    | .siType0A => pdschTdraSiType0A pattern l
+    | .raType1 => pdschTdraRaType1 l
+    | .pType2 => pdschTdraPType2 pattern l
+    | .cRntiCoreset0 => pdschTdraCRntiCoreset0 l
+    | .cRntiOther => pdschTdraCRntiOther is11 l
 
 /-- The default PDSCH table: A uses Table 5.1.2.1.1-2 (normal CP) or 5.1.2.1.1-3
 (extended CP), B and C are given for normal CP only (tables 5.1.2.1.1-4 and
@@ -172,37 +201,74 @@ structure PuschLists where
   multi : Bool
   deriving DecidableEq, Repr
 
-/-- Tables 6.1.2.1.1-1, -1A, -1B and -1C. For DCI format 0_1 the table lists the
-multi-PUSCH list only when the DCI-0-1 list is absent; for 0_3 the multi list
-takes precedence over every other list. -/
-@[req "REQ-38214-6.1.2.1.1-001" "REQ-38214-6.1.2.1.1-011" "REQ-38214-6.1.2.1.1-013"
-  "REQ-38214-6.1.2.1.1-015" "REQ-38214-6.1.2.1.1-019" "REQ-38214-6.1.2.1.1-021"
-  "REQ-38214-6.1.2.1.1-028" "REQ-38214-6.1.2.1.1-031" "REQ-38214-6.1.2.1.1-034"
-  "REQ-38214-6.1.2.1.1-037" "REQ-38214-6.1.2.1.1-038" "REQ-38214-6.1.2.1.1-039"
-  "REQ-38214-6.1.2.1.1-040" "REQ-38214-6.1.2.1.1-041" "REQ-38214-6.1.2.1.1-044"
-  "REQ-38214-6.1.2.1.1-045" "REQ-38214-6.1.2.1.1-046" "REQ-38214-6.1.2.1.1-047"
-  "REQ-38214-6.1.2.1.1-050" "REQ-38214-6.1.2.1.1-051" "REQ-38214-6.1.2.1.1-052"
-  "REQ-38214-6.1.2.1.1-053" "REQ-38214-6.1.2.1.1-054"]
+/-- Table 6.1.2.1.1-1, PUSCH scheduled by a RAR, a fallbackRAR or MsgA. -/
+@[req "REQ-38214-6.1.2.1.1-011" "REQ-38214-6.1.2.1.1-013" "REQ-38214-6.1.2.1.1-015"]
+def puschTdraRar (l : PuschLists) : TdraSource :=
+  if l.common then .commonList else .defaultA
+
+/-- Table 6.1.2.1.1-1, common search space associated with CORESET 0. -/
+@[req "REQ-38214-6.1.2.1.1-019" "REQ-38214-6.1.2.1.1-021"]
+def puschTdraCoreset0 (l : PuschLists) : TdraSource :=
+  if l.common then .commonList else .defaultA
+
+/-- Table 6.1.2.1.1-1, common search space not associated with CORESET 0, or DCI
+format 0_0 in the UE specific search space. -/
+@[req "REQ-38214-6.1.2.1.1-028" "REQ-38214-6.1.2.1.1-031" "REQ-38214-6.1.2.1.1-034"]
+def puschTdraCommonOrDci00 (l : PuschLists) : TdraSource :=
+  if l.dedicated then .dedicatedList
+  else if l.common then .commonList else .defaultA
+
+/-- Table 6.1.2.1.1-1A, rows without a DCI specific list (DCI format 0_1). -/
+@[req "REQ-38214-6.1.2.1.1-037" "REQ-38214-6.1.2.1.1-038"]
+def puschTdraDci01Fallback (l : PuschLists) : TdraSource :=
+  if l.common then .commonList else .defaultA
+
+/-- Table 6.1.2.1.1-1A: DCI format 0_1 in the UE specific search space. For DCI
+format 0_1 the table lists the multi-PUSCH list only when the DCI-0-1 list is
+absent. -/
+@[req "REQ-38214-6.1.2.1.1-039" "REQ-38214-6.1.2.1.1-040" "REQ-38214-6.1.2.1.1-041"]
+def puschTdraDci01 (l : PuschLists) : TdraSource :=
+  if l.dedicated then .dedicatedList
+  else if l.dciList then .dci01List
+  else if l.multi then .multiPusch
+  else puschTdraDci01Fallback l
+
+/-- Table 6.1.2.1.1-1B, rows without a DCI specific list (DCI format 0_2). -/
+@[req "REQ-38214-6.1.2.1.1-044" "REQ-38214-6.1.2.1.1-045"]
+def puschTdraDci02Fallback (l : PuschLists) : TdraSource :=
+  if l.common then .commonList else .defaultA
+
+/-- Table 6.1.2.1.1-1B: DCI format 0_2 in the UE specific search space. -/
+@[req "REQ-38214-6.1.2.1.1-046" "REQ-38214-6.1.2.1.1-047"]
+def puschTdraDci02 (l : PuschLists) : TdraSource :=
+  if l.dedicated then .dedicatedList
+  else if l.dciList then .dci02List
+  else puschTdraDci02Fallback l
+
+/-- Table 6.1.2.1.1-1C, rows without a DCI specific list (DCI format 0_3). -/
+@[req "REQ-38214-6.1.2.1.1-050" "REQ-38214-6.1.2.1.1-051"]
+def puschTdraDci03Fallback (l : PuschLists) : TdraSource :=
+  if l.common then .commonList else .defaultA
+
+/-- Table 6.1.2.1.1-1C: DCI format 0_3 in the UE specific search space; the multi
+list takes precedence over every other list. -/
+@[req "REQ-38214-6.1.2.1.1-052" "REQ-38214-6.1.2.1.1-053" "REQ-38214-6.1.2.1.1-054"]
+def puschTdraDci03 (l : PuschLists) : TdraSource :=
+  if l.multi then .multiPuschDci03
+  else if l.dedicated then .dedicatedList
+  else if l.dciList then .dci01List
+  else puschTdraDci03Fallback l
+
+/-- Tables 6.1.2.1.1-1, -1A, -1B and -1C. -/
+@[req "REQ-38214-6.1.2.1.1-001"]
 def puschTdra (c : PuschCase) (l : PuschLists) : TdraSource :=
   match c with
-  | .rar | .coreset0 => if l.common then .commonList else .defaultA
-  | .commonOrDci00 =>
-    if l.dedicated then .dedicatedList
-    else if l.common then .commonList else .defaultA
-  | .dci01 =>
-    if l.dedicated then .dedicatedList
-    else if l.dciList then .dci01List
-    else if l.multi then .multiPusch
-    else if l.common then .commonList else .defaultA
-  | .dci02 =>
-    if l.dedicated then .dedicatedList
-    else if l.dciList then .dci02List
-    else if l.common then .commonList else .defaultA
-  | .dci03 =>
-    if l.multi then .multiPuschDci03
-    else if l.dedicated then .dedicatedList
-    else if l.dciList then .dci01List
-    else if l.common then .commonList else .defaultA
+  | .rar => puschTdraRar l
+  | .coreset0 => puschTdraCoreset0 l
+  | .commonOrDci00 => puschTdraCommonOrDci00 l
+  | .dci01 => puschTdraDci01 l
+  | .dci02 => puschTdraDci02 l
+  | .dci03 => puschTdraDci03 l
 
 /-- The default PUSCH table (normal or extended CP). -/
 def puschDefaultTable (extendedCp : Bool) : List UlTdRow :=
@@ -224,7 +290,7 @@ theorem puschTdra_commonOnly (c : PuschCase) :
 UE specific search space. -/
 theorem puschTdra_dedicated_beats_common (c : PuschCase) (hc : c ≠ .rar ∧ c ≠ .coreset0 ∧ c ≠ .dci03) :
     puschTdra c ⟨true, true, false, false⟩ = .dedicatedList := by
-  cases c <;> simp_all [puschTdra]
+  cases c <;> simp_all [puschTdra, puschTdraCommonOrDci00, puschTdraDci01, puschTdraDci02]
 
 /-- With no RRC list at all the PDSCH default A applies for every unicast case
 except the system information and paging cases, which depend on the
@@ -233,7 +299,8 @@ theorem pdschTdra_unconfigured_A (c : PdschCase) (dci : PdschDci)
     (hc : c ≠ .siType0 ∧ c ≠ .siType0A ∧ c ≠ .pType2) :
     pdschTdra c dci 1 ⟨false, false, false⟩ = some .defaultA := by
   rcases hc with ⟨h1, h2, h3⟩
-  cases c <;> cases dci <;> simp_all [pdschTdra]
+  cases c <;> cases dci <;> simp_all [pdschTdra, pdschTdraDci12, pdschTdraDci13, pdschTdraRaType1,
+    pdschTdraCRntiCoreset0, pdschTdraCRntiOther]
 
 /-- The multiplexing pattern selects default A, B or C for the SI-RNTI in Type0. -/
 theorem pdschTdra_siType0 (dci : Bool) :
