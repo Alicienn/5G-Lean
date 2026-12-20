@@ -5950,3 +5950,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.Frame.timingAdvanceTc`, `FiveGLean.TS38211.Frame.crbOfInterlace`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3851: TS 38.211 clause 5.2 base sequence details
+
+- **TS / clause**: TS 38.211, clauses 5.2.2.2 and 5.2.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The closed form of the `M_ZC = 30` base sequence and the Gold initialisation `c_init` of the type 2 sequences for `M_ZC ≥ 30` are lost in the conversion.
+- **Interpretation chosen**: `r̄(n) = e^{-jπ (u + 1)(n + 1)(n + 2) / 31}` for `M_ZC = 30`; `c_init` of type 2 is a parameter of `type2` supplied by the caller. The `q` root uses `q̄ = N_ZC (u + 1) / 31`.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Sequences.type1Base`, `FiveGLean.TS38211.Sequences.type2`, `FiveGLean.TS38211.Sequences.zcRoot`
+- **Status**: open
+- **Decided by**: author, 2026-12-20

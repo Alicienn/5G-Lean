@@ -498,6 +498,10 @@ import FiveGLean.TS24501.SM.NetRelProofs
 import FiveGLean.TS24501.SM.NetRelUeProofs
 import FiveGLean.TS24501.SM.NetRelTests
 import FiveGLean.TS38211.Frame
+import FiveGLean.TS38211.LowPaprTables
+import FiveGLean.TS38211.Modulation
+import FiveGLean.TS38211.Sequences
+import FiveGLean.TS38211.Ofdm
 
 
 
