@@ -54,3 +54,4 @@ equations, e.g. with libreoffice-math installed).
 | 38.214 | 6.2.1 | SRS slot equations (Srs.lean) | 3836 | equations lost | unchecked |
 | 38.214 | 5.3 | `T_proc,1` and Tables 5.3-1, 5.3-2 (SpsCg.lean) | 3837 | equation and cells lost | unchecked |
 | 38.214 | 6.3.1, 6.3.2 | frequency hopping starting RB equations | 3838 | equations lost | unchecked |
+| 38.211 | 7.4.1.1.2 | `DmrsPositionsB` single type B `l_d = 6, 7`, double type B `l_d = 6` (cells emptied by merged cells) | 3855 | pattern of neighbouring rows | unchecked |

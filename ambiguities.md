@@ -6009,7 +6009,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling)
 - **Issue**: The mapping type B columns of Table 7.4.1.1.2-3 have merged cells that shift values between columns, and Table 7.4.1.1.2-4 (double-symbol DM-RS) is similarly damaged. For `l_d = 13, 14` and `pos1` the type A cell reads `l_0, l_1` in the converted text.
-- **Interpretation chosen**: Only mapping type A single-symbol positions are encoded, as read from the converted text, with `l_1` kept symbolic.
+- **Interpretation chosen**: Type A single symbol is read from the converted text with `l_1` kept symbolic. Type B and double-symbol tables (`DmrsPositionsB`) are read from the text, and the cells emptied by merged cells (single type B `l_d = 6, 7`, double type B `l_d = 6`) are filled from the pattern of the neighbouring rows.
 - **Alternatives**: `l_1` could be the fixed symbol 11 of the published table.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38211.DmrsPositions.typeA`
