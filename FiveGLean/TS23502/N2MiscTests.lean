@@ -47,4 +47,15 @@ open FiveGLean.TS23502
 #guard procedureMayStart .idle
 #guard procedureMayStart .connected
 
+-- Re-binding toward N3IWF and explicit re-bind mechanisms install the new TNLA.
+#guard rebindTowardAnNode [(1, 4)] ⟨1, 7⟩ .n3iwf == [(1, 7)]
+#guard (rebindWithMechanism [(1, 4)] ⟨1, 9⟩ .triangularRedirection).2 == .redirectOnResponse 9
+#guard (rebindWithMechanism [(1, 4)] ⟨1, 9⟩ .amfInitiatedMessage).2 == .sendOnNewTnla 9
+#guard (rebindWithMechanism [(1, 4)] ⟨1, 9⟩ .bindingReleaseUpdate).2 == .releaseAndRebind 9
+
+-- SMF-triggered N3 establishment fails when NB-IoT already has two active sessions.
+#guard smfN3EstablishDecision .nbIot 2 == .rejectN1N2Failure
+#guard smfN3EstablishDecision .nbIot 1 == .proceed
+#guard smfN3EstablishDecision .other 5 == .proceed
+
 
