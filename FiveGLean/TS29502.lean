@@ -1,11 +1,17 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29502.SmContextHo
+import FiveGLean.TS29502.SmContextHoTests
 import FiveGLean.TS29502.SmContextUpdate
 import FiveGLean.TS29502.SmContextUpdateTests
-
 import FiveGLean.TS29502.SmContextCreate
 import FiveGLean.TS29502.SmContextCreateTests
+
+/-! # TS 29.502: SM Context handover procedures in clauses 5.2.2.3.4 and 5.2.2.3.5 -/
+
+
+
 
 /-!
 # TS 29.502: 5G System; Session Management Services
