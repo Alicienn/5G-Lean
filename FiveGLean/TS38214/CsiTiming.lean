@@ -161,15 +161,16 @@ structure CsiOccasions where
 
 /-- After (re)configuration, activation, BWP change or SP activation the UE reports a CSI report
 only after receiving at least one channel and one interference occasion no later than the CSI
-reference resource, and drops it otherwise; when DRX is configured both occasions must be in DRX
+reference resource, and drops it otherwise (the ssb-Index-RSRP/SINR(-Index) quantities are exempt,
+`ssbIndexQuantity`); when DRX is configured both occasions must be in DRX
 Active Time. -/
 @[req "REQ-38214-5.2.2.5-016" "REQ-38214-5.2.2.5-032"]
-def reportAllowed (o : CsiOccasions) (drxConfigured : Bool) : Bool :=
-  o.channel && o.interference && (!drxConfigured || (o.channelInActive && o.interferenceInActive))
+def reportAllowed (ssbIndexQuantity : Bool) (o : CsiOccasions) (drxConfigured : Bool) : Bool :=
+  ssbIndexQuantity || (o.channel && o.interference && (!drxConfigured || (o.channelInActive && o.interferenceInActive)))
 
 /-- A report is never allowed without a channel measurement occasion. -/
 theorem reportAllowed_needs_channel (o : CsiOccasions) (d : Bool) (h : o.channel = false) :
-    reportAllowed o d = false := by simp [reportAllowed, h]
+    reportAllowed false o d = false := by simp [reportAllowed, h]
 
 /-! ### Application time of semi-persistent activation -/
 

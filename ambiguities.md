@@ -5684,3 +5684,5 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.NetRel.backoffIE`, `FiveGLean.TS24501.SM.NetRel.Smf.rxComplete`
 - **Status**: open
 - **Decided by**: author, 2026-12-19
+
+Note on AMB-3803: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.

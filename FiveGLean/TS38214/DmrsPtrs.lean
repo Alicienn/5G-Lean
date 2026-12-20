@@ -184,7 +184,7 @@ symbols and `L` of 2 or 4, or 4 symbols and `L = 4`, the PT-RS is not transmitte
 @[req "REQ-38214-5.1.6.3-033" "REQ-38214-5.1.6.3-034" "REQ-38214-6.2.3.1-024"
   "REQ-38214-6.2.3.1-025"]
 def ptrsShortAllocation (durationSyms l : Nat) : Bool :=
-  (durationSyms ≤ 2 && (l == 2 || l == 4)) || (durationSyms ≤ 4 && l == 4)
+  (durationSyms == 2 && (l == 2 || l == 4)) || (durationSyms == 4 && l == 4)
 
 /-- Combination of the two densities: if either is "not present", the PT-RS is not present. -/
 @[req "REQ-38214-5.1.6.3-032" "REQ-38214-6.2.3.1-023"]
