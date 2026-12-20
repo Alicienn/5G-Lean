@@ -221,7 +221,7 @@ theorem isDone_eq_false_of_not_dup {st : AmRxState} {x : Amd} (h : st.isDup x = 
 /-- An SDU is delivered only for an SN inside the receiving window whose SDU was not delivered
 before, at most one SDU per PDU, and afterwards the SDU is marked as delivered (or `RX_Next`
 has moved beyond it). -/
-@[req "REQ-38322-5.2.3.2.2-001" "REQ-38322-5.2.3.2.2-002" "REQ-38322-5.2.3.2.3-003"
+@[req "REQ-38322-5.2.3.2.2-002" "REQ-38322-5.2.3.2.3-003"
   "REQ-38322-4.2.1.3.3-002" "REQ-38322-4.2.1.3.3-004"]
 theorem handleAmd_deliver_fresh (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd)
     (outs : List AmOut) (hout : (handleAmd cfg rRun dRun st x).2.2 = outs) (hne : outs ≠ []) :

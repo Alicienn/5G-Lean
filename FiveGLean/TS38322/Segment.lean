@@ -136,6 +136,7 @@ theorem byteAt_valid {s : Bytes} {b : SduBuf} (hb : Consistent s b) {i : Nat} {x
 
 /-- Order- and duplication-independent reassembly: a complete buffer all of whose segments
 are slices of `s` reassembles to `s`. -/
+@[req "REQ-38322-4.2.1.2.3-003" "REQ-38322-4.2.1.3.3-004"]
 theorem reassemble_eq {s : Bytes} {b : SduBuf} (hb : Consistent s b) (hc : b.complete = true) :
     b.reassemble = s := by
   unfold complete at hc
@@ -180,6 +181,19 @@ theorem cutRange_spec {hFull hFirst hSo len a e grant e' : Nat}
     omega
   · simp only [hc, if_false] at h
     by_cases ha : a = 0 <;> simp [ha] at h <;> omega
+
+/-- Every segment produced by `cutRange` fits together with its RLC header within `grant`. -/
+@[req "REQ-38322-4.2.1.2.2-002" "REQ-38322-4.2.1.3.2-001"]
+theorem cutRange_fits_grant {hFull hFirst hSo len a e grant e' : Nat}
+    (h : cutRange hFull hFirst hSo len a e grant = some e') :
+    (if a = 0 ∧ e = len ∧ 0 < len ∧ hFull + len ≤ grant then hFull
+     else if a = 0 then hFirst else hSo) + (e' - a) ≤ grant := by
+  unfold cutRange at h
+  by_cases hc : a = 0 ∧ e = len ∧ 0 < len ∧ hFull + len ≤ grant
+  · simp only [hc, and_self, ite_true, Option.some.injEq] at h ⊢
+    omega
+  · simp only [hc, ite_false] at h ⊢
+    by_cases ha : a = 0 <;> simp [ha] at h ⊢ <;> omega
 
 theorem cutRange_isSome {hFull hFirst hSo len a e grant : Nat} (hae : a < e)
     (hg : hFirst < grant ∧ hSo < grant) : ∃ e', cutRange hFull hFirst hSo len a e grant = some e' := by
@@ -299,8 +313,7 @@ theorem segLoop_inv (hFull hFirst hSo : Nat) (sdu : Bytes) (hne : sdu ≠ []) :
 sequence of transmission opportunities that are large enough to carry at least one data byte
 (and at least as many as the SDU has bytes), feed the PDUs to a reception buffer, and the buffer
 is complete and reassembles to the SDU. -/
-@[req "REQ-38322-4.2.1-001" "REQ-38322-4.2.1.2.2-002" "REQ-38322-4.2.1.2.3-003"
-  "REQ-38322-4.2.1.3.2-001" "REQ-38322-4.2.1.3.3-004"]
+@[req "REQ-38322-4.2.1-001" "REQ-38322-4.2.1.2.2-002" "REQ-38322-4.2.1.3.2-001"]
 theorem segmentation_reassembly (hFull hFirst hSo : Nat) (sdu : Bytes) (hne : sdu ≠ [])
     (gs : List Nat) (hg : ∀ g ∈ gs, hFirst < g ∧ hSo < g) (hl : sdu.length ≤ gs.length) :
     (feed {} (segLoop hFull hFirst hSo sdu 0 gs)).complete = true ∧
@@ -310,5 +323,27 @@ theorem segmentation_reassembly (hFull hFirst hSo : Nat) (sdu : Bytes) (hne : sd
     intro h; exact absurd h.symm (by simpa [List.length_pos_iff] using hne)
   obtain ⟨h1, h2⟩ := segLoop_inv hFull hFirst hSo sdu hne gs 0 {} hi hg (by omega)
   exact ⟨h2, SduBuf.reassemble_eq h1 h2⟩
+
+/-- When the first grant cannot carry the whole SDU and its header, segmentation splits the
+SDU into two or more PDUs (provided subsequent grants admit at least one data byte). -/
+@[req "REQ-38322-4.2.1-001"]
+theorem segLoop_splits_when_grant_small (hFull hFirst hSo : Nat) (sdu : Bytes)
+    (g0 g1 : Nat) (gs : List Nat) (hne : 0 < sdu.length)
+    (hg0 : hFirst < g0 ∧ g0 < hFirst + sdu.length ∧ g0 < hFull + sdu.length)
+    (hg1 : hSo < g1) :
+    2 ≤ (segLoop hFull hFirst hSo sdu 0 (g0 :: g1 :: gs)).length := by
+  have hc0 : cutRange hFull hFirst hSo sdu.length 0 sdu.length g0 = some (g0 - hFirst) := by
+    unfold cutRange
+    have hns : ¬ hFull + sdu.length ≤ g0 := by omega
+    have hne' : sdu ≠ [] := by intro h; simp [h] at hne
+    simp [hns, hg0.1, hne', Nat.min_eq_right (by omega : g0 - hFirst ≤ sdu.length)]
+  have hlt1 : g0 - hFirst < sdu.length := by omega
+  have hc1 : cutRange hFull hFirst hSo sdu.length (g0 - hFirst) sdu.length g1 =
+      some (min sdu.length (g0 - hFirst + (g1 - hSo))) := by
+    unfold cutRange
+    have hnz : g0 - hFirst ≠ 0 := by omega
+    have hng1 : ¬ (g1 ≤ hSo ∨ sdu.length ≤ g0 - hFirst) := by omega
+    simp [hnz, hng1]
+  simp [segLoop, hne, cutPiece, hc0, hlt1, hc1]
 
 end FiveGLean.TS38322
