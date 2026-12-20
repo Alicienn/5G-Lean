@@ -849,13 +849,6 @@ structure ProseServiceAuthAvailability where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.68 (Table 5.4.4.68-1): `ProseServiceAuth`. -/
-@[req "REQ-29571-5.4.4.68-002" "REQ-29571-5.4.4.68-004" "REQ-29571-5.4.4.68-006"
-      "REQ-29571-5.4.4.68-008" "REQ-29571-5.4.4.68-010" "REQ-29571-5.4.4.68-012"
-      "REQ-29571-5.4.4.68-014" "REQ-29571-5.4.4.68-016" "REQ-29571-5.4.4.68-018"
-      "REQ-29571-5.4.4.68-020" "REQ-29571-5.4.4.68-022" "REQ-29571-5.4.4.68-024"
-      "REQ-29571-5.4.4.68-026" "REQ-29571-5.4.4.68-028" "REQ-29571-5.4.4.68-030"
-      "REQ-29571-5.4.4.68-032" "REQ-29571-5.4.4.68-034" "REQ-29571-5.4.4.68-036"
-      "REQ-29571-5.4.4.68-038"]
 structure ProseServiceAuth where
   /-- Authorization for ProSe Direct Discovery. -/
   proseDirectDiscoveryAuth : Option Sub2Deps.UeAuth := none
@@ -897,35 +890,246 @@ structure ProseServiceAuth where
   proseL2RelayMultihopAuth : Option Sub2Deps.UeAuth := none
   deriving DecidableEq, Repr
 
+/-- Checks whether the UE is authorized for ProSe Direct Discovery. -/
+@[req "REQ-29571-5.4.4.68-002"]
+def ProseServiceAuth.isDirectDiscoveryAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseDirectDiscoveryAuth == some .authorized
+
+/-- Checks whether the UE is authorized for ProSe Direct Communication. -/
+@[req "REQ-29571-5.4.4.68-004"]
+def ProseServiceAuth.isDirectCommunicationAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseDirectCommunicationAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L2 UE-to-Network Relay. -/
+@[req "REQ-29571-5.4.4.68-006"]
+def ProseServiceAuth.isL2RelayAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2RelayAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L3 UE-to-Network Relay. -/
+@[req "REQ-29571-5.4.4.68-008"]
+def ProseServiceAuth.isL3RelayAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3RelayAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L2 Remote UE. -/
+@[req "REQ-29571-5.4.4.68-010"]
+def ProseServiceAuth.isL2RemoteAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2RemoteAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L3 Remote UE. -/
+@[req "REQ-29571-5.4.4.68-012"]
+def ProseServiceAuth.isL3RemoteAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3RemoteAuth == some .authorized
+
+/-- Checks whether the UE is authorized for multi-path Uu + L2 relay communication. -/
+@[req "REQ-29571-5.4.4.68-014"]
+def ProseServiceAuth.isMultipathComL2RemoteAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseMultipathComL2RemoteAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L2 UE-to-UE Relay. -/
+@[req "REQ-29571-5.4.4.68-016"]
+def ProseServiceAuth.isL2UeRelayAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2UeRelayAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L3 UE-to-UE Relay. -/
+@[req "REQ-29571-5.4.4.68-018"]
+def ProseServiceAuth.isL3UeRelayAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3UeRelayAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L2 End UE. -/
+@[req "REQ-29571-5.4.4.68-020"]
+def ProseServiceAuth.isL2EndAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2EndAuth == some .authorized
+
+/-- Checks whether the UE is authorized to act as 5G ProSe L3 End UE. -/
+@[req "REQ-29571-5.4.4.68-022"]
+def ProseServiceAuth.isL3EndAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3EndAuth == some .authorized
+
+/-- Checks whether the UE is authorized as 5G ProSe L3 Intermediate UE-to-Network Relay. -/
+@[req "REQ-29571-5.4.4.68-024"]
+def ProseServiceAuth.isL3IntermediateRelayAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3IntermediateRelayAuth == some .authorized
+
+/-- Checks whether the UE is authorized as L3 Remote UE supporting Multi-hop L3 U2N Relay. -/
+@[req "REQ-29571-5.4.4.68-026"]
+def ProseServiceAuth.isL3RemoteMultihopAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3RemoteMultihopAuth == some .authorized
+
+/-- Checks whether the UE is authorized as L3 U2N Relay supporting Multi-hop L3 U2N Relay. -/
+@[req "REQ-29571-5.4.4.68-028"]
+def ProseServiceAuth.isL3RelayMultihopAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3RelayMultihopAuth == some .authorized
+
+/-- Checks whether the UE is authorized as L3 U2U Relay supporting Multi-hop L3 U2U Relay. -/
+@[req "REQ-29571-5.4.4.68-030"]
+def ProseServiceAuth.isL3UeRelayMultihopAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3UeRelayMultihopAuth == some .authorized
+
+/-- Checks whether the UE is authorized as L3 End UE supporting Multi-hop L3 U2U Relay. -/
+@[req "REQ-29571-5.4.4.68-032"]
+def ProseServiceAuth.isL3EndMultihopAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL3EndMultihopAuth == some .authorized
+
+/-- Checks whether the UE is authorized as 5G ProSe L2 Intermediate UE-to-Network Relay. -/
+@[req "REQ-29571-5.4.4.68-034"]
+def ProseServiceAuth.isL2IntermediateRelayAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2IntermediateRelayAuth == some .authorized
+
+/-- Checks whether the UE is authorized as L2 Remote UE supporting Multi-hop L2 U2N Relay. -/
+@[req "REQ-29571-5.4.4.68-036"]
+def ProseServiceAuth.isL2RemoteMultihopAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2RemoteMultihopAuth == some .authorized
+
+/-- Checks whether the UE is authorized as L2 U2N Relay supporting Multi-hop L2 U2N Relay. -/
+@[req "REQ-29571-5.4.4.68-038"]
+def ProseServiceAuth.isL2RelayMultihopAuthorized (a : ProseServiceAuth) : Bool :=
+  a.proseL2RelayMultihopAuth == some .authorized
+
+/-- Requires `proseDirectDiscoveryAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-001"]
+def ProseServiceAuth.directDiscoveryPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseDirectDiscoveryAuthAvailable || a.proseDirectDiscoveryAuth.isSome
+
+/-- Requires `proseDirectCommunicationAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-003"]
+def ProseServiceAuth.directCommunicationPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseDirectCommunicationAuthAvailable || a.proseDirectCommunicationAuth.isSome
+
+/-- Requires `proseL2RelayAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-005"]
+def ProseServiceAuth.l2RelayPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2RelayAuthAvailable || a.proseL2RelayAuth.isSome
+
+/-- Requires `proseL3RelayAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-007"]
+def ProseServiceAuth.l3RelayPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3RelayAuthAvailable || a.proseL3RelayAuth.isSome
+
+/-- Requires `proseL2RemoteAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-009"]
+def ProseServiceAuth.l2RemotePresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2RemoteAuthAvailable || a.proseL2RemoteAuth.isSome
+
+/-- Requires `proseL3RemoteAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-011"]
+def ProseServiceAuth.l3RemotePresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3RemoteAuthAvailable || a.proseL3RemoteAuth.isSome
+
+/-- Requires `proseMultipathComL2RemoteAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-013"]
+def ProseServiceAuth.multipathComL2RemotePresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseMultipathComL2RemoteAuthAvailable || a.proseMultipathComL2RemoteAuth.isSome
+
+/-- Requires `proseL2UeRelayAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-015"]
+def ProseServiceAuth.l2UeRelayPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2UeRelayAuthAvailable || a.proseL2UeRelayAuth.isSome
+
+/-- Requires `proseL3UeRelayAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-017"]
+def ProseServiceAuth.l3UeRelayPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3UeRelayAuthAvailable || a.proseL3UeRelayAuth.isSome
+
+/-- Requires `proseL2EndAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-019"]
+def ProseServiceAuth.l2EndPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2EndAuthAvailable || a.proseL2EndAuth.isSome
+
+/-- Requires `proseL3EndAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-021"]
+def ProseServiceAuth.l3EndPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3EndAuthAvailable || a.proseL3EndAuth.isSome
+
+/-- Requires `proseL3IntermediateRelayAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-023"]
+def ProseServiceAuth.l3IntermediateRelayPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3IntermediateRelayAuthAvailable || a.proseL3IntermediateRelayAuth.isSome
+
+/-- Requires `proseL3RemoteMultihopAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-025"]
+def ProseServiceAuth.l3RemoteMultihopPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3RemoteMultihopAuthAvailable || a.proseL3RemoteMultihopAuth.isSome
+
+/-- Requires `proseL3RelayMultihopAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-027"]
+def ProseServiceAuth.l3RelayMultihopPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3RelayMultihopAuthAvailable || a.proseL3RelayMultihopAuth.isSome
+
+/-- Requires `proseL3UeRelayMultihopAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-029"]
+def ProseServiceAuth.l3UeRelayMultihopPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3UeRelayMultihopAuthAvailable || a.proseL3UeRelayMultihopAuth.isSome
+
+/-- Requires `proseL3EndMultihopAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-031"]
+def ProseServiceAuth.l3EndMultihopPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL3EndMultihopAuthAvailable || a.proseL3EndMultihopAuth.isSome
+
+/-- Requires `proseL2IntermediateRelayAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-033"]
+def ProseServiceAuth.l2IntermediateRelayPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2IntermediateRelayAuthAvailable || a.proseL2IntermediateRelayAuth.isSome
+
+/-- Requires `proseL2RemoteMultihopAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-035"]
+def ProseServiceAuth.l2RemoteMultihopPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2RemoteMultihopAuthAvailable || a.proseL2RemoteMultihopAuth.isSome
+
+/-- Requires `proseL2RelayMultihopAuth` when available. -/
+@[req "REQ-29571-5.4.4.68-037"]
+def ProseServiceAuth.l2RelayMultihopPresent (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) : Bool :=
+  !ctx.proseL2RelayMultihopAuthAvailable || a.proseL2RelayMultihopAuth.isSome
+
 /-- Conditional presence check for `ProseServiceAuth`: every available attribute must be present. -/
-@[req "REQ-29571-5.4.4.68-001" "REQ-29571-5.4.4.68-003" "REQ-29571-5.4.4.68-005"
-      "REQ-29571-5.4.4.68-007" "REQ-29571-5.4.4.68-009" "REQ-29571-5.4.4.68-011"
-      "REQ-29571-5.4.4.68-013" "REQ-29571-5.4.4.68-015" "REQ-29571-5.4.4.68-017"
-      "REQ-29571-5.4.4.68-019" "REQ-29571-5.4.4.68-021" "REQ-29571-5.4.4.68-023"
-      "REQ-29571-5.4.4.68-025" "REQ-29571-5.4.4.68-027" "REQ-29571-5.4.4.68-029"
-      "REQ-29571-5.4.4.68-031" "REQ-29571-5.4.4.68-033" "REQ-29571-5.4.4.68-035"
-      "REQ-29571-5.4.4.68-037"]
 def ProseServiceAuth.validInContext (a : ProseServiceAuth)
     (ctx : ProseServiceAuthAvailability) : Bool :=
-  (!ctx.proseDirectDiscoveryAuthAvailable || a.proseDirectDiscoveryAuth.isSome) &&
-  (!ctx.proseDirectCommunicationAuthAvailable || a.proseDirectCommunicationAuth.isSome) &&
-  (!ctx.proseL2RelayAuthAvailable || a.proseL2RelayAuth.isSome) &&
-  (!ctx.proseL3RelayAuthAvailable || a.proseL3RelayAuth.isSome) &&
-  (!ctx.proseL2RemoteAuthAvailable || a.proseL2RemoteAuth.isSome) &&
-  (!ctx.proseL3RemoteAuthAvailable || a.proseL3RemoteAuth.isSome) &&
-  (!ctx.proseMultipathComL2RemoteAuthAvailable || a.proseMultipathComL2RemoteAuth.isSome) &&
-  (!ctx.proseL2UeRelayAuthAvailable || a.proseL2UeRelayAuth.isSome) &&
-  (!ctx.proseL3UeRelayAuthAvailable || a.proseL3UeRelayAuth.isSome) &&
-  (!ctx.proseL2EndAuthAvailable || a.proseL2EndAuth.isSome) &&
-  (!ctx.proseL3EndAuthAvailable || a.proseL3EndAuth.isSome) &&
-  (!ctx.proseL3IntermediateRelayAuthAvailable || a.proseL3IntermediateRelayAuth.isSome) &&
-  (!ctx.proseL3RemoteMultihopAuthAvailable || a.proseL3RemoteMultihopAuth.isSome) &&
-  (!ctx.proseL3RelayMultihopAuthAvailable || a.proseL3RelayMultihopAuth.isSome) &&
-  (!ctx.proseL3UeRelayMultihopAuthAvailable || a.proseL3UeRelayMultihopAuth.isSome) &&
-  (!ctx.proseL3EndMultihopAuthAvailable || a.proseL3EndMultihopAuth.isSome) &&
-  (!ctx.proseL2IntermediateRelayAuthAvailable || a.proseL2IntermediateRelayAuth.isSome) &&
-  (!ctx.proseL2RemoteMultihopAuthAvailable || a.proseL2RemoteMultihopAuth.isSome) &&
-  (!ctx.proseL2RelayMultihopAuthAvailable || a.proseL2RelayMultihopAuth.isSome)
+  a.directDiscoveryPresent ctx &&
+  a.directCommunicationPresent ctx &&
+  a.l2RelayPresent ctx &&
+  a.l3RelayPresent ctx &&
+  a.l2RemotePresent ctx &&
+  a.l3RemotePresent ctx &&
+  a.multipathComL2RemotePresent ctx &&
+  a.l2UeRelayPresent ctx &&
+  a.l3UeRelayPresent ctx &&
+  a.l2EndPresent ctx &&
+  a.l3EndPresent ctx &&
+  a.l3IntermediateRelayPresent ctx &&
+  a.l3RemoteMultihopPresent ctx &&
+  a.l3RelayMultihopPresent ctx &&
+  a.l3UeRelayMultihopPresent ctx &&
+  a.l3EndMultihopPresent ctx &&
+  a.l2IntermediateRelayPresent ctx &&
+  a.l2RemoteMultihopPresent ctx &&
+  a.l2RelayMultihopPresent ctx
+
+/-- When ProSe Direct Discovery authorization is available, `validInContext` guarantees presence. -/
+@[req "REQ-29571-5.4.4.68-001"]
+theorem ProseServiceAuth.validInContext_directDiscovery (a : ProseServiceAuth)
+    (ctx : ProseServiceAuthAvailability) (hAvail : ctx.proseDirectDiscoveryAuthAvailable = true)
+    (h : a.validInContext ctx = true) : a.proseDirectDiscoveryAuth.isSome = true := by
+  unfold ProseServiceAuth.validInContext ProseServiceAuth.directDiscoveryPresent at h
+  simp only [Bool.and_eq_true, hAvail, Bool.not_true, Bool.false_or] at h
+  exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1
 
 /-! ## Clauses 5.4.4.71 and 5.4.4.69: `IpAddr` and `EcsServerAddr` -/
 
@@ -1013,10 +1217,6 @@ structure SACContext where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.4.72 (Table 5.4.4.72-1): `SACInfo`. -/
-@[req "REQ-29571-5.4.4.72-001" "REQ-29571-5.4.4.72-002" "REQ-29571-5.4.4.72-003"
-      "REQ-29571-5.4.4.72-005" "REQ-29571-5.4.4.72-006" "REQ-29571-5.4.4.72-007"
-      "REQ-29571-5.4.4.72-009" "REQ-29571-5.4.4.72-010" "REQ-29571-5.4.4.72-011"
-      "REQ-29571-5.4.4.72-013" "REQ-29571-5.4.4.72-014" "REQ-29571-5.4.4.72-015"]
 structure SACInfo where
   /-- Numerical threshold or count of registered UEs. -/
   numericValNumUes : Option Int := none
@@ -1030,35 +1230,89 @@ structure SACInfo where
   uesWithPduSessionInd : Option Bool := none
   deriving DecidableEq, Repr
 
+/-- Range validity for `numericValNumUes` (non-negative threshold or current UE count). -/
+@[req "REQ-29571-5.4.4.72-001" "REQ-29571-5.4.4.72-002" "REQ-29571-5.4.4.72-003"]
+def SACInfo.numUesValid (s : SACInfo) : Bool :=
+  optValid s.numericValNumUes (fun n => 0 ≤ n)
+
+/-- Range validity for `numericValNumPduSess` (non-negative threshold or current PDU session count). -/
+@[req "REQ-29571-5.4.4.72-005" "REQ-29571-5.4.4.72-006" "REQ-29571-5.4.4.72-007"]
+def SACInfo.numPduSessValid (s : SACInfo) : Bool :=
+  optValid s.numericValNumPduSess (fun n => 0 ≤ n)
+
+/-- Range validity for `percValueNumUes` (`0..100` percentage threshold or current UE share). -/
+@[req "REQ-29571-5.4.4.72-009" "REQ-29571-5.4.4.72-010" "REQ-29571-5.4.4.72-011"]
+def SACInfo.percUesValid (s : SACInfo) : Bool :=
+  optValid s.percValueNumUes (fun p => 0 ≤ p && p ≤ 100)
+
+/-- Range validity for `percValueNumPduSess` (`0..100` percentage threshold or current PDU session share). -/
+@[req "REQ-29571-5.4.4.72-013" "REQ-29571-5.4.4.72-014" "REQ-29571-5.4.4.72-015"]
+def SACInfo.percPduSessValid (s : SACInfo) : Bool :=
+  optValid s.percValueNumPduSess (fun p => 0 ≤ p && p ≤ 100)
+
 /-- Range validity predicate for `SACInfo`: non-negative counts and percentages in `[0, 100]`. -/
 @[req "REQ-29571-5.4.4.72-010" "REQ-29571-5.4.4.72-014"]
 def SACInfo.valid (s : SACInfo) : Bool :=
-  optValid s.numericValNumUes (fun n => 0 ≤ n) &&
-  optValid s.numericValNumPduSess (fun n => 0 ≤ n) &&
-  optValid s.percValueNumUes (fun p => 0 ≤ p && p ≤ 100) &&
-  optValid s.percValueNumPduSess (fun p => 0 ≤ p && p ≤ 100)
+  s.numUesValid &&
+  s.numPduSessValid &&
+  s.percUesValid &&
+  s.percPduSessValid
+
+/-- Requires `numericValNumUes` for threshold-based reporting when configured numerically. -/
+@[req "REQ-29571-5.4.4.72-004"]
+def SACInfo.uesNumericReportOk (s : SACInfo) (ctx : SACContext) : Bool :=
+  match ctx.usage with
+  | .reportThreshold => !ctx.uesThresholdWasNumeric || s.numericValNumUes.isSome
+  | _ => true
+
+/-- Requires `numericValNumPduSess` for threshold-based reporting when configured numerically. -/
+@[req "REQ-29571-5.4.4.72-008"]
+def SACInfo.pduSessNumericReportOk (s : SACInfo) (ctx : SACContext) : Bool :=
+  match ctx.usage with
+  | .reportThreshold => !ctx.pduSessThresholdWasNumeric || s.numericValNumPduSess.isSome
+  | _ => true
+
+/-- Requires `percValueNumUes` for threshold-based reporting when configured as percentage. -/
+@[req "REQ-29571-5.4.4.72-012"]
+def SACInfo.uesPercentReportOk (s : SACInfo) (ctx : SACContext) : Bool :=
+  match ctx.usage with
+  | .reportThreshold => !ctx.uesThresholdWasPercent || s.percValueNumUes.isSome
+  | _ => true
+
+/-- Requires `percValueNumPduSess` for threshold-based reporting when configured as percentage. -/
+@[req "REQ-29571-5.4.4.72-016"]
+def SACInfo.pduSessPercentReportOk (s : SACInfo) (ctx : SACContext) : Bool :=
+  match ctx.usage with
+  | .reportThreshold => !ctx.pduSessThresholdWasPercent || s.percValueNumPduSess.isSome
+  | _ => true
+
+/-- Checks that `uesWithPduSessionInd` is only present when reporting status with a UE count/percentage. -/
+@[req "REQ-29571-5.4.4.72-017"]
+def SACInfo.uesWithPduSessionIndContextOk (s : SACInfo) (ctx : SACContext) : Bool :=
+  if s.uesWithPduSessionInd.isSome then
+    ctx.usage == .reportStatus && (s.numericValNumUes.isSome || s.percValueNumUes.isSome)
+  else true
 
 /-- Context-sensitive presence checks for `SACInfo`. -/
-@[req "REQ-29571-5.4.4.72-004" "REQ-29571-5.4.4.72-008" "REQ-29571-5.4.4.72-012"
-      "REQ-29571-5.4.4.72-016" "REQ-29571-5.4.4.72-017"]
 def SACInfo.validInContext (s : SACInfo) (ctx : SACContext) : Bool :=
   s.valid &&
-  (match ctx.usage with
-   | .reportThreshold =>
-     (!ctx.uesThresholdWasNumeric || s.numericValNumUes.isSome) &&
-     (!ctx.pduSessThresholdWasNumeric || s.numericValNumPduSess.isSome) &&
-     (!ctx.uesThresholdWasPercent || s.percValueNumUes.isSome) &&
-     (!ctx.pduSessThresholdWasPercent || s.percValueNumPduSess.isSome)
-   | _ => true) &&
-  (if s.uesWithPduSessionInd.isSome then
-    ctx.usage == .reportStatus && (s.numericValNumUes.isSome || s.percValueNumUes.isSome)
-   else true)
+  s.uesNumericReportOk ctx &&
+  s.pduSessNumericReportOk ctx &&
+  s.uesPercentReportOk ctx &&
+  s.pduSessPercentReportOk ctx &&
+  s.uesWithPduSessionIndContextOk ctx
 
 /-- Interprets `uesWithPduSessionInd` (`false` default: registered UEs; `true`: UEs with at
 least one PDU session/PDN connection). -/
 @[req "REQ-29571-5.4.4.72-018"]
 def SACInfo.reportsUesWithPduSession (s : SACInfo) : Bool :=
   s.uesWithPduSessionInd.getD false
+
+/-- When `uesWithPduSessionInd` is absent, `reportsUesWithPduSession` defaults to `false`. -/
+@[req "REQ-29571-5.4.4.72-018"]
+theorem SACInfo.reportsUesWithPduSession_none (s : SACInfo)
+    (h : s.uesWithPduSessionInd = none) : s.reportsUesWithPduSession = false := by
+  simp [SACInfo.reportsUesWithPduSession, h]
 
 /-! ## Clause 5.4.4.74: `SpatialValidityCond` -/
 
@@ -1635,8 +1889,6 @@ structure SnssaiReplaceContext where
   deriving DecidableEq, Repr
 
 /-- Clause 5.4.5.2 (Table 5.4.5.2-1): `SnssaiReplaceInfo`. -/
-@[req "REQ-29571-5.4.5.2-003" "REQ-29571-5.4.5.2-004" "REQ-29571-5.4.5.2-007"
-      "REQ-29571-5.4.5.2-008" "REQ-29571-5.4.5.2-009" "REQ-29571-5.4.5.2-010"]
 structure SnssaiReplaceInfo where
   /-- Impacted S-NSSAI. -/
   snssai : Sub2Deps.Snssai
@@ -1659,22 +1911,61 @@ def SnssaiReplaceInfo.valid (r : SnssaiReplaceInfo) : Bool :=
   optValid r.plmnId Sub2Deps.PlmnId.valid &&
   optValid r.mitigationInfo MitigationInfo.valid
 
+/-- Requires `status` when the impacted S-NSSAI status changed. -/
+@[req "REQ-29571-5.4.5.2-001"]
+def SnssaiReplaceInfo.statusContextOk (r : SnssaiReplaceInfo)
+    (ctx : SnssaiReplaceContext) : Bool :=
+  !ctx.statusChanged || r.status.isSome
+
+/-- Requires valid `altSnssai` when requested to replace the impacted S-NSSAI. -/
+@[req "REQ-29571-5.4.5.2-002" "REQ-29571-5.4.5.2-003" "REQ-29571-5.4.5.2-004"]
+def SnssaiReplaceInfo.altSnssaiContextOk (r : SnssaiReplaceInfo)
+    (ctx : SnssaiReplaceContext) : Bool :=
+  (!ctx.altSnssaiRequested || r.altSnssai.isSome) &&
+  optValid r.altSnssai Sub2Deps.Snssai.valid
+
+/-- Requires `nsReplTerminInd` for termination notifications. -/
+@[req "REQ-29571-5.4.5.2-005"]
+def SnssaiReplaceInfo.terminationContextOk (r : SnssaiReplaceInfo)
+    (ctx : SnssaiReplaceContext) : Bool :=
+  !ctx.isTerminationNotif || r.nsReplTerminInd.isSome
+
+/-- Requires valid `plmnId` in roaming when the impacted S-NSSAI is an HPLMN S-NSSAI. -/
+@[req "REQ-29571-5.4.5.2-006" "REQ-29571-5.4.5.2-007" "REQ-29571-5.4.5.2-008"]
+def SnssaiReplaceInfo.plmnIdContextOk (r : SnssaiReplaceInfo)
+    (ctx : SnssaiReplaceContext) : Bool :=
+  (!(ctx.isRoaming && ctx.impactedIsHplmn) || r.plmnId.isSome) &&
+  optValid r.plmnId Sub2Deps.PlmnId.valid
+
+/-- Checks optional `mitigationInfo` validity for Network Slice Replacement notifications. -/
+@[req "REQ-29571-5.4.5.2-009" "REQ-29571-5.4.5.2-010"]
+def SnssaiReplaceInfo.mitigationInfoContextOk (r : SnssaiReplaceInfo)
+    (ctx : SnssaiReplaceContext) : Bool :=
+  match r.mitigationInfo with
+  | none => true
+  | some m => ctx.isReplacementNotif && m.valid
+
 /-- Context-sensitive conditional presence checks for `SnssaiReplaceInfo`. -/
-@[req "REQ-29571-5.4.5.2-001" "REQ-29571-5.4.5.2-002" "REQ-29571-5.4.5.2-005"
-      "REQ-29571-5.4.5.2-006" "REQ-29571-5.4.5.2-007" "REQ-29571-5.4.5.2-009"]
 def SnssaiReplaceInfo.validInContext (r : SnssaiReplaceInfo)
     (ctx : SnssaiReplaceContext) : Bool :=
   r.valid &&
-  (!ctx.statusChanged || r.status.isSome) &&
-  (!ctx.altSnssaiRequested || r.altSnssai.isSome) &&
-  (!ctx.isTerminationNotif || r.nsReplTerminInd.isSome) &&
-  (!(ctx.isRoaming && ctx.impactedIsHplmn) || r.plmnId.isSome)
+  r.statusContextOk ctx &&
+  r.altSnssaiContextOk ctx &&
+  r.terminationContextOk ctx &&
+  r.plmnIdContextOk ctx &&
+  r.mitigationInfoContextOk ctx
 
 /-- When `mitigationInfo` is absent, Network Slice Replacement applies to all registered
 and new UEs. -/
 @[req "REQ-29571-5.4.5.2-011"]
 def SnssaiReplaceInfo.appliesToAllUes (r : SnssaiReplaceInfo) : Bool :=
   r.mitigationInfo.isNone
+
+/-- Absent `mitigationInfo` implies Network Slice Replacement applies to all UEs. -/
+@[req "REQ-29571-5.4.5.2-011"]
+theorem SnssaiReplaceInfo.appliesToAllUes_none (r : SnssaiReplaceInfo)
+    (h : r.mitigationInfo = none) : r.appliesToAllUes = true := by
+  simp [SnssaiReplaceInfo.appliesToAllUes, h]
 
 /-! ## Structural properties -/
 

@@ -320,4 +320,19 @@ def sampleApnRate : ApnRateStatus :=
   { remainPacketsUlAvail := true, remainPacketsDlAvail := true, validityTimeAvail := false
   , remainExReportsUlAvail := false, remainExReportsDlAvail := false }
 
+#guard isValidOffloadPlmnId "262" "01"
+#guard !isValidOffloadPlmnId "26" "01"
+#guard isValidOffloadUniqueId "0A1B2C3D"
+#guard parseOffloadVersion? "v42".toList == some 42
+#guard parseOffloadVersion? "v100".toList == none
+#guard ({ plmnId := { mcc := "262", mnc := "01" }, n3IwfId := some "5BD6" } :
+  GlobalRanNodeId).n3IwfPresenceFor .n3iwf
+#guard !({ plmnId := { mcc := "262", mnc := "01" } } :
+  GlobalRanNodeId).nidRequiredForSnpn true
+#guard ({ protocol := some .udp, portNumber := some 4500 } : N3gaLocation).protocolContextOk
+#guard !({ protocol := some .tcp } : N3gaLocation).protocolContextOk
+#guard ({ w5gbanLineType := some .pon } : N3gaLocation).lineTypeValid
+#guard ({ remainPacketsUl := some 5 } : SmallDataRateStatus).remainPacketsUlValid
+#guard !({ remainPacketsDl := some (-1) } : ApnRateStatus).remainPacketsDlValid
+
 end FiveGLean.TS29571.SubscriptionTests
