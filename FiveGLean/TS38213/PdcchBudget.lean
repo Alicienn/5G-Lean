@@ -211,7 +211,7 @@ private def minBy (key : TypeDSet → Nat × Nat) : List TypeDSet → Option Typ
 /-- The set whose CORESET `typeD` properties are kept: the CSS set with the lowest
 index in the lowest-index cell containing a CSS set, if any; otherwise the USS set
 with the lowest index in the cell with the lowest index. -/
-@[req "REQ-38213-10.1-348" "REQ-38213-10.1-349" "REQ-38213-10.1-350"]
+@[req "REQ-38213-10.1-349" "REQ-38213-10.1-350"]
 def typeDWinner (l : List TypeDSet) : Option TypeDSet :=
   match minBy (fun s => (s.cell, s.ssIndex)) (l.filter (·.isCss)) with
   | some w => some w

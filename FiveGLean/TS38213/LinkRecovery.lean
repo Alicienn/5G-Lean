@@ -207,7 +207,6 @@ theorem bestCandidate_level (qInLr : Int) (cs : List CandBeam) (b : CandBeam)
 
 /-- New beam applied 28 symbols after the last symbol of the first PDCCH reception
 in the recovery search space set (symbols of the smallest SCS involved). -/
-@[req "REQ-38213-6-035" "REQ-38213-6-038" "REQ-38213-6-063"]
 def newBeamSymbol (lastPdcchSymbol : Nat) : Nat := lastPdcchSymbol + 28
 
 /-- First slot of the recovery PDCCH monitoring after a PRACH transmission in slot

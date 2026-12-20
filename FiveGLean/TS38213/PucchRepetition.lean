@@ -154,8 +154,7 @@ def hopInterval (frequencyHoppingInterval timeDomainWindowLength : Option Nat) :
 `bundling` is `pucch-DMRS-Bundling = enabled`, `intraslot` is intra-slot hopping
 (then the pattern inside each slot is the same in every slot and there is no
 inter-slot hopping). -/
-@[req "REQ-38213-9.2.6-015" "REQ-38213-9.2.6-016" "REQ-38213-9.2.6-021"
-  "REQ-38213-9.2.6-026"]
+@[req "REQ-38213-9.2.6-015" "REQ-38213-9.2.6-016" "REQ-38213-9.2.6-021"]
 def repetitionPrb (interslot bundling : Bool) (w : Nat) (startingPrb secondHopPrb i : Nat) : Nat :=
   if !interslot then startingPrb
   else if bundling then hopPrbPerInterval startingPrb secondHopPrb w i
@@ -178,7 +177,6 @@ theorem repetitionPrb_mem (hop b : Bool) (w s h i : Nat) :
 flexible and not an SS/PBCH block symbol, and the `nsym` consecutive symbols
 starting there are UL or flexible and not SS/PBCH block symbols
 (`sym s` is the symbol type, `ssb s` tells SS/PBCH block symbols). -/
-@[req "REQ-38213-9.2.6-029" "REQ-38213-9.2.6-030" "REQ-38213-9.2.6-031"]
 def slotAvailable (sym : Nat → SlotFormat.Sym) (ssb : Nat → Bool) (first nsym : Nat) : Bool :=
   decide (first + nsym ≤ 14) &&
   (List.range nsym).all fun d =>
@@ -189,7 +187,7 @@ def slotAvailable (sym : Nat → SlotFormat.Sym) (ssb : Nat → Bool) (first nsy
 (at most `fuel` of them) and keeping the available ones until `n` are found.
 For paired spectrum (and SUL) every slot is available, so the repetitions use
 the `n` consecutive slots (clause 9.2.6, paired case). -/
-@[req "REQ-38213-9.2.6-029" "REQ-38213-9.2.6-033"]
+@[req "REQ-38213-9.2.6-033"]
 def collectSlots (avail : Nat → Bool) (start n fuel : Nat) : List Nat :=
   match fuel, n with
   | 0, _ => []
@@ -314,7 +312,7 @@ highest UCI priority; among several of the same highest priority, the one that
 starts at the earliest slot (the UE does not expect two of them to start in the
 same slot; the first in list order is taken). All the others are not
 transmitted. -/
-@[req "REQ-38213-9.2.6-037" "REQ-38213-9.2.6-038" "REQ-38213-9.2.6-039"
+@[req "REQ-38213-9.2.6-038" "REQ-38213-9.2.6-039"
   "REQ-38213-9.2.6-040"]
 def repWinner (ps : List RepPucch) : Option RepPucch :=
   ps.foldl (fun acc p =>
@@ -373,7 +371,6 @@ theorem repWinner_mem (ps : List RepPucch) (w : RepPucch) (h : repWinner ps = so
 /-- PUCCH with repetitions overlapping a PUSCH (repetition type A or multi-slot
 TB): when UCI multiplexing in the PUSCH is possible in the overlapping slots,
 the PUCCH is transmitted and the PUSCH is not. -/
-@[req "REQ-38213-9.2.6-034" "REQ-38213-9.2.6-035"]
 def pucchRepVsPusch (muxConditionsMet : Bool) : Bool := muxConditionsMet
 
 /-! ### Two spatial settings / power control sets -/
