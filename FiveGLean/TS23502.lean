@@ -1,16 +1,35 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS23502.UeServiceRequest
+import FiveGLean.TS23502.UeServiceRequestTests
+import FiveGLean.TS23502.NwServiceRequest
+import FiveGLean.TS23502.NwServiceRequestTests
+import FiveGLean.TS23502.DeregConfig
+import FiveGLean.TS23502.DeregConfigTests
+import FiveGLean.TS23502.N2Misc
+import FiveGLean.TS23502.N2MiscTests
+import FiveGLean.TS23502.RegistrationMisc
+import FiveGLean.TS23502.RegistrationMiscTests
 import FiveGLean.TS23502.Registration
 import FiveGLean.TS23502.RegistrationTests
 
 /-!
-# TS 23.502: Procedures for the 5G System (5GS)
+# TS 23.502: procedures for the 5G system
 
-Umbrella module for the TS 23.502 procedure models:
+Umbrella of the models of TS 23.502:
 
-* clause 4.2.2.2.2 (general registration procedure):
-  `FiveGLean/TS23502/Registration.lean`, tests in
-  `FiveGLean/TS23502/RegistrationTests.lean`, waivers in
-  `FiveGLean/TS23502/WaiversRegistration.md`.
+* UE triggered Service Request (clause 4.2.3.2): `FiveGLean/TS23502/UeServiceRequest.lean`,
+  waivers in `FiveGLean/TS23502/WaiversUeServiceRequest.md`;
+* network triggered Service Request (clause 4.2.3.3): `FiveGLean/TS23502/NwServiceRequest.lean`,
+  waivers in `FiveGLean/TS23502/WaiversNwServiceRequest.md`;
+* deregistration, UE configuration update and AN release (clauses 4.2.2.3, 4.2.4, 4.2.6):
+  `FiveGLean/TS23502/DeregConfig.lean`, waivers in `FiveGLean/TS23502/WaiversDeregConfig.md`;
+* N2 procedures (clauses 4.2.7 to 4.2.10): `FiveGLean/TS23502/N2Misc.lean`, waivers in
+  `FiveGLean/TS23502/WaiversN2Misc.md`;
+* registration with AMF re-allocation, non-3GPP registration and UE reachability (clauses
+  4.2.2.2.1, 4.2.2.2.3, 4.2.2.2.4, 4.2.5): `FiveGLean/TS23502/RegistrationMisc.lean`, waivers in
+  `FiveGLean/TS23502/WaiversRegistrationMisc.md`;
+* general registration procedure (clause 4.2.2.2.2): `FiveGLean/TS23502/Registration.lean`,
+  waivers in `FiveGLean/TS23502/WaiversRegistration.md`.
 -/

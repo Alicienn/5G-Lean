@@ -1305,7 +1305,7 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
 Evaluates rejection checks via `amfRejectReason`, updates `AmfRmState` via
 `amfRmStep`, releases PDU sessions absent from the UE PDU session status, and
 emits either `Registration Accept` or `Registration Reject`. -/
-def amfStep (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
+def regAmfStep (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     (req : RegRequest) (sub : RegSubscriptionData) : RegAmfState × RegOutcome :=
   match amfRejectReason cfg s n2 req sub with
   | some (cause, rejSlices, authFail) =>
@@ -1346,7 +1346,7 @@ def runGeneralRegistration (cfg : RegAmfConfig) (ueInp : RegUeBuildInput)
     (sys : RegSystemState) : RegSystemState × RegOutcome :=
   let (an, req) := ueBuildRegRequest sys.ue ueInp
   let n2 := ranBuildN2Params an tais cellId
-  let (amf', outcome) := amfStep cfg sys.amf n2 req sub
+  let (amf', outcome) := regAmfStep cfg sys.amf n2 req sub
   match outcome with
   | .accept acc =>
     let ue' := ueApplyRegAccept sys.ue acc
@@ -1396,11 +1396,11 @@ theorem amfStep_accept_registered_with_area (cfg : RegAmfConfig) (s : RegAmfStat
     (s' : RegAmfState) (acc : RegAccept)
     (hdereg : s.rm.state = .deregistered)
     (hArea : cfg.allocatedArea.isSome = true ∨ s.regArea.isSome = true)
-    (h : amfStep cfg s n2 req sub = (s', .accept acc)) :
+    (h : regAmfStep cfg s n2 req sub = (s', .accept acc)) :
     s'.rm.state = .registered ∧
     s'.rm.hasValidLocationOrRouting = true ∧
     s'.regArea.isSome = true := by
-  unfold amfStep at h
+  unfold regAmfStep at h
   cases hpre : amfRejectReason cfg s n2 req sub with
   | some r => simp [hpre] at h
   | none =>
@@ -1433,10 +1433,10 @@ theorem amfStep_accept_releases_absent_sessions (cfg : RegAmfConfig) (s : RegAmf
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
     (s' : RegAmfState) (acc : RegAccept) (sess : RegPduSession)
     (hmem : sess ∈ s.sessions) (hnot : sess.id ∉ req.pduSessionStatus)
-    (h : amfStep cfg s n2 req sub = (s', .accept acc)) :
+    (h : regAmfStep cfg s n2 req sub = (s', .accept acc)) :
     sess.id ∈ s'.releasedSessionIds ∧ sess ∉ s'.sessions := by
   have hrel := releaseSessionsNotInStatus_sound s.sessions req.pduSessionStatus sess hmem hnot
-  unfold amfStep at h
+  unfold regAmfStep at h
   cases hpre : amfRejectReason cfg s n2 req sub with
   | some r => simp [hpre] at h
   | none =>
@@ -1458,9 +1458,9 @@ theorem amfStep_reject_keeps_deregistered (cfg : RegAmfConfig) (s : RegAmfState)
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
     (s' : RegAmfState) (rej : RegReject)
     (hdereg : s.rm.state = .deregistered)
-    (h : amfStep cfg s n2 req sub = (s', .reject rej)) :
+    (h : regAmfStep cfg s n2 req sub = (s', .reject rej)) :
     s'.rm.state = .deregistered := by
-  unfold amfStep at h
+  unfold regAmfStep at h
   cases hpre : amfRejectReason cfg s n2 req sub with
   | none => simp [hpre] at h
   | some r =>
@@ -1541,14 +1541,14 @@ theorem ue_empty_allowed_pending_waits (s : RegUeState) (acc : RegAccept)
   simp [hAllowed, hPending]
 
 /-- Equivalent PLMNs and equivalent SNPNs are never provided together in a
-Registration Accept emitted by `amfStep`. -/
+Registration Accept emitted by `regAmfStep`. -/
 @[req "REQ-23502-4.2.2.2.2-122" "REQ-23502-4.2.2.2.2-124"]
 theorem amfStep_no_mixed_equiv_lists (cfg : RegAmfConfig) (s : RegAmfState)
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
     (s' : RegAmfState) (acc : RegAccept)
-    (h : amfStep cfg s n2 req sub = (s', .accept acc)) :
+    (h : regAmfStep cfg s n2 req sub = (s', .accept acc)) :
     acc.equivalentPlmns = [] ∧ acc.equivalentSnpns = [] := by
-  unfold amfStep at h
+  unfold regAmfStep at h
   cases hpre : amfRejectReason cfg s n2 req sub with
   | some r => simp [hpre] at h
   | none =>
@@ -1573,7 +1573,7 @@ theorem runGeneralRegistration_accept_invariants (cfg : RegAmfConfig)
     sys'.amf.regArea.isSome = true := by
   unfold runGeneralRegistration at h
   dsimp only at h
-  cases hAmf : amfStep cfg sys.amf (ranBuildN2Params (ueBuildRegRequest sys.ue ueInp).1 tais cellId)
+  cases hAmf : regAmfStep cfg sys.amf (ranBuildN2Params (ueBuildRegRequest sys.ue ueInp).1 tais cellId)
       (ueBuildRegRequest sys.ue ueInp).2 sub with
   | mk a' out =>
     cases out with
@@ -1586,7 +1586,7 @@ theorem runGeneralRegistration_accept_invariants (cfg : RegAmfConfig)
       have hAmfInv := amfStep_accept_registered_with_area cfg sys.amf _ _ sub a' acc'
         hAmfDereg hAmfArea hAmf
       have hAccArea : acc'.registrationArea = cfg.allocatedArea := by
-        unfold amfStep at hAmf
+        unfold regAmfStep at hAmf
         cases hpre : amfRejectReason cfg sys.amf
             (ranBuildN2Params (ueBuildRegRequest sys.ue ueInp).1 tais cellId)
             (ueBuildRegRequest sys.ue ueInp).2 sub with
