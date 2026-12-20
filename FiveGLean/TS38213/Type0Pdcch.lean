@@ -820,7 +820,6 @@ def pat23FirstSymbol (t : Pat23Table) (i : Nat) : Nat :=
 
 /-- Table 13-16 (FR1), rows `k_SSB = 24 .. 26`: GSCN offset `1 + 256 j + x` for the group `j`,
 where `x = 16 × controlResourceSetZero + searchSpaceZero ∈ [0, 255]`. -/
-@[req "REQ-38213-13-420" "REQ-38213-13-421" "REQ-38213-13-422"]
 def gscnOffsetFr1Pos (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with
@@ -829,7 +828,6 @@ def gscnOffsetFr1Pos (kSsb x : Nat) : Option Int :=
   else none
 
 /-- Table 13-16 (FR1), rows `k_SSB = 27 .. 30`: negative offsets, `k_SSB = 30` reserved. -/
-@[req "REQ-38213-13-423" "REQ-38213-13-424" "REQ-38213-13-425"]
 def gscnOffsetFr1Neg (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with
@@ -842,7 +840,6 @@ def gscnOffsetFr1 (kSsb x : Nat) : Option Int :=
   gscnOffsetFr1Pos kSsb x <|> gscnOffsetFr1Neg kSsb x
 
 /-- Table 13-17 (FR2): `k_SSB = 12` gives `1 + x`, `k_SSB = 13` gives `-(1 + x)`, 14 reserved. -/
-@[req "REQ-38213-13-429" "REQ-38213-13-430"]
 def gscnOffsetFr2 (kSsb x : Nat) : Option Int :=
   if x ≤ 255 then
     match kSsb with
