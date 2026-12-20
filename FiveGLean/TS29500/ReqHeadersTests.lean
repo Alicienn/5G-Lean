@@ -219,4 +219,34 @@ def exPeer : NfPeerInfo :=
 #guard checkCustomResponse { needsPriority := true } { status := 200 } == [.missingMessagePriority]
 #guard checkCustomResponseWarnings { status := 200 } == [.missingNfPeerInfo]
 
+/-! ## Tightened helper checks (clauses 5.2.3.1, 5.2.3.2) -/
+
+#guard (checkRoutingBindingNfAndSet { bl := .nfInstance, params := [] }) ==
+  ["missing nfinst for nf-instance"]
+#guard (checkRoutingBindingService { bl := .nfServiceSet, params := [] }) ==
+  ["missing nfserviceset for nfservice-set"]
+#guard (checkRoutingBindingBackupAmf { bl := .nfSet, params := [(.backupamfinst, "a")] }) ==
+  ["backupamfinst forbidden with bl=nf-set"]
+#guard (checkBindingGroupParams { bl := .nfInstance, params := [], groupParams := [(.oldgroupid, "g0")] } false).length == 2
+#guard (checkBindingUriBase { bl := .nfInstance, params := [], groupParams := [(.uribase, "https://x")] } false) ==
+  ["uribase requires multi-context update and group=true"]
+#guard (checkBindingNoRedundancy { bl := .nfSet, params := [], noRedundancy := true } false).length == 4
+#guard (checkBindingNotifReceiver { bl := .nfInstance, params := [], notifReceiver := some "https://cb" } false) ==
+  ["common notification URI requires correlationID fragment"]
+#guard (checkBindingCallbackUriPrefix { bl := .nfInstance, params := [], callbackUriPrefix := some "no-slash" } true) ==
+  ["callback-uri-prefix must be path-absolute"]
+#guard (checkDiscoveryHeaderStyles [{ paramName := "snssais", value := "{}", style := .simple }] ["snssais"]).length == 1
+#guard effectiveOciExtendRegTimer { timestamp := "t", validityPeriodSec := 10, reductionMetric := 5, scope := .nfInstance "i", extendRegTimer := some true } true == some true
+#guard effectiveOciExtendRegTimer { timestamp := "t", validityPeriodSec := 10, reductionMetric := 5, scope := .nfInstance "i", extendRegTimer := some true } false == none
+#guard (checkJoseX509Header (.x5u "")) == ["empty x5u URL"]
+#guard (checkClientCredentialsClaims { joseHeader := .x5u "https://x", sub := "bad", iat := 10, exp := 5, aud := [] }).length == 3
+#guard (checkNfPeerInfoSource { entries := [(.dstinst, "d")] } false false) ==
+  ["missing source peer information"]
+#guard (checkNfPeerInfoDest { entries := [(.dstservinst, "s1")] }) ==
+  ["dstservinst requires dstinst"]
+#guard (checkNfPeerInfoFqdn { entries := [(.dstfqdn, "a.example")] } false true false) ==
+  ["dstfqdn only allowed in requests when destination NF instance ID is unknown"]
+#guard isRoutingApiRootHeaderPermitted .targetApiRoot && isAuthOrNrfRequestHeaderPermitted .clientCredentials
+#guard isHopOrNrfCallbackHeaderPermitted .maxForwardHops && isProducerOrControlHeaderPermitted .oci
+
 end FiveGLean.TS29500.ReqHeadersTests

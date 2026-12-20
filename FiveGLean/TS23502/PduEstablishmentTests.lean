@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS23502.PduEstablishment
+
+/-! Executable checks for the TS 23.502 PDU Session Establishment model. -/
+namespace FiveGLean.TS23502
+
+open FiveGLean.TS23501
+
+private def tSlice : PduEstSNssai := ⟨1, some 0⟩
+private def tSliceAlt : PduEstSNssai := ⟨1, some 1⟩
+private def tHplmnSlice : PduEstSNssai := ⟨2, some 0⟩
+private def tDnn : PduEstDnn := "internet"
+
+private def tUe : PduEstUeContext :=
+  { rm := ⟨.registered, .deregistered⟩
+    cm := ⟨.idle, .idle⟩
+    micoActive := true
+    allowedNssai := [tSlice]
+    altMappings := [⟨tSlice, tSliceAlt⟩]
+    mappingOfAllowed := [⟨tSlice, tHplmnSlice⟩]
+    ladnDnns := ["ladn1"]
+    inLadnArea := []
+    locationValidSlices := [tSlice]
+    ciotHcNegotiated := true
+    integrityMaxDataRate := 100
+    supportsPmContainer := true
+    dsTtMacAddress := some 0x112233445566
+    ueDsttResidenceTime := some 42
+    hostsEec := true
+    hostsEdc := true }
+
+private def tAmf : PduEstAmfContext :=
+  { supi := some "imsi-001010000000001"
+    gpsi := some "msisdn-33600000001"
+    rm := ⟨.registered, .deregistered⟩
+    cm := ⟨.idle, .idle⟩
+    micoActive := true
+    allowedNssai := [tSlice]
+    sliceMappings := [⟨tSlice, tHplmnSlice⟩]
+    subscribedDnns := [(tHplmnSlice, [tDnn])]
+    defaultDnns := [(tHplmnSlice, tDnn)]
+    networkSupportedDnns := [tDnn]
+    smfCandidates := ["smf-1", "smf-2"]
+    ceModeB := true
+    ceModeBRestricted := false }
+
+private def tSub : PduEstSubData :=
+  { allowedSNssais := [tHplmnSlice]
+    allowedDnns := [tDnn]
+    allowedPduTypes := [.ipv4, .ipv6, .ethernet]
+    sscSub := ⟨[.m1, .m2], .m1⟩ }
+
+private def tSmfCfg : PduEstSmfConfig :=
+  { upfCatalog :=
+      [ { upfId := "upf-basic" },
+        { upfId := "upf-moq", supportsMoqRelay := true } ] }
+
+-- Clause 4.3.2.1: Device trigger and ATSSS access mode
+#guard pduEstTriggerUe { targetAppId := "app.ims" } ["app.ims"] ==
+  some (.networkTriggered, "app.ims")
+#guard pduEstTriggerUe { targetAppId := "app.other" } ["app.ims"] == none
+#guard pduEstAccessModeAllowed false (.multiAccess true true) == false
+#guard pduEstAccessModeAllowed true (.multiAccess true true) == true
+#guard pduEstAccessModeAllowed false (.singleAccess .threeGpp) == true
+
+-- Step 1: UE blocks LADN outside area, allows emergency, attaches alt/hplmn S-NSSAI and HC
+#guard pduEstBuildUeRequest tUe
+  { pduId := 1, access := .threeGpp, requestType := .initialRequest,
+    dnn := some "ladn1", snssai := some tSlice } == none
+
+#guard match pduEstBuildUeRequest tUe
+  { pduId := 1, access := .threeGpp, requestType := .initialRequest,
+    dnn := some tDnn, snssai := some tSlice, pduType := .ethernet,
+    hcCfg := some { profile := 1 } } with
+  | some req =>
+    req.altSNssai == some tSliceAlt &&
+    req.hplmnSNssai == some tHplmnSlice &&
+    req.hcCfg == some { profile := 1 } &&
+    req.dsTtMacAddress == some 0x112233445566 &&
+    req.ueDsttResidenceTime == some 42 &&
+    req.pco.ecsAddressViaNas && req.pco.edcSupported
+  | none => false
+
+-- Unstructured omits header compression config
+#guard match pduEstBuildUeRequest tUe
+  { pduId := 2, access := .threeGpp, requestType := .initialRequest,
+    dnn := some tDnn, snssai := some tSlice, pduType := .unstructured,
+    hcCfg := some { profile := 1 } } with
+  | some req => req.hcCfg == none
+  | none => false
+
+-- MICO deactivation on emergency request
+#guard (pduEstUeDeactivateMico tUe .emergencyRequest).micoActive == false
+
+-- Step 2-3: AMF single-slice selection, emergency-registered reject, and CE mode B timer flag
+#guard match pduEstAmfHandleRequest tAmf
+  { nasRequest := { pduId := 5, requestType := .initialRequest, dnn := some tDnn },
+    userLocationInfo := some 99, accessType := some .threeGpp } with
+  | .proceed n11 _ =>
+    n11.slices.serving == tSlice &&
+    n11.selectedDnn == tDnn &&
+    n11.smfId == "smf-1" &&
+    n11.extendedNasSmTimer &&
+    n11.gpsi == some "msisdn-33600000001"
+  | _ => false
+
+#guard match pduEstAmfHandleRequest { tAmf with emergencyRegistered := true }
+  { nasRequest := { pduId := 6, requestType := .initialRequest, dnn := some tDnn },
+    userLocationInfo := none, accessType := some .threeGpp } with
+  | .reject .emergencyOnly _ => true
+  | _ => false
+
+-- DNN replacement policy
+#guard match pduEstResolveDnn { tAmf with pcfReplaceDnn := [(tDnn, "corp")] } tSlice
+  { pduId := 7, requestType := .initialRequest, dnn := some tDnn } with
+  | .replaceViaPcf "internet" "corp" => true
+  | _ => false
+
+-- SMF discovery: vNRF preserves AMF ID
+#guard (pduEstHrVnrfForward "hnrf-1"
+  { amfId := "amf-42", snssai := tHplmnSlice, supiPlmn := "00101",
+    servingPlmn := "00202", dnn := tDnn }).amfId == "amf-42"
+
+-- Multiple PDU sessions: same-SMF flag
+#guard pduEstSelectSmf true (some "smf-existing") ["smf-1", "smf-2"] == some "smf-existing"
+#guard pduEstSelectSmf false (some "smf-existing") ["smf-1", "smf-2"] == some "smf-1"
+
+-- SMF creation: selects MoQ UPF when PCC rule requests MoQ, accepts allowed SSC/type
+private def tN11 : PduEstN11Request :=
+  { isUpdate := false, smfId := "smf-1", pduId := 10, supi := some "imsi-1",
+    supiAuthenticated := true, pei := "pei-1", gpsi := none, selectedDnn := tDnn,
+    ueRequestedDnn := some tDnn, dnnSelectionMode := .verified,
+    slices := { serving := tSlice, hplmn := some tHplmnSlice },
+    sliceAreaRestriction := false, requestType := .initialRequest, oldPduSessionId := none,
+    access := .threeGpp, ratType := .nr, pcfId := some "pcf-1", samePcfIndication := false,
+    ueInLadnArea := none, cpCiotIndication := false, cpOnlyIndicator := false,
+    extendedNasSmTimer := false, satBackhaul := .none, geoSatelliteId := none,
+    disasterRoaming := false,
+    ueReq := { pduId := 10, requestType := .initialRequest, dnn := some tDnn,
+               pduType := .ipv4, requestedSscMode := some .m2, alwaysOnRequested := true } }
+
+#guard match pduEstSmfCreateSession tSmfCfg .nonRoaming tSub tN11 false
+  [{ qfi := 1, moqRequested := true }] 777 (some "10.0.0.1") [] false false false none with
+  | .accepted ctx tr n4 _ =>
+    ctx.selectedUpf == some "upf-moq" &&
+    ctx.selectedSscMode == .m2 &&
+    ctx.alwaysOn &&
+    tr.n2.isSome &&
+    n4.isSome
+  | _ => false
+
+-- SMF rejection omits N2 container
+#guard match pduEstSmfCreateSession tSmfCfg .nonRoaming tSub
+  { tN11 with ueReq := { tN11.ueReq with pduType := .unstructured } }
+  false [{ qfi := 1 }] 777 none [] false false false none with
+  | .rejected .pduTypeNotAllowed tr none => tr.n2 == none
+  | _ => false
+
+-- Failure cleanup releases every allocated resource
+private def tActiveCtx : PduEstSmContext :=
+  { pduId := 10, supi := some "imsi-1", servingSNssai := tSlice, hplmnSNssai := tHplmnSlice,
+    dnn := tDnn, selectedPduType := .ipv4, selectedSscMode := .m1, pcfId := some "pcf-1",
+    selectedUpf := some "upf-1", n4SessionActive := true, allocatedIp := some "10.0.0.1",
+    udmSubscribed := true, udmRegistered := true, qosProfiles := [{ qfi := 1 }] }
+
+#guard match pduEstSmfCleanupOnFailure tActiveCtx
+  { sessions := [10], cnTunnelMap := [(10, 777)] }
+  { sdmSubscriptions := [("imsi-1", tDnn, tHplmnSlice)] } with
+  | (c, u, d) =>
+    c.released && !c.n4SessionActive && c.allocatedIp == none && c.pcfId == none &&
+    u.sessions == [] && d.sdmSubscriptions == []
+
+-- UPF flushes buffered DL packets on N4 modification
+#guard match pduEstUpfModifyAndFlush
+  { bufferedDlPackets := [(10, 100), (20, 200)] } 10 888 with
+  | u => u.deliveredDlPackets == [(10, 100)] && u.bufferedDlPackets == [(20, 200)]
+
+-- (R)AN forwards NAS only with resource additions
+private def tN2Sample : PduEstN2SmInfo :=
+  { pduId := 10, cnTunnelInfo := 777, qosProfiles := [{ qfi := 1 }],
+    servingSNssai := tSlice, dnn := tDnn }
+
+#guard (pduEstRanHandleN2 (some tN2Sample) none false none [] false).nasForwardedToUe == false
+
+-- Home-routed always-on requires both H-SMF and V-SMF approval
+#guard (pduEstHrVsmfApply
+  (pduEstHrHsmfCreate true true false true true false none [1, 2] true)
+  [1] true false).alwaysOnGranted == false
+#guard (pduEstHrVsmfApply
+  (pduEstHrHsmfCreate true true false true true false none [1, 2] true)
+  [1] true true).alwaysOnGranted == true
+
+-- Kernel-checked theorem smoke tests
+example (hNrf : PduEstNfId) (req : PduEstNfDiscoveryReq) :
+    (pduEstHrVnrfForward hNrf req).amfId = req.amfId :=
+  pduEst_hr_vnrf_preserves_amf_id hNrf req
+
+example (reqType : PduEstRequestType) (dnAuth : Bool) (h : reqType.isEmergency = true) :
+    pduEstSmfShouldSecondaryAuth reqType dnAuth = false :=
+  pduEst_emergency_no_secondary_auth reqType dnAuth h
+
+#guard PduEstProcedureKind.networkTriggered.isNetworkTriggered == true
+#guard PduEstProcedureKind.ueInitiated.isNetworkTriggered == false
+#guard pduEstAmfNbIotDecision { tAmf with ratType := .nbIot, nbIotActiveUpSessions := 1, nbIotMaxUpSessions := 1 } ==
+  .continueCpCiot
+#guard pduEstAmfNbIotDecision { tAmf with ratType := .nbIot, nbIotActiveUpSessions := 0, nbIotMaxUpSessions := 0 } ==
+  .continueCpOnly
+#guard pduEstSmfAcceptsDnnMode .verified false == true
+#guard pduEstSmfAcceptsDnnMode .netProvidedNotVerified false == false
+#guard pduEstPcfBridgeRouterArmed { tsnBridgeRouterTrigger := true } true == true
+#guard pduEstPcfDetNetMtu true (some 1400) == some 1400
+
+end FiveGLean.TS23502

@@ -243,4 +243,44 @@ example : commonServerSmCreateErrors.all (fun c =>
   | some e => e.statusCode == c.httpStatus
   | none => false) = true := by decide
 
+/-! ## Tightened per-requirement validator and helper tests -/
+
+#guard checkNbIotCpCiotIe baseReq { isNbIotWithTwoActiveUpSessions := true } == false
+#guard checkNbIotCpCiotIe { baseReq with cpCiotEnabled := true }
+  { isNbIotWithTwoActiveUpSessions := true } == true
+#guard checkAllOptionalRequestAttrs { baseReq with disasterRoamingInd := true } {} {} == false
+#guard checkAllOptionalRequestAttrs { baseReq with disasterRoamingInd := true } {}
+  { ueRegisteredDisasterRoaming := true } == true
+#guard checkSatelliteBackhaulCatAttr { baseReq with satelliteBackhaulCat := some "GEO" }
+  { amfAwareOfSatelliteBackhaul := false } == false
+#guard checkSatelliteBackhaulCatAttr { baseReq with satelliteBackhaulCat := some "GEO" }
+  { amfAwareOfSatelliteBackhaul := true } == true
+#guard checkHrsboAllowedAttr { baseReq with hrsboAllowedInd := true }
+  { hrsboAllowed := true } == true
+#guard checkServiceNameAttr { baseReq with serviceName := some "" } == false
+#guard checkServiceNameAttr { baseReq with serviceName := some "namf-comm" } == true
+
+#guard dnaiTriggerTargetRole .newIsmfForTargetDnai == .iSmf
+#guard dnaiTriggerTargetRole .removeIsmfSmfServesDnai == .smf
+#guard dnaiTriggerTargetRole .removeIsmfDnaiUnused == .smf
+#guard dnaiTriggerTargetRole .newVsmfForTargetDnai == .vSmf
+#guard checkDnaiTargetDnai true none == false
+#guard checkDnaiTargetDnai true (some "dnai-edge-1") == true
+
+#guard checkXnHandoverTargetRole .iSmf .ismfInsertion == true
+#guard checkXnHandoverTargetRole .smf .ismfRemoval == true
+#guard checkN2HandoverTargetRole .iSmf .ismfChange == true
+#guard checkServiceRequestTargetRole .vSmf .vsmfChange == true
+#guard checkRegistrationTargetRole .vSmf .vsmfInsertion == true
+#guard checkAccessHandoverTargetRole .smf .ismfRemoval == true
+#guard checkEpsIdleMobilityReq
+  (.epsIdleMobility epsPdn [6] none false false) == true
+#guard checkEpsHandoverPrepReq
+  (.epsHandoverPrep epsPdn .preparing .direct { ranNodeId := "gnb-1", tai := "00101-1" }) == true
+
+#guard applyEpsConsumerBinding [] "smf-1" outEpsIdle.response ==
+  [{ pduSessionId := 6, smfId := "smf-1", allocatedEbiList := [6] }]
+#guard applyEpsHoConsumerBinding [] "smf-1" outEpsHo.response ==
+  [{ pduSessionId := 6, smfId := "smf-1", allocatedEbiList := [5] }]
+
 end FiveGLean.TS29502.Tests
