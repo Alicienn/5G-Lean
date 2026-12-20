@@ -279,9 +279,8 @@ structure NfInstanceInfo where
   deriving DecidableEq, Repr
 
 /-- Indirect communication mode selected by a home NRF in cross-PLMN discovery. -/
-@[req "REQ-29510-5.3.2.2.3-016" "REQ-29510-5.3.2.2.3-017"
-  "REQ-29510-5.3.2.2.3-018" "REQ-29510-5.3.2.2.3-019"
-  "REQ-29510-5.3.2.2.3-020" "REQ-29510-5.3.2.2.3-021"]
+@[req "REQ-29510-5.3.2.2.3-016" "REQ-29510-5.3.2.2.3-019"
+  "REQ-29510-5.3.2.2.3-021"]
 inductive IndirectCommMode where
   /-- Return matching candidates with no indirect-communication request IE. -/
   | direct
@@ -364,8 +363,7 @@ def DiscoveryQuery.extends (newQ oldQ : DiscoveryQuery) : Bool :=
 
 /-- Decide whether a cached result may be reused before invoking `NFDiscover`. -/
 @[req "REQ-29510-5.3.2.2.1-001" "REQ-29510-5.3.2.2.1-002"
-  "REQ-29510-5.3.2.2.1-003" "REQ-29510-5.3.2.2.1-004"
-  "REQ-29510-5.3.2.2.1-005"]
+  "REQ-29510-5.3.2.2.1-003" "REQ-29510-5.3.2.2.1-004"]
 def considerCache (policy : CachePolicy) (cached : CachedResult) (newQ : DiscoveryQuery)
     (now : Nat) : CacheDecision :=
   if now > cached.expiresAt then .queryNrf
@@ -404,8 +402,7 @@ theorem scp_cached_auth_required (cached : CachedResult) (authorized : NfProfile
 
 /-- Configuration for subscription-based routing toward partner PLMNs. -/
 @[req "REQ-29510-5.3.2.2.2-023" "REQ-29510-5.3.2.2.2-024"
-  "REQ-29510-5.3.2.2.2-026" "REQ-29510-5.3.2.2.3-010"
-  "REQ-29510-5.3.2.2.3-011" "REQ-29510-5.3.2.2.3-013"]
+  "REQ-29510-5.3.2.2.3-010" "REQ-29510-5.3.2.2.3-011"]
 structure PartnerRouteConfig where
   /-- Local PLMN identifier of this NRF. -/
   localPlmn : PlmnId
@@ -579,9 +576,7 @@ theorem adjustQueryForCache_clears_unsupported (cfg : InterPlmnConfig) (q : Disc
 /-- Build the inter-PLMN `SearchResult` according to the selected indirect
 communication mode, stripping IP addresses from every returned profile. -/
 @[req "REQ-29510-5.3.2.2.3-008" "REQ-29510-5.3.2.2.3-016"
-  "REQ-29510-5.3.2.2.3-017" "REQ-29510-5.3.2.2.3-018"
-  "REQ-29510-5.3.2.2.3-019" "REQ-29510-5.3.2.2.3-020"
-  "REQ-29510-5.3.2.2.3-021" "REQ-29510-5.3.2.2.3-022"]
+  "REQ-29510-5.3.2.2.3-022"]
 def buildInterPlmnResult (validityPeriod : Nat) (profiles : List NfProfile)
     (mode : IndirectCommMode) (ignoredParams : List String := [])
     (simplify : Bool := false) (allNfTypes : Bool := false)
@@ -605,8 +600,7 @@ def buildInterPlmnResult (validityPeriod : Nat) (profiles : List NfProfile)
 
 /-- Provenance of a next-hop NRF entry stored at an intermediate NRF. -/
 @[req "REQ-29510-5.3.2.2.4-003" "REQ-29510-5.3.2.2.4-004"
-  "REQ-29510-5.3.2.2.4-005" "REQ-29510-5.3.2.2.5-004"
-  "REQ-29510-5.3.2.2.5-005" "REQ-29510-5.3.2.2.5-006"]
+  "REQ-29510-5.3.2.2.4-005"]
 inductive NextHopSource where
   /-- Locally preconfigured at the intermediate NRF. -/
   | preconfigured
@@ -772,12 +766,8 @@ inductive DiscRequest where
 /-! ## Service operation handlers -/
 
 /-- Execute same-PLMN `NFDiscover` (`GET nf-instances`). -/
-@[req "REQ-29510-5.3.2.2.2-001" "REQ-29510-5.3.2.2.2-004"
-  "REQ-29510-5.3.2.2.2-005" "REQ-29510-5.3.2.2.2-006"
-  "REQ-29510-5.3.2.2.2-007" "REQ-29510-5.3.2.2.2-008"
-  "REQ-29510-5.3.2.2.2-009" "REQ-29510-5.3.2.2.2-010"
-  "REQ-29510-5.3.2.2.2-012" "REQ-29510-5.3.2.2.2-013"
-  "REQ-29510-5.3.2.2.2-015"]
+@[req "REQ-29510-5.3.2.2.2-004" "REQ-29510-5.3.2.2.2-007"
+  "REQ-29510-5.3.2.2.2-009" "REQ-29510-5.3.2.2.2-010"]
 def doNfDiscover (st : DiscState) (q : DiscoveryQuery)
     (invalidQuery : Bool := false) (tlsClientValid : Bool := true)
     (authorizedComplete : Bool := true) : DiscResponse :=
@@ -912,9 +902,7 @@ def doTargetPlmnResolution (st : DiscState) (q : DiscoveryQuery) : DiscResponse 
     doInterPlmnDiscover st { q with targetPlmnList := [targetPlmn] }
 
 /-- Execute `SCPDomainRoutingInfoGet` (`GET scp-domain-routing-info`). -/
-@[req "REQ-29510-5.3.2.3-001" "REQ-29510-5.3.2.3-002"
-  "REQ-29510-5.3.2.3-003" "REQ-29510-5.3.2.3-005"
-  "REQ-29510-5.3.2.3-006" "REQ-29510-5.3.2.3-007"]
+@[req "REQ-29510-5.3.2.3-002" "REQ-29510-5.3.2.3-006"]
 def doScpRoutingGet (st : DiscState) (localOnly : Bool := false) : DiscResponse :=
   let info :=
     if localOnly then st.localScpRouting
@@ -930,9 +918,7 @@ def isSubscriptionValid (sub : ScpRoutingSubscription) (now : Nat) : Bool :=
   now ≤ sub.validityTime
 
 /-- Execute `SCPDomainRoutingInfoSubscribe`. -/
-@[req "REQ-29510-5.3.2.4-001" "REQ-29510-5.3.2.4-002"
-  "REQ-29510-5.3.2.4-003" "REQ-29510-5.3.2.4-004"
-  "REQ-29510-5.3.2.4-005" "REQ-29510-5.3.2.4-007"]
+@[req "REQ-29510-5.3.2.4-004" "REQ-29510-5.3.2.4-005"]
 def doScpRoutingSubscribe (st : DiscState) (req : ScpRoutingSubRequest)
     (now : Nat := 0) : DiscState × DiscResponse :=
   if req.callbackUri.isEmpty then
@@ -953,9 +939,7 @@ def handleScpRoutingNotifyResponse (code : Nat) : Bool :=
   code == 204
 
 /-- Execute `SCPDomainRoutingInfoUnsubscribe`. -/
-@[req "REQ-29510-5.3.2.6-001" "REQ-29510-5.3.2.6-002"
-  "REQ-29510-5.3.2.6-003" "REQ-29510-5.3.2.6-004"
-  "REQ-29510-5.3.2.6-005"]
+@[req "REQ-29510-5.3.2.6-003" "REQ-29510-5.3.2.6-004"]
 def doScpRoutingUnsubscribe (st : DiscState) (req : ScpRoutingUnsubRequest) :
     DiscState × DiscResponse :=
   if !req.bodyEmpty then
@@ -968,12 +952,7 @@ def doScpRoutingUnsubscribe (st : DiscState) (req : ScpRoutingUnsubRequest) :
 
 /-- Unified step function for `Nnrf_NFDiscovery`. Redirection (`307`) and internal
 errors (`500`) from `st.nrf.cfg` apply uniformly to every operation. -/
-@[req "REQ-29510-5.3.2.2.2-016" "REQ-29510-5.3.2.2.2-017"
-  "REQ-29510-5.3.2.2.4-007" "REQ-29510-5.3.2.2.4-008"
-  "REQ-29510-5.3.2.2.4-009" "REQ-29510-5.3.2.2.4-010"
-  "REQ-29510-5.3.2.2.5-007" "REQ-29510-5.3.2.2.5-008"
-  "REQ-29510-5.3.2.2.5-009" "REQ-29510-5.3.2.2.5-010"
-  "REQ-29510-5.3.2.2.5-011"]
+@[req "REQ-29510-5.3.2.2.2-016" "REQ-29510-5.3.2.2.2-017"]
 def discStep (st : DiscState) (r : DiscRequest) : DiscState × DiscResponse :=
   match st.nrf.cfg.redirectTo with
   | some uri => (st, { code := 307, location := some uri })
@@ -1012,5 +991,158 @@ theorem scpRouting_subscribe_unsubscribe (st : DiscState) (req : ScpRoutingSubRe
     | _ => True := by
   simp only [doScpRoutingSubscribe, h, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
     doScpRoutingUnsubscribe, kvFind_set, kvFind_erase, and_self]
+
+/-! ## Request metadata and per-sub-clause theorems -/
+
+/-- HTTP method corresponding to a discovery service request. -/
+@[req "REQ-29510-5.3.2.2.2-001" "REQ-29510-5.3.2.3-001"
+  "REQ-29510-5.3.2.4-001" "REQ-29510-5.3.2.6-001"]
+def discRequestMethod : DiscRequest → String
+  | .nfDiscover _ _ _ _ | .interPlmnDiscover _ _ _ _
+  | .intermediateRedirect _ | .intermediateForward _
+  | .targetPlmnResolution _ | .scpRoutingGet _ => "GET"
+  | .scpRoutingSubscribe _ _ => "POST"
+  | .scpRoutingUnsubscribe _ => "DELETE"
+
+/-- Target resource URI path for a discovery service request. -/
+@[req "REQ-29510-5.3.2.3-005" "REQ-29510-5.3.2.6-002"]
+def discRequestUri : DiscRequest → String
+  | .nfDiscover _ _ _ _ | .interPlmnDiscover _ _ _ _
+  | .intermediateRedirect _ | .intermediateForward _
+  | .targetPlmnResolution _ => "/nnrf-disc/v1/nf-instances"
+  | .scpRoutingGet true => "/nnrf-disc/v1/scp-domain-routing-info?local=true"
+  | .scpRoutingGet false => "/nnrf-disc/v1/scp-domain-routing-info"
+  | .scpRoutingSubscribe _ _ => "/nnrf-disc/v1/scp-domain-routing-info-subscriptions"
+  | .scpRoutingUnsubscribe req => scpSubLocation req.subId
+
+/-- Provenance of routing entries used by an intermediate forwarding NRF (clause 5.3.2.2.5). -/
+@[req "REQ-29510-5.3.2.2.5-004" "REQ-29510-5.3.2.2.5-005" "REQ-29510-5.3.2.2.5-006"]
+def isForwardNextHopValid (e : NextHopEntry) : Bool :=
+  match e.source with
+  | .preconfigured | .registered => !e.targetNrfUri.isEmpty
+
+/-- Partner route configuration supports SMF discovery in addition to AUSF/UDM. -/
+@[req "REQ-29510-5.3.2.2.2-026" "REQ-29510-5.3.2.2.3-013"]
+theorem routeToPartnerPlmn_smf_foreign_oi (cfg : PartnerRouteConfig) (dnn : String)
+    (oi : PlmnId) (hdoi : dnnOperatorId dnn = some oi) (hne : oi ≠ cfg.localPlmn) :
+    routeToPartnerPlmn cfg { targetNfType := some "SMF", dnn := some dnn } = some oi := by
+  simp [routeToPartnerPlmn, hdoi, hne]
+
+/-- Operator policy controls reuse of cached results when queries are not identical. -/
+@[req "REQ-29510-5.3.2.2.1-005"]
+theorem considerCache_superset_denied_by_policy (policy : CachePolicy) (cached : CachedResult)
+    (newQ : DiscoveryQuery) (now : Nat)
+    (hunexp : now ≤ cached.expiresAt) (hne : newQ ≠ cached.query)
+    (hext : newQ.extends cached.query = true) (hpol : policy.allowSupersetReuse = false) :
+    considerCache policy cached newQ now = .queryNrf := by
+  have hgt : ¬ (now > cached.expiresAt) := Nat.not_lt.mpr hunexp
+  simp [considerCache, hgt, hne, hext, hpol]
+
+/-- Invalid query parameters on `NFDiscover` return 400 Bad Request. -/
+@[req "REQ-29510-5.3.2.2.2-013"]
+theorem discover_invalid_query_400 (st : DiscState) (q : DiscoveryQuery) (auth : Bool) :
+    doNfDiscover st q true true auth = discProblem 400 "INVALID_QUERY_PARAM" := by
+  simp [doNfDiscover]
+
+/-- Disallowed target NF type on `NFDiscover` returns 403 Forbidden. -/
+@[req "REQ-29510-5.3.2.2.2-012"]
+theorem discover_forbidden_403 (st : DiscState) (q : DiscoveryQuery)
+    (allowed : List String) (t : String)
+    (ha : st.allowedNfTypes = some allowed) (ht : q.targetNfType = some t)
+    (hn : allowed.contains t = false) :
+    doNfDiscover st q false true true = discProblem 403 "ACCESS_NOT_ALLOWED" := by
+  simp only [doNfDiscover, ha, ht, hn, Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+
+/-- Delegated indirect communication mode returns empty profile lists with the flag set. -/
+@[req "REQ-29510-5.3.2.2.3-018" "REQ-29510-5.3.2.2.3-019"]
+theorem buildInterPlmnResult_delegated_empty (vp : Nat) (ps : List NfProfile)
+    (ign : List String) (simpFlag allNf : Bool) (scp : Option String) :
+    let r := buildInterPlmnResult vp ps .withDelegatedDisc ign simpFlag allNf scp
+    r.nfInstances = [] ∧ r.nfInstanceInfos = [] ∧ r.indComWithDelDiscReq = true := by
+  simp [buildInterPlmnResult]
+
+/-- Direct mode and non-delegated indirect communication mode return sanitized profiles. -/
+@[req "REQ-29510-5.3.2.2.3-017" "REQ-29510-5.3.2.2.3-020" "REQ-29510-5.3.2.2.3-021"]
+theorem buildInterPlmnResult_wo_delegated_flag (vp : Nat) (ps : List NfProfile)
+    (ign : List String) (simpFlag allNf : Bool) (scp : Option String) :
+    let r := buildInterPlmnResult vp ps .withoutDelegatedDisc ign simpFlag allNf scp
+    r.nfInstances = ps.map (fun p => sanitizeForInterPlmn p simpFlag) ∧
+    r.indComWoDelDiscReq = true := by
+  simp [buildInterPlmnResult]
+
+/-- Intermediate redirecting NRF error and redirection responses. -/
+@[req "REQ-29510-5.3.2.2.4-007" "REQ-29510-5.3.2.2.4-008"
+  "REQ-29510-5.3.2.2.4-009" "REQ-29510-5.3.2.2.4-010"]
+theorem discStep_intermediateRedirect_error_and_redirect (st : DiscState) (q : DiscoveryQuery)
+    (uri : String) :
+    (st.nrf.cfg.redirectTo = some uri →
+      discStep st (.intermediateRedirect q) = (st, { code := 307, location := some uri })) ∧
+    (st.nrf.cfg.redirectTo = none → st.nrf.cfg.internalError = true →
+      discStep st (.intermediateRedirect q) = (st, discProblem 500 "SYSTEM_FAILURE")) :=
+  ⟨discStep_redirect st _ uri, discStep_internal_error st _⟩
+
+/-- Intermediate forwarding NRF error responses. -/
+@[req "REQ-29510-5.3.2.2.5-007" "REQ-29510-5.3.2.2.5-008" "REQ-29510-5.3.2.2.5-009"]
+theorem discStep_intermediateForward_internal_error (st : DiscState) (q : DiscoveryQuery)
+    (h1 : st.nrf.cfg.redirectTo = none) (h2 : st.nrf.cfg.internalError = true) :
+    discStep st (.intermediateForward q) = (st, discProblem 500 "SYSTEM_FAILURE") :=
+  discStep_internal_error st _ h1 h2
+
+/-- Intermediate forwarding NRF redirection responses (duplicate spec sentences). -/
+@[req "REQ-29510-5.3.2.2.5-010" "REQ-29510-5.3.2.2.5-011"]
+theorem discStep_intermediateForward_redirect (st : DiscState) (q : DiscoveryQuery)
+    (uri : String) (h : st.nrf.cfg.redirectTo = some uri) :
+    discStep st (.intermediateForward q) = (st, { code := 307, location := some uri }) :=
+  discStep_redirect st _ uri h
+
+/-- Target PLMN resolution rejects queries without `target-nw-resolution = true`. -/
+@[req "REQ-29510-5.3.2.2.6-001"]
+theorem targetPlmnResolution_requires_flag (st : DiscState) (q : DiscoveryQuery)
+    (h : q.targetNwResolution = false) :
+    doTargetPlmnResolution st q = discProblem 400 "MISSING_TARGET_NW_RESOLUTION" := by
+  simp [doTargetPlmnResolution, h]
+
+/-- `SCPDomainRoutingInfoGet` returns 200 with local or aggregated routing info. -/
+@[req "REQ-29510-5.3.2.3-002" "REQ-29510-5.3.2.3-006"]
+theorem scpRoutingGet_local_and_global (st : DiscState) :
+    doScpRoutingGet st true = { code := 200, body := .scpRouting st.localScpRouting } ∧
+    doScpRoutingGet st false =
+      { code := 200, body := .scpRouting (aggregateScpRoutingInfo (st.localScpRouting :: st.peerScpRoutings)) } := by
+  simp [doScpRoutingGet]
+
+/-- Internal error on `SCPDomainRoutingInfoGet` returns 500. -/
+@[req "REQ-29510-5.3.2.3-003" "REQ-29510-5.3.2.3-007"]
+theorem discStep_scpRoutingGet_error (st : DiscState) (loc : Bool)
+    (h1 : st.nrf.cfg.redirectTo = none) (h2 : st.nrf.cfg.internalError = true) :
+    discStep st (.scpRoutingGet loc) = (st, discProblem 500 "SYSTEM_FAILURE") :=
+  discStep_internal_error st _ h1 h2
+
+/-- `SCPDomainRoutingInfoSubscribe` rejects an empty callback URI with 400. -/
+@[req "REQ-29510-5.3.2.4-007"]
+theorem scpRoutingSubscribe_empty_cb_400 (st : DiscState) (req : ScpRoutingSubRequest)
+    (now : Nat) (h : req.callbackUri.isEmpty = true) :
+    doScpRoutingSubscribe st req now = (st, discProblem 400 "MANDATORY_IE_INCORRECT") := by
+  simp [doScpRoutingSubscribe, h]
+
+/-- `buildScpRoutingNotify` preserves callback URI, routing info, and `localInd`. -/
+@[req "REQ-29510-5.3.2.5-001" "REQ-29510-5.3.2.5-002" "REQ-29510-5.3.2.5-003"]
+theorem buildScpRoutingNotify_preserves_fields (sub : ScpRoutingSubscription)
+    (info : ScpRoutingInfo) :
+    let n := buildScpRoutingNotify sub info
+    n.callbackUri = sub.callbackUri ∧ n.routingInfo = info ∧ n.localInd = sub.localInd := by
+  simp [buildScpRoutingNotify]
+
+/-- `SCPDomainRoutingInfoNotify` response handler accepts 204 and rejects errors. -/
+@[req "REQ-29510-5.3.2.5-004" "REQ-29510-5.3.2.5-005"]
+theorem handleScpRoutingNotifyResponse_spec (code : Nat) :
+    handleScpRoutingNotifyResponse code = true ↔ code = 204 := by
+  simp [handleScpRoutingNotifyResponse]
+
+/-- `SCPDomainRoutingInfoUnsubscribe` rejects an unknown subscription with 404. -/
+@[req "REQ-29510-5.3.2.6-005"]
+theorem scpRoutingUnsubscribe_unknown_404 (st : DiscState) (subId : String)
+    (h : kvFind st.scpSubs subId = none) :
+    doScpRoutingUnsubscribe st { subId } = (st, discProblem 404 "SUBSCRIPTION_NOT_FOUND") := by
+  simp [doScpRoutingUnsubscribe, h]
 
 end FiveGLean.TS29510
