@@ -54,4 +54,8 @@ Umbrella of the models of TS 23.502:
   `FiveGLean/TS23502/WaiversRegistrationMisc.md`;
 * general registration procedure (clause 4.2.2.2.2): `FiveGLean/TS23502/Registration.lean`,
   waivers in `FiveGLean/TS23502/WaiversRegistration.md`.
+  `FiveGLean/TS23502/WaiversRegistrationMisc.md`.
+  `FiveGLean/TS23502/WaiversN2Misc.md`.
+  `FiveGLean/TS23502/DeregConfig.lean`, waivers in `FiveGLean/TS23502/WaiversDeregConfig.md`.
+  waivers in `FiveGLean/TS23502/WaiversNwServiceRequest.md`.
 -/

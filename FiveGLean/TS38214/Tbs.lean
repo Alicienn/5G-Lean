@@ -57,8 +57,7 @@ def PdschMcsTable.rows : PdschMcsTable → List (Nat × Nat)
   | .qam1024 => pdschMcs4
 
 /-- Clause 5.1.3.1: `Q_m` and `R` for `I_MCS`. -/
-@[req "REQ-38214-5.1.3.1-002" "REQ-38214-5.1.3.1-003" "REQ-38214-5.1.3.1-010"
-  "REQ-38214-5.1.3.1-011" "REQ-38214-5.1.3.1-024" "REQ-38214-5.1.3.1-025"]
+@[req "REQ-38214-5.1.3.1-003" "REQ-38214-5.1.3.1-011" "REQ-38214-5.1.3.1-025"]
 def pdschMcs (t : PdschMcsTable) (imcs : Nat) : Option McsEntry :=
   mcsLookup t.rows 2 imcs
 
@@ -93,8 +92,7 @@ def overheadOf (xOverhead : Option Nat) (noOverheadRnti : Bool) : Nat :=
 
 /-- Table 5.1.3.2-2: scaling factor `S = (num, den)` for the TB scaling field
 (`P-RNTI`, `RA-RNTI`, `MsgB-RNTI`); codepoint `11` is reserved. -/
-@[req "REQ-38214-5.1.3.2-085" "REQ-38214-5.1.3.2-088" "REQ-38214-5.1.3.2-089"
-  "REQ-38214-5.1.3.2-090" "REQ-38214-5.1.3.2-091"]
+@[req "REQ-38214-5.1.3.2-088" "REQ-38214-5.1.3.2-089" "REQ-38214-5.1.3.2-090" "REQ-38214-5.1.3.2-091"]
 def tbScaling : Nat → Option (Nat × Nat)
   | 0 => some (1, 1)
   | 1 => some (1, 2)
@@ -140,8 +138,7 @@ theorem tbsBlocks_pos (r np : Nat) : 0 < tbsBlocks r np := by
     · omega
 
 /-- Step 4 result: `TBS = 8·C·⌈(N' + 24)/(8·C)⌉ − 24`. -/
-@[req "REQ-38214-5.1.3.2-063" "REQ-38214-5.1.3.2-065" "REQ-38214-5.1.3.2-066"
-  "REQ-38214-5.1.3.2-068" "REQ-38214-5.1.3.2-069"]
+@[req "REQ-38214-5.1.3.2-063" "REQ-38214-5.1.3.2-065" "REQ-38214-5.1.3.2-066" "REQ-38214-5.1.3.2-068"]
 def tbsLarge (r2048 np : Nat) : Nat :=
   let c := tbsBlocks r2048 np
   8 * c * cdiv (np + 24) (8 * c) - 24

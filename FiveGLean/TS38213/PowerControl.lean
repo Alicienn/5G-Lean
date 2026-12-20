@@ -39,16 +39,26 @@ def tenLog10 (x : Nat) : Int :=
 
 /-! ### TPC commands -/
 
-/-- Tables 7.1.1-1 (accumulated column) and 7.2.1-1: accumulated `δ` in dB. -/
-@[req "REQ-38213-7.1.1-211" "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213"
-  "REQ-38213-7.1.1-214" "REQ-38213-7.2.1-096" "REQ-38213-7.2.1-097"
-  "REQ-38213-7.2.1-098" "REQ-38213-7.2.1-099"]
+/-- Table 7.1.1-1 (accumulated column): accumulated `δ` in dB (PUSCH). -/
+@[req "REQ-38213-7.1.1-211" "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213" "REQ-38213-7.1.1-214"]
 def tpcAccumulated : Nat → Option Int
   | 0 => some (-1) | 1 => some 0 | 2 => some 1 | 3 => some 3 | _ => none
 
+/-- Table 7.2.1-1: accumulated `δ` in dB (PUCCH); the same values as the accumulated column of
+Table 7.1.1-1. -/
+@[req "REQ-38213-7.2.1-096" "REQ-38213-7.2.1-097" "REQ-38213-7.2.1-098" "REQ-38213-7.2.1-099"]
+def tpcAccumulatedPucch : Nat → Option Int
+  | 0 => some (-1) | 1 => some 0 | 2 => some 1 | 3 => some 3 | _ => none
+
+/-- The PUCCH table 7.2.1-1 is the accumulated column of Table 7.1.1-1. -/
+theorem tpcAccumulatedPucch_eq : tpcAccumulatedPucch = tpcAccumulated := by
+  funext n
+  match n with
+  | 0 | 1 | 2 | 3 => rfl
+  | _ + 4 => rfl
+
 /-- Table 7.1.1-1 (absolute column): absolute `δ` in dB (PUSCH). -/
-@[req "REQ-38213-7.1.1-199" "REQ-38213-7.1.1-211" "REQ-38213-7.1.1-212"
-  "REQ-38213-7.1.1-213" "REQ-38213-7.1.1-214"]
+@[req "REQ-38213-7.1.1-211" "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213" "REQ-38213-7.1.1-214"]
 def tpcAbsolute : Nat → Option Int
   | 0 => some (-4) | 1 => some (-1) | 2 => some 1 | 3 => some 4 | _ => none
 
