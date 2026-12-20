@@ -526,6 +526,7 @@ import FiveGLean.TS38211.PrachConfig
 import FiveGLean.TS38211.SrsBandwidth
 import FiveGLean.TS38211.CsiRsTable
 import FiveGLean.TS38211.CsiRsWeights
+import FiveGLean.TS38211.PucchData
 
 
 
