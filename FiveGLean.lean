@@ -225,6 +225,8 @@ import FiveGLean.TS38415
 import FiveGLean.TS23501
 import FiveGLean.TS24301.AttachInit
 import FiveGLean.TS24301.AttachInitTests
+import FiveGLean.TS24301.AttachRequest
+import FiveGLean.TS24301.AttachRequestTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
 import FiveGLean.TS24501.Security.Count
