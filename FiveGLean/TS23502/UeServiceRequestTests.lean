@@ -1,0 +1,46 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS23502.UeServiceRequest
+
+/-! Executable checks for the UE triggered Service Request. -/
+namespace FiveGLean.TS23502
+
+open FiveGLean.TS23501
+
+/-- Test AN parameters. -/
+def tAn : AnParams := { tmsi := 1, plmn := 1, cause := .moData, tais := [10, 11] }
+/-- Test message. -/
+def tMsg : SrMsg := { trigger := .userData, an := tAn, toActivate := [1, 2], allowed := [] }
+/-- Test session with pending data. -/
+def tS1 : PduSession := { id := 1, access := .threeGpp, pendingData := true }
+/-- Test always-on session. -/
+def tS2 : PduSession := { id := 2, access := .threeGpp, alwaysOn := true }
+/-- Test UE. -/
+def tUe : UeCtx := { cm := .idle, sessions := [tS1, tS2, { id := 3, access := .nonThreeGpp }] }
+/-- Test AMF. -/
+def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
+
+#guard ueMayInitiate { cm := .idle, serviceGapRunning := true } false == false
+#guard ueMayInitiate { cm := .connected, serviceGapRunning := true } false == true
+#guard ueMayInitiate tUe true == false
+#guard (ueSelect tUe .userData .threeGpp).map (·.id) == [1, 2]
+#guard (ueSelect { tUe with inNonAllowedArea := true } .psDataOffReport .threeGpp) == []
+#guard (ueBuildMsg tUe .userData .threeGpp tAn true true).nasContainer
+#guard amfDecide tAmf tMsg == none
+#guard amfDecide tAmf { tMsg with integrityProtected := false } == some .integrityFailure
+#guard (serviceRequest tUe tAmf tMsg).ueCm == .connected
+#guard (serviceRequest tUe tAmf tMsg).activated.map (·.id) == [1, 2]
+#guard (serviceRequest tUe { tAmf with refused := [2] } tMsg).activated.map (·.id) == [1]
+#guard (serviceRequest tUe { tAmf with nbIot := true, maxUp := 1 } tMsg).activated.length == 1
+#guard (serviceRequest tUe { tAmf with serviceGapRemaining := 5 } tMsg).backoff == some 5
+#guard (serviceRequest tUe { tAmf with serviceGapRemaining := 5 } tMsg).ueCm == .idle
+#guard (serviceRequest tUe tAmf { tMsg with rejectPaging := true }).activated == []
+#guard n2Messages .separate [1, 2, 3] == [[1], [2], [3]]
+#guard n2Messages .single [1, 2, 3] == [[1, 2, 3]]
+#guard oldConnAction (some 1) 2 == .releaseOld
+#guard forwardN2 [(1, 7), (2, 8)] [2, 1, 3] == [(8, 2), (7, 1)]
+#guard timeZoneIe (some 1) (some 1) == none
+example : acceptCmUe .connectedInactive = .connected := by decide
+
+end FiveGLean.TS23502

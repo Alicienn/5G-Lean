@@ -60,6 +60,15 @@ in `specs/scope_out.csv`. Specs with several parts (for example 38.101-1) are
 separate entries. The portal pager only works as an ASP.NET postback, which
 `portal_list.py` reproduces; the `.cache/` copies are not committed.
 
+## Requirement link check
+
+`check_req_links.py [path ...]` fails if a Lean `@[req ...]` attribute links more than 4
+requirement ids (default paths: `FiveGLean/TS38213` and `FiveGLean/TS38214`). The rule: at most 4
+ids per declaration, and every linked requirement must really be encoded by that declaration; a
+declaration that formalizes more (for example the rows of a table) is split into smaller
+declarations that each carry their own ids. It needs no specification text and runs in the CI Lean
+job before the build.
+
 ## Typical run
 
     python3 -I tools/lock_specs.py

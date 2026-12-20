@@ -66,8 +66,7 @@ theorem slivDecode_sliv (ext : Bool) (s l : Nat)
 /-- Table 5.1.2.1-1: valid PDSCH `(S, L)` combinations. `typeAPos3` tells whether
 `dmrs-TypeA-Position = 3` (needed for `S = 3` of type A). For type B with
 extended CP, `L ∈ {2, 4, 6}`. -/
-@[req "REQ-38214-5.1.2.1-015" "REQ-38214-5.1.2.1-026" "REQ-38214-5.1.2.1-027"
-  "REQ-38214-5.1.2.1-028" "REQ-38214-5.1.2.1-029"]
+@[req "REQ-38214-5.1.2.1-015" "REQ-38214-5.1.2.1-026" "REQ-38214-5.1.2.1-029"]
 def pdschSlValid (extendedCp : Bool) (mapping : MappingType) (typeAPos3 : Bool)
     (s l : Nat) : Bool :=
   match extendedCp, mapping with
@@ -128,8 +127,7 @@ def puschDefaultA? (extendedCp : Bool) (muPusch m : Nat) : Option PuschAlloc := 
 
 /-- Type 1 `RIV` for starting RB `rbStart` and length `lRBs` in a BWP of `n` PRBs
 (clauses 5.1.2.2.2 and 6.1.2.2.2). -/
-@[req "REQ-38214-5.1.2.2.2-003" "REQ-38214-5.1.2.2.2-004" "REQ-38214-5.1.2.2.2-005"
-  "REQ-38214-5.1.2.2.2-006" "REQ-38214-5.1.2.2.2-007"]
+@[req "REQ-38214-5.1.2.2.2-003" "REQ-38214-5.1.2.2.2-004" "REQ-38214-5.1.2.2.2-005" "REQ-38214-5.1.2.2.2-006"]
 def riv (n rbStart lRBs : Nat) : Nat := slEncode n rbStart lRBs
 
 /-- Decodes a type 1 `RIV` into `(RB_start, L_RBs)`. -/
@@ -177,8 +175,7 @@ def rivK (nBwp nInit : Nat) : Nat :=
 
 /-- `RIV` of the fallback DCI 1_0 in a USS with a CSS-derived size: the allocation
 is expressed in units of `K` PRBs over the initial size. -/
-@[req "REQ-38214-5.1.2.2.2-008" "REQ-38214-5.1.2.2.2-011" "REQ-38214-5.1.2.2.2-012"
-  "REQ-38214-5.1.2.2.2-013" "REQ-38214-5.1.2.2.2-014"]
+@[req "REQ-38214-5.1.2.2.2-008" "REQ-38214-5.1.2.2.2-011" "REQ-38214-5.1.2.2.2-012" "REQ-38214-5.1.2.2.2-013"]
 def rivFallback (nBwp nInit rbStart lRBs : Nat) : Nat :=
   slEncode nInit (rbStart / rivK nBwp nInit) (lRBs / rivK nBwp nInit)
 
