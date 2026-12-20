@@ -18,7 +18,7 @@ import FiveGLean.TS38214.Csi
 
 The equations of `n_CQI_ref` and of the slots are missing from the converted text (AMB-3801).
 They are written as in the published specification, without the `ca-SlotOffset` correction
-terms (AMB-3803).
+terms (AMB-3810).
 -/
 
 namespace FiveGLean.TS38214

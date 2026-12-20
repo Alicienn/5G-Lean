@@ -5463,7 +5463,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
-- **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 7.1.1, 7.2.1, 7.3.1, 10.1
+- **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission (tooling)
 - **Issue**: the conversion to `raw/` drops every equation object (SLIV, RIV, `N_RE`, `N_info`, the quantisation of steps 3 and 4, `N_RBG`). Requirement IDs for these sentences exist (for example REQ-38214-5.1.3.2-022) but the sentence text is empty.
@@ -5487,7 +5487,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
-### AMB-3803: TS 38.214 clauses 5.2, 5.1.6, 6.1.2 and 6.2: lost parameters and derived readings
+### AMB-3810: TS 38.214 clauses 5.2, 5.1.6, 6.1.2 and 6.2: lost parameters and derived readings
 
 - **TS / clause**: TS 38.214, clauses 5.1.3.1, 5.1.6.2, 5.2.1.4, 5.2.2.5, 5.2.5, 5.2.6, 6.2.2, 6.2.3
 - **Version**: Release 19 version from specs/specs.lock
@@ -5497,6 +5497,42 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
+### AMB-3803: Table 5-1 column header is garbled
+
+- **TS / clause**: TS 38.213, clause 5, Table 5-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: the symbols of the column headers are dropped by the conversion; the rows are `4: 2, 2`, `8: 6, 4`, `64: 8, 8`.
+- **Interpretation chosen**: the columns are `L_max`, `N_LR-RLM` (reference signals configurable for link recovery and RLM) and `N_RLM` (used for RLM), since the text says that up to `N_RLM` of the `N_LR-RLM` signals are used for RLM.
+- **Alternatives**: the two value columns swapped (would give `N_RLM > N_LR-RLM`, contradicting the text).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.rlmTable`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3804: Order of the path loss reference selection bullets
+
+- **TS / clause**: TS 38.213, clause 7.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the bullets that determine the path loss RS of a PUSCH (MIB SSB, same as PRACH, DCI format 0_0 cases, `enableDefaultBeamPL-ForSRS`, SRI mapping, index zero) are a flat list with overlapping conditions and no explicit precedence.
+- **Interpretation chosen**: the order of the bullets in the clause, first match wins, with the first bullet read as "neither `PUSCH-PathlossReferenceRS` nor `enableDefaultBeamPL-ForSRS` provided, or before dedicated parameters".
+- **Alternatives**: the first bullet read as "not provided the pair"; configured-grant specific bullets (not modelled).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.selectPlRs`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3805: Clause numbering of radio link monitoring and beam failure recovery
+
+- **TS / clause**: TS 38.213, clauses 5, 6, 12, 13
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: the work item names "clause 12 and 13" for radio link monitoring and beam failure recovery; in the Release 19 text these are clauses 5 and 6, while clauses 12 and 13 are the bandwidth part operation and the Type0-PDCCH tables. The PRACH response window start after beam failure recovery (`n + 4` plus `kmac`) is in an equation absent from the text (AMB-3801), and the counters and timers (`N310`, `N311`, `T310`, `BFI_COUNTER`) are in TS 38.331 and TS 38.321.
+- **Interpretation chosen**: clauses 5 and 6 are formalized; the window start is `n + 4 + kmac` slots; the state machines follow TS 38.331 / TS 38.321 as known to the author and carry no requirement links.
+- **Alternatives**: scaling of `kmac` by the SCS ratio.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38213.bfrWindowStart`, `FiveGLean.TS38213.RlfState.indicate`, `FiveGLean.TS38213.BfdState.instance`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
@@ -5685,4 +5721,4 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-19
 
-Note on AMB-3803: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.
+Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, finding F3) confirms that the `ca-SlotOffset` case is not modelled in `aperiodicCsiRsSlot` and `alignDlSlot`; it is left as a follow-up.

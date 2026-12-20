@@ -19,7 +19,7 @@ import FiveGLean.TS38214.McsSelect
 
 The number of resource elements of one DM-RS CDM group per PRB and symbol (6 for configuration type
 1, 4 for type 2) is taken from TS 38.211 clauses 6.4.1.1.3 and 7.4.1.1.2, which are not part of the
-clauses formalized here (AMB-3803).
+clauses formalized here (AMB-3810).
 -/
 
 namespace FiveGLean.TS38214
