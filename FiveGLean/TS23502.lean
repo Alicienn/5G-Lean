@@ -28,4 +28,7 @@ Umbrella of the models of TS 23.502:
 * registration with AMF re-allocation, non-3GPP registration and UE reachability (clauses
   4.2.2.2.1, 4.2.2.2.3, 4.2.2.2.4, 4.2.5): `FiveGLean/TS23502/RegistrationMisc.lean`, waivers in
   `FiveGLean/TS23502/WaiversRegistrationMisc.md`.
+  `FiveGLean/TS23502/WaiversN2Misc.md`.
+  `FiveGLean/TS23502/DeregConfig.lean`, waivers in `FiveGLean/TS23502/WaiversDeregConfig.md`.
+  waivers in `FiveGLean/TS23502/WaiversNwServiceRequest.md`.
 -/
