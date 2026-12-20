@@ -314,29 +314,89 @@ than keep the session with deactivated user plane. -/
 def relRanReleaseDecision (allQosFlowsReleased smfDecidesRelease : Bool) : Bool :=
   allQosFlowsReleased && smfDecidesRelease
 
-/-- Whether an SMF trigger scenario (step 1e) authorizes PDU Session Release. -/
-@[req "REQ-23502-4.3.4.2-004" "REQ-23502-4.3.4.2-005" "REQ-23502-4.3.4.2-006"
-  "REQ-23502-4.3.4.2-007" "REQ-23502-4.3.4.2-008" "REQ-23502-4.3.4.2-009"]
-def relSmfTriggerDecide (nonRoaming emergencyInactivityReport sliceUsageControlReport : Bool) :
-    RelSmfTrigger → Bool
+/-- External or local-policy SMF trigger scenarios (step 1e: DN authorization cancel,
+UDM subscription change, CHF request, or locally configured policy such as SSC
+mode 2 / mode 3 UPF re-allocation). -/
+@[req "REQ-23502-4.3.4.2-005" "REQ-23502-4.3.4.2-006" "REQ-23502-4.3.4.2-007"]
+def relSmfExternalOrPolicyTrigger : RelSmfTrigger → Bool
   | .dnCancelAuth => true
   | .udmSubscriptionChange => true
   | .chfRequest => true
-  | .outOfLadnArea => true
   | .localPolicySsc => true
-  | .ranMobilityEstFailure => true
+  | _ => false
+
+/-- Inactivity-report SMF trigger scenarios (step 1e: emergency PDU Session inactivity
+or non-roaming S-NSSAI usage-control inactivity). -/
+@[req "REQ-23502-4.3.4.2-008" "REQ-23502-4.3.4.2-009"]
+def relSmfInactivityTrigger (nonRoaming emergencyInactivityReport sliceUsageControlReport : Bool) :
+    RelSmfTrigger → Bool
   | .emergencyInactivity => emergencyInactivityReport
   | .sliceUsageControlInactivity => nonRoaming && sliceUsageControlReport
+  | _ => false
+
+/-- Slice usage-control inactivity only triggers SMF release for non-roaming subscribers. -/
+theorem relSmfInactivityTrigger_requires_nonRoaming
+    (emergencyInactivityReport sliceUsageControlReport : Bool) :
+    relSmfInactivityTrigger false emergencyInactivityReport sliceUsageControlReport
+      .sliceUsageControlInactivity = false := by
+  simp [relSmfInactivityTrigger]
+
+/-- Whether an SMF trigger scenario (step 1e) authorizes PDU Session Release. -/
+@[req "REQ-23502-4.3.4.2-004"]
+def relSmfTriggerDecide (nonRoaming emergencyInactivityReport sliceUsageControlReport : Bool) :
+    RelSmfTrigger → Bool
+  | .dnCancelAuth => relSmfExternalOrPolicyTrigger .dnCancelAuth
+  | .udmSubscriptionChange => relSmfExternalOrPolicyTrigger .udmSubscriptionChange
+  | .chfRequest => relSmfExternalOrPolicyTrigger .chfRequest
+  | .localPolicySsc => relSmfExternalOrPolicyTrigger .localPolicySsc
+  | .emergencyInactivity =>
+      relSmfInactivityTrigger nonRoaming emergencyInactivityReport sliceUsageControlReport
+        .emergencyInactivity
+  | .sliceUsageControlInactivity =>
+      relSmfInactivityTrigger nonRoaming emergencyInactivityReport sliceUsageControlReport
+        .sliceUsageControlInactivity
+  | .outOfLadnArea => true
+  | .ranMobilityEstFailure => true
   | .sliceReplacementAltSnssai _ => true
+
+/-- Slice- or AAA-triggered AMF `UpdateSMContext` release reasons (step 1f). -/
+@[req "REQ-23502-4.3.4.2-011" "REQ-23502-4.3.4.2-012"
+  "REQ-23502-4.3.4.2-013" "REQ-23502-4.3.4.2-017"]
+def relAmfSliceOrAuthReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
+  | .sliceInstanceUnavailable => needsN1
+  | .nsReauthFailure => needsN1
+  | .sliceAuthRevocation => needsN1
+  | .sliceCongestedOrUnavailable => needsN1
+  | _ => false
+
+/-- CIoT, MBSR, or MWAB-UE BH AMF `UpdateSMContext` release reasons (step 1f). -/
+@[req "REQ-23502-4.3.4.2-014" "REQ-23502-4.3.4.2-015" "REQ-23502-4.3.4.2-016"]
+def relAmfOptimizationOrAccessReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
+  | .cpOnlyNotApplicable => needsN1
+  | .mbsrUnauthorized => needsN1
+  | .mwabBhInvalid => needsN1
+  | _ => false
+
+/-- LADN service-area AMF `UpdateSMContext` release reasons (step 1f). -/
+@[req "REQ-23502-4.3.4.2-018" "REQ-23502-4.3.4.2-019"]
+def relAmfLadnReleaseAllowed (needsN1 : Bool) : RelAmfReleaseReason → Bool
+  | .noLadnServiceArea => needsN1
+  | .ladnServiceAreaRemoved => needsN1
+  | _ => false
 
 /-- Whether an AMF `UpdateSMContext` release indication (step 1f) is allowed when N1
 signalling is needed before releasing the SM context. -/
-@[req "REQ-23502-4.3.4.2-010" "REQ-23502-4.3.4.2-011" "REQ-23502-4.3.4.2-012"
-  "REQ-23502-4.3.4.2-013" "REQ-23502-4.3.4.2-014" "REQ-23502-4.3.4.2-015"
-  "REQ-23502-4.3.4.2-016" "REQ-23502-4.3.4.2-017" "REQ-23502-4.3.4.2-018"
-  "REQ-23502-4.3.4.2-019"]
-def relAmfUpdateReleaseAllowed (needsN1 : Bool) (_reason : RelAmfReleaseReason) : Bool :=
-  needsN1
+@[req "REQ-23502-4.3.4.2-010"]
+def relAmfUpdateReleaseAllowed (needsN1 : Bool) (reason : RelAmfReleaseReason) : Bool :=
+  relAmfSliceOrAuthReleaseAllowed needsN1 reason ||
+  relAmfOptimizationOrAccessReleaseAllowed needsN1 reason ||
+  relAmfLadnReleaseAllowed needsN1 reason
+
+/-- Every AMF `UpdateSMContext` release reason requires N1 signalling to be needed. -/
+theorem relAmfUpdateReleaseAllowed_iff (needsN1 : Bool) (reason : RelAmfReleaseReason) :
+    relAmfUpdateReleaseAllowed needsN1 reason = needsN1 := by
+  cases reason <;> simp [relAmfUpdateReleaseAllowed, relAmfSliceOrAuthReleaseAllowed,
+    relAmfOptimizationOrAccessReleaseAllowed, relAmfLadnReleaseAllowed]
 
 /-- Whether a trigger causes the SMF to execute the PDU Session Release procedure. -/
 def relTriggerStartsProcedure : RelTrigger → Bool
@@ -428,8 +488,7 @@ def relBuildCommand (sessionId : RelPduSessionId) (cause : RelCause) : RelN1Comm
 /-- Whether the SMF includes an N2 SM Resource Release request towards the AMF (steps 3,
 3b, 3d, 4): included iff the user plane is active and CP CIoT 5GS Optimisation is not
 enabled. -/
-@[req "REQ-23502-4.3.4.2-026" "REQ-23502-4.3.4.2-027" "REQ-23502-4.3.4.2-028"
-  "REQ-23502-4.3.4.2-033" "REQ-23502-4.3.4.2-034"]
+@[req "REQ-23502-4.3.4.2-026" "REQ-23502-4.3.4.2-027" "REQ-23502-4.3.4.2-034"]
 def relIncludeN2Release (upActive cpCiotEnabled : Bool) : Bool :=
   upActive && !cpCiotEnabled
 
@@ -466,7 +525,10 @@ def relComputeSkipIndicator (cause : RelCause) (allowSkip : Bool) : Bool :=
   | .sscMode2Reestablish => false
   | _ => allowSkip
 
-/-- Build the SMF-to-AMF message for step 3b (SMF/PCF initiated) or 3a (UE/(R)AN). -/
+/-- Build the SMF-to-AMF message (`Namf_Communication_N1N2MessageTransfer`) for step 3b
+(SMF/PCF initiated) or 3a (UE/(R)AN), including N2 Resource Release request when the UP
+connection is active. -/
+@[req "REQ-23502-4.3.4.2-028"]
 def relSmfToAmf (s : RelSessionState) (cause : RelCause) (allowSkip : Bool) : RelSmfAmfMsg :=
   { n1Command := some (relBuildCommand s.sessionId cause)
     n2ResourceRelease := if relIncludeN2Release s.upActive s.cpCiotEnabled then some s.sessionId else none

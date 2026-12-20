@@ -12,11 +12,14 @@ import FiveGLean.TS38321.RestCommon
 In plain words: the network steers many radio functions with MAC control elements (activate a
 TCI state, switch on a semi-persistent SRS, recommend a bit rate, order a cell switch, ...). For
 most of them the MAC entity does nothing but pass the information to the lower or the upper
-layers. This module classifies the decoded control elements of `Ce` by sub-clause and gives, for
-each received control element, the list of effects the specification prescribes
-(`CeEffect`). The procedures with more behaviour (the LTM cell switch command, the PSI-based SDU
-discard, the deactivation rules of the candidate-cell activations) are separate functions. The
-queries that the UE itself sends are in `CeQueries`.
+layers. This module classifies the decoded control elements of `Ce` by sub-clause and provides
+one focused handler per sub-clause; `onCe` dispatches to those handlers and returns the list of
+effects the specification prescribes (`CeEffect`). Richer receiver rules (matching
+`iab-ResourceConfigID` to time slots, extracting guard-symbol SCS and counts, selecting NCR-Fwd
+resource lists, and decoding PSI-based SDU discard effects) have dedicated helper structures and
+functions. The procedures with more state (the LTM cell switch command, the candidate-cell
+activations, positioning gap and PPW commands) live in `CeLtm` and `Positioning`. The queries
+that the UE itself sends are in `CeQueries`.
 -/
 
 namespace FiveGLean.TS38321
@@ -104,6 +107,63 @@ structure CeRxConfig where
   the bits `D_i` of the PSI-Based SDU Discard CE). -/
   psiDrbConfigured : Nat → Bool := fun _ => false
 
+/-- An `IAB-ResourceConfig` entry (TS 38.331) used by clauses 5.18.26, 5.18.27 and 5.18.29. -/
+structure IabResourceCfg where
+  /-- `iab-ResourceConfigID`. -/
+  iabResourceConfigId : Nat
+  /-- Time slots configured in this `IAB-ResourceConfig`. -/
+  timeSlots : List Nat
+  deriving Repr, DecidableEq
+
+/-- Time slots belonging to the `IAB-ResourceConfig` entries whose `iab-ResourceConfigID` matches
+the Resource Configuration ID field `rcId` of an IAB MAC CE. -/
+def iabMatchingSlots (cfgs : List IabResourceCfg) (rcId : Nat) : List Nat :=
+  cfgs.flatMap fun c => if c.iabResourceConfigId == rcId then c.timeSlots else []
+
+/-- Decoded guard-symbol indication handed to lower layers (clause 5.18.19). -/
+structure GuardSymbolIndication where
+  servingCellId : Nat
+  scs : Nat
+  guardSymbols : List Nat
+  deriving Repr, DecidableEq
+
+/-- Extract the serving cell ID, SCS configuration and guard-symbol fields from a Provided Guard
+Symbols MAC CE (Case-1, Case-6 or Case-7). -/
+def providedGuardSymbolInfo : Ce → Option GuardSymbolIndication
+  | .providedGuardSymbols x =>
+    some {
+      servingCellId := x.servingCellId
+      scs := x.scs
+      guardSymbols :=
+        [x.nmbGs1, x.nmbGs2, x.nmbGs3, x.nmbGs4, x.nmbGs5, x.nmbGs6, x.nmbGs7, x.nmbGs8] }
+  | .providedGuardSymbolsCase6 x =>
+    some {
+      servingCellId := x.servingCellId
+      scs := x.scs
+      guardSymbols := [x.nmbGs9, x.nmbGs10, x.nmbGs13, x.nmbGs14] }
+  | .providedGuardSymbolsCase7 x =>
+    some {
+      servingCellId := x.servingCellId
+      scs := x.scs
+      guardSymbols := [x.nmbGs11, x.nmbGs12, x.nmbGs15, x.nmbGs16] }
+  | _ => none
+
+/-- Forwarding resource list configured via RRC for an NCR access link (clause 5.18.32). -/
+structure NcrForwardingResourceCfg where
+  resourceSetId : Nat
+  beamIndices : List Nat
+  deriving Repr, DecidableEq
+
+/-- Resolve the access link beam indication to the RRC-indicated forwarding resource list(s) and
+the beam index IDs carried in the MAC CE (clause 5.18.32). -/
+def ncrAccessLinkApply (cfgs : List NcrForwardingResourceCfg) (x : NcrAccessLinkBeamIndication) :
+    List NcrForwardingResourceCfg × List Nat :=
+  (cfgs.filter (fun c => c.resourceSetId == x.resourceSetId), x.items.map (·.beamIndexId))
+
+/-- Recommended bit rate entries carried by a UL Rate Control MAC CE (clause 5.18.40). -/
+def ulRateControlBitRates (x : UlRateControl) : List Nat :=
+  x.items.map (·.bitRate)
+
 /-- The PSI-Based SDU Discard Activation/Deactivation CE: for each DRB configured with
 `discardTimerForLowImportance`, indicate the activation or the deactivation to upper layers. -/
 inductive PsiEffect where
@@ -115,77 +175,265 @@ inductive PsiEffect where
 def psiEffects (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation) : List PsiEffect :=
   ((List.range 8).filter cfg.psiDrbConfigured).map fun i => .discard i (x.activated i)
 
+/-! ## Per-sub-clause reception handlers (clauses 5.18.2 to 5.18.42) -/
+
+/-- Clause 5.18.2: SP CSI-RS/CSI-IM Resource Set Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.2-002" "REQ-38321-5.18.2-003"]
+def onSpCsiRsCsiImActivationDeactivation (x : SpCsiRsCsiImActivationDeactivation) : List CeEffect :=
+  [.lower (.spCsiRsCsiImActivationDeactivation x)]
+
+/-- Clause 5.18.3: Aperiodic CSI trigger State Subselection MAC CE. -/
+@[req "REQ-38321-5.18.3-002" "REQ-38321-5.18.3-003"]
+def onAperiodicCsiTriggerStateSubselection (x : AperiodicCsiTriggerStateSubselection) : List CeEffect :=
+  [.lower (.aperiodicCsiTriggerStateSubselection x)]
+
+/-- Clause 5.18.4: (Enhanced) TCI States Activation/Deactivation for UE-specific PDSCH MAC CE. -/
+@[req "REQ-38321-5.18.4-003" "REQ-38321-5.18.4-004" "REQ-38321-5.18.4-005"]
+def onTciStatesPdsch : Ce → List CeEffect
+  | ce@(.tciStatesActivationDeactivationPdsch _) => [.lower ce]
+  | ce@(.enhancedTciStatesActivationDeactivationPdsch _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.5: (Enhanced / cross-RRH) TCI State Indication for UE-specific PDCCH MAC CE. -/
+@[req "REQ-38321-5.18.5-003" "REQ-38321-5.18.5-004" "REQ-38321-5.18.5-005" "REQ-38321-5.18.5-006"]
+def onTciStatePdcch : Ce → List CeEffect
+  | ce@(.tciStateIndicationPdcch _) => [.lower ce]
+  | ce@(.enhancedTciStatesIndicationPdcch _) => [.lower ce]
+  | ce@(.crossRrhTciStateIndicationPdcch _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.6: (Enhanced) SP CSI reporting on PUCCH Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.6-005" "REQ-38321-5.18.6-006"]
+def onSpCsiReportingPucch : Ce → List CeEffect
+  | ce@(.spCsiReportingPucchActivationDeactivation _) => [.lower ce]
+  | ce@(.enhancedSpCsiReportingPucchActivationDeactivation _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.7: SP SRS activation/deactivation and spatial relation / TCI indications. -/
+@[req "REQ-38321-5.18.7-005" "REQ-38321-5.18.7-006" "REQ-38321-5.18.7-007" "REQ-38321-5.18.7-008"]
+def onSpSrsActivation : Ce → List CeEffect
+  | ce@(.spSrsActivationDeactivation _) => [.lower ce]
+  | ce@(.enhancedSpApSrsSpatialRelationIndication _) => [.lower ce]
+  | ce@(.spApSrsTciStateIndication _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.8: PUCCH spatial relation Activation/Deactivation MAC CEs. -/
+@[req "REQ-38321-5.18.8-004" "REQ-38321-5.18.8-005" "REQ-38321-5.18.8-006" "REQ-38321-5.18.8-007"]
+def onPucchSpatialRelation : Ce → List CeEffect
+  | ce@(.pucchSpatialRelationActivationDeactivation _) => [.lower ce]
+  | ce@(.enhancedPucchSpatialRelationActivationDeactivation _) => [.lower ce]
+  | ce@(.pucchSpatialRelationActivationDeactivationMultiTrp _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.9: SP ZP CSI-RS Resource Set Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.9-002" "REQ-38321-5.18.9-003"]
+def onSpZpCsiRsActivation (x : SpZpCsiRsActivationDeactivation) : List CeEffect :=
+  [.lower (.spZpCsiRsActivationDeactivation x)]
+
+/-- Clause 5.18.10: Recommended bit rate MAC CE. -/
+@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003"]
+def onRecommendedBitRate (x : RecommendedBitRate) : List CeEffect :=
+  [.recommendedBitRate x.lcid (x.ulDl == 1) x.bitRate]
+
+/-- Clause 5.18.14: SRS Pathloss Reference RS Update MAC CE. -/
+@[req "REQ-38321-5.18.14-002" "REQ-38321-5.18.14-003"]
+def onSrsPathlossReferenceRsUpdate (x : SrsPathlossReferenceRsUpdate) : List CeEffect :=
+  [.lower (.srsPathlossReferenceRsUpdate x)]
+
+/-- Clause 5.18.15: PUSCH Pathloss Reference RS Update MAC CE. -/
+@[req "REQ-38321-5.18.15-002" "REQ-38321-5.18.15-003"]
+def onPuschPathlossReferenceRsUpdate (x : PuschPathlossReferenceRsUpdate) : List CeEffect :=
+  [.lower (.puschPathlossReferenceRsUpdate x)]
+
+/-- Clause 5.18.16: Serving Cell set based SRS Spatial Relation / TCI State Indication MAC CEs. -/
+@[req "REQ-38321-5.18.16-002" "REQ-38321-5.18.16-003" "REQ-38321-5.18.16-004"]
+def onServingCellSetSrsIndication : Ce → List CeEffect
+  | ce@(.servingCellSetSrsSpatialRelationIndication _) => [.lower ce]
+  | ce@(.servingCellSetSrsTciStateIndication _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.17: SP Positioning SRS Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.17-002" "REQ-38321-5.18.17-003"]
+def onSpPositioningSrsActivation (x : SpPositioningSrsActivationDeactivation) : List CeEffect :=
+  [.lower (.spPositioningSrsActivationDeactivation x)]
+
+/-- Clause 5.18.18: Timing Delta MAC CE (`Tdelta`). -/
+@[req "REQ-38321-5.18.18-003" "REQ-38321-5.18.18-004"]
+def onTimingDelta (x : TimingDelta) : List CeEffect :=
+  [.applyTdelta x.tdelta]
+
+/-- Clause 5.18.18: Case-7 Timing advance offset MAC CE (`Toffset,2`). -/
+@[req "REQ-38321-5.18.18-005" "REQ-38321-5.18.18-006"]
+def onCase7TimingAdvanceOffset (x : Case7TimingAdvanceOffset) : List CeEffect :=
+  [.applyToffset2 x.tOffset2]
+
+/-- Clause 5.18.19: Provided Guard Symbols MAC CE (Case-1, Case-6 and Case-7). -/
+@[req "REQ-38321-5.18.19-002" "REQ-38321-5.18.19-003"]
+def onProvidedGuardSymbols : Ce → List CeEffect
+  | ce@(.providedGuardSymbols _) => [.providedGuardSymbols ce]
+  | ce@(.providedGuardSymbolsCase6 _) => [.providedGuardSymbols ce]
+  | ce@(.providedGuardSymbolsCase7 _) => [.providedGuardSymbols ce]
+  | _ => []
+
+/-- Clause 5.18.22: PUCCH power control set update for multiple TRP PUCCH repetition MAC CE. -/
+@[req "REQ-38321-5.18.22-002" "REQ-38321-5.18.22-003"]
+def onPucchPowerControlSetUpdateMultiTrp (x : PucchPowerControlSetUpdateMultiTrp) : List CeEffect :=
+  [.lower (.pucchPowerControlSetUpdateMultiTrp x)]
+
+/-- Clause 5.18.23: Unified TCI States Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.23-002" "REQ-38321-5.18.23-003"]
+def onUnifiedTciStates (x : UnifiedTciStatesActivationDeactivation) : List CeEffect :=
+  [.lower (.unifiedTciStatesActivationDeactivation x)]
+
+/-- Clause 5.18.24: Differential Koffset MAC CE. -/
+@[req "REQ-38321-5.18.24-002" "REQ-38321-5.18.24-003"]
+def onDifferentialKoffset (x : DifferentialKoffset) : List CeEffect :=
+  [.lower (.differentialKoffset x)]
+
+/-- Clause 5.18.25: BFD-RS Indication MAC CE. -/
+@[req "REQ-38321-5.18.25-002" "REQ-38321-5.18.25-003"]
+def onBfdRsIndication (x : BfdRsIndication) : List CeEffect :=
+  [.lower (.bfdRsIndication x)]
+
+/-- Clause 5.18.26: Child IAB-DU Restricted Beam Indication MAC CE. -/
+@[req "REQ-38321-5.18.26-001" "REQ-38321-5.18.26-002"]
+def onChildIabDuRestrictedBeam (x : ChildIabDuRestrictedBeamIndication) : List CeEffect :=
+  [.iabApply (.childIabDuRestrictedBeamIndication x)]
+
+/-- Clause 5.18.27: DL TX Power Adjustment MAC CE. -/
+@[req "REQ-38321-5.18.27-001" "REQ-38321-5.18.27-002"]
+def onDlTxPowerAdjustment (x : DlTxPowerAdjustment) : List CeEffect :=
+  [.iabApply (.dlTxPowerAdjustment x)]
+
+/-- Clause 5.18.29: Timing Case Indication MAC CE. -/
+@[req "REQ-38321-5.18.29-002" "REQ-38321-5.18.29-003"]
+def onTimingCaseIndication (x : TimingCaseIndication) : List CeEffect :=
+  [.iabApply (.timingCaseIndication x)]
+
+/-- Clause 5.18.31: NCR Downlink Backhaul Link Beam Indication MAC CE. -/
+@[req "REQ-38321-5.18.31-001" "REQ-38321-5.18.31-002"]
+def onNcrDlBackhaulBeam (x : NcrDownlinkBackhaulLinkBeamIndication) : List CeEffect :=
+  [.ncrFwdApply (.ncrDownlinkBackhaulLinkBeamIndication x)]
+
+/-- Clause 5.18.31: NCR Uplink Backhaul Link Beam Indication MAC CE. -/
+@[req "REQ-38321-5.18.31-003" "REQ-38321-5.18.31-004"]
+def onNcrUlBackhaulBeam (x : NcrUplinkBackhaulLinkBeamIndication) : List CeEffect :=
+  [.ncrFwdApply (.ncrUplinkBackhaulLinkBeamIndication x)]
+
+/-- Clause 5.18.32: NCR Access Link Beam Indication MAC CE. -/
+@[req "REQ-38321-5.18.32-001" "REQ-38321-5.18.32-002"]
+def onNcrAccessLinkBeam (x : NcrAccessLinkBeamIndication) : List CeEffect :=
+  [.ncrFwdApply (.ncrAccessLinkBeamIndication x)]
+
+/-- Clause 5.18.33: Enhanced Unified TCI States Activation/Deactivation MAC CE (joint/separate). -/
+@[req "REQ-38321-5.18.33-002" "REQ-38321-5.18.33-003"]
+def onEnhancedUnifiedTci : Ce → List CeEffect
+  | ce@(.enhancedUnifiedTciJoint _) => [.lower ce]
+  | ce@(.enhancedUnifiedTciSeparate _) => [.lower ce]
+  | _ => []
+
+/-- Clause 5.18.36: Candidate Cell TCI States Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.36-004" "REQ-38321-5.18.36-005"]
+def onCandidateCellTciStates (x : CandidateCellTciStatesActivationDeactivation) : List CeEffect :=
+  [.lower (.candidateCellTciStatesActivationDeactivation x)]
+
+/-- Clause 5.18.37: Aggregated SP Positioning SRS Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.37-002" "REQ-38321-5.18.37-003"]
+def onAggregatedSpPositioningSrs (x : AggregatedSpPositioningSrsActivationDeactivation) : List CeEffect :=
+  [.lower (.aggregatedSpPositioningSrsActivationDeactivation x)]
+
+/-- Clause 5.18.38: SP CSI-RS/CSI-IM Resource Set Activation/Deactivation for Candidate Cell MAC CE. -/
+@[req "REQ-38321-5.18.38-004" "REQ-38321-5.18.38-005"]
+def onSpCsiRsCandidateCell (x : SpCsiRsCsiImActivationDeactivationCandidateCell) : List CeEffect :=
+  [.lower (.spCsiRsCsiImActivationDeactivationCandidateCell x)]
+
+/-- Clause 5.18.39: Pathloss Offset Update MAC CE. -/
+@[req "REQ-38321-5.18.39-002" "REQ-38321-5.18.39-003"]
+def onPathlossOffsetUpdate (x : PathlossOffsetUpdate) : List CeEffect :=
+  [.lower (.pathlossOffsetUpdate x)]
+
+/-- Clause 5.18.40: UL Rate Control MAC CE. -/
+@[req "REQ-38321-5.18.40-002"]
+def onUlRateControl (x : UlRateControl) : List CeEffect :=
+  [.upper (.ulRateControl x)]
+
+/-- Clause 5.18.41: SP CLI Measurement Resource Set Activation/Deactivation MAC CE. -/
+@[req "REQ-38321-5.18.41-002" "REQ-38321-5.18.41-003"]
+def onSpCliMeasurementResourceSet (x : SpCliMeasurementResourceSetActivationDeactivation) : List CeEffect :=
+  [.lower (.spCliMeasurementResourceSetActivationDeactivation x)]
+
+/-- Clause 5.18.42: On-demand SSB Activation/Deactivation MAC CE (one-octet and four-octets). -/
+@[req "REQ-38321-5.18.42-002" "REQ-38321-5.18.42-003" "REQ-38321-5.18.42-004"]
+def onOnDemandSsb : Ce → List CeEffect
+  | ce@(.onDemandSsbActivationDeactivationOneOctet _) => [.upper ce, .lower ce]
+  | ce@(.onDemandSsbActivationDeactivationFourOctets _) => [.upper ce, .lower ce]
+  | _ => []
+
+attribute [simp]
+  onSpCsiRsCsiImActivationDeactivation onAperiodicCsiTriggerStateSubselection
+  onTciStatesPdsch onTciStatePdcch onSpCsiReportingPucch onSpSrsActivation
+  onPucchSpatialRelation onSpZpCsiRsActivation onRecommendedBitRate
+  onSrsPathlossReferenceRsUpdate onPuschPathlossReferenceRsUpdate
+  onServingCellSetSrsIndication onSpPositioningSrsActivation onTimingDelta
+  onCase7TimingAdvanceOffset onProvidedGuardSymbols onPucchPowerControlSetUpdateMultiTrp
+  onUnifiedTciStates onDifferentialKoffset onBfdRsIndication onChildIabDuRestrictedBeam
+  onDlTxPowerAdjustment onTimingCaseIndication onNcrDlBackhaulBeam onNcrUlBackhaulBeam
+  onNcrAccessLinkBeam onEnhancedUnifiedTci onCandidateCellTciStates
+  onAggregatedSpPositioningSrs onSpCsiRsCandidateCell onPathlossOffsetUpdate
+  onUlRateControl onSpCliMeasurementResourceSet onOnDemandSsb
+
 /-- Reception of a control element (clause 5.18). The result is empty for a control element that
 clause 5.18 does not handle on reception, and for the LTM (Enhanced) Cell Switch Command, the
 Positioning Measurement Gap and PPW commands and the PSI-Based SDU Discard CE, which have their
 own functions (`onLtmCellSwitch`, `PosGapState.onCommand`, `PpwState.onCommand`, `psiEffects`). -/
-@[req "REQ-38321-5.18.2-002" "REQ-38321-5.18.2-003" "REQ-38321-5.18.3-002" "REQ-38321-5.18.3-003"
-  "REQ-38321-5.18.4-003" "REQ-38321-5.18.4-004" "REQ-38321-5.18.4-005" "REQ-38321-5.18.5-003"
-  "REQ-38321-5.18.5-004" "REQ-38321-5.18.5-005" "REQ-38321-5.18.5-006" "REQ-38321-5.18.6-005"
-  "REQ-38321-5.18.6-006" "REQ-38321-5.18.7-005" "REQ-38321-5.18.7-006" "REQ-38321-5.18.7-007"
-  "REQ-38321-5.18.7-008" "REQ-38321-5.18.8-004" "REQ-38321-5.18.8-005" "REQ-38321-5.18.8-006"
-  "REQ-38321-5.18.8-007" "REQ-38321-5.18.9-002" "REQ-38321-5.18.9-003" "REQ-38321-5.18.10-002"
-  "REQ-38321-5.18.10-003" "REQ-38321-5.18.14-002" "REQ-38321-5.18.14-003" "REQ-38321-5.18.15-002"
-  "REQ-38321-5.18.15-003" "REQ-38321-5.18.16-002" "REQ-38321-5.18.16-003" "REQ-38321-5.18.16-004"
-  "REQ-38321-5.18.17-002" "REQ-38321-5.18.17-003" "REQ-38321-5.18.18-003" "REQ-38321-5.18.18-004"
-  "REQ-38321-5.18.18-005" "REQ-38321-5.18.18-006" "REQ-38321-5.18.19-002" "REQ-38321-5.18.19-003"
-  "REQ-38321-5.18.22-002" "REQ-38321-5.18.22-003" "REQ-38321-5.18.23-002" "REQ-38321-5.18.23-003"
-  "REQ-38321-5.18.24-002" "REQ-38321-5.18.24-003" "REQ-38321-5.18.25-002" "REQ-38321-5.18.25-003"
-  "REQ-38321-5.18.26-001" "REQ-38321-5.18.26-002" "REQ-38321-5.18.27-001" "REQ-38321-5.18.27-002"
-  "REQ-38321-5.18.29-002" "REQ-38321-5.18.29-003" "REQ-38321-5.18.31-001" "REQ-38321-5.18.31-002"
-  "REQ-38321-5.18.31-003" "REQ-38321-5.18.31-004" "REQ-38321-5.18.32-001" "REQ-38321-5.18.32-002"
-  "REQ-38321-5.18.33-002" "REQ-38321-5.18.33-003" "REQ-38321-5.18.36-004" "REQ-38321-5.18.36-005"
-  "REQ-38321-5.18.37-002" "REQ-38321-5.18.37-003" "REQ-38321-5.18.38-004" "REQ-38321-5.18.38-005"
-  "REQ-38321-5.18.39-002" "REQ-38321-5.18.39-003" "REQ-38321-5.18.40-002" "REQ-38321-5.18.41-002"
-  "REQ-38321-5.18.41-003" "REQ-38321-5.18.42-002" "REQ-38321-5.18.42-003" "REQ-38321-5.18.42-004"]
 def onCe : Ce → List CeEffect
-  | ce@(.spCsiRsCsiImActivationDeactivation _) => [.lower ce]
-  | ce@(.aperiodicCsiTriggerStateSubselection _) => [.lower ce]
-  | ce@(.tciStatesActivationDeactivationPdsch _) => [.lower ce]
-  | ce@(.enhancedTciStatesActivationDeactivationPdsch _) => [.lower ce]
-  | ce@(.tciStateIndicationPdcch _) => [.lower ce]
-  | ce@(.enhancedTciStatesIndicationPdcch _) => [.lower ce]
-  | ce@(.crossRrhTciStateIndicationPdcch _) => [.lower ce]
-  | ce@(.spCsiReportingPucchActivationDeactivation _) => [.lower ce]
-  | ce@(.enhancedSpCsiReportingPucchActivationDeactivation _) => [.lower ce]
-  | ce@(.spSrsActivationDeactivation _) => [.lower ce]
-  | ce@(.enhancedSpApSrsSpatialRelationIndication _) => [.lower ce]
-  | ce@(.spApSrsTciStateIndication _) => [.lower ce]
-  | ce@(.pucchSpatialRelationActivationDeactivation _) => [.lower ce]
-  | ce@(.enhancedPucchSpatialRelationActivationDeactivation _) => [.lower ce]
-  | ce@(.pucchSpatialRelationActivationDeactivationMultiTrp _) => [.lower ce]
-  | ce@(.spZpCsiRsActivationDeactivation _) => [.lower ce]
-  | .recommendedBitRate x => [.recommendedBitRate x.lcid (x.ulDl == 1) x.bitRate]
-  | ce@(.srsPathlossReferenceRsUpdate _) => [.lower ce]
-  | ce@(.puschPathlossReferenceRsUpdate _) => [.lower ce]
-  | ce@(.servingCellSetSrsSpatialRelationIndication _) => [.lower ce]
-  | ce@(.servingCellSetSrsTciStateIndication _) => [.lower ce]
-  | ce@(.spPositioningSrsActivationDeactivation _) => [.lower ce]
-  | .timingDelta x => [.applyTdelta x.tdelta]
-  | .case7TimingAdvanceOffset x => [.applyToffset2 x.tOffset2]
-  | ce@(.providedGuardSymbols _) => [.providedGuardSymbols ce]
-  | ce@(.providedGuardSymbolsCase6 _) => [.providedGuardSymbols ce]
-  | ce@(.providedGuardSymbolsCase7 _) => [.providedGuardSymbols ce]
-  | ce@(.pucchPowerControlSetUpdateMultiTrp _) => [.lower ce]
-  | ce@(.unifiedTciStatesActivationDeactivation _) => [.lower ce]
-  | ce@(.differentialKoffset _) => [.lower ce]
-  | ce@(.bfdRsIndication _) => [.lower ce]
-  | ce@(.childIabDuRestrictedBeamIndication _) => [.iabApply ce]
-  | ce@(.dlTxPowerAdjustment _) => [.iabApply ce]
-  | ce@(.timingCaseIndication _) => [.iabApply ce]
-  | ce@(.ncrDownlinkBackhaulLinkBeamIndication _) => [.ncrFwdApply ce]
-  | ce@(.ncrUplinkBackhaulLinkBeamIndication _) => [.ncrFwdApply ce]
-  | ce@(.ncrAccessLinkBeamIndication _) => [.ncrFwdApply ce]
-  | ce@(.enhancedUnifiedTciJoint _) => [.lower ce]
-  | ce@(.enhancedUnifiedTciSeparate _) => [.lower ce]
-  | ce@(.candidateCellTciStatesActivationDeactivation _) => [.lower ce]
-  | ce@(.aggregatedSpPositioningSrsActivationDeactivation _) => [.lower ce]
-  | ce@(.spCsiRsCsiImActivationDeactivationCandidateCell _) => [.lower ce]
-  | ce@(.pathlossOffsetUpdate _) => [.lower ce]
-  | ce@(.ulRateControl _) => [.upper ce]
-  | ce@(.spCliMeasurementResourceSetActivationDeactivation _) => [.lower ce]
-  | ce@(.onDemandSsbActivationDeactivationOneOctet _) => [.upper ce, .lower ce]
-  | ce@(.onDemandSsbActivationDeactivationFourOctets _) => [.upper ce, .lower ce]
+  | .spCsiRsCsiImActivationDeactivation x => onSpCsiRsCsiImActivationDeactivation x
+  | .aperiodicCsiTriggerStateSubselection x => onAperiodicCsiTriggerStateSubselection x
+  | ce@(.tciStatesActivationDeactivationPdsch _) => onTciStatesPdsch ce
+  | ce@(.enhancedTciStatesActivationDeactivationPdsch _) => onTciStatesPdsch ce
+  | ce@(.tciStateIndicationPdcch _) => onTciStatePdcch ce
+  | ce@(.enhancedTciStatesIndicationPdcch _) => onTciStatePdcch ce
+  | ce@(.crossRrhTciStateIndicationPdcch _) => onTciStatePdcch ce
+  | ce@(.spCsiReportingPucchActivationDeactivation _) => onSpCsiReportingPucch ce
+  | ce@(.enhancedSpCsiReportingPucchActivationDeactivation _) => onSpCsiReportingPucch ce
+  | ce@(.spSrsActivationDeactivation _) => onSpSrsActivation ce
+  | ce@(.enhancedSpApSrsSpatialRelationIndication _) => onSpSrsActivation ce
+  | ce@(.spApSrsTciStateIndication _) => onSpSrsActivation ce
+  | ce@(.pucchSpatialRelationActivationDeactivation _) => onPucchSpatialRelation ce
+  | ce@(.enhancedPucchSpatialRelationActivationDeactivation _) => onPucchSpatialRelation ce
+  | ce@(.pucchSpatialRelationActivationDeactivationMultiTrp _) => onPucchSpatialRelation ce
+  | .spZpCsiRsActivationDeactivation x => onSpZpCsiRsActivation x
+  | .recommendedBitRate x => onRecommendedBitRate x
+  | .srsPathlossReferenceRsUpdate x => onSrsPathlossReferenceRsUpdate x
+  | .puschPathlossReferenceRsUpdate x => onPuschPathlossReferenceRsUpdate x
+  | ce@(.servingCellSetSrsSpatialRelationIndication _) => onServingCellSetSrsIndication ce
+  | ce@(.servingCellSetSrsTciStateIndication _) => onServingCellSetSrsIndication ce
+  | .spPositioningSrsActivationDeactivation x => onSpPositioningSrsActivation x
+  | .timingDelta x => onTimingDelta x
+  | .case7TimingAdvanceOffset x => onCase7TimingAdvanceOffset x
+  | ce@(.providedGuardSymbols _) => onProvidedGuardSymbols ce
+  | ce@(.providedGuardSymbolsCase6 _) => onProvidedGuardSymbols ce
+  | ce@(.providedGuardSymbolsCase7 _) => onProvidedGuardSymbols ce
+  | .pucchPowerControlSetUpdateMultiTrp x => onPucchPowerControlSetUpdateMultiTrp x
+  | .unifiedTciStatesActivationDeactivation x => onUnifiedTciStates x
+  | .differentialKoffset x => onDifferentialKoffset x
+  | .bfdRsIndication x => onBfdRsIndication x
+  | .childIabDuRestrictedBeamIndication x => onChildIabDuRestrictedBeam x
+  | .dlTxPowerAdjustment x => onDlTxPowerAdjustment x
+  | .timingCaseIndication x => onTimingCaseIndication x
+  | .ncrDownlinkBackhaulLinkBeamIndication x => onNcrDlBackhaulBeam x
+  | .ncrUplinkBackhaulLinkBeamIndication x => onNcrUlBackhaulBeam x
+  | .ncrAccessLinkBeamIndication x => onNcrAccessLinkBeam x
+  | ce@(.enhancedUnifiedTciJoint _) => onEnhancedUnifiedTci ce
+  | ce@(.enhancedUnifiedTciSeparate _) => onEnhancedUnifiedTci ce
+  | .candidateCellTciStatesActivationDeactivation x => onCandidateCellTciStates x
+  | .aggregatedSpPositioningSrsActivationDeactivation x => onAggregatedSpPositioningSrs x
+  | .spCsiRsCsiImActivationDeactivationCandidateCell x => onSpCsiRsCandidateCell x
+  | .pathlossOffsetUpdate x => onPathlossOffsetUpdate x
+  | .ulRateControl x => onUlRateControl x
+  | .spCliMeasurementResourceSetActivationDeactivation x => onSpCliMeasurementResourceSet x
+  | ce@(.onDemandSsbActivationDeactivationOneOctet _) => onOnDemandSsb ce
+  | ce@(.onDemandSsbActivationDeactivationFourOctets _) => onOnDemandSsb ce
   | _ => []
 
 /-- Control elements whose reception has its own function and that `onCe` leaves aside. -/
@@ -207,7 +455,19 @@ least one effect; nothing else does. -/
 theorem onCe_ne_nil_iff (ce : Ce) :
     onCe ce ≠ [] ↔
       ce.kind.clause518.isSome ∧ ce.kind.uplinkOnly = false ∧ ce.kind.ownHandler = false := by
-  cases ce <;> simp [onCe, Ce.kind, CeKind.clause518, CeKind.uplinkOnly, CeKind.ownHandler]
+  cases ce <;>
+    simp [onCe, Ce.kind, CeKind.clause518, CeKind.uplinkOnly, CeKind.ownHandler,
+      onSpCsiRsCsiImActivationDeactivation, onAperiodicCsiTriggerStateSubselection,
+      onTciStatesPdsch, onTciStatePdcch, onSpCsiReportingPucch, onSpSrsActivation,
+      onPucchSpatialRelation, onSpZpCsiRsActivation, onRecommendedBitRate,
+      onSrsPathlossReferenceRsUpdate, onPuschPathlossReferenceRsUpdate,
+      onServingCellSetSrsIndication, onSpPositioningSrsActivation, onTimingDelta,
+      onCase7TimingAdvanceOffset, onProvidedGuardSymbols, onPucchPowerControlSetUpdateMultiTrp,
+      onUnifiedTciStates, onDifferentialKoffset, onBfdRsIndication, onChildIabDuRestrictedBeam,
+      onDlTxPowerAdjustment, onTimingCaseIndication, onNcrDlBackhaulBeam, onNcrUlBackhaulBeam,
+      onNcrAccessLinkBeam, onEnhancedUnifiedTci, onCandidateCellTciStates,
+      onAggregatedSpPositioningSrs, onSpCsiRsCandidateCell, onPathlossOffsetUpdate,
+      onUlRateControl, onSpCliMeasurementResourceSet, onOnDemandSsb]
 
 /-- The effects of a control element of clause 5.18 that is not handled on reception are empty
 for every sidelink, BSR, PHR, ... element: a control element outside clause 5.18 has no effect
@@ -216,5 +476,205 @@ theorem onCe_nil_of_not_518 (ce : Ce) (h : ce.kind.clause518 = none) : onCe ce =
   refine Classical.byContradiction fun hne => ?_
   have := (onCe_ne_nil_iff ce).1 hne
   simp [h] at this
+
+/-! ## Per-sub-clause properties -/
+
+theorem onCe_spCsiRsCsiIm (x : SpCsiRsCsiImActivationDeactivation) :
+    onCe (.spCsiRsCsiImActivationDeactivation x) =
+      [.lower (.spCsiRsCsiImActivationDeactivation x)] := rfl
+
+theorem onCe_aperiodicCsiTrigger (x : AperiodicCsiTriggerStateSubselection) :
+    onCe (.aperiodicCsiTriggerStateSubselection x) =
+      [.lower (.aperiodicCsiTriggerStateSubselection x)] := rfl
+
+theorem onCe_tciStatesPdsch (x : TciStatesActivationDeactivationPdsch) :
+    onCe (.tciStatesActivationDeactivationPdsch x) =
+      [.lower (.tciStatesActivationDeactivationPdsch x)] := rfl
+
+theorem onCe_tciStatePdcch (x : TciStateIndicationPdcch) :
+    onCe (.tciStateIndicationPdcch x) =
+      [.lower (.tciStateIndicationPdcch x)] := rfl
+
+theorem onCe_spCsiReportingPucch (x : SpCsiReportingPucchActivationDeactivation) :
+    onCe (.spCsiReportingPucchActivationDeactivation x) =
+      [.lower (.spCsiReportingPucchActivationDeactivation x)] := rfl
+
+theorem onCe_spSrsActivation (x : SpSrsActivationDeactivation) :
+    onCe (.spSrsActivationDeactivation x) =
+      [.lower (.spSrsActivationDeactivation x)] := rfl
+
+theorem onCe_pucchSpatialRelation (x : PucchSpatialRelationActivationDeactivation) :
+    onCe (.pucchSpatialRelationActivationDeactivation x) =
+      [.lower (.pucchSpatialRelationActivationDeactivation x)] := rfl
+
+theorem onCe_spZpCsiRs (x : SpZpCsiRsActivationDeactivation) :
+    onCe (.spZpCsiRsActivationDeactivation x) =
+      [.lower (.spZpCsiRsActivationDeactivation x)] := rfl
+
+theorem onCe_recommendedBitRate_dir (x : RecommendedBitRate) :
+    onCe (.recommendedBitRate x) =
+      [.recommendedBitRate x.lcid (x.ulDl == 1) x.bitRate] := rfl
+
+theorem onCe_srsPathlossReference (x : SrsPathlossReferenceRsUpdate) :
+    onCe (.srsPathlossReferenceRsUpdate x) =
+      [.lower (.srsPathlossReferenceRsUpdate x)] := rfl
+
+theorem onCe_puschPathlossReference (x : PuschPathlossReferenceRsUpdate) :
+    onCe (.puschPathlossReferenceRsUpdate x) =
+      [.lower (.puschPathlossReferenceRsUpdate x)] := rfl
+
+theorem onCe_servingCellSetSrs (x : ServingCellSetSrsSpatialRelationIndication) :
+    onCe (.servingCellSetSrsSpatialRelationIndication x) =
+      [.lower (.servingCellSetSrsSpatialRelationIndication x)] := rfl
+
+theorem onCe_spPositioningSrs (x : SpPositioningSrsActivationDeactivation) :
+    onCe (.spPositioningSrsActivationDeactivation x) =
+      [.lower (.spPositioningSrsActivationDeactivation x)] := rfl
+
+theorem onCe_timingDelta (x : TimingDelta) :
+    onCe (.timingDelta x) = [.applyTdelta x.tdelta] := rfl
+
+theorem onCe_case7TimingAdvanceOffset (x : Case7TimingAdvanceOffset) :
+    onCe (.case7TimingAdvanceOffset x) = [.applyToffset2 x.tOffset2] := rfl
+
+theorem onCe_providedGuardSymbols (x : ProvidedGuardSymbols) :
+    onCe (.providedGuardSymbols x) = [.providedGuardSymbols (.providedGuardSymbols x)] ∧
+      (providedGuardSymbolInfo (.providedGuardSymbols x)).map (·.scs) = some x.scs :=
+  ⟨rfl, rfl⟩
+
+theorem onCe_pucchPowerControlSetUpdate (x : PucchPowerControlSetUpdateMultiTrp) :
+    onCe (.pucchPowerControlSetUpdateMultiTrp x) =
+      [.lower (.pucchPowerControlSetUpdateMultiTrp x)] := rfl
+
+theorem onCe_unifiedTciStates (x : UnifiedTciStatesActivationDeactivation) :
+    onCe (.unifiedTciStatesActivationDeactivation x) =
+      [.lower (.unifiedTciStatesActivationDeactivation x)] := rfl
+
+theorem onCe_differentialKoffset (x : DifferentialKoffset) :
+    onCe (.differentialKoffset x) =
+      [.lower (.differentialKoffset x)] := rfl
+
+theorem onCe_bfdRsIndication (x : BfdRsIndication) :
+    onCe (.bfdRsIndication x) =
+      [.lower (.bfdRsIndication x)] := rfl
+
+theorem onCe_childIabDuRestrictedBeam (x : ChildIabDuRestrictedBeamIndication) :
+    onCe (.childIabDuRestrictedBeamIndication x) =
+      [.iabApply (.childIabDuRestrictedBeamIndication x)] := rfl
+
+theorem onCe_dlTxPowerAdjustment (x : DlTxPowerAdjustment) :
+    onCe (.dlTxPowerAdjustment x) =
+      [.iabApply (.dlTxPowerAdjustment x)] := rfl
+
+theorem onCe_timingCaseIndication (x : TimingCaseIndication) :
+    onCe (.timingCaseIndication x) =
+      [.iabApply (.timingCaseIndication x)] := rfl
+
+/-- Only `IAB-ResourceConfig` entries whose `iab-ResourceConfigID` matches contribute slots. -/
+theorem iabMatchingSlots_mem_iff (cfgs : List IabResourceCfg) (rcId slot : Nat) :
+    slot ∈ iabMatchingSlots cfgs rcId ↔
+      ∃ c ∈ cfgs, c.iabResourceConfigId = rcId ∧ slot ∈ c.timeSlots := by
+  simp only [iabMatchingSlots, List.mem_flatMap]
+  constructor
+  · rintro ⟨c, hc, hs⟩
+    by_cases he : c.iabResourceConfigId = rcId
+    · refine ⟨c, hc, he, ?_⟩
+      simpa [he] using hs
+    · simp [he] at hs
+  · rintro ⟨c, hc, he, hs⟩
+    exact ⟨c, hc, by simpa [he] using hs⟩
+
+theorem onCe_ncrBackhaulBeam (x : NcrDownlinkBackhaulLinkBeamIndication)
+    (y : NcrUplinkBackhaulLinkBeamIndication) :
+    onCe (.ncrDownlinkBackhaulLinkBeamIndication x) =
+        [.ncrFwdApply (.ncrDownlinkBackhaulLinkBeamIndication x)] ∧
+      onCe (.ncrUplinkBackhaulLinkBeamIndication y) =
+        [.ncrFwdApply (.ncrUplinkBackhaulLinkBeamIndication y)] :=
+  ⟨rfl, rfl⟩
+
+theorem onCe_ncrAccessLinkBeam (x : NcrAccessLinkBeamIndication) :
+    onCe (.ncrAccessLinkBeamIndication x) =
+      [.ncrFwdApply (.ncrAccessLinkBeamIndication x)] := rfl
+
+theorem ncrAccessLinkApply_filters_id (cfgs : List NcrForwardingResourceCfg)
+    (x : NcrAccessLinkBeamIndication) (c : NcrForwardingResourceCfg)
+    (hc : c ∈ (ncrAccessLinkApply cfgs x).1) : c.resourceSetId = x.resourceSetId := by
+  simp only [ncrAccessLinkApply, List.mem_filter, beq_iff_eq] at hc
+  exact hc.2
+
+theorem onCe_enhancedUnifiedTci (x : EnhancedUnifiedTciJoint) :
+    onCe (.enhancedUnifiedTciJoint x) = [.lower (.enhancedUnifiedTciJoint x)] := rfl
+
+/-- `psiEffects` emits an effect for a DRB `i` if and only if `i < 8` and
+`discardTimerForLowImportance` is configured for `i`. -/
+theorem psiEffects_mem_iff (cfg : CeRxConfig) (x : PsiBasedSduDiscardActivationDeactivation)
+    (i : Nat) (b : Bool) :
+    PsiEffect.discard i b ∈ psiEffects cfg x ↔
+      i < 8 ∧ cfg.psiDrbConfigured i = true ∧ b = x.activated i := by
+  simp only [psiEffects, List.mem_map, List.mem_filter, List.mem_range]
+  constructor
+  · rintro ⟨j, ⟨hj, hc⟩, heq⟩
+    cases heq
+    exact ⟨hj, hc, rfl⟩
+  · rintro ⟨hi, hc, rfl⟩
+    exact ⟨i, ⟨hi, hc⟩, rfl⟩
+
+theorem onCe_candidateCellTciStates (x : CandidateCellTciStatesActivationDeactivation) :
+    onCe (.candidateCellTciStatesActivationDeactivation x) =
+      [.lower (.candidateCellTciStatesActivationDeactivation x)] := rfl
+
+theorem onCe_aggregatedSpPositioningSrs (x : AggregatedSpPositioningSrsActivationDeactivation) :
+    onCe (.aggregatedSpPositioningSrsActivationDeactivation x) =
+      [.lower (.aggregatedSpPositioningSrsActivationDeactivation x)] := rfl
+
+theorem onCe_spCsiRsCandidateCell (x : SpCsiRsCsiImActivationDeactivationCandidateCell) :
+    onCe (.spCsiRsCsiImActivationDeactivationCandidateCell x) =
+      [.lower (.spCsiRsCsiImActivationDeactivationCandidateCell x)] := rfl
+
+theorem onCe_pathlossOffsetUpdate (x : PathlossOffsetUpdate) :
+    onCe (.pathlossOffsetUpdate x) = [.lower (.pathlossOffsetUpdate x)] := rfl
+
+theorem onCe_ulRateControl (x : UlRateControl) :
+    onCe (.ulRateControl x) = [.upper (.ulRateControl x)] := rfl
+
+theorem onCe_spCliMeasurementResourceSet (x : SpCliMeasurementResourceSetActivationDeactivation) :
+    onCe (.spCliMeasurementResourceSetActivationDeactivation x) =
+      [.lower (.spCliMeasurementResourceSetActivationDeactivation x)] := rfl
+
+/-- On-demand SSB Activation/Deactivation indicates both upper and lower layers (clause 5.18.42). -/
+theorem onCe_onDemandSsb_both (x : OnDemandSsbActivationDeactivationOneOctet)
+    (y : OnDemandSsbActivationDeactivationFourOctets) :
+    onCe (.onDemandSsbActivationDeactivationOneOctet x) =
+        [.upper (.onDemandSsbActivationDeactivationOneOctet x),
+         .lower (.onDemandSsbActivationDeactivationOneOctet x)] ∧
+      onCe (.onDemandSsbActivationDeactivationFourOctets y) =
+        [.upper (.onDemandSsbActivationDeactivationFourOctets y),
+         .lower (.onDemandSsbActivationDeactivationFourOctets y)] :=
+  ⟨rfl, rfl⟩
+
+/-! ## Module checks -/
+
+example :
+    iabMatchingSlots
+      [{ iabResourceConfigId := 1, timeSlots := [0, 2] },
+       { iabResourceConfigId := 2, timeSlots := [3] },
+       { iabResourceConfigId := 1, timeSlots := [5] }] 1 = [0, 2, 5] := by decide
+
+example :
+    providedGuardSymbolInfo
+      (.providedGuardSymbolsCase6
+        { servingCellId := 3, scs := 2, nmbGs9 := 1, nmbGs10 := 2, nmbGs13 := 3, nmbGs14 := 4 }) =
+      some { servingCellId := 3, scs := 2, guardSymbols := [1, 2, 3, 4] } := by decide
+
+example :
+    (ncrAccessLinkApply
+      [{ resourceSetId := 4, beamIndices := [1, 2] },
+       { resourceSetId := 9, beamIndices := [3] }]
+      { c := 0, activate := 1, resourceSetId := 4, items := [{ beamIndexId := 7 }] }) =
+      ([{ resourceSetId := 4, beamIndices := [1, 2] }], [7]) := by decide
+
+example :
+    ulRateControlBitRates { f7to0 := 1, f15to8 := 0, items := [{ bitRate := 12 }, { bitRate := 20 }] } =
+      [12, 20] := by decide
 
 end FiveGLean.TS38321

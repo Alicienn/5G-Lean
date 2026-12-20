@@ -43,4 +43,9 @@ def tAmf : AmfCtx := { cm := .idle, sessions := [tS1, tS2] }
 #guard timeZoneIe (some 1) (some 1) == none
 example : acceptCmUe .connectedInactive = .connected := by decide
 
+-- PS Data Off status change in a Non-Allowed Area sets the exemption flag.
+#guard ueExemptFlag { tUe with inNonAllowedArea := true } .psDataOffReport == true
+#guard (ueBuildMsg { tUe with inNonAllowedArea := true } .psDataOffReport .threeGpp tAn true true).exempt == true
+#guard ueExemptFlag tUe .psDataOffReport == false
+
 end FiveGLean.TS23502
