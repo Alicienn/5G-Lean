@@ -54,6 +54,7 @@ import FiveGLean.TS24501.IE.Basic
 import FiveGLean.TS24501.Msg.Typed
 import FiveGLean.TS24501.Msg.Views
 import FiveGLean.TS24501.Tests
+import FiveGLean.TS24501.MM.BehaviourConsistency
 import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
@@ -504,6 +505,17 @@ import FiveGLean.TS24501.SM.NetRelProofs
 import FiveGLean.TS24501.SM.NetRelUeProofs
 import FiveGLean.TS24501.SM.NetRelTests
 import FiveGLean.TS38211.Frame
+import FiveGLean.TS38211.LowPaprTables
+import FiveGLean.TS38211.Modulation
+import FiveGLean.TS38211.Sequences
+import FiveGLean.TS38211.Ofdm
+import FiveGLean.TS38211.Channels
+import FiveGLean.TS38211.Sync
+import FiveGLean.TS38215.Meas
+import FiveGLean.TS38215.ApplTables
+import FiveGLean.TS38211.PrachRoots
+import FiveGLean.TS38211.Prach
+import FiveGLean.TS38211.DmrsTables
 
 
 

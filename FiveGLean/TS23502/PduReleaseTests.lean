@@ -177,4 +177,12 @@ example : ssc3MultiStep s3Mod .releaseOldSession = s3Mod := by
 example : (sscEthHandoverSignal ethState true).expectEndMarker = false := by
   decide
 
+-- Split trigger and reason helper checks.
+#guard relSmfExternalOrPolicyTrigger .dnCancelAuth == true
+#guard relSmfInactivityTrigger false true true .sliceUsageControlInactivity == false
+#guard relSmfInactivityTrigger true false true .sliceUsageControlInactivity == true
+#guard relAmfSliceOrAuthReleaseAllowed true .nsReauthFailure == true
+#guard relAmfOptimizationOrAccessReleaseAllowed true .mbsrUnauthorized == true
+#guard relAmfLadnReleaseAllowed false .ladnServiceAreaRemoved == false
+
 end FiveGLean.TS23502

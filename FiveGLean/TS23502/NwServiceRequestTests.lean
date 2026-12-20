@@ -45,4 +45,12 @@ private def req3 : N1N2Request := { pduAccess := .threeGpp }
 example (c : AmfUeContext) (r : N1N2Request) (x : Access) (h : c.mico = true) :
     (amfHandleN1N2 c r).action ≠ .page x := mico_not_paged c r x h
 
+-- Split SMF and UE helper checks.
+#guard smfUnreachableUpfAction .ueNotReachable false .stopNotificationsAndDiscard == true
+#guard smfUnreachableUpfAction .ueNotReachable true .discardBufferedDl == false
+#guard smfMayRefrainFromN1N2 .ueNotReachable false == true
+#guard ueOnPaging ⟨.idle, .idle⟩ false false true .threeGpp == .serviceRequest .threeGpp false
+#guard ueOnNasNotification ⟨.idle, .connected⟩ true .nonThreeGpp .threeGpp ==
+  .serviceRequest .threeGpp false
+
 end FiveGLean.TS23502
