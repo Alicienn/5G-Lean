@@ -260,6 +260,10 @@ import FiveGLean.TS29501.Tables
 import FiveGLean.TS29501.NamingTablesTests
 import FiveGLean.TS29501.DataModel
 import FiveGLean.TS29501.DataModelTests
+import FiveGLean.TS29501.OpenApi
+import FiveGLean.TS29501.OpenApiTests
+import FiveGLean.TS29501.Limits
+import FiveGLean.TS29501.LimitsTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
