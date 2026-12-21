@@ -249,6 +249,8 @@ import FiveGLean.TS29501.Methods
 import FiveGLean.TS29501.MethodsTests
 import FiveGLean.TS29501.MethodsMore
 import FiveGLean.TS29501.MethodsMoreTests
+import FiveGLean.TS29501.Subscription
+import FiveGLean.TS29501.SubscriptionTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
