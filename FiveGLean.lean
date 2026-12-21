@@ -256,6 +256,9 @@ import FiveGLean.TS24301.TauAcceptTests
 import FiveGLean.TS24301.TauReject
 import FiveGLean.TS24301.TauAbnormal
 import FiveGLean.TS24301.TauRejectTests
+import FiveGLean.TS24301.TauCombined
+import FiveGLean.TS24301.TauCombinedReject
+import FiveGLean.TS24301.TauCombinedTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests
 import FiveGLean.TS24501.Security.Count
