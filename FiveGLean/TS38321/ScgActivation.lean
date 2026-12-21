@@ -69,21 +69,51 @@ inductive ScgAction where
   | flushHarq
   deriving Repr, DecidableEq
 
+/-- On SCG activation, request a Random Access procedure (clause 5.1.1) when the PSCell beam
+failure counter reached the maximum or the PTAG time alignment timer is not running. -/
+@[req "REQ-38321-5.29-003"]
+def scgActivateRaAction (bfiAtMax ptagTatRunning : Bool) : List ScgAction :=
+  if bfiAtMax || !ptagTatRunning then [.indicateRaNeeded] else []
+
+/-- SCG activation setup actions: activate the SCG (TS 38.133 timing) and (re-)initialize any
+suspended configured uplink grants of Type 1 of the PSCell (clause 5.8.2.2). -/
+@[req "REQ-38321-5.29-004" "REQ-38321-5.29-005"]
+def scgActivateSetupActions : List ScgAction :=
+  [.activateScg, .reinitCgType1]
+
+/-- Normal SCG operation actions for SRS, CSI reporting, PDCCH monitoring and PUCCH on the
+PSCell. -/
+@[req "REQ-38321-5.29-006" "REQ-38321-5.29-007" "REQ-38321-5.29-008" "REQ-38321-5.29-009"]
+def scgActivateNormalTxActions : List ScgAction :=
+  [.normalOp .srs, .normalOp .csiReport, .normalOp .pdcchMonitoring, .normalOp .pucch]
+
+/-- Normal SCG operation actions for RACH transmission on the PSCell and initializing `Bj` to
+zero for each logical channel. -/
+@[req "REQ-38321-5.29-010" "REQ-38321-5.29-011"]
+def scgActivateRachBjActions : List ScgAction :=
+  [.normalOp .rach, .initBj]
+
+/-- First group of SCG deactivation actions: deactivate SCG SCells (clause 5.9), deactivate the
+SCG (TS 38.133 timing) and clear configured DL assignments and Type 2 UL grants. -/
+@[req "REQ-38321-5.29-012" "REQ-38321-5.29-013" "REQ-38321-5.29-014"]
+def scgDeactivateGroupActions : List ScgAction :=
+  [.deactivateScells, .deactivateScg, .clearDlAssignmentAndUlType2]
+
+/-- Second group of SCG deactivation actions: suspend Type 1 configured UL grants, reset MAC
+(clause 5.12) and flush all HARQ buffers associated with the PSCell. -/
+@[req "REQ-38321-5.29-015" "REQ-38321-5.29-016" "REQ-38321-5.29-017"]
+def scgDeactivateResetActions : List ScgAction :=
+  [.suspendCgType1, .resetMac, .flushHarq]
+
 /-- The reaction to the indication of the upper layers (clause 5.29). -/
-@[req "REQ-38321-5.29-002" "REQ-38321-5.29-003" "REQ-38321-5.29-004" "REQ-38321-5.29-005"
-  "REQ-38321-5.29-006" "REQ-38321-5.29-007" "REQ-38321-5.29-008" "REQ-38321-5.29-009"
-  "REQ-38321-5.29-010" "REQ-38321-5.29-011" "REQ-38321-5.29-012" "REQ-38321-5.29-013"
-  "REQ-38321-5.29-014" "REQ-38321-5.29-015" "REQ-38321-5.29-016" "REQ-38321-5.29-017"]
+@[req "REQ-38321-5.29-002"]
 def scgStep (_ : ScgState) : ScgInput → ScgState × List ScgAction
   | .activated bfi tat =>
     ({ active := true },
-     (if bfi || !tat then [.indicateRaNeeded] else []) ++
-     [.activateScg, .reinitCgType1, .normalOp .srs, .normalOp .csiReport, .normalOp .pdcchMonitoring,
-      .normalOp .pucch, .normalOp .rach, .initBj])
+     scgActivateRaAction bfi tat ++ scgActivateSetupActions ++ scgActivateNormalTxActions ++
+     scgActivateRachBjActions)
   | .deactivated =>
-    ({ active := false },
-     [.deactivateScells, .deactivateScg, .clearDlAssignmentAndUlType2, .suspendCgType1, .resetMac,
-      .flushHarq])
+    ({ active := false }, scgDeactivateGroupActions ++ scgDeactivateResetActions)
 
 def scgMachine : Machine ScgState ScgInput ScgAction where
   init := {}
@@ -91,12 +121,35 @@ def scgMachine : Machine ScgState ScgInput ScgAction where
 
 /-- While the SCG is deactivated the UE does not transmit SRS, CSI, UL-SCH, PUCCH or RACH on the
 PSCell and does not monitor its PDCCH: no operation is permitted. -/
-@[req "REQ-38321-5.29-018" "REQ-38321-5.29-019" "REQ-38321-5.29-020" "REQ-38321-5.29-021"
-  "REQ-38321-5.29-022" "REQ-38321-5.29-023"]
 def scgPermitted (s : ScgState) (_ : ScgOp) : Bool := s.active
 
 theorem scgPermitted_deactivated (s : ScgState) (op : ScgOp) (h : s.active = false) :
     scgPermitted s op = false := h
+
+/-- While the SCG is deactivated, SRS, CSI reporting, UL-SCH and PUCCH are forbidden on the
+PSCell. -/
+@[req "REQ-38321-5.29-018" "REQ-38321-5.29-019" "REQ-38321-5.29-020" "REQ-38321-5.29-021"]
+theorem scgPermitted_deactivated_tx (s : ScgState) (h : s.active = false) :
+    scgPermitted s .srs = false ∧
+    scgPermitted s .csiReport = false ∧
+    scgPermitted s .ulSch = false ∧
+    scgPermitted s .pucch = false :=
+  ⟨h, h, h, h⟩
+
+/-- While the SCG is deactivated, RACH transmission and PDCCH monitoring are forbidden on the
+PSCell. -/
+@[req "REQ-38321-5.29-022" "REQ-38321-5.29-023"]
+theorem scgPermitted_deactivated_rach_pdcch (s : ScgState) (h : s.active = false) :
+    scgPermitted s .rach = false ∧
+    scgPermitted s .pdcchMonitoring = false :=
+  ⟨h, h⟩
+
+/-- SCG activation always schedules activation and Type 1 configured grant re-initialization. -/
+theorem scgStep_activate_setup (s : ScgState) (b t : Bool) :
+    ScgAction.activateScg ∈ (scgStep s (.activated b t)).2 ∧
+    ScgAction.reinitCgType1 ∈ (scgStep s (.activated b t)).2 := by
+  cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
+    scgActivateNormalTxActions, scgActivateRachBjActions]
 
 /-- After the deactivation indication nothing is permitted, whatever the previous state. -/
 theorem scgStep_deactivate_none (s : ScgState) (op : ScgOp) :
@@ -109,7 +162,8 @@ theorem scgStep_activate_permits (s : ScgState) (b t : Bool) (op : ScgOp) :
 maximum or the PTAG time alignment timer is not running. -/
 theorem scgStep_activate_ra_iff (s : ScgState) (b t : Bool) :
     ScgAction.indicateRaNeeded ∈ (scgStep s (.activated b t)).2 ↔ (b = true ∨ t = false) := by
-  cases b <;> cases t <;> simp [scgStep]
+  cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
+    scgActivateNormalTxActions, scgActivateRachBjActions]
 
 theorem scgStep_deactivate_actions (s : ScgState) :
     (scgStep s .deactivated).2 =
@@ -125,6 +179,7 @@ theorem scgStep_activate_normal (s : ScgState) (b t : Bool) :
     ScgAction.normalOp .pucch ∈ (scgStep s (.activated b t)).2 ∧
     ScgAction.normalOp .rach ∈ (scgStep s (.activated b t)).2 ∧
     ScgAction.initBj ∈ (scgStep s (.activated b t)).2 := by
-  cases b <;> cases t <;> simp [scgStep]
+  cases b <;> cases t <;> simp [scgStep, scgActivateRaAction, scgActivateSetupActions,
+    scgActivateNormalTxActions, scgActivateRachBjActions]
 
 end FiveGLean.TS38321

@@ -132,21 +132,49 @@ def inclOpt {α : Type} [DecidableEq α] (allowed : Option (List α)) (x : Optio
   | some l, some a => decide (a ∈ l)
   | _, _ => true
 
-/-- The logical channel may be used on the grant: all configured mapping
-restrictions are satisfied. -/
-@[req "REQ-38321-5.4.3.1.2-001" "REQ-38321-5.4.3.1.2-002" "REQ-38321-5.4.3.1.2-003"
-  "REQ-38321-5.4.3.1.2-004" "REQ-38321-5.4.3.1.2-005" "REQ-38321-5.4.3.1.2-006"
-  "REQ-38321-5.4.3.1.2-007" "REQ-38321-5.4.3.1.2-008" "REQ-38321-5.4.3.1.2-009"]
-def LcpChannel.allowedOn (c : LcpChannel) (g : LcpGrant) : Bool :=
+/-- Radio restrictions on the grant: `allowedSCS-List` includes the grant SCS and
+`maxPUSCH-Duration` is at least the grant PUSCH duration (clause 5.4.3.1.2). -/
+@[req "REQ-38321-5.4.3.1.2-002" "REQ-38321-5.4.3.1.2-003"]
+def LcpChannel.allowedRadio (c : LcpChannel) (g : LcpGrant) : Bool :=
   inclOpt c.allowedScsList (some g.scs)
   && (match c.maxPuschDuration with | some d => decide (g.puschDuration ≤ d) | none => true)
-  && (match c.configuredGrantType1Allowed with
+
+/-- Configured Grant Type 1 and serving cell restrictions: `configuredGrantType1Allowed` must
+be true for a CG Type 1 grant, and `allowedServingCells` must include the grant cell unless CA
+duplication is deactivated for this DRB in this MAC entity (clause 5.4.3.1.2). -/
+@[req "REQ-38321-5.4.3.1.2-004" "REQ-38321-5.4.3.1.2-005" "REQ-38321-5.4.3.1.2-006"]
+def LcpChannel.allowedCellAndCgType1 (c : LcpChannel) (g : LcpGrant) : Bool :=
+  (match c.configuredGrantType1Allowed with
       | some b => !g.isCgType1 || b
       | none => true)
   && (c.caDuplicationDeactivated || inclOpt c.allowedServingCells (some g.cell))
-  && inclOpt c.allowedCgList g.cgIndex
+
+/-- Grant metadata restrictions: `allowedCG-List`, `allowedPHY-PriorityIndex` and
+`allowedHARQ-mode` (clause 5.4.3.1.2). -/
+@[req "REQ-38321-5.4.3.1.2-007" "REQ-38321-5.4.3.1.2-008" "REQ-38321-5.4.3.1.2-009"]
+def LcpChannel.allowedGrantMeta (c : LcpChannel) (g : LcpGrant) : Bool :=
+  inclOpt c.allowedCgList g.cgIndex
   && inclOpt c.allowedPhyPriorityIndex g.phyPriorityIndex
   && inclOpt c.allowedHarqMode g.harqMode
+
+/-- The logical channel may be used on the grant: all configured mapping
+restrictions are satisfied. -/
+@[req "REQ-38321-5.4.3.1.2-001"]
+def LcpChannel.allowedOn (c : LcpChannel) (g : LcpGrant) : Bool :=
+  c.allowedRadio g && c.allowedCellAndCgType1 g && c.allowedGrantMeta g
+
+/-- A logical channel is allowed on a grant exactly when radio, cell/CG-Type-1, and grant
+metadata restrictions are all satisfied. -/
+theorem LcpChannel.allowedOn_iff_parts (c : LcpChannel) (g : LcpGrant) :
+    c.allowedOn g = true ↔
+      c.allowedRadio g = true ∧ c.allowedCellAndCgType1 g = true ∧ c.allowedGrantMeta g = true := by
+  simp [LcpChannel.allowedOn, Bool.and_eq_true, and_assoc]
+
+/-- When CA duplication is deactivated, `allowedServingCells` does not restrict the channel. -/
+theorem LcpChannel.allowedCellAndCgType1_caDup_deactivated (c : LcpChannel) (g : LcpGrant)
+    (h : c.caDuplicationDeactivated = true) (hcg : c.configuredGrantType1Allowed = none) :
+    c.allowedCellAndCgType1 g = true := by
+  simp [LcpChannel.allowedCellAndCgType1, h, hcg]
 
 /-- DAPS handover (5.4.3.1.3): before the Random Access completes, the target
 MAC entity does not select non-DAPS DRB channels for an RAR/MSGA grant; the
@@ -572,37 +600,85 @@ inductive UlItem where
   | slPaddingBsrCe
   deriving Repr, DecidableEq
 
-/-- Position in the priority order (0 is the highest priority). -/
-@[req "REQ-38321-5.4.3.1.3-020" "REQ-38321-5.4.3.1.3-021" "REQ-38321-5.4.3.1.3-022"
-  "REQ-38321-5.4.3.1.3-023" "REQ-38321-5.4.3.1.3-024" "REQ-38321-5.4.3.1.3-025"
-  "REQ-38321-5.4.3.1.3-026" "REQ-38321-5.4.3.1.3-027" "REQ-38321-5.4.3.1.3-028"
-  "REQ-38321-5.4.3.1.3-029" "REQ-38321-5.4.3.1.3-030" "REQ-38321-5.4.3.1.3-031"
-  "REQ-38321-5.4.3.1.3-032" "REQ-38321-5.4.3.1.3-033" "REQ-38321-5.4.3.1.3-034"
-  "REQ-38321-5.4.3.1.3-035" "REQ-38321-5.4.3.1.3-036" "REQ-38321-5.4.3.1.3-037"
-  "REQ-38321-5.4.3.1.3-038" "REQ-38321-5.4.3.1.3-039" "REQ-38321-5.4.3.1.3-040"
-  "REQ-38321-5.4.3.1.3-041"]
-def UlItem.rank : UlItem → Nat
-  | .cRntiCeOrUlCcchData => 0
-  | .bfrOrCgConfirmationOrEventL1Ce => 1
-  | .slCgConfirmationCe => 2
-  | .lbtFailureCe => 3
-  | .slLbtFailureCe => 4
-  | .timingAdvanceReportCe => 5
-  | .delayStatusReportCe => 6
-  | .prioritizedSlBsrCe => 7
-  | .bsrCeNotPadding => 8
-  | .phrCe => 9
-  | .positioningGapRequestCe => 10
-  | .desiredGuardSymbolsCe => 11
-  | .case6TimingRequestCe => 12
-  | .preemptiveBsrCe => 13
-  | .slBsrCeNotPrioritizedNotPadding => 14
-  | .slPrsResourceRequestCe => 15
-  | .iabCe => 16
-  | .dataAnyLogicalChannelExceptUlCcch => 17
-  | .bitRateQueryCe => 18
-  | .paddingBsrCe => 19
-  | .slPaddingBsrCe => 20
+/-- Priority ranks 0..3: C-RNTI/UL-CCCH, (Enhanced) BFR / CG confirmation / event L1 report,
+sidelink CG confirmation, and LBT failure MAC CE (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-021" "REQ-38321-5.4.3.1.3-022" "REQ-38321-5.4.3.1.3-023"
+  "REQ-38321-5.4.3.1.3-024"]
+def UlItem.rankTierControl : UlItem → Option Nat
+  | .cRntiCeOrUlCcchData => some 0
+  | .bfrOrCgConfirmationOrEventL1Ce => some 1
+  | .slCgConfirmationCe => some 2
+  | .lbtFailureCe => some 3
+  | _ => none
+
+/-- Priority ranks 4..7: SL LBT failure, Timing Advance Report, Delay Status Report, and
+prioritized SL-BSR MAC CE (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-025" "REQ-38321-5.4.3.1.3-026" "REQ-38321-5.4.3.1.3-027"
+  "REQ-38321-5.4.3.1.3-028"]
+def UlItem.rankTierStatus : UlItem → Option Nat
+  | .slLbtFailureCe => some 4
+  | .timingAdvanceReportCe => some 5
+  | .delayStatusReportCe => some 6
+  | .prioritizedSlBsrCe => some 7
+  | _ => none
+
+/-- Priority ranks 8..11: non-padding BSR, PHR, positioning measurement gap request, and
+desired guard symbols MAC CE (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-029" "REQ-38321-5.4.3.1.3-030" "REQ-38321-5.4.3.1.3-031"
+  "REQ-38321-5.4.3.1.3-032"]
+def UlItem.rankTierBsrPhr : UlItem → Option Nat
+  | .bsrCeNotPadding => some 8
+  | .phrCe => some 9
+  | .positioningGapRequestCe => some 10
+  | .desiredGuardSymbolsCe => some 11
+  | _ => none
+
+/-- Priority ranks 12..15: Case-6 timing request, pre-emptive BSR, non-prioritized non-padding
+SL-BSR, and SL-PRS resource request MAC CE (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-033" "REQ-38321-5.4.3.1.3-034" "REQ-38321-5.4.3.1.3-035"
+  "REQ-38321-5.4.3.1.3-036"]
+def UlItem.rankTierTimingSl : UlItem → Option Nat
+  | .case6TimingRequestCe => some 12
+  | .preemptiveBsrCe => some 13
+  | .slBsrCeNotPrioritizedNotPadding => some 14
+  | .slPrsResourceRequestCe => some 15
+  | _ => none
+
+/-- Priority ranks 16..19: IAB MAC CE, data from any logical channel except UL-CCCH, bit rate
+query MAC CE, and padding BSR MAC CE (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-037" "REQ-38321-5.4.3.1.3-038" "REQ-38321-5.4.3.1.3-039"
+  "REQ-38321-5.4.3.1.3-040"]
+def UlItem.rankTierIabData : UlItem → Option Nat
+  | .iabCe => some 16
+  | .dataAnyLogicalChannelExceptUlCcch => some 17
+  | .bitRateQueryCe => some 18
+  | .paddingBsrCe => some 19
+  | _ => none
+
+/-- Priority rank 20: SL-BSR included for padding (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-041"]
+def UlItem.rankTierSlPadding : UlItem → Option Nat
+  | .slPaddingBsrCe => some 20
+  | _ => none
+
+/-- Position in the priority order (0 is the highest priority) (clause 5.4.3.1.3). -/
+@[req "REQ-38321-5.4.3.1.3-020"]
+def UlItem.rank (i : UlItem) : Nat :=
+  (i.rankTierControl <|> i.rankTierStatus <|> i.rankTierBsrPhr <|>
+   i.rankTierTimingSl <|> i.rankTierIabData <|> i.rankTierSlPadding).getD 20
+
+/-- Canonical priority list of all uplink MAC CE and data items (highest priority first). -/
+def ulItemPriorityOrder : List UlItem :=
+  [.cRntiCeOrUlCcchData, .bfrOrCgConfirmationOrEventL1Ce, .slCgConfirmationCe, .lbtFailureCe,
+   .slLbtFailureCe, .timingAdvanceReportCe, .delayStatusReportCe, .prioritizedSlBsrCe,
+   .bsrCeNotPadding, .phrCe, .positioningGapRequestCe, .desiredGuardSymbolsCe,
+   .case6TimingRequestCe, .preemptiveBsrCe, .slBsrCeNotPrioritizedNotPadding,
+   .slPrsResourceRequestCe, .iabCe, .dataAnyLogicalChannelExceptUlCcch, .bitRateQueryCe,
+   .paddingBsrCe, .slPaddingBsrCe]
+
+/-- `UlItem.rank` is strictly increasing along `ulItemPriorityOrder`. -/
+theorem ulItemPriorityOrder_strict :
+    ulItemPriorityOrder.Pairwise (fun a b => a.rank < b.rank) := by decide
 
 /-- A MAC CE listed above the data of ordinary logical channels is
 prioritized over NR sidelink transmission. -/

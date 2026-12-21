@@ -29,17 +29,16 @@ def deltaFMax : Nat := 480000
 def nF : Nat := 4096
 
 /-- `κ = T_s / T_c = 64`. -/
+@[req "REQ-38211-4.1-002"]
 def kappa : Nat := 64
 
 /-- `T_c = 1 / (Δf_max · N_f)`: number of `T_c` per second. -/
-@[req "REQ-38211-4.1-001" "REQ-38211-4.1-002"]
 def tcPerSecond : Nat := deltaFMax * nF
 
 /-- `N_f,ref = 2048` and `Δf_ref = 15 kHz` give `T_s = 1 / (Δf_ref · N_f,ref)`. -/
 def tsPerSecond : Nat := 15000 * 2048
 
 /-- `κ = T_s / T_c`. -/
-@[req "REQ-38211-4.1-002"]
 theorem kappa_eq : tcPerSecond = kappa * tsPerSecond := by decide
 
 /-- Cyclic prefix type. -/
@@ -50,14 +49,14 @@ inductive Cp | normal | extended
 def scsKHz (μ : Nat) : Nat := 15 * 2 ^ μ
 
 /-- Table 4.2-1: supported numerologies and cyclic prefix. -/
-@[req "REQ-38211-4.2-001" "REQ-38211-4.2-004" "REQ-38211-4.2-005" "REQ-38211-4.2-006"]
+@[req "REQ-38211-4.2-009" "REQ-38211-4.2-010" "REQ-38211-4.2-011"]
 def numerologyOk (μ : Nat) (cp : Cp) : Bool :=
   match μ, cp with
   | 0, .normal | 1, .normal | 2, .normal | 2, .extended => true
   | _, _ => false
 
 /-- Table 4.2-1, rows 3 to 6. -/
-@[req "REQ-38211-4.2-007" "REQ-38211-4.2-008" "REQ-38211-4.2-009" "REQ-38211-4.2-010"]
+@[req "REQ-38211-4.2-012" "REQ-38211-4.2-013" "REQ-38211-4.2-014" "REQ-38211-4.2-015"]
 def numerologyOkHigh (μ : Nat) (cp : Cp) : Bool :=
   decide (3 ≤ μ ∧ μ ≤ 6) && cp == Cp.normal
 
@@ -75,12 +74,11 @@ theorem extended_only_mu2 (μ : Nat) (h : supported μ .extended = true) : μ = 
 /-! ## Frames, subframes, slots (4.3) -/
 
 /-- Number of `T_c` in a frame (10 ms) and a subframe (1 ms). -/
-@[req "REQ-38211-4.3.1-001"]
 def tcPerFrame : Nat := tcPerSecond / 100
 
 def tcPerSubframe : Nat := tcPerSecond / 1000
 
-@[req "REQ-38211-4.3.1-001" "REQ-38211-4.3.1-003"]
+@[req "REQ-38211-4.3.1-003"]
 theorem frame_is_ten_subframes : tcPerFrame = 10 * tcPerSubframe := by decide
 
 /-- Number of subframes per frame and half frame. -/
@@ -94,7 +92,7 @@ theorem half_frame_split : ∀ sf, sf < 10 → (halfFrameOfSubframe sf = 0 ↔ s
   intro sf _; unfold halfFrameOfSubframe; omega
 
 /-- Symbols per slot, Tables 4.3.2-1 and 4.3.2-2. -/
-@[req "REQ-38211-4.3.2-002" "REQ-38211-4.3.2-015" "REQ-38211-4.3.2-023"]
+@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-041" "REQ-38211-4.3.2-002"]
 def symbolsPerSlot : Cp → Nat
   | .normal => 14
   | .extended => 12
@@ -106,27 +104,27 @@ def slotsPerSubframe (μ : Nat) : Nat := 2 ^ μ
 def slotsPerFrame (μ : Nat) : Nat := 10 * 2 ^ μ
 
 /-- Table 4.3.2-1, rows 0 to 3 (normal cyclic prefix). -/
-@[req "REQ-38211-4.3.2-015" "REQ-38211-4.3.2-016" "REQ-38211-4.3.2-017" "REQ-38211-4.3.2-018"]
+@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-025" "REQ-38211-4.3.2-026" "REQ-38211-4.3.2-027"]
 def tbl4321Low : List (Nat × Nat × Nat × Nat) :=
   [(0, 14, 10, 1), (1, 14, 20, 2), (2, 14, 40, 4), (3, 14, 80, 8)]
 
 /-- Table 4.3.2-1, rows 4 to 6. -/
-@[req "REQ-38211-4.3.2-019" "REQ-38211-4.3.2-020" "REQ-38211-4.3.2-021"]
+@[req "REQ-38211-4.3.2-028" "REQ-38211-4.3.2-029" "REQ-38211-4.3.2-030"]
 def tbl4321High : List (Nat × Nat × Nat × Nat) :=
   [(4, 14, 160, 16), (5, 14, 320, 32), (6, 14, 640, 64)]
 
 /-- Table 4.3.2-2 (extended cyclic prefix, `μ = 2`). -/
-@[req "REQ-38211-4.3.2-023"]
+@[req "REQ-38211-4.3.2-041"]
 def tbl4322 : List (Nat × Nat × Nat × Nat) := [(2, 12, 40, 4)]
 
 /-- The closed forms agree with the tables. -/
-@[req "REQ-38211-4.3.2-015" "REQ-38211-4.3.2-019" "REQ-38211-4.3.2-021"]
+@[req "REQ-38211-4.3.2-024" "REQ-38211-4.3.2-028" "REQ-38211-4.3.2-030"]
 theorem tables_match :
     ∀ r ∈ tbl4321Low ++ tbl4321High,
       symbolsPerSlot .normal = r.2.1 ∧ slotsPerFrame r.1 = r.2.2.1 ∧
         slotsPerSubframe r.1 = r.2.2.2 := by decide
 
-@[req "REQ-38211-4.3.2-023"]
+@[req "REQ-38211-4.3.2-041"]
 theorem table2_match :
     ∀ r ∈ tbl4322, symbolsPerSlot .extended = r.2.1 ∧ slotsPerFrame r.1 = r.2.2.1 ∧
       slotsPerSubframe r.1 = r.2.2.2 := by decide
@@ -134,7 +132,6 @@ theorem table2_match :
 theorem slotsPerFrame_eq (μ : Nat) : slotsPerFrame μ = 10 * slotsPerSubframe μ := rfl
 
 /-- Number of consecutive OFDM symbols per subframe. -/
-@[req "REQ-38211-4.3.1-002"]
 def symbolsPerSubframe (μ : Nat) (cp : Cp) : Nat := symbolsPerSlot cp * slotsPerSubframe μ
 
 /-- Duration of a slot in `T_c`. -/
@@ -146,7 +143,7 @@ theorem slots_fill_subframe (μ : Nat) (h : μ ≤ 6) :
   revert μ; decide
 
 /-- Start of slot `n_s` in a subframe is aligned with symbol `n_s · N_symb`. -/
-@[req "REQ-38211-4.3.2-001" "REQ-38211-4.3.2-003"]
+@[req "REQ-38211-4.3.2-003"]
 def firstSymbolOfSlot (cp : Cp) (nsInSubframe : Nat) : Nat := nsInSubframe * symbolsPerSlot cp
 
 /-- Slot number within a frame from subframe and slot-in-subframe numbers. -/
@@ -181,7 +178,7 @@ theorem flexible_both : dlAllowed .flexible = true ∧ ulAllowed .flexible = tru
 
 /-- Table 4.3.2-3: transition time `N_{Rx-Tx}`, `N_{Tx-Rx}` in `T_c`; first
 component FR1, second FR2. -/
-@[req "REQ-38211-4.3.2-025" "REQ-38211-4.3.2-026" "REQ-38211-4.3.2-027"]
+@[req "REQ-38211-4.3.2-043"]
 def transitionTime : Bool → Nat
   | false => 25600
   | true => 13792
@@ -189,18 +186,15 @@ def transitionTime : Bool → Nat
 /-- A UE not capable of full duplex does not transmit in the uplink earlier
 than `N_{Rx-Tx} · T_c` after the end of the last received downlink symbol
 (same cell, or another cell of the group), and symmetrically for reception. -/
-@[req "REQ-38211-4.3.2-012" "REQ-38211-4.3.2-013"]
 def halfDuplexGapOk (fr2 : Bool) (lastEndTc nextStartTc : Nat) : Bool :=
   decide (lastEndTc + transitionTime fr2 ≤ nextStartTc)
 
-@[req "REQ-38211-4.3.2-008" "REQ-38211-4.3.2-009" "REQ-38211-4.3.2-010" "REQ-38211-4.3.2-011"]
 def halfDuplexGapOkGroup (fr2 : Bool) (lastEndTc nextStartTc : Nat) : Bool :=
   halfDuplexGapOk fr2 lastEndTc nextStartTc
 
 /-- Uplink frame `i` starts `T_TA = (N_TA + N_TA,offset + N_TA,adj^common +
 N_TA,adj^UE) · T_c` before the downlink frame (sum written from the
 specification text; the converted text drops the formula). -/
-@[req "REQ-38211-4.3.1-005" "REQ-38211-4.3.1-006"]
 def timingAdvanceTc (nTA nTAoffset nTAcommon nTAue : Int) : Int :=
   nTA + nTAoffset + nTAcommon + nTAue
 
@@ -213,10 +207,10 @@ theorem ul_starts_before (d ta : Int) (h : 0 < ta) : ulFrameStartTc d ta < d := 
 /-! ## Resource grid and resource blocks (4.4) -/
 
 /-- `N_sc^RB = 12`. -/
-@[req "REQ-38211-4.4.4.1-001"]
 def nscRB : Nat := 12
 
 /-- Resource element `(k, l)` of a grid. -/
+@[req "REQ-38211-4.4.3-001" "REQ-38211-4.4.3-002"]
 structure Re where
   k : Nat
   l : Nat
@@ -243,13 +237,12 @@ theorem dc_downlink_no_undetermined (v : Nat) :
 
 /-- Common resource block containing subcarrier `k` (relative to point A):
 `n_CRB = ⌊k / N_sc^RB⌋`. -/
-@[req "REQ-38211-4.4.4.3-001" "REQ-38211-4.4.4.3-003" "REQ-38211-4.4.4.3-004"]
+@[req "REQ-38211-4.4.4.3-003" "REQ-38211-4.4.4.3-004"]
 def crbOfSubcarrier (k : Nat) : Nat := k / nscRB
 
 /-- Subcarrier `k` of common resource block `n`, offset `i` in the block. -/
 def subcarrierOfCrb (n i : Nat) : Nat := n * nscRB + i
 
-@[req "REQ-38211-4.4.4.3-002"]
 theorem crb_roundtrip (n i : Nat) (h : i < nscRB) : crbOfSubcarrier (subcarrierOfCrb n i) = n := by
   unfold crbOfSubcarrier subcarrierOfCrb nscRB at *; omega
 
@@ -260,7 +253,7 @@ structure Bwp where
   deriving DecidableEq, Repr
 
 /-- `n_CRB = n_PRB + N_BWP^start`. -/
-@[req "REQ-38211-4.4.4.4-001" "REQ-38211-4.4.4.4-002" "REQ-38211-4.4.4.4-003"]
+@[req "REQ-38211-4.4.4.4-002" "REQ-38211-4.4.4.4-005"]
 def crbOfPrb (b : Bwp) (nPrb : Nat) : Nat := nPrb + b.start
 
 /-- Inverse direction. -/
@@ -272,11 +265,10 @@ theorem prb_crb_roundtrip (b : Bwp) (p : Nat) (h : p < b.size) :
   unfold prbOfCrb crbOfPrb; simp; omega
 
 /-- Virtual resource blocks are numbered `0 .. N_BWP^size - 1`. -/
-@[req "REQ-38211-4.4.4.5-001"]
 def vrbValid (b : Bwp) (n : Nat) : Bool := decide (n < b.size)
 
 /-- Interlaces: number `M` of interlaces (Table 4.4.4.6-1). -/
-@[req "REQ-38211-4.4.4.6-007" "REQ-38211-4.4.4.6-008"]
+@[req "REQ-38211-4.4.4.6-014" "REQ-38211-4.4.4.6-015"]
 def interlaceCount (μ : Nat) : Option Nat :=
   match μ with
   | 0 => some 10
@@ -286,7 +278,7 @@ def interlaceCount (μ : Nat) : Option Nat :=
 /-- Interlaced resource block `m` of interlace `l`:
 `n_CRB = N_BWP^start + ((l - N_BWP^start mod M) mod M) + M · m`
 (formula from the specification, absent from the converted text). -/
-@[req "REQ-38211-4.4.4.6-001" "REQ-38211-4.4.4.6-002" "REQ-38211-4.4.4.6-003"]
+@[req "REQ-38211-4.4.4.6-002" "REQ-38211-4.4.4.6-005"]
 def crbOfInterlace (b : Bwp) (M l m : Nat) : Nat :=
   b.start + ((l + M - b.start % M) % M) + M * m
 
@@ -295,7 +287,7 @@ def interlaceBlocks (b : Bwp) (M l : Nat) : List Nat :=
   ((List.range b.size).map (crbOfPrb b)).filter fun c => c % M == l
 
 /-- The UE expects at least 10 common resource blocks per interlace within the BWP. -/
-@[req "REQ-38211-4.4.4.6-005"]
+@[req "REQ-38211-4.4.4.6-007"]
 def interlaceSizeOk (b : Bwp) (M l : Nat) : Bool :=
   decide (10 ≤ (interlaceBlocks b M l).length)
 
@@ -331,7 +323,6 @@ theorem interlace_disjoint (b : Bwp) (M l l' m m' : Nat) (hM : 0 < M) (hl : l < 
 /-! ## Bandwidth parts (4.4.5) -/
 
 /-- Carrier grid: `N_grid^start`, `N_grid^size`. A BWP fits in the grid. -/
-@[req "REQ-38211-4.4.5-001" "REQ-38211-4.4.5-002"]
 def bwpFits (gridStart gridSize : Nat) (b : Bwp) : Bool :=
   decide (gridStart ≤ b.start ∧ b.start < gridStart + gridSize ∧
     b.start + b.size ≤ gridStart + gridSize)
@@ -355,7 +346,7 @@ def dlRxExpected (active : Bwp) (firstCrb nCrb : Nat) : Bool :=
   ulTxAllowed active firstCrb nCrb
 
 /-- Common MBS frequency resource: contiguous CRBs, numbered like a BWP. -/
-@[req "REQ-38211-4.4.6-001" "REQ-38211-4.4.6-002" "REQ-38211-4.4.6-003"]
+@[req "REQ-38211-4.4.6-001"]
 def mbsCrb (f : Bwp) (n : Nat) : Nat := crbOfPrb f n
 
 /-- Transmission of MBS channels outside the common frequency resource is not expected. -/

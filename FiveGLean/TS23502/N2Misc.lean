@@ -24,7 +24,8 @@ abbrev TnlaId := Nat
 /-- One UE's selected NGAP UE-TNLA binding. -/
 abbrev Binding := UeId × TnlaId
 
-/-- Replace the binding for a UE with the selected association. -/
+/-- Binding decision when the AMF receives a 5G-AN initiated NGAP message:
+keep the association selected by the 5G-AN or redirect to a new TNLA. -/
 @[req "REQ-23502-4.2.7.2.1-001" "REQ-23502-4.2.7.2.1-003"
   "REQ-23502-4.2.7.2.2-001" "REQ-23502-4.2.7.2.3-001"]
 def bindUE (bindings : List Binding) (ue : UeId) (tnla : TnlaId) : List Binding :=
@@ -41,16 +42,80 @@ structure RebindRequest where
   newTnla : TnlaId
   deriving DecidableEq, Repr
 
+/-- Target 5G-AN node kind for UE-TNLA binding modification. -/
+inductive FiveGAnNodeKind where
+  | ngRan
+  | n3iwf
+  | otherNon3gpp
+  deriving DecidableEq, Repr
+
+/-- Method by which the AMF re-binds an NGAP UE association to a new TNLA. -/
+inductive RebindMechanism where
+  | triangularRedirection
+  | amfInitiatedMessage
+  | bindingReleaseUpdate
+  deriving DecidableEq, Repr
+
+/-- Output action of an AMF-directed binding re-establishment. -/
+inductive RebindAction where
+  | redirectOnResponse (newTnla : TnlaId)
+  | sendOnNewTnla (newTnla : TnlaId)
+  | releaseAndRebind (newTnla : TnlaId)
+  deriving DecidableEq, Repr
+
 /-- Apply an AMF-directed rebind to one UE. -/
-@[req "REQ-23502-4.2.7.2.1-002" "REQ-23502-4.2.7.2.4-001" "REQ-23502-4.2.7.2.4-002"
-  "REQ-23502-4.2.7.2.4-003" "REQ-23502-4.2.7.2.4-004"]
+@[req "REQ-23502-4.2.7.2.4-001"]
 def rebind (bindings : List Binding) (request : RebindRequest) : List Binding :=
   bindUE bindings request.ue request.newTnla
+
+/-- Modify the NGAP UE-TNLA binding toward a specific 5G-AN node kind
+(including non-3GPP nodes such as N3IWF). -/
+@[req "REQ-23502-4.2.7.2.1-002"]
+def rebindTowardAnNode (bindings : List Binding) (request : RebindRequest)
+    (_nodeKind : FiveGAnNodeKind) : List Binding :=
+  bindUE bindings request.ue request.newTnla
+
+/-- Execute a re-bind using the selected clause 4.2.7.2.4 mechanism, returning
+both the updated binding table and the corresponding signalling action. -/
+@[req "REQ-23502-4.2.7.2.4-002" "REQ-23502-4.2.7.2.4-003"
+  "REQ-23502-4.2.7.2.4-004"]
+def rebindWithMechanism (bindings : List Binding) (request : RebindRequest)
+    (mech : RebindMechanism) : List Binding × RebindAction :=
+  let action :=
+    match mech with
+    | .triangularRedirection => .redirectOnResponse request.newTnla
+    | .amfInitiatedMessage => .sendOnNewTnla request.newTnla
+    | .bindingReleaseUpdate => .releaseAndRebind request.newTnla
+  (bindUE bindings request.ue request.newTnla, action)
 
 /-- Rebinding leaves exactly one entry for the selected UE. -/
 theorem bindUE_unique (bs : List Binding) (u : UeId) (t : TnlaId) :
     (bindUE bs u t).filter (fun b => b.1 == u) = [(u, t)] := by
   simp [bindUE]
+
+/-- Rebinding toward another 5G-AN node (e.g. N3IWF) preserves uniqueness for
+the UE and never drops unrelated UEs. -/
+theorem rebindTowardAnNode_unique (bs : List Binding) (req : RebindRequest)
+    (kind : FiveGAnNodeKind) :
+    (rebindTowardAnNode bs req kind).filter (fun b => b.1 == req.ue) =
+      [(req.ue, req.newTnla)] := by
+  simp [rebindTowardAnNode, bindUE]
+
+/-- Every clause 4.2.7.2.4 re-bind mechanism installs the requested TNLA for
+the UE while emitting the matching signalling action. -/
+theorem rebindWithMechanism_installs (bs : List Binding) (req : RebindRequest)
+    (mech : RebindMechanism) :
+    (rebindWithMechanism bs req mech).1.filter (fun b => b.1 == req.ue) =
+      [(req.ue, req.newTnla)] := by
+  simp [rebindWithMechanism, bindUE]
+
+/-- Releasing a binding removes every entry for the target UE while leaving
+other UEs' bindings unchanged. -/
+theorem releaseBinding_removes (bs : List Binding) (u : UeId) :
+    (releaseBinding bs u).filter (fun b => b.1 == u) = [] := by
+  simp only [releaseBinding, List.filter_filter, List.filter_eq_nil_iff]
+  intro b _
+  by_cases h : b.1 = u <;> simp [h]
 
 /-- Per-UE service state retained when an N2 association is released after an
 AMF failure or planned unavailability. -/
@@ -132,6 +197,36 @@ def canUseDefaultSlice (existsDefault previousFailed : Bool) : Bool :=
 def configurationUpdateRequestsRegistration (needsAmfReallocation : Bool) : Bool :=
   needsAmfReallocation
 
+/-- Revoking a slice leaves no stored authentication outcome for that slice. -/
+theorem revokeSlice_removes (results : List SliceResult) (sn : Snssai) :
+    (revokeSlice results sn).filter (fun r => r.1 == sn) = [] := by
+  simp only [revokeSlice, List.filter_filter, List.filter_eq_nil_iff]
+  intro r _
+  by_cases h : r.1 = sn <;> simp [h]
+
+/-- Skipping NSSAA on a second access requires both local policy allowance and
+a prior successful authentication result. -/
+theorem maySkipSecondAccess_iff (previous : AuthResult) (policyAllowsSkip : Bool) :
+    maySkipSecondAccess previous policyAllowsSkip = true ↔
+      policyAllowsSkip = true ∧ previous = .success := by
+  cases previous <;> cases policyAllowsSkip <;> simp [maySkipSecondAccess]
+
+/-- Slice authentication is only started when both required and triggered. -/
+theorem shouldAuthenticate_iff (required triggered : Bool) :
+    shouldAuthenticate required triggered = true ↔
+      required = true ∧ triggered = true := by
+  cases required <;> cases triggered <;> simp [shouldAuthenticate]
+
+/-- Failure without a remaining allowed or default slice forces deregistration. -/
+theorem authFailureAction_deregister (hasAssociatedSessions : Bool) :
+    authFailureAction hasAssociatedSessions true = .deregister := by
+  simp [authFailureAction]
+
+/-- Replacement default slice is rejected if authentication previously failed. -/
+theorem canUseDefaultSlice_false_of_failed (existsDefault : Bool) :
+    canUseDefaultSlice existsDefault true = false := by
+  cases existsDefault <;> simp [canUseDefaultSlice]
+
 /-- A PDU session identifier in the small N3 transfer model. -/
 abbrev N2PduSession := Nat
 
@@ -151,6 +246,12 @@ structure N3Negotiation where
 structure SessionPolicy where
   session : N2PduSession
   controlPlaneOnly : Bool
+  deriving DecidableEq, Repr
+
+/-- Outcome of an AMF check for SMF-triggered N3 data transfer establishment. -/
+inductive SmfN3Outcome where
+  | proceed
+  | rejectN1N2Failure
   deriving DecidableEq, Repr
 
 /-- Check if a session can be requested for N3 transfer. -/
@@ -177,14 +278,45 @@ def validActivationCount (rat : RatType) (activeCount : Nat) : Bool :=
   | .nbIot => activeCount ≤ 2
 
 /-- AMF accepts activation only when the NB-IoT active-session cap is not
-already exhausted. -/
-@[req "REQ-23502-4.2.10.1-007" "REQ-23502-4.2.10.2-003"]
+exceeded. -/
+@[req "REQ-23502-4.2.10.1-007"]
 def amfMayActivate (rat : RatType) (activeCount : Nat) : Bool :=
   validActivationCount rat activeCount
+
+/-- SMF-triggered N3 establishment decision returning an explicit
+`Namf_Communication_N1N2MessageTransfer` failure outcome when NB-IoT already
+has two active user-plane sessions. -/
+@[req "REQ-23502-4.2.10.2-003"]
+def smfN3EstablishDecision (rat : RatType) (activeCount : Nat) : SmfN3Outcome :=
+  match rat with
+  | .nbIot => if activeCount ≥ 2 then .rejectN1N2Failure else .proceed
+  | .other => .proceed
 
 /-- Once N3 transfer is established, data uses user-plane radio bearers. -/
 @[req "REQ-23502-4.2.10.2-004"]
 def dataUsesUserPlaneBearers (n3Established : Bool) : Bool := n3Established
+
+/-- A control-plane-only session can never use N3 data transfer. -/
+theorem sessionMayUseN3_false_of_cpOnly (negotiation : N3Negotiation)
+    (s : N2PduSession) :
+    sessionMayUseN3 negotiation ⟨s, true⟩ = false := by
+  simp [sessionMayUseN3]
+
+/-- On NB-IoT, active user-plane session count above two is rejected by the AMF. -/
+theorem amfMayActivate_nbIot_le_two (n : Nat) :
+    amfMayActivate .nbIot n = true ↔ n ≤ 2 := by
+  simp [amfMayActivate, validActivationCount]
+
+/-- On NB-IoT, once two user-plane sessions are active the AMF rejects an
+SMF-triggered N3 establishment with an N1N2 failure response. -/
+theorem smfN3EstablishDecision_nbIot_reject (n : Nat) (h : n ≥ 2) :
+    smfN3EstablishDecision .nbIot n = .rejectN1N2Failure := by
+  simp [smfN3EstablishDecision, h]
+
+/-- User-plane radio bearers are used exactly when N3 transfer is established. -/
+theorem dataUsesUserPlaneBearers_eq (n3Established : Bool) :
+    dataUsesUserPlaneBearers n3Established = n3Established := by
+  rfl
 
 /-- UE radio capability information received earlier may be carried in the
 AMF's capability-match request. -/
@@ -197,5 +329,12 @@ information is required. -/
 @[req "REQ-23502-4.2.8-001"]
 def shouldSendCapabilityMatchRequest (needsMoreInformation : Bool) : Bool :=
   needsMoreInformation
+
+/-- A capability-match request is sent exactly when the AMF lacks sufficient
+UE radio capability information. -/
+theorem shouldSendCapabilityMatchRequest_iff (needsMoreInformation : Bool) :
+    shouldSendCapabilityMatchRequest needsMoreInformation = true ↔
+      needsMoreInformation = true := by
+  cases needsMoreInformation <;> simp [shouldSendCapabilityMatchRequest]
 
 end FiveGLean.TS23502

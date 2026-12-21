@@ -512,11 +512,7 @@ theorem seidsUniquePerAssoc_of_nodup (sessions : List (Seid × SessionContext))
 /-! ## Clause 6.2.6: PFCP Association Setup Procedure -/
 
 /-- PFCP Association Setup Request message (CP- or UP-initiated). -/
-@[req "REQ-29244-6.2.6.1-001" "REQ-29244-6.2.6.1-002" "REQ-29244-6.2.6.2.1-002"
-  "REQ-29244-6.2.6.2.1-003" "REQ-29244-6.2.6.2.1-004" "REQ-29244-6.2.6.2.1-005"
-  "REQ-29244-6.2.6.3.1-003" "REQ-29244-6.2.6.3.1-004" "REQ-29244-6.2.6.3.1-005"
-  "REQ-29244-6.2.6.3.1-006" "REQ-29244-6.2.6.3.1-007" "REQ-29244-6.2.6.3.1-008"
-  "REQ-29244-6.2.6.3.1-009" "REQ-29244-6.2.6.3.1-010"]
+@[req "REQ-29244-6.2.6.1-001" "REQ-29244-6.2.6.1-002"]
 structure AssocSetupReqMsg where
   /-- PFCP header (node-related, `seid = none`). -/
   header : Header
@@ -543,10 +539,6 @@ structure AssocSetupReqMsg where
   deriving DecidableEq, Repr
 
 /-- PFCP Association Setup Response message. -/
-@[req "REQ-29244-6.2.6.2.2-002" "REQ-29244-6.2.6.2.2-003" "REQ-29244-6.2.6.2.2-004"
-  "REQ-29244-6.2.6.2.2-005" "REQ-29244-6.2.6.2.2-006" "REQ-29244-6.2.6.2.2-007"
-  "REQ-29244-6.2.6.2.2-008" "REQ-29244-6.2.6.2.2-009" "REQ-29244-6.2.6.2.2-015"
-  "REQ-29244-6.2.6.2.2-016" "REQ-29244-6.2.6.3.2-002"]
 structure AssocSetupRespMsg where
   /-- PFCP header (node-related, matching request sequence number). -/
   header : Header
@@ -608,8 +600,8 @@ def recordUpfInterfaces (s : SessionProcState) (upPeer : NodeId)
   { s with upfInterfaces := assocSet s.upfInterfaces upPeer (ifaces, source) }
 
 /-- Build a CP-initiated PFCP Association Setup Request towards a UP function. -/
-@[req "REQ-29244-6.2.6.1-001" "REQ-29244-6.2.6.2.1-001" "REQ-29244-6.2.6.2.1-002"
-  "REQ-29244-6.2.6.2.1-003" "REQ-29244-6.2.6.2.1-004" "REQ-29244-6.2.6.2.1-005"]
+@[req "REQ-29244-6.2.6.2.1-001" "REQ-29244-6.2.6.2.1-002"
+  "REQ-29244-6.2.6.2.1-003" "REQ-29244-6.2.6.2.1-004"]
 def buildCpAssocSetupReq (s : SessionProcState) (retentionInfo : Option SessionRetentionInfo := none) :
     AssocSetupReqMsg × SessionProcState :=
   let (seq, s') := s.allocSeq
@@ -621,11 +613,15 @@ def buildCpAssocSetupReq (s : SessionProcState) (retentionInfo : Option SessionR
      features := s.features
      retentionInfo := retentionInfo }, s')
 
+/-- CP-initiated Association Setup Request optionally carries Session Retention Information. -/
+@[req "REQ-29244-6.2.6.2.1-005"]
+theorem buildCpAssocSetupReq_retention (s : SessionProcState)
+    (ri : Option SessionRetentionInfo) :
+    (buildCpAssocSetupReq s ri).1.retentionInfo = ri := rfl
+
 /-- Build a UP-initiated PFCP Association Setup Request towards a configured CP peer. -/
-@[req "REQ-29244-6.2.6.3.1-001" "REQ-29244-6.2.6.3.1-002" "REQ-29244-6.2.6.3.1-003"
-  "REQ-29244-6.2.6.3.1-004" "REQ-29244-6.2.6.3.1-005" "REQ-29244-6.2.6.3.1-006"
-  "REQ-29244-6.2.6.3.1-007" "REQ-29244-6.2.6.3.1-008" "REQ-29244-6.2.6.3.1-009"
-  "REQ-29244-6.2.6.3.1-010"]
+@[req "REQ-29244-6.2.6.3.1-001" "REQ-29244-6.2.6.3.1-002"
+  "REQ-29244-6.2.6.3.1-003" "REQ-29244-6.2.6.3.1-004"]
 def buildUpAssocSetupReq (s : SessionProcState) (targetCp : NodeId) :
     Option (AssocSetupReqMsg × SessionProcState) :=
   if !s.configuredCpPeers.contains targetCp then none
@@ -642,6 +638,29 @@ def buildUpAssocSetupReq (s : SessionProcState) (targetCp : NodeId) :
             uupsi := s.isIpups
             operatorCaps := s.operatorCaps
             packetInspection := s.packetInspection }, s')
+
+/-- UP-initiated Association Setup Request carries UP features, UE IP pools, and NF Instance ID. -/
+@[req "REQ-29244-6.2.6.3.1-005" "REQ-29244-6.2.6.3.1-006" "REQ-29244-6.2.6.3.1-007"]
+theorem buildUpAssocSetupReq_features_pools_nf (s : SessionProcState) (targetCp : NodeId)
+    (req : AssocSetupReqMsg) (s' : SessionProcState)
+    (h : buildUpAssocSetupReq s targetCp = some (req, s')) :
+    req.features = s.features ∧ req.ueIpPools = s.ueIpPools ∧ req.nfInstanceId = s.nfInstanceId := by
+  unfold buildUpAssocSetupReq at h
+  split at h
+  · cases h
+  · cases h; exact ⟨rfl, rfl, rfl⟩
+
+/-- UP-initiated Association Setup Request carries UUPSI, operator capabilities, and packet inspection info. -/
+@[req "REQ-29244-6.2.6.3.1-008" "REQ-29244-6.2.6.3.1-009" "REQ-29244-6.2.6.3.1-010"]
+theorem buildUpAssocSetupReq_uupsi_caps_pi (s : SessionProcState) (targetCp : NodeId)
+    (req : AssocSetupReqMsg) (s' : SessionProcState)
+    (h : buildUpAssocSetupReq s targetCp = some (req, s')) :
+    req.uupsi = s.isIpups ∧ req.operatorCaps = s.operatorCaps ∧
+      req.packetInspection = s.packetInspection := by
+  unfold buildUpAssocSetupReq at h
+  split at h
+  · cases h
+  · cases h; exact ⟨rfl, rfl, rfl⟩
 
 /-- Retain or delete existing sessions belonging to `peer` during association re-setup. -/
 def filterSessionsForRetention (sessions : List (Seid × SessionContext))
@@ -660,12 +679,6 @@ def filterSessionsForRetention (sessions : List (Seid × SessionContext))
     (retained, hadRetained)
 
 /-- UP function handling of a CP-initiated PFCP Association Setup Request. -/
-@[req "REQ-29244-6.2.6.2.2-001" "REQ-29244-6.2.6.2.2-002" "REQ-29244-6.2.6.2.2-003"
-  "REQ-29244-6.2.6.2.2-004" "REQ-29244-6.2.6.2.2-005" "REQ-29244-6.2.6.2.2-006"
-  "REQ-29244-6.2.6.2.2-007" "REQ-29244-6.2.6.2.2-008" "REQ-29244-6.2.6.2.2-009"
-  "REQ-29244-6.2.6.2.2-010" "REQ-29244-6.2.6.2.2-011" "REQ-29244-6.2.6.2.2-012"
-  "REQ-29244-6.2.6.2.2-013" "REQ-29244-6.2.6.2.2-014" "REQ-29244-6.2.6.2.2-015"
-  "REQ-29244-6.2.6.2.2-016"]
 def handleUpAssocSetupReq (s : SessionProcState) (peerIp : EntityAddr)
     (req : AssocSetupReqMsg) (rejectCause : Option PfcpSessCause := none) :
     SessionProcState × AssocSetupOutcome :=
@@ -743,8 +756,7 @@ def handleCpAssocSetupResp (s : SessionProcState) (upIp : EntityAddr)
   else s
 
 /-- CP function handling of a UP-initiated PFCP Association Setup Request. -/
-@[req "REQ-29244-6.2.6.3.2-001" "REQ-29244-6.2.6.3.2-002" "REQ-29244-6.2.6.3.2-003"
-  "REQ-29244-6.2.6.3.2-004" "REQ-29244-6.2.6.3.2-005"]
+@[req "REQ-29244-6.2.6.3.2-001" "REQ-29244-6.2.6.3.2-002" "REQ-29244-6.2.6.3.2-004"]
 def handleCpAssocSetupReq (s : SessionProcState) (upIp : EntityAddr)
     (req : AssocSetupReqMsg) (rejectCause : Option PfcpSessCause := none) :
     SessionProcState × AssocSetupOutcome :=
@@ -793,8 +805,7 @@ def handleCpAssocSetupReq (s : SessionProcState) (upIp : EntityAddr)
 /-! ## Clause 6.2.7: PFCP Association Update Procedure -/
 
 /-- PFCP Association Update Request message (CP- or UP-initiated). -/
-@[req "REQ-29244-6.2.7.1-001" "REQ-29244-6.2.7.1-002" "REQ-29244-6.2.7.2.1-001"
-  "REQ-29244-6.2.7.3.1-001" "REQ-29244-6.2.7.3.1-002" "REQ-29244-6.2.7.3.1-003"]
+@[req "REQ-29244-6.2.7.1-001" "REQ-29244-6.2.7.1-002"]
 structure AssocUpdateReqMsg where
   /-- PFCP header (node-related, `seid = none`). -/
   header : Header
@@ -944,9 +955,8 @@ def cpGracefulReleasePlan (s : SessionProcState) (upPeer : NodeId)
   (toDelete, true)
 
 /-- CP function handling of a UP-initiated PFCP Association Update Request. -/
-@[req "REQ-29244-6.2.7.3.2-001" "REQ-29244-6.2.7.3.2-002" "REQ-29244-6.2.7.3.2-003"
-  "REQ-29244-6.2.7.3.2-004" "REQ-29244-6.2.7.3.2-005" "REQ-29244-6.2.7.3.2-006"
-  "REQ-29244-6.2.7.3.2-007" "REQ-29244-6.2.7.3.2-009" "REQ-29244-6.2.7.3.2-010"]
+@[req "REQ-29244-6.2.7.3.2-001" "REQ-29244-6.2.7.3.2-002"
+  "REQ-29244-6.2.7.3.2-003" "REQ-29244-6.2.7.3.2-010"]
 def handleCpAssocUpdateReq (s : SessionProcState) (req : AssocUpdateReqMsg) :
     SessionProcState × AssocUpdateRespMsg :=
   let hdr := buildMatchedResponseHeader msgTypeAssocUpdateResp none req.header
@@ -1287,8 +1297,8 @@ def removeRuleRefs (rules : List PfcpRule) (removedIds : List RuleId) : List Pfc
     else r
 
 /-- PFCP Session Modification Request message. -/
-@[req "REQ-29244-6.3.3.1-001" "REQ-29244-6.3.3.2-001" "REQ-29244-6.3.3.2-002"
-  "REQ-29244-6.3.3.2-004" "REQ-29244-6.3.3.2-005"]
+@[req "REQ-29244-6.3.3.1-001" "REQ-29244-6.3.3.2-001"
+  "REQ-29244-6.3.3.2-002" "REQ-29244-6.3.3.2-004"]
 structure SessionModReqMsg where
   /-- PFCP header (session-related, targeting the UP F-SEID). -/
   header : Header
@@ -1318,9 +1328,8 @@ structure SessionModRespMsg where
 
 /-- Build a CP-initiated PFCP Session Modification Request, rejecting duplicate
 Rule ID operations and incomplete PDI updates. -/
-@[req "REQ-29244-6.3.3.1-001" "REQ-29244-6.3.3.2-001" "REQ-29244-6.3.3.2-002"
-  "REQ-29244-6.3.3.2-003" "REQ-29244-6.3.3.2-004" "REQ-29244-6.3.3.2-005"
-  "REQ-29244-6.3.3.2-006"]
+@[req "REQ-29244-6.3.3.1-001" "REQ-29244-6.3.3.2-001"
+  "REQ-29244-6.3.3.2-002" "REQ-29244-6.3.3.2-004"]
 def buildCpSessionModReq (s : SessionProcState) (cpSeid : Seid) (ops : List RuleUpdateOp)
     (completePdi : Bool := true) : Option (SessionModReqMsg × SessionProcState) :=
   if !modOpsNoDuplicateRuleIds ops || !completePdi then none
@@ -1382,8 +1391,7 @@ def applyRuleOps (rules : List PfcpRule) (ops : List RuleUpdateOp) (allowPartial
     (rules, [], badIds.reverse)
 
 /-- UP function handling of a PFCP Session Modification Request. -/
-@[req "REQ-29244-6.3.3.3-001" "REQ-29244-6.3.3.3-002" "REQ-29244-6.3.3.3-003"
-  "REQ-29244-6.3.3.3-004" "REQ-29244-6.3.3.3-005" "REQ-29244-6.3.3.3-006"
+@[req "REQ-29244-6.3.3.3-001" "REQ-29244-6.3.3.3-003"
   "REQ-29244-6.3.3.3-007" "REQ-29244-6.3.3.3-008"]
 def handleUpSessionModReq (s : SessionProcState) (req : SessionModReqMsg) :
     SessionProcState × SessionModRespMsg :=
@@ -1598,8 +1606,7 @@ def seqUniqueInQueue (q : List PendingRequest) (seq : SeqNum) : Bool :=
 /-- Enqueue an outgoing Request message for reliable delivery on `ep`, starting
 timer `T1`. Allows multiple outstanding requests provided the sequence number is
 unique for the endpoint. -/
-@[req "REQ-29244-6.4-001" "REQ-29244-6.4-002" "REQ-29244-6.4-003"
-  "REQ-29244-6.4-004" "REQ-29244-6.4-005"]
+@[req "REQ-29244-6.4-001" "REQ-29244-6.4-002" "REQ-29244-6.4-004" "REQ-29244-6.4-005"]
 def enqueueRequest (s : SessionProcState) (ep : PfcpEndpoint) (hdr : Header)
     (payload : List UInt8) (now : Nat) (t1 : Nat := 5) (n1 : Nat := 3) :
     Option SessionProcState :=
@@ -1621,8 +1628,7 @@ def enqueueRequest (s : SessionProcState) (ep : PfcpEndpoint) (hdr : Header)
 If `retries < maxRetries`, retransmits the exact original message (header,
 payload, endpoint unchanged) and restarts T1. Otherwise ceases retransmission,
 marks the request failed, and notifies the PFCP application layer. -/
-@[req "REQ-29244-6.4-002" "REQ-29244-6.4-006" "REQ-29244-6.4-007"
-  "REQ-29244-6.4-008" "REQ-29244-6.4-013"]
+@[req "REQ-29244-6.4-006" "REQ-29244-6.4-007" "REQ-29244-6.4-008" "REQ-29244-6.4-013"]
 def onT1Expiry (s : SessionProcState) (ep : PfcpEndpoint) (seq : SeqNum) (now : Nat) :
     SessionProcState × Option PendingRequest :=
   let q := (assocLookup s.sendQueues ep).getD []
@@ -1652,8 +1658,7 @@ def onT1Expiry (s : SessionProcState) (ep : PfcpEndpoint) (seq : SeqNum) (now : 
 - Duplicate responses are discarded.
 - Unmatched responses (not matching an outstanding request) are discarded.
 - Matching responses acknowledge and settle the outstanding request. -/
-@[req "REQ-29244-6.4-002" "REQ-29244-6.4-009" "REQ-29244-6.4-010"
-  "REQ-29244-6.4-011" "REQ-29244-6.4-012"]
+@[req "REQ-29244-6.4-002" "REQ-29244-6.4-009" "REQ-29244-6.4-010"]
 def onReceiveResponse (s : SessionProcState) (ep : PfcpEndpoint) (respHdr : Header) :
     SessionProcState × Bool :=
   let key := (ep, respHdr.sequence)
@@ -1696,8 +1701,7 @@ UDP/IP packet:
 - Both CP and UP must have indicated support for bundling.
 - Node-related messages (`seid = none`) shall not be bundled.
 - Session-related messages targeting different peer IP addresses shall not be bundled. -/
-@[req "REQ-29244-6.5-002" "REQ-29244-6.5-003" "REQ-29244-6.5-004"
-  "REQ-29244-6.5-005" "REQ-29244-6.5-006" "REQ-29244-6.5-007"]
+@[req "REQ-29244-6.5-003" "REQ-29244-6.5-004" "REQ-29244-6.5-005"]
 def canBundleMessages (bundlingAllowed : Bool) (msgs : List BundledMsgEntry) : Bool :=
   if !bundlingAllowed then false
   else
@@ -1766,6 +1770,99 @@ theorem assoc_setup_overwrite_deletes_without_retention (s : SessionProcState)
     s'.sessions = s.sessions.filter (fun p => p.2.peer != req.nodeId) ∧
     ∃ r, out = .setupResponse r ∧ r.psrei = false ∧ r.cause = .requestAccepted := by
   simp [handleUpAssocSetupReq, hver, hold, hnoret, filterSessionsForRetention]
+
+/-- Accepted UP Association Setup stores the peer Node ID and responds with
+success cause and the UP node's ID. -/
+@[req "REQ-29244-6.2.6.2.2-001" "REQ-29244-6.2.6.2.2-002"
+  "REQ-29244-6.2.6.2.2-003" "REQ-29244-6.2.6.2.2-004"]
+theorem handleUpAssocSetupReq_stores_peer (s : SessionProcState) (ip : EntityAddr)
+    (req : AssocSetupReqMsg) (hver : req.protocolVersion = s.supportedVersion) :
+    let (s', out) := handleUpAssocSetupReq s ip req none
+    (assocLookup s'.associations req.nodeId).isSome = true ∧
+    ∃ r, out = .setupResponse r ∧ r.cause = .requestAccepted ∧ r.nodeId = s.nodeId := by
+  simp [handleUpAssocSetupReq, hver, assocLookup_set_self]
+
+/-- Accepted UP Association Setup Response includes features, UE IP pools,
+NF Instance ID, and supported Packet Inspection functionalities. -/
+@[req "REQ-29244-6.2.6.2.2-005" "REQ-29244-6.2.6.2.2-006"
+  "REQ-29244-6.2.6.2.2-007" "REQ-29244-6.2.6.2.2-008"]
+theorem handleUpAssocSetupReq_resp_up_info (s : SessionProcState) (ip : EntityAddr)
+    (req : AssocSetupReqMsg) (hver : req.protocolVersion = s.supportedVersion) :
+    ∃ r, (handleUpAssocSetupReq s ip req none).2 = .setupResponse r ∧
+      r.features = s.features ∧ r.ueIpPools = s.ueIpPools ∧
+      r.nfInstanceId = s.nfInstanceId ∧ r.packetInspection = s.packetInspection := by
+  simp [handleUpAssocSetupReq, hver]
+
+/-- Accepted UP Association Setup Response includes operator UPF capabilities and UUPSI. -/
+@[req "REQ-29244-6.2.6.2.2-009" "REQ-29244-6.2.6.2.2-016"]
+theorem handleUpAssocSetupReq_resp_caps_uupsi (s : SessionProcState) (ip : EntityAddr)
+    (req : AssocSetupReqMsg) (hver : req.protocolVersion = s.supportedVersion) :
+    ∃ r, (handleUpAssocSetupReq s ip req none).2 = .setupResponse r ∧
+      r.operatorCaps = s.operatorCaps ∧ r.uupsi = s.isIpups := by
+  simp [handleUpAssocSetupReq, hver]
+
+/-- Rejecting a CP-initiated Association Setup returns the error cause without modifying state. -/
+@[req "REQ-29244-6.2.6.2.2-011"]
+theorem handleUpAssocSetupReq_reject_cause (s : SessionProcState) (ip : EntityAddr)
+    (req : AssocSetupReqMsg) (err : PfcpSessCause)
+    (hver : req.protocolVersion = s.supportedVersion) :
+    let (s', out) := handleUpAssocSetupReq s ip req (some err)
+    s' = s ∧ ∃ r, out = .setupResponse r ∧ r.cause = err := by
+  simp [handleUpAssocSetupReq, hver]
+
+/-- Re-establishing an existing association with Session Retention Information sets
+`psrei` iff at least one existing session of that peer is retained. -/
+@[req "REQ-29244-6.2.6.2.2-012" "REQ-29244-6.2.6.2.2-015"]
+theorem handleUpAssocSetupReq_overwrite_retains (s : SessionProcState) (ip : EntityAddr)
+    (req : AssocSetupReqMsg) (oldAssoc : SessionAssocRecord) (ri : SessionRetentionInfo)
+    (hver : req.protocolVersion = s.supportedVersion)
+    (hold : assocLookup s.associations req.nodeId = some oldAssoc)
+    (hret : req.retentionInfo = some ri) :
+    ∃ r, (handleUpAssocSetupReq s ip req none).2 = .setupResponse r ∧
+      r.psrei = (filterSessionsForRetention s.sessions req.nodeId (some ri)).2 := by
+  simp [handleUpAssocSetupReq, hver, hold, hret]
+
+/-- CP Association Update rejects an unknown Node ID with `unknownNodeId`. -/
+@[req "REQ-29244-6.2.7.3.2-004"]
+theorem handleCpAssocUpdateReq_unknown_node (s : SessionProcState) (req : AssocUpdateReqMsg)
+    (hunk : assocLookup s.associations req.nodeId = none) :
+    let (s', resp) := handleCpAssocUpdateReq s req
+    s' = s ∧ resp.cause = .unknownNodeId := by
+  simp [handleCpAssocUpdateReq, hunk]
+
+/-- CP Association Update for a known UP peer requesting release returns success
+and places the peer in `drainingPeers`. -/
+@[req "REQ-29244-6.2.7.3.2-005" "REQ-29244-6.2.7.3.2-006" "REQ-29244-6.2.7.3.2-007"]
+theorem handleCpAssocUpdateReq_success_draining (s : SessionProcState) (req : AssocUpdateReqMsg)
+    (a : SessionAssocRecord) (hknown : assocLookup s.associations req.nodeId = some a)
+    (hrel : req.requestRelease = true) :
+    let (s', resp) := handleCpAssocUpdateReq s req
+    resp.cause = .requestAccepted ∧ s'.drainingPeers.contains req.nodeId = true := by
+  unfold handleCpAssocUpdateReq
+  simp only [hknown, hrel, Bool.true_or, ↓reduceIte]
+  refine ⟨trivial, ?_⟩
+  by_cases hc : req.nodeId ∈ s.drainingPeers <;> simp [hc]
+
+/-- Under mutual EPFAR, a UP-initiated Association Update with `urssFlag = true`
+queues an immediate association release trigger on the CP node. -/
+@[req "REQ-29244-6.2.7.3.2-009"]
+theorem handleCpAssocUpdateReq_urss_triggers_release (s : SessionProcState)
+    (req : AssocUpdateReqMsg) (a : SessionAssocRecord)
+    (hknown : assocLookup s.associations req.nodeId = some a)
+    (hurss : req.urssFlag = true)
+    (hcpf : s.features.epfar = true)
+    (hupf : (req.features.getD a.peerFeatures).epfar = true) :
+    (handleCpAssocUpdateReq s req).1.pendingAssocReleases.contains req.nodeId = true := by
+  unfold handleCpAssocUpdateReq
+  simp only [hknown, hurss, mutualEpfar, hcpf, hupf, Bool.and_self, ↓reduceIte]
+  by_cases hc : req.nodeId ∈ s.pendingAssocReleases <;> simp [hc]
+
+/-- `buildCpSessionModReq` rejects modification requests with duplicate Rule IDs. -/
+@[req "REQ-29244-6.3.3.2-005" "REQ-29244-6.3.3.2-006"]
+theorem buildCpSessionModReq_rejects_dup (s : SessionProcState) (cpSeid : Seid)
+    (ops : List RuleUpdateOp) (hdup : modOpsNoDuplicateRuleIds ops = false) :
+    buildCpSessionModReq s cpSeid ops true = none := by
+  simp [buildCpSessionModReq, hdup]
 
 /-- Under MPAS, when another association in the same SMF set remains established,
 UP Association Release preserves all existing sessions. -/
@@ -1967,5 +2064,91 @@ theorem bundled_single_matches_individual {S M O : Type} (handler : S → M → 
     processBundledMessages handler init [m] =
       ((handler init m).1, [(handler init m).2]) := by
   simp [processBundledMessages]
+
+/-- CP-initiated association setup is always supported; UP-initiated requires the feature flag. -/
+@[req "REQ-29244-6.2.6.1-003" "REQ-29244-6.2.6.1-004"]
+theorem supportsAssocSetupInitiator_cp_always (f : SessFeatures) :
+    supportsAssocSetupInitiator true f = true ∧
+      supportsAssocSetupInitiator false f = f.upInitiatedAssoc := ⟨rfl, rfl⟩
+
+/-- CP Association Update sets `releasePrepStart` only when EPFAR is mutually supported. -/
+@[req "REQ-29244-6.2.7.1-001" "REQ-29244-6.2.7.2.1-001"]
+theorem buildCpAssocUpdateReq_epfar_gate (s : SessionProcState) (peer : NodeId)
+    (a : SessionAssocRecord) (h : assocLookup s.associations peer = some a)
+    (f : Option SessFeatures) (prep : Bool) :
+    ∃ req s', buildCpAssocUpdateReq s peer f prep = some (req, s') ∧
+      req.releasePrepStart = (prep && mutualEpfar s a) := by
+  simp [buildCpAssocUpdateReq, h]
+
+/-- UP Association Update rejects an unknown CP peer and leaves state unchanged. -/
+@[req "REQ-29244-6.2.7.2.2-002"]
+theorem handleUpAssocUpdateReq_unknown_node (s : SessionProcState) (req : AssocUpdateReqMsg)
+    (hunk : assocLookup s.associations req.nodeId = none) :
+    let (s', resp) := handleUpAssocUpdateReq s req
+    s' = s ∧ resp.cause = .unknownNodeId := by
+  simp [handleUpAssocUpdateReq, hunk]
+
+/-- Receiving an Association Update Response leaves the UP association intact. -/
+@[req "REQ-29244-6.2.7.3.1-004"]
+theorem handleUpAssocUpdateResp_preserves_state (s : SessionProcState)
+    (resp : AssocUpdateRespMsg) :
+    handleUpAssocUpdateResp s resp = s := rfl
+
+/-- Building a UP Node Report Request always uses a node-related header (`seid = none`). -/
+@[req "REQ-29244-6.2.9.1-001" "REQ-29244-6.2.9.2-001" "REQ-29244-6.2.9.2-002"]
+theorem buildUpNodeReportReq_node_header (s : SessionProcState) (r : NodeReportInfo) :
+    (buildUpNodeReportReq s r).1.header.seid = none ∧
+      (buildUpNodeReportReq s r).1.report = r := ⟨rfl, rfl⟩
+
+/-- CP refuses to build a Session Establishment Request for a peer without an active
+association or while draining. -/
+@[req "REQ-29244-6.3.2.1-001" "REQ-29244-6.3.2.2-001"]
+theorem buildCpSessionEstReq_requires_assoc (s : SessionProcState) (upPeer : NodeId)
+    (rules : List PfcpRule) (hno : cpCanInitiateSession s upPeer = false) :
+    buildCpSessionEstReq s upPeer rules false = none := by
+  simp [buildCpSessionEstReq, hno]
+
+/-- CP records continuation when Session Establishment Response succeeds. -/
+@[req "REQ-29244-6.3.2.2-003"]
+theorem handleCpSessionEstResp_accepted (s : SessionProcState) (seid : Seid)
+    (resp : SessionEstRespMsg) (hc : resp.cause = .requestAccepted) :
+    (handleCpSessionEstResp s seid resp).2 = true := by
+  simp [handleCpSessionEstResp, hc]
+
+/-- `buildCpSessionModReq` builds nothing when the session does not exist. -/
+@[req "REQ-29244-6.3.3.1-001"]
+theorem buildCpSessionModReq_missing_session (s : SessionProcState) (cpSeid : Seid)
+    (ops : List RuleUpdateOp) (huniq : modOpsNoDuplicateRuleIds ops = true)
+    (hmiss : assocLookup s.sessions cpSeid = none) :
+    buildCpSessionModReq s cpSeid ops true = none := by
+  simp [buildCpSessionModReq, huniq, hmiss]
+
+/-- `buildCpSessionDelReq` builds nothing when the session does not exist. -/
+@[req "REQ-29244-6.3.4.1-001" "REQ-29244-6.3.4.2-001"]
+theorem buildCpSessionDelReq_missing_session (s : SessionProcState) (cpSeid : Seid)
+    (hmiss : assocLookup s.sessions cpSeid = none) :
+    buildCpSessionDelReq s cpSeid = none := by
+  simp [buildCpSessionDelReq, hmiss]
+
+/-- Accepted CP Session Deletion Response logs the deleted session SEID. -/
+@[req "REQ-29244-6.3.4.2-003"]
+theorem handleCpSessionDelResp_accepted (s : SessionProcState) (cpSeid : Seid)
+    (resp : SessionDelRespMsg) (hc : resp.cause = .requestAccepted) :
+    (handleCpSessionDelResp s cpSeid resp).2 = true := by
+  simp [handleCpSessionDelResp, hc, PfcpSessCause.isSuccess]
+
+/-- `buildUpSessionReportReq` builds nothing when the session does not exist. -/
+@[req "REQ-29244-6.3.5.1-001" "REQ-29244-6.3.5.2-001"]
+theorem buildUpSessionReportReq_missing_session (s : SessionProcState) (upSeid : Seid)
+    (r : SessionReportInfo) (hmiss : assocLookup s.sessions upSeid = none) :
+    buildUpSessionReportReq s upSeid r false = none := by
+  simp [buildUpSessionReportReq, hmiss]
+
+/-- Accepted UP Session Report Response records delivery confirmation. -/
+@[req "REQ-29244-6.3.5.2-004"]
+theorem handleUpSessionReportResp_accepted (s : SessionProcState) (upSeid : Seid)
+    (resp : SessionReportRespMsg) (hc : resp.cause = .requestAccepted) :
+    (handleUpSessionReportResp s upSeid resp).2 = true := by
+  simp [handleUpSessionReportResp, hc, PfcpSessCause.isSuccess]
 
 end FiveGLean.TS29244

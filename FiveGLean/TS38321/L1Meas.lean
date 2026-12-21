@@ -196,14 +196,22 @@ configuration that `ltm-ResourcesForChannelMeasurement` designates. -/
 def L1Applicability.candidateRs (a : L1Applicability) : List (Nat × List Nat) :=
   (a.resourceConfigs.lookup a.resourcesForChannelMeasurement).getD []
 
-/-- The RS of the current beam of the serving cell. -/
+/-- The RS of the current beam of the serving cell: the RS in the indicated TCI state when
+`ltm-NZP-CSI-RS-ResourceSet` is included, otherwise the SSB QCLed with it. -/
+@[req "REQ-38321-5.35.3.1-002" "REQ-38321-5.35.3.1-003"]
 def L1Applicability.servingRs (a : L1Applicability) : Nat := if a.nzpCsiRs then a.tciRs else a.qclSsb
+
+/-- The applicable RSs of the LTM candidate cells: restricted to `ltm-CandidateReportConfigList`
+when configured, otherwise all candidate cells in the associated resource configuration. -/
+@[req "REQ-38321-5.35.3.1-004" "REQ-38321-5.35.3.1-005"]
+def L1Applicability.applicableCandidates (a : L1Applicability) : List (Nat × Nat) :=
+  (a.candidateRs.filter fun c => match a.candidateList with | some l => c.1 ∈ l | none => true).flatMap
+    fun c => c.2.map fun r => (c.1, r)
 
 /-- The applicable RSs: for eventLTM2 the RS of the current beam of the SpCell; for eventLTM3,
 4 or 5 the RSs of the LTM candidate cells (listed in `ltm-CandidateReportConfigList` when
 configured). -/
-@[req "REQ-38321-5.35.3.1-001" "REQ-38321-5.35.3.1-002" "REQ-38321-5.35.3.1-003"
-  "REQ-38321-5.35.3.1-004" "REQ-38321-5.35.3.1-005"]
+@[req "REQ-38321-5.35.3.1-001"]
 def L1Applicability.applicable (a : L1Applicability) : List Nat × List (Nat × Nat) :=
   ((if a.eventLtm2 then [a.servingRs] else []),
    if a.eventLtm3 || a.eventLtm4 || a.eventLtm5 then
@@ -211,9 +219,24 @@ def L1Applicability.applicable (a : L1Applicability) : List Nat × List (Nat × 
        fun c => c.2.map fun r => (c.1, r)
    else [])
 
+/-- `applicable.2` equals `applicableCandidates` when eventLTM3, eventLTM4, or eventLTM5 is
+configured. -/
+theorem L1Applicability.applicable_snd_eq (a : L1Applicability)
+    (h : (a.eventLtm3 || a.eventLtm4 || a.eventLtm5) = true) :
+    a.applicable.2 = a.applicableCandidates := by
+  simp [L1Applicability.applicable, L1Applicability.applicableCandidates, h]
+
+/-- Derived L1 measurement results for all applicable RSs (using the layer 1 filtered value). -/
+@[req "REQ-38321-5.35.3.1-006"]
+def L1Applicability.deriveApplicable (a : L1Applicability) (lookupServing : Nat → Option L1Sample)
+    (lookupCand : Nat → Nat → Option L1Sample) : List (Nat × Int) × List ((Nat × Nat) × Int) :=
+  let (sv, cs) := a.applicable
+  (sv.filterMap fun r => (lookupServing r).map fun s => (r, s.used),
+   cs.filterMap fun p => (lookupCand p.1 p.2).map fun s => (p, s.used))
+
 /-- Also measured: the current beam of the SpCell for eventLTM3 or eventLTM5, or for eventLTM4
 with `reportCurrentBeam`. -/
-@[req "REQ-38321-5.35.3.1-006" "REQ-38321-5.35.3.1-007" "REQ-38321-5.35.3.1-008"]
+@[req "REQ-38321-5.35.3.1-007" "REQ-38321-5.35.3.1-008"]
 def L1Applicability.measuresCurrentBeam (a : L1Applicability) : Option Nat :=
   if a.eventLtm3 || a.eventLtm5 || (a.eventLtm4 && a.reportCurrentBeam) then some a.servingRs else none
 
@@ -301,30 +324,41 @@ def L1ReportState.addTrig (s : L1ReportState) (t : L1Trig) : L1ReportState :=
 /-- Add to a list without duplicates. -/
 def addNew (l : List Nat) (r : Nat) : List Nat := if r ∈ l then l else l ++ [r]
 
+/-- Update the beam lists for one RS whose entering condition held for TTT: if it is in
+`BEAM_LEAVING_LIST`, remove it there and add it to `BEAM_REPORTED_LIST`; otherwise add it to
+`BEAM_ENTERING_LIST`. -/
+@[req "REQ-38321-5.35.3.1-010" "REQ-38321-5.35.3.1-011" "REQ-38321-5.35.3.1-012"]
+def l1ApplyEntryRs (a : L1ReportState) (r : Nat) : L1ReportState :=
+  if r ∈ a.leaving then
+    { a with leaving := a.leaving.erase r, reported := addNew a.reported r }
+  else { a with entering := addNew a.entering r }
+
+/-- Update the beam lists for RSs whose leaving condition held for TTT: remove `inEnt` from
+`BEAM_ENTERING_LIST`, remove `inRep` from `BEAM_REPORTED_LIST`, and add `inRep` to
+`BEAM_LEAVING_LIST`. -/
+@[req "REQ-38321-5.35.3.1-014" "REQ-38321-5.35.3.1-015" "REQ-38321-5.35.3.1-016"]
+def l1ApplyLeaveRs (s : L1ReportState) (inEnt inRep : List Nat) : L1ReportState :=
+  { s with entering := s.entering.filter (· ∉ inEnt),
+           reported := s.reported.filter (· ∉ inRep),
+           leaving := inRep.foldl addNew s.leaving }
+
+/-- Trigger a leaving report only when `reportOnLeave` is configured. -/
+@[req "REQ-38321-5.35.1-009" "REQ-38321-5.35.3.1-017"]
+def l1ApplyLeaveTrigger (cfg : L1ReportConfig) (s : L1ReportState) : L1ReportState :=
+  if cfg.reportOnLeave then s.addTrig .leave else s
+
 /-- Clause 5.35.3.1: evaluation of the entry and leaving conditions. -/
-@[req "REQ-38321-5.35.1-009" "REQ-38321-5.35.3.1-009" "REQ-38321-5.35.3.1-010"
-  "REQ-38321-5.35.3.1-011" "REQ-38321-5.35.3.1-012" "REQ-38321-5.35.3.1-013"
-  "REQ-38321-5.35.3.1-014" "REQ-38321-5.35.3.1-015" "REQ-38321-5.35.3.1-016"
-  "REQ-38321-5.35.3.1-017"]
+@[req "REQ-38321-5.35.3.1-009" "REQ-38321-5.35.3.1-013"]
 def l1Evaluate (cfg : L1ReportConfig) (s : L1ReportState) (entryRs leaveRs : List Nat) : L1ReportState :=
   let newEntry := entryRs.filter fun r => r ∉ s.entering && r ∉ s.reported
   if !newEntry.isEmpty then
-    let s1 := newEntry.foldl
-      (fun (a : L1ReportState) r =>
-        if r ∈ a.leaving then
-          { a with leaving := a.leaving.erase r, reported := addNew a.reported r }
-        else { a with entering := addNew a.entering r })
-      { s with mrEntry := true }
+    let s1 := newEntry.foldl l1ApplyEntryRs { s with mrEntry := true }
     s1.addTrig .entry
   else
     let inEnt := leaveRs.filter (· ∈ s.entering)
     let inRep := leaveRs.filter (· ∈ s.reported)
     if !(inEnt ++ inRep).isEmpty then
-      let s1 : L1ReportState :=
-        { s with entering := s.entering.filter (· ∉ inEnt),
-                 reported := s.reported.filter (· ∉ inRep),
-                 leaving := inRep.foldl addNew s.leaving }
-      if cfg.reportOnLeave then s1.addTrig .leave else s1
+      l1ApplyLeaveTrigger cfg (l1ApplyLeaveRs s inEnt inRep)
     else s
 
 /-- The measured RSs (with their samples) whose entering condition is fulfilled; this list is the
@@ -374,30 +408,46 @@ the triggered reports. -/
 @[req "REQ-38321-5.35.1-010" "REQ-38321-5.35.1-011" "REQ-38321-5.35.1-012" "REQ-38321-5.35.1-013"]
 def l1Remove (_ : L1ReportState) : L1ReportState := {}
 
+/-- Update `MR_SENT_COUNTER` and the periodical reporting timer commands when generating a full
+event triggered L1 measurement report (clause 5.35.4). -/
+@[req "REQ-38321-5.35.4-003" "REQ-38321-5.35.4-004" "REQ-38321-5.35.4-005" "REQ-38321-5.35.4-006"]
+def l1PeriodicCmds (cfg : L1ReportConfig) (s : L1ReportState) :
+    Nat × List (TimerCmd L1Timer) :=
+  match cfg.reportAmount with
+  | some amount =>
+    let base := if s.pending.any (· == .entry) then 0 else s.mrSent
+    let n := base + 1
+    (n, [.stop .periodicReportingTimer] ++
+          (if n < amount then [.start .periodicReportingTimer cfg.reportInterval] else []))
+  | none => (s.mrSent, [])
+
+/-- State update after generating a full report: move `BEAM_ENTERING_LIST` into
+`BEAM_REPORTED_LIST`, clear `BEAM_ENTERING_LIST` and `BEAM_LEAVING_LIST`, and cancel pending
+triggers. -/
+@[req "REQ-38321-5.35.4-007" "REQ-38321-5.35.4-008" "REQ-38321-5.35.4-009" "REQ-38321-5.35.4-012"]
+def l1FullReportState (s : L1ReportState) (mrSent : Nat) : L1ReportState :=
+  let reported := s.entering.foldl addNew s.reported
+  { s with mrSent := mrSent, entering := [], leaving := [], reported := reported, pending := [] }
+
+/-- When `BEAM_REPORTED_LIST` is empty after a full report, remove the `MR_LIST` entry and stop
+the periodical reporting timer. -/
+@[req "REQ-38321-5.35.4-010" "REQ-38321-5.35.4-011"]
+def l1EmptyReportedCleanup (s1 : L1ReportState) (cmds : List (TimerCmd L1Timer)) :
+    L1ReportState × List (TimerCmd L1Timer) :=
+  if s1.reported.isEmpty then
+    ({ s1 with mrEntry := false }, cmds ++ [.stop .periodicReportingTimer])
+  else (s1, cmds)
+
 /-- Clause 5.35.4 for a grant: the report (full, truncated, or scheduling request). -/
-@[req "REQ-38321-5.35.4-001" "REQ-38321-5.35.4-002" "REQ-38321-5.35.4-003" "REQ-38321-5.35.4-004"
-  "REQ-38321-5.35.4-005" "REQ-38321-5.35.4-006" "REQ-38321-5.35.4-007" "REQ-38321-5.35.4-008"
-  "REQ-38321-5.35.4-009" "REQ-38321-5.35.4-010" "REQ-38321-5.35.4-011" "REQ-38321-5.35.4-012"
-  "REQ-38321-5.35.4-013" "REQ-38321-5.35.4-014" "REQ-38321-5.35.4-015"]
+@[req "REQ-38321-5.35.4-001" "REQ-38321-5.35.4-002"]
 def l1Serve (cfg : L1ReportConfig) (s : L1ReportState) (newTx fitsFull fitsTruncated : Bool) :
     L1ReportState × List (TimerCmd L1Timer) × List L1Output :=
   if s.pending.isEmpty then (s, [], [])
   else if newTx && fitsFull then
-    -- count the reports sent when reportAmount is configured
-    let counted : Nat × List (TimerCmd L1Timer) :=
-      match cfg.reportAmount with
-      | some amount =>
-        let base := if s.pending.any (· == .entry) then 0 else s.mrSent
-        let n := base + 1
-        (n, [.stop .periodicReportingTimer] ++
-              (if n < amount then [.start .periodicReportingTimer cfg.reportInterval] else []))
-      | none => (s.mrSent, [])
-    let reported := s.entering.foldl addNew s.reported
-    let s1 : L1ReportState :=
-      { s with mrSent := counted.1, entering := [], leaving := [], reported := reported, pending := [] }
-    if reported.isEmpty then
-      ({ s1 with mrEntry := false }, counted.2 ++ [.stop .periodicReportingTimer], [.generateReport])
-    else (s1, counted.2, [.generateReport])
+    let counted := l1PeriodicCmds cfg s
+    let s1 := l1FullReportState s counted.1
+    let (s2, cmds2) := l1EmptyReportedCleanup s1 counted.2
+    (s2, cmds2, [.generateReport])
   else if newTx && fitsTruncated then (s, [], [.generateTruncatedReport])
   else (s, [.stop .periodicReportingTimer], [.triggerSr])
 
@@ -427,8 +477,9 @@ theorem l1Serve_full_clears (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.p
     cases h : s.pending with
     | nil => exact absurd h hp
     | cons _ _ => rfl
-  simp only [l1Serve, hp', Bool.false_eq_true, ↓reduceIte, Bool.and_self]
-  split <;> (split <;> simp)
+  simp only [l1Serve, hp', Bool.false_eq_true, ↓reduceIte, Bool.and_self,
+    l1EmptyReportedCleanup, l1FullReportState]
+  by_cases h : (s.entering.foldl addNew s.reported).isEmpty = true <;> simp [h]
 
 /-- A full report is generated when there is a triggered report and the grant fits it. -/
 theorem l1Serve_generates (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ []) (c : Bool) :
@@ -438,9 +489,21 @@ theorem l1Serve_generates (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pen
     | nil => exact absurd h hp
     | cons _ _ => rfl
   simp only [l1Serve, hp', Bool.false_eq_true, ↓reduceIte, Bool.and_self]
-  split <;> simp
+  simp
+
+/-- When a report is pending and UL resources fit only the truncated MAC CE, a truncated report
+is generated. -/
+theorem l1Serve_truncated_generates (cfg : L1ReportConfig) (s : L1ReportState)
+    (hp : s.pending ≠ []) :
+    l1Serve cfg s true false true = (s, [], [.generateTruncatedReport]) := by
+  have hp' : s.pending.isEmpty = false := by
+    cases h : s.pending with
+    | nil => exact absurd h hp
+    | cons _ _ => rfl
+  simp [l1Serve, hp']
 
 /-- Without room for a new transmission the SR is triggered and the periodical timer stopped. -/
+@[req "REQ-38321-5.35.4-014" "REQ-38321-5.35.4-015"]
 theorem l1Serve_sr (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pending ≠ []) (f g : Bool) :
     l1Serve cfg s false f g = (s, [.stop .periodicReportingTimer], [.triggerSr]) := by
   have hp' : s.pending.isEmpty = false := by
@@ -460,26 +523,25 @@ theorem l1Serve_timer_iff (cfg : L1ReportConfig) (s : L1ReportState) (hp : s.pen
     cases h : s.pending with
     | nil => exact absurd h hp
     | cons _ _ => rfl
-  simp only [l1Serve, hp', Bool.false_eq_true, ↓reduceIte, Bool.and_self, ha]
+  simp only [l1Serve, hp', Bool.false_eq_true, ↓reduceIte, Bool.and_self,
+    l1EmptyReportedCleanup, l1PeriodicCmds, ha]
   split <;> (split <;> simp_all)
+
+/-- Removal or modification clears `MR_LIST`, all beam lists, `MR_SENT_COUNTER`, and pending
+reports, and emits timer stop and TTT reset outputs. -/
+theorem l1Remove_resets_all (cfg : L1ReportConfig) (ctx : TCtx L1Timer) (s : L1ReportState) :
+    l1Handle cfg ctx s (.input .removedOrModified) =
+      ({}, [.stop .periodicReportingTimer], [.resetTtt]) := rfl
 
 /-- An entering beam not yet entering or reported triggers a report and creates the `MR_LIST`
 entry. -/
 theorem l1Evaluate_fold (newEntry : List Nat) (a : L1ReportState) :
-    (newEntry.foldl
-      (fun (a : L1ReportState) r =>
-        if r ∈ a.leaving then
-          { a with leaving := a.leaving.erase r, reported := addNew a.reported r }
-        else { a with entering := addNew a.entering r }) a).mrEntry = a.mrEntry ∧
-    (newEntry.foldl
-      (fun (a : L1ReportState) r =>
-        if r ∈ a.leaving then
-          { a with leaving := a.leaving.erase r, reported := addNew a.reported r }
-        else { a with entering := addNew a.entering r }) a).pending = a.pending := by
+    (newEntry.foldl l1ApplyEntryRs a).mrEntry = a.mrEntry ∧
+    (newEntry.foldl l1ApplyEntryRs a).pending = a.pending := by
   induction newEntry generalizing a with
   | nil => exact ⟨rfl, rfl⟩
   | cons x xs ih =>
-    simp only [List.foldl_cons]
+    simp only [List.foldl_cons, l1ApplyEntryRs]
     by_cases hx : x ∈ a.leaving
     · simp only [hx, ite_true]; exact ih _
     · simp only [hx]; exact ih _
@@ -505,11 +567,19 @@ theorem l1Evaluate_entry_triggers (cfg : L1ReportConfig) (s : L1ReportState) (en
   · simp [hq]; exact hm
   · simp [hq]; exact hm
 
+/-- A leaving beam triggers a report only when `reportOnLeave` is true. -/
+theorem l1ApplyLeaveTrigger_iff (cfg : L1ReportConfig) (s : L1ReportState)
+    (h : L1Trig.leave ∉ s.pending) :
+    L1Trig.leave ∈ (l1ApplyLeaveTrigger cfg s).pending ↔ cfg.reportOnLeave = true := by
+  unfold l1ApplyLeaveTrigger L1ReportState.addTrig
+  cases hc : cfg.reportOnLeave <;> simp [h]
+
 /-! ## Truncated report: priority of the beams -/
 
 /-- Beams of the truncated report in decreasing order of priority: `BEAM_ENTERING_LIST`,
 `BEAM_LEAVING_LIST`, `BEAM_REPORTED_LIST`, then the other RSs (`all`: the RSs of the `MR_LIST`
 entry), at most `n` of them. -/
+@[req "REQ-38321-5.35.4-013"]
 def truncatedBeams (s : L1ReportState) (all : List Nat) (n : Nat) : List Nat :=
   let ordered := ((s.entering ++ s.leaving ++ s.reported) ++
     all.filter fun r => r ∉ s.entering && r ∉ s.leaving && r ∉ s.reported)

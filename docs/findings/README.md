@@ -1,0 +1,45 @@
+# Findings: inconsistencies in the specifications
+
+This folder records candidate defects in the 3GPP specifications that were found
+by stating properties of the Lean models and checking them. A finding is listed
+only after the clause text was read and a modelling error was ruled out.
+
+Severity scale: **high** (two normative statements demand incompatible behaviour
+in a reachable situation), **medium** (a normative statement is missing, so a
+reachable situation has no specified behaviour), **low** (wording tension that
+a reader can resolve with a reasonable but unwritten rule).
+
+Method: `FiveGLean/TS24501/MM/BehaviourConsistency.lean` states the properties;
+the theorems there are the machine-checked witnesses. Spec version used:
+TS 24.501 V19.8.0 (Rel-19); only clause 5.2.2.3.3 was also read in V20.1.0
+(same text); the other clauses were not compared with Rel-20.
+
+Items written from memory are logged in `docs/FROM_MEMORY.md` (when present).
+None of the findings below depends on such an item: the 5GMM behaviour tables
+were derived from clause text, not from equations.
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F1](F1-t3346-retry-expiry.md) | 5.2.2.3.3 a), 5.2.3.2.1 e), 5.2.3.2.3 b) vs 5.5.1.3.7 a) | contradiction | medium |
+| [F2](F2-non3gpp-deregistration.md) | 5.2.3.2.3 (non-3GPP g) vs 5.1.3.2.1.4.4 and 5.5.2.2.1 | contradiction | low to medium |
+| [F3](F3-registered-limited-service-exit.md) | 5.2.3.2.4 and 5.1.3.2.1.4.5 | missing transition | medium |
+
+## Ruled out
+
+* **Contradictory obligations inside one state.** For every substate of
+  5GMM-DEREGISTERED and 5GMM-REGISTERED, both accesses, every modelled event
+  and 512 environments (T3346, T3502, T3511, update status, high priority,
+  forbidden lists, faster recovery), no table yields two different `shall` acts
+  (`noShallClash`, checked at build time). An offline run over 32768
+  environments gave the same result.
+* **Periodic registration while T3346 runs.** The model starts it, but clause
+  5.5.1.3.7 a) states the T3346 rule explicitly, so this is an abstraction of
+  the model (conditions live in 5.5.1.3.2), not a spec defect.
+
+## Limits of this first pass
+
+The behaviour tables map an event to the UE's reaction but not to a target
+substate, so dead-end states can only be detected where the clause itself is
+silent (F3). The next step is to add target substates to the model, then prove
+reachability and absence of sinks over the whole 5GMM graph, including the
+network side (clause 5.1.3.2.3) and the timer interplay of clause 10.

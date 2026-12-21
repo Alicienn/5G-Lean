@@ -5950,3 +5950,88 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38211.Frame.timingAdvanceTc`, `FiveGLean.TS38211.Frame.crbOfInterlace`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3851: TS 38.211 clause 5.2 base sequence details
+
+- **TS / clause**: TS 38.211, clauses 5.2.2.2 and 5.2.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The closed form of the `M_ZC = 30` base sequence and the Gold initialisation `c_init` of the type 2 sequences for `M_ZC ≥ 30` are lost in the conversion.
+- **Interpretation chosen**: `r̄(n) = e^{-jπ (u + 1)(n + 1)(n + 2) / 31}` for `M_ZC = 30`; `c_init` of type 2 is a parameter of `type2` supplied by the caller. The `q` root uses `q̄ = N_ZC (u + 1) / 31`.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Sequences.type1Base`, `FiveGLean.TS38211.Sequences.type2`, `FiveGLean.TS38211.Sequences.zcRoot`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3852: TS 38.211 clause 6.3.3.1 PRACH equations missing
+
+- **TS / clause**: TS 38.211, clause 6.3.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equations of the restricted set cyclic shifts (`d_u`, sets A and B) and of the preamble formats are lost in the conversion.
+- **Interpretation chosen**: Written from the specification; compared with the locally converted text that contains the equations (libreoffice-math) and with an independent Python implementation. See `docs/FROM_MEMORY.md`.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Prach.dU`, `FiveGLean.TS38211.Prach.restrictedA`, `FiveGLean.TS38211.Prach.restrictedB`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3853: TS 38.211 clause 6.3.2.2 PUCCH group and sequence hopping equations missing
+
+- **TS / clause**: TS 38.211, clauses 6.3.2.2.1 and 6.3.2.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equations of `f_gh` and `v` for group hopping `enable` and sequence hopping `disable`, and the frequency hopping index `n_hop`, are lost in the conversion.
+- **Interpretation chosen**: `enable`: `f_gh = (Σ_{m<8} 2^m c(8 n_s + m)) mod 30`, `v = 0`; `disable`: `f_gh = 0`, `v = c(2 n_s + n_hop)`; `f_ss = n_ID mod 30`. The `c_init` values are those of the converted text.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.PucchSeq.uv`, `FiveGLean.TS38211.PucchSeq.groupCinit`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3854: TS 38.211 clause 7.4.1.2.2 PT-RS subcarrier equation missing
+
+- **TS / clause**: TS 38.211, clause 7.4.1.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The equation giving the PT-RS subcarriers and `k_ref^RB` is lost in the conversion; the cell contents of Table 7.4.1.2.2-1 (`k_ref^RE`) are also lost.
+- **Interpretation chosen**: `k = k_ref^RE + (i K_PT-RS + k_ref^RB) N_sc^RB` with `k_ref^RB = n_RNTI mod K_PT-RS` if `N_RB mod K_PT-RS = 0`, else `n_RNTI mod (N_RB mod K_PT-RS)`. `k_ref^RE` is an input.
+- **Alternatives**: none known
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.Ptrs.kRefRb`, `FiveGLean.TS38211.Ptrs.subcarrier`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3855: TS 38.211 Table 7.4.1.1.2-3 mapping type B columns damaged in the conversion
+
+- **TS / clause**: TS 38.211, clause 7.4.1.1.2, Tables 7.4.1.1.2-3 and 7.4.1.1.2-4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The mapping type B columns of Table 7.4.1.1.2-3 have merged cells that shift values between columns, and Table 7.4.1.1.2-4 (double-symbol DM-RS) is similarly damaged. For `l_d = 13, 14` and `pos1` the type A cell reads `l_0, l_1` in the converted text.
+- **Interpretation chosen**: Type A single symbol is read from the converted text with `l_1` kept symbolic. Type B and double-symbol tables (`DmrsPositionsB`) are read from the text, and the cells emptied by merged cells (single type B `l_d = 6, 7`, double type B `l_d = 6`) are filled from the pattern of the neighbouring rows.
+- **Alternatives**: `l_1` could be the fixed symbol 11 of the published table.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38211.DmrsPositions.typeA`
+- **Status**: open
+- **Decided by**: author, 2026-12-20
+
+### AMB-3856: TS 38.211 Table 6.3.1.5-1 lost four of its six codewords in the conversion
+
+- **TS / clause**: TS 38.211, clause 6.3.1.5, Table 6.3.1.5-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: The row for TPMI 0 to 5 holds only two matrices in the converted text (TPMI 0 and 1); the other four cells are empty.
+- **Interpretation chosen**: TPMI 2 to 5 are the codewords `[1 1]^T`, `[1 -1]^T`, `[1 j]^T`, `[1 -j]^T` with scale `1/sqrt 2`, written from knowledge of the published table.
+- **Alternatives**: none known.
+- **CR reference**: none
+
+### AMB-3857: TS 38.211 Tables 6.3.1.5-29, -38, -39, -40 explicit codewords written as nested matrix blocks
+
+- **TS / clause**: TS 38.211, clause 6.3.1.5, Tables 6.3.1.5-29, 6.3.1.5-38, 6.3.1.5-39 and 6.3.1.5-40
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission (tooling)
+- **Issue**: Several explicit codewords are stored as deeply nested `matrix` blocks in the converted text, so their entries are only recoverable from the nesting.
+- **Interpretation chosen**: The nesting is read as the column vectors it denotes: all ones (8 x 1) for TPMI 32 of Table 29 and TPMI 16 of Table 39, columns `(1,1,1,1,0,0,0,0)` and `(0,0,0,0,1,1,1,1)` for TPMI 104 of Table 40, and `[[1,1],[1,-1]]` and `[[1,1],[j,-j]]` for Table 38.
+- **Alternatives**: none known.
+- **CR reference**: none

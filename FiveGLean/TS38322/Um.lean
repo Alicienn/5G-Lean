@@ -154,12 +154,7 @@ def timerUpdate (cfg : UmConfig) (running : Bool) (st : UmRxState) :
   else (st, stopCmd)
 
 /-- Handling of a received UMD PDU (clauses 5.2.2.2.1 to 5.2.2.2.3). -/
-@[req "REQ-38322-5.2.2.2.1-004" "REQ-38322-5.2.2.2.1-005" "REQ-38322-5.2.2.2.1-006"
-  "REQ-38322-5.2.2.2.2-001" "REQ-38322-5.2.2.2.2-002" "REQ-38322-5.2.2.2.2-003"
-  "REQ-38322-5.2.2.2.2-004" "REQ-38322-5.2.2.2.3-001" "REQ-38322-5.2.2.2.3-002"
-  "REQ-38322-5.2.2.2.3-003" "REQ-38322-5.2.2.2.3-004" "REQ-38322-5.2.2.2.3-005"
-  "REQ-38322-5.2.2.2.3-006" "REQ-38322-4.2.1.2.3-001" "REQ-38322-4.2.1.2.3-003"
-  "REQ-38322-4.2.1.2.3-004"]
+@[req "REQ-38322-5.2.2.2.1-004" "REQ-38322-5.2.2.2.1-005" "REQ-38322-5.2.2.2.1-006"]
 def handlePdu (cfg : UmConfig) (running : Bool) (st : UmRxState) (x : Umd) :
     UmRxState × List (TimerCmd UmTimer) × List Bytes :=
   if x.si = .full then (st, [], [x.data])
@@ -190,8 +185,7 @@ def handlePdu (cfg : UmConfig) (running : Bool) (st : UmRxState) (x : Umd) :
       (r.1, r.2, out.toList)
 
 /-- Expiry of `t-Reassembly` (clause 5.2.2.2.4). -/
-@[req "REQ-38322-5.2.2.2.4-001" "REQ-38322-5.2.2.2.4-002" "REQ-38322-5.2.2.2.4-003"
-  "REQ-38322-5.2.2.2.4-004" "REQ-38322-5.2.2.2.4-005"]
+@[req "REQ-38322-5.2.2.2.4-001" "REQ-38322-5.2.2.2.4-002" "REQ-38322-5.2.2.2.4-003"]
 def handleExpiry (cfg : UmConfig) (st : UmRxState) :
     UmRxState × List (TimerCmd UmTimer) × List Bytes :=
   let l := cfg.snLen
@@ -210,10 +204,7 @@ end UmRx
 
 /-- The receiving UM RLC entity as a timed machine. A PDU that cannot be decoded (reserved or
 invalid values) is discarded (clause 5.6.1). Delivered SDUs are the outputs. -/
-@[req "REQ-38322-5.2.2.2.1-007" "REQ-38322-5.2.2.2.1-008" "REQ-38322-5.6.1-001"
-  "REQ-38322-5.6.1-002" "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003"
-  "REQ-38322-5.1.2-004"
-  "REQ-38322-4.2.1.2.3-002"]
+@[req "REQ-38322-5.2.2.2.1-007" "REQ-38322-5.2.2.2.1-008" "REQ-38322-4.2.1.2.3-002"]
 def umRx (cfg : UmConfig) : TimedMachine UmRxState UmRxIn Bytes UmTimer where
   init := {}
   handle ctx st ev :=
@@ -249,5 +240,187 @@ def umRxSidelink (cfg : UmConfig) : TimedMachine UmRxState UmRxIn Bytes UmTimer 
         | .error _ => (st, [], [])
       else (umRx cfg).handle ctx st ev
     | _ => (umRx cfg).handle ctx st ev
+
+/-! ## Properties -/
+
+/-- A segmented UMD PDU carries `TX_Next` as its SN, and a complete unsegmented SDU carries SN 0
+(clause 5.2.2.1.1). -/
+@[req "REQ-38322-5.2.2.1.1-001" "REQ-38322-4.2.1.2.2-001"]
+theorem umTxOpp_sn_field (l : UmSn) (s : UmTxState) (id : Nat) (d : Bytes) (q : List (Nat × Bytes))
+    (grant e : Nat) (hq : s.queue = (id, d) :: q)
+    (hcut : cutRange 1 l.hdrFirst (l.hdrFirst + 2) d.length s.off d.length grant = some e) :
+    ∃ p : Umd, (umTxOpp l s grant).2 = [p] ∧
+      p.sn = (if p.si = .full then 0 else s.vars.txNext) := by
+  unfold umTxOpp
+  rw [hq]
+  dsimp only
+  rw [hcut]
+  dsimp only
+  by_cases he : e = d.length
+  · simp [he]
+  · simp [he]
+
+/-- A complete UMD PDU (without SN) has its header removed and its SDU delivered immediately
+(clause 5.2.2.2.2). -/
+@[req "REQ-38322-5.2.2.2.2-001" "REQ-38322-5.2.2.2.2-002" "REQ-38322-4.2.1.2.3-001"]
+theorem UmRx.handlePdu_full_delivers (cfg : UmConfig) (running : Bool) (st : UmRxState) (x : Umd)
+    (h : x.si = .full) :
+    UmRx.handlePdu cfg running st x = (st, [], [x.data]) := by
+  simp [UmRx.handlePdu, h]
+
+/-- A segmented UMD PDU whose SN falls behind `RX_Next_Reassembly` is discarded without altering
+the state or timers (clause 5.2.2.2.2). -/
+@[req "REQ-38322-5.2.2.2.2-003"]
+theorem UmRx.handlePdu_old_discards (cfg : UmConfig) (running : Bool) (st : UmRxState) (x : Umd)
+    (hsi : x.si ≠ .full)
+    (hold : Modular.lt cfg.snLen.modulus (UmRx.base cfg.snLen st.vars) x.sn
+      st.vars.rxNextReassembly = true) :
+    UmRx.handlePdu cfg running st x = (st, [], []) := by
+  simp [UmRx.handlePdu, hsi, hold]
+
+/-- A non-old segmented UMD PDU is placed in the reception buffer; when it completes the SDU,
+the reassembled SDU is delivered (clauses 5.2.2.2.2, 5.2.2.2.3). -/
+@[req "REQ-38322-5.2.2.2.2-004" "REQ-38322-5.2.2.2.3-001" "REQ-38322-5.2.2.2.3-002"
+  "REQ-38322-4.2.1.2.3-003"]
+theorem UmRx.handlePdu_delivers_on_complete (cfg : UmConfig) (running : Bool) (st : UmRxState)
+    (x : Umd) (rb : RxBuf) (d : Bytes) (hsi : x.si ≠ .full)
+    (hnew : Modular.lt cfg.snLen.modulus (UmRx.base cfg.snLen st.vars) x.sn
+      st.vars.rxNextReassembly = false)
+    (hrec : st.buf.receive x.sn x.so x.data (x.si == .last) = (rb, some d)) :
+    (UmRx.handlePdu cfg running st x).2.2 = [d] := by
+  unfold UmRx.handlePdu
+  simp [hsi, hnew, hrec]
+
+/-- Completing the SDU at `RX_Next_Reassembly` advances `RX_Next_Reassembly` to the first
+subsequent SN that has not been reassembled and delivered (clause 5.2.2.2.3). -/
+@[req "REQ-38322-5.2.2.2.3-003"]
+theorem UmRx.handlePdu_advances_rxNextReassembly (cfg : UmConfig) (running : Bool) (st : UmRxState)
+    (x : Umd) (rb : RxBuf) (d : Bytes) (hsi : x.si ≠ .full)
+    (hnew : Modular.lt cfg.snLen.modulus (UmRx.base cfg.snLen st.vars) x.sn
+      st.vars.rxNextReassembly = false)
+    (hsn : x.sn = st.vars.rxNextReassembly)
+    (hrec : st.buf.receive x.sn x.so x.data (x.si == .last) = (rb, some d)) :
+    (UmRx.handlePdu cfg running st x).1.vars.rxNextReassembly =
+      rb.skipDone cfg.snLen.modulus cfg.snLen.modulus
+        ((st.vars.rxNextReassembly + 1) % cfg.snLen.modulus) := by
+  have htr : ∀ s : UmRxState, (UmRx.timerUpdate cfg running s).1.vars.rxNextReassembly =
+      s.vars.rxNextReassembly := by
+    intro s; unfold UmRx.timerUpdate; dsimp only; split <;> rfl
+  unfold UmRx.handlePdu
+  simp only [hsi, ite_false]
+  rw [hnew]
+  simp only [Bool.false_eq_true, ite_false]
+  rw [hrec]
+  rw [htr]
+  simp [hsn]
+
+/-- An incomplete UMD PDU whose SN falls outside the reassembly window advances
+`RX_Next_Highest` to `SN + 1`, discards buffered segments outside the new window, and ensures
+`RX_Next_Reassembly` advances into the new window if needed (clause 5.2.2.2.3). -/
+@[req "REQ-38322-5.2.2.2.3-004" "REQ-38322-5.2.2.2.3-005" "REQ-38322-5.2.2.2.3-006"
+  "REQ-38322-4.2.1.2.3-004"]
+theorem UmRx.handlePdu_outside_updates_window (cfg : UmConfig) (running : Bool) (st : UmRxState)
+    (x : Umd) (rb : RxBuf) (hsi : x.si ≠ .full)
+    (hnew : Modular.lt cfg.snLen.modulus (UmRx.base cfg.snLen st.vars) x.sn
+      st.vars.rxNextReassembly = false)
+    (hout : st.vars.inReassemblyWindow cfg.snLen x.sn = false)
+    (hrec : st.buf.receive x.sn x.so x.data (x.si == .last) = (rb, none)) :
+    (UmRx.handlePdu cfg running st x).1.vars.rxNextHighest =
+      (x.sn + 1) % cfg.snLen.modulus := by
+  have htr : ∀ s : UmRxState, (UmRx.timerUpdate cfg running s).1.vars.rxNextHighest =
+      s.vars.rxNextHighest := by
+    intro s; unfold UmRx.timerUpdate; dsimp only; split <;> rfl
+  unfold UmRx.handlePdu
+  simp only [hsi, if_false, hnew, hout, Bool.not_false, hrec, Option.isSome_none,
+    Bool.false_and, Bool.false_eq_true, Option.isNone_none, Bool.and_self, if_true]
+  rw [htr]
+  split <;> rfl
+
+/-- `timerUpdate` never issues a `start .reassembly` command without first issuing a stop when
+`t-Reassembly` is already running (clause 7.3). -/
+@[req "REQ-38322-7.3-001" "REQ-38322-5.2.2.2.3-007" "REQ-38322-5.2.2.2.3-008"
+  "REQ-38322-5.2.2.2.3-009"]
+theorem UmRx.timerUpdate_no_double_start (cfg : UmConfig) (st : UmRxState) :
+    let cmds := (UmRx.timerUpdate cfg true st).2
+    TimerCmd.start .reassembly cfg.tReassembly ∈ cmds → TimerCmd.stop .reassembly ∈ cmds := by
+  unfold UmRx.timerUpdate
+  dsimp only
+  cases hstop : (Modular.le cfg.snLen.modulus (UmRx.base cfg.snLen st.vars)
+      st.vars.rxTimerTrigger st.vars.rxNextReassembly ||
+      (!(Modular.inWindow cfg.snLen.modulus (UmRx.base cfg.snLen st.vars)
+          cfg.snLen.windowSize st.vars.rxTimerTrigger) &&
+        st.vars.rxTimerTrigger % cfg.snLen.modulus !=
+          st.vars.rxNextHighest % cfg.snLen.modulus) ||
+      (st.vars.rxNextHighest % cfg.snLen.modulus ==
+          Modular.add cfg.snLen.modulus st.vars.rxNextReassembly 1 &&
+        !st.buf.hasHole st.vars.rxNextReassembly))
+  · simp
+  · simp only [Bool.true_and, Bool.or_true, Bool.not_true, Bool.false_or]
+    split <;> simp
+
+/-- When `t-Reassembly` expires and the start condition still holds, it is restarted and
+`RX_Timer_Trigger` is set to `RX_Next_Highest` (clause 5.2.2.2.4). -/
+@[req "REQ-38322-5.2.2.2.4-004" "REQ-38322-5.2.2.2.4-005"]
+theorem UmRx.handleExpiry_starts_timer (cfg : UmConfig) (st : UmRxState)
+    (h : let r' := st.buf.skipDone cfg.snLen.modulus cfg.snLen.modulus st.vars.rxTimerTrigger
+         let v' : UmRxVars := { st.vars with rxNextReassembly := r' }
+         let b' : RxBuf := st.buf.keep (fun s =>
+           !(Modular.lt cfg.snLen.modulus (UmRx.base cfg.snLen st.vars) s r'))
+         UmRx.startCond cfg.snLen { st with vars := v', buf := b' } = true) :
+    (UmRx.handleExpiry cfg st).1.vars.rxTimerTrigger = st.vars.rxNextHighest ∧
+      (UmRx.handleExpiry cfg st).2.1 = [.start .reassembly cfg.tReassembly] := by
+  unfold UmRx.handleExpiry
+  simp [h]
+
+/-- When `t-Reassembly` expires, `RX_Next_Reassembly` advances past completely reassembled SNs
+starting from `RX_Timer_Trigger` and segments behind it are discarded (clauses 5.2.2.2.4,
+4.2.1.2.3). -/
+@[req "REQ-38322-5.2.2.2.4-001" "REQ-38322-5.2.2.2.4-002" "REQ-38322-5.2.2.2.4-003"
+  "REQ-38322-4.2.1.2.3-002"]
+theorem UmRx.handleExpiry_advances (cfg : UmConfig) (st : UmRxState) :
+    let r' := st.buf.skipDone cfg.snLen.modulus cfg.snLen.modulus st.vars.rxTimerTrigger
+    (UmRx.handleExpiry cfg st).1.vars.rxNextReassembly = r' ∧
+      (UmRx.handleExpiry cfg st).1.buf =
+        st.buf.keep (fun s => !(Modular.lt cfg.snLen.modulus (UmRx.base cfg.snLen st.vars) s r')) := by
+  unfold UmRx.handleExpiry
+  dsimp only
+  split <;> simp
+
+/-- An undecodable UMD PDU (reserved or invalid values) is discarded (clause 5.6.1). -/
+@[req "REQ-38322-5.6.1-001" "REQ-38322-5.6.1-002"]
+theorem umRx_discard_invalid (cfg : UmConfig) (ctx : TCtx UmTimer) (st : UmRxState)
+    (hrel : st.released = false) (bs : Bytes) (e : DecodeError)
+    (hdec : decodeUmd cfg.snLen bs = .error e) :
+    (umRx cfg).handle ctx st (.input (.pdu bs)) = (st, [], []) := by
+  simp [umRx, hrel, hdec]
+
+/-- Re-establishment discards buffered segments, stops `t-Reassembly` and resets state variables
+(clause 5.1.2). -/
+@[req "REQ-38322-5.1.2-001" "REQ-38322-5.1.2-002" "REQ-38322-5.1.2-003" "REQ-38322-5.1.2-004"]
+theorem umRx_reestablish (cfg : UmConfig) (ctx : TCtx UmTimer) (st : UmRxState)
+    (hrel : st.released = false) :
+    (umRx cfg).handle ctx st (.input .reestablish) = ({}, [.stop .reassembly], []) := by
+  simp [umRx, hrel]
+
+/-- Release discards buffered segments, stops `t-Reassembly` and releases the entity
+(clause 5.1.3). -/
+@[req "REQ-38322-5.1.3-001" "REQ-38322-5.1.3-002" "REQ-38322-5.1.3-003"]
+theorem umRx_release (cfg : UmConfig) (ctx : TCtx UmTimer) (st : UmRxState)
+    (hrel : st.released = false) :
+    (umRx cfg).handle ctx st (.input .release) = ({ released := true }, [.stop .reassembly], []) := by
+  simp [umRx, hrel]
+
+/-- For NR sidelink groupcast/broadcast or SL-SRB4, the first UMD PDU containing an SN clears
+`awaitFirst` and initializes `RX_Next_Highest` and `RX_Next_Reassembly` to that SN before
+handling the PDU (clauses 5.1.1, 7.1). -/
+@[req "REQ-38322-5.1.1-005" "REQ-38322-5.1.1-006" "REQ-38322-5.1.1-007" "REQ-38322-5.1.1-008"]
+theorem umRxSidelink_first_sn_init (cfg : UmConfig) (ctx : TCtx UmTimer) (st : UmRxState)
+    (bs : Bytes) (x : Umd) (hawait : st.awaitFirst = true) (hrel : st.released = false)
+    (hdec : decodeUmd cfg.snLen bs = .ok x) (hsi : x.si ≠ .full) :
+    (umRxSidelink cfg).handle ctx st (.input (.pdu bs)) =
+      UmRx.handlePdu cfg (ctx.timers.isRunning .reassembly)
+        { st with awaitFirst := false,
+                  vars := { st.vars with rxNextHighest := x.sn, rxNextReassembly := x.sn } } x := by
+  simp [umRxSidelink, umRx, hawait, hrel, hdec, hsi]
 
 end FiveGLean.TS38322
