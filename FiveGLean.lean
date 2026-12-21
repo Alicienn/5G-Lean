@@ -246,6 +246,8 @@ import FiveGLean.TS24301.AttachInit
 import FiveGLean.TS24301.AttachInitTests
 import FiveGLean.TS24301.AttachRequest
 import FiveGLean.TS24301.AttachRequestTests
+import FiveGLean.TS24301.AttachAccept
+import FiveGLean.TS24301.AttachAcceptTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
