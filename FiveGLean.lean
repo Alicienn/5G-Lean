@@ -251,6 +251,10 @@ import FiveGLean.TS29501.MethodsMore
 import FiveGLean.TS29501.MethodsMoreTests
 import FiveGLean.TS29501.Subscription
 import FiveGLean.TS29501.SubscriptionTests
+import FiveGLean.TS29501.Hypermedia
+import FiveGLean.TS29501.ErrorsMulti
+import FiveGLean.TS29501.SpecAuthoring
+import FiveGLean.TS29501.HypermediaErrorsTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
