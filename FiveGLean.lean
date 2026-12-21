@@ -528,6 +528,7 @@ import FiveGLean.TS38211.PrachConfig
 import FiveGLean.TS38211.PrachConfigLinks
 import FiveGLean.TS38211.PrachTable1
 import FiveGLean.TS38211.LpssOok
+import FiveGLean.TS38211.LayerMap
 import FiveGLean.TS38211.PucchFormats
 import FiveGLean.TS38211.DmrsPositionsB
 import FiveGLean.TS38211.Codebook
