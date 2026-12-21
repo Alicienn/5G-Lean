@@ -6035,3 +6035,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Interpretation chosen**: The nesting is read as the column vectors it denotes: all ones (8 x 1) for TPMI 32 of Table 29 and TPMI 16 of Table 39, columns `(1,1,1,1,0,0,0,0)` and `(0,0,0,0,1,1,1,1)` for TPMI 104 of Table 40, and `[[1,1],[1,-1]]` and `[[1,1],[j,-j]]` for Table 38.
 - **Alternatives**: none known.
 - **CR reference**: none
+
+### AMB-3858: TS 29.501 clause 4.3.1.2 OPERATOR-SPECIFIC field "shall be present" after the freeze
+
+- **TS / clause**: TS 29.501, clause 4.3.1.2 (REQ-29501-4.3.1.2-034, -035) and clause 4.3.1.1 (REQ-29501-4.3.1.1-004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: "The 4th Field (OPERATOR-SPECIFIC) shall be present after the OpenAPI freeze of a 3GPP Release" conflicts with "Additional fields may be supplied based on operator policy" and "may be appended after the 3 first version fields".
+- **Interpretation chosen**: The field is optional (`ApiVersion.build`); the strict reading is kept as the separate predicate `operatorFieldPresentAfterFreeze`.
+- **Alternatives**: read -034 as a statement that only operator-specific information may follow after the freeze (no pre-release field).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
