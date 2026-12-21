@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS29501.Subscription
+
+/-!
+# TS 29.501: hypermedia (HATEOAS) support (clause 4.7)
+
+Computable model of the 3GPP hypermedia documents: the `links` and `templates` attributes, the
+media types, the grouping of state transitions by relation type, the `self` link, the inference of
+link semantics from the relation type only, registered and extension relation types, and the
+negotiation of the optional HATEOAS features.
+-/
+
+namespace FiveGLean.TS29501
+
+open FiveGLean.Spec
+
+/-- A link object. -/
+structure Link where
+  /-- URI of the linked resource. -/
+  href : String
+  deriving DecidableEq, Repr
+
+/-- A 3GPP hypermedia document: the JSON attributes plus `links`, and `templates` for the extended form. -/
+structure HalDoc where
+  /-- The attributes of the 3GPP defined JSON object. -/
+  attrs : List (String × String)
+  /-- The `links` attribute: one member per relation type. -/
+  links : List (String × List Link) := []
+  /-- The `templates` attribute (extended documents only). -/
+  templates : Option (List String) := none
+  deriving DecidableEq, Repr
+
+/-- HAL media type of basic documents. -/
+def halMediaType : String := "application/3gppHal+json"
+
+/-- HAL Forms media type of extended documents. -/
+def halFormsMediaType : String := "application/3gppHalForms+json"
+
+/-- A basic document: the attributes with the `links` attribute added. -/
+@[req "REQ-29501-4.7.2.1-001"]
+def basicDoc (attrs : List (String × String)) (links : List (String × List Link)) : HalDoc :=
+  { attrs, links }
+
+/-- An extended document: the attributes with `links` and `templates` added. -/
+@[req "REQ-29501-4.7.2.2-001"]
+def extendedDoc (attrs : List (String × String)) (links : List (String × List Link))
+    (templates : List String) : HalDoc :=
+  { attrs, links, templates := some templates }
+
+/-- The `Content-Type` of a response carrying a basic 3GPP hypermedia document. -/
+@[req "REQ-29501-4.7.2.1-003"]
+def responseContentType (_d : HalDoc) : String := halMediaType
+
+/-- A consumer supporting HATEOAS advertises it in the `Accept` header; with the extended form it
+also advertises the HAL Forms media type. -/
+@[req "REQ-29501-4.7.2.1-004" "REQ-29501-4.7.2.2-003" "REQ-29501-4.7.1-001"]
+def acceptHeader (hateoas extended : Bool) : List String :=
+  if !hateoas then []
+  else if extended then [halMediaType, halFormsMediaType] else [halMediaType]
+
+/-- The data types added to the re-used data types of a hypermedia enabled API. -/
+@[req "REQ-29501-4.7.2.1-002" "REQ-29501-4.7.2.2-002"]
+def reusedTypes (extended : Bool) : List String :=
+  if extended then ["LinksValueSchema", "Link", "HalTemplate"] else ["LinksValueSchema"]
+
+/-- Group the possible state transitions by relation type: one member per relation type. -/
+@[req "REQ-29501-4.7.3-001" "REQ-29501-4.7.3-002"]
+def groupLinks (transitions : List (String × Link)) : List (String × List Link) :=
+  transitions.foldl
+    (fun acc (rel, l) =>
+      if acc.any (fun e => e.1 == rel) then
+        acc.map (fun e => if e.1 == rel then (e.1, e.2 ++ [l]) else e)
+      else acc ++ [(rel, [l])]) []
+
+/-- A `self` link is included when further actions on the resource are expected. -/
+@[req "REQ-29501-4.7.3-003"]
+def withSelf (furtherActions : Bool) (selfUri : String) (links : List (String × List Link)) :
+    List (String × List Link) :=
+  if furtherActions && !links.any (fun e => e.1 == "self") then ("self", [{ href := selfUri }]) :: links
+  else links
+
+/-- Every relation type appears once. -/
+def uniqueRelations (links : List (String × List Link)) : Bool :=
+  (links.map (·.1)).eraseDups.length == links.length
+
+/-- The semantics of a link are inferred from the relation type, never from the URI format. -/
+@[req "REQ-29501-4.7.4-001" "REQ-29501-4.7.4-002"]
+def linkSemantics (rel : String) (_uri : String) : String := rel
+
+/-- The inferred semantics do not depend on the URI. -/
+@[req "REQ-29501-4.7.4-002"]
+theorem semantics_ignore_uri (rel u v : String) : linkSemantics rel u = linkSemantics rel v := rfl
+
+/-- A relation type, registered or extension; distinct from media types. -/
+@[req "REQ-29501-4.7.5.1-001" "REQ-29501-4.7.5.1-002"]
+inductive RelType where
+  /-- Registered relation type. -/
+  | registered (name : String)
+  /-- Extension relation type: a string token or a URI (RFC 8288). -/
+  | extension (tokenOrUri : String)
+  deriving DecidableEq, Repr
+
+/-- Registered relation types are preferred; an extension relation type is used only when none
+exists and the new one is not registered. -/
+@[req "REQ-29501-4.7.5.1-003" "REQ-29501-4.7.5.1-004" "REQ-29501-4.7.5.3-001" "REQ-29501-4.7.5.3-002"]
+def chooseRelType (registeredAvailable : Option String) (extensionName : String) : RelType :=
+  match registeredAvailable with
+  | some n => .registered n
+  | none => .extension extensionName
+
+/-- A registered relation type always wins over an extension one. -/
+@[req "REQ-29501-4.7.5.1-003"]
+theorem registered_preferred (n e : String) : chooseRelType (some n) e = .registered n := rfl
+
+/-- An API that uses extension relation types has a "Relation types" clause with a table of the
+tokens or URIs and the semantics of each with the conditions to follow a link. -/
+@[req "REQ-29501-4.7.5.3-003" "REQ-29501-4.7.5.3-004" "REQ-29501-4.7.5.3-005"]
+def extensionSpecOk (usesExtension hasClause tableListsAll semanticsGiven : Bool) : Bool :=
+  !usesExtension || (hasClause && tableListsAll && semanticsGiven)
+
+/-- The optional HATEOAS features are negotiated by supported features, with the content type. -/
+@[req "REQ-29501-4.7.6-001"]
+def hateoasFeatureUsable (supportedFeatureNegotiated acceptsHal : Bool) : Bool :=
+  supportedFeatureNegotiated && acceptsHal
+
+end FiveGLean.TS29501
