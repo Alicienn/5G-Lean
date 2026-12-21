@@ -254,6 +254,8 @@ import FiveGLean.TS24301.AttachRejectTests
 import FiveGLean.TS24301.AttachMore
 import FiveGLean.TS24301.AttachCombined
 import FiveGLean.TS24301.AttachCombinedTests
+import FiveGLean.TS24301.ServiceRequest
+import FiveGLean.TS24301.ServiceRequestTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
