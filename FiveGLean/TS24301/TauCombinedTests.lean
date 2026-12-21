@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS24301.TauCombinedReject
+
+/-! Executable checks for the combined tracking area updating model (TS 24.301 5.5.3.3). -/
+
+namespace FiveGLean.TS24301.Tau
+
+open FiveGLean.TS24301.Attach
+
+#guard mayInitiateCombined true true
+#guard !mayInitiateCombined true false
+#guard combinedUpdateType [TauCase.b] == .combinedWithImsiAttach
+#guard combinedUpdateType [TauCase.u, TauCase.a] == .combinedWithImsiAttach
+#guard combinedUpdateType [TauCase.a] == .combined
+#guard combinedTin [TauCase.c] .ratRelatedTmsi false == .ptmsi
+#guard combinedTin [TauCase.c] .ratRelatedTmsi true == .ratRelatedTmsi
+#guard combinedTin [TauCase.l] .ratRelatedTmsi true == .ptmsi
+#guard combinedTin [TauCase.l] .guti false == .guti
+#guard combinedRadioCapNeeded [TauCase.zc]
+#guard !combinedRadioCapNeeded [TauCase.a]
+#guard combinedRadioCapInConnected true true == (true, true)
+#guard combinedActiveForCaseR [TauCase.r]
+#guard sendsExtendedServiceRequest true true false
+#guard !sendsExtendedServiceRequest true false false
+#guard sendsExtendedServiceRequest false false true
+#guard combinedIes false true == { tmsiStatus := true, oldLai := true, tmsiNriContainer := false }
+#guard combinedMustIncludeBearerStatus false true false true
+#guard !combinedMustIncludeBearerStatus false true false false
+#guard combinedUrcida [TauCase.n] true true true false
+#guard !combinedUrcida [TauCase.a] true true true false
+#guard combinedUrcida [TauCase.a] true true false true
+#guard combinedCompleteReturned false true
+#guard !combinedCompleteReturned false false
+#guard (mmeTmsiReallocation true).t3450Running
+#guard taiListSpansAtMostOneLa false 1
+#guard !taiListSpansAtMostOneLa false 2
+#guard taiListSpansAtMostOneLa true 3
+#guard removeForbiddenLai [1, 2] [2, 3] 2 == ([1], [3])
+#guard eplmnWithCsPlmn [1] 2 1 == [1, 2]
+#guard eplmnWithCsPlmn [1] 1 1 == [1]
+#guard !mayUseCsfbForMo .mode2 true
+#guard mayUseCsfbForMo .mode1ImsVoiceNotAvailable true
+#guard combinedTmsiAfterAccept (some 5) true none == none
+#guard combinedTmsiAfterAccept (some 5) false (some 6) == some 6
+#guard combinedTmsiAfterAccept (some 5) false none == some 5
+#guard disablesEutraOnSmsOnly .mode1ImsVoiceNotAvailable true
+#guard eoCause2State.deletesTmsiLaiCksn
+#guard (cause2Fallback { mode := .mode1ImsVoiceNotAvailable, persistentBearer := true }).disableEutraAfterBearerRelease
+#guard (cause2Fallback { mode := .mode1ImsVoiceNotAvailable }).disableEutra
+#guard cause1617Counter 2 == ({ stopsT3430 := true, mmIdle := true, incrementsCounter := true }, 3)
+#guard (cause1617Counter 5).2 == 5
+#guard (cause1617At5 { mode := .mode2 }).startsT3402
+#guard (cause1617At5 { mode := .mode1ImsVoiceNotAvailable }).selectGeranUtran
+#guard (epsOnlyCause 22 {} 0).isSome
+#guard (epsOnlyCause 99 {} 0).isNone
+#guard (eoCause22State).setsCounter5 && eoCause22State.failedForNonEps
+#guard (abnormalAt5 .mode2 true).2
+#guard (abnormalUpdateStatus 3 true).eu2
+#guard !(abnormalUpdateStatus 5 true).keepsLaiTmsiCksnEplmn
+#guard (csfbOnAbnormal true true false).abortToMm
+#guard (csfbOnAbnormal true true true).proceedMmCc
+
+-- Combined reject
+#guard mmeCombinedRejectCause10 true true == some 10
+#guard mmeCombinedRejectCause true false false false == some 22
+#guard mmeCombinedRejectCause false true false false == some 9
+#guard (combinedRejectEffect 8 { integrityOk := true } {}).extra.usimInvalidNonEps
+#guard (combinedRejectEffect 8 { integrityOk := true } {}).base.state == .deregNoImsi
+#guard (combinedRejectEffect 7 { csPsMode := true } {}).extra.mmUpdate == some 2
+#guard (combinedRejectEffect 9 {} { csfb := true }).extra.selectGeranUtran
+#guard (combinedRejectEffect 9 {} { csfb := true, cellFound := false }).extra.abortToMm
+#guard (combinedRejectEffect 9 {} {}).extra.autoAttach
+#guard !(combinedRejectEffect 9 {} { emergencyPdn := true }).extra.autoAttach
+#guard (combinedRejectEffect 10 {} { onex := true, enhanced1x := true }).extra.newAttachEnhanced1x
+#guard (combinedRejectEffect 10 {} {}).extra.newAttach
+#guard (combinedRejectEffect 13 {} {}).extra.indicateImsiAttach
+#guard (combinedRejectEffect 15 {} {}).extra.indicateImsiAttach
+#guard (combinedRejectEffect 40 {} {}).base.deactivatesBearers
+#guard (combinedRejectEffect 42 {} {}).base.setsTauCounter5
+#guard (combinedRejectEffect 99 {} {}) == {}
+#guard (crC22State {} true 10 false).isSome
+#guard (crC22State {} true 0 false).isNone
+#guard (crC22Timer {} true 7 9 true).1 == 7
+#guard (crC22Timer {} false 7 9 false).1 == 9
+#guard (crC22Timer {} true 7 9 true).2.extra.notifyCongestion
+
+end FiveGLean.TS24301.Tau
