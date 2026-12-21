@@ -56,6 +56,7 @@ import FiveGLean.TS24501.Msg.Typed
 import FiveGLean.TS24501.Msg.Views
 import FiveGLean.TS24501.Tests
 import FiveGLean.TS24501.MM.BehaviourConsistency
+import FiveGLean.TS24501.MM.SecurityProperties
 import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
