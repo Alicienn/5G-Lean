@@ -243,6 +243,12 @@ import FiveGLean.TS29510
 import FiveGLean.TS29518
 import FiveGLean.TS29501.ApiVersion
 import FiveGLean.TS29501.ApiVersionTests
+import FiveGLean.TS29501.Uri
+import FiveGLean.TS29501.UriTests
+import FiveGLean.TS29501.Methods
+import FiveGLean.TS29501.MethodsTests
+import FiveGLean.TS29501.MethodsMore
+import FiveGLean.TS29501.MethodsMoreTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
