@@ -53,5 +53,14 @@ SUCI and never a switch-off DEREGISTRATION ACCEPT; the UE answers an IDENTITY RE
 requested identity type or "no identity", and the identity types have no SUPI value; replay
 protection (`check_replay`) and "no unprotected message after activation"
 (`ueReceive_established`) were already proved in `Security/`. Findings F4 and F5 come from
-the reject-message properties. Not yet covered: GUTI reallocation obligations, and the
-content of SUCI protection schemes (TS 33.501, outside the model).
+the reject-message properties. GUTI: a message outside the 4.4.4.2 list (REGISTRATION ACCEPT, which assigns the 5G-GUTI)
+is never processed unprotected, and the REGISTRATION ACCEPT carries a new 5G-GUTI whenever the
+AMF has one (5.5.1.2.4 "shall", 5.5.1.3.4 "shall" for mobility, "should" for periodic).
+Observations, not findings: the model leaves the choice of having a new 5G-GUTI to the AMF
+configuration (`newGuti`), so the obligation is a precondition of the theorem; clauses 5.5.1.2.4
+and 5.5.1.3.4 are the only reallocation rules read, and there is none for a service request
+(privacy rules for it are in TS 33.501, outside the model). Wording note: 4.4.4.3 says the AMF
+"shall process" a SERVICE REQUEST whose MAC fails, and then says it sends SERVICE REJECT #9
+and keeps the context, so "process" there means "handle", not "act on". The content of SUCI
+protection schemes (TS 33.501) is outside the model. The network side (AMF) has no
+reject-forging counterpart to F4: the AMF has no counters of this kind.

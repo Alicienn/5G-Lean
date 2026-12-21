@@ -25,8 +25,11 @@ the invalid flag only while the counter is below its maximum. **Spec:** TS 24.50
 * 5.3.20.2: the counters are kept in non-volatile memory and erased only when the UICC is
   removed. I found no clause of TS 24.501 (Scout full-text search, Rel-19) that resets the
   "invalid for GPRS services" counter after a successful registration; 5.5.1.2.4 resets only
-  the PLMN-specific attempt counters. TS 24.008 4.1.1.6A was not read, so a reset there is not
-  excluded.
+  the PLMN-specific attempt counters. TS 24.008 V19.5.0 clause 4.1.1.6A (the legacy
+  equivalent) uses the same sentence, erases the counters only on UICC removal, and its
+  related clauses (4.7.3.1.4, 4.7.13.4) only set the counter to its maximum. TS 24.301 5.5.1.3.4.2
+  resets the non-GPRS counter after a combined attach, which has no 5GS counterpart. So no
+  reset of the "invalid for GPRS services" counter was found anywhere in the three specs.
 
 ## Consequence
 
