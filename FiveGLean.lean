@@ -525,6 +525,7 @@ import FiveGLean.TS38211.PtrsPusch
 import FiveGLean.TS38211.CsiRsSeq
 import FiveGLean.TS38211.Prs
 import FiveGLean.TS38211.PrachConfig
+import FiveGLean.TS38211.PrachConfigLinks
 import FiveGLean.TS38211.PrachTable1
 import FiveGLean.TS38211.LpssOok
 import FiveGLean.TS38211.PucchFormats
