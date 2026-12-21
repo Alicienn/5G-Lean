@@ -255,6 +255,9 @@ import FiveGLean.TS29501.Hypermedia
 import FiveGLean.TS29501.ErrorsMulti
 import FiveGLean.TS29501.SpecAuthoring
 import FiveGLean.TS29501.HypermediaErrorsTests
+import FiveGLean.TS29501.Naming
+import FiveGLean.TS29501.Tables
+import FiveGLean.TS29501.NamingTablesTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
