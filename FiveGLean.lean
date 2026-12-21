@@ -240,6 +240,8 @@ import FiveGLean.TS38411
 import FiveGLean.TS38412
 import FiveGLean.TS29510
 import FiveGLean.TS29518
+import FiveGLean.TS29501.ApiVersion
+import FiveGLean.TS29501.ApiVersionTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
