@@ -559,3 +559,5 @@ Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
 
+import FiveGLean.TS29501.ApiVersion
+import FiveGLean.TS29501.ApiVersionTests
