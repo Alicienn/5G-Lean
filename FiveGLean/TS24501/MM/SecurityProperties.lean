@@ -5,6 +5,7 @@ import FiveGLean.TS24501.Security.Accept
 import FiveGLean.TS24501.MM.Ident
 import FiveGLean.TS24501.MM.Aka
 import FiveGLean.TS24501.MM.Gen2UnprotProofs
+import FiveGLean.TS24501.MM.RegAccept
 
 /-!
 # End-to-end security properties of the 5GMM model (defensive analysis of TS 24.501)
@@ -32,6 +33,12 @@ from a security point of view are written up in `docs/findings/`
   counters (finding F4).
 * `auth_reject_saturated`: the same for an AUTHENTICATION REJECT without integrity
   protection (finding F4).
+* `ueMayProcessUnprotected_other`: a message the security rules do not name (for
+  instance REGISTRATION ACCEPT, which carries the 5G-GUTI) is never processed before
+  secure exchange, so a temporary identity cannot be injected without protection.
+* `build_guti_obligation`: the REGISTRATION ACCEPT of an initial registration carries
+  the new 5G-GUTI unless the generic UE configuration update already allocated it
+  (clause 5.5.1.2.4); the model leaves the allocation to the AMF configuration.
 -/
 
 namespace FiveGLean.TS24501.MM.SecProps
@@ -152,3 +159,29 @@ theorem auth_reject_saturated (cfg : UeConfig) (tc : TCtx UeTimer) (u : UeMm)
     (rejectAccepted cfg u).1.usimValid3gpp = false := by
   constructor <;>
     simp [rejectUnprotected, rejectAccepted, hn, ha, hs, rejectTail, UeMm.modAcc, UeMm.setAcc]
+
+/-! ## 5G-GUTI -/
+
+/-- A message of a kind that clause 4.4.4.2 does not name (REGISTRATION ACCEPT,
+CONFIGURATION UPDATE COMMAND, ...) is not processed by the UE before secure exchange
+of NAS messages: the 5G-GUTI cannot be assigned by an unprotected message. -/
+@[req "REQ-24501-4.4.4.2-002"]
+theorem ueMayProcessUnprotected_other (v : MsgView) (hk : v.kind = .other) :
+    ueMayProcessUnprotected v = false := by
+  simp [ueMayProcessUnprotected, hk]
+
+open FiveGLean.TS24501.MM.Reg.Accept in
+/-- The obligation of clause 5.5.1.2.4: if the AMF has a 5G-GUTI to assign, or has
+allocated one by the generic UE configuration update, then a new 5G-GUTI reaches the UE
+(in the REGISTRATION ACCEPT or in the earlier configuration update). The model does not
+force the AMF to have one: `newGuti` is a configuration value (see finding note in
+`docs/findings/README.md`). -/
+@[req "REQ-24501-5.5.1.2.4-050" "REQ-24501-5.5.1.2.4-051"]
+theorem build_guti_obligation (c : AmfConfig) (f : ReqFacts) (cellRat : Nat)
+    (h : c.newGuti.isSome ∨ c.gutiAllocatedByConfigUpdate = true) :
+    (build c f cellRat).guti.isSome ∨ c.gutiAllocatedByConfigUpdate = true := by
+  rcases h with h | h
+  · by_cases hc : c.gutiAllocatedByConfigUpdate = true
+    · exact Or.inr hc
+    · left; simp [build, gutiIe, hc, h]
+  · exact Or.inr h
