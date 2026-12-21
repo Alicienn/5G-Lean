@@ -264,6 +264,10 @@ import FiveGLean.TS29501.OpenApi
 import FiveGLean.TS29501.OpenApiTests
 import FiveGLean.TS29501.Limits
 import FiveGLean.TS29501.LimitsTests
+import FiveGLean.TS29501.OpenApiRules
+import FiveGLean.TS29501.OpenApiRulesTests
+import FiveGLean.TS29501.VersioningExtras
+import FiveGLean.TS29501.VersioningExtrasTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS23501
