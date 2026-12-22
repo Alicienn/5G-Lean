@@ -35,3 +35,6 @@ import FiveGLean.TS29244.SmfSet
 import FiveGLean.TS29244.VnGroup
 import FiveGLean.TS29244.Redundancy
 import FiveGLean.TS29244.Iptv
+import FiveGLean.TS29244.TimeSensitive
+import FiveGLean.TS29244.L2tp
+import FiveGLean.TS29244.Buffering
