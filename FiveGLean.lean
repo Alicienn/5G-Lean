@@ -24,6 +24,7 @@ import FiveGLean.TS26114.Gateway
 import FiveGLean.TS26114.Services
 import FiveGLean.TS26114.Management
 import FiveGLean.TS26114.Qoe
+import FiveGLean.TS26114.AdaptationMo
 import FiveGLean.TS29212
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
