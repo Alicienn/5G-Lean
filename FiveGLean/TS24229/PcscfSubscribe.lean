@@ -102,7 +102,7 @@ structure PcscfRegSubscription where
 charging data and the MPS for Messaging mark. -/
 @[req "REQ-24229-5.2.3-013" "REQ-24229-5.2.3-014" "REQ-24229-5.2.3-015"
   "REQ-24229-5.2.3-016"]
-def onNotify (s : PcscfRegSubscription) (now : Nat) (stateExpires okExpires : Option Nat)
+def pcscfOnNotify (s : PcscfRegSubscription) (now : Nat) (stateExpires okExpires : Option Nat)
     (icid origIoi : Option String) (mps : Bool) : PcscfRegSubscription :=
   { established := true,
     expiresAt := now + (stateExpires.or okExpires).getD 0,
@@ -110,8 +110,8 @@ def onNotify (s : PcscfRegSubscription) (now : Nat) (stateExpires okExpires : Op
 
 /-- The MPS for Messaging indication of the latest NOTIFY replaces the earlier mark. -/
 @[req "REQ-24229-5.2.3-017" "REQ-24229-5.2.3-020" "REQ-24229-5.2.3-021"]
-theorem onNotify_mps (s : PcscfRegSubscription) (n : Nat) (a b : Option Nat) (i o : Option String)
-    (m : Bool) : (onNotify s n a b i o m).mpsForMessaging = m := rfl
+theorem pcscfOnNotify_mps (s : PcscfRegSubscription) (n : Nat) (a b : Option Nat) (i o : Option String)
+    (m : Bool) : (pcscfOnNotify s n a b i o m).mpsForMessaging = m := rfl
 
 /-- The charging vector of the response to a NOTIFY. -/
 @[req "REQ-24229-5.2.3-018" "REQ-24229-5.2.3-019"]

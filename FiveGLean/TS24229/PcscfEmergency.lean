@@ -167,7 +167,7 @@ inductive EmergencyRoute where
 /-- A roamer at home, or CS media, is rejected; else operator policy may reject, and the
 S-CSCF path is used when the originating network is the P-CSCF's own. -/
 @[req "REQ-24229-5.2.10.4-008" "REQ-24229-5.2.10.4-009" "REQ-24229-5.2.10.4-010"]
-def emergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originHere : Bool)
+def pcscfEmergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originHere : Bool)
     (serviceRoute : List String) (ecscf : String) : EmergencyRoute :=
   if (roaming && atHome) || csMedia then .reject380
   else if policyReject then .reject380
@@ -175,8 +175,8 @@ def emergencyRoute (roaming atHome csMedia policyReject viaScscfRequired originH
   else .direct [ecscf]
 
 theorem direct_route_only_ecscf (a b c d e f : Bool) (s : List String) (x : String)
-    (r : List String) (h : emergencyRoute a b c d e f s x = .direct r) : r = [x] := by
-  unfold emergencyRoute at h
+    (r : List String) (h : pcscfEmergencyRoute a b c d e f s x = .direct r) : r = [x] := by
+  unfold pcscfEmergencyRoute at h
   split at h
   · cases h
   · split at h
