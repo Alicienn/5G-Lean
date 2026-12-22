@@ -81,3 +81,4 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
+| 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | unchecked |

@@ -209,8 +209,7 @@ structure Sponsorship where
 
 /-- The sponsor and application service provider identities go in the rule definition through
 the normal provisioning, when the AF provides them and has not disabled sponsoring; they are
-mandatory with the reporting level `SPONSORED_CONNECTIVITY_LEVEL` (6 here: a name for the
-level). -/
+mandatory with the reporting level `SPONSORED_CONNECTIVITY_LEVEL`. -/
 @[req "REQ-29212-4.5.20-001" "REQ-29212-4.5.20-002" "REQ-29212-4.5.20-003" "REQ-29212-4.5.20-004"]
 def sponsorRule (s : Sponsorship) (r : Rule) : Rule :=
   if s.enabled then { r with sponsor := some s.sponsor, asp := some s.asp } else r
