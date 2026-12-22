@@ -202,6 +202,9 @@ import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.LinkFailure
 import FiveGLean.TS38331.IdleMeas
 import FiveGLean.TS38331.FieldMessages
+import FiveGLean.TS38331.FieldSib
+import FiveGLean.TS38331.FieldCapability
+import FiveGLean.TS38331.FieldSidelinkMbs
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
