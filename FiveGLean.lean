@@ -51,6 +51,9 @@ import FiveGLean.TS29503.Protocol
 import FiveGLean.TS29503.UeAuth
 import FiveGLean.TS29503.Uecm
 import FiveGLean.TS29503.Sdm
+import FiveGLean.TS29503.Ee
+import FiveGLean.TS29503.Pp
+import FiveGLean.TS29503.Services
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
 import FiveGLean.TS29504.Protocol
