@@ -735,6 +735,17 @@ import FiveGLean.TS24501.SM.ModRelUeProofs
 import FiveGLean.TS24501.SM.ModRelBehaviour
 import FiveGLean.TS24501.SM.ModRelTests
 import FiveGLean.TS29571
+import FiveGLean.TS29573.Types
+import FiveGLean.TS29573.Negotiation
+import FiveGLean.TS29573.ParamExchange
+import FiveGLean.TS29573.Context
+import FiveGLean.TS29573.Reformat
+import FiveGLean.TS29573.Forwarding
+import FiveGLean.TS29573.Correlation
+import FiveGLean.TS29573.Intermediaries
+import FiveGLean.TS29573.Api
+import FiveGLean.TS29573.Telescopic
+import FiveGLean.TS29573.Tests
 import FiveGLean.TS24501.SM.NetModCore
 import FiveGLean.TS24501.SM.NetModMbs
 import FiveGLean.TS24501.SM.NetModCommand
