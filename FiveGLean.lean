@@ -915,6 +915,8 @@ import FiveGLean.TS24229.ScscfDeregister
 import FiveGLean.TS24229.ScscfThirdParty
 import FiveGLean.TS24229.ScscfSubscribe
 import FiveGLean.TS24229.ScscfOriginating
+import FiveGLean.TS24229.ScscfTerminating
+import FiveGLean.TS24229.ScscfDigest
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
