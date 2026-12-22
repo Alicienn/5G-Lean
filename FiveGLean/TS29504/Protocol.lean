@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29504.DataRepository
+import FiveGLean.TS29571.Generic
 
 /-!
 # TS 29.504 clauses 6.1.1 to 6.1.4, 6.1.6 to 6.1.8 and annexes: protocol of Nudr_DataRepository
@@ -149,22 +150,19 @@ def applicationErrors : List (String × Nat) :=
    ("DNN_NOT_ALLOWED", 403), ("MTC_PROVIDER_NOT_ALLOWED", 403), ("AF_INSTANCE_NOT_ALLOWED", 403),
    ("SNSSAI_NOT_ALLOWED", 403)]
 
-/-- A `ProblemDetails` body: detailed information and the application error, both optional. -/
+/-- A `ProblemDetails` body: detailed information and the application error, the common type
+of TS 29.571. -/
 @[req "REQ-29504-6.1.6-001" "REQ-29504-6.1.6-002"]
-structure ProblemDetails where
-  status : Nat
-  detail : Option String := none
-  cause : Option String := none
-  deriving DecidableEq, Repr
+abbrev ProblemDetails := FiveGLean.TS29571.ProblemDetails
 
 /-- A problem details body whose cause is one of the table has the status code of the table. -/
 def ProblemDetails.consistent (p : ProblemDetails) : Bool :=
   match p.cause with
   | none => true
-  | some c => (applicationErrors.lookup c).all (· == p.status)
+  | some c => (applicationErrors.lookup c).all (fun s => p.status == some (s : Int))
 
-example : (ProblemDetails.mk 403 none (some "NF_TYPE_NOT_ALLOWED")).consistent = true := by decide
-example : (ProblemDetails.mk 404 none (some "NF_TYPE_NOT_ALLOWED")).consistent = false := by decide
+example : ProblemDetails.consistent { status := some 403, cause := some "NF_TYPE_NOT_ALLOWED" } = true := by decide
+example : ProblemDetails.consistent { status := some 404, cause := some "NF_TYPE_NOT_ALLOWED" } = false := by decide
 
 /-! ## Security (6.1.7) -/
 

@@ -1834,7 +1834,7 @@ def handleUnsupportedQueryParams (method : HttpMethod) (unsupportedParams : List
       { problem :=
           { status := some 400
             cause := some "INVALID_QUERY_PARAM"
-            invalidParams := unsupportedParams }
+            invalidParams := FiveGLean.TS29571.InvalidParam.ofNames unsupportedParams }
         supportedFeatures }
     .reject resp body
 
@@ -1848,10 +1848,11 @@ theorem handleUnsupportedQueryParams_nonsafe_rejects (method : HttpMethod)
       handleUnsupportedQueryParams method params sf rejectSafe = .reject resp body ∧
       resp.status = 400 ∧
       body.problem.cause = some "INVALID_QUERY_PARAM" ∧
-      body.problem.invalidParams = params := by
+      body.problem.invalidParamNames = params := by
   have hEmpty : params.isEmpty = false := by cases params <;> simp_all
   simp only [handleUnsupportedQueryParams, hEmpty, hNonSafe, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨_, _, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, _, rfl, rfl, rfl,
+    FiveGLean.TS29571.ProblemDetails.invalidParamNames_ofNames _ _ rfl⟩
 
 /-! ## Clause 5.2.10: URL Encoding of data (with round-trip proofs) -/
 
