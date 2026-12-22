@@ -446,7 +446,7 @@ theorem dl_no_rdi_keeps_rules (h : s.established = true) (d : DrbId) (info : Drb
     (hi : s.findDrb d = some info) (hh : info.headerDL = true) (pdu : Bytes) (hdr : DlHeader)
     (sdu : Bytes) (hd : DlHeader.decode pdu = .ok (hdr, sdu)) (hrdi : hdr.rdi = false) :
     (step .uu s (.dlPdu d pdu)).1 = s := by
-  simp [step, h, State.stepDl, State.mapRuleM, Mode.sidelink, Mode.endMarker, hi, hh, hd, hrdi]
+  simp [step, h, State.stepDl, Mode.sidelink, hi, hh, hd, hrdi]
 
 /-- Clause 5.4: RQI = 1 informs NAS of the RQI and QFI. -/
 theorem dl_rqi_informs_nas (h : s.established = true) (d : DrbId) (info : DrbInfo)

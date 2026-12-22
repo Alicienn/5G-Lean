@@ -131,7 +131,7 @@ theorem expiry_pres : PresWeak (fun st => expiry cfg st) := by
       · intro q hq; rw [hp'] at hq; simp at hq
       · intro hr; simp [Timers.applyAll, running_stop] at hr
 
-theorem noop_pres (st : SmfSt) (o : List Out) : PresStrong (fun st => (st, [], o)) := by
+theorem noop_pres (_st : SmfSt) (o : List Out) : PresStrong (fun st => (st, [], o)) := by
   intro st ts hi ht; exact ⟨hi, by simpa [Timers.applyAll] using ht⟩
 
 end

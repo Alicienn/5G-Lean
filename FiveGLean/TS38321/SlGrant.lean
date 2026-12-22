@@ -297,8 +297,7 @@ theorem slSelectionValid_length_eq (now pdb nRetx gap minSub maxSub : Nat) (acti
     (h : slSelectionValid now pdb nRetx gap minSub maxSub active opps false excl al = true) :
     opps.length = nRetx + 1 := by
   unfold slSelectionValid at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Bool.false_and,
-    Bool.or_false] at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.false_and, Bool.or_false] at h
   exact h.1.1
 
 /-- No selected opportunity is in an excluded resource. -/
@@ -484,7 +483,7 @@ theorem slReplace_removed (opps : List SlOpp) (removed repl : SlOpp) (available 
     (hn : opps.Nodup) (h : repl ∈ available ∧ removed ∈ opps) (hne : repl ≠ removed) :
     removed ∉ slReplace opps removed repl available := by
   unfold slReplace
-  rw [if_pos h]
+  rw [ite_eq_left h]
   intro hm
   rcases List.mem_append.mp hm with hm | hm
   · exact (List.Nodup.not_mem_erase hn) hm
@@ -550,7 +549,7 @@ theorem slPoolCandidates_psfch (need : SlPoolNeed) (pools : List SlPool) (p : Sl
     (hs : need.service = .comm) (hh : need.harqFeedback = true)
     (hp : p ∈ slPoolCandidates need pools) : p.psfch = true := by
   unfold slPoolCandidates at hp
-  simp only [hs, hh, if_true] at hp
+  simp only [hs, hh, ite_true] at hp
   have := (List.mem_filter.mp hp).1
   exact (List.mem_filter.mp this).2
 
