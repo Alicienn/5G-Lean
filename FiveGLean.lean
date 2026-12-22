@@ -1,4 +1,5 @@
 import FiveGLean.Core.Spec
+import FiveGLean.TS29212
 import FiveGLean.TS29502
 import FiveGLean.Crypto.Bytes
 import FiveGLean.Crypto.Sha256
