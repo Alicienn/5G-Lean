@@ -31,6 +31,7 @@ def ueTimeZone : IeDef :=
   { type := 114, layout := [uint 1, flags 0x03], valid := fun v => decide (numAt v 1 < 3) }
 
 /-- Trace Reference (clause 8.45): PLMN and trace identifier. -/
+@[req "REQ-29274-8.45-001"]
 def traceReference : IeDef := { type := 115, layout := [octets 3, octets 3] }
 
 /-- Complete Request Message (clause 8.46): Attach or TAU request. -/
@@ -171,9 +172,11 @@ def sourceRncPdcpContextInfo : IeDef := { type := 125, layout := [tailOctets] }
 def portNumber : IeDef := { type := 126, layout := [uint 2] }
 
 /-- APN Restriction (clause 8.57). -/
+@[req "REQ-29274-8.57-001"]
 def apnRestriction : IeDef := { type := 127, layout := [uint 1] }
 
 /-- Selection Mode (clause 8.58); the value 3 is read as 2. -/
+@[req "REQ-29274-8.58-001"]
 def selectionMode : IeDef := { type := 128, layout := [flags 0x03] }
 
 /-- Selection mode after the "shall not be sent" value is mapped. -/
@@ -199,9 +202,11 @@ def fqCsid : IeDef :=
       (bytesAt v 3).length == 2 * (numAt v 0 % 16) }
 
 /-- Channel needed (clause 8.63), TS 44.018 value. -/
+@[req "REQ-29274-8.63-001"]
 def channelNeeded : IeDef := { type := 133, layout := [tailOctets] }
 
 /-- eMLPP Priority (clause 8.64), TS 48.008 value. -/
+@[req "REQ-29274-8.64-001"]
 def emlppPriority : IeDef := { type := 134, layout := [tailOctets] }
 
 /-- Node Type (clause 8.65): MME or SGSN. -/

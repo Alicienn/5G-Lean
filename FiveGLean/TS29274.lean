@@ -32,3 +32,9 @@ import FiveGLean.TS29274.HeaderUse
 import FiveGLean.TS29274.LateRequest
 import FiveGLean.TS29274.SemanticErrors
 import FiveGLean.TS29274.ControlPolicy
+import FiveGLean.TS29274.Ie.Rules
+import FiveGLean.TS29274.Procedures
+import FiveGLean.TS29274.MessageRules
+import FiveGLean.TS29274.SessionResponse
+import FiveGLean.TS29274.MobilityRules
+import FiveGLean.TS29274.GeneralRules

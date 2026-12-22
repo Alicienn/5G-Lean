@@ -5,6 +5,7 @@ import FiveGLean.TS23502.Nsac
 import FiveGLean.TS23502.SecondaryAuth
 import FiveGLean.TS23502.N4Procedures
 import FiveGLean.TS23502.SubscriberData
+import FiveGLean.TS23502.OtherServices
 
 /-!
 # Tests for TS 23.502 clauses 4.2.11, 4.3, 4.4 and 4.5
@@ -28,3 +29,9 @@ open FiveGLean.TS23502
 
 #guard SubscriberData.serviceGap true false 11 10 == .byConfigurationUpdate
 #guard SubscriberData.udmAfterPurge true false == [.unsubscribe]
+
+/- A full slice refuses a new UE, but not one that is already counted. -/
+#guard (OtherServices.ueAdmission ⟨[⟨7, [.threeGpp], []⟩]⟩ 1 8 .threeGpp).1 == .maximumReached
+#guard (OtherServices.ueAdmission ⟨[⟨7, [.threeGpp], []⟩]⟩ 1 7 .non3Gpp).1 == .notReached
+#guard (OtherServices.sessionAdmission [(7, 1)] 1 (7, 1) [.non3Gpp]).2 == [(7, 1)]
+#guard (OtherServices.sessionAdmission [(7, 1)] 1 (7, 2) [.threeGpp]).1.1 == .maximumReached

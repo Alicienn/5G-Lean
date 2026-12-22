@@ -142,7 +142,7 @@ def reqType : AccessTokenReq :=
        body := .problem
          { status := some 403
            cause := some "MISSING_PARAMETER"
-           invalidParams := ["requesterSnssaiList"] } }
+           invalidParams := FiveGLean.TS29571.InvalidParam.ofNames ["requesterSnssaiList"] } }
 
 -- Unauthorized consumer NF type / PLMN -> 401 unauthorized_client, no token
 #guard (decideTokenRequest tokenState { reqInst with nfType := some "PCF" }).code == 401

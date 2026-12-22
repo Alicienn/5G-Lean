@@ -66,6 +66,24 @@ def rmDeregister (r : DeregReason) (s : RmStore) : RmStore :=
   | .switchOff => { current := t.current, nonCurrent := none }
   | .notSwitchOff | .explicitReregistrationRequired | .implicit => t
 
+/-- Item 3 of the clause says that the action for a REGISTRATION REJECT is the one
+of TS 24.501 (per 5GMM cause), whereas item 1 removes all remaining parameters.
+`per24501` is that action, applied after the common steps; without it the model
+follows item 1 (see finding F33501-N1-02). -/
+def rmRegistrationReject (per24501 : Option (RmStore → RmStore)) (s : RmStore) : RmStore :=
+  match per24501 with
+  | none => {}
+  | some f => f (rmDeregisterCommon s)
+
+theorem rmRegistrationReject_item1 (s : RmStore) :
+    rmRegistrationReject none s = rmDeregister .registrationReject s := rfl
+
+/-- The two readings agree exactly when the TS 24.501 action also removes
+everything. -/
+theorem rmRegistrationReject_agree (f : RmStore → RmStore) (s : RmStore) :
+    rmRegistrationReject (some f) s = rmRegistrationReject none s ↔
+      f (rmDeregisterCommon s) = {} := Iff.rfl
+
 /-- "Re-registration required" and implicit de-registration keep all remaining
 parameters. -/
 @[req "REQ-33501-6.8.1.1.1-008" "REQ-33501-6.8.1.1.1-009"]

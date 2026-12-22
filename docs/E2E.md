@@ -50,6 +50,16 @@ message: they are not values for a real network.
 The proof is for all `D`: only the untimed relaxation is explored (the held message may be sent at
 any time once the timer started), and an invariant on the ticks left does the rest.
 
+## Lost messages
+
+`E2E/Loss.lean` lets the radio link lose the REGISTRATION ACCEPT and REGISTRATION COMPLETE. When the
+links are quiet, the AMF's T3550 expires and its TS 24.501 handler retransmits the ACCEPT, at most
+four times. With up to four losses every run ends with both ends registered
+(`registration_loss_sound`); with five the UE can stay unregistered (`registration_loss_five`);
+without the timer one loss stops the procedure (`registration_loss_needs_timer`). After a lost
+COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by aborting it. No other
+message is lost in this model, and no other retransmission timer is run.
+
 ## What is reused and what is abstracted
 
 Reused: the 5GMM registration handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM
@@ -78,6 +88,6 @@ Abstracted, so the theorems say nothing about them:
   N4 messages are names with tunnel identifiers. The service models of TS 29.502 and 29.518 are not
   run here.
 * Authentication and security mode control are bare exchanges, without keys or cryptography.
-* Only nominal behaviour: reliable links, no rejection, no failure. The only timer whose expiry is
-  modelled is the one that guards the release of the source.
+* Apart from the losses above, only nominal behaviour: reliable links, no rejection, no failure. The
+  other timer whose expiry is modelled is the one that guards the release of the source.
 * One UE, one PDU session, no AMF, SMF or UPF relocation, no registration update after handover.
