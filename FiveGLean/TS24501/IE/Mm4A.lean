@@ -64,7 +64,7 @@ theorem takeLVE_encLVE (b r : Bytes) (h : b.length < 65536) :
     takeLVE (encLVE b ++ r) = some (b, r) := by
   have h1 : (octet (b.length / 256)).toNat = b.length / 256 := toNat_octet (by omega)
   have h2 : (octet b.length).toNat = b.length % 256 := by
-    simp [octet, UInt8.toNat_ofNat]
+    simp [octet]
   have h3 : b.length / 256 * 256 + b.length % 256 = b.length := by omega
   simp [encLVE, takeLVE, h1, h2, h3]
 
@@ -210,7 +210,7 @@ theorem decode_encode (r : RelayKeyResponse) (h : r.WF) : decode r.encode = some
     rw [List.append_assoc, List.drop_append]
     simp [hk, hn]
   have e4 : 49 ≤ (k ++ n ++ c).length := by simp; omega
-  simp only [encode, decode, e4, e1, e2, e3, if_true]
+  simp only [encode, decode, e4, e1, e2, e3, ite_true]
 
 end RelayKeyResponse
 
@@ -479,7 +479,7 @@ theorem decode_encode (t : TnanInformation) (h : t.WF) : decode t.encode = some 
   simp only [Option.bind_eq_bind]
   dsimp only [Option.bind]
   rw [takeOpt_enc s [] hs]
-  simp only [Option.bind_some, true_and]
+  simp only [true_and]
   cases s with
   | none => simp
   | some b => simp [h2 b rfl]

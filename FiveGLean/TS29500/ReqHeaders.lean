@@ -1205,7 +1205,7 @@ theorem ApiRoot.parse_print (a : ApiRoot) (hwf : a.wellFormed = true) :
           exact List.getLast?_eq_some_getLast hne_p
         | none =>
           refine ⟨host.toList.getLast hne_l, ?_, hhost_no_ws _ (List.getLast_mem hne_l)⟩
-          simp only [Option.getD, String.append_empty, String.toList_append, List.append_nil]
+          simp only [Option.getD, String.append_empty]
           exact List.getLast?_eq_some_getLast hne_l
     have htrim : trimWsStr (ApiRoot.print { scheme, host, port, pathPrefix }) =
         ApiRoot.print { scheme, host, port, pathPrefix } := by
@@ -2291,7 +2291,7 @@ theorem OciEntry.parse_print_nfInstance (ts inst : String) (vp m : Nat)
       (by intro x hx; simp at hx; rcases hx with rfl | rfl | rfl | rfl <;> assumption)
   have hp1 : parseColonPair s1 = some ("Timestamp", "\"" ++ ts ++ "\"") := by
     have hrew : s1 = "Timestamp" ++ ": " ++ ("\"" ++ ts ++ "\"") := by
-      apply String.toList_inj.mp; simp [s1, String.toList_append, List.append_assoc]
+      apply String.toList_inj.mp; simp [s1, String.toList_append]
     rw [hrew]; exact parseColonPair_print "Timestamp" ("\"" ++ ts ++ "\"") (by decide) (by decide)
       (trimWsChars_str_append_ends ("\"" ++ ts) "\"" (c1 := '"') (c2 := '"')
         (by simp [String.toList_append]) (by decide) (by decide) (by decide))
@@ -2432,7 +2432,7 @@ theorem LciEntry.parse_print_nfInstance (ts inst : String) (m : Nat)
       (by intro x hx; simp at hx; rcases hx with rfl | rfl | rfl <;> assumption)
   have hp1 : parseColonPair s1 = some ("Timestamp", "\"" ++ ts ++ "\"") := by
     have hrew : s1 = "Timestamp" ++ ": " ++ ("\"" ++ ts ++ "\"") := by
-      apply String.toList_inj.mp; simp [s1, String.toList_append, List.append_assoc]
+      apply String.toList_inj.mp; simp [s1, String.toList_append]
     rw [hrew]; exact parseColonPair_print "Timestamp" ("\"" ++ ts ++ "\"") (by decide) (by decide)
       (trimWsChars_str_append_ends ("\"" ++ ts) "\"" (c1 := '"') (c2 := '"')
         (by simp [String.toList_append]) (by decide) (by decide) (by decide))
@@ -2662,7 +2662,7 @@ theorem NrfUriParam.parse_print_disc (u : String) (hu : isSimpleUri u = true) :
   have hqt := trimWsChars_str_append_ends ("\"" ++ u) "\"" (c1 := '"') (c2 := '"')
     (by simp [String.toList_append]) (by decide) (by decide) (by decide)
   have hrew : "nnrf-disc: \"" ++ u ++ "\"" = "nnrf-disc" ++ ": " ++ ("\"" ++ u ++ "\"") := by
-    apply String.toList_inj.mp; simp [String.toList_append, List.append_assoc]
+    apply String.toList_inj.mp; simp [String.toList_append]
   unfold NrfUriParam.parse NrfUriParam.print
   dsimp only
   rw [hrew, parseColonPair_print "nnrf-disc" ("\"" ++ u ++ "\"") (by decide) (by decide) hqt]
@@ -2712,7 +2712,7 @@ theorem NrfUriCallbackParam.parse_print_disc (u : String) (hu : isSimpleUri u = 
   have hqt := trimWsChars_str_append_ends ("\"" ++ u) "\"" (c1 := '"') (c2 := '"')
     (by simp [String.toList_append]) (by decide) (by decide) (by decide)
   have hrew : "nnrf-disc: \"" ++ u ++ "\"" = "nnrf-disc" ++ ": " ++ ("\"" ++ u ++ "\"") := by
-    apply String.toList_inj.mp; simp [String.toList_append, List.append_assoc]
+    apply String.toList_inj.mp; simp [String.toList_append]
   unfold NrfUriCallbackParam.parse NrfUriCallbackParam.print
   dsimp only
   rw [hrew, parseColonPair_print "nnrf-disc" ("\"" ++ u ++ "\"") (by decide) (by decide) hqt]
@@ -3170,7 +3170,7 @@ theorem TargetNfGroupId.parse_print (t : TargetNfGroupId) (hwf : t.wellFormed = 
       exact String.ofList_toList
     unfold TargetNfGroupId.parse TargetNfGroupId.print
     rw [ht, show "nfgid=\"" ++ nfgid ++ "\"" = "nfgid" ++ "=" ++ ("\"" ++ nfgid ++ "\"") by
-      apply String.toList_inj.mp; simp [String.toList_append, List.append_assoc]]
+      apply String.toList_inj.mp; simp [String.toList_append]]
     rw [parseEqPair_print "nfgid" ("\"" ++ nfgid ++ "\"") (by decide) (by decide) hqt]
     simp [unquoteStr_quote, htok]
 

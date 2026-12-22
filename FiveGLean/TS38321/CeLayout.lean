@@ -72,7 +72,7 @@ def nvals : Layout → Nat
 width, missing values are 0, reserved fields are 0. -/
 def pack : Layout → List Nat → Nat
   | [], _ => 0
-  | .v w :: fs, [] => 0 * 2 ^ width fs + pack fs []
+  | .v _w :: fs, [] => 0 * 2 ^ width fs + pack fs []
   | .v w :: fs, x :: xs => x % 2 ^ w * 2 ^ width fs + pack fs xs
   | .r _ :: fs, xs => pack fs xs
   | .z :: fs, [] => pack fs []
@@ -91,10 +91,10 @@ def unpack : Layout → Nat → List Nat
 /-- The values fit their fields and there is one value per value field. -/
 def Fits : Layout → List Nat → Prop
   | [], xs => xs = []
-  | .v w :: fs, [] => False
+  | .v _w :: _fs, [] => False
   | .v w :: fs, x :: xs => x < 2 ^ w ∧ Fits fs xs
   | .r _ :: fs, xs => Fits fs xs
-  | .z :: fs, [] => False
+  | .z :: _fs, [] => False
   | .z :: fs, x :: xs => x = 0 ∧ Fits fs xs
 
 theorem pack_lt (l : Layout) (xs : List Nat) : pack l xs < 2 ^ width l := by
@@ -148,7 +148,7 @@ theorem unpack_pack (l : Layout) (xs : List Nat) (h : Fits l xs) :
             Nat.div_eq_of_lt hp, Nat.zero_add]
         have e2 : (x * 2 ^ width fs + pack fs xs) % 2 ^ width fs = pack fs xs := by
           rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hp]
-        simp only [pack, unpack, hm, e1, e2, Nat.mod_eq_of_lt hx, ih xs hxs]
+        simp only [pack, unpack, hm, e1, e2, ih xs hxs]
     | r w =>
       have hp := pack_lt fs xs
       simp only [pack, unpack, Nat.mod_eq_of_lt hp]
@@ -190,7 +190,7 @@ theorem takeFixed_encodeFixed (l : Layout) (xs : List Nat) (r : Bytes)
         _ = 256 ^ (l.width / 8) := by rw [Nat.pow_mul]
     omega
   unfold takeFixed
-  rw [if_pos (by simp [hl])]
+  rw [ite_eq_left (by simp [hl])]
   have h1 : (encodeFixed l xs ++ r).take (l.width / 8) = encodeFixed l xs := by
     rw [← hl]; exact List.take_left'  rfl
   have h2 : (encodeFixed l xs ++ r).drop (l.width / 8) = r := by
@@ -477,7 +477,7 @@ theorem decItems_encItems (f : Fmt) (c : ItemCond) (h : List Nat) (hv : f.Valid)
         have h1 := he.1
         have h2 := he.2.1
         simp [encItem, h1, h2] at hpos
-      simp only [decItems, hne, if_false]
+      simp only [decItems, hne, ite_false]
       simp only [encItems, encItem, List.append_assoc]
       rw [takeFixed_encodeFixed _ _ _ hiw hw1]
       simp only
@@ -531,7 +531,7 @@ theorem decode_encode (f : Fmt) (hv : f.Valid) (v : Val) (hw : f.Wf v) :
     have hn := ho
     rw [hopt] at how
     rw [hdr _ hhw hh]
-    simp only [decodeOpt, hopt, hn, List.nil_append]
+    simp only [decodeOpt, hopt, List.nil_append]
     rw [decodeTail_encode f hv v.hdr none v.items hit]
     cases v; simp_all
   | some p =>
@@ -543,7 +543,7 @@ theorem decode_encode (f : Fmt) (hv : f.Valid) (v : Val) (hw : f.Wf v) :
     rw [hdr _ hhw hh]
     by_cases hg : v.hdr.getD i 0 ≠ 0
     · obtain ⟨xs, hx, hfx⟩ := ho1 hg
-      simp only [hx, decodeOpt, hopt, hg, ne_eq, not_false_eq_true, if_true]
+      simp only [hx, decodeOpt, hopt, hg, ne_eq, not_false_eq_true, ite_true]
       rw [takeFixed_encodeFixed l xs _ hl8 hfx]
       simp only
       rw [decodeTail_encode f hv v.hdr (some xs) v.items hit]

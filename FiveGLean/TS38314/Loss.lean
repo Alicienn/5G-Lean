@@ -78,13 +78,13 @@ theorem lossRate_le (dl n m : Nat) (h : lossRate dl n = some m) : m ≤ 1000000 
 
 theorem lossRate_zero (n : Nat) (hn : 0 < n) : lossRate 0 n = some 0 := by
   simp only [lossRate, Nat.add_zero, Nat.zero_mul, Nat.zero_div]
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
 
 theorem lossRate_all_lost (dl : Nat) (hd : 0 < dl) : lossRate dl 0 = some 1000000 := by
   have : dl * 1000000 / (0 + dl) = 1000000 := by
     rw [Nat.zero_add, Nat.mul_comm]; exact Nat.mul_div_cancel _ hd
   unfold lossRate
-  rw [if_neg (by omega), this]
+  rw [ite_eq_right (by omega), this]
 
 /-- More lost packets, same acknowledged packets: the loss rate does not decrease. -/
 theorem lossRate_mono (d₁ d₂ n m₁ m₂ : Nat) (h : d₁ ≤ d₂) (h₁ : lossRate d₁ n = some m₁)
@@ -216,6 +216,6 @@ theorem excessDelayLevel_mono (a b nTot m₁ m₂ : Nat) (hab : a ≤ b)
 /-- No excess, nothing to report (the ratio must be above 0). -/
 theorem excessDelayLevel_zero (nTot : Nat) : excessDelayLevel 0 nTot = none := by
   unfold excessDelayLevel
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
 
 end FiveGLean.TS38314

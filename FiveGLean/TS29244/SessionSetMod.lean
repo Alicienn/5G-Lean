@@ -69,7 +69,7 @@ theorem PfcpSession.apply_unselected (s : PfcpSession) (moves : List Move)
   | nil => rfl
   | cons m ms ih =>
     have hm := h m (List.mem_cons_self ..)
-    simp only [PfcpSession.apply, hm, Bool.false_eq_true, if_false]
+    simp only [PfcpSession.apply, hm, Bool.false_eq_true, ite_false]
     exact ih s fun x hx => h x (List.mem_cons_of_mem _ hx)
 
 /-- Response of the UP function. -/
