@@ -268,7 +268,9 @@ private def pp : PuschPower where
 #guard puschPower pp == puschFormula pp
 #guard phType1Actual { pp with p0 := -70000 } < 0
 #guard puschPower { pp with p0 := -70000 } == 23000
-#guard phType1Reference 23000 (-80000) 80 100000 == 23000
+#guard phType1Reference 23000 (-80000) 80 100000 0 == 23000
+-- the closed loop state f(i, 0) reduces the headroom
+#guard phType1Reference 23000 (-80000) 80 100000 3000 == 20000
 #guard phType3Reference 23000 (-80000) 100 100000 0 == 3000
 #guard phrChoice true true == .type1 && phrChoice false false == .type1
 #guard phrChoice true false == .type1 && phrChoice false true == .type3
