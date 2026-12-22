@@ -6886,6 +6886,26 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS23288.AnalyticsId.events`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+### AMB-2952003: "unexpected wakeup" is communication related in TS 23.288 and not in TS 29.520
+
+- **TS / clause**: TS 23.288, clause 6.7.5.1 (Table 6.7.5.1-1) against TS 29.520, clauses 4.2.2.2.2
+  and 4.3.2.2.2
+- **Version**: Release 19
+- **Kind**: contradiction
+- **Issue**: the stage 2 table lists "Unexpected wakeup" for both the mobility related and the
+  communication related expected analytics type. The stage 3 derivation of `exceptionIds` from
+  `exptAnaType` puts `UNEXPECTED_WAKEUP` in the `MOBILITY` list only, so a consumer asking for
+  `COMMUN` does not get it.
+- **Interpretation chosen**: each specification is transcribed as written; `exceptionsOfType`
+  follows TS 23.288 and the difference is proved.
+- **Alternatives**: add `UNEXPECTED_WAKEUP` to the `COMMUN` list of TS 29.520, or remove it from the
+  communication row of TS 23.288.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.exceptionsOfType`,
+  `FiveGLean.TS23288.commun_exceptions_differ`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3613308: overlapping bandwidth rows in the RLM PDCCH parameter tables
 
 - **TS / clause**: TS 36.133, clause 7.6.1, Tables 7.6.1-1 and 7.6.1-2
