@@ -380,7 +380,7 @@ def onOverloadStop (st : AmfState) (gs : Option (List Guami)) : R :=
 accept the removal. After the response the application level data are erased. -/
 @[req "REQ-38413-8.7.9.2-001" "REQ-38413-8.7.9.2-003"
   "REQ-38413-8.7.9.3-001"]
-def onRemovalRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : R :=
+def onRemovalRequest (cfg : AmfCfg) (st : AmfState) (_m : NgMsg) : R :=
   if st.phase != .up then
     (st, [send (mkMsg .ngRemoval .unsuccessful [ie idCause .ignore (causeVal notCompatible)])])
   else match cfg.removalRefusal with

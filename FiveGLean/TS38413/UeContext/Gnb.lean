@@ -305,7 +305,7 @@ def reportOfMod (cfg : GnbCfg) (c : UeCtx) (m : NgMsg) : Option ReportReq :=
 /-- Receive a UE CONTEXT MODIFICATION REQUEST: the update is executed by the
 lower layers and its result is reported by `modResult`. -/
 @[req "REQ-38413-8.3.4.2-029" "REQ-38413-8.3.4.4-001" "REQ-38413-8.3.4.3-001"]
-def recvMod (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
+def recvMod (_cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
   if !s.idsMatch m && !(s.up && m.ranUeId == s.ranId && (m.amfUeId.map s.oldAmfIds.contains).getD false)
   then (s, [], [.inr (.protocolError (.radioNetwork 14))])
   else if s.mod.isSome || s.ctx.isNone || s.relCmd then

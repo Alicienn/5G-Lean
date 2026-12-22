@@ -146,8 +146,8 @@ theorem dec_enc (b : PdBody) (h : b.wf) : dec b.enc = some b := by
     rw [fld_octet]; omega
   have hp := decPayloads_enc pl h2
   have ho := optPair_enc e ((pl.map (fun l => lp16 (encodeItems RtpPayloadInfo.enc l))).getD [])
-  simp only [enc, flags, dec, f4, f5, f6, f7, ft, ho, hp, Bool.or_self, ite_false]
-  simp [hp, ho]
+  simp only [enc, flags, dec, f4, f5, f6, f7, ft, ho, hp, Bool.or_self]
+  simp
 
 end PdBody
 

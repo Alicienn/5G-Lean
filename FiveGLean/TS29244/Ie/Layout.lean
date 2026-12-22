@@ -135,7 +135,7 @@ theorem decodeChunks_flatten (k : Nat) (l : List (List UInt8)) (rest : List UInt
     have hx : x.length = k := h x (by simp)
     subst hx
     simp only [List.length_cons, List.flatten_cons, List.append_assoc, decodeChunks]
-    rw [if_neg (by simp), List.drop_left, List.take_left, ih (fun y hy => h y (by simp [hy]))]
+    rw [ite_eq_right (by simp), List.drop_left, List.take_left, ih (fun y hy => h y (by simp [hy]))]
 
 /-- Round trip of one field: `rest` fields need an empty suffix. -/
 theorem Field.decode_encode (f : Field) (v : Val) (tail : List UInt8)

@@ -135,7 +135,7 @@ theorem lbtOnFailure_state (cfg : LbtConfig) (s : LbtState) (h : cfg.maxCount �
   have hf := lbtRecover_fields cfg
     { s with counter := s.counter + 1,
              triggered := if s.activeBwp ∈ s.triggered then s.triggered else s.triggered ++ [s.activeBwp] }
-  simp only [lbtOnFailure, h, if_true]
+  simp only [lbtOnFailure, h, ite_true]
   refine ⟨hf.1, ?_⟩
   rw [hf.2]
   by_cases hm : s.activeBwp ∈ s.triggered <;> simp [hm]
@@ -163,7 +163,7 @@ triggered in the cell. Equivalently: with none triggered, the counter is below t
 def LbtState.Bounded (cfg : LbtConfig) (s : LbtState) : Prop :=
   cfg.maxCount ≤ s.counter → s.triggered ≠ []
 
-theorem lbtOnFailure_bounded (cfg : LbtConfig) (s : LbtState) (h : s.Bounded cfg) :
+theorem lbtOnFailure_bounded (cfg : LbtConfig) (s : LbtState) (_h : s.Bounded cfg) :
     (lbtOnFailure cfg s).1.Bounded cfg := by
   by_cases hc : cfg.maxCount ≤ s.counter + 1
   · obtain ⟨_, h2⟩ := lbtOnFailure_state cfg s hc
@@ -195,12 +195,12 @@ theorem lbtHandle_bounded (cfg : LbtConfig) (ctx : TCtx LbtTimer) (s : LbtState)
     | raSuccess =>
       unfold lbtHandle
       by_cases hs : cfg.spCell = true
-      · simp only [hs, if_true]; exact s.cancelAll_bounded cfg h hpos
+      · simp only [hs, ite_true]; exact s.cancelAll_bounded cfg h hpos
       · simp [hs]; exact h
     | lbtCeTransmitted a b =>
       unfold lbtHandle
       by_cases hc : (!cfg.spCell && !a && b) = true
-      · simp only [hc, if_true]; exact s.cancelAll_bounded cfg h hpos
+      · simp only [hc, ite_true]; exact s.cancelAll_bounded cfg h hpos
       · simp only [hc]; exact h
   | expiry t =>
     cases t

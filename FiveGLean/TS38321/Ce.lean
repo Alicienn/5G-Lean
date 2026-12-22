@@ -29,6 +29,11 @@ namespace FiveGLean.TS38321
 
 open FiveGLean.Core
 
+-- Generated proofs use one uniform simp set for every case, so some arguments are unused.
+set_option linter.unusedSimpArgs false
+-- Empty control elements have an unused value argument.
+set_option linter.unusedVariables false
+
 
 /-- Short BSR (clause 6.1.3.1). Field widths in bits: `lcgId` 3, `bufferSize` 5. -/
 structure ShortBsr where

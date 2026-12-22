@@ -195,9 +195,9 @@ theorem g_initialUe (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams) :
     exact GAll_of_boring (by simp_all [GBoring, peerMsgs, Gnb.eff])
   · simp only [h]
     have hp : st.phase = .up := by simpa using h
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     cases hA : Gnb.admission cfg st p.rrcCause (p.guami.bind guamiOf)
-        ((p.requestedNssai.bind nssaiListOf).getD []) <;> simp only [hA, ↓reduceIte] <;>
+        ((p.requestedNssai.bind nssaiListOf).getD []) <;> simp only [↓reduceIte] <;>
       (try split) <;>
       first
       | exact ⟨fun _ => Or.inl hp, fun _ _ _ => hp, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩
@@ -211,13 +211,13 @@ theorem g_dlNas (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (hep : m.ep = .downli
     exact GAll_of_boring (by simp_all [GBoring, peerMsgs, Gnb.incompatible, Gnb.eiFor, EiContent.toMsg,
       mkMsg, NgMsg.lift, Gnb.send, UeAssoc])
   · have hp : st.phase = .up := by simpa using h
-    rw [if_neg h]
+    rw [ite_eq_right h]
     refine ⟨fun _ => Or.inl hp, fun _ _ _ => hp, ?_⟩
     split
     · rename_i a rn pdu hA hR hP
       by_cases hn : nssaiViolation m = true
-      · rw [if_pos hn]; exact Or.inl ⟨List.Sublist.refl _, rfl⟩
-      · rw [if_neg hn]
+      · rw [ite_eq_left hn]; exact Or.inl ⟨List.Sublist.refl _, rfl⟩
+      · rw [ite_eq_right hn]
         have hsub : (apReceive st.conns 0 (apErrorCause st.conns rn)
             (if (st.conns.any fun c => c.loc == some rn && c.rem.isNone) = true
               then ApMsg.firstReturned rn a else ApMsg.other rn a false)).table.Sublist st.conns ∨
@@ -248,7 +248,7 @@ theorem g_setupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) (hm : IsSetup
   · unfold Gnb.onSetupResponse
     try dsimp only
     repeat' split
-    all_goals simp_all [peerMsgs, UeAssoc, Gnb.releaseConns, Gnb.eff, Gnb.send, Gnb.uses]
+    all_goals simp_all [peerMsgs, UeAssoc, Gnb.releaseConns, Gnb.eff, Gnb.uses]
 
 theorem b_incompat (st : GnbState) (m : NgMsg) : GBoring st (Gnb.incompatible st m) := by
   unfold Gnb.incompatible; hand
@@ -378,8 +378,8 @@ theorem ab_upson (cfg : AmfCfg) (st : AmfState) (m : NgMsg) : ABoring st (Amf.on
       rfl)
   unfold Amf.onUplinkSon
   by_cases hu : (st.phase != .up) = true
-  · rw [if_pos hu]; ahand
-  · rw [if_neg hu]
+  · rw [ite_eq_left hu]; ahand
+  · rw [ite_eq_right hu]
     refine ⟨by simp, ?_, List.Sublist.refl _, rfl, ?_, ?_, ?_⟩
     · intro m' hm'; rw [show (st, _).2 = _ from rfl, hp] at hm'; simp at hm'
     · intro c hc; exact Or.inl hc
@@ -420,13 +420,12 @@ theorem a_initialUe (cfg : AmfCfg) (st : AmfState) (m : NgMsg) :
     AAll st (.inl m) (Amf.onInitialUe cfg st m) := by
   unfold Amf.onInitialUe
   by_cases h : (st.phase != .up) = true
-  · rw [if_pos h]; exact AAll_of_boring (ab_incompat st m)
-  · rw [if_neg h]
+  · rw [ite_eq_left h]; exact AAll_of_boring (ab_incompat st m)
+  · rw [ite_eq_right h]
     have hp : st.phase = .up := by simpa using h
     dsimp only
     repeat' split
-    all_goals simp_all [AAll, peerMsgs, peerMsgs_append, UeAssoc, IsSetupResp, RelMsg,
-      Amf.eff, Amf.uses, apReceive, apReceiveWith]
+    all_goals simp_all [AAll, peerMsgs, UeAssoc, IsSetupResp, RelMsg, Amf.eff, apReceive, apReceiveWith]
     all_goals first | (right; exact ⟨_, by simp [apReceive, apReceiveWith], by simp⟩) | skip
 
 
@@ -434,8 +433,8 @@ theorem a_downlinkNas (st : AmfState) (d : DlNas) (hl : ∀ c ∈ st.conns, c.lo
     AAll st (.inr (.downlinkNas d)) (Amf.onDownlinkNas st d) := by
   unfold Amf.onDownlinkNas
   by_cases h : (st.phase != .up) = true
-  · rw [if_pos h]; exact AAll_of_boring (by simp [ABoring, peerMsgs, Amf.eff]; intro p hp; exact Or.inl hp)
-  · rw [if_neg h]
+  · rw [ite_eq_left h]; exact AAll_of_boring (by simp [ABoring, peerMsgs, Amf.eff]; intro p hp; exact Or.inl hp)
+  · rw [ite_eq_right h]
     have hp : st.phase = .up := by simpa using h
     dsimp only
     rcases hf : st.conns.find? (·.rem == some d.ran) with _ | c
@@ -479,10 +478,7 @@ theorem a_setupRequest (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (hm : IsSetupR
   unfold Amf.onSetupRequest
   dsimp only
   repeat' split
-  all_goals simp_all [AAll, peerMsgs, peerMsgs_append, UeAssoc, IsSetupResp, IsSetupReq, RelMsg,
-    Amf.releaseConns, Amf.eff, Amf.send, Amf.uses, Amf.setupFailureMsg, mkMsg, NgMsg.lift, NgMsg.find?, ie, idAMFName, idServedGUAMIList,
-    idRelativeAMFCapacity, idPLMNSupportList, idIABSupported, idMobileIABSupported,
-    idUERetentionInformation]
+  all_goals simp_all [AAll, peerMsgs, UeAssoc, IsSetupResp, IsSetupReq, RelMsg, Amf.releaseConns, Amf.eff, Amf.send, Amf.uses, Amf.setupFailureMsg, mkMsg, NgMsg.lift, NgMsg.find?, ie, idAMFName, idServedGUAMIList, idRelativeAMFCapacity, idPLMNSupportList, idIABSupported, idMobileIABSupported, idUERetentionInformation]
 
 /-- One step of the AMF machine, for every configuration, state and input, in a state where the
 connection table holds local identifiers only and the pending message is an AMF CONFIGURATION
@@ -510,7 +506,6 @@ theorem a_step (cfg : AmfCfg) (st : AmfState) (hl : ∀ c ∈ st.conns, c.loc.is
          unfold ABoring
          try dsimp only
          repeat' split
-         all_goals simp_all [peerMsgs, Amf.eff, Amf.send, UeAssoc, IsSetupResp, RelMsg,
-           Amf.pagingMsg, Amf.rerouteMsg, mkMsg, NgMsg.lift, NgMsg.find?, pend_self])
+         all_goals simp_all [peerMsgs, Amf.eff, Amf.send, UeAssoc, IsSetupResp, RelMsg, Amf.pagingMsg, Amf.rerouteMsg, mkMsg, NgMsg.lift, NgMsg.find?])
 
 end FiveGLean.TS38413.Composition
