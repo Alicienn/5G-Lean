@@ -21,14 +21,14 @@ open FiveGLean.Spec
 
 /-! ## Failure responses the UE sends -/
 
-/-- A UE may mark a failure response it sends with a Response-Source header field ("fe"
-parameter with fe-id "ue"), depending on operator policy. -/
+/-- A UE may mark a failure response it sends with a Response-Source header field, depending on
+operator policy. Following the ABNF of clause 7.2.17 the value is an `fe` parameter holding the
+URN `urn:3gpp:fe` extended with the fe-id `ue` and the side. -/
 @[req "REQ-24229-5.1.0-002"]
 def withResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   if policy then
     resp.add [{ name := "Response-Source",
-                value := "urn:3gpp:fe",
-                params := [pv "fe" "ue", pv "side" (if originating then "orig" else "term")] }]
+                value := "fe=<urn:3gpp:fe:ue." ++ (if originating then "orig" else "term") ++ ">" }]
   else resp
 
 /-- Without that policy the response is unchanged. -/

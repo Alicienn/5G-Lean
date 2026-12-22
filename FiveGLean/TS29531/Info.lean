@@ -56,7 +56,7 @@ theorem configured_usable (n : Nssf) (sub : List SubscribedSnssai) (a b : Option
   dsimp only at h
   split at h
   · exact (List.mem_filter.mp h).2
-  · exact (List.mem_filter.mp (compatible_subset _ _ _ s h)).2
+  · exact (List.mem_filter.mp (List.mem_filter.mp h).1).2
 
 /-- AMF attributes need both a Requested NSSAI and subscribed S-NSSAIs. -/
 @[req "REQ-29531-6.1.6.2.2-007" "REQ-29531-6.1.6.2.2-010" "REQ-29531-6.1.6.2.2-011"]
