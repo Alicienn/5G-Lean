@@ -7,3 +7,5 @@ import FiveGLean.TS29212.Qos
 import FiveGLean.TS29212.Session
 import FiveGLean.TS29212.Usage
 import FiveGLean.TS29212.Services
+import FiveGLean.TS29212.Nbifom
+import FiveGLean.TS29212.Advanced
