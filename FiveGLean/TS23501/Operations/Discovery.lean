@@ -442,6 +442,34 @@ def selectByRouting (table : List (SuciHint × Nat)) (h : SuciHint) : Option Nat
 @[req "REQ-23501-6.3.4-005"]
 def ausfDelegated (h : SuciHint) : SuciHint := h
 
+structure Ausf where
+  instanceId : Nat
+  /-- Routing Indicator values that the instance explicitly supports. -/
+  routingIndicators : List Nat
+  deriving DecidableEq, Repr
+
+/-- AUSF of the home network by Routing Indicator. With the default value, an instance
+that declares it is preferred, and any home instance serves otherwise. -/
+@[req "REQ-23501-6.3.4-003" "REQ-23501-6.3.4-004"]
+def selectAusf (defaultRi ri : Nat) (home : List Ausf) : Option Ausf :=
+  let declared := home.find? (·.routingIndicators.contains ri)
+  if ri == defaultRi then declared.or home.head? else declared
+
+/-- With the default Routing Indicator a home network with any AUSF is always served. -/
+theorem selectAusf_default (d : Nat) (l : List Ausf) (h : l ≠ []) :
+    (selectAusf d d l).isSome = true := by
+  cases l with
+  | nil => exact absurd rfl h
+  | cons a t => simp [selectAusf]
+
+/-- Another Routing Indicator only selects an instance that supports it. -/
+theorem selectAusf_supports (d r : Nat) (l : List Ausf) (a : Ausf) (hr : r ≠ d)
+    (h : selectAusf d r l = some a) : r ∈ a.routingIndicators := by
+  unfold selectAusf at h
+  simp only [beq_iff_eq, hr, ↓reduceIte] at h
+  exact List.contains_iff_mem.mp
+    (List.find?_some (p := fun b : Ausf => b.routingIndicators.contains r) h)
+
 @[req "REQ-23501-6.3.8-001" "REQ-23501-6.3.8-002" "REQ-23501-6.3.8-003" "REQ-23501-6.3.8-004"]
 def selectUdm (table : List (SuciHint × Nat)) (h : SuciHint) : Option Nat := selectByRouting table h
 
@@ -479,35 +507,74 @@ structure Smf where
 
 /-- Candidates by DNN (not for V-SMF in home routing), S-NSSAI, slice instance
 and area, from the NRF or configuration. -/
-@[req "REQ-23501-6.3.2-001" "REQ-23501-6.3.2-002" "REQ-23501-6.3.2-003" "REQ-23501-6.3.2-004"]
+@[req "REQ-23501-6.3.2-001" "REQ-23501-6.3.2-002" "REQ-23501-6.3.2-003" "REQ-23501-6.3.2-004"
+  "REQ-23501-6.3.2-007" "REQ-23501-6.3.2-008" "REQ-23501-6.3.2-011"]
 def smfCandidates (dnn slice area : Nat) (useDnn : Bool) (l : List Smf) : List Smf :=
   l.filter fun s => (!useDnn || s.dnns.contains dnn) && s.snssais.contains slice &&
     s.areas.contains area
 
-@[req "REQ-23501-6.3.2-005" "REQ-23501-6.3.2-006" "REQ-23501-6.3.2-007" "REQ-23501-6.3.2-008"]
+theorem smfCandidates_serve (d sl a : Nat) (useDnn : Bool) (l : List Smf) :
+    ∀ s ∈ smfCandidates d sl a useDnn l, sl ∈ s.snssais ∧ a ∈ s.areas := by
+  intro s hs
+  have := (List.mem_filter.mp hs).2
+  simp only [Bool.and_eq_true, List.contains_iff_mem] at this
+  exact ⟨this.1.2, this.2⟩
+
+@[req "REQ-23501-6.3.2-005" "REQ-23501-6.3.2-006"]
 def dnnApplies (homeRouted visitedSmf : Bool) : Bool := !(homeRouted && visitedSmf)
 
 theorem vsmf_ignores_dnn : dnnApplies true true = false := rfl
 
-/-- 5G VN preference, target network parameters, serving scope and a dedicated
-SMF for static addresses. -/
-@[req "REQ-23501-6.3.2-009" "REQ-23501-6.3.2-010" "REQ-23501-6.3.2-011" "REQ-23501-6.3.2-012"]
+/-- 5G VN preference, target network parameters and a dedicated SMF for static
+addresses. -/
+@[req "REQ-23501-6.3.2-009" "REQ-23501-6.3.2-010" "REQ-23501-6.3.2-012"]
 def preferVn (vnArea : List Nat) (l : List Smf) : List Smf :=
   l.filter (·.areas.any vnArea.contains) ++ l.filter (fun s => !s.areas.any vnArea.contains)
 
-/-- With interworking or "same SMF" subscription the existing SMF for the DNN and
-slice is reused and indicated to the SCP. -/
-@[req "REQ-23501-6.3.2-013" "REQ-23501-6.3.2-014" "REQ-23501-6.3.2-015" "REQ-23501-6.3.2-016"]
-def reuseSmf (existing : Option Nat) (sameRequired : Bool) (candidate : Nat) : Nat :=
+/-- With interworking with EPS or a "same SMF" subscription, the SMF of the existing PDU
+Session to the DNN and S-NSSAI is selected again; otherwise another one may be
+(finding F7). -/
+@[req "REQ-23501-6.3.2-015" "REQ-23501-6.3.2-017"]
+def reuseSmf (existing : Option Nat) (sameRequired interworking : Bool) (candidate : Nat) : Nat :=
   match existing with
-  | some s => if sameRequired then s else candidate
+  | some s => if sameRequired || interworking then s else candidate
   | none => candidate
 
-theorem same_smf_reused (s c) : reuseSmf (some s) true c = s := rfl
+theorem same_smf_reused (s c : Nat) (iw : Bool) : reuseSmf (some s) true iw c = s := rfl
 
-@[req "REQ-23501-6.3.2-017" "REQ-23501-6.3.2-018" "REQ-23501-6.3.2-019" "REQ-23501-6.3.2-020"]
+theorem interworking_smf_reused (s c : Nat) (same : Bool) : reuseSmf (some s) same true c = s := by
+  simp [reuseSmf]
+
+/-- With delegated discovery the AMF passes its factors, the NRF to use and, when it
+knows the SMF, the wanted instance to the SCP. -/
+@[req "REQ-23501-6.3.2-013" "REQ-23501-6.3.2-014" "REQ-23501-6.3.2-016" "REQ-23501-6.3.2-020"]
+def scpSmfInstance (existing : Option Nat) (sameRequired interworking : Bool) : Option Nat :=
+  if sameRequired || interworking then existing else none
+
+/-- The anchor SMF of Indirect Network Sharing follows the H-SMF procedure. -/
+@[req "REQ-23501-6.3.2-018"]
 def anchorSmf (indirectSharing : Bool) : String :=
   if indirectSharing then "h-smf-procedure-with-location" else "standalone"
+
+/-- A UE with EPC NAS support, and interworking subscription where the operator checks
+it, gets a combined SMF+PGW-C; otherwise a standalone SMF may be selected. -/
+@[req "REQ-23501-6.3.2-019"]
+def needsCombinedSmfPgw (ueEpcNas interworkingSubscribed checkSubscription : Bool) : Bool :=
+  ueEpcNas && (!checkSubscription || interworkingSubscribed)
+
+/-- Where the SMFs of a roaming PDU Session are. -/
+inductive SmfRoaming where
+  | localBreakout
+  | homeRouted
+  deriving DecidableEq, Repr
+
+/-- LBO needs the subscription to allow it and a suitable SMF in the VPLMN; otherwise a
+V-SMF and an H-SMF are selected. -/
+def smfRoaming (lboAllowed vplmnSmfFound : Bool) : SmfRoaming :=
+  if lboAllowed && vplmnSmfFound then .localBreakout else .homeRouted
+
+theorem lbo_needs_subscription (a f : Bool) (h : smfRoaming a f = .localBreakout) : a = true := by
+  cases a <;> simp [smfRoaming] at h ⊢
 
 /-- A V-SMF not understanding the request may make the AMF select another V-SMF
 and an H-SMF. -/
@@ -602,9 +669,67 @@ def ranFactorsB : List String := ["nb-iot", "category-m", "redcap", "onboarding"
 @[req "REQ-23501-6.3.5-013"]
 def ranFactorsC : List String := ["mobile-iab"]
 
-/-- NF consumer discovery: GUAMI candidates, else another instance of the AMF set. -/
+inductive AmfStatus where
+  | available
+  | plannedRemoval
+  | failed
+  deriving DecidableEq, Repr
+
+structure AmfInstance where
+  instanceId : Nat
+  setId : Nat
+  guamis : List Nat
+  /-- GUAMIs that this AMF backs up for planned removal. -/
+  removalBackupFor : List Nat := []
+  /-- GUAMIs that this AMF backs up for failure. -/
+  failureBackupFor : List Nat := []
+  status : AmfStatus := .available
+  deriving DecidableEq, Repr
+
+/-- Whether `b` is the backup of `a` for `guami`, for the reason that `a` is unavailable. -/
+def AmfInstance.backs (b a : AmfInstance) (guami : Nat) : Bool :=
+  match a.status with
+  | .available => false
+  | .plannedRemoval => b.removalBackupFor.contains guami
+  | .failed => b.failureBackupFor.contains guami
+
+/-- AMF discovery by GUAMI, with the AMF Set as fallback: the associated AMFs (all of
+them for a shared AMF Pointer), else their backups for planned removal or failure, else
+the instances of the AMF Set. Only available instances are returned. -/
 @[req "REQ-23501-6.3.5-014" "REQ-23501-6.3.5-015" "REQ-23501-6.3.5-016" "REQ-23501-6.3.5-017"]
-def amfByGuami (byGuami : List Nat) (bySet : List Nat) : Option Nat := byGuami.head?.or bySet.head?
+def amfByGuami (l : List AmfInstance) (guami set : Nat) : List AmfInstance :=
+  let associated := l.filter (·.guamis.contains guami)
+  let up := fun (xs : List AmfInstance) => xs.filter (·.status == .available)
+  let direct := up associated
+  if !direct.isEmpty then direct
+  else
+    let backups := up (l.filter fun b => associated.any fun a => b.backs a guami)
+    if !backups.isEmpty then backups else up (l.filter (·.setId == set))
+
+/-- No unavailable AMF is ever selected. -/
+theorem amfByGuami_available (l : List AmfInstance) (g s : Nat) :
+    ∀ a ∈ amfByGuami l g s, a.status = .available := by
+  intro a ha
+  unfold amfByGuami at ha
+  dsimp only at ha
+  split at ha
+  · simpa using (List.mem_filter.mp ha).2
+  · split at ha
+    · simpa using (List.mem_filter.mp ha).2
+    · simpa using (List.mem_filter.mp ha).2
+
+/-- While an associated AMF is available, no other AMF is selected. -/
+theorem amfByGuami_associated (l : List AmfInstance) (g s : Nat) (a : AmfInstance) (ha : a ∈ l)
+    (hg : g ∈ a.guamis) (hs : a.status = .available) :
+    ∀ b ∈ amfByGuami l g s, g ∈ b.guamis := by
+  intro b hb
+  have hne : (List.filter (·.status == .available)
+      (l.filter (·.guamis.contains g))).isEmpty = false := by
+    rw [List.isEmpty_eq_false_iff_exists_mem]
+    exact ⟨a, List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨ha, by simpa using hg⟩, by simpa using hs⟩⟩
+  unfold amfByGuami at hb
+  simp only [hne, Bool.not_false, ↓reduceIte] at hb
+  simpa using (List.mem_filter.mp (List.mem_filter.mp hb).1).2
 
 /-- At intra-PLMN or intra-SNPN mobility the source gives set, region, NID, target
 location, slices and onboarding support; a different AMF may be chosen after

@@ -71,6 +71,7 @@ import FiveGLean.TS23501.Operations.Services
 import FiveGLean.TS23501.Operations.TsnAnnexes
 import FiveGLean.TS23501.Operations.Functions
 import FiveGLean.TS23501.Operations.Discovery
+import FiveGLean.TS23501.Operations.NonThreeGpp
 import FiveGLean.TS23501.Operations.Selection
 import FiveGLean.TS23501.Operations.Tests
 
