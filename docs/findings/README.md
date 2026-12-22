@@ -26,11 +26,11 @@ were derived from clause text, not from equations.
 | [F4](F4-forged-reject-counter-saturation.md) | 4.4.4.2, 5.3.20.2, 5.4.1.3.5 | weak safeguard | low to medium |
 | [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
 | [F33501-N1-01](F33501-N1-01-kamf-change-order.md) | TS 33.501 6.7.2 step 2a vs 6.9.3 | wording tension | low |
+| [F6](F6-reject-keeps-registration.md) | TS 23.501 5.3.2.2.3 vs TS 24.501 5.5.1.3.5 (#22) | contradiction | low |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
 
 ### TS 33.501 (prefix F33501-A1)
 
-| ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F33501-A1-01](F33501-A1-01-emergency-pei-only-ues.md) | 10.2.2.1 a) vs 10.2.2.2 b) | contradiction | low to medium |
 | [F33501-A1-02](F33501-A1-02-emergency-wording.md) | 10.2.1.3, 10.2.2.2 | editorial | low |
@@ -76,7 +76,6 @@ reject-forging counterpart to F4: the AMF has no counters of this kind.
 
 ## TS 33.501 clause 5 and 6 pass: identifiers, authentication (prefix F33501-P1)
 
-| ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
 
