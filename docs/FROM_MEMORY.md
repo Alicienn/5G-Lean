@@ -13,6 +13,7 @@ equations, e.g. with libreoffice-math installed).
 
 | TS | Clause | Lean declaration | AMB | Reason | Check |
 |----|--------|------------------|-----|--------|-------|
+| 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
 | 38.211 | 4.3.x | timing advance and transition time values (Frame.lean) | 3850 | equations and table cells lost | unchecked |
@@ -62,6 +63,9 @@ equations, e.g. with libreoffice-math installed).
 | 29.501 | 4.6.1.1.1.2 | `resolveLocation` reference resolution (RFC 3986 clause 5, simplified) | none | defined in RFC 3986, not in the TS | unchecked |
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
+| 29.504 | 5.2.2 to 5.2.2.5 | `FiveGLean.TS29504.get`, `createPut`, `createPost`, `delete`, `execute` | none | cause names MANDATORY_IE_INCORRECT and MANDATORY_IE_MISSING (TS 29.500), 304 for If-None-Match (RFC 9110); the choice of CREATION_NOT_ALLOWED for a wrong archetype and of 404 for unmatched filters is ours | unchecked |
+| 29.504 | 5.2.2.6 | `FiveGLean.TS29504.update`, `subscribe` | none | status codes 405 and 400 and the https scheme of the stateless UDM callback are not given by the TS | unchecked |
+| 29.504 | 6.1.2.2 | `FiveGLean.TS29504.ContentType.mediaType` (`application/json`), `strongValidator` (`W/` prefix) | none | RFC 8259 and RFC 9110 syntax | unchecked |
 | 33.501 | 6.1.3.2 | `FiveGLean.TS33501.separationBit` | none | position of the AMF separation bit in AUTN (TS 33.102, not in the converted text of TS 33.501) | unchecked |
 | 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
 | 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
@@ -70,9 +74,6 @@ equations, e.g. with libreoffice-math installed).
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
-| 29.504 | 5.2.2 to 5.2.2.5 | `FiveGLean.TS29504.get`, `createPut`, `createPost`, `delete`, `execute` | none | cause names MANDATORY_IE_INCORRECT and MANDATORY_IE_MISSING (TS 29.500), 304 for If-None-Match (RFC 9110); the choice of CREATION_NOT_ALLOWED for a wrong archetype and of 404 for unmatched filters is ours | unchecked |
-| 29.504 | 5.2.2.6 | `FiveGLean.TS29504.update`, `subscribe` | none | status codes 405 and 400 and the https scheme of the stateless UDM callback are not given by the TS | unchecked |
-| 29.504 | 6.1.2.2 | `FiveGLean.TS29504.ContentType.mediaType` (`application/json`), `strongValidator` (`W/` prefix) | none | RFC 8259 and RFC 9110 syntax | unchecked |
 | 29.509 | 6.1.6.3.2 | `FiveGLean.TS29509.counterOctets` | none | big-endian two octets for CounterSoR and CounterUPU as KDF input | unchecked |
 | 29.509 | B.2 | `FiveGLean.TS29509.tlsKausf` | none | K_AUSF is the first 256 bits of the EAP-TLS EMSK (TS 33.501 annex B, not checked against the converted text) | unchecked |
 | 29.509 | 5.3.2.2.1 | `FiveGLean.TS29509.sorExtra` | none | choice of the P2 input of TS 33.501 annex A.17 (transparent information, else the list or secured packet) | unchecked |
@@ -82,3 +83,5 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | C.3.4.2 | `FiveGLean.Crypto.Ecies.pP`, `pB`, `pN`, `pG`, `padd`, `decompress` | none | secp256r1 domain parameters and SEC 1 point compression are in the referenced standards ([30], [29]), not in the TS text; checked by `onCurve pG`, `n * G = infinity` and the Annex C.4.4.1 data | diff (Annex C.4.4.1 data) |
 | 33.501 | C.3.2 | `FiveGLean.Crypto.Ecies.x963Kdf` | none | ANSI X9.63 KDF (counter from 1, `Z \|\| counter \|\| SharedInfo`) is in the referenced standard [29]; layout of the keying data (enc key, ICB, MAC key) is in C.3.2 | diff (Annex C.4 data) |
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
+| 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
+| 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
