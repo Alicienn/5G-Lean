@@ -135,4 +135,17 @@ theorem warning_reaches (r : WarningRelay) (w : List UInt8) (p : WarningPdu)
   have f := broadcast_fields r w p h
   simp [receiveWarning, f.1, f.2.1, f.2.2.1]
 
+/-! ## Multi-path communication via a PDU session and a relay (8.2.15.2) -/
+
+inductive RelayLinkStep where
+  | discoverAndSelect | establish | modifyExisting
+  deriving Repr, DecidableEq
+
+/-- The indirect path: discover and select a relay, then set up a link or update the one
+the UE already has. -/
+@[req "REQ-24554-8.2.15.2-001" "REQ-24554-8.2.15.2-002" "REQ-24554-8.2.15.2-003"
+  "REQ-24554-8.2.15.2-004"]
+def multiPathSteps (hasLink : Bool) : List RelayLinkStep :=
+  [.discoverAndSelect, if hasLink then .modifyExisting else .establish]
+
 end FiveGLean.TS24554.Relay
