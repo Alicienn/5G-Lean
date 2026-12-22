@@ -80,6 +80,7 @@ import FiveGLean.TS36331.MeasConfig
 import FiveGLean.TS36331.MeasEvents
 import FiveGLean.TS36331.Capability
 import FiveGLean.TS36331.AccessControl
+import FiveGLean.TS36331.EpcBarring
 import FiveGLean.TS36331.Bearers
 import FiveGLean.TS36331.SystemInfo
 import FiveGLean.TS36331.InterRat
