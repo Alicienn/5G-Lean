@@ -26,6 +26,35 @@ import FiveGLean.TS23502.SecondaryAuth
 import FiveGLean.TS23502.N4Procedures
 import FiveGLean.TS23502.SubscriberData
 import FiveGLean.TS23502.SliceN4DataTests
+import FiveGLean.TS23502.RrcState
+import FiveGLean.TS23502.Handover
+import FiveGLean.TS23502.AccessHandover
+import FiveGLean.TS23502.MobilityTests
+import FiveGLean.TS23502.LocationReporting
+import FiveGLean.TS23502.EpsGeneral
+import FiveGLean.TS23502.EpsN26Handover
+import FiveGLean.TS23502.EpsN26Idle
+import FiveGLean.TS23502.EpsWithoutN26
+import FiveGLean.TS23502.EpsTests
+import FiveGLean.TS23502.Non3gppAccess
+import FiveGLean.TS23502.TrustedAccess
+import FiveGLean.TS23502.Non3gppTests
+import FiveGLean.TS23502.SmsTrigger
+import FiveGLean.TS23502.VoiceFallback
+import FiveGLean.TS23502.EventExposure
+import FiveGLean.TS23502.UpfExposure
+import FiveGLean.TS23502.ParameterProvisioning
+import FiveGLean.TS23502.AfRequests
+import FiveGLean.TS23502.TimeSyncExposure
+import FiveGLean.TS23502.UeIdExposure
+import FiveGLean.TS23502.MemberUeSelection
+import FiveGLean.TS23502.ExposureTests
+import FiveGLean.TS23502.PolicyAssociation
+import FiveGLean.TS23502.PolicyServices
+import FiveGLean.TS23502.NfDiscovery
+import FiveGLean.TS23502.PfdUpuRat
+import FiveGLean.TS23502.PolicyDiscoveryTests
+import FiveGLean.TS23502.Atsss
 
 /-!
 # TS 23.502: procedures for the 5G system
