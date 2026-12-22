@@ -6092,3 +6092,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
+
+### AMB-2950401: TS 29.504 subscriptions under /aiot-data
+
+- **TS / clause**: TS 29.504, clauses 5.2.2.1 and 6.1.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: The resource tree defines five data sets including "/aiot-data", while the sentence that places the notification subscription resource under "each of the data sets" lists only four of them.
+- **Interpretation chosen**: The subscription resource is modelled for every data set.
+- **Alternatives**: No data change subscription under "/aiot-data".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.Subscription.uri`, `FiveGLean.TS29504.notifiableDataSets`
+
+### AMB-2950402: TS 29.504 application error "DATABASE INCONSISTENCY"
+
+- **TS / clause**: TS 29.504, clause 6.1.6, Table 6.1.6-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The application error is written with a space, unlike every other error name, which uses underscores.
+- **Interpretation chosen**: The name is kept as written in the table.
+- **Alternatives**: "DATABASE_INCONSISTENCY".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.applicationErrors`

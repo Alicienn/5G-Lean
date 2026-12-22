@@ -628,6 +628,11 @@ import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ
+import FiveGLean.TS29504.DataRepository
+import FiveGLean.TS29504.Subscriptions
+import FiveGLean.TS29504.Protocol
+import FiveGLean.TS29504.GroupIdMap
+import FiveGLean.TS29504.Tests
 
 /-!
 # FiveGLean
