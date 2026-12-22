@@ -1,0 +1,97 @@
+@6.4.6.2.2 EeSubscription
+001|reportingOptions|O|consumerDescribesReportGeneration
+002|reportingOptions|C|absenceMeansOnEventDetection
+003|supportedFeatures|C|featuresOfSubscriberInRequests
+004|supportedFeatures|C|commonFeaturesInResponses
+005|subscriptionId|R|nudrGetResponse
+006|subscriptionId|C|identifiesSubscriptionStoredInUdr
+007|subscriptionId|O|udrRestartIndTrue&nefResubscribes
+008|contextInfo|C|headersReceivedWithSubscription
+009|contextInfo|F|sentOnNudm
+010,012|scefDiamHost|R|epcAppliedIndTrue&directReportFromMmeToScef
+011|scefDiamHost|C|diameterIdentityOfScef
+013|scefDiamRealm|C|diameterRealmOfScef
+014|notifyCorrelationId|R|-
+015|notifyCorrelationId|C|uniquePerSubscriptionForConsumer
+016|gpsi|C|gpsiUsedInSubscribeOperation
+017|gpsi|C|cancelsSubscriptionWhenGpsiRemoved
+018|gpsi|F|sentOnNudm
+019,021|excludeGpsiList|O|groupSubscription
+020|excludeGpsiList|C|gpsisExcludedFromGroup
+022|excludeGpsiList|C|gpsisAddedToGroup
+023|dataRestorationCallbackUri|C|udrDataRestorationNotificationUri
+024|lastSynchronizationTime|F|sentOnNudr
+025|lastSynchronizationTime|F|!udrRestartIndTrue
+026|subscriptionUpdateCallbackUri|C|subscriptionParameterChangeNotificationUri
+@6.4.6.2.3 MonitoringConfiguration
+004|locationReportingConfiguration|R|eventTypeLocationReporting
+005|associationType|O|eventTypeChangeOfSupiPeiAssociation
+006|associationType|C|absenceMeansImeisv
+007|datalinkReportCfg|R|eventTypeDlDataDeliveryStatus
+008|pduSessionStatusCfg|O|eventTypePdnConnectivityStatus
+009|monitoringSuspension|C|suspensionWhenConditionsMet
+@6.4.6.2.4 MonitoringReport
+001|gpsi|R|subscriptionForGroupOrAnyUe
+@6.4.6.2.6 ReportingOptions
+001|reportMode|C|absenceMeansOnEventDetection
+002|maxNumOfReports|C|appliesToEachGroupMember
+003|expiry|R|subscriptionResponse&operatorPolicyRequiresExpiry
+003|expiry|O|subscriptionRequest
+004|expiry|C|monitoringCeasesAtExpiry
+005|expiry|C|immediateTimestampForSingleReportInResponse
+006|reportPeriod|R|reportModePeriodic
+007|mutingExcInstructions|O|notifFlagDeactivate
+008|mutingExcInstructions|C|instructionsForMutingExceptions
+009|mutingNotSettings|O|eventMutingActivated
+010|varRepPeriodInfo|O|triggerPeriodic
+@6.4.6.2.8 RoamingStatusReport
+002|accessType|C|usableBySorAfForUpdatedSorInfo
+003|purged|V|ueDeregisteredFromAmfForAccessType|true
+004|purged|C|newServingPlmnIsLastKnown
+@6.4.6.2.9 CreatedEeSubscription
+001|eeSubscription|R|-
+002|numberOfUes|R|groupSubscription
+003|numberOfUes|C|numberOfUesInGroup
+004|eventReports|C|statusOfImmediatelyReportedEventsIfAvailable
+005|eventReports|C|immediateReportsFromOtherNfsWithIersr
+006|eventReports|C|oneRoamingStatusReportPerAccess
+007|epcStatusInd|R|epcAppliedIndTrueInRequest
+008|5gOnlyInd|O|!@epcStatusInd+epcStatusIndFalse
+009|5gOnlyInd|C|notSubscribedInEpcBecauseUe5gOnly
+010|5gOnlyInd|C|consumerShouldNotSubscribeEpcViaHss
+011|failedMoniConfigsEPC|O|subscriptionAppliesToEpc
+012|failedMoniConfigsEPC|C|keysAreReferenceIdStrings
+013|resetIds|C|assignedByUdr
+014|resetIds|C|matchingResetIdAllowsResubscription
+015|currentStatusNotAvailableList|S|immediateReportRequested&currentStatusUnavailable
+016|currentStatusNotAvailableList|C|eventsWithoutCurrentStatus
+@6.4.6.2.10 LocationReportingConfiguration
+001|minInterval|O|reportModeOnEventDetection&!oneTimeTrue
+002|minInterval|C|minimumIntervalBetweenReports
+@6.4.6.2.12 ReachabilityForSmsReport
+001|maxAvailabilityTime|C|usableBySmsScToPrioritizeRetransmission
+@6.4.6.2.13 DatalinkReportingConfiguration
+001,005|dddTrafficDes|R|eventTypeDlDataDeliveryStatus
+002|dddTrafficDes|C|trafficDescriptorsOfDownlinkData
+003|dnn|C|networkIdentifierOnly
+004|slice|C|sliceOfPduSessionServingDataLink
+006|dddStatusList|C|subscribedStatuses
+@6.4.6.2.16 PduSessionStatusCfg
+001|ratTypeRequired|C|ratTypeChangesReportedWhenTrue
+002|ratTypeRequired|V|ratTypeReportingRequested|true
+003|ratTypeRequired|V|ratTypeReportingNoLongerRequired|null
+@6.4.6.2.18 LocationReport
+001|location|C|allAvailableUeLocations
+@6.4.6.2.21 ReachabilityForDataConfiguration
+001|minInterval|C|minimumIntervalBetweenReports
+@6.4.6.2.22 EeMonitoringRevoked
+001|revokedMonitoringEventList|R|-
+002,004|removedGpsi|O|networkInitiatedExplicitCancellation
+003|removedGpsi|C|gpsiNoLongerAssociated
+005|excludeGpsiList|C|gpsisExcludedFromGroup
+@6.4.6.2.27 EeSubscriptionErrorAddInfo
+001|subType|O|causeUserNotFound
+002|subType|C|domainsWithoutSubscription
+003|subType|C|consumerMaySubscribeEpcViaHss
+004|failedMoniConfigsEPC|O|subscriptionAppliesToEpc
+005|failedMoniConfigsEPC|C|keysAreReferenceIdStrings

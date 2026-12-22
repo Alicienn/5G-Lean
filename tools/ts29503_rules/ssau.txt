@@ -1,0 +1,22 @@
+@6.8.6.2.2 AuthUpdateNotification
+001|dnn|C|networkIdentifierOnly
+002|mtcProviderInformation|C|mtcProviderForAuthorization
+003|afId|C|originatingAf
+@6.8.6.2.3 AuthUpdateInfo
+001|authorizationData|R|-
+002|invalidCause|R|invalidityIndTrue
+003|invalidCause|C|causeOfInvalidAuthorization
+@6.8.6.2.4 ServiceSpecificAuthorizationInfo
+001,003|snssai|R|serviceTypeRequiresSnssaiAndDnn
+002|snssai|C|sliceForAuthorization
+004|dnn|C|networkIdentifierOnly
+005|mtcProviderInformation|R|mtcProviderInformationAvailable
+006|mtcProviderInformation|C|mtcProviderForAuthorization
+007|authUpdateCallbackUri|C|identifiesAuthorizationWithinNef
+008|nefId|C|idOfRequestingNef
+@6.8.6.2.5 ServiceSpecificAuthorizationData
+001|authorizationUeId|R|authorizationForIndividualUe
+002,003|extGroupId|R|authorizationForGroupOfUes
+004|IntGroupId|C|internalGroupIdMappedFromExtGroupId
+005|authId|R|successfulAuthorizationResponse
+006|authId|C|idOfServiceSpecificAuthorization
