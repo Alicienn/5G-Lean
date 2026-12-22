@@ -33,3 +33,5 @@ import FiveGLean.TS29244.Atsss
 import FiveGLean.TS29244.UeIpAddress
 import FiveGLean.TS29244.SmfSet
 import FiveGLean.TS29244.VnGroup
+import FiveGLean.TS29244.Redundancy
+import FiveGLean.TS29244.Iptv
