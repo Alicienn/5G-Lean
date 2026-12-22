@@ -258,11 +258,11 @@ theorem ueStartReport_ok (cfg : UeConfig) (st : UeSt) (a b : List RemoteUeInfo) 
     · rename_i pti hp
       have hf := allocPti_fresh hp
       refine ⟨?_, ?_, pti, ?_, ?_, ?_⟩
-      · simp [hn, hp]
-      · simp [hn, hp]
+      · simp [hn]
+      · simp [hn]
       · exact hf
-      · simp [hn, hp]
-      · simp [hn, hp]
+      · simp [hn]
+      · simp [hn]
 
 /-- The response stops T3586. -/
 theorem ueRxResponse_stops (st : UeSt) (r : RepCtx) (h : st.rep = some r) (e : Option Payload) :

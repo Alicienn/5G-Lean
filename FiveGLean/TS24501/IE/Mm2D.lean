@@ -306,7 +306,7 @@ theorem decode_encode (p : PsiBitmap) (h : p.Wf) : decode p.encode = some p := b
   simp only at h1 h2
   have e1 : (octet (v % 256 / 2 * 2)).toNat = v % 256 / 2 * 2 := toNat_octet (by omega)
   have e2 : (octet (v / 256)).toNat = v / 256 := toNat_octet (by omega)
-  simp only [encode, decode, e1, e2, List.length_replicate, h1, if_true]
+  simp only [encode, decode, e1, e2, List.length_replicate, h1, ite_true]
   congr 2
   apply Fin.ext
   simp only

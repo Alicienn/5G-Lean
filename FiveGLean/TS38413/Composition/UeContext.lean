@@ -167,7 +167,7 @@ theorem msgs_shape_stable (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm)
     cases hab : n.ab with
     | nil => simp only [hab]; exact ⟨fun x hx => by simp at hx, h2, h3, h4, h5, h6, h7⟩
     | cons x rest =>
-      simp only [hab]
+      simp only
       have hy : ∀ y ∈ peerMsgs ((amf ca).step n.b (.inl x)).2, AStat y :=
         fun y hy => (amf_step_stat ca n.b (.inl x)).1 h7 y (mem_peerMsgs.mp hy)
       have hx : GStat x := h1 x (by rw [hab]; simp)
@@ -187,7 +187,7 @@ theorem msgs_shape_stable (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrder Tm)
     cases hba : n.ba with
     | nil => simp only [hba]; exact ⟨h1, h2, h3, fun x hx => by simp at hx, h5, h6, h7⟩
     | cons x rest =>
-      simp only [hba]
+      simp only
       have hy : ∀ y ∈ peerMsgs ((gnb cg ord).step n.a (.inl x)).2, GStat y :=
         fun y hy => (gnb_step_stat cg ord n.a (.inl x)).1 y (mem_peerMsgs.mp hy)
       have hx : AStat x := h4 x (by rw [hba]; simp)
@@ -280,7 +280,7 @@ theorem connect_req_B {σa σb ιa ιb οa οb mab mba : Type} (kind : LinkKind)
     cases hab : n.ab with
     | nil => simpa [hab] using hn
     | cons x rest =>
-      simp only [hab]
+      simp only
       have := hB n.b (.inl x)
       have h5 := sum_peerMsgs reqMsg out h1 h2 (os := (B.step n.b (.inl x)).2)
       simp only [List.map_append, List.sum_append, h5, List.map_cons, List.map_nil, List.sum_cons,
@@ -399,7 +399,7 @@ theorem release_complete_delivered_clean (A R : Nat) (kind : LinkKind) (cg : Gnb
   | none =>
     have hr : n.b.ranId = none := by
       have := hboth; rw [hup] at this; simpa using this.symm
-    refine ⟨?_, ?_, by simp [hup]⟩
+    refine ⟨?_, ?_, by simp⟩
     · unfold recvRelComplete; split <;> simp [hup]
     · unfold recvRelComplete; split <;> simp [hr]
   | some a0 =>

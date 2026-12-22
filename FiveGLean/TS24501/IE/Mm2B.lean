@@ -325,7 +325,7 @@ theorem osParser_enc (a : Bytes × Bytes) (h1 : a.1.length = 16) (h2 : a.2.lengt
     simp only [encOs, List.append_assoc]; rw [List.take_left' h1]
   have := lv1Parser_enc (dec := (some : Bytes → Option Bytes)) (enc := fun b => b)
     (fun _ => rfl) (x := v) h2 r
-  rw [osParser, if_pos hl]
+  rw [osParser, ite_eq_left hl]
   simp [hd, ht, this]
 
 theorem parse_encode (c : Criterion) (h : c.Wf) (r : Bytes) :
@@ -416,7 +416,7 @@ theorem decode_encode (d : AccessCategoryDefinition) (h : d.Wf) : decode d.encod
     obtain ⟨hf1, _, hf3⟩ := field_hdrOctet 0 0 num.val (by omega) (by omega) num.isLt
     simp only [encode, decode, criteriaBytes, Option.isSome_none, b2n]
     generalize cs.flatMap Criterion.encode = cb at *
-    simp [hlen, hcs, hf1, hf3, hdrOctet] at hf1 hf3 ⊢
+    simp [hlen, hcs, hdrOctet] at hf1 hf3 ⊢
     simp [hf1, hf3]
   | some v =>
     obtain ⟨hf1, _, hf3⟩ := field_hdrOctet 1 0 num.val (by omega) (by omega) num.isLt
@@ -424,7 +424,7 @@ theorem decode_encode (d : AccessCategoryDefinition) (h : d.Wf) : decode d.encod
     have hv := h3 v rfl
     simp only [encode, decode, criteriaBytes, Option.isSome_some, b2n]
     generalize cs.flatMap Criterion.encode = cb at *
-    simp [hlen, hcs, hv, hdrOctet] at hf1 hf3 g3 ⊢
+    simp [hlen, hcs, hdrOctet] at hf1 hf3 g3 ⊢
     simp [hf1, hf3, g3, hv]
 
 end AccessCategoryDefinition

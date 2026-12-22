@@ -273,9 +273,9 @@ theorem decPortRange_enc (r : Nat × Nat) (rest : Bytes) (h : r.1 < 65536 ∧ r.
   simp only [portRangeBytes, decPortRange]
   rw [split?_append' 4 (beEncode 2 lo ++ beEncode 2 hi) rest (by simp)]
   have e1 : (beEncode 2 lo ++ beEncode 2 hi).take 2 = beEncode 2 lo := by
-    simpa using List.take_left (l₁ := beEncode 2 lo) (l₂ := beEncode 2 hi)
+    simp
   have e2 : (beEncode 2 lo ++ beEncode 2 hi).drop 2 = beEncode 2 hi := by
-    simpa using List.drop_left (l₁ := beEncode 2 lo) (l₂ := beEncode 2 hi)
+    simp
   simp only [e1, e2, beDecode_beEncode]
   have : lo % 256 ^ 2 = lo := Nat.mod_eq_of_lt (by simpa using h1)
   have : hi % 256 ^ 2 = hi := Nat.mod_eq_of_lt (by simpa using h2)

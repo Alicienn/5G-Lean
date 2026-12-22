@@ -137,12 +137,11 @@ theorem delta_idle {p : Proc} {s s' : GnbState} {ms : List NgMsg}
 /-! ## The response of each procedure -/
 
 theorem peerMsgs_inr {α β : Type} (l : List β) : peerMsgs (l.map (Sum.inr : β → α ⊕ β)) = [] := by
-  simp [peerMsgs, List.filterMap_map, Function.comp_def, List.filterMap_eq_nil_iff]
+  simp [peerMsgs, List.filterMap_map]
 
 theorem peerMsgs_resp {α β : Type} (l : List β) (m : α) :
     peerMsgs (l.map (Sum.inr : β → α ⊕ β) ++ [Sum.inl m]) = [m] := by
-  simp [peerMsgs, List.filterMap_append, List.filterMap_map, Function.comp_def,
-    List.filterMap_eq_nil_iff]
+  simp [peerMsgs, List.filterMap_append, List.filterMap_map]
 
 /-- The response view built by `finishSetup`. -/
 def setupRespOf (cfg : GnbCfg) (s : GnbState) (es : List (PEntry SetupTransfer))
@@ -264,10 +263,10 @@ theorem reqKey_nil {ids : Hdr} {p : Proc} {m : NgMsg} (h : hdrOf m ≠ some ids)
 
 theorem isResp_respMsg (p q : Proc) (r : Resp) : isResp p (q.respMsg r) = decide (p = q) := by
   cases p <;> cases q <;>
-    simp [isResp, Proc.reqEp, Proc.respMsg, setupResMsg, modResMsg, relResMsg, Resp.toMsg] <;> decide
+    simp [isResp, Proc.reqEp, Proc.respMsg, setupResMsg, modResMsg, relResMsg, Resp.toMsg]
 
 theorem isResp_other (p : Proc) (m : NgMsg) (h : m.kind ≠ .successful) : isResp p m = false := by
-  cases hkd : m.kind <;> simp_all [isResp] <;> intro _ <;> decide
+  cases hkd : m.kind <;> simp_all [isResp]
 
 /-- A response of the procedure `p` answers one request: the key of the response is the key of a
 request in progress (which goes away) or of the new request. -/
@@ -452,9 +451,9 @@ theorem onHandover_delta (cfg : GnbCfg) (s : GnbState) (k : HoKind) (p : Proc) :
     Delta p s (onHandover cfg s k).1 (peerMsgs (onHandover cfg s k).2) [] := by
   unfold onHandover
   by_cases h : (s.setups.isEmpty && s.mods.isEmpty) = true
-  · rw [if_pos h, peerMsgs_spurious]
+  · rw [ite_eq_left h, peerMsgs_spurious]
     exact delta_idle (by simp) rfl
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     dsimp only
     set rsS := s.setups.map fun q => setupRespOf cfg s (failEntries k.cause q.entries) (fun _ => .fail k.cause)
     set rsM := s.mods.map fun q => modifyRespOf cfg s (failEntries k.cause q.entries) (fun _ => .fail k.cause)
@@ -469,12 +468,12 @@ theorem onHandover_delta (cfg : GnbCfg) (s : GnbState) (k : HoKind) (p : Proc) :
       simp only [rsS, List.map_map]
       apply List.map_congr_left
       intro q _
-      simp [Function.comp_def, respKey_setupRespOf, failEntries_ids, pendKey]
+      simp [respKey_setupRespOf, failEntries_ids, pendKey]
     have kM : rsM.map respKey = s.mods.map pendKey := by
       simp only [rsM, List.map_map]
       apply List.map_congr_left
       intro q _
-      simp [Function.comp_def, respKey_modifyRespOf, failEntries_ids, pendKey]
+      simp [respKey_modifyRespOf, failEntries_ids, pendKey]
     rw [hms]
     cases p
     · refine ⟨rsS, ?_, ?_⟩
