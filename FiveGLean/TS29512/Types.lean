@@ -120,6 +120,8 @@ structure PccRule where
   precedence : Nat := 0
   /-- Whether ATSSS restricts the traffic of the rule to non-3GPP access. -/
   non3GppOnly : Bool := false
+  /-- Signalling protocol between the UE and the AF ("afSigProtocol"). -/
+  afSigProtocol : Option String := none
   deriving DecidableEq, Repr
 
 /-- Information about a Provisioning Server used for onboarding. -/
