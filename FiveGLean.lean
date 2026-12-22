@@ -618,6 +618,7 @@ import FiveGLean.TS33501.KeySeparation
 import FiveGLean.TS33501.DualConnectivity
 import FiveGLean.TS33501.Reestablishment
 import FiveGLean.TS33501.Privacy
+import FiveGLean.TS33501.SuciCompute
 import FiveGLean.TS33501.HomeCounters
 import FiveGLean.TS33501.CiotLtm
 import FiveGLean.TS33501.Interworking
@@ -629,6 +630,7 @@ import FiveGLean.TS33501.SbaTls
 import FiveGLean.TS33501.N32f
 import FiveGLean.TS33501.SbaAuthz
 import FiveGLean.TS33501.Features
+import FiveGLean.TS33501.FeatureAlgorithms
 import FiveGLean.TS33501.Services
 import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
@@ -649,6 +651,7 @@ import FiveGLean.TS38300.Sidelink
 import FiveGLean.TS38300.Relay
 import FiveGLean.TS38300.Ntn
 import FiveGLean.TS38300.Advanced
+import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.CreateContext
 import FiveGLean.TS29512.Create
