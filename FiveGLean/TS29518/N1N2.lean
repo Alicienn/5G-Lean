@@ -227,7 +227,7 @@ def makeProblemDetails (err : N1N2AppError) (invalidParams : List String := []) 
     ProblemDetails :=
   { status := some err.expectedStatus
   , cause := some err.toWireString
-  , invalidParams := invalidParams
+  , invalidParams := FiveGLean.TS29571.InvalidParam.ofNames invalidParams
   }
 
 /-- Check whether `code` is a valid HTTP code and allowed for `method` in TS 29.500 Table 5.2.7.1-1. -/
@@ -981,7 +981,7 @@ def decideN1N2Transfer (st : AmfState) (ueId : String) (req : N1N2MessageTransfe
     let assocAccess := associatedAccessType ue req
     match checkTransferErrors ue req assocAccess rejectOnHo rejectOnSr retryAfter with
     | some err =>
-      let code := err.error.status.getD 400
+      let code := (err.error.status.getD 400).toNat
       (st, .error code err, .rejected)
     | none =>
       match assocAccess, ue.cm3gpp, ue.cmNon3gpp with

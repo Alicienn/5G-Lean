@@ -238,12 +238,12 @@ def exConn : Http2Conn :=
 #guard match handleUnsupportedQueryParams .get ["foo"] (some "0F") true with
   | .reject resp body =>
     resp.status == 400 && body.problem.cause == some "INVALID_QUERY_PARAM" &&
-    body.problem.invalidParams == ["foo"] && body.supportedFeatures == some "0F"
+    body.problem.invalidParamNames == ["foo"] && body.supportedFeatures == some "0F"
   | .ignoreAndProcess => false
 #guard match handleUnsupportedQueryParams .post ["bar", "baz"] (some "01") with
   | .reject resp body =>
     resp.status == 400 && body.problem.cause == some "INVALID_QUERY_PARAM" &&
-    body.problem.invalidParams == ["bar", "baz"] && body.supportedFeatures == some "01"
+    body.problem.invalidParamNames == ["bar", "baz"] && body.supportedFeatures == some "01"
   | .ignoreAndProcess => false
 
 /-! ## 5.2.10 URL encoding and round-trip -/

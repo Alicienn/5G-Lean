@@ -578,7 +578,7 @@ def decideTokenRequest (st : NrfTokenState) (rawReq : AccessTokenReq)
             body := .problem
               { status := some 403
                 cause := some "MISSING_PARAMETER"
-                invalidParams := missing } }
+                invalidParams := FiveGLean.TS29571.InvalidParam.ofNames missing } }
         else
           let targets := resolveTargetProfiles st.nrf req
           if targets.isEmpty then
