@@ -7,6 +7,7 @@ Language: English only.
 ## Entry format
 
 ```markdown
+
 ### AMB-0001: short title
 
 - **TS / clause**: TS 24.501, clause 5.5.1.2.4 (cite the TS alone if the clause is uncertain)
@@ -53,6 +54,7 @@ None yet.
 - **Alternatives**: none.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38212.uciIseg`
+
 ### AMB-0001: bits 7 and 8 of the 5GS message type octet at the receiver
 
 - **TS / clause**: TS 24.007, clause 11.2.3.2.2
@@ -125,6 +127,7 @@ None yet.
   left to the procedure formalization (5GMM procedures, J4-b), which knows the state they depend on.
 - Security header type values 5 to 15 are reserved (table 9.3.1); the decoder reads such a header
   as plain 5GMM and does not reject it (`Msg.isSecuredSht`).
+
 ### AMB-0006: TS 38.473 ASN.1 runs two constant assignments together
 
 - **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)
@@ -1515,7 +1518,6 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
@@ -1669,7 +1671,6 @@ None yet.
 - **Affected Lean declarations**: `FiveGLean.Crypto.Kdf.utf8`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
-
 
 ### AMB-0112: TS 37.483 ASN.1 stop marker misspelt
 
@@ -1879,7 +1880,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9302: AM SN assignment time
 
 - **TS / clause**: TS 38.322, clauses 5.2.3.1.1 and 5.4
@@ -1892,7 +1892,6 @@ None yet.
 - **Affected Lean declarations**: `AmTxState.buildPdu`, `AmTxState.fill`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
-
 
 ### AMB-9303: NR AM RLC is not in-sequence
 
@@ -1907,7 +1906,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9304: Restrictions and rejected PDUs
 
 - **TS / clause**: TS 38.322, clauses 5.2, 5.3.4, 5.6.1
@@ -1920,7 +1918,6 @@ None yet.
 - **Affected Lean declarations**: `sduOk`, `decodeAmd`, `decodeStatus`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
-
 
 ### AMB-9305: Bit positions recovered from figures
 
@@ -1935,7 +1932,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9306: STATUS PDU with ACK_SN beyond TX_Next
 
 - **TS / clause**: TS 38.322, clause 5.3.3.2
@@ -1949,7 +1945,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9307: Data volume units and delay-critical reporting
 
 - **TS / clause**: TS 38.322, clause 5.5
@@ -1962,7 +1957,6 @@ None yet.
 - **Affected Lean declarations**: `AmState.dataVolume`, `UmTxState.dataVolume`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
-
 
 ### AMB-9308: Grant filling and STATUS grouping
 
@@ -2013,6 +2007,7 @@ F1AP (8.2.3.1) and E1AP (clause 4) make setup the first procedure, so their
 monitors allow nothing before it. The XnAP clauses give no such rule; the XnAP
 monitor lets Reset, Error Indication and Private Message through before setup
 (`ApSpec.freeCodes`, a parameter, never fixed by theorems).
+
 ### AMB-0114: RRC events that the current UE state does not expect
 
 - **TS / clause**: TS 38.331, clause 5.3
@@ -2351,6 +2346,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: fold the timers into the delivery step.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.harqHandle`, `FiveGLean.TS38321.pduSource`, `FiveGLean.TS38321.txTimerCmds`
+
 ### AMB-9711: inputs and groupings chosen for the second pass of the uplink clauses of TS 38.321
 
 - **TS / clause**: TS 38.321, clauses 5.4.1, 5.4.3, 5.4.4, 5.4.6, 5.7, 5.8
@@ -2504,6 +2500,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: model SSB-to-RO mapping of TS 38.213 in a separate module.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.RaSelFacts`, `FiveGLean.TS38321.select4`, `FiveGLean.TS38321.select2`
+
 ### AMB-9501: Fixed-size control elements with a two-octet eLCID
 
 - **TS / clause**: TS 38.321, clauses 6.1.2, 6.2.1
@@ -2605,6 +2602,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: one limit over all eight formats; truncated formats not counted.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.AtMostOneBfr`, `FiveGLean.TS38321.PduValid`
+
 ### AMB-9521: Octets with Resource Serving Cell ID and Resource BWP ID of DL-PRS and SSB spatial relations
 
 - **TS / clause**: TS 38.321, clause 6.1.3.83
@@ -2977,6 +2975,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: The default is always a candidate.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.slSelectCycle`, `FiveGLean.TS38321.slSelectTimer`
+
 ### AMB-9901: LTM Cell Switch Command: scope of the MAC reset condition
 
 - **TS / clause**: TS 38.321, clause 5.18.35
@@ -3015,6 +3014,61 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38321.posSrsTaValid`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
+### AMB-2460: TS 24.526 "traffic descriptor component type" groups IPv4 and IPv6 addresses apart
+
+- **TS / clause**: TS 24.526, clause 4.2.2.2 a) and table 5.2.1 (REQ-24526-4.2.2.3-003, -004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Components of different types must all match, components of the same type are alternatives. Table 5.2.1 gives "IPv4 remote address" and "IPv6 remote address/prefix length" different type identifiers, so a descriptor listing one of each would need a destination that is both, and never matches. Clause 4.2.1 and TS 23.503 clause 6.6.2.1 describe "IP descriptors" as one kind of component. The same applies to "OS Id + OS App Id" and "OS App Id", and to FQDN and regular expression.
+- **Interpretation chosen**: The literal one: the type is the type identifier.
+- **Alternatives**: Group by the categories of clause 4.2.1 (alternatives inside IP descriptors), while still requiring address, port and protocol components together.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.tdMatches`
+
+### AMB-2461: TS 24.526 table 5.2.1 notes 8 and 13 both say which component wins
+
+- **TS / clause**: TS 24.526, table 5.2.1, notes 8 and 13
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A descriptor holding both a PIN ID and a connectivity group ID is told to keep the PIN ID only (note 8) and also to keep the group ID with IP and non-IP descriptors only (note 13).
+- **Interpretation chosen**: The PIN ID wins.
+- **Alternatives**: Ignore the whole rule.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.Rule.effectiveTd`
+
+### AMB-2462: TS 24.526 minimum backhaul threshold sub entry has no length octet
+
+- **TS / clause**: TS 24.526, clause 5.3.2, figure 5.3.2.4g
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Every other selection criteria sub entry starts with its length; this one starts with the network type and presence bits, and the text gives it octets 20 to 28.
+- **Interpretation chosen**: No length octet; the presence bits decide which bandwidth fields follow.
+- **Alternatives**: A length octet before octet 20, or bandwidth fields always occupying octets 21 to 28.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.backhaul`
+
+### AMB-2463: TS 24.526 length fields of nested WLANSP structures
+
+- **TS / clause**: TS 24.526, clause 5.3.2, figures 5.3.2.4c, 5.3.2.11a to 5.3.2.11c
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text does not say whether the length of a location field covers its type octet, nor whether the SSID length octet is present when the SSID indicator is 0.
+- **Interpretation chosen**: A length covers all following octets of the field; the SSID length is present only with the SSID.
+- **Alternatives**: Length of the contents only; SSID length always present and zero.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.locField`, `FiveGLean.TS24526.ssidEntryBody`
+
+### AMB-2464: TS 24.526 does not say which WLANSP rule priority value is higher
+
+- **TS / clause**: TS 24.526, clauses 4.3.2.1 and 5.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The active rule is the valid rule of highest rule priority, but no direction is given for the value of the rule priority octet. For criteria priority and WLAN priority the text says the lower value is higher.
+- **Interpretation chosen**: The comparison is a parameter of the model.
+- **Alternatives**: Lower value is higher priority, as for the other priorities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.activeRule`
 
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
@@ -3065,6 +3119,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: A query without a configured timer is sent as soon as there is room.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.rbrServe`
+
 ### AMB-0138: apparent typos in the network-side abnormal cases
 
 - **TS / clause**: TS 24.501, clause 5.5.1.3.8
@@ -3240,6 +3295,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - Mm3 9.11.3.75-005 (no-SD rule) is a predicate and a constructor, not a type invariant.
 - Mm2 F4, Mm3 F5, Common2 F3/F4/F6 and Sm1 F4-F6, Sm2 F3-F6/F8/F9/F13/F15 are recorded in review/reports/ts24501-ie-*.json as low-severity or spec ambiguities and left open.
 - **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
+
 ### AMB-6101: presence of octet 3 of the DL PDU SESSION INFORMATION frame
 - **TS / clause**: TS 38.415, clauses 5.5.2.1 and 5.5.3.6
 - **Version**: Release 19 version from specs/specs.lock
@@ -3247,6 +3303,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: octet 3 is present exactly when PPP = 1. BSSize and TTNB can therefore only be signalled together with a PPI (they are fields of `DlPaging`). A decoder cannot do anything else, since PPP is the only presence indication in octets 1 and 2.
 - **Alternatives**: octet 3 present when PPP, BSSI or TTNBI would be set (undecodable without another flag).
 - **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo`, `FiveGLean.TS38415.dlBody`
+
 ### AMB-6102: position of the new IEs relative to the extension octets of the New IE Flags (UL frame)
 - **TS / clause**: TS 38.415, clause 5.5.2.2 and annex A.1
 - **Version**: Release 19 version from specs/specs.lock
@@ -3254,6 +3311,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the extension octets directly follow the first flags octet; then come the IEs of flags 0 to 4 in the order of figure 5.5.2.2-1; whatever follows (new IEs announced by unknown flags) is a future extension that the receiver removes together with the padding (clause 5.5.1). Unknown flags are not checked.
 - **Alternatives**: IEs of extension flags interleaved with those of the first octet.
 - **Affected Lean declarations**: `FiveGLean.TS38415.UlNewIe`, `FiveGLean.TS38415.newIeDec`, `FiveGLean.TS38415.UlInfo.decodeFrame`
+
 ### AMB-6103: future extension and padding cannot be told apart by the receiver
 - **TS / clause**: TS 38.415, clauses 5.5.1 and 5.5.3.5
 - **Version**: Release 19 version from specs/specs.lock
@@ -3261,6 +3319,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the sender sets padding to zero; the receiver reads the defined fields and removes everything after them (extension and padding together, returned to the caller). The self-delimiting decoder `decode` is for frames without extension and skips the computed padding length.
 - **Alternatives**: none that can be decoded.
 - **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo.decodeFrame`, `FiveGLean.TS38415.UlInfo.decodeFrame`, `FiveGLean.TS38415.padded`
+
 ### AMB-6104: QMP and the three UL time stamps
 - **TS / clause**: TS 38.415, clauses 5.4.2.1 and 5.5.3.8
 - **Version**: Release 19 version from specs/specs.lock
@@ -3268,6 +3327,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: QMP = 1 if and only if all three time stamps are present.
 - **Alternatives**: independent presence (no flag exists for it).
 - **Affected Lean declarations**: `FiveGLean.TS38415.UlQmp`, `FiveGLean.TS38415.UlInfo`
+
 ### AMB-6105: position of the spare bits in octet 4 of the DL PDU SET INFORMATION frame
 - **TS / clause**: TS 38.415, clause 6.5.2.1
 - **Version**: Release 19 version from specs/specs.lock
@@ -3275,6 +3335,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: spare in bits 8 to 5, PSI in bits 4 to 1.
 - **Alternatives**: PSI in the high nibble.
 - **Affected Lean declarations**: `FiveGLean.TS38415.SetInfo`, `FiveGLean.TS38415.setBody`
+
 ### AMB-6106: behaviour on invalid frames (unsuccessful operation)
 - **TS / clause**: TS 38.415, clauses 5.4.1.2, 5.4.2.2 and 6.4.1.2
 - **Version**: Release 19 version from specs/specs.lock
@@ -3462,6 +3523,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: model the MBS mapping through the SDAP entity state; model each logical DU with its own routing configuration.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS37324.MrbMap`, `FiveGLean.TS38340.supportingEntity`
+
 ### AMB-9611: Msg1 repetition numbers 'includes' several values
 
 - **TS / clause**: TS 38.321, clause 5.1.1b
@@ -3563,6 +3625,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: A constant parameter of the entity (the previous model).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38323.DapsRxInput.configureDaps`, `FiveGLean.TS38323.TxInput.configureDaps`, `FiveGLean.TS38323.TxParams.target`
+
 ### AMB-9621: Scope of "for broadcast or groupcast" in the SL-SCH error handling
 
 - **TS / clause**: TS 38.321, clause 5.13
@@ -3573,6 +3636,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: the qualifier applies to the reserved LCID only: an LCID that is not configured is discarded alone for every cast type. Both readings are available through `slDisassembleKeepWith` (second argument `notConfiguredAnyCast`).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeepWith`, `FiveGLean.TS38321.slDisassembleKeep`
+
 ### AMB-0160: Case m: service type signalling or high priority access
 
 - **TS / clause**: TS 24.501, clause 5.6.1.2.1
@@ -4038,6 +4102,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: Always replace the pending notification.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.amfHandle`, `FiveGLean.TS24501.MM.Notif.Notification.AmfConfig.dropTriggerWhileBusy`
+
 ### AMB-0196: Acknowledgement of a command that carries only registration requested
 
 - **TS / clause**: TS 24.501, clause 5.4.4.2
@@ -5044,6 +5109,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: both are implemented; the parameter `GnbCfg.relocExpiryReading` selects. Default `requestIfNone`: an unanswered request of the node suppresses a second one at the expiry. Both readings stay silent after a UE CONTEXT RELEASE COMMAND and send at most one UE CONTEXT RELEASE REQUEST (cause "TNGRELOCOverall Expiry") per expiry (`relocExpiry_safe`).
 - **Alternatives**: `requestAlways`: only the command suppresses the request.
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.relocExpiry`, `FiveGLean.TS38413.UeContext.ExpiryReading`
+
 ### AMB-6402: QoS flow level admission of a UE CONTEXT RESUME REQUEST
 - **TS / clause**: TS 38.413, clause 8.3.12.2
 - **Version**: Release 19 version from specs/specs.lock
@@ -5051,6 +5117,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: both are implemented; `GnbCfg.qosResume` selects. Default `flowLevel`: the PDU session is admitted, the failed flows are reported in its `UE Context Resume Request Transfer` and released as QoS flows.
 - **Alternatives**: `sessionLevel`: the PDU session is reported in the `PDU Session Resource Failed to Resume List` and released as a whole. For every value the kept and released PDU sessions partition the suspended PDU sessions (`resumeStep_partition`).
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.resumeAdmits`, `FiveGLean.TS38413.UeContext.resumeStep`, `FiveGLean.TS38413.UeContext.QosResumeReading`
+
 ### AMB-6403: Ranging and Sidelink Positioning Service Information in the CONNECTION ESTABLISHMENT INDICATION clause
 - **TS / clause**: TS 38.413, clause 8.3.6.2 (REQ-38413-8.3.6.2-007)
 - **Version**: Release 19 version from specs/specs.lock
@@ -5058,6 +5125,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: both are implemented; `GnbCfg.rangingCei` selects. Default `asWritten`: the sentence is about the HANDOVER REQUEST, which the handover group handles; a CONNECTION ESTABLISHMENT INDICATION carrying the IE triggers nothing.
 - **Alternatives**: `ceiIe`: editorial slip; the node, if it supports the IE, stores and takes it into account.
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.connEstRulesFor`, `FiveGLean.TS38413.UeContext.recvCei`, `FiveGLean.TS38413.UeContext.RangingReading`
+
 ### AMB-6404: Old or New AMF UE NGAP ID in the UE CONTEXT MODIFICATION FAILURE
 - **TS / clause**: TS 38.413, clause 8.3.4.3 (REQ-38413-8.3.4.3-002)
 - **Version**: Release 19 version from specs/specs.lock
@@ -5065,6 +5133,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: a parameter, `GnbCfg.failureUsesOldAmfId`; default `false` (New). Recorded here with AMB-6401 to AMB-6403; the composition theorems cover both values.
 - **Alternatives**: `true` (Old).
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.modResultStep`
+
 ### AMB-6201: Data Forwarding Accepted IE
 
 - **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-008)
@@ -5461,6 +5530,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: always both accesses.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
+
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
 - **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4
@@ -5536,6 +5606,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: the opposite priority between the dedicated list and the DCI specific list.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.pdschTdra`, `FiveGLean.TS38214.puschTdra`
+
 ### AMB-3810: TS 38.214 clauses 5.2, 5.1.6, 6.1.2 and 6.2: lost parameters and derived readings
 
 - **TS / clause**: TS 38.214, clauses 5.1.3.1, 5.1.6.2, 5.2.1.4, 5.2.2.5, 5.2.5, 5.2.6, 6.2.2, 6.2.3
@@ -5546,6 +5617,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
+
 ### AMB-3803: Table 5-1 column header is garbled
 
 - **TS / clause**: TS 38.213, clause 5, Table 5-1
@@ -5821,6 +5893,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none known.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
+
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
 
 - **TS / clause**: TS 38.214, clause 5.1.4.1
@@ -6058,61 +6131,6 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
 
-### AMB-2460: TS 24.526 "traffic descriptor component type" groups IPv4 and IPv6 addresses apart
-
-- **TS / clause**: TS 24.526, clause 4.2.2.2 a) and table 5.2.1 (REQ-24526-4.2.2.3-003, -004)
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: Components of different types must all match, components of the same type are alternatives. Table 5.2.1 gives "IPv4 remote address" and "IPv6 remote address/prefix length" different type identifiers, so a descriptor listing one of each would need a destination that is both, and never matches. Clause 4.2.1 and TS 23.503 clause 6.6.2.1 describe "IP descriptors" as one kind of component. The same applies to "OS Id + OS App Id" and "OS App Id", and to FQDN and regular expression.
-- **Interpretation chosen**: The literal one: the type is the type identifier.
-- **Alternatives**: Group by the categories of clause 4.2.1 (alternatives inside IP descriptors), while still requiring address, port and protocol components together.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.tdMatches`
-
-### AMB-2461: TS 24.526 table 5.2.1 notes 8 and 13 both say which component wins
-
-- **TS / clause**: TS 24.526, table 5.2.1, notes 8 and 13
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: A descriptor holding both a PIN ID and a connectivity group ID is told to keep the PIN ID only (note 8) and also to keep the group ID with IP and non-IP descriptors only (note 13).
-- **Interpretation chosen**: The PIN ID wins.
-- **Alternatives**: Ignore the whole rule.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.Rule.effectiveTd`
-
-### AMB-2462: TS 24.526 minimum backhaul threshold sub entry has no length octet
-
-- **TS / clause**: TS 24.526, clause 5.3.2, figure 5.3.2.4g
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: Every other selection criteria sub entry starts with its length; this one starts with the network type and presence bits, and the text gives it octets 20 to 28.
-- **Interpretation chosen**: No length octet; the presence bits decide which bandwidth fields follow.
-- **Alternatives**: A length octet before octet 20, or bandwidth fields always occupying octets 21 to 28.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.backhaul`
-
-### AMB-2463: TS 24.526 length fields of nested WLANSP structures
-
-- **TS / clause**: TS 24.526, clause 5.3.2, figures 5.3.2.4c, 5.3.2.11a to 5.3.2.11c
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: The text does not say whether the length of a location field covers its type octet, nor whether the SSID length octet is present when the SSID indicator is 0.
-- **Interpretation chosen**: A length covers all following octets of the field; the SSID length is present only with the SSID.
-- **Alternatives**: Length of the contents only; SSID length always present and zero.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.locField`, `FiveGLean.TS24526.ssidEntryBody`
-
-### AMB-2464: TS 24.526 does not say which WLANSP rule priority value is higher
-
-- **TS / clause**: TS 24.526, clauses 4.3.2.1 and 5.3.2
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: omission
-- **Issue**: The active rule is the valid rule of highest rule priority, but no direction is given for the value of the rule priority octet. For criteria priority and WLAN priority the text says the lower value is higher.
-- **Interpretation chosen**: The comparison is a parameter of the model.
-- **Alternatives**: Lower value is higher priority, as for the other priorities.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.activeRule`
-
 ### AMB-10100: TS 29.512 clause 4.2.7 does not say what happens to the existing association
 
 - **TS / clause**: TS 29.512, clause 4.2.7 (REQ-29512-4.2.7-002, -003)
@@ -6134,6 +6152,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: compare each QoS parameter separately.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
+
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6216,3 +6235,108 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
+
+## AMB 29509: TS 29.509 AUSF services
+
+### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
+
+- **TS / clause**: TS 29.509, clauses 5.2.2.2.4 and B.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the FN-RG procedure refers to table 6.1.3.4.3.1-3 (the `eap-session` table) for
+  its errors, and Annex B refers to table 6.1.7.3-1 for response codes.
+- **Interpretation chosen**: the FN-RG operation uses table 6.1.3.5.3.1-3; EAP-TLS uses the
+  application errors of table 6.1.7.3-1.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opRg`, `FiveGLean.TS29509.tls_errors_in_table`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950902: COUNTER-WRAP and COUNTER_WRAP
+
+- **TS / clause**: TS 29.509, clauses 5.3.2.2.1, 5.4.2.2.1, 6.2.7.3 and 6.3.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the procedures name the cause "COUNTER-WRAP", the error tables "COUNTER_WRAP".
+- **Interpretation chosen**: `COUNTER_WRAP`, as in the tables of clause 6 that define the API.
+- **Alternatives**: the hyphenated form.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.sorApi`, `FiveGLean.TS29509.upuApi`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950903: spellings of the 5G AKA authentication type
+
+- **TS / clause**: TS 29.509, clauses 6.1.6.2.3 and 6.1.6.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the description of `authType` says "5G-AKA-Confirmation", the enumeration `5G_AKA`.
+- **Interpretation chosen**: the enumeration.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.AuthType.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950904: editorial errors in clause 6 references
+
+- **TS / clause**: TS 29.509, clauses 6.1.3.2.2, 6.1.3.6.2, 6.1.3.7.3.2, 6.2.2.2.2 and 6.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 6.1.3.2.2 points to table 6.1.3.3.2-1 (the next resource); 6.1.3.6.2 and
+  6.1.3.7.3.2 point to tables "6.1.3.6x.2-1" and "6.1.3.7y.3.2-1"; 6.2.2.2.2 cites RFC 9475
+  for Problem Details (9457 elsewhere); 6.3.2.1 cites RFC 7540 for HTTP/2 (9113 elsewhere).
+- **Interpretation chosen**: the intended table and RFC 9457 / RFC 9113.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opAuthenticate`, `FiveGLean.TS29509.opProSe`,
+  `FiveGLean.TS29509.sor_media`, `FiveGLean.TS29509.httpOkUpu`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
+
+- **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The RSRP, RSRQ and SINR thresholds are each said to be present whenever A2 event reporting is configured for immediate MDT. Read literally, a configuration must carry all of them, although an A2 event is triggered on one measured quantity.
+- **Interpretation chosen**: At least one threshold of the configured RAT is present.
+- **Alternatives**: require all of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+## AMB 38133 (TS 38.133 RRM)
+
+### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
+
+- **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo (conversion or editorial)
+- **Issue**: The second row reads "timer value 4" while the first reads "timer value < 4"; Table 7.2D.2-1 reads "timer value >= 4".
+- **Interpretation chosen**: The second row is "timer value >= 4 s" in all four tables.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.timerToleranceMs`
+
+### AMB-3813302: TS 38.133 synchronous inter-band receive timing tables have empty cells
+
+- **TS / clause**: TS 38.133, Tables 7.6.2.1-1 and 7.6.5.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification (merged cells)
+- **Issue**: Only the first row carries the 33 us value; the other subcarrier spacing rows are empty.
+- **Interpretation chosen**: One merged cell: 33 us applies to every row, as the fully filled transmit tables 7.5.2.1-1 and 7.5.5.1-1 suggest.
+- **Alternatives**: no requirement for the empty rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimingDiff.mrtdSync`
+
+### AMB-3813303: TS 38.133 clause 7.3E.2.2 cites a clause that does not exist
+
+- **TS / clause**: TS 38.133, clause 7.3E.2.2 (REQ-38133-7.3E.2.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "The requirements in clause 7.2C.2.2 for FR1-NTN shall apply": clause 7.2C.2 is the timer accuracy and has no clause 7.2C.2.2.
+- **Interpretation chosen**: The reference is to clause 7.3C.2.2, timing advance adjustment accuracy.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
