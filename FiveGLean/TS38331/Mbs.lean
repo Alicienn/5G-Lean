@@ -46,9 +46,15 @@ structure Ue where
 /-- Whether a change notification makes the UE acquire the broadcast MCCH: new
 services matter to every interested UE, other changes to the receiving
 ones. -/
-@[req "REQ-38331-5.9.2.2-001" "REQ-38331-5.9.2.2-002"]
+@[req "REQ-38331-5.9.2.2-002" "REQ-38331-5.9.2.2-003"]
 def acquiresOnNotification (u : Ue) (n : Notification) : Bool :=
   (n.newServices && u.interestedBroadcast) || (n.otherChange && u.receivingBroadcast)
+
+/-- Becoming interested, or reaching a cell with SIB20, starts the
+acquisition. -/
+@[req "REQ-38331-5.9.2.2-001"]
+def acquiresOnArrival (becameInterested enteredSib20 sCellSib20 interested : Bool) : Bool :=
+  becameInterested || ((enteredSib20 || sCellSib20) && interested)
 
 theorem change_of_ongoing_only_for_receivers (u : Ue) (h : u.receivingBroadcast = false) :
     acquiresOnNotification u ⟨false, true⟩ = false := by
@@ -79,7 +85,7 @@ def multicastAcquisitionStart := acquisitionStart
 /-- MCCH information is never a delta: what is absent is no longer used. -/
 def onAcquired {α : Type} (_stored : Option α) (received : α) : Option α := some received
 
-@[req "REQ-38331-5.10.2.2-001"]
+@[req "REQ-38331-5.10.2.2-001" "REQ-38331-5.10.2.2-002"]
 def multicastAcquires (configured newCellWithSib24 knownUnavailable notified : Bool) : Bool :=
   configured && ((newCellWithSib24 && !knownUnavailable) || notified)
 
@@ -90,6 +96,13 @@ def monitorsMulticastMcch (joined stopped : List Nat) : Bool := !joined.all stop
 
 theorem all_stopped_no_monitoring (j : List Nat) : monitorsMulticastMcch j j = false := by
   simp [monitorsMulticastMcch]
+
+/-- What the MCCH message and system information tell, the neighbour list
+being optional. -/
+@[req "REQ-38331-5.9.1.1-002" "REQ-38331-5.9.1.1-003"]
+def broadcastInformation (neighbours : Option (List Nat)) (ntn : Bool) : List String :=
+  "sessions" :: "scheduling" :: (if neighbours.isSome then ["neighbour cells"] else [])
+    ++ "SIB21 service continuity" :: (if ntn then ["SIB27 service areas"] else [])
 
 /-! ## Broadcast and multicast MRBs (5.9.3, 5.10.3) -/
 
@@ -156,6 +169,11 @@ def receives (rnti : Nat) (stopped : List Nat) : Bool := !stopped.contains rnti
 @[req "REQ-38331-5.10.3.1-001" "REQ-38331-5.9.3.2-001" "REQ-38331-5.9.3.2-002"]
 def mrbWanted (sessionOngoing interested inArea capable : Bool) : Bool :=
   sessionOngoing && interested && inArea && capable
+
+/-- A multicast MRB may be modified on moving to a cell where its PDCP COUNT
+is synchronised within the RNA. -/
+@[req "REQ-38331-5.10.3.1-002"]
+def mayModify (countSynchronised : Bool) : Bool := countSynchronised
 
 /-! ## MBS interest (5.9.4) -/
 

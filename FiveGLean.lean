@@ -213,6 +213,8 @@ import FiveGLean.TS38331.InfoTransfer
 import FiveGLean.TS38331.MobilityHistory
 import FiveGLean.TS38331.IabAndPosInfo
 import FiveGLean.TS38331.Mbs
+import FiveGLean.TS38331.ConnectionMisc
+import FiveGLean.TS38331.SmallProcedures
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
