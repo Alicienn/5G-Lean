@@ -643,13 +643,6 @@ import FiveGLean.TS29512.CreateFeatures
 import FiveGLean.TS29512.CreateSmf
 import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
-
-/-!
-# FiveGLean
-
-Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
-(Release 19) in Lean 4. Import every module of the library here.
--/
 import FiveGLean.TS37213.Access
 import FiveGLean.TS37213.Contention
 import FiveGLean.TS37213.Energy
@@ -659,3 +652,10 @@ import FiveGLean.TS37213.Uplink
 import FiveGLean.TS37213.SemiStatic
 import FiveGLean.TS37213.Fr22
 import FiveGLean.TS37213.Sidelink
+
+/-!
+# FiveGLean
+
+Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
+(Release 19) in Lean 4. Import every module of the library here.
+-/
