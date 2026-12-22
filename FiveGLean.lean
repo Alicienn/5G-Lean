@@ -168,6 +168,9 @@ import FiveGLean.TS38331.RelayConfig
 import FiveGLean.TS38331.IndirectPath
 import FiveGLean.TS38331.Ltm
 import FiveGLean.TS38331.FullConfig
+import FiveGLean.TS38331.SystemInfo
+import FiveGLean.TS38331.SiRequest
+import FiveGLean.TS38331.SibReception
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
