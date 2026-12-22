@@ -144,7 +144,7 @@ duration first. -/
 def Res.before (a b : Res) : Bool :=
   decide (a.first < b.first) || (a.first == b.first && decide (b.dur ≤ a.dur))
 
-@[req "REQ-38213-9.2.5-075"]
+@[req "REQ-38213-9.2.5-080" "REQ-38213-9.2.5-087" "REQ-38213-9.2.5-089" "REQ-38213-9.2.5-092"]
 def sortRes (rs : List Res) : List Res := rs.mergeSort Res.before
 
 theorem sortRes_length (rs : List Res) : (sortRes rs).length = rs.length := by
@@ -317,14 +317,14 @@ inductive FinalAction
 
 /-- A resource overlapping a PUSCH in time has its HARQ-ACK / CSI multiplexed in
 the PUSCH (and the SR is not transmitted); otherwise the PUCCH is transmitted. -/
-@[req "REQ-38213-9.2.5-088" "REQ-38213-9.2.5-089" "REQ-38213-9.2.5-090"]
+@[req "REQ-38213-9.2.5-102" "REQ-38213-9.2.5-103" "REQ-38213-9.2.5-104"]
 def finalAction (overlapsPusch : Bool) : FinalAction :=
   if overlapsPusch then .multiplexInPusch true else .transmitPucch
 
 /-- When only CSI is multiplexed in a PUSCH that is not in response to a DCI
 format, the timeline conditions do not apply; multiple PUCCHs without HARQ-ACK
 and not overlapping a DCI-scheduled PUSCH also skip them. -/
-@[req "REQ-38213-9.2.5-041" "REQ-38213-9.2.5-092"]
+@[req "REQ-38213-9.2.5-041" "REQ-38213-9.2.5-105"]
 def timelineApplies (hasHarq overlapsDciPusch : Bool) : Bool := hasHarq || overlapsDciPusch
 
 end FiveGLean.TS38213
