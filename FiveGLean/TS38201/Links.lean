@@ -92,17 +92,17 @@ theorem code_blocks_equal_size (bg : BaseGraph) (b : Bits) (s : LdpcSeg)
   obtain ⟨r, hr, rfl⟩ := hx
   rw [List.mem_range] at hr
   by_cases hsmall : b.length ≤ Kcb bg
-  · simp only [if_pos hsmall] at hdiv hK hr ⊢
+  · simp only [ite_eq_left hsmall] at hdiv hK hr ⊢
     have h0 : r = 0 := by omega
     subst h0
     simp at hdiv hK ⊢
     omega
-  · simp only [if_neg hsmall] at hdiv hK hr ⊢
+  · simp only [ite_eq_right hsmall] at hdiv hK hr ⊢
     have hk : 24 < Kcb bg := by cases bg <;> decide
     have hC : 1 < (b.length + (Kcb bg - 24) - 1) / (Kcb bg - 24) := by
       apply (Nat.le_div_iff_mul_le (by omega)).2
       omega
-    rw [if_pos hC] at hdiv
+    rw [ite_eq_left hC] at hdiv
     generalize (b.length + (Kcb bg - 24) - 1) / (Kcb bg - 24) = C at *
     have hdm : (b.length + C * 24) / C = b.length / C + 24 := by
       rw [Nat.mul_comm, Nat.add_mul_div_right _ _ (by omega)]
@@ -116,7 +116,7 @@ theorem code_blocks_equal_size (bg : BaseGraph) (b : Bits) (s : LdpcSeg)
     rw [Nat.add_mul, Nat.one_mul] at hseg
     have e : b.length / C + 24 - 24 = b.length / C := Nat.add_sub_cancel _ _
     have hg : TS38212.gCRC24B.length = 24 := by decide
-    simp only [if_pos hC, e, List.length_append, List.length_map, crcAttach_length, hg,
+    simp only [ite_eq_left hC, e, List.length_append, List.length_map, crcAttach_length, hg,
       List.length_take, List.length_drop, List.length_replicate]
     generalize b.length / C = q at *
     generalize r * q = rq at *
