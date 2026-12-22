@@ -646,6 +646,11 @@ import FiveGLean.TS29512.CreateFeatures
 import FiveGLean.TS29512.CreateSmf
 import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
+import FiveGLean.E2E.Choreography
+import FiveGLean.E2E.Network
+import FiveGLean.E2E.Handlers
+import FiveGLean.E2E.Scenarios
+import FiveGLean.E2E.Theorems
 
 /-!
 # FiveGLean
