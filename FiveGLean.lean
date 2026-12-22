@@ -17,6 +17,9 @@ import FiveGLean.TS26114.JitterLoss
 import FiveGLean.TS26114.Bandwidth
 import FiveGLean.TS26114.QosHint
 import FiveGLean.TS26114.DataChannel
+import FiveGLean.TS26114.Adaptation
+import FiveGLean.TS26114.RateControl
+import FiveGLean.TS26114.Anbr
 import FiveGLean.TS29212
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
