@@ -73,6 +73,40 @@ not be traced". -/
 @[req "REQ-38473-9.3.1.88-001" "REQ-38473-9.3.1.88-002"]
 def traced (bitmap : Nat) (i : Nat) : Bool := bitmap.testBit i
 
+/-- Where file based trace reports go. -/
+inductive TraceTarget where
+  | uri (u : String)
+  | address (ip : List UInt8)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The Trace Collection Entity IP Address is ignored when a URI is present. -/
+@[req "REQ-38473-9.2.7.3-001" "REQ-38473-9.3.1.88-003"]
+def traceTarget (ip : List UInt8) : Option String → TraceTarget
+  | some u => .uri u
+  | none => .address ip
+
+theorem traceTarget_uri (ip ip' : List UInt8) (u : String) :
+    traceTarget ip (some u) = traceTarget ip' (some u) := rfl
+
+/-! ## MBS frequency selection areas (9.3.1.10) -/
+
+/-- The Supported MBS FSA ID List of a cell: all the areas associated with its NR CGI. -/
+@[req "REQ-38473-9.3.1.10-004"]
+def supportedFsaList (associations : List (Nat × Nat)) (cgi : Nat) : List Nat :=
+  (associations.filter (·.1 == cgi)).map (·.2)
+
+theorem mem_supportedFsaList (a : List (Nat × Nat)) (cgi fsa : Nat) :
+    fsa ∈ supportedFsaList a cgi ↔ (cgi, fsa) ∈ a := by
+  simp only [supportedFsaList, List.mem_map, List.mem_filter]
+  constructor
+  · rintro ⟨⟨c, f⟩, ⟨h, hc⟩, hf⟩
+    have h1 : c = cgi := by simpa using hc
+    have h2 : f = fsa := hf
+    subst h1 h2
+    exact h
+  · intro h
+    exact ⟨(cgi, fsa), ⟨h, by simp⟩, rfl⟩
+
 /-! ## Lower layer presence status (9.3.1.94) -/
 
 /-- The values of the Lower Layer Presence Status Change IE. -/

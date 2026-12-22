@@ -375,7 +375,7 @@
   "specs": "38.473; 37.483; 38.423",
   "status": "In progress",
   "prs": "",
-  "detail": "XnAP (38.423): 1315 of 1315 requirements linked, IE rule tables and handover, dual connectivity and management machines. F1AP (38.473): 1284 of 1284 requirements linked, IE rule tables and interface, UE context, warning, MBS and measurement models. E1AP not started"
+  "detail": "XnAP (38.423): 1315 of 1315 requirements linked, IE rule tables and handover, dual connectivity and management machines. F1AP (38.473): 1298 of 1298 requirements linked, IE rule tables and interface, UE context, warning, MBS and measurement models. E1AP not started"
  },
  {
   "id": "c1",

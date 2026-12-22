@@ -319,6 +319,24 @@ def rrcAction (rachSdt bwpServingCellMo : Bool) (cellGroupConfig : List UInt8) :
 theorem rrcAction_transparent (c : List UInt8) :
     rrcAction false false c = .toConnected c := rfl
 
+/-! ## Which QoS IE a bearer or BH channel carries (9.2.2.1 and 9.2.2.7) -/
+
+/-- A DRB carries the E-UTRAN QoS IE for EN-DC and the DRB Information IE for NG-RAN. -/
+@[req "REQ-38473-9.2.2.1-006" "REQ-38473-9.2.2.1-007" "REQ-38473-9.2.2.7-010"
+  "REQ-38473-9.2.2.7-011"]
+def drbQosIe (endc : Bool) : String := if endc then "E-UTRAN QoS" else "DRB Information"
+
+/-- A BH RLC channel carries the E-UTRAN QoS for EN-DC and the QoS flow level one for SA. -/
+@[req "REQ-38473-9.2.2.1-008" "REQ-38473-9.2.2.1-009" "REQ-38473-9.2.2.7-012"
+  "REQ-38473-9.2.2.7-013"]
+def bhQosIe (endc : Bool) : String :=
+  if endc then "E-UTRAN BH RLC CH QoS" else "BH RLC CH QoS"
+
+/-- The channels to be modified follow the same choice as the channels to be set up. -/
+@[req "REQ-38473-9.2.2.7-014" "REQ-38473-9.2.2.7-015"]
+theorem bhQosIe_modified :
+    bhQosIe false = "BH RLC CH QoS" ∧ bhQosIe true = "E-UTRAN BH RLC CH QoS" := ⟨rfl, rfl⟩
+
 /-- The gNB-DU releases all the resources of the context and answers with a UE CONTEXT
 RELEASE COMPLETE. The context is gone even if it was never set up with bearers. -/
 @[req "REQ-38473-8.3.3.2-001" "REQ-38473-8.3.3.2-011" "REQ-38473-8.3.2.2-005"]

@@ -139,7 +139,7 @@ def update (s : State) (id : Nat) : UpdateResult :=
 
 /-- The Measured Results List is included when quantities other than "Default" were
 requested. -/
-@[req "REQ-38473-8.13.12.2-003" "REQ-38473-8.13.14.2-001"]
+@[req "REQ-38473-8.13.12.2-003" "REQ-38473-8.13.14.2-001" "REQ-38473-9.2.12.20-003"]
 def includeMeasuredResults (quantities : List String) : Bool :=
   quantities.any (· != "Default")
 
