@@ -814,6 +814,7 @@ import FiveGLean.TS33501.Reestablishment
 import FiveGLean.TS33501.Privacy
 import FiveGLean.TS33501.TemporaryIds
 import FiveGLean.TS33501.SuciCompute
+import FiveGLean.TS33501.UsimMilenage
 import FiveGLean.TS33501.HomeCounters
 import FiveGLean.TS33501.CiotLtm
 import FiveGLean.TS33501.Interworking

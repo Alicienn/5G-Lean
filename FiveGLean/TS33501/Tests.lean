@@ -5,6 +5,7 @@ import FiveGLean.TS33501.Contexts
 import FiveGLean.TS33501.EapAka
 import FiveGLean.Crypto.Milenage
 import FiveGLean.TS33501.SuciCompute
+import FiveGLean.TS33501.UsimMilenage
 import FiveGLean.Crypto.EciesTests
 
 /-!
@@ -96,5 +97,36 @@ def info : SuciInfo :=
   some 0
 
 end suci
+
+/-! ## USIM with sequence number check and AUTS (TS 33.102, Milenage test set 1) -/
+
+section usimTests
+
+def usimSt : MilenageUsim := { k := key, opc := opcv, sqnMs := 0 }
+
+def isSync : UsimAnswer → Bool
+  | .syncFailure _ => true
+  | _ => false
+
+-- a fresh AUTN is accepted and moves SQN_MS to the SQN of the AUTN
+#guard (usimRun (2 ^ 48) usimSt rnd autn).1 ==
+  .ok (f2 key opcv rnd) (f3 key opcv rnd) (f4 key opcv rnd)
+#guard (usimRun (2 ^ 48) usimSt rnd autn).2.sqnMs == 0xff9bb4d0b607
+-- the same AUTN again is a synch failure, and so is an SQN beyond the window
+#guard isSync (usimRun (2 ^ 48) (usimRun (2 ^ 48) usimSt rnd autn).2 rnd autn).1
+#guard isSync (usimRun 1000 usimSt rnd autn).1
+-- a modified MAC, a short AUTN
+#guard (usimRun (2 ^ 48) usimSt rnd (autn.set 15 0)).1 == .macFailure
+#guard (usimRun (2 ^ 48) usimSt rnd (autn.drop 1)).1 == .macFailure
+-- the home network recovers SQN_MS from the AUTS and rejects a forged one
+#guard udmResync key opcv rnd (autsOf (usimRun (2 ^ 48) usimSt rnd autn).2 rnd) ==
+  some (hex "ff9bb4d0b607")
+#guard udmResync key opcv rnd ((autsOf (usimRun (2 ^ 48) usimSt rnd autn).2 rnd).set 13 0) == none
+-- the ME run of 5G AKA on top of this USIM
+#guard match ueAuthenticate (usimOf (2 ^ 48) usimSt) rnd autn snn with
+  | .response _ _ _ => true
+  | .failure _ => false
+
+end usimTests
 
 end FiveGLean.TS33501.Tests

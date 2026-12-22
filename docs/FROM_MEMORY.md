@@ -70,6 +70,8 @@ conversion leaves blank).
 | 38.211 | 7.4.1.1.2 | `DmrsPositionsB` single type B `l_d = 6, 7`, double type B `l_d = 6` (cells emptied by merged cells) | 3855 | pattern of neighbouring rows; verified: Tables 7.4.1.1.2-3/4, filled cells included | spec |
 | 38.211 | 6.3.1.5 | `Codebook.tbl1` TPMI 2 to 5 (Table 6.3.1.5-1) | 3856 | four cells emptied in the conversion; verified: Table 6.3.1.5-1 | spec |
 | 38.211 | 6.3.1.5 | `Codebook8F.extra29/39/40` explicit codewords (nested `matrix` cells decoded by hand), `Codebook8Sub.tbl38` | 3857 | nested LaTeX matrices in the conversion; verified: Tables 6.3.1.5-29/38/39/40 | spec |
+| 33.501 | 6.1.3.2 | `FiveGLean.TS33501.usimRun` (freshness rule `SQN_MS < SQN <= SQN_MS + delta`) | none | the USIM behaviour belongs to TS 33.102 (Annex C.1.1 sequence number management, simple window rule), not to TS 33.501; `delta` is a parameter | unchecked |
+| 33.501 | 6.1.3.2 | `FiveGLean.TS33501.autsOf`, `udmResync` | none | AUTS = `(SQN_MS xor AK*) \|\| MAC-S` with `MAC-S = f1*(K, SQN_MS, RAND, AMF = 0000)` is TS 33.102 clauses 6.3.3 and 6.3.5; AUTS checked against the Milenage `f1*` and `f5*` of TS 35.206 only by the round trip test | unchecked |
 | 38.413 | 9.3.1.198, 9.3.1.199 | `Descriptive.capacityClassValue`, `Descriptive.capacityValue` linear formulas ("linear relation", "linear scale") | none | the spec gives no formula, one reading chosen | unchecked |
 | 38.413 | 9.3.3.21 | `Descriptive.isPrintableChar` PrintableString alphabet | none | alphabet defined in X.680, not in the TS | unchecked |
 | 26.114 | 6.2.5.2 | `FiveGLean.TS26114.amrBits`, `amrWbBits` | none | speech bits per AMR and AMR-WB mode come from TS 26.101 and TS 26.201, not converted here; checked against the b=AS example of the clause | unchecked |
