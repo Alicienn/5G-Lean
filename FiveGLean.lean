@@ -198,6 +198,7 @@ import FiveGLean.TS38331.UeAssistance
 import FiveGLean.TS38331.FailureInfo
 import FiveGLean.TS38331.UeInformation
 import FiveGLean.TS38331.ConnectionDetail
+import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
