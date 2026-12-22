@@ -394,5 +394,14 @@
   "status": "In progress",
   "prs": "60",
   "detail": "TS 29.244 PFCP header, IE framing and bundling codec with round trips (7.2)"
+ },
+ {
+  "id": "c23288",
+  "layer": "5G core",
+  "component": "Network data analytics architecture (NWDAF, DCCF, ADRF, MFAF)",
+  "specs": "23.288",
+  "status": "In progress",
+  "prs": "",
+  "detail": "Clauses 4 to 6.1C: discovery, ADRF, exposure, roaming, aggregation, transfer; event and feature names checked against TS 29.520"
  }
 ]

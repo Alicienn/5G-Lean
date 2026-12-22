@@ -244,19 +244,21 @@ def rarMcsIndex (g : RarGrant) : Nat := g.mcs
 
 /-! ### Msg3 (clause 8.3) -/
 
-/-- `Δ` of Table 6.1.2.1.1-5 of TS 38.214 by PUSCH numerology (this table is in
-TS 38.214 and not in the raw text of TS 38.213; AMB-3801). -/
+/-- `Δ` of Table 6.1.2.1.1-5 of TS 38.214 by PUSCH numerology. -/
 def msg3Delta (mu : Nat) : Option Nat :=
-  match mu with | 0 => some 2 | 1 => some 3 | 2 => some 4 | 3 => some 6 | _ => none
+  match mu with
+  | 0 => some 2 | 1 => some 3 | 2 => some 4 | 3 => some 6
+  | 5 => some 24 | 6 => some 48 | _ => none
 
 /-- Slot of the Msg3 PUSCH when the RAR PDSCH ends in slot `n`: `n + K₂ + Δ +
-K_offset`, where `K_offset` is `cellSpecificKoffset` or 0. -/
+2^μ · K_cell,offset`, where `K_cell,offset` is `cellSpecificKoffset` or 0. -/
 @[req "REQ-38213-8.3-039"]
-def msg3Slot (n k2 delta : Nat) (kOffset : Option Nat) : Nat := n + k2 + delta + kOffset.getD 0
+def msg3Slot (n k2 delta mu : Nat) (kOffset : Option Nat) : Nat :=
+  n + k2 + delta + 2 ^ mu * kOffset.getD 0
 
 /-- Msg3 is never scheduled before the RAR PDSCH slot, and strictly after it
 for `Δ ≥ 1`. -/
-theorem msg3Slot_gt (n k2 d : Nat) (ko : Option Nat) (h : 1 ≤ d) : n < msg3Slot n k2 d ko := by
+theorem msg3Slot_gt (n k2 d mu : Nat) (ko : Option Nat) (h : 1 ≤ d) : n < msg3Slot n k2 d mu ko := by
   unfold msg3Slot; omega
 
 /-- Number of Msg3 repetitions when repetitions are requested: indicated by the
