@@ -25,6 +25,7 @@ were derived from clause text, not from equations.
 | [F3](F3-registered-limited-service-exit.md) | 5.2.3.2.4 and 5.1.3.2.1.4.5 | missing transition | medium |
 | [F4](F4-forged-reject-counter-saturation.md) | 4.4.4.2, 5.3.20.2, 5.4.1.3.5 | weak safeguard | low to medium |
 | [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
+| [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
 
 ## Ruled out
 
@@ -64,3 +65,11 @@ and 5.5.1.3.4 are the only reallocation rules read, and there is none for a serv
 and keeps the context, so "process" there means "handle", not "act on". The content of SUCI
 protection schemes (TS 33.501) is outside the model. The network side (AMF) has no
 reject-forging counterpart to F4: the AMF has no counters of this kind.
+
+## TS 33.501 clause 5 and 6 pass: identifiers, authentication (prefix F33501-P1)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
+
+Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.501 V19.7.0.

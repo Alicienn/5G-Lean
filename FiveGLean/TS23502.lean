@@ -55,6 +55,17 @@ import FiveGLean.TS23502.NfDiscovery
 import FiveGLean.TS23502.PfdUpuRat
 import FiveGLean.TS23502.PolicyDiscoveryTests
 import FiveGLean.TS23502.Atsss
+import FiveGLean.TS23502.ISmf
+import FiveGLean.TS23502.CIoTData
+import FiveGLean.TS23502.ContextTransfer
+import FiveGLean.TS23502.MobilitySessionTests
+import FiveGLean.TS23502.NrfServices
+import FiveGLean.TS23502.AmfServices
+import FiveGLean.TS23502.UdmServices
+import FiveGLean.TS23502.NefServices
+import FiveGLean.TS23502.SmfServices
+import FiveGLean.TS23502.OtherServices
+import FiveGLean.TS23502.Annexes
 
 /-!
 # TS 23.502: procedures for the 5G system
