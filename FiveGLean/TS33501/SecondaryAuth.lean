@@ -81,8 +81,13 @@ def reauthFirstMessage : ReauthInitiator → List String
   | .dnAaa => ["Secondary Re-Authentication Request", "EAP Request/Identity",
       "EAP Response/Identity"]
 
+/-- The outcome of a re-authentication reaches the UE: EAP-Success if the DN-AAA
+server sent it, EAP-Failure otherwise (the SMF first notifies the UPF, and sends
+EAP-Failure to the UE once the N4 session modification completed). -/
 @[req "REQ-33501-11.1.3-006" "REQ-33501-11.1.3-007" "REQ-33501-11.1.3-008"]
-def reauthResult (success : Bool) : Option String := if success then some "EAP-Success" else none
+def reauthResult (success : Bool) : String := if success then "EAP-Success" else "EAP-Failure"
+
+theorem reauthResult_failure : reauthResult false = "EAP-Failure" := rfl
 
 /-- The DN-AAA may revoke at any time; the SMF may then release the session. -/
 @[req "REQ-33501-11.1.4-001"]
@@ -92,5 +97,152 @@ def onRevocation (known : AuthorizedList) (id dn : String) : AuthorizedList :=
 theorem revoked_needs_auth (k : AuthorizedList) (i d : String) :
     needsSecondaryAuth true (onRevocation k i d) i d = true := by
   simp [needsSecondaryAuth, onRevocation]
+
+/-! ## The SMF as EAP authenticator, executable (clauses 11.1.2 to 11.1.4) -/
+
+/-- State of the secondary authentication of one PDU session at the SMF. -/
+inductive SaState where
+  | idle
+  /-- EAP Request/Identity sent (step 9); the DN is the requested one. -/
+  | awaitIdentity (dn : String)
+  /-- The DN-specific identity went to the DN-AAA server and the EAP exchange runs
+  (steps 12 and 13). -/
+  | exchanging (id dn : String)
+  /-- EAP-Success received or the pair already authorized; the session proceeds. -/
+  | established (id dn : String)
+  /-- No secondary authentication is required. -/
+  | plain
+  /-- EAP-Failure: the establishment is rejected. -/
+  | refused
+  deriving DecidableEq, Repr
+
+structure Sa where
+  st : SaState := .idle
+  known : AuthorizedList := []
+  deriving DecidableEq, Repr
+
+inductive SaInput where
+  /-- The PDU session establishment request, with whether the subscription requires
+  secondary authentication, the DNN and the identity if the UE sent it with the
+  request (step 4). -/
+  | request (required : Bool) (dn : String) (identity : Option String)
+  | identity (id : String)
+  | success
+  | failure
+  | revoke
+  deriving DecidableEq, Repr
+
+inductive SaOut where
+  | sendEapRequestIdentity
+  | forwardToAaa (id : String)
+  /-- Accept the session; `eapSuccess` tells whether EAP-Success goes to the UE. -/
+  | acceptSession (eapSuccess : Bool)
+  | rejectSession
+  | releaseSession
+  deriving DecidableEq, Repr
+
+/-- The transition function. The SMF skips the EAP exchange only when the
+subscription does not require it or the pair was authorized before (step 7); it
+accepts a session needing authentication only on EAP-Success; a failure rejects
+and records nothing; a revocation releases the session and forgets the pair. -/
+@[req "REQ-33501-11.1.2-001" "REQ-33501-11.1.2-003" "REQ-33501-11.1.2-010" "REQ-33501-11.1.4-001"]
+def saStep (s : Sa) : SaInput → Sa × List SaOut
+  | .request required dn identity =>
+    match s.st with
+    | .idle =>
+      if required then
+        match identity with
+        | some id =>
+          if s.known.contains (id, dn) then ({ s with st := .established id dn }, [.acceptSession false])
+          else ({ s with st := .exchanging id dn }, [.forwardToAaa id])
+        | none => ({ s with st := .awaitIdentity dn }, [.sendEapRequestIdentity])
+      else ({ s with st := .plain }, [.acceptSession false])
+    | _ => (s, [])
+  | .identity id =>
+    match s.st with
+    | .awaitIdentity dn => ({ s with st := .exchanging id dn }, [.forwardToAaa id])
+    | _ => (s, [])
+  | .success =>
+    match s.st with
+    | .exchanging id dn => ({ st := .established id dn, known := (id, dn) :: s.known }, [.acceptSession true])
+    | _ => (s, [])
+  | .failure =>
+    match s.st with
+    | .exchanging _ _ => ({ s with st := .refused }, [.rejectSession])
+    | _ => (s, [])
+  | .revoke =>
+    match s.st with
+    | .established id dn => ({ st := .idle, known := s.known.filter (· != (id, dn)) }, [.releaseSession])
+    | _ => (s, [])
+
+/-- EAP-Success makes the session proceed and records the pair. -/
+theorem sa_success (id dn : String) (k : AuthorizedList) :
+    saStep ⟨.exchanging id dn, k⟩ .success = (⟨.established id dn, (id, dn) :: k⟩, [.acceptSession true]) :=
+  rfl
+
+/-- EAP-Failure rejects the establishment and records nothing. -/
+theorem sa_failure (id dn : String) (k : AuthorizedList) :
+    saStep ⟨.exchanging id dn, k⟩ .failure = (⟨.refused, k⟩, [.rejectSession]) := rfl
+
+/-- A session that requires authentication and carries no identity is not accepted:
+the SMF asks for the identity first. -/
+theorem sa_asks_identity (dn : String) (k : AuthorizedList) :
+    saStep ⟨.idle, k⟩ (.request true dn none) = (⟨.awaitIdentity dn, k⟩, [.sendEapRequestIdentity]) :=
+  rfl
+
+/-- An identity not authorized before goes to the DN-AAA server, with no accept. -/
+theorem sa_unknown_identity_forwarded (id dn : String) (k : AuthorizedList)
+    (h : k.contains (id, dn) = false) :
+    saStep ⟨.idle, k⟩ (.request true dn (some id)) = (⟨.exchanging id dn, k⟩, [.forwardToAaa id]) := by
+  have h' : (id, dn) ∉ k := by simpa using h
+  simp [saStep, h']
+
+/-- A pair authorized before skips the exchange. -/
+theorem sa_known_skips (id dn : String) (k : AuthorizedList) (h : k.contains (id, dn) = true) :
+    saStep ⟨.idle, k⟩ (.request true dn (some id)) = (⟨.established id dn, k⟩, [.acceptSession false]) := by
+  have h' : (id, dn) ∈ k := by simpa using h
+  simp [saStep, h']
+
+/-- A session is accepted only if no authentication is required, the pair was
+authorized before, or the DN-AAA server sent EAP-Success. -/
+theorem sa_accept_justified (s : Sa) (i : SaInput) (b : Bool)
+    (h : SaOut.acceptSession b ∈ (saStep s i).2) :
+    (∃ dn identity, i = .request false dn identity ∧ s.st = .idle) ∨
+    (∃ id dn, i = .request true dn (some id) ∧ s.st = .idle ∧ s.known.contains (id, dn) = true) ∨
+    (∃ id dn, i = .success ∧ s.st = .exchanging id dn) := by
+  obtain ⟨st, known⟩ := s
+  cases i with
+  | request required dn identity =>
+    cases st with
+    | idle =>
+      cases required with
+      | false => exact Or.inl ⟨dn, identity, rfl, rfl⟩
+      | true =>
+        cases identity with
+        | none => simp [saStep] at h
+        | some id =>
+          by_cases hk : known.contains (id, dn) = true
+          · exact Or.inr (Or.inl ⟨id, dn, rfl, rfl, hk⟩)
+          · have hk' : (id, dn) ∉ known := by simpa using hk
+            simp [saStep, hk'] at h
+    | awaitIdentity _ => simp [saStep] at h
+    | exchanging _ _ => simp [saStep] at h
+    | established _ _ => simp [saStep] at h
+    | plain => simp [saStep] at h
+    | refused => simp [saStep] at h
+  | identity id => cases st <;> simp [saStep] at h
+  | success =>
+    cases st <;> first
+      | exact Or.inr (Or.inr ⟨_, _, rfl, rfl⟩)
+      | simp [saStep] at h
+  | failure => cases st <;> simp [saStep] at h
+  | revoke => cases st <;> simp [saStep] at h
+
+/-- A revocation releases the session and the pair has to be authenticated again. -/
+theorem sa_revoke_releases (id dn : String) (k : AuthorizedList) :
+    (saStep ⟨.established id dn, k⟩ .revoke).2 = [.releaseSession] ∧
+    ((saStep ⟨.established id dn, k⟩ .revoke).1.known.contains (id, dn)) = false := by
+  refine ⟨rfl, ?_⟩
+  simp [saStep]
 
 end FiveGLean.TS33501
