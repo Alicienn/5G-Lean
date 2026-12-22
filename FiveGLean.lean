@@ -87,6 +87,7 @@ import FiveGLean.TS38304.Paging
 import FiveGLean.TS38300
 import FiveGLean.TS38304.CellSelection
 import FiveGLean.TS38304.Reselection
+import FiveGLean.TS38306
 import FiveGLean.TS38331.Timers
 import FiveGLean.TS38331.Messages
 import FiveGLean.TS38331.UE
@@ -110,6 +111,7 @@ import FiveGLean.TS36331.EpcBarring
 import FiveGLean.TS36331.Bearers
 import FiveGLean.TS36331.SystemInfo
 import FiveGLean.TS36331.InterRat
+import FiveGLean.TS36331.Transfer
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
@@ -814,6 +816,7 @@ import FiveGLean.TS33501.Reestablishment
 import FiveGLean.TS33501.Privacy
 import FiveGLean.TS33501.TemporaryIds
 import FiveGLean.TS33501.SuciCompute
+import FiveGLean.TS33501.UsimMilenage
 import FiveGLean.TS33501.HomeCounters
 import FiveGLean.TS33501.CiotLtm
 import FiveGLean.TS33501.Interworking
@@ -893,6 +896,7 @@ import FiveGLean.TS29549
 import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.Ngap
+import FiveGLean.E2E.NgapMobility
 import FiveGLean.E2E.Network
 import FiveGLean.E2E.Handlers
 import FiveGLean.E2E.Scenarios
