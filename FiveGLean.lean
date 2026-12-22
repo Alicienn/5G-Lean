@@ -14,6 +14,8 @@ import FiveGLean.Crypto.Tuak
 import FiveGLean.Crypto.TuakTests
 import FiveGLean.Crypto.Milenage
 import FiveGLean.Crypto.MilenageTests
+import FiveGLean.Crypto.Ecies
+import FiveGLean.Crypto.EciesTests
 import FiveGLean.Core.Bytes
 import FiveGLean.Core.Codec
 import FiveGLean.TS24007.Format
@@ -240,6 +242,7 @@ import FiveGLean.TS38410
 import FiveGLean.TS38411
 import FiveGLean.TS38412
 import FiveGLean.TS29510
+import FiveGLean.TS29513
 import FiveGLean.TS29518
 import FiveGLean.TS29501.ApiVersion
 import FiveGLean.TS29501.ApiVersionTests
