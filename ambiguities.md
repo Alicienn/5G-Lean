@@ -6046,3 +6046,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read -034 as a statement that only operator-specific information may follow after the freeze (no pre-release field).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
+
+## AMB 29244-IE
+
+### AMB-2924401: TS 29.244 Redirect Information address length for port-only redirection
+
+- **TS / clause**: TS 29.244, clause 8.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: "If the Redirect Address Type is set to Port, the Redirect Address Server Address shall not be present" does not say whether the Redirect Server Address Length field is still sent (with value 0) or omitted.
+- **Interpretation chosen**: The length field and the address are omitted together.
+- **Alternatives**: send a zero Redirect Server Address Length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.Ie.redirectInformation`
