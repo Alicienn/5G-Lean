@@ -10,13 +10,16 @@ import FiveGLean.RanAp.E1.Procedures
 import FiveGLean.RanAp.E1.Messages
 import FiveGLean.RanAp.Xn.Procedures
 import FiveGLean.RanAp.Xn.Messages
+import FiveGLean.RanAp.X2.Procedures
+import FiveGLean.RanAp.X2.Messages
 
 /-!
-# Error handling of F1AP, E1AP and XnAP (clause 10)
+# Error handling of F1AP, E1AP, XnAP and X2AP (clause 10)
 
 TS 38.473 clause 10, TS 37.483 clause 10 and TS 38.423 clause 10 apply the error
 handling of TS 38.413 clause 10 (criticality of IEs, abstract syntax errors,
-logical errors) with additions for non-UE-associated procedures. The generic,
+logical errors) with additions for non-UE-associated procedures; TS 36.423 clause 10 applies
+that of TS 36.413 clause 10, the S1AP framework of the same structure. The generic,
 AP-agnostic model is `FiveGLean.RanAp.Crit`; this module instantiates it with
 the generated procedure and message tables of each AP: the receiver comprehends
 the procedures of the table, and the definition of each message is the list of

@@ -64,7 +64,7 @@ def tables(text):
 
 def requirements():
     meta = json.loads((RAW / "index.json").read_text(encoding="utf-8"))
-    _, reqs = e.process_ts(RAW)
+    _, reqs = e.process_ts(RAW, recover=False)
     text = {}
     for cl in meta["clauses"]:
         cid = cl["clause"]

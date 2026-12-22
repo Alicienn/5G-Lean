@@ -122,7 +122,7 @@ def main():
     reqs = json.loads((ROOT / "build/requirements.json").read_text(encoding="utf-8"))
     by_clause = {}
     for r in reqs:
-        if r["ts"] == "29.519":
+        if r["ts"] == "29.519" and not r.get("recovered"):
             by_clause.setdefault(r["clause"], []).append(r["id"])
 
     def attr(ids):
