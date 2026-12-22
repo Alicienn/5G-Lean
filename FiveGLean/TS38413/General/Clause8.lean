@@ -38,7 +38,7 @@ theorem smfClean_removes (t : Val) :
       "additionalDLQosFlowPerTNLInformation" = none := by
   cases t with
   | seq root ext =>
-    simp only [smfCleanSetupResponse, Bool.false_eq_true, if_false]
+    simp only [smfCleanSetupResponse, Bool.false_eq_true, ite_false]
     unfold lPDUSessionResourceSetupResponseTransfer Layout.erase Layout.get
     simp [List.findIdx?_cons, List.getElem?_set]
   | _ => rfl

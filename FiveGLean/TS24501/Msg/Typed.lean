@@ -68,7 +68,7 @@ def WellFormed (m : AuthenticationRequest) : Prop :=
 theorem ofBody_toBody (m : AuthenticationRequest) : ofBody m.toBody = some m := by
   obtain ⟨k, abba, r, a, e⟩ := m
   cases r <;> cases a <;> cases e <;>
-    simp [toBody, ofBody, getT3, getT4, getT6, List.findSome?_append, NgKSI.ofNibble_toNibble]
+    simp [toBody, ofBody, getT3, getT4, getT6, NgKSI.ofNibble_toNibble]
 
 theorem toBody_wellFormed (m : AuthenticationRequest) (h : m.WellFormed) :
     m.toBody.WellFormed authenticationRequest := by
@@ -132,8 +132,7 @@ def WellFormed (m : SecurityModeCommand) : Prop :=
 theorem ofBody_toBody (m : SecurityModeCommand) : ofBody m.toBody = some m := by
   obtain ⟨alg, k, cap, i, s, ai, e, ab, r1, au⟩ := m
   cases i <;> cases s <;> cases ai <;> cases e <;> cases ab <;> cases r1 <;> cases au <;>
-    simp [toBody, ofBody, getT1, getT3, getT4, getT6, List.findSome?_append,
-      NgKSI.ofNibble_toNibble, NasSecurityAlgorithms.decode_encode]
+    simp [toBody, ofBody, getT1, getT3, getT4, getT6, NgKSI.ofNibble_toNibble, NasSecurityAlgorithms.decode_encode]
 
 theorem cls_smc_t1 (v : Fin 16) : securityModeCommand.cls (ofNibbles 0xE v) = .type1 := by
   revert v; decide +kernel

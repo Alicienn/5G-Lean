@@ -309,6 +309,8 @@ import FiveGLean.TS24301.PdnConnectivity
 import FiveGLean.TS24301.PdnConnectivityReject
 import FiveGLean.TS24301.PdnConnectivityTests
 import FiveGLean.TS24301.PdnConnectivityRejectTests
+import FiveGLean.TS24301.Authentication
+import FiveGLean.TS24301.AuthenticationTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
@@ -643,6 +645,7 @@ import FiveGLean.TS33501.SecondaryAuth
 import FiveGLean.TS33501.Non3gpp
 import FiveGLean.TS33501.SbaTls
 import FiveGLean.TS33501.N32f
+import FiveGLean.TS33501.N32Attributes
 import FiveGLean.TS33501.SbaAuthz
 import FiveGLean.TS33501.Features
 import FiveGLean.TS33501.FeatureAlgorithms

@@ -246,7 +246,7 @@ theorem ueHandle_reReg_ignores_cause (cfg : DConfig) (f : DFacts) (u : UeMm) (câ
   have h2 : ({ f with cause := câ‚‚ } : DFacts).reReg = true := h
   unfold ueHandle
   dsimp only
-  rw [if_pos h1, if_pos h2]
+  rw [ite_eq_left h1, ite_eq_left h2]
   rfl
 
 /-- A 5GMM cause that clause 5.5.2.3.2 does not list is an abnormal case. -/

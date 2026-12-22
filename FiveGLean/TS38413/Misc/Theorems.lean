@@ -276,7 +276,7 @@ theorem dropPend_length (p : Pend) (l : List (Pend × NgMsg)) (h : ∃ e ∈ l, 
     unfold dropPend
     by_cases hx : (x.1 == p) = true
     · simp [hx]
-    · simp only [hx, Bool.false_eq_true, if_false, List.length_cons]
+    · simp only [hx, Bool.false_eq_true, ite_false, List.length_cons]
       have : ∃ e ∈ xs, e.1 == p := by
         obtain ⟨e, he, hb⟩ := h
         rcases List.mem_cons.mp he with rfl | he
@@ -367,7 +367,7 @@ theorem buildResp_ids (req : NgMsg) (d : Decision) (r : NgMsg) (h : buildResp re
   all_goals first
     | (simp at h; done)
     | (simp at h; subst h; refine ⟨by simp [mkMsg], by simp [mkMsg], fun hu => ?_⟩
-       first | exact absurd hu (by assumption) | simp [hu, mkMsg])
+       first | exact absurd hu (by assumption) | simp)
 
 /-- A UE-associated message sent by the node is sent on an established
 connection: some connection of the table has exactly these UE NGAP IDs. -/
@@ -375,7 +375,7 @@ theorem sendGate_pair (side st m st') (h : sendGate side st m = .ok st') (hu : u
     ∃ a r, m.amfUeId = some a ∧ m.ranUeId = some r ∧
       ∃ c ∈ st'.conns, c.loc = some (apPair side a r).1 ∧ c.rem = some (apPair side a r).2 := by
   unfold sendGate at h
-  simp only [hu, Bool.not_true, Bool.false_eq_true, if_false] at h
+  simp only [hu, Bool.not_true, Bool.false_eq_true, ite_false] at h
   split at h
   · rename_i a r hm1 hm2
     refine ⟨a, r, hm1, hm2, ?_⟩
@@ -573,7 +573,7 @@ theorem gate_ok_consistent (cfg side st m st') (h : Consistent st.conns)
       · simp at hg; subst hg
         rename_i hc
         refine consistent_append h _ _ (noLoc_of_not_any ?_)
-        simp only [Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff] at hc
+        simp only [Bool.and_eq_true, Bool.not_eq_true'] at hc
         simp_all
       · split at hg
         · simp at hg; subst hg
@@ -682,11 +682,11 @@ theorem envStep_consistent (cfg side st e) (h : Consistent st.conns) :
       refine consistent_append h _ _ (noLoc_of_not_any ?_)
       simpa using hn
   all_goals first
-    | (simp only [ueContextEnv, setMember]; split <;> simpa using h)
+    | (simp only [ueContextEnv]; split <;> simpa using h)
     | (simp only [ueContextEnv]; simpa using h)
     | (simp only [setMember]; split <;> simpa using h)
     | (rw [followOnDoneEnv_conns]; exact h)
-    | (simp only [ueCapabilityEnv, locationEnv, locationFailedEnv, mbsSessionEnv, setLoc, dropLoc]
+    | (simp only [ueCapabilityEnv, locationEnv, locationFailedEnv, mbsSessionEnv, dropLoc]
        repeat' split
        all_goals simpa using h)
     | (simpa using h)

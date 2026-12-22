@@ -232,7 +232,7 @@ theorem procBits_length (p : T3Params) (h : HarqProc) :
     · simp only [hn, ite_true]
       rw [repeatBits_length _ _ (p.nCbg + 1)]
       intro t; simp [tbAck_length]
-    · simp only [hn, ite_false]
+    · simp only [hn]
       by_cases hb : (p.bundling && p.nCbg == 1) = true
       · simp [hb]
       · simp only [hb, ite_false, Bool.false_eq_true]
@@ -259,8 +259,7 @@ theorem procBits_not_fresh (p : T3Params) (h : HarqProc) (he : h.enabled = true)
     (hn : p.ndi = false) (hb : p.bundling = false) (hr : h.reported = true) :
     ∀ b ∈ procBits p h, b = false := by
   intro b hb'
-  simp only [procBits, he, hn, hb, hr, Bool.not_true, Bool.false_eq_true, ite_false, Bool.false_and,
-    Bool.and_true, Bool.not_false, ite_true] at hb'
+  simp only [procBits, he, hn, hb, hr, Bool.not_true, Bool.false_eq_true, ite_false, Bool.false_and] at hb'
   unfold repeatBits at hb'
   simp only [List.mem_flatMap, List.mem_range] at hb'
   obtain ⟨t, _, ht⟩ := hb'

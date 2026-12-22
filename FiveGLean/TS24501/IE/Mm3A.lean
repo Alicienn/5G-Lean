@@ -387,7 +387,7 @@ def decode : Bytes → Option (RejectedSnssai × Bytes)
     | some c =>
       if (hi x).val ≤ rest.length then
         match SNssai.decode (rest.take (hi x).val) with
-        | some s@(.sstMapped ..) => none
+        | some _s@(.sstMapped ..) => none
         | some s => some (⟨c, s⟩, rest.drop (hi x).val)
         | none => none
       else none
@@ -404,7 +404,7 @@ theorem decode_encode (r : RejectedSnssai) (rest : Bytes) (h : r.WellFormed) :
   have hl := length_encode_slice s
   simp only [encode, decode, List.cons_append, hi_ofNibbles, lo_ofNibbles,
     RejectCause.ofBits_toBits, Nat.mod_eq_of_lt hl]
-  rw [if_pos (by simp)]
+  rw [ite_eq_left (by simp)]
   rw [List.take_left, List.drop_left, SNssai.decode_encode]
   cases s <;> simp_all
 
@@ -459,7 +459,7 @@ theorem decode_encode (l : PartialRejectedList) (r : Bytes) (h : l.WellFormed) :
   dsimp only at h1 h2 h3 h4
   have hh : ∀ a ∈ is, RejectedSnssai.WellFormed a := h3
   have hn : numElements (is.length - 1) = is.length := by
-    simp only [numElements]; rw [if_pos (by omega)]; omega
+    simp only [numElements]; rw [ite_eq_left (by omega)]; omega
   have key := parseN_flatMap RejectedSnssai.decode RejectedSnssai.encode _
     (fun a r h => RejectedSnssai.decode_encode a r h) is r hh
   cases t with
@@ -468,15 +468,14 @@ theorem decode_encode (l : PartialRejectedList) (r : Bytes) (h : l.WellFormed) :
       toNat_octet (by omega)
     have e1 : (0 * 16 + (is.length - 1)) % 16 = is.length - 1 := by omega
     have e2 : (0 * 16 + (is.length - 1)) / 16 % 8 = 0 := by omega
-    simp only [encode, List.cons_append, List.nil_append, List.append_assoc, decode, hn', e1, e2, hn]
+    simp only [encode, List.cons_append, List.nil_append, decode, hn', e1, e2, hn]
     simp [key]
   | some t =>
     have hn' : (octet (1 * 16 + (is.length - 1))).toNat = 1 * 16 + (is.length - 1) :=
       toNat_octet (by omega)
     have e1 : (1 * 16 + (is.length - 1)) % 16 = is.length - 1 := by omega
     have e2 : (1 * 16 + (is.length - 1)) / 16 % 8 = 1 := by omega
-    simp only [encode, List.cons_append, List.singleton_append, List.nil_append,
-      List.append_assoc, decode, hn', e1, e2, hn]
+    simp only [encode, List.cons_append, List.nil_append, decode, hn', e1, e2, hn]
     simp [key]
 
 end PartialRejectedList
@@ -549,7 +548,7 @@ theorem length_le_encode (x : T) : x.length ≤ (encode x).length := by
 theorem decode_encode (x : T) (h : WellFormed x) : decode (encode x) = some x := by
   obtain ⟨h1, h2, h3, h4⟩ := h
   unfold decode
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   have hlen : x.length ≤ (encode x).length := length_le_encode x
   exact parseCapped_flatMap x _ 0 h1 (by omega) hlen
 

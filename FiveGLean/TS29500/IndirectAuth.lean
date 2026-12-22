@@ -133,7 +133,7 @@ theorem afterGrant_ignores_other (req g : List String) (b : Bool) (x : String)
   unfold afterGrant at h ⊢
   split at h
   · rename_i h1
-    rw [if_pos]
+    rw [ite_eq_left]
     simp only [List.all_eq_true, List.contains_iff_mem] at h1 ⊢
     exact fun y hy => List.mem_cons_of_mem _ (h1 y hy)
   · simp at h

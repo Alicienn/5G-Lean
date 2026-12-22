@@ -295,7 +295,7 @@ theorem decodeSubPdu_encode (dir : Direction) (s : SubPdu) (rest : Bytes) (hs : 
     rw [decodeLcidField_encode dir s.lcid hf _ (by omega) (by omega)]
     simp only [hc]
     have hn : n ≤ (s.payload ++ rest).length := by simp [hl]
-    simp [hn, hl]
+    simp [hl]
   | toEnd =>
     have hr := hend hc
     subst hr
