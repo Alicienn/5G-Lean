@@ -92,6 +92,16 @@ theorem session_agreement {k : Nat} {t : Config} (h : net.Steps sessionStart k t
   rw [session_confluent h hq]
   decide
 
+/-- After the establishment, the NGAP machines of TS 38.413 agree with the rest of the network:
+neither side waits for an NGAP answer, and the NG-RAN node holds the session with the uplink tunnel
+of the UPF. -/
+@[req "REQ-38413-8.2.1.2-001" "REQ-38413-8.2.1.2-002"]
+theorem session_ngap {k : Nat} {t : Config} (h : net.Steps sessionStart k t) (hq : t.2 = []) :
+    t.1.amf.ngap.setups = [] ∧ t.1.sran.ngap.setups = [] ∧ t.1.sran.response = none ∧
+      t.1.sran.ngap.sessions.map (fun s => (s.id, s.ulTnl)) = [(Ngap.psId, upfTeid)] := by
+  rw [session_confluent h hq]
+  decide
+
 /-! ## Handover -/
 
 theorem xnHandover_check : net.check safe handoverGoal 24 xnHandoverStart = true := by decide
