@@ -73,15 +73,24 @@ inductive Trigger where
 @[req "REQ-24554-8.2.15.3-156" "REQ-24554-8.2.15.3-157" "REQ-24554-8.2.15.3-158"
   "REQ-24554-8.2.15.3-159"]
 def triggersReselection : Trigger → Bool
-  | .establishmentRejected c => c == 1
-  | .releaseRequested c => c == 1 || c == 4
+  | .establishmentRejected c => c == 1 || c == 13 || c == 22
+  | .releaseRequested c => c == 1 || c == 4 || c == 13
   | _ => true
 
 @[req "REQ-24554-8.2.15.3-160" "REQ-24554-8.2.15.3-161" "REQ-24554-8.2.15.3-162"
   "REQ-24554-8.2.15.3-163"]
 theorem release_causes (c : Nat) :
-    triggersReselection (.releaseRequested c) = true ↔ c = 1 ∨ c = 4 := by
-  simp [triggersReselection]
+    triggersReselection (.releaseRequested c) = true ↔ c = 1 ∨ c = 4 ∨ c = 13 := by
+  simp [triggersReselection, or_assoc]
+
+/-- A rejection for congestion also starts the reselection. -/
+@[req "REQ-24554-8.2.15.3-996" "REQ-24554-8.2.15.3-997"]
+theorem congestion_triggers : triggersReselection (.establishmentRejected 13) = true ∧
+    triggersReselection (.releaseRequested 13) = true := ⟨rfl, rfl⟩
+
+@[req "REQ-24554-8.2.15.3-998"]
+theorem security_failure_triggers :
+    triggersReselection (.establishmentRejected 22) = true := rfl
 
 /-- The relay that rejected or released is left out. -/
 @[req "REQ-24554-8.2.15.3-164"]

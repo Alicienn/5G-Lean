@@ -100,15 +100,24 @@ inductive ReselectionTrigger where
 @[req "REQ-24554-8.2.3.2-001" "REQ-24554-8.2.3.2-002" "REQ-24554-8.2.3.2-003"
   "REQ-24554-8.2.3.2-004"]
 def triggersReselection : ReselectionTrigger → Bool
-  | .establishmentRejected c => c == 1
-  | .releaseRequested c => c == 1 || c == 4
+  | .establishmentRejected c => c == 1 || c == 13 || c == 15
+  | .releaseRequested c => c == 1 || c == 4 || c == 13
   | _ => true
 
 @[req "REQ-24554-8.2.3.2-005" "REQ-24554-8.2.3.2-006" "REQ-24554-8.2.3.2-007"
   "REQ-24554-8.2.3.2-008"]
 theorem triggering_causes (c : Nat) :
-    triggersReselection (.releaseRequested c) = true ↔ c = 1 ∨ c = 4 := by
-  simp [triggersReselection]
+    triggersReselection (.releaseRequested c) = true ↔ c = 1 ∨ c = 4 ∨ c = 13 := by
+  simp [triggersReselection, or_assoc]
+
+/-- A rejection for congestion also starts the reselection. -/
+@[req "REQ-24554-8.2.3.2-014" "REQ-24554-8.2.3.2-015"]
+theorem congestion_triggers : triggersReselection (.establishmentRejected 13) = true ∧
+    triggersReselection (.releaseRequested 13) = true := ⟨rfl, rfl⟩
+
+@[req "REQ-24554-8.2.3.2-016"]
+theorem security_failure_triggers :
+    triggersReselection (.establishmentRejected 15) = true := rfl
 
 /-- After a rejection or release, or a failed SUCI based attempt, the relay concerned is
 left out of the reselection. -/
