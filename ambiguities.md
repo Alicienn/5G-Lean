@@ -6627,6 +6627,45 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2953101: TS 29.531 OPTIONS method cites wrong tables
+
+- **TS / clause**: TS 29.531, clause 6.2.3.5.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The clause refers to "table 6.1.3.5.3.1-1" for the query parameters and to "table 6.2.3.5.3.2-3" for the responses; the tables printed there are 6.2.3.5.3.1-1 and 6.2.3.5.3.1-3.
+- **Interpretation chosen**: Editorial error; the printed tables apply.
+- **Alternatives**: none
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29531.optionsStatusOk`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2953102: S-NSSAIs of an NSI unavailability notification have no attribute
+
+- **TS / clause**: TS 29.531, clauses 5.3.2.5.1 and 6.2.6.2.10
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: REQ-29531-5.3.2.5.1-007 requires the POST to contain the S-NSSAIs and the associated NSI IDs, but `NssfEventNotification` only defines `unavailableNsiList`.
+- **Interpretation chosen**: The model keeps the S-NSSAI next to the NSI list (`nsiSnssais`), outside the wire type.
+- **Alternatives**: send NSI identifiers only, following the data model.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29531.Notification.nsiSnssais`, `FiveGLean.TS29531.nsiNotifications`
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
+### AMB-2953103: empty table of simple data types
+
+- **TS / clause**: TS 29.531, clause 6.2.6.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-29531-6.2.6.3.2-001 requires support for the types of Table 6.2.6.3.2-1, which only contains the drafting placeholder.
+- **Interpretation chosen**: Vacuous requirement, waived.
+- **Alternatives**: none
+- **CR reference**: none
+- **Affected Lean declarations**: none
+- **Status**: open
+- **Decided by**: thread author, 2026-12-22.
+
 ### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
 
 - **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
