@@ -107,7 +107,7 @@ theorem joinSep_splitSep (sep : Char) (cs : List Char) : joinSep sep (splitSep s
       simp only [h, ite_true]
       cases hs : splitSep sep cs with
       | nil => exact absurd hs hne
-      | cons w ws => rw [hs] at ih; simp [joinSep, ih, h]
+      | cons w ws => rw [hs] at ih; simp [joinSep, ih]
     · simp only [h, ite_false]
       cases hs : splitSep sep cs with
       | nil => exact absurd hs (splitSep_ne_nil sep cs)
@@ -1076,7 +1076,7 @@ instance (pre : String) : DecidableEq (PrefixedName pre) :=
   inferInstanceAs (DecidableEq (Subtype _))
 
 /-- Codec of `<pre><name>.<a>.<b>.mnc<MNC>.mcc<MCC>.3gppnetwork.org`. -/
-def prefixedCodec (pre a b : String) (hpre : pre.toList.all (· != '.') = true)
+def prefixedCodec (pre a b : String) (_hpre : pre.toList.all (· != '.') = true)
     (ha : a.toList.all (· != '.') = true) (hb : b.toList.all (· != '.') = true) :
     Codec (At (PrefixedName pre)) :=
   plmnCodec (fun n => [pre.toList ++ n.val, L a, L b])

@@ -60,7 +60,7 @@ theorem rlmIndication_outOfSync_no_good (qOut qIn : Int) (h : qOut ≤ qIn) (qs 
     ∀ q ∈ qs, ¬ (qIn < q) := by
   intro q hq hgt
   unfold rlmIndication at hi
-  simp only [Bool.not_eq_true'] at hi
+  simp only at hi
   split at hi
   · rename_i hc
     simp only [Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true, beq_iff_eq,

@@ -102,7 +102,7 @@ theorem onT3521_progress (cfg : Config) (u : UeMm) (s : St) (r : Req) (m : ReqMs
   simp only [onT3521, ho, hm, hsw, ha]
   by_cases h : s.retx < 4
   · simp [h]
-  · simp [h, finish, finishAs, idle]
+  · simp [h, finishAs, idle]
 
 /-- The fifth expiry of T3521 ends the procedure: the UE de-registers locally and
 enters the final state for every access of the request. -/
@@ -112,7 +112,7 @@ theorem onT3521_fifth (cfg : Config) (u : UeMm) (s : St) (r : Req) (m : ReqMsg)
     let x := onT3521 cfg u s
     x.1.2.ongoing = none ∧ Out.localDeregistration ∈ x.2.2 ∧ x.1.1 = setScope u r.scope (abortState cfg r)
       ∧ Out.request m ∉ x.2.2 := by
-  simp [onT3521, ho, hm, hsw, ha, h4, finish, finishAs, idle]
+  simp [onT3521, ho, hm, hsw, ha, h4, finishAs, idle]
 
 /-- With the conditions of annex C there is no retransmission. -/
 theorem onT3521_annexC (cfg : Config) (u : UeMm) (s : St) (r : Req) (m : ReqMsg)
@@ -267,7 +267,7 @@ theorem onWindow_state (cfg : Config) (u : UeMm) (s : St) (r : Req) (ho : s.ongo
 theorem onLowerLayerFailure_state (cfg : Config) (u : UeMm) (s : St) (r : Req)
     (ho : s.ongoing = some r) (a : Access) (h : r.scope.covers a = true) :
     ((onLowerLayerFailure cfg u s).1.1.acc a).state = abortState cfg r := by
-  simp only [onLowerLayerFailure, ho, finish, finishAs, abortState]
+  simp only [onLowerLayerFailure, ho, finishAs, abortState]
   exact setScope_state _ _ _ _ h
 
 /-- After the fifth expiry the UE is in 5GMM-NULL or 5GMM-DEREGISTERED. -/

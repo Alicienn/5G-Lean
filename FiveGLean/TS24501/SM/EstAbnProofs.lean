@@ -60,7 +60,7 @@ theorem build_reattempt_allowed (c : ReqCtx) (cs : Cause5GSM) (e : Extras) (r : 
   by_cases hc : (reattemptMayInclude cs b.isSome
       || (b.isNone && reattemptWithoutBackoffMayInclude cs)) = true
   · simpa [Bool.or_eq_true, Bool.and_eq_true] using hc
-  · rw [if_neg hc] at h
+  · rw [ite_eq_right hc] at h
     exact absurd h (by simp)
 
 /-- The reject for #68 carries the Allowed SSC mode IE. -/
@@ -245,7 +245,7 @@ theorem switchOn_unknown_elapsed (saved : List Entry) :
 theorem switchOn_le (saved : List Entry) (t : Nat) (u : Entry → Bool) :
     ∀ x ∈ Store.switchOn saved (some t) true u, ∃ e ∈ saved, x.remaining ≤ e.remaining := by
   intro x hx
-  simp only [Store.switchOn, Bool.not_true, Bool.false_eq_true, if_false, List.mem_filterMap] at hx
+  simp only [Store.switchOn, Bool.not_true, Bool.false_eq_true, ite_false, List.mem_filterMap] at hx
   obtain ⟨e, he, hx⟩ := hx
   refine ⟨e, he, ?_⟩
   by_cases hu : u e = true

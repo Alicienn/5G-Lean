@@ -52,6 +52,7 @@ section Timed
 
 variable {σ ι ο τ : Type} [DecidableEq τ] [Enum τ]
 
+omit [Enum τ] in
 /-- Expiries that neither answer a request nor change the pending count keep the
 accounting through the handling of a list of expiries. -/
 theorem handleExpiries_acc (m : TimedMachine σ ι ο τ) (pend : σ → Nat) (resp : ο → Nat)
@@ -182,9 +183,9 @@ theorem gnbRecv_ics_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
       pendIcs s + reqG .initialContextSetup (.inl m) := by
   by_cases h : m.ep = .initialContextSetup ∧ m.kind = .initiating
   · have := recvIcs_acc cfg s m
-    simp [gnbRecv, h.1, h.2, reqG, h]
+    simp [gnbRecv, h.1, h.2, reqG]
     exact this
-  · simp only [reqG, h, if_false, Nat.add_zero]
+  · simp only [reqG, h, ite_false, Nat.add_zero]
     unfold gnbRecv
     split
     all_goals first
@@ -230,11 +231,11 @@ theorem gnbRecv_mod_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
       pendMod s + reqG .ueContextModification (.inl m) := by
   by_cases h : m.ep = .ueContextModification ∧ m.kind = .initiating
   · have := recvMod_acc cfg s m
-    simp [gnbRecv, h.1, h.2, reqG, h]
+    simp [gnbRecv, h.1, h.2, reqG]
     exact this
   · by_cases hi : m.ep = .initialContextSetup ∧ m.kind = .initiating
     · have := recvIcs_other cfg s m .ueContextModification (by decide)
-      simp [gnbRecv, hi.1, hi.2, reqG, h, pendMod, this.1, this.2.1]
+      simp [gnbRecv, hi.1, hi.2, reqG, pendMod, this.1, this.2.1]
     · simp only [reqG, h, ite_false, Nat.add_zero]
       unfold gnbRecv
       split
@@ -250,11 +251,11 @@ theorem gnbRecv_rel_acc (cfg : GnbCfg) (s : GnbState) (m : NgMsg) :
       pendRel s + reqG .ueContextRelease (.inl m) := by
   by_cases h : m.ep = .ueContextRelease ∧ m.kind = .initiating
   · have := recvRelCmd_acc s m
-    simp [gnbRecv, h.1, h.2, reqG, h]
+    simp [gnbRecv, h.1, h.2, reqG]
     exact this
   · by_cases hi : m.ep = .initialContextSetup ∧ m.kind = .initiating
     · have := recvIcs_other cfg s m .ueContextRelease (by decide)
-      simp [gnbRecv, hi.1, hi.2, reqG, h, pendRel, this.1, this.2.2]
+      simp [gnbRecv, hi.1, hi.2, reqG, pendRel, this.1, this.2.2]
     · simp only [reqG, h, ite_false, Nat.add_zero]
       unfold gnbRecv
       split
@@ -291,7 +292,7 @@ theorem gnbEnv_rel_acc (cfg : GnbCfg) (tc : TCtx Tm) (s : GnbState) (e : GnbEnv)
     rrcStateStep, ueReturnedStep, ueRadioCapStep, suspendStep, resumeStep, mtStep, ranCpRelocStep,
     retrieveUeInfoStep] <;> gnbAcc
 
-theorem relocExpiry_acc (cfg : GnbCfg) (s : GnbState) (ep : EP) (hne : ep ≠ .ueContextReleaseRequest) :
+theorem relocExpiry_acc (cfg : GnbCfg) (s : GnbState) (ep : EP) (_hne : ep ≠ .ueContextReleaseRequest) :
     ((relocExpiry cfg s).2.2.map (respG ep)).sum = 0 := by
   unfold relocExpiry
   repeat' split

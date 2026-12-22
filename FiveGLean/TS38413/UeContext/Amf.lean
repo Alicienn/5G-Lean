@@ -43,7 +43,7 @@ def AmfState.busyCtx (s : AmfState) : Bool := s.icsPending.isSome || s.modPendin
 @[req "REQ-38413-8.3.1.2-009" "REQ-38413-8.3.1.3-003"]
 def recvIcsResp (s : AmfState) (m : NgMsg) : ARes :=
   match s.icsPending with
-  | some req =>
+  | some _req =>
     if s.idsMatch m then
       match m.kind with
       | .successful =>

@@ -1,6 +1,9 @@
 name = "FiveGLean"
 version = "0.1.0"
 defaultTargets = ["FiveGLean", "fiveglean", "audit"]
+# Most files are plain (non-`module`) files while Mathlib uses the module system.
+# Without this, Lake repeats a warning about it tens of thousands of times per build.
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true
