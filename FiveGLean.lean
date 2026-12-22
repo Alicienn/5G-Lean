@@ -78,6 +78,7 @@ import FiveGLean.TS36331.Properties
 import FiveGLean.TS36331.Tests
 import FiveGLean.TS36331.MeasConfig
 import FiveGLean.TS36331.MeasEvents
+import FiveGLean.TS36331.MeasReport
 import FiveGLean.TS36331.Capability
 import FiveGLean.TS36331.AccessControl
 import FiveGLean.TS36331.EpcBarring
