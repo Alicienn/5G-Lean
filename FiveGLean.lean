@@ -51,6 +51,14 @@ import FiveGLean.TS29122.Framework
 import FiveGLean.TS29122.General
 import FiveGLean.TS29122.Methods
 import FiveGLean.TS29122.Notifications
+import FiveGLean.TS29122.Procedures.Core
+import FiveGLean.TS29122.Procedures.Gmd
+import FiveGLean.TS29122.Procedures.Monitoring
+import FiveGLean.TS29122.Procedures.Nidd
+import FiveGLean.TS29122.Procedures.Provisioning
+import FiveGLean.TS29122.Procedures.Sessions
+import FiveGLean.TS29122.Procedures.Triggering
+import FiveGLean.TS29122.Security
 import FiveGLean.TS29212
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
