@@ -207,7 +207,7 @@ active: status set and 3GPP access in use. -/
 def psDataOffActive (triggers : List String) (status : Bool) (accesses : List AccessType)
     (current : Bool) : Bool :=
   if triggers.contains "PS_DA_OFF" || triggers.contains "AC_TY_CH" then
-    status && accesses.contains .threeGpp
+    status && accesses.contains .access3gpp
   else current
 
 /-- Active: over 3GPP access only exempt services are forwarded. Inactive: the
