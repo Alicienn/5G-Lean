@@ -882,6 +882,9 @@ import FiveGLean.TS23122.Disaster
 import FiveGLean.TS23122.Rlos
 import FiveGLean.TS23122.Manual
 import FiveGLean.TS23122.Periodic
+import FiveGLean.TS23122.Sidelink
+import FiveGLean.TS23122.Service
+import FiveGLean.TS23122.Mint
 import FiveGLean.E2E.Timed
 
 /-!
