@@ -6079,3 +6079,36 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: Ignore the whole rule.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24526.Rule.effectiveTd`
+
+### AMB-2462: TS 24.526 minimum backhaul threshold sub entry has no length octet
+
+- **TS / clause**: TS 24.526, clause 5.3.2, figure 5.3.2.4g
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Every other selection criteria sub entry starts with its length; this one starts with the network type and presence bits, and the text gives it octets 20 to 28.
+- **Interpretation chosen**: No length octet; the presence bits decide which bandwidth fields follow.
+- **Alternatives**: A length octet before octet 20, or bandwidth fields always occupying octets 21 to 28.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.backhaul`
+
+### AMB-2463: TS 24.526 length fields of nested WLANSP structures
+
+- **TS / clause**: TS 24.526, clause 5.3.2, figures 5.3.2.4c, 5.3.2.11a to 5.3.2.11c
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text does not say whether the length of a location field covers its type octet, nor whether the SSID length octet is present when the SSID indicator is 0.
+- **Interpretation chosen**: A length covers all following octets of the field; the SSID length is present only with the SSID.
+- **Alternatives**: Length of the contents only; SSID length always present and zero.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.locField`, `FiveGLean.TS24526.ssidEntryBody`
+
+### AMB-2464: TS 24.526 does not say which WLANSP rule priority value is higher
+
+- **TS / clause**: TS 24.526, clauses 4.3.2.1 and 5.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The active rule is the valid rule of highest rule priority, but no direction is given for the value of the rule priority octet. For criteria priority and WLAN priority the text says the lower value is higher.
+- **Interpretation chosen**: The comparison is a parameter of the model.
+- **Alternatives**: Lower value is higher priority, as for the other priorities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.activeRule`
