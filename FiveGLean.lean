@@ -339,6 +339,7 @@ import FiveGLean.TS29510
 import FiveGLean.TS29513
 import FiveGLean.TS29518
 import FiveGLean.TS29514
+import FiveGLean.TS29519
 import FiveGLean.TS29501.ApiVersion
 import FiveGLean.TS29501.ApiVersionTests
 import FiveGLean.TS29501.Uri
