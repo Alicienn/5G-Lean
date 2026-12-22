@@ -107,7 +107,8 @@ def ueNas (u : UeNode) : Nas → Option (UeNode × List Nas)
   | .authenticationRequest => some (u, [.authenticationResponse])
   | .securityModeCommand => some (u, [.securityModeComplete])
   | .registrationAccept v ies =>
-    if u.reg.ongoing.isSome then some (ueMm u (.inl (.accept v ies))) else none
+    -- The 5GMM handler itself ignores an ACCEPT when no registration is ongoing.
+    some (ueMm u (.inl (.accept v ies)))
   | .establishmentAccept pti m =>
     if u.sm.txn.isSome then some ((ueSm u (.accept pti m)).1, []) else none
   | _ => none
