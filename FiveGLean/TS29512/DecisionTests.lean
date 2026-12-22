@@ -23,13 +23,13 @@ private def timed : List CondSessionRule :=
 #guard (enforcedByTime 25 (rule "base") timed).sessRuleId == "evening"
 
 private def access : List CondSessionRule :=
-  [{ rule := rule "3gpp", cond := { accessType := some .access3gpp } },
+  [{ rule := rule "3gpp", cond := { accessType := some .threeGpp } },
    { rule := rule "nr", cond := { ratType := some "NR" } }]
 
-#guard (enforcedByAccess false .access3gpp "NR" none access).map (·.rule.sessRuleId) == some "nr"
-#guard (enforcedByAccess false .access3gpp "EUTRA" none access).map (·.rule.sessRuleId)
+#guard (enforcedByAccess false .threeGpp "NR" none access).map (·.rule.sessRuleId) == some "nr"
+#guard (enforcedByAccess false .threeGpp "EUTRA" none access).map (·.rule.sessRuleId)
   == some "3gpp"
-#guard enforcedByAccess true .access3gpp "NR" none access == none
+#guard enforcedByAccess true .threeGpp "NR" none access == none
 
 #guard applyTriggers ["US_RE"] none == ["US_RE"]
 #guard applyTriggers ["US_RE"] (some none) == []
