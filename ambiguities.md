@@ -6232,6 +6232,41 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
 
+## AMB 38133 (TS 38.133 RRM)
+
+### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
+
+- **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo (conversion or editorial)
+- **Issue**: The second row reads "timer value 4" while the first reads "timer value < 4"; Table 7.2D.2-1 reads "timer value >= 4".
+- **Interpretation chosen**: The second row is "timer value >= 4 s" in all four tables.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.timerToleranceMs`
+
+### AMB-3813302: TS 38.133 synchronous inter-band receive timing tables have empty cells
+
+- **TS / clause**: TS 38.133, Tables 7.6.2.1-1 and 7.6.5.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification (merged cells)
+- **Issue**: Only the first row carries the 33 us value; the other subcarrier spacing rows are empty.
+- **Interpretation chosen**: One merged cell: 33 us applies to every row, as the fully filled transmit tables 7.5.2.1-1 and 7.5.5.1-1 suggest.
+- **Alternatives**: no requirement for the empty rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimingDiff.mrtdSync`
+
+### AMB-3813303: TS 38.133 clause 7.3E.2.2 cites a clause that does not exist
+
+- **TS / clause**: TS 38.133, clause 7.3E.2.2 (REQ-38133-7.3E.2.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "The requirements in clause 7.2C.2.2 for FR1-NTN shall apply": clause 7.2C.2 is the timer accuracy and has no clause 7.2C.2.2.
+- **Interpretation chosen**: The reference is to clause 7.3C.2.2, timing advance adjustment accuracy.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
+
 ### AMB-2950701: GET on an AM policy association cites the tables of the POST
 
 - **TS / clause**: TS 29.507, clause 5.3.3.3.1 (REQ-29507-5.3.3.3.1-001, -002)
@@ -6263,21 +6298,5 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29507.Trigger.wire`,
   `FiveGLean.TS29507.Update.sliceUsageChange`, `FiveGLean.TS29507.Trigger.applicability`,
   `FiveGLean.TS29507.Wireline.locationFor`
-- **Status**: open
-- **Decided by**: author, 2026-12-22
-
-### AMB-2950703: when a trigger needs a subscription
-
-- **TS / clause**: TS 29.507, clauses 4.2.3.1 and 5.6.3.3 (REQ-29507-4.2.3.1-001, -002)
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: underspecification
-- **Issue**: the obligation depends on whether table 5.6.3.3-1 says a trigger requires a
-  subscription, but the table only marks some rows with NOTE 1 or NOTE 2 and leaves PRA_CH,
-  SMF_SELECT_CH, TARGET_NSSAI and others unmarked.
-- **Interpretation chosen**: the NOTE 2 triggers (`SERV_AREA_CH`, `RFSP_CH`, `UE_AMBR_CH`,
-  `NWDAF_DATA_CH`, `FEAT_RENEG`) need no subscription; all others need one.
-- **Alternatives**: unmarked rows need no subscription.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS29507.Trigger.needsSubscription`
 - **Status**: open
 - **Decided by**: author, 2026-12-22

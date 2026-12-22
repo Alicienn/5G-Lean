@@ -110,10 +110,9 @@ def Trigger.applicability : Trigger → Features
 def Trigger.applicable (s : Features) (t : Trigger) : Bool :=
   t.applicability.isEmpty || t.applicability.any s.contains
 
-/-- Whether the AMF reports the trigger only when the PCF subscribed to it: triggers marked with
-NOTE 1 in table 5.6.3.3-1 need the subscription, those marked NOTE 2 (changes notified by the
-UDM, NWDAF data and feature renegotiation) do not. The others (presence reporting, SMF
-selection, slices) are provisioned by the PCF and therefore need it. -/
+/-- Whether the AMF reports the trigger only when the PCF subscribed to it: the triggers with
+NOTE 2 in table 5.6.3.3-1 ("the NF service consumer always reports to the PCF") do not need the
+subscription, all others do. -/
 def Trigger.needsSubscription : Trigger → Bool
   | .servAreaCh | .rfspCh | .ueAmbrCh | .nwdafDataCh | .featReneg => false
   | _ => true
