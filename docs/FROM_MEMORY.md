@@ -119,3 +119,4 @@ conversion leaves blank).
 | 33.501 | A.3 | `FiveGLean.Crypto.Kdf.fcCkIkPrime` | none | FC 0x20 is allocated by TS 33.402 clause A.2 (same source as `ckIkPrime`, see above) | unchecked |
 | 23.502 | 4.2.2.2.2, 4.3.2.2.1, 4.9.1.3 (figures) | `FiveGLean.E2E.ueRecv`, `ranRecv`, `amfRecv`, `smfRecv`, `upfRecv` | none | the step order comes from the signalling figures, which the conversion drops; only the step text is extracted | unchecked |
 | 38.300 | 9.2.3.2 (figure) | `FiveGLean.E2E.ranRecv` (Xn handover: request, acknowledge, RRC reconfiguration, SN status transfer, path switch, context release) | none | XnAP message sequence written from knowledge of the figure | unchecked |
+| 29.122 | 5.2.1.1 | `FiveGLean.TS29122.dayNumbers` (Tuesday to Saturday) | none | the clause names only Monday (1) and Sunday (7); the other day names are the usual ones | unchecked |

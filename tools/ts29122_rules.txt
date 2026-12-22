@@ -1,0 +1,261 @@
+# Conditional presence rules of the TS 29.122 attribute tables (clause 5).
+# One line per requirement: <clause>-<nnn> <kind> [<condition>]
+#   kind: req (shall be present if), only (shall/may be present only if, or may
+#         be present if), iff, forbid (shall not be present if), may (may also be
+#         present if: a permission), info (definition, no rule), hand (formalized
+#         by hand in FiveGLean/TS29122/)
+#   condition: name=V[,V]  attribute value   m=V[,V]  monitoringType or an element
+#              of addnMonTypes   ?name  attribute present   f:Name  supported
+#              feature   @flag  circumstance of the exchange
+#              a|b  or    a&b  and    !a  not   (precedence ! then & then |)
+5.3.2.1.2-003 may f:UEId_retrieval&@response&@ueAddrInRequest
+5.3.2.1.2-004 req f:Energy&m=UE_ENERGY,PDU_SESSION_ENERGY,SERVICE_FLOW_ENERGY,UE_SNSSAI_ENERGY
+5.3.2.1.2-005 may f:UEId_retrieval_Ext1&@response&@ueAddrInRequest
+5.3.2.1.2-006 info
+5.3.2.1.2-007 only ?ipv4Addr
+5.3.2.1.2-008 req f:AppDetection_5G&m=APPLICATION_START,APPLICATION_STOP
+5.3.2.1.2-010 may f:NSAC&m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS
+5.3.2.1.2-011 may f:Energy&m=UE_ENERGY,PDU_SESSION_ENERGY,SERVICE_FLOW_ENERGY,UE_SNSSAI_ENERGY
+5.3.2.1.2-012 forbid m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS&@response&@oneTimeReporting
+5.3.2.1.2-013 may m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS
+5.3.2.1.2-014 req f:Energy&m=UE_ENERGY,PDU_SESSION_ENERGY,SERVICE_FLOW_ENERGY,UE_SNSSAI_ENERGY&@periodicReportingRequested
+5.3.2.1.2-015 info
+5.3.2.1.2-016 only @timeWindowReportingRequested
+5.3.2.1.2-017 hand
+5.3.2.1.2-018 hand
+5.3.2.1.2-019 hand
+5.3.2.1.2-020 only @thresholdReportingRequested
+5.3.2.1.2-021 only @thresholdReportingRequested
+5.3.2.1.2-022 only m=LOSS_OF_CONNECTIVITY
+5.3.2.1.2-023 req m=UE_REACHABILITY
+5.3.2.1.2-024 only m=UE_REACHABILITY
+5.3.2.1.2-025 only m=UE_REACHABILITY
+5.3.2.1.2-026 only m=UE_REACHABILITY
+5.3.2.1.2-027 only m=UE_REACHABILITY,AVAILABILITY_AFTER_DDN_FAILURE
+5.3.2.1.2-028 req m=LOCATION_REPORTING,NUMBER_OF_UES_IN_AN_AREA
+5.3.2.1.2-029 only m=LOCATION_REPORTING
+5.3.2.1.2-030 only m=LOCATION_REPORTING
+5.3.2.1.2-031 forbid @areaEventRequested&maximumNumberOfReports=1
+5.3.2.1.2-032 only m=LOCATION_REPORTING
+5.3.2.1.2-033 forbid @areaEventRequested&maximumNumberOfReports=1
+5.3.2.1.2-034 only m=LOCATION_REPORTING
+5.3.2.1.2-035 only m=LOCATION_REPORTING
+5.3.2.1.2-036 hand
+5.3.2.1.2-037 hand
+5.3.2.1.2-038 only m=LOCATION_REPORTING
+5.3.2.1.2-039 only m=LOCATION_REPORTING
+5.3.2.1.2-040 hand
+5.3.2.1.2-041 only m=LOCATION_REPORTING
+5.3.2.1.2-042 only m=LOCATION_REPORTING
+5.3.2.1.2-043 only m=LOCATION_REPORTING
+5.3.2.1.2-044 only m=LOCATION_REPORTING
+5.3.2.1.2-045 only m=LOCATION_REPORTING
+5.3.2.1.2-046 only m=LOCATION_REPORTING
+5.3.2.1.2-047 info
+5.3.2.1.2-048 only upLocRepIndAf=true
+5.3.2.1.2-049 req m=CHANGE_OF_IMSI_IMEI_ASSOCIATION
+5.3.2.1.2-050 only m=ROAMING_STATUS
+5.3.2.1.2-051 info
+5.3.2.1.2-052 info
+5.3.2.1.2-053 only m=NUMBER_OF_UES_IN_AN_AREA
+5.3.2.1.2-054 req m=AREA_OF_INTEREST
+5.3.2.1.2-055 only m=NUMBER_OF_UES_IN_AN_AREA
+5.3.2.1.2-056 only m=LOCATION_REPORTING
+5.3.2.1.2-057 req m=AREA_OF_INTEREST
+5.3.2.1.2-058 only m=API_SUPPORT_CAPABILITY
+5.3.2.1.2-059 hand
+5.3.2.1.2-060 only m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS
+5.3.2.1.2-061 only m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS&@periodicOrOneTimeReporting
+5.3.2.1.2-062 only m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS&@untrustedAf
+5.3.2.1.2-063 only m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS
+5.3.2.1.2-064 may m=PDN_CONNECTIVITY_STATUS,DOWNLINK_DATA_DELIVERY_STATUS
+5.3.2.1.2-065 req f:AppDetection_5G&m=APPLICATION_START,APPLICATION_STOP
+5.3.2.1.2-066 may f:NSAC&m=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS
+5.3.2.1.2-067 may f:enNB1_5G&@immediateReportingRequired
+5.3.2.1.2-068 may f:Energy&m=UE_ENERGY,PDU_SESSION_ENERGY,SERVICE_FLOW_ENERGY,UE_SNSSAI_ENERGY
+5.3.2.1.2-069 only m=AREA_OF_INTEREST
+5.3.2.1.2-070 only m=NUMBER_OF_UES_IN_AN_AREA
+5.3.2.1.2-071 only m=NUMBER_OF_UES_IN_AN_AREA
+5.3.2.1.2-072 only @response&?addnMonTypes
+5.3.2.1.2-073 info
+5.3.2.1.2-074 hand
+5.2.1.2.8-002 info
+5.2.1.2.12-001 info
+5.2.1.2.12-002 may @applicationErrorAvailable
+5.2.1.2.12-003 hand
+5.2.1.2.18-002 info
+5.3.2.3.2-001 req monitoringType=CHANGE_OF_IMSI_IMEI_ASSOCIATION
+5.3.2.3.2-002 may f:UEId_retrieval&@ueAddrInRequest
+5.3.2.3.2-003 req monitoringType=APPLICATION_START,APPLICATION_STOP&@informationAvailable
+5.3.2.3.2-004 req @idleStatusRequested
+5.3.2.3.2-005 req monitoringType=LOCATION_REPORTING
+5.3.2.3.2-006 req monitoringType=LOSS_OF_CONNECTIVITY&@informationAvailable
+5.3.2.3.2-007 req monitoringType=LOSS_OF_CONNECTIVITY&@informationAvailable
+5.3.2.3.2-008 only monitoringType=UE_REACHABILITY
+5.3.2.3.2-009 may f:UEId_retrieval_Ext1&@ueAddrInRequest
+5.3.2.3.2-010 req monitoringType=NUMBER_OF_UES_IN_AN_AREA
+5.3.2.3.2-011 req @aerialUeSubscription
+5.3.2.3.2-012 req monitoringType=ROAMING_STATUS&@plmnIndicationRequested
+5.3.2.3.2-013 may f:enNB2&monitoringType=CHANGE_OF_IMSI_IMEI_ASSOCIATION
+5.3.2.3.2-014 may f:RVAS_5G&monitoringType=ROAMING_STATUS
+5.3.2.3.2-015 req monitoringType=UE_REACHABILITY
+5.3.2.3.2-016 hand
+5.3.2.3.2-017 req monitoringType=COMMUNICATION_FAILURE
+5.3.2.3.2-018 req monitoringType=PDN_CONNECTIVITY_STATUS
+5.3.2.3.2-019 req monitoringType=DOWNLINK_DATA_DELIVERY_STATUS
+5.3.2.3.2-020 req monitoringType=DOWNLINK_DATA_DELIVERY_STATUS
+5.3.2.3.2-021 only monitoringType=DOWNLINK_DATA_DELIVERY_STATUS
+5.3.2.3.2-022 req monitoringType=API_SUPPORT_CAPABILITY
+5.3.2.3.2-023 hand
+5.3.2.3.2-024 req monitoringType=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS
+5.3.2.3.2-025 iff monitoringType=NUM_OF_REGD_UES,NUM_OF_ESTD_PDU_SESSIONS&@afServiceIdSubscribed
+5.3.2.3.2-026 only monitoringType=AREA_OF_INTEREST,NUMBER_OF_UES_IN_AN_AREA&@aerialUeSubscription
+5.3.2.3.2-027 hand
+5.3.2.3.2-028 only monitoringType=GROUP_MEMBER_LIST_CHANGE
+5.3.2.3.2-029 only monitoringType=SESSION_INACTIVITY_TIME
+5.3.2.3.2-030 only monitoringType=TRAFFIC_VOLUME,UL_DL_DATA_RATE
+5.3.2.3.2-031 req monitoringType=STR_FWD_SAT_INFO
+5.3.2.3.2-032 only monitoringType=UE_ENERGY,PDU_SESSION_ENERGY,SERVICE_FLOW_ENERGY,UE_SNSSAI_ENERGY
+5.3.2.3.3-001 req @idleStatusRequested
+5.3.2.3.3-002 req @idleStatusRequested
+5.3.2.3.3-004 req @idleStatusRequested
+5.3.2.3.3-005 req @idleStatusRequested
+5.3.2.3.3-006 req @idleStatusRequested
+5.3.2.3.3-003 info
+5.3.2.3.5-001 may @deferredEventReporting
+5.3.2.3.5-002 info
+5.3.2.3.5-003 req @achievedQosReceived
+5.3.2.3.5-004 only @localShapeRequested
+5.3.2.3.7-001 info
+5.3.2.3.8-001 info
+5.3.2.3.8-002 info
+5.3.2.3.8-003 info
+5.3.2.3.9-001 info
+5.3.2.3.11-001 info
+5.3.2.3.11-002 info
+5.4.2.1.4-001 info
+5.5.2.1.2-003 only ?ipv4Addr
+5.6.2.1.2-003 info
+5.6.2.1.2-005 hand
+5.6.2.1.3-002 hand
+5.6.2.1.3-003 info
+5.6.2.1.3-004 may deliveryStatus=BUFFERING_TEMPORARILY_NOT_REACHABLE
+5.6.2.1.5-001 may deliveryStatus=FAILURE_TEMPORARILY_NOT_REACHABLE
+5.6.2.1.7-001 info
+5.6.2.1.11-001 info
+5.6.2.1.11-002 info
+5.6.2.2.3-002 may deliveryStatus=FAILURE_TEMPORARILY_NOT_REACHABLE
+5.6.2.2.4-002 may cause=TEMPORARILY_NOT_REACHABLE
+5.6.2.2.5-002 may cause=TEMPORARILY_NOT_REACHABLE
+5.6.2.2.5-003 may cause=SERIALIZATION_FORMAT_NOT_SUPPORTED
+5.7.2.1.2-003 req @response&@deliveryStatusKnown
+5.8.2.1.1.3-003 hand
+5.8.2.1.1.6-001 hand
+5.8.3.1.1.3-003 hand
+5.8.3.1.1.5-001 hand
+5.10.2.1.2-003 may f:UEId_retrieval&@response&@ueAddrInRequest
+5.10.2.1.2-004 may f:UEId_retrieval_Ext1&@response&@ueAddrInRequest
+5.10.2.1.2-005 info
+5.10.2.2.2-002 info
+5.10.2.2.2-003 hand
+5.10.2.2.2-004 hand
+5.10.2.2.6-001 hand
+5.10.2.2.6-002 hand
+5.10.2.2.6-003 hand
+5.10.2.2.6-004 hand
+5.11.2.1.2-003 hand
+5.11.2.1.3-002 info
+5.11.2.1.4-001 only ?domainNames
+5.11.2.1.5-001 req @allowedDelayUnsatisfiable
+5.12.2.1.2-001 forbid @queryOperation
+5.12.2.1.2-003 forbid @queryOperation
+5.12.2.1.2-005 forbid @queryOperation
+5.12.2.1.2-002 info
+5.12.2.1.2-004 info
+5.12.2.1.3-001 info
+5.12.2.1.3-002 info
+5.12.2.1.4-001 info
+5.13.2.1.2-003 may f:UEId_retrieval&@response&@ueAddrInRequest
+5.13.2.1.2-004 may f:UEId_retrieval_Ext1&@response&@ueAddrInRequest
+5.13.2.1.2-005 info
+5.13.2.1.2-006 info
+5.13.2.1.2-007 info
+5.13.2.1.2-012 info
+5.13.2.1.2-009 req ?externalGroupId
+5.13.2.1.2-010 only ?externalGroupId
+5.13.2.1.2-011 only ?externalGroupId
+5.13.2.1.2-013 only ?msisdn|?externalId
+5.13.2.1.2-014 may @response&@mpsStoredInHss
+5.13.2.1.3-001 info
+5.13.2.1.3-002 info
+5.13.2.1.3-003 info
+5.13.2.1.3-004 info
+5.13.2.1.3-006 only ?msisdn|?externalId
+5.14.2.1.2-003 only ?ueIpv4Addr
+5.14.2.1.2-004 req events=QOS_MONITORING&@packetDelayRequired
+5.14.2.1.2-005 hand
+5.14.2.1.2-008 hand
+5.14.2.1.2-006 info
+5.14.2.1.2-007 req events=PACK_DELAY_VAR
+5.14.2.1.2-009 hand
+5.14.2.1.2-010 hand
+5.14.2.1.2-011 req events=QOS_MONITORING&@dataRateRequired
+5.14.2.1.2-012 hand
+5.14.2.1.2-013 may events=QOS_MONITORING
+5.14.2.1.2-014 may ?qosMonDatRate
+5.14.2.1.2-015 req events=QOS_MON_CAP_REPO
+5.14.2.1.2-016 req events=QOS_MONITORING&@congestionRequired
+5.14.2.1.2-017 hand
+5.14.2.1.3-001 may events=QOS_MONITORING
+5.14.2.1.3-002 hand
+5.14.2.1.3-005 hand
+5.14.2.1.3-013 may events=QOS_MONITORING
+5.14.2.1.3-003 info
+5.14.2.1.3-004 may events=PACK_DELAY_VAR
+5.14.2.1.3-006 hand
+5.14.2.1.3-007 hand
+5.14.2.1.3-008 may events=QOS_MONITORING&@dataRateRequired
+5.14.2.1.3-009 hand
+5.14.2.1.3-010 may events=QOS_MON_CAP_REPO
+5.14.2.1.3-011 may events=QOS_MONITORING&@congestionRequired
+5.14.2.1.3-012 hand
+5.14.2.1.5-002 may @appliesToAllFlows
+5.14.2.1.5-003 may @appliesToAllMultiModalFlows
+5.14.2.1.5-004 may event=QOS_NOT_GUARANTEED|f:ExtQoSR19&event=QOS_NOT_GUARANTEED_DL,QOS_NOT_GUARANTEED_UL
+5.14.2.1.5-005 hand
+5.14.2.1.5-006 only event=PLMN_CHG&@exposureAllowedByPolicy
+5.14.2.1.5-007 req event=QOS_MONITORING&@packetDelayAvailable
+5.14.2.1.5-008 hand
+5.14.2.1.5-009 req event=PACK_DELAY_VAR&@packetDelayVariationAvailable
+5.14.2.1.5-010 only event=ACCESS_TYPE_CHANGE&@exposureAllowedByPolicy
+5.14.2.1.5-011 req event=QOS_MONITORING&@dataRateAvailable
+5.14.2.1.5-012 hand
+5.14.2.1.5-015 req event=QOS_MONITORING&@dataRateAvailable
+5.14.2.1.5-013 req event=RT_DELAY_TWO_QOS_FLOWS
+5.14.2.1.5-014 hand
+5.14.2.1.5-016 hand
+5.14.2.1.5-017 req event=QOS_MONITORING&@congestionAvailable
+5.14.2.1.5-018 hand
+5.14.2.1.5-019 req event=QOS_MON_CAP_REPO
+5.14.2.1.5-020 req event=RATE_LIMIT_INFO_REPO
+5.14.2.1.6-001 may f:EnQoSMon
+5.14.2.1.6-002 may f:ListUE_5G
+5.14.2.1.6-003 may f:EnQoSMon_v2
+5.14.2.1.6-004 req repFreqs=EVENT_TRIGGERED
+5.14.2.1.6-005 req repFreqs=PERIODIC
+5.14.2.1.6-006 req reqQosMonParams=PACKET_DELAY&repFreqs=PERIODIC,EVENT_TRIGGERED
+5.14.2.1.7-002 may f:EnQoSMon
+5.14.2.1.7-003 may f:ListUE_5G
+5.14.2.1.7-004 may f:EnQoSMon_v2
+5.14.2.1.7-005 req repFreqs=EVENT_TRIGGERED
+5.14.2.1.7-006 req repFreqs=PERIODIC
+5.14.2.1.7-007 req reqQosMonParams=PACKET_DELAY&repFreqs=PERIODIC,EVENT_TRIGGERED
+5.14.2.1.13-002 hand
+5.14.2.1.13-003 info
+5.14.2.1.14-002 info
+5.14.2.1.15-002 may @allFlowsAffected
+5.16.2.1.2-003 hand
+5.16.2.1.4-001 info
+5.16.2.1.4-002 info
+5.16.2.1.6-001 info
+5.16.2.1.6-002 info
