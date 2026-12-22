@@ -6266,6 +6266,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
+
 ### AMB-2951901: TS 29.519 method clauses number or cite the tables of another method
 
 - **TS / clause**: TS 29.519, clauses 5.2.17.3.1, 5.2.18.3.1, 5.2.18.3.3, 6.2.16.3.2, 6.2.20.3.2 and 7.2.6.3.2 (REQ-29519-5.2.17.3.1-001, -5.2.18.3.1-002, -6.2.16.3.2-002, -6.2.20.3.2-001)
