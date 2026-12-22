@@ -81,3 +81,5 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
+| 29.519 | 5.4.1 | `FiveGLean.TS29519.isBitRateText` (Common.lean) | | the sentence says "formatted as follows", the list items are those of the TS 29.571 BitRate pattern | unchecked |
+| 29.519 | 6.4.2.15 etc. | `FiveGLean.TS29519.isHeaderValue` (Conditions.lean) | | header value rule of IETF RFC 9110 clause 6.3 (another document) | unchecked |

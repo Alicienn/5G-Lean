@@ -6266,3 +6266,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
+### AMB-2951901: TS 29.519 method clauses number or cite the tables of another method
+
+- **TS / clause**: TS 29.519, clauses 5.2.17.3.1, 5.2.18.3.1, 5.2.18.3.3, 6.2.16.3.2, 6.2.20.3.2 and 7.2.6.3.2 (REQ-29519-5.2.17.3.1-001, -5.2.18.3.1-002, -6.2.16.3.2-002, -6.2.20.3.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 5.2.17.3.1 cites query table 5.2.8.3.1-1 (BdtData), 5.2.18.3.1 cites response table 5.2.9.3.1-3 (Individual BdtData), 6.2.16.3.2 cites tables of 6.2.6.3.2 (Influence Data), the PUT clause 6.2.20.3.2 numbers its tables 6.2.20.3.1 (the GET clause), and the DELETE clauses 5.2.18.3.3 and 7.2.6.3.2 number one table after the preceding method.
+- **Interpretation chosen**: Each method clause uses the tables printed in the clause itself.
+- **Alternatives**: follow the citation and take the tables of the other resource, which would give wrong data types.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.Policy.pdtqDataGet`, `FiveGLean.TS29519.Policy.individualPdtqDataGet`, `FiveGLean.TS29519.Application.individualServiceParameterDataPatch`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2951902: TS 29.519 combination rule of array query parameters
+
+- **TS / clause**: TS 29.519, clauses 6.2.5.3.1 and 6.2.15.3.1 (REQ-29519-6.2.5.3.1-008, -6.2.15.3.1-014)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "each matching combination of the values" does not say how it applies to parameters defined as "match all" (internal-group-ids-add, subscriber-categories), which are arrays too.
+- **Interpretation chosen**: A "match all" parameter keeps its own meaning and is not split into single values; the combination rule applies to the "one of" parameters.
+- **Alternatives**: split every array into single values, which would turn "match all" into "match any".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
