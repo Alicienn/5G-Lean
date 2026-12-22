@@ -52,6 +52,14 @@ import FiveGLean.TS38331.Tests
 import FiveGLean.TS38331.GNB
 import FiveGLean.TS38331.System
 import FiveGLean.TS38331.SystemTests
+import FiveGLean.TS36331.Timers
+import FiveGLean.TS36331.Messages
+import FiveGLean.TS36331.UE
+import FiveGLean.TS36331.Properties
+import FiveGLean.TS36331.Tests
+import FiveGLean.TS36331.MeasConfig
+import FiveGLean.TS36331.MeasEvents
+import FiveGLean.TS36331.Capability
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
 import FiveGLean.TS24501.Msg.Dispatch
