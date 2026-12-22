@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.TS33501.AlgSelection
+import FiveGLean.TS33501.NasActivation
 
 /-!
 # TS 33.501 clauses 6.7.2, 6.7.3.6 and 6.7.4: security mode command procedures
@@ -28,30 +28,68 @@ structure NasSmcCommand where
   peiRequested : Bool := false
   deriving DecidableEq, Repr
 
+/-- The operator's lists without the null integrity algorithm, unless the AMF is
+certain that no NAS security context can be established (clause 6.7.3.6 and
+clause 10), when NIA0 is allowed. -/
+def AlgorithmLists.withoutNullUnless (l : AlgorithmLists) (nullAllowed : Bool) : AlgorithmLists :=
+  if nullAllowed then l else { l with integrity := l.integrity.filter (· != 0) }
+
 /-- The AMF builds the command: chosen algorithms, replayed capabilities, ngKSI,
-and the EPS algorithms when it supports N26 interworking. -/
+and the EPS algorithms when it supports N26 interworking. It never selects NIA0
+unless `nullAllowed`. -/
 @[req "REQ-33501-6.7.1.1-005" "REQ-33501-6.7.2-002" "REQ-33501-6.7.2-003" "REQ-33501-6.7.2-006"]
-def amfSmcCommand (l : AlgorithmLists) (caps : UeSecurityCapabilities) (ksi : Ksi)
-    (n26 : Bool) (eps : ChosenAlgs) (horizontalKamf : Bool) : Option NasSmcCommand :=
-  (chooseAlgs l caps).map fun a =>
+def amfSmcCommand (l : AlgorithmLists) (nullAllowed : Bool) (caps : UeSecurityCapabilities)
+    (ksi : Ksi) (n26 : Bool) (eps : ChosenAlgs) (horizontalKamf : Bool) : Option NasSmcCommand :=
+  (chooseAlgs (l.withoutNullUnless nullAllowed) caps).map fun a =>
     { replayedCaps := caps, algs := a, ngKsi := ksi, kamfChangeFlag := horizontalKamf,
       epsAlgs := if n26 then some eps else none }
 
 /-- The capabilities are replayed as received, so the UE can detect tampering. -/
-theorem smc_replays_caps (l : AlgorithmLists) (caps : UeSecurityCapabilities) (k : Ksi)
-    (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
-    (h : amfSmcCommand l caps k n e f = some c) : c.replayedCaps = caps := by
+theorem smc_replays_caps (l : AlgorithmLists) (na : Bool) (caps : UeSecurityCapabilities)
+    (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
+    (h : amfSmcCommand l na caps k n e f = some c) : c.replayedCaps = caps := by
   unfold amfSmcCommand at h
-  cases hc : chooseAlgs l caps <;> simp [hc] at h
+  cases hc : chooseAlgs (l.withoutNullUnless na) caps <;> simp [hc] at h
   subst h; rfl
+
+/-- Without the permission of clause 10 the AMF never selects the null integrity
+algorithm, whatever the operator lists and the UE announce. -/
+theorem amfSmcCommand_no_nia0 (l : AlgorithmLists) (caps : UeSecurityCapabilities)
+    (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
+    (h : amfSmcCommand l false caps k n e f = some c) : c.algs.integrity ≠ 0 := by
+  unfold amfSmcCommand at h
+  cases hc : chooseAlgs (l.withoutNullUnless false) caps with
+  | none => simp [hc] at h
+  | some a =>
+    simp only [hc, Option.map_some, Option.some.injEq] at h
+    subst h
+    have hm := (chooseAlgs_allowed hc).2
+    simp [AlgorithmLists.withoutNullUnless] at hm
+    intro e0
+    exact hm.2 e0
+
+/-- The selected algorithms are supported by the UE and allowed by the operator
+(never an unsupported algorithm). -/
+theorem amfSmcCommand_supported (l : AlgorithmLists) (na : Bool) (caps : UeSecurityCapabilities)
+    (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
+    (h : amfSmcCommand l na caps k n e f = some c) :
+    c.algs.ciphering ∈ caps.ciphering ∧ c.algs.integrity ∈ caps.integrity := by
+  unfold amfSmcCommand at h
+  cases hc : chooseAlgs (l.withoutNullUnless na) caps with
+  | none => simp [hc] at h
+  | some a =>
+    simp only [hc, Option.map_some, Option.some.injEq] at h
+    subst h
+    exact chooseAlgs_supported hc
 
 /-- A horizontal K_AMF derivation is flagged to the UE. -/
 @[req "REQ-33501-6.7.2-004" "REQ-33501-6.7.2-013"]
-theorem horizontal_derivation_flagged (l : AlgorithmLists) (caps : UeSecurityCapabilities)
+theorem horizontal_derivation_flagged (l : AlgorithmLists) (na : Bool)
+    (caps : UeSecurityCapabilities)
     (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool) (c : NasSmcCommand)
-    (h : amfSmcCommand l caps k n e f = some c) : c.kamfChangeFlag = f := by
+    (h : amfSmcCommand l na caps k n e f = some c) : c.kamfChangeFlag = f := by
   unfold amfSmcCommand at h
-  cases hc : chooseAlgs l caps <;> simp [hc] at h
+  cases hc : chooseAlgs (l.withoutNullUnless na) caps <;> simp [hc] at h
   subst h; rfl
 
 /-- The UE stores, and the AMF keeps in the UE context, the EPS algorithms. -/
@@ -85,14 +123,71 @@ goes into the Complete message only when requested. -/
 def ueSmcAnswer (verified : Bool) (c : NasSmcCommand) (pei : Octets) : NasSmcAnswer :=
   if verified then .complete (if c.peiRequested then some pei else none) else .reject
 
+/-- The UE's verification of the command (clause 6.7.2, step 2a): the replayed
+capabilities equal the ones the UE sent (so that a modification by an attacker is
+detected, which is the protection against bidding down), the integrity check
+passes, and the null integrity algorithm is accepted only when clause 10 allows
+it. -/
+@[req "REQ-33501-6.7.2-009" "REQ-33501-6.7.2-012"]
+def ueVerifiesCommand (stored : UeSecurityCapabilities) (macOk nullAllowed : Bool)
+    (c : NasSmcCommand) : Bool :=
+  decide (c.replayedCaps = stored) && macOk && (c.algs.integrity != 0 || nullAllowed)
+
+/-- A command whose replayed capabilities differ from the UE's own is not
+verified. -/
+theorem ueVerifies_rejects_modified_caps (stored : UeSecurityCapabilities) (m n : Bool)
+    (c : NasSmcCommand) (h : c.replayedCaps ≠ stored) :
+    ueVerifiesCommand stored m n c = false := by
+  simp [ueVerifiesCommand, h]
+
+/-- A command that selects NIA0 is not verified unless clause 10 allows it. -/
+theorem ueVerifies_rejects_null (stored : UeSecurityCapabilities) (m : Bool)
+    (c : NasSmcCommand) (h : c.algs.integrity = 0) :
+    ueVerifiesCommand stored m false c = false := by
+  simp [ueVerifiesCommand, h]
+
+/-- A genuine command (capabilities as sent, valid MAC, a non-null integrity
+algorithm) is verified. -/
+theorem ueVerifies_genuine (stored : UeSecurityCapabilities) (n : Bool)
+    (c : NasSmcCommand) (h : c.replayedCaps = stored) (hn : c.algs.integrity ≠ 0) :
+    ueVerifiesCommand stored true n c = true := by
+  simp [ueVerifiesCommand, h, hn]
+
+/-- Protection against bidding down: if an attacker changed the capabilities the
+AMF received from the UE, the AMF replays what it received, the UE sees that they
+differ from what it sent, and answers with a reject instead of a Complete. -/
+theorem bidding_down_rejected (l : AlgorithmLists) (na : Bool)
+    (stored received : UeSecurityCapabilities) (k : Ksi) (n : Bool) (e : ChosenAlgs) (f : Bool)
+    (c : NasSmcCommand) (h : amfSmcCommand l na received k n e f = some c)
+    (hne : received ≠ stored) (m nu : Bool) (pei : Octets) :
+    ueSmcAnswer (ueVerifiesCommand stored m nu c) c pei = .reject := by
+  have hc := smc_replays_caps l na received k n e f c h
+  rw [ueVerifies_rejects_modified_caps stored m nu c (by rw [hc]; exact hne)]
+  simp [ueSmcAnswer]
+
+/-- A rejected command activates nothing at the UE. -/
+theorem rejected_command_activates_nothing (f : EndFlags) :
+    ueStep f .commandBad = f := rfl
+
+/-- The key the UE checks the command's MAC with: with the K_AMF change flag the
+UE first derives K'_AMF (Annex A.13, clause 6.9.3) and takes the NAS keys from it. -/
+def ueSmcIntegrityKamf (flag : Bool) (dlCount : UInt32) (kamf : Octets) : Octets :=
+  if flag then FiveGLean.Crypto.Kdf.kamfPrime kamf (.handover dlCount) else kamf
+
 /-- A Security Mode Reject is protected with the previous context, if any. -/
 @[req "REQ-33501-6.7.2-016" "REQ-33501-6.7.2-017"]
 def rejectProtection (previous : Option SecCtx) : Option SecCtx := previous
 
-/-- When NAS ciphering starts at each side. -/
+/-- When NAS ciphering starts at each side: at the UE once it verified the
+command, at the AMF (downlink) only after it received the Complete message. The
+values come from the activation model of `NasActivation.lean`. -/
 @[req "REQ-33501-6.7.2-011" "REQ-33501-6.7.2-019"]
 def nasCipheringOn (commandVerified completeReceived : Bool) : Bool × Bool :=
-  (commandVerified, completeReceived)
+  ((if commandVerified then ueStep {} .commandOk else ueStep {} .commandBad).cipherTx,
+    (amfRun (if completeReceived then [.sendCommand, .completeOk] else [.sendCommand])).cipherTx)
+
+theorem nasCipheringOn_spec (a b : Bool) : nasCipheringOn a b = (a, b) := by
+  cases a <;> cases b <;> decide
 
 /-! ## Unauthenticated emergency sessions (limited service mode) -/
 
@@ -106,10 +201,23 @@ def amfEmergencyAlgs (allowed : Bool) (_announced : UeSecurityCapabilities) :
     Option ChosenAlgs :=
   if allowed then some nullAlgs else none
 
+/-- The UE security capabilities the AMF sends to the gNB or ng-eNB for an
+unauthenticated emergency UE: only the null algorithms (EIA0, EEA0, NIA0, NEA0;
+the model has one list per kind, and 0 is the null algorithm). -/
+@[req "REQ-33501-6.7.3.6-005"]
+def emergencyCapsToRan : UeSecurityCapabilities := ⟨[0], [0]⟩
+
+/-- A node that selects from these capabilities can only select the null
+algorithms, so the AS integrity algorithm is null too. -/
+theorem emergency_ran_only_null (l : AlgorithmLists) (r : ChosenAlgs)
+    (h : chooseAlgs l emergencyCapsToRan = some r) : r.ciphering = 0 ∧ r.integrity = 0 := by
+  have hs := chooseAlgs_supported h
+  simpa [emergencyCapsToRan] using hs
+
 /-- A gNB where NIA0 is disabled rejects a session whose UE only offers NIA0. -/
 @[req "REQ-33501-6.7.3.6-009"]
 def gnbAccepts (nia0Disabled : Bool) (caps : UeSecurityCapabilities) : Bool :=
-  !(nia0Disabled && caps.integrity.all (· == 0))
+  !(nia0Disabled && !caps.integrity.isEmpty && caps.integrity.all (· == 0))
 
 theorem gnb_rejects_only_nia0 : gnbAccepts true ⟨[0], [0]⟩ = false := by decide
 

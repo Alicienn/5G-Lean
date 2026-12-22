@@ -157,9 +157,22 @@ message. -/
 @[req "REQ-33501-6.4.3.2-004" "REQ-33501-6.4.3.2-005" "REQ-33501-6.4.3.3-002" "REQ-33501-6.4.4.2-002"]
 def nasAccepts (p : NasProtections) (m : NasRx) : Bool :=
   match p.integrity with
-  | none => m.exempt || m.integrityProtected
+  | none => m.exempt || (m.integrityProtected && m.macValid)
   | some _ => (m.integrityProtected && m.macValid && (m.ciphered || p.ciphering == some 0 || m.exempt))
       || m.exempt
+
+/-- Before activation a message without integrity protection is accepted exactly
+when TS 24.501 lists it; a message that claims protection is accepted only if
+its integrity check passes. -/
+theorem unprotected_before_activation (p : NasProtections) (m : NasRx)
+    (hp : p.integrity = none) (hu : m.integrityProtected = false) :
+    nasAccepts p m = m.exempt := by
+  simp [nasAccepts, hp, hu]
+
+theorem protected_needs_valid_mac (p : NasProtections) (m : NasRx)
+    (hp : p.integrity = none) (hm : m.macValid = false) (he : m.exempt = false) :
+    nasAccepts p m = false := by
+  simp [nasAccepts, hp, hm, he]
 
 theorem unprotected_refused_after_activation (p : NasProtections) (m : NasRx) (i : AlgId)
     (hp : p.integrity = some i) (hu : m.integrityProtected = false) (he : m.exempt = false) :

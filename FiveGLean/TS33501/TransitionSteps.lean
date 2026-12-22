@@ -14,15 +14,12 @@ namespace FiveGLean.TS33501
 
 open FiveGLean.TS24501.Security FiveGLean.Crypto.Kdf
 
-/-- Protection of a signalling message. -/
-structure MessageProtection where
-  integrity : Bool
-  ciphered : Bool
-  deriving DecidableEq, Repr
-
 /-- The Security Mode Command is integrity protected, not ciphered. -/
 @[req "REQ-33501-6.7.2-005"]
 def nasSmcProtection : MessageProtection := { integrity := true, ciphered := false }
+
+/-- It is what the activation order of clause 6.7.2 gives (`NasActivation.lean`). -/
+theorem nasSmcProtection_eq : nasSmcProtection = (amfEmitCommand {}).2 := rfl
 
 /-- After a successful authentication the AMF sends the Security Mode Command;
 its response to the initial message is ciphered and integrity protected. -/
