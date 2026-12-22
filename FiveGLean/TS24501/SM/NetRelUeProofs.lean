@@ -47,12 +47,12 @@ theorem effectOf_both (i : UeInfo) (c : Cmd) (a b : Access) (hm : i.ma = true) (
   simp [effectOf, hn', hm, hc, ha, h1]
 
 @[req "REQ-24501-6.3.3.3-005"]
-theorem effectOf_onlyAccess (i : UeInfo) (c : Cmd) (a : Access) (hm : i.ma = true)
+theorem effectOf_onlyAccess (i : UeInfo) (c : Cmd) (a : Access) (_hm : i.ma = true)
     (hc : c.accessType = some a) (hu : i.up = [a]) : effectOf i c = .whole := by
   unfold effectOf
   split
   · rfl
-  · simp [hm, hc, hu]
+  · simp [hc, hu]
 
 @[req "REQ-24501-6.3.3.6-002"]
 theorem effectOf_otherAccess (i : UeInfo) (c : Cmd) (a b : Access) (hm : i.ma = true)
@@ -102,7 +102,7 @@ theorem rxCmd_stops_t3582 (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.
     TimerCmd.stop UeTimer.t3582 ∈ (rxCmd cfg st c).2.1 := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
   have h2 : (st.retained.contains c.pti) = false := by simpa using hr
-  simp [rxCmd, hp, h1, hn, hu, h2, hr]
+  simp [rxCmd, hp, h1, hn, hu, hr]
 
 /-- The PTI of the command is retained (when the UE chooses to) so that a retransmission is
 recognised. -/
@@ -112,7 +112,7 @@ theorem rxCmd_retains (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     c.pti ∈ (rxCmd {} st c).1.retained := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
   have h2 : (st.retained.contains c.pti) = false := by simpa using hr
-  simp [rxCmd, hp, h1, hn, h2, hr]
+  simp [rxCmd, hp, h1, hn, hr]
 
 /-- A command for another PDU session does nothing. -/
 theorem rxCmd_other (cfg : Config) (st : UeSt) (c : Cmd) (h : c.psi ≠ st.info.psi) :
@@ -125,7 +125,7 @@ theorem rxCmd_sess (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.ps
     (rxCmd cfg st c).1.sess = if effectOf st.info c = .whole then .pduSessionInactive else .pduSessionActive := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
   have h2 : (st.retained.contains c.pti) = false := by simpa using hr
-  simp [rxCmd, hp, h1, h2, hr]
+  simp [rxCmd, hp, h1, hr]
 
 /-- #39 triggers the re-establishment of the released PDU session, when the UE chooses to. -/
 @[req "REQ-24501-6.3.3.3-013" "REQ-24501-6.3.3.3-018"]
@@ -135,7 +135,7 @@ theorem rxCmd_reactivate (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     Out.reestablish (reestReq st.info c) ∈ (rxCmd {} st c).2.2 := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
   have h2 : (st.retained.contains c.pti) = false := by simpa using hr
-  simp [rxCmd, hp, h1, h2, hc, hr]
+  simp [rxCmd, hp, h1, hc, hr]
 
 /-- The re-establishment keeps the Alternative S-NSSAI of the command and the S-NSSAI of the
 released session (to be replaced). -/
@@ -152,7 +152,7 @@ theorem rxCmd_slaa (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.ps
     Out.forwardSlaa ∈ (rxCmd cfg st c).2.2 := by
   have h1 : (st.sess == .pduSessionInactive) = false := by simpa using h
   have h2 : (st.retained.contains c.pti) = false := by simpa using hr
-  simp [rxCmd, hp, h1, h2, hc, hs, hr, ModRel.Cause.authFailed]
+  simp [rxCmd, hp, h1, hc, hs, hr, ModRel.Cause.authFailed]
 
 /-- No slice timer without an on-demand S-NSSAI. -/
 theorem sliceTimers_none (i : UeInfo) (e : Effect) (h : i.onDemandOthers = none) :
@@ -166,8 +166,7 @@ theorem sliceTimers_noOthers (i : UeInfo) (e : Effect) (os : List (Bool × List 
     (h : i.onDemandOthers = some os) (a : Access) (ha : a ∈ sliceTimers i e) : os = [] := by
   unfold sliceTimers at ha
   rw [h] at ha
-  cases e <;> cases hm : i.ma <;> simp_all <;> (try split at ha) <;> simp_all
-  all_goals (try (cases os <;> simp_all))
+  cases e <;> cases hm : i.ma <;> simp_all
 
 /-- The multicast MBS sessions are left when the whole PDU session is released. -/
 @[req "REQ-24501-6.3.3.3-010"]

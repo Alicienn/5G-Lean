@@ -4,6 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 import FiveGLean.TS29500.Http
 import FiveGLean.TS29500.StatusCodes
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.518: Namf_Communication UE-specific N1/N2 message operations (clause 5.2.2.3)
@@ -40,11 +41,7 @@ open FiveGLean.TS29500
 
 /-! ## Common types and enumerations -/
 
-/-- Access network type associated with a UE signalling state or PDU session. -/
-inductive AccessType where
-  | threeGpp
-  | nonThreeGpp
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (AccessType)
 
 /-- Connection Management (CM) state of a UE on one access type. -/
 inductive CmState where
@@ -81,13 +78,7 @@ inductive N2SmMsgKind where
   | other
   deriving DecidableEq, Repr
 
-/-- RAT type observed for a UE (used for the NB-IoT active session cap). -/
-inductive RatType where
-  | nr
-  | eutra
-  | nbIot
-  | other
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (RatType)
 
 /-- Enumeration `N1N2MessageTransferCause` (Table 6.1.6.3.6-1). -/
 inductive N1N2TransferCause where
@@ -463,8 +454,8 @@ def UeContext.activeUpSessionCount (ue : UeContext) : Nat :=
 
 /-- Retrieve the UE's CM state for a given access type. -/
 def UeContext.cmStateFor (ue : UeContext) : AccessType → CmState
-  | .threeGpp => ue.cm3gpp
-  | .nonThreeGpp => ue.cmNon3gpp
+  | .access3gpp => ue.cm3gpp
+  | .accessNon3gpp => ue.cmNon3gpp
 
 /-! ## Operation 1: N1N2MessageTransfer (clauses 5.2.2.3.1.1 and 5.2.2.3.1.2) -/
 
@@ -751,7 +742,7 @@ def associatedAccessType (ue : UeContext) (req : N1N2MessageTransferReqData) : A
   | none =>
     match req.pduSessionId.bind ue.findSession with
     | some sess => sess.accessType
-    | none => .threeGpp
+    | none => .access3gpp
 
 /-- Whether the request carries only an N1 NAS SM message with no N2 information. -/
 def isN1SmOnly (req : N1N2MessageTransferReqData) : Bool :=
@@ -831,7 +822,7 @@ def checkOngoingPagingConflict (ue : UeContext) (req : N1N2MessageTransferReqDat
     (assocAccess : AccessType) (retryAfter : Option Nat := none) :
     Option N1N2MessageTransferError :=
   match assocAccess, ue.ongoingPaging with
-  | .threeGpp, some pg =>
+  | .access3gpp, some pg =>
     let reqArp := req.qos.arp.getD pg.arp
     if pg.arp ≤ reqArp then
       some (makeTransferError .higherPriorityRequestOngoing
@@ -880,7 +871,7 @@ def checkOngoingSrConflict (ue : UeContext) (req : N1N2MessageTransferReqData)
 /-- Check 409 `MAX_ACTIVE_SESSIONS_EXCEEDED` for NB-IoT with 2 active user-plane sessions. -/
 @[req "REQ-29518-5.2.2.3.1.2-032"]
 def checkNbIotMaxSessionsConflict (ue : UeContext) : Option N1N2MessageTransferError :=
-  if ue.ratType == .nbIot && ue.activeUpSessionCount ≥ 2 then
+  if ue.ratType == .nbiot && ue.activeUpSessionCount ≥ 2 then
     some (makeTransferError .maxActiveSessionsExceeded)
   else none
 
@@ -913,7 +904,7 @@ def checkUeNotReachableError (ue : UeContext) (req : N1N2MessageTransferReqData)
     (assocAccess : AccessType) : Option N1N2MessageTransferError :=
   let edrxUnreachable := ue.usesEdrx && !ue.inPagingTimeWindow
   let non3gppOnlyIdle :=
-    assocAccess == .nonThreeGpp && ue.cmNon3gpp == .cmIdle && ue.cm3gpp == .cmIdle &&
+    assocAccess == .accessNon3gpp && ue.cmNon3gpp == .cmIdle && ue.cm3gpp == .cmIdle &&
       (ue.inMicoMode || edrxUnreachable)
   if ue.cmStateFor assocAccess == .cmIdle && (ue.inMicoMode || edrxUnreachable || non3gppOnlyIdle) then
     let wait :=
@@ -995,18 +986,18 @@ def decideN1N2Transfer (st : AmfState) (ueId : String) (req : N1N2MessageTransfe
     | none =>
       match assocAccess, ue.cm3gpp, ue.cmNon3gpp with
       -- CM-CONNECTED on associated access
-      | .threeGpp, .cmConnected, _ =>
+      | .access3gpp, .cmConnected, _ =>
         if req.mobility.hasAreaOfValidity && req.n2InfoContainer.isSome && !ue.insideAreaOfValidity then
           (st, .success200 { cause := .n2MsgNotTransferred }, .skippedN2OutsideValidity)
         else
           (st, .success200 { cause := .n1N2TransferInitiated }, .initiated3gpp)
-      | .nonThreeGpp, _, .cmConnected =>
+      | .accessNon3gpp, _, .cmConnected =>
         if req.mobility.hasAreaOfValidity && req.n2InfoContainer.isSome && !ue.insideAreaOfValidity then
           (st, .success200 { cause := .n2MsgNotTransferred }, .skippedN2OutsideValidity)
         else
           (st, .success200 { cause := .n1N2TransferInitiated }, .initiatedNon3gpp)
       -- Case B: CM-IDLE in Non-3GPP, CM-CONNECTED in 3GPP, associated = Non-3GPP
-      | .nonThreeGpp, .cmConnected, .cmIdle =>
+      | .accessNon3gpp, .cmConnected, .cmIdle =>
         if isN1SmOnly req then
           (st, .success200 { cause := .n1N2TransferInitiated }, .initiated3gpp)
         else
@@ -1032,8 +1023,8 @@ def decideN1N2Transfer (st : AmfState) (ueId : String) (req : N1N2MessageTransfe
         else
           let rid := st.nextResourceId
           let uri := makeN1N2ResourceUri ueId rid
-          let non3gppN1Only := assocAccess == .nonThreeGpp && isN1SmOnly req
-          let stored3gpp := assocAccess == .threeGpp
+          let non3gppN1Only := assocAccess == .accessNon3gpp && isN1SmOnly req
+          let stored3gpp := assocAccess == .access3gpp
           let pt := mkPendingTransfer ueId rid req assocAccess stored3gpp non3gppN1Only false
           let pgArp := req.qos.arp.getD 15
           let ue' :=
@@ -1147,7 +1138,7 @@ def handleServiceRequestResponse (st : AmfState) (ueId : String)
         | none => acc
       else if pt.storedFor3gpp || pt.storedNon3gppN1Only then
         { acc with deliveredVia3gpp := acc.deliveredVia3gpp ++ [pt] }
-      else if pt.origAccess == .nonThreeGpp then
+      else if pt.origAccess == .accessNon3gpp then
         match pt.pduSessionId with
         | some sid =>
           if listOfAllowedPduSessions.contains sid then
@@ -1170,7 +1161,7 @@ def handleServiceRequestResponse (st : AmfState) (ueId : String)
       { st.updateUe ue' with
         sentFailureNotifs := st.sentFailureNotifs ++ res.failureNotifs
         sentSmfAccessChangeNotices :=
-          st.sentSmfAccessChangeNotices ++ res.smfAccessChangeIds.map (fun sid => (sid, .threeGpp)) }
+          st.sentSmfAccessChangeNotices ++ res.smfAccessChangeIds.map (fun sid => (sid, .access3gpp)) }
     (st', res)
 
 /-- Check that SMF access-change notification and failure notification routing follow
@@ -1844,9 +1835,9 @@ theorem transfer_cmIdle_triggers_paging
     (st : AmfState) (ueId : String) (ue : UeContext) (req : N1N2MessageTransferReqData)
     (rejectOnHo rejectOnSr : Bool) (retryAfter : Option Nat)
     (hFind : st.findUe ueId = some ue)
-    (hAssoc : associatedAccessType ue req = .threeGpp)
+    (hAssoc : associatedAccessType ue req = .access3gpp)
     (hIdle : ue.cm3gpp = .cmIdle)
-    (hNoErr : checkTransferErrors ue req .threeGpp rejectOnHo rejectOnSr retryAfter = none)
+    (hNoErr : checkTransferErrors ue req .access3gpp rejectOnHo rejectOnSr retryAfter = none)
     (hNoSkip : req.delivery.skipInd = false)
     (hNoAsync : ue.asyncCommEnabled = false) :
     let (st', out, act) := decideN1N2Transfer st ueId req rejectOnHo rejectOnSr retryAfter
@@ -1863,9 +1854,9 @@ theorem transfer_skipInd_cmIdle
     (st : AmfState) (ueId : String) (ue : UeContext) (req : N1N2MessageTransferReqData)
     (rejectOnHo rejectOnSr : Bool) (retryAfter : Option Nat)
     (hFind : st.findUe ueId = some ue)
-    (hAssoc : associatedAccessType ue req = .threeGpp)
+    (hAssoc : associatedAccessType ue req = .access3gpp)
     (hIdle : ue.cm3gpp = .cmIdle)
-    (hNoErr : checkTransferErrors ue req .threeGpp rejectOnHo rejectOnSr retryAfter = none)
+    (hNoErr : checkTransferErrors ue req .access3gpp rejectOnHo rejectOnSr retryAfter = none)
     (hSkip : req.delivery.skipInd = true) :
     decideN1N2Transfer st ueId req rejectOnHo rejectOnSr retryAfter =
       (st, .success200 { cause := .n1MsgNotTransferred }, .skippedN1) := by
@@ -1879,9 +1870,9 @@ theorem transfer_async_stores_no_paging
     (st : AmfState) (ueId : String) (ue : UeContext) (req : N1N2MessageTransferReqData)
     (rejectOnHo rejectOnSr : Bool) (retryAfter : Option Nat)
     (hFind : st.findUe ueId = some ue)
-    (hAssoc : associatedAccessType ue req = .threeGpp)
+    (hAssoc : associatedAccessType ue req = .access3gpp)
     (hIdle : ue.cm3gpp = .cmIdle)
-    (hNoErr : checkTransferErrors ue req .threeGpp rejectOnHo rejectOnSr retryAfter = none)
+    (hNoErr : checkTransferErrors ue req .access3gpp rejectOnHo rejectOnSr retryAfter = none)
     (hNoSkip : req.delivery.skipInd = false)
     (hAsync : ue.asyncCommEnabled = true) :
     let (st', out, act) := decideN1N2Transfer st ueId req rejectOnHo rejectOnSr retryAfter
@@ -1900,10 +1891,10 @@ theorem transfer_cmIdle_non3gpp_n1Only_cmConn3gpp_ok
     (st : AmfState) (ueId : String) (ue : UeContext) (req : N1N2MessageTransferReqData)
     (rejectOnHo rejectOnSr : Bool) (retryAfter : Option Nat)
     (hFind : st.findUe ueId = some ue)
-    (hAssoc : associatedAccessType ue req = .nonThreeGpp)
+    (hAssoc : associatedAccessType ue req = .accessNon3gpp)
     (h3gpp : ue.cm3gpp = .cmConnected)
     (hNon3gpp : ue.cmNon3gpp = .cmIdle)
-    (hNoErr : checkTransferErrors ue req .nonThreeGpp rejectOnHo rejectOnSr retryAfter = none)
+    (hNoErr : checkTransferErrors ue req .accessNon3gpp rejectOnHo rejectOnSr retryAfter = none)
     (hN1Only : isN1SmOnly req = true) :
     decideN1N2Transfer st ueId req rejectOnHo rejectOnSr retryAfter =
       (st, .success200 { cause := .n1N2TransferInitiated }, .initiated3gpp) := by
@@ -1917,10 +1908,10 @@ theorem transfer_cmIdle_non3gpp_cmConn3gpp_nasNotif
     (st : AmfState) (ueId : String) (ue : UeContext) (req : N1N2MessageTransferReqData)
     (rejectOnHo rejectOnSr : Bool) (retryAfter : Option Nat)
     (hFind : st.findUe ueId = some ue)
-    (hAssoc : associatedAccessType ue req = .nonThreeGpp)
+    (hAssoc : associatedAccessType ue req = .accessNon3gpp)
     (h3gpp : ue.cm3gpp = .cmConnected)
     (hNon3gpp : ue.cmNon3gpp = .cmIdle)
-    (hNoErr : checkTransferErrors ue req .nonThreeGpp rejectOnHo rejectOnSr retryAfter = none)
+    (hNoErr : checkTransferErrors ue req .accessNon3gpp rejectOnHo rejectOnSr retryAfter = none)
     (hNotN1Only : isN1SmOnly req = false) :
     let (_, out, act) := decideN1N2Transfer st ueId req rejectOnHo rejectOnSr retryAfter
     out.statusCode = 202 ∧
@@ -1935,9 +1926,9 @@ theorem transfer_cmConnected_outside_validity
     (st : AmfState) (ueId : String) (ue : UeContext) (req : N1N2MessageTransferReqData)
     (rejectOnHo rejectOnSr : Bool) (retryAfter : Option Nat)
     (hFind : st.findUe ueId = some ue)
-    (hAssoc : associatedAccessType ue req = .threeGpp)
+    (hAssoc : associatedAccessType ue req = .access3gpp)
     (hConn : ue.cm3gpp = .cmConnected)
-    (hNoErr : checkTransferErrors ue req .threeGpp rejectOnHo rejectOnSr retryAfter = none)
+    (hNoErr : checkTransferErrors ue req .access3gpp rejectOnHo rejectOnSr retryAfter = none)
     (hArea : req.mobility.hasAreaOfValidity = true)
     (hN2 : req.n2InfoContainer.isSome = true)
     (hOut : ue.insideAreaOfValidity = false) :

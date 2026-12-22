@@ -18,7 +18,7 @@ import FiveGLean.Core.Spec
 The HARQ process identity formulas of configured downlink assignments (SPS) and configured
 uplink grants are in TS 38.321 clauses 5.3.1 and 5.4.1 and are modelled by `configuredHarqId`
 (`FiveGLean.TS38321.DlSch`) and `cgHarqProcessId` (`FiveGLean.TS38321.UlHarq`); they are not in
-TS 38.214. The equation of `T_proc,1` is missing from the converted text and is written from the
+TS 38.214. The equation of `T_proc,1` was compared with the converted text (`docs/FROM_MEMORY.md`); it was first written from the
 published specification (AMB-3837).
 -/
 
@@ -117,10 +117,11 @@ def pdschD3 (indicatesSimulDmrs dmrsTypeEnhConfigured : Bool) (indicated : Nat) 
 /-! ### Processing time and HARQ-ACK validity -/
 
 /-- `T_proc,1` in units of `T_c`:
-`(N1 + d1,1 + d2) · (2048 + 144) · κ · 2^(−μ) · T_c + T_ext + T_switch` with `κ = 64`. All
-the additive terms but the symbol counts are passed in units of `T_c`. -/
-def pdschTproc1 (n1 d11 d2 mu tExt tSwitch : Nat) : Nat :=
-  (n1 + d11 + d2) * ((2048 + 144) * 64 / 2 ^ mu) + tExt + tSwitch
+`(N1 + d1,1 + d2 + d3) · (2048 + 144) · κ · 2^(−μ) · T_c + T_ext` with `κ = 64`; `tSwitch` is the
+uplink switching gap added to it for the PDCCH to PUCCH duration (0 otherwise). All the additive
+terms but the symbol counts are passed in units of `T_c`. -/
+def pdschTproc1 (n1 d11 d2 d3 mu tExt tSwitch : Nat) : Nat :=
+  (n1 + d11 + d2 + d3) * ((2048 + 144) * 64 / 2 ^ mu) + tExt + tSwitch
 
 /-- The HARQ-ACK message is valid if the first uplink symbol of the PUCCH starts no earlier than
 `T_proc,1` after the end of the last PDSCH symbol (both times in `T_c`). -/

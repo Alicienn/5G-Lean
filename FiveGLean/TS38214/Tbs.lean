@@ -202,7 +202,7 @@ theorem tbsSmall_mem (ni : Nat) : tbsSmall ni ∈ tbsTable := tbsLookup_mem _
 a whole number of bytes. -/
 @[req "REQ-38214-5.1.3.2-065" "REQ-38214-5.1.3.2-066" "REQ-38214-5.1.3.2-068"
   "REQ-38214-5.1.3.2-069"]
-theorem tbsLarge_add24_mod8 (r np : Nat) (h : 0 < np) :
+theorem tbsLarge_add24_mod8 (r np : Nat) (_h : 0 < np) :
     (tbsLarge r np + 24) % 8 = 0 := by
   unfold tbsLarge
   simp only []

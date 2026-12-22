@@ -6047,6 +6047,55 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
 
+### AMB-2950401: TS 29.504 subscriptions under /aiot-data
+
+- **TS / clause**: TS 29.504, clauses 5.2.2.1 and 6.1.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: The resource tree defines five data sets including "/aiot-data", while the sentence that places the notification subscription resource under "each of the data sets" lists only four of them.
+- **Interpretation chosen**: The subscription resource is modelled for every data set.
+- **Alternatives**: No data change subscription under "/aiot-data".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.Subscription.uri`, `FiveGLean.TS29504.notifiableDataSets`
+
+### AMB-2950402: TS 29.504 application error "DATABASE INCONSISTENCY"
+
+- **TS / clause**: TS 29.504, clause 6.1.6, Table 6.1.6-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The application error is written with a space, unlike every other error name, which uses underscores.
+- **Interpretation chosen**: The name is kept as written in the table.
+- **Alternatives**: "DATABASE_INCONSISTENCY".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.applicationErrors`
+
+## AMB-2455401
+
+- **TS / clause**: TS 24.554 clause 10.3.7.15
+- **Issue**: The clause on the initiating relay UE MAC address also states the conditions of the source and target end UE IP addresses and of an IP layer-2 reselection case.
+- **Interpretation chosen**: The sentences are read as separate presence conditions of the IEs they name.
+- **Alternatives**: attach them to the MAC address IE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.ModAccept.sourceIpForIpShall`, `targetIpForIpShall`, `reselectionL2Shall`
+
+## AMB-2455402
+
+- **TS / clause**: TS 24.554 clause 10.3.6.4
+- **Issue**: The layer-2 source end UE case speaks of an additional target "layer-3" end UE reached through a layer-2 relay.
+- **Interpretation chosen**: The end UE is layer-2, as in the parallel sentence of clause 10.3.7.5.
+- **Alternatives**: a mixed layer-2 / layer-3 link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Mod.targetEndSharedEvent`
+
+## AMB-2455403
+
+- **TS / clause**: TS 24.554 clause 11.3.29
+- **Issue**: The value fields of the ProSe identifier and application layer ID packet filter components refer to clauses 11.3.3 and 11.3.4, which describe information elements; whether a length octet is carried inside the component is not stated.
+- **Interpretation chosen**: One length octet followed by the value.
+- **Alternatives**: the value alone, delimited by the filter contents length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6079,6 +6128,40 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: compare each QoS parameter separately.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
+
+### AMB-10102: TS 29.512 clause 4.2.3.25.1 feature condition for satellite QoS monitoring
+
+- **TS / clause**: TS 29.512, clause 4.2.3.25.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence starts with "If the QosMonitoring feature is supported" and adds an alternative "when the feature EnSatBackhaulCatChg is supported"; it is unclear whether the second branch also needs "QosMonitoring".
+- **Interpretation chosen**: "QosMonitoring" is required for both branches.
+- **Alternatives**: the satellite branch needs only "EnSatBackhaulCatChg".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.mayMonitor`
+
+### AMB-10103: TS 29.512 clauses 4.2.4.2 and 4.2.4.17 SMF handling of ERROR_CONFLICTING_REQUEST
+
+- **TS / clause**: TS 29.512, clause 4.2.4.2, 4.2.4.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clause 4.2.4.2 says the SMF rejects the PDU session modification on the listed rejections, while clause 4.2.4.17 says it ignores the modification for ERROR_CONFLICTING_REQUEST.
+- **Interpretation chosen**: The specific clause wins: the modification is ignored for this cause and rejected for the others.
+- **Alternatives**: reject in all cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.smfRejectsModification`, `FiveGLean.TS29512.smfOnUeRejection`
+
+### AMB-10104: TS 29.512 clause 4.2.4.21 failed session rule installation and ImmediateTermination
+
+- **TS / clause**: TS 29.512, clause 4.2.4.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text mentions keeping the session when a session rule fails, but ties "ImmediateTermination" to rules that can no longer be enforced after a successful installation.
+- **Interpretation chosen**: Only a rule that can no longer be enforced may lead to immediate termination; a failed installation is reported "INACTIVE".
+- **Alternatives**: termination is also allowed after a failed installation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.sessRuleOutcome`
+
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6125,6 +6208,41 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+## AMB-2455401
+
+- **TS / clause**: TS 24.554 clause 10.3.7.15
+- **Issue**: The clause on the initiating relay UE MAC address also states the conditions of the source and target end UE IP addresses and of an IP layer-2 reselection case.
+- **Interpretation chosen**: The sentences are read as separate presence conditions of the IEs they name.
+- **Alternatives**: attach them to the MAC address IE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.ModAccept.sourceIpForIpShall`, `targetIpForIpShall`, `reselectionL2Shall`
+
+## AMB-2455402
+
+- **TS / clause**: TS 24.554 clause 10.3.6.4
+- **Issue**: The layer-2 source end UE case speaks of an additional target "layer-3" end UE reached through a layer-2 relay.
+- **Interpretation chosen**: The end UE is layer-2, as in the parallel sentence of clause 10.3.7.5.
+- **Alternatives**: a mixed layer-2 / layer-3 link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Mod.targetEndSharedEvent`
+
+## AMB-2455403
+
+- **TS / clause**: TS 24.554 clause 11.3.29
+- **Issue**: The value fields of the ProSe identifier and application layer ID packet filter components refer to clauses 11.3.3 and 11.3.4, which describe information elements; whether a length octet is carried inside the component is not stated.
+- **Interpretation chosen**: One length octet followed by the value.
+- **Alternatives**: the value alone, delimited by the filter contents length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
+## AMB-2455404
+
+- **TS / clause**: TS 24.554 clause 7.2.3.5
+- **Issue**: The modification reject uses cause #16 "lack of local capabilities", while table 11.3.8.1 assigns value 16 to the unknown target UE IP address or MAC address and has no cause of that name.
+- **Interpretation chosen**: The value 16 given by the procedure is kept as a raw octet.
+- **Alternatives**: treat it as protocol error, unspecified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.lackOfCapabilitiesCode`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6162,6 +6280,76 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
+### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
+
+- **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The attribute table marks `bdtConfigId` as mandatory (P = M) with cardinality 0..1.
+- **Interpretation chosen**: The presence column wins: the attribute is mandatory.
+- **Alternatives**: cardinality 0..1 wins and the attribute is optional.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
+
+## AMB 29509: TS 29.509 AUSF services
+
+### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
+
+- **TS / clause**: TS 29.509, clauses 5.2.2.2.4 and B.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the FN-RG procedure refers to table 6.1.3.4.3.1-3 (the `eap-session` table) for
+  its errors, and Annex B refers to table 6.1.7.3-1 for response codes.
+- **Interpretation chosen**: the FN-RG operation uses table 6.1.3.5.3.1-3; EAP-TLS uses the
+  application errors of table 6.1.7.3-1.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opRg`, `FiveGLean.TS29509.tls_errors_in_table`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950902: COUNTER-WRAP and COUNTER_WRAP
+
+- **TS / clause**: TS 29.509, clauses 5.3.2.2.1, 5.4.2.2.1, 6.2.7.3 and 6.3.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the procedures name the cause "COUNTER-WRAP", the error tables "COUNTER_WRAP".
+- **Interpretation chosen**: `COUNTER_WRAP`, as in the tables of clause 6 that define the API.
+- **Alternatives**: the hyphenated form.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.sorApi`, `FiveGLean.TS29509.upuApi`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950903: spellings of the 5G AKA authentication type
+
+- **TS / clause**: TS 29.509, clauses 6.1.6.2.3 and 6.1.6.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the description of `authType` says "5G-AKA-Confirmation", the enumeration `5G_AKA`.
+- **Interpretation chosen**: the enumeration.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.AuthType.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950904: editorial errors in clause 6 references
+
+- **TS / clause**: TS 29.509, clauses 6.1.3.2.2, 6.1.3.6.2, 6.1.3.7.3.2, 6.2.2.2.2 and 6.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 6.1.3.2.2 points to table 6.1.3.3.2-1 (the next resource); 6.1.3.6.2 and
+  6.1.3.7.3.2 point to tables "6.1.3.6x.2-1" and "6.1.3.7y.3.2-1"; 6.2.2.2.2 cites RFC 9475
+  for Problem Details (9457 elsewhere); 6.3.2.1 cites RFC 7540 for HTTP/2 (9113 elsewhere).
+- **Interpretation chosen**: the intended table and RFC 9457 / RFC 9113.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opAuthenticate`, `FiveGLean.TS29509.opProSe`,
+  `FiveGLean.TS29509.sor_media`, `FiveGLean.TS29509.httpOkUpu`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
 
 - **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
@@ -6172,3 +6360,93 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+### AMB-2927401: TS 29.274 Monitoring Event Information flags sit in the spare bits of octet 4
+
+- **TS / clause**: TS 29.274, clauses 8.2 and 8.120 (REQ-29274-8.120-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Figure 8.120-1 places SRIE, NSCF, NSUI and NSUR in bits 8 to 5 of octet 4, which the general IE format declares spare. The sibling Figure 8.137-1 puts its flags in octet 5.
+- **Interpretation chosen**: Follow the figure. The IE model keeps bits 8 to 5 of octet 4 apart from the instance (`Ie.spare`), zero by default.
+- **Alternatives**: treat the figure as wrong and move the flags into the value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.spare`, `FiveGLean.TS29274.Ie.monitoringReferenceId?`
+
+### AMB-2927402: TS 29.274 URI figure shows a two-octet IE type
+
+- **TS / clause**: TS 29.274, clause 8.154
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Figure 8.154-1 shows the type on octets 1 to 2 and the length on octets 3 to 4, unlike the TLIV format of clause 8.2 and with no instance octet. Type 223 fits in one octet.
+- **Interpretation chosen**: An ordinary TLIV IE of type 223.
+- **Alternatives**: read the figure as the IE Type Extension of clause 8.2.1A.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
+
+## AMB 38133 (TS 38.133 RRM)
+
+### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
+
+- **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo (conversion or editorial)
+- **Issue**: The second row reads "timer value 4" while the first reads "timer value < 4"; Table 7.2D.2-1 reads "timer value >= 4".
+- **Interpretation chosen**: The second row is "timer value >= 4 s" in all four tables.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.timerToleranceMs`
+
+### AMB-3813302: TS 38.133 synchronous inter-band receive timing tables have empty cells
+
+- **TS / clause**: TS 38.133, Tables 7.6.2.1-1 and 7.6.5.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification (merged cells)
+- **Issue**: Only the first row carries the 33 us value; the other subcarrier spacing rows are empty.
+- **Interpretation chosen**: One merged cell: 33 us applies to every row, as the fully filled transmit tables 7.5.2.1-1 and 7.5.5.1-1 suggest.
+- **Alternatives**: no requirement for the empty rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimingDiff.mrtdSync`
+
+### AMB-3813303: TS 38.133 clause 7.3E.2.2 cites a clause that does not exist
+
+- **TS / clause**: TS 38.133, clause 7.3E.2.2 (REQ-38133-7.3E.2.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "The requirements in clause 7.2C.2.2 for FR1-NTN shall apply": clause 7.2C.2 is the timer accuracy and has no clause 7.2C.2.2.
+- **Interpretation chosen**: The reference is to clause 7.3C.2.2, timing advance adjustment accuracy.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
+
+### AMB-36001: E-UTRA RRC events received in an unexpected state
+
+- **TS / clause**: TS 36.331, clause 5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Nothing says what the UE does with a message or indication that no procedure expects (for example `RRCConnectionReconfiguration` in `RRC_IDLE`).
+- **Interpretation chosen**: The event is ignored.
+- **Alternatives**: treat it as a protocol error.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.handle`
+
+### AMB-36002: Suspension requested without AS security towards EPC
+
+- **TS / clause**: TS 36.331, clause 5.3.8.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: No behaviour is stated for `rrc-Suspend` or `rrc-InactiveConfig` received by a UE connected to EPC without AS security; the network does not send it.
+- **Interpretation chosen**: Handled as in the secured case.
+- **Alternatives**: release to `RRC_IDLE`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
+
+### AMB-3840101: TS 38.401 SFN formula lost in the conversion
+
+- **TS / clause**: TS 38.401, clause 9.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: conversion loss
+- **Issue**: The equation giving the SFN from the time since the common SFN initialization time is not in the converted text; only the variable definitions are.
+- **Interpretation chosen**: SFN = time mod period(SFN), time in units of 10 ms, period 1024 frames (the radio frame numbering of TS 38.211).
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38401.sfn`

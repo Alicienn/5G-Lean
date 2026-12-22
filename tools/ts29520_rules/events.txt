@@ -1,0 +1,449 @@
+# TS 29.520 clause 4.2: Nnwdaf_EventsSubscription
+@4.2.1.3.2
+1 DM C subscribeRedundantTransmissionExperience -
+
+@4.2.2.2.2
+1 D C invoke:EventsSubscription_Subscribe wantsSubscription
+2 H POST /nnwdaf-eventssubscription/v1/subscriptions
+3,5 W introduces the list that follows
+4 R notificationURI
+5 R eventSubscriptions
+6 R event
+6 R repetitionPeriod notif=PERIODIC
+7 O extraReportReq
+8 O maxObjectNbr
+9 O maxSupiNbr
+10 O startTs
+10 O endTs
+11 O accuracy
+12 O timeAnaNeeded feat=EneNA
+13 O anaMeta feat=Aggregation
+14 O anaMetaInd feat=Aggregation
+15 O offsetPeriod feat=EneNA
+16 O offsetPeriod @repPeriod+@repetitionPeriod
+17 O accPerSubset @listOfAnaSubsets&feat=EneNA
+18 O histAnaTimePeriod feat=EneNA
+19,20 W introduces the list that follows
+20 O evtReq
+21 O notifMethod
+22 O maxReportNbr
+23 O monDur
+24 O repPeriod
+25 O immRep
+26 O sampRatio
+27 O partitionCriteria feat=EneNA
+28 O grpRepTime
+29 O notifFlag feat=EneNA
+30 W introduces the list that follows
+31 O accuReq feat=AnalyticsAccuracy&consumerFoundAccuracyCheckingNwdaf
+32 O pauseFlg feat=AnalyticsAccuracy
+33 O resumeFlg feat=AnalyticsAccuracy
+34 O useCaseCxt feat=ENAExt
+
+35 ? ev=SLICE_LOAD_LEVEL
+36 R loadLevelThreshold notif=ON_EVENT_DETECTION+notif=THRESHOLD+notif=omitted
+37 X snssais,anySlice
+
+38 ? feat=NsiLoad&ev=NSI_LOAD_LEVEL
+39 X nsiIdInfos,anySlice
+40 W introduces the list that follows
+41 O listOfAnaSubsets feat=EneNA
+42 O networkArea feat=NsiLoadExt
+43 O matchingDir @nsiLevelThrds&feat=NsiLoadExt
+44 O nfTypes feat=NsiLoadExt
+
+45 ? feat=NfLoad&ev=NF_LOAD
+46 R tgtUe
+46 X supis,anyUe
+47 W introduces the list that follows
+48 E nfInstanceIds,nfSetIds anyUe=true
+49 O nfTypes
+50 O snssais
+51 O matchingDir @nfLoadLvlThds
+52 O networkArea feat=NfLoadExt
+53 O listOfAnaSubsets feat=EneNA
+
+54 ? feat=NetworkPerformance&ev=NETWORK_PERFORMANCE
+55 R tgtUe
+55 X supis,intGroupIds,anyUe
+56 R nwPerfRequs
+57 W introduces the list that follows
+58 O networkArea
+58 R networkArea anyUe=true
+59 O matchingDir @nwPerfRequs
+60 O spatialGranSizeTa feat=NetworkPerformanceExt_eNA
+61 O spatialGranSizeCell feat=NetworkPerformanceExt_eNA
+62 O temporalGranSize feat=NetworkPerformanceExt_eNA
+
+63 ? feat=ServiceExperience&ev=SERVICE_EXPERIENCE
+64 R tgtUe
+64 X supis,intGroupIds,anyUe
+65 A anySlice,nsiIdInfos
+66 W introduces the list that follows
+67 O appIds
+68 O networkArea
+68 O fineGranAreas feat=ServiceExperienceExt2_eNA
+69 O dnns
+70 O dnais
+71 O dnais
+72 O ratFreqs feat=ServiceExperienceExt
+73 O listOfAnaSubsets feat=EneNA
+74 O upfInfo feat=ServiceExperienceExt
+75 O appServerAddrs feat=ServiceExperienceExt
+76 O pduSesInfos feat=ServiceExperienceExt2_eNA
+77 O locGranularity feat=ServiceExperienceExt2_eNA
+
+78 ? feat=UeMobility&ev=UE_MOBILITY
+79 R tgtUe
+79 A supis,intGroupIds
+80 W introduces the list that follows
+81 O networkArea
+81 O fineGranAreas feat=UeMobilityExt2_eNA
+82 O locGranularity feat=UeMobilityExt2_eNA
+83 O locOrientation feat=UeMobilityExt2_eNA
+84 O ladnDnns
+85 O visitedAreas
+86 O ueMobilityReqs feat=UeMobilityExt2_eNA
+87 O listOfAnaSubsets feat=UeMobilityExt2_eNA&feat=EneNA
+88 O spatialGranSizeTa feat=UeMobilityExt2_eNA
+89 O spatialGranSizeCell feat=UeMobilityExt2_eNA
+90 O lastUeLocs feat=UeMobilityExt3
+
+91 ? feat=UeCommunication&ev=UE_COMMUNICATION
+92 R tgtUe
+92 A supis,intGroupIds
+93 W introduces the list that follows
+94 O appIds
+95 O networkArea
+96 O dnns
+97 O snssais
+98 O listOfAnaSubsets feat=EneNA
+99 O ueCommReqs feat=UeCommunicationExt_eNA
+100 O spatialGranSizeTa feat=UeCommunicationExt_eNA
+101 O spatialGranSizeCell feat=UeCommunicationExt_eNA
+
+102 ? feat=QoSSustainability&ev=QOS_SUSTAINABILITY
+103 A networkArea,fineGranAreas
+103 O fineGranAreas feat=QoSSustainabilityExt_eNA
+104 R qosRequ
+105 A qosFlowRetThds,ranUeThrouThds,e2eDelayThds
+105 O e2eDelayThds feat=QoSSustainabilityExt2
+106 V anyUe true
+107 W introduces the list that follows
+108 O snssais
+109 O matchingDir @qosFlowRetThds+@ranUeThrouThds+@e2eDelayThds
+110 O deviations feat=EnQoSSustainability
+111 O spatialGranSizeTa feat=QoSSustainabilityExt_eNA
+112 O spatialGranSizeCell feat=QoSSustainabilityExt_eNA
+113 O temporalGranSize feat=QoSSustainabilityExt_eNA
+
+114 ? feat=AbnormalBehaviour&ev=ABNORMAL_BEHAVIOUR
+115 R tgtUe
+115 X supis,intGroupIds,anyUe
+116 X exptAnaType,excepRequs
+117 D N deriveExceptionIds @exptAnaType
+118 DN C requestBothMobilityAndCommunication -
+119 S networkArea mobilityRelated&!@snssais
+120 DS C provideCommunicationScope communicationRelated
+121 W introduces the list that follows
+122 O exptUeBehav
+
+123 ? feat=UserDataCongestion&ev=USER_DATA_CONGESTION
+124 X supis,gpsis,anyUe
+124 F gpsis !feat=UserDataCongestionExt
+125 W introduces the list that follows
+126 O congThresholds notif=ON_EVENT_DETECTION+notif=THRESHOLD+notif=omitted
+127 O networkArea
+127 R networkArea anyUe=true
+128 O snssais
+129 O matchingDir @congThresholds
+130 O listOfAnaSubsets feat=EneNA
+131 O userDataConOrderCri feat=UserDataCongestionExt2_eNA
+132 O temporalGranSize feat=UserDataCongestionExt2_eNA
+
+133 ? feat=Dispersion&ev=DISPERSION
+134 R tgtUe
+134 X supis,intGroupIds,anyUe
+134 A snssais,networkArea,disperClass anyUe=true
+135 W introduces the list that follows
+136 O networkArea @supis+@intGroupIds
+137 O snssais
+138 O appIds
+139 O disperReqs
+140 O listOfAnaSubsets feat=EneNA
+141 O locGranularity feat=DispersionExt_eNA
+142 O spatialGranSizeTa feat=DispersionExt_eNA
+143 O spatialGranSizeCell feat=DispersionExt_eNA
+144 O temporalGranSize feat=DispersionExt_eNA
+
+145 ? feat=RedundantTransmissionExp&ev=RED_TRANS_EXP
+146 R tgtUe
+146 X supis,intGroupIds,anyUe
+147 W introduces the list that follows
+148 O networkArea
+149 O snssais
+150 O dnns
+151 O redTransReqs
+152 O listOfAnaSubsets feat=EneNA
+153 O temporalGranSize feat=RedundantTransExpExt_eNA
+
+154 ? feat=WlanPerformance&ev=WLAN_PERFORMANCE
+155 R tgtUe
+155 X supis,intGroupIds,anyUe
+156 A networkArea,ssIds,bssIds anyUe=true
+157 W introduces the list that follows
+158 O networkArea
+159 O wlanReqs
+160 O listOfAnaSubsets feat=EneNA
+161 O temporalGranSize feat=WlanPerfExt_eNA
+
+162 ? feat=DnPerformance&ev=DN_PERFORMANCE
+163 R tgtUe
+163 X supis,intGroupIds,anyUe
+164 W introduces the list that follows
+165 O networkArea
+166 O snssais
+167 O nsiIdInfos
+167 O anySlice
+168 O appIds
+169 O dnns
+170 O dnais
+171 O upfInfo
+172 O appServerAddrs
+173 O dnPerfReqs
+174 O listOfAnaSubsets feat=EneNA+feat=DnPerformanceExt_AIML
+175 O spatialGranSizeTa feat=DnPerformanceExt_eNA
+176 O spatialGranSizeCell feat=DnPerformanceExt_eNA
+177 O temporalGranSize feat=DnPerformanceExt_eNA
+
+178 ? feat=SMCCE&ev=SM_CONGESTION
+179 A dnns,snssais
+179 R dnns sessionsIdentifiedByDnn
+180 R snssais sessionsIdentifiedBySlice
+181 R supis -
+182 W introduces the list that follows
+183 O listOfAnaSubsets feat=EneNA
+
+184 ? feat=PfdDetermination&ev=PFD_DETERMINATION
+185 R appIds
+186 W introduces the list that follows
+187 O dnns
+188 O snssais
+
+189 ? feat=E2eDataVolTransTime&ev=E2E_DATA_VOL_TRANS_TIME
+190 R tgtUe
+190 X supis,gpsis
+191 R networkArea
+192 W introduces the list that follows
+193 O dnns
+194 O snssais
+195 O appIds
+196 O listOfAnaSubsets feat=EneNA
+197 O qosRequ
+198 O dataVlTrnsTmRqs
+
+199 ? feat=PduSesTraffic&ev=PDU_SESSION_TRAFFIC
+200 R tgtUe
+200 X supis,intGroupIds,anyUe
+201 R pduSesTrafReqs
+202 A dnns,snssais
+203 W introduces the list that follows
+204 O networkArea
+205 O listOfAnaSubsets feat=EneNA
+
+206 ? feat=MovementBehaviour&ev=MOVEMENT_BEHAVIOUR
+207 A networkArea,fineGranAreas
+208 W introduces the list that follows
+209 O locOrientation
+210 O movBehavReqs
+211 O listOfAnaSubsets feat=EneNA
+
+212 ? feat=LocAccuracy&ev=LOC_ACCURACY
+213 X networkArea,location
+214 W introduces the list that follows
+215 O locAccReqs
+216 O listOfAnaSubsets feat=EneNA
+
+217 ? feat=RelativeProximity&ev=RELATIVE_PROXIMITY
+218 R tgtUe
+218 A supis,intGroupIds
+219 W introduces the list that follows
+220 O dnns
+221 O snssais
+222 O networkArea
+223 O relProxReqs
+224 O listOfAnaSubsets feat=EneNA
+
+225 ? feat=SignallingStorm&ev=SIGNALLING_STORM
+226 O nfInstanceIds
+226 O nfSetIds
+227 O dnns
+228 O snssais
+228 O anySlice
+229 O networkArea
+230 O sigStormReqs
+
+231 ? feat=QoSPolicyAssist&ev=QOS_POLICY_ASSIST
+232 R tgtUe
+232 X supis,intGroupIds,anyUe
+233 R qosPolAssistReqs
+234 X appIds,fDescs
+235 W introduces the list that follows
+236 O networkArea
+236 O fineGranAreas
+237 O locGranularity
+238 O dnns
+239 O nsiIdInfos
+240 O dnais
+
+?
+241 W introduces the list that follows
+242 D N createSubscription postOk
+243 D N assignSubscriptionId postOk
+244 D N storeSubscription postOk
+245 P 201 - postOk
+246 O failEventReports someEventsRejected
+247 D N includeLocationHeader postOk
+248 C Location subscriptionUri
+249 D N includeImmediateReports immRep&reportsAvailable
+250 D N muteAndStoreEvents notifFlag=DEACTIVATE
+251 P 400 BOTH_STAT_PRED_NOT_ALLOWED periodStartsInPast&periodEndsInFuture
+252 P 400 PREDICTION_NOT_ALLOWED feat=PredictionError&predictionPeriod&noPredictionEvent
+253 P 500 UNAVAILABLE_DATA statisticsRequested&dataUnavailable
+254 D N checkUserConsent consentRequired&!consentCheckedByConsumer
+255 P 403 USER_CONSENT_NOT_GRANTED consentNotGranted
+256 D N subscribeConsentChanges consentGranted&!consentChangesSubscribed
+257 P 403 NO_ROAMING_SUPPORT feat=RoamingAnalytics&vplmnDataRequired&!roamingExchangeSupported&!canForward
+258 D N indicateDeterminedStorageApproach storeHandlReceived&differentStorageApproach
+259 DS N useLongestStorageLifetime severalStorageLifetimes
+260 D N sendErrorResponse errorOccurs
+
+@4.2.2.2.3
+1 D C invoke:EventsSubscription_Subscribe wantsSubscriptionUpdate
+2 H PUT /nnwdaf-eventssubscription/v1/subscriptions/{subscriptionId}
+3 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+4 W introduces the list that follows
+5 O feedback feat=AnalyticsAccuracy&predictionSubscription
+6 W introduces the list that follows
+7 D N updateSubscription putOk
+8 D N storeSubscription putOk
+9 W introduces the list that follows
+10 P 200 - putOk&representationReturned
+11 O failEventReports someEventsRejected
+12 P 204 - putOk&!representationReturned
+13 D N sendErrorResponse errorOccurs
+14 P 400 BOTH_STAT_PRED_NOT_ALLOWED periodStartsInPast&periodEndsInFuture
+15 P 400 PREDICTION_NOT_ALLOWED feat=PredictionError&predictionPeriod&noPredictionEvent
+16 P 500 UNAVAILABLE_DATA statisticsRequested&dataUnavailable
+17 D N checkUserConsent consentRequired&!consentCheckedByConsumer
+18 P 403 USER_CONSENT_NOT_GRANTED consentNotGranted
+19 D N subscribeConsentChanges consentGranted&!consentChangesSubscribed
+20 P 403 NO_ROAMING_SUPPORT feat=RoamingAnalytics&vplmnDataRequired&!roamingExchangeSupported&!canForward
+21 D N sendRedirect feat=ES3XX&needsRedirect
+22 D N muteAndStoreEvents notifFlag=DEACTIVATE
+
+@4.2.2.3.2
+1 D C invoke:EventsSubscription_Unsubscribe wantsUnsubscribe
+2 H DELETE /nnwdaf-eventssubscription/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk
+6 D N sendErrorResponse errorOccurs
+7 D N sendRedirect feat=ES3XX&needsRedirect
+8 D N sendErrorResponse errorOccurs
+9 D N indicateDeterminedStorageApproach storeHandlReceived&differentStorageApproach
+10 DS N useLongestStorageLifetime severalStorageLifetimes
+
+@4.2.2.4.2
+1 D N invoke:EventsSubscription_Notify subscribedEvent+transferSucceeded
+2 H POST {notificationURI}
+3 D N notifyEveryRepetitionPeriodWithOffset @offsetPeriod&notif=PERIODIC
+4 W introduces the list that follows
+5 R eventNotifications notifyingAnalytics
+?notifyingAnalytics
+6 R event
+7 R sliceLoadLevelInfo ev=SLICE_LOAD_LEVEL
+8 R svcExps ev=SERVICE_EXPERIENCE
+9 R ueMobs ev=UE_MOBILITY
+10 R ueComms ev=UE_COMMUNICATION
+11 R abnorBehavrs ev=ABNORMAL_BEHAVIOUR
+12 R userDataCongInfos ev=USER_DATA_CONGESTION
+13 R qosSustainInfos ev=QOS_SUSTAINABILITY
+14 R nfLoadLevelInfos ev=NF_LOAD
+15 R nwPerfs ev=NETWORK_PERFORMANCE
+16 R nsiLoadLevelInfos ev=NSI_LOAD_LEVEL
+17 R disperInfos ev=DISPERSION
+18 R redTransInfos ev=RED_TRANS_EXP
+19 R wlanInfos ev=WLAN_PERFORMANCE
+20 R dnPerfInfos ev=DN_PERFORMANCE
+21 R smccExps ev=SM_CONGESTION
+22 R pfdDetermInfos ev=PFD_DETERMINATION
+23 R pduSesTrafInfos ev=PDU_SESSION_TRAFFIC
+24 R dataVlTrnsTmInfos ev=E2E_DATA_VOL_TRANS_TIME
+25 R movBehavInfos ev=MOVEMENT_BEHAVIOUR
+26 R locAccInfos ev=LOC_ACCURACY
+27 R relProxInfos ev=RELATIVE_PROXIMITY
+28 R signalStormInfos ev=SIGNALLING_STORM
+29 R qosPolAssistInfos ev=QOS_POLICY_ASSIST
+30 W introduces the list that follows
+31 O anaMetaInfo feat=Aggregation
+32 O start feat=EneNA
+33 O expiry
+?
+34 R eventNotifications feat=AnalyticsAccuracy&notifyingAccuracy
+?feat=AnalyticsAccuracy&notifyingAccuracy
+35 R event
+36 R accuInfo cancelAccuInd=false+cancelAccuInd=omitted
+37 W introduces the list that follows
+38 O cancelAccuInd
+39 O pauseInd
+40 O resumeInd
+?
+41 W introduces the list that follows
+42 O notifCorrId feat=EneNA
+43 O termCause feat=TermRequest&wantsTermination
+44 DM N notifyFailureEventOnly feat=TermRequest&wantsTermination
+45 W introduces the list that follows
+46 D C storeNotification notificationAccepted
+47 P 204 - notificationAccepted
+48 D C sendErrorResponse errorOccurs
+49 D C sendRedirect feat=ES3XX&needsRedirect
+
+@4.2.2.5.1
+1 DS N refrainFromTransfer consumerMayChange
+2 DM N announceNoLongerServing consumerMayChange
+
+@4.2.2.5.2
+1 D C invoke:EventsSubscription_Transfer wantsTransfer
+2 H POST /nnwdaf-eventssubscription/v1/transfers
+3 W introduces the list that follows
+4 R subsTransInfos
+5 R transReqType
+6 R nwdafEvSub
+7 R consumerId
+8 W introduces the list that follows
+9 O contextId
+10 O sourceNfIds
+11 O sourceSetIds
+12 O modelInfo
+13 W introduces the list that follows
+14 D N removeTransferResource transferProcessed
+15 D C sendErrorResponse errorOccurs
+
+@4.2.2.5.3
+1 D C invoke:EventsSubscription_Transfer wantsTransferUpdate
+2 H PUT /nnwdaf-eventssubscription/v1/transfers/{transferId}
+3 D C includeSameContentsAsCreation wantsTransferUpdate
+4 W introduces the list that follows
+5 D N removeTransferResource transferProcessed
+6 D N sendErrorResponse errorOccurs
+7 D N sendRedirect needsRedirect
+
+@4.2.2.5.4
+1 D C invoke:EventsSubscription_Transfer wantsTransferCancel
+2 H DELETE /nnwdaf-eventssubscription/v1/transfers/{transferId}
+3 W introduces the list that follows
+4 D N removeTransferResource deleteOk
+5 P 204 - deleteOk
+6 D N sendErrorResponse errorOccurs
+7 D N sendRedirect needsRedirect

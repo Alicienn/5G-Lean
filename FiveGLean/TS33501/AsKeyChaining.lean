@@ -184,7 +184,7 @@ NH position is the pair that was just used (vertical) or unchanged (horizontal).
 theorem ue_agrees_normal (u : UeAs) (n : NetAs) (t : TargetCell) (h1 : u.current = n.current)
     (hs : u.asKamf = n.asKamf) (d : Nat) (hd : d ≤ 1) (hamf : n.amf = u.nh.advance n.asKamf d)
     (hun : n.unused = none ∨ n.unused = some n.amf)
-    (hz : n.unused = none → n.amf.ncc = n.current.ncc)
+    (_hz : n.unused = none → n.amf.ncc = n.current.ncc)
     (hp : ∀ p, n.unused = some p → p.ncc ≠ n.current.ncc) :
     (u.handover (sourceDerive n.current n.unused t).ncc false t).current =
         sourceDerive n.current n.unused t ∧

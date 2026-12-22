@@ -1,0 +1,91 @@
+# TS 29.520 clauses 5.3.6 to 5.10.6: data types of the other services
+@5.3.6.2.2
+1 D N storeNotificationsInAdrf @adrfId&runtimeData
+2 D N retrieveDataFromAdrf @adrfId&historicalData
+3 D N storeNotificationsInAdrfSet @adrfSetId&runtimeData
+4 D N retrieveDataFromAdrfSet @adrfSetId&historicalData
+5 O anaSub consumerNeedsDataForAnalytics
+6 F dataCollectPurposes !userConsentRequired+consentCheckedByConsumer
+7 F procInstruct !@dataSub
+8 F multiProcInstructs !@dataSub
+9 D N createSubscriptionTowardsTargetNf @targetNfId
+10 D N createSubscriptionTowardsTargetNfSet @targetNfSetId
+11 DN C indicateSubscriptionDurationInDataSub @timePeriod
+@5.3.6.2.3
+1 F delAlert fetchResponse
+2 F fetchInstruct fetchResponse
+@5.4.6.2.2
+1 R suppFeats featureNegotiationNeeded
+1 F suppFeats !featureNegotiationNeeded
+2 R failEventReports subscriptionFailedForSomeEvents&@failEventReportsAvailable
+@5.4.6.2.3
+1 O modelId consumerKnowsModel
+@5.4.6.2.6
+1 V notifCorreId sameAsSubscription @notifCorreId
+2 D N keepModelIdentifierUniqueIn5gc @modelUniqueId
+3 F modelUniqueId !feat=ModelProvisionExt
+4 T vflTrainStatus TERMINATED
+@5.4.6.2.11
+1 D N reportMetricEveryRoundMultiple @mlTrainRound
+2 D N reportMetricPeriodically @mlTrainRepTime
+3 D N reportWhenAccuracyCrossesThreshold @mlAccuracyThreshold
+@5.4.6.2.13
+1 F numModels !multModelsInd=true
+@5.4.6.2.14
+1 D N keepModelIdentifierUniqueIn5gc @modelUniqueId
+@5.4.6.2.17
+1 F modelId !updateRequest
+@5.5.6.2.2
+1 R failEventReports subscriptionFailedForSomeEvents&@failEventReportsAvailable
+2 R mlCorreId federatedLearning
+3 R modelInterInfo -
+4 F immReport !subscriptionResponse+!immRep
+5 R mLPreFlag federatedLearningPreparation
+6 R suppFeats featureNegotiationNeeded
+6 F suppFeats !featureNegotiationNeeded
+@5.5.6.2.8
+1 R mlCorreId federatedLearning
+2 V notifCorreId sameAsSubscription -
+@5.5.6.2.14
+1 O mLModelInfos termCause=FL_FINISHED+termCause=FL_SUSPENDED
+@5.6.6.2.2
+1 D N transferAccuracyMonitoring modelAccuInd=true
+2 DN N transferAccuracyMonitoring modelAccuInd=false
+3 R suppFeat postRequest&someFeatureSupported+postResponse&requestIncludedSuppFeat
+@5.6.6.2.3
+1 F immReport !subscriptionResponse+!immRep
+2 R suppFeat featureNegotiationNeeded
+@5.6.6.2.5
+1 O dataSetTag @adrfId+@adrfSetId
+@5.7.6.2.2
+1 DN N useTimePeriodsOfDataSub @timePeriod
+2 DM N collectDataFromTargetNf @targetNfId
+3 DM N collectDataFromTargetNfSet @targetNfSetId
+4 F immReport !subscriptionResponse+!immRep
+5 R suppFeat featureNegotiationNeeded
+@5.8.6.2.2
+1 O failEventReports subscriptionResponse
+2 R suppFeat featureNegotiationNeeded
+2 F suppFeat !featureNegotiationNeeded
+@5.9.6.2.2
+1 D C receiveNotificationsAtNotifUri @notifUri
+2 R notifUri !vflPreFlag=true
+3 R notifCorrId !vflPreFlag=true
+4 R vflPreFlag vflPreparation
+5 F trainReports !response+!immRep
+6 R suppFeats featureNegotiationNeeded
+6 F suppFeats !featureNegotiationNeeded
+@5.9.6.2.3
+1 F intermediateInfo !subscriptionResponse
+2 F selectedSampIds !subscriptionResponse
+3 D C indicateCheckpointSaveOrResume @chkPoint
+@5.9.6.2.4
+1 D N saveTrainingCheckpointAtTime @saveCheckpoint
+@5.9.6.2.8
+1 D C receiveNotificationsAtNotifUri @notifUri
+@5.9.6.2.9
+1 F accuMonInfo !chkFlg=true
+@5.10.6.2.2
+1 R suppFeats creationRequest+creationResponse
+@5.10.6.2.7
+1 R anaMetaInfo anaMetaRequested

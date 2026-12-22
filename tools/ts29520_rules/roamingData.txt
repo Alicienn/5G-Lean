@@ -1,0 +1,57 @@
+# TS 29.520 clause 4.8: Nnwdaf_RoamingData
+@4.8.2.2.2
+1 D C invoke:RoamingData_Subscribe wantsSubscription
+2 H POST /nnwdaf-roamingdata/v1/subscriptions
+3 W introduces the list that follows
+4 R notificationUri
+5 R notifCorrId
+6 R plmnId
+7 X anaSub,dataSub
+8 W introduces the list that follows
+9 O formatInstruct
+10 O procInstructs
+11 O timePeriod
+12 X targetNfId,targetNfSetId
+13 W introduces the list that follows
+14 D N createSubscription postReceived
+15 D N assignSubscriptionId postReceived
+16 D N storeSubscription postReceived
+17 P 201 - postOk
+18 D N includeLocationHeader postOk
+19 C Location subscriptionUri
+20 D N includeImmediateReports immRep&reportsAvailable
+21 D N muteAndStoreEvents notifFlag=DEACTIVATE
+22 P 403 MISSING_ROAMING_AGREEMENT !roamingAgreement
+23 D N sendErrorResponse errorOccurs
+@4.8.2.2.3
+1 D C invoke:RoamingData_Subscribe wantsSubscriptionUpdate
+1 H PUT /nnwdaf-roamingdata/v1/subscriptions/{subscriptionId}
+2 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+3 W introduces the list that follows
+4 D N updateSubscription putOk
+5 D N storeSubscription putOk
+6 P 200 - putOk&representationReturned
+6 P 204 - putOk&!representationReturned
+7 D N includeImmediateReports immRep&reportsAvailable
+8 D N muteAndStoreEvents notifFlag=DEACTIVATE
+8 D N sendStoredEventsAndMuteAgain notifFlag=RETRIEVAL
+8 D N unmuteEvents notifFlag=ACTIVATE&muted
+9 P 403 MISSING_ROAMING_AGREEMENT !roamingAgreement
+10 D N sendErrorResponse errorOccurs
+11 D N sendRedirect needsRedirect
+@4.8.2.3.2
+1 D C invoke:RoamingData_Unsubscribe wantsUnsubscribe
+2 H DELETE /nnwdaf-roamingdata/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk
+6 D N sendRedirect needsRedirect
+7 D N sendErrorResponse errorOccurs
+@4.8.2.4.2
+1 D N invoke:RoamingData_Notify subscribedEvent
+2 H POST {notificationUri}
+3 R notifCorrId
+4 D C storeNotification notificationAccepted
+4 P 204 - notificationAccepted
+5 D C sendRedirect needsRedirect
+6 D C sendErrorResponse errorOccurs

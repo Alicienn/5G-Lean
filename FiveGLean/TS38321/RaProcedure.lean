@@ -632,7 +632,7 @@ def onFailure (cfg : RaConfig) (s : RaState) (endOnSib1 useBackoff : Bool) : RaS
 selection. -/
 @[req "REQ-38321-5.1.1-007" "REQ-38321-5.1.1-008" "REQ-38321-5.1.1-009"
   "REQ-38321-5.1.1-043"]
-def initiateRa (cfg : RaConfig) (s : RaState) (trig : RaTrigger) (sp : Bool)
+def initiateRa (cfg : RaConfig) (_s : RaState) (trig : RaTrigger) (sp : Bool)
     (init : RaInitFacts) (f : RaSelFacts) (occ : OccFacts := {}) : RaStep :=
   let v0 := initVars cfg trig init
   -- Selection of the set of Random Access resources and initialization of the
@@ -912,7 +912,7 @@ def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
   else (s, [], [])
 
 /-- The handler of the Random Access entity. -/
-def raHandle (cfg : RaConfig) (ctx : TCtx RaTimer) (s : RaState) :
+def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
   | .input (.initiate trig sp init f occ) =>
     let busy := match s.phase with | .idle | .done _ => false | _ => true

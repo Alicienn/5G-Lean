@@ -23,7 +23,7 @@ def initial : HoContext :=
 #guard (hoCancel initial).activeDownlink == oldTunnel
 #guard (hoCancel initial).targetServingNfId == none
 #guard (hoPreparationTimeout initial).userPlaneActive == false
-#guard (hoChangeAccess initial .nonThreeGpp).access == .nonThreeGpp
+#guard (hoChangeAccess initial .accessNon3gpp).access == .accessNon3gpp
 #guard hoLadnPresence true none == false
 #guard hoLadnPresence false none == true
 

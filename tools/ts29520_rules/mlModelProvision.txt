@@ -1,0 +1,72 @@
+# TS 29.520 clause 4.5: Nnwdaf_MLModelProvision
+@4.5.2.2.2
+1 D C invoke:MLModelProvision_Subscribe wantsSubscription
+2 H POST /nnwdaf-mlmodelprovision/v1/subscriptions
+3 W introduces the list that follows
+4 R notifUri
+5 R mLEventSubscs
+6 R mLEvent
+7 R mLEventFilter
+8 W introduces the list that follows
+9 O tgtUe
+10 O mLTargetPeriod
+11 O expiryTime
+12 O mlEvRepCon feat=FederatedLearning+feat=ModelProvisionExt
+13 O modelInterInfo feat=ModelSharing+feat=Ue_Positioning
+14 O nfConsumerInfo feat=ModelSharing+feat=Ue_Positioning
+15 O useCaseCxt feat=ENAExt
+16 W introduces the list that follows
+17 O notifCorreId
+18 O eventReq
+19 D N createSubscription postReceived
+19 D N storeSubscription postReceived
+20 P 201 - postOk
+21 D N includeLocationHeader postOk
+22 C Location subscriptionUri
+23 D N includeImmediateReports immRep&reportsAvailable
+24 O failEventReports someEventsRejected
+25 P 403 VFL_MODEL_TO_BE_USED_FOR_ALL_EVENTS vflModelForAllEvents
+26 P 500 - noModelForAllEvents
+27 D N sendErrorResponse errorOccurs
+@4.5.2.2.3
+1 D C invoke:MLModelProvision_Subscribe wantsSubscriptionUpdate
+2 H PUT /nnwdaf-mlmodelprovision/v1/subscriptions/{subscriptionId}
+3 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+4 W introduces the list that follows
+5 D N updateSubscription putOk
+6 D N storeSubscription putOk
+7 W introduces the list that follows
+8 P 204 - putOk&!representationReturned
+9 P 200 - putOk&representationReturned
+10 O failEventReports someEventsRejected
+11 P 403 VFL_MODEL_TO_BE_USED_FOR_ALL_EVENTS vflModelForAllEvents
+12 P 500 UNAVAILABLE_ML_MODEL_FOR_ALLEVENTS noModelForAllEvents
+13 D N sendErrorResponse errorOccurs
+14 D N sendRedirect needsRedirect
+@4.5.2.3.2
+1 D C invoke:MLModelProvision_Unsubscribe wantsUnsubscribe
+2 H DELETE /nnwdaf-mlmodelprovision/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk
+6 D N sendRedirect needsRedirect
+7 D N sendErrorResponse errorOccurs
+@4.5.2.4.2
+1 D N invoke:MLModelProvision_Notify subscribedEvent
+2 H POST {notifUri}
+3 W introduces the list that follows
+4 R subscriptionId
+5 R eventNotifs
+6 R event !feat=Ue_Positioning
+7 R mLFileAddr !feat=ModelProvisionExt
+7 A mLFileAddr,mLModelAdrf feat=ModelProvisionExt
+7 R modelUniqueId feat=ModelProvisionExt&@mLModelAdrf
+8 W introduces the list that follows
+9 O notifCorreId
+10 O validityPeriod
+11 O spatialValidity
+12 D C storeNotification notificationAccepted
+12 P 204 - notificationAccepted
+13 DM C retrieveModelFromAdrf @adrfId+@adrfSetId
+14 D C sendRedirect needsRedirect
+15 D C sendErrorResponse errorOccurs
