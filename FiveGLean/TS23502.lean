@@ -54,6 +54,7 @@ import FiveGLean.TS23502.PolicyServices
 import FiveGLean.TS23502.NfDiscovery
 import FiveGLean.TS23502.PfdUpuRat
 import FiveGLean.TS23502.PolicyDiscoveryTests
+import FiveGLean.TS23502.Atsss
 
 /-!
 # TS 23.502: procedures for the 5G system
