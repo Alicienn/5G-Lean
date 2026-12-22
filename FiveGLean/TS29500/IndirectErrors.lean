@@ -1,0 +1,221 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS29500.IndirectDiscovery
+
+/-!
+# TS 29.500: errors, redirection and loop detection with SCPs (clauses 6.10.8 to 6.10.10)
+-/
+
+namespace FiveGLean.TS29500
+
+open FiveGLean.Spec
+open ReqHeaders (ApiRoot)
+
+/-! ## Clause 6.10.8.1: retransmission information -/
+
+/-- An error response on its way back to the HTTP client. -/
+structure SbiError where
+  status : Nat
+  cause : Option String := none
+  /-- `Server`: NF type and identity of the originator. -/
+  server : Option (String × String) := none
+  /-- `Via` entries added by relaying proxies (type, FQDN). -/
+  via : List (String × String) := []
+  noRetry : Bool := false
+  retransmitted : Option Bool := none
+  attempted : List String := []
+  deriving DecidableEq, Repr
+
+/-- Where a client may try again. -/
+inductive RetryScope where
+  | none
+  | otherPath
+  | otherServer
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.8.1: with `no-retry` nothing is retried; otherwise a failure at a proxy
+calls for another path, a failure at the server for another server. -/
+@[req "REQ-29500-6.10.8.1-001" "REQ-29500-6.10.8.1-002" "REQ-29500-6.10.8.1-003" "REQ-29500-6.10.8.1-004"]
+def retryScope (atProxy : Bool) (e : SbiError) : RetryScope :=
+  if e.noRetry then .none else if atProxy then .otherPath else .otherServer
+
+theorem retryScope_noRetry (b : Bool) (e : SbiError) (h : e.noRetry = true) :
+    retryScope b e = .none := by simp [retryScope, h]
+
+/-- Clause 6.10.8.1: an SCP that retransmitted says so, optionally listing what it tried; it
+may also say that it did not. -/
+@[req "REQ-29500-6.10.8.1-005" "REQ-29500-6.10.8.1-006" "REQ-29500-6.10.8.1-007"]
+def markRetransmission (attempted : List String) (e : SbiError) : SbiError :=
+  { e with retransmitted := some (!attempted.isEmpty), attempted := attempted }
+
+/-- Clause 6.10.8.1: the client uses the information to decide; an SCP or SEPP forwards it
+unmodified unless it reselects, in which case it may add what it tried. -/
+@[req "REQ-29500-6.10.8.1-008" "REQ-29500-6.10.8.1-009"]
+def relayRetransmitted (reselectedFailed : List String) (e : SbiError) : SbiError :=
+  if reselectedFailed.isEmpty then e
+  else { e with attempted := e.attempted ++ reselectedFailed }
+
+theorem relayRetransmitted_unmodified (e : SbiError) : relayRetransmitted [] e = e := rfl
+
+/-! ## Clause 6.10.8.2, 6.10.8.3: originator of an error -/
+
+/-- Clause 6.10.8.2: the originator should set `Server` with its type and identity (FQDN of
+an SCP or SEPP, instance id of an NF). -/
+@[req "REQ-29500-6.10.8.2-001" "REQ-29500-6.10.8.2-002" "REQ-29500-6.10.8.2-003"]
+def originate (nfType identity : String) (status : Nat) (cause : Option String) : SbiError :=
+  { status, cause, server := some (nfType, identity) }
+
+/-- Clause 6.10.8.3: a relaying SCP or SEPP adds `Via` (protocol, its type and FQDN) and
+forwards status and application error unchanged. -/
+@[req "REQ-29500-6.10.8.3-001" "REQ-29500-6.10.8.3-002" "REQ-29500-6.10.8.3-003" "REQ-29500-6.10.8.3-004"]
+def relayError (nfType fqdn : String) (e : SbiError) : SbiError :=
+  { e with via := e.via ++ [(nfType, fqdn)] }
+
+@[req "REQ-29500-6.10.8.3-006"]
+theorem relayError_unchanged (t f : String) (e : SbiError) :
+    (relayError t f e).status = e.status ∧ (relayError t f e).cause = e.cause ∧
+    (relayError t f e).server = e.server := ⟨rfl, rfl, rfl⟩
+
+/-- Who originated an error, as seen by the client whose next hop is `nextHop`. -/
+@[req "REQ-29500-6.10.8.2-004" "REQ-29500-6.10.8.3-005"]
+def originatedByNextHop (nextHop : String) (e : SbiError) : Option Bool :=
+  if e.via.any (·.2 == nextHop) then some false
+  else e.server.map (·.2 == nextHop)
+
+theorem originatedByNextHop_originate (t i : String) (s : Nat) (c : Option String) :
+    originatedByNextHop i (originate t i s c) = some true := by
+  simp [originatedByNextHop, originate]
+
+/-- Failures an SCP may hit when handling a request. -/
+inductive ScpFailure where
+  | noReachableTarget
+  | nrfUnreachable
+  /-- Status answered by the NRF to the discovery request. -/
+  | nrfError (status : Nat) (cause : Option String)
+  | noMatchingProducer
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.8.2: the error an SCP originates, with its FQDN in `Server`. -/
+@[req "REQ-29500-6.10.8.2-005" "REQ-29500-6.10.8.2-008" "REQ-29500-6.10.8.2-009" "REQ-29500-6.10.8.2-010"]
+def scpError (fqdn : String) : ScpFailure → SbiError
+  | .noReachableTarget => originate "SCP" fqdn 504 (some "TARGET_NF_NOT_REACHABLE")
+  | .nrfUnreachable => originate "SCP" fqdn 504 (some "NRF_NOT_REACHABLE")
+  | .nrfError s c =>
+    if 500 ≤ s ∨ s = 429 then originate "SCP" fqdn 502 (some "NF_DISCOVERY_ERROR")
+    else originate "SCP" fqdn s c
+  | .noMatchingProducer => originate "SCP" fqdn 400 (some "NF_DISCOVERY_FAILURE")
+
+/-- Clause 6.10.8.2: NRF 4xx errors are relayed with their cause; every case carries the SCP
+identity. -/
+@[req "REQ-29500-6.10.8.2-011" "REQ-29500-6.10.8.2-012" "REQ-29500-6.10.8.2-013" "REQ-29500-6.10.8.2-014"]
+theorem scpError_server (f : String) (x : ScpFailure) : (scpError f x).server = some ("SCP", f) := by
+  cases x <;> simp only [scpError, originate]
+  split <;> rfl
+
+/-- Clause 6.10.8.2: a cSEPP rejects a request carrying `encBlockIndex` from an NF, naming
+the incorrect IE and itself. -/
+@[req "REQ-29500-6.10.8.2-006" "REQ-29500-6.10.8.2-007"]
+def cseppRejectEncBlockIndex (fqdn : String) (mandatoryIe : Bool) : SbiError :=
+  originate "SEPP" fqdn 400
+    (some (if mandatoryIe then "MANDATORY_IE_INCORRECT" else "OPTIONAL_IE_INCORRECT"))
+
+/-! ## Clause 6.10.9.1: redirection -/
+
+/-- A redirect answer. -/
+structure Redirect where
+  status : Nat
+  location : Option String
+  targetNfId : Option String := none
+  /-- `RedirectResponse` cause and the proxy it points at. -/
+  cause : Option String := none
+  targetProxy : Option ApiRoot := none
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.9.1: redirection to another instance uses 307 or 308 with `Location`, and
+should name the instance in `3gpp-Sbi-Target-Nf-Id` when it changes. -/
+@[req "REQ-29500-6.10.9.1-001" "REQ-29500-6.10.9.1-002" "REQ-29500-6.10.9.1-003"]
+def redirectToInstance (permanent : Bool) (location : String) (nfId : Option String) : Redirect :=
+  { status := if permanent then 308 else 307, location := some location, targetNfId := nfId }
+
+/-- Clause 6.10.9.1: redirection to another SCP or SEPP: `RedirectResponse` with the cause
+and the target, plus an implementation specific `Location`. -/
+@[req "REQ-29500-6.10.9.1-007" "REQ-29500-6.10.9.1-008" "REQ-29500-6.10.9.1-010" "REQ-29500-6.10.9.1-011"]
+def redirectToProxy (permanent sepp : Bool) (target : ApiRoot) (location : String) : Redirect :=
+  { status := if permanent then 308 else 307, location := some location,
+    cause := some (if sepp then "SEPP_REDIRECTION" else "SCP_REDIRECTION"),
+    targetProxy := some target }
+
+/-- What the client does with a redirect. -/
+inductive FollowUp where
+  | retryAt (uri : String)
+  | retryViaProxy (apiRoot : ApiRoot)
+  | fail
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.9.1: a proxy redirection ignores `Location` and uses the indicated apiRoot;
+otherwise the request goes to the new instance. -/
+@[req "REQ-29500-6.10.9.1-004" "REQ-29500-6.10.9.1-009" "REQ-29500-6.10.9.1-012"]
+def followRedirect (r : Redirect) : FollowUp :=
+  if r.cause == some "SCP_REDIRECTION" || r.cause == some "SEPP_REDIRECTION" then
+    (r.targetProxy.map .retryViaProxy).getD .fail
+  else (r.location.map .retryAt).getD .fail
+
+theorem followRedirect_proxy (p s : Bool) (t : ApiRoot) (l : String) :
+    followRedirect (redirectToProxy p s t l) = .retryViaProxy t := by
+  cases s <;> simp [followRedirect, redirectToProxy]
+
+/-- Clause 6.10.9.1: an SCP forwards a redirect that changes the path; otherwise local policy
+may let it follow the redirect itself, then naming the new target to the client. -/
+@[req "REQ-29500-6.10.9.1-005" "REQ-29500-6.10.9.1-006"]
+def scpOnRedirect (samePath followByPolicy : Bool) : Bool := samePath && followByPolicy
+
+theorem scpOnRedirect_path_change (p : Bool) : scpOnRedirect false p = false := rfl
+
+/-! ## Clause 6.10.10: loops -/
+
+/-- Outcome of forwarding with loop protection. -/
+inductive ForwardDecision where
+  | forward (maxHops : Option Nat) (via : List String)
+  | reject (status : Nat) (cause : String)
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.10.2: depth control: the client or first SCP inserts
+`3gpp-Sbi-Max-Forward-Hops`; each SCP forwarding to an SCP rejects at zero, else
+decrements. -/
+@[req "REQ-29500-6.10.10.2-001" "REQ-29500-6.10.10.2-002" "REQ-29500-6.10.10.2-003" "REQ-29500-6.10.10.2-004"]
+def forwardDepth (header : Option Nat) (configured : Nat) : Except (Nat × String) Nat :=
+  match header with
+  | none => .ok configured
+  | some 0 => .error (502, "MAX_SCP_HOPS_REACHED")
+  | some (n + 1) => .ok n
+
+theorem forwardDepth_decreases (n c m : Nat) (h : forwardDepth (some n) c = .ok m) : m < n := by
+  cases n with
+  | zero => simp [forwardDepth] at h
+  | succ k => simp [forwardDepth] at h; omega
+
+/-- Clause 6.10.10.3: proxies, SCPs and SEPPs record themselves in `Via`; an SCP finding its
+own `SCP-<fqdn>` rejects with 400 `MSG_LOOP_DETECTED`. -/
+@[req "REQ-29500-6.10.10.3-001" "REQ-29500-6.10.10.3-002" "REQ-29500-6.10.10.3-003"]
+def forwardVia (detect : Bool) (own : String) (via : List String) : ForwardDecision :=
+  if detect && via.contains ("SCP-" ++ own) then .reject 400 "MSG_LOOP_DETECTED"
+  else .forward none (via ++ ["SCP-" ++ own])
+
+/-- A message cannot pass twice through the same SCP when detection is on. -/
+theorem forwardVia_twice (own : String) (v w : List String) (h : Option Nat)
+    (hf : forwardVia true own v = .forward h w) :
+    forwardVia true own w = .reject 400 "MSG_LOOP_DETECTED" := by
+  unfold forwardVia at hf ⊢
+  split at hf
+  · simp at hf
+  · cases hf; simp
+
+/-- Clause 6.10.10.1: several SCPs may loop; two optional mechanisms detect it. -/
+@[req "REQ-29500-6.10.10.1-001" "REQ-29500-6.10.10.1-002" "REQ-29500-6.10.10.1-003"]
+structure LoopProtection where
+  depthControl : Bool := false
+  viaDetection : Bool := false
+  deriving DecidableEq, Repr
+
+end FiveGLean.TS29500
