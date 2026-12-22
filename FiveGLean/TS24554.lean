@@ -42,5 +42,6 @@ import FiveGLean.TS24554.U2UDiscovery
 import FiveGLean.TS24554.U2UProcedures
 import FiveGLean.TS24554.U2USecurity
 import FiveGLean.TS24554.U2UServer
+import FiveGLean.TS24554.MultiHopAnnounce
 import FiveGLean.TS24554.Xml
 import FiveGLean.TS24554.Tests
