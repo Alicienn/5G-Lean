@@ -49,6 +49,11 @@ import FiveGLean.TS23502.TimeSyncExposure
 import FiveGLean.TS23502.UeIdExposure
 import FiveGLean.TS23502.MemberUeSelection
 import FiveGLean.TS23502.ExposureTests
+import FiveGLean.TS23502.PolicyAssociation
+import FiveGLean.TS23502.PolicyServices
+import FiveGLean.TS23502.NfDiscovery
+import FiveGLean.TS23502.PfdUpuRat
+import FiveGLean.TS23502.PolicyDiscoveryTests
 
 /-!
 # TS 23.502: procedures for the 5G system
