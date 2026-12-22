@@ -6058,6 +6058,27 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
 
+### AMB-10100: TS 29.512 clause 4.2.7 does not say what happens to the existing association
+
+- **TS / clause**: TS 29.512, clause 4.2.7 (REQ-29512-4.2.7-002, -003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: under-specification
+- **Issue**: A more recent colliding Create request is accepted, but the fate of the existing SM Policy Association is not stated.
+- **Interpretation chosen**: The new association replaces the existing one for that UE and PDU session.
+- **Alternatives**: keep both until the SMF deletes the old one.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.PcfState.insert`
+
+### AMB-10101: TS 29.512 clause 4.2.2.6 "supported by the VPLMN" is not defined
+
+- **TS / clause**: TS 29.512, clause 4.2.2.6 (REQ-29512-4.2.2.6-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: under-specification
+- **Issue**: The authorized default QoS must contain values supported by the VPLMN, without defining when a value is supported.
+- **Interpretation chosen**: Support is a parameter of the PCF policy; an unsupported authorization is replaced by the values received from the VPLMN.
+- **Alternatives**: compare each QoS parameter separately.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
