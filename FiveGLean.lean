@@ -191,6 +191,7 @@ import FiveGLean.TS38331.FieldCellGroup
 import FiveGLean.TS38331.FieldScheduling
 import FiveGLean.TS38331.FieldMeas
 import FiveGLean.TS38331.FieldBearer
+import FiveGLean.TS38331.FieldPhy
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
