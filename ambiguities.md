@@ -44,6 +44,17 @@ None yet.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29503.Ueau.selectMethod`
 
+### AMB-2950302: TS 29.503 status of an unsupported event type
+
+- **TS / clause**: TS 29.503, clause 5.5.2.2.2 and Table 6.4.3.2.3.1-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The procedure says "403 Forbidden" when the requested event type is not supported; the response table of the same operation lists "501 Not Implemented" with `UNSUPPORTED_MONITORING_EVENT_TYPE`.
+- **Interpretation chosen**: 501, as in the response table.
+- **Alternatives**: 403, as in the procedure.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Ee.check`, `FiveGLean.TS29503.Ee.eventUnsupported`
+
 ### AMB-2952201: TS 29.522 label of the A-TID in the AKMA Key Identifier
 
 - **TS / clause**: TS 29.522, clause 5.14.5.4.2 (type AKId)
@@ -7017,6 +7028,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: release only optionally
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.MnUe.onTdcPrepExpiry`
+
+### AMB-3642306: eNB ignoring the cell list of an EN-DC resource status request
+
+- **TS / clause**: TS 36.423, clause 8.7.21.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: In the en-gNB initiated reporting, the eNB shall add the cells of the E-UTRA Cell To Report EN-DC List IE when the Registration Request is "add", and the same paragraph says that the eNB shall ignore that list, if included.
+- **Interpretation chosen**: The list is ignored when the Registration Request is "stop", which stops all cell measurements; it is used for "start" and "add".
+- **Alternatives**: the eNB never uses the list of an en-gNB initiated request
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.stopMeasurement`, `FiveGLean.TS36423.EnDc.addCells`
 
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 

@@ -1,0 +1,173 @@
+@6.2.6.2.2 Amf3GppAccessRegistration
+001|deregCallbackUri|C|identifiesUeWithinAmfSet
+002|guami|C|servingAmfGuami
+003|ratType|C|currentRatTypeOfUe
+004|supportedFeatures|C|featuresOfAmfInRequests
+005|supportedFeatures|C|commonFeaturesInResponses
+006|purgeFlag|F|registrationOperation
+009|imsVoPs|C|absenceMeansNonHomogeneousOrUnknown
+010|amfServiceNameDereg|C|amfServiceReceivingDeregistrationNotification
+011|amfServiceNamePcscfRest|C|amfServiceReceivingPcscfRestoration
+012|amfServiceNamePcscfRest|O|@pcscfRestorationCallbackUri
+013|initialRegistrationInd|V|initialRegistration|true
+014|initialRegistrationInd|F|!initialRegistration
+015|emergencyRegistrationInd|V|emergencyRegistration|true
+016|backupAmfInfo|R|consumerIsAmf&amfManagementWithoutUdsfSupported
+018|eps5GsMobilityWoN26|V|singleRegistrationMoveFromEpsWithoutN26|true
+022|epsInterworkingInfo|R|pgwSelectedPerApnForN26&non3gppEpsInterworkingSupported
+023|epsInterworkingInfo|C|onePgwPerApn
+024|contextInfo|C|headersReceivedWithRegistration
+025|contextInfo|F|sentOnNudm
+026|noEeSubscriptionInd|F|sentOnNudr
+027|noEeSubscriptionInd|C|whetherAmfHasNoEventSubscriptions
+028|supi|O|registrationRequestByAmf
+028|supi|S|getResponseForGpsiRequest
+029|ueReachableInd|R|ueNotReachable+ueReachabilityUnknown
+032,036|reRegistrationRequired|F|sentOnNudm
+033,037|reRegistrationRequired|O|notificationFromUdr&purgeFlagTrue
+034|reRegistrationRequired|F|adminDeregSubWithdrawnTrue
+038|adminDeregSubWithdrawn|F|reRegistrationRequiredTrue
+035,039|reRegistrationRequired|C|absenceMeansFalse
+040|dataRestorationCallbackUri|C|udrDataRestorationNotificationUri
+041|resetIds|C|assignedByUdr
+042|resetIds|C|matchingResetIdAllowsReRegistration
+043|disasterRoamingInd|C|disasterRoamingIndicationAsSpecified
+044|sorSnpnSiSupported|C|ueCapabilityForSorSnpnSi
+045|lastSynchronizationTime|F|sentOnNudr
+046|lastSynchronizationTime|F|!udrRestartIndTrue
+047|ueSnpnSubscriptionInd|F|!meLacksSorSnpnSi
+048|ueSnpnSubscriptionInd|C|snpnSubscriptionIndicationAsSpecified
+@6.2.6.2.3 AmfNon3GppAccessRegistration
+001|deregCallbackUri|C|identifiesUeWithinAmfSet
+002|guami|C|servingAmfGuami
+003|ratType|C|currentRatTypeOfUe
+004|supportedFeatures|C|featuresOfAmfInRequests
+005|supportedFeatures|C|commonFeaturesInResponses
+006|purgeFlag|F|registrationOperation
+009|amfServiceNameDereg|C|amfServiceReceivingDeregistrationNotification
+010|amfServiceNamePcscfRest|C|amfServiceReceivingPcscfRestoration
+011|amfServiceNamePcscfRest|O|@pcscfRestorationCallbackUri
+012|backupAmfInfo|R|consumerIsAmf&amfManagementWithoutUdsfSupported
+014|contextInfo|C|headersReceivedWithRegistration
+015|contextInfo|F|sentOnNudm
+016|noEeSubscriptionInd|F|sentOnNudr
+017|noEeSubscriptionInd|C|whetherAmfHasNoEventSubscriptions
+018|supi|O|registrationRequestByAmf
+018|supi|S|getResponseForGpsiRequest
+019,023|reRegistrationRequired|F|sentOnNudm
+020,024|reRegistrationRequired|O|notificationFromUdr&purgeFlagTrue
+021|reRegistrationRequired|F|adminDeregSubWithdrawnTrue
+025|adminDeregSubWithdrawn|F|reRegistrationRequiredTrue
+022,026|reRegistrationRequired|C|absenceMeansFalse
+027|dataRestorationCallbackUri|C|udrDataRestorationNotificationUri
+028|resetIds|C|assignedByUdr
+029|resetIds|C|matchingResetIdAllowsReRegistration
+030|disasterRoamingInd|C|disasterRoamingIndicationAsSpecified
+031|sorSnpnSiSupported|C|ueCapabilityForSorSnpnSi
+032|lastSynchronizationTime|F|sentOnNudr
+033|lastSynchronizationTime|F|!udrRestartIndTrue
+034|ueSnpnSubscriptionInd|F|!meLacksSorSnpnSi
+035|ueSnpnSubscriptionInd|C|snpnSubscriptionIndicationAsSpecified
+@6.2.6.2.4 SmfRegistration
+001|smfSetId|R|smfBelongsToSet
+002|supportedFeatures|C|featuresOfSmfInRequests
+003|supportedFeatures|C|commonFeaturesInResponses
+004|singleNssai|C|snssaiOfPduSession
+005|dnn|R|!emergencyServicesTrue
+006|dnn|C|networkIdentifierOnly
+007|plmnId|V|homeRoutedPduSession|homePlmnId
+008|plmnId|V|localBreakoutPduSession|servingPlmnId
+009|deregCallbackUri|C|identifiesUeWithinSmfSet
+010|contextInfo|C|headersReceivedWithRegistration
+011|contextInfo|F|sentOnNudm
+012|pcfId|R|smfToSelectSamePcf
+013|dataRestorationCallbackUri|C|udrDataRestorationNotificationUri
+014|resetIds|C|assignedByUdr
+015|resetIds|C|matchingResetIdAllowsReRegistration
+016|lastSynchronizationTime|F|sentOnNudr
+017|lastSynchronizationTime|F|!udrRestartIndTrue
+018|pduSessionReActivationRequired|F|sentOnNudm
+019|pduSessionReActivationRequired|O|notificationFromUdr
+021|pduSessionReActivationRequired|C|absenceMeansFalse
+022|staleCheckCallbackUri|C|containsUeIdentifierForSmfCorrelation
+023|udmStaleCheckCallbackUri|F|sentOnNudm
+024|udmStaleCheckCallbackUri|C|containsUeIdentifierForUdmCorrelation
+027|wildcardInd|F|sentOnNudm
+@6.2.6.2.5 DeregistrationData
+001|pduSessionId|R|smfDeregistration
+002|oldGuami|S|amfPlannedRemoval&originalAmfUnavailable
+@6.2.6.2.6 SmsfRegistration
+001|smsfSetId|R|smsfBelongsToSet
+002|supportedFeatures|C|featuresOfSmsfInRequests
+003|supportedFeatures|C|commonFeaturesInResponses
+004|plmnId|C|servingPlmnOfUe
+005|smsfMAPAddress|R|smsfSupportsMap
+006|smsfDiameterAddress|R|smsfSupportsDiameter
+007|contextInfo|C|headersReceivedWithRegistration
+008|contextInfo|F|sentOnNudm
+009|smsfSbiSupInd|R|smsfSupportsSbiMtSm
+010|dataRestorationCallbackUri|C|udrDataRestorationNotificationUri
+011|resetIds|C|assignedByUdr
+012|resetIds|C|matchingResetIdAllowsReRegistration
+013|lastSynchronizationTime|F|sentOnNudr
+014|lastSynchronizationTime|F|!udrRestartIndTrue
+015|ueMemoryAvailableInd|V|ueMemoryAvailableForSms|true
+016|ueMemoryAvailableInd|F|!ueMemoryAvailableForSms
+@6.2.6.2.7 Amf3GppAccessRegistrationModification
+002|purgeFlag|V|deregistrationOperation|TRUE
+004|backupAmfInfo|R|consumerIsAmf&amfManagementWithoutUdsfSupported&modifiesBackupAmfInfo
+005|backupAmfInfo|C|emptyArrayDeletesBackupAmfInfo
+006|epsInterworkingInfo|R|pgwSelectedPerApnForN26&non3gppEpsInterworkingSupported
+007|epsInterworkingInfo|R|otherPgwSelectedForSameDnn
+008|epsInterworkingInfo|C|onePgwPerApn
+@6.2.6.2.8 AmfNon3GppAccessRegistrationModification
+002|purgeFlag|V|deregistrationOperation|TRUE
+004|backupAmfInfo|R|consumerIsAmf&amfManagementWithoutUdsfSupported&modifiesBackupAmfInfo
+005|backupAmfInfo|C|emptyArrayDeletesBackupAmfInfo
+@6.2.6.2.9 PcscfRestorationNotification
+001|oldGuami|S|amfPlannedRemoval&originalAmfUnavailable
+@6.2.6.2.16 RegistrationLocationInfo
+001|plmnId|R|vgmlcAddressRegisteredByServingAmf
+002|plmnId|F|!vgmlcAddressRegisteredByServingAmf
+@6.2.6.2.20 IpSmGwRegistration
+001|ipSmGwMapAddress|R|ipSmGwSupportsMap
+002|ipSmGwDiameterAddress|R|ipSmGwSupportsDiameter
+003,004,005|ipsmgwIpv4|R|ipv4Available
+006|ipSmGwSbiSupInd|R|sbiSupportProvidedAtRegistration
+007|resetIds|C|assignedByUdr
+008|resetIds|C|matchingResetIdAllowsReRegistration
+@6.2.6.2.21 NwdafRegistration
+001|nwdafSetId|R|nwdafBelongsToSet
+002|contextInfo|C|headersReceivedWithRegistration
+003|contextInfo|F|sentOnNudm
+004|resetIds|C|assignedByUdr
+005|resetIds|C|matchingResetIdAllowsReRegistration
+@6.2.6.2.22 NwdafRegistrationModification
+001|nwdafSetId|R|nwdafBelongsToSet
+002|supportedFeatures|C|featuresOfNwdafInRequests
+003|supportedFeatures|C|commonFeaturesInResponses
+@6.2.6.2.23 SmfRegistrationModification
+003|pgwFqdn|V|deletesPgwFqdn|null
+@6.2.6.2.24 RoamingInfoUpdate
+001|roaming|R|roamingStatusChanged
+002|contextInfo|C|headersReceivedWithUpdate
+003|contextInfo|F|sentOnNudm
+@6.2.6.2.25 DataRestorationNotification
+001|plmnId|C|plmnOfOriginatingUdmOrUdr
+002|plmnId|R|sentByUdmToConsumerInOtherPlmn
+003|noResynchronizationRequired|F|!rediscoveryIndTrue
+004|resynchronizationTime|C|resynchronizationDeadline
+005|resynchronizationTime|F|noResynchronizationRequiredTrue
+@6.2.6.2.29 RoutingInfoSmResponse
+001|mpsMsgIndication|F|noMpsForMessaging
+@6.2.6.2.30 IpSmGwInfo
+001|ipSmGwGuidance|R|requestIpSmGwIndTrue
+@6.2.6.2.32 SmsRouterInfo
+001,002,003|routerIpv4|R|ipv4Available
+@6.2.6.2.33 SmsfRegistrationModification
+003|ueMemoryAvailableInd|V|ueMemoryAvailableForSms|true
+004|ueMemoryAvailableInd|F|!ueMemoryAvailableForSms
+@6.2.6.2.35 ReauthNotificationInfo
+001|oldGuami|S|amfPlannedRemoval&originalAmfUnavailable
+@6.2.6.2.37 DeregistrationRespData
+001|smfEventRemovedInd|V|smfImplicitlyRemovedEventSubscriptions|true
