@@ -396,7 +396,6 @@ theorem patchOkFull_not_encrypted (known : List Intermediary) (v : String → Si
   · rename_i ri hf
     simp only [Bool.and_eq_true, List.all_eq_true] at h
     have := h.2 op hop
-    simp only [Bool.and_eq_true] at this
     simpa using this.2
   · simp at h
 
