@@ -541,12 +541,12 @@ theorem slSegmentSize_le (a : Option Nat) (sdu room : Nat) :
     slSegmentSize a sdu room ≤ room ∧ slSegmentSize a sdu room ≤ sdu ∨ room < sdu ∧ slSegmentSize a sdu room = room := by
   unfold slSegmentSize
   by_cases h : sdu ≤ room
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     left
     cases a with
     | none => exact ⟨h, Nat.le_refl _⟩
     | some k => exact ⟨Nat.le_trans (Nat.min_le_right _ _) h, Nat.min_le_right _ _⟩
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     right
     exact ⟨Nat.lt_of_not_le h, rfl⟩
 
@@ -602,7 +602,6 @@ theorem slPlace_ordered (sdus : List SubPdu) (ces : List (SlItem × SubPdu)) (pa
       refine ⟨?_, ih (fun b hb => hl b (List.mem_cons_of_mem _ hb))⟩
       rintro _ ⟨b, hb, rfl⟩
       rw [hl a (List.mem_cons_self ..), hl b (List.mem_cons_of_mem _ hb)]
-      try exact Nat.le_refl _
   unfold Ordered slPlace
   simp only [List.map_append, List.pairwise_append, List.count_append, List.mem_map]
   refine ⟨⟨⟨pw _ _ h1, pw _ _ h2', ?_⟩, pw _ _ h3, ?_⟩, ?_⟩

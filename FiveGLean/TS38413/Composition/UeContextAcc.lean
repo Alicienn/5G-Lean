@@ -66,7 +66,7 @@ theorem connect_acc_A (kind : LinkKind) (A : Machine σa (mba ⊕ ιa) (mab ⊕ 
     cases hba : n.ba with
     | nil => simpa [hba] using hn
     | cons x rest =>
-      simp only [hba]
+      simp only
       have := hA n.a (.inl x)
       have h5 := sum_peerMsgs respMsg resp h1 h2 (os := (A.step n.a (.inl x)).2)
       simp only [List.map_append, List.sum_append, h5, List.map_cons, List.map_nil, List.sum_cons,
@@ -103,7 +103,7 @@ theorem connect_acc_B (kind : LinkKind) (A : Machine σa (mba ⊕ ιa) (mab ⊕ 
     cases hab : n.ab with
     | nil => simpa [hab] using hn
     | cons x rest =>
-      simp only [hab]
+      simp only
       have := hB n.b (.inl x)
       have h5 := sum_peerMsgs respMsg resp h1 h2 (os := (B.step n.b (.inl x)).2)
       simp only [List.map_append, List.sum_append, h5, List.map_cons, List.map_nil, List.sum_cons,

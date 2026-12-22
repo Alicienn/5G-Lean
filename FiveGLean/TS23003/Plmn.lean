@@ -251,8 +251,8 @@ theorem NidAssignmentMode.ofCode_code (m : NidAssignmentMode) : ofCode m.code = 
   | spare v h =>
     show ofCode v = spare v h
     unfold ofCode
-    rw [dif_neg (show ¬ v.val = 0 by omega), dif_neg (show ¬ v.val = 1 by omega),
-      dif_neg (show ¬ v.val = 2 by omega)]
+    rw [dite_eq_right (show ¬ v.val = 0 by omega), dite_eq_right (show ¬ v.val = 1 by omega),
+      dite_eq_right (show ¬ v.val = 2 by omega)]
   | _ => rfl
 
 /-- Network Identifier: 11 hexadecimal digits, one for the assignment mode and

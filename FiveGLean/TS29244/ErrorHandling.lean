@@ -165,7 +165,7 @@ theorem definedIes_new (defined : List Nat) (ies : List (Nat × List UInt8)) (t 
     (v : List UInt8) (h : defined.contains t = false) :
     definedIes defined (ies ++ [(t, v)]) = definedIes defined ies := by
   simp only [definedIes, List.filter_append, List.filter_cons, List.filter_nil, h,
-    Bool.false_eq_true, if_false, List.append_nil]
+    Bool.false_eq_true, ite_false, List.append_nil]
 
 /-- Only the permitted number of repetitions of an IE type is handled, from the first. -/
 @[req "REQ-29244-7.6.10-001" "REQ-29244-7.6.10-002"]

@@ -57,7 +57,7 @@ theorem uv_u_lt (mode : Hopping) (nId ns nHop : Nat) (c : List Nat) :
 
 theorem uv_v_lt (mode : Hopping) (nId ns nHop : Nat) (c : List Nat) :
     (uv mode nId ns nHop c).2 < 2 := by
-  cases mode <;> simp [uv] <;> omega
+  cases mode <;> simp [uv]; omega
 
 /-- Initialisation of `c(i)` per mode, at the start of each radio frame. -/
 def groupCinit : Hopping → Nat → Nat

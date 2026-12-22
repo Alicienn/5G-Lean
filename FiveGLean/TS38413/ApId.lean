@@ -177,12 +177,12 @@ theorem release_mono (tbl : List Conn) {ids ids' : List Nat} (h : ∀ i ∈ ids,
           simp only [Bool.not_eq_true', List.any_eq_false] at hc ⊢
           intro i hi
           exact hc i (h i hi)
-        rw [List.filter_cons, List.filter_cons, if_pos hc, if_pos hc2]
+        rw [List.filter_cons, List.filter_cons, ite_eq_left hc, ite_eq_left hc2]
         exact ih.cons_cons c
-      · rw [List.filter_cons, if_neg hc]
+      · rw [List.filter_cons, ite_eq_right hc]
         by_cases hc2 : (!(ids.any fun i => c.loc == some i || c.rem == some i)) = true
-        · rw [List.filter_cons, if_pos hc2]; exact ih.cons c
-        · rw [List.filter_cons, if_neg hc2]; exact ih
+        · rw [List.filter_cons, ite_eq_left hc2]; exact ih.cons c
+        · rw [List.filter_cons, ite_eq_right hc2]; exact ih
   exact key tbl
 
 /-- The reading "both received AP IDs are erroneous" releases at least the connections that
