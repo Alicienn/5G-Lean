@@ -9,16 +9,23 @@ import FiveGLean.TS29510.Subscription
 import FiveGLean.TS29510.SubscriptionTests
 import FiveGLean.TS29510.AccessToken
 import FiveGLean.TS29510.AccessTokenTests
+import FiveGLean.TS29510.ApiNfm
+import FiveGLean.TS29510.DataCommon
+import FiveGLean.TS29510.DataProfile
+import FiveGLean.TS29510.DataSubscription
+import FiveGLean.TS29510.DataInfos
+import FiveGLean.TS29510.DataInfosMore
+import FiveGLean.TS29510.DataEnums
 
 /-!
 # TS 29.510: NRF services
 
-Umbrella of the NRF NF management model (`FiveGLean/TS29510/Management.lean`), the
-subscription and notification model (`FiveGLean/TS29510/Subscription.lean`) and the
-NF discovery model (`FiveGLean/TS29510/Discovery.lean`).
-Waivers: `FiveGLean/TS29510/Waivers.md`, `FiveGLean/TS29510/WaiversSubscription.md`,
-`FiveGLean/TS29510/WaiversDiscovery.md`.
-Umbrella of the NRF NF management model (`FiveGLean/TS29510/Management.lean`) and
-NF discovery model (`FiveGLean/TS29510/Discovery.lean`).
-Waivers: `FiveGLean/TS29510/Waivers.md`, `FiveGLean/TS29510/WaiversDiscovery.md`.
+* Procedures (clause 5): NF management (`Management.lean`), subscriptions and notifications
+  (`Subscription.lean`), discovery (`Discovery.lean`), access tokens and bootstrapping
+  (`AccessToken.lean`).
+* The Nnrf_NFManagement API (clause 6.1): resources and methods (`ApiNfm.lean`), data model
+  (`DataProfile.lean`, `DataSubscription.lean`, `DataInfos.lean`, `DataInfosMore.lean`,
+  `DataEnums.lean`, on the formats of `DataCommon.lean`).
+
+Waivers: `Waivers.md`, `WaiversSubscription.md`, `WaiversDiscovery.md`, `WaiversAccessToken.md`.
 -/
