@@ -372,9 +372,10 @@ def n3DecodeLarge (N3 M idx : Nat) (minit : Int) : List Nat :=
     let n : Nat := n0 + 1
     if (n : Int) ≤ minit + ((2 * M : Nat) : Int) - 1 then n else n + (N3 - 2 * M)
 
-/-- `M_initial` from `i₁,₅` (`i₁,₅ - 2M + 1`; the exact map is not given by the
-converted text, see AMB-38214-CSI-2). -/
-def minitOf (M i15 : Nat) : Int := (i15 : Int) - 2 * M + 1
+/-- `M_initial` from `i₁,₅` (clause 5.2.2.2.5): the report is `i₁,₅ = M_initial`
+when `M_initial = 0` and `i₁,₅ = M_initial + 2M` when `M_initial < 0`, so
+`M_initial = i₁,₅ - 2M` unless `i₁,₅ = 0`. -/
+def minitOf (M i15 : Nat) : Int := if i15 = 0 then 0 else (i15 : Int) - 2 * M
 
 /-- Table 5.2.2.2.5-2: `(p⁽¹⁾)⁴ = 2^(k-15)` for `k ∈ {1,…,15}`; `k = 0` is
 reserved. Returned as `(1, 2^(15-k))`. -/
@@ -504,6 +505,7 @@ theorem paramCombR16_wf : (List.range 10).all (fun k => match paramCombR16 k wit
 #guard n3Decode 13 4 (comb 12 3 - 1) == [0, 1, 2, 3]
 #guard n3Decode 13 1 0 == [0]
 -- N3 = 24, M = 4: window of 2M = 8 indices after M_initial
+#guard (List.range 8).map (minitOf 4) == [0, -7, -6, -5, -4, -3, -2, -1]
 #guard n3DecodeLarge 24 4 0 0 == [0, 5, 6, 7]
 #guard n3DecodeLarge 24 4 0 (-7) == [0, 21, 22, 23]
 #guard (List.range (comb 7 3)).all fun i => incrBelow 24 (n3DecodeLarge 24 4 i (-3))

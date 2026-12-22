@@ -132,14 +132,14 @@ theorem Cause.decodeValue_encodeValue (c : Cause) (h : c.wf = true) :
     Bytes.toNat_octet (by unfold Cause.flagOctet; cases pce <;> cases bce <;> cases cs <;> simp)
   cases off with
   | none =>
-    simp only [Cause.encodeValue, List.append_nil, Cause.decodeValue, if_neg hne, hf,
+    simp only [Cause.encodeValue, List.append_nil, Cause.decodeValue, ite_eq_right hne, hf,
       Bytes.toNat_octet hv]
     cases pce <;> cases bce <;> cases cs <;> simp [Cause.flagOctet]
   | some p =>
     obtain ⟨t, i⟩ := p
     simp only [Bool.and_eq_true, decide_eq_true_eq] at ho
     simp only [Cause.encodeValue, List.cons_append, List.nil_append, Cause.decodeValue,
-      if_neg hne, hf, Bytes.toNat_octet hv, Bytes.toNat_octet ho.1,
+      ite_eq_right hne, hf, Bytes.toNat_octet hv, Bytes.toNat_octet ho.1,
       Bytes.toNat_octet (show i < 256 by omega), Nat.mod_eq_of_lt ho.2]
     cases pce <;> cases bce <;> cases cs <;> simp [Cause.flagOctet]
 

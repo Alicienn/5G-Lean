@@ -72,4 +72,23 @@ example : (run (endc ++ [dl (.reconfiguration { nrConfig := some .release })])).
 /-- A release returns to `RRC_IDLE` with nothing configured. -/
 example : (run (endc ++ [dl (.release .other false none)])).1.st = {} := by decide
 
+/-! ## Mobility between LTE and NR -/
+
+def toNr : DlMsg := .mobilityFromEutra { target := .nr }
+
+/-- Handover to NR: the UE leaves E-UTRA once NR reports success. -/
+example : (run (attached ++ [dl toNr, low .mobilitySuccess])).1.st = {} := by decide
+
+/-- A failed handover to NR leads to re-establishment in LTE. -/
+example : (run (attached ++ [dl toNr, low .mobilityFailure])).1.st.proc =
+    .reestSelecting .handoverFailure := by decide
+
+/-- Handover from NR to E-UTRA: connected with security, T304 running until the
+random access succeeds. -/
+def fromNr : TInput Input := .input (.handoverToEutra .fromOtherRat { srb2Add := true } 2 true)
+
+example : (run [fromNr, low .randomAccessSuccess]).1.st.rrc = .connected ∧
+    (run [fromNr, low .randomAccessSuccess]).1.st.security = true ∧
+    (run [fromNr, low .randomAccessSuccess]).1.st.incoming = false := by decide
+
 end FiveGLean.TS36331.Tests
