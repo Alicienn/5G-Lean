@@ -39,3 +39,15 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.9.3-001 | Trigger of the procedure by the Registration Request (TS 23.502). |
 | 6.9.4.4-014 | Introduction of the NH rules. |
 | 6.9.5.1-001, -002, 6.9.5.2-001 | Introductions of the synchronization rules. |
+
+## TS 33.501 clauses 6.10 to 6.12: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.10.2.4.3-005 | Observation that protected UP messages may arrive before the SN Counter value. |
+
+## TS 33.501 annex Z: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| Z.3-003 | Leftover drafting instruction about a removed editor's note, not a requirement. |

@@ -283,6 +283,8 @@ import FiveGLean.TS24301.AttachRejectTests
 import FiveGLean.TS24301.AttachMore
 import FiveGLean.TS24301.AttachCombined
 import FiveGLean.TS24301.AttachCombinedTests
+import FiveGLean.TS24301.ServiceRequest
+import FiveGLean.TS24301.ServiceRequestTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
@@ -607,6 +609,25 @@ import FiveGLean.TS33501.TransitionSteps
 import FiveGLean.TS33501.NextHop
 import FiveGLean.TS33501.N2Mobility
 import FiveGLean.TS33501.KeyUpdates
+import FiveGLean.TS33501.DualConnectivity
+import FiveGLean.TS33501.Reestablishment
+import FiveGLean.TS33501.Privacy
+import FiveGLean.TS33501.HomeCounters
+import FiveGLean.TS33501.CiotLtm
+import FiveGLean.TS33501.Interworking
+import FiveGLean.TS33501.Interfaces
+import FiveGLean.TS33501.Emergency
+import FiveGLean.TS33501.SecondaryAuth
+import FiveGLean.TS33501.Non3gpp
+import FiveGLean.TS33501.SbaTls
+import FiveGLean.TS33501.N32f
+import FiveGLean.TS33501.SbaAuthz
+import FiveGLean.TS33501.Features
+import FiveGLean.TS33501.Services
+import FiveGLean.TS33501.AnnexCtoL
+import FiveGLean.TS33501.Snpn
+import FiveGLean.TS33501.AnnexMtoS
+import FiveGLean.TS33501.AnnexTtoZ
 
 /-!
 # FiveGLean
