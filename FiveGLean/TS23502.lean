@@ -45,6 +45,10 @@ import FiveGLean.TS23502.EventExposure
 import FiveGLean.TS23502.UpfExposure
 import FiveGLean.TS23502.ParameterProvisioning
 import FiveGLean.TS23502.AfRequests
+import FiveGLean.TS23502.TimeSyncExposure
+import FiveGLean.TS23502.UeIdExposure
+import FiveGLean.TS23502.MemberUeSelection
+import FiveGLean.TS23502.ExposureTests
 
 /-!
 # TS 23.502: procedures for the 5G system
