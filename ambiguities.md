@@ -33,6 +33,17 @@ Rules:
 
 None yet.
 
+### AMB-2950301: TS 29.503 authentication method of an N5GC device
+
+- **TS / clause**: TS 29.503, clause 5.4.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The clause says the method "shall be EAP based" without naming which one when the subscription provisions 5G AKA.
+- **Interpretation chosen**: EAP-TLS (the method of TS 33.501 Annex O); an already EAP based method is kept.
+- **Alternatives**: EAP-AKA'.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Ueau.selectMethod`
+
 ### AMB-2952201: TS 29.522 label of the A-TID in the AKMA Key Identifier
 
 - **TS / clause**: TS 29.522, clause 5.14.5.4.2 (type AKId)
