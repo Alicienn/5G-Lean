@@ -33,7 +33,8 @@ def ueEpsPdnConnection : R :=
 
 @[req "REQ-29502-6.1.6.2.27-002"]
 def ueEpsPdnConnectionEmpty : R :=
-  holds .ueEpsPdnConnection [""] (.or (.is .askedCompleteContext) (.is .askedAfCoordination))
+  shall .ueEpsPdnConnection (.or (.is .askedCompleteContext) (.is .askedAfCoordination)) [""]
+    (.or (.is .askedCompleteContext) (.is .askedAfCoordination))
 
 @[req "REQ-29502-6.1.6.2.27-003"]
 def smContext : R := shall .smContext (.is .askedCompleteContext)
@@ -154,7 +155,7 @@ def cnAssistedRanPara : R :=
   shall .cnAssistedRanPara (.is .causeCnAssistedRanTuning) ["CN assisted RAN parameters tuning"]
 
 @[req "REQ-29502-6.1.6.2.29-008"]
-def anType : R := shall .anType .always ["access type of the PDU session"]
+def anType : R := permitted .anType .always ["access type of the PDU session"]
 
 /-- All rules of the table. -/
 def rules : List R := [resourceStatus, cause, remoteError, remoteErrorTrue, cnAssistedRanPara,

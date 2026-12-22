@@ -168,12 +168,12 @@ def ismfPduSessionUri : R :=
 @[req "REQ-29502-6.1.6.2.9-043" "REQ-29502-6.1.6.2.9-044"]
 def vcnTunnelInfo : R :=
   shall .vcnTunnelInfo (.and (.is .hrPduSession)
-    (.and (.not (.is .n26EpsHandover)) (.not (.has .cpCiotEnabled)))) ["DL N9 tunnel of the V-UPF"]
+    (.and (.not (.is .n26EpsHandover)) (.not (.is .cpCiotAndNef)))) ["DL N9 tunnel of the V-UPF"]
 
 @[req "REQ-29502-6.1.6.2.9-045" "REQ-29502-6.1.6.2.9-046"]
 def icnTunnelInfo : R :=
   shall .icnTunnelInfo (.and (.is .ismfSession)
-    (.and (.not (.is .n26EpsHandover)) (.not (.has .cpCiotEnabled)))) ["DL N9 tunnel of the I-UPF"]
+    (.and (.not (.is .n26EpsHandover)) (.not (.is .cpCiotAndNef)))) ["DL N9 tunnel of the I-UPF"]
 
 @[req "REQ-29502-6.1.6.2.9-047" "REQ-29502-6.1.6.2.9-048"]
 def n9ForwardingTunnelInfo : R :=
@@ -444,7 +444,7 @@ def ecnMarkingCongestionInfoStatus : R :=
 @[req "REQ-29502-6.1.6.2.9-164" "REQ-29502-6.1.6.2.9-165"]
 def qosMonitoringPdSupported : R :=
   shall .qosMonitoringPdSupported (.and (.is .qmeSupported) (.is .pdInfoAvailable))
-    ["SUPPORTED", "NOT_SUPPORTED"]
+    ["SUPPORTED", "NOT_SUPPORTED", "UNKNOWN"]
 
 @[req "REQ-29502-6.1.6.2.9-166" "REQ-29502-6.1.6.2.9-167"]
 def qosMonitoringPdMethods : R :=
@@ -455,12 +455,13 @@ def qosMonitoringPdMethods : R :=
 @[req "REQ-29502-6.1.6.2.9-168" "REQ-29502-6.1.6.2.9-169"]
 def qosMonitoringCongestionSupported : R :=
   shall .qosMonitoringCongestionSupported (.and (.is .qmeSupported)
-    (.and (.is .emeciSupported) (.is .congestionInfoAvailable))) ["true", "false"]
+    (.and (.is .emeciSupported) (.is .congestionInfoAvailable)))
+    ["SUPPORTED", "NOT_SUPPORTED", "UNKNOWN"]
 
 @[req "REQ-29502-6.1.6.2.9-170" "REQ-29502-6.1.6.2.9-171"]
 def availBitRateMonSupported : R :=
   shall .availBitRateMonSupported (.and (.is .avabitSupported) (.is .bitRateInfoAvailable))
-    ["true", "false"]
+    ["SUPPORTED", "NOT_SUPPORTED", "UNKNOWN"]
 
 @[req "REQ-29502-6.1.6.2.9-172" "REQ-29502-6.1.6.2.9-173" "REQ-29502-6.1.6.2.9-174"]
 def pgwChangeInd : R := shall .pgwChangeInd (.is .pgwChangeReceived) ["true"]

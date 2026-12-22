@@ -31,7 +31,7 @@ inductive F where
   | ebiAssignRequested | ebiRevocationRequested | arpChangedForAllocatedEbi
   | responseToUeRequest | n1SmNotInterpreted | alwaysOnCase | hsmfUriCase | newAnchorNotSignalled
   | featureSupported | maReleaseOverOneAccess | maUpgradeAccepted | maOtherAccessRequested
-  | dnaiFromPcf | n4Control | n4ExtraControl | n4PsaChange | n4BpAndPsaChange
+  | dnaiFromPcf | noMoreDnaiOfInterest | n4Control | n4ExtraControl | n4PsaChange | n4BpAndPsaChange
   | smallDataRateApplicabilityChanged | qosMonitoringActivated | toEpsWithN26Indication
   | epsPdnContextChanged | n9SimultaneousChange | hrsboUpdateNeeded | localOffloadingUpdate
   | retainForAlternativeHplmnSlice | netLocNeeded | uliGranularityNeeded | serviceLevelAaCommand
@@ -132,7 +132,14 @@ def additionalCnTunnelInfo : R :=
     ["additional N9 tunnel of the UPF"]
 
 @[req "REQ-29502-6.1.6.2.15-038" "REQ-29502-6.1.6.2.15-039"]
-def dnaiList : R := shall .dnaiList (.is .dnaiFromPcf) ["DNAIs relevant for the PDU session"]
+def dnaiList : R :=
+  shall .dnaiList (.and (.is .dnaiFromPcf) (.not (.is .noMoreDnaiOfInterest)))
+    ["DNAIs relevant for the PDU session"] (.not (.is .noMoreDnaiOfInterest))
+
+/-- With no more DNAI of interest, `dnaiList` is present and encoded as an empty array. -/
+@[req "REQ-29502-6.1.6.2.15-042"]
+def dnaiListEmptied : R :=
+  shall .dnaiList (.is .noMoreDnaiOfInterest) ["[]"] (.is .noMoreDnaiOfInterest)
 
 /-- With DTSSA-Ext1 the list should be the full list of DNAIs of interest, without those supported
 by the anchor SMF. -/
@@ -237,7 +244,7 @@ def rules : List R :=
     epsBearerInfo, assignEbiList, revokeEbiList, modifiedEbiList, pti, n1SmInfoToUe,
     alwaysOnGranted, hsmfPduSessionUri, hsmfPduSessionUriOtherwise, newSmfId,
     newSmfPduSessionUri, supportedFeatures, cause, n1smCause, backOffTimer, maReleaseInd,
-    maAcceptedInd, additionalCnTunnelInfo, dnaiList, n4Info, n4InfoExt1, n4InfoExt2, n4InfoExt3,
+    maAcceptedInd, additionalCnTunnelInfo, dnaiList, dnaiListEmptied, n4Info, n4InfoExt1, n4InfoExt2, n4InfoExt3,
     smallDataRateControlEnabled, qosMonitoringInfo, epsPdnCnxInfo, epsPdnCnxInfoChanged,
     n9DataForwardingInd, n9InactivityTimer, hrsboInfo, localOffloadMgtInfo, altHplmnSnssai,
     pduSessionRetainInd, netLocInfoReqInd, uliChangeGranularity, serviceLevelAaContainer]
@@ -383,7 +390,7 @@ def pduSetSupportInd : R :=
 @[req "REQ-29502-6.1.6.2.16-039" "REQ-29502-6.1.6.2.16-040"]
 def qosMonitoringPdSupported : R :=
   shall .qosMonitoringPdSupported (.and (.is .qmeSupported) (.is .pdCapabilityChanged))
-    ["SUPPORTED", "NOT_SUPPORTED"]
+    ["SUPPORTED", "NOT_SUPPORTED", "UNKNOWN"]
 
 @[req "REQ-29502-6.1.6.2.16-041" "REQ-29502-6.1.6.2.16-042"]
 def qosMonitoringPdMethods : R :=
@@ -394,12 +401,14 @@ def qosMonitoringPdMethods : R :=
 @[req "REQ-29502-6.1.6.2.16-043" "REQ-29502-6.1.6.2.16-044"]
 def qosMonitoringCongestionSupported : R :=
   shall .qosMonitoringCongestionSupported (.and (.is .qmeSupported)
-    (.and (.is .emeciSupported) (.is .congestionCapabilityChanged))) ["true", "false"]
+    (.and (.is .emeciSupported) (.is .congestionCapabilityChanged)))
+    ["SUPPORTED", "NOT_SUPPORTED", "UNKNOWN"]
 
 @[req "REQ-29502-6.1.6.2.16-045" "REQ-29502-6.1.6.2.16-046"]
 def availBitRateMonSupported : R :=
   shall .availBitRateMonSupported
-    (.and (.is .avabitSupported) (.is .bitRateCapabilityChanged)) ["true", "false"]
+    (.and (.is .avabitSupported) (.is .bitRateCapabilityChanged))
+    ["SUPPORTED", "NOT_SUPPORTED", "UNKNOWN"]
 
 @[req "REQ-29502-6.1.6.2.16-047"]
 def serviceLevelAaContainer : R :=

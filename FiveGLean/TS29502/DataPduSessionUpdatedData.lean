@@ -27,7 +27,7 @@ inductive A where
 inductive F where
   | n1SmNotInterpreted | n4Response | n4ExtraResponse | ismfChangeHandoverN16a | dtssaExt1
   | requestHadFeatures | featureSupported | interPlmnVsmfChange | hplmnToVplmnIsmfMobility
-  | scidSupportedByBoth | vsmfChangedScid | ismfChanged16a | upSecurityMismatchXn
+  | scidSupportedByBoth | vsmfChangedScid | ismfChanged16a | multiHomingKnown | upSecurityMismatchXn
   | non3gppTo3gppHandover | ueIntegrityRateReceived | upIntegrityPreferredOrRequired
   | accessHandover | toEpsPossible | epsPdnContextChanged | interPlmnInfoChanged
   | hrsboRequestSupported | hrsboInfoChanged | localOffloadingToSignal | uliGranularityNeeded
@@ -85,7 +85,9 @@ def homeProvidedSmfChargingIdVsmfChange : R :=
   shall .homeProvidedSmfChargingId (.is .vsmfChangedScid)
 
 @[req "REQ-29502-6.1.6.2.12-018" "REQ-29502-6.1.6.2.12-019"]
-def ipv6MultiHomingInd : R := shall .ipv6MultiHomingInd (.is .ismfChanged16a) ["true", "false"]
+def ipv6MultiHomingInd : R := shall .ipv6MultiHomingInd (.and (.is .ismfChanged16a)
+    (.is .multiHomingKnown))
+    ["true", "false"]
 
 @[req "REQ-29502-6.1.6.2.12-020" "REQ-29502-6.1.6.2.12-021"]
 def upSecurityXn : R :=

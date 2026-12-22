@@ -40,7 +40,8 @@ inductive F where
   | peiAvailableNotYetProvided | vcnTunnelCase | icnTunnelCase | additionalTunnelChangedOrMa
   | servingNetworkChanged | accessTypeChanged | maResourcesOverOtherAccess
   | ratTypeAvailableAndChanged | ueLocationToReport | ueTimeZoneToReport | anTypeNon3gpp
-  | threeGppLocationAvailable | pauseChargingEnabled | ueRequestedModificationOrRelease
+  | threeGppLocationAvailable | pauseChargingEnabled | pauseChargingStartOrStop
+  | ueRequestedModificationOrRelease
   | knownN1SmNotInterpreted | unknownN1SmReceived | qosFlowsReleased
   | flowsRejectedAtEstablishment | gbrNotificationCase | upSecurityEnforcementCase
   | handoverRejectedUpSecurity | epsHandoverExecutionN26 | noResourceAllocated
@@ -118,7 +119,8 @@ def addUeLocation : R :=
 
 @[req "REQ-29502-6.1.6.2.11-022" "REQ-29502-6.1.6.2.11-023"]
 def pauseCharging : R :=
-  shall .pauseCharging (.is .pauseChargingEnabled) ["true", "false"]
+  shall .pauseCharging (.and (.is .pauseChargingEnabled) (.is .pauseChargingStartOrStop))
+    ["true", "false"]
 
 @[req "REQ-29502-6.1.6.2.11-024" "REQ-29502-6.1.6.2.11-025"]
 def pti : R := shall .pti (.is .ueRequestedModificationOrRelease) ["PTI received from the UE"]

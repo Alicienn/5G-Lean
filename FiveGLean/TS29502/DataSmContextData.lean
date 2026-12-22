@@ -43,7 +43,10 @@ inductive F where
   | roamingProfileAvailable | nefExtendedBuffering | ipv6IndexReceivedIsmfChange
   | redundancyInfoReceived | ranUnchangedTrue | pauseChargingEnabled | nspuSupported
   | bindingAvailable | sscModeAvailable | dlsetSupported | n9fscSupported | samePlmnIsmfVsmf
-  | hrsboVsmfChangeAuthorized | hrsboAddrAvailable | offloadIdsStored | ismfOffloadChange
+  | hrsboVsmfChangeAuthorized | hrsboAddrAvailable | hPlmnAddrAvailable
+  | vplmnOffloadingAvailable | vplmnDlAmbrAvailable | easInfoAvailable | trafficInfluAvailable
+  | dnsAddrAvailable | psaUpfAddrAvailable | localOffloadingAvailable | offloadIdsStored
+  | ismfOffloadChange
   | targetDnaiFromAf | pendingListReceived | localOffloadAllowedTrue | priorityUserReceived
   | delayMonitoringActivated
   deriving DecidableEq, Repr
@@ -328,31 +331,32 @@ def hDnsAddr : R :=
 
 @[req "REQ-29502-6.1.6.2.39-125" "REQ-29502-6.1.6.2.39-126" "REQ-29502-6.1.6.2.39-127"]
 def hPlmnAddr : R :=
-  shall .hPlmnAddr (.and hrsboChange (.is .hrsboAddrAvailable)) ["HPLMN address information"]
+  shall .hPlmnAddr (.and hrsboChange (.is .hPlmnAddrAvailable)) ["HPLMN address information"]
 
 @[req "REQ-29502-6.1.6.2.39-128" "REQ-29502-6.1.6.2.39-129"]
 def vplmnOffloadingInfoList : R :=
-  shall .vplmnOffloadingInfoList (.and hrsboChange (.is .hrsboAddrAvailable))
+  shall .vplmnOffloadingInfoList (.and hrsboChange (.is .vplmnOffloadingAvailable))
     ["offloading policies unknown to the target V-SMF"]
 
 @[req "REQ-29502-6.1.6.2.39-130" "REQ-29502-6.1.6.2.39-131"]
 def vplmnDlAmbr : R :=
-  shall .vplmnDlAmbr (.and hrsboChange (.is .hrsboAddrAvailable)) ["offloading DL Session AMBR"]
+  shall .vplmnDlAmbr (.and hrsboChange (.is .vplmnDlAmbrAvailable)) ["offloading DL Session AMBR"]
 
 @[req "REQ-29502-6.1.6.2.39-132"]
 def offloadIdsHr : R :=
-  shall .offloadIds (.and hrsboChange
-    (.and (.is .hrsboAddrAvailable) (.is .offloadIdsStored))) ["offload identifiers known"]
+  shall .offloadIds (.and hrsboChange (.is .offloadIdsStored)) ["offload identifiers known"]
 
 @[req "REQ-29502-6.1.6.2.39-133" "REQ-29502-6.1.6.2.39-134"]
-def offloadIdsIsmf : R := shall .offloadIds ismfLom ["offload identifiers known"]
+def offloadIdsIsmf : R :=
+  shall .offloadIds (.and ismfLom (.is .offloadIdsStored)) ["offload identifiers known"]
 
 @[req "REQ-29502-6.1.6.2.39-135"]
 def easInfoToRefreshHr : R :=
-  shall .easInfoToRefresh (.and hrsboChange (.is .hrsboAddrAvailable)) ["EAS information"]
+  shall .easInfoToRefresh (.and hrsboChange (.is .easInfoAvailable)) ["EAS information"]
 
 @[req "REQ-29502-6.1.6.2.39-136" "REQ-29502-6.1.6.2.39-137"]
-def easInfoToRefreshIsmf : R := shall .easInfoToRefresh ismfLom ["EAS information"]
+def easInfoToRefreshIsmf : R :=
+  shall .easInfoToRefresh (.and ismfLom (.is .easInfoAvailable)) ["EAS information"]
 
 @[req "REQ-29502-6.1.6.2.39-138" "REQ-29502-6.1.6.2.39-139"]
 def targetDnai : R :=
@@ -360,10 +364,11 @@ def targetDnai : R :=
 
 @[req "REQ-29502-6.1.6.2.39-140"]
 def trafficInfluInfoHr : R :=
-  shall .trafficInfluInfo (.and hrsboChange (.is .hrsboAddrAvailable)) ["traffic influence"]
+  shall .trafficInfluInfo (.and hrsboChange (.is .trafficInfluAvailable)) ["traffic influence"]
 
 @[req "REQ-29502-6.1.6.2.39-141" "REQ-29502-6.1.6.2.39-142"]
-def trafficInfluInfoIsmf : R := shall .trafficInfluInfo ismfLom ["traffic influence"]
+def trafficInfluInfoIsmf : R :=
+  shall .trafficInfluInfo (.and ismfLom (.is .trafficInfluAvailable)) ["traffic influence"]
 
 @[req "REQ-29502-6.1.6.2.39-143"]
 def pendingUpdateInfoList : R :=
@@ -382,14 +387,18 @@ def localOffloadingMgtAllowedInd : R :=
 def ismfLomAllowed : Cond A F := .and ismfLom (.is .localOffloadAllowedTrue)
 
 @[req "REQ-29502-6.1.6.2.39-148" "REQ-29502-6.1.6.2.39-149"]
-def dnsAddr : R := shall .dnsAddr ismfLomAllowed ["DNS server address"]
+def dnsAddr : R :=
+  shall .dnsAddr (.and ismfLomAllowed (.is .dnsAddrAvailable)) ["DNS server address"]
 
 @[req "REQ-29502-6.1.6.2.39-150" "REQ-29502-6.1.6.2.39-151"]
-def psaUpfAddr : R := shall .psaUpfAddr ismfLomAllowed ["PSA UPF address information"]
+def psaUpfAddr : R :=
+  shall .psaUpfAddr (.and ismfLomAllowed (.is .psaUpfAddrAvailable))
+    ["PSA UPF address information"]
 
 @[req "REQ-29502-6.1.6.2.39-152" "REQ-29502-6.1.6.2.39-153"]
 def localOffloadingInfoList : R :=
-  shall .localOffloadingInfoList ismfLomAllowed ["offloading information unknown to the target"]
+  shall .localOffloadingInfoList (.and ismfLomAllowed (.is .localOffloadingAvailable))
+    ["offloading information unknown to the target"]
 
 @[req "REQ-29502-6.1.6.2.39-154" "REQ-29502-6.1.6.2.39-155"]
 def priorityUserInd : R := shall .priorityUserInd (.is .priorityUserReceived) ["true"]

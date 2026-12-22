@@ -32,7 +32,8 @@ inductive F where
   | hrPduSession | ismfSession | cpCiotWithNef | cpCiot | maRegisteredBothAccesses | epsMobilityN26
   | n26LboRoaming | pauseChargingPolicy | ipv4Assigned | ipv6PrefixAssigned | n1SmNotInterpreted
   | mayMoveToEps | featureSupported | upIntegrityPreferredOrRequired | alwaysOnRequestedOrPolicy
-  | gpsiKnownNotProvided | maxIpDataRateKnown | ismfInsertedN16a | dnaiAvailable | dtssaExt1
+  | gpsiKnownNotProvided | maxIpDataRateKnown | ismfInsertedN16a | multiHomingKnown
+  | dnaiAvailable | dtssaExt1
   | maAccepted | chargingEpsMobilityHr | scidSupportedByBoth | nefExtendedBuffering
   | smallDataRateControlApplicable | ipv6InterfaceIdAssigned | ipv6IndexFromPcf
   | redundantUpPaths | rsnReceived | pauseChargingEnabled | nspuSupported
@@ -176,7 +177,8 @@ def dnaiListFull (ofInterest anchorSupported : List String) : List String :=
 
 @[req "REQ-29502-6.1.6.2.10-054" "REQ-29502-6.1.6.2.10-055"]
 def ipv6MultiHomingInd : R :=
-  shall .ipv6MultiHomingInd (.is .ismfInsertedN16a) ["true", "false"]
+  shall .ipv6MultiHomingInd (.and (.is .ismfInsertedN16a) (.is .multiHomingKnown))
+    ["true", "false"]
 
 @[req "REQ-29502-6.1.6.2.10-056" "REQ-29502-6.1.6.2.10-057"]
 def maAcceptedInd : R := shall .maAcceptedInd (.is .maAccepted) ["true"] (.is .maAccepted)
@@ -202,6 +204,7 @@ def nefExtBufSupportInd : R :=
 @[req "REQ-29502-6.1.6.2.10-065" "REQ-29502-6.1.6.2.10-066"]
 def smallDataRateControlEnabled : R :=
   shall .smallDataRateControlEnabled (.is .smallDataRateControlApplicable) ["true"]
+    (.is .smallDataRateControlApplicable)
 
 @[req "REQ-29502-6.1.6.2.10-067" "REQ-29502-6.1.6.2.10-068"]
 def ueIpv6InterfaceId : R :=
@@ -270,7 +273,8 @@ def reportUliImmediately {G : Type} [BEq G] (needed : Option G) (changedAt : Lis
 
 /-- All rules of the table. -/
 def rules : List R :=
-  [pduSessionType, sscMode, hcnTunnelInfo, cnTunnelInfo, additionalCnTunnelInfo, sessionAmbr,
+  [holds .smallDataRateControlEnabled ["false"] (.not (.is .smallDataRateControlApplicable)),
+    pduSessionType, sscMode, hcnTunnelInfo, cnTunnelInfo, additionalCnTunnelInfo, sessionAmbr,
     qosFlowsSetupList, hSmfInstanceId, smfInstanceId, pduSessionId, sNssai, additionalSnssai,
     enablePauseCharging, ueIpv4Address, ueIpv6Prefix, n1SmInfoToUe, epsPdnCnxInfo, epsBearerInfo,
     supportedFeatures, maxIntegrityProtectedDataRate, maxIntegrityProtectedDataRateDl,

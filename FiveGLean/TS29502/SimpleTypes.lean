@@ -19,6 +19,8 @@ structure Ranges where
 @[req "REQ-29502-6.1.6.3.2-001"]
 def Ranges.contains (r : Ranges) (n : Nat) : Bool := decide (r.lo ≤ n) && decide (n ≤ r.hi)
 
+def procedureTransactionId : Ranges := ⟨0, 255⟩
+def pduSessionPriority : Ranges := ⟨0, 31⟩
 def epsBearerId : Ranges := ⟨0, 15⟩
 def drbId : Ranges := ⟨1, 32⟩
 def additionalTnlNb : Ranges := ⟨1, 3⟩

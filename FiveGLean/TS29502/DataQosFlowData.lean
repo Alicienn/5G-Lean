@@ -267,10 +267,10 @@ def arp : R := shall .arp (.is .establishing) ["allocation and retention priorit
 @[req "REQ-29502-6.1.6.2.22-006"]
 def gbrQosFlowInfo : R := shall .gbrQosFlowInfo (.is .establishingGbrOrGbrModified)
 
-/-- `gbrQosFlowInfo` of a non-GBR flow is ignored. -/
+/-- `rqa` is only used for a non-GBR flow and ignored otherwise. -/
 @[req "REQ-29502-6.1.6.2.22-007"]
-def usedGbrInfo {I : Type} (gbr : Bool) (info : Option I) : Option I :=
-  if gbr then info else none
+def usedRqa {I : Type} (gbr : Bool) (rqa : Option I) : Option I :=
+  if gbr then none else rqa
 
 @[req "REQ-29502-6.1.6.2.22-008"]
 def rqa : R := permitted .rqa .always ["traffic may be subject to Reflective QoS"]

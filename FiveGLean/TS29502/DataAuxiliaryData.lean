@@ -307,7 +307,7 @@ inductive F where
 
 @[req "REQ-29502-6.1.6.2.55-001"]
 def ddnFailureSubsInd : Rule A F String :=
-  permitted .ddnFailureSubsInd (.is .subscribed) ["true"]
+  permitted .ddnFailureSubsInd .always ["true", "false"]
 @[req "REQ-29502-6.1.6.2.55-002"]
 def ddnFailureSubsInfoList : Rule A F String :=
   shall .ddnFailureSubsInfoList (.is .subscribed)
@@ -318,7 +318,8 @@ def notifyCorrelationId : Rule A F String := shall .notifyCorrelationId .always
 def dddTrafficDescriptorList : Rule A F String :=
   shall .dddTrafficDescriptorList (.is .descriptorsFromUdm)
 
-def rules : List (Rule A F String) := [ddnFailureSubsInd, ddnFailureSubsInfoList]
+def rules : List (Rule A F String) :=
+  [ddnFailureSubsInd, ddnFailureSubsInfoList, holds .ddnFailureSubsInd ["true"] (.is .subscribed)]
 
 def infoRules : List (Rule A F String) := [notifyCorrelationId, dddTrafficDescriptorList]
 
@@ -336,7 +337,7 @@ inductive F where
 
 @[req "REQ-29502-6.1.6.2.56-001" "REQ-29502-6.1.6.2.56-002"]
 def smallDataRateStatusReq : Rule A F String :=
-  shall .smallDataRateStatusReq (.is .rateStatusRequested) ["true"]
+  shall .smallDataRateStatusReq (.is .rateStatusRequested) ["true"] (.is .rateStatusRequested)
 @[req "REQ-29502-6.1.6.2.56-003"]
 def pduSessionContextType : Rule A F String :=
   shall .pduSessionContextType (.is .afCoordinationRequested) ["AF_COORDINATION_INFO"]
@@ -348,7 +349,9 @@ def smallDataRateStatus : Rule A F String :=
 def afCoordinationInfo : Rule A F String :=
   shall .afCoordinationInfo (.is .afCoordinationRequested)
 
-def requestRules : List (Rule A F String) := [smallDataRateStatusReq, pduSessionContextType]
+def requestRules : List (Rule A F String) :=
+  [smallDataRateStatusReq, pduSessionContextType,
+    holds .smallDataRateStatusReq ["false"] (.not (.is .rateStatusRequested))]
 
 def responseRules : List (Rule A F String) := [smallDataRateStatus, afCoordinationInfo]
 
@@ -452,9 +455,16 @@ inductive F where
 @[req "REQ-29502-6.1.6.2.62-001" "REQ-29502-6.1.6.2.62-002"]
 def remoteError : Rule A F String :=
   shall .remoteError (.and (.is .hrOrIsmf) (.is .originatedRemotely)) ["true"]
+    (.and (.is .hrOrIsmf) (.is .originatedRemotely))
 @[req "REQ-29502-6.1.6.2.62-003"]
 def remoteErrorLocal : Rule A F String :=
-  permitted .remoteError (.is .originatedLocally) ["false"]
+  permitted .remoteError (.is .originatedLocally)
+
+def rules : List (Rule A F String) :=
+  [remoteError, remoteErrorLocal, holds .remoteError ["false"] (.is .originatedLocally)]
+
+#guard valid rules (ctx [.originatedLocally]) (msg [(.remoteError, "false")])
+#guard valid rules (ctx [.hrOrIsmf, .originatedRemotely]) (msg [(.remoteError, "true")])
 
 end ProblemDetailsAddInfo
 
