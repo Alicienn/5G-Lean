@@ -43,6 +43,8 @@ import FiveGLean.TS23502.SmsTrigger
 import FiveGLean.TS23502.VoiceFallback
 import FiveGLean.TS23502.EventExposure
 import FiveGLean.TS23502.UpfExposure
+import FiveGLean.TS23502.ParameterProvisioning
+import FiveGLean.TS23502.AfRequests
 
 /-!
 # TS 23.502: procedures for the 5G system
