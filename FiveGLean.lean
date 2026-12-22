@@ -644,6 +644,7 @@ import FiveGLean.TS29512.CreateFeatures
 import FiveGLean.TS29512.CreateSmf
 import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
+import FiveGLean.TS36133
 
 /-!
 # FiveGLean
@@ -651,4 +652,3 @@ import FiveGLean.TS29512.CreateDeleteTests
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
-import FiveGLean.TS36133
