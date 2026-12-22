@@ -43,6 +43,7 @@ were derived from clause text, not from equations.
 | [F23122-03](F23122-03-satellite-timer-t-default.md) | 4.4.3.3.1.1 | default value | low |
 | [F23122-04](F23122-04-manual-list-unsupported-services.md) | 4.4.3.1.2 vs 4.4.3.1.1 j), k), l) | contradiction | low |
 | [F23122-05](F23122-05-v2x-a2x-rat-qualifier.md) | 3.1C iii), 3.1D iii) | missing condition | medium |
+| [F23122-06](F23122-06-snpn-no-service-plmn-subscription.md) | 4.9.3.1.1 | incomplete condition | medium |
 
 ## Ruled out
 

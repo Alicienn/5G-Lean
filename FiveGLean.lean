@@ -887,6 +887,8 @@ import FiveGLean.TS23122.Service
 import FiveGLean.TS23122.Mint
 import FiveGLean.TS23122.Registration
 import FiveGLean.TS23122.Updating
+import FiveGLean.TS23122.SnpnData
+import FiveGLean.TS23122.SnpnSelection
 import FiveGLean.E2E.Timed
 
 /-!
