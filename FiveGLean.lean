@@ -679,6 +679,9 @@ import FiveGLean.TS29522.Basic
 import FiveGLean.TS29522.Behaviour
 import FiveGLean.TS29522.Rules
 import FiveGLean.TS29522.Tests
+import FiveGLean.TS29522.Procedure
+import FiveGLean.TS29522.ProcedureTests
+import FiveGLean.TS29522.Procedures
 
 /-!
 # FiveGLean
