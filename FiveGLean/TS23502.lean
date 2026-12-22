@@ -62,6 +62,10 @@ import FiveGLean.TS23502.MobilitySessionTests
 import FiveGLean.TS23502.NrfServices
 import FiveGLean.TS23502.AmfServices
 import FiveGLean.TS23502.UdmServices
+import FiveGLean.TS23502.NefServices
+import FiveGLean.TS23502.SmfServices
+import FiveGLean.TS23502.OtherServices
+import FiveGLean.TS23502.Annexes
 
 /-!
 # TS 23.502: procedures for the 5G system
