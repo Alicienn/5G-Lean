@@ -6047,6 +6047,55 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
 
+### AMB-2950401: TS 29.504 subscriptions under /aiot-data
+
+- **TS / clause**: TS 29.504, clauses 5.2.2.1 and 6.1.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: The resource tree defines five data sets including "/aiot-data", while the sentence that places the notification subscription resource under "each of the data sets" lists only four of them.
+- **Interpretation chosen**: The subscription resource is modelled for every data set.
+- **Alternatives**: No data change subscription under "/aiot-data".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.Subscription.uri`, `FiveGLean.TS29504.notifiableDataSets`
+
+### AMB-2950402: TS 29.504 application error "DATABASE INCONSISTENCY"
+
+- **TS / clause**: TS 29.504, clause 6.1.6, Table 6.1.6-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The application error is written with a space, unlike every other error name, which uses underscores.
+- **Interpretation chosen**: The name is kept as written in the table.
+- **Alternatives**: "DATABASE_INCONSISTENCY".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.applicationErrors`
+
+## AMB-2455401
+
+- **TS / clause**: TS 24.554 clause 10.3.7.15
+- **Issue**: The clause on the initiating relay UE MAC address also states the conditions of the source and target end UE IP addresses and of an IP layer-2 reselection case.
+- **Interpretation chosen**: The sentences are read as separate presence conditions of the IEs they name.
+- **Alternatives**: attach them to the MAC address IE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.ModAccept.sourceIpForIpShall`, `targetIpForIpShall`, `reselectionL2Shall`
+
+## AMB-2455402
+
+- **TS / clause**: TS 24.554 clause 10.3.6.4
+- **Issue**: The layer-2 source end UE case speaks of an additional target "layer-3" end UE reached through a layer-2 relay.
+- **Interpretation chosen**: The end UE is layer-2, as in the parallel sentence of clause 10.3.7.5.
+- **Alternatives**: a mixed layer-2 / layer-3 link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Mod.targetEndSharedEvent`
+
+## AMB-2455403
+
+- **TS / clause**: TS 24.554 clause 11.3.29
+- **Issue**: The value fields of the ProSe identifier and application layer ID packet filter components refer to clauses 11.3.3 and 11.3.4, which describe information elements; whether a length octet is carried inside the component is not stated.
+- **Interpretation chosen**: One length octet followed by the value.
+- **Alternatives**: the value alone, delimited by the filter contents length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6185,6 +6234,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: the value alone, delimited by the filter contents length.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
+## AMB-2455404
+
+- **TS / clause**: TS 24.554 clause 7.2.3.5
+- **Issue**: The modification reject uses cause #16 "lack of local capabilities", while table 11.3.8.1 assigns value 16 to the unknown target UE IP address or MAC address and has no cause of that name.
+- **Interpretation chosen**: The value 16 given by the procedure is kept as a raw octet.
+- **Alternatives**: treat it as protocol error, unspecified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.lackOfCapabilitiesCode`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6302,6 +6360,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+### AMB-2927401: TS 29.274 Monitoring Event Information flags sit in the spare bits of octet 4
+
+- **TS / clause**: TS 29.274, clauses 8.2 and 8.120 (REQ-29274-8.120-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Figure 8.120-1 places SRIE, NSCF, NSUI and NSUR in bits 8 to 5 of octet 4, which the general IE format declares spare. The sibling Figure 8.137-1 puts its flags in octet 5.
+- **Interpretation chosen**: Follow the figure. The IE model keeps bits 8 to 5 of octet 4 apart from the instance (`Ie.spare`), zero by default.
+- **Alternatives**: treat the figure as wrong and move the flags into the value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.spare`, `FiveGLean.TS29274.Ie.monitoringReferenceId?`
+
+### AMB-2927402: TS 29.274 URI figure shows a two-octet IE type
+
+- **TS / clause**: TS 29.274, clause 8.154
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Figure 8.154-1 shows the type on octets 1 to 2 and the length on octets 3 to 4, unlike the TLIV format of clause 8.2 and with no instance octet. Type 223 fits in one octet.
+- **Interpretation chosen**: An ordinary TLIV IE of type 223.
+- **Alternatives**: read the figure as the IE Type Extension of clause 8.2.1A.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
 
 ## AMB 38133 (TS 38.133 RRM)
 

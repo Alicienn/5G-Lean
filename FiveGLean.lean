@@ -1,5 +1,10 @@
 import FiveGLean.Core.Spec
 import FiveGLean.TS29212
+import FiveGLean.TS29504.DataRepository
+import FiveGLean.TS29504.Subscriptions
+import FiveGLean.TS29504.Protocol
+import FiveGLean.TS29504.GroupIdMap
+import FiveGLean.TS29504.Tests
 import FiveGLean.TS29502
 import FiveGLean.Crypto.Bytes
 import FiveGLean.Crypto.Sha256
@@ -638,6 +643,7 @@ import FiveGLean.TS33501.KeySeparation
 import FiveGLean.TS33501.DualConnectivity
 import FiveGLean.TS33501.Reestablishment
 import FiveGLean.TS33501.Privacy
+import FiveGLean.TS33501.TemporaryIds
 import FiveGLean.TS33501.SuciCompute
 import FiveGLean.TS33501.HomeCounters
 import FiveGLean.TS33501.CiotLtm
