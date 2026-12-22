@@ -29,3 +29,6 @@ import FiveGLean.TS23401.Mtc
 import FiveGLean.TS23401.Features
 import FiveGLean.TS23401.Entities
 import FiveGLean.TS23401.Satellite
+import FiveGLean.TS23401.AnnexDRelocation
+import FiveGLean.TS23401.AnnexDUpdate
+import FiveGLean.TS23401.AnnexDHandover
