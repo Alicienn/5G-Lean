@@ -69,7 +69,7 @@ theorem startRel_ignores_table (cfg : Config) (st : UeSt) (t : Table) (c : Optio
     (m o : Bool) :
     (startRel cfg { st with table := t } c m o).2 = (startRel cfg st c m o).2 := by
   unfold startRel
-  split <;> simp_all <;> split <;> simp_all
+  split <;> simp_all; split <;> simp_all
 
 /-- A release that has to carry a cause but has none is not started. -/
 @[req "REQ-24501-6.4.3.2-005"]

@@ -344,7 +344,7 @@ theorem inactivityTick_expires (init n : Nat) (hn : 1 ≤ n) :
   unfold inactivityTick
   by_cases h : n ≤ 1
   · have : n = 1 := by omega
-    simp [h, this]
+    simp [this]
   · simp [h]; omega
 
 /-- A restart reloads the configured value. -/
@@ -369,7 +369,7 @@ theorem runTicks_expires (init : Nat) : ∀ n : Nat, 1 ≤ n → runTicks init n
     by_cases hm : m = 0
     · subst hm; simp [runTicks, inactivityTick]
     · have : ¬ (m + 1 ≤ 1) := by omega
-      simp only [runTicks, inactivityTick, this, Bool.false_eq_true, if_false]
+      simp only [runTicks, inactivityTick, this, Bool.false_eq_true, ite_false]
       simp only [Nat.add_sub_cancel]
       exact ih (by omega)
 
@@ -378,7 +378,7 @@ theorem timerChangeStart_ge (fr2 : Bool) (mu e bs be : Nat) (hp : 0 < slotsPerTi
   unfold timerChangeStart
   dsimp only
   have h' : (decide (bs ≤ e) && decide (e < be)) = true := by simp [h.1, h.2]
-  rw [if_pos h']
+  rw [ite_eq_left h']
   generalize slotsPerTick fr2 mu = p at hp ⊢
   have h1 := Nat.div_add_mod (be + p - 1) p
   have h2 := Nat.mod_lt (be + p - 1) hp

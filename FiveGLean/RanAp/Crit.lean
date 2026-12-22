@@ -344,7 +344,7 @@ theorem reaction_total (specs : List IESpec) (ies : List RxIE) :
 theorem reaction_accepted_iff (specs : List IESpec) (ie : RxIE) :
     reactionOf specs ie = .accepted ↔ comprehends specs ie.id = true := by
   unfold reactionOf
-  cases h : comprehends specs ie.id <;> cases hc : ie.crit <;> simp [h, hc]
+  cases h : comprehends specs ie.id <;> cases hc : ie.crit <;> simp
 
 /-- Without any abstract syntax error, a message is executed and nothing is
 reported. -/
@@ -363,7 +363,7 @@ theorem iesVerdict_reject_not_executed (r : Receiver ε) (pol : Policy) (ep : ε
     (hr : hasReject (diagsOf (r.spec ep m.kind) m.ies) = true) :
     (iesVerdict r pol ep m).execute = false := by
   unfold iesVerdict
-  simp only [hk, hr]
+  simp only [hk]
   unfold terminate
   split <;> simp_all <;> split <;> simp_all
 
@@ -378,6 +378,7 @@ theorem terminate_cause (r : Receiver ε) (ep : ε) (m : RxMsg) (c : Cause)
   · exact Or.inl ⟨_, rfl⟩
   · exact Or.inr ⟨_, rfl⟩
 
+omit [ProcInfo ε] in
 /-- An error in an Error Indication message never triggers an Error Indication
 (clause 10.5): the report is the local error handling or nothing. -/
 theorem ei_never_answers_ei (r : Receiver ε) (v : Verdict) :

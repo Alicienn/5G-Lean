@@ -54,7 +54,7 @@ theorem establish_keeps_other_access (ss : List SessionKey) (k : SessionKey) :
   unfold establish
   split
   · rfl
-  · simp [List.filter_cons]
+  · simp
 
 theorem establish_keeps_all (ss : List SessionKey) (k : SessionKey) :
     ∀ x ∈ ss, x ∈ establish ss k := by
