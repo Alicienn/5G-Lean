@@ -896,6 +896,7 @@ import FiveGLean.TS29549
 import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.Ngap
+import FiveGLean.E2E.NgapMobility
 import FiveGLean.E2E.Network
 import FiveGLean.E2E.Handlers
 import FiveGLean.E2E.Scenarios
