@@ -1,0 +1,1344 @@
+# TS 38.473 IE handling sentences (format in tools/gen_f1ap_rules.py).
+
+[file Setup]
+
+[recv 8.2.3.2 F1SetupRequest]
+003 O use gNB-DU Name
+004 O use Extended gNB-DU Name
+004 M ignore gNB-DU Name : Extended gNB-DU Name & gNB-DU Name
+007 M consider gNB-DU Served Cells List
+013 O include RAN Area Code : @NG-RAN
+014 O use RAN Area Code
+015 O include Supported MBS FSA ID List : @NG-RAN
+016 O use Supported MBS FSA ID List
+021 D use Cell Direction
+022 M consider Cell Direction Bi-directional : !Cell Direction
+023 M use Intended TDD DL-UL Configuration
+024 O act Intended TDD DL-UL Configuration
+025 M store Intended TDD DL-UL Configuration
+026 S use Aggressor gNB Set ID
+027 S use Victim gNB Set ID
+028 S use Transport Layer Address Info
+029 S use SFN Offset
+032 S consider BAP Address : BAP Address & !RRC Terminating IAB-Donor gNB-ID
+035 O store NR PRACH Configuration List
+035 O forward NR PRACH Configuration List
+037 O store RedCap Broadcast Information
+038 O store eRedCap Broadcast Information
+039 S use TAI NSAG Support List
+040 S consider BAP Address : RRC Terminating IAB-Donor gNB-ID & BAP Address
+041 S report Mobile IAB-MT User Location Information
+042 S consider XR Broadcast Information
+044 O store Barring Exemption for Emergency Call Information
+045 S use On-demand SIB1 Config : on-demand SIB1=Provision
+
+[recv 8.2.3.2 F1SetupResponse]
+005 O use gNB-CU Name
+006 O use Extended gNB-CU Name
+006 M ignore gNB-CU Name : Extended gNB-CU Name & gNB-CU Name
+010 M act Cells to be Activated List
+010 M replace NR PCI : NR PCI
+011 S act IAB STC Info : IAB Info IAB-donor-CU & IAB STC Info
+017 M use Available PLMN List
+019 M use Available SNPN ID List
+030 S use Transport Layer Address Info
+031 S consider Uplink BH Non-UP Traffic Mapping
+034 S store BAP Address
+043 S replace NCGI : NCGI to be Updated List
+
+[send 8.2.3.2 F1SetupRequest]
+008 M gNB-DU System Information : @NG-RAN
+008 M TAI Slice Support List : @NG-RAN
+020 M Latest RRC Version Enhanced
+
+[send 8.2.3.2 F1SetupResponse]
+009 O Cells to be Activated List
+012 M gNB-CU System Information : @NG-RAN
+017 O Available PLMN List : @NG-RAN & @available PLMNs differ
+018 O Available SNPN ID List : @NG-RAN
+020 M Latest RRC Version Enhanced
+033 S BAP Address : @IAB-donor-DU
+
+[ie 8.2.3.2 NR PRACH Configuration List]
+036 M Root Sequence Index : L139 Info
+
+[ie 8.2.4.2 NR PRACH Configuration List]
+036 M Root Sequence Index : L139 Info
+
+[recv 8.2.4.2 GNBDUConfigurationUpdate]
+008 M use Cells Status
+009 M ignore Switching Off Ongoing : Switching Off Ongoing & Service State=Out-of-Service
+014 D use Dedicated SI Delivery Needed UE List
+017 O include RAN Area Code : @NG-RAN
+018 M replace RAN Area Code
+019 O include Supported MBS FSA ID List : @NG-RAN
+020 M replace MBS FSA ID List : MBS FSA ID List
+023 D use Cell Direction
+024 M consider Cell Direction Bi-directional : !Cell Direction
+025 S release gNB-DU TNL Association To Remove List
+026 M use Intended TDD DL-UL Configuration
+027 O act Intended TDD DL-UL Configuration
+028 M store Intended TDD DL-UL Configuration
+029 S use Aggressor gNB Set ID
+030 S use Victim gNB Set ID
+031 S use Transport Layer Address Info
+034 S use SFN Offset
+035 O store NR PRACH Configuration List
+035 O forward NR PRACH Configuration List
+038 S use Coverage Modification Notification
+039 O consider Coverage Modification Notification : Coverage Modification Cause=network energy saving
+043 O store RedCap Broadcast Information
+044 O store eRedCap Broadcast Information
+045 S use TAI NSAG Support List
+046 O store gNB-DU Name
+047 O store Extended gNB-DU Name
+047 M ignore gNB-DU Name : Extended gNB-DU Name & gNB-DU Name
+048 S use Mobile IAB-MT BAP Address : RRC Terminating IAB-Donor Related Info
+049 S report Mobile IAB-MT User Location Information
+050 S consider XR Broadcast Information
+051 O store Barring Exemption for Emergency Call Information
+052 S use On-demand SIB1 Config : on-demand SIB1=Provision
+053 S release On-demand SIB1 Config : on-demand SIB1=Stop provision
+054 S use Future Coverage Modification Notification
+055 S consider Future Coverage Modification Notification : Future Coverage Modification Notification & @all future coverage causes cancel
+
+[recv 8.2.4.4 GNBDUConfigurationUpdate]
+001 M ignore Future Coverage Modification Notification : Future Coverage Modification Notification & @some future coverage causes cancel & @some future coverage causes not cancel
+
+[recv 8.2.4.2 GNBDUConfigurationUpdateAcknowledge]
+012 S act IAB STC Info : IAB Info IAB-donor-CU & IAB STC Info
+021 M replace Available PLMN List
+022 M replace Available SNPN ID List
+032 S use Transport Layer Address Info
+033 S consider Uplink BH Non-UP Traffic Mapping
+037 S store BAP Address
+040 O store Cells for SON
+041 O act PRACH Configuration : Cells for SON
+042 O use Neighbour NR Cells for SON List
+
+[send 8.2.4.2 GNBDUConfigurationUpdate]
+004 M gNB-DU System Information : @NG-RAN
+
+[send 8.2.4.2 GNBDUConfigurationUpdateAcknowledge]
+015 M gNB-CU System Information : @NG-RAN
+
+[ie 8.2.4.2 gNB-CU System Information]
+016 M full SIB list : SIB type to Be Updated List
+
+[recv 8.2.5.2 GNBCUConfigurationUpdate]
+004 S act SSB Index : SSBs within the cell to be Activated List
+008 S act IAB STC Info : IAB Info IAB-donor-CU & IAB STC Info
+009 S consider Cells Allowed to be Deactivated List
+010 M include Dedicated SI Delivery Needed UE List : gNB-CU System Information
+012 S initiate gNB-CU TNL Association To Add List
+013 M consider Port Number 38472 : gNB-CU TNL Association To Add List & !Port Number
+017 S release gNB-CU TNL Association To Remove List
+018 S replace gNB-CU TNL Association To Update List
+019 S use TNL Association usage
+022 M act Protected E-UTRA Resources List
+023 D forward Protected E-UTRA Resource Indication
+023 D use Protected E-UTRA Resource Indication
+024 M consider Protected E-UTRA Resource Indication
+025 M store Protected E-UTRA Resource Indication
+026 M replace Available PLMN List
+027 M replace Available SNPN ID List
+029 M use Neighbour Cell Information List
+030 M store Neighbour Cell Information List
+031 M release Neighbour Cell Information : NR CGI & !Intended TDD DL-UL Configuration NR
+032 S use Transport Layer Address Info
+034 S consider Uplink BH Non-UP Traffic Mapping
+035 S consider IAB Barred
+036 S store BAP Address
+037 O use CCO Assistance Information : CCO Assistance Information & @affected cell served by gNB-DU
+038 O use CCO Assistance Information : CCO Assistance Information & @affected cell not served by gNB-DU
+038 O consider SSB beams deactivated : CCO issue detection=network energy saving
+039 O store Cells for SON
+040 O act PRACH Configuration : Cells for SON
+041 O use Neighbour NR Cells for SON List
+042 O store gNB-CU Name
+043 O store Extended gNB-CU Name
+043 M ignore gNB-CU Name : Extended gNB-CU Name & gNB-CU Name
+044 S consider Mobile IAB Barred
+045 S consider On-demand SIB1 Cell
+046 O use Predicted CCO Assistance Information
+047 M release Predicted CCO Assistance Information : Predicted CCO Issue=cancel
+047 D release Future coverage states : Predicted CCO Issue=cancel
+048 D use Time for Predicted CCO Issue
+049 S use Neighbour Future Coverage Modification Notification
+050 M consider Neighbour Future Coverage Modification Notification : Future Coverage Modification Cause=cancel
+
+[recv 8.2.5.2 GNBCUConfigurationUpdateAcknowledge]
+005 M consider SSB beams activated : SSBs activated List
+011 D use Dedicated SI Delivery Needed UE List
+014,015 M store gNB-CU TNL Association Setup List
+014,016 M store gNB-CU TNL Association Failed To Setup List
+033 S use Transport Layer Address Info
+
+[send 8.2.5.2 GNBCUConfigurationUpdate]
+020 M gNB-CU System Information : @NG-RAN
+
+[ie 8.2.5.2 gNB-CU System Information Update]
+021 M full SIB list : SIB type to Be Updated List
+
+[recv 8.2.6.2 GNBDUResourceCoordinationRequest]
+001 M ignore E-UTRA - NR Cell Resource Coordination Request Container : Ignore Coordination Request Container=yes
+
+[recv 8.2.7.2 GNBDUStatusIndication]
+002 S consider BackhaulLinkCongested : IAB Congestion Indication & Child Node Identifier & !BH RLC CH ID & @IAB-DU
+003 S consider BhRlcChannelCongested : IAB Congestion Indication & Child Node Identifier & BH RLC CH ID
+
+[recv 8.2.9.2 NetworkAccessRateReduction]
+001 D use UAC Assistance Information
+002 D use NID
+
+[recv 8.2.12.2 DUCUTAInformationTransfer]
+001 S consider TA information : Candidate Cell ID
+002 S use Tag ID Pointer
+003 S forward LTM gNB ID
+
+[recv 8.2.13.2 CUDUTAInformationTransfer]
+001 S consider TA information : Candidate Cell ID
+002 S use Tag ID Pointer
+
+[recv 8.2.14.2 RachIndication]
+001 O initiate RACH Report retrieval : @RACH indication received
+
+[file UeSetup]
+
+[recv 8.3.1.2 UEContextSetupRequest]
+004 M use UE-CapabilityRAT-ContainerList
+005 M act servingCellMO
+006 S include servingCellMO-encoded-in-CGC List : servingCellMO List
+008 M act SpCell UL Configured
+009 M consider SCell To Be Setup List
+010 M act SCell UL Configured
+011 M act SCell servingCellMO : servingCellMO
+012 S act servingCellMO-On-demand
+013 M use DRX Cycle
+014 S use Non-Integer DRX Cycle
+015 M use UL Configuration
+016 M act SRB To Be Setup List
+017 S act Duplication Indication
+018 S act Additional Duplication Indication
+019 S use SDT RLC Bearer Configuration SRB
+020,021 S store SRB Mapping Info
+022 M act DRB To Be Setup List
+023 O consider QoS Flow Mapping Indication
+024 S use SDT RLC Bearer Configuration DRB : SDT RLC Bearer Configuration
+025,026 S store DRB Mapping Info
+027 S use PSI based SDU Discard UL
+028 S use PSI based SDU Discard DL
+029 S use Alternative QoS Parameters Sets : Alternative QoS Parameters Sets & @GBR DRB
+030 S use BH Information
+031 M act BH RLC Channel To Be Setup List
+032,033,034 S store IP to layer2 Traffic Mapping Info : Traffic Mapping Information & IP to layer2 Traffic Mapping Info
+032,035,036 S store BAP layer BH RLC channel Mapping Info : Traffic Mapping Information & BAP layer BH RLC channel Mapping Info
+039 D use Duplication Activation
+040 S use RLC Duplication State List
+041 M consider DC based PDCP duplication configured : DC Based Duplication Configured=true
+042 D use DC Based Duplication Activation
+043 S use DC RLC Duplication State List : RLC Duplication State List
+044 S use Primary Path Indication
+045 S store UL PDCP SN length
+045 S use UL PDCP SN length
+048 M store Subscriber Profile ID for RAT/Frequency priority
+049 S store Additional RRM Policy Index
+051 O use Index to RAT/Frequency Selection Priority
+065 S act SL DRB Duplication Indication : Duplication Indication & SL DRB To Be Setup List
+071 M consider reconfiguration with sync : CG-ConfigInfo
+073 M consider V2X or NR sidelink information : CG-ConfigInfo
+074 M consider reconfiguration with sync : HandoverPreparationInformation & @gNB-DU of the master node
+076 M consider V2X or NR sidelink information : HandoverPreparationInformation & @contains sidelink related UE information
+077 M act full configuration : CU to DU RRC Information & !source cell group configuration
+078 M act measurement gaps from SMTC : MeasurementTimingConfiguration & SMTC information
+079 M include MeasGapConfig : MeasurementTimingConfiguration & SMTC information
+080 M consider measurement configuration changes : MeasConfig
+081 M include MeasGapConfig : MeasConfig & @measurement gaps needed
+082 M ignore measObjectToRemoveList
+083 S use NeedForGapsInfoNR
+084 S use NeedForGapNCSG-InfoNR
+085 S use NeedForGapNCSG-InfoEUTRA
+086 S use NeedForInterruptionInfoNR
+087 S use Resource Coordination Transfer Information : Resource Coordination Transfer Information & @EN-DC
+088 M ignore E-UTRA PRACH Configuration : Ignore PRACH Configuration=true
+090 M use Resource Coordination Transfer Container : Resource Coordination Transfer Container & @MeNB resource coordination information
+091 M store Resource Coordination E-UTRA Cell Information
+092 S use Resource Coordination Transfer Information : Resource Coordination Transfer Information & @NGEN-DC or NE-DC
+094 M use Resource Coordination Transfer Container : Resource Coordination Transfer Container & @MR-DC resource coordination information
+095 S use UEAssistanceInformation
+096 S use UEAssistanceInformationEUTRA
+098 S use Masked IMEISV
+100 O initiate UE inactivity monitoring : Inactivity Monitoring Request
+105 M forward RRC-Container
+106 S initiate QoS monitoring notification : Notification Control=active
+107 M store UL PDU Session Aggregate Maximum Bit Rate
+107 M use UL PDU Session Aggregate Maximum Bit Rate
+108 M store gNB-DU UE Aggregate Maximum Bit Rate Uplink
+108 M use gNB-DU UE Aggregate Maximum Bit Rate Uplink
+109 O consider QoS Flow Mapping Indication
+110 S replace gNB-CU UE F1AP ID : New gNB-CU UE F1AP ID
+111 M store RAN UE ID
+112 S initiate trace function : Trace Activation
+113,114 S initiate MDT session : Trace Activation & MDT Activation=Immediate MDT Only
+113,114 S ignore Interfaces To Trace : MDT Activation=Immediate MDT Only
+113,114 S ignore Trace Depth : MDT Activation=Immediate MDT Only
+115 S store Management Based MDT PLMN List
+116 S store QoS Monitoring Request : QoS Monitoring Request & @DRB established
+116 S initiate delay measurement and QoS monitoring : QoS Monitoring Request & @DRB established
+117 S store Configured BAP Address
+118 S consider BAP Control PDU Channel
+119 S use F1-C Transfer Path
+120 S consider NR V2X authorized : NR V2X Services Authorized=authorized
+121 S consider LTE V2X authorized : LTE V2X Services Authorized=authorized
+122 S use NR UE Sidelink Aggregate Maximum Bit Rate
+123 S use LTE UE Sidelink Aggregate Maximum Bit Rate
+124 S use PC5 Link Aggregate Bit Rate
+125 S consider NR A2X authorized : NR A2X Services Authorized=authorized
+126 S consider LTE A2X authorized : LTE A2X Services Authorized=authorized
+127 S use NR UE Sidelink Aggregate Maximum Bit Rate for A2X
+128 S use LTE UE Sidelink Aggregate Maximum Bit Rate for A2X
+129 S use TSC Traffic Characteristics
+130 S use RAN Feedback Type
+131,132 M consider conditional mobility : Conditional Inter-DU Mobility Information
+131,132 M include Requested Target Cell ID : Conditional Inter-DU Mobility Information
+133 M replace prepared conditional mobility : Target gNB-DU UE F1AP ID
+134 M consider serving NPN : Serving NID
+134 O use Serving NID
+135 O use Estimated Arrival Probability
+136 S consider S-CPAC preparation : S-CPAC Request=initiation
+137 S use ENB DL Transport Layer Address : ENB DL Transport Layer Address & @ACL functionality deployed
+138 S use PDCP Terminating Node DL Transport Layer Address : PDCP Terminating Node DL Transport Layer Address & @ACL functionality deployed
+139 S use F1-C Transfer Path NRDC
+140 M use MDT Polluted Measurement Indicator
+141 O use SCG Activation Request
+141 S include SCG Activation Status : SCG Activation Request
+142 M act SCG resources : SCG Activation Request=Activate SCG
+142 M include SCG Activation Status : SCG Activation Request=Activate SCG
+143 S use Old CG-SDT Session Info
+144 S consider 5G ProSe authorized : 5G ProSe Authorized=authorized
+145 S use 5G ProSe UE PC5 Aggregate Maximum Bit Rate
+146 S use 5G ProSe PC5 Link Aggregate Bit Rate
+147 S act PC5 RLC Channel To Be Setup List
+148 S use Path Switch Configuration
+149 S use MUSIM-GapConfig
+150 M include selected MUSIM gap : @DU selected a different MUSIM gap configuration
+151 S include selected MUSIM gap : !MUSIM-GapConfig & UEAssistanceInformation
+153 S store gNB-DU UE Slice Maximum Bit Rate List
+153 S use gNB-DU UE Slice Maximum Bit Rate List
+154 S store Multicast MBS Session Setup List
+154 S use Multicast MBS Session Setup List
+155 S use UE Multicast MRB To Be Setup List
+156 S initiate MBS PTP Retransmission F1-U tunnel : MBS PTP Retransmission Tunnel Required
+157 S initiate MBS PTP Forwarding F1-U tunnel : MBS PTP Forwarding Tunnel Required Information
+158 S use Source MRB ID
+160 S store PDU Set QoS Parameters
+160 S use PDU Set QoS Parameters
+161 S use ECN Marking or Congestion Information Reporting Request
+166 S use MBSInterestIndication
+168 S consider Network Controlled Repeater : Network Controlled Repeater Authorized=authorized
+169 S use musim-CapabilityRestrictionIndication
+170,171 S consider LTM : LTM Indicator=true
+170,171 S include Requested Target Cell ID : LTM Indicator=true
+172,171 S consider conditional LTM : LTM Indicator=C-LTM
+172 S include Requested Target Cell ID : LTM Indicator=C-LTM
+173 S include L1 execution conditions : LTM Indicator=C-LTM & Request for L1 Execution Condition
+174 S include LTM reference configuration : Request for Lower Layer Configuration=true
+175 S use Reference Configuration Information
+176 S use CSI Resource Configuration
+177 S include CSI-RS resource configuration : Request for CSI-RS Resource Configuration for L1 measurements=true
+179 S consider LTM candidate mapping : LTM Configuration ID Mapping List
+180 S include Early Sync Information : Early Sync Information Request
+185 S consider MCG LTM : LTM with SCG Indicator=true
+186,187 M consider PSCell addition or change : LTM with SCG Indicator=true
+188 S consider direct path addition : Direct Path Addition
+189 S consider indirect path addition PC5 : Indirect Path Addition
+190 S consider indirect path addition N3C : N3C Indirect Path Addition
+191 S include S-CPAC reference configuration : S-CPAC Lower Layer Reference Config Request=true
+193 S use musim-CandidateBandList
+194 S consider DL LBT failure collection : DL LBT Failure Information Request
+195 S use Ranging and Sidelink Positioning Service Information
+196 S initiate available bitrate monitoring : Monitoring Request on Available Bitrate & @DRB established
+197 S use MMSID : MMSID & @multi-modal service
+198 S store Indication of Bitrate Adaptation : Indication of Bitrate Adaptation=uplink
+198 S use Indication of Bitrate Adaptation : Indication of Bitrate Adaptation=uplink
+199 M initiate delay measurement : Performance Delay Monitoring & @DRB established
+200 S use SDT Volume Threshold
+
+[recv 8.3.1.2 UEContextSetupResponse]
+003 M ignore CellGroupConfig : @RACH based SDT or BWP specific ServingCellMO
+007 S use Configured BWP List
+097 M forward Resource Coordination Transfer Container
+099 M consider SCell setup failed : SCell Failed To Setup List
+101 M consider inactivity monitoring unsupported : Inactivity Monitoring Response=Not-supported
+102 M use ServCellInfoList
+103 M consider full configuration used : Full Configuration
+104 M store C-RNTI
+152 D use MUSIM-GapConfig
+159 S use Dedicated SI Delivery Indication
+162 S use ECN Marking or Congestion Information Reporting Status
+163 S use InterFrequencyConfig-NoGap
+164 S use ul-GapFR2-Config
+165 S use TwoPHRMode : TwoPHRModeMCG
+167 S use ncd-SSB-RedCapInitialBWP-SDT
+178 S act CSI-RS Resource Configuration for Early CSI Acquisition
+181 S consider early UL sync information : Early UL Sync Configuration
+182 S consider early UL sync information for SUL : Early UL Sync Configuration for SUL
+183 S consider LTM configuration : LTM Configuration
+184 S consider complete candidate configuration : Complete Candidate Configuration Indicator=complete
+192 S consider complete S-CPAC candidate configuration : Complete Candidate Configuration Indicator=complete
+
+[send 8.3.1.2 UEContextSetupRequest]
+046 M Subscriber Profile ID for RAT/Frequency priority : @EN-DC & @received from MeNB
+047 S Additional RRM Policy Index : @received from MeNB
+050 M Index to RAT/Frequency Selection Priority : @IRFSP available
+067 M E-UTRAN QoS : @EN-DC
+069 M DRB Information : @NG-RAN
+070 M CG-ConfigInfo : @DC & @secondary node
+072 M CG-ConfigInfo : @sidelink related UE information received
+089 M Resource Coordination Transfer Container : @MeNB resource coordination information
+093 M Resource Coordination Transfer Container : @MR-DC resource coordination information
+095 M UEAssistanceInformation : @received from UE
+096 M UEAssistanceInformationEUTRA : @EUTRA assistance received from UE
+
+[ie 8.3.1.2 E-UTRAN QoS]
+068 M E-RAB setup allocation principles : @EN-DC
+
+[file UeModification]
+
+[recv 8.3.4.2 UEContextModificationRequest]
+002 M consider reconfiguration with sync : SpCell ID & !LTM Information Modify & !Conditional Intra-DU Mobility Information
+003 M use ServCellIndex
+004 M act SpCell UL Configured
+005 M act servingCellMO
+006 S include servingCellMO-encoded-in-CGC List : servingCellMO List
+008 S consider measurement GAP preconfiguration : Preconfigured Measurement GAP Request
+009 M include CellGroupConfig : Preconfigured Measurement GAP Request & @preconfigured gap generated
+010 M consider SCell To Be Setup List
+011 M replace SCell To Be Setup List : SCell To Be Setup List & @indicated SCells already set up
+012 M act SCell UL Configured
+013 M act SCell servingCellMO : servingCellMO
+014 S act servingCellMO-On-demand
+015 M release SCell To Be Removed List
+016 M use DRX Cycle
+017 M release DRX configuration : DRX configuration indicator=release
+018 S use Non-Integer DRX Cycle
+019 S use SL DRX Cycle list
+020 S release SL DRX configuration : SL DRX configuration indicator=release
+021 M replace SRB To Be Setup List
+022 S act Duplication Indication
+023 S act Additional Duplication Indication
+024,025 S store SRB Mapping Info
+026 S act Uu Relay RLC entity : Path Addition Information & SRB Mapping Info
+027 S act direct path RLC entity : Duplication Indication & SRB Mapping Info
+028 S act Uu Relay RLC entities : Additional Duplication Indication & SRB Mapping Info
+029 M act DRB To Be Setup List
+030,031 S store DRB Mapping Info
+032 S use PSI based SDU Discard UL
+033 S use PSI based SDU Discard DL
+034 S use BH Information
+035 M act BH RLC Channel To Be Setup List
+036 S store BH RLC setup Traffic Mapping Information : Traffic Mapping Information & BH RLC Channel To Be Setup List
+037 M act BH RLC Channel To Be Modified List
+038 S store BH RLC modified Traffic Mapping Information : Traffic Mapping Information & BH RLC Channel To Be Modified List
+040,041 M act duplication with two tunnels : two UL UP TNL Information & !DRB Mapping Info
+043 D use Duplication Activation
+044 S use RLC Duplication State List
+045 M consider DC based PDCP duplication configured : DC Based Duplication Configured=true
+046 M release DC based PDCP duplication : DC Based Duplication Configured=false
+047 D use DC Based Duplication Activation
+048 S use DC RLC Duplication State List : RLC Duplication State List
+049 S use Primary Path Indication
+050 M release CA or DC duplication : @DRB with two tunnels modified to one
+052 M use UL Configuration
+053 M consider L1 L2 configuration change complete : RRC Reconfiguration Complete Indicator
+054 S store DL PDCP SN length
+054 S use DL PDCP SN length
+055 S store UL PDCP SN length
+055 S use UL PDCP SN length
+056 D consider RLC entity re-establishment : RLC Failure Indication
+057 M forward RRC-Container
+058 M act Execute Duplication
+059 M act Transmission Action Indicator
+063 M act measurement gaps from SMTC : MeasurementTimingConfiguration & SMTC information
+064 M include MeasGapConfig : MeasurementTimingConfiguration & SMTC information
+065 M consider measurement configuration changes : MeasConfig
+066 M use MeasConfig
+067 S use NeedForGapsInfoNR
+068 S use NeedForGapNCSG-InfoNR
+069 S use NeedForGapNCSG-InfoEUTRA
+070 S use NeedForInterruptionInfoNR
+071 O initiate low layer parameters coordination : CG-Config
+073 M consider V2X or NR sidelink information : CG-ConfigInfo
+074 S use Resource Coordination Transfer Information : Resource Coordination Transfer Information & @EN-DC
+076 M use Resource Coordination Transfer Container : Resource Coordination Transfer Container & @MeNB resource coordination information
+077 M store Resource Coordination E-UTRA Cell Information
+078 M ignore E-UTRA PRACH Configuration : Ignore PRACH Configuration=true
+079 S use Resource Coordination Transfer Information : Resource Coordination Transfer Information & @NGEN-DC or NE-DC
+081 M use Resource Coordination Transfer Container : Resource Coordination Transfer Container & @MR-DC resource coordination information
+084 M store Subscriber Profile ID for RAT/Frequency priority
+085 S store Additional RRM Policy Index
+087 O use Index to RAT/Frequency Selection Priority
+089 O use Uplink TxDirectCurrent information : @one Uplink TxDirectCurrent list present
+116 S act SL DRB Duplication Indication setup : Duplication Indication & SL DRB To Be Setup List
+117 S act SL DRB Duplication Indication modify : Duplication Indication=true & SL DRB To Be Modified List
+118 S release additional PC5 RLC configuration : Duplication Indication=false & SL DRB To Be Modified List
+119 S use Alternative QoS Parameters Sets : Alternative QoS Parameters Sets & @GBR DRB
+120 S consider BAP Control PDU Channel setup : BAP Control PDU Channel & BH RLC Channel To Be Setup List
+121 S consider BAP Control PDU Channel modify : BAP Control PDU Channel & BH RLC Channel To Be Modified List
+122 S use F1-C Transfer Path
+129 M use UE-CapabilityRAT-ContainerList
+132 O initiate UE inactivity monitoring : Inactivity Monitoring Request
+134 S initiate QoS monitoring notification : Notification Control=active
+135 M replace UL PDU Session Aggregate Maximum Bit Rate
+135 M use UL PDU Session Aggregate Maximum Bit Rate
+136,137,138 M replace gNB-DU UE Aggregate Maximum Bit Rate Uplink
+140 M store gNB-DU UE Aggregate Maximum Bit Rate Uplink
+140 M use gNB-DU UE Aggregate Maximum Bit Rate Uplink
+142 M include DU To CU RRC Information : GNB-DU Configuration Query
+143 M act Bearer Type Change
+144 M act measurement gap for SeNB : NeedforGap & @NE-DC
+145 S replace QoS Flow Mapping Indication
+146 M act keep lower layers suspended : Lower Layer presence status change=suspend lower layers
+147 M act restore lower layer configuration : Lower Layer presence status change=resume lower layers
+148 M include CellGroupConfig : Full Configuration
+150 S initiate delay measurement and QoS monitoring : QoS Monitoring Request & @DRB established or modified
+151 S act NR V2X authorization update : NR V2X Services Authorized
+152 S act end NR V2X access : NR V2X Services Authorized=not authorized
+153 S act LTE V2X authorization update : LTE V2X Services Authorized
+154 S act end LTE V2X access : LTE V2X Services Authorized=not authorized
+155,156,157 S replace LTE UE Sidelink Aggregate Maximum Bit Rate
+158,159,160 S replace NR UE Sidelink Aggregate Maximum Bit Rate
+161 S act NR A2X authorization update : NR A2X Services Authorized
+162 S act end NR A2X access : NR A2X Services Authorized=not authorized
+163 S act LTE A2X authorization update : LTE A2X Services Authorized
+164 S act end LTE A2X access : LTE A2X Services Authorized=not authorized
+165,166,167 S replace LTE UE Sidelink Aggregate Maximum Bit Rate for A2X
+168,169,170 S replace NR UE Sidelink Aggregate Maximum Bit Rate for A2X
+171,172,173 S replace PC5 Link Aggregate Maximum Bit Rate
+174 S use TSC Traffic Characteristics
+175 S use RAN Feedback Type
+176 S consider CPAC preparation : CPAC Trigger=CPAC-preparation
+177 O use CG-Config : CPAC Trigger=CPAC-preparation
+178,179 S act CellGroupConfig for MCG : CPAC Trigger=CPAC-executed
+180 S release prepared MCG configurations : CPAC Trigger=CPAC-cancel
+181,182 M consider conditional handover : CHO Trigger=CHO-initiation
+181 M include Requested Target Cell ID : CHO Trigger=CHO-initiation
+183 M replace prepared conditional mobility : CHO Trigger=CHO-replace
+184 M release cancelled conditional candidates : CHO Trigger=CHO-cancel
+185 S consider S-CPAC preparation : S-CPAC Request=initiation
+186 S act stop DRB data transmission : Transmission Stop Indicator=true
+187 S consider SCG removed : SCG Indicator=released
+188 O use Estimated Arrival Probability
+189 S use Location Measurement Information
+190 S use F1-C Transfer Path NRDC
+191 S use ENB DL Transport Layer Address : ENB DL Transport Layer Address & @ACL functionality deployed
+192 S use PDCP Terminating Node DL Transport Layer Address : PDCP Terminating Node DL Transport Layer Address & @ACL functionality deployed
+193 M store RRC-Container withheld : IAB Conditional RRC Message Delivery Indication & RRC-Container & @IAB-DU
+194 M use MDT Polluted Measurement Indicator
+195 O use SCG Activation Request
+195 S include SCG Activation Status : SCG Activation Request
+196 S include CG-SDT resource configuration : CG-SDT Query Indication=true
+197 O include CG-SDT delta signalling : SDT-MAC-PHY-CG-Config
+198 S act 5G ProSe authorization update : 5G ProSe Authorized
+199 S act end 5G ProSe access : 5G ProSe Authorized=not authorized
+200 S include SDT Bearer Configuration Info : SDT Bearer Configuration Query Indication
+201,202,203 S replace 5G ProSe UE PC5 Aggregate Maximum Bit Rate
+204,205,206 S replace 5G ProSe PC5 Link Aggregate Bit Rate
+207 S replace Remote UE Local ID : Updated Remote UE Local ID
+208 S act Uu RLC Channel To Be Setup List
+209 S act Uu RLC Channel To Be Modified List
+210 S release Uu RLC Channel To Be Release List
+211 S act PC5 RLC Channel To Be Setup List
+213 S act PC5 RLC Channel To Be Modified List
+215 S release PC5 RLC Channel To Be Release List
+217 S use Path Switch Configuration
+218 S use MUSIM-GapConfig
+219 M include selected MUSIM gap : @DU selected a different MUSIM gap configuration
+220 S include selected MUSIM gap : !MUSIM-GapConfig & UEAssistanceInformation
+222 S store gNB-DU UE Slice Maximum Bit Rate List
+223 S store Multicast MBS Session list : @multicast session setup or remove list
+224 S use UE Multicast MRB To Be Setup at Modify List
+225 S initiate MBS PTP Retransmission F1-U tunnel : MBS PTP Retransmission Tunnel Required
+226 S initiate MBS PTP Forwarding F1-U tunnel : MBS PTP Forwarding Tunnel Required Information
+227 S replace Management Based MDT PLMN List : Management Based MDT PLMN Modification List
+229 S store PDU Set QoS Parameters
+229 S use PDU Set QoS Parameters
+230 S use ECN Marking or Congestion Information Reporting Request
+235 S use MBSInterestIndication
+237 S act Network Controlled Repeater authorization update : Network Controlled Repeater Authorized
+238 S act end Network Controlled Repeater access : Network Controlled Repeater Authorized=not authorized
+239,240 S consider LTM : LTM Indicator=true
+239 S include Requested Target Cell ID : LTM Indicator=true
+241 M include CellGroupConfig : LTM Indicator=true & @LTM request accepted
+242 S consider conditional LTM : LTM Indicator=C-LTM
+243 M include CellGroupConfig : LTM Indicator=C-LTM & @LTM request accepted
+244 S include L1 execution conditions : LTM Indicator=C-LTM & Request for L1 Execution Condition
+245 S include LTM reference configuration : Request for Lower Layer Configuration=true
+246 S use Reference Configuration Information
+247,248 S use CSI Resource Configuration : CSI Resource Configuration & SpCell ID
+249 S use CSI Resource Configuration : CSI Resource Configuration & !SpCell ID
+250 S include CSI-RS resource configuration : Request for CSI-RS Resource Configuration for L1 measurements=true
+252 S consider LTM candidate mapping : LTM Configuration ID Mapping List
+253 S include Early Sync Information : Early Sync Information Request
+256 S use Early Sync Candidate Cell Information List
+257 S use UE Based TA Measurement Configuration : Early Sync Candidate Cell Information List & UE Based TA Measurement Configuration
+258 S release candidate early sync resources : Early Sync Candidate Cell Information List & Early Sync Information Release
+259 S use Early Sync Serving Cell Information
+260 S use UE Based TA Measurement Configuration : Early Sync Serving Cell Information & UE Based TA Measurement Configuration
+261 S release serving early sync resources : Early Sync Serving Cell Information & Early Sync Information Release
+262 S use LTM CFRA Resource Config List
+264 S release LTM Cells to be Released List
+265 S use LTM Reset Information
+267 S store LTM Security Information
+267 S use LTM Security Information
+268 S consider MCG LTM : LTM with SCG Indicator=true
+269,270 M consider PSCell change : LTM with SCG Indicator=true
+271 S consider inter-SN LTM : Inter-SN LTM Trigger=LTM-preparation
+272 O use CG-Config : Inter-SN LTM Trigger=LTM-preparation
+273,274 S act CellGroupConfig for MCG : Inter-SN LTM Trigger=LTM-executed
+275 S release prepared MCG configurations : Inter-SN LTM Trigger=LTM-cancel
+276 S consider direct path addition : Direct Path Addition
+277 S consider indirect path addition PC5 : Indirect Path Addition
+278 S consider indirect path addition N3C : N3C Indirect Path Addition
+279 S store S-NSSAI
+280 S include S-CPAC reference configuration : S-CPAC Lower Layer Reference Config Request=true
+282 S use musim-CandidateBandList
+283 S consider DL LBT failure collection : DL LBT Failure Information Request
+284 S use Ranging and Sidelink Positioning Service Information
+285 S act end Ranging and Sidelink Positioning access : Ranging and Sidelink Positioning Authorized=not authorized
+286 M initiate delay measurement : Performance Delay Monitoring & @DRB established or modified
+287 S use SDT Volume Threshold
+288 S initiate available bitrate monitoring : Monitoring Request on Available Bitrate & @DRB established or modified
+289 S use MMSID : MMSID & @multi-modal service
+290 S store Indication of Bitrate Adaptation : Indication of Bitrate Adaptation=uplink
+290 S use Indication of Bitrate Adaptation : Indication of Bitrate Adaptation=uplink
+291,292 S act reset UE configuration for subsequent CPAC : Transmission Action Indicator=stop & @UE context set up for S-CPAC
+293,294 S act reset UE configuration for conditional LTM : Transmission Action Indicator=stop & @UE context set up for conditional LTM
+
+[recv 8.3.4.2 UEContextModificationResponse]
+007 S use Configured BWP List
+124 M forward Resource Coordination Transfer Container
+125,126 M forward CellGroupConfig : DU to CU RRC Information & !@CG-SDT or BWP specific ServingCellMO
+127 M ignore CellGroupConfig : @CG-SDT or BWP specific ServingCellMO
+128 M use ServCellInfoList
+130 M consider SCell setup failed : SCell Failed To Setup List
+131 M store C-RNTI
+133 M consider inactivity monitoring unsupported : Inactivity Monitoring Response=Not-supported
+141 D consider RLC re-established : RLC Status
+141 O initiate PDCP data recovery : RLC Status
+149 M consider full configuration used : Full Configuration
+221 D use MUSIM-GapConfig
+228 S use Dedicated SI Delivery Indication
+231 S use ECN Marking or Congestion Information Reporting Status
+232 S use InterFrequencyConfig-NoGap
+233 S use ul-GapFR2-Config
+234 S use TwoPHRMode : TwoPHRModeMCG
+236 S use ncd-SSB-RedCapInitialBWP-SDT
+251 S act CSI-RS Resource Configuration for Early CSI Acquisition
+254 S consider early UL sync information : Early UL Sync Configuration
+255 S consider early UL sync information for SUL : Early UL Sync Configuration for SUL
+263 S consider LTM configuration : LTM Configuration
+266 S consider complete candidate configuration : Complete Candidate Configuration Indicator=complete
+281 S consider complete S-CPAC candidate configuration : Complete Candidate Configuration Indicator=complete
+
+[send 8.3.4.2 UEContextModificationRequest]
+060 M E-UTRAN QoS : @EN-DC & DRB To Be Setup List
+062 M DRB Information : @NG-RAN
+072 M CG-ConfigInfo : @sidelink related UE information received
+075 M Resource Coordination Transfer Container : @MeNB resource coordination information
+080 M Resource Coordination Transfer Container : @MR-DC resource coordination information
+082 M Subscriber Profile ID for RAT/Frequency priority : @EN-DC & @received from MeNB
+083 S Additional RRM Policy Index : @received from MeNB
+086 M Index to RAT/Frequency Selection Priority : @IRFSP modified
+090 M UEAssistanceInformation : @received from UE
+091 M UEAssistanceInformationEUTRA : @EUTRA assistance received from UE
+139 M gNB-DU UE Aggregate Maximum Bit Rate Uplink : DRB To Be Setup List & @not previously sent
+212 M Remote UE Local ID : @U2N Relay UE & PC5 RLC Channel To Be Setup List
+214 M Remote UE Local ID : @U2N Relay UE & PC5 RLC Channel To Be Modified List
+216 M Remote UE Local ID : @U2N Relay UE & PC5 RLC Channel To Be Release List
+
+[send 8.3.4.2 UEContextModificationResponse]
+212 M Remote UE Local ID : @U2N Relay UE & @PC5 RLC channel set up
+214 M Remote UE Local ID : @U2N Relay UE & @PC5 RLC channel modified
+
+[ie 8.3.4.2 E-UTRAN QoS]
+061 M E-RAB setup allocation principles : @EN-DC
+
+[recv 8.3.5.2 UEContextModificationRequired]
+003 S use BH Information
+004 M forward Resource Coordination Transfer Container
+013,014 M forward CellGroupConfig : DU to CU RRC Information
+015 M use ServCellInfoList
+017 D consider RLC re-established : RLC Status
+017 O initiate PDCP data recovery : RLC Status
+018 M consider candidate cells about to be released : Candidate Cells To Be Cancelled List
+020 M use MRB Reconfigured RLC mode : MRB type reconfiguration=true
+021 S replace Multicast F1-U Context Reference CU
+022 S consider LTM cells about to be released : LTM Cells To Be Released List
+023 S replace LTM Configurations to Modify List
+024 S consider early sync information released : Early Sync Information Release
+
+[recv 8.3.5.2 UEContextModificationConfirm]
+005 S use Resource Coordination Transfer Information : Resource Coordination Transfer Information & @EN-DC
+007 M use Resource Coordination Transfer Container : Resource Coordination Transfer Container & @MeNB resource coordination information
+008 M store Resource Coordination E-UTRA Cell Information
+009 M ignore E-UTRA PRACH Configuration : Ignore PRACH Configuration=true
+010 S use Resource Coordination Transfer Information : Resource Coordination Transfer Information & @NGEN-DC or NE-DC
+012 M use Resource Coordination Transfer Container : Resource Coordination Transfer Container & @MR-DC resource coordination information
+016 M act Execute Duplication
+025 M initiate UE Context Modification for F1-U resources : MBS PTP Retransmission Tunnel Required
+
+[send 8.3.5.2 UEContextModificationConfirm]
+001 M two UL UP TNL Information : @PDCP duplication configured & @two DL UP TNL Information received
+002 M Additional PDCP Duplication UP TNL Information : @PDCP duplication configured & @additional DL TNL received
+006 M Resource Coordination Transfer Container : @MeNB resource coordination information
+011 M Resource Coordination Transfer Container : @MR-DC resource coordination information
+019 M Remote UE Local ID : @U2N Relay UE & @PC5 RLC channel required list
+
+[recv 8.3.8.2 AccessSuccess]
+001 M consider UE accessed cell : NR CGI
+002 O initiate UE Context Release on other connections : @other candidate connections
+
+[recv 8.3.8.3 AccessSuccess]
+001 M ignore AccessSuccess message : @context does not exist
+
+[recv 8.3.9.2 DUCUCellSwitchNotification]
+001 S consider cell switch command sent : Cell ID
+002 S forward LTM Cell Switch Information
+003 S forward TA Information List
+
+[recv 8.3.10.2 CUDUCellSwitchNotification]
+001 S consider cell switch command sent : Cell ID
+002 S use LTM Cell Switch Information
+003 S use TA Information List
+004 S use Tag ID Pointer
+005 O use Mobility Issue
+
+[recv 8.3.11.2 CUDUMobilityInitiationRequest]
+001 M initiate LTM procedure : Mobility Trigger
+002 M use Assistance Information
+
+[recv 8.3.11.4 CUDUMobilityInitiationRequest]
+001 M initiate Error Indication : Triggering Indication=all bits zero
+
+[recv 8.3.12.2 DUCUCSIRSCoordinationRequest]
+001 S use TCI State Information List
+
+[recv 8.3.13.2 CUDUCSIRSCoordinationRequest]
+001 S use TCI State Information
+
+[recv 8.3.6.2 UEInactivityNotification]
+002 S consider SDT termination requested : SDT Termination Request
+
+[send 8.3.6.2 UEInactivityNotification]
+001 M DRB Activity : DRB Activity Item & DRB ID
+
+[recv 8.3.7.2 Notify]
+003 O consider affected PDU sessions and QoS flows : @notification received
+004 O report QoS fulfilment change to 5GC : @notification received
+
+[send 8.3.7.2 Notify]
+001 M GBR DRB list : @notification control
+002 O Current QoS Parameters Set Index : @alternative set fulfilled
+002 O TSC Traffic Characteristics Feedback : @alternative set fulfilled
+
+[recv 8.3.2.2 UEContextReleaseRequest]
+002 M consider candidate cells about to be released : Candidate Cells To Be Cancelled List
+003 S consider LTM cells about to be released : LTM Cells To Be Released List
+004 O initiate UE Context Release : @release requested
+
+[recv 8.3.3.2 UEContextReleaseCommand]
+002 S consider RRC_INACTIVE with CG-SDT : CG-SDT Kept Indicator=true
+003 M release old gNB-DU UE context : old gNB-DU UE F1AP ID
+004 M forward RRC-Container : RRC-Container & SRB ID
+005 M act Execute Duplication
+006 M consider cancelling only candidate cells : Candidate Cells To Be Cancelled List
+007 M ignore positioning context release : Positioning Context Reservation Indication
+008 S consider cancelling only LTM cells : LTM Cells To Be Released List
+010 S consider DL LBT failure report requested : DL LBT Failure Information Request
+
+[recv 8.3.3.2 UEContextReleaseComplete]
+009 S store Recommended SSBs for Paging List
+009 O use Recommended SSBs for Paging List
+
+[send 8.3.2.2 UEContextReleaseRequest]
+001 M Cause
+
+[file Rrc]
+
+[recv 8.4.1.2 InitialULRRCMessageTransfer]
+001 M initiate UE-associated logical F1 connection : @initial UL RRC message
+005 M consider access on SUL carrier : SUL Access Indication
+006 S store RAN UE ID
+006 S use RAN UE ID
+007 M use RRC-Container-RRCSetupComplete
+008 S consider RedCap UE : NR RedCap UE Indication
+009 S consider eRedCap UE : NR eRedCap UE Indication
+010 S consider SDT access : SDT Information
+011 S consider L2 U2N Remote UE : Sidelink Relay Configuration
+
+[recv 8.4.2.2 DLRRCMessageTransfer]
+002 O use Index to RAT/Frequency Selection Priority
+003 O use Additional RRM Policy Index
+007 O use Redirected RRC : UE Context not retrievable=true & Redirected RRC
+008 O use PLMN Assistance Info : UE Context not retrievable=true & PLMN Assistance Info
+010 S use SRB Mapping Info
+011 S use Area-specific Semi-persistent SRS Positioning Information
+012 O initiate UE Context Release Request : UE Context not retrievable=true
+
+[send 8.4.2.2 DLRRCMessageTransfer]
+004 M old gNB-DU UE F1AP ID : @old gNB-DU UE F1AP ID available & @reestablishment
+005 M Execute Duplication : @SRB duplication activated
+
+[recv 8.4.3.2 ULRRCMessageTransfer]
+002 O use Selected PLMN ID
+
+[file Delivery]
+
+[recv 8.5.1.2 WriteReplaceWarningRequest]
+001 M act prioritise warning : @warning received
+002 M include Dedicated SI Delivery Needed UE List : @UEs unable to receive broadcast
+
+[recv 8.5.1.2 WriteReplaceWarningResponse]
+003 D use Dedicated SI Delivery Needed UE List
+
+[recv 8.6.1.2 SystemInformationDeliveryCommand]
+001 M act broadcast SystemInformation messages : SIType List
+001 M release UE context : SIType List & @UE not in RRC connected
+002 O initiate gNB-DU Configuration Update : @UEs unable to receive broadcast
+
+[recv 8.7.1.2 Paging]
+001 O use Paging DRX
+002 O use Paging Priority
+003 M act paging in Paging Cell List : Paging Cell List
+004 O forward Paging Origin
+005 O use RAN UE Paging DRX
+006 O use CN UE Paging DRX
+007 O use NR Paging eDRX Information
+008 S use NR Paging eDRX Information for RRC INACTIVE
+010 S forward Paging Cause
+011 S use PEIPS Assistance Information
+012 S use RedCap Indication : UE Paging Capability & RedCap Indication
+013 S use Paging Adaptation Indication : UE Paging Capability & Paging Adaptation Indication
+014 S use Last Used Cell Indication
+015 S use Recommended SSBs List
+016 S consider PEI subgrouping supported : PEI Subgrouping Support Indication
+017 S consider PEI subgrouping paging adaptation : PEI Subgrouping Support Indication – Paging Adaptation
+018 S use UE Paging Capability
+019 S use Extended UE Identity Index Value
+020 S use Hashed UE Identity Index Value
+022 S use MT-SDT Information
+023 S use NR Paging Long eDRX Information for RRC INACTIVE
+024 S use LP-WUSPS Assistance Information
+025 S consider LP-WUS subgrouping supported : LP-WUS Subgrouping Support Indication
+026 S use LP-WUS Supported Band Information
+027 S use Further Extended UE Identity Index Value
+
+[send 8.7.1.2 Paging]
+001 O Paging DRX
+002 O Paging Priority
+009 O Paging Cause
+021 O MT-SDT Information
+
+[recv 8.8.1.2 TraceStart]
+001 M initiate trace session : @UE trace requested
+002,003 S initiate MDT session : Trace Activation & MDT Activation=Immediate MDT Only
+002,003 S ignore Interfaces To Trace : MDT Activation=Immediate MDT Only
+002,003 S ignore Trace Depth : MDT Activation=Immediate MDT Only
+
+[recv 8.8.2.2 DeactivateTrace]
+001 M release trace session : Trace ID
+
+[recv 8.8.3.2 CellTrafficTrace]
+001 M store Privacy Indicator
+
+[file Iab]
+
+[recv 8.10.1.2 BAPMappingConfiguration]
+001 S store BH Routing Information Added List
+001 S use BH Routing Information Added List
+002 S replace BH routing information : BH Routing Information Added List & @BAP Routing ID already present
+003 S release BH Routing Information Removed List
+004 S act Traffic Mapping Information
+005,006 M store IP to layer2 Traffic Mapping Info : Traffic Mapping Information & IP to layer2 Traffic Mapping Info
+007,008 M store BAP layer BH RLC channel Mapping Info : Traffic Mapping Information & BAP layer BH RLC channel Mapping Info
+009 S use Buffer Size Threshold
+010 S store BAP Header Rewriting Added List
+010 S use BAP Header Rewriting Added List
+011 S replace BAP header rewriting : BAP Header Rewriting Added List & @ingress BAP Routing ID already present
+012 S release BAP Header Rewriting Removed List
+013 S release inter-donor-DU re-routing : Re-routing Enable Indicator=false
+014 S act inter-donor-DU re-routing : Re-routing Enable Indicator=true
+
+[recv 8.10.2.2 GNBDUResourceConfiguration]
+001 M store Activated Cells to Be Updated List
+002 M use Child-Node List
+003 M use Neighbour-Node Cells List
+004 M consider peer parent node : Peer Parent-Node Indicator=true
+005 M store Serving Cells List
+005 M use Serving Cells List
+
+[recv 8.10.3.2 IABTNLAddressRequest]
+001 M include IAB IPv4 Addresses : IAB IPv4 Addresses Requested
+002 M include IAB IPv6 Addresses : IAB IPv6 Request Type
+003 M release IAB TNL Addresses To Remove List
+007 S consider exempt IP addresses : IAB TNL Address Exception & @IAB-donor-DU
+
+[recv 8.10.3.2 IABTNLAddressResponse]
+004 M ignore IAB Allocated TNL Address List : @request contained only addresses to remove
+005 M consider IAB TNL Address Usage : IAB TNL Address Usage
+006 M consider TNL address usable for all traffic : IAB Allocated TNL Address List & !IAB TNL Address Usage
+
+[recv 8.10.4.2 IABUPConfigurationUpdateRequest]
+001 M act UL UP TNL Information to Update List
+002 M replace UL F1-U tunnel information : New UL UP TNL Information
+003 M replace UL UP TNL Address to Update List
+
+[recv 8.10.4.2 IABUPConfigurationUpdateResponse]
+004 M replace DL UP TNL Address to Update List
+
+[recv 8.10.5.2 MIABF1SetupTriggering]
+001 S initiate TNL connection and F1 Setup : Target gNB ID
+002 S store Target gNB IP address
+003 S store Target SeGW IP address
+
+[recv 8.10.6.2 MIABF1SetupOutcomeNotification]
+001 S consider F1 setup outcome : @outcome received
+002 S use Activated Cells Mapping List
+003 S use Target F1 Terminating IAB-Donor gNB ID
+
+[recv 8.11.1.2 DUCUAccessAndMobilityIndication]
+001 M use RA Report List
+002 M use RLF Report Information List
+003 O use Successful HO Report Information List
+004 O use Successful PSCell Change Report Information List
+005 S consider beam failure recovery : BFR SSB Index
+006 S consider target SSB after switch failure : Target SSB Index after Cell Switch Failure
+007 O use TA Information
+
+[recv 8.11.2.2 DUCUAccessAndMobilityIndication]
+001 M use DL LBT Failure Information List
+
+[recv 8.12.1.2 ReferenceTimeInformationReportingControl]
+001 S act Reference Time Information Reporting action : Reporting Request Type
+
+[recv 8.12.2.2 ReferenceTimeInformationReport]
+001 O use as response to the reporting control : @report follows control
+
+[file Positioning]
+
+[recv 8.13.1.2 PositioningAssistanceInformationControl]
+001 M replace positioning assistance information : Positioning Assistance Information
+002 O act start broadcasting : Broadcast=start
+003 O act stop broadcasting : Broadcast=stop
+004 S consider only indicated cells : Positioning Broadcast Cells
+005 S store Routing ID
+
+[send 8.13.1.2 PositioningAssistanceInformationFeedback]
+005 S Routing ID : @routing ID stored
+
+[recv 8.13.2.2 PositioningAssistanceInformationFeedback]
+001 M consider broadcasting not configured : Positioning Assistance Information Failure List
+002 M consider feedback for indicated cells : Positioning Broadcast Cells
+003 O use Routing ID
+
+[recv 8.13.3.2 PositioningMeasurementRequest]
+001 M act configure positioning measurements : TRP Measurement Request List
+004 S include Measurement Beam Information : Measurement Beam Information Request
+007 S consider SRS activation time : System Frame Number
+007 S consider SRS activation slot : Slot Number
+008 S use Measurement Characteristics Request Indicator
+009 S use Number of TRP Rx TEGs
+010 S use Number of TRP RxTx TEGs
+011 O use Measurement Time Occasion
+012 S consider Time Window Information Measurement List
+015 S act response within Response Time : Report Characteristics=OnDemand & Response Time
+016 S use Positioning Measurement Amount : Positioning Report Characteristics=Periodic & Positioning Measurement Amount
+
+[recv 8.13.3.2 PositioningMeasurementResponse]
+005 O use Measurement Quality
+006 O use Zenith Quality : Measurement Quality & Zenith Quality
+
+[recv 8.13.7.2 PositioningMeasurementUpdate]
+001 M replace measurement configuration : @measurement identified
+002 M replace Number of TRP Rx TEGs : TRP Measurement Update List & Number of TRP Rx TEGs
+003 M replace Number of TRP RxTx TEGs : TRP Measurement Update List & Number of TRP RxTx TEGs
+004 M replace Measurement Characteristics Request Indicator
+005 M replace Measurement Time Occasion
+
+[recv 8.13.8.2 TRPInformationRequest]
+001 D include information of requested TRPs : TRP List
+002 D include information of all TRPs : !TRP List
+008 S include Mobile TRP Location Information : TRP Information Type Item=mobile TRP location info
+
+[recv 8.13.8.2 TRPInformationResponse]
+003 O use PRS Muting
+004 O use QCL Info
+005 O use Aggregated PRS Resource Set List
+006 O use DL-PRS Resource Coordinates
+007 O use Mobile IAB-MT UE ID
+
+[recv 8.13.9.2 PositioningInformationRequest]
+001 O use Requested SRS Transmission Characteristics
+002 S include SRS-PosRRC-InactiveConfig : SRS Positioning INACTIVE Query Indication=true
+003 M consider one to one periodicity mapping : Spatial Relation Information per SRS Resource & Periodicity List
+004 O use UE Reporting Information
+005 S act start SRS transmission at time : Time Window Information for SRS
+006 S include Validity Area Cell List : Positioning Validity Area Cell List & Validity Area specific SRS Information
+007 S use Requested SRS Preconfiguration Characteristics List
+
+[recv 8.13.9.2 PositioningInformationResponse]
+008 O initiate UE Context Modification Required before response : @context modification needed
+
+[recv 8.13.10.2 PositioningActivationRequest]
+001 O use UL SRS resource set activation : @semi-persistent SRS
+002 M use SRS Resource Trigger : SRS Resource Trigger & @aperiodic SRS
+003 M use Activation Time
+006 S act Aggregated Positioning SRS resource Set List : Aggregated Positioning SRS resource Set List & @SRS bandwidth aggregation
+
+[recv 8.13.10.2 PositioningActivationResponse]
+005 M consider SRS activation time : System Frame Number
+005 M consider SRS activation slot : Slot Number
+
+[send 8.13.3.2 PositioningMeasurementReport]
+014 M Measurement Result : @periodic measurement
+
+[recv 8.13.16.2 PositioningInformationUpdate]
+001 M consider updated SRS Configuration : SRS Configuration
+002 M consider SFN Initialisation Time : SFN Initialisation Time
+
+[recv 8.13.17.2 PRSConfigurationRequest]
+001 D act configure DL-PRS : PRS Configuration Request Type=configure & Requested DL PRS Transmission Characteristics
+002 D release DL-PRS transmission : PRS Configuration Request Type=off & PRS Transmission Off Information
+
+[recv 8.13.18.2 MeasurementPreconfigurationConfirm]
+002 S use PosMeasGapPreConfigList
+
+[recv 8.13.19.2 MeasurementActivation]
+001 O use PRS Measurement Info List
+
+[recv 8.13.20.2 PosSystemInformationDeliveryCommand]
+001 M act broadcast Positioning SI messages : PosSIType List
+001 M release UE context : PosSIType List & @UE not in RRC connected
+002 S use Delivery Status Request
+003 O initiate gNB-DU Configuration Update : @UEs unable to receive broadcast
+
+[recv 8.13.21.2 SRSInformationReservationNotification]
+001 M act reserve SRS information : SRS Reservation Type=reserve
+002 M release SRS information : SRS Reservation Type=release
+
+[file Mbs]
+
+[recv 8.14.1.2 BroadcastContextSetupRequest]
+001 M use MBS Service Area
+007 S store Supported UE Type List
+007 S use Supported UE Type List
+008 S use Associated Session ID
+010 O use RAN Sharing Assistance Information
+009 M include F1-U tunnel Not Established : @DU decides not to establish F1-U tunnel
+
+[recv 8.14.1.2 BroadcastContextSetupResponse]
+005 M consider Broadcast MRB failed : Broadcast MRB Failed To Be Setup List
+
+[recv 8.14.3.2 BroadcastContextReleaseRequest]
+001 D initiate Broadcast Context Release : @release requested
+
+[recv 8.14.4.2 BroadcastContextModificationRequest]
+010 M act on MBS Service Area : MBS Service Area
+011 M act MBS resources in previous service area : !MBS Service Area & @MBS resources released in a cell
+012 S store Supported UE Type List
+012 S use Supported UE Type List
+
+[recv 8.14.4.2 BroadcastContextModificationResponse]
+005 M consider MRB setup failed : Broadcast MRB Failed To Be Setup List
+009 M consider MRB modification failed : Broadcast MRB Failed To Be Modified List
+
+[recv 8.14.5.2 MulticastGroupPaging]
+001 M act group paging : MBS Session ID
+002 M use Paging DRX
+003 S use UE Identity List for Paging
+004 M act paging in all occasions within a default paging cycle : !UE Identity List for Paging
+005 M act paging in indicated cells only : Multicast Paging Area
+
+[recv 8.14.6.2 MulticastContextSetupRequest]
+001 M use MBS Service Area
+008 M act shared F1-U tunnel per accepted MRB : @trigger multicast F1-U
+
+[recv 8.14.6.2 MulticastContextSetupResponse]
+005 M consider Multicast MRB failed : Multicast MRB Failed To Be Setup List
+
+[send 8.14.6.2 MulticastContextSetupResponse]
+006 S MBS Multicast Configuration : @resource information available
+007 S MBS Multicast Configuration not available : !@resource information available
+
+[recv 8.14.8.2 MulticastContextReleaseRequest]
+001 D initiate Multicast Context Release : @release requested
+
+[recv 8.14.9.2 MulticastContextModificationResponse]
+005 M consider MRB setup failed : Multicast MRB Failed To Be Setup List
+009 M consider MRB modification failed : Multicast MRB Failed To Be Modified List
+
+[send 8.14.9.2 MulticastContextModificationResponse]
+010 S MBS Multicast Configuration : @resource information available
+011 S MBS Multicast Configuration not available : !@resource information available
+
+[send 8.14.10.2 MulticastDistributionSetupRequest]
+001 M F1-U TNL information : @MRBs accepted
+
+[recv 8.14.10.2 MulticastDistributionSetupRequest]
+002 M include F1-U resources : @F1-U TNL information received
+
+[recv 8.14.10.2 MulticastDistributionSetupResponse]
+003 S use MRB Progress Information : MC F1-U Context usage=ptp forwarding
+
+[recv 8.14.12.2 MulticastContextNotificationIndication]
+001 M use MBS Multicast Configuration Notification
+
+[recv 8.14.13.2 MulticastCommonConfigurationRequest]
+001 S act configure MBS session resources : Multicast CU to DU Common RRC Information & Multicast Common CU2DU Cell List
+
+[recv 8.14.14.2 BroadcastTransportResourceRequest]
+001 D initiate Broadcast Context Modification : @transport resources requested
+002 S consider previous F1-U resources released : F1-U Path Failure indication=true
+
+[file Misc]
+
+[recv 8.16.1.2 QoEInformationTransfer]
+001 O use QoE Information List
+
+[recv 8.16.2.2 QoEInformationTransferControl]
+001 S release QoE transfer of the indicated UEs : Deactivation Indication=Per UE
+002 S release QoE transfer of all UEs : Deactivation Indication=Deactivate ALL
+
+[file Setup]
+
+[recv 8.2.5.4 GNBCUConfigurationUpdate]
+001 M ignore Predicted CCO Assistance Information : Predicted CCO Issue=cancel & @cancel list differs from the received one
+002 M ignore Predicted CCO Assistance Information : Predicted CCO Assistance Information & @predicted affected cells not all served by gNB-DU
+003 M ignore Neighbour Future Coverage Modification Notification : Neighbour Future Coverage Modification Notification & @listed cells include served cells
+004 M ignore CCO Assistance Information : CCO Assistance Information & !CCO Issue & @affected NR CGI served by gNB-DU
+005 M ignore CCO Assistance Information : CCO Issue & !Affected Cells and Beams
+
+[file Ies]
+
+[ie 9.2.1.20 Registration]
+002 M Cell To Report List : Registration Request=stop|add
+003 M Report Characteristics : Registration Request=start
+
+[ierecv 9.2.1.20 Report Characteristics]
+001 M ignore other bits of the Report Characteristics : @other bits set
+
+[ie 9.2.2.1 UE Context Setup Request]
+001 D DRB Activity Stop Indicator set to true : @included
+002 D PDU Set Indication set to true : @included
+003 D Additional PDU Set Indication set to true : @included
+004 M gNB-DU UE Aggregate Maximum Bit Rate Uplink : DRB To Be Setup List
+005 M Target gNB-DU UE F1AP ID : CHO Trigger=CHO-replace
+
+[ie 9.2.2.5 UE Context Release Command]
+001 O Execute Duplication : @duplication configured
+002 M SRB ID : RRC-Container
+
+[ie 9.2.2.7 UE Context Modification Request]
+001 D Stop Indication set to true : @included
+002 O Execute Duplication : @duplication configured
+003 D Transmission Indication set to true : @included
+004 M indicate whether the RRC within is withheld : IAB Conditional RRC Message Delivery Indication
+005 M Candidate Cells To Be Cancelled List : CHO Trigger=CHO-cancel
+006 M Early UL Sync RO Allocation : @early UL sync configuration present
+007 O Candidate PSCells To Be Cancelled List : CPAC Trigger=CPAC-cancel
+008 M CG-Config : Inter-SN LTM Trigger=LTM-preparation|LTM-executed
+009 M Candidate PSCells To Be Cancelled List : Inter-SN LTM Trigger=LTM-cancel
+
+[ie 9.2.2.10 UE Context Modification Required]
+001 M MRB RLC mode information : MRB Type Reconfiguration
+
+[ie 9.2.2.11 UE Context Modification Confirm]
+001 O Execute Duplication : @duplication configured
+
+[ie 9.2.2.17 CU-DU Mobility Initiation Request]
+001 M Cell Switch Information : Triggering Indication=cell switch
+002 M Early UL Sync Information : Triggering Indication=early UL synchronization
+003 M Early DL Sync Information : Triggering Indication=early DL synchronization
+
+[ie 9.2.3.3 Initial UL RRC Message Transfer]
+001 O UL-CCCH-Message : @CG-SDT
+
+[ie 9.2.6.1 Paging]
+001 M LP-WUS Supported Band Information : LP-WUS Subgrouping Support Indication
+
+[ierecv 9.2.9.3 Positioning Measurement Request]
+001 M ignore UL Transmission Bandwidth : UL Transmission Bandwidth
+002 M ignore DL Transmission Bandwidth : DL Transmission Bandwidth
+003 M ignore Transmission Bandwidth : Transmission Bandwidth
+
+[ie 9.2.12.3 Positioning Measurement]
+001 O TRP assumes its own SFN initialisation time : !SFN Initialisation Time
+002 M Positioning Measurement Periodicity : Positioning Report Characteristics=Periodic
+003 M Positioning Measurement Extended Periodicity : Positioning Measurement Periodicity=extended
+
+[ie 9.2.12.20 E-CID Measurement Initiation Request]
+001 M E-CID Measurement Periodicity : E-CID Report Characteristics=Periodic
+002 M Measurement Periodicity NR-AoA : E-CID Report Characteristics=Periodic & E-CID Measurement Quantities Item=NR Angle of Arrival
+
+[ie 9.2.12.27 PRS Configuration Request]
+001 M Requested DL PRS Transmission Characteristics : PRS Configuration Request Type=configure
+002 M PRS Transmission Off Information : PRS Configuration Request Type=off
+
+[ie 9.2.14.10 Multicast Distribution Setup]
+001 M MRB Progress Information : MC F1-U Context usage=ptp forwarding
+
+[ie 9.2.15.1 PDC Measurement Initiation Request]
+001 M PDC Measurement Periodicity : PDC Report Type=Periodic
+
+[ierecv 9.2.16.2 QoE Deactivation]
+001 M release RAN visible QoE reporting for all UEs : Deactivation Indication=Deactivate ALL
+
+[ierecv 9.3.1.10 Served Cell Information]
+001 M ignore UL Transmission Bandwidth : UL Transmission Bandwidth
+002 M ignore DL Transmission Bandwidth : DL Transmission Bandwidth
+003 M ignore Transmission Bandwidth : Transmission Bandwidth
+
+[ierecv 9.3.1.19 E-UTRAN QoS]
+001 O consider packet delay budget of a BH RLC channel as an upper bound : QCI & @BH RLC channel
+
+[ie 9.3.1.19 E-UTRAN QoS]
+002 M GBR QoS Information : @GBR bearer
+
+[ierecv 9.3.1.19 GBR QoS Information]
+002 M ignore GBR QoS Information : @not a GBR bearer
+
+[ie 9.3.1.26 DU to CU RRC Information]
+001 D Selected Band Combination Index : @EN-DC, NGEN-DC or NR-DC
+002 D Selected Band Combination : @NG-EN-DC or NR-DC
+003 D Selected FeatureSet : @NG-EN-DC or NR-DC
+004 D PH-TypeListSCG : @MR-DC
+005 D PH-TypeListMCG : @MR-DC
+006 D NR-DC measurement gap information : @NR-DC
+007 D TwoPHRModeMCG : @NR-DC
+008 D TwoPHRModeSCG : @NR-DC
+
+[ierecv 9.3.1.28 SUL Information]
+001 M ignore SUL Transmission Bandwidth : SUL Transmission Bandwidth
+
+[ie 9.3.1.45 QoS Flow Level QoS Parameters]
+001 M GBR QoS Flow Information : @GBR QoS flow
+
+[ierecv 9.3.1.45 QoS Flow Level QoS Parameters]
+001 M ignore GBR QoS Flow Information : @not a GBR QoS flow
+
+[ie 9.3.1.46 GBR QoS Flow Information]
+001 M Guaranteed Flow Bit Rate Downlink : Monitoring Request=dl|both
+002 M Guaranteed Flow Bit Rate Uplink : Monitoring Request=ul|both
+
+[ierecv 9.3.1.47 Packet Delay Budget]
+001 O consider delay bound between IAB-DU and child : @IAB
+002 O consider delay bound between L2 U2N relay and remote UE : @PC5 relay RLC channel
+003 O consider delay bound between gNB-DU and relay UE : @Uu relay RLC channel
+
+[ie 9.3.1.47 Non Dynamic 5QI Descriptor]
+004 M Maximum Data Burst Volume : Delay Critical=delay critical
+005 O Averaging Window : @GBR QoS flow
+006 O Maximum Data Burst Volume : @GBR QoS flow
+007 M GBR QoS Flow Information : @GBR QoS flow level parameters present
+
+[ierecv 9.3.1.47 Non Dynamic 5QI Descriptor]
+004 M ignore Maximum Data Burst Volume : !Delay Critical=delay critical
+005,006 M ignore Averaging Window : @not a GBR QoS flow
+
+[ierecv 9.3.1.49 Dynamic 5QI Descriptor]
+001 O consider delay bound of a BH RLC channel : @BH RLC channel
+002,003 M ignore Averaging Window : @not a GBR QoS flow
+
+[ie 9.3.1.49 Dynamic 5QI Descriptor]
+002 O Averaging Window : @GBR QoS flow
+003 O Maximum Data Burst Volume : @GBR QoS flow
+
+[ierecv 9.3.1.51 Packet Delay Budget]
+001 O consider delay upper bound in units of 0.5 ms : @value received
+
+[ie 9.3.1.74 Resource Coordination E-UTRA Cell Information]
+001 M Offsets : EUTRA-Mode-Info=TDD
+
+[ie 9.3.1.96 BH Information]
+001 D BAP Routing ID only : @UE-associated signalling
+
+[ie 9.3.1.98 BH Routing Information]
+001 M Prior-Hop BAP Address : @non-UE-associated signalling
+001 M Ingress BH RLC CH ID : @non-UE-associated signalling
+001 M Next-Hop BAP address : @non-UE-associated signalling
+001 M Egress BH RLC CH ID : @non-UE-associated signalling
+
+[ierecv 9.3.1.108 Multiplexing Info]
+001 M ignore DU_RX/MT_RX : @related IE present
+002 M ignore DU_TX/MT_TX : @related IE present
+003 M ignore DU_RX/MT_TX : @related IE present
+004 M ignore DU_TX/MT_RX : @related IE present
+
+[ie 9.3.1.125 Alternative QoS Parameters Set]
+001 O Maximum Data Burst Volume : Delay Critical=delay critical
+
+[ie 9.3.1.127 PC5 QoS Parameters]
+002 M Maximum Data Burst Volume : Delay Critical=delay critical
+003 M PC5 Flow Bit Rates Monitoring : PC5 QoS Flow Bit Rates
+
+[ierecv 9.3.1.127 PC5 QoS Parameters]
+001 O consider delay bound between U2U relay and remote UE : @PC5 relay RLC channel
+002 M ignore Maximum Data Burst Volume : !Delay Critical=delay critical
+
+[ierecv 9.3.1.145 Packet Delay Budget]
+001 O consider delay upper bound in units of 0.01 ms : @value received
+
+[ie 9.3.1.147 Reporting Request Type]
+001 M Periodicity : Event Type=periodic
+
+[ie 9.3.1.150 MDT Configuration]
+001 M M2 Configuration : @Measurements to Activate bit 2
+002 M M5 Configuration : @Measurements to Activate bit 5
+003 M M6 Configuration : @Measurements to Activate bit 7
+004 M M7 Configuration : @Measurements to Activate bit 8
+
+[ie 9.3.1.175 SRS Resource Set Type]
+001 M SRS Periodicity : Resource Type=Periodic
+
+[ie 9.3.1.176 TRP Information]
+001 M Mobile TRP Location Information : TRP type=mobile-trp
+
+[ierecv 9.3.1.214 Cells for SON]
+001 O consider neighbour cell PRACH configuration : @served cell in PRACH conflict
+
+[ierecv 9.3.1.215 Neighbour NR Cells for SON List]
+001 O consider neighbour cell configuration for SON : @list received
+002 O consider the maximum number of neighbour cells per served cell : @list received
+
+[ie 9.3.1.217 NR Carrier Information]
+001 M separate encoding of FDD DL, FDD UL, TDD and SUL : @NR cell
+
+[ie 9.3.1.247 SRS Configuration]
+001 O Aperiodic SRS Resource Trigger : SRS Resource ID
+
+[ierecv 9.3.1.247 SRS Configuration]
+001 M ignore Aperiodic SRS Resource Trigger : !SRS Resource ID
+
+[ie 9.3.1.257 Beam Power List]
+001 M field in the first instance : @first instance of the list
+
+[ierecv 9.3.1.279 Served Cell Information]
+001 M ignore UL Transmission Bandwidth : UL Transmission Bandwidth
+002 M ignore DL Transmission Bandwidth : DL Transmission Bandwidth
+003 M ignore Transmission Bandwidth : Transmission Bandwidth
+
+[ie 9.3.1.333 Time Window Information]
+001 M Time Window Periodicity : Time Window Type=periodic
+
+[ie 9.3.1.334 Time Window Information]
+001 M Time Window Periodicity : Time Window Type=periodic
+
+[ie 9.3.1.369 Future Coverage Modification Notification]
+001 M Future SSB Coverage State List : Future Coverage Modification Cause=coverage|cell edge capacity
+
+[ierecv 9.3.2.3 Transport Layer Address]
+001 D forward transport layer address to the transport layer : @address received
+
+[ie 9.3.2.8 MBS Multicast F1-U Context Descriptor]
+001 O MBS Area Session ID : @multicast F1-U context

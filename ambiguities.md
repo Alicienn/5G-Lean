@@ -7178,3 +7178,20 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38423.Mgmt.removalAnswer`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-3847301: Multicast Distribution Setup answered with a context message
+
+- **TS / clause**: TS 38.473, clause 8.14.10.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the unsuccessful operation of the Multicast Distribution Setup says that the gNB-CU
+  shall reply with MULTICAST CONTEXT SETUP FAILURE (REQ-38473-8.14.10.3-001). That is the failure
+  message of the Multicast Context Setup, which the gNB-CU initiates, not the one of the
+  distribution setup, which the gNB-DU initiates (clause 8.14.10).
+- **Interpretation chosen**: the sentence means the failure message of the distribution setup
+  (MULTICAST DISTRIBUTION SETUP FAILURE). The model only says that the procedure fails.
+- **Alternatives**: the sentence is literal and the gNB-CU sends a message of another procedure.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-22.
