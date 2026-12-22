@@ -402,6 +402,6 @@
   "specs": "23.288",
   "status": "In progress",
   "prs": "",
-  "detail": "Clauses 4 to 6.1C: discovery, ADRF, exposure, roaming, aggregation, transfer; event and feature names checked against TS 29.520"
+  "detail": "Clauses 4 to 12 linked: discovery, data collection, ML models, federated learning, the analytics of clause 6 and the services; checked against TS 29.520"
  }
 ]
