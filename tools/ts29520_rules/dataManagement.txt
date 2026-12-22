@@ -1,0 +1,113 @@
+# TS 29.520 clause 4.4: Nnwdaf_DataManagement
+@4.4.2.2.2
+1 D C invoke:DataManagement_Subscribe wantsSubscription
+2 H POST /nnwdaf-datamanagement/v1/subscriptions
+3 W introduces the list that follows
+4 R notificURI
+5 R notifCorrId
+6 R anaSub
+7 R dataSub
+8 W introduces the list that follows
+9 O notifEndpoints feat=DataAnaCollect
+10 O formatInstruct
+11 O procInstruct
+11 O multiProcInstructs feat=MultiProcessingInstruction
+12 O adrfId
+13 O adrfSetId
+14 O targetNfId
+15 O targetNfSetId
+16 O timePeriod
+17 O dataCollectPurposes
+18 O checkedConsentInd feat=UserConsent
+19 O storeHandl feat=EnhDataMgmt
+20 D N determineWhetherServable postReceived
+21 P 400 SUBSCRIPTION_CANNOT_BE_SERVED !servabilityDeterminable
+22 D N checkUserConsent consentRequired&!consentCheckedByConsumer
+23 P 403 USER_CONSENT_NOT_GRANTED consentNotGranted
+24 D N subscribeConsentChanges consentGranted&!consentChangesSubscribed
+25 W introduces the list that follows
+26 D N createSubscription postOk
+27 D N assignSubscriptionId postOk
+28 D N storeSubscription postOk
+29 P 201 - postOk
+30 D N includeLocationHeader postOk
+31 C Location subscriptionUri
+32 D N includeImmediateReports immRep&reportsAvailable
+33 D N indicateDeterminedStorageApproach storeHandlReceived&differentStorageApproach
+34 DS N useLongestStorageLifetime severalStorageLifetimes
+35 D N muteAndStoreEvents notifFlag=DEACTIVATE
+36 DM N applyMutingInstructions feat=EnhDataMgmt&mutingException
+37 DM N indicateMutingSettings feat=EnhDataMgmt&mutingAccepted
+38 P 403 MUTING_INSTR_NOT_ACCEPTED !mutingAccepted
+39 D N sendErrorResponse errorOccurs
+
+@4.4.2.2.3
+1 D C invoke:DataManagement_Subscribe wantsSubscriptionUpdate
+2 H PUT /nnwdaf-datamanagement/v1/subscriptions/{subscriptionId}
+3 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+4 D N determineWhetherServable putReceived
+5 P 400 SUBSCRIPTION_CANNOT_BE_SERVED !servabilityDeterminable
+6 D N checkUserConsent consentRequired&!consentCheckedByConsumer
+7 P 403 USER_CONSENT_NOT_GRANTED consentNotGranted
+8 D N subscribeConsentChanges consentGranted&!consentChangesSubscribed
+9 W introduces the list that follows
+10 D N updateSubscription putOk
+11 D N storeSubscription putOk
+12 W introduces the list that follows
+13 P 200 - putOk&representationReturned
+13 D N includeImmediateReports immRep&reportsAvailable
+14 P 204 - putOk&!representationReturned
+15 D N indicateDeterminedStorageApproach storeHandlReceived&differentStorageApproach
+16 DS N useLongestStorageLifetime severalStorageLifetimes
+17 D N muteAndStoreEvents notifFlag=DEACTIVATE
+18 D N sendStoredEventsAndMuteAgain notifFlag=RETRIEVAL
+18 D N unmuteEvents notifFlag=ACTIVATE&muted
+18 DM N applyMutingInstructions feat=EnhDataMgmt&mutingException
+19 DM N indicateMutingSettings feat=EnhDataMgmt&mutingAccepted
+20 P 403 MUTING_INSTR_NOT_ACCEPTED !mutingAccepted
+20 D N sendErrorResponse errorOccurs
+21 D N sendRedirect needsRedirect
+
+@4.4.2.3.2
+1 D C invoke:DataManagement_Unsubscribe wantsUnsubscribe
+2 H DELETE /nnwdaf-datamanagement/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk&!feat=EnhDataMgmt+deleteOk&!unsentEvents
+6 P 200 - deleteOk&feat=EnhDataMgmt&unsentEvents
+7 D N sendErrorResponse errorOccurs
+8 D N sendRedirect needsRedirect
+
+@4.4.2.4.2
+1 D N invoke:DataManagement_Notify subscribedEvent
+2 H POST {notificURI}
+3 W introduces the list that follows
+4 R notifCorrId
+5 R notifTimestamp
+6 R dataNotification dataCollectedFromSources
+7 R dataReports summarizedData
+8 R fetchInstruct notificationContentToFetch
+9 R delAlert feat=EnhDataMgmt&dataAboutToBeDeleted
+10 W introduces the list that follows
+11 O terminationReq
+12 O pendNotifCause feat=EnhDataMgmt
+13 D C storeNotification notificationAccepted
+13 P 204 - notificationAccepted&!feat=EnhDataMgmt
+13 P 200 - notificationAccepted&feat=EnhDataMgmt
+14 DM C fetchData @fetchInstruct
+15 DM C retrieveDataAboutToBeDeleted @delAlert
+16 D C sendErrorResponse errorOccurs
+17 D C sendRedirect needsRedirect
+
+@4.4.2.5.2
+1 D C invoke:DataManagement_Fetch wantsFetch
+2 H POST {fetchUri}
+3 R fetchCorrIds
+4 W introduces the list that follows
+5 D N findRequestedData fetchReceived
+6 P 200 - fetchReceived&dataFound
+7 A dataNotification,dataReports
+8 R dataNotification dataCollectedFromSources
+9 R dataReports summarizedData
+10 D N sendErrorResponse errorOccurs
+11 D N sendRedirect needsRedirect

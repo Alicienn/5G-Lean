@@ -19,7 +19,7 @@ import FiveGLean.TS38213.PowerControl
   for SRS, clause 11.4): position and layout of the fields.
 
 The equations (symbol count, group sizes, `N_INT`) are absent from the converted text
-(AMB-3823).
+(AMB-3823); they have been compared with the rendered locked document (`docs/FROM_MEMORY.md`).
 -/
 
 namespace FiveGLean.TS38213.GroupDci
@@ -40,6 +40,10 @@ def locate : List Nat → Nat → Nat → Option Nat
 has `⌈n / g⌉` elements and each of the others `⌊n / g⌋`. -/
 def groupSizes (n g : Nat) : List Nat :=
   (List.range g).map fun j => n / g + (if j < n % g then 1 else 0)
+
+/-- The split of DCI format 2_4 (clause 11.2A): the groups of `⌊n / g⌋` elements come first and
+the last `n mod g` groups have `⌈n / g⌉` elements (the opposite order of DCI format 2_1). -/
+def groupSizesCeilLast (n g : Nat) : List Nat := (groupSizes n g).reverse
 
 /-! ### DCI format 2_1 (clause 11.2) -/
 
@@ -115,12 +119,13 @@ def cancellationSymbols (periodOneSlotManyOccasions : Bool) (timeDurationForCI p
 
 /-- The bit of the field for symbol `sym` (index within the `nSymb` symbols) and PRB `prb` (index
 within the `nPrb` PRBs of `frequencyRegionforCI`): the `nCi` bits are `nPart` sets (one per group of
-symbols, `nPart` from `timeGranularityforCI`), the first `nSymb mod nPart` groups having `⌈·⌉`
+symbols, `nPart` from `timeGranularityforCI`), the last `nSymb mod nPart` groups having `⌈·⌉`
 symbols; the `nCi / nPart` bits of a set map to groups of PRBs in the same way. -/
 @[req "REQ-38213-11.2A-014" "REQ-38213-11.2A-016"]
 def cancelBit (field : List Bool) (nPart nSymb nPrb sym prb : Nat) : Bool :=
   let bi := field.length / nPart
-  match locate (groupSizes nSymb nPart) sym 0, locate (groupSizes nPrb bi) prb 0 with
+  match locate (groupSizesCeilLast nSymb nPart) sym 0,
+      locate (groupSizesCeilLast nPrb bi) prb 0 with
   | some gs, some gp => bitAt field (gs * bi + gp)
   | _, _ => false
 
