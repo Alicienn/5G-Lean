@@ -440,6 +440,8 @@ import FiveGLean.TS24301.BearerModification
 import FiveGLean.TS24301.BearerModificationTests
 import FiveGLean.TS24301.EstablishmentCause
 import FiveGLean.TS24301.EstablishmentCauseTests
+import FiveGLean.TS24301.InformationElements
+import FiveGLean.TS24301.InformationElementsTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
