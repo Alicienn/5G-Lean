@@ -6804,3 +6804,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
+
+### AMB-2312201: "Unless no other PLMN is available" for several temporary lists
+
+- **TS / clause**: TS 23.122, clauses 3.1 and 4.4.3.1.1 i)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Each temporary list ("PLMNs with E-UTRAN not allowed", N1 mode not allowed, voice not possible, ...) excludes its PLMNs "unless no other PLMN is available". Nothing says whether a PLMN that another list excludes counts as "available".
+- **Interpretation chosen**: The lists act together: the avoided combinations are left out as long as one combination avoided by none of them is a candidate.
+- **Alternatives**: apply the lists one after the other in some order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23122.SelContext.avoided`, `preferred`
+
+### AMB-2312202: Which access technologies the voice lists and timers cover
+
+- **TS / clause**: TS 23.122, clauses 3.1 and 4.4.3.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: (a) "E-UTRA access technology" in the voice list of E-UTRAN could include satellite E-UTRAN. (b) The maximum of timers TD to TH is "the maximum possible value of background scanning timer T", which clause 4.4.3.3.1 multiplies by an integer M without bound for satellite access with a shared MCC.
+- **Interpretation chosen**: (a) terrestrial E-UTRAN only, per the definition of clause 1.2. (b) the value for M equal to one (8 hours, or 240 hours).
+- **Alternatives**: include satellite E-UTRAN; scale the bound by M.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23122.SoftList.covers`, `timerCeiling`
