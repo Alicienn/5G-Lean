@@ -366,13 +366,14 @@ theorem GtpuHeader.unused_seq_zero (h : GtpuHeader) (wireLen : Nat)
 
 /-- Decode a GTP-U header and return its wire Length field alongside the
 unconsumed octets. Unused optional fields and the spare bit are not evaluated. -/
-@[req "REQ-29281-5.1-003" "REQ-29281-5.1-007" "REQ-29281-5.1-008"
-  "REQ-29281-5.1-009" "REQ-29281-5.1-010" "REQ-29281-5.1-015" "REQ-29281-5.1-016"]
+@[req "REQ-29281-5.1-003" "REQ-29281-5.1-007" "REQ-29281-5.1-008" "REQ-29281-5.1-009"]
 def decodeGtpuHeaderWithLength (bs : Bytes) : Option (GtpuHeader × Nat × Bytes) := do
   let (flags, r1) ← gtpuReadNat 1 bs
   let (mt, r2) ← gtpuReadNat 1 r1
   let (wireLen, r3) ← gtpuReadNat 2 r2
   let (teid, r4) ← gtpuReadNat 4 r3
+  if flags / 32 != gtpuVersion then none
+  else
   let pnFlag := flags % 2 == 1
   let sFlag := flags / 2 % 2 == 1
   let eFlag := flags / 4 % 2 == 1
@@ -403,6 +404,26 @@ def decodeGtpuHeaderWithLength (bs : Bytes) : Option (GtpuHeader × Nat × Bytes
     }
     pure (h, wireLen, r4)
 
+/-- A header whose Version field is not 1 is not a GTPv1-U header and is rejected. -/
+@[req "REQ-29281-5.1-005"]
+theorem decodeGtpuHeaderWithLength_rejects_version (b0 : UInt8) (rest : Bytes)
+    (h : b0.toNat / 32 ≠ gtpuVersion) : decodeGtpuHeaderWithLength (b0 :: rest) = none := by
+  have hb : (b0.toNat / 32 != gtpuVersion) = true := by simpa using h
+  have h1 : gtpuReadNat 1 (b0 :: rest) = some (b0.toNat, rest) := by
+    simp [gtpuReadNat, Bytes.beDecode]
+  unfold decodeGtpuHeaderWithLength
+  rw [h1]
+  simp only [Option.bind_eq_bind, Option.bind_some]
+  rcases gtpuReadNat 1 rest with _ | ⟨_, r2⟩
+  · rfl
+  simp only [Option.bind_some]
+  rcases gtpuReadNat 2 r2 with _ | ⟨_, r3⟩
+  · rfl
+  simp only [Option.bind_some]
+  rcases gtpuReadNat 4 r3 with _ | ⟨_, r4⟩
+  · rfl
+  simp [hb]
+
 /-- Decode a standalone GTP-U header whose Length field equals `optLength`. -/
 def decodeGtpuHeader (bs : Bytes) : Option (GtpuHeader × Bytes) := do
   let (h, wireLen, rest) ← decodeGtpuHeaderWithLength bs
@@ -414,6 +435,9 @@ theorem decodeGtpuHeaderWithLength_encode (h : GtpuHeader) (wireLen : Nat) (rest
     decodeGtpuHeaderWithLength (h.encodeWithLength wireLen ++ rest) = some (h, wireLen, rest) := by
   obtain ⟨hmt, hteid, hseq, hnpdu, hnext⟩ := hw
   have hfirst_lt := h.firstOctet_lt_256
+  have hver : (h.firstOctet / 32 != gtpuVersion) = false := by
+    unfold GtpuHeader.firstOctet gtpuVersion
+    cases h.pt <;> cases h.nextExtHdr <;> cases h.seqNum <;> cases h.nPduNum <;> simp
   have hlen_lt : wireLen < 256 ^ 2 := by simpa using hlb
   have hteid_lt : h.teid < 256 ^ 4 := by simpa using hteid
   have hpn : h.firstOctet % 2 = if h.nPduNum.isSome then 1 else 0 := by
@@ -460,7 +484,8 @@ theorem decodeGtpuHeaderWithLength_encode (h : GtpuHeader) (wireLen : Nat) (rest
     rw [gtpuReadNat_beEncode_append _ hlen_lt]
     simp only [Option.bind_some]
     rw [gtpuReadNat_beEncode_append _ hteid_lt]
-    simp only [Option.bind_some, hpn_b, hs_b, he_b, hpt_b, hflag_or, hnot_lt, ↓reduceIte]
+    simp only [Option.bind_some, hver, hpn_b, hs_b, he_b, hpt_b, hflag_or, hnot_lt,
+      Bool.false_eq_true, ↓reduceIte]
     rw [gtpuReadNat_beEncode_append _ hseq_lt]
     simp only [Option.bind_some]
     rw [gtpuReadNat_one_cons _ hnpdu_lt]
@@ -492,7 +517,7 @@ theorem decodeGtpuHeaderWithLength_encode (h : GtpuHeader) (wireLen : Nat) (rest
     rw [gtpuReadNat_beEncode_append _ hlen_lt]
     simp only [Option.bind_some]
     rw [gtpuReadNat_beEncode_append _ hteid_lt]
-    simp only [Option.bind_some, hpn_b, hs_b, he_b, hpt_b, hflag_or, Bool.false_eq_true,
+    simp only [Option.bind_some, hver, hpn_b, hs_b, he_b, hpt_b, hflag_or, Bool.false_eq_true,
       ↓reduceIte, Option.pure_def, Option.some.injEq, Prod.mk.injEq]
     refine ⟨?_, trivial⟩
     cases h
@@ -527,13 +552,15 @@ theorem decodeGtpuHeaderWithLength_ignores_spare (b0 : UInt8) (rest : Bytes) :
   have h4 : (b0.toNat ^^^ 8) / 16 % 2 = b0.toNat / 16 % 2 := mod2_eq_of_decide_eq (by
     simpa [Nat.testBit_eq_decide_div_mod_eq, show (8 : Nat).testBit 4 = false by decide] using
       Nat.testBit_xor b0.toNat 8 4)
+  have h5 : (b0.toNat ^^^ 8) / 32 = b0.toNat / 32 := by
+    have h := Nat.xor_div_two_pow (a := b0.toNat) (b := 8) (n := 5)
+    simpa using h
   simp [decodeGtpuHeaderWithLength, gtpuReadNat, Bytes.beDecode,
-    Bytes.toNat_octet hxor_lt, h0, h1, h2, h4]
+    Bytes.toNat_octet hxor_lt, h0, h1, h2, h4, h5]
 
 /-- Receivers do not evaluate the unused Sequence Number, N-PDU Number or Next
 Extension Header bytes when their corresponding flags are 0. -/
-@[req "REQ-29281-5.1-003" "REQ-29281-5.1-004" "REQ-29281-5.1-007"
-  "REQ-29281-5.1-009" "REQ-29281-5.1-015"]
+@[req "REQ-29281-5.1-003" "REQ-29281-5.1-007" "REQ-29281-5.1-009" "REQ-29281-5.1-015"]
 theorem decodeGtpuHeaderWithLength_ignores_unused_e_only (mt wireLen teid seq npdu nextExt : Nat)
     (rest : Bytes)
     (hmt : mt < 256) (hwire : 4 ≤ wireLen ∧ wireLen < 2 ^ 16) (hteid : teid < 2 ^ 32)
@@ -560,7 +587,8 @@ theorem decodeGtpuHeaderWithLength_ignores_unused_e_only (mt wireLen teid seq np
   rw [gtpuReadNat_beEncode_append _ hteid_lt]
   simp only [Option.bind_some]
   have h52 : (52 % 2 == 1) = false ∧ (52 / 4 % 2 == 1) = true := by decide
-  simp only [h52.1, h52.2, Bool.or_false, hnot_lt, ↓reduceIte]
+  have hver : (52 / 32 != gtpuVersion) = false := by decide
+  simp only [hver, h52.1, h52.2, Bool.or_false, hnot_lt, Bool.false_eq_true, ↓reduceIte]
   rw [gtpuReadNat_beEncode_append _ hseq_lt]
   simp only [Option.bind_some]
   rw [gtpuReadNat_one_cons _ hnpdu]
@@ -659,8 +687,7 @@ inductive GtpuUnknownExtAction where
 
 /-- Decide how to handle an unknown extension header type per Figure 5.2.1-2,
 including the SGW exception for PDCP PDU Number `0xC0` (NOTE 1). -/
-@[req "REQ-29281-5.2.1-004" "REQ-29281-5.2.1-005" "REQ-29281-5.2.1-006"
-  "REQ-29281-5.2.1-007" "REQ-29281-5.2.1-008" "REQ-29281-5.2.1-009" "REQ-29281-5.2.1-010"]
+@[req "REQ-29281-5.2.1-005" "REQ-29281-5.2.1-008" "REQ-29281-5.2.1-009" "REQ-29281-5.2.1-010"]
 def gtpuHandleUnknownExt (isIntermediate : Bool) (isSgw : Bool) (extType : Nat)
     (isRequestOrGpdu : Bool) : GtpuUnknownExtAction :=
   if isSgw && extType == GtpuExtType.pdcpPduNum then .forwardWhole
@@ -1028,7 +1055,7 @@ def gtpuRequiresPduSessionContainer (iface : GtpuInterface) : Bool :=
 /-- Check whether an extension header type may be transmitted on the given
 interface (clauses 5.2.2.4–5.2.2.8). -/
 @[req "REQ-29281-5.2.2.4-001" "REQ-29281-5.2.2.5-001"
-  "REQ-29281-5.2.2.6-001" "REQ-29281-5.2.2.8-001" "REQ-29281-5.2.2.8-002"]
+  "REQ-29281-5.2.2.6-001" "REQ-29281-5.2.2.8-001"]
 def gtpuExtAllowedOnInterface (extType : Nat) (iface : GtpuInterface) : Bool :=
   if extType == GtpuExtType.ranContainer then iface == .x2u
   else if extType == GtpuExtType.xwRanContainer then iface == .xwu
@@ -1210,9 +1237,7 @@ def GtpuIE.wf : GtpuIE → Prop
 /-- Encode a single GTP-U Information Element. Note that the Recovery IE
 restart counter is always transmitted as 0 (clauses 7.2.2 and 8.2), and
 Extension Header Type List uses a 1-octet length field (clause 8.5). -/
-@[req "REQ-29281-7.2.2-002" "REQ-29281-8.1-002" "REQ-29281-8.1-005"
-  "REQ-29281-8.2-001" "REQ-29281-8.4-001" "REQ-29281-8.7-001"
-  "REQ-29281-8.7-002" "REQ-29281-8.7-004"]
+@[req "REQ-29281-7.2.2-002" "REQ-29281-8.1-005" "REQ-29281-8.7-001" "REQ-29281-8.7-002"]
 def GtpuIE.encode : GtpuIE → Bytes
   | .recovery _ => [Bytes.octet GtpuIEType.recovery, 0]
   | .teidDataI t => Bytes.octet GtpuIEType.teidDataI :: Bytes.beEncode 4 t
@@ -1469,14 +1494,30 @@ theorem GtpuIE.tunnelStatusInfo_spare_zero (spoc : Bool) (_extra : Bytes) :
 def encodeGtpuIEs (ies : List GtpuIE) : Bytes :=
   (ies.map GtpuIE.encode).flatten
 
-/-- Decode a sequence of GTP-U information elements until the byte list is empty. -/
+/-- True for the IE type values this specification defines (Table 8.1-1). -/
+def gtpuKnownIEType (t : Nat) : Bool :=
+  t == GtpuIEType.recovery || t == GtpuIEType.teidDataI || t == GtpuIEType.peerAddress ||
+  t == GtpuIEType.extHeaderTypeList || t == GtpuIEType.tunnelStatusInfo ||
+  t == GtpuIEType.recoveryTimeStamp || t == GtpuIEType.privateExtension
+
+/-- Skip one TLV information element of a type unknown to this entity (bit 8 of the
+Type set, two-octet Length), so that optional IEs added later do not break reception. -/
+def gtpuSkipUnknownTlv (bs : Bytes) : Option Bytes := do
+  let (t, r1) ← gtpuReadNat 1 bs
+  if t < 128 || gtpuKnownIEType t then none
+  else do
+    let (len, r2) ← gtpuReadNat 2 r1
+    if len ≤ r2.length then pure (r2.drop len) else none
+
+/-- Decode a sequence of GTP-U information elements until the byte list is empty.
+Unknown TLV elements are skipped; anything else undecodable rejects the message. -/
 def decodeGtpuIEsFuel : Nat → Bytes → Option (List GtpuIE)
   | _, [] => some []
   | 0, _ :: _ => none
-  | fuel + 1, bs => do
-    let (ie, rest) ← decodeGtpuIE bs
-    let tail ← decodeGtpuIEsFuel fuel rest
-    pure (ie :: tail)
+  | fuel + 1, bs =>
+    match decodeGtpuIE bs with
+    | some (ie, rest) => (decodeGtpuIEsFuel fuel rest).map (ie :: ·)
+    | none => (gtpuSkipUnknownTlv bs).bind (decodeGtpuIEsFuel fuel)
 
 def decodeGtpuIEs (bs : Bytes) : Option (List GtpuIE) :=
   decodeGtpuIEsFuel (bs.length + 1) bs
@@ -1500,7 +1541,7 @@ private theorem decodeGtpuIEsFuel_encode (ies : List GtpuIE) (fuel : Nat)
       | nil => exact absurd heq hne
       | cons b bs =>
         rw [heq] at hdec
-        simp [decodeGtpuIEsFuel, hdec, hih, Option.pure_def]
+        simp [decodeGtpuIEsFuel, hdec, hih]
 
 /-- Round-trip proof for `decodeGtpuIEs` on lists of well-formed IEs. -/
 theorem decodeGtpuIEs_encode (ies : List GtpuIE) (hw : ∀ ie ∈ ies, ie.wf) :
@@ -1608,7 +1649,7 @@ def gtpuValidSupportedExtMeta (triggerMeta sehnMeta : GtpuUdpIpMeta) : Bool :=
 
 /-- Check outer UDP/IP fields for an End Marker (clauses 4.4.2.6, 4.4.3.6). -/
 @[req "REQ-29281-4.4.2.6-001" "REQ-29281-4.4.2.6-002"
-  "REQ-29281-4.4.3.6-001" "REQ-29281-4.4.3.6-002" "REQ-29281-4.4.3.6-003"]
+  "REQ-29281-4.4.3.6-001" "REQ-29281-4.4.3.6-002"]
 def gtpuValidEndMarkerMeta (tunnelSrcIp tunnelDstIp : GtpuIpAddr) (tunnelSrcPort : Nat)
     (emMeta : GtpuUdpIpMeta) : Bool :=
   emMeta.srcIp == tunnelSrcIp &&
@@ -1691,6 +1732,9 @@ structure GtpuEntityState where
   peerSupportedExts : List (GtpuIpAddr × List Nat) := []
   nextSeq : Nat := 0
   errorLog : List (GtpuIpAddr × Nat) := []
+  /-- Implementation choice: discard G-PDUs arriving after an End Marker (allowed, not
+  required, by clause 7.3.2.1). -/
+  discardAfterEndMarker : Bool := true
   deriving DecidableEq, Repr
 
 /-- Observable output actions produced by a GTP-U entity step. -/
@@ -1698,7 +1742,7 @@ inductive GtpuAction where
   | send (pkt : GtpuTransportPacket)
   | discard
   | ignore
-  | deliver (teid : Nat) (seqNum : Option Nat) (tpdu : Bytes)
+  | deliver (teid : Nat) (seqNum : Option Nat) (tpdu : Bytes) (exts : List GtpuExtHeader := [])
   | logError (peerIp : GtpuIpAddr) (extType : Nat)
   | recordPeerExts (peerIp : GtpuIpAddr) (exts : List Nat)
   | notifyTransferFailed (peerIp : GtpuIpAddr) (seqNum : Nat) (msgType : Nat)
@@ -1717,8 +1761,7 @@ def GtpuNodeRole.terminatesN6OrSgi : GtpuNodeRole → Bool
 /-- Check whether an Echo Request may be sent on a path (clauses 7.1, 7.2.1).
 Enforces the 60-second minimum interval, forbids multicast paths, and forbids
 forwarding-only paths unless they share the normal data path. -/
-@[req "REQ-29281-7.1-004" "REQ-29281-7.2.1-001" "REQ-29281-7.2.1-002"
-  "REQ-29281-7.2.1-003" "REQ-29281-7.2.1-005"]
+@[req "REQ-29281-7.1-004" "REQ-29281-7.2.1-001" "REQ-29281-7.2.1-002" "REQ-29281-7.2.1-005"]
 def gtpuCanSendEcho (isMulticast isForwardingOnly sharesNormalPath : Bool)
     (lastSentSec? : Option Nat) (nowSec : Nat) : Bool :=
   !isMulticast &&
@@ -1746,8 +1789,7 @@ def GtpuEntityState.firstUnknownRequiredExt (s : GtpuEntityState)
 
 /-- Build a Supported Extension Headers Notification packet in response to an
 unknown comprehension-required extension header (clauses 4.4.2.5, 4.4.3.5, 5.1, 5.2.1, 7.2.3). -/
-@[req "REQ-29281-4.4.2.5-001" "REQ-29281-4.4.3.5-001" "REQ-29281-4.4.3.5-002"
-  "REQ-29281-5.1-011" "REQ-29281-5.1-020"]
+@[req "REQ-29281-4.4.2.5-001" "REQ-29281-4.4.3.5-001" "REQ-29281-4.4.3.5-002" "REQ-29281-5.1-020"]
 def gtpuBuildSupportedExtNotif (triggerMeta : GtpuUdpIpMeta) (seqNum : Nat)
     (supportedExts : List Nat) : GtpuTransportPacket :=
   let transport : GtpuUdpIpMeta := {
@@ -1770,9 +1812,7 @@ def gtpuBuildSupportedExtNotif (triggerMeta : GtpuUdpIpMeta) (seqNum : Nat)
 /-- Build an Echo Response replying to an Echo Request (clauses 4.3.1, 4.4.2.2,
 4.4.3.2, 5.1, 7.2.2, 8.2). Sequence number is copied from the request, IP and
 UDP source/destination are swapped, TEID = 0, S = 1, Recovery restart counter = 0. -/
-@[req "REQ-29281-4.3.1-010" "REQ-29281-4.4.2.2-001" "REQ-29281-4.4.2.2-002"
-  "REQ-29281-4.4.3.2-001" "REQ-29281-4.4.3.2-002" "REQ-29281-5.1-011"
-  "REQ-29281-5.1-020" "REQ-29281-7.2.1-004" "REQ-29281-7.2.2-001" "REQ-29281-7.2.2-002"]
+@[req "REQ-29281-4.3.1-010" "REQ-29281-4.4.2.2-001" "REQ-29281-4.4.2.2-002" "REQ-29281-7.2.2-002"]
 def gtpuBuildEchoResponse (req : GtpuTransportPacket)
     (recoveryTs? : Option Nat := none) : GtpuTransportPacket :=
   let transport : GtpuUdpIpMeta := {
@@ -1797,9 +1837,7 @@ def gtpuBuildEchoResponse (req : GtpuTransportPacket)
 
 /-- Build an Error Indication packet triggered by a G-PDU with an unknown
 nonzero TEID (clauses 4.4.2.4, 4.4.3.4, 5.1, 5.2.2.1, 7.3.1). -/
-@[req "REQ-29281-4.4.2.4-001" "REQ-29281-4.4.3.4-001" "REQ-29281-4.4.3.4-002"
-  "REQ-29281-5.1-011" "REQ-29281-5.1-021" "REQ-29281-7.3.1-002"
-  "REQ-29281-7.3.1-003" "REQ-29281-7.3.1-004" "REQ-29281-7.3.1-005"]
+@[req "REQ-29281-4.4.2.4-001" "REQ-29281-4.4.3.4-001" "REQ-29281-4.4.3.4-002" "REQ-29281-7.3.1-003"]
 def gtpuBuildErrorIndication (localIp : GtpuIpAddr) (trigger : GtpuTransportPacket)
     (includeUdpPortExt : Bool := false) (seqNum : Nat := 0) : GtpuTransportPacket :=
   let transport : GtpuUdpIpMeta := {
@@ -1825,13 +1863,11 @@ def gtpuBuildErrorIndication (localIp : GtpuIpAddr) (trigger : GtpuTransportPack
 
 /-- Build an End Marker packet for a tunnel (clauses 4.4.2.6, 4.4.3.6, 5.1, 7.3.2.3).
 Returns `none` on the N19 interface where End Markers are forbidden. -/
-@[req "REQ-29281-4.4.2.6-001" "REQ-29281-4.4.2.6-002" "REQ-29281-4.4.3.6-001"
-  "REQ-29281-4.4.3.6-002" "REQ-29281-4.4.3.6-003" "REQ-29281-5.1-014"
-  "REQ-29281-5.2.2.7-004" "REQ-29281-7.3.2.3-001" "REQ-29281-7.3.2.3-002"
-  "REQ-29281-7.3.2.3-003" "REQ-29281-7.3.2.3-004"]
+@[req "REQ-29281-4.4.3.6-003" "REQ-29281-5.2.2.7-004"
+  "REQ-29281-7.3.2.3-001" "REQ-29281-7.3.2.3-002"]
 def gtpuBuildEndMarker (localIp : GtpuIpAddr) (tunnel : GtpuTunnelEndpoint)
     (pduSessionContainerForEpsFwd? : Option Bytes := none) : Option GtpuTransportPacket :=
-  if tunnel.isN19 then none
+  if tunnel.isN19 || tunnel.isMulticast || tunnel.peerIp.isMulticast then none
   else
     let exts : List GtpuExtHeader :=
       match pduSessionContainerForEpsFwd? with
@@ -1854,8 +1890,7 @@ def gtpuBuildEndMarker (localIp : GtpuIpAddr) (tunnel : GtpuTunnelEndpoint)
     some { transport := transport, pkt := { header := hdr, exts := exts, payload := [] } }
 
 /-- Build a Tunnel Status packet for a tunnel (clauses 4.4.2.7, 4.4.3.7, 5.1, 7.3.3, 8.7). -/
-@[req "REQ-29281-4.4.2.7-001" "REQ-29281-4.4.3.7-001" "REQ-29281-4.4.3.7-002"
-  "REQ-29281-4.4.3.7-003" "REQ-29281-5.1-014" "REQ-29281-7.3.3-001"]
+@[req "REQ-29281-4.4.2.7-001" "REQ-29281-4.4.3.7-001" "REQ-29281-4.4.3.7-002" "REQ-29281-7.3.3-001"]
 def gtpuBuildTunnelStatus (localIp : GtpuIpAddr) (tunnel : GtpuTunnelEndpoint)
     (spoc : Bool) : GtpuTransportPacket :=
   let transport : GtpuUdpIpMeta := {
@@ -1923,13 +1958,13 @@ def gtpuHandleGPdu (s : GtpuEntityState) (pkt : GtpuTransportPacket)
     (isIntermediate : Bool := false) : GtpuEntityState × List GtpuAction :=
   match s.findTunnel pkt.pkt.header.teid with
   | none =>
-    if pkt.pkt.header.teid == 0 then
+    if pkt.pkt.header.teid == 0 || pkt.transport.dstIp.isMulticast then
       (s, [.discard])
     else
       let err := gtpuBuildErrorIndication s.localIp pkt false s.nextSeq
       ({ s with nextSeq := (s.nextSeq + 1) % 2 ^ 16 }, [.discard, .send err])
   | some tunnel =>
-    if tunnel.ended then
+    if tunnel.ended && s.discardAfterEndMarker then
       (s, [.discard])
     else
       match s.firstUnknownRequiredExt isIntermediate pkt.pkt.exts with
@@ -1940,7 +1975,7 @@ def gtpuHandleGPdu (s : GtpuEntityState) (pkt : GtpuTransportPacket)
             errorLog := (pkt.transport.srcIp, unknownExt) :: s.errorLog },
          [.send sehn, .discard, .logError pkt.transport.srcIp unknownExt])
       | none =>
-        (s, [.deliver pkt.pkt.header.teid pkt.pkt.header.seqNum pkt.pkt.payload])
+        (s, [.deliver pkt.pkt.header.teid pkt.pkt.header.seqNum pkt.pkt.payload pkt.pkt.exts])
 
 /-- Handle an incoming End Marker (clauses 7.3.2.1, 7.3.2.2). Unknown TEID is
 ignored; MME S11-U discards the End Marker; otherwise marks the tunnel ended. -/
@@ -1982,10 +2017,18 @@ def gtpuHandleTunnelStatus (s : GtpuEntityState) (pkt : GtpuTransportPacket)
           (s, [.send { transport := fwdMeta, pkt := { pkt.pkt with header := fwdHdr } }])
 
 /-- Top-level dispatcher for incoming GTP-U packets. -/
-def gtpuStep (s : GtpuEntityState) (pkt : GtpuTransportPacket)
-    (isIntermediate : Bool := false) : GtpuEntityState × List GtpuAction :=
+def gtpuDispatch (s : GtpuEntityState) (pkt : GtpuTransportPacket)
+    (isIntermediate : Bool) : GtpuEntityState × List GtpuAction :=
   match GtpuMsgType.fromByte? pkt.pkt.header.msgType with
-  | some .echoRequest => gtpuHandleEchoRequest s pkt
+  | some .echoRequest =>
+    match s.firstUnknownRequiredExt isIntermediate pkt.pkt.exts with
+    | none => gtpuHandleEchoRequest s pkt
+    | some unknownExt =>
+      let sehn := gtpuBuildSupportedExtNotif pkt.transport s.nextSeq s.supportedExtHeaders
+      ({ s with
+          nextSeq := (s.nextSeq + 1) % 2 ^ 16
+          errorLog := (pkt.transport.srcIp, unknownExt) :: s.errorLog },
+       [.send sehn, .discard, .logError pkt.transport.srcIp unknownExt])
   | some .echoResponse => gtpuHandleEchoResponse s pkt
   | some .errorIndication => gtpuHandleErrorIndication s pkt
   | some .supportedExtHeadersNotification => gtpuHandleSupportedExtNotif s pkt
@@ -1994,12 +2037,48 @@ def gtpuStep (s : GtpuEntityState) (pkt : GtpuTransportPacket)
   | some .tunnelStatus => gtpuHandleTunnelStatus s pkt
   | none => (s, [.discard])
 
+/-- Reception entry point. GTP' packets (PT = 0) are not GTP-U, and the path, tunnel
+management and notification messages are not used with IP multicast distribution. -/
+@[req "REQ-29281-7.1-004"]
+def gtpuStep (s : GtpuEntityState) (pkt : GtpuTransportPacket)
+    (isIntermediate : Bool := false) : GtpuEntityState × List GtpuAction :=
+  if !pkt.pkt.header.pt then (s, [.discard])
+  else if pkt.transport.dstIp.isMulticast &&
+      (GtpuMsgType.fromByte? pkt.pkt.header.msgType).any (fun m => !m.allowedOnMulticast) then
+    (s, [.discard])
+  else gtpuDispatch s pkt isIntermediate
+
+/-- Nothing but a discard comes out of a prohibited message on a multicast address. -/
+theorem gtpuStep_multicast_prohibited (s : GtpuEntityState) (pkt : GtpuTransportPacket)
+    (isInt : Bool) (m : GtpuMsgType) (hm : GtpuMsgType.fromByte? pkt.pkt.header.msgType = some m)
+    (hd : pkt.transport.dstIp.isMulticast = true) (hp : m.allowedOnMulticast = false) :
+    gtpuStep s pkt isInt = (s, [.discard]) := by
+  unfold gtpuStep
+  split
+  · rfl
+  · simp [hm, hd, hp]
+
+/-- The extension headers an Intermediate Node forwards: all it understands, and every
+unknown one except those of class `01` (clause 5.2.1). -/
+@[req "REQ-29281-5.2.1-007"]
+def gtpuForwardExts (understood : List Nat) (exts : List GtpuExtHeader) : List GtpuExtHeader :=
+  exts.filter fun e =>
+    understood.contains e.extType || gtpuExtComprehension e.extType != .notRequiredDiscard
+
+theorem gtpuForwardExts_eq_self (understood : List Nat) (exts : List GtpuExtHeader)
+    (h : ∀ e ∈ exts, gtpuExtComprehension e.extType ≠ .notRequiredDiscard) :
+    gtpuForwardExts understood exts = exts := by
+  unfold gtpuForwardExts
+  exact List.filter_eq_self.mpr fun e he => by simp [h e he]
+
 /-- Relay a G-PDU to the next GTP-U entity, preserving its Sequence Number
 (and S flag) as well as any PDU Session Container extension header
-(clauses 4.3.1, 5.1, 5.2.2.7). -/
+(clauses 4.3.1, 5.1, 5.2.2.7). Acting as an Intermediate Node, it discards the
+extension headers it does not understand whose bits 8-7 are `01` (clause 5.2.1). -/
 @[req "REQ-29281-4.3.1-001" "REQ-29281-4.3.1-007" "REQ-29281-5.1-013" "REQ-29281-5.2.2.7-006"]
 def gtpuRelayGPdu (localIp : GtpuIpAddr) (nextTunnel : GtpuTunnelEndpoint)
-    (incoming : GtpuPacket) : GtpuTransportPacket :=
+    (incoming : GtpuPacket) (understood : List Nat := []) : GtpuTransportPacket :=
+  let exts := gtpuForwardExts understood incoming.exts
   let transport : GtpuUdpIpMeta := {
     srcIp := localIp
     dstIp := nextTunnel.peerIp
@@ -2012,9 +2091,9 @@ def gtpuRelayGPdu (localIp : GtpuIpAddr) (nextTunnel : GtpuTunnelEndpoint)
     teid := nextTunnel.peerTeid
     seqNum := incoming.header.seqNum
     nPduNum := incoming.header.nPduNum
-    nextExtHdr := match incoming.exts with | [] => none | e :: _ => some e.extType
+    nextExtHdr := match exts with | [] => none | e :: _ => some e.extType
   }
-  { transport := transport, pkt := { header := hdr, exts := incoming.exts, payload := incoming.payload } }
+  { transport := transport, pkt := { header := hdr, exts := exts, payload := incoming.payload } }
 
 /-- Allocate the next unused 16-bit Sequence Number among outstanding requests
 for the same peer endpoint (clauses 4.3.1, 11). -/
@@ -2030,8 +2109,11 @@ def gtpuAllocSeqFuel : Nat → List GtpuPendingReq → GtpuIpAddr → Nat → Na
 /-- Send an Echo Request reliably: assigns a unique Sequence Number, starts
 `T3-RESPONSE` and holds the request in the path list (clauses 11, 12.2). -/
 @[req "REQ-29281-11-001" "REQ-29281-11-002" "REQ-29281-11-003" "REQ-29281-11-004"]
-def gtpuSendEchoRequest (s : GtpuEntityState) (peerIp : GtpuIpAddr)
+def gtpuSendEchoRequest (s : GtpuEntityState) (peerIp : GtpuIpAddr) (nowSec : Nat)
     (srcPort : Nat := gtpuPort) : GtpuEntityState × List GtpuAction :=
+  let lastSent := (s.paths.find? (fun p => p.peerIp == peerIp)).bind (·.lastEchoSentSec)
+  if !gtpuCanSendEcho peerIp.isMulticast false false lastSent nowSec then (s, [])
+  else
   let seq := gtpuAllocSeqFuel (2 ^ 16) s.pendingReqs peerIp s.nextSeq
   let transport : GtpuUdpIpMeta := {
     srcIp := s.localIp
@@ -2060,8 +2142,19 @@ def gtpuSendEchoRequest (s : GtpuEntityState) (peerIp : GtpuIpAddr)
   }
   ({ s with
       pendingReqs := pending :: s.pendingReqs
+      paths := { peerIp := peerIp, lastEchoSentSec := some nowSec, inUse := true } ::
+        s.paths.filter (fun p => p.peerIp != peerIp)
       nextSeq := (seq + 1) % 2 ^ 16 },
    [.send pkt])
+
+/-- The sending entity never emits a second Echo Request on a path within 60 s. -/
+@[req "REQ-29281-7.2.1-003"]
+theorem gtpuSendEchoRequest_rate_limited (s : GtpuEntityState) (peerIp : GtpuIpAddr)
+    (last now port : Nat) (h : now - last < 60)
+    (hp : (s.paths.find? (fun p => p.peerIp == peerIp)).bind (·.lastEchoSentSec) = some last) :
+    gtpuSendEchoRequest s peerIp now port = (s, []) := by
+  have hn : ¬(60 ≤ now - last) := by omega
+  simp [gtpuSendEchoRequest, hp, gtpuCanSendEcho, gtpuEchoMinIntervalSec, hn]
 
 /-- Advance a single pending request's `T3-RESPONSE` timer on expiry:
 retransmit while `attempts < N3-REQUESTS`, otherwise inform the upper layer
@@ -2127,12 +2220,12 @@ Indication carrying the incoming TEID and destination IP address. -/
 @[req "REQ-29281-7.3.1-001" "REQ-29281-7.3.1-002" "REQ-29281-7.3.1-004" "REQ-29281-7.3.1-005"]
 theorem gtpuHandleGPdu_unknown_nonzero_teid (s : GtpuEntityState) (pkt : GtpuTransportPacket)
     (isInt : Bool) (hmiss : s.findTunnel pkt.pkt.header.teid = none)
-    (hne : pkt.pkt.header.teid ≠ 0) :
+    (hne : pkt.pkt.header.teid ≠ 0) (hm : pkt.transport.dstIp.isMulticast = false) :
     (gtpuHandleGPdu s pkt isInt).2 =
       [.discard, .send (gtpuBuildErrorIndication s.localIp pkt false s.nextSeq)] := by
   have hb : (pkt.pkt.header.teid == 0) = false := by
     cases h : (pkt.pkt.header.teid == 0) <;> simp_all
-  simp [gtpuHandleGPdu, hmiss, hb]
+  simp [gtpuHandleGPdu, hmiss, hb, hm]
 
 /-- The Error Indication generated for an unknown TEID contains the exact TEID
 Data I and GTP-U Peer Address IEs from the triggering G-PDU. -/
@@ -2198,10 +2291,11 @@ theorem gtpuBuildEndMarker_s_zero (localIp : GtpuIpAddr) (t : GtpuTunnelEndpoint
     em.pkt.header.seqNum = none ∧
     gtpuValidEndMarkerMeta localIp t.peerIp t.localPort em.transport = true := by
   unfold gtpuBuildEndMarker at h
-  by_cases hn : t.isN19 = true
-  · simp [hn] at h
-  · simp only [hn, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at h
-    subst h
+  by_cases hn : (t.isN19 || t.isMulticast || t.peerIp.isMulticast) = true
+  · rw [ite_eq_left hn] at h
+    cases h
+  · rw [ite_eq_right hn] at h
+    cases h
     simp [gtpuValidEndMarkerMeta]
 
 /-- A Tunnel Status message with an unknown TEID or when unsupported is ignored. -/
@@ -2263,15 +2357,38 @@ theorem gtpuTickPendingReq_fails_at_n3 (p : GtpuParams) (r : GtpuPendingReq)
 /-- Relaying a G-PDU preserves its Sequence Number, S flag and extension headers. -/
 @[req "REQ-29281-4.3.1-001" "REQ-29281-4.3.1-007" "REQ-29281-5.1-013" "REQ-29281-5.2.2.7-006"]
 theorem gtpuRelayGPdu_preserves_seq_and_exts (localIp : GtpuIpAddr)
-    (t : GtpuTunnelEndpoint) (inc : GtpuPacket) :
-    (gtpuRelayGPdu localIp t inc).pkt.header.seqNum = inc.header.seqNum ∧
-    (gtpuRelayGPdu localIp t inc).pkt.exts = inc.exts := ⟨rfl, rfl⟩
+    (t : GtpuTunnelEndpoint) (inc : GtpuPacket) (understood : List Nat)
+    (h : ∀ e ∈ inc.exts, gtpuExtComprehension e.extType ≠ .notRequiredDiscard) :
+    (gtpuRelayGPdu localIp t inc understood).pkt.header.seqNum = inc.header.seqNum ∧
+    (gtpuRelayGPdu localIp t inc understood).pkt.exts = inc.exts :=
+  ⟨rfl, gtpuForwardExts_eq_self understood inc.exts h⟩
 
 /-- Echo Requests may not be sent more frequently than every 60 seconds on a path. -/
 @[req "REQ-29281-7.2.1-003"]
 theorem gtpuCanSendEcho_enforces_60s (last now : Nat) (h : now - last < 60) :
     gtpuCanSendEcho false false false (some last) now = false := by
   simp [gtpuCanSendEcho, gtpuEchoMinIntervalSec, Nat.not_le_of_gt h]
+
+/-- PDU Set information may travel over Xn-U and F1-U (clause 5.2.2.8). -/
+@[req "REQ-29281-5.2.2.8-002"]
+theorem gtpuPduSetInfo_ngran_interfaces :
+    gtpuExtAllowedOnInterface GtpuExtType.pduSetInfoNew .xnu = true ∧
+    gtpuExtAllowedOnInterface GtpuExtType.pduSetInfoNew .f1u = true := by decide
+
+/-- For flows moved between Master and Secondary RAN Node, the End Marker goes over
+the given (old) tunnel without a QoS Flow Identifier, hence with no extension header
+(clause 7.3.2.3). -/
+@[req "REQ-29281-7.3.2.3-003"]
+theorem gtpuBuildEndMarker_dc_no_qfi (localIp : GtpuIpAddr) (t : GtpuTunnelEndpoint)
+    (em : GtpuTransportPacket) (h : gtpuBuildEndMarker localIp t none = some em) :
+    em.pkt.exts = [] ∧ em.pkt.header.teid = t.peerTeid := by
+  unfold gtpuBuildEndMarker at h
+  by_cases hn : (t.isN19 || t.isMulticast || t.peerIp.isMulticast) = true
+  · rw [ite_eq_left hn] at h
+    cases h
+  · rw [ite_eq_right hn] at h
+    cases h
+    exact ⟨rfl, rfl⟩
 
 /-! ## Additional transport, multicast, G-PDU and EPS helpers -/
 
