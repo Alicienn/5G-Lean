@@ -177,13 +177,35 @@ inductive Outcome where
   | rejected
   deriving DecidableEq, Repr
 
-/-- The target rejects a session it cannot set up; with "Preferred" user plane
-security it cannot fulfil, it keeps the session and reports it as modified. -/
+/-- The target rejects a session it cannot set up. When it cannot fulfil the user plane
+security enforcement, it keeps a "Preferred" session and reports it as modified, and it
+rejects the session if the value is "Required" (not preferred). -/
 @[req "REQ-23502-4.9.1.2.2-012" "REQ-23502-4.9.1.2.2-013"]
 def outcome (s : Session) : Outcome :=
   if s.setupFails || !s.flows.any (·.accepted) then .rejected
-  else if s.securityUnfulfilled && s.upSecurityPreferred then .modified
+  else if s.securityUnfulfilled then
+    (if s.upSecurityPreferred then .modified else .rejected)
   else .switched
+
+/-- A session whose "Required" security the target cannot fulfil is never switched. -/
+theorem outcome_required_security (s : Session) (h : s.securityUnfulfilled = true)
+    (hr : s.upSecurityPreferred = false) : outcome s = .rejected := by
+  unfold outcome
+  split <;> simp [hr]
+
+/-- A switched session has an accepted QoS flow and no unfulfilled security enforcement. -/
+theorem outcome_switched (s : Session) (h : outcome s = .switched) :
+    (∃ f ∈ s.flows, f.accepted = true) ∧ s.securityUnfulfilled = false := by
+  unfold outcome at h
+  split at h
+  · cases h
+  · rename_i h1
+    split at h
+    · split at h <;> cases h
+    · rename_i h2
+      simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_false,
+        List.any_eq_true] at h1
+      exact ⟨h1.2, by simpa using h2⟩
 
 /-- Accepted flows listed in the Path Switch Request, each with the alternative
 profile it fulfils. -/
@@ -204,9 +226,11 @@ theorem flows_partition (s : Session) :
   | nil => rfl
   | cons f fs ih => cases h : f.accepted <;> simp [h] <;> omega
 
-/-- The AMF rejects the path switch when no requested session was switched. -/
+/-- The AMF rejects the path switch when none of the requested sessions was switched. With
+no session at all (an MBSR-UE, TS 23.501 clause 5.35A.3.4) there is nothing to fail. -/
 @[req "REQ-23502-4.9.1.2.2-023"]
-def pathSwitchFails (ss : List Session) : Bool := ss.all fun s => outcome s == .rejected
+def pathSwitchFails (ss : List Session) : Bool :=
+  !ss.isEmpty && ss.all fun s => outcome s == .rejected
 
 /-- The AMF may report a new GEO satellite ID to the SMF. -/
 @[req "REQ-23502-4.9.1.2.2-016"]
