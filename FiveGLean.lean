@@ -609,6 +609,8 @@ import FiveGLean.TS33501.TransitionSteps
 import FiveGLean.TS33501.NextHop
 import FiveGLean.TS33501.N2Mobility
 import FiveGLean.TS33501.KeyUpdates
+import FiveGLean.TS33501.AsKeyChaining
+import FiveGLean.TS33501.KeySeparation
 import FiveGLean.TS33501.DualConnectivity
 import FiveGLean.TS33501.Reestablishment
 import FiveGLean.TS33501.Privacy
