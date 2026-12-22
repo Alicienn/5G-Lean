@@ -175,7 +175,7 @@ theorem sdtDecide_cg_sound (cfg : SdtConfig) (f : SdtFacts) (c : SdtCarrier)
       (c = .nul → f.cgOnNul = true) ∧ (c = .sul → f.cgOnSul = true) := by
   by_cases he : sdtEligible cfg f = true
   · by_cases hc : sdtCgOk cfg f = true
-    · simp only [sdtDecide, he, hc, if_true, SdtResult.cgSdt.injEq] at h
+    · simp only [sdtDecide, he, hc, ite_true, SdtResult.cgSdt.injEq] at h
       subst h
       unfold sdtCgOk at hc
       simp only [Bool.and_eq_true] at hc

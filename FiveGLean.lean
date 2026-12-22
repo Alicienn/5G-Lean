@@ -643,6 +643,7 @@ import FiveGLean.TS33501.SecondaryAuth
 import FiveGLean.TS33501.Non3gpp
 import FiveGLean.TS33501.SbaTls
 import FiveGLean.TS33501.N32f
+import FiveGLean.TS33501.N32Attributes
 import FiveGLean.TS33501.SbaAuthz
 import FiveGLean.TS33501.Features
 import FiveGLean.TS33501.FeatureAlgorithms

@@ -191,14 +191,14 @@ theorem decode_encode (c : Cause5GSM) : decode (encode c) = some c := rfl
 theorem normalizeAtUe_idem (c : Cause5GSM) : c.normalizeAtUe.normalizeAtUe = c.normalizeAtUe := by
   unfold normalizeAtUe
   split
-  · rename_i h; simp [normalizeAtUe, h]
+  · rename_i h; simp
   · decide
 
 theorem normalizeAtNetwork_idem (c : Cause5GSM) :
     c.normalizeAtNetwork.normalizeAtNetwork = c.normalizeAtNetwork := by
   unfold normalizeAtNetwork
   split
-  · rename_i h; simp [normalizeAtNetwork, h]
+  · rename_i h; simp
   · decide
 
 end Cause5GSM

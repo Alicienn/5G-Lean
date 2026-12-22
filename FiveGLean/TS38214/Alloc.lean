@@ -139,7 +139,7 @@ theorem slDecode_slEncode (n s l : Nat) (hs : s < n) (hl : 1 ≤ l) (hle : l ≤
     slDecode n (slEncode n s l) = (s, l) := by
   unfold slEncode slDecode
   by_cases h : l - 1 ≤ n / 2
-  · simp only [h, if_true]
+  · simp only [h, ite_true]
     have hq : (n * (l - 1) + s) / n = l - 1 := by
       rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt hs] <;> simp
     have hr : (n * (l - 1) + s) % n = s := by
@@ -147,7 +147,7 @@ theorem slDecode_slEncode (n s l : Nat) (hs : s < n) (hl : 1 ≤ l) (hle : l ≤
     rw [hq, hr]
     have : s + (l - 1) + 1 ≤ n := by omega
     simp [this] <;> omega
-  · simp only [h, if_false]
+  · simp only [h, ite_false]
     have hl' : n - l + 1 ≤ n := by omega
     have hs' : n - 1 - s < n := by omega
     have hq : (n * (n - l + 1) + (n - 1 - s)) / n = n - l + 1 := by

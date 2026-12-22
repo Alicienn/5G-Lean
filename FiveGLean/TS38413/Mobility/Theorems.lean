@@ -111,7 +111,7 @@ theorem srcCommand_enabled (s : GnbState) (m : NgMsg)
   obtain ⟨o, ho, hc⟩ := h
   by_cases hid : s.srcIds m = true
   · rcases hs : s.src with _ | ht | ht | r <;> by_cases hi : invalidTunnel cfg.codec m = true <;>
-      simp [srcCommand, hid, hs, hi, ign, envOf, GnbOut.isCommand] at ho ⊢ <;>
+      simp [srcCommand, hid, hs, hi, ign, envOf] at ho ⊢ <;>
       (subst ho; simp [GnbOut.isCommand] at hc)
   · simp [srcCommand, hid, ign, envOf] at ho
     simp [ho, GnbOut.isCommand] at hc
@@ -152,7 +152,7 @@ theorem srcPrepFailure_enabled (s : GnbState) (m : NgMsg)
   obtain ⟨o, ho, hc⟩ := h
   by_cases hid : s.srcIds m = true
   · rcases hs : s.src with _ | ht | ht | r <;>
-      simp [srcPrepFailure, hid, hs, ign, envOf, GnbOut.isPrepFail, ranDirs] at ho ⊢ <;>
+      simp [srcPrepFailure, hid, hs, ign, envOf, ranDirs] at ho ⊢ <;>
       (try (subst ho; simp [GnbOut.isPrepFail] at hc)) <;> done
   · simp [srcPrepFailure, hid, ign, envOf] at ho
     subst ho; simp [GnbOut.isPrepFail] at hc
