@@ -41,7 +41,7 @@ theorem takeOpt_encodeOpt (l : Layout) (o : Option (List Nat)) (r : Bytes)
   cases o with
   | none => simp [takeOpt, encodeOpt]
   | some xs =>
-    simp only [takeOpt, encodeOpt, Option.isSome_some, if_true]
+    simp only [takeOpt, encodeOpt, Option.isSome_some, ite_true]
     rw [takeFixed_encodeFixed l xs r hw (hf xs rfl)]
 
 /-- The flag of a presence bit. -/

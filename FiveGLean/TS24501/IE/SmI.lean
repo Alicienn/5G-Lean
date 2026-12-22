@@ -174,8 +174,7 @@ theorem dec_enc (n : N3qai) (rest : Bytes) (h : n.wf) : dec (enc n ++ rest) = so
   obtain ⟨qs, ps⟩ := n
   obtain ⟨h1, h2, h3⟩ := h
   dsimp only at h1 h2 h3
-  simp only [enc, dec, List.cons_append, List.append_assoc, toNat_octet_mod, Nat.mod_eq_of_lt h1,
-    Nat.mod_eq_of_lt h2]
+  simp only [enc, dec, List.cons_append, List.append_assoc, toNat_octet_mod, Nat.mod_eq_of_lt h1]
   rw [split?_append' _ _ _ rfl]
   simp only [toNat_octet_mod, Nat.mod_eq_of_lt h2]
   rw [decodeN_encodeItems N3qaiParam.enc N3qaiParam.dec N3qaiParam.wf N3qaiParam.dec_enc ps rest h3]
@@ -278,11 +277,10 @@ theorem decBase_enc (pf : Bool) (d : DelayBudgetItem) (rest : Bytes) (h : d.wf) 
   have hv' : v / 256 % 256 * 256 + v % 256 = v := by omega
   rcases q with _ | l
   · obtain ⟨f0, f1⟩ := flag_fl pf false
-    simp [encBase, decBase, be16_eq, toNat_octet_mod, f0, f1, hv, hv']
+    simp [encBase, decBase, be16_eq, toNat_octet_mod, f0, f1, hv']
   · obtain ⟨f0, f1⟩ := flag_fl pf true
     have hl := h2 l rfl
-    simp [encBase, decBase, be16_eq, toNat_octet_mod, f0, f1, hv, hv', Nat.mod_eq_of_lt hl,
-      split?_append' _ _ _ rfl]
+    simp [encBase, decBase, be16_eq, toNat_octet_mod, f0, f1, hv', Nat.mod_eq_of_lt hl, split?_append' _ _ _ rfl]
 
 /-- "The other values are spare. If spare value is used, the UE shall ignore the value": only the
 QFI values 1 to 63 of the list are kept. -/

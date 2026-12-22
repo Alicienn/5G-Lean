@@ -95,7 +95,7 @@ the NG Setup. -/
 theorem gnb_ue_needs_ng_setup (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams)
     (h : st.phase ≠ .up) :
     peerMsgs ((gnb cfg).step st (.inr (.initialUe p))).2 = [] := by
-  simp [gnb, Gnb.machine, Gnb.onEnv, onInitialUe_requires_up cfg st p h, peerMsgs, Gnb.eff]
+  simp [gnb, Gnb.machine, Gnb.onEnv, onInitialUe_requires_up cfg st p h, peerMsgs]
 
 theorem amf_ue_needs_ng_setup (cfg : AmfCfg) (st : AmfState) (d : DlNas) (h : st.phase ≠ .up) :
     peerMsgs ((amf cfg).step st (.inr (.downlinkNas d))).2 = [] := by
@@ -111,7 +111,7 @@ theorem onStartSetup_wait (st : GnbState) (r : SetupReq) (h : st.waitSetup ≠ 0
 theorem onStartSetup_sends (st : GnbState) (r : SetupReq) (h : st.phase = .down) (hw : st.waitSetup = 0) :
     Gnb.onStartSetup st r =
       ({ st with phase := .setupPending, proposedRetain := r.retain }, [.inl (Gnb.setupReqMsg r)]) := by
-  simp [Gnb.onStartSetup, h, hw, Gnb.send, Gnb.eff]
+  simp [Gnb.onStartSetup, h, hw, Gnb.send]
 
 /-! ## A response only after a matching request, and once -/
 
@@ -345,7 +345,7 @@ theorem peerMsgs_map_inr {o β : Type} (l : List β) (g : β → o) :
     peerMsgs (l.map fun x => (Sum.inr (g x) : NgMsg ⊕ o)) = [] := by
   induction l with
   | nil => rfl
-  | cons x xs ih => simpa [peerMsgs] using ih
+  | cons x xs ih => simp [peerMsgs]
 
 theorem amf_releaseConns_peerMsgs (st : AmfState) (rel : List Conn) :
     peerMsgs (Amf.releaseConns st rel).2 = [] := by
@@ -373,7 +373,7 @@ theorem onSetupRequest_one_reply (cfg : AmfCfg) (st : AmfState) (m : NgMsg) (ta 
   · simp [peerMsgs, Amf.send, Amf.eff, Amf.setupFailureMsg, mkMsg, NgMsg.lift]
   · simp only [peerMsgs_append]
     split <;>
-      simp only [peerMsgs_append, amf_uses_peerMsgs, amf_releaseConns_peerMsgs, List.append_nil] <;>
+      simp only [amf_uses_peerMsgs, amf_releaseConns_peerMsgs, List.append_nil] <;>
       simp [peerMsgs, Amf.send, Amf.eff, mkMsg, NgMsg.lift]
 
 end FiveGLean.TS38413.Iface

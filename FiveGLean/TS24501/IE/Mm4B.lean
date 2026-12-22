@@ -32,7 +32,7 @@ open FiveGLean.Core FiveGLean.Core.Bytes FiveGLean.TS24501.IE
 /-! ## Helpers -/
 
 theorem toNat_octet_mod (n : Nat) : (octet n).toNat = n % 256 := by
-  simp [octet, UInt8.toNat_ofNat]
+  simp [octet]
 
 theorem pow2_36 : (2 : Nat) ^ 36 * 16 = 256 ^ 5 := by decide
 
@@ -90,7 +90,7 @@ theorem decode_encode (c : NrCgi) (h : c.WF) : decode c.encode = some c := by
     List.take_left' hl
   have e2 : (beEncode 5 (n * 16) ++ p.encode).drop 5 = p.encode := List.drop_left' hl
   have e3 : (beEncode 5 (n * 16) ++ p.encode).length = 8 := by simp [Plmn.encode]
-  simp only [decode, encode, e1, e2, e3, if_true, Plmn.decode_encode,
+  simp only [decode, encode, e1, e2, e3, ite_true, Plmn.decode_encode,
     beDecode_beEncode_of_lt _ _ hlt]
   simp
 
@@ -297,13 +297,12 @@ theorem decode_content (w : TimeWindow) (h : w.WF) : decode w.content = some w :
     Nat.not_lt.mpr (key X).1
   rcases r with _ | ⟨p, _ | t⟩
   · simp only [content]
-    simp only [decode, lt16, if_false, k1, k2, k3, beDecode_beEncode_of_lt _ _ ha',
-      beDecode_beEncode_of_lt _ _ hb', List.length_nil, if_true]
+    simp only [decode, lt16, ite_false, k1, k2, k3, beDecode_beEncode_of_lt _ _ ha',
+      beDecode_beEncode_of_lt _ _ hb', List.length_nil, ite_true]
   · obtain ⟨-, q1, q2, q3⟩ := kp p
     simp only [content]
     simp only [List.append_assoc] at q1 q2 q3
-    simp [decode, lt16, q1, q2, q3, beDecode_beEncode_of_lt _ _ ha',
-      beDecode_beEncode_of_lt _ _ hb', hp, RecurrencePattern.ofCode?_code]
+    simp [decode, q1, q3, beDecode_beEncode_of_lt _ _ ha', beDecode_beEncode_of_lt _ _ hb', hp, RecurrencePattern.ofCode?_code]
   · have ht : t < 256 ^ 8 := by rw [← pow2_64]; exact hr p t rfl
     obtain ⟨-, q1, q2, q3⟩ := kt p t
     have q4 : (beEncode 8 a ++ beEncode 8 b ++ octet p.code :: beEncode 8 t).drop 17 =
@@ -313,9 +312,7 @@ theorem decode_content (w : TimeWindow) (h : w.WF) : decode w.content = some w :
       simpa using this.symm
     simp only [content]
     simp only [List.append_assoc] at q1 q2 q3 q4
-    simp [decode, lt16, q1, q2, q3, q4, beDecode_beEncode_of_lt _ _ ha',
-      beDecode_beEncode_of_lt _ _ hb', beDecode_beEncode_of_lt _ _ ht, hp,
-      RecurrencePattern.ofCode?_code, length_beEncode]
+    simp [decode, q1, q3, q4, beDecode_beEncode_of_lt _ _ ha', beDecode_beEncode_of_lt _ _ hb', beDecode_beEncode_of_lt _ _ ht, hp, RecurrencePattern.ofCode?_code, length_beEncode]
 
 /-- Length octet and content. -/
 def ser (w : TimeWindow) : Bytes := encLV w.content
@@ -371,7 +368,7 @@ theorem parseBody_body (e : TimeEntry) (h : e.WF) : parseBody e.body = some e :=
   simp [parseBody, parseLV_enc SNssai.decode s _ (length_snssai_encode_lt s)
     (SNssai.decode_encode s), ht, hall]
   simp only [bounded]
-  rw [if_pos ⟨h1, by simpa using length_le_flatMap _ ws (fun w hw => hne w (h2 w hw))⟩]
+  rw [ite_eq_left ⟨h1, by simpa using length_le_flatMap _ ws (fun w hw => hne w (h2 w hw))⟩]
 
 theorem parse_ser (e : TimeEntry) (h : e.WF) (r : Bytes) : parse (e.ser ++ r) = some (e, r) :=
   parseLV_enc parseBody e e.body h.2.2.2 (parseBody_body e h) r

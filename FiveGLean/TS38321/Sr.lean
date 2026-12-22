@@ -422,7 +422,7 @@ def SrMachine.exec (cfg : SrConfig) (ord : ExpiryOrder SrTimer := .canonical) :=
 /-- An SR is signalled only while `SR_COUNTER < sr-TransMax`. -/
 @[req "REQ-38321-5.4.4-017"]
 theorem occasion_signal_lt (cfg : SrConfig) (pr : Bool) (s : SrState) (o : SrOccasion)
-    (h : SrOutput.signalSr ∈ (srOccasion cfg pr s o).2.2) (hp : o.prioritized = true) :
+    (h : SrOutput.signalSr ∈ (srOccasion cfg pr s o).2.2) (_hp : o.prioritized = true) :
     s.counter < cfg.transMax := by
   unfold srOccasion srDeprioritizedOutputs at h
   split at h

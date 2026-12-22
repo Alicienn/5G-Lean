@@ -343,7 +343,7 @@ theorem preemptionSymbolsTotal_same_scs (t n mu : Nat) :
     preemptionSymbolsTotal t n mu mu = some (t * n) := by
   unfold preemptionSymbolsTotal
   have h : 0 < 2 ^ mu := Nat.two_pow_pos mu
-  simp only [Nat.mul_mod_left, beq_self_eq_true, if_true]
+  simp only [Nat.mul_mod_left, beq_self_eq_true, ite_true]
   congr 1
   exact Nat.mul_div_cancel _ h
 

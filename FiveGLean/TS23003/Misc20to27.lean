@@ -365,11 +365,11 @@ namespace Shape
 
 theorem labels_mnc (s : Shape) (p : PlmnId) :
     (s.labels p)[s.pre.length]? = some (mncLabel p) := by
-  simp [labels, plmnLabels, List.getElem?_append_left, List.getElem?_append_right]
+  simp [labels, plmnLabels]
 
 theorem labels_mcc (s : Shape) (p : PlmnId) :
     (s.labels p)[s.pre.length + 1]? = some (mccLabel p) := by
-  simp [labels, plmnLabels, List.getElem?_append_left, List.getElem?_append_right]
+  simp [labels, plmnLabels]
 
 /-- The two labels after the fixed prefix together identify the PLMN. -/
 theorem identifies_plmn (s : Shape) {p q : PlmnId} (hl : p.mnc.length = q.mnc.length)
@@ -430,7 +430,7 @@ theorem decodeLabels?_encodeLabels (ls : List (List Char)) :
     have hlen : (l.map Char.toNat).length = l.length := by simp
     rw [he]
     simp only [decodeLabels?]
-    rw [if_pos (by simp)]
+    rw [ite_eq_left (by simp)]
     rw [List.drop_left' hlen, List.take_left' hlen, ih f' (by simp at hf; omega)]
     simp [Function.comp_def]
 
@@ -541,7 +541,7 @@ theorem parse?_text (a : HaApn) (hne : a.ni ≠ []) (hd : ∀ l ∈ a.ni, ∀ c 
   have h6 := oi_sixLabels oi
   have hn : 1 ≤ ni.length := List.length_pos_iff.mpr hne
   simp only [text, labels, parse?, hsplit, List.length_append, h6]
-  rw [if_pos (by omega)]
+  rw [ite_eq_left (by omega)]
   have e1 : ni.length + 6 - 6 = ni.length := by omega
   rw [e1, List.drop_left' rfl, List.take_left' rfl, Shape.joinDots_labels, Shape.parse?_text]
   rfl
@@ -789,18 +789,18 @@ theorem parse?_text (r : RelayFqdn) :
   rw [stripPrefix?_append]
   simp only [Option.bind_eq_bind, Option.bind_some]
   rw [readN_append _ _ _ e1]
-  simp only [Option.bind_eq_bind, Option.bind_some, p1]
+  simp only [Option.bind_some, p1]
   rw [stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some]
+  simp only [Option.bind_some]
   rw [readN_append _ _ _ e2]
-  simp only [Option.bind_eq_bind, Option.bind_some, p2]
+  simp only [Option.bind_some, p2]
   rw [stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some]
+  simp only [Option.bind_some]
   rw [readN_append _ _ _ e3]
-  simp only [Option.bind_eq_bind, Option.bind_some, DigitString.parse?_toChars]
+  simp only [Option.bind_some, DigitString.parse?_toChars]
   rw [show ('.' :: shape.text p) = ".".toList ++ shape.text p from rfl, stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some, Shape.parse?_text]
-  rw [dif_pos (by omega)]
+  simp only [Option.bind_some, Shape.parse?_text]
+  rw [dite_eq_left (by omega)]
   congr 3
   omega
 
@@ -893,10 +893,10 @@ theorem parse?_text (f : Fqdn) (hf : f.WellFormed) :
   obtain ⟨vendor, s, p⟩ := f
   cases vendor with
   | none =>
-    simp only [text, parse?, List.nil_append, List.append_assoc, List.singleton_append]
+    simp only [text, parse?, List.nil_append]
     rw [breakAt_append _ _ _ (system_label_dotfree s)]
     simp only [Option.bind_eq_bind, Option.bind_some, System.ofLabel?_label]
-    simp [Oam.realm, Shape.parse?_text, Oam.parse?_realm]
+    simp [Oam.realm, Shape.parse?_text]
   | some v =>
     obtain ⟨hv1, hv2⟩ := hf
     have hv : ∀ c ∈ "vendor".toList ++ v, c ≠ '.' := by
@@ -911,8 +911,8 @@ theorem parse?_text (f : Fqdn) (hf : f.WellFormed) :
     rw [e, breakAt_append _ _ _ hv]
     simp only [Option.bind_eq_bind, Option.bind_some, vendor_not_system]
     rw [stripPrefix?_append, breakAt_append _ _ _ (system_label_dotfree s)]
-    simp only [Option.bind_eq_bind, Option.bind_some, System.ofLabel?_label]
-    simp [Oam.realm, Shape.parse?_text, Oam.parse?_realm]
+    simp only [Option.bind_some, System.ofLabel?_label]
+    simp [Oam.realm, Shape.parse?_text]
 
 /-- The CA/RA FQDN example of clause 23.3.2.3.2 (MCC 123, MNC 45, ViD abcd). -/
 example : String.ofList (text ⟨none, .cara, ⟨⟨1, 2, 3⟩, .two 4 5⟩⟩) =
@@ -968,7 +968,7 @@ theorem takeBits_bitsOf (k x : Nat) (rest : List Bit) (hx : x < 2 ^ k) :
     takeBits k (bitsOf k x ++ rest) = some (x, rest) := by
   have hl : (bitsOf k x).length = k := bitsOf_length k x
   simp only [takeBits]
-  rw [if_pos (by simp [hl])]
+  rw [ite_eq_left (by simp [hl])]
   rw [List.take_left' hl, List.drop_left' hl, bitsVal_bitsOf, Nat.mod_eq_of_lt hx]
 
 theorem takeBits_lt {k : Nat} {bs : List Bit} {v : Nat} {r : List Bit}
@@ -1016,7 +1016,7 @@ theorem toBits_length {n : Nat} (x : BitField n) : x.toBits.length = n := bitsOf
 
 theorem ofBits?_toBits {n : Nat} (x : BitField n) : ofBits? n x.toBits = some x := by
   simp only [ofBits?, toBits, bitsOf_length, bitsVal_bitsOf, ite_true]
-  rw [dif_pos (by rw [Nat.mod_eq_of_lt x.isLt]; exact x.isLt)]
+  rw [dite_eq_left (by rw [Nat.mod_eq_of_lt x.isLt]; exact x.isLt)]
   congr 1; exact Fin.ext (Nat.mod_eq_of_lt x.isLt)
 
 theorem toBits_of_ofBits? {n : Nat} {bs : List Bit} {x : BitField n}
@@ -1352,7 +1352,7 @@ theorem ofBits?_toBits (c : AppCode) (h : c.Valid) : ofBits? c.toBits = some c :
   obtain ⟨hv, hl⟩ := h
   have h184' : (c.plmn.bits ++ c.temp).length = 184 := h184
   unfold ofBits?
-  rw [if_pos h184]
+  rw [ite_eq_left h184]
   simp only [toBits]
   rw [PlmnPart.read?_bits c.plmn hv]
   simp [hl]
@@ -1696,7 +1696,7 @@ theorem parse?_text (a : AppId) (h : a.name.WellFormed) : parse? a.text = some a
   unfold parse?
   rw [hs, Operator.parse?_labels]
   show (if "ProSeApp".toList = "ProSeApp".toList then _ else none) = _
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 end AppId
 
