@@ -17,6 +17,9 @@ import FiveGLean.TS29518.Aiot
 import FiveGLean.TS29518.MbsAiotTests
 import FiveGLean.TS29518.ApiCommon
 import FiveGLean.TS29518.ApiCommonTests
+import FiveGLean.TS29518.ApiOperations
+import FiveGLean.TS29518.ApiBehaviour
+import FiveGLean.TS29518.ApiBehaviourTests
 
 /-!
 # TS 29.518: 5G System; Access and Mobility Management Services
@@ -36,4 +39,6 @@ Umbrella module for the TS 29.518 formalization. Each module has its own tests m
 * `FiveGLean.TS29518.MbsBroadcast`, `MbsComm` and `Aiot`: the `Namf_MBSBroadcast`,
   `Namf_MBSCommunication` and `Namf_AIoT` services (clauses 5.6 to 5.8).
 * `FiveGLean.TS29518.ApiCommon`: conventions common to the APIs of clause 6.
+* `FiveGLean.TS29518.ApiOperations` (generated) and `ApiBehaviour`: resources,
+  methods and notifications of clause 6.
 -/

@@ -283,6 +283,8 @@ import FiveGLean.TS24301.AttachRejectTests
 import FiveGLean.TS24301.AttachMore
 import FiveGLean.TS24301.AttachCombined
 import FiveGLean.TS24301.AttachCombinedTests
+import FiveGLean.TS24301.ServiceRequest
+import FiveGLean.TS24301.ServiceRequestTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
@@ -583,12 +585,6 @@ import FiveGLean.TS38211.CsiRsTable
 import FiveGLean.TS38211.CsiRsWeights
 import FiveGLean.TS38211.PucchData
 import FiveGLean.TS38211.DmrsPositions
-
-
-
-
-
-
 import FiveGLean.TS33501.ServingNetwork
 import FiveGLean.TS33501.Aka
 import FiveGLean.TS33501.Initiation
@@ -613,13 +609,19 @@ import FiveGLean.TS33501.Privacy
 import FiveGLean.TS33501.HomeCounters
 import FiveGLean.TS33501.CiotLtm
 import FiveGLean.TS33501.Interworking
-
-/-!
-# FiveGLean
-
-Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
-(Release 19) in Lean 4. Import every module of the library here.
--/
+import FiveGLean.TS33501.Interfaces
+import FiveGLean.TS33501.Emergency
+import FiveGLean.TS33501.SecondaryAuth
+import FiveGLean.TS33501.Non3gpp
+import FiveGLean.TS33501.SbaTls
+import FiveGLean.TS33501.N32f
+import FiveGLean.TS33501.SbaAuthz
+import FiveGLean.TS33501.Features
+import FiveGLean.TS33501.Services
+import FiveGLean.TS33501.AnnexCtoL
+import FiveGLean.TS33501.Snpn
+import FiveGLean.TS33501.AnnexMtoS
+import FiveGLean.TS33501.AnnexTtoZ
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.CreateContext
 import FiveGLean.TS29512.Create
@@ -629,3 +631,10 @@ import FiveGLean.TS29512.CreateFeatures
 import FiveGLean.TS29512.CreateSmf
 import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
+
+/-!
+# FiveGLean
+
+Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
+(Release 19) in Lean 4. Import every module of the library here.
+-/
