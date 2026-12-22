@@ -38,6 +38,7 @@ were derived from clause text, not from equations.
 
 ### TS 23.122 (prefix F23122)
 
+| ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F23122-01](F23122-01-sense-bullet-iv.md) | 4.4.3.1.1 v) vs 1.2 and 3.11 | omission | medium |
 | [F23122-02](F23122-02-rplmn-forbidden.md) | 4.4.3.1.0 a), b) | missing condition | low |
