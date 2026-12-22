@@ -36,3 +36,6 @@ import FiveGLean.TS29212.GprsQos
 import FiveGLean.TS29212.EpsSession
 import FiveGLean.TS29212.GnGpQos
 import FiveGLean.TS29212.SgwRestoration
+import FiveGLean.TS29212.NonThreeGpp
+import FiveGLean.TS29212.FixedBroadband
+import FiveGLean.TS29212.BroadbandAccess
