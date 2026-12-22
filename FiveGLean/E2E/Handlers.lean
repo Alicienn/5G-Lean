@@ -142,9 +142,17 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
   | .initialContextSetupRequest n =>
     if r.context then some (r, [to me .amf .initialContextSetupResponse, to me .ue (.rrc n)])
     else none
-  | .pduResourceSetupRequest n ul =>
+  | .ngap m n =>
     if r.context then
-      some ({ r with ul := some ul, dl := some (ranTeid me) }, [to me .ue (.rrcReconfiguration (some n))])
+      match Ngap.gnbSetup r.ngap (ranTeid me) m with
+      | some (g, nas, resp) =>
+        match g.sessions.head?, nas with
+        | some sess, true =>
+          let r1 := { r with ngap := g, response := some resp }
+          some ({ r1 with ul := some sess.ulTnl, dl := some (ranTeid me) },
+            [to me .ue (.rrcReconfiguration n)])
+        | _, _ => none
+      | none => none
     else none
   | .rrcReconfigurationComplete =>
     if from_ = .ue ∧ r.context then
@@ -153,7 +161,10 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
         let n2 := r.ul.isNone
         some ({ r with handover := false },
           [to me .amf (if n2 then .handoverNotify else .pathSwitchRequest (ranTeid me))])
-      else some (r, [to me .amf (.pduResourceSetupResponse (ranTeid me))])
+      else
+        match r.response with
+        | some m => some ({ r with response := none }, [to me .amf (.ngap m none)])
+        | none => none
     else none
   | .handoverRequest _ =>
     -- N2 handover, target side: the uplink tunnel is stored with the context.
@@ -228,13 +239,18 @@ def amfRecv (a : AmfNode) (from_ : Node) : Body → Option (AmfNode × List Msg)
   | .createSmContextResponse => if a.smContext then some (a, []) else none
   | .n1n2MessageTransfer pti m ul =>
     if a.smContext ∧ a.wait = .idle then
-      some ({ a with wait := .sessionSetup },
-        [to .amf a.ran (.pduResourceSetupRequest (.establishmentAccept pti m) ul),
-         to .amf .smf .n1n2MessageTransferResponse])
+      match Ngap.amfRequest a.ngap ul with
+      | (g, some req) =>
+        some ({ a with wait := .sessionSetup, ngap := g },
+          [to .amf a.ran (.ngap req (some (.establishmentAccept pti m))),
+           to .amf .smf .n1n2MessageTransferResponse])
+      | _ => none
     else none
-  | .pduResourceSetupResponse dl =>
-    if a.wait = .sessionSetup then
-      some (a, [to .amf .smf (.updateSmContext (.resourceSetup dl))])
+  | .ngap resp _ =>
+    if a.wait = .sessionSetup ∧ from_ = a.ran then
+      match Ngap.amfResponse a.ngap resp with
+      | (g, some dl) => some ({ a with ngap := g }, [to .amf .smf (.updateSmContext (.resourceSetup dl))])
+      | _ => none
     else none
   | .pathSwitchRequest dl =>
     if a.wait = .idle ∧ a.smContext then
