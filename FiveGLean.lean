@@ -733,6 +733,7 @@ import FiveGLean.TS37213.Uplink
 import FiveGLean.TS37213.SemiStatic
 import FiveGLean.TS37213.Fr22
 import FiveGLean.TS37213.Sidelink
+import FiveGLean.TS38133
 import FiveGLean.TS38211.PrachRoots
 import FiveGLean.TS38211.Prach
 import FiveGLean.TS38211.DmrsTables
@@ -863,11 +864,6 @@ import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
 import FiveGLean.TS36133
 import FiveGLean.TS29549
-import FiveGLean.TS38133.TxTiming
-import FiveGLean.TS38133.TxAdjust
-import FiveGLean.TS38133.TimerTa
-import FiveGLean.TS38133.TimingDiff
-import FiveGLean.TS38133.Handover
 import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.Network
