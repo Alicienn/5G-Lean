@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.502 handover update SM Context model
@@ -37,10 +38,7 @@ def HoState.terminal : HoState → Bool
 
 /-- Access type used by the inter-access handover case. -/
 @[req "REQ-29502-5.2.2.3.5.2-003"]
-inductive HoAccess where
-  | threeGpp
-  | nonThreeGpp
-  deriving DecidableEq, Repr
+abbrev HoAccess := FiveGLean.TS29571.AccessType
 
 /-- Tunnel termination data for an N3 downlink path. -/
 structure HoTunnel where
@@ -58,7 +56,7 @@ structure HoContext where
   targetDownlink : Option HoTunnel := none
   targetServingNfId : Option Nat := none
   servingNfId : Option Nat := none
-  access : HoAccess := .threeGpp
+  access : HoAccess := .access3gpp
   userPlaneActive : Bool := true
   deriving DecidableEq, Repr
 

@@ -15,13 +15,15 @@ namespace FiveGLean.TS29518.NonUeN2
 
 /-! ## Sample fixtures -/
 
-private def gnb1 : GlobalRanNodeId := { kind := .gNb, plmnId := "00101", nodeId := "gnb-1" }
-private def gnb2 : GlobalRanNodeId := { kind := .gNb, plmnId := "00101", nodeId := "gnb-2" }
-private def ngenb1 : GlobalRanNodeId := { kind := .ngEnb, plmnId := "00101", nodeId := "enb-1" }
-private def tai1 : Tai := { plmnId := "00101", tac := "0001" }
-private def tai2 : Tai := { plmnId := "00101", tac := "0002" }
-private def guamiA : Guami := { plmnId := "00101", amfId := "cafe01" }
-private def guamiB : Guami := { plmnId := "00101", amfId := "cafe02" }
+open FiveGLean.TS29571 (GlobalRanNodeId Tai Guami)
+
+private def gnb1 : GlobalRanNodeId := { plmnId := { mcc := "001", mnc := "01" }, gNbId := some { bitLength := 24, gNBValue := "000001" } }
+private def gnb2 : GlobalRanNodeId := { plmnId := { mcc := "001", mnc := "01" }, gNbId := some { bitLength := 24, gNBValue := "000002" } }
+private def ngenb1 : GlobalRanNodeId := { plmnId := { mcc := "001", mnc := "01" }, ngeNbId := some "MacroNGeNB-00001" }
+private def tai1 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0001" }
+private def tai2 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0002" }
+private def guamiA : Guami := { plmnId := { mcc := "001", mnc := "01" }, amfId := "cafe01" }
+private def guamiB : Guami := { plmnId := { mcc := "001", mnc := "01" }, amfId := "cafe02" }
 
 private def baseState : AmfState :=
   { apiRoot := "https://amf1.example.org"

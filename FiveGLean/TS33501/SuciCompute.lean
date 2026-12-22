@@ -77,7 +77,7 @@ theorem nonnull_output_structure (s : SchemeId) (hnPub ephPriv input out : Octet
     ∃ p, schemeProfile s = some p ∧ Ecies.ephPublic p ephPriv = some (out.take p.pubLen) ∧
       out.length = p.pubLen + input.length + 8 := by
   unfold schemeOutput at h
-  rw [if_neg hs] at h
+  rw [ite_eq_right hs] at h
   cases hp : schemeProfile s with
   | none => simp [hp] at h
   | some p =>
@@ -107,14 +107,14 @@ theorem sidf_inverts (s : SchemeId) (hnPub hnPriv ephPriv input out : Octets)
     sidfDeconceal s hnPriv out = some input := by
   by_cases hs : s.val = 0
   · unfold schemeOutput at h
-    rw [if_pos hs] at h
+    rw [ite_eq_left hs] at h
     unfold sidfDeconceal
-    rw [if_pos hs]
+    rw [ite_eq_left hs]
     simpa [nullScheme] using h.symm
   · unfold schemeOutput at h
-    rw [if_neg hs] at h
+    rw [ite_eq_right hs] at h
     unfold sidfDeconceal
-    rw [if_neg hs]
+    rw [ite_eq_right hs]
     cases hp : schemeProfile s with
     | none => simp [hp] at h
     | some p =>
@@ -170,20 +170,20 @@ theorem scheme_nonnull_conditions (p : UePolicy) (k : SchemeId) (hk : k.val ≠ 
       p.info.homeNetworkPublicKey.isSome = true ∧ k ∈ p.info.priority ∧ k ∈ p.supported := by
   unfold UePolicy.scheme at h
   by_cases hc : (p.unauthEmergencyNoGuti || p.homeConfiguredNull) = true
-  · rw [if_pos hc] at h
+  · rw [ite_eq_left hc] at h
     injection h with h
     exact absurd (by subst h; rfl : k.val = 0) hk
-  · rw [if_neg hc] at h
+  · rw [ite_eq_right hc] at h
     have h1 : p.unauthEmergencyNoGuti = false := by
       cases a : p.unauthEmergencyNoGuti <;> simp_all
     have h2 : p.homeConfiguredNull = false := by
       cases a : p.homeConfiguredNull <;> simp_all
     unfold meScheme at h
     by_cases hn : (p.info.homeNetworkPublicKey.isNone || p.info.priority.isEmpty) = true
-    · rw [if_pos hn] at h
+    · rw [ite_eq_left hn] at h
       injection h with h
       exact absurd (by subst h; rfl : k.val = 0) hk
-    · rw [if_neg hn] at h
+    · rw [ite_eq_right hn] at h
       have hn1 : p.info.homeNetworkPublicKey.isNone = false := by
         cases a : p.info.homeNetworkPublicKey.isNone <;> simp_all
       refine ⟨h1, h2, ?_, List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
@@ -202,7 +202,7 @@ theorem scheme_null_cases (p : UePolicy) (h : p.scheme = some 0) :
   · left
     unfold nullSchemeCase
     rcases Bool.or_eq_true_iff.mp hc with hc | hc <;> simp [hc]
-  · rw [if_neg hc] at h
+  · rw [ite_eq_right hc] at h
     unfold meScheme at h
     by_cases hn : (p.info.homeNetworkPublicKey.isNone || p.info.priority.isEmpty) = true
     · simp only [Bool.or_eq_true] at hn
@@ -213,7 +213,7 @@ theorem scheme_null_cases (p : UePolicy) (h : p.scheme = some 0) :
         simp [nullSchemeCase, this]
       · right; left
         cases a : p.info.priority <;> simp_all
-    · rw [if_neg hn] at h
+    · rw [ite_eq_right hn] at h
       right; right
       exact List.mem_of_find?_eq_some h
 

@@ -55,13 +55,13 @@ def tbsVectors : List (Nat × Nat × Nat × Nat × Nat × Nat × Nat) :=
 
 /-! ### Time domain -/
 
-#guard sliv false 2 5 == 14 * 4 + 2
-#guard sliv false 2 12 == 14 * 3 + 11
-#guard slivDecode false (sliv false 2 12) == (2, 12)
+#guard sliv 2 5 == 14 * 4 + 2
+#guard sliv 2 12 == 14 * 3 + 11
+#guard slivDecode (sliv 2 12) == (2, 12)
 #guard (List.range 14).all fun s => (List.range 15).all fun l =>
-  !slValid 14 s l || slivDecode false (sliv false s l) == (s, l)
+  !slValid 14 s l || slivDecode (sliv s l) == (s, l)
 #guard (List.range 12).all fun s => (List.range 13).all fun l =>
-  !slValid 12 s l || slivDecode true (sliv true s l) == (s, l)
+  !slValid 12 s l || slivDecode (sliv s l) == (s, l)
 -- default PDSCH A, row 1 (m = 0)
 #guard pdschDefaultA? false 2 0 == some ⟨0, 2, 12, .typeA⟩
 #guard pdschDefaultA? false 3 0 == some ⟨0, 3, 11, .typeA⟩

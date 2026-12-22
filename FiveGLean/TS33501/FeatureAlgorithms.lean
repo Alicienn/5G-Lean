@@ -77,7 +77,7 @@ theorem conforming_pair_chooses (l : AlgorithmLists) (c : UeSecurityCapabilities
   | some x =>
     cases hb : selectAlg l.integrity c.integrity with
     | none => simp [hb] at e2
-    | some y => simp [ha, hb]
+    | some y => simp
 
 /-! ### The null algorithm -/
 
