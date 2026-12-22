@@ -13,6 +13,7 @@ import FiveGLean.TS26114.Rtcp
 import FiveGLean.TS26114.RoiDbi
 import FiveGLean.TS26114.Payload
 import FiveGLean.TS26114.MediaFlow
+import FiveGLean.TS26114.JitterLoss
 import FiveGLean.TS26114.Bandwidth
 import FiveGLean.TS26114.QosHint
 import FiveGLean.TS26114.DataChannel
