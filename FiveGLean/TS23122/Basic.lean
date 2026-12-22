@@ -281,6 +281,53 @@ theorem hplmnMatch_refl (p : PlmnId) : hplmnMatch false p p = true := by
   obtain ⟨mcc, mnc⟩ := p
   cases mnc <;> simp [hplmnMatch]
 
+/-! ## Assumptions and guidance of Annex A -/
+
+/-- The number of digits of an MNC. A broadcast two digit MNC stands for the hex
+value F in the third position. -/
+@[req "REQ-23122-A-001" "REQ-23122-A-003"]
+def mncDigits (m : Mnc) : Nat := m.length
+
+theorem mncDigits_range (m : Mnc) : mncDigits m = 2 ∨ mncDigits m = 3 := by
+  cases m <;> simp [mncDigits, Mnc.length, Mnc.digits]
+
+/-- A SIM of North American PCS1900 stores a three digit MNC, with 0 as third
+digit for a network that still broadcasts two. -/
+@[req "REQ-23122-A-002" "REQ-23122-A-004"]
+def naSimWellFormed (sim : PlmnId) : Bool := !inNaRange sim.mcc || mncDigits sim.mnc == 3
+
+/-- Outside the transition, the networks of one country all broadcast MNCs of the
+same length. -/
+@[req "REQ-23122-A-005"]
+def uniformMncLength (networks : List PlmnId) : Prop :=
+  ∀ a ∈ networks, ∀ b ∈ networks, countryOf a = countryOf b → mncDigits a.mnc = mncDigits b.mnc
+
+/-- With a three digit broadcast MNC, both kinds of MS compare all three digits. -/
+@[req "REQ-23122-A-013" "REQ-23122-A-014"]
+theorem hplmnMatch_three (na : Bool) (sim : PlmnId) (mcc : Mcc) (a b c : Digit) :
+    hplmnMatch na sim ⟨mcc, .three a b c⟩ = (sim.mcc == mcc && sim.mnc == .three a b c) := rfl
+
+/-- The three digit code of an operator that used the two digit code `xy`. -/
+@[req "REQ-23122-A-020" "REQ-23122-A-021"]
+def transitionCode (x y : Digit) : Mnc := .three x y 0
+
+/-- A new three digit operator sharing the first two digits of an existing one
+must not use 0 as third digit. -/
+@[req "REQ-23122-A-022"]
+def newOperatorCodeOk (z : Digit) : Bool := z != 0
+
+/-- With the guidance followed, a North American SIM of the old operator does not
+match the new one, and still matches its own network after the change. -/
+theorem transition_no_confusion (mcc : Mcc) (x y z : Digit) (h : newOperatorCodeOk z = true) :
+    hplmnMatch true ⟨mcc, transitionCode x y⟩ ⟨mcc, .three x y z⟩ = false ∧
+      hplmnMatch true ⟨mcc, transitionCode x y⟩ ⟨mcc, .three x y 0⟩ = true := by
+  have hz : (0 : Digit) ≠ z := by
+    simp only [newOperatorCodeOk, bne_iff_ne, ne_eq] at h
+    exact fun e => h e.symm
+  constructor
+  · simp [hplmnMatch, transitionCode, hz]
+  · simp [hplmnMatch, transitionCode]
+
 private def mcc310 : Mcc := ⟨3, 1, 0⟩
 private def mcc208 : Mcc := ⟨2, 0, 8⟩
 
