@@ -899,6 +899,8 @@ import FiveGLean.TS24229.UeDeregister
 import FiveGLean.TS24229.UeNotify
 import FiveGLean.TS24229.UeSession
 import FiveGLean.TS24229.UeRequests
+import FiveGLean.TS24229.UeEmergency
+import FiveGLean.TS24229.UeEcall
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
