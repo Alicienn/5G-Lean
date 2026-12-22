@@ -23,7 +23,7 @@ private def baseReq : SmContextCreateData :=
   , pduSessionId := 5
   , dnn := "internet"
   , sNssai := { sst := 1, sd := some "010203" }
-  , anType := .threeGpp
+  , anType := .access3gpp
   , requestType := some .initialRequest
   , smContextStatusUri := "https://amf.example.net/namf-comm/v1/sm-status/5"
   , hasN1SmInfo := true }
