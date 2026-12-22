@@ -91,4 +91,22 @@ example : (run [fromNr, low .randomAccessSuccess]).1.st.rrc = .connected ∧
     (run [fromNr, low .randomAccessSuccess]).1.st.security = true ∧
     (run [fromNr, low .randomAccessSuccess]).1.st.incoming = false := by decide
 
+/-! ## Suspend and resume -/
+
+/-- Attached, suspended to `RRC_INACTIVE`, then resuming. -/
+def resuming : List (TInput Input) :=
+  attached ++ [dl (.release .other true none), .input (.upper .resume)]
+
+example : (run (resuming ++ [dl (.connectionResume false)])).1.st.rrc = .connected ∧
+    (run (resuming ++ [dl (.connectionResume false)])).1.st.cfg.eutra.suspended = false ∧
+    (run (resuming ++ [dl (.connectionResume false)])).1.st.cfg.eutra.drbs = [0] := by decide
+
+/-- A reject keeps the UE in `RRC_INACTIVE` with its context. -/
+example : (run (resuming ++ [dl (.connectionReject 0)])).1.st.rrc = .inactive ∧
+    (run (resuming ++ [dl (.connectionReject 0)])).1.st.cfg.eutra.drbs = [0] := by decide
+
+/-- A setup in answer to a resume request starts over. -/
+example : (run (resuming ++ [dl .connectionSetup])).1.st.security = false ∧
+    Output.upper .resumeFallback ∈ (run (resuming ++ [dl .connectionSetup])).2 := by decide
+
 end FiveGLean.TS36331.Tests

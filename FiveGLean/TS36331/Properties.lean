@@ -77,6 +77,11 @@ theorem inv_congr {s s' : UE} (h : Inv s) (hs : s'.security = s.security)
   ⟨fun hh => by rw [hs] at hh; rw [hm, hsrc, hp, ho, hin]; exact h.unsecured hh,
    fun hh => by rw [hp] at hh; rw [he]; exact h.noEnDcInReest hh⟩
 
+/-- Ending the procedure in progress keeps `Inv`. -/
+theorem inv_noProc {s : UE} (h : Inv s) : Inv { s with proc := .none } :=
+  ⟨fun hh => ⟨(h.unsecured hh).1, (h.unsecured hh).2.1, rfl, (h.unsecured hh).2.2.2⟩,
+   fun hh => by simp [Proc.reestablishing] at hh⟩
+
 theorem secured_of_outgoing {s : UE} {c : MobilityCmd} (h : Inv s) (hc : s.outgoing = some c) :
     s.security = true := by
   cases hb : s.security
@@ -113,13 +118,22 @@ theorem inv_onMobilitySuccess (cfg : Config) (ctx : TCtx T) (s : UE) (c : Mobili
     · exact inv_default
     · exact inv_leave ..
 
+theorem inv_onResumeReject (s : UE) (w : Fin 16) (i : Bool) (h : Inv s) :
+    Inv (onResumeReject s w i).1 := by
+  simp only [onResumeReject]
+  split
+  · exact inv_default
+  · exact inv_noProc h
+
 theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) :
     Inv (onExpiry cfg ctx s t).1 := by
   cases t <;> simp only [onExpiry]
   case t300 =>
     split
     · exact inv_default
-    · exact h
+    · split
+      · exact inv_noProc h
+      · exact h
   case t301 =>
     split
     · exact inv_leave ..
@@ -151,6 +165,15 @@ theorem inv_onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) (h : I
     · exact h
   · split
     · exact inv_default
+    · exact h
+  · split
+    · next hc =>
+      simp only [Bool.and_eq_true] at hc
+      have hp : s.proc = .none := by simpa using hc.2
+      split
+      · exact h
+      · refine ⟨fun hh => ⟨(h.unsecured hh).1, (h.unsecured hh).2.1, rfl,
+          (h.unsecured hh).2.2.2⟩, fun hh => by simp [Proc.reestablishing] at hh⟩
     · exact h
 
 theorem inv_onOutOfSync (cfg : Config) (ctx : TCtx T) (s : UE) (h : Inv s) :
@@ -247,13 +270,24 @@ theorem inv_onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) 
     Inv (onDl cfg ctx s m ok).1 := by
   cases m <;> simp only [onDl]
   case connectionSetup =>
+    have hset : Inv (onConnectionSetup).1 := ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩,
+      fun hh => by simp [onConnectionSetup, Proc.reestablishing] at hh⟩
     split
-    · exact ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩, fun hh => by simp [onConnectionSetup,
-        Proc.reestablishing] at hh⟩
-    · exact h
-  case connectionReject =>
+    · exact hset
+    · split
+      · exact hset
+      · exact h
+  case connectionReject w i =>
     split
     · exact inv_default
+    · split
+      · exact inv_onResumeReject s w i h
+      · exact h
+  case connectionResume keep r =>
+    split
+    · split
+      · exact inv_of_secured rfl rfl
+      · exact inv_leave ..
     · exact h
   case securityModeCommand =>
     split
@@ -280,11 +314,9 @@ theorem inv_onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) 
     · exact h
   case release c i w =>
     split
-    · next hc =>
-      simp only [Bool.and_eq_true] at hc
-      have hp : s.proc = .none := by simpa using hc.2
-      have hsus : ∀ st, s.security = true → Inv (suspend s st).1 := fun _ hs =>
+    · have hsus : ∀ st, s.security = true → Inv (suspend s st).1 := fun _ hs =>
         inv_of_secured hs rfl
+      show Inv (onRelease cfg ctx s c i w).1
       unfold onRelease
       split
       · exact inv_leave ..
