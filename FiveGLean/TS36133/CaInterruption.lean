@@ -51,7 +51,8 @@ def sequentialInterruptionOk (allowed : List Nat) (observed : Nat) : Bool :=
 /-- One procedure alone is bounded by its own limit. -/
 theorem sequentialInterruptionOk_single (a o : Nat) :
     sequentialInterruptionOk [a] o = decide (o ≤ a) := by
-  simp [sequentialInterruptionOk]
+  unfold sequentialInterruptionOk
+  congr 2
 
 /-! ## Measurements on deactivated SCells -/
 
