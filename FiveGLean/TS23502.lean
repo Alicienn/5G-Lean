@@ -39,6 +39,8 @@ import FiveGLean.TS23502.EpsTests
 import FiveGLean.TS23502.Non3gppAccess
 import FiveGLean.TS23502.TrustedAccess
 import FiveGLean.TS23502.Non3gppTests
+import FiveGLean.TS23502.SmsTrigger
+import FiveGLean.TS23502.VoiceFallback
 
 /-!
 # TS 23.502: procedures for the 5G system
