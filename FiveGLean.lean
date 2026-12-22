@@ -638,3 +638,12 @@ import FiveGLean.TS33501.AnnexTtoZ
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
+import FiveGLean.TS37213.Access
+import FiveGLean.TS37213.Contention
+import FiveGLean.TS37213.Energy
+import FiveGLean.TS37213.Downlink
+import FiveGLean.TS37213.Tests
+import FiveGLean.TS37213.Uplink
+import FiveGLean.TS37213.SemiStatic
+import FiveGLean.TS37213.Fr22
+import FiveGLean.TS37213.Sidelink

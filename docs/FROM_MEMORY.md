@@ -66,3 +66,5 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | unchecked |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
+| 37.213 | 4.1.1, 4.2.1.1 | `drawCounter`, `selectChannel` | none | the uniform random draw is modelled as an external number reduced modulo the range size | unchecked |
+| 37.213 | 4.1.5, 4.2.3, 4.5.5 | `tMax` | none | `3.16228e-8` read as `10^-7.5` and `10 log10(20)` taken as 13.010 dB (arithmetic, not spec text); the logarithm of the bandwidth is an input | diff |

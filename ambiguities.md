@@ -6125,3 +6125,36 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
+
+### AMB-3721: TS 37.213 K rule for CW_max
+
+- **TS / clause**: TS 37.213, clauses 4.1.4.3, 4.2.2.3 and 4.5.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If CW_max is consecutively used K times for generation of N_init, CW is reset to CW_min" does not say whether the K-th draw already uses CW_min or only the draws after it.
+- **Interpretation chosen**: The K-th draw still uses CW_max and the reset takes effect for the next one.
+- **Alternatives**: reset before the K-th draw.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.drawWithK`
+
+### AMB-3722: TS 37.213 contention window step 2 with no value in the reference subframe
+
+- **TS / clause**: TS 37.213, clause 4.1.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: When every HARQ-ACK value of the reference subframe is ignored (DTX), the ratio Z has no defined value. The same holds for the 10 % rule with no scheduled UL transport block in the interval.
+- **Interpretation chosen**: The windows are kept.
+- **Alternatives**: reset to CW_min.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.enbHarqDecision`, `FiveGLean.TS37213.enbUlOnlyDecision`
+
+### AMB-3723: TS 37.213 Type 2 types allowed for a gap of exactly 16 us
+
+- **TS / clause**: TS 37.213, clauses 4.1.2 and 4.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A gap of 16 us satisfies both "gap of 16 us" (Type 2B) and "gap up to 16 us" (Type 2C).
+- **Interpretation chosen**: Both are allowed; the model returns the list of allowed types and the choice is left to the node.
+- **Alternatives**: restrict 2C to gaps below 16 us.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.type2AfterUl`
