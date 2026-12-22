@@ -21,7 +21,14 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check requirement links (at most 4 ids per @[req])
         run: python3 -I tools/check_req_links.py
-      - uses: leanprover/lean-action@v1
+      - name: Build (any warning fails, see docs/LEAN_STYLE.md)
+        id: build
+        uses: leanprover/lean-action@v1
+        with:
+          build-args: --wfail
+      - name: Explain the build failure
+        if: failure() && steps.build.outcome == 'failure'
+        run: echo "::error title=Lean build failed::Warnings fail this build. See docs/LEAN_STYLE.md for the rule behind each warning."
       - name: Audit (no sorry, standard axioms only, export @[req] links)
         run: lake exe audit build/links.json
       - uses: actions/upload-artifact@v4
@@ -147,8 +154,12 @@ jobs:
           test: false
           lint: false
           use-mathlib-cache: false
-      - name: Build the generated schemas and asn1check
-        run: lake build FiveGLeanGen asn1check
+      - name: Build the generated schemas and asn1check (any warning fails)
+        run: |
+          lake build --wfail FiveGLeanGen asn1check || {
+            echo "::error title=Lean build failed::Warnings fail this build. See docs/LEAN_STYLE.md for the rule behind each warning."
+            exit 1
+          }
       - name: Differential tests (Lean PER codec against pycrate)
         run: python3 -I tools/asn1_diff.py --count 3
       - uses: actions/upload-artifact@v4

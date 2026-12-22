@@ -5984,6 +5984,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
+### AMB-3880: TS 38.201 states 14 symbols for every slot
+
+- **TS / clause**: TS 38.201, clause 4.2.1 (REQ-38201-4.2.1-007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: "A sub-frame is formed by one or multiple adjacent slots, each having 14 adjacent symbols." TS 38.211 Table 4.3.2-2 gives 12 symbols per slot with extended cyclic prefix.
+- **Interpretation chosen**: TS 38.211 prevails; the 14 symbols are the normal cyclic prefix case.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38201.slot_structure`, `FiveGLean.TS38201.extended_cp_slot`.
+
+### AMB-3881: TS 38.202 clause 6.1 carrier counts with a supplementary uplink and two PUSCHs per BWP
+
+- **TS / clause**: TS 38.202, clause 6.1, Table 6.1-2, Notes 4 and 10
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Note 4 says that with one SUL carrier "p-1 would be supported"; Note 10 allows up to two PUSCHs within the same active UL BWP. The combined bound is not stated. The notation of clause 6 also defines q (downlink carriers), which clause 6.2 never uses.
+- **Interpretation chosen**: the PUSCH bound is (p - 1) carriers with SUL, times 2 when the UE can send two PUSCHs per active BWP.
+- **Alternatives**: subtracting the SUL carrier after doubling (2p - 1).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38202.maxPusch`.
+
 ### AMB-3850: TS 38.211 equations missing from the converted text
 
 - **TS / clause**: TS 38.211, all clauses

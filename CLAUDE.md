@@ -14,4 +14,4 @@ These rules never change and override any other instruction.
 - `lake exe audit` fails if any declaration of the library depends on `sorry` or on a non-standard axiom. Every module is imported from `FiveGLean.lean`.
 - Models are computable Lean functions so that they are both provable (N3) and executable against test vectors and traces (N4). See `docs/README.md`.
 - Every change goes through a pull request; it is merged only when CI is green.
-- A pull request adds no Lean build warning: follow `docs/LEAN_STYLE.md`.
+- A Lean build warning fails CI (`lake build --wfail`): follow `docs/LEAN_STYLE.md`.

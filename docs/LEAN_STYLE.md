@@ -1,13 +1,14 @@
 # Lean style: keeping the build free of warnings
 
-A pull request must add no warning. Before opening it, build and check:
+CI builds with `lake build --wfail`: a single warning fails the pull request. Before opening it,
+run the same command:
 
 ```sh
-lake build 2>&1 | grep -A6 '^warning:'
+lake build --wfail
 ```
 
-Lake replays the warnings of already built modules, so this lists all of them without a
-clean rebuild. It should print nothing.
+Lake replays the warnings of already built modules, so this reports all of them without a
+clean rebuild.
 
 ## Causes found and the rule for each
 
