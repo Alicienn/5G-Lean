@@ -109,6 +109,7 @@ def msgAFallback (counter : Nat) (msgATransMax : Option Nat) : Bool :=
 theorem msgAFallback_at (m : Nat) : msgAFallback (m + 1) (some m) = true := by
   simp [msgAFallback]
 
+@[req "REQ-38133-6.2.2A.3-005"]
 theorem msgAFallback_unconfigured (c : Nat) : msgAFallback c none = false := rfl
 
 /-- On a supplementary uplink cell the preamble goes on SUL when the DL RSRP is below
