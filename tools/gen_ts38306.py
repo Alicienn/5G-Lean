@@ -42,7 +42,7 @@ def requirements():
 
     er.sentences = keep
     try:
-        _, reqs = er.process_ts(BASE)
+        _, reqs = er.process_ts(BASE, recover=False)
     finally:
         er.sentences = orig
     for r in reqs:
