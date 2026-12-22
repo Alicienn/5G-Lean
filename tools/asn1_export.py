@@ -455,6 +455,15 @@ def run_one(tsnodot: str) -> str:
 # ASN.1 of newly scoped specifications that the pipeline cannot compile yet. They
 # are skipped in the default run (not when named with --ts) and listed here so that
 # nothing is dropped silently; each one is a follow-up for the ASN.1 chain.
+# X.691 variant of each TS: the radio protocols (NR and E-UTRA RRC, LPP, SLPP)
+# use unaligned PER; every other TS (the application protocols) uses aligned PER.
+UNALIGNED_PER = frozenset({"36331", "36355", "37355", "38331", "38355"})
+
+
+def aligned(tsnodot: str) -> bool:
+    return tsnodot not in UNALIGNED_PER
+
+
 KNOWN_UNSUPPORTED = {
     "28550": "pycrate cannot resolve the textual definition of component frameContent in PDSU",
     "37355": "UTCTime is not supported by the JSON IR (asn1_export.py) and the Lean generator",
