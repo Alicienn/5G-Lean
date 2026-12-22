@@ -144,6 +144,8 @@ import FiveGLean.TS36331.SystemInfo
 import FiveGLean.TS36331.InterRat
 import FiveGLean.TS36331.Transfer
 import FiveGLean.TS36331.SCell
+import FiveGLean.TS36331.CondReconfig
+import FiveGLean.TS36331.Sidelink
 import FiveGLean.TS36331.UeInformation
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS36423.EnDc.Admission
@@ -249,6 +251,13 @@ import FiveGLean.TS38213.PucchOverlap
 import FiveGLean.TS38213.LinkRecovery
 import FiveGLean.TS38213.PdcchBudget
 import FiveGLean.TS38213.PowerControlExt
+import FiveGLean.TS38213.ClosedLoop
+import FiveGLean.TS38213.PuschParams
+import FiveGLean.TS38213.PathLossRs
+import FiveGLean.TS38213.PucchSrsPower
+import FiveGLean.TS38213.PowerPriority
+import FiveGLean.TS38213.PowerHeadroom
+import FiveGLean.TS38213.PowerTests
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
@@ -262,6 +271,10 @@ import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.Links
+import FiveGLean.TS38212.AntennaPortTypes
+import FiveGLean.TS38212.UlAntennaPorts
+import FiveGLean.TS38212.DlAntennaPorts
+import FiveGLean.TS38212.AntennaPortChecks
 import FiveGLean.TS23003.Annexes
 import FiveGLean.TS23003.Apn
 import FiveGLean.TS23003.Basic
@@ -512,6 +525,7 @@ import FiveGLean.TS29501.VersioningExtrasTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS38423
+import FiveGLean.TS38473
 import FiveGLean.TS23501
 import FiveGLean.TS24301.AttachInit
 import FiveGLean.TS24301.AttachInitTests
@@ -1001,6 +1015,7 @@ import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.Ngap
 import FiveGLean.E2E.NgapMobility
+import FiveGLean.E2E.Xnap
 import FiveGLean.E2E.Network
 import FiveGLean.E2E.Handlers
 import FiveGLean.E2E.Scenarios

@@ -38,7 +38,7 @@ ABSENT_IN_CI = {"REQ-29503-6.2.3.2.3.2-005"}
 
 def all_requirements():
     """Every requirement identifier of the specification, in document order."""
-    return [r["id"] for r in e.process_ts(RAW)[1] if r["id"] not in ABSENT_IN_CI]
+    return [r["id"] for r in e.process_ts(RAW, recover=False)[1] if r["id"] not in ABSENT_IN_CI]
 
 
 def requirements():
@@ -53,7 +53,7 @@ def requirements():
         return h
 
     e.hashlib.sha256 = spy
-    _, reqs = e.process_ts(RAW)
+    _, reqs = e.process_ts(RAW, recover=False)
     e.hashlib.sha256 = real
     text = {r["id"]: store[r["sha256"]] for r in reqs
             if CLAUSE.match(r["clause"]) and r["id"] not in ABSENT_IN_CI}
