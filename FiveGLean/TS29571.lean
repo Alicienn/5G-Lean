@@ -9,6 +9,7 @@ import FiveGLean.TS29571.Subscription2
 import FiveGLean.TS29571.Subscription2Tests
 import FiveGLean.TS29571.Identifiers
 import FiveGLean.TS29571.Qos
+import FiveGLean.TS29571.Trace
 
 /-!
 # TS 29.571: 5G System; Common Data Types for Service Based Interfaces
@@ -21,7 +22,8 @@ Umbrella of the TS 29.571 formalization:
   `FiveGLean/TS29571/WaiversSubscription.md`;
 * clause 5.4, second half (namespace `FiveGLean.TS29571.Part2`):
   `FiveGLean/TS29571/Subscription2.lean`, waivers in `FiveGLean/TS29571/WaiversSubscription2.md`;
-* clause 5.5: `FiveGLean/TS29571/Qos.lean`.
+* clause 5.5: `FiveGLean/TS29571/Qos.lean`;
+* clause 5.6: `FiveGLean/TS29571/Trace.lean`.
 
 Service specifications (TS 29.5xx) should import these definitions instead of
 redeclaring the common types.
