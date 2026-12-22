@@ -6079,6 +6079,66 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: compare each QoS parameter separately.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
+
+### AMB-10102: TS 29.512 clause 4.2.3.25.1 feature condition for satellite QoS monitoring
+
+- **TS / clause**: TS 29.512, clause 4.2.3.25.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence starts with "If the QosMonitoring feature is supported" and adds an alternative "when the feature EnSatBackhaulCatChg is supported"; it is unclear whether the second branch also needs "QosMonitoring".
+- **Interpretation chosen**: "QosMonitoring" is required for both branches.
+- **Alternatives**: the satellite branch needs only "EnSatBackhaulCatChg".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.mayMonitor`
+
+### AMB-10103: TS 29.512 clauses 4.2.4.2 and 4.2.4.17 SMF handling of ERROR_CONFLICTING_REQUEST
+
+- **TS / clause**: TS 29.512, clause 4.2.4.2, 4.2.4.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clause 4.2.4.2 says the SMF rejects the PDU session modification on the listed rejections, while clause 4.2.4.17 says it ignores the modification for ERROR_CONFLICTING_REQUEST.
+- **Interpretation chosen**: The specific clause wins: the modification is ignored for this cause and rejected for the others.
+- **Alternatives**: reject in all cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.smfRejectsModification`, `FiveGLean.TS29512.smfOnUeRejection`
+
+### AMB-10104: TS 29.512 clause 4.2.4.21 failed session rule installation and ImmediateTermination
+
+- **TS / clause**: TS 29.512, clause 4.2.4.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text mentions keeping the session when a session rule fails, but ties "ImmediateTermination" to rules that can no longer be enforced after a successful installation.
+- **Interpretation chosen**: Only a rule that can no longer be enforced may lead to immediate termination; a failed installation is reported "INACTIVE".
+- **Alternatives**: termination is also allowed after a failed installation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.sessRuleOutcome`
+
+### AMB-2951901: TS 29.519 method clauses number or cite the tables of another method
+
+- **TS / clause**: TS 29.519, clauses 5.2.17.3.1, 5.2.18.3.1, 5.2.18.3.3, 6.2.16.3.2, 6.2.20.3.2 and 7.2.6.3.2 (REQ-29519-5.2.17.3.1-001, -5.2.18.3.1-002, -6.2.16.3.2-002, -6.2.20.3.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 5.2.17.3.1 cites query table 5.2.8.3.1-1 (BdtData), 5.2.18.3.1 cites response table 5.2.9.3.1-3 (Individual BdtData), 6.2.16.3.2 cites tables of 6.2.6.3.2 (Influence Data), the PUT clause 6.2.20.3.2 numbers its tables 6.2.20.3.1 (the GET clause), and the DELETE clauses 5.2.18.3.3 and 7.2.6.3.2 number one table after the preceding method.
+- **Interpretation chosen**: Each method clause uses the tables printed in the clause itself.
+- **Alternatives**: follow the citation and take the tables of the other resource, which would give wrong data types.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.Policy.pdtqDataGet`, `FiveGLean.TS29519.Policy.individualPdtqDataGet`, `FiveGLean.TS29519.Application.individualServiceParameterDataPatch`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2951902: TS 29.519 combination rule of array query parameters
+
+- **TS / clause**: TS 29.519, clauses 6.2.5.3.1 and 6.2.15.3.1 (REQ-29519-6.2.5.3.1-008, -6.2.15.3.1-014)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "each matching combination of the values" does not say how it applies to parameters defined as "match all" (internal-group-ids-add, subscriber-categories), which are arrays too.
+- **Interpretation chosen**: A "match all" parameter keeps its own meaning and is not split into single values; the combination rule applies to the "one of" parameters.
+- **Alternatives**: split every array into single values, which would turn "match all" into "match any".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6187,6 +6247,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
+
+### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
+
+- **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The attribute table marks `bdtConfigId` as mandatory (P = M) with cardinality 0..1.
+- **Interpretation chosen**: The presence column wins: the attribute is mandatory.
+- **Alternatives**: cardinality 0..1 wins and the attribute is optional.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
 
 ## AMB 29509: TS 29.509 AUSF services
 
@@ -6315,28 +6386,13 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
-### AMB-2951901: TS 29.519 method clauses number or cite the tables of another method
+### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
-- **TS / clause**: TS 29.519, clauses 5.2.17.3.1, 5.2.18.3.1, 5.2.18.3.3, 6.2.16.3.2, 6.2.20.3.2 and 7.2.6.3.2 (REQ-29519-5.2.17.3.1-001, -5.2.18.3.1-002, -6.2.16.3.2-002, -6.2.20.3.2-001)
+- **TS / clause**: TS 38.401, clause 9.1
 - **Version**: Release 19 version from specs/specs.lock
-- **Kind**: spec error
-- **Issue**: 5.2.17.3.1 cites query table 5.2.8.3.1-1 (BdtData), 5.2.18.3.1 cites response table 5.2.9.3.1-3 (Individual BdtData), 6.2.16.3.2 cites tables of 6.2.6.3.2 (Influence Data), the PUT clause 6.2.20.3.2 numbers its tables 6.2.20.3.1 (the GET clause), and the DELETE clauses 5.2.18.3.3 and 7.2.6.3.2 number one table after the preceding method.
-- **Interpretation chosen**: Each method clause uses the tables printed in the clause itself.
-- **Alternatives**: follow the citation and take the tables of the other resource, which would give wrong data types.
+- **Kind**: conversion loss
+- **Issue**: The equation giving the SFN from the time since the common SFN initialization time is not in the converted text; only the variable definitions are.
+- **Interpretation chosen**: SFN = time mod period(SFN), time in units of 10 ms, period 1024 frames (the radio frame numbering of TS 38.211).
+- **Alternatives**: none reasonable.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS29519.Policy.pdtqDataGet`, `FiveGLean.TS29519.Policy.individualPdtqDataGet`, `FiveGLean.TS29519.Application.individualServiceParameterDataPatch`
-- **Status**: open
-- **Decided by**: author, 2026-12-22
-
-### AMB-2951902: TS 29.519 combination rule of array query parameters
-
-- **TS / clause**: TS 29.519, clauses 6.2.5.3.1 and 6.2.15.3.1 (REQ-29519-6.2.5.3.1-008, -6.2.15.3.1-014)
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: "each matching combination of the values" does not say how it applies to parameters defined as "match all" (internal-group-ids-add, subscriber-categories), which are arrays too.
-- **Interpretation chosen**: A "match all" parameter keeps its own meaning and is not split into single values; the combination rule applies to the "one of" parameters.
-- **Alternatives**: split every array into single values, which would turn "match all" into "match any".
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
-- **Status**: open
-- **Decided by**: author, 2026-12-22
+- **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
