@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29510.ApiBoot
 import FiveGLean.TS29510.DataDisc
+import FiveGLean.TS29500.Binding
 
 /-!
 # TS 29.510: general statements (clauses 4 and 5.2), Annex A descriptions, Annex B (profile
@@ -52,8 +53,16 @@ def nrfSetId (configured bootstrapped : Option String) : Option String :=
 
 /-- The NRF may indicate a preferred instance of the set with a binding indication. -/
 @[req "REQ-29510-5.2.2.1-007"]
-def binding (preferred : Option String) : Option String :=
-  preferred.map ("3gpp-Sbi-Binding: " ++ ·)
+def binding (preferred nrfSet : Option String) : Option TS29500.ReqHeaders.BindingIndication :=
+  preferred.map fun i => TS29500.makeBinding .nfInstance
+    ([(.nfinst, i)] ++ (nrfSet.map (fun s => (.nfset, s))).toList) none none
+
+/-- The indication names the preferred NRF instance, at NF instance level. -/
+theorem binding_prefers (i : String) (nrfSet : Option String) :
+    ∀ b ∈ binding (some i) nrfSet, b.bl = .nfInstance ∧ (.nfinst, i) ∈ b.params := by
+  intro b hb
+  cases hb
+  simp [TS29500.makeBinding]
 
 /-- Only one consumer conveys the replacement of shared data. -/
 @[req "REQ-29510-5.2.2.3.1C-002"]
