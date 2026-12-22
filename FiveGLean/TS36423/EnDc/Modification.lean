@@ -188,8 +188,9 @@ def ModificationRequest.releasedIds (r : ModificationRequest) : List ErabId :=
 
 /-- The E-RABs that are not admitted. -/
 def ModificationRequest.refused (p : SnPolicy) (r : ModificationRequest) : List ErabNotAdmitted :=
-  notAdmittedList p r.changedIds r.toAdd ++
-    r.toModify.filterMap fun e => (modificationRefusal p r.changedIds e).map (⟨e.id, ·⟩)
+  (notAdmittedList p r.changedIds r.toAdd ++
+    r.toModify.filterMap fun e => (modificationRefusal p r.changedIds e).map (⟨e.id, ·⟩) :
+      List ErabNotAdmitted).eraseDups
 
 /-- Whether any E-RAB change is requested. -/
 def ModificationRequest.requestsErabs (r : ModificationRequest) : Bool :=

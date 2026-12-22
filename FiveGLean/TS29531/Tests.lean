@@ -68,6 +68,9 @@ def registration : Option AuthorizedNetworkSliceInfo :=
 -- a UE without NSSRG support gets only the S-NSSAIs compatible with its default
 #guard configuredSnssais nssf subscribed (some false) none = [embb, urllc]
 #guard configuredSnssais nssf subscribed (some false) (some true) = [embb, urllc, miot]
+-- with two default groups an S-NSSAI must share both of them
+#guard configuredSnssais nssf [subscribedOf embb ["a", "b"] true, subscribedOf urllc ["a"],
+  subscribedOf miot ["a", "b", "c"]] (some false) none = [embb, miot]
 
 -- PDU session: the NRF of the slice instance; none for URLLC
 #guard (match get nssf (pduSessionQuery "AMF" "amf-1" ue embb none .nonRoaming false) with

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS36133.CaInterruption
 import FiveGLean.TS36133.EnDcInterruption
 import FiveGLean.TS36133.EutraMeasurements
 import FiveGLean.TS36133.Handover

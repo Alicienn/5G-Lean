@@ -86,8 +86,10 @@ theorem served_elsewhere_needs_id (r s : Nat) (a : Bool) (h : r ≠ s) :
   simp [servingInstanceOk, h]
 
 /-- Resolve a `Location` URI reference against the target URI of the request (RFC 3986): an
-absolute URI is kept, an absolute path takes the scheme and authority of the base, and a relative
-path is appended to the base path directory. -/
+absolute URI is kept, a network path (`//authority/...`) takes the scheme of the base, an absolute
+path takes its scheme and authority, a query only reference keeps the base path, an empty reference
+is the base, and a relative path is appended to the base path directory. Dot segments are not
+removed. -/
 @[req "REQ-29501-4.6.1.1.1.2-006"]
 def resolveLocation (base : String) (loc : String) : String :=
   match splitScheme loc.toList with
@@ -96,12 +98,17 @@ def resolveLocation (base : String) (loc : String) : String :=
     match splitScheme base.toList with
     | none => loc
     | some (sch, rest) =>
-      let auth := rest.takeWhile (· != '/')
-      let path := rest.dropWhile (· != '/')
-      if loc.toList.head? == some '/' then sch.text ++ "://" ++ String.ofList auth ++ loc
-      else
+      let auth := rest.takeWhile fun c => c != '/' && c != '?' && c != '#'
+      let path := (rest.drop auth.length).takeWhile fun c => c != '?' && c != '#'
+      let root := sch.text ++ "://" ++ String.ofList auth
+      match loc.toList with
+      | [] => base
+      | '/' :: '/' :: _ => sch.text ++ ":" ++ loc
+      | '/' :: _ => root ++ loc
+      | '?' :: _ => root ++ String.ofList path ++ loc
+      | _ =>
         let dir := (path.reverse.dropWhile (· != '/')).reverse
-        sch.text ++ "://" ++ String.ofList auth ++ String.ofList dir ++ loc
+        root ++ String.ofList (if dir.isEmpty then ['/'] else dir) ++ loc
 
 /-- The apiRoot (authority and prefix) of the created resource may differ from the one of the request
 for a collection, only when the specification states it (the producer side). -/

@@ -1,0 +1,9 @@
+@6.6.6.2.4 NiddAuthUpdateInfo
+001|authorizationData|R|-
+002|dnn|C|networkIdentifierOnly
+@6.6.6.2.6 AuthorizationInfo
+001|dnn|C|networkIdentifierOnly
+002|authUpdateCallbackUri|C|identifiesAuthorizationWithinNef
+003|nefId|C|idOfRequestingNef
+004|contextInfo|C|headersReceivedWithRetrieval
+005|contextInfo|F|sentOnNudm

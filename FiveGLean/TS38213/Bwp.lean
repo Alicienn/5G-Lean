@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import Batteries.Data.List.Lemmas
 import FiveGLean.Core.Spec
+import Mathlib.Data.Nat.Log
 
 /-!
 # TS 38.213 clause 12: bandwidth part operation
@@ -20,7 +21,8 @@ import FiveGLean.Core.Spec
 
 The switching delays themselves are specified in TS 38.133 and are inputs here. The
 frequency domain resource assignment conditions and the sizes in the Type 2 uplink
-allocation adaptation are partially lost in the converted text (AMB-3820).
+allocation adaptation, lost by the plain conversion (AMB-3820), were compared with the
+rendered specification.
 -/
 
 namespace FiveGLean.TS38213.Bwp
@@ -137,13 +139,17 @@ def fdraNotSpecial (ra : RaType) (block : List Bool) : Bool :=
   | .type1 => !allOne block
   | .dynamicSwitch => !allZero block && !allOne block
 
+/-- With `useInterlacePUCCH-PUSCH` (DCI format 0_3) the block is not the special pattern when not
+all its bits are 1 for `μ = 0`, or not all its bits are 0 for `μ = 1`. -/
+def interlaceNotSpecial (mu : Nat) (block : List Bool) : Bool :=
+  (mu == 0 && !allOne block) || (mu == 1 && !allZero block)
+
 /-- DCI format 0_3/1_3: the UE applies the BWP indicator for a serving cell only if it is
 scheduled on the serving cell, the serving cell has a configured BWP with the indicated index and
 the frequency domain resource assignment block is not the special pattern; otherwise the value is
 not applied. The `useInterlacePUCCH-PUSCH` alternative of the list of conditions (DCI format 0_3
-only) is the input `interlaceAlt`: the caller states whether `useInterlacePUCCH-PUSCH` is provided
-and the frequency domain resource assignment condition of that item holds (its qualifiers are lost
-in the converted text, AMB-3820). -/
+only) is the input `interlaceAlt`, computed by `interlaceNotSpecial` when that parameter is
+provided. -/
 @[req "REQ-38213-12-029" "REQ-38213-12-030" "REQ-38213-12-031" "REQ-38213-12-036"]
 def bwpIndicatorApplied (scheduled : Bool) (configured : List Nat) (indicator : Nat)
     (ra : RaType) (block : List Bool) (interlaceAlt : Bool := false) : Bool :=
@@ -161,6 +167,18 @@ the LSB bits of the field are independently truncated (from the MSBs) or zero pa
 @[req "REQ-38213-12-049" "REQ-38213-12-054"]
 def adaptType2 (msbs lsbs : List Bool) (newMsbBits newLsbBits : Nat) : List Bool × List Bool :=
   (adaptField msbs newMsbBits, adaptField lsbs newLsbBits)
+
+/-- `X'`: the number of MSBs after a change from SCS configuration `muOld` to `muNew`: one less from
+`μ = 0` to `μ = 1`, one more from `μ = 1` to `μ = 0`, otherwise unchanged. -/
+@[req "REQ-38213-12-050" "REQ-38213-12-051"]
+def type2MsbBits (x muOld muNew : Nat) : Nat :=
+  if muOld == 0 && muNew == 1 then x - 1
+  else if muOld == 1 && muNew == 0 then x + 1
+  else x
+
+/-- `Y' = ⌈log2 (N (N + 1) / 2)⌉` bits for `N` RB sets of the indicated UL BWP. -/
+@[req "REQ-38213-12-053"]
+def type2LsbBits (nRbSets : Nat) : Nat := Nat.clog 2 (nRbSets * (nRbSets + 1) / 2)
 
 theorem adaptField_length (bits : List Bool) (r : Nat) : (adaptField bits r).length = r := by
   unfold adaptField

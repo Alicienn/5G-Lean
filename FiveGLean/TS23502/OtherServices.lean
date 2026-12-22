@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS23501.Slicing.Nsac
+import FiveGLean.TS23502.Nsac
 
 /-!
 # TS 23.502: UDR, UDSF, NSACF, UPF and other NF services (clauses 5.2.12 to 5.2.29)
@@ -13,6 +14,9 @@ those operations impose as executable functions.
 namespace FiveGLean.TS23502.OtherServices
 
 open FiveGLean.Spec
+open FiveGLean.TS23501.Slicing (Access)
+open FiveGLean.TS23501.Slicing.Nsac (UeCounter SessionCounter)
+open FiveGLean.TS23502.Nsac (Result)
 
 /-- The UDR data sets are extensible: new and operator specific identifiers can be added. -/
 @[req "REQ-23502-5.2.12.1-001" "REQ-23502-5.2.12.1-002" "REQ-23502-5.2.12.1-003"]
@@ -38,20 +42,56 @@ def supiOf (bindings : List ((Nat × Nat × Nat) × Nat)) (key : Nat × Nat × N
 def expired (timers : List (Nat × Nat)) (now : Nat) : List Nat :=
   (timers.filter (·.2 ≤ now)).map (·.1)
 
-/-- The NSACF may return the availability status, for load balancing among NSACFs, and whether the maximum number of UEs is reached. -/
-@[req "REQ-23502-5.2.21.2.2-001" "REQ-23502-5.2.21.2.2-002" "REQ-23502-5.2.21.2.2-003"]
-def ueAdmission (maximum current : Nat) : Bool × Nat :=
-  (decide (maximum ≤ current), current * 100 / maximum)
+/-- The NSACF may return the availability status, the percentage of the maximum number
+of UEs registered, for load balancing among NSACFs. -/
+@[req "REQ-23502-5.2.21.2.2-001" "REQ-23502-5.2.21.2.2-002"]
+def availabilityStatus (maximum current : Nat) : Nat := current * 100 / maximum
+
+/-- Nnsacf_NSAC_NumOfUEsUpdate with the "increase" flag: a UE already counted is not
+counted again and is not refused; a new one is added unless the maximum is reached. -/
+@[req "REQ-23502-5.2.21.2.2-003"]
+def ueAdmission (c : UeCounter) (maximum ue : Nat) (a : Access) : Result × UeCounter :=
+  match c.register maximum ue a with
+  | some c' => (.notReached, c')
+  | none => (.maximumReached, c)
+
+/-- A UE already counted is never refused, even when the slice is full. -/
+theorem ueAdmission_counted (c : UeCounter) (m u : Nat) (a : Access) (h : c.has u = true) :
+    (ueAdmission c m u a).1 = .notReached := by
+  simp [ueAdmission, UeCounter.register, h]
+
+/-- The update keeps the number of UEs within the maximum. -/
+theorem ueAdmission_within_max (c : UeCounter) (m u : Nat) (a : Access) (h : c.count ≤ m) :
+    (ueAdmission c m u a).2.count ≤ m := by
+  unfold ueAdmission
+  split
+  · rename_i c' hc
+    exact FiveGLean.TS23501.Slicing.Nsac.register_within_max hc h
+  · exact h
 
 /-- Early Admission Control is activated above a threshold of registered UEs and deactivated below another one. -/
 @[req "REQ-23502-5.2.21.2.3-001"]
 def eacMode (activate deactivate current : Nat) (on : Bool) : Bool :=
   if activate < current then true else if current < deactivate then false else on
 
-/-- A MA PDU Session may include several access types, and the result tells whether the maximum number of PDU Sessions is reached. -/
+/-- Nnsacf_NSAC_NumOfPDUsUpdate with the "increase" flag, over (UE, PDU Session ID)
+pairs: a session already counted (another access of a MA PDU Session) is not counted
+again; a new one is added unless the maximum is reached. The result names the access. -/
 @[req "REQ-23502-5.2.21.2.4-001" "REQ-23502-5.2.21.2.4-002"]
-def sessionAdmission (maximum current : Nat) (accessTypes : List Nat) : Bool × Nat :=
-  (decide (maximum ≤ current), accessTypes.length)
+def sessionAdmission (c : SessionCounter) (maximum : Nat) (session : Nat × Nat)
+    (accessTypes : List Access) : (Result × List Access) × SessionCounter :=
+  if c.contains session then ((.notReached, accessTypes), c)
+  else if c.length < maximum then ((.notReached, accessTypes), session :: c)
+  else ((.maximumReached, accessTypes), c)
+
+theorem sessionAdmission_within_max (c : SessionCounter) (m : Nat) (s : Nat × Nat)
+    (a : List Access) (h : c.length ≤ m) : (sessionAdmission c m s a).2.length ≤ m := by
+  unfold sessionAdmission
+  split
+  · exact h
+  · split
+    · simp only [List.length_cons]; omega
+    · exact h
 
 /-- A threshold is a number or a percentage of the maximum. -/
 @[req "REQ-23502-5.2.21.4.2-001"]
