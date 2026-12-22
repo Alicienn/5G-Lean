@@ -1,0 +1,15 @@
+# TS 29.520 annex A: OpenAPI descriptions
+@A.1
+1 W precedence of the OpenAPI annex over the body of the specification
+@A.2
+1,2,3,4 W repeats a sentence of clause 5 inside an OpenAPI description
+5,6,7,8 W repeats a sentence of clause 5 inside an OpenAPI description
+9,10,11 W repeats a sentence of clause 5 inside an OpenAPI description
+@A.4
+1 W repeats a sentence of clause 5 inside an OpenAPI description
+@A.5
+1,2 W repeats a sentence of clause 5 inside an OpenAPI description
+@A.6
+1 W repeats a sentence of clause 5 inside an OpenAPI description
+@A.10
+1 W repeats a sentence of clause 5 inside an OpenAPI description
