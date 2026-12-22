@@ -1601,6 +1601,58 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-3892: values of Table 7.3.1.1.2-5I
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5I
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 5` column defines 5 layer precoders up to value 667 and then reserves "698-1023": values 668 to 697 are neither defined nor reserved.
+- **Interpretation chosen**: values 668 to 1023 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5I` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3893: values of Table 7.3.1.1.2-5J
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5J
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 2` column defines value 303 (2 layers, TPMI 271) and reserves "303-511".
+- **Interpretation chosen**: values 304 to 511 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5J` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3894: values of Table 7.3.1.1.2-5L
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5L
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 2` column defines value 119 and reserves "119-127"; the `maxRank = 4` column reserves "704-1024", beyond the 10 bit range 0 to 1023.
+- **Interpretation chosen**: values 120 to 127, respectively 704 to 1023, are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5L` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3895: values of Table 7.3.1.1.2-5S
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-5S
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the `maxRank = 6` column defines the values 944, 945 and 946 and reserves "944-1023".
+- **Interpretation chosen**: values 947 to 1023 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.pmi5S` (kept as printed; `pmi_defects` proves the defect).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
