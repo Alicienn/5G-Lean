@@ -1,0 +1,1711 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS29512/{Types,CreateContext,Create,CreatePolicy,CreateAtsss,CreateFeatures,Delete}.lean",
+ "raw_files": [
+  "raw/29/29512/4.2.2.1.md",
+  "raw/29/29512/4.2.2.10.md",
+  "raw/29/29512/4.2.2.11.md",
+  "raw/29/29512/4.2.2.12.md",
+  "raw/29/29512/4.2.2.13.md",
+  "raw/29/29512/4.2.2.14.md",
+  "raw/29/29512/4.2.2.15.md",
+  "raw/29/29512/4.2.2.16.md",
+  "raw/29/29512/4.2.2.17.md",
+  "raw/29/29512/4.2.2.18.md",
+  "raw/29/29512/4.2.2.19.md",
+  "raw/29/29512/4.2.2.2.md",
+  "raw/29/29512/4.2.2.20.md",
+  "raw/29/29512/4.2.2.21.md",
+  "raw/29/29512/4.2.2.22.md",
+  "raw/29/29512/4.2.2.23.md",
+  "raw/29/29512/4.2.2.24.md",
+  "raw/29/29512/4.2.2.25.md",
+  "raw/29/29512/4.2.2.26.md",
+  "raw/29/29512/4.2.2.27.md",
+  "raw/29/29512/4.2.2.28.md",
+  "raw/29/29512/4.2.2.3.1.md",
+  "raw/29/29512/4.2.2.3.2.md",
+  "raw/29/29512/4.2.2.3.3.md",
+  "raw/29/29512/4.2.2.3.md",
+  "raw/29/29512/4.2.2.4.md",
+  "raw/29/29512/4.2.2.5.md",
+  "raw/29/29512/4.2.2.6.md",
+  "raw/29/29512/4.2.2.7.md",
+  "raw/29/29512/4.2.2.8.md",
+  "raw/29/29512/4.2.2.9.md",
+  "raw/29/29512/4.2.2.md",
+  "raw/29/29512/4.2.5.1.md",
+  "raw/29/29512/4.2.5.2.md",
+  "raw/29/29512/4.2.5.3.md",
+  "raw/29/29512/4.2.5.4.md",
+  "raw/29/29512/4.2.5.5.md",
+  "raw/29/29512/4.2.5.6.md",
+  "raw/29/29512/4.2.5.7.md",
+  "raw/29/29512/4.2.5.md",
+  "raw/29/29512/4.2.7.md",
+  "raw/29/29512/4.2.8.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-29512-4.2.2.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1",
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-019",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F21"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-023",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-024",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-025",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-026",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-027",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-028",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-029",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-030",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-031",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-032",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-033",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-034",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-035",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-036",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-037",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-038",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-039",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-040",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.2-041",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-013",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F22"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.1-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F23"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.3-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6",
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.3.3-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.5-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.6-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.7-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.8-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.9-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.11-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.11-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.11-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.11-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.11-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F24"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.12-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F25"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.13-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.14-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.14-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.15-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.15-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.15-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.15-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.16-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.16-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-012",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.17-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.18-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.18-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.19-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.20-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.20-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.20-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2",
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.21-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.22-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.22-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.23-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.24-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.24-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.25-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.25-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.25-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.26-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.26-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.26-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.2.27-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.2-009",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F26"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.5.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.7-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.7-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.7-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.8-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.8-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.8-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.8-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.8-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.2-004"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.2.md",
+    "text": "The NF service consumer shall include (if available) in the \"SmPolicyContextData\" data structure:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateContext.lean",
+    "declaration": "buildContext",
+    "excerpt": "{ supi := i.supi\n    pduSessionId := i.pduSessionId"
+   },
+   "explanation": "Listed attributes chargingcharacteristics, refQosIndication, ipv4FrameRouteList/ipv6FrameRouteList and servNfId are never set by any declaration (SmfSessionInfo does not even hold them).",
+   "severity_rationale": "Available mandatory attributes are absent from the request on the wire."
+  },
+  {
+   "id": "F2",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.2-004",
+    "REQ-29512-4.2.2.3.2-003",
+    "REQ-29512-4.2.2.8-001",
+    "REQ-29512-4.2.2.11-001",
+    "REQ-29512-4.2.2.17-001",
+    "REQ-29512-4.2.2.17-002",
+    "REQ-29512-4.2.2.21-002",
+    "REQ-29512-4.2.2.9-003"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.17.md",
+    "text": "If the SMF supports the \"ATSSS\" feature defined in clause 5.8, the SMF shall within the SmPolicyContextData data structure include the ATSSS capability within the \"atsssCapab\" attribute and the MA PDU session Indication within the \"maPduInd\" attribute as defined in clause 4.2.2.2."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/Create.lean",
+    "declaration": "smfOnCreateSmContext",
+    "excerpt": "else some { header := header, body := buildContext f i }"
+   },
+   "explanation": "The request actually sent is buildContext alone; addAtsss, addSmfDefaultMethod, addPsDataOff, addAccessCharging, addOnboarding, emergencyContext and addGpsi are never composed into it, so maPduInd, atsssCapab, online/offline, 3gppPsDataOffStatus, accNetChId, onboardInd/pvsInfo and invalidSupi are never sent.",
+   "severity_rationale": "The modelled Create request violates several shall-include rules."
+  },
+  {
+   "id": "F3",
+   "category": "wrong condition",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.21-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.21.md",
+    "text": "When the ONN is an ON-SNPN and the \"PvsSupport\" feature is supported, during the PDU session establishment procedure related to a PDU session used for User Plane Remote Provisioning, the SMF shall include the indication that the PDU session is used for onboarding"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "addOnboarding",
+    "excerpt": "if f.has \"PvsSupport\" then { c with onboardInd := true, pvsInfo := servers } else c"
+   },
+   "explanation": "onboardInd is set for every session when PvsSupport is negotiated; neither the ON-SNPN condition nor the remote-provisioning-session condition is checked.",
+   "severity_rationale": "Ordinary PDU sessions would be declared as onboarding sessions."
+  },
+  {
+   "id": "F4",
+   "category": "wrong condition",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.17-003",
+    "REQ-29512-4.2.2.17-004",
+    "REQ-29512-4.2.2.17-005",
+    "REQ-29512-4.2.2.17-008",
+    "REQ-29512-4.2.2.17-009",
+    "REQ-29512-4.2.2.17-010",
+    "REQ-29512-4.2.2.17-012",
+    "REQ-29512-4.2.2.17-013",
+    "REQ-29512-4.2.2.17-014"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.17.md",
+    "text": "If the SMF receives the UE's ATSSS capabilities \"MPTCP functionality with any steering mode supported\" capability and \"ATSSS-LL functionality with only Active-Standby steering mode supported\" capability and;"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateAtsss.lean",
+    "declaration": "capabMptcp / capabMpquic / capabBoth",
+    "excerpt": "else if dnn.atsssLl == .anyMode then"
+   },
+   "explanation": "UeAtsss has no \"ATSSS-LL with only Active-Standby\" capability, so a UE with no ATSSS-LL at all is treated as one and gets an MPTCP/MPQUIC+ATSSS-LL value.",
+   "severity_rationale": "A wrong atsssCapab value is signalled for UEs without ATSSS-LL."
+  },
+  {
+   "id": "F5",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.17-008",
+    "REQ-29512-4.2.2.17-009",
+    "REQ-29512-4.2.2.17-010",
+    "REQ-29512-4.2.2.17-011",
+    "REQ-29512-4.2.2.17-012",
+    "REQ-29512-4.2.2.17-013",
+    "REQ-29512-4.2.2.17-014",
+    "REQ-29512-4.2.2.17-015"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.17.md",
+    "text": "If the SMF supports the \"EnATSSS_v2\" feature defined in clause 5.8:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateAtsss.lean",
+    "declaration": "atsssCapability",
+    "excerpt": "| (false, true), _ => some (capabMpquic ue dnn)"
+   },
+   "explanation": "MPQUIC capability values are produced without any check of the SMF EnATSSS_v2 support.",
+   "severity_rationale": "MPQUIC values can be signalled by an SMF lacking the feature."
+  },
+  {
+   "id": "F6",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.3.3-001",
+    "REQ-29512-4.2.2.3.3-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.3.3.md",
+    "text": "then the default charging method for the PDU session is offline charging, and the \"online\" attribute and the \"offline\" attribute shall not be provisioned by the PCF within the SmPolicyDecision data structure."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "smfDefaultMethod",
+    "excerpt": "else if d.offline == some true then some .offline\n  else configured"
+   },
+   "explanation": "With offlineChOnly true the PCF sends neither attribute and smfDefaultMethod ignores offlineChOnly, so the SMF keeps its configured default, possibly online; effectiveMethods also still allows rule-level online charging.",
+   "severity_rationale": "Online charging can be applied to an offline-only session."
+  },
+  {
+   "id": "F7",
+   "category": "under-specified",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.3.3-001",
+    "REQ-29512-4.2.2.3.2-007"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.3.3.md",
+    "text": "to signal that the online charging method shall never be configured for any of the PCC Rules activated during the lifetime of the PDU Session, nor provided as the Default Charging Method"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "keepInitialCharging",
+    "excerpt": "online := if initial.online.isSome || initial.offline.isSome then initial.online\n      else update.online"
+   },
+   "explanation": "offlineChOnly is not carried over from the initial decision, and since that decision has online/offline = none, a later update may set online := some true.",
+   "severity_rationale": "A lifetime prohibition is not enforced."
+  },
+  {
+   "id": "F8",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.3.1-014"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.3.1.md",
+    "text": "If the PCF has provided the charging related information within the SmPolicyDecision data structure during the initial interaction with the SMF, the PCF shall not modify the charging related information in subsequent interactions."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "keepInitialCharging",
+    "excerpt": "chargingInfo := initial.chargingInfo.or update.chargingInfo"
+   },
+   "explanation": "chfGroupId, which is also charging related information, is taken from the update and may be changed.",
+   "severity_rationale": "A later interaction can modify the CHF group."
+  },
+  {
+   "id": "F9",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.3.1-007",
+    "REQ-29512-4.2.2.3.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.3.1.md",
+    "text": "Within the ChargingInformation data structure, both the primary CHF address, within the \"primaryChfAddress\" attribute, and secondary CHF address, within the \"secondaryChfAddress\" attribute, shall be provided simultaneously when the feature \"CHFsetSupport\" is not supported."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "addChargingInfo",
+    "excerpt": "chargingInfo := info"
+   },
+   "explanation": "chargingInfoValid and withSecondary are never used; addChargingInfo provisions any ChargingInformation, including one without a secondary address when CHFsetSupport is not supported.",
+   "severity_rationale": "A shall on the response content is not enforced."
+  },
+  {
+   "id": "F10",
+   "category": "over-specified",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.6-003"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.6.md",
+    "text": "When the SMF provides the subscribed default QoS to the PCF, the PCF shall authorize the default QoS based on the operator's policy"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "authorizeDefQos",
+    "excerpt": "| some v =>\n    { fiveQi := v.fiveQi\n      arp := v.arp"
+   },
+   "explanation": "When VPLMN constraints exist, the operator-policy result p.qos subscribed is discarded and the VPLMN values are copied verbatim.",
+   "severity_rationale": "Every home-routed authorization ignores operator policy."
+  },
+  {
+   "id": "F11",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.5-005",
+    "REQ-29512-4.2.2.6-004",
+    "REQ-29512-4.2.2.9-008",
+    "REQ-29512-4.2.2.9-011"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.9.md",
+    "text": "may provision the authorized QoS that applies to the default QoS flow in the response message to the SMF within the \"authDefQos\" attribute of a session rule"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "addSessionQos",
+    "excerpt": "sessAmbr := c.subsSessAmbr.map (authorizeSessAmbr p' (c.vplmnQos.bind (·.1)))\n    authDefQos := c.subsDefQos.map"
+   },
+   "explanation": "For emergency sessions the values are still derived from subscribed values; when these are absent it overwrites any locally configured emergency authDefQos/sessAmbr with none.",
+   "severity_rationale": "Emergency sessions can lose their authorized QoS."
+  },
+  {
+   "id": "F12",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.2-032",
+    "REQ-29512-4.2.2.21-003",
+    "REQ-29512-4.2.2.9-006"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.21.md",
+    "text": "In this case, the PCF shall omit the subscription data check with UDR."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/Create.lean",
+    "declaration": "unknownUser / pcfCreate",
+    "excerpt": "!c.invalidSupi && c.supi.any fun u => !cfg.knownUser u"
+   },
+   "explanation": "Onboarding requests, and emergency requests with a valid SUPI (4.2.2.9 also excludes subscription checks), are still checked and can be rejected with USER_UNKNOWN; isEmergency and onboardInd are not consulted.",
+   "severity_rationale": "Onboarding or emergency sessions may be refused."
+  },
+  {
+   "id": "F13",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.8-007"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.8.md",
+    "text": "the PCF may configure the SMF to handle the associated traffic only via non-3GPP access, if available"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "psDataOffRules",
+    "excerpt": "rules.map fun r => if exempt r.service then r else { r with non3GppOnly := true }"
+   },
+   "explanation": "For MA sessions the optional steering is forced and non-exempt rules are always kept, even with no non-3GPP access available.",
+   "severity_rationale": "A permitted behaviour (blocking) is removed in the MA case."
+  },
+  {
+   "id": "F14",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.14-001"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.14.md",
+    "text": "and no corresponding IP address/prefix is received"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "addIpIndex",
+    "excerpt": "c.ipv4Address.isNone &&\n      c.ipv6AddressPrefix.isNone"
+   },
+   "explanation": "An IPV4V6 session with only one address family received gets no index for the missing family.",
+   "severity_rationale": "Permitted index provisioning is blocked for dual stack."
+  },
+  {
+   "id": "F15",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.15-003"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.15.md",
+    "text": "In this case, the PCF shall restrict the QoS flow to only be used for IMS signalling as specified in 3GPP TS 23.228 \\[16\\] by applying the applicable 5QI for IMS signalling."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "imsRulesAllowed",
+    "excerpt": "rules.all fun r => r.fiveQi == none || r.fiveQi == some imsFiveQi"
+   },
+   "explanation": "Only PCC rule 5QIs are checked; nothing requires the default QoS flow (authDefQos) to have the IMS signalling 5QI.",
+   "severity_rationale": "The IMS-dedicated flow may carry another 5QI."
+  },
+  {
+   "id": "F16",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.18-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.18.md",
+    "text": "the DNN is not explicitly subscribed, the PCF may provision PCC rules and Session rules according to the PCF local configuration"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "rulesForDnn",
+    "excerpt": "if c.dnn.any subscribed.contains then fromSubscription else fromConfig"
+   },
+   "explanation": "The choice ignores the received dnnSelMode and the DNNSelectionMode feature, using a PCF-side DNN list, and forces the optional local configuration.",
+   "severity_rationale": "Rules may differ from what dnnSelMode dictates."
+  },
+  {
+   "id": "F17",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.2.20-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.20.md",
+    "text": "the SMF shall apply the corresponding procedures towards the access network and the UPF for the establishment of the redundant user plane paths"
+   },
+   "lean_ref": null,
+   "explanation": "No SMF declaration acts on redSessIndication.",
+   "severity_rationale": "The SMF side shall of the requirement has no model."
+  },
+  {
+   "id": "F18",
+   "category": "under-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.21-011"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.21.md",
+    "text": "The installed PCC Rule(s) shall take precedence over the locally stored PCC Rule(s) in the SMF."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "smfRuleOrder",
+    "excerpt": "provisioned ++ stored"
+   },
+   "explanation": "Concatenation gives no precedence when PccRule.precedence is what orders rules; a stored rule with a lower value still wins.",
+   "severity_rationale": "Stored rules can override onboarding rules."
+  },
+  {
+   "id": "F19",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.5.2-003"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.5.2.md",
+    "text": "the \"RULE_ERROR\" value within the \"pduSessRelCause\" attribute, if the PDU session is released due to a failed enforcement of the applied session rule"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/Delete.lean",
+    "declaration": "SmPolicyDeleteData / buildDeleteData",
+    "excerpt": "ranNasRelCauses := if f.has \"RAN-NAS-Cause\" then i.ranNasRelCauses else [] }"
+   },
+   "explanation": "The pduSessRelCause attribute (PS_TO_CS_HO and RULE_ERROR) is absent from the model.",
+   "severity_rationale": "A required attribute of the Delete request is never sent."
+  },
+  {
+   "id": "F20",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-29512-4.2.2.2-040",
+    "REQ-29512-4.2.2.2-041"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.2.md",
+    "text": "The forwarding of the Origination Time Stamp parameter shall apply as described hereafter, if the NF service consumer supports the detection and handling of late arriving requests"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/Create.lean",
+    "declaration": "smfOnCreateSmContext",
+    "excerpt": "some { header := header, body := buildContext f i }"
+   },
+   "explanation": "The received header is forwarded unconditionally; forwardedTimestamp with its two conditions is not used.",
+   "severity_rationale": "The header can be sent when the procedure is disabled."
+  },
+  {
+   "id": "F21",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.2-019"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.2.md",
+    "text": "In this case, the NF service consumer shall also include the SSC mode within the \"sscMode\" attribute"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateContext.lean",
+    "declaration": "buildContext",
+    "excerpt": "sscMode := if f.has \"URSPEnforcement\" then i.sscMode else none"
+   },
+   "explanation": "sscMode, ueReqDnn and ueReqPduSessionType are sent whenever the feature is supported, even without URSP enforcement information.",
+   "severity_rationale": "Extra optional attributes only."
+  },
+  {
+   "id": "F22",
+   "category": "missing",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.3.1-013"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.3.1.md",
+    "text": "Provisioning the charging related information without PCC rules for charged service data flows shall not be considered as an error"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "chargingWithoutRulesAccepted",
+    "excerpt": "(_d : SmPolicyDecision) : Bool := true"
+   },
+   "explanation": "The implementation is a constant with an unused argument.",
+   "severity_rationale": "No observable effect since nothing rejects such a decision."
+  },
+  {
+   "id": "F23",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.3.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.3.2.md",
+    "text": "either both the \"online\" and the \"offline\" attributes are not provided or only one of them is provided and set to \"false\""
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreatePolicy.lean",
+    "declaration": "effectiveMethods",
+    "excerpt": "if own.isEmpty then [dflt] else own"
+   },
+   "explanation": "The default also applies when both attributes are provided and false.",
+   "severity_rationale": "Very narrow case."
+  },
+  {
+   "id": "F24",
+   "category": "wrong condition",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.2.11-005"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.11.md",
+    "text": "If the \"AccNetChargId_String\" feature is supported by the SMF, and the Access Network Charging Identifier value is longer than Uint32:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "smfAccNetChId",
+    "excerpt": "else if pcfString == some true then"
+   },
+   "explanation": "The SMF own support of the feature is not checked.",
+   "severity_rationale": "Unlikely to arise after feature negotiation."
+  },
+  {
+   "id": "F25",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "low",
+   "req_ids": [
+    "REQ-29512-4.2.2.12-001"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.2.12.md",
+    "text": "The PCF may request the SMF to confirm that the resources associated to a PCC rule are successfully allocated as defined in clause 4.2.6.5.5."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/CreateFeatures.lean",
+    "declaration": "requestResourceNotification",
+    "excerpt": "[\"RES_ALLO\"]"
+   },
+   "explanation": "The RES_ALLO trigger value is not supported by the RAW text given, which only refers to clause 4.2.6.5.5.",
+   "severity_rationale": "Cannot be verified from RAW."
+  },
+  {
+   "id": "F26",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.5.2-009"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.5.2.md",
+    "text": "the PCF shall send an HTTP redirect response as specified in clause 6.10.9 of 3GPP TS 29.500"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/Delete.lean",
+    "declaration": "DeleteResponse.status",
+    "excerpt": "| .redirect _ => 307"
+   },
+   "explanation": "The status is fixed to 307, which RAW does not state.",
+   "severity_rationale": "Status choice depends on the referenced clause."
+  }
+ ],
+ "summary": {
+  "requirements_total": 199,
+  "faithful": 151,
+  "divergent": 47,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 9,
+   "medium": 11,
+   "low": 6
+  }
+ }
+}
