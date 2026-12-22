@@ -251,19 +251,19 @@ theorem non_null_smc_keeps_stored (nea nia : Nat) (v : Bool) (h : nia ≠ 0) :
 /-- UP security policy sent by the SMF to the gNB: for an unauthenticated emergency call
 neither UP confidentiality nor UP integrity is needed (clause 10.2.2.2, last paragraph);
 otherwise the configured policy is used unchanged. -/
-inductive UpPolicy where
+inductive EmergencyUpPolicy where
   | required
   | preferred
   | notNeeded
   deriving DecidableEq, Repr
 
 @[req "REQ-33501-10.2.2.2-013" "REQ-33501-10.2.2.2-014"]
-def emergencyUpPolicy (unauthenticatedCall : Bool) (configured : UpPolicy) : UpPolicy :=
+def emergencyUpPolicy (unauthenticatedCall : Bool) (configured : EmergencyUpPolicy) : EmergencyUpPolicy :=
   if unauthenticatedCall then .notNeeded else configured
 
-theorem authenticated_up_policy_unchanged (c : UpPolicy) : emergencyUpPolicy false c = c := rfl
+theorem authenticated_up_policy_unchanged (c : EmergencyUpPolicy) : emergencyUpPolicy false c = c := rfl
 
-theorem unauthenticated_up_not_needed (c : UpPolicy) : emergencyUpPolicy true c = .notNeeded := rfl
+theorem unauthenticated_up_not_needed (c : EmergencyUpPolicy) : emergencyUpPolicy true c = .notNeeded := rfl
 
 /-! ### Tests -/
 
