@@ -157,7 +157,9 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard pdschD3 true true 2 == 2 && pdschD3 false true 2 == 0 && pdschD3 true false 2 == 0
 #guard pdschD2 true 3 == 3 && pdschD2 false 3 == 0
 -- mu = 1: 10 + 7 symbols of 2192 * 64 / 2 Tc
-#guard pdschTproc1 10 0 0 1 0 0 == 10 * 70144
+#guard pdschTproc1 10 0 0 0 1 0 0 == 10 * 70144
+-- d3 (capability 2) lengthens the processing time like d1,1 and d2
+#guard pdschTproc1 10 1 2 3 0 0 0 == 16 * 140288
 #guard harqAckValid 1000 1000 0 && !harqAckValid 1000 1999 1000
 #guard !pdschUsesCap2 true 1 137 && pdschUsesCap2 true 1 136 && pdschUsesCap2 true 0 273
 #guard !pdschCap2Enabled true true && pdschCap2Enabled true false
