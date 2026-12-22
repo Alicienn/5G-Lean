@@ -210,11 +210,12 @@ theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConform
     simp only [endpointConforms, Bool.and_eq_true] at hs
     exact hs.1.1.1.1.1.1
   have h12 : (c.versions.contains .tls12 && s.versions.contains .tls12) = true := by
-    simp [(conforming_versions_have_tls12 _ hc').1, (conforming_versions_have_tls12 _ hs').1]
+    simp only [(conforming_versions_have_tls12 _ hc').1, (conforming_versions_have_tls12 _ hs').1,
+      Bool.and_self]
   unfold negotiateVersion
   by_cases h13 : (c.versions.contains .tls13 && s.versions.contains .tls13) = true
-  · simp [h13]
-  · simp [h13, h12]
+  · simp only [if_pos h13, Option.isSome_some]
+  · simp only [if_neg h13, if_pos h12, Option.isSome_some]
 
 /-- A conforming endpoint offers mutual authentication and neither of the
 excluded TLS 1.3 features. -/
