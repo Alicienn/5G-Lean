@@ -194,6 +194,7 @@ import FiveGLean.TS38331.FieldBearer
 import FiveGLean.TS38331.FieldPhy
 import FiveGLean.TS38331.FieldMisc
 import FiveGLean.TS38331.Reestablishment
+import FiveGLean.TS38331.UeAssistance
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
