@@ -6345,6 +6345,40 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2950701: GET on an AM policy association cites the tables of the POST
+
+- **TS / clause**: TS 29.507, clause 5.3.3.3.1 (REQ-29507-5.3.3.3.1-001, -002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the GET of an individual association says it supports the query parameters and data
+  structures of tables 5.3.2.3.1-1 to -3, which define the POST of the collection.
+- **Interpretation chosen**: GET has no request body and returns 200 with `PolicyAssociation`
+  or a redirect, as the tables of clause 5.3.3.3.1 define.
+- **Alternatives**: read literally, GET would answer 201.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29507.Api.getOp`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950702: editorial errors in TS 29.507
+
+- **TS / clause**: TS 29.507, clauses 4.2.3.2, 4.2.3.3.2, 5.6.3.3 and B.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 4.2.3.2 and B.3.4.2 write "SERV_AREA CH" for the value `SERV_AREA_CH`; 4.2.3.3.2
+  refers to a "Npcf_SMPolicyControl_Update response" in the AM policy service; table 5.6.3.3-1
+  writes the feature "FeatureRenegotation" (table 5.8-1: "FeatureRenegotiation"); B.3.2.1 puts
+  `n3gaLocation` in "ueLoc" and, one item later, in "userLoc".
+- **Interpretation chosen**: `SERV_AREA_CH`, the Npcf_AMPolicyControl_Update response,
+  "FeatureRenegotiation" and "userLoc".
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29507.Trigger.wire`,
+  `FiveGLean.TS29507.Update.sliceUsageChange`, `FiveGLean.TS29507.Trigger.applicability`,
+  `FiveGLean.TS29507.Wireline.locationFor`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950904: editorial errors in clause 6 references
 
 - **TS / clause**: TS 29.509, clauses 6.1.3.2.2, 6.1.3.6.2, 6.1.3.7.3.2, 6.2.2.2.2 and 6.3.2.1

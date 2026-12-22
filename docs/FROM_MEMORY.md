@@ -75,6 +75,8 @@ conversion leaves blank).
 | 29.504 | 5.2.2 to 5.2.2.5 | `FiveGLean.TS29504.get`, `createPut`, `createPost`, `delete`, `execute` | none | cause names MANDATORY_IE_INCORRECT and MANDATORY_IE_MISSING (TS 29.500), 304 for If-None-Match (RFC 9110); the choice of CREATION_NOT_ALLOWED for a wrong archetype and of 404 for unmatched filters is ours | unchecked |
 | 29.504 | 5.2.2.6 | `FiveGLean.TS29504.update`, `subscribe` | none | status codes 405 and 400 and the https scheme of the stateless UDM callback are not given by the TS | unchecked |
 | 29.504 | 6.1.2.2 | `FiveGLean.TS29504.ContentType.mediaType` (`application/json`), `strongValidator` (`W/` prefix) | none | RFC 8259 and RFC 9110 syntax | unchecked |
+| 29.507 | 5.1 | `FiveGLean.TS29507.Api.apiUri` | none | the placeholders of the URI template `{apiRoot}/<apiName>/<apiVersion>/<apiSpecificResourceUriPart>` are lost in the conversion; structure from TS 29.501 clause 4.4.1 | unchecked |
+| 29.507 | 4.2.4.3 | `FiveGLean.TS29507.Notify.withAuthority` | none | the authority component of a URI (`scheme://authority/path`) is defined by RFC 3986, not by the TS | unchecked |
 | 33.501 | 6.1.3.2 | `FiveGLean.TS33501.separationBit` | none | position of the AMF separation bit in AUTN (TS 33.102, not in the converted text of TS 33.501) | unchecked |
 | 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
 | 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
