@@ -175,6 +175,10 @@ structure AccessToken where
   nfSetId : Option String
   consumerPlmn : Option String
   producerPlmn : Option String
+  /-- "additional scope": allowed (resource, action) pairs; empty when absent. -/
+  additionalScope : List (String × String) := []
+  /-- the optional "issued at" claim -/
+  issuedAt : Option Nat := none
   deriving DecidableEq, Repr
 
 /-- The identity in the consumer's certificate. -/
@@ -287,6 +291,238 @@ theorem direct_binds_consumer (p : Producer) (ok : AccessToken → Bool) (now : 
   simp only [producerAccepts, claimsOk, Bool.and_eq_true, Option.map_some,
     Option.getD_some, beq_iff_eq] at h
   exact h.1.2.1.1.1.1.1
+
+/-! ## Executable token validation (clause 13.4.1.1.2, step 2)
+
+Every check of the producer is a named predicate. `tokenValid` is the
+conjunction over `allChecks`, so that a token is accepted only if each check
+passes and a failing check always rejects it. -/
+
+/-- The checks of the producer, in the order of the clause. -/
+inductive TokenCheck where
+  | issuer
+  | integrity
+  | subject
+  | audience
+  | slice
+  | nfSet
+  | scope
+  | additionalScope
+  | expiry
+  | issuedAt
+  | cca
+  deriving DecidableEq, Repr
+
+def allChecks : List TokenCheck :=
+  [.issuer, .integrity, .subject, .audience, .slice, .nfSet, .scope, .additionalScope,
+    .expiry, .issuedAt, .cca]
+
+/-- Everything the producer needs to judge one service request. -/
+structure VerifyEnv where
+  producer : Producer
+  integrityOk : AccessToken → Bool
+  ccaSignatureOk : Cca → Bool := fun _ => false
+  now : Nat
+  /-- instance ID of the TLS client certificate (direct communication) -/
+  peerId : Option String := none
+  service : String
+  /-- the requested (resource, action) pair, matched against the additional scope -/
+  operation : String × String := ("", "")
+  /-- local policy on the "issued at" claim: maximal age of a token -/
+  maxAge : Option Nat := none
+  cca : Option Cca := none
+  /-- the producer may verify a CCA present in the request -/
+  checkCca : Bool := false
+
+def issuerOk (p : Producer) (t : AccessToken) : Bool := p.allowedIssuers.contains t.issuer
+
+def subjectOk (peerId : Option String) (t : AccessToken) : Bool :=
+  (peerId.map (t.subject == ·)).getD true
+
+def sliceOk (p : Producer) (t : AccessToken) : Bool :=
+  t.slices.isEmpty || t.slices.any p.slices.contains
+
+def nfSetOk (p : Producer) (t : AccessToken) : Bool :=
+  (t.nfSetId.map fun s => p.nfSetId == some s).getD true
+
+def scopeOk (service : String) (t : AccessToken) : Bool := t.scope.contains service
+
+/-- The audience matches the producer's own identity or its NF type. -/
+def audienceOk (p : Producer) (t : AccessToken) : Bool :=
+  t.audienceIds.contains p.instanceId || (t.audienceIds.isEmpty && t.audienceType == p.nfType)
+
+def additionalScopeOk (op : String × String) (t : AccessToken) : Bool :=
+  t.additionalScope.isEmpty || t.additionalScope.contains op
+
+def expiryOk (now : Nat) (t : AccessToken) : Bool := decide (now < t.expiry)
+
+/-- Local policy on the "issued at" claim: when a maximal age is configured and
+the claim is present, the token must not come from the future nor be older. -/
+def issuedAtOk (now : Nat) (maxAge : Option Nat) (t : AccessToken) : Bool :=
+  match maxAge, t.issuedAt with
+  | some m, some i => decide (i ≤ now) && decide (now ≤ i + m)
+  | _, _ => true
+
+def ccaOk (e : VerifyEnv) (t : AccessToken) : Bool :=
+  if e.checkCca then
+    match e.cca with
+    | none => true
+    | some c => verifyCca e.ccaSignatureOk e.now e.producer.nfType c && c.subject == t.subject
+  else true
+
+def checkResult (e : VerifyEnv) (t : AccessToken) : TokenCheck → Bool
+  | .issuer => issuerOk e.producer t
+  | .integrity => e.integrityOk t
+  | .subject => subjectOk e.peerId t
+  | .audience => audienceOk e.producer t
+  | .slice => sliceOk e.producer t
+  | .nfSet => nfSetOk e.producer t
+  | .scope => scopeOk e.service t
+  | .additionalScope => additionalScopeOk e.operation t
+  | .expiry => expiryOk e.now t
+  | .issuedAt => issuedAtOk e.now e.maxAge t
+  | .cca => ccaOk e t
+
+@[req "REQ-33501-13.4.1.1.2-035" "REQ-33501-13.4.1.1.2-036" "REQ-33501-13.4.1.1.2-037" "REQ-33501-13.4.1.1.2-038"]
+def tokenValid (e : VerifyEnv) (t : AccessToken) : Bool :=
+  allChecks.all (checkResult e t)
+
+/-- The checks of `producerAccepts` are the same atoms. -/
+theorem producerAccepts_atoms (p : Producer) (ok : AccessToken → Bool) (now : Nat)
+    (peer : Option String) (s : String) (t : AccessToken) :
+    producerAccepts p ok now peer s t =
+      (issuerOk p t && ok t &&
+        (subjectOk peer t && sliceOk p t && nfSetOk p t && scopeOk s t && audienceOk p t &&
+          (t.producerPlmn.map fun x => p.plmn == some x).getD true) &&
+        expiryOk now t) := rfl
+
+theorem check_mem (c : TokenCheck) : c ∈ allChecks := by
+  cases c <;> simp [allChecks]
+
+theorem valid_implies_check (e : VerifyEnv) (t : AccessToken) (h : tokenValid e t = true)
+    (c : TokenCheck) : checkResult e t c = true :=
+  List.all_eq_true.mp h c (check_mem c)
+
+/-- A token is rejected as soon as one check fails. -/
+theorem invalid_if_check_fails (e : VerifyEnv) (t : AccessToken) (c : TokenCheck)
+    (h : checkResult e t c = false) : tokenValid e t = false := by
+  cases hv : tokenValid e t
+  · rfl
+  · have := valid_implies_check e t hv c
+    rw [h] at this
+    simp at this
+
+/-- An accepted token passed every individual check. -/
+theorem accepted_implies_all_checks (e : VerifyEnv) (t : AccessToken)
+    (h : tokenValid e t = true) :
+    issuerOk e.producer t = true ∧ e.integrityOk t = true ∧ subjectOk e.peerId t = true ∧
+    audienceOk e.producer t = true ∧ sliceOk e.producer t = true ∧ nfSetOk e.producer t = true ∧
+    scopeOk e.service t = true ∧ additionalScopeOk e.operation t = true ∧
+    expiryOk e.now t = true ∧ issuedAtOk e.now e.maxAge t = true ∧ ccaOk e t = true :=
+  ⟨valid_implies_check e t h .issuer, valid_implies_check e t h .integrity,
+   valid_implies_check e t h .subject, valid_implies_check e t h .audience,
+   valid_implies_check e t h .slice, valid_implies_check e t h .nfSet,
+   valid_implies_check e t h .scope, valid_implies_check e t h .additionalScope,
+   valid_implies_check e t h .expiry, valid_implies_check e t h .issuedAt,
+   valid_implies_check e t h .cca⟩
+
+/-- A token whose audience is neither the producer's instance ID nor, when no
+instance is named, its NF type, is rejected. -/
+theorem wrong_audience_rejected (e : VerifyEnv) (t : AccessToken)
+    (h : audienceOk e.producer t = false) : tokenValid e t = false :=
+  invalid_if_check_fails e t .audience h
+
+theorem audience_ok_iff (p : Producer) (t : AccessToken) :
+    audienceOk p t = true ↔
+      p.instanceId ∈ t.audienceIds ∨ (t.audienceIds = [] ∧ t.audienceType = p.nfType) := by
+  unfold audienceOk
+  cases hl : t.audienceIds <;> simp
+
+theorem expired_rejected (e : VerifyEnv) (t : AccessToken) (h : t.expiry ≤ e.now) :
+    tokenValid e t = false := by
+  apply invalid_if_check_fails e t .expiry
+  simp [checkResult, expiryOk, h]
+
+theorem scope_missing_rejected (e : VerifyEnv) (t : AccessToken) (h : e.service ∉ t.scope) :
+    tokenValid e t = false := by
+  apply invalid_if_check_fails e t .scope
+  simp [checkResult, scopeOk, h]
+
+theorem unknown_issuer_rejected (e : VerifyEnv) (t : AccessToken)
+    (h : t.issuer ∉ e.producer.allowedIssuers) : tokenValid e t = false := by
+  apply invalid_if_check_fails e t .issuer
+  simp [checkResult, issuerOk, h]
+
+theorem bad_integrity_rejected (e : VerifyEnv) (t : AccessToken) (h : e.integrityOk t = false) :
+    tokenValid e t = false :=
+  invalid_if_check_fails e t .integrity h
+
+/-- In the direct case the subject must be the TLS peer. -/
+theorem subject_mismatch_rejected (e : VerifyEnv) (t : AccessToken) (peer : String)
+    (hp : e.peerId = some peer) (h : t.subject ≠ peer) : tokenValid e t = false := by
+  apply invalid_if_check_fails e t .subject
+  simp [checkResult, subjectOk, hp, h]
+
+theorem additional_scope_mismatch_rejected (e : VerifyEnv) (t : AccessToken)
+    (hne : t.additionalScope ≠ []) (h : e.operation ∉ t.additionalScope) :
+    tokenValid e t = false := by
+  apply invalid_if_check_fails e t .additionalScope
+  have h1 : t.additionalScope.isEmpty = false := by
+    cases hl : t.additionalScope with
+    | nil => exact absurd hl hne
+    | cons a l => rfl
+  simp [checkResult, additionalScopeOk, h1, h]
+
+theorem accepted_subject_is_peer (e : VerifyEnv) (t : AccessToken) (peer : String)
+    (hp : e.peerId = some peer) (h : tokenValid e t = true) : t.subject = peer := by
+  have := valid_implies_check e t h .subject
+  simpa [checkResult, subjectOk, hp] using this
+
+/-! ### Consumer side token cache (clause 13.4.1.1.2, steps 1a.3 and 1b.3) -/
+
+/-- Tokens stored by a consumer. A stored token is reused only while valid, for
+the producer type (or instance) and the service in its claims. -/
+abbrev TokenCache := List AccessToken
+
+def reusableForInstance (now : Nat) (t : AccessToken) (producerId service : String) : Bool :=
+  now < t.expiry && t.audienceIds.contains producerId && t.scope.contains service
+
+def cacheLookup (now : Nat) (cache : TokenCache) (producerType service : String) :
+    Option AccessToken :=
+  cache.find? fun t => reusable now t producerType service
+
+def cacheInstanceLookup (now : Nat) (cache : TokenCache) (producerId service : String) :
+    Option AccessToken :=
+  cache.find? fun t => reusableForInstance now t producerId service
+
+def pruneExpired (now : Nat) (cache : TokenCache) : TokenCache :=
+  cache.filter fun t => decide (now < t.expiry)
+
+theorem cache_hit_is_valid (now : Nat) (c : TokenCache) (pt s : String) (t : AccessToken)
+    (h : cacheLookup now c pt s = some t) :
+    t ∈ c ∧ now < t.expiry ∧ t.scope.contains s = true := by
+  refine ⟨List.mem_of_find?_eq_some h, ?_⟩
+  have h2 := List.find?_some h
+  simp only [reusable, Bool.and_eq_true, decide_eq_true_eq] at h2
+  exact ⟨h2.1.1, h2.2⟩
+
+theorem cache_instance_hit_is_valid (now : Nat) (c : TokenCache) (pid s : String)
+    (t : AccessToken) (h : cacheInstanceLookup now c pid s = some t) :
+    t ∈ c ∧ now < t.expiry ∧ t.audienceIds.contains pid = true := by
+  refine ⟨List.mem_of_find?_eq_some h, ?_⟩
+  have h2 := List.find?_some h
+  simp only [reusableForInstance, Bool.and_eq_true, decide_eq_true_eq] at h2
+  exact ⟨h2.1.1, h2.1.2⟩
+
+theorem expired_never_reused (now : Nat) (t : AccessToken) (pt s : String)
+    (h : t.expiry ≤ now) : reusable now t pt s = false := by
+  simp [reusable, h]
+
+theorem pruned_all_valid (now : Nat) (c : TokenCache) (t : AccessToken)
+    (h : t ∈ pruneExpired now c) : now < t.expiry := by
+  have := (List.mem_filter.mp h).2
+  simpa using this
+
 
 /-! ## Several NRFs and roaming (clauses 13.4.1.1.3 to 13.4.1.2.2) -/
 
