@@ -40,6 +40,8 @@ were derived from clause text, not from equations.
 |---|---|---|---|
 | [F23122-01](F23122-01-sense-bullet-iv.md) | 4.4.3.1.1 v) vs 1.2 and 3.11 | omission | medium |
 | [F23122-02](F23122-02-rplmn-forbidden.md) | 4.4.3.1.0 a), b) | missing condition | low |
+| [F23122-03](F23122-03-satellite-timer-t-default.md) | 4.4.3.3.1.1 | default value | low |
+| [F23122-04](F23122-04-manual-list-unsupported-services.md) | 4.4.3.1.2 vs 4.4.3.1.1 j), k), l) | contradiction | low |
 
 ## Ruled out
 

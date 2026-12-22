@@ -880,6 +880,8 @@ import FiveGLean.TS23122.Nas
 import FiveGLean.TS23122.Tests
 import FiveGLean.TS23122.Disaster
 import FiveGLean.TS23122.Rlos
+import FiveGLean.TS23122.Manual
+import FiveGLean.TS23122.Periodic
 import FiveGLean.E2E.Timed
 
 /-!
