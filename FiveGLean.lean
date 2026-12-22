@@ -60,6 +60,8 @@ import FiveGLean.TS36331.Tests
 import FiveGLean.TS36331.MeasConfig
 import FiveGLean.TS36331.MeasEvents
 import FiveGLean.TS36331.Capability
+import FiveGLean.TS36331.AccessControl
+import FiveGLean.TS36331.Bearers
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
 import FiveGLean.TS24501.Msg.Dispatch
@@ -248,6 +250,7 @@ import FiveGLean.TS38413.Iface
 import FiveGLean.TS38413.Misc
 import FiveGLean.TS38413.General
 import FiveGLean.TS38413.Composition
+import FiveGLean.TS38401
 import FiveGLean.TS38410
 import FiveGLean.TS38411
 import FiveGLean.TS38412
@@ -692,6 +695,7 @@ import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa
 import FiveGLean.TS38133.TimingDiff
 import FiveGLean.TS38133.Handover
+import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
 import FiveGLean.E2E.Network
 import FiveGLean.E2E.Handlers
