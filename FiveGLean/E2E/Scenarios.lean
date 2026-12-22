@@ -61,7 +61,12 @@ def xnHandoverStart : Config :=
 
 /-- The source NG-RAN node decides on a handover over N2. -/
 def n2HandoverStart : Config :=
-  (established, [to .sran .amf .handoverRequired])
+  match Ngap.gnbStepOk (TS38413.Mobility.onEnv Ngap.mobCfg established.sran.mob
+      (.startHandover Ngap.hoStart)) with
+  | some (g, some m, _) =>
+    ({ established with sran := { established.sran with mob := g } },
+      [to .sran .amf (.ngap m none)])
+  | _ => (established, [])
 
 /-! ## Properties -/
 

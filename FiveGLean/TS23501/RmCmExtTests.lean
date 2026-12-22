@@ -43,4 +43,17 @@ namespace FiveGLean.TS23501
 #guard amfDownlinkNotification ⟨.idle, .connected⟩ true false == some .pagingViaThreeGpp
 #guard amfDownlinkNotification ⟨.idle, .connected⟩ true true == some .nasNotificationViaNonThreeGpp
 
+/-! ## Regressions -/
+
+#guard ueRmStep .registered .networkDeregister == .deregistered
+#guard ueRmStep .registered .registrationReject == .deregistered
+#guard ueRmStep .registered .implicitDeregister == .registered
+#guard amfCmStep .connected .nasProcedureComplete == .connected
+#guard ueCmStep .connectedInactive .paging == .idle
+#guard mayResumeRrc .periodicRanaUpdate
+#guard allocateArea {} .threeGpp [⟨1, .threeGpp, false⟩, ⟨2, .threeGpp, true⟩] ==
+  .taiList [⟨1, .threeGpp, false⟩]
+#guard allocateArea { micoMode := true, wholePlmnServing := true } .nonThreeGpp [] == .taiList []
+#guard gutiUsableOn ⟨1, 7, 9, false⟩ .threeGpp .nonThreeGpp
+
 end FiveGLean.TS23501

@@ -277,7 +277,8 @@ structure RegRequest where
   mappingOfRequestedNssai : List RegSnssaiMapping := []
   defaultConfiguredNssaiInd : Bool := false
   ueMmCap : RegUeMmCapability := {}
-  pduSessionStatus : List Nat := []
+  /-- Sessions the UE holds on the access of the request; `none` when the IE is omitted. -/
+  pduSessionStatus : Option (List Nat) := none
   pduSessionsToBeActivated : List Nat := []
   followOnRequest : Bool := false
   uplinkDataStatus : List Nat := []
@@ -622,7 +623,7 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
     requestedNssai := reqNssai
     mappingOfRequestedNssai := buildInterPlmnMapping s.sessions
     ueMmCap := inp.ueMmCap
-    pduSessionStatus := s.sessions.map (·.id)
+    pduSessionStatus := some ((s.sessions.filter (·.access == inp.access)).map (·.id))
     pduSessionsToBeActivated := buildPduSessionsToActivate inp.access s.sessions
     followOnRequest := followOn
     uplinkDataStatus := ulStatus
@@ -699,7 +700,8 @@ def ueApplyRegAccept (s : RegUeState) (acc : RegAccept) : RegUeState :=
     | none => s.activeGuti
   let newSessions :=
     match acc.pduSessionStatus with
-    | some activeIds => s.sessions.filter fun sess => activeIds.contains sess.id
+    | some activeIds => s.sessions.filter fun sess =>
+        sess.access != acc.access || activeIds.contains sess.id
     | none => s.sessions
   let (newSlicingPlmns, newEnhCov, newServiceGap, newRadioCapId) :=
     ueApplySlicingAndCapUpdates s acc
@@ -950,13 +952,21 @@ def pcfSelectAndUpdate (s : RegPcfState) (vPcfId : Nat) (hPcfId : Option Nat)
     if slicePolicies.isEmpty then s.sliceUsagePolicies else slicePolicies
 }
 
+/-- Whether the AMF keeps a PDU session given the PDU Session status of a Registration
+Request received over `access`: sessions of the other access are never affected, and
+nothing is released when the UE omits the status. -/
+def sessionKept (access : Access) (ueStatus : Option (List Nat)) (s : RegPduSession) : Bool :=
+  match ueStatus with
+  | none => true
+  | some ids => s.access != access || ids.contains s.id
+
 /-- SMF step 17/14d: release PDU sessions not present in the UE PDU session
 status (and any released by deregistration notification). -/
 @[req "REQ-23502-4.2.2.2.2-085"]
-def releaseSessionsNotInStatus (amfSessions : List RegPduSession)
-    (ueStatus : List Nat) : List RegPduSession × List Nat :=
-  let kept := amfSessions.filter fun s => ueStatus.contains s.id
-  let released := (amfSessions.filter fun s => !ueStatus.contains s.id).map (·.id)
+def releaseSessionsNotInStatus (access : Access) (amfSessions : List RegPduSession)
+    (ueStatus : Option (List Nat)) : List RegPduSession × List Nat :=
+  let kept := amfSessions.filter (sessionKept access ueStatus)
+  let released := (amfSessions.filter fun s => !sessionKept access ueStatus s).map (·.id)
   (kept, released)
 
 /-- SMF state tracking active and released PDU session IDs. -/
@@ -1017,6 +1027,8 @@ structure RegAmfConfig where
   forbiddenTais : List TrackingArea := []
   ladnInfo : List RegLadnInfo := []
   availableSnssaisInTa : List RegSnssai := []
+  /-- S-NSSAIs for which NSSAA already succeeded, whatever the access type. -/
+  nssaaSucceededSnssais : List RegSnssai := []
   smfUpdatesCompleted : Bool := true
   deriving DecidableEq, Repr
 
@@ -1060,17 +1072,27 @@ def amfSkipSupiRequest (req : RegRequest) : Bool :=
   | .pei _ => true
   | _ => false
 
+/-- Whether the AMF skips authentication (or accepts its failure) because the request is
+for emergency services and local regulation allows unauthenticated UEs. -/
+def amfEmergencyAuthBypass (cfg : RegAmfConfig) (req : RegRequest)
+    (onlyEmergencySession : Bool) : Bool :=
+  (req.regType == .emergency && cfg.supportEmergencyUnauth) ||
+    (req.regType == .mobilityUpdate && onlyEmergencySession && cfg.supportEmergencyUnauth)
+
 /-- Determine whether authentication is required and whether unauthenticated
 emergency continuation applies. -/
 @[req "REQ-23502-4.2.2.2.2-050" "REQ-23502-4.2.2.2.2-051" "REQ-23502-4.2.2.2.2-052"
   "REQ-23502-4.2.2.2.2-053"]
 def amfAuthDecision (cfg : RegAmfConfig) (req : RegRequest) (onlyEmergencySession : Bool) :
     Bool × Bool :=
-  let emergencyBypass :=
-    (req.regType == .emergency && cfg.supportEmergencyUnauth) ||
-    (req.regType == .mobilityUpdate && onlyEmergencySession && cfg.supportEmergencyUnauth)
-  if emergencyBypass then (false, false)
+  if amfEmergencyAuthBypass cfg req onlyEmergencySession then (false, false)
   else (cfg.triggerAuth, req.regType.isDisaster)
+
+/-- Whether the UE counts as authenticated once the AMF accepts: an emergency bypass never
+does; otherwise either a fresh authentication succeeded or the stored context is used. -/
+def amfUeAuthenticated (cfg : RegAmfConfig) (req : RegRequest)
+    (onlyEmergencySession : Bool) : Bool :=
+  !amfEmergencyAuthBypass cfg req onlyEmergencySession && (!cfg.triggerAuth || cfg.authSucceeds)
 
 /-- Determine whether PEI must be transferred encrypted (step 11). -/
 @[req "REQ-23502-4.2.2.2.2-061" "REQ-23502-4.2.2.2.2-062"]
@@ -1136,24 +1158,46 @@ def amfComputeConfiguredNssai (req : RegRequest) (sub : RegSubscriptionData) :
     afterNssrg.filter fun s => !sub.tempUnavailableSnssais.contains s
   else afterNssrg
 
-/-- Partition requested/default S-NSSAIs into Allowed, Pending, and Rejected lists. -/
+/-- What the AMF decides for one S-NSSAI. -/
+inductive RegSliceVerdict where
+  | allowed
+  | pending
+  | rejected (cause : Nat)
+  deriving DecidableEq, Repr
+
+/-- Verdict for one S-NSSAI. Rejection causes are local codes: 1 not subscribed, 2 NSSAA
+needed but not supported by the UE, 3 not available in the Tracking Area. -/
+def amfSliceVerdict (cfg : RegAmfConfig) (req : RegRequest) (sub : RegSubscriptionData)
+    (s : RegSnssai) : RegSliceVerdict :=
+  if !sub.subscribedSnssais.contains s then .rejected 1
+  else if !cfg.availableSnssaisInTa.contains s then .rejected 3
+  else if sub.nssaaRequiredSnssais.contains s && !cfg.nssaaSucceededSnssais.contains s then
+    if req.ueMmCap.nssaaSupport then .pending else .rejected 2
+  else .allowed
+
+/-- Split candidate S-NSSAIs into Allowed, Pending and Rejected lists. -/
+def amfPartitionNssai (cfg : RegAmfConfig) (req : RegRequest) (sub : RegSubscriptionData)
+    (candidates : List RegSnssai) :
+    List RegSnssai × List RegSnssai × List RegRejectedSnssai :=
+  (candidates.filter fun s => amfSliceVerdict cfg req sub s == .allowed,
+   candidates.filter fun s => amfSliceVerdict cfg req sub s == .pending,
+   candidates.filterMap fun s =>
+     match amfSliceVerdict cfg req sub s with
+     | .rejected c => some ⟨s, c⟩
+     | _ => none)
+
+/-- Allowed, Pending and Rejected lists for a registration. The AMF evaluates the
+Requested NSSAI; when none is requested, or none of the requested S-NSSAIs can be allowed
+or left pending, it evaluates the default subscribed S-NSSAIs instead. -/
 @[req "REQ-23502-4.2.2.2.2-093" "REQ-23502-4.2.2.2.2-098"]
 def amfEvaluateNssai (cfg : RegAmfConfig) (req : RegRequest) (sub : RegSubscriptionData) :
     List RegSnssai × List RegSnssai × List RegRejectedSnssai :=
-  let candidates :=
-    if req.requestedNssai.isEmpty then sub.defaultSnssais else req.requestedNssai
-  let step := fun (acc : List RegSnssai × List RegSnssai × List RegRejectedSnssai)
-      (s : RegSnssai) =>
-    let (allowed, pending, rejected) := acc
-    if !sub.subscribedSnssais.contains s then
-      (allowed, pending, rejected ++ [{ snssai := s, cause := 1 }])
-    else if sub.nssaaRequiredSnssais.contains s then
-      if req.ueMmCap.nssaaSupport then (allowed, pending ++ [s], rejected)
-      else (allowed, pending, rejected ++ [{ snssai := s, cause := 2 }])
-    else if !cfg.availableSnssaisInTa.contains s then
-      (allowed, pending, rejected ++ [{ snssai := s, cause := 3 }])
-    else (allowed ++ [s], pending, rejected)
-  candidates.foldl step ([], [], [])
+  let requested := amfPartitionNssai cfg req sub req.requestedNssai
+  if requested.1.isEmpty && requested.2.1.isEmpty then
+    let defaults := amfPartitionNssai cfg req sub
+      (sub.defaultSnssais.filter fun s => !req.requestedNssai.contains s)
+    (defaults.1, defaults.2.1, requested.2.2 ++ defaults.2.2)
+  else requested
 
 /-- Determine which Pending S-NSSAIs trigger NSSAA at step 25. -/
 @[req "REQ-23502-4.2.2.2.2-096"]
@@ -1191,7 +1235,7 @@ inductive RegPostNssaaAction where
 def amfPostNssaaAction (allowed : List RegSnssai) (remainingDefaults : List RegSnssai)
     (rejected : List RegRejectedSnssai) : RegPostNssaaAction :=
   if allowed.isEmpty && remainingDefaults.isEmpty then .networkDeregister rejected
-  else .ueConfigUpdate allowed rejected
+  else .ueConfigUpdate (if allowed.isEmpty then remainingDefaults else allowed) rejected
 
 /-- Check whether the AMF should steer the UE away from 5GC to EPS, taking
 Preferred/Supported Network Behaviour compatibility and EPC availability into account. -/
@@ -1208,9 +1252,11 @@ def amfCheckMbsrReject (cfg : RegAmfConfig) (n2 : RegN2Params) (sub : RegSubscri
 
 /-- Pre-acceptance rejection check for the AMF registration procedure.
 Returns `some (cause, rejectedSnssais, authFailed)` if the request must be
-rejected, or `none` if the AMF proceeds to construct Registration Accept. -/
+rejected, or `none` if the AMF proceeds to construct Registration Accept.
+An Emergency Registration is not subject to the restrictions of the subscription or of the
+location, nor to network slice admission. -/
 @[req "REQ-23502-4.2.2.2.2-040" "REQ-23502-4.2.2.2.2-042" "REQ-23502-4.2.2.2.2-044"
-  "REQ-23502-4.2.2.2.2-058"]
+  "REQ-23502-4.2.2.2.2-058" "REQ-23502-4.2.2.2.2-081"]
 def amfRejectReason (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     (req : RegRequest) (sub : RegSubscriptionData) :
     Option (RegRejectCause × List RegRejectedSnssai × Bool) :=
@@ -1218,15 +1264,16 @@ def amfRejectReason (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     match req.preferredNetworkBehaviour with
     | some pb => pb.compatibleWith cfg.supportedNetworkBehaviour
     | none => true
+  let restricted := req.regType != .emergency
   if !compatOk then
     some (.incompatibleNetworkBehaviour, [], false)
   else if amfCheckSteerToEps cfg compatOk then
     some (.steeringToEps, [], false)
-  else if !cfg.plmnAllowedAtLocation then
+  else if restricted && !cfg.plmnAllowedAtLocation then
     some (.plmnNotAllowedAtLocation, [], false)
   else if req.regType.isDisaster && !cfg.disasterRoamingAllowed then
     some (.disasterRoamingNotAllowed, [], false)
-  else if amfCheckMbsrReject cfg n2 sub then
+  else if restricted && amfCheckMbsrReject cfg n2 sub then
     some (.mbsrNotAllowed, [], false)
   else
     let (needAuth, _) := amfAuthDecision cfg req
@@ -1235,7 +1282,7 @@ def amfRejectReason (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
       some (.authenticationOrSecurityFailure, [], true)
     else
       let (allowed, pending, rejected) := amfEvaluateNssai cfg req sub
-      if allowed.isEmpty && pending.isEmpty then
+      if restricted && allowed.isEmpty && pending.isEmpty then
         some (.noAllowedSnssai rejected, rejected, false)
       else none
 
@@ -1284,10 +1331,9 @@ def amfSelectNewGuti (cfg : RegAmfConfig) (req : RegRequest) : Option RegGuti :=
 /-- Provide PDU Session status in Registration Accept when the UE included PDU Session
 status information in the Registration Request. -/
 @[req "REQ-23502-4.2.2.2.2-107"]
-def amfPduSessionStatusForAccept (req : RegRequest) (keptSessions : List RegPduSession) :
-    Option (List Nat) :=
-  if req.pduSessionStatus.isEmpty then none
-  else some (keptSessions.map (·.id))
+def amfPduSessionStatusForAccept (access : Access) (req : RegRequest)
+    (keptSessions : List RegPduSession) : Option (List Nat) :=
+  req.pduSessionStatus.map fun _ => (keptSessions.filter (·.access == access)).map (·.id)
 
 /-- Include Truncated 5G-S-TMSI Configuration for NB-IoT when Control Plane Relocation
 Indication is enabled. -/
@@ -1452,12 +1498,10 @@ def amfSelectSnssaiLocAvailability (req : RegRequest) (locAvail : Option Nat) :
 @[req "REQ-23502-4.2.2.2.2-068" "REQ-23502-4.2.2.2.2-105"]
 def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     (req : RegRequest) (sub : RegSubscriptionData) : RegAmfState × RegAccept :=
-  let (needAuth, _) := amfAuthDecision cfg req
-    (s.sessions.all (·.emergency) && !s.sessions.isEmpty)
   let (allowed, pending, rejected) := amfEvaluateNssai cfg req sub
   let (effectiveFollowOn, _) := amfEffectiveFollowOnAndUplink s req
   let (keptSessions, releasedIds) :=
-    releaseSessionsNotInStatus s.sessions req.pduSessionStatus
+    releaseSessionsNotInStatus cfg.access s.sessions req.pduSessionStatus
   let (newPagingRestr, pagingRestrAcc) := amfUpdatePagingRestriction cfg s req
   let (relNow, relBeforeUnavail) :=
     amfEvaluateSignallingRelease effectiveFollowOn cfg.signallingPending req.unavailability
@@ -1487,7 +1531,7 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     registrationArea := cfg.allocatedArea
     mobilityRestrictions := sub.mobilityRestrictions
     cagInfo := amfSelectCagInfo req sub
-    pduSessionStatus := amfPduSessionStatusForAccept req keptSessions
+    pduSessionStatus := amfPduSessionStatusForAccept cfg.access req keptSessions
     allowedNssai := allowed
     partiallyAllowedNssai := partialAllowed
     rejectedSnssais := rejected
@@ -1543,7 +1587,9 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     imeiTac := amfExtractImeiTacForRacs req req.pei
     unavailability := unavailStored
     udmRegistered :=
-      amfShouldRegisterWithUdm req (!needAuth || cfg.authSucceeds) cfg.amfChanged
+      amfShouldRegisterWithUdm req
+        (amfUeAuthenticated cfg req (s.sessions.all (·.emergency) && !s.sessions.isEmpty))
+        cfg.amfChanged
     restrictionsChecked := amfShouldCheckRestrictions req
     nssaaTriggered := amfNssaaTriggers cfg pending
     signallingReleased := relNow
@@ -1664,31 +1710,37 @@ theorem amfStep_accept_registered_with_area (cfg : RegAmfConfig) (s : RegAmfStat
     refine ⟨by simp [amfRmStep, hdereg], by simp [amfRmStep, hdereg], ?_⟩
     cases ha : cfg.allocatedArea <;> simp_all
 
-/-- Every PDU session not present in the UE PDU session status is released. -/
-@[req "REQ-23502-4.2.2.2.2-085"]
-theorem releaseSessionsNotInStatus_sound (amfSessions : List RegPduSession)
+theorem releaseSessionsNotInStatus_sound (access : Access) (amfSessions : List RegPduSession)
     (ueStatus : List Nat) (sess : RegPduSession)
-    (hmem : sess ∈ amfSessions) (hnot : sess.id ∉ ueStatus) :
-    sess.id ∈ (releaseSessionsNotInStatus amfSessions ueStatus).2 ∧
-    sess ∉ (releaseSessionsNotInStatus amfSessions ueStatus).1 := by
+    (hmem : sess ∈ amfSessions) (hacc : sess.access = access) (hnot : sess.id ∉ ueStatus) :
+    sess.id ∈ (releaseSessionsNotInStatus access amfSessions (some ueStatus)).2 ∧
+    sess ∉ (releaseSessionsNotInStatus access amfSessions (some ueStatus)).1 := by
+  have hk : sessionKept access (some ueStatus) sess = false := by
+    simp [sessionKept, hacc, hnot]
   unfold releaseSessionsNotInStatus
   constructor
-  · simp [List.mem_map, List.mem_filter]
-    exact ⟨sess, ⟨hmem, by simpa using hnot⟩, rfl⟩
-  · simp [List.mem_filter]
-    intro _ hcontains
-    exact hnot (by simpa using hcontains)
+  · exact List.mem_map.mpr ⟨sess, List.mem_filter.mpr ⟨hmem, by simp [hk]⟩, rfl⟩
+  · simp [List.mem_filter, hk]
 
-/-- On registration acceptance, every PDU session absent from the UE PDU session
-status is appended to `releasedSessionIds` and removed from `sessions`. -/
+/-- A PDU session of the other access type is never released by a registration. -/
+theorem releaseSessionsNotInStatus_other_access (access : Access)
+    (amfSessions : List RegPduSession) (ueStatus : Option (List Nat)) (sess : RegPduSession)
+    (hmem : sess ∈ amfSessions) (hacc : sess.access ≠ access) :
+    sess ∈ (releaseSessionsNotInStatus access amfSessions ueStatus).1 := by
+  refine List.mem_filter.mpr ⟨hmem, ?_⟩
+  cases ueStatus <;> simp [sessionKept, hacc]
+
+/-- On registration acceptance, every PDU session of the access that is absent from the UE
+PDU session status is appended to `releasedSessionIds` and removed from `sessions`. -/
 @[req "REQ-23502-4.2.2.2.2-085"]
 theorem amfStep_accept_releases_absent_sessions (cfg : RegAmfConfig) (s : RegAmfState)
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
-    (s' : RegAmfState) (acc : RegAccept) (sess : RegPduSession)
-    (hmem : sess ∈ s.sessions) (hnot : sess.id ∉ req.pduSessionStatus)
+    (s' : RegAmfState) (acc : RegAccept) (sess : RegPduSession) (status : List Nat)
+    (hs : req.pduSessionStatus = some status)
+    (hmem : sess ∈ s.sessions) (hacc : sess.access = cfg.access) (hnot : sess.id ∉ status)
     (h : regAmfStep cfg s n2 req sub = (s', .accept acc)) :
     sess.id ∈ s'.releasedSessionIds ∧ sess ∉ s'.sessions := by
-  have hrel := releaseSessionsNotInStatus_sound s.sessions req.pduSessionStatus sess hmem hnot
+  have hrel := releaseSessionsNotInStatus_sound cfg.access s.sessions status sess hmem hacc hnot
   unfold regAmfStep at h
   cases hpre : amfRejectReason cfg s n2 req sub with
   | some r => simp [hpre] at h
@@ -1697,6 +1749,7 @@ theorem amfStep_accept_releases_absent_sessions (cfg : RegAmfConfig) (s : RegAmf
     obtain ⟨hs', _⟩ := h
     subst hs'
     unfold amfBuildAccept
+    rw [hs]
     exact ⟨List.mem_append_right _ hrel.1, hrel.2⟩
 
 /-- On registration rejection, a deregistered UE stays RM-DEREGISTERED. -/

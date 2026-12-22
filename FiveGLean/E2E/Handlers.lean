@@ -131,7 +131,64 @@ def ueRecv (u : UeNode) (from_ : Node) : Body → Option (UeNode × List Msg)
     else none
   | _ => none
 
-/-- An NG-RAN node; `me` is its name. -/
+/-- The NG-RAN node on an NGAP message of the PDU session resource setup. -/
+def ranSetup (me : Node) (r : RanNode) (m : TS38413.NgMsg) (n : Option Nas) :
+    Option (RanNode × List Msg) :=
+  match Ngap.gnbSetup r.ngap (ranTeid me) m with
+  | some (g, nas, resp) =>
+    match g.sessions.head?, nas with
+    | some sess, true =>
+      let r1 := { r with ngap := g, response := some resp }
+      some ({ r1 with ul := some sess.ulTnl, dl := some (ranTeid me) },
+        [to me .ue (.rrcReconfiguration n)])
+    | _, _ => none
+  | none => none
+
+/-- The NG-RAN node on an NGAP message of a mobility procedure. -/
+def ranMobility (me : Node) (r : RanNode) (m : TS38413.NgMsg) : Option (RanNode × List Msg) :=
+  match Ngap.gnbStepOk (TS38413.Mobility.onMsg Ngap.mobCfg r.mob m) with
+  | none => none
+  | some (g, out, outs) =>
+    match m.ep, m.kind with
+    | .handoverResourceAllocation, .initiating =>
+      -- Target of an N2 handover: admission at once, on the downlink tunnel of the node.
+      match Ngap.gnbStepOk (TS38413.Mobility.onEnv Ngap.mobCfg g (.allocation
+          (Ngap.admission (ranTeid me)))), Ngap.tunnelOf m TS38413.Mobility.idPDUSessionResourceSetupListHOReq
+      with
+      | some (g2, some ack, _), some ul =>
+        if r.context then none
+        else
+          let r1 := { r with context := true, mob := g2, handover := true }
+          some ({ r1 with ul := some ul, dl := some (ranTeid me) }, [to me .amf (.ngap ack none)])
+      | _, _ => none
+    | .handoverPreparation, .successful =>
+      -- Source: execute the command toward the UE and send the PDCP status.
+      match Ngap.gnbStepOk (TS38413.Mobility.onEnv Ngap.mobCfg g (.sendUlStatus [Ngap.drbStatus]))
+      with
+      | some (g2, some status, _) =>
+        if r.context ∧ outs.any (fun | .handoverCommand _ _ _ => true | _ => false) then
+          some ({ r with mob := g2, handover := true }, [to me .ue (.rrcReconfiguration none),
+            to me .amf (.ngap status none)])
+        else none
+      | _ => none
+    | .downlinkRANStatusTransfer, .initiating =>
+      if r.context then some ({ r with mob := g }, []) else none
+    | .pathSwitchRequest, .successful =>
+      if r.context ∧ out.isNone then
+        some ({ r with mob := g }, [to me .sran .xnUeContextRelease])
+      else none
+    | _, _ => none
+
+/-- The NG-RAN node on the arrival of the UE at the target of a handover: HANDOVER NOTIFY after an
+N2 handover, PATH SWITCH REQUEST after an Xn handover. -/
+def ranArrival (me : Node) (r : RanNode) : Option (RanNode × List Msg) :=
+  let e : TS38413.Mobility.GnbEnv :=
+    if r.mob.tgt.prepared?.isSome then .ueArrived .null false
+    else .startPathSwitch (Ngap.pathSwitch (ranTeid me))
+  match Ngap.gnbStepOk (TS38413.Mobility.onEnv Ngap.mobCfg r.mob e) with
+  | some (g, some msg, _) => some ({ r with handover := false, mob := g }, [to me .amf (.ngap msg none)])
+  | _ => none
+
 def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode × List Msg)
   | .rrc n =>
     if from_ = .ue then
@@ -142,30 +199,18 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
   | .initialContextSetupRequest n =>
     if r.context then some (r, [to me .amf .initialContextSetupResponse, to me .ue (.rrc n)])
     else none
-  | .pduResourceSetupRequest n ul =>
-    if r.context then
-      some ({ r with ul := some ul, dl := some (ranTeid me) }, [to me .ue (.rrcReconfiguration (some n))])
-    else none
+  | .ngap m n =>
+    match m.ep with
+    | .pduSessionResourceSetup => if r.context then ranSetup me r m n else none
+    | _ => ranMobility me r m
   | .rrcReconfigurationComplete =>
     if from_ = .ue ∧ r.context then
-      if r.handover then
-        -- The UE arrived at the target of a handover.
-        let n2 := r.ul.isNone
-        some ({ r with handover := false },
-          [to me .amf (if n2 then .handoverNotify else .pathSwitchRequest (ranTeid me))])
-      else some (r, [to me .amf (.pduResourceSetupResponse (ranTeid me))])
+      if r.handover then ranArrival me r
+      else
+        match r.response with
+        | some m => some ({ r with response := none }, [to me .amf (.ngap m none)])
+        | none => none
     else none
-  | .handoverRequest _ =>
-    -- N2 handover, target side: the uplink tunnel is stored with the context.
-    if r.context then none
-    else some ({ context := true, ul := none, dl := some (ranTeid me), handover := true },
-      [to me .amf (.handoverRequestAck (ranTeid me))])
-  | .handoverCommand =>
-    if r.context then
-      some ({ r with handover := true }, [to me .ue (.rrcReconfiguration none),
-        to me .amf .uplinkRanStatusTransfer])
-    else none
-  | .downlinkRanStatusTransfer => if r.context then some (r, []) else none
   | .xnHandoverRequest ul =>
     if r.context then none
     else some ({ context := true, ul := some ul, dl := some (ranTeid me), handover := true },
@@ -175,8 +220,6 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
       some (r, [to me .ue (.rrcReconfiguration none), to me from_ .xnSnStatusTransfer])
     else none
   | .xnSnStatusTransfer => if r.context then some (r, []) else none
-  | .pathSwitchRequestAck =>
-    if r.context then some (r, [to me .sran .xnUeContextRelease]) else none
   | .xnUeContextRelease => if r.context then some ({}, []) else none
   | .ueContextReleaseCommand =>
     if r.context then some ({}, [to me .amf .ueContextReleaseComplete]) else none
@@ -213,6 +256,67 @@ def amfNas (a : AmfNode) : Nas → Option (AmfNode × List Msg)
     else none
   | _ => none
 
+/-- The AMF sends the message of a mobility step to `dst`, storing the new machine state. -/
+def amfSend (dst : Node) (store : TS38413.Mobility.AmfState → AmfNode)
+    (r : TS38413.Mobility.ARes) : Option (AmfNode × List Msg) :=
+  match Ngap.amfStepOk r with
+  | some (g, some m, _) => some (store g, [to .amf dst (.ngap m none)])
+  | _ => none
+
+/-- The AMF on an NGAP message from the NG-RAN node `from_`. -/
+def amfNgap (a : AmfNode) (from_ : Node) (m : TS38413.NgMsg) : Option (AmfNode × List Msg) :=
+  match m.ep with
+  | .pduSessionResourceSetup =>
+    if a.wait = .sessionSetup ∧ from_ = a.ran then
+      match Ngap.amfResponse a.ngap m with
+      | (g, some dl) =>
+        some ({ a with ngap := g }, [to .amf .smf (.updateSmContext (.resourceSetup dl))])
+      | _ => none
+    else none
+  | .handoverPreparation =>
+    if a.wait = .idle ∧ a.smContext ∧ from_ = a.ran then
+      match Ngap.amfStepOk (TS38413.Mobility.aOnMsg Ngap.mobCfg a.mobSource m) with
+      | some (g, none, _) =>
+        some ({ a with wait := .handoverPreparation, mobSource := g },
+          [to .amf .smf (.updateSmContext .handoverRequired)])
+      | _ => none
+    else none
+  | .handoverResourceAllocation =>
+    if a.wait = .targetAllocation then
+      match Ngap.amfStepOk (TS38413.Mobility.aOnMsg Ngap.mobCfg a.mobTarget m),
+          Ngap.tunnelOf m TS38413.Mobility.idPDUSessionResourceAdmittedList with
+      | some (g, none, _), some dl =>
+        some ({ a with mobTarget := g }, [to .amf .smf (.updateSmContext (.handoverRequestAck dl))])
+      | _, _ => none
+    else none
+  | .uplinkRANStatusTransfer =>
+    match Ngap.amfStepOk (TS38413.Mobility.aOnMsg Ngap.mobCfg a.mobSource m) with
+    | some (g, none, outs) =>
+      match outs.findSome? (fun | .statusFromSource c false => some c | _ => none) with
+      | some c =>
+        amfSend .tran (fun t => { a with mobSource := g, mobTarget := t })
+          (TS38413.Mobility.aOnEnv a.mobTarget (.sendDlStatus c))
+      | none => none
+    | _ => none
+  | .handoverNotification =>
+    if a.wait = .handoverExecution then
+      match Ngap.amfStepOk (TS38413.Mobility.aOnMsg Ngap.mobCfg a.mobTarget m) with
+      | some (g, none, _) =>
+        some ({ a with ran := from_, wait := .handoverCompletion, mobTarget := g },
+          [to .amf .smf (.updateSmContext .handoverNotify)])
+      | _ => none
+    else none
+  | .pathSwitchRequest =>
+    if a.wait = .idle ∧ a.smContext then
+      match Ngap.amfStepOk (TS38413.Mobility.aOnMsg Ngap.mobCfg a.mobTarget m),
+          Ngap.tunnelOf m TS38413.Mobility.idPDUSessionResourceToBeSwitchedDLList with
+      | some (g, none, _), some dl =>
+        some ({ a with ran := from_, wait := .pathSwitch, mobTarget := g },
+          [to .amf .smf (.updateSmContext (.pathSwitch dl))])
+      | _, _ => none
+    else none
+  | _ => none
+
 /-- The AMF. -/
 def amfRecv (a : AmfNode) (from_ : Node) : Body → Option (AmfNode × List Msg)
   | .initialUeMessage (.registrationRequest k ies) =>
@@ -228,39 +332,27 @@ def amfRecv (a : AmfNode) (from_ : Node) : Body → Option (AmfNode × List Msg)
   | .createSmContextResponse => if a.smContext then some (a, []) else none
   | .n1n2MessageTransfer pti m ul =>
     if a.smContext ∧ a.wait = .idle then
-      some ({ a with wait := .sessionSetup },
-        [to .amf a.ran (.pduResourceSetupRequest (.establishmentAccept pti m) ul),
-         to .amf .smf .n1n2MessageTransferResponse])
+      match Ngap.amfRequest a.ngap ul with
+      | (g, some req) =>
+        some ({ a with wait := .sessionSetup, ngap := g },
+          [to .amf a.ran (.ngap req (some (.establishmentAccept pti m))),
+           to .amf .smf .n1n2MessageTransferResponse])
+      | _ => none
     else none
-  | .pduResourceSetupResponse dl =>
-    if a.wait = .sessionSetup then
-      some (a, [to .amf .smf (.updateSmContext (.resourceSetup dl))])
-    else none
-  | .pathSwitchRequest dl =>
-    if a.wait = .idle ∧ a.smContext then
-      some ({ a with ran := from_, wait := .pathSwitch }, [to .amf .smf (.updateSmContext (.pathSwitch dl))])
-    else none
-  | .handoverRequired =>
-    if a.wait = .idle ∧ a.smContext ∧ from_ = a.ran then
-      some ({ a with wait := .handoverPreparation }, [to .amf .smf (.updateSmContext .handoverRequired)])
-    else none
-  | .handoverRequestAck dl =>
-    if a.wait = .targetAllocation then
-      some (a, [to .amf .smf (.updateSmContext (.handoverRequestAck dl))])
-    else none
-  | .uplinkRanStatusTransfer =>
-    some (a, [to .amf .tran .downlinkRanStatusTransfer])
-  | .handoverNotify =>
-    if a.wait = .handoverExecution then
-      some ({ a with ran := from_, wait := .handoverCompletion }, [to .amf .smf (.updateSmContext .handoverNotify)])
-    else none
+  | .ngap m _ => amfNgap a from_ m
   | .updateSmContextResponse ul =>
     match a.wait with
     | .sessionSetup => some ({ a with wait := .idle }, [])
-    | .pathSwitch => some ({ a with wait := .idle }, [to .amf a.ran .pathSwitchRequestAck])
+    | .pathSwitch =>
+      amfSend a.ran (fun g => { a with wait := .idle, mobTarget := g })
+        (TS38413.Mobility.aOnEnv a.mobTarget (.pathSwitchResult (Ngap.pathResult ul)))
     | .handoverPreparation =>
-      some ({ a with wait := .targetAllocation }, [to .amf .tran (.handoverRequest ul)])
-    | .targetAllocation => some ({ a with wait := .handoverExecution }, [to .amf a.ran .handoverCommand])
+      amfSend .tran (fun g => { a with wait := .targetAllocation, mobTarget := g })
+        (TS38413.Mobility.aOnEnv a.mobTarget
+          (.requestHandover Ngap.targetAmfId (Ngap.hoRequest ul)))
+    | .targetAllocation =>
+      amfSend a.ran (fun g => { a with wait := .handoverExecution, mobSource := g })
+        (TS38413.Mobility.aOnEnv a.mobSource (.handoverPrepared Ngap.hoCommand))
     | .handoverCompletion =>
       some ({ a with wait := .sourceRelease }, [to .amf .sran .ueContextReleaseCommand])
     | _ => none

@@ -25,5 +25,8 @@ import FiveGLean.TS24554.LinkAuthentication
 import FiveGLean.TS24554.BroadcastGroupcast
 import FiveGLean.TS24554.UsageReporting
 import FiveGLean.TS24554.PathSwitching
+import FiveGLean.TS24554.DiscoveryTransport
+import FiveGLean.TS24554.DiscoveryAnnounce
+import FiveGLean.TS24554.DiscoveryMonitor
 import FiveGLean.TS24554.Xml
 import FiveGLean.TS24554.Tests

@@ -301,12 +301,15 @@ def informMoException (nbIot : Bool) (c : EstCause) : Bool :=
 def failedActivations (m : SrMsg) (activated : List PduSession) : List PduSessionId :=
   m.toActivate.filter fun i => !activated.any (·.id == i)
 
-/-- Sessions the AMF may release because the UE marked them not available. -/
+/-- Sessions the AMF may release because the UE marked them not available. The status of
+a Service Request only speaks for the sessions of the access it is sent over. -/
 @[req "REQ-23502-4.2.3.2-026"]
 def sessionsToRelease (a : AmfCtx) (m : SrMsg) : List PduSessionId :=
   match m.sessionStatus with
   | none => []
-  | some st => (a.sessions.map (·.id)).filter fun i => !decide (i ∈ st)
+  | some st =>
+    ((a.sessions.filter fun s => s.access == m.access).map (·.id)).filter
+      fun i => !decide (i ∈ st)
 
 /-- Update of the stored Paging Restriction Information. -/
 @[req "REQ-23502-4.2.3.2-035" "REQ-23502-4.2.3.2-036" "REQ-23502-4.2.3.2-015"]
