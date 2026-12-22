@@ -6104,6 +6104,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
+
+- **TS / clause**: TS 29.500, clause 6.10.12.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The last sentence says the request is routed to the target NF instance "(possibly (re)selected by the target NF instance)"; an instance cannot reselect itself.
+- **Interpretation chosen**: The instance is possibly (re)selected by the SCP in the target domain.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29500.psppRoute`
+
+### AMB-2950002: TS 29.500 pseudo-header items repeated in SCP forwarding
+
+- **TS / clause**: TS 29.500, clause 6.10.2.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The bullets for forwarding to a next hop SCP and to the HTTP server repeat the same sentences; one of them starts with "f the pseudo target URI" instead of "if".
+- **Interpretation chosen**: Both lists apply to their own case; "f" reads "if".
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
+
 ### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
 
 - **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
