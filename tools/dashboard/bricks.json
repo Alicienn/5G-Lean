@@ -225,6 +225,15 @@
   "detail": ""
  },
  {
+  "id": "r38306",
+  "layer": "RRC",
+  "component": "UE radio access capabilities",
+  "specs": "38.306",
+  "status": "Merged",
+  "prs": "",
+  "detail": "Data rate, L2 buffer, 1201 constraints between capabilities (jointly satisfiable, proved)"
+ },
+ {
   "id": "l1",
   "layer": "Layer 2",
   "component": "PDCP (formats, entities, COUNT)",

@@ -3116,6 +3116,45 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
 
+### AMB-3830601: TS 38.306 missing comma in an SDT prerequisite
+
+- **TS / clause**: TS 38.306, clause 4.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-38306-4.2.2-041 lists "ra-SDT-r17 cg-SDT-r17, mt-SDT-r18 or mt-CG-SDT-r18" without a comma after the first name.
+- **Interpretation chosen**: Four alternatives, any one of them is enough.
+- **Alternatives**: `ra-SDT-r17` is required together with one of the three others.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_2_041`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3830602: TS 38.306 nesting of and/or in the L1-SINR beam report prerequisite
+
+- **TS / clause**: TS 38.306, clause 4.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-38306-4.2.7.2-469 requires "periodicBeamReport and aperiodicBeamReport or sp-BeamReportPUCCH and sp-BeamReportPUSCH".
+- **Interpretation chosen**: `and` binds tighter than `or`: either both periodic and aperiodic, or both semi-persistent reports.
+- **Alternatives**: Periodic, and one of the others, and semi-persistent on PUSCH.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_469`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3830603: TS 38.306 scope of the uplink beam management obligation
+
+- **TS / clause**: TS 38.306, clause 4.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: REQ-38306-4.2.7.2-576 says "If the UE does not set beamCorrespondenceWithoutUL-BeamSweeping to supported, the UE shall report this capability" without naming the bands. The parameter table marks `uplinkBeamManagement` as per band and FR2 only.
+- **Interpretation chosen**: The obligation holds for every supported FR2 band.
+- **Alternatives**: At least one of the two is reported somewhere in the capability report.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_576`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
 - **TS / clause**: TS 38.321, clause 5.27.1
