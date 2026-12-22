@@ -159,14 +159,14 @@ inductive NotifyTrigger where
   deriving DecidableEq, Repr
 
 /-- The purposes for which the operation is used. -/
-@[req "REQ-29502-5.2.2.4.1-001" "REQ-29502-5.2.2.4.1-002"
-  "REQ-29502-5.2.2.4.1-003" "REQ-29502-5.2.2.4.1-004"]
+@[req "REQ-29502-5.2.2.5.1-001" "REQ-29502-5.2.2.5.1-002"
+  "REQ-29502-5.2.2.5.1-003" "REQ-29502-5.2.2.5.1-004"]
 def notifyPurposes : List NotifyTrigger :=
   [.releaseNotByConsumer, .cnAssistedRanTuning, .ddnFailure, .alternativeAnchorUsed]
 
 /-- `resourceStatus` and `cause` of the notification. -/
-@[req "REQ-29502-5.2.2.4.1-008" "REQ-29502-5.2.2.4.1-009"
-  "REQ-29502-5.2.2.4.1-010" "REQ-29502-5.2.2.4.1-012"]
+@[req "REQ-29502-5.2.2.5.1-008" "REQ-29502-5.2.2.5.1-009"
+  "REQ-29502-5.2.2.5.1-010" "REQ-29502-5.2.2.5.1-012"]
 def statusAndCause (t : NotifyTrigger) : Option ResourceStatus × Option Cause :=
   match t with
   | .handoverReleaseSource => (some .released, some .pduSessionHandedOver)
@@ -186,22 +186,22 @@ def statusAndCause (t : NotifyTrigger) : Option ResourceStatus × Option Cause :
   | .insufficientResources => (some .released, some .relDueToInsufficientResourcesSlice)
   | .releaseNotByConsumer => (some .released, none)
 
-@[req "REQ-29502-5.2.2.4.1-011"]
+@[req "REQ-29502-5.2.2.5.1-011"]
 def handoverFailureAllowed (consumerHasHofail : Bool) : Bool := consumerHasHofail
 
-@[req "REQ-29502-5.2.2.4.1-013" "REQ-29502-5.2.2.4.1-014"]
+@[req "REQ-29502-5.2.2.5.1-013" "REQ-29502-5.2.2.5.1-014"]
 theorem transfer_and_ddn :
     (statusAndCause .contextTransferSmf).2 = some .smfContextTransfer ∧
       statusAndCause .ddnFailure = (some .unchanged, some .ddnFailureStatus) := ⟨rfl, rfl⟩
 
-@[req "REQ-29502-5.2.2.4.1-018" "REQ-29502-5.2.2.4.1-020"
-  "REQ-29502-5.2.2.4.1-022" "REQ-29502-5.2.2.4.1-023"]
+@[req "REQ-29502-5.2.2.5.1-018" "REQ-29502-5.2.2.5.1-020"
+  "REQ-29502-5.2.2.5.1-022" "REQ-29502-5.2.2.5.1-023"]
 theorem smf_change_updated :
     (statusAndCause .anchorSmfChangedNoIntermediate).1 = some .updated ∧
       (statusAndCause .intermediateSmfChanged).1 = some .updated ∧
       (statusAndCause .anchorSmfChangedWithIntermediate).1 = some .updated := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29502-5.2.2.4.1-026" "REQ-29502-5.2.2.4.1-028"]
+@[req "REQ-29502-5.2.2.5.1-026" "REQ-29502-5.2.2.5.1-028"]
 theorem releases_for_slice :
     (statusAndCause .sliceInactivity).1 = some .released ∧
       (statusAndCause .insufficientResources).1 = some .released := ⟨rfl, rfl⟩
@@ -234,8 +234,8 @@ structure NotifyData where
   consumerSupportsAasn : Bool := true
 
 /-- The notification; none for an alternative anchor SMF when the consumer lacks AASN. -/
-@[req "REQ-29502-5.2.2.4.1-005" "REQ-29502-5.2.2.4.1-006"
-  "REQ-29502-5.2.2.4.1-007" "REQ-29502-5.2.2.4.1-015"]
+@[req "REQ-29502-5.2.2.5.1-005" "REQ-29502-5.2.2.5.1-006"
+  "REQ-29502-5.2.2.5.1-007" "REQ-29502-5.2.2.5.1-015"]
 def statusNotificationFor (t : NotifyTrigger) (d : NotifyData) :
     Option StatusNotificationMessage :=
   if t == .alternativeAnchorUsed && !d.consumerSupportsAasn then none
@@ -257,28 +257,28 @@ def statusNotificationFor (t : NotifyTrigger) (d : NotifyData) :
           if t == .smfSelectionPerDnai && d.sscMode3 then d.oldSessionRef else none
         oldGuami := if d.forwardedToReselectedAmf then d.oldGuami else none }
 
-@[req "REQ-29502-5.2.2.4.1-016" "REQ-29502-5.2.2.4.1-017"]
+@[req "REQ-29502-5.2.2.5.1-016" "REQ-29502-5.2.2.5.1-017"]
 theorem aasn_required (d : NotifyData) (h : d.consumerSupportsAasn = false) :
     statusNotificationFor .alternativeAnchorUsed d = none := by
   simp [statusNotificationFor, h]
 
 /-- The new SMF or intermediate SMF gives its instance ID, a new binding indication, or both. -/
-@[req "REQ-29502-5.2.2.4.1-019" "REQ-29502-5.2.2.4.1-021"]
+@[req "REQ-29502-5.2.2.5.1-019" "REQ-29502-5.2.2.5.1-021"]
 def announcesChange (instanceId bindingIndication : Option String) : Bool :=
   instanceId.isSome || bindingIndication.isSome
 
-@[req "REQ-29502-5.2.2.4.1-024"]
+@[req "REQ-29502-5.2.2.5.1-024"]
 theorem removal_without_target_dnai (d : NotifyData) (h : d.dnaiNoLongerUsed = true) :
     (statusNotificationFor .smfSelectionPerDnai d).map (·.targetDnai) = some none := by
   simp [statusNotificationFor, h]
 
-@[req "REQ-29502-5.2.2.4.1-025" "REQ-29502-5.2.2.4.1-027"]
+@[req "REQ-29502-5.2.2.5.1-025" "REQ-29502-5.2.2.5.1-027"]
 theorem old_guami_when_forwarded (d : NotifyData) (h : d.forwardedToReselectedAmf = true) :
     (statusNotificationFor .ddnFailure d).map (·.oldGuami) = some d.oldGuami := by
   simp [statusNotificationFor, h]
 
 /-- After a rejection for lack of slice or DNN resources, the AMF deprioritizes the SMF. -/
-@[req "REQ-29502-5.2.2.4.1-029"]
+@[req "REQ-29502-5.2.2.5.1-029"]
 def deprioritize (smfs : List String) (failed : String) : List String :=
   smfs.filter (· != failed) ++ smfs.filter (· == failed)
 
@@ -290,8 +290,8 @@ structure ConsumerState where
   ismfResources : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-29502-5.2.2.4.1-030" "REQ-29502-5.2.2.4.1-031"
-  "REQ-29502-5.2.2.4.1-032" "REQ-29502-5.2.2.4.1-033"]
+@[req "REQ-29502-5.2.2.5.1-030" "REQ-29502-5.2.2.5.1-031"
+  "REQ-29502-5.2.2.5.1-032" "REQ-29502-5.2.2.5.1-033"]
 def consumeNotification (s : ConsumerState) (t : NotifyTrigger) (anType : Option String) :
     ConsumerState × Nat :=
   let s' :=
@@ -309,15 +309,15 @@ theorem handover_keeps_session (s : ConsumerState) (a : Option String) :
     (consumeNotification s .handoverReleaseIsmfOnly a).1.associated = s.associated := rfl
 
 /-- A redirection gives the new notification URI, used from then on and for the resend. -/
-@[req "REQ-29502-5.2.2.4.1-036" "REQ-29502-5.2.2.4.1-037"]
+@[req "REQ-29502-5.2.2.5.1-036" "REQ-29502-5.2.2.5.1-037"]
 def followRedirect (current : String) (status : Nat) (location : String) : String × Bool :=
   if status == 307 || status == 308 then (location, true) else (current, false)
 
-@[req "REQ-29502-5.2.2.4.1-034" "REQ-29502-5.2.2.4.1-035"]
+@[req "REQ-29502-5.2.2.5.1-034" "REQ-29502-5.2.2.5.1-035"]
 def notifyFailureBody := failureBody
 
 /-- When a new consumer requires the notifications, the SMF uses its URI. -/
-@[req "REQ-29502-5.2.2.4.1-038"]
+@[req "REQ-29502-5.2.2.5.1-038"]
 def newConsumerUri (current : String) (discovered : Option String) : String :=
   discovered.getD current
 
@@ -353,8 +353,8 @@ structure RetrieveNeed where
 
 /-- The request; `notToTransferEbiList` only accompanies a request for the EPS PDN
 connection. The MME capabilities are (Ethernet, non-IP, UP integrity protection). -/
-@[req "REQ-29502-5.2.2.4.1-002" "REQ-29502-5.2.2.4.1-003"
-  "REQ-29502-5.2.2.4.1-004" "REQ-29502-5.2.2.4.1-005"]
+@[req "REQ-29502-5.2.2.6.1-002" "REQ-29502-5.2.2.6.1-003"
+  "REQ-29502-5.2.2.6.1-004" "REQ-29502-5.2.2.6.1-005"]
 def retrieveRequest (ref : String) (n : RetrieveNeed) : RetrieveRequest :=
   { resource := "/sm-contexts/" ++ ref ++ "/retrieve"
     targetMmeCapabilities := n.mmeCapabilities
@@ -370,16 +370,16 @@ def retrieveRequest (ref : String) (n : RetrieveNeed) : RetrieveRequest :=
 
 /-- The operation retrieves from the (H-)SMF, the V-SMF or the I-SMF, for each kind of
 content. -/
-@[req "REQ-29502-5.2.2.4.1-001" "REQ-29502-5.2.2.4.1-006" "REQ-29502-5.2.2.4.1-007"]
+@[req "REQ-29502-5.2.2.6.1-001" "REQ-29502-5.2.2.6.1-006" "REQ-29502-5.2.2.6.1-007"]
 def contextTypes : List ContextType := [.epsPdnConnection, .completeContext, .afCoordinationInfo]
 
-@[req "REQ-29502-5.2.2.4.1-008" "REQ-29502-5.2.2.4.1-009"
-  "REQ-29502-5.2.2.4.1-010" "REQ-29502-5.2.2.4.1-011"]
+@[req "REQ-29502-5.2.2.6.1-008" "REQ-29502-5.2.2.6.1-009"
+  "REQ-29502-5.2.2.6.1-010" "REQ-29502-5.2.2.6.1-011"]
 theorem request_parameters (ref p : String) :
     (retrieveRequest ref { newInterPlmnSmfPlmn := some p }).servingNetwork = some p := rfl
 
-@[req "REQ-29502-5.2.2.4.1-012" "REQ-29502-5.2.2.4.1-013"
-  "REQ-29502-5.2.2.4.1-014" "REQ-29502-5.2.2.4.1-015"]
+@[req "REQ-29502-5.2.2.6.1-012" "REQ-29502-5.2.2.6.1-013"
+  "REQ-29502-5.2.2.6.1-014" "REQ-29502-5.2.2.6.1-015"]
 theorem offload_parameters (ref : String) (ids : List String) :
     (retrieveRequest ref { offloadIds := ids, targetSupportsHrSbo := true }).storedOffloadIds =
       ids ∧ (retrieveRequest ref { targetSupportsHrSbo := true }).hrsboSupportInd = true :=
@@ -395,7 +395,7 @@ inductive PdnType where
 
 /-- The PDN type of the EPS bearer context for the target MME, if the session can be
 transferred. -/
-@[req "REQ-29502-5.2.2.4.1-017" "REQ-29502-5.2.2.4.1-018" "REQ-29502-5.2.2.4.1-019"]
+@[req "REQ-29502-5.2.2.6.1-017" "REQ-29502-5.2.2.6.1-018" "REQ-29502-5.2.2.6.1-019"]
 def epsPdnType (s : SessionType) (mmeEthernet mmeNonIp : Bool) : Option PdnType :=
   match s with
   | .ip => some .ip
@@ -408,7 +408,7 @@ def epsPdnType (s : SessionType) (mmeEthernet mmeNonIp : Bool) : Option PdnType 
 #guard epsPdnType .unstructured true false == none
 
 /-- EPS bearer contexts excluding the EBIs that must not be transferred. -/
-@[req "REQ-29502-5.2.2.4.1-020"]
+@[req "REQ-29502-5.2.2.6.1-020"]
 def transferredBearers (ebis notToTransfer : List Nat) : List Nat :=
   ebis.filter fun e => !notToTransfer.contains e
 
@@ -418,8 +418,8 @@ theorem not_transferred (ebis no : List Nat) (e : Nat) (h : e ∈ no) :
 
 /-- The answer to a request for the EPS PDN connection: rejected if the default bearer is in
 the list, or if the target MME cannot support the session. -/
-@[req "REQ-29502-5.2.2.4.1-016" "REQ-29502-5.2.2.4.1-039"
-  "REQ-29502-5.2.2.4.1-040" "REQ-29502-5.2.2.4.1-041"]
+@[req "REQ-29502-5.2.2.6.1-016" "REQ-29502-5.2.2.6.1-039"
+  "REQ-29502-5.2.2.6.1-040" "REQ-29502-5.2.2.6.1-041"]
 def retrieveEps (defaultEbi : Nat) (ebis notToTransfer : List Nat) (mmeCanSupport : Bool) :
     Except (Nat × String) (List Nat) :=
   if notToTransfer.contains defaultEbi then .error (403, "DEFAULT_EBI_NOT_TRANSFERRED")
@@ -427,49 +427,49 @@ def retrieveEps (defaultEbi : Nat) (ebis notToTransfer : List Nat) (mmeCanSuppor
   else .ok (transferredBearers ebis notToTransfer)
 
 /-- A target MME without User Plane integrity protection cannot take a session that needs it. -/
-@[req "REQ-29502-5.2.2.4.1-042"]
+@[req "REQ-29502-5.2.2.6.1-042"]
 def mmeSupports (needsUpIp mmeUpIp : Bool) : Bool := !needsUpIp || mmeUpIp
 
 /-- The UP security policy is included when UE, MME and AMF support UP integrity protection
 with EPS and the SMF enabled it. -/
-@[req "REQ-29502-5.2.2.4.1-025"]
+@[req "REQ-29502-5.2.2.6.1-025"]
 def includeUpPolicy (ueSupports mmeSupports amfSupports enabled : Bool) : Bool :=
   ueSupports && mmeSupports && amfSupports && enabled
 
 /-- `forwardingInd` is true when downlink packets are buffered at the I-UPF and the complete
 context is asked; the receiver then sets up a forwarding tunnel. -/
-@[req "REQ-29502-5.2.2.4.1-021" "REQ-29502-5.2.2.4.1-022"]
+@[req "REQ-29502-5.2.2.6.1-021" "REQ-29502-5.2.2.6.1-022"]
 def forwardingInd (complete buffered : Bool) : Bool := complete && buffered
 
 /-- For an inter-PLMN V-SMF change, the old V-SMF does not hand over the information local to
 its PLMN. -/
-@[req "REQ-29502-5.2.2.4.1-023"]
+@[req "REQ-29502-5.2.2.6.1-023"]
 def interPlmnChange (requestPlmn : Option String) (ownPlmn : String) : Bool :=
   requestPlmn.isSome && requestPlmn != some ownPlmn
 
 /-- The anchor SMF tells I-SMF from V-SMF by the serving network of the request. -/
-@[req "REQ-29502-5.2.2.4.1-024"]
+@[req "REQ-29502-5.2.2.6.1-024"]
 def insertedIsVsmf (servingNetwork : Option String) (anchorPlmn : String) : Bool :=
   interPlmnChange servingNetwork anchorPlmn
 
 /-- The `smfUri` or `hSmfUri` of the Create SM Context request replaces a different one of the
 retrieved context. -/
-@[req "REQ-29502-5.2.2.4.1-026"]
+@[req "REQ-29502-5.2.2.6.1-026"]
 def anchorUri (fromAmf : Option String) (inContext : String) : String := fromAmf.getD inContext
 
 /-- HR-SBO information for the target V-SMF: identifiers it knows are sent alone, the others
 with their offloading information. -/
-@[req "REQ-29502-5.2.2.4.1-027" "REQ-29502-5.2.2.4.1-028"
-  "REQ-29502-5.2.2.4.1-029" "REQ-29502-5.2.2.4.1-030"]
+@[req "REQ-29502-5.2.2.6.1-027" "REQ-29502-5.2.2.6.1-028"
+  "REQ-29502-5.2.2.6.1-029" "REQ-29502-5.2.2.6.1-030"]
 def offloadIdsKnown (ids stored : List String) : List String := ids.filter stored.contains
 
-@[req "REQ-29502-5.2.2.4.1-031"]
+@[req "REQ-29502-5.2.2.6.1-031"]
 def offloadInfoNew (infos : List (String × String)) (stored : List String) :
     List (String × String) :=
   infos.filter fun i => !stored.contains i.1
 
 /-- The same split for the source I-SMF, leaving out preconfigured identifiers. -/
-@[req "REQ-29502-5.2.2.4.1-032" "REQ-29502-5.2.2.4.1-033" "REQ-29502-5.2.2.4.1-034"]
+@[req "REQ-29502-5.2.2.6.1-032" "REQ-29502-5.2.2.6.1-033" "REQ-29502-5.2.2.6.1-034"]
 def localOffloadInfoNew (infos : List (String × String)) (stored preconfigured : List String) :
     List (String × String) :=
   infos.filter fun i => !stored.contains i.1 && !preconfigured.contains i.1
@@ -483,8 +483,8 @@ inductive QosMonitoringAction where
   | selectUpfWithGpqm | activateGtpuPathMonitoring | activateQosFlowMonitoring
   deriving DecidableEq, Repr
 
-@[req "REQ-29502-5.2.2.4.1-035" "REQ-29502-5.2.2.4.1-036"
-  "REQ-29502-5.2.2.4.1-037" "REQ-29502-5.2.2.4.1-038"]
+@[req "REQ-29502-5.2.2.6.1-035" "REQ-29502-5.2.2.6.1-036"
+  "REQ-29502-5.2.2.6.1-037" "REQ-29502-5.2.2.6.1-038"]
 def qosMonitoringActions (ind pathMonitoringActive : Bool) : List QosMonitoringAction :=
   if ind then
     [.selectUpfWithGpqm] ++
