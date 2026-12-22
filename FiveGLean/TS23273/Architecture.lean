@@ -256,6 +256,10 @@ structure LmfProfile where
   aiMl : Bool := false
   mbsr : Bool := false
   mwab : Bool := false
+  ranging : Bool := false
+  slices : List Nat := []
+  gadShapes : List String := []
+  location : String := ""
   load : Nat := 0
   deriving DecidableEq, Repr
 
@@ -286,6 +290,17 @@ inductive LmfNwdaf where
 
 /-! ## LMF selection (5.1) -/
 
+/-- Factors on the access and the reporting that the selection may take into account; how
+they weigh is left to the implementation. -/
+@[req "REQ-23273-5.1-022" "REQ-23273-5.1-023" "REQ-23273-5.1-030" "REQ-23273-5.1-031"]
+structure AccessFactors where
+  ratType : Option String := none
+  anNode : Option String := none
+  ranConfiguration : Option String := none
+  multipleReports : Bool := false
+  reportingDuration : Option Nat := none
+  deriving DecidableEq, Repr
+
 /-- The information used to select an LMF. -/
 @[req "REQ-23273-5.1-003" "REQ-23273-5.1-004" "REQ-23273-5.1-005" "REQ-23273-5.1-006"]
 structure Criteria where
@@ -299,18 +314,43 @@ structure Criteria where
   needAiMl : Bool := false
   needMbsr : Bool := false
   needMwab : Bool := false
+  needUu : Bool := false
+  needRanging : Bool := false
+  snssai : Option Nat := none
+  gadShape : Option String := none
+  /-- The LMFs with which the UE keeps a user plane connection. -/
+  userPlaneLmfs : List String := []
+  access : AccessFactors := {}
   deriving DecidableEq, Repr
 
 /-- The access type considered in the selection. -/
 @[req "REQ-23273-5.1-007"]
 def accessTypes (nonThreeGpp : Bool) : String := if nonThreeGpp then "non-3GPP" else "3GPP"
 
-/-- An LMF is eligible when it serves the tracking area and supports what is required. -/
-def eligible (c : Criteria) (l : LmfProfile) : Bool :=
-  l.tais.contains c.tai && (!c.needUserPlane || l.userPlane) && (!c.needAiMl || l.aiMl) &&
-    (!c.needMbsr || l.mbsr) && (!c.needMwab || l.mwab)
+/-- The LMF has the positioning capabilities that the request needs: Uu positioning,
+ranging and sidelink positioning, the user plane and AI/ML. -/
+@[req "REQ-23273-5.1-024" "REQ-23273-5.1-025" "REQ-23273-5.1-026" "REQ-23273-5.1-027"]
+def capabilitiesMet (c : Criteria) (l : LmfProfile) : Bool :=
+  (!c.needUu || l.uuPositioning) && (!c.needRanging || l.ranging) &&
+    (!c.needUserPlane || l.userPlane) && (!c.needAiMl || l.aiMl)
 
-/-- The least loaded eligible LMF. -/
+/-- The LMF serves the tracking area, the network slice and the requested GAD shape. -/
+@[req "REQ-23273-5.1-032" "REQ-23273-5.1-033" "REQ-23273-5.1-034"]
+def servesRequest (c : Criteria) (l : LmfProfile) : Bool :=
+  l.tais.contains c.tai && c.snssai.all l.slices.contains && c.gadShape.all l.gadShapes.contains
+
+/-- The LMF supports location with an MBSR or an MWAB when one is involved. -/
+@[req "REQ-23273-5.1-035" "REQ-23273-5.1-036"]
+def featuresMet (c : Criteria) (l : LmfProfile) : Bool :=
+  (!c.needMbsr || l.mbsr) && (!c.needMwab || l.mwab)
+
+/-- An LMF is eligible when it serves the request and supports what is required. -/
+def eligible (c : Criteria) (l : LmfProfile) : Bool :=
+  servesRequest c l && capabilitiesMet c l && featuresMet c l
+
+/-- The least loaded LMF of a list. The load and the location of an LMF are part of its
+profile; only the load orders the candidates here. -/
+@[req "REQ-23273-5.1-028" "REQ-23273-5.1-029"]
 def leastLoaded : List LmfProfile → Option LmfProfile
   | [] => none
   | l :: rest =>
@@ -318,12 +358,21 @@ def leastLoaded : List LmfProfile → Option LmfProfile
     | none => some l
     | some m => if l.load ≤ m.load then some l else some m
 
+/-- Among candidates, prefer those with which the UE keeps a user plane connection, then
+the least loaded. -/
+@[req "REQ-23273-5.1-037"]
+def preferConnected (connected : List String) (candidates : List LmfProfile) :
+    Option LmfProfile :=
+  match leastLoaded (candidates.filter (fun l => connected.contains l.id)) with
+  | some l => some l
+  | none => leastLoaded candidates
+
 /-- Select among the profiles configured locally or obtained from the NRF. -/
 @[req "REQ-23273-5.1-002"]
 def selectLmf (c : Criteria) (configured fromNrf : List LmfProfile) : Option LmfProfile :=
-  match leastLoaded (configured.filter (eligible c)) with
+  match preferConnected c.userPlaneLmfs (configured.filter (eligible c)) with
   | some l => some l
-  | none => leastLoaded (fromNrf.filter (eligible c))
+  | none => preferConnected c.userPlaneLmfs (fromNrf.filter (eligible c))
 
 private theorem leastLoaded_mem (l : List LmfProfile) (x : LmfProfile)
     (h : leastLoaded l = some x) : x ∈ l := by
@@ -338,6 +387,15 @@ private theorem leastLoaded_mem (l : List LmfProfile) (x : LmfProfile)
       · cases h; exact List.mem_cons_self
       · cases h; exact List.mem_cons_of_mem _ (ih _ hm)
 
+private theorem preferConnected_mem (ids : List String) (l : List LmfProfile)
+    (x : LmfProfile) (h : preferConnected ids l = some x) : x ∈ l := by
+  unfold preferConnected at h
+  split at h
+  · rename_i y hy
+    cases h
+    exact (List.mem_filter.mp (leastLoaded_mem _ _ hy)).1
+  · exact leastLoaded_mem _ _ h
+
 /-- The selected LMF satisfies every hard factor. -/
 theorem selectLmf_eligible (c : Criteria) (a b : List LmfProfile) (l : LmfProfile)
     (h : selectLmf c a b = some l) : eligible c l = true ∧ (l ∈ a ∨ l ∈ b) := by
@@ -345,11 +403,9 @@ theorem selectLmf_eligible (c : Criteria) (a b : List LmfProfile) (l : LmfProfil
   split at h
   · rename_i x hx
     cases h
-    have := leastLoaded_mem _ _ hx
-    simp only [List.mem_filter] at this
+    have := List.mem_filter.mp (preferConnected_mem _ _ _ hx)
     exact ⟨this.2, Or.inl this.1⟩
-  · have := leastLoaded_mem _ _ h
-    simp only [List.mem_filter] at this
+  · have := List.mem_filter.mp (preferConnected_mem _ _ _ h)
     exact ⟨this.2, Or.inr this.1⟩
 
 /-- The UDM may store the LMF identity of the UE, which the GMLC receives and provides to the

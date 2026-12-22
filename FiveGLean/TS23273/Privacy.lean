@@ -137,6 +137,24 @@ structure Profile where
   operatorClasses : List OperatorClass := []
   deriving Repr
 
+/-- The alternatives of the default subscription, for a client not otherwise identified:
+"without notification" is not one of them. -/
+@[req "REQ-23273-7.1-008" "REQ-23273-7.1-009" "REQ-23273-7.1-010" "REQ-23273-7.1-011"]
+def unidentifiedOptions : List PrivacyOption :=
+  [.notAllowed, .withNotification, .verifyAllowIfNoResponse, .verifyDenyIfNoResponse]
+
+/-- The alternatives for an identified client, client group or service type: "not allowed"
+is not one of them. -/
+@[req "REQ-23273-7.1-014" "REQ-23273-7.1-015" "REQ-23273-7.1-016" "REQ-23273-7.1-017"]
+def identifiedOptions : List PrivacyOption :=
+  [.withoutNotification, .withNotification, .verifyAllowIfNoResponse, .verifyDenyIfNoResponse]
+
+/-- Every entry of the profile uses an alternative of its kind. -/
+def Profile.wellFormed (p : Profile) : Bool :=
+  p.clients.all (fun x => identifiedOptions.contains x.2.option) &&
+    p.serviceTypes.all (fun x => identifiedOptions.contains x.2.option) &&
+    unidentifiedOptions.contains p.unidentified.option
+
 /-! ## The privacy check of the GMLC (5.4.5) -/
 
 /-- What the GMLC puts into the location request that it forwards to the AMF. -/
@@ -254,6 +272,56 @@ theorem authorize_unidentified_default (p : Profile) (r : Requester) (t : Nat) (
   unfold authorize
   rw [he]
   simp [poiOf, hc, Entry.unidentifiedDefault, codewordAccepted, PrivacyOption.indication]
+
+/-- Under a well formed profile, a value added client that is not identified can never
+locate the UE without the user being notified. -/
+theorem unidentified_never_silent (p : Profile) (r : Requester) (t : Nat) (h : Bool)
+    (a : Option Area) (hw : p.wellFormed = true) (hc : r.clientType = .valueAdded)
+    (he : p.entryFor r = p.unidentified) :
+    authorize p r t h ≠ .forward .allowedWithoutNotification a := by
+  have ho : unidentifiedOptions.contains p.unidentified.option = true := by
+    simp only [Profile.wellFormed, Bool.and_eq_true] at hw
+    exact hw.2
+  intro hf
+  unfold authorize at hf
+  simp only [hc, poiOf, he, Bool.false_eq_true, ite_false, reduceCtorEq] at hf
+  split at hf
+  · cases hf
+  · split at hf
+    · cases hf
+    · split at hf
+      · cases hf
+      · split at hf
+        · rename_i ind hi
+          cases hf
+          revert ho hi
+          cases p.unidentified.option <;> simp [unidentifiedOptions, PrivacyOption.indication]
+        · cases hf
+
+/-- Outside the valid time period of its entry, a client without POI is refused. -/
+@[req "REQ-23273-7.1-012" "REQ-23273-7.1-018"]
+theorem authorize_outside_period (p : Profile) (r : Requester) (t : Nat) (h : Bool)
+    (w : Window) (hc : r.clientType = .valueAdded) (hp : (p.entryFor r).period = some w)
+    (ho : w.contains t = false) : authorize p r t h = .refused := by
+  simp [authorize, hc, poiOf, hp, ho]
+
+/-- A forwarded request carries the geographical area of the entry, which `deliver_safe`
+then enforces on the location. -/
+@[req "REQ-23273-7.1-013" "REQ-23273-7.1-019"]
+theorem authorize_area (p : Profile) (r : Requester) (t : Nat) (h : Bool)
+    (ind : Indication) (a : Option Area) (hc : r.clientType = .valueAdded)
+    (hf : authorize p r t h = .forward ind a) : a = (p.entryFor r).area := by
+  unfold authorize at hf
+  simp only [hc, poiOf, Bool.false_eq_true, ite_false, reduceCtorEq] at hf
+  split at hf
+  · cases hf
+  · split at hf
+    · cases hf
+    · split at hf
+      · cases hf
+      · split at hf
+        · cases hf; rfl
+        · cases hf
 
 /-! ## Notification and verification by the UE user (5.4.2, 5.4.5, 6.1.2) -/
 
