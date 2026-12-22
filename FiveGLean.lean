@@ -235,6 +235,7 @@ import FiveGLean.TS38314.Tests
 import FiveGLean.TS38322.Basic
 import FiveGLean.TS38322.Pdu
 import FiveGLean.TS38322.Segment
+import FiveGLean.TS23288
 import FiveGLean.TS23502
 import FiveGLean.TS38322.Reception
 import FiveGLean.TS38322.Tm
