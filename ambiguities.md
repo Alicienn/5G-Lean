@@ -6361,6 +6361,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
 
+### AMB-2927401: TS 29.274 Monitoring Event Information flags sit in the spare bits of octet 4
+
+- **TS / clause**: TS 29.274, clauses 8.2 and 8.120 (REQ-29274-8.120-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Figure 8.120-1 places SRIE, NSCF, NSUI and NSUR in bits 8 to 5 of octet 4, which the general IE format declares spare. The sibling Figure 8.137-1 puts its flags in octet 5.
+- **Interpretation chosen**: Follow the figure. The IE model keeps bits 8 to 5 of octet 4 apart from the instance (`Ie.spare`), zero by default.
+- **Alternatives**: treat the figure as wrong and move the flags into the value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.spare`, `FiveGLean.TS29274.Ie.monitoringReferenceId?`
+
+### AMB-2927402: TS 29.274 URI figure shows a two-octet IE type
+
+- **TS / clause**: TS 29.274, clause 8.154
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Figure 8.154-1 shows the type on octets 1 to 2 and the length on octets 3 to 4, unlike the TLIV format of clause 8.2 and with no instance octet. Type 223 fits in one octet.
+- **Interpretation chosen**: An ordinary TLIV IE of type 223.
+- **Alternatives**: read the figure as the IE Type Extension of clause 8.2.1A.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
+
 ## AMB 38133 (TS 38.133 RRM)
 
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
