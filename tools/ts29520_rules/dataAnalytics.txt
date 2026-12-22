@@ -1,0 +1,56 @@
+# TS 29.520 clause 5.2.6: data types of Nnwdaf_AnalyticsInfo
+@5.2.6.2.2
+1 R anaMetaInfo anaMetaRequested
+2 R nfLoadLevelInfos ev=NF_LOAD
+3 R qosSustainInfos ev=QOS_SUSTAINABILITY
+4 R ueMobs ev=UE_MOBILITY
+5 R ueComms ev=UE_COMM
+6 R suppFeat requestIncludesSupportedFeatures
+7 R wlanInfos ev=WLAN_PERFORMANCE
+8 R locAccInfos ev=LOC_ACCURACY
+9 R signalStormInfos ev=SIGNALLING_STORM
+10 R qosPlyAsstInfos ev=QOS_POLICY_ASSIST
+11 O ttcInfo subset=TIME_TO_COLLISION
+12 DM N provideProximityGroupsAndConfidence ev=RELATIVE_PROXIMITY
+@5.2.6.2.3
+1 DS C useOnlyRoamingApplicableAttributes @roamingInfo
+2 O nwPerfReqs ev=NETWORK_PERFORMANCE
+3 R nwPerfTypes ev=NETWORK_PERFORMANCE
+4 O userDataConReqs ev=NETWORK_PERFORMANCE
+5 R qosRequ ev=QOS_SUSTAINABILITY+ev=E2E_DATA_VOL_TRANS_TIME
+6 F bwRequs !@appIds
+7 DM N takeDefaultHandling @wlanReqs&wlanReqsEmpty
+8 R dnPerfReqs ev=DN_PERFORMANCE
+9 O dataVlTrnsTmRqs ev=E2E_DATA_VOL_TRANS_TIME
+10 O ueMobilityReqs ev=UE_MOBILITY
+11 O ueCommReqs ev=UE_MOBILITY
+12 R pduSesTrafReqs ev=PDU_SESSION_TRAFFIC
+13 F locAccReqs !ev=LOC_ACCURACY
+14 O sigStormReqs ev=SIGNALLING_STORM
+15 R qosPlyAssistReqs ev=QOS_POLICY_ASSIST
+16 D C limitLastUeLocsToTargetUes @lastUeLocs
+17 R networkArea anyUe=true&ev=NETWORK_PERFORMANCE+anyUe=true&ev=USER_DATA_CONGESTION
+18 A networkArea,fineGranAreas ev=QOS_SUSTAINABILITY
+19 R networkArea ev=E2E_DATA_VOL_TRANS_TIME
+20 A networkArea,fineGranAreas ev=MOVEMENT_BEHAVIOUR
+21 A networkArea,fineGranAreas ev=SERVICE_EXPERIENCE&anyUe=true
+22 S networkArea mobilityRelated&!@snssais
+23 S networkArea communicationRelated&!@appIds&!@dnns&!@snssais
+24 DN C requestBothMobilityAndCommunication -
+@5.2.6.2.5
+1 F rvWaitTime !cause=UNSATISFIED_REQUESTED_ANALYTICS_TIME
+@5.2.6.2.6
+1 R suppFeat requestIncludesSupportedFeatures
+@5.2.6.2.7
+1 R pendAnalytics pendingAvailable&reqContext=PENDING_ANALYTICS
+2 R histAnalytics historicalAvailable&reqContext=HISTORICAL_ANALYTICS
+3 R lastOutputTime outputProvided&reqContext=PENDING_ANALYTICS+outputProvided&reqContext=HISTORICAL_ANALYTICS
+4 R aggrSubs aggregationSubscriptionsExist&reqContext=AGGR_SUBS
+5 R histData historicalDataExists&reqContext=DATA
+6 R adrfDataTypes @adrfId
+7 R aggrNwdafIds aggregationInfoAvailable&reqContext=AGGR_INFO
+8 R modelInfo modelInfoAvailable&reqContext=ML_MODELS
+9 R anaAccuInfos accuracyInfoExists&reqContext=ANALYTICS_ACCU_INFO
+10 R modelAccuInfos modelAccuracyInfoExists&reqContext=ML_MODEL_ACCU_INFO
+@5.2.6.2.11
+1 O nfConsumerInfo reqContext=ML_MODELS
