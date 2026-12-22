@@ -6876,3 +6876,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read the deadline as also bounding the interruption.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.deactivationDelay`, `window_after_deactivation`
+
+### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
+
+- **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the DRX tables give a category 1bis UE 10 cycles per layer in both performance groups, but the eDRX tables give 10 cycles for normal and 5 cycles for reduced performance.
+- **Interpretation chosen**: the eDRX tables are encoded as written.
+- **Alternatives**: 10 cycles in both groups, matching the DRX tables.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.interMeasureCycles`
