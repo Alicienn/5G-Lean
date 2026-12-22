@@ -6058,6 +6058,27 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
 
+### AMB-10100: TS 29.512 clause 4.2.7 does not say what happens to the existing association
+
+- **TS / clause**: TS 29.512, clause 4.2.7 (REQ-29512-4.2.7-002, -003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: under-specification
+- **Issue**: A more recent colliding Create request is accepted, but the fate of the existing SM Policy Association is not stated.
+- **Interpretation chosen**: The new association replaces the existing one for that UE and PDU session.
+- **Alternatives**: keep both until the SMF deletes the old one.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.PcfState.insert`
+
+### AMB-10101: TS 29.512 clause 4.2.2.6 "supported by the VPLMN" is not defined
+
+- **TS / clause**: TS 29.512, clause 4.2.2.6 (REQ-29512-4.2.2.6-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: under-specification
+- **Issue**: The authorized default QoS must contain values supported by the VPLMN, without defining when a value is supported.
+- **Interpretation chosen**: Support is a parameter of the PCF policy; an unsupported authorization is replaced by the values received from the VPLMN.
+- **Alternatives**: compare each QoS parameter separately.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6103,6 +6124,21 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
+
+### AMB-2951401: TS 29.514 reference for the data rate limitation notification
+
+- **TS / clause**: TS 29.514, clause 4.2.2.50
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the PCF "shall notify the NF service consumer using the Notification service as
+  described in clause 4.2.5.23" (REQ-29514-4.2.2.50-004), but clause 4.2.5.23 is the notification
+  about extra UE addresses; data rate limitation is clause 4.2.5.32.
+- **Interpretation chosen**: clause 4.2.5.32 is meant.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29514.CreateNew.rateLimitLater`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 
@@ -6158,3 +6194,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: restrict 2C to gaps below 16 us.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS37213.type2AfterUl`
+
+### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
+
+- **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The RSRP, RSRQ and SINR thresholds are each said to be present whenever A2 event reporting is configured for immediate MDT. Read literally, a configuration must carry all of them, although an A2 event is triggered on one measured quantity.
+- **Interpretation chosen**: At least one threshold of the configured RAT is present.
+- **Alternatives**: require all of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
