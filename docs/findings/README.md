@@ -34,6 +34,12 @@ were derived from clause text, not from equations.
 | [F33501-A1-01](F33501-A1-01-emergency-pei-only-ues.md) | 10.2.2.1 a) vs 10.2.2.2 b) | contradiction | low to medium |
 | [F33501-A1-02](F33501-A1-02-emergency-wording.md) | 10.2.1.3, 10.2.2.2 | editorial | low |
 
+### TS 33.401 (prefix F33401-X1)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F33401-X1](F33401-X1-nas-smc-cross-reference.md) | 7.2.9.4 vs 7.2.4.4, 7.2.4.5 and 9.2.2.1 | editorial | low |
+
 ## Ruled out
 
 * **Contradictory obligations inside one state.** For every substate of
