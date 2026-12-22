@@ -25,6 +25,7 @@ import FiveGLean.TS29502.DataQosFlowData
 import FiveGLean.TS29502.DataContextAndErrorData
 import FiveGLean.TS29502.DataSmContextData
 import FiveGLean.TS29502.DataAuxiliaryData
+import FiveGLean.TS29502.DataOffloadData
 
 /-! Umbrella for TS 29.502 SM Context procedure models in this worktree. -/
 
