@@ -165,7 +165,7 @@ jobs:
           use-mathlib-cache: false
       - name: Build the generated schemas and asn1check (any warning fails)
         run: |
-          lake build --wfail FiveGLeanGen asn1check || {
+          lake build --wfail FiveGLeanGen asn1check LppWireCheck || {
             echo "::error title=Lean build failed::Warnings fail this build. See docs/LEAN_STYLE.md for the rule behind each warning."
             exit 1
           }
