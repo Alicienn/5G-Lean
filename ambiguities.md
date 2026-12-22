@@ -5893,6 +5893,39 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
+### AMB-3721: TS 37.213 K rule for CW_max
+
+- **TS / clause**: TS 37.213, clauses 4.1.4.3, 4.2.2.3 and 4.5.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If CW_max is consecutively used K times for generation of N_init, CW is reset to CW_min" does not say whether the K-th draw already uses CW_min or only the draws after it.
+- **Interpretation chosen**: The K-th draw still uses CW_max and the reset takes effect for the next one.
+- **Alternatives**: reset before the K-th draw.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.drawWithK`
+
+### AMB-3722: TS 37.213 contention window step 2 with no value in the reference subframe
+
+- **TS / clause**: TS 37.213, clause 4.1.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: When every HARQ-ACK value of the reference subframe is ignored (DTX), the ratio Z has no defined value. The same holds for the 10 % rule with no scheduled UL transport block in the interval.
+- **Interpretation chosen**: The windows are kept.
+- **Alternatives**: reset to CW_min.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.enbHarqDecision`, `FiveGLean.TS37213.enbUlOnlyDecision`
+
+### AMB-3723: TS 37.213 Type 2 types allowed for a gap of exactly 16 us
+
+- **TS / clause**: TS 37.213, clauses 4.1.2 and 4.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A gap of 16 us satisfies both "gap of 16 us" (Type 2B) and "gap up to 16 us" (Type 2C).
+- **Interpretation chosen**: Both are allowed; the model returns the list of allowed types and the choice is left to the node.
+- **Alternatives**: restrict 2C to gaps below 16 us.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.type2AfterUl`
+
 ### AMB-3832: VRB-to-PRB interleaver is not in TS 38.214
 
 - **TS / clause**: TS 38.214, clause 5.1.2.2.2 (refers to TS 38.211, clause 7.3.1.6)
@@ -5983,6 +6016,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38214.hopStartRbIntraSlot`, `FiveGLean.TS38214.hopStartRbInterSlot`, `FiveGLean.TS38214.hopStartRbInterRepetition`
 - **Status**: open
 - **Decided by**: author, 2026-12-20
+
+### AMB-3880: TS 38.201 states 14 symbols for every slot
+
+- **TS / clause**: TS 38.201, clause 4.2.1 (REQ-38201-4.2.1-007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: "A sub-frame is formed by one or multiple adjacent slots, each having 14 adjacent symbols." TS 38.211 Table 4.3.2-2 gives 12 symbols per slot with extended cyclic prefix.
+- **Interpretation chosen**: TS 38.211 prevails; the 14 symbols are the normal cyclic prefix case.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38201.slot_structure`, `FiveGLean.TS38201.extended_cp_slot`.
+
+### AMB-3881: TS 38.202 clause 6.1 carrier counts with a supplementary uplink and two PUSCHs per BWP
+
+- **TS / clause**: TS 38.202, clause 6.1, Table 6.1-2, Notes 4 and 10
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Note 4 says that with one SUL carrier "p-1 would be supported"; Note 10 allows up to two PUSCHs within the same active UL BWP. The combined bound is not stated. The notation of clause 6 also defines q (downlink carriers), which clause 6.2 never uses.
+- **Interpretation chosen**: the PUSCH bound is (p - 1) carriers with SUL, times 2 when the UE can send two PUSCHs per active BWP.
+- **Alternatives**: subtracting the SUL carrier after doubling (2p - 1).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38202.maxPusch`.
 
 ### AMB-3850: TS 38.211 equations missing from the converted text
 
@@ -6207,6 +6262,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: termination is also allowed after a failed installation.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.sessRuleOutcome`
+
+### AMB-2951901: TS 29.519 method clauses number or cite the tables of another method
+
+- **TS / clause**: TS 29.519, clauses 5.2.17.3.1, 5.2.18.3.1, 5.2.18.3.3, 6.2.16.3.2, 6.2.20.3.2 and 7.2.6.3.2 (REQ-29519-5.2.17.3.1-001, -5.2.18.3.1-002, -6.2.16.3.2-002, -6.2.20.3.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 5.2.17.3.1 cites query table 5.2.8.3.1-1 (BdtData), 5.2.18.3.1 cites response table 5.2.9.3.1-3 (Individual BdtData), 6.2.16.3.2 cites tables of 6.2.6.3.2 (Influence Data), the PUT clause 6.2.20.3.2 numbers its tables 6.2.20.3.1 (the GET clause), and the DELETE clauses 5.2.18.3.3 and 7.2.6.3.2 number one table after the preceding method.
+- **Interpretation chosen**: Each method clause uses the tables printed in the clause itself.
+- **Alternatives**: follow the citation and take the tables of the other resource, which would give wrong data types.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.Policy.pdtqDataGet`, `FiveGLean.TS29519.Policy.individualPdtqDataGet`, `FiveGLean.TS29519.Application.individualServiceParameterDataPatch`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2951902: TS 29.519 combination rule of array query parameters
+
+- **TS / clause**: TS 29.519, clauses 6.2.5.3.1 and 6.2.15.3.1 (REQ-29519-6.2.5.3.1-008, -6.2.15.3.1-014)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "each matching combination of the values" does not say how it applies to parameters defined as "match all" (internal-group-ids-add, subscriber-categories), which are arrays too.
+- **Interpretation chosen**: A "match all" parameter keeps its own meaning and is not split into single values; the combination rule applies to the "one of" parameters.
+- **Alternatives**: split every array into single values, which would turn "match all" into "match any".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 

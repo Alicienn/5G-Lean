@@ -28,6 +28,8 @@ conversion leaves blank).
 | 38.211 | 5.2.2 | `zcRoot`, `zcBase`, `type1Base`, `type1` (Sequences.lean) | 3850 | base sequence equations lost | raw, diff |
 | 38.211 | 5.2.2.2 | `zcBase` case M_ZC = 30 (`e^{-jπ(u+1)(n+1)(n+2)/31}`) | 3851 | closed form lost | raw |
 | 38.211 | 5.2.3.1 | `type2` (c_init is a parameter) | 3851 | c_init of type 2 not in text; verified: clause 5.2.3 leaves c_init to the application | spec |
+| 37.213 | 4.1.1, 4.2.1.1 | `drawCounter`, `selectChannel` | none | the uniform random draw is modelled as an external number reduced modulo the range size | unchecked |
+| 37.213 | 4.1.5, 4.2.3, 4.5.5 | `tMax` | none | `3.16228e-8` read as `10^-7.5` and `10 log10(20)` taken as 13.010 dB (arithmetic, not spec text); the logarithm of the bandwidth is an input | diff |
 | 38.211 | 5.3.1 | `nU`, `nCp`, `nStart` (Ofdm.lean) | 3850 | N_u and N_CP equations lost | raw |
 | 38.211 | 7.3.1.1, 6.3.1.1, 7.3.2.3, 7.4.1.4 | `pdschCinit`, `puschCinit`, `pdcchCinit`, `pbchCinit` (Channels.lean) | 3850 | scrambling c_init equations lost | raw |
 | 38.211 | 7.3.1.3 | `layerMap` (Channels.lean) | 3850 | layer mapping table cells lost | raw |
@@ -69,6 +71,8 @@ conversion leaves blank).
 | 38.211 | 6.3.1.5 | `Codebook8F.extra29/39/40` explicit codewords (nested `matrix` cells decoded by hand), `Codebook8Sub.tbl38` | 3857 | nested LaTeX matrices in the conversion; verified: Tables 6.3.1.5-29/38/39/40 | spec |
 | 38.413 | 9.3.1.198, 9.3.1.199 | `Descriptive.capacityClassValue`, `Descriptive.capacityValue` linear formulas ("linear relation", "linear scale") | none | the spec gives no formula, one reading chosen | unchecked |
 | 38.413 | 9.3.3.21 | `Descriptive.isPrintableChar` PrintableString alphabet | none | alphabet defined in X.680, not in the TS | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.amrBits`, `amrWbBits` | none | speech bits per AMR and AMR-WB mode come from TS 26.101 and TS 26.201, not converted here; checked against the b=AS example of the clause | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.evsPrimaryAs` | none | EVS header-full layout (one ToC octet and one CMR octet) comes from TS 26.445; checked against the b=AS example of the clause (42 kbit/s) | unchecked |
 | 29.501 | 4.6.1.1.1.2 | `resolveLocation` reference resolution (RFC 3986 clause 5, simplified) | none | defined in RFC 3986, not in the TS | unchecked |
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
@@ -81,12 +85,18 @@ conversion leaves blank).
 | 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
 | 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
 | 29.510 | 6.1.6.2.46 | `FiveGLean.TS29510.Data.Info.lmfAnNodeTypes` values `GNB`, `NG_ENB` | none | the TS names "gNB or NG-eNB", the enumeration strings are from TS 29.572 | unchecked |
+| 29.519 | 5.4.1 | `FiveGLean.TS29519.isBitRateText` (Common.lean) | | the sentence says "formatted as follows", the list items are those of the TS 29.571 BitRate pattern | unchecked |
+| 29.519 | 6.4.2.15 etc. | `FiveGLean.TS29519.isHeaderValue` (Conditions.lean) | | header value rule of IETF RFC 9110 clause 6.3 (another document) | unchecked |
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | unchecked |
 | 33.501 | 13.1.0 | `FiveGLean.TS33501.forbiddenVersions`, `endpointConforms`, `negotiateVersion` | none | the TLS profile is in TS 33.210 clause 6.2 (read from the specification text there, not from the converted TS 33.501): TLS 1.2 and 1.3 shall be supported, SSL 2.0, SSL 3.0, TLS 1.0 and 1.1 shall not, `psk_ke` and `ffdhe2048` shall not be supported for TLS 1.3; "highest common version" selection is the TLS rule of RFC 8446 | unchecked |
 | 33.501 | 13.2.3.4, 13.2.4.7 | `FiveGLean.TS33501.segCovers`, `pathCovers` | none | clause 13.2.3.4 says "Wildcards may be used to specify paths" without giving a syntax; the model uses `/` separated segments where `*` matches exactly one segment | unchecked |
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
+| 23.401 | 5.4.5 | `TS23401.freshPti` (PTI values 1 to 254) | none | the PTI value range is defined in TS 24.007 / 24.301, not in the clause text | unchecked |
+| 33.501 | 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4 | `FiveGLean.TS33501.UeAs`, `NetAs`, `UeAs.handover`, `NetAs.pathSwitch` (AsKeyChaining.lean) | none | modelling choices the clauses leave open (finding F33501-K1): the UE synchronises NH on the K_AMF its AS keys are based on (`asKamf`) until the NSCI arrives; keySetChangeIndicator applies to exactly one further handover and the target gNB does not carry it; after a key set change the UE's NH position restarts at the temporary K_gNB with NCC 0; the initial K_gNB uses the uplink COUNT of the NAS SMC Complete | unchecked |
+| 33.501 | A.3 to A.16 | `FiveGLean.TS33501.CollisionFree` (KeySeparation.lean) | none | collision resistance of HMAC-SHA-256 is a hypothesis of the freshness and separation theorems, not a statement of the TS | unchecked |
+| 23.401 | 5.3.1.2.6 | `TS23401.prefixExclude` (option code 67 for OPTION_PD_EXCLUDE) | none | the value is defined in IETF RFC 6603, not in the clause text | unchecked |
 | 24.229 | 5.1.1.2.1 | `rfc5626Defaults`, `retryUpperBound`, `retryDelay` (UeRegisterResponse.lean) | | RFC 5626 clause 4.5 flow recovery timers, defined outside the TS | unchecked |
 | 24.229 | 5.1.1.2.1, 7.2.17 | `instanceId`, `withResponseSource` URN strings (UeRegister.lean, UeRegisterResponse.lean) | | URN formats of RFC 7254 and RFC 7255 and of clause 7.2.17 not yet extracted | unchecked |
 | 24.229 | 5.1.1.6.1 | `deregContact` case `.all` (UeDeregister.lean) | | the value "*" of the Contact header field is lost in the converted text (RFC 3261 wildcard) | unchecked |
@@ -105,3 +115,5 @@ conversion leaves blank).
 | 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | unchecked |
 | 29.212 | 5.4.0 | `FiveGLean.TS29212.Ipv6Prefix.encode`, `Ipv6Prefix.decode` | none | the Framed-IPv6-Prefix value layout (reserved octet, prefix length up to 128, prefix up to 16 octets) is from IETF RFC 3162 clause 2.3, not converted here | unchecked |
 | 33.501 | A.3 | `FiveGLean.Crypto.Kdf.fcCkIkPrime` | none | FC 0x20 is allocated by TS 33.402 clause A.2 (same source as `ckIkPrime`, see above) | unchecked |
+| 23.502 | 4.2.2.2.2, 4.3.2.2.1, 4.9.1.3 (figures) | `FiveGLean.E2E.ueRecv`, `ranRecv`, `amfRecv`, `smfRecv`, `upfRecv` | none | the step order comes from the signalling figures, which the conversion drops; only the step text is extracted | unchecked |
+| 38.300 | 9.2.3.2 (figure) | `FiveGLean.E2E.ranRecv` (Xn handover: request, acknowledge, RRC reconfiguration, SN status transfer, path switch, context release) | none | XnAP message sequence written from knowledge of the figure | unchecked |
