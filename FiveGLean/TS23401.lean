@@ -2,3 +2,13 @@ import FiveGLean.TS23401.Bearer
 import FiveGLean.TS23401.RateControl
 import FiveGLean.TS23401.BearerProc
 import FiveGLean.TS23401.SecondaryRat
+import FiveGLean.TS23401.AttachRequest
+import FiveGLean.TS23401.AttachAccept
+import FiveGLean.TS23401.Addressing
+import FiveGLean.TS23401.ServiceRequest
+import FiveGLean.TS23401.CpDataTransport
+import FiveGLean.TS23401.IdleRelease
+import FiveGLean.TS23401.DetachSubscriber
+import FiveGLean.TS23401.TrackingArea
+import FiveGLean.TS23401.TrackingAreaNoSgw
+import FiveGLean.TS23401.RoutingArea
