@@ -145,7 +145,7 @@ def ForbiddenList.add (l : ForbiddenList) (hplmn : PlmnId) (ehplmns : List PlmnI
 theorem home_never_forbidden (l : ForbiddenList) (h p : PlmnId) (e : List PlmnId) (t : Bool)
     (hp : (if e.isEmpty then [h] else e).contains p = true) : l.add h e t p = l := by
   unfold ForbiddenList.add
-  exact if_pos hp
+  exact ite_eq_left hp
 
 /-- A stored list is used only with the SUPI it was stored for, otherwise it is deleted. -/
 @[req "REQ-24502-4.6-003"]

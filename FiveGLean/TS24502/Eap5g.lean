@@ -52,8 +52,8 @@ theorem decodeParams_encode (k : Nat) (ps : List Param)
       have := ih (fun q hq => h q (by simp [hq])) fuel (by simpa using hf)
       simp only [encodeParams, List.flatMap_cons, encodeParam, List.cons_append,
         List.append_assoc, decodeParams]
-      rw [if_pos (by simp), List.take_left' (by simp), List.drop_left' (by simp),
-        beDecode_beEncode_of_lt hp, if_pos (by simp), List.drop_left, List.take_left]
+      rw [ite_eq_left (by simp), List.take_left' (by simp), List.drop_left' (by simp),
+        beDecode_beEncode_of_lt hp, ite_eq_left (by simp), List.drop_left, List.take_left]
       simp only [encodeParams] at this
       rw [this]; rfl
 
@@ -212,8 +212,8 @@ def unlv2 (b : Bytes) : Option (Bytes × Bytes) :=
 theorem unlv2_lv2 (b rest : Bytes) (h : b.length < 65536) :
     unlv2 (lv2 b ++ rest) = some (b, rest) := by
   unfold unlv2 lv2
-  rw [List.append_assoc, if_pos (by simp), List.take_left' (by simp), List.drop_left' (by simp),
-    beDecode_beEncode_of_lt (by simpa using h), if_pos (by simp), List.take_left, List.drop_left]
+  rw [List.append_assoc, ite_eq_left (by simp), List.take_left' (by simp), List.drop_left' (by simp),
+    beDecode_beEncode_of_lt (by simpa using h), ite_eq_left (by simp), List.take_left, List.drop_left]
 
 /-- The octets after the Spare octet. The optional Extensions field is never sent. -/
 @[req "REQ-24502-9.3.2.2.2-001"]

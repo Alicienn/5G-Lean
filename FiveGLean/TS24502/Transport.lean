@@ -330,7 +330,7 @@ def maxInnerLength (mtu overhead : Nat) : Nat := mtu - overhead
 datagram is fragmented into chunks of at most `room` octets. -/
 @[req "REQ-24502-8.3.2-024"]
 def fragment (room : Nat) (data : Bytes) : List Bytes :=
-  if h : 0 < room ∧ room < data.length then
+  if _h : 0 < room ∧ room < data.length then
     data.take room :: fragment room (data.drop room)
   else [data]
 termination_by data.length
@@ -338,8 +338,8 @@ decreasing_by simp; omega
 
 theorem fragment_flatten (room : Nat) (data : Bytes) : (fragment room data).flatten = data := by
   induction data using fragment.induct room with
-  | case1 data h ih => rw [fragment, dif_pos h]; simp [ih]
-  | case2 data h => rw [fragment, dif_neg h]; simp
+  | case1 data h ih => rw [fragment, dite_eq_left h]; simp [ih]
+  | case2 data h => rw [fragment, dite_eq_right h]; simp
 
 /-- Every fragment fits, so no outer packet needs to be fragmented. -/
 @[req "REQ-24502-8.3.2-025"]
@@ -347,13 +347,13 @@ theorem fragment_fits (room : Nat) (data : Bytes) (hr : 0 < room) :
     ∀ f ∈ fragment room data, f.length ≤ room := by
   induction data using fragment.induct room with
   | case1 data h ih =>
-    rw [fragment, dif_pos h]
+    rw [fragment, dite_eq_left h]
     intro f hf
     rcases List.mem_cons.mp hf with rfl | hf
     · exact List.length_take_le _ _
     · exact ih f hf
   | case2 data h =>
-    rw [fragment, dif_neg h]
+    rw [fragment, dite_eq_right h]
     intro f hf
     simp at hf; subst hf; omega
 

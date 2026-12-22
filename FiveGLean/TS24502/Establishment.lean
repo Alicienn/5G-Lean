@@ -244,7 +244,7 @@ contact information on reception of the TNGF key. -/
 def tngfStep := gwStep .trusted
 
 @[req "REQ-24502-7.3A.2.3-015" "REQ-24502-7.3A.2.4-001" "REQ-24502-7.3A.2.5-001"]
-theorem trusted_success_needs_ack (c : List Param) (n : Bytes) :
+theorem trusted_success_needs_ack (c : List Param) (_n : Bytes) :
     gwStep .trusted c .started .keyFromAmf = (.notified, [.exchange (.notification c)]) ∧
       gwStep .trusted c .notified .notificationAck = (.succeeded, [.eapSuccess]) ∧
       gwStep .trusted c .started .stop = (.failed, [.eapFailure]) := ⟨rfl, rfl, rfl⟩

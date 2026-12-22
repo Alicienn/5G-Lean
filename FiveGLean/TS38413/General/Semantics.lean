@@ -83,7 +83,7 @@ theorem violated_iff (r : SemRule) (f : Facts) (v : Val) :
     r.violated f v = true →
       (r.kind = .requiredIf ∨ r.kind = .requiredIfElseIgnored ∨ r.kind = .requiredIfElsePermitted) ∧ r.trig f v = true ∧ r.tgt v = false := by
   unfold violated
-  cases h : r.kind <;> simp [h]
+  cases h : r.kind <;> simp
 
 theorem permitted_ok (r : SemRule) (h : r.kind = .permitted) (f : Facts) (v : Val) :
     r.ok f v = true ∧ r.ignored f v = false := by

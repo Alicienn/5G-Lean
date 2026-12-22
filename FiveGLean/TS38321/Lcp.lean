@@ -301,7 +301,7 @@ theorem serve_cost (hdr : Nat) (r : Round) (rem : Nat) (s : Slot) :
       simp only [h0, ite_false, hs, ite_true, Slot.cost]
       have : s.take hdr r rem ≠ 0 := h0
       have : ¬ (0 + s.take hdr r rem = 0) := by omega
-      simp only [Nat.zero_add, this, ite_false, h0]
+      simp only [Nat.zero_add, ite_false, h0]
       omega
     · unfold Slot.room at h1
       simp only [hs, ite_false] at h1
@@ -336,7 +336,7 @@ theorem select_cost (hdr : Nat) (g : LcpGrant) (l : List Slot) (h0 : ∀ s ∈ l
   | cons s t ih =>
     have hs := h0 s (List.mem_cons_self ..)
     have hs' : (select g s).served = 0 := by unfold select; split <;> simp [hs]
-    simp only [List.map_cons, List.sum_cons, Slot.cost, hs', if_true, Nat.zero_add]
+    simp only [List.map_cons, List.sum_cons, Slot.cost, hs', ite_true, Nat.zero_add]
     exact ih (fun x hx => h0 x (List.mem_cons_of_mem _ hx))
 
 /-- The bytes allocated by LCP, subheaders included, never exceed the grant. -/

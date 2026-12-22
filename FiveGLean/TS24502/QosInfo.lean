@@ -158,11 +158,11 @@ theorem decode_encode (q : QosInfo) (h : q.Wf) : decode q.encode = some q := by
   have hlen : (octet q.body.length).toNat = q.body.length := toNat_octet hb
   have hn : (octet q.qfis.length).toNat = q.qfis.length := toNat_octet (by omega)
   obtain ⟨psi, qfis, dscp, d, add⟩ := q
-  simp only [encode, decode, hlen, if_true]
+  simp only [encode, decode, hlen, ite_true]
   have hf := flags_bits dscp.isSome d add.isSome
   have hA := decodeAdditional_bytes add ha
   simp only [body, List.append_assoc, List.cons_append, List.nil_append, decodeBody, hn]
-  rw [if_pos (by simp), List.take_left' (by simp), List.drop_left' (by simp), map_toQfi]
+  rw [ite_eq_left (by simp), List.take_left' (by simp), List.drop_left' (by simp), map_toQfi]
   cases dscp <;> simp only [Option.isSome_none, Option.isSome_some] at hf <;>
     simp [decodeTail, hf.1, hf.2.1, hf.2.2, hA]
 

@@ -201,8 +201,7 @@ theorem msgsOf_map_inr {α β : Type} (f : α → β) (l : List α) :
 theorem aRequired_msgs (cfg : Cfg) (s : AmfState) (m : NgMsg) : msgsOf (aRequired cfg s m).2 = [] := by
   unfold aRequired
   split <;> (try split) <;> (try split) <;>
-    simp only [aign, msgsOf, coreDirs, amfDirs, List.filterMap_append, List.filterMap_map,
-      Function.comp_def, List.filterMap_cons, List.filterMap_nil] <;>
+    simp only [aign, msgsOf, coreDirs, amfDirs, List.filterMap_append, List.filterMap_cons, List.filterMap_nil] <;>
     (try split) <;>
     simp [List.filterMap_append, List.filterMap_map, Function.comp_def]
 
@@ -212,7 +211,7 @@ theorem aCancel_facts (s : AmfState) (m : NgMsg) (hq : qCancel m = true) :
   obtain ⟨h1, h2⟩ := hq
   unfold aCancel
   by_cases h : s.srcIds m = true
-  · rcases hs : s.src with _ | _ | _ <;> simp only [h, hs, aign] <;> afacts
+  · rcases hs : s.src with _ | _ | _ <;> simp only [h, aign] <;> afacts
   · simp only [h, aign]; afacts
 
 theorem aRequired_facts (cfg : Cfg) (s : AmfState) (m : NgMsg) (hq : qReq m = true) :
@@ -222,7 +221,7 @@ theorem aRequired_facts (cfg : Cfg) (s : AmfState) (m : NgMsg) (hq : qReq m = tr
   rw [aRequired_msgs]
   unfold aRequired
   by_cases h : s.srcIds m = true
-  · rcases hs : s.src with _ | _ | _ <;> simp only [Bool.not_eq_true', h, hs, aign, if_false, Bool.false_eq_true] <;> afacts
+  · rcases hs : s.src with _ | _ | _ <;> simp only [Bool.not_eq_true', h, aign] <;> afacts
   · simp only [Bool.not_eq_true', h, aign]; afacts
 
 theorem aPrepared_facts (s : AmfState) (c : HoCmd) (e : AmfEnv) :
@@ -268,8 +267,7 @@ theorem aAck_facts (cfg : Cfg) (s : AmfState) (m : NgMsg) (hq : qAck m = true) :
     AFacts s (aAck cfg s m).1 (.inl m) (msgsOf (aAck cfg s m).2) := by
   have hmsgs : msgsOf (aAck cfg s m).2 = [] := by
     unfold aAck
-    split <;> (try split) <;> simp [aign, msgsOf, coreDirs, List.filterMap_append, List.filterMap_map,
-      Function.comp_def] <;> (try split) <;> simp [List.filterMap_map, Function.comp_def] <;>
+    split <;> (try split) <;> simp [aign, msgsOf, coreDirs] <;> (try split) <;> simp <;>
       (try (intro a ha; rcases ha with ⟨x, _, rfl⟩ | ⟨x, _, rfl⟩ <;> rfl))
   rw [hmsgs]
   simp only [qAck, Cls, decide_eq_true_eq] at hq
@@ -299,7 +297,7 @@ theorem aPathSwitch_facts (cfg : Cfg) (s : AmfState) (m : NgMsg) (hq : qPsReq m 
   split
   · dsimp only
     split
-    · simp only [aign, msgsOf]; afacts
+    · simp only [msgsOf]; afacts
     · have hm : ∀ (a : List (NgMsg ⊕ AmfOut)), (∀ x ∈ a, ∃ o, x = Sum.inr o) → msgsOf a = [] := by
         intro a ha
         apply List.filterMap_eq_nil_iff.mpr
@@ -409,7 +407,7 @@ theorem ids_notify (a r u n) : HasIds a r (mkHandoverNotify a r u n) := by
     (mkRrcInactiveTransitionReport a r i u).ep = .rrcInactiveTransitionReport := rfl
 @[simp] theorem kind_rep (a r i u) : (mkRrcInactiveTransitionReport a r i u).kind = .initiating := rfl
 theorem ids_rep (a r i u) : HasIds a r (mkRrcInactiveTransitionReport a r i u) := by
-  simp only [mkRrcInactiveTransitionReport, List.append_assoc]; exact mkMsg_idIes _ _ _ _ _ _
+  simp only [mkRrcInactiveTransitionReport]; exact mkMsg_idIes _ _ _ _ _ _
 
 end GBuilders
 
@@ -601,7 +599,7 @@ theorem tgtAllocation_facts (cfg : Cfg) (s : GnbState) (r : AllocResult) :
   unfold tgtAllocation
   split
   · dsimp only
-    split <;> (try split) <;> (try split) <;> (try simp only [ign]) <;> gfacts <;> exact ⟨_, _, ⟨rfl, rfl⟩, ids_hoAck _ _ _ _ _ _⟩
+    split <;> (try split) <;> (try split) <;> (try simp only) <;> gfacts <;> exact ⟨_, _, ⟨rfl, rfl⟩, ids_hoAck _ _ _ _ _ _⟩
   · simp only [ign]; gfacts
 
 theorem psAck_facts (cfg : Cfg) (s : GnbState) (m : NgMsg) (hq : pPsAck m = true) :
@@ -758,7 +756,7 @@ structure GAcc (s s' : GnbState) (outs : List (NgMsg ⊕ GnbOut)) : Prop where
   only : accCnt outs ≤ gPrep s.src
   pot : accCnt outs + gPrep s'.src ≤ gPrep s.src + cnt qReq (msgsOf outs)
 
-theorem accCnt_inr_dirs (l : List GnbOut) (f : Directive → GnbOut) (ds : List Directive)
+theorem accCnt_inr_dirs (_l : List GnbOut) (f : Directive → GnbOut) (ds : List Directive)
     (hf : ∀ d, isAcc (.inr (f d)) = false) :
     accCnt (ds.map fun d => (Sum.inr (f d) : NgMsg ⊕ GnbOut)) = 0 := by
   simp only [accCnt]
@@ -901,7 +899,7 @@ theorem psQosFailure_acc (cfg : Cfg) (s : GnbState) (ids : List Nat) :
 theorem rrcStateChange_acc (s : GnbState) (i : Bool) (u : Val) :
     GAcc s (rrcStateChange s i u).1 (rrcStateChange s i u).2.2 := by
   unfold rrcStateChange
-  split <;> (try split) <;> (try split) <;> simp only [ign] <;> gacc
+  split <;> (try split) <;> (try split) <;> simp only <;> gacc
 
 theorem onMsg_acc (cfg : Cfg) (s : GnbState) (m : NgMsg) :
     GAcc s (onMsg cfg s m).1 (onMsg cfg s m).2.2 := by

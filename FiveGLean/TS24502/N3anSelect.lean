@@ -765,7 +765,7 @@ theorem dropPlmn_no_direct (mode : Mode) (ue : Ue) (c : Config) (v : PlmnId)
   have h1 : prefixesFor (dropPlmn c v) v = [] := by
     simp [prefixesFor, dropPlmn, List.filter_filter]
   have h2 : entryFor (dropPlmn c v) v = none := by
-    simp [entryFor, dropPlmn, List.find?_eq_none, List.mem_filter]
+    simp [entryFor, dropPlmn, List.find?_eq_none]
   simp [visitedDirect, hv, prefixedChoice, h1, h2, bestMatch]
 
 end FiveGLean.TS24502.N3an

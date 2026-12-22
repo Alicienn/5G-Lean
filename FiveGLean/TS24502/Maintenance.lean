@@ -252,7 +252,7 @@ theorem countP_mapIdx_default {α : Type} (l : List α) (k : Nat) (h : k < l.len
         intro p hp
         obtain ⟨i, hi, rfl⟩ := List.mem_mapIdx.mp hp
         simp
-      simp [this]
+      simp
     | succ k =>
       have := ih k (by simpa using h)
       simpa [List.countP_cons, Nat.succ_inj] using this
@@ -399,7 +399,7 @@ def ueOnModify (acceptable : Bool) (rsv : Reservation) (reason : Nat) (sa : IkeS
 
 @[req "REQ-24502-7.6.3-005" "REQ-24502-7.6.3-006" "REQ-24502-7.6.3-007" "REQ-24502-7.6.3-008"]
 theorem rejected_modification_unchanged (rsv : Reservation) (reason : Nat) (sa : IkeSa)
-    (m : ModifyRequest) (h : (ueOnModify false rsv reason sa m).2 ≠ .acknowledge) :
+    (m : ModifyRequest) (_h : (ueOnModify false rsv reason sa m).2 ≠ .acknowledge) :
     (ueOnModify false rsv reason sa m).1 = sa := by
   unfold ueOnModify
   split <;> simp

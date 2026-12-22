@@ -343,8 +343,8 @@ theorem decode_encode (p : GrePacket) : decode p.encode = some p := by
   have h : (octet q).toNat % 64 = q := by rw [toNat_octet (by omega)]; omega
   have hk : bit 0x20 6 = true := by decide
   cases r <;>
-    simp only [encode, List.cons_append, List.nil_append, decode, hk, if_true, h,
-      Bool.false_eq_true, if_false] <;> rfl
+    simp only [encode, List.cons_append, List.nil_append, decode, hk, ite_true, h,
+      Bool.false_eq_true, ite_false] <;> rfl
 
 end GrePacket
 

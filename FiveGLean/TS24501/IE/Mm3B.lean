@@ -37,7 +37,7 @@ theorem withLen1_enc {α : Type} (p : Bytes → Option α) (e r : Bytes) (a : α
     (h : e.length < 256) (hp : p e = some a) :
     withLen1 p (octet e.length :: (e ++ r)) = some (a, r) := by
   simp only [withLen1, toNat_octet h]
-  rw [if_pos (by simp), List.take_left, List.drop_left, hp]
+  rw [ite_eq_left (by simp), List.take_left, List.drop_left, hp]
   rfl
 
 /-- Parse a two-octet length and the item that fills exactly that many octets. -/
@@ -61,7 +61,7 @@ theorem withLen2_enc {α : Type} (p : Bytes → Option α) (e r : Bytes) (a : α
     rw [← h2]; exact List.drop_left
   have hl : 2 ≤ (beEncode 2 e.length ++ (e ++ r)).length := by simp
   unfold withLen2
-  rw [if_pos hl, t1, t2, hd, if_pos (by simp), List.take_left, List.drop_left, hp]
+  rw [ite_eq_left hl, t1, t2, hd, ite_eq_left (by simp), List.take_left, List.drop_left, hp]
   rfl
 
 /-- Take exactly `k` octets. -/
@@ -233,7 +233,7 @@ theorem decodeBody_body (e : NssrgEntry) (h : e.WellFormed) : decodeBody e.body 
   have h1 : 1 ≤ vs.length := h.1
   have h2 : vs.length ≤ 16 := h.2
   simp only [body, decodeBody, toNat_octet (by omega : s.encode.length < 256)]
-  rw [if_pos (by simp), List.take_left, List.drop_left, SNssai.decode_encode]
+  rw [ite_eq_left (by simp), List.take_left, List.drop_left, SNssai.decode_encode]
   have hne : vs ≠ [] := by intro h; simp [h] at h1
   simp [hne, List.take_of_length_le h2]
 
@@ -263,7 +263,7 @@ theorem encode_ne_nil (e : NssrgEntry) : e.encode ≠ [] := by simp [NssrgEntry.
 theorem decode_encode (x : T) (h : WellFormed x) : decode (encode x) = some x := by
   obtain ⟨h1, h3, h4⟩ := h
   unfold decode
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   exact parseMany_flatMap _ NssrgEntry.encode NssrgEntry.WellFormed (fun a _ => encode_ne_nil a)
     (fun a r h => NssrgEntry.decode_encode a r h) x _ h1
     (length_le_flatMap _ encode_ne_nil x)
@@ -402,9 +402,8 @@ theorem decodeContents_contents (c : CagIdWithInfo) (h : c.WellFormed) :
       have := s.isLt; cases t <;> simp <;> omega
     have e2 : (s.val * 2 + (if t then 1 else 0)) % 2 = (if t then 1 else 0) := by
       cases t <;> simp <;> omega
-    simp only [contents, flagsOctet, tailBytes, List.append_nil, decodeContents, decodeCagId_enc,
-      hn, e1, e2]
-    rw [dif_pos hsv]
+    simp only [contents, flagsOctet, tailBytes, decodeContents, decodeCagId_enc, hn, e1, e2]
+    rw [dite_eq_left hsv]
     cases t <;> simp
   | time ps =>
     obtain ⟨h1, h2⟩ := h
@@ -556,8 +555,7 @@ theorem decodeContent_content (e : CagEntry) (h : e.WellFormed) :
     have hl3 : (ids.flatMap encodeCagId).length < 65536 := h3
     cases add with
     | none =>
-      simp only [idsBytes, addlBytes, List.append_nil, if_true, Option.isSome_none,
-        Bool.false_eq_true, if_false, List.cons_append, ite_true]
+      simp only [idsBytes, addlBytes, List.append_nil, ite_true, Option.isSome_none, Bool.false_eq_true, ite_false, ite_true]
       have w := withLen2_enc parseIds (ids.flatMap encodeCagId) [] ids hl3 hids
       simp only [List.append_nil] at w
       rw [w]
@@ -566,7 +564,7 @@ theorem decodeContent_content (e : CagEntry) (h : e.WellFormed) :
       have hl2 := fun c hc => (h2 l rfl c hc).1
       have hl5 : l.filter (fun c => !c.ignored) = l :=
         List.filter_eq_self.mpr fun c hc => by simp [(h2 l rfl c hc).2]
-      simp only [idsBytes, addlBytes, if_true, Option.isSome_some, List.cons_append, ite_true]
+      simp only [idsBytes, addlBytes, ite_true, Option.isSome_some, ite_true]
       rw [withLen2_enc parseIds _ _ ids hl3 hids]
       have w := withLen2_enc parseInfos (infoBytes l) [] l hl4 (parseInfos_enc l hl2)
       simp only [List.append_nil] at w
@@ -606,7 +604,7 @@ theorem entry_encode_ne_nil (e : CagEntry) : e.encode ≠ [] := by
 theorem decode_encode (x : T) (h : WellFormed x) : decode (encode x) = some x := by
   obtain ⟨h1, _, h3⟩ := h
   unfold decode
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   exact parseMany_flatMap _ CagEntry.encode CagEntry.WellFormed
     (fun a _ => entry_encode_ne_nil a)
     (fun a r h => CagEntry.decode_encode a r h) x _ h1
@@ -734,7 +732,7 @@ theorem decodeBody_body (e : Nsag) (h : e.WellFormed) : decodeBody e.body = some
   obtain ⟨i, ss, pr, tl⟩ := e
   dsimp only at *
   simp only [decodeBody, hn]
-  rw [if_pos (by simp), List.take_left, List.drop_left, hp]
+  rw [ite_eq_left (by simp), List.take_left, List.drop_left, hp]
   simp [htai, hs]
 
 theorem decode_encode (e : Nsag) (r : Bytes) (h : e.WellFormed) :
@@ -764,7 +762,7 @@ theorem encode_ne_nil (e : Nsag) : e.encode ≠ [] := by simp [Nsag.encode]
 theorem decode_encode (x : T) (h : WellFormed x) : decode (encode x) = some x := by
   obtain ⟨h1, _, _, h4, h5⟩ := h
   unfold decode
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   exact parseMany_flatMap _ Nsag.encode Nsag.WellFormed (fun a _ => encode_ne_nil a)
     (fun a r h => Nsag.decode_encode a r h) x _ h1 (length_le_flatMap _ encode_ne_nil x)
 
@@ -813,7 +811,7 @@ theorem decode_encode (x : ProseRelayTransactionIdentity) (h : x.WellFormed) :
   | assigned v =>
     obtain ⟨h1, h2⟩ := h
     simp only [encode, decode, toNat_octet (by omega : v < 256)]
-    rw [if_neg (by omega), if_neg (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega)]
 
 example : encode (assigned 254) = [0xFE] := by decide +kernel
 example : decode [0xFF] = none := by decide +kernel
@@ -889,7 +887,7 @@ theorem decode_encode (x : RelayKeyRequestParameters) (h : x.WellFormed) :
       List.take_append_of_le_length (by simp [h2])]
     exact List.take_of_length_le (by omega)
   simp only [encode, decode, hd, ht, hd3]
-  rw [if_neg h3, beDecode_beEncode_of_lt (by simpa using h1), RelayUeIdentity.mk_uit_id]
+  rw [ite_eq_right h3, beDecode_beEncode_of_lt (by simpa using h1), RelayUeIdentity.mk_uit_id]
 
 /-- Service code `0x000102`, nonce of sixteen octets `0x01..0x10`, UE ID type CP-PRUK ID with
 a 2-octet identifier. -/

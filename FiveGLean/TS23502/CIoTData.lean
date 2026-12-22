@@ -126,7 +126,7 @@ def niddDuration (requested : Nat) (limit : Option Nat) : Nat :=
 /-- The UDM segments a list over the message capacity. -/
 @[req "REQ-23502-4.25.3-003"]
 def segment (capacity : Nat) (l : List Nat) : List (List Nat) :=
-  if h : capacity = 0 ∨ l.length ≤ capacity then [l]
+  if _h : capacity = 0 ∨ l.length ≤ capacity then [l]
   else l.take capacity :: segment capacity (l.drop capacity)
 termination_by l.length
 decreasing_by
