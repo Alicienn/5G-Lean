@@ -6264,3 +6264,38 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+## AMB 38133 (TS 38.133 RRM)
+
+### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
+
+- **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo (conversion or editorial)
+- **Issue**: The second row reads "timer value 4" while the first reads "timer value < 4"; Table 7.2D.2-1 reads "timer value >= 4".
+- **Interpretation chosen**: The second row is "timer value >= 4 s" in all four tables.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.timerToleranceMs`
+
+### AMB-3813302: TS 38.133 synchronous inter-band receive timing tables have empty cells
+
+- **TS / clause**: TS 38.133, Tables 7.6.2.1-1 and 7.6.5.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification (merged cells)
+- **Issue**: Only the first row carries the 33 us value; the other subcarrier spacing rows are empty.
+- **Interpretation chosen**: One merged cell: 33 us applies to every row, as the fully filled transmit tables 7.5.2.1-1 and 7.5.5.1-1 suggest.
+- **Alternatives**: no requirement for the empty rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimingDiff.mrtdSync`
+
+### AMB-3813303: TS 38.133 clause 7.3E.2.2 cites a clause that does not exist
+
+- **TS / clause**: TS 38.133, clause 7.3E.2.2 (REQ-38133-7.3E.2.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "The requirements in clause 7.2C.2.2 for FR1-NTN shall apply": clause 7.2C.2 is the timer accuracy and has no clause 7.2C.2.2.
+- **Interpretation chosen**: The reference is to clause 7.3C.2.2, timing advance adjustment accuracy.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
