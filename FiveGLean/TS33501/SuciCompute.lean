@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS33501.Privacy
+import FiveGLean.TS33501.AnnexCtoL
+import FiveGLean.Crypto.Ecies
+
+/-!
+# TS 33.501 clauses 6.12.2 to 6.12.5: computing and de-concealing the SUCI
+
+Executable SUCI computation with the ECIES profiles of Annex C (`FiveGLean.Crypto.Ecies`)
+and the null scheme, the scheme decision of the ME, and the SIDF. The theorems state what
+the SUCI reveals: under a non-null scheme the scheme output is the ECIES output (ephemeral
+public key, ciphertext of the plaintext length, 8 octet tag) and the null scheme is only
+chosen in the cases of clause 6.12.2 (plus two cases that the clause mandates elsewhere
+but leaves out of its "only" list, see `docs/findings/F33501-P1-001-null-scheme-cases.md`).
+
+Computational secrecy of ECIES is not proved; the theorems are the structural facts about
+the model that the secrecy argument rests on.
+-/
+
+namespace FiveGLean.TS33501
+
+open FiveGLean.TS23003 FiveGLean.TS23003.Subscriber FiveGLean.Crypto
+
+/-- Protection scheme identifier 1 is ECIES profile A, 2 is profile B (Annex C.3.4). -/
+def schemeProfile (s : SchemeId) : Option Ecies.Profile :=
+  match s.val with
+  | 1 => some .A
+  | 2 => some .B
+  | _ => none
+
+/-- Scheme output: the null scheme returns its input (Annex C.2), the ECIES profiles
+conceal it, other identifiers (proprietary schemes of the HPLMN) are not modelled. -/
+def schemeOutput (s : SchemeId) (hnPub ephPriv input : Octets) : Option Octets :=
+  if s.val = 0 then some (nullScheme input)
+  else
+    match schemeProfile s with
+    | some p => Ecies.conceal p hnPub ephPriv input
+    | none => none
+
+/-- The SIDF: de-concealment with the home network private key. -/
+def sidfDeconceal (s : SchemeId) (hnPriv out : Octets) : Option Octets :=
+  if s.val = 0 then some out
+  else
+    match schemeProfile s with
+    | some p => Ecies.deconceal p hnPriv out
+    | none => none
+
+/-- The SUCI of a SUPI: fields in clear, scheme output concealed. The key identifier is 0
+if and only if the null scheme is used (TS 23.003 clause 2.2B). -/
+@[req "REQ-33501-6.12.2-003" "REQ-33501-6.12.2-004" "REQ-33501-6.12.2-005" "REQ-33501-6.12.2-001"]
+def computeSuci (st : SupiType) (hn : HomeNetworkId) (ri : RoutingIndicator) (s : SchemeId)
+    (keyId : Fin 256) (hnPub ephPriv input : Octets) : Option SuciFields :=
+  if s.val = 0 ∨ keyId.val ≠ 0 then
+    match schemeOutput s hnPub ephPriv input with
+    | some o =>
+      some { supiType := st, homeNetwork := hn, routingIndicator := ri, scheme := s,
+             keyId := if s.val = 0 then 0 else keyId, schemeOutput := o }
+    | none => none
+  else none
+
+/-- The null scheme gives the SUPI part in clear. -/
+theorem null_scheme_reveals (hnPub ephPriv input : Octets) :
+    schemeOutput 0 hnPub ephPriv input = some input := by
+  simp [schemeOutput, nullScheme]
+
+/-- The null scheme is inverted by the SIDF. -/
+theorem sidf_null (hnPriv out : Octets) : sidfDeconceal 0 hnPriv out = some out := by
+  simp [sidfDeconceal]
+
+/-- Under a non-null scheme the output is an ECIES scheme output: it starts with the
+ephemeral public key (which depends on the ephemeral private key only), its length is the
+key length, the input length and 8 octets, and the null scheme is not in use. -/
+theorem nonnull_output_structure (s : SchemeId) (hnPub ephPriv input out : Octets)
+    (hs : s.val ≠ 0) (h : schemeOutput s hnPub ephPriv input = some out) :
+    ∃ p, schemeProfile s = some p ∧ Ecies.ephPublic p ephPriv = some (out.take p.pubLen) ∧
+      out.length = p.pubLen + input.length + 8 := by
+  unfold schemeOutput at h
+  rw [if_neg hs] at h
+  cases hp : schemeProfile s with
+  | none => simp [hp] at h
+  | some p =>
+    simp only [hp] at h
+    exact ⟨p, rfl, Ecies.conceal_prefix p hnPub ephPriv input out h,
+      Ecies.conceal_length p hnPub ephPriv input out h⟩
+
+/-- With IMSI SUPIs (fixed MSIN length) the output length is the same for every subscriber
+of the same MSIN length: nothing but the length of the input is visible in the size. -/
+theorem nonnull_length_depends_on_input_length (s : SchemeId) (hnPub e e' i i' o o' : Octets)
+    (hs : s.val ≠ 0) (h : schemeOutput s hnPub e i = some o)
+    (h' : schemeOutput s hnPub e' i' = some o') (hl : i.length = i'.length) :
+    o.length = o'.length := by
+  obtain ⟨p, hp, _, l⟩ := nonnull_output_structure s hnPub e i o hs h
+  obtain ⟨p', hp', _, l'⟩ := nonnull_output_structure s hnPub e' i' o' hs h'
+  rw [hp] at hp'
+  injection hp' with hp'
+  subst hp'
+  omega
+
+/-- The SIDF inverts the computation of the SUCI when the Diffie-Hellman computations
+agree (profile A and B, checked on the Annex C.4 data). -/
+theorem sidf_inverts (s : SchemeId) (hnPub hnPriv ephPriv input out : Octets)
+    (hagree : ∀ p, schemeProfile s = some p → ∀ eph, Ecies.ephPublic p ephPriv = some eph →
+      Ecies.sharedSecret p ephPriv hnPub = Ecies.sharedSecret p hnPriv eph)
+    (h : schemeOutput s hnPub ephPriv input = some out) :
+    sidfDeconceal s hnPriv out = some input := by
+  by_cases hs : s.val = 0
+  · unfold schemeOutput at h
+    rw [if_pos hs] at h
+    unfold sidfDeconceal
+    rw [if_pos hs]
+    simpa [nullScheme] using h.symm
+  · unfold schemeOutput at h
+    rw [if_neg hs] at h
+    unfold sidfDeconceal
+    rw [if_neg hs]
+    cases hp : schemeProfile s with
+    | none => simp [hp] at h
+    | some p =>
+      simp only [hp] at h ⊢
+      exact Ecies.deconceal_conceal_of_agree p hnPub hnPriv ephPriv input out (hagree p hp) h
+
+/-- A SUCI that carries the null scheme has key identifier 0; a non-null one never does. -/
+theorem computeSuci_keyId (st : SupiType) (hn : HomeNetworkId) (ri : RoutingIndicator)
+    (s : SchemeId) (k : Fin 256) (hnPub e i : Octets) (f : SuciFields)
+    (h : computeSuci st hn ri s k hnPub e i = some f) :
+    (f.scheme.val = 0 ∧ f.keyId.val = 0) ∨ (f.scheme.val ≠ 0 ∧ f.keyId.val ≠ 0) := by
+  unfold computeSuci at h
+  split at h
+  · rename_i hc
+    split at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      by_cases hs : s.val = 0
+      · left; simp [hs]
+      · right
+        have : k.val ≠ 0 := by
+          rcases hc with hc | hc
+          · exact absurd hc hs
+          · exact hc
+        simp [hs, this]
+    · simp at h
+  · simp at h
+
+/-! ## The ME's scheme decision (clause 6.12.2) -/
+
+/-- Everything that decides the scheme of the ME. -/
+structure UePolicy where
+  /-- Unauthenticated emergency session without a 5G-GUTI for the chosen PLMN. -/
+  unauthEmergencyNoGuti : Bool
+  /-- The home network configured the null scheme. -/
+  homeConfiguredNull : Bool
+  /-- What the USIM provisioned: key, priority list. -/
+  info : SuciInfo
+  /-- Schemes the ME implements. -/
+  supported : List SchemeId
+
+/-- The scheme chosen by the ME. -/
+@[req "REQ-33501-6.12.2-019" "REQ-33501-6.12.2-023" "REQ-33501-6.12.2-025"]
+def UePolicy.scheme (p : UePolicy) : Option SchemeId :=
+  if p.unauthEmergencyNoGuti || p.homeConfiguredNull then some 0
+  else meScheme p.supported p.info
+
+/-- A non-null scheme is chosen only with a provisioned key, an operator allowed and ME
+supported scheme, and outside the emergency and null-configured cases. -/
+theorem scheme_nonnull_conditions (p : UePolicy) (k : SchemeId) (hk : k.val ≠ 0)
+    (h : p.scheme = some k) :
+    p.unauthEmergencyNoGuti = false ∧ p.homeConfiguredNull = false ∧
+      p.info.homeNetworkPublicKey.isSome = true ∧ k ∈ p.info.priority ∧ k ∈ p.supported := by
+  unfold UePolicy.scheme at h
+  by_cases hc : (p.unauthEmergencyNoGuti || p.homeConfiguredNull) = true
+  · rw [if_pos hc] at h
+    injection h with h
+    exact absurd (by subst h; rfl : k.val = 0) hk
+  · rw [if_neg hc] at h
+    have h1 : p.unauthEmergencyNoGuti = false := by
+      cases a : p.unauthEmergencyNoGuti <;> simp_all
+    have h2 : p.homeConfiguredNull = false := by
+      cases a : p.homeConfiguredNull <;> simp_all
+    unfold meScheme at h
+    by_cases hn : (p.info.homeNetworkPublicKey.isNone || p.info.priority.isEmpty) = true
+    · rw [if_pos hn] at h
+      injection h with h
+      exact absurd (by subst h; rfl : k.val = 0) hk
+    · rw [if_neg hn] at h
+      have hn1 : p.info.homeNetworkPublicKey.isNone = false := by
+        cases a : p.info.homeNetworkPublicKey.isNone <;> simp_all
+      refine ⟨h1, h2, ?_, List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
+      cases a : p.info.homeNetworkPublicKey <;> simp_all
+
+/-- The null scheme is chosen only in the three cases listed by clause 6.12.2, or because the
+priority list of the USIM is empty, or because the operator itself listed the null scheme
+(this last case is the operator's choice, the empty list is the gap of F33501-P1-001). -/
+@[req "REQ-33501-6.12.2-019"]
+theorem scheme_null_cases (p : UePolicy) (h : p.scheme = some 0) :
+    nullSchemeCase p.unauthEmergencyNoGuti p.homeConfiguredNull
+        p.info.homeNetworkPublicKey.isSome = true ∨
+      p.info.priority = [] ∨ 0 ∈ p.info.priority := by
+  unfold UePolicy.scheme at h
+  by_cases hc : (p.unauthEmergencyNoGuti || p.homeConfiguredNull) = true
+  · left
+    unfold nullSchemeCase
+    rcases Bool.or_eq_true_iff.mp hc with hc | hc <;> simp [hc]
+  · rw [if_neg hc] at h
+    unfold meScheme at h
+    by_cases hn : (p.info.homeNetworkPublicKey.isNone || p.info.priority.isEmpty) = true
+    · simp only [Bool.or_eq_true] at hn
+      rcases hn with hn | hn
+      · left
+        have : p.info.homeNetworkPublicKey.isSome = false := by
+          cases a : p.info.homeNetworkPublicKey <;> simp_all
+        simp [nullSchemeCase, this]
+      · right; left
+        cases a : p.info.priority <;> simp_all
+    · rw [if_neg hn] at h
+      right; right
+      exact List.mem_of_find?_eq_some h
+
+/-- Gaps of the "only" list of clause 6.12.2: the null scheme is mandated for an
+identity response of an emergency registration that holds a 5G-GUTI (clause 6.12.4) and for
+a USIM without priority list (clause 6.12.2, last paragraph), and neither is a listed
+case. -/
+theorem null_scheme_list_incomplete :
+    (ueIdentityResponse 0 0 true 1 {}).1 = some 0 ∧ nullSchemeCase false false true = false ∧
+    (UePolicy.scheme
+      { unauthEmergencyNoGuti := false, homeConfiguredNull := false,
+        info := { homeNetworkPublicKey := some (1, []), priority := [], routingIndicator := defaultRi },
+        supported := [0, 1, 2] }) = some 0 := by
+  refine ⟨by decide, by decide, by decide⟩
+
+end FiveGLean.TS33501
