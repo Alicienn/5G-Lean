@@ -1,0 +1,25 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS29500.Timeout
+import FiveGLean.TS29500.Binding
+import FiveGLean.TS29500.PeerInfo
+
+/-!
+# Executable tests for TS 29.500 clauses 6.11 to 6.14 and annexes
+-/
+
+namespace FiveGLean.TS29500
+
+#guard onRequest 2001 true false ⟨1000, 1000⟩ = .reject 504 "TIMED_OUT_REQUEST"
+#guard onRequest 2000 true false ⟨1000, 1000⟩ = .process
+#guard (forwardTiming true 1400 ⟨1000, 1000⟩).maxRspTime = 600
+#guard (selectBound { bl := .nfSet, params := [(.nfset, "s"), (.nfinst, "i")] }
+  [{ id := "a", sameNfSet := true }, { id := "b", sameNfInstance := true }]).map (·.id) = some "b"
+#guard evaluatePurpose ⟨fun _ _ => [.roaming]⟩ ⟨"001", "01"⟩ ⟨"208", "93"⟩ none = .process
+#guard evaluatePurpose ⟨fun _ _ => [.roaming]⟩ ⟨"001", "01"⟩ ⟨"208", "93"⟩
+  (some .smsInterconnect) = .reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
+#guard callbackValue "Nsmf_PDUSession" "smContextStatusNotification" =
+  "Nsmf_PDUSession_smContextStatusNotification"
+
+end FiveGLean.TS29500

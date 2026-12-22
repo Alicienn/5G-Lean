@@ -1,0 +1,51 @@
+@6.3.6.2.2 EnableUeReachabilityReqData
+001|supportedFeatures|R|mtFeatureSupported
+002|oldGuami|R|amfPlannedRemoval&towardsTargetAmf&ueAmfUnavailable
+003|extBufSupport|V|extendedBufferingSupported|true
+004|extBufSupport|C|extendedBufferingIndication
+005,007|qosFlowInfoList|O|smf&networkTriggeredConnectionResumeInRrcInactive
+006|qosFlowInfoList|C|qosFlowsOfTriggeringPduSession
+008|pduSessionId|C|triggeringPduSessionId
+@6.3.6.2.3 EnableUeReachabilityRspData
+001|supportedFeatures|R|mtFeatureSupported
+@6.3.6.2.4 UeContextInfo
+001,005|supportVoPS|R|tadsInfoClassRequired
+007,009|supportVoPS|R|tadsInfoClassRequired
+002|supportVoPS|C|imsVoPsSupportIn3gppRegistrationArea
+003|supportVoPSn3gpp|R|registeredInWlanNon3gpp&tadsInfoClassRequired
+004|supportVoPSn3gpp|C|imsVoPsSupportInWlan
+006|lastActTime|C|lastRadioContactTimeUtc
+008|accessType|C|currentAccessType
+010|ratType|C|currentRatType
+011|supportedFeatures|R|mtFeatureSupported
+@6.3.6.2.6 AdditionInfoEnableUeReachability
+001|maxWaitingTime|C|estimatedMaxWaitTime
+@6.3.6.2.7 EnableGroupReachabilityReqData
+001|ueInfoList|C|uesToBeReachedForMbsSession
+002|tmgi|C|tmgiOfMbsSession
+003|arp|C|mostDemandingArpOfMbsFlows
+004,006|arp|O|amfUsesForPagingDifferentiation
+005|5qi|C|mostDemanding5qiOfMbsFlows
+007|supportedFeatures|R|mtFeatureSupported
+@6.3.6.2.8 EnableGroupReachabilityRspData
+001|ueConnectedList|R|someRequestedUeCmConnected
+002|ueConnectedList|C|uesInCmConnected
+003|supportedFeatures|R|mtFeatureSupported
+@6.3.6.2.9 UeInfo
+001|ueList|C|uesToBeReachedForMbsSession
+@6.3.6.2.10 ReachabilityNotificationData
+001|reachableUeList|C|reachableUes
+002|unreachableUeList|C|unreachableUes
+@6.3.6.2.11 ReachableUeInfo
+001|ueList|C|reachableUes
+002|userLocation|C|userLocationOfReachableUes
+@6.3.6.2.12 QosFlowInfo
+001|qfi|C|qfiOfTriggeringQosFlow
+002|ppi|C|pagingPolicyToApply
+003|arp|C|arpOfTriggeringQosFlow
+004|5qi|C|5qiOfTriggeringQosFlow
+005|dlDataSize|C|bufferedDownlinkDataOctets
+=
+=/-- Simple data types of `Namf_MT` (Table 6.3.6.3.2-1). -/
+=@[req "REQ-29518-6.3.6.3.2-001"]
+=def mtSimpleTypes : List String := []
