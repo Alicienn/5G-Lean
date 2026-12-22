@@ -9,6 +9,9 @@ import FiveGLean.TS29514.CreatePriority
 import FiveGLean.TS29514.CreateQos
 import FiveGLean.TS29514.Delete
 import FiveGLean.TS29514.DeleteServices
+import FiveGLean.TS29514.Notify
+import FiveGLean.TS29514.NotifyMore
+import FiveGLean.TS29514.Subscribe
 import FiveGLean.TS29514.Update
 import FiveGLean.TS29514.UpdateFeatures
 import FiveGLean.TS29514.UpdateNew
