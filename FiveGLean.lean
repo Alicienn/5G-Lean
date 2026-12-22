@@ -338,6 +338,7 @@ import FiveGLean.TS24526.Match
 import FiveGLean.TS24526.Select
 import FiveGLean.TS24526.Proofs
 import FiveGLean.TS24526.Policy
+import FiveGLean.TS24526.Precedence
 import FiveGLean.TS24526.Eps
 import FiveGLean.TS24526.Tests
 import FiveGLean.TS24526.Frames
