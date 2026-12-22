@@ -68,3 +68,4 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
 | 24.229 | 5.1.1.2.1 | `rfc5626Defaults`, `retryUpperBound`, `retryDelay` (UeRegisterResponse.lean) | | RFC 5626 clause 4.5 flow recovery timers, defined outside the TS | unchecked |
 | 24.229 | 5.1.1.2.1, 7.2.17 | `instanceId`, `withResponseSource` URN strings (UeRegister.lean, UeRegisterResponse.lean) | | URN formats of RFC 7254 and RFC 7255 and of clause 7.2.17 not yet extracted | unchecked |
+| 24.229 | 5.1.1.6.1 | `deregContact` case `.all` (UeDeregister.lean) | | the value "*" of the Contact header field is lost in the converted text (RFC 3261 wildcard) | unchecked |
