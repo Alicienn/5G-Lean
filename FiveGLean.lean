@@ -297,6 +297,9 @@ import FiveGLean.TS38213.UciPriorityTests
 import FiveGLean.TS38213.HarqType1
 import FiveGLean.TS38213.HarqType2
 import FiveGLean.TS38213.HarqTests
+import FiveGLean.TS38213.PdcchValidation
+import FiveGLean.TS38213.PdcchMonitoring
+import FiveGLean.TS38213.PdcchTests
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
