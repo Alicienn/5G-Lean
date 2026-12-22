@@ -61,6 +61,7 @@ import FiveGLean.TS29122.Procedures.Triggering
 import FiveGLean.TS29122.Security
 import FiveGLean.TS29212
 import FiveGLean.TS29503.Common
+import FiveGLean.TS29503.OpsRecovered
 import FiveGLean.TS29503.OpsUeau
 import FiveGLean.TS29503.OpsSdm
 import FiveGLean.TS29503.OpsUecm
@@ -71,6 +72,7 @@ import FiveGLean.TS29503.OpsMt
 import FiveGLean.TS29503.OpsSsau
 import FiveGLean.TS29503.OpsRsds
 import FiveGLean.TS29503.Protocol
+import FiveGLean.TS29503.Recovered
 import FiveGLean.TS29503.UeAuth
 import FiveGLean.TS29503.Uecm
 import FiveGLean.TS29503.Sdm
@@ -78,6 +80,7 @@ import FiveGLean.TS29503.Ee
 import FiveGLean.TS29503.Pp
 import FiveGLean.TS29503.Services
 import FiveGLean.TS29503.DataTypes
+import FiveGLean.TS29503.DataRecovered
 import FiveGLean.TS29503.DataSdm
 import FiveGLean.TS29503.DataSdmBehaviour
 import FiveGLean.TS29503.DataUecm
