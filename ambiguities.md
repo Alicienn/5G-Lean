@@ -5938,6 +5938,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-20
 
+### AMB-3880: TS 38.201 states 14 symbols for every slot
+
+- **TS / clause**: TS 38.201, clause 4.2.1 (REQ-38201-4.2.1-007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: "A sub-frame is formed by one or multiple adjacent slots, each having 14 adjacent symbols." TS 38.211 Table 4.3.2-2 gives 12 symbols per slot with extended cyclic prefix.
+- **Interpretation chosen**: TS 38.211 prevails; the 14 symbols are the normal cyclic prefix case.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38201.slot_structure`, `FiveGLean.TS38201.extended_cp_slot`.
+
+### AMB-3881: TS 38.202 clause 6.1 carrier counts with a supplementary uplink and two PUSCHs per BWP
+
+- **TS / clause**: TS 38.202, clause 6.1, Table 6.1-2, Notes 4 and 10
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Note 4 says that with one SUL carrier "p-1 would be supported"; Note 10 allows up to two PUSCHs within the same active UL BWP. The combined bound is not stated. The notation of clause 6 also defines q (downlink carriers), which clause 6.2 never uses.
+- **Interpretation chosen**: the PUSCH bound is (p - 1) carriers with SUL, times 2 when the UE can send two PUSCHs per active BWP.
+- **Alternatives**: subtracting the SUL carrier after doubling (2p - 1).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38202.maxPusch`.
+
 ### AMB-3850: TS 38.211 equations missing from the converted text
 
 - **TS / clause**: TS 38.211, all clauses
@@ -6162,27 +6184,64 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
-### AMB-3880: TS 38.201 states 14 symbols for every slot
+## AMB 29509: TS 29.509 AUSF services
 
-- **TS / clause**: TS 38.201, clause 4.2.1 (REQ-38201-4.2.1-007)
+### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
+
+- **TS / clause**: TS 29.509, clauses 5.2.2.2.4 and B.2
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: spec error
-- **Issue**: "A sub-frame is formed by one or multiple adjacent slots, each having 14 adjacent symbols." TS 38.211 Table 4.3.2-2 gives 12 symbols per slot with extended cyclic prefix.
-- **Interpretation chosen**: TS 38.211 prevails; the 14 symbols are the normal cyclic prefix case.
+- **Issue**: the FN-RG procedure refers to table 6.1.3.4.3.1-3 (the `eap-session` table) for
+  its errors, and Annex B refers to table 6.1.7.3-1 for response codes.
+- **Interpretation chosen**: the FN-RG operation uses table 6.1.3.5.3.1-3; EAP-TLS uses the
+  application errors of table 6.1.7.3-1.
 - **Alternatives**: none reasonable.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38201.slot_structure`, `FiveGLean.TS38201.extended_cp_slot`.
+- **Affected Lean declarations**: `FiveGLean.TS29509.opRg`, `FiveGLean.TS29509.tls_errors_in_table`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
-### AMB-3881: TS 38.202 clause 6.1 carrier counts with a supplementary uplink and two PUSCHs per BWP
+### AMB-2950902: COUNTER-WRAP and COUNTER_WRAP
 
-- **TS / clause**: TS 38.202, clause 6.1, Table 6.1-2, Notes 4 and 10
+- **TS / clause**: TS 29.509, clauses 5.3.2.2.1, 5.4.2.2.1, 6.2.7.3 and 6.3.7.3
 - **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: Note 4 says that with one SUL carrier "p-1 would be supported"; Note 10 allows up to two PUSCHs within the same active UL BWP. The combined bound is not stated. The notation of clause 6 also defines q (downlink carriers), which clause 6.2 never uses.
-- **Interpretation chosen**: the PUSCH bound is (p - 1) carriers with SUL, times 2 when the UE can send two PUSCHs per active BWP.
-- **Alternatives**: subtracting the SUL carrier after doubling (2p - 1).
+- **Kind**: contradiction
+- **Issue**: the procedures name the cause "COUNTER-WRAP", the error tables "COUNTER_WRAP".
+- **Interpretation chosen**: `COUNTER_WRAP`, as in the tables of clause 6 that define the API.
+- **Alternatives**: the hyphenated form.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38202.maxPusch`.
+- **Affected Lean declarations**: `FiveGLean.TS29509.sorApi`, `FiveGLean.TS29509.upuApi`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950903: spellings of the 5G AKA authentication type
+
+- **TS / clause**: TS 29.509, clauses 6.1.6.2.3 and 6.1.6.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the description of `authType` says "5G-AKA-Confirmation", the enumeration `5G_AKA`.
+- **Interpretation chosen**: the enumeration.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.AuthType.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950904: editorial errors in clause 6 references
+
+- **TS / clause**: TS 29.509, clauses 6.1.3.2.2, 6.1.3.6.2, 6.1.3.7.3.2, 6.2.2.2.2 and 6.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 6.1.3.2.2 points to table 6.1.3.3.2-1 (the next resource); 6.1.3.6.2 and
+  6.1.3.7.3.2 point to tables "6.1.3.6x.2-1" and "6.1.3.7y.3.2-1"; 6.2.2.2.2 cites RFC 9475
+  for Problem Details (9457 elsewhere); 6.3.2.1 cites RFC 7540 for HTTP/2 (9113 elsewhere).
+- **Interpretation chosen**: the intended table and RFC 9457 / RFC 9113.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opAuthenticate`, `FiveGLean.TS29509.opProSe`,
+  `FiveGLean.TS29509.sor_media`, `FiveGLean.TS29509.httpOkUpu`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
 
