@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29510.Management
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.510: NRF NF discovery (clause 5.3)
@@ -35,13 +36,8 @@ open FiveGLean.Spec
 
 /-! ## PLMN identities and NRF set context -/
 
-/-- A PLMN identifier (MCC and MNC as digit strings). -/
-structure PlmnId where
-  /-- Mobile Country Code. -/
-  mcc : String
-  /-- Mobile Network Code. -/
-  mnc : String
-  deriving DecidableEq, Repr
+/-- A PLMN identifier: the common type of TS 29.571 clause 5.4.4.3. -/
+abbrev PlmnId := FiveGLean.TS29571.PlmnId
 
 /-- Whether two PLMN identifiers represent the same PLMN (symmetric across any pair,
 not restricted to a UE's serving PLMN). -/

@@ -3,6 +3,9 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS29500.StatusCodes
+import FiveGLean.TS29571.Generic
+import FiveGLean.TS29571.Identifiers
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.518 clause 5.3: Namf_EventExposure Service
@@ -35,41 +38,40 @@ open FiveGLean.TS29500
 /-- Subscription identifier assigned by the AMF. -/
 abbrev SubscriptionId := Nat
 
-/-- Network Function instance identity. -/
-abbrev NfInstanceId := String
+/-- Common `NfInstanceId` of TS 29.571. -/
+abbrev NfInstanceId := FiveGLean.TS29571.NfInstanceId
 
-/-- Subscription Permanent Identifier (SUPI). -/
-abbrev Supi := String
+/-- Common `Supi` of TS 29.571. -/
+abbrev Supi := FiveGLean.TS29571.Supi
 
-/-- Permanent Equipment Identifier (PEI). -/
-abbrev Pei := String
+/-- Common `Pei` of TS 29.571. -/
+abbrev Pei := FiveGLean.TS29571.Pei
 
-/-- Generic Public Subscription Identifier (GPSI). -/
-abbrev Gpsi := String
+/-- Common `Gpsi` of TS 29.571. -/
+abbrev Gpsi := FiveGLean.TS29571.Gpsi
 
-/-- Internal or external UE group identifier. -/
-abbrev GroupId := String
+/-- Common `GroupId` of TS 29.571. -/
+abbrev GroupId := FiveGLean.TS29571.GroupId
 
-/-- Tracking Area Identity (TAI) token. -/
-abbrev Tai := String
+/-- Common `Tai` of TS 29.571. -/
+abbrev Tai := FiveGLean.TS29571.Tai
 
-/-- Single Network Slice Selection Assistance Information (S-NSSAI) token. -/
-abbrev Snssai := String
+/-- Common `Snssai` of TS 29.571. -/
+abbrev Snssai := FiveGLean.TS29571.Snssai
+
+/-- Placeholder for a location the AMF has not recorded. -/
+def unsetTai : Tai := { plmnId := { mcc := "", mnc := "" }, tac := "" }
 
 /-- Network Slice Instance (NSI) identifier. -/
 abbrev NsiId := String
 
-/-- Data Network Name (DNN). -/
-abbrev Dnn := String
+/-- Common `Dnn` of TS 29.571. -/
+abbrev Dnn := FiveGLean.TS29571.Dnn
 
 /-- Time value in abstract discrete ticks (e.g. seconds). -/
 abbrev Timestamp := Nat
 
-/-- Access type reported by the AMF. -/
-inductive AccessType where
-  | threeGpp
-  | nonThreeGpp
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (AccessType)
 
 /-- Feature flags negotiated for `Namf_EventExposure` (clause 6.2.8). -/
 structure AmfEventFeatures where
@@ -303,12 +305,8 @@ theorem bulk_mobility_src_only_falls_back_to_instance
 
 /-! ## Presence-in-AOI, filters, and UE runtime snapshot -/
 
-/-- Presence state of a UE relative to an Area of Interest (AOI). -/
-inductive PresenceState where
-  | inAoi
-  | outOfAoi
-  | unknown
-  deriving DecidableEq, Repr
+/-- Presence of a UE with respect to an area of interest (TS 29.571 clause 5.4.3.20). -/
+abbrev PresenceState := FiveGLean.TS29571.PresenceState
 
 /-- S-NSSAI and optional NSI filter pair. -/
 @[req "REQ-29518-5.3.1.2-008"]
@@ -486,13 +484,13 @@ structure UeSnapshot where
   partitionKey : String := ""
   currentTai : Tai
   registrationArea : List Tai := []
-  mostRecentN2Tai : Tai := ""
+  mostRecentN2Tai : Tai := unsetTai
   supportedSnssaisInArea : List Snssai := []
   cmConnected : Bool := true
   non3gppOnly : Bool := false
-  accessTypes : List AccessType := [.threeGpp]
+  accessTypes : List AccessType := [.access3gpp]
   reachability : ReachabilityState := .reachable
-  lastKnownLocation : Tai := ""
+  lastKnownLocation : Tai := unsetTai
   pagingResponded : Bool := true
   uePosCapAvailable : Bool := false
   ueUserPlanePosCapAvailable : Bool := false
@@ -535,7 +533,7 @@ def evaluatePresenceInAoi (caps : AmfEventFeatures) (f : AoiFilter)
       match f.snssai with
       | none => true
       | some s => ue.supportedSnssaisInArea.contains s
-    if inArea && inSlice then .inAoi else .outOfAoi
+    if inArea && inSlice then .inArea else .outOfArea
 
 /-- Count UEs in an area (optionally filtering by ciphering-key subscription for `OBGAD`). -/
 @[req "REQ-29518-5.3.1.2-026"]
@@ -892,13 +890,13 @@ def buildPresenceReports (caps : AmfEventFeatures) (sub : AmfSubscription)
       match sub.target with
       | .anyUe =>
         let inReports := matchingUes.filterMap fun ue =>
-          if eval ue == .inAoi then some (mkRep ue .inAoi) else none
+          if eval ue == .inArea then some (mkRep ue .inArea) else none
         if inReports.isEmpty then
           [ { eventType := .presenceInAoiReport
             , ueId := none
             , refId := item.refId
             , anyUeInd := true
-            , presenceState := some .inAoi } ]
+            , presenceState := some .inArea } ]
         else inReports
       | _ =>
         matchingUes.map fun ue => mkRep ue (eval ue)
@@ -913,7 +911,7 @@ def buildPresenceReports (caps : AmfEventFeatures) (sub : AmfSubscription)
 def interpretOmittedPresence (reported : List EventReport) (ue : UeId) : PresenceState :=
   match reported.find? (fun r => r.ueId == some ue) with
   | some r => r.presenceState.getD .unknown
-  | none => .outOfAoi
+  | none => .outOfArea
 
 /-- Filter subsequent presence reports to only UEs whose presence state changed. -/
 @[req "REQ-29518-5.3.1.2-007"]
