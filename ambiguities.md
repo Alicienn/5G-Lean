@@ -6638,6 +6638,83 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
 
+### AMB-3613301: comparison signs lost in the TS 36.133 mapping and accuracy tables
+
+- **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4").
+- **Interpretation chosen**: lower bounds are inclusive and upper bounds exclusive; "RSRP_00" and "RSRQ_00" are the legacy "below the first bound" values; the timer table's second row means 4 s or more.
+- **Alternatives**: inclusive upper bounds.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.rsrpReport`, `rsrqReport`, `rsSinrReport`, `timerToleranceMs`
+
+### AMB-3613302: SFTD interruption share with RSRP report is not monotone in the SMTC periodicity
+
+- **TS / clause**: TS 36.133, clause 7.35.2, Table 7.35.2-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: with RSRP report the limits are 8.4 %, 6.3 %, 8.4 %, 6.3 % for 5, 10, 20 and 40 ms, so a 20 ms periodicity allows more interrupted subframes than a 10 ms one. It may be a table error.
+- **Interpretation chosen**: the values are encoded as printed.
+- **Alternatives**: none.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.sftdInterruptionPermille`, `sftd_with_rsrp_not_antitone`
+
+### AMB-3613303: bracketed processing time for SCG activation
+
+- **TS / clause**: TS 36.133, clause 7.38.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: implementation-defined
+- **Issue**: T_processing is written "[20ms]" if a PSCell parameter changes and "[5 or 10ms]" otherwise.
+- **Interpretation chosen**: T_processing is a parameter; `allowedActivationProcessing` lists the three values.
+- **Alternatives**: fix 5 or 10 ms.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.tScgActivation`, `allowedActivationProcessing`
+
+### AMB-3613304: no legacy T_q above 10 MHz
+
+- **TS / clause**: TS 36.133, clause 7.1.2, Table 7.1.2-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: the table without highSpeedEnhMeasFlag2 has rows for 1.4, 3, 5 and 10 MHz only, while the flagged table says "5 MHz or more".
+- **Interpretation chosen**: no value is defined for 15 and 20 MHz without the flag.
+- **Alternatives**: read the 10 MHz row as "10 MHz or more", which is likely intended.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.tqHalfTs`
+
+### AMB-3613305: no interruption length for a deactivated SCell with asynchronous intra-band EN-DC
+
+- **TS / clause**: TS 36.133, clauses 7.32.2.6.1 and 7.32.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: limits are given for inter-band (synchronous and asynchronous) and for synchronous intra-band EN-DC only.
+- **Interpretation chosen**: no requirement for asynchronous intra-band EN-DC.
+- **Alternatives**: use the synchronous value plus one subframe.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.deactivatedScellInterruption`, `deactivatedPscellInterruption`
+
+### AMB-3613306: wrong symbol names in the FR2 sample counts of clause 8.17.4.1.1
+
+- **TS / clause**: TS 36.133, clause 8.17.4.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: in the sentences defining M_SSB_index_NR and M_meas_period_NR, the power class 2 value is given under the name M_pss/sss_sync_NR, and the power class 4 value of M_SSB_index_NR under the name M_meas_period_NR.
+- **Interpretation chosen**: each value belongs to the quantity its sentence defines (the first words of the sentence).
+- **Alternatives**: none credible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.samples`
+
+### AMB-3613307: power class 5 missing for PSS/SSS detection in clause 8.1.2.4.21.1.1
+
+- **TS / clause**: TS 36.133, clause 8.1.2.4.21.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: M_pss/sss_sync_irat lists FR2 power classes 1 to 4, while the other two sample counts (and clause 8.17.4.1.1) also give power class 5.
+- **Interpretation chosen**: no requirement for power class 5 outside EN-DC.
+- **Alternatives**: use 64 samples as in clause 8.17.4.1.1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.samples`
+
 ### AMB-2927401: TS 29.274 Monitoring Event Information flags sit in the spare bits of octet 4
 
 - **TS / clause**: TS 29.274, clauses 8.2 and 8.120 (REQ-29274-8.120-002)

@@ -1,0 +1,10 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS36133.EnDcInterruption
+import FiveGLean.TS36133.InterRatNr
+import FiveGLean.TS36133.MeasurementGaps
+import FiveGLean.TS36133.PSCell
+import FiveGLean.TS36133.ReportMapping
+import FiveGLean.TS36133.ReportingCriteria
+import FiveGLean.TS36133.Timing
