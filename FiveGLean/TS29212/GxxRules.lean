@@ -219,7 +219,7 @@ theorem subscribeSignallingLoss_idem (b : Bool) (a s : List String) :
 /-- A BBERF supporting resource sharing reserves for the rules sharing resources when the PCRF
 asks for it. -/
 @[req "REQ-29212-4.6-027"]
-def sharingApplies (requestedByPcrf supportsSharing : Bool) : Bool :=
+def bberfSharingApplies (requestedByPcrf supportsSharing : Bool) : Bool :=
   requestedByPcrf && supportsSharing
 
 /-- The situations in which the BBERF asks for QoS rules. -/
