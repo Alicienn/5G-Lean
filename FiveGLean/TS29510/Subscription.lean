@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29510.Management
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.510: NRF subscriptions, notifications, listing and shared data retrieval
@@ -171,15 +172,9 @@ def SubCond.isSingleInstance : SubCond → Option String
 
 /-! ## PLMN / SNPN and inter-PLMN subscription identifiers -/
 
-/-- PLMN or SNPN identity carried in inter-PLMN subscriptions (clause 5.2.2.5.3). -/
-structure SubPlmnId where
-  /-- Mobile Country Code (3 digits). -/
-  mcc : String
-  /-- Mobile Network Code (2 or 3 digits). -/
-  mnc : String
-  /-- Network Identifier for an SNPN, or `none` for a PLMN. -/
-  nid : Option String := none
-  deriving DecidableEq, Repr
+/-- PLMN or SNPN identity carried in inter-PLMN subscriptions (clause 5.2.2.5.3),
+the common `PlmnIdNid` of TS 29.571. -/
+abbrev SubPlmnId := FiveGLean.TS29571.PlmnIdNid
 
 /-- Fixed magic cookie separating SNPN NID encoding from legacy PLMN subscription IDs
 (clause 5.2.2.5.3). -/
