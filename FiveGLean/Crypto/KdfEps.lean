@@ -158,7 +158,8 @@ def epsAlgKey (key : List UInt8) (t : AlgType) (algId : UInt8) (nBits : Nat) : L
 
 /-- The algorithm identity octet has its four most significant bits at zero. -/
 theorem algId_octet_high_nibble (a : UInt8) : (a &&& 0x0F) &&& 0xF0 = 0 := by
-  bv_decide
+  revert a
+  decide
 
 /-- NAS keys use K_ASME, RRC and UP keys use K_eNB as input key (A.7, A.6 of the hierarchy):
 the two are separated by the algorithm type distinguisher of Table A.7-1. -/

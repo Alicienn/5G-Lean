@@ -42,7 +42,8 @@ def withSeparationBit (amf : Octets) : Octets :=
 theorem separationBit_withSeparationBit (b : UInt8) (r : Octets) :
     separationBit (withSeparationBit (b :: r)) = true := by
   simp only [withSeparationBit, separationBit, bne_iff_ne, ne_eq]
-  bv_decide
+  revert b
+  decide
 
 /-- An EPS authentication vector: it holds K_ASME, never CK or IK (clause 6.1.2). -/
 structure EpsAv where
