@@ -1,0 +1,4 @@
+@6.10.6.2.2 DeconcealReqData
+001|suci|R|-
+@6.10.6.2.3 DeconcealRspData
+001|supi|C|supiDeconcealedFromInputSuci

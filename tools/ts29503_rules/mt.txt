@@ -1,0 +1,14 @@
+@6.7.6.2.3 LocationInfoRequest
+001|req5gsLoc|V|location5gsRequested|true
+002,004,006,008|req5gsLoc|C|encodingAsSpecified
+010|req5gsLoc|C|encodingAsSpecified
+003|reqCurrentLoc|O|locationInformationRequested
+005|reqRatType|V|ratTypeRequested|true
+007|reqTimeZone|V|localTimeZoneRequested|true
+009|reqServingNode|V|onlyServingNodeAddressRequested|true
+@6.7.6.2.4 LocationInfoResult
+001|currentLoc|C|currentLocationSetAsSpecified
+002|geoInfo|C|geographicalInformationOfUe
+003|locationAge|C|ageOfLocationInformation
+004|ratType|C|currentRatTypeOfUe
+005|timezone|C|localTimeZoneOfUe
