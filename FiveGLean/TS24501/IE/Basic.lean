@@ -125,7 +125,7 @@ def protocolErrorUnspecified : Cause5GMM := ⟨111⟩
 theorem normalize_idem (c : Cause5GMM) : c.normalize.normalize = c.normalize := by
   unfold normalize
   split
-  · rename_i h; simp [normalize, h]
+  · rename_i h; simp
   · decide
 
 end Cause5GMM
@@ -210,6 +210,6 @@ structure Snn where
   deriving Repr, DecidableEq
 
 def Snn.WellFormed (s : Snn) : Prop :=
-  String.validateUTF8 (ByteArray.mk s.octets.toArray) = true ∧ ∀ b ∈ s.octets, b ≠ 0
+  ByteArray.validateUTF8 (ByteArray.mk s.octets.toArray) = true ∧ ∀ b ∈ s.octets, b ≠ 0
 
 end FiveGLean.TS24501.IE

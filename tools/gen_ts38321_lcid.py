@@ -257,6 +257,9 @@ round-trip theorems `ofCode_code` (on well-formed values) and `code_ofCode`
 
 namespace FiveGLean.TS38321
 
+-- Generated proofs use one uniform simp set for every case, so some arguments are unused.
+set_option linter.unusedSimpArgs false
+
 '''
     sys.stdout.write(head + "\n".join(parts) + "\nend FiveGLean.TS38321\n")
 
