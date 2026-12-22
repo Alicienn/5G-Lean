@@ -6338,6 +6338,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
 
+### AMB-3813304: TS 38.133 clause 6.2.1A.2.1 annex references of detectable CCA cells
+
+- **TS / clause**: TS 38.133, clause 6.2.1A.2.1 (REQ-38133-6.2.1A.2.1-004, -007)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The intra-frequency CCA cell cites annex B.2.3 and the inter-frequency one B.2.2, while B.2.2 is titled intra-frequency and B.2.3 inter-frequency measurements (clause 6.2.1.2.1 uses them that way), and annex B.2.9 and B.2.10 hold the CCA conditions.
+- **Interpretation chosen**: The model records the references as written.
+- **Alternatives**: read them as B.2.9 (intra) and B.2.10 (inter).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.Reestablishment.sideIntraCca`, `FiveGLean.TS38133.Reestablishment.sideInterCca`
+
 ### AMB-36001: E-UTRA RRC events received in an unexpected state
 
 - **TS / clause**: TS 36.331, clause 5.3
@@ -6359,14 +6370,3 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: release to `RRC_IDLE`.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
-
-### AMB-3813304: TS 38.133 clause 6.2.1A.2.1 annex references of detectable CCA cells
-
-- **TS / clause**: TS 38.133, clause 6.2.1A.2.1 (REQ-38133-6.2.1A.2.1-004, -007)
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: contradiction
-- **Issue**: The intra-frequency CCA cell cites annex B.2.3 and the inter-frequency one B.2.2, while B.2.2 is titled intra-frequency and B.2.3 inter-frequency measurements (clause 6.2.1.2.1 uses them that way), and annex B.2.9 and B.2.10 hold the CCA conditions.
-- **Interpretation chosen**: The model records the references as written.
-- **Alternatives**: read them as B.2.9 (intra) and B.2.10 (inter).
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS38133.Reestablishment.sideIntraCca`, `FiveGLean.TS38133.Reestablishment.sideInterCca`
