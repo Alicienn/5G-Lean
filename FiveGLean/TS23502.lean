@@ -32,6 +32,7 @@ import FiveGLean.TS23502.AccessHandover
 import FiveGLean.TS23502.MobilityTests
 import FiveGLean.TS23502.LocationReporting
 import FiveGLean.TS23502.EpsGeneral
+import FiveGLean.TS23502.EpsN26Handover
 
 /-!
 # TS 23.502: procedures for the 5G system
