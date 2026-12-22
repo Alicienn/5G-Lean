@@ -7,4 +7,7 @@ import FiveGLean.TS36133.MeasurementGaps
 import FiveGLean.TS36133.PSCell
 import FiveGLean.TS36133.ReportMapping
 import FiveGLean.TS36133.ReportingCriteria
+import FiveGLean.TS36133.Rlm
+import FiveGLean.TS36133.SCellActivation
+import FiveGLean.TS36133.Sftd
 import FiveGLean.TS36133.Timing
