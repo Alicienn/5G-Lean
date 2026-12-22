@@ -6887,3 +6887,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: 10 cycles in both groups, matching the DRX tables.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.interMeasureCycles`
+
+### AMB-3613311: detection time of the eDRX_IDLE intra-frequency table
+
+- **TS / clause**: TS 36.133, table 4.2.2.3-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: for eDRX_IDLE cycles of 10.24 s and more the detection column gives "(23)" once, in a merged cell, without a time.
+- **Interpretation chosen**: 23 DRX cycles for every DRX cycle length of the rows.
+- **Alternatives**: 23 applies only to the first DRX cycle length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.intraReselectionEdrxCycles`
