@@ -38,13 +38,15 @@ def vrbIsPerm (L nStart nSize : Nat) : Bool :=
 
 /-! ### PRB bundling -/
 
-#guard prgSizeSelect .notConfigured false false 10 == .n2
-#guard prgSizeSelect (.staticBundling .n4) true true 3 == .n4
-#guard prgSizeSelect (.dynamicBundling [.n4] .n2) false true 100 == .n2
-#guard prgSizeSelect (.dynamicBundling [.n4] .n2) true true 100 == .n4
-#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 3 == .wideband
-#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 2 == .n2
-#guard prgSizeSelect (.dynamicBundling [.wideband, .n4] .n2) true false 50 == .n4
+#guard prgSizeSelect .notConfigured false false 10 100 == .n2
+#guard prgSizeSelect (.staticBundling .n4) true true 3 100 == .n4
+#guard prgSizeSelect (.dynamicBundling [.n4] .n2) false true 100 100 == .n2
+#guard prgSizeSelect (.dynamicBundling [.n4] .n2) true true 100 100 == .n4
+#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 51 100 == .wideband
+#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 50 100 == .n2
+-- 3 PRBs of a 100 PRB bandwidth part are not wideband
+#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 3 100 == .n2
+#guard prgSizeSelect (.dynamicBundling [.wideband, .n4] .n2) true false 50 60 == .n4
 #guard prgFirstSize 3 4 == 1
 #guard prgLastSize 3 10 4 == 1
 #guard prgLastSize 0 8 4 == 4
