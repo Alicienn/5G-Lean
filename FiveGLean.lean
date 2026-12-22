@@ -186,6 +186,7 @@ import FiveGLean.TS38331.SidelinkSync
 import FiveGLean.TS38331.SidelinkMeas
 import FiveGLean.TS38331.SidelinkRelaySelect
 import FiveGLean.TS38331.FieldServingCell
+import FiveGLean.TS38331.FieldRach
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
