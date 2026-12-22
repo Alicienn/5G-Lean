@@ -81,3 +81,8 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
+| 29.531 | 5.2.2.2.2, 5.2.2.2.4 | `FiveGLean.TS29531.compatible`, `configuredSnssais` | none | NSSRG rule (simultaneous S-NSSAIs share a group; without UE support, only those compatible with the default ones) is TS 23.501 clause 5.15.12, not in this TS | unchecked |
+| 29.531 | 6.1.6.2.6 | `FiveGLean.TS29531.maxAllowed` | none | the limit of 8 allowed S-NSSAIs is in TS 24.501, only referenced by this TS | unchecked |
+| 29.531 | 6.1.6.2.2 | `FiveGLean.TS29531.targetCandidates` | none | selection of Target NSSAI S-NSSAIs follows TS 23.501 clause 5.3.4.3.3, only referenced by this TS | unchecked |
+| 29.531 | 5.2.1 | `FiveGLean.TS29531.homeNssfAddress` | none | self-constructed NSSF FQDN format of TS 23.003 | unchecked |
+| 29.531 | 6.2.3.2.3 | `FiveGLean.TS29531.avPut` | none | choice: the whole PUT is rejected when any provided S-NSSAI is unsupported in the PLMN | unchecked |
