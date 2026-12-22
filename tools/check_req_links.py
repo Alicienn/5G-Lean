@@ -17,7 +17,7 @@ from pathlib import Path
 
 MAX_IDS = 4
 # Further directories checked by default.
-EXTRA_ROOTS = ["TS38212", "TS38300", "TS38306", "TS38423"]
+EXTRA_ROOTS = ["TS38212", "TS38300", "TS38306", "TS38423", "TS38473"]
 ATTR = re.compile(r'(?:@\[|attribute \[)req((?:\s+"[^"]*")+)\s*\]')
 
 
