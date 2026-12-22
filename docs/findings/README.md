@@ -26,6 +26,13 @@ were derived from clause text, not from equations.
 | [F4](F4-forged-reject-counter-saturation.md) | 4.4.4.2, 5.3.20.2, 5.4.1.3.5 | weak safeguard | low to medium |
 | [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
 
+### TS 33.501 (prefix F33501-A1)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F33501-A1-01](F33501-A1-01-emergency-pei-only-ues.md) | 10.2.2.1 a) vs 10.2.2.2 b) | contradiction | low to medium |
+| [F33501-A1-02](F33501-A1-02-emergency-wording.md) | 10.2.1.3, 10.2.2.2 | editorial | low |
+
 ## Ruled out
 
 * **Contradictory obligations inside one state.** For every substate of
