@@ -183,11 +183,41 @@ def tsPkt : GtpuTransportPacket :=
 #guard (gtpuHandleTunnelStatus upfState { tsPkt with pkt := { tsPkt.pkt with header := { msgType := 253, teid := 999 } } }).2 == [.ignore]
 
 -- Reliable delivery: Echo Request, T3-RESPONSE retry, N3-REQUESTS failure, duplicate response
-def sentPair := gtpuSendEchoRequest upfState gnbIp 40000
+def sentPair := gtpuSendEchoRequest upfState gnbIp 1000 40000
 #guard sentPair.1.pendingReqs.length == 1
 #guard gtpuCanSendEcho false false false (some 100) 159 == false
 #guard gtpuCanSendEcho false false false (some 100) 160 == true
 #guard gtpuCanSendEcho true false false none 100 == false
+
+#guard (gtpuSendEchoRequest sentPair.1 gnbIp 1059).2 == []
+#guard (gtpuSendEchoRequest sentPair.1 gnbIp 1060).2.length == 1
+#guard (gtpuSendEchoRequest upfState mcastV4 0).2 == []
+
+-- A version other than 1 is rejected; a GTP' packet is discarded by the entity
+#guard decodeGtpuHeader (Bytes.octet 0x52 :: hdrSeq.encode.tail) == none
+#guard (gtpuStep upfState { echoReqPkt with pkt :=
+  { header := { echoReqPkt.pkt.header with pt := false } } }).2 == [.discard]
+
+-- Unknown TLV information elements are skipped, unknown TV ones reject the message
+#guard decodeGtpuIEs ([Bytes.octet 200, 0, 2, 9, 9] ++ ieTeid.encode) == some [ieTeid]
+#guard decodeGtpuIEs ([Bytes.octet 100, 0, 0] ++ ieTeid.encode) == none
+#guard decodeGtpuIEs [Bytes.octet 200, 0, 9, 1] == none
+
+-- Unknown required extension header on an Echo Request
+#guard ((gtpuStep upfState { echoReqPkt with pkt :=
+  { echoReqPkt.pkt with exts := [{ extType := 0xFE, content := [0, 0] }] } }).2.drop 1) ==
+  [.discard, .logError gnbIp 0xFE]
+
+-- No Echo Response and no Error Indication towards multicast
+#guard (gtpuStep upfState { echoReqPkt with transport :=
+  { echoReqPkt.transport with dstIp := mcastV4 } }).2 == [.discard]
+#guard (gtpuStep upfState { badTeidPkt with transport :=
+  { badTeidPkt.transport with dstIp := mcastV4 } }).2 == [.discard]
+#guard gtpuBuildEndMarker upfIp { tun with isMulticast := true } none == none
+
+-- An intermediate node drops an unknown class-01 header and keeps the others
+#guard gtpuForwardExts [] [extPsc, extUdp] == [extPsc]
+#guard gtpuForwardExts [GtpuExtType.udpPort] [extPsc, extUdp] == [extPsc, extUdp]
 
 -- In-sequence reorder buffer
 #guard gtpuReorderInSeq 10 [] 11 [11] == (10, [(11, [11])], [])

@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 29.244 clause 5.21: UE IP address allocation
+
+Allocation by the CP or the UP function, by an SMF set with DHCP or AAA, and UE IP
+address usage reporting.
+-/
+
+namespace FiveGLean.TS29244.UeIpAddress
+
+/-- What can be assigned over N4 or Sxb. -/
+@[req "REQ-29244-5.21.1-001" "REQ-29244-5.21.1-002" "REQ-29244-5.21.1-003"]
+inductive UeAddress where
+  | ipv4 (address : Nat)
+  | ipv6 (address : Nat) (prefixLength : Nat)
+  deriving DecidableEq, Repr
+
+/-- Valid without the IP6PL feature: an IPv4 address or a /64 prefix, or a shorter
+prefix used for prefix delegation; with IP6PL, any prefix length. -/
+@[req "REQ-29244-5.21.1-004" "REQ-29244-5.21.1-005"]
+def valid (ip6pl delegation : Bool) : UeAddress → Bool
+  | .ipv4 _ => true
+  | .ipv6 _ n => n ≤ 128 && (ip6pl || n == 64 || (delegation && n < 64))
+
+theorem valid_64 (a : Nat) (d : Bool) : valid false d (.ipv6 a 64) = true := by simp [valid]
+
+/-- Several addresses for one session need IP6PL: several /128 addresses, or a
+/64 default prefix with shorter delegated prefixes. -/
+@[req "REQ-29244-5.21.1-006" "REQ-29244-5.21.1-007" "REQ-29244-5.21.1-008"]
+def validSet (ip6pl : Bool) (l : List UeAddress) : Bool :=
+  let is128 := fun a => match a with | UeAddress.ipv6 _ n => n == 128 | _ => false
+  let is64 := fun a => match a with | UeAddress.ipv6 _ n => n == 64 | _ => false
+  let delegated := fun a => match a with | UeAddress.ipv6 _ n => decide (n < 64) | _ => false
+  decide (l.length ≤ 1) ||
+    (ip6pl && (l.all is128 ||
+      ((l.filter is64).length == 1 && l.all (fun a => is64 a || delegated a))))
+
+theorem validSet_needs_ip6pl (l : List UeAddress) (h : validSet false l = true) :
+    l.length ≤ 1 := by simpa [validSet] using h
+
+/-- Who allocates. -/
+@[req "REQ-29244-5.21.1-009"]
+inductive Allocator where
+  | cp
+  | up
+  | external
+  deriving DecidableEq, Repr
+
+/-- An address pool is controlled by one entity: pool names are unique. -/
+@[req "REQ-29244-5.21.1-010"]
+def poolsUnique (pools : List (Nat × Allocator)) : Bool := decide (pools.map (·.1)).Nodup
+
+/-- UP function features relevant to allocation. -/
+structure Features where
+  ueip : Bool
+  sset : Bool
+  mpas : Bool
+  perSlice : Bool := false
+  usageReporting : Bool := false
+  deriving DecidableEq, Repr
+
+/-- SSET or MPAS require allocation in the UP function, which sets the UEIP
+feature flag. -/
+@[req "REQ-29244-5.21.1-011" "REQ-29244-5.21.1-012"]
+def featuresValid (f : Features) : Bool := !(f.sset || f.mpas) || f.ueip
+
+/-- The CP function decides where to allocate from its configuration; with SSET
+or MPAS the SMF set may decide the CP function allocates. -/
+@[req "REQ-29244-5.21.1-013" "REQ-29244-5.21.1-014" "REQ-29244-5.21.1-015"]
+def decideAllocator (f : Features) (configuredUp smfSetWantsCp : Bool) : Allocator :=
+  if (f.sset || f.mpas) && smfSetWantsCp then .cp
+  else if f.ueip && configuredUp then .up
+  else .cp
+
+theorem decideAllocator_up (f : Features) (c s : Bool) (h : decideAllocator f c s = .up) :
+    f.ueip = true := by
+  unfold decideAllocator at h
+  split at h
+  · cases h
+  · split at h
+    · rename_i h2; simp at h2; exact h2.1
+    · cases h
+
+/-! ## Allocation in the CP function (5.21.2) -/
+
+/-- The full list of addresses the CP function provides in the PDI or Traffic
+Endpoint: it replaces what the UP function had. -/
+@[req "REQ-29244-5.21.2.1-001" "REQ-29244-5.21.2.1-002"]
+def provide (_old assigned : List UeAddress) : List UeAddress := assigned
+
+/-- Servers used by an SMF set, several for resiliency. -/
+@[req "REQ-29244-5.21.2.2-001" "REQ-29244-5.21.2.2-002"]
+structure Servers where
+  dhcpV4 : List Nat
+  dhcpV6 : List Nat
+  aaa : List Nat
+  deriving DecidableEq, Repr
+
+/-- A lease, held by whichever SMF currently serves the session. -/
+structure Lease where
+  address : UeAddress
+  holder : Nat
+  expiry : Nat
+  deriving DecidableEq, Repr
+
+/-- Operations on a lease. -/
+inductive LeaseOp where
+  | takeOver (smf : Nat)
+  | renew (lifetime : Nat)
+  | release
+  deriving DecidableEq, Repr
+
+/-- Any SMF of the set may take over, renew or release; renewing keeps the
+address. -/
+@[req "REQ-29244-5.21.2.2-003" "REQ-29244-5.21.2.2-005"]
+def applyLease (now : Nat) (l : Lease) : LeaseOp → Option Lease
+  | .takeOver s => some { l with holder := s }
+  | .renew t => some { l with expiry := now + t }
+  | .release => none
+
+theorem renew_keeps_address (now t : Nat) (l l' : Lease)
+    (h : applyLease now l (.renew t) = some l') : l'.address = l.address := by
+  simp [applyLease] at h; subst h; rfl
+
+/-- The lease time may be set long; renewal starts when expiry approaches. -/
+@[req "REQ-29244-5.21.2.2-004"]
+def renewalDue (now margin : Nat) (l : Lease) : Bool := decide (l.expiry ≤ now + margin)
+
+/-! ## Allocation in the UP function (5.21.3.1) -/
+
+/-- The request from the CP function in a PDR or Traffic Endpoint. -/
+structure Request where
+  chooseV4 : Bool
+  chooseV6 : Bool
+  prefixLength : Option Nat
+  networkInstance : Nat
+  pool : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The CP function sets a CHOOSE flag, indicates a non default prefix length and
+includes the network instance. -/
+@[req "REQ-29244-5.21.3.1-001" "REQ-29244-5.21.3.1-002" "REQ-29244-5.21.3.1-003"
+  "REQ-29244-5.21.3.1-004"]
+def request (v4 v6 : Bool) (length : Nat) (ni : Nat) (pool : Option Nat) : Request :=
+  { chooseV4 := v4, chooseV6 := v6
+    prefixLength := if v6 && length != 64 then some length else none
+    networkInstance := ni, pool := pool }
+
+/-- A request for one address shared by several PDRs: each PDR gets the CHOOSE
+flag. -/
+@[req "REQ-29244-5.21.3.1-005" "REQ-29244-5.21.3.1-006"]
+def requestShared (r : Request) (pdrs : List Nat) : List (Nat × Request) := pdrs.map (·, r)
+
+/-- A pool of the UP function: a free list and what is assigned to whom. -/
+structure Pool where
+  free : List Nat
+  assigned : List (Nat × Nat)
+  deriving DecidableEq, Repr
+
+/-- Allocate an address to an owner (a PDR, Traffic Endpoint or session). -/
+def Pool.alloc (p : Pool) (owner : Nat) : Option (Pool × Nat) :=
+  match p.free with
+  | [] => none
+  | a :: rest => some (⟨rest, (owner, a) :: p.assigned⟩, a)
+
+/-- Release the addresses of an owner when its session is deleted or its Traffic
+Endpoint or last PDR is removed. -/
+@[req "REQ-29244-5.21.3.1-008"]
+def Pool.release (p : Pool) (owner : Nat) : Pool :=
+  ⟨p.free ++ (p.assigned.filter (·.1 == owner)).map (·.2), p.assigned.filter (·.1 != owner)⟩
+
+theorem release_clears (p : Pool) (o : Nat) : ∀ x ∈ (p.release o).assigned, x.1 ≠ o := by
+  intro x hx
+  simp [Pool.release] at hx
+  exact hx.2
+
+/-- On success the response returns the full list of assigned addresses. -/
+@[req "REQ-29244-5.21.3.1-007"]
+def responseAddresses (p : Pool) (owner : Nat) : List Nat :=
+  (p.assigned.filter (·.1 == owner)).map (·.2)
+
+theorem alloc_in_response (p p' : Pool) (o a : Nat) (h : p.alloc o = some (p', a)) :
+    a ∈ responseAddresses p' o := by
+  unfold Pool.alloc at h
+  split at h
+  · cases h
+  · simp at h
+    obtain ⟨h1, h2⟩ := h
+    subst h1 h2
+    simp [responseAddresses]
+
+/-- With the per slice feature enabled the S-NSSAI is part of the pool choice. -/
+@[req "REQ-29244-5.21.3.1-009"]
+def poolKey (f : Features) (ni : Nat) (pool : Option Nat) (snssai : Nat) :
+    Nat × Option Nat × Option Nat :=
+  (ni, pool, if f.perSlice then some snssai else none)
+
+/-! ## Usage reporting (5.21.3.2) -/
+
+/-- A UE IP Address Usage Information. -/
+@[req "REQ-29244-5.21.3.2-005" "REQ-29244-5.21.3.2-006"]
+structure Usage where
+  networkInstance : Nat
+  pool : Option Nat
+  sequence : Nat
+  validUntil : Nat
+  ratio : Nat
+  snssai : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The UP function reports pools whose occupation exceeds the threshold, when
+both sides support the feature. -/
+@[req "REQ-29244-5.21.3.2-001" "REQ-29244-5.21.3.2-002"]
+def shouldReport (upSupports cpSupports : Bool) (used configured threshold : Nat) : Bool :=
+  upSupports && cpSupports && decide (threshold * configured < 100 * used)
+
+/-- A report per network instance or pool, with the S-NSSAI if per slice. -/
+@[req "REQ-29244-5.21.3.2-003" "REQ-29244-5.21.3.2-004"]
+def report (perSlice : Bool) (snssai : Nat) (u : Usage) : Usage :=
+  { u with snssai := if perSlice then some snssai else none }
+
+/-- A renewed or changed report increments the sequence number and carries a new
+validity timer. -/
+@[req "REQ-29244-5.21.3.2-007" "REQ-29244-5.21.3.2-008" "REQ-29244-5.21.3.2-009"]
+def renew (u : Usage) (ratio validUntil : Nat) : Usage :=
+  { u with ratio := ratio, validUntil := validUntil, sequence := u.sequence + 1 }
+
+theorem renew_sequence (u : Usage) (r v : Nat) : u.sequence < (renew u r v).sequence :=
+  Nat.lt_succ_self _
+
+/-- The CP function stores the latest information and ignores older ones. -/
+@[req "REQ-29244-5.21.3.2-010" "REQ-29244-5.21.3.2-011" "REQ-29244-5.21.3.2-012"]
+def receive (stored : Option Usage) (incoming : Option Usage) : Option Usage :=
+  match stored, incoming with
+  | s, none => s
+  | none, some u => some u
+  | some s, some u => if u.sequence ≤ s.sequence then some s else some u
+
+theorem receive_ignores_old (s u : Usage) (h : u.sequence ≤ s.sequence) :
+    receive (some s) (some u) = some s := by simp [receive, h]
+
+theorem receive_keeps_without (s : Usage) : receive (some s) none = some s := rfl
+
+/-- Expired information is deleted. -/
+@[req "REQ-29244-5.21.3.2-013"]
+def expire (now : Nat) (s : Option Usage) : Option Usage := s.filter (now < ·.validUntil)
+
+end FiveGLean.TS29244.UeIpAddress
