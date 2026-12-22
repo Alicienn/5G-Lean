@@ -6172,3 +6172,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+### AMB-36001: E-UTRA RRC events received in an unexpected state
+
+- **TS / clause**: TS 36.331, clause 5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Nothing says what the UE does with a message or indication that no procedure expects (for example `RRCConnectionReconfiguration` in `RRC_IDLE`).
+- **Interpretation chosen**: The event is ignored.
+- **Alternatives**: treat it as a protocol error.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.handle`
+
+### AMB-36002: Suspension requested without AS security towards EPC
+
+- **TS / clause**: TS 36.331, clause 5.3.8.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: No behaviour is stated for `rrc-Suspend` or `rrc-InactiveConfig` received by a UE connected to EPC without AS security; the network does not send it.
+- **Interpretation chosen**: Handled as in the secured case.
+- **Alternatives**: release to `RRC_IDLE`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
