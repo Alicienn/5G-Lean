@@ -440,6 +440,7 @@ import FiveGLean.TS29501.ApiVersion
 import FiveGLean.TS29501.ApiVersionTests
 import FiveGLean.TS29501.Uri
 import FiveGLean.TS29501.UriTests
+import FiveGLean.TS29501.Recovered
 import FiveGLean.TS29501.Methods
 import FiveGLean.TS29501.MethodsTests
 import FiveGLean.TS29501.MethodsMore
