@@ -192,4 +192,93 @@ theorem sgnb_addition_once (p : EnDc.SnPolicy) (es : List EnDc.ErabToAdd) :
     subst hij
     exact EnDc.admitted_disjoint p es i hi hj
 
+/-- The admitted keys of an admission given by an optional refusal. -/
+theorem filterMap_refusal {α ρ ι : Type} (l : List α) (refusal : α → Option ρ) (key : α → ι) :
+    (l.filterMap fun e => (match refusal e with
+      | some c => Except.error c
+      | none => Except.ok (key e)).toOption) =
+      (l.filter fun e => (refusal e).isNone).map key := by
+  induction l with
+  | nil => rfl
+  | cons e l ih =>
+    cases h : refusal e <;> simp_all [Except.toOption]
+
+/-- `SGNB MODIFICATION REQUEST ACKNOWLEDGE`: the added and modified E-RABs, and those refused. -/
+@[req "REQ-36423-9.1.4.6-001"]
+theorem sgnb_modification_once (p : EnDc.SnPolicy) (r : EnDc.ModificationRequest) :
+    onceAcross ((r.added p).map (·.id) ++ (r.modified p).map (·.id))
+      ((r.refused p).map (·.id)) := by
+  let f : EnDc.ErabToAdd ⊕ EnDc.ErabToModify → Except EnDc.Cause ErabId
+    | .inl e => match EnDc.additionRefusal p r.changedIds e with
+      | some c => .error c
+      | none => .ok e.id
+    | .inr e => match EnDc.modificationRefusal p r.changedIds e with
+      | some c => .error c
+      | none => .ok e.id
+  let key : EnDc.ErabToAdd ⊕ EnDc.ErabToModify → ErabId := Sum.elim (·.id) (·.id)
+  let es := r.toAdd.map Sum.inl ++ r.toModify.map Sum.inr
+  have hids : es.map key = r.changedIds := by
+    simp [es, key, EnDc.ModificationRequest.changedIds, Function.comp_def]
+  have h := reported_once es f key id .multipleErabIdInstances
+    (fun x b hx => by
+      cases x with
+      | inl e =>
+        simp only [f] at hx
+        split at hx <;> cases hx
+        rfl
+      | inr e =>
+        simp only [f] at hx
+        split at hx <;> cases hx
+        rfl)
+    (fun x hx => by
+      rw [hids] at hx
+      cases x with
+      | inl e =>
+        have hd : EnDc.duplicated r.changedIds e.id = true := decide_eq_true hx
+        simp [f, EnDc.additionRefusal, EnDc.duplicateRefusal, hd]
+      | inr e =>
+        have hd : EnDc.duplicated r.changedIds e.id = true := decide_eq_true hx
+        simp [f, EnDc.modificationRefusal, EnDc.duplicateRefusal, hd])
+    ((r.refused p).map fun x => (x.id, x.cause)) (fun y hy => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+      unfold EnDc.ModificationRequest.refused at hx
+      rcases List.mem_append.mp (List.mem_eraseDups.mp hx) with hx | hx
+      · unfold EnDc.notAdmittedList at hx
+        obtain ⟨e, he, hex⟩ := List.mem_filterMap.mp (List.mem_eraseDups.mp hx)
+        obtain ⟨c, hc, rfl⟩ := Option.map_eq_some_iff.mp hex
+        exact ⟨.inl e, List.mem_append_left _ (List.mem_map_of_mem he), c, by simp [f, hc], rfl⟩
+      · obtain ⟨e, he, hex⟩ := List.mem_filterMap.mp hx
+        obtain ⟨c, hc, rfl⟩ := Option.map_eq_some_iff.mp hex
+        exact ⟨.inr e, List.mem_append_right _ (List.mem_map_of_mem he), c, by simp [f, hc], rfl⟩)
+    (by
+      refine List.Nodup.map (fun a b hab => ?_) (by
+        unfold EnDc.ModificationRequest.refused
+        exact List.nodup_eraseDups)
+      cases a
+      cases b
+      simp_all)
+  have hadm : (es.filterMap fun x => (f x).toOption).map id =
+      (r.added p).map (·.id) ++ (r.modified p).map (·.id) := by
+    have h1 : (r.added p).map (·.id) =
+        (r.toAdd.filter fun e => (EnDc.additionRefusal p r.changedIds e).isNone).map (·.id) := by
+      simp only [EnDc.ModificationRequest.added, EnDc.admittedList, List.map_map]
+      rfl
+    have h2 : (r.modified p).map (·.id) =
+        (r.toModify.filter fun e =>
+          (EnDc.modificationRefusal p r.changedIds e).isNone).map (·.id) := by
+      simp only [EnDc.ModificationRequest.modified, List.map_map]
+      rfl
+    rw [List.map_id, h1, h2, ← filterMap_refusal, ← filterMap_refusal]
+    simp only [es, List.filterMap_append, List.filterMap_map]
+    congr 1
+    · congr 1
+      funext e
+      cases he : EnDc.additionRefusal p r.changedIds e <;> simp [f, he]
+    · congr 1
+      funext e
+      cases he : EnDc.modificationRefusal p r.changedIds e <;> simp [f, he]
+  unfold onceAcross
+  rw [hadm] at h
+  simpa [Function.comp_def] using h
+
 end FiveGLean.TS36423.Ies

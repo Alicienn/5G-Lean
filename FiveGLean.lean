@@ -136,7 +136,14 @@ import FiveGLean.TS36423.Global.Other
 import FiveGLean.TS36423.Global.ResourceStatus
 import FiveGLean.TS36423.Global.Setup
 import FiveGLean.TS36423.Global.Tests
+import FiveGLean.TS36423.Ies.Descriptive
 import FiveGLean.TS36423.Ies.Lists
+import FiveGLean.TS36423.Ies.Mdt
+import FiveGLean.TS36423.Ies.Presence
+import FiveGLean.TS36423.Ies.Semantics
+import FiveGLean.TS36423.Ies.Stateful
+import FiveGLean.TS36423.Ies.Syntax
+import FiveGLean.TS36423.Ies.Tests
 import FiveGLean.TS36423.Mobility.Admission
 import FiveGLean.TS36423.Mobility.Context
 import FiveGLean.TS36423.Mobility.Release
