@@ -60,6 +60,8 @@ equations, e.g. with libreoffice-math installed).
 | 38.211 | 6.3.1.5 | `Codebook8F.extra29/39/40` explicit codewords (nested `matrix` cells decoded by hand), `Codebook8Sub.tbl38` | 3857 | nested LaTeX matrices in the conversion | unchecked |
 | 38.413 | 9.3.1.198, 9.3.1.199 | `Descriptive.capacityClassValue`, `Descriptive.capacityValue` linear formulas ("linear relation", "linear scale") | none | the spec gives no formula, one reading chosen | unchecked |
 | 38.413 | 9.3.3.21 | `Descriptive.isPrintableChar` PrintableString alphabet | none | alphabet defined in X.680, not in the TS | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.amrBits`, `amrWbBits` | none | speech bits per AMR and AMR-WB mode come from TS 26.101 and TS 26.201, not converted here; checked against the b=AS example of the clause | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.evsPrimaryAs` | none | EVS header-full layout (one ToC octet and one CMR octet) comes from TS 26.445; checked against the b=AS example of the clause (42 kbit/s) | unchecked |
 | 29.501 | 4.6.1.1.1.2 | `resolveLocation` reference resolution (RFC 3986 clause 5, simplified) | none | defined in RFC 3986, not in the TS | unchecked |
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
@@ -84,8 +86,6 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | C.3.4.2 | `FiveGLean.Crypto.Ecies.pP`, `pB`, `pN`, `pG`, `padd`, `decompress` | none | secp256r1 domain parameters and SEC 1 point compression are in the referenced standards ([30], [29]), not in the TS text; checked by `onCurve pG`, `n * G = infinity` and the Annex C.4.4.1 data | diff (Annex C.4.4.1 data) |
 | 33.501 | C.3.2 | `FiveGLean.Crypto.Ecies.x963Kdf` | none | ANSI X9.63 KDF (counter from 1, `Z \|\| counter \|\| SharedInfo`) is in the referenced standard [29]; layout of the keying data (enc key, ICB, MAC key) is in C.3.2 | diff (Annex C.4 data) |
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
-| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.amrBits`, `amrWbBits` | none | speech bits per AMR and AMR-WB mode come from TS 26.101 and TS 26.201, not converted here; checked against the b=AS example of the clause | unchecked |
-| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.evsPrimaryAs` | none | EVS header-full layout (one ToC octet and one CMR octet) comes from TS 26.445; checked against the b=AS example of the clause (42 kbit/s) | unchecked |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
 | 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | unchecked |
