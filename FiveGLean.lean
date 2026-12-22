@@ -93,6 +93,12 @@ import FiveGLean.TS24501.Msg.Views
 import FiveGLean.TS24501.Tests
 import FiveGLean.TS24501.MM.BehaviourConsistency
 import FiveGLean.TS24501.MM.SecurityProperties
+import FiveGLean.TS38201.General
+import FiveGLean.TS38201.Documents
+import FiveGLean.TS38201.Links
+import FiveGLean.TS38202.Model
+import FiveGLean.TS38202.Combinations
+import FiveGLean.TS38202.Tests
 import FiveGLean.TS38212.Crc
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
