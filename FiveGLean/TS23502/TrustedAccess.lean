@@ -306,4 +306,18 @@ release the Yt' connection. -/
   "REQ-23502-4.12.8-101"]
 def twifRelease (initiate : Bool) : Option String := if initiate then some "Yt'" else none
 
+/-- The later procedures restate the same substitutions: TNAP for the untrusted
+access and TNGF for the N3IWF. -/
+@[req "REQ-23502-4.12.8-027" "REQ-23502-4.12.8-030" "REQ-23502-4.12.8-031"
+  "REQ-23502-4.12.8-035"]
+theorem substitution_gateway : substitution.accessPoint = "TNAP" ∧ substitution.gateway = "TNGF" :=
+  ⟨rfl, rfl⟩
+
+/-- A L4S Child SA may be dedicated; UE and TNGF mark its packets with the DSCP, and
+the network may retry without the additional QoS information. In the wireline
+case the TWIF replaces the TNGF. -/
+@[req "REQ-23502-4.12.8-056" "REQ-23502-4.12.8-057" "REQ-23502-4.12.8-059"
+  "REQ-23502-4.12.8-095"]
+def dscpMark (dscp : Option Nat) (packet : Nat) : Nat × Option Nat := (packet, dscp)
+
 end FiveGLean.TS23502.Trusted

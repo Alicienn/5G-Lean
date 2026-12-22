@@ -174,6 +174,12 @@ def endpoints (receiving self : Nat) : Endpoints :=
 def groupSubscriptions (amfs : List Nat) (e : Endpoints) : List (Nat × Endpoints) :=
   amfs.map fun a => (a, e)
 
+/-- The NEF may store the information in the UDR with its time stamp, by creating
+or updating the record. -/
+@[req "REQ-23502-4.15.3.2.2-004" "REQ-23502-4.15.3.2.3-005" "REQ-23502-4.15.3.2.3-009"]
+def storeWithTimestamp (udr : List (Nat × Nat)) (info time : Nat) : List (Nat × Nat) :=
+  udr.filter (·.1 != info) ++ [(info, time)]
+
 /-- Subscription limits a NEF or UDM may include. -/
 @[req "REQ-23502-4.15.3.2.2-001" "REQ-23502-4.15.3.2.3-001"]
 def limits (maxReports maxDuration mtc : Option Nat) : Option Nat × Option Nat × Option Nat :=
