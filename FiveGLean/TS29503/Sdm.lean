@@ -408,6 +408,8 @@ structure SdmSubscription where
   /-- GUAMI of an AMF consumer. -/
   guami : Option String := none
   dataRestorationCallbackUri : Option String := none
+  /-- The UDM ends the subscription of an SMF with its last PDU session of the UE. -/
+  implicitUnsubscribe : Bool := false
   deriving DecidableEq
 
 structure Stored where
@@ -485,37 +487,76 @@ def subscribeShared (supported : String → Bool) (q : SdmSubscription) (s : Sub
     Subscriptions × Reply Created :=
   subscribe supported (fun _ => none) true "shared-data" q s
 
-/-- `DELETE` of a subscription: `404` for an unknown identifier. -/
+/-- `DELETE` of a subscription: `404` for an unknown identifier or one of another UE. -/
 @[req "REQ-29503-5.2.2.4.2-001" "REQ-29503-5.2.2.4.2-002" "REQ-29503-5.2.2.4.3-001" "REQ-29503-5.2.2.4.3-002"]
-def unsubscribe (id : Nat) (s : Subscriptions) : Subscriptions × Reply Nat :=
-  if s.items.any (·.id == id) then
-    ({ s with items := s.items.filter (·.id != id) }, .ok 204)
+def unsubscribe (ueId : String) (id : Nat) (s : Subscriptions) : Subscriptions × Reply Nat :=
+  if s.items.any (fun x => x.id == id && x.ueId == ueId) then
+    ({ s with items := s.items.filter (fun x => !(x.id == id && x.ueId == ueId)) }, .ok 204)
   else (s, .error ⟨404, "SUBSCRIPTION_NOT_FOUND"⟩)
 
-theorem unsubscribe_removes (id : Nat) (s : Subscriptions) :
-    (unsubscribe id s).1.items.all (fun x => x.id != id) = true := by
+theorem unsubscribe_removes (ueId : String) (id : Nat) (s : Subscriptions) :
+    (unsubscribe ueId id s).1.items.all (fun x => !(x.id == id && x.ueId == ueId)) = true := by
   unfold unsubscribe
   split
-  · simp
+  · simp only [List.all_eq_true]
+    intro x hx
+    exact (List.mem_filter.mp hx).2
   · rename_i h
-    simp only [List.all_eq_true, bne_iff_ne, ne_eq]
-    intro x hx hid
-    apply h
-    exact List.any_eq_true.mpr ⟨x, hx, by simp [hid]⟩
+    simp only [List.all_eq_true]
+    intro x hx
+    cases hm : x.id == id && x.ueId == ueId with
+    | false => rfl
+    | true => exact absurd (List.any_eq_true.mpr ⟨x, hx, hm⟩) h
+
+/-- A request under the URI of another UE cannot delete a subscription. -/
+theorem unsubscribe_other_ue (ueId : String) (id : Nat) (s : Subscriptions)
+    (h : ∀ x ∈ s.items, x.id = id → x.ueId ≠ ueId) :
+    unsubscribe ueId id s = (s, .error ⟨404, "SUBSCRIPTION_NOT_FOUND"⟩) := by
+  have : s.items.any (fun x => x.id == id && x.ueId == ueId) = false := by
+    rw [List.any_eq_false]
+    intro x hx hm
+    simp only [Bool.and_eq_true, beq_iff_eq] at hm
+    exact h x hx hm.1 hm.2
+  simp [unsubscribe, this]
 
 /-- `PATCH` of a subscription may replace the monitored resources. -/
 @[req "REQ-29503-5.2.2.7.2-001" "REQ-29503-5.2.2.7.2-002" "REQ-29503-5.2.2.7.3-001" "REQ-29503-5.2.2.7.3-002"]
-def modify (id : Nat) (monitored : List String) (s : Subscriptions) : Subscriptions × Reply Nat :=
-  if s.items.any (·.id == id) then
+def modify (ueId : String) (id : Nat) (monitored : List String) (s : Subscriptions) :
+    Subscriptions × Reply Nat :=
+  if s.items.any (fun x => x.id == id && x.ueId == ueId) then
     ({ s with items := s.items.map fun x =>
-        if x.id == id then { x with sub := { x.sub with monitoredResourceUris := monitored } } else x },
+        if x.id == id && x.ueId == ueId then
+          { x with sub := { x.sub with monitoredResourceUris := monitored } }
+        else x },
       .ok 200)
   else (s, .error ⟨404, "SUBSCRIPTION_NOT_FOUND"⟩)
 
 @[req "REQ-29503-5.2.2.7.2-003" "REQ-29503-5.2.2.7.3-003"]
-theorem modify_unknown (m : List String) :
-    (modify 0 m ({ next := 0, items := [] } : Subscriptions)).2 =
+theorem modify_unknown (u : String) (m : List String) :
+    (modify u 0 m ({ next := 0, items := [] } : Subscriptions)).2 =
       .error ⟨404, "SUBSCRIPTION_NOT_FOUND"⟩ := rfl
+
+/-- Deregistration of an SMF (clause 5.3.2.4.4): once no PDU session of the UE is
+registered for the instance, its subscriptions with implicit unsubscribe end. -/
+def endImplicit (u : FiveGLean.TS29503.Uecm.Ue) (smfInstanceId : String) (s : Subscriptions) :
+    Subscriptions :=
+  if u.smf.any (·.smfInstanceId == smfInstanceId) then s
+  else
+    { s with items := s.items.filter fun x =>
+        !(x.ueId == u.supi && x.sub.nfInstanceId == smfInstanceId && x.sub.implicitUnsubscribe) }
+
+theorem endImplicit_while_registered (u : FiveGLean.TS29503.Uecm.Ue) (i : String)
+    (s : Subscriptions) (h : u.smf.any (·.smfInstanceId == i) = true) : endImplicit u i s = s := by
+  simp [endImplicit, h]
+
+/-- Subscriptions without the flag survive the deregistration. -/
+theorem endImplicit_keeps_explicit (u : FiveGLean.TS29503.Uecm.Ue) (i : String)
+    (s : Subscriptions) (x : Stored) (hx : x ∈ s.items) (h : x.sub.implicitUnsubscribe = false) :
+    x ∈ (endImplicit u i s).items := by
+  unfold endImplicit
+  split
+  · exact hx
+  · exact List.mem_filter.mpr ⟨hx, by simp [h]⟩
 
 /-! ## Notifications (clause 5.2.2.5) -/
 
