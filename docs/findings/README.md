@@ -32,6 +32,7 @@ were derived from clause text, not from equations.
 
 ### TS 33.501 (prefix F33501-A1)
 
+| ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F33501-A1-01](F33501-A1-01-emergency-pei-only-ues.md) | 10.2.2.1 a) vs 10.2.2.2 b) | contradiction | low to medium |
 | [F33501-A1-02](F33501-A1-02-emergency-wording.md) | 10.2.1.3, 10.2.2.2 | editorial | low |
@@ -90,6 +91,7 @@ reject-forging counterpart to F4: the AMF has no counters of this kind.
 
 ## TS 33.501 clause 5 and 6 pass: identifiers, authentication (prefix F33501-P1)
 
+| ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
 
