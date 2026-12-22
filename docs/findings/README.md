@@ -26,6 +26,7 @@ were derived from clause text, not from equations.
 | [F4](F4-forged-reject-counter-saturation.md) | 4.4.4.2, 5.3.20.2, 5.4.1.3.5 | weak safeguard | low to medium |
 | [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
 | [F33501-N1-01](F33501-N1-01-kamf-change-order.md) | TS 33.501 6.7.2 step 2a vs 6.9.3 | wording tension | low |
+| [F33501-N1-02](F33501-N1-02-registration-reject-parameters.md) | TS 33.501 6.8.1.1.1 items 1 and 3 | contradiction | low to medium |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
 
 ## Ruled out
