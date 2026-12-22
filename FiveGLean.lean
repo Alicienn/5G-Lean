@@ -589,12 +589,6 @@ import FiveGLean.TS38211.DmrsPositions
 
 
 
-/-!
-# FiveGLean
-
-Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
-(Release 19) in Lean 4. Import every module of the library here.
--/
 import FiveGLean.TS33501.ServingNetwork
 import FiveGLean.TS33501.Aka
 import FiveGLean.TS33501.Initiation
@@ -604,3 +598,10 @@ import FiveGLean.TS33501.KeyHierarchy
 import FiveGLean.TS33501.Contexts
 import FiveGLean.TS33501.Exchange
 import FiveGLean.TS33501.Tests
+
+/-!
+# FiveGLean
+
+Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
+(Release 19) in Lean 4. Import every module of the library here.
+-/
