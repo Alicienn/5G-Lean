@@ -88,7 +88,7 @@ def addPsDataOff (f : Features) (active : Bool) (c : SmPolicyContextData) :
 /-- Whether PS Data Off applies to this request: status active over 3GPP access. -/
 def psDataOffApplies (c : SmPolicyContextData) : Bool :=
   c.psDataOffStatus &&
-  (c.accessType == some .threeGpp || c.addAccessInfo.map (·.1) == some .threeGpp)
+  (c.accessType == some .access3gpp || c.addAccessInfo.map (·.1) == some .access3gpp)
 
 /-- PCC rules when PS Data Off applies. A single access PDU session keeps the
 rules of exempt services only. For a MA PDU session the PCF may instead keep the
@@ -166,7 +166,7 @@ def emergencyDecision (p : EmergencyPolicy) : SmPolicyDecision :=
 always, pre-emption values for 3GPP access. -/
 @[req "REQ-29512-4.2.2.9-009" "REQ-29512-4.2.2.9-010"]
 def emergencyArp (p : EmergencyPolicy) (access : Option AccessType) (a : Arp) : Arp :=
-  if access == some .threeGpp then p.arp
+  if access == some .access3gpp then p.arp
   else { a with priorityLevel := p.arp.priorityLevel }
 
 /-- A failed provisioning of PCC rules is handled by the PCC rule error handling. -/
