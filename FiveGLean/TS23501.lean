@@ -23,6 +23,8 @@ import FiveGLean.TS23501.QosCharTests
 import FiveGLean.TS23501.Slicing.Nssai
 import FiveGLean.TS23501.Slicing.Selection
 import FiveGLean.TS23501.Slicing.Nssaa
+import FiveGLean.TS23501.Slicing.Nsac
+import FiveGLean.TS23501.Slicing.Features
 import FiveGLean.TS23501.Slicing.Tests
 
 /-!
@@ -44,9 +46,11 @@ Umbrella of the models of TS 23.501:
 * QoS characteristics and reflective QoS (clauses 5.7.3 and 5.7.5):
   `FiveGLean/TS23501/QosChar.lean`, with executable checks in
   `FiveGLean/TS23501/QosCharTests.lean`.
-* network slicing (clauses 5.15.1 to 5.15.10): `FiveGLean/TS23501/Slicing/Nssai.lean`
+* network slicing (clause 5.15): `FiveGLean/TS23501/Slicing/Nssai.lean`
   (instances, subscription, UE storage of NSSAIs), `Selection.lean` (Requested and Allowed
-  NSSAI, AMF re-allocation, PDU sessions) and `Nssaa.lean` (roaming, EPC interworking, access
-  stratum NSSAI, slice-specific authentication). Operator policies and choices the specification
+  NSSAI, AMF re-allocation, PDU sessions), `Nssaa.lean` (roaming, EPC interworking, access
+  stratum NSSAI, slice-specific authentication), `Nsac.lean` (admission control) and
+  `Features.lean` (simultaneous registration groups, NSAGs, temporary and partially supported
+  slices, area of service, replacement). Operator policies and choices the specification
   leaves open are parameters.
 -/

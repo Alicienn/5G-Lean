@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.TS23501.Slicing.Nssaa
+import FiveGLean.TS23501.Slicing.Features
+import FiveGLean.TS23501.Slicing.Nsac
 
 /-!
-# Tests for TS 23.501 network slicing (clauses 5.15.1 to 5.15.10)
+# Tests for TS 23.501 network slicing (clause 5.15)
 -/
 
 namespace FiveGLean.TS23501.Slicing
@@ -46,5 +47,21 @@ private def stored : UeSliceStore :=
 #guard !stored.mayRequest urllc 7
 #guard stored.mayRequest urllc 8
 #guard stored.leaveRegistrationArea.mayRequest urllc 7
+
+end FiveGLean.TS23501.Slicing
+
+namespace FiveGLean.TS23501.Slicing
+
+open FiveGLean.TS23003.Slicing (Snssai)
+
+/-! A second UE is refused when the maximum is one; the same UE on the other
+access is not counted twice. -/
+#guard (({ } : Nsac.UeCounter).register 1 7 .threeGpp |>.bind (·.register 1 8 .threeGpp)).isNone
+#guard (({ } : Nsac.UeCounter).register 1 7 .threeGpp |>.bind (·.register 1 7 .non3Gpp)).map
+  (·.count) == some 1
+
+#guard Nsac.redistribute 10 [1, 2, 3] == [(1, 3), (2, 3), (3, 3)]
+#guard placement .partialSupport true false false true == .rejectedPartially
+#guard (enforceArea [⟨2, none⟩] ⟨2, none⟩ (some ⟨1, none⟩) false).allowed == [⟨1, none⟩]
 
 end FiveGLean.TS23501.Slicing
