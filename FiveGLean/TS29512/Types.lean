@@ -3,7 +3,6 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS29571.Subscription
-import FiveGLean.TS29571.Qos
 
 /-!
 # TS 29.512 common data model
@@ -71,7 +70,12 @@ def Ambr.cap (a b : Ambr) : Ambr :=
 /-- Componentwise order on AMBR values. -/
 def Ambr.le (a b : Ambr) : Prop := a.uplink ≤ b.uplink ∧ a.downlink ≤ b.downlink
 
-export FiveGLean.TS29571 (Arp)
+/-- Allocation and retention priority. -/
+structure Arp where
+  priorityLevel : Nat
+  preemptCap : Bool
+  preemptVuln : Bool
+  deriving DecidableEq, Repr
 
 /-- Default QoS of a PDU session. -/
 structure DefaultQos where
