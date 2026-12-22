@@ -7131,6 +7131,24 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2327301: TS 23.273 gives no precedence between the entries of an LCS privacy profile
+
+- **TS / clause**: TS 23.273, clauses 5.4.2.2.3 and 7.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: the Call/Session unrelated Class holds options per identified LCS client or AF,
+  per LCS client group, per service type and for unidentified clients. No sentence says which
+  entry applies when several match, for instance a client listed by itself and through a group
+  with a different option.
+- **Interpretation chosen**: the most specific entry applies: the client itself, then its
+  group, then the service type, then the default for unidentified clients.
+- **Alternatives**: the most restrictive of the matching options.
+- **CR reference**: none.
+- **Affected Lean declarations**: FiveGLean.TS23273.Privacy.Profile.entryFor,
+  FiveGLean.TS23273.Privacy.authorize.
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
 - **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6
