@@ -235,7 +235,7 @@ theorem inputString_fc_injective (a b : UInt8) (ps₁ ps₂ : List (List UInt8))
 theorem natBE4_injective {n m : Nat} (hn : n < 2 ^ 32) (hm : m < 2 ^ 32)
     (h : natBE 4 n = natBE 4 m) : n = m := by
   have e : ∀ x : Nat, natBE 4 x = [UInt8.ofNat (x / 16777216 % 256), UInt8.ofNat (x / 65536 % 256),
-      UInt8.ofNat (x / 256 % 256), UInt8.ofNat (x % 256)] := fun x => rfl
+      UInt8.ofNat (x / 256 % 256), UInt8.ofNat (x % 256)] := fun x => by simp [natBE, List.range_succ]
   rw [e, e] at h
   simp only [List.cons.injEq, and_true] at h
   obtain ⟨h1, h2, h3, h4⟩ := h
@@ -261,11 +261,6 @@ theorem kgnb_input_separation (c : UInt32) :
     (by intro p hp; simp at hp; rcases hp with rfl | rfl <;> simp [natBE])
     (by intro p hp; simp at hp; rcases hp with rfl | rfl <;> simp [natBE]) h
   simp [AccessType.code] at this
-
-/-- Algorithm type separation (A.8, Table A.8-1). -/
-theorem algType_code_injective : Function.Injective AlgType.code := by
-  intro a b h
-  cases a <;> cases b <;> simp_all [AlgType.code]
 
 /-- Usage type separation (A.22, Table A.22-1): K_TIPSec, K_TNAP and K_FT use different
 input strings. -/
@@ -320,6 +315,11 @@ inductive AlgType | nasEnc | nasInt | rrcEnc | rrcInt | upEnc | upInt
 def AlgType.code : AlgType → UInt8
   | .nasEnc => 0x01 | .nasInt => 0x02 | .rrcEnc => 0x03
   | .rrcInt => 0x04 | .upEnc => 0x05 | .upInt => 0x06
+
+/-- Algorithm type separation (A.8, Table A.8-1). -/
+theorem algType_code_injective : Function.Injective AlgType.code := by
+  intro a b h
+  cases a <;> cases b <;> simp_all [AlgType.code]
 
 /-- Algorithm key of `nBits` bits (n at most 256) from K_AMF or K_gNB/K_SN (A.8): the n least significant bits of the KDF output (`nBits` is a multiple of 8 here). -/
 @[req "REQ-33501-A.8-001" "REQ-33501-A.8-002" "REQ-33501-A.8-003" "REQ-33501-A.8-004" "REQ-33501-A.8-005" "REQ-33501-A.8-006" "REQ-33501-A.8-007" "REQ-33501-A.8-008"]
