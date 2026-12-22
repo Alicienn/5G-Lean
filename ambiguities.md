@@ -6942,6 +6942,61 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
+### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
+
+- **TS / clause**: TS 36.423, clause 8.7.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: One sentence asks the MeNB to report the EN-DC Resource Configuration of each successfully modified E-RAB in the confirm, another restricts the admitted list to E-RABs that carry a secondary MeNB UL tunnel.
+- **Interpretation chosen**: The list holds only the E-RABs with a secondary MeNB UL tunnel, each with the configuration of the required message.
+- **Alternatives**: list every modified E-RAB
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.confirmedItems`
+
+### AMB-3642302: Modification request without any E-RAB item
+
+- **TS / clause**: TS 36.423, clause 8.7.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: "Does not admit any modification" does not say what counts as a modification when the request only changes the UE context.
+- **Interpretation chosen**: A request without E-RAB items is acknowledged.
+- **Alternatives**: reject it unless a context change is applied
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.admitsNothing`
+
+### AMB-3642303: Which modification has to be reported by the MeNB
+
+- **TS / clause**: TS 36.423, clause 8.7.6.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: TDCoverall starts for a modification that requires the MeNB to report the success of the RRC reconfiguration, without saying which modifications require it.
+- **Interpretation chosen**: Those whose acknowledgement carries the SgNB to MeNB container.
+- **Alternatives**: every acknowledged modification
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.applyModification`
+
+### AMB-3642304: Rejected configuration reported by SGNB RECONFIGURATION COMPLETE
+
+- **TS / clause**: TS 36.423, clause 8.7.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The message can say that the requested configuration was rejected; the only behaviour stated for the en-gNB is stopping TDCoverall.
+- **Interpretation chosen**: TDCoverall stops and the UE context is otherwise unchanged.
+- **Alternatives**: restore the previous configuration or release
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onReconfigurationComplete`
+
+### AMB-3642305: Releasing or releasing-may after TDCprep of a modification
+
+- **TS / clause**: TS 36.423, clause 8.7.6.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: On expiry of TDCprep one sentence says the MeNB shall release the UE context at the en-gNB, another that it may trigger the MeNB initiated SgNB release.
+- **Interpretation chosen**: The MeNB sends the release request.
+- **Alternatives**: release only optionally
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.MnUe.onTdcPrepExpiry`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1
