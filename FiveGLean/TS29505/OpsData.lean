@@ -68,6 +68,11 @@ def identityDataGetCauses : List (Nat × List String) :=
 theorem identityDataGet_causes_listed : ∀ c ∈ identityDataGetCauses,
     (identityDataGet.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that GET lists by name (clause 5.2.23.3.1). -/
+@[req "REQ-29505-5.2.23.3.1-005" "REQ-29505-5.2.23.3.1-006"]
+theorem identityDataGet_listsCauses : ∀ n ∈ ["USER_NOT_FOUND", "DATA_NOT_FOUND"],
+    n ∈ identityDataGetCauses.flatMap (·.2) := by decide
+
 /-- PATCH on IdentityData (clause 5.2.23.3.2). -/
 @[req "REQ-29505-5.2.23.3.2-002" "REQ-29505-5.2.23.3.2-003"]
 def identityDataPatch : Operation where
@@ -589,6 +594,11 @@ def individualSharedDataGetCauses : List (Nat × List String) :=
 theorem individualSharedDataGet_causes_listed : ∀ c ∈ individualSharedDataGetCauses,
     (individualSharedDataGet.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that GET lists by name (clause 5.2.30A.3.1). -/
+@[req "REQ-29505-5.2.30A.3.1-005"]
+theorem individualSharedDataGet_listsCauses : ∀ n ∈ ["DATA_NOT_FOUND"],
+    n ∈ individualSharedDataGetCauses.flatMap (·.2) := by decide
+
 /-- Resource AmfSubscriptionInfo (clause 5.2.31). -/
 @[req "REQ-29505-5.2.31.2-001"]
 def amfSubscriptionInfo : Resource where
@@ -936,6 +946,11 @@ def groupIdentifiersGetCauses : List (Nat × List String) :=
 theorem groupIdentifiersGet_causes_listed : ∀ c ∈ groupIdentifiersGetCauses,
     (groupIdentifiersGet.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that GET lists by name (clause 5.2.33.3.1). -/
+@[req "REQ-29505-5.2.33.3.1-010" "REQ-29505-5.2.33.3.1-011"]
+theorem groupIdentifiersGet_listsCauses : ∀ n ∈ ["GROUP_IDENTIFIER_NOT_FOUND", "DATA_NOT_FOUND"],
+    n ∈ groupIdentifiersGetCauses.flatMap (·.2) := by decide
+
 /-- Resource 5GVnGroups (clause 5.2.34). -/
 @[req "REQ-29505-5.2.34.2-001"]
 def fiveGVnGroups : Resource where
@@ -1036,6 +1051,11 @@ def individual5GVnGroupPatchCauses : List (Nat × List String) :=
 /-- Every application error of PATCH goes with a status that the method lists (clause 5.2.35.3.3). -/
 theorem individual5GVnGroupPatch_causes_listed : ∀ c ∈ individual5GVnGroupPatchCauses,
     (individual5GVnGroupPatch.responses.any fun r => r.status == c.1) = true := by decide
+
+/-- Application errors that PATCH lists by name (clause 5.2.35.3.3). -/
+@[req "REQ-29505-5.2.35.3.3-006"]
+theorem individual5GVnGroupPatch_listsCauses : ∀ n ∈ ["GROUP_IDENTIFIER_NOT_FOUND"],
+    n ∈ individual5GVnGroupPatchCauses.flatMap (·.2) := by decide
 
 /-- A refused modification of PATCH: 403 with the refused attributes (clause 5.2.35.3.3). -/
 @[req "REQ-29505-5.2.35.3.3-004" "REQ-29505-5.2.35.3.3-005"]
@@ -1156,6 +1176,16 @@ def niddAuthorizationDataGetCauses : List (Nat × List String) :=
 /-- Every application error of GET goes with a status that the method lists (clause 5.2.38.3.1). -/
 theorem niddAuthorizationDataGet_causes_listed : ∀ c ∈ niddAuthorizationDataGetCauses,
     (niddAuthorizationDataGet.responses.any fun r => r.status == c.1) = true := by decide
+
+/-- Application errors that GET lists by name (clause 5.2.38.3.1). -/
+@[req "REQ-29505-5.2.38.3.1-007" "REQ-29505-5.2.38.3.1-008" "REQ-29505-5.2.38.3.1-009" "REQ-29505-5.2.38.3.1-010"]
+theorem niddAuthorizationDataGet_listsCauses : ∀ n ∈ ["USER_NOT_FOUND", "DNN_NOT_ALLOWED", "MTC_PROVIDER_NOT_ALLOWED", "AF_INSTANCE_NOT_ALLOWED"],
+    n ∈ niddAuthorizationDataGetCauses.flatMap (·.2) := by decide
+
+/-- Application errors that GET lists by name (clause 5.2.38.3.1). -/
+@[req "REQ-29505-5.2.38.3.1-011"]
+theorem niddAuthorizationDataGet_listsCauses2 : ∀ n ∈ ["SNNSAI_NOT_ALLOWED"],
+    n ∈ niddAuthorizationDataGetCauses.flatMap (·.2) := by decide
 
 /-- Resource CoverageRestrictionData (clause 5.2.39). -/
 @[req "REQ-29505-5.2.39.2-001"]

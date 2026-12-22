@@ -111,7 +111,7 @@ structure GroupQuery where
 def GroupQuery.valid (q : GroupQuery) : Bool := q.extGroupId.isSome || q.intGroupId.isSome
 
 /-- UE identifiers are asked for only when the indication is `true`; `false` by default. -/
-@[req "REQ-29505-5.2.33.3.1-002"]
+@[req "REQ-29505-5.2.33.3.1-002" "REQ-29505-5.2.33.3.1-008" "REQ-29505-5.2.33.3.1-009"]
 def GroupQuery.wantsUes (q : GroupQuery) : Bool := q.ueIdInd.getD false
 
 /-- `GroupIdentifiers`. -/

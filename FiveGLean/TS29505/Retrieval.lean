@@ -129,13 +129,30 @@ def requestedSets (retrieve ext : Bool) (names : List String) : List String :=
   names.filter ((retrievableSets retrieve ext).contains ·)
 
 /-- The data sets that depend on the serving PLMN. -/
+@[req "REQ-29505-5.2.47.3.1-010" "REQ-29505-5.2.47.3.1-011" "REQ-29505-5.2.47.3.1-012"
+  "REQ-29505-5.2.47.3.1-013"]
 def servingPlmnSets : List String :=
   ["AM", "SMF_SEL", "SMS_SUB", "SM", "TRACE", "SMS_MNG", "LCS_BCA"]
 
 /-- The serving PLMN is given when one of those data sets is asked for. -/
-@[req "REQ-29505-5.2.47.3.1-005"]
+@[req "REQ-29505-5.2.47.3.1-005" "REQ-29505-5.2.47.3.1-014" "REQ-29505-5.2.47.3.1-015"
+  "REQ-29505-5.2.47.3.1-016"]
 def servingPlmnOk (names : List String) (servingPlmn : Option String) : Bool :=
   servingPlmn.isSome || names.all fun n => !servingPlmnSets.contains n
+
+/-! ## Parameters that go with a data set (clauses 5.2.26 and 5.2.47) -/
+
+/-- The query parameters that only go with a data set, and that data set. -/
+@[req "REQ-29505-5.2.26.3.1-008" "REQ-29505-5.2.26.3.1-009" "REQ-29505-5.2.26.3.1-010"
+  "REQ-29505-5.2.26.3.1-011"]
+def paramNeeds : List (String × String) :=
+  [("adjacent-plmns", "AM"), ("single-nssai", "SM"), ("dnn", "SM"), ("ext-group-ids", "PP_PROF"),
+    ("uc-purpose", "USER_CONSENT")]
+
+/-- Such a parameter may be present when its data set is asked for. -/
+@[req "REQ-29505-5.2.26.3.1-012" "REQ-29505-5.2.47.3.1-017"]
+def paramAllowed (names : List String) (param : String) : Bool :=
+  (paramNeeds.lookup param).all (names.contains ·)
 
 /-! ## Identifiers in resource URIs -/
 

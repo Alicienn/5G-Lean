@@ -187,6 +187,21 @@ def SmscData.valid (supportsMap supportsDiameter : Bool) (s : SmscData) : Bool :
   (!supportsDiameter || s.smscDiameterAddress.isSome) &&
   (s.smscMapAddress.isSome || s.smscDiameterAddress.isSome)
 
+/-! ## Authorization data and event subscription information (clauses 5.4.2.36 and 5.4.2.43) -/
+
+/-- The users of `AuthorizationData`: one or several SUPIs and GPSIs, without repetition. -/
+@[req "REQ-29505-5.4.2.36-001"]
+def authorizationUsersOk (users : List String) : Bool := !users.isEmpty && users.Nodup
+
+/-- `AdditionalEeSubsInfo`: the information of the subscriptions that the UDM holds at the
+serving nodes, which a GET answer may carry. -/
+@[req "REQ-29505-5.4.2.43-001" "REQ-29505-5.4.2.43-002" "REQ-29505-5.4.2.43-003"]
+structure AdditionalEeSubsInfo where
+  amfSubscriptionInfoList : List ContextInfo := []
+  smfSubscriptionInfo : Option ContextInfo := none
+  hssSubscriptionInfo : Option ContextInfo := none
+  deriving DecidableEq
+
 /-! ## Errors (clause 5.5) -/
 
 /-- An unsuccessful answer may carry detailed information. -/

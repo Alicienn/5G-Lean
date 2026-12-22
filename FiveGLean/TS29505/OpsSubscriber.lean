@@ -764,7 +764,7 @@ theorem ipSmGwRegistrationPatch_causes_listed : ∀ c ∈ ipSmGwRegistrationPatc
     (ipSmGwRegistrationPatch.responses.any fun r => r.status == c.1) = true := by decide
 
 /-- A refused modification of PATCH: 403 with the refused attributes (clause 5.2.12A.3.3). -/
-@[req "REQ-29505-5.2.12A.3.3-003" "REQ-29505-5.2.12A.3.3-004"]
+@[req "REQ-29505-5.2.12A.3.3-003" "REQ-29505-5.2.12A.3.3-004" "REQ-29505-5.2.12A.3.3-005"]
 theorem ipSmGwRegistrationPatch_notModifiable (allowed : String → Bool) (doc : Doc) (items : List PatchItem)
     (h : ¬ ∀ i ∈ items, allowed i.path = true) :
     patchDoc allowed doc items = (doc, .rejected (refused allowed items)) ∧
@@ -868,7 +868,7 @@ theorem messageWaitingDataPatch_causes_listed : ∀ c ∈ messageWaitingDataPatc
     (messageWaitingDataPatch.responses.any fun r => r.status == c.1) = true := by decide
 
 /-- A refused modification of PATCH: 403 with the refused attributes (clause 5.2.12B.3.3). -/
-@[req "REQ-29505-5.2.12B.3.3-003" "REQ-29505-5.2.12B.3.3-004"]
+@[req "REQ-29505-5.2.12B.3.3-003" "REQ-29505-5.2.12B.3.3-004" "REQ-29505-5.2.12B.3.3-005"]
 theorem messageWaitingDataPatch_notModifiable (allowed : String → Bool) (doc : Doc) (items : List PatchItem)
     (h : ¬ ∀ i ∈ items, allowed i.path = true) :
     patchDoc allowed doc items = (doc, .rejected (refused allowed items)) ∧
@@ -965,6 +965,11 @@ def provisionedParamenterDataPatchCauses : List (Nat × List String) :=
 theorem provisionedParamenterDataPatch_causes_listed : ∀ c ∈ provisionedParamenterDataPatchCauses,
     (provisionedParamenterDataPatch.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that PATCH lists by name (clause 5.2.14.3.2). -/
+@[req "REQ-29505-5.2.14.3.2-005"]
+theorem provisionedParamenterDataPatch_listsCauses : ∀ n ∈ ["UNPROCESSABLE_REQUEST"],
+    n ∈ provisionedParamenterDataPatchCauses.flatMap (·.2) := by decide
+
 /-- A refused modification of PATCH: 403 with the refused attributes (clause 5.2.14.3.2). -/
 @[req "REQ-29505-5.2.14.3.2-003"]
 theorem provisionedParamenterDataPatch_notModifiable (allowed : String → Bool) (doc : Doc) (items : List PatchItem)
@@ -1028,6 +1033,11 @@ def provisionedParameterDataEntryPutCauses : List (Nat × List String) :=
 theorem provisionedParameterDataEntryPut_causes_listed : ∀ c ∈ provisionedParameterDataEntryPutCauses,
     (provisionedParameterDataEntryPut.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that PUT lists by name (clause 5.2.14B.3.1). -/
+@[req "REQ-29505-5.2.14B.3.1-006" "REQ-29505-5.2.14B.3.1-007"]
+theorem provisionedParameterDataEntryPut_listsCauses : ∀ n ∈ ["CREATION_NOT_ALLOWED", "USER_NOT_FOUND"],
+    n ∈ provisionedParameterDataEntryPutCauses.flatMap (·.2) := by decide
+
 /-- DELETE on ProvisionedParameterDataEntry (clause 5.2.14B.3.2). -/
 @[req "REQ-29505-5.2.14B.3.2-001" "REQ-29505-5.2.14B.3.2-002"]
 def provisionedParameterDataEntryDelete : Operation where
@@ -1053,6 +1063,11 @@ def provisionedParameterDataEntryDeleteCauses : List (Nat × List String) :=
 /-- Every application error of DELETE goes with a status that the method lists (clause 5.2.14B.3.2). -/
 theorem provisionedParameterDataEntryDelete_causes_listed : ∀ c ∈ provisionedParameterDataEntryDeleteCauses,
     (provisionedParameterDataEntryDelete.responses.any fun r => r.status == c.1) = true := by decide
+
+/-- Application errors that DELETE lists by name (clause 5.2.14B.3.2). -/
+@[req "REQ-29505-5.2.14B.3.2-005"]
+theorem provisionedParameterDataEntryDelete_listsCauses : ∀ n ∈ ["USER_NOT_FOUND"],
+    n ∈ provisionedParameterDataEntryDeleteCauses.flatMap (·.2) := by decide
 
 /-- GET on ProvisionedParameterDataEntry (clause 5.2.14B.3.3). -/
 @[req "REQ-29505-5.2.14B.3.3-001" "REQ-29505-5.2.14B.3.3-002"]

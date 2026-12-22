@@ -298,6 +298,16 @@ def serviceSpecificAuthorizationDataGetCauses : List (Nat × List String) :=
 theorem serviceSpecificAuthorizationDataGet_causes_listed : ∀ c ∈ serviceSpecificAuthorizationDataGetCauses,
     (serviceSpecificAuthorizationDataGet.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that GET lists by name (clause 5.2.48.3.1). -/
+@[req "REQ-29505-5.2.48.3.1-007" "REQ-29505-5.2.48.3.1-008" "REQ-29505-5.2.48.3.1-009" "REQ-29505-5.2.48.3.1-010"]
+theorem serviceSpecificAuthorizationDataGet_listsCauses : ∀ n ∈ ["USER_NOT_FOUND", "DATA_NOT_FOUND", "DNN_NOT_ALLOWED", "MTC_PROVIDER_NOT_ALLOWED"],
+    n ∈ serviceSpecificAuthorizationDataGetCauses.flatMap (·.2) := by decide
+
+/-- Application errors that GET lists by name (clause 5.2.48.3.1). -/
+@[req "REQ-29505-5.2.48.3.1-011" "REQ-29505-5.2.48.3.1-012"]
+theorem serviceSpecificAuthorizationDataGet_listsCauses2 : ∀ n ∈ ["AF_INSTANCE_NOT_ALLOWED", "SNSSAI_NOT_ALLOWED"],
+    n ∈ serviceSpecificAuthorizationDataGetCauses.flatMap (·.2) := by decide
+
 /-- Resource SpecificServiceAuthorizations (clause 5.2.49). -/
 @[req "REQ-29505-5.2.49.2-001"]
 def specificServiceAuthorizations : Resource where
@@ -615,6 +625,11 @@ def individual5GmbsGroupPatchCauses : List (Nat × List String) :=
 /-- Every application error of PATCH goes with a status that the method lists (clause 5.2.55.3.3). -/
 theorem individual5GmbsGroupPatch_causes_listed : ∀ c ∈ individual5GmbsGroupPatchCauses,
     (individual5GmbsGroupPatch.responses.any fun r => r.status == c.1) = true := by decide
+
+/-- Application errors that PATCH lists by name (clause 5.2.55.3.3). -/
+@[req "REQ-29505-5.2.55.3.3-006"]
+theorem individual5GmbsGroupPatch_listsCauses : ∀ n ∈ ["GROUP_IDENTIFIER_NOT_FOUND"],
+    n ∈ individual5GmbsGroupPatchCauses.flatMap (·.2) := by decide
 
 /-- A refused modification of PATCH: 403 with the refused attributes (clause 5.2.55.3.3). -/
 @[req "REQ-29505-5.2.55.3.3-004" "REQ-29505-5.2.55.3.3-005"]

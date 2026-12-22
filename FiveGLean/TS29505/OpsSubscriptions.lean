@@ -112,6 +112,11 @@ def individualSdmSubscriptionDeleteCauses : List (Nat × List String) :=
 theorem individualSdmSubscriptionDelete_causes_listed : ∀ c ∈ individualSdmSubscriptionDeleteCauses,
     (individualSdmSubscriptionDelete.responses.any fun r => r.status == c.1) = true := by decide
 
+/-- Application errors that DELETE lists by name (clause 5.2.17.3.2). -/
+@[req "REQ-29505-5.2.17.3.2-005" "REQ-29505-5.2.17.3.2-006"]
+theorem individualSdmSubscriptionDelete_listsCauses : ∀ n ∈ ["USER_NOT_FOUND", "DATA_NOT_FOUND"],
+    n ∈ individualSdmSubscriptionDeleteCauses.flatMap (·.2) := by decide
+
 /-- PATCH on IndividualSdmSubscription (clause 5.2.17.3.3). -/
 @[req "REQ-29505-5.2.17.3.3-001" "REQ-29505-5.2.17.3.3-002"]
 def individualSdmSubscriptionPatch : Operation where
@@ -875,6 +880,11 @@ def individualSubscriptionDataSubscriptionPatchCauses : List (Nat × List String
 /-- Every application error of PATCH goes with a status that the method lists (clause 5.2.21.3.2). -/
 theorem individualSubscriptionDataSubscriptionPatch_causes_listed : ∀ c ∈ individualSubscriptionDataSubscriptionPatchCauses,
     (individualSubscriptionDataSubscriptionPatch.responses.any fun r => r.status == c.1) = true := by decide
+
+/-- Application errors that PATCH lists by name (clause 5.2.21.3.2). -/
+@[req "REQ-29505-5.2.21.3.2-007"]
+theorem individualSubscriptionDataSubscriptionPatch_listsCauses : ∀ n ∈ ["SUBSCRIPTION_NOT_FOUND"],
+    n ∈ individualSubscriptionDataSubscriptionPatchCauses.flatMap (·.2) := by decide
 
 /-- A refused modification of PATCH: 403 with the refused attributes (clause 5.2.21.3.2). -/
 @[req "REQ-29505-5.2.21.3.2-004" "REQ-29505-5.2.21.3.2-005"]

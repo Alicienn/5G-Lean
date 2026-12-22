@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29505.Overview
+import FiveGLean.TS29505.Retrieval
 import FiveGLean.TS29504.Protocol
 
 /-!
@@ -34,6 +35,15 @@ is a misspelling (AMB-2950505). -/
 theorem causes_outside_29504 :
     allCauses.filter (fun c => FiveGLean.TS29504.applicationErrors.lookup c.2 != some c.1) =
       [(403, "SNNSAI_NOT_ALLOWED"), (404, "SUBSCRIPTION_NOT_FOUND")] := by
+  decide
+
+/-- The parameters that go with a data set are query parameters of the two retrievals that take
+`dataset-names`. -/
+@[req "REQ-29505-5.2.47.3.1-018" "REQ-29505-5.2.47.3.1-019" "REQ-29505-5.2.47.3.1-020"
+  "REQ-29505-5.2.47.3.1-021"]
+theorem paramNeeds_are_parameters :
+    ∀ p ∈ paramNeeds, (provisionedDataGet.query.any fun q => q.name == p.1) ∧
+      (ueSubscriptionDataGet.query.any fun q => q.name == p.1) := by
   decide
 
 end FiveGLean.TS29505

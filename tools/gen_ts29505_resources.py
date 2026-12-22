@@ -190,7 +190,8 @@ class Gen:
         if causes:
             pairs = [f"({code}, [{', '.join(lq(n) for n in ns)}])" for code, ns in causes]
         success = {}
-        flags = {"fields": [], "empty_req": [], "location": [], "cause": [], "mna": [], "rest": []}
+        flags = {"fields": [], "empty_req": [], "location": [], "cause": [], "mna": [], "names": [],
+                 "rest": []}
         for i in ids:
             t = self.texts[i]
             if "query parameters specified" in t or "request data structures specified" in t:
@@ -206,6 +207,8 @@ class Gen:
                 flags["mna"].append(i)
             elif '"cause" attribute may be used' in t:
                 flags["cause"].append(i)
+            elif re.match(r"[A-Z0-9]+(_[A-Z0-9]+)+(,|$)", t):
+                flags["names"].append(i)
             else:
                 row = next((r for r in g["resp"] if norm(t) and norm(t) in norm(r["desc"])), None)
                 if row is not None and re.search(r"(?i)success|response code of|be returned|PatchReport", t):
@@ -252,6 +255,18 @@ class Gen:
                        f"    ({name}.responses.any fun r => r.status == c.1) = true := by decide\n")
         elif flags["cause"]:
             flags["rest"] += flags["cause"]
+        if flags["names"]:
+            listed = {n for _, ns in causes for n in ns}
+            named = [(i, re.match(r"[A-Z0-9_]+", self.texts[i])[0]) for i in flags["names"]]
+            flags["rest"] += [i for i, n in named if n not in listed]
+            named = [(i, n) for i, n in named if n in listed]
+            for k in range(0, len(named), 4):
+                sfx = "" if k == 0 else str(k // 4 + 1)
+                chunk = named[k:k + 4]
+                out.append(f"/-- Application errors that {method} lists by name (clause {mc}). -/\n" +
+                           self.attr([i for i, _ in chunk]) +
+                           f"theorem {name}_listsCauses{sfx} : ∀ n ∈ [{', '.join(lq(n) for _, n in chunk)}],\n"
+                           f"    n ∈ {name}Causes.flatMap (·.2) := by decide\n")
         if flags["mna"]:
             code = next((c for c, ns in causes if "MODIFICATION_NOT_ALLOWED" in ns), None)
             if code is None:

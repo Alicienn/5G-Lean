@@ -156,6 +156,17 @@ def withAdditionalData (current : String → Option String) (subs : List DataSub
   let refs := (subs.flatMap (·.additionalDataRefs)).eraseDups
   { n with additionalData := refs.filterMap fun u => (current u).map (u, ·) }
 
+/-- With two or more SDM subscriptions, the additional ones are present. -/
+@[req "REQ-29505-5.4.2.6-005"]
+theorem additional_present (subs : List DataSubscription) (c : List Change)
+    (h : 2 ≤ (sdmOf subs).length) :
+    (dataChangeNotify false subs c).additionalSdmSubscriptions ≠ [] := by
+  simp only [dataChangeNotify, Bool.false_eq_true, ite_false]
+  intro e
+  have := congrArg List.length e
+  simp at this
+  omega
+
 /-- A notification as sent. -/
 structure Request where
   method : Method

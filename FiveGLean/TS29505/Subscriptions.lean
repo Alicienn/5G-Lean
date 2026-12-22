@@ -129,7 +129,7 @@ structure DataSubscription where
   deriving DecidableEq
 
 /-- Is an immediate report asked for (`false` by default). -/
-@[req "REQ-29505-5.4.2.5-014"]
+@[req "REQ-29505-5.4.2.5-014" "REQ-29505-5.4.2.5-019" "REQ-29505-5.4.2.5-020"]
 def DataSubscription.wantsReport (s : DataSubscription) : Bool := s.immediateReport.getD false
 
 /-- The criteria under which the UDR limits the number of subscriptions. -/

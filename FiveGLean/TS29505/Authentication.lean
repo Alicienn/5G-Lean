@@ -287,6 +287,30 @@ def UeUpdate.valid (u : UeUpdate) : Bool :=
   u.waitingOk && u.acknowledgedOk &&
   !(u.status == .sentNoAckRequired && (u.kind == .nssai || u.kind == .cag))
 
+/-- The expected MAC of `SorData` and `UpuData` is present while the acknowledgement is awaited
+and once received, the received one once received. -/
+@[req "REQ-29505-5.4.2.9-001" "REQ-29505-5.4.2.9-002" "REQ-29505-5.4.2.9A-001"
+  "REQ-29505-5.4.2.9A-002"]
+theorem UeUpdate.macs_present (u : UeUpdate) (h : u.valid = true)
+    (hk : u.kind = .sor ∨ u.kind = .upu) :
+    (u.status = .waitingForAck ∨ u.status = .ackReceived → u.xmacIue.isSome = true) ∧
+      (u.status = .ackReceived → u.macIue.isSome = true) := by
+  simp only [valid, waitingOk, acknowledgedOk, Bool.and_eq_true] at h
+  have hk' : (u.kind == .sor || u.kind == .upu) = true := by
+    rcases hk with hk | hk <;> simp [hk]
+  obtain ⟨⟨hw, ha⟩, -⟩ := h
+  simp only [hk', Bool.and_true] at hw ha
+  constructor
+  · rintro (hs | hs)
+    · simpa [hs] using hw
+    · have : (u.xmacIue.isSome && u.macIue.isSome) = true := by simpa [hs] using ha
+      simp only [Bool.and_eq_true] at this
+      exact this.1
+  · intro hs
+    have : (u.xmacIue.isSome && u.macIue.isSome) = true := by simpa [hs] using ha
+    simp only [Bool.and_eq_true] at this
+    exact this.2
+
 /-- Sending a SoR or UPU update that asks for an acknowledgement. -/
 def UeUpdate.send (kind : UpdateKind) (xmac : String) : UeUpdate :=
   ⟨kind, .waitingForAck, some xmac, none⟩
