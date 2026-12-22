@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS29500.IndirectErrors
+
+/-!
+# TS 29.500: authorization and inter-PLMN indirect communication (clauses 6.10.11, 6.10.12)
+-/
+
+namespace FiveGLean.TS29500
+
+open FiveGLean.Spec
+open ReqHeaders (ApiRoot)
+
+/-! ## Clause 6.10.11: service access authorization -/
+
+/-- An access token as known to consumer and SCP. -/
+structure CachedToken where
+  scopes : List String
+  /-- Restricted to one producer instance. -/
+  instanceSpecific : Option String := none
+  targetNfType : String := ""
+  nfSet : Option String := none
+  deriving DecidableEq, Repr
+
+/-- The authorization part of a request through an SCP. -/
+structure AuthRequest where
+  token : Option CachedToken := none
+  accessScope : List String := []
+  otherScopes : List String := []
+  cca : Option String := none
+  requesterPlmns : List PlmnId := []
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.11.2.1: whether the consumer's token is enough, or discovery factors and
+`3gpp-Sbi-Access-Scope` must be given to the SCP. -/
+@[req "REQ-29500-6.10.11.1-001" "REQ-29500-6.10.11.2.1-001" "REQ-29500-6.10.11.2.1-002" "REQ-29500-6.10.11.2.1-003"]
+def scpNeedsScope (token : Option CachedToken) (operationScope : Option String)
+    (mayReselect : Bool) : Bool :=
+  match token with
+  | none => true
+  | some t => !(operationScope.all t.scopes.contains) || (t.instanceSpecific.isSome && mayReselect)
+
+/-- Clause 6.10.11.2.1: what the consumer then sends: factors, access scope, and optionally
+other scopes and its CCA. -/
+@[req "REQ-29500-6.10.11.2.1-004" "REQ-29500-6.10.11.2.1-005" "REQ-29500-6.10.11.2.1-008" "REQ-29500-6.10.11.2.1-009"]
+def scopeRequest (needed : List String) (other : List String) (cca : Option String) :
+    AuthRequest :=
+  { accessScope := needed, otherScopes := other, cca := cca }
+
+/-- Clause 6.10.11.2.1: a consumer with several PLMN (or SNPN) identities names the one it
+acts for, towards another PLMN always, and consistently within its PLMN. -/
+@[req "REQ-29500-6.10.11.2.1-006" "REQ-29500-6.10.11.2.1-007"]
+def requesterPlmnHeader (identities : List PlmnId) (actingFor : PlmnId) (otherPlmn include_ : Bool) :
+    List PlmnId :=
+  if 1 < identities.length ∧ (otherPlmn ∨ include_) then [actingFor] else []
+
+/-- Clause 6.10.11.2.1: scope to request from the NRF: the request's access scopes (also the
+producer's expected ones) intersected, plus optionally the other scopes. -/
+@[req "REQ-29500-6.10.11.2.1-010" "REQ-29500-6.10.11.2.1-011" "REQ-29500-6.10.11.2.1-012"]
+def scopesToRequest (accessScope other producerExpects : List String) (addOther : Bool) :
+    List String :=
+  (if producerExpects.isEmpty then accessScope
+    else accessScope.filter producerExpects.contains) ++ (if addOther then other else [])
+
+/-- Clause 6.10.11.2.1: whether the SCP reuses a token: it does without access scope, or with
+a cached match, and when the missing scopes are not required by the producer. -/
+@[req "REQ-29500-6.10.11.2.1-013" "REQ-29500-6.10.11.2.1-014"]
+def reuseToken (t : CachedToken) (accessScope producerRequires : List String) : Bool :=
+  accessScope.isEmpty ||
+  (accessScope.any t.scopes.contains &&
+    (accessScope.filter producerRequires.contains).all t.scopes.contains)
+
+/-- Clause 6.10.11.2.1: the NRF grants the allowed subset and reports it. -/
+@[req "REQ-29500-6.10.11.2.1-015" "REQ-29500-6.10.11.2.1-016"]
+def nrfGrant (requested allowed : List String) : Option (List String) :=
+  let g := requested.filter allowed.contains
+  if g.isEmpty then none else some g
+
+theorem nrfGrant_allowed (r a g : List String) (h : nrfGrant r a = some g) :
+    ∀ x ∈ g, x ∈ r ∧ x ∈ a := by
+  intro x hx
+  unfold nrfGrant at h
+  simp only at h
+  split at h
+  · simp at h
+  · cases h; simpa using hx
+
+/-- Result at the SCP after asking the NRF. -/
+inductive TokenOutcome where
+  | proceed (returnToken : Bool)
+  | reject (status : Nat) (cause : String) (invalidParams : List String)
+  deriving DecidableEq, Repr
+
+/-- Why no token was obtained. -/
+inductive TokenFailure where
+  | missingInfo (params : List String)
+  | nrfRejected (cause : Option String)
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.11.2.2: missing information gives 400 `MISSING_ACCESS_TOKEN_INFO`, any other
+refusal 403 `ACCESS_TOKEN_DENIED`. -/
+@[req "REQ-29500-6.10.11.2.2-001" "REQ-29500-6.10.11.2.2-002" "REQ-29500-6.10.11.2.2-003" "REQ-29500-6.10.11.2.2-004"]
+def tokenFailure : TokenFailure → TokenOutcome
+  | .missingInfo p => .reject 400 "MISSING_ACCESS_TOKEN_INFO" p
+  | .nrfRejected c =>
+    if c = some "MISSING_PARAMETER" then .reject 400 "MISSING_ACCESS_TOKEN_INFO" []
+    else .reject 403 "ACCESS_TOKEN_DENIED" []
+
+/-- Optional details of a 403 `ACCESS_TOKEN_DENIED`, plus the mandatory `Server` header. -/
+@[req "REQ-29500-6.10.11.2.2-005" "REQ-29500-6.10.11.2.2-006" "REQ-29500-6.10.11.2.2-007" "REQ-29500-6.10.11.2.2-008"]
+structure AccessTokenDenied where
+  accessTokenError : Option String := none
+  accessTokenRequest : Option String := none
+  nrfId : Option String := none
+  server : String
+  deriving DecidableEq, Repr
+
+@[req "REQ-29500-6.10.11.2.2-009" "REQ-29500-6.10.11.2.2-010"]
+def accessTokenDenied (scpFqdn : String) (err req nrf : Option String) : AccessTokenDenied :=
+  ⟨err, req, nrf, scpFqdn⟩
+
+/-- Clause 6.10.11.2.1 and 6.10.11.2.2A: the grant must cover the scopes required by the
+incoming request (the other scopes are optional); on success the token may be returned in
+`3gpp-Sbi-Access-Token`. -/
+@[req "REQ-29500-6.10.11.2.1-017" "REQ-29500-6.10.11.2.1-018" "REQ-29500-6.10.11.2.2A-001" "REQ-29500-6.10.11.2.2A-006"]
+def afterGrant (required granted : List String) (returnToken : Bool) : TokenOutcome :=
+  if required.all granted.contains then .proceed returnToken
+  else .reject 403 "ACCESS_TOKEN_DENIED" []
+
+theorem afterGrant_ignores_other (req g : List String) (b : Bool) (x : String)
+    (h : afterGrant req g b = .proceed b) : afterGrant req (x :: g) b = .proceed b := by
+  unfold afterGrant at h ⊢
+  split at h
+  · rename_i h1
+    rw [if_pos]
+    simp only [List.all_eq_true, List.contains_iff_mem] at h1 ⊢
+    exact fun y hy => List.mem_cons_of_mem _ (h1 y hy)
+  · simp at h
+
+/-- Clauses 6.10.11.2.2A, 6.10.11.2.1: the denial details and the consumer storing a
+returned token for later requests. -/
+@[req "REQ-29500-6.10.11.2.2A-002" "REQ-29500-6.10.11.2.2A-003" "REQ-29500-6.10.11.2.2A-004" "REQ-29500-6.10.11.2.2A-005"]
+def deniedWithDetails (scpFqdn request nrf : String) : AccessTokenDenied :=
+  accessTokenDenied scpFqdn none (some request) (some nrf)
+
+@[req "REQ-29500-6.10.11.2.1-019" "REQ-29500-6.10.11.2.2A-007"]
+def storeToken (cache : List CachedToken) (returned : Option CachedToken) : List CachedToken :=
+  returned.toList ++ cache
+
+/-! ### 401 and 403 from the producer -/
+
+/-- Where the SCP got the token it sent. -/
+inductive TokenOrigin where
+  | fromConsumer
+  | fromScp
+  | none
+  deriving DecidableEq, Repr
+
+/-- What happens next. -/
+inductive ChallengeAction where
+  | forwardToConsumer
+  | repeatWithNewToken
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.11.2.3: a consumer token is not replaced by the SCP; with its own token the
+SCP may retry once with a new one; with none it should fetch one. -/
+@[req "REQ-29500-6.10.11.2.3-001" "REQ-29500-6.10.11.2.3-002" "REQ-29500-6.10.11.2.3-003"]
+def onChallenge (origin : TokenOrigin) (alreadyRepeated : Bool) : ChallengeAction :=
+  match origin with
+  | .fromConsumer => .forwardToConsumer
+  | _ => if alreadyRepeated then .forwardToConsumer else .repeatWithNewToken
+
+/-- Clause 6.10.11.2.3: the new token takes into account the scopes or claims named by the
+error. -/
+@[req "REQ-29500-6.10.11.2.3-004"]
+def widenScopes (requested fromError : List String) : List String :=
+  requested ++ fromError.filter (fun s => !requested.contains s)
+
+/-- Clause 6.10.11.3: without delegated discovery, when the SCP may (re)select, the token is
+not instance specific and is valid for the target NF type and set. -/
+@[req "REQ-29500-6.10.11.3-001" "REQ-29500-6.10.11.3-002" "REQ-29500-6.10.11.3-003"]
+def tokenUsableForReselection (t : CachedToken) (nfType : String) (set : String) : Bool :=
+  t.instanceSpecific.isNone && t.targetNfType == nfType && t.nfSet == some set
+
+/-! ## Clause 6.10.12: between PLMNs -/
+
+/-- Clause 6.10.12.2.1: factors plus target and requester PLMN identities, the requester
+being the identity acted for. -/
+@[req "REQ-29500-6.10.12.2.1-001" "REQ-29500-6.10.12.2.1-002" "REQ-29500-6.10.12.2.1-003" "REQ-29500-6.10.12.2.1-004"]
+def interPlmnFactors (f : DiscoveryFactors) (source target : PlmnId) : DiscoveryFactors :=
+  { f with targetPlmns := [target], requesterPlmns := [source] }
+
+/-- Clause 6.10.12.2.2: the source PLMN chooses a set or an instance; with a set the target
+SCP selects, with an instance it may reselect within the set. -/
+@[req "REQ-29500-6.10.12.2.2-001" "REQ-29500-6.10.12.2.2-002" "REQ-29500-6.10.12.2.2-003" "REQ-29500-6.10.12.2.2-004"]
+def targetScpChoice (sourceInstance : Option ApiRoot) (reselectWithinSet : Option ApiRoot) :
+    Option ApiRoot :=
+  reselectWithinSet.orElse fun _ => sourceInstance
+
+/-- Clause 6.10.12.2.2: the rules of clause 6.10.5 apply, plus the PLMN headers. -/
+@[req "REQ-29500-6.10.12.2.2-005" "REQ-29500-6.10.12.2.2-006" "REQ-29500-6.10.12.2.2-007"]
+def withoutDelegationInterPlmn (s : ConsumerSelection) (nfType service : String)
+    (source target : PlmnId) : Option ApiRoot × DiscoveryFactors :=
+  let (r, f) := withoutDelegationRequest s nfType service
+  (r, interPlmnFactors f source target)
+
+/-- A request on the inter-PLMN path. -/
+structure CrossRequest where
+  root : ApiRoot
+  targetApiRoot : Option ApiRoot := none
+  scpApiRoot : Option ApiRoot := none
+  hasDiscovery : Bool := false
+  hasRoutingBinding : Bool := false
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.12.3.2: from the source SCP to the SEPP. With a selected instance the request
+follows clause 6.1.4.3, else the SEPP plays the next SCP and no target header is sent; the
+target SCP address goes in `3gpp-Sbi-Scp-apiRoot`. -/
+@[req "REQ-29500-6.10.12.3.2-001" "REQ-29500-6.10.12.3.2-002" "REQ-29500-6.10.12.3.2-003" "REQ-29500-6.10.12.3.2-004"]
+def sourceScpToSepp (sepp : ApiRoot) (selected targetScp : Option ApiRoot) : CrossRequest :=
+  { root := sepp, targetApiRoot := selected, scpApiRoot := targetScp }
+
+/-- Clause 6.10.12.3.2: the SEPP is chosen by the target PLMN, and without a selected
+instance the request URI is the SEPP and there is no target header. -/
+@[req "REQ-29500-6.10.12.3.2-005" "REQ-29500-6.10.12.3.2-006"]
+def seppFor (table : List (PlmnId × ApiRoot)) (f : DiscoveryFactors) : Option ApiRoot :=
+  f.targetPlmns.head?.bind fun p => (table.find? (·.1 == p)).map (·.2)
+
+theorem sourceScpToSepp_no_target (s : ApiRoot) (t : Option ApiRoot) :
+    (sourceScpToSepp s none t).targetApiRoot = none ∧ (sourceScpToSepp s none t).root = s :=
+  ⟨rfl, rfl⟩
+
+/-- Clause 6.10.12.3.3: cSEPP to pSEPP. A request with a target address follows clause
+6.1.4.3.4; without one the apiRoot becomes the pSEPP (inside the protected message with
+PRINS), without target header, keeping `3gpp-Sbi-Scp-apiRoot`. -/
+@[req "REQ-29500-6.10.12.3.3-001" "REQ-29500-6.10.12.3.3-002" "REQ-29500-6.10.12.3.3-003" "REQ-29500-6.10.12.3.3-004"]
+def cseppToPsepp (psepp : ApiRoot) (r : CrossRequest) : CrossRequest :=
+  if r.targetApiRoot.isSome then r else { r with root := psepp }
+
+@[req "REQ-29500-6.10.12.3.3-005" "REQ-29500-6.10.12.3.3-006" "REQ-29500-6.10.12.3.3-007" "REQ-29500-6.10.12.3.3-008"]
+theorem cseppToPsepp_no_target (p : ApiRoot) (r : CrossRequest) (h : r.targetApiRoot = none) :
+    (cseppToPsepp p r).root = p ∧ (cseppToPsepp p r).targetApiRoot = none ∧
+    (cseppToPsepp p r).scpApiRoot = r.scpApiRoot := by
+  simp [cseppToPsepp, h]
+
+/-- Where the pSEPP sends a request. -/
+inductive TargetRoute where
+  | viaScp (r : CrossRequest)
+  | direct (r : CrossRequest)
+  deriving DecidableEq, Repr
+
+/-- Clause 6.10.12.3.4: the pSEPP prefers the SCP named by the header (an alternative if
+unreachable); without target address it uses a local SCP; with one, it uses an SCP when
+reselection information is present, and may otherwise (`preferScp`). -/
+@[req "REQ-29500-6.10.12.3.4-001" "REQ-29500-6.10.12.3.4-002" "REQ-29500-6.10.12.3.4-003"]
+def psppRoute (reachable : ApiRoot → Bool) (localScp : ApiRoot) (preferScp : Bool)
+    (r : CrossRequest) : TargetRoute :=
+  match r.scpApiRoot with
+  | some s =>
+    .viaScp { r with root := if reachable s then s else localScp, scpApiRoot := none }
+  | none =>
+    if r.targetApiRoot.isNone then .viaScp { r with root := localScp }
+    else if r.hasDiscovery || r.hasRoutingBinding || preferScp then
+      .viaScp { r with root := localScp }
+    else .direct r
+
+@[req "REQ-29500-6.10.12.3.4-004" "REQ-29500-6.10.12.3.4-005" "REQ-29500-6.10.12.3.4-006"]
+theorem psppRoute_no_target (reach : ApiRoot → Bool) (l : ApiRoot) (p : Bool) (r : CrossRequest)
+    (h1 : r.scpApiRoot = none) (h2 : r.targetApiRoot = none) :
+    psppRoute reach l p r = .viaScp { r with root := l } := by
+  simp [psppRoute, h1, h2]
+
+@[req "REQ-29500-6.10.12.3.4-007" "REQ-29500-6.10.12.3.4-008" "REQ-29500-6.10.12.3.4-009" "REQ-29500-6.10.12.3.4-010"]
+theorem psppRoute_reselection (reach : ApiRoot → Bool) (l : ApiRoot) (p : Bool)
+    (r : CrossRequest) (h1 : r.scpApiRoot = none) (h2 : r.hasDiscovery = true) :
+    psppRoute reach l p r = .viaScp { r with root := l } := by
+  unfold psppRoute
+  rw [h1]
+  simp [h2]
+
+/-- Clause 6.10.12.4.1: the source SCP forwards factors and authorization headers; the
+target SCP obtains a token when there is none (clause 6.10.11.2). -/
+@[req "REQ-29500-6.10.12.4.1-001" "REQ-29500-6.10.12.4.1-002" "REQ-29500-6.10.12.4.1-003" "REQ-29500-6.10.12.4.1-004"]
+def targetScpRequestsToken (forwarded : AuthRequest) : Bool := forwarded.token.isNone
+
+/-- Clause 6.10.12.4.2: a token valid for any instance of the producer set that the target
+SCP may select. -/
+@[req "REQ-29500-6.10.12.4.2-001" "REQ-29500-6.10.12.4.2-002"]
+def interPlmnToken (own source : Option CachedToken) (nfType set : String) :
+    Option CachedToken :=
+  (own.orElse fun _ => source).filter (tokenUsableForReselection · nfType set)
+
+theorem interPlmnToken_usable (o s : Option CachedToken) (t st : String) (k : CachedToken)
+    (h : interPlmnToken o s t st = some k) : tokenUsableForReselection k t st = true := by
+  simp only [interPlmnToken, Option.filter_eq_some_iff] at h
+  exact h.2
+
+end FiveGLean.TS29500

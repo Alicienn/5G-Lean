@@ -1,0 +1,16 @@
+import FiveGLean.TS29513.Authorization
+import FiveGLean.TS29513.Bsf
+import FiveGLean.TS29513.Calls
+import FiveGLean.TS29513.Discovery
+import FiveGLean.TS29513.FlowsAf
+import FiveGLean.TS29513.FlowsAnalytics
+import FiveGLean.TS29513.FlowsPolicy
+import FiveGLean.TS29513.FlowsTime
+import FiveGLean.TS29513.FlowsUeMbs
+import FiveGLean.TS29513.Ims
+import FiveGLean.TS29513.PcfQos
+import FiveGLean.TS29513.QosFlowBinding
+import FiveGLean.TS29513.Race
+import FiveGLean.TS29513.SdpMapping
+import FiveGLean.TS29513.SessionBinding
+import FiveGLean.TS29513.SmfQos
