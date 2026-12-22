@@ -17,3 +17,5 @@ import FiveGLean.TS23401.InterRatHandover
 import FiveGLean.TS23401.PdnConnectivity
 import FiveGLean.TS23401.Location
 import FiveGLean.TS23401.Capability
+import FiveGLean.TS23401.Procedures5x
+import FiveGLean.TS23401.Dcn
