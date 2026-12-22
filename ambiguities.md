@@ -6606,6 +6606,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: value 19 from the cause table.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.PathSwitch.uuUnavailableCode`
+
+## AMB-2455406
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-557)
+- **Issue**: The intermediate relay continues "if the hop count parameter ... is smaller than the hop limit parameter in the message, or is smaller than the maximum number of allowed hops", which read literally lets a solicitation that reached its own hop limit continue while it is below the configured maximum.
+- **Interpretation chosen**: The hop limit of the message applies when present, the configured maximum otherwise.
+- **Alternatives**: The literal disjunction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.hopsLeft`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
