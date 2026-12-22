@@ -69,6 +69,8 @@ conversion leaves blank).
 | 38.211 | 6.3.1.5 | `Codebook8F.extra29/39/40` explicit codewords (nested `matrix` cells decoded by hand), `Codebook8Sub.tbl38` | 3857 | nested LaTeX matrices in the conversion; verified: Tables 6.3.1.5-29/38/39/40 | spec |
 | 38.413 | 9.3.1.198, 9.3.1.199 | `Descriptive.capacityClassValue`, `Descriptive.capacityValue` linear formulas ("linear relation", "linear scale") | none | the spec gives no formula, one reading chosen | unchecked |
 | 38.413 | 9.3.3.21 | `Descriptive.isPrintableChar` PrintableString alphabet | none | alphabet defined in X.680, not in the TS | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.amrBits`, `amrWbBits` | none | speech bits per AMR and AMR-WB mode come from TS 26.101 and TS 26.201, not converted here; checked against the b=AS example of the clause | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.evsPrimaryAs` | none | EVS header-full layout (one ToC octet and one CMR octet) comes from TS 26.445; checked against the b=AS example of the clause (42 kbit/s) | unchecked |
 | 29.501 | 4.6.1.1.1.2 | `resolveLocation` reference resolution (RFC 3986 clause 5, simplified) | none | defined in RFC 3986, not in the TS | unchecked |
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
