@@ -910,6 +910,7 @@ import FiveGLean.TS24229.PcscfRelease
 import FiveGLean.TS24229.PcscfEmergency
 import FiveGLean.TS24229.PcscfAccessUpdate
 import FiveGLean.TS24229.ScscfRegister
+import FiveGLean.TS24229.ScscfRegisterAuth
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
