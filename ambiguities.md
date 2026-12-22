@@ -6059,3 +6059,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: send a zero Redirect Server Address Length.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.redirectInformation`
+
+### AMB-2924402: TS 29.244 non-3GPP IPv6 address size in Link-Specific Multipath IP Address
+
+- **TS / clause**: TS 29.244, clause 8.2.158, Figure 8.2.158-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The figure gives the non-3GPP IPv6 address as octets "s to (s+3)", four octets, while the 3GPP one spans "q to (q+15)".
+- **Interpretation chosen**: An IPv6 address is sixteen octets.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress`
+
+### AMB-2924403: TS 29.244 MPTCP Address Information flag numbering
+
+- **TS / clause**: TS 29.244, clause 8.2.157
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The text says both "Bit 1 - V4" and "Bit 1 - V6", while the figure puts V6 in bit 2 and V4 in bit 1.
+- **Interpretation chosen**: The figure: V4 is bit 1, V6 is bit 2.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`

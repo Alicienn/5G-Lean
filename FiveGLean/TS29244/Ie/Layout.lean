@@ -39,6 +39,8 @@ inductive Field where
   | rest
   /-- A count on `cw` octets, then that many strings with `lw`-octet lengths. -/
   | list (cw lw : Nat)
+  /-- A count on `cw` octets, then that many strings of exactly `n` octets. -/
+  | reps (cw n : Nat)
   deriving DecidableEq, Repr
 
 /-- Whether a value can be carried by a field. -/
@@ -49,6 +51,7 @@ def Field.fits : Field → Val → Bool
   | .rest, .bytes _ => true
   | .list cw lw, .items l =>
     decide (l.length < 256 ^ cw) && l.all (fun x => decide (x.length < 256 ^ lw))
+  | .reps cw n, .items l => decide (l.length < 256 ^ cw) && l.all (fun x => x.length == n)
   | _, _ => false
 
 /-- Encode one length-prefixed string. -/
@@ -71,6 +74,16 @@ def decodeLvs (w : Nat) : Nat → List UInt8 → Option (List (List UInt8) × Li
       | none => none
       | some (xs, r') => some (x :: xs, r')
 
+/-- Decode `n` strings of `k` octets. -/
+def decodeChunks (k : Nat) : Nat → List UInt8 → Option (List (List UInt8) × List UInt8)
+  | 0, bs => some ([], bs)
+  | n + 1, bs =>
+    if bs.length < k then none
+    else
+      match decodeChunks k n (bs.drop k) with
+      | none => none
+      | some (xs, r) => some (bs.take k :: xs, r)
+
 /-- Encode one field value. -/
 def Field.encode : Field → Val → List UInt8
   | .num w _, .num n => Bytes.beEncode w n
@@ -78,6 +91,7 @@ def Field.encode : Field → Val → List UInt8
   | .lv w, .bytes b => encodeLv w b
   | .rest, .bytes b => b
   | .list cw lw, .items l => Bytes.beEncode cw l.length ++ l.flatMap (encodeLv lw)
+  | .reps cw _, .items l => Bytes.beEncode cw l.length ++ l.flatten
   | _, _ => []
 
 /-- Decode one field; spare bits are cleared. -/
@@ -90,6 +104,10 @@ def Field.decode : Field → List UInt8 → Option (Val × List UInt8)
     match readNat cw bs with
     | none => none
     | some (n, r) => (decodeLvs lw n r).map (fun p => (.items p.1, p.2))
+  | .reps cw k, bs =>
+    match readNat cw bs with
+    | none => none
+    | some (n, r) => (decodeChunks k n r).map (fun p => (.items p.1, p.2))
 
 theorem decodeLv_encodeLv (w : Nat) (b rest : List UInt8) (h : b.length < 256 ^ w) :
     decodeLv w (encodeLv w b ++ rest) = some (b, rest) := by
@@ -107,6 +125,17 @@ theorem decodeLvs_encode (w : Nat) (l : List (List UInt8)) (rest : List UInt8)
     rw [decodeLv_encodeLv w x _ (h x (by simp))]
     simp only
     rw [ih (fun y hy => h y (by simp [hy]))]
+
+theorem decodeChunks_flatten (k : Nat) (l : List (List UInt8)) (rest : List UInt8)
+    (h : ∀ x ∈ l, x.length = k) :
+    decodeChunks k l.length (l.flatten ++ rest) = some (l, rest) := by
+  induction l with
+  | nil => simp [decodeChunks]
+  | cons x xs ih =>
+    have hx : x.length = k := h x (by simp)
+    subst hx
+    simp only [List.length_cons, List.flatten_cons, List.append_assoc, decodeChunks]
+    rw [if_neg (by simp), List.drop_left, List.take_left, ih (fun y hy => h y (by simp [hy]))]
 
 /-- Round trip of one field: `rest` fields need an empty suffix. -/
 theorem Field.decode_encode (f : Field) (v : Val) (tail : List UInt8)
@@ -128,6 +157,10 @@ theorem Field.decode_encode (f : Field) (v : Val) (tail : List UInt8)
     simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
     simp [Field.decode, Field.encode, List.append_assoc, readNat_beEncode_append _ h.1,
       decodeLvs_encode lw l tail h.2]
+  case reps.items cw k l =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq] at h
+    simp only [Field.decode, Field.encode, List.append_assoc, readNat_beEncode_append _ h.1,
+      decodeChunks_flatten k l tail h.2, Option.map_some]
 
 /-- Spare bits of a bit field are not evaluated by the receiver: they are
 cleared, whatever the sender put there. -/
@@ -269,6 +302,8 @@ def Slot.ifBit (s : Slot) (i b : Nat) : Slot := s.when (bitAt · i b)
 def octets (n : Nat) : Slot := { field := .fixed n }
 /-- A length-prefixed OctetString. -/
 def sized (w : Nat) : Slot := { field := .lv w }
+/-- A counted list of fixed-size strings. -/
+def counted (cw n : Nat) : Slot := { field := .reps cw n }
 /-- The remaining octets. -/
 def tailOctets : Slot := { field := .rest }
 

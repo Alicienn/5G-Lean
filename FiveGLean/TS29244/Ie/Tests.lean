@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29244.Ie.Part1
 import FiveGLean.TS29244.Ie.Part2
+import FiveGLean.TS29244.Ie.Part10
 
 /-!
 # Tests for the clause 8.2 information element catalogue
@@ -44,5 +45,16 @@ example : applyAction.wf [some (.bytes [0x03])] = false := by decide
 /-- A redirection to a port carries no address. -/
 example : (redirectInformation.encode [some (.num 5), none, none, some (.num 8080)]).content =
     [5, 0x1F, 0x90] := by decide
+
+/-- Expedited Transfer Indication takes exactly one of TRUE and FALSE. -/
+example : expeditedTransferIndication.wf [some (.num 1)] = true ∧
+    expeditedTransferIndication.wf [some (.num 3)] = false := by decide
+
+/-- Reporting Thresholds with an empty flag octet is rejected. -/
+example : reportingThresholds.wf [some (.num 0), none, none, none, none] = false := by decide
+
+/-- A delay tolerant Reporting Suggestion carries the Reporting Time Info. -/
+example : reportingSuggestionInfo.wf [some (.num 0), some (.num 60)] = true ∧
+    reportingSuggestionInfo.wf [some (.num 1), some (.num 60)] = false := by decide
 
 end FiveGLean.TS29244.Ie
