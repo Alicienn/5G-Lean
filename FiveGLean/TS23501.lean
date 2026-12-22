@@ -39,6 +39,40 @@ import FiveGLean.TS23501.Atsss.Session
 import FiveGLean.TS23501.Atsss.Measurement
 import FiveGLean.TS23501.Atsss.Steering
 import FiveGLean.TS23501.Atsss.Tests
+import FiveGLean.TS23501.Tsc.TimeSync
+import FiveGLean.TS23501.Tsc.Assistance
+import FiveGLean.TS23501.Tsc.Tsn
+import FiveGLean.TS23501.Npn.Snpn
+import FiveGLean.TS23501.Npn.Onboarding
+import FiveGLean.TS23501.Npn.Cag
+import FiveGLean.TS23501.Npn.VnGroup
+import FiveGLean.TS23501.Npn.Tests
+import FiveGLean.TS23501.CIoT.Behaviour
+import FiveGLean.TS23501.CIoT.PowerSaving
+import FiveGLean.TS23501.CIoT.RateControl
+import FiveGLean.TS23501.CIoT.Tests
+import FiveGLean.TS23501.Services.Ims
+import FiveGLean.TS23501.Services.Emergency
+import FiveGLean.TS23501.Interworking.Epc
+import FiveGLean.TS23501.Operations.Sharing
+import FiveGLean.TS23501.Operations.Congestion
+import FiveGLean.TS23501.Operations.Exposure
+import FiveGLean.TS23501.Operations.Reliability
+import FiveGLean.TS23501.Operations.Urllc
+import FiveGLean.TS23501.Operations.Media
+import FiveGLean.TS23501.Operations.MultiUsim
+import FiveGLean.TS23501.Operations.Disaster
+import FiveGLean.TS23501.Operations.Pin
+import FiveGLean.TS23501.Operations.Mwab
+import FiveGLean.TS23501.Operations.Architecture
+import FiveGLean.TS23501.Operations.AfInfluence
+import FiveGLean.TS23501.Operations.SecurityIds
+import FiveGLean.TS23501.Operations.Services
+import FiveGLean.TS23501.Operations.TsnAnnexes
+import FiveGLean.TS23501.Operations.Functions
+import FiveGLean.TS23501.Operations.Discovery
+import FiveGLean.TS23501.Operations.Selection
+import FiveGLean.TS23501.Operations.Tests
 
 /-!
 # TS 23.501: 5G system architecture
@@ -73,4 +107,13 @@ Umbrella of the models of TS 23.501:
 * Multi-Access PDU Sessions and ATSSS (clause 5.32): `FiveGLean/TS23501/Atsss/`
   (establishment, GBR flows, EPS interworking, measurements, steering functionalities and
   modes).
+* time sensitive communication and deterministic networking (clauses 5.27 and 5.28):
+  `FiveGLean/TS23501/Tsc/`.
+* virtual networks and non-public networks (clauses 5.29 and 5.30): `FiveGLean/TS23501/Npn/`.
+* Cellular IoT (clause 5.31): `FiveGLean/TS23501/CIoT/`.
+* IMS and emergency services (clause 5.16): `FiveGLean/TS23501/Services/`.
+* interworking with EPC (clause 5.17): `FiveGLean/TS23501/Interworking/`.
+* the rest of the architecture (clauses 4, 5.2, 5.5, 5.6.7, 5.9 to 5.13, 5.18 to 5.26, 5.33 to
+  5.52), network functions and discovery and selection (clauses 6, 7 and 8) and the TSN
+  annexes: `FiveGLean/TS23501/Operations/`, with executable checks in `Operations/Tests.lean`.
 -/
