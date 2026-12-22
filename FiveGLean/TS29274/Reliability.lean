@@ -156,7 +156,7 @@ theorem TxState.retransmission_gets_same_reply (s : TxState) (seq : Nat) (reply 
 theorem TxState.duplicate_reply_discarded (s : TxState) (seq : Nat) :
     ((s.receiveReply seq).1.receiveReply seq).2 = [] := by
   have gone : (s.pending.filter (·.seq != seq)).any (·.seq == seq) = false := by
-    simp [List.any_eq_false, List.mem_filter]
+    simp [List.any_eq_false]
   unfold TxState.receiveReply
   cases h : s.outstanding seq
   · simp [h]
