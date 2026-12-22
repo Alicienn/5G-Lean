@@ -896,6 +896,9 @@ import FiveGLean.TS24229.UeSubscribe
 import FiveGLean.TS24229.UeReregister
 import FiveGLean.TS24229.UeReauth
 import FiveGLean.TS24229.UeDeregister
+import FiveGLean.TS24229.UeNotify
+import FiveGLean.TS24229.UeSession
+import FiveGLean.TS24229.UeRequests
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
