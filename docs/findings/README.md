@@ -65,3 +65,11 @@ and 5.5.1.3.4 are the only reallocation rules read, and there is none for a serv
 and keeps the context, so "process" there means "handle", not "act on". The content of SUCI
 protection schemes (TS 33.501) is outside the model. The network side (AMF) has no
 reject-forging counterpart to F4: the AMF has no counters of this kind.
+
+## TS 33.501 clause 5 and 6 pass: identifiers, authentication (prefix F33501-P1)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
+
+Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.501 V19.7.0.
