@@ -1515,6 +1515,7 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
@@ -1668,6 +1669,7 @@ None yet.
 - **Affected Lean declarations**: `FiveGLean.Crypto.Kdf.utf8`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
+
 
 ### AMB-0112: TS 37.483 ASN.1 stop marker misspelt
 
@@ -1877,6 +1879,7 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
+
 ### AMB-9302: AM SN assignment time
 
 - **TS / clause**: TS 38.322, clauses 5.2.3.1.1 and 5.4
@@ -1889,6 +1892,7 @@ None yet.
 - **Affected Lean declarations**: `AmTxState.buildPdu`, `AmTxState.fill`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
 
 ### AMB-9303: NR AM RLC is not in-sequence
 
@@ -1903,6 +1907,7 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
+
 ### AMB-9304: Restrictions and rejected PDUs
 
 - **TS / clause**: TS 38.322, clauses 5.2, 5.3.4, 5.6.1
@@ -1915,6 +1920,7 @@ None yet.
 - **Affected Lean declarations**: `sduOk`, `decodeAmd`, `decodeStatus`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
 
 ### AMB-9305: Bit positions recovered from figures
 
@@ -1929,6 +1935,7 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
+
 ### AMB-9306: STATUS PDU with ACK_SN beyond TX_Next
 
 - **TS / clause**: TS 38.322, clause 5.3.3.2
@@ -1942,6 +1949,7 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
+
 ### AMB-9307: Data volume units and delay-critical reporting
 
 - **TS / clause**: TS 38.322, clause 5.5
@@ -1954,6 +1962,7 @@ None yet.
 - **Affected Lean declarations**: `AmState.dataVolume`, `UmTxState.dataVolume`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+
 
 ### AMB-9308: Grant filling and STATUS grouping
 
