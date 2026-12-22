@@ -1,6 +1,8 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29514.Api
+import FiveGLean.TS29514.ApiMisc
 import FiveGLean.TS29514.Core
 import FiveGLean.TS29514.Create
 import FiveGLean.TS29514.CreateFeatures
@@ -18,6 +20,8 @@ import FiveGLean.TS29514.DataSubscription
 import FiveGLean.TS29514.DataTables
 import FiveGLean.TS29514.Delete
 import FiveGLean.TS29514.DeleteServices
+import FiveGLean.TS29514.ErrorNames
+import FiveGLean.TS29514.FeatureNames
 import FiveGLean.TS29514.Notify
 import FiveGLean.TS29514.NotifyMore
 import FiveGLean.TS29514.Subscribe
