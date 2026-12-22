@@ -60,6 +60,68 @@ inductive Mobility | handover (dlCount : UInt32) | idle (ulCount : UInt32)
 def inputString (fc : List UInt8) (ps : List (List UInt8)) : List UInt8 :=
   fc ++ ps.flatMap fun p => p ++ len16 p.length
 
+/-! ### FC values of TS 33.501 Annex A
+
+One named constant per KDF use. Clause A.1.2 allocates `0x69` to `0x79`, `0x7B` to
+`0x7D` and `0x83` to `0x84` to TS 33.501. The value `0x7A` is inside the first range
+but no clause of TS 33.501 uses it; it is not defined here. Every value below was
+read from the text of the clause named in its comment (Rel-19 V19.7.0). -/
+
+/-- A.2 K_AUSF -/ def fcKausf : UInt8 := 0x6A
+/-- A.4 RES* and XRES* -/ def fcResStar : UInt8 := 0x6B
+/-- A.6 K_SEAF -/ def fcKseaf : UInt8 := 0x6C
+/-- A.7.0 K_AMF -/ def fcKamf : UInt8 := 0x6D
+/-- A.8 algorithm keys (all six algorithm types share this FC) -/ def fcAlgKey : UInt8 := 0x69
+/-- A.9 K_gNB, K_N3IWF, K_TNGF, K_TWIF, K_WAGF (separated by the access type distinguisher) -/
+def fcKgnb : UInt8 := 0x6E
+/-- A.10 NH -/ def fcNh : UInt8 := 0x6F
+/-- A.11 K_NG-RAN* for a target gNB -/ def fcKngranNr : UInt8 := 0x70
+/-- A.12 K_NG-RAN* for a target ng-eNB -/ def fcKngranEutra : UInt8 := 0x71
+/-- A.13 K_AMF' (handover and idle mode share this FC, separated by DIRECTION) -/
+def fcKamfPrime : UInt8 := 0x72
+/-- A.14.1 K'_ASME at idle mode mobility -/ def fcKasmeIdle : UInt8 := 0x73
+/-- A.14.2 K'_ASME at handover -/ def fcKasmeHo : UInt8 := 0x74
+/-- A.15.1 K'_AMF from K_ASME at idle mode mobility -/ def fcKamfIdle : UInt8 := 0x75
+/-- A.15.2 K'_AMF from K_ASME at handover -/ def fcKamfHo : UInt8 := 0x76
+/-- A.17 SoR-MAC-I_AUSF -/ def fcSorAusf : UInt8 := 0x77
+/-- A.18 SoR-MAC-I_UE and SoR-XMAC-I_UE -/ def fcSorUe : UInt8 := 0x78
+/-- A.16 K_SN -/ def fcKsn : UInt8 := 0x79
+/-- A.19 UPU-MAC-I_AUSF -/ def fcUpuAusf : UInt8 := 0x7B
+/-- A.20 UPU-MAC-I_UE and UPU-XMAC-I_UE -/ def fcUpuUe : UInt8 := 0x7C
+/-- A.21 K_ASME_SRVCC -/ def fcSrvcc : UInt8 := 0x7D
+/-- A.23 K_IAB -/ def fcKiab : UInt8 := 0x83
+/-- A.22 K_TIPSec, K_TNAP, K_FT (separated by the usage type distinguisher) -/
+def fcTnap : UInt8 := 0x84
+
+/-- Every FC value used by TS 33.501 Annex A, one entry per distinct FC. -/
+def allFcs : List UInt8 :=
+  [fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh, fcKngranNr, fcKngranEutra,
+   fcKamfPrime, fcKasmeIdle, fcKasmeHo, fcKamfIdle, fcKamfHo, fcSorAusf, fcSorUe, fcKsn,
+   fcUpuAusf, fcUpuUe, fcSrvcc, fcKiab, fcTnap]
+
+/-- The FC values of Annex A are pairwise distinct: two different derivations never share
+an FC, except where the clause itself separates them by a first parameter (algorithm
+type, access type, usage type, DIRECTION), which the theorems below cover. -/
+theorem allFcs_nodup : allFcs.Nodup := by
+  simp only [allFcs, fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh, fcKngranNr,
+    fcKngranEutra, fcKamfPrime, fcKasmeIdle, fcKasmeHo, fcKamfIdle, fcKamfHo, fcSorAusf,
+    fcSorUe, fcKsn, fcUpuAusf, fcUpuUe, fcSrvcc, fcKiab, fcTnap]
+  decide
+
+/-- Clause A.1.2: every FC used lies in the ranges allocated to TS 33.501. -/
+theorem allFcs_allocated : ∀ fc ∈ allFcs,
+    (0x69 ≤ fc ∧ fc ≤ 0x79) ∨ (0x7B ≤ fc ∧ fc ≤ 0x7D) ∨ (0x83 ≤ fc ∧ fc ≤ 0x84) := by
+  simp only [allFcs, fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh, fcKngranNr,
+    fcKngranEutra, fcKamfPrime, fcKasmeIdle, fcKasmeHo, fcKamfIdle, fcKamfHo, fcSorAusf,
+    fcSorUe, fcKsn, fcUpuAusf, fcUpuUe, fcSrvcc, fcKiab, fcTnap]
+  decide
+
+/-- The unallocated value `0x7A` is not used. -/
+theorem fc7A_unused : (0x7A : UInt8) ∉ allFcs := by
+  simp only [allFcs, fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh, fcKngranNr,
+    fcKngranEutra, fcKamfPrime, fcKasmeIdle, fcKasmeHo, fcKamfIdle, fcKamfHo, fcSorAusf,
+    fcSorUe, fcKsn, fcUpuAusf, fcUpuUe, fcSrvcc, fcKiab, fcTnap]
+  decide
 
 /-- Generic KDF: `HMAC-SHA-256 (Key, S)`; the derived key has 32 bytes. -/
 @[req "REQ-33220-B.2.0-001" "REQ-33220-B.2.0-002" "REQ-33220-B.2.0-003" "REQ-33220-B.2.0-004" "REQ-33220-B.2.0-005" "REQ-33220-B.2.1.1-001" "REQ-33220-B.2.1.2-001" "REQ-33220-B.2.1.3-001" "REQ-33220-B.2.1.3-002" "REQ-33220-B.2.1.3-003" "REQ-33220-B.2.1.3-004" "REQ-33220-B.2.1.3-005" "REQ-33220-B.2.2-001"]
@@ -78,15 +140,159 @@ theorem inputString_length (fc : List UInt8) (ps : List (List UInt8)) :
   | nil => simp
   | cons p ps ih => simp [List.flatMap_cons, len16]; omega
 
+/-! ### Encoding of the input string -/
+
+/-- The parameter part `P0 || L0 || ... || Pn || Ln` of the input string. -/
+def encParams (ps : List (List UInt8)) : List UInt8 :=
+  ps.flatMap fun p => p ++ len16 p.length
+
+theorem inputString_eq (fc : List UInt8) (ps : List (List UInt8)) :
+    inputString fc ps = fc ++ encParams ps := rfl
+
+theorem len16_length (n : Nat) : (len16 n).length = 2 := rfl
+
+/-- The two-octet length field is injective on the lengths it can represent. -/
+theorem len16_injective {n m : Nat} (hn : n < 65536) (hm : m < 65536)
+    (h : len16 n = len16 m) : n = m := by
+  simp only [len16, List.cons.injEq, and_true] at h
+  obtain ⟨h1, h2⟩ := h
+  have a := congrArg UInt8.toNat h1
+  have b := congrArg UInt8.toNat h2
+  simp at a b
+  omega
+
+theorem encParams_concat (qs : List (List UInt8)) (q : List UInt8) :
+    encParams (qs ++ [q]) = encParams qs ++ q ++ len16 q.length := by
+  simp [encParams, List.flatMap_append]
+
+theorem encParams_cons_ne_nil (r : List UInt8) (rs : List (List UInt8)) :
+    encParams (r :: rs) ≠ [] := by
+  simp [encParams, len16]
+
+private theorem encParams_inj_fuel (n : Nat) : ∀ (ps₁ ps₂ : List (List UInt8)),
+    ps₁.length ≤ n → (∀ p ∈ ps₁, p.length < 65536) → (∀ p ∈ ps₂, p.length < 65536) →
+    encParams ps₁ = encParams ps₂ → ps₁ = ps₂ := by
+  induction n with
+  | zero =>
+    intro ps₁ ps₂ hl _ _ h
+    have h0 : ps₁ = [] := List.eq_nil_of_length_eq_zero (by omega)
+    subst h0
+    rcases ps₂ with _ | ⟨r, rs⟩
+    · rfl
+    · exact absurd h.symm (encParams_cons_ne_nil r rs)
+  | succ n ih =>
+    intro ps₁ ps₂ hl h1 h2 h
+    rcases List.eq_nil_or_concat ps₁ with h0 | ⟨qs, q, hq⟩
+    · subst h0
+      rcases ps₂ with _ | ⟨r, rs⟩
+      · rfl
+      · exact absurd h.symm (encParams_cons_ne_nil r rs)
+    · have hq' : ps₁ = qs ++ [q] := by simpa using hq
+      subst hq'
+      rcases List.eq_nil_or_concat ps₂ with h0 | ⟨rs, r, hr⟩
+      · subst h0
+        rw [encParams_concat] at h
+        simp [encParams, len16] at h
+      · have hr' : ps₂ = rs ++ [r] := by simpa using hr
+        subst hr'
+        rw [encParams_concat, encParams_concat] at h
+        have hq1 : q.length < 65536 := h1 q (by simp)
+        have hr1 : r.length < 65536 := h2 r (by simp)
+        obtain ⟨hA, hB⟩ := List.append_inj' h (by simp [len16])
+        have hlen : q.length = r.length := len16_injective hq1 hr1 hB
+        obtain ⟨hC, hD⟩ := List.append_inj' hA hlen
+        have hl' : qs.length ≤ n := by
+          simp only [List.length_append, List.length_singleton] at hl
+          omega
+        have := ih qs rs hl' (fun p hp => h1 p (List.mem_append_left _ hp))
+          (fun p hp => h2 p (List.mem_append_left _ hp)) hC
+        rw [this, hD]
+
+/-- Length-prefix correctness: with fixed parameter lengths below 65536 (the two-octet
+length field of clause B.2.1.1 can represent them), the encoding `P0 || L0 || P1 || L1 ...`
+is injective, so two different parameter lists never give the same input string. The
+decoding runs from the end of the string, since each length field follows its value. -/
+theorem encParams_injective (ps₁ ps₂ : List (List UInt8))
+    (h1 : ∀ p ∈ ps₁, p.length < 65536) (h2 : ∀ p ∈ ps₂, p.length < 65536)
+    (h : encParams ps₁ = encParams ps₂) : ps₁ = ps₂ :=
+  encParams_inj_fuel ps₁.length ps₁ ps₂ (Nat.le_refl _) h1 h2 h
+
+/-- The KDF input string determines the parameters once FC is fixed. -/
+theorem inputString_injective (fc : List UInt8) (ps₁ ps₂ : List (List UInt8))
+    (h1 : ∀ p ∈ ps₁, p.length < 65536) (h2 : ∀ p ∈ ps₂, p.length < 65536)
+    (h : inputString fc ps₁ = inputString fc ps₂) : ps₁ = ps₂ := by
+  rw [inputString_eq, inputString_eq] at h
+  exact encParams_injective ps₁ ps₂ h1 h2 (List.append_cancel_left h)
+
+/-- Two derivations with one-octet FCs that give the same input string have the same FC. -/
+theorem inputString_fc_injective (a b : UInt8) (ps₁ ps₂ : List (List UInt8))
+    (h : inputString [a] ps₁ = inputString [b] ps₂) : a = b := by
+  rw [inputString_eq, inputString_eq] at h
+  have := (List.append_inj h rfl).1
+  simpa using this
+
+/-- Big-endian encoding of a 32-bit value (NAS COUNT) is injective. -/
+theorem natBE4_injective {n m : Nat} (hn : n < 2 ^ 32) (hm : m < 2 ^ 32)
+    (h : natBE 4 n = natBE 4 m) : n = m := by
+  have e : ∀ x : Nat, natBE 4 x = [UInt8.ofNat (x / 16777216 % 256), UInt8.ofNat (x / 65536 % 256),
+      UInt8.ofNat (x / 256 % 256), UInt8.ofNat (x % 256)] := fun x => rfl
+  rw [e, e] at h
+  simp only [List.cons.injEq, and_true] at h
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  have a1 := congrArg UInt8.toNat h1
+  have a2 := congrArg UInt8.toNat h2
+  have a3 := congrArg UInt8.toNat h3
+  have a4 := congrArg UInt8.toNat h4
+  simp at a1 a2 a3 a4
+  omega
+
+/-- Access type separation (A.9, Table A.9-1): the 3GPP and non-3GPP distinguishers differ,
+so K_gNB and K_N3IWF/K_TNGF/K_TWIF/K_WAGF derived from the same K_AMF and NAS COUNT use
+different input strings. -/
+theorem accessType_code_injective : Function.Injective AccessType.code := by
+  intro a b h
+  cases a <;> cases b <;> simp_all [AccessType.code]
+
+theorem kgnb_input_separation (c : UInt32) :
+    inputString [fcKgnb] [natBE 4 c.toNat, [AccessType.threeGpp.code]] ≠
+    inputString [fcKgnb] [natBE 4 c.toNat, [AccessType.nonThreeGpp.code]] := by
+  intro h
+  have := inputString_injective _ _ _
+    (by intro p hp; simp at hp; rcases hp with rfl | rfl <;> simp [natBE])
+    (by intro p hp; simp at hp; rcases hp with rfl | rfl <;> simp [natBE]) h
+  simp [AccessType.code] at this
+
+/-- Algorithm type separation (A.8, Table A.8-1). -/
+theorem algType_code_injective : Function.Injective AlgType.code := by
+  intro a b h
+  cases a <;> cases b <;> simp_all [AlgType.code]
+
+/-- Usage type separation (A.22, Table A.22-1): K_TIPSec, K_TNAP and K_FT use different
+input strings. -/
+theorem usageType_code_injective : Function.Injective UsageType.code := by
+  intro a b h
+  cases a <;> cases b <;> simp_all [UsageType.code]
+
+/-- DIRECTION separation of K_AMF' (A.13): handover and idle mode mobility never share an
+input string, even for equal COUNT values. -/
+theorem kamfPrime_input_separation (c : UInt32) :
+    inputString [fcKamfPrime] [[0x01], natBE 4 c.toNat] ≠
+    inputString [fcKamfPrime] [[0x00], natBE 4 c.toNat] := by
+  intro h
+  have := inputString_injective _ _ _
+    (by intro p hp; simp at hp; rcases hp with rfl | rfl <;> simp [natBE])
+    (by intro p hp; simp at hp; rcases hp with rfl | rfl <;> simp [natBE]) h
+  simp at this
+
 /-- K_AUSF from CK, IK, SNN and SQN xor AK (A.2), 5G AKA. -/
 @[req "REQ-33501-A.2-001" "REQ-33501-A.2-002" "REQ-33501-A.2-003" "REQ-33501-A.2-004" "REQ-33501-A.2-005" "REQ-33501-A.2-006" "REQ-33501-A.2-007" "REQ-33501-A.2-008" "REQ-33501-A.2-009"]
 def kausf (ck ik snn sqnXorAk : List UInt8) : List UInt8 :=
-  kdf (ck ++ ik) [0x6A] [snn, sqnXorAk]
+  kdf (ck ++ ik) [fcKausf] [snn, sqnXorAk]
 
 /-- RES*/XRES* (A.4): 128 least significant bits of the KDF output. -/
 @[req "REQ-33501-A.4-001" "REQ-33501-A.4-002" "REQ-33501-A.4-003"]
 def resStar (ck ik snn rand res : List UInt8) : List UInt8 :=
-  lsb 16 (kdf (ck ++ ik) [0x6B] [snn, rand, res])
+  lsb 16 (kdf (ck ++ ik) [fcResStar] [snn, rand, res])
 
 /-- HRES*/HXRES* (A.5): 128 least significant bits of SHA-256 (RAND || RES*). -/
 @[req "REQ-33501-A.5-001" "REQ-33501-A.5-002" "REQ-33501-A.5-003" "REQ-33501-A.5-004"]
@@ -96,12 +302,12 @@ def hresStar (rand resStar : List UInt8) : List UInt8 :=
 /-- K_SEAF from K_AUSF and the serving network name (A.6). -/
 @[req "REQ-33501-A.6-001" "REQ-33501-A.6-002" "REQ-33501-A.6-003" "REQ-33501-A.6-004" "REQ-33501-A.6-005" "REQ-33501-A.6-006"]
 def kseaf (kausf snn : List UInt8) : List UInt8 :=
-  kdf kausf [0x6C] [snn]
+  kdf kausf [fcKseaf] [snn]
 
 /-- K_AMF from K_SEAF, the SUPI string (IMSI or NAI, as bytes) and ABBA (A.7.0). -/
 @[req "REQ-33501-A.7.0-001" "REQ-33501-A.7.0-002" "REQ-33501-A.7.0-003" "REQ-33501-A.7.0-004" "REQ-33501-A.7.0-005" "REQ-33501-A.7.0-006" "REQ-33501-A.7.0-007"]
 def kamf (kseaf supi abba : List UInt8) : List UInt8 :=
-  kdf kseaf [0x6D] [supi, abba]
+  kdf kseaf [fcKamf] [supi, abba]
 
 /-- The only ABBA value defined so far, set by the SEAF (A.7.1). -/
 @[req "REQ-33501-A.7.1-001" "REQ-33501-A.7.1-002" "REQ-33501-A.7.1-003"]
@@ -118,94 +324,94 @@ def AlgType.code : AlgType → UInt8
 /-- Algorithm key of `nBits` bits (n at most 256) from K_AMF or K_gNB/K_SN (A.8): the n least significant bits of the KDF output (`nBits` is a multiple of 8 here). -/
 @[req "REQ-33501-A.8-001" "REQ-33501-A.8-002" "REQ-33501-A.8-003" "REQ-33501-A.8-004" "REQ-33501-A.8-005" "REQ-33501-A.8-006" "REQ-33501-A.8-007" "REQ-33501-A.8-008"]
 def algKey (key : List UInt8) (t : AlgType) (algId : UInt8) (nBits : Nat) : List UInt8 :=
-  lsb (nBits / 8) (kdf key [0x69] [[t.code], [algId &&& 0x0F]])
+  lsb (nBits / 8) (kdf key [fcAlgKey] [[t.code], [algId &&& 0x0F]])
 
 /-- K_gNB (and K_N3IWF, K_TNGF, ...) from K_AMF, uplink NAS COUNT and access type distinguisher (A.9). -/
 @[req "REQ-33501-A.9-001" "REQ-33501-A.9-002" "REQ-33501-A.9-003" "REQ-33501-A.9-004" "REQ-33501-A.9-005" "REQ-33501-A.9-006"]
 def kgnb (kamf : List UInt8) (nasCount : UInt32) (accessType : AccessType) : List UInt8 :=
-  kdf kamf [0x6E] [natBE 4 nasCount.toNat, [accessType.code]]
+  kdf kamf [fcKgnb] [natBE 4 nasCount.toNat, [accessType.code]]
 
 /-- NH from K_AMF and the SYNC input (A.10). -/
 @[req "REQ-33501-A.10-001" "REQ-33501-A.10-002" "REQ-33501-A.10-003"]
 def nextHop (kamf sync : List UInt8) : List UInt8 :=
-  kdf kamf [0x6F] [sync]
+  kdf kamf [fcNh] [sync]
 
 /-- K_NG-RAN* from K_gNB or NH, PCI (2 bytes) and ARFCN-DL (3 bytes) (A.11). -/
 @[req "REQ-33501-A.11-001" "REQ-33501-A.11-002"]
 def kngranStarNr (key pci arfcn : List UInt8) : List UInt8 :=
-  kdf key [0x70] [pci, arfcn]
+  kdf key [fcKngranNr] [pci, arfcn]
 
 /-- K_NG-RAN* from K_gNB or NH, PCI and EARFCN-DL (A.12). -/
 @[req "REQ-33501-A.12-001" "REQ-33501-A.12-002"]
 def kngranStarEutra (key pci earfcn : List UInt8) : List UInt8 :=
-  kdf key [0x71] [pci, earfcn]
+  kdf key [fcKngranEutra] [pci, earfcn]
 
 /-- K_AMF' on mobility (A.13): direction 0x01 for handover, 0x00 for idle mode. -/
 @[req "REQ-33501-A.13-001" "REQ-33501-A.13-002" "REQ-33501-A.13-003" "REQ-33501-A.13-004"]
 def kamfPrime (kamf : List UInt8) (m : Mobility) : List UInt8 :=
   match m with
-  | .handover c => kdf kamf [0x72] [[0x01], natBE 4 c.toNat]
-  | .idle c => kdf kamf [0x72] [[0x00], natBE 4 c.toNat]
+  | .handover c => kdf kamf [fcKamfPrime] [[0x01], natBE 4 c.toNat]
+  | .idle c => kdf kamf [fcKamfPrime] [[0x00], natBE 4 c.toNat]
 
 /-- K'_ASME from K_AMF at idle mode mobility 5G to EPS (A.14.1). -/
 @[req "REQ-33501-A.14.1-001" "REQ-33501-A.14.1-002"]
 def kasmeIdle (kamf ulCount : List UInt8) : List UInt8 :=
-  kdf kamf [0x73] [ulCount]
+  kdf kamf [fcKasmeIdle] [ulCount]
 
 /-- K'_ASME from K_AMF at handover 5G to EPS (A.14.2). -/
 @[req "REQ-33501-A.14.2-001" "REQ-33501-A.14.2-002"]
 def kasmeHo (kamf dlCount : List UInt8) : List UInt8 :=
-  kdf kamf [0x74] [dlCount]
+  kdf kamf [fcKasmeHo] [dlCount]
 
 /-- K'_AMF from K_ASME at idle mode mobility EPS to 5G (A.15.1). -/
 @[req "REQ-33501-A.15.1-001" "REQ-33501-A.15.1-002"]
 def kamfFromKasmeIdle (kasme ulCount : List UInt8) : List UInt8 :=
-  kdf kasme [0x75] [ulCount]
+  kdf kasme [fcKamfIdle] [ulCount]
 
 /-- K'_AMF from K_ASME at handover EPS to 5G (A.15.2). -/
 @[req "REQ-33501-A.15.2-001" "REQ-33501-A.15.2-002"]
 def kamfFromKasmeHo (kasme nh : List UInt8) : List UInt8 :=
-  kdf kasme [0x76] [nh]
+  kdf kasme [fcKamfHo] [nh]
 
 /-- K_SN from K_eNB or K_gNB and the SN counter (2 bytes) (A.16). -/
 @[req "REQ-33501-A.16-001" "REQ-33501-A.16-002" "REQ-33501-A.16-003" "REQ-33501-A.16-004" "REQ-33501-A.16-005"]
 def ksn (key snCounter : List UInt8) : List UInt8 :=
-  kdf key [0x79] [snCounter]
+  kdf key [fcKsn] [snCounter]
 
 /-- SoR-MAC-I_AUSF (A.17); P2 is omitted when empty. -/
 @[req "REQ-33501-A.17-001" "REQ-33501-A.17-002" "REQ-33501-A.17-003"]
 def sorMacIAusf (kausf header counter extra : List UInt8) : List UInt8 :=
-  lsb 16 (kdf kausf [0x77] ([header, counter] ++ (if extra.isEmpty then [] else [extra])))
+  lsb 16 (kdf kausf [fcSorAusf] ([header, counter] ++ (if extra.isEmpty then [] else [extra])))
 
 /-- SoR-MAC-I_UE / XMAC-I_UE (A.18). -/
 @[req "REQ-33501-A.18-001" "REQ-33501-A.18-002"]
 def sorMacIUe (kausf counter : List UInt8) : List UInt8 :=
-  lsb 16 (kdf kausf [0x78] [[0x01], counter])
+  lsb 16 (kdf kausf [fcSorUe] [[0x01], counter])
 
 /-- UPU-MAC-I_AUSF (A.19). -/
 @[req "REQ-33501-A.19-001" "REQ-33501-A.19-002"]
 def upuMacIAusf (kausf data counter : List UInt8) : List UInt8 :=
-  lsb 16 (kdf kausf [0x7B] [data, counter])
+  lsb 16 (kdf kausf [fcUpuAusf] [data, counter])
 
 /-- UPU-MAC-I_UE / XMAC-I_UE (A.20). -/
 @[req "REQ-33501-A.20-001" "REQ-33501-A.20-002"]
 def upuMacIUe (kausf counter : List UInt8) : List UInt8 :=
-  lsb 16 (kdf kausf [0x7C] [[0x01], counter])
+  lsb 16 (kdf kausf [fcUpuUe] [[0x01], counter])
 
 /-- K_ASME_SRVCC from K_AMF and the downlink NAS COUNT (A.21). -/
 @[req "REQ-33501-A.21-001" "REQ-33501-A.21-002"]
 def kasmeSrvcc (kamf dlCount : List UInt8) : List UInt8 :=
-  kdf kamf [0x7D] [dlCount]
+  kdf kamf [fcSrvcc] [dlCount]
 
 /-- K_TIPSec / K_TNAP / K_FT from K_TNGF or K_TWIF and the usage type (A.22). -/
 @[req "REQ-33501-A.22-001" "REQ-33501-A.22-002" "REQ-33501-A.22-003" "REQ-33501-A.22-004" "REQ-33501-A.22-005"]
 def ktnap (key : List UInt8) (usage : UsageType) : List UInt8 :=
-  kdf key [0x84] [[usage.code]]
+  kdf key [fcTnap] [[usage.code]]
 
 /-- K_IAB (A.23): the whole 256-bit output. -/
 @[req "REQ-33501-A.23-001" "REQ-33501-A.23-002" "REQ-33501-A.23-003" "REQ-33501-A.23-004" "REQ-33501-A.23-005" "REQ-33501-A.23-006" "REQ-33501-A.23-007" "REQ-33501-A.23-008" "REQ-33501-A.23-009" "REQ-33501-A.23-010" "REQ-33501-A.23-011"]
 def kiab (key cuIp duIp : List UInt8) : List UInt8 :=
-  kdf key [0x83] [cuIp, duIp]
+  kdf key [fcKiab] [cuIp, duIp]
 
 end FiveGLean.Crypto.Kdf
 
@@ -228,5 +434,31 @@ open FiveGLean.Crypto FiveGLean.Crypto.Kdf
 
 #guard natBE 4 5 == [0, 0, 0, 5]
 #guard utf8 "5G:mnc001" == hex "35473a6d6e63303031"
+
+-- RFC 4231 test cases 4, 5 (first 128 bits) and 7 for the HMAC-SHA-256 primitive
+#guard toHex (hmacSha256 (hex "0102030405060708090a0b0c0d0e0f10111213141516171819") (hex "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd")) == "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b"
+#guard toHex ((hmacSha256 (hex "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c") (hex "546573742057697468205472756e636174696f6e")).take 16) == "a3b6167473100ee06e0c796c2955552b"
+#guard toHex (hmacSha256 (List.replicate 131 0xaa) (utf8 "This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed before being used by the HMAC algorithm.")) == "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2"
+
+-- the remaining Annex A derivations, values from an independent Python implementation
+-- of the same input strings (hmac and hashlib)
+#guard toHex (kamfPrime (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (.idle 9)) == "e9f510b8bc8277374fe3df34f20775c70d1a6624a30a5e74317217804255460c"
+#guard toHex (kasmeIdle (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "00000005")) == "1c1c23d3f70775f8abb326ba121dd90ed2fdc8d872e7345cd1f9a92d413dba1e"
+#guard toHex (kasmeHo (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "00000006")) == "cf23fd335eb79f33dc8008a8a0944105030081cf9d2fe8f260f5b0d917658549"
+#guard toHex (kamfFromKasmeIdle (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "00000005")) == "09bc801660f69a1654cf0126ac17e78e581f6adf67a427e439c58ff04854b173"
+#guard toHex (kamfFromKasmeHo (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")) == "307e8133f9965a1cde21590e34378f2f01133ac4a6efc5f833e3f0435effb78b"
+#guard toHex (ksn (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "0003")) == "c8c39bea1b4bca1988dbfe6d7b4f5d8996de6a07ac978e849cf3b0ca55c3b3fa"
+#guard toHex (sorMacIAusf (hex "5eb77b88d28991ed19acd7e5f26f56a0f501c9eadc493a946ff3609c944cca9f") (hex "80") (hex "00000001") []) == "2f4797df7eb7df2e7976d1750c91918e"
+#guard toHex (sorMacIAusf (hex "5eb77b88d28991ed19acd7e5f26f56a0f501c9eadc493a946ff3609c944cca9f") (hex "80") (hex "00000001") (hex "aabb")) == "ecc44d61e5e375312cf07bbdfc4e43df"
+#guard toHex (sorMacIUe (hex "5eb77b88d28991ed19acd7e5f26f56a0f501c9eadc493a946ff3609c944cca9f") (hex "00000001")) == "b00b6b55ee990d7a136e3d0939d363eb"
+#guard toHex (upuMacIAusf (hex "5eb77b88d28991ed19acd7e5f26f56a0f501c9eadc493a946ff3609c944cca9f") (hex "aabbcc") (hex "00000002")) == "028f0b9eec2d41389571cdf675710964"
+#guard toHex (upuMacIUe (hex "5eb77b88d28991ed19acd7e5f26f56a0f501c9eadc493a946ff3609c944cca9f") (hex "00000002")) == "9c1fd427e3849aecf1117c1dc1493466"
+#guard toHex (kasmeSrvcc (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "00000008")) == "e69d39d5b192bda94f7c5e6d173731c537902ab216b81864e872b4d99c7b1dd9"
+#guard toHex (ktnap (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") .ipsec) == "159dcba4fe3916a60b4cb82586ed696970e53cfd68f7d779d09f53520b6ec573"
+#guard toHex (ktnap (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") .tnap) == "1e72cc4d41dcf0507abfb4710bd23677c3a4f900162b91001857567063bf225d"
+#guard toHex (ktnap (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") .tnapFtRefresh) == "344bd39308c3479b31c29b1c228328fd99cb8d6b46488e2f5a6cfcde61b98fc3"
+#guard toHex (kiab (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "0a000001") (hex "0a000002")) == "d7af883448aa98b6d714c7caf606df126fbf95b5f915f43d06cc55e94a16d474"
+#guard toHex (kgnb (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") 5 .nonThreeGpp) == "056552cb5a930cc8556eab675ece0596cc03a1780b8b055e523b3e2128d6353a"
+#guard toHex (kngranStarEutra (hex "9f1b22b0014ac6e447395083286fd8327e93fab208edf3aceefce9b940ab9032") (hex "012c") (hex "0186a0")) == "40d2e2d1c66d3c3f3b429e1ec31c280fdabdf6510308be1bec18bd6f41a280d0"
 
 end FiveGLean.Crypto.KdfTests
