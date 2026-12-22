@@ -191,7 +191,7 @@ theorem Message.decode_encode (m : Message) (rest : List UInt8) (h : m.wf = true
   simp only [Message.encode, List.append_assoc, Message.decode, d]
   have : m.length - m.header.tailLength = (encodeIes m.ies).length := by
     unfold Message.length; omega
-  rw [if_neg (by unfold Message.length at *; simp only [List.length_append]; omega)]
+  rw [ite_eq_right (by unfold Message.length at *; simp only [List.length_append]; omega)]
   simp [this, decodeIes_encode m.ies hi]
 
 /-! ## Datagrams and piggybacking (clauses 4.2.0 and 5.5.1) -/

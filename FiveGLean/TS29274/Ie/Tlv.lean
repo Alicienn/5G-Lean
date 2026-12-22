@@ -26,28 +26,36 @@ structure Ie where
   inst : Nat := 0
   /-- Value octets. -/
   content : List UInt8 := []
+  /-- Bits 8 to 5 of octet 4: spare, except where an IE figure places flags
+  there (clause 8.120). -/
+  spare : Nat := 0
   deriving DecidableEq, Repr
 
 /-- Field widths of a TLIV header. -/
 @[req "REQ-29274-8.1-001" "REQ-29274-8.1-002"]
 def Ie.wf (ie : Ie) : Bool :=
-  decide (ie.type < 256) && decide (ie.inst < 16) && decide (ie.content.length < 65536)
+  decide (ie.type < 256) && decide (ie.inst < 16) && decide (ie.content.length < 65536) &&
+    decide (ie.spare < 16)
 
 /-- Encode an IE; the length field counts the value octets only and the spare
-bits of octet 4 are sent as zero. -/
+bits of octet 4 are zero unless the IE puts flags there. -/
 @[req "REQ-29274-8.1-007" "REQ-29274-8.1-008"]
 def Ie.encode (ie : Ie) : List UInt8 :=
-  [Bytes.octet ie.type] ++ Bytes.beEncode 2 ie.content.length ++ [Bytes.octet ie.inst] ++
+  [Bytes.octet ie.type] ++ Bytes.beEncode 2 ie.content.length ++
+    [Bytes.octet (ie.spare * 16 + ie.inst)] ++
     ie.content
 
-/-- Decode one IE, returning the remaining octets. The spare bits of octet 4
-are not evaluated. -/
+/-- Decode one IE, returning the remaining octets. Bits 8 to 5 of octet 4
+are kept apart from the instance. -/
 @[req "REQ-29274-8.1-009" "REQ-29274-6.1.2-001"]
 def Ie.decode : List UInt8 → Option (Ie × List UInt8)
   | t :: l1 :: l2 :: i :: r =>
     let n := l1.toNat * 256 + l2.toNat
     if r.length < n then none
-    else some ({ type := t.toNat, inst := i.toNat % 16, content := r.take n }, r.drop n)
+    else
+      let ie : Ie :=
+        { type := t.toNat, inst := i.toNat % 16, content := r.take n, spare := i.toNat / 16 }
+      some (ie, r.drop n)
   | _ => none
 
 theorem Ie.decode_length_lt {bs r : List UInt8} {ie : Ie} (h : Ie.decode bs = some (ie, r)) :
@@ -64,9 +72,9 @@ theorem Ie.decode_length_lt {bs r : List UInt8} {ie : Ie} (h : Ie.decode bs = so
 
 theorem Ie.decode_encode (ie : Ie) (rest : List UInt8) (h : ie.wf = true) :
     Ie.decode (ie.encode ++ rest) = some (ie, rest) := by
-  obtain ⟨t, i, c⟩ := ie
+  obtain ⟨t, i, c, s⟩ := ie
   simp only [Ie.wf, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨ht, hi⟩, hc⟩ := h
+  obtain ⟨⟨⟨ht, hi⟩, hc⟩, hs⟩ := h
   have e : Bytes.beEncode 2 c.length =
       [Bytes.octet (c.length / 256 % 256), Bytes.octet (c.length % 256)] := by
     simp [Bytes.beEncode]
@@ -75,7 +83,8 @@ theorem Ie.decode_encode (ie : Ie) (rest : List UInt8) (h : ie.wf = true) :
     rw [Bytes.toNat_octet (by omega), Bytes.toNat_octet (by omega)]
     omega
   simp only [Ie.encode, e, List.cons_append, List.nil_append, Ie.decode, hn,
-    Bytes.toNat_octet ht, Bytes.toNat_octet (show i < 256 by omega), Nat.mod_eq_of_lt hi]
+    Bytes.toNat_octet ht, Bytes.toNat_octet (show s * 16 + i < 256 by omega),
+    show (s * 16 + i) % 16 = i by omega, show (s * 16 + i) / 16 = s by omega]
   simp
 
 /-- Encode a list of IEs (message body or grouped IE value). -/
@@ -104,7 +113,7 @@ theorem decodeIesFuel_encode (l : List Ie) (h : l.all Ie.wf = true) :
     have d : Ie.decode (x.encode ++ encodeIes xs) = some (x, encodeIes xs) :=
       Ie.decode_encode x _ h.1
     have ne : x.encode ++ encodeIes xs = Bytes.octet x.type ::
-        (Bytes.beEncode 2 x.content.length ++ [Bytes.octet x.inst] ++ x.content ++
+        (Bytes.beEncode 2 x.content.length ++ [Bytes.octet (x.spare * 16 + x.inst)] ++ x.content ++
           encodeIes xs) := by simp [Ie.encode]
     have len : (encodeIes xs).length < (encodeIes (x :: xs)).length := by
       rw [e]

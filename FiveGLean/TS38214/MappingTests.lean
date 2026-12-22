@@ -38,13 +38,15 @@ def vrbIsPerm (L nStart nSize : Nat) : Bool :=
 
 /-! ### PRB bundling -/
 
-#guard prgSizeSelect .notConfigured false false 10 == .n2
-#guard prgSizeSelect (.staticBundling .n4) true true 3 == .n4
-#guard prgSizeSelect (.dynamicBundling [.n4] .n2) false true 100 == .n2
-#guard prgSizeSelect (.dynamicBundling [.n4] .n2) true true 100 == .n4
-#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 3 == .wideband
-#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 2 == .n2
-#guard prgSizeSelect (.dynamicBundling [.wideband, .n4] .n2) true false 50 == .n4
+#guard prgSizeSelect .notConfigured false false 10 100 == .n2
+#guard prgSizeSelect (.staticBundling .n4) true true 3 100 == .n4
+#guard prgSizeSelect (.dynamicBundling [.n4] .n2) false true 100 100 == .n2
+#guard prgSizeSelect (.dynamicBundling [.n4] .n2) true true 100 100 == .n4
+#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 51 100 == .wideband
+#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 50 100 == .n2
+-- 3 PRBs of a 100 PRB bandwidth part are not wideband
+#guard prgSizeSelect (.dynamicBundling [.n2, .wideband] .n4) true true 3 100 == .n2
+#guard prgSizeSelect (.dynamicBundling [.wideband, .n4] .n2) true false 50 60 == .n4
 #guard prgFirstSize 3 4 == 1
 #guard prgLastSize 3 10 4 == 1
 #guard prgLastSize 0 8 4 == 4
@@ -157,7 +159,9 @@ def crs : RmLteCrsCfg := { l1 := [1], l2 := [2], l3 := [3], l4 := [4], twoPools 
 #guard pdschD3 true true 2 == 2 && pdschD3 false true 2 == 0 && pdschD3 true false 2 == 0
 #guard pdschD2 true 3 == 3 && pdschD2 false 3 == 0
 -- mu = 1: 10 + 7 symbols of 2192 * 64 / 2 Tc
-#guard pdschTproc1 10 0 0 1 0 0 == 10 * 70144
+#guard pdschTproc1 10 0 0 0 1 0 0 == 10 * 70144
+-- d3 (capability 2) lengthens the processing time like d1,1 and d2
+#guard pdschTproc1 10 1 2 3 0 0 0 == 16 * 140288
 #guard harqAckValid 1000 1000 0 && !harqAckValid 1000 1999 1000
 #guard !pdschUsesCap2 true 1 137 && pdschUsesCap2 true 1 136 && pdschUsesCap2 true 0 273
 #guard !pdschCap2Enabled true true && pdschCap2Enabled true false
