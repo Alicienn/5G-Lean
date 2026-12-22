@@ -463,6 +463,25 @@ def preconditionsEnabled (p : DisablingPolicy) : Bool :=
 theorem isim_disabling_precedence (s : Bool) (a b : Bool) :
     preconditionsEnabled ⟨s, some a, some b⟩ = (!s || a) := rfl
 
+/-! ## P-CSCF address management (clause 5.1.9) -/
+
+/-- The addresses from discovery are stored locally, unmarked. -/
+@[req "REQ-24229-5.1.9-001"]
+def storePcscf (discovered : List String) : PcscfList := { addresses := discovered }
+
+/-- Only addresses not marked unavailable are used for an initial registration. -/
+@[req "REQ-24229-5.1.9-002"]
+def initialCandidates (l : PcscfList) (now : Nat) : List String :=
+  l.addresses.filter (l.available now)
+
+/-- A new discovery or a power cycle clears all marks. -/
+@[req "REQ-24229-5.1.9-003"]
+def clearMarks (l : PcscfList) : PcscfList := { l with unavailableUntil := [] }
+
+theorem clearMarks_all_available (l : PcscfList) (now : Nat) :
+    initialCandidates (clearMarks l) now = l.addresses := by
+  simp [initialCandidates, clearMarks, PcscfList.available]
+
 #guard preconditionsEnabled ⟨true, none, some false⟩ = false
 #guard preconditionsEnabled ⟨false, some false, none⟩
 #guard phoneContext "h" "p" none .geoLocal = some "geo-local.h"
