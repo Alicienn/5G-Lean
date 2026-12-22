@@ -6,6 +6,7 @@ import FiveGLean.TS36133.EutraMeasurements
 import FiveGLean.TS36133.Handover
 import FiveGLean.TS36133.IdleReselection
 import FiveGLean.TS36133.InterRatNr
+import FiveGLean.TS36133.InterRatReselection
 import FiveGLean.TS36133.MeasurementGaps
 import FiveGLean.TS36133.PSCell
 import FiveGLean.TS36133.ReportMapping
