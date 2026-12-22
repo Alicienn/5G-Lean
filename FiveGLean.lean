@@ -25,6 +25,7 @@ import FiveGLean.TS24007.Header
 import FiveGLean.TS24007.Message
 import FiveGLean.TS24007.SequencedTransfer
 import FiveGLean.TS24007.NonStandard
+import FiveGLean.TS24554
 import FiveGLean.TS24007.Tests
 import FiveGLean.ASN1.Schema
 import FiveGLean.ASN1.Bits
