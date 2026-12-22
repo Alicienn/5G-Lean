@@ -112,6 +112,9 @@ import FiveGLean.TS38331.Tests
 import FiveGLean.TS38331.GNB
 import FiveGLean.TS38331.System
 import FiveGLean.TS38331.SystemTests
+import FiveGLean.TS38331.RadioBearer
+import FiveGLean.TS38331.CellGroup
+import FiveGLean.TS38331.KeyUpdate
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
