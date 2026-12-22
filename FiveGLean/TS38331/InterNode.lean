@@ -56,8 +56,12 @@ def scgReconfiguration (cellGroup measConfig conditional : Option Nat) : List (O
 
 /-- The older receive antenna number may be ignored when the newer field is
 there. -/
-@[req "REQ-38331-11.2.2-012" "REQ-38331-11.2.2-013" "REQ-38331-11.2.2-014"]
+@[req "REQ-38331-11.2.2-010" "REQ-38331-11.2.2-012" "REQ-38331-11.2.2-013"
+  "REQ-38331-11.2.2-014"]
 def newerWins {α : Type} (older newer : Option α) : Option α := newer.or older
+
+@[req "REQ-38331-11.2.2-011"]
+theorem newer_present_wins {α : Type} (a b : α) : newerWins (some a) (some b) = some b := rfl
 
 /-! ## Compulsory information of a handover (11.2.3) -/
 

@@ -158,6 +158,7 @@ theorem received_is_fixed_point (m c : Field) (h : received m = some c) : receiv
   clean_stable m c h
 
 /-- An optional member in error is dropped, a mandatory one propagates. -/
+@[req "REQ-38331-10.4-001"]
 theorem mandatory_error_propagates (rest : List (Bool × Field)) :
     clean (.seq ((true, .leaf false) :: rest)) = none := by
   simp [clean, cleanMembers]

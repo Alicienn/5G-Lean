@@ -137,7 +137,8 @@ def mayReport (configured srb4 srb5 : Bool) : Bool := configured && (srb4 || srb
 
 /-- The idle configuration not yet sent, with the latest session status (stop
 if none came). -/
-@[req "REQ-38331-5.7.16.2-003" "REQ-38331-5.7.16.2-004" "REQ-38331-5.7.16.2-005"]
+@[req "REQ-38331-5.7.16.2-002" "REQ-38331-5.7.16.2-003" "REQ-38331-5.7.16.2-004"
+  "REQ-38331-5.7.16.2-005"]
 def idlePart (c : AppConfig) : Option Nat × Option Bool :=
   if c.idleConfigSent then (none, none)
   else (c.storedIdleConfig, if c.statusReporting then some (c.lastStatus.getD false) else none)
@@ -185,7 +186,7 @@ structure Switch where
 
 /-- A soft switch capable UE may synchronise to the new satellite between the
 start time and `t-Service`; otherwise at `t-Service`. -/
-@[req "REQ-38331-5.7.19-002" "REQ-38331-5.7.19-005"]
+@[req "REQ-38331-5.7.19-001" "REQ-38331-5.7.19-002" "REQ-38331-5.7.19-005"]
 def syncWindow (s : Switch) (softCapable : Bool) : Nat × Nat :=
   match softCapable, s.serviceStart with
   | true, some t => (t, s.serviceEnd)
@@ -202,7 +203,7 @@ def atServiceEnd (s : Switch) : List String × Nat :=
 /-! ## General rules -/
 
 /-- Messages are handled one at a time, in order of arrival. -/
-@[req "REQ-38331-5.1.2-002"]
+@[req "REQ-38331-5.1.2-001" "REQ-38331-5.1.2-002"]
 def process {σ μ : Type} (handle : σ → μ → σ) (s : σ) (messages : List μ) : σ :=
   messages.foldl handle s
 
