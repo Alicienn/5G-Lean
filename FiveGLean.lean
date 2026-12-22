@@ -111,6 +111,8 @@ import FiveGLean.TS36331.Bearers
 import FiveGLean.TS36331.SystemInfo
 import FiveGLean.TS36331.InterRat
 import FiveGLean.TS36331.Transfer
+import FiveGLean.TS36331.SCell
+import FiveGLean.TS36331.UeInformation
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
