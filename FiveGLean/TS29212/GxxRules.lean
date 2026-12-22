@@ -216,6 +216,25 @@ theorem subscribeSignallingLoss_idem (b : Bool) (a s : List String) :
       by_cases hxa : x ∈ a <;> simp [hxa, hx]
     rw [h, List.append_nil]
 
+/-- A BBERF supporting resource sharing reserves for the rules sharing resources when the PCRF
+asks for it. -/
+@[req "REQ-29212-4.6-027"]
+def sharingApplies (requestedByPcrf supportsSharing : Bool) : Bool :=
+  requestedByPcrf && supportsSharing
+
+/-- The situations in which the BBERF asks for QoS rules. -/
+inductive BberfRequestCause where
+  | sessionEstablishment
+  | resourceModification
+  | eventTrigger
+  deriving DecidableEq, Repr
+
+@[req "REQ-29212-4.6-028"]
+def bberfRequests (cause : BberfRequestCause) (triggerArmed : Bool) : Bool :=
+  cause != .eventTrigger || triggerArmed
+
+theorem bberfRequests_establishment (a : Bool) : bberfRequests .sessionEstablishment a = true := rfl
+
 /-- The Gx sessions a Gateway Control session is linked to are determined from the reports of
 both BBERF and PCEF. -/
 @[req "REQ-29212-4.6-022"]
