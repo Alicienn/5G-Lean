@@ -516,7 +516,8 @@ theorem cache_instance_hit_is_valid (now : Nat) (c : TokenCache) (pid s : String
 
 theorem expired_never_reused (now : Nat) (t : AccessToken) (pt s : String)
     (h : t.expiry ≤ now) : reusable now t pt s = false := by
-  simp [reusable, h]
+  have hn : ¬ now < t.expiry := Nat.not_lt.mpr h
+  simp [reusable, hn]
 
 theorem pruned_all_valid (now : Nat) (c : TokenCache) (t : AccessToken)
     (h : t ∈ pruneExpired now c) : now < t.expiry := by
