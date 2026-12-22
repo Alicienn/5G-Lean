@@ -646,6 +646,7 @@ import FiveGLean.TS29512.CreateFeatures
 import FiveGLean.TS29512.CreateSmf
 import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
+import FiveGLean.TS29520
 
 /-!
 # FiveGLean

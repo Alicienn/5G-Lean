@@ -1,0 +1,311 @@
+# TS 29.520 clause 4.3: Nnwdaf_AnalyticsInfo
+@4.3.1.3.2
+1 DM C takeRedundantTransmissionExperience -
+
+@4.3.2.2.2
+1 D C invoke:AnalyticsInfo_Request wantsAnalytics
+2 H GET /nnwdaf-analyticsinfo/v1/analytics
+3 W introduces the list that follows
+4 O startTs
+4 O endTs
+5 O accuracy
+6 O sampRatio
+7 O maxObjectNbr
+8 O maxSupiNbr
+9 O timeAnaNeeded feat=EneNA
+10 O anaMeta feat=Aggregation
+11 O anaMetaInd feat=Aggregation
+12 O accPerSubset @listOfAnaSubsets&feat=EneNA
+13 O histAnaTimePeriod feat=EneNA
+14 W introduces the list that follows
+15 O accuReq feat=AnalyticsAccuracy&consumerFoundAccuracyCheckingNwdaf
+16 O useCaseCxt feat=ENAExt
+17 O roamingInfo feat=RoamingAnalytics
+
+18 ? ev=LOAD_LEVEL_INFORMATION
+18 R event-filter
+19,20 X snssais,anySlice
+
+21 ? feat=NsiLoad&ev=NSI_LOAD_LEVEL
+21 R event-filter
+22 X nsiIdInfos,snssais,anySlice
+23 W introduces the list that follows
+24 O listOfAnaSubsets feat=EneNA
+25 O nfTypes feat=NsiLoadExt
+26 O networkArea feat=NsiLoadExt
+
+27 ? feat=NfLoad&ev=NF_LOAD
+28 R tgt-ue
+28 X supis,anyUe
+29 O event-filter
+30 E nfInstanceIds,nfSetIds anyUe=true
+31 O nfTypes
+32 O snssais
+33 O networkArea
+34 O listOfAnaSubsets feat=EneNA
+
+35 ? feat=UeMobility&ev=UE_MOBILITY
+36 R tgt-ue
+36 A supis,intGroupIds
+37 W introduces the list that follows
+38 O networkArea
+38 O fineGranAreas feat=UeMobilityExt2_eNA
+39 O ladnDnns
+40 O visitedAreas
+41 O ueMobilityReqs feat=UeMobilityExt2_eNA
+42 O locGranularity feat=UeMobilityExt2_eNA
+43 O locOrientation feat=UeMobilityExt2_eNA
+44 O listOfAnaSubsets feat=UeMobilityExt2_eNA&feat=EneNA
+45 O spatialGranSizeTa feat=UeMobilityExt2_eNA
+46 O spatialGranSizeCell feat=UeMobilityExt2_eNA
+47 O temporalGranSize feat=UeMobilityExt2_eNA
+48 O lastUeLocs feat=UeMobilityExt3
+
+49 ? feat=UeCommunication&ev=UE_COMMUNICATION
+50 R tgt-ue
+50 A supis,intGroupIds
+51 W introduces the list that follows
+52 O appIds
+53 O networkArea
+54 O dnns
+55 O snssais
+56 O listOfAnaSubsets feat=EneNA
+57 O ueCommReqs feat=UeCommunicationExt_eNA
+58 O spatialGranSizeTa feat=UeCommunicationExt_eNA
+59 O spatialGranSizeCell feat=UeCommunicationExt_eNA
+
+60 ? feat=NetworkPerformance&ev=NETWORK_PERFORMANCE
+61 R tgt-ue
+61 X supis,intGroupIds,anyUe
+62 R event-filter
+63 R nwPerfTypes
+64 R nwPerfReqs feat=NetworkPerformanceExt_eNA
+65 W introduces the list that follows
+66 O networkArea
+66 R networkArea anyUe=true
+67 O spatialGranSizeTa feat=DnPerfExt_eNA
+68 O spatialGranSizeCell feat=DnPerfExt_eNA
+69 O temporalGranSize feat=DnPerfExt_eNA
+
+?feat=ServiceExperience&ev=SERVICE_EXPERIENCE
+70 R tgt-ue
+70 X supis,intGroupIds,anyUe
+71 R event-filter
+72 A anySlice,nsiIdInfos
+73 W introduces the list that follows
+74 O appIds
+75 O dnns
+76 O dnais
+77 O networkArea
+77 O fineGranAreas feat=ServiceExperienceExt2_eNA
+78 O ratFreqs feat=ServiceExperienceExt
+79 O listOfAnaSubsets feat=EneNA
+80 O upfInfo feat=ServiceExperienceExt
+81 O appServerAddrs feat=ServiceExperienceExt
+82 O pduSesInfos feat=ServiceExperienceExt2_eNA
+83 O locGranularity feat=ServiceExperienceExt2_eNA
+
+84 ? feat=QoSSustainability&ev=QOS_SUSTAINABILITY
+85 R event-filter
+86 A networkArea,fineGranAreas
+86 O fineGranAreas feat=QoSSustainExt_eNA
+87 R qosRequ
+88 R tgt-ue
+88 V anyUe true
+89 W introduces the list that follows
+90 O snssais
+91 O spatialGranSizeTa feat=QoSSustainExt_eNA
+92 O spatialGranSizeCell feat=QoSSustainExt_eNA
+93 O temporalGranSize feat=QoSSustainExt_eNA
+
+94 ? feat=AbnormalBehaviour&ev=ABNORMAL_BEHAVIOUR
+95 R tgt-ue
+95 X supis,intGroupIds,anyUe
+96 R event-filter
+97 X exptAnaType,excepIds
+98 D N deriveExceptionIds @exptAnaType
+99 DN C requestBothMobilityAndCommunication -
+100 A networkArea,snssais mobilityRelated
+101 DS C provideCommunicationScope communicationRelated
+102 W introduces the list that follows
+103 O exptUeBehav
+
+104 ? feat=UserDataCongestion&ev=USER_DATA_CONGESTION
+104 A tgt-ue,event-filter
+105 X supis,gpsis,anyUe
+105 F gpsis !feat=UserDataCongestionExt
+106 R event-filter
+107 R userDataConReqs feat=UserDataCongestionExt2_eNA
+108,109 W introduces the list that follows
+110 O snssais
+111 O networkArea
+111 R networkArea anyUe=true
+112 O listOfAnaSubsets feat=EneNA
+113 O temporalGranSize feat=UserDataCongestionExt2_eNA
+
+114 ? feat=SMCCE&ev=SM_CONGESTION
+115 R event-filter
+116 A dnns,snssais
+117 R snssais sessionsIdentifiedBySlice
+118 R supis -
+119 W introduces the list that follows
+120 O listOfAnaSubsets feat=EneNA
+
+121 ? feat=Dispersion&ev=DISPERSION
+122 R tgt-ue
+122 X supis,intGroupIds,anyUe
+122 A snssais,networkArea,disperClass anyUe=true
+123 W introduces the list that follows
+124 O networkArea
+125 O snssais
+126 O appIds
+127 O disperReqs
+128 O listOfAnaSubsets
+129 O locGranularity feat=DispersionExt_eNA
+130 O spatialGranSizeTa feat=DispersionExt_eNA
+131 O spatialGranSizeCell feat=DispersionExt_eNA
+132 O temporalGranSize feat=DispersionExt_eNA
+
+133 ? feat=RedundantTransmissionExp&ev=RED_TRANS_EXP
+134 R tgt-ue
+134 X supis,intGroupIds,anyUe
+135 W introduces the list that follows
+136 O networkArea @supis+@intGroupIds
+137 O snssais
+138 O dnns
+139 O redTransReqs
+140 O listOfAnaSubsets feat=EneNA
+141 O temporalGranSize feat=RedundantTransExpExt_eNA
+
+142 ? feat=WlanPerformance&ev=WLAN_PERFORMANCE
+143 R tgt-ue
+143 X supis,intGroupIds,anyUe
+144 A networkArea,ssIds,bssIds anyUe=true
+145 W introduces the list that follows
+146 O networkArea
+147 O wlanReqs
+148 O listOfAnaSubsets feat=EneNA
+149 O temporalGranSize feat=WlanPerfExt_eNA
+
+150 ? feat=DnPerformance&ev=DN_PERFORMANCE
+151 R tgt-ue
+151 X supis,intGroupIds,anyUe
+152 W introduces the list that follows
+153 O networkArea
+154 O snssais
+155 O nsiIdInfos
+155 O anySlice
+156 O appIds
+157 O dnns
+158 O dnais
+159 O upfInfo
+160 O appServerAddrs
+161 O dnPerfReqs
+162 O listOfAnaSubsets feat=EneNA+feat=DnPerformanceExt_AIML
+163 O spatialGranSizeTa feat=DnPerfExt_eNA
+164 O spatialGranSizeCell feat=DnPerfExt_eNA
+165 O temporalGranSize feat=DnPerfExt_eNA
+
+166 ? feat=E2eDataVolTransTime&ev=E2E_DATA_VOL_TRANS_TIME
+167 R tgt-ue
+167 X supis,gpsis
+168 R networkArea
+169 W introduces the list that follows
+170 O dnns
+171 O snssais
+172 O appIds
+173 O listOfAnaSubsets feat=EneNA
+174 O qosRequ
+175 O dataVlTrnsTmRqs
+
+176 ? feat=PduSesTraffic&ev=PDU_SESSION_TRAFFIC
+177 R tgt-ue
+177 X supis,intGroupIds,anyUe
+178 R pduSesTrafReqs
+179 A dnns,snssais
+180 W introduces the list that follows
+181 O networkArea
+182 O listOfAnaSubsets feat=EneNA
+
+183 ? feat=MovementBehaviour&ev=MOVEMENT_BEHAVIOUR
+184 A networkArea,fineGranAreas
+185 W introduces the list that follows
+186 O locOrientation
+187 O movBehavReqs
+188 O listOfAnaSubsets feat=EneNA
+
+189 ? feat=LocAccuracy&ev=LOC_ACCURACY
+189 R event-filter
+190 X networkArea,location
+191 W introduces the list that follows
+192 O locAccReqs
+193 O listOfAnaSubsets feat=EneNA
+
+194 ? feat=RelativeProximity&ev=RELATIVE_PROXIMITY
+195 R tgt-ue
+195 A supis,intGroupIds
+196 W introduces the list that follows
+197 O dnns
+198 O snssais
+199 O networkArea
+200 O relProxReqs
+201 O listOfAnaSubsets feat=EneNA
+
+202 ? feat=SignallingStorm&ev=SIGNALLING_STORM
+203 O nfInstanceIds
+203 O nfSetIds
+204 O dnns
+205 O snssais
+205 O anySlice
+206 O networkArea
+207 O sigStormReqs
+
+208 ? feat=QoSPolicyAssist&ev=QOS_POLICY_ASSIST
+209 R tgt-ue
+209 X supis,intGroupIds,anyUe
+210 X appIds,fDescs
+211 R qosPlyAssistReqs
+212 W introduces the list that follows
+213 O networkArea
+213 O fineGranAreas
+214 O locGranularity
+215 O dnns
+216 O nsiIdInfos
+216 O anySlice
+217 O dnais
+
+?
+218 W introduces the list that follows
+219 D N analyseRequestedData requestOk
+220 P 200 - requestOk&dataAvailable
+221 W introduces the list that follows
+222 D N includeAnalytics requestOk&dataAvailable
+223 R accuInfo feat=AnalyticsAccuracy&@accuReq&cancelAccuInd=omitted+feat=AnalyticsAccuracy&@accuReq&cancelAccuInd=false
+224 P 204 - requestOk&!dataAvailable
+225 P 500 - @timeAnaNeeded&timeReached&analyticsNotReady
+226 DM N includeFailureReasonAndWaitTime feat=EneNA&@timeAnaNeeded&timeReached&analyticsNotReady
+227 P 400 BOTH_STAT_PRED_NOT_ALLOWED periodStartsInPast&periodEndsInFuture
+228 P 400 PREDICTION_NOT_ALLOWED feat=PredictionError&predictionPeriod&noPredictionEvent
+229 P 500 UNAVAILABLE_DATA statisticsRequested&dataUnavailable
+230 D N checkUserConsent consentRequired&!consentCheckedByConsumer
+231 P 403 USER_CONSENT_NOT_GRANTED consentNotGranted
+232 P 403 NO_ROAMING_SUPPORT feat=RoamingAnalytics&vplmnDataRequired&!roamingExchangeSupported&!canForward
+233 D N sendErrorResponse errorOccurs
+
+@4.3.2.3.2
+1 D C invoke:AnalyticsInfo_ContextTransfer wantsContext
+2 H GET /nnwdaf-analyticsinfo/v1/context
+3 D N retrieveContext requestOk
+4 P 200 - requestOk&contextExists
+5 W introduces the list that follows
+6 R contextId
+7 R pendAnalytics pendingAvailable&reqContext=PENDING_ANALYTICS
+8 R histAnalytics historicalAvailable&reqContext=HISTORICAL_ANALYTICS
+9 R lastOutputTime outputProvided&reqContext=PENDING_ANALYTICS+outputProvided&reqContext=HISTORICAL_ANALYTICS
+10 R aggrSubs aggregationSubscriptionsExist&reqContext=AGGR_SUBS
+11 R histData historicalDataExists&reqContext=DATA
+12 R adrfId storesInAdrf
+13 R adrfDataTypes @adrfId
+14 R aggrNwdafIds aggregationInfoAvailable&reqContext=AGGR_INFO
+15 R modelInfo modelInfoAvailable&reqContext=ML_MODELS
+16 P 204 - requestOk&!contextExists
