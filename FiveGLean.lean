@@ -27,6 +27,9 @@ import FiveGLean.TS26114.Qoe
 import FiveGLean.TS26114.AdaptationMo
 import FiveGLean.TS26114.FixedAccess
 import FiveGLean.TS26114.BwInfo
+import FiveGLean.TS26114.Dtmf
+import FiveGLean.TS26114.Chem
+import FiveGLean.TS26114.Fax
 import FiveGLean.TS29212
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
