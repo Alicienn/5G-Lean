@@ -924,6 +924,7 @@ import FiveGLean.TS24229.Bgcf
 import FiveGLean.TS24229.AsGeneral
 import FiveGLean.TS24229.AsServices
 import FiveGLean.TS24229.AsRoles
+import FiveGLean.TS24229.Mrfc
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
