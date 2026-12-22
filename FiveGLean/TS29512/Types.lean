@@ -2,6 +2,8 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS29571.Subscription
+import FiveGLean.TS29571.Qos
 
 /-!
 # TS 29.512 common data model
@@ -20,18 +22,12 @@ abbrev Features := List String
 /-- Whether a named feature of clause 5.8 is supported. -/
 def Features.has (f : Features) (name : String) : Bool := f.contains name
 
-/-- Access type of a PDU session. -/
-inductive AccessType where
-  | threeGpp | non3Gpp
-  deriving DecidableEq, Repr
+export FiveGLean.TS29571 (AccessType)
 
-/-- PDU session type. -/
-inductive PduSessionType where
-  | ipv4 | ipv6 | ipv4v6 | unstructured | ethernet
-  deriving DecidableEq, Repr
+export FiveGLean.TS29571 (PduSessionType)
 
 /-- Whether the PDU session type carries IP traffic. -/
-def PduSessionType.isIp : PduSessionType → Bool
+def _root_.FiveGLean.TS29571.PduSessionType.isIp : PduSessionType → Bool
   | .ipv4 | .ipv6 | .ipv4v6 => true
   | _ => false
 
@@ -75,12 +71,7 @@ def Ambr.cap (a b : Ambr) : Ambr :=
 /-- Componentwise order on AMBR values. -/
 def Ambr.le (a b : Ambr) : Prop := a.uplink ≤ b.uplink ∧ a.downlink ≤ b.downlink
 
-/-- Allocation and retention priority. -/
-structure Arp where
-  priorityLevel : Nat
-  preemptCap : Bool
-  preemptVuln : Bool
-  deriving DecidableEq, Repr
+export FiveGLean.TS29571 (Arp)
 
 /-- Default QoS of a PDU session. -/
 structure DefaultQos where
