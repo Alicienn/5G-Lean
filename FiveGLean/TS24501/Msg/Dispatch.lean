@@ -115,18 +115,18 @@ theorem NasPdu.decode_encode (m : NasPdu) (h : m.WellFormed) : NasPdu.decode m.e
     | plain5GMM sht mt =>
       obtain ⟨h1, h2⟩ := h
       have hh := Header5GS.decode_encode (fun s => isSecuredSht s) (.plain5GMM sht mt) h1 r
-      simp only [NasPdu.encode, NasPdu.header]
+      simp only [NasPdu.encode]
       simp only [NasPdu.decode, hh, h2]
     | plain5GSM psi pti mt =>
       have hh := Header5GS.decode_encode (fun s => isSecuredSht s) (.plain5GSM psi pti mt)
         trivial r
-      simp only [NasPdu.encode, NasPdu.header]
+      simp only [NasPdu.encode]
       have h' : findSpec .fiveGSM mt = none := h
       simp only [NasPdu.decode, hh, h']
     | secured _ _ _ => exact h.elim
   | secured sht mac sqn inner =>
     have hh := Header5GS.decode_encode (fun s => isSecuredSht s) (.secured sht mac sqn) h inner
-    simp only [NasPdu.encode, NasPdu.header]
+    simp only [NasPdu.encode]
     simp only [NasPdu.decode, hh]
 
 end FiveGLean.TS24501.Msg

@@ -76,7 +76,7 @@ theorem construction_error_not_executed (r : Receiver) (pol : Policy) (ep : EP) 
     (iesVerdict r pol ep m).execute = false := by
   unfold iesVerdict RanAp.Crit.iesVerdict
   unfold RanAp.Crit.terminate
-  simp only [hk, he, Bool.true_and]
+  simp only [hk]
   split <;> simp_all <;> split <;> simp_all
 
 /-- An IE container list: a top-level IE whose value is a list. The container list is an IE of its

@@ -421,8 +421,7 @@ theorem dl_creates (c : RqConfig) (s : RqState) (pkt : DlPacket) (qfi ticks : Na
       obtain ⟨a, b⟩ := ih (fun r hr => hl r (by simp [hr]))
       simp [upsert, hx, a, b]
   obtain ⟨k1, k2⟩ := key s.rules hn
-  simp only [rqStep, ha, ht, hf, Bool.not_true, Bool.false_or, Bool.not_eq_true',
-    Bool.false_eq_true, ite_false, not_false_eq_true]
+  simp only [rqStep, ha, ht, hf, Bool.not_true, Bool.false_or, Bool.false_eq_true, ite_false]
   exact ⟨_, k2, rfl, rfl, rfl, rfl, k1⟩
 
 /-- A DL packet with an RQI whose filter equals the one of an existing rule restarts its timer

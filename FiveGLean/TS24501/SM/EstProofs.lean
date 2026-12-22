@@ -36,7 +36,7 @@ theorem coh_of_wf (s : TState UeSt UeTimer) (r : HookResult) (h : r.Wf) :
   cases ht : r.1.txn with
   | none =>
     obtain ⟨hc, hp, hs⟩ := h1 ht
-    simp only [hc, Timers.applyAll_cons, Timers.applyAll_nil, Timers.apply_stop, ht, hp]
+    simp only [hc, Timers.applyAll_cons, Timers.applyAll_nil, Timers.apply_stop, hp]
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp [Timers.stop_not_running]
     · simp
@@ -44,7 +44,7 @@ theorem coh_of_wf (s : TState UeSt UeTimer) (r : HookResult) (h : r.Wf) :
     · intro _; exact hs
   | some t =>
     obtain ⟨⟨n, hc⟩, hp, hs⟩ := h2 t ht
-    simp only [hc, Timers.applyAll_cons, Timers.applyAll_nil, Timers.apply_start, ht, hp]
+    simp only [hc, Timers.applyAll_cons, Timers.applyAll_nil, Timers.apply_start, hp]
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp [Timers.start_running]
     · simp

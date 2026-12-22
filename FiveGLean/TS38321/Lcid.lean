@@ -15,6 +15,9 @@ round-trip theorems `ofCode_code` (on well-formed values) and `code_ofCode`
 
 namespace FiveGLean.TS38321
 
+-- Generated proofs use one uniform simp set for every case, so some arguments are unused.
+set_option linter.unusedSimpArgs false
+
 /-- LCID values for the DL-SCH (table 6.2.1-1). -/
 inductive DlLcid where
   /-- Codepoint 0: CCCH. -/

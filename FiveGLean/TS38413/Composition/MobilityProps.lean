@@ -91,7 +91,7 @@ theorem acc_step (kind : LinkKind) (cg ca : Cfg) (A R P : Nat) (ord : ExpiryOrde
     omega
   | deliverAB =>
     simp only [r, mobLink, Machine.connect]
-    cases n.ab <;> simp [accOutCnt_inr, accOutCnt_nil, cnt, List.countP_append]
+    cases n.ab <;> simp [accOutCnt_inr, accOutCnt_nil, cnt]
   | deliverBA =>
     simp only [r, mobLink, Machine.connect]
     cases hb : n.ba with

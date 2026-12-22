@@ -224,7 +224,7 @@ given for several E-RABs. -/
 def dataForwardingResponseOk (items : List (Nat × List Bool)) : Bool :=
   decide (1 ≤ items.length ∧ items.length ≤ 256) && (items.map (·.1)).Nodup
 
-theorem shared_tnl_allowed (a b : Nat) (hab : a ≠ b) (t : List Bool) :
+theorem shared_tnl_allowed (a b : Nat) (_hab : a ≠ b) (t : List Bool) :
     ((a, t) :: [(b, t)]).map (·.1) = [a, b] := rfl
 
 /-! ## Transparent forwarding (9.3.1.86, 9.3.3.27) -/

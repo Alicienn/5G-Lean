@@ -197,7 +197,7 @@ theorem ueOnNasc_new_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeNa
   unfold ueOnNasc at e
   split at e
   · simp at e
-  simp only [h] at e
+  simp only at e
   split at e
   · simp only [Option.some.injEq] at e; subst e; simp
   · simp at e
@@ -210,11 +210,11 @@ theorem ueOnNasc_same_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeN
     s'.ulCount = s.ulCount ∧ s'.dlCount = n.dlCount.toNat ∧ ueOnNasc v n s' = none := by
   cases hs : s.seen.contains n.dlCount
   · cases hv : v s.kamf n
-    · simp [ueOnNasc, hs, h, hv] at e
-    · simp [ueOnNasc, hs, h, hv] at e
+    · simp [ueOnNasc, h, hv] at e
+    · simp [ueOnNasc, h, hv] at e
       obtain ⟨_, rfl⟩ := e
       simp [ueOnNasc]
-  · have : ueOnNasc v n s = none := by unfold ueOnNasc; rw [if_pos hs]
+  · have : ueOnNasc v n s = none := by unfold ueOnNasc; rw [ite_eq_left hs]
     rw [this] at e; cases e
 
 /-- A temporary K_gNB from the new K_AMF and COUNT `2^32 - 1`; a failure leaves

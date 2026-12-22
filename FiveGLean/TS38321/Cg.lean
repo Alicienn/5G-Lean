@@ -420,7 +420,7 @@ theorem cgGrantSymbols_additional (a : AddPusch) (first o : Nat)
   unfold cgGrantSymbols
   have : (a.nrofPuschInSlotConfigured || a.nrofSlotsConfigured) = true := by
     rcases h with h | h <;> simp [h]
-  simp only [this, if_true]
+  simp only [this, ite_true]
   exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨o, ho, Nat.add_comm _ _ ▸ rfl⟩)
 
 end FiveGLean.TS38321

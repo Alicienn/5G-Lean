@@ -64,10 +64,10 @@ theorem levelIdx_bound : ∀ (l : List Nat) (x b : Nat), l[levelIdx l x]? = some
   | c :: t, x, b, h => by
     unfold levelIdx at h
     by_cases hx : x ≤ c
-    · simp only [hx, if_true] at h
+    · simp only [hx, ite_true] at h
       simp at h
       omega
-    · simp only [hx, if_false] at h
+    · simp only [hx, ite_false] at h
       have h' : t[levelIdx t x]? = some b := by
         rw [Nat.add_comm] at h; simpa using h
       exact levelIdx_bound t x b h'
@@ -83,7 +83,7 @@ theorem levelIdx_mono (l : List Nat) :
     by_cases hx : x ≤ b
     · simp [hx]
     · have hy : ¬ y ≤ b := by omega
-      simp only [hx, hy, if_false]
+      simp only [hx, hy, ite_false]
       have := ih hxy
       omega
 
