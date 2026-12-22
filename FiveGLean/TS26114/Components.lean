@@ -5,7 +5,7 @@ import FiveGLean.Core.Spec
 import FiveGLean.TS26114.Sdp
 
 /-!
-# TS 26.114 clauses 6.2.6 and 6.3: synchronization and adding or removing media
+# TS 26.114 clauses 6.2.6, 6.2.11 and 6.3: synchronization, still images, media addition
 -/
 
 namespace FiveGLean.TS26114
@@ -93,5 +93,49 @@ def addSameKind (session : List Line) (l : Line) : List Line := session ++ [l]
 @[req "REQ-26114-6.3-005"]
 def sameKindDistinguished (s : List Line) : Bool :=
   s.all fun l => (s.filter (·.kind == l.kind)).length ≤ 1 || l.content.isSome
+
+/-! ## Still images (clause 6.2.11) -/
+
+/-- The video media description of a still image session: `imageseq`, `imageattr`. -/
+structure ImageMedia where
+  imageseq : Bool
+  imageattr : Option (Nat × Nat)
+  itemCount : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- An offer for still images carries `a=imageseq` and the image size in `imageattr`. -/
+@[req "REQ-26114-6.2.11-001" "REQ-26114-6.2.11-006" "REQ-26114-6.2.11-012"]
+def imageOfferValid (m : ImageMedia) : Bool := m.imageseq && m.imageattr.isSome
+
+/-- An ITT4RT receiving client does not offer `item_count`; if it receives one, it echoes it. -/
+@[req "REQ-26114-6.2.11-002" "REQ-26114-6.2.11-003"]
+def rxItemCount (isOffer : Bool) (received : Option Nat) : Option Nat :=
+  if isOffer then none else received
+
+/-- The answer keeps `imageseq` when still images are supported, and removes the image
+attribute otherwise. -/
+@[req "REQ-26114-6.2.11-007" "REQ-26114-6.2.11-008"]
+def answerImage (supportsStills : Bool) (offer : ImageMedia) : ImageMedia :=
+  { offer with imageseq := supportsStills && offer.imageseq }
+
+/-- A receiver of stills copes with long and varying RTP time stamp distances, and should
+support the display orientation SEI and VUI. -/
+@[req "REQ-26114-6.2.11-004" "REQ-26114-6.2.11-005"]
+def stillReceiverConforms (longGaps _orientationSei : Bool) : Bool := longGaps
+
+/-- What the sender of the offer does with the answer. -/
+inductive StillPlan where
+  | stills | asVideoStream | removeStillLine
+  deriving DecidableEq, Repr
+
+/-- Without `imageseq` in the answer no stills are used: the image is sent as an ordinary
+video stream if possible, else the still image line is removed by renegotiation. -/
+@[req "REQ-26114-6.2.11-009" "REQ-26114-6.2.11-010" "REQ-26114-6.2.11-011"]
+def stillPlan (answerHasImageseq videoStreamPossible : Bool) : StillPlan :=
+  if answerHasImageseq then .stills
+  else if videoStreamPossible then .asVideoStream else .removeStillLine
+
+theorem no_imageseq_no_stills (v : Bool) : stillPlan false v ≠ .stills := by
+  cases v <;> decide
 
 end FiveGLean.TS26114
