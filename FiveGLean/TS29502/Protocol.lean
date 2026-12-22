@@ -114,6 +114,25 @@ def sample : Multipart :=
 #guard !wellFormed .n11 { sample with references := [] }
 #guard !wellFormed .n11 { sample with parts := sample.parts.reverse }
 
+/-- The standard HTTP headers of TS 29.500 are supported; dates follow RFC 9110. -/
+@[req "REQ-29502-6.1.2.2.1-001" "REQ-29502-6.1.2.3.2-001"]
+def headerSpecifications : List String :=
+  ["TS 29.500 5.2.2", "RFC 9110 5.6.7: day-name, date1, time-of-day"]
+
+/-- The URI variables of each resource: `apiRoot`, and the reference of an individual resource
+or of a callback. -/
+@[req "REQ-29502-6.1.3.2.2-001" "REQ-29502-6.1.3.3.2-001" "REQ-29502-6.1.3.5.2-001"
+  "REQ-29502-6.1.3.6.2-001"]
+def uriVariables : String → List String
+  | "/sm-contexts" => ["apiRoot"]
+  | "/sm-contexts/{smContextRef}" => ["apiRoot", "smContextRef"]
+  | "/pdu-sessions" => ["apiRoot"]
+  | "/pdu-sessions/{pduSessionRef}" => ["apiRoot", "pduSessionRef"]
+  | _ => []
+
+@[req "REQ-29502-6.1.3.7.2-001"]
+def callbackUriVariables : List String := ["statusNotificationUri", "vsmfPduSessionUri"]
+
 /-! ### Retries, clause 6.1.2.5 -/
 
 /-- A request attempt. -/

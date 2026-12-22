@@ -28,7 +28,14 @@ import FiveGLean.TS29502.DataAuxiliaryData
 import FiveGLean.TS29502.DataOffloadData
 import FiveGLean.TS29502.Api
 import FiveGLean.TS29502.Enums
+import FiveGLean.TS29502.Features
+import FiveGLean.TS29502.ProcUpdate
+import FiveGLean.TS29502.ProcUpdateDown
+import FiveGLean.TS29502.ProcNasTransfer
 import FiveGLean.TS29502.Protocol
+import FiveGLean.TS29502.ProcReleaseNotifyRetrieve
+import FiveGLean.TS29502.ProcCreate
+import FiveGLean.TS29502.ProcPduSession
 import FiveGLean.TS29502.SimpleTypes
 
 /-! Umbrella for TS 29.502 SM Context procedure models in this worktree. -/
