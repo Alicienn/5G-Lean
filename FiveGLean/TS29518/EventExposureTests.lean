@@ -16,20 +16,28 @@ AMF Set level bulk scope and mobility, and `ESSYNC` reconciliation.
 
 namespace FiveGLean.TS29518.EventExposure
 
+private def tai0 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0000" }
+private def tai1 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0001" }
+private def tai2 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0002" }
+private def tai3 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0003" }
+private def tai8 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0008" }
+private def tai9 : Tai := { plmnId := { mcc := "001", mnc := "01" }, tac := "0009" }
+private def slice1 : Snssai := { sst := 1, sd := some "000001" }
+
 private def sampleUe1 : UeSnapshot :=
   { ueId := .supi "imsi-001010000000001"
   , supi := "imsi-001010000000001"
   , groups := ["grp-a"]
-  , pduSessions := [{ snssai := "1-000001", dnn := "internet" }]
+  , pduSessions := [{ snssai := slice1, dnn := "internet" }]
   , partitionKey := "p1"
-  , currentTai := "tai-1"
-  , registrationArea := ["tai-1", "tai-2"]
-  , mostRecentN2Tai := "tai-3"
-  , supportedSnssaisInArea := ["1-000001"]
+  , currentTai := tai1
+  , registrationArea := [tai1, tai2]
+  , mostRecentN2Tai := tai3
+  , supportedSnssaisInArea := [slice1]
   , cmConnected := true
-  , accessTypes := [.threeGpp]
+  , accessTypes := [.access3gpp]
   , reachability := .reachable
-  , lastKnownLocation := "tai-0"
+  , lastKnownLocation := tai0
   , uePosCapAvailable := true
   , ueUserPlanePosCapAvailable := true
   , ranTimingSyncSupported := true
@@ -40,12 +48,12 @@ private def sampleUe2 : UeSnapshot :=
   , supi := "imsi-001010000000002"
   , groups := ["grp-b"]
   , partitionKey := "p1"
-  , currentTai := "tai-9"
-  , registrationArea := ["tai-9"]
+  , currentTai := tai9
+  , registrationArea := [tai9]
   , cmConnected := false
   , pagingResponded := false
   , reachability := .unreachable
-  , lastKnownLocation := "tai-8"
+  , lastKnownLocation := tai8
   , unavailabilityRemaining := some 120 }
 
 private def baseFeatures : AmfEventFeatures :=
@@ -220,7 +228,7 @@ private def createLocReq : CreateSubscriptionRequest :=
   let obs : ObservedEvent :=
     { eventType := .locationReport
     , ue := sampleUe1
-    , report := { eventType := .locationReport, ueId := some sampleUe1.ueId, tai := some "tai-1" } }
+    , report := { eventType := .locationReport, ueId := some sampleUe1.ueId, tai := some tai1 } }
   let (st2, notifs) := dispatchEvent st1 obs
   notifs.length == 1 &&
   (notifs.head?.bind (fun n => n.reports.head?.bind (·.refId)) == some 42) &&
@@ -249,8 +257,8 @@ private def createLocReq : CreateSubscriptionRequest :=
 #guard validAoiFilterTarget (.group "g1") { notifyForSupis := ["s1"] } == false
 #guard validAoiFilterTarget .anyUe { notifyForSupis := ["s1"] } == true
 #guard
-  let f : AoiFilter := { tais := ["tai-2"], adjustByRa := true, snssai := some "1-000001" }
-  evaluatePresenceInAoi baseFeatures f sampleUe1 == .inAoi
+  let f : AoiFilter := { tais := [tai2], adjustByRa := true, snssai := some slice1 }
+  evaluatePresenceInAoi baseFeatures f sampleUe1 == .inArea
 
 -- AMF Set level bulk scope and mobility
 #guard

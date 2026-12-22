@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.StatusCodes
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.518: Non-UE N2 Message and AMF Status Change Operations (clauses 5.2.2.4, 5.2.2.5)
@@ -43,44 +44,13 @@ open FiveGLean.TS29500 (HttpMethod ProblemDetails lookupServerError isValidStatu
 
 /-! ## Common identifiers and enumerations -/
 
-/-- Globally Unique AMF Identifier (GUAMI). -/
-structure Guami where
-  /-- PLMN identifier (MCC/MNC). -/
-  plmnId : String
-  /-- AMF identifier (Region + Set + Pointer). -/
-  amfId : String
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (Guami)
 
-/-- Tracking Area Identity (TAI). -/
-structure Tai where
-  /-- PLMN identifier. -/
-  plmnId : String
-  /-- Tracking Area Code. -/
-  tac : String
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (Tai)
 
-/-- Kind of NG-RAN / 5G-AN node. -/
-inductive RanNodeKind where
-  | gNb
-  | ngEnb
-  | n3Iwf
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (GlobalRanNodeId)
 
-/-- Global RAN Node identifier. -/
-structure GlobalRanNodeId where
-  /-- Type of RAN node (gNB, ng-eNB, or N3IWF). -/
-  kind : RanNodeKind
-  /-- PLMN identifier. -/
-  plmnId : String
-  /-- Node identifier string. -/
-  nodeId : String
-  deriving DecidableEq, Repr
-
-/-- Access network type used in non-UE N2 subscriptions (`anTypeList`). -/
-inductive AccessType where
-  | threeGpp
-  | nonThreeGpp
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (AccessType)
 
 /-- Table 6.1.6.3.16-1: Enumeration `RatSelector`. -/
 inductive RatSelector where
@@ -93,11 +63,11 @@ def RatSelector.toString : RatSelector → String
   | .eUtra => "E-UTRA"
   | .nr => "NR"
 
-/-- Whether a RAN node kind matches an optional `RatSelector` constraint. -/
-def RanNodeKind.matchesRat (k : RanNodeKind) : Option RatSelector → Bool
-  | none => k == .gNb || k == .ngEnb
-  | some .eUtra => k == .ngEnb
-  | some .nr => k == .gNb
+/-- Whether a RAN node (gNB or ng-eNB) matches an optional `RatSelector` constraint. -/
+def matchesRat (g : GlobalRanNodeId) : Option RatSelector → Bool
+  | none => g.gNbId.isSome || g.ngeNbId.isSome
+  | some .eUtra => g.ngeNbId.isSome
+  | some .nr => g.gNbId.isSome
 
 /-- Table 6.1.6.3.4-1: Enumeration `N2InformationClass`. -/
 inductive N2InformationClass where
@@ -580,10 +550,10 @@ def selectPwsTargets (nodes : List RanNodeState) (req : N2InformationTransferReq
     nodes.filter (fun n => req.globalRanNodeList.contains n.id)
   else if !req.taiList.isEmpty then
     nodes.filter (fun n =>
-      n.id.kind.matchesRat req.ratSelector &&
+      matchesRat n.id req.ratSelector &&
       n.servedTais.any (fun t => req.taiList.contains t))
   else
-    nodes.filter (fun n => n.id.kind.matchesRat req.ratSelector)
+    nodes.filter (fun n => matchesRat n.id req.ratSelector)
 
 /-- Select target RAN nodes for NRPPa or TSS transfer using explicit `globalRanNodeList`
 or `taiList`. -/
@@ -1977,7 +1947,7 @@ theorem selectPwsTargets_tai_rat (nodes : List RanNodeState)
     (hgl : req.globalRanNodeList = [])
     (htai : req.taiList ≠ []) :
     ∀ n ∈ selectPwsTargets nodes req,
-      n.id.kind.matchesRat req.ratSelector = true ∧
+      matchesRat n.id req.ratSelector = true ∧
       ∃ t ∈ req.taiList, t ∈ n.servedTais := by
   intro n hn
   unfold selectPwsTargets at hn
@@ -2005,7 +1975,7 @@ theorem selectPwsTargets_all_attached_rat (nodes : List RanNodeState)
     (hgl : req.globalRanNodeList = [])
     (htai : req.taiList = []) :
     ∀ n ∈ selectPwsTargets nodes req,
-      n.id.kind.matchesRat req.ratSelector = true := by
+      matchesRat n.id req.ratSelector = true := by
   intro n hn
   unfold selectPwsTargets at hn
   simp [hgl, htai] at hn

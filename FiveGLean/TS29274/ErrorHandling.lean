@@ -97,7 +97,7 @@ def screen (ctx : ScreenContext) (bs : List UInt8) : Verdict :=
 theorem screenVersion_higher (s : Bool) (v : Nat) (h : version < v) :
     screenVersion s v = some .sendVersionNotSupported := by
   unfold screenVersion
-  rw [if_neg (by omega), if_pos h]
+  rw [ite_eq_right (by omega), ite_eq_left h]
 
 /-- A reply to an outstanding request that is in error stops the retransmissions
 and is reported to the application. -/
