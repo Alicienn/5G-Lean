@@ -65,7 +65,7 @@ def pres(p):
 def requirements():
     """{clause: [(id suffix, sentence)]} of clause 7, as the extractor sees them."""
     meta = json.loads((RAW / "index.json").read_text(encoding="utf-8"))
-    _, reqs = e.process_ts(RAW)
+    _, reqs = e.process_ts(RAW, recover=False)
     import hashlib
     out, files = {}, {}
     for cl in meta["clauses"]:

@@ -233,11 +233,11 @@ against which duplicates are counted. -/
 def admittedList (p : SnPolicy) (ids : List ErabId) (es : List ErabToAdd) : List ErabAdmitted :=
   (es.filter fun e => (additionRefusal p ids e).isNone).map (admittedItem p)
 
-/-- The E-RABs that are not admitted, each with its cause. -/
+/-- The E-RABs that are not admitted, each with its cause; an E-RAB ID is listed once. -/
 @[req "REQ-36423-8.7.4.2-017" "REQ-36423-8.7.6.2-027"]
 def notAdmittedList (p : SnPolicy) (ids : List ErabId) (es : List ErabToAdd) :
     List ErabNotAdmitted :=
-  es.filterMap fun e => (additionRefusal p ids e).map (⟨e.id, ·⟩)
+  (es.filterMap fun e => (additionRefusal p ids e).map (⟨e.id, ·⟩)).eraseDups
 
 /-- Every E-RAB of the request is reported, either admitted or not admitted. -/
 @[req "REQ-36423-8.7.4.2-015"]
@@ -251,7 +251,7 @@ theorem reported (p : SnPolicy) (ids : List ErabId) (es : List ErabToAdd) (e : E
     exact List.mem_map.mpr ⟨e, List.mem_filter.mpr ⟨he, by simp [h]⟩, rfl⟩
   | some c =>
     refine Or.inr (List.mem_map.mpr ⟨⟨e.id, c⟩, ?_, rfl⟩)
-    exact List.mem_filterMap.mpr ⟨e, he, by simp [h]⟩
+    exact List.mem_eraseDups.mpr (List.mem_filterMap.mpr ⟨e, he, by simp [h]⟩)
 
 /-- Two different items with the same ID make that ID duplicated. -/
 theorem duplicated_of_two (es : List ErabToAdd) (a b : ErabToAdd) (ha : a ∈ es) (hb : b ∈ es)
@@ -286,7 +286,7 @@ theorem admitted_disjoint (p : SnPolicy) (es : List ErabToAdd) (i : ErabId)
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
   obtain ⟨he, hok⟩ := List.mem_filter.mp he
   obtain ⟨y, hy, hyi⟩ := List.mem_map.mp hn
-  obtain ⟨f, hf, hfy⟩ := List.mem_filterMap.mp hy
+  obtain ⟨f, hf, hfy⟩ := List.mem_filterMap.mp (List.mem_eraseDups.mp hy)
   cases hrf : additionRefusal p (es.map (·.id)) f with
   | none => simp [hrf] at hfy
   | some c =>
