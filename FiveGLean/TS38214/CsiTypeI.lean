@@ -340,7 +340,7 @@ def MpRange.bits (r : MpRange) : Nat :=
   (r.i1.map ceilLog2).sum + (r.i2.map ceilLog2).sum
 
 /-- Number of PMI values. -/
-def MpRange.size (r : MpRange) : Nat := r.i1.prod + r.i2.prod
+def MpRange.size (r : MpRange) : Nat := r.i1.prod * r.i2.prod
 
 /-- Index ranges of Tables 5.2.2.2.2-3 to 5.2.2.2.2-6 (ranks 1 to 4):
 `i₁,₄,q ∈ {0,…,3}` (`N_g - 1` fields in mode 1, two in mode 2) and `i₂` as in
@@ -457,6 +457,7 @@ theorem mpRange_defined : typeIMpConfigs.all (fun m => [CodebookMode.mode1, .mod
 #guard ((mpRange ⟨2, 2, 1, 4, 1⟩ .mode1 1).map (·.bits)) == some 7
 #guard (mpRange ⟨4, 4, 1, 4, 1⟩ .mode1 1) == some ⟨[16, 1, 4, 4, 4], [4]⟩
 #guard (mpRange ⟨4, 4, 1, 4, 1⟩ .mode2 1) == none
+#guard ((mpRange ⟨2, 2, 1, 4, 1⟩ .mode1 1).map (·.size)) == some 128
 #guard (mpRange ⟨2, 2, 2, 4, 4⟩ .mode2 1) == some ⟨[8, 8, 4, 4], [4, 2, 2]⟩
 #guard (mpRange ⟨2, 2, 2, 4, 4⟩ .mode1 2) == some ⟨[8, 8, 4, 4], [2]⟩
 #guard (mpRange ⟨2, 2, 1, 4, 1⟩ .mode1 3) == some ⟨[8, 1, 1, 4], [2]⟩

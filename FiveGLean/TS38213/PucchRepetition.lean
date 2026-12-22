@@ -38,18 +38,19 @@ for `k = 1` (then the offset is 0). -/
 def srSlotOccasion (k o n : Nat) : Bool :=
   if k = 1 then true else decide (0 < k) && (((n : Int) - o) % k == 0)
 
-/-- Symbol-based SR occasion: the occasion starts in symbol `l` of absolute slot
-`n` iff `(14 n + l − l0 − o) mod k = 0` where `l0` is `startingSymbolIndex`. -/
+/-- Symbol-based SR occasion (periodicity below one slot): the occasion starts in
+symbol `l` of a slot iff `(l − l0 mod k) mod k = 0`, where `l0` is
+`startingSymbolIndex`. No slot offset applies. -/
 @[req "REQ-38213-9.2.4-010"]
-def srSymbolOccasion (k o l0 n l : Nat) : Bool :=
-  decide (0 < k) && ((((14 * n + l : Nat) : Int) - l0 - o) % k == 0)
+def srSymbolOccasion (k l0 l : Nat) : Bool :=
+  decide (0 < k) && (((l : Int) - l0) % k == 0)
 
 /-- A configured SR occasion exists in absolute slot `n` (symbol-granular
 periodicities: at least one starting symbol of the slot is an occasion). -/
 def SrPeriod.occasionInSlot (p : SrPeriod) (o l0 n : Nat) : Bool :=
   match p with
   | .slots k => srSlotOccasion k o n
-  | .symbols k => (List.range 14).any fun l => srSymbolOccasion k o l0 n l
+  | .symbols k => (List.range 14).any fun l => srSymbolOccasion k l0 l
 
 /-- The PUCCH of an SR occasion is dropped when the slot offers fewer symbols
 than `nrofSymbols`. -/
@@ -376,13 +377,15 @@ def pucchRepVsPusch (muxConditionsMet : Bool) : Bool := muxConditionsMet
 /-! ### Two spatial settings / power control sets -/
 
 /-- Setting (0 = first, 1 = second) used by repetition `i` (counted from 0) when
-the PUCCH resource has two spatial settings: `cyclicMapping` alternates, the
-sequential mapping uses each setting for two consecutive repetitions. -/
+the PUCCH resource has two spatial settings and `n` repetitions: with `n = 2` the
+first and second repetition use the first and second setting; otherwise
+`cyclicMapping` alternates and the sequential mapping uses each setting for two
+consecutive repetitions. -/
 @[req "REQ-38213-9.2.6-045" "REQ-38213-9.2.6-046" "REQ-38213-9.2.6-047"]
-def spatialSetting (cyclic : Bool) (i : Nat) : Nat :=
-  if cyclic then i % 2 else (i / 2) % 2
+def spatialSetting (n : Nat) (cyclic : Bool) (i : Nat) : Nat :=
+  if n = 2 ∨ cyclic then i % 2 else (i / 2) % 2
 
-theorem spatialSetting_lt (c : Bool) (i : Nat) : spatialSetting c i < 2 := by
+theorem spatialSetting_lt (n : Nat) (c : Bool) (i : Nat) : spatialSetting n c i < 2 := by
   unfold spatialSetting
   split <;> omega
 

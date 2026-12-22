@@ -18,6 +18,7 @@ link recovery (T316) and NR SCG failure reporting.
 | Connection establishment and reject | 5.3.3 |
 | Reconfiguration without and with mobility, T304 expiry | 5.3.5.3 to 5.3.5.6 |
 | Re-establishment | 5.3.7 |
+| Connection resume | 5.3.3.3a, 5.3.3.4a, 5.3.3.8 |
 | Connection release, leaving RRC_CONNECTED | 5.3.8, 5.3.12 |
 | Radio link failure | 5.3.11 |
 | NR SCG failure and MCG failure information | 5.6.13a, 5.6.26 |
@@ -47,6 +48,7 @@ inductive Proc where
   | establishing
   | reestSelecting (cause : ReestablishmentCause)
   | reestWaiting
+  | resuming
   deriving Repr, DecidableEq
 
 /-- What (NG)EN-DC adds to the UE context. -/
@@ -121,6 +123,8 @@ inductive LowerInd where
 inductive UpperReq where
   | establish
   | abortEstablishment
+  /-- Resume a suspended connection, or leave `RRC_INACTIVE`. -/
+  | resume
   deriving Repr, DecidableEq
 
 /-- Inputs. `ok` is the outcome of the UE-dependent check of the message:
@@ -153,6 +157,10 @@ inductive UpperInd where
   | accessBarred
   | barringAlleviated
   | csFallbackFailure
+  /-- The resume request was answered by `RRCConnectionSetup`. -/
+  | resumeFallback
+  /-- Resume failed; `suspended` says whether the suspended context is kept. -/
+  | resumeFailure (suspended : Bool)
   /-- The core network changed from 5GC to EPC. -/
   | cnChangedToEpc
   deriving Repr, DecidableEq
@@ -331,6 +339,32 @@ def onHandover (s : UE) (r : Reconfig) (t304 : Fin 8) : Reaction :=
     (if releasesNr r && s.cfg.endc.scg then [.lower .mrdcRelease] else []) ++
     [.ul (.reconfigurationComplete r.nrScg.isSome)])
 
+/-! ## Connection resume -/
+
+/-- `RRCConnectionResume` (clause 5.3.3.4a): stop T300, restore the stored AS
+context, release the NR secondary cell group unless `restoreSCG` asks to keep
+it, apply the dedicated configuration, resume all bearers and answer. -/
+def onConnectionResume (s : UE) (restoreScg : Bool) (r : Reconfig) : Reaction :=
+  let c := if restoreScg then s.cfg else s.cfg.mrdcRelease
+  let c := applyReconfig r c
+  ({ s with rrc := .connected, proc := .none, security := true,
+            cfg := { c with eutra := { c.eutra with suspended := false },
+                            nr := { c.nr with suspended := false } } },
+    [.stop .t300],
+    (if !restoreScg && s.cfg.endc.scg then [.lower .mrdcRelease] else []) ++
+    [.upper .connected, .ul .resumeComplete])
+
+/-- `RRCConnectionReject` in answer to a resume request (clause 5.3.3.8): start
+T302. A UE in `RRC_IDLE` keeps its suspended context only if the message has
+`rrc-SuspendIndication`; a UE in `RRC_INACTIVE` stays there. -/
+@[req "REQ-36331-5.3.3.8-004" "REQ-36331-5.3.3.8-005"]
+def onResumeReject (s : UE) (waitTime : Fin 16) (suspendIndication : Bool) : Reaction :=
+  let timers : List (TimerCmd T) := [.stop .t300, .start .t302 (msOfWaitTime waitTime)]
+  if s.rrc == .idle && !suspendIndication then
+    ({}, timers, [.lower .resetMac, .upper .accessBarred, .upper (.resumeFailure false)])
+  else ({ s with proc := .none }, timers,
+    [.lower .resetMac, .upper .accessBarred, .upper (.resumeFailure true)])
+
 /-! ## Inter-RAT and inter-system mobility -/
 
 /-- Handover to E-UTRA from another RAT (clause 5.4.2.3): apply the
@@ -503,9 +537,20 @@ def onReestablishment (s : UE) : Reaction :=
 def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reaction :=
   match m with
   | .connectionSetup =>
-    if s.proc == .establishing then onConnectionSetup else stay s
-  | .connectionReject w =>
-    if s.proc == .establishing then onConnectionReject w else stay s
+    if s.proc == .establishing then onConnectionSetup
+    else if s.proc == .resuming then
+      let r := onConnectionSetup
+      (r.1, r.2.1, .upper .resumeFallback :: r.2.2)
+    else stay s
+  | .connectionReject w ind =>
+    if s.proc == .establishing then onConnectionReject w
+    else if s.proc == .resuming then onResumeReject s w ind
+    else stay s
+  | .connectionResume restoreScg r =>
+    if s.proc == .resuming then
+      if ok then onConnectionResume s restoreScg r
+      else leaveToIdle ctx .rrcConnectionFailure Option.none
+    else stay s
   | .securityModeCommand =>
     if s.rrc == .connected && s.proc == .none && !s.security then onSecurityModeCommand s ok
     else stay s
@@ -517,7 +562,10 @@ def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reacti
         | Option.none => onReconfiguration s r
     else stay s
   | .release cause inactive w =>
-    if s.rrc == .connected && s.proc == .none then onRelease cfg ctx s cause inactive w else stay s
+    if (s.rrc == .connected && s.proc == .none) || s.proc == .resuming then
+      let r := onRelease cfg ctx s cause inactive w
+      (r.1, .stop .t300 :: r.2.1, r.2.2)
+    else stay s
   | .reestablishment =>
     if s.proc == .reestWaiting then onReestablishment s else stay s
   | .reestablishmentReject =>
@@ -580,6 +628,12 @@ def onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) : Reaction :=
     else stay s
   | .abortEstablishment =>
     if s.proc == .establishing then ({}, [.stop .t300], [.lower .resetMac]) else stay s
+  | .resume =>
+    if (s.rrc == .inactive || (s.rrc == .idle && s.security)) && s.proc == .none then
+      if ctx.timers.isRunning .t302 then (s, [], [.upper (.resumeFailure true)])
+      else ({ s with proc := .resuming }, [.start .t300 (msOfT300 cfg.tc.t300)],
+        [.ul .resumeRequest])
+    else stay s
 
 /-- Timer expiries. -/
 @[req "REQ-36331-5.3.7.6-002" "REQ-36331-5.3.7.7-002" "REQ-36331-5.6.26.5-002"
@@ -589,6 +643,8 @@ def onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) : Reaction :=
   | .t300 =>
     if s.proc == .establishing then
       ({}, [], [.lower .resetMac, .upper .establishmentFailure])
+    else if s.proc == .resuming then
+      ({ s with proc := .none }, [], [.lower .resetMac, .upper (.resumeFailure true)])
     else stay s
   | .t301 =>
     if s.proc == .reestWaiting then leaveToIdle ctx .rrcConnectionFailure Option.none else stay s

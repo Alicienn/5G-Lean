@@ -102,7 +102,12 @@ inductive HandoverType where
 /-- Downlink RRC messages read by the model. -/
 inductive DlMsg where
   | connectionSetup
-  | connectionReject (waitTime : Fin 16)
+  /-- `suspendIndication` records `rrc-SuspendIndication`. -/
+  | connectionReject (waitTime : Fin 16) (suspendIndication : Bool := false)
+  /-- `RRCConnectionResume`: `restoreScg` records `restoreSCG`; `dedicated`
+  is what the model reads of `radioResourceConfigDedicated` and the NR
+  fields. -/
+  | connectionResume (restoreScg : Bool) (dedicated : Reconfig := {})
   | securityModeCommand
   | reconfiguration (r : Reconfig)
   /-- `RRCConnectionRelease`; `inactive` records the presence of
@@ -117,6 +122,8 @@ inductive DlMsg where
 inductive UlMsg where
   | connectionRequest
   | connectionSetupComplete
+  | resumeRequest
+  | resumeComplete
   | securityModeComplete
   | securityModeFailure
   /-- `RRCConnectionReconfigurationComplete`; the flag records the presence of
