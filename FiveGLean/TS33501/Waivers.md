@@ -45,3 +45,9 @@ The list is produced by comparing the links with the extracted requirements.
 | Requirement(s) | Reason |
 |---|---|
 | 6.10.2.4.3-005 | Observation that protected UP messages may arrive before the SN Counter value. |
+
+## TS 33.501 annex Z: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| Z.3-003 | Leftover drafting instruction about a removed editor's note, not a requirement. |
