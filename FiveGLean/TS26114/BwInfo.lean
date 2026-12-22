@@ -106,7 +106,7 @@ def validIpVersion (v : Nat) : Bool := v == 4 || v == 6
 /-! ## The attribute lines (clause 19.3) -/
 
 /-- The directions; other tokens are extensions. -/
-inductive BwDirection where
+inductive InfoDirection where
   | send | recv | sendrecv | ext (name : String)
   deriving DecidableEq, Repr
 
@@ -114,7 +114,7 @@ inductive BwDirection where
 it gives. -/
 structure BwLine where
   payloadTypes : Option (List Nat)
-  direction : BwDirection
+  direction : InfoDirection
   ipVersion : Option Nat := none
   values : Bandwidths := {}
   maxPacketRate : Option Nat := none
@@ -123,7 +123,7 @@ structure BwLine where
 
 /-- A line with an unknown direction is ignored as a whole; one direction is always given. -/
 @[req "REQ-26114-19.3.2-001" "REQ-26114-19.3.2-002"]
-def knownDirection : BwDirection → Bool
+def knownDirection : InfoDirection → Bool
   | .ext _ => false
   | _ => true
 
@@ -186,14 +186,14 @@ lines per payload type and direction, any direction whatever the stream directio
 contradictions; omitted values are undefined, possibly still bounded by the ordering. -/
 @[req "REQ-26114-19.3.4-001" "REQ-26114-19.3.4-002" "REQ-26114-19.3.4-003"
   "REQ-26114-19.3.4-004"]
-def offerValid (lines : List BwLine) : Bool :=
+def bwInfoOfferValid (lines : List BwLine) : Bool :=
   consistent lines && lines.all fun l => l.values.ordered
 
 @[req "REQ-26114-19.3.4-009" "REQ-26114-19.3.4-010"]
-def offerDirectionAllowed (d : BwDirection) (_stream : String) : Bool := knownDirection d
+def offerDirectionAllowed (d : InfoDirection) (_stream : String) : Bool := knownDirection d
 
 /-- The directions of an answer are reversed for unicast. -/
-def reverseDirection : BwDirection → BwDirection
+def reverseDirection : InfoDirection → InfoDirection
   | .send => .recv
   | .recv => .send
   | d => d

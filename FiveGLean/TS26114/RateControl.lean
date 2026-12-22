@@ -248,7 +248,7 @@ def textInterval (normal current : Nat) (congested lowLoss : Bool) : Nat :=
   if congested then 2 * current else if lowLoss then normal else current
 
 /-- The bandwidth properties of `a=bw-info`. -/
-structure BwInfo where
+structure RateBwInfo where
   maxSupported : Nat
   maxDesired : Nat
   minDesired : Nat
@@ -263,7 +263,7 @@ inductive BwRange where
 /-- Which range a bit rate is in; below the Minimum Supported Bandwidth there is likely no
 reason to continue the media. -/
 @[req "REQ-26114-10.6-001" "REQ-26114-10.6-002" "REQ-26114-10.6-007"]
-def bwRange (b : BwInfo) (rate : Nat) : BwRange :=
+def bwRange (b : RateBwInfo) (rate : Nat) : BwRange :=
   if rate < b.minSupported then .stop
   else if rate < b.minDesired then .keepAlive
   else if rate ≤ b.maxDesired then .normal
@@ -289,7 +289,7 @@ def normalRangeStep (current target slowStep : Nat) : Nat :=
 
 /-- Redundancy is only added after the rate has been lowered at least to the Minimum Desired
 Bandwidth. -/
-def redundancyFirstReduce (b : BwInfo) (rate : Nat) (degraded : Bool) : Bool :=
+def redundancyFirstReduce (b : RateBwInfo) (rate : Nat) (degraded : Bool) : Bool :=
   degraded && decide (rate ≤ b.minDesired)
 
 end FiveGLean.TS26114

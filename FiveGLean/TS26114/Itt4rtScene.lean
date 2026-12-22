@@ -168,6 +168,6 @@ def withinMaxSize (maxSize : Option Nat) (octets : Nat) : Bool := maxSize.all (o
 
 /-- The receiver treats `max-size` as a hint: a longer message may still be accepted. -/
 @[req "REQ-26114-Y.6.10.2-005"]
-def receiverAccepts (implementationLimit octets : Nat) : Bool := decide (octets ≤ implementationLimit)
+def sdReceiverAccepts (implementationLimit octets : Nat) : Bool := decide (octets ≤ implementationLimit)
 
 end FiveGLean.TS26114

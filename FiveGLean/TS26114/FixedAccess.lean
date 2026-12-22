@@ -74,9 +74,9 @@ def multiRate (c : FixedCodec) : Bool :=
 type, per clauses 6 and 7.3. -/
 @[req "REQ-26114-18.3.1-002" "REQ-26114-18.3.1-003" "REQ-26114-18.3.1-004"
   "REQ-26114-18.3.1-005"]
-def mayNegotiateEcn (offered : List FixedCodec) : Bool := offered.any multiRate
+def fixedMayNegotiateEcn (offered : List FixedCodec) : Bool := offered.any multiRate
 
-theorem fixedRate_no_ecn : mayNegotiateEcn [.pcma, .pcmu, .g722, .g729] = false := by decide
+theorem fixedRate_no_ecn : fixedMayNegotiateEcn [.pcma, .pcmu, .g722, .g729] = false := by decide
 
 @[req "REQ-26114-18.3.1-006"]
 def mayAcceptEcn (accepted : FixedCodec) : Bool := multiRate accepted
@@ -95,13 +95,13 @@ def wideband : FixedCodec → Bool
 
 @[req "REQ-26114-18.3.2.2-003" "REQ-26114-18.3.2.2-004" "REQ-26114-18.3.2.2-006"
   "REQ-26114-18.3.2.2-007"]
-def offerOrder (codecs : List FixedCodec) : List FixedCodec :=
+def fixedOfferOrder (codecs : List FixedCodec) : List FixedCodec :=
   codecs.filter (· == .amrWb) ++ codecs.filter (fun c => wideband c && c != .amrWb) ++
     codecs.filter (fun c => !wideband c)
 
 theorem offerOrder_amrWb_first (l : List FixedCodec) (h : .amrWb ∈ l) :
-    (offerOrder l).head? = some .amrWb := by
-  unfold offerOrder
+    (fixedOfferOrder l).head? = some .amrWb := by
+  unfold fixedOfferOrder
   cases hf : l.filter (· == .amrWb) with
   | nil =>
     have := List.filter_eq_nil_iff.mp hf _ h
@@ -120,7 +120,7 @@ def g729Parameter (silenceSuppression : Bool) : String :=
 /-- An answer keeps a wideband session when possible unless another preference is given. -/
 @[req "REQ-26114-18.3.2.2-008"]
 def answerCodec (offer supported : List FixedCodec) : Option FixedCodec :=
-  ((offerOrder offer).filter supported.contains).head?
+  ((fixedOfferOrder offer).filter supported.contains).head?
 
 /-- Video needs AVP and AVPF, text follows clause 6.2.4. -/
 @[req "REQ-26114-18.3.2.3-001" "REQ-26114-18.3.2.4-001"]

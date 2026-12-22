@@ -118,11 +118,11 @@ structure T38Packet where
 /-- T.30 goes into IFP packets and primary IFP packets are repeated for robustness; parity FEC is
 optional. -/
 @[req "REQ-26114-L.4-001" "REQ-26114-L.4-002" "REQ-26114-L.4-003" "REQ-26114-L.4-004"]
-def buildPacket (primary : List UInt8) (history : List (List UInt8)) (copies : Nat) :
+def faxBuildPacket (primary : List UInt8) (history : List (List UInt8)) (copies : Nat) :
     T38Packet := ⟨primary, history.take copies, []⟩
 
 @[req "REQ-26114-L.4-005" "REQ-26114-L.4-006" "REQ-26114-L.4-007"]
 theorem buildPacket_primary (p : List UInt8) (h : List (List UInt8)) (n : Nat) :
-    (buildPacket p h n).primary = p := rfl
+    (faxBuildPacket p h n).primary = p := rfl
 
 end FiveGLean.TS26114

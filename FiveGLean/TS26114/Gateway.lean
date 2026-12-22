@@ -175,7 +175,7 @@ def modeChangeAllowed (lastChangeFrame frame : Nat) : Bool :=
 
 /-- Wideband is offered first when both bandwidths are offered. -/
 @[req "REQ-26114-12.3.1.1-011"]
-def orderPayloads (wideband narrowband : List Nat) : List Nat := wideband ++ narrowband
+def gwOrderPayloads (wideband narrowband : List Nat) : List Nat := wideband ++ narrowband
 
 /-- Tandem free operation is used when possible; other codecs follow clause 18, fixed access
 follows the AMR rules above. -/
@@ -205,7 +205,7 @@ inductive AccessClass where
   deriving DecidableEq, Repr
 
 /-- A row of table 12.1. -/
-structure Encapsulation where
+structure GwEncapsulation where
   framesPerPacket : Nat
   ptime : Nat
   maxptimeNoRed : Option Nat
@@ -214,7 +214,7 @@ structure Encapsulation where
 
 /-- Table 12.1, unknown access using the default row. -/
 @[req "REQ-26114-12.3.2.1-003" "REQ-26114-12.3.2.1-007"]
-def encapsulation : AccessClass → Encapsulation
+def encapsulation : AccessClass → GwEncapsulation
   | .defaultAccess | .broadband => ⟨1, 20, some 80, 240⟩
   | .egprs => ⟨2, 40, some 80, 240⟩
   | .gip => ⟨1, 20, none, 240⟩
@@ -354,7 +354,7 @@ operation, `trr-int` 0 or absent with reduced size RTCP, and congestion adaptati
 def nniRtcp (speech : Bool) : List String := ["RTCP"] ++ (if speech then ["AVPF early"] else [])
 
 @[req "REQ-26114-12.7.2.7-004"]
-def trrIntValid (reducedSize : Bool) (trrInt : Option Nat) : Bool :=
+def gwTrrIntValid (reducedSize : Bool) (trrInt : Option Nat) : Bool :=
   !reducedSize || trrInt.all (· == 0)
 
 /-- Towards the client, adaptation uses RTCP-APP; the remote side may only know the in-band CMR;
