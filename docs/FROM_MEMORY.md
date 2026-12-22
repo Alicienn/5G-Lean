@@ -45,10 +45,11 @@ conversion leaves blank).
 | 38.211 | 6.3.2.5, 6.3.2.6 | `PucchData.*` | none | nothing from memory: pseudo-code and equations are in the converted text; the format 3 data index equation was transcribed | raw |
 | 38.211 | 7.4.1.1.2 | `DmrsPositions.typeA` | 3855 | type A single-symbol columns read from the damaged converted table, `l_1` kept symbolic; verified: Table 7.4.1.1.2-3 | spec |
 | 38.214 | 5.1.2.1 to 6.1.4.2 | SLIV, RIV, N_RE, N_info, TBS quantisation, N_RBG (TS38214 modules) | 3801 | equations lost | diff |
-| 38.213 | 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4 | UL power control, PDCCH monitoring, UCI, RACH (TS38213 modules) | 3801 | equations lost | diff |
+| 38.213 | 7.1.1, 7.2.1, 7.3.1, 7.7, 9.2.1, 9.2.3, 10.1 | power formulas, TPC tables, power headroom, Msg3 ramp-up, common and dedicated PUCCH resource index, CCE hashing | 3801 | equations lost | spec (corrected: `phType1Reference` omitted the closed loop state f(i, 0)) |
+| 38.213 | 5, 6, 9.2.5, 9.2.6, 10.4 and the rest of 7 and 10.1 | radio link monitoring, link recovery, UCI multiplexing and repetition (TS38213 modules) | 3801 | equations lost | diff |
 | 38.214 | 5.2.2.2 | CSI codebooks and amplitude tables (CsiTypeI, CsiTypeII) | 3811 | codebook table bodies lost | unchecked |
-| 38.213 | 13 | Type0-PDCCH tables 13-7 to 13-15A (Type0Pdcch.lean) | 3821 | column heads, conditions, X lost | unchecked |
-| 38.213 | 11.2 to 11.4 | group common DCI group sizes and bit order (GroupCommonDci.lean) | 3823 | symbol counts lost | unchecked |
+| 38.213 | 13 | Type0-PDCCH tables 13-7 to 13-15A (Type0Pdcch.lean) | 3821 | column heads, conditions, X lost | spec (tables 13-6 to 13-17 compared; corrected: pattern 1 slot pair n0+4 and n0+8 and X = 1.25 or 0.625 ms for 480 and 960 kHz) |
+| 38.213 | 11.2 to 11.4 | group common DCI group sizes and bit order (GroupCommonDci.lean) | 3823 | symbol counts lost | spec (corrected: DCI format 2_4 puts the floor-sized symbol and PRB groups first) |
 | 38.214 | 5.1.2.2.2 | VRB-to-PRB interleaver (VrbPrb.lean) | 3832 | defined in TS 38.211, not in the set | unchecked |
 | 38.214 | 5.1.2.3 | PRG sizes (VrbPrb.lean) | 3833 | equations lost | unchecked |
 | 38.214 | 5.2.2.3.1 | CSI-RS row table (Table 7.4.1.5.3-1 of 38.211) | 3834 | table in TS 38.211 | unchecked |

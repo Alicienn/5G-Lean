@@ -756,20 +756,27 @@ def monTableFor (mu : Nat) : Option MonTable :=
 /-- Slots per frame for the SCS configuration `mu`. -/
 def slotsPerFrame (mu : Nat) : Nat := 10 * 2 ^ mu
 
+/-- `X · 2^μ` in slots for the rows of Table 13-12A with `X`: `X = 1.25` ms for `μ = 5` and
+`X = 0.625` ms for `μ = 6`, so the product is 40 in both cases. -/
+def xSlots : Nat := 40
+
+/-- The distance between the two monitoring slots of pattern 1: the slots are `n_0` and
+`n_0 + 1` for `μ ≤ 3`, `n_0 + 4` for `μ = 5` and `n_0 + 8` for `μ = 6`. -/
+def slotGap (mu : Nat) : Nat := if mu = 5 then 4 else if mu = 6 then 8 else 1
+
 /-- The index `n_0` of the first monitoring slot and the parity of the SFN for the SS/PBCH block
 index `i`: `t = O·2^μ + ⌊i·M⌋`, `n_0 = t mod N_slot^frame`, `SFN_C mod 2 = ⌊t / N_slot^frame⌋ mod 2`.
-`x2` is `2·X` (ms) for the rows with `X`. -/
+The rows with `X` (only used for `μ ∈ {5, 6}`) add `X` to `O`. -/
 @[req "REQ-38213-13-015"]
-def monitoringSlot (r : MonRow) (x2 mu i : Nat) : Nat × Nat :=
-  let o2 := r.o2 + (if r.plusX then x2 else 0)
-  let t := o2 * 2 ^ mu / 2 + i * r.m2 / 2
+def monitoringSlot (r : MonRow) (mu i : Nat) : Nat × Nat :=
+  let t := r.o2 * 2 ^ mu / 2 + (if r.plusX then xSlots else 0) + i * r.m2 / 2
   (t % slotsPerFrame mu, (t / slotsPerFrame mu) % 2)
 
-/-- Pattern 1: the UE monitors the Type0-PDCCH CSS set over the two slots `n_0` and `n_0 + 1`. -/
+/-- Pattern 1: the two slots over which the UE monitors the Type0-PDCCH CSS set. -/
 @[req "REQ-38213-13-014"]
-def type0SlotsPattern1 (r : MonRow) (x2 mu i : Nat) : List Nat :=
-  let n0 := (monitoringSlot r x2 mu i).1
-  [n0, n0 + 1]
+def type0SlotsPattern1 (r : MonRow) (mu i : Nat) : List Nat :=
+  let n0 := (monitoringSlot r mu i).1
+  [n0, n0 + slotGap mu]
 
 /-- First symbol index of the CORESET in both slots. -/
 def monFirstSymbol (r : MonRow) (nSymbCoreset i : Nat) : Nat :=
@@ -883,24 +890,26 @@ theorem coreset0_table0_reserved :
   decide
 
 /-- The two monitoring slots are adjacent and `n_0` lies in the frame. -/
-theorem type0SlotsPattern1_adjacent (r : MonRow) (x2 mu i : Nat) :
-    type0SlotsPattern1 r x2 mu i =
-      [(monitoringSlot r x2 mu i).1, (monitoringSlot r x2 mu i).1 + 1] := rfl
+theorem type0SlotsPattern1_adjacent (r : MonRow) (mu i : Nat) (h : mu ≤ 3) :
+    type0SlotsPattern1 r mu i = [(monitoringSlot r mu i).1, (monitoringSlot r mu i).1 + 1] := by
+  have h5 : mu ≠ 5 := by omega
+  have h6 : mu ≠ 6 := by omega
+  simp [type0SlotsPattern1, slotGap, h5, h6]
 
-theorem monitoringSlot_lt_frame (r : MonRow) (x2 mu i : Nat) :
-    (monitoringSlot r x2 mu i).1 < slotsPerFrame mu := by
+theorem monitoringSlot_lt_frame (r : MonRow) (mu i : Nat) :
+    (monitoringSlot r mu i).1 < slotsPerFrame mu := by
   unfold monitoringSlot
   exact Nat.mod_lt _ (by unfold slotsPerFrame; have := Nat.two_pow_pos mu; omega)
 
-theorem monitoringSlot_parity_lt (r : MonRow) (x2 mu i : Nat) :
-    (monitoringSlot r x2 mu i).2 < 2 := by
+theorem monitoringSlot_parity_lt (r : MonRow) (mu i : Nat) :
+    (monitoringSlot r mu i).2 < 2 := by
   unfold monitoringSlot
   exact Nat.mod_lt _ (by omega)
 
 /-- With `M = 1/2` (two search space sets per slot) the SS/PBCH block indices `2j` and `2j + 1`
 share the same monitoring slot. -/
-theorem monitoringSlot_pair (r : MonRow) (x2 mu j : Nat) (hm : r.m2 = 1) :
-    monitoringSlot r x2 mu (2 * j) = monitoringSlot r x2 mu (2 * j + 1) := by
+theorem monitoringSlot_pair (r : MonRow) (mu j : Nat) (hm : r.m2 = 1) :
+    monitoringSlot r mu (2 * j) = monitoringSlot r mu (2 * j + 1) := by
   unfold monitoringSlot
   simp only [hm, Nat.mul_one]
   have : (2 * j + 1) / 2 = (2 * j) / 2 := by omega
