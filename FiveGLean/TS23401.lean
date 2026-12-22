@@ -14,3 +14,4 @@ import FiveGLean.TS23401.TrackingAreaNoSgw
 import FiveGLean.TS23401.RoutingArea
 import FiveGLean.TS23401.Handover
 import FiveGLean.TS23401.InterRatHandover
+import FiveGLean.TS23401.PdnConnectivity
