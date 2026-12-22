@@ -250,6 +250,13 @@ import FiveGLean.TS38213.PucchOverlap
 import FiveGLean.TS38213.LinkRecovery
 import FiveGLean.TS38213.PdcchBudget
 import FiveGLean.TS38213.PowerControlExt
+import FiveGLean.TS38213.ClosedLoop
+import FiveGLean.TS38213.PuschParams
+import FiveGLean.TS38213.PathLossRs
+import FiveGLean.TS38213.PucchSrsPower
+import FiveGLean.TS38213.PowerPriority
+import FiveGLean.TS38213.PowerHeadroom
+import FiveGLean.TS38213.PowerTests
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
