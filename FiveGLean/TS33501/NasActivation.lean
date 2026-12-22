@@ -31,7 +31,7 @@ into use, and that the receiver's NAS COUNT estimate never decreases.
 
 namespace FiveGLean.TS33501
 
-open FiveGLean.TS24501.Security
+open FiveGLean.Core FiveGLean.TS24501.Security
 
 /-- The protection a signalling message carries. -/
 structure MessageProtection where
@@ -98,8 +98,7 @@ inductive UeEvent where
 /-- A verified command switches integrity protection and ciphering on in both
 directions; a command that fails the verification switches nothing on. -/
 def ueStep (f : EndFlags) : UeEvent → EndFlags
-  | .commandOk =>
-    { integrityTx := true, integrityRx := true, cipherTx := true, cipherRx := true }
+  | .commandOk => ⟨true, true, true, true⟩
   | .commandBad => f
 
 def ueRun (es : List UeEvent) : EndFlags := es.foldl ueStep {}
@@ -283,12 +282,12 @@ theorem smcRound_command_protected (c p d : Bool) :
     (smcRound c p d).1.integrityTx = true := by
   cases c <;> cases p <;> cases d <;> decide
 
+/-- Everything switched on. -/
+def allOn : EndFlags := ⟨true, true, true, true⟩
+
 /-- The successful procedure ends with everything on at both ends. -/
 theorem smcRound_success :
-    (smcRound true true true).1 = { integrityTx := true, integrityRx := true, cipherTx := true,
-      cipherRx := true } ∧
-    (smcRound true true true).2 = { integrityTx := true, integrityRx := true, cipherTx := true,
-      cipherRx := true } := by
+    (smcRound true true true).1 = allOn ∧ (smcRound true true true).2 = allOn := by
   decide
 
 /-- If the UE does not verify the command, it activates nothing and the AMF does
