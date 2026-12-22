@@ -151,12 +151,12 @@ theorem decode_typeCode_valueOctets (c : SorCriterion) (h : c.Wf) :
   | dnn n => simp [typeCode, valueOctets, decode, encLen1, toNat_ofNat_lt h]
   | sst s => simp [typeCode, valueOctets, decode]
   | sstSd s d => obtain ⟨a, b, c⟩ := d; simp [typeCode, valueOctets, decode]
-  | imsRegistrationSignalling => simp [typeCode, valueOctets, decode]
-  | mmtelVoiceCall => simp [typeCode, valueOctets, decode]
-  | mmtelVideoCall => simp [typeCode, valueOctets, decode]
-  | smsOverNas => simp [typeCode, valueOctets, decode]
-  | sorSecurityCheckNotSuccessful => simp [typeCode, valueOctets, decode]
-  | matchAll => simp [typeCode, valueOctets, decode]
+  | imsRegistrationSignalling => simp [typeCode, decode]
+  | mmtelVoiceCall => simp [typeCode, decode]
+  | mmtelVideoCall => simp [typeCode, decode]
+  | smsOverNas => simp [typeCode, decode]
+  | sorSecurityCheckNotSuccessful => simp [typeCode, decode]
+  | matchAll => simp [typeCode, decode]
   | spare t v =>
     simp only [Wf, spareType] at h
     have hs : t ≠ 1 ∧ t ≠ 2 ∧ t ≠ 3 ∧ t ≠ 4 ∧ t ≠ 5 ∧ t ≠ 6 ∧ t ≠ 7 ∧ t ≠ 8 ∧ t ≠ 0xFF := by
@@ -553,7 +553,7 @@ theorem parseAdditional_enc (a : SorAdditional) (h : AdditionalWf a) (r : Bytes)
 theorem counter_rt (v : Fin 65536) :
     ((octet (v.val / 256)).toNat * 256 + (octet v.val).toNat) % 65536 = v.val := by
   have h1 : (octet (v.val / 256)).toNat = v.val / 256 := toNat_octet (by omega)
-  have h2 : (octet v.val).toNat = v.val % 256 := by simp [octet, UInt8.toNat_ofNat]
+  have h2 : (octet v.val).toNat = v.val % 256 := by simp [octet]
   rw [h1, h2]; omega
 
 theorem length_encodePlmnList (l : List PlmnAt) : (encodePlmnList l).length = 5 * l.length := by

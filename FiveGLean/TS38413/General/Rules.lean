@@ -121,7 +121,7 @@ theorem responseOptionalOk_mono (specs : List IESpec) (e e' : List Nat) (hs : �
   | none => rfl
   | some s =>
     rw [hf] at this
-    simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, List.contains_iff_mem, beq_iff_eq] at this ⊢
+    simp only [Bool.or_eq_true, List.contains_iff_mem, beq_iff_eq] at this ⊢
     rcases this with (h1 | h1) | h1
     · exact Or.inl (Or.inl h1)
     · exact Or.inl (Or.inr (hs _ h1))

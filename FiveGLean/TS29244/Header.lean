@@ -1059,12 +1059,12 @@ def encodeIEs (ies : List IE) : List UInt8 := ies.flatMap IE.encode
 def decodeIEs : List UInt8 → Option (List IE)
   | [] => some []
   | b :: bs =>
-    match hdec : decodeIE (b :: bs) with
+    match _hdec : decodeIE (b :: bs) with
     | none => none
     | some (ie, rest) => (decodeIEs rest).map (ie :: ·)
 termination_by bs => bs.length
 decreasing_by
-  exact (decodeIE_min_length hdec).2
+  exact (decodeIE_min_length _hdec).2
 
 private theorem decodeIEs_eq_step {bs : List UInt8} (hne : bs ≠ []) :
     decodeIEs bs =
@@ -1196,7 +1196,7 @@ theorem decodeIE_content_length {bs rest : List UInt8} {ie : IE}
 def decodeNestedIEs (isGrouped : Nat → Bool) : List UInt8 → Option (List NestedIE)
   | [] => some []
   | b :: bs =>
-    match hdec : decodeIE (b :: bs) with
+    match _hdec : decodeIE (b :: bs) with
     | none => none
     | some (ie, rest) =>
       if isGrouped ie.kind then
@@ -1207,9 +1207,9 @@ def decodeNestedIEs (isGrouped : Nat → Bool) : List UInt8 → Option (List Nes
         (decodeNestedIEs isGrouped rest).map (.leaf ie.kind ie.enterprise ie.content :: ·)
 termination_by bs => bs.length
 decreasing_by
-  · exact decodeIE_content_length hdec
-  · exact (decodeIE_min_length hdec).2
-  · exact (decodeIE_min_length hdec).2
+  · exact decodeIE_content_length _hdec
+  · exact (decodeIE_min_length _hdec).2
+  · exact (decodeIE_min_length _hdec).2
 
 /-- Decode one nested PFCP IE using `isGrouped` to decide when to recurse into
 an IE's value field. -/

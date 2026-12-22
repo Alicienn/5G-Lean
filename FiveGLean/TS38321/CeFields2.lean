@@ -80,7 +80,7 @@ theorem phrOmit_keeps_own (d doOmit : Bool) (cells : List PhrCell) (c : PhrCell)
   · exact hc
 
 /-- Omitting removes exactly the other-MAC-entity cells that are not its PCell. -/
-theorem phrOmit_drops_other (cells : List PhrCell) (c : PhrCell) (hc : c ∈ cells)
+theorem phrOmit_drops_other (cells : List PhrCell) (c : PhrCell) (_hc : c ∈ cells)
     (ho : c.otherMac = true) (hp : c.pcellOfOther = false) : c ∉ phrOmit false true cells := by
   simp [phrOmit, ho, hp]
 
@@ -198,7 +198,7 @@ theorem aggResourceOctets_inactive (c : Nat) (ty : SpatialRelationType)
   exact ⟨rfl, h⟩
 
 theorem aggResourceOctets_iff (c : Nat) (ty : SpatialRelationType)
-    (h : aggCValid .bwCombination c = true) :
+    (_h : aggCValid .bwCombination c = true) :
     aggResourceOctetsPresent .bwCombination c ty = true ↔
       (c = 1 ∧ ty ≠ .dlPrs ∧ ty ≠ .ssb) := by
   simp [aggResourceOctetsPresent, and_assoc]

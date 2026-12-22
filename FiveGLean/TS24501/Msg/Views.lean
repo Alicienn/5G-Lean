@@ -135,12 +135,12 @@ theorem mk_of_wellTyped {sh : IEShape} {x : IEVal} (h : IEVal.WellTyped sh x) :
 theorem lookupIE_cons_match {sh : IEShape} {ie : RawIE} {x : IEVal} (rest : List RawIE)
     (hm : sh.matchesIEI ie.firstOctet = true) (hx : IEVal.extract sh ie = some x) :
     lookupIE sh (ie :: rest) = some x := by
-  simp [lookupIE, List.findSome?_cons, hm, hx]
+  simp [lookupIE, hm, hx]
 
 theorem lookupIE_cons_nomatch {sh : IEShape} {ie : RawIE} (rest : List RawIE)
     (hm : sh.matchesIEI ie.firstOctet = false) :
     lookupIE sh (ie :: rest) = lookupIE sh rest := by
-  simp [lookupIE, List.findSome?_cons, hm]
+  simp [lookupIE, hm]
 
 theorem opt_roundtrip : ∀ (shs : List IEShape) (vs : List (Option IEVal)),
     shs.Pairwise ShapesDisjoint → vs.length = shs.length →
@@ -183,12 +183,12 @@ theorem find_of_mem : ∀ (S : List IEShape) (sh : IEShape) (b : UInt8),
   | s' :: S, sh, b, hp, hmem, hm => by
     have hp' := List.pairwise_cons.mp hp
     rcases List.mem_cons.mp hmem with rfl | hmem
-    · simp [List.find?_cons, hm]
+    · simp [hm]
     · have hn : s'.matchesIEI b = false := by
         cases hb : s'.matchesIEI b
         · rfl
         · exact ((hp'.1 sh hmem) b ⟨hb, hm⟩).elim
-      simp [List.find?_cons, hn]
+      simp [hn]
       exact find_of_mem S sh b hp'.2 hmem hm
 
 theorem mk_consistent {S : List IEShape} {sh : IEShape} {x : IEVal} {ie : RawIE}

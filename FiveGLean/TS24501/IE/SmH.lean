@@ -348,24 +348,21 @@ theorem decTail_enc (e : EcsAddress) (h : e.wf) :
       | none => rfl
       | some _ => exact absurd (h3 (Or.inr rfl)) (by simp)
     subst ha; subst hp
-    simp [spatialBits, mPart, decTail]
+    simp [mPart, decTail]
   · obtain ⟨hs, hty, hlen⟩ := h2 s rfl
     have hd := Spatial.decContent_content s hs
     simp only [spatialBits, Option.map_some, Option.getD_some]
     rcases au with _ | a <;> rcases pl with _ | l
-    · simp [mPart, decTail, lp16_append_ne, lp16_ne, unlp16_lp16' _ hlen, f_o2_0, f_o2_1, f_o1_0, f_o1_1, f_o3_0, f_o3_1, unlp16_lp16 _ _ hlen, hd]
+    · simp [mPart, decTail, lp16_ne, unlp16_lp16' _ hlen, hd]
     · obtain ⟨hl1, hl2⟩ := h4 l rfl
       have hd2 := decodeAll_encodeItems SupportedPlmn.enc SupportedPlmn.dec SupportedPlmn.wf
         (fun x _ => by simp [SupportedPlmn.enc, lp16_ne]) SupportedPlmn.dec_enc l hl1
-      simp [mPart, decTail, lp16_append_ne, lp16_ne, unlp16_lp16' _ hlen, f_o2_0, f_o2_1, f_o1_0, f_o1_1, f_o3_0, f_o3_1, unlp16_lp16 _ _ hlen, hd, flag_m0, flag_m1, optByte_enc,
-        unlp16_lp16' _ hl2, hd2, bn]
-    · simp [mPart, decTail, lp16_append_ne, lp16_ne, unlp16_lp16' _ hlen, f_o2_0, f_o2_1, f_o1_0, f_o1_1, f_o3_0, f_o3_1, unlp16_lp16 _ _ hlen, hd, flag_m0, flag_m1, optByte_enc,
-        EcsAuthMethods.ofByte_toByte, bn]
+      simp [mPart, decTail, lp16_ne, f_o2_0, f_o2_1, unlp16_lp16 _ _ hlen, hd, unlp16_lp16' _ hl2, hd2, bn]
+    · simp [mPart, decTail, lp16_ne, f_o1_0, f_o1_1, unlp16_lp16 _ _ hlen, hd, EcsAuthMethods.ofByte_toByte, bn]
     · obtain ⟨hl1, hl2⟩ := h4 l rfl
       have hd2 := decodeAll_encodeItems SupportedPlmn.enc SupportedPlmn.dec SupportedPlmn.wf
         (fun x _ => by simp [SupportedPlmn.enc, lp16_ne]) SupportedPlmn.dec_enc l hl1
-      simp [mPart, decTail, lp16_append_ne, lp16_ne, unlp16_lp16' _ hlen, f_o2_0, f_o2_1, f_o1_0, f_o1_1, f_o3_0, f_o3_1, unlp16_lp16 _ _ hlen, hd, flag_m0, flag_m1, optByte_enc,
-        EcsAuthMethods.ofByte_toByte, unlp16_lp16' _ hl2, hd2, bn]
+      simp [mPart, decTail, lp16_ne, f_o3_0, f_o3_1, unlp16_lp16 _ _ hlen, hd, EcsAuthMethods.ofByte_toByte, unlp16_lp16' _ hl2, hd2, bn]
 
 end EcsAddress
 
