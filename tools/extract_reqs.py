@@ -223,7 +223,8 @@ def scan(text, descriptive, recover):
             is_item = bool(LIST_MARK.match(line))
             if not is_item:
                 inherit = None
-        for j, s in enumerate(sentences(u, recover)):
+        # One argument in base mode: some generators wrap sentences().
+        for j, s in enumerate(sentences(u, True) if recover else sentences(u)):
             m = (WIDE_KEYWORD if recover else KEYWORD).search(s)
             # The sentence without its quote and list marks.
             body = ITEM_MARK.sub("", QUOTE.sub("", s)) if recover else s
