@@ -20,6 +20,18 @@ import FiveGLean.TS29518.ApiCommonTests
 import FiveGLean.TS29518.ApiOperations
 import FiveGLean.TS29518.ApiBehaviour
 import FiveGLean.TS29518.ApiBehaviourTests
+import FiveGLean.TS29518.DataRules
+import FiveGLean.TS29518.DataTypes
+import FiveGLean.TS29518.DataMbs
+import FiveGLean.TS29518.DataAiot
+import FiveGLean.TS29518.DataMt
+import FiveGLean.TS29518.DataLoc
+import FiveGLean.TS29518.DataEvt
+import FiveGLean.TS29518.DataComm
+import FiveGLean.TS29518.DataCommValues
+import FiveGLean.TS29518.DataTests
+import FiveGLean.TS29518.EbiAssignment
+import FiveGLean.TS29518.EbiAssignmentTests
 
 /-!
 # TS 29.518: 5G System; Access and Mobility Management Services
@@ -41,4 +53,7 @@ Umbrella module for the TS 29.518 formalization. Each module has its own tests m
 * `FiveGLean.TS29518.ApiCommon`: conventions common to the APIs of clause 6.
 * `FiveGLean.TS29518.ApiOperations` (generated) and `ApiBehaviour`: resources,
   methods and notifications of clause 6.
+* `FiveGLean.TS29518.DataRules`, `DataTypes` (generated) and `Data*`: the data
+  types of clause 6 and the conditions on their attributes.
+* `FiveGLean.TS29518.EbiAssignment`: the `EBIAssignment` operation (clause 5.2.2.6).
 -/
