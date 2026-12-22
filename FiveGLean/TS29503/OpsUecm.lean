@@ -61,7 +61,7 @@ def c6_2_3_2_3_2 : Operation :=
     query := [("supported-features", "O")] }
 
 /-- The 403 answer and its causes. -/
-@[req "REQ-29503-6.2.3.2.3.2-003" "REQ-29503-6.2.3.2.3.2-004" "REQ-29503-6.2.3.2.3.2-005"]
+@[req "REQ-29503-6.2.3.2.3.2-003" "REQ-29503-6.2.3.2.3.2-004"]
 theorem c6_2_3_2_3_2_s0_0 :
     c6_2_3_2_3_2.answers 403 = true ∧ c6_2_3_2_3_2.causesFor 403 = ["INVALID_GUAMI"] := by decide
 

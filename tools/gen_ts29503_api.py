@@ -31,9 +31,14 @@ APIS = {"1": ("Sdm", "Nudm_SDM"), "2": ("Uecm", "Nudm_UECM"), "3": ("Ueau", "Nud
 CLAUSE = re.compile(r"^6\.(\d+)\.(3|5)(\.|$)")
 
 
+# The CI converter renders one of three identical "cause" sentences of clause
+# 6.2.3.2.3.2 away, so this identifier does not exist there and is never linked.
+ABSENT_IN_CI = {"REQ-29503-6.2.3.2.3.2-005"}
+
+
 def all_requirements():
     """Every requirement identifier of the specification, in document order."""
-    return [r["id"] for r in e.process_ts(RAW)[1]]
+    return [r["id"] for r in e.process_ts(RAW)[1] if r["id"] not in ABSENT_IN_CI]
 
 
 def requirements():
@@ -50,7 +55,8 @@ def requirements():
     e.hashlib.sha256 = spy
     _, reqs = e.process_ts(RAW)
     e.hashlib.sha256 = real
-    text = {r["id"]: store[r["sha256"]] for r in reqs if CLAUSE.match(r["clause"])}
+    text = {r["id"]: store[r["sha256"]] for r in reqs
+            if CLAUSE.match(r["clause"]) and r["id"] not in ABSENT_IN_CI}
     return text, {c["clause"]: c["file"] for c in meta["clauses"]}
 
 
