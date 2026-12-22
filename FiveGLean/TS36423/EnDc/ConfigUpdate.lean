@@ -249,6 +249,19 @@ def tddToForwardAfter (u : ConfigUpdate) : List (Nat × Nat) :=
 def csiRsAfter (u : ConfigUpdate) : List (Nat × Option Nat × Option Nat) :=
   csiRsKnowledge (u.add ++ u.modify.map (·.2))
 
+/-- The intended TDD configurations to take into account for cross-link interference
+management. -/
+@[req "REQ-36423-8.7.1.2-017" "REQ-36423-8.7.1.2-034" "REQ-36423-8.7.2.2-015"
+  "REQ-36423-8.7.2.2-043"]
+def crossLinkPatterns (s : PeerState) : List (Nat × Nat) := tddToForward s.data.cells
+
+/-- Protected E-UTRA resources stay valid until an update carries new ones. -/
+@[req "REQ-36423-8.7.1.2-009" "REQ-36423-8.7.1.2-025"]
+theorem applyUpdate_protected (p : IfPolicy) (can : Endpoint → Bool) (u : ConfigUpdate)
+    (s : PeerState) (h : u.protectedResources = none) :
+    (applyUpdate p can u s).data.protectedResources = s.data.protectedResources := by
+  simp [applyUpdate, newer, h]
+
 /-! ## Cell activation -/
 
 /-- `EN-DC CELL ACTIVATION`: the en-gNB switches on the cells it can; the response lists them,
