@@ -31,6 +31,7 @@ import FiveGLean.TS29502.Enums
 import FiveGLean.TS29502.Features
 import FiveGLean.TS29502.Protocol
 import FiveGLean.TS29502.ProcReleaseNotifyRetrieve
+import FiveGLean.TS29502.ProcCreate
 import FiveGLean.TS29502.ProcPduSession
 import FiveGLean.TS29502.SimpleTypes
 
