@@ -177,6 +177,10 @@ import FiveGLean.TS38331.MeasReporting
 import FiveGLean.TS38331.MeasReport
 import FiveGLean.TS38331.MeasLogging
 import FiveGLean.TS38331.MeasPerform
+import FiveGLean.TS38331.SidelinkBearer
+import FiveGLean.TS38331.SidelinkRrc
+import FiveGLean.TS38331.SidelinkLink
+import FiveGLean.TS38331.SidelinkRelayMsg
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
