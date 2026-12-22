@@ -94,7 +94,7 @@ def dec : Bytes → Option (RemoteAddr × Bytes)
 
 theorem dec_enc (a : RemoteAddr) (rest : Bytes) (h : a.wf) : dec (enc a ++ rest) = some (a, rest) := by
   cases a with
-  | noIp => simp [enc, dec, toNat_octet_mod, fld_octet]
+  | noIp => simp [enc, dec, fld_octet]
   | unstructured => simp [enc, dec, fld_octet]
   | ipv6 p =>
     have : p.length = 8 := h

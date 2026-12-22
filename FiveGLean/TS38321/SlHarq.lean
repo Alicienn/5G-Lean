@@ -125,7 +125,7 @@ theorem slNdi_new_tx_toggles (table : List (SlNdiKey × Bool)) (k : SlNdiKey) (i
 
 theorem slNdi_update_lookup (table : List (SlNdiKey × Bool)) (k : SlNdiKey) (b : Bool) :
     (slUpdateNdi table k b).lookup k = some b := by
-  simp [slUpdateNdi, List.lookup]
+  simp [slUpdateNdi]
 
 /-- Two consecutive new transmissions never carry the same NDI. -/
 theorem slNdi_twice (table : List (SlNdiKey × Bool)) (k : SlNdiKey) (initial : Bool) :
@@ -251,8 +251,8 @@ def slTxGrant (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices) : SlTxEntity ×
 theorem slTxGrant_ignored_no_delivery (e : SlTxEntity) (g : SlTxGrant) (c : SlTxChoices)
     (h : (slTxGrant e g c).2 = .ignored) : (slTxGrant e g c).1 = e := by
   unfold slTxGrant at h ⊢
-  split at h <;> split at h <;> first | (simp_all; done) | skip
-  all_goals (first | split at h | skip)
+  split at h <;> split at h <;> try (simp_all; done)
+  split at h
   all_goals simp_all
 
 /-- A retransmission is only triggered for a Sidelink process whose HARQ buffer holds a
@@ -623,9 +623,9 @@ theorem slRxNewTx_toggled (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool) (i : Nat)
   refine Classical.byContradiction fun hc => ?_
   have ht : slNdiToggled e k ndi = true := by simpa using hc
   unfold slRxSci at h
-  rw [if_pos ht] at h
+  rw [ite_eq_left ht] at h
   dsimp only at h
-  split at h <;> (try split at h) <;> simp at h
+  split at h <;> simp at h
 
 /-- The first transmission of an identification (no previous NDI) is a new transmission. -/
 theorem slRx_first_is_toggled (e : SlRxEntity) (k : SlNdiKey) (ndi : Bool)
