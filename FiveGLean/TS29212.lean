@@ -12,3 +12,6 @@ import FiveGLean.TS29212.Advanced
 import FiveGLean.TS29212.Avp
 import FiveGLean.TS29212.Enums
 import FiveGLean.TS29212.Triggers
+import FiveGLean.TS29212.Features
+import FiveGLean.TS29212.Errors
+import FiveGLean.TS29212.FlowDescription
