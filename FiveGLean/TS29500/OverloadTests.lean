@@ -1,0 +1,25 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS29500.Overload
+
+/-!
+# Executable tests for TS 29.500 clauses 6.3 and 6.4
+-/
+
+namespace FiveGLean.TS29500
+
+private def smf : ReqHeaders.ControlScope := .nfInstance "smf-1"
+private def store : List OverloadRecord :=
+  storeOci 0 (storeOci 0 [] { scope := smf, time := 1, metric := 20, validity := 60 })
+    { scope := smf, dnns := ["ims"], time := 1, metric := 50, validity := 60 }
+
+#guard smfSelectionReduction 10 store smf "ims" = 50
+#guard smfSelectionReduction 10 store smf "internet" = 20
+#guard smfSelectionReduction 60 store smf "ims" = 0
+#guard lossCount 20 100 = 20
+#guard !worthAdvertisingOci 20 25
+#guard worthAdvertisingOci 20 26
+#guard (throttle 50 [⟨1, false⟩, ⟨9, true⟩]).length = 1
+
+end FiveGLean.TS29500
