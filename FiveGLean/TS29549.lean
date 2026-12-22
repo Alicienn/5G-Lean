@@ -11,6 +11,17 @@ import FiveGLean.TS29549.Apis.AnalyticsA
 import FiveGLean.TS29549.Apis.AnalyticsB
 import FiveGLean.TS29549.Apis.DigitalAsset
 import FiveGLean.TS29549.ApiTests
+import FiveGLean.TS29549.Exchange
+import FiveGLean.TS29549.General
+import FiveGLean.TS29549.Behaviour
+import FiveGLean.TS29549.Procedures.Location
+import FiveGLean.TS29549.Procedures.GroupConfig
+import FiveGLean.TS29549.Procedures.NetworkResource
+import FiveGLean.TS29549.Procedures.EventsKeys
+import FiveGLean.TS29549.Procedures.AnalyticsA
+import FiveGLean.TS29549.Procedures.AnalyticsB
+import FiveGLean.TS29549.Procedures.DigitalAsset
+import FiveGLean.TS29549.BehaviourTests
 
 /-!
 # TS 29.549: SEAL, application programming interfaces (stage 3)

@@ -65,7 +65,7 @@ structure MonitoringTargets where
   deriving DecidableEq, Repr
 
 /-- A modification of a monitoring subscription keeps its targets. -/
-@[req "REQ-29549-7.4.2.2.3.3.3-003"]
+@[req "REQ-29549-7.4.2.2.3.3.3-003" "REQ-29549-5.5.3.2.6.2-005"]
 def targetsUnchanged (old new : MonitoringTargets) : Bool := decide (old = new)
 
 /-- An accepted modification leaves the targets identical. -/
