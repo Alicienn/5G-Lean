@@ -153,3 +153,4 @@ conversion leaves blank).
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
 | 38.331 | 5.5.4.11, 5.5.4.12 | `FiveGLean.TS38331.MeasEvents2.c1Enter`, `c1Leave`, `c2Enter`, `c2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 | spec |
 | 38.331 | 5.5.4.15 | `FiveGLean.TS38331.MeasEvents2.d1Enter`, `d1Leave`, `d2Enter`, `d2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 (D2 takes the form of D1) | spec |
+| 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
