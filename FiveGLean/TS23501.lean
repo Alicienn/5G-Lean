@@ -20,6 +20,10 @@ import FiveGLean.TS23501.SmfAmfTests
 import FiveGLean.TS23501.SessionMiscTests
 import FiveGLean.TS23501.QosChar
 import FiveGLean.TS23501.QosCharTests
+import FiveGLean.TS23501.Slicing.Nssai
+import FiveGLean.TS23501.Slicing.Selection
+import FiveGLean.TS23501.Slicing.Nssaa
+import FiveGLean.TS23501.Slicing.Tests
 
 /-!
 # TS 23.501: 5G system architecture
@@ -34,11 +38,15 @@ Umbrella of the models of TS 23.501:
   waivers in `FiveGLean/TS23501/WaiversSession.md`;
 * QoS model and parameters (clauses 5.7.1, 5.7.2): `FiveGLean/TS23501/Qos.lean`,
   tests in `FiveGLean/TS23501/QosTests.lean`, waivers in `FiveGLean/TS23501/WaiversQos.md`.
-  waivers in `FiveGLean/TS23501/WaiversSession.md`.
 * LADN and secondary DN authentication (clauses 5.6.5 and 5.6.6):
   `FiveGLean/TS23501/LadnSecAuth.lean`, with tests in
   `FiveGLean/TS23501/LadnSecAuthTests.lean`.
 * QoS characteristics and reflective QoS (clauses 5.7.3 and 5.7.5):
   `FiveGLean/TS23501/QosChar.lean`, with executable checks in
   `FiveGLean/TS23501/QosCharTests.lean`.
+* network slicing (clauses 5.15.1 to 5.15.10): `FiveGLean/TS23501/Slicing/Nssai.lean`
+  (instances, subscription, UE storage of NSSAIs), `Selection.lean` (Requested and Allowed
+  NSSAI, AMF re-allocation, PDU sessions) and `Nssaa.lean` (roaming, EPC interworking, access
+  stratum NSSAI, slice-specific authentication). Operator policies and choices the specification
+  leaves open are parameters.
 -/
