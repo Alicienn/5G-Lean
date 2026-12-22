@@ -9,6 +9,7 @@ import FiveGLean.TS38133.Handover
 import FiveGLean.TS38133.Reestablishment
 import FiveGLean.TS38133.Redirection
 import FiveGLean.TS38133.RandomAccess
+import FiveGLean.TS38133.ConditionalHandover
 
 /-!
 # TS 38.133: requirements for support of radio resource management

@@ -21,6 +21,7 @@ import FiveGLean.TS23502.RegistrationMisc
 import FiveGLean.TS23502.RegistrationMiscTests
 import FiveGLean.TS23502.Registration
 import FiveGLean.TS23502.RegistrationTests
+import FiveGLean.TS23502.RegistrationSafety
 import FiveGLean.TS23502.Nsac
 import FiveGLean.TS23502.SecondaryAuth
 import FiveGLean.TS23502.N4Procedures
