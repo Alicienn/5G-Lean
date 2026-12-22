@@ -38,3 +38,4 @@ import FiveGLean.TS29244.Iptv
 import FiveGLean.TS29244.TimeSensitive
 import FiveGLean.TS29244.L2tp
 import FiveGLean.TS29244.Buffering
+import FiveGLean.TS29244.EdgeComputing
