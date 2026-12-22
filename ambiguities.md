@@ -6161,3 +6161,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
+
+### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
+
+- **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The RSRP, RSRQ and SINR thresholds are each said to be present whenever A2 event reporting is configured for immediate MDT. Read literally, a configuration must carry all of them, although an A2 event is triggered on one measured quantity.
+- **Interpretation chosen**: At least one threshold of the configured RAT is present.
+- **Alternatives**: require all of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
