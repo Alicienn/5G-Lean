@@ -205,6 +205,10 @@ import FiveGLean.TS38331.FieldMessages
 import FiveGLean.TS38331.FieldSib
 import FiveGLean.TS38331.FieldCapability
 import FiveGLean.TS38331.FieldSidelinkMbs
+import FiveGLean.TS38331.ResourceRelease
+import FiveGLean.TS38331.MobilityFromNr
+import FiveGLean.TS38331.MeasIntro
+import FiveGLean.TS38331.Capability
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
