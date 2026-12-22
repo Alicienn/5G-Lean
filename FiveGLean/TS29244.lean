@@ -31,3 +31,5 @@ import FiveGLean.TS29244.ErrorHandling
 import FiveGLean.TS29244.Transport
 import FiveGLean.TS29244.Atsss
 import FiveGLean.TS29244.UeIpAddress
+import FiveGLean.TS29244.SmfSet
+import FiveGLean.TS29244.VnGroup
