@@ -6227,3 +6227,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: use the synchronous value plus one subframe.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.deactivatedScellInterruption`, `deactivatedPscellInterruption`
+
+### AMB-3613306: wrong symbol names in the FR2 sample counts of clause 8.17.4.1.1
+
+- **TS / clause**: TS 36.133, clause 8.17.4.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: in the sentences defining M_SSB_index_NR and M_meas_period_NR, the power class 2 value is given under the name M_pss/sss_sync_NR, and the power class 4 value of M_SSB_index_NR under the name M_meas_period_NR.
+- **Interpretation chosen**: each value belongs to the quantity its sentence defines (the first words of the sentence).
+- **Alternatives**: none credible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.samples`
+
+### AMB-3613307: power class 5 missing for PSS/SSS detection in clause 8.1.2.4.21.1.1
+
+- **TS / clause**: TS 36.133, clause 8.1.2.4.21.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: M_pss/sss_sync_irat lists FR2 power classes 1 to 4, while the other two sample counts (and clause 8.17.4.1.1) also give power class 5.
+- **Interpretation chosen**: no requirement for power class 5 outside EN-DC.
+- **Alternatives**: use 64 samples as in clause 8.17.4.1.1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.samples`
