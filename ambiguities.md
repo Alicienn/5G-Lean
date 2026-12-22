@@ -6359,3 +6359,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: release to `RRC_IDLE`.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
+
+### AMB-3840101: TS 38.401 SFN formula lost in the conversion
+
+- **TS / clause**: TS 38.401, clause 9.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: conversion loss
+- **Issue**: The equation giving the SFN from the time since the common SFN initialization time is not in the converted text; only the variable definitions are.
+- **Interpretation chosen**: SFN = time mod period(SFN), time in units of 10 ms, period 1024 frames (the radio frame numbering of TS 38.211).
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
