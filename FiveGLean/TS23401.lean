@@ -28,3 +28,4 @@ import FiveGLean.TS23401.Sipto
 import FiveGLean.TS23401.Mtc
 import FiveGLean.TS23401.Features
 import FiveGLean.TS23401.Entities
+import FiveGLean.TS23401.Satellite
