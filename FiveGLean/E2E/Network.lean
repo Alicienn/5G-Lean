@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.E2E.Choreography
+import FiveGLean.E2E.NgapMobility
 import FiveGLean.TS23501.RmCm
 import FiveGLean.TS24501.MM.RegAmf
 import FiveGLean.TS24501.SM.EstUe
@@ -15,8 +16,9 @@ service-based, N4 and end marker messages. Each handler reads only the state of 
 
 The nodes run the executable models of the library where one exists: the 5GMM registration
 handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM establishment handlers
-(`Est.handleEvent`, `Est.smfAccept`) and the RM and CM state machines of TS 23.501. NGAP, XnAP,
-RRC, service-based and N4 messages are represented by their names and the few parameters the
+(`Est.handleEvent`, `Est.smfAccept`), the RM and CM state machines of TS 23.501 and, for the PDU
+session resource setup, the N2 handover and the path switch, the NGAP machines of TS 38.413
+(`E2E.Ngap`). The other NGAP messages, XnAP, RRC, service-based and N4 messages are represented by their names and the few parameters the
 properties need (tunnel identifiers). Security procedures are exchanges without cryptography.
 Scope and limits are listed in `docs/E2E.md`.
 -/
@@ -61,17 +63,8 @@ inductive Body where
   | uplinkNasTransport (n : Nas)
   | initialContextSetupRequest (n : Nas)
   | initialContextSetupResponse
-  | pduResourceSetupRequest (n : Nas) (ul : Nat)
-  | pduResourceSetupResponse (dl : Nat)
-  | handoverRequired
-  | handoverRequest (ul : Nat)
-  | handoverRequestAck (dl : Nat)
-  | handoverCommand
-  | uplinkRanStatusTransfer
-  | downlinkRanStatusTransfer
-  | handoverNotify
-  | pathSwitchRequest (dl : Nat)
-  | pathSwitchRequestAck
+  /-- An NGAP message of the TS 38.413 machines; `n` is the content of the NAS PDU it carries. -/
+  | ngap (m : TS38413.NgMsg) (n : Option Nas)
   | ueContextReleaseCommand
   | ueContextReleaseComplete
   | xnHandoverRequest (ul : Nat)
@@ -133,6 +126,12 @@ structure RanNode where
   dl : Option Nat := none
   /-- A handover is being prepared or executed. -/
   handover : Bool := false
+  /-- The NGAP PDU session machine of the node. -/
+  ngap : TS38413.PduSession.GnbState := { ids := Ngap.ids }
+  /-- The NGAP mobility machine of the node. -/
+  mob : TS38413.Mobility.GnbState := Ngap.mobGnb
+  /-- The setup response held until the UE has reconfigured. -/
+  response : Option TS38413.NgMsg := none
   deriving DecidableEq
 
 /-- What the AMF is waiting for. -/
@@ -162,6 +161,11 @@ structure AmfNode where
   t3550 : Bool := false
   /-- The SMF holding the SM context of the PDU session. -/
   smContext : Bool := false
+  /-- The NGAP PDU session machine of the AMF. -/
+  ngap : TS38413.PduSession.AmfState := { ids := Ngap.ids }
+  /-- The NGAP mobility machines of the connections with the source and with the target. -/
+  mobSource : TS38413.Mobility.AmfState := Ngap.mobSource
+  mobTarget : TS38413.Mobility.AmfState := Ngap.mobTarget
   deriving DecidableEq
 
 /-- The SMF. -/

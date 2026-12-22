@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the elementary-procedure tables of F1AP, E1AP and XnAP.
+"""Generate the elementary-procedure tables of F1AP, E1AP, XnAP and X2AP.
 
-Reads asn1/{38473,37483,38423}.asn (produced by convert_specs.py, not
-committed) and writes FiveGLean/RanAp/{F1,E1,Xn}/Procedures.lean. Only
+Reads asn1/{38473,37483,38423,36423}.asn (produced by convert_specs.py, not
+committed) and writes FiveGLean/RanAp/{F1,E1,Xn,X2}/{Procedures,Messages}.lean. Only
 identifiers and numbers are emitted (no specification text).
 
-    python3 -I tools/gen_ranap_tables.py
+    python3 -I tools/gen_ranap_tables.py [F1 E1 Xn X2]
 """
 import re
 import sys
@@ -17,6 +17,7 @@ APS = {
     "F1": ("38473", "F1AP", "TS 38.473"),
     "E1": ("37483", "E1AP", "TS 37.483"),
     "Xn": ("38423", "XNAP", "TS 38.423"),
+    "X2": ("36423", "X2AP", "TS 36.423"),
 }
 
 
@@ -123,5 +124,5 @@ def gen(key):
 
 
 if __name__ == "__main__":
-    for k in APS:
+    for k in sys.argv[1:] or APS:
         gen(k)

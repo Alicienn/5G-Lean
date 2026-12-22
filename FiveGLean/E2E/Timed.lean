@@ -436,7 +436,7 @@ source NG-RAN node after its expiry. The end marker then needs three deliveries:
 update, the N4 modification and the marker itself. -/
 @[req "REQ-23502-4.9.1.3.3-007"]
 def n2Guard : Guard :=
-  { starts := fun m => m.dst == .amf && match m.body with | .handoverNotify => true | _ => false
+  { starts := fun m => m.dst == .amf && match m.body with | .ngap n _ => n.ep == .handoverNotification | _ => false
     holds := fun m => match m.body with | .ueContextReleaseCommand => true | _ => false
     hop := fun m =>
       match m.body with
@@ -455,7 +455,7 @@ def xnGuard : Guard :=
     holds := fun m => match m.body with | .xnUeContextRelease => true | _ => false
     hop := fun m =>
       match m.body with
-      | .pathSwitchRequest _ => some 4
+      | .ngap n _ => if n.ep == .pathSwitchRequest && n.kind == .initiating then some 4 else none
       | .updateSmContext (.pathSwitch _) => some 3
       | .n4SessionModificationRequest _ _ => some 2
       | .endMarker => if m.dst = .sran then some 1 else none
@@ -494,7 +494,7 @@ theorem n2Handover_timed {delay duration k : Nat} (hd : 3 * delay + 1 ≤ durati
     safe t.nodes = true ∧ t.late = false ∧ none ∉ Timed.succ n2Guard duration delay t ∧
       (Timed.succ n2Guard duration delay t = [] → handoverGoal t.nodes = true) :=
   Timed.sound n2Guard_wf hd n2Loose_check (by decide)
-    (by simp [n2HandoverStart, n2Guard, to]) h
+    (by decide) h
 
 /-- Xn handover: the same with four delays. -/
 @[req "REQ-23502-4.9.1.3.3-011"]
@@ -503,7 +503,7 @@ theorem xnHandover_timed {delay duration k : Nat} (hd : 4 * delay + 1 ≤ durati
     safe t.nodes = true ∧ t.late = false ∧ none ∉ Timed.succ xnGuard duration delay t ∧
       (Timed.succ xnGuard duration delay t = [] → handoverGoal t.nodes = true) :=
   Timed.sound xnGuard_wf hd xnLoose_check (by decide)
-    (by simp [xnHandoverStart, xnGuard, to]) h
+    (by decide) h
 
 /-! ## The bounds are tight for a delay of one tick -/
 

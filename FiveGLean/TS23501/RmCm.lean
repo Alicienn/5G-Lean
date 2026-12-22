@@ -37,11 +37,17 @@ inductive RmEvent where
   | implicitDeregister
   deriving DecidableEq, Repr
 
-/-- UE-side RM transition, applied independently to each access. -/
+/-- UE-side RM transition, applied independently to each access. A registered UE
+leaves RM-REGISTERED when it deregisters, and when it receives a Registration Reject
+or a Deregistration message from the network. An implicit deregistration is not
+signalled to the UE. TS 24.501 keeps the UE registered for some reject causes, for
+example congestion (see `docs/findings/F6-reject-keeps-registration.md`). -/
 @[req "REQ-23501-5.3.2.2.2-004" "REQ-23501-5.3.2.2.2-005" "REQ-23501-5.3.2.2.3-003"]
 def ueRmStep : RmState → RmEvent → RmState
   | .deregistered, .registrationAccept => .registered
   | .registered, .ueDeregister => .deregistered
+  | .registered, .registrationReject => .deregistered
+  | .registered, .networkDeregister => .deregistered
   | s, _ => s
 
 /-- AMF-side registration state, including the location/routing validity property. -/
@@ -59,7 +65,8 @@ structure AmfRmState where
   deriving DecidableEq, Repr
 
 /-- AMF RM transition. Registration acceptance establishes valid routing context;
-deregistration removes it. -/
+deregistration removes it. A Registration Reject leaves the AMF in RM-DEREGISTERED, as
+the UE that receives it (the congestion case of TS 24.501 is not modelled). -/
 @[req "REQ-23501-5.3.2.2.3-004" "REQ-23501-5.3.2.2.3-005"
   "REQ-23501-5.3.2.2.3-007" "REQ-23501-5.3.2.2.3-008"]
 def amfRmStep (s : AmfRmState) (e : RmEvent) : AmfRmState :=
@@ -69,6 +76,7 @@ def amfRmStep (s : AmfRmState) (e : RmEvent) : AmfRmState :=
   | .registered, .ueDeregister => { s with state := .deregistered, hasValidLocationOrRouting := false }
   | .registered, .networkDeregister => { s with state := .deregistered, hasValidLocationOrRouting := false }
   | .registered, .implicitDeregister => { s with state := .deregistered, hasValidLocationOrRouting := false }
+  | .registered, .registrationReject => { s with state := .deregistered, hasValidLocationOrRouting := false }
   | _, _ => s
 
 /-- The AMF has no valid location or routing information in RM-DEREGISTERED. -/
@@ -131,13 +139,50 @@ structure AreaAllocationInputs where
   micoMode : Bool := false
   deriving DecidableEq, Repr
 
-/-- Registration-area allocation, with explicit whole-PLMN representation. -/
-@[req "REQ-23501-5.3.2.3-001" "REQ-23501-5.3.2.3-002" "REQ-23501-5.3.2.3-003"]
+/-- The TAIs the AMF may put in a list: those of the destination access, restricted to
+the disaster area when there is one. -/
+def areaCandidates (inputs : AreaAllocationInputs) (access : Access)
+    (areas : List TrackingArea) : List TrackingArea :=
+  areas.filter fun area => area.access == access &&
+    (inputs.disasterArea.isEmpty || inputs.disasterArea.contains area.id)
+
+/-- Keep only the TAIs of the same RAT family as the first one (NB-IoT or not), so that a
+list never mixes NB-IoT and other RATs. -/
+def sameRatFamily : List TrackingArea → List TrackingArea
+  | [] => []
+  | a :: rest => a :: rest.filter fun b => b.nbIot == a.nbIot
+
+/-- Registration-area allocation, with explicit whole-PLMN representation. `areas` is
+ordered by the AMF preference; its first usable TAI (normally the serving one) fixes the
+RAT family of the list. "All PLMN" is only for a MICO UE over 3GPP access. -/
+@[req "REQ-23501-5.3.2.3-001" "REQ-23501-5.3.2.3-002" "REQ-23501-5.3.2.3-003"
+  "REQ-23501-5.3.2.3-009"]
 def allocateArea (inputs : AreaAllocationInputs) (access : Access)
     (areas : List TrackingArea) : RegistrationArea :=
-  if inputs.wholePlmnServing && inputs.micoMode then .allPlmn
-  else .taiList (areas.filter fun area => area.access == access &&
-    (inputs.disasterArea.isEmpty || inputs.disasterArea.contains area.id))
+  if inputs.wholePlmnServing && inputs.micoMode && access == .threeGpp then .allPlmn
+  else .taiList (sameRatFamily (areaCandidates inputs access areas))
+
+theorem mem_sameRatFamily {l : List TrackingArea} {t : TrackingArea}
+    (h : t ∈ sameRatFamily l) : t ∈ l := by
+  cases l with
+  | nil => exact h
+  | cons a rest =>
+    rcases List.mem_cons.mp h with h | h
+    · exact h ▸ List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (List.mem_filter.mp h).1
+
+theorem sameRatFamily_uniform (l : List TrackingArea) :
+    ∀ x ∈ sameRatFamily l, ∀ y ∈ sameRatFamily l, x.nbIot = y.nbIot := by
+  cases l with
+  | nil => simp [sameRatFamily]
+  | cons a rest =>
+    have key : ∀ z ∈ sameRatFamily (a :: rest), z.nbIot = a.nbIot := by
+      intro z hz
+      rcases List.mem_cons.mp hz with h | h
+      · rw [h]
+      · exact eq_of_beq (List.mem_filter.mp h).2
+    intro x hx y hy
+    rw [key x hx, key y hy]
 
 /-- RM states for both accesses, represented as an access-indexed pair. -/
 structure DualRmState where
@@ -181,7 +226,8 @@ inductive CmEvent where
   | paging
   deriving DecidableEq, Repr
 
-/-- UE-side CM transition. -/
+/-- UE-side CM transition. `paging` is Core Network paging: a UE in RRC_INACTIVE that
+receives it enters CM-IDLE and starts the NAS signalling recovery. -/
 @[req "REQ-23501-5.3.3.2.2-007" "REQ-23501-5.3.3.2.3-003"
   "REQ-23501-5.3.3.2.5-006" "REQ-23501-5.3.3.2.5-008"]
 def ueCmStep : CmState → CmEvent → CmState
@@ -190,15 +236,18 @@ def ueCmStep : CmState → CmEvent → CmState
   | .connectedInactive, .resumeRrc => .connected
   | .connected, .anSignallingReleased => .idle
   | .connectedInactive, .anSignallingReleased => .idle
+  | .connectedInactive, .paging => .idle
   | s, _ => s
 
-/-- AMF-side CM transition. -/
+/-- AMF-side CM transition. The end of a NAS procedure does not by itself move the
+AMF to CM-IDLE: the AMF may decide to release the connection, and enters CM-IDLE only
+when the AN Release procedure completes. -/
 @[req "REQ-23501-5.3.3.2.2-010" "REQ-23501-5.3.3.2.3-005"]
 def amfCmStep : CmState → CmEvent → CmState
   | .idle, .n2Established | .idle, .anSignallingEstablished => .connected
   | .connected, .enterRrcInactive => .connectedInactive
   | .connectedInactive, .resumeRrc => .connected
-  | .connected, .anReleaseComplete | .connected, .nasProcedureComplete => .idle
+  | .connected, .anReleaseComplete => .idle
   | .connectedInactive, .anReleaseComplete => .idle
   | s, _ => s
 
@@ -285,5 +334,43 @@ theorem checkTaiList_sound (a : Access) (areas : List TrackingArea)
   intro t ht
   have ht' := (List.all_eq_true.mp hall) t ht
   exact eq_of_beq ht'
+
+/-- A list whose TAIs all belong to the destination access and to one RAT family passes
+the checker. -/
+theorem checkTaiList_eq_nil (a : Access) (areas : List TrackingArea)
+    (hA : ∀ t ∈ areas, t.access = a)
+    (hR : ∀ x ∈ areas, ∀ y ∈ areas, x.nbIot = y.nbIot) : checkTaiList a areas = [] := by
+  have h1 : areas.all (fun t => t.access == a) = true :=
+    List.all_eq_true.mpr fun t ht => by simp [hA t ht]
+  have h2 : (areas.all (fun t => t.nbIot) || areas.all (fun t => !t.nbIot)) = true := by
+    cases areas with
+    | nil => rfl
+    | cons x rest =>
+      cases hx : x.nbIot
+      · have : (x :: rest).all (fun t => !t.nbIot) = true :=
+          List.all_eq_true.mpr fun t ht => by
+            simp [hR t ht x List.mem_cons_self, hx]
+        simp [this]
+      · have : (x :: rest).all (fun t => t.nbIot) = true :=
+          List.all_eq_true.mpr fun t ht => by
+            simp [hR t ht x List.mem_cons_self, hx]
+        simp [this]
+  unfold checkTaiList
+  rw [h1, h2]
+  rfl
+
+/-- Every TAI list the AMF allocates satisfies the per-access and NB-IoT constraints. -/
+@[req "REQ-23501-5.3.2.3-008" "REQ-23501-5.3.2.3-009"]
+theorem allocateArea_checked (i : AreaAllocationInputs) (a : Access)
+    (areas l : List TrackingArea) (h : allocateArea i a areas = .taiList l) :
+    checkTaiList a l = [] := by
+  unfold allocateArea at h
+  split at h
+  · cases h
+  · cases h
+    refine checkTaiList_eq_nil a _ (fun t ht => ?_) (sameRatFamily_uniform _)
+    have hm := (List.mem_filter.mp (mem_sameRatFamily ht)).2
+    simp only [Bool.and_eq_true] at hm
+    exact eq_of_beq hm.1
 
 end FiveGLean.TS23501

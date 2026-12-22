@@ -3116,6 +3116,45 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
 
+### AMB-3830601: TS 38.306 missing comma in an SDT prerequisite
+
+- **TS / clause**: TS 38.306, clause 4.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-38306-4.2.2-041 lists "ra-SDT-r17 cg-SDT-r17, mt-SDT-r18 or mt-CG-SDT-r18" without a comma after the first name.
+- **Interpretation chosen**: Four alternatives, any one of them is enough.
+- **Alternatives**: `ra-SDT-r17` is required together with one of the three others.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_2_041`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3830602: TS 38.306 nesting of and/or in the L1-SINR beam report prerequisite
+
+- **TS / clause**: TS 38.306, clause 4.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-38306-4.2.7.2-469 requires "periodicBeamReport and aperiodicBeamReport or sp-BeamReportPUCCH and sp-BeamReportPUSCH".
+- **Interpretation chosen**: `and` binds tighter than `or`: either both periodic and aperiodic, or both semi-persistent reports.
+- **Alternatives**: Periodic, and one of the others, and semi-persistent on PUSCH.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_469`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3830603: TS 38.306 scope of the uplink beam management obligation
+
+- **TS / clause**: TS 38.306, clause 4.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: REQ-38306-4.2.7.2-576 says "If the UE does not set beamCorrespondenceWithoutUL-BeamSweeping to supported, the UE shall report this capability" without naming the bands. The parameter table marks `uplinkBeamManagement` as per band and FR2 only.
+- **Interpretation chosen**: The obligation holds for every supported FR2 band.
+- **Alternatives**: At least one of the two is reported somewhere in the capability report.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_576`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
 - **TS / clause**: TS 38.321, clause 5.27.1
@@ -5284,6 +5323,65 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## AMB 23503: TS 23.503 (policy and charging control framework)
+
+### AMB-2350301: thresholds of the redundant steering mode
+
+- **TS / clause**: TS 23.503, clause 6.1.3.20; TS 29.512, clause 4.2.6.2.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: REQ-23503-6.1.3.20-009 allows either one RTT threshold or one packet loss
+  rate threshold for the Redundant steering mode. TS 29.512 lets the PCF provide the
+  "rttThres" attribute "and/or" the "plrThres" attribute for "REDUNDANT", as for the other
+  modes.
+- **Interpretation chosen**: the stage 2 predicate requires at most one of the two for the
+  Redundant mode. It is proven to imply the stage 3 predicate, and a counterexample shows
+  that the converse does not hold.
+- **Alternatives**: follow stage 3 and allow both thresholds.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.Atsss.stage2Extras,
+  FiveGLean.TS23503.Atsss.stage2Extras_sound,
+  FiveGLean.TS23503.Atsss.stage3_redundant_more_permissive
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2350302: GBR deductions at the end of an SM Policy Association
+
+- **TS / clause**: TS 23.503, clause 6.2.1.10.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-23503-6.2.1.10.2-006 deducts the MBR of each GBR service data flow from
+  the Remaining Maximum Slice Data Rate, but REQ-23503-6.2.1.10.2-010 adds back only the
+  Authorized Session-AMBR when the SM Policy Association is terminated. Read literally, the
+  MBR deductions of rules still installed at termination are never returned. REQ-...-007
+  covers the removal of a rule, but the text does not say that termination removes them for
+  this purpose. The same applies to groups (clause 6.2.1.11.2).
+- **Interpretation chosen**: both readings are modelled. `terminateAsWritten` follows the
+  text and is proven to keep the GBR deductions; `terminate` releases every deduction of the
+  session, as if each rule were removed (-007), and is the intended behaviour.
+- **Alternatives**: rely only on the literal text.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.DataRate.terminateAsWritten,
+  FiveGLean.TS23503.DataRate.terminateAsWritten_keeps_rules,
+  FiveGLean.TS23503.DataRate.terminate
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2350303: remaining slice data rate equal to the Session-AMBR
+
+- **TS / clause**: TS 23.503, clause 6.2.1.10.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-23503-6.2.1.10.2-002 checks whether the remaining rate is "higher than"
+  the Authorized Session-AMBR, while REQ-23503-6.2.1.10.2-004 rejects when it is "not
+  sufficient". The case of equality is not covered by either wording alone.
+- **Interpretation chosen**: an equal remaining rate is sufficient, and leaves zero.
+- **Alternatives**: require a strictly higher remaining rate.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.DataRate.establish
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ## AMB 24501-SM-Eps: clauses 6.1.3, 6.1.4, 6.1.4A and 6.1.5 (EPS interworking of 5GSM)
 
 ### AMB 24501-SM-Eps-1: state of a dedicated mapped EPS bearer context, NB-N1 to NB-S1
@@ -6682,7 +6780,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission
-- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4").
+- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4"). The rendered document shows them and confirms the reading below.
 - **Interpretation chosen**: lower bounds are inclusive and upper bounds exclusive; "RSRP_00" and "RSRQ_00" are the legacy "below the first bound" values; the timer table's second row means 4 s or more.
 - **Alternatives**: inclusive upper bounds.
 - **CR reference**: none
@@ -6866,6 +6964,61 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
 
+### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
+
+- **TS / clause**: TS 36.423, clause 8.7.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: One sentence asks the MeNB to report the EN-DC Resource Configuration of each successfully modified E-RAB in the confirm, another restricts the admitted list to E-RABs that carry a secondary MeNB UL tunnel.
+- **Interpretation chosen**: The list holds only the E-RABs with a secondary MeNB UL tunnel, each with the configuration of the required message.
+- **Alternatives**: list every modified E-RAB
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.confirmedItems`
+
+### AMB-3642302: Modification request without any E-RAB item
+
+- **TS / clause**: TS 36.423, clause 8.7.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: "Does not admit any modification" does not say what counts as a modification when the request only changes the UE context.
+- **Interpretation chosen**: A request without E-RAB items is acknowledged.
+- **Alternatives**: reject it unless a context change is applied
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.admitsNothing`
+
+### AMB-3642303: Which modification has to be reported by the MeNB
+
+- **TS / clause**: TS 36.423, clause 8.7.6.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: TDCoverall starts for a modification that requires the MeNB to report the success of the RRC reconfiguration, without saying which modifications require it.
+- **Interpretation chosen**: Those whose acknowledgement carries the SgNB to MeNB container.
+- **Alternatives**: every acknowledged modification
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.applyModification`
+
+### AMB-3642304: Rejected configuration reported by SGNB RECONFIGURATION COMPLETE
+
+- **TS / clause**: TS 36.423, clause 8.7.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The message can say that the requested configuration was rejected; the only behaviour stated for the en-gNB is stopping TDCoverall.
+- **Interpretation chosen**: TDCoverall stops and the UE context is otherwise unchanged.
+- **Alternatives**: restore the previous configuration or release
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onReconfigurationComplete`
+
+### AMB-3642305: Releasing or releasing-may after TDCprep of a modification
+
+- **TS / clause**: TS 36.423, clause 8.7.6.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: On expiry of TDCprep one sentence says the MeNB shall release the UE context at the en-gNB, another that it may trigger the MeNB initiated SgNB release.
+- **Interpretation chosen**: The MeNB sends the release request.
+- **Alternatives**: release only optionally
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.MnUe.onTdcPrepExpiry`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1
@@ -6877,12 +7030,63 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
 
+### AMB-2952001: SM_CONGESTION needs a feature that Nnwdaf_EventsSubscription does not define
+
+- **TS / clause**: TS 29.520, clauses 4.2.2.2.2, 5.1.6.3.4 and 5.1.8 (Table 5.1.8-1)
+- **Version**: Release 19, 19.8.0
+- **Kind**: spec error
+- **Issue**: the `NwdafEvent` value `SM_CONGESTION` has applicability `SMCCE`, and clause 4.2.2.2.2
+  conditions its attributes on the feature "SMCCE". The feature table of Nnwdaf_EventsSubscription
+  (Table 5.1.8-1) has no `SMCCE` entry, so the feature cannot be negotiated on that API. The feature
+  table of Nnwdaf_AnalyticsInfo (clause 5.2.8) does define it.
+- **Interpretation chosen**: the two tables are transcribed as they are; the missing entry is proved
+  in Lean and SM congestion is exempted from the feature coverage theorem of this API.
+- **Alternatives**: add `SMCCE` to Table 5.1.8-1 with a feature number.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.eventsSubscription_features`,
+  `FiveGLean.TS23288.eventsSubscription_lacks_smcce`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2952002: "UE_COMM" used where the enumeration says UE_COMMUNICATION
+
+- **TS / clause**: TS 29.520, clauses 5.2.6.2.2 and 5.2.6.2.3 against 5.2.6.3.3
+- **Version**: Release 19, 19.8.0
+- **Kind**: spec error
+- **Issue**: the attribute tables write the event-id "UE_COMM"; the `EventId` enumeration only
+  defines `UE_COMMUNICATION`.
+- **Interpretation chosen**: `UE_COMM` means `UE_COMMUNICATION`, the only value on the wire.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.AnalyticsId.events`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+### AMB-2952003: "unexpected wakeup" is communication related in TS 23.288 and not in TS 29.520
+
+- **TS / clause**: TS 23.288, clause 6.7.5.1 (Table 6.7.5.1-1) against TS 29.520, clauses 4.2.2.2.2
+  and 4.3.2.2.2
+- **Version**: Release 19
+- **Kind**: contradiction
+- **Issue**: the stage 2 table lists "Unexpected wakeup" for both the mobility related and the
+  communication related expected analytics type. The stage 3 derivation of `exceptionIds` from
+  `exptAnaType` puts `UNEXPECTED_WAKEUP` in the `MOBILITY` list only, so a consumer asking for
+  `COMMUN` does not get it.
+- **Interpretation chosen**: each specification is transcribed as written; `exceptionsOfType`
+  follows TS 23.288 and the difference is proved.
+- **Alternatives**: add `UNEXPECTED_WAKEUP` to the `COMMUN` list of TS 29.520, or remove it from the
+  communication row of TS 23.288.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.exceptionsOfType`,
+  `FiveGLean.TS23288.commun_exceptions_differ`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3613308: overlapping bandwidth rows in the RLM PDCCH parameter tables
 
 - **TS / clause**: TS 36.133, clause 7.6.1, Tables 7.6.1-1 and 7.6.1-2
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: ambiguity
-- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost and 10 MHz appears in two rows.
+- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost in conversion. The rendered document reads "Bandwidth ≥ 10 MHz" and "3 MHz ≤ Bandwidth ≤ 10 MHz", so 10 MHz is in two rows.
 - **Interpretation chosen**: 2 control symbols from 10 MHz, 3 from 3 MHz below 10 MHz, 4 at 1.4 MHz.
 - **Alternatives**: 3 symbols at exactly 10 MHz.
 - **CR reference**: none
@@ -6898,3 +7102,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read the deadline as also bounding the interruption.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.deactivationDelay`, `window_after_deactivation`
+
+### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
+
+- **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the DRX tables give a category 1bis UE 10 cycles per layer in both performance groups, but the eDRX tables give 10 cycles for normal and 5 cycles for reduced performance.
+- **Interpretation chosen**: the eDRX tables are encoded as written.
+- **Alternatives**: 10 cycles in both groups, matching the DRX tables.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.interMeasureCycles`
+
+### AMB-3613311: TDD inter-frequency identification time omits the performance group factor
+
+- **TS / clause**: TS 36.133, clause 8.1.2.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the FDD identification expression multiplies by K_n or K_r, as does the TDD expression for per-CC gaps, but the other TDD expression has no such factor.
+- **Interpretation chosen**: each expression is encoded as written.
+- **Alternatives**: apply K_n or K_r in the TDD expression too.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.tddInterIdentifyMs`
