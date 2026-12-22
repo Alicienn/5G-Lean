@@ -58,16 +58,25 @@ and, for the PDU session resource setup, the NG-RAN node and AMF machines of TS 
 (`PduSession.gnbStep`, `PduSession.amfStep`, wired in `E2E/Ngap.lean`). `session_ngap` states that
 both machines end with no setup pending and that the node's session uses the UPF's uplink tunnel.
 
-In that exchange, the transfer IEs are toy one-octet encodings, the NAS PDU is a placeholder whose
+The N2 handover and the path switch run the mobility machines of clause 8.4
+(`E2E/NgapMobility.lean`): HANDOVER REQUIRED, REQUEST, REQUEST ACKNOWLEDGE, COMMAND, the status
+transfers, NOTIFY and PATH SWITCH REQUEST with its acknowledge. A step is refused if the machine
+ignores its input or reports an error, so the theorems also say every such message is accepted.
+`xnHandover_ngap` and `n2Handover_ngap` state what both sides' machines record at the end. The
+encodings are toys for one session, one QoS flow and one DRB, no optional feature is supported, and
+`TNGRELOCprep` and `TNGRELOCoverall` are not run. The UE context release of the source, XnAP and
+HANDOVER SUCCESS are not run by a machine.
+
+In the session setup exchange, the transfer IEs are toy one-octet encodings, the NAS PDU is a placeholder whose
 content travels beside the NGAP message, the node allocates its resources at once, and its response
 is sent after the UE has reconfigured. The NGAP PDU session identifier is the constant 1: the AMF
 model does not receive the identifier chosen by the UE.
 
 Abstracted, so the theorems say nothing about them:
 
-* The other NGAP messages (initial context setup, handover, path switch, release), XnAP, RRC,
-  service-based and N4 messages are names with tunnel identifiers. The NGAP mobility machines and
-  the service models of TS 29.502 and 29.518 are not run here.
+* The other NGAP messages (initial context setup, UE context release), XnAP, RRC, service-based and
+  N4 messages are names with tunnel identifiers. The service models of TS 29.502 and 29.518 are not
+  run here.
 * Authentication and security mode control are bare exchanges, without keys or cryptography.
 * Only nominal behaviour: reliable links, no rejection, no failure. The only timer whose expiry is
   modelled is the one that guards the release of the source.
