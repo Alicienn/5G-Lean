@@ -61,18 +61,56 @@ private theorem toList_loop (bs : ByteArray) (i : Nat) (r : List UInt8) :
     have : bs.data.toList.length ≤ i := by simpa using Nat.le_of_not_lt h
     simp [List.drop_eq_nil_of_le this]
 
-/-- Anchor key binding: two different serving network names give different KDF
-input strings for K_SEAF, so K_SEAF is specific to the serving network (up to
-collisions of HMAC-SHA-256). -/
-@[req "REQ-33501-6.1.1.3-001" "REQ-33501-6.1.1.3-004"]
-theorem kseaf_input_binds_name (a b : String)
-    (h : inputString [0x6C] [utf8 a] = inputString [0x6C] [utf8 b]) : a = b := by
-  have h' := inputString_single_inj _ _ _ h
+/-- The UTF-8 octets determine the string. -/
+theorem utf8_inj {a b : String} (h : utf8 a = utf8 b) : a = b := by
   have ht : ∀ x y : ByteArray, x.toList = y.toList → x = y := by
     intro x y e
     simp only [ByteArray.toList, toList_loop, List.reverse_nil, List.nil_append,
       List.drop_zero] at e
     exact ByteArray.ext (Array.ext' e)
-  exact String.toByteArray_inj.mp (ht _ _ h')
+  exact String.toByteArray_inj.mp (ht _ _ h)
+
+/-- Anchor key binding: two different serving network names give different KDF
+input strings for K_SEAF, so K_SEAF is specific to the serving network (up to
+collisions of HMAC-SHA-256). -/
+@[req "REQ-33501-6.1.1.3-001" "REQ-33501-6.1.1.3-004"]
+theorem kseaf_input_binds_name (a b : String)
+    (h : inputString [0x6C] [utf8 a] = inputString [0x6C] [utf8 b]) : a = b :=
+  utf8_inj (inputString_single_inj _ _ _ h)
+
+/-- A parameter block `P || L` determines `P`: the total lengths fix the length of `P`,
+so no bound on the parameter length is needed. -/
+theorem block_inj {p q : List UInt8} (h : p ++ len16 p.length = q ++ len16 q.length) : p = q := by
+  have hl := congrArg List.length h
+  simp only [List.length_append, len16, List.length_cons, List.length_nil] at hl
+  exact (List.append_inj h (by omega)).1
+
+/-- The first parameter of the KDF input string is determined by the string when the other
+parameters are fixed. -/
+theorem inputString_first_inj (fc p q : List UInt8) (rest : List (List UInt8))
+    (h : inputString fc (p :: rest) = inputString fc (q :: rest)) : p = q := by
+  simp only [inputString, List.flatMap_cons, List.append_cancel_left_eq,
+    List.append_cancel_right_eq] at h
+  exact block_inj h
+
+/-- K_AUSF is bound to the serving network name as K_SEAF is (clause A.2: the name is the
+first parameter): different names give different KDF input strings. -/
+theorem kausf_input_binds_name (a b : String) (sqnXorAk : List UInt8)
+    (h : inputString [fcKausf] [utf8 a, sqnXorAk] = inputString [fcKausf] [utf8 b, sqnXorAk]) :
+    a = b :=
+  utf8_inj (inputString_first_inj _ _ _ _ h)
+
+/-- RES* is bound to the serving network name (clause A.4). -/
+theorem resStar_input_binds_name (a b : String) (rand res : List UInt8)
+    (h : inputString [fcResStar] [utf8 a, rand, res] =
+      inputString [fcResStar] [utf8 b, rand, res]) : a = b :=
+  utf8_inj (inputString_first_inj _ _ _ _ h)
+
+/-- From the SN Id to the K_AUSF input: different SN Ids of the serving network give
+different inputs for the three serving network bound values. -/
+theorem snId_binds_kausf (a b : String) (sqnXorAk : List UInt8)
+    (h : inputString [fcKausf] [utf8 (ueServingNetworkName a), sqnXorAk] =
+      inputString [fcKausf] [utf8 (ueServingNetworkName b), sqnXorAk]) : a = b :=
+  servingNetworkName_injective (utf8_inj (inputString_first_inj _ _ _ _ h))
 
 end FiveGLean.TS33501
