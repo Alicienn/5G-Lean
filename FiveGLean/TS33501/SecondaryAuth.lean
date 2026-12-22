@@ -194,12 +194,14 @@ theorem sa_asks_identity (dn : String) (k : AuthorizedList) :
 theorem sa_unknown_identity_forwarded (id dn : String) (k : AuthorizedList)
     (h : k.contains (id, dn) = false) :
     saStep ⟨.idle, k⟩ (.request true dn (some id)) = (⟨.exchanging id dn, k⟩, [.forwardToAaa id]) := by
-  simp [saStep, h]
+  have h' : (id, dn) ∉ k := by simpa using h
+  simp [saStep, h']
 
 /-- A pair authorized before skips the exchange. -/
 theorem sa_known_skips (id dn : String) (k : AuthorizedList) (h : k.contains (id, dn) = true) :
     saStep ⟨.idle, k⟩ (.request true dn (some id)) = (⟨.established id dn, k⟩, [.acceptSession false]) := by
-  simp [saStep, h]
+  have h' : (id, dn) ∈ k := by simpa using h
+  simp [saStep, h']
 
 /-- A session is accepted only if no authentication is required, the pair was
 authorized before, or the DN-AAA server sent EAP-Success. -/
@@ -221,7 +223,8 @@ theorem sa_accept_justified (s : Sa) (i : SaInput) (b : Bool)
         | some id =>
           by_cases hk : known.contains (id, dn) = true
           · exact Or.inr (Or.inl ⟨id, dn, rfl, rfl, hk⟩)
-          · simp [saStep, hk] at h
+          · have hk' : (id, dn) ∉ known := by simpa using hk
+            simp [saStep, hk'] at h
     | awaitIdentity _ => simp [saStep] at h
     | exchanging _ _ => simp [saStep] at h
     | established _ _ => simp [saStep] at h
