@@ -1,0 +1,22 @@
+{
+  "prompt_version": "1.0.0",
+  "scope": "TS 29.502 clauses 6.1.6.2.9 to 6.1.6.2.83, 6.1.6.3 and 6.1.6.4 (findings only)",
+  "summary": {"findings_by_severity": {"high": 2, "medium": 11, "low": 2}},
+  "resolution": {
+    "F1": "fixed: monitoring support attributes take SUPPORTED, NOT_SUPPORTED, UNKNOWN",
+    "F2": "fixed: N9 tunnel waived only for CP CIoT with NEF delivery",
+    "F3": "fixed: ueEpsPdnConnection required for complete context and AF requests",
+    "F4": "fixed: local remoteError value no longer conflicts with the remote one",
+    "F5": "fixed: false accepted outside the triggering case",
+    "F6": "fixed: availability fact per IE for I-SMF local offloading",
+    "F7": "fixed: availability fact per IE for HR-SBO",
+    "F8": "fixed: ipv6MultiHomingInd only when the information is available",
+    "F9": "fixed: pauseCharging only when charging is to be paused or resumed",
+    "F10": "fixed: anType of StatusInfo is optional",
+    "F11": "fixed: the ignore rule applies to rqa",
+    "F12": "fixed with F1",
+    "F13": "fixed: empty dnaiList required when no DNAI of interest remains",
+    "L1": "fixed: missing integer ranges added",
+    "L2": "open: UNKNOWN accepted for qosMonitoringPdSupported beyond the target AMF case"
+  }
+}

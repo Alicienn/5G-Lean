@@ -1515,7 +1515,6 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
@@ -1669,7 +1668,6 @@ None yet.
 - **Affected Lean declarations**: `FiveGLean.Crypto.Kdf.utf8`
 - **Status**: open
 - **Decided by**: author, 2026-12-18
-
 
 ### AMB-0112: TS 37.483 ASN.1 stop marker misspelt
 
@@ -1879,7 +1877,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9302: AM SN assignment time
 
 - **TS / clause**: TS 38.322, clauses 5.2.3.1.1 and 5.4
@@ -1892,7 +1889,6 @@ None yet.
 - **Affected Lean declarations**: `AmTxState.buildPdu`, `AmTxState.fill`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
-
 
 ### AMB-9303: NR AM RLC is not in-sequence
 
@@ -1907,7 +1903,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9304: Restrictions and rejected PDUs
 
 - **TS / clause**: TS 38.322, clauses 5.2, 5.3.4, 5.6.1
@@ -1920,7 +1915,6 @@ None yet.
 - **Affected Lean declarations**: `sduOk`, `decodeAmd`, `decodeStatus`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
-
 
 ### AMB-9305: Bit positions recovered from figures
 
@@ -1935,7 +1929,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9306: STATUS PDU with ACK_SN beyond TX_Next
 
 - **TS / clause**: TS 38.322, clause 5.3.3.2
@@ -1949,7 +1942,6 @@ None yet.
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
 
-
 ### AMB-9307: Data volume units and delay-critical reporting
 
 - **TS / clause**: TS 38.322, clause 5.5
@@ -1962,7 +1954,6 @@ None yet.
 - **Affected Lean declarations**: `AmState.dataVolume`, `UmTxState.dataVolume`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
-
 
 ### AMB-9308: Grant filling and STATUS grouping
 
@@ -6068,3 +6059,38 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read the sentence as applying only to the prefix (`imsi-`, `nai-`, ...).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.Supi.lowerWithHyphenOnly`
+
+## AMB 29244-IE
+
+### AMB-2924401: TS 29.244 Redirect Information address length for port-only redirection
+
+- **TS / clause**: TS 29.244, clause 8.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: "If the Redirect Address Type is set to Port, the Redirect Address Server Address shall not be present" does not say whether the Redirect Server Address Length field is still sent (with value 0) or omitted.
+- **Interpretation chosen**: The length field and the address are omitted together.
+- **Alternatives**: send a zero Redirect Server Address Length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.Ie.redirectInformation`
+
+### AMB-2924402: TS 29.244 non-3GPP IPv6 address size in Link-Specific Multipath IP Address
+
+- **TS / clause**: TS 29.244, clause 8.2.158, Figure 8.2.158-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The figure gives the non-3GPP IPv6 address as octets "s to (s+3)", four octets, while the 3GPP one spans "q to (q+15)".
+- **Interpretation chosen**: An IPv6 address is sixteen octets.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.Ie.linkSpecificMultipathIpAddress`
+
+### AMB-2924403: TS 29.244 MPTCP Address Information flag numbering
+
+- **TS / clause**: TS 29.244, clause 8.2.157
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The text says both "Bit 1 - V4" and "Bit 1 - V6", while the figure puts V6 in bit 2 and V4 in bit 1.
+- **Interpretation chosen**: The figure: V4 is bit 1, V6 is bit 2.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
