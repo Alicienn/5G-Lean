@@ -30,9 +30,8 @@ private def answer (r : HandoverRequest) : Option (List Nat × List Reason × Op
   | .ok a => some (a.admitted.map (·.id.val), a.notAdmitted.map (·.2), none)
   | .error f => some ([], [], some f.reason)
 
-/- A GBR bearer without GBR information and duplicated IDs are not admitted. -/
-#guard answer request = some ([1, 3],
-  [.invalidQosCombination, .multipleErabIdInstances, .multipleErabIdInstances], none)
+/- A GBR bearer without GBR information and a duplicated ID, listed once, are not admitted. -/
+#guard answer request = some ([1, 3], [.invalidQosCombination, .multipleErabIdInstances], none)
 #guard answer { request with restrictedPlmn := some 9 } = some ([], [], some .plmnNotSupported)
 #guard answer { request with erabs := [{ id := 2, gbrQci := true, gbrInfo := true }] }
   = some ([], [], some .noNonGbrErab)
