@@ -256,6 +256,140 @@ theorem routingReports_codes_nodup (f : List (String × RoutingRuleFailureCode))
         simp only [List.mem_singleton] at hb
         exact hn (hb ▸ hab ▸ ha)⟩
 
+/-- Optional AVPs of a rule definition and what makes them appear. -/
+structure RuleTriggers where
+  monitoring : Option String
+  accessInfoRequested : Bool
+  resourceSharing : Bool
+  steering : Bool
+  deriving DecidableEq, Repr
+
+/-- The optional AVP names a definition may carry. -/
+@[req "REQ-29212-5.3.4-006" "REQ-29212-5.3.4-009" "REQ-29212-5.3.4-010" "REQ-29212-5.3.4-011"]
+def RuleTriggers.avps (t : RuleTriggers) : List String :=
+  (if t.monitoring.isSome then ["Monitoring-Key"] else []) ++
+  (if t.accessInfoRequested then ["Required-Access-Info"] else []) ++
+  (if t.resourceSharing then ["Sharing-Key-UL", "Sharing-Key-DL"] else []) ++
+  (if t.steering then
+    ["Traffic-Steering-Policy-Identifier-UL", "Traffic-Steering-Policy-Identifier-DL"] else [])
+
+/-- Event-Report-Indication sent by the PCEF to the PCRF. -/
+structure EventReport where
+  triggers : List Trigger
+  noEventTriggers : Bool
+  routingIpAddress : Option TypedAddress
+  deriving Repr
+
+/-- The triggers the PCEF may hand to the PCRF for BBERF events. -/
+@[req "REQ-29212-5.3.30-008"]
+def pcefOfferable : List Trigger :=
+  [.raiChange, .ratChange, .userLocationChange, .ueTimeZoneChange, .userCsgInformationChange,
+    .csgHybridSubscribedChange, .csgHybridUnsubscribedChange, .taiChange, .ecgiChange,
+    .enodebChange]
+
+/-- A new list of triggers replaces the old one; `NO_EVENT_TRIGGERS` empties it. -/
+@[req "REQ-29212-5.3.30-001" "REQ-29212-5.3.30-002" "REQ-29212-5.3.30-003"]
+def applyEventReport (current : List Trigger) (r : EventReport) : List Trigger :=
+  if r.noEventTriggers then []
+  else if r.triggers.isEmpty then current else r.triggers
+
+theorem applyEventReport_none (c : List Trigger) (r : EventReport)
+    (h : r.noEventTriggers = true) : applyEventReport c r = [] := by
+  simp [applyEventReport, h]
+
+/-- Subscriptions are kept per BBERF, told apart by the routing address. -/
+@[req "REQ-29212-5.3.30-007"]
+def subscribeAt (table : Option TypedAddress → List Trigger) (r : EventReport) :
+    Option TypedAddress → List Trigger :=
+  fun a => if a = r.routingIpAddress then applyEventReport (table a) r else table a
+
+/-- The answer to a subscription by CCR: the parameter values the PCRF holds that changed, no
+event trigger AVPs. -/
+structure TriggerAnswer where
+  values : List (String × String)
+  triggers : List Trigger
+  deriving Repr
+
+@[req "REQ-29212-5.3.30-004" "REQ-29212-5.3.30-005" "REQ-29212-5.3.30-006"]
+def triggerAnswer (required : List String) (updated : String → Option String) :
+    TriggerAnswer :=
+  ⟨required.filterMap (fun k => (updated k).map (fun v => (k, v))), []⟩
+
+theorem triggerAnswer_no_triggers (k : List String) (u : String → Option String) :
+    (triggerAnswer k u).triggers = [] := rfl
+
+/-- Usage thresholds granted by the PCRF, or usage measured by the PCEF. -/
+structure ServiceUnits where
+  totalOctets : Option Nat := none
+  inputOctets : Option Nat := none
+  outputOctets : Option Nat := none
+  time : Option Nat := none
+  monitoringTime : Option Nat := none
+  deriving DecidableEq, Repr
+
+/-- Volume thresholds are either the total, or uplink and/or downlink. -/
+@[req "REQ-29212-5.3.60-001" "REQ-29212-5.3.60-002" "REQ-29212-5.3.60-003"
+  "REQ-29212-5.3.60-004"]
+def ServiceUnits.validGrant (u : ServiceUnits) : Bool :=
+  !(u.totalOctets.isSome && (u.inputOctets.isSome || u.outputOctets.isSome))
+
+/-- The PCEF reports in the units the PCRF asked for. -/
+@[req "REQ-29212-5.3.60-005" "REQ-29212-5.3.60-006"]
+def usedUnits (granted measured : ServiceUnits) : ServiceUnits :=
+  { totalOctets := granted.totalOctets.bind (fun _ => measured.totalOctets)
+    inputOctets := granted.inputOctets.bind (fun _ => measured.inputOctets)
+    outputOctets := granted.outputOctets.bind (fun _ => measured.outputOctets)
+    time := granted.time.bind (fun _ => measured.time)
+    monitoringTime := measured.monitoringTime }
+
+/-- Usage counted after the monitoring time is told apart from usage before it. -/
+@[req "REQ-29212-5.3.60-007"]
+def usageAfter (monitoringTime : Nat) (samples : List (Nat × Nat)) : Nat :=
+  ((samples.filter (fun s => monitoringTime ≤ s.1)).map Prod.snd).sum
+
+/-- Without `Quota-Consumption-Time`, or with zero, time is measured from the first packet until
+monitoring stops; otherwise inactivity beyond the value is not counted. -/
+@[req "REQ-29212-5.3.60-008" "REQ-29212-5.3.60-009" "REQ-29212-5.3.60-010"]
+def timeUsage (quota : Option Nat) (gaps : List Nat) : Nat :=
+  match quota with
+  | none | some 0 => gaps.sum
+  | some q => (gaps.map (min q)).sum
+
+theorem timeUsage_le (q : Option Nat) (g : List Nat) : timeUsage q g ≤ g.sum := by
+  have h : ∀ n, (g.map (min n)).sum ≤ g.sum := by
+    intro n
+    induction g with
+    | nil => simp
+    | cons a t ih =>
+      simp only [List.map_cons, List.sum_cons]
+      exact Nat.add_le_add (Nat.min_le_right _ _) ih
+  unfold timeUsage
+  split <;> first | exact Nat.le_refl _ | exact h _
+
+/-- Usage is reported for a key only when `Usage-Monitoring-Report` asks for it. -/
+@[req "REQ-29212-5.3.60-011"]
+def reportsAccumulated (request : Option UsageMonitoringReport) : Bool := request.isSome
+
+/-- Absent level means the PCC rule level. -/
+@[req "REQ-29212-5.3.61-001"]
+def monitoringLevel (l : Option UsageMonitoringLevel) : UsageMonitoringLevel := l.getD .pccRule
+
+/-- `Usage-Monitoring-Support` disables monitoring for a key. -/
+@[req "REQ-29212-5.3.63-001"]
+def monitoringActive (support : Option UsageMonitoringSupport) : Bool := support.isNone
+
+/-- The packet filter is sent to the UE when instructed, and may be sent anyway as the access
+specifications require. -/
+@[req "REQ-29212-5.3.66-001" "REQ-29212-5.3.66-002"]
+def sendToUe (usage : Option PacketFilterUsage) (accessRequires : Bool) : Bool :=
+  usage.isSome || accessRequires
+
+/-- Routing rules are installed or modified with a Routing-Rule-Definition. -/
+@[req "REQ-29212-5.3.68-001"]
+def installRoutingRules (installed : List (String × String)) (definitions : List (String × String)) :
+    List (String × String) :=
+  definitions ++ installed.filter (fun r => !(definitions.map Prod.fst).contains r.1)
+
 /-- The AVP table of clause 5.3.0: access types and supported feature of each AVP are recorded per
 AVP; only the identity of the vendor is shared by all of them. -/
 @[req "REQ-29212-5.3.0-001"]
