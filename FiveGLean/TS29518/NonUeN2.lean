@@ -203,7 +203,8 @@ def causeMatchesStatus (status : Nat) (cause : String) : Bool :=
 /-- Construct a `ProblemDetails` object whose `status` and `cause` are paired. -/
 def mkProblem (status : Nat) (cause : String) (invalidParams : List String := []) :
     ProblemDetails :=
-  { status := some status, cause := some cause, invalidParams }
+  { status := some status, cause := some cause,
+    invalidParams := FiveGLean.TS29571.InvalidParam.ofNames invalidParams }
 
 /-- True when `status` is a valid failure or redirection code listed in Table 6.1.3.8.4.2.2-2
 (or mandatory for POST in TS 29.500 Table 5.2.7.1-1). -/

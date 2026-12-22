@@ -1734,6 +1734,12 @@ def InvalidParam.hasPatchFailureIndex (p : InvalidParam) : Bool :=
 theorem InvalidParam.hasPatchFailureIndex_none (param : String) :
     InvalidParam.hasPatchFailureIndex { param, reason := none } = false := rfl
 
+/-- `invalidParams` built from parameter names; absent when there is no name, as the array has at
+least one element. -/
+def InvalidParam.ofNames : List String → Option (List InvalidParam)
+  | [] => none
+  | ns => some (ns.map fun n => { param := n })
+
 /-- Context flags for conditional/contextual checks of `ProblemDetails` (Table 5.2.4.1-1). -/
 structure ProblemDetailsContext where
   appErrorAvailable : Bool := false
@@ -1765,6 +1771,14 @@ structure ProblemDetails where
   supportedApiVersions : Option (List String) := none
   noProfileMatchInfo : Option NoProfileMatchInfo := none
   deriving DecidableEq, Repr
+
+/-- Names carried in `invalidParams`. -/
+def ProblemDetails.invalidParamNames (p : ProblemDetails) : List String :=
+  (p.invalidParams.getD []).map (·.param)
+
+theorem ProblemDetails.invalidParamNames_ofNames (p : ProblemDetails) (ns : List String)
+    (h : p.invalidParams = InvalidParam.ofNames ns) : p.invalidParamNames = ns := by
+  cases ns <;> simp [ProblemDetails.invalidParamNames, h, InvalidParam.ofNames, Function.comp_def]
 
 /-- Checks format of `supportedApiVersions` entries as `apiVersionInUri`. -/
 @[req "REQ-29571-5.2.4.1-013"]

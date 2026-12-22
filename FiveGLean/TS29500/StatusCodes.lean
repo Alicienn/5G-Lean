@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Http
+import FiveGLean.TS29571.Generic
 
 /-!
 # TS 29.500: HTTP status codes on SBI (clause 5.2.7)
@@ -209,16 +210,9 @@ def sbiErrorOrRedirectCodes : List Nat :=
 
 /-! ## ProblemDetails and PatchResult data structures -/
 
-/-- Simple model of the `ProblemDetails` JSON error object (RFC 9457 / TS 29.571). -/
+/-- The `ProblemDetails` JSON error object (RFC 9457), the common type of TS 29.571. -/
 @[req "REQ-29500-5.2.7.1-005" "REQ-29500-5.2.7.2-017"]
-structure ProblemDetails where
-  /-- HTTP status code echoed in the problem body. -/
-  status : Option Nat := none
-  /-- 3GPP SBI application/protocol error `cause` token. -/
-  cause : Option String := none
-  /-- Names of invalid, missing, or unsupported parameters (`invalidParams`). -/
-  invalidParams : List String := []
-  deriving DecidableEq, Repr
+abbrev ProblemDetails := FiveGLean.TS29571.ProblemDetails
 
 /-- Simple model of a `PatchResult` JSON object reporting PATCH execution (TS 29.571). -/
 @[req "REQ-29500-5.2.7.2-009"]
