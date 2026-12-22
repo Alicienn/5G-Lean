@@ -1970,6 +1970,61 @@ None yet.
 - **Affected Lean declarations**: `umTxOpp`, `AmTxState.fill`, `AmRxState.buildStatus`
 - **Status**: proposed
 - **Decided by**: J7 (TS 38.322 formalization), 2026-12-18
+### AMB-2460: TS 24.526 "traffic descriptor component type" groups IPv4 and IPv6 addresses apart
+
+- **TS / clause**: TS 24.526, clause 4.2.2.2 a) and table 5.2.1 (REQ-24526-4.2.2.3-003, -004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Components of different types must all match, components of the same type are alternatives. Table 5.2.1 gives "IPv4 remote address" and "IPv6 remote address/prefix length" different type identifiers, so a descriptor listing one of each would need a destination that is both, and never matches. Clause 4.2.1 and TS 23.503 clause 6.6.2.1 describe "IP descriptors" as one kind of component. The same applies to "OS Id + OS App Id" and "OS App Id", and to FQDN and regular expression.
+- **Interpretation chosen**: The literal one: the type is the type identifier.
+- **Alternatives**: Group by the categories of clause 4.2.1 (alternatives inside IP descriptors), while still requiring address, port and protocol components together.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.tdMatches`
+
+### AMB-2461: TS 24.526 table 5.2.1 notes 8 and 13 both say which component wins
+
+- **TS / clause**: TS 24.526, table 5.2.1, notes 8 and 13
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A descriptor holding both a PIN ID and a connectivity group ID is told to keep the PIN ID only (note 8) and also to keep the group ID with IP and non-IP descriptors only (note 13).
+- **Interpretation chosen**: The PIN ID wins.
+- **Alternatives**: Ignore the whole rule.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.Rule.effectiveTd`
+
+### AMB-2462: TS 24.526 minimum backhaul threshold sub entry has no length octet
+
+- **TS / clause**: TS 24.526, clause 5.3.2, figure 5.3.2.4g
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Every other selection criteria sub entry starts with its length; this one starts with the network type and presence bits, and the text gives it octets 20 to 28.
+- **Interpretation chosen**: No length octet; the presence bits decide which bandwidth fields follow.
+- **Alternatives**: A length octet before octet 20, or bandwidth fields always occupying octets 21 to 28.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.backhaul`
+
+### AMB-2463: TS 24.526 length fields of nested WLANSP structures
+
+- **TS / clause**: TS 24.526, clause 5.3.2, figures 5.3.2.4c, 5.3.2.11a to 5.3.2.11c
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text does not say whether the length of a location field covers its type octet, nor whether the SSID length octet is present when the SSID indicator is 0.
+- **Interpretation chosen**: A length covers all following octets of the field; the SSID length is present only with the SSID.
+- **Alternatives**: Length of the contents only; SSID length always present and zero.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.locField`, `FiveGLean.TS24526.ssidEntryBody`
+
+### AMB-2464: TS 24.526 does not say which WLANSP rule priority value is higher
+
+- **TS / clause**: TS 24.526, clauses 4.3.2.1 and 5.3.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The active rule is the valid rule of highest rule priority, but no direction is given for the value of the rule priority octet. For criteria priority and WLAN priority the text says the lower value is higher.
+- **Interpretation chosen**: The comparison is a parameter of the model.
+- **Alternatives**: Lower value is higher priority, as for the other priorities.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.activeRule`
+
 ## TS 24.501 clause 9.11 typed IEs (J4-a, first batch)
 
 Decisions made by the IE formalization; none changes the wire format of a clearly specified field.
@@ -3015,60 +3070,16 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
-### AMB-2460: TS 24.526 "traffic descriptor component type" groups IPv4 and IPv6 addresses apart
+### AMB-3830001: TS 38.300 repeated sentences in clause 16.12.6
 
-- **TS / clause**: TS 24.526, clause 4.2.2.2 a) and table 5.2.1 (REQ-24526-4.2.2.3-003, -004)
+- **TS / clause**: TS 38.300, clauses 16.12.6.1 to 16.12.6.3
 - **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: Components of different types must all match, components of the same type are alternatives. Table 5.2.1 gives "IPv4 remote address" and "IPv6 remote address/prefix length" different type identifiers, so a descriptor listing one of each would need a destination that is both, and never matches. Clause 4.2.1 and TS 23.503 clause 6.6.2.1 describe "IP descriptors" as one kind of component. The same applies to "OS Id + OS App Id" and "OS App Id", and to FQDN and regular expression.
-- **Interpretation chosen**: The literal one: the type is the type identifier.
-- **Alternatives**: Group by the categories of clause 4.2.1 (alternatives inside IP descriptors), while still requiring address, port and protocol components together.
+- **Kind**: redundancy
+- **Issue**: The same sentences on the relay measurement report, the reported relay candidates and target admission control appear several times (once per procedure variant), so several requirement IDs carry identical text.
+- **Interpretation chosen**: One declaration per rule, linked to all copies.
+- **Alternatives**: none reasonable.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.tdMatches`
-
-### AMB-2461: TS 24.526 table 5.2.1 notes 8 and 13 both say which component wins
-
-- **TS / clause**: TS 24.526, table 5.2.1, notes 8 and 13
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: A descriptor holding both a PIN ID and a connectivity group ID is told to keep the PIN ID only (note 8) and also to keep the group ID with IP and non-IP descriptors only (note 13).
-- **Interpretation chosen**: The PIN ID wins.
-- **Alternatives**: Ignore the whole rule.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.Rule.effectiveTd`
-
-### AMB-2462: TS 24.526 minimum backhaul threshold sub entry has no length octet
-
-- **TS / clause**: TS 24.526, clause 5.3.2, figure 5.3.2.4g
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: Every other selection criteria sub entry starts with its length; this one starts with the network type and presence bits, and the text gives it octets 20 to 28.
-- **Interpretation chosen**: No length octet; the presence bits decide which bandwidth fields follow.
-- **Alternatives**: A length octet before octet 20, or bandwidth fields always occupying octets 21 to 28.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.backhaul`
-
-### AMB-2463: TS 24.526 length fields of nested WLANSP structures
-
-- **TS / clause**: TS 24.526, clause 5.3.2, figures 5.3.2.4c, 5.3.2.11a to 5.3.2.11c
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: The text does not say whether the length of a location field covers its type octet, nor whether the SSID length octet is present when the SSID indicator is 0.
-- **Interpretation chosen**: A length covers all following octets of the field; the SSID length is present only with the SSID.
-- **Alternatives**: Length of the contents only; SSID length always present and zero.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.locField`, `FiveGLean.TS24526.ssidEntryBody`
-
-### AMB-2464: TS 24.526 does not say which WLANSP rule priority value is higher
-
-- **TS / clause**: TS 24.526, clauses 4.3.2.1 and 5.3.2
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: omission
-- **Issue**: The active rule is the valid rule of highest rule priority, but no direction is given for the value of the rule priority octet. For criteria priority and WLAN priority the text says the lower value is higher.
-- **Interpretation chosen**: The comparison is a parameter of the model.
-- **Alternatives**: Lower value is higher priority, as for the other priorities.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS24526.activeRule`
+- **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
 
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
@@ -6120,6 +6131,55 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
 
+### AMB-2950401: TS 29.504 subscriptions under /aiot-data
+
+- **TS / clause**: TS 29.504, clauses 5.2.2.1 and 6.1.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: The resource tree defines five data sets including "/aiot-data", while the sentence that places the notification subscription resource under "each of the data sets" lists only four of them.
+- **Interpretation chosen**: The subscription resource is modelled for every data set.
+- **Alternatives**: No data change subscription under "/aiot-data".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.Subscription.uri`, `FiveGLean.TS29504.notifiableDataSets`
+
+### AMB-2950402: TS 29.504 application error "DATABASE INCONSISTENCY"
+
+- **TS / clause**: TS 29.504, clause 6.1.6, Table 6.1.6-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The application error is written with a space, unlike every other error name, which uses underscores.
+- **Interpretation chosen**: The name is kept as written in the table.
+- **Alternatives**: "DATABASE_INCONSISTENCY".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.applicationErrors`
+
+## AMB-2455401
+
+- **TS / clause**: TS 24.554 clause 10.3.7.15
+- **Issue**: The clause on the initiating relay UE MAC address also states the conditions of the source and target end UE IP addresses and of an IP layer-2 reselection case.
+- **Interpretation chosen**: The sentences are read as separate presence conditions of the IEs they name.
+- **Alternatives**: attach them to the MAC address IE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.ModAccept.sourceIpForIpShall`, `targetIpForIpShall`, `reselectionL2Shall`
+
+## AMB-2455402
+
+- **TS / clause**: TS 24.554 clause 10.3.6.4
+- **Issue**: The layer-2 source end UE case speaks of an additional target "layer-3" end UE reached through a layer-2 relay.
+- **Interpretation chosen**: The end UE is layer-2, as in the parallel sentence of clause 10.3.7.5.
+- **Alternatives**: a mixed layer-2 / layer-3 link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Mod.targetEndSharedEvent`
+
+## AMB-2455403
+
+- **TS / clause**: TS 24.554 clause 11.3.29
+- **Issue**: The value fields of the ProSe identifier and application layer ID packet filter components refer to clauses 11.3.3 and 11.3.4, which describe information elements; whether a length octet is carried inside the component is not stated.
+- **Interpretation chosen**: One length octet followed by the value.
+- **Alternatives**: the value alone, delimited by the filter contents length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6258,6 +6318,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: the value alone, delimited by the filter contents length.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
+## AMB-2455404
+
+- **TS / clause**: TS 24.554 clause 7.2.3.5
+- **Issue**: The modification reject uses cause #16 "lack of local capabilities", while table 11.3.8.1 assigns value 16 to the unknown target UE IP address or MAC address and has no cause of that name.
+- **Interpretation chosen**: The value 16 given by the procedure is kept as a raw octet.
+- **Alternatives**: treat it as protocol error, unspecified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.lackOfCapabilitiesCode`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6375,6 +6444,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: require all of them.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+### AMB-2927401: TS 29.274 Monitoring Event Information flags sit in the spare bits of octet 4
+
+- **TS / clause**: TS 29.274, clauses 8.2 and 8.120 (REQ-29274-8.120-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Figure 8.120-1 places SRIE, NSCF, NSUI and NSUR in bits 8 to 5 of octet 4, which the general IE format declares spare. The sibling Figure 8.137-1 puts its flags in octet 5.
+- **Interpretation chosen**: Follow the figure. The IE model keeps bits 8 to 5 of octet 4 apart from the instance (`Ie.spare`), zero by default.
+- **Alternatives**: treat the figure as wrong and move the flags into the value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.spare`, `FiveGLean.TS29274.Ie.monitoringReferenceId?`
+
+### AMB-2927402: TS 29.274 URI figure shows a two-octet IE type
+
+- **TS / clause**: TS 29.274, clause 8.154
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Figure 8.154-1 shows the type on octets 1 to 2 and the length on octets 3 to 4, unlike the TLIV format of clause 8.2 and with no instance octet. Type 223 fits in one octet.
+- **Interpretation chosen**: An ordinary TLIV IE of type 223.
+- **Alternatives**: read the figure as the IE Type Extension of clause 8.2.1A.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29274.Ie.uri`
 
 ## AMB 38133 (TS 38.133 RRM)
 

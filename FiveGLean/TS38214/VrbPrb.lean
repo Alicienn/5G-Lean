@@ -110,16 +110,17 @@ inductive PrbBundlingCfg where
 
 /-- The PRG size `P'_BWP` of a PDSCH scheduled by DCI format 1_1 with CRC scrambled by C-RNTI,
 MCS-C-RNTI or CS-RNTI. `indicator` is the PRB bundling size indicator of the DCI, `contiguous`
-tells whether the scheduled PRBs are contiguous and `schedPrbs` is their number.
+tells whether the scheduled PRBs are contiguous, `schedPrbs` is their number and `bwpSize` is the
+size of the bandwidth part.
 
 * not configured: 2 PRBs;
 * static bundling: the configured `bundleSize`;
 * dynamic bundling: indicator 0 selects the value of the second set; indicator 1 selects the single
   value of the first set, or, with two values (2 or 4, and wideband), wideband if the scheduled
-  PRBs are contiguous and more than the non-wideband value, otherwise that other value. -/
+  PRBs are contiguous and more than half of the bandwidth part, otherwise that other value. -/
 @[req "REQ-38214-5.1.2.3-014" "REQ-38214-5.1.2.3-017" "REQ-38214-5.1.2.3-018"
   "REQ-38214-5.1.2.3-021"]
-def prgSizeSelect (cfg : PrbBundlingCfg) (indicator contiguous : Bool) (schedPrbs : Nat) :
+def prgSizeSelect (cfg : PrbBundlingCfg) (indicator contiguous : Bool) (schedPrbs bwpSize : Nat) :
     PrgSize :=
   match cfg with
   | .notConfigured => .n2
@@ -130,17 +131,16 @@ def prgSizeSelect (cfg : PrbBundlingCfg) (indicator contiguous : Bool) (schedPrb
       | [s] => s
       | [a, b] =>
         let other := if a == .wideband then b else a
-        let lim := (other.prbs).getD 0
-        if contiguous && lim < schedPrbs then .wideband else other
+        if contiguous && bwpSize < 2 * schedPrbs then .wideband else other
       | _ => set2
 
-/-- The two valued first set with indicator 1: wideband iff contiguous and larger than the other
-value (the rule of the 'n2-wideband' and 'n4-wideband' settings). -/
+/-- The two valued first set with indicator 1: wideband iff contiguous and larger than half of the
+bandwidth part (the rule of the 'n2-wideband' and 'n4-wideband' settings). -/
 @[req "REQ-38214-5.1.2.3-019" "REQ-38214-5.1.2.3-020"]
-theorem prgSizeSelect_two (set2 : PrgSize) (n : Nat) (c : Bool) :
-    prgSizeSelect (.dynamicBundling [.n2, .wideband] set2) true c n
-      = if c && 2 < n then .wideband else .n2 := by
-  simp [prgSizeSelect, PrgSize.prbs]
+theorem prgSizeSelect_two (set2 : PrgSize) (n bwp : Nat) (c : Bool) :
+    prgSizeSelect (.dynamicBundling [.n2, .wideband] set2) true c n bwp
+      = if c && bwp < 2 * n then .wideband else .n2 := by
+  simp [prgSizeSelect]
 
 /-- DCI format 1_0 or 4_0 for broadcast and 4_1 for multicast: `P'_BWP` is 2 PRBs. -/
 @[req "REQ-38214-5.1.2.3-013"]

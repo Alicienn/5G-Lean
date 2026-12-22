@@ -190,12 +190,12 @@ theorem puschPower_eq_min (p : PuschPower) : puschPower p = min p.pcmax (puschFo
 def phType1Actual (p : PuschPower) : Int := p.pcmax - puschFormula p
 
 /-- Reference PUSCH: `P̃_CMAX` computed with MPR = A-MPR = P-MPR = ΔT_C = 0 (a
-parameter `pcmaxRef`), `P_O` / `α` of set 0, path loss RS 0, `f = 0`, and no
-bandwidth or `Δ_TF` term. -/
+parameter `pcmaxRef`), `P_O` / `α` of set 0, path loss RS 0, the closed loop state
+`f(i, 0)` of adjustment state `l = 0`, and no bandwidth or `Δ_TF` term. -/
 @[req "REQ-38213-7.7.1-021" "REQ-38213-7.7.1-029" "REQ-38213-7.7.1-031"
   "REQ-38213-7.7.1-033"]
-def phType1Reference (pcmaxRef p0 alphaPct pl : Int) : Int :=
-  pcmaxRef - (p0 + alphaPl alphaPct pl)
+def phType1Reference (pcmaxRef p0 alphaPct pl f : Int) : Int :=
+  pcmaxRef - (p0 + alphaPl alphaPct pl + f)
 
 /-- Type 3 power headroom, actual SRS. -/
 @[req "REQ-38213-7.7.3-001" "REQ-38213-7.7.3-002" "REQ-38213-7.7.3-003"]

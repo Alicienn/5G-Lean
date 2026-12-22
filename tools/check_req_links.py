@@ -16,6 +16,8 @@ import sys
 from pathlib import Path
 
 MAX_IDS = 4
+# Further directories checked by default.
+EXTRA_ROOTS = ["TS38300"]
 ATTR = re.compile(r'@\[req((?:\s+"[^"]*")+)\s*\]')
 
 
@@ -24,6 +26,8 @@ def main():
     roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38211", base / "TS38213", base / "TS38214", base / "TS38215", base / "TS33501", base / "TS29509", base / "TS36331", base / "TS24526"]
     bad = 0
     total = 0
+    if not sys.argv[1:]:
+        roots += [Path(__file__).resolve().parent.parent / "FiveGLean" / d for d in EXTRA_ROOTS]
     for root in roots:
         files = [root] if root.is_file() else sorted(root.rglob("*.lean"))
         for f in files:

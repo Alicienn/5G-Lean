@@ -157,19 +157,24 @@ open FiveGLean.TS38213.GroupDci
 #guard monRow .m12A 9 == some ⟨10, true, 1, 2, .fixed 0⟩
 #guard monRow .m12A 15 == none
 -- index 0 of Table 13-11: O = 0, M = 1: slot n_0 = i (mu = 1), frame of 20 slots
-#guard (monRow .m11 0).map (fun r => monitoringSlot r 0 1 3) == some (3, 0)
-#guard (monRow .m11 0).map (fun r => monitoringSlot r 0 1 23) == some (3, 1)
+#guard (monRow .m11 0).map (fun r => monitoringSlot r 1 3) == some (3, 0)
+#guard (monRow .m11 0).map (fun r => monitoringSlot r 1 23) == some (3, 1)
 -- index 1: M = 1/2, two sets per slot: indices 2 and 3 share the slot
-#guard (monRow .m11 1).map (fun r => monitoringSlot r 0 1 2) == some (1, 0)
-#guard (monRow .m11 1).map (fun r => monitoringSlot r 0 1 3) == some (1, 0)
+#guard (monRow .m11 1).map (fun r => monitoringSlot r 1 2) == some (1, 0)
+#guard (monRow .m11 1).map (fun r => monitoringSlot r 1 3) == some (1, 0)
 -- index 2: O = 2 ms: n_0 = 4 + i for mu = 1
-#guard (monRow .m11 2).map (fun r => monitoringSlot r 0 1 0) == some (4, 0)
-#guard (monRow .m11 2).map (fun r => type0SlotsPattern1 r 0 1 0) == some [4, 5]
+#guard (monRow .m11 2).map (fun r => monitoringSlot r 1 0) == some (4, 0)
+#guard (monRow .m11 2).map (fun r => type0SlotsPattern1 r 1 0) == some [4, 5]
 -- Table 13-12 index 2: O = 2.5 ms, mu = 3: 20 slots offset, 80 slots per frame
-#guard (monRow .m12 2).map (fun r => monitoringSlot r 0 3 0) == some (20, 0)
-#guard (monRow .m12 2).map (fun r => monitoringSlot r 0 3 60) == some (0, 1)
+#guard (monRow .m12 2).map (fun r => monitoringSlot r 3 0) == some (20, 0)
+#guard (monRow .m12 2).map (fun r => monitoringSlot r 3 60) == some (0, 1)
 -- Table 13-12A with X = 2 ms (X is lost in the converted text)
-#guard (monRow .m12A 9).map (fun r => monitoringSlot r 4 5 0) == some (((10 + 4) * 32 / 2) % 320, 0)
+#guard (monRow .m12A 9).map (fun r => monitoringSlot r 5 0) == some (200, 0)
+-- Table 13-12A rows with X: X = 1.25 ms (μ = 5) and 0.625 ms (μ = 6) are both 40 slots
+#guard (monRow .m12A 2).map (fun r => monitoringSlot r 5 0) == some (40, 0)
+#guard (monRow .m12A 2).map (fun r => monitoringSlot r 6 0) == some (40, 0)
+#guard (monRow .m12A 2).map (fun r => type0SlotsPattern1 r 5 0) == some [40, 44]
+#guard (monRow .m12A 2).map (fun r => type0SlotsPattern1 r 6 0) == some [40, 48]
 -- first symbol
 #guard (monRow .m11 1).map (fun r => monFirstSymbol r 2 3) == some 2
 #guard (monRow .m11 1).map (fun r => monFirstSymbol r 2 4) == some 0
@@ -288,6 +293,9 @@ def h2 : HarqProc := { acks := [[true], [false]] }
 /-! ### Clauses 11.2 to 11.4 -/
 
 #guard groupSizes 10 4 == [3, 3, 2, 2]
+-- DCI format 2_4 puts the smaller groups first: symbol 2 is in the first of two groups of 5
+#guard groupSizesCeilLast 10 4 == [2, 2, 3, 3]
+#guard cancelBit [true, false] 2 5 1 2 0 == false && cancelBit [true, false] 2 5 1 1 0 == true
 #guard (groupSizes 30 14).sum == 30
 #guard (groupSizes 30 14).take 3 == [3, 3, 2]
 #guard groupSizes 28 14 == List.replicate 14 2

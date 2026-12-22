@@ -12,7 +12,8 @@ Group and sequence hopping, cyclic shift `n_cs`, spreading factors of format 1
 with `w_i(m) = e^{j 2π φ / N_SF}`).
 
 The equations `f_gh` and `v` of group and sequence hopping are lost in the converted text
-(AMB-3853); they are written from the specification and listed in `docs/FROM_MEMORY.md`.
+(AMB-3853). They have been compared with the equation objects of the locked document
+(`docs/FROM_MEMORY.md`): `f_gh` uses `c(8 (2 n_{s,f} + n_hop) + m)`.
 -/
 
 namespace FiveGLean.TS38211.PucchSeq
@@ -47,7 +48,7 @@ mode's initialisation, `nHop` the frequency hopping index. -/
 def uv (mode : Hopping) (nId ns nHop : Nat) (c : List Nat) : Nat × Nat :=
   match mode with
   | .neither => (nId % 30, 0)
-  | .enable => ((byteAt c (8 * ns) + nId % 30) % 30, 0)
+  | .enable => ((byteAt c (8 * (2 * ns + nHop)) + nId % 30) % 30, 0)
   | .disable => (nId % 30, c.getD (2 * ns + nHop) 0 % 2)
 
 theorem uv_u_lt (mode : Hopping) (nId ns nHop : Nat) (c : List Nat) :
@@ -114,5 +115,13 @@ def diffUniform (n : Nat) (a b : List Nat) : Bool :=
 
 theorem orth_orthogonal_prime : ∀ n ∈ [2, 3, 5, 7], ∀ i ∈ List.range n, ∀ j ∈ List.range n,
     i < j → diffUniform n (orth n i) (orth n j) = true := by decide
+
+/-! Vectors computed by an independent Python implementation of clauses 5.2.1 and 6.3.2.2.1. -/
+#guard uv .enable 301 3 1 (Sequences.gold (groupCinit .enable 301) 64) = (1, 0)
+#guard uv .disable 301 3 1 (Sequences.gold (groupCinit .disable 301) 8) = (1, 1)
+#guard uv .enable 301 3 0 (Sequences.gold (groupCinit .enable 301) 56) = (13, 0)
+#guard uv .disable 301 3 0 (Sequences.gold (groupCinit .disable 301) 7) = (1, 0)
+#guard uv .enable 1007 19 1 (Sequences.gold (groupCinit .enable 1007) 320) = (2, 0)
+#guard uv .disable 1007 19 1 (Sequences.gold (groupCinit .disable 1007) 40) = (17, 0)
 
 end FiveGLean.TS38211.PucchSeq
