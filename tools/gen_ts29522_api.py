@@ -64,7 +64,7 @@ def requirements():
                     continue
                 n += 1
                 out.setdefault(cid, []).append((n, s))
-    known = {r["id"] for r in e.process_ts(RAW)[1]}
+    known = {r["id"] for r in e.process_ts(RAW, recover=False)[1]}
     assert {f"REQ-29522-{c}-{n:03d}" for c, v in out.items() for n, _ in v} == known
     return out
 

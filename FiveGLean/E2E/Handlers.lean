@@ -212,16 +212,29 @@ def ranRecv (me : Node) (r : RanNode) (from_ : Node) : Body → Option (RanNode 
         | some m => some ({ r with response := none }, [to me .amf (.ngap m none)])
         | none => none
     else none
-  | .xnHandoverRequest ul =>
+  | .xnHandoverRequest q ul =>
     if r.context then none
-    else some ({ context := true, ul := some ul, dl := some (ranTeid me), handover := true },
-      [to me from_ .xnHandoverRequestAck])
-  | .xnHandoverRequestAck =>
-    if r.context ∧ r.handover then
-      some (r, [to me .ue (.rrcReconfiguration none), to me from_ .xnSnStatusTransfer])
-    else none
-  | .xnSnStatusTransfer => if r.context then some (r, []) else none
-  | .xnUeContextRelease => if r.context then some ({}, []) else none
+    else
+      match Xnap.targetAdmit r.xnTarget q with
+      | some (t, ack) =>
+        let r1 := { r with context := true, handover := true, xnTarget := t }
+        some ({ r1 with ul := some ul, dl := some (ranTeid me) },
+          [to me from_ (.xnHandoverRequestAck ack)])
+      | none => none
+  | .xnHandoverRequestAck (.acknowledge _ _ _) =>
+    match Xnap.sourceStepOk r.xnSource (.acknowledge Xnap.targetCell none) with
+    | some (x, o) =>
+      if r.context ∧ r.handover ∧ o.contains .snStatusTransfer then
+        some ({ r with xnSource := x },
+          [to me .ue (.rrcReconfiguration none), to me from_ .xnSnStatusTransfer])
+      else none
+    | none => none
+  | .xnSnStatusTransfer =>
+    if r.context ∧ TS38423.Ho.acceptsSnStatus r.xnTarget Xnap.srcId then some (r, []) else none
+  | .xnUeContextRelease =>
+    match Xnap.sourceStepOk r.xnSource .contextRelease with
+    | some (_, o) => if r.context ∧ o.contains .releaseContext then some ({}, []) else none
+    | none => none
   | .ueContextReleaseCommand =>
     if r.context then some ({}, [to me .amf .ueContextReleaseComplete]) else none
   | .endMarker =>
