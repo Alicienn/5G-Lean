@@ -293,13 +293,13 @@ theorem activeTime_of_onDuration (ts : Timers DrxTimer) (f : ActiveFlags)
 
 theorem activeTime_of_retxDl (ts : Timers DrxTimer) (f : ActiveFlags) (i : DrxHarqId)
     (h : ts.isRunning (.retxDl i) = true) : activeTime ts f = true := by
-  simp only [activeTime, anyRetx, Bool.or_eq_true, List.any_eq_true, decide_eq_true_eq]
+  simp only [activeTime, anyRetx, Bool.or_eq_true, List.any_eq_true]
   left; right
   exact ⟨i, List.mem_finRange i, by simp [h]⟩
 
 theorem activeTime_of_retxUl (ts : Timers DrxTimer) (f : ActiveFlags) (i : DrxHarqId)
     (h : ts.isRunning (.retxUl i) = true) : activeTime ts f = true := by
-  simp only [activeTime, anyRetx, Bool.or_eq_true, List.any_eq_true, decide_eq_true_eq]
+  simp only [activeTime, anyRetx, Bool.or_eq_true, List.any_eq_true]
   left; right
   exact ⟨i, List.mem_finRange i, by simp [h]⟩
 

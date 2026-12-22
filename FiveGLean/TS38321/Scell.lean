@@ -146,7 +146,7 @@ def activate (cfg : ScellConfig) (s : ScellState) (wasDeactivated trs viaMacCe :
 /-- The handler. -/
 @[req "REQ-38321-5.9-001" "REQ-38321-5.9-002" "REQ-38321-5.9-024" "REQ-38321-5.9-034"
   "REQ-38321-5.9-035"]
-def scellHandle (cfg : ScellConfig) (ctx : TCtx ScellTimer) (s : ScellState) :
+def scellHandle (cfg : ScellConfig) (_ctx : TCtx ScellTimer) (s : ScellState) :
     TEvent ScellInput ScellTimer → ScellStep
   | .input .configuredActivated => activate cfg s true false false
   | .input (.macCe true _ trs) => activate cfg s (!s.activated) trs true

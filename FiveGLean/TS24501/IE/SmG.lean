@@ -441,7 +441,7 @@ theorem dec_enc (i : ReceivedMbsInfo) (rest : Bytes) (h : i.wf) : dec (enc i ++ 
       have hf : (fin' (oct4 ⟨d, c, t, ip, a, tm, sec⟩) 5 3).val = c.val := by
         simp only [fin', oct4, fld_octet]
         have hd' : ({ decision := d, cause := c, tmgi := t, ip := ip, area := a, timers := tm, security := sec } : ReceivedMbsInfo).decision.hasCause = true := hd
-        simp only [hd', if_true]; omega
+        simp only [hd', ite_true]; omega
       simp [causeOfBits, hd, hf, hc7]
   have e5a : flag (oct5 ⟨d, c, t, ip, a, tm, sec⟩) 0 = ip.isSome := by
     rw [oct5, flag_octet_iff]; dsimp only; omega

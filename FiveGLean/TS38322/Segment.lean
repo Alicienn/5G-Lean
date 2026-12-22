@@ -119,7 +119,7 @@ theorem byteAt_valid {s : Bytes} {b : SduBuf} (hb : Consistent s b) {i : Nat} {x
   | cons p ps ih =>
     rw [List.findSome?_cons] at h
     by_cases hc : p.1 ≤ i ∧ i < p.1 + p.2.length
-    · simp only [hc, and_self, if_true] at h
+    · simp only [hc, and_self, ite_true] at h
       cases hh : p.2[i - p.1]? with
       | none => rw [hh] at h; exact ih h (fun q hq => hv q (List.mem_cons_of_mem _ hq))
       | some y =>
@@ -131,7 +131,7 @@ theorem byteAt_valid {s : Bytes} {b : SduBuf} (hb : Consistent s b) {i : Nat} {x
         have e : p.1 + (i - p.1) = i := by omega
         rw [e] at this
         exact this.symm
-    · simp only [hc, if_false] at h
+    · simp only [hc, ite_false] at h
       exact ih h (fun q hq => hv q (List.mem_cons_of_mem _ hq))
 
 /-- Order- and duplication-independent reassembly: a complete buffer all of whose segments
@@ -156,7 +156,7 @@ theorem reassemble_eq {s : Bytes} {b : SduBuf} (hb : Consistent s b) (hc : b.com
       obtain ⟨x, hx⟩ := h1
       have := byteAt_valid hb hx
       simp [List.getElem?_map, List.getElem?_range hi, hx, this]
-    · simp [List.getElem?_map, hi, List.getElem?_eq_none (by omega : s.length ≤ i)]
+    · simp [hi]
 
 end SduBuf
 
@@ -177,9 +177,9 @@ theorem cutRange_spec {hFull hFirst hSo len a e grant e' : Nat}
     (h : cutRange hFull hFirst hSo len a e grant = some e') : a < e' ∧ e' ≤ e := by
   unfold cutRange at h
   by_cases hc : a = 0 ∧ e = len ∧ 0 < len ∧ hFull + len ≤ grant
-  · simp only [hc, and_self, if_true, Option.some.injEq] at h
+  · simp only [hc, and_self, ite_true, Option.some.injEq] at h
     omega
-  · simp only [hc, if_false] at h
+  · simp only [hc, ite_false] at h
     by_cases ha : a = 0 <;> simp [ha] at h <;> omega
 
 /-- Every segment produced by `cutRange` fits together with its RLC header within `grant`. -/
@@ -200,7 +200,7 @@ theorem cutRange_isSome {hFull hFirst hSo len a e grant : Nat} (hae : a < e)
   unfold cutRange
   by_cases hc : a = 0 ∧ e = len ∧ 0 < len ∧ hFull + len ≤ grant
   · simp [hc]
-  · simp only [hc, if_false]
+  · simp only [hc, ite_false]
     by_cases ha : a = 0 <;> simp [ha] <;> omega
 
 /-- One segmentation step on the SDU `sdu` from byte `a`: the SI, the SO, the data of the
@@ -231,13 +231,13 @@ theorem SduBuf.covered_insert_old {b : SduBuf} {i : Nat} (h : b.covered i = true
   simp only [insert, byteAt, List.findSome?_cons] at hx ⊢
   by_cases hc : so ≤ i ∧ i < so + d.length
   · have hy : d[i - so]? = some d[i - so] := List.getElem?_eq_getElem (by omega)
-    simp only [hc, and_self, if_true, hy]
+    simp only [hc, and_self, ite_true, hy]
     exact ⟨_, rfl⟩
-  · simp only [hc, if_false]; exact ⟨x, hx⟩
+  · simp only [hc, ite_false]; exact ⟨x, hx⟩
 
 theorem SduBuf.covered_insert_new {b : SduBuf} {i so : Nat} {d : Bytes} (l : Bool)
     (h : so ≤ i ∧ i < so + d.length) : (b.insert so d l).covered i = true := by
-  simp only [covered, insert, byteAt, List.findSome?_cons, h, and_self, if_true]
+  simp only [covered, insert, byteAt, List.findSome?_cons, h, and_self, ite_true]
   rw [List.getElem?_eq_getElem (by omega)]; rfl
 
 theorem isLastSeg_ofRange (len a e : Nat) :
@@ -250,14 +250,14 @@ theorem valid_slice {sdu : Bytes} {a n : Nat} (h : a + n ≤ sdu.length) :
   refine ⟨by simp; omega, ?_⟩
   intro k hk
   have hk' : k < n ∧ k < sdu.length - a := by simp at hk; omega
-  simp [List.getElem?_take, List.getElem?_drop, hk'.1]
+  simp [List.getElem?_drop, hk'.1]
 
 /-- The invariant of the segmentation loop. -/
 def SegInv (sdu : Bytes) (a : Nat) (b : SduBuf) : Prop :=
   a ≤ sdu.length ∧ SduBuf.Consistent sdu b ∧ (∀ i, i < a → b.covered i = true) ∧
     (a = sdu.length → b.total = some sdu.length)
 
-theorem segLoop_inv (hFull hFirst hSo : Nat) (sdu : Bytes) (hne : sdu ≠ []) :
+theorem segLoop_inv (hFull hFirst hSo : Nat) (sdu : Bytes) (_hne : sdu ≠ []) :
     ∀ (gs : List Nat) (a : Nat) (b : SduBuf), SegInv sdu a b →
       (∀ g ∈ gs, hFirst < g ∧ hSo < g) → sdu.length - a ≤ gs.length →
       SduBuf.Consistent sdu (feed b (segLoop hFull hFirst hSo sdu a gs)) ∧
@@ -282,7 +282,7 @@ theorem segLoop_inv (hFull hFirst hSo : Nat) (sdu : Bytes) (hne : sdu ≠ []) :
       have hcp : cutPiece hFull hFirst hSo sdu a g =
           some (SI.ofRange sdu.length a e', a, (sdu.drop a).take (e' - a), e') := by
         simp [cutPiece, he']
-      simp only [segLoop, hlt, if_true, hcp, feed, List.foldl_cons]
+      simp only [segLoop, hlt, ite_true, hcp, feed, List.foldl_cons]
       have hv := valid_slice (sdu := sdu) (a := a) (n := e' - a) (by omega)
       have hlast : (SI.ofRange sdu.length a e').isLastSeg = true → a + ((sdu.drop a).take (e' - a)).length = sdu.length := by
         intro h
@@ -299,12 +299,12 @@ theorem segLoop_inv (hFull hFirst hSo : Nat) (sdu : Bytes) (hne : sdu ≠ []) :
         · intro he
           have hl' : (SI.ofRange sdu.length a e').isLastSeg = true := by
             rw [isLastSeg_ofRange]; simpa using he
-          simp only [SduBuf.insert, hl', if_true]
+          simp only [SduBuf.insert, hl', ite_true]
           simp; omega
       exact ih e' _ hnew (fun g' hg' => hg g' (List.mem_cons_of_mem _ hg')) (by
         simp at hl; omega)
     · have haeq : a = sdu.length := by omega
-      simp only [segLoop, hlt, if_false, feed, List.foldl_nil, SduBuf.complete, htot haeq]
+      simp only [segLoop, hlt, ite_false, feed, List.foldl_nil, SduBuf.complete, htot haeq]
       refine ⟨hc, ?_⟩
       simp only [List.all_eq_true, List.mem_range]
       exact fun i hi => hcov i (by omega)

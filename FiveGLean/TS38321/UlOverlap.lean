@@ -275,7 +275,7 @@ theorem srWin_deprio_not_simultaneous (gs : List OvGrant) (i : Nat)
     ∃ g ∈ gs, g.id = i ∧ g.simultaneousWithSr = false := by
   unfold evalSrOverlap at h
   split at h
-  · simp only [winOutcome, if_true, List.mem_map, List.mem_filter] at h
+  · simp only [winOutcome, ite_true, List.mem_map, List.mem_filter] at h
     obtain ⟨g, ⟨hg, hs⟩, rfl⟩ := h
     exact ⟨g, hg, rfl, by simpa using hs⟩
   · simp at h

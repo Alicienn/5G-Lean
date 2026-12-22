@@ -268,7 +268,7 @@ theorem splitOutput_join (n : Nat) (pub ct tag : List UInt8) (hp : pub.length = 
     rw [this]; exact List.drop_left' rfl
   have hc : ¬ ((pub ++ ct ++ tag).length < pub.length + 8) := by omega
   unfold splitOutput
-  rw [if_neg hc, e1, e2, e3]
+  rw [ite_eq_right hc, e1, e2, e3]
 
 theorem sealParts_ct_length (z eph pt : List UInt8) : (sealParts z eph pt).1.length = pt.length := by
   have := ksFix_length_ge (encKey z eph) (icbOf z eph) pt.length
@@ -361,5 +361,73 @@ theorem sealParts_ct_injective (z eph pt pt' : List UInt8) (hlen : pt.length = p
     _ = xorBytes (xorBytes pt' (ksFix (encKey z eph) (icbOf z eph) pt.length))
         (ksFix (encKey z eph) (icbOf z eph) pt.length) := by rw [h]
     _ = pt' := b
+
+/-- The ephemeral public key has the length of the profile. -/
+theorem ephPublic_length (pr : Profile) (priv eph : List UInt8)
+    (h : ephPublic pr priv = some eph) : eph.length = pr.pubLen := by
+  cases pr with
+  | A =>
+    simp only [ephPublic] at h
+    split at h
+    · injection h with h
+      subst h
+      simp [x25519, natToLE, Profile.pubLen]
+    · simp at h
+  | B =>
+    simp only [ephPublic] at h
+    split at h
+    · cases hs : smul (bytesToNat priv) pG with
+      | none => simp [hs] at h
+      | some q =>
+        simp [hs] at h
+        subst h
+        simp [compress, Kdf.natBE, Profile.pubLen]
+    · simp at h
+
+/-- What a successful concealment consists of. -/
+theorem conceal_some (pr : Profile) (hnPub ephPriv plain out : List UInt8)
+    (h : conceal pr hnPub ephPriv plain = some out) :
+    ∃ eph z, ephPublic pr ephPriv = some eph ∧ sharedSecret pr ephPriv hnPub = some z ∧
+      out = sealWith z eph plain := by
+  cases hE : ephPublic pr ephPriv with
+  | none => simp [conceal, hE] at h
+  | some eph =>
+    cases hZ : sharedSecret pr ephPriv hnPub with
+    | none => simp [conceal, hE, hZ] at h
+    | some z =>
+      simp [conceal, hE, hZ] at h
+      exact ⟨eph, z, rfl, rfl, h.symm⟩
+
+/-- De-concealment inverts concealment whenever the Diffie-Hellman computations of the two
+sides agree on the ephemeral key actually used. -/
+theorem deconceal_conceal_of_agree (pr : Profile) (hnPub hnPriv ephPriv plain out : List UInt8)
+    (hagree : ∀ eph, ephPublic pr ephPriv = some eph →
+      sharedSecret pr ephPriv hnPub = sharedSecret pr hnPriv eph)
+    (hout : conceal pr hnPub ephPriv plain = some out) :
+    deconceal pr hnPriv out = some plain := by
+  obtain ⟨eph, z, he, hz, rfl⟩ := conceal_some pr hnPub ephPriv plain out hout
+  exact deconceal_sealWith pr hnPriv eph z plain (ephPublic_length pr ephPriv eph he)
+    ((hagree eph he).symm.trans hz)
+
+/-- The scheme output of a successful concealment has the layout ephemeral key, ciphertext,
+tag, and its length is that of the key, the plaintext and 8 octets: the plaintext length is
+the only plaintext property visible in the output size. -/
+theorem conceal_length (pr : Profile) (hnPub ephPriv plain out : List UInt8)
+    (h : conceal pr hnPub ephPriv plain = some out) :
+    out.length = pr.pubLen + plain.length + 8 := by
+  obtain ⟨eph, z, he, _, rfl⟩ := conceal_some pr hnPub ephPriv plain out h
+  rw [sealWith_length, ephPublic_length pr ephPriv eph he]
+
+theorem sealWith_take (z eph pt : List UInt8) : (sealWith z eph pt).take eph.length = eph := by
+  simp only [sealWith, List.append_assoc]
+  exact List.take_left' rfl
+
+/-- The first octets of the scheme output are the ephemeral public key, which depends only on
+the ephemeral private key and not on the plaintext. -/
+theorem conceal_prefix (pr : Profile) (hnPub ephPriv plain out : List UInt8)
+    (h : conceal pr hnPub ephPriv plain = some out) :
+    ephPublic pr ephPriv = some (out.take pr.pubLen) := by
+  obtain ⟨eph, z, he, _, rfl⟩ := conceal_some pr hnPub ephPriv plain out h
+  rw [← ephPublic_length pr ephPriv eph he, sealWith_take, he]
 
 end FiveGLean.Crypto.Ecies
