@@ -173,6 +173,10 @@ import FiveGLean.TS38331.SiRequest
 import FiveGLean.TS38331.SibReception
 import FiveGLean.TS38331.MeasConfig
 import FiveGLean.TS38331.MeasEventsMore
+import FiveGLean.TS38331.MeasReporting
+import FiveGLean.TS38331.MeasReport
+import FiveGLean.TS38331.MeasLogging
+import FiveGLean.TS38331.MeasPerform
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
