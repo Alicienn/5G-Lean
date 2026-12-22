@@ -115,7 +115,7 @@ theorem readSo_soBytes (si : SI) (so : Nat) (r : Bytes) (h : so < 65536)
     readSo si (soBytes si so ++ r) = .ok (so, r) := by
   unfold readSo soBytes
   by_cases hs : si.hasSo
-  · simp only [hs, if_true, List.cons_append, List.nil_append]
+  · simp only [hs, ite_true, List.cons_append, List.nil_append]
     rw [toNat_octet (by omega), toNat_octet (by omega)]
     simp only [Except.ok.injEq, Prod.mk.injEq, and_true]
     omega
@@ -299,7 +299,7 @@ theorem decodeAmd_encodeAmd (l : AmSn) (x : Amd) (h : x.wf l) :
     cases p <;> simp [b2n]
   · simp only [Amd.encode, decodeAmd, AmSn.modulus, AmSn.bits] at hsn ⊢
     have hb := bit_amd (p := b2n p) (si := si.code) (a := sn / 65536) (by omega) hc (by omega)
-    simp only [hb.1, hb.2.1, hb.2.2.1, hb.2.2.2, SI.ofCode_code]
+    simp only [hb.1, hb.2.1, hb.2.2.1, SI.ofCode_code]
     simp (disch := first | omega | assumption) [readSo_soBytes, nonEmpty_of_ne, toNat_octet,
       bind, Except.bind]
     have hf : field (octet (128 + b2n p * 64 + si.code * 16 + sn / 65536)) 1 2 = sn / 65536 := by
@@ -487,14 +487,14 @@ theorem decodeNack_encode (l : AmSn) (more : Bool) (n : Nack) (r : Bytes) (h : n
   cases l
   · simp only [AmSn.modulus, AmSn.bits] at hsn
     have hb := nackBits12 (x := n.sn % 16) (by omega) more n.so.isSome n.range.isSome
-    simp only [Nack.encode, decodeNack, List.cons_append, List.append_assoc]
+    simp only [Nack.encode, decodeNack, List.cons_append]
     have hb1 : (octet (n.sn / 16)).toNat = n.sn / 16 := toNat_octet (by omega)
     simp only [hb.2.2.1, hb.2.2.2, ht, hb.2.1, hb.1, hb1]
     have : n.sn / 16 * 16 + n.sn % 16 = n.sn := by omega
     simp [this]
   · simp only [AmSn.modulus, AmSn.bits] at hsn
     have hb := nackBits18 (x := n.sn % 4) (by omega) more n.so.isSome n.range.isSome
-    simp only [Nack.encode, decodeNack, List.cons_append, List.append_assoc]
+    simp only [Nack.encode, decodeNack, List.cons_append]
     have hb1 : (octet (n.sn / 1024)).toNat = n.sn / 1024 := toNat_octet (by omega)
     have hb2 : (octet (n.sn / 4 % 256)).toNat = n.sn / 4 % 256 := toNat_octet (by omega)
     simp only [hb.2.2.1, hb.2.2.2, ht, hb.2.1, hb.1, hb1, hb2]
@@ -545,7 +545,7 @@ theorem decodeStatus_encode (l : AmSn) (s : Status) (rest : Bytes) (h : s.wf l) 
       simp only [bit, field, toNat_octet (by omega : ack / 256 < 256)]
       refine ⟨by omega, ?_, by omega⟩
       simp; omega
-    simp only [Status.encode, decodeStatus, List.cons_append, hf.2.1, h3.1, hf.1, hb1]
+    simp only [Status.encode, decodeStatus, List.cons_append, hf.2.1, h3.1, hf.1]
     simp only [List.length_append]
     rw [key (List.length (encodeNacks AmSn.twelve ns) + List.length rest) rest (by omega)]
     have hb2 : (octet (ack % 256)).toNat = ack % 256 := toNat_octet (by omega)
@@ -631,7 +631,7 @@ theorem decodeAmPdu_encode (l : AmSn) (x : AmPdu) (h : x.wf l) :
   cases x with
   | data d =>
     obtain ⟨b, r, he, hb⟩ := amd_encode_dc l d h
-    simp only [AmPdu.encode, he, decodeAmPdu, hb, if_true]
+    simp only [AmPdu.encode, he, decodeAmPdu, hb, ite_true]
     rw [← he, decodeAmd_encodeAmd l d h]; rfl
   | status s =>
     obtain ⟨b, r, he, hb⟩ := status_encode_dc l s h

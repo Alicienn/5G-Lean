@@ -88,7 +88,7 @@ def PtrsDensity.timeRank : PtrsDensity → Nat
   | .undefined => 1000
 
 /-- The frequency density grows (not present, 2, 4) with the scheduled bandwidth. -/
-theorem freqDensity_mono (nRb0 nRb1 a b : Nat) (h0 : nRb0 ≤ nRb1) (hab : a ≤ b) :
+theorem freqDensity_mono (nRb0 nRb1 a b : Nat) (_h0 : nRb0 ≤ nRb1) (hab : a ≤ b) :
     (freqDensity nRb0 nRb1 a).freqRank ≤ (freqDensity nRb0 nRb1 b).freqRank := by
   unfold freqDensity
   repeat' split
@@ -97,8 +97,8 @@ theorem freqDensity_mono (nRb0 nRb1 a b : Nat) (h0 : nRb0 ≤ nRb1) (hab : a ≤
 
 /-- For thresholds in increasing order, the time density becomes denser (smaller `L`) with the
 MCS: the rank is monotone. -/
-theorem timeDensity_mono (t : PtrsMcsThresholds) (h1 : t.mcs1 ≤ t.mcs2) (h2 : t.mcs2 ≤ t.mcs3)
-    (h3 : t.mcs3 ≤ t.mcs4) (a b : Nat) (hab : a ≤ b) (hb : b < t.mcs4) :
+theorem timeDensity_mono (t : PtrsMcsThresholds) (_h1 : t.mcs1 ≤ t.mcs2) (_h2 : t.mcs2 ≤ t.mcs3)
+    (_h3 : t.mcs3 ≤ t.mcs4) (a b : Nat) (hab : a ≤ b) (hb : b < t.mcs4) :
     (timeDensity t a).timeRank ≤ (timeDensity t b).timeRank := by
   unfold timeDensity
   repeat' split
@@ -358,7 +358,7 @@ theorem ptrsTpPattern_rows (n0 n1 n2 n3 n4 nRb : Nat) (h1 : n1 ≤ n3) (h2 : n2 
 
 /-- The number of PT-RS samples (groups times samples per group) does not decrease with the bandwidth
 for thresholds in increasing order. -/
-theorem ptrsTpPattern_mono (n0 n1 n2 n3 n4 a b : Nat) (x y : Nat × Nat) (h1 : n0 ≤ n1) (h2 : n1 ≤ n2)
+theorem ptrsTpPattern_mono (n0 n1 n2 n3 n4 a b : Nat) (x y : Nat × Nat) (_h1 : n0 ≤ n1) (h2 : n1 ≤ n2)
     (h3 : n2 ≤ n3) (h4 : n3 ≤ n4) (hab : a ≤ b)
     (ha : ptrsTpPattern n0 n1 n2 n3 n4 a = some x) (hb : ptrsTpPattern n0 n1 n2 n3 n4 b = some y) :
     x.1 * x.2 ≤ y.1 * y.2 := by

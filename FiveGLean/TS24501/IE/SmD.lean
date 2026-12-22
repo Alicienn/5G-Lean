@@ -201,7 +201,7 @@ theorem ids_roundtrip (l : List (Fin 16)) :
   | cons i l ih =>
     simp only [List.map_cons, ih, List.cons.injEq, and_true]
     apply Fin.ext
-    simp only [fin', fld_octet, toNat_octet_mod]
+    simp only [fin', fld_octet]
     have := i.isLt
     omega
 

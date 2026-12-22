@@ -184,7 +184,7 @@ def rel3 := run (icsReq [(1, [])] ++
    gEnv (.releaseDone [ie idUserLocationInformation .ignore (.int 3)]), toAmf])
 #guard (gs rel3).amfId == none && (gs rel3).ctx.isNone && !(gs rel3).relCmd
 #guard (as rel3).amfId == none && !(as rel3).relPending
-#guard hasOut rel3 (fun | .inr (.eff (.use (.top idUserLocationInformation))) => true | _ => false)
+#guard hasOut rel3 (fun | .inr (.eff (.use (.top _idUserLocationInformation))) => true | _ => false)
 -- the command carries both identifiers when the RAN UE NGAP ID is available
 #guard (releaseCommand (.pair 7 9) (.radioNetwork 4)).ranUeId == some 9
 #guard (releaseCommand (.amfOnly 7) (.radioNetwork 4)).ranUeId == none

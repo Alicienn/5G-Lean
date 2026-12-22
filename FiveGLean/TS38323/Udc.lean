@@ -310,7 +310,7 @@ def UdcState.Sync (a b : UdcState) : Prop := a.size = b.size ∧ a.buf = b.buf
 /-- **Round trip.** With a sound DEFLATE, a receiver whose buffer mirrors the compressor's (and
 whose compressor was not just reset) recovers every SDU and stays synchronised. -/
 theorem udc_roundtrip (D : Deflate) (hD : D.Sound) (tx rx : UdcState) (sdu : Bytes)
-    (hs : tx.Sync rx) (hr : tx.resetPending = false) (hw : tx.size ≤ 2 ^ 32) :
+    (hs : tx.Sync rx) (hr : tx.resetPending = false) (_hw : tx.size ≤ 2 ^ 32) :
     let c := udcCompress D tx sdu
     let d := udcDecompress D rx c.2
     d.2 = .sdu sdu ∧ c.1.Sync d.1 ∨

@@ -206,7 +206,7 @@ theorem decodeRarOne_encode (noRar : Nat → Bool) (e : Bool) (s : RarSub) (hw :
   | backoff bi =>
     have : bi < 16 := hw
     simp only [] at h2 h3
-    simp [decodeRarOne, h2, h3, RarSub.body]
+    simp [decodeRarOne, h2, RarSub.body]
     omega
   | rapidOnly r =>
     obtain ⟨hr, hn⟩ := hw
