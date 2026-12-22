@@ -77,7 +77,7 @@ theorem read_skips_mtc (p : Policy) (s : Sender) (h : s.mtcProvider = none) :
   cases s
   simp_all
 
-def notAllowed : Failure := ⟨403, "AF_NOT_AUTHORIZED"⟩
+def notAllowed : Failure := ⟨403, "AF_NOT_ALLOWED"⟩
 def userNotFound : Failure := ⟨404, "USER_NOT_FOUND"⟩
 def groupNotFound : Failure := ⟨404, "GROUP_IDENTIFIER_NOT_FOUND"⟩
 def dataNotFound : Failure := ⟨404, "DATA_NOT_FOUND"⟩
@@ -180,7 +180,7 @@ theorem sor_to_amf (f : String → String) (i : String) (s : SorState) (h : s.am
 @[req "REQ-29503-5.6.2.2.4-003" "REQ-29503-5.6.2.2.4-004"]
 def sorCheck (u : UeState) : Reply Unit :=
   if !u.exists_ then .error userNotFound
-  else if !u.registered then .error ⟨403, "UE_NOT_REGISTERED"⟩
+  else if !u.registered then .error ⟨403, "DETACHED_USER"⟩
   else .ok ()
 
 /-! ## AF entries (clauses 5.6.2.2.5, 5.6.2.3.3, 5.6.2.4.3 and 5.6.2.5.3) -/

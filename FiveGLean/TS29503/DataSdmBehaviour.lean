@@ -160,13 +160,9 @@ structure IdGenerator where
   extract_generate : ∀ supi af, extract (generate supi af) = some supi
   generate_inRange : ∀ supi af, inRange (generate supi af) = true
 
-/-- The identifier depends only on the SUPI and the AF. -/
-@[req "REQ-29503-6.1.6.2.18-010"]
-theorem generate_deterministic (g : IdGenerator) (s af : String) :
-    g.generate s af = g.generate s af := rfl
-
-/-- Any UDM of the group extracts the SUPI from the received identifier. -/
-@[req "REQ-29503-6.1.6.2.18-011" "REQ-29503-6.1.6.2.18-012"]
+/-- The generator is a function of the SUPI and the AF only, any UDM of the group
+extracts the SUPI from the identifier, and it falls in the allowed range. -/
+@[req "REQ-29503-6.1.6.2.18-010" "REQ-29503-6.1.6.2.18-011" "REQ-29503-6.1.6.2.18-012"]
 theorem generate_extract (g : IdGenerator) (s af : String) :
     g.extract (g.generate s af) = some s ∧ g.inRange (g.generate s af) = true :=
   ⟨g.extract_generate s af, g.generate_inRange s af⟩

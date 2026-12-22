@@ -102,8 +102,8 @@ structure Env where
 
 def userNotFound : Failure := ⟨404, "USER_NOT_FOUND"⟩
 def monitoringNotAllowed : Failure := ⟨403, "MONITORING_NOT_ALLOWED"⟩
-def eventUnsupported : Failure := ⟨403, "EVENT_UNSUPPORTED"⟩
-def senderNotAllowed : Failure := ⟨403, "AF_NOT_AUTHORIZED"⟩
+def eventUnsupported : Failure := ⟨501, "UNSUPPORTED_MONITORING_EVENT_TYPE"⟩
+def senderNotAllowed : Failure := ⟨403, "AF_NOT_ALLOWED"⟩
 def optionalIeIncorrect : Failure := ⟨400, "OPTIONAL_IE_INCORRECT"⟩
 
 /-- The MTC provider and AF check is performed only when either is received. -/
@@ -122,7 +122,8 @@ def modeOk (env : Env) (q : Request) : Bool :=
   | none => true
   | some m => q.monitorings.all (fun x => env.modeApplies m x.event)
 
-/-- The checks of a subscription creation, in order. -/
+/-- The checks of a subscription creation, in order. An unsupported event type is
+answered as in the response table (`501`), see AMB-2950302. -/
 @[req "REQ-29503-5.5.2.2.2-038" "REQ-29503-5.5.2.2.2-039" "REQ-29503-5.5.2.2.2-041"]
 def check (env : Env) (q : Request) : Reply Unit :=
   if !env.exists_ then .error userNotFound

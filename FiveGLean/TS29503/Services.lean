@@ -20,7 +20,13 @@ open FiveGLean.TS29503.Ueau (Failure Reply ErrorBody errorBody)
 
 def userNotFound : Failure := ⟨404, "USER_NOT_FOUND"⟩
 def dataNotFound : Failure := ⟨404, "DATA_NOT_FOUND"⟩
-def notAuthorized : Failure := ⟨403, "NOT_AUTHORIZED"⟩
+/-- The `403` cause of a refused authorization: the slice, then the DNN, then the
+service type, then the MTC provider or AF. -/
+def refusal (snssaiKnown dnnKnown typeKnown : Bool) : Failure :=
+  if !snssaiKnown then ⟨403, "SNSSAI_NOT_ALLOWED"⟩
+  else if !dnnKnown then ⟨403, "DNN_NOT_ALLOWED"⟩
+  else if !typeKnown then ⟨403, "SERVICE_TYPE_NOT_ALLOWED"⟩
+  else ⟨403, "MTC_PROVIDER_NOT_ALLOWED"⟩
 def authorizationNotFound : Failure := ⟨404, "AUTHORIZATION_NOT_FOUND"⟩
 
 /-- The check on the MTC provider and the AF is made only when one is received. -/
@@ -61,7 +67,8 @@ def niddAuthorize (data : Option NiddData) (senderAllowed : Bool) (i : NiddInfo)
   | none => .error userNotFound
   | some d =>
     if !d.allowed.contains (i.snssai, i.dnn) || !senderOk i.mtcProvider none senderAllowed then
-      .error notAuthorized
+      .error (refusal (d.allowed.any (·.1 == i.snssai)) (d.allowed.contains (i.snssai, i.dnn))
+        true)
     else .ok (grantedValidity requested d.validity)
 
 theorem niddAuthorize_ok (d : NiddData) (b : Bool) (i : NiddInfo) (r v : Option Nat)
@@ -140,7 +147,8 @@ def serviceAuthorize (data : Option ServiceData) (senderAllowed : Bool) (q : Ser
   | some d =>
     if !d.allowed.contains (q.snssai, q.dnn, q.serviceType) ||
         !senderOk q.mtcProvider q.afId senderAllowed then
-      .error notAuthorized
+      .error (refusal (d.allowed.any (·.1 == q.snssai)) (d.allowed.any (fun a => a.1 == q.snssai
+        && a.2.1 == q.dnn)) (d.allowed.contains (q.snssai, q.dnn, q.serviceType)))
     else
       .ok { target := if q.group then d.internalGroupId.getD d.supi else d.supi, id := nextId }
 
