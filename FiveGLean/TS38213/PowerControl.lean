@@ -13,7 +13,9 @@ All powers are integers in milli-dB (mdBm for absolute power), so the model is
 executable and exact. `10·log₁₀ x` is computed by an integer algorithm
 (`tenLog10`), correct within 2 mdB. The path loss term `α · PL` uses `α` in
 percent (`α ∈ {0, 40, 50, 60, 70, 80, 90, 100}`) and rounds towards −∞.
-The equations of the clause are absent from the converted text (AMB-3801).
+The formulas are those of the equations of the clause; the parameter selection is in
+`PuschParams.lean`, `PathLossRs.lean` and `PucchSrsPower.lean`, the closed loop states in
+`ClosedLoop.lean`.
 -/
 
 namespace FiveGLean.TS38213
@@ -40,13 +42,13 @@ def tenLog10 (x : Nat) : Int :=
 /-! ### TPC commands -/
 
 /-- Table 7.1.1-1 (accumulated column): accumulated `δ` in dB (PUSCH). -/
-@[req "REQ-38213-7.1.1-211" "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213" "REQ-38213-7.1.1-214"]
+@[req "REQ-38213-7.1.1-217" "REQ-38213-7.1.1-218" "REQ-38213-7.1.1-219" "REQ-38213-7.1.1-220"]
 def tpcAccumulated : Nat → Option Int
   | 0 => some (-1) | 1 => some 0 | 2 => some 1 | 3 => some 3 | _ => none
 
 /-- Table 7.2.1-1: accumulated `δ` in dB (PUCCH); the same values as the accumulated column of
 Table 7.1.1-1. -/
-@[req "REQ-38213-7.2.1-096" "REQ-38213-7.2.1-097" "REQ-38213-7.2.1-098" "REQ-38213-7.2.1-099"]
+@[req "REQ-38213-7.2.1-107" "REQ-38213-7.2.1-108" "REQ-38213-7.2.1-109" "REQ-38213-7.2.1-110"]
 def tpcAccumulatedPucch : Nat → Option Int
   | 0 => some (-1) | 1 => some 0 | 2 => some 1 | 3 => some 3 | _ => none
 
@@ -58,7 +60,7 @@ theorem tpcAccumulatedPucch_eq : tpcAccumulatedPucch = tpcAccumulated := by
   | _ + 4 => rfl
 
 /-- Table 7.1.1-1 (absolute column): absolute `δ` in dB (PUSCH). -/
-@[req "REQ-38213-7.1.1-211" "REQ-38213-7.1.1-212" "REQ-38213-7.1.1-213" "REQ-38213-7.1.1-214"]
+@[req "REQ-38213-7.1.1-217" "REQ-38213-7.1.1-218" "REQ-38213-7.1.1-219" "REQ-38213-7.1.1-220"]
 def tpcAbsolute : Nat → Option Int
   | 0 => some (-4) | 1 => some (-1) | 2 => some 1 | 3 => some 4 | _ => none
 
@@ -66,8 +68,7 @@ def tpcAbsolute : Nat → Option Int
 milli-dB. In accumulation mode `δ` is added unless the UE has reached maximum
 power and `δ ≥ 0`, or minimum power and `δ ≤ 0`; in absolute mode the state is
 `δ`. `delta` is the sum of the TPC commands received in the window. -/
-@[req "REQ-38213-7.1.1-181" "REQ-38213-7.1.1-187" "REQ-38213-7.1.1-188"
-  "REQ-38213-7.1.1-198"]
+@[req "REQ-38213-7.1.1-193" "REQ-38213-7.1.1-194" "REQ-38213-7.1.1-204" "REQ-38213-7.1.1-205"]
 def adjState (accumulate : Bool) (f delta : Int) (atMax atMin : Bool) : Int :=
   if accumulate then
     if (atMax && decide (0 ≤ delta)) || (atMin && decide (delta ≤ 0)) then f else f + delta
@@ -88,7 +89,6 @@ theorem adjState_acc (f delta : Int) : adjState true f delta false false = f + d
   simp [adjState]
 
 /-- The initial value after a reset or a random access response (`f = 0`). -/
-@[req "REQ-38213-7.1.1-189"]
 def adjReset : Int := 0
 
 /-! ### Transmit power -/
@@ -111,7 +111,7 @@ structure PuschPower where
   f : Int
 
 /-- Clause 7.1.1: `P_PUSCH = min(P_CMAX, P_0 + 10 log₁₀(2^μ M_RB) + α PL + Δ_TF + f)`. -/
-@[req "REQ-38213-7.1.1-095" "REQ-38213-7.1.1-181"]
+@[req "REQ-38213-7.1.1-007" "REQ-38213-7.1.1-008" "REQ-38213-7.1.1-010" "REQ-38213-7.1.1-099"]
 def puschPower (p : PuschPower) : Int :=
   min p.pcmax (p.p0 + bwTerm p.mu p.mRb + alphaPl p.alphaPct p.pl + p.deltaTf + p.f)
 
@@ -127,7 +127,7 @@ structure PucchPower where
   g : Int
 
 /-- Clause 7.2.1: `P_PUCCH = min(P_CMAX, P_0 + 10 log₁₀(2^μ M_RB) + PL + Δ_F + Δ_TF + g)`. -/
-@[req "REQ-38213-7.2.1-019" "REQ-38213-7.2.1-063"]
+@[req "REQ-38213-7.2.1-007" "REQ-38213-7.2.1-008" "REQ-38213-7.2.1-010" "REQ-38213-7.2.1-024"]
 def pucchPower (p : PucchPower) : Int :=
   min p.pcmax (p.p0 + bwTerm p.mu p.mRb + p.pl + p.deltaF + p.deltaTf + p.g)
 
@@ -142,7 +142,7 @@ structure SrsPower where
   h : Int
 
 /-- Clause 7.3.1: `P_SRS = min(P_CMAX, P_0 + 10 log₁₀(2^μ M_SRS) + α PL + h)`. -/
-@[req "REQ-38213-7.3.1-008" "REQ-38213-7.3.1-028"]
+@[req "REQ-38213-7.3.1-001" "REQ-38213-7.3.1-002" "REQ-38213-7.3.1-004" "REQ-38213-7.3.1-008"]
 def srsPower (p : SrsPower) : Int :=
   min p.pcmax (p.p0 + bwTerm p.mu p.mSrs + alphaPl p.alphaPct p.pl + p.h)
 
