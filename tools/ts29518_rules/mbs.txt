@@ -1,0 +1,101 @@
+@6.5.6.2.2 ContextCreateReqData
+001|mbsServiceArea|R|localBroadcast
+002|mbsServiceAreaInfoList|R|locationDependentBroadcast
+003|n2MbsSmInfo|R|-
+003|n2MbsSmInfo|C|n2SessionManagementInformation
+004|notifyUri|C|statusNotificationUri
+005|snssai|R|-
+006|mbsmfId|O|-
+007|mbsmfServiceInstId|O|-
+@6.5.6.2.3 ContextCreateRspData
+001|n2MbsSmInfoList|C|n2SessionManagementInformation
+002|operationStatus|R|allNgRanResponded
+002|operationStatus|V|allNgRanResponded|MBS_SESSION_START_COMPLETE
+@6.5.6.2.4 ContextStatusNotification
+001|areaSessionId|R|locationDependentBroadcast
+002|n2MbsSmInfoList|C|n2SessionManagementInformation
+003|operationStatus|V|startRequested&allNgRanResponded|MBS_SESSION_START_COMPLETE
+003|operationStatus|V|updateRequested&allNgRanResponded|MBS_SESSION_UPDATE_COMPLETE
+004|operationStatus|V|startRequested&maxResponseTimeElapsed&!allNgRanResponded|MBS_SESSION_START_INCOMPLETE
+004|operationStatus|V|updateRequested&maxResponseTimeElapsed&!allNgRanResponded|MBS_SESSION_UPDATE_INCOMPLETE
+005|operationEvents|O|-
+006|releasedInd|V|allNgRanRequestedRelease&contextReleasedAtAmf|true
+@6.5.6.2.5 ContextUpdateReqData
+001|mbsServiceArea|O|!locationDependentBroadcast
+002|mbsServiceAreaInfoList|O|localBroadcast
+003|n2MbsSmInfo|C|n2SessionManagementInformation
+004|ranIdList|O|updateOnlySpecificNgRans
+005|noNgapSignallingInd|O|amfReselectionAfterFailure
+006,007|noNgapSignallingInd|C|amfMaySkipNgapSignalling
+008|notifyUri|C|statusNotificationUri
+009|n2MbsInfoChangeInd|C|whetherN2InformationChanged
+@6.5.6.2.6 ContextUpdateRspData
+001|n2MbsSmInfoList|C|n2SessionManagementInformation
+002|operationStatus|R|allNgRanResponded
+@6.5.6.2.7 N2MbsSmInfo
+001|ngapIeType|C|ngapIeTypeOfNgapData
+002|ngapData|C|binaryPartReference
+003|ranId|C|globalRanIdOfSourceOrTargetGnb
+004|ranId|R|sentByAmfToConsumer
+005|ranId|R|sentByConsumerInNotifyResponse
+@6.5.6.2.8 OperationEvent
+001|amfId|R|amfChangeEvent
+002|ngranFailureEventList|R|ngRanRelatedEvent
+@6.5.6.2.9 NgranFailureEvent
+001|ngranId|C|gnbId
+002|ngranFailureIndication|C|ngRanFailureInformation
+@6.5.6.2.10 ContextStatusNotificationResponse
+001|areaSessionId|R|locationDependentBroadcast
+002|n2MbsSmInfoList|C|n2SessionManagementInformation
+@6.6.6.2.2 MbsN2MessageTransferReqData
+001|mbsSessionId|R|-
+002|areaSessionId|O|locationDependentMulticast
+003|n2MbsSmInfo|C|n2SessionInformationForNgRan
+004|supportedFeatures|R|optionalFeatureSupported
+005|ranNodeIdList|C|targetNgRanNodeIds
+006|notifyUri|C|failureNotificationUri
+007|notifyCorrelationId|C|notificationCorrelationId
+@6.6.6.2.3 MbsN2MessageTransferRspData
+001|result|C|n2TransferResultAtAmf
+002|supportedFeatures|R|optionalFeatureSupported
+@6.6.6.2.4 N2MbsSmInfo
+001|ngapIeType|C|ngapIeTypeOfNgapData
+002|ngapData|C|binaryPartReference
+@6.6.6.2.5 Notification
+001|areaSessionId|R|areaSessionIdInRequest
+002|notifyCorrelationId|R|correlationIdInRequest
+003|notifyCorrelationId|C|correlationIdOfRequest
+@6.6.6.2.6 RanFailure
+001|ranFailureCause|C|ngapFailureCauseFromNgRan
+002|ranFailureIndication|R|messageNotDeliveredToNgRan
+=
+=/-- N2 binary parts use the `vnd.3gpp.ngap` content type (NGAP IEs of TS 38.413,
+=clause 9.3.5, ASN.1 encoded). -/
+=@[req "REQ-29518-6.5.6.4.1-001" "REQ-29518-6.5.6.4.2.1-001" "REQ-29518-6.6.6.4.1-001"
+=  "REQ-29518-6.6.6.4.2.1-001"]
+=def n2ContentType : String := "vnd.3gpp.ngap"
+=
+=/-- NGAP IEs carried for class MBS-SM in `Namf_MBSBroadcast` (Table 6.5.6.4.2.2-1). -/
+=@[req "REQ-29518-6.5.6.4.2.2-001"]
+=def broadcastNgapIes : List String :=
+=  ["MBS Session Setup or Modification Request Transfer",
+=   "MBS Session Setup or Modification Response Transfer",
+=   "MBS Session Setup or Modification Failure Transfer",
+=   "MBS Session Release Response Transfer", "Broadcast Transport Request Transfer",
+=   "Broadcast Transport Response Transfer", "Broadcast Transport Failure Transfer"]
+=
+=/-- NGAP IEs carried in `Namf_MBSCommunication` (Table 6.6.6.4.2.2-1). -/
+=@[req "REQ-29518-6.6.6.4.2.2-001"]
+=def multicastNgapIes : List String :=
+=  ["Multicast Session Activation Request Transfer",
+=   "Multicast Session Deactivation Request Transfer",
+=   "Multicast Session Update Request Transfer"]
+=
+=/-- Simple data types: these APIs define none of their own (empty tables). -/
+=@[req "REQ-29518-6.5.6.3.2-001" "REQ-29518-6.6.6.3.2-001"]
+=def ownSimpleTypes : List String := []
+=
+=/-- Values of `OperationStatus` (Table 6.5.6.3.3-1). -/
+=def operationStatusValues : List String :=
+=  ["MBS_SESSION_START_COMPLETE", "MBS_SESSION_START_INCOMPLETE",
+=   "MBS_SESSION_UPDATE_COMPLETE", "MBS_SESSION_UPDATE_INCOMPLETE"]

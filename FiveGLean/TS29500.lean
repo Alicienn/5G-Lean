@@ -8,6 +8,27 @@ import FiveGLean.TS29500.Tests
 import FiveGLean.TS29500.ReqHeaders
 import FiveGLean.TS29500.ReqHeadersTests
 import FiveGLean.TS29500.RespHeadersTests
+import FiveGLean.TS29500.Framework
+import FiveGLean.TS29500.Routing
+import FiveGLean.TS29500.Subscriptions
+import FiveGLean.TS29500.FrameworkTests
+import FiveGLean.TS29500.LoadControl
+import FiveGLean.TS29500.Overload
+import FiveGLean.TS29500.OverloadTests
+import FiveGLean.TS29500.Stateless
+import FiveGLean.TS29500.Extensibility
+import FiveGLean.TS29500.Security
+import FiveGLean.TS29500.Priority
+import FiveGLean.TS29500.ClauseSixTests
+import FiveGLean.TS29500.Indirect
+import FiveGLean.TS29500.IndirectDiscovery
+import FiveGLean.TS29500.IndirectErrors
+import FiveGLean.TS29500.IndirectAuth
+import FiveGLean.TS29500.IndirectTests
+import FiveGLean.TS29500.Timeout
+import FiveGLean.TS29500.Binding
+import FiveGLean.TS29500.PeerInfo
+import FiveGLean.TS29500.LateBindingTests
 
 /-!
 # TS 29.500: 5G System; Technical Realization of Service Based Architecture
@@ -29,4 +50,11 @@ Umbrella module for clauses 5.2.1, 5.2.2, 5.2.3.3, 5.2.4, 5.2.5, 5.2.6, 5.2.7, 5
 
 Waivers and abstractions: `FiveGLean/TS29500/Waivers.md` and
 `FiveGLean/TS29500/WaiversRespHeaders.md`.
+
+Clauses 4, 5 and 6 and Annexes B and D, the framework reused by the service specifications:
+`Framework` (clauses 4, 5), `Routing` (6.1), `Subscriptions` (6.2), `LoadControl` (6.3),
+`Overload` (6.4), `Stateless` (6.5), `Extensibility` (6.6), `Security` (6.7), `Priority`
+(6.8, 6.9), `Indirect*` (6.10), `Timeout` (6.11), `Binding` (6.12), `PeerInfo` (6.13, 6.14,
+annexes). Network dependent decisions (policy, reachability, local configuration) are
+parameters.
 -/
