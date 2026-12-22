@@ -200,6 +200,7 @@ import FiveGLean.TS38331.UeInformation
 import FiveGLean.TS38331.ConnectionDetail
 import FiveGLean.TS38331.AccessControl
 import FiveGLean.TS38331.LinkFailure
+import FiveGLean.TS38331.IdleMeas
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
