@@ -6151,6 +6151,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: the value alone, delimited by the filter contents length.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
+## AMB-2455404
+
+- **TS / clause**: TS 24.554 clause 7.2.3.5
+- **Issue**: The modification reject uses cause #16 "lack of local capabilities", while table 11.3.8.1 assigns value 16 to the unknown target UE IP address or MAC address and has no cause of that name.
+- **Interpretation chosen**: The value 16 given by the procedure is kept as a raw octet.
+- **Alternatives**: treat it as protocol error, unspecified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.lackOfCapabilitiesCode`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
