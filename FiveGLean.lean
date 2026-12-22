@@ -295,6 +295,10 @@ import FiveGLean.TS24301.ServiceRequestReject3
 import FiveGLean.TS24301.ServiceRequestRejectTests
 import FiveGLean.TS24301.ServiceRequestAbnormal
 import FiveGLean.TS24301.ServiceRequestAbnormalTests
+import FiveGLean.TS24301.PdnConnectivity
+import FiveGLean.TS24301.PdnConnectivityReject
+import FiveGLean.TS24301.PdnConnectivityTests
+import FiveGLean.TS24301.PdnConnectivityRejectTests
 import FiveGLean.TS24301.TauGeneral
 import FiveGLean.TS24301.TauGeneralTests
 import FiveGLean.TS24301.TauRequest
