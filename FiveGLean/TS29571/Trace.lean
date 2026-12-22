@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29571.Identifiers
 import FiveGLean.TS29571.Qos
+import FiveGLean.TS29571.Subscription2
 
 /-!
 # TS 29.571 clause 5.6: common data types related to 5G Trace
@@ -1418,19 +1419,13 @@ structure QoeTarget where
 def QoeTarget.valid (t : QoeTarget) : Bool :=
   t.imsi.all isValidImsi && t.supi.all (fun s => !s.isEmpty)
 
-/-- Address of a QoE collection entity (IPv4 or IPv6). -/
-inductive CollectionAddr where
-  | v4 (a : Ipv4Addr)
-  | v6 (a : Ipv6Addr)
-  deriving DecidableEq, Repr
-
 /-- Table 5.6.4.7-1: `QmcConfigInfo` (`MbsServiceType` kept as its wire string). -/
 structure QmcConfigInfo where
   qoeReference : String
   serviceType : Option QoeServiceType := none
   sliceScope : List Snssai := []
   areaScope : Option QmcAreaScope := none
-  qoeCollectionEntityAddress : Option CollectionAddr := none
+  qoeCollectionEntityAddress : Option Part2.IpAddr := none
   qoeTarget : Option QoeTarget := none
   mdtAlignmentInfo : Option String := none
   availableRanVisibleQoeMetrics : List AvailableRanVisibleQoeMetric := []
@@ -1443,9 +1438,6 @@ structure QmcConfigInfo where
 def QmcConfigInfo.valid (q : QmcConfigInfo) : Bool :=
   isValidQoeReference q.qoeReference && q.sliceScope.all Snssai.valid &&
   q.qoeTarget.all QoeTarget.valid && q.mdtAlignmentInfo.all isValidMdtAlignmentInfo &&
-  (match q.qoeCollectionEntityAddress with
-   | none => true
-   | some (.v4 a) => isValidIpv4Addr a
-   | some (.v6 a) => isValidIpv6Addr a)
+  q.qoeCollectionEntityAddress.all (fun a => a.valid && a.ipv6Prefix.isNone)
 
 end FiveGLean.TS29571
