@@ -276,7 +276,7 @@ access network identity. The first half of the output is CK', the second IK'. -/
 @[req "REQ-33501-A.3-001"]
 def ckIkPrime (ck ik : Octets) (servingNetworkName : String) (sqnXorAk : Octets) :
     Octets × Octets :=
-  let out := fiveGcKdf (ck ++ ik) [0x20] [FiveGLean.Crypto.Kdf.utf8 servingNetworkName, sqnXorAk]
+  let out := fiveGcKdf (ck ++ ik) [FiveGLean.Crypto.Kdf.fcCkIkPrime] [FiveGLean.Crypto.Kdf.utf8 servingNetworkName, sqnXorAk]
   (out.take 16, out.drop 16)
 
 end FiveGLean.TS33501
