@@ -21,9 +21,10 @@ open PucchUci (Fmt)
 #guard srSlotOccasion 4 1 1
 #guard !srSlotOccasion 0 0 5
 -- 7-symbol period, start symbol 2, offset 0: occasions at symbols 2 and 9 of every slot
-#guard srSymbolOccasion 7 0 2 5 2
-#guard srSymbolOccasion 7 0 2 5 9
-#guard !srSymbolOccasion 7 0 2 5 3
+#guard srSymbolOccasion 7 2 2
+#guard srSymbolOccasion 7 2 9
+#guard !srSymbolOccasion 7 2 3
+#guard srSymbolOccasion 2 3 1 && !srSymbolOccasion 2 3 0
 #guard srTransmit true 2 2
 #guard !srTransmit true 1 2
 #guard !srTransmit false 14 2
@@ -63,8 +64,9 @@ open PucchUci (Fmt)
 #guard (repWinner [⟨.csiHigh, 0⟩, ⟨.harq, 2⟩, ⟨.sr, 1⟩]).map (·.kind) == some .harq
 #guard (repWinner [⟨.sr, 3⟩, ⟨.sr, 1⟩]).map (·.startSlot) == some 1
 #guard (repWinner ([] : List RepPucch)) == none
-#guard (List.range 4).map (spatialSetting true) == [0, 1, 0, 1]
-#guard (List.range 8).map (spatialSetting false) == [0, 0, 1, 1, 0, 0, 1, 1]
+#guard (List.range 4).map (spatialSetting 4 true) == [0, 1, 0, 1]
+#guard (List.range 8).map (spatialSetting 8 false) == [0, 0, 1, 1, 0, 0, 1, 1]
+#guard (List.range 2).map (spatialSetting 2 false) == [0, 1]
 
 /-! ### 9.2.5 timeline and overlap -/
 
@@ -138,7 +140,8 @@ private def mergeFirst (g : List Res) : Res :=
 #guard (bestCandidate (-100) [⟨2, -105, false, 0⟩]).isNone
 #guard scellHasCandidate (-100) [⟨0, -90, false, 0⟩] && !scellHasCandidate (-100) []
 #guard newBeamSymbol 100 == 128
-#guard bfrWindowStart 10 none == 14 && bfrWindowStart 10 (some 3) == 17
+#guard bfrWindowStart 10 1 none == 14 && bfrWindowStart 10 0 (some 3) == 17 &&
+  bfrWindowStart 10 3 (some 3) == 38
 #guard (defaultBfdSet 2 [⟨1, 40, true⟩, ⟨2, 20, true⟩, ⟨3, 20, true⟩]).map (·.coreset) == [3, 2]
 
 -- RLF state machine: N310 = 3, N311 = 2, T310 = 100 ms
@@ -169,7 +172,7 @@ private def bcfg : BfdCfg := { maxCount := 3, timerMs := 10 }
 #guard maxCandidatesPerGroup 5 (4, 1) == some 20 && maxCandidatesPerGroup 5 (8, 1) == none
 #guard maxCandidatesPerGroup 6 (8, 4) == some 20 && maxCandidatesPerGroup 6 (4, 2) == some 10
 #guard maxCcesPerGroup 5 (4, 2) == some 32 && maxCcesPerGroup 6 (4, 1) == some 16
-#guard cellCapacity none 1 == 4 && cellCapacity (some 6) 2 == 12
+#guard cellCapacity none 3 2 2 == 7 && cellCapacity (some 6) 3 2 2 == 6
 -- 4 cells at 15 kHz, 4 at 30 kHz, capability 4: shares of 44 and 36
 #guard multiCellBudget 4 [4, 4] 0 44 == 4 * 44 * 4 / 8
 #guard multiCellBudget 4 [4, 4] 1 36 == 72

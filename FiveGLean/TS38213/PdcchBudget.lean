@@ -66,16 +66,18 @@ def maxCcesPerGroup (mu : Nat) (c : SpanCombo) : Option Nat :=
 
 /-! ### Budget with several cells -/
 
-/-- Capability `N_cells^cap · γ`: the reported `pdcch-BlindDetectionCA` (4 if not
-reported) scaled by the factor `R ∈ {1, 2}` of `BDFactorR`. -/
+/-- Capability `N_cells^cap`: the reported `pdcch-BlindDetectionCA`, otherwise
+`n0 + r · n1`, where `n0` and `n1` are the numbers of configured downlink cells of
+the two sets (without and with two `coresetPoolIndex` values) and `r ∈ {1, 2}` is
+the reported `R`. -/
 @[req "REQ-38213-10.1-279" "REQ-38213-10.1-280" "REQ-38213-10.1-281"]
-def cellCapacity (reported : Option Nat) (bdFactorR : Nat) : Nat := bdFactorR * reported.getD 4
+def cellCapacity (reported : Option Nat) (n0 n1 r : Nat) : Nat := reported.getD (n0 + r * n1)
 
-/-- Number of downlink cells per SCS configuration `μ = 0 … 3`. -/
+/-- Weighted numbers of downlink cells per SCS configuration `μ = 0 … 3`. -/
 abbrev CellsPerMu := List Nat
 
 /-- Budget (candidates or CCEs per slot) of the active BWPs of the cells with SCS
-`μ`, given the single-cell maximum `maxMu`: the plain per-cell maximum times the
+`μ` (each entry of `cells` is `N_cells,0 + γ · N_cells,1` for one SCS), given the single-cell maximum `maxMu`: the plain per-cell maximum times the
 number of cells when the total number of cells is within the capability, and the
 proportional share `⌊cap · max · n_μ / Σ n⌋` otherwise. -/
 @[req "REQ-38213-10.1-282" "REQ-38213-10.1-287" "REQ-38213-10.1-291"]
