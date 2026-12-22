@@ -11,3 +11,6 @@ The attribute tables are modelled with `FiveGLean.TS29502.DataRules`.
 * **"Should"** sentences are reported by `missingRecommended` and never make a message invalid.
 * Sentences that state what a receiver does (selection of an alternative anchor SMF, defaults of an
   absent attribute, replacement of an earlier value) are separate functions next to the rules.
+
+- `REQ-29502-C.1-001`: the ABNF grammar of the 3GPP custom headers is offered as input for
+  parsing tools; it is not behaviour of the SMF services.
