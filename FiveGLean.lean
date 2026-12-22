@@ -903,6 +903,7 @@ import FiveGLean.TS24229.UeEmergency
 import FiveGLean.TS24229.UeEcall
 import FiveGLean.TS24229.PcscfGeneral
 import FiveGLean.TS24229.PcscfRegister
+import FiveGLean.TS24229.PcscfSubscribe
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
