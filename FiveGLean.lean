@@ -114,11 +114,17 @@ import FiveGLean.TS36331.InterRat
 import FiveGLean.TS36331.Transfer
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS36423.EnDc.Admission
+import FiveGLean.TS36423.EnDc.ConfigUpdate
 import FiveGLean.TS36423.EnDc.Context
+import FiveGLean.TS36423.EnDc.Coordination
+import FiveGLean.TS36423.EnDc.Interface
+import FiveGLean.TS36423.EnDc.InterfaceTests
+import FiveGLean.TS36423.EnDc.Management
 import FiveGLean.TS36423.EnDc.MeNB
 import FiveGLean.TS36423.EnDc.Messages
 import FiveGLean.TS36423.EnDc.Modification
 import FiveGLean.TS36423.EnDc.SgNB
+import FiveGLean.TS36423.EnDc.Signalling
 import FiveGLean.TS36423.EnDc.System
 import FiveGLean.TS36423.EnDc.Tests
 import FiveGLean.TS36423.EnDc.Types
