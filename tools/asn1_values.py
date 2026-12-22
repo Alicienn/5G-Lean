@@ -38,9 +38,6 @@ import asn1_export  # noqa: E402
 ROOT = asn1_export.ROOT
 IR_DIR = ROOT / "build" / "asn1"
 
-# X.691: RRC uses unaligned PER, the NG-RAN application protocols aligned PER.
-ALIGNED = {"38331": False, "38413": True, "38423": True, "38473": True, "37483": True}
-
 ALPHABETS = {
     "PrintableString": " '()+,-./0123456789:=?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
     "VisibleString": "".join(chr(c) for c in range(0x20, 0x7F)),
@@ -229,7 +226,7 @@ class Pycrate:
         with tempfile.TemporaryDirectory() as tmp:
             asn1_export.compile_to_runtime(tsnodot, text, Path(tmp))
         self.glob = GLOBAL
-        self.aligned = ALIGNED.get(tsnodot, True)
+        self.aligned = asn1_export.aligned(tsnodot)
 
     def obj(self, mod: str, name: str):
         return self.glob.MOD[mod][name]
@@ -316,13 +313,6 @@ def strip_typed(v):
     return v
 
 
-# pycrate 0.8.1 fails to encode about 4% of the TS 36.331 types ("CharpyErr: bitlen
-# overflow ... max 0": constrained lengths and integers that pycrate resolves to a
-# maximum of 0). The failures are printed; they do not fail the run for these TS.
-# Follow-up: find out whether the IR or pycrate is at fault, and fix it.
-TOLERATED_PYCRATE_FAILURES = {"36331"}
-
-
 def self_test(tsnodot: str, count: int, seed: int) -> int:
     ir = json.loads((IR_DIR / f"{tsnodot}.json").read_text())
     pc = Pycrate(tsnodot)
@@ -349,9 +339,6 @@ def self_test(tsnodot: str, count: int, seed: int) -> int:
                     if fails <= 15:
                         print(f"  {m['name']}.{tname}: {type(e).__name__}: {str(e)[:300]}")
     print(f"{tsnodot}: {total - fails}/{total} random values accepted and round-tripped by pycrate")
-    if fails and tsnodot in TOLERATED_PYCRATE_FAILURES:
-        print(f"NOTE: {tsnodot}: {fails} failures tolerated (known pycrate limit)", file=sys.stderr)
-        return 0
     return 1 if fails else 0
 
 

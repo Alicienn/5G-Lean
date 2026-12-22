@@ -6058,6 +6058,27 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
 
+### AMB-10100: TS 29.512 clause 4.2.7 does not say what happens to the existing association
+
+- **TS / clause**: TS 29.512, clause 4.2.7 (REQ-29512-4.2.7-002, -003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: under-specification
+- **Issue**: A more recent colliding Create request is accepted, but the fate of the existing SM Policy Association is not stated.
+- **Interpretation chosen**: The new association replaces the existing one for that UE and PDU session.
+- **Alternatives**: keep both until the SMF deletes the old one.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.PcfState.insert`
+
+### AMB-10101: TS 29.512 clause 4.2.2.6 "supported by the VPLMN" is not defined
+
+- **TS / clause**: TS 29.512, clause 4.2.2.6 (REQ-29512-4.2.2.6-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: under-specification
+- **Issue**: The authorized default QoS must contain values supported by the VPLMN, without defining when a value is supported.
+- **Interpretation chosen**: Support is a parameter of the PCF policy; an unsupported authorization is replaced by the values received from the VPLMN.
+- **Alternatives**: compare each QoS parameter separately.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6104,6 +6125,21 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+### AMB-2951401: TS 29.514 reference for the data rate limitation notification
+
+- **TS / clause**: TS 29.514, clause 4.2.2.50
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the PCF "shall notify the NF service consumer using the Notification service as
+  described in clause 4.2.5.23" (REQ-29514-4.2.2.50-004), but clause 4.2.5.23 is the notification
+  about extra UE addresses; data rate limitation is clause 4.2.5.32.
+- **Interpretation chosen**: clause 4.2.5.32 is meant.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29514.CreateNew.rateLimitLater`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 
 - **TS / clause**: TS 29.500, clause 6.10.12.3.4
@@ -6125,3 +6161,108 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
+
+## AMB 29509: TS 29.509 AUSF services
+
+### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
+
+- **TS / clause**: TS 29.509, clauses 5.2.2.2.4 and B.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the FN-RG procedure refers to table 6.1.3.4.3.1-3 (the `eap-session` table) for
+  its errors, and Annex B refers to table 6.1.7.3-1 for response codes.
+- **Interpretation chosen**: the FN-RG operation uses table 6.1.3.5.3.1-3; EAP-TLS uses the
+  application errors of table 6.1.7.3-1.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opRg`, `FiveGLean.TS29509.tls_errors_in_table`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950902: COUNTER-WRAP and COUNTER_WRAP
+
+- **TS / clause**: TS 29.509, clauses 5.3.2.2.1, 5.4.2.2.1, 6.2.7.3 and 6.3.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the procedures name the cause "COUNTER-WRAP", the error tables "COUNTER_WRAP".
+- **Interpretation chosen**: `COUNTER_WRAP`, as in the tables of clause 6 that define the API.
+- **Alternatives**: the hyphenated form.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.sorApi`, `FiveGLean.TS29509.upuApi`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950903: spellings of the 5G AKA authentication type
+
+- **TS / clause**: TS 29.509, clauses 6.1.6.2.3 and 6.1.6.3.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the description of `authType` says "5G-AKA-Confirmation", the enumeration `5G_AKA`.
+- **Interpretation chosen**: the enumeration.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.AuthType.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950904: editorial errors in clause 6 references
+
+- **TS / clause**: TS 29.509, clauses 6.1.3.2.2, 6.1.3.6.2, 6.1.3.7.3.2, 6.2.2.2.2 and 6.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 6.1.3.2.2 points to table 6.1.3.3.2-1 (the next resource); 6.1.3.6.2 and
+  6.1.3.7.3.2 point to tables "6.1.3.6x.2-1" and "6.1.3.7y.3.2-1"; 6.2.2.2.2 cites RFC 9475
+  for Problem Details (9457 elsewhere); 6.3.2.1 cites RFC 7540 for HTTP/2 (9113 elsewhere).
+- **Interpretation chosen**: the intended table and RFC 9457 / RFC 9113.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29509.opAuthenticate`, `FiveGLean.TS29509.opProSe`,
+  `FiveGLean.TS29509.sor_media`, `FiveGLean.TS29509.httpOkUpu`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2981: TS 29.571 MdtConfiguration requires every A2 event threshold at once
+
+- **TS / clause**: TS 29.571, clause 5.6.4.2, Table 5.6.4.2-1 (REQ-29571-5.6.4.2-023, -025, -027, -029, -061)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The RSRP, RSRQ and SINR thresholds are each said to be present whenever A2 event reporting is configured for immediate MDT. Read literally, a configuration must carry all of them, although an A2 event is triggered on one measured quantity.
+- **Interpretation chosen**: At least one threshold of the configured RAT is present.
+- **Alternatives**: require all of them.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
+
+## AMB 38133 (TS 38.133 RRM)
+
+### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
+
+- **TS / clause**: TS 38.133, clauses 7.2.2, 7.2A.2, 7.2C.2 (Tables 7.2.2-1, 7.2A.2-1, 7.2C.2-1)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo (conversion or editorial)
+- **Issue**: The second row reads "timer value 4" while the first reads "timer value < 4"; Table 7.2D.2-1 reads "timer value >= 4".
+- **Interpretation chosen**: The second row is "timer value >= 4 s" in all four tables.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.timerToleranceMs`
+
+### AMB-3813302: TS 38.133 synchronous inter-band receive timing tables have empty cells
+
+- **TS / clause**: TS 38.133, Tables 7.6.2.1-1 and 7.6.5.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification (merged cells)
+- **Issue**: Only the first row carries the 33 us value; the other subcarrier spacing rows are empty.
+- **Interpretation chosen**: One merged cell: 33 us applies to every row, as the fully filled transmit tables 7.5.2.1-1 and 7.5.5.1-1 suggest.
+- **Alternatives**: no requirement for the empty rows.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimingDiff.mrtdSync`
+
+### AMB-3813303: TS 38.133 clause 7.3E.2.2 cites a clause that does not exist
+
+- **TS / clause**: TS 38.133, clause 7.3E.2.2 (REQ-38133-7.3E.2.2-001)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "The requirements in clause 7.2C.2.2 for FR1-NTN shall apply": clause 7.2C.2 is the timer accuracy and has no clause 7.2C.2.2.
+- **Interpretation chosen**: The reference is to clause 7.3C.2.2, timing advance adjustment accuracy.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`

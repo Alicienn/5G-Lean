@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS33501.AlgSelection
+import FiveGLean.TS33501.Features
+
+/-!
+# TS 33.501 clauses 5.2 to 5.5: algorithm support as decision functions
+
+The feature records in `Features.lean` only say that a requirement holds. This module
+gives the algorithm requirements of the UE (5.2.2, 5.2.3), gNB (5.3.2, 5.3.3) and AMF
+(5.5.1, 5.5.2) executable meaning and proves what they guarantee together with the
+algorithm selection of `AlgSelection.lean`.
+
+Algorithm identities follow Annex D: 0 is the null algorithm, 1 and 2 are the
+128-bit AES and SNOW based algorithms, 3 is the optional 128-NEA3 and 128-NIA3.
+-/
+
+namespace FiveGLean.TS33501
+
+/-- NEA0, 128-NEA1, 128-NEA2 (clauses 5.2.2, 5.3.2, 5.5.1). -/
+def mandatoryCiphering : List AlgId := [0, 1, 2]
+
+/-- NIA0, 128-NIA1, 128-NIA2 (clauses 5.2.3, 5.3.3, 5.5.2). -/
+def mandatoryIntegrity : List AlgId := [0, 1, 2]
+
+/-- 128-NEA3 and 128-NIA3 are optional ("may"). -/
+def optionalAlg : AlgId := 3
+
+/-- An entity (UE, gNB or AMF) supports the mandatory algorithms. -/
+def supportsMandatory (c : UeSecurityCapabilities) : Bool :=
+  mandatoryCiphering.all c.ciphering.contains && mandatoryIntegrity.all c.integrity.contains
+
+/-- Operator lists are subsets of what every conforming entity implements. -/
+def listsWithinMandatory (l : AlgorithmLists) : Bool :=
+  l.ciphering.all mandatoryCiphering.contains && l.integrity.all mandatoryIntegrity.contains
+
+theorem selection_succeeds_on_common (p s : List AlgId) (hp : p ≠ [])
+    (hsub : ∀ a ∈ p, a ∈ s) : (selectAlg p s).isSome = true := by
+  cases h : selectAlg p s with
+  | some a => rfl
+  | none =>
+    rw [selectAlg_none_iff] at h
+    cases p with
+    | nil => exact absurd rfl hp
+    | cons a t => exact absurd (hsub a (by simp)) (h a (by simp))
+
+/-- A conforming UE never leaves the network without a usable ciphering algorithm,
+as long as the operator list is non-empty and within the mandatory set. -/
+theorem conforming_ue_ciphering_selected (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (hc : supportsMandatory c = true) (hl : listsWithinMandatory l = true)
+    (hne : l.ciphering ≠ []) : (selectAlg l.ciphering c.ciphering).isSome = true := by
+  simp only [supportsMandatory, listsWithinMandatory, Bool.and_eq_true, List.all_eq_true] at hc hl
+  apply selection_succeeds_on_common _ _ hne
+  intro a ha
+  have h1 := hl.1 a ha
+  simpa using hc.1 a (by simpa using h1)
+
+theorem conforming_ue_integrity_selected (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (hc : supportsMandatory c = true) (hl : listsWithinMandatory l = true)
+    (hne : l.integrity ≠ []) : (selectAlg l.integrity c.integrity).isSome = true := by
+  simp only [supportsMandatory, listsWithinMandatory, Bool.and_eq_true, List.all_eq_true] at hc hl
+  apply selection_succeeds_on_common _ _ hne
+  intro a ha
+  have h1 := hl.2 a ha
+  simpa using hc.2 a (by simpa using h1)
+
+/-- Both algorithms are found, so the choice of a conforming entity pair succeeds. -/
+theorem conforming_pair_chooses (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (hc : supportsMandatory c = true) (hl : listsWithinMandatory l = true)
+    (h1 : l.ciphering ≠ []) (h2 : l.integrity ≠ []) : (chooseAlgs l c).isSome = true := by
+  have e1 := conforming_ue_ciphering_selected l c hc hl h1
+  have e2 := conforming_ue_integrity_selected l c hc hl h2
+  unfold chooseAlgs
+  cases ha : selectAlg l.ciphering c.ciphering with
+  | none => simp [ha] at e1
+  | some x =>
+    cases hb : selectAlg l.integrity c.integrity with
+    | none => simp [hb] at e2
+    | some y => simp [ha, hb]
+
+/-! ### The null algorithm -/
+
+/-- NIA0 shall be disabled in a deployment without a regulatory requirement for
+unauthenticated emergency sessions (5.3.3, 5.5.2). -/
+def nullIntegrityPolicyOk (emergencyRequired : Bool) (l : AlgorithmLists) : Bool :=
+  emergencyRequired || !l.integrity.contains 0
+
+/-- Integrity of user data shall not use NIA0 (5.3.3); NAS and RRC signalling
+shall not use it except for unauthenticated emergency sessions (5.2.3, 5.3.3,
+5.5.2). -/
+def integrityChoiceAllowed (userPlane unauthEmergency : Bool) (a : AlgId) : Bool :=
+  a != 0 || (!userPlane && unauthEmergency)
+
+theorem null_integrity_never_selected (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (hz : l.integrity.contains 0 = false) (a : AlgId)
+    (h : selectAlg l.integrity c.integrity = some a) : a ≠ 0 := by
+  have hmem := (selectAlg_mem h).1
+  intro ha
+  rw [ha] at hmem
+  have ht : l.integrity.contains 0 = true := by simpa using hmem
+  rw [ht] at hz
+  exact absurd hz (by simp)
+
+/-- With the null algorithm disabled, no integrity choice of the node is NIA0,
+hence no signalling is left unprotected outside emergency sessions. -/
+theorem policy_ok_choice_allowed (l : AlgorithmLists) (c : UeSecurityCapabilities)
+    (hp : nullIntegrityPolicyOk false l = true) (userPlane unauthEmergency : Bool) (a : AlgId)
+    (h : selectAlg l.integrity c.integrity = some a) :
+    integrityChoiceAllowed userPlane unauthEmergency a = true := by
+  have hz : l.integrity.contains 0 = false := by simpa [nullIntegrityPolicyOk] using hp
+  have hne := null_integrity_never_selected l c hz a h
+  simp [integrityChoiceAllowed, hne]
+
+theorem user_plane_null_integrity_refused (e : Bool) :
+    integrityChoiceAllowed true e 0 = false := by
+  simp [integrityChoiceAllowed]
+
+theorem signalling_null_integrity_only_emergency (e : Bool)
+    (h : integrityChoiceAllowed false e 0 = true) : e = true := by
+  simpa [integrityChoiceAllowed] using h
+
+end FiveGLean.TS33501

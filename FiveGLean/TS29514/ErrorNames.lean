@@ -1,0 +1,28 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+
+/-!
+# TS 29.514 clause 5.7.3: application errors of the API
+-/
+
+namespace FiveGLean.TS29514.DataModel
+
+/-- Each application error with its HTTP status code. -/
+def applicationErrors : List (String × Nat) :=
+  [("INVALID_SERVICE_INFORMATION", 400),
+    ("FILTER_RESTRICTIONS", 400),
+    ("DUPLICATED_AF_SESSION", 400),
+    ("REQUESTED_SERVICE_NOT_AUTHORIZED", 403),
+    ("REQUESTED_SERVICE_TEMPORARILY_NOT_AUTHORIZED", 403),
+    ("UNAUTHORIZED_SPONSORED_DATA_CONNECTIVITY", 403),
+    ("UNAUTHORIZED_NON_EMERGENCY_SESSION", 403),
+    ("TEMPORARY_NETWORK_FAILURE", 403),
+    ("INVALID_SIGNALING_PATH", 403),
+    ("REQUEST_QOS_NOT_SUPPORTED_IN_PLMN", 403),
+    ("REFLECTIVE_QOS_NOT_SUPPORTED_IN_UE", 403),
+    ("MPX_MEDIA_NOT_SUPPORTED_IN_UE", 403),
+    ("APPLICATION_SESSION_CONTEXT_NOT_FOUND", 404),
+    ("PDU_SESSION_NOT_AVAILABLE", 500)]
+
+end FiveGLean.TS29514.DataModel

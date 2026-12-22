@@ -120,6 +120,28 @@ connection and the non-3GPP access type. -/
 @[req "REQ-33501-7.2.1-031" "REQ-33501-7.2.1-106" "REQ-33501-7.2.1-155" "REQ-33501-7.2.1-156"]
 def kn3iwf (kamfKey : Octets) (uplinkCount : UInt32) : Octets := kgnb kamfKey uplinkCount .nonThreeGpp
 
+/-- Freshness: two different uplink NAS COUNT values give two different KDF input strings
+for K_N3IWF from the same K_AMF, so a new connection never reuses the input of an old one. -/
+theorem kn3iwf_input_fresh (c d : UInt32) (h : c ≠ d) :
+    inputString [fcKgnb] [natBE 4 c.toNat, [AccessType.nonThreeGpp.code]] ≠
+    inputString [fcKgnb] [natBE 4 d.toNat, [AccessType.nonThreeGpp.code]] := by
+  intro e
+  have := inputString_injective _ _ _ (by simp [natBE]) (by simp [natBE]) e
+  have h1 : natBE 4 c.toNat = natBE 4 d.toNat := (List.cons.inj this).1
+  have hc : c.toNat < 2 ^ 32 := by
+    first | exact c.toBitVec.isLt | exact c.toNat_lt | simp
+  have hd : d.toNat < 2 ^ 32 := by
+    first | exact d.toBitVec.isLt | exact d.toNat_lt | simp
+  have h2 := natBE4_injective hc hd h1
+  first | exact h (UInt32.toNat_inj.mp h2) | exact h (UInt32.eq_of_toNat_eq h2)
+
+/-- Separation from the 3GPP access key: K_N3IWF and K_gNB derived from the same K_AMF and
+the same COUNT have different input strings, thanks to the access type distinguisher. -/
+theorem kn3iwf_input_ne_kgnb (c : UInt32) :
+    inputString [fcKgnb] [natBE 4 c.toNat, [AccessType.nonThreeGpp.code]] ≠
+    inputString [fcKgnb] [natBE 4 c.toNat, [AccessType.threeGpp.code]] :=
+  (kgnb_input_separation c).symm
+
 /-- Without the key there is no IPsec SA: EAP-Failure. With it the SA is set up,
 the context setup response sent and the Registration Accept forwarded over it. -/
 inductive N3iwfStep where
@@ -162,11 +184,21 @@ def ueTnanStart (layer2 : String) (ueId : Nat ⊕ Nat) : TnanStart := ⟨layer2,
 def tngfFindKey (stored : List ((Nat ⊕ Nat) × Octets)) (ueId : Nat ⊕ Nat) : Option Octets :=
   stored.lookup ueId
 
-/-- K_TNAP and K_FT come from K_TNGF (A.22); `derive` stands for that KDF. -/
+/-- The keys of the trusted access hierarchy (clause 7A.2.3, Figure 7A.2.3-1): K_TIPSec for
+the IPsec SAs and K_TNAP for the WLAN access security are derived from K_TNGF with the usage
+type distinguishers 0x01 and 0x02 of A.22, and K_FT (root key of IEEE 802.11 FT) with 0x03
+when the TNAP supports FT. -/
 @[req "REQ-33501-7.2.1-051" "REQ-33501-7.2.1-062" "REQ-33501-7.2.1-063" "REQ-33501-7.2.1-065"]
-def tngfKeys (derive : Nat → Octets → Octets) (ktngf : Octets) (ft : Bool) :
-    Octets × Option Octets :=
-  (derive 1 ktngf, if ft then some (derive 2 ktngf) else none)
+def tngfKeys (ktngf : Octets) (ft : Bool) : Octets × Octets × Option Octets :=
+  (ktnap ktngf .ipsec, ktnap ktngf .tnap, if ft then some (ktnap ktngf .tnapFtRefresh) else none)
+
+/-- The three keys of one K_TNGF use pairwise different KDF input strings (key separation). -/
+theorem usage_inputs_separated (u v : UsageType) (h : u ≠ v) :
+    inputString [fcTnap] [[u.code]] ≠ inputString [fcTnap] [[v.code]] := by
+  intro e
+  have := inputString_injective _ _ _ (by simp) (by simp) e
+  simp at this
+  exact h (usageType_code_injective this)
 
 /-- The TNGF sends its address, then EAP-Success; the UE sets up IKEv2 with it. -/
 @[req "REQ-33501-7.2.1-052" "REQ-33501-7.2.1-053" "REQ-33501-7.2.1-054" "REQ-33501-7.2.1-059"]
@@ -209,10 +241,17 @@ and the TWIF holds EAP-Success until it has K_TWIF. -/
 def amfN5cwSmc : Nat × Nat × Bool := (0, 0, true)
 
 @[req "REQ-33501-7.2.1-081" "REQ-33501-7.2.1-082" "REQ-33501-7.2.1-083" "REQ-33501-7.2.1-084"]
-def twifOnKey (ktwif : Option Octets) (derive : Octets → Octets) : Option (Octets × String) :=
-  ktwif.map fun k => (derive k, "EAP-Success")
+def twifOnKey (ktwif : Option Octets) : Option (Octets × String) :=
+  ktwif.map fun k => (ktnap k .tnap, "EAP-Success")
 
-theorem no_eap_success_without_key (d : Octets → Octets) : twifOnKey none d = none := rfl
+/-- K_TWIF (and K_WAGF of an AUN3 device) come from K_AMF with the uplink NAS COUNT set to 0,
+because these devices have no NAS (A.9, NOTE 2 of 7A.2.4.1). The key is then a function of
+K_AMF alone, so freshness rests on K_AMF being refreshed by a new primary authentication,
+which the AMF always runs for N5CW devices (`n5cw_always_authenticated`). -/
+@[req "REQ-33501-7.2.1-077" "REQ-33501-7.2.1-078" "REQ-33501-7.2.1-079" "REQ-33501-7.2.1-080"]
+def ktwif (kamfKey : Octets) : Octets := kgnb kamfKey 0 .nonThreeGpp
+
+theorem no_eap_success_without_key : twifOnKey none = none := rfl
 
 /-! ## Wireline access (clause 7B) -/
 
