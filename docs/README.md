@@ -2,6 +2,8 @@
 
 This project formalizes the 3GPP 5G Release 19 specifications in Lean 4, with the goal of covering every normative sentence of a frozen set of Technical Specifications (TS). This page explains how the pieces fit together and where to start.
 
+End-to-end scenarios across protocols are described in [E2E.md](E2E.md).
+
 ## How the pieces fit
 
 ```

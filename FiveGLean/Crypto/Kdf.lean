@@ -93,6 +93,10 @@ def fcKamfPrime : UInt8 := 0x72
 /-- A.22 K_TIPSec, K_TNAP, K_FT (separated by the usage type distinguisher) -/
 def fcTnap : UInt8 := 0x84
 
+/-- TS 33.402 clause A.2 (used by A.3 of TS 33.501 for CK' and IK'): FC `0x20`, outside the
+ranges allocated to TS 33.501, so it cannot clash with any value of `allFcs`. -/
+def fcCkIkPrime : UInt8 := 0x20
+
 /-- Every FC value used by TS 33.501 Annex A, one entry per distinct FC. -/
 def allFcs : List UInt8 :=
   [fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh, fcKngranNr, fcKngranEutra,
@@ -114,6 +118,12 @@ theorem allFcs_allocated : ∀ fc ∈ allFcs,
   simp only [allFcs, fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh, fcKngranNr,
     fcKngranEutra, fcKamfPrime, fcKasmeIdle, fcKasmeHo, fcKamfIdle, fcKamfHo, fcSorAusf,
     fcSorUe, fcKsn, fcUpuAusf, fcUpuUe, fcSrvcc, fcKiab, fcTnap]
+  decide
+
+theorem fcCkIkPrime_not_in_allFcs : fcCkIkPrime ∉ allFcs := by
+  simp only [allFcs, fcCkIkPrime, fcKausf, fcResStar, fcKseaf, fcKamf, fcAlgKey, fcKgnb, fcNh,
+    fcKngranNr, fcKngranEutra, fcKamfPrime, fcKasmeIdle, fcKasmeHo, fcKamfIdle, fcKamfHo,
+    fcSorAusf, fcSorUe, fcKsn, fcUpuAusf, fcUpuUe, fcSrvcc, fcKiab, fcTnap]
   decide
 
 /-- The unallocated value `0x7A` is not used. -/

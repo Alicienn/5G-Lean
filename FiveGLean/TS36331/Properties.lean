@@ -10,8 +10,8 @@ import FiveGLean.TS38331.Invariants
 The state invariant `Inv` holds after every run from power-on, whatever the
 network, the lower layers and the order of timer expiries do:
 
-* without AS security there is no suspended MCG transmission, no handover in
-  progress and no re-establishment;
+* without AS security there is no suspended MCG transmission, no handover or
+  inter-RAT mobility in progress and no re-establishment;
 * during re-establishment no NR secondary cell group is left (MR-DC has been
   released).
 -/
@@ -28,11 +28,12 @@ def Proc.reestablishing : Proc → Bool
 /-- The state invariant. -/
 structure Inv (s : UE) : Prop where
   unsecured : s.security = false →
-    s.mcgSuspended = false ∧ s.source = none ∧ s.proc.reestablishing = false
+    s.mcgSuspended = false ∧ s.source = none ∧ s.proc.reestablishing = false ∧
+    s.outgoing = none ∧ s.incoming = false
   noEnDcInReest : s.proc.reestablishing = true → s.cfg.endc = {}
 
 theorem inv_default : Inv ({} : UE) :=
-  ⟨fun _ => ⟨rfl, rfl, rfl⟩, fun h => by simp [Proc.reestablishing] at h⟩
+  ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩, fun h => by simp [Proc.reestablishing] at h⟩
 
 /-- A state without re-establishment and with AS security satisfies `Inv`. -/
 theorem inv_of_secured {s : UE} (hs : s.security = true) (hp : s.proc.reestablishing = false) :
@@ -71,9 +72,46 @@ theorem inv_mcgRlf (cfg : Config) (ctx : TCtx T) (s : UE) (hp : s.proc.reestabli
 keeps `Inv`. -/
 theorem inv_congr {s s' : UE} (h : Inv s) (hs : s'.security = s.security)
     (hm : s'.mcgSuspended = s.mcgSuspended) (hsrc : s'.source = s.source)
-    (hp : s'.proc = s.proc) (he : s'.cfg.endc = s.cfg.endc) : Inv s' :=
-  ⟨fun hh => by rw [hs] at hh; rw [hm, hsrc, hp]; exact h.unsecured hh,
+    (hp : s'.proc = s.proc) (he : s'.cfg.endc = s.cfg.endc)
+    (ho : s'.outgoing = s.outgoing) (hin : s'.incoming = s.incoming) : Inv s' :=
+  ⟨fun hh => by rw [hs] at hh; rw [hm, hsrc, hp, ho, hin]; exact h.unsecured hh,
    fun hh => by rw [hp] at hh; rw [he]; exact h.noEnDcInReest hh⟩
+
+theorem secured_of_outgoing {s : UE} {c : MobilityCmd} (h : Inv s) (hc : s.outgoing = some c) :
+    s.security = true := by
+  cases hb : s.security
+  · simp [(h.unsecured hb).2.2.2.1] at hc
+  · rfl
+
+theorem inv_mobilityFailure (cfg : Config) (s : UE) (c : MobilityCmd) (hs : s.security = true) :
+    Inv (onMobilityFailure cfg s c).1 :=
+  inv_initiate cfg s _ hs
+
+theorem inv_onT304 (cfg : Config) (s : UE) (h : Inv s) : Inv (onT304Expiry cfg s).1 := by
+  unfold onT304Expiry
+  cases ho : s.outgoing with
+  | some c => exact inv_mobilityFailure cfg s c (secured_of_outgoing h ho)
+  | none =>
+    cases hi : s.incoming
+    · cases hsrc : s.source
+      · exact h
+      · have hs : s.security = true := by
+          cases hb : s.security
+          · simp [(h.unsecured hb).2.1] at hsrc
+          · rfl
+        exact inv_initiate cfg _ _ hs
+    · exact inv_default
+
+theorem inv_onMobilitySuccess (cfg : Config) (ctx : TCtx T) (s : UE) (c : MobilityCmd)
+    (h : Inv s) (hc : s.outgoing = some c) (hp : s.proc = .none) :
+    Inv (onMobilitySuccess cfg ctx s c).1 := by
+  have hs := secured_of_outgoing h hc
+  unfold onMobilitySuccess
+  split
+  · exact inv_of_secured hs (by simp [hp, Proc.reestablishing])
+  · split
+    · exact inv_default
+    · exact inv_leave ..
 
 theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) :
     Inv (onExpiry cfg ctx s t).1 := by
@@ -87,16 +125,7 @@ theorem inv_onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : Inv s) 
     · exact inv_leave ..
     · exact h
   case t302 => exact h
-  case t304 =>
-    unfold onT304Expiry
-    split
-    · next src hsrc =>
-      have hs : s.security = true := by
-        cases hb : s.security
-        · simp [(h.unsecured hb).2.1] at hsrc
-        · rfl
-      exact inv_initiate cfg _ _ hs
-    · exact h
+  case t304 => exact inv_onT304 cfg s h
   case t310 =>
     split
     · next hp => exact inv_mcgRlf cfg ctx s (by simp_all [Proc.reestablishing])
@@ -116,7 +145,8 @@ theorem inv_onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) (h : I
   · split
     · split
       · exact h
-      · exact ⟨fun hh => ⟨(h.unsecured hh).1, (h.unsecured hh).2.1, rfl⟩,
+      · exact ⟨fun hh => ⟨(h.unsecured hh).1, (h.unsecured hh).2.1, rfl,
+          (h.unsecured hh).2.2.2⟩,
           fun hh => by simp [Proc.reestablishing] at hh⟩
     · exact h
   · split
@@ -127,15 +157,15 @@ theorem inv_onOutOfSync (cfg : Config) (ctx : TCtx T) (s : UE) (h : Inv s) :
     Inv (onOutOfSync cfg ctx s).1 := by
   unfold onOutOfSync
   split
-  · exact inv_congr h rfl rfl rfl rfl rfl
-  · split <;> exact inv_congr h rfl rfl rfl rfl rfl
+  · exact inv_congr h rfl rfl rfl rfl rfl rfl rfl
+  · split <;> exact inv_congr h rfl rfl rfl rfl rfl rfl rfl
 
 theorem inv_onInSync (cfg : Config) (ctx : TCtx T) (s : UE) (h : Inv s) :
     Inv (onInSync cfg ctx s).1 := by
   unfold onInSync
   split
-  · exact inv_congr h rfl rfl rfl rfl rfl
-  · split <;> exact inv_congr h rfl rfl rfl rfl rfl
+  · exact inv_congr h rfl rfl rfl rfl rfl rfl rfl
+  · split <;> exact inv_congr h rfl rfl rfl rfl rfl rfl rfl
 
 theorem inv_onNrScgFailure (cfg : Config) (s : UE) (h : Inv s) (hs : s.security = true)
     (hp : s.proc.reestablishing = false) : Inv (onNrScgFailure cfg s).1 := by
@@ -174,13 +204,14 @@ theorem inv_onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) (h : I
     · exact h
   case randomAccessSuccess =>
     split
-    · exact ⟨fun hh => ⟨(h.unsecured hh).1, rfl, (h.unsecured hh).2.2⟩, h.noEnDcInReest⟩
+    · exact ⟨fun hh => ⟨(h.unsecured hh).1, rfl, (h.unsecured hh).2.2.1, (h.unsecured hh).2.2.2.1, rfl⟩,
+        h.noEnDcInReest⟩
     · exact h
   case eutraCellSelected =>
     split
     · next c hp =>
       refine ⟨fun hh => ?_, fun _ => h.noEnDcInReest (by simp [hp, Proc.reestablishing])⟩
-      have := (h.unsecured hh).2.2
+      have := (h.unsecured hh).2.2.1
       simp [hp, Proc.reestablishing] at this
     · exact h
   case interRatCellSelected =>
@@ -199,6 +230,14 @@ theorem inv_onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) (h : I
     refine ⟨h.unsecured, fun hh => ?_⟩
     have he := h.noEnDcInReest hh
     simp [he]
+  case mobilitySuccess =>
+    split
+    · next c hp hc => exact inv_onMobilitySuccess cfg ctx s c h hc hp
+    · exact h
+  case mobilityFailure =>
+    split
+    · next c hc => exact inv_mobilityFailure cfg s c (secured_of_outgoing h hc)
+    · exact h
 
 theorem applyReconfig_unsecured {s : UE} (h : Inv s) (hp : s.proc = .none) (c : RadioCfg)
     (f : Bool) : Inv { s with cfg := c, firstAfterReest := f } :=
@@ -209,7 +248,7 @@ theorem inv_onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) 
   cases m <;> simp only [onDl]
   case connectionSetup =>
     split
-    · exact ⟨fun _ => ⟨rfl, rfl, rfl⟩, fun hh => by simp [onConnectionSetup,
+    · exact ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩, fun hh => by simp [onConnectionSetup,
         Proc.reestablishing] at hh⟩
     · exact h
   case connectionReject =>
@@ -254,12 +293,12 @@ theorem inv_onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) 
         · exact inv_leave ..
         · exact inv_leave ..
         · cases hs : s.security
-          · exact ⟨fun _ => ⟨rfl, rfl, rfl⟩, fun hh => by simp [suspend,
+          · exact ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩, fun hh => by simp [suspend,
               Proc.reestablishing] at hh⟩
           · exact hsus _ hs
         · split
           · cases hs : s.security
-            · exact ⟨fun _ => ⟨rfl, rfl, rfl⟩, fun hh => by simp [suspend,
+            · exact ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩, fun hh => by simp [suspend,
                 Proc.reestablishing] at hh⟩
             · exact hsus _ hs
           · exact inv_leave ..
@@ -269,12 +308,21 @@ theorem inv_onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) 
     · next hp =>
       have hp : s.proc = .reestWaiting := by simpa using hp
       refine ⟨fun hh => ?_, fun hh => by simp [onReestablishment, Proc.reestablishing] at hh⟩
-      have := (h.unsecured hh).2.2
+      have := (h.unsecured hh).2.2.1
       simp [hp, Proc.reestablishing] at this
     · exact h
   case reestablishmentReject =>
     split
     · exact inv_leave ..
+    · exact h
+  case mobilityFromEutra c =>
+    split
+    · next hc =>
+      simp only [Bool.and_eq_true] at hc
+      have hp : s.proc = .none := by simpa using hc.1.2
+      split
+      · exact inv_of_secured hc.2 (by simp [onMobilityFromEutra, hp, Proc.reestablishing])
+      · exact inv_mobilityFailure cfg s c hc.2
     · exact h
 
 /-- Every reaction of the handler preserves the invariant. -/
@@ -286,6 +334,14 @@ theorem handle_inv (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input T) (
     | dl m ok => exact inv_onDl cfg ctx s m ok h
     | lower i => exact inv_onLower cfg ctx s i h
     | upper r => exact inv_onUpper cfg ctx s r h
+    | handoverToEutra type r t304 ok =>
+      simp only [handle]
+      split
+      · next hc =>
+        simp only [Bool.and_eq_true] at hc
+        have hp : s.proc = .none := by simpa using hc.2
+        exact inv_of_secured rfl (by simp [onHandoverToEutra, Proc.reestablishing])
+      · exact h
   | expiry t => exact inv_onExpiry cfg ctx s t h
 
 /-- The invariant holds after every run from power-on, for every order of

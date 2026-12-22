@@ -21,6 +21,7 @@ link recovery (T316) and NR SCG failure reporting.
 | Connection release, leaving RRC_CONNECTED | 5.3.8, 5.3.12 |
 | Radio link failure | 5.3.11 |
 | NR SCG failure and MCG failure information | 5.6.13a, 5.6.26 |
+| Handover to E-UTRA, mobility from E-UTRA | 5.4.2, 5.4.3 |
 
 NR bearers are configured with the radio bearer procedure of TS 38.331
 clause 5.3.5.6 (`FiveGLean.TS38331.Bearers.apply`). Lower layers and cell
@@ -85,6 +86,10 @@ structure UE where
   outOfSync : Nat := 0
   inSync : Nat := 0
   firstAfterReest : Bool := false
+  /-- A mobility from E-UTRA is ongoing. -/
+  outgoing : Option MobilityCmd := Option.none
+  /-- A handover to E-UTRA from another RAT is ongoing. -/
+  incoming : Bool := false
   deriving Repr, DecidableEq
 
 /-- Indications from lower layers and cell selection. -/
@@ -104,6 +109,12 @@ inductive LowerInd where
   | nrScgFailure
   /-- NR RRC completed the PSCell addition or change. -/
   | nrPscellChangeDone
+  /-- The handover, cell change order or CS fallback to the target RAT
+  succeeded. -/
+  | mobilitySuccess
+  /-- The UE could not connect to the target RAT, or could not comply with the
+  command. -/
+  | mobilityFailure
   deriving Repr, DecidableEq
 
 /-- Requests from upper layers. -/
@@ -119,6 +130,9 @@ inductive Input where
   | dl (m : DlMsg) (ok : Bool)
   | lower (i : LowerInd)
   | upper (r : UpperReq)
+  /-- `RRCConnectionReconfiguration` received through another RAT: handover to
+  E-UTRA. -/
+  | handoverToEutra (type : HandoverType) (r : Reconfig) (t304 : Fin 8) (ok : Bool)
   deriving Repr, DecidableEq
 
 /-- Why the UE left `RRC_CONNECTED` (clause 5.3.12). -/
@@ -138,6 +152,9 @@ inductive UpperInd where
   | suspended
   | accessBarred
   | barringAlleviated
+  | csFallbackFailure
+  /-- The core network changed from 5GC to EPC. -/
+  | cnChangedToEpc
   deriving Repr, DecidableEq
 
 /-- Actions on lower layers that the specification orders. -/
@@ -149,6 +166,9 @@ inductive LowerCmd where
   | mrdcRelease
   | scgActivate
   | scgDeactivate
+  | deriveAsKeys (type : HandoverType)
+  | releaseAsContext
+  | accessTargetRat (rat : TargetRat)
   deriving Repr, DecidableEq
 
 inductive Output where
@@ -204,7 +224,8 @@ keep the configuration as the UE AS context, suspend all bearers. -/
   "REQ-36331-5.3.12-025"]
 def suspend (s : UE) (state : RrcState) : Reaction :=
   ({ s with rrc := state, proc := .none, cfg := s.cfg.suspendAll, mcgSuspended := false,
-            source := Option.none, outOfSync := 0, inSync := 0 },
+            source := Option.none, outOfSync := 0, inSync := 0, outgoing := Option.none,
+            incoming := false },
     stopAllExceptT302,
     [.lower .resetMac, .lower .reestablishPdcpRlc, .upper .suspended])
 
@@ -220,7 +241,8 @@ MR-DC release, then select a cell. -/
   "REQ-36331-5.3.7.2-047"]
 def initiateReestablishment (cfg : Config) (s : UE) (cause : ReestablishmentCause) : Reaction :=
   ({ s with proc := .reestSelecting cause, cfg := s.cfg.suspendAll.mrdcRelease,
-            mcgSuspended := false, source := Option.none, outOfSync := 0, inSync := 0 },
+            mcgSuspended := false, source := Option.none, outOfSync := 0, inSync := 0,
+            outgoing := Option.none, incoming := false },
     [.stop .t310, .stop .t316, .stop .t304, .start .t311 (msOfT311 cfg.tc.t311)],
     .lower .resetMac :: if s.cfg.endc.scg then [.lower .mrdcRelease] else [])
 
@@ -309,13 +331,68 @@ def onHandover (s : UE) (r : Reconfig) (t304 : Fin 8) : Reaction :=
     (if releasesNr r && s.cfg.endc.scg then [.lower .mrdcRelease] else []) ++
     [.ul (.reconfigurationComplete r.nrScg.isSome)])
 
-/-- T304 expiry (handover failure, clause 5.3.5.6): revert to the source
-configuration and initiate re-establishment. -/
-@[req "REQ-36331-5.3.5.6-001"]
+/-! ## Inter-RAT and inter-system mobility -/
+
+/-- Handover to E-UTRA from another RAT (clause 5.4.2.3): apply the
+configuration, start T304, derive the AS keys, activate security and answer. A
+message the UE cannot comply with is left to the source RAT (clause 5.4.2.4). -/
+@[req "REQ-36331-5.4.2.3-014" "REQ-36331-5.4.2.3-031" "REQ-36331-5.4.2.3-032"
+  "REQ-36331-5.4.2.3-033"]
+def onHandoverToEutra (type : HandoverType) (r : Reconfig) (t304 : Fin 8) : Reaction :=
+  ({ rrc := .connected, security := true, incoming := true,
+     cfg := applyReconfig r { eutra := { srb1 := true } } },
+    [.stop .t302, .start .t304 (msOfT304 t304)],
+    (if type == .fivegcToEpc then [.upper .cnChangedToEpc] else []) ++
+    [.lower (.deriveAsKeys type), .ul (.reconfigurationComplete r.nrScg.isSome)])
+
+/-- `MobilityFromEUTRACommand` (clause 5.4.3.3): stop T310 and T316, start T304
+when the command carries it, and access the target RAT. -/
+@[req "REQ-36331-5.4.3.3-003" "REQ-36331-5.4.3.3-005" "REQ-36331-5.4.3.3-009"
+  "REQ-36331-5.4.3.3-011"]
+def onMobilityFromEutra (s : UE) (c : MobilityCmd) : Reaction :=
+  ({ s with outgoing := some c, outOfSync := 0, inSync := 0 },
+    [.stop .t310, .stop .t316] ++
+    (match c.t304 with
+      | some v => [.start .t304 (msOfT304 v)]
+      | Option.none => []),
+    [.lower (.accessTargetRat c.target)])
+
+/-- Successful mobility from E-UTRA (clause 5.4.3.4). Towards E-UTRA of the
+other core network the UE stays connected, on the target configuration. From
+5GC towards NR it resets MAC, stops the timers and releases the AS security
+context and the radio resources. Otherwise it leaves `RRC_CONNECTED`. -/
+@[req "REQ-36331-5.4.3.4-002" "REQ-36331-5.4.3.4-004" "REQ-36331-5.4.3.4-005"
+  "REQ-36331-5.4.3.4-007"]
+def onMobilitySuccess (cfg : Config) (ctx : TCtx T) (s : UE) (c : MobilityCmd) : Reaction :=
+  if c.target == .eutra then
+    ({ s with outgoing := Option.none, mcgSuspended := false,
+              cfg := applyReconfig c.reconfig { eutra := { srb1 := true } } },
+      [.stop .t304], [.upper (.released .other)])
+  else if cfg.fiveGc && c.target == .nr then
+    ({}, .stop .t302 :: stopAllExceptT302, [.lower .resetMac, .lower .releaseAsContext])
+  else leaveToIdle ctx .other Option.none
+
+/-- Failure of mobility from E-UTRA (clause 5.4.3.5): stop T304, report a failed
+CS fallback, keep the source configuration and initiate re-establishment. -/
+@[req "REQ-36331-5.4.3.5-002" "REQ-36331-5.4.3.5-003" "REQ-36331-5.4.3.5-004"
+  "REQ-36331-5.4.3.5-006"]
+def onMobilityFailure (cfg : Config) (s : UE) (c : MobilityCmd) : Reaction :=
+  let r := initiateReestablishment cfg s .handoverFailure
+  (r.1, r.2.1, (if c.csFallback then [.upper .csFallbackFailure] else []) ++ r.2.2)
+
+/-- T304 expiry. A mobility from E-UTRA has failed (clause 5.4.3.5); a handover
+to E-UTRA from another RAT has failed, so MAC is reset and the UE is left to the
+source RAT (clause 5.4.2.5); otherwise an intra-E-UTRA handover has failed:
+revert to the source configuration and initiate re-establishment (clause
+5.3.5.6). -/
+@[req "REQ-36331-5.3.5.6-001" "REQ-36331-5.4.2.5-003" "REQ-36331-5.4.2.5-004"]
 def onT304Expiry (cfg : Config) (s : UE) : Reaction :=
-  match s.source with
-  | some src => initiateReestablishment cfg { s with cfg := src } .handoverFailure
-  | Option.none => stay s
+  match s.outgoing, s.incoming, s.source with
+  | some c, _, _ => onMobilityFailure cfg s c
+  | Option.none, true, _ => ({}, [], [.lower .resetMac])
+  | Option.none, false, some src =>
+    initiateReestablishment cfg { s with cfg := src } .handoverFailure
+  | Option.none, false, Option.none => stay s
 
 /-! ## Radio link failure and failure information -/
 
@@ -446,6 +523,10 @@ def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reacti
   | .reestablishmentReject =>
     if s.proc == .reestWaiting then leaveToIdle ctx .rrcConnectionFailure Option.none
     else stay s
+  | .mobilityFromEutra c =>
+    if s.rrc == .connected && s.proc == .none && s.security then
+      if ok then onMobilityFromEutra s c else onMobilityFailure cfg s c
+    else stay s
 
 /-- Lower layer indications. -/
 def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
@@ -460,7 +541,8 @@ def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
   | .integrityFailure =>
     if s.proc == .none then recover cfg ctx s .otherFailure .other else stay s
   | .randomAccessSuccess =>
-    if ctx.timers.isRunning .t304 then ({ s with source := Option.none }, [.stop .t304], [])
+    if ctx.timers.isRunning .t304 && s.outgoing.isNone then
+      ({ s with source := Option.none, incoming := false }, [.stop .t304], [])
     else stay s
   | .eutraCellSelected =>
     match s.proc with
@@ -476,6 +558,14 @@ def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
     if s.proc == .none && s.security && s.cfg.endc.scg then onNrScgFailure cfg s else stay s
   | .nrPscellChangeDone =>
     ({ s with cfg := { s.cfg with endc := { s.cfg.endc with pscellChange := false } } }, [], [])
+  | .mobilitySuccess =>
+    match s.proc, s.outgoing with
+    | .none, some c => onMobilitySuccess cfg ctx s c
+    | _, _ => stay s
+  | .mobilityFailure =>
+    match s.outgoing with
+    | some c => onMobilityFailure cfg s c
+    | Option.none => stay s
 
 /-- Upper layer requests (establishment: clauses 5.3.3.2 and 5.3.3.9). -/
 @[req "REQ-36331-5.3.3.2-072" "REQ-36331-5.3.3.2-074" "REQ-36331-5.3.3.9-002"
@@ -517,6 +607,8 @@ def handle (cfg : Config) (ctx : TCtx T) (s : UE) : TEvent Input T → Reaction
   | .input (.dl m ok) => onDl cfg ctx s m ok
   | .input (.lower i) => onLower cfg ctx s i
   | .input (.upper r) => onUpper cfg ctx s r
+  | .input (.handoverToEutra type r t304 ok) =>
+    if ok && s.rrc == .idle && s.proc == .none then onHandoverToEutra type r t304 else stay s
   | .expiry t => onExpiry cfg ctx s t
 
 /-- The E-UTRA UE RRC machine. -/
