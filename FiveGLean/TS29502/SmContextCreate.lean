@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.StatusCodes
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.502: Nsmf_PDUSession Create SM Context service operation (clause 5.2.2.2)
@@ -45,11 +46,8 @@ inductive SmCreateNodeRole where
   | iSmf
   deriving DecidableEq, Repr
 
-/-- Access network type used for the PDU session. -/
-inductive SmCreateAccessType where
-  | threeGpp
-  | nonThreeGpp
-  deriving DecidableEq, Repr
+/-- Access network type used for the PDU session (TS 29.571 `AccessType`). -/
+abbrev SmCreateAccessType := FiveGLean.TS29571.AccessType
 
 /-- `requestType` IE values for single-access SM context creation. -/
 inductive SmCreateRequestType where
@@ -105,11 +103,8 @@ inductive SmCreateForwardingMode where
   | indirect
   deriving DecidableEq, Repr
 
-/-- S-NSSAI pair (`sst`, optional `sd`). -/
-structure SmCreateSnssai where
-  sst : Nat
-  sd : Option String := none
-  deriving DecidableEq, Repr
+/-- S-NSSAI pair (`sst`, optional `sd`), the common `Snssai` of TS 29.571. -/
+abbrev SmCreateSnssai := FiveGLean.TS29571.Snssai
 
 /-- GTP-U F-TEID summary (transport layer address and TEID). -/
 structure SmCreateFTeid where

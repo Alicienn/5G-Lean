@@ -1,0 +1,156 @@
+# TS 29.520 clause 5.1.6: data types of Nnwdaf_EventsSubscription
+@5.1.6.1
+1 W bit rate string format of TS 29.571, modelled there
+@5.1.6.2.2
+1 R notificationURI creationRequest+updateRequest
+2 R failEventReports subscriptionFailedForSomeEvents&@failEventReportsAvailable
+3 D N storeNotificationsInAdrf @adrfNfId&!@histAnaTimePeriod
+4 D N retrieveDataFromAdrf @adrfNfId&@histAnaTimePeriod
+5 D N storeNotificationsInAdrfSet @adrfNfSetId&!@histAnaTimePeriod
+6 D N retrieveDataFromAdrfSet @adrfNfSetId&@histAnaTimePeriod
+7 R supportedFeatures featureNegotiationNeeded
+7 F supportedFeatures !featureNegotiationNeeded
+@5.1.6.2.3
+1 O deviations @ranUeThrouThds+@qosFlowRetThds+@e2eDelayThds&feat=QoSSustainabilityExt2
+2 D N reportSliceLoadLevelAtThreshold @loadLevelThreshold
+3 O matchingDir -
+4 R qosRequ ev=QOS_SUSTAINABILITY+ev=E2E_DATA_VOL_TRANS_TIME
+5 DS C useOnlyRoamingApplicableAttributes @roamingInfo
+6 R nwPerfRequs ev=NETWORK_PERFORMANCE
+7 F bwRequs !@appIds
+8 F exptAnaType @excepRequs
+9 DM N takeDefaultHandling @wlanReqs&wlanReqsEmpty
+10 O ueCommReqs ev=UE_COMMUNICATION
+11 O ueMobilityReqs ev=UE_MOBILITY
+12 R pduSesTrafReqs ev=PDU_SESSION_TRAFFIC
+13 F locAccReqs !ev=LOC_ACCURACY
+14 O pauseFlg pauseIndicationReceived&updateRequest
+15 O resumeFlg resumeIndicationReceived&updateRequest
+16 F feedback !updateRequest+!predictionSubscription
+17 O sigStormReqs ev=SIGNALLING_STORM
+18 D C limitLastUeLocsToTargetUes @lastUeLocs
+19 R networkArea anyUe=true&ev=NETWORK_PERFORMANCE+anyUe=true&ev=USER_DATA_CONGESTION+anyUe=true&ev=DN_PERFORMANCE
+20 A networkArea,fineGranAreas ev=QOS_SUSTAINABILITY
+21 R networkArea ev=E2E_DATA_VOL_TRANS_TIME&singleUeOrGroup
+22 A networkArea,fineGranAreas ev=SERVICE_EXPERIENCE&anyUe=true
+23 A networkArea,fineGranAreas ev=MOVEMENT_BEHAVIOUR
+24 S networkArea mobilityRelated&!@snssais
+25 S networkArea communicationRelated&!@appIds&!@dnns&!@snssais
+26 DN C requestBothMobilityAndCommunication -
+@5.1.6.2.4
+1 R oldSubscriptionId notifyingNewSubscriptionId
+2 R transEvents transferFailedForSomeEvents
+@5.1.6.2.5
+1 F failNotifyCode !eventNotificationFailed&!analyticsNotReady
+2 F rvWaitTime !failNotifyCode=UNSATISFIED_REQUESTED_ANALYTICS_TIME
+3 R anaMetaInfo anaMetaRequested
+4 R nfLoadLevelInfos ev=NF_LOAD
+5 R qosSustainInfos ev=QOS_SUSTAINABILITY
+6 R sliceLoadLevelInfo ev=SLICE_LOAD_LEVEL
+7 R svcExps ev=SERVICE_EXPERIENCE
+8 R ueComms ev=UE_COMMUNICATION
+9 R ueMobs ev=UE_MOBILITY
+10 R abnorBehavrs ev=ABNORMAL_BEHAVIOUR
+11 R disperInfos ev=DISPERSION
+12 R redTransInfos ev=RED_TRANS_EXP
+13 R wlanInfos ev=WLAN_PERFORMANCE
+14 R pduSesTrafInfos ev=PDU_SESSION_TRAFFIC
+15 R movBehavInfos ev=MOVEMENT_BEHAVIOUR
+16 R relProxInfos ev=RELATIVE_PROXIMITY
+17 R locAccInfos ev=LOC_ACCURACY
+18 R signalStormInfos ev=SIGNALLING_STORM
+19 R qosPolAssistInfos ev=QOS_POLICY_ASSIST
+@5.1.6.2.7
+1 O accPerSubset @listOfAnaSubsets
+2 D N keepEndNotBeforeStart @endTs
+3 O maxObjectNbr eventMayHaveSeveralEntries
+@5.1.6.2.10
+1 R durationVariance groupOfUes
+@5.1.6.2.11
+1 D N omitUeLocationTimestamp @loc
+2 D N indicateGeographicalDistribution @geoDistrInfos
+@5.1.6.2.13
+1 R commDurVariance groupOfUes
+2 R perioTimeVariance groupOfUes
+3 F tsVariance !@ts
+@5.1.6.2.14
+1 R ulVolVariance groupOfUes
+2 R dlVolVariance groupOfUes
+@5.1.6.2.20
+1 R 5qi standardizedOrPreconfigured5qi
+2 R gfbrUl gbr5qi
+3 R gfbrDl gbr5qi
+@5.1.6.2.21
+1 R relTimeUnit @relFlowNum
+@5.1.6.2.26
+1 F unexpLoc !excepId=UNEXPECTED_UE_LOCATION
+2 F unexpFlowTeps !excepId=UNEXPECTED_LONG_LIVE_FLOW&!excepId=UNEXPECTED_LARGE_RATE_FLOW
+3 F unexpWakes !excepId=UNEXPECTED_WAKEUP
+4 F ddosAttack !excepId=SUSPICION_OF_DDOS_ATTACK
+5 F wrgDest !excepId=WRONG_DESTINATION_ADDRESS
+6 F circums !excepId=TOO_FREQUENT_SERVICE_ACCESS&!excepId=UNEXPECTED_RADIO_LINK_FAILURES&!excepId=PING_PONG_ACROSS_CELLS
+@5.1.6.2.29
+1 R locArea excepId=UNEXPECTED_RADIO_LINK_FAILURES+excepId=PING_PONG_ACROSS_CELLS
+2 R vol excepId=TOO_FREQUENT_SERVICE_ACCESS+excepId=UNEXPECTED_LARGE_RATE_FLOW
+@5.1.6.2.34
+1 O resUsgThrCrossTimePeriod @listOfAnaSubsets
+@5.1.6.2.40
+1 R failTransEventReports transferFailedForSomeEvents
+@5.1.6.2.47
+1 D N limitSupisToMaxSupiNbr @trafRateUeIds&@maxSupiNbr
+2 D N limitSupisToMaxSupiNbr @packDelayUeIds&@maxSupiNbr
+3 D N limitSupisToMaxSupiNbr @packLossUeIds&@maxSupiNbr
+@5.1.6.2.57
+1 D N reportRequestedNetworkArea @networkArea
+@5.1.6.2.67
+1 O matchingDir -
+@5.1.6.2.76
+1 D N omitUeLocationTimestamp @loc
+@5.1.6.2.87
+1 O highLevel highThresholdSubscribed
+2 O mediumLevel highTransTmThrAboveLowTransTmThr
+3 O lowLevel lowThresholdSubscribed
+@5.1.6.2.96
+1 F accThresMatchDir !@accThres
+2 F inOutThres !networkAreaSubscription
+3 F inOutThresMatchDir !@inOutThres
+@5.1.6.2.97
+1 R inOutUePct networkAreaSubscription&subset=IN_OUT_PERCENT
+2 R inOutInd specificLocationSubscription&subset=IN_OUT_PERCENT
+@5.1.6.2.98
+1 O losNlosPct networkAreaSubscription
+2 O losNlosInd specificLocationSubscription
+@5.1.6.2.99
+1 D N indicateNumberOfProximityUes @numOfUe
+@5.1.6.2.103
+1 R supi ueNotDerivable&supiKnown
+2 R gpsi ueNotDerivable&gpsiKnown
+@5.1.6.2.105
+1 D C reportActionTimes @actionTimes
+@5.1.6.2.107
+1 F dnProtocol !@domainNames
+@5.1.6.2.108
+1 D C listTargetNfSetsAtRisk @tgtNfSetIds
+2 D C listTargetNfInstancesAtRisk @tgtNfInstanceIds
+3 D C identifyCausingInternalGroups @intGroupIds
+4 D C identifyCausingExternalGroups @exterGroupIds
+5 D C identifyCausingUes @supis
+6 D C identifyCausingUes @gpsis
+@5.1.6.2.109
+1 F timerInfo !sigStormCauses=SIGNALLING_STORM_CAUSED_BY_UE
+@5.1.6.2.111
+1 F recvSigNumFromUe !sigStormCauses=SIGNALLING_STORM_CAUSED_BY_UE
+@5.1.6.2.112
+1 R dnn timerType=BACKOFF
+2 R snssai timerType=BACKOFF
+@5.1.6.2.113
+1 DS N provideOnlyQosSetsMeetingRequestedQoe @requestedQoe
+@5.1.6.2.117
+1 D N repeatOrOmitQosParaOfReportedSet @qosParamSetId
+@5.1.6.3.13
+1 P 403 NO_ROAMING_SUPPORT vplmnDataRequired&!roamingExchangeSupported&!canForward
+@5.1.6.3.15
+1 D N disregardOutliers datasetProperty=NO_OUTLIERS
+@5.1.6.3.16
+1 D N reportOnlyAtRequestedAccuracy outputStrategy=BINARY
+2 D N reportWithDefinedPeriodicity outputStrategy=GRADIENT

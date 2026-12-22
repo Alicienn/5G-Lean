@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Framework
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.500: routing of HTTP/2 messages (clause 6.1)
@@ -72,11 +73,8 @@ theorem pseudoHeaders_valid (f : RequestForm) (m s a p : String) :
 
 /-! ## Clause 6.1.4.2, 6.1.4.3.1: authority -/
 
-/-- A PLMN identity (MCC, MNC). -/
-structure PlmnId where
-  mcc : String
-  mnc : String
-  deriving DecidableEq, Repr
+/-- PLMN identity: the common type of TS 29.571 clause 5.4.4.3. -/
+abbrev PlmnId := FiveGLean.TS29571.PlmnId
 
 /-- Host of an authority component: an FQDN with the PLMN it names, or an IP address. -/
 inductive UriHost where

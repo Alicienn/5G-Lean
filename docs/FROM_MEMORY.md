@@ -13,6 +13,7 @@ equations, e.g. with libreoffice-math installed).
 
 | TS | Clause | Lean declaration | AMB | Reason | Check |
 |----|--------|------------------|-----|--------|-------|
+| 38.401 | 9.1 | `FiveGLean.TS38401.sfn` | 3840101 | SFN formula lost: SFN = time mod period(SFN), time in 10 ms units, period 1024 | unchecked |
 | 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
@@ -63,15 +64,24 @@ equations, e.g. with libreoffice-math installed).
 | 29.501 | 4.6.1.1.1.2 | `resolveLocation` reference resolution (RFC 3986 clause 5, simplified) | none | defined in RFC 3986, not in the TS | unchecked |
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
+| 29.504 | 5.2.2 to 5.2.2.5 | `FiveGLean.TS29504.get`, `createPut`, `createPost`, `delete`, `execute` | none | cause names MANDATORY_IE_INCORRECT and MANDATORY_IE_MISSING (TS 29.500), 304 for If-None-Match (RFC 9110); the choice of CREATION_NOT_ALLOWED for a wrong archetype and of 404 for unmatched filters is ours | unchecked |
+| 29.504 | 5.2.2.6 | `FiveGLean.TS29504.update`, `subscribe` | none | status codes 405 and 400 and the https scheme of the stateless UDM callback are not given by the TS | unchecked |
+| 29.504 | 6.1.2.2 | `FiveGLean.TS29504.ContentType.mediaType` (`application/json`), `strongValidator` (`W/` prefix) | none | RFC 8259 and RFC 9110 syntax | unchecked |
+| 29.507 | 5.1 | `FiveGLean.TS29507.Api.apiUri` | none | the placeholders of the URI template `{apiRoot}/<apiName>/<apiVersion>/<apiSpecificResourceUriPart>` are lost in the conversion; structure from TS 29.501 clause 4.4.1 | unchecked |
+| 29.507 | 4.2.4.3 | `FiveGLean.TS29507.Notify.withAuthority` | none | the authority component of a URI (`scheme://authority/path`) is defined by RFC 3986, not by the TS | unchecked |
 | 33.501 | 6.1.3.2 | `FiveGLean.TS33501.separationBit` | none | position of the AMF separation bit in AUTN (TS 33.102, not in the converted text of TS 33.501) | unchecked |
 | 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
 | 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
 | 29.510 | 6.1.6.2.46 | `FiveGLean.TS29510.Data.Info.lmfAnNodeTypes` values `GNB`, `NG_ENB` | none | the TS names "gNB or NG-eNB", the enumeration strings are from TS 29.572 | unchecked |
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | unchecked |
+| 33.501 | 13.1.0 | `FiveGLean.TS33501.forbiddenVersions`, `endpointConforms`, `negotiateVersion` | none | the TLS profile is in TS 33.210 clause 6.2 (read from the specification text there, not from the converted TS 33.501): TLS 1.2 and 1.3 shall be supported, SSL 2.0, SSL 3.0, TLS 1.0 and 1.1 shall not, `psk_ke` and `ffdhe2048` shall not be supported for TLS 1.3; "highest common version" selection is the TLS rule of RFC 8446 | unchecked |
 | 33.501 | 13.2.3.4, 13.2.4.7 | `FiveGLean.TS33501.segCovers`, `pathCovers` | none | clause 13.2.3.4 says "Wildcards may be used to specify paths" without giving a syntax; the model uses `/` separated segments where `*` matches exactly one segment | unchecked |
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
+| 24.229 | 5.1.1.2.1 | `rfc5626Defaults`, `retryUpperBound`, `retryDelay` (UeRegisterResponse.lean) | | RFC 5626 clause 4.5 flow recovery timers, defined outside the TS | unchecked |
+| 24.229 | 5.1.1.2.1, 7.2.17 | `instanceId`, `withResponseSource` URN strings (UeRegister.lean, UeRegisterResponse.lean) | | URN formats of RFC 7254 and RFC 7255 and of clause 7.2.17 not yet extracted | unchecked |
+| 24.229 | 5.1.1.6.1 | `deregContact` case `.all` (UeDeregister.lean) | | the value "*" of the Contact header field is lost in the converted text (RFC 3261 wildcard) | unchecked |
 | 29.509 | 6.1.6.3.2 | `FiveGLean.TS29509.counterOctets` | none | big-endian two octets for CounterSoR and CounterUPU as KDF input | unchecked |
 | 29.509 | B.2 | `FiveGLean.TS29509.tlsKausf` | none | K_AUSF is the first 256 bits of the EAP-TLS EMSK (TS 33.501 annex B, not checked against the converted text) | unchecked |
 | 29.509 | 5.3.2.2.1 | `FiveGLean.TS29509.sorExtra` | none | choice of the P2 input of TS 33.501 annex A.17 (transparent information, else the list or secured packet) | unchecked |
@@ -85,5 +95,3 @@ equations, e.g. with libreoffice-math installed).
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
 | 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | unchecked |
 | 29.212 | 5.4.0 | `FiveGLean.TS29212.Ipv6Prefix.encode`, `Ipv6Prefix.decode` | none | the Framed-IPv6-Prefix value layout (reserved octet, prefix length up to 128, prefix up to 16 octets) is from IETF RFC 3162 clause 2.3, not converted here | unchecked |
-| 29.507 | 5.1 | `FiveGLean.TS29507.Api.apiUri` | none | the placeholders of the URI template `{apiRoot}/<apiName>/<apiVersion>/<apiSpecificResourceUriPart>` are lost in the conversion; structure from TS 29.501 clause 4.4.1 | unchecked |
-| 29.507 | 4.2.4.3 | `FiveGLean.TS29507.Notify.withAuthority` | none | the authority component of a URI (`scheme://authority/path`) is defined by RFC 3986, not by the TS | unchecked |

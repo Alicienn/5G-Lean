@@ -30,7 +30,7 @@ open FiveGLean.TS29518.N1N2
 
 private def sampleSession3gpp : PduSessionContext :=
   { pduSessionId := 5
-  , accessType := .threeGpp
+  , accessType := .access3gpp
   , smfNfId := "smf-1"
   , relocatingSmfNfId := some "smf-2"
   , upActive := true
@@ -38,7 +38,7 @@ private def sampleSession3gpp : PduSessionContext :=
 
 private def sampleSessionNon3gpp : PduSessionContext :=
   { pduSessionId := 6
-  , accessType := .nonThreeGpp
+  , accessType := .accessNon3gpp
   , smfNfId := "smf-1"
   , upActive := true
   , allowedIn3gpp := false
@@ -217,8 +217,8 @@ private def n2SmModifyReq : N1N2MessageTransferReqData :=
 
 -- Intra-AMF HO release check.
 #guard
-  let reqHo := { n1SmReq with mobility := { targetAccess := some .threeGpp } }
-  isValidIntraAmfHoReleaseReq .threeGpp reqHo && !isValidIntraAmfHoReleaseReq .nonThreeGpp reqHo
+  let reqHo := { n1SmReq with mobility := { targetAccess := some .access3gpp } }
+  isValidIntraAmfHoReleaseReq .access3gpp reqHo && !isValidIntraAmfHoReleaseReq .accessNon3gpp reqHo
 
 -- Consumer policy checks.
 #guard consumerCanSendAfterAttempting 5 3 && !consumerCanSendAfterAttempting 5 5

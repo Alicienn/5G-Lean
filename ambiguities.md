@@ -6047,6 +6047,55 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
 
+### AMB-2950401: TS 29.504 subscriptions under /aiot-data
+
+- **TS / clause**: TS 29.504, clauses 5.2.2.1 and 6.1.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: gap
+- **Issue**: The resource tree defines five data sets including "/aiot-data", while the sentence that places the notification subscription resource under "each of the data sets" lists only four of them.
+- **Interpretation chosen**: The subscription resource is modelled for every data set.
+- **Alternatives**: No data change subscription under "/aiot-data".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.Subscription.uri`, `FiveGLean.TS29504.notifiableDataSets`
+
+### AMB-2950402: TS 29.504 application error "DATABASE INCONSISTENCY"
+
+- **TS / clause**: TS 29.504, clause 6.1.6, Table 6.1.6-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: The application error is written with a space, unlike every other error name, which uses underscores.
+- **Interpretation chosen**: The name is kept as written in the table.
+- **Alternatives**: "DATABASE_INCONSISTENCY".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29504.applicationErrors`
+
+## AMB-2455401
+
+- **TS / clause**: TS 24.554 clause 10.3.7.15
+- **Issue**: The clause on the initiating relay UE MAC address also states the conditions of the source and target end UE IP addresses and of an IP layer-2 reselection case.
+- **Interpretation chosen**: The sentences are read as separate presence conditions of the IEs they name.
+- **Alternatives**: attach them to the MAC address IE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.ModAccept.sourceIpForIpShall`, `targetIpForIpShall`, `reselectionL2Shall`
+
+## AMB-2455402
+
+- **TS / clause**: TS 24.554 clause 10.3.6.4
+- **Issue**: The layer-2 source end UE case speaks of an additional target "layer-3" end UE reached through a layer-2 relay.
+- **Interpretation chosen**: The end UE is layer-2, as in the parallel sentence of clause 10.3.7.5.
+- **Alternatives**: a mixed layer-2 / layer-3 link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Mod.targetEndSharedEvent`
+
+## AMB-2455403
+
+- **TS / clause**: TS 24.554 clause 11.3.29
+- **Issue**: The value fields of the ProSe identifier and application layer ID packet filter components refer to clauses 11.3.3 and 11.3.4, which describe information elements; whether a length octet is carried inside the component is not stated.
+- **Interpretation chosen**: One length octet followed by the value.
+- **Alternatives**: the value alone, delimited by the filter contents length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
+
 ### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
 
 - **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
@@ -6079,6 +6128,40 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: compare each QoS parameter separately.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
+
+### AMB-10102: TS 29.512 clause 4.2.3.25.1 feature condition for satellite QoS monitoring
+
+- **TS / clause**: TS 29.512, clause 4.2.3.25.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence starts with "If the QosMonitoring feature is supported" and adds an alternative "when the feature EnSatBackhaulCatChg is supported"; it is unclear whether the second branch also needs "QosMonitoring".
+- **Interpretation chosen**: "QosMonitoring" is required for both branches.
+- **Alternatives**: the satellite branch needs only "EnSatBackhaulCatChg".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.mayMonitor`
+
+### AMB-10103: TS 29.512 clauses 4.2.4.2 and 4.2.4.17 SMF handling of ERROR_CONFLICTING_REQUEST
+
+- **TS / clause**: TS 29.512, clause 4.2.4.2, 4.2.4.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clause 4.2.4.2 says the SMF rejects the PDU session modification on the listed rejections, while clause 4.2.4.17 says it ignores the modification for ERROR_CONFLICTING_REQUEST.
+- **Interpretation chosen**: The specific clause wins: the modification is ignored for this cause and rejected for the others.
+- **Alternatives**: reject in all cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.smfRejectsModification`, `FiveGLean.TS29512.smfOnUeRejection`
+
+### AMB-10104: TS 29.512 clause 4.2.4.21 failed session rule installation and ImmediateTermination
+
+- **TS / clause**: TS 29.512, clause 4.2.4.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text mentions keeping the session when a session rule fails, but ties "ImmediateTermination" to rules that can no longer be enforced after a successful installation.
+- **Interpretation chosen**: Only a rule that can no longer be enforced may lead to immediate termination; a failed installation is reported "INACTIVE".
+- **Alternatives**: termination is also allowed after a failed installation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.sessRuleOutcome`
+
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6188,6 +6271,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
+### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
+
+- **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The attribute table marks `bdtConfigId` as mandatory (P = M) with cardinality 0..1.
+- **Interpretation chosen**: The presence column wins: the attribute is mandatory.
+- **Alternatives**: cardinality 0..1 wins and the attribute is optional.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
+
 ## AMB 29509: TS 29.509 AUSF services
 
 ### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
@@ -6228,6 +6322,40 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29509.AuthType.wire`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950701: GET on an AM policy association cites the tables of the POST
+
+- **TS / clause**: TS 29.507, clause 5.3.3.3.1 (REQ-29507-5.3.3.3.1-001, -002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the GET of an individual association says it supports the query parameters and data
+  structures of tables 5.3.2.3.1-1 to -3, which define the POST of the collection.
+- **Interpretation chosen**: GET has no request body and returns 200 with `PolicyAssociation`
+  or a redirect, as the tables of clause 5.3.3.3.1 define.
+- **Alternatives**: read literally, GET would answer 201.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29507.Api.getOp`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2950702: editorial errors in TS 29.507
+
+- **TS / clause**: TS 29.507, clauses 4.2.3.2, 4.2.3.3.2, 5.6.3.3 and B.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: 4.2.3.2 and B.3.4.2 write "SERV_AREA CH" for the value `SERV_AREA_CH`; 4.2.3.3.2
+  refers to a "Npcf_SMPolicyControl_Update response" in the AM policy service; table 5.6.3.3-1
+  writes the feature "FeatureRenegotation" (table 5.8-1: "FeatureRenegotiation"); B.3.2.1 puts
+  `n3gaLocation` in "ueLoc" and, one item later, in "userLoc".
+- **Interpretation chosen**: `SERV_AREA_CH`, the Npcf_AMPolicyControl_Update response,
+  "FeatureRenegotiation" and "userLoc".
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29507.Trigger.wire`,
+  `FiveGLean.TS29507.Update.sliceUsageChange`, `FiveGLean.TS29507.Trigger.applicability`,
+  `FiveGLean.TS29507.Wireline.locationFor`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
@@ -6315,36 +6443,13 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
-### AMB-2950701: GET on an AM policy association cites the tables of the POST
+### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
-- **TS / clause**: TS 29.507, clause 5.3.3.3.1 (REQ-29507-5.3.3.3.1-001, -002)
+- **TS / clause**: TS 38.401, clause 9.1
 - **Version**: Release 19 version from specs/specs.lock
-- **Kind**: spec error
-- **Issue**: the GET of an individual association says it supports the query parameters and data
-  structures of tables 5.3.2.3.1-1 to -3, which define the POST of the collection.
-- **Interpretation chosen**: GET has no request body and returns 200 with `PolicyAssociation`
-  or a redirect, as the tables of clause 5.3.3.3.1 define.
-- **Alternatives**: read literally, GET would answer 201.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS29507.Api.getOp`
-- **Status**: open
-- **Decided by**: author, 2026-12-22
-
-### AMB-2950702: editorial errors in TS 29.507
-
-- **TS / clause**: TS 29.507, clauses 4.2.3.2, 4.2.3.3.2, 5.6.3.3 and B.3.2.1
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: spec error
-- **Issue**: 4.2.3.2 and B.3.4.2 write "SERV_AREA CH" for the value `SERV_AREA_CH`; 4.2.3.3.2
-  refers to a "Npcf_SMPolicyControl_Update response" in the AM policy service; table 5.6.3.3-1
-  writes the feature "FeatureRenegotation" (table 5.8-1: "FeatureRenegotiation"); B.3.2.1 puts
-  `n3gaLocation` in "ueLoc" and, one item later, in "userLoc".
-- **Interpretation chosen**: `SERV_AREA_CH`, the Npcf_AMPolicyControl_Update response,
-  "FeatureRenegotiation" and "userLoc".
+- **Kind**: conversion loss
+- **Issue**: The equation giving the SFN from the time since the common SFN initialization time is not in the converted text; only the variable definitions are.
+- **Interpretation chosen**: SFN = time mod period(SFN), time in units of 10 ms, period 1024 frames (the radio frame numbering of TS 38.211).
 - **Alternatives**: none reasonable.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS29507.Trigger.wire`,
-  `FiveGLean.TS29507.Update.sliceUsageChange`, `FiveGLean.TS29507.Trigger.applicability`,
-  `FiveGLean.TS29507.Wireline.locationFor`
-- **Status**: open
-- **Decided by**: author, 2026-12-22
+- **Affected Lean declarations**: `FiveGLean.TS38401.sfn`

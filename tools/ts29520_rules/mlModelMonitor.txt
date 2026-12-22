@@ -1,0 +1,88 @@
+# TS 29.520 clause 4.7: Nnwdaf_MLModelMonitor
+@4.7.2.2.2
+1 D C invoke:MLModelMonitor_Register wantsRegistration
+2 H POST /nnwdaf-mlmodelmonitor/v1/registrations
+3 W introduces the list that follows
+4 R modelId
+5 R consumerId
+6 X consumerId,consumerSetId
+7 W introduces the list that follows
+8 O modelAccuInd
+9 O mLEvent
+10 O mLEventFilter
+11 O tgtUe
+12 W introduces the list that follows
+13 D N createRegistration postReceived
+14 D N assignRegistrationId postReceived
+15 D N storeRegistration postReceived
+16 P 201 - postOk
+17 D N includeLocationHeader postOk
+18 C Location registrationUri
+19 D N sendErrorResponse errorOccurs
+@4.7.2.3.2
+1 D C invoke:MLModelMonitor_Deregister wantsDeregistration
+2 H DELETE /nnwdaf-mlmodelmonitor/v1/registrations/{registrationId}
+3 W introduces the list that follows
+4 D N removeRegistration deleteOk
+5 P 204 - deleteOk
+6 D N sendRedirect needsRedirect
+7 D N sendErrorResponse errorOccurs
+@4.7.2.4.2
+1 D C invoke:MLModelMonitor_Subscribe wantsSubscription
+2 H POST /nnwdaf-mlmodelmonitor/v1/subscriptions
+3 W introduces the list that follows
+4 R modelIds
+5 R notificationUri
+6 R notifCorrId
+7 W introduces the list that follows
+8 O modelMetric
+9 O accuThreshold
+10 O eventReportReq
+11 O mLEvent
+12 O mLEventFilter
+13 O tgtUe
+14 W introduces the list that follows
+15 D N createSubscription postReceived
+16 D N assignSubscriptionId postReceived
+17 D N storeSubscription postReceived
+18 P 201 - postOk
+19 D N includeLocationHeader postOk
+20 C Location subscriptionUri
+21 D N includeImmediateReports immRep&reportsAvailable
+22 D N sendErrorResponse errorOccurs
+@4.7.2.4.3
+1 D C invoke:MLModelMonitor_Subscribe wantsSubscriptionUpdate
+1 H PUT /nnwdaf-mlmodelmonitor/v1/subscriptions/{subscriptionId}
+2 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+3 W introduces the list that follows
+4 D N updateSubscription putOk
+5 D N storeSubscription putOk
+6 P 200 - putOk&representationReturned
+6 P 204 - putOk&!representationReturned
+7 D N includeImmediateReports immRep&reportsAvailable
+8 D N sendErrorResponse errorOccurs
+9 D N sendRedirect needsRedirect
+@4.7.2.5.2
+1 D C invoke:MLModelMonitor_Unsubscribe wantsUnsubscribe
+2 H DELETE /nnwdaf-mlmodelmonitor/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk
+6 D N sendRedirect needsRedirect
+7 D N sendErrorResponse errorOccurs
+@4.7.2.6.2
+1 D N invoke:MLModelMonitor_Notify subscribedEvent
+2 H POST {notificationUri}
+3 W introduces the list that follows
+4 R notifCorrId
+5 R modelAccuInfos
+6 R anaFeedbacks
+7 W introduces the list that follows
+8 O accuMeetInd
+9 O mLEvent
+10 O mLEventFilter
+11 O tgtUe
+12 D C storeNotification notificationAccepted
+12 P 204 - notificationAccepted
+13 D C sendRedirect needsRedirect
+14 D C sendErrorResponse errorOccurs
