@@ -147,6 +147,8 @@ namespace FiveGLean.TS29520.{name}
 
 open FiveGLean.Spec FiveGLean.TS29520
 """]
+    if not decls:
+        return waivers
     out += decls
     suffix = {"Rule": "rules", "Duty": "duties", "Reply": "replies", "Request": "requests"}
     for typ, g in groups.items():

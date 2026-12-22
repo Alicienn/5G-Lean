@@ -1,7 +1,10 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29520.Api
 import FiveGLean.TS29520.Behaviour
+import FiveGLean.TS29520.DataEvents
+import FiveGLean.TS29520.DataTypes
 
 /-!
 # TS 29.520: example exchanges
@@ -40,5 +43,17 @@ example : (serve Analytics.replies_4_3_2_2_2 { atoms := ["requestOk"] }).map (·
 /-- Events muted, then retrieved, then unmuted, arrive once and in order. -/
 example : (((((({} : Muting Nat).event 1).flag .deactivate).event 2 |>.flag .retrieval).event 3
     |>.flag .activate).event 4).sent = [1, 2, 3, 4] := by decide
+
+/-- The request URI of the subscriptions collection. -/
+example : FiveGLean.TS29518.Api.resourceUri "https://nwdaf.example" Api.eventsSubscription
+    "/subscriptions" = "https://nwdaf.example/nnwdaf-eventssubscription/v1/subscriptions" := by
+  decide
+
+/-- A roaming request that cannot be served is answered with `403 Forbidden`. -/
+example : Api.errorStatus Api.eventsSubscription "NO_ROAMING_SUPPORT" = some 403 := by decide
+
+/-- A retry delay is only given with the matching failure code. -/
+example : respects DataEvents.rules_5_1_6_2_5
+    { values := [("rvWaitTime", "30")], atoms := [] } = false := by decide
 
 end FiveGLean.TS29520.Tests
