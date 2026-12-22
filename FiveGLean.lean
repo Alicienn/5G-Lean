@@ -62,6 +62,9 @@ import FiveGLean.TS36331.MeasEvents
 import FiveGLean.TS36331.Capability
 import FiveGLean.TS36331.AccessControl
 import FiveGLean.TS36331.Bearers
+import FiveGLean.TS36331.SystemInfo
+import FiveGLean.TS36331.InterRat
+import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
 import FiveGLean.TS24501.Msg.Dispatch
