@@ -57,7 +57,7 @@ def checkContactUri (bnc user : Bool) : Option Nat := if bnc && user then some 4
 /-! ## Abnormal cases, IMS AKA and SIP digest -/
 
 /-- What the S-CSCF does with a wrong answer. -/
-inductive FailureAction where
+inductive ScscfFailureAction where
   | forbid
   | rechallenge (stale : Bool)
   | unknownUser500
@@ -68,7 +68,7 @@ inductive FailureAction where
 /-- A wrong AKA answer: 403, the attempt fails and the registration state is unchanged. -/
 @[req "REQ-24229-5.4.1.2.3A-001" "REQ-24229-5.4.1.2.3A-002" "REQ-24229-5.4.1.2.3A-003"
   "REQ-24229-5.4.1.2.3A-004"]
-def akaFailure (registered : Bool) : FailureAction × Bool := (.forbid, registered)
+def akaFailure (registered : Bool) : ScscfFailureAction × Bool := (.forbid, registered)
 
 theorem akaFailure_state (r : Bool) : (akaFailure r).2 = r := rfl
 
@@ -76,26 +76,26 @@ theorem akaFailure_state (r : Bool) : (akaFailure r).2 = r := rfl
 403, without touching the registration. -/
 @[req "REQ-24229-5.4.1.2.3A-005" "REQ-24229-5.4.1.2.3A-006" "REQ-24229-5.4.1.2.3A-007"
   "REQ-24229-5.4.1.2.3A-008"]
-def resynchronise (auts rand : String) (abandon : Bool) : (String × String) × FailureAction :=
+def resynchronise (auts rand : String) (abandon : Bool) : (String × String) × ScscfFailureAction :=
   ((auts, rand), if abandon then .forbid else .rechallenge false)
 
 /-- Unknown user with "integrity-protected" "yes" (or digest ones): 500, unless restoration is
 supported. -/
 @[req "REQ-24229-5.4.1.2.3A-009" "REQ-24229-5.4.1.2.3A-010" "REQ-24229-5.4.1.2.3A-011"
   "REQ-24229-5.4.1.2.3B-008"]
-def unknownUser (restoration : Bool) : FailureAction :=
+def unknownUser (restoration : Bool) : ScscfFailureAction :=
   if restoration then .restore else .unknownUser500
 
 /-- SIP digest: a wrong answer is refused or challenged again; a stale nonce or nonce-count
 gets a fresh challenge with "stale". -/
 @[req "REQ-24229-5.4.1.2.3B-001" "REQ-24229-5.4.1.2.3B-002" "REQ-24229-5.4.1.2.3B-003"
   "REQ-24229-5.4.1.2.3B-004"]
-def digestFailure (rechallenge : Bool) : FailureAction :=
+def digestFailure (rechallenge : Bool) : ScscfFailureAction :=
   if rechallenge then .rechallenge false else .forbid
 
 @[req "REQ-24229-5.4.1.2.3B-005" "REQ-24229-5.4.1.2.3B-006" "REQ-24229-5.4.1.2.3B-007"
   "REQ-24229-5.4.1.2.3B-009"]
-def staleNonce (validResponse : Bool) : Option FailureAction :=
+def staleNonce (validResponse : Bool) : Option ScscfFailureAction :=
   if validResponse then some (.rechallenge true) else none
 
 /-- While the HSS reports overload with registration timer extension, Expires may be
@@ -162,7 +162,7 @@ def cleanUp (contactsLeft : Nat) (sessions emergencyContacts keepByPolicy : Bool
   (contactsLeft == 0 && !sessions, emergencyContacts || keepByPolicy)
 
 @[req "REQ-24229-5.4.1.4.2-001" "REQ-24229-5.4.1.4.2-002"]
-def deregisterUnknownUser (restoration : Bool) : FailureAction := unknownUser restoration
+def deregisterUnknownUser (restoration : Bool) : ScscfFailureAction := unknownUser restoration
 
 /-! ## Network-initiated deregistration (clause 5.4.1.5) -/
 

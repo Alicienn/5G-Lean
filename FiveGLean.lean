@@ -913,6 +913,7 @@ import FiveGLean.TS24229.ScscfRegister
 import FiveGLean.TS24229.ScscfRegisterAuth
 import FiveGLean.TS24229.ScscfDeregister
 import FiveGLean.TS24229.ScscfThirdParty
+import FiveGLean.TS24229.ScscfSubscribe
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
