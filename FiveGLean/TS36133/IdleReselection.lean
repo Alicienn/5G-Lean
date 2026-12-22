@@ -118,6 +118,18 @@ def intraReselectionEdrxCycles (edrxMs drxMs : Nat) : Option ReselectionCycles :
       (drxMs = 320 ∨ drxMs = 640 ∨ drxMs = 1280 ∨ drxMs = 2560) then some ⟨23, 1, 2⟩
   else none
 
+/-- `T_detect` in ms with an `eDRX_IDLE` cycle of 10.24 s or more:
+`eDRX_cycle * ceil(23 / ceil(PTW / DRX))`, the 23 DRX cycles being spread over paging time
+windows. -/
+@[req "REQ-36133-4.2.2.3-002"]
+def intraDetectEdrxMs (edrxMs ptwMs drxMs : Nat) : Nat :=
+  let perPtw := (ptwMs + drxMs - 1) / drxMs
+  edrxMs * ((23 + perPtw - 1) / perPtw)
+
+/-- With the minimum paging time window of 1.28 s and a DRX cycle of 0.32 s, four cycles fit in
+each window and detection takes six `eDRX_IDLE` cycles. -/
+theorem intraDetectEdrxMs_min : intraDetectEdrxMs 10240 1280 320 = 6 * 10240 := by decide
+
 /-- The minimum paging time window, in periods of 1.28 s, for a DRX cycle. -/
 def minPtwPeriods (drxMs : Nat) : Nat :=
   if drxMs ≤ 640 then 1 else if drxMs ≤ 1280 then 2 else 4

@@ -254,27 +254,35 @@ theorem nrInterruptMs_known (target : NrTarget) (esIot : Bool) (trs ro l3 : Nat)
 
 /-! ## To HRPD and cdma2000 1X
 
-`swk` and `swo` are the search window terms of the message for known and unknown cells; their
-formulas are not readable in the text used, so they are parameters. Times are in microseconds
-because the HRPD frame is 26.66 ms. -/
+`winK` and `winO` are the search windows of the message, in chips, for known and unknown cells.
+Times are in microseconds because the HRPD frame is 26.66 ms. -/
+
+/-- Search window term `SW = ceil(window / chipsPerUnit)`: 60 chips for HRPD, 300 for
+cdma2000 1X. -/
+def searchWindowTerm (chipsPerUnit window : Nat) : Nat :=
+  (window + chipsPerUnit - 1) / chipsPerUnit
 
 /-- Interruption of a handover to HRPD. -/
 @[req "REQ-36133-5.4.1.1.2-001"]
-def hrpdInterruptUs (tiuUs kc swk oc swo : Nat) : Nat :=
-  min tiuUs 26660 + 40000 + 10000 * kc * swk + 10000 * oc * swo
+def hrpdInterruptUs (tiuUs kc winK oc winO : Nat) : Nat :=
+  min tiuUs 26660 + 40000 + 10000 * kc * searchWindowTerm 60 winK +
+    10000 * oc * searchWindowTerm 60 winO
 
 /-- `D_handover` to HRPD: 50 ms of RRC delay plus the interruption. -/
 @[req "REQ-36133-5.4.1.1.1-001"]
-def hrpdDelayUs (tiuUs kc swk oc swo : Nat) : Nat := 50000 + hrpdInterruptUs tiuUs kc swk oc swo
+def hrpdDelayUs (tiuUs kc winK oc winO : Nat) : Nat :=
+  50000 + hrpdInterruptUs tiuUs kc winK oc winO
 
 /-- Interruption of a handover to cdma2000 1X. -/
 @[req "REQ-36133-5.4.2.1.2-001"]
-def cdmaInterruptMs (tiuMs kc swk oc swo : Nat) : Nat :=
-  min tiuMs 20 + 140 + 10 * kc * swk + 10 * oc * swo
+def cdmaInterruptMs (tiuMs kc winK oc winO : Nat) : Nat :=
+  min tiuMs 20 + 140 + 10 * kc * searchWindowTerm 300 winK +
+    10 * oc * searchWindowTerm 300 winO
 
 /-- `D_handover` to cdma2000 1X: 130 ms of RRC delay plus the interruption. -/
 @[req "REQ-36133-5.4.2.1.1-001"]
-def cdmaDelayMs (tiuMs kc swk oc swo : Nat) : Nat := 130 + cdmaInterruptMs tiuMs kc swk oc swo
+def cdmaDelayMs (tiuMs kc winK oc winO : Nat) : Nat :=
+  130 + cdmaInterruptMs tiuMs kc winK oc winO
 
 /-! ## Handover with PSCell -/
 

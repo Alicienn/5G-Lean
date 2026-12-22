@@ -6682,7 +6682,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission
-- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4").
+- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4"). The rendered document shows them and confirms the reading below.
 - **Interpretation chosen**: lower bounds are inclusive and upper bounds exclusive; "RSRP_00" and "RSRQ_00" are the legacy "below the first bound" values; the timer table's second row means 4 s or more.
 - **Alternatives**: inclusive upper bounds.
 - **CR reference**: none
@@ -6860,7 +6860,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **TS / clause**: TS 36.133, clause 7.6.1, Tables 7.6.1-1 and 7.6.1-2
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: ambiguity
-- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost and 10 MHz appears in two rows.
+- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost in conversion. The rendered document reads "Bandwidth ≥ 10 MHz" and "3 MHz ≤ Bandwidth ≤ 10 MHz", so 10 MHz is in two rows.
 - **Interpretation chosen**: 2 control symbols from 10 MHz, 3 from 3 MHz below 10 MHz, 4 at 1.4 MHz.
 - **Alternatives**: 3 symbols at exactly 10 MHz.
 - **CR reference**: none
@@ -6888,13 +6888,13 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.interMeasureCycles`
 
-### AMB-3613311: detection time of the eDRX_IDLE intra-frequency table
+### AMB-3613311: TDD inter-frequency identification time omits the performance group factor
 
-- **TS / clause**: TS 36.133, table 4.2.2.3-2
+- **TS / clause**: TS 36.133, clause 8.1.2.3.2.1
 - **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: for eDRX_IDLE cycles of 10.24 s and more the detection column gives "(23)" once, in a merged cell, without a time.
-- **Interpretation chosen**: 23 DRX cycles for every DRX cycle length of the rows.
-- **Alternatives**: 23 applies only to the first DRX cycle length.
+- **Kind**: inconsistency
+- **Issue**: the FDD identification expression multiplies by K_n or K_r, as does the TDD expression for per-CC gaps, but the other TDD expression has no such factor.
+- **Interpretation chosen**: each expression is encoded as written.
+- **Alternatives**: apply K_n or K_r in the TDD expression too.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS36133.intraReselectionEdrxCycles`
+- **Affected Lean declarations**: `FiveGLean.TS36133.tddInterIdentifyMs`

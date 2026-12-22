@@ -11,8 +11,8 @@ Cell identification time, measurement period and number of cells to measure, for
 and TDD (the intra-frequency requirements are the same for both). Times are in ms.
 
 The expressions for the identification times and for the number of cells measured with gaps are
-not readable in the text used; they are written from knowledge (see `docs/FROM_MEMORY.md`).
-The requirements for non-uniform gap patterns are not modelled.
+equation objects that the text conversion leaves blank; they were read from the rendered
+document (with libreoffice-math). The DRX tables for non-uniform gap patterns are not modelled.
 -/
 
 namespace FiveGLean.TS36133
@@ -125,11 +125,16 @@ not exceed the configured number. -/
 @[req "REQ-36133-8.1.2.3.1.1-005" "REQ-36133-8.1.2.3.2.1-005"]
 def effectiveLayersValid (effective configured : Nat) : Bool := effective ≤ configured
 
-/-- Identification time of a new inter-frequency cell without non-uniform gaps:
-`480 * 480 / T_inter1 * K * N_freq`. `tInter1Ms` is the gap time of `tinter1`. -/
-@[req "REQ-36133-8.1.2.3.1.1-001" "REQ-36133-8.1.2.3.2.1-001"]
+/-- Identification time of a new FDD inter-frequency cell without non-uniform gaps:
+`480 * 480 / T_inter1 * N_freq * K`. `tInter1Ms` is the gap time of `tinter1`. -/
+@[req "REQ-36133-8.1.2.3.1.1-001" "REQ-36133-8.1.2.3.1.1-003"]
 def interIdentifyMs (tInter1Ms : Nat) (l : InterLayers) : Nat :=
-  480 * 480 / tInter1Ms * l.k * l.nFreq
+  480 * 480 / tInter1Ms * l.nFreq * l.k
+
+/-- Identification time of a new FDD inter-frequency cell with non-uniform gaps:
+`8 * T_burst * N_freq`. -/
+@[req "REQ-36133-8.1.2.3.1.1-002"]
+def fddInterIdentifyNonUniformMs (tBurstMs nFreq : Nat) : Nat := 8 * tBurstMs * nFreq
 
 /-- Inter-frequency measurement period of an FDD UE without non-uniform gaps: 480 ms per layer
 with a 6 resource block measurement bandwidth, 240 ms with 50 resource blocks. A category
@@ -145,6 +150,32 @@ inductive TddInterConfig
   | cfg1
   | cfg2
   | cfg3
+
+/-- Whether a TDD configuration is 2 or 3, which takes longer to identify a cell. -/
+def TddInterConfig.isLong : TddInterConfig → Bool
+  | .cfg2 | .cfg3 => true
+  | .cfg0 | .cfg1 => false
+
+/-- Identification time of a new TDD inter-frequency cell without non-uniform gaps:
+`480 * 480 / T_inter1 * N_freq`, plus `240 * N_freq` with configuration 2 or 3. The factor `K`
+of the performance group appears only in the per-CC gap and parallel measurement expression
+(`perCc`, see AMB-3613311). -/
+@[req "REQ-36133-8.1.2.3.2.1-001" "REQ-36133-8.1.2.3.2.1-003"]
+def tddInterIdentifyMs (perCc : Bool) (cfg : TddInterConfig) (tInter1Ms : Nat)
+    (l : InterLayers) : Nat :=
+  480 * 480 / tInter1Ms * l.nFreq * (if perCc then l.k else 1) +
+    if cfg.isLong then 240 * l.nFreq else 0
+
+/-- Identification time of a new TDD inter-frequency cell with non-uniform gaps:
+`8 * T_burst * N_freq`, plus half a burst per layer with configuration 2 or 3. -/
+@[req "REQ-36133-8.1.2.3.2.1-002"]
+def tddInterIdentifyNonUniformMs (cfg : TddInterConfig) (tBurstMs nFreq : Nat) : Nat :=
+  8 * tBurstMs * nFreq + if cfg.isLong then tBurstMs * nFreq / 2 else 0
+
+/-- Configurations 2 and 3 cost exactly `240 * N_freq` more. -/
+theorem tddInterIdentifyMs_long (perCc : Bool) (t : Nat) (l : InterLayers) :
+    tddInterIdentifyMs perCc .cfg2 t l = tddInterIdentifyMs perCc .cfg0 t l + 240 * l.nFreq := by
+  simp [tddInterIdentifyMs, TddInterConfig.isLong]
 
 /-- Inter-frequency measurement period of a TDD UE; a category 1bis UE needs twice as long. -/
 @[req "REQ-36133-8.1.2.3.2.1-017" "REQ-36133-8.1.2.3.2.1-018" "REQ-36133-8.1.2.3.2.1-019"
