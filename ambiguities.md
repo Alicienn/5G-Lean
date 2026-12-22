@@ -5284,6 +5284,65 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## AMB 23503: TS 23.503 (policy and charging control framework)
+
+### AMB-2350301: thresholds of the redundant steering mode
+
+- **TS / clause**: TS 23.503, clause 6.1.3.20; TS 29.512, clause 4.2.6.2.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: REQ-23503-6.1.3.20-009 allows either one RTT threshold or one packet loss
+  rate threshold for the Redundant steering mode. TS 29.512 lets the PCF provide the
+  "rttThres" attribute "and/or" the "plrThres" attribute for "REDUNDANT", as for the other
+  modes.
+- **Interpretation chosen**: the stage 2 predicate requires at most one of the two for the
+  Redundant mode. It is proven to imply the stage 3 predicate, and a counterexample shows
+  that the converse does not hold.
+- **Alternatives**: follow stage 3 and allow both thresholds.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.Atsss.stage2Extras,
+  FiveGLean.TS23503.Atsss.stage2Extras_sound,
+  FiveGLean.TS23503.Atsss.stage3_redundant_more_permissive
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2350302: GBR deductions at the end of an SM Policy Association
+
+- **TS / clause**: TS 23.503, clause 6.2.1.10.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-23503-6.2.1.10.2-006 deducts the MBR of each GBR service data flow from
+  the Remaining Maximum Slice Data Rate, but REQ-23503-6.2.1.10.2-010 adds back only the
+  Authorized Session-AMBR when the SM Policy Association is terminated. Read literally, the
+  MBR deductions of rules still installed at termination are never returned. REQ-...-007
+  covers the removal of a rule, but the text does not say that termination removes them for
+  this purpose. The same applies to groups (clause 6.2.1.11.2).
+- **Interpretation chosen**: both readings are modelled. `terminateAsWritten` follows the
+  text and is proven to keep the GBR deductions; `terminate` releases every deduction of the
+  session, as if each rule were removed (-007), and is the intended behaviour.
+- **Alternatives**: rely only on the literal text.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.DataRate.terminateAsWritten,
+  FiveGLean.TS23503.DataRate.terminateAsWritten_keeps_rules,
+  FiveGLean.TS23503.DataRate.terminate
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2350303: remaining slice data rate equal to the Session-AMBR
+
+- **TS / clause**: TS 23.503, clause 6.2.1.10.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-23503-6.2.1.10.2-002 checks whether the remaining rate is "higher than"
+  the Authorized Session-AMBR, while REQ-23503-6.2.1.10.2-004 rejects when it is "not
+  sufficient". The case of equality is not covered by either wording alone.
+- **Interpretation chosen**: an equal remaining rate is sufficient, and leaves zero.
+- **Alternatives**: require a strictly higher remaining rate.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.DataRate.establish
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ## AMB 24501-SM-Eps: clauses 6.1.3, 6.1.4, 6.1.4A and 6.1.5 (EPS interworking of 5GSM)
 
 ### AMB 24501-SM-Eps-1: state of a dedicated mapped EPS bearer context, NB-N1 to NB-S1
@@ -6682,7 +6741,7 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: omission
-- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4").
+- **Issue**: the converted tables drop the comparison symbols ("RSRP_00 | RSRP -140", "timer value 4"). The rendered document shows them and confirms the reading below.
 - **Interpretation chosen**: lower bounds are inclusive and upper bounds exclusive; "RSRP_00" and "RSRQ_00" are the legacy "below the first bound" values; the timer table's second row means 4 s or more.
 - **Alternatives**: inclusive upper bounds.
 - **CR reference**: none
@@ -6886,12 +6945,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS23288.AnalyticsId.events`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+### AMB-2952003: "unexpected wakeup" is communication related in TS 23.288 and not in TS 29.520
+
+- **TS / clause**: TS 23.288, clause 6.7.5.1 (Table 6.7.5.1-1) against TS 29.520, clauses 4.2.2.2.2
+  and 4.3.2.2.2
+- **Version**: Release 19
+- **Kind**: contradiction
+- **Issue**: the stage 2 table lists "Unexpected wakeup" for both the mobility related and the
+  communication related expected analytics type. The stage 3 derivation of `exceptionIds` from
+  `exptAnaType` puts `UNEXPECTED_WAKEUP` in the `MOBILITY` list only, so a consumer asking for
+  `COMMUN` does not get it.
+- **Interpretation chosen**: each specification is transcribed as written; `exceptionsOfType`
+  follows TS 23.288 and the difference is proved.
+- **Alternatives**: add `UNEXPECTED_WAKEUP` to the `COMMUN` list of TS 29.520, or remove it from the
+  communication row of TS 23.288.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.exceptionsOfType`,
+  `FiveGLean.TS23288.commun_exceptions_differ`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3613308: overlapping bandwidth rows in the RLM PDCCH parameter tables
 
 - **TS / clause**: TS 36.133, clause 7.6.1, Tables 7.6.1-1 and 7.6.1-2
 - **Version**: Release 19 version from specs/specs.lock
 - **Kind**: ambiguity
-- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost and 10 MHz appears in two rows.
+- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost in conversion. The rendered document reads "Bandwidth ≥ 10 MHz" and "3 MHz ≤ Bandwidth ≤ 10 MHz", so 10 MHz is in two rows.
 - **Interpretation chosen**: 2 control symbols from 10 MHz, 3 from 3 MHz below 10 MHz, 4 at 1.4 MHz.
 - **Alternatives**: 3 symbols at exactly 10 MHz.
 - **CR reference**: none
@@ -6907,3 +6986,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read the deadline as also bounding the interruption.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.deactivationDelay`, `window_after_deactivation`
+
+### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
+
+- **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the DRX tables give a category 1bis UE 10 cycles per layer in both performance groups, but the eDRX tables give 10 cycles for normal and 5 cycles for reduced performance.
+- **Interpretation chosen**: the eDRX tables are encoded as written.
+- **Alternatives**: 10 cycles in both groups, matching the DRX tables.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.interMeasureCycles`
+
+### AMB-3613311: TDD inter-frequency identification time omits the performance group factor
+
+- **TS / clause**: TS 36.133, clause 8.1.2.3.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: the FDD identification expression multiplies by K_n or K_r, as does the TDD expression for per-CC gaps, but the other TDD expression has no such factor.
+- **Interpretation chosen**: each expression is encoded as written.
+- **Alternatives**: apply K_n or K_r in the TDD expression too.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.tddInterIdentifyMs`
