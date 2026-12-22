@@ -270,6 +270,10 @@ import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.Links
+import FiveGLean.TS38212.AntennaPortTypes
+import FiveGLean.TS38212.UlAntennaPorts
+import FiveGLean.TS38212.DlAntennaPorts
+import FiveGLean.TS38212.AntennaPortChecks
 import FiveGLean.TS23003.Annexes
 import FiveGLean.TS23003.Apn
 import FiveGLean.TS23003.Basic

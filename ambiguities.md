@@ -1575,6 +1575,32 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-3890: reserved range of Table 7.3.1.1.2-18A
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-18A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the table defines the values 0 to 4 and then reserves "3-15", so values 3 and 4 are both defined and reserved.
+- **Interpretation chosen**: the defined rows prevail; values 5 to 15 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.ulAp18A` (rows as printed; the reserved range is kept as printed and the defect is proved).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3891: reserved range of Table 7.3.1.1.2-23A
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-23A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the table defines the values 0 and 1 and then reserves "12-31", so values 2 to 11 are neither defined nor reserved.
+- **Interpretation chosen**: values 2 to 31 are reserved (no row is selected).
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.ulAp23A` (rows as printed; the reserved range is kept as printed and the defect is proved).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
