@@ -57,6 +57,8 @@ import FiveGLean.TS29503.Services
 import FiveGLean.TS29503.DataTypes
 import FiveGLean.TS29503.DataSdm
 import FiveGLean.TS29503.DataSdmBehaviour
+import FiveGLean.TS29503.DataUecm
+import FiveGLean.TS29503.DataUecmBehaviour
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
 import FiveGLean.TS29504.Protocol
