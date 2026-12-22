@@ -1504,6 +1504,8 @@ structure PduEstSmContext where
 structure PduEstSmfConfig where
   smfId : PduEstNfId := "smf-1"
   localSscMode : Option SscMode := none
+  /-- DNNs that the SMF knows to be Local Area Data Networks. -/
+  ladnDnns : List PduEstDnn := []
   localPolicyAccepts : Bool := true
   localAlwaysOnPolicy : Bool := true
   smfForcesAlwaysOn : Bool := false
@@ -1616,8 +1618,17 @@ inductive PduEstSmfResult where
   | rejected (cause : PduEstCause) (transfer : PduEstN1N2Transfer) (ctx : Option PduEstSmContext)
   deriving DecidableEq, Repr
 
+/-- Whether the SMF considers the UE outside the LADN service area: the AMF says so, or the
+AMF gives no presence indication for a DNN that the SMF knows to be a LADN (clause
+4.3.2.2.1, step 4). -/
+def pduEstSmfOutOfLadn (cfg : PduEstSmfConfig) (n11 : PduEstN11Request) : Bool :=
+  n11.ueInLadnArea == some false ||
+    (n11.ueInLadnArea.isNone && cfg.ladnDnns.contains n11.selectedDnn)
+
 /-- SMF creates and validates a PDU session (steps 3-11 of clause 4.3.2.2.1). Reuses
-`selectSscMode` and `alwaysOnDecision` from `FiveGLean.TS23501.Session`. -/
+`selectSscMode` and `alwaysOnDecision` from `FiveGLean.TS23501.Session`. An Emergency
+Request is served from the Emergency Configuration Data: it is not checked against, nor
+subscribes to, subscription data, and it uses SSC mode 1. -/
 def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuthRequired : Bool)
     (defaultRules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
@@ -1628,11 +1639,12 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
   let req := n11.ueReq
   let rej := fun (c : PduEstCause) =>
     PduEstSmfResult.rejected c (pduEstBuildRejectTransfer n11.pduId c) none
-  if !sub.snssaiAllowed hplmnS then rej .sliceNotAllowed
-  else if !sub.dnnAllowed n11.selectedDnn then rej .dnnNotSupported
-  else if n11.ueInLadnArea == some false then rej .ladnOutOfArea
+  let em := n11.requestType.isEmergency
+  if !em && !sub.snssaiAllowed hplmnS then rej .sliceNotAllowed
+  else if !em && !sub.dnnAllowed n11.selectedDnn then rej .dnnNotSupported
+  else if pduEstSmfOutOfLadn cfg n11 then rej .ladnOutOfArea
   else if !cfg.localPolicyAccepts then rej .localPolicyReject
-  else if !sub.allowedPduTypes.contains req.pduType then rej .pduTypeNotAllowed
+  else if !em && !sub.allowedPduTypes.contains req.pduType then rej .pduTypeNotAllowed
   else if pduEstSmfRedundancyRejected req.redundancy sub.redundancyAllowed
             cfg.acceptWithoutRedundancy then
     rej .redundancyNotAllowed
@@ -1641,13 +1653,13 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     rej .integrityRateTooLow
   else
     let sscReq : SscRequest := {
-      ueMode := if n11.requestType.isEmergency then some .m1 else req.requestedSscMode
+      ueMode := req.requestedSscMode
       pduType := req.pduType
       staticIp := sub.staticIp.isSome
       sub := sub.sscSub
       localMode := cfg.localSscMode
     }
-    match selectSscMode sscReq with
+    match (if em then .accepted .m1 else selectSscMode sscReq) with
     | .rejected _ => rej .sscModeNotAllowed
     | .accepted ssc =>
       let secAuth := pduEstSmfShouldSecondaryAuth n11.requestType dnAuthRequired
@@ -1751,7 +1763,7 @@ def pduEstSmfCreateSession (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
         n4SessionActive := n4.isSome
         allocatedIp := ipOut
         ipv6Prefix := ipv6Pfx
-        udmSubscribed := pduEstSmfNeedsSdm cfg n11.dnnSelectionMode
+        udmSubscribed := !em && pduEstSmfNeedsSdm cfg n11.dnnSelectionMode
         udmRegistered := false
         secondaryAuthPerformed := secAuth
         extendedNasSmTimer := pduEstSmfUseExtTimer n11.extendedNasSmTimer
@@ -1977,27 +1989,28 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
     (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
     (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
     (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
-    (pcf : Option PduEstPcfResp)
+    (pcf : Option PduEstPcfResp) (hne : n11.requestType.isEmergency = false)
     (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
          = .accepted ctx tr n4 pcf) :
     sub.snssaiAllowed ctx.hplmnSNssai = true ∧
     sub.dnnAllowed ctx.dnn = true ∧
     ctx.selectedPduType ∈ sub.allowedPduTypes ∧
     selectSscMode {
-      ueMode := if n11.requestType.isEmergency then some .m1 else n11.ueReq.requestedSscMode
+      ueMode := n11.ueReq.requestedSscMode
       pduType := n11.ueReq.pduType
       staticIp := sub.staticIp.isSome
       sub := sub.sscSub
       localMode := cfg.localSscMode
     } = .accepted ctx.selectedSscMode := by
   dsimp only [pduEstSmfCreateSession] at h
+  simp only [hne, Bool.not_false, Bool.true_and, Bool.false_eq_true, ↓reduceIte] at h
   cases hsn : sub.snssaiAllowed (n11.slices.hplmn.getD n11.slices.serving)
   · simp only [hsn, Bool.not_false, ↓reduceIte] at h; cases h
   simp only [hsn, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
   cases hdnn : sub.dnnAllowed n11.selectedDnn
   · simp only [hdnn, Bool.not_false, ↓reduceIte] at h; cases h
   simp only [hdnn, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
-  cases hladn : (n11.ueInLadnArea == some false)
+  cases hladn : pduEstSmfOutOfLadn cfg n11
   · simp only [hladn, Bool.false_eq_true, ↓reduceIte] at h
     cases hloc : cfg.localPolicyAccepts
     · simp only [hloc, Bool.not_false, ↓reduceIte] at h; cases h
@@ -2012,7 +2025,7 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
                     cfg.minIntegrityRateWhenRequired)
       · simp only [hint, Bool.false_eq_true, ↓reduceIte] at h
         cases hssc : selectSscMode {
-          ueMode := if n11.requestType.isEmergency then some .m1 else n11.ueReq.requestedSscMode
+          ueMode := n11.ueReq.requestedSscMode
           pduType := n11.ueReq.pduType
           staticIp := sub.staticIp.isSome
           sub := sub.sscSub
@@ -2028,47 +2041,47 @@ private theorem pduEstSmfCreateSession_inv (cfg : PduEstSmfConfig) (roamMode : P
     · simp only [hred, ↓reduceIte] at h; cases h
   · simp only [hladn, ↓reduceIte] at h; cases h
 
-/-- A session accepted by the SMF always uses an S-NSSAI allowed by the subscription. -/
+/-- A non-emergency session accepted by the SMF always uses an S-NSSAI allowed by the subscription. -/
 theorem pduEst_established_snssai_allowed (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
     (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
     (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
     (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
-    (pcf : Option PduEstPcfResp)
+    (pcf : Option PduEstPcfResp) (hne : n11.requestType.isEmergency = false)
     (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
          = .accepted ctx tr n4 pcf) :
     sub.snssaiAllowed ctx.hplmnSNssai = true :=
   (pduEstSmfCreateSession_inv cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
-    ctx tr n4 pcf h).1
+    ctx tr n4 pcf hne h).1
 
-/-- A session accepted by the SMF always uses a DNN allowed by the subscription. -/
+/-- A non-emergency session accepted by the SMF always uses a DNN allowed by the subscription. -/
 theorem pduEst_established_dnn_allowed (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
     (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
     (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
     (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
-    (pcf : Option PduEstPcfResp)
+    (pcf : Option PduEstPcfResp) (hne : n11.requestType.isEmergency = false)
     (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
          = .accepted ctx tr n4 pcf) :
     sub.dnnAllowed ctx.dnn = true :=
   (pduEstSmfCreateSession_inv cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
-    ctx tr n4 pcf h).2.1
+    ctx tr n4 pcf hne h).2.1
 
-/-- A session accepted by the SMF always selects a PDU session type allowed by the
+/-- A non-emergency session accepted by the SMF always selects a PDU session type allowed by the
 subscription. -/
 theorem pduEst_established_pduType_allowed (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
     (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
     (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
     (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
-    (pcf : Option PduEstPcfResp)
+    (pcf : Option PduEstPcfResp) (hne : n11.requestType.isEmergency = false)
     (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
          = .accepted ctx tr n4 pcf) :
     ctx.selectedPduType ∈ sub.allowedPduTypes :=
   (pduEstSmfCreateSession_inv cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
-    ctx tr n4 pcf h).2.2.1
+    ctx tr n4 pcf hne h).2.2.1
 
-/-- A session accepted by the SMF always selects an SSC mode allowed by the subscription
+/-- A non-emergency session accepted by the SMF always selects an SSC mode allowed by the subscription
 (provided static IP implies mode 1 is subscribed), reusing `TS23501.selected_allowed`. -/
 theorem pduEst_established_ssc_allowed (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
@@ -2076,15 +2089,15 @@ theorem pduEst_established_ssc_allowed (cfg : PduEstSmfConfig) (roamMode : PduEs
     (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
     (hs : sub.staticIp.isSome = true → SscMode.m1 ∈ sub.sscSub.allowed)
     (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
-    (pcf : Option PduEstPcfResp)
+    (pcf : Option PduEstPcfResp) (hne : n11.requestType.isEmergency = false)
     (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
          = .accepted ctx tr n4 pcf) :
     ctx.selectedSscMode ∈ sub.sscSub.allowed :=
   selected_allowed _ _ hs
     (pduEstSmfCreateSession_inv cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
-      ctx tr n4 pcf h).2.2.2
+      ctx tr n4 pcf hne h).2.2.2
 
-/-- A non-IP session accepted by the SMF never uses SSC mode 3, reusing
+/-- A non-emergency, non-IP session accepted by the SMF never uses SSC mode 3, reusing
 `TS23501.selected_not_mode3_non_ip`. -/
 theorem pduEst_established_ssc_not_m3_non_ip (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
     (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
@@ -2092,16 +2105,89 @@ theorem pduEst_established_ssc_not_m3_non_ip (cfg : PduEstSmfConfig) (roamMode :
     (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
     (hip : n11.ueReq.pduType.isIp = false)
     (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
-    (pcf : Option PduEstPcfResp)
+    (pcf : Option PduEstPcfResp) (hne : n11.requestType.isEmergency = false)
     (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
          = .accepted ctx tr n4 pcf) :
     ctx.selectedSscMode ≠ .m3 := by
   have hssc :=
     (pduEstSmfCreateSession_inv cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
-      ctx tr n4 pcf h).2.2.2
+      ctx tr n4 pcf hne h).2.2.2
   intro hm3
   rw [hm3] at hssc
   exact selected_not_mode3_non_ip _ hip hssc
+
+/-- An accepted Emergency Request never depends on a subscription: it uses SSC mode 1 and
+the SMF does not subscribe to subscription data for it. -/
+theorem pduEst_emergency_uses_no_subscription (cfg : PduEstSmfConfig)
+    (roamMode : PduEstRoamMode) (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
+    (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
+    (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
+    (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
+    (pcf : Option PduEstPcfResp) (hem : n11.requestType.isEmergency = true)
+    (h : pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
+         = .accepted ctx tr n4 pcf) :
+    ctx.selectedSscMode = .m1 ∧ ctx.udmSubscribed = false := by
+  dsimp only [pduEstSmfCreateSession] at h
+  simp only [hem, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · split at h
+      · cases h
+      · split at h
+        · cases h
+        · cases h
+          exact ⟨rfl, rfl⟩
+
+/-- Outside the LADN service area, or with no presence indication for a LADN DNN, the SMF
+never accepts the session. -/
+theorem pduEst_ladn_out_of_area_rejected (cfg : PduEstSmfConfig) (roamMode : PduEstRoamMode)
+    (sub : PduEstSubData) (n11 : PduEstN11Request) (dnAuth : Bool)
+    (rules : List PduEstPccRule) (cnTunnel : PduEstTunnelInfo)
+    (ip : Option String) (pcscf : List String) (tsn suc od : Bool) (timer : Option Nat)
+    (hl : pduEstSmfOutOfLadn cfg n11 = true)
+    (ctx : PduEstSmContext) (tr : PduEstN1N2Transfer) (n4 : Option PduEstN4Req)
+    (pcf : Option PduEstPcfResp) :
+    pduEstSmfCreateSession cfg roamMode sub n11 dnAuth rules cnTunnel ip pcscf tsn suc od timer
+      ≠ .accepted ctx tr n4 pcf := by
+  intro h
+  dsimp only [pduEstSmfCreateSession] at h
+  simp only [hl, ↓reduceIte] at h
+  split at h
+  · cases h
+  · split at h <;> cases h
+
+/-- A session that the AMF forwards for a non-emergency request and that the SMF accepts is
+on an S-NSSAI of the UE Allowed (or Partially Allowed) NSSAI. -/
+theorem pduEst_end_to_end_slice_allowed (amf amf' : PduEstAmfContext) (encap : PduEstN2Encap)
+    (n11 : PduEstN11Request)
+    (hne : encap.nasRequest.requestType.isEmergency = false)
+    (h : pduEstAmfHandleRequest amf encap = .proceed n11 amf') :
+    n11.slices.serving ∈ amf.allAllowedSlices := by
+  unfold pduEstAmfHandleRequest at h
+  dsimp only at h
+  have hmico : (pduEstAmfDeactivateMico amf encap.nasRequest.requestType).allAllowedSlices =
+      amf.allAllowedSlices := by
+    unfold pduEstAmfDeactivateMico
+    split <;> rfl
+  simp only [ite_self] at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · rename_i slices hsel
+      have hs := pduEstSelectSNssai_allowed _ _ _ hne hsel
+      rw [hmico] at hs
+      split at h
+      · cases h
+      · cases h
+      · split at h
+        · cases h
+        · split at h
+          · cases h
+          · cases h
+            exact hs
 
 /-- Failure cleanup releases every SMF-side resource (N4 session, IP address, IPv6 prefix,
 PCF association, UDM subscription/registration, QoS profiles) and removes the PDU session

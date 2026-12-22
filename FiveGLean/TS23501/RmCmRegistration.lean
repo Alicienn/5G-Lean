@@ -367,24 +367,30 @@ def registrationIdentity : Option Guti → RegistrationIdentity
 @[req "REQ-23501-5.3.2.4-007"]
 theorem suci_when_no_guti : registrationIdentity none = .suci := rfl
 
-/-- After a successful registration to the second access, a 5G-GUTI in the Registration
-Accept is used for both registrations. -/
-@[req "REQ-23501-5.3.2.4-005"]
-def applyRegistrationAccept (s : DualGuti) (accepted : Option Guti) : DualGuti :=
-  match accepted with
+/-- After a successful registration over access `a` in the PLMN of the existing
+registration: a 5G-GUTI in the Registration Accept is used for both accesses, and
+without one the UE uses the 5G-GUTI of the existing registration also for the new one.
+(Registrations to different PLMNs keep separate 5G-GUTIs, see `recordRegistration`.) -/
+@[req "REQ-23501-5.3.2.4-004" "REQ-23501-5.3.2.4-005"]
+def applyRegistrationAccept (s : DualGuti) (a : Access) (accepted : Option Guti) : DualGuti :=
+  match accepted.or (s.get a.other) with
   | some g => { threeGpp := some g, nonThreeGpp := some g }
   | none => s
 
 /-- The accepted 5G-GUTI serves both accesses. -/
 @[req "REQ-23501-5.3.2.4-005"]
-theorem accepted_guti_for_both (s : DualGuti) (g : Guti) :
-    (applyRegistrationAccept s (some g)).threeGpp = some g ∧
-    (applyRegistrationAccept s (some g)).nonThreeGpp = some g := by
+theorem accepted_guti_for_both (s : DualGuti) (a : Access) (g : Guti) :
+    (applyRegistrationAccept s a (some g)).threeGpp = some g ∧
+    (applyRegistrationAccept s a (some g)).nonThreeGpp = some g := by
   simp [applyRegistrationAccept]
 
-/-- Without a 5G-GUTI in the Registration Accept nothing changes. -/
+/-- Without a 5G-GUTI in the Registration Accept the existing one serves both accesses. -/
 @[req "REQ-23501-5.3.2.4-005"]
-theorem no_guti_no_change (s : DualGuti) : applyRegistrationAccept s none = s := rfl
+theorem no_guti_reuses_existing (s : DualGuti) (a : Access) (g : Guti)
+    (h : s.get a.other = some g) :
+    (applyRegistrationAccept s a none).threeGpp = some g ∧
+    (applyRegistrationAccept s a none).nonThreeGpp = some g := by
+  simp [applyRegistrationAccept, h]
 
 /-- One registration of the UE, per PLMN. -/
 structure PlmnRegistration where
@@ -413,10 +419,13 @@ theorem two_plmn_registrations (r₁ r₂ : PlmnRegistration) (h : r₁.plmn ≠
     (recordRegistration (recordRegistration [] r₁) r₂).length = 2 := by
   simp [recordRegistration, h]
 
-/-- Whether a 5G-GUTI issued over `issuedOver` is usable for NAS over access `a`. -/
+/-- Whether a 5G-GUTI issued over `issuedOver` is usable for NAS over access `a`, in the
+same PLMN. A GUTI assigned over 3GPP access can be re-used over non-3GPP access; one
+assigned over non-3GPP access may not be location dependent and then is not valid for
+NAS over 3GPP access. -/
 @[req "REQ-23501-5.3.2.4-009"]
 def gutiUsableOn (g : Guti) (issuedOver a : Access) : Bool :=
-  issuedOver == a || g.locationDependent
+  issuedOver == a || issuedOver == .threeGpp || g.locationDependent
 
 /-- A new AMF is allocated when the 5G-GUTI cannot be used over the registering access. -/
 @[req "REQ-23501-5.3.2.4-009"]

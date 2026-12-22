@@ -64,10 +64,15 @@ inductive AreaStatus where
   | allowed
   deriving DecidableEq, Repr
 
+/-- Mobility Restrictions, hence Service Area Restrictions, do not apply to untrusted
+or trusted non-3GPP access (wireline access is not an `Access` of this model). -/
 @[req "REQ-23501-5.3.4.1.1-006" "REQ-23501-5.3.4.1.1-014" "REQ-23501-5.3.4.1.1-015"]
 def areaStatus (forbidden : List Tai) (sa : ServiceArea) (a : Access) (t : Tai) : AreaStatus :=
   if forbiddenApplies a forbidden t then .forbidden
-  else if sa.permits t then .allowed else .nonAllowed
+  else if a != .threeGpp || sa.permits t then .allowed else .nonAllowed
+
+/-- No non-3GPP access is ever in a Non-Allowed or Forbidden Area. -/
+theorem areaStatus_non3Gpp (f sa t) : areaStatus f sa .non3Gpp t = .allowed := rfl
 
 /-- A forbidden TA is forbidden whatever the Service Area Restriction says. -/
 theorem forbidden_wins (f sa t) (h : f.contains t = true) :
