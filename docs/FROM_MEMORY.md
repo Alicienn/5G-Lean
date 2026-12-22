@@ -17,6 +17,9 @@ conversion leaves blank).
 |----|--------|------------------|-----|--------|-------|
 | 38.401 | 9.1 | `FiveGLean.TS38401.sfn` | 3840101 | SFN formula lost: SFN = time mod period(SFN), time in 10 ms units, period 1024 | unchecked |
 | 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
+| 38.300 | 4.7.4.5 | `FiveGLean.TS38300.iabDuDlTiming` | none | the combination TA/2 + T_delta is not in TS 38.300 (it is in TS 38.213 clause 14, whose equations are lost in conversion) | unchecked |
+| 38.300 | 16.14.2.2 | `FiveGLean.TS38300.preCompensatedTa` | none | the RTT up to the reference point is taken as service link RTT plus common TA; the exact TA formula is in TS 38.211 clause 4.3, equations lost in conversion | unchecked |
+| 38.300 | 16.16 | `FiveGLean.TS38300.markEcn` | none | ECN codepoint values (01 is ECT(1), 11 is CE, only L4S traffic marked) come from IETF RFC 3168 and RFC 9331 | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
 | 38.211 | 4.3.x | timing advance and transition time values (Frame.lean) | 3850 | equations and table cells lost; verified: Table 4.3.2-3 and the T_TA sum | spec |
@@ -67,12 +70,16 @@ conversion leaves blank).
 | 38.211 | 6.3.1.5 | `Codebook8F.extra29/39/40` explicit codewords (nested `matrix` cells decoded by hand), `Codebook8Sub.tbl38` | 3857 | nested LaTeX matrices in the conversion; verified: Tables 6.3.1.5-29/38/39/40 | spec |
 | 38.413 | 9.3.1.198, 9.3.1.199 | `Descriptive.capacityClassValue`, `Descriptive.capacityValue` linear formulas ("linear relation", "linear scale") | none | the spec gives no formula, one reading chosen | unchecked |
 | 38.413 | 9.3.3.21 | `Descriptive.isPrintableChar` PrintableString alphabet | none | alphabet defined in X.680, not in the TS | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.amrBits`, `amrWbBits` | none | speech bits per AMR and AMR-WB mode come from TS 26.101 and TS 26.201, not converted here; checked against the b=AS example of the clause | unchecked |
+| 26.114 | 6.2.5.2 | `FiveGLean.TS26114.evsPrimaryAs` | none | EVS header-full layout (one ToC octet and one CMR octet) comes from TS 26.445; checked against the b=AS example of the clause (42 kbit/s) | unchecked |
 | 29.501 | 4.6.1.1.1.2 | `resolveLocation` reference resolution (RFC 3986 clause 5, simplified) | none | defined in RFC 3986, not in the TS | unchecked |
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
 | 29.504 | 5.2.2 to 5.2.2.5 | `FiveGLean.TS29504.get`, `createPut`, `createPost`, `delete`, `execute` | none | cause names MANDATORY_IE_INCORRECT and MANDATORY_IE_MISSING (TS 29.500), 304 for If-None-Match (RFC 9110); the choice of CREATION_NOT_ALLOWED for a wrong archetype and of 404 for unmatched filters is ours | unchecked |
 | 29.504 | 5.2.2.6 | `FiveGLean.TS29504.update`, `subscribe` | none | status codes 405 and 400 and the https scheme of the stateless UDM callback are not given by the TS | unchecked |
 | 29.504 | 6.1.2.2 | `FiveGLean.TS29504.ContentType.mediaType` (`application/json`), `strongValidator` (`W/` prefix) | none | RFC 8259 and RFC 9110 syntax | unchecked |
+| 29.507 | 5.1 | `FiveGLean.TS29507.Api.apiUri` | none | the placeholders of the URI template `{apiRoot}/<apiName>/<apiVersion>/<apiSpecificResourceUriPart>` are lost in the conversion; structure from TS 29.501 clause 4.4.1 | unchecked |
+| 29.507 | 4.2.4.3 | `FiveGLean.TS29507.Notify.withAuthority` | none | the authority component of a URI (`scheme://authority/path`) is defined by RFC 3986, not by the TS | unchecked |
 | 33.501 | 6.1.3.2 | `FiveGLean.TS33501.separationBit` | none | position of the AMF separation bit in AUTN (TS 33.102, not in the converted text of TS 33.501) | unchecked |
 | 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
 | 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
@@ -95,7 +102,9 @@ conversion leaves blank).
 | 33.501 | C.3.4.2 | `FiveGLean.Crypto.Ecies.pP`, `pB`, `pN`, `pG`, `padd`, `decompress` | none | secp256r1 domain parameters and SEC 1 point compression are in the referenced standards ([30], [29]), not in the TS text; checked by `onCurve pG`, `n * G = infinity` and the Annex C.4.4.1 data | diff (Annex C.4.4.1 data) |
 | 33.501 | C.3.2 | `FiveGLean.Crypto.Ecies.x963Kdf` | none | ANSI X9.63 KDF (counter from 1, `Z \|\| counter \|\| SharedInfo`) is in the referenced standard [29]; layout of the keying data (enc key, ICB, MAC key) is in C.3.2 | diff (Annex C.4 data) |
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
+| 29.274 | 8.106 | `FiveGLean.TS29274.Ie.internationalNumber` | none | the position and value of the "nature of address indicator" (bits 7 to 5, 001) come from TS 29.002 AddressString, not converted here | unchecked |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
 | 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | unchecked |
 | 29.212 | 5.4.0 | `FiveGLean.TS29212.Ipv6Prefix.encode`, `Ipv6Prefix.decode` | none | the Framed-IPv6-Prefix value layout (reserved octet, prefix length up to 128, prefix up to 16 octets) is from IETF RFC 3162 clause 2.3, not converted here | unchecked |
+| 33.501 | A.3 | `FiveGLean.Crypto.Kdf.fcCkIkPrime` | none | FC 0x20 is allocated by TS 33.402 clause A.2 (same source as `ckIkPrime`, see above) | unchecked |

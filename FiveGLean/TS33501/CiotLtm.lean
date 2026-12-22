@@ -81,6 +81,26 @@ def dlNasMac (xnasMac : Octets) : Octets := lsb 2 xnasMac
 @[req "REQ-33501-6.16.1.2-007" "REQ-33501-6.16.1.2-008"]
 def ueAcceptsCpReestablishment (stored received : Octets) : Bool := stored == received
 
+/-- The 32-bit NAS-MAC splits into UL_NAS_MAC (first 16 bits) and XDL_NAS_MAC (last 16 bits)
+(clause 6.16.1.2). -/
+@[req "REQ-33501-6.16.1.2-001" "REQ-33501-6.16.1.2-002"]
+def nasMacParts (nasMac : Octets) : Octets × Octets := (nasMac.take 2, lsb 2 nasMac)
+
+/-- The AMF compares the received UL_NAS_MAC with the first 16 bits of its own XNAS-MAC. -/
+def amfChecksUlNasMac (xnasMac received : Octets) : Bool := xnasMac.take 2 == received
+
+theorem nasMac_parts_cover (m : Octets) (h : m.length = 4) :
+    (nasMacParts m).1 ++ (nasMacParts m).2 = m := by
+  simp [nasMacParts, lsb, h]
+
+/-- A genuine UE and a genuine AMF that compute the same NAS-MAC (same key, estimated COUNT,
+DIRECTION 0 and target Cell-ID) agree on both tokens: the AMF accepts UL_NAS_MAC, and the UE
+accepts the returned DL_NAS_MAC. -/
+theorem genuine_reestablishment (m : Octets) :
+    amfChecksUlNasMac m (nasMacParts m).1 = true ∧
+      ueAcceptsCpReestablishment (nasMacParts m).2 (lsb 2 m) = true := by
+  simp [amfChecksUlNasMac, nasMacParts, ueAcceptsCpReestablishment]
+
 /-! ## User Plane CIoT optimisation: suspend and resume (clause 6.16.2) -/
 
 /-- Resume may happen in the same or another ng-eNB, with or without early data

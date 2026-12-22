@@ -107,15 +107,48 @@ def kausfSourceLocal : KausfSource := .emsk
 @[req "REQ-33501-I.2.3.2-001" "REQ-33501-I.2.3.2-002"]
 def kausfSourceHolder : KausfSource := .msk
 
+/-- K_AUSF in an SNPN with key generating EAP methods: the most significant 256 bits of the
+EMSK without a credentials holder (clause I.2.3.1, as for EAP-AKA' in 6.1.3.1), of the MSK
+with one (clause I.2.3.2). -/
+def kausfFromEap : KausfSource → (msk emsk : Octets) → Octets
+  | .emsk, _, emsk => emsk.take 32
+  | .msk, msk, _ => msk.take 32
+
+theorem kausfFromEap_length (src : KausfSource) (msk emsk : Octets) (hm : 32 ≤ msk.length)
+    (he : 32 ≤ emsk.length) : (kausfFromEap src msk emsk).length = 32 := by
+  cases src <;> simp [kausfFromEap] <;> omega
+
+/-- The two sources never mix: with a credentials holder the EMSK plays no role, and
+without one the MSK plays none. -/
+theorem kausfFromEap_msk_only (msk emsk emsk' : Octets) :
+    kausfFromEap .msk msk emsk = kausfFromEap .msk msk emsk' := rfl
+
+theorem kausfFromEap_emsk_only (msk msk' emsk : Octets) :
+    kausfFromEap .emsk msk emsk = kausfFromEap .emsk msk' emsk := rfl
+
 /-! ## CAG list and privacy (clauses I.4 and I.5) -/
 
 @[req "REQ-33501-I.4-001" "REQ-33501-I.4-002"]
 def ueModifiesCagList (nasSecurity integrityVerified : Bool) : Bool :=
   nasSecurity && integrityVerified
 
+/-- When the method protects the SUPI and the UE is configured for it, the identity sent is
+the anonymous one, never the SUCI. -/
 @[req "REQ-33501-I.5-001" "REQ-33501-I.5-002" "REQ-33501-I.5-003"]
 def snpnSuci (methodProtects configured : Bool) (suci anonymous : String) : String :=
   if methodProtects && configured then anonymous else suci
+
+theorem snpnSuci_anonymous (suci anonymous : String) :
+    snpnSuci true true suci anonymous = anonymous := rfl
+
+theorem snpnSuci_otherwise (m c : Bool) (suci anonymous : String) (h : ¬(m = true ∧ c = true)) :
+    snpnSuci m c suci anonymous = suci := by
+  cases m <;> cases c <;> simp_all [snpnSuci]
+
+/-- Credential rule of I.4: the UE changes its CAG list only through integrity verified NAS
+security, so an unprotected message never modifies it. -/
+theorem cagList_needs_integrity (n : Bool) : ueModifiesCagList n false = false := by
+  simp [ueModifiesCagList]
 
 /-! ## Onboarding (clause I.9) -/
 
