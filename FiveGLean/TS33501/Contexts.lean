@@ -63,14 +63,15 @@ theorem eps_vectors_dropped (l : List SecurityData) :
   simp [seafAcceptFromEps]
 
 /-- The 5G security context of a UE per serving network: independent contexts,
-one per PLMN. -/
+one per PLMN, each holding the 5G parameters of both access types. -/
+@[req "REQ-33501-6.4.2.1-002"]
 structure UePlmnContexts where
   contexts : List (String × SecCtx) := []
   deriving Repr
 
 /-- Each PLMN's context is established by its own primary authentication;
 setting one leaves the other PLMNs untouched. -/
-@[req "REQ-33501-6.3.2.1-001" "REQ-33501-6.3.2.1-002"]
+@[req "REQ-33501-6.3.2.1-001" "REQ-33501-6.3.2.1-002" "REQ-33501-6.4.2.1-001" "REQ-33501-6.4.2.1-003"]
 def UePlmnContexts.establish (s : UePlmnContexts) (plmn : String) (c : SecCtx) :
     UePlmnContexts :=
   ⟨(plmn, c) :: s.contexts.filter (·.1 != plmn)⟩
