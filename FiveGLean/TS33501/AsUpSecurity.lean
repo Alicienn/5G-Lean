@@ -1,0 +1,255 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS33501.NasProtection
+
+/-!
+# TS 33.501 clauses 6.5 and 6.6: RRC and user plane security
+
+RRC integrity, the UP security policy of a PDU session, its application by the
+gNB/ng-eNB at set-up, handover and path switch, and the per-DRB activation.
+PDCP itself is `FiveGLean.TS38323`.
+-/
+
+namespace FiveGLean.TS33501
+
+/-- Requirement of a UP protection in the policy of the SMF. -/
+inductive UpRequirement where
+  | required
+  | preferred
+  | notNeeded
+  deriving DecidableEq, Repr
+
+/-- The UP security policy of a PDU session. -/
+structure UpPolicy where
+  integrity : UpRequirement
+  confidentiality : UpRequirement
+  deriving DecidableEq, Repr
+
+/-- What a node can do. -/
+structure UpCapability where
+  integrity : Bool
+  confidentiality : Bool
+  deriving DecidableEq, Repr
+
+/-- The activation decided for the DRBs of a session. -/
+structure UpActivation where
+  integrity : Bool
+  confidentiality : Bool
+  deriving DecidableEq, Repr
+
+/-- One protection: "Required" is on (impossible if the node cannot), "Not
+needed" is off, "Preferred" is the node's choice. -/
+@[req "REQ-33501-6.6.1-005" "REQ-33501-6.6.1-006" "REQ-33501-6.6.1-007"]
+def activate (r : UpRequirement) (capable choosesPreferred : Bool) : Option Bool :=
+  match r with
+  | .required => if capable then some true else none
+  | .notNeeded => some false
+  | .preferred => some (capable && choosesPreferred)
+
+/-- Accept the PDU session with its activation, or reject it with a cause to the
+SMF. -/
+@[req "REQ-33501-6.6.1-003" "REQ-33501-6.6.1-004" "REQ-33501-6.6.1-002"]
+def admitSession (p : UpPolicy) (c : UpCapability) (preferI preferC : Bool) :
+    Option UpActivation := do
+  let i ← activate p.integrity c.integrity preferI
+  let conf ← activate p.confidentiality c.confidentiality preferC
+  pure { integrity := i, confidentiality := conf }
+
+/-- A required protection is always on in an accepted session. -/
+theorem required_is_on (p : UpPolicy) (c : UpCapability) (i j : Bool) (a : UpActivation)
+    (h : admitSession p c i j = some a) :
+    (p.integrity = .required → a.integrity = true) ∧
+      (p.confidentiality = .required → a.confidentiality = true) := by
+  unfold admitSession at h
+  cases hi : activate p.integrity c.integrity i with
+  | none => simp [hi] at h
+  | some x =>
+    cases hj : activate p.confidentiality c.confidentiality j with
+    | none => simp [hi, hj] at h
+    | some y =>
+      simp [hi, hj] at h; subst h
+      constructor
+      · intro e; rw [e] at hi; unfold activate at hi; split at hi <;> simp_all
+      · intro e; rw [e] at hj; unfold activate at hj; split at hj <;> simp_all
+
+/-- A protection that is not needed is off. -/
+theorem notNeeded_is_off (p : UpPolicy) (c : UpCapability) (i j : Bool) (a : UpActivation)
+    (h : admitSession p c i j = some a) :
+    (p.integrity = .notNeeded → a.integrity = false) ∧
+      (p.confidentiality = .notNeeded → a.confidentiality = false) := by
+  unfold admitSession at h
+  cases hi : activate p.integrity c.integrity i with
+  | none => simp [hi] at h
+  | some x =>
+    cases hj : activate p.confidentiality c.confidentiality j with
+    | none => simp [hi, hj] at h
+    | some y =>
+      simp [hi, hj] at h; subst h
+      constructor
+      · intro e; rw [e] at hi; simpa [activate] using hi.symm
+      · intro e; rw [e] at hj; simpa [activate] using hj.symm
+
+/-- The SMF hands the policy to the node at session establishment. -/
+@[req "REQ-33501-6.6.1-001" "REQ-33501-6.6.2-002"]
+def smfProvidesPolicy (p : UpPolicy) : UpPolicy := p
+
+/-- Sessions of a handover: each admitted with its activation or rejected with a
+cause to the SMF. -/
+structure SessionPolicy where
+  id : Nat
+  policy : UpPolicy
+  deriving DecidableEq, Repr
+
+structure HandoverResult where
+  accepted : List (Nat × UpActivation)
+  rejected : List Nat
+  deriving DecidableEq, Repr
+
+/-- At Xn and N2 handover the target admits each session by its policy. -/
+@[req "REQ-33501-6.6.1-009" "REQ-33501-6.6.1-010" "REQ-33501-6.6.1-020" "REQ-33501-6.6.1-021"]
+def targetAdmits (c : UpCapability) (preferI preferC : Bool) (l : List SessionPolicy) :
+    HandoverResult :=
+  { accepted := l.filterMap fun s => (admitSession s.policy c preferI preferC).map (s.id, ·),
+    rejected := (l.filter fun s => (admitSession s.policy c preferI preferC).isNone).map (·.id) }
+
+/-- Every session is accepted or rejected. -/
+theorem admits_or_rejects (c : UpCapability) (i j : Bool) (l : List SessionPolicy)
+    (s : SessionPolicy) (h : s ∈ l) :
+    s.id ∈ (targetAdmits c i j l).rejected ∨
+      ∃ a, (s.id, a) ∈ (targetAdmits c i j l).accepted := by
+  cases e : admitSession s.policy c i j with
+  | none =>
+    left
+    exact List.mem_map.mpr ⟨s, List.mem_filter.mpr ⟨h, by simp [e]⟩, rfl⟩
+  | some a =>
+    right
+    exact ⟨a, List.mem_filterMap.mpr ⟨s, h, by simp [e]⟩⟩
+
+/-- The handover request and command carry the policy and the activation. -/
+@[req "REQ-33501-6.6.1-008" "REQ-33501-6.6.1-019"]
+def handoverRequestPolicies (l : List SessionPolicy) : List SessionPolicy := l
+
+/-- The UE derives the UP keys and protects the sessions that the Handover Command
+says are protected. -/
+@[req "REQ-33501-6.6.1-011"]
+def ueOnHandoverCommand (a : UpActivation) : UpActivation × Bool :=
+  (a, a.integrity || a.confidentiality)
+
+/-- The SMF verifies the policy the target node reports in the Path Switch, keeps
+its own and sends it back on mismatch, logging the event. -/
+structure SmfVerdict where
+  correction : Option UpPolicy
+  logMismatch : Bool
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.6.1-012" "REQ-33501-6.6.1-013" "REQ-33501-6.6.1-014" "REQ-33501-6.6.1-015"]
+def smfVerifyPolicy (stored reported : UpPolicy) : SmfVerdict :=
+  if reported = stored then { correction := none, logMismatch := false }
+  else { correction := some stored, logMismatch := true }
+
+/-- The target updates its policy and, if its activation then differs, starts an
+intra-cell handover with new UP keys. -/
+@[req "REQ-33501-6.6.1-016" "REQ-33501-6.6.1-017" "REQ-33501-6.6.1-018"]
+def targetOnPolicyAck (c : UpCapability) (pi pc : Bool) (current : UpActivation)
+    (policy : UpPolicy) (v : SmfVerdict) : UpPolicy × Bool :=
+  let p := v.correction.getD policy
+  (p, admitSession p c pi pc != some current)
+
+/-- Whatever the target reports, the policy in force afterwards is the SMF's. -/
+theorem policy_restored (c : UpCapability) (i j : Bool) (cur : UpActivation)
+    (stored reported : UpPolicy) :
+    (targetOnPolicyAck c i j cur reported (smfVerifyPolicy stored reported)).1 = stored := by
+  unfold targetOnPolicyAck smfVerifyPolicy
+  split <;> rename_i h <;> simp [h]
+
+/-- The ng-eNB activates UP integrity according to the policy and whether the UE
+indicates support (EIA7). -/
+@[req "REQ-33501-6.6.1-022" "REQ-33501-6.6.1-023" "REQ-33501-6.6.1-024" "REQ-33501-6.6.4.3-001"]
+def ngEnbIntegrity (r : UpRequirement) (ueSupportsEia7 prefer : Bool) : Option Bool :=
+  activate r ueSupportsEia7 prefer
+
+/-! ## Activation by RRC (clause 6.6.2) -/
+
+/-- Keys a side has, and protection per DRB. -/
+structure DrbSecurity where
+  hasKupInt : Bool
+  hasKupEnc : Bool
+  integrity : Bool
+  ciphering : Bool
+  deriving DecidableEq, Repr
+
+/-- Adding DRBs with RRC Connection Reconfiguration: keys are generated when
+missing and needed, and only activated protections are applied (no MAC-I and no
+ciphering otherwise). -/
+@[req "REQ-33501-6.6.2-005" "REQ-33501-6.6.2-006" "REQ-33501-6.6.2-008" "REQ-33501-6.6.2-009"]
+def configureDrb (a : UpActivation) (hasKupInt hasKupEnc : Bool) : DrbSecurity :=
+  { hasKupInt := hasKupInt || a.integrity, hasKupEnc := hasKupEnc || a.confidentiality,
+    integrity := a.integrity, ciphering := a.confidentiality }
+
+theorem protection_has_key (a : UpActivation) (i e : Bool) :
+    let d := configureDrb a i e
+    (d.integrity = true → d.hasKupInt = true) ∧ (d.ciphering = true → d.hasKupEnc = true) := by
+  simp +contextual [configureDrb]
+
+@[req "REQ-33501-6.6.2-011" "REQ-33501-6.6.2-012"]
+def pdcpFields (d : DrbSecurity) : Bool × Bool := (d.integrity, d.ciphering)
+
+/-- DRBs are added only after RRC security is activated; the UE completes the
+procedure only when the message verifies. -/
+@[req "REQ-33501-6.6.2-001" "REQ-33501-6.6.2-003" "REQ-33501-6.6.2-004"]
+def mayAddDrb (rrcSecurityActivated : Bool) : Bool := rrcSecurityActivated
+
+@[req "REQ-33501-6.6.2-007" "REQ-33501-6.6.2-010"]
+def ueCompletesReconfiguration (integrityVerified : Bool) : Bool := integrityVerified
+
+/-! ## RRC integrity (clause 6.5) and UP failures -/
+
+/-- A received PDCP PDU on a radio bearer with integrity on. -/
+structure PdcpRx where
+  macOk : Bool
+  count : Nat
+  deriving DecidableEq, Repr
+
+/-- COUNT values already accepted; a message with a bad MAC-I is discarded, and
+with a non-null algorithm a COUNT is accepted once. -/
+@[req "REQ-33501-6.5.1-003" "REQ-33501-6.5.1-005" "REQ-33501-6.6.4.2-001" "REQ-33501-6.6.4.3-002"]
+def acceptPdu (alg : AlgId) (seen : List Nat) (m : PdcpRx) : Option (List Nat) :=
+  if !m.macOk then none
+  else if alg != 0 && seen.contains m.count then none
+  else some (m.count :: seen)
+
+theorem replay_rejected (alg : AlgId) (h : alg ≠ 0) (seen : List Nat) (m : PdcpRx)
+    (s : List Nat) (hs : acceptPdu alg seen m = some s) : acceptPdu alg s m = none := by
+  unfold acceptPdu at hs ⊢
+  split at hs
+  · simp at hs
+  split at hs
+  · simp at hs
+  simp only [Option.some.injEq] at hs
+  subst hs
+  simp [h]
+
+/-- Replay protection is on with integrity, except with NIA0. -/
+@[req "REQ-33501-6.5.1-002"]
+def rrcReplayProtection (alg : AlgId) : Bool := alg != 0
+
+/-- RRC integrity is a PDCP function, checked at both ends. -/
+@[req "REQ-33501-6.5.1-001" "REQ-33501-6.5.1-004" "REQ-33501-6.6.3-001" "REQ-33501-6.6.4.1-001"]
+def protectionLayer : String := "PDCP"
+
+/-! ## UE capability transfer (clause 6.5.3) -/
+
+structure CapabilityTransfer where
+  asSecurityActive : Bool
+  emergencyUnauthenticated : Bool
+  cpCiot : Bool
+  deriving DecidableEq, Repr
+
+/-- Capabilities acquired before AS security are not stored or forwarded, and the
+procedure is run again after the AS SMC. -/
+@[req "REQ-33501-6.5.3-001" "REQ-33501-6.5.3-002" "REQ-33501-6.5.3-003"]
+def mayStoreCapabilities (t : CapabilityTransfer) : Bool :=
+  t.asSecurityActive || t.emergencyUnauthenticated || t.cpCiot
+
+end FiveGLean.TS33501

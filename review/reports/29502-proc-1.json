@@ -1,0 +1,38 @@
+{
+  "prompt_version": "1.0.0",
+  "scope": "TS 29.502 clauses 5.2.1, 5.2.2.4 to 5.2.2.14 and 5.2.3 (findings only)",
+  "summary": {
+    "findings_by_severity": {
+      "high": 14,
+      "medium": 11,
+      "low": 0
+    }
+  },
+  "resolution": {
+    "F1": "fixed: the retrieved smfUri or hSmfUri prevails over the one from the AMF",
+    "F2": "fixed: N2 handover execution uses PDU_SES_MOB with EBI list, N9 tunnel and usage reports",
+    "F3": "fixed: handover failure builders use the request indication, EBI list and NotifyList of their clause",
+    "F4": "fixed: EPS to 5GS cancel uses PDU_SES_MOB and an empty EBI list",
+    "F5": "fixed: PSA replacement carries the removed and inserted PSA indication",
+    "F6": "fixed: HR-SBO mobility triggers set vsmfReleaseOnly",
+    "F7": "fixed: a collision also requires the same UE and session",
+    "F8": "fixed: the release request carries the cause",
+    "F9": "fixed: no MT data response is returned while the AMF is still attempting to reach the UE",
+    "F10": "fixed: notifications carry anType and the HOFAIL precondition is enforced",
+    "F11": "fixed: the new SMF instance ID is also sent when an intermediate SMF exists",
+    "F12": "fixed: missing Create request contents added",
+    "F13": "fixed: 201 response carries the UL N9 tunnel information",
+    "F14": "fixed: NG-RAN resource changes build a request with upCnxState",
+    "F15": "fixed: NON_SATELLITE is reported only upon inter-AMF mobility",
+    "F16": "fixed: anchor update after MO data requires UPF anchoring and the exception counter",
+    "F17": "fixed: requestType is omitted for MA PDU session requests",
+    "F18": "fixed: supportedFeatures is sent with hsmfPduSessionUri",
+    "F19": "fixed: the slice and DNN cause can be produced",
+    "F20": "fixed: I-SMF insertion requests are Create requests with their modifications",
+    "F21": "fixed: no fulfilled alternative profile sets the null profile indication",
+    "F22": "fixed: CARPT support is required for RAN tuning notifications",
+    "F23": "fixed: only the authority of the notification URI is replaced",
+    "F24": "fixed: the MO exception counter also requires NB-IoT access",
+    "F25": "fixed: the EBI result lists released EBIs"
+  }
+}
