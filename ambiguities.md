@@ -33,6 +33,17 @@ Rules:
 
 None yet.
 
+### AMB-2950301: TS 29.503 authentication method of an N5GC device
+
+- **TS / clause**: TS 29.503, clause 5.4.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The clause says the method "shall be EAP based" without naming which one when the subscription provisions 5G AKA.
+- **Interpretation chosen**: EAP-TLS (the method of TS 33.501 Annex O); an already EAP based method is kept.
+- **Alternatives**: EAP-AKA'.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Ueau.selectMethod`
+
 ### AMB-2952201: TS 29.522 label of the A-TID in the AKMA Key Identifier
 
 - **TS / clause**: TS 29.522, clause 5.14.5.4.2 (type AKId)
@@ -3115,6 +3126,45 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
+
+### AMB-3830601: TS 38.306 missing comma in an SDT prerequisite
+
+- **TS / clause**: TS 38.306, clause 4.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: REQ-38306-4.2.2-041 lists "ra-SDT-r17 cg-SDT-r17, mt-SDT-r18 or mt-CG-SDT-r18" without a comma after the first name.
+- **Interpretation chosen**: Four alternatives, any one of them is enough.
+- **Alternatives**: `ra-SDT-r17` is required together with one of the three others.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_2_041`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3830602: TS 38.306 nesting of and/or in the L1-SINR beam report prerequisite
+
+- **TS / clause**: TS 38.306, clause 4.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-38306-4.2.7.2-469 requires "periodicBeamReport and aperiodicBeamReport or sp-BeamReportPUCCH and sp-BeamReportPUSCH".
+- **Interpretation chosen**: `and` binds tighter than `or`: either both periodic and aperiodic, or both semi-persistent reports.
+- **Alternatives**: Periodic, and one of the others, and semi-persistent on PUSCH.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_469`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3830603: TS 38.306 scope of the uplink beam management obligation
+
+- **TS / clause**: TS 38.306, clause 4.2.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: REQ-38306-4.2.7.2-576 says "If the UE does not set beamCorrespondenceWithoutUL-BeamSweeping to supported, the UE shall report this capability" without naming the bands. The parameter table marks `uplinkBeamManagement` as per band and FR2 only.
+- **Interpretation chosen**: The obligation holds for every supported FR2 band.
+- **Alternatives**: At least one of the two is reported somewhere in the capability report.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_576`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
@@ -6903,6 +6953,61 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
+### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
+
+- **TS / clause**: TS 36.423, clause 8.7.7.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: One sentence asks the MeNB to report the EN-DC Resource Configuration of each successfully modified E-RAB in the confirm, another restricts the admitted list to E-RABs that carry a secondary MeNB UL tunnel.
+- **Interpretation chosen**: The list holds only the E-RABs with a secondary MeNB UL tunnel, each with the configuration of the required message.
+- **Alternatives**: list every modified E-RAB
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.confirmedItems`
+
+### AMB-3642302: Modification request without any E-RAB item
+
+- **TS / clause**: TS 36.423, clause 8.7.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: "Does not admit any modification" does not say what counts as a modification when the request only changes the UE context.
+- **Interpretation chosen**: A request without E-RAB items is acknowledged.
+- **Alternatives**: reject it unless a context change is applied
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.admitsNothing`
+
+### AMB-3642303: Which modification has to be reported by the MeNB
+
+- **TS / clause**: TS 36.423, clause 8.7.6.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: TDCoverall starts for a modification that requires the MeNB to report the success of the RRC reconfiguration, without saying which modifications require it.
+- **Interpretation chosen**: Those whose acknowledgement carries the SgNB to MeNB container.
+- **Alternatives**: every acknowledged modification
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.applyModification`
+
+### AMB-3642304: Rejected configuration reported by SGNB RECONFIGURATION COMPLETE
+
+- **TS / clause**: TS 36.423, clause 8.7.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The message can say that the requested configuration was rejected; the only behaviour stated for the en-gNB is stopping TDCoverall.
+- **Interpretation chosen**: TDCoverall stops and the UE context is otherwise unchanged.
+- **Alternatives**: restore the previous configuration or release
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onReconfigurationComplete`
+
+### AMB-3642305: Releasing or releasing-may after TDCprep of a modification
+
+- **TS / clause**: TS 36.423, clause 8.7.6.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: On expiry of TDCprep one sentence says the MeNB shall release the UE context at the en-gNB, another that it may trigger the MeNB initiated SgNB release.
+- **Interpretation chosen**: The MeNB sends the release request.
+- **Alternatives**: release only optionally
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.MnUe.onTdcPrepExpiry`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1
@@ -7008,3 +7113,29 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: apply K_n or K_r in the TDD expression too.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.tddInterIdentifyMs`
+
+### AMB-3842301: XnAP sentences cut at their bulleted lists
+
+- **TS / clause**: TS 38.423, clauses 8.3.4.4 and 8.4.2.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: conversion loss
+- **Issue**: The extracted requirement sentences REQ-38423-8.3.4.4-005 and REQ-38423-8.4.2.4-002 are fragments: the first stops at "the S-NG-RAN node shall" (the consequences are bullets), the second starts at "then" (its conditions are in the preceding bullet).
+- **Interpretation chosen**: model the full bulleted text of the converted clause: a colliding modification request fails the S-node initiated modification and stops TXnDCoverall; a "cancel" list is ignored unless it equals a previously received list.
+- **Alternatives**: read the fragments alone (would ignore every cancel list).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38423.Dc.modification_collision`, `FiveGLean.TS38423.Mgmt.appliedCancellation`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3842302: Xn removal when the benefit value is not below the threshold
+
+- **TS / clause**: TS 38.423, clause 8.4.6.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-38423-8.4.6.2-004 obliges the node to accept a removal when its Xn Benefit Value is below the Xn Removal Threshold, and says nothing when it is not.
+- **Interpretation chosen**: the node refuses with XN REMOVAL FAILURE.
+- **Alternatives**: the node decides freely.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38423.Mgmt.removalAnswer`
+- **Status**: open
+- **Decided by**: author, 2026-12-22

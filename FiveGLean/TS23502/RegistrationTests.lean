@@ -57,10 +57,14 @@ private def testGutiOther : RegGuti := { value := 102, guami := 9, scope := .oth
   { id := 4, access := .threeGpp, snssai := testSliceA, hasPendingUplink := false }
 ] == [1, 2]
 
-#guard (releaseSessionsNotInStatus [
+#guard (releaseSessionsNotInStatus .threeGpp [
   { id := 1, access := .threeGpp, snssai := testSliceA },
-  { id := 2, access := .threeGpp, snssai := testSliceB }
-] [1]).2 == [2]
+  { id := 2, access := .threeGpp, snssai := testSliceB },
+  { id := 3, access := .nonThreeGpp, snssai := testSliceB }
+] (some [1])).2 == [2]
+
+#guard (releaseSessionsNotInStatus .threeGpp
+  [{ id := 1, access := .threeGpp, snssai := testSliceA }] none).2 == []
 
 /-! ## Multi-USIM, NSSAA, and signalling release tests -/
 
@@ -187,5 +191,39 @@ example : (amfEvaluateSignallingRelease false false (some { start := some 3 })).
 #guard amfSelectSatelliteReturnAndOffset false true (some 5) == (false, none)
 #guard amfSelectDisasterRoamingInfo true [10] (some 2) (some 3) == ([10], some 2, some 3)
 #guard amfSelectDisasterRoamingInfo false [10] (some 2) (some 3) == ([], none, none)
+
+/-! ## Regressions: emergency registration and slice admission -/
+
+/- An unauthenticated emergency registration has no subscription data: it is accepted, and
+the AMF does not register with the UDM. -/
+#guard
+  let cfg := { sampleCfg with
+    supportEmergencyUnauth := true, authSucceeds := false, plmnAllowedAtLocation := false }
+  let inp := { sampleUeInp with regType := .emergency, requestedNssai := [] }
+  let (sys', out) := runGeneralRegistration cfg inp [testTai1] 5 {} sampleSys
+  match out with
+  | .accept _ => !sys'.amf.udmRegistered && sys'.amf.rm.state == .registered
+  | .reject _ => false
+
+/- When no requested S-NSSAI is permitted, the default subscribed S-NSSAI is allowed. -/
+#guard (amfEvaluateNssai sampleCfg
+  { regType := .initial, ueId := .suci 1, requestedNssai := [testSliceB] }
+  sampleSub).1 == [testSliceA]
+
+/- An S-NSSAI whose NSSAA already succeeded is allowed, not pending. -/
+#guard (amfEvaluateNssai { sampleCfg with nssaaSucceededSnssais := [testSliceA] }
+  { regType := .initial, ueId := .suci 1, requestedNssai := [testSliceA],
+    ueMmCap := { nssaaSupport := true } }
+  { sampleSub with nssaaRequiredSnssais := [testSliceA] }).1 == [testSliceA]
+
+/- A rejected mobility registration leaves neither side RM-REGISTERED. -/
+#guard
+  let cfg := { sampleCfg with plmnAllowedAtLocation := false }
+  let sys := { sampleSys with
+    ue := { sampleSys.ue with rm := { threeGpp := .registered, nonThreeGpp := .deregistered } }
+    amf := { sampleSys.amf with rm := { state := .registered, hasValidLocationOrRouting := true } } }
+  let inp := { sampleUeInp with regType := .mobilityUpdate }
+  let (sys', _) := runGeneralRegistration cfg inp [testTai1] 5 sampleSub sys
+  sys'.ue.rm.threeGpp == .deregistered && sys'.amf.rm.state == .deregistered
 
 end FiveGLean.TS23502

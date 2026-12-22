@@ -256,11 +256,29 @@ def ranGuardTimerTick (remaining : Nat) : Nat × RanAction :=
 @[req "REQ-23501-5.3.3.2.5-007"]
 theorem guard_timer_expiry_releases : (ranGuardTimerTick 0).2 = .initiateAnRelease false := rfl
 
-/-- The guard timer expires after exactly its initial number of ticks. -/
+/-- Value of the guard timer after `k` ticks. -/
+def ranGuardTimerAfter (start : Nat) : Nat → Nat
+  | 0 => start
+  | k + 1 => (ranGuardTimerTick (ranGuardTimerAfter start k)).1
+
+theorem ranGuardTimerAfter_eq (n k : Nat) : ranGuardTimerAfter n k = n - k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [ranGuardTimerAfter, ih]
+    cases h : n - k with
+    | zero => simp only [ranGuardTimerTick]; omega
+    | succ m => simp only [ranGuardTimerTick]; omega
+
+/-- A guard timer started with `n` releases the UE on the tick after the `n`-th one, and
+not before. -/
 @[req "REQ-23501-5.3.3.2.5-007"]
-theorem guard_timer_expires_after (n : Nat) :
-    (ranGuardTimerTick ((ranGuardTimerTick n).1)).2 = .initiateAnRelease false ∨ n > 0 := by
-  cases n <;> simp [ranGuardTimerTick]
+theorem guard_timer_expires_after (n k : Nat) :
+    (ranGuardTimerTick (ranGuardTimerAfter n k)).2 = .initiateAnRelease false ↔ n ≤ k := by
+  rw [ranGuardTimerAfter_eq]
+  cases h : n - k with
+  | zero => simp only [ranGuardTimerTick, true_iff]; omega
+  | succ m => simp only [ranGuardTimerTick, reduceCtorEq, false_iff]; omega
 
 /-- DRX threshold, in milliseconds, between the two RAN paging failure regimes (10.24 s). -/
 def drxThresholdMs : Nat := 10240
@@ -535,10 +553,12 @@ inductive ResumeTrigger where
   | mobileInitiatedNas
   | ranPagingResponse
   | leftRanNotificationArea
+  | periodicRanaUpdate
   | other
   deriving DecidableEq, Repr
 
-/-- The listed triggers allow resuming; `periodic RNA update` is not a separate sentence. -/
+/-- The listed triggers allow resuming the RRC connection. The last listed one, the expiry
+of the periodic RAN Notification Area Update timer, has no requirement ID of its own. -/
 @[req "REQ-23501-5.3.3.2.5-009" "REQ-23501-5.3.3.2.5-010" "REQ-23501-5.3.3.2.5-011"
   "REQ-23501-5.3.3.2.5-012"]
 def mayResumeRrc : ResumeTrigger → Bool
