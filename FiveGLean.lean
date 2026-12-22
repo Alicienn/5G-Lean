@@ -209,6 +209,9 @@ import FiveGLean.TS38331.ResourceRelease
 import FiveGLean.TS38331.MobilityFromNr
 import FiveGLean.TS38331.MeasIntro
 import FiveGLean.TS38331.Capability
+import FiveGLean.TS38331.InfoTransfer
+import FiveGLean.TS38331.MobilityHistory
+import FiveGLean.TS38331.IabAndPosInfo
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
