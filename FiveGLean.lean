@@ -9,6 +9,7 @@ import FiveGLean.TS26114.SpeechAnswer
 import FiveGLean.TS26114.VideoSetup
 import FiveGLean.TS26114.Components
 import FiveGLean.TS26114.Rtcp
+import FiveGLean.TS26114.RoiDbi
 import FiveGLean.TS26114.Bandwidth
 import FiveGLean.TS26114.QosHint
 import FiveGLean.TS26114.DataChannel
