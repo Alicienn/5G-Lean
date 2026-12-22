@@ -109,3 +109,5 @@ reject-forging counterpart to F4: the AMF has no counters of this kind.
 | [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
 
 Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.501 V19.7.0.
+| [F38212-1](F38212-1-reserved-range-table-18A.md) | TS 38.212 7.3.1.1.2, Table -18A | spec error | low |
+| [F38212-2](F38212-2-reserved-range-table-23A.md) | TS 38.212 7.3.1.1.2, Table -23A | spec error | low |
