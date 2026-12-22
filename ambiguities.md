@@ -6865,6 +6865,8 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: apply the lists one after the other in some order.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS23122.SelContext.avoided`, `preferred`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
 ### AMB-2312202: Which access technologies the voice lists and timers cover
 
@@ -6876,7 +6878,41 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: include satellite E-UTRAN; scale the bound by M.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS23122.SoftList.covers`, `timerCeiling`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 
+
+### AMB-2952001: SM_CONGESTION needs a feature that Nnwdaf_EventsSubscription does not define
+
+- **TS / clause**: TS 29.520, clauses 4.2.2.2.2, 5.1.6.3.4 and 5.1.8 (Table 5.1.8-1)
+- **Version**: Release 19, 19.8.0
+- **Kind**: spec error
+- **Issue**: the `NwdafEvent` value `SM_CONGESTION` has applicability `SMCCE`, and clause 4.2.2.2.2
+  conditions its attributes on the feature "SMCCE". The feature table of Nnwdaf_EventsSubscription
+  (Table 5.1.8-1) has no `SMCCE` entry, so the feature cannot be negotiated on that API. The feature
+  table of Nnwdaf_AnalyticsInfo (clause 5.2.8) does define it.
+- **Interpretation chosen**: the two tables are transcribed as they are; the missing entry is proved
+  in Lean and SM congestion is exempted from the feature coverage theorem of this API.
+- **Alternatives**: add `SMCCE` to Table 5.1.8-1 with a feature number.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.eventsSubscription_features`,
+  `FiveGLean.TS23288.eventsSubscription_lacks_smcce`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2952002: "UE_COMM" used where the enumeration says UE_COMMUNICATION
+
+- **TS / clause**: TS 29.520, clauses 5.2.6.2.2 and 5.2.6.2.3 against 5.2.6.3.3
+- **Version**: Release 19, 19.8.0
+- **Kind**: spec error
+- **Issue**: the attribute tables write the event-id "UE_COMM"; the `EventId` enumeration only
+  defines `UE_COMMUNICATION`.
+- **Interpretation chosen**: `UE_COMM` means `UE_COMMUNICATION`, the only value on the wire.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23288.AnalyticsId.events`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
 ### AMB-3613308: overlapping bandwidth rows in the RLM PDCCH parameter tables
 
 - **TS / clause**: TS 36.133, clause 7.6.1, Tables 7.6.1-1 and 7.6.1-2
