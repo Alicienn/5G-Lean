@@ -55,7 +55,7 @@ def under(clause, prefix):
 
 
 def main():
-    reqs = [r for r in json.load(open("build/requirements.json")) if r["ts"] == "38.212"]
+    reqs = [r for r in json.load(open("build/requirements.json")) if r["ts"] == "38.212" and not r.get("recovered")]
     extra = json.load(open("tools/ts38212_extra_links.json")) if Path("tools/ts38212_extra_links.json").exists() else {}
     table = dict(CLAUSES)
     table.update(extra)

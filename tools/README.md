@@ -36,6 +36,17 @@ and the requirement identifiers (no sentence text) are public.
   sorted file-name order.
 * **extract_reqs.py** documents its sentence-splitting and skipping rules in its
   header. IDs are `REQ-{tsnodot}-{clause}-{n:03d}`.
+* **Requirement ids never change.** Lean files cite them, so a change of the
+  extraction rules may only add requirements, numbered after the existing ones
+  of their clause (see "Recovery rules" in `extract_reqs.py`). Requirements
+  added that way carry `"recovered": true` in `build/requirements.json`; on
+  2026-12-22 this added text that earlier rules dropped (action lists cut by a
+  note or by table markup, "Definition" sub-clauses, capitalised "Shall"/"May",
+  "need not"), so a specification that was at 100 % may show new gaps. To list
+  them for one specification:
+
+      jq -r '.[] | select(.ts=="29.502" and .recovered) | .id' build/requirements.json
+
 * **coverage.py** exits with 1 when `links.json` references an unknown
   requirement id; uncovered requirements are not an error.
 
