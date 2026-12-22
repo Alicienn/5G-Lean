@@ -51,7 +51,7 @@ def sentences():
         return h
 
     e.hashlib.sha256 = spy
-    _, reqs = e.process_ts(RAW)
+    _, reqs = e.process_ts(RAW, recover=False)
     e.hashlib.sha256 = real
     out = {}
     for r in reqs:
