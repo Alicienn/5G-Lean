@@ -163,7 +163,7 @@ theorem syncBearers_complete (s : Option (List Nat)) (bs : List Nat) (b : Nat) (
   | some st =>
     by_cases hc : st.contains b = true
     · exact .inl (List.mem_filter.mpr ⟨h, hc⟩)
-    · exact .inr (List.mem_filter.mpr ⟨h, by simp [Bool.not_eq_true] at hc ⊢; exact hc⟩)
+    · exact .inr (List.mem_filter.mpr ⟨h, by simp at hc ⊢; exact hc⟩)
 
 /-- Without the UDM's continuity value the SMF uses local policy. -/
 @[req "REQ-23502-4.11.1.3.3-020"]

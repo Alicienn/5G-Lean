@@ -319,7 +319,7 @@ theorem contextVerdict_cause (f : EpsFacts) (c : Nat) (h : contextVerdict f = .d
     · rename_i d hd
       cases h
       unfold tftCause at hd
-      split_ifs at hd <;> first | (cases hd; done) | skip
+      split_ifs at hd <;> try (cases hd; done)
       all_goals simp_all [Cause.deletionCauses, Cause.semanticTft, Cause.syntacticalTft,
         Cause.semanticPacketFilter, Cause.syntacticalPacketFilter]
     · cases h
@@ -357,14 +357,12 @@ theorem epsDeletions_causes (cs : List (Nat × EpsFacts)) :
 theorem ruleReaction_reject (cur : List QosRule) (o : Bool) (r : QosRule) (e : QErr) (c : Nat)
     (h : ruleReaction cur o r e = some (.reject c)) : c = 83 ∨ c = 84 ∨ c = 44 ∨ c = 45 := by
   cases e <;> simp only [ruleReaction] at h <;> (try split_ifs at h) <;>
-    first | (cases h; simp) | (cases h) | skip
-  all_goals (try (cases h <;> simp_all))
+    first | (cases h; simp) | (cases h)
 
 theorem flowReaction_reject (q : Option Nat) (o : Bool) (d : QosFlowDescription) (e : QErr) (c : Nat)
     (h : flowReaction q o d e = some (.reject c)) : c = 83 ∨ c = 84 := by
   cases e <;> simp only [flowReaction] at h <;> (try split_ifs at h) <;>
-    first | (cases h; simp) | (cases h) | skip
-  all_goals (try (cases h <;> simp_all))
+    first | (cases h; simp) | (cases h)
 
 /-- A command for a PDU session in state PDU SESSION INACTIVE only gets a 5GSM STATUS with #43. -/
 @[req "REQ-24501-6.3.2.6-001"]
@@ -411,12 +409,12 @@ theorem ueActive_complete_exclusive (i : UeIn) (p : Bool)
         rcases hm with (hm | hm) | hm
         · exact h2 c d hm
         · simp at hm
-        · split_ifs at hm <;> (try simp at hm) <;> (try split at hm) <;> simp at hm
+        · split_ifs at hm <;> (try simp at hm); split at hm <;> simp at hm
       · simp only [List.mem_append, List.mem_singleton] at hm
         rcases hm with (hm | hm) | hm
         · exact h3 c hm
         · simp at hm
-        · split_ifs at hm <;> (try simp at hm) <;> (try split at hm) <;> simp at hm
+        · split_ifs at hm <;> (try simp at hm); split at hm <;> simp at hm
 
 /-- A rejection only has the causes of the clause when the checks only produce them: #26 for the
 resources, and the causes of the QoS checks. -/
@@ -450,7 +448,7 @@ theorem ueActive_reject_cause (i : UeIn)
       · rename_i after
         by_cases hc : ((followUpCauses i after).isEmpty && i.createNoFlow == 0) = true
         · simp [hc] at h
-        · rw [if_neg hc] at h
+        · rw [ite_eq_right hc] at h
           split at h <;> simp at h
 
 end FiveGLean.TS24501.SM.NetMod

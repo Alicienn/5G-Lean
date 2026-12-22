@@ -524,7 +524,7 @@ theorem rewriteHeader_mem (cfg : Config) (l : LinkId) (hdr : DataHeader)
       · rename_i e he
         have hp := List.find?_some he
         simp only [Bool.and_eq_true, beq_iff_eq] at hp
-        simp only [hb, hm, ite_true, he]
+        simp only [hb, hm, ite_true]
         exact ⟨e, List.mem_of_find?_eq_some he, rfl, hp.2⟩
       · exact absurd rfl h
     · split at h <;> rename_i hn
@@ -532,7 +532,7 @@ theorem rewriteHeader_mem (cfg : Config) (l : LinkId) (hdr : DataHeader)
         · rename_i e he
           have hp := List.find?_some he
           simp only [Bool.and_eq_true, beq_iff_eq] at hp
-          simp only [hb, hm, hn, ite_true, ite_false, he]
+          simp only [hb, hm, hn, ite_true]
           exact ⟨e, List.mem_of_find?_eq_some he, rfl, hp.2⟩
         · exact absurd rfl h
       · exact absurd rfl h

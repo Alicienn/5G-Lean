@@ -372,8 +372,7 @@ theorem dec_enc (k : Nat) (d : Device) (rest : Bytes) (h : d.wf k) :
   cases cn with
   | none =>
     simp only [Option.map_none, Option.getD_none, List.append_nil] at hl
-    simp [enc, dec, unlp8_lp8 _ _ hl, hm, split?_self _ _ rfl,
-      split?_append' _ _ _ rfl]
+    simp [enc, dec, unlp8_lp8 _ _ hl, hm, split?_self _ _ rfl]
   | some c =>
     obtain ⟨hw, hk⟩ := h3 c rfl
     have hd := ConnInfo.dec_enc c hw
@@ -432,7 +431,7 @@ theorem decode_encode (n : NonThreeGppDeviceInfo) (h : n.wf) : decode n.encode =
   simp only [encode, decode, fs, ft, h1, this]
   cases ds with
   | nil => exact absurd rfl h2
-  | cons d ds' => simp [h1]
+  | cons d ds' => simp
 
 end NonThreeGppDeviceInfo
 

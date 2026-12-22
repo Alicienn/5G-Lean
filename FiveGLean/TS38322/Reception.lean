@@ -81,7 +81,7 @@ def hasHole (rb : RxBuf) (sn : Nat) : Bool :=
 
 theorem isDone_set_self (rb : RxBuf) (sn : Nat) (e : RxEntry) :
     (rb.set sn e).isDone sn = (e == .done) := by
-  cases e <;> simp [isDone, get, set, List.lookup]
+  cases e <;> simp [isDone, get, set]
 
 theorem isDone_set_ne (rb : RxBuf) {sn sn' : Nat} (h : sn' ≠ sn) (e : RxEntry) :
     (rb.set sn e).isDone sn' = rb.isDone sn' := by

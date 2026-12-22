@@ -209,7 +209,7 @@ ongoing: either cancel the preparation and continue afterwards, or terminate the
 with a cause (for example "NG intra-system handover triggered") and continue the handover. -/
 @[req "REQ-38413-8.4.1.2-025" "REQ-38413-8.4.1.2-026" "REQ-38413-8.4.1.2-027"
   "REQ-38413-8.4.1.2-028"]
-def srcPduMgmt (cfg : Cfg) (s : GnbState) : PduMgmtChoice → Res
+def srcPduMgmt (_cfg : Cfg) (s : GnbState) : PduMgmtChoice → Res
   | .cancelFirst cause =>
       match s.src with
       | .preparing _ => srcCancel s cause true
@@ -222,7 +222,7 @@ def srcPduMgmt (cfg : Cfg) (s : GnbState) : PduMgmtChoice → Res
 /-- Expiry of `TNGRELOCprep` without response of the AMF: cancel the Handover Preparation
 with the cause "TNGRELOCprep expiry". -/
 @[req "REQ-38413-8.4.1.3-003"]
-def srcPrepExpiry (cfg : Cfg) (s : GnbState) : Res :=
+def srcPrepExpiry (_cfg : Cfg) (s : GnbState) : Res :=
   match s.src with
   | .preparing _ => srcCancel s (.radioNetwork causeTNGRelocPrepExpiry) false
   | _ => (s, [], [])
@@ -232,7 +232,7 @@ release the UE context (8.3.3.4-001), with the cause "TNGRELOCoverall expiry" (t
 in 9.3.1.2 for the expiry of this timer). The request itself is the UE CONTEXT RELEASE REQUEST
 procedure of clause 8.3.2, performed by the environment. -/
 @[req "REQ-38413-8.3.3.4-001"]
-def srcOverallExpiry (cfg : Cfg) (s : GnbState) : Res :=
+def srcOverallExpiry (_cfg : Cfg) (s : GnbState) : Res :=
   match s.src with
   | .prepared _ =>
       ({ s with src := .idle }, [],

@@ -392,7 +392,7 @@ theorem l1EvaluateLtm2_filtered (cfg : L1ReportConfig) (p : LtmEventParams) (s :
         simp only [List.map_cons, List.cons.injEq, Prod.mk.injEq] at h
         obtain ⟨⟨h1, h2⟩, h3⟩ := h
         have := ih ys h3
-        simp only [List.filter_cons, hc x.2 y.2 h2, h1]
+        simp only [List.filter_cons, hc x.2 y.2 h2]
         split <;> simp_all
   unfold l1EvaluateLtm2
   rw [key (ltm2Enter p) (fun a b e => by unfold ltm2Enter L1Sample.used; rw [e]),

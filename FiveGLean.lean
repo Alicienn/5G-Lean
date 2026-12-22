@@ -25,6 +25,7 @@ import FiveGLean.TS24007.Header
 import FiveGLean.TS24007.Message
 import FiveGLean.TS24007.SequencedTransfer
 import FiveGLean.TS24007.NonStandard
+import FiveGLean.TS24554
 import FiveGLean.TS24007.Tests
 import FiveGLean.ASN1.Schema
 import FiveGLean.ASN1.Bits
@@ -51,6 +52,14 @@ import FiveGLean.TS38331.Tests
 import FiveGLean.TS38331.GNB
 import FiveGLean.TS38331.System
 import FiveGLean.TS38331.SystemTests
+import FiveGLean.TS36331.Timers
+import FiveGLean.TS36331.Messages
+import FiveGLean.TS36331.UE
+import FiveGLean.TS36331.Properties
+import FiveGLean.TS36331.Tests
+import FiveGLean.TS36331.MeasConfig
+import FiveGLean.TS36331.MeasEvents
+import FiveGLean.TS36331.Capability
 import FiveGLean.TS24501.Msg.Spec
 import FiveGLean.TS24501.Msg.Tables
 import FiveGLean.TS24501.Msg.Dispatch
@@ -634,6 +643,7 @@ import FiveGLean.TS33501.SecondaryAuth
 import FiveGLean.TS33501.Non3gpp
 import FiveGLean.TS33501.SbaTls
 import FiveGLean.TS33501.N32f
+import FiveGLean.TS33501.N32Attributes
 import FiveGLean.TS33501.SbaAuthz
 import FiveGLean.TS33501.Features
 import FiveGLean.TS33501.FeatureAlgorithms
