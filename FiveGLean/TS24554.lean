@@ -35,5 +35,6 @@ import FiveGLean.TS24554.DiscoveryPc5
 import FiveGLean.TS24554.DiscoveryGroup
 import FiveGLean.TS24554.DiscoveryResources
 import FiveGLean.TS24554.RelayDiscovery
+import FiveGLean.TS24554.RelayProcedures
 import FiveGLean.TS24554.Xml
 import FiveGLean.TS24554.Tests
