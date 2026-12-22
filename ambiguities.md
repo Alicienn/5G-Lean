@@ -6046,3 +6046,14 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read -034 as a statement that only operator-specific information may follow after the freeze (no pre-release field).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29501.ApiVersion`, `FiveGLean.TS29501.operatorFieldPresentAfterFreeze`
+
+### AMB-2918: TS 29.518 clause 5.6.2.3 cites two different error tables for ContextUpdate
+
+- **TS / clause**: TS 29.518, clause 5.6.2.3 (REQ-29518-5.6.2.3-023, -024)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction (editorial)
+- **Issue**: The status codes refer to Table 6.5.3.2.4.2.2-2 and the application errors to Table 6.5.3.3.4.2.2-2 for the same response.
+- **Interpretation chosen**: Both sentences describe one error answer (`Failure`); the cause table is left to the API clause 6.5.
+- **Alternatives**: none known.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
