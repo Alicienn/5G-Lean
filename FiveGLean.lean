@@ -843,6 +843,7 @@ import FiveGLean.TS37213.Uplink
 import FiveGLean.TS37213.SemiStatic
 import FiveGLean.TS37213.Fr22
 import FiveGLean.TS37213.Sidelink
+import FiveGLean.TS38104
 import FiveGLean.TS38133
 import FiveGLean.TS38211.PrachRoots
 import FiveGLean.TS38211.Prach

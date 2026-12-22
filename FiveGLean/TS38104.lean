@@ -1,0 +1,11 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38104.Bandwidth
+import FiveGLean.TS38104.SyncRaster
+
+/-!
+# TS 38.104: base station radio transmission and reception
+
+Every module of TS 38.104 is imported here; `FiveGLean.lean` imports only this file.
+-/
