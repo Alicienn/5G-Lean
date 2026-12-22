@@ -620,3 +620,12 @@ import FiveGLean.TS33501.Interworking
 Root of the `FiveGLean` library: a formalization of the 3GPP 5G system
 (Release 19) in Lean 4. Import every module of the library here.
 -/
+import FiveGLean.TS29512.Types
+import FiveGLean.TS29512.CreateContext
+import FiveGLean.TS29512.Create
+import FiveGLean.TS29512.CreatePolicy
+import FiveGLean.TS29512.CreateAtsss
+import FiveGLean.TS29512.CreateFeatures
+import FiveGLean.TS29512.CreateSmf
+import FiveGLean.TS29512.Delete
+import FiveGLean.TS29512.CreateDeleteTests
