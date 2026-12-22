@@ -685,6 +685,15 @@ import FiveGLean.TS38211.Sync
 import FiveGLean.TS38215.Meas
 import FiveGLean.TS38215.ApplTables
 import FiveGLean.TS38215.RefPoints
+import FiveGLean.TS37213.Access
+import FiveGLean.TS37213.Contention
+import FiveGLean.TS37213.Energy
+import FiveGLean.TS37213.Downlink
+import FiveGLean.TS37213.Tests
+import FiveGLean.TS37213.Uplink
+import FiveGLean.TS37213.SemiStatic
+import FiveGLean.TS37213.Fr22
+import FiveGLean.TS37213.Sidelink
 import FiveGLean.TS38211.PrachRoots
 import FiveGLean.TS38211.Prach
 import FiveGLean.TS38211.DmrsTables

@@ -28,6 +28,8 @@ conversion leaves blank).
 | 38.211 | 5.2.2 | `zcRoot`, `zcBase`, `type1Base`, `type1` (Sequences.lean) | 3850 | base sequence equations lost | raw, diff |
 | 38.211 | 5.2.2.2 | `zcBase` case M_ZC = 30 (`e^{-jπ(u+1)(n+1)(n+2)/31}`) | 3851 | closed form lost | raw |
 | 38.211 | 5.2.3.1 | `type2` (c_init is a parameter) | 3851 | c_init of type 2 not in text; verified: clause 5.2.3 leaves c_init to the application | spec |
+| 37.213 | 4.1.1, 4.2.1.1 | `drawCounter`, `selectChannel` | none | the uniform random draw is modelled as an external number reduced modulo the range size | unchecked |
+| 37.213 | 4.1.5, 4.2.3, 4.5.5 | `tMax` | none | `3.16228e-8` read as `10^-7.5` and `10 log10(20)` taken as 13.010 dB (arithmetic, not spec text); the logarithm of the bandwidth is an input | diff |
 | 38.211 | 5.3.1 | `nU`, `nCp`, `nStart` (Ofdm.lean) | 3850 | N_u and N_CP equations lost | raw |
 | 38.211 | 7.3.1.1, 6.3.1.1, 7.3.2.3, 7.4.1.4 | `pdschCinit`, `puschCinit`, `pdcchCinit`, `pbchCinit` (Channels.lean) | 3850 | scrambling c_init equations lost | raw |
 | 38.211 | 7.3.1.3 | `layerMap` (Channels.lean) | 3850 | layer mapping table cells lost | raw |
