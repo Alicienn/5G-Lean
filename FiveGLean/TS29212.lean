@@ -10,3 +10,5 @@ import FiveGLean.TS29212.Services
 import FiveGLean.TS29212.Nbifom
 import FiveGLean.TS29212.Advanced
 import FiveGLean.TS29212.Avp
+import FiveGLean.TS29212.Enums
+import FiveGLean.TS29212.Triggers
