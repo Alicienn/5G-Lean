@@ -56,8 +56,11 @@ def established : Nodes := drain 40 sessionStart
 
 /-- The source NG-RAN node decides on a handover over Xn. -/
 def xnHandoverStart : Config :=
-  ({ established with sran := { established.sran with handover := true } },
-    [to .sran .tran (.xnHandoverRequest upfTeid)])
+  match Xnap.sourceStepOk established.sran.xnSource (.request Xnap.targetCell .immediate) with
+  | some (x, _) =>
+    ({ established with sran := { established.sran with handover := true, xnSource := x } },
+      [to .sran .tran (.xnHandoverRequest (Xnap.request Ngap.psId) upfTeid)])
+  | none => (established, [])
 
 /-- The source NG-RAN node decides on a handover over N2. -/
 def n2HandoverStart : Config :=
