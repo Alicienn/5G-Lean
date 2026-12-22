@@ -58,11 +58,12 @@ theorem allocateTmsi_fresh (inUse : List UInt32) (entropy : Nat → UInt32) (fue
     (t : UInt32) (h : allocateTmsi inUse entropy fuel = some t) : t ∉ inUse := by
   unfold allocateTmsi at h
   cases hf : (List.range fuel).find? (fun n => !inUse.contains (entropy n)) with
-  | none => simp [hf] at h
+  | none => rw [hf] at h; simp at h
   | some n =>
-    simp [hf] at h
+    rw [hf] at h
+    have h' : entropy n = t := by simpa using h
     have := List.find?_some hf
-    subst h
+    subst h'
     simpa using this
 
 /-- Reallocation: the new 5G-TMSI differs from the old one and from all others in use. -/
