@@ -34,3 +34,5 @@ import FiveGLean.TS29212.SessionAvps
 import FiveGLean.TS29212.GprsSession
 import FiveGLean.TS29212.GprsQos
 import FiveGLean.TS29212.EpsSession
+import FiveGLean.TS29212.GnGpQos
+import FiveGLean.TS29212.SgwRestoration
