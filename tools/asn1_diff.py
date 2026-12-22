@@ -1,8 +1,8 @@
 """Differential tests: the Lean PER codec against pycrate, on every 3GPP ASN.1 type.
 
 For every named type of every exported TS, draw random values from the JSON IR
-(tools/asn1_values.py), encode them with pycrate (UPER for 38.331, APER for the
-NG-RAN application protocols), and run the Lean side (`lake exe asn1check`) on
+(tools/asn1_values.py), encode them with pycrate (UPER for the radio protocols
+such as 38.331 and 36.331, APER for the application protocols), and run the Lean side (`lake exe asn1check`) on
 the same values with the generated schemas (tools/asn1_to_lean.py). A case
 passes when
 
@@ -154,10 +154,6 @@ def run_ts(tsnodot: str, count: int, seed: int, workdir: Path) -> tuple[Path, di
     return path, cases
 
 
-# Same set as in asn1_values.py: pycrate 0.8.1 mis-encodes about 4% of the TS 36.331 types.
-TOLERATED_PYCRATE_FAILURES = {"36331"}
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ts", action="append")
@@ -216,11 +212,7 @@ def main(argv=None) -> int:
         for f in failures.get(ts, [])[:20]:
             print(f)
         if ok != total:
-            if ts in TOLERATED_PYCRATE_FAILURES:
-                print(f"NOTE: {ts}: {total - ok} cases differ from pycrate; tolerated (known pycrate limit, "
-                      "pycrate emits extra zero bits for the types listed above, see asn1_values.py)")
-            else:
-                rc = 1
+            rc = 1
     return rc
 
 
