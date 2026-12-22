@@ -1,6 +1,6 @@
 # Waivers: TS 29.122 clause 5.2.9 (formatting of OpenAPI files)
 
-The 45 sentences below say how the OpenAPI (YAML) files that accompany the specification
+The 46 sentences below say how the OpenAPI (YAML) files that accompany the specification
 are written: indentation, spaces, naming of schema keys, `description` and `externalDocs`
 fields. They constrain the text of those files, not the behaviour of a T8 implementation or the
 content of its messages, and the library does not model YAML files. They are waived.
@@ -23,6 +23,7 @@ content of its messages, and the library does not model YAML files. They are wai
 - REQ-29122-5.2.9.3-004
 - REQ-29122-5.2.9.3-005
 - REQ-29122-5.2.9.3-006
+- REQ-29122-5.2.9.3-007
 - REQ-29122-5.2.9.4-001
 - REQ-29122-5.2.9.5-001
 - REQ-29122-5.2.9.6-001

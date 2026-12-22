@@ -1,6 +1,6 @@
 # Waivers: TS 29.122 Annex A (OpenAPI files)
 
-The 81 sentences below are all the requirements of Annex A. Apart from A.1-001 (the annex takes
+The 82 sentences below are all the requirements of Annex A. Apart from A.1-001 (the annex takes
 precedence on encodings) and A.2-001 (name of the physical file), they are `description` comments
 inside the OpenAPI (YAML) files. Those comments repeat, often cut at a line break, statements of
 the attribute and data type tables of clause 5 (formalized in `Apis/` and `Constraints.lean`), of
@@ -44,6 +44,7 @@ the procedures of clause 4.4 (`Procedures/`) and of the weekday numbering of cla
 - REQ-29122-A.3-022
 - REQ-29122-A.3-023
 - REQ-29122-A.4-001
+- REQ-29122-A.4-002
 - REQ-29122-A.5-001
 - REQ-29122-A.6-001
 - REQ-29122-A.6-002

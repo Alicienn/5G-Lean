@@ -36,9 +36,14 @@ def c5_6_2_1_2_pdnEstablishmentOption : Attr :=
 def c5_6_2_1_2_notificationDestination : Attr :=
   { name := "notificationDestination", dtype := "Link", presence := .m, cardinality := "1" }
 
+/-- Attribute `status` of `NiddConfiguration`, clause 5.6.2.1.2. -/
+@[req "REQ-29122-5.6.2.1.2-006"]
+def c5_6_2_1_2_status : Attr :=
+  { name := "status", dtype := "NiddStatus", presence := .o, cardinality := "0..1", rules := [.mayIf (.context "response")] }
+
 /-- Data type `NiddConfiguration`, clause 5.6.2.1.2. -/
 def c5_6_2_1_2_type : DataType :=
-  { name := "NiddConfiguration", attrs := [c5_6_2_1_2_self, c5_6_2_1_2_supportedFeatures, { name := "mtcProviderId", dtype := "string", presence := .o, cardinality := "0..1" }, { name := "externalId", dtype := "ExternalId", presence := .o, cardinality := "0..1" }, { name := "msisdn", dtype := "Msisdn", presence := .o, cardinality := "0..1" }, { name := "externalGroupId", dtype := "ExternalGroupId", presence := .o, cardinality := "0..1" }, { name := "duration", dtype := "DateTime", presence := .o, cardinality := "0..1" }, { name := "reliableDataService", dtype := "boolean", presence := .o, cardinality := "0..1" }, { name := "rdsPorts", dtype := "array(RdsPort)", presence := .o, cardinality := "0..N" }, c5_6_2_1_2_pdnEstablishmentOption, c5_6_2_1_2_notificationDestination, { name := "requestTestNotification", dtype := "boolean", presence := .o, cardinality := "0..1" }, { name := "websockNotifConfig", dtype := "WebsockNotifConfig", presence := .o, cardinality := "0..1" }, { name := "maximumPacketSize", dtype := "integer", presence := .o, cardinality := "0..1" }, { name := "niddDownlinkDataTransfers", dtype := "array(NiddDownlinkDataTransfer)", presence := .o, cardinality := "0..N" }, { name := "status", dtype := "NiddStatus", presence := .o, cardinality := "0..1" }] }
+  { name := "NiddConfiguration", attrs := [c5_6_2_1_2_self, c5_6_2_1_2_supportedFeatures, { name := "mtcProviderId", dtype := "string", presence := .o, cardinality := "0..1" }, { name := "externalId", dtype := "ExternalId", presence := .o, cardinality := "0..1" }, { name := "msisdn", dtype := "Msisdn", presence := .o, cardinality := "0..1" }, { name := "externalGroupId", dtype := "ExternalGroupId", presence := .o, cardinality := "0..1" }, { name := "duration", dtype := "DateTime", presence := .o, cardinality := "0..1" }, { name := "reliableDataService", dtype := "boolean", presence := .o, cardinality := "0..1" }, { name := "rdsPorts", dtype := "array(RdsPort)", presence := .o, cardinality := "0..N" }, c5_6_2_1_2_pdnEstablishmentOption, c5_6_2_1_2_notificationDestination, { name := "requestTestNotification", dtype := "boolean", presence := .o, cardinality := "0..1" }, { name := "websockNotifConfig", dtype := "WebsockNotifConfig", presence := .o, cardinality := "0..1" }, { name := "maximumPacketSize", dtype := "integer", presence := .o, cardinality := "0..1" }, { name := "niddDownlinkDataTransfers", dtype := "array(NiddDownlinkDataTransfer)", presence := .o, cardinality := "0..N" }, c5_6_2_1_2_status] }
 
 /-- Attribute `self` of `NiddDownlinkDataTransfer`, clause 5.6.2.1.3. -/
 @[req "REQ-29122-5.6.2.1.3-001"]

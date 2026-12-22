@@ -603,6 +603,19 @@ theorem keep_existing (s : AfSession) (n : Nat) :
     terminateOnDelete (afSessionFor (some s) n) = false := by
   simp [afSessionFor, terminateOnDelete]
 
+/-- For an individual UE, after the AAA message of the PCRF, the SCEF creates the resource of
+the configuration under the SCS/AS identifier and a subscription identifier that it creates,
+and acknowledges the SCS/AS. -/
+@[req "REQ-29122-4.4.2.2.4.2-005", req "REQ-29122-4.4.2.2.4.2-006"]
+def ueViaPcrf (aaaReceived : Bool) (s : Store String) (scsAsId subscriptionId body : String) :
+    Store String × Option Answer :=
+  if aaaReceived then (s.put (scsAsId ++ "/subscriptions/" ++ subscriptionId) body, some created)
+  else (s, none)
+
+/-- Nothing is created before the PCRF has answered. -/
+theorem ueViaPcrf_waits (s : Store String) (a i b : String) :
+    ueViaPcrf false s a i b = (s, none) := rfl
+
 /-- For a group, the SCEF asks every PCRF of the PLMN over Nt, creates the resource once all
 of them answered, acknowledges the SCS/AS and waits for the reports. -/
 @[req "REQ-29122-4.4.2.2.4.3-001", req "REQ-29122-4.4.2.2.4.3-002",

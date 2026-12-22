@@ -31,18 +31,28 @@ def c5_9_2_1_2_supportedFeatures : Attr :=
 def c5_9_2_1_2_notificationDestination : Attr :=
   { name := "notificationDestination", dtype := "Link", presence := .m, cardinality := "1" }
 
+/-- Attribute `timeDuration` of `NetworkStatusReportingSubscription`, clause 5.9.2.1.2. -/
+@[req "REQ-29122-5.9.2.1.2-004"]
+def c5_9_2_1_2_timeDuration : Attr :=
+  { name := "timeDuration", dtype := "DateTime", presence := .o, cardinality := "0..1", rules := [.forbiddenIf (.context "oneTimeReporting")] }
+
 /-- Data type `NetworkStatusReportingSubscription`, clause 5.9.2.1.2. -/
 def c5_9_2_1_2_type : DataType :=
-  { name := "NetworkStatusReportingSubscription", attrs := [c5_9_2_1_2_self, c5_9_2_1_2_supportedFeatures, c5_9_2_1_2_notificationDestination, { name := "requestTestNotification", dtype := "boolean", presence := .o, cardinality := "0..1" }, { name := "websockNotifConfig", dtype := "WebsockNotifConfig", presence := .o, cardinality := "0..1" }, { name := "locationArea", dtype := "LocationArea", presence := .m, cardinality := "1" }, { name := "timeDuration", dtype := "DateTime", presence := .o, cardinality := "0..1" }, { name := "thresholdValues", dtype := "array(CongestionValue)", presence := .o, cardinality := "0..N" }, { name := "thresholdTypes", dtype := "array(CongestionType)", presence := .o, cardinality := "0..N" }] }
+  { name := "NetworkStatusReportingSubscription", attrs := [c5_9_2_1_2_self, c5_9_2_1_2_supportedFeatures, c5_9_2_1_2_notificationDestination, { name := "requestTestNotification", dtype := "boolean", presence := .o, cardinality := "0..1" }, { name := "websockNotifConfig", dtype := "WebsockNotifConfig", presence := .o, cardinality := "0..1" }, { name := "locationArea", dtype := "LocationArea", presence := .m, cardinality := "1" }, c5_9_2_1_2_timeDuration, { name := "thresholdValues", dtype := "array(CongestionValue)", presence := .o, cardinality := "0..N" }, { name := "thresholdTypes", dtype := "array(CongestionType)", presence := .o, cardinality := "0..N" }] }
 
 /-- Attribute `notificationDestination` of `NetStatusRepSubsPatch`, clause 5.9.2.1.3. -/
 @[req "REQ-29122-5.9.2.1.3-001"]
 def c5_9_2_1_3_notificationDestination : Attr :=
   { name := "notificationDestination", dtype := "Link", presence := .o, cardinality := "0..1" }
 
+/-- Attribute `timeDuration` of `NetStatusRepSubsPatch`, clause 5.9.2.1.3. -/
+@[req "REQ-29122-5.9.2.1.3-002"]
+def c5_9_2_1_3_timeDuration : Attr :=
+  { name := "timeDuration", dtype := "DateTimeRm", presence := .o, cardinality := "0..1", rules := [.forbiddenIf (.context "oneTimeReporting")] }
+
 /-- Data type `NetStatusRepSubsPatch`, clause 5.9.2.1.3. -/
 def c5_9_2_1_3_type : DataType :=
-  { name := "NetStatusRepSubsPatch", attrs := [c5_9_2_1_3_notificationDestination, { name := "locationArea", dtype := "LocationArea", presence := .o, cardinality := "0..1" }, { name := "timeDuration", dtype := "DateTimeRm", presence := .o, cardinality := "0..1" }, { name := "thresholdValues", dtype := "array(CongestionValue)", presence := .o, cardinality := "0..N" }, { name := "thresholdTypes", dtype := "array(CongestionType)", presence := .o, cardinality := "0..N" }] }
+  { name := "NetStatusRepSubsPatch", attrs := [c5_9_2_1_3_notificationDestination, { name := "locationArea", dtype := "LocationArea", presence := .o, cardinality := "0..1" }, c5_9_2_1_3_timeDuration, { name := "thresholdValues", dtype := "array(CongestionValue)", presence := .o, cardinality := "0..N" }, { name := "thresholdTypes", dtype := "array(CongestionType)", presence := .o, cardinality := "0..N" }] }
 
 /-- Data type `NetworkStatusReportingNotification`, clause 5.9.2.2.2. -/
 def c5_9_2_2_2_type : DataType :=
@@ -266,9 +276,14 @@ def c5_10_2_2_2_self : Attr :=
 def c5_10_2_2_2_validityTime : Attr :=
   { name := "validityTime", dtype := "DateTime", presence := .o, cardinality := "0..1" }
 
+/-- Attribute `scheduledCommunicationType` of `CpParameterSet`, clause 5.10.2.2.2. -/
+@[req "REQ-29122-5.10.2.2.2-005"]
+def c5_10_2_2_2_scheduledCommunicationType : Attr :=
+  { name := "scheduledCommunicationType", dtype := "ScheduledCommunicationType", presence := .o, cardinality := "0..1", rules := [.onlyIf (.attrPresent "scheduledCommunicationTime")] }
+
 /-- Data type `CpParameterSet`, clause 5.10.2.2.2. -/
 def c5_10_2_2_2_type : DataType :=
-  { name := "CpParameterSet", attrs := [{ name := "setId", dtype := "string", presence := .m, cardinality := "1" }, c5_10_2_2_2_self, c5_10_2_2_2_validityTime, { name := "periodicCommunicationIndicator", dtype := "CommunicationIndicator", presence := .o, cardinality := "0..1" }, { name := "communicationDurationTime", dtype := "DurationSec", presence := .o, cardinality := "0..1" }, { name := "periodicTime", dtype := "DurationSec", presence := .o, cardinality := "0..1" }, { name := "scheduledCommunicationTime", dtype := "ScheduledCommunicationTime", presence := .o, cardinality := "0..1" }, { name := "scheduledCommunicationType", dtype := "ScheduledCommunicationType", presence := .o, cardinality := "0..1" }, { name := "stationaryIndication", dtype := "StationaryIndication", presence := .o, cardinality := "0..1" }, { name := "batteryInds", dtype := "array(BatteryIndication)", presence := .o, cardinality := "0..N" }, { name := "trafficProfile", dtype := "TrafficProfile", presence := .o, cardinality := "0..1" }, { name := "expectedUmts", dtype := "array(UmtLocationArea5G)", presence := .o, cardinality := "0..N" }, { name := "expectedUmtDays", dtype := "DayOfWeek", presence := .o, cardinality := "0..1" }, { name := "expectedUmtDaysAdd", dtype := "array(DayOfWeek)", presence := .o, cardinality := "0..5" }, { name := "appExpUeBehv", dtype := "AppExpUeBehaviour", presence := .o, cardinality := "0..1" }, { name := "confidenceLevel", dtype := "string", presence := .o, cardinality := "0..1" }, { name := "accuracyLevel", dtype := "string", presence := .o, cardinality := "0..1" }] }
+  { name := "CpParameterSet", attrs := [{ name := "setId", dtype := "string", presence := .m, cardinality := "1" }, c5_10_2_2_2_self, c5_10_2_2_2_validityTime, { name := "periodicCommunicationIndicator", dtype := "CommunicationIndicator", presence := .o, cardinality := "0..1" }, { name := "communicationDurationTime", dtype := "DurationSec", presence := .o, cardinality := "0..1" }, { name := "periodicTime", dtype := "DurationSec", presence := .o, cardinality := "0..1" }, { name := "scheduledCommunicationTime", dtype := "ScheduledCommunicationTime", presence := .o, cardinality := "0..1" }, c5_10_2_2_2_scheduledCommunicationType, { name := "stationaryIndication", dtype := "StationaryIndication", presence := .o, cardinality := "0..1" }, { name := "batteryInds", dtype := "array(BatteryIndication)", presence := .o, cardinality := "0..N" }, { name := "trafficProfile", dtype := "TrafficProfile", presence := .o, cardinality := "0..1" }, { name := "expectedUmts", dtype := "array(UmtLocationArea5G)", presence := .o, cardinality := "0..N" }, { name := "expectedUmtDays", dtype := "DayOfWeek", presence := .o, cardinality := "0..1" }, { name := "expectedUmtDaysAdd", dtype := "array(DayOfWeek)", presence := .o, cardinality := "0..5" }, { name := "appExpUeBehv", dtype := "AppExpUeBehaviour", presence := .o, cardinality := "0..1" }, { name := "confidenceLevel", dtype := "string", presence := .o, cardinality := "0..1" }, { name := "accuracyLevel", dtype := "string", presence := .o, cardinality := "0..1" }] }
 
 /-- Data type `ScheduledCommunicationTime`, clause 5.10.2.2.3. -/
 def c5_10_2_2_3_type : DataType :=

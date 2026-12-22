@@ -237,6 +237,7 @@ def AckFrame.wellFormed (f : AckFrame) : Bool :=
 abbrev Outstanding := List Nat
 
 /-- The SCEF may send the next notification without waiting. -/
+@[req "REQ-29122-5.2.5.4-027"]
 def send (o : Outstanding) (n : Nat) : Outstanding := o ++ [n]
 
 /-- An acknowledgement settles the notification with the same sequence number. -/

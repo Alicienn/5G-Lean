@@ -475,4 +475,21 @@ def bitRateOk (s : String) : Bool :=
 def packetErrRate (mantissa exponent : Nat) : String :=
   toString mantissa ++ "E-" ++ toString exponent
 
+/-! ## PDN connection information (clause 5.3.2.3.7) -/
+
+/-- The RAT type that `ratType` carries: the new one after a change of RAT type, the current one
+when the connection is created or released. -/
+@[req "REQ-29122-5.3.2.3.7-002", req "REQ-29122-5.3.2.3.7-003"]
+def ratTypeReported (status current new : String) : Option String :=
+  if status = "RAT_TYPE_CHANGED" then some new
+  else if status = "CREATED" ∨ status = "RELEASED" then some current
+  else none
+
+/-- Every value of `PdnConnectionStatus` determines which RAT type is reported. -/
+theorem ratTypeReported_total (status current new : String)
+    (h : status ∈ ["CREATED", "RELEASED", "RAT_TYPE_CHANGED"]) :
+    (ratTypeReported status current new).isSome = true := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl <;> simp [ratTypeReported]
+
 end FiveGLean.TS29122
