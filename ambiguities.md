@@ -6058,6 +6058,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
 
+### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
+
+- **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The row for `Supi` allows an NAI (`nai-<nai>`), a GCI and a GLI (base64), but also requires the string to contain only characters allowed by the "lower-with-hyphen" convention of TS 29.501. An NAI contains `@` and `.`, and base64 contains uppercase letters.
+- **Interpretation chosen**: `Supi.classify` accepts the formats of the table; the character rule is the separate predicate `Supi.lowerWithHyphenOnly`, proven to reject a well-formed NAI SUPI.
+- **Alternatives**: read the sentence as applying only to the prefix (`imsi-`, `nai-`, ...).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29571.Supi.lowerWithHyphenOnly`
+
 ## AMB 29244-IE
 
 ### AMB-2924401: TS 29.244 Redirect Information address length for port-only redirection
