@@ -1,0 +1,1996 @@
+{
+ "prompt_version": "1.0.0",
+ "module": "FiveGLean/TS29512/UpdateNotify.lean, FiveGLean/TS29512/UpdateFeatures.lean, FiveGLean/TS29512/UpdateTsc.lean, FiveGLean/TS29512/UpdateQosMon.lean, FiveGLean/TS29512/UpdateOther.lean",
+ "raw_files": [
+  "raw/29/29512/4.2.3.1.md",
+  "raw/29/29512/4.2.3.10.md",
+  "raw/29/29512/4.2.3.11.md",
+  "raw/29/29512/4.2.3.12.md",
+  "raw/29/29512/4.2.3.13.md",
+  "raw/29/29512/4.2.3.14.md",
+  "raw/29/29512/4.2.3.15.md",
+  "raw/29/29512/4.2.3.16.md",
+  "raw/29/29512/4.2.3.17.md",
+  "raw/29/29512/4.2.3.18.md",
+  "raw/29/29512/4.2.3.19.md",
+  "raw/29/29512/4.2.3.2.md",
+  "raw/29/29512/4.2.3.20.md",
+  "raw/29/29512/4.2.3.21.md",
+  "raw/29/29512/4.2.3.22.md",
+  "raw/29/29512/4.2.3.23.md",
+  "raw/29/29512/4.2.3.24.md",
+  "raw/29/29512/4.2.3.25.1.md",
+  "raw/29/29512/4.2.3.25.2.md",
+  "raw/29/29512/4.2.3.25.md",
+  "raw/29/29512/4.2.3.26.1.md",
+  "raw/29/29512/4.2.3.26.2.md",
+  "raw/29/29512/4.2.3.26.md",
+  "raw/29/29512/4.2.3.27.md",
+  "raw/29/29512/4.2.3.28.md",
+  "raw/29/29512/4.2.3.29.md",
+  "raw/29/29512/4.2.3.3.md",
+  "raw/29/29512/4.2.3.30.md",
+  "raw/29/29512/4.2.3.31.md",
+  "raw/29/29512/4.2.3.32.md",
+  "raw/29/29512/4.2.3.33.md",
+  "raw/29/29512/4.2.3.34.md",
+  "raw/29/29512/4.2.3.4.md",
+  "raw/29/29512/4.2.3.5.md",
+  "raw/29/29512/4.2.3.6.md",
+  "raw/29/29512/4.2.3.7.md",
+  "raw/29/29512/4.2.3.8.md",
+  "raw/29/29512/4.2.3.9.1.md",
+  "raw/29/29512/4.2.3.9.2.md",
+  "raw/29/29512/4.2.3.9.md",
+  "raw/29/29512/4.2.3.md"
+ ],
+ "verdicts": [
+  {
+   "req_id": "REQ-29512-4.2.3.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-013",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-015",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-017",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-020",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F1"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-022",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-023",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-024",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F5"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.2-025",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.3-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.4-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.4-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.4-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.4-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.4-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.4-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.5-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.5-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.5-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.5-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.6-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.6-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.6-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.6-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.6-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.7-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.7-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.7-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.7-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.8-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.8-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.8-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.8-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F7"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.8-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F8"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.2-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F9"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.9.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.10-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.11-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.12-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.12-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.13-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.13-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.14-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.15-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.16-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F10",
+    "F11"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F12"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.17-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.18-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.18-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F13",
+    "F14"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.19-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.20-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.21-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F15"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F16"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.22-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.23-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F17"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.23-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.23-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19",
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F18"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-005",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F19"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F20"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-011",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F22"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-014",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F23"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-016",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F23"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-017",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F23"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-018",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-019",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-022",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F25"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-023",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F23"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-024",
+   "verdict": "not_implemented",
+   "finding_ids": [
+    "F24"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-025",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F21"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-026",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F21"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-027",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F22"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.24-028",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F26"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F29"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-006",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F31"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-007",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F27"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-008",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F28"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-010",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F29"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-013",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-014",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-015",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-016",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-017",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-018",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F30"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-019",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F30"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-020",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-021",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.1-022",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.2-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F26"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.25.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.1-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-006",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-007",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-008",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-009",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-010",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-011",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.26.2-012",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.27-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F35"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.27-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.28-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F35"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.29-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F34"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.29-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F32",
+    "F33",
+    "F34"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.29-003",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F33"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.29-004",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F33"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.29-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.30-001",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F36"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.30-002",
+   "verdict": "divergent",
+   "finding_ids": [
+    "F36"
+   ]
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.31-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.31-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.32-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.33-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.33-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.33-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.34-001",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.34-002",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.34-003",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.34-004",
+   "verdict": "faithful",
+   "finding_ids": []
+  },
+  {
+   "req_id": "REQ-29512-4.2.3.34-005",
+   "verdict": "faithful",
+   "finding_ids": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "category": "wrong value",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.2-013",
+    "REQ-29512-4.2.3.2-020"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.2.md",
+    "text": "The \"failureCause\" attribute of the \"PartialSuccessReport\" shall be set to \"PCC_RULE_EVENT\" or \"PCC_QOS_FLOW_EVENT\"."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateNotify.lean",
+    "declaration": "smfUpdateNotify",
+    "excerpt": "let cause := failureCause f temporary false"
+   },
+   "explanation": "qosFlow is hard-coded to false, so PCC_QOS_FLOW_EVENT can never be produced.",
+   "severity_rationale": "A required cause value is unreachable on an error path."
+  },
+  {
+   "id": "F2",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.2-015",
+    "REQ-29512-4.2.3.2-022",
+    "REQ-29512-4.2.3.2-025"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.2.md",
+    "text": "When it is required to report multiple instances of the \"PartialSuccessReport\" data structure due to different \"failureCause\" values"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateNotify.lean",
+    "declaration": "smfUpdateNotify",
+    "excerpt": "let temporary := (n.pccRules.any fun c => match c with"
+   },
+   "explanation": "The temporary/permanent flag ignores session rule failures and one cause covers all failures, so mixed causes cannot be reported in separate instances (partialReports is not used).",
+   "severity_rationale": "Failed rules can be reported with the wrong cause."
+  },
+  {
+   "id": "F3",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.2-016",
+    "REQ-29512-4.2.3.2-017",
+    "REQ-29512-4.2.3.2-023"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.2.md",
+    "text": "the \"polDecFailureReports\" attribute shall also be provided as described in clause\u00a04.2.3.26."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateNotify.lean",
+    "declaration": "UpdateResponse",
+    "excerpt": "| errorReport (cause : FailureCause) (ruleReports sessRuleReports : List RuleReport)"
+   },
+   "explanation": "The UpdateNotify response cannot carry policy decision failures; decisionReportContent is a disconnected pair of lists with no status or response.",
+   "severity_rationale": "Decision failures are absent from the modelled answer on an error path."
+  },
+  {
+   "id": "F4",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.16-008"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.16.md",
+    "text": "If the \"RuleVersioning\" feature is supported and the PCF included the \"contVer\" attribute"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateNotify.lean",
+    "declaration": "applyPcc",
+    "excerpt": "failureCode := f.failureCode, contVers := ver.toList"
+   },
+   "explanation": "contVers is reported without checking RuleVersioning; the gated reportContVers is not used by the processing path.",
+   "severity_rationale": "Only affects an unnegotiated-feature case."
+  },
+  {
+   "id": "F5",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.2-024"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.2.md",
+    "text": "the NF service consumer may include in the \"PartialSuccessReport\" data structure the \"ueCampingRep\" attribute"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateNotify.lean",
+    "declaration": "updateAnswer",
+    "excerpt": "else .partialSuccess cause pcc sess camping"
+   },
+   "explanation": "The optional ueCampingRep is always included when triggers were provisioned.",
+   "severity_rationale": "Forces a may without interoperability harm."
+  },
+  {
+   "id": "F6",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.4-003",
+    "REQ-29512-4.2.3.4-006"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.4.md",
+    "text": "The PCF may disable the revalidation function by removing the \"RE_TIMEOUT\" policy control request trigger, if it has been previously provided."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateNotify.lean",
+    "declaration": "smfUpdateNotify",
+    "excerpt": "triggers := if n.policyCtrlReqTriggers.isEmpty then s.triggers"
+   },
+   "explanation": "An empty trigger list keeps the old triggers, so removing the last trigger (e.g. RE_TIMEOUT) cannot be expressed in the SMF state.",
+   "severity_rationale": "The SMF state keeps a trigger the PCF removed."
+  },
+  {
+   "id": "F7",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.8-001",
+    "REQ-29512-4.2.3.8-002",
+    "REQ-29512-4.2.3.8-004"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.8.md",
+    "text": "whether the corresponding service does not belong to the 3GPP PS Data Off Exempt Services, but:"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "psDataOffService",
+    "excerpt": "else if maSession then .updateRules (rules.map fun r => { r with non3GppOnly := true })"
+   },
+   "explanation": "Every non-exempt service on a MA session is accepted without checking non-3GPP availability or that PCF policy allows all its traffic there; exempt services skip the subscription/policy permission check.",
+   "severity_rationale": "Services that must be rejected get PCC rules installed."
+  },
+  {
+   "id": "F8",
+   "category": "extra",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.8-005"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.8.md",
+    "text": "provision the PCC rules to make sure that services are allowed according to the user's subscription and operator policy"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "psDataOffEnded",
+    "excerpt": "map fun r => { r with non3GppOnly := false }"
+   },
+   "explanation": "All non-3GPP-only restrictions are cleared, including any not caused by Data Off.",
+   "severity_rationale": "Narrow case."
+  },
+  {
+   "id": "F9",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.9.2-004"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.9.2.md",
+    "text": "the SMF shall initiate an inactivity timer if all PCC Rules with a 5QI other than the 5QI of the default QoS flow or the 5QI used for IMS signalling were removed"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "smfRemoveEmergency",
+    "excerpt": "rest.all fun r => r.fiveQi == none ||"
+   },
+   "explanation": "The timer starts whenever no such rule remains, even if none was removed (including removed = []), and rules without a 5QI are treated as default.",
+   "severity_rationale": "A session termination can be triggered without the required removal."
+  },
+  {
+   "id": "F10",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.17-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.17.md",
+    "text": "the \"afSigProtocol\" attribute set to the value corresponding to the signalling protocol used between the UE and the AF."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "imsRestorationChange",
+    "excerpt": "else [.provision { r.rule with flows := r.flowInfos }]"
+   },
+   "explanation": "The provisioned PccRule carries only flows; afSigProtocol is dropped.",
+   "severity_rationale": "A shall attribute is absent on the wire."
+  },
+  {
+   "id": "F11",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.17-001",
+    "REQ-29512-4.2.3.17-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.17.md",
+    "text": "If the ProvAFsignalFlow feature defined in clause\u00a05.8 is supported"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "imsRestorationChange",
+    "excerpt": "(installed : List String) (provisioning : Bool)"
+   },
+   "explanation": "The ProvAFsignalFlow feature is never checked.",
+   "severity_rationale": "Behaviour applies without the negotiated feature."
+  },
+  {
+   "id": "F12",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.17-003"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.17.md",
+    "text": "The SMF shall respond to the PCF with an HTTP \"204 no content\" and initiate the corresponding QoS flow procedures, if required."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "smfImsRestoration",
+    "excerpt": "(204, flows.filterMap afAddress)"
+   },
+   "explanation": "No QoS flow procedure is initiated or represented.",
+   "severity_rationale": "Required SMF action omitted."
+  },
+  {
+   "id": "F13",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.18-001",
+    "REQ-29512-4.2.3.18-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.18.md",
+    "text": "controlled by the feature \"PCSCF-Restoration-Enhancement\" defined in clause\u00a05.8, is supported by both the PCF and the SMF."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "pcscfRestoration",
+    "excerpt": "if requested then some (true, [.modify]) else none"
+   },
+   "explanation": "The applicability feature is not checked.",
+   "severity_rationale": "The indication can be sent to a peer not supporting it."
+  },
+  {
+   "id": "F14",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.18-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.18.md",
+    "text": "initiate the corresponding QoS flow procedures for the IMS PDU connection"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "pcscfRestoration",
+    "excerpt": "some (true, [.modify])"
+   },
+   "explanation": "The procedure is fixed to a modification although RAW leaves it to TS 23.380.",
+   "severity_rationale": "Excludes other valid flow procedures."
+  },
+  {
+   "id": "F15",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.22-001",
+    "REQ-29512-4.2.3.22-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.22.md",
+    "text": "(e.g, Requested Maximum Bitrate and Requested Guaranteed Bitrate)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "deriveQosRule",
+    "excerpt": "| .individual _ g =>"
+   },
+   "explanation": "The requested maximum bitrate is discarded and QosData has no MBR field.",
+   "severity_rationale": "The authorized QoS lacks the maximum bitrate."
+  },
+  {
+   "id": "F16",
+   "category": "wrong order",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.22-010"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.22.md",
+    "text": "The \"refAltQosParams\" attribute is an ordered list of alternative QoS parameter sets, where the lower the index of the array for a given entry, the higher the priority."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateFeatures.lean",
+    "declaration": "smfAlternativeProfiles",
+    "excerpt": "decs.filter fun d => r.refAltQosParams.contains d.qosId"
+   },
+   "explanation": "Alternative profiles follow the decision list order, not the priority order of refAltQosParams.",
+   "severity_rationale": "The access network may get the wrong priority order."
+  },
+  {
+   "id": "F17",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.23-001"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.23.md",
+    "text": "If the feature \"TimeSensitiveNetworking\" or \"TimeSensitiveCommunication\" is supported the PCF initiates the Npcf_SMPolicyControl_UpdateNotify request"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "tscForward",
+    "excerpt": "{ umic := m.umic, pmics := m.pmics,"
+   },
+   "explanation": "UMIC and PMICs are forwarded without either feature.",
+   "severity_rationale": "Containers can be sent to an SMF that does not support them."
+  },
+  {
+   "id": "F18",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-004"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "the (TSN)AF (g)PTP domain encoded in the \"tscaiTimeDom\" attribute"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "pcfTscai",
+    "excerpt": "some { periodicity := i.periodicity"
+   },
+   "explanation": "Neither TscaiInput nor the output has tscaiTimeDom (nor addPeriodicVals).",
+   "severity_rationale": "A shall-provide attribute cannot be sent."
+  },
+  {
+   "id": "F19",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-002",
+    "REQ-29512-4.2.3.24-003",
+    "REQ-29512-4.2.3.24-005"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "The values of MDBV and PDB applied to the derived 5QI shall follow principles defined in clause\u00a05.27.3 of 3GPP\u00a0TS\u00a023.501"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "tscQosData",
+    "excerpt": "{ qosId := id, packetDelayBudget := some q.packetDelayBudget,"
+   },
+   "explanation": "No 5QI, MDBV, MBR or ARP is derived; maxBurst is ignored and the PDB copied, contrary to the docstring saying MDBV and PDB follow a parameter.",
+   "severity_rationale": "The delay-critical GBR QoS is incomplete."
+  },
+  {
+   "id": "F20",
+   "category": "wrong value",
+   "severity": "high",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-003",
+    "REQ-29512-4.2.3.24-008"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "For IEEE TSN networks, the value of the MBR, if applicable, and the GBR are derived using the Maximum Bit Rate provided by the TSN AF."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "tscQosData",
+    "excerpt": "gbrUl := some (mapGbr q.minBitRate)"
+   },
+   "explanation": "GBR is always derived from the minimum bit rate, including for IEEE TSN networks, and no MBR is derived.",
+   "severity_rationale": "Wrong guaranteed bit rate for TSN flows."
+  },
+  {
+   "id": "F21",
+   "category": "wrong condition",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-025",
+    "REQ-29512-4.2.3.24-026"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "if the \"tscaiTimeDom\" attribute is not included in the PCC rule, the SMF provisions the UPF/NW-TT to report the clock drifting"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "smfClockReporting",
+    "excerpt": "f.has \"TimeSensitiveCommunication\" && timeDomain.isSome"
+   },
+   "explanation": "With no time domain nothing is provisioned, whereas the SMF provisions reporting for the NW-TT configured domain; a 5GS domain is also not excluded.",
+   "severity_rationale": "Clock drift is never reported in the default case."
+  },
+  {
+   "id": "F22",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-011",
+    "REQ-29512-4.2.3.24-027"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "indicates Time Domain = \"5GS\" then the SMF will not adjust the TSCAI information."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "smfTscai",
+    "excerpt": "dlBurstArrival := dl.burstArrivalTime.map (dlArrival m cnPdb)"
+   },
+   "explanation": "The measurement is applied with no time domain match or 5GS check.",
+   "severity_rationale": "TSCAI is adjusted when it must not be."
+  },
+  {
+   "id": "F23",
+   "category": "wrong condition",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-014",
+    "REQ-29512-4.2.3.24-016",
+    "REQ-29512-4.2.3.24-017",
+    "REQ-29512-4.2.3.24-023"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "by multiplying its value by the corrected uplink TSCAI Periodicity and/or downlink TSCAI Periodicity respectively"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "smfTscai",
+    "excerpt": "survivalTime := tscaiSurvival m dl"
+   },
+   "explanation": "UL survival time is dropped, UL periodicity and bounds are replaced by DL values, and UL/DL periodic values are concatenated.",
+   "severity_rationale": "The AN receives wrong TSCAI for uplink traffic."
+  },
+  {
+   "id": "F24",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-024"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "the SMF enables notification control for the QoS Flow (if not already enabled)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "smfBatCapabilityOnly",
+    "excerpt": "i.burstArrivalTime.isNone && i.capBatAdaptation"
+   },
+   "explanation": "Only a boolean is computed; notification control is never enabled.",
+   "severity_rationale": "BAT offset would not be received."
+  },
+  {
+   "id": "F25",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.24-022"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.24.md",
+    "text": "If the \"EnTSCAC\" feature is supported and the burst arrival time is provided"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateTsc.lean",
+    "declaration": "addBatOffsetTrigger",
+    "excerpt": "if subscribed && !d.policyCtrlReqTriggers.contains \"BAT_OFFSET_INFO\" then"
+   },
+   "explanation": "The trigger is added without checking EnTSCAC.",
+   "severity_rationale": "A feature-dependent trigger can be sent unnegotiated."
+  },
+  {
+   "id": "F26",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.25.1-001",
+    "REQ-29512-4.2.3.25.2-001"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.25.2.md",
+    "text": "If the features \"QosMonitoring\" and \"EnSatBackhaulCatChg\" are supported"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "mayMonitor",
+    "excerpt": "f.has \"EnSatBackhaulCatChg\" && satellite"
+   },
+   "explanation": "The satellite branch does not require QosMonitoring (the general sentence is ambiguous; 4.2.3.25.2 requires both).",
+   "severity_rationale": "Monitoring may be provisioned without its feature."
+  },
+  {
+   "id": "F27",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.25.1-007"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.25.1.md",
+    "text": "the delay threshold for downlink with the \"repThreshDl\" attribute if \"reqQosMonParams\" attribute includes DOWNLINK"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "QosMonData",
+    "excerpt": "structure QosMonData where"
+   },
+   "explanation": "qosMonParamType, all reporting thresholds, waitTime and repPeriod are absent from the data and from monData.",
+   "severity_rationale": "Required contents of the monitoring data are never sent."
+  },
+  {
+   "id": "F28",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.25.1-008"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.25.1.md",
+    "text": "the requested QoS monitoring parameter(s) to be measured for the indicated QoS monitoring parameter types (i.e. DL/UL/round trip packet delay"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "QosMonParam",
+    "excerpt": "| delay | congestion | dataRate | availableBitrate"
+   },
+   "explanation": "Parameters have no DL/UL/round trip direction.",
+   "severity_rationale": "The requested measurement is ambiguous."
+  },
+  {
+   "id": "F29",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.25.1-003",
+    "REQ-29512-4.2.3.25.1-010"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.25.1.md",
+    "text": "the PCF determines that the direct notification by the UPF to the Local NEF or AF is required based on the indication of direct notification received from the AF"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "monTarget",
+    "excerpt": "if toAfDirectly then"
+   },
+   "explanation": "The UPF direct notification target and directNotifInd can only be set when the SMF reports to the AF bypassing the PCF.",
+   "severity_rationale": "Direct UPF notification with PCF reporting is impossible."
+  },
+  {
+   "id": "F30",
+   "category": "missing",
+   "severity": "high",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.25.1-018",
+    "REQ-29512-4.2.3.25.1-019"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.25.1.md",
+    "text": "update the PCC rule with the \"refQosMon\" attribute referring a QosMonitoringData instance which does not include the \"directNotifInd\", the \"notifyUri\", and the \"notifyCorreId\" attributes"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "monDisableDirect",
+    "excerpt": "({ d with directNotifInd := false },"
+   },
+   "explanation": "When reports go via the PCF, notifyUri and notifyCorreId are kept and QOS_MONITORING is not provisioned; viaPcf only changes a label.",
+   "severity_rationale": "The SMF would keep reporting to the AF instead of the PCF."
+  },
+  {
+   "id": "F31",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.25.1-006"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.25.1.md",
+    "text": "(e.g. \"QoSMonitoring\" feature and \"EnQoSMon\" feature)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "monNscFeatures",
+    "excerpt": "afFeatures.filter fun x => x == \"QoSMonitoring\" || x == \"EnQoSMon\""
+   },
+   "explanation": "Examples are treated as an exhaustive list.",
+   "severity_rationale": "Optional information only."
+  },
+  {
+   "id": "F32",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.29-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.29.md",
+    "text": "if the UL/DL Periodicity information is not received from the AF (i.e., the \"periodUl\" and \"periodDl\" attributes are not included), the Uplink and/or Downlink periodicity information"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "trafficData",
+    "excerpt": "reqTrafficParas := if wanted then measure else []"
+   },
+   "explanation": "All measurements are suppressed when no periodicity was received, exactly when periodicity measurement is to be requested.",
+   "severity_rationale": "Removes a behaviour specified for an optional (may) item."
+  },
+  {
+   "id": "F33",
+   "category": "missing",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.29-002",
+    "REQ-29512-4.2.3.29-003",
+    "REQ-29512-4.2.3.29-004"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.29.md",
+    "text": "within the \"repFreqs\" attribute, the notification method(s) (periodic and/or on event detection)"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "TrafficParaData",
+    "excerpt": "reqTrafficParas : List String := []"
+   },
+   "explanation": "There is no repFreqs, so the reporting method is never signalled and repPeriod/threshold are not tied to it.",
+   "severity_rationale": "Optional measurement request is incomplete."
+  },
+  {
+   "id": "F34",
+   "category": "wrong condition",
+   "severity": "medium",
+   "confidence": "high",
+   "req_ids": [
+    "REQ-29512-4.2.3.29-001",
+    "REQ-29512-4.2.3.29-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.29.md",
+    "text": "If the \"PowerSaving\" feature is supported"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateQosMon.lean",
+    "declaration": "trafficData",
+    "excerpt": "def trafficData (periodUl periodDl : Option Nat)"
+   },
+   "explanation": "The PowerSaving feature is not checked.",
+   "severity_rationale": "Attributes can be sent unnegotiated."
+  },
+  {
+   "id": "F35",
+   "category": "over-specified",
+   "severity": "medium",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.28-001",
+    "REQ-29512-4.2.3.27-001"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.28.md",
+    "text": "the PCF may apply group data rate policy control as defined in clause\u00a04.2.6.9."
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateOther.lean",
+    "declaration": "updateRateControl",
+    "excerpt": "(c.interGrpIds.filterMap groupCaps).foldl Ambr.cap a"
+   },
+   "explanation": "The optional group control (and optional slice check) is always applied when a cap exists.",
+   "severity_rationale": "A may is forced."
+  },
+  {
+   "id": "F36",
+   "category": "over-specified",
+   "severity": "low",
+   "confidence": "medium",
+   "req_ids": [
+    "REQ-29512-4.2.3.30-001",
+    "REQ-29512-4.2.3.30-002"
+   ],
+   "spec_quote": {
+    "file": "raw/29/29512/4.2.3.30.md",
+    "text": "If it is the case, the PCF may provision/update/remove"
+   },
+   "lean_ref": {
+    "file": "FiveGLean/TS29512/UpdateOther.lean",
+    "declaration": "updateSliceUsage",
+    "excerpt": "if f.has \"NetSliceUsageCtrl\" then c.sliceInfo.bind timer else current"
+   },
+   "explanation": "With the feature, the current information is always overwritten or removed.",
+   "severity_rationale": "Optional behaviour fixed, narrow effect."
+  }
+ ],
+ "summary": {
+  "requirements_total": 213,
+  "faithful": 155,
+  "divergent": 57,
+  "not_implemented": 1,
+  "not_judgeable": 0,
+  "findings_by_severity": {
+   "high": 11,
+   "medium": 20,
+   "low": 5
+  }
+ }
+}
