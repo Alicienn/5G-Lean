@@ -82,6 +82,7 @@ import FiveGLean.Core.Examples.ReqResp
 import FiveGLean.Core.Examples.TwoTimers
 import FiveGLean.ASN1.PERPrims
 import FiveGLean.ASN1.PERProofs
+import FiveGLean.ASN1.DecEq
 import FiveGLean.TS38304.Paging
 import FiveGLean.TS38300
 import FiveGLean.TS38304.CellSelection
@@ -868,6 +869,7 @@ import FiveGLean.TS36133
 import FiveGLean.TS29549
 import FiveGLean.TS29520
 import FiveGLean.E2E.Choreography
+import FiveGLean.E2E.Ngap
 import FiveGLean.E2E.Network
 import FiveGLean.E2E.Handlers
 import FiveGLean.E2E.Scenarios
