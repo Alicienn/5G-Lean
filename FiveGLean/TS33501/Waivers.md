@@ -31,3 +31,11 @@ The list is produced by comparing the links with the extracted requirements.
 | 6.8.1.2.3-001, -002 | Examples of the N3IWF child SA choice. |
 | 6.8.1.3-005, -006 | Same as 6.8.1.1.2 (counts restart, algorithm identity of the SMC). |
 | 6.8.2.1.1-001 to -003, 6.8.2.1.2-001, 6.8.2.1.4-001, 6.8.2.2.1-001, 6.8.2.2.2-001, 6.8.2.2.3-001 | Scope sentences, ng-eNB applicability and the protection of the RRCRelease (PDCP). |
+
+## TS 33.501 clause 6.9: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.9.3-001 | Trigger of the procedure by the Registration Request (TS 23.502). |
+| 6.9.4.4-014 | Introduction of the NH rules. |
+| 6.9.5.1-001, -002, 6.9.5.2-001 | Introductions of the synchronization rules. |
