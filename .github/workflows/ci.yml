@@ -82,22 +82,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install pandoc and LibreOffice (equation conversion)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui && python3 -m pip install -r tools/requirements-convert.txt
       - name: Cache spec archives
         uses: actions/cache@v4
         with:
           path: .cache/specs/zip
           key: spec-zips-${{ hashFiles('specs/specs.lock') }}
           restore-keys: spec-zips-
+      # A missing cache (eviction) is not an error: the job then installs the
+      # converters and converts the specifications itself.
       - name: Restore converted specs
+        id: raw
         uses: actions/cache/restore@v4
         with:
           path: |
             raw
             asn1
           key: spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-${{ hashFiles('specs/specs.lock') }}
-          fail-on-cache-miss: true
+          restore-keys: |
+            spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-
+      - name: Install pandoc and LibreOffice (equation conversion)
+        if: steps.raw.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui && python3 -m pip install -r tools/requirements-convert.txt
       - name: Fetch (SHA-256 verified)
         run: python3 -I tools/fetch_specs.py
       - name: Convert
@@ -118,25 +123,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install pandoc and pycrate (pinned)
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui
-          python3 -m pip install -r tools/requirements-asn1.txt
-          python3 -m pip install -r tools/requirements-convert.txt
       - name: Cache spec archives
         uses: actions/cache@v4
         with:
           path: .cache/specs/zip
           key: spec-zips-${{ hashFiles('specs/specs.lock') }}
           restore-keys: spec-zips-
+      # A missing cache (eviction) is not an error: the job then installs the
+      # converters and converts the specifications itself.
       - name: Restore converted specs
+        id: raw
         uses: actions/cache/restore@v4
         with:
           path: |
             raw
             asn1
           key: spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-${{ hashFiles('specs/specs.lock') }}
-          fail-on-cache-miss: true
+          restore-keys: |
+            spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-
+      - name: Install pandoc and LibreOffice (equation conversion)
+        if: steps.raw.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui && python3 -m pip install -r tools/requirements-convert.txt
+      - name: Install pycrate (pinned)
+        run: python3 -m pip install -r tools/requirements-asn1.txt
       - name: Fetch and convert the specs (no-op on a cache hit)
         run: |
           python3 -I tools/fetch_specs.py
