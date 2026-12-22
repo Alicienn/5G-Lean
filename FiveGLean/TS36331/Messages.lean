@@ -67,6 +67,38 @@ inductive ReestablishmentCause where
   | otherFailure
   deriving Repr, DecidableEq
 
+/-- `targetRAT-Type` of `MobilityFromEUTRACommand`; `eutra` is the handover to
+E-UTRA connected to the other core network type. -/
+inductive TargetRat where
+  | utra
+  | geran
+  | nr
+  | cdma2000OneXRtt
+  | cdma2000Hrpd
+  | eutra
+  deriving Repr, DecidableEq
+
+/-- The fields of `MobilityFromEUTRACommand` read by the model. -/
+structure MobilityCmd where
+  target : TargetRat
+  /-- `csFallbackIndicator` is set, or `purpose` is `e-CSFB`. -/
+  csFallback : Bool := false
+  /-- T304, for a cell change order or an inter-system handover to E-UTRA. -/
+  t304 : Option (Fin 8) := none
+  /-- The target configuration when `target` is `eutra`. -/
+  reconfig : Reconfig := {}
+  deriving Repr, DecidableEq
+
+/-- The kind of a handover into E-UTRA, which decides how the AS keys are
+derived (`handoverType` of `securityConfigHO`). -/
+inductive HandoverType where
+  /-- From another RAT, with `nas-SecurityParamToEUTRA`. -/
+  | fromOtherRat
+  | fivegcToEpc
+  | intra5gc (keyChange : Bool)
+  | epcTo5gc
+  deriving Repr, DecidableEq
+
 /-- Downlink RRC messages read by the model. -/
 inductive DlMsg where
   | connectionSetup
@@ -78,6 +110,7 @@ inductive DlMsg where
   | release (cause : ReleaseCauseIe) (inactive : Bool) (waitTime : Option (Fin 16))
   | reestablishment
   | reestablishmentReject
+  | mobilityFromEutra (c : MobilityCmd)
   deriving Repr, DecidableEq
 
 /-- Uplink RRC messages sent by the model. -/

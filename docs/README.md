@@ -75,6 +75,7 @@ Everything committed is in English: code, comments, docs, commit messages, PR te
 4. [LTS.md](LTS.md): the behavioural framework (machines, timers, composition, refinement) every protocol model is written in.
 5. [../review/README.md](../review/README.md): how formalizations are checked.
 6. `specs/scope.toml`: what is in scope and in which wave.
+7. [LEAN_STYLE.md](LEAN_STYLE.md): causes of Lean build warnings and the rule for each.
 
 ## Milestones
 
