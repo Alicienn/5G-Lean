@@ -6125,6 +6125,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+## AMB-2455401
+
+- **TS / clause**: TS 24.554 clause 10.3.7.15
+- **Issue**: The clause on the initiating relay UE MAC address also states the conditions of the source and target end UE IP addresses and of an IP layer-2 reselection case.
+- **Interpretation chosen**: The sentences are read as separate presence conditions of the IEs they name.
+- **Alternatives**: attach them to the MAC address IE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.ModAccept.sourceIpForIpShall`, `targetIpForIpShall`, `reselectionL2Shall`
+
+## AMB-2455402
+
+- **TS / clause**: TS 24.554 clause 10.3.6.4
+- **Issue**: The layer-2 source end UE case speaks of an additional target "layer-3" end UE reached through a layer-2 relay.
+- **Interpretation chosen**: The end UE is layer-2, as in the parallel sentence of clause 10.3.7.5.
+- **Alternatives**: a mixed layer-2 / layer-3 link.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Mod.targetEndSharedEvent`
+
+## AMB-2455403
+
+- **TS / clause**: TS 24.554 clause 11.3.29
+- **Issue**: The value fields of the ProSe identifier and application layer ID packet filter components refer to clauses 11.3.3 and 11.3.4, which describe information elements; whether a length octet is carried inside the component is not stated.
+- **Interpretation chosen**: One length octet followed by the value.
+- **Alternatives**: the value alone, delimited by the filter contents length.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6266,6 +6292,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
+
+### AMB-36001: E-UTRA RRC events received in an unexpected state
+
+- **TS / clause**: TS 36.331, clause 5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Nothing says what the UE does with a message or indication that no procedure expects (for example `RRCConnectionReconfiguration` in `RRC_IDLE`).
+- **Interpretation chosen**: The event is ignored.
+- **Alternatives**: treat it as a protocol error.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.handle`
+
+### AMB-36002: Suspension requested without AS security towards EPC
+
+- **TS / clause**: TS 36.331, clause 5.3.8.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: No behaviour is stated for `rrc-Suspend` or `rrc-InactiveConfig` received by a UE connected to EPC without AS security; the network does not send it.
+- **Interpretation chosen**: Handled as in the secured case.
+- **Alternatives**: release to `RRC_IDLE`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
 ### AMB-3813304: TS 38.133 clause 6.2.1A.2.1 annex references of detectable CCA cells
 
