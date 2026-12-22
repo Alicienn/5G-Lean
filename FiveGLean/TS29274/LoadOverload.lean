@@ -10,6 +10,13 @@ The receiver side store of Load and Overload Control Information with its
 sequence number rule and validity timer, the instance limits, the "Loss"
 throttling algorithm and message prioritisation. How a sender computes its
 metrics is implementation dependent and is not modelled.
+
+The sentences of clauses 12.2.5.1 and 12.3.5.1 and their sub-clauses carry no
+requirement ID: `tools/extract_reqs.py` skips them because their parent heading
+is "Definition". The declarations that formalise them name the clause in their
+docstring or follow it here, without `@[req]`: sequence numbers
+(12.2.5.1.2.1, 12.3.5.1.2.1), metrics (12.2.5.1.2.2, 12.3.5.1.2.3), period of
+validity (12.3.5.1.2.2) and APN lists (12.2.5.1.2.3, 12.3.5.1.2.4).
 -/
 
 namespace FiveGLean.TS29274.LoadControl
@@ -27,12 +34,9 @@ structure Instance where
   deriving DecidableEq, Repr
 
 /-- A node level instance has no APN list. -/
-@[req "REQ-29274-12.2.5.1.2.3-004" "REQ-29274-12.3.5.1.2.4-003"]
 def Instance.nodeLevel (i : Instance) : Bool := i.apns.isEmpty
 
 /-- All instances of one sender in a message carry the same sequence number. -/
-@[req "REQ-29274-12.2.5.1.1-003" "REQ-29274-12.2.5.1.2.1-006" "REQ-29274-12.3.5.1.1-004"
-  "REQ-29274-12.3.5.1.2.1-007"]
 def sameSeq (is : List Instance) : Bool :=
   is.all (fun a => is.all (fun b => a.seq == b.seq))
 
@@ -44,8 +48,6 @@ def instanceLimit (is : List Instance) : Bool :=
     decide ((is.filter (!Instance.nodeLevel ·)).length ≤ 10)
 
 /-- At most ten APNs are named; a receiver keeps the first ten. -/
-@[req "REQ-29274-12.2.5.1.2.3-008" "REQ-29274-12.2.5.1.2.3-009" "REQ-29274-12.2.5.1.2.3-011"
-  "REQ-29274-12.3.5.1.2.4-010"]
 def keptApns (apns : List String) : List String := apns.take 10
 
 theorem keptApns_le (a : List String) : (keptApns a).length ≤ 10 := by
@@ -53,14 +55,11 @@ theorem keptApns_le (a : List String) : (keptApns a).length ≤ 10 := by
 
 /-- The metric of clauses 12.2.5.1.2.2 and 12.3.5.1.2.3 is a percentage;
 other values count as 0. -/
-@[req "REQ-29274-12.3.5.1.2.3-001"]
 def metricOf (v : Nat) : Nat := Ie.percentage 0 v
 
 theorem metricOf_le (v : Nat) : metricOf v ≤ 100 := Ie.percentage_le 0 v
 
 /-- A change of five units or more is worth advertising. -/
-@[req "REQ-29274-12.2.5.1.2.2-006" "REQ-29274-12.3.5.1.2.3-003" "REQ-29274-12.2.5.1.2.2-005"
-  "REQ-29274-12.3.5.1.2.3-002"]
 def worthAdvertising (old new : Nat) : Bool := decide (old + 5 ≤ new ∨ new + 5 ≤ old)
 
 /-! ## Sender -/
@@ -73,8 +72,6 @@ structure Sender where
   deriving DecidableEq, Repr
 
 /-- The sequence number is incremented exactly when the information changes. -/
-@[req "REQ-29274-12.2.5.1.2.1-003" "REQ-29274-12.2.5.1.2.1-004" "REQ-29274-12.3.5.1.2.1-004"
-  "REQ-29274-12.3.5.1.2.1-005"]
 def Sender.update (s : Sender) (metric : Nat) (apns : List String) : Sender :=
   if metric = s.metric ∧ apns = s.apns then s else { seq := s.seq + 1, metric, apns }
 
@@ -98,15 +95,11 @@ structure Stored where
 /-- Newly received information replaces the stored set only when its sequence
 number is newer; a number that restarted from a base value far below the stored
 one (node restart or roll-over) is also newer. -/
-@[req "REQ-29274-12.2.5.1.1-005" "REQ-29274-12.2.5.1.2.1-009" "REQ-29274-12.3.5.1.1-007"
-  "REQ-29274-12.3.5.1.2.1-011"]
 def newer (stored new : Nat) (window : Nat) : Bool :=
   decide (stored < new) || decide (new + window < stored)
 
 /-- Receipt of a message with a full set of instances; `validity` is the
 Period of Validity of Overload Control Information. -/
-@[req "REQ-29274-12.3.5.1.2.2-001" "REQ-29274-12.3.5.1.2.2-002" "REQ-29274-12.2.5.1.2.1-007"
-  "REQ-29274-12.3.5.1.2.1-008"]
 def receive (st : Option Stored) (is : List Instance) (now window : Nat)
     (validity : Option Nat) : Option Stored :=
   match is with
@@ -118,7 +111,6 @@ def receive (st : Option Stored) (is : List Instance) (now window : Nat)
     | some old => if newer old.seq i.seq window then some fresh else some old
 
 /-- The same sequence number changes nothing, neither the set nor the timer. -/
-@[req "REQ-29274-12.3.5.1.2.1-010"]
 theorem receive_same_seq (old : Stored) (i : Instance) (is : List Instance) (now w : Nat)
     (v : Option Nat) (h : i.seq = old.seq) :
     receive (some old) (i :: is) now w v = some old := by
@@ -134,7 +126,6 @@ theorem receive_stale (old : Stored) (i : Instance) (is : List Instance) (now w 
   simp [receive, this]
 
 /-- After the validity period the condition is obsolete. -/
-@[req "REQ-29274-12.3.5.1.2.2-003" "REQ-29274-12.3.5.1.2.2-004"]
 def valid (s : Stored) (now : Nat) : Bool :=
   match s.expiry with
   | some e => decide (now < e)
@@ -151,8 +142,6 @@ theorem active_expired (s : Stored) (now e : Nat) (h : s.expiry = some e) (hn : 
 /-- The information that applies to an APN: the instances naming it, otherwise
 the node level ones. A receiver without APN level support ignores the APN
 instances. -/
-@[req "REQ-29274-12.2.5.1.2.3-006" "REQ-29274-12.2.5.1.2.3-007" "REQ-29274-12.2.5.1.2.3-013"
-  "REQ-29274-12.2.5.1.2.3-001"]
 def forApn (apnSupport : Bool) (is : List Instance) (apn : String) : List Instance :=
   let named := is.filter (fun i => apnSupport && i.apns.contains apn)
   if named.isEmpty then is.filter Instance.nodeLevel else named

@@ -43,7 +43,7 @@ theorem ofNas_injective (a b : TS24301.Pdn.PdnType) (h : ofNas a = ofNas b) : a 
   cases a <;> cases b <;> first | rfl | exact absurd h (by simp [ofNas])
 
 /-- PDN Type IE for a PDN type. -/
-@[req "REQ-29274-1-003" "REQ-29274-8.34-001"]
+@[req "REQ-29274-8.34-001"]
 def pdnTypeIe (t : Ie.PdnType) (inst : Nat := 0) : FiveGLean.TS29274.Ie :=
   Ie.pdnType.encode [some (.num t.code)] inst
 
