@@ -33,6 +33,19 @@ Rules:
 
 None yet.
 
+### AMB-2422901: authentication timer shorter than its stated worst case
+
+- **TS / clause**: TS 24.229, clause 7.8, table 7.8.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: "reg-await-auth" and "request-await-auth" are set to 4 minutes (240 s), while the same table says the authentication procedure may take in the worst case 2 times Timer F, with Timer F at 128 s, that is 256 s (REQ-24229-7.8-002).
+- **Interpretation chosen**: the recommended 4 minutes are kept and the gap is proved (`awaitAuth_shorter_than_worst_case`).
+- **Alternatives**: read the timer as at least 2 times Timer F.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24229.awaitAuthMs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2950301: TS 29.503 authentication method of an N5GC device
 
 - **TS / clause**: TS 29.503, clause 5.4.2.1
