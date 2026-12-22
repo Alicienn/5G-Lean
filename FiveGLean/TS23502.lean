@@ -60,6 +60,8 @@ import FiveGLean.TS23502.CIoTData
 import FiveGLean.TS23502.ContextTransfer
 import FiveGLean.TS23502.MobilitySessionTests
 import FiveGLean.TS23502.NrfServices
+import FiveGLean.TS23502.AmfServices
+import FiveGLean.TS23502.UdmServices
 
 /-!
 # TS 23.502: procedures for the 5G system
