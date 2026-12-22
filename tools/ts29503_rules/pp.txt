@@ -1,0 +1,84 @@
+@6.5.6.2.2 PpData
+001|expectedUeBehaviour|C|ignoredWhenExtensionPresent
+002|5mbsAuthorizationInfo|C|mbsSessionAuthorizationInformation
+003|dnnSnssaiSpecificGroup|C|dnnSnssaiGroupParameters
+@6.5.6.2.3 CommunicationCharacteristics
+001|ppDlPacketCountExt|F|!@ppDlPacketCount
+@6.5.6.2.4 PpSubsRegTimer
+001|validityTime|C|expiryOfSubsRegTimer
+@6.5.6.2.5 PpActiveTime
+001|validityTime|C|expiryOfActiveTime
+@6.5.6.2.6 5GVnGroupConfiguration
+001|5gVnGroupData|R|creationRequest
+002|members|R|creationRequest
+003|members|C|ignoredWhenMembersDataPresent
+004|referenceId|R|creationRequest
+005|internalGroupIdentifier|F|sentOnNudm
+006|internalGroupIdentifier|R|nudrPutRequest+successfulPutResponse+getResponse
+007|internalGroupIdentifier|C|uniqueWithinPlmn
+009|membersData|C|emptyObjectValues
+@6.5.6.2.7 5GVnGroupData
+001|dnn|C|networkIdentifierOnly
+002|secondaryAuth|C|localPolicyWhenAbsent
+003|dnAaaIpAddressAllocation|C|localPolicyWhenAbsent
+004|5gVnGroupCommunicationInd|C|whetherGroupCommunication
+005|5gVnGroupCommunicationType|R|groupCommunicationIndTrue
+006|5gVnGroupCommunicationType|C|typeOfGroupCommunication
+@6.5.6.2.8 ExpectedUeBehaviour
+001|validityTime|C|expiryDeletedLocally
+@6.5.6.2.12 EcRestriction
+001|plmnEcInfos|C|completeListOfPlmnsAllowingEnhancedCoverage
+@6.5.6.2.13 PlmnEcInfo
+001|plmnId|C|plmnWhereEnhancedCoverageRestricted
+002|ecRestrictionDataWb|C|restrictionDataForWbN1
+003|ecRestrictionDataWb|C|absenceMeansNotRestrictedForWbN1
+004|ecRestrictionDataNb|C|whetherEnhancedCoverageNbN1Restricted
+@6.5.6.2.14 PpDlPacketCountExt
+001|validityTime|C|expiryOfPacketCount
+@6.5.6.2.15 PpMaximumResponseTime
+001|maximumResponseTime|C|responseTimeInSeconds
+002|validityTime|C|expiryOfMaximumResponseTime
+@6.5.6.2.16 PpMaximumLatency
+001|maximumLatency|C|latencyInSeconds
+002|validityTime|C|expiryOfMaximumLatency
+@6.5.6.2.17 LcsPrivacy
+001|referenceId|R|lcsPrivacyProvisionedByAf
+002|areaUsageInd|O|eventReportExpectedAreaPresent
+003|areaUsageInd|C|exclusiveGlobalSettingForExpectedArea
+004|upLocRepIndAf|C|exclusiveGlobalSettingForUserPlaneReporting
+@6.5.6.2.19 PpDataEntry
+001|validityTime|C|expiryOfProvisionedParameters
+002|mtcProviderInformation|C|mtcProviderForAuthorization
+@6.5.6.2.20 CommunicationCharacteristicsAF
+001|maximumResponseTime|C|responseTimeInSeconds
+002|maximumLatency|C|latencyInSeconds
+@6.5.6.2.21 EcsAddrConfigInfo
+001|ecsServerAddr|C|addressesOfEdgeConfigurationServers
+002|spatialValidityCond|C|spatialValidityCondition
+003|dnn|R|@ecsServerAddr
+004|snssai|R|@ecsServerAddr
+005|ecsAuthMethods|C|absenceMeansServerCertificateOrOtherMethods
+@6.5.6.2.23 MulticastMbsGroupMemb
+001|multicastGroupMemb|C|membersIdentifiedByGpsi
+002|internalGroupIdentifier|R|successfulPutRequestOrGetResponseOnNudr
+002|internalGroupIdentifier|F|!successfulPutRequestOrGetResponseOnNudr
+@6.5.6.2.26 ExpectedUeBehaviourExtension
+001|expectedUeBehaviourData|C|mapKeysUniqueJsonStringsUpTo32
+002|expectedUeBehaviourData|C|eachAttributeInOneMapEntry
+@6.5.6.2.27 MbsAssistanceInfo
+001|mbsSessionId|R|-
+002|assistanceInfo|R|!allGroupUesEligible
+@6.5.6.2.28 AppSpecificExpectedUeBehaviour
+001|appSpecificExpectedUeBehaviourData|C|mapKeysUniqueJsonStringsUpTo32
+@6.5.6.2.30 5GVnGroupConfigurationModification
+001|members|C|ignoredWhenMembersDataPresent
+002|membersData|C|emptyObjectValues
+003|membersData|C|nullValueDeletesMember
+@6.5.6.2.31 5GVnGroupDataModification
+001|secondaryAuth|C|localPolicyWhenAbsent
+002|dnAaaIpAddressAllocation|C|localPolicyWhenAbsent
+003|5gVnGroupCommunicationInd|C|whetherGroupCommunication
+004|5gVnGroupCommunicationType|R|groupCommunicationIndTrue
+005|5gVnGroupCommunicationType|C|typeOfGroupCommunication
+@6.5.6.2.32 RangingSlPrivacy
+001|referenceId|R|rangingPrivacyProvisionedByAf
