@@ -15,8 +15,8 @@ import FiveGLean.Core.Spec
   by the "smallest last OFDM symbol" grouping of the PDSCH time domain
   allocation rows, and the resulting codebook size.
 
-The pseudo-code of the clause is present in the converted text without its
-formulas (AMB-3801); the model follows the structure of the pseudo-code. The
+The formulas of the pseudo-code were compared with the rendered specification
+(the plain converted text loses them, AMB-3801). The
 model covers the single-carrier-group base case: one HARQ-ACK bit group per
 {serving cell, monitoring occasion} pair (`nTB` bits when two transport
 blocks are configured without spatial bundling, one bit otherwise). CBG-based
@@ -72,83 +72,100 @@ structure T2State where
   positions : List (Nat × Bool) := []
 
 /-- One iteration of the pseudo-code for a detected DCI format, with `nTB`
-bits per pair. The detections are processed in the order of the pseudo-code:
-monitoring occasion first, serving cell second. -/
+bits per pair and `T_D = 2^(number of counter DAI bits)` (4 for a two bit field,
+2 for a one bit field): the counter value is `field mod T_D + 1` and the bits
+take the positions `nTB · (T_D j + V - 1) + i`. The detections are processed in
+the order of the pseudo-code: monitoring occasion first, serving cell second. -/
 @[req "REQ-38213-9.1.3.1-026" "REQ-38213-9.1.3.1-036" "REQ-38213-9.1.3.1-040"]
-def t2Step (nTB : Nat) (s : T2State) (d : Detection) : T2State :=
-  let c := daiValue d.cField
+def t2Step (nTB : Nat) (s : T2State) (d : Detection) (tD : Nat := 4) : T2State :=
+  let c := d.cField.val % tD + 1
   let j := if c ≤ s.vTemp then s.j + 1 else s.j
   let t2 := match d.tField with
     | none => c
     | some t => daiValue t
-  let base := nTB * (4 * j + c - 1)
+  let base := nTB * (tD * j + c - 1)
   let new := (List.range nTB).map fun i => (base + i, d.acks.getD i false)
   { j := j, vTemp := c, vTemp2 := t2, positions := s.positions ++ new }
 
-/-- The final codebook size `O^ACK`: after the loops, `j` is incremented if
-`V_temp2 < V_temp`, and the size is `nTB · (4 j + V_temp2)`. -/
+/-- The final codebook size `O^ACK` (clause 9.1.3.1, after the loops):
+`V_temp` becomes `(j mod (4 / T_D)) · (4 / T_D) + V_temp`; with a one bit
+counter DAI (`T_D = 2`) on PUCCH the total DAI is not used and
+`V_temp2 = V_temp`; `j` becomes `⌊j · T_D / 4⌋`, plus one if
+`V_temp2 < V_temp`; the size is `nTB · (4 j + V_temp2)`. For `T_D = 4` only the
+last two steps have an effect. -/
 @[req "REQ-38213-9.1.3.1-058" "REQ-38213-9.1.3.1-060" "REQ-38213-9.1.3.1-062"]
-def t2Size (nTB : Nat) (s : T2State) : Nat :=
-  let j := if s.vTemp2 < s.vTemp then s.j + 1 else s.j
-  nTB * (4 * j + s.vTemp2)
+def t2Size (nTB : Nat) (s : T2State) (tD : Nat := 4) : Nat :=
+  let v := s.j % (4 / tD) * (4 / tD) + s.vTemp
+  let v2 := if tD = 2 then v else s.vTemp2
+  let j := s.j * tD / 4
+  let j := if v2 < v then j + 1 else j
+  nTB * (4 * j + v2)
 
 /-- The Type-2 codebook: size per `t2Size`, bits at the recorded positions and
 NACK (`false`) at every other position (clause 9.1.3.1 pseudo-code). -/
 @[req "REQ-38213-9.1.3.1-025" "REQ-38213-9.1.3.1-065" "REQ-38213-9.1.3.1-176"]
-def type2Codebook (nTB : Nat) (ds : List Detection) : List Bool :=
-  let s := ds.foldl (t2Step nTB) {}
-  (List.range (t2Size nTB s)).map fun p =>
+def type2Codebook (nTB : Nat) (ds : List Detection) (tD : Nat := 4) : List Bool :=
+  let s := ds.foldl (fun s d => t2Step nTB s d tD) {}
+  (List.range (t2Size nTB s tD)).map fun p =>
     match s.positions.reverse.find? (·.1 = p) with
     | some (_, b) => b
     | none => false
 
 /-- Number of the HARQ-ACK bits of the codebook. -/
-def type2Size (nTB : Nat) (ds : List Detection) : Nat := (type2Codebook nTB ds).length
+def type2Size (nTB : Nat) (ds : List Detection) (tD : Nat := 4) : Nat :=
+  (type2Codebook nTB ds tD).length
 
 /-- The codebook has exactly `t2Size` bits. -/
-theorem type2Codebook_length (nTB : Nat) (ds : List Detection) :
-    type2Size nTB ds = t2Size nTB (ds.foldl (t2Step nTB) {}) := by
+theorem type2Codebook_length (nTB : Nat) (ds : List Detection) (tD : Nat) :
+    type2Size nTB ds tD = t2Size nTB (ds.foldl (fun s d => t2Step nTB s d tD) {}) tD := by
   simp [type2Size, type2Codebook]
 
-private def inv (n : Nat) (s : T2State) : Prop :=
-  4 * s.j + s.vTemp ≤ 4 * n ∧ s.vTemp ≤ 4 ∧ s.vTemp2 ≤ 4
+private def inv (tD n : Nat) (s : T2State) : Prop :=
+  tD * s.j + s.vTemp ≤ tD * n ∧ s.vTemp ≤ tD ∧ s.vTemp2 ≤ 4
 
-private theorem inv_zero : inv 0 ({} : T2State) := by simp [inv]
+private theorem inv_zero (tD : Nat) : inv tD 0 ({} : T2State) := by simp [inv]
 
-private theorem inv_step (nTB n : Nat) (s : T2State) (d : Detection) (h : inv n s) :
-    inv (n + 1) (t2Step nTB s d) := by
+private theorem inv_step (nTB n tD : Nat) (htD : tD = 2 ∨ tD = 4) (s : T2State)
+    (d : Detection) (h : inv tD n s) : inv tD (n + 1) (t2Step nTB s d tD) := by
   obtain ⟨h1, h2, h3⟩ := h
-  have hc := daiValue_pos_le d.cField
+  have hd := d.cField.isLt
   unfold inv t2Step
-  rcases ht : d.tField with _ | t
-  · by_cases hle : daiValue d.cField ≤ s.vTemp <;> simp [hle] <;> omega
+  rcases htD with rfl | rfl <;> rcases ht : d.tField with _ | t
+  · by_cases hle : d.cField.val % 2 + 1 ≤ s.vTemp <;> simp [hle, Nat.mul_add] <;> omega
   · have ht' := daiValue_pos_le t
-    by_cases hle : daiValue d.cField ≤ s.vTemp <;> simp [hle] <;> omega
+    by_cases hle : d.cField.val % 2 + 1 ≤ s.vTemp <;> simp [hle, Nat.mul_add] <;> omega
+  · by_cases hle : d.cField.val % 4 + 1 ≤ s.vTemp <;> simp [hle] <;> omega
+  · have ht' := daiValue_pos_le t
+    by_cases hle : d.cField.val % 4 + 1 ≤ s.vTemp <;> simp [hle] <;> omega
 
-private theorem inv_foldl (nTB : Nat) (ds : List Detection) :
-    inv ds.length (ds.foldl (t2Step nTB) {}) := by
-  suffices h : ∀ (ds : List Detection) (s : T2State) (n : Nat), inv n s →
-      inv (n + ds.length) (ds.foldl (t2Step nTB) s) by
-    simpa using h ds {} 0 inv_zero
+private theorem inv_foldl (nTB tD : Nat) (htD : tD = 2 ∨ tD = 4) (ds : List Detection) :
+    inv tD ds.length (ds.foldl (fun s d => t2Step nTB s d tD) {}) := by
+  suffices h : ∀ (ds : List Detection) (s : T2State) (n : Nat), inv tD n s →
+      inv tD (n + ds.length) (ds.foldl (fun s d => t2Step nTB s d tD) s) by
+    simpa using h ds {} 0 (inv_zero tD)
   intro ds
   induction ds with
   | nil => intro s n h; simpa using h
   | cons d ds ih =>
     intro s n h
-    have := ih _ _ (inv_step nTB n s d h)
+    have := ih _ _ (inv_step nTB n tD htD s d h)
     simpa [Nat.add_assoc, Nat.add_comm 1 ds.length] using this
 
 /-- **Codebook size bound.** With `n` detected DCI formats the Type-2 codebook
-has at most `nTB · 4 · (n + 1)` bits: the counter DAI wraps modulo 4, so every
-detection adds at most 4 positions, plus the trailing total DAI. -/
-theorem type2Size_le (nTB : Nat) (ds : List Detection) :
-    type2Size nTB ds ≤ nTB * (4 * ds.length + 4) := by
+has at most `nTB · 4 · (n + 1)` bits, for a one or two bit counter DAI: the
+counter wraps modulo `T_D`, so every detection adds at most `T_D` positions,
+plus the trailing total DAI. -/
+theorem type2Size_le (nTB : Nat) (ds : List Detection) (tD : Nat) (htD : tD = 2 ∨ tD = 4) :
+    type2Size nTB ds tD ≤ nTB * (4 * ds.length + 4) := by
   rw [type2Codebook_length]
-  obtain ⟨h1, h2, h3⟩ := inv_foldl nTB ds
+  obtain ⟨h1, h2, h3⟩ := inv_foldl nTB tD htD ds
   unfold t2Size
   apply Nat.mul_le_mul_left
-  by_cases h : (ds.foldl (t2Step nTB) {}).vTemp2 < (ds.foldl (t2Step nTB) {}).vTemp <;>
-    simp [h] <;> omega
+  rcases htD with rfl | rfl
+  · simp only [ite_true]
+    split <;> omega
+  · simp only [show (4 : Nat) ≠ 2 by decide, ite_false]
+    split <;> omega
 
 /-- The codebook of no detections is empty. -/
 theorem type2Codebook_nil (nTB : Nat) : type2Codebook nTB [] = [] := by
@@ -225,9 +242,9 @@ def type1Size (cells : List (Nat × Nat)) : Nat :=
   (cells.map fun (m, nTB) => m * nTB).sum
 
 /-- Slot timing values of DCI format 1_0 (clause 9.1.2.1 a): by the SCS of the
-PUCCH, `μ ≤ 4` → `{1..8}`, `μ = 5` → `{7, 8, 12, 16, 20, 24, 28, 32}`,
-`μ = 6` → `{13, 16, 24, 32, 40, 48, 56, 64}`. The numerology ranges are not in
-the converted text (AMB-3801). -/
+PUCCH, `μ ≤ 3` → `{1..8}`, `μ = 5` → `{7, 8, 12, 16, 20, 24, 28, 32}`,
+`μ = 6` → `{13, 16, 24, 32, 40, 48, 56, 64}`. The specification says `μ ≤ 3`
+for the first set; no PUCCH uses `μ = 4`, which the model puts in that set. -/
 @[req "REQ-38213-9.1.2.1-005"]
 def k1Dci10 (mu : Nat) : List Nat :=
   if mu ≤ 4 then [1, 2, 3, 4, 5, 6, 7, 8]
