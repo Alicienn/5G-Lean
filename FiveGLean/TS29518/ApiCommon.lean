@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29500.Extensibility
 import FiveGLean.TS29500.StatusCodes
 import FiveGLean.TS29571.Generic
 
@@ -412,13 +413,13 @@ def errorHandlingAiot (method : HttpMethod) (status : Nat) : Bool :=
 
 /-- Features supported by both sides, as feature numbers of the API table. -/
 def negotiate (d : ApiDef) (consumer producer : SupportedFeatures) : List Nat :=
-  (d.features.map (·.1)).filter fun n =>
-    consumer.supportsFeature n && producer.supportsFeature n
+  FiveGLean.TS29500.negotiate ((d.features.map (·.1)).filter consumer.supportsFeature)
+    ((d.features.map (·.1)).filter producer.supportsFeature)
 
 theorem negotiate_both {d c p n} (h : n ∈ negotiate d c p) :
     c.supportsFeature n = true ∧ p.supportsFeature n = true := by
-  simp only [negotiate, List.mem_filter, Bool.and_eq_true] at h
-  exact h.2
+  simp only [negotiate, FiveGLean.TS29500.mem_negotiate, List.mem_filter] at h
+  exact ⟨h.1.2, h.2.2⟩
 
 /-- A request of a feature operation announces the consumer's features. -/
 def requestFeaturesOk (d : ApiDef) (op : String) (sf : Option SupportedFeatures)

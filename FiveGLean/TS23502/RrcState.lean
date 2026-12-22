@@ -326,4 +326,8 @@ def cancel (subs : List Subscription) (ue : Nat) : Option (List Subscription) :=
     some (subs.filter (·.ue != ue))
   else none
 
+/-- A UE with an ongoing Service Request procedure does not start another. -/
+@[req "REQ-23502-4.2.3.1-001"]
+def mayStartServiceRequest (ongoing : Bool) : Bool := !ongoing
+
 end FiveGLean.TS23502.RrcState

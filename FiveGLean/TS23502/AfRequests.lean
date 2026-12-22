@@ -252,7 +252,8 @@ def pcfReport (unreachable nowReachable canDeliver : Bool) : Outcome :=
 
 /-- In the VPLMN case the V-PCF follows UE policy information in the V-UDR, the
 H-PCF in the H-UDR, and a third party AF may have an agreement with the VPLMN. -/
-@[req "REQ-23502-4.15.6.7.3-001" "REQ-23502-4.15.6.7.3-003"]
+@[req "REQ-23502-4.15.6.7.3-001" "REQ-23502-4.15.6.7.3-003"
+  "REQ-23502-4.15.6.7.3-002"]
 def policyRepository (visited : Bool) : String := if visited then "V-UDR" else "H-UDR"
 
 /-- Access and mobility policy influence goes through the NEF, which stores it in
