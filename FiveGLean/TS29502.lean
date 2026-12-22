@@ -28,6 +28,7 @@ import FiveGLean.TS29502.DataAuxiliaryData
 import FiveGLean.TS29502.DataOffloadData
 import FiveGLean.TS29502.Api
 import FiveGLean.TS29502.Enums
+import FiveGLean.TS29502.Features
 import FiveGLean.TS29502.Protocol
 import FiveGLean.TS29502.SimpleTypes
 
