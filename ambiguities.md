@@ -6047,6 +6047,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Interpretation chosen**: the formulas of the published specification: `⌈N/G⌉` symbols in the first `N mod G` groups and `⌊N/G⌋` in the others; the first bit of a `set1` pair covers the first `⌈N_PRB/2⌉` PRBs; the `N_CI` bits of DCI format 2_4 are `N_part` sets of `N_CI / N_part` bits; PUSCH cancellation starts at the earliest symbol of a group with bit 1 whose PRB group overlaps the transmission; the first cancellable symbol is `T_proc` symbols after the PDCCH (`T_proc` is an input). The layout of DCI format 2_3 blocks is modelled by lengths only (2 bits per TPC command, 2 bits SRS request, 1 bit closed loop indicator).
 - **Alternatives**: none known.
 - **CR reference**: none
+
+### AMB-3860: TS 38.213 clause 7.5: order of a PRACH on a non-PCell cell against SRS
+
+- **TS / clause**: TS 38.213, clause 7.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: without `prioSCellPRACH-OverSP-PeriodicSRS-r17` one level of the priority list names "SRS transmission, with aperiodic SRS having higher priority than semi-persistent and/or periodic SRS, or PRACH transmission on a serving cell other than the PCell". The order of that PRACH against aperiodic and against periodic SRS is not stated.
+- **Interpretation chosen**: the PRACH shares the level of semi-persistent and periodic SRS, so the cell tie-break applies; with the parameter it shares the level of aperiodic SRS, as the clause states.
+- **Alternatives**: the PRACH at the level of aperiodic SRS in both cases.
+- **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
 
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
