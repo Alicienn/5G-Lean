@@ -13,6 +13,7 @@ equations, e.g. with libreoffice-math installed).
 
 | TS | Clause | Lean declaration | AMB | Reason | Check |
 |----|--------|------------------|-----|--------|-------|
+| 38.401 | 9.1 | `FiveGLean.TS38401.sfn` | 3840101 | SFN formula lost: SFN = time mod period(SFN), time in 10 ms units, period 1024 | unchecked |
 | 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
@@ -76,6 +77,9 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4 | `FiveGLean.TS33501.UeAs`, `NetAs`, `UeAs.handover`, `NetAs.pathSwitch` (AsKeyChaining.lean) | none | modelling choices the clauses leave open (finding F33501-K1): the UE synchronises NH on the K_AMF its AS keys are based on (`asKamf`) until the NSCI arrives; keySetChangeIndicator applies to exactly one further handover and the target gNB does not carry it; after a key set change the UE's NH position restarts at the temporary K_gNB with NCC 0; the initial K_gNB uses the uplink COUNT of the NAS SMC Complete | unchecked |
 | 33.501 | A.3 to A.16 | `FiveGLean.TS33501.CollisionFree` (KeySeparation.lean) | none | collision resistance of HMAC-SHA-256 is a hypothesis of the freshness and separation theorems, not a statement of the TS | unchecked |
 | 23.401 | 5.3.1.2.6 | `TS23401.prefixExclude` (option code 67 for OPTION_PD_EXCLUDE) | none | the value is defined in IETF RFC 6603, not in the clause text | unchecked |
+| 24.229 | 5.1.1.2.1 | `rfc5626Defaults`, `retryUpperBound`, `retryDelay` (UeRegisterResponse.lean) | | RFC 5626 clause 4.5 flow recovery timers, defined outside the TS | unchecked |
+| 24.229 | 5.1.1.2.1, 7.2.17 | `instanceId`, `withResponseSource` URN strings (UeRegister.lean, UeRegisterResponse.lean) | | URN formats of RFC 7254 and RFC 7255 and of clause 7.2.17 not yet extracted | unchecked |
+| 24.229 | 5.1.1.6.1 | `deregContact` case `.all` (UeDeregister.lean) | | the value "*" of the Contact header field is lost in the converted text (RFC 3261 wildcard) | unchecked |
 | 29.509 | 6.1.6.3.2 | `FiveGLean.TS29509.counterOctets` | none | big-endian two octets for CounterSoR and CounterUPU as KDF input | unchecked |
 | 29.509 | B.2 | `FiveGLean.TS29509.tlsKausf` | none | K_AUSF is the first 256 bits of the EAP-TLS EMSK (TS 33.501 annex B, not checked against the converted text) | unchecked |
 | 29.509 | 5.3.2.2.1 | `FiveGLean.TS29509.sorExtra` | none | choice of the P2 input of TS 33.501 annex A.17 (transparent information, else the list or secured packet) | unchecked |
@@ -87,3 +91,5 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | unchecked |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | unchecked |
+| 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | unchecked |
+| 29.212 | 5.4.0 | `FiveGLean.TS29212.Ipv6Prefix.encode`, `Ipv6Prefix.decode` | none | the Framed-IPv6-Prefix value layout (reserved octet, prefix length up to 128, prefix up to 16 octets) is from IETF RFC 3162 clause 2.3, not converted here | unchecked |
