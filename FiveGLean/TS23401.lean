@@ -15,3 +15,5 @@ import FiveGLean.TS23401.RoutingArea
 import FiveGLean.TS23401.Handover
 import FiveGLean.TS23401.InterRatHandover
 import FiveGLean.TS23401.PdnConnectivity
+import FiveGLean.TS23401.Location
+import FiveGLean.TS23401.Capability
