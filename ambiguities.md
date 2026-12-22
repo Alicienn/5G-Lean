@@ -6477,6 +6477,15 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: treat it as protocol error, unspecified.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Link.lackOfCapabilitiesCode`
+
+## AMB-2455405
+
+- **TS / clause**: TS 24.554 clause 7.7.3.5
+- **Issue**: The path switching reject for an unavailable Uu path uses cause #20 "communication path over Uu is not available for path switching", while table 11.3.8.1 assigns that meaning to value 19 and value 20 to "failure from 5G ProSe end UE".
+- **Interpretation chosen**: The procedure text (value 20) is modelled as a raw octet.
+- **Alternatives**: value 19 from the cause table.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.PathSwitch.uuUnavailableCode`
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50

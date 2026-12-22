@@ -19,5 +19,11 @@ import FiveGLean.TS24554.LinkModification
 import FiveGLean.TS24554.LinkIdentifierUpdate
 import FiveGLean.TS24554.LinkKeepalive
 import FiveGLean.TS24554.LinkRelease
+import FiveGLean.TS24554.LinkQos
+import FiveGLean.TS24554.LinkSecurity
+import FiveGLean.TS24554.LinkAuthentication
+import FiveGLean.TS24554.BroadcastGroupcast
+import FiveGLean.TS24554.UsageReporting
+import FiveGLean.TS24554.PathSwitching
 import FiveGLean.TS24554.Xml
 import FiveGLean.TS24554.Tests
