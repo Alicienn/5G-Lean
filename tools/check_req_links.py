@@ -20,7 +20,7 @@ ATTR = re.compile(r'@\[req((?:\s+"[^"]*")+)\s*\]')
 
 def main():
     base = Path(__file__).resolve().parent.parent / "FiveGLean"
-    roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38211", base / "TS38213", base / "TS38214", base / "TS38215", base / "TS33501"]
+    roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38211", base / "TS38213", base / "TS38214", base / "TS38215", base / "TS33501", base / "TS29549"]
     bad = 0
     total = 0
     for root in roots:
