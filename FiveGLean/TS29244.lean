@@ -39,3 +39,6 @@ import FiveGLean.TS29244.TimeSensitive
 import FiveGLean.TS29244.L2tp
 import FiveGLean.TS29244.Buffering
 import FiveGLean.TS29244.EdgeComputing
+import FiveGLean.TS29244.Mbs
+import FiveGLean.TS29244.Slicing
+import FiveGLean.TS29244.MediaHandling
