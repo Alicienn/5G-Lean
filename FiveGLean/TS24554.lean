@@ -38,5 +38,6 @@ import FiveGLean.TS24554.RelayDiscovery
 import FiveGLean.TS24554.RelayProcedures
 import FiveGLean.TS24554.RelaySecurity
 import FiveGLean.TS24554.RelaySwitching
+import FiveGLean.TS24554.U2UDiscovery
 import FiveGLean.TS24554.Xml
 import FiveGLean.TS24554.Tests
