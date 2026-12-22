@@ -907,6 +907,8 @@ import FiveGLean.TS24229.PcscfSubscribe
 import FiveGLean.TS24229.PcscfOriginating
 import FiveGLean.TS24229.PcscfTerminating
 import FiveGLean.TS24229.PcscfRelease
+import FiveGLean.TS24229.PcscfEmergency
+import FiveGLean.TS24229.PcscfAccessUpdate
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
