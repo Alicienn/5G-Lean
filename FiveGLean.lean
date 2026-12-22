@@ -631,6 +631,12 @@ import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ
+import FiveGLean.TS38201.General
+import FiveGLean.TS38201.Documents
+import FiveGLean.TS38201.Links
+import FiveGLean.TS38202.Model
+import FiveGLean.TS38202.Combinations
+import FiveGLean.TS38202.Tests
 
 /-!
 # FiveGLean
