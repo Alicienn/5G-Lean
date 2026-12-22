@@ -13,6 +13,7 @@ equations, e.g. with libreoffice-math installed).
 
 | TS | Clause | Lean declaration | AMB | Reason | Check |
 |----|--------|------------------|-----|--------|-------|
+| 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
 | 38.211 | 4.3.x | timing advance and transition time values (Frame.lean) | 3850 | equations and table cells lost | unchecked |
@@ -70,6 +71,12 @@ equations, e.g. with libreoffice-math installed).
 | 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
-| 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
+| 29.509 | 6.1.6.3.2 | `FiveGLean.TS29509.counterOctets` | none | big-endian two octets for CounterSoR and CounterUPU as KDF input | unchecked |
+| 29.509 | B.2 | `FiveGLean.TS29509.tlsKausf` | none | K_AUSF is the first 256 bits of the EAP-TLS EMSK (TS 33.501 annex B, not checked against the converted text) | unchecked |
+| 29.509 | 5.3.2.2.1 | `FiveGLean.TS29509.sorExtra` | none | choice of the P2 input of TS 33.501 annex A.17 (transparent information, else the list or secured packet) | unchecked |
 | 33.501 | 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4 | `FiveGLean.TS33501.UeAs`, `NetAs`, `UeAs.handover`, `NetAs.pathSwitch` (AsKeyChaining.lean) | none | modelling choices the clauses leave open (finding F33501-K1): the UE synchronises NH on the K_AMF its AS keys are based on (`asKamf`) until the NSCI arrives; keySetChangeIndicator applies to exactly one further handover and the target gNB does not carry it; after a key set change the UE's NH position restarts at the temporary K_gNB with NCC 0; the initial K_gNB uses the uplink COUNT of the NAS SMC Complete | unchecked |
 | 33.501 | A.3 to A.16 | `FiveGLean.TS33501.CollisionFree` (KeySeparation.lean) | none | collision resistance of HMAC-SHA-256 is a hypothesis of the freshness and separation theorems, not a statement of the TS | unchecked |
+| 33.501 | C.3.4.1 | `FiveGLean.Crypto.Ecies.x25519Mul`, `p25519`, `clamp25519` | none | Curve25519 prime, scalar clamping, ladder and a24 = 121665 are in RFC 7748 (reference [46]), not in the TS text | diff (RFC 7748 section 6.1 and Annex C.4.3.1 data) |
+| 33.501 | C.3.4.2 | `FiveGLean.Crypto.Ecies.pP`, `pB`, `pN`, `pG`, `padd`, `decompress` | none | secp256r1 domain parameters and SEC 1 point compression are in the referenced standards ([30], [29]), not in the TS text; checked by `onCurve pG`, `n * G = infinity` and the Annex C.4.4.1 data | diff (Annex C.4.4.1 data) |
+| 33.501 | C.3.2 | `FiveGLean.Crypto.Ecies.x963Kdf` | none | ANSI X9.63 KDF (counter from 1, `Z \|\| counter \|\| SharedInfo`) is in the referenced standard [29]; layout of the keying data (enc key, ICB, MAC key) is in C.3.2 | diff (Annex C.4 data) |
+| 33.501 | C.3.4 | `FiveGLean.Crypto.Ecies.macTag`, `ksFix` | none | padding of the tag and of the keystream is a modelling device for length lemmas, a no-op on real digests; not in the spec | unchecked |
