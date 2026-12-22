@@ -130,3 +130,6 @@ conversion leaves blank).
 | 38.300 | 9.2.3.2 (figure) | `FiveGLean.E2E.ranRecv` (Xn handover: request, acknowledge, RRC reconfiguration, SN status transfer, path switch, context release) | none | XnAP message sequence written from knowledge of the figure | unchecked |
 | 36.133 | 7.6.1 | `FiveGLean.TS36133.pdcchHypothesis` | 3613308 | bandwidth comparison signs of the tables lost in the conversion | spec |
 | 36.133 | 8.1.2.2.1.1, 8.1.2.3.1.1 | `FiveGLean.TS36133.intraIdentifyMs`, `intraCells`, `interIdentifyMs` | | identification time and gap cell count expressions blank in the conversion, verified on the rendered document | spec |
+| 36.133 | 7.6.1 | `FiveGLean.TS36133.pdcchHypothesis` | 3613308 | bandwidth comparison signs of the tables lost in the conversion | unchecked |
+| 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
+| 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |

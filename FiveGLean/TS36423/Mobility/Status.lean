@@ -138,6 +138,11 @@ theorem endcIdentity_ignores (a b : Option Nat) (i : X2Ids) :
 @[req "REQ-36423-8.2.2.3-001"]
 def statusAccepted (l : Prepared) (newUeId : Nat) : Bool := l.any (·.newUeId == newUeId)
 
+/-- With a DAPS handover the SN status transfer may also carry the uplink receiver status and
+the downlink transmitter status of the E-RABs configured with DAPS. -/
+@[req "REQ-36423-8.2.2.1-001"]
+def dapsStatusMayBeSent (dapsHandover dapsErab : Bool) : Bool := dapsHandover && dapsErab
+
 /-- An early status transfer needs a prepared DAPS or conditional handover. -/
 @[req "REQ-36423-8.2.7.3-001"]
 def earlyStatusAccepted (l : Prepared) (newUeId : Nat) : Bool :=

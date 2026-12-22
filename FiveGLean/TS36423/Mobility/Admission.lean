@@ -212,6 +212,17 @@ structure HandoverAck where
   choAck : Bool
   deriving DecidableEq, Repr
 
+/-- On reception of `HANDOVER REQUEST` the target prepares the AS security configuration from
+the UE Security Capabilities and the AS Security Information. -/
+@[req "REQ-36423-8.2.1.2-009"]
+def asSecurityInput (capabilities : UeSecurityCapabilities) (asSecurity : Nat) :
+    UeSecurityCapabilities × Nat :=
+  (capabilities, asSecurity)
+
+/-- The forwarding tunnel of the acknowledgement may differ from the one of the S1 path switch. -/
+@[req "REQ-36423-8.2.1.2-014"]
+def x2AndS1Tunnels (x2 s1 : Tunnel) : Tunnel × Tunnel := (x2, s1)
+
 /-- `HANDOVER PREPARATION FAILURE`. -/
 structure HandoverFailure where
   reason : Reason
