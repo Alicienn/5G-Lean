@@ -6057,3 +6057,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none known.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29518.MbsBroadcast.Failure`
+
+### AMB-2460: TS 24.526 "traffic descriptor component type" groups IPv4 and IPv6 addresses apart
+
+- **TS / clause**: TS 24.526, clause 4.2.2.2 a) and table 5.2.1 (REQ-24526-4.2.2.3-003, -004)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: Components of different types must all match, components of the same type are alternatives. Table 5.2.1 gives "IPv4 remote address" and "IPv6 remote address/prefix length" different type identifiers, so a descriptor listing one of each would need a destination that is both, and never matches. Clause 4.2.1 and TS 23.503 clause 6.6.2.1 describe "IP descriptors" as one kind of component. The same applies to "OS Id + OS App Id" and "OS App Id", and to FQDN and regular expression.
+- **Interpretation chosen**: The literal one: the type is the type identifier.
+- **Alternatives**: Group by the categories of clause 4.2.1 (alternatives inside IP descriptors), while still requiring address, port and protocol components together.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.tdMatches`
+
+### AMB-2461: TS 24.526 table 5.2.1 notes 8 and 13 both say which component wins
+
+- **TS / clause**: TS 24.526, table 5.2.1, notes 8 and 13
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A descriptor holding both a PIN ID and a connectivity group ID is told to keep the PIN ID only (note 8) and also to keep the group ID with IP and non-IP descriptors only (note 13).
+- **Interpretation chosen**: The PIN ID wins.
+- **Alternatives**: Ignore the whole rule.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24526.Rule.effectiveTd`
