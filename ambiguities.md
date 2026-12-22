@@ -6188,6 +6188,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
+### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
+
+- **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The attribute table marks `bdtConfigId` as mandatory (P = M) with cardinality 0..1.
+- **Interpretation chosen**: The presence column wins: the attribute is mandatory.
+- **Alternatives**: cardinality 0..1 wins and the attribute is optional.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
+
 ## AMB 29509: TS 29.509 AUSF services
 
 ### AMB-2950901: TS 29.509 cites wrong error tables for FN-RG and EAP-TLS
