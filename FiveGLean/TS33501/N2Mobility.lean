@@ -217,13 +217,29 @@ theorem ueOnNasc_same_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeN
   · have : ueOnNasc v n s = none := by unfold ueOnNasc; rw [ite_eq_left hs]
     rw [this] at e; cases e
 
-/-- A temporary K_gNB from the new K_AMF and COUNT `2^32 - 1`; a failure leaves
-the old contexts in place. -/
+/-- The temporary K_gNB exists only when the Handover Command has
+keySetChangeIndicator true (otherwise the UE derives from the NCC alone). With a
+K_AMF_change_flag it is derived from the new K_AMF and COUNT `2^32 - 1`; without,
+from the current K_AMF and the uplink COUNT of the last NAS SMC Complete
+(clause 6.9.4.4). A failed NASC check leaves the old contexts in place. -/
 @[req "REQ-33501-6.9.2.3.4-013" "REQ-33501-6.9.2.3.4-014" "REQ-33501-6.9.2.3.4-015" "REQ-33501-6.9.2.3.4-016"]
-def ueTemporaryKgnb (result : Option UeNas) (old : UeNas) : UeNas × Option Octets :=
+def ueTemporaryKgnb (result : Option UeNas) (old : UeNas) (keySetChange kamfChangeFlag : Bool)
+    (smcCount : UInt32) : UeNas × Option Octets :=
   match result with
-  | some s => (s, some (kgnb s.kamf reservedCount .threeGpp))
+  | some s =>
+    (s, if keySetChange then
+          some (kgnb s.kamf (if kamfChangeFlag then reservedCount else smcCount) .threeGpp)
+        else none)
   | none => (old, none)
+
+/-- Without keySetChangeIndicator no temporary key is derived. -/
+theorem no_temporary_without_indicator (r : Option UeNas) (o : UeNas) (f : Bool) (c : UInt32) :
+    (ueTemporaryKgnb r o false f c).2 = none := by
+  cases r <;> rfl
+
+/-- A failed NASC check never yields a key. -/
+theorem no_temporary_on_failure (o : UeNas) (k f : Bool) (c : UInt32) :
+    ueTemporaryKgnb none o k f c = (o, none) := rfl
 
 /-- UE and source AMF derive the same temporary K_gNB after a horizontal
 derivation. -/
