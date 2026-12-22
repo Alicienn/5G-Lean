@@ -1,0 +1,60 @@
+# TS 29.520 clause 4.11: Nnwdaf_VFLInference
+@4.11.2.2.2
+1 D C invoke:VFLInference_Subscribe wantsSubscription
+2 H POST /nnwdaf-vflinference/v1/subscriptions
+3 W introduces the list that follows
+4 R notifUri
+5 R notifCorrId
+6 R vflInferAnaSubs
+7 W introduces the list that follows
+8 O reportingReqs
+9 D N createSubscription postReceived
+9 D N storeSubscription postReceived
+10,14 P 201 - postOk
+11,15 D N includeLocationHeader postOk
+12,16 C Location subscriptionUri
+13,17 D N includeImmediateReports immRep&reportsAvailable
+18 D N sendErrorResponse errorOccurs
+@4.11.2.2.3
+1 D C invoke:VFLInference_Subscribe wantsSubscriptionUpdate
+2 H PUT /nnwdaf-vflinference/v1/subscriptions/{subscriptionId}
+3 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+4 W introduces the list that follows
+5 D N updateSubscription putOk
+6 D N storeSubscription putOk
+7 W introduces the list that follows
+8 P 204 - putOk&!representationReturned
+9 P 200 - putOk&representationReturned
+10 D N includeImmediateReports immRep&reportsAvailable
+11 D N sendErrorResponse errorOccurs
+12 D N sendRedirect needsRedirect
+@4.11.2.2.4
+1 D C invoke:VFLInference_Subscribe wantsPartialUpdate
+2 H PATCH /nnwdaf-vflinference/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N updateSubscription patchOk
+5 D N storeSubscription patchOk
+6 W introduces the list that follows
+7 P 204 - patchOk&!representationReturned
+8 P 200 - patchOk&representationReturned
+9 D N includeImmediateReports immRep&reportsAvailable
+10 D N sendErrorResponse errorOccurs
+11 D N sendRedirect needsRedirect
+@4.11.2.3.2
+1 D C invoke:VFLInference_Unsubscribe wantsUnsubscribe
+2 H DELETE /nnwdaf-vflinference/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk
+6 D N sendRedirect needsRedirect
+7 D N sendErrorResponse errorOccurs
+@4.11.2.4.2
+1 D N invoke:VFLInference_Notify subscribedEvent
+2 H POST {notifUri}
+3 W introduces the list that follows
+4 R notifCorrId
+5 R vflInferResults
+6 D C storeNotification notificationAccepted
+6 P 204 - notificationAccepted
+7 D C sendRedirect needsRedirect
+8 D C sendErrorResponse errorOccurs
