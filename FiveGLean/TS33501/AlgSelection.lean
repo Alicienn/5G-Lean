@@ -51,6 +51,31 @@ theorem selectAlg_none_iff (p s : List AlgId) :
     selectAlg p s = none ↔ ∀ a ∈ p, a ∉ s := by
   simp [selectAlg, List.find?_eq_none]
 
+/-- Highest priority: every allowed algorithm that the UE supports is the selected
+one or ranks after it. -/
+theorem selectAlg_optimal {p s : List AlgId} {a : AlgId} (h : selectAlg p s = some a)
+    {b : AlgId} (hb : b ∈ p) (hs : b ∈ s) :
+    ∃ before after, p = before ++ a :: after ∧ (b = a ∨ b ∈ after) := by
+  obtain ⟨before, after, e, hn⟩ := selectAlg_first h
+  refine ⟨before, after, e, ?_⟩
+  rw [e] at hb
+  simp only [List.mem_append, List.mem_cons] at hb
+  rcases hb with hb | hb | hb
+  · exact absurd hs (hn b hb)
+  · exact Or.inl hb
+  · exact Or.inr hb
+
+/-- The choice depends on the set of algorithms the UE announces, not on the
+order or repetitions in the list. -/
+theorem selectAlg_congr (p : List AlgId) {s s' : List AlgId} (h : ∀ a, a ∈ s ↔ a ∈ s') :
+    selectAlg p s = selectAlg p s' := by
+  have hf : (fun a => s.contains a) = (fun a => s'.contains a) := by
+    funext a
+    rw [Bool.eq_iff_iff]
+    simpa using h a
+  unfold selectAlg
+  rw [hf]
+
 /-- A chosen pair of algorithms. -/
 structure ChosenAlgs where
   ciphering : AlgId
@@ -89,6 +114,30 @@ theorem chooseAlgs_supported {l : AlgorithmLists} {c : UeSecurityCapabilities}
   cases hi : selectAlg l.integrity c.integrity <;> simp [hi] at h
   subst h
   exact ⟨(selectAlg_mem he).2, (selectAlg_mem hi).2⟩
+
+/-- The chosen pair has the highest priority among the algorithms allowed by the
+operator and announced by the UE, for ciphering and for integrity. -/
+theorem chooseAlgs_optimal {l : AlgorithmLists} {c : UeSecurityCapabilities}
+    {r : ChosenAlgs} (h : chooseAlgs l c = some r) :
+    (∀ b ∈ l.ciphering, b ∈ c.ciphering →
+      ∃ before after, l.ciphering = before ++ r.ciphering :: after ∧ (b = r.ciphering ∨ b ∈ after)) ∧
+    (∀ b ∈ l.integrity, b ∈ c.integrity →
+      ∃ before after, l.integrity = before ++ r.integrity :: after ∧ (b = r.integrity ∨ b ∈ after)) := by
+  unfold chooseAlgs at h
+  cases he : selectAlg l.ciphering c.ciphering <;> simp [he] at h
+  cases hi : selectAlg l.integrity c.integrity <;> simp [hi] at h
+  subst h
+  exact ⟨fun b hb hs => selectAlg_optimal he hb hs, fun b hb hs => selectAlg_optimal hi hb hs⟩
+
+/-- The chosen algorithms are among the allowed ones. -/
+theorem chooseAlgs_allowed {l : AlgorithmLists} {c : UeSecurityCapabilities}
+    {r : ChosenAlgs} (h : chooseAlgs l c = some r) :
+    r.ciphering ∈ l.ciphering ∧ r.integrity ∈ l.integrity := by
+  unfold chooseAlgs at h
+  cases he : selectAlg l.ciphering c.ciphering <;> simp [he] at h
+  cases hi : selectAlg l.integrity c.integrity <;> simp [hi] at h
+  subst h
+  exact ⟨(selectAlg_mem he).1, (selectAlg_mem hi).1⟩
 
 /-- Kind of the node, for the signalling rule between gNB and ng-eNB. -/
 inductive NodeKind where
