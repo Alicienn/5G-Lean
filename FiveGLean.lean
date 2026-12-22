@@ -654,6 +654,15 @@ import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ
+import FiveGLean.TS24229.Sip
+import FiveGLean.TS24229.Identity
+import FiveGLean.TS24229.UeRegister
+import FiveGLean.TS24229.UeRegisterAuth
+import FiveGLean.TS24229.UeRegisterResponse
+import FiveGLean.TS24229.UeSubscribe
+import FiveGLean.TS24229.UeReregister
+import FiveGLean.TS24229.UeReauth
+import FiveGLean.TS24229.UeDeregister
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.UpdateNotify
