@@ -28,6 +28,13 @@ were derived from clause text, not from equations.
 | [F33501-N1-01](F33501-N1-01-kamf-change-order.md) | TS 33.501 6.7.2 step 2a vs 6.9.3 | wording tension | low |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
 
+### TS 33.501 (prefix F33501-A1)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F33501-A1-01](F33501-A1-01-emergency-pei-only-ues.md) | 10.2.2.1 a) vs 10.2.2.2 b) | contradiction | low to medium |
+| [F33501-A1-02](F33501-A1-02-emergency-wording.md) | 10.2.1.3, 10.2.2.2 | editorial | low |
+
 ## Ruled out
 
 * **Contradictory obligations inside one state.** For every substate of

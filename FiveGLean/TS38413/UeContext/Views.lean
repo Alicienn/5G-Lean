@@ -108,7 +108,7 @@ def get? (s : Store) (k : Key) : Option Val := (s.find? (fun p => decide (p.1 = 
 def drop (s : Store) (k : Key) : Store := s.filter (fun p => decide (p.1 ≠ k))
 
 @[simp] theorem get?_put (s : Store) (k : Key) (v : Val) : (s.put k v).get? k = some v := by
-  simp [put, get?, List.find?_cons]
+  simp [put, get?]
 
 theorem find_filter (l : Store) (k k' : Key) (h : k' ≠ k) :
     (l.filter (fun p => decide (p.1 ≠ k))).find? (fun p => decide (p.1 = k')) =
@@ -120,13 +120,13 @@ theorem find_filter (l : Store) (k k' : Key) (h : k' ≠ k) :
     · have hx' : ¬ x.1 = k' := fun e => h (e.symm.trans hx)
       have h1 : decide (x.1 ≠ k) = false := by simp [hx]
       have h2 : decide (x.1 = k') = false := by simp [hx']
-      rw [List.filter_cons, h1, if_neg (by simp), List.find?_cons, h2]
+      rw [List.filter_cons, h1, ite_eq_right (by simp), List.find?_cons, h2]
       simpa using ih
     · have h1 : decide (x.1 ≠ k) = true := by simp [hx]
-      rw [List.filter_cons, h1, if_pos rfl, List.find?_cons, List.find?_cons]
+      rw [List.filter_cons, h1, ite_eq_left rfl, List.find?_cons, List.find?_cons]
       cases hq : decide (x.1 = k')
-      · simp only [hq]; exact ih
-      · simp [hq]
+      · simp only; exact ih
+      · simp
 
 theorem get?_put_ne (s : Store) (k k' : Key) (v : Val) (h : k' ≠ k) :
     (s.put k v).get? k' = s.get? k' := by

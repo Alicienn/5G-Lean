@@ -138,6 +138,131 @@ authenticated TLS VPN, with certificate identities checked. -/
 @[req "REQ-33501-13.1.2-015" "REQ-33501-13.1.2-016" "REQ-33501-13.1.2-017" "REQ-33501-13.1.2-018"]
 def riHopProtections : List String := ["NDS/IP", "TLS VPN"]
 
+/-! ## Executable TLS profile (clause 13.1.0 and TS 33.210 clause 6.2)
+
+Clause 13.1.0 points to the TLS profile of TS 33.210 clause 6.2: SSL 2.0, SSL 3.0,
+TLS 1.0 and TLS 1.1 shall not be supported; TLS 1.2 and TLS 1.3 shall be supported;
+for TLS 1.3, `psk_ke` and `ffdhe2048` shall not be supported. -/
+
+inductive TlsVersion where
+  | ssl2
+  | ssl3
+  | tls10
+  | tls11
+  | tls12
+  | tls13
+  deriving DecidableEq, Repr
+
+/-- Versions an endpoint shall not support. -/
+def forbiddenVersions : List TlsVersion := [.ssl2, .ssl3, .tls10, .tls11]
+
+/-- What an SBA TLS endpoint offers. -/
+structure TlsEndpoint where
+  versions : List TlsVersion
+  mutualAuth : Bool
+  serverCert : Bool
+  clientCert : Bool
+  /-- a client sends the SNI extension -/
+  sendsSni : Bool
+  pskKe : Bool
+  ffdhe2048 : Bool
+  deriving DecidableEq, Repr
+
+def versionsConform (l : List TlsVersion) : Bool :=
+  l.contains .tls12 && l.contains .tls13 && !(forbiddenVersions.any l.contains)
+
+def endpointConforms (e : TlsEndpoint) : Bool :=
+  versionsConform e.versions && e.mutualAuth && e.serverCert && e.clientCert &&
+    e.sendsSni && !e.pskKe && !e.ffdhe2048
+
+/-- The version of the handshake: the highest both sides support. -/
+def negotiateVersion (c s : List TlsVersion) : Option TlsVersion :=
+  if c.contains .tls13 && s.contains .tls13 then some .tls13
+  else if c.contains .tls12 && s.contains .tls12 then some .tls12
+  else none
+
+theorem negotiated_version_modern (c s : List TlsVersion) (v : TlsVersion)
+    (h : negotiateVersion c s = some v) : v = .tls12 ∨ v = .tls13 := by
+  unfold negotiateVersion at h
+  split at h
+  · exact Or.inr (Option.some.inj h).symm
+  · split at h
+    · exact Or.inl (Option.some.inj h).symm
+    · simp at h
+
+theorem negotiated_version_forbidden_never (c s : List TlsVersion) (v : TlsVersion)
+    (h : negotiateVersion c s = some v) : v ∉ forbiddenVersions := by
+  rcases negotiated_version_modern c s v h with rfl | rfl <;> decide
+
+theorem conforming_versions_have_tls12 (l : List TlsVersion) (h : versionsConform l = true) :
+    l.contains .tls12 = true ∧ l.contains .tls13 = true := by
+  simp only [versionsConform, Bool.and_eq_true] at h
+  exact ⟨h.1.1, h.1.2⟩
+
+/-- Two conforming endpoints always agree on a version, so the mandatory
+versions guarantee interoperability. -/
+theorem conforming_endpoints_negotiate (c s : TlsEndpoint) (hc : endpointConforms c = true)
+    (hs : endpointConforms s = true) : (negotiateVersion c.versions s.versions).isSome = true := by
+  have hc' : versionsConform c.versions = true := by
+    simp only [endpointConforms, Bool.and_eq_true] at hc
+    exact hc.1.1.1.1.1.1
+  have hs' : versionsConform s.versions = true := by
+    simp only [endpointConforms, Bool.and_eq_true] at hs
+    exact hs.1.1.1.1.1.1
+  have h12 : (c.versions.contains .tls12 && s.versions.contains .tls12) = true := by
+    simp only [(conforming_versions_have_tls12 _ hc').1, (conforming_versions_have_tls12 _ hs').1,
+      Bool.and_self]
+  unfold negotiateVersion
+  by_cases h13 : (c.versions.contains .tls13 && s.versions.contains .tls13) = true
+  · simp only [ite_eq_left h13, Option.isSome_some]
+  · simp only [ite_eq_right h13, ite_eq_left h12, Option.isSome_some]
+
+/-- A conforming endpoint offers mutual authentication and neither of the
+excluded TLS 1.3 features. -/
+theorem conforming_endpoint_properties (e : TlsEndpoint) (h : endpointConforms e = true) :
+    e.mutualAuth = true ∧ e.pskKe = false ∧ e.ffdhe2048 = false := by
+  rcases e with ⟨v, m, sc, cc, sni, p, f⟩
+  cases m <;> cases p <;> cases f <;> simp_all [endpointConforms]
+
+/-- The selected anchor is one of the SEPP's anchors and lists one of the
+identifiers of the certificate. -/
+theorem selectAnchor_sound (anchors : List TrustAnchor) (ids : List String) (a : TrustAnchor)
+    (h : selectAnchor anchors ids = some a) :
+    a ∈ anchors ∧ ∃ i ∈ ids, (a.plmnIds.contains i || a.riIds.contains i) = true := by
+  unfold selectAnchor at h
+  split at h
+  · rename_i b hf
+    have hb : b = a := Option.some.inj h
+    rw [← hb]
+    have hm : b ∈ anchorsFor anchors ids := by rw [hf]; simp
+    unfold anchorsFor at hm
+    obtain ⟨h1, h2⟩ := List.mem_filter.mp hm
+    exact ⟨h1, by simpa using h2⟩
+  · simp at h
+
+/-- Only the roots of the selected anchor are trusted. -/
+theorem verifyChain_sound (anchors : List TrustAnchor) (ids : List String) (root : String)
+    (h : verifyChain anchors ids root = true) :
+    ∃ a, selectAnchor anchors ids = some a ∧ root ∈ a.roots := by
+  unfold verifyChain at h
+  split at h
+  · rename_i a ha
+    exact ⟨a, ha, by simpa using h⟩
+  · simp at h
+
+theorem correlates_sound (c f : List String) (h : correlates c f = true) (x : String)
+    (hx : x ∈ f) : x ∈ c := by
+  simp only [correlates, List.all_eq_true] at h
+  simpa using h x hx
+
+/-- An N32-f certificate with a PLMN ID absent from the N32-c certificate is rejected. -/
+theorem extra_plmn_rejected (c f : List String) (x : String) (hx : x ∈ f) (hn : x ∉ c) :
+    correlates c f = false := by
+  cases hh : correlates c f
+  · rfl
+  · exact absurd (correlates_sound c f hh x hx) hn
+
+
 /-! ## N32-c negotiation (clause 13.2.2) -/
 
 @[req "REQ-33501-13.2.2.1-001"]

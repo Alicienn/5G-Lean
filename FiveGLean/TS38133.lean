@@ -1,0 +1,17 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS38133.TxTiming
+import FiveGLean.TS38133.TxAdjust
+import FiveGLean.TS38133.TimerTa
+import FiveGLean.TS38133.TimingDiff
+import FiveGLean.TS38133.Handover
+import FiveGLean.TS38133.Reestablishment
+import FiveGLean.TS38133.Redirection
+import FiveGLean.TS38133.RandomAccess
+
+/-!
+# TS 38.133: requirements for support of radio resource management
+
+Every module of TS 38.133 is imported here; `FiveGLean.lean` imports only this file.
+-/

@@ -17,7 +17,7 @@ import FiveGLean.TS38214.CsiCommon
 Measurements are integers in units of 0.1 dB (so that the quantisers are exact
 integer arithmetic). The bins of the reported index (7 bits and 4 bits) are
 those of TS 38.133 tables 10.1.6.1-1 and 10.1.6.1-2 (L1-RSRP) and 10.1.16.1-1 and 10.1.16.1-2 (L1-SINR),
-which are not part of the converted TS 38.214 text (see AMB-38214-CSI-1).
+which are defined in TS 38.133, not in TS 38.214 (see AMB-38214-CSI-1).
 -/
 
 namespace FiveGLean.TS38214.Csi
@@ -36,10 +36,11 @@ def binLower (lo : Int) (step : Nat) (i : Nat) : Int := lo + (i - 1 : Nat) * ste
 
 /-! ### L1-RSRP (units of 0.1 dBm) -/
 
-/-- 7-bit L1-RSRP index: `RSRP_0 < -140 dBm`, `RSRP_n` for
-`-140 + (n-1) ≤ x < -140 + n`, and `RSRP_97 ≥ -44 dBm`. -/
+/-- 7-bit L1-RSRP index of TS 38.133 Table 10.1.6.1-1: `RSRP_16` below `-140 dBm`,
+`RSRP_n` for `-140 + (n-17) ≤ x < -140 + (n-16)`, and `RSRP_113 ≥ -44 dBm`
+(`RSRP_0` to `RSRP_15` are not valid for L1-RSRP). -/
 @[req "REQ-38214-5.2.1.4.3-007"]
-def rsrpIndex (x : Int) : Nat := quantAbs (-1400) 10 97 x
+def rsrpIndex (x : Int) : Nat := 16 + quantAbs (-1400) 10 97 x
 
 /-- 4-bit differential L1-RSRP index (2 dB steps; `15` means `≤ -30 dB`). -/
 @[req "REQ-38214-5.2.1.4.3-006"]
@@ -101,13 +102,13 @@ theorem sinrDiffIndex_lt (b x : Int) : sinrDiffIndex b x < 2 ^ diffBits := by
 /-- In the range `[-140, -44)` dBm the reported index identifies a 1 dB bin that
 contains the measurement. -/
 theorem rsrpIndex_bin (x : Int) (h1 : -1400 ≤ x) (h2 : x < -440) :
-    1 ≤ rsrpIndex x ∧ binLower (-1400) 10 (rsrpIndex x) ≤ x ∧
-      x < binLower (-1400) 10 (rsrpIndex x) + 10 := by
+    17 ≤ rsrpIndex x ∧ binLower (-1400) 10 (rsrpIndex x - 16) ≤ x ∧
+      x < binLower (-1400) 10 (rsrpIndex x - 16) + 10 := by
   unfold rsrpIndex quantAbs binLower
   have : ¬ x < -1400 := by omega
   simp only [this, ↓reduceIte]
   have hmin : min 97 ((x - -1400).toNat / 10 + 1) = (x - -1400).toNat / 10 + 1 := by omega
-  rw [hmin]
+  rw [hmin, Nat.add_sub_cancel_left]
   omega
 
 /-- Same for L1-SINR in `[-23, 40)` dB with 0.5 dB bins. -/
@@ -261,13 +262,13 @@ theorem buildReport_lengths (q : BeamQuantity) (n : Nat) (ms : List BeamMeas)
 /-! ### Tests -/
 
 -- bin edges
-#guard rsrpIndex (-1401) == 0
-#guard rsrpIndex (-1400) == 1
-#guard rsrpIndex (-1391) == 1
-#guard rsrpIndex (-1390) == 2
-#guard rsrpIndex (-441) == 96
-#guard rsrpIndex (-440) == 97
-#guard rsrpIndex 0 == 97
+#guard rsrpIndex (-1401) == 16
+#guard rsrpIndex (-1400) == 17
+#guard rsrpIndex (-1391) == 17
+#guard rsrpIndex (-1390) == 18
+#guard rsrpIndex (-441) == 112
+#guard rsrpIndex (-440) == 113
+#guard rsrpIndex 0 == 113
 #guard sinrIndex (-231) == 0
 #guard sinrIndex (-230) == 1
 #guard sinrIndex (-226) == 1

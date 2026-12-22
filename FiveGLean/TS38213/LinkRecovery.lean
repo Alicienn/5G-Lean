@@ -60,7 +60,7 @@ theorem rlmIndication_outOfSync_no_good (qOut qIn : Int) (h : qOut ≤ qIn) (qs 
     ∀ q ∈ qs, ¬ (qIn < q) := by
   intro q hq hgt
   unfold rlmIndication at hi
-  simp only [Bool.not_eq_true'] at hi
+  simp only at hi
   split at hi
   · rename_i hc
     simp only [Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true, beq_iff_eq,
@@ -210,10 +210,10 @@ in the recovery search space set (symbols of the smallest SCS involved). -/
 def newBeamSymbol (lastPdcchSymbol : Nat) : Nat := lastPdcchSymbol + 28
 
 /-- First slot of the recovery PDCCH monitoring after a PRACH transmission in slot
-`n`: `n + 4` plus `kmac` slots when provided (AMB-3801: the exact scaling of the
-slot offset by the SCS is in an equation that is absent from the text). -/
+`n` with SCS configuration `μ`: `n + 4 + 2^μ · k_mac`, `k_mac = 0` if `kmac` is
+not provided. -/
 @[req "REQ-38213-6-032"]
-def bfrWindowStart (n : Nat) (kmac : Option Nat) : Nat := n + 4 + kmac.getD 0
+def bfrWindowStart (n mu : Nat) (kmac : Option Nat) : Nat := n + 4 + 2 ^ mu * kmac.getD 0
 
 theorem newBeamSymbol_gt (n : Nat) : n < newBeamSymbol n := by simp [newBeamSymbol]
 

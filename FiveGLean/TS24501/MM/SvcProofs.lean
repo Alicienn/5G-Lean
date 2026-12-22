@@ -720,7 +720,7 @@ theorem ok_completeLocally (cfg : Config) (u : UeMm) (s : SvcUe) (h : Ok (u, s))
     Ok (completeLocally cfg u s).1 := by
   unfold completeLocally
   split
-  · simp [Ok, CounterReset.apply, setState_att]
+  · simp [Ok, CounterReset.apply]
   · exact h
 
 theorem ok_onChangedToS1Success (cfg : Config) (u : UeMm) (s : SvcUe) (h : Ok (u, s)) :

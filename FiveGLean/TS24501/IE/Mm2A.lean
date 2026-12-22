@@ -33,7 +33,7 @@ def parseLen1 : Parser Bytes
   | l :: r => if l.toNat ≤ r.length then some (r.take l.toNat, r.drop l.toNat) else none
 
 theorem toNat_ofNat_lt {n : Nat} (h : n < 256) : (UInt8.ofNat n).toNat = n := by
-  simp [UInt8.toNat_ofNat, Nat.mod_eq_of_lt h]
+  simp [Nat.mod_eq_of_lt h]
 
 theorem parseLen1_encLen1 {b : Bytes} (h : b.length < 256) (r : Bytes) :
     parseLen1 (encLen1 b ++ r) = some (b, r) := by
@@ -53,7 +53,7 @@ theorem parseLen2_encLen2 {b : Bytes} (h : b.length < 65536) (r : Bytes) :
     parseLen2 (encLen2 b ++ r) = some (b, r) := by
   have h1 : (octet (b.length / 256)).toNat = b.length / 256 := toNat_octet (by omega)
   have h2 : (octet b.length).toNat = b.length % 256 := by
-    simp [octet, UInt8.toNat_ofNat]
+    simp [octet]
   have h3 : b.length / 256 * 256 + b.length % 256 = b.length := by omega
   simp [encLen2, parseLen2, h1, h2, h3]
 
@@ -304,7 +304,7 @@ theorem PlmnId.mnc_two_digits_filler (p : PlmnId) (h : p.mnc3 = none) :
     ∃ a b c, p.encode = [a, b, c] ∧ hi b = filler := by
   obtain ⟨⟨m1, m2, m3⟩, n1, n2, n3⟩ := p
   simp only at h; subst h
-  exact ⟨_, _, _, rfl, by simp [PlmnId.encode]⟩
+  exact ⟨_, _, _, rfl, by simp⟩
 
 /-- A tracking area code: three octets, bit 8 of the first octet most significant. -/
 abbrev Tac := Fin (2 ^ 24)

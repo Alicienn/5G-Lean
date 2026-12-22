@@ -8,21 +8,26 @@ smaller declarations that each carry their own ids.
 
 Usage: python3 -I tools/check_req_links.py [path ...]   (default: FiveGLean/TS38211,
 FiveGLean/TS38213, FiveGLean/TS38214, FiveGLean/TS38215,
-FiveGLean/TS33501 and FiveGLean/TS29509, the modules already brought into line with the rule)
+FiveGLean/TS33501, FiveGLean/TS29509, FiveGLean/TS36331 and FiveGLean/TS24526, the modules already brought
+into line with the rule)
 """
 import re
 import sys
 from pathlib import Path
 
 MAX_IDS = 4
+# Further directories checked by default.
+EXTRA_ROOTS = ["TS38300"]
 ATTR = re.compile(r'@\[req((?:\s+"[^"]*")+)\s*\]')
 
 
 def main():
     base = Path(__file__).resolve().parent.parent / "FiveGLean"
-    roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38211", base / "TS38213", base / "TS38214", base / "TS38215", base / "TS33501", base / "TS29509"]
+    roots = [Path(p) for p in sys.argv[1:]] or [base / "TS38211", base / "TS38213", base / "TS38214", base / "TS38215", base / "TS33501", base / "TS29509", base / "TS36331", base / "TS24526"]
     bad = 0
     total = 0
+    if not sys.argv[1:]:
+        roots += [Path(__file__).resolve().parent.parent / "FiveGLean" / d for d in EXTRA_ROOTS]
     for root in roots:
         files = [root] if root.is_file() else sorted(root.rglob("*.lean"))
         for f in files:

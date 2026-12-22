@@ -93,9 +93,9 @@ theorem revocation_stops_processing (t now : Nat) (s p : String) (l : List Conse
   simp only [mayProcess, revoke_consent, List.any_map, List.any_eq_false, Function.comp]
   intro c _
   by_cases hc : (c.subscriber == s && c.purpose == p) = true
-  · rw [if_pos hc]
+  · rw [ite_eq_left hc]
     simp [effective, Nat.not_lt.mpr h]
-  · rw [if_neg hc]
+  · rw [ite_eq_right hc]
     simp only [Bool.and_eq_true] at hc ⊢
     exact fun hh => hc hh.1
 
@@ -276,7 +276,7 @@ access network identity. The first half of the output is CK', the second IK'. -/
 @[req "REQ-33501-A.3-001"]
 def ckIkPrime (ck ik : Octets) (servingNetworkName : String) (sqnXorAk : Octets) :
     Octets × Octets :=
-  let out := fiveGcKdf (ck ++ ik) [0x20] [FiveGLean.Crypto.Kdf.utf8 servingNetworkName, sqnXorAk]
+  let out := fiveGcKdf (ck ++ ik) [FiveGLean.Crypto.Kdf.fcCkIkPrime] [FiveGLean.Crypto.Kdf.utf8 servingNetworkName, sqnXorAk]
   (out.take 16, out.drop 16)
 
 end FiveGLean.TS33501

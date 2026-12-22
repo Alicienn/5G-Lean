@@ -108,7 +108,7 @@ def cd : Codec where
         some (statusVal [⟨1, .choice 0 (.seq [some (.int 3), some (.bits [true])] []), .choice 0 (.int 4)⟩])
     | "EarlyStatusTransfer-TransparentContainer", [6] => some (earlyVal [⟨2, .null, .choice 0 (.int 8)⟩])
     | _, _ => none
-  enc t v := match t with
+  enc t _v := match t with
     | "RANStatusTransfer-TransparentContainer" => [5]
     | "EarlyStatusTransfer-TransparentContainer" => [6]
     | _ => [9]

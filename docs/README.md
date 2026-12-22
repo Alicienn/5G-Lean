@@ -2,6 +2,8 @@
 
 This project formalizes the 3GPP 5G Release 19 specifications in Lean 4, with the goal of covering every normative sentence of a frozen set of Technical Specifications (TS). This page explains how the pieces fit together and where to start.
 
+End-to-end scenarios across protocols are described in [E2E.md](E2E.md).
+
 ## How the pieces fit
 
 ```
@@ -75,6 +77,7 @@ Everything committed is in English: code, comments, docs, commit messages, PR te
 4. [LTS.md](LTS.md): the behavioural framework (machines, timers, composition, refinement) every protocol model is written in.
 5. [../review/README.md](../review/README.md): how formalizations are checked.
 6. `specs/scope.toml`: what is in scope and in which wave.
+7. [LEAN_STYLE.md](LEAN_STYLE.md): causes of Lean build warnings and the rule for each.
 
 ## Milestones
 

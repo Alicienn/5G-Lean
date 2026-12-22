@@ -72,7 +72,7 @@ theorem commit_isDone_of_some (rb : RxBuf) (sn : Nat) (b : SduBuf) (d : Bytes)
     (h : (rb.commit sn b).2 = some d) : (rb.commit sn b).1.isDone sn = true := by
   unfold commit at h ⊢
   split at h
-  · rename_i hc; simp only [hc, if_true]; rw [isDone_set_self]; rfl
+  · rename_i hc; simp only [hc, ite_true]; rw [isDone_set_self]; rfl
   · simp at h
 
 theorem receive_isDone_ne (rb : RxBuf) {sn sn' : Nat} (h : sn' ≠ sn) (so : Nat) (data : Bytes)
@@ -134,7 +134,7 @@ theorem handleAmd_discard (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (
     (handleAmd cfg rRun dRun st x).2.2 = [] ∧ (handleAmd cfg rRun dRun st x).1.buf = st.buf ∧
       (handleAmd cfg rRun dRun st x).1.vars = st.vars := by
   unfold handleAmd
-  simp only [h, if_true]
+  simp only [h, ite_true]
   simp
 
 theorem newVars_rxNext (l : AmSn) (v : AmRxVars) (sn : Nat) (rb : RxBuf) (done : Bool) :
@@ -144,7 +144,7 @@ theorem newVars_rxNext (l : AmSn) (v : AmRxVars) (sn : Nat) (rb : RxBuf) (done :
   unfold newVars
   dsimp only
   by_cases hd : done = true
-  · simp only [hd, if_true, true_and]
+  · simp only [hd, ite_true, true_and]
     by_cases hs : sn = v.rxNext
     · subst hs
       split <;> split <;> simp_all
@@ -203,7 +203,7 @@ theorem handleAmd_accept (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x
   have hh : handleAmd cfg rRun dRun st x =
       ((accept cfg rRun dRun st x rb out).1, (accept cfg rRun dRun st x rb out).2,
         out.toList.map (AmOut.deliver x.sn)) := by
-    unfold handleAmd; simp only [h, Bool.false_eq_true, if_false, hr]
+    unfold handleAmd; simp only [h, Bool.false_eq_true, ite_false, hr]
   obtain ⟨f1, f2⟩ := accept_frame cfg rRun dRun st x rb out
   rw [hh]
   refine ⟨rb, out, hr, rfl, ?_, ?_⟩
@@ -325,7 +325,7 @@ theorem ginv_amd (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) 
       rw [hr] at this; exact this
     by_cases hadv : out.isSome = true ∧ sn = r
     · -- RX_Next advances
-      rw [if_pos hadv] at hn
+      rw [ite_eq_left hadv] at hn
       obtain ⟨hsome, hsr⟩ := hadv
       set k := rb.skipCount m m ((sn + 1) % m) with hk
       have hr' : (AmRxState.handleAmd cfg rRun dRun st x).1.vars.rxNext = (r + (1 + k)) % m := by
@@ -365,7 +365,7 @@ theorem ginv_amd (cfg : AmConfig) (rRun dRun : Bool) (st : AmRxState) (x : Amd) 
         cases out with
         | none => simp at hsome
         | some d => simp
-    · rw [if_neg hadv] at hn
+    · rw [ite_eq_right hadv] at hn
       have hr' : (AmRxState.handleAmd cfg rRun dRun st x).1.vars.rxNext = (r + 0) % m := by
         rw [hn, Nat.add_zero, Nat.mod_eq_of_lt hr0]
       have hold : ∀ a ∈ g.log, g.abs ≤ a →

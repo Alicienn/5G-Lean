@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.StatusCodes
+import FiveGLean.TS29571.Subscription
 
 /-!
 # TS 29.518: Namf_MT and Namf_Location Services (clauses 5.4 and 5.5)
@@ -41,19 +42,9 @@ open FiveGLean.Spec FiveGLean.TS29500
 
 /-! ## Core identifiers, states, and HTTP helpers -/
 
-/-- Access network type. -/
-inductive AccessType where
-  | threeGpp
-  | nonThreeGpp
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (AccessType)
 
-/-- Radio access technology type. -/
-inductive RatType where
-  | nr
-  | eutra
-  | wlan
-  | other (name : String)
-  deriving DecidableEq, Repr
+open FiveGLean.TS29571 (RatType)
 
 /-- 5GMM Registration Management state of a UE at the AMF. -/
 inductive RmState where
@@ -255,7 +246,7 @@ structure UeContextEntry where
   /-- Timestamp of last radio contact with the UE. -/
   lastRadioContactTs : Nat := 0
   /-- Current access type. -/
-  currentAccessType : AccessType := .threeGpp
+  currentAccessType : AccessType := .access3gpp
   /-- Current RAT type. -/
   currentRatType : RatType := .nr
   /-- Current 3GPP location information (if available). -/
@@ -410,7 +401,7 @@ structure EnableUeReachReqData where
   /-- Target reachability indicator (`true` = UE Reachable). -/
   reachabilityInd : Bool := true
   /-- Access type over which the NAS message or data is to be sent. -/
-  accessType : AccessType := .threeGpp
+  accessType : AccessType := .access3gpp
   /-- Whether the request is for a regulatory prioritized service. -/
   regulatoryPrioritized : Bool := false
   /-- Optional per-QoS-flow paging information included by SMF. -/
@@ -573,9 +564,9 @@ def decideEnableUeReachability (st : AmfState) (req : EnableUeReachReqData) :
             handleEnableUeReachConnected st req
           else if ue.rrcInactiveMode == .edrxCnMtHandling then
             handleEnableUeReachRrcInactive st ue req
-          else if req.accessType == .threeGpp && ue.edrxIdleMode == .edrxCmIdle then
+          else if req.accessType == .access3gpp && ue.edrxIdleMode == .edrxCmIdle then
             handleEnableUeReachEdrxIdle st ue req
-          else if req.accessType == .threeGpp then
+          else if req.accessType == .access3gpp then
             handleEnableUeReachIdle st ue req
           else
             rejectOutcome st 403 "UNABLE_TO_PAGE_UE"
@@ -1275,7 +1266,7 @@ theorem enableUeReach_idle_triggers_paging
     (hreach : ue.reachability = .reachable)
     (hcm : ue.cmState3gpp = .idle)
     (hrrc : ue.rrcInactiveMode = .none)
-    (hacc : req.accessType = .threeGpp) :
+    (hacc : req.accessType = .access3gpp) :
     (decideEnableUeReachability st req).actions = [.cnPage ue.ueId] := by
   unfold decideEnableUeReachability
   simp [hov, hfind, harea, hrest, hreach, hcm, hrrc, hacc,
@@ -1354,10 +1345,10 @@ theorem enableUeReach_rejected_state_unchanged
               by_cases h2 : ue.rrcInactiveMode == .edrxCnMtHandling
               · simp [h2, handleEnableUeReachRrcInactive] at hrej
               · simp only [h2] at hrej ⊢
-                by_cases h3 : req.accessType == .threeGpp && ue.edrxIdleMode == .edrxCmIdle
+                by_cases h3 : req.accessType == .access3gpp && ue.edrxIdleMode == .edrxCmIdle
                 · simp [h3, handleEnableUeReachEdrxIdle] at hrej
                 · simp only [h3] at hrej ⊢
-                  by_cases h4 : req.accessType == .threeGpp
+                  by_cases h4 : req.accessType == .access3gpp
                   · simp [h4, handleEnableUeReachIdle] at hrej
                   · simp [h4, rejectOutcome]
 
@@ -1512,10 +1503,10 @@ theorem enableUeReach_status_matches_cause (st : AmfState) (req : EnableUeReachR
               by_cases h2 : ue.rrcInactiveMode == .edrxCnMtHandling
               · simp [h2, handleEnableUeReachRrcInactive, checkOpErrorResponse, isErrorStatusCode, isValidStatusCode, statusClassOf]
               · simp only [h2]
-                by_cases h3 : req.accessType == .threeGpp && ue.edrxIdleMode == .edrxCmIdle
+                by_cases h3 : req.accessType == .access3gpp && ue.edrxIdleMode == .edrxCmIdle
                 · simp [h3, handleEnableUeReachEdrxIdle, checkOpErrorResponse, isErrorStatusCode, isValidStatusCode, statusClassOf]
                 · simp only [h3]
-                  by_cases h4 : req.accessType == .threeGpp
+                  by_cases h4 : req.accessType == .access3gpp
                   · simp [h4, handleEnableUeReachIdle, checkOpErrorResponse, isErrorStatusCode, isValidStatusCode, statusClassOf]
                   · simp only [h4]
                     exact checkOpErrorResponse_reject _ _ _ _ (hm := by decide) (he := by decide) (h307 := by decide) (h308 := by decide)
