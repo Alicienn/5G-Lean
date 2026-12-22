@@ -7,6 +7,15 @@ import FiveGLean.TS29514.CreateFeatures
 import FiveGLean.TS29514.CreateNew
 import FiveGLean.TS29514.CreatePriority
 import FiveGLean.TS29514.CreateQos
+import FiveGLean.TS29514.DataCommon
+import FiveGLean.TS29514.DataEnums
+import FiveGLean.TS29514.DataMedia
+import FiveGLean.TS29514.DataNotification
+import FiveGLean.TS29514.DataOther
+import FiveGLean.TS29514.DataRequest
+import FiveGLean.TS29514.DataSimple
+import FiveGLean.TS29514.DataSubscription
+import FiveGLean.TS29514.DataTables
 import FiveGLean.TS29514.Delete
 import FiveGLean.TS29514.DeleteServices
 import FiveGLean.TS29514.Notify
