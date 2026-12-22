@@ -758,6 +758,15 @@ import FiveGLean.TS24229.UeReauth
 import FiveGLean.TS24229.UeDeregister
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
+import FiveGLean.TS29512.DecisionEncoding
+import FiveGLean.TS29512.PccRules
+import FiveGLean.TS29512.TrafficSteering
+import FiveGLean.TS29512.ConditionedRules
+import FiveGLean.TS29512.PriorityRules
+import FiveGLean.TS29512.ServiceRules
+import FiveGLean.TS29512.Atsss
+import FiveGLean.TS29512.MissionRules
+import FiveGLean.TS29512.RulesTests
 import FiveGLean.TS29512.UpdateNotify
 import FiveGLean.TS29512.UpdateFeatures
 import FiveGLean.TS29512.UpdateTsc
