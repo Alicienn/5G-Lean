@@ -63,8 +63,18 @@ equations, e.g. with libreoffice-math installed).
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
 | 33.501 | 6.1.3.2 | `FiveGLean.TS33501.separationBit` | none | position of the AMF separation bit in AUTN (TS 33.102, not in the converted text of TS 33.501) | unchecked |
+| 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
+| 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
+| 29.510 | 6.1.6.2.46 | `FiveGLean.TS29510.Data.Info.lmfAnNodeTypes` values `GNB`, `NG_ENB` | none | the TS names "gNB or NG-eNB", the enumeration strings are from TS 29.572 | unchecked |
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | unchecked |
+| 29.512 | 4.2.5.2 | `FiveGLean.TS29512.DeleteResponse.status` 404 for an unknown resource | none | generic HTTP semantics, not stated in the Delete clauses | unchecked |
+| 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
+<<<<<<< HEAD
 | 33.501 | 6.7.3.6, 10 | `AlgorithmLists.withoutNullUnless`, `amfSmcCommand_no_nia0` | none | the clause only says that the rules for selecting NIA0 are in clause 10; removing NIA0 from the operator list unless that clause allows it is the model's reading | unchecked |
 | 33.501 | 6.7.2 | `ueVerifiesCommand` | none | "the UE security capabilities sent by the AMF match the ones stored in the UE" is read as equality of the 5G capability lists; the replay of EPS capabilities (TS 24.501) is not modelled | unchecked |
 | 33.501 | 6.7.3.6 | `emergencyCapsToRan` | none | EIA0, EEA0, NIA0 and NEA0 are modelled as the single identity 0 of the one list per protection kind; the EPS algorithm bits are not separate | unchecked |
+=======
+| 33.501 | 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4 | `FiveGLean.TS33501.UeAs`, `NetAs`, `UeAs.handover`, `NetAs.pathSwitch` (AsKeyChaining.lean) | none | modelling choices the clauses leave open (finding F33501-K1): the UE synchronises NH on the K_AMF its AS keys are based on (`asKamf`) until the NSCI arrives; keySetChangeIndicator applies to exactly one further handover and the target gNB does not carry it; after a key set change the UE's NH position restarts at the temporary K_gNB with NCC 0; the initial K_gNB uses the uplink COUNT of the NAS SMC Complete | unchecked |
+| 33.501 | A.3 to A.16 | `FiveGLean.TS33501.CollisionFree` (KeySeparation.lean) | none | collision resistance of HMAC-SHA-256 is a hypothesis of the freshness and separation theorems, not a statement of the TS | unchecked |
+>>>>>>> origin/main
