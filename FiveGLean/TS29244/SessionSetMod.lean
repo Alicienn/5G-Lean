@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS29244.Session.Table
+
+/-!
+# TS 29.244 clause 7.4.7: PFCP Session Set Modification
+
+The CP function moves the reports of a set of PFCP sessions, selected by
+FQ-CSID, Group Id or CP IP address, to an alternative SMF or PGW-C.
+-/
+
+namespace FiveGLean.TS29244.SessionSetMod
+
+open FiveGLean.TS29244
+
+/-- Selector of PFCP sessions. -/
+inductive Selector where
+  | fqCsid (csid : List UInt8)
+  | groupId (group : List UInt8)
+  | cpIp (address : List UInt8)
+  deriving DecidableEq, Repr
+
+/-- One Session Set Modification information element. -/
+@[req "REQ-29244-7.4.7.1-004" "REQ-29244-7.4.7.1-006" "REQ-29244-7.4.7.1-008"
+  "REQ-29244-7.4.7.1-010"]
+structure Move where
+  selectors : List Selector
+  /-- Alternative SMF or PGW-C address, IPv4 and/or IPv6. -/
+  alternative : List (List UInt8)
+  deriving DecidableEq, Repr
+
+/-- A request: the sending node and the moves. -/
+@[req "REQ-29244-7.4.7.1-003" "REQ-29244-7.4.7.1-005" "REQ-29244-7.4.7.1-007"
+  "REQ-29244-7.4.7.1-009"]
+structure Request where
+  nodeId : List UInt8
+  moves : List Move
+  deriving DecidableEq, Repr
+
+/-- Each move has selectors and an address of the alternative SMF. -/
+@[req "REQ-29244-7.4.7.1-011" "REQ-29244-7.4.7.1-012" "REQ-29244-7.4.7.1-013"]
+def Request.valid (r : Request) : Bool :=
+  r.moves.all fun m => !m.selectors.isEmpty && !m.alternative.isEmpty
+
+/-- The request is sent on Sxb or N4 by the CP function, only when the UP
+function supports RESPS. -/
+@[req "REQ-29244-7.4.7.1-001" "REQ-29244-7.4.7.1-002"]
+def mayRequest (i : Session.Iface) (upSupportsResps : Bool) : Bool :=
+  (i == .sxb || i == .n4) && upSupportsResps
+
+/-- A session known to the UP function. -/
+structure PfcpSession where
+  keys : List Selector
+  reportTo : List (List UInt8)
+  deriving DecidableEq, Repr
+
+/-- Later Session Report Requests of selected sessions go to the alternative address. -/
+def PfcpSession.apply (s : PfcpSession) : List Move → PfcpSession
+  | [] => s
+  | m :: ms =>
+    let s' := if m.selectors.any s.keys.contains then { s with reportTo := m.alternative } else s
+    s'.apply ms
+
+/-- A session that no move selects keeps its report destination. -/
+theorem PfcpSession.apply_unselected (s : PfcpSession) (moves : List Move)
+    (h : ∀ m ∈ moves, m.selectors.any s.keys.contains = false) : s.apply moves = s := by
+  induction moves generalizing s with
+  | nil => rfl
+  | cons m ms ih =>
+    have hm := h m (List.mem_cons_self ..)
+    simp only [PfcpSession.apply, hm, Bool.false_eq_true, if_false]
+    exact ih s fun x hx => h x (List.mem_cons_of_mem _ hx)
+
+/-- Response of the UP function. -/
+@[req "REQ-29244-7.4.7.2-002" "REQ-29244-7.4.7.2-003" "REQ-29244-7.4.7.2-004"]
+structure Response where
+  nodeId : List UInt8
+  accepted : Bool
+  offendingIe : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The response reports the offending IE exactly when a rejection is due to one. -/
+@[req "REQ-29244-7.4.7.2-001"]
+def answer (nodeId : List UInt8) (faultyIe : Option Nat) : Response :=
+  { nodeId := nodeId, accepted := faultyIe.isNone, offendingIe := faultyIe }
+
+theorem answer_offending (n : List UInt8) (f : Option Nat) :
+    (answer n f).offendingIe.isSome = !(answer n f).accepted := by
+  cases f <;> rfl
+
+end FiveGLean.TS29244.SessionSetMod
