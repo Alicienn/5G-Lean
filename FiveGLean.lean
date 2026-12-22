@@ -145,6 +145,7 @@ import FiveGLean.TS36331.InterRat
 import FiveGLean.TS36331.Transfer
 import FiveGLean.TS36331.SCell
 import FiveGLean.TS36331.CondReconfig
+import FiveGLean.TS36331.Sidelink
 import FiveGLean.TS36331.UeInformation
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS36423.EnDc.Admission
@@ -538,6 +539,7 @@ import FiveGLean.TS29501.VersioningExtrasTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
 import FiveGLean.TS38423
+import FiveGLean.TS38473
 import FiveGLean.TS23501
 import FiveGLean.TS24301.AttachInit
 import FiveGLean.TS24301.AttachInitTests
