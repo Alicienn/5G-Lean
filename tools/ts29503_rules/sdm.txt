@@ -1,0 +1,329 @@
+@6.1.6.2.2 Nssai
+001|provisioningTime|R|sentToAmfAckPending
+001|provisioningTime|F|!sentToAmfAckPending
+002,003|suppressNssrgInd|C|allSubscribedSnssaisProvidedWithoutCommonNssrg
+@6.1.6.2.3 SdmSubscription
+001|expires|S|servingNfNotRegistered&@implicitUnsubscribe
+002|implicitUnsubscribe|F|sharedDataSubscription
+003|amfServiceName|C|amfServiceReceivingNotifications
+004|amfServiceName|O|consumerIsAmf
+005|monitoredResourceUris|C|absoluteUriOrAbsolutePathReference
+006,007|monitoredResourceUris|C|noQueryParametersFilterByAttributes
+008|monitoredResourceUris|C|queryParametersMayBeIgnored
+009,011|singleNssai|O|consumerIsSmf
+010,012|singleNssai|C|filterAlsoAppliedToNudrNotifications
+013|dnn|C|networkIdentifierOnlyOrWildcard
+014|subscriptionId|R|nudrGetResponse
+015|subscriptionId|C|identifiesSubscriptionStoredInUdr
+016|plmnId|R|servingPlmnNotHome&subscribesServingPlmnData
+017|plmnId|V|indirectNetworkSharing|selectedPlmnId
+018|immediateReport|C|immediateReportRequested
+019|report|R|subscribeResponse&immediateReportRequested
+020|report|C|subscriptionDataSetsOfMonitoredResourceUris
+021|supportedFeatures|C|featuresOfSubscriberInRequests
+022|supportedFeatures|C|commonFeaturesInResponses
+023|contextInfo|C|headersReceivedWithSubscription
+024|contextInfo|F|sentOnNudm
+025|nfChangeFilter|O|monitorsUeContextInAmfOrSmf
+026|uniqueSubscription|C|whetherSubscriptionUnique
+027|resetIds|C|assignedByUdr
+028|resetIds|C|matchingResetIdAllowsResubscription
+029|ueConSmfDataSubFilter|O|wantsSmfContextChangesForSpecificPduSessions
+030|adjacentPlmns|C|reportCarriesAdjacentPlmnRestrictions
+031|disasterRoamingInd|C|disasterRoamingIndicationAsSpecified
+032|dataRestorationCallbackUri|C|udrDataRestorationNotificationUri
+033|lastSynchronizationTime|F|sentOnNudr
+034|lastSynchronizationTime|F|!udrRestartIndTrue
+035|expectedUeBehaviourThresholds|C|mapKeysUniqueJsonStringsUpTo32
+036|expectedUeBehaviourThresholds|O|confidenceOrAccuracyRequired
+037|guami|S|consumerIsAmf
+038|guami|C|guamiOfConsumerAmf
+@6.1.6.2.4 AccessAndMobilitySubscriptionData
+001|hssGroupId|C|hssGroupOfSubscription
+002|hssGroupId|O|coreNetworkTypeRestrictionsWithoutEpc
+003|hssGroupId|F|sentOnNudm
+004|splmnRatUsageControl|C|ratsAmfMayDenyByLocalPolicy
+005|splmnRatUsageControl|C|ratsNotInRatRestrictions
+006|splmnRatUsageControl|C|ratsSubjectToServingPlmnPolicy
+007|coreNetworkTypeRestrictions|C|value5gcDiscardedByAmf
+011|sorInfo|R|sentOnNudm&sorInfoToSend
+012|sorInfo|C|needDetectedFromUdrContext
+013|sorInfo|R|sorInfoExpected&sentOnNudm
+014|sorInfo|C|noChangeIndicationWhenSorUnavailable
+015|sorInfoExpectInd|C|falseLeavesSorToOperatorPolicy
+016|sorInfoExpectInd|F|sentOnNudm
+017,024|sorInfoExpectInd|C|ignoredWhenUeNotRoaming
+018,019|sorafRetrieval|C|whetherSorInfoRetrievedFromSorAf
+020|sorafRetrieval|F|sentOnNudm
+021|sorafRetrieval|C|ignoredWhenUeNotRoaming
+025|upuInfo|R|upuInfoToSend
+026|routingIndicator|O|routingIndicatorUpdateByUpu
+027|odbExemptedDnnData|O|@odbPacketServices&amfSupportsOdbExemptedDnn
+028|odbExemptedDnnData|C|mapKeyedByDnn
+031|subscribedDnnList|C|networkIdentifiersOnly
+032|mdtUserConsent|C|consentForManagementBasedMdt
+033|adjacentPlmnMdtUserConsents|C|usedToBuildManagementMdtPlmnList
+034|mdtConfiguration|R|signallingBasedMdtActivated
+035|mdtConfiguration|C|mdtConfigurationDataOfUe
+036,037|stnSr|R|subscribedTo5gSrvcc
+038|ecRestrictionDataNb|C|whetherEnhancedCoverageNbN1Restricted
+039,043|expectedUeBehaviourList|F|sentOnNudr
+040|expectedUeBehaviourList|C|ignoredWhenBehaviourDataPresent
+041|expectedUeBehaviourData|C|mapKeysUniqueJsonStringsUpTo32
+042|expectedUeBehaviourData|C|eachAttributeInOneMapEntry
+044|aerialUeSubInfo|C|subscribedAerialUeInformation
+045|roamingRestrictions|C|homeProfileUsedWhenAbsent
+046|chfGroupId|C|chfGroupOfSubscription
+047|ueLevelMeasurementsConfiguration|R|signallingBasedUeLevelMeasurementActivated
+048|ueLevelMeasurementsConfiguration|C|ueLevelMeasurementConfigurationData
+051|amPolicyInd|C|absenceMeansNoSubscriptionRestriction
+052|uePolicyInd|C|absenceMeansNoSubscriptionRestriction
+053|secondaryRatRestrictions|C|mayBeSentToMmeAtHandoverToEnDc
+@6.1.6.2.5 SmfSelectionSubscriptionData
+001|hssGroupId|C|hssGroupOfSubscription
+002|hssGroupId|F|sentOnNudm
+@6.1.6.2.6 DnnInfo
+001|dnnBarred|C|barredHandledAsNotSubscribed
+002|invokeNefInd|C|nefBasedSmallDataTransfer
+@6.1.6.2.8 SessionManagementSubscriptionData
+001|odbExemptedDnnData|O|@odbPacketServices&smfSupportsOdbExemptedDnn
+002|odbExemptedDnnData|C|mapKeyedByDnn
+003|odbExemptedDnnData|C|prevailsOverOdbPacketServices
+004,008,011,012|expectedUeBehavioursList|F|sentOnNudr
+005|expectedUeBehavioursList|C|ignoredWhenBehaviourDataPresent
+006,009|expectedUeBehaviourData|C|internalMapKeysUniqueUpTo32
+007|expectedUeBehaviourData|C|eachAttributeInOneMapEntry
+010|appSpecificExpectedUeBehaviourData|C|eachAttributeInOneEntryPerApplication
+013|chfGroupId|C|chfGroupOfSubscription
+014|nsacMode|C|nsacAdmissionModeForRoaming
+015|sessInactTimer|C|appliesToBothAccesses
+016|ueLevelMeasConfig|R|signallingBasedUeLevelMeasurementActivated&smfInHplmnOrEquivalent
+016|ueLevelMeasConfig|F|!smfInHplmnOrEquivalent
+017|ueLevelMeasConfig|C|ueLevelMeasurementConfigurationData
+@6.1.6.2.9 DnnConfiguration
+001|upSecurity|C|userPlaneSecurityPolicy
+002|pduSessionContinuityInd|C|handlingOnMobilityWithNbIot
+003|pduSessionContinuityInd|C|localPolicyWhenAbsent
+004|niddInfo|C|smfNefConnectionInformation
+005|acsInfo|C|acsInformationFor5gRg
+006|secondaryAuth|C|localPolicyWhenAbsent
+007|dnAaaIpAddressAllocation|C|localPolicyWhenAbsent
+008|additionalEcsAddrConfigInfos|O|@ecsAddrConfigInfo
+009|additionalEcsAddrConfigInfos|C|additionalEcsAddressParameters
+010|additionalSharedEcsAddrConfigInfoIds|O|@sharedEcsAddrConfigInfoId
+011|additionalSharedEcsAddrConfigInfoIds|C|sharedDataIdsOfAdditionalEcs
+012|aerialUeInd|C|whetherAerialServiceAllowed
+013|subscribedMaxIpv6PrefixSize|C|maximumIpv6PrefixSize
+014|requiredUpfFunctionList|C|upfFunctionsRequiredForSelection
+015|prefUpfFunctionList|C|upfFunctionsPreferredForSelection
+016,018|vlanTagAllowed|O|pduSessionTypeEthernet
+017|vlanTagAllowed|C|allowedOuterVlanTags
+@6.1.6.2.11 PduSessionTypes
+001|defaultSessionType|R|!vnGroupDataSupported
+@6.1.6.2.14 SmsManagementSubscriptionData
+001|chfGroupId|C|chfGroupOfSubscription
+@6.1.6.2.18 IdTranslationResult
+001|gpsi|R|ueIdIsSupi&validGpsiAvailable
+@6.1.6.2.21 ModificationNotification
+001|notifyItems|C|emptyPathRemovesDnnSliceInformation
+002|subscriptionId|R|-
+003|subscriptionId|C|correlatesNotificationWithSubscription
+004|oldGuami|S|amfPlannedRemoval&originalAmfUnavailable&originalGuamiReceived
+@6.1.6.2.24 SmsfInfo
+001|smsfSetId|R|providedAtSmsfRegistration
+@6.1.6.2.25 AcknowledgeInfo
+001|sorTransparentContainer|R|acknowledgesSorInfo&udmSupportsSorContainer
+002|ueNotReachable|O|!@sorMacIue&!@upuMacIue&!@sorTransparentContainer
+003|upuTransparentContainer|R|acknowledgesUpuInfo&udmSupportsUpuContainer
+@6.1.6.2.26 SorInfo
+001|ackInd|C|ignoredWhenContainerPresent
+002,003|sorMacIausf|R|inAmDataOnNudm
+002,003|sorMacIausf|F|sentOnNudr+sentInPpData
+004|steeringContainer|F|noPlmnSelectorChangeNeeded
+005|steeringContainer|R|sentInPpData
+006|sorTransparentContainer|R|sentOnNudm&consumerSupportsSorContainer
+007,008|sorCmci|O|sentOnNudr+sentOnNsoraf+sentInPpData
+009|sorCmci|O|sentOnNudr
+010,011|sorSnpnSiLs|O|sentOnNudr+sentOnNudmPp
+@6.1.6.2.28 PgwInfo
+001|pcfId|R|pcfSelectionInfoReceived
+002|pcfId|C|pcfServingPduSession
+@6.1.6.2.31 SdmSubsModification
+001|monitoredResourceUris|C|absoluteUriOrAbsolutePathReference
+002,004|singleNssai|O|consumerIsSmf
+003,005|singleNssai|C|filterAlsoAppliedToNudrNotifications
+006|dnn|C|networkIdentifierOnlyOrWildcard
+007|plmnId|R|nfOrUeInOtherPlmn
+008|plmnId|C|unchangedForSubscriptionLifetime
+009|nfChangeFilter|O|monitorsUeContextInAmfOrSmf
+010|ueConSmfDataSubFilter|O|wantsSmfContextChangesForSpecificPduSessions
+011|expectedUeBehaviourThresholds|C|mapKeysUniqueJsonStringsUpTo32
+@6.1.6.2.32 EmergencyInfo
+001|pgwFqdn|R|!@pgwIpAddress
+001|pgwIpAddress|F|@pgwFqdn
+@6.1.6.2.33 UpuInfo
+001|upuHeader|R|ueSupportsUpuHeaderProtection&headerNeedsProtection
+002,003|upuMacIausf|R|inAmDataOnNudm
+002,003|upuMacIausf|F|sentOnNudr
+004|upuTransparentContainer|R|sentOnNudm&consumerSupportsUpuContainer
+@6.1.6.2.34 GroupIdentifiers
+001|extGroupId|C|externalGroupIdOfInternalGroupId
+002|intGroupId|C|internalGroupIdOfExternalGroupId
+003|ueIdList|R|ueIdentifiersRequired
+@6.1.6.2.36 CagData
+001,004|provisioningTime|R|emptyCagMap
+003|provisioningTime|R|sentToAmfAckPending
+003|provisioningTime|F|!sentToAmfAckPending
+@6.1.6.2.38 AdditionalSnssaiData
+001|nsacMode|C|nsacAdmissionModeForRoaming
+002|deregInactTimer|C|appliesToBothAccesses
+@6.1.6.2.39 VnGroupData
+001|secondaryAuth|C|localPolicyWhenAbsent
+002|dnAaaIpAddressAllocation|C|localPolicyWhenAbsent
+003|5gVnGroupCommunicationInd|C|whetherGroupCommunication
+004|5gVnGroupCommunicationType|R|groupCommunicationIndTrue
+005|5gVnGroupCommunicationType|C|typeOfGroupCommunication
+@6.1.6.2.42 LcsPrivacyData
+001|areaUsageInd|O|eventReportExpectedAreaPresent
+002|areaUsageInd|C|exclusiveGlobalSettingForExpectedArea
+@6.1.6.2.47 LcsMoData
+001|moAssistanceDataTypes|C|assistanceDataProvidedInMoLr
+@6.1.6.2.49 ExpectedUeBehaviourData
+001|trajectorySegments|C|assignedTrajectory
+002|validityTime|C|expiryDeletedLocally
+005|acceptDeviateTime|O|@expectedUmts+@trajectorySegments
+006|acceptDeviateTime|C|acceptableDeviationFromTrajectory
+@6.1.6.2.52 SuggestedPacketNumDl
+001|validityTime|C|expiryDeletedLocally
+@6.1.6.2.56 EnhancedCoverageRestrictionData
+001|plmnEcInfoList|C|completeListOfPlmnsAllowingRestriction
+@6.1.6.2.57 EdrxParameters
+001|ratType|C|ratOfEdrxValue
+002|edrxValue|C|fourBitsOfOctet3
+@6.1.6.2.58 PtwParameters
+001|operationMode|C|operationModeOfPtwValue
+002|ptwValue|F|!modeWbS1NbS1WbN1NbN1
+003|ptwValue|C|fourBitsOfOctet3
+004|extendedPtwValue|F|!modeNrN1
+005|ptwValue|C|octet4OfExtendedDrxParameters
+006|ptwValue|F|@extendedPtwValue
+@6.1.6.2.66 ServiceTypeUnrelatedClass
+001|codeWordInd|C|whereCodeWordIsChecked
+002|codeWordList|R|codeWordCheckInGmlc
+003|codeWordList|C|codeWordsUsedByGmlc
+@6.1.6.2.67 UeId
+001|supi|C|supiOfUe
+002|gpsiList|C|gpsisOfSupi
+@6.1.6.2.68 DefaultUnrelatedClass
+001|codeWordInd|C|whereCodeWordIsChecked
+002|codeWordList|R|codeWordCheckInGmlc
+003|codeWordList|C|codeWordsUsedByGmlc
+@6.1.6.2.69 ContextInfo
+001,002|origHeaders|C|headersEncodedPerRfc9110
+@6.1.6.2.70 UeContextInAmfData
+001|amfInfo|C|listOfAmfInfo
+@6.1.6.2.72 LcsBroadcastAssistanceTypesData
+001,002|locationAssistanceType|C|spareAndAbsentBitsZero
+@6.1.6.2.74 PlmnRestriction
+001|coreNetworkTypeRestrictions|C|value5gcDiscardedByAmf
+@6.1.6.2.78 AerialUeSubscriptionInfo
+001|aerialUeInd|C|whetherAerialServiceAllowed
+002|3gppUavId|C|gpsiExternalIdentifier
+003|3gppUavId|R|aerialUeAllowed
+@6.1.6.2.81 AmfInfo
+001|guami|C|servingAmfGuami
+002|accessType|C|accessTypeOfRegistration
+@6.1.6.2.82 ProSeAllowedPlmn
+001|visitedPlmn|C|plmnAuthorisedForProSe
+@6.1.6.2.84 MbsSubscriptionData
+001|mbsAllowed|C|whetherMbsAllowedAsSpecified
+002|mbsSessionIdList|R|mbsAllowedTrue&sessionIdsAvailable
+003|ueMbsAssistanceInfo|C|sessionsEligibleForMbsAssistance
+@6.1.6.2.86 UeContextInSmfDataSubFilter
+001|dnnList|R|wantsSmfContextForSpecificDnns
+002|dnnList|C|changesNotifiedForIndicatedDnns
+003|snssaiList|O|@dnnList
+004|dnnList|C|changesNotifiedForDnnsOfIndicatedSlices
+005|emergencyInd|V|wantsEmergencyInfoChanges|true
+006|emergencyInd|C|whetherEmergencyInfoChangesNotified
+@6.1.6.2.88 SupiInfo
+001|supiList|C|supisOfGpsi
+002|supiList|R|-
+@6.1.6.2.89 TimeSyncData
+001|authorized|C|authorizationSetAsSpecified
+@6.1.6.2.94 ConditionalCagInfo
+001|validTimePeriod|C|commonPeriodForAllowedCagIds
+002|validTimePeriod|F|@cagSpecificValidTimePeriodList
+@6.1.6.2.98 RangingSlPosPlmn
+001|rangingSlPosPlmn|C|plmnAuthorisedForRanging
+@6.1.6.2.99 AppSpecificExpectedUeBehaviourData
+001|validityTime|C|expiryDeletedLocally
+@6.1.6.2.100 ExpectedUeBehaviourThreshold
+001|expectedUeBehaviourDatasets|F|@thresholdConditions
+002,003|singleNssais|O|smSpecificParameters
+@6.1.6.2.102 RangingSlPosQos
+001|lcsQosClass|C|bestEffortOrAssured
+002|lcsQosClass|F|!@hAccuracy&!@vAccuracy
+003|rangingSlPosPriorityLevel|C|priorityLevel
+004|rangingSlPosDelayBudget|C|delayBudget
+@6.1.6.2.103 MbsrOperationAllowed
+001|mbsrOperationAllowedInd|R|mbsrOperationAllowed
+002|mbsrOperationAllowedInd|O|!mbsrOperationAllowed
+003|mbsrOperationAllowedInd|C|whetherMbsrOperationAllowed
+004,005|mbsrLocationInfo|O|mbsrOperationAllowed
+@6.1.6.2.107 GptpAllowedInfo
+001|gptpAllowed|R|-
+002,004,006|coverageArea|O|gptpAllowedTrue
+003|coverageArea|C|timeSynchronizationCoverageArea
+005|uUTimeSyncErrBdgt|C|uuErrorBudgetInNanoseconds
+007|tempVals|C|authorizedStartAndStopTimes
+008|acceptableInd|R|-
+009|clockQualityAcceptanceCriteria|O|acceptableIndTrue
+010|clockQualityAcceptanceCriteria|C|criteriaTheAfMayRequest
+@6.1.6.2.108 AstiAllowedInfo
+001|astiAllowed|R|-
+002,004,006|coverageArea|O|astiAllowedTrue
+003|coverageArea|C|timeSynchronizationCoverageArea
+005|uUTimeSyncErrBdgt|C|uuErrorBudgetInNanoseconds
+007|tempVals|C|authorizedStartAndStopTimes
+008|clockQualityMetricsInd|R|-
+009|acceptableInd|R|-
+010|clockQualityAcceptanceCriteria|O|acceptableIndTrue
+011|clockQualityAcceptanceCriteria|C|criteriaTheAfMayRequest
+@6.1.6.2.109 MbsrLocationInfo
+001|mbsrLocation|R|!@mbsrLocationAreas
+001|mbsrLocation|F|@mbsrLocationAreas
+002|mbsrLocationAreas|R|!@mbsrLocation
+002|mbsrLocationAreas|F|@mbsrLocation
+@6.1.6.2.111 RecurTime
+001|recurMonth|F|!recurYearly
+002|recurWeek|F|!recurMonthlyByDay
+003|recurDay|F|!recurWeekly&!recurMonthlyByDay
+004|recurDate|F|!recurMonthlyByDate&!recurYearly
+005|RecurEndTime|C|endOfRecurrence
+@6.1.6.2.121 AdditionalSmfSelectionInfo
+001|targetPlmn|R|routingToTargetCoreNetworkSupported
+@6.1.6.2.122 OdbExemptedDnnInfo
+001|odbExemptedInd|R|-
+002|dnnConfiguration|R|-
+003|odbExemptedConditionsData|R|exemptedOnlyUnderConditions
+004|odbExemptedConditionsData|C|mapOfExemptedConditions
+005|odbExemptedConditionsData|C|mapKeysUniqueJsonStringsUpTo32
+@6.1.6.2.123 OdbExemptedConditions
+001|spatialValidityCond|R|-
+002|validityTime|R|-
+@6.1.6.2.124 GpsiInformation
+001|gpsiList|C|gpsisOfSupi
+002|gpsiList|R|-
+@6.1.6.2.127 VlanTagValue
+001,002,003|vid|O|featurePcpdeivid
+@6.1.6.2.128 VlanTagHandling
+001|vlanTag|C|vlanTagValueToHandle
+@6.1.6.2.116 RangingSlDefaultUnrelatedClass
+001|codeWordInd|C|whereCodeWordIsChecked
+002|codeWordList|R|codeWordCheckInGmlc
+003|codeWordList|C|codeWordsUsedByGmlc
+@6.1.6.2.120 RangingSlAppIDUnrelatedClass
+001|codeWordInd|C|whereCodeWordIsChecked
+002|codeWordList|R|codeWordCheckInGmlc
+003|codeWordList|C|codeWordsUsedByGmlc

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Extract normative requirements from raw/ into build/requirements.json.
 
-Output: list of {id, ts, clause, n, strength, sha256}. The sentence text itself
+Output: list of {id, ts, clause, n, strength, sha256}, plus "recovered": true
+on the requirements added by the recovery rules below. The sentence text itself
 is deliberately NOT stored (copyright; the repository is public).
 
 Extraction rules
 * Scanned: every clause file of raw/{series}/{tsnodot}/ except the preamble
   (0.md) and clauses that are not normative requirements text:
   - Foreword, Scope, References, Definitions/Symbols/Abbreviations clauses and
-    all their sub-clauses (matched on the clause title, at any level);
+    all their sub-clauses (matched on the clause title, at any level; see the
+    recovery rules for the exceptions);
   - informative annexes (kind recorded in index.json), "Change history",
     "Bibliography".
 * A "unit" is one line of the clause file: a paragraph, a list item, or one
@@ -39,9 +41,35 @@ Extraction rules
   normative clause that contains a letter or a math span is a requirement
   (strength "normative" unless it has a keyword), and each row of a pipe table
   is one requirement.
-* n restarts at 1 in every clause, in document order. id =
-  REQ-{tsnodot}-{clause}-{n:03d}. sha256 = SHA-256 of the normalised sentence
-  (NFKC, markup removed, whitespace collapsed, case kept), UTF-8.
+* n restarts at 1 in every clause. id = REQ-{tsnodot}-{clause}-{n:03d}.
+  sha256 = SHA-256 of the normalised sentence (NFKC, markup removed, whitespace
+  collapsed, case kept), UTF-8.
+
+Recovery rules and identifier stability
+The rules above are the "base" rules. Some of them dropped normative text. The
+rules below (2026-12-22) recover it. Published identifiers must never move, so
+in every clause the sentences found by the base rules are numbered first, in
+document order, exactly as before, and the sentences found only by the recovery
+rules are numbered after them, in document order. n therefore follows document
+order within each of the two groups, not across them. Any later rule that adds
+requirements must append in the same way, never renumber.
+
+* Titles: a nested clause titled "Definition", "Definitions" or "Scope" is
+  body text (service, notification and information object definitions) and is
+  scanned, unless its top-level clause is a terminology clause.
+* "Note that ...", "Note also ..." and "Note, ..." are sentences, not NOTE
+  paragraphs.
+* Keywords also match when capitalised or upper case ("Shall be present",
+  "MAY"), and "need not" is a keyword (the permission form paired with "may" in
+  the 3GPP drafting rules). The strength is stored in lower case.
+* Action lists survive what does not end them in the document: NOTE and
+  Editor's note paragraphs (unless the note ends with ":" and so introduces its
+  own list), empty lines left by markup, and a lone "and" or "or". A table cell
+  or row boundary ends the list.
+* List items also include upper-case ("A)") and roman ("iii)", "i.") markers,
+  "4a)" style steps and indented (block-quoted) items.
+The recovery rules never add a bare "void;", a lone list marker or a keyword
+that is only a table column heading ("May", "Should not").
 
 Usage: python3 -I tools/extract_reqs.py [--ts 24.501]
 """
@@ -71,6 +99,27 @@ ANY_TAG = re.compile(r"<[^>]+>")
 LIST_MARK = re.compile(r"^(?:[-+*]|\d+[.)>]|\(?[a-z]{1,2}\))\s+")
 CONDITION = re.compile(r"(?i)^(?:if|else|otherwise|for|when|upon|while|unless|in case)\b")
 
+# Recovery rules (see the header). They only ever add requirements.
+NESTED_BODY_TITLE = re.compile(r"(?i)^(?:definitions?|scope)$")
+TERMINOLOGY_TITLE = re.compile(r"(?i)^(?:terms|definitions?|symbols?|abbreviations?)\b")
+PROSE_NOTE = re.compile(r"^Note(?:\s+(?:that|also)\b|,)")
+WIDE_KEYWORD = re.compile(
+    r"\b(shall not|shall|should not|should|may|need not)\b"
+    r"|(?<![-_])\b(Shall(?: [Nn]ot)?|Should(?: [Nn]ot)?|May(?!\s+(?:19|20)\d\d)|Need not"
+    r"|SHALL(?: NOT)?|SHOULD(?: NOT)?|MAY)\b(?![-_])")
+ITEM_MARK = re.compile(
+    r"^(?:[-+*•–—]|\d+[a-z]?[.)>]|\(?(?:[a-z]{1,2}|[A-Z]|[ivx]{1,5}|[IVX]{1,5})\)"
+    r"|(?:[a-z]|[ivx]{1,4})\.)\s+")
+QUOTE = re.compile(r"^(?:>\s*)+")
+CONNECTOR = re.compile(r"(?i)^(?:and|or|and/or)[.;,:]?$")
+CELL_END = re.compile(r"(?i)</?(?:td|th|tr|table)\b[^>]*>")
+# Not requirements: column headings of Diameter AVP tables, deleted list items
+# ("void;") and list markers left alone on their line.
+NOISE = re.compile(
+    r"(?i)^(?:(?:may|should|shall)(?: not)?(?: encr(?:ypt)?\.?)?:?|void[;.,]?(?: and| or)?"
+    r"|\(?[a-z0-9]{1,4}[.)>]|and|or)$")
+BOUNDARY = None  # a table cell or row boundary, as yielded by units()
+
 
 def normalise(s):
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)  # md links
@@ -82,9 +131,10 @@ def normalise(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
-def units(text, rows=False):
+def units(text, rows=False, boundaries=False):
     """Yield raw text units (strings) in document order. With rows=True a pipe
-    table row is one unit."""
+    table row is one unit. With boundaries=True, also yield BOUNDARY between
+    table cells."""
     in_asn = False
     for line in text.split("\n"):
         t = line.strip()
@@ -105,17 +155,23 @@ def units(text, rows=False):
                 continue
             cells = re.split(r"(?<!\\)\|", t.strip("|"))
             for cell in cells:
+                if boundaries:
+                    yield BOUNDARY
                 for part in re.split(r"(?i)<br\s*/?>", cell):
                     yield part
+            if boundaries:
+                yield BOUNDARY
             continue
-        for part in CELL_TAGS.split(t):
-            yield part
+        for i, cell in enumerate(CELL_END.split(t)):
+            if i and boundaries:
+                yield BOUNDARY
+            yield from CELL_TAGS.split(cell)
 
 
-def sentences(unit):
+def sentences(unit, recover=False):
     t = normalise(unit)
     t = LIST_MARK.sub("", t)  # list marker
-    if not t or NOTE.match(t):
+    if not t or (NOTE.match(t) and not (recover and PROSE_NOTE.match(t))):
         return
     out, start = [], 0
     for m in SENT_END.finditer(t):
@@ -133,7 +189,65 @@ def sentences(unit):
 DESCRIPTIVE = set(c.load_scope().get("descriptive", []))
 
 
-def process_ts(tsdir):
+def skipped(chain_titles, recover):
+    """True when a clause is not requirements text. chain_titles are the titles
+    of its ancestors, top-level clause first, itself last."""
+    for depth, title in enumerate(chain_titles):
+        if not SKIP_TITLE.match(title):
+            continue
+        if (recover and depth and NESTED_BODY_TITLE.match(title)
+                and not TERMINOLOGY_TITLE.match(chain_titles[0])):
+            continue
+        return True
+    return False
+
+
+def scan(text, descriptive, recover):
+    """Yield (position, strength, sentence) for every requirement sentence of a
+    clause. The position (unit index, sentence index) is the same under the base
+    and the recovery rules."""
+    inherit = None
+    for i, u in enumerate(units(text, rows=descriptive, boundaries=True)):
+        if u is BOUNDARY:
+            if recover:
+                inherit = None
+            continue
+        line = normalise(u)
+        if recover:
+            line = QUOTE.sub("", line)
+            is_item = bool(ITEM_MARK.match(line))
+            if not is_item and line and not CONNECTOR.match(line):
+                if not NOTE.match(line) or line.endswith(":"):
+                    inherit = None
+        else:
+            is_item = bool(LIST_MARK.match(line))
+            if not is_item:
+                inherit = None
+        # One argument in base mode: some generators wrap sentences().
+        for j, s in enumerate(sentences(u, True) if recover else sentences(u)):
+            m = (WIDE_KEYWORD if recover else KEYWORD).search(s)
+            # The sentence without its quote and list marks.
+            body = ITEM_MARK.sub("", QUOTE.sub("", s)) if recover else s
+            if recover and NOISE.match(body):
+                continue
+            if m:
+                strength = m[0].lower()
+                if s.endswith(":"):
+                    inherit = strength
+            elif (inherit and is_item and not CONDITION.match(body) and not s.endswith(":")
+                    and (not recover or re.search(r"[A-Za-z]{2}", body))):
+                strength = inherit
+            elif descriptive and (u.startswith("ROW ") or re.search(r"[A-Za-z$]", s)):
+                strength = "normative"
+            else:
+                continue
+            yield (i, j), strength, s
+
+
+def process_ts(tsdir, recover=True):
+    """Requirements of one converted specification. recover=False applies the
+    base rules only (used by the generators of tools/, whose sentence matching
+    follows those rules)."""
     meta = json.loads((tsdir / "index.json").read_text(encoding="utf-8"))
     ts = meta["ts"]
     descriptive = ts in DESCRIPTIVE
@@ -145,37 +259,25 @@ def process_ts(tsdir):
         if cid == "0" or cl["kind"] == "informative":
             continue
         parts = cid.split(".")
-        chain = [".".join(parts[:i]) for i in range(1, len(parts) + 1)]
-        if any(SKIP_TITLE.match(normalise(titles.get(a, ""))) for a in chain):
+        chain = [normalise(titles.get(".".join(parts[:i]), "")) for i in range(1, len(parts) + 1)]
+        if skipped(chain, recover):
             continue
         text = (tsdir / cl["file"]).read_text(encoding="utf-8")
-        n = 0
-        inherit = None
-        for u in units(text, rows=descriptive):
-            is_item = bool(LIST_MARK.match(normalise(u)))
-            if not is_item:
-                inherit = None
-            for s in sentences(u):
-                m = KEYWORD.search(s)
-                if m:
-                    strength = m[1]
-                    if s.endswith(":"):
-                        inherit = strength
-                elif inherit and is_item and not CONDITION.match(s) and not s.endswith(":"):
-                    strength = inherit
-                elif descriptive and (u.startswith("ROW ") or re.search(r"[A-Za-z$]", s)):
-                    strength = "normative"
-                else:
-                    continue
-                n += 1
-                reqs.append({
-                    "id": f"REQ-{tsn}-{cid}-{n:03d}",
-                    "ts": ts,
-                    "clause": cid,
-                    "n": n,
-                    "strength": strength,
-                    "sha256": hashlib.sha256(s.encode("utf-8")).hexdigest(),
-                })
+        found = [] if skipped(chain, recover=False) else list(scan(text, descriptive, recover=False))
+        base = {pos for pos, _, _ in found}
+        if recover:
+            found += [x for x in scan(text, descriptive, recover=True) if x[0] not in base]
+        for n, (pos, strength, s) in enumerate(found, 1):
+            reqs.append({
+                "id": f"REQ-{tsn}-{cid}-{n:03d}",
+                "ts": ts,
+                "clause": cid,
+                "n": n,
+                "strength": strength,
+                "sha256": hashlib.sha256(s.encode("utf-8")).hexdigest(),
+            })
+            if pos not in base:
+                reqs[-1]["recovered"] = True
     return ts, reqs
 
 

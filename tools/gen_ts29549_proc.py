@@ -46,7 +46,7 @@ SERVERS = [("A-ADRF", "A-ADRF"), ("A-DCCF", "A-DCCF"), ("ADAE", "ADAE server"),
 
 def requirements():
     meta = json.loads((RAW / "index.json").read_text(encoding="utf-8"))
-    _, reqs = e.process_ts(RAW)
+    _, reqs = e.process_ts(RAW, recover=False)
     out = {}
     for cl in meta["clauses"]:
         cid = cl["clause"]
