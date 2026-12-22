@@ -119,3 +119,5 @@ conversion leaves blank).
 | 33.501 | A.3 | `FiveGLean.Crypto.Kdf.fcCkIkPrime` | none | FC 0x20 is allocated by TS 33.402 clause A.2 (same source as `ckIkPrime`, see above) | unchecked |
 | 23.502 | 4.2.2.2.2, 4.3.2.2.1, 4.9.1.3 (figures) | `FiveGLean.E2E.ueRecv`, `ranRecv`, `amfRecv`, `smfRecv`, `upfRecv` | none | the step order comes from the signalling figures, which the conversion drops; only the step text is extracted | unchecked |
 | 38.300 | 9.2.3.2 (figure) | `FiveGLean.E2E.ranRecv` (Xn handover: request, acknowledge, RRC reconfiguration, SN status transfer, path switch, context release) | none | XnAP message sequence written from knowledge of the figure | unchecked |
+| 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
