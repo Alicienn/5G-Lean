@@ -209,7 +209,7 @@ def timingReference (current : Option Nat) (activated : List Nat) : Option Nat :
 
 theorem timing_reference_kept (c : Nat) (a : List Nat) (h : a.contains c = true) :
     timingReference (some c) a = some c := by
-  simp only [timingReference, h, if_true]
+  simp only [timingReference, h, ite_true]
 
 /-! ## Inter-RAT mobility (9.3) -/
 

@@ -160,7 +160,7 @@ def releaseAssistance (moreData alreadyIndicated : Bool) (preferred : Option UeR
 /-- An RRC message larger than the maximum PDCP SDU size may be segmented. -/
 @[req "REQ-38300-7.10-001"]
 def rrcSegments (maxSdu : Nat) (msg : List UInt8) : List (List UInt8) :=
-  if h : maxSdu = 0 ∨ msg.length ≤ maxSdu then [msg]
+  if _h : maxSdu = 0 ∨ msg.length ≤ maxSdu then [msg]
   else msg.take maxSdu :: rrcSegments maxSdu (msg.drop maxSdu)
 termination_by msg.length
 decreasing_by

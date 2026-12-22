@@ -334,7 +334,7 @@ def followUp (answerAvailable : Bool) : Option String :=
 /-- Inventory assistance and follow-on command indication; several reports may be sent. -/
 @[req "REQ-38300-16.23.6-004" "REQ-38300-16.23.6-005" "REQ-38300-16.23.6-006"]
 def inventoryReports (deviceIds : List Nat) (perReport : Nat) : List (List Nat) :=
-  if h : perReport = 0 ∨ deviceIds.length ≤ perReport then [deviceIds]
+  if _h : perReport = 0 ∨ deviceIds.length ≤ perReport then [deviceIds]
   else deviceIds.take perReport :: inventoryReports (deviceIds.drop perReport) perReport
 termination_by deviceIds.length
 decreasing_by
