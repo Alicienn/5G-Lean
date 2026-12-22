@@ -6092,3 +6092,18 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
+
+### AMB-2951401: TS 29.514 reference for the data rate limitation notification
+
+- **TS / clause**: TS 29.514, clause 4.2.2.50
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the PCF "shall notify the NF service consumer using the Notification service as
+  described in clause 4.2.5.23" (REQ-29514-4.2.2.50-004), but clause 4.2.5.23 is the notification
+  about extra UE addresses; data rate limitation is clause 4.2.5.32.
+- **Interpretation chosen**: clause 4.2.5.32 is meant.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29514.CreateNew.rateLimitLater`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
