@@ -15,3 +15,8 @@ import FiveGLean.TS29274.Msg.GenOther
 import FiveGLean.TS29274.Msg.GenMobility
 import FiveGLean.TS29274.Msg.GenServices
 import FiveGLean.TS29274.Tests
+import FiveGLean.TS29274.Ie.Def
+import FiveGLean.TS29274.Ie.Part1
+import FiveGLean.TS29274.Ie.Indication
+import FiveGLean.TS29274.Ie.Part2
+import FiveGLean.TS29274.Ie.Part3
