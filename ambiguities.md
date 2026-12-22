@@ -5284,6 +5284,65 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+## AMB 23503: TS 23.503 (policy and charging control framework)
+
+### AMB-2350301: thresholds of the redundant steering mode
+
+- **TS / clause**: TS 23.503, clause 6.1.3.20; TS 29.512, clause 4.2.6.2.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: REQ-23503-6.1.3.20-009 allows either one RTT threshold or one packet loss
+  rate threshold for the Redundant steering mode. TS 29.512 lets the PCF provide the
+  "rttThres" attribute "and/or" the "plrThres" attribute for "REDUNDANT", as for the other
+  modes.
+- **Interpretation chosen**: the stage 2 predicate requires at most one of the two for the
+  Redundant mode. It is proven to imply the stage 3 predicate, and a counterexample shows
+  that the converse does not hold.
+- **Alternatives**: follow stage 3 and allow both thresholds.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.Atsss.stage2Extras,
+  FiveGLean.TS23503.Atsss.stage2Extras_sound,
+  FiveGLean.TS23503.Atsss.stage3_redundant_more_permissive
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2350302: GBR deductions at the end of an SM Policy Association
+
+- **TS / clause**: TS 23.503, clause 6.2.1.10.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-23503-6.2.1.10.2-006 deducts the MBR of each GBR service data flow from
+  the Remaining Maximum Slice Data Rate, but REQ-23503-6.2.1.10.2-010 adds back only the
+  Authorized Session-AMBR when the SM Policy Association is terminated. Read literally, the
+  MBR deductions of rules still installed at termination are never returned. REQ-...-007
+  covers the removal of a rule, but the text does not say that termination removes them for
+  this purpose. The same applies to groups (clause 6.2.1.11.2).
+- **Interpretation chosen**: both readings are modelled. `terminateAsWritten` follows the
+  text and is proven to keep the GBR deductions; `terminate` releases every deduction of the
+  session, as if each rule were removed (-007), and is the intended behaviour.
+- **Alternatives**: rely only on the literal text.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.DataRate.terminateAsWritten,
+  FiveGLean.TS23503.DataRate.terminateAsWritten_keeps_rules,
+  FiveGLean.TS23503.DataRate.terminate
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2350303: remaining slice data rate equal to the Session-AMBR
+
+- **TS / clause**: TS 23.503, clause 6.2.1.10.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: REQ-23503-6.2.1.10.2-002 checks whether the remaining rate is "higher than"
+  the Authorized Session-AMBR, while REQ-23503-6.2.1.10.2-004 rejects when it is "not
+  sufficient". The case of equality is not covered by either wording alone.
+- **Interpretation chosen**: an equal remaining rate is sufficient, and leaves zero.
+- **Alternatives**: require a strictly higher remaining rate.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS23503.DataRate.establish
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ## AMB 24501-SM-Eps: clauses 6.1.3, 6.1.4, 6.1.4A and 6.1.5 (EPS interworking of 5GSM)
 
 ### AMB 24501-SM-Eps-1: state of a dedicated mapped EPS bearer context, NB-N1 to NB-S1
