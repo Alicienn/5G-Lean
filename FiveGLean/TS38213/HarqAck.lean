@@ -29,11 +29,11 @@ namespace FiveGLean.TS38213.HarqAck
 
 /-- Table 9.1.3-1: the DAI field `(MSB, LSB)` as a number `0..3` stands for the
 value `V_DAI = field + 1`. -/
-@[req "REQ-38213-9.1.3.1-343" "REQ-38213-9.1.3.1-021" "REQ-38213-9.1.3.1-022"]
+@[req "REQ-38213-9.1.3.1-021" "REQ-38213-9.1.3.1-022" "REQ-38213-9.1.3.1-405" "REQ-38213-9.1.3.1-408"]
 def daiValue (field : Fin 4) : Nat := field.val + 1
 
 /-- Table 9.1.3-1A: a one bit counter DAI field stands for `field + 1`. -/
-@[req "REQ-38213-9.1.3.1-348" "REQ-38213-9.1.3.1-349" "REQ-38213-9.1.3.1-350"]
+@[req "REQ-38213-9.1.3.1-409" "REQ-38213-9.1.3.1-413" "REQ-38213-9.1.3.1-414"]
 def daiValue1 (field : Fin 2) : Nat := field.val + 1
 
 /-- The DAI field the gNB sends for an accumulated count `n ≥ 1` of
@@ -76,7 +76,7 @@ bits per pair and `T_D = 2^(number of counter DAI bits)` (4 for a two bit field,
 2 for a one bit field): the counter value is `field mod T_D + 1` and the bits
 take the positions `nTB · (T_D j + V - 1) + i`. The detections are processed in
 the order of the pseudo-code: monitoring occasion first, serving cell second. -/
-@[req "REQ-38213-9.1.3.1-026" "REQ-38213-9.1.3.1-036" "REQ-38213-9.1.3.1-040"]
+@[req "REQ-38213-9.1.3.1-042" "REQ-38213-9.1.3.1-043" "REQ-38213-9.1.3.1-045" "REQ-38213-9.1.3.1-061"]
 def t2Step (nTB : Nat) (s : T2State) (d : Detection) (tD : Nat := 4) : T2State :=
   let c := d.cField.val % tD + 1
   let j := if c ≤ s.vTemp then s.j + 1 else s.j
@@ -93,7 +93,7 @@ counter DAI (`T_D = 2`) on PUCCH the total DAI is not used and
 `V_temp2 = V_temp`; `j` becomes `⌊j · T_D / 4⌋`, plus one if
 `V_temp2 < V_temp`; the size is `nTB · (4 j + V_temp2)`. For `T_D = 4` only the
 last two steps have an effect. -/
-@[req "REQ-38213-9.1.3.1-058" "REQ-38213-9.1.3.1-060" "REQ-38213-9.1.3.1-062"]
+@[req "REQ-38213-9.1.3.1-069" "REQ-38213-9.1.3.1-071" "REQ-38213-9.1.3.1-073" "REQ-38213-9.1.3.1-074"]
 def t2Size (nTB : Nat) (s : T2State) (tD : Nat := 4) : Nat :=
   let v := s.j % (4 / tD) * (4 / tD) + s.vTemp
   let v2 := if tD = 2 then v else s.vTemp2
@@ -103,7 +103,7 @@ def t2Size (nTB : Nat) (s : T2State) (tD : Nat := 4) : Nat :=
 
 /-- The Type-2 codebook: size per `t2Size`, bits at the recorded positions and
 NACK (`false`) at every other position (clause 9.1.3.1 pseudo-code). -/
-@[req "REQ-38213-9.1.3.1-025" "REQ-38213-9.1.3.1-065" "REQ-38213-9.1.3.1-176"]
+@[req "REQ-38213-9.1.3.1-025" "REQ-38213-9.1.3.1-078" "REQ-38213-9.1.3.1-080" "REQ-38213-9.1.3.1-082"]
 def type2Codebook (nTB : Nat) (ds : List Detection) (tD : Nat := 4) : List Bool :=
   let s := ds.foldl (fun s d => t2Step nTB s d tD) {}
   (List.range (t2Size nTB s tD)).map fun p =>
@@ -190,7 +190,7 @@ slot is handled separately (`one`). In the multi-PDSCH case the rows are
 grouped: take the smallest last symbol `l`, all rows starting before the end
 of that row form one occasion, remove them, repeat. `fuel` bounds the number
 of rounds (the number of rows suffices). -/
-@[req "REQ-38213-9.1.2.1-103" "REQ-38213-9.1.2.1-104" "REQ-38213-9.1.2.1-108" "REQ-38213-9.1.2.1-113"]
+@[req "REQ-38213-9.1.2.1-120" "REQ-38213-9.1.2.1-124" "REQ-38213-9.1.2.1-132" "REQ-38213-9.1.2.1-134"]
 def groupOccasions : Nat → List Sliv → Nat
   | 0, _ => 0
   | _ + 1, [] => 0
@@ -212,14 +212,13 @@ theorem groupOccasions_le (fuel : Nat) (rs : List Sliv) :
 /-- Rows of the table remaining after removing those with at least one symbol
 configured as UL (clause 11.1) in the DL slot associated with the slot timing
 value; `ulOverlap` tells whether a row overlaps an UL symbol. -/
-@[req "REQ-38213-9.1.2.1-096" "REQ-38213-9.1.2.1-136"]
+@[req "REQ-38213-9.1.2.1-106" "REQ-38213-9.1.2.1-108" "REQ-38213-9.1.2.1-163" "REQ-38213-9.1.2.1-165"]
 def usableRows (ulOverlap : Sliv → Bool) (rows : List Sliv) : List Sliv :=
   rows.filter fun r => !ulOverlap r
 
 /-- Occasions in one DL slot: at most one if the UE cannot receive more than
 one unicast PDSCH per slot (and some row is usable), else the grouping. -/
-@[req "REQ-38213-9.1.2.1-101" "REQ-38213-9.1.2.1-102" "REQ-38213-9.1.2.1-141"
-  "REQ-38213-9.1.2.1-142"]
+@[req "REQ-38213-9.1.2.1-115" "REQ-38213-9.1.2.1-116" "REQ-38213-9.1.2.1-172" "REQ-38213-9.1.2.1-173"]
 def slotOccasions (multiPdsch : Bool) (ulOverlap : Sliv → Bool) (rows : List Sliv) : Nat :=
   let rs := usableRows ulOverlap rows
   if multiPdsch then groupOccasions rs.length rs
@@ -228,7 +227,7 @@ def slotOccasions (multiPdsch : Bool) (ulOverlap : Sliv → Bool) (rows : List S
 /-- Total number of occasions `M_{A,c}` of one serving cell: sum over the slot
 timing values (one DL slot each; `ulOverlapAt k` is the UL-overlap predicate of
 the DL slot `n_U - k`). -/
-@[req "REQ-38213-9.1.2.1-075" "REQ-38213-9.1.2.1-078" "REQ-38213-9.1.2.1-079" "REQ-38213-9.1.2.1-177"]
+@[req "REQ-38213-9.1.2.1-075" "REQ-38213-9.1.2.1-076" "REQ-38213-9.1.2.1-085" "REQ-38213-9.1.2.1-087"]
 def cellOccasions (multiPdsch : Bool) (k1 : List Nat) (ulOverlapAt : Nat → Sliv → Bool)
     (rows : List Sliv) : Nat :=
   (k1.map fun k => slotOccasions multiPdsch (ulOverlapAt k) rows).sum
@@ -237,7 +236,7 @@ def cellOccasions (multiPdsch : Bool) (k1 : List Nat) (ulOverlapAt : Nat → Sli
 occasion, where `nTB = 2` if two transport blocks are configured and spatial
 bundling is not provided, otherwise `1`. It depends on the configuration only,
 not on what was received: unreceived occasions are reported as NACK. -/
-@[req "REQ-38213-9.1.2.1-175" "REQ-38213-9.1.2.1-176" "REQ-38213-9.1.2.1-185" "REQ-38213-9.1.2.1-208"]
+@[req "REQ-38213-9.1.2.1-217" "REQ-38213-9.1.2.1-256" "REQ-38213-9.1.2.1-258"]
 def type1Size (cells : List (Nat × Nat)) : Nat :=
   (cells.map fun (m, nTB) => m * nTB).sum
 

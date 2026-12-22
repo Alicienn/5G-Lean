@@ -294,6 +294,9 @@ import FiveGLean.TS38213.PowerTests
 import FiveGLean.TS38213.UciPriority
 import FiveGLean.TS38213.PucchMux
 import FiveGLean.TS38213.UciPriorityTests
+import FiveGLean.TS38213.HarqType1
+import FiveGLean.TS38213.HarqType2
+import FiveGLean.TS38213.HarqTests
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
