@@ -127,3 +127,4 @@ conversion leaves blank).
 | 23.502 | 4.2.2.2.2, 4.3.2.2.1, 4.9.1.3 (figures) | `FiveGLean.E2E.ueRecv`, `ranRecv`, `amfRecv`, `smfRecv`, `upfRecv` | none | the step order comes from the signalling figures, which the conversion drops; only the step text is extracted | unchecked |
 | 38.300 | 9.2.3.2 (figure) | `FiveGLean.E2E.ranRecv` (Xn handover: request, acknowledge, RRC reconfiguration, SN status transfer, path switch, context release) | none | XnAP message sequence written from knowledge of the figure | unchecked |
 | 36.133 | 7.6.1 | `FiveGLean.TS36133.pdcchHypothesis` | 3613308 | bandwidth comparison signs of the tables lost in the conversion | unchecked |
+| 23.122 | 3.3 | `FiveGLean.TS23122.reselects` | none | the clause only asks for "a mechanism"; the hysteresis on the cell ranking is the one of TS 38.304, written from knowledge | unchecked |

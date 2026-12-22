@@ -6934,3 +6934,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: read the deadline as also bounding the interruption.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.deactivationDelay`, `window_after_deactivation`
+
+### AMB-2312203: What the "current value" of a running Tsor-cm timer is
+
+- **TS / clause**: TS 23.122, annex C, clause C.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A new SOR-CMCI replaces the value of a running timer, "without stopping and restarting" it, when the new value is smaller than the "current value". A timer started for a new session is capped by the highest "current value" of the running timers. The current value can be the expiry set when the timer was started, or the time that remains.
+- **Interpretation chosen**: the expiry measured from the start of the timer.
+- **Alternatives**: the remaining time, which makes both rules depend on when they are applied.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23122.updateTimer`, `onNewActivity`
+- **Status**: open
+- **Decided by**: author, 2026-12-22

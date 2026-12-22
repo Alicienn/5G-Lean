@@ -264,4 +264,18 @@ theorem afterNoSuitableCells_other (cs : List Nat) (r a : Nat)
     exact ⟨List.mem_of_find?_eq_some hb, by simpa using List.find?_some hb⟩
   · simp at h
 
+/-! ## Borders of registration areas (clause 3.3) -/
+
+/-- The access stratum limits ping-pong between cells of different registration
+areas. A hysteresis on the cell ranking is one such mechanism. -/
+@[req "REQ-23122-3.3-001"]
+def reselects (hysteresis serving neighbour : Nat) : Bool :=
+  decide (serving + hysteresis < neighbour)
+
+/-- With the same measurements the MS does not go back. -/
+theorem no_ping_pong (h a b : Nat) (hab : reselects h a b = true) :
+    reselects h b a = false := by
+  simp only [reselects, decide_eq_true_eq, decide_eq_false_iff_not] at *
+  omega
+
 end FiveGLean.TS23122
