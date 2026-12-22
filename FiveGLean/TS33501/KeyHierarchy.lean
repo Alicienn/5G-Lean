@@ -117,12 +117,12 @@ def transferAllowed (t : Transfer) : Bool :=
 /-- K never leaves the ARPF and the SEAF never gives K_SEAF to anyone. -/
 @[req "REQ-33501-6.2.2.1-001"]
 theorem long_term_key_stays (t : Transfer) (h : t.key = .k) : transferAllowed t = false := by
-  obtain ⟨s, d, k⟩ := t; subst h
+  obtain ⟨s, d, key⟩ := t; subst h
   cases s <;> cases d <;> rfl
 
 theorem kseaf_stays_in_seaf (t : Transfer) (hs : t.source = .seaf) (hk : t.key = .kseaf) :
     transferAllowed t = false := by
-  obtain ⟨s, d, k⟩ := t; subst hs; subst hk
+  obtain ⟨s, d, key⟩ := t; subst hs; subst hk
   cases d <;> rfl
 
 /-- The SEAF derives K_AMF immediately after authentication and then deletes

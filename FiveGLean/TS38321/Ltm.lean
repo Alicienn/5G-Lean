@@ -105,7 +105,7 @@ theorem onLtmCellSwitch_rachLess_iff (ctx : LtmCtx) (c : LtmCmd) :
   unfold onLtmCellSwitch
   by_cases h1 : ctx.macReset = true <;> by_cases h2 : c.timingAdvance = 0xFFF <;>
     by_cases h3 : ctx.ueBasedTaMeasured = true <;> cases hs : ctx.scg <;>
-    cases hsr : c.srConfigId <;> simp [h1, h2, h3, hs, hsr]
+    cases hsr : c.srConfigId <;> simp [h1, h2, h3]
 
 /-- Random Access is skipped only for the SCG, and only when a timing advance is used. -/
 theorem onLtmCellSwitch_skip_ra (ctx : LtmCtx) (c : LtmCmd)

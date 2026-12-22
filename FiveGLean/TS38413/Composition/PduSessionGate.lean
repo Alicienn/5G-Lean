@@ -107,7 +107,7 @@ theorem gateStep_logUp (m : Machine σ (NgMsg ⊕ ι) (NgMsg ⊕ ο)) {g : GateS
   · exact h
 
 theorem gate_logUp_stable (m : Machine σ (NgMsg ⊕ ι) (NgMsg ⊕ ο)) : (gate m).Stable LogUp :=
-  fun g i h => gateStep_logUp m h i
+  fun _g i h => gateStep_logUp m h i
 
 /-- In every state reachable from any sequence of inputs (messages, environment inputs, phase
 changes), every message processed by the gated machine was received when the phase was `.up`. In

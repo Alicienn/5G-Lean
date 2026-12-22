@@ -121,18 +121,18 @@ theorem pristine_step {σa σb m m' ιa ιb οa οb : Type} (kind : LinkKind) (i
       have hp : p ≠ .up := fun hp => hn (by rw [hp]; trivial)
       simp [Machine.connect, gatePeer, gate, Machine.comap, Pristine, peerMsgs, envOuts, *]
     | inner e =>
-      simp [Machine.connect, gatePeer, gate, Machine.comap, Pristine, peerMsgs, envOuts, ha, *]
+      simp [Machine.connect, gatePeer, gate, Machine.comap, Pristine, peerMsgs, envOuts, *]
   | envB e =>
     cases e with
     | phase p =>
       have hp : p ≠ .up := fun hp => hn (by rw [hp]; trivial)
       simp [Machine.connect, gatePeer, gate, Machine.comap, Pristine, peerMsgs, envOuts, *]
     | inner e =>
-      simp [Machine.connect, gatePeer, gate, Machine.comap, Pristine, peerMsgs, envOuts, hb, *]
-  | deliverAB => simp [Machine.connect, Pristine, hab, *]
-  | deliverBA => simp [Machine.connect, Pristine, hba, *]
-  | loseAB => cases kind <;> simp [Machine.connect, Pristine, hab, *]
-  | loseBA => cases kind <;> simp [Machine.connect, Pristine, hba, *]
+      simp [Machine.connect, gatePeer, gate, Machine.comap, Pristine, peerMsgs, envOuts, *]
+  | deliverAB => simp [Machine.connect, Pristine, *]
+  | deliverBA => simp [Machine.connect, Pristine, *]
+  | loseAB => cases kind <;> simp [Machine.connect, Pristine, *]
+  | loseBA => cases kind <;> simp [Machine.connect, Pristine, *]
 
 theorem pristine_run {σa σb m m' ιa ιb οa οb : Type} (kind : LinkKind) (ia : σa) (ib : σb)
     (A : Machine σa (m' ⊕ ιa) (m ⊕ οa)) (B : Machine σb (m ⊕ ιb) (m' ⊕ οb))

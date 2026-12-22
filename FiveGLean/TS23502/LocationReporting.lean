@@ -115,7 +115,7 @@ theorem areaReport_unchanged (c : Control) (u : RanUe) (a : List Nat)
     (h : u.inactive = false) (hin : a.contains u.cell = true) :
     areaReport c u a .inside = none := by
   unfold areaReport
-  simp only [h, Bool.false_eq_true, if_false, hin, if_true]
+  simp only [h, Bool.false_eq_true, ite_false, hin, ite_true]
   rfl
 
 /-- A UE returning to connected state is checked again with the connected rules. -/

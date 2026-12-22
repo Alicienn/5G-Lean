@@ -32,6 +32,39 @@ Rules:
 
 None yet.
 
+### AMB-3721: TS 37.213 K rule for CW_max
+
+- **TS / clause**: TS 37.213, clauses 4.1.4.3, 4.2.2.3 and 4.5.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: "If CW_max is consecutively used K times for generation of N_init, CW is reset to CW_min" does not say whether the K-th draw already uses CW_min or only the draws after it.
+- **Interpretation chosen**: The K-th draw still uses CW_max and the reset takes effect for the next one.
+- **Alternatives**: reset before the K-th draw.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.drawWithK`
+
+### AMB-3722: TS 37.213 contention window step 2 with no value in the reference subframe
+
+- **TS / clause**: TS 37.213, clause 4.1.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: When every HARQ-ACK value of the reference subframe is ignored (DTX), the ratio Z has no defined value. The same holds for the 10 % rule with no scheduled UL transport block in the interval.
+- **Interpretation chosen**: The windows are kept.
+- **Alternatives**: reset to CW_min.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.enbHarqDecision`, `FiveGLean.TS37213.enbUlOnlyDecision`
+
+### AMB-3723: TS 37.213 Type 2 types allowed for a gap of exactly 16 us
+
+- **TS / clause**: TS 37.213, clauses 4.1.2 and 4.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A gap of 16 us satisfies both "gap of 16 us" (Type 2B) and "gap up to 16 us" (Type 2C).
+- **Interpretation chosen**: Both are allowed; the model returns the list of allowed types and the choice is left to the node.
+- **Alternatives**: restrict 2C to gaps below 16 us.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37213.type2AfterUl`
+
 ### AMB-0100: SFN bit positions in the BCH payload
 
 - **TS / clause**: TS 38.212, clause 7.1.1
@@ -6079,6 +6112,40 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: compare each QoS parameter separately.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
+
+### AMB-10102: TS 29.512 clause 4.2.3.25.1 feature condition for satellite QoS monitoring
+
+- **TS / clause**: TS 29.512, clause 4.2.3.25.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The sentence starts with "If the QosMonitoring feature is supported" and adds an alternative "when the feature EnSatBackhaulCatChg is supported"; it is unclear whether the second branch also needs "QosMonitoring".
+- **Interpretation chosen**: "QosMonitoring" is required for both branches.
+- **Alternatives**: the satellite branch needs only "EnSatBackhaulCatChg".
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.mayMonitor`
+
+### AMB-10103: TS 29.512 clauses 4.2.4.2 and 4.2.4.17 SMF handling of ERROR_CONFLICTING_REQUEST
+
+- **TS / clause**: TS 29.512, clause 4.2.4.2, 4.2.4.17
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: Clause 4.2.4.2 says the SMF rejects the PDU session modification on the listed rejections, while clause 4.2.4.17 says it ignores the modification for ERROR_CONFLICTING_REQUEST.
+- **Interpretation chosen**: The specific clause wins: the modification is ignored for this cause and rejected for the others.
+- **Alternatives**: reject in all cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.smfRejectsModification`, `FiveGLean.TS29512.smfOnUeRejection`
+
+### AMB-10104: TS 29.512 clause 4.2.4.21 failed session rule installation and ImmediateTermination
+
+- **TS / clause**: TS 29.512, clause 4.2.4.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: The text mentions keeping the session when a session rule fails, but ties "ImmediateTermination" to rules that can no longer be enforced after a successful installation.
+- **Interpretation chosen**: Only a rule that can no longer be enforced may lead to immediate termination; a failed installation is reported "INACTIVE".
+- **Alternatives**: termination is also allowed after a failed installation.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29512.sessRuleOutcome`
+
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6188,38 +6255,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29500.scpToScp`, `FiveGLean.TS29500.scpToServer`
 
-### AMB-3721: TS 37.213 K rule for CW_max
+### AMB-2954901: BdtNotification bdtConfigId presence and cardinality disagree
 
-- **TS / clause**: TS 37.213, clauses 4.1.4.3, 4.2.2.3 and 4.5.4
+- **TS / clause**: TS 29.549, clause 7.4.1.4.2.20
 - **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: "If CW_max is consecutively used K times for generation of N_init, CW is reset to CW_min" does not say whether the K-th draw already uses CW_min or only the draws after it.
-- **Interpretation chosen**: The K-th draw still uses CW_max and the reset takes effect for the next one.
-- **Alternatives**: reset before the K-th draw.
+- **Kind**: spec error
+- **Issue**: The attribute table marks `bdtConfigId` as mandatory (P = M) with cardinality 0..1.
+- **Interpretation chosen**: The presence column wins: the attribute is mandatory.
+- **Alternatives**: cardinality 0..1 wins and the attribute is optional.
 - **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS37213.drawWithK`
-
-### AMB-3722: TS 37.213 contention window step 2 with no value in the reference subframe
-
-- **TS / clause**: TS 37.213, clause 4.1.4.1
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: When every HARQ-ACK value of the reference subframe is ignored (DTX), the ratio Z has no defined value. The same holds for the 10 % rule with no scheduled UL transport block in the interval.
-- **Interpretation chosen**: The windows are kept.
-- **Alternatives**: reset to CW_min.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS37213.enbHarqDecision`, `FiveGLean.TS37213.enbUlOnlyDecision`
-
-### AMB-3723: TS 37.213 Type 2 types allowed for a gap of exactly 16 us
-
-- **TS / clause**: TS 37.213, clauses 4.1.2 and 4.1.3
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: ambiguity
-- **Issue**: A gap of 16 us satisfies both "gap of 16 us" (Type 2B) and "gap up to 16 us" (Type 2C).
-- **Interpretation chosen**: Both are allowed; the model returns the list of allowed types and the choice is left to the node.
-- **Alternatives**: restrict 2C to gaps below 16 us.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS37213.type2AfterUl`
+- **Affected Lean declarations**: `FiveGLean.TS29549.Apis.c7_4_1_4_2_20_type`
 
 ## AMB 29509: TS 29.509 AUSF services
 

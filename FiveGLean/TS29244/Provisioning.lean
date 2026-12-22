@@ -338,7 +338,7 @@ theorem activated_not_failed (requested failed : List Nat) (c u : Bool) (r : Nat
     (h : r ∈ failed) : r ∉ activated requested (outcome c u failed) := by
   unfold outcome
   have : failed.isEmpty = false := by cases failed <;> simp_all
-  simp only [this, Bool.false_eq_true, if_false]
+  simp only [this, Bool.false_eq_true, ite_false]
   split <;> simp [activated, h]
 
 end FiveGLean.TS29244.Provisioning

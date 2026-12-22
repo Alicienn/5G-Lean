@@ -180,7 +180,7 @@ theorem emergency_uses_null (m n : Nat) (c k : SchemeId) (s : IdentityLimiter)
 
 /-- Two responses for the same 5G-GUTI are at least the minimum interval apart. -/
 theorem responses_spaced (m n n' : Nat) (e e' : Bool) (c c' : SchemeId)
-    (h : (ueIdentityResponse m n e c {}).1.isSome = true)
+    (_h : (ueIdentityResponse m n e c {}).1.isSome = true)
     (h' : (ueIdentityResponse m n' e' c' (ueIdentityResponse m n e c {}).2).1.isSome = true) :
     n + m ≤ n' := by
   by_cases hn : n + m ≤ n'

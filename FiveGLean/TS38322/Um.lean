@@ -67,7 +67,7 @@ def removeId (id : Nat) : List (Nat × Bytes) → List (Nat × Bytes)
 def umTxOpp (l : UmSn) (s : UmTxState) (grant : Nat) : UmTxState × List Umd :=
   match s.queue with
   | [] => (s, [])
-  | (id, d) :: q =>
+  | (_id, d) :: q =>
     match cutRange 1 l.hdrFirst (l.hdrFirst + 2) d.length s.off d.length grant with
     | none => (s, [])
     | some e =>
@@ -91,7 +91,7 @@ def umTx (l : UmSn) : Machine UmTxState UmTxIn Bytes where
     | .discard id =>
       -- clause 5.4: only an SDU of which no segment was submitted can be discarded
       match s.queue with
-      | (id', _) :: q => if id' = id ∧ s.off ≠ 0 then (s, []) else
+      | (id', _) :: _q => if id' = id ∧ s.off ≠ 0 then (s, []) else
           ({ s with queue := removeId id s.queue }, [])
       | [] => (s, [])
     | .txOpp g => let r := umTxOpp l s g; (r.1, r.2.map (Umd.encode l))
@@ -331,8 +331,8 @@ theorem UmRx.handlePdu_outside_updates_window (cfg : UmConfig) (running : Bool) 
       s.vars.rxNextHighest := by
     intro s; unfold UmRx.timerUpdate; dsimp only; split <;> rfl
   unfold UmRx.handlePdu
-  simp only [hsi, if_false, hnew, hout, Bool.not_false, hrec, Option.isSome_none,
-    Bool.false_and, Bool.false_eq_true, Option.isNone_none, Bool.and_self, if_true]
+  simp only [hsi, ite_false, hnew, hout, Bool.not_false, hrec, Option.isSome_none,
+    Bool.false_and, Bool.false_eq_true, Option.isNone_none, Bool.and_self, ite_true]
   rw [htr]
   split <;> rfl
 
@@ -355,7 +355,7 @@ theorem UmRx.timerUpdate_no_double_start (cfg : UmConfig) (st : UmRxState) :
           Modular.add cfg.snLen.modulus st.vars.rxNextReassembly 1 &&
         !st.buf.hasHole st.vars.rxNextReassembly))
   · simp
-  · simp only [Bool.true_and, Bool.or_true, Bool.not_true, Bool.false_or]
+  · simp only [Bool.true_and, Bool.or_true, Bool.not_true]
     split <;> simp
 
 /-- When `t-Reassembly` expires and the start condition still holds, it is restarted and

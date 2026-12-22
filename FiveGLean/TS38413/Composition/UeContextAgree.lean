@@ -289,7 +289,7 @@ theorem agree_step (A R : Nat) (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrde
     cases hab : n.ab with
     | nil => simpa [hab] using hn
     | cons x rest =>
-      simp only [hab]
+      simp only
       have hx : IdOk A R x := hn.ab x (by rw [hab]; simp)
       obtain ⟨ha, hy⟩ := aok_agree (amf_step_ok ca n.b (.inl x)) hn.a hx
       refine ⟨hn.g, ha, ?_, ?_, hn.sentAB, ?_, hn.recvBA, ?_⟩
@@ -311,7 +311,7 @@ theorem agree_step (A R : Nat) (kind : LinkKind) (cg : GnbCfg) (ord : ExpiryOrde
     cases hba : n.ba with
     | nil => simpa [hba] using hn
     | cons x rest =>
-      simp only [hba]
+      simp only
       have hx : IdOk A R x ∧ NewOk A x := hn.ba x (by rw [hba]; simp)
       obtain ⟨hg, hy⟩ := gok_agree (gnb_step_ok cg ord n.a (.inl x)) hn.g hx
       refine ⟨hg, hn.a, ?_, hn.recvAB, ?_, ?_, ?_, hn.sentBA⟩
