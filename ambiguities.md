@@ -6804,3 +6804,25 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
+
+### AMB-3613308: overlapping bandwidth rows in the RLM PDCCH parameter tables
+
+- **TS / clause**: TS 36.133, clause 7.6.1, Tables 7.6.1-1 and 7.6.1-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the converted rows read "2; Bandwidth 10 MHz", "3; 3 MHz Bandwidth 10 MHz" and "4; Bandwidth = 1.4 MHz"; the comparison signs are lost and 10 MHz appears in two rows.
+- **Interpretation chosen**: 2 control symbols from 10 MHz, 3 from 3 MHz below 10 MHz, 4 at 1.4 MHz.
+- **Alternatives**: 3 symbols at exactly 10 MHz.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.RlmBandwidth`, `pdcchHypothesis`
+
+### AMB-3613309: SCell deactivation interruption window ends after the deactivation deadline
+
+- **TS / clause**: TS 36.133, clause 7.7.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: deactivation is to be accomplished by subframe n+8 (n+7, n+6), but the PCell interruption may occur until n+9 (FDD) or n+11 (TDD).
+- **Interpretation chosen**: both are encoded as written; the interruption bound is a separate requirement.
+- **Alternatives**: read the deadline as also bounding the interruption.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36133.deactivationDelay`, `window_after_deactivation`
