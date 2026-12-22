@@ -36,6 +36,9 @@ import FiveGLean.TS23502.EpsN26Handover
 import FiveGLean.TS23502.EpsN26Idle
 import FiveGLean.TS23502.EpsWithoutN26
 import FiveGLean.TS23502.EpsTests
+import FiveGLean.TS23502.Non3gppAccess
+import FiveGLean.TS23502.TrustedAccess
+import FiveGLean.TS23502.Non3gppTests
 
 /-!
 # TS 23.502: procedures for the 5G system
