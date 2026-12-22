@@ -2,7 +2,7 @@
 
 ## Design: deep embedding (J2-a)
 
-RRC (TS 38.331, unaligned PER) and the RAN application protocols NGAP, F1AP,
+RRC (TS 38.331 and TS 36.331, unaligned PER) and the RAN application protocols NGAP, F1AP,
 E1AP and XnAP (aligned PER) are specified in ASN.1. 5G-Lean does not generate
 one codec per ASN.1 type. Instead:
 
@@ -194,7 +194,7 @@ Draws random values from the IR alone (bounds, extension values, optional compon
 additions and groups, open types whose key, criticality and value agree with one row of the
 information object table, contents constraints filled with the encoding of the contained value)
 and checks that pycrate accepts each one and round-trips it with the codec of the TS (UPER for
-38.331, APER for the others). CI runs it on every named type (`--count 3`).
+the radio protocols listed in `asn1_export.UNALIGNED_PER`, APER for the others). CI runs it on every named type (`--count 3`).
 
 ### 3. Lean schemas (`tools/asn1_to_lean.py`)
 
