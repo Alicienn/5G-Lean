@@ -8,6 +8,10 @@ import FiveGLean.TS29500.Tests
 import FiveGLean.TS29500.ReqHeaders
 import FiveGLean.TS29500.ReqHeadersTests
 import FiveGLean.TS29500.RespHeadersTests
+import FiveGLean.TS29500.Framework
+import FiveGLean.TS29500.Routing
+import FiveGLean.TS29500.Subscriptions
+import FiveGLean.TS29500.FrameworkTests
 
 /-!
 # TS 29.500: 5G System; Technical Realization of Service Based Architecture
