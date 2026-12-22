@@ -66,3 +66,5 @@ equations, e.g. with libreoffice-math installed).
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | unchecked |
 | 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |
+| 24.229 | 5.1.1.2.1 | `rfc5626Defaults`, `retryUpperBound`, `retryDelay` (UeRegisterResponse.lean) | | RFC 5626 clause 4.5 flow recovery timers, defined outside the TS | unchecked |
+| 24.229 | 5.1.1.2.1, 7.2.17 | `instanceId`, `withResponseSource` URN strings (UeRegister.lean, UeRegisterResponse.lean) | | URN formats of RFC 7254 and RFC 7255 and of clause 7.2.17 not yet extracted | unchecked |
