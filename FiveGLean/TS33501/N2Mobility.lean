@@ -1,0 +1,235 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.TS33501.NextHop
+
+/-!
+# TS 33.501 clauses 6.9.2.3.3, 6.9.2.3.4 and 6.9.3: AMF change
+
+The key material the source AMF sends on N2 handover and on mobility
+registration update, the NAS Container (NASC) with its MAC at a reserved COUNT,
+and the checks of the UE.
+-/
+
+namespace FiveGLean.TS33501
+
+open FiveGLean.Crypto.Kdf FiveGLean.TS24501.Security
+
+/-- The source AMF's security state for a UE. -/
+structure SourceAmf where
+  kamf : Octets
+  dlCount : UInt32
+  /-- Uplink NAS COUNT of the last successful NAS SMC. -/
+  smcCount : UInt32
+  chain : Chain
+  /-- A new K_AMF was activated that the AS keys do not use yet. -/
+  kamfNotInSync : Bool
+  deriving DecidableEq, Repr
+
+/-- Content of Namf_Communication_CreateUEContext that concerns security. -/
+structure CreateUeContext where
+  kamf : Octets
+  pair : Chain
+  keyAmfChangeInd : Bool
+  keyAmfHDerivationInd : Bool
+  dlCount : UInt32
+  deriving DecidableEq, Repr
+
+/-- The uplink NAS COUNT `2^32 - 1` used after a horizontal K_AMF derivation. -/
+def reservedCount : UInt32 := 0xFFFFFFFF
+
+/-- The N2 handover of the source AMF, `horizontal` being its choice to derive a
+new K_AMF. It then increments its downlink NAS COUNT. The message carries only
+current context data. -/
+@[req "REQ-33501-6.9.2.3.3-001" "REQ-33501-6.9.2.3.3-002" "REQ-33501-6.9.2.3.3-003" "REQ-33501-6.9.2.3.3-004"]
+def sourceHandoverRequired (s : SourceAmf) (horizontal : Bool) : CreateUeContext × SourceAmf :=
+  if horizontal then
+    let k := kamfPrime s.kamf (.handover s.dlCount)
+    ({ kamf := k, pair := initialChain (kgnb k reservedCount .threeGpp), keyAmfChangeInd := true,
+       keyAmfHDerivationInd := true, dlCount := s.dlCount },
+     { s with dlCount := s.dlCount + 1 })
+  else if s.kamfNotInSync then
+    ({ kamf := s.kamf, pair := initialChain (kgnb s.kamf s.smcCount .threeGpp),
+       keyAmfChangeInd := true, keyAmfHDerivationInd := false, dlCount := s.dlCount },
+     { s with dlCount := s.dlCount + 1 })
+  else
+    ({ kamf := s.kamf, pair := s.chain.next s.kamf, keyAmfChangeInd := false,
+       keyAmfHDerivationInd := false, dlCount := s.dlCount },
+     { s with dlCount := s.dlCount + 1, chain := s.chain.next s.kamf })
+
+/-- A K_AMF that the AS does not use yet is flagged for re-keying. -/
+@[req "REQ-33501-6.9.2.3.3-005" "REQ-33501-6.9.2.3.3-006" "REQ-33501-6.9.2.3.3-010"]
+theorem out_of_sync_flagged (s : SourceAmf) (h : s.kamfNotInSync = true) :
+    let r := sourceHandoverRequired s false
+    r.1.keyAmfChangeInd = true ∧ r.1.pair.ncc = 0 ∧ r.2.dlCount = s.dlCount + 1 := by
+  simp [sourceHandoverRequired, h, initialChain]
+
+@[req "REQ-33501-6.9.2.3.3-007" "REQ-33501-6.9.2.3.3-008" "REQ-33501-6.9.2.3.3-009" "REQ-33501-6.9.2.3.3-011"]
+theorem horizontal_contents (s : SourceAmf) :
+    let r := (sourceHandoverRequired s true).1
+    r.keyAmfHDerivationInd = true ∧ r.keyAmfChangeInd = true ∧ r.dlCount = s.dlCount ∧
+      r.pair = initialChain (kgnb r.kamf reservedCount .threeGpp) := by
+  simp [sourceHandoverRequired]
+
+/-- The NAS Container of the N2 handover. -/
+structure Nasc where
+  kamfChangeFlag : Bool
+  dlCount : UInt32
+  ngKsi : Ksi
+  algs : ChosenAlgs
+  mac : BitVec 32
+  deriving DecidableEq, Repr
+
+/-- The MAC inputs of the NASC: K_NASint, COUNT `2^32 - 1`, DIRECTION 1,
+BEARER the 3GPP connection identifier. -/
+structure NascMacInput where
+  key : Octets
+  count : BitVec 32
+  direction : Bool
+  bearer : Fin 32
+  message : Octets
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.9.2.3.3-019" "REQ-33501-6.9.2.3.3-020" "REQ-33501-6.9.2.3.3-022" "REQ-33501-6.9.2.3.3-023"]
+def nascMacInput (kNasInt content : Octets) : NascMacInput :=
+  { key := kNasInt, count := BitVec.allOnes 32, direction := true,
+    bearer := nasConnectionId .threeGpp, message := content }
+
+/-- The reserved COUNT is outside the range of normal NAS COUNT values, so it can
+never collide with a protected NAS message. -/
+@[req "REQ-33501-6.9.2.3.3-017" "REQ-33501-6.9.2.3.3-018" "REQ-33501-6.9.2.3.3-021" "REQ-33501-6.9.2.3.3-024"]
+theorem nasc_count_never_reused (k m : Octets) (c : NasCount) :
+    (nascMacInput k m).count ≠ c.toCount32 := by
+  intro h
+  have h' := congrArg BitVec.toNat h
+  rw [NasCount.toCount32_toNat] at h'
+  have := c.toNat_lt
+  simp [nascMacInput] at h'
+  omega
+
+/-- What the target AMF does: with a horizontal derivation it resets the NAS
+COUNTs; with only new algorithms it keeps them; in both cases it then increments
+its downlink COUNT. -/
+structure TargetAmf where
+  kamf : Octets
+  ulCount : Nat
+  dlCount : Nat
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.9.2.3.3-012" "REQ-33501-6.9.2.3.3-014" "REQ-33501-6.9.2.3.3-015" "REQ-33501-6.9.2.3.3-026"]
+def targetAmfContext (m : CreateUeContext) (kept : Nat × Nat) (needsContainer : Bool) :
+    TargetAmf :=
+  let c := if m.keyAmfHDerivationInd then (0, 0) else kept
+  { kamf := m.kamf, ulCount := c.1, dlCount := c.2 + (if needsContainer then 1 else 0) }
+
+/-- The NASC is built when K_AMF changed horizontally or the algorithms change,
+with the change flag, the received downlink COUNT, ngKSI and algorithms, and a
+MAC with K_NASint. -/
+@[req "REQ-33501-6.9.2.3.3-013" "REQ-33501-6.9.2.3.3-016" "REQ-33501-6.9.2.1.2-001"]
+def buildNasc (m : CreateUeContext) (ksi : Ksi) (algs : ChosenAlgs) (algsChanged : Bool)
+    (mac : NascMacInput → BitVec 32) (content : Octets) : Option Nasc :=
+  if m.keyAmfHDerivationInd || algsChanged then
+    some { kamfChangeFlag := m.keyAmfHDerivationInd, dlCount := m.dlCount, ngKsi := ksi, algs,
+           mac := mac (nascMacInput (algKey m.kamf .nasInt (UInt8.ofNat algs.integrity.val) 128)
+             content) }
+  else none
+
+/-- With a change indication the target AMF hands the received {NH, NCC} with the
+NSCI to the gNB, then moves to NCC 1; otherwise it stores and forwards the pair
+unchanged. -/
+@[req "REQ-33501-6.9.2.3.3-027" "REQ-33501-6.9.2.3.3-028" "REQ-33501-6.9.2.3.3-029" "REQ-33501-6.9.2.3.3-030"]
+def targetAmfHandoverRequest (m : CreateUeContext) : PathSwitchKeys × Chain :=
+  ({ pair := m.pair, nsci := m.keyAmfChangeInd },
+   if m.keyAmfChangeInd then m.pair.next m.kamf else m.pair)
+
+theorem change_indication_gives_ncc_one (s : SourceAmf) :
+    (targetAmfHandoverRequest (sourceHandoverRequired s true).1).2.ncc = 1 := by
+  simp [targetAmfHandoverRequest, sourceHandoverRequired, initialChain, Chain.next]
+
+/-- The target gNB derives K_NG-RAN* from the received pair and puts its NCC (and
+the NASC) into the Handover Command, with keySetChangeIndicator when it had the
+NSCI. -/
+structure HandoverCommand where
+  ncc : Fin 8
+  nasc : Option Nasc
+  keySetChangeIndicator : Bool
+  deriving DecidableEq, Repr
+
+@[req "REQ-33501-6.9.2.3.3-031" "REQ-33501-6.9.2.3.3-032" "REQ-33501-6.9.2.3.3-033" "REQ-33501-6.9.2.3.3-034"]
+def targetGnbHandover (r : PathSwitchKeys) (nasc : Option Nasc) (t : TargetCell) :
+    Chain × HandoverCommand :=
+  ({ key := kngStar r.pair.key t, ncc := r.pair.ncc },
+   { ncc := r.pair.ncc, nasc, keySetChangeIndicator := r.nsci })
+
+/-! ## UE handling of the NASC (clause 6.9.2.3.4) -/
+
+structure UeNas where
+  kamf : Octets
+  ksi : Ksi
+  algs : ChosenAlgs
+  ulCount : Nat
+  dlCount : Nat
+  /-- Downlink COUNT values already accepted with this K_AMF. -/
+  seen : List UInt32
+  deriving DecidableEq, Repr
+
+/-- The UE checks the freshness of the downlink COUNT, derives K_AMF' when asked,
+verifies the MAC with the new keys, and only then installs them; a failure aborts
+the handover and keeps the old context. `valid` is the MAC check. -/
+@[req "REQ-33501-6.9.2.3.4-004" "REQ-33501-6.9.2.3.4-005" "REQ-33501-6.9.2.3.4-010" "REQ-33501-6.9.2.3.4-012"]
+def ueOnNasc (valid : Octets → Nasc → Bool) (n : Nasc) (s : UeNas) : Option UeNas :=
+  if s.seen.contains n.dlCount then none
+  else
+    let k := if n.kamfChangeFlag then kamfPrime s.kamf (.handover n.dlCount) else s.kamf
+    if valid k n then
+      if n.kamfChangeFlag then
+        some { kamf := k, ksi := n.ngKsi, algs := n.algs, ulCount := 0, dlCount := 0, seen := [] }
+      else
+        some { s with algs := n.algs, dlCount := n.dlCount.toNat, seen := n.dlCount :: s.seen }
+    else none
+
+/-- After a horizontal derivation the new context takes the ngKSI and algorithms
+of the NASC and its counts are zero. -/
+@[req "REQ-33501-6.9.2.3.4-006" "REQ-33501-6.9.2.3.4-007" "REQ-33501-6.9.2.3.4-008"]
+theorem ueOnNasc_new_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeNas)
+    (h : n.kamfChangeFlag = true) (e : ueOnNasc v n s = some s') :
+    s'.ksi = n.ngKsi ∧ s'.algs = n.algs ∧ s'.ulCount = 0 ∧ s'.dlCount = 0 := by
+  unfold ueOnNasc at e
+  split at e
+  · simp at e
+  simp only [h] at e
+  split at e
+  · simp only [Option.some.injEq] at e; subst e; simp
+  · simp at e
+
+/-- A verified container without a K_AMF change keeps the counts and takes the
+received downlink COUNT. -/
+@[req "REQ-33501-6.9.2.3.4-009" "REQ-33501-6.9.2.3.4-011" "REQ-33501-6.9.2.3.3-025"]
+theorem ueOnNasc_same_kamf (v : Octets → Nasc → Bool) (n : Nasc) (s s' : UeNas)
+    (h : n.kamfChangeFlag = false) (e : ueOnNasc v n s = some s') :
+    s'.ulCount = s.ulCount ∧ s'.dlCount = n.dlCount.toNat ∧ ueOnNasc v n s' = none := by
+  cases hs : s.seen.contains n.dlCount
+  · cases hv : v s.kamf n
+    · simp [ueOnNasc, hs, h, hv] at e
+    · simp [ueOnNasc, hs, h, hv] at e
+      obtain ⟨_, rfl⟩ := e
+      simp [ueOnNasc]
+  · have : ueOnNasc v n s = none := by unfold ueOnNasc; rw [if_pos hs]
+    rw [this] at e; cases e
+
+/-- A temporary K_gNB from the new K_AMF and COUNT `2^32 - 1`; a failure leaves
+the old contexts in place. -/
+@[req "REQ-33501-6.9.2.3.4-013" "REQ-33501-6.9.2.3.4-014" "REQ-33501-6.9.2.3.4-015" "REQ-33501-6.9.2.3.4-016"]
+def ueTemporaryKgnb (result : Option UeNas) (old : UeNas) : UeNas × Option Octets :=
+  match result with
+  | some s => (s, some (kgnb s.kamf reservedCount .threeGpp))
+  | none => (old, none)
+
+/-- UE and source AMF derive the same temporary K_gNB after a horizontal
+derivation. -/
+theorem temporary_kgnb_matches (s : SourceAmf) :
+    (sourceHandoverRequired s true).1.pair.key =
+      kgnb (kamfPrime s.kamf (.handover s.dlCount)) reservedCount .threeGpp := by
+  simp [sourceHandoverRequired, initialChain]
+
+end FiveGLean.TS33501

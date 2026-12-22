@@ -9,6 +9,7 @@ import FiveGLean.TS38413.General.Rules
 import FiveGLean.TS38413.General.Syntax
 import FiveGLean.TS38413.General.Clause8
 import FiveGLean.TS38413.General.Theorems
+import FiveGLean.TS38413.General.Descriptive
 import FiveGLean.TS38413.General.Tests
 
 /-!

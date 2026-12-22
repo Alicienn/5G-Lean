@@ -11,6 +11,12 @@ import FiveGLean.TS29518.NonUeN2
 import FiveGLean.TS29518.NonUeN2Tests
 import FiveGLean.TS29518.UeContext
 import FiveGLean.TS29518.UeContextTests
+import FiveGLean.TS29518.MbsBroadcast
+import FiveGLean.TS29518.MbsComm
+import FiveGLean.TS29518.Aiot
+import FiveGLean.TS29518.MbsAiotTests
+import FiveGLean.TS29518.ApiCommon
+import FiveGLean.TS29518.ApiCommonTests
 
 /-!
 # TS 29.518: 5G System; Access and Mobility Management Services
@@ -27,4 +33,7 @@ Umbrella module for the TS 29.518 formalization. Each module has its own tests m
 * `FiveGLean.TS29518.EventExposure`: the `Namf_EventExposure` service (clause 5.3).
 * `FiveGLean.TS29518.MtLocation`: the `Namf_MT` (clause 5.4) and `Namf_Location`
   (clause 5.5) services.
+* `FiveGLean.TS29518.MbsBroadcast`, `MbsComm` and `Aiot`: the `Namf_MBSBroadcast`,
+  `Namf_MBSCommunication` and `Namf_AIoT` services (clauses 5.6 to 5.8).
+* `FiveGLean.TS29518.ApiCommon`: conventions common to the APIs of clause 6.
 -/

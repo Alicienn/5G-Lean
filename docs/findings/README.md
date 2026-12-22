@@ -23,6 +23,8 @@ were derived from clause text, not from equations.
 | [F1](F1-t3346-retry-expiry.md) | 5.2.2.3.3 a), 5.2.3.2.1 e), 5.2.3.2.3 b) vs 5.5.1.3.7 a) | contradiction | medium |
 | [F2](F2-non3gpp-deregistration.md) | 5.2.3.2.3 (non-3GPP g) vs 5.1.3.2.1.4.4 and 5.5.2.2.1 | contradiction | low to medium |
 | [F3](F3-registered-limited-service-exit.md) | 5.2.3.2.4 and 5.1.3.2.1.4.5 | missing transition | medium |
+| [F4](F4-forged-reject-counter-saturation.md) | 4.4.4.2, 5.3.20.2, 5.4.1.3.5 | weak safeguard | low to medium |
+| [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
 
 ## Ruled out
 
@@ -43,3 +45,22 @@ substate, so dead-end states can only be detected where the clause itself is
 silent (F3). The next step is to add target substates to the model, then prove
 reachability and absence of sinks over the whole 5GMM graph, including the
 network side (clause 5.1.3.2.3) and the timer interplay of clause 10.
+
+## Security property pass (`MM/SecurityProperties.lean`)
+
+Proved and kept: before secure exchange the UE processes an IDENTITY REQUEST only for the
+SUCI and never a switch-off DEREGISTRATION ACCEPT; the UE answers an IDENTITY REQUEST with the
+requested identity type or "no identity", and the identity types have no SUPI value; replay
+protection (`check_replay`) and "no unprotected message after activation"
+(`ueReceive_established`) were already proved in `Security/`. Findings F4 and F5 come from
+the reject-message properties. GUTI: a message outside the 4.4.4.2 list (REGISTRATION ACCEPT, which assigns the 5G-GUTI)
+is never processed unprotected, and the REGISTRATION ACCEPT carries a new 5G-GUTI whenever the
+AMF has one (5.5.1.2.4 "shall", 5.5.1.3.4 "shall" for mobility, "should" for periodic).
+Observations, not findings: the model leaves the choice of having a new 5G-GUTI to the AMF
+configuration (`newGuti`), so the obligation is a precondition of the theorem; clauses 5.5.1.2.4
+and 5.5.1.3.4 are the only reallocation rules read, and there is none for a service request
+(privacy rules for it are in TS 33.501, outside the model). Wording note: 4.4.4.3 says the AMF
+"shall process" a SERVICE REQUEST whose MAC fails, and then says it sends SERVICE REJECT #9
+and keeps the context, so "process" there means "handle", not "act on". The content of SUCI
+protection schemes (TS 33.501) is outside the model. The network side (AMF) has no
+reject-forging counterpart to F4: the AMF has no counters of this kind.

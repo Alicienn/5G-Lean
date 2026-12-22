@@ -1,0 +1,47 @@
+# TS 33.501 clauses 6.0 to 6.3: requirements without a Lean link
+
+Each line says why the sentence is not encoded.
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.1.1.1-001 | Operator permission to keep K_AUSF for later features (SoR, UPU, AKMA); storage itself is in 6.2.2.1. |
+| 6.1.1.1-003 to -005 | Physical placement of the USIM on a UICC; no protocol behaviour. |
+| 6.1.1.3-002, -003 | Properties across access technologies and core generations; the model has a single anchor key derivation, separate from K_ASME by its FC value (Annex A), with no statement about collisions. |
+| 6.1.3.1-017, -021 | EAP-AKA' packet exchange (RFC 4187, RFC 5448); packets are opaque, the relay is modelled by 6.1.3.1-005, -018, -022. |
+| 6.1.3.2.2-001, -004 | Introduction of the clause and ordering of figure steps; the checks are linked at -002, -003, -005, -006. |
+| 6.1.3.3.1-003 | Defers to RFC 4187 and RFC 5448. |
+| 6.1.4.1-001, -005, -006, -010 | Purpose and overview sentences, and the empty response of the confirmation service operation. |
+| 6.1.5.2-011 | The UDM may run SoR or UPU afterwards; those procedures are clauses 6.14 and 6.15, not yet formalized. |
+
+## TS 33.501 clauses 6.4 to 6.8: requirements without a Lean link
+
+The list is produced by comparing the links with the extracted requirements.
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.5.1-006 | Optional UE recovery, specified in TS 38.331. |
+| 6.6.1-025 | Correction of EPS capabilities after interworking handover, clause 8. |
+| 6.6.4.3-003 | UP integrity key derivation of TS 33.401 Annex A.7 (EPS). |
+| 6.7.1.2-001 | Signalling of the new algorithms after AMF change: clauses 6.9.2.3.3 and 6.9.3. |
+| 6.7.2-001, -014, -018 | Restatement of the procedure, a UE option covered by 6.4.6, and the AMF check of the Complete message (TS 24.501 message protection). |
+| 6.7.3.0-008, -009 | Pointers to clauses 6.7.4 and 6.6.2. |
+| 6.7.3.6-001, -006 to -008, -010 | Introduction, names of NGAP messages and a remark on when NIA0 applies. |
+| 6.7.4-009 | Pointer to clause 6.6.2. |
+| 6.8.1.1.1-001, -011, -015 | NAS messages protected with the current context; other actions are those of TS 24.501. |
+| 6.8.1.2.3-001, -002 | Examples of the N3IWF child SA choice. |
+| 6.8.1.3-005, -006 | Same as 6.8.1.1.2 (counts restart, algorithm identity of the SMC). |
+| 6.8.2.1.1-001 to -003, 6.8.2.1.2-001, 6.8.2.1.4-001, 6.8.2.2.1-001, 6.8.2.2.2-001, 6.8.2.2.3-001 | Scope sentences, ng-eNB applicability and the protection of the RRCRelease (PDCP). |
+
+## TS 33.501 clause 6.9: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.9.3-001 | Trigger of the procedure by the Registration Request (TS 23.502). |
+| 6.9.4.4-014 | Introduction of the NH rules. |
+| 6.9.5.1-001, -002, 6.9.5.2-001 | Introductions of the synchronization rules. |
+
+## TS 33.501 clauses 6.10 to 6.12: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.10.2.4.3-005 | Observation that protected UP messages may arrive before the SN Counter value. |
