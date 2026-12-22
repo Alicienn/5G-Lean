@@ -7052,6 +7052,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.MnUe.onTdcPrepExpiry`
 
+### AMB-3642306: eNB ignoring the cell list of an EN-DC resource status request
+
+- **TS / clause**: TS 36.423, clause 8.7.21.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: In the en-gNB initiated reporting, the eNB shall add the cells of the E-UTRA Cell To Report EN-DC List IE when the Registration Request is "add", and the same paragraph says that the eNB shall ignore that list, if included.
+- **Interpretation chosen**: The list is ignored when the Registration Request is "stop", which stops all cell measurements; it is used for "start" and "add".
+- **Alternatives**: the eNB never uses the list of an en-gNB initiated request
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.stopMeasurement`, `FiveGLean.TS36423.EnDc.addCells`
+
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
 - **TS / clause**: TS 38.401, clause 9.1

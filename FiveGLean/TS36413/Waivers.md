@@ -1,6 +1,6 @@
 # TS 36.413 requirements that are not linked
 
-The extracted requirements without an `@[req]` link, each with its reason. 1 of 989.
+The extracted requirements without an `@[req]` link, each with its reason. 1 of 991.
 
 | Requirements | Reason |
 | --- | --- |

@@ -347,6 +347,22 @@ def mmeIndications (i : EnbIndications) : IndicationEffect :=
   { srvccCandidate := i.srvccHo, releaseGatewayResources := i.gwContextRelease,
     bufferUsageReport := i.handoverFlag }
 
+/-- A release for redirection towards 1xRTT has the same cause whether the radio interface message
+carries redirection information or not: it might, but need not. -/
+@[req "REQ-36413-9.2.1.3-001"]
+def redirectionReleaseCause (_redirectionInformation : Option Nat) : Cause :=
+  .redirectionTowards1xRtt
+
+/-- The Paging Attempt Count (1 to 16) as TS 36.300 sets it: the attempts made so far plus this
+one. -/
+@[req "REQ-36413-9.2.1.110-001"]
+def pagingAttemptCount (previousAttempts : Nat) : Nat := min 16 (previousAttempts + 1)
+
+theorem pagingAttemptCount_range (n : Nat) :
+    1 ≤ pagingAttemptCount n ∧ pagingAttemptCount n ≤ 16 := by
+  unfold pagingAttemptCount
+  omega
+
 /-! ## MDT configuration (clauses 9.2.1.81 and 9.2.1.101) -/
 
 /-- The `Measurements to Activate` bitmap: bit 0 is M1, bit 2 M3, bit 3 M4, bit 4 M5, bit 5 the
