@@ -504,7 +504,7 @@ theorem costS_select (hdr : Nat) (g : LcpGrant) (l : List SdSlot) (h0 : âˆ€ p âˆ
   | cons p t ih =>
     have hs := h0 p (List.mem_cons_self ..)
     have hs' : (select g p.1).served = 0 := by unfold select; split <;> simp [hs]
-    simp only [List.map_cons, List.sum_cons, Slot.cost, hs', if_true, Nat.zero_add]
+    simp only [List.map_cons, List.sum_cons, Slot.cost, hs', ite_true, Nat.zero_add]
     exact ih (fun x hx => h0 x (List.mem_cons_of_mem _ hx))
 
 theorem lcpPol_cost_le (hdr rem : Nat) (g : LcpGrant) (pol : SlSchedPolicy) (l : List SdSlot)

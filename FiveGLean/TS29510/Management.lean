@@ -46,8 +46,8 @@ theorem kvFind_erase {α : Type} (m : List (String × α)) (k : String) :
   | nil => simp [kvFind, kvErase]
   | cons a t ih =>
     by_cases h : a.1 = k
-    · simpa [kvFind, kvErase, List.filter_cons, h] using ih
-    · simpa [kvFind, kvErase, List.filter_cons, h] using ih
+    · simp [kvFind, kvErase, h]
+    · simp [kvFind, kvErase, h]
 
 theorem kvFind_set {α : Type} (m : List (String × α)) (k : String) (v : α) :
     kvFind (kvSet m k v) k = some v := by
@@ -61,7 +61,7 @@ theorem kvErase_of_find_none {α : Type} (m : List (String × α)) (k : String)
     by_cases hk : a.1 = k
     · simp [kvFind, hk] at h
     · have h' : kvFind t k = none := by simpa [kvFind, hk] using h
-      simp [kvErase, List.filter_cons, hk] at ih ⊢
+      simp [kvErase, hk] at ih ⊢
       exact ih h'
 
 /-! ## Data -/
@@ -452,7 +452,7 @@ theorem step_internal_error (s : NrfState) (r : Request) (h : s.cfg.redirectTo =
 theorem deregister_removes (s : NrfState) (id : String) :
     ((doDeleteNf s id).1).findNf (normId id) = none := by
   cases hf : s.findNf (normId id) with
-  | none => simpa only [doDeleteNf, hf] using hf
+  | none => simp only [doDeleteNf, hf]
   | some e => simp only [doDeleteNf, hf]; exact kvFind_erase _ _
 
 /-- Deregistering an unknown instance does not change the state and answers 404. -/
@@ -550,16 +550,16 @@ theorem patch_outcome (s : NrfState) (id : String) (ops : List PatchOp) (ifMatch
   simp only [h]
   by_cases hm : ifMatch.any (· != e.etag) = true
   · left; simp [hm]
-  · simp only [hm, ↓reduceIte]
+  · simp only [hm]
     cases hc : applyOps e.profile ops with
     | none => left; simp
     | some p1 =>
-      simp only [hc]
+      simp only
       refine Or.inr ⟨p1, rfl, ?_⟩
       by_cases hb : isHeartBeat ops = true
       · cases hp : e.pendingHb with
-        | none => left; simp [hb, hp, NrfState.findNf, kvFind_set]
-        | some n => right; exact ⟨n, hb, rfl, by simp [hb, hp, NrfState.findNf, kvFind_set]⟩
+        | none => left; simp [hb, NrfState.findNf, kvFind_set]
+        | some n => right; exact ⟨n, hb, rfl, by simp [hb, NrfState.findNf, kvFind_set]⟩
       · left; simp [hb, NrfState.findNf, kvFind_set]
 
 /-- After a patch (heart-beat included) the instance is still there, with the same

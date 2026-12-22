@@ -100,15 +100,15 @@ theorem parse?_text (r : RaiName) : parse? (decide (r.plmn.mnc.length = 2)) r.te
   rw [stripPrefix?_append]
   simp only [Option.bind_eq_bind, Option.bind_some]
   rw [readN_append _ _ _ (hexFixedUpper_length _ _)]
-  simp only [Option.bind_eq_bind, Option.bind_some, p1]
+  simp only [Option.bind_some, p1]
   rw [stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some]
+  simp only [Option.bind_some]
   rw [readN_append _ _ _ (hexFixedUpper_length _ _)]
-  simp only [Option.bind_eq_bind, Option.bind_some, p2]
+  simp only [Option.bind_some, p2]
   rw [show ('.' :: printTail gprs p) = ".".toList ++ printTail gprs p from rfl,
     stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some, parseTail?_printTail]
-  rw [dif_pos ⟨h1, h2⟩]
+  simp only [Option.bind_some, parseTail?_printTail]
+  rw [dite_eq_left ⟨h1, h2⟩]
 
 end RaiName
 
@@ -145,10 +145,10 @@ theorem parse?_text (n : NriName) :
   rw [stripPrefix?_append]
   simp only [Option.bind_eq_bind, Option.bind_some]
   rw [readN_append _ _ _ (hexFixedUpper_length _ _)]
-  simp only [Option.bind_eq_bind, Option.bind_some, p1]
+  simp only [Option.bind_some, p1]
   rw [show ('.' :: rai.text) = ".".toList ++ rai.text from rfl, stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some, RaiName.parse?_text]
-  rw [dif_pos h1]
+  simp only [Option.bind_some, RaiName.parse?_text]
+  rw [dite_eq_left h1]
 
 end NriName
 
@@ -186,11 +186,11 @@ theorem parse?_text {kind : String} (n : IdName kind) :
   rw [stripPrefix?_append]
   simp only [Option.bind_eq_bind, Option.bind_some]
   rw [readN_append _ _ _ (hexFixedUpper_length _ _)]
-  simp only [Option.bind_eq_bind, Option.bind_some, p1]
+  simp only [Option.bind_some, p1]
   rw [show ('.' :: printTail gprs p) = ".".toList ++ printTail gprs p from rfl,
     stripPrefix?_append]
-  simp only [Option.bind_eq_bind, Option.bind_some, parseTail?_printTail]
-  rw [dif_pos h1]
+  simp only [Option.bind_some, parseTail?_printTail]
+  rw [dite_eq_left h1]
 
 end IdName
 
@@ -656,7 +656,7 @@ theorem parse?_text (d : Subdomain) (hd : d.WellFormed) (isTwo : Bool)
     rw [stripPrefix?_append]
     simp only [Option.bind_eq_bind, Option.bind_some]
     rw [readN_append _ _ _ hn]
-    simp only [Option.bind_eq_bind, Option.bind_some, Nid.parse?_toChars]
+    simp only [Option.bind_some, Nid.parse?_toChars]
     rw [show ('.' :: printTail post1 p) = ".".toList ++ printTail post1 p from rfl,
       stripPrefix?_append]
     simp [parseTail?_printTail]
