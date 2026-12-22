@@ -984,6 +984,7 @@ import FiveGLean.TS24229.Roles
 import FiveGLean.TS24229.TrustDomain
 import FiveGLean.TS24229.CommonFeatures
 import FiveGLean.TS24229.SdpUe
+import FiveGLean.TS24229.SdpNetwork
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
