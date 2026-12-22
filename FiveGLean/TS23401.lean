@@ -21,3 +21,4 @@ import FiveGLean.TS23401.Procedures5x
 import FiveGLean.TS23401.Dcn
 import FiveGLean.TS23401.Storage
 import FiveGLean.TS23401.Functions1
+import FiveGLean.TS23401.Congestion
