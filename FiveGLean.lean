@@ -183,6 +183,7 @@ import FiveGLean.TS38331.SidelinkLink
 import FiveGLean.TS38331.SidelinkRelayMsg
 import FiveGLean.TS38331.SidelinkUeInfo
 import FiveGLean.TS38331.SidelinkSync
+import FiveGLean.TS38331.SidelinkMeas
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
