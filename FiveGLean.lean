@@ -628,6 +628,12 @@ import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ
+import FiveGLean.TS38300.Architecture
+import FiveGLean.TS38300.Radio
+import FiveGLean.TS38300.Access
+import FiveGLean.TS38300.Inactive
+import FiveGLean.TS38300.Mobility
+import FiveGLean.TS38300.Connected
 
 /-!
 # FiveGLean
