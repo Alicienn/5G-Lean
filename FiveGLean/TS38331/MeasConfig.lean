@@ -538,6 +538,30 @@ def ssbConsidered (inSmtcOccasion : Bool) : Bool := inSmtcOccasion
 def rssiConsidered (periodicity offset sfn subframe symbol duration : Nat) : Bool :=
   gapStart periodicity offset sfn subframe && decide (symbol < duration)
 
+/-! ## Two `measConfig`s in NR-DC (5.5.1) -/
+
+/-- The cell group a `measConfig` is associated with. -/
+inductive MeasCg where
+  | mcg
+  | scg
+  deriving Repr, DecidableEq
+
+/-- How an `RRCReconfiguration` with a `measConfig` arrived. -/
+inductive Arrival where
+  | srb1
+  | srb3
+  /-- Inside an `RRCReconfiguration` (or `RRCResume`) received on SRB1. -/
+  | embeddedInSrb1
+  deriving Repr, DecidableEq
+
+/-- The `measConfig` of the MCG comes on SRB1; that of the SCG on SRB3 or
+embedded in a message of SRB1. -/
+@[req "REQ-38331-5.5.1-033" "REQ-38331-5.5.1-034" "REQ-38331-5.5.1-035"]
+def measConfigOf : Arrival → MeasCg
+  | .srb1 => .mcg
+  | .srb3 => .scg
+  | .embeddedInSrb1 => .scg
+
 /-! ## Examples -/
 
 #guard gapStart 40 13 1 3
