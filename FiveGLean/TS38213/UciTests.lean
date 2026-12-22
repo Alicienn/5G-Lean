@@ -34,6 +34,11 @@ private def det (c : Nat) (t : Option Nat) (a : List Bool) : Detection :=
 #guard type2Codebook 2 [det 0 (some 1) [true, false], det 1 (some 1) [true, true]]
   == [true, false, true, true]
 #guard type2Codebook 1 [] == []
+-- one bit counter DAI (`T_D = 2`): the counter wraps after two
+#guard type2Codebook 1 [det 0 none [true], det 1 none [true], det 0 none [false],
+  det 1 none [true], det 0 none [true]] 2 == [true, true, false, true, true]
+#guard type2Codebook 1 [det 0 none [true], det 1 none [true], det 0 none [true]] 2 == [true, true, true]
+#guard type2Codebook 1 [det 0 none [true], det 0 none [true]] 2 == [true, false, true]
 #guard (type2Size 1 [det 0 none [true]]) ≤ 1 * (4 * 1 + 4)
 
 /-! ### Type-1 codebook -/
@@ -153,6 +158,7 @@ private def q : Pattern := ⟨2, 1, 4, 0, 3⟩
 #guard commonSym p (some q) 6 0 == .D && commonSym p (some q) 6 5 == .F
 #guard commonSym p (some q) 5 0 == .D
 #guard validPeriod 1 500 && !validPeriod 0 500 && validPeriod 3 625 && !validPeriod 2 625
+#guard validPeriod 6 625 && validPeriod 5 1000 && validPeriod 5 10000 && !validPeriod 6 10000
 #guard periodSlots 1 2500 == 5
 #guard overrideFlex .F .U == .U && overrideFlex .D .U == .D
 #guard (DedSlot.explicit 3 2).sym 0 == .D && (DedSlot.explicit 3 2).sym 5 == .F

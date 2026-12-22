@@ -24,6 +24,10 @@ open FiveGLean.TS29501
 #guard resolveLocation "https://a.b/x/v1/ues" "https://c.d/y" == "https://c.d/y"
 #guard resolveLocation "https://a.b/x/v1/ues" "/x/v1/ues/42" == "https://a.b/x/v1/ues/42"
 #guard resolveLocation "https://a.b/x/v1/ues" "42" == "https://a.b/x/v1/42"
+#guard resolveLocation "https://a.b/x/v1/ues" "//c.d/y" == "https://c.d/y"
+#guard resolveLocation "https://a.b/x/v1/ues?k=a/b" "?q=1" == "https://a.b/x/v1/ues?q=1"
+#guard resolveLocation "https://a.b/x/v1/ues?k=a/b" "" == "https://a.b/x/v1/ues?k=a/b"
+#guard resolveLocation "https://a.b" "42" == "https://a.b/42"
 #guard locationRootMayDiffer true true && !locationRootMayDiffer false true
 #guard consumerNextRoot "https://a.b" "https://c.d" == "https://c.d"
 

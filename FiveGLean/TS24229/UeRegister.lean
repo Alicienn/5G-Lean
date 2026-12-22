@@ -71,7 +71,7 @@ the IMEI. -/
 def instanceId (imei meid : Option String) (dualMode : Bool) : Option String :=
   match imei with
   | some i => some ("urn:gsma:imei:" ++ i)
-  | none => if dualMode then none else meid.map ("urn:device-id:meid:" ++ ·)
+  | none => if dualMode then none else meid.map ("urn:3gpp2:meid:" ++ ·)
 
 /-- Whether the Contact header field carries a "+sip.instance" parameter. -/
 @[req "REQ-24229-5.1.1.2.1-016" "REQ-24229-5.1.1.2.1-017" "REQ-24229-5.1.1.2.1-018"

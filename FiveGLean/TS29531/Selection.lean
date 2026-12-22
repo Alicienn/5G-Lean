@@ -206,15 +206,17 @@ def ignoreNssrg (ueSup suppress : Option Bool) : Bool :=
   decide (ueSup = some false) && decide (suppress = some true)
 
 /-- The Configured NSSAI: subscribed S-NSSAIs of the PLMN that are not
-overloaded. A UE without NSSRG support gets only those compatible with its
-default ones, unless the UDM asks otherwise. -/
+overloaded. A UE without NSSRG support gets only those that share all the
+NSSRG values of the default S-NSSAIs (TS 23.501 clause 5.15.12.2), unless the
+UDM asks otherwise. -/
 @[req "REQ-29531-5.2.2.2.2-026" "REQ-29531-5.2.2.2.4-017"]
 def configuredSnssais (n : Nssf) (sub : List SubscribedSnssai) (ueSup suppress : Option Bool) :
     List Snssai :=
   let all := (snssais sub).filter (n.usable none)
   if ignoreNssrg ueSup suppress || !decide (ueSup = some false) then all
-  else compatible (groupsOf sub)
-    ((defaults sub).flatMap (groupsOf sub)) all
+  else
+    let required := (defaults sub).flatMap (groupsOf sub)
+    all.filter fun s => (groupsOf sub s).isEmpty || required.all (groupsOf sub s).contains
 
 theorem configuredSnssais_ignore (n : Nssf) (sub : List SubscribedSnssai) :
     configuredSnssais n sub (some false) (some true) = (snssais sub).filter (n.usable none) := by

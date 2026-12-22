@@ -212,9 +212,14 @@ open FiveGLean.TS38213.GroupDci
 #guard enhType3IndexFromMcs .f1_3 0 [] (fun c => c * 10) == none
 #guard nHarqProcesses none == 8
 #guard nHarqProcesses (some 16) == 16
-#guard nTbMax 2 true false == 1
-#guard nTbMax 2 false false == 2
-#guard nTbMax 2 true true == 2
+#guard nTbMax 2 true false false == 1
+#guard nTbMax 2 false false false == 2
+#guard nTbMax 2 true true false == 2
+#guard nTbMax 2 true false true == 2
+#guard type2MsbBits 5 0 1 == 4 && type2MsbBits 5 1 0 == 6 && type2MsbBits 5 1 1 == 5
+#guard type2LsbBits 1 == 0 && type2LsbBits 2 == 2 && type2LsbBits 5 == 4
+#guard interlaceNotSpecial 0 [true, false] && !interlaceNotSpecial 0 [true, true]
+#guard interlaceNotSpecial 1 [true] && !interlaceNotSpecial 1 [false, false]
 #guard nCbgPerTb true true 4 == 4
 #guard nCbgPerTb true false 4 == 1
 #guard ndiBits true == 1
@@ -227,10 +232,11 @@ def h2 : HarqProc := { acks := [[true], [false]] }
 #guard procBits p2 { h2 with reported := true } == [false, false]
 #guard procBits p2 { acks := [] } == [false, false]
 #guard procBits p2 { h2 with enabled := false } == []
-#guard procBits { p2 with bundling := true } { acks := [[true], [true]] } == [true]
-#guard procBits { p2 with bundling := true } { acks := [[true], [false]] } == [false]
-#guard procBits { p2 with bundling := true } { acks := [[true]] } == [true]
-#guard procBits { p2 with bundling := true } { acks := [[false]] } == [false]
+#guard procBits { p2 with nTb := 1, bundling := true } { acks := [[true], [true]] } == [true]
+#guard procBits { p2 with nTb := 1, bundling := true } { acks := [[true], [false]] } == [false]
+#guard procBits { p2 with nTb := 1, bundling := true } { acks := [[true]] } == [true]
+#guard procBits { p2 with nTb := 1, bundling := true } { acks := [[false]] } == [false]
+#guard procBits { p2 with bundling := true } { acks := [[true], [false]] } == [false, false]
 #guard procBits { p2 with ndi := true } { h2 with ndis := [true, false] } == [true, true, false, false]
 #guard procBits { nTb := 1, nCbg := 4, ndi := false, bundling := false } { acks := [[true, false, true, true]] } ==
   [true, false, true, true]

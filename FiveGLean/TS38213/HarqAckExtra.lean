@@ -23,8 +23,9 @@ Clause 9.1.5 (retransmission of a HARQ-ACK codebook): slot offset from the MCS f
 CORESET pool association, appending the first codebook to the second and the deferred SPS
 HARQ-ACK information, the earlier multi-slot PUCCH, number of bits for the PUCCH power.
 
-The pseudo-code of clause 9.1.4 has lost conditions and the values of the `else` branches
-(AMB-3822); fragments of the pseudo-code (`while`, `end if`) are not linked.
+The conditions and `else` values of the clause 9.1.4 pseudo-code, lost by the plain conversion
+(AMB-3822), were compared with the rendered specification; fragments of the pseudo-code (`while`,
+`end if`) are not linked.
 -/
 
 namespace FiveGLean.TS38213.HarqAckExtra
@@ -91,10 +92,11 @@ def enhType3IndexFromMcs (fmt : DciFmt) (mcsTb1 : Nat) (specialCells : List Nat)
 def nHarqProcesses (provided : Option Nat) : Nat := provided.getD 8
 
 /-- `N_TB,max`: the maximum `maxNrofCodeWordsScheduledByDCI` of the cell when spatial bundling is
-not provided or CBG based feedback is configured, otherwise 1. -/
+not provided, or it is provided and NDI feedback is configured (`NDI_HARQ = 0`), or
+`maxCodeBlockGroupsPerTransportBlock` is provided; otherwise 1. -/
 @[req "REQ-38213-9.1.4-009"]
-def nTbMax (maxCodeWords : Nat) (spatialBundling cbgConfigured : Bool) : Nat :=
-  if spatialBundling && !cbgConfigured then 1 else maxCodeWords
+def nTbMax (maxCodeWords : Nat) (spatialBundling cbgConfigured ndiConfigured : Bool) : Nat :=
+  if spatialBundling && !cbgConfigured && !ndiConfigured then 1 else maxCodeWords
 
 /-- `N_CBG/TB`: the number of HARQ-ACK bits per transport block of clause 9.1.1 when
 `maxCodeBlockGroupsPerTransportBlock` is provided and CBG based one-shot feedback is configured,
@@ -177,8 +179,9 @@ def ndiOf (h : HarqProc) (t : Nat) : Bool := (h.ndis[t]?).getD false
 
 /-- Bits of one HARQ process of a serving cell. With NDI: per transport block the HARQ-ACK bits
 (NACK if there are none) followed by the NDI bit. Without NDI: HARQ-ACK information that was
-obtained and not yet reported, NACK otherwise; per transport block, or one bundled bit. Nothing for
-a process with HARQ feedback disabled. -/
+obtained and not yet reported, NACK otherwise; per transport block, or, when bundled, the AND bit
+once per `N_TB,max` (which is 1 unless CBG transmission is configured). Nothing for a process with
+HARQ feedback disabled. -/
 def procBits (p : T3Params) (h : HarqProc) : List Bool :=
   if !h.enabled then []
   else if p.ndi then
@@ -186,7 +189,7 @@ def procBits (p : T3Params) (h : HarqProc) : List Bool :=
   else
     let fresh := !h.acks.isEmpty && !h.reported
     if p.bundling && p.nCbg == 1 then
-      [if fresh then bundledAck h else false]
+      repeatBits p.nTb fun _ => [if fresh then bundledAck h else false]
     else
       repeatBits p.nTb fun t => if fresh then tbAck p h t else List.replicate p.nCbg false
 
@@ -218,13 +221,13 @@ theorem tbAck_length (p : T3Params) (h : HarqProc) (t : Nat) : (tbAck p h t).len
   · simp only [List.length_take, List.length_append, List.length_replicate]
     omega
 
-/-- A HARQ process contributes `N_TB · (N_CBG + N_NDI)` bits (one bit when bundled), or none when its
+/-- A HARQ process contributes `N_TB · (N_CBG + N_NDI)` bits (`N_TB` when bundled), or none when its
 HARQ feedback is disabled. -/
 theorem procBits_length (p : T3Params) (h : HarqProc) :
     (procBits p h).length =
       if !h.enabled then 0
       else if p.ndi then p.nTb * (p.nCbg + 1)
-      else if p.bundling && p.nCbg == 1 then 1 else p.nTb * p.nCbg := by
+      else if p.bundling && p.nCbg == 1 then p.nTb else p.nTb * p.nCbg := by
   unfold procBits
   by_cases he : h.enabled = true
   · simp only [he, Bool.not_true, Bool.false_eq_true, ite_false]
@@ -234,7 +237,8 @@ theorem procBits_length (p : T3Params) (h : HarqProc) :
       intro t; simp [tbAck_length]
     · simp only [hn]
       by_cases hb : (p.bundling && p.nCbg == 1) = true
-      · simp [hb]
+      · simp only [hb, ite_true, ite_false, Bool.false_eq_true]
+        rw [repeatBits_length _ _ 1 (fun _ => rfl), Nat.mul_one]
       · simp only [hb, ite_false, Bool.false_eq_true]
         rw [repeatBits_length _ _ p.nCbg]
         intro t; split <;> simp [tbAck_length]
@@ -398,7 +402,7 @@ def powerHarqAckBits (nFirst nSecond nThird : Nat) : Nat := nFirst + nSecond + n
 
 theorem appendDeferred_length (f t : List Bool) (s : Option (List Bool)) :
     (appendDeferred f t s).length = f.length + t.length + (s.map List.length).getD 0 := by
-  cases s <;> simp [appendDeferred] <;> omega
+  cases s <;> simp [appendDeferred]; omega
 
 theorem appendFirstToSecond_length (f s : List Bool) :
     (appendFirstToSecond f s).length = totalHarqAckBits f s := by

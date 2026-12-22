@@ -16,8 +16,9 @@ import FiveGLean.Core.Spec
 
 Slot format indexes 56 to 254 are reserved. SBFD symbols, extended cyclic
 prefix, directional collision handling and channel occupancy are out of scope.
-The valid periodicities per numerology are not present in the converted text
-(AMB-3801) and are taken from the specification.
+The valid periodicities per numerology are lost by the plain conversion
+(AMB-3801) and were compared with the rendered specification, as was
+Table 11.1.1-1 (all 56 rows, against the source document).
 -/
 
 namespace FiveGLean.TS38213.SlotFormat
@@ -215,18 +216,21 @@ def commonSym (p1 : Pattern) (p2 : Option Pattern) (j s : Nat) : Sym :=
     let k := j % (p1.period + q.period)
     if k < p1.period then p1.sym k s else q.sym (k - p1.period) s
 
-/-- A slot configuration period in units of 1/8 ms is `valid` for a
-numerology `mu`: 0.5 ms for `mu ∈ {1,2,3}`, 0.625 ms for `mu = 3`, 1 ms, 2 ms,
-3, 4, 5, 10 ms for all `mu ≤ 3`, 1.25 ms for `mu ∈ {2,3}`, 2.5 ms for
-`mu ∈ {1,2,3}`. -/
+/-- A slot configuration period of `us` microseconds is valid for the reference
+SCS configuration `mu` (`μ_ref ∈ {0, 1, 2, 3, 5, 6}`). The clause restricts
+0.625 ms to `μ ∈ {3, 5, 6}`, 1.25 ms to `{2, 3, 5, 6}`, 2.5 ms to
+`{1, 2, 3, 5, 6}` and 10 ms to `{0, 1, 2, 3, 5}`. The other periods have no
+stated restriction but must be a whole number of slots (0.5 ms excludes
+`μ = 0`). -/
 @[req "REQ-38213-11.1-013" "REQ-38213-11.1-014" "REQ-38213-11.1-015" "REQ-38213-11.1-016"]
 def validPeriod (mu : Nat) (us : Nat) : Bool :=
   match us with
-  | 500 => decide (1 ≤ mu ∧ mu ≤ 3)
-  | 625 => decide (mu = 3)
-  | 1250 => decide (2 ≤ mu ∧ mu ≤ 3)
-  | 2500 => decide (1 ≤ mu ∧ mu ≤ 3)
-  | 1000 | 2000 | 3000 | 4000 | 5000 | 10000 => decide (mu ≤ 3)
+  | 500 => decide (mu ∈ [1, 2, 3, 5, 6])
+  | 625 => decide (mu ∈ [3, 5, 6])
+  | 1250 => decide (mu ∈ [2, 3, 5, 6])
+  | 2500 => decide (mu ∈ [1, 2, 3, 5, 6])
+  | 10000 => decide (mu ∈ [0, 1, 2, 3, 5])
+  | 1000 | 2000 | 3000 | 4000 | 5000 => decide (mu ∈ [0, 1, 2, 3, 5, 6])
   | _ => false
 
 /-- Number of slots of a period of `us` microseconds: `us · 2^mu / 1000`. -/
@@ -234,7 +238,7 @@ def validPeriod (mu : Nat) (us : Nat) : Bool :=
 def periodSlots (mu us : Nat) : Nat := us * 2 ^ mu / 1000
 
 /-- Every valid period is a whole number of slots and divides 20 ms. -/
-theorem validPeriod_slots : ∀ mu ∈ List.range 4, ∀ us ∈ [500, 625, 1000, 1250, 2000, 2500, 3000,
+theorem validPeriod_slots : ∀ mu ∈ List.range 7, ∀ us ∈ [500, 625, 1000, 1250, 2000, 2500, 3000,
     4000, 5000, 10000], validPeriod mu us = true → (us * 2 ^ mu) % 1000 = 0 := by
   decide
 
