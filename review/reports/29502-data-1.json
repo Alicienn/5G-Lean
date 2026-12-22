@@ -1,0 +1,6 @@
+{
+ "scope": "TS 29.502 clauses 6.1.6.2.2 to 6.1.6.2.8",
+ "reviewer": "V3 blind review",
+ "findings": 23,
+ "resolution": "High and medium findings fixed in the same change. Low: toBeSwitched kept (ambiguous text)."
+}
