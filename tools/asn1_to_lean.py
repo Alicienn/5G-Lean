@@ -43,6 +43,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asn1_export  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 IR_DIR = ROOT / "build" / "asn1"
 RAW_DIR = ROOT / "raw"
@@ -275,7 +278,7 @@ def generate(tsnodot: str, part_size: int) -> str:
     lines.append("  names := #[\n    " + ",\n    ".join(lean_string(n) for n in g.names) + "]")
     lines.append("")
     lines.append("/-- Whether PER of this TS is aligned (APER) or unaligned (UPER). -/")
-    lines.append(f"def aligned : Bool := {'false' if tsnodot == '38331' else 'true'}")
+    lines.append(f"def aligned : Bool := {'true' if asn1_export.aligned(tsnodot) else 'false'}")
     lines.append("")
     lines.append(f"/-- The number of named types (the size of `env`). -/\ndef size : Nat := {len(g.entries)}")
     lines.append("")
