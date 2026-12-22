@@ -300,6 +300,9 @@ import FiveGLean.TS38213.HarqTests
 import FiveGLean.TS38213.PdcchValidation
 import FiveGLean.TS38213.PdcchMonitoring
 import FiveGLean.TS38213.PdcchTests
+import FiveGLean.TS38213.SlotFormatTable
+import FiveGLean.TS38213.SlotFormatRules
+import FiveGLean.TS38213.SlotFormatTests
 import FiveGLean.TS38213.Tests
 import FiveGLean.TS38213.UciTests
 import FiveGLean.TS38213.RemainderTests
