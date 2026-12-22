@@ -141,6 +141,11 @@ and the default bearer QoS, as in clauses 4.5.2.0, 4.5.5.2 and 4.5.5.9. -/
 def priorityBearerProcedures (invoked : Bool) : Bool × List String :=
   (invoked, ["4.5.2.0", "4.5.5.2", "4.5.5.9"])
 
+/-- The default bearer QoS of a Priority EPS Bearer Service follows clause 4.5.5.9. -/
+@[req "REQ-29212-4.5.19.1.2-005"]
+theorem priorityBearer_default (i : Bool) : "4.5.5.9" ∈ (priorityBearerProcedures i).2 := by
+  simp [priorityBearerProcedures]
+
 /-- IMS multimedia priority: on a session indication (or active IMS signalling priority) the
 default bearer gets the priority ARP and the MPS rules are derived from Rx; on release of all
 MPS sessions with signalling priority off the MPS rules are deleted and ARPs reverted. -/
