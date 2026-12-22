@@ -85,7 +85,7 @@ theorem activeRule_visited (higher : UInt8 → UInt8 → Bool) (x : WlanCtx) (l 
     (r : SourcedRule) (h : activeRule higher x l = some r) (hr : x.roaming = true)
     (hv : l.any (·.visited) = true) (hh : l.any (!·.visited) = true) : r.visited = true := by
   have m := (List.mem_filter.mp (best_mem _ _ _ h)).1
-  simp only [precedenceSet, hr, hv, hh, Bool.and_self, if_true] at m
+  simp only [precedenceSet, hr, hv, hh, Bool.and_self, ite_true] at m
   exact (List.mem_filter.mp m).2
 
 /-- Home operator only entries carry neither a preferred SSID list nor a roaming partner
