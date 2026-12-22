@@ -31,5 +31,8 @@ import FiveGLean.TS24554.DiscoveryMonitor
 import FiveGLean.TS24554.DiscoveryModelB
 import FiveGLean.TS24554.DiscoveryMatchReport
 import FiveGLean.TS24554.DiscoveryUpdate
+import FiveGLean.TS24554.DiscoveryPc5
+import FiveGLean.TS24554.DiscoveryGroup
+import FiveGLean.TS24554.DiscoveryResources
 import FiveGLean.TS24554.Xml
 import FiveGLean.TS24554.Tests
