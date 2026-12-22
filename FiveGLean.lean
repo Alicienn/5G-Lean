@@ -60,6 +60,20 @@ import FiveGLean.TS29122.Procedures.Sessions
 import FiveGLean.TS29122.Procedures.Triggering
 import FiveGLean.TS29122.Security
 import FiveGLean.TS29212
+import FiveGLean.TS29503.Common
+import FiveGLean.TS29503.OpsUeau
+import FiveGLean.TS29503.OpsSdm
+import FiveGLean.TS29503.OpsUecm
+import FiveGLean.TS29503.OpsEe
+import FiveGLean.TS29503.OpsPp
+import FiveGLean.TS29503.OpsNiddau
+import FiveGLean.TS29503.OpsMt
+import FiveGLean.TS29503.OpsSsau
+import FiveGLean.TS29503.OpsRsds
+import FiveGLean.TS29503.Protocol
+import FiveGLean.TS29503.UeAuth
+import FiveGLean.TS29503.Uecm
+import FiveGLean.TS29503.Sdm
 import FiveGLean.TS29504.DataRepository
 import FiveGLean.TS29504.Subscriptions
 import FiveGLean.TS29504.Protocol
@@ -135,6 +149,8 @@ import FiveGLean.TS36331.Bearers
 import FiveGLean.TS36331.SystemInfo
 import FiveGLean.TS36331.InterRat
 import FiveGLean.TS36331.Transfer
+import FiveGLean.TS36331.SCell
+import FiveGLean.TS36331.UeInformation
 import FiveGLean.TS36331.SystemInfoTests
 import FiveGLean.TS36423.EnDc.Admission
 import FiveGLean.TS36423.EnDc.Context
@@ -469,6 +485,7 @@ import FiveGLean.TS29501.VersioningExtras
 import FiveGLean.TS29501.VersioningExtrasTests
 import FiveGLean.TS38414
 import FiveGLean.TS38415
+import FiveGLean.TS38423
 import FiveGLean.TS23501
 import FiveGLean.TS24301.AttachInit
 import FiveGLean.TS24301.AttachInitTests
@@ -936,6 +953,26 @@ import FiveGLean.E2E.Network
 import FiveGLean.E2E.Handlers
 import FiveGLean.E2E.Scenarios
 import FiveGLean.E2E.Theorems
+import FiveGLean.TS23122.Basic
+import FiveGLean.TS23122.Lists
+import FiveGLean.TS23122.Selection
+import FiveGLean.TS23122.SelectionProofs
+import FiveGLean.TS23122.Nas
+import FiveGLean.TS23122.Tests
+import FiveGLean.TS23122.Disaster
+import FiveGLean.TS23122.Rlos
+import FiveGLean.TS23122.Manual
+import FiveGLean.TS23122.Periodic
+import FiveGLean.TS23122.Sidelink
+import FiveGLean.TS23122.Service
+import FiveGLean.TS23122.Mint
+import FiveGLean.TS23122.Registration
+import FiveGLean.TS23122.Updating
+import FiveGLean.TS23122.SnpnData
+import FiveGLean.TS23122.SnpnSelection
+import FiveGLean.TS23122.Sor
+import FiveGLean.TS23122.SorCmci
+import FiveGLean.TS23122.SorNetwork
 import FiveGLean.E2E.Timed
 
 /-!

@@ -33,6 +33,17 @@ Rules:
 
 None yet.
 
+### AMB-2950301: TS 29.503 authentication method of an N5GC device
+
+- **TS / clause**: TS 29.503, clause 5.4.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The clause says the method "shall be EAP based" without naming which one when the subscription provisions 5G AKA.
+- **Interpretation chosen**: EAP-TLS (the method of TS 33.501 Annex O); an already EAP based method is kept.
+- **Alternatives**: EAP-AKA'.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29503.Ueau.selectMethod`
+
 ### AMB-2952201: TS 29.522 label of the A-TID in the AKMA Key Identifier
 
 - **TS / clause**: TS 29.522, clause 5.14.5.4.2 (type AKId)
@@ -7030,6 +7041,32 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
 
+### AMB-2312201: "Unless no other PLMN is available" for several temporary lists
+
+- **TS / clause**: TS 23.122, clauses 3.1 and 4.4.3.1.1 i)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Each temporary list ("PLMNs with E-UTRAN not allowed", N1 mode not allowed, voice not possible, ...) excludes its PLMNs "unless no other PLMN is available". Nothing says whether a PLMN that another list excludes counts as "available".
+- **Interpretation chosen**: The lists act together: the avoided combinations are left out as long as one combination avoided by none of them is a candidate.
+- **Alternatives**: apply the lists one after the other in some order.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23122.SelContext.avoided`, `preferred`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2312202: Which access technologies the voice lists and timers cover
+
+- **TS / clause**: TS 23.122, clauses 3.1 and 4.4.3.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: (a) "E-UTRA access technology" in the voice list of E-UTRAN could include satellite E-UTRAN. (b) The maximum of timers TD to TH is "the maximum possible value of background scanning timer T", which clause 4.4.3.3.1 multiplies by an integer M without bound for satellite access with a shared MCC.
+- **Interpretation chosen**: (a) terrestrial E-UTRAN only, per the definition of clause 1.2. (b) the value for M equal to one (8 hours, or 240 hours).
+- **Alternatives**: include satellite E-UTRAN; scale the bound by M.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23122.SoftList.covers`, `timerCeiling`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2952001: SM_CONGESTION needs a feature that Nnwdaf_EventsSubscription does not define
 
 - **TS / clause**: TS 29.520, clauses 4.2.2.2.2, 5.1.6.3.4 and 5.1.8 (Table 5.1.8-1)
@@ -7103,6 +7140,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.deactivationDelay`, `window_after_deactivation`
 
+### AMB-2312203: What the "current value" of a running Tsor-cm timer is
+
+- **TS / clause**: TS 23.122, annex C, clause C.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: A new SOR-CMCI replaces the value of a running timer, "without stopping and restarting" it, when the new value is smaller than the "current value". A timer started for a new session is capped by the highest "current value" of the running timers. The current value can be the expiry set when the timer was started, or the time that remains.
+- **Interpretation chosen**: the expiry measured from the start of the timer.
+- **Alternatives**: the remaining time, which makes both rules depend on when they are applied.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23122.updateTimer`, `onNewActivity`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
 - **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6
@@ -7124,3 +7174,29 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: apply K_n or K_r in the TDD expression too.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36133.tddInterIdentifyMs`
+
+### AMB-3842301: XnAP sentences cut at their bulleted lists
+
+- **TS / clause**: TS 38.423, clauses 8.3.4.4 and 8.4.2.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: conversion loss
+- **Issue**: The extracted requirement sentences REQ-38423-8.3.4.4-005 and REQ-38423-8.4.2.4-002 are fragments: the first stops at "the S-NG-RAN node shall" (the consequences are bullets), the second starts at "then" (its conditions are in the preceding bullet).
+- **Interpretation chosen**: model the full bulleted text of the converted clause: a colliding modification request fails the S-node initiated modification and stops TXnDCoverall; a "cancel" list is ignored unless it equals a previously received list.
+- **Alternatives**: read the fragments alone (would ignore every cancel list).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38423.Dc.modification_collision`, `FiveGLean.TS38423.Mgmt.appliedCancellation`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3842302: Xn removal when the benefit value is not below the threshold
+
+- **TS / clause**: TS 38.423, clause 8.4.6.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-38423-8.4.6.2-004 obliges the node to accept a removal when its Xn Benefit Value is below the Xn Removal Threshold, and says nothing when it is not.
+- **Interpretation chosen**: the node refuses with XN REMOVAL FAILURE.
+- **Alternatives**: the node decides freely.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38423.Mgmt.removalAnswer`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
