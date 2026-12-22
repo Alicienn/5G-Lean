@@ -396,7 +396,7 @@ theorem conceal_some (pr : Profile) (hnPub ephPriv plain out : List UInt8)
     | none => simp [conceal, hE, hZ] at h
     | some z =>
       simp [conceal, hE, hZ] at h
-      exact ⟨eph, z, hE, hZ, h.symm⟩
+      exact ⟨eph, z, rfl, rfl, h.symm⟩
 
 /-- De-concealment inverts concealment whenever the Diffie-Hellman computations of the two
 sides agree on the ephemeral key actually used. -/
