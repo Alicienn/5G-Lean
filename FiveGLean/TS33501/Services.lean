@@ -193,13 +193,13 @@ theorem forwardedNonce_injective (v v' : BitVec 32) (c c' : BitVec 64)
     rw [BitVec.getLsbD_append, BitVec.getLsbD_append] at this
     have h64 : ¬ 64 + i < 64 := by omega
     have hsub : 64 + i - 64 = i := by omega
-    simp only [h64, decide_false, cond_false, Bool.false_eq_true, if_false, hsub] at this
+    simp only [h64, ite_false, hsub] at this
     rwa [BitVec.getLsbD_eq_getElem hi, BitVec.getLsbD_eq_getElem hi] at this
   · apply BitVec.eq_of_getElem_eq
     intro i hi
     have := congrArg (fun x : BitVec 96 => x.getLsbD i) h
     rw [BitVec.getLsbD_append, BitVec.getLsbD_append] at this
-    simp only [hi, decide_true, cond_true, if_true] at this
+    simp only [hi, ite_true] at this
     rwa [BitVec.getLsbD_eq_getElem hi, BitVec.getLsbD_eq_getElem hi] at this
 
 /-- Each counter is accepted once; a repeated one discards the packet. -/

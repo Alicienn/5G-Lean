@@ -43,7 +43,7 @@ theorem optDec_enc {α : Type} {d : Decoder α} {f : α → Bytes} {o : Option �
   | none => subst hp; simp [optDec, optEnc]
   | some a =>
     subst hp
-    simp only [optDec, optEnc, Option.isSome_some, if_true]
+    simp only [optDec, optEnc, Option.isSome_some, ite_true]
     rw [bind_ok (h a rfl)]; rfl
 
 /-- A list of pairs of `k1`-octet and `k2`-octet integers. -/
@@ -209,22 +209,22 @@ theorem decode_encode (f : DlUserData) (rest : Bytes) (h : f.wf) :
     intro h; unfold newIe at h; simp only [Bool.or_eq_false_iff] at h; exact ⟨h.1.1, h.1.2, h.2⟩
   have gk0 : bitAt ((if f.newIe = true then some (mk8 false false false false false f.rtPolling.isSome f.retransBlocks.isSome f.retransSn.isSome) else none).getD 0) 0 = f.retransSn.isSome := by
     by_cases hn : f.newIe = true
-    · rw [if_pos hn]; simpa using d0
+    · rw [ite_eq_left hn]; simpa using d0
     · have hn' : f.newIe = false := by simpa using hn
       obtain ⟨h0, h1, h2⟩ := hn0 hn'
-      rw [if_neg hn]; simp [h0, h1, h2, bitAt]
+      rw [ite_eq_right hn]; simp [h0, bitAt]
   have gk1 : bitAt ((if f.newIe = true then some (mk8 false false false false false f.rtPolling.isSome f.retransBlocks.isSome f.retransSn.isSome) else none).getD 0) 1 = f.retransBlocks.isSome := by
     by_cases hn : f.newIe = true
-    · rw [if_pos hn]; simpa using d1
+    · rw [ite_eq_left hn]; simpa using d1
     · have hn' : f.newIe = false := by simpa using hn
       obtain ⟨h0, h1, h2⟩ := hn0 hn'
-      rw [if_neg hn]; simp [h0, h1, h2, bitAt]
+      rw [ite_eq_right hn]; simp [h1, bitAt]
   have gk2 : bitAt ((if f.newIe = true then some (mk8 false false false false false f.rtPolling.isSome f.retransBlocks.isSome f.retransSn.isSome) else none).getD 0) 2 = f.rtPolling.isSome := by
     by_cases hn : f.newIe = true
-    · rw [if_pos hn]; simpa using d2
+    · rw [ite_eq_left hn]; simpa using d2
     · have hn' : f.newIe = false := by simpa using hn
       obtain ⟨h0, h1, h2⟩ := hn0 hn'
-      rw [if_neg hn]; simp [h0, h1, h2, bitAt]
+      rw [ite_eq_right hn]; simp [h2, bitAt]
   rw [gk0, gk1, gk2]
   rw [bind_ok (optDec_enc rfl _ (fun a ha => beNat_append 3 a _ (by have := hrt a ha; unfold sn18 at this; omega)))]
   rw [bind_ok (optDec_enc rfl _ (fun l hl => countedDec_enc 3 1 l _ (by have := (hrb l hl).1; unfold countOk at this; omega) (fun p hp => by have := (hrb l hl).2 p hp; unfold sn18 at this; simp; omega)))]

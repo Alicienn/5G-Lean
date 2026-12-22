@@ -367,7 +367,7 @@ theorem blocked_highPriority (t : BoTable) (r : BoRequest) (h : r.highPriority =
 timers T3396, T3584 and T3585. -/
 theorem blocked_dataOff_congestion (t : BoTable) (r : BoRequest) (h : r.dataOffReport = true)
     (hk : ∀ e ∈ t, e.kind ≠ .other) : blocked t r = false := by
-  simp only [blocked, Bool.and_eq_false_iff, Bool.not_eq_false', Bool.false_or]
+  simp only [blocked, Bool.and_eq_false_iff, Bool.not_eq_false']
   right
   simp only [List.any_eq_false]
   intro e he
@@ -401,7 +401,7 @@ theorem tickTable_pos (t : BoTable) : ∀ e ∈ tickTable t, e.active = true := 
   simp only [tickTable, List.mem_map, List.mem_filter] at he
   obtain ⟨x, ⟨_, hx⟩, rfl⟩ := he
   cases hr : x.remaining with
-  | none => simp [BoEntry.active, hr]
+  | none => simp [BoEntry.active]
   | some n => simp [hr] at hx; simp [BoEntry.active]; omega
 
 /-- A started timer blocks a matching request (ordinary UE, no exemption). -/
@@ -425,7 +425,7 @@ theorem start_t3585_both (t : BoTable) (b : BoStart) (e : BoEntry) (he : b.entry
     (hk : e.kind = .t3585) (ha : e.access = none) :
     ∀ x ∈ startBackoff t b, x ≠ e → ¬ (x.kind = .t3585 ∧ x.snssai = e.snssai ∧ x.access.isSome = true) := by
   intro x hx hne ⟨h3, h4, h5⟩
-  simp [startBackoff, he, hk, ha, h3, h4, h5] at hx
+  simp [startBackoff, he, hk, ha, h3, h4] at hx
   rcases hx with h | ⟨_, h, _⟩
   · exact hne h
   · simp [h] at h5

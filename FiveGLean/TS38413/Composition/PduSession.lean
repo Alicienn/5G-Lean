@@ -308,7 +308,7 @@ theorem pdu_response_has_request (kind : LinkKind) (cg : GnbCfg) (ca : AmfCfg) (
   refine ⟨r, rfl, q, hq, h.recvBASent q hq, ?_⟩
   -- a request key is empty or a singleton
   cases p <;> simp only [reqKey] at hkq ⊢ <;>
-    (split at hkq <;> simp_all <;> split at hkq <;> simp_all)
+    (split at hkq <;> simp_all)
 
 /-- (2c) Exactly one response per request: for every set of PDU session IDs, the number of
 responses sent with this set plus the number of requests in progress with this set is the number of
