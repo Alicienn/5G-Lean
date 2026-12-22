@@ -64,5 +64,9 @@ equations, e.g. with libreoffice-math installed).
 | 29.501 | 4.6.1.1.1.2, 4.4.1 | `isIpHost`, `hostIsFqdn` lexical tests | none | the TS does not define FQDN or IP syntax | unchecked |
 | 29.501 | 5.1.2, 5.1.3.2, 5.1.4 | `looksPlural` (suffix `s`), noun and verb dictionaries as parameters, `toLowerWithHyphen` | none | the TS gives examples only, no algorithm | unchecked |
 | 33.501 | 6.1.3.2 | `FiveGLean.TS33501.separationBit` | none | position of the AMF separation bit in AUTN (TS 33.102, not in the converted text of TS 33.501) | unchecked |
+| 29.510 | 6.1.6.2.47 | `FiveGLean.TS29510.Data.Info.tbcd` | none | TBCD nibble order and `0xF` filler are defined outside the TS | unchecked |
+| 29.510 | 6.1.3.6.2 | `FiveGLean.TS29510.Data.isUuidV4` | none | UUID version and variant characters are defined in RFC 9562 | unchecked |
+| 29.510 | 6.1.6.2.46 | `FiveGLean.TS29510.Data.Info.lmfAnNodeTypes` values `GNB`, `NG_ENB` | none | the TS names "gNB or NG-eNB", the enumeration strings are from TS 29.572 | unchecked |
 | 33.501 | 6.16.2.3 | `FiveGLean.TS33501.shortResumeMacI` | none | the 16-bit token is taken as the 16 least significant bits of the MAC, by analogy with clause 6.11 (clause 6.16.2.3 only gives the length) | unchecked |
+| 29.571 | 5.3.2 | `FiveGLean.TS29571.isUuidV4` | none | position of the version digit of a UUID is defined in IETF RFC 9562, not in the TS | unchecked |
 | 33.501 | A.3 | `FiveGLean.TS33501.ckIkPrime` | none | FC value 0x20, the parameter order and the split of the output into CK' and IK' come from TS 33.402 clause A.2, not converted here | unchecked |

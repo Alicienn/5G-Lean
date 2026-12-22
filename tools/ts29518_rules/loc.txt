@@ -1,0 +1,153 @@
+@6.4.6.2.2 RequestPosInfo
+001|lcsClientType|C|lcsClientType
+002|lcsLocation|C|requestedLocationMeasurement
+003|supi|R|supiAvailable
+004|gpsi|R|gpsiAvailable
+005|requestedRangingSlResult|C|requestedRangingSlResultType
+006|lmfId|C|lmfToSelect
+007|priority|C|lcsClientPriority
+008|lcsQoS|C|requestedQualityOfService
+009|lcsQoS|F|multipleQosClass&!mutiqosSupported
+010|velocityRequested|C|velocityOfTargetRequested
+011|lcsSupportedGADShapes|C|gadShapeSupportedByClient
+012|locationNotificationUri|R|deferredLocation&eventNotifyRequired
+013|supportedFeatures|R|locationFeatureSupported
+014|oldGuami|R|amfPlannedRemoval&towardsTargetAmf&ueAmfUnavailable
+015|pei|R|!@supi&!@gpsi
+016,017,023|ldrType|R|deferredLocation
+018|hgmlcCallBackURI|R|pniNpnSignallingOptimisation
+019|hgmlcAddr|R|@hgmlcCallBackURI&ueMayMoveToEps
+020|hgmlcAddr|C|hGmlcRlpServerAddress
+021,027,036|lirGmlcCallBackUri|R|intermediateLocationIndTrue
+022|lirGmlcCallBackUri|C|intermediateReportCallbackOfGmlc
+024|ldrReference|R|pniNpnSignallingOptimisation
+025|epsLdrReference|R|@ldrReference&ueMayMoveToEps
+026|epsLdrReference|C|epsLdrReferenceAfterEpsMove
+028|lirReference|C|multipleLocationRequestReference
+029|periodicEventInfo|R|ldrTypePeriodic
+030|areaEventInfo|R|ldrTypeAreaEvent
+031|motionEventInfo|R|ldrTypeMotion
+032|reliableLocReq|V|reliableLocationRequired|true
+033|reliableLocReq|C|reliableLocationIndication
+034|intermediateLocationInd|V|intermediateResponsesAccepted|true
+035|intermediateLocationInd|C|intermediateResponseAcceptanceOfConsumer
+037|maxRespTime|C|maximumTimeForFinalResponse
+038|maxRespTime|O|amfOverwritesWhenForwardingToLmf
+039|ueUnawareInd|V|ueUnawarePositioningRequired|true
+040|ueUnawareInd|T|true
+041|lpHapType|V|lowPowerHighAccuracyRequested|LOW_POW_HIGH_ACCU_POS
+042|evtRptAllowedAreas|C|eventReportAllowedAreas
+043|reportingInd|O|@evtRptAllowedAreas
+044|reportingInd|C|reportInsideOrOutsideAllowedAreas
+045|integrityRequirements|C|integrityRequirements
+046|upLocRepInfoAf|R|locationReportingOverUserPlane
+047|upLocRepInfoAf|O|userPlaneReportingAdditionalInfo
+048|mappedQoSEps|F|!multipleQosClass
+049|mappedQoSEps|C|mappedEpsLocationQos
+050|coordinateID|O|requestedResultAbsoluteLocation
+@6.4.6.2.3 ProvidePosInfo
+001|locationEstimate|C|ueLocationEstimateAndAccuracy
+002|localLocationEstimate|C|localAreaInReferenceSystem
+003|accuracyFulfilmentIndicator|C|whetherRequestedAccuracyMet
+004|ageOfLocationEstimate|C|ageOfLocationEstimate
+005|timestampOfLocationEstimate|C|utcTimeOfEstimate
+006|velocityEstimate|C|targetVelocityAndUncertainty
+007|positioningDataList|C|nonGanssMethodUsage
+008|gnssPositioningDataList|C|ganssMethodUsage
+009|ecgi|C|servingEutranCell
+010|ncgi|C|servingNrCellOfUeOrRelay
+011,024,026,027|remoteUeInd|R|receivedFromLmf
+012|remoteUeInd|T|true
+013|targetServingNode|C|targetNodeForIntra5gsEmergencyHandover
+014,017|targetMmeName|R|imsEmergencyHandoverToEps
+015,018|targetMmeName|O|handoverFrom5gsToEps
+016|targetMmeName|C|targetMmeDiameterHost
+019|targetMmeRealm|C|targetMmeDiameterRealm
+020|utranSrvccInd|V|srvccToUtranImsEmergency|true
+021,025|utranSrvccInd|C|srvccToUtranIndication
+022|supportedFeatures|R|locationFeatureSupported
+023|achievedQos|C|achievedLocationQosAccuracy
+028|acceptedPeriodicEventInfo|C|acceptedPeriodicReportingInfo
+029|haGnssMetrics|S|receivedFromLmf
+030|haGnssMetrics|C|highAccuracyGnssMetrics
+031|indoorOutdoorInd|C|whetherUeIndoorOrOutdoor
+032,033|losNlosMeasureInd|C|losOrNlosMeasurementUsed
+034|integrityResult|S|integrityRequirementsInRequest
+035|integrityResult|C|integrityResult
+@6.4.6.2.4 NotifiedPosInfo
+001|locationEvent|C|eventTriggeringLocationProcedure
+002|supi|C|availableSupi
+003|gpsi|C|availableGpsi
+004|pei|C|availablePei
+005|locationEstimate|C|ueLocationEstimateAndAccuracy
+006|localLocationEstimate|C|localAreaInReferenceSystem
+007|ageOfLocationEstimate|C|ageOfLocationEstimate
+008|timestampOfLocationEstimate|C|utcTimeOfEstimate
+009|velocityEstimate|C|targetVelocityAndUncertainty
+010|positioningDataList|C|nonGanssMethodUsage
+011|gnssPositioningDataList|C|ganssMethodUsage
+012|ecgi|C|servingEutranCell
+013|ncgi|C|servingNrCellOfUeOrRelay
+014,030|remoteUeInd|R|receivedFromLmf
+015,039|remoteUeInd|T|true
+016|servingNode|C|servingNodeAddress
+017|servingNode|C|targetSideServingNodeAddress
+018|servingNode|C|newServingNodeAddress
+019,021|targetMmeName|R|imsEmergencyHandoverToEps
+020|targetMmeName|C|targetMmeDiameterHost
+022|targetMmeRealm|C|targetMmeDiameterRealm
+023|utranSrvccInd|V|srvccToUtranImsEmergency|true
+024|utranSrvccInd|C|srvccToUtranIndication
+025|hgmlcCallBackURI|R|deferredLocationEvent&consumerNotHGmlc
+026|ldrReference|R|deferredLocationEvent
+027|servingLMFIdentification|R|deferredPeriodicOrTriggeredEvent&servingLmfChosen
+028|terminationCause|R|deferredLocationEvent&deferredLocationTerminated
+029|achievedQos|C|achievedLocationQosAccuracy
+031|mscServerId|O|srvccFromNgRanToUtran
+032|mscServerId|C|mscServerE164SelectedByMmeSrvcc
+033|haGnssMetrics|S|receivedFromLmf
+034|haGnssMetrics|C|highAccuracyGnssMetrics
+035|indoorOutdoorInd|C|whetherUeIndoorOrOutdoor
+036|integrityResult|S|integrityRequirementsInRequest
+037|integrityResult|C|integrityResult
+038|nrppaPeriodicInd|V|periodicEstimatesFromNrppaMeasurement|true
+@6.4.6.2.5 RequestLocInfo
+001|req5gsLoc|V|locationRequestedInNpli|true
+002,004,006,008|req5gsLoc|C|npliRequestIndication
+003|reqCurrentLoc|O|locationRequestedInNpli
+005|reqRatType|V|ratTypeRequestedInNpli|true
+007|reqTimeZone|V|timeZoneRequestedInNpli|true
+009|supportedFeatures|R|locationFeatureSupported
+010|oldGuami|R|amfPlannedRemoval&towardsTargetAmf&ueAmfUnavailable
+@6.4.6.2.6 ProvideLocInfo
+001|currentLoc|R|locationRequestedByConsumer
+002|currentLoc|C|whetherLocationIsCurrent
+003|location|C|ueLocation
+004|location|C|exactlyOneUserLocationKind
+005|location|C|eutraOrNrUserLocation
+006|additionalLocation|R|@location&both3gppAndNon3gppReported
+007|additionalLocation|C|non3gppUserLocation
+008|geoInfo|C|ueGeographicalInformation
+009|locationAge|C|ageOfLocationInformation
+010|ratType|C|currentRatType
+011|timezone|C|ueLocalTimeZone
+012|supportedFeatures|R|locationFeatureSupported
+@6.4.6.2.7 CancelPosInfo
+001|servingLMFIdentification|R|servingLmfAvailable
+002|supportedFeatures|R|locationFeatureSupported
+003|nrppaPeriodicInd|V|lmfIndicatedNrppaPeriodic|true
+004|nrppaPeriodicInd|T|true
+005|hgmlcAddr|R|deferredLocationInitiatedInEps&ueLacksHgmlcCallbackUri
+006|hgmlcAddr|C|hGmlcRlpAddressProvidedToUe
+007|epsLdrReference|R|deferredLocationInitiatedInEps&ueLacksLdrReference
+008|epsLdrReference|C|epsLdrReferenceProvidedToUe
+=
+=/-- `Namf_Location` defines no simple data type of its own. -/
+=@[req "REQ-29518-6.4.6.3.2-001"]
+=def locSimpleTypes : List String := []
+=
+=/-- Whether a `LocationType` asks for a location estimate:
+="NOTIFICATION_VERIFICATION_ONLY" only notifies or verifies with the target UE. -/
+=@[req "REQ-29518-6.4.6.3.3-001"]
+=def locationEstimateWanted (locationType : String) : Bool :=
+=  locationType != "NOTIFICATION_VERIFICATION_ONLY"

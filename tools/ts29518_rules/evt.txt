@@ -1,0 +1,336 @@
+@6.2.6.2.2 AmfEventSubscription
+001|notifyCorrelationId|C|correlationIdIncludedInNotifications
+002|notifyCorrelationId|C|uniquePerSubscriptionForConsumer
+003|subsChangeNotifyUri|R|createdOnBehalfOfAnotherNf
+004|subsChangeNotifyCorrelationId|R|subscribingOnBehalfOfAnotherNf
+005|subsChangeNotifyCorrelationId|C|notificationCorrelationId
+006|subsChangeNotifyCorrelationId|C|includedInSubscriptionIdChangeNotifications
+007|subsChangeNotifyCorrelationId|C|uniquePerSubscriptionForConsumer
+008,010|excludeSupiList|O|groupSubscription
+009|excludeSupiList|C|supisExcludedFromGroup
+011|excludeGpsiList|C|gpsisExcludedFromGroup
+012|includeSupiList|O|groupSubscription
+013|includeSupiList|C|supisIncludedInGroup
+014|includeGpsiList|O|groupSubscription
+015|includeGpsiList|C|gpsisIncludedInGroup
+016|anyUE|V|appliesToAnyUe|TRUE
+017|anyUE|V|eventTypeSnssaiTaMappingReport|TRUE
+018|options|O|consumerDescribesReportGeneration
+019|options|C|absenceMeansOneTimeReport
+020|sourceNfType|S|createdByIntermediateNfForSourceNf
+021|sourceNfType|C|nfTypeOfSourceNf
+022|termNotifyInd|C|whetherTerminationNotificationRequested
+@6.2.6.2.3 AmfEvent
+001|immediateFlag|C|absentMeansNoImmediateReport
+002|areaList|C|severalAreasOnlyForPresenceReporting
+003|locationFilterList|C|absentMeansReportTaChange
+004|locationTrendsFilterList|C|absentMeansReportTaGranularity
+005|reportUeReachable|V|sourceAmfRequestsReachabilityNotification|true
+006,007|reportUeReachable|C|targetAmfNotifiesWhenReachable
+008|reportUeReachable|C|falseMeansNoNotifyUntilNextTrigger
+009|reachabilityFilter|C|reachabilityReportFilter
+010|reachabilityFilter|C|statusChangeReportsCurrentState
+011|reachabilityFilter|C|dlTrafficFilterReportsReachableImmediately
+012|udmDetectInd|O|reachableForDlTrafficSubscription
+013|udmDetectInd|C|whetherDetectedAtUdm
+014|maxReports|O|triggerContinuousOrPeriodic
+015|maxReports|C|appliedToEachGroupMember
+016|maxReports|C|remainingReportsAfterAmfTransfer
+017|maxReports|C|remainingReportsZeroWhenAllSent
+018|presenceInfoList|C|praIdAsMapKey
+019|presenceInfoList|C|withoutPresenceState
+020|areaList|F|@presenceInfoList
+021|maxResponseTime|R|udmSubscribesDlTrafficReachabilityForAf&afSetsMaxResponseTime
+022|maxResponseTime|C|maxResponseTimeOfAf
+023|targetArea|R|eventTypeSnssaiTaMappingReport
+024|targetArea|C|taiListToApply
+025|snssaiFilter|O|eventTypeSnssaiTaMappingReport
+026|snssaiFilter|R|ueMmTransactionReportOnSlices
+027|snssaiFilter|C|snssaiListToApply
+028|ueInAreaFilter|O|uesInAreaReportForUavOrLcsBroadcast
+029|ueInAreaFilter|C|filterItemsAppliedTogether
+030|minInterval|O|reachableForDlTrafficOrLocationReportSubscription
+031|minInterval|C|minimalIntervalBetweenReports
+032|nextReport|O|transferredToTargetAmfWithMinInterval
+033|nextReport|C|utcTimeBeforeWhichThrottled
+034|dispersionArea|R|ueMmTransactionReportOnLocation
+035|nextPeriodicReportTime|S|transferredToTargetAmfWithPeriodicReports
+036|nextPeriodicReportTime|C|timeOfNextPeriodicReport
+037|adjustAoIOnRa|O|eventTypePresenceInAoiReport
+038,039|adjustAoIOnRa|C|amfMayAdjustAoiOnRegistrationArea
+040|adjustAoIOnRa|C|falseMeansAoiUnchanged
+041|ranTimingSynchroStatusChange|O|eventTypePresenceInAoiReport
+042|ranTimingSynchroStatusChange|C|ranTimingStatusChangeIndication
+043|notifyForSupiList|O|eventTypePresenceInAoiReport&targetsAnyUe
+044|notifyForSupiList|C|reportOnlyListedSupisOrGroups
+045|notifyForSupiList|C|absentWithGroupListMeansAnyUe
+046|notifyForGroupList|O|eventTypePresenceInAoiReport
+047|notifyForGroupList|C|reportOnlyUesOfListedGroups
+048|notifyForGroupList|C|absentWithSupiListMeansAnyUe
+049|notifyForSnssaiDnnList|O|eventTypePresenceInAoiReport
+050|notifyForSnssaiDnnList|C|reportOnlyUesWithMatchingSession
+051|notifyForSnssaiDnnList|C|absentMeansNoDnnSliceCheck
+052|assignTrajectory|R|eventTypeTrajectoryTracking
+053|assignTrajectory|C|assignedUeTrajectory
+054|reportingThreshold|O|uesInAreaReportForLcsBroadcast
+055|reportingThreshold|C|ueCountThresholdForReporting
+056|smCommFailureFilter|O|eventTypeCommunicationFailure
+057|smCommFailureFilter|C|sessionsForSmCommunicationFailure
+058|uePosCapRequestedInd|O|eventTypePresenceInAoiReport
+059|uePosCapRequestedInd|V|consumerWantsPositioningCapabilities|true
+060|uePosCapRequestedInd|T|true
+061|twList|O|signallingMeasurementReport
+062|twList|C|statisticsTimeWindows
+063|uavAltitudeReportingConfig|R|eventTypeAltitudeReport
+064|uavAltitudeReportingConfig|C|altitudeReportingInformation
+@6.2.6.2.4 AmfEventNotification
+001|notifyCorrelationId|R|!informsNewSubscriptionId
+002|notifyCorrelationId|R|informsNewSubscriptionId&noSubsChangeCorrelationIdProvided
+003|notifyCorrelationId|C|notificationCorrelationIdOfSubscription
+004|subsChangeNotifyCorrelationId|R|informsNewSubscriptionId&subsChangeCorrelationIdProvided
+005|subsChangeNotifyCorrelationId|C|subsChangeCorrelationIdOfSubscription
+006|reportList|R|eventReported
+007|eventSubsSyncInfo|O|amfInitiatesSyncWithUdmDuringMobility
+008|eventSubsSyncInfo|C|allActiveSubscriptionsTargetingUe
+009|amfId|R|amfSetBulkSubscription
+010|amfId|C|nfInstanceIdOfReportingAmf
+@6.2.6.2.5 AmfEventReport
+001|state|V|@subscriptionId|TRUE
+002|timeStamp|C|utcTimeOfEventGeneration
+003|subscriptionId|R|informsNewSubscriptionIdAtMobility
+004|subscriptionId|C|absoluteUriOfCreatedSubscription
+005|type|C|subscriptionIdChangeEventType
+006|anyUe|V|bulkUeCountSubscription&reportForAnyUe|true
+007,012|supi|R|supiAvailable
+008|areaList|R|eventTypePresenceInAoiReport
+009|areaList|C|praSetReportsSetAndAdditionalPraId
+010|refId|R|referenceIdAssociated
+011|refId|C|referenceIdOfTriggeringEvent
+013|pei|O|reportForParticularOrAnyUe
+014|location|C|exactlyOneUserLocationKind
+015|location|C|eutraOrNrUserLocation
+016|additionalLocation|R|@location&both3gppAndNon3gppReported
+017|additionalLocation|C|non3gppUserLocation
+018|accessTypeList|C|accessTypesReachableForDlTraffic
+019|accessTypeList|F|eventTypeSnssaiTaMappingReport
+020|typeCode|R|eventTypeTypeAllocationCodeReport
+021|registrationNumber|R|eventTypeFrequentMobilityRegistrationReport
+022|ueIdExtList|R|multipleSupisOrGpsis&enaSupported&!singleIdentityAccepted
+023|ueIdExtList|O|uesInAreaOrPresenceReportWithoutSupiGpsi
+024|lossOfConnectReason|S|eventTypeLossOfConnectivity
+025|maxAvailabilityTime|O|reachableForDlTrafficReport
+026|maxAvailabilityTime|C|usedBySmscToPrioritizeRetransmission
+027|snssaiTaiList|R|eventTypeSnssaiTaMappingReport
+028|snssaiTaiList|C|includesSliceRestrictionAtAmf
+029|ueAccessBehaviorTrends|R|eventTypeUeAccessBehaviorTrends
+030|ueAccessBehaviorTrends|C|accessBehaviorTrendsInPeriod
+031|ueLocationTrends|R|eventTypeUeLocationTrends
+032|ueLocationTrends|C|locationTrendsInPeriod
+033|mmTransLocationReportList|R|ueMmTransactionReportOnLocation
+034|mmTransLocationReportList|C|transactionCountPerLocation
+035|mmTransSliceReportList|R|ueMmTransactionReportOnSlices
+036|mmTransSliceReportList|C|transactionCountPerSlice
+037|termReason|O|eventTypeSubscriptionTermination
+038|termReason|C|terminationReason
+039|unavailabilityPeriod|R|eventTypeLossOfConnectivity&unavailabilityPeriodKnown
+040,042|trajRepReason|R|eventTypeTrajectoryTracking
+041|trajRepReason|C|trajectoryReportReason
+043|tai|C|trackingAreaOfUeOrUav
+044|altitude|O|trajectoryReport&outsideScheduledAltitude
+045|altitude|O|altitudeReport&altitudeConditionMet
+046|altitude|C|altitudeOfUeOrUav
+047|uePosCap|R|eventTypePresenceInAoiReport&uePosCapRequested&uePosCapAvailable
+048|ueUpPosCap|R|eventTypePresenceInAoiReport&uePosCapRequested&ueUpPosCapAvailable
+049|signallingMeasurementInfo|R|signallingMeasurementReport
+050|signallingMeasurementInfo|C|amfSignallingMeasurement
+051|uavAltRptFailureInd|R|altitudeReport&uavFlightInfoRequestFailed
+052|signallingMeasurementUeRelatedInfo|R|signallingMeasurementUeRelatedReport
+053|signallingMeasurementUeRelatedInfo|C|amfSignallingMeasurementPerUe
+054|expiry|R|subscriptionIdAdditionEvent
+055|expiry|C|utcTimeWhenSubscriptionBecomesInvalid
+@6.2.6.2.6 AmfEventMode
+001|maxReports|R|triggerContinuous&!@expiry
+002,019|maxReports|O|triggerPeriodic
+003|maxReports|C|appliedToEachEvent
+004,011|maxReports|C|appliedToEachGroupMember
+005|maxReports|C|remainingReportsAfterAmfTransfer
+006|expiry|R|subscriptionResponse&operatorPolicySetsExpiry
+007|expiry|O|subscriptionRequest
+008|expiry|C|utcTimeWhenSubscriptionBecomesInvalid
+009|expiry|C|oneTimeWithImmediateReportTerminatesSubscription
+010|repPeriod|R|triggerPeriodic
+012|sampRatio|O|groupOrAnyUeSubscription
+013|sampRatio|C|appliedToEachEvent
+014|partitioningCriteria|O|groupOrAnyUeSubscription&@sampRatio
+015|partitioningCriteria|C|criteriaForSamplingPartition
+016|mutingExcInstructions|O|@notifFlag&notifFlagDeactivate
+017|mutingExcInstructions|C|actionsOnMutingException
+018|mutingNotSettings|O|notificationMutingActivated
+@6.2.6.2.11 CommunicationFailure
+001|nasReleaseCode|C|regularExpressionFormat
+002|ranReleaseCode|C|ngApCauseDecimalValue
+@6.2.6.2.12 AmfCreateEventSubscription
+001|supportedFeatures|R|eventFeatureSupported
+002|oldGuami|R|amfPlannedRemoval&towardsTargetAmf&ueAmfUnavailable
+003|udrRestartInd|C|subscriptionContextMayAlreadyExist
+@6.2.6.2.13 AmfCreatedEventSubscription
+001|subscriptionId|C|absoluteSubscriptionResourceUri
+002|supportedFeatures|R|eventFeatureSupported
+@6.2.6.2.14 AmfUpdateEventSubscriptionItem
+001|op|C|addRemoveOrReplace
+002|path|C|jsonPointerToSubscriptionAttribute
+003|path|C|jsonPointerToEventListIndex
+004|path|C|jsonPointerToPresenceInfoKey
+005|path|C|updatedOnlyWithMpraFeature
+006|path|C|jsonPointerToExcludeListToRemoveMembers
+007,009|path|C|updatedOnlyWithDgemFeature
+008|path|C|jsonPointerToIncludeListToAddMembers
+010|path|C|jsonPointerToNotifyForLists
+011|path|C|newListReplacesEarlierList
+012|path|C|updatedOnlyWithAoiefFeature
+013|value|R|patchOpAddOrReplace
+@6.2.6.2.16 AmfEventArea
+001|presenceInfo|R|!ladnArea&!sliceServiceArea
+002|ladnInfo|R|ladnArea
+003|sliceAreaRestrictionInfo|R|sliceServiceAreaForPartiallyAllowedOrRestricted
+004|sNssai|C|sliceOfTheArea
+005|nsiId|C|nsiIdOfTheSlice
+@6.2.6.2.17 LadnInfo
+001|ladn|C|trackingAreasOfLadnFromLocalConfiguration
+002|presence|R|uePresenceInAoiReported
+@6.2.6.2.18 AmfUpdateEventOptionItem
+001|op|C|replaceOperation
+002|path|C|jsonPointerToSubscriptionAttribute
+003|path|C|jsonPointerToExpiry
+004|path|C|jsonPointerToNotifFlag
+005|path|C|updatedOnlyWithEneNaFeature
+006|path|C|jsonPointerToMutingExcInstructions
+007|path|C|updatedOnlyWithEnaph3Feature
+@6.2.6.2.20 TrafficDescriptor
+001,003,005|dnn|R|dnnAvailable
+002|dnn|C|dataNetworkName
+004|sNssai|C|sliceOfPduSession
+006|dddTrafficDescriptorList|C|downlinkDataTrafficDescriptor
+@6.2.6.2.21 UEIdExt
+001|supi|R|supiAvailable
+002|gpsi|R|gpsiAvailable
+003|uePosCap|R|eventTypePresenceInAoiReport&uePosCapRequested&uePosCapAvailable
+004|ueUpPosCap|R|eventTypePresenceInAoiReport&uePosCapRequested&ueUpPosCapAvailable
+@6.2.6.2.22 AmfEventSubsSyncInfo
+001|subscriptionList|C|allActiveSubscriptionsOfTargetUe
+002|subscriptionList|C|unauthorizedTransferredNotActive
+003|subscriptionList|C|transferredWithoutValidTokenMayBeUnauthorized
+@6.2.6.2.23 AmfEventSubscriptionInfo
+001|subId|C|uriOfSubscriptionWithReferenceId
+002|notifyCorrelationId|C|notificationCorrelationIdOfSubscription
+003|refIdList|C|oneReferenceIdPerEvent
+004|oldSubId|R|newSubscriptionIdInNewAmf
+005|oldSubId|C|uriOfSubscriptionOnSourceAmf
+@6.2.6.2.24 TargetArea
+001|taList|C|taiList
+002|taiRangeList|C|taiRanges
+003|anyTa|V|appliesToAnyTa|TRUE
+@6.2.6.2.25 SnssaiTaiMapping
+001|reportingArea|C|taisRangesOrAnyTa
+002|reportingArea|C|anyTaOnlyWhenMappingCoversAllTas
+003|supportedSnssaiList|R|supportedSnssaiAvailable
+@6.2.6.2.26 SupportedSnssai
+001|sNssai|C|supportedSnssai
+002|restrictionInd|C|whetherSliceRestrictedAtAmf
+003|restrictionInd|C|booleanRestrictionValues
+@6.2.6.2.27 UeInAreaFilter
+001|ueType|C|ueTypes
+002|ueType|C|amfReportsNumberOfUesOfType
+003,006|aerialSrvDnnInd|O|ueTypeAerialUe
+004|aerialSrvDnnInd|C|dnnsSubjectToAerialService
+005|aerialSrvDnnInd|O|consumerWantsUesWithSessionsToAerialDnns
+007|ueIdOmitInd|C|whetherUeIdsOmitted
+@6.2.6.2.29 UeAccessBehaviorReportItem
+001,002,004|spacingVar|R|-
+003|occurrences|R|transferredFromSourceAmf
+@6.2.6.2.30 UeLocationTrendsReportItem
+001,002|spacingVar|R|-
+003|occurrences|R|transferredFromSourceAmf
+@6.2.6.2.31 DispersionArea
+001,002|n3gaInd|C|whetherNon3gppUeInformationCounted
+003,004|n3gaInd|C|falseMeansNon3gppNotCounted
+@6.2.6.2.34 SliceAreaRestrictionInfo
+001|sNssai|R|subscribesToSliceSupportedArea
+002|presence|R|uePresenceInAoiReported
+@6.2.6.2.35 ScheduledArea
+001|enterTime|C|scheduledEnteringTime
+002|leaveTime|C|scheduledLeavingTime
+003|altitudeLow|C|lowestAllowedAltitude
+004|altitudeHigh|C|highestAllowedAltitude
+@6.2.6.2.37 Trajectory
+001|scheduledAreaList|C|scheduledAreas
+002|segmentList|C|trajectorySegments
+@6.2.6.2.39 SignallingMeasurementInfo
+001|nfSignallingInfo|C|amfSignallingPerService
+@6.2.6.2.41 SignallingMeasurementUeRelatedInfo
+001|ueRelatedInfoList|C|ueRelatedInformationEntries
+@6.2.6.2.42 UeRelatedInfo
+001|supi|C|supiOfUe
+002|gpsi|C|gpsiOfUe
+003|pei|C|peiOfUe
+004|ueSignallingInfoList|C|signallingStatisticsPerType
+005|ueStateInfoList|C|ueStateTransitionStatistics
+006|timerInfoList|C|timersSetForUe
+007|dnns|C|dnnsWithEstablishedSessions
+008|snssais|C|allowedSnssais
+@6.2.6.2.43 UeSignallingInfo
+001|avgRespTime|C|averageRequestToResponseTime
+002|numOfReqUnresp|C|unansweredRequestCount
+003|numOfReqReject|C|rejectedRequestCount
+004|reasonOfFailure|C|reasonOfFailedResponses
+005|reasonOfFailure|F|latestProcedureSucceeded
+@6.2.6.2.45 AmfTimerInfo
+001|dnn|O|amfTimerTypeIsBackoff
+002|snssai|O|amfTimerTypeIsBackoff
+=
+=/-- `Namf_EventExposure` defines no simple data type of its own. -/
+=@[req "REQ-29518-6.2.6.3.2-001"]
+=def evtSimpleTypes : List String := []
+=
+=/-- Report scheduling announced by the `AmfEventTrigger` values. -/
+=inductive Trigger where
+=  | oneTime | continuous | periodic
+=  deriving DecidableEq, Repr
+=
+=/-- Whether another report may follow `sent` reports: once for one-time, else
+=until the maximum number, the end of the report duration or unsubscription. -/
+=@[req "REQ-29518-6.2.6.3.4-001" "REQ-29518-6.2.6.3.4-002" "REQ-29518-6.2.6.3.4-003"]
+=def Trigger.mayReport (t : Trigger) (sent : Nat) (maxReports : Option Nat)
+=    (ended unsubscribed : Bool) : Bool :=
+=  !ended && !unsubscribed &&
+=    match t with
+=    | .oneTime => sent == 0
+=    | .continuous | .periodic => (maxReports.map (decide <| sent < ·)).getD true
+=
+=/-- UE changes named by a `LocationFilter` value that trigger a report. -/
+=@[req "REQ-29518-6.2.6.3.5-001" "REQ-29518-6.2.6.3.5-002" "REQ-29518-6.2.6.3.5-003"
+=  "REQ-29518-6.2.6.3.5-004"]
+=def locationFilterChanges : List (String × String) :=
+=  [("TAI", "trackingArea"), ("CELL_ID", "cell"), ("RAN_NODE", "ranNode"), ("N3IWF", "n3iwf")]
+=
+=@[req "REQ-29518-6.2.6.3.5-005" "REQ-29518-6.2.6.3.5-006" "REQ-29518-6.2.6.3.5-007"
+=  "REQ-29518-6.2.6.3.5-008"]
+=def accessFilterChanges : List (String × String) :=
+=  [("UE_IP", "ueLocalIpAddress"), ("TNAP_ID", "tnapId"), ("GLI", "globalLineId"),
+=   ("TWAP_ID", "twapId")]
+=
+=/-- A target AMF may terminate a transferred subscription whose access token is
+=missing or invalid. -/
+=@[req "REQ-29518-6.2.6.3.16-001"]
+=def mayTerminateTransferred (tokenValid : Bool) (localPolicy : Bool) : Bool :=
+=  localPolicy && !tokenValid
+=
+=/-- The `options` attribute describes how the AMF generates the reports of a
+=subscribed event. -/
+=@[req "REQ-29518-6.2.6.1-001" "REQ-29518-6.2.6.1-002"]
+=def reportsFollowOptions (optionsTrigger usedTrigger : Trigger) : Bool :=
+=  optionsTrigger == usedTrigger
+@6.2.6.2.39 UavAltitudeReportingConfig
+002|rptThresholdMin|C|lowerAltitudeThreshold
+003|rptThresholdMax|C|upperAltitudeThreshold
+004|altReportPeriod|C|reportingPeriodicityForCriteria

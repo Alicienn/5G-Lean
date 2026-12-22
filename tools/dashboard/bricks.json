@@ -384,7 +384,7 @@
   "specs": "29.5xx",
   "status": "In progress",
   "prs": "55; 57; 58",
-  "detail": "TS 29.571 generic data types (5.2), TS 29.510 NRF management (5.2.2.2-5.2.2.4), TS 29.500 HTTP/2 usage and status codes (5.2.1, 5.2.2, 5.2.7)"
+  "detail": "TS 29.571 generic data types (5.2), TS 29.510 NRF services and APIs (complete), TS 29.500 HTTP/2 usage and status codes (5.2.1, 5.2.2, 5.2.7)"
  },
  {
   "id": "c3",
