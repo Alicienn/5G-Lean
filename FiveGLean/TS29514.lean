@@ -22,6 +22,10 @@ import FiveGLean.TS29514.Delete
 import FiveGLean.TS29514.DeleteServices
 import FiveGLean.TS29514.ErrorNames
 import FiveGLean.TS29514.FeatureNames
+import FiveGLean.TS29514.ImsGate
+import FiveGLean.TS29514.ImsLocation
+import FiveGLean.TS29514.ImsServices
+import FiveGLean.TS29514.ImsSession
 import FiveGLean.TS29514.Notify
 import FiveGLean.TS29514.NotifyMore
 import FiveGLean.TS29514.Subscribe
@@ -29,6 +33,7 @@ import FiveGLean.TS29514.Update
 import FiveGLean.TS29514.UpdateFeatures
 import FiveGLean.TS29514.UpdateNew
 import FiveGLean.TS29514.UpdateQos
+import FiveGLean.TS29514.Wireline
 
 /-!
 # TS 29.514: 5G System; Policy Authorization Service (Npcf_PolicyAuthorization)
