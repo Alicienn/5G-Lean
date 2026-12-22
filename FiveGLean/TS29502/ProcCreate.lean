@@ -33,6 +33,16 @@ structure CreateNeed where
   hrsboRequested : Bool := false
   ecsFromNef : Bool := false
   localOffloading : Bool := false
+  anType : String := "3GPP_ACCESS"
+  additionalAnType : Option String := none
+  bothAccessesRegistered : Bool := false
+  sliceReplacementSupported : Bool := false
+  alternativeSnssai : Option String := none
+  bufferedAtIupf : Option String := none
+  ismfDnais : List String := []
+  vqosSupported : Bool := false
+  vplmnQos : Option String := none
+  upipWithEps : Bool := false
 
 /-- The representation of the individual PDU session resource in the POST request. -/
 structure CreateRequest where
@@ -55,6 +65,13 @@ structure CreateRequest where
   hrsboInfo : Bool
   ecsAddrConfigInfos : Bool
   localOffloadMgtInfo : Bool
+  anType : String
+  additionalAnType : Option String
+  alternativeSnssai : Option String
+  n9ForwardingTunnelInfo : Option String
+  ismfDnaiList : List String
+  vplmnQos : Option String
+  upipSupported : Bool
   deriving DecidableEq, Repr
 
 @[req "REQ-29502-5.2.2.7.1-001" "REQ-29502-5.2.2.7.1-002"
@@ -63,7 +80,7 @@ def createRequest (n : CreateNeed) : CreateRequest :=
   { method := "POST"
     resource := "/pdu-sessions"
     requestType :=
-      if n.singleAccess && (n.ueRequestType == some .existingPduSession ||
+      if n.singleAccess && !n.maRequested && (n.ueRequestType == some .existingPduSession ||
         n.ueRequestType == some .existingEmergencyPduSession ||
         n.ueRequestType == some .initialRequest) then n.ueRequestType else none
     maRequestInd := n.maRequested
@@ -81,12 +98,22 @@ def createRequest (n : CreateNeed) : CreateRequest :=
       if !n.homeRouted && !n.n26EpsHandover && !(n.cpCiot && n.nefSelected) then some n.dlTunnel
       else none
     additionalCnTunnelInfo :=
-      if n.maRequested || n.maUpgradeAllowed then n.additionalTunnelAvailable else none
+      if (n.maRequested || n.maUpgradeAllowed) && n.bothAccessesRegistered then
+        n.additionalTunnelAvailable
+      else none
     satelliteBackhaulCat := n.satelliteCategory
     disasterRoamingInd := n.disasterRoaming
     hrsboInfo := n.hrsboRequested
     ecsAddrConfigInfos := n.ecsFromNef
-    localOffloadMgtInfo := n.localOffloading }
+    localOffloadMgtInfo := n.localOffloading
+    anType := n.anType
+    additionalAnType :=
+      if n.maRequested && n.bothAccessesRegistered then n.additionalAnType else none
+    alternativeSnssai := if n.sliceReplacementSupported then n.alternativeSnssai else none
+    n9ForwardingTunnelInfo := if n.homeRouted then none else n.bufferedAtIupf
+    ismfDnaiList := if n.homeRouted then [] else n.ismfDnais
+    vplmnQos := if n.homeRouted && n.vqosSupported then n.vplmnQos else none
+    upipSupported := n.upipWithEps }
 
 @[req "REQ-29502-5.2.2.7.1-005" "REQ-29502-5.2.2.7.1-006"
   "REQ-29502-5.2.2.7.1-007" "REQ-29502-5.2.2.7.1-008"]
@@ -142,9 +169,10 @@ structure ExistingContext where
 @[req "REQ-29502-5.2.2.7.1-038" "REQ-29502-5.2.2.7.1-039"
   "REQ-29502-5.2.2.7.1-040" "REQ-29502-5.2.2.7.1-041"]
 def collides (t : Option RequestType) (maRequest : Bool) (access : String)
-    (e : ExistingContext) : Bool :=
-  t == some .initialRequest || t == some .initialEmergencyRequest ||
-    (t.isNone && !maRequest) || (maRequest && access == e.accessType)
+    (sameSupiAndId emergencySameUe : Bool) (e : ExistingContext) : Bool :=
+  (t == some .initialRequest || t == some .initialEmergencyRequest ||
+      (t.isNone && !maRequest) || (maRequest && access == e.accessType)) &&
+    (if t == some .initialEmergencyRequest then emergencySameUe else sameSupiAndId)
 
 /-- A request for an existing session, or an upgrade to MA over another access, is not a
 collision. -/
@@ -152,9 +180,13 @@ collision. -/
 def refersToExisting (t : Option RequestType) : Bool :=
   t == some .existingPduSession || t == some .existingEmergencyPduSession
 
-theorem existing_no_collision (a : String) (e : ExistingContext) (t : RequestType)
-    (h : refersToExisting (some t) = true) : collides (some t) false a e = false := by
+theorem existing_no_collision (a : String) (s m : Bool) (e : ExistingContext) (t : RequestType)
+    (h : refersToExisting (some t) = true) : collides (some t) false a s m e = false := by
   cases t <;> simp_all [refersToExisting, collides]
+
+theorem other_session_no_collision (t : Option RequestType) (m : Bool) (a : String)
+    (e : ExistingContext) : collides t m a false false e = false := by
+  simp [collides]
 
 structure CollisionOutcome where
   newRef : Nat
@@ -205,6 +237,8 @@ structure CreateContext where
   storedGpsi : Option String := none
   requestGpsi : Option String := none
   offloading : Bool := false
+  cnTunnel : String := ""
+  additionalTunnel : Option String := none
   pendingInfo : List String := []
   uliGranularity : Option String := none
   hrSbo : Bool := false
@@ -224,6 +258,8 @@ structure CreatedResponse where
   gpsi : Option String
   hrsboInfo : Bool
   location : String
+  cnTunnelInfo : Option String
+  additionalCnTunnelInfo : Option String
   deriving DecidableEq, Repr
 
 /-- `201 Created` with the representation of the status of the request. -/
@@ -242,7 +278,9 @@ def createdResponse (c : CreateContext) (location : String) : CreatedResponse :=
     alternativeQosProfiles := c.gbrFlowsWithNotificationControl
     gpsi := if c.requestGpsi.isNone then c.storedGpsi else none
     hrsboInfo := c.hrSbo
-    location := c.updateSentBeforeResponse.getD location }
+    location := c.updateSentBeforeResponse.getD location
+    cnTunnelInfo := if c.cpCiot then none else some c.cnTunnel
+    additionalCnTunnelInfo := if c.maEstablished then c.additionalTunnel else none }
 
 @[req "REQ-29502-5.2.2.7.1-026" "REQ-29502-5.2.2.7.1-027"]
 theorem indications (c : CreateContext) (l : String) :
@@ -405,18 +443,25 @@ theorem handover_not_supported (r : EpsMobilityRequest) (s : EpsSession)
     (h : s.seamlessSupported = false) : epsCreate r s = .error "NO_EPS_5GS_CONTINUITY" := by
   simp [epsCreate, h]
 
-/-- N2 based handover with I-SMF insertion: the same preparation indication. -/
+/-- A Create request for an I-SMF insertion: the general contents and the modifications. -/
+structure IsmfInsertionRequest where
+  base : CreateRequest
+  hoPreparationIndication : Bool := false
+  upSecurityInfo : Option String := none
+  upCnxStateActivating : Bool := false
+  deriving DecidableEq, Repr
+
+/-- N2 based handover with I-SMF insertion: the DL user plane is not switched yet. -/
 @[req "REQ-29502-5.2.2.7.4-001" "REQ-29502-5.2.2.7.4-002"
   "REQ-29502-5.2.2.7.4-003" "REQ-29502-5.2.2.7.4-004"]
-def n2IsmfInsertionRequest (ebis : List Nat) (fteid : String) : EpsMobilityRequest :=
-  epsHandoverRequest ebis fteid
+def n2IsmfInsertionRequest (n : CreateNeed) : IsmfInsertionRequest :=
+  { base := createRequest { n with homeRouted := false }, hoPreparationIndication := true }
 
 /-- Xn handover with I-SMF insertion: the received UP security information is verified against
 the local policy; the local policy is sent to the NG-RAN on a mismatch. -/
 @[req "REQ-29502-5.2.2.7.5-001" "REQ-29502-5.2.2.7.5-002" "REQ-29502-5.2.2.7.5-003"]
-def xnInsertionRequest (ebis : List Nat) (fteid : String) (upSecurity : Option String) :
-    EpsMobilityRequest :=
-  { epsBearerIds := ebis, pgwS8cFTeid := fteid, upSecurityInfo := upSecurity }
+def xnInsertionRequest (n : CreateNeed) (upSecurity : Option String) : IsmfInsertionRequest :=
+  { base := createRequest { n with homeRouted := false }, upSecurityInfo := upSecurity }
 
 @[req "REQ-29502-5.2.2.7.5-004" "REQ-29502-5.2.2.7.5-005"]
 def verifyUpSecurity (received local_ : String) : Option String :=
@@ -425,7 +470,7 @@ def verifyUpSecurity (received local_ : String) : Option String :=
 /-- Service request with I-SMF insertion: the I-SMF asks for user plane activation. -/
 @[req "REQ-29502-5.2.2.7.6-001" "REQ-29502-5.2.2.7.6-002"
   "REQ-29502-5.2.2.7.6-003" "REQ-29502-5.2.2.7.6-004"]
-def serviceRequestInsertion (ebis : List Nat) (fteid : String) : EpsMobilityRequest :=
-  { epsBearerIds := ebis, pgwS8cFTeid := fteid, upCnxStateActivating := true }
+def serviceRequestInsertion (n : CreateNeed) : IsmfInsertionRequest :=
+  { base := createRequest { n with homeRouted := false }, upCnxStateActivating := true }
 
 end FiveGLean.TS29502.Procedures

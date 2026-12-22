@@ -21,6 +21,7 @@ structure PduReleaseInput where
   usageToReport : Bool := false
   localPsaDnai : Option String := none
   data : List String := []
+  cause : Option Cause := none
 
 structure PduReleaseRequest where
   method : String := "POST"
@@ -28,6 +29,7 @@ structure PduReleaseRequest where
   data : List String
   n4UsageReport : Bool
   n4Dnai : Option String
+  cause : Option Cause
   deriving DecidableEq, Repr
 
 @[req "REQ-29502-5.2.2.9.1-001" "REQ-29502-5.2.2.9.1-003"
@@ -36,7 +38,8 @@ def pduReleaseRequest (i : PduReleaseInput) : PduReleaseRequest :=
   { resource := "/pdu-sessions/" ++ i.ref ++ "/release"
     data := i.data
     n4UsageReport := i.ulClBpInserted && i.usageToReport
-    n4Dnai := if i.ulClBpInserted && i.usageToReport then i.localPsaDnai else none }
+    n4Dnai := if i.ulClBpInserted && i.usageToReport then i.localPsaDnai else none
+    cause := i.cause }
 
 @[req "REQ-29502-5.2.2.9.1-006" "REQ-29502-5.2.2.9.1-007" "REQ-29502-5.2.2.9.1-008"]
 theorem no_report_without_ulcl (i : PduReleaseInput) (h : i.ulClBpInserted = false) :
@@ -59,21 +62,22 @@ structure PduReleaseResult where
 /-- The SMF releases the context at once, without signalling towards the 5G-AN and the UE. -/
 @[req "REQ-29502-5.2.2.9.1-002" "REQ-29502-5.2.2.9.1-010"
   "REQ-29502-5.2.2.9.1-011" "REQ-29502-5.2.2.9.1-012"]
-def handlePduRelease (r : PduReleaseRequest) (cause : Option Cause) (hasData : Bool) :
+def handlePduRelease (r : PduReleaseRequest) (hasData : Bool) :
     PduReleaseResult :=
   { status := releaseStatus (hasData || r.n4UsageReport)
     signalAccessAndUe := false
     n4Response := r.n4UsageReport
     n4Dnai := r.n4Dnai
-    pcfSrvccCause := cause == some .relDueToPsToCsHo }
+    pcfSrvccCause := r.cause == some .relDueToPsToCsHo }
 
 @[req "REQ-29502-5.2.2.9.1-013"]
-theorem dnai_returned (r : PduReleaseRequest) (c : Option Cause) (d : Bool) :
-    (handlePduRelease r c d).n4Dnai = r.n4Dnai := rfl
+theorem dnai_returned (r : PduReleaseRequest) (d : Bool) :
+    (handlePduRelease r d).n4Dnai = r.n4Dnai := rfl
 
 @[req "REQ-29502-5.2.2.9.1-014"]
-theorem srvcc_reported (r : PduReleaseRequest) (d : Bool) :
-    (handlePduRelease r (some .relDueToPsToCsHo) d).pcfSrvccCause = true := rfl
+theorem srvcc_reported (r : PduReleaseRequest) (d : Bool) (h : r.cause = some .relDueToPsToCsHo) :
+    (handlePduRelease r d).pcfSrvccCause = true := by
+  simp [handlePduRelease, h]
 
 @[req "REQ-29502-5.2.2.9.1-015" "REQ-29502-5.2.2.9.1-016"]
 def pduReleaseFailure := failureBody
@@ -123,6 +127,7 @@ structure PduNotification where
   oldPduSessionRef : Option String
   smfInstanceId : Option String
   epsContext : Option String
+  anType : Option String
   deriving DecidableEq, Repr
 
 structure PduNotifyData where
@@ -135,6 +140,7 @@ structure PduNotifyData where
   movableWithN26 : Bool := false
   oldEpsContext : Option String := none
   newEpsContext : Option String := none
+  anTypeAfterFailure : Option String := none
 
 @[req "REQ-29502-5.2.2.10.1-002" "REQ-29502-5.2.2.10.1-003" "REQ-29502-5.2.2.10.1-004"]
 def pduNotification (t : PduNotifyTrigger) (d : PduNotifyData) : PduNotification :=
@@ -148,7 +154,8 @@ def pduNotification (t : PduNotifyTrigger) (d : PduNotifyData) : PduNotification
     epsContext :=
       if t == .anchorSmfChanged && d.movableWithN26 && d.newEpsContext != d.oldEpsContext then
         d.newEpsContext
-      else none }
+      else none
+    anType := if t == .handoverFailureUpdate then d.anTypeAfterFailure else none }
 
 @[req "REQ-29502-5.2.2.10.1-008" "REQ-29502-5.2.2.10.1-009"]
 theorem no_target_dnai_when_unused (d : PduNotifyData) (h : d.dnaiNoLongerUsed = true) :
@@ -206,18 +213,20 @@ structure DataRequest where
 
 @[req "REQ-29502-5.2.2.11.1-001" "REQ-29502-5.2.2.11.1-002"
   "REQ-29502-5.2.2.11.1-003" "REQ-29502-5.2.2.11.1-004"]
-def sendMoData (ref data : String) (counter : Option Nat) (rateControl : Bool) : DataRequest :=
+def sendMoData (ref data : String) (counter : Option Nat) (rateControl nbIot : Bool) :
+    DataRequest :=
   { resource := "/sm-contexts/" ++ ref ++ "/send-mo-data"
     moData := data
-    moExceptionCounter := if rateControl then counter else none }
+    moExceptionCounter := if rateControl && nbIot then counter else none }
 
 @[req "REQ-29502-5.2.2.11.1-005"]
-theorem counter_needs_rate_control (ref data : String) (c : Option Nat) :
-    (sendMoData ref data c false).moExceptionCounter = none := rfl
+theorem counter_needs_rate_control (ref data : String) (c : Option Nat) (n : Bool) :
+    (sendMoData ref data c false n).moExceptionCounter = none := rfl
 
 /-- After the data, the V-SMF or I-SMF updates the anchor SMF. -/
 @[req "REQ-29502-5.2.2.11.1-006" "REQ-29502-5.2.2.11.1-007" "REQ-29502-5.2.2.11.1-008"]
-def afterSendMoData (hasIntermediate : Bool) : Nat × Bool := (204, hasIntermediate)
+def afterSendMoData (upfAnchored counterIncluded hasIntermediate : Bool) : Nat × Bool :=
+  (204, upfAnchored && counterIncluded && hasIntermediate)
 
 @[req "REQ-29502-5.2.2.11.1-009" "REQ-29502-5.2.2.11.1-010"]
 def sendMoFailure := failureBody
@@ -251,14 +260,11 @@ structure MtResponse where
 /-- The SMF forwards the data to the AMF. While the AMF attempts to reach the UE, no answer is
 given yet: a later failure notification decides it. -/
 @[req "REQ-29502-5.2.2.13.1-005" "REQ-29502-5.2.2.13.1-006" "REQ-29502-5.2.2.13.1-007"]
-def mtResponse (amf : AmfAnswer) (laterFailure : Option (Option Nat)) : MtResponse :=
+def mtResponse (amf : AmfAnswer) (laterFailure : Option (Option Nat)) : Option MtResponse :=
   match amf with
-  | .delivered => ⟨204, none, none⟩
-  | .attemptingToReach =>
-    match laterFailure with
-    | some wait => ⟨504, some "UE_NOT_REACHABLE", wait⟩
-    | none => ⟨204, none, none⟩
-  | .unreachable wait => ⟨504, some "UE_NOT_REACHABLE", wait⟩
+  | .delivered => some ⟨204, none, none⟩
+  | .attemptingToReach => laterFailure.map fun wait => ⟨504, some "UE_NOT_REACHABLE", wait⟩
+  | .unreachable wait => some ⟨504, some "UE_NOT_REACHABLE", wait⟩
 
 /-- The operation, its POST request and its content. -/
 @[req "REQ-29502-5.2.2.13.1-001" "REQ-29502-5.2.2.13.1-002"
@@ -268,7 +274,7 @@ def transferMtData (sessionUri data : String) : DataRequest :=
 
 @[req "REQ-29502-5.2.2.13.1-008" "REQ-29502-5.2.2.13.1-009" "REQ-29502-5.2.2.13.1-010"]
 theorem waiting_time_included (w : Nat) :
-    (mtResponse (.unreachable (some w)) none).maxWaitingTime = some w := rfl
+    (mtResponse (.unreachable (some w)) none).map (·.maxWaitingTime) = some (some w) := rfl
 
 /-! ## Retrieve, clause 5.2.2.14 -/
 

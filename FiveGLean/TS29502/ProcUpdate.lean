@@ -31,6 +31,9 @@ structure Request where
   newIpv6Prefix : Option String := none
   removedIpv6Prefix : Option String := none
   icnTunnelInfo : Option String := none
+  vcnTunnelInfo : Option String := none
+  epsBearerIds : Option (List Nat) := none
+  secondaryRatReports : List String := []
   psaNfId : Option String := none
   ulClBpNfId : Option String := none
   n4Report : Option String := none
@@ -186,8 +189,15 @@ structure UserPlane where
   deriving DecidableEq, Repr
 
 @[req "REQ-29502-5.2.2.8.2.4-001" "REQ-29502-5.2.2.8.2.4-002" "REQ-29502-5.2.2.8.2.4-003"]
-def n2HandoverExecution (ref : String) : Request :=
-  { common ref with hoPreparationIndication := some false }
+def n2HandoverExecution (ref : String) (homeRouted : Bool) (ebis : List Nat) (tunnel : String)
+    (reports : List String) : Request :=
+  { common ref with
+    requestIndication := .pduSesMob
+    epsBearerIds := some ebis
+    vcnTunnelInfo := if homeRouted then some tunnel else none
+    icnTunnelInfo := if homeRouted then none else some tunnel
+    hoPreparationIndication := some false
+    secondaryRatReports := reports }
 
 /-- 200 and the DL user plane switches to the N9 tunnel received before. -/
 @[req "REQ-29502-5.2.2.8.2.4-004" "REQ-29502-5.2.2.8.2.4-005"]
@@ -195,8 +205,16 @@ def switchDownlink (u : UserPlane) : UserPlane × Nat :=
   ({ downlink := u.prepared.getD u.downlink, prepared := none }, 200)
 
 @[req "REQ-29502-5.2.2.8.2.4-006" "REQ-29502-5.2.2.8.2.4-007"]
-def handoverFailureRequest (ref : String) (cause : Cause) : Request :=
-  { common ref with hoPreparationIndication := some false, cause := some cause }
+def handoverFailureRequest (ref : String) (homeRouted : Bool) (tunnel : String)
+    (upSecRejected : List Nat) : Request :=
+  { common ref with
+    requestIndication := .pduSesMob
+    cause := some .hoFailure
+    epsBearerIds := some []
+    vcnTunnelInfo := if homeRouted then some tunnel else none
+    icnTunnelInfo := if homeRouted then none else some tunnel
+    notifyList := upSecRejected.map fun q => (q, .upSecNotFulfilled)
+    hoPreparationIndication := some false }
 
 /-- After a failed preparation the SMF keeps the session on the tunnel it received, or releases
 the prepared resources. -/
@@ -205,7 +223,8 @@ def afterFailedPreparation (u : UserPlane) (keep : Bool) : UserPlane × Nat :=
   (if keep then (switchDownlink u).1 else { u with prepared := none }, 200)
 
 @[req "REQ-29502-5.2.2.8.2.12-001" "REQ-29502-5.2.2.8.2.12-002" "REQ-29502-5.2.2.8.2.12-003"]
-def xnOrEpsExecution (ref : String) : Request := n2HandoverExecution ref
+def xnOrEpsExecution (ref : String) (failedFlows : List Nat) : Request :=
+  { common ref with hoPreparationIndication := some false, qosFlowsRelNotifyList := failedFlows }
 
 @[req "REQ-29502-5.2.2.8.2.12-004" "REQ-29502-5.2.2.8.2.12-005"]
 theorem execution_switches (u : UserPlane) (t : String) (h : u.prepared = some t) :
@@ -213,7 +232,11 @@ theorem execution_switches (u : UserPlane) (t : String) (h : u.prepared = some t
   simp [switchDownlink, h]
 
 @[req "REQ-29502-5.2.2.8.2.12-006" "REQ-29502-5.2.2.8.2.12-007"]
-def ismfHandoverFailure (ref : String) : Request := handoverFailureRequest ref .hoFailure
+def ismfHandoverFailure (ref : String) (upSecRejected : List Nat) : Request :=
+  { common ref with
+    cause := some .hoFailure
+    notifyList := upSecRejected.map fun q => (q, .upSecNotFulfilled)
+    hoPreparationIndication := some false }
 
 @[req "REQ-29502-5.2.2.8.2.12-008" "REQ-29502-5.2.2.8.2.12-009"]
 def ismfAfterFailure (u : UserPlane) (keep hasContent : Bool) : UserPlane × Nat :=
@@ -231,14 +254,20 @@ def cancelled (u : UserPlane) (hasContent : Bool) : UserPlane × Nat :=
   (releasePrepared u, if hasContent then 200 else 204)
 
 @[req "REQ-29502-5.2.2.8.2.14-001" "REQ-29502-5.2.2.8.2.14-002"]
-def epsHandoverCancel (ref : String) : Request := handoverCancel ref
+def epsHandoverCancel (ref : String) : Request :=
+  { common ref with
+    requestIndication := .pduSesMob
+    cause := some .hoCancel
+    epsBearerIds := some []
+    hoPreparationIndication := some false }
 
 @[req "REQ-29502-5.2.2.8.2.14-003" "REQ-29502-5.2.2.8.2.14-004" "REQ-29502-5.2.2.8.2.14-005"]
 theorem cancel_keeps_connection (u : UserPlane) (h : Bool) :
     (cancelled u h).1.downlink = u.downlink ∧ (cancelled u h).1.prepared = none := ⟨rfl, rfl⟩
 
 @[req "REQ-29502-5.2.2.8.2.17-001" "REQ-29502-5.2.2.8.2.17-002"]
-def epsHandoverFailure (ref : String) : Request := handoverFailureRequest ref .hoFailure
+def epsHandoverFailure (ref : String) : Request :=
+  { epsHandoverCancel ref with cause := some .hoFailure }
 
 @[req "REQ-29502-5.2.2.8.2.17-003" "REQ-29502-5.2.2.8.2.17-004" "REQ-29502-5.2.2.8.2.17-005"]
 theorem failure_keeps_connection (u : UserPlane) :
@@ -315,7 +344,8 @@ theorem removed_contents (r t : String) (d : List String) (p : Option String) :
   "REQ-29502-5.2.2.8.2.9-003" "REQ-29502-5.2.2.8.2.9-004"]
 def psaReplaced (ref : String) (inserted removed : List String)
     (newPrefix oldPrefix : Option String) : Request :=
-  { common ref with dnaiListInserted := inserted, dnaiListRemoved := removed,
+  { common ref with psaIndication := [.psaInserted, .psaRemoved],
+                    dnaiListInserted := inserted, dnaiListRemoved := removed,
                     newIpv6Prefix := newPrefix, removedIpv6Prefix := oldPrefix }
 
 @[req "REQ-29502-5.2.2.8.2.9-005" "REQ-29502-5.2.2.8.2.9-006"
@@ -451,16 +481,24 @@ def networkRelease (ref : String) : Request :=
 satellite backhaul any more; nothing when it did not change or 5GSAT is not supported. -/
 @[req "REQ-29502-5.2.2.8.2.21-001" "REQ-29502-5.2.2.8.2.21-002"
   "REQ-29502-5.2.2.8.2.21-004" "REQ-29502-5.2.2.8.2.21-006"]
-def satelliteReport (supported : Bool) (signalled received : Option String) : Option String :=
-  if !supported || signalled == received then none
-  else some (received.getD "NON_SATELLITE")
+def satelliteReport (supported interAmfMobility : Bool) (signalled received : Option String) :
+    Option String :=
+  if !supported then none
+  else
+    match received with
+    | some r => if signalled == some r then none else some r
+    | none =>
+      if interAmfMobility && signalled.isSome && signalled != some "NON_SATELLITE" then
+        some "NON_SATELLITE"
+      else none
 
 @[req "REQ-29502-5.2.2.8.2.21-003" "REQ-29502-5.2.2.8.2.21-005"]
 def satelliteRequest (ref : String) (value : String) : Request :=
   { common ref with satelliteBackhaulCat := some value }
 
-#guard satelliteReport true (some "GEO") none == some "NON_SATELLITE"
-#guard satelliteReport true (some "GEO") (some "GEO") == none
+#guard satelliteReport true true (some "GEO") none == some "NON_SATELLITE"
+#guard satelliteReport true false (some "GEO") none == none
+#guard satelliteReport true true (some "GEO") (some "GEO") == none
 
 @[req "REQ-29502-5.2.2.8.2.23-001" "REQ-29502-5.2.2.8.2.23-002"
   "REQ-29502-5.2.2.8.2.23-003" "REQ-29502-5.2.2.8.2.23-004"]
@@ -514,8 +552,14 @@ def storeDeviceInfo (_stored : Option String) (received : String) : Option Strin
 reported, and the anchor may stop or restart the monitoring. -/
 @[req "REQ-29502-5.2.2.8.2.28-001" "REQ-29502-5.2.2.8.2.28-002"
   "REQ-29502-5.2.2.8.2.28-003" "REQ-29502-5.2.2.8.2.28-005"]
-def reportRanResource (monitoring noN3DlTeidNeeded resourceChanged : Bool) : Bool :=
-  monitoring && noN3DlTeidNeeded && resourceChanged
+def reportRanResource (ref : String) (monitoring noN3DlTeidNeeded : Bool)
+    (established : Option Bool) : Option Request :=
+  match established with
+  | some e =>
+    if monitoring && noN3DlTeidNeeded then
+      some { common ref with upCnxState := some (if e then .activated else .deactivated) }
+    else none
+  | none => none
 
 @[req "REQ-29502-5.2.2.8.2.28-004"]
 def monitoringInPsa (dlFteidAvailable stopWhenUnavailable : Bool) : Bool :=

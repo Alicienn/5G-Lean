@@ -78,7 +78,8 @@ def releaseRequest (ref : String) (t : ReleaseTrigger) (c : ReleaseContext) : Re
     vsmfReleaseOnly :=
       (t == .epsIdleOrHandover && c.homeRouted && c.access3gpp && c.ebiAssigned) ||
         ((t == .registrationSmfChange || t == .serviceRequestSmfChange ||
-          t == .ranHandoverSmfChange) && c.homeRouted && (c.smfChanged || c.smfRemoved))
+          t == .ranHandoverSmfChange || t == .hrSboMobility || t == .hrSboXnHandover) &&
+          c.homeRouted && (c.smfChanged || c.smfRemoved))
     ismfReleaseOnly :=
       (t == .epsIdleOrHandover && c.ismf && c.ebiAssigned) ||
         ((t == .registrationSmfChange || t == .serviceRequestSmfChange ||
@@ -186,9 +187,6 @@ def statusAndCause (t : NotifyTrigger) : Option ResourceStatus × Option Cause :
   | .insufficientResources => (some .released, some .relDueToInsufficientResourcesSlice)
   | .releaseNotByConsumer => (some .released, none)
 
-@[req "REQ-29502-5.2.2.5.1-011"]
-def handoverFailureAllowed (consumerHasHofail : Bool) : Bool := consumerHasHofail
-
 @[req "REQ-29502-5.2.2.5.1-013" "REQ-29502-5.2.2.5.1-014"]
 theorem transfer_and_ddn :
     (statusAndCause .contextTransferSmf).2 = some .smfContextTransfer ∧
@@ -218,6 +216,7 @@ structure StatusNotificationMessage where
   targetDnai : Option String := none
   oldPduSessionRef : Option String := none
   oldGuami : Option String := none
+  anType : Option String := none
   deriving DecidableEq, Repr
 
 structure NotifyData where
@@ -232,30 +231,49 @@ structure NotifyData where
   forwardedToReselectedAmf : Bool := false
   oldGuami : Option String := none
   consumerSupportsAasn : Bool := true
+  consumerSupportsCarpt : Bool := true
+  consumerSupportsHofail : Bool := true
+  anTypeAfterFailure : Option String := none
+  dnnSpecificShortage : Bool := false
 
 /-- The notification; none for an alternative anchor SMF when the consumer lacks AASN. -/
 @[req "REQ-29502-5.2.2.5.1-005" "REQ-29502-5.2.2.5.1-006"
   "REQ-29502-5.2.2.5.1-007" "REQ-29502-5.2.2.5.1-015"]
 def statusNotificationFor (t : NotifyTrigger) (d : NotifyData) :
     Option StatusNotificationMessage :=
-  if t == .alternativeAnchorUsed && !d.consumerSupportsAasn then none
+  if (t == .alternativeAnchorUsed && !d.consumerSupportsAasn) ||
+      (t == .cnAssistedRanTuning && !d.consumerSupportsCarpt) ||
+      (t == .handoverFailureUpdate && !d.consumerSupportsHofail) then none
   else
     let (rs, cause) := statusAndCause t
     some
       { method := "POST"
         uri := d.callback
         resourceStatus := rs
-        cause := cause
+        cause :=
+          if t == .insufficientResources && d.dnnSpecificShortage then
+            some .relDueToInsufficientResourcesSliceDnn
+          else cause
+        anType := if t == .handoverFailureUpdate then d.anTypeAfterFailure else none
         altAnchorSmfUri := if t == .alternativeAnchorUsed then d.altSmfUri else none
         altAnchorSmfId := if t == .alternativeAnchorUsed then d.altSmfId else none
         smfInstanceId :=
-          if t == .anchorSmfChangedNoIntermediate || t == .intermediateSmfChanged then d.newSmfId
+          if t == .anchorSmfChangedNoIntermediate || t == .intermediateSmfChanged ||
+              t == .anchorSmfChangedWithIntermediate then d.newSmfId
           else none
         targetDnai :=
           if t == .smfSelectionPerDnai && !d.dnaiNoLongerUsed then d.targetDnai else none
         oldPduSessionRef :=
           if t == .smfSelectionPerDnai && d.sscMode3 then d.oldSessionRef else none
         oldGuami := if d.forwardedToReselectedAmf then d.oldGuami else none }
+
+@[req "REQ-29502-5.2.2.5.1-011"]
+def handoverFailureAllowed (consumerHasHofail : Bool) (anType : String) : Bool :=
+  (statusNotificationFor .handoverFailureUpdate
+    { callback := "", consumerSupportsHofail := consumerHasHofail,
+      anTypeAfterFailure := some anType }).isSome
+
+#guard handoverFailureAllowed false "3GPP" == false
 
 @[req "REQ-29502-5.2.2.5.1-016" "REQ-29502-5.2.2.5.1-017"]
 theorem aasn_required (d : NotifyData) (h : d.consumerSupportsAasn = false) :
@@ -318,8 +336,14 @@ def notifyFailureBody := failureBody
 
 /-- When a new consumer requires the notifications, the SMF uses its URI. -/
 @[req "REQ-29502-5.2.2.5.1-038"]
-def newConsumerUri (current : String) (discovered : Option String) : String :=
-  discovered.getD current
+def newConsumerUri (current : String) (authority : Option String) : String :=
+  match authority with
+  | some a =>
+    let parts := current.splitOn "/"
+    "/".intercalate (parts.set 2 a)
+  | none => current
+
+#guard newConsumerUri "https://amf1/notify/1" (some "amf2") == "https://amf2/notify/1"
 
 /-! ## Retrieve SM Context, clause 5.2.2.6 -/
 
@@ -452,10 +476,10 @@ def interPlmnChange (requestPlmn : Option String) (ownPlmn : String) : Bool :=
 def insertedIsVsmf (servingNetwork : Option String) (anchorPlmn : String) : Bool :=
   interPlmnChange servingNetwork anchorPlmn
 
-/-- The `smfUri` or `hSmfUri` of the Create SM Context request replaces a different one of the
-retrieved context. -/
+/-- A `smfUri` or `hSmfUri` of the retrieved context prevails over a different one received from
+the AMF in the Create SM Context request. -/
 @[req "REQ-29502-5.2.2.6.1-026"]
-def anchorUri (fromAmf : Option String) (inContext : String) : String := fromAmf.getD inContext
+def anchorUri (fromAmf : String) (inContext : Option String) : String := inContext.getD fromAmf
 
 /-- HR-SBO information for the target V-SMF: identifiers it knows are sent alone, the others
 with their offloading information. -/

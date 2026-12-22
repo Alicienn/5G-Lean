@@ -39,6 +39,7 @@ structure Request where
   requestIndication : Option RequestIndication := some .nwReqPduSesMod
   modifications : List String := []
   hsmfPduSessionUri : Option String := none
+  supportedFeatures : Option Nat := none
   pendingUpdateInfoList : List String := []
   epsPdnCnxInfo : Option String := none
   smfInstanceId : Option String := none
@@ -73,6 +74,7 @@ structure CommonData where
   beforeCreateResponse : Bool := false
   uriProvided : Bool := false
   anchorUri : String := ""
+  features : Nat := 0
   pendingInfo : List String := []
   movableWithN26 : Bool := false
   oldEps : Option String := none
@@ -90,6 +92,9 @@ def fill (r : Request) (d : CommonData) : Request :=
     modifications := d.modifications
     hsmfPduSessionUri :=
       if d.beforeCreateResponse && !d.uriProvided then some d.anchorUri else none
+    supportedFeatures :=
+      if d.beforeCreateResponse && !d.uriProvided && d.features != 0 then some d.features
+      else none
     pendingUpdateInfoList := d.pendingInfo
     epsPdnCnxInfo := if d.movableWithN26 && d.newEps != d.oldEps then d.newEps else none
     smfInstanceId := if d.anchorChangeUnsignalled then d.newSmfId else none
@@ -201,7 +206,8 @@ def outcome (r : Request) (ranAccepts vsmfAccepts releasable : Nat → Bool) : F
 
 /-- The current alternative profile, or none when the NG-RAN fulfils none. -/
 @[req "REQ-29502-5.2.2.8.3.2-016"]
-def currentProfile (fulfilled : Option Nat) : Nat := fulfilled.getD 0
+def currentProfile (fulfilled : Option Nat) : Option Nat × Bool :=
+  (fulfilled, fulfilled.isNone)
 
 /-- A voice flow rejected for EPS Fallback returns that cause. -/
 @[req "REQ-29502-5.2.2.8.3.2-017"]
@@ -277,16 +283,18 @@ structure EbiResult where
   status : Nat
   assigned : List Nat
   failed : List Nat
+  released : List Nat
   deriving DecidableEq, Repr
 
 /-- The V-SMF or I-SMF asks the AMF, disassociates the revoked EBIs and answers 200 with what
 was allocated, or a failure listing what was not. -/
 @[req "REQ-29502-5.2.2.8.3.5-005" "REQ-29502-5.2.2.8.3.5-006"
   "REQ-29502-5.2.2.8.3.5-007" "REQ-29502-5.2.2.8.3.5-008"]
-def ebiResult (r : Request) (amfAssigns : Nat → Bool) : EbiResult :=
+def ebiResult (r : Request) (amfAssigns : Nat → Bool) (amfReleased : List Nat) : EbiResult :=
   let ok := r.assignEbiList.filter amfAssigns
   let ko := r.assignEbiList.filter fun a => !amfAssigns a
-  if ok.isEmpty && !r.assignEbiList.isEmpty then ⟨403, [], ko⟩ else ⟨200, ok, ko⟩
+  if ok.isEmpty && !r.assignEbiList.isEmpty then ⟨403, [], ko, amfReleased⟩
+  else ⟨200, ok, ko, amfReleased⟩
 
 /-! ### Local offloading with PSA changes, clauses 5.2.2.8.3.6 to 5.2.2.8.3.10 -/
 
