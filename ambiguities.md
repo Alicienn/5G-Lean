@@ -7,7 +7,6 @@ Language: English only.
 ## Entry format
 
 ```markdown
-
 ### AMB-0001: short title
 
 - **TS / clause**: TS 24.501, clause 5.5.1.2.4 (cite the TS alone if the clause is uncertain)
@@ -54,7 +53,6 @@ None yet.
 - **Alternatives**: none.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38212.uciIseg`
-
 ### AMB-0001: bits 7 and 8 of the 5GS message type octet at the receiver
 
 - **TS / clause**: TS 24.007, clause 11.2.3.2.2
@@ -127,7 +125,6 @@ None yet.
   left to the procedure formalization (5GMM procedures, J4-b), which knows the state they depend on.
 - Security header type values 5 to 15 are reserved (table 9.3.1); the decoder reads such a header
   as plain 5GMM and does not reject it (`Msg.isSecuredSht`).
-
 ### AMB-0006: TS 38.473 ASN.1 runs two constant assignments together
 
 - **TS / clause**: TS 38.473, clause 9.4.7 (Constant definitions)
@@ -2016,7 +2013,6 @@ F1AP (8.2.3.1) and E1AP (clause 4) make setup the first procedure, so their
 monitors allow nothing before it. The XnAP clauses give no such rule; the XnAP
 monitor lets Reset, Error Indication and Private Message through before setup
 (`ApSpec.freeCodes`, a parameter, never fixed by theorems).
-
 ### AMB-0114: RRC events that the current UE state does not expect
 
 - **TS / clause**: TS 38.331, clause 5.3
@@ -2355,7 +2351,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: fold the timers into the delivery step.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.harqHandle`, `FiveGLean.TS38321.pduSource`, `FiveGLean.TS38321.txTimerCmds`
-
 ### AMB-9711: inputs and groupings chosen for the second pass of the uplink clauses of TS 38.321
 
 - **TS / clause**: TS 38.321, clauses 5.4.1, 5.4.3, 5.4.4, 5.4.6, 5.7, 5.8
@@ -2509,7 +2504,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: model SSB-to-RO mapping of TS 38.213 in a separate module.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.RaSelFacts`, `FiveGLean.TS38321.select4`, `FiveGLean.TS38321.select2`
-
 ### AMB-9501: Fixed-size control elements with a two-octet eLCID
 
 - **TS / clause**: TS 38.321, clauses 6.1.2, 6.2.1
@@ -2611,7 +2605,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: one limit over all eight formats; truncated formats not counted.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.AtMostOneBfr`, `FiveGLean.TS38321.PduValid`
-
 ### AMB-9521: Octets with Resource Serving Cell ID and Resource BWP ID of DL-PRS and SSB spatial relations
 
 - **TS / clause**: TS 38.321, clause 6.1.3.83
@@ -2984,7 +2977,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: The default is always a candidate.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.slSelectCycle`, `FiveGLean.TS38321.slSelectTimer`
-
 ### AMB-9901: LTM Cell Switch Command: scope of the MAC reset condition
 
 - **TS / clause**: TS 38.321, clause 5.18.35
@@ -3073,7 +3065,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: A query without a configured timer is sent as soon as there is room.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.rbrServe`
-
 ### AMB-0138: apparent typos in the network-side abnormal cases
 
 - **TS / clause**: TS 24.501, clause 5.5.1.3.8
@@ -3249,7 +3240,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - Mm3 9.11.3.75-005 (no-SD rule) is a predicate and a constructor, not a type invariant.
 - Mm2 F4, Mm3 F5, Common2 F3/F4/F6 and Sm1 F4-F6, Sm2 F3-F6/F8/F9/F13/F15 are recorded in review/reports/ts24501-ie-*.json as low-severity or spec ambiguities and left open.
 - **Affected Lean declarations**: `FiveGLean.TS38331.onRrcReconfiguration`, `FiveGLean.TS38331.Bearers.apply`
-
 ### AMB-6101: presence of octet 3 of the DL PDU SESSION INFORMATION frame
 - **TS / clause**: TS 38.415, clauses 5.5.2.1 and 5.5.3.6
 - **Version**: Release 19 version from specs/specs.lock
@@ -3257,7 +3247,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: octet 3 is present exactly when PPP = 1. BSSize and TTNB can therefore only be signalled together with a PPI (they are fields of `DlPaging`). A decoder cannot do anything else, since PPP is the only presence indication in octets 1 and 2.
 - **Alternatives**: octet 3 present when PPP, BSSI or TTNBI would be set (undecodable without another flag).
 - **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo`, `FiveGLean.TS38415.dlBody`
-
 ### AMB-6102: position of the new IEs relative to the extension octets of the New IE Flags (UL frame)
 - **TS / clause**: TS 38.415, clause 5.5.2.2 and annex A.1
 - **Version**: Release 19 version from specs/specs.lock
@@ -3265,7 +3254,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the extension octets directly follow the first flags octet; then come the IEs of flags 0 to 4 in the order of figure 5.5.2.2-1; whatever follows (new IEs announced by unknown flags) is a future extension that the receiver removes together with the padding (clause 5.5.1). Unknown flags are not checked.
 - **Alternatives**: IEs of extension flags interleaved with those of the first octet.
 - **Affected Lean declarations**: `FiveGLean.TS38415.UlNewIe`, `FiveGLean.TS38415.newIeDec`, `FiveGLean.TS38415.UlInfo.decodeFrame`
-
 ### AMB-6103: future extension and padding cannot be told apart by the receiver
 - **TS / clause**: TS 38.415, clauses 5.5.1 and 5.5.3.5
 - **Version**: Release 19 version from specs/specs.lock
@@ -3273,7 +3261,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: the sender sets padding to zero; the receiver reads the defined fields and removes everything after them (extension and padding together, returned to the caller). The self-delimiting decoder `decode` is for frames without extension and skips the computed padding length.
 - **Alternatives**: none that can be decoded.
 - **Affected Lean declarations**: `FiveGLean.TS38415.DlInfo.decodeFrame`, `FiveGLean.TS38415.UlInfo.decodeFrame`, `FiveGLean.TS38415.padded`
-
 ### AMB-6104: QMP and the three UL time stamps
 - **TS / clause**: TS 38.415, clauses 5.4.2.1 and 5.5.3.8
 - **Version**: Release 19 version from specs/specs.lock
@@ -3281,7 +3268,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: QMP = 1 if and only if all three time stamps are present.
 - **Alternatives**: independent presence (no flag exists for it).
 - **Affected Lean declarations**: `FiveGLean.TS38415.UlQmp`, `FiveGLean.TS38415.UlInfo`
-
 ### AMB-6105: position of the spare bits in octet 4 of the DL PDU SET INFORMATION frame
 - **TS / clause**: TS 38.415, clause 6.5.2.1
 - **Version**: Release 19 version from specs/specs.lock
@@ -3289,7 +3275,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: spare in bits 8 to 5, PSI in bits 4 to 1.
 - **Alternatives**: PSI in the high nibble.
 - **Affected Lean declarations**: `FiveGLean.TS38415.SetInfo`, `FiveGLean.TS38415.setBody`
-
 ### AMB-6106: behaviour on invalid frames (unsuccessful operation)
 - **TS / clause**: TS 38.415, clauses 5.4.1.2, 5.4.2.2 and 6.4.1.2
 - **Version**: Release 19 version from specs/specs.lock
@@ -3477,7 +3462,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: model the MBS mapping through the SDAP entity state; model each logical DU with its own routing configuration.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS37324.MrbMap`, `FiveGLean.TS38340.supportingEntity`
-
 ### AMB-9611: Msg1 repetition numbers 'includes' several values
 
 - **TS / clause**: TS 38.321, clause 5.1.1b
@@ -3579,7 +3563,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: A constant parameter of the entity (the previous model).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38323.DapsRxInput.configureDaps`, `FiveGLean.TS38323.TxInput.configureDaps`, `FiveGLean.TS38323.TxParams.target`
-
 ### AMB-9621: Scope of "for broadcast or groupcast" in the SL-SCH error handling
 
 - **TS / clause**: TS 38.321, clause 5.13
@@ -3590,7 +3573,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: the qualifier applies to the reserved LCID only: an LCID that is not configured is discarded alone for every cast type. Both readings are available through `slDisassembleKeepWith` (second argument `notConfiguredAnyCast`).
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38321.slDisassembleKeepWith`, `FiveGLean.TS38321.slDisassembleKeep`
-
 ### AMB-0160: Case m: service type signalling or high priority access
 
 - **TS / clause**: TS 24.501, clause 5.6.1.2.1
@@ -4056,7 +4038,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: Always replace the pending notification.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.MM.Notif.Notification.amfHandle`, `FiveGLean.TS24501.MM.Notif.Notification.AmfConfig.dropTriggerWhileBusy`
-
 ### AMB-0196: Acknowledgement of a command that carries only registration requested
 
 - **TS / clause**: TS 24.501, clause 5.4.4.2
@@ -5063,7 +5044,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: both are implemented; the parameter `GnbCfg.relocExpiryReading` selects. Default `requestIfNone`: an unanswered request of the node suppresses a second one at the expiry. Both readings stay silent after a UE CONTEXT RELEASE COMMAND and send at most one UE CONTEXT RELEASE REQUEST (cause "TNGRELOCOverall Expiry") per expiry (`relocExpiry_safe`).
 - **Alternatives**: `requestAlways`: only the command suppresses the request.
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.relocExpiry`, `FiveGLean.TS38413.UeContext.ExpiryReading`
-
 ### AMB-6402: QoS flow level admission of a UE CONTEXT RESUME REQUEST
 - **TS / clause**: TS 38.413, clause 8.3.12.2
 - **Version**: Release 19 version from specs/specs.lock
@@ -5071,7 +5051,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: both are implemented; `GnbCfg.qosResume` selects. Default `flowLevel`: the PDU session is admitted, the failed flows are reported in its `UE Context Resume Request Transfer` and released as QoS flows.
 - **Alternatives**: `sessionLevel`: the PDU session is reported in the `PDU Session Resource Failed to Resume List` and released as a whole. For every value the kept and released PDU sessions partition the suspended PDU sessions (`resumeStep_partition`).
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.resumeAdmits`, `FiveGLean.TS38413.UeContext.resumeStep`, `FiveGLean.TS38413.UeContext.QosResumeReading`
-
 ### AMB-6403: Ranging and Sidelink Positioning Service Information in the CONNECTION ESTABLISHMENT INDICATION clause
 - **TS / clause**: TS 38.413, clause 8.3.6.2 (REQ-38413-8.3.6.2-007)
 - **Version**: Release 19 version from specs/specs.lock
@@ -5079,7 +5058,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: both are implemented; `GnbCfg.rangingCei` selects. Default `asWritten`: the sentence is about the HANDOVER REQUEST, which the handover group handles; a CONNECTION ESTABLISHMENT INDICATION carrying the IE triggers nothing.
 - **Alternatives**: `ceiIe`: editorial slip; the node, if it supports the IE, stores and takes it into account.
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.connEstRulesFor`, `FiveGLean.TS38413.UeContext.recvCei`, `FiveGLean.TS38413.UeContext.RangingReading`
-
 ### AMB-6404: Old or New AMF UE NGAP ID in the UE CONTEXT MODIFICATION FAILURE
 - **TS / clause**: TS 38.413, clause 8.3.4.3 (REQ-38413-8.3.4.3-002)
 - **Version**: Release 19 version from specs/specs.lock
@@ -5087,7 +5065,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Interpretation chosen**: a parameter, `GnbCfg.failureUsesOldAmfId`; default `false` (New). Recorded here with AMB-6401 to AMB-6403; the composition theorems cover both values.
 - **Alternatives**: `true` (Old).
 - **Affected Lean declarations**: `FiveGLean.TS38413.UeContext.modResultStep`
-
 ### AMB-6201: Data Forwarding Accepted IE
 
 - **TS / clause**: TS 38.413, clause 8.4.2.2 (REQ-38413-8.4.2.2-008)
@@ -5484,7 +5461,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: always both accesses.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
-
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
 - **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4
@@ -5560,7 +5536,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: the opposite priority between the dedicated list and the DCI specific list.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.pdschTdra`, `FiveGLean.TS38214.puschTdra`
-
 ### AMB-3810: TS 38.214 clauses 5.2, 5.1.6, 6.1.2 and 6.2: lost parameters and derived readings
 
 - **TS / clause**: TS 38.214, clauses 5.1.3.1, 5.1.6.2, 5.2.1.4, 5.2.2.5, 5.2.5, 5.2.6, 6.2.2, 6.2.3
@@ -5571,7 +5546,6 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Alternatives**: (a) include the `ca-SlotOffset` terms; (c) apply the TC-RNTI rule only to the density table; (e) always 2 groups.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38214.aperiodicCsiRsSlot`, `FiveGLean.TS38214.spApplyFromSlot`, `FiveGLean.TS38214.OffsetSet`, `FiveGLean.TS38214.CsiReport.pri`, `FiveGLean.TS38214.ptrsTp`, `FiveGLean.TS38214.ptrsUl`, `FiveGLean.TS38214.DmrsType.resPerGroup`, `FiveGLean.TS38214.dlFallbackCdmGroupsWithoutData`
-
 ### AMB-3803: Table 5-1 column header is garbled
 
 - **TS / clause**: TS 38.213, clause 5, Table 5-1
@@ -5847,7 +5821,6 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none known.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
-
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
 
 - **TS / clause**: TS 38.214, clause 5.1.4.1
@@ -6106,7 +6079,6 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: compare each QoS parameter separately.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29512.authorizeDefQos`
-
 ### AMB-2980: TS 29.571 clause 5.3.2 restricts Supi to lower-with-hyphen characters
 
 - **TS / clause**: TS 29.571, clause 5.3.2, Table 5.3.2-1 (REQ-29571-5.3.2-017)
@@ -6179,7 +6151,6 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: the value alone, delimited by the filter contents length.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Qos.Component`
-
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -6322,6 +6293,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38133.TimerTa.accuracyRedCapNtn`
 
+### AMB-36001: E-UTRA RRC events received in an unexpected state
+
+- **TS / clause**: TS 36.331, clause 5.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Nothing says what the UE does with a message or indication that no procedure expects (for example `RRCConnectionReconfiguration` in `RRC_IDLE`).
+- **Interpretation chosen**: The event is ignored.
+- **Alternatives**: treat it as a protocol error.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.handle`
+
+### AMB-36002: Suspension requested without AS security towards EPC
+
+- **TS / clause**: TS 36.331, clause 5.3.8.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: No behaviour is stated for `rrc-Suspend` or `rrc-InactiveConfig` received by a UE connected to EPC without AS security; the network does not send it.
+- **Interpretation chosen**: Handled as in the secured case.
+- **Alternatives**: release to `RRC_IDLE`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
+
 ### AMB-2951901: TS 29.519 method clauses number or cite the tables of another method
 
 - **TS / clause**: TS 29.519, clauses 5.2.17.3.1, 5.2.18.3.1, 5.2.18.3.3, 6.2.16.3.2, 6.2.20.3.2 and 7.2.6.3.2 (REQ-29519-5.2.17.3.1-001, -5.2.18.3.1-002, -6.2.16.3.2-002, -6.2.20.3.2-001)
@@ -6347,25 +6340,3 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS29519.Criterion.alternatives`, `FiveGLean.TS29519.matchesAll_iff_combination`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
-
-### AMB-36001: E-UTRA RRC events received in an unexpected state
-
-- **TS / clause**: TS 36.331, clause 5.3
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: underspecification
-- **Issue**: Nothing says what the UE does with a message or indication that no procedure expects (for example `RRCConnectionReconfiguration` in `RRC_IDLE`).
-- **Interpretation chosen**: The event is ignored.
-- **Alternatives**: treat it as a protocol error.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS36331.handle`
-
-### AMB-36002: Suspension requested without AS security towards EPC
-
-- **TS / clause**: TS 36.331, clause 5.3.8.3
-- **Version**: Release 19 version from specs/specs.lock
-- **Kind**: underspecification
-- **Issue**: No behaviour is stated for `rrc-Suspend` or `rrc-InactiveConfig` received by a UE connected to EPC without AS security; the network does not send it.
-- **Interpretation chosen**: Handled as in the secured case.
-- **Alternatives**: release to `RRC_IDLE`.
-- **CR reference**: none
-- **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
