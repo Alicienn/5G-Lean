@@ -568,7 +568,7 @@ theorem onHandover_clears (cfg : GnbCfg) (s : GnbState) (k : HoKind)
     intro hh; simp at hh; rcases h with h | h <;> simp_all
   unfold onHandover
   dsimp only
-  rw [if_neg hne]
+  rw [ite_eq_right hne]
   refine ⟨rfl, rfl, ?_, by simp⟩
   simp [nMsgs, List.countP_append, List.countP_map, Function.comp_def]
 
@@ -712,7 +712,7 @@ theorem doRelease_removes (cfg : GnbCfg) (s : GnbState) (r : RelCmd) :
   have hm : x.id ∈ dedup (r.items.map (·.id)) := by
     unfold dedup; rw [List.mem_eraseDups, heq]; exact List.mem_map_of_mem hit
   have := hx.2
-  simp [List.contains_iff_mem, hm] at this
+  simp [hm] at this
 
 theorem doRelease_subset (cfg : GnbCfg) (s : GnbState) (r : RelCmd) :
     ∀ x ∈ (doRelease cfg s r).1.sessions, x ∈ s.sessions := by
@@ -799,17 +799,17 @@ theorem respIes_forced (allowed forced wanted : List RespIe) :
 /-- Duplicate and active PDU session IDs are rejected (clause 8.2.1.4). -/
 theorem precheckSetup_dup (cfg : GnbCfg) (active dups : List PsId) (it : Item)
     (h : it.id ∈ dups) : precheckSetup cfg active dups it = .rejected cfg.causes.duplicateId := by
-  simp [precheckSetup, List.contains_iff_mem, h]
+  simp [precheckSetup, h]
 
 theorem precheckSetup_active (cfg : GnbCfg) (active dups : List PsId) (it : Item)
     (hd : it.id ∉ dups) (h : it.id ∈ active) :
     precheckSetup cfg active dups it = .rejected cfg.causes.activeId := by
-  simp [precheckSetup, List.contains_iff_mem, h, hd]
+  simp [precheckSetup, h, hd]
 
 theorem precheckModify_unknown (cfg : GnbCfg) (known dups : List PsId) (it : Item)
     (hd : it.id ∉ dups) (h : it.id ∉ known) :
     precheckModify cfg known dups it = .rejected cfg.causes.unknownId := by
-  simp [precheckModify, List.contains_iff_mem, h, hd]
+  simp [precheckModify, h, hd]
 
 /-- Notify (clause 8.2.4.2): what is reported concerns flows of the session; the
 notification list is limited to GBR flows; the alternative parameter set and the
@@ -828,7 +828,7 @@ theorem cleanNotify_spec (s : Sess) (n : NotifyTr) :
       beq_iff_eq] at hf
     obtain ⟨g, ⟨_, c, hc, h1, h2⟩, rfl⟩ := hf
     by_cases hg : g.fulfilled = true
-    · simp only [hg, if_true]
+    · simp only [hg, ite_true]
       exact ⟨⟨c, hc, h1, by simpa using h2⟩, fun _ => ⟨trivial, trivial⟩⟩
     · have : g.fulfilled = false := by simpa using hg
       simp only [this]

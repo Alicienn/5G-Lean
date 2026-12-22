@@ -419,7 +419,7 @@ theorem resolve5Qi_gbr (gbr nonGbr : List UInt8) (ps : List FlowParam) (v : UInt
     (h : resolve5Qi gbr nonGbr ps v = some u) :
     u.internal ∈ (if isGbrFlow ps = true then gbr else nonGbr) := by
   unfold resolve5Qi at h
-  rw [if_neg hv] at h
+  rw [ite_eq_right hv] at h
   obtain ⟨c, hc, he⟩ := Option.map_eq_some_iff.mp h
   subst he
   exact List.mem_of_mem_head? hc

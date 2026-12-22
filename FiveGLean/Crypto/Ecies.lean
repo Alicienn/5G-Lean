@@ -268,7 +268,7 @@ theorem splitOutput_join (n : Nat) (pub ct tag : List UInt8) (hp : pub.length = 
     rw [this]; exact List.drop_left' rfl
   have hc : ¬ ((pub ++ ct ++ tag).length < pub.length + 8) := by omega
   unfold splitOutput
-  rw [if_neg hc, e1, e2, e3]
+  rw [ite_eq_right hc, e1, e2, e3]
 
 theorem sealParts_ct_length (z eph pt : List UInt8) : (sealParts z eph pt).1.length = pt.length := by
   have := ksFix_length_ge (encKey z eph) (icbOf z eph) pt.length

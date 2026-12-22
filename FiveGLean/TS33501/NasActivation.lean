@@ -390,14 +390,14 @@ theorem check_needs_full_context (c : SecCtx) (hc : c.algs = none) (b : Fin 32)
 theorem max_toNat_ge_left (a b : NasCount) : a.toNat ≤ (a.max b).toNat := by
   unfold NasCount.max
   by_cases h : a ≤ b
-  · rw [if_pos h]; exact h
-  · rw [if_neg h]; exact Nat.le_refl _
+  · rw [ite_eq_left h]; exact h
+  · rw [ite_eq_right h]; exact Nat.le_refl _
 
 theorem max_toNat_ge_right (a b : NasCount) : b.toNat ≤ (a.max b).toNat := by
   unfold NasCount.max
   by_cases h : a ≤ b
-  · rw [if_pos h]; exact Nat.le_refl _
-  · rw [if_neg h]
+  · rw [ite_eq_left h]; exact Nat.le_refl _
+  · rw [ite_eq_right h]
     have h' : ¬ a.toNat ≤ b.toNat := h
     omega
 

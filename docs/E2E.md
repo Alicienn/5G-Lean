@@ -1,0 +1,83 @@
+# End-to-end scenarios
+
+`FiveGLean/E2E/` connects one UE, a source and a target NG-RAN node, an AMF, an SMF and a UPF, and
+proves properties of four chained scenarios over every schedule.
+
+| Scenario | Start | Theorems |
+|---|---|---|
+| Initial registration (TS 23.502, 4.2.2.2.2) | `registrationStart` | `registration_*` |
+| PDU session establishment (4.3.2.2.1) | `sessionStart` | `session_*` |
+| Xn handover (4.9.1.2.2) | `xnHandoverStart` | `xnHandover_*` |
+| N2 handover (4.9.1.3) | `n2HandoverStart` | `n2Handover_*` |
+
+## What is proved
+
+Every ordered pair of nodes has a FIFO link. All interleavings between links are explored by a
+checker whose soundness is a theorem (`Choreo.check_sound`); the four instances are evaluated by
+`decide`, in the kernel.
+
+* **Invariant** (every reachable state): the UPF sends downlink data only to a node that holds the
+  UE context and expects that tunnel; an active PDU session of the UE is known to the SMF and the
+  UPF and has resources at the serving node; a registered UE is registered in the AMF (or the AMF
+  waits for REGISTRATION COMPLETE); the AMF is CM-CONNECTED only if the UE is.
+* **No unexpected message**: every deliverable message is accepted by its receiver.
+* **No deadlock**: a state without a message in flight satisfies the goal of the scenario, which
+  includes that no node waits for anything and no supervision timer runs.
+* **Termination**: schedules are bounded.
+* **Chaining**: registration and session establishment end in one state whatever the schedule,
+  and the next scenario starts from it.
+
+## The release of the source and the end marker
+
+Without time, in both handovers there is a schedule in which the source NG-RAN node releases the UE
+context before the end marker reaches it (`xnHandover_endMarker_may_be_late`,
+`n2Handover_endMarker_needs_timer`). The source can then no longer forward it, although TS 23.502
+4.9.1.3.3 requires forwarding.
+
+`FiveGLean/E2E/Timed.lean` adds bounded delays and a timer that holds the release. For every
+message delay `D`:
+
+| Handover | Guard | Timer that is enough | Timer that is too short |
+|---|---|---|---|
+| N2 | the source AMF timer of clause 4.9.1.3.3, started on Handover Notify | at least `3 * D + 1` ticks (`n2Handover_timed`) | `3 * D` for `D = 1` (`n2Handover_timer_too_short`) |
+| Xn | a delay in the target before the context release, an implementation choice | at least `4 * D + 1` ticks (`xnHandover_timed`) | `4 * D` for `D = 1` (`xnHandover_timer_too_short`) |
+
+With a sufficient timer no end marker reaches a released source, the invariant holds, no message is
+unexpected and there is no deadlock. These theorems do not state termination for the timed system.
+The bounds hold in this model, where nodes take no processing time and a delay is bounded per
+message: they are not values for a real network.
+
+The proof is for all `D`: only the untimed relaxation is explored (the held message may be sent at
+any time once the timer started), and an invariant on the ticks left does the rest.
+
+## What is reused and what is abstracted
+
+Reused: the 5GMM registration handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM
+establishment handlers (`Est.handleEvent`, `Est.smfAccept`), the RM and CM machines of TS 23.501
+and, for the PDU session resource setup, the NG-RAN node and AMF machines of TS 38.413
+(`PduSession.gnbStep`, `PduSession.amfStep`, wired in `E2E/Ngap.lean`). `session_ngap` states that
+both machines end with no setup pending and that the node's session uses the UPF's uplink tunnel.
+
+The N2 handover and the path switch run the mobility machines of clause 8.4
+(`E2E/NgapMobility.lean`): HANDOVER REQUIRED, REQUEST, REQUEST ACKNOWLEDGE, COMMAND, the status
+transfers, NOTIFY and PATH SWITCH REQUEST with its acknowledge. A step is refused if the machine
+ignores its input or reports an error, so the theorems also say every such message is accepted.
+`xnHandover_ngap` and `n2Handover_ngap` state what both sides' machines record at the end. The
+encodings are toys for one session, one QoS flow and one DRB, no optional feature is supported, and
+`TNGRELOCprep` and `TNGRELOCoverall` are not run. The UE context release of the source, XnAP and
+HANDOVER SUCCESS are not run by a machine.
+
+In the session setup exchange, the transfer IEs are toy one-octet encodings, the NAS PDU is a placeholder whose
+content travels beside the NGAP message, the node allocates its resources at once, and its response
+is sent after the UE has reconfigured. The NGAP PDU session identifier is the constant 1: the AMF
+model does not receive the identifier chosen by the UE.
+
+Abstracted, so the theorems say nothing about them:
+
+* The other NGAP messages (initial context setup, UE context release), XnAP, RRC, service-based and
+  N4 messages are names with tunnel identifiers. The service models of TS 29.502 and 29.518 are not
+  run here.
+* Authentication and security mode control are bare exchanges, without keys or cryptography.
+* Only nominal behaviour: reliable links, no rejection, no failure. The only timer whose expiry is
+  modelled is the one that guards the release of the source.
+* One UE, one PDU session, no AMF, SMF or UPF relocation, no registration update after handover.

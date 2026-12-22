@@ -54,7 +54,7 @@ theorem initDecision_revoke (f : InitFacts) (hp : f.purpose = .revokeRqos)
     (he : f.emergency = false ∨ f.errorCase = true) :
     initDecision f = .initiateRelease := by
   unfold initDecision
-  rcases he with he | he <;> simp_all [Purpose.appliesToCpOnly] <;> by_cases h1 : f.ladn = true <;> simp_all
+  rcases he with he | he <;> simp_all [Purpose.appliesToCpOnly]
 
 /-- Outside the LADN service area only the PS data off indication is performed (clause
 6.4.2.2). -/
@@ -101,7 +101,7 @@ theorem buildQos_wf (rs : List RuleIntent) (fs : List FlowIntent)
     unfold buildRules at hr
     rw [List.mem_map] at hr
     obtain ⟨i, _, rfl⟩ := hr
-    cases hop : i.op <;> simp [hop]
+    cases hop : i.op <;> simp
   · unfold buildFlows
     have hold : ((fs.filterMap fun i => i.existingQfi).map (fun q => (⟨q⟩ : QosFlowReq))).filter
         (fun q => q.qfi == 0) = [] := by
@@ -152,7 +152,7 @@ theorem rqosBit_revoke (f : ModFacts) (h : f.init.purpose = .revokeRqos) (hc : f
 @[req "REQ-24501-6.4.2.2-017"]
 theorem buildMbs_join_length (es : List MbsEntry) : (buildMbs .join es).infos.length ≤ es.length := by
   unfold buildMbs
-  simp only [List.length_map, beq_self_eq_true, if_true]
+  simp only [List.length_map, beq_self_eq_true, ite_true]
   exact List.length_filter_le _ _
 
 theorem buildMbs_leave_length (es : List MbsEntry) : (buildMbs .leave es).infos.length = es.length := by
@@ -280,7 +280,7 @@ theorem restoreAfterPowerOff_le (t1 : Nat) (t : Option Nat) (v : Nat)
   | none => simp at h; omega
   | some t =>
     simp only at h
-    split at h <;> simp_all <;> omega
+    split at h <;> simp_all; omega
 
 theorem retryTimerValue_default (snpn home : Bool) :
     retryTimerValue snpn home none = 720 := rfl
@@ -342,7 +342,7 @@ theorem smfMod_psDataOff (pol : Policy) (i : SmfModIn) (h : i.psDataOffChange = 
   split at hm
   · simp at hm; subst hm; simp [forbiddenForPsDataOff, Cause.invalidPsi, Cause.insufficientResources,
       Cause.insufficientResourcesSliceDnn, Cause.insufficientResourcesSlice, Cause.outOfLadnArea]
-  · simp [h, List.mem_filter] at hm
+  · simp [List.mem_filter] at hm
     rcases hm with ⟨_, h2⟩ | ⟨_, h2⟩ | ⟨_, h2⟩ <;> exact h2
 
 /-- No Back-off timer value IE with #26, #67 or #69 for a UE with high priority access or an

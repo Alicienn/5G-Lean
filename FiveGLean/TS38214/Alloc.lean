@@ -11,10 +11,8 @@ import FiveGLean.TS38214.DefaultTables
 * Frequency domain: type 1 `RIV`, type 0 resource block groups.
 
 The `SLIV` of the spec is `N·(L−1) + S` if `L − 1 ≤ ⌊N/2⌋` and
-`N·(N−L+1) + (N−1−S)` otherwise, with `N = 14` (normal CP) or `12`
-(extended CP). The type 1 `RIV` has the same shape with `N = N_BWP^size`
-(the spec equations were lost in the text conversion; the shape is the one of
-clauses 5.1.2.1 and 5.1.2.2.2, see ambiguities.md).
+`N·(N−L+1) + (N−1−S)` otherwise, with `N = 14` for both cyclic prefix lengths.
+The type 1 `RIV` has the same shape with `N = N_BWP^size` (clause 5.1.2.2.2).
 -/
 
 namespace FiveGLean.TS38214
@@ -31,17 +29,15 @@ def slDecode (n v : Nat) : Nat × Nat :=
   let r := v % n
   if r + q + 1 ≤ n then (r, q + 1) else (n - 1 - r, n + 1 - q)
 
-/-- Number of symbols per slot: 14 for normal CP, 12 for extended CP. -/
-def symbolsPerSlot (extendedCp : Bool) : Nat := if extendedCp then 12 else 14
-
-/-- Clauses 5.1.2.1 and 6.1.2.1: `SLIV` of a symbol allocation. -/
+/-- Clauses 5.1.2.1 and 6.1.2.1: `SLIV` of a symbol allocation. The formula uses
+14 symbols for both cyclic prefix lengths; the extended CP only restricts the
+valid `(S, L)` pairs (`S + L ≤ 12`). -/
 @[req "REQ-38214-5.1.2.1-010" "REQ-38214-5.1.2.1-011" "REQ-38214-5.1.2.1-012"
   "REQ-38214-5.1.2.1-013"]
-def sliv (extendedCp : Bool) (s l : Nat) : Nat := slEncode (symbolsPerSlot extendedCp) s l
+def sliv (s l : Nat) : Nat := slEncode 14 s l
 
 /-- Decodes `SLIV` into `(S, L)`. -/
-def slivDecode (extendedCp : Bool) (v : Nat) : Nat × Nat :=
-  slDecode (symbolsPerSlot extendedCp) v
+def slivDecode (v : Nat) : Nat × Nat := slDecode 14 v
 
 /-- Valid `(S, L)` of a start and length encoding: `n ≥ 1`, `1 ≤ L ≤ n − S`. -/
 def slValid (n s l : Nat) : Bool := decide (s < n ∧ 1 ≤ l ∧ l ≤ n - s)
@@ -50,18 +46,11 @@ def slValid (n s l : Nat) : Bool := decide (s < n ∧ 1 ≤ l ∧ l ≤ n - s)
 theorem slDecode_slEncode_14 : ∀ s < 14, ∀ l < 15, 1 ≤ l → l ≤ 14 - s →
     slDecode 14 (slEncode 14 s l) = (s, l) := by decide
 
-/-- Round trip of the start and length encoding for `n = 12` (all valid pairs). -/
-theorem slDecode_slEncode_12 : ∀ s < 12, ∀ l < 13, 1 ≤ l → l ≤ 12 - s →
-    slDecode 12 (slEncode 12 s l) = (s, l) := by decide
-
-/-- `SLIV` round trip for both cyclic prefix lengths. -/
+/-- `SLIV` round trip for every allocation within a slot (both CP lengths). -/
 @[req "REQ-38214-5.1.2.1-010"]
-theorem slivDecode_sliv (ext : Bool) (s l : Nat)
-    (hs : s < symbolsPerSlot ext) (hl : 1 ≤ l) (hle : l ≤ symbolsPerSlot ext - s) :
-    slivDecode ext (sliv ext s l) = (s, l) := by
-  cases ext
-  · exact slDecode_slEncode_14 s hs l (by simp [symbolsPerSlot] at *; omega) hl hle
-  · exact slDecode_slEncode_12 s hs l (by simp [symbolsPerSlot] at *; omega) hl hle
+theorem slivDecode_sliv (s l : Nat) (hs : s < 14) (hl : 1 ≤ l) (hle : l ≤ 14 - s) :
+    slivDecode (sliv s l) = (s, l) :=
+  slDecode_slEncode_14 s hs l (by omega) hl hle
 
 /-- Table 5.1.2.1-1: valid PDSCH `(S, L)` combinations. `typeAPos3` tells whether
 `dmrs-TypeA-Position = 3` (needed for `S = 3` of type A). For type B with
@@ -139,7 +128,7 @@ theorem slDecode_slEncode (n s l : Nat) (hs : s < n) (hl : 1 ≤ l) (hle : l ≤
     slDecode n (slEncode n s l) = (s, l) := by
   unfold slEncode slDecode
   by_cases h : l - 1 ≤ n / 2
-  · simp only [h, if_true]
+  · simp only [h, ite_true]
     have hq : (n * (l - 1) + s) / n = l - 1 := by
       rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt hs] <;> simp
     have hr : (n * (l - 1) + s) % n = s := by
@@ -147,7 +136,7 @@ theorem slDecode_slEncode (n s l : Nat) (hs : s < n) (hl : 1 ≤ l) (hle : l ≤
     rw [hq, hr]
     have : s + (l - 1) + 1 ≤ n := by omega
     simp [this] <;> omega
-  · simp only [h, if_false]
+  · simp only [h, ite_false]
     have hl' : n - l + 1 ≤ n := by omega
     have hs' : n - 1 - s < n := by omega
     have hq : (n * (n - l + 1) + (n - 1 - s)) / n = n - l + 1 := by

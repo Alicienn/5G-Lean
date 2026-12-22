@@ -1,0 +1,51 @@
+# TS 29.520 clause 4.10: Nnwdaf_VFLTraining
+@4.10.2.2.2
+1 D C invoke:VFLTraining_Subscribe wantsSubscription
+1 H POST /nnwdaf-vfltraining/v1/subscriptions
+2 D C includeVflTrainingSubs wantsSubscription
+3 W introduces the list that follows
+4 D N createSubscription postReceived
+5 D N assignSubscriptionId postReceived
+6 D N storeSubscription postReceived
+7 D N includeImmediateReports immRep&reportsAvailable
+8 P 201 - postOk
+9 D N includeLocationHeader postOk
+10 C Location subscriptionUri
+11 D N sendErrorResponse errorOccurs
+@4.10.2.2.3
+1 D C invoke:VFLTraining_Subscribe wantsSubscriptionUpdate
+1 H PUT /nnwdaf-vfltraining/v1/subscriptions/{subscriptionId}
+2 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+3 W introduces the list that follows
+4 D N updateSubscription putOk
+5 D N storeSubscription putOk
+6 P 200 - putOk&representationReturned
+6 P 204 - putOk&!representationReturned
+7 D N sendErrorResponse errorOccurs
+8 D N sendRedirect needsRedirect
+@4.10.2.2.4
+1 D C invoke:VFLTraining_Subscribe wantsPartialUpdate
+2 H PATCH /nnwdaf-vfltraining/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N updateSubscription patchOk
+5 P 200 - patchOk&representationReturned
+5 P 204 - patchOk&!representationReturned
+6 D N sendErrorResponse errorOccurs
+7 D N sendRedirect needsRedirect
+@4.10.2.3.2
+1 D C invoke:VFLTraining_Unsubscribe wantsUnsubscribe
+1 H DELETE /nnwdaf-vfltraining/v1/subscriptions/{subscriptionId}
+2 W introduces the list that follows
+3 D N removeSubscription deleteOk
+4 P 204 - deleteOk
+5 D N sendRedirect needsRedirect
+6 D N sendErrorResponse errorOccurs
+@4.10.2.4.2
+1 D N invoke:VFLTraining_Notify subscribedEvent
+2 H POST {notifUri}
+3 R notifCorrId
+3 R reports
+4 D C storeNotification notificationAccepted
+4 P 204 - notificationAccepted
+5 D C sendRedirect needsRedirect
+6 D C sendErrorResponse errorOccurs

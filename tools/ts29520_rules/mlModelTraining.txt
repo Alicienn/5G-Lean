@@ -1,0 +1,95 @@
+# TS 29.520 clause 4.6: Nnwdaf_MLModelTraining
+@4.6.2.2.2
+1 D C invoke:MLModelTraining_Subscribe wantsSubscription
+2 H POST /nnwdaf-mlmodeltraining/v1/subscriptions
+3 W introduces the list that follows
+4 R notifUri
+5 R mLEventSubscs
+6 R mLEvent
+7 R mLEventFilter
+8 R modelInterInfo
+9 R notifCorreId
+10 W introduces the list that follows
+11 O tgtRepUe
+12 O mLModelInfos
+13 O mLModelTrainInfos
+14 O mlCorreId
+15 O mLPreFlag
+16 O mLAccChkFlg
+17 O mLTrainRepInfo
+18 O roundInd
+19 O eventReq
+20 O skipFlInd
+21 D N createSubscription postReceived
+21 D N storeSubscription postReceived
+22 P 201 - postOk
+23 D N includeLocationHeader postOk
+24 C Location subscriptionUri
+25 D N includeImmediateReports immRep&reportsAvailable
+26 O failEventReports someEventsRejected
+27 P 500 UNAVAILABLE_ML_MODEL_TRAINING_FOR_ALLEVENTS noTrainingForAllEvents
+28 P 403 - trainingRequirementsNotMet+modelDownloadFailed
+29 D N sendErrorResponse errorOccurs
+@4.6.2.2.3
+1 D C invoke:MLModelTraining_Subscribe wantsSubscriptionUpdate
+2 H PUT /nnwdaf-mlmodeltraining/v1/subscriptions/{subscriptionId}
+3 D C includeSameContentsAsCreation wantsSubscriptionUpdate
+4 W introduces the list that follows
+5 D N updateSubscription putOk
+6 D N storeSubscription putOk
+7 W introduces the list that follows
+8 P 204 - putOk&!representationReturned
+9 P 200 - putOk&representationReturned
+10 O failEventReports someEventsRejected
+11 D N includeImmediateReports immRep&reportsAvailable
+12 P 500 UNAVAILABLE_ML_MODEL_TRAINING_FOR_ALLEVENTS noTrainingForAllEvents
+13 P 403 - trainingRequirementsNotMet+modelDownloadFailed
+14 D N sendErrorResponse errorOccurs
+15 D N sendRedirect needsRedirect
+@4.6.2.2.4
+1 D C invoke:MLModelTraining_Subscribe wantsPartialUpdate
+2 H PATCH /nnwdaf-mlmodeltraining/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N updateSubscription patchOk
+5 D N storeSubscription patchOk
+6 W introduces the list that follows
+7 P 204 - patchOk&!representationReturned
+8 P 200 - patchOk&representationReturned
+9 O failEventReports someEventsRejected
+10 D N includeImmediateReports immRep&reportsAvailable
+11 P 500 UNAVAILABLE_ML_MODEL_TRAINING_FOR_ALLEVENTS noTrainingForAllEvents
+12 P 403 - trainingRequirementsNotMet+modelDownloadFailed
+13 D N sendErrorResponse errorOccurs
+14 D N sendRedirect needsRedirect
+@4.6.2.3.2
+1 D C invoke:MLModelTraining_Unsubscribe wantsUnsubscribe&!additionalInformation
+2 H DELETE /nnwdaf-mlmodeltraining/v1/subscriptions/{subscriptionId}
+3 W introduces the list that follows
+4 D N removeSubscription deleteOk
+5 P 204 - deleteOk
+6 D N sendRedirect needsRedirect
+7 D N sendErrorResponse errorOccurs
+@4.6.2.3.3
+1 D C invoke:MLModelTraining_Unsubscribe feat=UnsubscribeWithInfo&additionalInformation
+2 H POST /nnwdaf-mlmodeltraining/v1/subscriptions/{subscriptionId}/unsubscribe-info
+3 W introduces the list that follows
+4 D N removeSubscription postOk
+5 P 204 - postOk
+6 D N sendErrorResponse errorOccurs
+7 D N sendRedirect needsRedirect
+@4.6.2.4.2
+1 D N invoke:MLModelTraining_Notify subscribedEvent
+2 H POST {notifUri}
+3 W introduces the list that follows
+4 R notifCorreId
+5 R mLModelInfos
+6 R delayEventNotif federatedLearning&trainingDelayed
+7 R termTrainReq terminationRequested
+8 W introduces the list that follows
+9 O mlCorreId federatedLearning
+10 O roundInd
+11 O statusReport federatedLearning
+12 D C storeNotification notificationAccepted
+12 P 204 - notificationAccepted
+13 D C sendRedirect needsRedirect
+14 D C sendErrorResponse errorOccurs

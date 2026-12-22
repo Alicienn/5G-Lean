@@ -218,7 +218,7 @@ theorem slBsr_atMostOne (cfg : SlBsrConfig) (ctx : TCtx SlBsrTimer) (s : SlBsrSt
     ((slBsrHandle cfg ctx s (.input (.evaluate a b c d))).2.2.filter
       (fun o => match o with | .generate _ => true | _ => false)).length ≤ 1 := by
   simp only [slBsrHandle]
-  split <;> split <;> simp_all <;> split <;> simp_all
+  split <;> split <;> simp_all
 
 /-- The Regular and Periodic SL-BSR take precedence over the padding SL-BSR. -/
 @[req "REQ-38321-5.22.1.6-019"]
@@ -260,8 +260,8 @@ theorem slBsrFormat_small (padding p n : Bool) (a b c : Nat) (h : a < b) :
     slBsrFormat padding p n a b c ≠ .allLcgs := by
   unfold slBsrFormat
   split
-  · split <;> simp <;> omega
-  · split <;> simp <;> omega
+  · split <;> simp; omega
+  · split <;> simp; omega
 
 /-! ## Latency-bound reports: SL-CSI reporting and SL-IUC information (5.22.1.7, 5.22.1.10.1) -/
 

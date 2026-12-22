@@ -184,9 +184,9 @@
   "layer": "NAS",
   "component": "Non-3GPP access and URSP",
   "specs": "24.502; 24.526",
-  "status": "Not started",
+  "status": "In progress",
   "prs": "",
-  "detail": ""
+  "detail": "TS 24.502 linked and modelled (717/717); TS 24.526 not started"
  },
  {
   "id": "r1",
@@ -223,6 +223,15 @@
   "status": "In progress",
   "prs": "",
   "detail": ""
+ },
+ {
+  "id": "r38306",
+  "layer": "RRC",
+  "component": "UE radio access capabilities",
+  "specs": "38.306",
+  "status": "Merged",
+  "prs": "",
+  "detail": "Data rate, L2 buffer, 1201 constraints between capabilities (jointly satisfiable, proved)"
  },
  {
   "id": "l1",
@@ -366,7 +375,7 @@
   "specs": "38.473; 37.483; 38.423",
   "status": "In progress",
   "prs": "",
-  "detail": ""
+  "detail": "XnAP (38.423): 1315 of 1315 requirements linked, IE rule tables and handover, dual connectivity and management machines; F1AP and E1AP not started"
  },
  {
   "id": "c1",
@@ -394,5 +403,14 @@
   "status": "In progress",
   "prs": "60",
   "detail": "TS 29.244 PFCP header, IE framing and bundling codec with round trips (7.2)"
+ },
+ {
+  "id": "c23288",
+  "layer": "5G core",
+  "component": "Network data analytics architecture (NWDAF, DCCF, ADRF, MFAF)",
+  "specs": "23.288",
+  "status": "In progress",
+  "prs": "",
+  "detail": "Clauses 4 to 12 linked: discovery, data collection, ML models, federated learning, the analytics of clause 6 and the services; checked against TS 29.520"
  }
 ]

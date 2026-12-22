@@ -124,8 +124,8 @@ private def gr : RarGrant := ⟨1, 12345, 9, 7, 5, 0, 0⟩
 #guard decodeRar true (encodeRar true ⟨0, 4095, 15, 15, 7, 1, 3⟩) == ⟨0, 4095, 15, 15, 7, 1, 3⟩
 #guard (List.range 9).map rarTpcDb == [some (-6), some (-4), some (-2), some 0, some 2, some 4,
   some 6, some 8, none]
-#guard msg3Slot 4 2 4 none == 10 && msg3Slot 4 2 4 (some 5) == 15
-#guard msg3Delta 1 == some 3
+#guard msg3Slot 4 2 4 1 none == 10 && msg3Slot 4 2 4 1 (some 5) == 20
+#guard msg3Delta 1 == some 3 && msg3Delta 6 == some 48
 #guard msg3Repetitions none 9 == some 3
 #guard msg3Repetitions (some [2, 4, 8, 16]) 14 == some 16
 #guard msg3Rnti (some 77) 5 == 77 && msg3Rnti none 5 == 5

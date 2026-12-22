@@ -27,7 +27,26 @@ were derived from clause text, not from equations.
 | [F5](F5-unprotected-auth-reject-without-timers.md) | 5.4.1.3.5, 4.4.4.2 d) | wording ambiguity | low |
 | [F33501-N1-01](F33501-N1-01-kamf-change-order.md) | TS 33.501 6.7.2 step 2a vs 6.9.3 | wording tension | low |
 | [F33501-N1-02](F33501-N1-02-registration-reject-parameters.md) | TS 33.501 6.8.1.1.1 items 1 and 3 | contradiction | low to medium |
+| [F6](F6-reject-keeps-registration.md) | TS 23.501 5.3.2.2.3 vs TS 24.501 5.5.1.3.5 (#22) | contradiction | low |
 | [F33501-K1](F33501-K1-ksci-and-nh-sync-after-new-kamf.md) | TS 33.501 6.9.2.3.2, 6.9.2.3.4, 6.9.4.4, A.10 | missing rule | low to medium |
+
+### TS 33.501 (prefix F33501-A1)
+
+|---|---|---|---|
+| [F33501-A1-01](F33501-A1-01-emergency-pei-only-ues.md) | 10.2.2.1 a) vs 10.2.2.2 b) | contradiction | low to medium |
+| [F33501-A1-02](F33501-A1-02-emergency-wording.md) | 10.2.1.3, 10.2.2.2 | editorial | low |
+
+### TS 23.122 (prefix F23122)
+
+|---|---|---|---|
+| [F23122-01](F23122-01-sense-bullet-iv.md) | 4.4.3.1.1 v) vs 1.2 and 3.11 | omission | medium |
+| [F23122-02](F23122-02-rplmn-forbidden.md) | 4.4.3.1.0 a), b) | missing condition | low |
+| [F23122-03](F23122-03-satellite-timer-t-default.md) | 4.4.3.3.1.1 | default value | low |
+| [F23122-04](F23122-04-manual-list-unsupported-services.md) | 4.4.3.1.2 vs 4.4.3.1.1 j), k), l) | contradiction | low |
+| [F23122-05](F23122-05-v2x-a2x-rat-qualifier.md) | 3.1C iii), 3.1D iii) | missing condition | medium |
+| [F23122-06](F23122-06-snpn-no-service-plmn-subscription.md) | 4.9.3.1.1 | incomplete condition | medium |
+| [F23122-07](F23122-07-snpn-missing-sor-says-vplmn.md) | C.5 step 8 | wrong network type in a condition | medium |
+| [F23122-08](F23122-08-plmn-selection-refers-to-snpn-clause.md) | C.7 step 4 b) | wrong reference | low |
 
 ## Ruled out
 
@@ -70,7 +89,6 @@ reject-forging counterpart to F4: the AMF has no counters of this kind.
 
 ## TS 33.501 clause 5 and 6 pass: identifiers, authentication (prefix F33501-P1)
 
-| ID | Clause(s) | Kind | Severity |
 |---|---|---|---|
 | [F33501-P1-001](F33501-P1-001-null-scheme-cases.md) | 6.12.2 vs 6.12.4 | contradiction by omission | low |
 

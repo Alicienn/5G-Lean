@@ -1,0 +1,15 @@
+import FiveGLean.TS38300.Architecture
+import FiveGLean.TS38300.Radio
+import FiveGLean.TS38300.Access
+import FiveGLean.TS38300.Inactive
+import FiveGLean.TS38300.Mobility
+import FiveGLean.TS38300.Connected
+import FiveGLean.TS38300.Scheduling
+import FiveGLean.TS38300.Services
+import FiveGLean.TS38300.SelfConfig
+import FiveGLean.TS38300.Son
+import FiveGLean.TS38300.Verticals
+import FiveGLean.TS38300.Sidelink
+import FiveGLean.TS38300.Relay
+import FiveGLean.TS38300.Ntn
+import FiveGLean.TS38300.Advanced
