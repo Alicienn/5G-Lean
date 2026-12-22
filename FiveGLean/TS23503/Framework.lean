@@ -26,8 +26,8 @@ inductive RatType where
 
 /-- The access type a RAT belongs to. -/
 def RatType.access : RatType → AccessType
-  | .nr | .eutra | .nrRedCap | .nrSatellite => .threeGpp
-  | .wlan | .wireline => .non3Gpp
+  | .nr | .eutra | .nrRedCap | .nrSatellite => .access3gpp
+  | .wlan | .wireline => .accessNon3gpp
 
 /-- The roaming scenarios of TS 23.501. -/
 inductive Roaming where
@@ -549,7 +549,7 @@ theorem rate_varies :
       [{ roaming := some true, rate := 9 }, { location := some 5, rate := 7 },
        { fromOctets := 1000, rate := 3 }, { hourFrom := 0, hourTo := 6, rate := 1 },
        { rate := 5 }]
-    let c : RateContext := { roaming := false, location := 1, hour := 12, access := .threeGpp,
+    let c : RateContext := { roaming := false, location := 1, hour := 12, access := .access3gpp,
                              usedOctets := 0 }
     rateFor ts c = some 5 ∧ rateFor ts { c with roaming := true } = some 9 ∧
       rateFor ts { c with location := 5 } = some 7 ∧
@@ -559,10 +559,10 @@ theorem rate_varies :
 /-- Different rates depending on the access carrying the service data flow. -/
 @[req "REQ-23503-4.3.2.3-006"]
 theorem rate_varies_access :
-    let ts : List Tariff := [{ access := some .non3Gpp, rate := 1 }, { rate := 4 }]
-    let c : RateContext := { roaming := false, location := 1, hour := 12, access := .threeGpp,
+    let ts : List Tariff := [{ access := some .accessNon3gpp, rate := 1 }, { rate := 4 }]
+    let c : RateContext := { roaming := false, location := 1, hour := 12, access := .access3gpp,
                              usedOctets := 0 }
-    rateFor ts c = some 4 ∧ rateFor ts { c with access := .non3Gpp } = some 1 := by
+    rateFor ts c = some 4 ∧ rateFor ts { c with access := .accessNon3gpp } = some 1 := by
   decide
 
 /-- A usage limit per PCC rule and UE: traffic beyond it is not accepted. -/
