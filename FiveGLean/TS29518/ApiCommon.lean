@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS29500.Extensibility
+import FiveGLean.TS29500.Http
 import FiveGLean.TS29500.StatusCodes
 import FiveGLean.TS29571.Generic
 
@@ -153,11 +154,11 @@ theorem aiot_uri (root : String) :
 /-- HTTP protocol version and transport required of every Namf API: HTTP/2
 (RFC 9113) as in TS 29.500 clauses 5 and 5.3. -/
 structure HttpBinding where
-  major : Nat
+  version : FiveGLean.TS29500.HttpVersion
   overTls : Bool
   deriving DecidableEq, Repr
 
-def httpOk (b : HttpBinding) : Bool := b.major == 2
+def httpOk (b : HttpBinding) : Bool := b.version.isHttp2
 
 /-- Content types of the Namf APIs. -/
 inductive ContentType where
