@@ -140,9 +140,9 @@ theorem admitErab_forwarding (p : SenbPolicy) (ids : List ErabId) (e : ScgErab) 
 def split (p : SenbPolicy) (erabs : List ScgErab) : List Admitted × List (ErabId × Reason) :=
   let ids := erabs.map (·.id)
   (erabs.filterMap (fun e => (admitErab p ids e).toOption),
-   erabs.filterMap (fun e => match admitErab p ids e with
+   (erabs.filterMap (fun e => match admitErab p ids e with
     | .ok _ => none
-    | .error r => some (e.id, r)))
+    | .error r => some (e.id, r))).eraseDups)
 
 /-- Every requested E-RAB is reported. -/
 @[req "REQ-36423-8.6.1.2-005"]
@@ -155,7 +155,7 @@ theorem split_reported (p : SenbPolicy) (erabs : List ScgErab) (e : ScgErab) (h 
       (admitErab_options p _ e a hr).1⟩
   | error r =>
     right
-    exact ⟨(e.id, r), List.mem_filterMap.mpr ⟨e, h, by simp [hr]⟩, rfl⟩
+    exact ⟨(e.id, r), List.mem_eraseDups.mpr (List.mem_filterMap.mpr ⟨e, h, by simp [hr]⟩), rfl⟩
 
 /-- `SENB ADDITION REQUEST ACKNOWLEDGE`. -/
 structure AdditionAck where

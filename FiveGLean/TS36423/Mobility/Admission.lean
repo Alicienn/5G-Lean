@@ -241,10 +241,10 @@ def admittedList (p : TargetPolicy) (r : HandoverRequest) : List AdmittedErab :=
 /-- The E-RABs not admitted, with the reason. -/
 @[req "REQ-36423-8.2.1.2-008"]
 def notAdmittedList (p : TargetPolicy) (r : HandoverRequest) : List (ErabId × Reason) :=
-  r.erabs.filterMap (fun e =>
+  (r.erabs.filterMap (fun e =>
     match admitErab p r.capabilities (erabIds r) e with
     | .ok _ => none
-    | .error reason => some (e.id, reason))
+    | .error reason => some (e.id, reason))).eraseDups
 
 /-- Every requested E-RAB is reported, as admitted or as not admitted. -/
 theorem requested_reported (p : TargetPolicy) (r : HandoverRequest) (e : HoErab)
@@ -257,7 +257,8 @@ theorem requested_reported (p : TargetPolicy) (r : HandoverRequest) (e : HoErab)
       (admitErab_config p _ _ e a hr).1⟩
   | error reason =>
     right
-    exact ⟨(e.id, reason), List.mem_filterMap.mpr ⟨e, h, by simp [hr]⟩, rfl⟩
+    exact ⟨(e.id, reason), List.mem_eraseDups.mpr (List.mem_filterMap.mpr ⟨e, h, by simp [hr]⟩),
+      rfl⟩
 
 /-- Whether a non GBR E-RAB is admitted. -/
 def admitsNonGbr (p : TargetPolicy) (r : HandoverRequest) : Bool :=
