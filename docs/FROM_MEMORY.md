@@ -17,6 +17,9 @@ conversion leaves blank).
 |----|--------|------------------|-----|--------|-------|
 | 38.401 | 9.1 | `FiveGLean.TS38401.sfn` | 3840101 | SFN formula lost: SFN = time mod period(SFN), time in 10 ms units, period 1024 | unchecked |
 | 24.554 | 11.2.12 | `FiveGLean.TS24554.IE.bcdDigits` | - | the clause asks for BCD but gives no digit order; low nibble first taken from the usual 24.501 convention | unchecked |
+| 38.300 | 4.7.4.5 | `FiveGLean.TS38300.iabDuDlTiming` | none | the combination TA/2 + T_delta is not in TS 38.300 (it is in TS 38.213 clause 14, whose equations are lost in conversion) | unchecked |
+| 38.300 | 16.14.2.2 | `FiveGLean.TS38300.preCompensatedTa` | none | the RTT up to the reference point is taken as service link RTT plus common TA; the exact TA formula is in TS 38.211 clause 4.3, equations lost in conversion | unchecked |
+| 38.300 | 16.16 | `FiveGLean.TS38300.markEcn` | none | ECN codepoint values (01 is ECT(1), 11 is CE, only L4S traffic marked) come from IETF RFC 3168 and RFC 9331 | unchecked |
 | 38.211 | 4.1 | `FiveGLean.TS38211.kappa`, `Tc` | 3850 | T_c = 1/(Δf_max·N_f), κ = 64 equations lost | raw |
 | 38.211 | 4.4.4.x | `crbOfInterlace` (Frame.lean) | 3850 | interlace map formula lost | raw |
 | 38.211 | 4.3.x | timing advance and transition time values (Frame.lean) | 3850 | equations and table cells lost; verified: Table 4.3.2-3 and the T_TA sum | spec |

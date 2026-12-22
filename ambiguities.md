@@ -3016,6 +3016,17 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-3830001: TS 38.300 repeated sentences in clause 16.12.6
+
+- **TS / clause**: TS 38.300, clauses 16.12.6.1 to 16.12.6.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: redundancy
+- **Issue**: The same sentences on the relay measurement report, the reported relay candidates and target admission control appear several times (once per procedure variant), so several requirement IDs carry identical text.
+- **Interpretation chosen**: One declaration per rule, linked to all copies.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38300.relayReport`, `reportCandidates`, `targetAdmits`
+
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
 - **TS / clause**: TS 38.321, clause 5.27.1
