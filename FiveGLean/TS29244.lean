@@ -44,6 +44,5 @@ import FiveGLean.TS29244.Slicing
 import FiveGLean.TS29244.MediaHandling
 import FiveGLean.TS29244.QosMonitoring
 import FiveGLean.TS29244.Misc
-import FiveGLean.TS29244.Remaining
 import FiveGLean.TS29244.AnnexB
 import FiveGLean.TS29244.AnnexD
