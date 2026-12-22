@@ -184,9 +184,9 @@
   "layer": "NAS",
   "component": "Non-3GPP access and URSP",
   "specs": "24.502; 24.526",
-  "status": "Not started",
+  "status": "In progress",
   "prs": "",
-  "detail": ""
+  "detail": "TS 24.502 linked and modelled (717/717); TS 24.526 not started"
  },
  {
   "id": "r1",

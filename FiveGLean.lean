@@ -628,6 +628,18 @@ import FiveGLean.TS33501.AnnexCtoL
 import FiveGLean.TS33501.Snpn
 import FiveGLean.TS33501.AnnexMtoS
 import FiveGLean.TS33501.AnnexTtoZ
+import FiveGLean.TS24502.Codec
+import FiveGLean.TS24502.QosInfo
+import FiveGLean.TS24502.Eap5g
+import FiveGLean.TS24502.Transport
+import FiveGLean.TS24502.Establishment
+import FiveGLean.TS24502.Maintenance
+import FiveGLean.TS24502.Access
+import FiveGLean.TS24502.Selection
+import FiveGLean.TS24502.N3anConfig
+import FiveGLean.TS24502.N3anSelect
+import FiveGLean.TS24502.N3anSpecial
+import FiveGLean.TS24502.Tests
 
 /-!
 # FiveGLean

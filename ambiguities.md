@@ -6092,3 +6092,36 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: none reasonable.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
+
+### AMB-2450201: TS 24.502 averaging window for delay critical GBR
+
+- **TS / clause**: TS 24.502, clause 9.3.1.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The averaging window "is included if the resource type is GBR", while the maximum data burst volume that follows is included for delay critical GBR. The text does not say whether delay critical GBR also carries the averaging window.
+- **Interpretation chosen**: Both GBR resource types carry the averaging window (a delay critical GBR QoS flow is a GBR QoS flow).
+- **Alternatives**: Only the non delay critical GBR type carries it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24502.decodeQosCharacteristics`
+
+### AMB-2450202: TS 24.502 condition for MOBIKE_SUPPORTED in the final IKE_AUTH response
+
+- **TS / clause**: TS 24.502, clause 7.3.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: wording
+- **Issue**: The response carries MOBIKE_SUPPORTED if the request "contained a MOBIKE_SUPPORTED configuration payload with the INTERNAL_IP4_ADDRESS attribute". MOBIKE_SUPPORTED is a notify payload and has no such attribute.
+- **Interpretation chosen**: The response carries MOBIKE_SUPPORTED iff the request carried it.
+- **Alternatives**: Additionally require that the request asked for INTERNAL_IP4_ADDRESS.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24502.Establishment.finalAuthResponse`
+
+### AMB-2450203: TS 24.502 no resolved address with the local IP version
+
+- **TS / clause**: TS 24.502, clauses 7.2.4.3 and 7.2.4.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: The UE selects a resolved address "with the same IP version as its local IP address". Nothing says what to do when the DNS response has records but none of that version; the fallbacks cover only a response with no records.
+- **Interpretation chosen**: Such a response is treated like one with no records: the home country procedure moves to its next step, and the visited country procedure terminates.
+- **Alternatives**: Terminate in both cases.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24502.N3an.resolveChoice`
