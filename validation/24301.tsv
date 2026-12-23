@@ -2400,3 +2400,23 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.1.3.2.2.1-001	FiveGLean.TS24301.
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.3.4.1-001	FiveGLean.TS24301.EmmExtra.mmeAnswers	a2ea40fbd0c21de1	b164a1173647d055	8987105030583487	.attach | .combinedAttach | .detach => true
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.3.4.1-002	FiveGLean.TS24301.EmmExtra.mmeAnswers	c5077e2fbb4fe792	b164a1173647d055	8987105030583487	.trackingAreaUpdate => contextDetached
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.3.4.1-003	FiveGLean.TS24301.EmmExtra.mmeAnswers	b9c83330c18b1646	b164a1173647d055	8987105030583487	.combinedAttach | .detach => true
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.1.4-001	FiveGLean.TS24301.EmmExtra.afterAttach	849dce3211a2b987	608bd81a5f5eeef7	2d8cdd5f22b17a07	neither the condition nor the one common registration indication is expressed by the function
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.1.4-002	FiveGLean.TS24301.EmmExtra.afterAttach	a4775bf556c3458a	608bd81a5f5eeef7	2d8cdd5f22b17a07	an unregistered UE has no EMM-DEREGISTERED state in the result
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.1.4-005	FiveGLean.TS24301.EmmExtra.toS1	ae0194f673d984c7	d82a6120c271b731	f8da6060a89ac4b7	that no PDP context is active is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.5-001	FiveGLean.TS24301.EmmExtra.csPsProcedure	de5e7284e96a796b	3b3aea8fc9bf25ff	526c77db0d6be447	if !attached then .combinedAttach
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.5-002	FiveGLean.TS24301.EmmExtra.csPsProcedure	9f5f84086d32f880	3b3aea8fc9bf25ff	526c77db0d6be447	else .combinedUpdate
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.5-003	FiveGLean.TS24301.EmmExtra.csPsProcedure	b958835d092f9518	3b3aea8fc9bf25ff	526c77db0d6be447	if detachingNonEps then .combinedDetach
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.1.5-004	FiveGLean.TS24301.EmmExtra.reactsToMmTimer	6a452ce113c5e42e	3e479924fc786459	3a92be19a6e2305b	it says when the UE reacts to a timer, not that it does not use the timers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.1.5-005	FiveGLean.TS24301.EmmExtra.reactsToMmTimer	a834252574850381	3e479924fc786459	3a92be19a6e2305b	!onEutran || reactivationDescribed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-004	FiveGLean.TS24301.EmmExtra.timersExpired	b5e03c51bedc0cfa	04706ecdc8d9e792	b0bc507e3dfc31af	(f.t3444Expired && !f.t3445Running)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-005	FiveGLean.TS24301.EmmExtra.timersExpired	78a0a27337a024d7	04706ecdc8d9e792	b0bc507e3dfc31af	(f.t3445Expired && !f.t3444Running)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-006	FiveGLean.TS24301.EmmExtra.timersExpired	bf49fac71e5a7033	04706ecdc8d9e792	b0bc507e3dfc31af	(f.t3444Expired && f.t3445Expired)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-001	FiveGLean.TS24301.EmmExtra.starts	17f22fb78d873e5f	614ef293d37d3d93	d172d717c800ebef	f.registered && !f.inPlmnSearch && !f.inNoCell && f.idle && timersExpired f
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-002	FiveGLean.TS24301.EmmExtra.starts	333a3e913cf60107	614ef293d37d3d93	d172d717c800ebef	f.registered && !f.inPlmnSearch && !f.inNoCell
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-003	FiveGLean.TS24301.EmmExtra.starts	db75596f29705436	614ef293d37d3d93	d172d717c800ebef	f.idle
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.4-007	FiveGLean.TS24301.EmmExtra.actions	a12393ac6728908c	4cc96132615987e2	a8a15521f6fa90af	the reset of the three attempt counters is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.4-008	FiveGLean.TS24301.EmmExtra.actions	474b289204e7bec6	4cc96132615987e2	a8a15521f6fa90af	two kept timer instances and the reset of the attempt counters are missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.4-009	FiveGLean.TS24301.EmmExtra.actions	facefb1a067d1fd9	4cc96132615987e2	a8a15521f6fa90af	the deleted items are a single flag
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-001	FiveGLean.TS24301.EmmExtra.tauMessage	6dbb6babe7b0b9d2	cef9a9bc6eb75a30	bbf495edfcf1c7d7	eksi, guti, []
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-002	FiveGLean.TS24301.EmmExtra.tauMessage	57b0747dfbc1b49a	cef9a9bc6eb75a30	bbf495edfcf1c7d7	"TA updating"
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-003	FiveGLean.TS24301.EmmExtra.tauMessage	550785c7e0bfeed5	cef9a9bc6eb75a30	bbf495edfcf1c7d7	eksi, guti

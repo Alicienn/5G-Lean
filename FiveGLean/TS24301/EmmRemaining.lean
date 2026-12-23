@@ -104,31 +104,42 @@ inductive Gmm where
   | normal
   deriving DecidableEq, Repr
 
-/-- The combined state: one registration for both. -/
+/-- The EMM substate. -/
+inductive Emm where
+  | deregistered
+  | normalService
+  | noCellAvailable
+  deriving DecidableEq, Repr
+
+/-- The one common registration for GMM and EMM of a UE with both enabled, indicating whether it
+is registered for packet services. -/
+@[req "REQ-24301-5.1.4-001"]
 structure Reg where
   registered : Bool
   gmm : Gmm
-  emmNoCell : Bool
+  emm : Emm
   deriving DecidableEq, Repr
 
-/-- An unregistered UE is deregistered in both; an S1 attach gives NO-CELL for GMM; a GPRS attach
-gives NO-CELL for EMM. -/
-@[req "REQ-24301-5.1.4-001", req "REQ-24301-5.1.4-002", req "REQ-24301-5.1.4-003",
-  req "REQ-24301-5.1.4-004"]
+/-- An unregistered UE is deregistered in both; a successful attach in S1 mode gives GMM
+NO-CELL-AVAILABLE and EMM NORMAL-SERVICE, a successful GPRS attach the other way round. -/
+@[req "REQ-24301-5.1.4-002", req "REQ-24301-5.1.4-003", req "REQ-24301-5.1.4-004"]
 def afterAttach (success s1 : Bool) : Reg :=
-  if !success then ⟨false, .deregistered, false⟩
-  else if s1 then ⟨true, .noCell, false⟩ else ⟨true, .normal, true⟩
+  if !success then ⟨false, .deregistered, .deregistered⟩
+  else if s1 then ⟨true, .noCell, .normalService⟩ else ⟨true, .normal, .noCellAvailable⟩
 
 /-- The next step at an inter-system change to S1 mode without an active PDP context. -/
 inductive Change where
-  | deregisterAndAttach
+  | deregisterBothAndAttach
   | registeredAndUpdate
   deriving DecidableEq, Repr
 
-/-- The change to S1 mode. -/
+/-- The change to S1 mode with no active PDP context: without support of EMM-REGISTERED without
+PDN connection by both sides, deregistered in EMM and GMM and attach; with it, EMM NORMAL-SERVICE,
+GMM NO-CELL-AVAILABLE and a tracking area update. -/
 @[req "REQ-24301-5.1.4-005", req "REQ-24301-5.1.4-006"]
-def toS1 (withoutPdn : Bool) : Change :=
-  if withoutPdn then .registeredAndUpdate else .deregisterAndAttach
+def toS1 (pdpContextActive withoutPdnSupportedByBoth : Bool) : Option Change :=
+  if pdpContextActive then none
+  else some (if withoutPdnSupportedByBoth then .registeredAndUpdate else .deregisterBothAndAttach)
 
 /-- With ISR both registrations and periodic timers are kept. -/
 def keepsBoth (isr : Bool) : Bool := isr
@@ -148,8 +159,14 @@ def csPsProcedure (attached detachingNonEps : Bool) : Combined :=
   if !attached then .combinedAttach
   else if detachingNonEps then .combinedDetach else .combinedUpdate
 
-/-- MM timers are not used on E-UTRAN; running ones are not reacted to. -/
-@[req "REQ-24301-5.1.5-004", req "REQ-24301-5.1.5-005"]
+/-- MM timers for MM specific procedures are not used on E-UTRAN unless their reactivation is
+explicitly described. -/
+@[req "REQ-24301-5.1.5-004"]
+def usesMmTimer (onEutran reactivationDescribed : Bool) : Bool :=
+  !onEutran || reactivationDescribed
+
+/-- The expiry of an already running MM timer is not reacted to on E-UTRAN. -/
+@[req "REQ-24301-5.1.5-005"]
 def reactsToMmTimer (onEutran reactivationDescribed : Bool) : Bool :=
   !onEutran || reactivationDescribed
 
@@ -181,20 +198,39 @@ def timersExpired (f : Facts) : Bool :=
 def starts (f : Facts) : Bool :=
   f.registered && !f.inPlmnSearch && !f.inNoCell && f.idle && timersExpired f
 
+/-- The identities the procedure deletes. -/
+inductive Identity where
+  | guti
+  | taiList
+  | lastVisitedTai
+  | equivalentPlmns
+  | eksi
+  deriving DecidableEq, Repr
+
 /-- The stored items and state after the procedure. -/
 structure After where
   keptTimers : List String
-  deletedIdentities : Bool
+  attachAttemptCounter : Nat
+  trackingAreaUpdatingAttemptCounter : Nat
+  serviceRequestAttemptCounter : Nat
+  deleted : List Identity
   handledFiveG : Bool
   eCallInactive : Bool
   deriving DecidableEq, Repr
 
-/-- The actions: stop NAS timers except the listed ones, delete identities, handle 5GMM
-parameters in single registration mode and enter eCALL-INACTIVE. -/
+/-- The actions: stop NAS timers except the listed ones, reset the attempt counters, delete the
+identities, handle 5GMM parameters in single registration mode and enter eCALL-INACTIVE. -/
 @[req "REQ-24301-5.5.4-007", req "REQ-24301-5.5.4-008", req "REQ-24301-5.5.4-009",
   req "REQ-24301-5.5.4-010"]
 def actions (singleRegistration : Bool) : After :=
-  ⟨["T3245", "TD", "TE", "TH"], true, singleRegistration, true⟩
+  { keptTimers := ["T3245", "TD", "TE", "TH", "PLMNs not allowed to operate",
+      "LSP PLMNs not allowed to operate"]
+    attachAttemptCounter := 0
+    trackingAreaUpdatingAttemptCounter := 0
+    serviceRequestAttemptCounter := 0
+    deleted := [.guti, .taiList, .lastVisitedTai, .equivalentPlmns, .eksi]
+    handledFiveG := singleRegistration
+    eCallInactive := true }
 
 /-- The final state. -/
 @[req "REQ-24301-5.5.4-011"]
