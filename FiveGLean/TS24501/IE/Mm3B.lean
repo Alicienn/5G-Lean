@@ -561,7 +561,7 @@ theorem decodeContent_content (e : CagEntry) (h : e.WellFormed) :
       | none => rfl
       | some _ => simp at h1
     subst this
-    simp [addlBytes, take_wholeCagIds, hids, idsBytes]
+    simp [addlBytes, -List.length_flatMap, take_wholeCagIds, hids, idsBytes]
   | true =>
     have hl3 : (ids.flatMap encodeCagId).length < 65536 := h3
     cases add with
