@@ -1486,6 +1486,7 @@ import FiveGLean.TS29512.CreateSmf
 import FiveGLean.TS29512.Delete
 import FiveGLean.TS29512.CreateDeleteTests
 import FiveGLean.TS36133
+import FiveGLean.TS36300
 import FiveGLean.TS29549
 import FiveGLean.TS29562.Common
 import FiveGLean.TS29562.Types
