@@ -435,7 +435,6 @@ theorem resolveTemp_crnti (s : RaSt) :
 
 /-- A PDCCH for the Temporary C-RNTI only resolves contention with the identity
 of the CCCH SDU of Msg3. -/
-@[req "REQ-36321-5.1.5-019" "REQ-36321-5.1.5-020"]
 theorem identityMatches_iff (m : Option Msg3) (id : Option Bytes) :
     identityMatches m id = true ↔
       ∃ ce sdu, m = some ⟨ce, some sdu⟩ ∧ id = some (crIdentity sdu) := by
@@ -598,6 +597,15 @@ theorem cbRun_counter (m : Nat) (s : CbSt) (es : List CbEvent)
           split <;> simp_all <;> omega
 
 /-! ## Contention resolution, clause by clause -/
+
+/-- A decoded PDU whose identity does not match discards the Temporary C-RNTI
+and fails the Contention Resolution. -/
+@[req "REQ-36321-5.1.5-019" "REQ-36321-5.1.5-020"]
+theorem onReception_mismatch (c : RaCfg) (s : RaSt) (id : Option Bytes) (d : Nat)
+    (hc : (s.msg3.map (·.ccchSdu.isSome)).getD false = true)
+    (h : identityMatches s.msg3 id = false) :
+    onReception c s (.tempCrnti (some id)) d = contentionFailed c s false d := by
+  simp [onReception, hc, h]
 
 /-- Subframe in which `mac-ContentionResolutionTimer` is (re)started for a BL or
 enhanced coverage UE: the end of the last repetition, or with

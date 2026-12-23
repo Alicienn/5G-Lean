@@ -453,11 +453,9 @@ periodic timer also starts with the first UL grant after a MAC reset. -/
 @[req "REQ-36321-5.4.6-007" "REQ-36321-5.4.6-029" "REQ-36321-5.4.6-030" "REQ-36321-5.4.6-031"]
 def phrSent (_ : PhrTimers) : PhrTimers := ⟨true, true, false⟩
 
-/-- A PHR is generated only if a PHR is pending and it fits after logical channel
-prioritization. -/
-def phrFits (kind : PhrKind) (ceOctets grantRoom : Nat) : Bool :=
-  match kind with
-  | _ => decide (ceOctets + 1 ≤ grantRoom)
+/-- A PHR is generated only if it fits, with its subheader, after logical
+channel prioritization. -/
+def phrFits (ceOctets grantRoom : Nat) : Bool := decide (ceOctets + 1 ≤ grantRoom)
 
 /-! ## AS RAI, Timing Advance and GNSS validity reports -/
 
@@ -495,9 +493,17 @@ theorem taReportCe_cancels (n : Nat) (l v : Fin 16384) (f : Bool)
     simp [hc, h]
   · simp at h
 
-/-- A request to report the GNSS validity duration stops the pTAG timer and
-starts random access; including the report cancels it. -/
-@[req "REQ-36321-5.4.10-001" "REQ-36321-5.4.10-002"]
-def gnssReportStart : List SrAct := [.initiateRa]
+/-- A request from upper layers to report the GNSS validity duration stops the
+pTAG timer, if running, and starts random access. -/
+@[req "REQ-36321-5.4.10-001"]
+def gnssReportStart (pTagTimerRunning : Bool) : Bool × List SrAct :=
+  (pTagTimerRunning, [.initiateRa])
+
+/-- Including the report in a MAC PDU cancels all triggered reports. -/
+@[req "REQ-36321-5.4.10-002"]
+def gnssReportPending (triggered includedInPdu : Bool) : Bool := triggered && !includedInPdu
+
+theorem gnssReportPending_included (t : Bool) : gnssReportPending t true = false := by
+  simp [gnssReportPending]
 
 end FiveGLean.TS36321

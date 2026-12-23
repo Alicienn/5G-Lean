@@ -118,11 +118,16 @@ theorem autonomousGrant_blocked_by_timer (a : Bool) (p : Option PrevGrant) :
     (autonomousGrant a p true).2 = false := by
   simp [autonomousGrant]
 
+/-- A configured grant of another kind, or a grant preallocated on the SpCell:
+the NDI counts as toggled and the grant is delivered (not for a PUR grant). -/
+@[req "REQ-36321-5.4.1-026" "REQ-36321-5.4.1-027"]
+def configuredGrantUse (pur preallocatedOnSpCell configured : Bool) : List UlAct :=
+  if preallocatedOnSpCell || (configured && !pur) then [.toggleNdi, .deliverConfigured] else []
+
 /-! ### HARQ process identifiers (5.4.1) -/
 
 /-- Process of a configured or preallocated grant under asynchronous UL HARQ:
 `floor(CURRENT_TTI / interval) mod processes`, plus `harq-ProcID-offset`. -/
-@[req "REQ-36321-5.4.1-026"]
 def confUlHarqId (currentTti interval processes offset : Nat) : Nat :=
   currentTti / interval % processes + offset
 
@@ -206,8 +211,7 @@ theorem harqEntity_noGrant (f : EntityFacts) (h : f.granted = false) :
   cases hb : f.bufferEmpty <;> simp [harqEntity, h, hb]
 
 /-- A new transmission needs a grant for new data. -/
-@[req "REQ-36321-5.4.2.1-009" "REQ-36321-5.4.2.1-010"
-  "REQ-36321-5.4.2.1-014" "REQ-36321-5.4.2.1-017"]
+@[req "REQ-36321-5.4.2.1-009" "REQ-36321-5.4.2.1-010"]
 theorem harqEntity_newTx (f : EntityFacts) (m : Bool) (h : harqEntity f = .newTx m) :
     f.granted = true ∧ f.newData = true ∧ (m = false → f.muxPdu = true) := by
   unfold harqEntity at h
@@ -237,11 +241,16 @@ theorem harqEntity_alreadyObtained (f : EntityFacts) (hg : f.granted = true)
 /-- A grant that is not for new data is delivered to the process, which
 retransmits non adaptively on an autonomous configured grant and adaptively
 otherwise. -/
-@[req "REQ-36321-5.4.2.1-015" "REQ-36321-5.4.2.1-016"]
+@[req "REQ-36321-5.4.2.1-015" "REQ-36321-5.4.2.1-016" "REQ-36321-5.4.2.1-017"]
 theorem harqEntity_retx (f : EntityFacts) (hg : f.granted = true) (hn : f.newData = false)
     (hi : f.ignoreRetx = false) :
     harqEntity f = if f.autonomousConfigured then .nonAdaptiveRetx else .adaptiveRetx := by
   simp [harqEntity, hg, hn, hi]
+
+@[req "REQ-36321-5.4.2.1-014"]
+theorem harqEntity_ignoreRetx (f : EntityFacts) (hg : f.granted = true) (hn : f.newData = false)
+    (h : f.ignoreRetx = true) : harqEntity f = .ignore := by
+  simp [harqEntity, hg, hn, h]
 
 /-! ## HARQ process (5.4.2.2) -/
 
