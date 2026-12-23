@@ -129,6 +129,7 @@ conversion leaves blank).
 | 29.274 | 8.106 | `FiveGLean.TS29274.Ie.internationalNumber` | none | the position and value of the "nature of address indicator" (bits 7 to 5, 001) come from TS 29.002 AddressString, not converted here | spec (TS 29.002) |
 | 38.133 | 7.2 | `FiveGLean.TS38133.TimerTa.timerToleranceMs` | 3813301 | the "≥" of the second table row is lost; read from Table 7.2D.2-1 | spec (rendered table) |
 | 38.133 | 7.6.2.1, 7.6.5.1 | `FiveGLean.TS38133.TimingDiff.mrtdSync` | 3813302 | merged cells: 33 µs applied to every subcarrier spacing row | spec (rendered tables) |
+| 29.122 | 5.2.1.1 | `FiveGLean.TS29122.dayNumbers` (Tuesday to Saturday) | none | the clause names only Monday (1) and Sunday (7); the other day names are the usual ones | unchecked |
 | 29.212 | 5.3 | `FiveGLean.TS29212.Avp.encode`, `Avp.decode` | none | the Diameter AVP header layout (code, flags V/M/P, 3-octet length, Vendor-Id, padding to 4 octets) is defined in IETF RFC 6733 clause 4.1, not converted here | spec (RFC 6733 clause 4.1) |
 | 29.212 | 5.4.0 | `FiveGLean.TS29212.Ipv6Prefix.encode`, `Ipv6Prefix.decode` | none | the Framed-IPv6-Prefix value layout (reserved octet, prefix length up to 128, prefix up to 16 octets) is from IETF RFC 3162 clause 2.3, not converted here | spec (RFC 3162 clause 2.3) |
 | 33.501 | A.3 | `FiveGLean.Crypto.Kdf.fcCkIkPrime` | none | FC 0x20 is allocated by TS 33.402 clause A.2 (same source as `ckIkPrime`, see above) | spec (TS 33.402 clause A.2) |

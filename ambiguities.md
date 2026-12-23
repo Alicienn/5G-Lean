@@ -1575,6 +1575,32 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-18
 
+### AMB-3890: reserved range of Table 7.3.1.1.2-18A
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-18A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the table defines the values 0 to 4 and then reserves "3-15", so values 3 and 4 are both defined and reserved.
+- **Interpretation chosen**: the defined rows prevail; values 5 to 15 are reserved.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.ulAp18A` (rows as printed; the reserved range is kept as printed and the defect is proved).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
+### AMB-3891: reserved range of Table 7.3.1.1.2-23A
+
+- **TS / clause**: TS 38.212, clause 7.3.1.1.2, Table 7.3.1.1.2-23A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the table defines the values 0 and 1 and then reserves "12-31", so values 2 to 11 are neither defined nor reserved.
+- **Interpretation chosen**: values 2 to 31 are reserved (no row is selected).
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38212.ulAp23A` (rows as printed; the reserved range is kept as printed and the defect is proved).
+- **Status**: open
+- **Decided by**: author, 2026-12-22.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
@@ -6058,6 +6084,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Interpretation chosen**: the formulas of the published specification: `⌈N/G⌉` symbols in the first `N mod G` groups and `⌊N/G⌋` in the others; the first bit of a `set1` pair covers the first `⌈N_PRB/2⌉` PRBs; the `N_CI` bits of DCI format 2_4 are `N_part` sets of `N_CI / N_part` bits; PUSCH cancellation starts at the earliest symbol of a group with bit 1 whose PRB group overlaps the transmission; the first cancellable symbol is `T_proc` symbols after the PDCCH (`T_proc` is an input). The layout of DCI format 2_3 blocks is modelled by lengths only (2 bits per TPC command, 2 bits SRS request, 1 bit closed loop indicator).
 - **Alternatives**: none known.
 - **CR reference**: none
+
+### AMB-3860: TS 38.213 clause 7.5: order of a PRACH on a non-PCell cell against SRS
+
+- **TS / clause**: TS 38.213, clause 7.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: without `prioSCellPRACH-OverSP-PeriodicSRS-r17` one level of the priority list names "SRS transmission, with aperiodic SRS having higher priority than semi-persistent and/or periodic SRS, or PRACH transmission on a serving cell other than the PCell". The order of that PRACH against aperiodic and against periodic SRS is not stated.
+- **Interpretation chosen**: the PRACH shares the level of semi-persistent and periodic SRS, so the cell tie-break applies; with the parameter it shares the level of aperiodic SRS, as the clause states.
+- **Alternatives**: the PRACH at the level of aperiodic SRS in both cases.
+- **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38213.GroupDci.groupSizes`, `FiveGLean.TS38213.GroupDci.preemptionSymbolsTotal`, `FiveGLean.TS38213.GroupDci.cancelBit`, `FiveGLean.TS38213.GroupDci.cancelledPuschSymbols`, `FiveGLean.TS38213.GroupDci.firstCancellableSymbol`, `FiveGLean.TS38213.GroupDci.dci23FieldLen`
 
 ### AMB-3830: Mapping of a slot and frame number to the unit of `periodicityAndPattern`
@@ -7047,6 +7083,28 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36331.onRelease`
 
+### AMB-2912201: two spellings of the northbound load and overload headers
+
+- **TS / clause**: TS 29.122, clauses 5.2.8.3.1 and 5.2.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Table 5.2.8.3.1-1 names the headers `Nb-Api-Lci` and `Nb-Api-Oci`; clause 5.2.11 writes `Nbi-Api-Lci` and `Nbi-Api-Oci`.
+- **Interpretation chosen**: The names of the table that defines the headers.
+- **Alternatives**: the names of clause 5.2.11.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29122.NbHeader.name`
+
+### AMB-2912202: a map attribute with cardinality 0..1
+
+- **TS / clause**: TS 29.122, clauses 5.2.1.4 and 5.3.2.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 5.2.1.4 keeps `0..1` for single values and gives `M..N` with `N` greater than one to arrays and maps; `enrgRepThres` is a `map(EnergyInfo)` with cardinality `0..1`.
+- **Interpretation chosen**: `0..1` means the map is optional; its keys are checked separately.
+- **Alternatives**: a map limited to one entry, which would contradict the description allowing several.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29122.cardinalityOk`, `FiveGLean.TS29122.enrgRepThresKeysOk`
+
 ### AMB-3642301: Content of the E-RAB list of SGNB MODIFICATION CONFIRM
 
 - **TS / clause**: TS 36.423, clause 8.7.7.2
@@ -7283,3 +7341,20 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38423.Mgmt.removalAnswer`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-3847301: Multicast Distribution Setup answered with a context message
+
+- **TS / clause**: TS 38.473, clause 8.14.10.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the unsuccessful operation of the Multicast Distribution Setup says that the gNB-CU
+  shall reply with MULTICAST CONTEXT SETUP FAILURE (REQ-38473-8.14.10.3-001). That is the failure
+  message of the Multicast Context Setup, which the gNB-CU initiates, not the one of the
+  distribution setup, which the gNB-DU initiates (clause 8.14.10).
+- **Interpretation chosen**: the sentence means the failure message of the distribution setup
+  (MULTICAST DISTRIBUTION SETUP FAILURE). The model only says that the procedure fails.
+- **Alternatives**: the sentence is literal and the gNB-CU sends a message of another procedure.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-22.

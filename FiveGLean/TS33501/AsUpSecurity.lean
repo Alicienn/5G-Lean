@@ -240,16 +240,29 @@ def protectionLayer : String := "PDCP"
 
 /-! ## UE capability transfer (clause 6.5.3) -/
 
+/-- How the capabilities in hand were acquired: whether AS security was active when the
+network got them (a successful AS SMC came first), and the two exceptions. -/
 structure CapabilityTransfer where
-  asSecurityActive : Bool
+  acquiredUnderAsSecurity : Bool
   emergencyUnauthenticated : Bool
   cpCiot : Bool
   deriving DecidableEq, Repr
 
-/-- Capabilities acquired before AS security are not stored or forwarded, and the
-procedure is run again after the AS SMC. -/
-@[req "REQ-33501-6.5.3-001" "REQ-33501-6.5.3-002" "REQ-33501-6.5.3-003"]
+/-- Capabilities acquired before AS security are not stored for later use and not sent to
+other network entities, except for unauthenticated emergency calls and UEs using control plane
+CIoT optimization. -/
+@[req "REQ-33501-6.5.3-001" "REQ-33501-6.5.3-002"]
 def mayStoreCapabilities (t : CapabilityTransfer) : Bool :=
-  t.asSecurityActive || t.emergencyUnauthenticated || t.cpCiot
+  t.acquiredUnderAsSecurity || t.emergencyUnauthenticated || t.cpCiot
+
+/-- Capabilities acquired before the AS SMC and not exempt are acquired again afterwards. -/
+@[req "REQ-33501-6.5.3-003"]
+def mustRerunTransfer (t : CapabilityTransfer) (asSmcDone : Bool) : Bool :=
+  !mayStoreCapabilities t && asSmcDone
+
+/-- The re-run is exactly for the capabilities that could not be stored. -/
+theorem rerun_iff_not_storable (t : CapabilityTransfer) :
+    mustRerunTransfer t true = true ↔ mayStoreCapabilities t = false := by
+  simp [mustRerunTransfer]
 
 end FiveGLean.TS33501
