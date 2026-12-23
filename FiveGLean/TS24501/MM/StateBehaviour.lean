@@ -29,7 +29,6 @@ open FiveGLean.Core FiveGLean.TS24501.MM
 
 /-- The network may answer an initial registration only in 5GMM-DEREGISTERED
 (this is the one closed rule of the clause). -/
-@[req "REQ-24501-5.1.3.2.3.2-001"]
 def _root_.FiveGLean.TS24501.MM.AmfState.mayAnswerInitialRegistration : AmfState → Bool
   | .deregistered => true
   | _ => false
@@ -39,7 +38,6 @@ def _root_.FiveGLean.TS24501.MM.AmfState.mayAnswerInitialRegistration : AmfState
 instance after an implicit de-registration). The clause does not exclude other
 states, so this predicate only tells where the answer is explicitly described;
 `false` means "not stated by the clause", not "forbidden". -/
-@[req "REQ-24501-5.1.3.2.3.2-002"]
 def _root_.FiveGLean.TS24501.MM.AmfState.mayAnswerUeDeregistration : AmfState → Bool
   | .deregistered => true
   | _ => false
@@ -115,6 +113,8 @@ structure IwOutcome where
   resetRegistrationAttempts : Bool := false
   resetEpsAttempts : Bool := false
   next : Option IwProc := none
+  /-- The EMM-DEREGISTERED substate is NORMAL-SERVICE. -/
+  emmNormalService : Bool := false
   deriving DecidableEq, Repr
 
 /-- A UE with both 5GMM and EMM enabled that operates in single-registration
@@ -182,17 +182,20 @@ that at least one active PDU session has a type that the UE supports in S1 mode
 (items a to e of 4.8.2.3.1). If so and the UE supports the attach with request
 type "handover" and has received the "interworking without N26 interface
 supported" indication, the UE enters 5GMM-DEREGISTERED.NO-CELL-AVAILABLE and
-EMM-DEREGISTERED and attaches with a handover request; otherwise it enters
+EMM-DEREGISTERED.NORMAL-SERVICE and attaches with a handover request; otherwise it enters
 5GMM-REGISTERED.NO-CELL-AVAILABLE and EMM-REGISTERED.NORMAL-SERVICE and
 performs tracking area updating. Without a supported PDU session type the UE
-enters 5GMM-DEREGISTERED.NO-CELL-AVAILABLE and attaches. -/
+enters 5GMM-DEREGISTERED.NO-CELL-AVAILABLE and EMM-DEREGISTERED.NORMAL-SERVICE
+and attaches. -/
 @[req "REQ-24501-5.1.4.3-003" "REQ-24501-4.8.2.3.1-002" "REQ-24501-4.8.2.3.1-003"
   "REQ-24501-4.8.2.3.1-007"]
 def iscN1ToS1Idle (pduTypeSupported attachHandoverSupported noN26Indication : Bool) : IwOutcome :=
   if !pduTypeSupported then
-    { ue := .deregistered .noCellAvailable, emm := .deregistered, next := some .epsAttach }
+    { ue := .deregistered .noCellAvailable, emm := .deregistered, next := some .epsAttach,
+      emmNormalService := true }
   else if attachHandoverSupported && noN26Indication then
-    { ue := .deregistered .noCellAvailable, emm := .deregistered, next := some .epsAttachHandover }
+    { ue := .deregistered .noCellAvailable, emm := .deregistered, next := some .epsAttachHandover,
+      emmNormalService := true }
   else
     { ue := .registered .noCellAvailable, emm := .registeredNormalService,
       next := some .trackingAreaUpdating }
@@ -344,9 +347,14 @@ structure Env where
   relayUe : Bool := false
   /-- The selected cell cannot provide normal service. -/
   cellLimited : Bool := false
-  /-- A new SNPN is selected and the last registered SNPN and the new SNPN are
-  globally unique, with credentials holder support or equivalent SNPNs. -/
-  snpnMobilityUpdateOk : Bool := false
+  /-- The UE supports access to an SNPN using credentials from a credentials
+  holder. -/
+  credentialsHolderSupported : Bool := false
+  /-- The last registered SNPN and the newly selected SNPN are equivalent. -/
+  snpnsEquivalent : Bool := false
+  /-- The last registered SNPN and the newly selected SNPN are both identified by
+  globally-unique SNPN identities. -/
+  snpnIdsGloballyUnique : Bool := false
   newIsSnpn : Bool := false
   deriving DecidableEq, Repr
 
@@ -370,8 +378,7 @@ def notUpdatedIdle (e : Env) : Bool := e.status == .notUpdated && e.noRetryTimer
 
 /-- Registration on a change of TAI: T3346 is not running, the new cell is in no
 forbidden PLMN or SNPN list and the TAI is not forbidden. -/
-@[req "REQ-24501-5.2.3.2.3-004" "REQ-24501-5.2.3.2.3-005" "REQ-24501-5.2.3.2.3-006"
-  "REQ-24501-5.2.3.2.3-007" "REQ-24501-5.2.3.2.3-008"]
+@[req "REQ-24501-5.2.3.2.3-005"]
 def taiChangeAllowed (e : Env) : Bool :=
   !e.t3346Running && !e.plmnForbidden && !e.snpnForbidden && !e.taForbidden
 
@@ -456,7 +463,6 @@ structure Return where
 
 /-- When returning to 5GMM-DEREGISTERED the UE selects a cell, and the substate
 depends on the result. -/
-@[req "REQ-24501-5.2.2.4-001"]
 def returnActions : List Reaction := sh .cellSelection
 
 /-- The substate when returning to 5GMM-DEREGISTERED. eCALL-INACTIVE has
@@ -577,7 +583,6 @@ session, the UE uses 5GMM and 5GSM procedures at the earliest opportunity; for
 the test or reconfiguration call, once the registration procedure is
 completed. The boolean of the result tells whether the call is set up
 immediately. -/
-@[req "REQ-24501-5.2.2.3.7-002" "REQ-24501-5.2.2.3.7-003"]
 def eCallCallSetupAfterExit : EcallExit → Option Bool
   | .eCallOrImsEmergencyRequest => some true
   | .testOrReconfigurationCallRequest => some false
@@ -587,7 +592,7 @@ def eCallCallSetupAfterExit : EcallExit → Option Bool
 still needed, as soon as access is allowed; emergency services as an option. -/
 @[req "REQ-24501-5.2.2.3.8-001" "REQ-24501-5.2.2.3.8-002"]
 def deregInitialRegistrationNeeded (stillNeeded : Bool) : Ev → List Reaction
-  | .registrationNeeded => whenDo stillNeeded (sh (.initialRegistration false))
+  | .barringAlleviated => whenDo stillNeeded (sh (.initialRegistration false))
   | .emergencyRegistration => mayDo (.initialRegistration true)
   | _ => []
 
@@ -711,7 +716,8 @@ is an option. -/
 def regPlmnSearch (e : Env) : Ev → List Reaction
   | .plmnOrSnpnSelectionNeeded => sh .plmnOrSnpnSelection
   | .newNetworkSelected =>
-      (if !e.newIsSnpn || e.snpnMobilityUpdateOk then
+      (if !e.newIsSnpn
+          || ((e.credentialsHolderSupported || e.snpnsEquivalent) && e.snpnIdsGloballyUnique) then
         sh .resetRegistrationAttempts ++ sh .mobilityRegistration
       else mayDo .localDeregistration ++ sh (.initialRegistration false))
         ++ whenDo e.cellLimited (mayDo .localDeregistrationEmergencyRegistration)
