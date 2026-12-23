@@ -32,6 +32,8 @@ inductive Field
   | srWithoutHarqAck
   | srSpsBsr
   | purConfig
+  /-- The previously stored `pur-Config`. -/
+  | storedPurConfig
   | other (n : Nat)
   deriving Repr, DecidableEq
 
@@ -58,7 +60,7 @@ def srFields : Request → List Field
 /-- Every field affected by a request. -/
 @[req "REQ-36331-5.3.13-013" "REQ-36331-5.3.13-014"]
 def affected (c : Cells) (r : Request) : List Field :=
-  pucchFields c r ++ srFields r ++ (if r = .pur then [.purConfig] else [])
+  pucchFields c r ++ srFields r ++ (if r = .pur then [.purConfig, .storedPurConfig] else [])
 
 /-- The configured dedicated fields after the request. -/
 def apply (c : Cells) (r : Request) (configured : List Field) : List Field :=

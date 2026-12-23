@@ -26,6 +26,8 @@ inductive Trigger
 /-- What the access control of 5.3.16 is run with. -/
 structure Selection where
   category : Option Nat
+  /-- The Access Identities that upper layers provide. -/
+  identities : List Nat
   emergencyResume : Bool := false
   deriving Repr, DecidableEq
 
@@ -33,25 +35,27 @@ structure Selection where
 ongoing emergency service, else category 8. -/
 @[req "REQ-36331-5.3.3.2-026" "REQ-36331-5.3.3.2-027" "REQ-36331-5.3.3.2-028"
   "REQ-36331-5.3.3.2-029"]
-def rnauSelection (emergencyOngoing : Bool) : Selection :=
-  if emergencyOngoing then ⟨some 2, true⟩ else ⟨some 8, false⟩
+def rnauSelection (emergencyOngoing : Bool) (identities : List Nat) : Selection :=
+  if emergencyOngoing then ⟨some 2, identities, true⟩ else ⟨some 8, identities, false⟩
 
-/-- Paging uses category 0, and otherwise the upper layers decide. -/
+/-- What access control is run with: category 0 for paging, the category of
+upper layers when they ask, the notification area update rule otherwise, always
+with the Access Identities of upper layers. -/
 @[req "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-022" "REQ-36331-5.3.3.2-023"
   "REQ-36331-5.3.3.2-024"]
-def select (t : Trigger) (emergencyOngoing : Bool) : Selection :=
+def select (t : Trigger) (emergencyOngoing : Bool) (identities : List Nat) : Selection :=
   match t with
-  | .upperLayers c => ⟨c, false⟩
-  | .paging => ⟨some 0, false⟩
-  | .rnau => rnauSelection emergencyOngoing
+  | .upperLayers c => ⟨c, identities, false⟩
+  | .paging => ⟨some 0, identities, false⟩
+  | .rnau => rnauSelection emergencyOngoing identities
 
 /-- A notification area update with an ongoing emergency service uses category 2
 and the resume cause emergency. -/
-theorem rnau_emergency : select .rnau true = ⟨some 2, true⟩ := rfl
+theorem rnau_emergency (ids : List Nat) : select .rnau true ids = ⟨some 2, ids, true⟩ := rfl
 
 /-- The upper layers' category is used when they give one. -/
-theorem upper_category (c : Nat) (e : Bool) :
-    (select (.upperLayers (some c)) e).category = some c := rfl
+theorem upper_category (c : Nat) (e : Bool) (ids : List Nat) :
+    (select (.upperLayers (some c)) e ids).category = some c := rfl
 
 /-- A barred notification area update is remembered. -/
 @[req "REQ-36331-5.3.3.2-030"]
@@ -181,14 +185,16 @@ def nbEpcChecks (moExceptionData moData delayTolerant moSignalling : Bool) : Boo
 inductive NbCheck
   /-- The per NRSRP barring. -/
   | nrsrp
-  /-- The unified access control. -/
-  | uac
+  /-- The unified access control with the category and identities of upper
+  layers. -/
+  | uac (category : Nat) (identities : List Nat)
   deriving Repr, DecidableEq
 
 /-- For an Access Category other than 0 the per NRSRP barring is checked, and
 the unified access control follows unless it bars. Category 0 runs neither. -/
 @[req "REQ-36331-5.3.3.2-062" "REQ-36331-5.3.3.2-064"]
-def nb5gcChecks (category : Nat) (nrsrpBarred : Bool) : List NbCheck :=
-  if category = 0 then [] else if nrsrpBarred then [.nrsrp] else [.nrsrp, .uac]
+def nb5gcChecks (category : Nat) (identities : List Nat) (nrsrpBarred : Bool) : List NbCheck :=
+  if category = 0 then []
+  else if nrsrpBarred then [.nrsrp] else [.nrsrp, .uac category identities]
 
 end FiveGLean.TS36331.InitiationAccess

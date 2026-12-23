@@ -29,6 +29,7 @@ structure Leave where
   interRat : Bool := false
   running : List Nat := []
   t350Configured : Bool := false
+  rclwiConfigured : Bool := false
   /-- The `wlan-OffloadConfigCommon` of the RPLMN is broadcast. -/
   wlanCommonBroadcast : Bool := false
   crsChEstConfigured : Bool := false
@@ -86,10 +87,17 @@ theorem wait_time (l : Leave) (w : Nat) (h : l.waitTime = some w) :
 theorem t309_stopped (l : Leave) : 309 ∉ (timers l).running := by
   simp [timers, keptTimers]
 
+/-- What is applied while T350 runs. -/
+inductive T350Apply
+  | rclwiConfiguration
+  /-- The `wlan-Id-List` of the RPLMN in `SystemInformationBlockType17`. -/
+  | sib17WlanIdList
+  deriving Repr, DecidableEq
+
 /-- What is done on the WLAN configuration. -/
 inductive Wlan
-  /-- Start T350 and apply `rclwi-Configuration` or the SIB17 identities. -/
-  | t350
+  /-- Start T350 and apply. -/
+  | t350 (apply : T350Apply)
   /-- Release the dedicated configuration and apply the common one. -/
   | common
   /-- Release the dedicated configuration. -/
@@ -99,13 +107,16 @@ inductive Wlan
 /-- When the WLAN rules apply: T350, else the common configuration if broadcast,
 else release. -/
 @[req "REQ-36331-5.3.12-040" "REQ-36331-5.3.12-041" "REQ-36331-5.3.12-042" "REQ-36331-5.3.12-043"]
-def wlanSteering (t350Configured commonBroadcast : Bool) : Wlan :=
-  if t350Configured then .t350 else if commonBroadcast then .common else .release
+def wlanSteering (t350Configured rclwiConfigured commonBroadcast : Bool) : Wlan :=
+  if t350Configured then
+    .t350 (if rclwiConfigured then .rclwiConfiguration else .sib17WlanIdList)
+  else if commonBroadcast then .common else .release
 
 /-- Leaving to another RAT only releases the dedicated configuration. -/
 @[req "REQ-36331-5.3.12-046"]
 def wlan (l : Leave) : Wlan :=
-  if l.interRat then .release else wlanSteering l.t350Configured l.wlanCommonBroadcast
+  if l.interRat then .release
+  else wlanSteering l.t350Configured l.rclwiConfigured l.wlanCommonBroadcast
 
 /-- What the UE does besides timers and radio resources. -/
 inductive Act
@@ -133,15 +144,16 @@ private def when_ (b : Bool) (a : List Act) : List Act := if b then a else []
 
 /-- A suspension is indicated to upper layers, as idle suspension on 5GC. -/
 @[req "REQ-36331-5.3.12-024" "REQ-36331-5.3.12-025"]
-def suspensionIndication (fiveGc : Bool) : List Act :=
-  [if fiveGc then .indicateIdleSuspension else .indicateSuspension]
+def suspensionIndication (suspension fiveGc : Bool) : List Act :=
+  when_ suspension [if fiveGc then .indicateIdleSuspension else .indicateSuspension]
 
-/-- A release: the inactive context and keys go, the inactive configuration is
+/-- A release, that is not a suspension: the inactive context and keys go, the inactive configuration is
 released and the release is indicated with its cause. -/
 @[req "REQ-36331-5.3.12-027" "REQ-36331-5.3.12-028" "REQ-36331-5.3.12-029" "REQ-36331-5.3.12-035"]
-def releaseSide (fromInactive inactiveConfigured : Bool) (cause : Nat) : List Act :=
-  when_ fromInactive [.discardInactiveContext, .discardKeys] ++
-  when_ inactiveConfigured [.releaseInactiveConfig] ++ [.indicateRelease cause]
+def releaseSide (suspension fromInactive inactiveConfigured : Bool) (cause : Nat) : List Act :=
+  when_ (!suspension && fromInactive) [.discardInactiveContext, .discardKeys] ++
+  when_ (!suspension && inactiveConfigured) [.releaseInactiveConfig] ++
+  when_ (!suspension) [.indicateRelease cause]
 
 /-- The service type and the application layer measurement. -/
 @[req "REQ-36331-5.3.12-036" "REQ-36331-5.3.12-037" "REQ-36331-5.3.12-038" "REQ-36331-5.3.12-039"]
@@ -159,8 +171,8 @@ in the order of the clause; `cause` is the release cause. -/
 @[req "REQ-36331-5.3.12-011"]
 def actions (l : Leave) (cause : Nat) : List Act :=
   when_ l.crsChEstConfigured [.releaseCrsChEst] ++
-  (if l.suspension then suspensionIndication l.fiveGc
-   else releaseSide l.fromInactive l.inactiveConfigured cause) ++
+  suspensionIndication l.suspension l.fiveGc ++
+  releaseSide l.suspension l.fromInactive l.inactiveConfigured cause ++
   appLayerSide l.serviceTypeStored ++ [.wlan (wlan l)] ++
   lastActions l.lwaConfigured l.lwipConfigured
 
@@ -171,7 +183,7 @@ theorem suspension_keeps_context (l : Leave) (c : Nat) (h : l.suspension = true)
     intro b a ha
     cases b <;> simp [when_, ha]
   cases h5 : l.fiveGc <;>
-    simp [actions, suspensionIndication, appLayerSide, lastActions, h, h5, w]
+    simp [actions, suspensionIndication, releaseSide, appLayerSide, lastActions, h, h5, when_]
 
 /-- The identities stored on suspension follow the UE kind. -/
 inductive Identity
