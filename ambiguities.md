@@ -7059,6 +7059,9 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: RAA with result code 5003.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29561.onNssaaReauth`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2956201: TS 29.562 two names for the unsupported SIP authentication scheme error
 
 - **TS / clause**: TS 29.562, clauses 6.3.3.2.4.2 and 6.3.7.3
