@@ -326,4 +326,37 @@ def locationInfo (uri : String) (r : LocationRequest) : Msg :=
 #guard ecscfAdmit false false = some 403
 #guard locationRequestFor 0 = .once
 
+/-! ## Location in the Contact of the 300 (Multiple Choices) response (clause 5.12.2) -/
+
+/-- The location the LRF hands to the PSAP: by reference, or by value as a content identifier,
+the body of the received request and the PIDF location object. -/
+inductive LrfLocation where
+  | byReference (uri : String)
+  | byValue (contentId requestBody pidf : String)
+  deriving DecidableEq, Repr
+
+/-- The header fields encoded in the URI of a Contact. `multipart` builds and escapes the
+multipart/mixed body from its parts. -/
+def lrfUriHeaders (multipart : List String → String) : LrfLocation → List Header
+  | .byReference u => [hdr "Geolocation-Routing" "yes", hdr "Geolocation" u]
+  | .byValue cid body pidf =>
+    [hdr "Geolocation-Routing" "yes", hdr "Geolocation" ("<cid:" ++ cid ++ ">"),
+     hdr "body" (multipart [body, pidf]), hdr "Content-Type" "multipart/mixed"]
+
+@[req "REQ-24229-5.12.2-014" "REQ-24229-5.12.2-015"]
+theorem lrfUriHeaders_reference (mp : List String → String) (u : String) :
+    lrfUriHeaders mp (.byReference u) =
+      [hdr "Geolocation-Routing" "yes", hdr "Geolocation" u] := rfl
+
+@[req "REQ-24229-5.12.2-016" "REQ-24229-5.12.2-017"]
+theorem lrfUriHeaders_value (mp : List String → String) (c b p : String) :
+    [hdr "Geolocation-Routing" "yes", hdr "Geolocation" ("<cid:" ++ c ++ ">")] <+:
+      lrfUriHeaders mp (.byValue c b p) := ⟨_, rfl⟩
+
+@[req "REQ-24229-5.12.2-018" "REQ-24229-5.12.2-019" "REQ-24229-5.12.2-020"]
+theorem lrfUriHeaders_body (mp : List String → String) (c b p : String) :
+    hdr "body" (mp [b, p]) ∈ lrfUriHeaders mp (.byValue c b p) ∧
+      hdr "Content-Type" "multipart/mixed" ∈ lrfUriHeaders mp (.byValue c b p) := by
+  simp [lrfUriHeaders]
+
 end FiveGLean.TS24229
