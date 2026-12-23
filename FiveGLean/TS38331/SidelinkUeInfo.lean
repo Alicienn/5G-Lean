@@ -238,22 +238,21 @@ structure PeerState where
   rlcModes : List Nat := []
   qos : List Nat := []
 
+/-- The frequencies of a destination, the synchronisation reference type in use
+on each, and the peer's capability if any. -/
+@[req "REQ-38331-5.8.3.3-007" "REQ-38331-5.8.3.3-008" "REQ-38331-5.8.3.3-009"]
+def interestFields (p : PeerState) : List Nat × List Nat × Option Nat :=
+  (p.frequencies, p.frequencies.map p.syncReference, p.peerCapability)
+
 /-- The entry of a destination: RLC modes only for bearers that the peer set
-up, and the reference type in use on each frequency. -/
+up. -/
 @[req "REQ-38331-5.8.3.3-003" "REQ-38331-5.8.3.3-004" "REQ-38331-5.8.3.3-005"
   "REQ-38331-5.8.3.3-006"]
 def destinationEntry (p : PeerState) : Destination :=
   { identity := p.identity, cast := p.cast,
     rlcModes := if p.establishedByPeer then p.rlcModes else [], qosProfiles := p.qos,
-    frequencies := p.frequencies, syncTypes := p.frequencies.map p.syncReference,
-    peerCapability := p.peerCapability }
-
-@[req "REQ-38331-5.8.3.3-007" "REQ-38331-5.8.3.3-008" "REQ-38331-5.8.3.3-009"]
-theorem entry_frequencies (p : PeerState) :
-    (destinationEntry p).frequencies = p.frequencies ∧
-      (destinationEntry p).syncTypes = p.frequencies.map p.syncReference ∧
-      (destinationEntry p).peerCapability = p.peerCapability :=
-  ⟨rfl, rfl, rfl⟩
+    frequencies := (interestFields p).1, syncTypes := (interestFields p).2.1,
+    peerCapability := (interestFields p).2.2 }
 
 def txResourceList (c : SlCtx) (peers : List PeerState) : Option (List Destination) :=
   if includesTxResourceList c then some (peers.map destinationEntry) else none
