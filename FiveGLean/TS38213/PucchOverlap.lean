@@ -191,13 +191,39 @@ the same priority index, or different priority indexes with `uci-MuxWithDiffPrio
 def canMerge (muxDiffPrio : Bool) (a b : Res) : Bool :=
   a.overlaps b && (a.prio == b.prio || muxDiffPrio)
 
-/-- First group of the (sorted) list: a resource followed by the maximal run of
-resources that overlap it. Returns prefix, group (length ≥ 2) and suffix. -/
+/-- The resources that join the head `r` of a group: the run of overlapping resources of its
+priority, or, with `uci-MuxWithDiffPrio`, a single resource of the other priority when it is
+the first one to join (`o = 0`). -/
+@[req "REQ-38213-9.2.5-065" "REQ-38213-9.2.5-066" "REQ-38213-9.2.5-069" "REQ-38213-9.2.5-070"]
+def groupOf (muxDiffPrio : Bool) (r : Res) : List Res → List Res
+  | [] => []
+  | s :: t =>
+    if s.prio == r.prio then (s :: t).takeWhile (fun x => r.overlaps x && x.prio == r.prio)
+    else if canMerge muxDiffPrio r s then [s] else []
+
+theorem groupOf_length_le (m : Bool) (r : Res) (l : List Res) :
+    (groupOf m r l).length ≤ l.length := by
+  cases l with
+  | nil => simp [groupOf]
+  | cons s t =>
+    simp only [groupOf]
+    split
+    · exact (List.takeWhile_prefix _).length_le
+    · split <;> simp
+
+/-- A group of mixed priority is a pair: only one resource of the other priority joins. -/
+theorem groupOf_mixed (m : Bool) (r s : Res) (t : List Res) (h : (s.prio == r.prio) = false) :
+    (groupOf m r (s :: t)).length ≤ 1 := by
+  simp only [groupOf, h, Bool.false_eq_true, ite_false]
+  split <;> simp
+
+/-- First group of the (sorted) list: a resource followed by the resources that join it.
+Returns prefix, group (length ≥ 2) and suffix. -/
 def firstGroup (muxDiffPrio : Bool) :
     List Res → List Res → Option (List Res × List Res × List Res)
   | _, [] => none
   | acc, r :: rest =>
-    let ov := rest.takeWhile (canMerge muxDiffPrio r)
+    let ov := groupOf muxDiffPrio r rest
     if ov.isEmpty then firstGroup muxDiffPrio (acc ++ [r]) rest
     else some (acc, r :: ov, rest.drop ov.length)
 termination_by _ l => l.length
@@ -231,13 +257,12 @@ theorem firstGroup_length (m : Bool) (acc l pre g post : List Res)
     · rename_i hov
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl, rfl⟩ := h
-      have hne : ¬ (rest.takeWhile (canMerge m r)).isEmpty = true := hov
-      have hpos : 0 < (rest.takeWhile (canMerge m r)).length := by
-        cases hh : rest.takeWhile (canMerge m r) with
+      have hne : ¬ (groupOf m r rest).isEmpty = true := hov
+      have hpos : 0 < (groupOf m r rest).length := by
+        cases hh : groupOf m r rest with
         | nil => simp [hh] at hne
         | cons _ _ => simp
-      have hle : (rest.takeWhile (canMerge m r)).length ≤ rest.length := by
-        exact (List.takeWhile_prefix (canMerge m r)).length_le
+      have hle := groupOf_length_le m r rest
       simp only [List.length_cons, List.length_drop]
       omega
 
@@ -256,6 +281,30 @@ theorem mergeLoop_length_le (m : Bool) (merge : List Res → Res) (fuel : Nat) (
       simp only [sortRes_length, List.length_nil] at h
       simp only [List.length_append, List.length_cons] at h2
       omega
+
+/-! ### The `order` function -/
+
+theorem Res.before_trans (a b c : Res) (h1 : a.before b = true) (h2 : b.before c = true) :
+    a.before c = true := by
+  simp only [Res.before, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq]
+    at h1 h2 ⊢
+  omega
+
+theorem Res.before_total (a b : Res) : (a.before b || b.before a) = true := by
+  simp only [Res.before, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq]
+  omega
+
+/-- After `order(Q)` every resource is placed before the later ones: the passes over `k` and
+`l` leave no adjacent pair to swap. -/
+@[req "REQ-38213-9.2.5-088" "REQ-38213-9.2.5-090" "REQ-38213-9.2.5-091" "REQ-38213-9.2.5-099"]
+theorem sortRes_sorted (rs : List Res) :
+    (sortRes rs).Pairwise (fun a b => a.before b = true) :=
+  List.pairwise_mergeSort Res.before_trans Res.before_total rs
+
+/-- The swaps of `order(Q)` only permute the set. -/
+@[req "REQ-38213-9.2.5-093" "REQ-38213-9.2.5-094" "REQ-38213-9.2.5-095" "REQ-38213-9.2.5-097"]
+theorem sortRes_perm (rs : List Res) : (sortRes rs).Perm rs :=
+  List.mergeSort_perm rs Res.before
 
 /-! ### CSI report resources (several CSI PUCCH resources in a slot) -/
 

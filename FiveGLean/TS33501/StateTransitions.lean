@@ -245,16 +245,19 @@ structure AsContext where
   krrcEnc : Option Octets
   kupEnc : Option Octets
   kupInt : Option Octets
+  /-- The NH saved with the NCC of the next vertical derivation. -/
+  nh : Option Octets := none
   iRnti : Option Nat := none
   deriving DecidableEq, Repr
 
 /-- At suspension both sides delete the RRC ciphering and UP keys, keep K_RRCint,
-keep K_gNB only when the sent NCC is that of the current K_gNB, and store the
-I-RNTI. -/
+keep K_gNB only when the sent NCC is that of the current K_gNB, otherwise
+replace it by the fresh {NCC, NH} pair, and store the I-RNTI. -/
 @[req "REQ-33501-6.8.2.1.2-006" "REQ-33501-6.8.2.1.2-007" "REQ-33501-6.8.2.1.2-008" "REQ-33501-6.8.2.1.2-009"]
-def suspendAt (sentNcc iRnti : Nat) (c : AsContext) : AsContext :=
+def suspendAt (sentNcc iRnti : Nat) (freshNh : Option Octets) (c : AsContext) : AsContext :=
   { kgnb := if sentNcc = c.ncc then c.kgnb else none
     ncc := sentNcc
+    nh := if sentNcc = c.ncc then c.nh else freshNh
     krrcInt := c.krrcInt
     krrcEnc := none
     kupEnc := none
@@ -263,19 +266,32 @@ def suspendAt (sentNcc iRnti : Nat) (c : AsContext) : AsContext :=
 
 /-- The UE does the same after verifying the MAC-I of the RRCRelease. -/
 @[req "REQ-33501-6.8.2.1.2-010" "REQ-33501-6.8.2.1.2-011" "REQ-33501-6.8.2.1.2-012" "REQ-33501-6.8.2.1.2-013"]
-def ueOnRelease (macOk : Bool) (sentNcc iRnti : Nat) (c : AsContext) : AsContext :=
-  if macOk then suspendAt sentNcc iRnti c else c
+def ueOnRelease (macOk : Bool) (sentNcc iRnti : Nat) (freshNh : Option Octets)
+    (c : AsContext) : AsContext :=
+  if macOk then suspendAt sentNcc iRnti freshNh c else c
 
-theorem suspend_drops_ciphering_keys (n r : Nat) (c : AsContext) :
-    let s := suspendAt n r c
+theorem suspend_drops_ciphering_keys (n r : Nat) (h : Option Octets) (c : AsContext) :
+    let s := suspendAt n r h c
     s.krrcEnc = none ∧ s.kupEnc = none ∧ s.kupInt = none ∧ s.krrcInt = c.krrcInt := by
   simp [suspendAt]
 
 /-- The keys K_gNB survives exactly when the NCC is unchanged. -/
 @[req "REQ-33501-6.8.2.1.2-014" "REQ-33501-6.8.2.1.2-015"]
-theorem kgnb_kept_iff (n r : Nat) (c : AsContext) (k : Octets) (h : c.kgnb = some k) :
-    (suspendAt n r c).kgnb = some k ↔ n = c.ncc := by
+theorem kgnb_kept_iff (n r : Nat) (nh : Option Octets) (c : AsContext) (k : Octets)
+    (h : c.kgnb = some k) : (suspendAt n r nh c).kgnb = some k ↔ n = c.ncc := by
   by_cases e : n = c.ncc <;> simp [suspendAt, h, e]
+
+/-- With a new NCC the pair {NCC, NH} is saved in place of K_gNB. -/
+@[req "REQ-33501-6.8.2.1.2-007" "REQ-33501-6.8.2.1.2-011"]
+theorem fresh_pair_saved (n r : Nat) (nh : Option Octets) (c : AsContext) (h : n ≠ c.ncc) :
+    (suspendAt n r nh c).kgnb = none ∧ (suspendAt n r nh c).nh = nh ∧
+      (suspendAt n r nh c).ncc = n := by
+  simp [suspendAt, h]
+
+/-- The same NCC keeps K_gNB, NCC and the saved NH. -/
+theorem same_ncc_keeps_all (r : Nat) (nh : Option Octets) (c : AsContext) :
+    (suspendAt c.ncc r nh c).kgnb = c.kgnb ∧ (suspendAt c.ncc r nh c).nh = c.nh := by
+  simp [suspendAt]
 
 /-- The gNB uses a fresh unused {NCC, NH} pair if it has one, else the current
 NCC. -/

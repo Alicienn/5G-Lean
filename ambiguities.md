@@ -5832,6 +5832,45 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24501.SM.ModRel.scopeOf`
 
+### AMB-3735501: LPP sequence number on a message without a body
+
+- **TS / clause**: TS 37.355, clauses 4.3.2 and 6.2
+- **Version**: 19.4.0
+- **Kind**: contradiction
+- **Issue**: Clause 4.3.2 requires a sequence number "in all LPP messages sent for a particular location session" (REQ-37355-4.3.2-001), while the description of `sequenceNumber` in clause 6.2 says the field "shall be omitted" unless a message body is included (REQ-37355-6.2-003). An acknowledgement-only message cannot satisfy both.
+- **Interpretation chosen**: The field description wins: a message without a body carries no sequence number. The receiver processes unnumbered messages (REQ-37355-4.3.2-005), so the two readings interoperate.
+- **Alternatives**: Number acknowledgement-only messages too.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37355.Transport.stamp`, `FiveGLean.TS37355.Transport.ackOnly`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3735502: LPP sequence numbers cannot stay distinct beyond 256 messages
+
+- **TS / clause**: TS 37.355, clause 4.3.2
+- **Version**: 19.4.0
+- **Kind**: spec error
+- **Issue**: REQ-37355-4.3.2-002 requires sequence numbers to be distinct for different messages of one direction of a session, but `SequenceNumber` is `INTEGER (0..255)`.
+- **Interpretation chosen**: Sequence numbers increase modulo 256. Distinctness holds for any 256 consecutive messages, which is enough for the duplicate detection of the stop-and-wait procedure over channels that do not reorder (proved in `FiveGLean.TS37355.Transport.confirmed_delivered`).
+- **Alternatives**: Limit a session to 256 messages per direction.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37355.Transport.seqOf`, `FiveGLean.TS37355.Transport.seqOf_window`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-3735503: sign of K = normInv(IRallocation / 2) in the integrity bounds
+
+- **TS / clause**: TS 37.355, clauses 6.4.3 and 6.5.2.2
+- **Version**: 19.4.0
+- **Kind**: omission
+- **Issue**: The integrity bounds are `mean + K * stdDev` with `K = normInv(IRallocation / 2)` (for example REQ-37355-6.4.3-008) and must be exceeded with probability below `IRallocation`. `normInv` is not defined; the usual inverse normal cumulative distribution is negative for a probability below one half, which would put the bound below the mean.
+- **Interpretation chosen**: `K` is the absolute value of `normInv(IRallocation / 2)`; the function is a parameter of the model.
+- **Alternatives**: `normInv` defined on the upper tail, which gives the same value.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS37355.NrCommon.scaledBound`, `FiveGLean.TS37355.NrCommon.integrityBound`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3801: TS 38.214 equations missing from the converted text
 
 - **TS / clause**: TS 38.214, clauses 5.1.2.1, 5.1.2.2.1, 5.1.2.2.2, 5.1.3.2, 6.1.4.2; TS 38.213, clauses 5, 6, 7.1.1, 7.7, 9.2.5, 9.2.6, 10.1, 10.4
@@ -7395,6 +7434,84 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-23
 
+### AMB-3810108: Single frequency instead of a range in the NS_56 table
+
+- **TS / clause**: TS 38.101-1, clause 6.5.3.3.27, Table 6.5.3.3.27-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: One row gives the single frequency 1627.5 MHz (-37 dBm in 4 kHz) where the other rows give a frequency range.
+- **Interpretation chosen**: the row applies to the point 1627.5 MHz.
+- **Alternatives**: the row is a truncated range starting or ending at 1627.5 MHz.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.spuriousNS56`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810109: NS_04 transmission bandwidth of 90 MHz at 30 kHz
+
+- **TS / clause**: TS 38.101-1, clause 6.5.2.3.2, Table 6.5.2.3.2-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: The entry reads 88.02 MHz, which is not a whole number of resource blocks of 360 kHz (244.5 blocks). The maximum transmission bandwidth of 90 MHz at 30 kHz is 245 blocks, that is 88.20 MHz, and every other entry of the table is a whole number of blocks.
+- **Interpretation chosen**: the table value 88.02 MHz is modeled as written.
+- **Alternatives**: the value is a typo for 88.20 MHz; the mask transition point then moves by 180 kHz.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.ns04CpBandwidths`, `FiveGLean.TS38101.ns04Cp_whole_blocks`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810110: CA_NS_27 table carries the number of another clause
+
+- **TS / clause**: TS 38.101-1, clause 6.5A.2.3.1.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The clause refers to and prints a table numbered 6.2A.2.3.2.1-1 (the numbering of clause 6.2A), not a table of clause 6.5A.
+- **Interpretation chosen**: the printed table is the requirement of "CA_NS_27".
+- **Alternatives**: none
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.caNs27Mask`, `FiveGLean.TS38101.caNs27MaskMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810111: Both CEN DSRC conditions allow 10 dBm
+
+- **TS / clause**: TS 38.101-1, clauses 6.5E.3.4.2 and 6.5E.3.4A.2, Tables 6.5E.3.4.2-2 and 6.5E.3.4A.2-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: Condition 1 (10 dBm EIRP, -65 dBm/MHz) and condition 2 (10 dBm EIRP, -45 dBm/MHz) allow the same transmit power, so "either one of the two sets of conditions" reduces to condition 2 and condition 1 is never needed.
+- **Interpretation chosen**: the table is modeled as written; the redundancy is proven.
+- **Alternatives**: the power of condition 1 is a typo (a higher power, such as 23 dBm, would make the two conditions a trade-off).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.cenConditions`, `FiveGLean.TS38101.cenCondition_one_redundant`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810112: 5720 MHz is not covered by the NS_30 mask
+
+- **TS / clause**: TS 38.101-1, clause 6.5F.3.3.3, Table 6.5F.3.3.3-3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: One row is "5700 <= f < 5720" and the next "5720 < f <= 5725", so f = 5720 MHz has no limit.
+- **Interpretation chosen**: modeled as written; the gap is proven.
+- **Alternatives**: one of the inequalities should include 5720 MHz (both rows give 15.6 dBm there, so either choice is continuous).
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.ns30HighRows`, `FiveGLean.TS38101.ns30High_gap`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810113: Table numbers that do not belong to their clause in shared spectrum emissions
+
+- **TS / clause**: TS 38.101-1, clauses 6.5F.2A.1.2 and 6.5F.3.3.8
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Clause 6.5F.2A.1.2 refers to Table 6.5F.2A.1.1-1 but prints Table 6.5F.2A.1.2-1. Clause 6.5F.3.3.8 refers to and prints Table 6.5F.3.3.10-2.
+- **Interpretation chosen**: each reference means the table printed with the clause.
+- **Alternatives**: none
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.sharedCaMaskMet`, `FiveGLean.TS38101.ns63AclrMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ## AMB 38133 (TS 38.133 RRM)
 
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
@@ -7751,6 +7868,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-2327302: TS 23.273 does not say how a codeword is verified in the UE
+
+- **TS / clause**: TS 23.273, clauses 5.4.2.2.3, 6.1.2 (NOTE 5) and 7.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: REQ-23273-5.4.2.2.3-009 lets the profile have the codeword verified by the UE. No
+  step of clause 6 says how the codeword reaches the UE, what the UE does with a wrong one, or
+  what happens when the privacy option of the same entry is "without notification", so that no
+  message is sent to the UE at all.
+- **Interpretation chosen**: the GMLC refuses a request without a codeword, since the client
+  "shall provide a codeword in order to locate the UE"; the value is not checked in the model.
+- **Alternatives**: accept a request without codeword and let the UE refuse it; force a
+  notification with verification.
+- **CR reference**: none
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3613310: category 1bis eDRX inter-frequency period differs between performance groups
 
 - **TS / clause**: TS 36.133, tables 8.1.2.3.1.2-6 and 8.1.2.3.2.2-6
@@ -7828,3 +7961,23 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-2927301: Mobile-Node-Identifier has two different types
+
+- **TS / clause**: TS 29.273, tables 5.2.3.1/1 and 7.2.3.1/1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the same AVP (code 506, both rows referring to clause 5.2.3.2) has type UTF8String in the STa table and OctetString in the SWm table.
+- **Interpretation chosen**: the identifier is a NAI carried as text, as in the STa table (and, from knowledge, in IETF RFC 5779 which defines the AVP).
+- **Alternatives**: an opaque octet string on SWm.
+- **CR reference**: none
+
+### AMB-2927302: when the 3GPP AAA Server de-registers after a session termination
+
+- **TS / clause**: TS 29.273, clauses 5.1.2.4.2, 7.1.2.3.2 and 8.1.2.2.2.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: clause 8.1.2.2.2.1 invokes the de-registration "when the 3GPP AAA Server removes the access information for a non-3GPP user after all sessions for the user (i.e. the STa, SWm, S6b sessions) have been terminated". Clause 5.1.2.4.2 (STa) makes the server deregister itself on any termination of an active session of the user (REQ-29273-5.1.2.4.2-002), without that condition. Clause 7.1.2.3.2 (SWm) does not mention de-registration.
+- **Interpretation chosen**: the server de-registers only when the last session of the user is terminated. `Swx.inv_step` shows that this keeps the HSS and the servers consistent, and `Swx.onEveryTermination_breaks` and `Swx.never_breaks` give traces on which the two other readings do not.
+- **Alternatives**: de-register on every STa termination, never de-register on SWm.
+- **CR reference**: none

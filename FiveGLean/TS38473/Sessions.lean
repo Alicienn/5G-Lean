@@ -23,6 +23,8 @@ inductive Characteristics where
 /-- A periodic measurement running in the gNB-DU. -/
 structure Session where
   id : Nat
+  /-- The configuration items last received for the measurement. -/
+  config : List (String × Nat) := []
   deriving DecidableEq, Repr, Inhabited
 
 abbrev State := List Session
@@ -44,7 +46,7 @@ def initiate (s : State) (id : Nat) (c : Characteristics) (feasible : Bool) :
   else if !feasible then (s, .failure "no requested measurement can be initiated")
   else match c with
     | .onDemand => (s, .response true)
-    | .periodic => (List.cons ⟨id⟩ s, .response false)
+    | .periodic => (List.cons { id := id } s, .response false)
 
 /-- A positioning measurement request reusing an ongoing LMF Measurement ID fails. -/
 @[req "REQ-38473-8.13.3.4-001"]
@@ -75,7 +77,7 @@ theorem onDemand_terminates (s : State) (id : Nat) (h : running s id = false) :
 theorem periodic_runs (s : State) (id : Nat) (h : running s id = false) :
     (initiate s id .periodic true).2 = .response false ∧
       running (initiate s id .periodic true).1 id = true := by
-  have e : initiate s id .periodic true = (List.cons ⟨id⟩ s, .response false) := by
+  have e : initiate s id .periodic true = (List.cons { id := id } s, .response false) := by
     simp [initiate, h]
   rw [e]
   exact ⟨rfl, by simp [running]⟩
@@ -136,6 +138,29 @@ error handling. -/
 @[req "REQ-38473-8.13.7.4-001"]
 def update (s : State) (id : Nat) : UpdateResult :=
   if running s id then .updated else .localErrorHandling
+
+/-- A positioning measurement update replaces the configuration items it names; an
+unidentified measurement changes nothing and starts local error handling. -/
+def overwrite (s : State) (id : Nat) (new : List (String × Nat)) : State × UpdateResult :=
+  (List.map (fun m => if m.id == id then
+    { m with config := new ++ m.config.filter (fun e => !new.any (·.1 == e.1)) } else m) s,
+   update s id)
+
+/-- An item of a running measurement that the update names has the new value only. -/
+theorem overwrite_replaces (s : State) (id : Nat) (new : List (String × Nat)) (m : Session)
+    (hm : m ∈ (overwrite s id new).1) (hid : m.id = id) (k : String) (v : Nat)
+    (hk : (k, v) ∈ m.config) (hn : ∃ e ∈ new, e.1 = k) : (k, v) ∈ new := by
+  obtain ⟨x, _, rfl⟩ := List.mem_map.mp hm
+  split at hid
+  · rename_i hx
+    simp only [hx, ite_true, List.mem_append, List.mem_filter] at hk
+    rcases hk with hk | ⟨_, hk⟩
+    · exact hk
+    · obtain ⟨e, he, hek⟩ := hn
+      simp only [Bool.not_eq_eq_eq_not, Bool.not_true, List.any_eq_false, beq_iff_eq] at hk
+      exact absurd hek (hk e he)
+  · rename_i hx
+    exact absurd (beq_iff_eq.mpr hid) hx
 
 /-- The Measured Results List is included when quantities other than "Default" were
 requested. -/

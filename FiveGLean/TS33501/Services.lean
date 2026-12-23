@@ -123,6 +123,17 @@ theorem revoked_removed (s : Nat) (a : List Nat) (d : Option Nat) (h : d ≠ som
   · simp
   · simp
 
+/-- The AMF also forgets the NSSAA status of the revoked S-NSSAI, so that NSSAA runs
+again at the next registration with it. -/
+@[req "REQ-33501-16.5-002"]
+def revokeStatus (snssai : Nat) (status : List (Nat × NssaaStatus)) : List (Nat × NssaaStatus) :=
+  status.filter (·.1 != snssai)
+
+theorem revoked_status_forgotten (s : Nat) (st : List (Nat × NssaaStatus)) :
+    ∀ x ∈ revokeStatus s st, x.1 ≠ s := by
+  intro x hx
+  simpa [revokeStatus] using (List.mem_filter.mp hx).2
+
 /-- For an AF outside the operator domain the event filter is its AF service
 identifier, which the NEF maps to an S-NSSAI and back. -/
 @[req "REQ-33501-16.6.3-001" "REQ-33501-16.6.3-002" "REQ-33501-16.6.3-003" "REQ-33501-16.6.3-004"]
