@@ -164,8 +164,6 @@ inductive FirstReportKind where
   deriving DecidableEq, Repr
 
 /-- Number of occasions of every resource needed before the first report. -/
-@[req "REQ-38214-5.2.2.5-020" "REQ-38214-5.2.2.5-021" "REQ-38214-5.2.2.5-024"
-  "REQ-38214-5.2.2.5-025"]
 def requiredOccasions : FirstReportKind → Nat
   | .oneOccasion => 1
   | .doppler aperiodic kp => if aperiodic then 1 else kp
@@ -175,14 +173,11 @@ def requiredOccasions : FirstReportKind → Nat
 /-- The UE reports only after every resource had enough occasions no later than the CSI reference
 resource; with DRX (or a cell DTX cell for reports with RI) only occasions in the active time
 count. `occasions` lists for each resource its occasions that count. -/
-@[req "REQ-38214-5.2.2.5-017" "REQ-38214-5.2.2.5-018" "REQ-38214-5.2.2.5-019"
-  "REQ-38214-5.2.2.5-022"]
+@[req "REQ-38214-5.2.2.5-017"]
 def firstReportAllowed (k : FirstReportKind) (ref : Int) (occasions : List (List Int)) : Bool :=
   occasions.all fun r =>
     decide (requiredOccasions k ≤ (r.filter (fun t => decide (t ≤ ref))).length)
 
-@[req "REQ-38214-5.2.2.5-023" "REQ-38214-5.2.2.5-026" "REQ-38214-5.2.2.5-028"
-  "REQ-38214-5.2.2.5-029"]
 theorem firstReportAllowed_each (k : FirstReportKind) (ref : Int) (o : List (List Int))
     (h : firstReportAllowed k ref o = true) (r : List Int) (hr : r ∈ o) :
     requiredOccasions k ≤ (r.filter (fun t => decide (t ≤ ref))).length := by
@@ -191,25 +186,104 @@ theorem firstReportAllowed_each (k : FirstReportKind) (ref : Int) (o : List (Lis
   exact of_decide_eq_true (h r hr)
 
 /-- With DRX or cell DTX only occasions in active time count. -/
-@[req "REQ-38214-5.2.2.5-030" "REQ-38214-5.2.2.5-031" "REQ-38214-5.2.2.5-033"
-  "REQ-38214-5.2.2.5-038"]
 def countedOccasions (activeTimeOnly : Bool) (active : Int → Bool) (occasions : List Int) :
     List Int :=
   if activeTimeOnly then occasions.filter active else occasions
 
+/-- After a (re)configuration, activation or BWP change, with one occasion needed of each channel
+and interference measurement resource: the report is sent only when every resource had an
+occasion no later than the CSI reference resource `ref`, all within one DRX Active Time period
+when DRX is configured (`activePeriods`, first and last instant of each). Covers resource pairs,
+CJT, TDCP and the Release 19 codebooks. -/
+@[req "REQ-38214-5.2.2.5-018" "REQ-38214-5.2.2.5-019" "REQ-38214-5.2.2.5-022" "REQ-38214-5.2.2.5-023"]
+def firstReportSameActiveTime (ref : Int) (activePeriods : Option (List (Int × Int)))
+    (resources : List (List Int)) : Bool :=
+  match activePeriods with
+  | none => resources.all fun r => r.any fun t => decide (t ≤ ref)
+  | some periods => periods.any fun p =>
+      resources.all fun r => r.any fun t => decide (t ≤ ref ∧ p.1 ≤ t ∧ t ≤ p.2)
+
+/-- The same rule for `valueOfM` with several resources and for the delay, frequency and phase
+calibration reports. -/
+@[req "REQ-38214-5.2.2.5-029" "REQ-38214-5.2.2.5-030" "REQ-38214-5.2.2.5-031"]
+def multiCriOrCalibrationFirstReport (ref : Int) (activePeriods : Option (List (Int × Int)))
+    (resources : List (List Int)) : Bool :=
+  firstReportSameActiveTime ref activePeriods resources
+
+/-- Whether `need` consecutive occasions of a resource, given in transmission order with their
+reception, satisfy `counts`. -/
+def hasConsecutiveOccasions (need : Nat) (counts : Int → Bool) (occasions : List (Int × Bool)) :
+    Bool :=
+  (List.range (occasions.length + 1 - need)).any fun i =>
+    ((occasions.drop i).take need).all fun o => o.2 && counts o.1
+
+/-- Doppler codebooks: one aperiodic or `K_p ∈ {1, 2, 4}` consecutive periodic or semi-persistent
+occasions of every channel measurement resource and one of every interference measurement
+resource, no later than `ref` and within one DRX Active Time period when DRX is configured. -/
+@[req "REQ-38214-5.2.2.5-020" "REQ-38214-5.2.2.5-021" "REQ-38214-5.2.2.5-024" "REQ-38214-5.2.2.5-025"]
+def dopplerFirstReport (aperiodic : Bool) (kp : Nat) (ref : Int)
+    (activePeriods : Option (List (Int × Int))) (channel interference : List (List (Int × Bool))) :
+    Bool :=
+  let need := if aperiodic then 1 else kp
+  let within (counts : Int → Bool) :=
+    (channel.all (hasConsecutiveOccasions need counts)) &&
+      interference.all (hasConsecutiveOccasions 1 counts)
+  (aperiodic || [1, 2, 4].contains kp) &&
+    match activePeriods with
+    | none => within fun t => decide (t ≤ ref)
+    | some periods => periods.any fun p => within fun t => decide (t ≤ ref ∧ p.1 ≤ t ∧ t ≤ p.2)
+
+/-- Beam prediction and `rs-PAI-r19`: the `need` latest transmission occasions no later than `ref`
+of every resource were received, `need` being `K_BM` or `nroftransmissionOccasion`. -/
+@[req "REQ-38214-5.2.2.5-026" "REQ-38214-5.2.2.5-028"]
+def latestOccasionsFirstReport (need : Nat) (ref : Int) (resources : List (List (Int × Bool))) :
+    Bool :=
+  resources.all fun r =>
+    let past := r.filter fun o => decide (o.1 ≤ ref)
+    decide (need ≤ past.length) && (past.reverse.take need).all (·.2)
+
+/-- With DRX configured, a report with sub-configurations needs for each of them an occasion in
+DRX Active Time no later than `ref`. -/
+@[req "REQ-38214-5.2.2.5-033"]
+def subConfigActiveTimeReport (drxConfigured : Bool) (ref : Int) (active : Int → Bool)
+    (subConfigs : List (List Int)) : Bool :=
+  !drxConfigured || subConfigs.all fun r => r.any fun t => decide (t ≤ ref) && active t
+
+/-- A report comprising RI needs an occasion of each periodic or semi-persistent CSI-RS resource
+of a serving cell with cell DTX activated in an active period of cell DTX, no later than
+`ref`. -/
+@[req "REQ-38214-5.2.2.5-038"]
+def cellDtxFirstReport (comprisesRi : Bool) (ref : Int) (cellDtxActive : Int → Bool)
+    (resources : List (List Int)) : Bool :=
+  !comprisesRi || resources.all fun r => r.any fun t => decide (t ≤ ref) && cellDtxActive t
+
+/-- Periodic reports while the UE monitors DCI format 2_6 or a wake-up signal and
+`drx-onDurationTimer` is not started: `none` when this case does not apply, otherwise whether the
+report is sent during the on-duration. L1-RSRP needs `ps-` or `lpwus-TransmitPeriodicL1-RSRP`, and
+an occasion when it is measured on CSI-RS. Other quantities need `ps-` or
+`lpwus-TransmitOtherPeriodicCSI`, not `ssb-Index-SINR(-Index)`, and an occasion.
+`occasionReceived` says that, for every sub-configuration, an occasion no later than the CSI
+reference resource was received during the on-duration outside Active Time or in Active Time. -/
+@[req "REQ-38214-5.2.2.5-034" "REQ-38214-5.2.2.5-035" "REQ-38214-5.2.2.5-036" "REQ-38214-5.2.2.5-037"]
+def wakeUpPeriodicReport (monitorsDci26OrWus onDurationTimerStarted periodic l1Rsrp csiRsRsrp
+    ssbSinr transmitOtherCsi transmitL1Rsrp occasionReceived : Bool) : Option Bool :=
+  if monitorsDci26OrWus && !onDurationTimerStarted && periodic then
+    some (if l1Rsrp then transmitL1Rsrp && (!csiRsRsrp || occasionReceived)
+      else transmitOtherCsi && !ssbSinr && occasionReceived)
+  else none
+
 /-- While `drx-onDurationTimer` is not started (DCI format 2_6 or a wake-up signal monitored),
 periodic CSI or L1-RSRP is still reported when the corresponding transmit-other-periodic-CSI or
 transmit-periodic-L1-RSRP parameter is configured. -/
-@[req "REQ-38214-5.2.2.5-034" "REQ-38214-5.2.2.5-035" "REQ-38214-5.2.2.5-036"
-  "REQ-38214-5.2.2.5-037"]
 def reportsOutsideOnDuration (isL1Rsrp transmitOtherCsi transmitL1Rsrp : Bool) : Bool :=
   if isL1Rsrp then transmitL1Rsrp else transmitOtherCsi
 
-/-- Occasions whose last symbol is received up to `Z'` symbols before the first symbol of an
-aperiodic report are not measured. -/
+/-- For an aperiodic report, occasions of periodic or semi-persistent resources whose last symbol
+is received up to `Z'` symbols before its first symbol are not measured. -/
 @[req "REQ-38214-5.2.2.5-011"]
-def measurableBeforeReport (zPrime occasionLast reportFirst : Nat) : Bool :=
-  decide (occasionLast + zPrime < reportFirst)
+def measurableBeforeReport (aperiodicReport periodicOrSpResource : Bool)
+    (zPrime occasionLast reportFirst : Nat) : Bool :=
+  !(aperiodicReport && periodicOrSpResource) || decide (occasionLast + zPrime < reportFirst)
 
 /-- A channel measurement NZP CSI-RS may not overlap an interference measurement resource. -/
 @[req "REQ-38214-5.2.2.5-039"]
