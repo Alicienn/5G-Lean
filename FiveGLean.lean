@@ -513,6 +513,8 @@ import FiveGLean.TS38214.CsiPredictedPmi
 import FiveGLean.TS38214.CsiQclSignals
 import FiveGLean.TS38214.CsiReportRules
 import FiveGLean.TS38214.DlPrsProcessing
+import FiveGLean.TS38214.EnhancedTypeII
+import FiveGLean.TS38214.FurtherTypeII
 import FiveGLean.TS38214.MbsTb
 import FiveGLean.TS38214.McsTables
 import FiveGLean.TS38214.DefaultTables
@@ -543,6 +545,7 @@ import FiveGLean.TS38214.McsSelect
 import FiveGLean.TS38214.DmrsPtrs
 import FiveGLean.TS38214.CsiTests
 import FiveGLean.TS38214.RateMatch
+import FiveGLean.TS38214.TypeIIPortSelection
 import FiveGLean.TS38214.TypeIIPrecoder
 import FiveGLean.TS38214.TypeIMultiPanel
 import FiveGLean.TS38214.TypeIPrecoder
