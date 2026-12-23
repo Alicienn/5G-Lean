@@ -388,6 +388,12 @@ def useSib1 (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
   if mode.camping then camping mode u s i needed neededPos
   else .used (connected s (needed ++ neededPos))
 
+/-- On reception the acquired SIB1 replaces the stored one, then it is used. -/
+@[req "REQ-38331-5.2.2.4.2-002"]
+def receiveSib1 (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
+    (needed neededPos : List Needed) : Option Sib1 × Outcome :=
+  (some s, useSib1 mode u s i needed neededPos)
+
 /-! ## Properties -/
 
 theorem connected_ignores_bands (u : Ue) (s : Sib1) (i : Inactive) (n p : List Needed)
