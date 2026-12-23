@@ -104,3 +104,9 @@ the declarations were compared with them.
   configurations themselves are not modelled.
 - `Dedicated` suspends SRB2 and the DRBs when the connection is suspended and
   resumes all of them on `RRCResume`.
+- A random sample of 120 links found 8 wrong ones, all in 5.7, 5.8 and 5.9,
+  clauses not yet re-read sentence by sentence. The models written to fix them
+  (`SlSync.selectFromUe`, `alone_identity_range`, `SidelinkRrc.assignIdentities`,
+  `splitCarriers`, `propagationDelayDue`, the submission path theorems) were
+  read by their author only and need a second reader.
+
