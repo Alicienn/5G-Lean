@@ -39,7 +39,6 @@ inductive Gate where
 IDs must be an established connection, except that the message that establishes
 the connection (clauses 8.11.1.1 and 8.14.2.2) creates it at the NG-RAN node;
 any other pair is handled by clause 10.6. -/
-@[req "REQ-38413-8.11.1.1-001" "REQ-38413-8.14.2.2-001"]
 def gate (cfg : Cfg) (side : Side) (st : NodeState) (m : NgMsg) : Gate :=
   if !ueAssoc m.ep then .ok st
   else match m.amfUeId, m.ranUeId with
@@ -59,7 +58,6 @@ def gate (cfg : Cfg) (side : Side) (st : NodeState) (m : NgMsg) : Gate :=
 /-- Connection check of a message to send: the pair must be an established
 connection; the AMF may establish it by the first message of a procedure that
 establishes the connection (clauses 8.11.1.1 and 8.14.2.2). -/
-@[req "REQ-38413-8.11.1.1-001" "REQ-38413-8.14.2.2-001"]
 def sendGate (side : Side) (st : NodeState) (m : NgMsg) : Except Refusal NodeState :=
   if !ueAssoc m.ep then .ok st
   else match m.amfUeId, m.ranUeId with

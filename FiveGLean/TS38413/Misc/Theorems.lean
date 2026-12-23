@@ -701,4 +701,190 @@ theorem machine_consistent (cfg side) :
   | inl m => exact receive_consistent _ _ _ _ h
   | inr e => exact envStep_consistent _ _ _ _ h
 
+/-! ## Establishment of the UE-associated connection -/
+
+/-- A message that establishes the UE-associated logical NG-connection: the AMF sends it with a
+UE NGAP ID it has not used for another connection, and by receiving it the NG-RAN node
+establishes the connection. -/
+@[req "REQ-38413-8.11.1.1-001" "REQ-38413-8.14.2.2-001"]
+theorem connection_established_both_sides (cfg : Cfg) (sa sg : NodeState) (m : NgMsg) (a r : Nat)
+    (ha : m.amfUeId = some a) (hr : m.ranUeId = some r) (hu : ueAssoc m.ep = true)
+    (he : establishes m.ep = true) (hk : m.kind = .initiating)
+    (hfa : ∀ c ∈ sa.conns, c.loc ≠ some a)
+    (hfg : ∀ c ∈ sg.conns, c.loc ≠ some r ∧ c.rem ≠ some a) :
+    (∃ s, sendGate .amf sa m = .ok s ∧ (⟨some a, some r⟩ : Conn) ∈ s.conns) ∧
+    (∃ s, gate cfg .gnb sg m = .ok s ∧ (⟨some r, some a⟩ : Conn) ∈ s.conns) := by
+  constructor
+  · have h1 : sa.conns.any (fun c => c.loc == some a && c.rem == some r) = false := by
+      rw [List.any_eq_false]; intro c hc; simp [hfa c hc]
+    have h2 : sa.conns.any (fun c => c.loc == some a) = false := by
+      rw [List.any_eq_false]; intro c hc; simp [hfa c hc]
+    refine ⟨{ sa with conns := sa.conns ++ [⟨some a, some r⟩] }, ?_, by simp⟩
+    have hcond : (establishes m.ep && Side.amf == Side.amf && m.kind == MsgKind.initiating &&
+        !(sa.conns.any fun c => c.loc == some a)) = true := by rw [he, hk, h2]; rfl
+    unfold sendGate
+    simp only [hu, ha, hr, apPair, h1, hcond]
+    rfl
+  · have h1 : sg.conns.any (fun c => c.loc == some r || c.rem == some a) = false := by
+      rw [List.any_eq_false]; intro c hc; simp [hfg c hc]
+    refine ⟨{ sg with conns := sg.conns ++ [⟨some r, some a⟩] }, ?_, by simp⟩
+    have hcond : (m.kind == MsgKind.initiating && establishes m.ep && Side.gnb == Side.gnb &&
+        !(sg.conns.any fun c => c.loc == some r || c.rem == some a)) = true := by
+      rw [he, hk, h1]; rfl
+    unfold gate
+    simp only [hu, ha, hr, apPair, hcond]
+    rfl
+
+/-! ## Outcomes of a decision -/
+
+/-- A rejection decision on a pending request sends the unsuccessful outcome of the
+procedure. -/
+theorem reject_sends_failure (cfg : Cfg) (st : NodeState) (p : Pend) (e : Pend × NgMsg)
+    (c : Cause) (x : List (Nat × Val)) (resp : NgMsg)
+    (h : st.serving.find? (·.1 == p) = some e)
+    (hb : buildResp e.2 (.reject c x) = .ok resp) :
+    Sum.inl resp ∈ (decideEnv cfg st p (.reject c x)).2 ∧ resp.kind = .unsuccessful := by
+  have hm : mbsDecideCheck cfg e.2 (.reject c x) = none := by simp [mbsDecideCheck]
+  refine ⟨by simp [decideEnv, h, hm, hb, decided], ?_⟩
+  unfold buildResp at hb
+  dsimp only at hb
+  repeat' split at hb
+  all_goals first
+    | (simp at hb; done)
+    | (simp at hb; subst hb; simp [mkMsg])
+
+/-- The NG-RAN node unable to perform an MBS session request answers with the FAILURE
+message. -/
+@[req "REQ-38413-8.17.1.3-001" "REQ-38413-8.17.2.3-001" "REQ-38413-8.18.3.3-001"
+  "REQ-38413-8.18.5.3-001"]
+theorem mbs_inability_sends_failure (cfg : Cfg) (st : NodeState) (p : Pend) (e : Pend × NgMsg)
+    (c : Cause) (x : List (Nat × Val)) (resp : NgMsg)
+    (h : st.serving.find? (·.1 == p) = some e)
+    (_hep : e.2.ep = .broadcastSessionSetup ∨ e.2.ep = .broadcastSessionModification ∨
+      e.2.ep = .multicastSessionActivation ∨ e.2.ep = .multicastSessionUpdate)
+    (hb : buildResp e.2 (.reject c x) = .ok resp) :
+    Sum.inl resp ∈ (decideEnv cfg st p (.reject c x)).2 ∧ resp.kind = .unsuccessful :=
+  reject_sends_failure cfg st p e c x resp h hb
+
+/-- When the shared NG-U transport cannot be set up, the AMF answers with the FAILURE
+message. -/
+@[req "REQ-38413-8.17.5.3-001" "REQ-38413-8.18.1.3-001"]
+theorem shared_ngu_inability_sends_failure (cfg : Cfg) (st : NodeState) (p : Pend)
+    (e : Pend × NgMsg) (c : Cause) (x : List (Nat × Val)) (resp : NgMsg)
+    (h : st.serving.find? (·.1 == p) = some e)
+    (_hep : e.2.ep = .broadcastSessionTransport ∨ e.2.ep = .distributionSetup)
+    (hb : buildResp e.2 (.reject c x) = .ok resp) :
+    Sum.inl resp ∈ (decideEnv cfg st p (.reject c x)).2 ∧ resp.kind = .unsuccessful :=
+  reject_sends_failure cfg st p e c x resp h hb
+
+/-- The NG-RAN node unable to report timing synchronisation status, or to perform an A-IoT
+inventory or command, answers with the FAILURE message. -/
+@[req "REQ-38413-8.19.1.3-001" "REQ-38413-8.20.1.3-001" "REQ-38413-8.20.3.3-001"]
+theorem ran_inability_sends_failure (cfg : Cfg) (st : NodeState) (p : Pend) (e : Pend × NgMsg)
+    (c : Cause) (x : List (Nat × Val)) (resp : NgMsg)
+    (h : st.serving.find? (·.1 == p) = some e)
+    (_hep : e.2.ep = .timingSynchronisationStatus ∨ e.2.ep = .inventoryRequest ∨
+      e.2.ep = .commandRequest)
+    (hb : buildResp e.2 (.reject c x) = .ok resp) :
+    Sum.inl resp ∈ (decideEnv cfg st p (.reject c x)).2 ∧ resp.kind = .unsuccessful :=
+  reject_sends_failure cfg st p e c x resp h hb
+
+/-- The response of a successful outcome carries the values copied from the request. -/
+theorem response_copies_echo (m resp : NgMsg) (x : List (Nat × Val))
+    (hb : buildResp m (.accept x) = .ok resp) (i : Nat) (hi : i ∈ echoIds m.ep) (v : Val)
+    (hv : m.find? i = some v) : (i, v) ∈ pairsOf resp := by
+  have hmem : (i, v) ∈ (pendOf m).key := by
+    simp only [pendOf, List.mem_filterMap]
+    exact ⟨i, hi, by simp [hv]⟩
+  have key : (i, v) ∈ pairsOf (mkMsg m.ep .successful ((pendOf m).key ++ x)) := by
+    simp only [pairsOf, mkMsg, List.map_map]
+    rw [List.mem_map]
+    exact ⟨(i, v), (List.mergeSort_perm _ _).mem_iff.2 (List.mem_append_left _ hmem), rfl⟩
+  unfold buildResp at hb
+  dsimp only at hb
+  repeat' split at hb
+  all_goals first
+    | (simp at hb; done)
+    | (simp at hb; subst hb; simpa [pairsOf] using key)
+
+/-- The A-IoT responses carry the AIOTF Identifier and A-IoT Correlation Identifier of the
+request, and the COMMAND RESPONSE also the RAN A-IoT Device NGAP ID. -/
+@[req "REQ-38413-8.20.1.2-001" "REQ-38413-8.20.3.2-001"]
+theorem aiot_response_copies_ids (m resp : NgMsg) (x : List (Nat × Val))
+    (hep : m.ep = .inventoryRequest ∨ m.ep = .commandRequest)
+    (hb : buildResp m (.accept x) = .ok resp) :
+    (∀ v, m.find? idAIOTFIdentifier = some v → (idAIOTFIdentifier, v) ∈ pairsOf resp) ∧
+    (∀ v, m.find? idAIoTCorrelationIdentifier = some v →
+      (idAIoTCorrelationIdentifier, v) ∈ pairsOf resp) ∧
+    (m.ep = .commandRequest → ∀ v, m.find? idRANAIOTDeviceNGAPID = some v →
+      (idRANAIOTDeviceNGAPID, v) ∈ pairsOf resp) := by
+  refine ⟨fun v hv => response_copies_echo m resp x hb _ ?_ v hv,
+    fun v hv => response_copies_echo m resp x hb _ ?_ v hv,
+    fun hc v hv => response_copies_echo m resp x hb _ ?_ v hv⟩
+  · rcases hep with h | h <;> simp [h, echoIds]
+  · rcases hep with h | h <;> simp [h, echoIds]
+  · simp [hc, echoIds]
+
+/-- Location dependent multicast session: the request is not sent without the MBS Area Session
+ID, and the response carries the same value. -/
+@[req "REQ-38413-8.18.1.2-001" "REQ-38413-8.18.2.2-002" "REQ-38413-8.18.5.2-002"]
+theorem area_session_id_both_ways (cfg : Cfg) (st : NodeState) (m resp : NgMsg) (s : Val)
+    (rec_ : MbsRec) (x : List (Nat × Val))
+    (hs : m.find? idMBSSessionID = some s) (hr : mbsRec? st s = some rec_)
+    (hl : rec_.locDep = true)
+    (hep : m.ep = .distributionSetup ∨ m.ep = .distributionRelease ∨
+      m.ep = .multicastSessionUpdate)
+    (hc : mbsSendCheck cfg st m = none) (hb : buildResp m (.accept x) = .ok resp) :
+    ∃ v, m.find? idMBSAreaSessionID = some v ∧ (idMBSAreaSessionID, v) ∈ pairsOf resp := by
+  have hhas : m.has idMBSAreaSessionID = true := by
+    cases hb' : m.has idMBSAreaSessionID with
+    | true => rfl
+    | false =>
+      rcases hep with h | h | h <;> simp [mbsSendCheck, hs, hr, h, hl, hb'] at hc
+  obtain ⟨v, hv⟩ : ∃ v, m.find? idMBSAreaSessionID = some v := by
+    cases hf : m.find? idMBSAreaSessionID with
+    | some v => exact ⟨v, rfl⟩
+    | none => simp [NgMsg.has, hf] at hhas
+  refine ⟨v, hv, response_copies_echo m resp x hb _ ?_ v hv⟩
+  rcases hep with h | h | h <;> simp [h, echoIds]
+
+/-- Unicast shared NG-U transport: the DISTRIBUTION RELEASE REQUEST is not sent without the
+Shared NG-U TNL Information, and the receiver releases that transport at the MB-SMF. -/
+@[req "REQ-38413-8.18.2.2-003"]
+theorem unicast_ngu_released (cfg : Cfg) (st st' : NodeState) (m : NgMsg) (s : Val)
+    (rec_ : MbsRec) (hs : m.find? idMBSSessionID = some s) (hr : mbsRec? st s = some rec_)
+    (hu : rec_.unicast = true) (hep : m.ep = .distributionRelease)
+    (hc : mbsSendCheck cfg st m = none) :
+    ∃ u, Sum.inr (Eff.mbSmf s "releaseSharedNgu" u) ∈ (distReleaseRx cfg st' m).2 := by
+  cases hf : (transferVal cfg m idMBSDistributionReleaseRequestTransfer
+      "MBS-DistributionReleaseRequestTransfer") >>= (fun t => V.field? t 2) with
+  | none =>
+    exfalso
+    simp only [mbsSendCheck, hs, hr, hep, hf, hu, Option.isNone_none, Bool.and_self] at hc
+    split at hc <;> simp at hc
+  | some u =>
+    refine ⟨u, ?_⟩
+    simp [distReleaseRx, hs, hf, awaitDecision, effs]
+
+/-! ## UE radio capability check -/
+
+/-- A UE RADIO CAPABILITY CHECK REQUEST with neither capability IE, for a UE whose capability
+the node does not have: the node asks the UE for it, and sends it to the AMF in a UE RADIO
+CAPABILITY INFO INDICATION once obtained. -/
+@[req "REQ-38413-8.14.2.2-004"]
+theorem missing_capability_requested_and_reported (cfg : Cfg) (st : NodeState) (m : NgMsg)
+    (c : CapCheck) (r a : Nat) (cap : Val) (hc : capCheck? m = some c) (hr : m.ranUeId = some r)
+    (h1 : c.capability = none) (h2 : c.capabilityId = none) (hk : st.capKnown.contains r = false)
+    (hs : cfg.supported idUERadioCapability = true) (ha : amfOfRan st r = some a) :
+    Sum.inr (Eff.requestUeCapability r) ∈ (capCheckRx cfg st m).2 ∧
+    (ueCapabilityEnv (capCheckRx cfg st m).1 r cap).2 =
+      [Sum.inl (mkCapInfo a r cap none none none)] := by
+  have hnk : r ∉ st.capKnown := by simpa using hk
+  refine ⟨by simp [capCheckRx, hc, hr, h1, h2, hnk, hs, awaitDecision, effs], ?_⟩
+  have hconns : (capCheckRx cfg st m).1.conns = st.conns := by
+    simp [capCheckRx, hc, hr, awaitDecision]
+  have : amfOfRan (capCheckRx cfg st m).1 r = some a := by
+    simpa only [amfOfRan, hconns] using ha
+  simp [ueCapabilityEnv, this]
+
 end FiveGLean.TS38413.Misc

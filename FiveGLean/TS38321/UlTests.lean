@@ -77,8 +77,10 @@ def lcpMI := LcpMachine [chInf, { chA with priority := 4 }]
 def chAdj : LcpChannel :=
   { id := 5, priority := 9, additionalPriority := some 0, priorityAdjustmentThreshold := some 20,
     pbr := .finite 10, bsd := 10 }
-#guard (isPriorityAdjustable chAdj 10 == true)
-#guard (isPriorityAdjustable chAdj 30 == false)
+#guard (isPriorityAdjustable chAdj 99 10 == true)
+#guard (isPriorityAdjustable chAdj 99 30 == false)
+#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } 10 99 == true)
+#guard (isPriorityAdjustable { chAdj with pduSetDiscard := true } 30 10 == false)
 def lcpMAdj := LcpMachine [chA, chAdj]
 #guard (lcpMAdj.run lcpMAdj.init
     (List.replicate 5 .tick ++ [.grant 54 2 g0 [(1, 1000, 0), (5, 1000, 50)]])).2
@@ -101,10 +103,14 @@ def occ : TInput SrInput := .input (.occasion {})
 -- After 3 ticks the next occasion signals again (SR_COUNTER = 2), then fallback.
 #guard (sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ, .tick, .tick, .tick, occ]).2
   == [.signalSr, .signalSr, .releasePucch, .releaseSrs, .clearGrantsAndAssignments,
-      .clearSpCsiResources, .initiateRandomAccess]
+      .clearSpCsiResources, .initiateRandomAccess, .cancelAllSrs]
 #guard ((sr.run sr.init [.input .trigger, occ, .tick, .tick, .tick, occ]).1.st.counter == 2)
 -- No valid PUCCH resource: Random Access right away.
 #guard (sr.run sr.init [.input .trigger, .input (.check false false)]).2 == [.initiateRandomAccess]
+#guard !mayStopRaForBsr { ulGrantsFitAllData := true }
+#guard mayStopRaForBsr { ulGrantsFitAllData := true, raInitiatedPriorToAssembly := true }
+#guard mayStopRandomAccessFor .slCsi { slGrantFitsCsiCe := true }
+#guard mayStopRandomAccessFor .posGapRequest { posGapCeCancelled := true }
 -- Cancellation stops the procedure.
 #guard (sr.run sr.init [.input .trigger, .input .cancel, occ]).2 == []
 
@@ -132,6 +138,14 @@ def lcg2 : List LcgData := [{ id := 0, bytes := 10 }, { id := 1, bytes := 20 }]
 #guard (choosePadding BsrSizes.default 48 lcg2 == some .long)
 #guard (choosePadding BsrSizes.default 8 lcg2 == none)
 #guard (truncatedOrder [(3, 5), (1, 5), (2, 1)] == [(2, 1), (1, 5), (3, 5)])
+#guard (paddingReport BsrSizes.default false 24
+  [{ id := 1, priority := 5, lcg := some 1, data := 10 },
+   { id := 2, priority := 1, lcg := some 2 },
+   { id := 3, priority := 8, lcg := some 2, data := 10 }] == some (.longTruncated, [2, 1]))
+#guard (paddingReport BsrSizes.default false 16
+  [{ id := 1, priority := 5, lcg := some 1, data := 10 },
+   { id := 2, priority := 1, lcg := some 2 },
+   { id := 3, priority := 8, lcg := some 2, data := 10 }] == some (.shortTruncated, [1]))
 
 def bsrChs : List BsrLch :=
   [{ id := 1, priority := 5, lcg := some 1 }, { id := 2, priority := 2, lcg := some 2 },
@@ -187,6 +201,13 @@ def phr := (PhrMachine phrCfg).toMachine .canonical
 -- After 10 ticks (prohibit expired) it triggers.
 #guard ((phr.run phr.init ([.input (.event .configured), .input (.ulResources true false false)]
     ++ List.replicate 10 .tick ++ [.input (.pathlossChange 4 true)])).1.st.triggered == true)
+-- A change seen during the prohibit timer is reported at the first UL resource after it.
+#guard (phr.run phr.init ([.input (.event .configured), .input (.ulResources true false false),
+    .input (.pathlossChange 4 true)] ++ List.replicate 10 .tick
+    ++ [.input (.ulResources true false false)])).2 == [.generate .single, .generate .single]
+#guard (phr.run phr.init ([.input (.event .configured), .input (.ulResources true false false),
+    .input (.powerBackoffChange 4 true)] ++ List.replicate 10 .tick
+    ++ [.input (.ulResources true false false)])).2 == [.generate .single, .generate .single]
 #guard (phrFormat { phrCfg with multiplePhr := true, assumedPusch := true } false false
   == .multipleAssumedPusch)
 #guard (phrFormat { phrCfg with twoPhrMode := true } true false == .enhancedSingleStx2p)
@@ -250,7 +271,7 @@ def ssbs : List SsbCand := [{ idx := 1, rsrp := 10 }, { idx := 2, rsrp := 50 }, 
 #guard (sdtSelect 40 ssbs (.retx 1) == some 1) && (sdtSelect 40 ssbs (.retx 9) == none)
 #guard (sdtSelect 40 ssbs (.subsequent 3 60) == some 3) && (sdtSelect 40 ssbs (.subsequent 1 10) == some 2)
 #guard (sdtFallbackRa 99 ssbs true true == true) && (sdtFallbackRa 40 ssbs true true == false)
-#guard (ltmValid 4 4 7 == true) && (ltmValid 7 4 7 == true) && (ltmValid 5 4 7 == false)
+#guard (ltmValid 4 4 7 == some 4) && (ltmValid 7 4 7 == some 7) && (ltmValid 5 4 7 == none)
 
 def cg := CgMachine
 -- Type 2: activation triggers a confirmation, generated with the next UL resources;
@@ -611,5 +632,8 @@ def eq2 : Slot := { cfg := { id := 2, priority := 3 }, avail := 100, bj := 0 }
 #guard (lcpWith .equalShare 2 104 lg [eq1, eq2]).1 == 0
 -- the list-order default serves the first channel before the second
 #guard (lcpWith .listOrder 2 104 lg [eq1, eq2]).2.map (·.served) == [100, 0]
+
+#guard preemptiveBsrKind true == .extendedPreemptive
+#guard preemptiveBsrKind false == .preemptive
 
 end FiveGLean.TS38321.Tests

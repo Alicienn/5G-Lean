@@ -273,10 +273,10 @@ Every row of the table below is a requirement identifier of the clause files. Su
 | REQ-38321-5.27.1-006 | shall | Set a variable or counter (General). | `sdtRsrpThreshold` |
 | REQ-38321-5.27.1-007 | shall | Set a variable or counter (General). | `sdtRsrpThreshold` |
 | REQ-38321-5.27.1-008 | shall | Introduces the actions of the MAC entity (General). | `sdtBfrDecision` |
-| REQ-38321-5.27.1-009 | shall | Start a timer or procedure (General). | `sdtBfrDecision` |
-| REQ-38321-5.27.1-010 | shall | Initiate Random Access (General). | `sdtBfrDecision` |
-| REQ-38321-5.27.2-001 | shall | Introduces the actions of the MAC entity (TA Validation for CG-SDT). | `cgSdtStoreRsrp` |
-| REQ-38321-5.27.2-002 | shall | Store a reference value (TA Validation for CG-SDT). | `cgSdtStoreRsrp` |
+| REQ-38321-5.27.1-009 | shall | Start a timer or procedure (General). | `sdtBfrActions` |
+| REQ-38321-5.27.1-010 | shall | Initiate Random Access (General). | `sdtBfrActions` |
+| REQ-38321-5.27.2-001 | shall | Introduces the actions of the MAC entity (TA Validation for CG-SDT). | `onCgSdtConfigured` |
+| REQ-38321-5.27.2-002 | shall | Store a reference value (TA Validation for CG-SDT). | `onCgSdtConfigured` |
 | REQ-38321-5.27.2-003 | shall | Introduces the actions of the MAC entity (TA Validation for CG-SDT). | `cgSdtTaValid` |
 | REQ-38321-5.27.2-004 | shall | Condition on the RSRP (TA Validation for CG-SDT). | `cgSdtTaValid` |
 | REQ-38321-5.27.2-005 | shall | Condition on the RSRP change (TA Validation for CG-SDT). | `cgSdtTaValid` |

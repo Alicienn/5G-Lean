@@ -157,7 +157,13 @@ require session model.cu-ie
 require session model.cu-complete
 require session model.release
 require session model.dereg-request
+require session model.pdu-setup-request
+require session model.pdu-setup-response
+require session model.cu-network
+require session model.smf-accept
+require session model.smf-release
 require wrong_dnn model.reg-ie
 require wrong_dnn model.reg-complete
 require wrong_dnn model.cu-ie
 require wrong_dnn model.cu-complete
+require wrong_dnn model.cu-network

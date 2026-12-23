@@ -37,6 +37,7 @@ formalized nothing.
 | 5.2.2.4.14-001, 5.2.2.4.15-001, 5.2.2.4.18-001 | delegations to TS 36.331 SIB21 and SIB26 and to TS 38.304, which are not modelled |
 | 5.2.2.2.1-006, 5.2.2.2.2-011, 5.2.2.3.1-001, 5.2.2.3.2-001, 5.2.2.5-001, 5.2.2.6-001 | lead-ins of a list |
 | 5.2.2.3.3-043, 5.2.2.3.4-001, 5.2.2.3.5-001, 5.2.2.3.6-001 | lead-ins of a list |
+| 5.3.3.4-071 | a permission: the UE may include `ul-RRC-Segmentation` |
 | 5.2.1-001, 5.2.2.2.2-006 | a permission for the network and a statement of what the UE might not receive |
 | 5.2.2.3.2-014 | a delegation to clause 5.2.2.4, whose actions are linked there |
 
@@ -68,6 +69,19 @@ moved.
 | 6.2.2-069, 6.3.1-017, 6.3.2-208, 6.3.2-209, 6.6.2-007 | permissions, with no condition that the model could state |
 | 6.3.1-015, 6.3.2-312, 6.3.2-436, 6.3.5-017, 6.6.2-005, 6.6.2-006 | dummy fields and constants |
 | 6.3.2-123, 6.3.2-124, 11.2.2-001, 11.2.2-002, 11.2.2-008 | descriptions of a field and cross references, with no behaviour |
+
+## Removed after the random sample of 120 links
+
+- Bare lead-in sentences of clause 5 ("The UE shall:", "Upon initiating the
+  procedure, the UE shall:", "The UE shall set the contents of ... as
+  follows:") carry no rule: their links were removed (about 200 ids). The
+  lead-ins of 5.5.2.9 and 5.5.3.2 stay linked, because the formula that follows
+  them has no requirement id of its own.
+- 5.9.3.2-001 and 5.9.3.2-002 give examples of when the procedure may start
+  (permission).
+- 5.8.9.1.10-060 configures the MAC logical channel of 9.1.1.4, which is not
+  modelled. 5.8.9.1.10-063 is the lead-in of the modification steps.
+
 
 ## Removed by the second review outside clause 5
 

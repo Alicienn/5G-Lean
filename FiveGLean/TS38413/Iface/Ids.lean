@@ -88,6 +88,8 @@ def idFiveGSTMSI : Nat := 26
 /-- `id-AMFSetID` -/
 def idAMFSetID : Nat := 3
 
+def idIntersystemSONInformationRequest : Nat := 290
+
 /-- `id-UEContextRequest` -/
 def idUEContextRequest : Nat := 112
 

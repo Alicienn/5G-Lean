@@ -312,7 +312,7 @@ def cpuAux (budget : Nat) (needs : List Nat) : Nat → Nat
 sorted by increasing priority value (highest priority first), `nCpu` the number of supported
 simultaneous calculations and `occupied` the number of CPUs already occupied; the UE is not required
 to update the remaining, lowest priority reports. -/
-@[req "REQ-38214-5.2.1.6-004" "REQ-38214-5.2.1.6-005" "REQ-38214-5.2.1.6-006"]
+@[req "REQ-38214-5.2.1.6-005" "REQ-38214-5.2.1.6-006"]
 def cpuUpdated (nCpu occupied : Nat) (needs : List Nat) : Nat :=
   cpuAux (nCpu - occupied) needs needs.length
 

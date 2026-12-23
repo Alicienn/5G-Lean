@@ -86,9 +86,17 @@ structure SuciCtx where
   /-- "null-scheme" is configured (by the home network, or in the default UE
   credentials when onboarding). -/
   nullConfigured : Bool := false
-  /-- Case c): registration for emergency services (or de-registration before it
-  completed) with a valid USIM after a failure, without a valid 5G-GUTI. -/
-  emergencyNoGuti : Bool := false
+  /-- The UE needs to perform a registration procedure for emergency services. -/
+  emergencyRegistrationNeeded : Bool := false
+  /-- The USIM is still considered as valid after the failure of the
+  authentication procedure, or after a REGISTRATION REJECT with 5GMM cause #3, #6
+  or #7. -/
+  usimValidAfterFailure : Bool := false
+  /-- The UE needs to initiate a de-registration procedure before the registration
+  procedure for emergency services was completed successfully. -/
+  emergencyDeregistrationNeeded : Bool := false
+  /-- The UE has a valid 5G-GUTI for the selected PLMN. -/
+  validGuti : Bool := false
   /-- Case d): identity request for SUCI during a registration for emergency
   services, or a de-registration initiated before it. -/
   emergencyIdentityRequest : Bool := false
@@ -103,14 +111,19 @@ structure SuciCtx where
   "REQ-24501-5.3.2-009" "REQ-24501-5.3.2-010"]
 def usesNullScheme (c : SuciCtx) : Bool :=
   if c.snpnMode && c.onboarding then !c.keyProvisioned || c.nullConfigured
-  else !c.keyProvisioned || c.nullConfigured || c.emergencyNoGuti || c.emergencyIdentityRequest
+  else !c.keyProvisioned || c.nullConfigured
+    || (((c.emergencyRegistrationNeeded && c.usimValidAfterFailure)
+          || c.emergencyDeregistrationNeeded) && !c.validGuti)
+    || c.emergencyIdentityRequest
 
 /-- The scheme of the SUCI of a UE: anonymous SUCI when the null scheme is used in
 SNPN access operation mode with the configured indication and no emergency case. -/
 @[req "REQ-24501-5.3.2-011"]
 def suciScheme (c : SuciCtx) : SuciScheme :=
   if usesNullScheme c then
-    (if c.snpnMode && c.anonymousConfigured && !c.emergencyNoGuti && !c.emergencyIdentityRequest
+    (if c.snpnMode && c.anonymousConfigured
+        && !(c.emergencyRegistrationNeeded || c.emergencyDeregistrationNeeded)
+        && !c.emergencyIdentityRequest
      then .anonymous else .nullScheme)
   else .protectedScheme
 
@@ -161,7 +174,7 @@ structure PeiCtx where
 /-- The PEI format of a device. A UE (other than a 5G-RG) that supports no 3GPP
 access technology has a PEI in the EUI-64 format; a 5G-RG without IMEI and IMEISV
 uses its permanent MAC address with "no restrictions". -/
-@[req "REQ-24501-5.3.2-017" "REQ-24501-5.3.2-018" "REQ-24501-5.3.2-021"
+@[req "REQ-24501-5.3.2-018" "REQ-24501-5.3.2-021"
   "REQ-24501-5.3.2-022" "REQ-24501-5.3.2-023" "REQ-24501-5.3.2-026"
   "REQ-24501-5.3.2-027"]
 def pei (c : PeiCtx) : PeiFormat :=
@@ -174,10 +187,6 @@ def pei (c : PeiCtx) : PeiFormat :=
   | .wagfForN5gc => if c.n5gcEui64 then .eui64 else .mac (some .noRestrictions)
   | .rgForAun3 _ => .mac (some c.aun3Restriction)
 
-/-- A UE that supports a 3GPP access technology can provide an IMEI and an IMEISV. -/
-@[req "REQ-24501-5.3.2-017"]
-def canProvideImei (supports3gpp : Bool) : Bool := supports3gpp
-
 /-- 5G-RG that supports only wireline access and FN-RG: a permanent MAC address
 configured by the manufacturer; for a 5G-CRG a cable modem MAC address. The kinds
 are exclusive: `manufacturerPermanent` is a permanent address that is not a cable
@@ -189,9 +198,21 @@ inductive MacKind where
   | other
   deriving DecidableEq, Repr
 
+/-- The devices whose permanent MAC address the clause constrains. -/
+inductive WirelineDevice where
+  /-- A 5G-RG that supports only wireline access, other than a 5G-CRG. -/
+  | wirelineOnlyRg
+  | fnRg
+  | crg
+  deriving DecidableEq, Repr
+
+/-- The permanent MAC address of the device is configured by the manufacturer; for
+a 5G-CRG it is a cable modem MAC address. -/
 @[req "REQ-24501-5.3.2-019" "REQ-24501-5.3.2-020"]
-def macAddressValid (isCrg : Bool) (k : MacKind) : Bool :=
-  if isCrg then k == .cableModem else k == .manufacturerPermanent || k == .cableModem
+def macAddressValid (d : WirelineDevice) (k : MacKind) : Bool :=
+  match d with
+  | .crg => k == .cableModem
+  | .wirelineOnlyRg | .fnRg => k == .manufacturerPermanent || k == .cableModem
 
 /-- Where the PEI is included. -/
 inductive PeiSite where
@@ -218,18 +239,19 @@ subscriber data; the list of PEIs by subscription has no duplicates. -/
 def peisSeparate (peis : List (Nat × Bytes)) : Bool :=
   (peis.map (·.2)).eraseDups.length == peis.length
 
-/-- A PEI provided in a registration using a subscription is kept until
-de-registration (`registered` lists the PEIs provided, by subscription). -/
-@[req "REQ-24501-5.3.2-016"]
-def peiFor (registered : List (Nat × Bytes)) (sub : Nat) (dflt : Bytes) : Bytes :=
-  match registered.lookup sub with
-  | some p => p
-  | none => dflt
-
 /-- A PEI provided with a subscription is not provided in a registration using
 another subscription. -/
 def peiUsable (registered : List (Nat × Bytes)) (sub : Nat) (p : Bytes) : Bool :=
   registered.all fun r => r.1 == sub || r.2 != p
+
+/-- The PEI of a registration using the subscription `sub`. `registered` lists the
+PEIs provided in registrations that are not yet de-registered, by subscription:
+such a PEI is kept, and it is not provided with another subscription. -/
+@[req "REQ-24501-5.3.2-016"]
+def peiFor (registered : List (Nat × Bytes)) (sub : Nat) (dflt : Bytes) : Option Bytes :=
+  match registered.lookup sub with
+  | some p => some p
+  | none => if peiUsable registered sub dflt then some dflt else none
 
 /-- Conversion of a decorated NAI "homerealm!username@otherrealm" by a TWIF into
 the NAI "username@homerealm": the other realm is replaced by the home realm and the
@@ -292,9 +314,8 @@ def assignNewGuti (onPeriodic : Bool) (afterPaging : Bool) (t : GutiTrigger) : B
 
 /-- The AMF generates the TAI list from candidate TAIs: only TAIs applicable on the
 access where the list is sent, and all in NB-N1 mode or all not in NB-N1 mode
-(`nb`: the mode of the list). The RAT of a tracking area does not matter, so a list
-may span different NG-RAN access technologies. -/
-@[req "REQ-24501-5.3.4-001" "REQ-24501-5.3.4-002" "REQ-24501-5.3.4-003"]
+(`nb`: the mode of the list). -/
+@[req "REQ-24501-5.3.4-001" "REQ-24501-5.3.4-003"]
 def genTaiList (applicable : Bytes → Bool) (isNb : Bytes → Bool) (nb : Bool)
     (cands : List Bytes) : List Bytes :=
   cands.filter fun t => applicable t && isNb t == nb
@@ -306,7 +327,6 @@ def allocateTaiList (l : List Bytes) : Option (List Bytes) :=
   if l.isEmpty then none else some l
 
 /-- When the UE is de-registered from the 5GS it deletes the TAI list. -/
-@[req "REQ-24501-5.3.4-005"]
 def deleteTaiList (u : UeMm) (a : Access) : UeMm :=
   u.modAcc a fun d => { d with taiList := [] }
 
@@ -343,11 +363,6 @@ emergency services before requesting MICO mode (to enable an emergency call back
 This is advice, not a condition of `mayRequestMico`. -/
 @[req "REQ-24501-5.3.6-029"]
 def micoRequestAdvisable (c : MicoReqCtx) : Bool := mayRequestMico c && c.callbackWaitElapsed
-
-/-- The UE may use MICO mode only if the network provided the MICO indication IE
-during the last registration procedure. -/
-@[req "REQ-24501-5.3.6-007"]
-def mayUseMico (networkProvidedIndication : Bool) : Bool := networkProvidedIndication
 
 /-- The MICO related content of a REGISTRATION REQUEST. -/
 structure MicoRequest where
@@ -404,18 +419,20 @@ def amfT3512 (req : MicoRequest) (ans : MicoAnswer) (dflt : Nat) (adopt : Bool :
   | some r => if req.activeTime.isSome && ans.mico && adopt then r else dflt
   | none => dflt
 
-/-- After inter-system change from S1 to N1 mode, a UE in single-registration mode
-may re-negotiate MICO mode in the registration procedure for mobility and periodic
-registration update. -/
-@[req "REQ-24501-5.3.6-036"]
-def micoRenegotiable (singleRegistration : Bool) : Bool := singleRegistration
+/-- The kind of an MBS session; the flag: the UE has joined the multicast one. -/
+inductive MbsKind where
+  | multicast (joined : Bool)
+  | broadcast
+  deriving DecidableEq, Repr
 
-/-- A UE that has joined multicast MBS sessions, or a broadcast MBS session, may
-deactivate MICO mode and activate the AS layer at the start or scheduled
-activation times (an option of the UE). -/
+/-- With MICO mode activated, the UE may deactivate it and activate the AS layer at
+the start or a scheduled activation time of a joined multicast MBS session, or of a
+broadcast MBS session (`option`: the UE uses this option; `timeReached`: such a time
+is available and reached). -/
 @[req "REQ-24501-5.3.6-037" "REQ-24501-5.3.6-038"]
-def mbsActivates (option : Bool) (micoActive : Bool) (timeReached : Bool) : Bool :=
-  option && micoActive && timeReached
+def mbsActivates (option : Bool) (micoActive : Bool) (timeReached : Bool) : MbsKind → Bool
+  | .multicast joined => joined && option && micoActive && timeReached
+  | .broadcast => option && micoActive && timeReached
 
 /-! ## Clause 5.3.7: periodic registration, reachability and implicit de-registration -/
 
@@ -453,11 +470,6 @@ is at least 1). -/
 def mobileReachableValue (emergency : Bool) (t3512 : Nat) (delta : Nat) : Nat :=
   if emergency then t3512 else t3512 + max delta 1
 
-/-- After an emergency local de-registration the UE may re-register when it camps
-on a suitable cell. -/
-@[req "REQ-24501-5.3.7-010"]
-def mayReRegister (campingOnSuitableCell : Bool) : Bool := campingOnSuitableCell
-
 /-! ## Clause 5.3.8: T3502 -/
 
 /-- The T3502 value the UE applies. -/
@@ -475,18 +487,23 @@ def T3502St.onAccept (st : T3502St) (v : Option Nat) : T3502St :=
   | some n => { value := some n, fromReject := false }
   | none => st
 
+/-- What ends or replaces a T3502 value besides a REGISTRATION ACCEPT. -/
+inductive T3502Event where
+  /-- A REGISTRATION REJECT with the given T3502 value, if any. -/
+  | reject (v : Option Nat) (integrityProtected : Bool)
+  /-- A new PLMN or SNPN is selected. -/
+  | newNetwork
+  deriving DecidableEq, Repr
+
 /-- A value in a REGISTRATION REJECT applies only if the message was integrity
 protected, until a new value is received with integrity protection or a new PLMN
 or SNPN is selected. Otherwise the default value is used (no stored value). -/
 @[req "REQ-24501-5.3.8-002"]
-def T3502St.onReject (st : T3502St) (v : Option Nat) (integrityProtected : Bool) : T3502St :=
-  match v with
-  | some n => if integrityProtected then { value := some n, fromReject := true } else {}
-  | none => st
-
-/-- A new PLMN or SNPN is selected. -/
-def T3502St.onNewPlmn (st : T3502St) : T3502St :=
-  if st.fromReject then {} else st
+def T3502St.onRejectOrNewNetwork (st : T3502St) : T3502Event → T3502St
+  | .reject (some n) true => { value := some n, fromReject := true }
+  | .reject (some _) false => {}
+  | .reject none _ => st
+  | .newNetwork => if st.fromReject then {} else st
 
 /-- The value in use: the stored one, else the default. -/
 def T3502St.current (st : T3502St) (dflt : Nat) : Nat := st.value.getD dflt
@@ -515,7 +532,7 @@ def CongReq.shouldNotReject : CongReq → Bool
 
 /-- Under congestion the AMF may reject requests; the requests it should not reject
 are rejected only when the AMF deviates (`deviate`). -/
-@[req "REQ-24501-5.3.9-001" "REQ-24501-5.3.9-002"]
+@[req "REQ-24501-5.3.9-002"]
 def amfMayReject (congested : Bool) (deviate : Bool) (r : CongReq) : Bool :=
   congested && (deviate || !r.shouldNotReject)
 
@@ -537,7 +554,7 @@ def congestionReject (snpnLocalized : Bool) (altCause : Nat) (t3346 : Nat)
 /-- Values of T3346 chosen for different UEs, so that the timeouts are not
 synchronised: a different value for each UE index. -/
 @[req "REQ-24501-5.3.9-012"]
-def t3346Spread (base step i : Nat) : Nat := base + step * i
+def t3346Spread (base step i : Nat) : Nat := base + max step 1 * i
 
 /-- The accesses T3346 applies to: both when the UE is registered in the same PLMN
 over both accesses. -/
@@ -548,7 +565,7 @@ def t3346Accesses (rcv : Access) (samePlmnBothAccesses : Bool) : List Access :=
 /-- T3346 after switch on: with `t1` the time remaining at switch off and `t` the
 time elapsed (`none`: the UE cannot determine it), restart with `t1 - t` if `t1 > t`,
 do not restart if `t1 ≤ t`, restart with `t1` when `t` is unknown. -/
-@[req "REQ-24501-5.3.9-016" "REQ-24501-5.3.9-017" "REQ-24501-5.3.9-018"]
+@[req "REQ-24501-5.3.9-017" "REQ-24501-5.3.9-018"]
 def t3346Restart (t1 : Nat) (t : Option Nat) : Option Nat :=
   match t with
   | none => some t1
@@ -608,6 +625,8 @@ structure UeCfg where
   micoAtT3324 : Bool := true
   /-- Ticks of the non-3GPP de-registration timer. -/
   nonDeregTicks : Nat := 30
+  /-- The UE operates in single-registration mode. -/
+  singleRegistration : Bool := true
   deriving DecidableEq, Repr
 
 inductive UeIn where
@@ -650,15 +669,13 @@ def micoActivate (u : UeMm) : UeMm :=
 /-- The UE may deactivate the AS layer and activate MICO mode when MICO is accepted,
 the UE is in 5GMM-IDLE mode over 3GPP access, in NORMAL-SERVICE or
 NON-ALLOWED-SERVICE, and no T3324 value was received. -/
-@[req "REQ-24501-5.3.6-017" "REQ-24501-5.3.6-018" "REQ-24501-5.3.6-019"
-  "REQ-24501-5.3.6-020"]
+@[req "REQ-24501-5.3.6-018" "REQ-24501-5.3.6-019" "REQ-24501-5.3.6-020"]
 def mayActivateMicoNoT3324 (cfg : UeCfg) (s : UeSt) : Bool :=
   cfg.micoWithoutT3324 && s.mico.accepted && s.m3 == .idle
   && servesPeriodic ((s.u.acc .threeGpp).state) && s.mico.t3324.isNone
 
 /-- At the expiry of T3324 the UE may activate MICO mode if in NORMAL-SERVICE or
 NON-ALLOWED-SERVICE. -/
-@[req "REQ-24501-5.3.6-022"]
 def mayActivateMicoAtT3324 (cfg : UeCfg) (s : UeSt) : Bool :=
   cfg.micoAtT3324 && servesPeriodic ((s.u.acc .threeGpp).state)
 
@@ -669,26 +686,11 @@ de-registration timer, MICO mode and T3346. After an emergency PDU session the
 indication of the strictly periodic registration timer is ignored only for the last
 registration attempt: the MICO state is reset, and a later REGISTRATION ACCEPT is
 applied as received. -/
-@[req "REQ-24501-5.3.6-021"
-  "REQ-24501-5.3.6-023"
-  "REQ-24501-5.3.6-025"
-  "REQ-24501-5.3.6-026"
-  "REQ-24501-5.3.6-027"
-  "REQ-24501-5.3.6-028"
-  "REQ-24501-5.3.6-033"
-  "REQ-24501-5.3.6-034"
-  "REQ-24501-5.3.6-035"
-  "REQ-24501-5.3.7-002"
-  "REQ-24501-5.3.7-006"
-  "REQ-24501-5.3.7-007"
-  "REQ-24501-5.3.7-008"
-  "REQ-24501-5.3.7-009"
-  "REQ-24501-5.3.7-011"
-  "REQ-24501-5.3.7-024"
-  "REQ-24501-5.3.7-025"
-  "REQ-24501-5.3.9-015"
-  "REQ-24501-5.3.9-019"
-  "REQ-24501-5.3.9-020"]
+@[req "REQ-24501-5.3.6-017" "REQ-24501-5.3.6-022" "REQ-24501-5.3.6-021" "REQ-24501-5.3.6-023"
+  "REQ-24501-5.3.6-025" "REQ-24501-5.3.6-026" "REQ-24501-5.3.6-035" "REQ-24501-5.3.7-002"
+  "REQ-24501-5.3.7-006" "REQ-24501-5.3.7-007" "REQ-24501-5.3.7-008" "REQ-24501-5.3.7-009"
+  "REQ-24501-5.3.7-011" "REQ-24501-5.3.7-024" "REQ-24501-5.3.7-025" "REQ-24501-5.3.9-015"
+  "REQ-24501-5.3.9-019" "REQ-24501-5.3.9-020"]
 def ueHandle (cfg : UeCfg) (ctx : TCtx GenTimer) (s : UeSt) :
     TEvent UeIn GenTimer → UeSt × List (TimerCmd GenTimer) × List UeOut
   | .input (.regAccepted m t3512 emergency) =>
@@ -720,7 +722,9 @@ def ueHandle (cfg : UeCfg) (ctx : TCtx GenTimer) (s : UeSt) :
        | none => [])
     (s1, c1, [])
   | .input (.modeChange .nonThreeGpp new) =>
-    let registeredN := (s.u.acc .nonThreeGpp).state != .deregistered .normalService
+    let registeredN := match (s.u.acc .nonThreeGpp).state with
+      | .registered _ | .serviceRequestInitiated => true
+      | _ => false
     let c1 : List (TimerCmd GenTimer) :=
       if new == .idle && s.mN != .idle && registeredN then [.start .nonThreeGppDereg cfg.nonDeregTicks]
       else if new == .connected then [.stop .nonThreeGppDereg] else []
@@ -743,7 +747,9 @@ def ueHandle (cfg : UeCfg) (ctx : TCtx GenTimer) (s : UeSt) :
        [.micoActivated])
     else (s, [], [])
   | .input .interSystemToS1Completed =>
-    ({ s with mico := {} }, [], if s.mico.accepted then [.micoDeactivated] else [])
+    if cfg.singleRegistration then
+      ({ s with mico := {} }, [], if s.mico.accepted then [.micoDeactivated] else [])
+    else (s, [], [])
   | .input .mbsTime =>
     ({ s with mico := { s.mico with active := false } }, [],
      if s.mico.active then [.micoDeactivated] else [])
@@ -834,8 +840,8 @@ structure AmfCfg where
   stopPagingOnReachableExpiry : Bool := true
   /-- Also start the mobile reachable timer at the release for a UE in MICO mode
   (the text has no MICO exception; the implicit de-registration timer is started
-  as well, as clause 5.3.7 requires for MICO mode). -/
-  mobileReachableWithMico : Bool := false
+  as well, as clause 5.3.7 requires for MICO mode). `false` is a deviation. -/
+  mobileReachableWithMico : Bool := true
   deriving DecidableEq, Repr
 
 inductive AmfIn where
@@ -857,25 +863,10 @@ inductive AmfOut where
 
 /-- The handler of the AMF: active timer, strictly periodic monitoring timer, mobile
 reachable timer, implicit de-registration timers. -/
-@[req "REQ-24501-5.3.6-014"
-  "REQ-24501-5.3.6-015"
-  "REQ-24501-5.3.6-027"
-  "REQ-24501-5.3.6-030"
-  "REQ-24501-5.3.6-031"
-  "REQ-24501-5.3.6-032"
-  "REQ-24501-5.3.6-033"
-  "REQ-24501-5.3.6-034"
-  "REQ-24501-5.3.7-001"
-  "REQ-24501-5.3.7-013"
-  "REQ-24501-5.3.7-015"
-  "REQ-24501-5.3.7-016"
-  "REQ-24501-5.3.7-017"
-  "REQ-24501-5.3.7-018"
-  "REQ-24501-5.3.7-019"
-  "REQ-24501-5.3.7-020"
-  "REQ-24501-5.3.7-021"
-  "REQ-24501-5.3.7-022"
-  "REQ-24501-5.3.7-023"]
+@[req "REQ-24501-5.3.6-014" "REQ-24501-5.3.6-015" "REQ-24501-5.3.6-030" "REQ-24501-5.3.6-031"
+  "REQ-24501-5.3.6-032" "REQ-24501-5.3.7-001" "REQ-24501-5.3.7-013" "REQ-24501-5.3.7-015"
+  "REQ-24501-5.3.7-016" "REQ-24501-5.3.7-017" "REQ-24501-5.3.7-018" "REQ-24501-5.3.7-019"
+  "REQ-24501-5.3.7-020" "REQ-24501-5.3.7-021" "REQ-24501-5.3.7-022" "REQ-24501-5.3.7-023"]
 def amfHandle (cfg : AmfCfg) (_ctx : TCtx AmfT) (s : AmfSt) :
     TEvent AmfIn AmfT → AmfSt × List (TimerCmd AmfT) × List AmfOut
   | .input (.regCompleted m t3512 emergency) =>
