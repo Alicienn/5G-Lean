@@ -395,7 +395,7 @@ def firstTxIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
 /-- Whether `PREAMBLE_POWER_RAMPING_COUNTER` is incremented for a 4-step RA preamble: ordinary
 retry without suspension/LBT failure on the same RS (and not an LTM candidate order), or an
 LTM candidate re-transmission for the same cell and SSB (clause 5.1.3). -/
-@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-003" "REQ-38321-5.1.3-018"]
+@[req "REQ-38321-5.1.3-002" "REQ-38321-5.1.3-003"]
 def powerRampingInc4 (s : RaState) (rs : Option Nat × Option Nat) : Bool :=
   let f := effFacts s
   let isLtmOrder := match s.trig with | .ltmCandidatePdcchOrder _ _ => true | _ => false
@@ -413,6 +413,13 @@ def powerRampingCounterNext (s : RaState) (rs : Option Nat × Option Nat) : Nat 
 /-- `DELTA_PREAMBLE` in force: the clause 7.3 value of the configured preamble format. -/
 def RaConfig.delta (cfg : RaConfig) : Int :=
   (cfg.preambleFormat.bind selectDeltaPreamble).getD cfg.deltaPreamble
+
+/-- Whether `PREAMBLE_POWER_RAMPING_COUNTER` is incremented for an MSGA: a retry on the
+same SSB without an LBT failure for the last MSGA preamble. The suspension notified by
+lower layers is not a condition here, unlike for a 4-step preamble (clause 5.1.3a). -/
+@[req "REQ-38321-5.1.3-018"]
+def powerRampingInc2 (s : RaState) (rs : Option Nat × Option Nat) : Bool :=
+  decide (s.v.preambleTransmissionCounter > 1) && !s.lastLbtFailure && (s.lastRs == some rs)
 
 /-- 4-step RA preamble transmission: compute target power (using `DELTA_PREAMBLE`), RA-RNTI
 (except BFR CFRA and LTM candidate orders), emit `txPreamble`, and complete immediately for
@@ -443,11 +450,12 @@ def transmit4Step (cfg : RaConfig) (s : RaState) (sel : RaSelection) (o : RaOcca
 /-- 2-step RA MSGA power calculation: increment `PREAMBLE_POWER_RAMPING_COUNTER` when
 appropriate, select `DELTA_PREAMBLE`, and compute `PREAMBLE_RECEIVED_TARGET_POWER`
 (clause 5.1.3a). -/
-@[req "REQ-38321-5.1.3-018" "REQ-38321-5.1.3-020"]
+@[req "REQ-38321-5.1.3-020"]
 def transmit2StepPower (cfg : RaConfig) (s : RaState) (sel : RaSelection) : RaVars × Int :=
   let rs := (sel.ssb, sel.csiRs)
   let v1 := { s.v with
-    powerRampingCounter := powerRampingCounterNext s rs
+    powerRampingCounter :=
+      if powerRampingInc2 s rs then s.v.powerRampingCounter + 1 else s.v.powerRampingCounter
     preambleIndex := sel.preamble }
   let p := msgAReceivedTargetPower cfg.msgAPreambleReceivedTargetPower cfg.delta
     v1.powerRampingCounter v1.powerRampingStep
@@ -531,9 +539,12 @@ associated with Msg1 repetition is selected), and transmit. Without an available
 occasion the procedure waits for new ones. When the lower layers supply no list
 of occasions the occasion in `RaSelFacts.occasion` is taken as their choice. -/
 def startSelection (cfg : RaConfig) (s : RaState) : RaStep :=
+  -- The values of the selected set of Random Access resources replace the common
+  -- ones, for the first transmission and for every retransmission (clause 5.1.1).
+  let cfgS := cfg.forSet s.v.setId
   match s.v.raType with
-  | .fourStep => startSelection4Step cfg s
-  | .twoStep => startSelection2Step cfg s
+  | .fourStep => startSelection4Step cfgS s
+  | .twoStep => startSelection2Step cfgS s
 
 /-- Variable update for falling back from 2-step to 4-step RA: set `RA_TYPE` to `4-stepRA`
 and re-initialize type-specific variables (clauses 5.1.3a, 5.1.5). -/
@@ -637,7 +648,7 @@ def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep
     ({ s with phase := .backoff }, [.start .backoffWait d], [])
   else startSelection cfg s
 
-@[req "REQ-38321-5.1.5-045" "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-053" "REQ-38321-5.1.5-054"]
+@[req "REQ-38321-5.1.5-046" "REQ-38321-5.1.5-054"]
 def afterFailure (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   afterFailureCore (cfg.forSet (switchSets cfg s).v.setId) (switchSets cfg s) useBackoff
 
@@ -711,7 +722,7 @@ layers with a RAR (clause 5.1.4). -/
 @[req "REQ-38321-5.1.4-020" "REQ-38321-5.1.4-021" "REQ-38321-5.1.4-022"
   "REQ-38321-5.1.4-023"]
 def rarPowerIndications (cfg : RaConfig) (s : RaState) (r : RarInfo) : List RaOutput :=
-  [.indicateTargetPower (indicatedTargetPower4 cfg s.v r.ulGrantInSbfd),
+  [.indicateTargetPower (indicatedTargetPower4 (cfg.forSet s.v.setId) s.v r.ulGrantInSbfd),
    .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep
      s.v.powerOffset2Step s.v.powerOffsetRoType)]
 
@@ -856,7 +867,7 @@ def onMsgBFallback (cfg : RaConfig) (s s1 : RaState) (m : MsgBInfo) (power : Lis
 preamble, indicated to lower layers with a MSGB (clause 5.1.4a). -/
 @[req "REQ-38321-5.1.4-052"]
 def msgBPowerIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
-  [.indicateTargetPower (indicatedTargetPower2 cfg),
+  [.indicateTargetPower (indicatedTargetPower2 (cfg.forSet s.v.setId)),
    .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep 0 0)]
 
 /-- successRAR handling in a MSGB: reception successful, process TA command, indicate target
@@ -970,6 +981,17 @@ def onCrExpiry (cfg : RaConfig) (s : RaState) : RaStep :=
     (r.1, r.2.1, crExpiryOutputs ++ r.2.2)
   else (s, [], [])
 
+/-- New measurements and random draws. When the criteria to select contention-free
+Random Access Resources become met during the backoff time, the resource selection is
+performed at once instead of after the backoff (clauses 5.1.4, 5.1.4a and 5.1.5). -/
+@[req "REQ-38321-5.1.4-079" "REQ-38321-5.1.4-101" "REQ-38321-5.1.5-045" "REQ-38321-5.1.5-053"]
+def onFacts (cfg : RaConfig) (s : RaState) (f : RaSelFacts) : RaStep :=
+  let s1 := { s with facts := f }
+  if s.phase == .backoff && f.cfraCriteriaMet then
+    let r := startSelection cfg s1
+    (r.1, [.stop .backoffWait] ++ r.2.1, r.2.2)
+  else (s1, [], [])
+
 /-- The handler of the Random Access entity. -/
 def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
     TEvent RaInput RaTimer → RaStep
@@ -982,7 +1004,7 @@ def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
     else if (!sp || ltmCell) && !scellInitiationAllowed trig then (s, [], [.rejected])
     else if busy && !cfg.preferNewProcedure then (s, [], [])
     else initiateRa cfg s trig sp init f occ
-  | .input (.facts f) => ({ s with facts := f }, [], [])
+  | .input (.facts f) => onFacts cfg s f
   | .input (.occasions o) =>
     if s.phase == .awaitOccasion then startSelection cfg { s with occ := o }
     else ({ s with occ := o }, [], [])

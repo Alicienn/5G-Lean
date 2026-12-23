@@ -143,6 +143,23 @@ def failRun (n : Nat) : List (TInput RaInput) :=
 #guard (runRa cfgRa (failRun 1)).1.st.v.powerRampingCounter == 2
 #guard hasOut (runRa cfgRa (failRun 1)) (.txPreamble 17 {} (some 1) (-98) (some 1))
 #guard !hasOut (runRa cfgRa (failRun 1)) .raProblem
+
+-- The contention-free criteria becoming met during the backoff time start the
+-- selection at once, without waiting for the backoff to expire (clause 5.1.5).
+def inBackoff : List (TInput RaInput) :=
+  [ev (.initiate .other true {} facts1), ev .preambleTransmitted] ++ TimedMachine.ticks 10
+#guard (runRa cfgRa inBackoff).1.st.phase == .backoff
+#guard (runRa cfgRa (inBackoff ++ [ev (.facts facts1)])).1.st.phase == .backoff
+#guard (runRa cfgRa (inBackoff ++
+  [ev (.facts { facts1 with cfraCriteriaMet := true })])).1.st.phase == .preambleTx
+
+-- The values of the selected set of Random Access resources stay in force for a
+-- preamble sent after the backoff (clause 5.1.1).
+def cfgSet : RaConfig :=
+  { cfgRa with sets := [{ id := 1 }],
+               setParams := [(1, { preambleReceivedTargetPower := some (-80) })] }
+#guard hasOut (runRa cfgSet (failRun 0)) (.txPreamble 17 {} (some 1) (-80) (some 1))
+#guard hasOut (runRa cfgSet (failRun 1)) (.txPreamble 17 {} (some 1) (-78) (some 1))
 -- With preambleTransMax = 2 the problem is indicated when the counter reaches 3.
 #guard hasOut (runRa cfgRa (failRun 2)) .raProblem
 #guard (runRa cfgRa (failRun 2)).1.st.v.preambleTransmissionCounter == 3
@@ -196,6 +213,10 @@ def init2 : RaInitFacts := { bwpOnly2Step := true }
 def cfg2 : RaConfig := { cfgRa with msgATransMax := some 1, preambleTransMaxTwoStep := 5, msgAPreambleReceivedTargetPower := -90, msgAPowerRampingStep := 2 }
 
 #guard (initVars cfg2 .other init2).transMax == 5
+-- The suspension of the power ramping counter is not a condition for an MSGA
+-- (clause 5.1.3a): the counter of the second MSGA is still incremented.
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2), ev .preambleTransmitted,
+    ev .suspendPowerRamping] ++ TimedMachine.ticks 10 ++ TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 2
 #guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2)])
   (.txMsgA 40 {} 1 17921 (-90) 0 (some 2))
 -- successRAR with a matching identity completes the procedure.
