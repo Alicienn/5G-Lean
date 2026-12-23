@@ -489,13 +489,13 @@ def CodebookSubset.level : CodebookSubset → Nat
   | .nonCoherent => 0
 
 /-- The configured subset does not exceed the reported capability. -/
-@[req "REQ-38214-6.1.1.1-041" "REQ-38214-6.1.1.1-052" "REQ-38214-6.1.1.1-053"]
+@[req "REQ-38214-6.1.1.1-052" "REQ-38214-6.1.1.1-053"]
 def codebookSubsetAllowed (capability configured : CodebookSubset) : Bool :=
   decide (configured.level ≤ capability.level)
 
 /-- With three ports only `nonCoherent`; no `partialAndNonCoherent` with at most 2 SRS
 ports; only `nonCoherent` for 4 ports with `fourPortSRS-3Tx`. -/
-@[req "REQ-38214-6.1.1.1-042" "REQ-38214-6.1.1.1-055" "REQ-38214-6.1.1.1-056"]
+@[req "REQ-38214-6.1.1.1-055" "REQ-38214-6.1.1.1-056"]
 def codebookSubsetPortsOk (ports maxSrsPorts : Nat) (threeTx : Bool) (s : CodebookSubset) :
     Bool :=
   (ports != 3 || s == .nonCoherent) &&
@@ -507,9 +507,33 @@ inductive CodebookTypeUl where
   deriving DecidableEq, Repr
 
 /-- The 8 port codebook type is one the UE reported. -/
-@[req "REQ-38214-6.1.1.1-043" "REQ-38214-6.1.1.1-054"]
+@[req "REQ-38214-6.1.1.1-054"]
 def codebookTypeAllowed (reported : List CodebookTypeUl) (c : CodebookTypeUl) : Bool :=
   reported.contains c
+
+/-- The codebook subset of 2, 3 or 4 port transmission: `codebookSubsetDCI-0-2` for DCI 0_2,
+`codebookSubset` for DCI 0_1 and 0_3. It may not exceed the capability of the UE, and with three
+ports it is `nonCoherent`. -/
+@[req "REQ-38214-6.1.1.1-041" "REQ-38214-6.1.1.1-042"]
+def codebookSubsetSelected (format : PuschDciFormat) (ports : Nat)
+    (subset subset02 capability : CodebookSubset) : Option CodebookSubset :=
+  let configured := if format = .f02 then subset02 else subset
+  if (ports != 3 || configured == .nonCoherent) && codebookSubsetAllowed capability configured then
+    some configured
+  else none
+
+/-- The 8 port codebook of a PUSCH of DCI 0_1 or 0_2: `CodebookTypeUL`, one the UE reported. -/
+@[req "REQ-38214-6.1.1.1-043"]
+def codebookType8 (format : PuschDciFormat) (configured : CodebookTypeUl)
+    (reported : List CodebookTypeUl) : Option CodebookTypeUl :=
+  if (format = .f01 ∨ format = .f02) ∧ codebookTypeAllowed reported configured = true then
+    some configured
+  else none
+
+/-- The maximum rank: `maxRankDCI-0-2` for DCI 0_2, `maxRank` for DCI 0_1 and 0_3. -/
+@[req "REQ-38214-6.1.1.1-051"]
+def maxRankFor (format : PuschDciFormat) (maxRank maxRank02 : Nat) : Nat :=
+  if format = .f02 then maxRank02 else maxRank
 
 /-- `ul-FullPowerTransmission`. -/
 inductive FullPowerMode where
@@ -524,17 +548,24 @@ def fullPowerConfigOk (m : FullPowerMode) (subset : Option CodebookSubset)
   !(m == .mode1 && subset == some .fullyAndPartialAndNonCoherent) &&
     !(m == .mode1 && cbType == some .codebook1) && !((m == .mode1 || m == .mode2) && threeTx)
 
-/-- With `fullpowerMode2` a smaller SRS resource gets `nonCoherent`; `codebook2` lets the
-4 port subset be `partialAndNonCoherent`, `codebook3` makes it `nonCoherent`. -/
+/-- With `fullpowerMode2`: in a codebook SRS resource set with 4 port and 2 port resources and the
+`partialAndNonCoherent` subset, the 2 port subset is `nonCoherent`; in a set with an 8 port
+resource and a 2 or 4 port one, `codebook2` gives 2 port resources `nonCoherent` and lets the
+4 port subset be `partialAndNonCoherent` or `nonCoherent`, `codebook3` gives 4 port resources
+`nonCoherent`. `s` is the subset of the resource with `resourcePorts` ports. -/
 @[req "REQ-38214-6.1.1.1-046" "REQ-38214-6.1.1.1-048" "REQ-38214-6.1.1.1-049"
   "REQ-38214-6.1.1.1-050"]
-def smallResourceSubsetOk (maxPorts resourcePorts : Nat) (cbType : Option CodebookTypeUl)
-    (s : CodebookSubset) : Bool :=
-  if maxPorts == 4 && resourcePorts == 2 then s == .nonCoherent
-  else if maxPorts == 8 && resourcePorts == 2 then
-    cbType != some .codebook2 || s == .nonCoherent
-  else if maxPorts == 8 && resourcePorts == 4 then
-    (cbType != some .codebook3 || s == .nonCoherent) && s.level ≤ 1
+def fullPowerSmallSubsetOk (mode2 : Bool) (setPorts : List Nat) (cbType : Option CodebookTypeUl)
+    (configured : CodebookSubset) (resourcePorts : Nat) (s : CodebookSubset) : Bool :=
+  if !mode2 then true
+  else if setPorts.contains 8 then
+    if !(setPorts.contains 2 || setPorts.contains 4) then true
+    else if resourcePorts == 2 && cbType == some .codebook2 then s == .nonCoherent
+    else if resourcePorts == 4 && cbType == some .codebook2 then decide (s.level ≤ 1)
+    else if resourcePorts == 4 && cbType == some .codebook3 then s == .nonCoherent
+    else true
+  else if setPorts.contains 4 && setPorts.contains 2 && configured == .partialAndNonCoherent &&
+      resourcePorts == 2 then s == .nonCoherent
   else true
 
 /-- The codebook antenna port count is 3 with `fourPortSRS-3Tx`, else the SRS port
@@ -547,14 +578,17 @@ def codebookPorts (fourPortSrs3Tx : Bool) (srsPorts : Nat) : Nat :=
 `fullpowerMode2` allowing 4 by capability; all with the same port count outside
 mode 2. -/
 @[req "REQ-38214-6.1.1.1-010" "REQ-38214-6.1.1.1-058" "REQ-38214-6.1.1.1-065"
-  "REQ-38214-6.1.1.1-069"]
+  "REQ-38214-6.1.1.1-067"]
 def codebookSrsOk (mode2 : Bool) (maxMode2 : Nat) (ports : List Nat) : Bool :=
   !ports.isEmpty && decide (ports.length ≤ if mode2 then maxMode2 else 2) &&
     (mode2 || ports.all fun a => ports.all (· == a))
 
-/-- In mode 2 the resources may have different ports, with at most 2 spatial
-relations. -/
-@[req "REQ-38214-6.1.1.1-066" "REQ-38214-6.1.1.1-067" "REQ-38214-6.1.1.1-068"]
+/-- With `fullpowerMode2`, a set supports 2 SRS resources, or 4 by capability. -/
+@[req "REQ-38214-6.1.1.1-069"]
+def mode2MaxResources (capability4 : Bool) : Nat := if capability4 then 4 else 2
+
+/-- In mode 2 the resources of a set have at most 2 different spatial relations. -/
+@[req "REQ-38214-6.1.1.1-068"]
 def mode2SpatialRelationsOk (relations : List Nat) : Bool := decide (relations.eraseDups.length ≤ 2)
 
 /-- The meaning of the `SRS resource set indicator` codepoints with two sets: `00`
@@ -566,8 +600,7 @@ inductive SrsSetUse where
   deriving DecidableEq, Repr
 
 /-- Codepoints of the field. -/
-@[req "REQ-38214-6.1.1.1-021" "REQ-38214-6.1.1.1-022" "REQ-38214-6.1.1.1-023"
-  "REQ-38214-6.1.1.2-018"]
+@[req "REQ-38214-6.1.1.1-023" "REQ-38214-6.1.1.2-018"]
 def srsSetIndicator : Nat → Option SrsSetUse
   | 0 => some .firstSet
   | 1 => some .secondSet
@@ -587,8 +620,7 @@ inductive PanelScheme where
 
 /-- Layer ranges of the two SRIs: SDM (and no scheme) stacks the layers of the second
 set after the first; SFN gives both sets the same layers. -/
-@[req "REQ-38214-6.1.1.1-020" "REQ-38214-6.1.1.1-030" "REQ-38214-6.1.1.2-014"
-  "REQ-38214-6.1.1.2-020"]
+@[req "REQ-38214-6.1.1.2-014" "REQ-38214-6.1.1.2-020"]
 def sriLayers (s : PanelScheme) (v1 v2 : Nat) : List Nat × List Nat :=
   match s with
   | .sfn => (List.range v1, List.range v1)
@@ -602,12 +634,10 @@ theorem sriLayers_sdm_disjoint (v1 v2 : Nat) :
   obtain ⟨i, _, e⟩ := h2
   omega
 
-/-- The two SRIs use different antenna ports and the same number of ports and
-resources. -/
-@[req "REQ-38214-6.1.1.1-016" "REQ-38214-6.1.1.1-025" "REQ-38214-6.1.1.1-026"
-  "REQ-38214-6.1.1.2-016"]
-def twoSriOk (ports1 ports2 : List Nat) : Bool :=
-  ports1.length == ports2.length && ports1.all (!ports2.contains ·)
+/-- Two indicated SRIs name SRS resources with the same number of SRS antenna ports
+(`nrofSRS-Ports`). -/
+@[req "REQ-38214-6.1.1.1-016" "REQ-38214-6.1.1.1-026"]
+def twoSriPortCountsOk (ports1 ports2 : Nat) : Bool := ports1 == ports2
 
 /-- Non-codebook two SRIs: the same number of SRS resources. -/
 @[req "REQ-38214-6.1.1.2-021" "REQ-38214-6.1.1.2-022"]

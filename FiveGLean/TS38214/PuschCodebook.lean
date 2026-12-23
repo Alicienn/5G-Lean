@@ -19,14 +19,13 @@ inductive Codepoint where
 
 /-- Which of the first and second SRI and TPMI fields are used: with `00` or `01` only the
 first ones (the second are reserved), with `10` both; `11` is reserved. -/
-@[req "REQ-38214-6.1.1.1-031" "REQ-38214-6.1.1.1-032" "REQ-38214-6.1.1.1-033"]
+@[req "REQ-38214-6.1.1.1-033"]
 def fieldsUsed : Codepoint → Option (List Nat)
   | .c00 | .c01 => some [1]
   | .c10 => some [1, 2]
   | .c11 => none
 
 /-- The rank is within `maxRank` (or `maxRankDCI-0-2`). -/
-@[req "REQ-38214-6.1.1.1-051"]
 def rankValid (maxRank rank : Nat) : Bool := decide (1 ≤ rank ∧ rank ≤ maxRank)
 
 /-- `txConfig = codebook` needs an SRS resource, and two sets have as many resources each. -/
@@ -57,12 +56,12 @@ theorem codebookPorts_mem (l : List Nat) (p : Nat) (h : codebookPorts l = some p
   · cases h
 
 /-- Two indicated precoders are mapped to different antenna ports. -/
-@[req "REQ-38214-6.1.1.1-035"]
+@[req "REQ-38214-6.1.1.1-025" "REQ-38214-6.1.1.1-035" "REQ-38214-6.1.1.2-016"]
 def distinctAntennaPorts (first second : List Nat) : Bool := first.all (!second.contains ·)
 
 /-- An SRI in slot `n` refers to the latest transmission of that SRS resource before the PDCCH
 that carries it. -/
-@[req "REQ-38214-6.1.1.1-028"]
+@[req "REQ-38214-6.1.1.1-028" "REQ-38214-6.1.1.1-038"]
 def referredTransmission (pdcchStart : Nat) (transmissions : List Nat) : Option Nat :=
   (transmissions.filter fun t => decide (t < pdcchStart)).max?
 
