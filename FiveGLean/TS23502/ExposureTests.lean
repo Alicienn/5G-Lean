@@ -42,3 +42,13 @@ open FiveGLean.TS23502
 #guard UpfExposure.usageRoute false .direct 1 2 3 == none
 #guard MemberSelection.separated 10 [0, 10, 30]
 #guard !MemberSelection.separated 10 [0, 5]
+#guard MemberSelection.differentDirections [(1, 90), (2, 180)]
+#guard !MemberSelection.differentDirections [(1, 90), (2, 90)]
+#guard MemberSelection.discoverSmfs [⟨1, [5], [(1, 1)]⟩, ⟨2, [5], []⟩] 5 (some (1, 1)) == [1]
+#guard MemberSelection.monitoringTargets true [1, 2] == [.udm]
+#guard MemberSelection.monitoringModification [1, 2] [1] == some [2]
+#guard MemberSelection.monitoringModification [1] [1] == none
+#guard MemberSelection.experienceCandidates 10 (some 1) [⟨7, (0, 9), 3, 1, 2⟩] (fun _ m => m)
+  [⟨1, 7, 5, 3, 1, 6⟩, ⟨2, 8, 5, 3, 1, 6⟩, ⟨3, 7, 5, 3, 2, 60⟩] == [1]
+#guard MemberSelection.transferCandidates [⟨100, true, some 20, none⟩] [1, 2]
+  [⟨1, true, 100, 10, 50⟩, ⟨2, true, 100, 30, 0⟩] == [1]
