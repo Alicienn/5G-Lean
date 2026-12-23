@@ -1987,3 +1987,34 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-007	FiveGLean.TS38214.Csi.port
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-014	FiveGLean.TS38214.Csi.typeIIAmpIndicatorsValid	05a52fad55efa866	971c855c4c7e74a3	93dceb273de8930f	k1.length == 2 * L && k2.length == 2 * L && k1.all (· < 8) && k2.all (· < 2)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-022	FiveGLean.TS38214.Csi.elementIndicators	36c9523772c7a855	72ba79c65a907c9d	12d3d3ed2ec01597	if i = strongest then (7, 1, 0) else reported i
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-030	FiveGLean.TS38214.Csi.subbandElement	eb7da3d32de64888	d1b7acba2ed8264b	79fa08cac4b0c647	if i ∈ strongSet k1 strongest K2 then ⟨2, nPsk⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-027	FiveGLean.TS38214.Csi.eRankAllowed_le	c251364671a1a9f5	a3173577246f0a24	dca3607797fd97b7	theorem eRankAllowed_le {r : Fin 16} {v : Nat} (h : eRankAllowed r v = true) : v ≤ 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-302	FiveGLean.TS38214.Csi.eRankAllowed_le	c251364671a1a9f5	a3173577246f0a24	dca3607797fd97b7	theorem eRankAllowed_le {r : Fin 16} {v : Nat} (h : eRankAllowed r v = true) : v ≤ 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-153	FiveGLean.TS38214.Csi.knzValid	b1e3c7cc6e0d20a3	48fccfd378f1879c	0d727e09384dbfab	perLayer.all (fun k => 1 ≤ k && k ≤ K0) && perLayer.sum ≤ 2 * K0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-155	FiveGLean.TS38214.Csi.eAmplitudeMaps	5cd6aa21b2bd46d8	b4a006300385033a	7640d3aaf695b60f	(eAmp1Pow4 k1, eAmp2Sq k2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-170	FiveGLean.TS38214.Csi.eStrongestIndex	e64b3dacc524a85d	d90d88280a430886	a655a0d6c2c83dc7	if v = 1 then ((List.range (iStar + 1)).filter k3).length - 1 else iStar
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-201	FiveGLean.TS38214.Csi.eWithStrongest	b62da29dc1a381c0	fe50a0be92217ba0	47853ebdcecda00f	fun i f => if i = iStar ∧ f = 0 then (7, 1, 0) else coef i f
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-203	FiveGLean.TS38214.Csi.eReportedPolarisation	3ca9b7dcce449ff5	a86359db1e8cef1c	46d5d0b6d81f0deb	(iStar / L + 1) % 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-204	FiveGLean.TS38214.Csi.eReportedElements	4fb82baf06bb1942	a23a1b5f1dfaf707	fc258286ac0af0d7	k3 e.1 e.2 && !(e.1 == iStar && e.2 == 0)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-205	FiveGLean.TS38214.Csi.eReportedElements	6faafe16e5f48753	a23a1b5f1dfaf707	fc258286ac0af0d7	k3 e.1 e.2 && !(e.1 == iStar && e.2 == 0)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-206	FiveGLean.TS38214.Csi.eReportedElements	fe6fdcdeb80748d3	a23a1b5f1dfaf707	fc258286ac0af0d7	k3 e.1 e.2 && !(e.1 == iStar && e.2 == 0)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-207	FiveGLean.TS38214.Csi.eReportedElements	639774bc5b4d0dca	a23a1b5f1dfaf707	fc258286ac0af0d7	k3 e.1 e.2 && !(e.1 == iStar && e.2 == 0)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-218	FiveGLean.TS38214.Csi.typeIIBeamsOfI12	3c13eee8e0fe37f0	203f6fe90c985602	733138f0ce22c9cb	(combDecode (p.n1 * p.n2) L i12).map (splitBeam p.n1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-219	FiveGLean.TS38214.Csi.minitOf	af28de779753e0e8	d6257f8ba2f086c1	4c4f94a9c09941c7	if i15 = 0 then 0 else (i15 : Int) - 2 * M
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-220	FiveGLean.TS38214.Csi.eN3Elements	76466f380dd15302	3888e1abffa5bd82	9d9f05e55a299a83	if N3 ≤ 19 then n3Decode N3 M idx else n3DecodeLarge N3 M idx minit
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-221	FiveGLean.TS38214.Csi.eN3Elements	74a823bc221c1763	3888e1abffa5bd82	9d9f05e55a299a83	if N3 ≤ 19 then n3Decode N3 M idx else n3DecodeLarge N3 M idx minit
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-240	FiveGLean.TS38214.Csi.eI15Count	7917290d25d062bd	750295f0f9123da3	0aacea12cb7e4e47	if 19 < N3 then 2 * M else 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-243	FiveGLean.TS38214.Csi.eI15Of	a537385862761a79	a06ee4bb36fe80ef	9723625f5e1b0d5b	if minit = 0 then 0 else (minit + 2 * M).toNat
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-248	FiveGLean.TS38214.Csi.eN3ToReport	84d022e6347859ad	0d1c8fa9cd1bcde0	3cd31bdf19f36bf3	if n3.Pairwise (· < ·) then n3.mapM (n3Reported N3 M minit) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-251	FiveGLean.TS38214.Csi.n3Reported	be33eea828922ff3	8689afb19571f6c9	8830c23dcc3bc9b7	if (n3 : Int) ≤ minit + 2 * M - 1 then some n3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-252	FiveGLean.TS38214.Csi.n3Reported	c17f91758493bf7b	8689afb19571f6c9	8830c23dcc3bc9b7	else if minit + N3 - 1 < (n3 : Int) then some (n3 - (N3 - 2 * M))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-254	FiveGLean.TS38214.Csi.eI16OfReported	889bea4c85afe39c	ff2170f9f389e6f0	55fab2020628a1cb	combEncode (2 * M - 1) (M - 1) (n.map (· - 1))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-267	FiveGLean.TS38214.Csi.codebookColumns2	2a4df23ba45059a9	d7c7da8a4cd5b9a3	a84cc05c67b96607	([w1, w2], 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-268	FiveGLean.TS38214.Csi.codebookColumns3	bc89de2e87208944	683d8fe3710704e3	ba6babcd8a92f9ef	([w1, w2, w3], 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-269	FiveGLean.TS38214.Csi.codebookColumns4	daec7851979a745a	e3a8b260f06dbd3c	dfc913cae6bee0d3	([w1, w2, w3, w4], 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-270	FiveGLean.TS38214.Csi.eColumn	9351c9965281162f	bfc8db4e6a3d7a9e	00f7761180ef9e93	(entries 0 ++ entries 1, p.n1 * p.n2 * γ)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-271	FiveGLean.TS38214.Csi.ePolarisationEntries	5427d7a8df753a0e	c9099efcbd41f713	873b69a4d8744bab	(List.range L).map fun i => p1 pol * eSum M k3 y p2 φ (i + pol * L)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-272	FiveGLean.TS38214.Csi.ePolarisationEntries	81b22390dab42f75	c9099efcbd41f713	873b69a4d8744bab	(List.range L).map fun i => p1 pol * eSum M k3 y p2 φ (i + pol * L)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-274	FiveGLean.TS38214.Csi.eGamma	c75d2d9d30e37f00	180b351a907817dc	767b9dd4ec3f09c7	∑ k ∈ Finset.range (2 * L), p1 (k / L) ^ 2 * (sc k * s k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-278	FiveGLean.TS38214.Csi.eRankAllowed	4603f0d9dfad2451	1330ee67a18e68e6	251c53736614fbcb	decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-279	FiveGLean.TS38214.Csi.typeIIRestrictionBitmap	98f6aa92b8343872	e1b134f0e72e15a7	27237befb720e793	(restrictionGroupsAndB1 p groups).2 ++ typeIIB2 blocks
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-283	FiveGLean.TS38214.Csi.amplitudeBitsOk	f587d7de9502eef7	e416e4313141779e	fb58b3355362ebab	supported || bits == 0 || bits == 3
