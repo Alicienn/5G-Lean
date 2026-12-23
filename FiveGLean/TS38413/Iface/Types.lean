@@ -116,6 +116,8 @@ structure GnbCfg where
   amfUpdateVerdict : NgMsg → Option (Cause × Option Nat) := fun _ => none
   /-- The node supports A-IoT and talks directly to an AIOTF. -/
   aiotf : Bool := false
+  /-- The node only supports A-IoT radio. -/
+  aiotOnly : Bool := false
   /-- Whether empty items of an NG RESET are returned in the acknowledgement. -/
   echoEmpty : Bool := false
   /-- One IPsec tunnel is used for all NG and Xn traffic (IPsec star topology). -/

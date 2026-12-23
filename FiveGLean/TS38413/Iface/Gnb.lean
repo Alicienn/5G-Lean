@@ -421,6 +421,16 @@ the Onboarding Support is considered only if supported. -/
 def snpnItems (cfg : GnbCfg) (items : List PlmnItem) : List PlmnItem :=
   (items.filter (·.nid.isSome)).map fun i => { i with onboarding := i.onboarding && cfg.supports idOnboardingSupport }
 
+/-- The node ignores the AMF-only IEs of the NG SETUP RESPONSE: the procedure runs with an AIOTF,
+or the node only supports A-IoT. -/
+def ignoresAmfIes (cfg : GnbCfg) : Bool := cfg.aiotf || cfg.aiotOnly
+
+/-- The IEs of the NG SETUP RESPONSE that are not applicable to the node (clause 9.2.6.2). -/
+def setupRespIgnored (cfg : GnbCfg) : List Nat :=
+  (if ignoresAmfIes cfg then
+     [idAMFName, idServedGUAMIList, idRelativeAMFCapacity, idPLMNSupportList]
+   else []) ++ (if cfg.aiotf then [] else [idAIOTFIdentifier, idAIOTFName])
+
 /-- NG SETUP RESPONSE: replaces the application level configuration, clears the AMF
 overload state, and re-initialises the UE-related contexts unless both nodes agreed to retain
 them. -/
@@ -432,13 +442,9 @@ def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   match (m.find? idServedGUAMIList).bind (servedGuamiListOf cfg.decodeOpen),
         (m.find? idPLMNSupportList).bind (plmnItemListOf cfg.decodeOpen) with
   | some items, some pitems =>
-    -- IEs ignored (clause 9.2.6.2): with an AIOTF, the AMF-only ones; otherwise the AIOTF ones
-    let ignored := if cfg.aiotf then
-        [idAMFName, idServedGUAMIList, idRelativeAMFCapacity, idPLMNSupportList]
-      else [idAIOTFIdentifier, idAIOTFName]
-    let m' := m.keep (!ignored.contains ·)
-    let items := if cfg.aiotf then [] else items
-    let pitems := if cfg.aiotf then [] else pitems
+    let m' := m.keep (!(setupRespIgnored cfg).contains ·)
+    let items := if ignoresAmfIes cfg then [] else items
+    let pitems := if ignoresAmfIes cfg then [] else pitems
     let gs := items.map (·.guami)
     let ps := (pitems.filter (·.nid.isNone)).map (·.plmn)
     let agree := st.proposedRetain && m.find? idUERetentionInformation == some (.enum 0)

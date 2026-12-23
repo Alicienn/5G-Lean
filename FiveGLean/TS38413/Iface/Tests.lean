@@ -604,6 +604,12 @@ def snp : SnpnTaSupport := ⟨100, 1, 42, [⟨1, none⟩, ⟨2, some 7⟩]⟩
   let req := { setupReq with plmns := [], snpn := [snp] }
   (runNet gcfg ca ([.envA (.startSetup req)] ++ settle 2)).a.phase == .up
 
+-- A node that only supports A-IoT ignores the AMF-only IEs of the NG SETUP RESPONSE.
+#guard
+  let n := runNet { gcfg with aiotOnly := true } acfg setupSched
+  n.a.phase == .up && n.a.amfName == none && n.a.servedGuamis == [] && n.a.plmnSupport == []
+#guard (runNet gcfg acfg setupSched).a.amfName == some acfg.name
+
 -- F5: the traffic that is rejected or reduced during an overload.
 def gOv (a : Option Nat) (red : Option Nat) (gs : List Guami := []) : GnbState :=
   { phase := .up, overloads := [{ guamis := gs, action := a, reduction := red, nssai := none }] }
