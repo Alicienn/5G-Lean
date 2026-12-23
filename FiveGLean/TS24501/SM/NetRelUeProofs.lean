@@ -234,18 +234,25 @@ theorem congestion_deactivated (c : Ctx) (r : Reject) (k : BoKind) (t : Table) (
   · injection he with h; rw [← h]; simp
   · simp at he
 
-/-- The scope of T3584 and T3585: all networks if the ABO bit is set, else the registered one. -/
+/-- The scope of T3584 and T3585: the registered network unless the ABO bit is set, then all
+PLMNs, or in an SNPN all equivalent SNPNs. -/
 @[req "REQ-24501-6.3.3.3-087" "REQ-24501-6.3.3.3-088" "REQ-24501-6.3.3.3-111" "REQ-24501-6.3.3.3-112"]
 theorem scope_abo (c : Ctx) (cmd : Cmd) (k : BoKind) (hk : k = .t3584 ∨ k = .t3585) :
-    scopeOf c cmd.reject k = if cmd.congestionAbo.getD false then .allNets else .registered := by
+    scopeOf c cmd.reject k =
+      if !cmd.congestionAbo.getD false then .registered
+      else if c.snpn then .equivalent (c.net :: c.equivNets) else .allNets := by
   rcases hk with rfl | rfl <;> cases hh : cmd.congestionAbo.getD false <;>
     simp [scopeOf, Cmd.reject, hh]
 
 /-- The scope of T3396: in an SNPN all equivalent SNPNs if the UE supports them and the
-registered SNPN otherwise; in a PLMN every PLMN, as the timer is kept per DNN. -/
+registered SNPN otherwise; in a PLMN every PLMN, as the timer is kept per DNN, except for an
+LADN DNN (registered and equivalent PLMNs). -/
 @[req "REQ-24501-6.3.3.3-049"]
 theorem scope_t3396 (c : Ctx) (cmd : Cmd) :
-    scopeOf c cmd.reject .t3396 = if c.snpn && !c.supportsEqSnpn then .registered else .allNets := by
+    scopeOf c cmd.reject .t3396 =
+      if !c.snpn then
+        (if c.ladnDnn then .equivalent (c.net :: c.equivNets) else .allNets)
+      else if c.supportsEqSnpn then .equivalent (c.net :: c.equivNets) else .registered := by
   simp [scopeOf]
 
 /-- The congestion re-attempt indicator is ignored for #26. -/

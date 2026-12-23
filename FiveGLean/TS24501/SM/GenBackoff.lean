@@ -171,8 +171,9 @@ structure BoStart where
   reg : RegCtx
   fromEstablishment : Bool
 
-/-- The scope of a timer. T3396: the registered network, and for an LADN DNN also the equivalent
-PLMNs; in an SNPN, the equivalent SNPNs when supported. T3584 and T3585: all networks if the
+/-- The scope of a timer. T3396: per DNN in every PLMN, except for an LADN DNN, where it is the
+registered PLMN and its equivalent PLMNs; in an SNPN, the registered SNPN or the equivalent
+SNPNs when supported. T3584 and T3585: all networks if the
 ABO bit says so, else the registered one. Others: the equivalent networks if the re-attempt
 indicator says so (the PLMN and SNPN variants of clause 6.2.12). -/
 @[req "REQ-24501-6.2.12-007" "REQ-24501-6.2.12-008"]
@@ -180,7 +181,8 @@ def BoStart.scope (b : BoStart) : NetScope :=
   match BoKind.ofCause b.cause with
   | .t3396 =>
     if b.reg.isSnpn then (if b.supportsEquivalentSnpn then .withEquivalents else .registered)
-    else if b.isLadnDnn then .withEquivalents else .registered
+    -- per DNN in a PLMN, whatever the PLMN, except for an LADN DNN
+    else if b.isLadnDnn then .withEquivalents else .allNets
   | .t3584 | .t3585 =>
     match b.congestion with
     | some c => if c.abo then .allNets else .registered
@@ -452,6 +454,9 @@ private def req : BoRequest :=
 #guard !blocked (startBackoff [] (st 29 (.ticks 10))) { req with snssai := some 2 }
 #guard !blocked (startBackoff [] (st 29 (.ticks 10))) { req with highPriority := true }
 #guard !blocked (startBackoff [] (st 29 (.ticks 10))) { req with net := 101 }   -- not an equivalent scope
+-- T3396 is per DNN in any PLMN, but per registered and equivalent PLMNs for an LADN DNN
+#guard blocked (startBackoff [] (st 26 (.ticks 10))) { req with net := 999 }
+#guard !blocked (startBackoff [] { st 26 (.ticks 10) with isLadnDnn := true }) { req with net := 999 }
 #guard blocked (startBackoff [] { st 29 (.ticks 10) with reattempt := some ⟨false, true⟩ }) { req with net := 101 }
 -- cause #27: the [network, DNN] combination, whatever the S-NSSAI
 #guard blocked (startBackoff [] (st 27 (.ticks 10))) { req with snssai := some 5 }

@@ -58,7 +58,7 @@ command or both accesses? -/
 @[req "REQ-24501-6.3.3.3-061" "REQ-24501-6.3.3.3-062" "REQ-24501-6.3.3.3-097"
   "REQ-24501-6.3.3.3-098"]
 def hit (c : Ctx) (k : BoKind) (e : ModRel.BoEntry) : Bool :=
-  e.kind == k && compEq k e.key c.key && (e.scope == .allNets || e.net == c.net) &&
+  e.kind == k && compEq k e.key c.key && e.coversNet c.net &&
     (k != .t3585 || e.access.isNone || e.access == some c.access)
 
 /-- Stop the timer `k` associated with the PDU session of `c` (running or deactivated). -/

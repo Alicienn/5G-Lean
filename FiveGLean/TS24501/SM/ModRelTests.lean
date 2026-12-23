@@ -232,6 +232,24 @@ def ctx1 : Ctx := { key := key0, net := 1, equivNets := [2] }
 def att (m : OutMsg) (net : Nat := 1) : Attempt := { key := key0, msg := m, net := net }
 def blk (t : Table) (a : Attempt) : Bool := blocks false (fun a b => a == b) t a
 
+-- in an SNPN with equivalent SNPNs, T3396 covers them and no other SNPN
+def snpnT3396 : Table :=
+  (onReject { key := key0, net := 1, equivNets := [2], snpn := true, supportsEqSnpn := true }
+    { cause := 26, value := some (.secs 9) } []).table
+
+#guard blk snpnT3396 { key := key0, msg := .estReq, net := 2 }
+#guard !blk snpnT3396 { key := key0, msg := .estReq, net := 9 }
+#guard applyEvent snpnT3396 (.snpnEntryUpdated 2) == []
+
+-- in a PLMN, T3396 covers every PLMN, except for an LADN DNN
+def plmnT3396 (ladn : Bool) : Table :=
+  (onReject { key := key0, net := 1, equivNets := [2], ladnDnn := ladn }
+    { cause := 26, value := some (.secs 9) } []).table
+
+#guard blk (plmnT3396 false) { key := key0, msg := .estReq, net := 9 }
+#guard blk (plmnT3396 true) { key := key0, msg := .estReq, net := 2 }
+#guard !blk (plmnT3396 true) { key := key0, msg := .estReq, net := 9 }
+
 -- T3396: DNN only; blocks the establishment and the modification for the same DNN.
 def t1 := (onReject ctx1 { cause := 26, value := some (.secs 100) } []).table
 #guard t1.map (·.kind) == [BoKind.t3396] && t1.map (·.key) == [{ dnn := some 7 }]
