@@ -1759,3 +1759,4 @@ self	24501-c48e3fb5-a8c247.c	REQ-24501-5.4.5.3.3-018	FiveGLean.TS24501.MM.Transp
 self	24501-c48e3fb5-a8c247.c	REQ-24501-5.4.5.3.3-027	FiveGLean.TS24501.MM.Transport.Ue.notFwdAct
 self	24501-c48e3fb5-a8c247.c	REQ-24501-5.4.5.3.3-061	FiveGLean.TS24501.IE.Mm2.PayloadEntry.decodeBody
 self	24501-c48e3fb5-a8c247.c	REQ-24501-5.4.5.3.3-063	FiveGLean.TS24501.MM.Transport.Ue.entries
+self	24501-f69021b5-a70b96.c	REQ-24501-6.4.2.4.2-037	FiveGLean.TS24501.SM.ModRel.reinitAfterExpiry

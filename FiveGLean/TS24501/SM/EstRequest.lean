@@ -128,6 +128,8 @@ structure Params where
   mbsOutsideArea : MbsRequest → Bool := fun _ => false
   pairId : Option PduSessionPairId := none
   rsn : Option Rsn := none
+  /-- The UE supports URSP rule enforcement reporting and the matching URSP rule requires the
+  report. -/
   urspReport : Bool := false
 
 /-- The PDU SESSION ESTABLISHMENT REQUEST with the UL NAS TRANSPORT parameters. -/
