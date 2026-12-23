@@ -26,10 +26,21 @@ inductive Kind where
   | pc5Rlc
   deriving DecidableEq, Repr, Inhabited
 
-/-- A requested bearer or channel. -/
+/-- The QoS information of a requested DRB. -/
+structure DrbQos where
+  eutran : Bool := false
+  gbr : Bool := false
+  gbrQosInfo : Bool := false
+  gbrFlowInfo : Bool := false
+  delayCritical : Bool := false
+  maxDataBurst : Bool := false
+  deriving DecidableEq, Repr, Inhabited
+
+/-- A requested bearer or channel; the QoS information matters for DRBs only. -/
 structure Req where
   kind : Kind
   id : Nat
+  qos : DrbQos := {}
   deriving DecidableEq, Repr, Inhabited
 
 /-- A failed item with the cause, precise enough for the gNB-CU to know why. -/
@@ -130,16 +141,6 @@ def setupLists (caDup : Nat → Bool) (d : Decide) (l : List Req) : SetupLists :
 
 /-! ## Admission of a data radio bearer (8.3.1.4 and 8.3.4.4) -/
 
-/-- The QoS information of a requested DRB. -/
-structure DrbQos where
-  eutran : Bool := false
-  gbr : Bool := false
-  gbrQosInfo : Bool := false
-  gbrFlowInfo : Bool := false
-  delayCritical : Bool := false
-  maxDataBurst : Bool := false
-  deriving DecidableEq, Repr, Inhabited
-
 /-- Why a DRB cannot be established: a GBR bearer without its GBR information, or a delay
 critical one without a Maximum Data Burst Volume. -/
 def qosCause (q : DrbQos) : Option String :=
@@ -168,6 +169,59 @@ theorem delay_critical_without_volume_fails (q : DrbQos) (hd : q.delayCritical =
     · rfl
     · simp [hd, hm]
 
+/-- The gNB-DU's decision once the QoS conditions are applied: a DRB with missing QoS
+information fails whatever the gNB-DU would otherwise decide. -/
+def withQos (d : Decide) : Decide := fun r =>
+  if r.kind == .drb then (qosCause r.qos).or (d r) else d r
+
+/-- A DRB that is admitted has complete QoS information. -/
+theorem withQos_admits (d : Decide) (r : Req) (hk : r.kind = .drb) (h : withQos d r = none) :
+    qosCause r.qos = none := by
+  unfold withQos at h
+  cases hq : qosCause r.qos with
+  | none => rfl
+  | some c => simp [hk, hq] at h
+
+/-! ## Reporting in the response -/
+
+/-- The setup list of one kind in the response. -/
+def SetupLists.setupOf (s : SetupLists) : Kind → List Req
+  | .drb => s.drbSetup
+  | .srb => s.srbSetup
+  | .bhRlc => s.bhSetup
+  | .slDrb => s.slSetup
+  | .uuRlc => s.uuSetup
+  | .pc5Rlc => s.pc5Setup
+
+/-- The failed list of one kind in the response. -/
+def SetupLists.failedOf (s : SetupLists) : Kind → List Failed
+  | .drb => s.drbFailed
+  | .srb => s.srbFailed
+  | .bhRlc => s.bhFailed
+  | .slDrb => s.slFailed
+  | .uuRlc => s.uuFailed
+  | .pc5Rlc => s.pc5Failed
+
+/-- Every requested item is in the setup list of its kind or in the failed list of its kind
+with a cause; only an established SRB without CA based duplication is in neither. -/
+theorem setupLists_reports (caDup : Nat → Bool) (d : Decide) (l : List Req) (r : Req)
+    (h : r ∈ l) (hs : r.kind = .srb → caDup r.id = true) :
+    r ∈ (setupLists caDup d l).setupOf r.kind ∨
+      ∃ c, ⟨r, c⟩ ∈ (setupLists caDup d l).failedOf r.kind := by
+  cases hd : d r with
+  | none =>
+    have he : r ∈ established d l := List.mem_filter.mpr ⟨h, by simp [hd]⟩
+    refine Or.inl ?_
+    cases hk : r.kind <;>
+      simp_all [SetupLists.setupOf, setupLists, drbLists, srbLists, bhLists, slLists, uuLists,
+        pc5Lists, ofKind]
+  | some c =>
+    have hf : (⟨r, c⟩ : Failed) ∈ failed d l := List.mem_filterMap.mpr ⟨r, h, by simp [hd]⟩
+    refine Or.inr ⟨c, ?_⟩
+    cases hk : r.kind <;>
+      simp_all [SetupLists.failedOf, setupLists, drbLists, srbLists, bhLists, slLists, uuLists,
+        pc5Lists, failedOfKind]
+
 /-! ## UE Context Setup (8.3.1) -/
 
 /-- What the gNB-DU knows about a setup request. -/
@@ -193,6 +247,8 @@ structure DuView where
   preference : Nat → Nat
   decide : Decide
   reportPotential : Bool := true
+  /-- Whether CA based PDCP duplication is initiated for an SRB. -/
+  caDuplication : Nat → Bool := fun _ => false
 
 /-- The Potential SpCell List: acceptable candidates, most desired first. -/
 @[req "REQ-38473-8.3.1.3-005"]
@@ -226,13 +282,14 @@ def setup (v : DuView) (r : SetupReq) : Except SetupFailure SetupLists :=
     .error { cause := "SpCell not accepted", requestedTarget := target,
              potentialSpCells := if v.reportPotential && !r.candidates.isEmpty then
                some (potentialSpCells v r.candidates) else none }
-  else if !r.items.isEmpty && (established v.decide r.items).isEmpty then
+  else if !r.items.isEmpty && (established (withQos v.decide) r.items).isEmpty then
     .error { cause := "no bearer can be established", requestedTarget := target }
-  else .ok (setupLists (fun _ => false) v.decide r.items)
+  else .ok (setupLists v.caDuplication (withQos v.decide) r.items)
 
 /-- A successful setup with requested items establishes at least one of them. -/
 theorem setup_establishes (v : DuView) (r : SetupReq) (res : SetupLists)
-    (h : setup v r = .ok res) (hne : r.items ≠ []) : established v.decide r.items ≠ [] := by
+    (h : setup v r = .ok res) (hne : r.items ≠ []) :
+    established (withQos v.decide) r.items ≠ [] := by
   unfold setup at h
   simp only at h
   split at h
@@ -243,6 +300,20 @@ theorem setup_establishes (v : DuView) (r : SetupReq) (res : SetupLists)
       intro he
       apply hn
       simp [he, hne]
+
+/-- A successful setup never admits a DRB that lacks the QoS information it needs. -/
+theorem setup_rejects_incomplete_qos (v : DuView) (r : SetupReq) (res : SetupLists)
+    (h : setup v r = .ok res) (x : Req) (hx : x ∈ res.drbSetup) : qosCause x.qos = none := by
+  unfold setup at h
+  simp only at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · cases h
+      obtain ⟨he, hk⟩ := List.mem_filter.mp hx
+      obtain ⟨_, hn⟩ := List.mem_filter.mp he
+      exact withQos_admits v.decide x (by simpa using hk) (by simpa using hn)
 
 /-- A request whose SpCell is refused fails. -/
 theorem setup_bad_spcell (v : DuView) (r : SetupReq) (h : v.acceptsCell r.spCell = false) :
@@ -279,8 +350,17 @@ structure Ctx where
   drbs : List Nat := []
   srbs : List Nat := []
   bhChannels : List Nat := []
-  /-- Cells prepared for conditional mobility or LTM under this association. -/
+  /-- Cells prepared for conditional mobility under this association. -/
   prepared : List Nat := []
+  /-- LTM candidate cells of this association. -/
+  ltmCells : List Nat := []
+  /-- Whether an SRS configuration (the positioning context) exists. -/
+  srsConfigured : Bool := false
+  /-- Bearers configured for SDT, with their F1-U connections. -/
+  sdtBearers : List Nat := []
+  /-- The L1/L2 configuration in use, and one not yet confirmed by the gNB-CU. -/
+  config : Nat := 0
+  pending : Option Nat := none
   deriving DecidableEq, Repr, Inhabited
 
 /-- The state of the gNB-DU: the contexts of the UEs that have a logical connection. -/
@@ -337,27 +417,109 @@ def bhQosIe (endc : Bool) : String :=
 theorem bhQosIe_modified :
     bhQosIe false = "BH RLC CH QoS" ∧ bhQosIe true = "E-UTRAN BH RLC CH QoS" := ⟨rfl, rfl⟩
 
-/-- The gNB-DU releases all the resources of the context and answers with a UE CONTEXT
-RELEASE COMPLETE. The context is gone even if it was never set up with bearers. -/
-@[req "REQ-38473-8.3.3.2-001" "REQ-38473-8.3.3.2-011" "REQ-38473-8.3.2.2-005"]
-def release (s : State) (du : Nat) : State × Bool :=
-  (List.filter (·.duId != du) s, true)
-
-theorem release_gone (s : State) (du : Nat) : lookup (release s du).1 du = none := by
-  simp only [release, lookup, List.find?_eq_none, List.mem_filter]
-  intro x hx
-  simpa using hx.2
-
-theorem release_keeps_others (s : State) (du : Nat) (c : Ctx) (h : c ∈ s) (hc : c.duId ≠ du) :
-    c ∈ (release s du).1 :=
-  List.mem_filter.mpr ⟨h, by simpa using hc⟩
-
 /-- Cancelling prepared candidates affects those of this association only; a candidate that
 was not prepared here is ignored. -/
 @[req "REQ-38473-8.3.3.4-001" "REQ-38473-8.3.3.4-002" "REQ-38473-8.3.4.4-004"
   "REQ-38473-8.3.4.4-006"]
 def cancelCandidates (c : Ctx) (cancel : List Nat) : Ctx :=
   { c with prepared := c.prepared.filter (fun x => !cancel.contains x) }
+
+/-- A UE CONTEXT RELEASE COMMAND. -/
+structure ReleaseCmd where
+  du : Nat
+  oldDu : Option Nat := none
+  /-- Candidate Cells To Be Cancelled List. -/
+  cancel : Option (List Nat) := none
+  /-- LTM Cells To Be Released List. -/
+  ltmRelease : Option (List Nat) := none
+  /-- Positioning Context Reservation Indication. -/
+  keepPositioning : Bool := false
+  /-- CG-SDT Kept Indicator set to "true". -/
+  keepCgSdt : Bool := false
+  deriving Repr, Inhabited
+
+/-- With a list of cells to cancel or release, the command cancels those preparations only;
+the context stays. -/
+def ReleaseCmd.cellsOnly (cmd : ReleaseCmd) : Bool := cmd.cancel.isSome || cmd.ltmRelease.isSome
+
+/-- What the gNB-DU still holds after releasing a context. -/
+structure Retained where
+  du : Nat
+  /-- The positioning context, with its SRS configuration. -/
+  srs : Bool
+  /-- The F1-U connections of the SDT bearers. -/
+  sdtBearers : List Nat
+  deriving DecidableEq, Repr, Inhabited
+
+/-- What survives the release of a context. -/
+@[req "REQ-38473-8.3.3.2-002" "REQ-38473-8.3.3.2-007"]
+def retain (cmd : ReleaseCmd) (c : Ctx) : Option Retained :=
+  let srs := cmd.keepPositioning && c.srsConfigured
+  let sdt := if cmd.keepCgSdt then c.sdtBearers else []
+  if srs || !sdt.isEmpty then some ⟨c.duId, srs, sdt⟩ else none
+
+/-- Whether the command releases this context as a whole. -/
+def ReleaseCmd.releases (cmd : ReleaseCmd) (c : Ctx) : Bool :=
+  cmd.oldDu == some c.duId || (!cmd.cellsOnly && c.duId == cmd.du)
+
+/-- The preparations that the command cancels in its own context. -/
+@[req "REQ-38473-8.3.3.2-006" "REQ-38473-8.3.3.2-008"]
+def cancelListed (cmd : ReleaseCmd) (c : Ctx) : Ctx :=
+  if c.duId == cmd.du then
+    let c' := cancelCandidates c (cmd.cancel.getD [])
+    { c' with ltmCells := c'.ltmCells.filter (fun x => !(cmd.ltmRelease.getD []).contains x) }
+  else c
+
+/-- The gNB-DU releases the resources of the context, and of the old gNB-DU UE F1AP ID when
+one is given, or only cancels the listed cells. It returns the new state and what it keeps.
+A UE CONTEXT RELEASE COMPLETE follows in every case. -/
+@[req "REQ-38473-8.3.3.2-001" "REQ-38473-8.3.3.2-003" "REQ-38473-8.3.3.2-011"
+  "REQ-38473-8.3.2.2-005"]
+def release (s : State) (cmd : ReleaseCmd) : State × List Retained :=
+  ((List.filter (fun c => !cmd.releases c) s).map (cancelListed cmd),
+   (List.filter cmd.releases s).filterMap (retain cmd))
+
+theorem cancelListed_duId (cmd : ReleaseCmd) (c : Ctx) : (cancelListed cmd c).duId = c.duId := by
+  unfold cancelListed
+  split <;> rfl
+
+/-- Without a list of cells the context is gone. -/
+theorem release_gone (s : State) (cmd : ReleaseCmd) (h : cmd.cellsOnly = false) :
+    lookup (release s cmd).1 cmd.du = none := by
+  simp only [release, lookup, List.find?_eq_none, List.mem_map, List.mem_filter]
+  rintro y ⟨x, ⟨_, hx⟩, rfl⟩
+  rw [cancelListed_duId]
+  intro hd
+  simp [ReleaseCmd.releases, h, beq_iff_eq.mp hd] at hx
+
+/-- With a list of cells the context stays, with all its bearers and channels; only the
+listed preparations go. -/
+theorem release_cells_only (s : State) (cmd : ReleaseCmd) (c : Ctx) (h : c ∈ s)
+    (hd : c.duId = cmd.du) (hc : cmd.cellsOnly = true) (ho : cmd.oldDu ≠ some c.duId) :
+    ∃ c' ∈ (release s cmd).1, c'.duId = c.duId ∧ c'.drbs = c.drbs ∧ c'.srbs = c.srbs ∧
+      c'.bhChannels = c.bhChannels ∧
+      c'.prepared = c.prepared.filter (fun x => !(cmd.cancel.getD []).contains x) := by
+  have hr : cmd.releases c = false := by simp [ReleaseCmd.releases, hc, ho]
+  refine ⟨cancelListed cmd c, List.mem_map.mpr ⟨c, List.mem_filter.mpr ⟨h, by simp [hr]⟩, rfl⟩,
+    ?_⟩
+  unfold cancelListed
+  simp [hd, cancelCandidates]
+
+/-- A release leaves the other contexts alone. -/
+theorem release_keeps_others (s : State) (cmd : ReleaseCmd) (c : Ctx) (h : c ∈ s)
+    (hc : c.duId ≠ cmd.du) (ho : cmd.oldDu ≠ some c.duId) : c ∈ (release s cmd).1 := by
+  have hr : cmd.releases c = false := by simp [ReleaseCmd.releases, hc, ho]
+  have hid : cancelListed cmd c = c := by simp [cancelListed, hc]
+  exact List.mem_map.mpr ⟨c, List.mem_filter.mpr ⟨h, by simp [hr]⟩, hid⟩
+
+/-- The positioning context survives a release that says so. -/
+theorem release_keeps_positioning (s : State) (cmd : ReleaseCmd) (c : Ctx) (h : c ∈ s)
+    (hd : c.duId = cmd.du) (hc : cmd.cellsOnly = false) (hk : cmd.keepPositioning = true)
+    (hs : c.srsConfigured = true) : ∃ r ∈ (release s cmd).2, r.du = c.duId ∧ r.srs = true := by
+  have hr : cmd.releases c = true := by simp [ReleaseCmd.releases, hc, hd]
+  refine ⟨⟨c.duId, true, if cmd.keepCgSdt then c.sdtBearers else []⟩,
+    List.mem_filterMap.mpr ⟨c, List.mem_filter.mpr ⟨h, hr⟩, ?_⟩, rfl, rfl⟩
+  simp [retain, hk, hs]
 
 /-- The gNB-CU, too, ignores cells that were not prepared under this association. -/
 @[req "REQ-38473-8.3.2.3-001" "REQ-38473-8.3.2.3-002" "REQ-38473-8.3.5.3-001"
@@ -373,20 +535,47 @@ theorem cancelAtCu_associated (p c : List Nat) : ∀ x ∈ cancelAtCu p c, x ∈
   intro x hx
   simpa using (List.mem_filter.mp hx).2
 
+/-- After an Access Success the gNB-CU holds the other preparations of this gNB-DU as
+cancelled, except in case of subsequent mobility, where they are kept. -/
+@[req "REQ-38473-8.3.8.2-001"]
+def accessSuccess (prepared : List Nat) (cell : Nat) (subsequentMobility : Bool) : List Nat :=
+  if subsequentMobility then prepared else prepared.filter (· == cell)
+
+theorem accessSuccess_cancels_others (p : List Nat) (cell : Nat) :
+    ∀ x ∈ accessSuccess p cell false, x = cell := by
+  intro x hx
+  simpa using (List.mem_filter.mp hx).2
+
 /-! ## UE Context Modification (8.3.4) -/
 
-/-- A UE CONTEXT MODIFICATION REQUEST as far as bearers go. -/
+/-- The CHO Trigger of the Conditional Intra-DU Mobility Information. -/
+inductive ChoTrigger where
+  | initiation
+  | replace
+  | cancel
+  deriving DecidableEq, Repr, Inhabited
+
+/-- A UE CONTEXT MODIFICATION REQUEST as far as the context goes. -/
 structure ModReq where
   setup : List Req := []
   modify : List Req := []
   releaseBh : List Nat := []
   releaseDrbs : List Nat := []
+  releaseSrbs : List Nat := []
   spCell : Option Nat := none
-  choTrigger : Option String := none
+  choTrigger : Option ChoTrigger := none
+  /-- Candidate Cells To Be Cancelled List. -/
+  cancel : List Nat := []
   ltmModify : Bool := false
+  /-- LTM Cells To Be Released List. -/
+  ltmRelease : List Nat := []
   csiConfig : Bool := false
   ltmCommandTriggered : Bool := false
   txDirectLists : Nat := 0
+  /-- RRC Reconfiguration Complete Indicator: "true" or "failure". -/
+  reconfigComplete : Option Bool := none
+  /-- Any other change asked for, such as an RRC message to forward. -/
+  otherChange : Bool := false
   deriving Repr, Inhabited
 
 /-- The result lists of a modification response. -/
@@ -400,7 +589,7 @@ structure ModLists where
 @[req "REQ-38473-8.3.4.2-093" "REQ-38473-8.3.4.2-094" "REQ-38473-8.3.4.2-095"
   "REQ-38473-8.3.4.2-096"]
 def drbModLists (d : Decide) (r : ModReq) : ModLists :=
-  ⟨ofKind .drb (established d r.setup), failedOfKind .drb (failed d r.setup),
+  ⟨ofKind .drb (established (withQos d) r.setup), failedOfKind .drb (failed (withQos d) r.setup),
    ofKind .drb (established d r.modify), failedOfKind .drb (failed d r.modify)⟩
 
 @[req "REQ-38473-8.3.4.2-097" "REQ-38473-8.3.4.2-098" "REQ-38473-8.3.4.2-099"]
@@ -434,15 +623,24 @@ def slModLists (d : Decide) (r : ModReq) : ModLists :=
   ⟨ofKind .slDrb (established d r.setup), failedOfKind .slDrb (failed d r.setup),
    ofKind .slDrb (established d r.modify), failedOfKind .slDrb (failed d r.modify)⟩
 
+/-- Whether the request asks for something besides adding or modifying bearers, which the
+gNB-DU can perform even when no bearer can be established: releases, cancellations, a new
+SpCell and the like. -/
+def ModReq.hasOtherChange (r : ModReq) : Bool :=
+  !r.releaseBh.isEmpty || !r.releaseDrbs.isEmpty || !r.releaseSrbs.isEmpty ||
+    !r.cancel.isEmpty || !r.ltmRelease.isEmpty || r.spCell.isSome ||
+    r.reconfigComplete.isSome || r.otherChange
+
 /-- Why a modification request fails as a whole. -/
 def modFailureCause (acceptsCell : Nat → Bool) (d : Decide) (r : ModReq) : Option String :=
   if r.txDirectLists > 1 then some "logical error: several Uplink TxDirectCurrent lists"
-  else if (r.choTrigger == some "CHO-initiation" || r.choTrigger == some "CHO-replace") &&
+  else if (r.choTrigger == some .initiation || r.choTrigger == some .replace) &&
       r.spCell.isNone then some "SpCell ID missing"
   else if r.ltmModify && r.spCell.isNone && !r.csiConfig then some "LTM target missing"
   else if r.spCell.any (fun c => !acceptsCell c) then some "SpCell not accepted"
   else if r.ltmCommandTriggered then some "LTM command already triggered"
-  else if !(r.setup ++ r.modify).isEmpty && (established d (r.setup ++ r.modify)).isEmpty then
+  else if !(r.setup ++ r.modify).isEmpty &&
+      (established (withQos d) (r.setup ++ r.modify)).isEmpty && !r.hasOtherChange then
     some "no modification possible"
   else none
 
@@ -452,6 +650,62 @@ structure ModFailure where
   requestedTarget : Option Nat := none
   deriving DecidableEq, Repr, Inhabited
 
+/-- Add IDs to a list, replacing the ones already there. -/
+def addIds (old new : List Nat) : List Nat := old.filter (fun x => !new.contains x) ++ new
+
+theorem addIds_nodup {old new : List Nat} (ho : old.Nodup) (hn : new.Nodup) :
+    (addIds old new).Nodup := by
+  refine List.nodup_append.mpr ⟨ho.filter _, hn, ?_⟩
+  intro a ha b hb he
+  subst he
+  have := (List.mem_filter.mp ha).2
+  simp [hb] at this
+
+/-- The IDs of one kind that the request sets up. -/
+def setUp (d : Decide) (k : Kind) (r : ModReq) : List Nat :=
+  (ofKind k (established (withQos d) r.setup)).map (·.id)
+
+/-- The indication that a reconfiguration was performed makes the pending configuration the
+one in use; a failure keeps the old one. -/
+@[req "REQ-38473-8.3.4.2-053" "REQ-38473-8.3.4.2-054"]
+def reconfigurationDone (c : Ctx) (success : Bool) : Ctx :=
+  { c with config := if success then c.pending.getD c.config else c.config, pending := none }
+
+theorem failed_reconfiguration_keeps (c : Ctx) : (reconfigurationDone c false).config = c.config :=
+  rfl
+
+theorem successful_reconfiguration_applies (c : Ctx) (n : Nat) (h : c.pending = some n) :
+    (reconfigurationDone c true).config = n := by
+  simp [reconfigurationDone, h]
+
+/-- The cells prepared for conditional mobility after a request. -/
+def preparedAfter (r : ModReq) (c : Ctx) : List Nat :=
+  match r.choTrigger, r.spCell with
+  | some .initiation, some cell => addIds c.prepared [cell]
+  | some .replace, some cell => addIds c.prepared [cell]
+  | some .cancel, _ => (cancelCandidates c r.cancel).prepared
+  | _, _ => c.prepared
+
+/-- The LTM candidate cells after a request. -/
+def ltmAfter (r : ModReq) (c : Ctx) : List Nat :=
+  let kept := c.ltmCells.filter (fun x => !r.ltmRelease.contains x)
+  match r.ltmModify, r.spCell with
+  | true, some cell => addIds kept [cell]
+  | _, _ => kept
+
+/-- The context once the modifications of an accepted request are performed. -/
+def applyMod (d : Decide) (r : ModReq) (c : Ctx) : Ctx :=
+  let c' := match r.reconfigComplete with
+    | some ok => reconfigurationDone c ok
+    | none => c
+  { c' with
+    drbs := addIds (c.drbs.filter (fun x => !r.releaseDrbs.contains x)) (setUp d .drb r),
+    srbs := addIds (c.srbs.filter (fun x => !r.releaseSrbs.contains x)) (setUp d .srb r),
+    bhChannels := addIds (c.bhChannels.filter (fun x => !r.releaseBh.contains x))
+      (setUp d .bhRlc r),
+    prepared := preparedAfter r c,
+    ltmCells := ltmAfter r c }
+
 /-- The gNB-DU performs the modifications and reports them, or fails the procedure; a failed
 CHO initiation names the requested target cell. -/
 @[req "REQ-38473-8.3.4.2-001" "REQ-38473-8.3.4.3-001" "REQ-38473-8.3.4.3-002"
@@ -460,19 +714,30 @@ def modify (acceptsCell : Nat → Bool) (d : Decide) (r : ModReq) (c : Ctx) :
     Except ModFailure Ctx :=
   match modFailureCause acceptsCell d r with
   | some cause =>
-    .error ⟨cause, if r.choTrigger == some "CHO-initiation" then r.spCell else none⟩
-  | none =>
-    .ok { c with
-      drbs := c.drbs.filter (fun x => !r.releaseDrbs.contains x) ++
-        (ofKind .drb (established d r.setup)).map (·.id),
-      srbs := c.srbs ++ (ofKind .srb (established d r.setup)).map (·.id),
-      bhChannels := c.bhChannels.filter (fun x => !r.releaseBh.contains x) ++
-        (ofKind .bhRlc (established d r.setup)).map (·.id) }
+    .error ⟨cause, if r.choTrigger == some .initiation then r.spCell else none⟩
+  | none => .ok (applyMod d r c)
+
+theorem modify_ok (a : Nat → Bool) (d : Decide) (r : ModReq) (c c' : Ctx)
+    (h : modify a d r c = .ok c') : c' = applyMod d r c := by
+  unfold modify at h
+  split at h
+  · cases h
+  · cases h
+    rfl
+
+/-- A request that releases something is not refused for lack of an admissible bearer. -/
+theorem release_is_performable (a : Nat → Bool) (d : Decide) (r : ModReq)
+    (h : r.releaseDrbs ≠ []) : modFailureCause a d r ≠ some "no modification possible" := by
+  have : r.hasOtherChange = true := by simp [ModReq.hasOtherChange, h]
+  unfold modFailureCause
+  simp only [this, Bool.not_true, Bool.and_false, Bool.false_eq_true, ite_false]
+  repeat' split
+  all_goals decide
 
 /-- A CHO initiation or replacement without the SpCell ID fails. -/
 @[req "REQ-38473-8.3.4.3-004"]
 theorem cho_needs_spcell (a : Nat → Bool) (d : Decide) (r : ModReq) (c : Ctx)
-    (h : r.choTrigger = some "CHO-initiation" ∨ r.choTrigger = some "CHO-replace")
+    (h : r.choTrigger = some .initiation ∨ r.choTrigger = some .replace)
     (hs : r.spCell = none) : ∃ f, modify a d r c = .error f := by
   have : (modFailureCause a d r).isSome = true := by
     unfold modFailureCause
@@ -505,20 +770,39 @@ theorem ltm_failures (a : Nat → Bool) (d : Decide) (r : ModReq) (c : Ctx)
   obtain ⟨cause, hcause⟩ := Option.isSome_iff_exists.mp this
   exact ⟨_, by unfold modify; rw [hcause]⟩
 
-/-- Releasing BH RLC channels removes them; a successful modification releases all listed
-channels that it does not establish again. -/
+/-- A successful modification removes the released BH RLC channels that it does not
+establish again. -/
 @[req "REQ-38473-8.3.4.2-039"]
 theorem modify_releases_bh (a : Nat → Bool) (d : Decide) (r : ModReq) (c c' : Ctx)
     (h : modify a d r c = .ok c') (x : Nat) (hx : x ∈ r.releaseBh)
-    (hn : x ∉ (ofKind .bhRlc (established d r.setup)).map (·.id)) : x ∉ c'.bhChannels := by
-  unfold modify at h
-  split at h
-  · cases h
-  · cases h
-    simp only [List.mem_append, not_or]
-    refine ⟨fun hm => ?_, hn⟩
-    have := (List.mem_filter.mp hm).2
-    simp [hx] at this
+    (hn : x ∉ setUp d .bhRlc r) : x ∉ c'.bhChannels := by
+  rw [modify_ok a d r c c' h]
+  simp only [applyMod, addIds, List.mem_append, not_or]
+  refine ⟨fun hm => ?_, hn⟩
+  have := (List.mem_filter.mp (List.mem_filter.mp hm).1).2
+  simp [hx] at this
+
+/-- A DRB of the context after a modification is an old one, or one set up with complete
+QoS information. -/
+theorem modify_new_drbs (a : Nat → Bool) (d : Decide) (r : ModReq) (c c' : Ctx)
+    (h : modify a d r c = .ok c') (x : Nat) (hx : x ∈ c'.drbs) :
+    x ∈ c.drbs ∨ ∃ q ∈ r.setup, q.id = x ∧ qosCause q.qos = none := by
+  rw [modify_ok a d r c c' h] at hx
+  simp only [applyMod, addIds, List.mem_append] at hx
+  rcases hx with hx | hx
+  · exact Or.inl (List.mem_filter.mp (List.mem_filter.mp hx).1).1
+  · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨he, hk⟩ := List.mem_filter.mp hq
+    obtain ⟨hm, hn⟩ := List.mem_filter.mp he
+    exact Or.inr ⟨q, hm, rfl, withQos_admits d q (by simpa using hk) (by simpa using hn)⟩
+
+/-- A request naming each DRB once leaves no DRB twice in the context. -/
+theorem modify_drbs_nodup (a : Nat → Bool) (d : Decide) (r : ModReq) (c c' : Ctx)
+    (h : modify a d r c = .ok c') (hc : c.drbs.Nodup) (hr : (r.setup.map (·.id)).Nodup) :
+    c'.drbs.Nodup := by
+  rw [modify_ok a d r c c' h]
+  refine addIds_nodup (hc.filter _) (hr.sublist (List.Sublist.map _ ?_))
+  exact List.Sublist.trans List.filter_sublist List.filter_sublist
 
 /-- Only one of the three Uplink TxDirectCurrent lists may be in a request; more is a logical
 error. -/
@@ -526,7 +810,7 @@ error. -/
 theorem txDirect_logical_error (a : Nat → Bool) (d : Decide) (r : ModReq) (c : Ctx)
     (h : r.txDirectLists > 1) : ∃ f, modify a d r c = .error f := by
   refine ⟨⟨"logical error: several Uplink TxDirectCurrent lists",
-    if r.choTrigger == some "CHO-initiation" then r.spCell else none⟩, ?_⟩
+    if r.choTrigger == some .initiation then r.spCell else none⟩, ?_⟩
   simp [modify, modFailureCause, h]
 
 /-- The CSI resource release lists in a response are ignored by the gNB-CU. -/
