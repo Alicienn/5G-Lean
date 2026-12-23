@@ -206,6 +206,7 @@ import FiveGLean.TS36213.EpdcchSearch
 import FiveGLean.TS36213.SpsValidation
 import FiveGLean.TS36213.PucchUci
 import FiveGLean.TS36213.PucchResource
+import FiveGLean.TS36213.PucchTdd
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
