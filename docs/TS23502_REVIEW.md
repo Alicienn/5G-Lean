@@ -22,23 +22,20 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.2.2.2.2 | General registration | `Registration` | Fixed: the AMF ignored a Release Request indication; it released the signalling connection although the UE asked for PDU Sessions to be activated or the registration started in CM-CONNECTED. |
 | 4.2.2.2.3 | Registration with AMF re-allocation | `RegistrationMisc` | Fixed: a CM-CONNECTED UE could be re-allocated via the (R)AN. |
 | 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
+| 4.3.2.2.3, 4.3.2.2.4 | SMF selection | `PduEstablishment` | No contradiction found. |
 | 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
+| 4.3.2.4 | L2TP | `SecondaryAuth` | No contradiction found. |
 | 4.3.3.2 | PDU session modification, non-roaming | `PduModification` | Fixed: a QoS flow whose modification the (R)AN rejected was removed; it keeps its previous configuration (TS 38.413 clause 8.2.3.2). |
 | 4.3.3.3 | PDU session modification, home routed | `PduModification` | No contradiction found (one rule not modelled, see below). |
 | 4.3.4.2, 4.3.4.3 | PDU session release, non-roaming and home routed | `PduRelease` | Fixed: the skip indicator depended on a free input, while the SMF always includes it except to change an SSC mode 2 anchor; the AMF could release the SM context alone only on a status mismatch. |
+| 4.4 | N4 procedures | `N4Procedures` | No contradiction found (one rule not modelled, see below). |
 | 4.9.1.2 | Xn based handover | `Handover` | No contradiction found. The module is a set of separate rules, not a state machine (see below). |
 | 4.9.1.3.1 to 4.9.1.3.3 | N2 based handover | `Handover` | No contradiction found. Same limit: separate rules; the composed run is in `FiveGLean/E2E`. |
 
-## Partly read
-
-| Clause | Procedure | Module |
-|---|---|---|
-| 4.3.2.2.3, 4.3.2.4 | SMF selection, L2TP | `PduEstablishment` |
-
 ## Not read in this review
 
-Modules not named above, among them N4 procedures (4.4), EPS interworking (4.11), non-3GPP
+Modules not named above, among them registration clauses 4.2.2.2.1 and 4.2.2.2.4, EPS interworking (4.11), non-3GPP
 access (4.12), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
 earlier audits; this document makes no claim about them.
 
@@ -67,3 +64,5 @@ as far as the review saw, but no theorem speaks about them.
 - 4.3.2.2.1 step 14: the update of the UE QoS rules after the (R)AN rejected QoS flows.
 - 4.3.3.3 step 3: the H-SMF changing a PDU session to always-on without a UE request, and the
   V-SMF decision on it.
+- 4.4.3.5: the removal of PFDs from the UPF and the push of updated ones; only the provision of
+  missing PFDs is modelled.
