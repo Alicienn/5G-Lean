@@ -172,32 +172,64 @@ def acceptDefault (inAttach : Bool) : State × List String :=
   (.active, if inAttach then ["ACTIVATE DEFAULT EPS BEARER CONTEXT ACCEPT", "ATTACH COMPLETE"]
     else ["ACTIVATE DEFAULT EPS BEARER CONTEXT ACCEPT"])
 
-/-- The dedicated accept carries the bearer identity and, when the TFT passes, activates. -/
+/-- The uplink messages that answer a dedicated activation. -/
+inductive Uplink where
+  | activateDedicatedAccept
+  deriving DecidableEq, Repr
+
+/-- The ACTIVATE DEDICATED EPS BEARER CONTEXT ACCEPT and the state of the UE after sending it. -/
+structure DedicatedAccept where
+  message : Uplink
+  ebi : Nat
+  state : State
+  deriving DecidableEq, Repr
+
+/-- The UE checks the TFT first; when it passes, it sends the accept with the bearer identity and
+the context is active. -/
 @[req "REQ-24301-6.4.2.3-004", req "REQ-24301-6.4.2.3-005"]
-def acceptDedicated (tftOk : Bool) (ebi : Nat) : Option (State × Nat) :=
-  if tftOk then some (.active, ebi) else none
+def acceptDedicated (tftOk : Bool) (ebi : Nat) : Option DedicatedAccept :=
+  if tftOk then some ⟨.activateDedicatedAccept, ebi, .active⟩ else none
 
 /-- The PTI of a resource request procedure releases the traffic flow aggregate. -/
 @[req "REQ-24301-6.4.2.3-006"]
 def releasesAggregate (pti : Option Nat) (reserved : Nat → Bool) (associated : Bool) : Bool :=
   pti.any (fun p => !reserved p) && associated
 
-/-- The TFT maps uplink flows; a filter without direction is bidirectional. -/
+/-- The direction of a packet filter. -/
+inductive Direction where
+  | downlinkOnly
+  | uplinkOnly
+  | bidirectional
+  deriving DecidableEq, Repr
+
+/-- A packet filter of a TFT, with its direction when one is given. -/
 structure Filter where
   id : Nat
-  direction : Option Bool
+  direction : Option Direction
   precedence : Nat
   deriving DecidableEq, Repr
 
-/-- Whether a filter applies to the uplink. -/
-@[req "REQ-24301-6.4.2.3-007", req "REQ-24301-6.4.2.3-008"]
-def appliesUplink (f : Filter) : Bool := f.direction.getD true
+/-- A filter without explicit direction is bidirectional. -/
+@[req "REQ-24301-6.4.2.3-008"]
+def directionOf (f : Filter) : Direction := f.direction.getD .bidirectional
+
+/-- Whether an uplink flow goes to the radio bearer of this TFT: some filter for the uplink
+matches it. -/
+@[req "REQ-24301-6.4.2.3-007"]
+def mapsUplinkToBearer (tft : List Filter) (isMatch : Filter → Bool) : Bool :=
+  tft.any fun f => directionOf f ≠ .downlinkOnly && isMatch f
 
 /-! ## Stored parameters -/
 
+/-- The WLAN offload acceptability values of a PDN connection. -/
+structure WlanOffload where
+  eutran : Bool
+  utran : Bool
+  deriving DecidableEq, Repr
+
 /-- Offload, rate control and size parameters received in the activation. -/
 structure Stored where
-  wlanOffload : Option Bool
+  wlanOffload : Option WlanOffload
   servingPlmnRate : Option Nat
   apnRate : Option Nat
   apnExceptionRate : Option Nat
@@ -208,36 +240,80 @@ structure Stored where
 /-- A received value replaces a stored one, otherwise it stays. -/
 def replace (received stored : Option Nat) : Option Nat := received.or stored
 
-/-- WLAN offload acceptability and the serving PLMN rate are stored as received. -/
-@[req "REQ-24301-6.4.1.3-007", req "REQ-24301-6.4.1.3-008"]
-def storeOffloadAndPlmnRate (s : Stored) (offload : Option Bool) (rate : Option Nat) : Stored :=
-  { s with wlanOffload := offload.or s.wlanOffload
-           servingPlmnRate := replace rate s.servingPlmnRate }
+/-- What the UE keeps and decides on an offload indication. -/
+structure OffloadUse where
+  stored : Stored
+  offloadable : Option Bool
+  deriving DecidableEq, Repr
+
+/-- A received WLAN offload indication is stored, and its E-UTRAN value decides whether the PDN
+connection is offloadable to WLAN. -/
+@[req "REQ-24301-6.4.1.3-007"]
+def receiveOffload (s : Stored) (indication : Option WlanOffload) : OffloadUse :=
+  let kept := indication.or s.wlanOffload
+  ⟨{ s with wlanOffload := kept }, kept.map (·.eutran)⟩
 
 /-- APN rate control values, normal and exception, replacing earlier ones. -/
-@[req "REQ-24301-6.4.1.3-009", req "REQ-24301-6.4.1.3-010", req "REQ-24301-6.4.1.3-011",
-  req "REQ-24301-6.4.1.3-012"]
+@[req "REQ-24301-6.4.1.3-010", req "REQ-24301-6.4.1.3-012"]
 def storeApnRates (s : Stored) (normal exception_ : Option Nat) : Stored :=
   { s with apnRate := replace normal s.apnRate
            apnExceptionRate := replace exception_ s.apnExceptionRate }
 
 /-- The same for the dedicated activation. -/
-@[req "REQ-24301-6.4.2.3-009", req "REQ-24301-6.4.2.3-010", req "REQ-24301-6.4.2.3-011",
-  req "REQ-24301-6.4.2.3-012"]
+@[req "REQ-24301-6.4.2.3-010", req "REQ-24301-6.4.2.3-012"]
 def storeApnRatesDedicated (s : Stored) (normal exception_ : Option Nat) : Stored :=
   storeApnRates s normal exception_
 
-/-- Small data rate control values of the default activation. -/
-@[req "REQ-24301-6.4.1.3-013", req "REQ-24301-6.4.1.3-014"]
+/-- Small data rate control values, normal and exception, replacing earlier ones. -/
+@[req "REQ-24301-6.4.2.3-014", req "REQ-24301-6.4.2.3-016"]
 def storeSmallRates (s : Stored) (normal exception_ : Option Nat) : Stored :=
   { s with smallRate := replace normal s.smallRate
            smallExceptionRate := replace exception_ s.smallExceptionRate }
 
-/-- Small data rate control values of the dedicated activation. -/
-@[req "REQ-24301-6.4.2.3-013", req "REQ-24301-6.4.2.3-014", req "REQ-24301-6.4.2.3-015",
-  req "REQ-24301-6.4.2.3-016"]
-def storeSmallRatesDedicated (s : Stored) (normal exception_ : Option Nat) : Stored :=
-  storeSmallRates s normal exception_
+/-! ## Using the stored rate control values -/
+
+/-- Whether one more uplink unit fits under a limit, `sent` counting those of the current time
+unit. -/
+def withinLimit (limit : Option Nat) (sent : Nat) : Bool := limit.all (sent < ·)
+
+/-- The values kept after a reception and whether the UE may send more uplink data. -/
+structure RateUse where
+  stored : Stored
+  uplinkAllowed : Bool
+  deriving DecidableEq, Repr
+
+/-- The serving PLMN rate is stored and bounds the uplink user data containers of the ESM DATA
+TRANSPORT and EMM TRANSPORT messages of the connection. -/
+@[req "REQ-24301-6.4.1.3-008"]
+def useServingPlmnRate (s : Stored) (received : Option Nat) (containersSent : Nat) : RateUse :=
+  let kept := { s with servingPlmnRate := replace received s.servingPlmnRate }
+  ⟨kept, withinLimit kept.servingPlmnRate containersSent⟩
+
+/-- The APN rate bounds the uplink user data of the APN, for a default or dedicated activation. -/
+@[req "REQ-24301-6.4.1.3-009", req "REQ-24301-6.4.2.3-009"]
+def useApnRate (s : Stored) (received : Option Nat) (sent : Nat) : RateUse :=
+  let kept := storeApnRates s received none
+  ⟨kept, withinLimit kept.apnRate sent⟩
+
+/-- The additional APN rate for exception data bounds the uplink exception data of the APN. -/
+@[req "REQ-24301-6.4.1.3-011", req "REQ-24301-6.4.2.3-011"]
+def useApnExceptionRate (s : Stored) (received : Option Nat) (sent : Nat) : RateUse :=
+  let kept := storeApnRates s none received
+  ⟨kept, withinLimit kept.apnExceptionRate sent⟩
+
+/-- The small data rate bounds the uplink user data of the PDU session once the connection has
+moved from S1 mode to N1 mode. -/
+@[req "REQ-24301-6.4.1.3-013", req "REQ-24301-6.4.2.3-013"]
+def useSmallRate (s : Stored) (received : Option Nat) (movedToN1 : Bool) (sent : Nat) : RateUse :=
+  let kept := storeSmallRates s received none
+  ⟨kept, !movedToN1 || withinLimit kept.smallRate sent⟩
+
+/-- The additional small data rate for exception data does the same for uplink exception data. -/
+@[req "REQ-24301-6.4.1.3-014", req "REQ-24301-6.4.2.3-015"]
+def useSmallExceptionRate (s : Stored) (received : Option Nat) (movedToN1 : Bool)
+    (sent : Nat) : RateUse :=
+  let kept := storeSmallRates s none received
+  ⟨kept, !movedToN1 || withinLimit kept.smallExceptionRate sent⟩
 
 /-! ## Passing information up -/
 
