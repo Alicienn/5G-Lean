@@ -112,4 +112,61 @@ def iscContact (required isGruu capabilityTag : Bool) (own contact : String) : S
 @[req "REQ-24229-5.13.6-001"]
 def iscScreen (dropped : String → Bool) (m : Msg) : Msg := ibcfScreen dropped m
 
+/-! ## Charging data of a request towards the AS -/
+
+/-- What the gateway keeps of the charging header fields. -/
+structure IscStored where
+  addresses : List String := []
+  feIdentifier : Option String := none
+  deriving DecidableEq, Repr
+
+/-- Store the charging function addresses and, where the operator applies "fe-identifier",
+that parameter; remove it, the parameters the policy drops (or the whole vector) and the
+charging function addresses. -/
+def iscStripCharging (applyFe dropVector : Bool) (dropped : List String) (m : Msg) :
+    IscStored × Msg :=
+  let stored : IscStored :=
+    { addresses := m.values "P-Charging-Function-Addresses",
+      feIdentifier := if applyFe then
+        (m.header? "P-Charging-Vector").bind (·.paramValue? "fe-identifier") else none }
+  let strip (h : Header) : Header :=
+    if h.name == "P-Charging-Vector" then
+      { h with params := h.params.filter fun p =>
+          !((applyFe && p.name == "fe-identifier") || dropped.contains p.name) }
+    else h
+  let headers := (m.headers.map strip).filter fun h =>
+    !(h.name == "P-Charging-Function-Addresses" ||
+      (dropVector && h.name == "P-Charging-Vector"))
+  (stored, { m with headers := headers })
+
+@[req "REQ-24229-5.13.2.3-014" "REQ-24229-5.13.2.3-015"]
+theorem iscStripCharging_stores (d : Bool) (l : List String) (m : Msg) :
+    (iscStripCharging true d l m).1.addresses = m.values "P-Charging-Function-Addresses" ∧
+      (iscStripCharging true d l m).1.feIdentifier =
+        (m.header? "P-Charging-Vector").bind (·.paramValue? "fe-identifier") := ⟨rfl, rfl⟩
+
+@[req "REQ-24229-5.13.2.3-016" "REQ-24229-5.13.2.3-017"]
+theorem iscStripCharging_vector (d : Bool) (l : List String) (m : Msg) :
+    ∀ h ∈ (iscStripCharging true d l m).2.headers, h.name = "P-Charging-Vector" →
+      d = false ∧ ∀ p ∈ h.params, p.name ≠ "fe-identifier" ∧ p.name ∉ l := by
+  intro h hm hn
+  simp only [iscStripCharging, List.mem_filter, List.mem_map] at hm
+  obtain ⟨⟨a, _, rfl⟩, keep⟩ := hm
+  by_cases ha : a.name = "P-Charging-Vector"
+  · simp only [ha, beq_self_eq_true, ite_true] at keep ⊢
+    refine ⟨by simpa using keep, fun p hp => ?_⟩
+    simp only [List.mem_filter, Bool.true_and, Bool.not_eq_eq_eq_not, Bool.not_true,
+      Bool.or_eq_false_iff, beq_eq_false_iff_ne, List.contains_eq_mem,
+      decide_eq_false_iff_not] at hp
+    exact hp.2
+  · rw [ite_eq_right_iff.mpr (fun e => absurd (by simpa using e) ha)] at hn
+    exact absurd hn ha
+
+@[req "REQ-24229-5.13.2.3-018"]
+theorem iscStripCharging_addresses (a d : Bool) (l : List String) (m : Msg) :
+    (iscStripCharging a d l m).2.has "P-Charging-Function-Addresses" = false := by
+  simp only [iscStripCharging, Msg.has, List.any_eq_false, List.mem_filter]
+  intro h hm e
+  simp [e] at hm
+
 end FiveGLean.TS24229

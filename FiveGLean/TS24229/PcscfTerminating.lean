@@ -299,4 +299,40 @@ def echoFeatureCaps (inserted : List Header) (resp : Msg) : Msg := resp.add inse
 #guard checkVia ["a"] ["b"] false = .forward ["a"]
 #guard checkRecordRoute ["a"] "me" ["me", "a"] true = .forward ["me", "a"]
 
+/-! ## The P-CSCF entry in Record-Route and Via -/
+
+/-- The host of the P-CSCF entry: the FQDN that resolves to the address of the security
+association or TLS session, or that address itself. -/
+inductive PcscfHost where
+  | fqdn (name : String)
+  | address (ip : String)
+  deriving DecidableEq, Repr
+
+def PcscfHost.text : PcscfHost → String
+  | .fqdn n => n
+  | .address a => a
+
+/-- Host and port of the entry: the protected server port when an association or TLS session
+exists, otherwise the unprotected server port. -/
+def pcscfSentBy (host : PcscfHost) (protectedServer : Option Nat) (unprotected : Nat) :
+    String := host.text ++ ":" ++ toString (ueSidePort protectedServer unprotected)
+
+/-- The Record-Route list of the request is what is saved as the Route list. -/
+@[req "REQ-24229-5.2.6.4.3-004"]
+theorem storeRequest_route (own via : String) (fe : Bool) (req : Msg) :
+    (storeRequest own via fe req).route = req.values "Record-Route" := rfl
+
+@[req "REQ-24229-5.2.6.4.3-005" "REQ-24229-5.2.6.4.3-006"]
+theorem pcscfRecordRoute_protected (h : PcscfHost) (p u : Nat) (via : String) (fe : Bool)
+    (req : Msg) :
+    (storeRequest ("sip:" ++ pcscfSentBy h (some p) u) via fe req).recordRoute.head? =
+      some ("sip:" ++ h.text ++ ":" ++ toString p) := by
+  simp [storeRequest, pcscfSentBy, ueSidePort, String.append_assoc]
+
+@[req "REQ-24229-5.2.6.4.3-007" "REQ-24229-5.2.6.4.3-008"]
+theorem pcscfVia_protected (h : PcscfHost) (p u : Nat) (own : String) (fe : Bool)
+    (req : Msg) :
+    (storeRequest own (pcscfSentBy h (some p) u) fe req).via.head? =
+      some (h.text ++ ":" ++ toString p) := rfl
+
 end FiveGLean.TS24229
