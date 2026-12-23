@@ -95,10 +95,16 @@ No deviation was found in the three 4G captures. `InteropHarness/Eps.lean` check
   plane; GTPv2-C responses carry the sequence number of their request and the TEID of their
   receiver.
 
-The NAS messages are read only as far as their header and the authentication parameters: this
-repository has no codec of TS 24.301, so the content of the ESM messages (the address and the APN
-that the UE is given) is not compared. Gx and the answers of S6a other than the authentication
-vector are decoded but not checked against a model. S10, N26 and S1 handover are not captured.
+* Every plain NAS message, those of the ESM message containers included, is decoded by
+  `FiveGLean/TS24301/Codec` (the tables of TS 24.301 clause 8) and written back to the same octets,
+  with no IE that its table does not have.
+* The APN that the UE asks for is that of S11; the APN, the UE address and the EPS bearer identity
+  of the default bearer are those of GTPv2-C and S1AP; paging and the service requests name the UE
+  by the MME code and M-TMSI of the GUTI of the ATTACH ACCEPT.
+
+The values of the NAS information elements other than these are not interpreted. Gx and the
+answers of S6a other than the authentication vector are decoded but not checked against a model.
+S10, N26 and S1 handover are not captured.
 
 ## Deviations of the captured implementations
 

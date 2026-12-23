@@ -27,18 +27,22 @@ theorem table25_rows_0 :
 /-- Table 7.3.1.1.2-25A, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1267" "REQ-38212-7.3.1.1.2-1268"]
 theorem table25A_rows_0 :
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
-       ptrsPort ports (ptrsSplit 1 (0 * 2 ^ 1 + lsb)).1 = ports[0]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 0)).2 = ports[0]?) ∧
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
-       ptrsPort ports (ptrsSplit 1 (1 * 2 ^ 1 + lsb)).1 = ports[1]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 1)).2 = ports[1]?) :=
-  ⟨fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
-   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl⟩
+    (∀ (sriPorts secondSriPorts : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       (ptrsPorts 1 sriPorts secondSriPorts
+         (0 * 2 ^ 1 + lsb)).1 = sriPorts[0]?) ∧
+    (∀ (sriPorts secondSriPorts : List Nat) (msb : Nat),
+       (ptrsPorts 1 sriPorts secondSriPorts
+         (msb * 2 ^ 1 + 0)).2 = secondSriPorts[0]?) ∧
+    (∀ (sriPorts secondSriPorts : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       (ptrsPorts 1 sriPorts secondSriPorts
+         (1 * 2 ^ 1 + lsb)).1 = sriPorts[1]?) ∧
+    (∀ (sriPorts secondSriPorts : List Nat) (msb : Nat),
+       (ptrsPorts 1 sriPorts secondSriPorts
+         (msb * 2 ^ 1 + 1)).2 = secondSriPorts[1]?) :=
+  ⟨fun _ _ _ h => ptrsPorts_fst _ 0 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 0 _ _ (by decide),
+   fun _ _ _ h => ptrsPorts_fst _ 1 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 1 _ _ (by decide)⟩
 
 /-- Table 7.3.1.1.2-25B, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1271" "REQ-38212-7.3.1.1.2-1272" "REQ-38212-7.3.1.1.2-1273" "REQ-38212-7.3.1.1.2-1274"]
@@ -55,46 +59,58 @@ theorem table25B_rows_0 :
 /-- Table 7.3.1.1.2-26, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1277" "REQ-38212-7.3.1.1.2-1278"]
 theorem table26_rows_0 :
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
-       ptrsPort ports (ptrsSplit 1 (0 * 2 ^ 1 + lsb)).1 = ports[0]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 0)).2 = ports[0]?) ∧
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
-       ptrsPort ports (ptrsSplit 1 (1 * 2 ^ 1 + lsb)).1 = ports[1]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 1 (msb * 2 ^ 1 + 1)).2 = ports[1]?) :=
-  ⟨fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
-   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl⟩
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       (ptrsPorts 1 ptrsPort0Ports ptrsPort1Ports
+         (0 * 2 ^ 1 + lsb)).1 = ptrsPort0Ports[0]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (msb : Nat),
+       (ptrsPorts 1 ptrsPort0Ports ptrsPort1Ports
+         (msb * 2 ^ 1 + 0)).2 = ptrsPort1Ports[0]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (lsb : Nat), lsb < 2 ^ 1 →
+       (ptrsPorts 1 ptrsPort0Ports ptrsPort1Ports
+         (1 * 2 ^ 1 + lsb)).1 = ptrsPort0Ports[1]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (msb : Nat),
+       (ptrsPorts 1 ptrsPort0Ports ptrsPort1Ports
+         (msb * 2 ^ 1 + 1)).2 = ptrsPort1Ports[1]?) :=
+  ⟨fun _ _ _ h => ptrsPorts_fst _ 0 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 0 _ _ (by decide),
+   fun _ _ _ h => ptrsPorts_fst _ 1 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 1 _ _ (by decide)⟩
 
 /-- Table 7.3.1.1.2-26A, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-1281" "REQ-38212-7.3.1.1.2-1282" "REQ-38212-7.3.1.1.2-1283" "REQ-38212-7.3.1.1.2-1284"]
 theorem table26A_rows_0 :
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
-       ptrsPort ports (ptrsSplit 2 (0 * 2 ^ 2 + lsb)).1 = ports[0]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 0)).2 = ports[0]?) ∧
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
-       ptrsPort ports (ptrsSplit 2 (1 * 2 ^ 2 + lsb)).1 = ports[1]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 1)).2 = ports[1]?) ∧
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
-       ptrsPort ports (ptrsSplit 2 (2 * 2 ^ 2 + lsb)).1 = ports[2]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 2)).2 = ports[2]?) ∧
-    (∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
-       ptrsPort ports (ptrsSplit 2 (3 * 2 ^ 2 + lsb)).1 = ports[3]?) ∧
-    (∀ (ports : List Nat) (msb : Nat),
-       ptrsPort ports (ptrsSplit 2 (msb * 2 ^ 2 + 3)).2 = ports[3]?) :=
-  ⟨fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
-   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
-   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl,
-   fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl,
-   fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl⟩
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (0 * 2 ^ 2 + lsb)).1 = ptrsPort0Ports[0]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (msb : Nat),
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (msb * 2 ^ 2 + 0)).2 = ptrsPort1Ports[0]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (1 * 2 ^ 2 + lsb)).1 = ptrsPort0Ports[1]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (msb : Nat),
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (msb * 2 ^ 2 + 1)).2 = ptrsPort1Ports[1]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (2 * 2 ^ 2 + lsb)).1 = ptrsPort0Ports[2]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (msb : Nat),
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (msb * 2 ^ 2 + 2)).2 = ptrsPort1Ports[2]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (lsb : Nat), lsb < 2 ^ 2 →
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (3 * 2 ^ 2 + lsb)).1 = ptrsPort0Ports[3]?) ∧
+    (∀ (ptrsPort0Ports ptrsPort1Ports : List Nat) (msb : Nat),
+       (ptrsPorts 2 ptrsPort0Ports ptrsPort1Ports
+         (msb * 2 ^ 2 + 3)).2 = ptrsPort1Ports[3]?) :=
+  ⟨fun _ _ _ h => ptrsPorts_fst _ 0 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 0 _ _ (by decide),
+   fun _ _ _ h => ptrsPorts_fst _ 1 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 1 _ _ (by decide),
+   fun _ _ _ h => ptrsPorts_fst _ 2 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 2 _ _ (by decide),
+   fun _ _ _ h => ptrsPorts_fst _ 3 _ _ _ h,
+   fun _ _ msb => ptrsPorts_snd _ msb 3 _ _ (by decide)⟩
 
 /-- Table 7.3.1.1.2-33, row group 0. -/
 @[req "REQ-38212-7.3.1.1.2-2433" "REQ-38212-7.3.1.1.2-2434"]

@@ -39,21 +39,41 @@ structure AmfContext where
 
 /-- The AMF may run a guard timer and remove the context when it expires, or keep
 it for the native security context. -/
-@[req "REQ-23502-4.11.1.3.2-003" "REQ-23502-4.11.1.3.2-005" "REQ-23502-4.11.1.3.2-006"]
+@[req "REQ-23502-4.11.1.3.2-005" "REQ-23502-4.11.1.3.2-006"]
 def onTimer (c : AmfContext) : AmfContext :=
   if c.guardExpired && !c.keepSecurity then { c with held := false } else c
 
-/-- Subscribed events are reported with a policy modification; bearers whose flows
-were marked deleted get their packet filters removed. -/
-@[req "REQ-23502-4.11.1.3.2-004" "REQ-23502-4.11.1.3.2-009"]
-def afterMove (eventSubscribed : Bool) (deletedFlows filters : List (Nat × Nat)) :
-    Bool × List (Nat × Nat) :=
-  (eventSubscribed, filters.filter fun f => !(deletedFlows.any (·.1 == f.1)))
+/-- The AMF may start a guard timer for a UE context: the context and the time
+at which the timer expires. -/
+@[req "REQ-23502-4.11.1.3.2-003"]
+def startGuardTimer (start : Bool) (context now duration : Nat) : Option (Nat × Nat) :=
+  if start then some (context, now + duration) else none
+
+/-- Message of the SMF+PGW-C towards the PCF. -/
+inductive ToPcf where
+  | smfInitiatedPolicyModification (events : List Nat)
+  deriving DecidableEq, Repr
+
+/-- In the bearer modification step the SMF+PGW-C reports the subscribed events
+that occurred by an SMF initiated SM Policy Association Modification. -/
+@[req "REQ-23502-4.11.1.3.2-004"]
+def reportToPcf (subscribed occurred : List Nat) : Option ToPcf :=
+  let events := occurred.filter subscribed.contains
+  if events.isEmpty then none else some (.smfInitiatedPolicyModification events)
+
+/-- When QoS flows of an EPS bearer were marked deleted the SMF+PGW-C may start a
+bearer modification that removes the TFT filters of their packet filter sets.
+`filters` pairs a QoS flow with a TFT filter of the bearer. -/
+@[req "REQ-23502-4.11.1.3.2-009"]
+def removeDeletedFilters (initiate : Bool) (deletedFlows : List Nat)
+    (filters : List (Nat × Nat)) : Option (List Nat) :=
+  let removed := (filters.filter fun f => deletedFlows.contains f.1).map (·.2)
+  if initiate && !removed.isEmpty then some removed else none
 
 /-- The MME may give a PLMN list in the Handover Restriction List using the last
 used 5GS PLMN and Return Preferred, and may keep the signalling connection when
 the UE moves from 5GC. -/
-@[req "REQ-23502-4.11.1.3.2-007" "REQ-23502-4.11.1.3.2-008"]
+@[req "REQ-23502-4.11.1.3.2-008"]
 def mmeOptions (returnPreferred : Bool) (last5gs : Option Nat) (keep fromFiveGc : Bool) :
     List Nat × Bool :=
   (if returnPreferred then last5gs.toList else [], fromFiveGc && keep)
@@ -71,10 +91,16 @@ def registrationRequest (deletedUnsynced : Bool) (status : List Nat)
     (hasNssai : Bool) (hplmnSlices : List Nat) : Registration :=
   ⟨if deletedUnsynced then some status else none, if hasNssai then [] else hplmnSlices⟩
 
-/-- In idle mobility the AMF derives the serving S-NSSAIs from the HPLMN ones,
-possibly asking the NSSF. -/
+/-- In idle mode mobility the AMF derives the serving PLMN S-NSSAIs from the
+HPLMN ones of the established PDN connections, itself or by asking the NSSF with
+Nnssf_NSSelection_Get. -/
 @[req "REQ-23502-4.11.1.3.3-003"]
-def servingSlices (hplmn : List Nat) (nssf : Nat → Nat) : List Nat := hplmn.map nssf
+def idleServingSlices (idle askNssf : Bool) (hplmnOfPdnConnections : List Nat)
+    (amfMapping : Nat → Nat) (nssfSelectionGet : List Nat → List Nat) : Option (List Nat) :=
+  if idle then
+    some (if askNssf then nssfSelectionGet hplmnOfPdnConnections
+      else hplmnOfPdnConnections.map amfMapping)
+  else none
 
 /-- EPS UE context received by the AMF. -/
 structure EpsContext where
@@ -87,10 +113,8 @@ structure EpsContext where
   returnPreferred : Bool
   deriving DecidableEq, Repr
 
-/-- The context holds identity, security context, capability and bearers, with
-optional LTE-M indication and Return Preferred, which makes the AMF store the
-last used EPS PLMN. -/
-@[req "REQ-23502-4.11.1.3.3-004" "REQ-23502-4.11.1.3.3-005" "REQ-23502-4.11.1.3.3-006"]
+/-- Based on Return Preferred the AMF may store the last used EPS PLMN. -/
+@[req "REQ-23502-4.11.1.3.3-006"]
 def storedPlmn (c : EpsContext) (lastEps : Nat) (store : Bool) : Option Nat :=
   if c.returnPreferred && store then some lastEps else none
 
@@ -101,11 +125,15 @@ inductive ContextSource where
   | sharedImplementation
   deriving DecidableEq, Repr
 
-/-- The AMF asks the old AMF of the additional GUTI, or reads the UDSF, or shares
-the context inside an AMF Set. -/
+/-- Which ways of obtaining the old context the AMF may use: the context transfer
+from the old AMF of the additional 5G-GUTI, a UDSF query when both AMFs are in
+one AMF Set with a UDSF, or implementation specific sharing within the Set. -/
 @[req "REQ-23502-4.11.1.3.3-007" "REQ-23502-4.11.1.3.3-008" "REQ-23502-4.11.1.3.3-009"]
-def contextSource (sameSet udsf : Bool) : ContextSource :=
-  if sameSet then (if udsf then .udsfQuery else .sharedImplementation) else .ueContextTransfer
+def mayObtainContext (source : ContextSource) (sameAmfSet udsfDeployed : Bool) : Bool :=
+  match source with
+  | .ueContextTransfer => true
+  | .udsfQuery => sameAmfSet && udsfDeployed
+  | .sharedImplementation => sameAmfSet
 
 /-- Security handling after context retrieval. -/
 inductive Security where
@@ -118,20 +146,26 @@ inductive Security where
 /-- A native 5G context may be reused; otherwise a mapped context is derived or
 the UE is authenticated; with only an emergency session authentication may be
 skipped. -/
-@[req "REQ-23502-4.11.1.3.3-010" "REQ-23502-4.11.1.3.3-011" "REQ-23502-4.11.1.3.3-012"]
+@[req "REQ-23502-4.11.1.3.3-010" "REQ-23502-4.11.1.3.3-011"]
 def securityChoice (native emergencyOnly preferMapped : Bool) : Security :=
   if emergencyOnly then .skip
   else if native then .native
   else if preferMapped then .mapped
   else .authenticate
 
-/-- A new I-SMF reuses the N3 tunnel information of the old SMF. -/
-@[req "REQ-23502-4.11.1.3.3-013"]
-def reuseTunnel (oldTunnel : Nat) : Nat := oldTunnel
+/-- With only an emergency PDU session, where unauthenticated emergency service is
+allowed, the AMF may skip authentication and security (`skip`), or run them and
+go on even if they fail. Returns whether they run and whether the mobility
+registration continues. -/
+@[req "REQ-23502-4.11.1.3.3-012"]
+def emergencyOnlySecurity (emergencyOnly unauthenticatedAllowed skip authSucceeds : Bool) :
+    Bool × Bool :=
+  if emergencyOnly && unauthenticatedAllowed then (!skip, true) else (true, authSucceeds)
 
-/-- The V-SMF may apply VPLMN policies in home routed roaming. -/
-@[req "REQ-23502-4.11.1.3.3-014"]
-def vplmnPolicy (homeRouted apply : Bool) : Bool := homeRouted && apply
+/-- A new I-SMF reuses the NG-RAN N3 tunnel information received from the old
+I-SMF or SMF, else takes the one from NG-RAN. -/
+@[req "REQ-23502-4.11.1.3.3-013"]
+def ismfRanTunnel (fromOldSmf : Option Nat) (fromNgRan : Nat) : Nat := fromOldSmf.getD fromNgRan
 
 /-- PDU session type. -/
 inductive PduType where
@@ -146,13 +180,36 @@ context. -/
 def restoreType (nonIp : Bool) (local_ : Option PduType) : PduType :=
   if nonIp then local_.getD .unstructured else .ip
 
-/-- The AMF forwards the EPS Bearer Status to the SMFs, which release locally
-the bearers the UE deleted, with their QoS rules. -/
-@[req "REQ-23502-4.11.1.3.3-017" "REQ-23502-4.11.1.3.3-018" "REQ-23502-4.11.1.3.3-019"]
+/-- The SMF+PGW-C checks which bearers the UE deleted without the network
+knowing: the pair of kept and deleted bearers. -/
+@[req "REQ-23502-4.11.1.3.3-018"]
 def syncBearers (status : Option (List Nat)) (bearers : List Nat) : List Nat × List Nat :=
   match status with
   | some s => (bearers.filter s.contains, bearers.filter fun b => !s.contains b)
   | none => (bearers, [])
+
+/-- A received EPS Bearer Status is sent by the AMF to every corresponding
+SMF+PGW-C. -/
+@[req "REQ-23502-4.11.1.3.3-017"]
+def forwardBearerStatus (received : Option (List Nat)) (smfs : List Nat) :
+    List (Nat × List Nat) :=
+  match received with
+  | some status => smfs.map (·, status)
+  | none => []
+
+/-- An EPS bearer with the 5G QoS rules and flow level parameters mapped to it. -/
+structure MappedBearer where
+  ebi : Nat
+  qosRules : List Nat
+  flowParameters : List Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF+PGW-C releases locally the bearers the UE deleted, together with
+their QoS rules and QoS flow parameters; the others remain. -/
+@[req "REQ-23502-4.11.1.3.3-019"]
+def releaseDeletedBearers (status : List Nat) (bearers : List MappedBearer) :
+    List MappedBearer :=
+  bearers.filter fun b => status.contains b.ebi
 
 /-- Every bearer is either kept or released. -/
 theorem syncBearers_complete (s : Option (List Nat)) (bs : List Nat) (b : Nat) (h : b ∈ bs) :
@@ -179,13 +236,22 @@ structure Accept where
   deriving DecidableEq, Repr
 
 /-- The accept carries the new 5G-GUTI, the S-NSSAIs of the active PDN
-connections with their HPLMN mapping and the EPS bearer status; with an active
-flag the AMF may build a restriction list. -/
-@[req "REQ-23502-4.11.1.3.3-021" "REQ-23502-4.11.1.3.3-022" "REQ-23502-4.11.1.3.3-023"
-  "REQ-23502-4.11.1.3.3-024"]
+connections with their HPLMN mapping and the EPS bearer status. -/
+@[req "REQ-23502-4.11.1.3.3-021" "REQ-23502-4.11.1.3.3-023" "REQ-23502-4.11.1.3.3-024"]
 def accept (guti : Nat) (active : List (Nat × Nat)) (status : List Nat)
     (activeFlag : Bool) (lastEps : Option Nat) : Accept :=
   ⟨guti, active, status, if activeFlag then lastEps.toList else []⟩
+
+/-- With the active flag the AMF may give NG-RAN a Mobility Restriction List
+that takes the last used EPS PLMN and Return Preferred into account: the
+preferred PLMN comes first among the allowed ones. -/
+@[req "REQ-23502-4.11.1.3.3-022"]
+def mobilityRestriction (activeFlag provide returnPreferred : Bool) (lastEps : Option Nat)
+    (allowed : List Nat) : Option (List Nat) :=
+  if activeFlag && provide then
+    some (if returnPreferred then lastEps.toList ++ allowed.filter (some · != lastEps)
+      else allowed)
+  else none
 
 /-- The UE locally deletes the QoS rules of flows without a bearer in the received
 status. -/
@@ -198,20 +264,50 @@ time has not passed. -/
 @[req "REQ-23502-4.11.1.3.3A-001"]
 def discardBuffered (cpCiot : Bool) (now expiry : Nat) : Bool := cpCiot && now < expiry
 
-/-- When the AMF indicates waiting downlink data the SMF and UPF set up user
-plane and return N2 SM information; the SMF may pick another UPF to forward and
-does not apply charging or QoS enforcement to forwarded packets. -/
-@[req "REQ-23502-4.11.1.3.3A-002" "REQ-23502-4.11.1.3.3A-003"
-  "REQ-23502-4.11.1.3.3A-004"]
+/-- With waiting downlink data the SMF sets up data forwarding and may pick
+another UPF than the serving one. -/
+@[req "REQ-23502-4.11.1.3.3A-003"]
 def forwardingSetup (waiting : Bool) (serving : Nat) (other : Option Nat) :
     Option (Nat × Bool) :=
   if waiting then some (other.getD serving, false) else none
 
-/-- The initial AMF may select another AMF from the requested S-NSSAIs; the MME
-then behaves as if no Context Request had arrived. -/
-@[req "REQ-23502-4.11.1.3.4-001" "REQ-23502-4.11.1.3.4-002"]
-def reallocate (initial : Nat) (selected : Option Nat) : Nat × Bool :=
-  (selected.getD initial, selected.isSome)
+/-- N2 SM information with the CN tunnel of the (V-)UPF. -/
+structure N2SmInformation where
+  vCnTunnel : Nat
+  deriving DecidableEq, Repr
+
+/-- With Buffered DL Data Waiting a CN tunnel is allocated and returned as N2 SM
+information in the Nsmf_PDUSession_CreateSMContext Response. -/
+@[req "REQ-23502-4.11.1.3.3A-002"]
+def createSmContextResponse (bufferedDataWaiting : Bool) (usedTunnels : List Nat) :
+    Option N2SmInformation :=
+  if bufferedDataWaiting then some ⟨usedTunnels.foldl max 0 + 1⟩ else none
+
+/-- Kind of rule the SMF can give a UPF. -/
+inductive UpfRule where
+  | forwarding
+  | chargingEnforcement
+  | qosEnforcement
+  deriving DecidableEq, Repr
+
+/-- The (V-)SMF gives no charging or QoS enforcement rule for downlink packets
+received through the forwarding tunnel. -/
+@[req "REQ-23502-4.11.1.3.3A-004"]
+def mayProvideRule (fromForwardingTunnel : Bool) (rule : UpfRule) : Bool :=
+  !(fromForwardingTunnel && (rule == .chargingEnforcement || rule == .qosEnforcement))
+
+/-- The initial AMF may select a new AMF that serves the S-NSSAIs of the
+established PDU sessions, as requested in the Registration Request. -/
+@[req "REQ-23502-4.11.1.3.4-001"]
+def selectNewAmf (reselect : Bool) (requested : List Nat) (serves : Nat → Nat → Bool)
+    (candidates : List Nat) : Option Nat :=
+  if reselect then candidates.find? (fun amf => requested.all (serves amf)) else none
+
+/-- State of the MME once it receives the Context Acknowledge: with a failure
+cause it is the state from before the Context Request. -/
+@[req "REQ-23502-4.11.1.3.4-002"]
+def mmeAfterAcknowledge (beforeRequest afterRequest : Nat) (success : Bool) : Nat :=
+  if success then afterRequest else beforeRequest
 
 /-- Session properties used for EBI allocation. -/
 structure EbiSession where
@@ -252,7 +348,6 @@ structure Holder where
 
 /-- Without free EBIs the AMF may revoke one by ARP and slice. A higher ARP
 priority value is less important. -/
-@[req "REQ-23502-4.11.1.4.1-006"]
 def revoke (free : List Nat) (holders : List Holder) : Option Holder :=
   if free.isEmpty then
     holders.foldl (fun best h =>
@@ -261,17 +356,48 @@ def revoke (free : List Nat) (holders : List Holder) : Option Holder :=
       | some b => if b.arpPriority < h.arpPriority then some h else some b) none
   else none
 
-/-- When the revoked EBI is the default flow's, the SMF releases all other EBIs
-of the session and tells the AMF. -/
-@[req "REQ-23502-4.11.1.4.1-007" "REQ-23502-4.11.1.4.1-008"]
+/-- Without a free EBI the AMF may revoke one, chosen by ARP among the holders
+whose ARP, S-NSSAI and context the local policies allow. -/
+@[req "REQ-23502-4.11.1.4.1-006"]
+def revokeByPolicy (free : List Nat) (holders : List (Holder × Nat))
+    (localPolicy : Holder → Nat → Bool) : Option Holder :=
+  revoke free ((holders.filter fun h => localPolicy h.1 h.2).map (·.1))
+
+/-- The SMF evaluates whether the revoked EBI is the default flow's, which makes
+every EBI of the session affected. -/
+@[req "REQ-23502-4.11.1.4.1-007"]
 def releasedWith (revoked : Holder) (holders : List Holder) : List Nat :=
   if revoked.isDefault then
     (holders.filter fun h => h.session == revoked.session).map (·.ebi)
   else [revoked.ebi]
 
-/-- The SMF then informs RAN and UE to remove the mapped EPS parameters. -/
+/-- Namf_Communication_EBIAssignment Request with the Released EBI List. -/
+structure EbiReleaseRequest where
+  pduSession : Nat
+  releasedEbis : List Nat
+  deriving DecidableEq, Repr
+
+/-- When the revoked EBI is the default flow's, the SMF releases the EBIs of all
+other flows of the session and tells the AMF. -/
+@[req "REQ-23502-4.11.1.4.1-008"]
+def releaseOthers (revoked : Holder) (holders : List Holder) : Option EbiReleaseRequest :=
+  if revoked.isDefault then
+    some ⟨revoked.session,
+      (holders.filter fun h => h.session == revoked.session && h.ebi != revoked.ebi).map (·.ebi)⟩
+  else none
+
+/-- Content of the Namf_Communication_N1N2MessageTransfer that removes EPS QoS
+parameters: N2 SM information for the RAN and a PDU Session Modification Command
+for the UE. -/
+structure RevocationTransfer where
+  n2SmInformation : Nat × List Nat
+  n1ModificationCommand : Nat × List Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF informs the RAN and the UE of the EBIs to be revoked. -/
 @[req "REQ-23502-4.11.1.4.1-009"]
-def informRevocation (session : Nat) (ebis : List Nat) : Nat × List Nat := (session, ebis)
+def revocationTransfer (session : Nat) (ebis : List Nat) : RevocationTransfer :=
+  ⟨(session, ebis), (session, ebis)⟩
 
 /-- A slice subject to NSSAA gets an EBI assignment failure. A successful
 assignment prepares the CN tunnel per bearer in home routed roaming, and may do
@@ -286,12 +412,20 @@ registration in the UDM. -/
 def revokeUdmEntry (remainingWithEbi : Nat) (revokeIt : Bool) : Bool :=
   remainingWithEbi == 0 && revokeIt
 
-/-- The AMF may revoke EBIs of another session through a PDU Session
-Modification with the list of EBIs. -/
+/-- Nsmf_PDUSession_UpdateSMContext Request with the EBI list to be revoked. -/
+structure RevocationUpdate where
+  pduSession : Nat
+  ebisToRevoke : List Nat
+  deriving DecidableEq, Repr
+
+/-- The AMF may revoke EBIs of another PDU session than the requesting one and
+then asks for a PDU Session Modification with the EBI list. -/
 @[req "REQ-23502-4.11.1.4.3-002"]
-def revocationViaModification (need : Bool) (victim : Option (Nat × List Nat)) :
-    Option (Nat × List Nat) :=
-  if need then victim else none
+def revokeForRequest (decide_ : Bool) (requesting : Nat) (sessions : List (Nat × List Nat)) :
+    Option RevocationUpdate :=
+  if decide_ then
+    (sessions.find? (·.1 != requesting)).map fun s => ⟨s.1, s.2⟩
+  else none
 
 /-- GUMMEI mapped from a 5G-GUTI with its indications. -/
 structure Gummei where
@@ -302,28 +436,65 @@ structure Gummei where
 
 /-- A UE previously registered in 5GS presents a mapped GUMMEI marked native and
 mapped from 5G-GUTI, both at attach and TAU. -/
-@[req "REQ-23502-4.11.1.5.2-001" "REQ-23502-4.11.1.5.3-001"]
+@[req "REQ-23502-4.11.1.5.3-001"]
 def mappedGummei (v : Nat) (mark : Bool) : Gummei := ⟨v, true, mark⟩
 
-/-- A UE with 5GC NAS indicates it; with a PDN connectivity request of type
-initial it allocates a unique PDU Session ID and puts it in the PCO. -/
-@[req "REQ-23502-4.11.1.5.2-002" "REQ-23502-4.11.1.5.2-003" "REQ-23502-4.11.1.5.2-004"]
+/-- At attach a UE that was registered in 5GS gives the GUMMEI mapped from its
+5G-GUTI, marked native, and should mark it as mapped from 5G-GUTI. -/
+@[req "REQ-23502-4.11.1.5.2-001"]
+def attachGummei (wasIn5gs : Bool) (guti5g : Nat) (gummeiOf : Nat → Nat) (markMapped : Bool) :
+    Option Gummei :=
+  if wasIn5gs then some (mappedGummei (gummeiOf guti5g) markMapped) else none
+
+/-- Entry of the UE Core Network Capability IE. -/
+inductive CoreCapability where
+  | fiveGNas
+  | other (code : Nat)
+  deriving DecidableEq, Repr
+
+/-- A UE that supports 5GC NAS indicates it in its UE Core Network Capability. -/
+@[req "REQ-23502-4.11.1.5.2-002"]
+def coreNetworkCapability (supports5gcNas : Bool) (others : List Nat) : List CoreCapability :=
+  if supports5gcNas then .fiveGNas :: others.map .other else others.map .other
+
+/-- With a PDN connectivity request of type initial the UE allocates a unique PDU
+Session ID and puts it in the PCO. -/
+@[req "REQ-23502-4.11.1.5.2-003" "REQ-23502-4.11.1.5.2-004"]
 def attachSessionId (initialRequest : Bool) (used : List Nat) : Option Nat :=
   if initialRequest then some ((used.foldl max 0) + 1) else none
 
-/-- The MME may steer the UE away from EPC by rejecting attach, TAU, service
-request, bearer or control plane service requests, after considering the network
-behaviour. -/
-@[req "REQ-23502-4.11.1.5.2-005" "REQ-23502-4.11.1.5.2-007"
-  "REQ-23502-4.11.1.5.3-004" "REQ-23502-4.11.1.5.3-005"]
+/-- Before steering a UE away from EPC the MME takes into account 5GC
+availability and the preferred and supported network behaviour. -/
+@[req "REQ-23502-4.11.1.5.2-007" "REQ-23502-4.11.1.5.3-005"]
 def steer (fiveGcAvailable behaviourSupported choose : Bool) : Bool :=
   fiveGcAvailable && behaviourSupported && choose
 
 /-- The same steering for service requests and control plane service requests. -/
-@[req "REQ-23502-4.11.1.5.6-001" "REQ-23502-4.11.1.5.6-002"
-  "REQ-23502-4.11.1.5.7-001" "REQ-23502-4.11.1.5.7-002"]
+@[req "REQ-23502-4.11.1.5.6-002" "REQ-23502-4.11.1.5.7-002"]
 def steerService (fiveGcAvailable behaviourSupported choose : Bool) : Bool :=
   steer fiveGcAvailable behaviourSupported choose
+
+/-- NAS requests by which the MME can steer a UE from EPC. -/
+inductive EpsRequest where
+  | attach
+  | trackingAreaUpdate
+  | serviceRequest
+  | controlPlaneServiceRequest
+  deriving DecidableEq, Repr
+
+/-- Answer of the MME. -/
+inductive MmeAnswer where
+  | proceed
+  | reject (cause : Nat)
+  deriving DecidableEq, Repr
+
+/-- To steer the UE from EPC the MME may reject the Attach, TAU, Service or
+Control Plane Service Request with an appropriate cause value. -/
+@[req "REQ-23502-4.11.1.5.2-005" "REQ-23502-4.11.1.5.3-004"
+  "REQ-23502-4.11.1.5.6-001" "REQ-23502-4.11.1.5.7-001"]
+def steeringAnswer (request : EpsRequest) (steerAway : Bool) (causeFor : EpsRequest → Nat) :
+    MmeAnswer :=
+  if steerAway then .reject (causeFor request) else .proceed
 
 /-- A UE supporting a CIoT optimisation of the 5GC preferred behaviour includes
 its 5GC preferred behaviour whenever it includes the EPC one. -/
@@ -331,17 +502,39 @@ its 5GC preferred behaviour whenever it includes the EPC one. -/
 def includeFiveGcBehaviour (supportsCiot includesEpc : Bool) : Bool :=
   supportsCiot && includesEpc
 
-/-- The TAU carries a mapped EPS GUTI, and the Context Response may carry Return
-Preferred, which the MME may use. -/
-@[req "REQ-23502-4.11.1.5.3-002" "REQ-23502-4.11.1.5.3-006" "REQ-23502-4.11.1.5.3-007"]
-def mappedEpsGuti (guti5g : Nat) (map : Nat → Nat) : Nat := map guti5g
+/-- TAU Request of a UE coming from 5GS. -/
+structure TauRequest where
+  oldEpsGuti : Nat
+  deriving DecidableEq, Repr
+
+/-- The UE puts in the TAU Request the EPS GUTI mapped from its 5G-GUTI. -/
+@[req "REQ-23502-4.11.1.5.3-002" "REQ-23502-4.11.2.2-001"]
+def tauRequest (guti5g : Nat) (epsGutiOf : Nat → Nat) : TauRequest := ⟨epsGutiOf guti5g⟩
+
+/-- Part of the MM context of the MME. -/
+structure MmeMmContext where
+  last5gsPlmn : Option Nat
+  deriving DecidableEq, Repr
+
+/-- The MME may store the last used 5GS PLMN ID in the UE's MM context. -/
+@[req "REQ-23502-4.11.1.5.3-007" "REQ-23502-4.11.1.5.5-002"]
+def storeLastPlmn (store : Bool) (context : MmeMmContext) (plmn : Nat) : MmeMmContext :=
+  if store then ⟨some plmn⟩ else context
 
 /-- The MME may restrict the PLMN list of the eNB using the last used 5GS PLMN and
 Return Preferred. -/
-@[req "REQ-23502-4.11.1.5.3-008" "REQ-23502-4.11.1.5.3-009" "REQ-23502-4.11.1.5.3-010"]
+@[req "REQ-23502-4.11.1.5.3-008" "REQ-23502-4.11.1.5.3-009" "REQ-23502-4.11.1.5.3-010"
+  "REQ-23502-4.11.1.3.2-007"]
 def mmePlmnList (returnPreferred : Bool) (last5gs : Option Nat) (plmns : List Nat) :
     List Nat :=
   if returnPreferred then last5gs.toList ++ plmns else plmns
+
+/-- At handover to EPS the MME may likewise give E-UTRAN a Handover Restriction
+List built from the last used 5GS PLMN and Return Preferred. -/
+@[req "REQ-23502-4.11.1.5.5-003"]
+def handoverRestriction (provide returnPreferred : Bool) (last5gs : Option Nat)
+    (plmns : List Nat) : Option (List Nat) :=
+  if provide then some (mmePlmnList returnPreferred last5gs plmns) else none
 
 /-- A 5G NAS capable UE allocates a unique PDU Session ID on an initial PDN
 connectivity request. -/
@@ -362,16 +555,18 @@ S-NSSAI with its PLMN. -/
 def interworkingPco (accepts : Bool) (qos : List Nat) (snssai plmn : Nat) : Pco :=
   if accepts then ⟨some qos, some (snssai, plmn), none⟩ else ⟨none, none, none⟩
 
-/-- What the UE keeps and whether 5G session continuity is offered. -/
-@[req "REQ-23502-4.11.1.5.4.1-005" "REQ-23502-4.11.1.5.4.1-006"
-  "REQ-23502-4.11.1.5.4.1-007" "REQ-23502-4.11.1.5.4.1-008"]
+/-- Without 5G QoS parameters in the PCO the UE notes that the network provides no
+session continuity to 5G. -/
+@[req "REQ-23502-4.11.1.5.4.1-006"]
 def ueStores (p : Pco) : Pco × Bool := (p, p.qos.isSome)
 
-/-- The Forward Relocation Request may carry Return Preferred; the MME may store
-the last 5GS PLMN and restrict E-UTRAN accordingly. -/
-@[req "REQ-23502-4.11.1.5.5-001" "REQ-23502-4.11.1.5.5-002" "REQ-23502-4.11.1.5.5-003"]
-def relocationPlmn (returnPreferred store : Bool) (last5gs : Nat) : Option Nat :=
-  if returnPreferred && store then some last5gs else none
+/-- The UE stores the 5G QoS parameters, the S-NSSAI with its PLMN and the Small
+Data Rate Control parameters that the PCO includes. -/
+@[req "REQ-23502-4.11.1.5.4.1-005" "REQ-23502-4.11.1.5.4.1-007"
+  "REQ-23502-4.11.1.5.4.1-008"]
+def ueStoreFromPco (stored received : Pco) : Pco :=
+  ⟨received.qos.or stored.qos, received.snssai.or stored.snssai,
+    received.smallDataRate.or stored.smallDataRate⟩
 
 /-- The MME does not re-evaluate the RFSP index before its validity time
 expires. -/

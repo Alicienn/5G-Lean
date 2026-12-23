@@ -23,47 +23,99 @@ structure StatusReport where
   location : Option Nat
   deriving DecidableEq, Repr
 
-/-- The AF may ask for network status in an area or for a UE; the report never
-carries 3GPP location information. -/
-@[req "REQ-23502-4.15.7-001" "REQ-23502-4.15.7-002"]
+/-- The report never carries 3GPP location information. -/
+@[req "REQ-23502-4.15.7-002"]
 def statusReport (_scope : StatusScope) (level : Nat) : StatusReport := ⟨level, none⟩
 
-/-- A trusted AF talks to the TSCTSF directly, others through the NEF. -/
-@[req "REQ-23502-4.15.9.1-001" "REQ-23502-4.15.9.2-006"
-  "REQ-23502-4.15.9.3.2-002" "REQ-23502-4.15.9.3.3-001"]
-def serviceEntry (trusted : Bool) : String := if trusted then "TSCTSF" else "NEF"
+/-- The AFs that asked about an area or a UE are told about a status that concerns
+it. -/
+@[req "REQ-23502-4.15.7-001"]
+def statusListeners (requests : List (Nat × StatusScope)) (tas : List Nat) (ue : Nat) :
+    List Nat :=
+  (requests.filter fun r => match r.2 with
+    | .area a => tas.any a.contains
+    | .ue u => u == ue).map (·.1)
 
-/-- The same rule for deactivation. -/
-@[req "REQ-23502-4.15.9.3.4-001"]
-def deactivationEntry (trusted : Bool) : String := serviceEntry trusted
-
-/-- UE availability subscription. -/
-structure Availability where
-  dnnSnssai : Option (Nat × Nat)
-  afService : Nat
-  gpsis : List Nat
-  groups : List Nat
-  ptpType : Option Nat
+/-- Where an AF sends its time synchronization requests. -/
+inductive Entry
+  | nef
+  | tsctsf
   deriving DecidableEq, Repr
 
-/-- The request carries an AF service identifier, optionally DNN and S-NSSAI, and
-an event filter with UE lists and PTP properties. -/
-@[req "REQ-23502-4.15.9.2-001" "REQ-23502-4.15.9.2-002" "REQ-23502-4.15.9.2-003"]
-def availability (afService : Nat) (dnnSnssai : Option (Nat × Nat)) (gpsis groups : List Nat)
-    (ptp : Option Nat) : Availability := ⟨dnnSnssai, afService, gpsis, groups, ptp⟩
+/-- An AF of the operator's trust domain may also invoke the TSCTSF directly. -/
+@[req "REQ-23502-4.15.9.2-006" "REQ-23502-4.15.9.3.2-002"
+  "REQ-23502-4.15.9.3.3-001" "REQ-23502-4.15.9.3.4-001"]
+def availableEntries (trusted : Bool) : List Entry :=
+  if trusted then [.tsctsf, .nef] else [.nef]
 
-/-- The NEF may authorise by AF service identifier and reject a request without UE
-list when required. -/
-@[req "REQ-23502-4.15.9.2-004" "REQ-23502-4.15.9.2-005"]
-def acceptAvailability (authorised : Nat → Bool) (listRequired : Nat → Bool)
-    (r : Availability) : Bool :=
-  authorised r.afService && (!listRequired r.afService || !(r.gpsis ++ r.groups).isEmpty)
+/-- The function the AF may invoke answers and notifies it directly: the TSCTSF for
+a direct invocation of a trusted AF. -/
+@[req "REQ-23502-4.15.9.1-001"]
+def replyFrom (trusted : Bool) (invoked : Entry) : Option Entry :=
+  if (availableEntries trusted).contains invoked then some invoked else none
 
-/-- The TSCTSF may use stored subscription data from the UDM and may update the
-capabilities on session establishment or release. -/
-@[req "REQ-23502-4.15.9.2-007" "REQ-23502-4.15.9.2-008"]
-def updateCapabilities (stored : Option Nat) (sessions : List Nat) : List Nat × Option Nat :=
-  (sessions, stored)
+/-- A capability subscription carries an AF service identifier; DNN and S-NSSAI are
+optional. -/
+@[req "REQ-23502-4.15.9.2-001"]
+def validCapsRequest (afService _dnn _snssai : Option Nat) : Bool := afService.isSome
+
+/-- Lists of GPSIs or External Group Identifiers narrow the target UEs, given with
+their groups. -/
+@[req "REQ-23502-4.15.9.2-002"]
+def targetSubset (gpsis groups : List Nat) (ues : List (Nat × List Nat)) :
+    List (Nat × List Nat) :=
+  if gpsis.isEmpty && groups.isEmpty then ues
+  else ues.filter fun u => gpsis.contains u.1 || groups.any u.2.contains
+
+/-- A PTP capability. -/
+structure PtpCapability where
+  instanceType : Nat
+  transport : Nat
+  profile : Nat
+  deriving DecidableEq, Repr
+
+/-- The event filter may ask for a PTP instance type, a transport protocol and a PTP
+profile. -/
+@[req "REQ-23502-4.15.9.2-003"]
+def matchesPtpFilter (instanceType transport profile : Option Nat) (c : PtpCapability) : Bool :=
+  instanceType.all (· == c.instanceType) && transport.all (· == c.transport) &&
+    profile.all (· == c.profile)
+
+/-- The NEF may use the AF-Service-Identifier to authorise a request. -/
+@[req "REQ-23502-4.15.9.2-004"]
+def authorisesRequest (checksAfService : Bool) (allowed : Nat → Bool) (afService : Nat) :
+    Bool :=
+  !checksAfService || allowed afService
+
+/-- By AF service identifier and DNN/S-NSSAI, the NEF may reject a request with no
+list of UEs or groups. -/
+@[req "REQ-23502-4.15.9.2-005"]
+def rejectsWithoutList (listRequired : Nat → Option (Nat × Nat) → Bool) (afService : Nat)
+    (dnnSnssai : Option (Nat × Nat)) (gpsis groups : List Nat) : Bool :=
+  listRequired afService dnnSnssai && gpsis.isEmpty && groups.isEmpty
+
+/-- The TSCTSF may use the time synchronization subscription data it got from the
+UDM when the UE set up its PDU session. -/
+@[req "REQ-23502-4.15.9.2-007"]
+def storedSubscriptionData (uses : Bool) (retrieved : List (Nat × Nat)) (ue : Nat) :
+    Option Nat :=
+  if uses then retrieved.lookup ue else none
+
+/-- A PDU session event. -/
+inductive SessionEvent
+  | establishment
+  | release
+  deriving DecidableEq, Repr
+
+/-- When necessary, as on session establishment or release, the TSCTSF updates the
+capabilities of the DS-TT/UE. -/
+@[req "REQ-23502-4.15.9.2-008"]
+def updateUeCapabilities (necessary : Bool) (e : SessionEvent) (ue capability : Nat)
+    (caps : List (Nat × Nat)) : List (Nat × Nat) :=
+  if !necessary then caps
+  else match e with
+    | .establishment => (ue, capability) :: caps.filter (·.1 != ue)
+    | .release => caps.filter (·.1 != ue)
 
 /-- Operations of the time synchronization service. -/
 inductive ConfigOp where
@@ -89,12 +141,35 @@ theorem configure_delete (k v : Nat) (c : List (Nat × Nat)) :
   intro e h
   simpa [configure] using (List.mem_filter.mp h).2
 
-/-- Status subscription with clock quality acceptance criteria, with updates and
-reports when a PTP port changes. -/
-@[req "REQ-23502-4.15.9.3.1-004" "REQ-23502-4.15.9.3.1-005"
-  "REQ-23502-4.15.9.3.1-006" "REQ-23502-4.15.9.3.2-001"]
-def statusNotification (subscribed portChanged : Bool) (status : Nat) : Option Nat :=
-  if subscribed && portChanged then some status else none
+/-- The AFs whose configuration gave clock quality acceptance criteria are the
+subscribers of status reports. -/
+@[req "REQ-23502-4.15.9.3.1-004" "REQ-23502-4.15.9.3.2-001"]
+def statusSubscribers (configs : List (Nat × Option Nat)) : List Nat :=
+  configs.filterMap fun c => c.2.map fun _ => c.1
+
+/-- Subscribers receive status updates. -/
+@[req "REQ-23502-4.15.9.3.1-005"]
+def statusUpdates (subscribers : List Nat) (status : Nat) : List (Nat × Nat) :=
+  subscribers.map fun af => (af, status)
+
+/-- Why a PTP port changed. -/
+inductive PortCause
+  | failure
+  | degradation
+  | improvement
+  deriving DecidableEq, Repr
+
+/-- A PTP port activated or deactivated for a detected failure, degradation or
+improvement may be reported. -/
+@[req "REQ-23502-4.15.9.3.1-006"]
+def portReport (wasActive isActive : Bool) (cause : Option PortCause) :
+    Option (Bool × PortCause) :=
+  if wasActive != isActive then cause.map fun c => (isActive, c) else none
+
+/-- AFs subscribed to capabilities learn which UEs are capable. -/
+@[req "REQ-23502-4.15.9.3.1-010"]
+def capsNotify (subscribers capableUes : List Nat) : List (Nat × List Nat) :=
+  subscribers.map fun af => (af, capableUes)
 
 /-- Clock quality detail of a request. -/
 inductive QualityDetail where
@@ -102,10 +177,9 @@ inductive QualityDetail where
   | acceptableIndication
   deriving DecidableEq, Repr
 
-/-- Parameters of a configuration request; for (g)PTP services the detail level
-is "acceptable/not acceptable", and then the criteria are given. -/
-@[req "REQ-23502-4.15.9.3.1-007" "REQ-23502-4.15.9.3.1-008"
-  "REQ-23502-4.15.9.3.1-009" "REQ-23502-4.15.9.3.1-010"]
+/-- For (g)PTP services a provided detail level is "acceptable/not acceptable"; the
+criteria come with a detail level. -/
+@[req "REQ-23502-4.15.9.3.1-008" "REQ-23502-4.15.9.3.1-009"]
 def qualityRequest (gptp : Bool) (requested : Option QualityDetail) (criteria : Nat) :
     Option QualityDetail × Option Nat :=
   let level := if gptp then requested.map fun _ => .acceptableIndication else requested
@@ -116,10 +190,19 @@ theorem qualityRequest_criteria (g : Bool) (r : Option QualityDetail) (c : Nat) 
     (qualityRequest g r c).2.isSome = (qualityRequest g r c).1.isSome := by
   simp [qualityRequest]
 
-/-- A trusted AF's spatial validity condition is a list of TAs. -/
+/-- A spatial validity condition. -/
+inductive Spatial
+  | tas (list : List Nat)
+  | geographic (area : Nat)
+  deriving DecidableEq, Repr
+
+/-- From an AF within the operator's domain, a spatial validity condition is a list
+of TAs. -/
 @[req "REQ-23502-4.15.9.3.2-003"]
-def spatialCondition (withinOperator : Bool) (tas : List Nat) (other : List Nat) : List Nat :=
-  if withinOperator then tas else other
+def validSpatialCondition (withinOperator : Bool) (c : Spatial) : Bool :=
+  match c with
+  | .geographic _ => !withinOperator
+  | .tas _ => true
 
 /-- The TSCTSF discovers AMFs by coverage TAs or per UE. -/
 @[req "REQ-23502-4.15.9.3.2-004" "REQ-23502-4.15.9.4-008"]
@@ -141,11 +224,9 @@ theorem areaOfInterest_sub (c : List Nat) (p : Nat → Bool) (n : Bool) :
   · exact (List.mem_filter.mp h).1
   · exact h
 
-/-- With "Adjust AoI based on RA", the AMF may align the area of interest on the
-registration area, and reports the UE inside exactly when the area shares a TA with
-the registration area, wherever the UE was last seen. -/
-@[req "REQ-23502-4.15.9.3.2-006" "REQ-23502-4.15.9.3.2-007"
-  "REQ-23502-4.15.9.3.2-008" "REQ-23502-4.15.9.3.2-009"]
+/-- With "Adjust AoI based on RA", the AMF compares the TAs of the area of interest with
+the registration area. -/
+@[req "REQ-23502-4.15.9.3.2-008"]
 def adjustAoi (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
     List Nat × Bool :=
   let area := if adjust && aoi.any registrationArea.contains then
@@ -155,35 +236,81 @@ def adjustAoi (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
 #guard (adjustAoi true [1] [1, 2] 3).2
 #guard (adjustAoi true [1] [2] 1).2 = false
 
-/-- The same subscription procedure for access stratum time distribution. -/
-@[req "REQ-23502-4.15.9.4-010" "REQ-23502-4.15.9.4-011" "REQ-23502-4.15.9.4-012"
-  "REQ-23502-4.15.9.4-013"]
+/-- The same comparison for access stratum time distribution. -/
+@[req "REQ-23502-4.15.9.4-012"]
 def adjustAoiAsti (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
     List Nat × Bool := adjustAoi adjust aoi registrationArea ueTa
 
-/-- The TSCTSF configures the PTP instance in DS-TT and NW-TT, and repeats the
-capability steps for a new session. -/
-@[req "REQ-23502-4.15.9.3.2-010" "REQ-23502-4.15.9.3.2-011"]
-def initializeInstance (dsTts : List Nat) (nwTt : Nat) : List Nat := dsTts ++ [nwTt]
+/-- The TSCTSF may ask for the adjustment, and the AMF may then align the area of
+interest on the registration area. -/
+@[req "REQ-23502-4.15.9.3.2-007" "REQ-23502-4.15.9.4-011"]
+def amfAreaUsed (adjustRequested amfAdjusts : Bool) (aoi registrationArea : List Nat) :
+    List Nat :=
+  if adjustRequested && amfAdjusts && aoi.any registrationArea.contains then
+    aoi ++ registrationArea.filter (fun t => !aoi.contains t)
+  else aoi
 
-/-- The service is active while the UE is in the coverage area, whatever the clock
-quality, and the AF is notified when the presence or the acceptance result changes;
-the AF may then update or delete the configuration. -/
-@[req "REQ-23502-4.15.9.3.2-012" "REQ-23502-4.15.9.3.2-013"
-  "REQ-23502-4.15.9.3.2-014" "REQ-23502-4.15.9.3.2-015"]
-def onPresenceChange (wasInArea inArea wasMet criteriaMet : Bool) : Bool × Bool :=
-  (inArea, wasInArea != inArea || wasMet != criteriaMet)
+/-- The AMF notifies the TSCTSF of the UE presence in the area of interest. -/
+@[req "REQ-23502-4.15.9.3.2-009" "REQ-23502-4.15.9.4-013"]
+def presenceNotification (adjust : Bool) (aoi registrationArea : List Nat) (ueTa : Nat) :
+    Entry × Bool :=
+  (.tsctsf, (adjustAoi adjust aoi registrationArea ueTa).2)
 
-#guard onPresenceChange true true true false = (true, true)
-#guard onPresenceChange false true true true = (true, true)
+/-- The TSCTSF configures the PTP instance in every DS-TT and in the NW-TT. -/
+@[req "REQ-23502-4.15.9.3.2-010"]
+def configureInstance (ptpInstance : Nat) (dsTts : List Nat) (nwTt : Nat) : List (Nat × Nat) :=
+  (dsTts ++ [nwTt]).map fun port => (port, ptpInstance)
 
-/-- The response may say whether the UEs are in the requested coverage. -/
+/-- For a new PDU session the capability steps are repeated, and the TSCTSF may
+notify the event, with or without the updated capabilities. -/
+@[req "REQ-23502-4.15.9.3.2-011"]
+def onNewSession (notifies withCapabilities : Bool) (ue capability : Nat)
+    (caps : List (Nat × Nat)) : List (Nat × Nat) × Option (Option (List (Nat × Nat))) :=
+  let updated := updateUeCapabilities true .establishment ue capability caps
+  (updated, if notifies then some (if withCapabilities then some updated else none) else none)
+
+/-- With a spatial validity condition, a change of the UE presence decides an
+activation (`some true`) or a deactivation (`some false`). -/
+@[req "REQ-23502-4.15.9.3.2-012"]
+def onPresenceNotification (hasCondition serviceActive inside : Bool) : Option Bool :=
+  if hasCondition && serviceActive != inside then some inside else none
+
+/-- While the criteria can still be met, the TSCTSF may update the clock quality
+sent in Announce messages. -/
+@[req "REQ-23502-4.15.9.3.2-013"]
+def announceClockQuality (criteriaStillMet updates : Bool) (quality : Nat) : Option Nat :=
+  if criteriaStillMet && updates then some quality else none
+
+/-- The content of the configuration update notification. -/
+structure ConfigUpdateNotify where
+  instanceRef : Nat
+  state : Nat
+  presenceChanged : Option Bool
+  criteriaMet : Option Bool
+  deriving DecidableEq, Repr
+
+/-- The TSCTSF may notify the new state, with the presence change when a spatial
+condition was asked and the criteria result when criteria were given. -/
+@[req "REQ-23502-4.15.9.3.2-014"]
+def configUpdateNotify (notifies spatialAsked criteriaAsked : Bool)
+    (instanceRef state : Nat) (presenceChanged met : Bool) : Option ConfigUpdateNotify :=
+  if notifies then
+    some ⟨instanceRef, state, if spatialAsked then some presenceChanged else none,
+      if criteriaAsked then some met else none⟩
+  else none
+
+/-- On a criteria result the AF may update or delete the configuration. -/
+@[req "REQ-23502-4.15.9.3.2-015"]
+def afReaction (gotResult : Bool) (choice : Option ConfigOp) : Option ConfigOp :=
+  if gotResult then choice.filter (· != .create) else none
+
+/-- When a specific area was asked, the response may say whether the UEs are in
+it. -/
 @[req "REQ-23502-4.15.9.3.3-002"]
-def presenceIndication (areaRequested : Bool) (present : Bool) : Option Bool :=
-  if areaRequested then some present else none
+def updateResponse (areaRequested includes present : Bool) : Option Bool :=
+  if areaRequested && includes then some present else none
 
-/-- The TSCTSF may deactivate when the UE leaves the spatial validity
-condition. -/
+/-- The TSCTSF may deactivate when the UE leaves the spatial validity condition. -/
 @[req "REQ-23502-4.15.9.3.4-002"]
 def deactivateOutside (inside choose : Bool) : Bool := !inside && choose
 
@@ -196,32 +323,87 @@ structure Asti where
   reconnect : Bool
   deriving DecidableEq, Repr
 
-/-- The AF may query, create and update the distribution, subscribe to its status
-and receive updates; the request says activate or deactivate. -/
-@[req "REQ-23502-4.15.9.4-001" "REQ-23502-4.15.9.4-002" "REQ-23502-4.15.9.4-003"
-  "REQ-23502-4.15.9.4-004"]
+/-- The AF may query the status of the distribution for a UE. -/
+@[req "REQ-23502-4.15.9.4-001"]
+def astiGet (statuses : List (Nat × Bool)) (ue : Nat) : Option Bool := statuses.lookup ue
+
+/-- While creating or updating the service the AF may at once subscribe to the
+synchronization status. -/
+@[req "REQ-23502-4.15.9.4-003"]
+def astiSubscribe (op : ConfigOp) (wantsStatus : Bool) (af : Nat) (subscribers : List Nat) :
+    List Nat :=
+  if wantsStatus && op != .delete then af :: subscribers else subscribers
+
+/-- Subscribers receive status updates. -/
+@[req "REQ-23502-4.15.9.4-004"]
 def astiStatus (subscribe : Bool) (status : Nat) : Option Nat :=
   if subscribe then some status else none
 
-/-- Activation flag and, with acceptable indication detail, the criteria; a
-trusted AF names UEs by SUPI or group. -/
-@[req "REQ-23502-4.15.9.4-005" "REQ-23502-4.15.9.4-006" "REQ-23502-4.15.9.4-007"]
+/-- The request activates or deactivates the distribution for the UE identities
+named. -/
+@[req "REQ-23502-4.15.9.4-005"]
+def astiDistribution (activate : Bool) (ues : List Nat) (state : List (Nat × Bool)) :
+    List (Nat × Bool) :=
+  ues.map (fun u => (u, activate)) ++ state.filter fun s => !ues.contains s.1
+
+/-- Activation flag and, with acceptable indication detail, the criteria. -/
+@[req "REQ-23502-4.15.9.4-006"]
 def astiRequest (enabled : Bool) (detail : Option QualityDetail) (criteria : Nat) : Asti :=
   ⟨enabled, none, detail,
     if detail == some .acceptableIndication then some criteria else none, false⟩
 
-/-- A binding already in the BSF is reported at once; the PCF may then modify the
-AM association. -/
-@[req "REQ-23502-4.15.9.4-014" "REQ-23502-4.15.9.4-015"]
-def bindingReport (existing : Option Nat) (modify : Bool) : Option Nat × Bool := (existing, modify)
+/-- How a UE is named in a request. -/
+inductive UeRef
+  | supi (value : Nat)
+  | internalGroup (value : Nat)
+  | gpsi (value : Nat)
+  | externalGroup (value : Nat)
+  deriving DecidableEq, Repr
 
-/-- The AMF stores the parameters, prefers the error budget of the AM policy over
-the subscription one, and sends the UE the reconnection indication. -/
-@[req "REQ-23502-4.15.9.4-016" "REQ-23502-4.15.9.4-017" "REQ-23502-4.15.9.4-018"]
+/-- A trusted AF invoking the TSCTSF directly names UEs by SUPI or Internal Group
+Identifier. -/
+@[req "REQ-23502-4.15.9.4-007"]
+def validDirectTargets (trusted : Bool) (refs : List UeRef) : Bool :=
+  trusted && refs.all fun
+    | .supi _ | .internalGroup _ => true
+    | _ => false
+
+/-- A binding already in the BSF is reported at once to the TSCTSF. -/
+@[req "REQ-23502-4.15.9.4-014"]
+def bsfReport (bindings : List (Nat × Nat)) (ue : Nat) : Option (Entry × Nat) :=
+  (bindings.lookup ue).map fun pcf => (.tsctsf, pcf)
+
+/-- The PCF decides and may then modify the AM Policy Association to give the AMF
+the distribution parameters. -/
+@[req "REQ-23502-4.15.9.4-015"]
+def pcfDecision (decide : Nat → Asti) (initiates : Bool) (request : Nat) :
+    Asti × Option Asti :=
+  let decision := decide request
+  (decision, if initiates then some decision else none)
+
+/-- A node that supports the feature stores the parameters in the UE context. -/
+@[req "REQ-23502-4.15.9.4-016" "REQ-23502-4.15.9.4-020"]
+def storeInUeContext (supported : Bool) (received : Asti) (context : Option Asti) :
+    Option Asti :=
+  if supported then some received else context
+
+/-- The error budget of the AM policy goes before the one of the subscription. -/
+@[req "REQ-23502-4.15.9.4-017"]
 def amfStore (a : Asti) (fromSubscription : Option Nat) : Asti :=
   { a with errorBudget := a.errorBudget.orElse fun _ => fromSubscription }
 
-/-- Procedures in which the AMF forwards the parameters to NG-RAN. -/
+/-- A UE Configuration Update. -/
+structure UeConfigurationUpdate where
+  reconnect : Bool
+  deriving DecidableEq, Repr
+
+/-- The AMF sends the reconnection indication to the UE with a UE configuration
+update. -/
+@[req "REQ-23502-4.15.9.4-018"]
+def reconnectionUpdate (a : Asti) : Option UeConfigurationUpdate :=
+  if a.reconnect then some ⟨true⟩ else none
+
+/-- Procedures in which the AMF may forward the parameters to NG-RAN. -/
 inductive Procedure where
   | mobilityRegistration
   | amPolicyModification
@@ -231,9 +413,8 @@ inductive Procedure where
   | other
   deriving DecidableEq, Repr
 
-/-- The AMF sends the parameters to NG-RAN in these procedures, and NG-RAN stores
-them. -/
-@[req "REQ-23502-4.15.9.4-019" "REQ-23502-4.15.9.4-020"]
+/-- The AMF sends the parameters to NG-RAN in the named procedures. -/
+@[req "REQ-23502-4.15.9.4-019"]
 def sendToRan (p : Procedure) (a : Asti) : Option Asti :=
   if p == .other then none else some a
 
@@ -241,27 +422,67 @@ def sendToRan (p : Procedure) (a : Asti) : Option Asti :=
 @[req "REQ-23502-4.15.9.4-021"]
 def astiActive (spatial : Bool) (inside : Bool) : Bool := !spatial || inside
 
-/-- To report quality the TSCTSF subscribes to NG-RAN timing status, through the
-AMF, naming TAs or nodes; the AMF asks nodes and may aggregate answers. -/
-@[req "REQ-23502-4.15.9.5.1-001" "REQ-23502-4.15.9.5.1-002"
-  "REQ-23502-4.15.9.5.1-003" "REQ-23502-4.15.9.5.1-004"]
-def ranSubscription (tas : List Nat) (nodes : List (Nat × Nat)) : List Nat :=
-  (nodes.filter fun n => tas.contains n.2).map (·.1)
+/-- When the AF asks for a clock quality detail level, the TSCTSF must be
+subscribed to the status of the NG-RAN nodes that may serve the UE. -/
+@[req "REQ-23502-4.15.9.5.1-001"]
+def ranStatusSubscription (detail : Option QualityDetail) (servingNodes : Nat → List Nat)
+    (ue : Nat) (subscribed : List Nat) : List Nat :=
+  if detail.isSome then (subscribed ++ servingNodes ue).eraseDups else subscribed
 
-/-- Aggregation of node answers, and subscriptions to UPF/NW-TT status by OAM or
-UMIC. -/
-@[req "REQ-23502-4.15.9.5.1-005" "REQ-23502-4.15.9.5.1-006"
-  "REQ-23502-4.15.9.5.1-007"]
-def aggregate (answers : List (Nat × Bool)) : List Nat :=
-  (answers.filter (·.2)).map (·.1)
+/-- How status reporting is configured. -/
+inductive ConfigPath
+  | amf
+  | oam
+  | umic
+  deriving DecidableEq, Repr
 
-/-- On a status change the TSCTSF decides whether the UE is affected; a
-degradation adds the affected nodes to the area of interest, an improvement
-removes them. -/
-@[req "REQ-23502-4.15.9.5.1-008" "REQ-23502-4.15.9.5.1-009"
-  "REQ-23502-4.15.9.5.1-010"]
-def onStatusChange (area affected : List Nat) (degraded : Bool) : List Nat :=
-  if degraded then affected ++ area.filter (fun n => !affected.contains n)
-  else area.filter fun n => !affected.contains n
+/-- NG-RAN status reporting may be configured through the AMF, node by node. -/
+@[req "REQ-23502-4.15.9.5.1-002"]
+def ranStatusConfiguration (throughAmf : Bool) (nodes : List Nat) : List (ConfigPath × Nat) :=
+  if throughAmf then nodes.map fun n => (.amf, n) else []
+
+/-- The TSCTSF may name TAs and nodes; from them or local configuration the AMF may
+ask some or all of the nodes, given with their TA, to report. -/
+@[req "REQ-23502-4.15.9.5.1-003" "REQ-23502-4.15.9.5.1-004"]
+def amfAsksNodes (configured chosen : Nat → Bool) (tas named : List Nat)
+    (nodes : List (Nat × Nat)) : List Nat :=
+  ((nodes.filter fun n => tas.contains n.2 || named.contains n.1 || configured n.1).map
+    (·.1)).filter chosen
+
+/-- The AMF may aggregate the responses of the nodes into one. -/
+@[req "REQ-23502-4.15.9.5.1-005"]
+def aggregateResponses (aggregates : Bool) (responses : List (Nat × Nat)) :
+    List (List (Nat × Nat)) :=
+  if aggregates then [responses] else responses.map fun r => [r]
+
+/-- When the AF gives acceptance criteria, the TSCTSF must be subscribed to the
+status of the UPF/NW-TT that may give time to the UE. -/
+@[req "REQ-23502-4.15.9.5.1-006"]
+def upfStatusSubscription (criteria : Option Nat) (servingUpfs : Nat → List Nat)
+    (ue : Nat) (subscribed : List Nat) : List Nat :=
+  if criteria.isSome then (subscribed ++ servingUpfs ue).eraseDups else subscribed
+
+/-- UPF/NW-TT status reporting may be configured by OAM or by UMIC. -/
+@[req "REQ-23502-4.15.9.5.1-007"]
+def upfStatusConfiguration (byOam : Bool) (upfs : List Nat) : List (ConfigPath × Nat) :=
+  upfs.map fun u => (if byOam then .oam else .umic, u)
+
+/-- On a status change the TSCTSF determines whether the UE is affected and whether
+the acceptance criteria are still met. -/
+@[req "REQ-23502-4.15.9.5.1-008"]
+def assessStatusChange (affectedNodes : List Nat) (servingNode quality : Nat)
+    (acceptable : Nat → Bool) : Bool × Bool :=
+  (affectedNodes.contains servingNode, acceptable quality)
+
+/-- For each degraded scope the TSCTSF may set an area of interest to its node or
+cell identities. -/
+@[req "REQ-23502-4.15.9.5.1-009"]
+def degradedAreas (sets : Bool) (scopes : List (List Nat × Bool)) : List (List Nat) :=
+  if sets then (scopes.filter (·.2)).map (·.1) else []
+
+/-- On an improvement the TSCTSF may remove the scope from its subscription. -/
+@[req "REQ-23502-4.15.9.5.1-010"]
+def removeImprovedScope (removes : Bool) (subscribed scope : List Nat) : List Nat :=
+  if removes then subscribed.filter fun n => !scope.contains n else subscribed
 
 end FiveGLean.TS23502.TimeSync

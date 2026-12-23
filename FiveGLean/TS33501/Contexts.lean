@@ -66,7 +66,7 @@ theorem eps_vectors_dropped (l : List SecurityData) :
 
 /-- One NAS security context shared by both accesses, with a single set of NAS keys and
 algorithms, and a pair of NAS COUNTs for each access. -/
-@[req "REQ-33501-6.3.2.2-006" "REQ-33501-6.3.2.2-007"]
+@[req "REQ-33501-6.3.2.2-007"]
 structure CommonNasContext where
   ksi : Ksi
   kamf : Octets
@@ -98,16 +98,29 @@ def registrationContext (common : Option CommonNasContext) (fresh : CommonNasCon
     CommonNasContext :=
   common.getD fresh
 
+/-- The first registration over any access establishes the common context, and a later
+registration, over either access, keeps it instead of establishing another one. -/
+@[req "REQ-33501-6.3.2.2-006"]
+theorem first_registration_establishes_common (first later : CommonNasContext) :
+    registrationContext none first = first ∧
+      registrationContext (some (registrationContext none first)) later = first := ⟨rfl, rfl⟩
+
 /-- When a common context is available the UE takes it into use as it is. -/
 @[req "REQ-33501-6.3.2.2-004"]
 theorem registration_uses_common_context (c fresh : CommonNasContext) :
     registrationContext (some c) fresh = c := rfl
 
-/-- A second registration over the other access may skip authentication when the UE was
-authenticated and a 5G security context is available through the 5G-GUTI. -/
+/-- What the AMF holds for a 5G-GUTI: a security context exists only once the UE has been
+authenticated (`UePlmnContexts.establish` sets up none otherwise). -/
+def amfContextForGuti (held : List (Nat × CommonNasContext)) (guti : Nat) :
+    Option CommonNasContext :=
+  (held.find? (·.1 == guti)).map (·.2)
+
+/-- On a Registration Request the AMF looks for a context of the 5G-GUTI to check whether
+the UE is authenticated, and may skip a new authentication run only when it holds one. -/
 @[req "REQ-33501-6.3.2.2-002" "REQ-33501-6.3.2.2-003"]
-def amfMaySkipAuthentication (ueAuthenticated contextViaGuti : Bool) : Bool :=
-  ueAuthenticated && contextViaGuti
+def amfMaySkipAuthentication (held : List (Nat × CommonNasContext)) (guti : Nat) : Bool :=
+  (amfContextForGuti held guti).isSome
 
 /-- The 5G security contexts of a UE, one per PLMN serving network, each with the NAS
 parameters of both access types. -/

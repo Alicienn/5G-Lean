@@ -505,6 +505,35 @@ def acfgB : AmfCfg :=
   let n := runNet gcfg acfg (setupSched ++ [.envB (.startCfgUpdate u)] ++ settle 2)
   n.a.servedGuamis == [gB] && n.a.backupAmfs == [.chars [90]] && n.a.extBackupAmfs == []
 
+-- The GUAMI Type is an extension of a served GUAMI item: it is stored and handed over for AMF
+-- selection, and an AMF Configuration Update replaces it with the new served GUAMI list.
+def guamiTypedItem (g : Guami) (t : Nat) : Val :=
+  mkSeq [some (guamiVal g), none, some (.seqOf [extItemVal idGUAMIType .ignore (.enum t)])]
+
+def typedSetupResponse : NgMsg :=
+  mkMsg .ngSetup .successful
+    [ie idAMFName .reject (.chars [65]),
+     ie idServedGUAMIList .reject (.seqOf [guamiTypedItem guami1 1, servedGuamiVal ⟨gB, none, none⟩]),
+     ie idPLMNSupportList .reject (plmnItemListVal [{ plmn := 1 }] [])]
+
+def typedTypes : Val := .seqOf [mkSeq [some (guamiVal guami1), some (.enum 1)]]
+
+#guard
+  let r := Gnb.onSetupResponse gcfg { phase := .setupPending } typedSetupResponse
+  r.1.guamiType == some typedTypes &&
+    (r.2.filterMap fun | .inr (.useIe _ id v) => some (id, v) | _ => none).contains
+      (idGUAMIType, typedTypes)
+
+#guard
+  let st := (Gnb.onSetupResponse gcfg { phase := .setupPending } typedSetupResponse).1
+  let u (items : List Val) : NgMsg :=
+    mkMsg .amfConfigurationUpdate .initiating [ie idServedGUAMIList .ignore (.seqOf items)]
+  (Gnb.onAmfCfgUpdate gcfg st (u [guamiTypedItem gB 0])).1.guamiType ==
+      some (.seqOf [mkSeq [some (guamiVal gB), some (.enum 0)]]) &&
+    (Gnb.onAmfCfgUpdate gcfg st (u [servedGuamiVal ⟨gB, none, none⟩])).1.guamiType == none &&
+    (Gnb.onAmfCfgUpdate gcfg st (mkMsg .amfConfigurationUpdate .initiating [])).1.guamiType ==
+      some typedTypes
+
 -- F3: TNL association removal by AMF endpoint and NG-RAN node endpoint, with port number rules.
 def epA : Endpoint := ⟨[true, false], none⟩
 def twoAssoc : List NetIn :=

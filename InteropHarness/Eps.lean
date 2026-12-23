@@ -11,6 +11,7 @@ import FiveGLean.Crypto.Nea2
 import FiveGLean.TS29272.AvpTable
 import FiveGLean.TS29274.Receive
 import FiveGLean.TS29274.Msg.GenOther
+import FiveGLean.TS24301.Codec.Message
 
 /-!
 # The captures of the EPS lab: S1AP, NAS security, S6a and the user plane
@@ -33,13 +34,17 @@ One UE is followed through a capture of an EPC and an eNB with its UE:
 * PFCP and GTP-U are decoded and written back, and the tunnels and the UE address are the same
   in GTPv2-C, S1AP, PFCP and the user plane (`eps.tunnel`, `eps.ue-ip`).
 
-The NAS messages are read only as far as their header: this repository has no codec of the
-TS 24.301 messages.
+Every plain NAS message, those of the ESM message containers included, is decoded with the
+tables of TS 24.301 and written back to the same octets (`eps.nas-*`). The bearer identity, the
+APN, the UE address and the GUTI that they carry are those of GTPv2-C and S1AP (`eps.apn`,
+`eps.bearer-id`, `eps.ue-ip`, `eps.guti`).
 -/
 
 namespace InteropCheck.Eps
 
 open FiveGLean.ASN1 FiveGLean.Interop FiveGLean.Crypto FiveGLean.Crypto.Kdf
+open FiveGLean.TS24007 (RawIE IEShape ImpValue)
+open FiveGLean.TS24301
 
 def s1Ap : Ap :=
   { env := FiveGLean.Gen.ASN1.TS36413.env, openRows := FiveGLean.Gen.ASN1.TS36413.openRows
@@ -79,6 +84,13 @@ structure State where
   ueIp : Option (List UInt8) := none
   /-- The GTPv2-C requests without an answer: sender, receiver, message type and sequence. -/
   requests : List (String × String × Nat × Nat) := []
+  /-- The APN and the EPS bearer identity of the Create Session Request. -/
+  apn : Option (List UInt8) := none
+  /-- The APN that the UE asked for, from its ESM INFORMATION RESPONSE. -/
+  ueApn : Option (List UInt8) := none
+  bearer : Option Nat := none
+  /-- The MME code and M-TMSI of the GUTI of the ATTACH ACCEPT. -/
+  sTmsi : Option (List UInt8 × List UInt8) := none
   checks : Array Check := #[]
 
 def State.check (s : State) (rule : String) (packet : Nat) (ok : Bool) (detail : String := "") :
@@ -92,42 +104,88 @@ def nasCountValue (sqn : Nat) (last : Option Nat) : Nat :=
   | none => sqn
   | some c => if c % 256 < sqn then c / 256 * 256 + sqn else (c / 256 + 1) * 256 + sqn
 
-/-- A plain NAS message, after security: EPS mobility management (`7`) or session management
-(`2`, with its bearer identity in the other half octet). -/
-def plain (s : State) (packet : Nat) (uplink : Bool) (m : List UInt8) : State :=
-  match m with
-  | h :: t :: rest =>
-    let pd := h.toNat % 16
-    let s := s.check "eps.nas-plain" packet (pd == 7 || pd == 2) s!"protocol discriminator {pd}"
-    if h != 0x07 then s
-    else if uplink && t == 0x41 then
-      -- ATTACH REQUEST: type and key set, EPS mobile identity (LV), UE network capability (LV)
-      match rest with
-      | _ :: n :: r => { s with capability := ((r.drop n.toNat).drop 1).take 2 |> some }
-      | _ => s
-    else if t == 0x52 then
-      -- AUTHENTICATION REQUEST: key set, RAND (16), AUTN (LV)
-      let rand := (rest.drop 1).take 16
-      let autn := ((rest.drop 17).drop 1).take 16
-      match s.vector with
-      | some v => s.check "eps.challenge" packet (rand == v.rand && autn == v.autn)
-          "not the vector of the HSS"
-      | none => s.check "eps.challenge" packet false "no vector"
-    else if t == 0x53 then
-      -- AUTHENTICATION RESPONSE: RES (LV)
-      let res := (rest.drop 1).take (rest.headD 0).toNat
-      match s.vector with
-      | some v => s.check "eps.res" packet (res == v.xres) (toHex res)
-      | none => s.check "eps.res" packet false "no vector"
-    else if t == 0x5C then
-      -- AUTHENTICATION FAILURE: EMM cause; #20 only if the USIM's MAC check fails
-      match s.vector, rest with
-      | some v, cause :: _ =>
-        let macOk := (Aka.compute s.ueSub v.rand v.autn [0, 0]).macOk
-        s.check "eps.failure-cause" packet (cause == 20 && !macOk) s!"cause {cause.toNat}"
-      | _, _ => s.check "eps.failure-cause" packet false "no vector or no cause"
-    else s
-  | _ => s.check "eps.nas-plain" packet false "too short"
+/-- The value of a mandatory information element of format V, LV or LV-E. -/
+def mandatory (m : Codec.Message) (name : String) : Option (List UInt8) :=
+  (m.spec.imperative.zip m.body.imp).findSome? fun (ie, v) =>
+    match ie.name == name, v with
+    | true, .octets b => some b
+    | _, _ => none
+
+/-- The value of an optional TLV information element. -/
+def optional (m : Codec.Message) (iei : UInt8) : Option (List UInt8) :=
+  m.body.ies.findSome? fun
+    | .t4 i v => if i == iei then some v else none
+    | _ => none
+
+/-- Whether the description of the message has this optional IE. -/
+def described (shapes : List IEShape) : RawIE → Bool
+  | .t1 i _ => shapes.contains (.tv1 i)
+  | .t2 i => shapes.contains (.t2 i)
+  | .t3 i v => shapes.contains (.tv3 i v.length)
+  | .t4 i _ => shapes.contains (.tlv i)
+  | .t6 i _ => shapes.contains (.tlve i)
+  | .oneOctet _ => false
+
+/-- What a plain message says, against the other interfaces. -/
+def content (s : State) (packet : Nat) (m : Codec.Message) : State :=
+  match m.spec.name with
+  | "ATTACH REQUEST" =>
+    { s with capability := (mandatory m "UE network capability").map (·.take 2) }
+  | "AUTHENTICATION REQUEST" =>
+    match s.vector with
+    | some v => s.check "eps.challenge" packet
+        (mandatory m "Authentication parameter RAND (EPS challenge)" == some v.rand &&
+          mandatory m "Authentication parameter AUTN (EPS challenge)" == some v.autn)
+        "not the vector of the HSS"
+    | none => s.check "eps.challenge" packet false "no vector"
+  | "AUTHENTICATION RESPONSE" =>
+    match s.vector with
+    | some v => s.check "eps.res" packet
+        (mandatory m "Authentication response parameter" == some v.xres) "RES is not XRES"
+    | none => s.check "eps.res" packet false "no vector"
+  | "AUTHENTICATION FAILURE" =>
+    -- EMM cause #20 only if the USIM's MAC check fails
+    match s.vector, mandatory m "EMM cause" with
+    | some v, some [cause] =>
+      let macOk := (Aka.compute s.ueSub v.rand v.autn [0, 0]).macOk
+      s.check "eps.failure-cause" packet (cause == 20 && !macOk) s!"cause {cause.toNat}"
+    | _, _ => s.check "eps.failure-cause" packet false "no vector or no cause"
+  | "ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST" =>
+    let s := s.check "eps.apn" packet
+      (s.apn.isSome && mandatory m "Access point name" == s.apn) "another APN than on S11"
+    let s := match m.header with
+      | .esm bearer _ => s.check "eps.bearer-id" packet (s.bearer == some bearer.val)
+          s!"EPS bearer identity {bearer.val}"
+      | .emm => s
+    match mandatory m "PDN address" with
+    | some (kind :: a) => s.check "eps.ue-ip" packet (kind == 1 && s.ueIp == some a) (toHex a)
+    | _ => s.check "eps.ue-ip" packet false "no PDN address"
+  | "ESM INFORMATION RESPONSE" => { s with ueApn := optional m 0x28 }
+  | "ATTACH ACCEPT" =>
+    -- GUTI (clause 9.9.3.12): type of identity 6, PLMN, MME group, MME code, M-TMSI
+    match optional m 0x50 with
+    | some (kind :: g) => if kind.toNat % 8 == 6 && g.length == 10 then
+        { s with sTmsi := some ((g.drop 5).take 1, g.drop 6) }
+      else s.check "eps.guti" packet false "not a GUTI"
+    | _ => s
+  | _ => s
+
+/-- A plain NAS message, after security, with the message of its ESM message container. -/
+def plain (s : State) (packet : Nat) (uplink : Bool) : Nat → List UInt8 → State
+  | 0, _ => s
+  | depth + 1, octets =>
+    match Codec.decodePlain uplink octets with
+    | .error e => s.check "eps.nas-decode" packet false s!"{repr e}"
+    | .ok m =>
+      let s := s.check "eps.nas-decode" packet true
+      let s := s.check "eps.nas-reencode" packet (m.encode == octets) m.spec.name
+      let unknown := m.body.ies.filter fun ie => !described m.spec.knownShapes ie
+      let s := s.check "eps.nas-ie-known" packet unknown.isEmpty
+        s!"{m.spec.name}: IEI {unknown.map (·.firstOctet.toNat)}"
+      let s := content s packet m
+      match mandatory m "ESM message container" with
+      | some inner => plain s packet uplink depth inner
+      | none => s
 
 /-- SECURITY MODE COMMAND: the selected algorithms give the keys (TS 33.401 A.7). -/
 def securityMode (s : State) (m : List UInt8) : State :=
@@ -140,54 +198,51 @@ def securityMode (s : State) (m : List UInt8) : State :=
              ulCount := none, dlCount := none }
   | _, _ => s
 
+/-- A security protected NAS message: MAC, NAS COUNT and, once deciphered, the plain message. -/
+def secured (s : State) (packet : Nat) (uplink : Bool) (p : Codec.Protected) : State :=
+  let sht := p.headerType.val
+  -- a SECURITY MODE COMMAND with a new context is read before its MAC is checked
+  let s := if sht == 3 then securityMode s p.nas else s
+  match s.keys with
+  | some (kInt, kEnc) =>
+    let last := if uplink then s.ulCount else s.dlCount
+    let count := nasCountValue p.sqn.toNat last
+    let s := s.check "eps.mac" packet
+      (Nea2.nia2 kInt (UInt32.ofNat count) 0 (!uplink) (p.sqn :: p.nas) == p.mac) s!"COUNT {count}"
+    -- the sender increments its NAS COUNT for every message (TS 24.301 clause 4.4.3.1)
+    let s := s.check "eps.count" packet (count == (last.map (· + 1)).getD 0)
+      s!"COUNT {count} after {last}"
+    let s := if uplink then { s with ulCount := some count } else { s with dlCount := some count }
+    let clear := if sht == 2 || sht == 4 then
+        Nea2.nea2 kEnc (UInt32.ofNat count) 0 (!uplink) (8 * p.nas.length) p.nas
+      else p.nas
+    let s := if uplink && clear.take 2 == [0x07, 0x5E] then { s with freshness := some count }
+      else s
+    plain s packet uplink 2 clear
+  | none =>
+    -- before security mode control the message is in clear (clause 4.4.4)
+    if sht == 1 then plain s packet uplink 2 p.nas
+    else s.check "eps.mac" packet false "no security context"
+
 /-- A NAS message as S1AP carries it (TS 24.301 clause 9.1). -/
 def nas (s : State) (packet : Nat) (uplink : Bool) (m : List UInt8) : State :=
-  match m with
-  | [] => s.check "eps.nas-plain" packet false "empty"
-  | h :: rest =>
-    let sht := h.toNat / 16
-    if h == 0xC7 then
-      -- SERVICE REQUEST: key set and 5 bits of the sequence number, short MAC (clause 9.9.3.28)
-      match rest, s.keys with
-      | [ksn, m1, m2], some (kInt, _) =>
-        let sqn := ksn.toNat % 32
-        let last := s.ulCount.getD 0
-        let count := if last % 32 < sqn then last / 32 * 32 + sqn else (last / 32 + 1) * 32 + sqn
-        let mac := Nea2.nia2 kInt (UInt32.ofNat count) 0 false [h, ksn]
-        let s := s.check "eps.short-mac" packet (mac.drop 2 == [m1, m2]) "NIA2 short MAC"
-        let s := s.check "eps.count" packet (count == (s.ulCount.map (· + 1)).getD 0)
-          s!"COUNT {count} after {s.ulCount}"
-        { s with ulCount := some count, freshness := some count }
-      | _, _ => s.check "eps.short-mac" packet false "no key or wrong length"
-    else if h.toNat % 16 != 7 || sht == 0 then plain s packet uplink m
-    else
-      let mac := rest.take 4
-      match rest.drop 4 with
-      | sqn :: inner =>
-        -- a SECURITY MODE COMMAND with a new context is read before its MAC is checked
-        let s := if sht == 3 then securityMode s inner else s
-        match s.keys with
-        | some (kInt, kEnc) =>
-          let last := if uplink then s.ulCount else s.dlCount
-          let count := nasCountValue sqn.toNat last
-          let s := s.check "eps.mac" packet
-            (Nea2.nia2 kInt (UInt32.ofNat count) 0 (!uplink) (sqn :: inner) == mac) s!"COUNT {count}"
-          -- the sender increments its NAS COUNT for every message (TS 24.301 clause 4.4.3.1)
-          let s := s.check "eps.count" packet (count == (last.map (· + 1)).getD 0)
-            s!"COUNT {count} after {last}"
-          let s := if uplink then { s with ulCount := some count }
-            else { s with dlCount := some count }
-          let clear := if sht == 2 || sht == 4 then
-              Nea2.nea2 kEnc (UInt32.ofNat count) 0 (!uplink) (8 * inner.length) inner
-            else inner
-          let s := if uplink && clear.take 2 == [0x07, 0x5E] then { s with freshness := some count }
-            else s
-          plain s packet uplink clear
-        | none =>
-          -- before security mode control the message is in clear (clause 4.4.4)
-          if sht == 1 then plain s packet uplink inner
-          else s.check "eps.mac" packet false "no security context"
-      | [] => s.check "eps.nas-plain" packet false "too short"
+  match Codec.decodePdu uplink m with
+  | .error e => s.check "eps.nas-decode" packet false s!"{repr e}"
+  | .ok (.plain _) => plain s packet uplink 2 m
+  | .ok (.secured p) => secured s packet uplink p
+  | .ok (.serviceRequest r) =>
+    -- key set and 5 bits of the sequence number, short MAC (clause 9.9.3.28)
+    match s.keys with
+    | some (kInt, _) =>
+      let sqn := r.ksiSqn.toNat % 32
+      let last := s.ulCount.getD 0
+      let count := if last % 32 < sqn then last / 32 * 32 + sqn else (last / 32 + 1) * 32 + sqn
+      let mac := Nea2.nia2 kInt (UInt32.ofNat count) 0 false [r.first, r.ksiSqn]
+      let s := s.check "eps.short-mac" packet (mac.drop 2 == [r.mac0, r.mac1]) "NIA2 short MAC"
+      let s := s.check "eps.count" packet (count == (s.ulCount.map (· + 1)).getD 0)
+        s!"COUNT {count} after {s.ulCount}"
+      { s with ulCount := some count, freshness := some count }
+    | none => s.check "eps.short-mac" packet false "no key"
 
 /-! ## S1AP -/
 
@@ -237,7 +292,21 @@ def s1ap (s : State) (packet : Nat) (uplink : Bool) (os : List UInt8) : State :=
     let s := (setup.filterMap (tunnel 2 3)).foldl (fun s t =>
       s.check "eps.tunnel" packet (s.fteids.lookup 1 == some t)
         "S1AP gives the eNB another SGW tunnel than S11") s
+    let s := setup.foldl (fun s item =>
+      s.check "eps.bearer-id" packet ((field item 0 >>= natOf) == s.bearer)
+        "E-RAB ID is not the EPS bearer identity") s
     let s := { s with enbTunnels := done.filterMap (tunnel 1 2) ++ s.enbTunnels }
+    -- paging (UE paging identity, clause 9.2.3.13) and the initial UE message name the UE
+    let tmsiOf (v : Val) : Option (List UInt8 × List UInt8) :=
+      match field v 0 >>= octetsOf, field v 1 >>= octetsOf with
+      | some code, some tmsi => some (code, tmsi)
+      | _, _ => none
+    let named := match ie 43 with
+      | some (.choice 0 v) => tmsiOf v
+      | _ => (ie 96).bind tmsiOf
+    let s := match named with
+      | some t => s.check "eps.guti" packet (s.sTmsi == some t) "not the S-TMSI of the GUTI"
+      | none => s
     -- NAS, as an IE of the message or of a bearer
     let pdus := ((ie 26).bind octetsOf).toList ++ setup.filterMap (field · 4 >>= octetsOf)
     let s := pdus.foldl (fun s m => nas s packet uplink m) s
@@ -422,6 +491,17 @@ def gtpv2 (s : State) (packet : Nat) (src dst : String) (os : List UInt8) : Stat
     let s := match paa, s.ueIp with
       | some a, some b => s.check "eps.ue-ip" packet (a == b) "another address than before"
       | _, _ => s
+    let s := if kind == 32 then
+        let apn := (m.ies.find? fun ie => ie.type == 71).map (·.content)
+        -- the MME asks the gateway for the APN that the UE asked for
+        let s := match s.ueApn with
+          | some a => s.check "eps.apn" packet (apn == some a) "not the APN of the UE"
+          | none => s
+        { s with
+          apn
+          bearer := (grouped.find? fun ie => ie.type == 73).bind fun ie =>
+            ie.content.head?.map (·.toNat % 16) }
+      else s
     { s with fteids := tunnels ++ s.fteids, ueIp := paa <|> s.ueIp }
 
 /-! ## PFCP and the user plane -/

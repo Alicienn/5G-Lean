@@ -84,87 +84,140 @@ def select (u : UeKind) (c : Config) (k : Criteria) : Method :=
   else if !u.separateBwp && c.plain && k.selectNul then .plain
   else .message
 
+/-- An SI message as `SIB1` lists it, for the requesting UE. -/
+structure SiMessage where
+  id : Nat
+  /-- `si-BroadcastStatus` (or `posSI-BroadcastStatus`) is `broadcasting`. -/
+  broadcasting : Bool
+  /-- Contains a block the UE needs, or a posSIB its upper layers require. -/
+  required : Bool
+  deriving Repr, DecidableEq
+
+/-- `requested-SI-List` (or `requestedPosSI-List`): the needed messages that are
+not broadcast. -/
+def requestedList (l : List SiMessage) : List Nat :=
+  (l.filter fun m => m.required && !m.broadcasting).map (·.id)
+
+/-- Parameter values by parameter number. -/
+abbrev Params := List (Nat × Nat)
+
+/-- What `SIB1` gives for a request with the `RRCSystemInfoRequest` message. -/
+structure Sib1Values where
+  /-- The L1 parameters for which `SIB1` provides a value. -/
+  l1 : Params := []
+  timeAlignmentTimerCommon : Nat := 0
+  deriving Repr, DecidableEq
+
+/-- The default values, except for the parameters for which `SIB1` provides
+one. -/
+def overrideDefaults (defaults provided : Params) : Params :=
+  provided ++ defaults.filter fun d => !(provided.any fun q => q.1 == d.1)
+
 /-- Steps of an SI request. -/
 inductive Action where
-  | randomAccess (carrier : Carrier) (msg1Repetition : Bool) (kind : Kind)
+  /-- Random access with the resources of the request configuration that
+  correspond to the SI messages `messages`. -/
+  | randomAccess (carrier : Carrier) (msg1Repetition : Bool) (kind : Kind) (messages : List Nat)
   /-- Acquire the requested SI messages immediately. -/
-  | acquire
-  | applyDefaultL1
-  | applyDefaultMac
-  | applyTimeAlignmentTimer
+  | acquire (messages : List Nat)
+  | applyL1 (values : Params)
+  | applyDefaultMacCellGroup
+  | applyTimeAlignmentTimer (value : Nat)
   | applyCcch
   | sendSystemInfoRequest (kind : Kind)
   | resetMac
   | releaseSrb0Rlc
   deriving Repr, DecidableEq
 
-/-- A request on dedicated preambles; the SI is acquired once the lower layers
-report the acknowledgement. -/
-def raRequest (carrier : Carrier) (rep : Bool) (kind : Kind) (acked : Bool) : List Action :=
-  .randomAccess carrier rep kind :: if acked then [.acquire] else []
+/-- A request on dedicated preambles for the needed messages that are not
+broadcast; they are acquired once the lower layers report the
+acknowledgement. -/
+def raRequest (carrier : Carrier) (rep : Bool) (kind : Kind) (l : List SiMessage) (acked : Bool) :
+    List Action :=
+  .randomAccess carrier rep kind (requestedList l) ::
+    if acked then [.acquire (requestedList l)] else []
+
+/-- The request goes this way: no SDT procedure is ongoing and `m` is the branch
+that applies. -/
+def takes (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria) (m : Method) : Bool :=
+  !sdtOngoing && select u c k == m
 
 @[req "REQ-38331-5.2.2.3.3-002" "REQ-38331-5.2.2.3.3-003" "REQ-38331-5.2.2.3.3-023"
   "REQ-38331-5.2.2.3.3-024"]
-def sulRepetitionRequest (kind : Kind) (acked : Bool) : List Action :=
-  raRequest .supplementary true kind acked
+def sulRepetitionRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (kind : Kind) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .sulRepetition then raRequest .supplementary true kind l acked else []
 
 @[req "REQ-38331-5.2.2.3.3-004" "REQ-38331-5.2.2.3.3-005" "REQ-38331-5.2.2.3.3-025"
   "REQ-38331-5.2.2.3.3-026"]
-def redcapRepetitionRequest (kind : Kind) (acked : Bool) : List Action :=
-  raRequest .normal true kind acked
+def redcapRepetitionRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (kind : Kind) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .redcapRepetition then raRequest .normal true kind l acked else []
 
 @[req "REQ-38331-5.2.2.3.3-006" "REQ-38331-5.2.2.3.3-007" "REQ-38331-5.2.2.3.3-027"
   "REQ-38331-5.2.2.3.3-028"]
-def sulRequest (kind : Kind) (acked : Bool) : List Action :=
-  raRequest .supplementary false kind acked
+def sulRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (kind : Kind) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .sul then raRequest .supplementary false kind l acked else []
 
 @[req "REQ-38331-5.2.2.3.3-008" "REQ-38331-5.2.2.3.3-009" "REQ-38331-5.2.2.3.3-029"
   "REQ-38331-5.2.2.3.3-030"]
-def redcapRequest (kind : Kind) (acked : Bool) : List Action :=
-  raRequest .normal false kind acked
+def redcapRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (kind : Kind) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .redcap then raRequest .normal false kind l acked else []
 
 @[req "REQ-38331-5.2.2.3.3-010" "REQ-38331-5.2.2.3.3-011" "REQ-38331-5.2.2.3.3-031"
   "REQ-38331-5.2.2.3.3-032"]
-def repetitionRequest (kind : Kind) (acked : Bool) : List Action :=
-  raRequest .normal true kind acked
+def repetitionRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (kind : Kind) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .repetition then raRequest .normal true kind l acked else []
 
 @[req "REQ-38331-5.2.2.3.3-012" "REQ-38331-5.2.2.3.3-013" "REQ-38331-5.2.2.3.3-033"
   "REQ-38331-5.2.2.3.3-034"]
-def plainRequest (kind : Kind) (acked : Bool) : List Action :=
-  raRequest .normal false kind acked
+def plainRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria)
+    (kind : Kind) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .plain then raRequest .normal false kind l acked else []
 
-/-- What is applied before an `RRCSystemInfoRequest` for SI: defaults and the
-SIB1 values. -/
+/-- What is applied before an `RRCSystemInfoRequest` for SI: the L1 defaults
+overridden by `SIB1`, the default MAC cell group configuration, the timer of
+`SIB1` and the CCCH configuration. -/
 @[req "REQ-38331-5.2.2.3.3-014" "REQ-38331-5.2.2.3.3-015" "REQ-38331-5.2.2.3.3-016"
   "REQ-38331-5.2.2.3.3-017"]
-def siDefaults : List Action :=
-  [.applyDefaultL1, .applyDefaultMac, .applyTimeAlignmentTimer, .applyCcch]
+def siDefaults (l1Defaults : Params) (s : Sib1Values) : List Action :=
+  [.applyL1 (overrideDefaults l1Defaults s.l1), .applyDefaultMacCellGroup,
+    .applyTimeAlignmentTimer s.timeAlignmentTimerCommon, .applyCcch]
 
-/-- The same configuration for a positioning request. -/
+/-- The same configuration before a positioning request. -/
 @[req "REQ-38331-5.2.2.3.3-035" "REQ-38331-5.2.2.3.3-036" "REQ-38331-5.2.2.3.3-037"
   "REQ-38331-5.2.2.3.3-038"]
-def posSiDefaults : List Action := siDefaults
+def posSiDefaults (l1Defaults : Params) (s : Sib1Values) : List Action :=
+  [.applyL1 (overrideDefaults l1Defaults s.l1), .applyDefaultMacCellGroup,
+    .applyTimeAlignmentTimer s.timeAlignmentTimerCommon, .applyCcch]
 
 @[req "REQ-38331-5.2.2.3.3-018" "REQ-38331-5.2.2.3.3-019" "REQ-38331-5.2.2.3.3-039"
   "REQ-38331-5.2.2.3.3-040"]
-def messageRequest (kind : Kind) (acked : Bool) : List Action :=
-  (match kind with | .system => siDefaults | .positioning => posSiDefaults)
-    ++ .sendSystemInfoRequest kind :: if acked then [.acquire] else []
+def messageRequest (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria) (kind : Kind)
+    (l1Defaults : Params) (s : Sib1Values) (l : List SiMessage) (acked : Bool) : List Action :=
+  if takes sdtOngoing u c k .message then
+    (match kind with
+      | .system => siDefaults l1Defaults s
+      | .positioning => posSiDefaults l1Defaults s)
+      ++ .sendSystemInfoRequest kind :: if acked then [.acquire (requestedList l)] else []
+  else []
 
 /-- The request procedure, only while no SDT procedure is ongoing. -/
 @[req "REQ-38331-5.2.2.3.3-001" "REQ-38331-5.2.2.3.3-022"]
 def request (sdtOngoing : Bool) (u : UeKind) (c : Config) (k : Criteria) (kind : Kind)
-    (acked : Bool) : List Action :=
+    (l1Defaults : Params) (s : Sib1Values) (l : List SiMessage) (acked : Bool) : List Action :=
   if sdtOngoing then []
   else
-    match select u c k with
-    | .sulRepetition => sulRepetitionRequest kind acked
-    | .redcapRepetition => redcapRepetitionRequest kind acked
-    | .sul => sulRequest kind acked
-    | .redcap => redcapRequest kind acked
-    | .repetition => repetitionRequest kind acked
-    | .plain => plainRequest kind acked
-    | .message => messageRequest kind acked
+    sulRepetitionRequest sdtOngoing u c k kind l acked
+      ++ redcapRepetitionRequest sdtOngoing u c k kind l acked
+      ++ sulRequest sdtOngoing u c k kind l acked
+      ++ redcapRequest sdtOngoing u c k kind l acked
+      ++ repetitionRequest sdtOngoing u c k kind l acked
+      ++ plainRequest sdtOngoing u c k kind l acked
+      ++ messageRequest sdtOngoing u c k kind l1Defaults s l acked
 
 /-- A cell reselection while the acknowledgement is pending. -/
 @[req "REQ-38331-5.2.2.3.3-020" "REQ-38331-5.2.2.3.3-021" "REQ-38331-5.2.2.3.3-041"
@@ -196,24 +249,11 @@ theorem redcap_resources_only_for_redcap (u : UeKind) (c : Config) (k : Criteria
   exact key.1
 
 /-- No request leaves while SDT is ongoing. -/
-theorem no_request_during_sdt (u : UeKind) (c : Config) (k : Criteria) (kind : Kind) (a : Bool) :
-    request true u c k kind a = [] := rfl
+theorem no_request_during_sdt (u : UeKind) (c : Config) (k : Criteria) (kind : Kind)
+    (d : Params) (s : Sib1Values) (l : List SiMessage) (a : Bool) :
+    request true u c k kind d s l a = [] := rfl
 
 /-! ## The `RRCSystemInfoRequest` contents (5.2.2.3.4) -/
-
-/-- An SI message as `SIB1` lists it. -/
-structure SiMessage where
-  id : Nat
-  /-- `si-BroadcastStatus` is `broadcasting`. -/
-  broadcasting : Bool
-  /-- Contains a block the UE needs. -/
-  required : Bool
-  deriving Repr, DecidableEq
-
-/-- `requested-SI-List` (or `requestedPosSI-List`): the needed messages that are
-not broadcast. -/
-def requestedList (l : List SiMessage) : List Nat :=
-  (l.filter fun m => m.required && !m.broadcasting).map (·.id)
 
 /-- The `RRCSystemInfoRequest`: its list names the needed messages that are not
 broadcast, and it is submitted to lower layers. -/
@@ -235,27 +275,35 @@ structure ConnectedCtx where
   remoteUe : Bool := false
   /-- `onDemandSIB-Request` is configured. -/
   onDemandConfigured : Bool
+  /-- `onDemandSIB-RequestProhibitTimer`. -/
+  prohibitTimer : Nat := 0
   t350Running : Bool := false
   deriving Repr
 
 /-- Steps of the connected mode procedure. -/
 inductive ConnAction where
   | sendDedicatedSibRequest
-  | startT350
+  | startT350 (value : Nat)
   | acquireSiMessages (ids : List Nat)
   deriving Repr, DecidableEq
+
+/-- The UE has to request by dedicated signalling: no other SI search space on
+the active BWP, or the UE is an L2 U2N Remote UE. -/
+def ConnectedCtx.dedicatedOnly (c : ConnectedCtx) : Bool := !c.otherSiSearchSpace || c.remoteUe
 
 /-- Send the request (submit it to lower layers) and start the prohibit timer,
 if allowed. -/
 @[req "REQ-38331-5.2.2.3.6-006"]
 def dedicatedRequest (c : ConnectedCtx) : List ConnAction :=
-  if c.onDemandConfigured && !c.t350Running then [.sendDedicatedSibRequest, .startT350] else []
+  if c.onDemandConfigured && !c.t350Running then
+    [.sendDedicatedSibRequest, .startT350 c.prohibitTimer]
+  else []
 
 /-- Without the other SI search space (or as an L2 U2N Remote UE), the needed
 SI is requested by dedicated signalling. -/
 @[req "REQ-38331-5.2.2.3.5-002" "REQ-38331-5.2.2.3.5-003"]
 def requestWithoutSearchSpace (c : ConnectedCtx) (needed : Bool) : List ConnAction :=
-  if needed then dedicatedRequest c else []
+  if c.dedicatedOnly && needed then dedicatedRequest c else []
 
 /-- A UE supporting OD-SIB1 keeps the broadcast status of its stored SIB1 as the
 latest one, when SIB1 is not scheduled and `od-sib1-Config` is stored. -/
@@ -266,21 +314,21 @@ def keepsStoredBroadcastStatus (odSib1Supported sib1Scheduled odConfigStored : B
 /-- With the search space, the needed SI messages (or requested posSIB
 messages) that are broadcast are acquired. -/
 @[req "REQ-38331-5.2.2.3.5-005" "REQ-38331-5.2.2.3.5-009"]
-def acquireBroadcast (l : List SiMessage) : List ConnAction :=
+def acquireBroadcast (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
   let broadcast := (l.filter fun m => m.required && m.broadcasting).map (·.id)
-  if broadcast.isEmpty then [] else [.acquireSiMessages broadcast]
+  if c.dedicatedOnly || broadcast.isEmpty then [] else [.acquireSiMessages broadcast]
 
 /-- The others are requested when the prohibit timer allows it. -/
 @[req "REQ-38331-5.2.2.3.5-006" "REQ-38331-5.2.2.3.5-007" "REQ-38331-5.2.2.3.5-010"
   "REQ-38331-5.2.2.3.5-011"]
 def requestNotBroadcast (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
-  if (requestedList l).isEmpty then [] else dedicatedRequest c
+  if c.dedicatedOnly || (requestedList l).isEmpty then [] else dedicatedRequest c
 
 /-- With the search space: acquire the broadcast messages, request the others
 and acquire those requested. -/
 @[req "REQ-38331-5.2.2.3.5-008" "REQ-38331-5.2.2.3.5-012"]
 def requestWithSearchSpace (c : ConnectedCtx) (l : List SiMessage) : List ConnAction :=
-  acquireBroadcast l ++ requestNotBroadcast c l ++
+  acquireBroadcast c l ++ requestNotBroadcast c l ++
     if (requestNotBroadcast c l).isEmpty then [] else [.acquireSiMessages (requestedList l)]
 
 /-- No `DedicatedSIBRequest` leaves while T350 runs. -/
@@ -375,8 +423,6 @@ inductive OdSetup where
   | ready (normal : UlPower) (supplementary : Option UlPower)
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.3.3-053" "REQ-38331-5.2.2.3.3-054"
-  "REQ-38331-5.2.2.3.3-055"]
 def odSetup (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink) : OdSetup :=
   if usable ue nul then .ready (normalUplinkPower ue nul) (supplementaryPower ue sul)
   else .barred
@@ -386,8 +432,12 @@ theorem odSetup_barred_iff (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink) 
     odSetup ue nul sul = .barred ↔ usable ue nul = false := by
   cases h : usable ue nul <;> simp [odSetup, h]
 
-/-- Steps of the OD-SIB1 request on random access. -/
+/-- Steps of the OD-SIB1 request. -/
 inductive OdAction where
+  | considerBarred
+  /-- Cell reselection to other cells on the same frequency, with
+  `intraFreqReselection` counting as `allowed` or not. -/
+  | reselectOnSameFrequency (intraFreqReselectionAllowed : Bool)
   | randomAccess (carrier : Carrier)
   | acquireSib1
   /-- The actions of 5.2.2.5. -/
@@ -410,13 +460,32 @@ private def odRequest (carrier : Carrier) (a : OdAnswer) : List OdAction :=
     | .maxAttemptsReached => [.unable]
 
 @[req "REQ-38331-5.2.2.3.3-056" "REQ-38331-5.2.2.3.3-057" "REQ-38331-5.2.2.3.3-058"]
-def odRequestNormal (k : Criteria) (a : OdAnswer) : List OdAction :=
-  if k.selectNul then odRequest .normal a else []
+def odRequestNormal (sdtOngoing : Bool) (k : Criteria) (a : OdAnswer) : List OdAction :=
+  if !sdtOngoing && k.selectNul then odRequest .normal a else []
 
 @[req "REQ-38331-5.2.2.3.3-059" "REQ-38331-5.2.2.3.3-060" "REQ-38331-5.2.2.3.3-061"]
-def odRequestSupplementary (sulConfigured : Bool) (k : Criteria) (a : OdAnswer) :
+def odRequestSupplementary (sdtOngoing sulConfigured : Bool) (k : Criteria) (a : OdAnswer) :
     List OdAction :=
-  if sulConfigured && k.selectSul then odRequest .supplementary a else []
+  if !sdtOngoing && sulConfigured && k.selectSul then odRequest .supplementary a else []
+
+/-- The OD-SIB1 request procedure, only while no SDT procedure is ongoing: with
+an unusable normal uplink the cell is barred and the procedure ends, otherwise
+random access follows on the uplink that the criteria select. -/
+@[req "REQ-38331-5.2.2.3.3-053" "REQ-38331-5.2.2.3.3-054" "REQ-38331-5.2.2.3.3-055"]
+def odSib1Request (sdtOngoing : Bool) (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink)
+    (k : Criteria) (a : OdAnswer) : List OdAction :=
+  if sdtOngoing then []
+  else
+    match odSetup ue nul sul with
+    | .barred => [.considerBarred, .reselectOnSameFrequency false]
+    | .ready _ _ =>
+      odRequestNormal sdtOngoing k a ++ odRequestSupplementary sdtOngoing sul.isSome k a
+
+/-- A barred cell gets no random access. -/
+theorem odSib1Request_barred (ue : OdUe) (nul : OdUplink) (sul : Option OdUplink)
+    (k : Criteria) (a : OdAnswer) (h : usable ue nul = false) (c : Carrier) :
+    OdAction.randomAccess c ∉ odSib1Request false ue nul sul k a := by
+  simp [odSib1Request, odSetup, h]
 
 @[req "REQ-38331-5.2.2.3.3-062"]
 def odReselectionWhileWaiting (reselected : Bool) : List OdAction :=
