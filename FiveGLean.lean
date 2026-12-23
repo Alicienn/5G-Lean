@@ -358,6 +358,8 @@ import FiveGLean.TS38213.CsiOnPucch
 import FiveGLean.TS38213.CsiOnPucchTests
 import FiveGLean.TS38213.SpsDeferral
 import FiveGLean.TS38213.SpsDeferralTests
+import FiveGLean.TS38213.PucchRepRules
+import FiveGLean.TS38213.PucchRepRulesTests
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
