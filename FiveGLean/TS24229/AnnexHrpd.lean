@@ -45,10 +45,6 @@ P-CSCF addresses. -/
 @[req "REQ-24229-O.2.2.1A-002"]
 def hrpdModifyOptions : ModifyOptions := modifyOptions
 
-/-- When the signalling bearer is lost, the resources of the sessions are released. -/
-def hrpdReleaseAfterLoss (notDedicated onlySipBearers : Bool) : EpsRelease :=
-  releaseAfterLoss notDedicated onlySipBearers
-
 /-- Restoration: a new P-CSCF from the VSNCP list, or after silent keep-alives, then a new
 initial registration. -/
 @[req "REQ-24229-O.2.2.1C-001" "REQ-24229-O.2.2.1C-002" "REQ-24229-O.2.2.1C-003"]

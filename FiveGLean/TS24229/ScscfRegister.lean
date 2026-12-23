@@ -28,10 +28,12 @@ def storeAsAddress (table : List ((String × String) × String)) (impu asUri ip 
   ((impu, asUri), ip) :: table.filter (·.1 != (impu, asUri))
 
 /-- A failure response may carry Response-Source with fe-id "s-cscf" and the side. -/
+@[req "REQ-24229-5.4.0-003"]
 def scscfResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   if policy then
-    resp.add [{ name := "Response-Source", value := "urn:3gpp:fe",
-                params := [pv "fe" "s-cscf", pv "side" (if originating then "orig" else "term")] }]
+    resp.add [{ name := "Response-Source",
+                params := [pv "fe"
+                  ("urn:3gpp:fe:s-cscf." ++ if originating then "orig" else "term")] }]
   else resp
 
 /-! ## Which procedure (clause 5.4.1.1) -/
