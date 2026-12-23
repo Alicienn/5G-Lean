@@ -1769,3 +1769,27 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5-016	FiveGLean.TS38214.reportAllo
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5-032	FiveGLean.TS38214.reportAllowed	38427c871ac81ad9	e20b047045679a33	25ea6109f3f09aab	(o.channel && o.interference && (!drxConfigured
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5-017	FiveGLean.TS38214.CsiMeasurement.firstReportAllowed	a05ca882d72767f2	f0e90da2423fd93a	fbdab3074c8c331b	requiredOccasions k ≤ (r.filter (fun t => decide (t ≤ ref))).length
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5-039	FiveGLean.TS38214.CsiMeasurement.noChannelInterferenceOverlap	7394d1e144fe3fc5	15a218070f962a6f	949f6d3f8d9dbdf3	channel.all fun re => !interference.contains re
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-003	FiveGLean.TS38214.CsiRefResource.assumption	dd621afda4fe80d2	eb8a17ab609749ff	b1387480fd12850f	pdschAndDmrsSymbols := 12
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-004	FiveGLean.TS38214.CsiRefResource.assumption	93d4467bfdb8e6fd	eb8a17ab609749ff	b1387480fd12850f	mu := pdschMu
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-009	FiveGLean.TS38214.CsiRefResource.assumption	1e84bdfd81272234	eb8a17ab609749ff	b1387480fd12850f	extendedCp := pdschExtendedCp
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-005	FiveGLean.TS38214.CsiRefResource.pdschConfigOf	65e680afd2672ea2	b6d282bfa42c43b9	a93935bebec9d1cb	if ltmCandidate then initialBwp else active
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-010	FiveGLean.TS38214.CsiRefResource.pdschConfigOf	65e680afd2672ea2	b6d282bfa42c43b9	a93935bebec9d1cb	if ltmCandidate then initialBwp else active
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-017	FiveGLean.TS38214.CsiRefResource.pdschConfigOf	644991738169b530	b6d282bfa42c43b9	a93935bebec9d1cb	if ltmCandidate then initialBwp else active
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-019	FiveGLean.TS38214.CsiRefResource.pdschConfigOf	c4021aa533549493	b6d282bfa42c43b9	a93935bebec9d1cb	if ltmCandidate then initialBwp else active
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-006	FiveGLean.TS38214.CsiRefResource.bandwidth	34067a81667f9bbd	981033ba322fa234	2f34eda2d8015187	reportPrbs.filter
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-008	FiveGLean.TS38214.CsiRefResource.bandwidth	1b7202384890ef3a	981033ba322fa234	2f34eda2d8015187	iabIndication.all (·.contains p)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-016	FiveGLean.TS38214.CqiAssumptions.assumedPdsch	8a182735b58f7c64	8968c6af85cf878d	f2227cb3b72859cb	⟨c.maxLength, c.additionalPosition, 2, 8⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-018	FiveGLean.TS38214.CqiAssumptions.assumedPdsch	a8c7fe37b525c1ba	8968c6af85cf878d	f2227cb3b72859cb	⟨c.maxLength, c.additionalPosition, 2, 8⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-021	FiveGLean.TS38214.CqiAssumptions.assumedPdsch	27a7cb6675b02a32	8968c6af85cf878d	f2227cb3b72859cb	⟨c.maxLength, c.additionalPosition, 2, 8⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-022	FiveGLean.TS38214.CqiAssumptions.assumedPdsch	5b8340e12aa8b964	8968c6af85cf878d	f2227cb3b72859cb	⟨c.maxLength, c.additionalPosition, 2, 8⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-023	FiveGLean.TS38214.CsiCqiSignal.referenceSignal	2b1ba24b87f8231d	23bb3613752d1cb2	b6c603863cd4070f	W.mulVec x
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-069	FiveGLean.TS38214.CsiCqiSignal.referenceSignal	f6940751aee32c6f	23bb3613752d1cb2	b6c603863cd4070f	W.mulVec x
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-034	FiveGLean.TS38214.CqiAssumptions.precoder	4cd89c6d5675a868	8314cadb40ea1176	911176d723036bef	if ports = 1 then .one
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-035	FiveGLean.TS38214.CqiAssumptions.precoder	245d3450005af59d	8314cadb40ea1176	911176d723036bef	.criRiPmiCqi | .criRiLiPmiCqi => .reportedPmi
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-036	FiveGLean.TS38214.CqiAssumptions.precoder	71cf3e4bcbe016a7	8314cadb40ea1176	911176d723036bef	.criRiCqi => .nonPmi
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-037	FiveGLean.TS38214.CqiAssumptions.precoder	f393d53ebcfabad5	8314cadb40ea1176	911176d723036bef	.criRiI1Cqi => .reportedI1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-082	FiveGLean.TS38214.CsiRefResource.subConfigRatio	79cf053b88b59d2a	6cfec468fe52012e	34e71d6e09a1f047	if configurable.contains d ∧ d ≤ powerControlOffset then some d else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-084	FiveGLean.TS38214.CsiCqiSignal.twoGroupSignal	9d06c32e60876fc2	d0490ab0ce05fa75	2f892fe5c763f973	referenceSignal W2 fun l => x (Fin.natAdd v1 l)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-089	FiveGLean.TS38214.CsiCqiSignal.twoGroupSignal	7a559ddb43b3cb14	d0490ab0ce05fa75	2f892fe5c763f973	referenceSignal W2 fun l => x (Fin.natAdd v1 l)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-122	FiveGLean.TS38214.CsiRefResource.cjtRatio	8fe20147c9577725	08f5547f9f627ce9	4ef7a5c13ae3366f	(n0 * linearOffset, nTrp)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-097	FiveGLean.TS38214.CsiCqiSignal.selectedSignal	ffbb4253c0f014c1	409b5fd2ba713e02	ed1c5d649c9d6c07	W (j, p) l
