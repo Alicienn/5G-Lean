@@ -43,7 +43,7 @@ def requestElements (sender : Node) (oldIsMme : Bool) : List Element :=
   | _ => []
 
 /-- An old AMF builds the 5G-GUTI from the GUTI and looks the context up by it. -/
-@[req "REQ-29274-7.3.5-010"]
+@[req "REQ-29274-7.3.5-010" "REQ-29274-7.3.8-014"]
 def findByGuti {α : Type} (toFiveG : Nat → Nat) (contexts : List (Nat × α)) (guti : Nat) :
     Option α :=
   (contexts.find? fun c => c.1 == toFiveG guti).map (·.2)
@@ -109,7 +109,7 @@ def relay (maximum sourcePort : Nat) (addCounter : Bool) (m : Relayed) : Relayed
       | none => if addCounter then some (maximum - 1) else none }
 
 /-- The old SGSN answers to the relayed source port. -/
-@[req "REQ-29274-7.3.5-026"]
+@[req "REQ-29274-7.3.5-026" "REQ-29274-7.3.1-091" "REQ-29274-7.3.8-022"]
 def responsePort (relayedPort : Option Nat) (usual : Nat) : Nat := relayedPort.getD usual
 
 /-! ## Indication element of the three messages -/
@@ -204,14 +204,14 @@ inductive ImsiUse where
 
 /-- The IMSI is left out for a UICC-less emergency or RLOS UE, and is not an
 identifier when such a UE's IMSI was not authenticated. -/
-@[req "REQ-29274-7.3.6-005" "REQ-29274-7.3.6-006"]
+@[req "REQ-29274-7.3.6-005" "REQ-29274-7.3.6-006" "REQ-29274-7.3.1-015" "REQ-29274-7.3.1-016"]
 def responseImsi (emergencyOrRlos uiccless authenticated : Bool) : ImsiUse :=
   if emergencyOrRlos && uiccless then .absent
   else if emergencyOrRlos && !authenticated then .notIdentifier
   else .identifier
 
 /-- The MM Context and the old node's F-TEID go with an accepting cause. -/
-@[req "REQ-29274-7.3.6-007" "REQ-29274-7.3.6-011"]
+@[req "REQ-29274-7.3.6-007" "REQ-29274-7.3.6-011" "REQ-29274-7.3.2-004" "REQ-29274-7.3.9-004"]
 def sentOnAcceptance (cause : Nat) : Bool := cause == CauseValue.requestAccepted
 
 /-- PDN Connections are included when the UE has one through SGW and PGW at an
@@ -226,7 +226,7 @@ inductive PdnType where
   deriving DecidableEq, Repr
 
 /-- To a target without SGi non-IP support only IP connections are sent. -/
-@[req "REQ-29274-7.3.6-009"]
+@[req "REQ-29274-7.3.6-009" "REQ-29274-7.3.1-018"]
 def transferredConnections {α : Type} (targetSgnipdn : Bool) (cs : List (PdnType × α)) :
     List (PdnType × α) :=
   if targetSgnipdn then cs else cs.filter (·.1 == .ip)
@@ -250,12 +250,12 @@ def isrSupportedFlag (cause : Nat) (isrCapability : Bool) : Bool :=
   cause == CauseValue.requestAccepted && isrCapability
 
 /-- An unauthenticated IMSI of an emergency or RLOS attached UE. -/
-@[req "REQ-29274-7.3.6-018"]
+@[req "REQ-29274-7.3.6-018" "REQ-29274-7.3.1-028"]
 def unauthenticatedImsiFlag (authenticated emergencyOrRlos : Bool) : Bool :=
   !authenticated && emergencyOrRlos
 
 /-- The source MME or SGSN supports location and CSG change reporting. -/
-@[req "REQ-29274-7.3.6-019" "REQ-29274-7.3.6-020"]
+@[req "REQ-29274-7.3.6-019" "REQ-29274-7.3.6-020" "REQ-29274-7.3.1-029" "REQ-29274-7.3.1-030"]
 def reportingSupportFlags (sender : Node) (location csg : Bool) : Bool × Bool :=
   (eps sender && location, eps sender && csg)
 
@@ -265,7 +265,7 @@ def isrActivatedFlag (isrActivated : Bool) (i : Interface) : Bool :=
   (i == .s10 || i == .s16) && isrActivated
 
 /-- MDT is allowed, in an inter MME TAU over S10. -/
-@[req "REQ-29274-7.3.6-022"]
+@[req "REQ-29274-7.3.6-022" "REQ-29274-7.3.1-031"]
 def mdtAllowedFlag (interMmeTau mdtAllowed : Bool) (i : Interface) : Bool :=
   i == .s10 && interMmeTau && mdtAllowed
 
@@ -275,11 +275,11 @@ relocated after it failed. -/
 def sgwRestorationFlag (sourceSupports targetSupports relocated : Bool) : Bool :=
   sourceSupports && targetSupports && !relocated
 
-/-- The UE was recently subject to CSFB and the MME is configured to bring it
-back to the last used PLMN. -/
-@[req "REQ-29274-7.3.6-024"]
-def csfbReturnFlag (configured recentCsfb : Bool) (i : Interface) : Bool :=
-  i == .s3 && configured && recentCsfb
+/-- The UE was recently subject to CSFB, or the handover is due to it, and the
+MME is configured to bring the UE back to the last used PLMN. -/
+@[req "REQ-29274-7.3.6-024" "REQ-29274-7.3.1-032"]
+def csfbReturnFlag (configured csfbRelated : Bool) (i : Interface) : Bool :=
+  i == .s3 && configured && csfbRelated
 
 /-- Downlink data buffered in the old SGW or SMF must be forwarded: in a TAU or
 RAU, or an idle mode move between 5GS and EPS with forwarding, while the
@@ -290,23 +290,23 @@ def bufferedDataFlag (tauRau idleInterSystemForwarding expired : Bool) (i : Inte
     !expired
 
 /-- A mobile terminated short message is pending at the SMS-GMSC. -/
-@[req "REQ-29274-7.3.6-026"]
+@[req "REQ-29274-7.3.6-026" "REQ-29274-7.3.1-033"]
 def pendingSmsFlag (pending : Bool) (i : Interface) : Bool :=
   (i == .s10 || i == .s16 || i == .s3) && pending
 
 /-- The UE is known to be an LTE-M UE, or an LTE-M satellite UE. -/
-@[req "REQ-29274-7.3.6-027" "REQ-29274-7.3.6-029"]
+@[req "REQ-29274-7.3.6-027" "REQ-29274-7.3.6-029" "REQ-29274-7.3.1-034" "REQ-29274-7.3.1-039"]
 def lteMFlags (sender : Node) (lteM satellite : Bool) : Bool × Bool :=
   let knows := sender == .mme || sender == .amf
   (knows && lteM, knows && satellite)
 
 /-- On N26 an MME or AMF may ask for a later return to the last used PLMN. -/
-@[req "REQ-29274-7.3.6-028"]
+@[req "REQ-29274-7.3.6-028" "REQ-29274-7.3.1-035"]
 def preferredReturn (sender : Node) (i : Interface) : Presence :=
   if i == .n26 && (sender == .mme || sender == .amf) then .may else .none
 
 /-- The UE is attached in EPS, and for the Disaster Roaming service. -/
-@[req "REQ-29274-7.3.6-030"]
+@[req "REQ-29274-7.3.6-030" "REQ-29274-7.3.1-040"]
 def disasterRoamingFlag (attachedInEps forDisasterRoaming : Bool) : Bool :=
   attachedInEps && forDisasterRoaming
 
@@ -319,7 +319,7 @@ inductive TraceElement where
 
 /-- With an active session trace: Trace Information on S10, S16 and S3, Extended
 Trace Information on N26. -/
-@[req "REQ-29274-7.3.6-031" "REQ-29274-7.3.6-059"]
+@[req "REQ-29274-7.3.6-031" "REQ-29274-7.3.6-059" "REQ-29274-7.3.1-057" "REQ-29274-7.3.1-093"]
 def traceElement (active : Bool) (i : Interface) : Option TraceElement :=
   if !active then none
   else if i == .s10 || i == .s16 || i == .s3 then some .trace
@@ -328,7 +328,7 @@ def traceElement (active : Bool) (i : Interface) : Option TraceElement :=
 
 /-- The Trace Collection Entity URI that may accompany a trace element, with the
 consumer URI for streaming reports. -/
-@[req "REQ-29274-7.3.6-066" "REQ-29274-7.3.6-067"]
+@[req "REQ-29274-7.3.6-066" "REQ-29274-7.3.6-067" "REQ-29274-7.3.1-100" "REQ-29274-7.3.1-101"]
 def traceUri (active traceIncluded : Bool) (consumer : Option (List UInt8)) (i : Interface) :
     Option (List UInt8) :=
   if active && traceIncluded && (i == .s10 || i == .s16 || i == .s3 || i == .n26) then consumer
@@ -336,7 +336,7 @@ def traceUri (active traceIncluded : Bool) (consumer : Option (List UInt8)) (i :
 
 /-- A receiver that streams ignores the collection entity's address when a URI
 came. -/
-@[req "REQ-29274-7.3.6-068"]
+@[req "REQ-29274-7.3.6-068" "REQ-29274-7.3.1-102" "REQ-29274-7.3.9-017"]
 def collectionAddress (supportsStreaming uriPresent : Bool) (address : Nat) : Option Nat :=
   if supportsStreaming && uriPresent then none else some address
 
@@ -344,13 +344,13 @@ def collectionAddress (supportsStreaming uriPresent : Bool) (address : Nat) : Op
 
 /-- The S101 and S102 addresses, only after the respective pre-registration at
 the old MME. -/
-@[req "REQ-29274-7.3.6-032" "REQ-29274-7.3.6-033"]
+@[req "REQ-29274-7.3.6-032" "REQ-29274-7.3.6-033" "REQ-29274-7.3.1-049" "REQ-29274-7.3.1-050"]
 def preRegistrationAddresses (hrpd oneXrtt : Bool) (s101 s102 : Nat) : Option Nat × Option Nat :=
   (if hrpd then some s101 else none, if oneXrtt then some s102 else none)
 
 /-- An MME, SGSN or AMF sends the subscribed RFSP index when it received one,
 and the index in use when it supports the feature. -/
-@[req "REQ-29274-7.3.6-034" "REQ-29274-7.3.6-035"]
+@[req "REQ-29274-7.3.6-034" "REQ-29274-7.3.6-035" "REQ-29274-7.3.1-058" "REQ-29274-7.3.1-059"]
 def rfspIndices (sender : Node) (subscribed : Option Nat) (supports : Bool) (inUse : Nat) :
     Option Nat × Option Nat :=
   if eps sender || sender == .amf then (subscribed, if supports then some inUse else none)
@@ -358,41 +358,41 @@ def rfspIndices (sender : Node) (subscribed : Option Nat) (supports : Bool) (inU
 
 /-- The remaining validity of the RFSP index in use, from a 5GS to EPS move and
 the MME moves after it, while it has not expired. -/
-@[req "REQ-29274-7.3.6-036" "REQ-29274-7.3.6-037"]
+@[req "REQ-29274-7.3.6-036" "REQ-29274-7.3.6-037" "REQ-29274-7.3.1-060" "REQ-29274-7.3.1-061"]
 def rfspValidity (sender : Node) (fromFiveGs : Bool) (remaining : Nat) : Option (Presence × Nat) :=
   if (sender == .mme || sender == .amf) && fromFiveGs && remaining != 0 then
     some (.may, remaining)
   else none
 
 /-- An AMF ignores that time when an MME sends it. -/
-@[req "REQ-29274-7.3.6-038"]
+@[req "REQ-29274-7.3.6-038" "REQ-29274-7.3.1-062"]
 def rfspValidityRead (sender receiver : Node) (remaining : Nat) : Option Nat :=
   if sender == .mme && receiver == .amf then none else some remaining
 
 /-- The UE Time Zone when the old node has it. -/
-@[req "REQ-29274-7.3.6-039" "REQ-29274-7.3.6-074"]
+@[req "REQ-29274-7.3.6-039" "REQ-29274-7.3.6-074" "REQ-29274-7.3.1-065" "REQ-29274-7.3.1-109"]
 def ueTimeZone (sender : Node) (zone : Option Nat) : Option Nat :=
   if eps sender || sender == .amf then zone else none
 
 /-- The APN Restriction, when available, from a source MME or SGSN. -/
-@[req "REQ-29274-7.3.6-073"]
+@[req "REQ-29274-7.3.6-073" "REQ-29274-7.3.1-108"]
 def apnRestriction (sender : Node) (value : Option Nat) : Option Nat :=
   if eps sender then value else none
 
-/-- The MDT configuration on S10 in an inter MME TAU: the LTE one for immediate
+/-- The MDT configuration on S10 in an inter MME TAU or S1 based handover: the LTE one for immediate
 MDT, and the NR one when there is one. -/
-@[req "REQ-29274-7.3.6-040" "REQ-29274-7.3.6-065"]
-def mdtConfigurations (interMmeTau immediate nrAvailable : Bool) (i : Interface) : Bool × Bool :=
-  let tau := i == .s10 && interMmeTau
-  (tau && immediate, tau && nrAvailable)
+@[req "REQ-29274-7.3.6-040" "REQ-29274-7.3.6-065" "REQ-29274-7.3.1-074" "REQ-29274-7.3.1-099"]
+def mdtConfigurations (interMmeMobility immediate nrAvailable : Bool) (i : Interface) : Bool × Bool :=
+  let moving := i == .s10 && interMmeMobility
+  (moving && immediate, moving && nrAvailable)
 
 /-- The last User CSG Information reported to the PGW, on S3, S10 and S16. -/
-@[req "REQ-29274-7.3.6-043" "REQ-29274-7.3.6-044"]
+@[req "REQ-29274-7.3.6-043" "REQ-29274-7.3.6-044" "REQ-29274-7.3.1-077" "REQ-29274-7.3.1-078"]
 def userCsgInfo (lastReported : Option Nat) (i : Interface) : Option Nat :=
   if i == .s3 || i == .s10 || i == .s16 then lastReported else none
 
 /-- Monitoring events and their extensions that continue at the target. -/
-@[req "REQ-29274-7.3.6-045" "REQ-29274-7.3.6-047"]
+@[req "REQ-29274-7.3.6-045" "REQ-29274-7.3.6-047" "REQ-29274-7.3.1-079" "REQ-29274-7.3.1-081"]
 def monitoring (events extensions : List Nat) (i : Interface) : List Nat × List Nat :=
   if i == .s3 || i == .s10 || i == .s16 then (events, extensions) else ([], [])
 
@@ -406,10 +406,11 @@ def usageType (sender : Node) (dedicatedCore : Bool) (subscribed : Option Nat) (
   else if sender == .amf && i == .n26 then some subscribed
   else none
 
-/-- SCEF connections to a target that set SCNIPDN. -/
-@[req "REQ-29274-7.3.6-052"]
-def scefConnections (targetScnipdn : Bool) (connections : List Nat) : List Nat :=
-  if targetScnipdn then connections else []
+/-- SCEF connections to a target that supports them: one that set SCNIPDN, or is
+known to. -/
+@[req "REQ-29274-7.3.6-052" "REQ-29274-7.3.1-086"]
+def scefConnections (targetSupportsScef : Bool) (connections : List Nat) : List Nat :=
+  if targetSupportsScef then connections else []
 
 /-- The RAT the UE was camping on. -/
 @[req "REQ-29274-7.3.6-054"]
@@ -418,11 +419,12 @@ def oldRat (sender : Node) (rat : Nat) (i : Interface) : Option Nat :=
     some rat
   else none
 
-/-- Serving PLMN Rate Control from an old MME on S10 when it was enabled and a
-connection is Control Plane Only. -/
-@[req "REQ-29274-7.3.6-055"]
-def servingPlmnRateControl (enabled controlPlaneOnly : Bool) (i : Interface) : Bool :=
-  i == .s10 && enabled && controlPlaneOnly
+/-- Serving PLMN Rate Control from an old MME on S10 when it was enabled and
+there is a connection of the kind the message names: Control Plane Only in a
+Context Response, SCEF in a Forward Relocation Request. -/
+@[req "REQ-29274-7.3.6-055" "REQ-29274-7.3.1-092"]
+def servingPlmnRateControl (enabled hasSuchConnection : Bool) (i : Interface) : Bool :=
+  i == .s10 && enabled && hasSuchConnection
 
 /-- The MO Exception Data Counter not yet reported to the PGW. -/
 structure ExceptionCounter where
@@ -444,29 +446,29 @@ def serviceGap (remaining : Nat) (i : Interface) : Option Nat :=
 
 /-- The additional RRM policy indices on S10: the subscribed one if the HSS gave
 it, the one in use if the MME supports the feature. -/
-@[req "REQ-29274-7.3.6-060" "REQ-29274-7.3.6-061"]
+@[req "REQ-29274-7.3.6-060" "REQ-29274-7.3.6-061" "REQ-29274-7.3.1-094" "REQ-29274-7.3.1-095"]
 def additionalRrm (subscribed : Option Nat) (supports : Bool) (inUse : Nat) (i : Interface) :
     Option Nat × Option Nat :=
   if i == .s10 then (subscribed, if supports then some inUse else none) else (none, none)
 
 /-- The IWK-SCEF chosen for Monitoring Events, on S3 and S10. -/
-@[req "REQ-29274-7.3.6-062"]
+@[req "REQ-29274-7.3.6-062" "REQ-29274-7.3.1-097"]
 def iwkScef (selected : Option (List UInt8)) (i : Interface) : Option (List UInt8) :=
   if i == .s3 || i == .s10 then selected else none
 
 /-- A stored Alternative IMSI, from an old MME on S10. -/
-@[req "REQ-29274-7.3.6-063"]
+@[req "REQ-29274-7.3.6-063" "REQ-29274-7.3.1-098"]
 def alternativeImsi (stored : Option Nat) (i : Interface) : Option Nat :=
   if i == .s10 then stored else none
 
 /-- The MSISDN on S10 and N26. -/
-@[req "REQ-29274-7.3.6-064"]
+@[req "REQ-29274-7.3.6-064" "REQ-29274-7.3.1-089"]
 def msisdn (available : Option Nat) (i : Interface) : Option Nat :=
   if i == .s10 || i == .n26 then available else none
 
 /-- The PLMN of a UE that faced a disaster, with the Disaster Roaming
 indication. -/
-@[req "REQ-29274-7.3.6-069" "REQ-29274-7.3.6-070"]
+@[req "REQ-29274-7.3.6-069" "REQ-29274-7.3.6-070" "REQ-29274-7.3.1-103" "REQ-29274-7.3.1-104"]
 def disasterPlmn (indication : Bool) (uePlmn : Nat) : Option Nat :=
   if indication then some uePlmn else none
 
@@ -478,7 +480,7 @@ inductive PlmnField where
 /-- In a shared network whose MME or SGSN and PGW are in the same PLMN, ECGI has
 the Primary PLMN ID and SAI and CGI the Common one. TAI, RAI, UCI and Serving
 Network have the Core Network Operator the UE is served by. -/
-@[req "REQ-29274-7.3.6-071" "REQ-29274-7.3.6-072"]
+@[req "REQ-29274-7.3.6-071" "REQ-29274-7.3.6-072" "REQ-29274-7.3.1-105" "REQ-29274-7.3.1-106"]
 def plmnIn (samePlmn : Bool) (primary common coreOperator : Nat) : PlmnField → Option Nat
   | .ecgi => if samePlmn then some primary else none
   | .sai | .cgi => if samePlmn then some common else none
@@ -487,12 +489,12 @@ def plmnIn (samePlmn : Bool) (primary common coreOperator : Nat) : PlmnField →
 /-! ## Context Response: a PDN connection -/
 
 /-- An IP address is left out when none of that version was assigned. -/
-@[req "REQ-29274-7.3.6-075" "REQ-29274-7.3.6-076"]
+@[req "REQ-29274-7.3.6-075" "REQ-29274-7.3.6-076" "REQ-29274-7.3.1-110" "REQ-29274-7.3.1-111"]
 def addresses (ipv4 ipv6 : Option Nat) : List Nat := ipv4.toList ++ ipv6.toList
 
 /-- The PGW node name: from a source MME on N26, and otherwise whenever the
 source node has the PGW FQDN. -/
-@[req "REQ-29274-7.3.6-078" "REQ-29274-7.3.6-079"]
+@[req "REQ-29274-7.3.6-078" "REQ-29274-7.3.6-079" "REQ-29274-7.3.1-113" "REQ-29274-7.3.1-114"]
 def pgwNodeName (sender : Node) (hasName : Bool) (i : Interface) : Presence :=
   if sender == .mme && i == .n26 then .shall
   else if (eps sender || sender == .amf) && hasName then .shall
@@ -500,7 +502,7 @@ def pgwNodeName (sender : Node) (hasName : Bool) (i : Interface) : Presence :=
 
 /-- Charging characteristics that came with the subscription: from the HSS at an
 MME or SGSN, from the UDM through the SMF at an AMF. -/
-@[req "REQ-29274-7.3.6-081"]
+@[req "REQ-29274-7.3.6-081" "REQ-29274-7.3.1-116"]
 def chargingCharacteristics (sender : Node) (fromHss fromUdm : Option Nat) : Option Nat :=
   if eps sender then fromHss else if sender == .amf then fromUdm else none
 
@@ -516,7 +518,7 @@ def qosChangedFlag (changed idle isrActivated : Bool) : Bool := changed && idle 
 
 /-- Location and CSG change reporting that the source both supports and told the
 PGW about. -/
-@[req "REQ-29274-7.3.6-087" "REQ-29274-7.3.6-088"]
+@[req "REQ-29274-7.3.6-087" "REQ-29274-7.3.6-088" "REQ-29274-7.3.1-121" "REQ-29274-7.3.1-122"]
 def reportingToldFlags (location locationTold csg csgTold : Bool) : Bool × Bool :=
   (location && locationTold, csg && csgTold)
 
@@ -533,26 +535,26 @@ def connectionFlags (sender : Node) (pending delayTolerant : Bool) : Bool × Boo
   (eps sender && pending, eps sender && delayTolerant)
 
 /-- Extended PCO: on S10 and N26 when the UE and the source MME support it, and
-on N26 in an idle mode move from 5GS to EPS. -/
-@[req "REQ-29274-7.3.6-092" "REQ-29274-7.3.6-093"]
-def extendedPcoFlag (ue mme fiveGsToEpsIdle : Bool) (i : Interface) : Bool :=
-  ((i == .s10 || i == .n26) && ue && mme) || (i == .n26 && fiveGsToEpsIdle)
+on N26 in an idle mode move or handover from 5GS to EPS. -/
+@[req "REQ-29274-7.3.6-092" "REQ-29274-7.3.6-093" "REQ-29274-7.3.1-124" "REQ-29274-7.3.1-125"]
+def extendedPcoFlag (ue mme fromFiveGs : Bool) (i : Interface) : Bool :=
+  ((i == .s10 || i == .n26) && ue && mme) || (i == .n26 && fromFiveGs)
 
 /-- The connection is Control Plane Only, or on S10 cannot be moved to 5GS over
 N26. -/
-@[req "REQ-29274-7.3.6-094" "REQ-29274-7.3.6-095"]
+@[req "REQ-29274-7.3.6-094" "REQ-29274-7.3.6-095" "REQ-29274-7.3.1-126"]
 def connectionLimitFlags (controlPlaneOnly movableOverN26 : Bool) (i : Interface) :
     Bool × Bool :=
   (controlPlaneOnly, i == .s10 && !movableOverN26)
 
 /-- A PDN connection restoration left to the target: a MME on S10, an AMF on N26
 in an EPS to 5GS move. -/
-@[req "REQ-29274-7.3.6-096" "REQ-29274-7.3.6-097"]
+@[req "REQ-29274-7.3.6-096" "REQ-29274-7.3.6-097" "REQ-29274-7.3.1-127" "REQ-29274-7.3.1-128"]
 def restorationPendingFlag (targetRestores : Bool) (i : Interface) : Bool :=
   targetRestores && (i == .s10 || i == .n26)
 
 /-- Signalling Priority when the UE asked for low access priority. -/
-@[req "REQ-29274-7.3.6-098"]
+@[req "REQ-29274-7.3.6-098" "REQ-29274-7.3.1-129"]
 def signallingPriority (sender : Node) (lowAccessPriority : Bool) (priority : Nat) : Option Nat :=
   if eps sender && lowAccessPriority then some priority else none
 
@@ -571,7 +573,7 @@ def changeToReport (sender : Node) (unreported : Changes) : Option Changes :=
 
 /-- The Local Home Network ID while SIPTO at the Local Network with a stand-alone
 gateway is active. -/
-@[req "REQ-29274-7.3.6-102"]
+@[req "REQ-29274-7.3.6-102" "REQ-29274-7.3.1-133"]
 def localHomeNetwork (sipto : Bool) (id : Nat) (i : Interface) : Option Nat :=
   if (i == .s3 || i == .s10 || i == .s16) && sipto then some id else none
 
@@ -590,19 +592,19 @@ def presenceAreas (pgwRequested : Bool) (areas : List ReportingArea) :
 
 /-- WLAN Offloadability when the source supports RAN rules and the UE may offload
 for some RAT. -/
-@[req "REQ-29274-7.3.6-107"]
+@[req "REQ-29274-7.3.6-107" "REQ-29274-7.3.1-138"]
 def wlanOffloadability (supportsRanRules : Bool) (authorizedRats : List Nat) (i : Interface) :
     Bool :=
   (i == .s3 || i == .s10 || i == .s16) && supportsRanRules && !authorizedRats.isEmpty
 
 /-- Remote UE contexts from a source MME on S10. -/
-@[req "REQ-29274-7.3.6-108"]
+@[req "REQ-29274-7.3.6-108" "REQ-29274-7.3.1-139"]
 def remoteUeContexts (contexts : List Nat) (i : Interface) : List Nat :=
   if i == .s10 then contexts else []
 
 /-- The PDN Type of a non-IP or Ethernet connection that the new node can take
 over SGi. -/
-@[req "REQ-29274-7.3.6-110"]
+@[req "REQ-29274-7.3.6-110" "REQ-29274-7.3.1-141"]
 def pdnType (t : PdnType) (newSupports : Bool) (i : Interface) : Option PdnType :=
   if (i == .s10 || i == .s3 || i == .s16 || i == .n26) && t != .ip && newSupports then some t
   else none
@@ -614,7 +616,7 @@ def headerCompression (negotiated : Bool) (target : Ciot) (i : Interface) : Bool
 
 /-- PGW Change Info: to a target MME from a source AMF or MME, and to a target
 AMF that must restore the connection at another PGW-C/SMF. -/
-@[req "REQ-29274-7.3.6-112" "REQ-29274-7.3.6-113"]
+@[req "REQ-29274-7.3.6-112" "REQ-29274-7.3.6-113" "REQ-29274-7.3.1-143" "REQ-29274-7.3.1-144"]
 def pgwChangeInfo (sender target : Node) (amfMustRestore : Bool) (info : Option Nat)
     (i : Interface) : Option Nat :=
   if target == .mme && (sender == .amf || sender == .mme) && (i == .s10 || i == .n26) then info
@@ -622,13 +624,13 @@ def pgwChangeInfo (sender target : Node) (amfMustRestore : Bool) (info : Option 
   else none
 
 /-- With a pending restoration, the new PGW-C/SMF address and node name. -/
-@[req "REQ-29274-7.3.6-114" "REQ-29274-7.3.6-115"]
+@[req "REQ-29274-7.3.6-114" "REQ-29274-7.3.6-115" "REQ-29274-7.3.1-145" "REQ-29274-7.3.1-146"]
 def newPgw (restorationPending : Bool) (address : Option Nat) (name : Option (List UInt8)) :
     Option Nat × Option (List UInt8) :=
   if restorationPending then (address, name) else (none, none)
 
 /-- The UP Security Policy an old MME has on S10, or an old AMF on N26. -/
-@[req "REQ-29274-7.3.6-116" "REQ-29274-7.3.6-117"]
+@[req "REQ-29274-7.3.6-116" "REQ-29274-7.3.6-117" "REQ-29274-7.3.1-147" "REQ-29274-7.3.1-148"]
 def upSecurityPolicy (sender : Node)
     (policy : Option CreateSessionResponse.IntegrityPolicy) (i : Interface) :
     Option CreateSessionResponse.IntegrityPolicy :=
@@ -657,13 +659,13 @@ def setNamesAndGroup (sender : Node) (sets : List PgwSet) (own : Nat) (group : O
 /-! ## Context Response: a bearer context -/
 
 /-- A bearer has a TFT when packet filters are defined for it. -/
-@[req "REQ-29274-7.3.6-119"]
+@[req "REQ-29274-7.3.6-119" "REQ-29274-7.3.1-150"]
 def bearerTft (filters : List (List UInt8)) : Option (List (List UInt8)) :=
   if filters.isEmpty then none else some filters
 
 /-- The SGW's user plane F-TEID, left out while a triggered SGW restoration is
 pending. Over N26 the SMF puts a reserved TEID and address, all zero. -/
-@[req "REQ-29274-7.3.6-120" "REQ-29274-7.3.6-121"]
+@[req "REQ-29274-7.3.6-120" "REQ-29274-7.3.6-121" "REQ-29274-7.3.1-151" "REQ-29274-7.3.1-152"]
 def sgwUserFteid (restorationPending : Bool) (teid address : Nat) (i : Interface) :
     Option (Nat × Nat) :=
   if restorationPending then none
@@ -671,26 +673,26 @@ def sgwUserFteid (restorationPending : Bool) (teid address : Nat) (i : Interface
   else some (teid, address)
 
 /-- The PGW's user plane F-TEID with GTP on S5/S8. -/
-@[req "REQ-29274-7.3.6-122"]
+@[req "REQ-29274-7.3.6-122" "REQ-29274-7.3.1-153"]
 def pgwUserFteid (gtp : Bool) (fteid : Nat × Nat) : Option (Nat × Nat) :=
   if gtp then some fteid else none
 
 /-- With PMIP, the PGW's alternate user plane address and uplink GRE key when it
 differs from the control plane address. -/
-@[req "REQ-29274-7.3.6-123" "REQ-29274-7.3.6-124"]
+@[req "REQ-29274-7.3.6-123" "REQ-29274-7.3.6-124" "REQ-29274-7.3.1-154" "REQ-29274-7.3.1-155"]
 def pmipUserFteid (controlAddress : Nat) (alternate : Option Nat) (uplinkGreKey : Nat) :
     Option (Nat × Nat) :=
   (alternate.filter (· != controlAddress)).map (·, uplinkGreKey)
 
 /-- The BSS container: its type, 2, and what is available of Packet Flow Id,
 Radio Priority, SAPI and PS handover XID parameters. -/
-@[req "REQ-29274-7.3.6-125" "REQ-29274-7.3.6-126"]
+@[req "REQ-29274-7.3.6-125" "REQ-29274-7.3.6-126" "REQ-29274-7.3.1-156" "REQ-29274-7.3.1-157"]
 def bssContainer (packetFlow radioPriority sapi xid : Option Nat) : Nat × List Nat :=
   (2, packetFlow.toList ++ radioPriority.toList ++ sapi.toList ++ xid.toList)
 
 /-- The Transaction Identifier: on S3, S10 and S16 for a UE with GERAN or UTRAN
 modes, and over N26 it should go when one is stored. -/
-@[req "REQ-29274-7.3.6-127" "REQ-29274-7.3.6-128" "REQ-29274-7.3.6-129"]
+@[req "REQ-29274-7.3.6-127" "REQ-29274-7.3.6-128" "REQ-29274-7.3.6-129" "REQ-29274-7.3.1-158"]
 def transactionIdentifier (geranUtran stored : Bool) (i : Interface) : Presence :=
   if (i == .s3 || i == .s10 || i == .s16) && geranUtran then .shall
   else if i == .n26 && stored then .should
@@ -715,7 +717,7 @@ def oldContexts (israi : Bool) (contexts : List Nat) : List Nat :=
   if israi then contexts else []
 
 /-- The same IWK-SCEF was chosen by the target MME or SGSN. -/
-@[req "REQ-29274-7.3.7-008"]
+@[req "REQ-29274-7.3.7-008" "REQ-29274-7.3.3-006"]
 def sameIwkScefFlag (sourceScef : Option (List UInt8)) (targetScef : List UInt8) : Bool :=
   sourceScef == some targetScef
 
@@ -739,14 +741,14 @@ def recommendedForwardingType (interfaceType : Nat) : Bool := [23, 0, 3, 15].con
 
 /-- With a pending short message a target SGSN gives its SGSN number on S16 and
 S3, and a target MME its MME number on S10 and S3. -/
-@[req "REQ-29274-7.3.7-013" "REQ-29274-7.3.7-014"]
+@[req "REQ-29274-7.3.7-013" "REQ-29274-7.3.7-014" "REQ-29274-7.3.2-030" "REQ-29274-7.3.2-033"]
 def smsNodeNumber (pmtsmi : Bool) (target : Node) (i : Interface) : Bool :=
   pmtsmi &&
     ((target == .sgsn && (i == .s16 || i == .s3)) || (target == .mme && (i == .s10 || i == .s3)))
 
 /-- And its identifier when it supports Gdd (an S4-SGSN on S16 and S3) or SGd (a
 MME on S10 and S3). -/
-@[req "REQ-29274-7.3.7-015" "REQ-29274-7.3.7-016"]
+@[req "REQ-29274-7.3.7-015" "REQ-29274-7.3.7-016" "REQ-29274-7.3.2-034" "REQ-29274-7.3.2-035"]
 def smsNodeIdentifier (pmtsmi : Bool) (target : Node) (supportsDirect : Bool) (i : Interface) :
     Bool :=
   pmtsmi && supportsDirect &&
