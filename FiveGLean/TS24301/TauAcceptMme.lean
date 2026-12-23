@@ -42,7 +42,7 @@ inductive TaMode where
   deriving DecidableEq, Repr
 
 /-- A TAI list may be assigned, but never one that mixes NB-S1 and WB-S1 tracking areas. -/
-@[req "REQ-24301-5.5.3.2.4-004" "REQ-24301-5.5.3.2.4-005"]
+@[req "REQ-24301-5.5.3.2.4-005"]
 def taiListAssignable (l : List TaMode) : Bool :=
   !(l.contains .nbS1 && l.contains .wbS1)
 
@@ -72,12 +72,10 @@ def negotiatedDrxNbS1 (stored requested negotiated : Option Nat) : Option Nat ×
   | none => (none, stored)
 
 /-- Control plane CIoT EPS optimization indication and its overhead reduction variant. -/
-@[req "REQ-24301-5.5.3.2.4-012" "REQ-24301-5.5.3.2.4-013"]
 def cpCiotFeatureBits (ueOverheadReduction mmeAcceptsOverhead : Bool) : Bool × Bool :=
   (true, ueOverheadReduction && mmeAcceptsOverhead)
 
 /-- "SMS only" accepted for an NB-S1 only UE that requested it: result "SMS only", type "TA updating". -/
-@[req "REQ-24301-5.5.3.2.4-014"]
 def smsOnlyAccepted (nbS1 ueRequestedSmsOnly ueNbS1Only mmeAccepts : Bool) : Bool :=
   nbS1 && ueRequestedSmsOnly && ueNbS1Only && mmeAccepts
 
@@ -93,19 +91,20 @@ structure WusOutcome where
   newGuti : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4-016" "REQ-24301-5.5.3.2.4-017" "REQ-24301-5.5.3.2.4-018"]
-def wusAssistanceOutcome (requestedIe accepts emergencyAttach hasStored : Bool) : WusOutcome :=
-  if requestedIe && accepts then
+@[req "REQ-24301-5.5.3.2.4-016" "REQ-24301-5.5.3.2.4-018"]
+def wusAssistanceOutcome (ueSupports accepts requestedIe emergencyAttach hasStored : Bool) :
+    WusOutcome :=
+  if !requestedIe && hasStored then
+    { storesNegotiated := false, includesNegotiated := false, erasesNegotiated := true, newGuti := true }
+  else if ueSupports && accepts then
     { storesNegotiated := true, includesNegotiated := !emergencyAttach,
       erasesNegotiated := false, newGuti := !emergencyAttach }
-  else if !requestedIe && hasStored then
-    { storesNegotiated := false, includesNegotiated := false, erasesNegotiated := true, newGuti := true }
   else { storesNegotiated := false, includesNegotiated := false, erasesNegotiated := false,
          newGuti := false }
 
 /-- EMM-REGISTERED without PDN connection is indicated when both the UE and the MME support it,
 and both use that information. -/
-@[req "REQ-24301-5.5.3.2.4-019" "REQ-24301-5.5.3.2.4-020"]
+@[req "REQ-24301-5.5.3.2.4-019"]
 def noPdnConnectionSupported (ue mme : Bool) : Bool := ue && mme
 
 /-- Enhanced discontinuous coverage support. -/
@@ -120,7 +119,6 @@ structure SfParams where
   deleteMonitoringList : Bool := false
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4-023" "REQ-24301-5.5.3.2.4-024" "REQ-24301-5.5.3.2.4-025" "REQ-24301-5.5.3.2.4-026"]
 def SfParams.items (p : SfParams) : Nat :=
   (if p.waitTime.isSome then 1 else 0) + (if p.uplinkDelay.isSome then 1 else 0) +
   (if p.monitoringList.isSome then 1 else 0) + (if p.deleteMonitoringList then 1 else 0)
@@ -133,12 +131,12 @@ def sfParamsMayBeSent (ueSupportsSf mmeSfMode normalOrPeriodic : Bool) (p : SfPa
 
 /-- Unavailability period duration: the UE value or the one determined from satellite coverage;
 stored and sent in the Unavailability configuration IE. -/
-@[req "REQ-24301-5.5.3.2.4-031" "REQ-24301-5.5.3.2.4-032" "REQ-24301-5.5.3.2.4-033" "REQ-24301-5.5.3.2.4-034"]
+@[req "REQ-24301-5.5.3.2.4-032" "REQ-24301-5.5.3.2.4-033"]
 def unavailabilityDuration (fromUe fromCoverage : Option Nat) : Option Nat :=
   fromUe.orElse (fun _ => fromCoverage)
 
 /-- Start of the unavailability period, from the UE or from coverage, stored and sent. -/
-@[req "REQ-24301-5.5.3.2.4-035" "REQ-24301-5.5.3.2.4-036" "REQ-24301-5.5.3.2.4-037" "REQ-24301-5.5.3.2.4-038"]
+@[req "REQ-24301-5.5.3.2.4-036" "REQ-24301-5.5.3.2.4-037"]
 def unavailabilityStart (fromUe fromCoverage : Option Nat) : Option Nat :=
   fromUe.orElse (fun _ => fromCoverage)
 
@@ -149,7 +147,7 @@ def unavailabilityStartOrReceived (fromUe : Option Nat) (receivedAt : Nat) : Nat
 
 /-- The UE is unreachable until a normal update without unavailability information, and the
 connection is released at once when no start was provided. -/
-@[req "REQ-24301-5.5.3.2.4-040" "REQ-24301-5.5.3.2.4-041"]
+@[req "REQ-24301-5.5.3.2.4-041"]
 def unavailabilityReachability (providedInfo providedStart : Bool) : Bool × Bool :=
   (providedInfo, providedInfo && !providedStart)
 
@@ -159,7 +157,6 @@ inductive TimerBasis where
   | start
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4-042" "REQ-24301-5.5.3.2.4-043" "REQ-24301-5.5.3.2.4-044" "REQ-24301-5.5.3.2.4-045"]
 def timerBases (hasDuration hasStart : Bool) : List TimerBasis :=
   (if hasDuration then [TimerBasis.duration] else []) ++ (if hasStart then [TimerBasis.start] else [])
 
@@ -170,7 +167,6 @@ def keepsStoredUnavailability (ueProvides : Bool) : Bool := ueProvides
 def timersFromSfWait (sfWait : Option Nat) : Option Nat := sfWait
 
 /-- Bearer contexts that the MME deactivates locally because the UE reports them inactive. -/
-@[req "REQ-24301-5.5.3.2.4-048"]
 def bearersDeactivatedByStatus (activeInMme uePositive : List Nat) : List Nat :=
   activeInMme.filter (fun b => !uePositive.contains b)
 
@@ -182,18 +178,15 @@ def pdnDeactivatedLocally (defaultInactive isLastPdn noPdnSupported : Bool) : Bo
 
 /-- A local release of an MA PDU session follows the local deactivation of its default bearer
 when no non-3GPP user plane is established. -/
-@[req "REQ-24301-5.5.3.2.4-051"]
 def releasesMaPduSession (defaultDeactivated maHasNon3gppUserPlane : Bool) : Bool :=
   defaultDeactivated && !maHasNon3gppUserPlane
 
 /-- The accept carries an EPS bearer context status IE when the request had one, unless no bearer
 exists on the network side. -/
-@[req "REQ-24301-5.5.3.2.4-052"]
 def acceptHasBearerStatus (requestHadStatus anyBearer : Bool) : Bool := requestHadStatus && anyBearer
 
 /-- A TAI list that spans at most one location area is advisable for periodic updates of a UE
 attached for EPS and non-EPS services. -/
-@[req "REQ-24301-5.5.3.2.4-053"]
 def shouldLimitTaiListToOneLa (periodic combinedAttached : Bool) : Bool := periodic && combinedAttached
 
 /-- "Combined TA/LA updated" is indicated after a periodic update when the location area update
@@ -207,12 +200,12 @@ def mayIncludeT3412Extended (ueSupportsExtended : Bool) : Bool := ueSupportsExte
 
 /-- T3324 only when requested and PSM is accepted; the requested T3412 value is taken into
 account. -/
-@[req "REQ-24301-5.5.3.2.4-058" "REQ-24301-5.5.3.2.4-059"]
+@[req "REQ-24301-5.5.3.2.4-058"]
 def t3324Included (requested accepts : Bool) : Bool := requested && accepts
 
 /-- ISR is not activated when a T3324 value other than deactivated is sent, or for a UE attached
 for emergency bearer services only. -/
-@[req "REQ-24301-5.5.3.2.4-060" "REQ-24301-5.5.3.2.4-066" "REQ-24301-5.5.3.2.4-142"]
+@[req "REQ-24301-5.5.3.2.4-060" "REQ-24301-5.5.3.2.4-142"]
 def isrDeactivated (t3324Active emergencyOnly : Bool) : Bool := t3324Active || emergencyOnly
 
 /-- The accept informs the UE of locally deactivated bearers (all without the "active" flag, those
@@ -235,7 +228,8 @@ def attachedForEmergencyOnlyAfterN1 (n1ToS1 onlyEmergencyActive : Bool) : Bool :
 
 /-- Rejection when no active bearer remains. -/
 @[req "REQ-24301-5.5.3.2.4-068"]
-def mmeAcceptsWithoutActiveBearers (noActiveBearer : Bool) : Bool := !noActiveBearer
+def mmeAcceptsWithoutActiveBearers (lipaBearersDeactivated noActiveBearerRemains : Bool) : Bool :=
+  !(lipaBearersDeactivated && noActiveBearerRemains)
 
 /-- Action on a SIPTO at the local network PDN connection at completion of the procedure. -/
 inductive SiptoAction where
@@ -268,17 +262,16 @@ def keepsNasConnection (signallingActive cpCiotUsed : Bool) : Bool := signalling
 
 /-- Optional re-establishment for downlink data without "active" flag, except after a NAS
 signalling connection release request. -/
-@[req "REQ-24301-5.5.3.2.4-075" "REQ-24301-5.5.3.2.4-076"]
 def mayReestablishForDownlink (activeFlag cpCiotUsed releaseRequest : Bool) : Reestablish :=
   if activeFlag || releaseRequest then .nothing
   else if cpCiotUsed then .withoutControlPlaneOnly else .allActive
 
 /-- Extended protocol configuration options support, and the ePCO bit. -/
-@[req "REQ-24301-5.5.3.2.4-077" "REQ-24301-5.5.3.2.4-078"]
+@[req "REQ-24301-5.5.3.2.4-078"]
 def epcoBitAccept (mmeSupports ueIndicated : Bool) : Bool := mmeSupports && ueIndicated
 
 /-- RestrictEC bit and header compression configuration status. -/
-@[req "REQ-24301-5.5.3.2.4-079" "REQ-24301-5.5.3.2.4-080"]
+@[req "REQ-24301-5.5.3.2.4-079"]
 def restrictEcBit (ueSupports networkRestricts : Bool) : Bool := ueSupports && networkRestricts
 
 /-- T3448 is sent when the UE supports the back-off timer and congestion control applies. -/
@@ -296,7 +289,6 @@ def iwkN26Bit (ueN1 mmeInterworks mmeSupportsN26 : Bool) : Option Bool :=
   if ueN1 && mmeInterworks then some (!mmeSupportsN26) else none
 
 /-- Moving a PDN connection to N1 mode: reactivation requested at the end of the procedure. -/
-@[req "REQ-24301-5.5.3.2.4-086"]
 def mayDeactivateForInterworking (n1CapabilityNowSupported enableTransfer : Bool) : Bool :=
   n1CapabilityNowSupported && enableTransfer
 
@@ -316,8 +308,8 @@ def featureBitsA (ue15 net15 ueRel netRel uePagingVoice netPagingVoice : Bool) :
 
 /-- Reject paging request, paging restriction and paging timing collision control bits. -/
 @[req "REQ-24301-5.5.3.2.4-093" "REQ-24301-5.5.3.2.4-094" "REQ-24301-5.5.3.2.4-095"]
-def featureBitsB (ueRej netRej uePr netPr ueTc netTc : Bool) : Bool × Bool × Bool :=
-  (ueRej && netRej, uePr && netPr, ueTc && netTc)
+def featureBitsB (ueRej netRej mmeSetsRelease uePr netPr ueTc netTc : Bool) : Bool × Bool × Bool :=
+  (ueRej && netRej, uePr && (ueRej && netRej || mmeSetsRelease) && netPr, ueTc && netTc)
 
 /-- Ciphering key data is returned when requested and valid data exists. -/
 @[req "REQ-24301-5.5.3.2.4-096"]
@@ -330,20 +322,23 @@ def keepsPagingRestriction (musim restrictionIeIncluded : Bool) : Bool :=
 
 /-- Negotiated IMSI offset: the MME value if it differs, else the UE's value; an alternative IMSI
 is computed and stored; a new GUTI is assigned. -/
-@[req "REQ-24301-5.5.3.2.4-098" "REQ-24301-5.5.3.2.4-099" "REQ-24301-5.5.3.2.4-100" "REQ-24301-5.5.3.2.4-101"]
+@[req "REQ-24301-5.5.3.2.4-099" "REQ-24301-5.5.3.2.4-100"]
 def negotiatedImsiOffset (requested : Nat) (mmeValue : Option Nat) : Nat :=
   match mmeValue with
   | some v => if v != requested then v else requested
   | none => requested
 
 /-- Access technology utilization control IE, never restricting the current cell's technology. -/
-@[req "REQ-24301-5.5.3.2.4-102" "REQ-24301-5.5.3.2.4-103"]
-def atucIeIncluded (ueSupports networkApplies restrictsCurrentRat : Bool) : Bool :=
-  ueSupports && networkApplies && !restrictsCurrentRat
+@[req "REQ-24301-5.5.3.2.4-102"]
+def atucIeIncluded (ueSupports networkApplies : Bool) : Bool := ueSupports && networkApplies
+
+/-- The access technology of the E-UTRAN cell of the request is not indicated as restricted. -/
+@[req "REQ-24301-5.5.3.2.4-103"]
+def atucRestrictedTechnologies (wanted : List Nat) (currentAccessTechnology : Nat) : List Nat :=
+  wanted.filter (· != currentAccessTechnology)
 
 /-- The stored alternative IMSI is erased when no IMSI offset was requested in a non-periodic
 update; a new GUTI is assigned. -/
-@[req "REQ-24301-5.5.3.2.4-106"]
 def erasesAlternativeImsi (musim offsetRequested periodic hasStored : Bool) : Bool :=
   musim && !offsetRequested && !periodic && hasStored
 
@@ -358,22 +353,22 @@ inductive PagingRestrictionDecision where
   | rejected
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4-108" "REQ-24301-5.5.3.2.4-109"]
 def storesPagingRestriction : PagingRestrictionDecision → Bool
   | .accepted => true
   | .rejected => false
 
-@[req "REQ-24301-5.5.3.2.4-110" "REQ-24301-5.5.3.2.4-111"]
+@[req "REQ-24301-5.5.3.2.4-111"]
 def discardsPagingRestriction : PagingRestrictionDecision → Bool
   | .accepted => false
   | .rejected => true
 
 /-- Forbidden TAIs from satellite E-UTRAN: some but not all TAIs are forbidden, in the roaming
 list, the regional provision list or both. -/
-@[req "REQ-24301-5.5.3.2.4-154" "REQ-24301-5.5.3.2.4-155" "REQ-24301-5.5.3.2.4-156" "REQ-24301-5.5.3.2.4-157"]
-def forbiddenTaisReported (forbiddenForRoaming forbiddenRegional total : Nat) : Bool :=
-  (0 < forbiddenForRoaming && forbiddenForRoaming < total) ||
-  (0 < forbiddenRegional && forbiddenRegional < total)
+@[req "REQ-24301-5.5.3.2.4-154"]
+def forbiddenTaisReported (forbiddenForRoaming forbiddenRegional : List Nat) (total : Nat) :
+    Option (List Nat × List Nat) :=
+  let n := forbiddenForRoaming.length + forbiddenRegional.length
+  if 0 < n && n < total then some (forbiddenForRoaming, forbiddenRegional) else none
 
 /-- The GUTI and the negotiated IMSI offset become valid once TRACKING AREA UPDATE COMPLETE is
 received: T3450 stops. -/
@@ -387,10 +382,10 @@ inductive SecurityAction where
   deriving DecidableEq, Repr
 
 @[req "REQ-24301-5.5.3.2.4-190" "REQ-24301-5.5.3.2.4-191" "REQ-24301-5.5.3.2.4-192" "REQ-24301-5.5.3.2.4-193"]
-def securityActionIdleFromGeranIu (ekSiIncluded canRetrieve validCksn hasAdditionalGuti : Bool) :
-    SecurityAction :=
+def securityActionIdleFromGeranIu (ekSiIncluded canRetrieve validCksn hasAdditionalGuti
+    treatsAsNotRetrieved : Bool) : SecurityAction :=
   if ekSiIncluded then
-    (if canRetrieve && hasAdditionalGuti then .useCurrentContext
+    (if canRetrieve && !(!hasAdditionalGuti && treatsAsNotRetrieved) then .useCurrentContext
      else if validCksn then .mapNewContextAndSmc else .rejectOrNone)
   else .rejectOrNone
 
@@ -405,16 +400,16 @@ def followsClause4423 (n1ToS1Idle ekSi5gNas : Bool) : Bool := n1ToS1Idle && ekSi
 
 /-- Non-current native context: removed without a valid KSIASME, else the MME may run a security
 mode control. -/
-@[req "REQ-24301-5.5.3.2.4-198" "REQ-24301-5.5.3.2.4-199" "REQ-24301-5.5.3.2.4-201" "REQ-24301-5.5.3.2.4-204"]
+@[req "REQ-24301-5.5.3.2.4-199" "REQ-24301-5.5.3.2.4-201"]
 def nonCurrentNativeHandling (validKsi : Bool) : Bool × Bool := (!validKsi, validKsi)
 
 /-- Protection of the accept with the K'ASME based context, taking the mapped context into use. -/
-@[req "REQ-24301-5.5.3.2.4-200" "REQ-24301-5.5.3.2.4-205" "REQ-24301-5.5.3.2.4-206" "REQ-24301-5.5.3.2.4-207"]
+@[req "REQ-24301-5.5.3.2.4-200" "REQ-24301-5.5.3.2.4-206"]
 def protectsAcceptWithMapped (validKsi : Bool) : Bool := !validKsi
 
 /-- The MME may send a UE radio capability ID or a deletion indication to a RACS UE in WB-S1;
 the common procedure state follows. -/
-@[req "REQ-24301-5.5.3.2.4-208" "REQ-24301-5.5.3.2.4-209"]
+@[req "REQ-24301-5.5.3.2.4-208"]
 def mayIncludeRadioCapabilityId (wbS1 racs : Bool) : Bool := wbS1 && racs
 
 /-- The maximum time offset for discontinuous coverage may be provided. -/
@@ -428,16 +423,27 @@ def sfDerivedTimers (sfWait : Option Nat) : Option Nat := sfWait
 def includesEpsUpdateResult (disasterUpdate disasterAttachable : Bool) : Bool :=
   !(disasterUpdate && disasterAttachable)
 
+/-- A GUTI of the request, with the PLMN that assigned it. -/
+structure DisasterGuti where
+  plmn : Nat
+  mappedFrom5g : Bool
+  sameCountry : Bool
+  deriving DecidableEq, Repr
+
 /-- The PLMN with disaster condition: the UE indicated one, or one in the Additional GUTI or EPS
 mobile identity mapped from the 5G-GUTI, or one determined by agreement. -/
 @[req "REQ-24301-5.5.3.2.4-234" "REQ-24301-5.5.3.2.4-235" "REQ-24301-5.5.3.2.4-236" "REQ-24301-5.5.3.2.4-237"]
-def plmnWithDisasterCondition (ueIndicated additionalGutiPlmn identityPlmn agreementPlmn : Option Nat) :
-    Option Nat :=
-  ueIndicated.orElse (fun _ => additionalGutiPlmn.orElse (fun _ => identityPlmn.orElse (fun _ => agreementPlmn)))
+def plmnWithDisasterCondition (ueIndicated : Option Nat)
+    (additionalGuti identityGuti : Option DisasterGuti) (agreement : Option Nat) : Option Nat :=
+  match ueIndicated with
+  | some p => some p
+  | none =>
+    match additionalGuti.or identityGuti with
+    | some g => if g.mappedFrom5g && g.sameCountry then some g.plmn else agreement
+    | none => agreement
 
 /-- The MME erases the alternative IMSI on TRACKING AREA UPDATE COMPLETE when the UE had an
 offset the accept does not contain. -/
-@[req "REQ-24301-5.5.3.2.4-173"]
 def mmeErasesAlternativeImsiOnComplete (ueHasOffset acceptHasOffset : Bool) : Bool :=
   ueHasOffset && !acceptHasOffset
 
