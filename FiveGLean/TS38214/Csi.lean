@@ -86,7 +86,7 @@ theorem sp_report_supported (r : CsiRsResType) (h : r ≠ .aperiodic) :
 /-- Reporting rule when both the NZP CSI-RS and the CSI-IM resources are configured: semi-persistent
 reporting requires both to be periodic or semi-persistent, aperiodic reporting accepts all three
 time domain behaviours. `nzp` and `im` are the resource types of the two resources. -/
-@[req "REQ-38214-5.2.1.4-068" "REQ-38214-5.2.1.4-069"]
+@[req "REQ-38214-5.2.1.4-070" "REQ-38214-5.2.1.4-071"]
 def reportWhenResources (t : ReportConfigType) (nzp im : CsiRsResType) : Bool :=
   match t with
   | .semiPersistentOnPucch | .semiPersistentOnPusch =>
@@ -186,7 +186,8 @@ structure GranularityCfg where
 
 /-- Wideband granularity of the report quantities based on CQI/PMI formats: `cri-RI-PMI-CQI`,
 `cri-RI-LI-PMI-CQI`, `cri-RI-i1`, `cri-RI-CQI` and `cri-RI-i1-CQI`. -/
-@[req "REQ-38214-5.2.1.4-055" "REQ-38214-5.2.1.4-056" "REQ-38214-5.2.1.4-057" "REQ-38214-5.2.1.4-058"]
+@[req "REQ-38214-5.2.1.4-057" "REQ-38214-5.2.1.4-058"
+  "REQ-38214-5.2.1.4-059" "REQ-38214-5.2.1.4-060"]
 def GranularityCfg.isWidebandCqiPmi (c : GranularityCfg) : Bool :=
   match c.quantity with
   | .criRiPmiCqi =>
@@ -199,7 +200,7 @@ def GranularityCfg.isWidebandCqiPmi (c : GranularityCfg) : Bool :=
 
 /-- Wideband granularity of the beam management report quantities (RSRP, SINR and index
 reports). -/
-@[req "REQ-38214-5.2.1.4-059"]
+@[req "REQ-38214-5.2.1.4-061"]
 def GranularityCfg.isWidebandBeam (c : GranularityCfg) : Bool :=
   match c.quantity with
   | .criRsrp | .ssbIndexRsrp | .criSinr | .ssbIndexSinr | .criRsrpIndex | .ssbIndexRsrpIndex
@@ -208,7 +209,8 @@ def GranularityCfg.isWidebandBeam (c : GranularityCfg) : Bool :=
   | _ => false
 
 /-- Wideband granularity of the `tdcp`, `cjtc-*` and CLI report quantities. -/
-@[req "REQ-38214-5.2.1.4-060" "REQ-38214-5.2.1.4-061" "REQ-38214-5.2.1.4-062" "REQ-38214-5.2.1.4-063"]
+@[req "REQ-38214-5.2.1.4-062" "REQ-38214-5.2.1.4-063"
+  "REQ-38214-5.2.1.4-064" "REQ-38214-5.2.1.4-065"]
 def GranularityCfg.isWidebandOther (c : GranularityCfg) : Bool :=
   match c.quantity with
   | .tdcp | .cjtcDd | .cjtcF | .cjtcDdF => true
@@ -218,7 +220,7 @@ def GranularityCfg.isWidebandOther (c : GranularityCfg) : Bool :=
 
 /-- A CSI Reporting Setting has wideband frequency granularity exactly in the cases listed in
 clause 5.2.1.4; otherwise it has sub-band granularity. -/
-@[req "REQ-38214-5.2.1.4-054" "REQ-38214-5.2.1.4-064"]
+@[req "REQ-38214-5.2.1.4-056" "REQ-38214-5.2.1.4-066"]
 def GranularityCfg.isWideband (c : GranularityCfg) : Bool :=
   c.isWidebandCqiPmi || c.isWidebandBeam || c.isWidebandOther
 
@@ -226,7 +228,7 @@ def GranularityCfg.isWideband (c : GranularityCfg) : Bool :=
 def GranularityCfg.isSubband (c : GranularityCfg) : Bool := !c.isWideband
 
 /-- A bandwidth part with fewer than 24 PRBs is expected to be used with a wideband setting. -/
-@[req "REQ-38214-5.2.1.4-066"]
+@[req "REQ-38214-5.2.1.4-068"]
 def bwpGranularityExpected (nPrb : Nat) (c : GranularityCfg) : Bool :=
   24 ≤ nPrb || c.isWideband
 
@@ -242,13 +244,15 @@ theorem beam_reports_wideband (c : GranularityCfg) (h : c.quantity = .criRsrp) :
 /-- Periodic or semi-persistent report on PUCCH: `(N_slot^{frame,μ} · n_f + n_s − T_offset) mod
 T_CSI = 0` with `N_slot^{frame,μ}` slots per frame of the UL BWP, system frame number `n_f`,
 slot `n_s` in the frame, periodicity `T_CSI` and offset `T_offset` of `reportSlotConfig`. -/
-@[req "REQ-38214-5.2.1.4-022" "REQ-38214-5.2.1.4-023" "REQ-38214-5.2.1.4-024"]
+@[req "REQ-38214-5.2.1.4-022" "REQ-38214-5.2.1.4-023"
+  "REQ-38214-5.2.1.4-024" "REQ-38214-5.2.1.4-025"]
 def periodicReportSlot (slotsPerFrame nf ns tCsi tOff : Nat) : Bool :=
   (((slotsPerFrame * nf + ns : Nat) : Int) - tOff) % (tCsi : Int) == 0
 
 /-- Semi-persistent report on PUSCH: same equation with the frame and slot of the initial
 semi-persistent PUSCH transmission of the activating DCI in place of `T_offset`. -/
-@[req "REQ-38214-5.2.1.4-025" "REQ-38214-5.2.1.4-026" "REQ-38214-5.2.1.4-027"]
+@[req "REQ-38214-5.2.1.4-026" "REQ-38214-5.2.1.4-027"
+  "REQ-38214-5.2.1.4-028" "REQ-38214-5.2.1.4-029"]
 def spPuschReportSlot (slotsPerFrame nf ns tCsi nfInit nsInit : Nat) : Bool :=
   (((slotsPerFrame * nf + ns : Nat) : Int) - ((slotsPerFrame * nfInit + nsInit : Nat) : Int)) %
     (tCsi : Int) == 0
@@ -288,22 +292,23 @@ inductive UlDciFormat where
 /-- Choice of the slot offset list: `reportSlotOffsetListDCI-0-2` for DCI format 0_2 if
 configured, `reportSlotOffsetListDCI-0-1` for DCI format 0_1 or 0_3 if configured, otherwise the
 default list `reportSlotOffsetList`. -/
-@[req "REQ-38214-5.2.1.4-028" "REQ-38214-5.2.1.4-029" "REQ-38214-5.2.1.4-030"
-  "REQ-38214-5.2.1.4-031"]
+@[req "REQ-38214-5.2.1.4-030" "REQ-38214-5.2.1.4-031"
+  "REQ-38214-5.2.1.4-032" "REQ-38214-5.2.1.4-033"]
 def reportOffsetListSource (fmt : UlDciFormat) (list02Cfg list01Cfg : Bool) : OffsetListSource :=
   if fmt = .f0_2 ∧ list02Cfg then .dci02List
   else if (fmt = .f0_1 ∨ fmt = .f0_3) ∧ list01Cfg then .dci01List
   else .defaultList
 
 /-- The offset is one entry of the configured list, selected by the DCI. -/
-@[req "REQ-38214-5.2.1.4-032"]
+@[req "REQ-38214-5.2.1.4-034"]
 def selectedReportOffset (offsets : List Nat) (dciIndex : Nat) : Option Nat := offsets[dciIndex]?
 
 /-! ### Sub-band sizes -/
 
 /-- Table 5.2.1.4-2: the two configurable sub-band sizes for a bandwidth part of `nPrb` PRBs;
 `none` below 24 and above 275 PRBs. -/
-@[req "REQ-38214-5.2.1.4-033" "REQ-38214-5.2.1.4-036" "REQ-38214-5.2.1.4-037" "REQ-38214-5.2.1.4-038"]
+@[req "REQ-38214-5.2.1.4-035" "REQ-38214-5.2.1.4-038"
+  "REQ-38214-5.2.1.4-039" "REQ-38214-5.2.1.4-040"]
 def subbandSizeChoices (nPrb : Nat) : Option (Nat × Nat) :=
   if nPrb < 24 then none
   else if nPrb ≤ 72 then some (4, 8)
@@ -313,7 +318,7 @@ def subbandSizeChoices (nPrb : Nat) : Option (Nat × Nat) :=
 
 /-- The first sub-band has `NSB − N_start mod NSB` PRBs, the last has the remaining PRBs
 (`(N_start + N_size) mod NSB`, or `NSB` when that is 0) and all others have `NSB` PRBs. -/
-@[req "REQ-38214-5.2.1.4-067"]
+@[req "REQ-38214-5.2.1.4-069"]
 def subbandPartition (nStart nSize nsb : Nat) : List Nat :=
   let first := nsb - nStart % nsb
   let full := (nSize - first) / nsb
