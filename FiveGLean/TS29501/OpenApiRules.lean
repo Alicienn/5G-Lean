@@ -35,13 +35,14 @@ structure PatchBodyDef where
 
 /-- JSON Merge Patch: the content key is `application/merge-patch+json` and every attribute allowed to
 be removed is nullable. -/
-@[req "REQ-29501-5.3.8.2-001" "REQ-29501-5.3.8.2-002" "REQ-29501-5.3.8.2-003" "REQ-29501-5.3.8.2-004"]
+@[req "REQ-29501-5.3.8.2-001" "REQ-29501-5.3.8.2-004"]
 def mergePatchBodyOk (b : PatchBodyDef) : Bool :=
   b.mediaType == "application/merge-patch+json" && b.removable.all b.nullable.contains
 
-/-- Whether `additionalProperties: false` is set may be freely chosen. -/
+/-- `additionalProperties: false` may be set or not: the body stays conformant either way. -/
 @[req "REQ-29501-5.3.8.2-005"]
-def mergePatchStrict (b : PatchBodyDef) : Bool := b.noAdditional
+theorem mergePatch_additional_optional (b : PatchBodyDef) (flag : Bool) :
+    mergePatchBodyOk { b with noAdditional := flag } = mergePatchBodyOk b := rfl
 
 /-- JSON Patch operations. -/
 inductive JsonPatchOp where
@@ -54,15 +55,18 @@ structure JsonPatchItem where
   path : String
   /-- Operation. -/
   op : JsonPatchOp
+  /-- Schema of the value updated or added. -/
+  valueType : String := ""
   deriving DecidableEq, Repr
 
-/-- The allowed modifications of an API: tuples of pointer and operations; a patch item is allowed when
-it is listed, or when an open alternative is present. -/
+/-- The allowed modifications of an API: `<path, op, value>` tuples; a patch item is allowed when
+it is one of them, or when an open alternative is present. -/
 @[req "REQ-29501-5.3.8.3-001" "REQ-29501-5.3.8.3-002" "REQ-29501-5.3.8.3-003"]
-def jsonPatchItemAllowed (mediaType : String) (allowed : List (String × List JsonPatchOp))
+def jsonPatchItemAllowed (mediaType : String) (allowed : List (String × List JsonPatchOp × String))
     (openAlternative : Bool) (i : JsonPatchItem) : Bool :=
   mediaType == "application/json-patch+json" &&
-  (openAlternative || allowed.any (fun (p, ops) => p == i.path && ops.contains i.op))
+  (openAlternative ||
+    allowed.any (fun (p, ops, v) => p == i.path && ops.contains i.op && v == i.valueType))
 
 /-- A JSON pointer: empty, or a sequence of `/`-prefixed tokens. -/
 def isJsonPointer (s : String) : Bool := s.isEmpty || s.startsWith "/"
@@ -75,10 +79,17 @@ structure MultipartPart where
   contentType : String
   deriving DecidableEq, Repr
 
+/-- A boundary as RFC 2046 defines it: 1 to 70 characters of the allowed set, not ending with a
+space. -/
+def boundaryOk (b : String) : Bool :=
+  !b.isEmpty && b.length ≤ 70 &&
+  b.toList.all (fun c => c.isAlphanum && c.toNat < 128 || "'()+_,-./:=? ".toList.contains c) &&
+  b.toList.getLast? != some ' '
+
 /-- The multipart/mixed rules: content key, boundary, first body part. -/
 @[req "REQ-29501-5.3.8.4-001" "REQ-29501-5.3.8.4-002" "REQ-29501-5.3.8.4-003"]
 def multipartPatchOk (mediaType : String) (boundary : String) (parts : List MultipartPart) : Bool :=
-  mediaType == "multipart/mixed" && !boundary.isEmpty && boundary.length ≤ 70 &&
+  mediaType == "multipart/mixed" && boundaryOk boundary &&
   (match parts with
    | p :: _ => p.contentId == "patch" && p.contentType == "application/json-patch+json"
    | [] => false)
@@ -96,7 +107,7 @@ def encodeValue (s : String) : List Char :=
 
 /-- An array of strings with `style: form` and `explode: false`: the values are percent-encoded, so a
 comma inside a value is escaped, and the values are separated by an unescaped comma. -/
-@[req "REQ-29501-5.3.13-005" "REQ-29501-5.3.13-007" "REQ-29501-5.3.13-008"]
+@[req "REQ-29501-5.3.13-007" "REQ-29501-5.3.13-008"]
 def formatArray (vs : List String) : List Char :=
   (vs.map encodeValue).foldr (fun v acc => if acc.isEmpty then v else v ++ [','] ++ acc) []
 
@@ -110,19 +121,20 @@ inductive QueryFormat where
 
 /-- Formatting rules by kind: objects and arrays of objects in JSON syntax, arrays of simple types with
 `style: form` and `explode: false`; the omitted `content` or `style` keywords take the default values. -/
-@[req "REQ-29501-5.3.13-001" "REQ-29501-5.3.13-002" "REQ-29501-5.3.13-003" "REQ-29501-5.3.13-004"]
+@[req "REQ-29501-5.3.13-004" "REQ-29501-5.3.13-006"]
 def queryFormatFor (structured : Bool) (declared : Option QueryFormat) : QueryFormat :=
   match declared with
   | some f => f
   | none => if structured then .content "application/json" else .form "form" false
 
 /-- The defaults for an array of simple types when `style` and `explode` are omitted. -/
-@[req "REQ-29501-5.3.13-006"]
 theorem default_array_format : queryFormatFor false none = .form "form" false := rfl
 
-/-- A parameter with an array of simple types has the form style without explosion. -/
-def queryFormatOk (isSimpleArray : Bool) (f : QueryFormat) : Bool :=
-  !isSimpleArray || f == .form "form" false
+/-- The format a structured query parameter has to have: JSON syntax for objects and arrays of
+objects, the form style without explosion for arrays of simple types. -/
+@[req "REQ-29501-5.3.13-003" "REQ-29501-5.3.13-005"]
+def queryFormatOk (ofObjects : Bool) (f : QueryFormat) : Bool :=
+  if ofObjects then f == .content "application/json" else f == .form "form" false
 
 /-! ## Presence conditions with `required` (5.3.14) -/
 
@@ -153,7 +165,7 @@ inductive Pattern where
 
 /-- Whether an object with the given presence satisfies the JSON schema of a pattern, as the schema
 constructions evaluate: `required` lists, `anyOf`, `oneOf`, `not` and `allOf`/`if`. -/
-@[req "REQ-29501-5.3.14-001" "REQ-29501-5.3.14-002" "REQ-29501-5.3.14-003" "REQ-29501-5.3.14-004"]
+@[req "REQ-29501-5.3.14-003" "REQ-29501-5.3.14-004"]
 def schemaHolds (p : Pattern) (x : Present) : Bool :=
   match p with
   | .requiredA => x.a
@@ -206,8 +218,8 @@ def AccessType.text : AccessType → String
 
 /-- The access type to use for an operation: `read` for GET, `create` for POST or PUT that create in a
 collection or store, `modify` for PUT, PATCH or DELETE on a document, `invoke` for POST of a custom
-operation. `write` stands for any operation that creates, modifies or deletes. -/
-@[req "REQ-29501-5.3.16-008" "REQ-29501-5.3.16-009" "REQ-29501-5.3.16-010" "REQ-29501-5.3.16-011"]
+operation. -/
+@[req "REQ-29501-5.3.16-009" "REQ-29501-5.3.16-010" "REQ-29501-5.3.16-011" "REQ-29501-5.3.16-012"]
 def accessTypeFor (m : Method) (target : Archetype) (isCreation isCustomOp : Bool) : Option AccessType :=
   match m with
   | .get => some .read
@@ -217,28 +229,49 @@ def accessTypeFor (m : Method) (target : Archetype) (isCreation isCustomOp : Boo
             else if target == .document then some .modify else none
   | .patch | .delete => if target == .document then some .modify else none
 
+/-- Whether `write` covers an operation: one that creates, modifies or deletes resource
+representations. -/
+@[req "REQ-29501-5.3.16-013"]
+def writeCovers (m : Method) (target : Archetype) (isCreation isCustomOp : Bool) : Bool :=
+  accessTypeFor m target isCreation isCustomOp == some .create ||
+  accessTypeFor m target isCreation isCustomOp == some .modify
+
 /-- A resource/operation-level scope: service name, resource names or custom operation, and optionally
 the type of access. -/
-@[req "REQ-29501-5.3.16-007" "REQ-29501-5.3.16-012" "REQ-29501-5.3.16-013"]
+@[req "REQ-29501-5.3.16-007"]
 def scopeName (service : String) (resource : List String) (access : Option AccessType) : String :=
   String.intercalate ":" (service :: resource ++ (access.map AccessType.text).toList)
 
-/-- The security requirements of an API: optional security (`{}`) and the OAuth 2.0 scheme with the
-service-level scope as the only scope, optionally with resource-level requirements. -/
-@[req "REQ-29501-5.3.16-001" "REQ-29501-5.3.16-002" "REQ-29501-5.3.16-003" "REQ-29501-5.3.16-004"]
+/-- The top-level security requirement of an API: optional security (`{}`) and the OAuth 2.0 scheme
+with the service-level scope as the only scope. -/
+@[req "REQ-29501-5.3.16-003" "REQ-29501-5.3.16-004"]
 def securityOk (apiName : String) (hasEmptyAlternative : Bool) (schemeScopes : List String) : Bool :=
   hasEmptyAlternative && schemeScopes == [apiName]
 
-/-- With additional scopes, the operation-level alternative lists the service scope and the specific
-scope as well. -/
+/-- The alternatives of a resource/operation-level `security` field: `{}` (no scheme), the service
+scope alone, and the service scope with each set of further scopes. -/
+def operationSecurity (scheme apiName : String) (further : List (List String)) :
+    List (Option (String × List String)) :=
+  none :: some (scheme, [apiName]) :: further.map (fun s => some (scheme, apiName :: s))
+
+/-- `{}` and the requirement with the API name as only scope are always listed. -/
 @[req "REQ-29501-5.3.16-005" "REQ-29501-5.3.16-006"]
-def operationSecurityOk (apiName : String) (hasEmptyAlternative : Bool) (scopes : List String)
-    (opScope : String) : Bool :=
-  hasEmptyAlternative && scopes.contains apiName && scopes.contains opScope
+theorem operationSecurity_base (scheme api : String) (further : List (List String)) :
+    none ∈ operationSecurity scheme api further ∧
+    some (scheme, [api]) ∈ operationSecurity scheme api further := by
+  simp [operationSecurity]
+
+/-- An operation needing one or two further scopes lists the API name with them. -/
+@[req "REQ-29501-5.3.16-014" "REQ-29501-5.3.16-015"]
+theorem operationSecurity_further (scheme api s t : String) (further : List (List String)) :
+    ([s] ∈ further → some (scheme, [api, s]) ∈ operationSecurity scheme api further) ∧
+    ([s, t] ∈ further → some (scheme, [api, s, t]) ∈ operationSecurity scheme api further) := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;>
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨_, h, rfl⟩))
 
 /-- Extension of a common data type: the new type combines the common one by reference with the
 additional attributes using `allOf`. -/
-@[req "REQ-29501-5.3.17-001" "REQ-29501-5.3.17-002" "REQ-29501-5.3.17-003"]
+@[req "REQ-29501-5.3.17-002"]
 def extendCommon (commonRef : String) (extra : List (String × Schema)) : Schema :=
   .composed .allOf [.ref commonRef, .object none extra]
 
@@ -249,15 +282,14 @@ def operationIdsAssigned (ids : List (Option String)) : Bool := ids.all Option.i
 /-! ## Description formatting and boolean `true` only (5.3.19, 5.3.20) -/
 
 /-- A line ending with two normal spaces keeps its line break in the output. -/
-@[req "REQ-29501-5.3.19-001" "REQ-29501-5.3.19-002" "REQ-29501-5.3.19-003"]
+@[req "REQ-29501-5.3.19-002" "REQ-29501-5.3.19-003"]
 def hasHardBreak (l : List Char) : Bool := l.length ≥ 2 && l.reverse.take 2 == [' ', ' ']
 
 /-- A bulleted list line starts with a hyphen. -/
-@[req "REQ-29501-5.3.19-004"]
 def isBulletLine (l : List Char) : Bool := (l.dropWhile (· == ' ')).head? == some '-'
 
 /-- Single-line output: a single YAML line, or the `>` folded block (preferred for long lines). -/
-@[req "REQ-29501-5.3.19-005" "REQ-29501-5.3.19-006" "REQ-29501-5.3.19-007"]
+@[req "REQ-29501-5.3.19-007"]
 def preferredFolding (descriptionLength : Nat) (usesFoldedBlock : Bool) : Bool :=
   descriptionLength ≤ 80 || usesFoldedBlock
 
@@ -269,26 +301,10 @@ def trueOnlyBooleanOk (onlyTrueAllowed : Bool) (descr : String) (enumValues : Li
   ((descr.splitOn "Presence of this IE with false value shall be prohibited").length > 1 &&
    enumValues == [true])
 
-/-! ## Annexes C and E -/
+/-! ## Annex E -/
 
-/-- Annex C: the resources consumed are defined first, with the archetype when it matches exactly; a
-document may have child resources; the consumer alone decides what is added to or deleted from a store;
-a custom operation may modify the associated resource in a special way. -/
-@[req "REQ-29501-C.0-001" "REQ-29501-C.0-002" "REQ-29501-C.1-001" "REQ-29501-C.3-001"]
-def resourceDesignOk (resourcesDefinedFirst archetypeMatches usesArchetype : Bool) : Bool :=
-  resourcesDefinedFirst && (!archetypeMatches || usesArchetype)
-
-/-- A store is modified only by its consumer. -/
-@[req "REQ-29501-C.3-001"]
-def storeModificationAllowed (byConsumer : Bool) : Bool := byConsumer
-
-/-- A custom operation may modify the associated resource. -/
-@[req "REQ-29501-C.4-001"]
-def customOperationMayModify (_associatedResource : String) : Bool := true
-
-/-- Annex E: all elements of an array are of the same type in OpenAPI; a consumer may subscribe to
-changes of a resource representation. -/
-@[req "REQ-29501-E-001" "REQ-29501-E-002"]
+/-- Annex E: all elements of an array are of the same type in OpenAPI. -/
+@[req "REQ-29501-E-001"]
 def arrayElementsHomogeneous (kinds : List String) : Bool :=
   match kinds with
   | [] => true

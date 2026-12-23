@@ -23,8 +23,9 @@ private def elemOk : String → JsonVal → Bool
 #guard customResponseBodyOk elemOk (.array "int") (some (.arr [.prim "int"]))
 #guard callbackRequestBodyOk elemOk (.map .string "int") (some (.obj [("a", .prim "int")]))
 #guard callbackResponseBodyOk elemOk .none none && !callbackResponseBodyOk elemOk .none (some (.obj []))
-#guard customBodyCardinality (.plain "Obj") .O == some .zeroOrOne && callbackBodyCardinality .none .M == none
-#guard customPresenceText .M == "M" && callbackPresenceText .O == "O"
+#guard customBodyCardinalityOk (.plain "Obj") .O (some .zeroOrOne) && callbackBodyCardinalityOk .none .M none
+#guard !customBodyCardinalityOk (.plain "Obj") .M (some .zeroOrOne) && !callbackBodyCardinalityOk .none .M (some .one)
+#guard customParsePresence "M" == some .M && callbackParsePresence "X" == none
 #guard customStatusTableOk [200] [] [307] [307] && callbackStatusTableOk [204] [204] [] [204]
 #guard callbackSpecOk false false false && callbackSpecOk true true true && !callbackSpecOk true false true
 private def spec : ResourceSpec :=
@@ -34,7 +35,8 @@ private def spec : ResourceSpec :=
 
 #guard dataModelOk allKinds true && !dataModelOk allKinds false
 #guard allKinds.length == 6
-#guard stringsEqual false "Abc" "Abc" && !stringsEqual false "Abc" "abc" && stringsEqual true "0xAB" "0xab"
+#guard stringsEqual (.text false) "Abc" "Abc" && !stringsEqual (.text false) "Abc" "abc"
+#guard stringsEqual (.text true) "Abc" "abc" && stringsEqual .hexOctets "0AFF" "0aff" && stringsEqual .numeric "1E3" "1e3"
 
 private def st : StructType :=
   { attrs := [{ name := "supi", dtype := .plain "str", presence := .M },
@@ -44,7 +46,7 @@ private def st : StructType :=
 #guard st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str")])
 #guard st.conforms elemOk (fun _ => true) (.obj [("supi", .prim "str"), ("extra", .prim "int")])
 #guard !st.conforms elemOk (fun _ => true) (.obj [("supi", .prim "str")])
-#guard !st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("extra", .prim "int")])
+#guard st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("extra", .prim "int")])
 #guard !st.conforms elemOk (fun _ => false) (.obj [])
 #guard !st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "str"), ("unknown", .prim "str")])
 #guard !st.conforms elemOk (fun _ => false) (.obj [("supi", .prim "int")])
@@ -54,9 +56,9 @@ private def aSupi : AttrDef := { name := "supi", dtype := .plain "str", presence
 private def aGpsis : AttrDef := { name := "gpsis", dtype := .array "str", presence := .O }
 private def aExtra : AttrDef := { name := "extra", dtype := .plain "int", presence := .C }
 #guard attributeValueOk elemOk aGpsis (.arr [.prim "str"]) && !attributeValueOk elemOk aGpsis (.prim "str")
-#guard attrCardinality aSupi == some .one && attrCardinality aExtra == some .zeroOrOne
-#guard applicabilityOk true { name := "a", dtype := .plain "int", presence := .O, applicability := ["F1"] }
-#guard !applicabilityOk true { name := "a", dtype := .plain "int", presence := .O }
+#guard attrCardinalityOk aSupi (some .one) && attrCardinalityOk aExtra (some .zeroOrOne) && !attrCardinalityOk aExtra (some .one)
+#guard attributeParsePresence "C" == some .C
+#guard applicabilityOk ["F1"] ["F1", "F2"] && !applicabilityOk ["F1"] [] && applicabilityOk [] []
 #guard arrayOrMapOk (fun v => match v with | .prim "int" => true | _ => false) (.arr [.prim "int"])
 #guard !arrayOrMapOk (fun v => match v with | .prim "int" => true | _ => false) (.arr [.prim "str"])
 #guard !arrayOrMapOk (fun _ => true) (.obj [("k", .prim "int"), ("k", .prim "int")])
@@ -68,8 +70,8 @@ private def isAny : JsonVal → Bool := fun _ => true
 #guard composedMatches .oneOf [isInt, isAny] (.prim "str") && !composedMatches .oneOf [isInt, isAny] (.prim "int")
 #guard composedMatches .anyOf [isInt, isAny] (.prim "int") && !composedMatches .anyOf [isInt] (.prim "str")
 #guard composedMatches .allOf [isInt, isAny] (.prim "int") && !composedMatches .allOf [isInt, isAny] (.prim "str")
-#guard alternativeValueOk elemOk (.plain "Obj") (.obj []) && alternativeCardinality == .one
-#guard alternativeApplicabilityOk true ["F"] && !alternativeApplicabilityOk true []
+#guard alternativeValueOk elemOk (.plain "Obj") (.obj [])
+#guard alternativeCardinalityOk (.plain "Obj") .one && !alternativeCardinalityOk (.plain "Obj") .zeroOrOne
 #guard customHeaderAbnfOk false false false false && customHeaderAbnfOk true true true true
 #guard !customHeaderAbnfOk true true false true
 

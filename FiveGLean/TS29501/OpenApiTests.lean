@@ -42,7 +42,8 @@ private def docs1 : ExternalDocs :=
 #guard refFileName "29503" "Nudm_UEAU" == "TS29503_Nudm_UEAU.yaml"
 #guard refFileName "29571" "CommonData" == "TS29571_CommonData.yaml"
 #guard refFileNameOk (refFileName "29503" "Nudm_UEAU") && !refFileNameOk "Nudm_UEAU.yaml"
-#guard localRef "TS29571_CommonData.yaml" "Snssai" == "TS29571_CommonData.yaml#/components/schemas/Snssai"
+#guard localRef "TS29571_CommonData.yaml" "Snssai" == some "TS29571_CommonData.yaml#/components/schemas/Snssai"
+#guard localRef "../x.yaml" "Snssai" == none && !yamlStyleOk "info:\n    title: X\n"
 #guard resolveReferencedVersion none "19.3.0" == "19.3.0" && resolveReferencedVersion (some "18.0.0") "19.3.0" == "18.0.0"
 #guard callbacksOk true false true false && !callbacksOk true false false false
 #guard callbacksOk false true false true && !callbacksOk false true false false

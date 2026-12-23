@@ -16,9 +16,8 @@ open FiveGLean.TS29501
 #guard mergePatchBodyOk { mediaType := "application/merge-patch+json", removable := ["a"], nullable := ["a", "b"] }
 #guard !mergePatchBodyOk { mediaType := "application/merge-patch+json", removable := ["a"], nullable := [] }
 #guard !mergePatchBodyOk { mediaType := "application/json", removable := [], nullable := [] }
-#guard mergePatchStrict { mediaType := "", removable := [], nullable := [], noAdditional := true }
 
-private def allowed : List (String × List JsonPatchOp) := [("/a", [.replace, .remove])]
+private def allowed : List (String × List JsonPatchOp × String) := [("/a", [.replace, .remove], "")]
 #guard jsonPatchItemAllowed "application/json-patch+json" allowed false { path := "/a", op := .replace }
 #guard !jsonPatchItemAllowed "application/json-patch+json" allowed false { path := "/a", op := .add }
 #guard !jsonPatchItemAllowed "application/json-patch+json" allowed false { path := "/b", op := .replace }
@@ -30,13 +29,15 @@ private def allowed : List (String × List JsonPatchOp) := [("/a", [.replace, .r
 #guard !multipartPatchOk "multipart/mixed" "b" [⟨"bin", "application/octet-stream"⟩]
 #guard !multipartPatchOk "multipart/mixed" "" [⟨"patch", "application/json-patch+json"⟩]
 #guard !multipartPatchOk "application/json" "b" [⟨"patch", "application/json-patch+json"⟩]
+#guard boundaryOk "gc0p4Jq0M2Yt08jU534c0p" && !boundaryOk "a b " && !boundaryOk "a\"b"
 
 #guard formatArray ["a", "b", "c"] == "a,b,c".toList
 #guard formatArray ["a,b", "c"] == "a%2Cb,c".toList
 #guard formatArray [] == [] && formatArray ["x y"] == "x%20y".toList
 #guard queryFormatFor true none == .content "application/json" && queryFormatFor false none == .form "form" false
 #guard queryFormatFor true (some (.content "application/json")) == .content "application/json"
-#guard queryFormatOk true (.form "form" false) && !queryFormatOk true (.form "form" true) && queryFormatOk false (.content "x")
+#guard queryFormatOk false (.form "form" false) && !queryFormatOk false (.form "form" true) &&
+  queryFormatOk true (.content "application/json") && !queryFormatOk true (.content "x")
 
 private def x0 : Present := { a := false, b := false }
 #guard schemaHolds .requiredA { x0 with a := true } && !schemaHolds .requiredA x0
@@ -58,7 +59,8 @@ private def x0 : Present := { a := false, b := false }
 #guard scopeName "nsmf-pdusession" ["sm-contexts"] none == "nsmf-pdusession:sm-contexts"
 #guard securityOk "nsmf-pdusession" true ["nsmf-pdusession"] && !securityOk "nsmf-pdusession" false ["nsmf-pdusession"]
 #guard !securityOk "nsmf-pdusession" true ["nsmf-pdusession", "x"]
-#guard operationSecurityOk "n" true ["n", "n:r:read"] "n:r:read" && !operationSecurityOk "n" true ["n"] "n:r:read"
+#guard operationSecurity "o" "n" [["n:r:read"]] == [none, some ("o", ["n"]), some ("o", ["n", "n:r:read"])]
+#guard writeCovers .delete .document false false && !writeCovers .get .document false false
 #guard extendCommon "TS29571_CommonData.yaml#/components/schemas/ProblemDetails" [("action", .simple "string" none)] ==
   .composed .allOf [.ref "TS29571_CommonData.yaml#/components/schemas/ProblemDetails",
     .object none [("action", .simple "string" none)]]
@@ -71,8 +73,6 @@ private def x0 : Present := { a := false, b := false }
 #guard !trueOnlyBooleanOk true "something" [true] && !trueOnlyBooleanOk true "Presence of this IE with false value shall be prohibited" [true, false]
 #guard trueOnlyBooleanOk false "x" []
 
-#guard resourceDesignOk true true true && !resourceDesignOk true true false
-#guard storeModificationAllowed true && customOperationMayModify "r"
 #guard arrayElementsHomogeneous ["int", "int"] && !arrayElementsHomogeneous ["int", "str"]
 
 end FiveGLean.TS29501.OpenApiRulesTests

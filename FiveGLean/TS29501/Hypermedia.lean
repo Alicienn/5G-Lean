@@ -49,19 +49,27 @@ def extendedDoc (attrs : List (String × String)) (links : List (String × List 
     (templates : List String) : HalDoc :=
   { attrs, links, templates := some templates }
 
-/-- The `Content-Type` of a response carrying a basic 3GPP hypermedia document. -/
+/-- The `Content-Type` of a response: that of its form of hypermedia document. -/
+def responseContentType (d : HalDoc) : String :=
+  if d.templates.isSome then halFormsMediaType
+  else if d.links.isEmpty then "application/json" else halMediaType
+
+/-- A response with a basic hypermedia document is `application/3gppHal+json`. -/
 @[req "REQ-29501-4.7.2.1-003"]
-def responseContentType (_d : HalDoc) : String := halMediaType
+theorem basic_content_type (attrs : List (String × String))
+    (links : List (String × List Link)) (h : links ≠ []) :
+    responseContentType (basicDoc attrs links) = "application/3gppHal+json" := by
+  have : links.isEmpty = false := by simpa [List.isEmpty_iff] using h
+  simp [responseContentType, basicDoc, halMediaType, this]
 
 /-- A consumer supporting HATEOAS advertises it in the `Accept` header; with the extended form it
 also advertises the HAL Forms media type. -/
-@[req "REQ-29501-4.7.2.1-004" "REQ-29501-4.7.2.2-003" "REQ-29501-4.7.1-001"]
+@[req "REQ-29501-4.7.2.1-004" "REQ-29501-4.7.2.2-003"]
 def acceptHeader (hateoas extended : Bool) : List String :=
   if !hateoas then []
   else if extended then [halMediaType, halFormsMediaType] else [halMediaType]
 
 /-- The data types added to the re-used data types of a hypermedia enabled API. -/
-@[req "REQ-29501-4.7.2.1-002" "REQ-29501-4.7.2.2-002"]
 def reusedTypes (extended : Bool) : List String :=
   if extended then ["LinksValueSchema", "Link", "HalTemplate"] else ["LinksValueSchema"]
 
@@ -85,16 +93,29 @@ def withSelf (furtherActions : Bool) (selfUri : String) (links : List (String ×
 def uniqueRelations (links : List (String × List Link)) : Bool :=
   (links.map (·.1)).eraseDups.length == links.length
 
-/-- The semantics of a link are inferred from the relation type, never from the URI format. -/
-@[req "REQ-29501-4.7.4-001" "REQ-29501-4.7.4-002"]
-def linkSemantics (rel : String) (_uri : String) : String := rel
+/-- The linked resources a consumer follows for a given meaning: those of that relation type. -/
+@[req "REQ-29501-4.7.4-001"]
+def linksFor (d : HalDoc) (rel : String) : List Link := (d.links.lookup rel).getD []
 
-/-- The inferred semantics do not depend on the URI. -/
+/-- Whatever the URIs look like, the same members are read under the same relation type. -/
 @[req "REQ-29501-4.7.4-002"]
-theorem semantics_ignore_uri (rel u v : String) : linkSemantics rel u = linkSemantics rel v := rfl
+theorem linksFor_uri_independent (d : HalDoc) (f : Link → Link) (rel : String) :
+    linksFor { d with links := d.links.map (fun e => (e.1, e.2.map f)) } rel =
+      (linksFor d rel).map f := by
+  unfold linksFor
+  have : ∀ l : List (String × List Link),
+      (l.map (fun e => (e.1, e.2.map f))).lookup rel = (l.lookup rel).map (List.map f) := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons e rest ih =>
+      obtain ⟨k, v⟩ := e
+      simp only [List.map_cons, List.lookup_cons]
+      split <;> simp [ih]
+  rw [this]
+  cases d.links.lookup rel <;> rfl
 
 /-- A relation type, registered or extension; distinct from media types. -/
-@[req "REQ-29501-4.7.5.1-001" "REQ-29501-4.7.5.1-002"]
 inductive RelType where
   /-- Registered relation type. -/
   | registered (name : String)
@@ -104,24 +125,21 @@ inductive RelType where
 
 /-- Registered relation types are preferred; an extension relation type is used only when none
 exists and the new one is not registered. -/
-@[req "REQ-29501-4.7.5.1-003" "REQ-29501-4.7.5.1-004" "REQ-29501-4.7.5.3-001" "REQ-29501-4.7.5.3-002"]
+@[req "REQ-29501-4.7.5.1-003" "REQ-29501-4.7.5.1-004" "REQ-29501-4.7.5.3-001"]
 def chooseRelType (registeredAvailable : Option String) (extensionName : String) : RelType :=
   match registeredAvailable with
   | some n => .registered n
   | none => .extension extensionName
 
 /-- A registered relation type always wins over an extension one. -/
-@[req "REQ-29501-4.7.5.1-003"]
 theorem registered_preferred (n e : String) : chooseRelType (some n) e = .registered n := rfl
 
 /-- An API that uses extension relation types has a "Relation types" clause with a table of the
 tokens or URIs and the semantics of each with the conditions to follow a link. -/
-@[req "REQ-29501-4.7.5.3-003" "REQ-29501-4.7.5.3-004" "REQ-29501-4.7.5.3-005"]
 def extensionSpecOk (usesExtension hasClause tableListsAll semanticsGiven : Bool) : Bool :=
   !usesExtension || (hasClause && tableListsAll && semanticsGiven)
 
 /-- The optional HATEOAS features are negotiated by supported features, with the content type. -/
-@[req "REQ-29501-4.7.6-001"]
 def hateoasFeatureUsable (supportedFeatureNegotiated acceptsHal : Bool) : Bool :=
   supportedFeatureNegotiated && acceptsHal
 
