@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import Mathlib.Data.List.Nodup
 import FiveGLean.TS38213.RandomAccess
 import FiveGLean.TS38213.SlotFormat
 
@@ -120,26 +121,66 @@ def adaptedValid (overlapsCommon : Bool) : Bool := !overlapsCommon
 def msgAStart (nSsbPerRo nTotal r n : Nat) : Nat :=
   RandomAccess.preambleStart nSsbPerRo nTotal n + r
 
-/-- `occPerSsb = 1/N` when `N < 1`, else 1; `ssbPerOcc = N` when `N ≥ 1`, else 1. Occasion
-`k` (in mapping order) carries these positions in the list of indexes. -/
+/-- Preambles are mapped in groups, one group per SS/PBCH block index of an occasion, in the
+order of clause 8.1 (preamble index first). `ssbPerOcc = N` when `N ≥ 1`, else 1;
+`occPerSsb = 1/N` when `N < 1`, else 1. Only the groups of complete mapping cycles of the
+`total` occasions of the association period are mapped; a cycle may start inside an occasion
+(AMB-3861). -/
+def mappedGroups (ssbPerOcc occPerSsb nSsb total : Nat) : Nat :=
+  total / occPerSsb * ssbPerOcc / nSsb * nSsb
+
+/-- The SS/PBCH block indexes of occasion `k` (in mapping order): its group `j` carries the
+position `k / occPerSsb * ssbPerOcc + j` of the cyclic list, when that group belongs to a
+complete cycle. -/
 @[req "REQ-38213-8.1-037" "REQ-38213-8.1-038" "REQ-38213-8.1-039"]
-def ssbsOfOccasion (ssbPerOcc occPerSsb : Nat) (ssbs : List Nat) (k : Nat) : List Nat :=
-  if ssbs.length = 0 then []
-  else (List.range ssbPerOcc).filterMap fun j =>
-    ssbs[(k / occPerSsb * ssbPerOcc + j) % ssbs.length]?
+def ssbsOfOccasion (ssbPerOcc occPerSsb total : Nat) (ssbs : List Nat) (k : Nat) : List Nat :=
+  (List.range ssbPerOcc).filterMap fun j =>
+    if k / occPerSsb * ssbPerOcc + j < mappedGroups ssbPerOcc occPerSsb ssbs.length total then
+      ssbs[(k / occPerSsb * ssbPerOcc + j) % ssbs.length]?
+    else none
 
-/-- Number of occasions of one mapping cycle. -/
-def cycleLength (ssbPerOcc occPerSsb nSsb : Nat) : Nat :=
-  (nSsb + ssbPerOcc - 1) / ssbPerOcc * occPerSsb
-
-/-- Occasions of an association period that are used: only complete mapping cycles; the
-rest carry no index and are not used. -/
+/-- Occasions of an association period that are used: those holding a group of a complete
+mapping cycle; the rest carry no index and are not used. -/
 @[req "REQ-38213-8.1-046" "REQ-38213-8.1-048"]
 def usedOccasions (ssbPerOcc occPerSsb nSsb total : Nat) : Nat :=
-  total / cycleLength ssbPerOcc occPerSsb nSsb * cycleLength ssbPerOcc occPerSsb nSsb
+  (mappedGroups ssbPerOcc occPerSsb nSsb total + ssbPerOcc - 1) / ssbPerOcc * occPerSsb
 
-theorem usedOccasions_le (p q n t : Nat) : usedOccasions p q n t ≤ t :=
-  Nat.div_mul_le_self _ _
+theorem usedOccasions_le (p q n t : Nat) (hp : 0 < p) : usedOccasions p q n t ≤ t := by
+  unfold usedOccasions mappedGroups
+  have h1 : t / q * p / n * n ≤ t / q * p := Nat.div_mul_le_self _ _
+  have h2 : (t / q * p / n * n + p - 1) / p ≤ t / q := by
+    rw [Nat.div_le_iff_le_mul_add_pred hp, Nat.mul_comm p]
+    omega
+  exact Nat.le_trans (Nat.mul_le_mul_right _ h2) (Nat.div_mul_le_self _ _)
+
+private theorem countP_cycles (len i c : Nat) (hi : i < len) :
+    (List.range (c * len)).countP (fun g => g % len == i) = c := by
+  induction c with
+  | zero => simp
+  | succ c ih =>
+    have h1 : (List.range len).countP ((fun g => g % len == i) ∘ (c * len + ·)) =
+        (List.range len).countP (· == i) := by
+      refine List.countP_congr fun x hx => ?_
+      have hx' := List.mem_range.1 hx
+      simp [Function.comp, Nat.mod_eq_of_lt hx']
+    have h2 : (List.range len).countP (· == i) = 1 :=
+      List.count_eq_one_of_mem List.nodup_range (List.mem_range.2 hi)
+    rw [Nat.succ_mul, List.range_add, List.countP_append, List.countP_map, ih, h1, h2]
+
+/-- **Every SS/PBCH block index gets the same number of preamble groups** in an association
+period, namely the number of complete mapping cycles. -/
+theorem mapped_count (p q len total i : Nat) (hi : i < len) :
+    (List.range (mappedGroups p q len total)).countP (fun g => g % len == i) =
+      total / q * p / len :=
+  countP_cycles len i _ hi
+
+/-- So every index is mapped at least once exactly when the period holds as many groups as there
+are indexes, the condition that selects the association period. -/
+theorem mapped_at_least_once_iff (p q len total i : Nat) (hi : i < len) :
+    0 < (List.range (mappedGroups p q len total)).countP (fun g => g % len == i) ↔
+      len ≤ total / q * p := by
+  rw [mapped_count p q len total i hi, Nat.div_pos_iff]
+  exact ⟨fun h => h.2, fun h => ⟨by omega, h⟩⟩
 
 /-- Occasions are ordered by frequency index, then time index in the slot, then slot; the
 indexes are mapped in that order (preamble order within an occasion comes first). -/
