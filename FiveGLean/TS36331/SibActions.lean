@@ -33,20 +33,37 @@ def neighbourEmission (applies dlOnly aerial multiNsPmax : Bool) (supported : Li
   if !applies || dlOnly || !multiNsPmax then none
   else (if aerial then aerialList else list).bind (firstSupported supported)
 
-/-- The maximum power of the neighbour frequency: the selected entry's own value,
-else `p-Max`. `none` when the UE applies nothing from this block. -/
-@[req "REQ-36331-5.2.2.12-005" "REQ-36331-5.2.2.12-006" "REQ-36331-5.2.2.12-007"
-  "REQ-36331-5.2.2.12-011" "REQ-36331-5.2.2.12-012" "REQ-36331-5.2.2.12-013"]
+/-- The power that one block gives: the selected entry's own value, else
+`p-Max`. -/
+def blockPower (multiNsPmax : Bool) (supported : List Nat) (list : Option (List NsPmax))
+    (pMax : Int) : Int :=
+  ((if multiNsPmax then list.bind (firstSupported supported) else none).bind
+    (·.additionalPmax)).getD pMax
+
+/-- Aerial UEs, with the aerial list. -/
+@[req "REQ-36331-5.2.2.12-005" "REQ-36331-5.2.2.12-006" "REQ-36331-5.2.2.12-007"]
+def aerialMaxPower (multiNsPmax : Bool) (supported : List Nat)
+    (aerialList : Option (List NsPmax)) (pMax : Int) : Int :=
+  blockPower multiNsPmax supported aerialList pMax
+
+/-- The other UEs, with the ordinary list. -/
+@[req "REQ-36331-5.2.2.12-011" "REQ-36331-5.2.2.12-012" "REQ-36331-5.2.2.12-013"]
+def terrestrialMaxPower (multiNsPmax : Bool) (supported : List Nat)
+    (list : Option (List NsPmax)) (pMax : Int) : Int :=
+  blockPower multiNsPmax supported list pMax
+
+/-- The maximum power of the neighbour frequency. `none` when the UE applies
+nothing from this block. -/
 def maxPower (applies dlOnly aerial multiNsPmax : Bool) (supported : List Nat)
     (list aerialList : Option (List NsPmax)) (pMax : Int) : Option Int :=
   if !applies || dlOnly then none
-  else some (((neighbourEmission applies dlOnly aerial multiNsPmax supported list
-    aerialList).bind (·.additionalPmax)).getD pMax)
+  else some (if aerial then aerialMaxPower multiNsPmax supported aerialList pMax
+    else terrestrialMaxPower multiNsPmax supported list pMax)
 
 /-- A UE without the multiple `NS-Pmax` capability always uses `p-Max`. -/
 theorem maxPower_single (a : Bool) (s : List Nat) (l m : Option (List NsPmax)) (p : Int) :
     maxPower true false a false s l m p = some p := by
-  simp [maxPower, neighbourEmission]
+  simp [maxPower, aerialMaxPower, terrestrialMaxPower, blockPower]
 
 /-- The selected entry is one of the broadcast ones that the UE supports. -/
 theorem firstSupported_sound (s : List Nat) (l : List NsPmax) (e : NsPmax)

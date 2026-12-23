@@ -49,15 +49,20 @@ inductive Action
   | leaveOther
   deriving Repr, DecidableEq
 
-/-- The action for an MCG failure. -/
-@[req "REQ-36331-5.3.11.3-042" "REQ-36331-5.3.11.3-043" "REQ-36331-5.3.11.3-044"
-  "REQ-36331-5.3.11.3-045" "REQ-36331-5.3.11.3-046"]
+/-- Without AS security: an NB-IoT UE re-establishes over the control plane or
+leaves with a connection failure; another UE leaves with cause `other`. -/
+@[req "REQ-36331-5.3.11.3-043" "REQ-36331-5.3.11.3-044" "REQ-36331-5.3.11.3-045"]
+def onMcgUnsecured (nbIot cpReestablishment : Bool) : Action :=
+  if nbIot then
+    if cpReestablishment then .reestablish else .leaveConnectionFailure
+  else .leaveOther
+
+/-- Radio link failure of the MCG: report it where possible, else
+re-establish. -/
+@[req "REQ-36331-5.3.11.3-042" "REQ-36331-5.3.11.3-046"]
 def onMcg (f : Mcg) : Action :=
   if f.reportPossible then .reportMcgFailure
-  else if !f.securityActivated then
-    if f.nbIot then
-      if f.cpReestablishment then .reestablish else .leaveConnectionFailure
-    else .leaveOther
+  else if !f.securityActivated then onMcgUnsecured f.nbIot f.cpReestablishment
   else .reestablish
 
 /-- With security and no MCG failure report the UE re-establishes. -/

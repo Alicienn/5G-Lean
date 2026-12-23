@@ -31,17 +31,20 @@ structure State where
 /-- Timers that keep running. -/
 def keeps : List Nat := [302, 309, 320, 323, 325, 330]
 
-/-- Entering RRC_INACTIVE: reset MAC and release the default MAC configuration,
-stop the timers except the listed ones, re-establish RLC, start T302 when a
-`waitTime` came with the release and stop T309. -/
-@[req "REQ-36331-5.3.8.7-002" "REQ-36331-5.3.8.7-003" "REQ-36331-5.3.8.7-004"
-  "REQ-36331-5.3.8.7-005" "REQ-36331-5.3.8.7-007"]
+/-- The timers on entering RRC_INACTIVE: all but the listed ones stop, T309 too,
+and T302 starts when a `waitTime` came with the release. -/
+@[req "REQ-36331-5.3.8.7-003" "REQ-36331-5.3.8.7-005" "REQ-36331-5.3.8.7-007"]
+def timersOnEnter (running : List Nat) (waitTime : Bool) : List Nat :=
+  ((running.filter keeps.contains).filter fun t => t != 309) ++ (if waitTime then [302] else [])
+
+/-- Entering RRC_INACTIVE: reset MAC, release the default MAC configuration and
+re-establish RLC. -/
+@[req "REQ-36331-5.3.8.7-002" "REQ-36331-5.3.8.7-004"]
 def enter (s : State) (waitTime : Bool) : State :=
-  let kept := (s.timers.filter keeps.contains).filter fun t => t != 309
   { s with
     macReset := true
     defaultMacReleased := true
-    timers := kept ++ (if waitTime then [302] else [])
+    timers := timersOnEnter s.timers waitTime
     rlcReestablished := s.bearers.filter fun b => b != 0 }
 
 /-- The bearer, timer and upper layer part: start T380 when a periodic RNAU
@@ -64,6 +67,6 @@ theorem only_srb0 (s : State) (w p : Bool) : ∀ b ∈ (onSuspendRelease s w p).
 
 /-- T309 does not run afterwards. -/
 theorem t309_stopped (s : State) (w p : Bool) : 309 ∉ (onSuspendRelease s w p).timers := by
-  cases w <;> cases p <;> simp [onSuspendRelease, enter, keeps]
+  cases w <;> cases p <;> simp [onSuspendRelease, enter, timersOnEnter, keeps]
 
 end FiveGLean.TS36331.Inactive

@@ -22,17 +22,25 @@ inductive Item
   | other (n : Nat)
   deriving Repr, DecidableEq
 
-/-- What a full configuration keeps with EPC. -/
-def keptEpc : List Item :=
-  [.mcgCRnti, .mcgSecurity, .bearerConfigs, .loggedMeasConfig, .serviceType]
-
 /-- What it keeps with 5GC. -/
 def kept5gc : List Item := [.mcgCRnti, .mcgSecurity, .bearerConfigs, .loggedMeasConfig]
 
+/-- The MCG C-RNTI, security and bearer configurations are kept. -/
+@[req "REQ-36331-5.3.5.8-002" "REQ-36331-5.3.5.8-003" "REQ-36331-5.3.5.8-004"]
+def keptConnection : Item → Bool
+  | .mcgCRnti | .mcgSecurity | .bearerConfigs => true
+  | _ => false
+
+/-- With EPC the logged measurement configuration and the service type are kept
+as well. -/
+@[req "REQ-36331-5.3.5.8-005" "REQ-36331-5.3.5.8-006"]
+def keptExtraEpc : Item → Bool
+  | .loggedMeasConfig | .serviceType => true
+  | _ => false
+
 /-- With EPC everything but the listed items is released. -/
-@[req "REQ-36331-5.3.5.8-002" "REQ-36331-5.3.5.8-003" "REQ-36331-5.3.5.8-004"
-  "REQ-36331-5.3.5.8-005" "REQ-36331-5.3.5.8-006"]
-def releaseEpc (configured : List Item) : List Item := configured.filter keptEpc.contains
+def releaseEpc (configured : List Item) : List Item :=
+  configured.filter fun i => keptConnection i || keptExtraEpc i
 
 /-- With 5GC the service type is released too. -/
 @[req "REQ-36331-5.3.5.8-007" "REQ-36331-5.3.5.8-008" "REQ-36331-5.3.5.8-009"
@@ -46,7 +54,7 @@ def release (on5gc : Bool) (configured : List Item) : List Item :=
 /-- Nothing else than the listed items survives. -/
 theorem release_other (on5gc : Bool) (c : List Item) (n : Nat) : .other n ∉ release on5gc c := by
   intro h
-  cases on5gc <;> simp [release, releaseEpc, release5gc, keptEpc, kept5gc] at h
+  cases on5gc <;> simp [release, releaseEpc, release5gc, keptConnection, keptExtraEpc, kept5gc] at h
 
 /-- The application layer measurement configuration after a full
 configuration. -/
@@ -61,15 +69,25 @@ structure AppLayer where
   /-- The UE considers itself configured to send reports. -/
   reporting : Bool := false
 
+/-- A setup for the stored service type is discarded and treated as not
+received. -/
+@[req "REQ-36331-5.3.5.8-011" "REQ-36331-5.3.5.8-012"]
+def ignoreSetup (a : AppLayer) : AppLayer := { a with ignored := true }
+
+/-- The stored service type is released: upper layers clear the configuration,
+reports are discarded and reporting stops. -/
+@[req "REQ-36331-5.3.5.8-013" "REQ-36331-5.3.5.8-014" "REQ-36331-5.3.5.8-015"
+  "REQ-36331-5.3.5.8-016"]
+def dropServiceType (a : AppLayer) : AppLayer :=
+  { a with serviceType := none, cleared := true, discardReports := true, reporting := false }
+
 /-- A setup for the stored service type is ignored; otherwise a stored service
-type is released and reporting stops. -/
-@[req "REQ-36331-5.3.5.8-011" "REQ-36331-5.3.5.8-012" "REQ-36331-5.3.5.8-013"
-  "REQ-36331-5.3.5.8-014" "REQ-36331-5.3.5.8-015" "REQ-36331-5.3.5.8-016"]
+type is released. -/
 def appLayer (stored setup : Option Nat) (reporting : Bool) : AppLayer :=
-  if stored.isSome && setup == stored then { serviceType := stored, ignored := true, reporting }
-  else if stored.isSome then
-    { serviceType := none, cleared := true, discardReports := true, reporting := false }
-  else { serviceType := none, reporting }
+  let current : AppLayer := { serviceType := stored, reporting }
+  if stored.isSome && setup == stored then ignoreSetup current
+  else if stored.isSome then dropServiceType current
+  else current
 
 /-- Where the values of T301, T310, T311, N310 and N311 come from. -/
 inductive TimerSource

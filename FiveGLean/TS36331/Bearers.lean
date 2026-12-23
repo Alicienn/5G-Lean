@@ -69,31 +69,33 @@ def reconfigureDrb (e : DrbEntry) : List Action :=
     (if e.reestablishRlc then [.reestablishRlc] else []) ++ [.reconfigureRlc] else []) ++
   (if e.logicalChannelConfig then [.reconfigureLogicalChannel] else [])
 
-/-- DRB release (clause 5.3.10.2). `fullConfig`: released as the result of the
-full configuration option; `eutraPdcp`: the DRB has a `pdcp-Config` (E-UTRA
-PDCP); `epc`: the UE is connected to EPC; `readded`: a new DRB is added with the
-same EPS bearer identity, in `drb-ToAddModList` or in an NR radio bearer
-configuration; `handover`: the procedure was triggered by a handover, so the
-indication waits for its success. -/
-@[req "REQ-36331-5.3.10.2-003" "REQ-36331-5.3.10.2-005" "REQ-36331-5.3.10.2-006"
-  "REQ-36331-5.3.10.2-007" "REQ-36331-5.3.10.2-008"]
+/-- With EPC, a DRB with an E-UTRA PDCP entity that is not added back is
+indicated to upper layers, after the handover if the message is one. -/
+@[req "REQ-36331-5.3.10.2-007" "REQ-36331-5.3.10.2-008"]
+def releaseIndication (eps : Nat) (eutraPdcp epc readded handover : Bool) : List Action :=
+  if epc && eutraPdcp && !readded then [.indicateReleased eps handover] else []
+
+/-- Release of one DRB: the PDCP entity goes with a full configuration or an
+E-UTRA PDCP entity, else RLC is re-established; the RLC entities and the DTCH go
+in both cases. -/
+@[req "REQ-36331-5.3.10.2-003" "REQ-36331-5.3.10.2-005" "REQ-36331-5.3.10.2-006"]
 def releaseDrb (eps : Nat) (fullConfig eutraPdcp epc readded handover : Bool) : List Action :=
   (if fullConfig || eutraPdcp then [.releasePdcp] else [.reestablishRlc]) ++
   [.releaseRlc, .releaseLogicalChannel] ++
-  (if epc && eutraPdcp && !readded then [.indicateReleased eps handover] else [])
+  releaseIndication eps eutraPdcp epc readded handover
 
 /-- Upper layers hear of a release exactly when the UE is connected to EPC, the
 bearer used E-UTRA PDCP and its EPS bearer is not re-added. -/
 theorem indicateReleased_iff (eps : Nat) (f p e r h a : Bool) :
     Action.indicateReleased eps a ∈ releaseDrb eps f p e r h ↔
       e = true ∧ p = true ∧ r = false ∧ a = h := by
-  cases f <;> cases p <;> cases e <;> cases r <;> simp [releaseDrb]
+  cases f <;> cases p <;> cases e <;> cases r <;> simp [releaseDrb, releaseIndication]
 
 /-- Changing only the PDCP side of a bearer (EN-DC bearer type change to NR
 PDCP) never signals a release to upper layers. -/
 theorem no_release_when_readded (eps : Nat) (f p e h a : Bool) :
     Action.indicateReleased eps a ∉ releaseDrb eps f p e true h := by
-  cases f <;> cases p <;> cases e <;> simp [releaseDrb]
+  cases f <;> cases p <;> cases e <;> simp [releaseDrb, releaseIndication]
 
 example : establishDrb { eps := 5, pdcpConfig := true } false false =
     [.establishPdcp, .establishRlc, .establishLogicalChannel, .indicateEstablished 5] := by decide

@@ -67,19 +67,24 @@ structure Barring where
   csgIndication : Option Bool := none
   deriving Repr, DecidableEq
 
+/-- With no listed value supported the cell is barred, intra-frequency
+reselection not allowed and no CSG. -/
+@[req "REQ-36331-5.2.2.7-024" "REQ-36331-5.2.2.7-025"]
+def aerialBarring (supported : List Nat) (l : List NsEntry) : Option Barring :=
+  if l.any (fun e => supported.contains e.emission) then none
+  else some ⟨true, some false, some false⟩
+
 /-- The aerial rule: with the aerial band information present and a UE capable
-of `multiNS-Pmax`, either no listed value is supported and the cell is barred
-(intra-frequency reselection not allowed, no CSG), or the first supported one
+of `multiNS-Pmax`, either the cell is barred or the first supported value
 applies. `none` when the rule does not apply. -/
-@[req "REQ-36331-5.2.2.7-024" "REQ-36331-5.2.2.7-025" "REQ-36331-5.2.2.7-026"
-  "REQ-36331-5.2.2.7-027" "REQ-36331-5.2.2.7-028"]
+@[req "REQ-36331-5.2.2.7-026" "REQ-36331-5.2.2.7-027" "REQ-36331-5.2.2.7-028"]
 def aerial (isAerial multiNsPmax : Bool) (info : Option (List NsEntry)) (supported : List Nat)
     (pMax : Int) (sib2Emission : Nat) : Option (Barring ⊕ Power) :=
   match isAerial, multiNsPmax, info with
   | true, true, some l =>
-    if l.any (fun e => supported.contains e.emission) then
-      some (.inr (power true (some l) supported pMax sib2Emission))
-    else some (.inl ⟨true, some false, some false⟩)
+    match aerialBarring supported l with
+    | some b => some (.inl b)
+    | none => some (.inr (power true (some l) supported pMax sib2Emission))
   | _, _, _ => none
 
 /-- Category 0 without `category0Allowed` in idle or during T311. -/
@@ -171,24 +176,31 @@ it. -/
 def storeAndForward (ntnAccess sfCapable : Bool) (p : Present) : List Indication :=
   if ntnAccess && sfCapable then [.storeAndForward p.sfOperationMode] else []
 
-/-- The idle mode indications of SIB1. -/
+/-- The 4G indications of SIB1 in idle mode. -/
 @[req "REQ-36331-5.2.2.7-015" "REQ-36331-5.2.2.7-016" "REQ-36331-5.2.2.7-018"
-  "REQ-36331-5.2.2.7-019" "REQ-36331-5.2.2.7-020" "REQ-36331-5.2.2.7-021" "REQ-36331-5.2.2.7-022"
-  "REQ-36331-5.2.2.7-023"]
-def idle (nas5g : Bool) (p : Present) : List Indication :=
+  "REQ-36331-5.2.2.7-019"]
+def idleEps (p : Present) : List Indication :=
   kept [(true, .cellIdentity), (true, .trackingAreaCode),
     (p.trackingAreaList, .trackingAreaList), (true, .plmnIdentity),
-    (p.imsEmergency, .imsEmergency), (p.eCallOverIms, .eCallOverIms),
-    (nas5g && p.imsEmergency5gc, .imsEmergency5gc),
+    (p.imsEmergency, .imsEmergency), (p.eCallOverIms, .eCallOverIms)]
+
+/-- The 5GC indications, for a UE that uses 5G NAS. -/
+@[req "REQ-36331-5.2.2.7-020" "REQ-36331-5.2.2.7-021" "REQ-36331-5.2.2.7-022"
+  "REQ-36331-5.2.2.7-023"]
+def idle5gc (nas5g : Bool) (p : Present) : List Indication :=
+  kept [(nas5g && p.imsEmergency5gc, .imsEmergency5gc),
     (nas5g && p.eCallOverIms5gc, .eCallOverIms5gc),
     (nas5g && p.cpCiot5gs, .cpCiot5gs), (nas5g && p.upCiot5gs, .upCiot5gs)]
+
+/-- The idle mode indications of SIB1. -/
+def idle (nas5g : Bool) (p : Present) : List Indication := idleEps p ++ idle5gc nas5g p
 
 /-- Without 5G NAS no 5GC indication is given. -/
 theorem no_5gc_without_nas (p : Present) :
     ∀ i ∈ idle false p, i ≠ .imsEmergency5gc ∧ i ≠ .eCallOverIms5gc ∧
       i ≠ .cpCiot5gs ∧ i ≠ .upCiot5gs := by
   obtain ⟨tal, _, ims, ecall, _, _, _, _, _, _⟩ := p
-  cases tal <;> cases ims <;> cases ecall <;> simp [idle, kept]
+  cases tal <;> cases ims <;> cases ecall <;> simp [idle, idleEps, idle5gc, kept]
 
 /-- An RNA update when the serving cell left the notification area. -/
 @[req "REQ-36331-5.2.2.7-017"]

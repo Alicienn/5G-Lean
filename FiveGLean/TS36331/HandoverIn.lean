@@ -72,16 +72,26 @@ structure Keys where
   cnChangeIndicated : Bool := false
   deriving Repr, DecidableEq
 
-/-- The keys for each handover type. -/
-@[req "REQ-36331-5.4.2.3-021" "REQ-36331-5.4.2.3-022" "REQ-36331-5.4.2.3-023"
-  "REQ-36331-5.4.2.3-024" "REQ-36331-5.4.2.3-029" "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026"
-  "REQ-36331-5.4.2.3-027" "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-030"]
+/-- From 5GC to EPC: the mapped `KASME`, the chaining count stored and the core
+network change indicated. -/
+@[req "REQ-36331-5.4.2.3-021" "REQ-36331-5.4.2.3-022" "REQ-36331-5.4.2.3-023"]
+def keysToEpc (ncc : Nat) : Keys := ⟨.mappedKasme, some ncc, false, true⟩
+
+/-- Within 5GC: `KAMF` and the NAS container with a key change, else chaining;
+the chaining count is stored in both cases. -/
+@[req "REQ-36331-5.4.2.3-024" "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026"
+  "REQ-36331-5.4.2.3-027"]
+def keysIntra5gc (keyChange nasContainer : Bool) (ncc : Nat) : Keys :=
+  if keyChange then ⟨.kamf, some ncc, nasContainer, false⟩
+  else ⟨.chaining ncc, some ncc, false, false⟩
+
+/-- The keys for each handover type: into 5GC or from another RAT the NAS
+container or security parameter goes up. -/
+@[req "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-029" "REQ-36331-5.4.2.3-030"]
 def keys (t : HandoverType) (keyChange nasContainer : Bool) (ncc : Nat) : Keys :=
   match t with
-  | .fivegcToEpc => ⟨.mappedKasme, some ncc, false, true⟩
-  | .intra5gc =>
-    if keyChange then ⟨.kamf, some ncc, nasContainer, false⟩
-    else ⟨.chaining ncc, some ncc, false, false⟩
+  | .fivegcToEpc => keysToEpc ncc
+  | .intra5gc => keysIntra5gc keyChange nasContainer ncc
   | .epcTo5gc => ⟨.interworking, none, true, false⟩
   | .interRat => ⟨.nasSecurityParam, none, true, false⟩
 
@@ -90,7 +100,7 @@ change takes `KAMF`. -/
 theorem intra5gc_stores (b c : Bool) (n : Nat) :
     (keys .intra5gc b c n).storedNcc = some n ∧
       ((keys .intra5gc b c n).source = if b then .kamf else .chaining n) := by
-  cases b <;> simp [keys]
+  cases b <;> simp [keys, keysIntra5gc]
 
 /-- Into EPC or 5GC the NAS container or security parameter goes up. -/
 theorem nas_forwarded (b c : Bool) (n : Nat) :

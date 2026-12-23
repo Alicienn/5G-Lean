@@ -135,18 +135,23 @@ inductive Step
   | resumeCiphering (algorithm : Nat)
   deriving Repr, DecidableEq
 
+/-- Once the integrity check passed, the ciphering keys are derived and
+protection resumes. -/
+@[req "REQ-36331-5.3.3.4-184"]
+def afterCheck (integrityOk : Bool) (integrity ciphering : Nat) : List Step :=
+  if integrityOk then
+    [.deriveCipherKeys ciphering, .resumeIntegrity integrity, .resumeCiphering ciphering]
+  else []
+
 /-- The security steps of a resume from suspension in EPC, unless the chaining
 count is ignored; the later ones only after the integrity check passes. -/
 @[req "REQ-36331-5.3.3.4-179" "REQ-36331-5.3.3.4-180" "REQ-36331-5.3.3.4-181"
-  "REQ-36331-5.3.3.4-182" "REQ-36331-5.3.3.4-184"]
+  "REQ-36331-5.3.3.4-182"]
 def securitySteps (suspendedEpc ignoreNcc integrityOk : Bool) (ncc integrity ciphering : Nat) :
     List Step :=
   if !suspendedEpc || ignoreNcc then []
   else [Step.updateKenb ncc, .storeNcc ncc, .deriveIntegrityKey integrity,
-      .verifyIntegrity integrity] ++
-    if integrityOk then
-      [.deriveCipherKeys ciphering, .resumeIntegrity integrity, .resumeCiphering ciphering]
-    else []
+      .verifyIntegrity integrity] ++ afterCheck integrityOk integrity ciphering
 
 /-- The chaining count is ignored after early reactivation and from Inactive. -/
 @[req "REQ-36331-5.3.3.4-178"]
@@ -166,7 +171,7 @@ def outcome (ignoreNcc integrityOk : Bool) : Outcome :=
 /-- Ciphering is never resumed for a message that failed the check. -/
 theorem no_ciphering_after_failure (e i : Bool) (n a c : Nat) :
     Step.resumeCiphering c ∉ securitySteps e i false n a c := by
-  cases e <;> cases i <;> simp [securitySteps]
+  cases e <;> cases i <;> simp [securitySteps, afterCheck]
 
 /-- A failed check never leads to the connected state with fresh keys. -/
 theorem failure_leaves : outcome false false = .leftOther := rfl
@@ -189,12 +194,17 @@ structure TimerActions where
   idleMeasStop : Bool
   deriving Repr, DecidableEq
 
+/-- T331 stops and, if it ran, so does the idle mode measurement. -/
+@[req "REQ-36331-5.3.3.4-176" "REQ-36331-5.3.3.4-177"]
+def stopIdleMeasTimer (running : List Nat) : List Nat × Bool :=
+  (running.filter (· != 331), running.contains 331)
+
 /-- Stop the timers and report the follow-ups. -/
-@[req "REQ-36331-5.3.3.4-087" "REQ-36331-5.3.3.4-163" "REQ-36331-5.3.3.4-164"
-  "REQ-36331-5.3.3.4-176" "REQ-36331-5.3.3.4-177"]
+@[req "REQ-36331-5.3.3.4-087" "REQ-36331-5.3.3.4-163" "REQ-36331-5.3.3.4-164"]
 def stopTimers (fiveGc : Bool) (running : List Nat) : TimerActions :=
-  ⟨(stopResumeTimers running).filter fun t => !([302, 309, 331] : List Nat).contains t,
-    running.contains 309 || (running.contains 302 && fiveGc), running.contains 331⟩
+  let r := stopIdleMeasTimer (stopResumeTimers running)
+  ⟨r.1.filter fun t => !([302, 309] : List Nat).contains t,
+    running.contains 309 || (running.contains 302 && fiveGc), r.2⟩
 
 /-- On EPC a running T302 alone alleviates nothing. -/
 theorem epc_t302 : (stopTimers false [302]).barringAlleviation = false := rfl

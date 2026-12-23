@@ -25,16 +25,21 @@ structure Context where
   spCellConfigCommon : Option Nat
   otherParameters : List Nat
 
-/-- A release answering a resume request replaces the keys, C-RNTI and cell
-identities of the stored context; otherwise the current values are stored.
-`current.cRnti` is the C-RNTI used to receive the release. -/
+/-- The stored context after a release that answers a resume request: the keys,
+C-RNTI and cell identities are replaced. `current.cRnti` is the C-RNTI used to
+receive the release. -/
 @[req "REQ-36331-5.3.8.7-011" "REQ-36331-5.3.8.7-012" "REQ-36331-5.3.8.7-013"
-  "REQ-36331-5.3.8.7-014" "REQ-36331-5.3.8.7-015"]
+  "REQ-36331-5.3.8.7-014"]
+def refreshed (old current : Context) : Context :=
+  { old with
+    kenb := current.kenb, krrcInt := current.krrcInt, cRnti := current.cRnti
+    cellIdentity := current.cellIdentity, pci := current.pci }
+
+/-- Else the current values are stored. -/
+@[req "REQ-36331-5.3.8.7-015"]
 def context (stored : Option Context) (afterResume : Bool) (current : Context) : Context :=
   match stored, afterResume with
-  | some old, true => { old with
-      kenb := current.kenb, krrcInt := current.krrcInt, cRnti := current.cRnti
-      cellIdentity := current.cellIdentity, pci := current.pci }
+  | some old, true => refreshed old current
   | _, _ => current
 
 /-- Selecting an inter-RAT cell or another core network type leaves

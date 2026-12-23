@@ -44,16 +44,21 @@ inductive Outcome
   | request
   deriving Repr, DecidableEq
 
+/-- On a suitable cell: an NB-IoT UE that needs control plane re-establishment
+where it is not broadcast leaves, else the request is sent. -/
+@[req "REQ-36331-5.3.7.3-040" "REQ-36331-5.3.7.3-041"]
+def requestOrLeave (s : Selection) : Outcome :=
+  if s.nbIotEpc && s.supportsCpReestablishment && !s.securityActivated &&
+      !s.cpReestablishmentBroadcast then .leave
+  else .request
+
 /-- The decision. An inter-RAT cell always ends in RRC_IDLE. -/
-@[req "REQ-36331-5.3.7.3-004" "REQ-36331-5.3.7.3-006" "REQ-36331-5.3.7.3-040"
-  "REQ-36331-5.3.7.3-041" "REQ-36331-5.3.7.3-043"]
+@[req "REQ-36331-5.3.7.3-004" "REQ-36331-5.3.7.3-006" "REQ-36331-5.3.7.3-043"]
 def decideCell (s : Selection) : Outcome :=
   if !s.eutra || !s.sameCore then .leave
   else if s.rlfOrHandoverFailure && s.attemptCondReconf && s.usableCandidate then
     .applyCondReconf
-  else if s.nbIotEpc && s.supportsCpReestablishment && !s.securityActivated &&
-      !s.cpReestablishmentBroadcast then .leave
-  else .request
+  else requestOrLeave s
 
 /-- An inter-RAT cell always ends in RRC_IDLE. -/
 theorem inter_rat_leaves (s : Selection) (h : s.eutra = false) : decideCell s = .leave := by
@@ -75,8 +80,7 @@ theorem t301_iff_request (o : Outcome) (r : List Nat) (h : 301 ∉ r) :
 not apply a candidate. -/
 def postponedReleases (attemptCondReconf enDc : Bool) (o : Outcome) (s : Establishment.State) :
     Establishment.State :=
-  ReleaseActions.releaseFeatures
-    (ReleaseActions.due attemptCondReconf (o == .applyCondReconf) true) enDc s
+  ReleaseActions.postponedFeatures attemptCondReconf (o == .applyCondReconf) enDc s
 
 /-- Conditional reconfiguration measurements are removed unless a candidate is
 applied. -/

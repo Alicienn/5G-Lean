@@ -54,21 +54,38 @@ excluded ones. -/
 def listed (l : Lists) (c : Nat) : Bool :=
   if l.useAllowed then l.allowed.contains c else !l.excluded.contains c
 
-/-- Is the target applicable to an E-UTRA measurement identity? -/
-@[req "REQ-36331-5.5.4.1-002" "REQ-36331-5.5.4.1-003" "REQ-36331-5.5.4.1-004"
-  "REQ-36331-5.5.4.1-005" "REQ-36331-5.5.4.1-006" "REQ-36331-5.5.4.1-007" "REQ-36331-5.5.4.1-008"]
-def applicable (k : Kind) (l : Lists) : Target → Bool
-  | .neighbour c =>
-    match k with
-    | .strongestCellsForSon => true
-    | .cgi t => c == t
-    | .cells => listed l c
-    | _ => false
+/-- A detected neighbour cell. -/
+@[req "REQ-36331-5.5.4.1-002" "REQ-36331-5.5.4.1-003"]
+def neighbourApplicable (k : Kind) (l : Lists) (c : Nat) : Bool :=
+  match k with
+  | .strongestCellsForSon => true
+  | .cgi t => c == t
+  | .cells => listed l c
+  | _ => false
+
+/-- The serving cells. -/
+@[req "REQ-36331-5.5.4.1-004" "REQ-36331-5.5.4.1-005" "REQ-36331-5.5.4.1-006"]
+def servingApplicable (k : Kind) : Target → Bool
   | .pcell => k == .rxTxTimeDiff
   | .pscell => k == .sstd
   | .serving => k == .servingOnly
+  | _ => false
+
+/-- CSI-RS and RSSI resources. -/
+@[req "REQ-36331-5.5.4.1-007" "REQ-36331-5.5.4.1-008"]
+def resourceApplicable (k : Kind) (l : Lists) : Target → Bool
   | .csiRsResource r => k == .csiRs && l.csiRs.contains r
   | .rmtcResource => k == .rssi
+  | _ => false
+
+/-- Is the target applicable to an E-UTRA measurement identity? -/
+def applicable (k : Kind) (l : Lists) : Target → Bool
+  | .neighbour c => neighbourApplicable k l c
+  | .pcell => servingApplicable k .pcell
+  | .pscell => servingApplicable k .pscell
+  | .serving => servingApplicable k .serving
+  | .csiRsResource r => resourceApplicable k l (.csiRsResource r)
+  | .rmtcResource => resourceApplicable k l .rmtcResource
 
 /-- Serving cell events consider only the serving cell. -/
 theorem serving_only (l : Lists) (c : Nat) :
@@ -81,7 +98,7 @@ timing configuration. -/
 theorem resources (l : Lists) (r : Nat) :
     applicable .csiRs l (.csiRsResource r) = l.csiRs.contains r ∧
       applicable .rssi l .rmtcResource = true := by
-  exact ⟨by simp [applicable], rfl⟩
+  exact ⟨by simp [applicable, resourceApplicable], rfl⟩
 
 /-- The time to trigger of a cell. -/
 @[req "REQ-36331-5.5.4.1-011"]

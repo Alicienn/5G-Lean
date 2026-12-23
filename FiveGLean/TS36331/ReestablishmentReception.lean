@@ -44,10 +44,12 @@ structure Ctx where
   dlNasMacOk : Bool
   deriving Repr, DecidableEq
 
-/-- The keys derived, the user plane one only for a relay or a capable UE. -/
-@[req "REQ-36331-5.3.7.5-010" "REQ-36331-5.3.7.5-011" "REQ-36331-5.3.7.5-012"]
+/-- The chaining count is stored and the keys derived, the user plane one only
+for a relay or a capable UE. -/
+@[req "REQ-36331-5.3.7.5-009" "REQ-36331-5.3.7.5-010" "REQ-36331-5.3.7.5-011"
+  "REQ-36331-5.3.7.5-012"]
 def secKeys (c : Ctx) : List Action :=
-  [.deriveRrcInt, .deriveRrcEncUpEnc] ++
+  [.storeNcc, .deriveRrcInt, .deriveRrcEncUpEnc] ++
   (if c.rn || c.upIntegrityCapable then [.deriveUpInt] else [])
 
 /-- A relay node also protects its data bearers. -/
@@ -56,18 +58,23 @@ def relayIntegrity (c : Ctx) : List Action := if c.rn then [.drbIntegrity] else 
 
 /-- The path with AS security: every UE except an NB-IoT UE without it. -/
 @[req "REQ-36331-5.3.7.5-006" "REQ-36331-5.3.7.5-007" "REQ-36331-5.3.7.5-008"
-  "REQ-36331-5.3.7.5-009" "REQ-36331-5.3.7.5-028"]
+  "REQ-36331-5.3.7.5-028"]
 def secured (c : Ctx) : List Action :=
-  [.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc] ++ secKeys c ++
+  [.reestablishRlcSrb1, .radioConfig, .resumeSrb1] ++ secKeys c ++
   [.integrity] ++ relayIntegrity c ++ [.ciphering] ++
   (if c.nbIot then [] else [.measActions, .autonomousRemoval]) ++ [.submitComplete]
 
+/-- The NB-IoT check of `dl-NAS-MAC`: on failure the UE leaves. -/
+@[req "REQ-36331-5.3.7.5-034" "REQ-36331-5.3.7.5-035"]
+def nbCheck (dlNasMacOk : Bool) : List Action :=
+  if dlNasMacOk then [.validateDlNasMac] else [.validateDlNasMac, .leaveRrcFailure]
+
 /-- The NB-IoT path without AS security. -/
-@[req "REQ-36331-5.3.7.5-034" "REQ-36331-5.3.7.5-035" "REQ-36331-5.3.7.5-038"
-  "REQ-36331-5.3.7.5-039" "REQ-36331-5.3.7.5-041" "REQ-36331-5.3.7.5-045"]
+@[req "REQ-36331-5.3.7.5-038" "REQ-36331-5.3.7.5-039" "REQ-36331-5.3.7.5-041"
+  "REQ-36331-5.3.7.5-045"]
 def unsecured (c : Ctx) : List Action :=
-  if !c.dlNasMacOk then [.validateDlNasMac, .leaveRrcFailure]
-  else .validateDlNasMac ::
+  if !c.dlNasMacOk then nbCheck false
+  else nbCheck true ++
     (if c.cpCiotOnly then [] else [.reestablishPdcpSrb1, .reestablishRlcSrb1]) ++
     [.reestablishRlcSrb1bis, .radioConfig] ++
     (if c.cpCiotOnly then [] else [.resumeSrb1]) ++ [.resumeSrb1bis, .submitComplete]
@@ -81,7 +88,7 @@ ciphering, and integrity is activated before the message is submitted. -/
 theorem secured_order (c : Ctx) :
     ∃ a b d, secured c = a ++ .integrity :: b ++ .ciphering :: d ∧
       .deriveRrcInt ∈ a ∧ .deriveRrcEncUpEnc ∈ a ∧ .submitComplete ∈ d := by
-  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc] ++ secKeys c,
+  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1] ++ secKeys c,
     relayIntegrity c,
     (if c.nbIot then [] else [.measActions, .autonomousRemoval]) ++ [.submitComplete],
     ?_, ?_, ?_, ?_⟩
@@ -92,7 +99,7 @@ theorem secured_order (c : Ctx) :
 @[req "REQ-36331-5.3.7.5-021" "REQ-36331-5.3.7.5-022"]
 theorem measurements_then_submit (c : Ctx) (h : c.nbIot = false) :
     ∃ a, secured c = a ++ [.measActions, .autonomousRemoval, .submitComplete] := by
-  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1, .storeNcc] ++ secKeys c ++
+  refine ⟨[.reestablishRlcSrb1, .radioConfig, .resumeSrb1] ++ secKeys c ++
     [.integrity] ++ relayIntegrity c ++ [.ciphering], ?_⟩
   simp [secured, h]
 
@@ -101,16 +108,16 @@ theorem measurements_then_submit (c : Ctx) (h : c.nbIot = false) :
 theorem unsecured_srb1 (c : Ctx) (h : c.dlNasMacOk = true) (hc : c.cpCiotOnly = false) :
     .reestablishPdcpSrb1 ∈ unsecured c ∧ .reestablishRlcSrb1 ∈ unsecured c ∧
       .resumeSrb1 ∈ unsecured c ∧ .resumeSrb1bis ∈ unsecured c := by
-  simp [unsecured, h, hc]
+  simp [unsecured, nbCheck, h, hc]
 
 theorem unsecured_submits (c : Ctx) (h : c.dlNasMacOk = true) :
     .submitComplete ∈ unsecured c := by
-  simp [unsecured, h]
+  simp [unsecured, nbCheck, h]
 
 /-- A failed NAS check submits nothing. -/
 theorem mac_failure_silent (c : Ctx) (h : c.dlNasMacOk = false) :
     .submitComplete ∉ unsecured c := by
-  simp [unsecured, h]
+  simp [unsecured, nbCheck, h]
 
 /-- The fields of the complete message. -/
 structure Info where
@@ -205,13 +212,19 @@ structure Sent where
   discChange : Bool
   v2xChange : Bool
 
-/-- MBMS and sidelink repetitions after re-establishment. -/
+/-- MBMS repetitions: a valid SIB15, the frequencies and services of interest
+and the indication. -/
 @[req "REQ-36331-5.3.7.5-029" "REQ-36331-5.3.7.5-030" "REQ-36331-5.3.7.5-031"
-  "REQ-36331-5.3.7.5-032" "REQ-36331-5.3.7.5-033"]
-def followUps (s : Sent) : List FollowUp :=
-  (if s.mbmsBroadcast && s.interestLastSecond then
+  "REQ-36331-5.3.7.5-032"]
+def mbmsFollowUps (s : Sent) : List FollowUp :=
+  if s.mbmsBroadcast && s.interestLastSecond then
     (if s.sib15 then [.getSib15] else []) ++ [.mbmsFrequencies, .mbmsServices, .mbmsInterest]
-   else []) ++
+  else []
+
+/-- MBMS and sidelink repetitions after re-establishment. -/
+@[req "REQ-36331-5.3.7.5-033"]
+def followUps (s : Sent) : List FollowUp :=
+  mbmsFollowUps s ++
   (if s.sib18 && s.commChange || s.sib19 && s.discChange || s.sib21V2x && s.v2xChange
     then [.sidelinkInfo] else [])
 

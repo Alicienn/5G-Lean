@@ -23,11 +23,12 @@ inductive LwaAct
   deriving Repr, DecidableEq
 
 /-- The optional use of `lwa-WLAN-AC`. -/
+@[req "REQ-36331-5.3.10.3-061"]
 def ac (configured : Bool) : List LwaAct := if configured then [.applyWlanAc] else []
 
 /-- A new LWA DRB. -/
 @[req "REQ-36331-5.3.10.3-058" "REQ-36331-5.3.10.3-059" "REQ-36331-5.3.10.3-060"
-  "REQ-36331-5.3.10.3-061" "REQ-36331-5.3.10.3-062"]
+  "REQ-36331-5.3.10.3-062"]
 def add (wlanAc : Bool) : List LwaAct :=
   [.establishPdcp, .establishRlc, .enableLwaap] ++ ac wlanAc ++ [.indicateEstablished]
 
@@ -75,12 +76,17 @@ structure Indication where
   ulSequence : Option Bool
   deriving Repr, DecidableEq
 
-/-- The indications for a received type and aggregation flags. -/
+/-- LWIP in both directions: the sequence number flags apply as received. -/
 @[req "REQ-36331-5.3.10.3-075" "REQ-36331-5.3.10.3-076" "REQ-36331-5.3.10.3-077"
-  "REQ-36331-5.3.10.3-078" "REQ-36331-5.3.10.3-080" "REQ-36331-5.3.10.3-082"]
+  "REQ-36331-5.3.10.3-078"]
+def indicateBoth (dlAgg ulAgg : Option Bool) : Indication := ⟨true, true, dlAgg, ulAgg⟩
+
+/-- The indications for a received type and aggregation flags; in one direction
+only a set aggregation flag is indicated. -/
+@[req "REQ-36331-5.3.10.3-080" "REQ-36331-5.3.10.3-082"]
 def indicate (t : Lwip) (dlAgg ulAgg : Option Bool) : Indication :=
   match t with
-  | .lwip => ⟨true, true, dlAgg, ulAgg⟩
+  | .lwip => indicateBoth dlAgg ulAgg
   | .dlOnly => ⟨true, false, dlAgg.filter (·), none⟩
   | .ulOnly => ⟨false, true, none, ulAgg.filter (·)⟩
   | .eutran => ⟨false, false, none, none⟩

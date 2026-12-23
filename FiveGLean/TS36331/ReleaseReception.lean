@@ -117,19 +117,24 @@ inductive Priorities
   | broadcast
   deriving Repr, DecidableEq
 
+/-- Without dedicated information: the alternative priorities with T323, else
+the broadcast ones. -/
+@[req "REQ-36331-5.3.8.3-029" "REQ-36331-5.3.8.3-030" "REQ-36331-5.3.8.3-031"]
+def alternativePriorities : Option (Option Nat) → Priorities
+  | some t => .alternative t
+  | none => .broadcast
+
 /-- The dedicated information takes precedence over the alternative one. -/
-@[req "REQ-36331-5.3.8.3-027" "REQ-36331-5.3.8.3-028" "REQ-36331-5.3.8.3-029"
-  "REQ-36331-5.3.8.3-030" "REQ-36331-5.3.8.3-031"]
+@[req "REQ-36331-5.3.8.3-027" "REQ-36331-5.3.8.3-028"]
 def priorities (idle : Option (Option Nat)) (alt : Option (Option Nat)) : Priorities :=
-  match idle, alt with
-  | some t, _ => .dedicated t
-  | none, some t => .alternative t
-  | none, none => .broadcast
+  match idle with
+  | some t => .dedicated t
+  | none => alternativePriorities alt
 
 /-- Without either IE the broadcast priorities apply. -/
 theorem broadcast_iff (i a : Option (Option Nat)) :
     priorities i a = .broadcast ↔ i = none ∧ a = none := by
-  cases i <;> cases a <;> simp [priorities]
+  cases i <;> cases a <;> simp [priorities, alternativePriorities]
 
 /-- 5GC redirection to E-UTRA also reports the core network type. -/
 @[req "REQ-36331-5.3.8.3-026"]

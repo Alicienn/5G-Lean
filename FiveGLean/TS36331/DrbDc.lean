@@ -98,11 +98,14 @@ def reconfigureSplit (i : Included) : List Act := pdcpStep i ++ mcgStep i ++ scg
 def scgToMcgRlc (i : Included) (present : Bool) (s : Option Secondary) : List Act :=
   mcgStep i ++ secondary .mcg present s
 
+/-- The secondary SCG RLC bearer of an SCG DRB that stays in the SCG. -/
+@[req "REQ-36331-5.3.10.3-044" "REQ-36331-5.3.10.3-045" "REQ-36331-5.3.10.3-046"]
+def secondaryScg (present : Bool) (s : Option Secondary) : List Act := secondary .scg present s
+
 /-- An SCG DRB that stays in the SCG. -/
-@[req "REQ-36331-5.3.10.3-042" "REQ-36331-5.3.10.3-043" "REQ-36331-5.3.10.3-044"
-  "REQ-36331-5.3.10.3-045" "REQ-36331-5.3.10.3-046"]
+@[req "REQ-36331-5.3.10.3-042" "REQ-36331-5.3.10.3-043"]
 def reconfigureScg (i : Included) (present : Bool) (s : Option Secondary) : List Act :=
-  pdcpStep i ++ scgStep i ++ secondary .scg present s
+  pdcpStep i ++ scgStep i ++ secondaryScg present s
 
 /-- MCG to split: the MCG secondary may be released, an SCG RLC is added. -/
 @[req "REQ-36331-5.3.10.3-047" "REQ-36331-5.3.10.3-048" "REQ-36331-5.3.10.3-049"

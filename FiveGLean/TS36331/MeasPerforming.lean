@@ -226,17 +226,22 @@ structure CbrSituation where
   broadcastsSib21 : Bool
   deriving Repr, DecidableEq
 
-/-- Out of coverage the preconfigured pools; in idle the camped or
-inter-frequency ones; in connected the dedicated ones on the PCell. -/
+/-- In coverage: the camped or inter-frequency pools in idle, the dedicated ones
+on the PCell in connected. -/
 @[req "REQ-36331-5.5.3.1-008" "REQ-36331-5.5.3.1-009" "REQ-36331-5.5.3.1-010"
-  "REQ-36331-5.5.3.1-012" "REQ-36331-5.5.3.1-015"]
-def cbrPools (s : CbrSituation) : Option CbrPools :=
-  if !s.measuringUe then none
-  else if !s.coveredOrListed then some .preconfigured
-  else if s.isServing then some (if s.connected then .dedicated else .sib21Common)
+  "REQ-36331-5.5.3.1-012"]
+def coveredCbrPools (s : CbrSituation) : Option CbrPools :=
+  if s.isServing then some (if s.connected then .dedicated else .sib21Common)
   else if s.interFreqPools then some .interFreq
   else if s.broadcastsSib21 then some .sib21Common
   else none
+
+/-- Out of coverage the preconfigured pools. -/
+@[req "REQ-36331-5.5.3.1-015"]
+def cbrPools (s : CbrSituation) : Option CbrPools :=
+  if !s.measuringUe then none
+  else if !s.coveredOrListed then some .preconfigured
+  else coveredCbrPools s
 
 /-- Without coverage only the preconfigured pools are measured. -/
 theorem out_of_coverage (s : CbrSituation) (hm : s.measuringUe = true)

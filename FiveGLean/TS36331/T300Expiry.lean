@@ -157,9 +157,14 @@ def alleviation : Barring → Alleviation
 
 /-- When a cause timer ends, its alleviation is reported unless T302 runs. -/
 @[req "REQ-36331-5.3.3.7-008" "REQ-36331-5.3.3.7-009" "REQ-36331-5.3.3.7-010"
-  "REQ-36331-5.3.3.7-011" "REQ-36331-5.3.3.7-012"]
+  "REQ-36331-5.3.3.7-011"]
 def onCauseEnd (t302Running : Bool) (t : Barring) : Option Alleviation :=
   if t302Running then none else some (alleviation t)
+
+/-- The disaster roaming timer alleviates in the same way. -/
+@[req "REQ-36331-5.3.3.7-012"]
+def onDisasterTimerEnd (t302Running : Bool) : Option Alleviation :=
+  onCauseEnd t302Running .t395
 
 /-- UL synchronisation is lost on NTN: T318 runs while SIB31 is acquired. -/
 structure Sync where

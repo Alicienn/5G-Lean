@@ -32,12 +32,35 @@ def order : List Step :=
   [.srbAddMod, .drbRelease, .drbAddMod, .macMain, .sps, .physical, .rlfTimers,
     .measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell, .srbRelease, .schedulingRequest]
 
-/-- The steps performed for a message, in order. -/
-@[req "REQ-36331-5.3.10.0-002" "REQ-36331-5.3.10.0-003" "REQ-36331-5.3.10.0-004"
-  "REQ-36331-5.3.10.0-005" "REQ-36331-5.3.10.0-006" "REQ-36331-5.3.10.0-007"
-  "REQ-36331-5.3.10.0-008" "REQ-36331-5.3.10.0-009" "REQ-36331-5.3.10.0-010"
-  "REQ-36331-5.3.10.0-011" "REQ-36331-5.3.10.0-012" "REQ-36331-5.3.10.0-013"]
-def plan (p : Present) : List Step := order.filter p
+/-- SRB addition, DRB release and DRB addition, when included. -/
+@[req "REQ-36331-5.3.10.0-002" "REQ-36331-5.3.10.0-003" "REQ-36331-5.3.10.0-004"]
+def bearerPlan (p : Present) : List Step := [Step.srbAddMod, .drbRelease, .drbAddMod].filter p
+
+/-- MAC, SPS, physical channel and timers, when included. -/
+@[req "REQ-36331-5.3.10.0-005" "REQ-36331-5.3.10.0-006" "REQ-36331-5.3.10.0-007"
+  "REQ-36331-5.3.10.0-008"]
+def lowerPlan (p : Present) : List Step := [Step.macMain, .sps, .physical, .rlfTimers].filter p
+
+/-- Measurement subframe restriction and NAICS, when included. -/
+@[req "REQ-36331-5.3.10.0-009" "REQ-36331-5.3.10.0-010" "REQ-36331-5.3.10.0-011"
+  "REQ-36331-5.3.10.0-012"]
+def restrictionPlan (p : Present) : List Step :=
+  [Step.measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell].filter p
+
+/-- The steps performed for a message, in order; SRB release and the scheduling
+request configuration come last. -/
+@[req "REQ-36331-5.3.10.0-013"]
+def plan (p : Present) : List Step :=
+  bearerPlan p ++ lowerPlan p ++ restrictionPlan p ++
+    [Step.srbRelease, .schedulingRequest].filter p
+
+theorem plan_eq (p : Step → Bool) : plan p = order.filter p := by
+  have h : order = [Step.srbAddMod, .drbRelease, .drbAddMod] ++
+      [.macMain, .sps, .physical, .rlfTimers] ++
+      [.measSubframe, .naicsPCell, .naicsPSCell, .naicsSCell] ++
+      [.srbRelease, .schedulingRequest] := rfl
+  rw [h, List.filter_append, List.filter_append, List.filter_append]
+  rfl
 
 /-- DRBs are released before DRBs are added. -/
 theorem release_before_add (p : Present) (h1 : p .drbRelease = true)
@@ -48,7 +71,8 @@ theorem release_before_add (p : Present) (h1 : p .drbRelease = true)
       rcases List.mem_cons.mp hx with rfl | hx
       · exact h1
       · rw [List.mem_singleton.mp hx]; exact h2
-  exact e ▸ h.filter p
+  have k : [Step.drbRelease, Step.drbAddMod].Sublist (order.filter p) := e ▸ h.filter p
+  exact Eq.mpr (congrArg _ (plan_eq p)) k
 
 /-- The C-RNTI set from the dedicated configuration after the UE initiated a
 transmission using PUR: the new UE identity, else the PUR RNTI. `none` when the
@@ -153,19 +177,40 @@ structure Sidelink where
   pending : Option (Option Nat) := none
   deriving Repr, DecidableEq
 
-/-- A new or released resource configuration only counts from the next period
-(SC period, discovery period or gap period, clause 5.3.10.15). Applied
-separately to each of `commTxResources`, `discTxResources`,
-`discTxResourcesPS`, `discRxGapConfig` and `discTxGapConfig`; `none` when the
-field is absent, which changes nothing. -/
-@[req "REQ-36331-5.3.10.15-002" "REQ-36331-5.3.10.15-003" "REQ-36331-5.3.10.15-004"
-  "REQ-36331-5.3.10.15-005" "REQ-36331-5.3.10.15-006" "REQ-36331-5.3.10.15-007"
-  "REQ-36331-5.3.10.15-010" "REQ-36331-5.3.10.15-011" "REQ-36331-5.3.10.15-012"
-  "REQ-36331-5.3.10.15-013"]
+/-- A new or released resource configuration waits for the next period boundary;
+`none` when the field is absent, which changes nothing. -/
 def reconfigure (s : Sidelink) : Option (Reconfig Nat) → Sidelink
   | none => s
   | some .release => { s with pending := some none }
   | some (.setup v) => { s with pending := some (some v) }
+
+/-- The period from whose start a change counts. -/
+inductive Period
+  | sc
+  | discovery
+  | gap
+  deriving Repr, DecidableEq
+
+/-- `commTxResources`: from the next SC period. -/
+@[req "REQ-36331-5.3.10.15-002" "REQ-36331-5.3.10.15-003"]
+def reconfigureCommTx (s : Sidelink) (c : Option (Reconfig Nat)) : Sidelink × Period :=
+  (reconfigure s c, .sc)
+
+/-- `discTxResources`: from the next discovery period. -/
+@[req "REQ-36331-5.3.10.15-004" "REQ-36331-5.3.10.15-005"]
+def reconfigureDiscTx (s : Sidelink) (c : Option (Reconfig Nat)) : Sidelink × Period :=
+  (reconfigure s c, .discovery)
+
+/-- `discTxResourcesPS`: from the next discovery period. -/
+@[req "REQ-36331-5.3.10.15-006" "REQ-36331-5.3.10.15-007"]
+def reconfigureDiscTxPs (s : Sidelink) (c : Option (Reconfig Nat)) : Sidelink × Period :=
+  (reconfigure s c, .discovery)
+
+/-- `discRxGapConfig` and `discTxGapConfig`: from the next gap period. -/
+@[req "REQ-36331-5.3.10.15-010" "REQ-36331-5.3.10.15-011" "REQ-36331-5.3.10.15-012"
+  "REQ-36331-5.3.10.15-013"]
+def reconfigureGaps (s : Sidelink) (c : Option (Reconfig Nat)) : Sidelink × Period :=
+  (reconfigure s c, .gap)
 
 /-- The period boundary. -/
 def boundary (s : Sidelink) : Sidelink :=

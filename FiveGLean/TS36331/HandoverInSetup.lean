@@ -63,21 +63,29 @@ inductive Procedure
   | lwip
   deriving Repr, DecidableEq
 
-/-- Build the list. -/
+/-- SCell addition, measurement configuration, the removal of measurement
+identities and the other configuration. -/
 @[req "REQ-36331-5.4.2.3-041" "REQ-36331-5.4.2.3-042" "REQ-36331-5.4.2.3-043"
-  "REQ-36331-5.4.2.3-044" "REQ-36331-5.4.2.3-045" "REQ-36331-5.4.2.3-046" "REQ-36331-5.4.2.3-047"
-  "REQ-36331-5.4.2.3-048"]
-def procedures (a : Asks) : List Procedure :=
+  "REQ-36331-5.4.2.3-044"]
+def radioProcedures (a : Asks) : List Procedure :=
   (if a.sCellAdd then [.sCellAddition] else []) ++
   (if a.measConfig then [.measurementConfig] else []) ++ [.autonomousRemoval] ++
-  (if a.otherConfig then [.otherConfig] else []) ++
+  (if a.otherConfig then [.otherConfig] else [])
+
+/-- The WLAN related procedures. -/
+@[req "REQ-36331-5.4.2.3-045" "REQ-36331-5.4.2.3-046" "REQ-36331-5.4.2.3-047"
+  "REQ-36331-5.4.2.3-048"]
+def wlanProcedures (a : Asks) : List Procedure :=
   (if a.wlanOffload then [.wlanOffload] else []) ++
   (if a.rclwi then [.wlanSteering] else []) ++
   (if a.lwa then [.lwa] else []) ++ (if a.lwip then [.lwip] else [])
 
+/-- Build the list. -/
+def procedures (a : Asks) : List Procedure := radioProcedures a ++ wlanProcedures a
+
 /-- The removal of measurement identities runs in every handover. -/
 theorem autonomous_always (a : Asks) : Procedure.autonomousRemoval ∈ procedures a := by
-  simp [procedures]
+  simp [procedures, radioProcedures]
 
 /-- What the UE holds for the complete message. -/
 structure Held where
@@ -106,15 +114,21 @@ structure Flags where
   connEstFail : Bool
   deriving Repr, DecidableEq
 
-/-- Availability indications: reports of this PLMN only; logged measurements for
-MBSFN while T330 is stopped, else for E-UTRA with their Bluetooth and WLAN
-parts. -/
-@[req "REQ-36331-5.4.2.3-049" "REQ-36331-5.4.2.3-050" "REQ-36331-5.4.2.3-051"
-  "REQ-36331-5.4.2.3-052" "REQ-36331-5.4.2.3-053" "REQ-36331-5.4.2.3-054"]
-def flags (h : Held) : Flags :=
+/-- Logged measurement indications of this PLMN: for MBSFN while T330 is
+stopped, else for E-UTRA with their Bluetooth and WLAN parts. In order: MBSFN,
+E-UTRA, Bluetooth, WLAN. -/
+@[req "REQ-36331-5.4.2.3-050" "REQ-36331-5.4.2.3-051" "REQ-36331-5.4.2.3-052"
+  "REQ-36331-5.4.2.3-053"]
+def logFlags (h : Held) : Bool × Bool × Bool × Bool :=
   let mbsfn := h.mbsfnLogs && h.logPlmnListed && !h.t330Running
   let eutra := !mbsfn && h.logs && h.logPlmnListed
-  ⟨h.rlfReport && h.rlfPlmnListed, mbsfn, eutra, eutra && h.bluetooth, eutra && h.wlan,
+  (mbsfn, eutra, eutra && h.bluetooth, eutra && h.wlan)
+
+/-- Availability indications: reports of this PLMN only. -/
+@[req "REQ-36331-5.4.2.3-049" "REQ-36331-5.4.2.3-054"]
+def flags (h : Held) : Flags :=
+  let l := logFlags h
+  ⟨h.rlfReport && h.rlfPlmnListed, l.1, l.2.1, l.2.2.1, l.2.2.2,
     h.connEstFail && h.cefSamePlmn⟩
 
 /-- At most one of the two logged measurement indications is present. -/

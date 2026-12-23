@@ -51,24 +51,27 @@ inductive Cdma
   | dualRxTxSupport (value : Bool)
   deriving Repr, DecidableEq
 
-/-- The 1xRTT part, when `parameters1XRTT` is included: registration allowed only
-with its parameters, and the dual receiver flags default to false. -/
-@[req "REQ-36331-5.2.2.15-007" "REQ-36331-5.2.2.15-008" "REQ-36331-5.2.2.15-009"
-  "REQ-36331-5.2.2.15-011" "REQ-36331-5.2.2.15-012" "REQ-36331-5.2.2.15-014"
+/-- The dual receiver flags, false when absent. -/
+@[req "REQ-36331-5.2.2.15-011" "REQ-36331-5.2.2.15-012" "REQ-36331-5.2.2.15-014"
   "REQ-36331-5.2.2.15-015"]
+def dualRxForward (s : Sib8) : List Cdma :=
+  [.dualRxSupport s.dualRxSupport, .dualRxTxSupport s.dualRxTxSupport]
+
+/-- The 1xRTT part, when `parameters1XRTT` is included: registration allowed only
+with its parameters. -/
+@[req "REQ-36331-5.2.2.15-007" "REQ-36331-5.2.2.15-008" "REQ-36331-5.2.2.15-009"]
 def oneXrtt (s : Sib8) : List Cdma :=
   if !s.parameters1xrtt then []
   else
     [if s.csfbRegistrationParam then .csfbRegistrationParam
       else .csfbRegistrationNotAllowed] ++
-    (if s.longCodeState then [.longCodeState] else []) ++
-    [.dualRxSupport s.dualRxSupport, .dualRxTxSupport s.dualRxTxSupport]
+    (if s.longCodeState then [.longCodeState] else []) ++ dualRxForward s
 
 /-- Absent dual receiver fields are forwarded as false. -/
 theorem dual_default (s : Sib8) (p : s.parameters1xrtt = true) (h : s.dualRxSupport = false)
     (h' : s.dualRxTxSupport = false) :
     .dualRxSupport false ∈ oneXrtt s ∧ .dualRxTxSupport false ∈ oneXrtt s := by
-  simp [oneXrtt, p, h, h']
+  simp [oneXrtt, dualRxForward, p, h, h']
 
 /-- Time information always goes up; the search window only in idle. -/
 @[req "REQ-36331-5.2.2.15-003" "REQ-36331-5.2.2.15-004"]

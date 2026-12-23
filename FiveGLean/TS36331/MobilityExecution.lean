@@ -38,16 +38,18 @@ structure Drb where
 /-- Is DAPS configured for any DRB? -/
 def anyDaps (drbs : List Drb) : Bool := drbs.any (·.daps)
 
-/-- With DAPS a target MAC entity is set up; the DAPS DRBs get target entities
-and the other DRBs move to the target. -/
-@[req "REQ-36331-5.3.5.4-020" "REQ-36331-5.3.5.4-021" "REQ-36331-5.3.5.4-022"
-  "REQ-36331-5.3.5.4-023" "REQ-36331-5.3.5.4-024"]
+/-- One DRB in a DAPS handover: a DAPS DRB gets a new RLC entity and DTCH and a
+DAPS PDCP, another one re-establishes and moves. -/
+@[req "REQ-36331-5.3.5.4-021" "REQ-36331-5.3.5.4-022" "REQ-36331-5.3.5.4-023"
+  "REQ-36331-5.3.5.4-024"]
+def dapsDrb (d : Drb) : List L2 :=
+  if d.daps then [.rlcDtchForDapsDrb d.id, .pdcpDaps d.id]
+  else [.reestablishPdcp d.id, .moveRlcDtch d.id]
+
+/-- With a DAPS DRB a second MAC entity is established for the target. -/
+@[req "REQ-36331-5.3.5.4-020"]
 def dapsDrbs (drbs : List Drb) : List L2 :=
-  if anyDaps drbs then
-    .newMacEntity :: drbs.flatMap fun d =>
-      if d.daps then [.rlcDtchForDapsDrb d.id, .pdcpDaps d.id]
-      else [.reestablishPdcp d.id, .moveRlcDtch d.id]
-  else []
+  if anyDaps drbs then .newMacEntity :: drbs.flatMap dapsDrb else []
 
 /-- With DAPS each SRB gets target entities and the source SRBs are suspended. -/
 @[req "REQ-36331-5.3.5.4-025" "REQ-36331-5.3.5.4-026" "REQ-36331-5.3.5.4-027"]
@@ -72,7 +74,7 @@ theorem daps_keeps_mac (drbs : List Drb) (srbs : List Nat) (h : anyDaps drbs = t
     List.mem_cons, List.mem_flatMap, reduceCtorEq, false_or, not_or]
   refine ⟨?_, ?_, List.not_mem_nil⟩
   · rintro ⟨d, _, hd⟩
-    cases hdaps : d.daps <;> simp [hdaps] at hd
+    cases hdaps : d.daps <;> simp [dapsDrb, hdaps] at hd
   · rintro ⟨s, _, hs⟩
     simp at hs
 

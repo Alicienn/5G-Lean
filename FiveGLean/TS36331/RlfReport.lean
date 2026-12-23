@@ -73,43 +73,76 @@ structure Report where
 def byStrength {α : Type} (value : α → Int) (l : List α) : List α :=
   l.mergeSort fun a b => decide (value b ≤ value a)
 
-/-- What is kept of the last handover: the inter-RAT cases only if the UE
-supports the corresponding report. -/
+/-- An intra E-UTRA handover: the previous PCell and the time since. -/
+@[req "REQ-36331-5.3.11.3-031" "REQ-36331-5.3.11.3-032"]
+def keptIntra (previousCell elapsed : Nat) : Option LastHandover :=
+  some (.intraEutra previousCell elapsed)
+
+/-- A handover from UTRA, if the UE supports its report. -/
+@[req "REQ-36331-5.3.11.3-033" "REQ-36331-5.3.11.3-034"]
+def keptUtra (c : Context) (previousCell elapsed : Nat) : Option LastHandover :=
+  if c.supportsUtraMro then some (.fromUtra previousCell elapsed) else none
+
+/-- A handover from NR, if the UE supports its report, with the voice fallback
+flag. -/
+@[req "REQ-36331-5.3.11.3-035" "REQ-36331-5.3.11.3-036" "REQ-36331-5.3.11.3-037"]
+def keptNr (c : Context) (previousCell elapsed : Nat) (voice : Bool) : Option LastHandover :=
+  if c.supportsNrMro then
+    some (.fromNr previousCell elapsed (voice && c.supportsVoiceFallbackReport))
+  else none
+
+/-- What is kept of the last handover. -/
 def keptHandover (c : Context) : LastHandover → Option LastHandover
-  | .intraEutra p e => some (.intraEutra p e)
-  | .fromUtra p e => if c.supportsUtraMro then some (.fromUtra p e) else none
-  | .fromNr p e voice =>
-    if c.supportsNrMro then some (.fromNr p e (voice && c.supportsVoiceFallbackReport))
-    else none
+  | .intraEutra p e => keptIntra p e
+  | .fromUtra p e => keptUtra c p e
+  | .fromNr p e voice => keptNr c p e voice
+
+/-- The WLAN and Bluetooth results by decreasing strength, and the location. -/
+@[req "REQ-36331-5.3.11.3-025" "REQ-36331-5.3.11.3-026" "REQ-36331-5.3.11.3-027"
+  "REQ-36331-5.3.11.3-028"]
+def radioLogs (c : Context) :
+    List (Nat × Int) × List (Nat × Int) × Option (Nat × Option Nat) :=
+  (if c.nbIot then [] else byStrength (·.2) c.wlan,
+    if c.nbIot then [] else byStrength (·.2) c.bluetooth, c.location)
+
+/-- The failed PCell: its global identity, else the physical one, and its
+tracking area. -/
+@[req "REQ-36331-5.3.11.3-029" "REQ-36331-5.3.11.3-030"]
+def failedPCell (c : Context) : Option (Nat ⊕ (Nat × Nat)) × Option Nat :=
+  (match c.cellId with
+    | some i => some (.inl i)
+    | none => if c.nbIot then none else some (.inr c.physical),
+    if c.nbIot then none else c.tac)
+
+/-- Failure type, C-RNTI and cause, none of them in NB-IoT. -/
+@[req "REQ-36331-5.3.11.3-039" "REQ-36331-5.3.11.3-040" "REQ-36331-5.3.11.3-041"]
+def failureType (c : Context) : Bool × Option Nat × Option Nat :=
+  (!c.nbIot, if c.nbIot then none else some c.crnti, if c.nbIot then none else some c.cause)
+
+/-- Whether a DRB with QCI 1 was established. -/
+@[req "REQ-36331-5.3.11.3-038"]
+def qci1Indication (c : Context) : Bool := !c.nbIot && c.supportsQci1Indication && c.qci1Drb
 
 /-- The radio link failure information stored in `VarRLF-Report`, which
-replaces any earlier one: EPLMNs, the last serving cell, the other measured
-cells best first, location, the failed cell, the last handover, and the failure
-type, C-RNTI and cause. NB-IoT stores a smaller set. -/
+replaces any earlier one: EPLMNs, the last serving cell and the other measured
+cells best first, with the parts above. NB-IoT stores a smaller set. -/
 @[req "REQ-36331-5.3.11.3-005" "REQ-36331-5.3.11.3-006" "REQ-36331-5.3.11.3-007"
-  "REQ-36331-5.3.11.3-008" "REQ-36331-5.3.11.3-025" "REQ-36331-5.3.11.3-026"
-  "REQ-36331-5.3.11.3-027" "REQ-36331-5.3.11.3-028" "REQ-36331-5.3.11.3-029"
-  "REQ-36331-5.3.11.3-030" "REQ-36331-5.3.11.3-031" "REQ-36331-5.3.11.3-032"
-  "REQ-36331-5.3.11.3-033" "REQ-36331-5.3.11.3-034" "REQ-36331-5.3.11.3-035"
-  "REQ-36331-5.3.11.3-036" "REQ-36331-5.3.11.3-037" "REQ-36331-5.3.11.3-038"
-  "REQ-36331-5.3.11.3-039" "REQ-36331-5.3.11.3-040" "REQ-36331-5.3.11.3-041"]
+  "REQ-36331-5.3.11.3-008"]
 def build (c : Context) : Report :=
   { plmns := c.eplmns, lastServing := c.serving
     neighbours :=
       if c.nbIot then []
       else byStrength (·.rsrp) (c.neighbours.filter fun m => m.cell != c.serving.cell)
-    location := c.location
-    failedCell := match c.cellId with
-      | some i => some (.inl i)
-      | none => if c.nbIot then none else some (.inr c.physical)
-    tac := if c.nbIot then none else c.tac
+    location := (radioLogs c).2.2
+    failedCell := (failedPCell c).1
+    tac := (failedPCell c).2
     handover := if c.nbIot then none else c.handover.bind (keptHandover c)
-    qci1 := !c.nbIot && c.supportsQci1Indication && c.qci1Drb
-    isRlf := !c.nbIot
-    crnti := if c.nbIot then none else some c.crnti
-    cause := if c.nbIot then none else some c.cause
-    wlan := if c.nbIot then [] else byStrength (·.2) c.wlan
-    bluetooth := if c.nbIot then [] else byStrength (·.2) c.bluetooth }
+    qci1 := qci1Indication c
+    isRlf := (failureType c).1
+    crnti := (failureType c).2.1
+    cause := (failureType c).2.2
+    wlan := (radioLogs c).1
+    bluetooth := (radioLogs c).2.1 }
 
 /-- The PCell is not listed among the neighbours. -/
 theorem pcell_excluded (c : Context) : ∀ m ∈ (build c).neighbours, m.cell ≠ c.serving.cell := by
@@ -124,6 +157,6 @@ theorem pcell_excluded (c : Context) : ∀ m ∈ (build c).neighbours, m.cell �
 theorem nb_minimal (c : Context) (h : c.nbIot = true) :
     (build c).wlan = [] ∧ (build c).bluetooth = [] ∧ (build c).isRlf = false ∧
       (build c).crnti = none ∧ (build c).cause = none := by
-  simp [build, h]
+  simp [build, radioLogs, failureType, h]
 
 end FiveGLean.TS36331.RlfReport

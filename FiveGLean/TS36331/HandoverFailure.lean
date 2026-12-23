@@ -49,6 +49,7 @@ structure Measured where
 
 /-- The old report is cleared and every field written from the measurements,
 neighbours ordered best first. -/
+@[req "REQ-36331-5.3.5.6-006" "REQ-36331-5.3.5.6-007"]
 def record (m : Measured) : Report :=
   { plmns := m.eplmns, lastServing := m.serving,
     neighbours := m.neighbours.mergeSort fun a b => b.2 ≤ a.2, location := m.location,
@@ -94,8 +95,7 @@ def fallback (daps others : List Nat) : List Action :=
 /-- Without DAPS, or with the source cell lost: revert, store the report unless
 the handover came from conditional reconfiguration upon cell selection while
 T311 ran, and re-establish. Else fall back to the source. -/
-@[req "REQ-36331-5.3.5.6-003" "REQ-36331-5.3.5.6-004" "REQ-36331-5.3.5.6-006"
-  "REQ-36331-5.3.5.6-007" "REQ-36331-5.3.5.6-019"]
+@[req "REQ-36331-5.3.5.6-003" "REQ-36331-5.3.5.6-004" "REQ-36331-5.3.5.6-019"]
 def failureActions (dapsConfigured sourceRlf attemptCondReconf condUponSelection : Bool)
     (daps others : List Nat) (m : Measured) : List Action :=
   if fallsBackToSource dapsConfigured sourceRlf then fallback daps others

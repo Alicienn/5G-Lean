@@ -29,16 +29,21 @@ structure Selection where
   emergencyResume : Bool := false
   deriving Repr, DecidableEq
 
-/-- Paging uses category 0, a notification area update 8, or 2 with an ongoing
-emergency service, and otherwise the upper layers decide. -/
-@[req "REQ-36331-5.3.3.2-022" "REQ-36331-5.3.3.2-023" "REQ-36331-5.3.3.2-028"
-  "REQ-36331-5.3.3.2-029" "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-024" "REQ-36331-5.3.3.2-026"
-  "REQ-36331-5.3.3.2-027"]
+/-- A notification area update uses category 2 and the cause emergency with an
+ongoing emergency service, else category 8. -/
+@[req "REQ-36331-5.3.3.2-026" "REQ-36331-5.3.3.2-027" "REQ-36331-5.3.3.2-028"
+  "REQ-36331-5.3.3.2-029"]
+def rnauSelection (emergencyOngoing : Bool) : Selection :=
+  if emergencyOngoing then ⟨some 2, true⟩ else ⟨some 8, false⟩
+
+/-- Paging uses category 0, and otherwise the upper layers decide. -/
+@[req "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-022" "REQ-36331-5.3.3.2-023"
+  "REQ-36331-5.3.3.2-024"]
 def select (t : Trigger) (emergencyOngoing : Bool) : Selection :=
   match t with
   | .upperLayers c => ⟨c, false⟩
   | .paging => ⟨some 0, false⟩
-  | .rnau => if emergencyOngoing then ⟨some 2, true⟩ else ⟨some 8, false⟩
+  | .rnau => rnauSelection emergencyOngoing
 
 /-- A notification area update with an ongoing emergency service uses category 2
 and the resume cause emergency. -/
