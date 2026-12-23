@@ -274,6 +274,8 @@ def p30 : FrameParams := { slotsPerFrame := 20 }
 #guard (dlSpsSlot p30 100 3 20 0 == 20 * 100 + 3) && (dlSpsSlot p30 100 3 20 1 == 20 * 100 + 43)
 -- Wrap-around at 1024 frames.
 #guard (dlSpsSlot p30 1023 19 20 1 == 39)
+-- periodicityExt = 3 at 30 kHz SCS is 1.5 ms, that is 3 slots.
+#guard (dlSpsSlot p30 100 3 (3 / 2) 2 == 20 * 100 + 9)
 #guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 0 == 4 * 14 + 2)
 #guard (type1Symbol { slotsPerFrame := 10 } 0 4 2 140 3 == 4 * 14 + 2 + 420)
 #guard (type2Symbol { slotsPerFrame := 10 } 8 1 3 280 2 == 8 * 140 + 14 + 3 + 560)

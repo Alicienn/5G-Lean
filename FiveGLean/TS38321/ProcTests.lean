@@ -45,6 +45,8 @@ open FiveGLean.Core FiveGLean.TS38321
 #guard deltaPreambleShort "A2" 1 == some 8
 #guard configuredHarqId 100 20 10 4 0 == 1
 #guard configuredHarqId 100 20 10 4 8 == 9
+-- periodicityExt = 1 at 30 kHz SCS is 0.5 ms: one assignment per slot.
+#guard configuredHarqId 101 20 (1 / 2) 8 0 == 5
 
 /-! ## Initialization -/
 
