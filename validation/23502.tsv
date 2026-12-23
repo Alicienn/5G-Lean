@@ -2794,3 +2794,98 @@ link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.22.10.3-001	FiveGLean.TS23502.
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.10.3-002	FiveGLean.TS23502.Atsss.releaseAccess_keeps_other	319fa97fd272d65f	b7c51d7bb5ed4968	9374dbebe8d50587	a theorem keeping the other leg, not about indicating the access
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.10.3-003	FiveGLean.TS23502.Atsss.releaseAccess_keeps_other	d2191810b8cee187	b7c51d7bb5ed4968	9374dbebe8d50587	a theorem keeping the other leg, not about indicating the access
 link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.22.10.3-004	FiveGLean.TS23502.Atsss.releaseAccess_keeps_other	6854bc395c31f626	b7c51d7bb5ed4968	9374dbebe8d50587	a theorem keeping the other leg, not about the skip indicator
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.1-001	FiveGLean.TS23502.ISmf.onHrMove	3a2d0404e9599cea	9a12adb8589e4657	06fb02d976a07cb7	lead-in of a list of cases
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.1-002	FiveGLean.TS23502.ISmf.onHrMove	4967ee007c87fe91	9a12adb8589e4657	06fb02d976a07cb7	case listed in the lead-in, no rule
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.1-003	FiveGLean.TS23502.ISmf.onHrMove	36d129ddad373e1d	9a12adb8589e4657	06fb02d976a07cb7	case listed in the lead-in, no rule
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.1-004	FiveGLean.TS23502.ISmf.onHrMove	e2e8bdf93859b62c	9a12adb8589e4657	06fb02d976a07cb7	case listed in the lead-in, no rule
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.1-005	FiveGLean.TS23502.ISmf.no_vsmf_change_unsupported	2eb726bea674ec53	c086d3d2032e0c74	1d7c9749df0df937	theorem restating the else branch of onHrMove
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.1-006	FiveGLean.TS23502.ISmf.releaseAfterMove	4ef608a7307755f7	13a36fedc23a7388	6ebfe065de6d47ef	s.redundantOrTsc && leftArea && localPolicyRelease
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.1-007	FiveGLean.TS23502.ISmf.mayInsertForOffload	9c3393b14925a6c6	02e3ea8d2073f57d	43c512215338f74b	established and non-roaming conditions are left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.4.2-001	FiveGLean.TS23502.ISmf.changedOnly	cecc9165b435d1b7	4176839e8a3c509a	42e923a1be628b9b	generic changed-value filter, neither the I-SMF nor the information is stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.4.2-002	FiveGLean.TS23502.ISmf.policyUpdateNeeded	5cf51bf8ca207cef	53f363a0cde0a216	5d3fe4433bb4900f	the procedure the SMF performs is only in the name
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.4.3-009	FiveGLean.TS23502.ISmf.policyUpdateNeeded	3f4e38702cd307bb	53f363a0cde0a216	5d3fe4433bb4900f	the SMF choice and the subscription of the PCF are left out
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.4.3-010	FiveGLean.TS23502.ISmf.policyUpdateNeeded	e4ce500892d5f718	53f363a0cde0a216	5d3fe4433bb4900f	about the PCF providing policies, not about when an update is needed
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.4.3-013	FiveGLean.TS23502.ISmf.policyUpdateNeeded	7e41c3bdaefb7590	53f363a0cde0a216	5d3fe4433bb4900f	the SMF choice to notify is left out
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.4.3-001	FiveGLean.TS23502.ISmf.reportedTimeZone	7a3791bb9f13281e	28ec3bf63ba86279	e179c22e0f75a5eb	changedOnly last current
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.4.3-004	FiveGLean.TS23502.ISmf.reportedTimeZone	7a3791bb9f13281e	28ec3bf63ba86279	e179c22e0f75a5eb	changedOnly last current
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.4.3-014	FiveGLean.TS23502.ISmf.reportedTimeZone	e4ce500892d5f718	28ec3bf63ba86279	e179c22e0f75a5eb	about the PCF providing policies, not about the time zone
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.4.3-002	FiveGLean.TS23502.ISmf.replaceContextId	c2aaef681edcc99b	ee08a5acf87b335e	8894215385306087	stored.map fun _ => new
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.11.2-004	FiveGLean.TS23502.ISmf.releaseAfterInsertion	89942122b38df018	84ae798e0e5f99d6	9068c18ed360eb97	inserted && s.ladn
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.4.3-003	FiveGLean.TS23502.ISmf.releaseAfterInsertion	891261a850f71290	84ae798e0e5f99d6	9068c18ed360eb97	inserted && s.ladn
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.7.3.3-001	FiveGLean.TS23502.ISmf.releaseAfterInsertion	89942122b38df018	84ae798e0e5f99d6	9068c18ed360eb97	inserted && s.ladn
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.4-001	FiveGLean.TS23502.ISmf.chooseUpf	79f25b8d5c96a288	4596d3bf0cf90a71	9d6320e5fc875b07	selection by the UPF selection criteria is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.4.3-005	FiveGLean.TS23502.ISmf.chooseUpf	331211214d8e6951	4596d3bf0cf90a71	9d6320e5fc875b07	selection based on S-NSSAI and UE location is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.4.3-006	FiveGLean.TS23502.ISmf.chooseUpf	2e1cd6f02a9bf6d5	4596d3bf0cf90a71	9d6320e5fc875b07	the N4 modification allocating tunnel endpoints is not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.4.3-007	FiveGLean.TS23502.ISmf.chooseUpf	e48a554eee274b81	4596d3bf0cf90a71	9d6320e5fc875b07	about buffering at the UPF, not about the choice of UPF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.4.3-008	FiveGLean.TS23502.ISmf.forwardN2	f1a20b3ab3dd57f7	31bf7907bfd6e65b	1211ec6730c66007	(newSmf id).map fun smf => (smf, b)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.4.3-011	FiveGLean.TS23502.ISmf.forwardN2	b8e54efab5d1a243	31bf7907bfd6e65b	1211ec6730c66007	about an N4 modification on updated PCC rules
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.4.3-012	FiveGLean.TS23502.ISmf.forwardN2	f1a20b3ab3dd57f7	31bf7907bfd6e65b	1211ec6730c66007	(newSmf id).map fun smf => (smf, b)
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.5.1-001	FiveGLean.TS23502.ISmf.acceptWithISmf	4607e15a3443a01a	53258d988cd35039	5bd8c158aafadaab	an example of when the case happens
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.5.1-002	FiveGLean.TS23502.ISmf.acceptWithISmf	942adf7a4aa51c50	53258d988cd35039	5bd8c158aafadaab	!(s.redundantOrTsc && rejectByPolicy)
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.5.3-001	FiveGLean.TS23502.ISmf.relayMonitoring	9ecda6e91fde4f6d	b7589f160dcc5400	0a26b996ab05f513	the frequency and the N2 message to the AN are not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.5.3-002	FiveGLean.TS23502.ISmf.relayMonitoring	12b4a803b6cf70af	b7589f160dcc5400	0a26b996ab05f513	the I-UPF as recipient of the policy is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.5.3-003	FiveGLean.TS23502.ISmf.relayMonitoring	070f482cdc0e3ca1	b7589f160dcc5400	0a26b996ab05f513	builds a record from its arguments, the forwarding to the SMF is not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.5.4-001	FiveGLean.TS23502.ISmf.targetDnai	414276dd3137f0a7	2793daa856709f77	cbba30862d5092cb	about the PCF sending PCC rules, not about choosing a DNAI
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.5.4-002	FiveGLean.TS23502.ISmf.targetDnai	f251103c0e435768	2793daa856709f77	cbba30862d5092cb	about subscribing to UE mobility events
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.5.4-003	FiveGLean.TS23502.ISmf.targetDnai	9ed551581655b151	2793daa856709f77	cbba30862d5092cb	the determination by common DNAI and the set of applicable DNAIs are not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.5.4-004	FiveGLean.TS23502.ISmf.targetDnai	c4fa7da10e4a7ee0	2793daa856709f77	cbba30862d5092cb	the choice the SMF may make is turned into the first applicable DNAI
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.5.4-005	FiveGLean.TS23502.ISmf.ranTunnel	7184c1fd1037dfbf	5b26499c7cacb226	0b3d3cb6dba03ecb	about the content of the target DNAI information, not about the RAN tunnel
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.5.4-006	FiveGLean.TS23502.ISmf.ranTunnel	d9bc71b880cc0265	5b26499c7cacb226	0b3d3cb6dba03ecb	received.getD fresh
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.6.3-001	FiveGLean.TS23502.ISmf.waitForAf	05a887e95d3bc201	0b9a3ff725a3bb43	094fe864b5c51113	about the I-SMF indicating a UP path change
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.6.3-002	FiveGLean.TS23502.ISmf.waitForAf	fe6f8c6bb96a610c	0b9a3ff725a3bb43	094fe864b5c51113	returns its argument, the early notification case is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.2-001	FiveGLean.TS23502.ISmf.endMarkers	fbeb3a2f1db0e25a	1421adf5c76f98b7	17afa005994ac6cb	one or more packets and the forwarding by the source NG-RAN are left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.2-002	FiveGLean.TS23502.ISmf.endMarkers	9ca2cc3e08a4aa18	1421adf5c76f98b7	17afa005994ac6cb	one or more packets and the forwarding by the source NG-RAN are left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.2.3-001	FiveGLean.TS23502.ISmf.endMarkers	e67fe5e9483e92dd	1421adf5c76f98b7	17afa005994ac6cb	one or more packets and the forwarding by the source NG-RAN are left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.3-002	FiveGLean.TS23502.ISmf.endMarkers	fbeb3a2f1db0e25a	1421adf5c76f98b7	17afa005994ac6cb	one or more packets and the forwarding by the source NG-RAN are left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.4-002	FiveGLean.TS23502.ISmf.endMarkers_cover	fbeb3a2f1db0e25a	5e865b7af05b9680	ad086b58550f6b8f	the forwarding by the source NG-RAN is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.4-003	FiveGLean.TS23502.ISmf.endMarkers_cover	9ca2cc3e08a4aa18	5e865b7af05b9680	ad086b58550f6b8f	the forwarding by the source NG-RAN is left out
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.2-001	FiveGLean.TS23502.ISmf.forwardingUpf	2f21152536dd332c	90f55df1d9d98858	e766a3718b14ac5b	the selection of another UPF by the target I-SMF is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.2-002	FiveGLean.TS23502.ISmf.forwardingUpf	bde9cdc0bf7dd919	90f55df1d9d98858	e766a3718b14ac5b	the source side case only returns an optional argument
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.2-003	FiveGLean.TS23502.ISmf.forwardingUpf	bb4d5d9a60a6c287	90f55df1d9d98858	e766a3718b14ac5b	the selection of another UPF is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.2-004	FiveGLean.TS23502.ISmf.forwardingUpf	365055b8cff022f2	90f55df1d9d98858	e766a3718b14ac5b	the selection of another UPF by the SMF is not stated
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.2-005	FiveGLean.TS23502.ISmf.forwardingUpf_default	14954d82c3c5fde0	3e2cd1ee3a254a5f	9acabf353266b433	theorem restating the default of forwardingUpf
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.7.3.2-006	FiveGLean.TS23502.ISmf.forwardingUpf_default	bde9cdc0bf7dd919	3e2cd1ee3a254a5f	9acabf353266b433	theorem restating the default of forwardingUpf
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.2-003	FiveGLean.TS23502.ISmf.updatePdb	c3e3ca5fea6d6422	5b214fa67c2700cb	43546de1611388c7	the SMF may leave the PDB unchanged, the code always updates it
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.3-002	FiveGLean.TS23502.ISmf.updatePdb	c3e3ca5fea6d6422	5b214fa67c2700cb	43546de1611388c7	the SMF may leave the PDB unchanged, the code always updates it
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.11.4-004	FiveGLean.TS23502.ISmf.updatePdb	c3e3ca5fea6d6422	5b214fa67c2700cb	43546de1611388c7	the SMF may leave the PDB unchanged, the code always updates it
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.11.3-001	FiveGLean.TS23502.ISmf.updateInterest	5c813b3294c4d9b6	a840c4b529edeacf	c0f4c8e18a340833	pccDnais.filter (s.supported.contains ·)
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.0-001	FiveGLean.TS23502.ISmf.updateInterest	1bb1d006fc7d412e	a840c4b529edeacf	c0f4c8e18a340833	pccDnais.filter (s.supported.contains ·)
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.9.0-002	FiveGLean.TS23502.ISmf.updateInterest	dec2e4a2aa484fef	a840c4b529edeacf	c0f4c8e18a340833	an example of when the update takes place
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.0-003	FiveGLean.TS23502.ISmf.updateInterest	5caf954e094f23bd	a840c4b529edeacf	c0f4c8e18a340833	about sending N4 information, not about the DNAIs of interest
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.0-004	FiveGLean.TS23502.ISmf.relayEvents	8160047afd52f245	b59cc45a1b18d0b5	30f097eeab331a47	returns its argument
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.1-001	FiveGLean.TS23502.ISmf.addPsas	ddb3f151805c94aa	504549aebadcb902	73bef0c0665e729b	about the CN Tunnel Info of PSA2, not about adding anchors
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.1-002	FiveGLean.TS23502.ISmf.addPsas	31deec14577c7116	504549aebadcb902	73bef0c0665e729b	the choice to select and replace is turned into a forced replacement
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.1-003	FiveGLean.TS23502.ISmf.addPsas	b0a51e9a165965f1	504549aebadcb902	73bef0c0665e729b	psas := o.psas ++ new
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.1-004	FiveGLean.TS23502.ISmf.rulesAtISmf	371870356ade828b	1d2de177c25fb42c	6b1feb63a93f610f	about notifying the AF
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.1-005	FiveGLean.TS23502.ISmf.rulesAtISmf	561feaff235511fb	1d2de177c25fb42c	6b1feb63a93f610f	psas.any (·.dnai == r.2)
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.1-006	FiveGLean.TS23502.ISmf.rulesAtISmf	2b3591096aa18f3c	1d2de177c25fb42c	6b1feb63a93f610f	about updating the rules in PSA1
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.1-008	FiveGLean.TS23502.ISmf.rulesAtISmf	fadde84557afce61	1d2de177c25fb42c	6b1feb63a93f610f	about providing the new tunnel info of PSA1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.1-007	FiveGLean.TS23502.ISmf.fillTunnel	4dac901d390805cf	09e7b89abba79805	de00d043d25e655b	ruleTunnel.getD ranTunnelAtISmf
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.1-009	FiveGLean.TS23502.ISmf.fillTunnel	e993fab9d1f93b99	09e7b89abba79805	de00d043d25e655b	about the response to the SMF with N4 information
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.2-005	FiveGLean.TS23502.ISmf.fillTunnel	569820e2b9ead6ed	09e7b89abba79805	de00d043d25e655b	about the response to the SMF with N4 information
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.3-005	FiveGLean.TS23502.ISmf.fillTunnel	7793683524107b92	09e7b89abba79805	de00d043d25e655b	about the response to the SMF with N4 information
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.2-001	FiveGLean.TS23502.ISmf.removePsas	bb50b24a61aef80c	11bba454534dfc70	d0b6311116543bd7	the choice to select and replace is turned into a forced replacement
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.2-002	FiveGLean.TS23502.ISmf.removePsas	e302afefa0887d62	11bba454534dfc70	d0b6311116543bd7	the DNAI and IPv6 prefix the I-SMF provides are not stated
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.2-003	FiveGLean.TS23502.ISmf.removePsas	371870356ade828b	11bba454534dfc70	d0b6311116543bd7	about notifying the AF
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.2-004	FiveGLean.TS23502.ISmf.removePsas	0666da63d5b06df2	11bba454534dfc70	d0b6311116543bd7	about updating the rules in PSA1
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.3-001	FiveGLean.TS23502.ISmf.changePsas	df52a54c8c96cc59	bc4869ca8228998f	d6f80882cfa8289b	about informing the SMF, not about changing anchors
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.9.3-002	FiveGLean.TS23502.ISmf.changePsas	1d4a6ac9aad3bb88	bc4869ca8228998f	d6f80882cfa8289b	psas := (o.psas.filter fun p => !gone.contains p.psa) ++ new
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.3-003	FiveGLean.TS23502.ISmf.changePsas	3eac50880b54c632	bc4869ca8228998f	d6f80882cfa8289b	about the SM Policy Association Modification
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.9.3-004	FiveGLean.TS23502.ISmf.changePsas	d1dbb3cfa4fe8640	bc4869ca8228998f	d6f80882cfa8289b	about notifying the AF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.4-001	FiveGLean.TS23502.ISmf.triggeredByHandover	e4740b8b4ddf14e5	61fd7f97dd679024	4161d903a7dd1847	the choice to trigger is turned into a forced trigger
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.9.5-001	FiveGLean.TS23502.ISmf.triggeredByHandover	e4740b8b4ddf14e5	61fd7f97dd679024	4161d903a7dd1847	the choice to trigger is turned into a forced trigger
+link	23502-bb3699bc-398da5.f.c	noreq	REQ-23502-4.23.13.1-001	FiveGLean.TS23502.ISmf.removeISmfOnMove	d0f140f763a0bd8a	dca2dfd33ebe1fe5	4be6566b980891cb	an example of when the case happens
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.15-001	FiveGLean.TS23502.ISmf.removeISmfOnMove	49fe984f04abe5c8	dca2dfd33ebe1fe5	4be6566b980891cb	!to3gpp && insertedOver3gpp
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.16.1-001	FiveGLean.TS23502.ISmf.allQos	d7fbed760df7f78d	54c1634d5b46b6bb	2d194a6c65b316cb	about selecting an I-SMF and I-UPF at establishment, not about QoS information
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.16.1-002	FiveGLean.TS23502.ISmf.allQos	491b179992f50372	54c1634d5b46b6bb	2d194a6c65b316cb	the I-SMF condition and the target access are left out
+link	23502-bb3699bc-398da5.f.c	wrong	REQ-23502-4.23.16.3.1-001	FiveGLean.TS23502.ISmf.allQos	c18808e2ff3d8b53	54c1634d5b46b6bb	2d194a6c65b316cb	about selecting another V-SMF
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.16.3.1-002	FiveGLean.TS23502.ISmf.allQos	d8a850bad78c11fb	54c1634d5b46b6bb	2d194a6c65b316cb	the new V-SMF condition and the VPLMN policies are left out
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.16.2-001	FiveGLean.TS23502.ISmf.moveAll	5af64e51324b1773	842cacb83e4e0d11	8f1c5e8b3275f65b	sessions.map move
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.16.3.1-003	FiveGLean.TS23502.ISmf.moveAll	2680383fea9dca6e	842cacb83e4e0d11	8f1c5e8b3275f65b	sessions.map move
+link	23502-bb3699bc-398da5.f.c	hollow	REQ-23502-4.23.16.3.1-004	FiveGLean.TS23502.ISmf.trustedSubstitution	f7ef7e7a9be82337	742b8c7c6c2118c0	41d79d65d574abb7	the support of all handover types is not stated
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.16.3.1-005	FiveGLean.TS23502.ISmf.trustedSubstitution	0b23a9a1c008e334	742b8c7c6c2118c0	41d79d65d574abb7	if trusted then
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.16.3.1-006	FiveGLean.TS23502.ISmf.trustedSubstitution	1ea583aebf0f6662	742b8c7c6c2118c0	41d79d65d574abb7	if trusted then
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.16.3.1-007	FiveGLean.TS23502.ISmf.trustedSubstitution	f2e91e0d76a9f2a2	742b8c7c6c2118c0	41d79d65d574abb7	if trusted then
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.17-001	FiveGLean.TS23502.ISmf.vplmnQos	9693a7c7ea33f522	8099c34d542229d1	cbc44a71a5379ba3	if apply_ then min home visited else home
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.17-002	FiveGLean.TS23502.ISmf.vplmnQos	bca8f0d9e563e980	8099c34d542229d1	cbc44a71a5379ba3	if apply_ then min home visited else home
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.23.17-003	FiveGLean.TS23502.ISmf.vplmnQos	f8f180ef15fb1dc0	8099c34d542229d1	cbc44a71a5379ba3	if apply_ then min home visited else home
