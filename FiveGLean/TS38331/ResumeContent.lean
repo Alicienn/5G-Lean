@@ -14,82 +14,127 @@ namespace FiveGLean.TS38331.ResumeContent
 
 open FiveGLean.Spec
 
+/-- The elements of `RRCResumeComplete`. -/
+inductive Item where
+  | uplinkTxDirectCurrentList
+  | uplinkDirectCurrentSul
+  | uplinkTxDirectCurrentTwoCarrierList
+  | uplinkTxDirectCurrentMoreCarrierList
+  | eutraScgResponse
+  | nrScgResponse
+  | logMeasAvailable
+  | logMeasAvailableBt
+  | logMeasAvailableWlan
+  | sigLogMeasConfigAvailable (value : Bool)
+  | connEstFailInfoAvailable
+  | rlfInfoAvailable
+  | successPsCellInfoAvailable
+  | successHoInfoAvailable
+  | mobilityHistoryAvail
+  | mobilityState (state : Nat)
+  | measConfigReportAppLayerAvailable
+  | flightPathInfoAvailable
+  deriving Repr, DecidableEq
+
 /-! ## Selected PLMN and uplink direct current -/
 
-@[req "REQ-38331-5.3.13.4-059" "REQ-38331-5.3.13.4-060"]
-def plmnList (cagCell : Bool) : String :=
-  if cagCell then "npn-IdentityInfoList" else "plmn-IdentityInfoList"
+inductive PlmnList where
+  | npnIdentityInfoList
+  | plmnIdentityInfoList
+  deriving Repr, DecidableEq
 
-structure DcReport where
+/-- The list that `selectedPLMN-Identity` refers to: the NPN one when upper
+layers selected an SNPN or a PNI-NPN. -/
+@[req "REQ-38331-5.3.13.4-059" "REQ-38331-5.3.13.4-060"]
+def plmnList (npnSelected : Bool) : PlmnList :=
+  if npnSelected then .npnIdentityInfoList else .plmnIdentityInfoList
+
+structure DcRequest where
+  /-- `reportUplinkTxDirectCurrent` is in the `masterCellGroup`. -/
   direct : Bool := false
+  /-- A serving cell is configured with a SUL carrier. -/
   sul : Bool := false
   twoCarrier : Bool := false
   moreCarrier : Bool := false
   deriving Repr, DecidableEq
 
+/-- The uplink direct current locations the master cell group asks for. -/
 @[req "REQ-38331-5.3.13.4-061" "REQ-38331-5.3.13.4-062" "REQ-38331-5.3.13.4-063"
   "REQ-38331-5.3.13.4-064"]
-def dcLists (r : DcReport) : List String :=
+def dcLists (r : DcRequest) : List Item :=
   (if r.direct then
-      "uplinkTxDirectCurrentList" ::
-        (if r.sul then ["uplinkDirectCurrentBWP-SUL"] else [])
+      .uplinkTxDirectCurrentList :: (if r.sul then [.uplinkDirectCurrentSul] else [])
     else [])
-    ++ (if r.twoCarrier then ["uplinkTxDirectCurrentTwoCarrierList"] else [])
-    ++ (if r.moreCarrier then ["uplinkTxDirectCurrentMoreCarrierList"] else [])
+    ++ (if r.twoCarrier then [.uplinkTxDirectCurrentTwoCarrierList] else [])
+    ++ (if r.moreCarrier then [.uplinkTxDirectCurrentMoreCarrierList] else [])
 
-/-! ## Idle and reselection measurement results -/
+/-! ## Idle measurement results -/
 
 structure IdleReport where
-  available : Bool := false
+  /-- `VarMeasIdleReport` has NR results, E-UTRA results. -/
+  nr : Bool := false
+  eutra : Bool := false
+  /-- `idleModeMeasurementReq` is in the `RRCResume`. -/
   requested : Bool := false
-  validated : Bool := false
+  /-- `validatedMeasurementsReq` is in the `RRCResume`. -/
+  validationAsked : Bool := false
+  /-- `measIdleValidityDuration` in `VarEnhMeasIdleConfig`. -/
   validity : Option Nat := none
   sib1Nr : Bool := false
   sib1Eutra : Bool := false
-  eutraAvailable : Bool := false
   deriving Repr, DecidableEq
 
-inductive IdleResult where
-  /-- The results, with their validity status when validation was asked. -/
-  | results (validity : Option Nat)
-  | available
-  | nothing
+inductive IdleItem where
+  | measResultIdleEutra (validityStatus : Option Nat)
+  | measResultIdleNr (validityStatus : Option Nat)
+  | idleMeasAvailable
   deriving Repr, DecidableEq
 
-/-- Requested results are sent and then discarded; otherwise the UE only says
-it has some. -/
+def validityStatus (r : IdleReport) : Option Nat := if r.validationAsked then r.validity else none
+
+/-- Requested results are sent, with their validity status when validation was
+asked and a validity duration is stored. -/
 @[req "REQ-38331-5.3.13.4-065" "REQ-38331-5.3.13.4-066" "REQ-38331-5.3.13.4-069"
   "REQ-38331-5.3.13.4-070"]
-def idleResults (r : IdleReport) : IdleResult :=
-  if r.available && r.requested then .results (if r.validated then r.validity else none)
-  else if r.available && r.sib1Nr || r.eutraAvailable && r.sib1Eutra then .available
-  else .nothing
+def requestedIdleResults (r : IdleReport) : List IdleItem :=
+  (if r.eutra then [.measResultIdleEutra (validityStatus r)] else []) ++
+    (if r.nr then [.measResultIdleNr (validityStatus r)] else [])
 
-structure AfterDelivery where
-  discardReport : Bool
-  removeValidity : Bool
+/-- Results that are held but not asked for are only announced, when SIB1 asks
+for that kind. -/
+@[req "REQ-38331-5.3.13.4-073"]
+def idleAnnouncement (r : IdleReport) : List IdleItem :=
+  if r.sib1Nr && r.nr || r.sib1Eutra && r.eutra then [.idleMeasAvailable] else []
+
+def idleItems (r : IdleReport) : List IdleItem :=
+  if r.requested then requestedIdleResults r else idleAnnouncement r
+
+structure IdleStore where
+  report : Option Nat := none
+  validity : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- Once lower layers confirm the delivery of results that were sent, they are
+discarded with their validity duration. -/
 @[req "REQ-38331-5.3.13.4-067" "REQ-38331-5.3.13.4-068" "REQ-38331-5.3.13.4-071"
   "REQ-38331-5.3.13.4-072"]
-def afterDelivery (r : IdleReport) : AfterDelivery :=
-  match idleResults r with
-  | .results _ => ⟨true, true⟩
-  | _ => ⟨false, false⟩
+def onDelivery (r : IdleReport) (confirmed : Bool) (s : IdleStore) : IdleStore :=
+  if confirmed && r.requested && !(requestedIdleResults r).isEmpty then
+    { report := none, validity := none }
+  else s
 
-/-- Results that are held but not asked for are only announced. -/
-@[req "REQ-38331-5.3.13.4-073"]
-theorem unrequested_results_announced (r : IdleReport) (a : r.available = true)
-    (q : r.requested = false) (s : r.sib1Nr = true) : idleResults r = .available := by
-  simp [idleResults, a, q, s]
+theorem unconfirmed_keeps (r : IdleReport) (s : IdleStore) : onDelivery r false s = s := rfl
 
-theorem indication_keeps_report (r : IdleReport) (h : idleResults r = .available) :
-    afterDelivery r = ⟨false, false⟩ := by
-  simp [afterDelivery, h]
+theorem announcement_keeps (r : IdleReport) (c : Bool) (s : IdleStore)
+    (h : r.requested = false) : onDelivery r c s = s := by
+  simp [onDelivery, h]
+
+/-! ## Reselection measurement results -/
 
 structure Reselection where
+  /-- `reselectionMeasurementReq` is in the `RRCResume`. -/
   requested : Bool := false
-  validated : Bool := false
+  validationAsked : Bool := false
   validity : Option Nat := none
   carriers : Option (List Nat) := none
   measured : List Nat := []
@@ -106,7 +151,8 @@ carriers when there are some. -/
   "REQ-38331-5.3.13.4-077"]
 def reselectionResults (r : Reselection) : List Nat × Option Nat :=
   if !r.requested then ([], none)
-  else if r.validated && r.validity.isSome then (listed r.carriers r.validMeasured, r.validity)
+  else if r.validationAsked && r.validity.isSome then
+    (listed r.carriers r.validMeasured, r.validity)
   else (listed r.carriers r.measured, none)
 
 theorem results_are_measured (r : Reselection)
@@ -114,15 +160,11 @@ theorem results_are_measured (r : Reselection)
     ∀ f ∈ (reselectionResults r).1, f ∈ r.measured := by
   intro f hf
   unfold reselectionResults listed at hf
-  revert hf
-  cases r.requested <;> simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true,
-    ite_false, ite_true, List.not_mem_nil, false_implies]
-  cases k : r.carriers <;> split <;> simp only [Option.elim_none, Option.elim_some,
-    List.mem_filter]
-  · exact h f
-  · exact id
-  · exact fun hf => h f hf.1
-  · exact fun hf => hf.1
+  repeat' split at hf
+  all_goals first
+    | (cases hc : r.carriers <;> simp [hc] at hf
+       all_goals first | exact hf | exact h f hf | exact hf.1 | exact h f hf.1)
+    | simp at hf
 
 @[req "REQ-38331-5.3.13.4-078"]
 def reselectionAvailable (r : Reselection) : Bool :=
@@ -130,68 +172,96 @@ def reselectionAvailable (r : Reselection) : Bool :=
 
 /-! ## SCG responses and availability indications -/
 
+inductive ScgKind where
+  | eutra
+  | nr
+  deriving Repr, DecidableEq
+
+/-- The response of the SCG that `mrdc-SecondaryCellGroup` set up. -/
 @[req "REQ-38331-5.3.13.4-079" "REQ-38331-5.3.13.4-080"]
-def scgResponse (eutraScg nrScg : Bool) : List String :=
-  (if eutraScg then ["eutra-SCG-Response"] else [])
-    ++ (if nrScg then ["nr-SCG-Response"] else [])
+def scgResponse : Option ScgKind → List Item
+  | some .eutra => [.eutraScgResponse]
+  | some .nr => [.nrScgResponse]
+  | none => []
 
 structure Logged where
   available : Bool := false
+  /-- The RPLMN or registered SNPN is one the log was taken for. -/
   networkListed : Bool := false
   bluetooth : Bool := false
   wlan : Bool := false
+  /-- `sigLoggedMeasType` is included, for NR or (with override protection)
+  for E-UTRA. -/
   signallingBased : Bool := false
   t330 : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.3.13.4-081" "REQ-38331-5.3.13.4-082" "REQ-38331-5.3.13.4-083"]
-def logAvailability (l : Logged) : List String :=
+def logAvailability (l : Logged) : List Item :=
   if l.available && l.networkListed then
-    "logMeasAvailable" :: ((if l.bluetooth then ["logMeasAvailableBT"] else [])
-      ++ (if l.wlan then ["logMeasAvailableWLAN"] else []))
+    .logMeasAvailable :: ((if l.bluetooth then [.logMeasAvailableBt] else [])
+      ++ (if l.wlan then [.logMeasAvailableWlan] else []))
   else []
 
+/-- True while T330 runs, false afterwards if something was logged. -/
 @[req "REQ-38331-5.3.13.4-084" "REQ-38331-5.3.13.4-085"]
-def sigLogConfigAvailable (l : Logged) : Option Bool :=
+def sigLogConfigAvailable (l : Logged) : List Item :=
   if l.signallingBased then
-    if l.t330 then some true else if l.available then some false else none
-  else none
+    if l.t330 then [.sigLogMeasConfigAvailable true]
+    else if l.available then [.sigLogMeasConfigAvailable false] else []
+  else []
 
-/-- A stored report and the networks it may be told to. -/
+/-- A stored report: whether there is one and the networks it was recorded
+for. -/
 structure Report where
-  indication : String
-  present : Bool
-  networks : List Nat
+  present : Bool := false
+  networks : List Nat := []
+  deriving Repr, DecidableEq
+
+def Report.announced (registered : Nat) (r : Report) : Bool :=
+  r.present && r.networks.contains registered
+
+structure Reports where
+  connEstFail : Report := {}
+  rlf : Report := {}
+  /-- The E-UTRA report, of a UE capable of cross-RAT RLF reporting. -/
+  rlfEutra : Report := {}
+  successPsCell : Report := {}
+  successHo : Report := {}
   deriving Repr, DecidableEq
 
 /-- A report is announced only in a network it was recorded for. -/
 @[req "REQ-38331-5.3.13.4-086" "REQ-38331-5.3.13.4-087" "REQ-38331-5.3.13.4-088"
   "REQ-38331-5.3.13.4-089"]
-def announced (registered : Nat) (reports : List Report) : List String :=
-  (reports.filter fun r => r.present && r.networks.contains registered).map (·.indication)
+def reportAvailability (registered : Nat) (r : Reports) : List Item :=
+  (if r.connEstFail.announced registered then [.connEstFailInfoAvailable] else [])
+    ++ (if r.rlf.announced registered || r.rlfEutra.announced registered then
+      [.rlfInfoAvailable] else [])
+    ++ (if r.successPsCell.announced registered then [.successPsCellInfoAvailable] else [])
+    ++ (if r.successHo.announced registered then [.successHoInfoAvailable] else [])
 
-theorem announced_only_in_listed_network (n : Nat) (rs : List Report) (s : String)
-    (h : s ∈ announced n rs) : ∃ r ∈ rs, r.indication = s ∧ n ∈ r.networks := by
-  simp only [announced, List.mem_map, List.mem_filter, Bool.and_eq_true,
-    List.contains_iff_mem] at h
-  obtain ⟨r, ⟨hm, _, hn⟩, rfl⟩ := h
-  exact ⟨r, hm, rfl, hn⟩
+theorem no_report_no_announcement (n : Nat) : reportAvailability n {} = [] := rfl
 
 structure Extras where
+  /-- The UE supports storage of mobility history and has some. -/
   mobilityHistory : Bool := false
+  /-- `speedStateReselectionPars` is configured in SIB2. -/
   speedStatePars : Bool := false
-  mobilityState : String := "normal"
+  /-- The mobility state just before `RRC_CONNECTED`. -/
+  mobilityState : Nat := 0
+  /-- A stored application layer measurement configuration has
+  `appLayerIdleInactiveConfig`. -/
   idleAppConfig : Bool := false
   flightPath : Bool := false
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.3.13.4-090" "REQ-38331-5.3.13.4-091" "REQ-38331-5.3.13.4-092"
   "REQ-38331-5.3.13.4-101"]
-def extras (e : Extras) : List String :=
-  (if e.mobilityHistory then ["mobilityHistoryAvail"] else [])
-    ++ (if e.speedStatePars then [s!"mobilityState {e.mobilityState}"] else [])
-    ++ (if e.idleAppConfig then ["measConfigReportAppLayerAvailable"] else [])
-    ++ (if e.flightPath then ["flightPathInfoAvailable"] else [])
+def extras (e : Extras) : List Item :=
+  (if e.mobilityHistory then [.mobilityHistoryAvail] else [])
+    ++ (if e.speedStatePars then [.mobilityState e.mobilityState] else [])
+    ++ (if e.idleAppConfig then [.measConfigReportAppLayerAvailable] else [])
+    ++ (if e.flightPath then [.flightPathInfoAvailable] else [])
 
 /-! ## Gap, interruption and NCSG requirement information -/
 
@@ -203,34 +273,51 @@ structure GapEntry where
   noGap : Bool
   deriving Repr, DecidableEq
 
+/-- The intra-frequency gap entries of a UE configured to report them. -/
 @[req "REQ-38331-5.3.13.4-093"]
-def needForGaps (ids : List Nat) (noGap : Nat → Bool) : List GapEntry :=
-  ids.map fun i => ⟨i, noGap i⟩
+def needForGaps (configured : Bool) (ids : List Nat) (noGap : Nat → Bool) : List GapEntry :=
+  if configured then ids.map fun i => ⟨i, noGap i⟩ else []
 
-/-- The interruption list mirrors the gap list, with information only for the
-entries that need no gap. -/
+/-- With `needForInterruptionConfigNR` enabled the interruption list mirrors
+the gap list, with information only for the entries that need no gap. -/
 @[req "REQ-38331-5.3.13.4-094" "REQ-38331-5.3.13.4-095" "REQ-38331-5.3.13.4-096"
   "REQ-38331-5.3.13.4-097"]
-def needForInterruption (gaps : List GapEntry) (interrupts : Nat → Bool) : List (Option Bool) :=
-  gaps.map fun g => if g.noGap then some (interrupts g.id) else none
+def needForInterruption (enabled : Bool) (gaps : List GapEntry) (interrupts : Nat → Bool) :
+    List (Option Bool) :=
+  if enabled then gaps.map fun g => if g.noGap then some (interrupts g.id) else none else []
 
 theorem interruption_list_same_length (g : List GapEntry) (f : Nat → Bool) :
-    (needForInterruption g f).length = g.length := by
+    (needForInterruption true g f).length = g.length := by
   simp [needForInterruption]
 
+structure NcsgRequest where
+  nr : Bool := false
+  eutra : Bool := false
+  filterNr : Option (List Nat) := none
+  filterEutra : Option (List Nat) := none
+  deriving Repr, DecidableEq
+
+structure NcsgInfo where
+  servingCells : List Nat
+  nrBands : List Nat
+  eutraBands : List Nat
+  deriving Repr, DecidableEq
+
+/-- The NCSG entries: serving cells and NR bands when configured for NR,
+E-UTRA bands when configured for E-UTRA, restricted by the filters. -/
 @[req "REQ-38331-5.3.13.4-098" "REQ-38331-5.3.13.4-099" "REQ-38331-5.3.13.4-100"]
-def needForNcsg (servingCells : List Nat) (filterNr : Option (List Nat))
-    (supportedNr : List Nat) (filterEutra : Option (List Nat)) (supportedEutra : List Nat) :
-    List Nat × List Nat × List Nat :=
-  (servingCells, requestedBands filterNr supportedNr, requestedBands filterEutra supportedEutra)
+def needForNcsg (q : NcsgRequest) (servingCells supportedNr supportedEutra : List Nat) :
+    NcsgInfo :=
+  { servingCells := if q.nr then servingCells else []
+    nrBands := if q.nr then requestedBands q.filterNr supportedNr else []
+    eutraBands := if q.eutra then requestedBands q.filterEutra supportedEutra else [] }
 
 theorem requested_bands_are_supported (f : Option (List Nat)) (s : List Nat) :
     ∀ b ∈ requestedBands f s, b ∈ s := by
   intro b hb
-  unfold requestedBands at hb
-  cases f with
-  | none => exact hb
-  | some l => exact (List.mem_filter.mp hb).1
+  cases f <;> simp [requestedBands] at hb
+  · exact hb
+  · exact hb.1
 
 /-! ## Applicability report, reference locations and submission -/
 
@@ -240,35 +327,44 @@ structure Config where
   preferRelease : Bool := false
   deriving Repr, DecidableEq
 
+structure Entry where
+  reportConfigId : Nat
+  applicable : Bool
+  releasePreferred : Bool
+  deriving Repr, DecidableEq
+
+/-- One entry per serving cell that has prediction reports configured. -/
 @[req "REQ-38331-5.3.13.4-102" "REQ-38331-5.3.13.4-103" "REQ-38331-5.3.13.4-104"]
-def applicabilityReport (cells : List (Nat × List Config)) : List (Nat × List (Nat × Bool)) :=
+def applicabilityReport (cells : List (Nat × List Config)) : List (Nat × List Entry) :=
   (cells.filter fun c => !c.2.isEmpty).map fun c =>
-    (c.1, c.2.map fun k => (k.id, k.applicable))
+    (c.1, c.2.map fun k => ⟨k.id, k.applicable, !k.applicable && k.preferRelease⟩)
 
 theorem report_covers_configured_cells (cells : List (Nat × List Config)) (c : Nat × List Config)
     (h : c ∈ cells) (k : c.2 ≠ []) : c.1 ∈ (applicabilityReport cells).map (·.1) := by
-  simp only [applicabilityReport, List.map_map, List.mem_map, List.mem_filter]
-  refine ⟨c, ⟨h, ?_⟩, rfl⟩
-  cases e : c.2 with
-  | nil => exact absurd e k
-  | cons _ _ => rfl
+  simp only [applicabilityReport, List.map_map, List.mem_map, Function.comp]
+  exact ⟨c, List.mem_filter.2 ⟨h, by simpa using k⟩, rfl⟩
 
 @[req "REQ-38331-5.3.13.4-105"]
 def closestLocations (configuredNow locationAvailable : Bool) (closest : List Nat) : List Nat :=
   if configuredNow && locationAvailable then closest else []
 
+inductive Step where
+  | submit (items : List Item)
+  | procedureEnds
+  deriving Repr, DecidableEq
+
+/-- The message is submitted and the procedure ends. -/
 @[req "REQ-38331-5.3.13.4-106" "REQ-38331-5.3.13.4-107"]
-def submit : List String := ["submit RRCResumeComplete", "procedure ends"]
+def submit (items : List Item) : List Step := [.submit items, .procedureEnds]
 
 /-! ## Examples -/
 
-private def validatedRequest : IdleReport :=
-  { available := true, requested := true, validated := true, validity := some 3 }
-
-#guard idleResults validatedRequest = .results (some 3)
+#guard requestedIdleResults ⟨true, false, true, true, some 3, false, false⟩ =
+  [.measResultIdleNr (some 3)]
 #guard reselectionResults { requested := true, carriers := some [1], measured := [1, 2] } =
   ([1], none)
-#guard needForInterruption [⟨1, true⟩, ⟨2, false⟩] (fun _ => true) = [some true, none]
-#guard sigLogConfigAvailable { signallingBased := true, available := true } = some false
+#guard needForInterruption true [⟨1, true⟩, ⟨2, false⟩] (fun _ => true) = [some true, none]
+#guard sigLogConfigAvailable { signallingBased := true, available := true } =
+  [.sigLogMeasConfigAvailable false]
 
 end FiveGLean.TS38331.ResumeContent

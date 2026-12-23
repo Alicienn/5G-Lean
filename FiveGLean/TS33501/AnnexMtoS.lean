@@ -4,190 +4,446 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS33501.Snpn
 
 /-!
-# TS 33.501 annexes M, N, O, Q and S: integrated access and backhaul, redundant
-transmission, 5G capable devices behind wireline access, positioning and
-non-seamless WLAN offload
+# TS 33.501 annexes M, N, O and S: integrated access and backhaul, redundant
+transmission, 5G capable devices behind wireline access and non-seamless WLAN
+offload
+
+The IAB-UE reuses the UE procedures of clause 6, which are modelled there.
+The MSK derivation of RFC 5448 is a parameter.
 -/
 
 namespace FiveGLean.TS33501
 
-/-! ## Integrated access and backhaul (annex M) -/
+open FiveGLean.Crypto.Kdf FiveGLean.TS23003.Subscriber
 
-/-- What the IAB-node, the donor and the 5GC support. -/
-structure IabSecurity where
-  nodeNas : Bool
-  nodeRrc : Bool
-  mutualAuth : Bool
-  donorRrc : Bool
-  coreNas : Bool
-  coreMutualAuth : Bool
+/-! ## IKEv2 with a pre-shared key on F1 of an IAB-node (clause M.3.3.2) -/
+
+/-- The pre-shared key of the IAB-node: configured with its PSK ID, or computed
+dynamically as K_IAB. -/
+inductive IabPsk where
+  | configured (pskId : String) (key : Octets)
+  | dynamic (kgnb : Octets)
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-M.2.1-001" "REQ-33501-M.2.1-002" "REQ-33501-M.2.1-003"]
-def IabSecurity.nodeConforms (x : IabSecurity) : Bool := x.nodeNas && x.nodeRrc && x.mutualAuth
-
-@[req "REQ-33501-M.2.2-001"]
-def IabSecurity.donorConforms (x : IabSecurity) : Bool := x.donorRrc
-
-@[req "REQ-33501-M.2.3-001" "REQ-33501-M.2.3-002"]
-def IabSecurity.coreConforms (x : IabSecurity) : Bool := x.coreNas && x.coreMutualAuth
-
-/-- The node authenticates as a UE; the 5GC authorizes it as a gNB-DU. -/
-@[req "REQ-33501-M.2.3-003"]
-def iabNodeOperates (authenticated authorized : Bool) : Bool := authenticated && authorized
-
-@[req "REQ-33501-M.3.2-001" "REQ-33501-M.3.2-002"]
-def iabAuthorizer : String := "5GC, as described in TS 23.501"
-
-/-- IKEv2 with a pre-shared key on F1, identified by a PSK ID or, with the
-dynamic key K_IAB (A.23), by the node's DU IP address. -/
+/-- The identification payload (IDi) of IKEv2. -/
 inductive IkeIdentity where
   | keyId (pskId : String)
-  | ipAddress (du : String)
+  | ipAddress (du : Octets)
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-M.3.3.2-001" "REQ-33501-M.3.3.2-002" "REQ-33501-M.3.3.2-003" "REQ-33501-M.3.3.2-004"]
-def iabIkeIdentity (dynamicPsk : Bool) (pskId duAddress : String) : IkeIdentity :=
-  if dynamicPsk then .ipAddress duAddress else .keyId pskId
-
-/-- The donor finds the security context by the DU address and uses K_IAB; with
-separated CU-CP and CU-UP each gets its own key. -/
-@[req "REQ-33501-M.3.3.2-005" "REQ-33501-M.3.3.2-006" "REQ-33501-M.3.3.2-007"]
-def iabContext (contexts : List (String × List UInt8)) (duAddress : String) :
-    Option (List UInt8) := contexts.lookup duAddress
-
-@[req "REQ-33501-M.3.3.2-008" "REQ-33501-M.3.3.2-009" "REQ-33501-M.3.3.2-010"]
-def iabKeys (derive : String → List UInt8) (cpAddress upAddress : String) :
-    List UInt8 × List UInt8 := (derive cpAddress, derive upAddress)
-
-@[req "REQ-33501-M.4-001"]
-def iabManagementProtection (viaPduSession : Bool) : String :=
-  if viaPduSession then "UP security, clause 6.6" else "operator means"
-
-/-- Topology adaptation may move the tunnel with MOBIKE, or set up new SAs with
-the stored key in transport mode. -/
-@[req "REQ-33501-M.5-001" "REQ-33501-M.5-002"]
-def iabMigration (tunnelMode : Bool) : String := if tunnelMode then "MOBIKE" else "new IKEv2"
-
-/-! ## Redundant user plane transmission (annex N) -/
-
-structure RedundantPolicy where
-  integrity : UInt8
-  confidentiality : UInt8
+/-- What the IAB-node uses in IKE_AUTH: its identity and the pre-shared key. -/
+structure IabIkeAuth where
+  idi : IkeIdentity
+  psk : Octets
   deriving DecidableEq, Repr
 
-/-- Both redundant sessions have the same policy. -/
+/-- PSK authentication is supported: with a configured key the ID type is
+ID_KEY-ID and its value the PSK ID; with the dynamic key the ID is the DU IP
+address and the key is K_IAB (A.23). -/
+@[req "REQ-33501-M.3.3.2-001" "REQ-33501-M.3.3.2-002" "REQ-33501-M.3.3.2-004"
+  "REQ-33501-M.3.3.2-007"]
+def iabIkeAuth (p : IabPsk) (cuIp duIp : Octets) : IabIkeAuth :=
+  match p with
+  | .configured id key => ⟨.keyId id, key⟩
+  | .dynamic kgnb => ⟨.ipAddress duIp, kiab kgnb cuIp duIp⟩
+
+/-- The IAB-donor identifies the K_gNB of the node's security context by the DU
+IP address and uses the K_IAB derived from it as pre-shared key. -/
+@[req "REQ-33501-M.3.3.2-005" "REQ-33501-M.3.3.2-006"]
+def donorPsk (contexts : List (Octets × Octets)) (cuIp duIp : Octets) : Option Octets :=
+  (contexts.lookup duIp).map fun kgnb => kiab kgnb cuIp duIp
+
+theorem iab_donor_same_psk (contexts : List (Octets × Octets)) (kgnb cuIp duIp : Octets)
+    (h : contexts.lookup duIp = some kgnb) :
+    donorPsk contexts cuIp duIp = some (iabIkeAuth (.dynamic kgnb) cuIp duIp).psk := by
+  simp [donorPsk, h, iabIkeAuth]
+
+/-- With a separated donor CU, one key for the CU-CP and one for the CU-UP. -/
+structure IabSplitKeys where
+  cuCp : Octets
+  cuUp : Octets
+  deriving DecidableEq, Repr
+
+/-- The IAB-node DU computes both keys. -/
+@[req "REQ-33501-M.3.3.2-008"]
+def nodeSplitKeys (kgnb cuCpIp cuUpIp duIp : Octets) : IabSplitKeys :=
+  ⟨kiabCuCp kgnb cuCpIp duIp, kiabCuUp kgnb cuUpIp duIp⟩
+
+/-- The E1 message that gives the CU-UP its key. -/
+structure E1KiabTransfer where
+  kiabCuUp : Octets
+  deriving DecidableEq, Repr
+
+/-- The donor CU-CP computes both keys, keeps K_IAB-CU-CP for F1 with the node
+and provides K_IAB-CU-UP to the CU-UP over E1. -/
+def donorCuCpKeys (kgnb cuCpIp cuUpIp duIp : Octets) : Octets × E1KiabTransfer :=
+  (kiabCuCp kgnb cuCpIp duIp, ⟨kiabCuUp kgnb cuUpIp duIp⟩)
+
+/-- F1 between the node DU and the CU-CP, and between the node DU and the CU-UP,
+is each set up with the key both ends hold. -/
+@[req "REQ-33501-M.3.3.2-009" "REQ-33501-M.3.3.2-010"]
+theorem split_cu_keys_agree (kgnb cuCpIp cuUpIp duIp : Octets) :
+    (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).1 = (nodeSplitKeys kgnb cuCpIp cuUpIp duIp).cuCp ∧
+      (donorCuCpKeys kgnb cuCpIp cuUpIp duIp).2.kiabCuUp =
+        (nodeSplitKeys kgnb cuCpIp cuUpIp duIp).cuUp := ⟨rfl, rfl⟩
+
+/-- Migration with IPsec transport mode and dynamic PSK: the K_IAB stored for
+the old IP address is the pre-shared key of the new IKEv2 procedure for the new
+one. -/
+@[req "REQ-33501-M.5-002"]
+def migratedPsks (psks : List (Octets × Octets)) (oldIp newIp : Octets) :
+    List (Octets × Octets) :=
+  match psks.lookup oldIp with
+  | some k => (newIp, k) :: psks
+  | none => psks
+
+theorem migrated_psk_kept (psks : List (Octets × Octets)) (a b k : Octets)
+    (h : psks.lookup a = some k) : (migratedPsks psks a b).lookup b = some k := by
+  simp [migratedPsks, h]
+
+/-! ## Redundant user plane transmission with dual connectivity (annex N) -/
+
+/-- The UP security policies the SMF gives the MN for the two redundant PDU
+sessions: the same setting for both. -/
+def redundantPolicies (p : UpPolicy) : UpPolicy × UpPolicy := (p, p)
+
 @[req "REQ-33501-N.2.2.2-001" "REQ-33501-N.2.2.2-002" "REQ-33501-N.2.2.2-003"]
-def redundantPoliciesOk (first second : RedundantPolicy) : Bool := first == second
+theorem redundant_sessions_same_policy (p : UpPolicy) :
+    (redundantPolicies p).1.confidentiality = (redundantPolicies p).2.confidentiality ∧
+      (redundantPolicies p).1.integrity = (redundantPolicies p).2.integrity := ⟨rfl, rfl⟩
 
-/-- The MN picks an SN whose capabilities satisfy the policy. -/
-@[req "REQ-33501-N.2.2.2-004" "REQ-33501-N.2.2.2-005"]
-def selectSn (supportsUpIntegrity : String → Bool) (integrityRequired : Bool)
-    (candidates : List String) : Option String :=
-  candidates.find? fun sn => !integrityRequired || supportsUpIntegrity sn
+/-- What the MN knows about an available SN. -/
+@[req "REQ-33501-N.2.2.2-004"]
+structure SnInfo where
+  name : String
+  supportsUpIntegrity : Bool
+  deriving DecidableEq, Repr
 
-theorem selected_sn_capable (s : String → Bool) (l : List String) (sn : String)
-    (h : selectSn s true l = some sn) : s sn = true := by
-  simpa using List.find?_some h
+/-- The MN takes the received policy into account when it selects the SN. -/
+@[req "REQ-33501-N.2.2.2-005"]
+def selectRedundantSn (p : UpPolicy) (sns : List SnInfo) : Option SnInfo :=
+  sns.find? fun s => p.integrity != .required || s.supportsUpIntegrity
 
-/-- The MN decides the activation, remembers what it applied to the first session
-and imposes the same on the SN for the second. -/
-@[req "REQ-33501-N.2.2.2-006" "REQ-33501-N.2.2.2-009" "REQ-33501-N.2.2.2-010" "REQ-33501-N.2.2.2-011"]
-def redundantSnActivation (appliedOnFirst : Bool × Bool) : Bool × Bool := appliedOnFirst
+theorem selected_sn_capable (p : UpPolicy) (l : List SnInfo) (s : SnInfo)
+    (hp : p.integrity = .required) (h : selectRedundantSn p l = some s) :
+    s.supportsUpIntegrity = true := by
+  have := List.find?_some h
+  simpa [hp] using this
 
-@[req "REQ-33501-N.2.2.2-012" "REQ-33501-N.2.2.2-007" "REQ-33501-N.2.2.2-008"]
-theorem both_sessions_same (a : Bool × Bool) : redundantSnActivation a = a := rfl
+/-- What the MN keeps for the second session: the activation it decided by the
+policy and applied to the DRBs of the first one. -/
+structure RedundantMn where
+  policy : UpPolicy
+  applied : UpActivation
+  deriving DecidableEq, Repr
 
-/-- N3 and N9 redundancy reuses the single path mechanisms at the same level. -/
+@[req "REQ-33501-N.2.2.2-009" "REQ-33501-N.2.2.2-010"]
+def mnEstablishFirst (p : UpPolicy) (c : UpCapability) (preferI preferC : Bool) :
+    Option RedundantMn :=
+  (admitSession p c preferI preferC).map fun a => ⟨p, a⟩
+
+/-- What the MN hands the SN when it offloads the DRBs of the second session. -/
+inductive SnOffload where
+  | policy (p : UpPolicy)
+  | activationStatus (a : UpActivation)
+  deriving DecidableEq, Repr
+
+/-- When "Preferred" is not allowed for URLLC the MN forwards the policy as in
+clause 6.10; else it provides the activation status of the first session. -/
+@[req "REQ-33501-N.2.2.2-007" "REQ-33501-N.2.2.2-008" "REQ-33501-N.2.2.2-011"]
+def mnToSn (preferredAllowed : Bool) (mn : RedundantMn) : SnOffload :=
+  if preferredAllowed then .activationStatus mn.applied else .policy mn.policy
+
+/-- The SN activates what it received. -/
+@[req "REQ-33501-N.2.2.2-012"]
+def snActivate (c : UpCapability) (preferI preferC : Bool) : SnOffload → Option UpActivation
+  | .policy p => admitSession p c preferI preferC
+  | .activationStatus a => some a
+
+/-- Both redundant sessions have the same UP security activation status. -/
+@[req "REQ-33501-N.2.2.2-006"]
+theorem redundant_same_activation (allowed : Bool) (p : UpPolicy) (cm cs : UpCapability)
+    (i j k l : Bool) (mn : RedundantMn) (a : UpActivation)
+    (hm : mnEstablishFirst p cm i j = some mn)
+    (hp : allowed = false → p.integrity ≠ .preferred ∧ p.confidentiality ≠ .preferred)
+    (hs : snActivate cs k l (mnToSn allowed mn) = some a) : a = mn.applied := by
+  obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp hm
+  cases allowed with
+  | true => exact (Option.some.inj hs).symm
+  | false =>
+    obtain ⟨hi, hc⟩ := hp rfl
+    change admitSession p cs k l = some a at hs
+    show a = x
+    have h1 := required_is_on p cm i j x hx
+    have h2 := notNeeded_is_off p cm i j x hx
+    have h3 := required_is_on p cs k l a hs
+    have h4 := notNeeded_is_off p cs k l a hs
+    have ei : a.integrity = x.integrity := by
+      cases hpi : p.integrity with
+      | required => rw [h3.1 hpi, h1.1 hpi]
+      | notNeeded => rw [h4.1 hpi, h2.1 hpi]
+      | preferred => exact absurd hpi hi
+    have ec : a.confidentiality = x.confidentiality := by
+      cases hpc : p.confidentiality with
+      | required => rw [h3.2 hpc, h1.2 hpc]
+      | notNeeded => rw [h4.2 hpc, h2.2 hpc]
+      | preferred => exact absurd hpc hc
+    cases a
+    cases x
+    simp_all
+
+/-- The path added for redundancy on N3 or N9 is protected by the mechanisms of
+the single path (clauses 9.3 and 9.9). -/
 @[req "REQ-33501-N.2.2-001" "REQ-33501-N.2.2-002" "REQ-33501-N.2.2-003"]
-def redundantPathProtection (i : Interface) : List Mechanism := mandatory i
+def redundantPathProtection (singlePath : Interface) : List Mechanism := mandatory singlePath
 
-@[req "REQ-33501-N.2.1.1-001"]
-def redundancyByDualConnectivity (twoNodes : Bool) : Nat := if twoNodes then 2 else 1
+/-! ## N5GC devices behind a 5G-CRG (annex O) -/
 
-/-! ## Devices without 5G capability behind a 5G-CRG (annex O) -/
+/-- Subscription data of an N5GC device. -/
+structure N5gcSubscription where
+  lacks5gKeyHierarchy : Bool
+  deriving DecidableEq, Repr
 
-@[req "REQ-33501-O.3-001" "REQ-33501-O.3-002"]
-def n5gcMskOnly (subscriptionLacksHierarchy : Bool) : Aun3Keys := aun3Keys subscriptionLacksHierarchy
+/-- What the UDM tells the AUSF: the MSK indicator, set for a device that does
+not support the 5G key hierarchy. -/
+structure N5gcUdmIndication where
+  mskIndicator : Bool
+  deriving DecidableEq, Repr
 
-/-! ## Location services over the user plane (annex Q) -/
+@[req "REQ-33501-O.3-002"]
+def udmN5gcIndication (s : N5gcSubscription) : N5gcUdmIndication := ⟨s.lacks5gKeyHierarchy⟩
 
-@[req "REQ-33501-Q.2-001"]
-def lcsUpProtection : Mechanism := .tls
+theorem n5gc_gets_msk (s : N5gcSubscription) (h : s.lacks5gKeyHierarchy = true) :
+    (aun3Keys (udmN5gcIndication s).mskIndicator).msk = true ∧
+      (aun3Keys (udmN5gcIndication s).mskIndicator).kausf = false := by
+  simp [udmN5gcIndication, h, aun3Keys]
 
 /-! ## Non-seamless WLAN offload (annex S) -/
 
-@[req "REQ-33501-S.1-001"]
-def nswoTraverses3gppCore : Bool := false
+/-- Which NSWO the UE uses. -/
+inductive NswoKind where
+  | fiveG
+  /-- 5G NSWO is not used; EPS NSWO of TS 23.402 is possible. -/
+  | epsAllowed
+  deriving DecidableEq, Repr
 
-@[req "REQ-33501-S.2-001" "REQ-33501-S.2-002"]
-def nswoMethod : String := "EAP-AKA'"
+/-- A UE that supports 5G NSWO and is configured for it, on the USIM, which takes
+precedence, or on the ME, always uses 5G NSWO. -/
+@[req "REQ-33501-S.3.1-002" "REQ-33501-S.3.1-003" "REQ-33501-S.3.1-004"]
+def nswoChoice (ueSupports : Bool) (usim me : Option Bool) : NswoKind :=
+  if ueSupports && (usim.or me).getD false then .fiveG else .epsAllowed
 
-/-- Where the USIM and ME configurations differ, the USIM wins; a UE supporting
-and configured for 5G NSWO always uses it. -/
-@[req "REQ-33501-S.3.1-001" "REQ-33501-S.3.1-002" "REQ-33501-S.3.1-003" "REQ-33501-S.3.1-004"]
-def use5gNswo (ueSupports : Bool) (usim me : Option Bool) : Bool :=
-  ueSupports && (usim.or me).getD false
+theorem usim_takes_precedence (b : Bool) (m : Option Bool) :
+    nswoChoice true (some b) m = if b then .fiveG else .epsAllowed := rfl
 
-theorem usim_takes_precedence (b : Bool) (m : Option Bool) : use5gNswo true (some b) m = b := rfl
+/-- A UE configured for 5G NSWO may try a WLAN that advertises the HPLMN, or a
+VPLMN with which the HPLMN has an NSWO roaming agreement. -/
+@[req "REQ-33501-S.4-002"]
+def mayTryNswoWlan (configured5gNswo advertisesHome advertisedHasAgreement : Bool) : Bool :=
+  configured5gNswo && (advertisesHome || advertisedHasAgreement)
 
-@[req "REQ-33501-S.3.1-005"]
-def networkNswoVariants : List String := ["5G NSWO", "EPS NSWO"]
+/-! ### Authentication (clause S.3.2) -/
 
-/-- The identity is the SUCI in NAI form; the NSWOF forwards it with the access
-network identity "5G:NSWO". -/
+/-- The SUPI as configured on the USIM, of type IMSI or NAI. -/
+inductive NswoSupi where
+  | imsi (p : FiveGLean.TS23003.PlmnId)
+  | nsi (n : FiveGLean.TS23003.Nai.SupiNai)
+
+/-- The identity of the UE: the SUCI in NAI format whatever the SUPI type; for an
+IMSI the username holds the protected MSIN and the realm the MCC and MNC. -/
+def ueNswoIdentity (s : NswoSupi) (rid : FiveGLean.TS23003.DigitString 1 4)
+    (schid : FiveGLean.TS23003.DigitString 1 2) (output : FiveGLean.TS23003.Nai.SchemeOutput) :
+    List Char :=
+  match s with
+  | .imsi p => (FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi p none ⟨0, rid, schid, output⟩).toChars
+  | .nsi n => (FiveGLean.TS23003.Nai.SuciNai.ofNsi n rid schid output).toChars
+
+@[req "REQ-33501-S.3.2-001" "REQ-33501-S.3.2-002"]
+theorem imsi_nswo_identity (p : FiveGLean.TS23003.PlmnId) (rid schid output) :
+    ueNswoIdentity (.imsi p) rid schid output =
+      (FiveGLean.TS23003.Nai.ImsiSuciNai.ofImsi p none ⟨0, rid, schid, output⟩).toChars := rfl
+
+/-- The Nausf_UEAuthentication_Authenticate Request of the NSWOF, and the
+Nudm_UEAuthentication_Get Request of the AUSF. -/
 structure NswoAuthRequest where
   suci : String
   accessNetworkId : String
   nswoIndicator : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-S.3.2-001" "REQ-33501-S.3.2-002" "REQ-33501-S.3.2-003" "REQ-33501-S.3.2-004"]
-def nswofRequest (suciNai : String) : NswoAuthRequest := ⟨suciNai, "5G:NSWO", true⟩
+@[req "REQ-33501-S.3.2-004" "REQ-33501-S.3.2-005"]
+def nswofRequest (suci : String) : NswoAuthRequest := ⟨suci, "5G:NSWO", true⟩
 
-@[req "REQ-33501-S.3.2-005" "REQ-33501-S.3.2-006" "REQ-33501-S.3.2-007" "REQ-33501-S.3.2-008"]
-theorem nswo_access_network_id (s : String) : (nswofRequest s).accessNetworkId = "5G:NSWO" := rfl
+/-- On the NSWO indicator the AUSF asks the UDM, with the SUCI, the access
+network identity and the indicator. -/
+@[req "REQ-33501-S.3.2-006"]
+def ausfNswoGet (r : NswoAuthRequest) : Option NswoAuthRequest :=
+  if r.nswoIndicator then some ⟨r.suci, r.accessNetworkId, true⟩ else none
 
-/-- The UDM, when NSWO is in the subscription, selects EAP-AKA'. -/
-@[req "REQ-33501-S.3.2-009" "REQ-33501-S.3.2-010" "REQ-33501-S.3.2-011" "REQ-33501-S.3.2-012"]
-def udmNswo (allowed indicator : Bool) : Option String :=
-  if allowed && indicator then some "EAP-AKA'" else none
+/-- What the ARPF generates for a subscriber. -/
+structure NswoArpfAv where
+  rand : Octets
+  autn : Octets
+  xres : Octets
+  ck : Octets
+  ik : Octets
+  deriving DecidableEq, Repr
 
-/-- The ME derives CK' and IK' with the access network identity; an AUTN failure
-is handled as in clause 6.1.3.3; no K_AUSF is generated. -/
-@[req "REQ-33501-S.3.2-013" "REQ-33501-S.3.2-014" "REQ-33501-S.3.2-015" "REQ-33501-S.3.2-016"]
-def nswoPeerDerive (derive : String → List UInt8) (accessNetworkId : String) : List UInt8 :=
-  derive accessNetworkId
+structure NswoUdmResponse where
+  method : AuthMethod
+  av : AvPrime
+  supi : String
+  deriving DecidableEq, Repr
 
-@[req "REQ-33501-S.3.2-017" "REQ-33501-S.3.2-018" "REQ-33501-S.3.2-019" "REQ-33501-S.3.2-020"]
-def nswoUeKeys (autnOk : Bool) (msk : List UInt8) : Option (List UInt8 × Bool) :=
-  if autnOk then some (msk, false) else none
+/-- The UDM first has the SIDF de-conceal the SUCI; if the subscription allows
+NSWO it selects EAP-AKA' and builds AV' with the access network identity as KDF
+input. -/
+@[req "REQ-33501-S.2-001" "REQ-33501-S.3.2-007" "REQ-33501-S.3.2-009" "REQ-33501-S.3.2-010"]
+def udmNswo (sidf : String → Option String) (nswoAllowed : String → Bool)
+    (arpf : String → NswoArpfAv) (r : NswoAuthRequest) : Option NswoUdmResponse :=
+  if r.nswoIndicator then
+    (sidf r.suci).bind fun supi =>
+      if nswoAllowed supi then
+        let v := arpf supi
+        (udmAvPrime v.rand v.autn v.xres v.ck v.ik (utf8 r.accessNetworkId)).map fun av =>
+          ⟨.eapAkaPrime, av, supi⟩
+      else none
+  else none
 
-/-- The AUSF verifies RES, derives the MSK and not K_AUSF, and returns it with
-EAP-Success. -/
+@[req "REQ-33501-S.3.2-008"]
+theorem udm_deconceals_first (sidf : String → Option String) (allowed : String → Bool)
+    (arpf : String → NswoArpfAv) (r : NswoAuthRequest) (o : NswoUdmResponse)
+    (h : udmNswo sidf allowed arpf r = some o) :
+    sidf r.suci = some o.supi ∧ allowed o.supi = true := by
+  unfold udmNswo at h
+  split at h
+  · obtain ⟨supi, hs, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · rename_i ha
+      obtain ⟨av, _, rfl⟩ := Option.map_eq_some_iff.mp h
+      exact ⟨hs, ha⟩
+    · simp at h
+  · simp at h
+
+/-- What the AUSF stores for the verification. -/
+structure AusfNswoState where
+  xres : Octets
+  ck' : Octets
+  ik' : Octets
+  supi : String
+  deriving DecidableEq, Repr
+
+/-- The EAP packets of the exchange, between the AUSF and the NSWOF and between
+the NSWOF and the WLAN access network (SWa). -/
+inductive NswoMessage where
+  | eapChallenge (packet : Octets)
+  | eapResponse (res : Octets)
+  | eapSuccess (msk : Octets)
+  deriving DecidableEq, Repr
+
+/-- The AUSF stores XRES and sends the EAP-Request/AKA'-Challenge to the NSWOF. -/
+@[req "REQ-33501-S.3.2-011" "REQ-33501-S.3.2-012"]
+def ausfNswoChallenge (packet : AvPrime → Octets) (o : NswoUdmResponse) :
+    AusfNswoState × NswoMessage :=
+  (⟨o.av.xres, o.av.ck', o.av.ik', o.supi⟩, .eapChallenge (packet o.av))
+
+/-- The NSWOF sends the challenge of the AUSF, and later the EAP success with the
+MSK, to the WLAN access network over SWa. -/
+@[req "REQ-33501-S.3.2-013" "REQ-33501-S.3.2-028"]
+def nswofToWlan : NswoMessage → Option NswoMessage
+  | .eapChallenge p => some (.eapChallenge p)
+  | .eapSuccess m => some (.eapSuccess m)
+  | .eapResponse _ => none
+
+/-- The NSWOF sends the response of the UE to the AUSF. -/
+@[req "REQ-33501-S.3.2-021"]
+def nswofToAusf : NswoMessage → Option NswoMessage
+  | .eapResponse r => some (.eapResponse r)
+  | _ => none
+
+/-- The keys of the UE after NSWO authentication. -/
+structure NswoUeKeys where
+  ck' : Octets
+  ik' : Octets
+  msk : Octets
+  kausf : Option Octets
+  deriving DecidableEq, Repr
+
+/-- The USIM checks AUTN and returns RES, CK and IK; the ME derives CK' and IK'
+with the access network identity of the EAP signalling, may derive the MSK and
+generates no K_AUSF. A failure of the USIM is reported as in clause 6.1.3.3. -/
+@[req "REQ-33501-S.3.2-014" "REQ-33501-S.3.2-015" "REQ-33501-S.3.2-016"
+  "REQ-33501-S.3.2-017"]
+def ueNswoChallenge (usim : Usim) (mskOf : Octets → Octets → Octets) (accessNetworkId : String)
+    (rand autn : Octets) : Except FailureCause (NswoUeKeys × NswoMessage) :=
+  match usim rand autn with
+  | .macFailure => .error .macFailure
+  | .syncFailure a => .error (.syncFailure a)
+  | .ok res ck ik =>
+    let k := ckIkPrime ck ik (utf8 accessNetworkId) (sqnXorAk autn)
+    .ok (⟨k.1, k.2, mskOf k.1 k.2, none⟩, .eapResponse res)
+
+/-- The UE sends the EAP-Response/AKA'-Challenge to the WLAN access network and
+holds no K_AUSF. -/
+@[req "REQ-33501-S.3.2-018" "REQ-33501-S.3.2-019" "REQ-33501-S.3.2-020"]
+theorem nswo_ue_response (usim : Usim) (mskOf : Octets → Octets → Octets) (anid : String)
+    (rand autn : Octets) (k : NswoUeKeys) (m : NswoMessage)
+    (h : ueNswoChallenge usim mskOf anid rand autn = .ok (k, m)) :
+    k.kausf = none ∧ k.msk = mskOf k.ck' k.ik' ∧ ∃ res, m = .eapResponse res := by
+  unfold ueNswoChallenge at h
+  split at h
+  · cases h
+  · cases h
+  · cases h
+    exact ⟨rfl, rfl, _, rfl⟩
+
 structure NswoSuccess where
-  msk : List UInt8
-  kausfGenerated : Bool
+  message : NswoMessage
+  supi : Option String
+  kausf : Option Octets
   linksHomeControl : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-S.3.2-021" "REQ-33501-S.3.2-022" "REQ-33501-S.3.2-023" "REQ-33501-S.3.2-024"]
-def ausfNswoVerify (res xres msk : List UInt8) : Option NswoSuccess :=
-  if res == xres then some ⟨msk, false, false⟩ else none
+/-- The AUSF compares RES with XRES, derives the MSK from CK' and IK' and no
+K_AUSF, and answers with EAP-Success and the MSK, optionally with the SUPI; no
+linking of home control to later procedures. -/
+@[req "REQ-33501-S.3.2-022" "REQ-33501-S.3.2-023" "REQ-33501-S.3.2-024"
+  "REQ-33501-S.3.2-025"]
+def ausfNswoVerify (mskOf : Octets → Octets → Octets) (includeSupi : Bool) (s : AusfNswoState)
+    (res : Octets) : Option NswoSuccess :=
+  if res == s.xres then
+    some ⟨.eapSuccess (mskOf s.ck' s.ik'), if includeSupi then some s.supi else none, none, false⟩
+  else none
 
-@[req "REQ-33501-S.3.2-025" "REQ-33501-S.3.2-026" "REQ-33501-S.3.2-027" "REQ-33501-S.3.2-028"]
-theorem nswo_no_kausf (r x m : List UInt8) (s : NswoSuccess) (h : ausfNswoVerify r x m = some s) :
-    s.kausfGenerated = false ∧ s.linksHomeControl = false ∧ r = x := by
+@[req "REQ-33501-S.3.2-026" "REQ-33501-S.3.2-027"]
+theorem nswo_success_properties (mskOf : Octets → Octets → Octets) (b : Bool)
+    (s : AusfNswoState) (res : Octets) (o : NswoSuccess)
+    (h : ausfNswoVerify mskOf b s res = some o) :
+    o.linksHomeControl = false ∧ o.kausf = none ∧ (o.supi = some s.supi ↔ b = true) := by
   unfold ausfNswoVerify at h
   split at h
-  · rename_i he
-    simp only [Option.some.injEq] at h
-    subst h
-    exact ⟨rfl, rfl, by simpa using he⟩
+  · cases h
+    cases b <;> simp
   · simp at h
 
-@[req "REQ-33501-S.4-001" "REQ-33501-S.4-002"]
-def mayUseNswoWlan (roamingAgreement advertisedIsHome : Bool) : Bool :=
-  advertisedIsHome || roamingAgreement
+/-- An honest run: UE and AUSF end with the same MSK. -/
+theorem nswo_same_msk (usim : Usim) (mskOf : Octets → Octets → Octets) (packet : AvPrime → Octets)
+    (anid rand autn res ck ik supi : _) (av : AvPrime)
+    (hu : usim rand autn = .ok res ck ik)
+    (ha : udmAvPrime rand autn res ck ik (utf8 anid) = some av) :
+    ∃ k o, ueNswoChallenge usim mskOf anid rand autn = .ok (k, .eapResponse res) ∧
+      ausfNswoVerify mskOf false
+        (ausfNswoChallenge packet ⟨.eapAkaPrime, av, supi⟩).1 res = some o ∧
+      o.message = .eapSuccess k.msk := by
+  unfold udmAvPrime at ha
+  split at ha
+  · obtain ⟨c, i, e⟩ : ∃ c i, ckIkPrime ck ik (utf8 anid) (sqnXorAk autn) = (c, i) :=
+      ⟨_, _, rfl⟩
+    simp only [e, Option.some.injEq] at ha
+    subst ha
+    refine ⟨⟨c, i, mskOf c i, none⟩, ⟨.eapSuccess (mskOf c i), none, none, false⟩, ?_, ?_, rfl⟩
+    · simp [ueNswoChallenge, hu, e]
+    · simp [ausfNswoVerify, ausfNswoChallenge]
+  · simp at ha
 
 end FiveGLean.TS33501

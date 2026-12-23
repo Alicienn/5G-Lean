@@ -18,6 +18,8 @@ CLAUSE = "7.3.1.1.2"
 OUT = Path("FiveGLean/TS38212/UlFieldRows.lean")
 ORDINAL = re.compile(r"(\d+)\s*(?:st|nd|rd|th)\b")
 TABLES = ["25", "25A", "25B", "26", "26A", "33", "34", "35", "35A"]
+# Tables whose rows speak about a list of ports or of configured values.
+PROPS = {"25", "25A", "25B", "26", "26A", "33"}
 
 
 def plain(cell):
@@ -30,15 +32,14 @@ def ordinal(cell, expect):
     return int(m[1])
 
 
-def port_check(value, cell, expect):
-    """The cell names the n-th port: entry `value` of the ports 1, 2, 3, 4."""
-    return f"ptrsPort [1, 2, 3, 4] {value} == some {ordinal(cell, expect)}"
-
-
-def row_checks(name, cells):
+def row_props(name, cells):
+    """The cells of one row as statements quantified over every port list or configuration,
+    each paired with its proof term."""
     c = [plain(x) for x in cells]
     if name in ("25", "25B"):
-        return [port_check(int(c[0]), c[1], "scheduled DMRS port")]
+        n = ordinal(c[1], "scheduled DMRS port")
+        return [(f"∀ ports : List Nat, ptrsPort ports {int(c[0])} = ports[{n - 1}]?",
+                 "fun _ => rfl")]
     if name in ("25A", "26", "26A"):
         width = 2 if name == "26A" else 1
         msb, lsb = (0, 1), (2, 3) if name == "26A" else (3, 4)
@@ -49,21 +50,34 @@ def row_checks(name, cells):
         else:
             expect = "DMRS port which shares"
             assert c[msb[1]].endswith("PTRS port 0") and c[lsb[1]].endswith("PTRS port 1"), c
-        v = int(c[msb[0]]) * 2 ** width + int(c[lsb[0]])
-        return [port_check(f"(ptrsSplit {width} {v}).1", c[msb[1]], expect),
-                port_check(f"(ptrsSplit {width} {v}).2", c[lsb[1]], expect)]
-    if name == "33":
-        out = []
-        for cell, offset in zip(c[1:], ("K0", "K2")):
-            bit = int(c[0])
-            word = ("first", "second")[bit]
-            assert cell.startswith(f"The {word} value") and offset in cell, cell
-            if bit == 0:
-                out.append("minSchedulingOffset [5, 9] 0 == 5")
-            else:
-                assert cell.endswith("0 otherwise"), cell
-                out.append("minSchedulingOffset [5, 9] 1 == 9 && minSchedulingOffset [5] 1 == 0")
-        return out
+        a, n = int(c[msb[0]]), ordinal(c[msb[1]], expect)
+        b, m = int(c[lsb[0]]), ordinal(c[lsb[1]], expect)
+        return [(f"∀ (ports : List Nat) (lsb : Nat), lsb < 2 ^ {width} →\n"
+                 f"       ptrsPort ports (ptrsSplit {width} ({a} * 2 ^ {width} + lsb)).1 = ports[{n - 1}]?",
+                 "fun _ _ h => by rw [ptrsSplit_fst _ _ _ h]; rfl"),
+                (f"∀ (ports : List Nat) (msb : Nat),\n"
+                 f"       ptrsPort ports (ptrsSplit {width} (msb * 2 ^ {width} + {b})).2 = ports[{m - 1}]?",
+                 "fun _ msb => by rw [ptrsSplit_snd _ msb _ (by decide)]; rfl")]
+    assert name == "33", name
+    out = []
+    for cell, offset in zip(c[1:], ("K0", "K2")):
+        bit = int(c[0])
+        word = ("first", "second")[bit]
+        assert cell.startswith(f"The {word} value") and offset in cell, cell
+        if bit == 0:
+            out.append(("∀ (first : Nat) (rest : List Nat), minSchedulingOffset (first :: rest) 0 = first",
+                        "fun _ _ => rfl"))
+        else:
+            assert cell.endswith("0 otherwise"), cell
+            out.append(("∀ (first second : Nat) (rest : List Nat),\n"
+                        "       minSchedulingOffset (first :: second :: rest) 1 = second ∧\n"
+                        "         minSchedulingOffset [first] 1 = 0",
+                        "fun _ _ _ => ⟨rfl, rfl⟩"))
+    return out
+
+
+def row_checks(name, cells):
+    c = [plain(x) for x in cells]
     if name == "34":
         return [f"rvValues[{int(c[0])}]? == some {int(c[1])}"]
     if name == "35":
@@ -94,14 +108,23 @@ def main():
         items = []
         for row in rows[1:]:
             no = row[0][0]
-            items.append((row_checks(name, [x for _, x in row]), g.line_ids(ids, no)))
+            check = row_props if name in PROPS else row_checks
+            items.append((check(name, [x for _, x in row]), g.line_ids(ids, no)))
         if name in ("25", "25B", "26", "26A", "34"):
             assert len(items) == 2 ** {"25": 2, "25B": 2, "26": 1, "26A": 2, "34": 1}[name], name
         for k, (group, group_ids) in enumerate(g.chunks(items)):
-            body = ",\n     ".join(c for checks in group for c in checks)
+            checks = [c for row in group for c in row]
+            if name in PROPS:
+                statement = "    " + " ∧\n    ".join(f"({p})" for p, _ in checks)
+                proofs = [q for _, q in checks]
+                proof = ("  " + proofs[0] if len(proofs) == 1
+                         else "  ⟨" + ",\n   ".join(proofs) + "⟩")
+                tail = f"{statement} :=\n{proof}\n"
+            else:
+                body = ",\n     ".join(checks)
+                tail = f"    ([{body}] : List Bool).all id = true := by\n  decide +kernel\n"
             out.append(f"\n/-- Table 7.3.1.1.2-{name}, row group {k}. -/\n"
-                       f"{g.req_attr(group_ids)}theorem table{name}_rows_{k} :\n"
-                       f"    ([{body}] : List Bool).all id = true := by\n  decide +kernel\n")
+                       f"{g.req_attr(group_ids)}theorem table{name}_rows_{k} :\n{tail}")
         seen.append(name)
         print(f"table {name}: {len(items)} rows, {sum(len(i) for _, i in items)} requirements")
     assert sorted(seen) == sorted(TABLES), seen

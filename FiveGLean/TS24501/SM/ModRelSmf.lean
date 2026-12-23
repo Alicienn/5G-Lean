@@ -120,19 +120,24 @@ def modMandated (i : SmfModIn) : List Nat :=
 
 /-- The causes the SMF shall not use when the request indicates a change of the 3GPP PS data
 off UE status that the SMF detects: #26, #67, #69 and #46. -/
-@[req "REQ-24501-6.4.2.4.1-005"]
 def forbiddenForPsDataOff : List Nat :=
   [Cause.insufficientResources, Cause.insufficientResourcesSliceDnn,
    Cause.insufficientResourcesSlice, Cause.outOfLadnArea]
 
-/-- All the causes the SMF may reject with. For a PDU session in state PDU SESSION INACTIVE the
-only cause is #43 (the other facts concern a session that does not exist; see
-AMB 24501-SM-ModRel-3). -/
+/-- The causes allowed in the reject: for a PS data off indication whose change the SMF detects,
+those of `forbiddenForPsDataOff` are removed. -/
+@[req "REQ-24501-6.4.2.4.1-005"]
+def allowedCauses (i : SmfModIn) (l : List Nat) : List Nat :=
+  if i.psDataOffChange then l.filter (fun c => !(c ∈ forbiddenForPsDataOff)) else l
+
+/-- All the causes the SMF may reject with: the mandated ones when there are any, otherwise the
+ones of its own choice. For a PDU session in state PDU SESSION INACTIVE the only cause is #43
+(the other facts concern a session that does not exist; see AMB 24501-SM-ModRel-3). -/
 def modCandidates (i : SmfModIn) : List Nat :=
   if i.state == .pduSessionInactive then [Cause.invalidPsi]
   else
-    let all := modMandated i ++ i.notForwardedCause.toList ++ i.otherCauses
-    if i.psDataOffChange then all.filter (fun c => !(c ∈ forbiddenForPsDataOff)) else all
+    let own := allowedCauses i (modMandated i)
+    if own.isEmpty then allowedCauses i (i.notForwardedCause.toList ++ i.otherCauses) else own
 
 /-- May the SMF include a Back-off timer value IE in the PDU SESSION MODIFICATION REJECT? Not
 for #26, #67 and #69 when the request comes from a UE configured for high priority access or the
@@ -155,8 +160,8 @@ inductive SmfOut where
 
 /-- The SMF side of the UE-requested PDU session modification procedure (clauses 6.4.2.3,
 6.4.2.4.1 and 6.4.2.6): reject with an admissible cause if any, accept otherwise. -/
-@[req "REQ-24501-6.4.2.3-001" "REQ-24501-6.4.2.3-002" "REQ-24501-6.4.2.4.1-001"
-  "REQ-24501-6.4.2.4.1-002" "REQ-24501-6.4.2.4.1-010" "REQ-24501-6.4.2.6-006"]
+@[req "REQ-24501-6.4.2.3-001" "REQ-24501-6.4.2.4.1-001" "REQ-24501-6.4.2.4.1-002"
+  "REQ-24501-6.4.2.4.1-010"]
 def smfMod (pol : Policy) (i : SmfModIn) : SmfOut :=
   match pol.pick (modCandidates i) with
   | some c => .sendModReject c (backoffMayBeIncluded c i.highPriority i.emergencyRequestType)
@@ -226,10 +231,8 @@ structure DnnAtsss where
 of the clause applies. The items overlap for a UE that indicates the ATSSS-LL functionality with
 any steering mode and other steering functionalities (items h and i); they are tried in the
 order a), b), h), i), j) (see ambiguity AMB 24501-SM-ModRel-2). -/
-@[req "REQ-24501-6.4.2.2-061" "REQ-24501-6.4.2.2-062" "REQ-24501-6.4.2.2-063"
-  "REQ-24501-6.4.2.2-064" "REQ-24501-6.4.2.2-065" "REQ-24501-6.4.2.2-066"
-  "REQ-24501-6.4.2.2-067" "REQ-24501-6.4.2.2-068" "REQ-24501-6.4.2.2-069"
-  "REQ-24501-6.4.2.2-070"]
+@[req "REQ-24501-6.4.2.2-064" "REQ-24501-6.4.2.2-065" "REQ-24501-6.4.2.2-066"
+  "REQ-24501-6.4.2.2-067" "REQ-24501-6.4.2.2-068" "REQ-24501-6.4.2.2-069" "REQ-24501-6.4.2.2-070"]
 def smfAtsss (ue : UeAtsss) (d : DnnAtsss) : Option (Cap × Cap) :=
   let st := ue.steering
   let allowed := st.subset d.steering
@@ -262,7 +265,7 @@ structure SmfRelIn where
 
 /-- The causes of the PDU SESSION RELEASE REJECT: #43 for a PDU session in state PDU SESSION
 INACTIVE, #35 for a PTI already in use, and the protocol errors #95 to #111. -/
-@[req "REQ-24501-6.4.3.4-002" "REQ-24501-6.4.3.6-001"]
+@[req "REQ-24501-6.4.3.6-001"]
 def relMandated (i : SmfRelIn) : List Nat :=
   if i.state == .pduSessionInactive then [Cause.invalidPsi]
   else
@@ -273,7 +276,8 @@ def relMandated (i : SmfRelIn) : List Nat :=
 
 /-- The SMF side of the UE-requested PDU session release procedure: accept (network-requested
 release) or send the PDU SESSION RELEASE REJECT. -/
-@[req "REQ-24501-6.4.3.3-001" "REQ-24501-6.4.3.4-001" "REQ-24501-6.4.3.4-003"]
+@[req "REQ-24501-6.4.3.3-001" "REQ-24501-6.4.3.4-001" "REQ-24501-6.4.3.4-003"
+  "REQ-24501-6.4.3.4-002"]
 def smfRel (pol : Policy) (i : SmfRelIn) : SmfOut :=
   match pol.pick (relMandated i) with
   | some c => .sendRelReject c

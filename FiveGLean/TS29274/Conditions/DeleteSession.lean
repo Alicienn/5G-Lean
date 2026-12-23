@@ -350,11 +350,11 @@ def sgwOverload {α : Type} (supports : Bool) (received : Option α) (i : Interf
 
 /-- The Period of Validity sent with an overload metric: 0 when the metric is
 null. -/
-@[req "REQ-29274-7.2.9.1-084" "REQ-29274-7.2.1-304"]
+@[req "REQ-29274-7.2.9.1-084" "REQ-29274-7.2.1-304" "REQ-29274-7.2.7-224"]
 def periodOfValiditySent (metric validity : Nat) : Nat := if metric = 0 then 0 else validity
 
 /-- A receiver ignores the Period of Validity of a null metric. -/
-@[req "REQ-29274-7.2.9.1-085" "REQ-29274-7.2.1-305"]
+@[req "REQ-29274-7.2.9.1-085" "REQ-29274-7.2.1-305" "REQ-29274-7.2.7-225"]
 def periodOfValidityRead (metric validity : Nat) : Option Nat :=
   if metric = 0 then none else some validity
 

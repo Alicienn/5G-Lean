@@ -26,10 +26,6 @@ T3396 for the DNN provided (or no DNN, but not for an emergency PDU session), T3
 [S-NSSAI, DNN] combination provided, T3585 for the S-NSSAI provided (or no S-NSSAI, but not for an
 emergency PDU session). The scope (all PLMNs or equivalent SNPNs, registered PLMN or SNPN, the
 access of T3585) is the one of `BoEntry.hits`. -/
-@[req "REQ-24501-6.3.2.3-001" "REQ-24501-6.3.2.3-002" "REQ-24501-6.3.2.3-003"
-  "REQ-24501-6.3.2.3-004" "REQ-24501-6.3.2.3-005" "REQ-24501-6.3.2.3-006"
-  "REQ-24501-6.3.2.3-007" "REQ-24501-6.3.2.3-008" "REQ-24501-6.3.2.3-009"
-  "REQ-24501-6.3.2.3-010"]
 def stopBackoffs (c : Ctx) (t : Table) : Table :=
   let t1 := if c.key.dnn.isSome || !c.key.emergency then stopFor c .t3396 t else t
   let t2 := stopFor c .t3584 t1
@@ -43,7 +39,6 @@ def stopsT3581 (pti : Pti) (own : Option Pti) : Bool := pti != 0 && own == some 
 
 /-- The PTI of the UE-requested procedure is kept for at least the default value of T3591 (NOTE 5):
 it is not released before `holdTicks` ticks have elapsed. The retention time is a parameter. -/
-@[req "REQ-24501-6.3.2.3-047" "REQ-24501-6.3.2.4-003"]
 def ptiMayBeReleased (holdTicks elapsed : Nat) : Bool := holdTicks ≤ elapsed
 
 /-! ## Always-on PDU session -/
@@ -83,8 +78,7 @@ structure RateIes where
 
 /-- The UE stores each received value, replacing any previous one. The small data rate control
 parameters are only used by a UE that indicated support for CIoT 5GS optimizations. -/
-@[req "REQ-24501-6.3.2.3-061" "REQ-24501-6.3.2.3-062" "REQ-24501-6.3.2.3-063"
-  "REQ-24501-6.3.2.3-064" "REQ-24501-6.3.2.3-078"]
+@[req "REQ-24501-6.3.2.3-062" "REQ-24501-6.3.2.3-064"]
 def storeRates (ciot : Bool) (s : Stored) (r : RateIes) : Stored where
   servingPlmnRate := r.servingPlmnRate <|> s.servingPlmnRate
   smallDataRate := if ciot then r.smallDataRate <|> s.smallDataRate else s.smallDataRate
@@ -117,14 +111,12 @@ def applyEcn (existingRules entries : List Nat) : List Nat :=
 
 /-- The deletion of a QoS rule deletes its protocol description and, for a 5G-RG, its ECN marking
 for L4S indication. -/
-@[req "REQ-24501-6.3.2.3-012" "REQ-24501-6.3.2.3-013"]
 def onRuleDeleted (qri : Nat) (proto : List (Nat × Nat)) (ecn : List Nat) :
     List (Nat × Nat) × List Nat :=
   (proto.filter fun p => p.1 != qri, ecn.filter fun q => q != qri)
 
 /-- The UE may use the protocol description to identify PDUs of PDU sets (implementation
 dependent). -/
-@[req "REQ-24501-6.3.2.3-105" "REQ-24501-6.3.2.3-108"]
 def mayUseDescription (ueChoice : Bool) (stored : List (Nat × Nat)) (qri : Nat) : Bool :=
   ueChoice && stored.any fun p => p.1 == qri
 
@@ -147,7 +139,7 @@ structure AltIe where
 /-- The UE replaces the S-NSSAI (or the mapped S-NSSAI) of the PDU session according to the IE; the
 S-NSSAI for the established PDU session remains the one to be replaced and the alternative
 S-NSSAI on the UE side is the new value. -/
-@[req "REQ-24501-6.3.2.3-101" "REQ-24501-6.3.2.3-102"]
+@[req "REQ-24501-6.3.2.3-102"]
 def applyAlt (s : SessSnssai) : Option AltIe → SessSnssai
   | none => s
   | some a => { s with alternative := some a.value }

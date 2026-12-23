@@ -132,3 +132,17 @@ each other's declarations). They are now on the right ones.
 | Sentences | Why |
 |-----------|-----|
 | 5.3.5.13.8-001, -028 and -031 | lead-ins |
+
+## Removed by the second batch of clause 5.3
+
+| Sentences | Why |
+|-----------|-----|
+| 5.3.5.18.7-001 | lead-in |
+
+## Removed by the third batch
+
+| Sentences | Why |
+|-----------|-----|
+| 5.2.2.2.2-001 | says when repetitions may occur; no UE rule |
+| 5.3.5.5.4-001, 5.3.5.5.11-001, 5.3.5.5.12-001, 5.3.5.5.13-001, 5.3.5.13.3-001 | lead-ins |
+| 5.3.5.13.1-002, 5.5.1-031, 5.5.1-032 | what a configuration may contain; no UE rule |

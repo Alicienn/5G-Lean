@@ -343,8 +343,7 @@ def mh6Bit (f : ModFacts) : Option Bool :=
 segregation bit when the UE asks for a dedicated QoS flow and no QRI (0) for a new rule; the
 QRI of the existing rule otherwise; only packet filters created by the UE are modified or
 deleted. -/
-@[req "REQ-24501-6.4.2.2-005" "REQ-24501-6.4.2.2-006" "REQ-24501-6.4.2.2-007"
-  "REQ-24501-6.4.2.2-008"]
+@[req "REQ-24501-6.4.2.2-006" "REQ-24501-6.4.2.2-008"]
 def buildRules (is : List RuleIntent) : List QosRuleReq :=
   (is.filter fun i => i.op == .create || i.ueCreated).map fun i =>
     match i.op with
@@ -353,7 +352,7 @@ def buildRules (is : List RuleIntent) : List QosRuleReq :=
 
 /-- Requested QoS flow descriptions (clause 6.4.2.2): no QFI (0) for a new one, the existing
 QFI otherwise; at most one QoS flow is created in a procedure (the first new one is kept). -/
-@[req "REQ-24501-6.4.2.2-005" "REQ-24501-6.4.2.2-009" "REQ-24501-6.4.2.2-010"]
+@[req "REQ-24501-6.4.2.2-009" "REQ-24501-6.4.2.2-010"]
 def buildFlows (is : List FlowIntent) : List QosFlowReq :=
   let old := is.filterMap fun i => i.existingQfi
   let new := (is.filter fun i => i.existingQfi.isNone).take 1
@@ -362,8 +361,7 @@ def buildFlows (is : List FlowIntent) : List QosFlowReq :=
 /-- The multicast MBS session information: the type of ID depends on the ID the UE has, and the
 remaining values (TMGI, or source and destination IP address information) are set to the
 corresponding values. -/
-@[req "REQ-24501-6.4.2.2-013" "REQ-24501-6.4.2.2-014" "REQ-24501-6.4.2.2-015"
-  "REQ-24501-6.4.2.2-016"]
+@[req "REQ-24501-6.4.2.2-015" "REQ-24501-6.4.2.2-016"]
 def mbsInfo : MbsId → MbsInfo
   | .tmgi v => ⟨.tmgi, some v, none, none⟩
   | .ssmIpv4 s d => ⟨.ssmIpv4, none, some s, some d⟩
@@ -372,15 +370,14 @@ def mbsInfo : MbsId → MbsInfo
 /-- The Requested MBS container: the MBS operation "Join" or "Leave" and the information of
 each session. The UE does not request to join a session for local MBS service when it knows it
 is outside its service area. -/
-@[req "REQ-24501-6.4.2.2-012" "REQ-24501-6.4.2.2-013" "REQ-24501-6.4.2.2-017"]
+@[req "REQ-24501-6.4.2.2-013" "REQ-24501-6.4.2.2-017"]
 def buildMbs (op : MbsOp) (es : List MbsEntry) : MbsContainer :=
   let es' := if op == .join then es.filter (fun e => !e.outsideKnownArea) else es
   ⟨op, es'.map (fun e => mbsInfo e.id)⟩
 
 /-- The Extended protocol configuration options of the request: the PS data off UE status, the
 DNS server address requests, the EAS rediscovery support and the EDC support. -/
-@[req "REQ-24501-6.4.2.2-027" "REQ-24501-6.4.2.2-039" "REQ-24501-6.4.2.2-040"
-  "REQ-24501-6.4.2.2-041" "REQ-24501-6.4.2.2-042" "REQ-24501-6.4.2.2-043"]
+@[req "REQ-24501-6.4.2.2-027" "REQ-24501-6.4.2.2-040" "REQ-24501-6.4.2.2-041"]
 def buildEpco (f : ModFacts) : Epco where
   psDataOff := f.psDataOffStatus
   dnsV4 := f.s1Ctx && f.dnsSupport && f.pduType.hasIpv4
@@ -390,21 +387,17 @@ def buildEpco (f : ModFacts) : Epco where
 
 /-- The Service-level-AA container for C2 communication (device ID, and the payload if
 available). -/
-@[req "REQ-24501-6.4.2.2-034" "REQ-24501-6.4.2.2-035" "REQ-24501-6.4.2.2-036"]
+@[req "REQ-24501-6.4.2.2-034"]
 def buildSlaa (c2 : Option Bool) : Option SlaaContainer :=
   c2.map fun avail => ⟨true, avail⟩
 
 /-- The contents of the PDU SESSION MODIFICATION REQUEST (clause 6.4.2.2) for the PTI `pti`.
 When the UE requests QoS differentiation for non-3GPP devices, the message contains the
 Non-3GPP device information IE and no other parameter (the UE "should not" include others). -/
-@[req "REQ-24501-6.4.2.2-001" "REQ-24501-6.4.2.2-002" "REQ-24501-6.4.2.2-005"
-  "REQ-24501-6.4.2.2-012" "REQ-24501-6.4.2.2-024" "REQ-24501-6.4.2.2-025"
-  "REQ-24501-6.4.2.2-026" "REQ-24501-6.4.2.2-027" "REQ-24501-6.4.2.2-028"
-  "REQ-24501-6.4.2.2-029" "REQ-24501-6.4.2.2-030" "REQ-24501-6.4.2.2-031"
-  "REQ-24501-6.4.2.2-032" "REQ-24501-6.4.2.2-037" "REQ-24501-6.4.2.2-044"
-  "REQ-24501-6.4.2.2-045" "REQ-24501-6.4.2.2-053" "REQ-24501-6.4.2.2-054"
-  "REQ-24501-6.4.2.2-055" "REQ-24501-6.4.2.2-056" "REQ-24501-6.4.2.2-057"
-  "REQ-24501-6.4.2.2-058" "REQ-24501-6.4.2.2-059" "REQ-24501-6.4.2.2-060"]
+@[req "REQ-24501-6.4.2.2-001" "REQ-24501-6.4.2.2-005" "REQ-24501-6.4.2.2-012"
+  "REQ-24501-6.4.2.2-024" "REQ-24501-6.4.2.2-025" "REQ-24501-6.4.2.2-028" "REQ-24501-6.4.2.2-029"
+  "REQ-24501-6.4.2.2-030" "REQ-24501-6.4.2.2-044" "REQ-24501-6.4.2.2-045" "REQ-24501-6.4.2.2-058"
+  "REQ-24501-6.4.2.2-059"]
 def buildContent (f : ModFacts) (pti : Pti) : ReqContent :=
   if f.init.purpose == .non3gppDevice then { pti := pti, non3gppDev := f.devices }
   else
@@ -434,7 +427,6 @@ def buildContent (f : ModFacts) (pti : Pti) : ReqContent :=
 (resp. the Ethernet one) after an inter-system change from S1 mode to N1 mode when both UE and
 network indicated the support for control plane CIoT 5GS optimization and the header
 compression, for a PDU session of an IP type (resp. Ethernet). -/
-@[req "REQ-24501-6.4.2.2-033" "REQ-24501-6.4.2.2-038"]
 def headerCompressionMustStart (f : ModFacts) : Bool :=
   f.s1Ctx && ((f.ipHcNegotiable && (f.pduType == .ipv4 || f.pduType == .ipv6 || f.pduType == .ipv4v6))
     || (f.ethHcNegotiable && f.pduType == .ethernet))
@@ -442,8 +434,8 @@ def headerCompressionMustStart (f : ModFacts) : Bool :=
 /-- The transport of the request: the message, the PDU session ID and, unless the procedure
 indicates a change of the 3GPP PS data off UE status, the request type "modification
 request". The UE then starts T3581. -/
-@[req "REQ-24501-6.4.2.2-046" "REQ-24501-6.4.2.2-047" "REQ-24501-6.4.2.2-048"
-  "REQ-24501-6.4.2.2-049" "REQ-24501-6.4.2.2-050" "REQ-24501-6.4.2.2-051"]
+@[req "REQ-24501-6.4.2.2-047" "REQ-24501-6.4.2.2-048" "REQ-24501-6.4.2.2-049"
+  "REQ-24501-6.4.2.2-050"]
 def transportOf (f : ModFacts) (c : ReqContent) : Transport :=
   { psi := f.psi, msg := c
     requestType := if f.init.purpose == .psDataOff then none else some .modificationRequest }
@@ -453,7 +445,6 @@ mode (and not associated with the control plane only indication): the UE may req
 modification into an MA PDU session or allow the network to upgrade the PDU session; in the
 second case the MA PDU session information IE says "MA PDU session network upgrade is
 allowed" and the request type is "modification request". -/
-@[req "REQ-24501-6.4.2.2-052" "REQ-24501-6.4.2.2-053" "REQ-24501-6.4.2.2-054"]
 def maUpgradeAllowedIn (f : ModFacts) : Bool := f.maIntent == some .allowUpgrade && !f.init.cpOnly
 
 /-! ## Well-formedness of the QoS and MBS contents -/

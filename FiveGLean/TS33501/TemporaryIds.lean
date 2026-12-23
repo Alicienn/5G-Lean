@@ -34,6 +34,7 @@ theorem guti_needs_connection (t : GutiTrigger) (s r : Bool) :
 
 /-- For a mandatory trigger with security active and the connection up, a new 5G-GUTI is
 sent. -/
+@[req "REQ-33501-5.5.3-002" "REQ-33501-5.5.3-003"]
 theorem guti_mandatory_sent (t : GutiTrigger) (r : Bool) (h : newGutiMandatory t = true) :
     amfSendsNewGuti t true true r = true := by
   simp [amfSendsNewGuti, maySendGuti, h]

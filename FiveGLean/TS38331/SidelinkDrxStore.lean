@@ -40,9 +40,17 @@ theorem addMod_stores (s : List Entry) (e : Entry) : e ∈ addMod s e := by
     exact List.mem_map.mpr ⟨x, hx, by simp [k]⟩
   · simp
 
-/-- Groupcast and broadcast DRX is stored and given to lower layers. -/
+inductive LowerLayer where
+  | configureGroupDrx (config : Nat)
+  deriving Repr, DecidableEq
+
+/-- A groupcast and broadcast DRX configuration, when included, is stored and
+lower layers are configured with it. -/
 @[req "REQ-38331-5.3.5.14-020"]
-def groupcastDrx (received : Option Nat) : Option Nat := received
+def groupcastDrx (stored received : Option Nat) : Option Nat × List LowerLayer :=
+  match received with
+  | some c => (some c, [.configureGroupDrx c])
+  | none => (stored, [])
 
 inductive RelayStep where
   | release

@@ -101,6 +101,7 @@ def LbtState.cancelAll (s : LbtState) : LbtState :=
 every UL BWP configured with PRACH occasions has failed, indicate it to upper layers; otherwise
 stop the Random Access procedure, switch the active UL BWP to a UL BWP with PRACH occasions and no
 failure, and initiate Random Access. -/
+@[req "REQ-38321-5.21.2-006" "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009"]
 def lbtRecover (cfg : LbtConfig) (s1 : LbtState) : LbtState × List LbtOutput :=
   if cfg.spCell then
     if cfg.prachBwps.all (· ∈ s1.triggered) then (s1, [.indicateUpper])
@@ -120,6 +121,7 @@ theorem lbtRecover_fields (cfg : LbtConfig) (s1 : LbtState) :
   · exact ⟨rfl, rfl⟩
 
 /-- Reaction to an LBT failure indication. -/
+@[req "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005"]
 def lbtOnFailure (cfg : LbtConfig) (s : LbtState) :
     LbtState × List (TimerCmd LbtTimer) × List LbtOutput :=
   let tmr : List (TimerCmd LbtTimer) := [.start .lbtFailureDetectionTimer cfg.detectionTimer]
@@ -141,9 +143,8 @@ theorem lbtOnFailure_state (cfg : LbtConfig) (s : LbtState) (h : cfg.maxCount �
   by_cases hm : s.activeBwp ∈ s.triggered <;> simp [hm]
 
 /-- The handler. -/
-@[req "REQ-38321-5.21.2-003" "REQ-38321-5.21.2-004" "REQ-38321-5.21.2-005" "REQ-38321-5.21.2-006"
-  "REQ-38321-5.21.2-007" "REQ-38321-5.21.2-008" "REQ-38321-5.21.2-009" "REQ-38321-5.21.2-010"
-  "REQ-38321-5.21.2-015" "REQ-38321-5.21.2-016" "REQ-38321-5.21.2-017"]
+@[req "REQ-38321-5.21.2-010" "REQ-38321-5.21.2-015" "REQ-38321-5.21.2-016"
+  "REQ-38321-5.21.2-017"]
 def lbtHandle (cfg : LbtConfig) (_ : TCtx LbtTimer) (s : LbtState) :
     TEvent LbtInput LbtTimer → LbtState × List (TimerCmd LbtTimer) × List LbtOutput
   | .input .lbtFailure => lbtOnFailure cfg s

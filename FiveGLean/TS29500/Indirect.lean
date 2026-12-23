@@ -277,7 +277,7 @@ def interceptionUsable (tlsToScp : Bool) : Bool := !tlsToScp
 
 /-- Clauses 6.10.2A.2, 6.10.2A.3: connections as in clause 5.2.6; scheme `http`, authority
 of the target resource, path and query of the target URI, and the method of the request. -/
-@[req "REQ-29500-6.10.2A.3-002"]
+@[req "REQ-29500-6.10.2A.3-001" "REQ-29500-6.10.2A.3-002"]
 def interceptedRequest (method targetAuthority path : String) : PseudoHeaders :=
   pseudoHeaders .ordinary method "http" targetAuthority path
 

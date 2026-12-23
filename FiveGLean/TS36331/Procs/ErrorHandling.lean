@@ -126,7 +126,7 @@ theorem faulty_entry_dropped (e : List Field) (rest : List (List Field))
 
 /-- A faulty sub-field makes the parent not comprehended, and the handling
 continues one level up. -/
-@[req "REQ-36331-5.7.4-004" "REQ-36331-5.7.4-005" "REQ-36331-5.7.4-007"]
+@[req "REQ-36331-5.7.4-004" "REQ-36331-5.7.4-005"]
 theorem faulty_child_reaches_parent (mandatory : Bool) (children : List Field)
     (h : handleAll children = none) :
     handle (.group mandatory children) = if mandatory then none else some none := by
@@ -134,8 +134,7 @@ theorem faulty_child_reaches_parent (mandatory : Bool) (children : List Field)
 
 /-- Extension addition groups and traditional non-critical extensions are not
 levels of their own: their fields belong to the level that holds them. -/
-@[req "REQ-36331-5.7.4-008" "REQ-36331-5.7.4-009" "REQ-36331-5.7.4-010"
-  "REQ-36331-5.7.4-011"]
+@[req "REQ-36331-5.7.4-007" "REQ-36331-5.7.4-008" "REQ-36331-5.7.4-010"]
 def inlineExtension (base extension : List Field) : List Field := base ++ extension
 
 theorem extension_error_hits_level (base ext : List Field) (h : handleAll ext = none) :
@@ -164,11 +163,23 @@ theorem default_value_is_used_on_dedicated (mandatory : Bool) :
 
 /-! ## Invalid syntax and unknown fields (5.7.2, 5.7.5) -/
 
-/-- A message on BCCH, PCCH, CCCH, MCCH, SC-MCCH or SBCCH with an invalid
-abstract syntax is ignored. -/
+/-- The logical channels RRC messages are received on. -/
+inductive Channel where
+  | bcch
+  | brBcch
+  | pcch
+  | ccch
+  | mcch
+  | scMcch
+  | sbcch
+  | dcch
+  deriving Repr, DecidableEq
+
+/-- A message on BCCH, BR-BCCH, PCCH, CCCH, MCCH, SC-MCCH or SBCCH with an
+invalid abstract syntax is ignored; the rule says nothing of DCCH. -/
 @[req "REQ-36331-5.7.2-001" "REQ-36331-5.7.2-002"]
-def ignoreInvalid {α : Type} (validSyntax : Bool) (message : α) : Option α :=
-  if validSyntax then some message else none
+def ignoresForSyntax (channel : Channel) (validSyntax : Bool) : Bool :=
+  !validSyntax && channel != .dcch
 
 /-- A field the UE does not comprehend and everything after it is treated as
 absent. -/
@@ -202,14 +213,21 @@ inductive RnAction where
   deriving Repr, DecidableEq
 
 /-- The RN acts on the included parts and confirms. -/
-@[req "REQ-36331-5.9.1.3-001" "REQ-36331-5.9.1.3-002" "REQ-36331-5.9.1.3-003"
-  "REQ-36331-5.9.1.3-004"]
+@[req "REQ-36331-5.9.1.3-002" "REQ-36331-5.9.1.3-003" "REQ-36331-5.9.1.3-004"]
 def onRnReconfiguration (m : RnReconfiguration) : List RnAction :=
   (if m.sib1 then [.actOnSib1] else []) ++ (if m.sib2 then [.actOnSib2] else []) ++
     (if m.subframeConfig then [.configureSubframes] else []) ++
     (if m.subframeConfig && m.rpdcchConfig then [.configureRpdcch] else []) ++ [.submitComplete]
 
-@[req "REQ-36331-5.9.1.3-005" "REQ-36331-5.9.1.3-006"]
+/-- `rpdcch-Config` is applied when it comes with `rn-SubframeConfig`. -/
+@[req "REQ-36331-5.9.1.3-005"]
+theorem rpdcch_configured (m : RnReconfiguration) :
+    .configureRpdcch ∈ onRnReconfiguration m ↔
+      m.subframeConfig = true ∧ m.rpdcchConfig = true := by
+  rcases m with ⟨a, b, c, d⟩
+  cases a <;> cases b <;> cases c <;> cases d <;> simp [onRnReconfiguration]
+
+@[req "REQ-36331-5.9.1.3-006"]
 theorem complete_is_always_last (m : RnReconfiguration) :
     (onRnReconfiguration m).getLast? = some .submitComplete := by
   simp [onRnReconfiguration]

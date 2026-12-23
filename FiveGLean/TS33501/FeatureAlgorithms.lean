@@ -1,14 +1,13 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.TS33501.AlgSelection
+import FiveGLean.TS33501.AsUpSecurity
 import FiveGLean.TS33501.Features
 
 /-!
 # TS 33.501 clauses 5.2 to 5.5: algorithm support as decision functions
 
-The feature records in `Features.lean` only say that a requirement holds. This module
-gives the algorithm requirements of the UE (5.2.2, 5.2.3), gNB (5.3.2, 5.3.3) and AMF
+This module gives the algorithm requirements of the UE (5.2.2, 5.2.3), gNB (5.3.2, 5.3.3) and AMF
 (5.5.1, 5.5.2) executable meaning and proves what they guarantee together with the
 algorithm selection of `AlgSelection.lean`.
 
@@ -19,15 +18,18 @@ Algorithm identities follow Annex D: 0 is the null algorithm, 1 and 2 are the
 namespace FiveGLean.TS33501
 
 /-- NEA0, 128-NEA1, 128-NEA2 (clauses 5.2.2, 5.3.2, 5.5.1). -/
+@[req "REQ-33501-5.3.2-004" "REQ-33501-5.3.2-005" "REQ-33501-5.5.1-002" "REQ-33501-5.5.1-003"]
 def mandatoryCiphering : List AlgId := [0, 1, 2]
 
 /-- NIA0, 128-NIA1, 128-NIA2 (clauses 5.2.3, 5.3.3, 5.5.2). -/
+@[req "REQ-33501-5.3.3-004" "REQ-33501-5.3.3-005" "REQ-33501-5.5.2-002" "REQ-33501-5.5.2-003"]
 def mandatoryIntegrity : List AlgId := [0, 1, 2]
 
 /-- 128-NEA3 and 128-NIA3 are optional ("may"). -/
 def optionalAlg : AlgId := 3
 
 /-- An entity (UE, gNB or AMF) supports the mandatory algorithms. -/
+@[req "REQ-33501-5.2.2-004" "REQ-33501-5.2.3-005" "REQ-33501-5.2.3-010"]
 def supportsMandatory (c : UeSecurityCapabilities) : Bool :=
   mandatoryCiphering.all c.ciphering.contains && mandatoryIntegrity.all c.integrity.contains
 
@@ -83,6 +85,7 @@ theorem conforming_pair_chooses (l : AlgorithmLists) (c : UeSecurityCapabilities
 
 /-- NIA0 shall be disabled in a deployment without a regulatory requirement for
 unauthenticated emergency sessions (5.3.3, 5.5.2). -/
+@[req "REQ-33501-5.3.3-010" "REQ-33501-5.5.2-006"]
 def nullIntegrityPolicyOk (emergencyRequired : Bool) (l : AlgorithmLists) : Bool :=
   emergencyRequired || !l.integrity.contains 0
 
@@ -119,5 +122,14 @@ theorem user_plane_null_integrity_refused (e : Bool) :
 theorem signalling_null_integrity_only_emergency (e : Bool)
     (h : integrityChoiceAllowed false e 0 = true) : e = true := by
   simpa [integrityChoiceAllowed] using h
+
+/-- User plane integrity is optional to use (a policy can leave it off), and when
+it is used the null algorithm is refused. -/
+@[req "REQ-33501-5.3.3-008"]
+theorem user_plane_integrity_optional_never_null :
+    (∀ capable choosesPreferred, activate .notNeeded capable choosesPreferred = some false) ∧
+      ∀ unauthEmergency, integrityChoiceAllowed true unauthEmergency 0 = false := by
+  refine ⟨fun _ _ => rfl, fun e => ?_⟩
+  simp [integrityChoiceAllowed]
 
 end FiveGLean.TS33501

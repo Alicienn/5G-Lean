@@ -100,13 +100,26 @@ structure DetectCtx where
   /-- For an RLC indication: CA duplication is configured and activated and the
   logical channel may only use SCells. -/
   scellDuplication : Bool := false
+  /-- One of T300, T301, T304, T311 or T319 is running. -/
+  procedureTimer : Bool := false
+  sdtOngoing : Bool := false
+  t304 : Bool := false
+  iabNode : Bool := false
   deriving Repr, DecidableEq
+
+/-- Whether an indication counts for the PCell in the current state. -/
+def counts (c : DetectCtx) : Trigger → Bool
+  | .t310 | .t312 => true
+  | .randomAccess _ => !c.procedureTimer && !c.sdtOngoing
+  | .rlcMaxRetx => !c.sdtOngoing
+  | .bhRlf => c.iabNode
+  | .lbt => !c.t304
 
 inductive Detection where
   | sourceRlf
   | reportRlcFailure
   | mcgRlf
-  /-- The source cell has no such trigger. -/
+  /-- The indication does not count. -/
   | ignored
   deriving Repr, DecidableEq
 
@@ -118,14 +131,15 @@ def detect (c : DetectCtx) (source : Bool) (t : Trigger) : Detection :=
     match t with
     | .t312 | .bhRlf => .ignored
     | _ => .sourceRlf
+  else if !counts c t then .ignored
   else if t = .rlcMaxRetx && c.scellDuplication then .reportRlcFailure
   else .mcgRlf
 
 /-- An RLC failure on a duplication leg restricted to SCells never declares
 radio link failure of the MCG. -/
 theorem scell_duplication_only_reports (c : DetectCtx) (h : c.scellDuplication = true) :
-    detect c false .rlcMaxRetx = .reportRlcFailure := by
-  simp [detect, h]
+    detect c false .rlcMaxRetx ≠ .mcgRlf := by
+  cases hs : c.sdtOngoing <;> simp [detect, counts, h, hs]
 
 /-! ## What is told to other parts at MCG failure -/
 
@@ -216,6 +230,8 @@ theorem scgAfterMcg_needs_t316 (c : ScgCtx) (s : Bool) (p k a b : Nat) :
 
 #guard detect { dapsHandover := true } true .rlcMaxRetx = .sourceRlf
 #guard detect { dapsHandover := true } false .t310 = .mcgRlf
+#guard detect { procedureTimer := true } false (.randomAccess false) = .ignored
+#guard detect {} false .bhRlf = .ignored
 #guard detect { scellDuplication := true } false .rlcMaxRetx = .reportRlcFailure
 #guard rlfCause (.randomAccess true) = .beamFailureRecoveryFailure
 #guard (onSourceOutOfSync true {}).sourceT310

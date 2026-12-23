@@ -18,10 +18,9 @@ open FiveGLean.Spec
 /-! ## General (clause 5.5.1) -/
 
 /-- Table A.4/1 registration capabilities, Path and Service-Route are not used. -/
-@[req "REQ-24229-5.5.1-001" "REQ-24229-5.5.1-002"]
 def mgcfRegisters : Bool := false
 
-@[req "REQ-24229-5.5.1-003" "REQ-24229-5.5.1-004"]
+@[req "REQ-24229-5.5.1-004"]
 def mgcfPriority (supported : Bool) (previous latest : Option Nat) : Nat :=
   if supported then (latest.or previous).getD 0 else 0
 
@@ -36,7 +35,7 @@ structure MgcfGruu where
   live : Bool := true
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.5.1-006" "REQ-24229-5.5.1-007" "REQ-24229-5.5.1-008"]
+@[req "REQ-24229-5.5.1-006"]
 def mgcfContact (g : MgcfGruu) (m : Msg) : Msg :=
   let contact := hdr "Contact" g.uri
   (m.remove "Contact").add [contact]
@@ -46,7 +45,7 @@ def mgcfHandlesGruu (dialogGruus : List MgcfGruu) (ruri : String) : Bool :=
   dialogGruus.any fun g => g.live && g.uri == ruri
 
 /-- NP data: retrieval by policy, "npdi" and "rn" added when retrieved. -/
-@[req "REQ-24229-5.5.1-010" "REQ-24229-5.5.1-011"]
+@[req "REQ-24229-5.5.1-011"]
 def needsNpLookup (international : Bool) (params : List Param) (policy : Bool) : Bool :=
   international && (policy || !params.any (·.name == "npdi"))
 
@@ -90,8 +89,7 @@ def mgcfInviteVector (c : CsCall) : Header :=
 
 /-- The INVITE: "100rel" and (if supported) "precondition" offered but never required, a new
 "icid-value", a type 2 "orig-ioi" and no "term-ioi", Resource-Priority when required. -/
-@[req "REQ-24229-5.5.3.1.1-001" "REQ-24229-5.5.3.1.1-002" "REQ-24229-5.5.3.1.1-003"
-  "REQ-24229-5.5.3.1.1-008"]
+@[req "REQ-24229-5.5.3.1.1-002" "REQ-24229-5.5.3.1.1-001" "REQ-24229-5.5.3.1.1-013"]
 def mgcfInvite (c : CsCall) : Msg :=
   let supported : List Header :=
     hdr "Supported" "100rel" ::
@@ -120,7 +118,6 @@ def carrierParam (policy : Bool) (cic : Option String) : List Param :=
   if policy then (cic.map fun c => [pv "cic" c]).getD [] else []
 
 /-- Overlapping INVITE requests of a call use the same next hop. -/
-@[req "REQ-24229-5.5.3.1.1-009"]
 def mgcfOverlapHop (previous : Option String) (fresh : String) : String := previous.getD fresh
 
 /-! ## Calls terminating in the circuit-switched network (clause 5.5.3.1.2) -/
@@ -133,8 +130,8 @@ structure MgcfDialog where
   chargingAddresses : List String := []
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.5.3.1.2-001" "REQ-24229-5.5.3.1.2-002" "REQ-24229-5.5.3.1.2-003"
-  "REQ-24229-5.5.3.2.2-002"]
+@[req "REQ-24229-5.5.3.1.2-002" "REQ-24229-5.5.3.1.2-003" "REQ-24229-5.5.3.2.2-002"
+  "REQ-24229-5.5.3.2.2-001"]
 def mgcfStore (keepFe : Bool) (m : Msg) : MgcfDialog :=
   let v := m.header? "P-Charging-Vector"
   { feIdentifier := if keepFe then v.bind (·.paramValue? "fe-identifier") else none
@@ -144,8 +141,7 @@ def mgcfStore (keepFe : Bool) (m : Msg) : MgcfDialog :=
 
 /-- The vector of a response: the stored "orig-ioi" and "icid-value", a type 2 "term-ioi" of
 this network and, by policy, the stored "fe-identifier" plus an own "fe-addr". -/
-@[req "REQ-24229-5.5.3.1.2-004" "REQ-24229-5.5.3.1.2-005" "REQ-24229-5.5.3.1.2-013"
-  "REQ-24229-5.5.3.2.2-003"]
+@[req "REQ-24229-5.5.3.1.2-004" "REQ-24229-5.5.3.1.2-005" "REQ-24229-5.5.3.2.2-003"]
 def mgcfResponseVector (d : MgcfDialog) (network : String) (ownFe : Option String) : Header :=
   { name := "P-Charging-Vector",
     params := (d.origIoi.map fun o => [pv "orig-ioi" o]).getD [] ++
@@ -180,7 +176,7 @@ def mgcfInviteResponses : CodecResult → List Nat
   | .unsupported => [100, 488]
 
 /-- Carrier access and resource priority: compatible with the CS network. -/
-@[req "REQ-24229-5.5.3.1.2-010" "REQ-24229-5.5.3.1.2-011" "REQ-24229-5.5.3.1.2-012"]
+@[req "REQ-24229-5.5.3.1.2-012"]
 def csPriority (cs : List (String × Nat)) (namespace_ : String) (level : Nat) : Bool :=
   cs.contains (namespace_, level)
 
@@ -188,7 +184,7 @@ def csPriority (cs : List (String × Nat)) (namespace_ : String) (level : Nat) :
 
 /-- A subsequent request of the MGCF: the initial "icid-value", a type 2 "orig-ioi", no
 "term-ioi". -/
-@[req "REQ-24229-5.5.3.2.1-001" "REQ-24229-5.5.3.2.1-002" "REQ-24229-5.5.3.2.1-003"]
+@[req "REQ-24229-5.5.3.2.1-001" "REQ-24229-5.5.3.2.1-002"]
 def mgcfSubsequent (method uri icid network : String) : Msg :=
   let v : Header :=
     { name := "P-Charging-Vector",
@@ -199,8 +195,7 @@ def mgcfSubsequent (method uri icid network : String) : Msg :=
 def mgcfStoreAddresses (m : Msg) : List String := m.values "P-Charging-Function-Addresses"
 
 /-- UPDATE after the 200 of the PRACK when TS 29.163 conditions hold. -/
-@[req "REQ-24229-5.5.3.2.1-007" "REQ-24229-5.5.3.2.1-008" "REQ-24229-5.5.3.2.1-009"
-  "REQ-24229-5.5.3.2.2-001"]
+@[req "REQ-24229-5.5.3.2.1-007" "REQ-24229-5.5.3.2.1-009"]
 def sendsUpdate (interworkingCondition prackAnswered : Bool) : Bool :=
   interworkingCondition && prackAnswered
 
@@ -261,13 +256,12 @@ def holdResumeResponses (mgwDone : Bool) : List Nat := if mgwDone then [100, 200
 
 /-- Precondition handling of a modification: rejected with 420 when required but not used at
 setup. -/
-@[req "REQ-24229-5.5.5.1.2-004" "REQ-24229-5.5.5.1.2-005"]
+@[req "REQ-24229-5.5.5.1.2-004"]
 def onModification (usedAtSetup required supported : Bool) : Option Nat × List Header :=
   if usedAtSetup && (required || supported) then (none, [hdr "Require" "precondition"])
   else if required then (some 420, [])
   else (none, [])
 
-@[req "REQ-24229-5.5.6-001"]
 def optionsBody (include_ : Bool) (codecs : String) : List (String × String) :=
   if include_ then [("application/sdp", codecs)] else []
 
@@ -285,7 +279,7 @@ theorem mgcfInvite_options (c : CsCall) :
   · simp [mgcfInvite]
   · simp [mgcfInvite, h]
 
-@[req "REQ-24229-5.5.3.1.1-013" "REQ-24229-5.5.3.1.1-014" "REQ-24229-5.5.3.1.1-015"]
+@[req "REQ-24229-5.5.3.1.1-014" "REQ-24229-5.5.3.1.1-015"]
 theorem mgcfInvite_vector (c : CsCall) :
     mgcfInviteVector c ∈ (mgcfInvite c).headers ∧
       pv "icid-value" c.icid ∈ (mgcfInviteVector c).params ∧
@@ -300,6 +294,7 @@ theorem mgcfInvite_vector (c : CsCall) :
 
 /-- The responses to an initial INVITE that offers "100rel", once a codec is available: 100
 (Trying), then 183 (Session Progress) sent reliably with the charging vector. -/
+@[req "REQ-24229-5.5.3.1.2-001"]
 def mgcfProgress (d : MgcfDialog) (network : String) (ownFe : Option String) : List Msg :=
   [{ start := .response 100 },
    { start := .response 183,
@@ -321,5 +316,28 @@ theorem mgcfStore_charging (keep : Bool) (m : Msg) :
     (mgcfStore keep m).chargingAddresses = m.values "P-Charging-Function-Addresses" ∧
       (mgcfStore keep m).icid =
         (m.header? "P-Charging-Vector").bind (·.paramValue? "icid-value") := ⟨rfl, rfl⟩
+
+/-- The INVITE of the MGCF names its network in "orig-ioi" and has no "term-ioi". -/
+@[req "REQ-24229-5.5.3.1.1-003"]
+theorem mgcfInvite_ioi (c : CsCall) :
+    pv "orig-ioi" c.network ∈ (mgcfInviteVector c).params ∧
+      (mgcfInviteVector c).hasParam "term-ioi" = false := by
+  cases h : c.feAddr <;> simp [mgcfInviteVector, h, Header.hasParam, Header.param?, pv]
+
+/-- A subsequent request of the MGCF names its network in "orig-ioi" and has no "term-ioi". -/
+@[req "REQ-24229-5.5.3.2.1-003"]
+theorem mgcfSubsequent_ioi (method uri icid network : String) :
+    ∀ h ∈ (mgcfSubsequent method uri icid network).headers,
+      pv "orig-ioi" network ∈ h.params ∧ h.hasParam "term-ioi" = false := by
+  intro h hh
+  simp only [mgcfSubsequent, List.mem_singleton] at hh
+  subst hh
+  simp [Header.hasParam, Header.param?, pv]
+
+/-- The type 2 identifiers of a TRF response: "term-ioi" names the TRF network and the received
+"orig-ioi" is returned. -/
+@[req "REQ-24229-I.4.2-031"]
+def trfType2ResponseVector (d : MgcfDialog) (network : String) : Header :=
+  mgcfResponseVector d network none
 
 end FiveGLean.TS24229

@@ -176,8 +176,7 @@ def voiceIndication (c : AmfUeContext) (r : N1N2Request) : Bool := c.voiceFeatur
 
 /-- The UE is CM-IDLE and the AMF must page, or answer that it cannot reach the UE. MICO UEs
 are never paged. -/
-@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012" "REQ-23502-4.2.3.3-013"
-  "REQ-23502-4.2.3.3-014"]
+@[req "REQ-23502-4.2.3.3-011" "REQ-23502-4.2.3.3-012" "REQ-23502-4.2.3.3-014"]
 def amfPageOrReject (c : AmfUeContext) : Decision :=
   if c.pagingBlocked then ⟨.pagingBlocked, .none, false⟩
   else if !c.reachable || c.mico then
@@ -185,9 +184,14 @@ def amfPageOrReject (c : AmfUeContext) : Decision :=
      else .ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
   else ⟨.attemptingToReach, .page .threeGpp, false⟩
 
+/-- The AMF may block the paging of a UE whose context holds Paging Restriction
+Information, based on local policy. -/
+@[req "REQ-23502-4.2.3.3-013"]
+def amfBlocksPaging (storedRestriction : Option Nat) (localPolicyBlocks : Bool) : Bool :=
+  storedRestriction.isSome && localPolicyBlocks
+
 /-- Handling of a `Namf_Communication_N1N2MessageTransfer` request by the AMF. -/
-@[req "REQ-23502-4.2.3.3-002" "REQ-23502-4.2.3.3-003"
-  "REQ-23502-4.2.3.3-031" "REQ-23502-4.2.3.3-059"]
+@[req "REQ-23502-4.2.3.3-002" "REQ-23502-4.2.3.3-003" "REQ-23502-4.2.3.3-031"]
 def amfHandleN1N2 (c : AmfUeContext) (r : N1N2Request) : Decision :=
   if c.regWithAmfChange then ⟨.temporarilyRejected, .none, false⟩
   else if c.nonAllowedArea && !r.regulatoryPriority &&
@@ -206,6 +210,15 @@ def amfHandleN1N2 (c : AmfUeContext) (r : N1N2Request) : Decision :=
         (if idleOn c .threeGpp then amfPageOrReject c
          else ⟨.attemptingToReach, .nasNotify .threeGpp, true⟩)
       else ⟨.ueNotReachable (!c.smfSubscribedReachability), .none, false⟩
+
+/-- The NAS Notification the AMF sends, if it decides to notify: the access it is sent over,
+the access type it contains (that of the PDU session) and whether a Notification timer is
+set. -/
+@[req "REQ-23502-4.2.3.3-059"]
+def amfNasNotification (c : AmfUeContext) (r : N1N2Request) : Option (Access × Access × Bool) :=
+  match (amfHandleN1N2 c r).action with
+  | .nasNotify via => some (via, r.pduAccess, (amfHandleN1N2 c r).startNotificationTimer)
+  | _ => none
 
 /-- A page is only sent over an access in which the UE is CM-IDLE. -/
 theorem page_only_when_idle (c : AmfUeContext) (r : N1N2Request) (x : Access)
@@ -261,7 +274,6 @@ theorem unreachable_need_not_retrigger (c : AmfUeContext) (hb : c.pagingBlocked 
   simp [ha]
 
 /-- Blocked paging sends no page and says so. -/
-@[req "REQ-23502-4.2.3.3-013"]
 theorem blocked_paging_indication (c : AmfUeContext) (hb : c.pagingBlocked = true) :
     (amfPageOrReject c).response = .pagingBlocked ∧ (amfPageOrReject c).action = .none := by
   simp [amfPageOrReject, hb]
@@ -374,12 +386,10 @@ def smfDlInstruction (controlPlaneBuffering : Bool) : DlHandling :=
 theorem cp_buffering_forwards : smfDlInstruction true = .forwardToSmf := rfl
 
 /-- With Extended Buffering the SMF may not stop buffering for an unreachable UE. -/
-@[req "REQ-23502-4.2.3.3-020"]
 theorem no_discard_with_extended_buffering :
     smfMayChoose (.ueNotReachable false) true .discardBufferedDl = false := rfl
 
 /-- Temporary buffering is only for temporarily rejected requests. -/
-@[req "REQ-23502-4.2.3.3-025"]
 theorem temp_buffering_only_after_temp_reject (resp : N1N2Response) (e : Bool)
     (h : smfMayChoose resp e .temporaryBuffering = true) : resp = .temporarilyRejected := by
   cases resp <;> simp_all [smfMayChoose]
@@ -576,11 +586,16 @@ def pagingNodes (p : PagingInputs) : List Nat :=
   | none => if p.lastServingNodes.isEmpty then p.registeredNodes else p.lastServingNodes
 
 /-- Recommended cells conveyed to one node. -/
-@[req "REQ-23502-4.2.3.3-047"]
 def cellsFor (p : PagingInputs) (n : Nat) : List Nat :=
   match p.recommended with
   | some l => (l.find? fun e => e.1 == n).map (·.2) |>.getD []
   | none => []
+
+/-- The nodes to page, determined from the recommended information, each with the
+recommended cells its N2 Paging message carries. -/
+@[req "REQ-23502-4.2.3.3-047"]
+def recommendedPaging (p : PagingInputs) : List (Nat × List Nat) :=
+  (pagingNodes p).map fun n => (n, cellsFor p n)
 
 /-- The N2 Paging messages, one per selected node. -/
 @[req "REQ-23502-4.2.3.3-050" "REQ-23502-4.2.3.3-051"
@@ -696,7 +711,7 @@ inductive NwUeReaction where
   deriving DecidableEq, Repr
 
 /-- UE reaction to a paging request over 3GPP access (for a 3GPP or non-3GPP session). -/
-@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-063" "REQ-23502-4.2.3.3-065"]
+@[req "REQ-23502-4.2.3.3-062" "REQ-23502-4.2.3.3-065"]
 def ueOnPaging (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvailable : Bool) :
     Access → NwUeReaction
   | .threeGpp =>
@@ -709,6 +724,21 @@ def ueOnPaging (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvail
         .stopBackoffThenServiceRequest .nonThreeGpp
        else .serviceRequest .threeGpp true)
     else .ignore
+
+/-- The List Of Allowed PDU Sessions of the Service Request a UE, CM-IDLE over both
+accesses, initiates when paged for a non-3GPP PDU session: among its non-3GPP sessions
+(PDU Session ID and S-NSSAI), those the UE policies allow, whose S-NSSAI is in the Allowed or
+Partially Allowed NSSAI and is available in the serving cell. `none` when the UE is not
+CM-IDLE over both accesses. -/
+@[req "REQ-23502-4.2.3.3-063"]
+def ueAllowedOnPaging (cm : DualCmState) (sessions : List (Nat × Nat))
+    (policyAllows : Nat → Bool) (allowedNssai partlyAllowedNssai : List Nat)
+    (availableInCell : Nat → Bool) : Option (List Nat) :=
+  if cm.threeGpp == .idle && cm.nonThreeGpp == .idle then
+    some ((sessions.filter fun p => policyAllows p.1 &&
+      (allowedNssai.contains p.2 || partlyAllowedNssai.contains p.2) &&
+      availableInCell p.2).map (·.1))
+  else none
 
 /-- UE reaction to a NAS Notification received over one access naming the other access. -/
 @[req "REQ-23502-4.2.3.3-064" "REQ-23502-4.2.3.3-066"]

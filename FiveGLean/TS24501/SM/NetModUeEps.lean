@@ -66,8 +66,6 @@ inductive EpsVerdict where
 
 /-- Errors of the mapped EPS bearer operation (a). A create for an EBI that exists in this PDU
 session and a delete of a context that does not exist are not errors. -/
-@[req "REQ-24501-6.3.2.3-018" "REQ-24501-6.3.2.3-019" "REQ-24501-6.3.2.3-020"
-  "REQ-24501-6.3.2.3-021"]
 def operationError (f : EpsFacts) : Bool :=
   match f.op with
   | .create => f.existsElsewhere || f.invalidParams
@@ -79,13 +77,7 @@ b1 iv), the ones that lead to #42 (b2 i, ii, vi), #44 (b3) and #45 (b4). Inconsi
 the UE resolves without diagnosing an error (b1 i, b1 ii, b1 iii on the default bearer, b2 iii and
 iv, b4 i without duplicates in the request, b4 ii with old filters outside the default bearer)
 give no cause. -/
-@[req "REQ-24501-6.3.2.3-022" "REQ-24501-6.3.2.3-023" "REQ-24501-6.3.2.3-024"
-  "REQ-24501-6.3.2.3-025" "REQ-24501-6.3.2.3-026" "REQ-24501-6.3.2.3-027"
-  "REQ-24501-6.3.2.3-028" "REQ-24501-6.3.2.3-029" "REQ-24501-6.3.2.3-030"
-  "REQ-24501-6.3.2.3-031" "REQ-24501-6.3.2.3-032" "REQ-24501-6.3.2.3-033"
-  "REQ-24501-6.3.2.3-034" "REQ-24501-6.3.2.3-035" "REQ-24501-6.3.2.3-036"
-  "REQ-24501-6.3.2.3-037" "REQ-24501-6.3.2.3-038" "REQ-24501-6.3.2.3-039"
-  "REQ-24501-6.3.2.3-040"]
+@[req "REQ-24501-6.3.2.3-036"]
 def tftCause (f : EpsFacts) : Option Nat :=
   if !f.hasTft then none
   else if f.deleteTftOnDedicated || (f.deleteFiltersEmptiesTft && f.dedicated) then
@@ -93,7 +85,7 @@ def tftCause (f : EpsFacts) : Option Nat :=
   else if f.emptyFilterList || f.nonEmptyForDeleteOrNoOp || f.tftCodingError then
     some Cause.syntacticalTft
   else if f.conflictingFilter || f.dedicatedWithoutUl then some Cause.semanticPacketFilter
-  else if (f.duplicateIdsWithOld && f.duplicateIdsInRequest) ||
+  else if f.duplicateIdsInRequest ||
       (f.duplicatePrecedence && f.oldDuplicateInDefault) || f.filterCodingError then
     some Cause.syntacticalPacketFilter
   else none
@@ -119,7 +111,6 @@ def epsDeletions (cs : List (Nat × EpsFacts)) : List (Nat × Nat) :=
 EPS bearer contexts (and optionally the erroneous QoS rules): one of the causes the NOTE allows,
 chosen among the causes of the deletions (the choice is the UE's; the first is taken). The cause
 IE is always included. -/
-@[req "REQ-24501-6.3.2.3-043" "REQ-24501-6.3.2.3-044"]
 def combinedCause (causes : List Nat) : Option Nat :=
   (causes.filter fun c => Cause.deletionCauses.contains c).head?
 
@@ -131,7 +122,7 @@ abbrev Assoc := List (Nat × Nat)
 /-- Update of the association: a QoS flow description with a new EBI for a flow that can be moved
 to EPS replaces the association; a flow description without the EBI parameter leaves it unchanged;
 the "Delete existing EPS bearer" operation discards the associations of the deleted context. -/
-@[req "REQ-24501-6.3.2.3-016" "REQ-24501-6.3.2.3-041" "REQ-24501-6.3.2.3-042"]
+@[req "REQ-24501-6.3.2.3-016" "REQ-24501-6.3.2.3-041"]
 def updateAssoc (a : Assoc) (newEbis : List (Nat × Nat)) (deletedEbis : List Nat) : Assoc :=
   let a1 := a.filter fun p => !(newEbis.any fun n => n.1 == p.1)
   (a1 ++ newEbis).filter fun p => !deletedEbis.contains p.2
@@ -139,14 +130,12 @@ def updateAssoc (a : Assoc) (newEbis : List (Nat × Nat)) (deletedEbis : List Na
 /-- After the PDU SESSION MODIFICATION COMPLETE: for each "Create new EPS bearer" context with
 neither a corresponding QoS flow description in the command nor an existing one, the UE sends a
 PDU SESSION MODIFICATION REQUEST deleting the context. -/
-@[req "REQ-24501-6.3.2.3-110"]
 def createWithoutFlow (created inCommand existing : List Nat) : List Nat :=
   created.filter fun e => !inCommand.contains e && !existing.contains e
 
 /-- After the PDU SESSION MODIFICATION COMPLETE: if there are mapped EPS bearer contexts but none
 is associated with the default QoS rule, the UE deletes them locally and deletes the stored EBI in
 all the QoS flow descriptions. Returns whether the UE does so. -/
-@[req "REQ-24501-6.3.2.3-111"]
 def dropEpsContexts (contexts : List Nat) (assocWithDefault : Nat → Bool) : Bool :=
   !contexts.isEmpty && !contexts.any assocWithDefault
 

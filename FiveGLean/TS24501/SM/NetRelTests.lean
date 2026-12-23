@@ -187,6 +187,9 @@ def u12 := rxCmd { ucfg with reactivate := false } (st0) { cmd0 with cause := 39
 def u13 := rxCmd ucfg (st0) { cmd0 with cause := 29, slaa := some .slarFailed }
 #guard u13.2.2.contains .forwardSlaa
 -- Slice deregistration inactivity timer of an on-demand S-NSSAI.
+-- Only non-3GPP user-plane resources: a release over 3GPP access still leaves the MBS sessions.
+#guard mbsLeft { ui2 with up := [.nonThreeGpp] } (.alreadyReleased .threeGpp)
+
 def od (os : List (Bool × List Access)) : UeInfo := { ui0 with onDemandOthers := some os }
 #guard (rxCmd ucfg (st0 (od [])) cmd0).2.2.contains (.startSliceTimer .threeGpp)
 #guard !(rxCmd ucfg (st0 (od [(false, [])])) cmd0).2.2.contains (.startSliceTimer .threeGpp)
@@ -237,6 +240,8 @@ def a1 := onAuth ctx0 { cmd0 with cause := 29, backoff := some (.secs 60) } []
 #guard authBlocks a1 1 (some 7) (some 1)
 #guard !authBlocks a1 1 (some 8) (some 1) && !authBlocks a1 2 (some 7) (some 1)
 #guard onAuth ctx0 { cmd0 with cause := 29, backoff := some .zero } [] == []
+-- A zero value removes a running timer of the same combination.
+#guard onAuth ctx0 { cmd0 with cause := 29, backoff := some .zero } a1 == []
 #guard onAuth ctx0 { cmd0 with cause := 29 } [] == []
 #guard applyAuth a1 .plmnChange == a1 && applyAuth a1 .interSystemChange == a1
 #guard applyAuth a1 .switchOff == [] && applyAuth a1 .usimRemoved == []

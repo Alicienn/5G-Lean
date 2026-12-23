@@ -42,7 +42,8 @@ structure AkaAuthRequest where
   abba : Octets
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.1.3.2.0-009" "REQ-33501-6.1.3.2.0-010" "REQ-33501-6.1.3.2.0-011"]
+@[req "REQ-33501-6.1.3.2.0-009" "REQ-33501-6.1.3.2.0-010" "REQ-33501-6.1.3.2.0-011"
+  "REQ-33501-6.1.3.2.0-012"]
 def seafAkaRequest (av : SeAv) (ngKsi : Nat) : AkaAuthRequest :=
   { rand := av.rand, autn := av.autn, ngKsi, abba := seafAbba }
 
@@ -122,6 +123,15 @@ time, method and serving network name. -/
 def ausfReport (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod) (snn : String) :
     ResultConfirmation :=
   { supi, success, timestamp := now, method := m, servingNetworkName := snn }
+
+/-- Whether the authentication succeeded or failed, the report reaches the UDM,
+which records it. -/
+@[req "REQ-33501-5.8.2-009"]
+theorem udm_learns_every_outcome (supi : Octets) (success : Bool) (now : Nat) (m : AuthMethod)
+    (snn : String) (clearOld : Bool) (ausf : Nat) (s : UdmAuthStatus) :
+    (udmConfirm clearOld ausf (ausfReport supi success now m snn) s).status.last =
+      some (ausfReport supi success now m snn) := by
+  cases success <;> simp [udmConfirm, ausfReport]
 
 /-- The anchor key of a successful run is the K_SEAF the SEAF received. -/
 @[req "REQ-33501-6.1.3.2.0-034"]
@@ -213,7 +223,7 @@ structure InitialContextSetupKey where
   deriving DecidableEq, Repr
 
 /-- The AMF derives K_gNB and sends it to the gNB. -/
-@[req "REQ-33501-6.2.2.1-018"]
+@[req "REQ-33501-6.2.2.1-018" "REQ-33501-6.8.1.2.2-003"]
 def amfSendKgnb (kamf : Octets) (ulCount : UInt32) : InitialContextSetupKey :=
   { kgnb := amfAccessKey kamf ulCount .threeGpp }
 
@@ -273,7 +283,7 @@ structure StoredNasKey where
   guti : Option Octets
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.2.3.2-002"]
+@[req "REQ-33501-6.2.3.2-002" "REQ-33501-6.2.3.2-001"]
 def storeNasKey (ksi : Ksi) (kamf : Octets) (guti : Option Octets) : StoredNasKey :=
   { ksi, kamf, guti }
 

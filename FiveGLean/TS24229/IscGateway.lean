@@ -15,33 +15,29 @@ namespace FiveGLean.TS24229
 
 open FiveGLean.Spec
 
-@[req "REQ-24229-5.13.1-001" "REQ-24229-5.13.1-002" "REQ-24229-5.13.1-003"]
+@[req "REQ-24229-5.13.1-002"]
 def iscRole (fromOtherNetwork : Bool) : IbcfRole := ibcfRole fromOtherNetwork
 
 @[req "REQ-24229-5.13.1-004"]
 def iscMustLog (policy : Bool) (m : Msg) : Bool := ibcfMustLog policy m
 
-@[req "REQ-24229-5.13.2.2-001" "REQ-24229-5.13.2.2-002" "REQ-24229-5.13.3.2-001"
-  "REQ-24229-5.13.3.2-002"]
+@[req "REQ-24229-5.13.2.2-002" "REQ-24229-5.13.3.2-002"]
 def iscPriority (supported : Bool) (previous latest : Option Nat) : Nat :=
   ibcfPriority supported previous latest
 
 /-- Towards the AS: the topmost Route entry is replaced by the AS URI and then the URI back to
 the gateway, charging function addresses are removed, "fe-identifier" removed. -/
-@[req "REQ-24229-5.13.2.3-001" "REQ-24229-5.13.2.3-002" "REQ-24229-5.13.2.3-003"]
+@[req "REQ-24229-5.13.2.3-002"]
 def towardsAs (asUri back : String) (vectorPolicy : Bool) (m : Msg) : Msg :=
   let m := stripForExit vectorPolicy m
   let rest := m.headers.eraseP (·.name == "Route")
   { m with headers := hdr "Route" asUri :: hdr "Route" back :: rest }
 
-@[req "REQ-24229-5.13.2.3-004" "REQ-24229-5.13.2.3-005" "REQ-24229-5.13.3.3-010"
-  "REQ-24229-5.13.3.3-011"]
 def iscSessionRefresh (needed : Bool) : Option String := ibcfSessionRefresh needed
 
 /-- Responses from the AS: removed parameters are reinserted, a type 3 "term-ioi" added by
 policy and the stored "fe-identifier" with an own "fe-addr". -/
-@[req "REQ-24229-5.13.2.3-006" "REQ-24229-5.13.2.3-007" "REQ-24229-5.13.2.3-008"
-  "REQ-24229-5.13.2.3-009"]
+@[req "REQ-24229-5.13.2.3-006" "REQ-24229-5.13.2.3-007" "REQ-24229-5.13.2.3-008"]
 def asResponseThroughGateway (removed : List Param) (termIoi : Option String)
     (v : Header) : Header :=
   { v with params := v.params ++ removed ++
@@ -54,39 +50,36 @@ def iscFeIdentifier (stored : Option String) (own : String) (v : Header) : Heade
 @[req "REQ-24229-5.13.2.3-013" "REQ-24229-5.13.3.3-019"]
 def iscRecurses (code : Nat) : Bool := ibcfRecurses code
 
-@[req "REQ-24229-5.13.2.4-001" "REQ-24229-5.13.3.4-001" "REQ-24229-5.13.3.4-002"
-  "REQ-24229-5.13.3.4-003"]
+@[req "REQ-24229-5.13.3.4-002" "REQ-24229-5.13.3.4-003"]
 def iscSaveSubsequent (needed : Bool) (m : Msg) : List Header := saveSubsequent needed m
 
 @[req "REQ-24229-5.13.3.4-004"]
 def iscSubsequentFromOutside (trusted : Bool) (m : Msg) : Msg :=
   if trusted then m else m.remove "P-Charging-Vector"
 
-@[req "REQ-24229-5.13.2.5-001" "REQ-24229-5.13.2.5-002" "REQ-24229-5.13.2.5-003"
-  "REQ-24229-5.13.3.5-001"]
+@[req "REQ-24229-5.13.2.5-002" "REQ-24229-5.13.2.5-003" "REQ-24229-5.13.3.5-002"
+  "REQ-24229-5.13.3.5-003"]
 def iscRelease (terminating originating : String) : List Msg :=
   ibcfRelease terminating originating
 
-@[req "REQ-24229-5.13.2.5-004" "REQ-24229-5.13.3.5-002" "REQ-24229-5.13.3.5-003"
-  "REQ-24229-5.13.3.5-004"]
+@[req "REQ-24229-5.13.2.5-004" "REQ-24229-5.13.3.5-004"]
 def iscReleaseComplete (answers : List Nat) : Bool := releaseComplete answers
 
 /-! ## From the AS (clause 5.13.3) -/
 
 /-- From an untrusted AS charging header fields go. -/
-@[req "REQ-24229-5.13.3.3-001" "REQ-24229-5.13.3.3-002" "REQ-24229-5.13.3.3-003"]
+@[req "REQ-24229-5.13.3.3-002" "REQ-24229-5.13.3.3-003"]
 def iscAdmit (trusted : Bool) (m : Msg) : Msg :=
   if trusted then m
   else (m.remove "P-Charging-Vector").remove "P-Charging-Function-Addresses"
 
-@[req "REQ-24229-5.13.3.3-004" "REQ-24229-5.13.3.3-005" "REQ-24229-5.13.3.3-006"
-  "REQ-24229-5.13.3.3-007"]
+@[req "REQ-24229-5.13.3.3-005" "REQ-24229-5.13.3.3-006" "REQ-24229-5.13.3.3-007"]
 def iscPopAndCheck (allowed : Bool) (configured : Option String) (always : Bool) (m : Msg) :
     Msg :=
   let m := { m with headers := m.headers.eraseP (·.name == "Route") }
   privateIndication allowed configured always m
 
-@[req "REQ-24229-5.13.3.3-008" "REQ-24229-5.13.3.3-009"]
+@[req "REQ-24229-5.13.3.3-008"]
 def iscSavedForRelease (needed : Bool) (m : Msg) : List Header := savedForRelease needed m
 
 /-- "fe-identifier" at the entry: own "fe-addr" replaces any received one. -/
@@ -102,14 +95,11 @@ def iscResponse (m : Msg) : List String × Msg := entryResponse m
 /-! ## Hiding, gateway and screening (clauses 5.13.4 to 5.13.6) -/
 
 /-- As the IBCF, without special treatment of REGISTER. -/
-@[req "REQ-24229-5.13.4-001" "REQ-24229-5.13.4-002"]
 def iscMustHide (required : Bool) (name : String) : Bool := mustHide required name
 
-@[req "REQ-24229-5.13.5-001"]
 def iscContact (required isGruu capabilityTag : Bool) (own contact : String) : String :=
   algContact required isGruu capabilityTag own contact
 
-@[req "REQ-24229-5.13.6-001"]
 def iscScreen (dropped : String → Bool) (m : Msg) : Msg := ibcfScreen dropped m
 
 /-! ## Charging data of a request towards the AS -/

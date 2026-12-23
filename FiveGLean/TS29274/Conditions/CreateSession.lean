@@ -101,7 +101,7 @@ def accessMei (emergency uiccless authenticated available : Bool) (i : Interface
 
 /-- A part of the User Location Information. -/
 inductive LocationPart where
-  | cgi | sai | rai | tai | ecgi | eNodeBId | rncId
+  | cgi | sai | rai | tai | ecgi | eNodeBId | macroENodeBId | rncId
   deriving DecidableEq, Repr
 
 /-- The MME sends the E-UTRAN cell and the tracking area for an attach, a
@@ -178,7 +178,8 @@ def sgwLocation (received : Option (List LocationPart)) (i : Interface) :
 
 /-- The user location for the SGW: sent when policy wants parts that the ULI of
 this message does not already report. -/
-@[req "REQ-29274-7.2.1-269" "REQ-29274-7.2.1-270"]
+@[req "REQ-29274-7.2.1-269" "REQ-29274-7.2.1-270" "REQ-29274-7.2.7-198"
+  "REQ-29274-7.2.7-199"]
 def locationForSgw (wanted reported : List LocationPart) (i : Interface) :
     Option (List LocationPart) :=
   if fromCore i && !wanted.all (fun x => reported.contains x) then some wanted else none
@@ -895,7 +896,7 @@ def sgwApnRateStatus (received : Option Nat) (i : Interface) : Option Nat :=
   if toPgw i then received else none
 
 /-- The PSCell ID the eNodeB gave the MME. -/
-@[req "REQ-29274-7.2.1-280"]
+@[req "REQ-29274-7.2.1-280" "REQ-29274-7.2.7-206"]
 def mmePsCell (fromEnodeb : Option Nat) (i : Interface) : Option Nat :=
   if i == .s11 then fromEnodeb else none
 

@@ -370,4 +370,10 @@ def satelliteRelease :=
   == [.n2UeContextReleaseCommand .mobilityRestriction]
 #guard (amfHandlePolicyTransfer testAmf 42 [7] .threeGpp).2 == [.dlNasTransportPolicy .threeGpp [7]]
 
+-- CAG validity change: update the NG-RAN, or release a UE without emergency services.
+#guard amfCagValidityChange false false [7] == [.ranMobilityRestrictionUpdate [7]]
+#guard amfCagValidityChange true false [7] == [.n2UeContextReleaseCommand .mobilityRestriction]
+#guard amfCagValidityChange true true [7] == [.ranMobilityRestrictionUpdate [7]]
+#guard amfRegistrationIndication false true
+
 end FiveGLean.TS23502

@@ -6,18 +6,12 @@ import FiveGLean.TS33501.Features
 /-!
 # TS 33.501 clause 5: theorems behind the feature checklists
 
-The records of `Features.lean` list what each entity has to support. A record only says that
-an implementation claims a feature; it proves nothing. This module proves the clause 5
-statements whose content is a property of the key derivation of Annex A, so that they hold of
+This module proves the clause 5 statements whose content is a property of the key derivation of Annex A, so that they hold of
 the model and not only of a claim:
 
 * the algorithm keys have 128 bits (clause 5.1.3);
-* every derived key travels as 256 bits (clause 5.1.3);
+* the derived keys of the hierarchy have 256 bits;
 * an algorithm key depends on the algorithm type and the algorithm identity (clause 5.1.3).
-
-The other items of clause 5 are deployment or product requirements (tamper resistant hardware,
-O&M, certificate enrolment, physical protection) that no model of the protocol can show; they
-stay in the checklists.
 -/
 
 namespace FiveGLean.TS33501
@@ -68,9 +62,7 @@ theorem algKey_has_128_bits (key : List UInt8) (t : AlgType) (a : UInt8) :
     (algKey key t a 128).length = 16 := by
   simp [algKey, lsb_length, kdf_length]
 
-/-- The keys of the hierarchy that the network interfaces carry have 256 bits, which is what
-the interfaces must be able to transport (clause 5.1.3). -/
-@[req "REQ-33501-5.1.3-002"]
+/-- The keys of the hierarchy that the network interfaces carry have 256 bits. -/
 theorem derived_keys_have_256_bits (kausf snn kseaf' supi abba kamf' pci arfcn sync : List UInt8)
     (count : UInt32) (t : AccessType) :
     (Crypto.Kdf.kseaf kausf snn).length = 32 ∧ (Crypto.Kdf.kamf kseaf' supi abba).length = 32 ∧

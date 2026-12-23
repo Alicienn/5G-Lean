@@ -43,7 +43,7 @@ inductive IdentitySource where
 
 /-- The source the UE uses. An ISIM is always used when present; with a USIM but no ISIM the
 UE derives the identities; without either it uses the IMC. -/
-@[req "REQ-24229-5.1.1.1A-001" "REQ-24229-5.1.1.1B.1-001" "REQ-24229-5.1.1.1B.2-001"]
+@[req "REQ-24229-5.1.1.1A-001" "REQ-24229-5.1.1.1B.1-001"]
 def identitySource (c : CredentialSources) : Option IdentitySource :=
   if c.isim.isSome then some .isim
   else if c.usim.isSome then some .usim
@@ -53,8 +53,6 @@ def identitySource (c : CredentialSources) : Option IdentitySource :=
 
 /-- The identities used; `none` when they cannot be derived. A UE without an ISIM generates a
 private user identity, a temporary public user identity and a home domain from the USIM. -/
-@[req "REQ-24229-5.1.1.1A-002" "REQ-24229-5.1.1.1A-003" "REQ-24229-5.1.1.1A-004"
-  "REQ-24229-5.1.1.1A-005"]
 def identities (c : CredentialSources) : Option Identities :=
   match identitySource c with
   | some .isim => c.isim

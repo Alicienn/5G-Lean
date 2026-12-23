@@ -49,7 +49,7 @@ def a2Leave (ms hys thresh : Int) : Bool := decide (ms - hys > thresh)
 
 /-- Event A3 entering condition A3-1:
 `Mn + Ofn + Ocn - Hys > Mp + Ofp + Ocp + Off`. -/
-@[req "REQ-38331-5.5.4.4-002" "REQ-38331-5.5.4.4-004"]
+@[req "REQ-38331-5.5.4.4-002"]
 def a3Enter (mn ofn ocn mp ofp ocp hys off : Int) : Bool :=
   decide (mn + ofn + ocn - hys > mp + ofp + ocp + off)
 
@@ -87,7 +87,7 @@ def b1Leave (mn ofn ocn hys thresh : Int) : Bool := decide (mn + ofn + ocn + hys
 
 /-- Event A5 entering condition: both A5-1 (`Mp + Hys < Thresh1`) and A5-2
 (`Mn + Ofn + Ocn - Hys > Thresh2`) hold. -/
-@[req "REQ-38331-5.5.4.6-002" "REQ-38331-5.5.4.6-004"]
+@[req "REQ-38331-5.5.4.6-002"]
 def a5Enter (mp mn ofn ocn hys th1 th2 : Int) : Bool :=
   decide (mp + hys < th1) && decide (mn + ofn + ocn - hys > th2)
 
@@ -108,6 +108,29 @@ def b2Enter (mp mn ofn ocn hys th1 th2 : Int) : Bool :=
 @[req "REQ-38331-5.5.4.9-003"]
 def b2Leave (mp mn ofn ocn hys th1 th2 : Int) : Bool :=
   decide (mp - hys > th1) || decide (mn + ofn + ocn + hys < th2)
+
+/-! ### The serving cell that gives `Mp` -/
+
+/-- The results of one serving cell with the offsets of its measurement object
+and of the cell. -/
+structure ServingResult where
+  spCell : Bool
+  m : Int
+  offsetFrequency : Int := 0
+  offsetCell : Int := 0
+  deriving Repr, DecidableEq
+
+/-- Event A3 takes `Mp`, `Ofp` and `Ocp` from the SpCell, whatever the other
+serving cells measure. -/
+@[req "REQ-38331-5.5.4.4-004"]
+def a3EnterServing (serving : List ServingResult) (mn ofn ocn hys off : Int) : Bool :=
+  (serving.find? (·.spCell)).any fun p =>
+    a3Enter mn ofn ocn p.m p.offsetFrequency p.offsetCell hys off
+
+/-- Event A5 takes `Mp` from the SpCell. -/
+@[req "REQ-38331-5.5.4.6-004"]
+def a5EnterServing (serving : List ServingResult) (mn ofn ocn hys th1 th2 : Int) : Bool :=
+  (serving.find? (·.spCell)).any fun p => a5Enter p.m mn ofn ocn hys th1 th2
 
 /-! ### Event state -/
 
@@ -172,7 +195,6 @@ theorem b2_exclusive (mp mn ofn ocn hys th1 th2 : Int) (h : 0 ≤ hys) :
 /-- A5 is A2 on the serving side and A4 on the neighbour side: entering A5 holds
 exactly when A2 entering (threshold 1, on `Mp`) and A4 entering (threshold 2)
 both hold. -/
-@[req "REQ-38331-5.5.4.6-002" "REQ-38331-5.5.4.3-002" "REQ-38331-5.5.4.5-002"]
 theorem a5_enter_iff (mp mn ofn ocn hys th1 th2 : Int) :
     a5Enter mp mn ofn ocn hys th1 th2 =
       (a2Enter mp hys th1 && a4Enter mn ofn ocn hys th2) := by
@@ -195,5 +217,7 @@ theorem step_stable (enter leave : Bool) (h : leave = false) : step true enter l
 #guard a5Enter (-100) (-85) 0 0 2 (-95) (-90)
 -- B2 leaves when the serving cell recovers.
 #guard b2Leave (-80) (-85) 0 0 2 (-95) (-90)
+-- An SCell stronger than the neighbour does not stop A3, which compares with the SpCell.
+#guard a3EnterServing [⟨false, -60, 0, 0⟩, ⟨true, -80, 0, 0⟩] (-75) 0 0 1 3
 
 end FiveGLean.TS38331.MeasEvents

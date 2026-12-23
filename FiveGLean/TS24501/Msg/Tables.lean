@@ -597,6 +597,18 @@ def securityModeComplete : MsgSpec where
     { name := "non-IMEISV PEI", refClause := "9.11.3.4", presence := .O, shape := .tlve 0x78, lenMin := some 7, lenMax := none },
   ]
 
+/-- SECURITY MODE REJECT (clause 8.2.27). -/
+def securityModeReject : MsgSpec where
+  name := "SECURITY MODE REJECT"
+  clause := "8.2.27"
+  proto := .fiveGMM
+  direction := .ueToNetwork
+  messageType := 0x5F
+  imperative := [
+    { name := "5GMM cause", refClause := "9.11.3.2", presence := .M, shape := .v3 1, lenMin := some 1, lenMax := some 1 },
+  ]
+  nonImperative := []
+
 /-- 5GMM STATUS (clause 8.2.29). -/
 def fivegmmStatus : MsgSpec where
   name := "5GMM STATUS"
@@ -1122,6 +1134,7 @@ def allMessages : List MsgSpec := [
   notificationResponse,
   securityModeCommand,
   securityModeComplete,
+  securityModeReject,
   fivegmmStatus,
   controlPlaneServiceRequest,
   networkSliceSpecificAuthenticationCommand,

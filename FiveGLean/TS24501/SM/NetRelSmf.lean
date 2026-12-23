@@ -109,8 +109,7 @@ def finish (st : SmfSt) (c : Cmd) (local_ : Bool) : SmfSt × Out :=
 /-- Initiation (clause 6.3.3.2): only for an active PDU session without a release in progress.
 The command is sent, the MBS removal and the N1 SM delivery skip indication follow from it,
 T3592 starts, the state is PDU SESSION INACTIVE PENDING. -/
-@[req "REQ-24501-6.3.3.2-001" "REQ-24501-6.3.3.2-027" "REQ-24501-6.3.3.2-028"
-  "REQ-24501-6.3.3.2-029"]
+@[req "REQ-24501-6.3.3.2-001" "REQ-24501-6.3.3.2-028" "REQ-24501-6.3.3.2-029"]
 def startRel (cfg : SmfConfig) (st : SmfSt) (f : RelFacts) : Step :=
   if st.pend.isSome || st.state != .pduSessionActive || f.psi != st.info.psi then
     (st, [], [.refused])

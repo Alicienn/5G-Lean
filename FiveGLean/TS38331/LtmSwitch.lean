@@ -240,26 +240,31 @@ inductive BearerStep where
   | dataRecovery
   deriving Repr, DecidableEq
 
+/-- The new ciphering key of a DRB, unless ciphering is disabled. -/
+@[req "REQ-38331-5.3.5.18.6-002"]
+def drbCiphering (b : Bearer) : List BearerStep := if b.ciphering then [.cipheringKey] else []
+
+/-- The new integrity key of a DRB configured with integrity protection. -/
+@[req "REQ-38331-5.3.5.18.6-036"]
+def drbIntegrity (b : Bearer) : List BearerStep := if b.integrity then [.integrityKey] else []
+
 /-- A re-keyed DRB: new keys, the continuation indications, and PDCP
 re-established. -/
-@[req "REQ-38331-5.3.5.18.6-036" "REQ-38331-5.3.5.18.6-037" "REQ-38331-5.3.5.18.6-038"
-  "REQ-38331-5.3.5.18.6-039"]
+@[req "REQ-38331-5.3.5.18.6-037" "REQ-38331-5.3.5.18.6-038" "REQ-38331-5.3.5.18.6-039" "REQ-38331-5.3.5.18.6-040"]
 def rekeyDrb (b : Bearer) : List BearerStep :=
-  (if b.ciphering then [.cipheringKey] else [])
-    ++ (if b.integrity then [.integrityKey] else [])
-    ++ b.continued.map .indicate ++ [.reestablishPdcp]
+  drbCiphering b ++ drbIntegrity b ++ b.continued.map .indicate ++ [.reestablishPdcp]
 
 /-- After a change of security identity: every DRB on the MCG, and on the SCG
 those of the secondary key or whose key changes, are re-keyed; an SCG switch
 recovers an AM DRB of the master key whose RLC is re-established. -/
-@[req "REQ-38331-5.3.5.18.6-040" "REQ-38331-5.3.5.18.6-041" "REQ-38331-5.3.5.18.6-042"]
+@[req "REQ-38331-5.3.5.18.6-041" "REQ-38331-5.3.5.18.6-042"]
 def drbAtEnd (g : Group) (b : Bearer) : List BearerStep :=
   if g == .mcg || b.secondaryKey || b.keyChanged then rekeyDrb b
   else if b.rlcReestablished && b.am then [.dataRecovery] else []
 
 /-- Every SRB on the MCG, and on the SCG those of the secondary key, take the
 new keys before the completion message is sent. -/
-@[req "REQ-38331-5.3.5.18.6-043"]
+@[req "REQ-38331-5.3.5.18.6-003" "REQ-38331-5.3.5.18.6-004" "REQ-38331-5.3.5.18.6-043"]
 def srbAtEnd (g : Group) (b : Bearer) : List BearerStep :=
   if g == .mcg || b.secondaryKey then [.integrityKey, .cipheringKey, .reestablishPdcp] else []
 
