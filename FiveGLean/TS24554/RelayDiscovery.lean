@@ -140,7 +140,9 @@ theorem announce_fields (sec : Pc5Security) (s : Sender) (r : RelayState) (p : R
   "REQ-24554-8.2.1.2.2.2-015"]
 theorem announce_layer2 (sec : Pc5Security) (s : Sender) (r : RelayState) (p : RscPolicy)
     (x : RelaySend) (h : announceRelay sec s r p = some x) :
-    x.message.plmn = r.hplmn ∧ (r.layer2 = true → x.message.ncgi = some r.servingNcgi) ∧
+    x.message.plmn = r.hplmn ∧
+    (r.layer2 = true → x.message.ncgi = some r.servingNcgi ∧
+      x.message.rrcContainer = r.rrcContainer) ∧
     (r.layer2 = false → x.message.ncgi = none ∧ x.message.rrcContainer = none) := by
   unfold announceRelay at h
   split at h
@@ -448,7 +450,8 @@ theorem response_fields (sec : Pc5Security) (s : Sender) (r : RelayState) (rsc s
   "REQ-24554-8.2.1.3.2.2-019"]
 theorem response_layer2 (sec : Pc5Security) (s : Sender) (r : RelayState) (rsc src : Nat)
     (x : RelaySend) (h : respondRelay sec s r rsc src = some x) :
-    x.message.plmn = r.hplmn ∧ (r.layer2 = true → x.message.ncgi = some r.servingNcgi) := by
+    x.message.plmn = r.hplmn ∧ (r.layer2 = true → x.message.ncgi = some r.servingNcgi ∧
+      x.message.rrcContainer = r.rrcContainer) := by
   unfold respondRelay at h
   split at h
   · cases h
