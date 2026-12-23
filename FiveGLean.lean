@@ -1026,7 +1026,9 @@ import FiveGLean.TS24229.Mgcf
 import FiveGLean.TS24229.Bgcf
 import FiveGLean.TS24229.BodiesTimers
 import FiveGLean.TS24229.AccessMedia
+import FiveGLean.TS24229.AnnexFixed
 import FiveGLean.TS24229.AnnexGprs
+import FiveGLean.TS24229.AnnexTransit
 import FiveGLean.TS24229.AsGeneral
 import FiveGLean.TS24229.AsServices
 import FiveGLean.TS24229.AsRoles
