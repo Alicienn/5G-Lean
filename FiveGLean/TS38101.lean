@@ -13,6 +13,7 @@ import FiveGLean.TS38101.EmissionMask
 import FiveGLean.TS38101.EmissionModes
 import FiveGLean.TS38101.EmissionShared
 import FiveGLean.TS38101.EmissionSidelink
+import FiveGLean.TS38101.MaxInputVariants
 import FiveGLean.TS38101.MeasurementRules
 import FiveGLean.TS38101.MinOffPower
 import FiveGLean.TS38101.ModifiedMpr
