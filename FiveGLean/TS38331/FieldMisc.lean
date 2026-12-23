@@ -202,9 +202,6 @@ def notified (f : SiField) : Bool := f == .other
 
 /-! ## Activation and release -/
 
-@[req "REQ-38331-6.3.2-034"]
-def cellDtxActive (activate : Bool) : Bool := activate
-
 @[req "REQ-38331-6.3.2-058" "REQ-38331-6.3.2-059"]
 def releaseCfrSps (configured released : List Nat) : List Nat :=
   configured.filter fun i => !released.contains i
@@ -238,8 +235,16 @@ def conditionalAfterFailure (firstSelectionCandidate : Bool) (skCounters : List 
     Option Nat :=
   if firstSelectionCandidate then skCounters.head? else none
 
+inductive OffsetTemp where
+  | finite (db : Nat)
+  | infinity
+  deriving Repr, DecidableEq
+
+/-- `Qoffsettemp`, with its value when the field is absent. -/
 @[req "REQ-38331-6.3.2-081"]
-def qOffsetTemp (configured : Option Nat) : Option Nat := configured
+def qOffsetTemp : Option Nat → OffsetTemp
+  | none => .infinity
+  | some d => .finite d
 
 @[req "REQ-38331-6.3.2-138"]
 def ephemerisFormat (stateVector : Bool) : String :=

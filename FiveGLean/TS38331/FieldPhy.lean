@@ -65,9 +65,6 @@ def releaseSps (configured released : List Nat) : List Nat :=
 @[req "REQ-38331-6.3.2-016"]
 def failureDetectionValid (resources : Nat) : Bool := decide (resources ≤ 8)
 
-@[req "REQ-38331-6.3.2-495"]
-def addSps (configured : List Nat) (id : Nat) : List Nat := addBwp configured id
-
 @[req "REQ-38331-6.3.2-496" "REQ-38331-6.3.2-497" "REQ-38331-6.3.2-498"]
 def spsSettings (table : Nat) (lowSe : Bool) (lowSeTable harq : Nat) (extended : Option Nat) :
     Nat × Nat :=

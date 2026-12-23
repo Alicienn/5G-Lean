@@ -52,23 +52,6 @@ inductive Action where
   | switchCell (candidate : Nat)
   deriving Repr, DecidableEq
 
-/-- The LTM configurations a UE may hold at once: one per cell group, the SCG
-one from `ltm-Config` or from `ltm-ConfigNRDC`, each with its own variables. -/
-structure Simultaneous where
-  mcg : Option State := none
-  scg : Option State := none
-  deriving Repr, DecidableEq
-
-/-- Releasing the SCG configuration leaves the MCG one. -/
-@[req "REQ-38331-5.3.5.18.1-003"]
-def releaseScgConfig (s : Simultaneous) : Simultaneous := { s with scg := none }
-
-/-- The cell switch chooses one triggered candidate; the MCG switch keeps the
-bearer configuration and renews the SRB security with the master key. -/
-@[req "REQ-38331-5.3.5.18.6-001"]
-def selectTriggered (pick : List Nat → Option Nat) (triggered : List Nat) : Option Nat :=
-  pick triggered
-
 /-- What the switch does to a DRB with a PDCP entity: ciphering unless
 disabled, and integrity protection when configured, on the MCG and on the SCG
 when the DRB uses the secondary key or changes its key. -/

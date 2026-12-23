@@ -35,6 +35,12 @@ def kept : List Item :=
   [.mcgCrnti, .masterSecurity, .bearerConfigurations, .loggedMeasurementConfig,
     .successHoConfig, .successPscellConfig]
 
+/-- A full configuration keeps what was configured for logging and reporting. -/
+@[req "REQ-38331-5.3.5.11-005" "REQ-38331-5.3.5.11-006" "REQ-38331-5.3.5.11-007"]
+theorem keeps_logging_configs :
+    .loggedMeasurementConfig ∈ kept ∧ .successHoConfig ∈ kept ∧ .successPscellConfig ∈ kept := by
+  decide
+
 /-- Whether an item is released: every dedicated configuration except the kept
 ones, and the common configuration with a reconfiguration with sync. -/
 def released (withSync : Bool) : Item → Bool

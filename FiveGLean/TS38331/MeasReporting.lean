@@ -29,6 +29,9 @@ inductive Scope where
   | servingRelayOnly
   /-- Periodical reporting, and the events with neighbours. -/
   | neighbours
+  /-- Events A3 and A5: the serving cells of the other NR objects are
+  neighbours too. -/
+  | neighboursAndServing (otherServing : List Nat)
   deriving Repr, DecidableEq
 
 /-- The cell lists of an NR measurement object. -/
@@ -54,6 +57,12 @@ def applicableNr (scope : Scope) (l : CellLists) (serving relay : Nat) (detected
   | .servingOnly => [serving]
   | .servingRelayOnly => [relay]
   | .neighbours => neighbourCells l detected
+  | .neighboursAndServing other => other ++ neighbourCells l detected
+
+theorem other_serving_cell_is_neighbour (l : CellLists) (serving relay c : Nat)
+    (other d : List Nat) (h : c ∈ other) :
+    c ∈ applicableNr (.neighboursAndServing other) l serving relay d :=
+  List.mem_append_left _ h
 
 /-- With `useAllowedCellList`, only listed cells are reported on. -/
 theorem allow_list_restricts (l : CellLists) (serving relay : Nat) (d : List Nat)

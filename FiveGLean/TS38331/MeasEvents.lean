@@ -120,59 +120,50 @@ def step (triggered enter leave : Bool) : Bool :=
 /-! ### Theorems -/
 
 /-- With a non-negative hysteresis, A1 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.2-002" "REQ-38331-5.5.4.2-003"]
 theorem a1_exclusive (ms hys thresh : Int) (h : 0 ≤ hys) :
     ¬ (a1Enter ms hys thresh = true ∧ a1Leave ms hys thresh = true) := by
   simp only [a1Enter, a1Leave, decide_eq_true_eq]; omega
 
 /-- With a non-negative hysteresis, A2 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.3-002" "REQ-38331-5.5.4.3-003"]
 theorem a2_exclusive (ms hys thresh : Int) (h : 0 ≤ hys) :
     ¬ (a2Enter ms hys thresh = true ∧ a2Leave ms hys thresh = true) := by
   simp only [a2Enter, a2Leave, decide_eq_true_eq]; omega
 
 /-- Events A1 and A2 on the same serving cell and threshold are mirror images:
 the leaving condition of one is the entering condition of the other. -/
-@[req "REQ-38331-5.5.4.2-002" "REQ-38331-5.5.4.2-003" "REQ-38331-5.5.4.3-002" "REQ-38331-5.5.4.3-003"]
 theorem a1_a2_mirror (ms hys thresh : Int) :
     a1Enter ms hys thresh = a2Leave ms hys thresh ∧
     a1Leave ms hys thresh = a2Enter ms hys thresh := by
   simp [a1Enter, a1Leave, a2Enter, a2Leave]
 
 /-- With a non-negative hysteresis, A3 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.4-002" "REQ-38331-5.5.4.4-003"]
 theorem a3_exclusive (mn ofn ocn mp ofp ocp hys off : Int) (h : 0 ≤ hys) :
     ¬ (a3Enter mn ofn ocn mp ofp ocp hys off = true ∧
        a3Leave mn ofn ocn mp ofp ocp hys off = true) := by
   simp only [a3Enter, a3Leave, decide_eq_true_eq]; omega
 
 /-- With a non-negative hysteresis, A4 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.5-002" "REQ-38331-5.5.4.5-003"]
 theorem a4_exclusive (mn ofn ocn hys thresh : Int) (h : 0 ≤ hys) :
     ¬ (a4Enter mn ofn ocn hys thresh = true ∧ a4Leave mn ofn ocn hys thresh = true) := by
   simp only [a4Enter, a4Leave, decide_eq_true_eq]; omega
 
 /-- With a non-negative hysteresis, A6 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.7-002" "REQ-38331-5.5.4.7-003"]
 theorem a6_exclusive (mn ocn ms ocs hys off : Int) (h : 0 ≤ hys) :
     ¬ (a6Enter mn ocn ms ocs hys off = true ∧ a6Leave mn ocn ms ocs hys off = true) := by
   simp only [a6Enter, a6Leave, decide_eq_true_eq]; omega
 
 /-- With a non-negative hysteresis, B1 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.8-002" "REQ-38331-5.5.4.8-003"]
 theorem b1_exclusive (mn ofn ocn hys thresh : Int) (h : 0 ≤ hys) :
     ¬ (b1Enter mn ofn ocn hys thresh = true ∧ b1Leave mn ofn ocn hys thresh = true) := by
   simp only [b1Enter, b1Leave, decide_eq_true_eq]; omega
 
 /-- With a non-negative hysteresis, A5 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.6-002" "REQ-38331-5.5.4.6-003"]
 theorem a5_exclusive (mp mn ofn ocn hys th1 th2 : Int) (h : 0 ≤ hys) :
     ¬ (a5Enter mp mn ofn ocn hys th1 th2 = true ∧
        a5Leave mp mn ofn ocn hys th1 th2 = true) := by
   simp only [a5Enter, a5Leave, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; omega
 
 /-- With a non-negative hysteresis, B2 entering and leaving are never both true. -/
-@[req "REQ-38331-5.5.4.9-002" "REQ-38331-5.5.4.9-003"]
 theorem b2_exclusive (mp mn ofn ocn hys th1 th2 : Int) (h : 0 ≤ hys) :
     ¬ (b2Enter mp mn ofn ocn hys th1 th2 = true ∧
        b2Leave mp mn ofn ocn hys th1 th2 = true) := by

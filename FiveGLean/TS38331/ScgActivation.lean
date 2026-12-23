@@ -135,10 +135,6 @@ def UlGap.starts (g : UlGap) (sfn subframe : Nat) : Bool :=
   (if g.ugrp > 5 then subframe == g.gapOffset % 10
    else subframe == g.gapOffset || subframe == g.gapOffset + 5)
 
-/-- `ul-GapFR2-Config`: `setup` replaces a configured gap, `release` removes it. -/
-@[req "REQ-38331-5.3.5.13.8-073"]
-def ulGapConfig (setup : Option UlGap) (_previous : Option UlGap) : Option UlGap := setup
-
 #guard ({ ugrp := 40, gapOffset := 23 } : UlGap).starts 2 3
 #guard !({ ugrp := 40, gapOffset := 23 } : UlGap).starts 2 4
 -- With UGRP 5 ms the gap starts twice per radio frame.

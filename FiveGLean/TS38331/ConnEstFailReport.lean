@@ -73,10 +73,6 @@ def fresh (s : Store) (f : Failure) : Report :=
 def onFailure (s : Store) (f : Failure) : Store :=
   { current := some (fresh s f), history := pruneHistory f (archive s f) }
 
-/-- Upper layers are told and the procedure ends. -/
-@[req "REQ-38331-5.3.3.7-014"]
-def upperLayerNotice : String := "failure to establish the RRC connection"
-
 theorem counter_bounded (s : Store) (f : Failure) (h : ∀ r ∈ s.current, r.fails ≤ 8) :
     counter s f ≤ 8 := by
   unfold counter

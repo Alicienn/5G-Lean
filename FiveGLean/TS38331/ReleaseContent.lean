@@ -61,7 +61,6 @@ def otherTimers : List Act := [.stop "T350", .stop "T346g", .stop "T348"]
 
 /-- An unprotected release is honoured only for `waitTime`: the UE goes to
 idle with cause `other`. -/
-@[req "REQ-38331-5.3.8.3-012" "REQ-38331-5.3.8.3-013"]
 def unprotected : List Act := [.goIdle "other"]
 
 /-! ## Redirection and priorities -/
@@ -404,6 +403,152 @@ def withoutSuspend (suspendIncluded : Bool) : List Act :=
 
 theorem suspend_does_not_go_idle : withoutSuspend true = [] := rfl
 
+/-! ## The clause as a whole -/
+
+/-- What the parts of a release with `suspendConfig` depend on. -/
+structure Inactive where
+  cfg : Suspend := {}
+  roles : Roles := {}
+  reply : ResumeReply := {}
+  paths : Paths := {}
+  final : Final := {}
+  multicast : Multicast := {}
+  deriving Repr, DecidableEq
+
+structure Release where
+  securityActivated : Bool := true
+  timers : Timers := {}
+  redirect : Redirect := {}
+  /-- `measIdleConfig`, when the message has it. -/
+  idle : Option IdleConfig := none
+  /-- Present when the message includes `suspendConfig`. -/
+  suspend : Option Inactive := none
+  deriving Repr, DecidableEq
+
+def timerActions (t : Timers) : List Act := inactivityTimers ++ fastRecovery t ++ otherTimers
+
+def suspendActions (s : Inactive) : List Act :=
+  macAndConfig ++ smallData s.cfg ++ resources s.cfg ++ preconfiguredAreas s.cfg ++ mobilityCleanup
+    ++ ncrForwarding s.roles ++ srb1 s.roles ++ appLayer s.roles
+    ++ (if s.reply.answersResume then resumeReplyActions else freshContext)
+    ++ suspendBearers ++ relayResources s.paths ++ indirectPaths s.paths ++ n3cRelaying s.paths
+    ++ waiting s.final ++ barringEnd s.final ++ enter s.final ++ multicast s.multicast
+
+/-- All actions on a `RRCRelease`, in the order of the clause. -/
+def actions (m : Release) : List Act :=
+  timerActions m.timers ++
+    if !m.securityActivated then unprotected
+    else redirection m.redirect ++ priorities m.redirect ++ deprioritise m.redirect
+      ++ (match m.idle with
+        | none => []
+        | some c => idleMeasurements c)
+      ++ (match m.suspend with
+        | none => withoutSuspend false
+        | some s => suspendActions s)
+
+/-- The actions that take the UE out of `RRC_CONNECTED`. -/
+def Act.isExit : Act → Bool
+  | .goIdle _ => true
+  | .enterInactive _ => true
+  | _ => false
+
+private theorem countP_when (c : Bool) (l : List Act) (h : l.countP Act.isExit = 0) :
+    (when_ c l).countP Act.isExit = 0 := by
+  cases c <;> simp [when_, h]
+
+private theorem exits_timers (t : Timers) : (timerActions t).countP Act.isExit = 0 := by
+  obtain ⟨a, b, c⟩ := t
+  cases a <;> cases b <;> cases c <;> decide
+
+private theorem exits_redirect (r : Redirect) :
+    (redirection r ++ priorities r ++ deprioritise r).countP Act.isExit = 0 := by
+  obtain ⟨a, b, c, d, e, f, g⟩ := r
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> cases g <;> rfl
+
+private theorem exits_idle (c : IdleConfig) : (idleMeasurements c).countP Act.isExit = 0 := by
+  simp only [idleMeasurements, List.countP_append]
+  rw [countP_when _ _ (by decide), countP_when]
+  simp [List.countP_eq_zero, Act.isExit]
+
+private theorem exits_smallData (s : Suspend) : (smallData s).countP Act.isExit = 0 := by
+  unfold smallData
+  refine countP_when _ _ ?_
+  simp [List.countP_eq_zero, Act.isExit, when_]
+
+private theorem exits_resources (s : Suspend) :
+    (resources s ++ preconfiguredAreas s).countP Act.isExit = 0 := by
+  obtain ⟨_, _, a, _, b, c, d, e⟩ := s
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+
+private theorem exits_roles (r : Roles) :
+    (ncrForwarding r ++ srb1 r ++ appLayer r).countP Act.isExit = 0 := by
+  obtain ⟨a, b, c, d, l⟩ := r
+  have h : (appLayer ⟨a, b, c, d, l⟩).countP Act.isExit = 0 := by
+    rw [List.countP_eq_zero]
+    intro x hx
+    simp only [appLayer, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hx
+    obtain ⟨i, -, rfl | rfl | rfl⟩ := hx <;> simp [Act.isExit]
+  rw [List.countP_append, h]
+  cases a <;> cases b <;> cases c <;> cases d <;> rfl
+
+private theorem exits_paths (p : Paths) :
+    (relayResources p ++ indirectPaths p ++ n3cRelaying p).countP Act.isExit = 0 := by
+  obtain ⟨a, b, c, d, e⟩ := p
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+
+private theorem exits_final (f : Final) :
+    (waiting f ++ barringEnd f).countP Act.isExit = 0 ∧ (enter f).countP Act.isExit = 1 := by
+  obtain ⟨a, b, c, d, e⟩ := f
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> exact ⟨rfl, rfl⟩
+
+private theorem exits_multicast (m : Multicast) : (multicast m).countP Act.isExit = 0 := by
+  obtain ⟨a, b, c, d⟩ := m
+  cases a <;> cases b <;> cases c <;> cases d <;> rfl
+
+private theorem exits_suspend (s : Inactive) : (suspendActions s).countP Act.isExit = 1 := by
+  have h1 := exits_resources s.cfg
+  have h2 := exits_roles s.roles
+  have h3 := exits_paths s.paths
+  have h4 := exits_final s.final
+  have h5 : (if s.reply.answersResume then resumeReplyActions else freshContext).countP
+      Act.isExit = 0 := by cases s.reply.answersResume <;> rfl
+  simp only [List.countP_append] at h1 h2 h3 h4
+  simp only [suspendActions, List.countP_append, exits_smallData, exits_multicast, h4.2, h5]
+  have h6 : macAndConfig.countP Act.isExit = 0 := rfl
+  have h7 : mobilityCleanup.countP Act.isExit = 0 := rfl
+  have h8 : suspendBearers.countP Act.isExit = 0 := rfl
+  omega
+
+/-- Whatever it carries, a release takes the UE out of `RRC_CONNECTED` exactly
+once. -/
+theorem leaves_connected_once (m : Release) : (actions m).countP Act.isExit = 1 := by
+  have h1 := exits_redirect m.redirect
+  simp only [List.countP_append] at h1
+  unfold actions
+  rw [List.countP_append, exits_timers]
+  cases m.securityActivated
+  · rfl
+  · simp only [Bool.not_true, Bool.false_eq_true, ite_false, List.countP_append]
+    have h2 : (match m.idle with
+        | none => []
+        | some c => idleMeasurements c).countP Act.isExit = 0 := by
+      cases m.idle with
+      | none => rfl
+      | some c => exact exits_idle c
+    have h3 : (match m.suspend with
+        | none => withoutSuspend false
+        | some s => suspendActions s).countP Act.isExit = 1 := by
+      cases m.suspend with
+      | none => rfl
+      | some s => exact exits_suspend s
+    omega
+
+/-- Without activated security every field but the timers is ignored. -/
+@[req "REQ-38331-5.3.8.3-012" "REQ-38331-5.3.8.3-013"]
+theorem unprotected_ignores_content (m : Release) (h : m.securityActivated = false) :
+    actions m = timerActions m.timers ++ [.goIdle "other"] := by
+  simp [actions, h, unprotected]
+
 /-! ## Examples -/
 
 #guard fastRecovery {} = []
@@ -412,5 +557,7 @@ theorem suspend_does_not_go_idle : withoutSuspend true = [] := rfl
 #guard removedObjects [{ id := 1, object := 1, report := 1, condTrigger := true },
   { id := 2, object := 1, report := 2, condTrigger := false }] = []
 #guard storedParameters ["drx-Config", "aerial-Config"] = ["drx-Config"]
+#guard (actions {}).getLast? = some (.goIdle "other")
+#guard .enterInactive false ∈ actions { suspend := some {} }
 
 end FiveGLean.TS38331.ReleaseContent
