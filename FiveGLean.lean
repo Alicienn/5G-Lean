@@ -1030,6 +1030,7 @@ import FiveGLean.TS24229.AnnexEps
 import FiveGLean.TS24229.AnnexFiveGs
 import FiveGLean.TS24229.AnnexFixed
 import FiveGLean.TS24229.AnnexGprs
+import FiveGLean.TS24229.AnnexNat
 import FiveGLean.TS24229.AnnexTransit
 import FiveGLean.TS24229.AsGeneral
 import FiveGLean.TS24229.AsServices
