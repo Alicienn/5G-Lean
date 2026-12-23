@@ -27,10 +27,18 @@ structure DlInfo where
   f1cInfo : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- The first entry of an identity list of SIB1: its cell identity (36 bits)
+and first PLMN identity. -/
+structure IdentityInfo where
+  cellIdentity : Nat
+  plmn : Nat
+  deriving Repr, DecidableEq
+
 structure Cell where
   npnOnly : Bool
-  firstNpnGnb : Nat × Nat
-  firstPlmnGnb : Nat × Nat
+  firstNpnInfo : IdentityInfo
+  firstPlmnInfo : IdentityInfo
+  gnbIdLength : Nat
   deriving Repr, DecidableEq
 
 structure State where
@@ -41,18 +49,31 @@ structure State where
   storedGnbId : Option (Nat × Nat) := none
   deriving Repr, DecidableEq
 
-/-- The global gNB identity taken from SIB1: the NPN one in an NPN-only cell
-for an NPN capable UE, else the PLMN one. -/
+/-- The PLMN identity and the gNB identity, the leading `gNB-ID-Length` bits of
+the cell identity, taken from SIB1: from the NPN list in an NPN-only cell for an
+NPN capable UE, else from the PLMN list. -/
 @[req "REQ-38331-5.7.1.3-012" "REQ-38331-5.7.1.3-013"]
 def gnbIdentity (npnCapable : Bool) (c : Cell) : Nat × Nat :=
-  if npnCapable && c.npnOnly then c.firstNpnGnb else c.firstPlmnGnb
+  let info := if npnCapable && c.npnOnly then c.firstNpnInfo else c.firstPlmnInfo
+  (info.plmn, info.cellIdentity / 2 ^ (36 - c.gnbIdLength))
 
-@[req "REQ-38331-5.7.1.3-001" "REQ-38331-5.7.1.3-003" "REQ-38331-5.7.1.3-004"
-  "REQ-38331-5.7.1.3-005"]
+/-- A dedicated reference time goes to the upper layers with its uncertainty,
+and ends the use of SIB9. -/
+@[req "REQ-38331-5.7.1.3-005"]
 def onReferenceTime (s : State) (m : DlInfo) : State :=
   match m.referenceTime with
   | some t => { s with upperTime := some t, ignoreSib9Time := true }
   | none => s
+
+/-- The reference time of a broadcast SIB9. -/
+@[req "REQ-38331-5.7.1.3-006"]
+def onSib9Time (s : State) (t : Nat × Option Nat) : State :=
+  if s.ignoreSib9Time then s else { s with upperTime := some t }
+
+/-- With `sib9Fallback` the reference time of SIB9 is applied. -/
+@[req "REQ-38331-5.7.1.3-007"]
+def onSib9Fallback (sib9 : Option (Nat × Option Nat)) (s : State) (m : DlInfo) : State :=
+  if m.sib9Fallback then { s with upperTime := sib9.or s.upperTime } else s
 
 @[req "REQ-38331-5.7.1.3-011" "REQ-38331-5.7.1.3-014"]
 def onClockQuality (npnCapable : Bool) (c : Cell) (s : State) (m : DlInfo) : State :=
@@ -60,136 +81,166 @@ def onClockQuality (npnCapable : Bool) (c : Cell) (s : State) (m : DlInfo) : Sta
     { s with storedEventId := some m.eventIdTss, storedGnbId := some (gnbIdentity npnCapable c) }
   else s
 
-def onDlInfo (npnCapable : Bool) (c : Cell) (s : State) (m : DlInfo) : State :=
-  onClockQuality npnCapable c (onReferenceTime s m) m
+def onDlInfo (npnCapable : Bool) (c : Cell) (sib9 : Option (Nat × Option Nat)) (s : State)
+    (m : DlInfo) : State :=
+  onClockQuality npnCapable c (onSib9Fallback sib9 (onReferenceTime s m) m) m
 
-/-- Once a dedicated reference time came, later broadcast ones are
-ignored, whatever else arrives. -/
-@[req "REQ-38331-5.7.1.3-006"]
-theorem dedicated_time_sticks (n : Bool) (c : Cell) (s : State) (m : DlInfo)
-    (h : s.ignoreSib9Time = true) : (onDlInfo n c s m).ignoreSib9Time = true := by
-  unfold onDlInfo onClockQuality onReferenceTime
-  split <;> split <;> simp [h]
+theorem broadcast_time_ignored_after_dedicated (s : State) (m : DlInfo) (t u : Nat × Option Nat)
+    (h : m.referenceTime = some t) :
+    (onSib9Time (onReferenceTime s m) u).upperTime = some t := by
+  simp [onReferenceTime, onSib9Time, h]
 
 inductive Upper where
   | nas (m : Nat)
-  | sib9Time
-  | propagationDelayRxTx (d : Int)
-  | propagationDelayTa
+  | propagationDelay (d : Int)
   | clockQuality (q : Nat)
   | f1c (i : Nat)
   deriving Repr, DecidableEq
 
-/-- What goes to the upper layers (and, on an IAB-MT, to the collocated
-DU). -/
-@[req "REQ-38331-5.7.1.3-002" "REQ-38331-5.7.1.3-007" "REQ-38331-5.7.1.3-008"
-  "REQ-38331-5.7.1.3-009"]
-def delivered (m : DlInfo) : List Upper :=
+/-- What goes to the upper layers: the NAS messages, and the propagation delay
+calculated from the UE and gNB Rx-Tx time differences. -/
+@[req "REQ-38331-5.7.1.3-002" "REQ-38331-5.7.1.3-008" "REQ-38331-5.7.1.3-009"]
+def delivered (calculate : Int → Int → Int) (ueRxTxDiff : Int) (m : DlInfo) : List Upper :=
   m.nasMessages.map Upper.nas
-    ++ (if m.sib9Fallback then [.sib9Time] else [])
-    ++ (m.rxTxDiffGnb.map Upper.propagationDelayRxTx).toList
+    ++ (m.rxTxDiffGnb.map fun d => Upper.propagationDelay (calculate ueRxTxDiff d)).toList
 
+/-- The delay of the accumulated Timing Advance commands when activated, the
+clock quality level, and, on an IAB-MT, the F1-C information for its DU. -/
 @[req "REQ-38331-5.7.1.3-010" "REQ-38331-5.7.1.3-015" "REQ-38331-5.7.1.3-016"
   "REQ-38331-5.7.1.3-017"]
-def deliveredMore (iabMt : Bool) (m : DlInfo) : List Upper :=
-  (if m.taPdcActivate then [.propagationDelayTa] else [])
+def deliveredMore (iabMt : Bool) (timingAdvances : List Int) (m : DlInfo) : List Upper :=
+  (if m.taPdcActivate then [.propagationDelay timingAdvances.sum] else [])
     ++ (m.clockQuality.map Upper.clockQuality).toList
     ++ (if iabMt then (m.f1cInfo.map Upper.f1c).toList else [])
 
-theorem only_iab_gets_f1c (m : DlInfo) (i : Nat) : Upper.f1c i ∉ deliveredMore false m := by
-  unfold deliveredMore
-  cases m.taPdcActivate <;> cases m.clockQuality <;> simp
+theorem only_iab_gets_f1c (ta : List Int) (m : DlInfo) (i : Nat) :
+    Upper.f1c i ∉ deliveredMore false ta m := by
+  simp [deliveredMore]
 
 /-! ## The MR-DC downlink transfer (5.7.1a) -/
 
-inductive Embedded where
-  | nrReconfiguration
-  | nrRelease
-  | mobilityFromNr
-  | eutraReconfiguration
-  | eutraRelease
-  | mobilityFromEutra
+inductive NrDlDcch where
+  | reconfiguration (m : Nat)
+  | release (m : Nat)
+  | mobilityFromNr (m : Nat)
   deriving Repr, DecidableEq
 
-/-- The procedure a message embedded in `DLInformationTransferMRDC`
-starts. -/
-@[req "REQ-38331-5.7.1.3-019" "REQ-38331-5.7.1.3-020" "REQ-38331-5.7.1.3-021"
-  "REQ-38331-5.7.1.3-022"]
-def procedureOf : Embedded → String
-  | .nrReconfiguration => "38.331 5.3.5.3"
-  | .nrRelease => "38.331 5.3.8"
-  | .mobilityFromNr => "38.331 5.4.3.3"
-  | .eutraReconfiguration => "36.331 5.3.5.4"
-  | .eutraRelease => "36.331 5.3.8"
-  | .mobilityFromEutra => "36.331 5.4.3.3"
+inductive EutraDlDcch where
+  | reconfiguration (m : Nat)
+  | release (m : Nat)
+  | mobilityFromEutra (m : Nat)
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.1.3-023" "REQ-38331-5.7.1.3-024"]
-theorem eutra_release_and_mobility :
-    procedureOf .eutraRelease = "36.331 5.3.8" ∧
-      procedureOf .mobilityFromEutra = "36.331 5.4.3.3" := ⟨rfl, rfl⟩
+/-- The procedure to perform, with the message it gets. -/
+inductive Perform where
+  | reconfiguration5355 (m : Nat)
+  | release538 (m : Nat)
+  | mobilityFromNr5433 (m : Nat)
+  | eutraReconfiguration5354 (m : Nat)
+  | eutraRelease538 (m : Nat)
+  | mobilityFromEutra5433 (m : Nat)
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.7.1.3-019" "REQ-38331-5.7.1.3-020" "REQ-38331-5.7.1.3-021"]
+def performNr : NrDlDcch → Perform
+  | .reconfiguration m => .reconfiguration5355 m
+  | .release m => .release538 m
+  | .mobilityFromNr m => .mobilityFromNr5433 m
+
+@[req "REQ-38331-5.7.1.3-022" "REQ-38331-5.7.1.3-023" "REQ-38331-5.7.1.3-024"]
+def performEutra : EutraDlDcch → Perform
+  | .reconfiguration m => .eutraReconfiguration5354 m
+  | .release m => .eutraRelease538 m
+  | .mobilityFromEutra m => .mobilityFromEutra5433 m
 
 /-- The NR message, if any, takes precedence over the E-UTRA one. -/
-@[req "REQ-38331-5.7.1.3-018"]
-def dispatch (nr eutra : Option Embedded) : Option Embedded := nr.or eutra
+def onMrdcTransfer (nr : Option NrDlDcch) (eutra : Option EutraDlDcch) : Option Perform :=
+  (nr.map performNr).or (eutra.map performEutra)
 
 /-! ## Uplink information transfer (5.7.2) -/
 
-/-- The uplink transfer is started in connected state, or in inactive state
-during SDT. -/
+/-- An IAB-MT in connected state starts the transfer of F1-C information only
+with SRB2 or split SRB2. -/
 @[req "REQ-38331-5.7.2.2-001"]
-def mayInitiateUl (connected inactive sdt : Bool) : Bool := connected || (inactive && sdt)
+def mayTransferF1c (iabMt connected srb2OrSplit : Bool) : Bool := iabMt && connected && srb2OrSplit
 
 structure UlInfo where
   nas : Option Nat := none
   f1c : Option Nat := none
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.2.3-002" "REQ-38331-5.7.2.3-003" "REQ-38331-5.7.2.3-004"]
-def ulMessage (nasFromUpper f1cFromIab : Option Nat) : UlInfo := ⟨nasFromUpper, f1cFromIab⟩
+/-- The NAS message of the upper layers and, from an IAB-MT, F1-C
+information. -/
+@[req "REQ-38331-5.7.2.3-002" "REQ-38331-5.7.2.3-003"]
+def ulMessage (iabMt : Bool) (nasFromUpper f1cToTransfer : Option Nat) : UlInfo :=
+  ⟨nasFromUpper, if iabMt then f1cToTransfer else none⟩
 
-/-- A lost message is reported to the upper layers unless it only carried
-F1-C information. -/
+/-- Messages whose delivery was not confirmed are reported to the upper layers
+after a radio link failure without AS security, or a PDCP reset of their SRB,
+unless they only carried F1-C information. -/
 @[req "REQ-38331-5.7.2.4-002"]
-def reportsFailure (lost : UlInfo) : Bool := lost.nas.isSome
+def reportsFailure (securityStarted radioLinkFailure pdcpReset confirmed : Bool) (lost : UlInfo) :
+    Bool :=
+  !confirmed && ((!securityStarted && radioLinkFailure) || pdcpReset)
+    && !(lost.nas.isNone && lost.f1c.isSome)
 
-theorem f1c_only_not_reported (i : Option Nat) : reportsFailure ⟨none, i⟩ = false := rfl
+theorem f1c_only_not_reported (a b c d : Bool) (i : Nat) :
+    reportsFailure a b c d ⟨none, some i⟩ = false := by
+  simp [reportsFailure]
 
-/-- The containers of the MR-DC uplink transfers: NR dedicated information,
-E-UTRA dedicated information, and the V2X sidelink one towards E-UTRA. -/
-@[req "REQ-38331-5.7.2.4-004" "REQ-38331-5.7.2.4-005" "REQ-38331-5.7.2.4-006"]
-def mrdcContainers (nr eutra : Option Nat) : List (String × Nat) :=
-  (nr.map (("ul-DCCH-MessageNR", ·))).toList
-    ++ (eutra.map (("ul-DCCH-MessageEUTRA", ·))).toList
+/-- The container of an MR-DC uplink transfer. -/
+inductive MrdcContainer where
+  | ulDcchMessageNr (m : Nat)
+  | ulDcchMessageEutra (m : Nat)
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.2.4-008" "REQ-38331-5.7.2.4-009"]
-def iratContainer (v2x : Nat) : List (String × Nat) := [("ul-DCCH-MessageEUTRA", v2x)]
+/-- NR information goes in the NR container; else E-UTRA information in the
+E-UTRA one. -/
+@[req "REQ-38331-5.7.2.4-004" "REQ-38331-5.7.2.4-005"]
+def mrdcContainer (nr eutra : Option Nat) : Option MrdcContainer :=
+  (nr.map .ulDcchMessageNr).or (eutra.map .ulDcchMessageEutra)
+
+/-- The E-UTRA RRC messages that carry V2X sidelink information. -/
+inductive V2xInfo where
+  | measurementReport (m : Nat)
+  | sidelinkUeInformation (m : Nat)
+  | ueAssistanceInformation (m : Nat)
+  deriving Repr, DecidableEq
+
+structure IratTransfer where
+  ulDcchMessageEutra : V2xInfo
+  deriving Repr, DecidableEq
+
+/-- V2X sidelink information for E-UTRA goes in `ul-DCCH-MessageEUTRA`. -/
+@[req "REQ-38331-5.7.2.4-008"]
+def iratTransfer (v2x : Option V2xInfo) : Option IratTransfer := v2x.map IratTransfer.mk
 
 /-! ## Failure information for RLC bearers (5.7.5) -/
 
-structure RlcFailure where
-  logicalChannel : Nat
-  cellGroup : Nat
-  daps : Bool := false
+/-- A failure the UE detected. -/
+inductive Detected where
+  | rlcBearer (logicalChannel cellGroup : Nat) (scg : Bool)
+  | dapsHandover
   deriving Repr, DecidableEq
 
 inductive FailureType where
-  | rlc
-  | daps
+  | rlcFailure
+  | dapsFailure
   deriving Repr, DecidableEq
 
 structure FailureInfo where
-  logicalChannel : Nat
-  cellGroup : Nat
+  logicalChannel : Option Nat
+  cellGroup : Option Nat
   failureType : FailureType
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.5.3-002" "REQ-38331-5.7.5.3-003" "REQ-38331-5.7.5.3-004"]
-def failureMessage (f : RlcFailure) : FailureInfo :=
-  ⟨f.logicalChannel, f.cellGroup, if f.daps then .daps else .rlc⟩
-
-@[req "REQ-38331-5.7.5.3-005"]
-theorem daps_type_iff (f : RlcFailure) : (failureMessage f).failureType = .daps ↔ f.daps = true := by
-  cases h : f.daps <;> simp [failureMessage, h]
+/-- `FailureInfoRLC-Bearer` names the failing bearer; `FailureInfoDAPS` only
+the failure. -/
+@[req "REQ-38331-5.7.5.3-002" "REQ-38331-5.7.5.3-003" "REQ-38331-5.7.5.3-004"
+  "REQ-38331-5.7.5.3-005"]
+def failureInfo : Detected → FailureInfo
+  | .rlcBearer lc cg _ => ⟨some lc, some cg, .rlcFailure⟩
+  | .dapsHandover => ⟨none, none, .dapsFailure⟩
 
 inductive Path where
   | srb1
@@ -199,25 +250,27 @@ inductive Path where
   deriving Repr, DecidableEq
 
 inductive Dc where
-  | none
   | enDc
   | nrDc
   deriving Repr, DecidableEq
 
-/-- How the message goes out: over SRB1 for the MCG, and for the SCG over
-SRB3 if set up, else embedded in the MCG's transfer. -/
+/-- How the message goes out: over SRB1 for the MCG and DAPS, and for the SCG
+over SRB3 if configured, else embedded in the MCG's uplink transfer. -/
 @[req "REQ-38331-5.7.5.3-006" "REQ-38331-5.7.5.3-007" "REQ-38331-5.7.5.3-008"
   "REQ-38331-5.7.5.3-009"]
-def path (scgBearer srb3 : Bool) (dc : Dc) : Path :=
-  if !scgBearer then .srb1
-  else if srb3 then .srb3
-  else match dc with
-    | .enDc => .embeddedEutra
-    | _ => .embeddedNr
+def path (f : Detected) (srb3 : Bool) (dc : Dc) : Path :=
+  match f with
+  | .dapsHandover => .srb1
+  | .rlcBearer _ _ false => .srb1
+  | .rlcBearer _ _ true =>
+    if srb3 then .srb3
+    else match dc with
+      | .enDc => .embeddedEutra
+      | .nrDc => .embeddedNr
 
-theorem mcg_failure_over_srb1 (s : Bool) (d : Dc) : path false s d = .srb1 := rfl
-
+/-- Detecting a failure initiates the transmission of the message. -/
 @[req "REQ-38331-5.7.5.2-002"]
-def onRlcFailure (f : Option RlcFailure) : Option FailureInfo := f.map failureMessage
+def onDetected (f : Option Detected) (srb3 : Bool) (dc : Dc) : Option (FailureInfo × Path) :=
+  f.map fun d => (failureInfo d, path d srb3 dc)
 
 end FiveGLean.TS38331.InfoXfer

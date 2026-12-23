@@ -3,7 +3,9 @@
 
 Usage: python3 -I tools/test_validation.py
 """
+import json
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,14 +25,14 @@ def row(kind, batch, verdict, key, links, reqs):
     return [kind, batch, verdict, *key, *v.current(links, reqs, key), "note"]
 
 
-def registry(links, reqs, verdicts=None, batch="B1", auditor=AUD):
+def registry(links, reqs, verdicts=None, batch="B1.c", auditor=AUD):
     keys = sorted(links)
     verdicts = verdicts or ["ok"] * len(keys)
     return [["batch", batch, auditor, "2026-12-23"]] + [
         row("link", batch, verdict, k, links, reqs) for k, verdict in zip(keys, verdicts)]
 
 
-def counter_check(rows, links, reqs, verdict="ok", checker=CHK, take=None, batch="B1"):
+def counter_check(rows, links, reqs, verdict="ok", checker=CHK, take=None, batch="B1.c"):
     batches, _, _ = v.parse(TSN, list(enumerate(rows)), reqs)
     b = batches[batch]
     order = b.order()[:v.SAMPLE if take is None else take]
@@ -49,7 +51,41 @@ def check(name, cond):
         raise AssertionError(name)
 
 
+CLAUSE = """The UE shall:
+
+1> if timer T1 is running:
+
+2> stop timer T310;
+
+1> else:
+
+2> start timer T2;
+
+2> stop timer T310;
+"""
+
+
+def repeated_sentence():
+    """A repeated sentence is shown with the lines that introduce its own occurrence."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tsdir = Path(tmp)
+        (tsdir / "index.json").write_text(json.dumps({"ts": "36.331", "clauses": [
+            {"clause": "5.1", "title": "T", "kind": "normative", "file": "5.1.md"}]}), encoding="utf-8")
+        (tsdir / "5.1.md").write_text(CLAUSE, encoding="utf-8")
+        spec = v.Spec(tsdir)
+        _, published = v.ex.process_ts(tsdir)
+        ids = [i for i, s in spec.texts.items() if s.endswith("stop timer T310;")]
+        check("two occurrences", len(ids) == 2)
+        first, second = sorted(ids)
+        before, line = spec.context("5.1", spec.place("5.1", second))
+        check("context of the second occurrence", "1> else:" in before and line.endswith("stop timer T310;"))
+        check("the first one was shown before", spec.misleading(second, "5.1") and not spec.misleading(first, "5.1"))
+        grouped = spec.group(published)
+        check("matched by rank", [spec.locate(r, grouped) for r in published if r["id"] in ids] == [first, second])
+
+
 def main():
+    repeated_sentence()
     links, reqs = fixture()
     first = sorted(links)[0]
 
@@ -115,11 +151,11 @@ def main():
     s, e = run(links, reqs, counter_check(rows, links, reqs, take=2))
     check("partial check", s["requirements_validated"] == 0 and not e)
     partial = counter_check(rows, links, reqs, take=2)
-    order = v.parse(TSN, list(enumerate(rows)), reqs)[0]["B1"].order()
-    partial[-1] = row("probe", "B1", "ok", order[2], links, reqs)
+    order = v.parse(TSN, list(enumerate(rows)), reqs)[0]["B1.c"].order()
+    partial[-1] = row("probe", "B1.c", "ok", order[2], links, reqs)
     s, e = run(links, reqs, partial)
     check("hand-picked probe", any("seeded sample" in x for x in e))
-    late = checked + [row("link", "B1", "ok", first, changed, reqs)]
+    late = checked + [row("link", "B1.c", "ok", first, changed, reqs)]
     s, e = run(links, reqs, late)
     check("batch is sealed", any("changed after" in x for x in e))
 
@@ -130,14 +166,14 @@ def main():
     s, e = run(big_links, big_reqs, counter_check(big, big_links, big_reqs))
     check("120 probes validate the batch", s["requirements_validated"] == 200 and not e)
 
-    machine = [rows[0], ["script", "B1", "tools/validation.py"]] + rows[1:]
+    machine = [rows[0], ["script", "B1.c", "tools/validation.py"]] + rows[1:]
     s, e = run(links, reqs, machine)
     check("script verdicts are counted apart", s["links_scripted"] == 3 and s["links_audited"] == 3 and not e)
     s, e = run(links, reqs, counter_check(machine, links, reqs))
     check("a script batch is validated by reading a sample", s["links_validated"] == 3 and not e)
-    s, e = run(links, reqs, machine + registry(links, reqs, batch="B2", auditor=CHK))
+    s, e = run(links, reqs, machine + registry(links, reqs, batch="B2.c", auditor=CHK))
     check("a read link is no longer counted as scripted", s["links_scripted"] == 0 and not e)
-    s, e = run(links, reqs, [rows[0], ["script", "B1", "tools/absent.py"]] + rows[1:])
+    s, e = run(links, reqs, [rows[0], ["script", "B1.c", "tools/absent.py"]] + rows[1:])
     check("unknown script", len(e) == 1)
 
     gone = {k: x for k, x in links.items() if k != first}
@@ -162,6 +198,15 @@ def main():
     check("not when the source changed since", not v.migrated(lines, old, reqs, {}, lambda *_: False)[0])
     stale = {k: dict(x, own0="other") for k, x in old.items()}
     check("nor when the code changed", v.migrated(lines, stale, reqs, {}, lambda *_: True)[1]["lapsed"] == 3)
+
+    old_tool = registry(links, reqs, batch="B9")
+    s, e = run(links, reqs, old_tool)
+    check("old verdicts wait for the context list", s["links_recheck"] == 3 and s["links_audited"] == 0 and not e)
+    listed = old_tool + [["rechecked", "2026-12-23"], ["context", first[0]]]
+    s, e = run(links, reqs, listed)
+    check("only misread sentences are reread", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
+    s, e = run(links, reqs, listed + registry(links, reqs, batch="B10.c"))
+    check("a new reading counts", s["links_audited"] == 3)
 
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))

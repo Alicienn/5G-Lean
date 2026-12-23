@@ -142,6 +142,16 @@ Limits:
 
 5. **Repeat** until `next` has nothing left, then open a pull request with the registry file.
 
+## Repeated sentences
+
+A sentence can occur several times in a clause under different conditions. Until 2026-12-23 `next`
+and `sample` showed the lines before its **first** occurrence. A verdict read that way does not count
+(state `recheck`, shown again by `next`) unless the list of the TS says its sentence was not affected:
+
+    python3 -I tools/validation.py recheck --ts 36.331     # writes validation/recheck/36331.tsv
+
+Batches read with the right context have an id ending in `.c`. The verdicts stay in the registry.
+
 ## Comparison scripts
 
 Some links can be checked mechanically and exhaustively: the cells of a generated table against the

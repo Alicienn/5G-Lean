@@ -99,7 +99,6 @@ end Ddx
 PDU session ID, old PDU session ID, S-NSSAI (with the mapped S-NSSAI, a part of the
 S-NSSAI value), DNN, request type, alternative S-NSSAI, MA PDU session information,
 non-3GPP access path switching indication. -/
-@[req "REQ-24501-5.4.5.1-001"]
 structure PduSessionInfo where
   psi : Option PduSessionIdentity2 := none
   oldPsi : Option PduSessionIdentity2 := none
@@ -198,7 +197,7 @@ private def nibbleOf (b : Bytes) : Option (Fin 16) :=
 each payload container entry the same as the content of the Payload container IE and the
 associated optional IEs" (clause 5.4.5.2.3 case k). Optional IEs with an unknown IEI are
 ignored (`PayloadEntry.knownOptionals`). -/
-@[req "REQ-24501-5.4.5.2.3-059" "REQ-24501-5.4.5.2.3-060" "REQ-24501-5.4.5.2.3-061"]
+@[req "REQ-24501-5.4.5.2.3-061"]
 def UlNasTransport.ofEntry (e : PayloadEntry) : UlNasTransport :=
   let es := e.knownOptionals
   { payloadType := e.type

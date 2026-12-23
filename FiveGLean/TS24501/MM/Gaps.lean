@@ -28,7 +28,6 @@ open FiveGLean.Core FiveGLean.TS24501.Security FiveGLean.TS24501.MM
 
 /-- The network may start a 5G AKA procedure for a UE in 5GMM-CONNECTED mode at
 any time. -/
-@[req "REQ-24501-5.4.1.3.2-001"]
 def mayStartAka (connected : Bool) : Bool := connected
 
 /-- What the network does on an AUTHENTICATION FAILURE. -/
@@ -44,8 +43,8 @@ inductive FailureAction where
 procedure (`mayIdentify`, an option); first receipt of #21: re-synchronisation
 is mandatory; the core network may also renegotiate with the UDM and the AUSF
 and give the UE new parameters (the same action). -/
-@[req "REQ-24501-5.4.1.3.4-002" "REQ-24501-5.4.1.3.7-006" "REQ-24501-5.4.1.3.7-017"
-  "REQ-24501-5.4.1.3.7-030" "REQ-24501-5.4.1.3.7-031"]
+@[req "REQ-24501-5.4.1.3.7-006" "REQ-24501-5.4.1.3.7-017" "REQ-24501-5.4.1.3.7-030"
+  "REQ-24501-5.4.1.3.7-031"]
 def onFailureCause (mayIdentify first : Bool) : Nat → FailureAction
   | 21 => if first then .resynchroniseThenAka else .proceed
   | 20 => if first && mayIdentify then .identification else .proceed
@@ -61,14 +60,13 @@ inductive AfterIdentity where
   | authenticationReject
   deriving DecidableEq, Repr
 
-@[req "REQ-24501-5.4.1.3.7-007" "REQ-24501-5.4.1.3.7-009" "REQ-24501-5.4.1.3.7-011"
-  "REQ-24501-5.4.1.3.7-018" "REQ-24501-5.4.1.3.7-020" "REQ-24501-5.4.1.3.7-022"]
+@[req "REQ-24501-5.4.1.3.7-009" "REQ-24501-5.4.1.3.7-011" "REQ-24501-5.4.1.3.7-020"
+  "REQ-24501-5.4.1.3.7-022"]
 def afterIdentity (mappingCorrect : Bool) : AfterIdentity :=
   if mappingCorrect then .authenticationReject else .newAuthenticationRequest
 
 /-- The UE answers the IDENTITY REQUEST as in clause 5.4.3.3: with the identity
 asked for (the SUCI is the case of an unsuccessful authentication). -/
-@[req "REQ-24501-5.4.1.3.7-008" "REQ-24501-5.4.1.3.7-019"]
 def ueAnswersIdentity (requested : Nat → Option Bytes) (kind : Nat) : Option Bytes := requested kind
 
 /-- After an unsuccessful authentication: if the 5G-GUTI was used, the network
@@ -99,7 +97,6 @@ def ueMayReject (autnOk ksiOk : Bool) : Bool := !(autnOk && ksiOk)
 /-- The UE may discard sending the AUTHENTICATION RESPONSE if the current TAI
 is not in the TAI list and continue with a registration procedure for mobility
 and periodic registration update (`taken`: the UE's choice). -/
-@[req "REQ-24501-5.4.1.3.7-043"]
 def discardAuthResponse (taiInList taken : Bool) : Bool := !taiInList && taken
 
 /-- An AUTHENTICATION REJECT received without integrity protection while neither
@@ -157,7 +154,7 @@ in single-registration mode after a change to S1 mode, disable N1 mode for
 @[req "REQ-24501-5.4.1.3.7-052" "REQ-24501-5.4.1.3.7-053" "REQ-24501-5.4.1.3.7-054"
   "REQ-24501-5.4.1.3.7-055"]
 def authFallback (serviceRequest changedToS1 singleReg : Bool) : Security.Gaps.FallbackOutcome :=
-  ⟨if serviceRequest then 3517 else 3510, false, true, true, changedToS1 && singleReg⟩
+  ⟨true, if serviceRequest then 3517 else 3510, true, false, true, true, changedToS1 && singleReg⟩
 
 /-! ## Registration attempt counter and related counters (clause 5.5.1.1) -/
 
