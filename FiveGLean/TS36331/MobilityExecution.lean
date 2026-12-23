@@ -71,21 +71,20 @@ inductive Key
 /-- The keys derived; the user plane integrity key only when the UE is capable
 or a relay node. The algorithms are the received ones or the current ones. -/
 @[req "REQ-36331-5.3.5.4-048" "REQ-36331-5.3.5.4-049" "REQ-36331-5.3.5.4-050"
-  "REQ-36331-5.3.5.4-058"]
+  "REQ-36331-5.3.5.4-052"]
 def derivedKeys (upCapableOrRn towards5gc : Bool) : List Key :=
   if !towards5gc && upCapableOrRn then [.rrcInt, .upInt, .rrcEncUpEnc]
   else [.rrcInt, .rrcEncUpEnc]
 
 /-- 5GC derives no separate user plane integrity key here. -/
-@[req "REQ-36331-5.3.5.4-051" "REQ-36331-5.3.5.4-052" "REQ-36331-5.3.5.4-053"
-  "REQ-36331-5.3.5.4-059"]
+@[req "REQ-36331-5.3.5.4-058" "REQ-36331-5.3.5.4-059" "REQ-36331-5.3.5.4-060"
+  "REQ-36331-5.3.5.4-061"]
 theorem no_up_key_5gc (b : Bool) : Key.upInt ∉ derivedKeys b true := by
   cases b <;> decide
 
 /-- The new protection applies to everything sent afterwards, including the
 completion message. -/
-@[req "REQ-36331-5.3.5.4-016" "REQ-36331-5.3.5.4-017" "REQ-36331-5.3.5.4-060"
-  "REQ-36331-5.3.5.4-061"]
+@[req "REQ-36331-5.3.5.4-016" "REQ-36331-5.3.5.4-017"]
 def protectsComplete (securityConfigIncluded : Bool) : Bool := securityConfigIncluded
 
 /-- What the message asks. -/
@@ -250,15 +249,23 @@ def complete (h : Held) : Complete :=
     gnssValidity := h.ntn, gnssFix := h.ntn && h.positionFixRequested }
 
 /-- The WLAN and connection failure fields. -/
-@[req "REQ-36331-5.3.5.4-089" "REQ-36331-5.3.5.4-090" "REQ-36331-5.3.5.4-091"
-  "REQ-36331-5.3.5.4-092"]
+@[req "REQ-36331-5.3.5.4-089"]
 theorem wlan_needs_log (h : Held) (hl : h.logs = false) : (complete h).logWlan = false := by
   simp [complete, hl]
+
+/-- Connection failure, gap and reduced performance fields. -/
+@[req "REQ-36331-5.3.5.4-090" "REQ-36331-5.3.5.4-091" "REQ-36331-5.3.5.4-092"]
+theorem request_fields (h : Held) :
+    (complete h).connEstFail = h.connEstFail ∧ (complete h).perCcGaps = h.gapRequested ∧
+      (complete h).numFreqReduced = h.reducedPerformance := by
+  exact ⟨rfl, rfl, rfl⟩
 
 /-- Position fix information is sent only to NTN cells that ask. -/
 @[req "REQ-36331-5.3.5.4-093" "REQ-36331-5.3.5.4-094" "REQ-36331-5.3.5.4-095"
   "REQ-36331-5.3.5.4-096"]
-theorem fix_needs_ntn (h : Held) (hn : h.ntn = false) : (complete h).gnssFix = false := by
+theorem fix_needs_ntn (h : Held) (hn : h.ntn = false) :
+    (complete h).gnssFix = false ∧ (complete h).gnssValidity = false ∧
+      (complete h).flightPath = h.flightPath ∧ (complete h).scgResponse = h.nrSecondary := by
   simp [complete, hn]
 
 /-- The completion message is submitted. -/
