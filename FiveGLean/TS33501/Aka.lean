@@ -131,16 +131,41 @@ def ueAuthenticate (usim : Usim) (rand autn snn : Octets) : UeAnswer :=
       .response (resStar ck ik snn rand res) kAusf (kseaf kAusf snn)
     else .failure .non5gAuthenticationUnacceptable
 
-/-- The Authentication Response of the UE carries the RES* the ME computed; without a
-successful USIM run and separation bit, the answer is an Authentication Failure with the
-cause. -/
-@[req "REQ-33501-6.1.3.2.0-021" "REQ-33501-6.1.3.3.1-001"]
-theorem ueAuthenticate_cases (usim : Usim) (rand autn snn : Octets) :
-    (∃ r kA kS, ueAuthenticate usim rand autn snn = .response r kA kS) ∨
-      ∃ c, ueAuthenticate usim rand autn snn = .failure c := by
-  cases h : ueAuthenticate usim rand autn snn with
-  | response r kA kS => exact Or.inl ⟨r, kA, kS, rfl⟩
-  | failure c => exact Or.inr ⟨c, rfl⟩
+/-- The NAS message the UE sends back on an Authentication Request. -/
+inductive UeNasMessage where
+  | authenticationResponse (resStar : Octets)
+  | authenticationFailure (cause : FailureCause)
+  deriving DecidableEq, Repr
+
+/-- The NAS message of an answer of the ME: the keys stay in the ME. -/
+def UeAnswer.nas : UeAnswer → UeNasMessage
+  | .response r _ _ => .authenticationResponse r
+  | .failure c => .authenticationFailure c
+
+/-- After a successful USIM run on an AUTN with the separation bit set, the UE returns the
+RES* it computed in an Authentication Response. -/
+@[req "REQ-33501-6.1.3.2.0-021"]
+theorem ue_returns_res_star (usim : Usim) (rand autn snn res ck ik : Octets)
+    (h : usim rand autn = .ok res ck ik) (hs : separationBit autn = true) :
+    (ueAuthenticate usim rand autn snn).nas =
+      .authenticationResponse (resStar ck ik snn rand res) := by
+  simp [ueAuthenticate, h, hs, UeAnswer.nas]
+
+/-- In 5G AKA the ME answers a failed check with an Authentication Failure whose cause tells
+the reason: a wrong MAC, a stale sequence number or a clear separation bit. -/
+@[req "REQ-33501-6.1.3.3.1-001"]
+theorem me_reports_failure_cause (usim : Usim) (rand autn snn : Octets) :
+    (usim rand autn = .macFailure →
+      (ueAuthenticate usim rand autn snn).nas = .authenticationFailure .macFailure) ∧
+    (∀ auts, usim rand autn = .syncFailure auts →
+      (ueAuthenticate usim rand autn snn).nas = .authenticationFailure (.syncFailure auts)) ∧
+    (∀ res ck ik, usim rand autn = .ok res ck ik → separationBit autn = false →
+      (ueAuthenticate usim rand autn snn).nas =
+        .authenticationFailure .non5gAuthenticationUnacceptable) := by
+  refine ⟨fun h => ?_, fun auts h => ?_, fun res ck ik h hs => ?_⟩
+  · simp [ueAuthenticate, h, UeAnswer.nas]
+  · simp [ueAuthenticate, h, UeAnswer.nas]
+  · simp [ueAuthenticate, h, hs, UeAnswer.nas]
 
 /-- The keys the ME derives after a successful USIM run. -/
 @[req "REQ-33501-6.1.3.2.0-018" "REQ-33501-6.1.3.2.0-019" "REQ-33501-6.2.2.2-004" "REQ-33501-6.2.2.2-011"]
@@ -169,12 +194,19 @@ theorem ue_response_needs_separation_bit (usim : Usim) (rand autn snn r kA kS : 
 @[req "REQ-33501-6.1.3.2.0-022" "REQ-33501-6.1.3.2.0-023" "REQ-33501-6.1.3.2.2-002" "REQ-33501-6.1.3.2.2-003"]
 def seafCheck (av : SeAv) (resStar : Octets) : Bool := hresStar av.rand resStar == av.hxresStar
 
-/-- The SEAF sends the RES* of the UE on to the AUSF unchanged, whatever the outcome of its
-own comparison with HXRES* (the first component). -/
-@[req "REQ-33501-6.1.3.2.0-025"]
-def seafOnResponse (av : SeAv) (resStar : Octets) : Bool × Octets := (seafCheck av resStar, resStar)
+/-- The Nausf_UEAuthentication_Authenticate Request that confirms a 5G AKA
+authentication. -/
+structure NausfConfirmRequest where
+  resStar : Octets
+  deriving DecidableEq, Repr
 
-theorem seafOnResponse_forwards (av : SeAv) (r : Octets) : (seafOnResponse av r).2 = r := rfl
+/-- On an Authentication Response the SEAF compares with HXRES* (the first component) and puts
+the RES* it received, unchanged, in the request to the AUSF, whatever the outcome of the
+comparison (6.1.3.2.2). -/
+@[req "REQ-33501-6.1.3.2.0-025"]
+def seafOnResponse (av : SeAv) : UeNasMessage → Option (Bool × NausfConfirmRequest)
+  | .authenticationResponse r => some (seafCheck av r, { resStar := r })
+  | .authenticationFailure _ => none
 
 /-- The identity the UE used in the initial NAS message. -/
 inductive InitialIdentity where
@@ -312,12 +344,14 @@ def seafHandOver (ngKsi : Nat) (abba : Octets) (knownSupi : Option Octets) :
     | none => none
     | some supi => some { ngKsi, kamf := kamf k supi abba, supi }
 
-/-- As soon as the AUSF confirms the authentication with the SUPI, the SEAF derives K_AMF
-from K_SEAF and hands it to the AMF. -/
+/-- As soon as the AUSF confirms the authentication and the SEAF has the SUPI, from the answer
+or from the 5G-GUTI case, it derives K_AMF from K_SEAF and hands it to the AMF. -/
 @[req "REQ-33501-6.2.2.1-013"]
-theorem kamf_handed_over_on_success (ksi : Nat) (abba k supi : Octets) :
-    seafHandOver ksi abba none (.success k (some supi)) =
-      some { ngKsi := ksi, kamf := kamf k supi abba, supi } := rfl
+theorem kamf_handed_over_on_success (ksi : Nat) (abba k supi : Octets)
+    (knownSupi s : Option Octets) (h : s.or knownSupi = some supi) :
+    seafHandOver ksi abba knownSupi (.success k s) =
+      some { ngKsi := ksi, kamf := kamf k supi abba, supi } := by
+  simp [seafHandOver, h]
 
 /-- No context reaches the AMF after a failed authentication. -/
 theorem no_context_on_failure (ksi : Nat) (abba : Octets) (s : Option Octets) :

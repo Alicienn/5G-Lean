@@ -215,13 +215,13 @@ def delegated (c : RejCtx) : RejectEffect :=
 
 /-- #3, #6, #8: EU3, identities deleted, USIM invalid for EPS, equivalent PLMNs deleted,
 EMM-DEREGISTERED.NO-IMSI, counter set to the maximum when the message passed the integrity check. -/
-@[req "REQ-24301-5.5.3.2.5-032" "REQ-24301-5.5.3.2.5-033" "REQ-24301-5.5.3.2.5-034" "REQ-24301-5.5.3.2.5-035"]
+@[req "REQ-24301-5.5.3.2.5-032" "REQ-24301-5.5.3.2.5-034" "REQ-24301-5.5.3.2.5-035"]
 def cause368State (c : RejCtx) : RejectEffect :=
   { eu := some .eu3, deletesIdentity := true, usimInvalidEps := true, deletesEplmn := true,
     state := .deregNoImsi, counterGprsMax := c.integrityOk }
 
 /-- #3, #6, #8: delegated handling, USIM also invalid for non-EPS services. -/
-@[req "REQ-24301-5.5.3.2.5-036" "REQ-24301-5.5.3.2.5-037" "REQ-24301-5.5.3.2.5-038" "REQ-24301-5.5.3.2.5-039"]
+@[req "REQ-24301-5.5.3.2.5-036" "REQ-24301-5.5.3.2.5-038" "REQ-24301-5.5.3.2.5-039"]
 def cause368Delegated (c : RejCtx) : RejectEffect :=
   RejectEffect.merge (delegated c)
     { usimInvalidNonEps := true, counterNonGprsMax := c.integrityOk }
@@ -230,7 +230,7 @@ def cause368Delegated (c : RejCtx) : RejectEffect :=
 def cause8FiveGs (c : RejCtx) : RejectEffect := { fiveGHandled := c.singleReg }
 
 /-- #7: EU3, identities deleted, USIM invalid for EPS, EMM-DEREGISTERED, counter maximum. -/
-@[req "REQ-24301-5.5.3.2.5-041" "REQ-24301-5.5.3.2.5-042" "REQ-24301-5.5.3.2.5-043" "REQ-24301-5.5.3.2.5-044"]
+@[req "REQ-24301-5.5.3.2.5-041" "REQ-24301-5.5.3.2.5-043" "REQ-24301-5.5.3.2.5-044"]
 def cause7State (c : RejCtx) : RejectEffect :=
   { eu := some .eu3, deletesIdentity := true, usimInvalidEps := true, state := .dereg,
     counterGprsMax := c.integrityOk }

@@ -194,6 +194,24 @@ theorem startDeferred_pres (cfg : Config) : PresStrong (fun st => startDeferred 
   · exact ⟨hs.of_fields rfl rfl rfl, ht.of_fields rfl rfl⟩
   · exact startMod_pres cfg _ _ _ ts (hs.of_fields rfl rfl rfl) (ht.of_fields rfl rfl)
 
+theorem resumeDelayedRel_pres (cfg : Config) :
+    PresStrong (fun st => resumeDelayedRel cfg st) := by
+  intro st ts hs ht
+  dsimp only
+  unfold resumeDelayedRel
+  split
+  · exact startRel_pres cfg _ _ _ _ ts (hs.of_fields rfl rfl rfl) (ht.of_fields rfl rfl)
+  · exact ⟨hs.of_fields rfl rfl rfl, ht.of_fields rfl rfl⟩
+
+theorem afterS1ToN1_pres (cfg : Config) (f : ModFacts) :
+    PresStrong (fun st => afterS1ToN1 cfg st f) := by
+  intro st ts hs ht
+  dsimp only
+  unfold afterS1ToN1
+  split
+  · exact startMod_pres cfg _ _ _ ts hs ht
+  · exact ⟨hs.of_fields rfl rfl rfl, ht.of_fields rfl rfl⟩
+
 theorem chain_pres (cfg : Config) {f : UeSt → Step} (hf : PresStrong f) :
     PresStrong (fun st => chain cfg (f st)) := by
   intro st ts hs ht
@@ -238,6 +256,8 @@ theorem input_pres (cfg : Config) (ctx : TCtx UeTimer) (i : Input) :
   | rxModReject p r => exact chain_pres cfg (rxModReject_pres cfg p r)
   | rxRelReject p => exact rxRelReject_pres cfg p
   | rxRelCommand psi p a => exact relCommand_pres cfg psi p a
+  | serviceAreaAllowed => exact resumeDelayedRel_pres cfg
+  | interSystemChangeToN1 f => exact chain_pres cfg (afterS1ToN1_pres cfg f)
   | rxModCommand psi => exact modCommandDuringRel_pres psi
   | notFwdMod psi w =>
     intro st ts hs ht

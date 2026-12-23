@@ -62,15 +62,48 @@ def ueLocation (ddx : Nat) (additional : Option (List UInt8)) (payload : List UI
     Container :=
   .location ddx (additional.getD []) payload
 
-/-- The length field is that of the additional information, and the payload is the message. -/
-@[req "REQ-24301-5.6.5.2-011", req "REQ-24301-5.6.5.2-013"]
+/-- The length field is that of the additional information. -/
+@[req "REQ-24301-5.6.5.2-011"]
 def locationLength (ddx : Nat) (additional : Option (List UInt8)) (payload : List UInt8) : Nat :=
   additionalLength (ueLocation ddx additional payload)
 
-/-- DDX is set for user data and location messages as the Release assistance indication. -/
+/-- The data payload field of a Data container IE. -/
+def Container.payload : Container → List UInt8
+  | .userData _ _ p => p
+  | .sms p => p
+  | .location _ _ p => p
+
+/-- The data payload field of a location services container is the message payload. -/
+@[req "REQ-24301-5.6.5.2-013"]
+def locationPayload (ddx : Nat) (additional : Option (List UInt8)) (payload : List UInt8) :
+    List UInt8 :=
+  (ueLocation ddx additional payload).payload
+
+/-- What the upper layers expect after the uplink data, when they say. -/
+inductive Expectation where
+  | noFurtherData
+  | singleDownlink
+  deriving DecidableEq, Repr
+
+/-- The message types of the Data container IE that the UE builds. -/
+inductive Kind where
+  | userData
+  | sms
+  | location
+  deriving DecidableEq, Repr
+
+/-- The UE sets DDX for user data and location services messages from the upper layer information,
+as for the Release assistance indication: 1 when no further data is expected, 2 when only one
+downlink transmission is expected, 0 without information. SMS carries no DDX. -/
 @[req "REQ-24301-5.6.5.2-014"]
-def ddxFor (releaseAssistance : Nat) (isSms : Bool) : Option Nat :=
-  if isSms then none else some releaseAssistance
+def ddxFor (kind : Kind) (upper : Option Expectation) : Option Nat :=
+  match kind with
+  | .sms => none
+  | .userData | .location =>
+    some (match upper with
+      | some .noFurtherData => 1
+      | some .singleDownlink => 2
+      | none => 0)
 
 /-- Destination of a received container. -/
 inductive Delivery where
@@ -109,10 +142,16 @@ def mmeLocation (additional : Option (List UInt8)) (payload : List UInt8) : Cont
 def mmeLocationLength (additional : Option (List UInt8)) (payload : List UInt8) : Nat :=
   additionalLength (mmeLocation additional payload)
 
+/-- The state of the UE after it received an EMM TRANSPORT message. -/
+structure Reception where
+  t3346Running : Bool
+  delivery : Delivery
+  deriving DecidableEq, Repr
+
 /-- On reception the UE stops T3346 if running and forwards the content. -/
 @[req "REQ-24301-5.6.5.3-013", req "REQ-24301-5.6.5.3-014", req "REQ-24301-5.6.5.3-015",
   req "REQ-24301-5.6.5.3-016"]
-def ueReceive (_t3346Running : Bool) (c : Container) : Bool × Delivery := (false, deliver c)
+def ueReceive (c : Container) : Reception := ⟨false, deliver c⟩
 
 /-! ## 5.6.5.4 and 5.6.5.5 Abnormal cases -/
 
@@ -125,9 +164,14 @@ structure Exceptions where
   networkInitiated : Bool
   deriving DecidableEq, Repr
 
-/-- With T3346 running no EMM TRANSPORT is sent except in the four listed cases. -/
-@[req "REQ-24301-5.6.5.4-001", req "REQ-24301-5.6.5.4-002", req "REQ-24301-5.6.5.4-003",
-  req "REQ-24301-5.6.5.4-004"]
+/-- The dual priority case: a PDN connection without low access priority, while T3346 was started
+for a request with low access priority. -/
+@[req "REQ-24301-5.6.5.4-004"]
+def dualPriorityException (dualPriority pdnWithoutLowPriority t3346FromLowPriority : Bool) : Bool :=
+  dualPriority && pdnWithoutLowPriority && t3346FromLowPriority
+
+/-- With T3346 running no EMM TRANSPORT is sent except in the listed cases. -/
+@[req "REQ-24301-5.6.5.4-001", req "REQ-24301-5.6.5.4-002", req "REQ-24301-5.6.5.4-003"]
 def maySendUnderT3346 (t3346Running : Bool) (e : Exceptions) : Bool :=
   !t3346Running || e.ac11to15 || e.emergencyPdn || e.dualPriorityLowAccess || e.exceptionData
 

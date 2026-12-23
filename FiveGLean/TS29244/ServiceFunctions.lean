@@ -15,7 +15,6 @@ namespace FiveGLean.TS29244.ServiceFunctions
 /-! ## IPv6 prefix delegation (5.14) -/
 
 /-- Fields of the UE IP Address IE that delegate a prefix. -/
-@[req "REQ-29244-5.14-001" "REQ-29244-5.14-002" "REQ-29244-5.14-003"]
 inductive Delegation where
   | bits (n : Nat)
   | prefixLength (n : Nat)
@@ -36,7 +35,7 @@ abbrev Trace := Option (List UInt8)
 
 /-- Trace Information activates or replaces; a null length deactivates. A UPF
 advertising TRACE accepts it. -/
-@[req "REQ-29244-5.15-002" "REQ-29244-5.15-004" "REQ-29244-5.15-005"]
+@[req "REQ-29244-5.15-005"]
 def updateTrace (upTrace : Bool) (current : Trace) (info : Option (List UInt8)) : Trace :=
   if !upTrace then current
   else match info with
@@ -100,12 +99,11 @@ structure ForwardingRule where
 
 /-- 5GS to EPS: one rule per E-RAB with its QFIs, removing the PDU Session
 Container, towards the SGW tunnel of that E-RAB. -/
-@[req "REQ-29244-5.17.3-003" "REQ-29244-5.17.3-004"]
+@[req "REQ-29244-5.17.3-003" "REQ-29244-5.17.3-004" "REQ-29244-5.17.3-005"]
 def toEps (bearers : List (Nat × List Nat)) (sgwTunnel : Nat → Nat) : List ForwardingRule :=
   bearers.map fun b => ⟨b.1, b.2, true, none, sgwTunnel b.1⟩
 
 /-- Each rule of the 5GS to EPS direction forwards to the tunnel of its E-RAB. -/
-@[req "REQ-29244-5.17.3-005"]
 theorem toEps_tunnel (bearers : List (Nat × List Nat)) (t : Nat → Nat) :
     ∀ r ∈ toEps bearers t, r.tunnel = t r.bearer := by
   intro r hr
@@ -114,11 +112,10 @@ theorem toEps_tunnel (bearers : List (Nat × List Nat)) (t : Nat → Nat) :
 
 /-- EPS to 5GS: one rule per E-RAB inserting one of its QFIs, all towards the
 tunnel of the PDU session. -/
-@[req "REQ-29244-5.17.3-007" "REQ-29244-5.17.3-008" "REQ-29244-5.17.3-009"]
+@[req "REQ-29244-5.17.3-007" "REQ-29244-5.17.3-008" "REQ-29244-5.17.3-010"]
 def toFiveGs (bearers : List (Nat × List Nat)) (ngRanTunnel : Nat) : List ForwardingRule :=
   bearers.map fun b => ⟨b.1, [], false, b.2.head?, ngRanTunnel⟩
 
-@[req "REQ-29244-5.17.3-010"]
 theorem toFiveGs_tunnel (bearers : List (Nat × List Nat)) (t : Nat) :
     ∀ r ∈ toFiveGs bearers t, r.tunnel = t := by
   intro r hr
@@ -140,7 +137,6 @@ inductive ReleaseEvent where
   deriving DecidableEq, Repr
 
 /-- Release preparation, then the usage reports, then URSS, then the release. -/
-@[req "REQ-29244-5.18.1-011"]
 def releaseStep : ReleasePhase → ReleaseEvent → ReleasePhase
   | .associated, .preparationStart true => .preparing
   | .preparing, .allReportsSent => .reportsSent
@@ -175,7 +171,7 @@ structure DeletionReport where
 
 /-- The reports by which the UP function deletes a session: USAR with TEBUR for
 non-zero usage, else UISR, and PSDBU in the last one. -/
-@[req "REQ-29244-5.18.2-002" "REQ-29244-5.18.2-003" "REQ-29244-5.18.2-004" "REQ-29244-5.18.2-001"]
+@[req "REQ-29244-5.18.2-002" "REQ-29244-5.18.2-004" "REQ-29244-5.18.2-001"]
 def deletionReports (nonZero : Nat) : List DeletionReport :=
   match nonZero with
   | 0 => [⟨false, false, true⟩]
@@ -235,7 +231,7 @@ abbrev Active := List Nat
 
 /-- Activation requires ADPDP on both sides and a configured PDR; a group name
 activates its members. -/
-@[req "REQ-29244-5.19-002" "REQ-29244-5.19-015" "REQ-29244-5.19-003"]
+@[req "REQ-29244-5.19-002" "REQ-29244-5.19-003"]
 def activate (adpdp : Bool) (configured : List Predefined) (active : Active) (ref : Nat) : Active :=
   if !adpdp then active
   else active ++ ((configured.filter fun p => p.name == ref || p.group == some ref).map (·.name)).filter

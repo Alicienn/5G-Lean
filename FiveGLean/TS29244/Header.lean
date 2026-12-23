@@ -132,7 +132,6 @@ def Header.length (h : Header) : Nat := if h.seid.isSome then 12 else 4
 
 /-- Encode a PFCP header in network byte order with an explicit wire length
 field (counting all octets after the first four). -/
-@[req "REQ-29244-7.1-001"]
 def Header.encodeWithLength (h : Header) (len : Nat) : List UInt8 :=
   [Bytes.octet h.firstOctet, Bytes.octet h.messageType] ++ Bytes.beEncode 2 len ++
     (match h.seid with | none => [] | some s => Bytes.beEncode 8 s) ++
@@ -144,7 +143,6 @@ def Header.encode (h : Header) : List UInt8 :=
   h.encodeWithLength h.length
 
 /-- Octet 2 of an encoded PFCP header carries the message type field. -/
-@[req "REQ-29244-7.2.2.4.1-017"]
 theorem Header.encodeWithLength_msgType_octet (h : Header) (len : Nat) :
     ((h.encodeWithLength len).drop 1).head? = some (Bytes.octet h.messageType) := by
   simp [Header.encodeWithLength]
@@ -157,7 +155,7 @@ theorem Header.encodeWithLength_seid_octets (h : Header) (len s : Nat) (hs : h.s
 
 /-- When S = 0 (`seid = none`), no SEID field is present and the 3-octet
 sequence number immediately follows the length field at octets 5–7. -/
-@[req "REQ-29244-7.2.2.4.1-004" "REQ-29244-7.2.2.2-001"]
+@[req "REQ-29244-7.2.2.4.1-004"]
 theorem Header.encodeWithLength_node_format (h : Header) (len : Nat) (hs : h.seid = none) :
     (h.encodeWithLength len).drop 4 =
       Bytes.beEncode 3 h.sequence ++ [Bytes.octet (h.priority.getD 0 * 16)] := by
@@ -165,7 +163,6 @@ theorem Header.encodeWithLength_node_format (h : Header) (len : Nat) (hs : h.sei
 
 /-- Session-related headers (S = 1) place the 8-octet SEID, the 3-octet
 sequence number, and the trailing spare/priority octet after the first 4 octets. -/
-@[req "REQ-29244-7.2.2.3-001"]
 theorem Header.encodeWithLength_session_format (h : Header) (len s : Nat) (hs : h.seid = some s) :
     (h.encodeWithLength len).drop 4 =
       Bytes.beEncode 8 s ++ Bytes.beEncode 3 h.sequence ++ [Bytes.octet (h.priority.getD 0 * 16)] := by
@@ -173,7 +170,6 @@ theorem Header.encodeWithLength_session_format (h : Header) (len s : Nat) (hs : 
 
 /-- When MP = 1 (`priority = some p` with `p < 16`), bits 8–5 of the trailing
 octet (octet 16 for session headers) encode the 4-bit binary priority value. -/
-@[req "REQ-29244-7.2.2.4.1-008"]
 theorem Header.encodeWithLength_priority_bits (h : Header) (_len p : Nat)
     (hp : h.priority = some p) (hlt : p < 16) :
     Bytes.field (Bytes.octet (h.priority.getD 0 * 16)) 5 4 = p := by
@@ -203,7 +199,6 @@ theorem Header.encode_length (h : Header) :
   h.encodeWithLength_length h.length
 
 /-- Length indicator equals the number of octets following the first four. -/
-@[req "REQ-29244-7.2.2.4.1-019"]
 theorem encode_length_field (h : Header) :
     ((Header.encode h).drop 4).length = h.length := by
   rw [List.length_drop, h.encode_length]
@@ -398,7 +393,6 @@ theorem decodeHeader_encode (h : Header) (rest : List UInt8) (hw : h.wf) :
   simp
 
 /-- The decoder ignores spare bit 4 (mask 8) and spare bit 5 (mask 16) in octet 1. -/
-@[req "REQ-29244-7.2.2.4.1-012" "REQ-29244-7.2.2.4.1-014" "REQ-29244-7.2.2.1-007"]
 theorem decodeHeaderWithLength_ignores_spare_bits (flags : Nat) (tl : List UInt8)
     (h4 : flags < 256) (hbit4 : flags / 8 % 2 = 0) (hbit5 : flags / 16 % 2 = 0)
     (b4 b5 : Bool) :
@@ -419,7 +413,6 @@ theorem decodeHeaderWithLength_ignores_spare_bits (flags : Nat) (tl : List UInt8
   simp only [Option.bind_eq_bind, Option.bind_some, hs_eq, hmp_eq, hfo_eq]
 
 /-- The decoder ignores the spare octet (when MP = 0) and low 4 spare bits (when MP = 1). -/
-@[req "REQ-29244-7.2.2.2-002" "REQ-29244-7.2.2.3-002"]
 theorem decodeHeaderWithLength_ignores_spare_octet (h : Header) (len : Nat) (rest : List UInt8)
     (hw : h.wf) (hl : h.length ≤ len) (hlb : len < 2 ^ 16) (spare : Nat)
     (hsp : if h.priority.isSome then spare < 16 else spare < 256) :
@@ -507,8 +500,7 @@ theorem decodeHeaderWithLength_ignores_spare_octet (h : Header) (len : Nat) (res
 /-- Check header SEID usage for session-related and node-related messages.
 Node-related messages carry no SEID (S = 0); session-related messages always
 carry a SEID (S = 1), set to 0 when the peer's SEID is not available. -/
-@[req "REQ-29244-7.2.2.4.1-006" "REQ-29244-7.2.2.4.1-021" "REQ-29244-7.2.2.4.2-001"
-  "REQ-29244-7.2.2.4.2-002"]
+@[req "REQ-29244-7.2.2.4.1-006" "REQ-29244-7.2.2.4.1-021"]
 def Header.validUsage (sessionRelated : Bool) (peerSeidAvailable : Bool) (h : Header) : Bool :=
   if sessionRelated then
     if peerSeidAvailable then h.seid.isSome else h.seid == some 0
@@ -582,7 +574,7 @@ theorem validErrorResponse_protocolError_lookup (seid : Nat) (c : ResponseCause)
 
 /-- When rejecting a protocol-error request without looking up the peer's SEID,
 SEID = 0 is allowed provided the cause is not "Session context not found". -/
-@[req "REQ-29244-7.2.2.4.2-006" "REQ-29244-7.2.2.4.2-007"]
+@[req "REQ-29244-7.2.2.4.2-007"]
 theorem validErrorResponse_no_lookup_forbids_sessionNotFound {seid : Nat} {c : ResponseCause}
     (h : validErrorResponse (.protocolError false) seid c = true) :
     seid = 0 ∧ c ≠ .sessionContextNotFound := by
@@ -600,6 +592,7 @@ structure RawMessage where
   deriving DecidableEq, Repr
 
 /-- Wire length indicator of a PFCP message (all octets after the first 4). -/
+@[req "REQ-29244-7.2.2.4.1-018" "REQ-29244-7.2.2.4.1-019"]
 def RawMessage.lengthField (m : RawMessage) : Nat := m.header.length + m.body.length
 
 /-- Well-formedness of a PFCP message for encoding. -/
@@ -607,7 +600,7 @@ def RawMessage.wf (m : RawMessage) : Prop :=
   m.header.wf ∧ m.lengthField < 2 ^ 16
 
 /-- Encode a PFCP message (header with total message length plus body octets). -/
-@[req "REQ-29244-7.2.1-001" "REQ-29244-7.2.2.4.1-018" "REQ-29244-7.2.2.4.1-019"]
+@[req "REQ-29244-7.2.1-001"]
 def RawMessage.encode (m : RawMessage) : List UInt8 :=
   m.header.encodeWithLength m.lengthField ++ m.body
 
@@ -631,7 +624,6 @@ def decodeRawMessage (bs : List UInt8) : Option (RawMessage × List UInt8) := do
   else pure ({ header := h, body := afterHdr.take bodyLen }, afterHdr.drop bodyLen)
 
 /-- Round trip for `decodeRawMessage` on well-formed PFCP messages. -/
-@[req "REQ-29244-7.2.1-001"]
 theorem decodeRawMessage_encode (m : RawMessage) (rest : List UInt8) (hw : m.wf) :
     decodeRawMessage (m.encode ++ rest) = some (m, rest) := by
   obtain ⟨hh, hlen_lt⟩ := hw
@@ -703,7 +695,7 @@ private theorem splitBundle_eq_step {bs : List UInt8} (hne : bs ≠ []) :
 
 /-- Round trip: splitting a bundle of well-formed PFCP messages with valid FO
 flags recovers every encoded message verbatim. -/
-@[req "REQ-29244-7.2.1A-001" "REQ-29244-7.2.1A-002" "REQ-29244-7.2.1A-003"]
+@[req "REQ-29244-7.2.1A-001"]
 theorem splitBundle_encodeBundle (msgs : List RawMessage)
     (hw : ∀ m ∈ msgs, m.wf)
     (hfo : Bundle.followOnValid (msgs.map (·.header)) = true) :
@@ -886,7 +878,6 @@ def checkPresence (ieType : Nat) (p : Presence) (hasSufficientInfo conditionMet 
 theorem checkPresence_mandatory_missing (t : Nat) (s c : Bool) :
     checkPresence t .mandatory s c false = .abortMissingMandatory t := rfl
 
-@[req "REQ-29244-7.2.3.2-006"]
 theorem checkPresence_conditional_missing (t : Nat) (s c : Bool) :
     checkPresence t .conditional s c false =
       if s && c then .abortMissingConditional t else .ok := rfl
@@ -953,7 +944,6 @@ theorem IE.encode_length (ie : IE) :
   simp; omega
 
 /-- Collect all IEs with a given type (representing a list, clause 7.2.3.3). -/
-@[req "REQ-29244-7.2.3.3-005"]
 def collectByType (ies : List IE) (t : Nat) : List IE :=
   ies.filter (·.kind == t)
 
@@ -1004,7 +994,6 @@ theorem decodeIE_min_length {bs rest : List UInt8} {ie : IE}
             exact ⟨by omega, by rw [List.length_drop]; omega⟩
 
 /-- Round trip for `decodeIE` on every well-formed opaque IE. -/
-@[req "REQ-29244-7.2.3.3-002"]
 theorem decodeIE_encode (ie : IE) (rest : List UInt8) (hw : ie.wf) :
     decodeIE (ie.encode ++ rest) = some (ie, rest) := by
   obtain ⟨hkind, hent⟩ := hw
@@ -1090,7 +1079,7 @@ theorem decodeIEs_encodeIEs (ies : List IE) (hw : ∀ ie ∈ ies, ie.wf) :
     simp [hih]
 
 /-- Encode the nested children of a grouped IE as concatenated TLV IEs. -/
-@[req "REQ-29244-7.2.3.3-001" "REQ-29244-7.2.3.3-002"]
+@[req "REQ-29244-7.2.3.3-001"]
 def groupedContent (children : List IE) : List UInt8 := encodeIEs children
 
 /-! ## Nested grouped information elements (clause 7.2.3.3) -/
@@ -1128,7 +1117,7 @@ def NestedIE.enterprise : NestedIE → Option Nat
 
 mutual
   /-- Encode a single `NestedIE` (recursively encoding grouped children). -/
-  @[req "REQ-29244-7.2.3.3-001" "REQ-29244-7.2.3.3-002"]
+  @[req "REQ-29244-7.2.3.3-001"]
   def NestedIE.encode : NestedIE → List UInt8
     | .leaf k e content => IE.encode { kind := k, content := content, enterprise := e }
     | .group k e children =>
@@ -1205,7 +1194,7 @@ decreasing_by
 
 /-- Decode one nested PFCP IE using `isGrouped` to decide when to recurse into
 an IE's value field. -/
-@[req "REQ-29244-7.2.3.3-001" "REQ-29244-7.2.3.3-002"]
+@[req "REQ-29244-7.2.3.3-001"]
 def decodeNestedIE (isGrouped : Nat → Bool) (bs : List UInt8) :
     Option (NestedIE × List UInt8) :=
   match decodeIE bs with
@@ -1321,7 +1310,6 @@ theorem collectByType_mem_iff (ies : List IE) (t : Nat) (ie : IE) :
 
 /-- Round trip for decoding a single well-formed `NestedIE` (with arbitrarily
 deep grouped IE nesting). -/
-@[req "REQ-29244-7.2.3.3-001" "REQ-29244-7.2.3.3-002"]
 theorem decodeNestedIE_encode (isGrouped : Nat → Bool) (ie : NestedIE) (rest : List UInt8)
     (hw : ie.wf isGrouped) :
     decodeNestedIE isGrouped (ie.encode ++ rest) = some (ie, rest) := by

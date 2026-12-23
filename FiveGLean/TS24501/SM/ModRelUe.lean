@@ -87,6 +87,8 @@ structure UeSt where
   reinit : Option (ModFacts × Bool) := none
   /-- A modification waiting for the expiry of a timer or for 5GMM-REGISTERED.NORMAL-SERVICE. -/
   deferred : Option (ModFacts × Bool) := none
+  /-- A release delayed because of service area restrictions, with its 5GSM cause. -/
+  delayedRel : Option (Option Nat) := none
 
 /-- The choices of the UE that the specification leaves open. -/
 structure Config where

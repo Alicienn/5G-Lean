@@ -240,9 +240,12 @@ def tRes := slTxGrant tEnt tG tCh
 #guard slFlushBuffer none 4 true false false == true
 #guard slFlushBuffer none 4 true true false == false
 
-#guard slGenerateTx true true true == [.transmitSci, .generateTransmission, .monitorPsfch, .determinePucchAck]
-#guard slGenerateTx true false false == [.transmitSci, .generateTransmission]
-#guard slGenerateTx false true true == []
+#guard slGenerateTx true false false false true true
+  == [.transmitSci, .generateTransmission, .monitorPsfch, .determinePucchAck]
+#guard slGenerateTx false true false false false false == [.transmitSci, .generateTransmission]
+#guard slGenerateTx false false true false false false == [.transmitSci, .generateTransmission]
+#guard slGenerateTx false false false true false false == [.transmitSci, .generateTransmission]
+#guard slGenerateTx false false false false true true == []
 #guard slMayTransmit { noUlConflict := false } == false
 #guard slMayTransmit { noUlConflict := false, cannotSimultaneous := true, ulThres := some 3, ulHighestPriority := 5,
                        slThres := some 4, slPriority := 2 } == true
@@ -320,11 +323,11 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slBsrRegularTrigger 4 [3, 5] == false
 #guard slBsrRegularTrigger 4 [] == true
 -- Regular SL-BSR without UL resources triggers an SR; with resources it is generated and the timers start.
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false true false)]).2 == [.triggerSr]
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true true false)]).2
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false)]).2
   == [.generate .regular]
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true true false),
-    .input .pduWithBsr]).2 == [.generate .regular, .cancelSr]
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.evaluate true true {} 0 0 false),
+    .input (.pduWithBsr true {})]).2 == [.generate .regular, .cancelSr]
 -- The SR is cancelled (mandatory) when the grant fits all data; the SL-BSRs only if the UE chooses.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData false)]).2 == [.cancelSr]
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input (.grantFitsAllData true)]).2 == [.cancelSr]
@@ -337,11 +340,11 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slMonitorSci (Timers.empty : Timers SlDrxTimer) {} true == true
 #guard slMonitorSci (Timers.empty : Timers SlDrxTimer) {} false == false
 -- With the delay timer applied and running no SR is sent.
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .input (.evaluate false false true false)]).2 == []
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .input (.evaluate false false {} 0 0 false)]).2 == []
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true true), .tick, .tick, .tick, .tick,
-    .input (.evaluate false false true false)]).2 == [.triggerSr]
+    .input (.evaluate false false {} 0 0 false)]).2 == [.triggerSr]
 -- Mode 2 cancels all.
-#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input .rrcMode2, .input (.evaluate true true true false)]).2
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input .rrcMode2, .input (.evaluate true true {} 0 0 false)]).2
   == [.cancelSr]
 #guard slBsrFormat false false true false 100 80 50 == .allLcgs
 #guard slBsrFormat false false true false 60 80 50 == .truncated
@@ -352,9 +355,31 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 #guard slTruncatedLcgs [1, 2, 3] 7 == [1, 2]
 #guard slTruncatedLcgs [1, 2, 3] 3 == []
 #guard slBsrFormat true false false false 90 80 50 == .allLcgs
-#guard slSrCancelled .slBsr .pduWithCe == true
-#guard slSrCancelled .csiReport .csiLatencyCancel == true
-#guard slSrCancelled .lbtFailure .grantAccommodates == false
+-- SL SR cancellation: a BSR SR needs a CE covering the last trigger and an SR raised before the
+-- assembly; each cancelled SR stops its own prohibit timer.
+def srPend : List SlSr :=
+  [{ trigger := .slBsr, prohibitTimer := 1 }, { trigger := .lbtFailure, prohibitTimer := 2 },
+   { trigger := .slBsr, beforeAssembly := false, prohibitTimer := 3 }]
+#guard (slSrOnPdu srPend [(.slBsr, true)] false).stoppedTimers == [1]
+#guard (slSrOnPdu srPend [(.slBsr, false)] false).stoppedTimers == []
+#guard (slSrOnPdu srPend [(.lbtFailure, false)] false).stoppedTimers == [2]
+#guard (slSrOnPdu srPend [] true).stoppedTimers == [2]
+def srCsi : List SlSr := [{ trigger := .csiReport, dest := 7, prohibitTimer := 4 }]
+#guard (slSrOnGrant srCsi { csiTriggered := [7], csiCeFits := [7] }).stoppedTimers == [4]
+#guard (slSrOnGrant srCsi { csiCeFits := [7] }).stoppedTimers == []
+#guard (slSrOnGrant srCsi { csiTriggered := [7], csiCeFits := [8] }).pending == srCsi
+#guard (slSrOnGrant srCsi { csiLate := [7] }).pending == []
+#guard (slSrOnGrant srPend { allDataFits := true }).stoppedTimers == [1, 3]
+-- SL-BSR cancellation and SR trigger conditions.
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false),
+  .input (.pduWithBsr false {})]).1.st.regular == true
+#guard (bsrM.run bsrM.init [.input (.dataAvailable true false),
+  .input (.pduWithBsr true { regular := true })]).1.st.regular == true
+#guard slBsrSrNeeded true false true true {} 1 4 == false
+#guard slBsrSrNeeded true false true true { allowedScs := some [0] } 1 4 == true
+#guard slBsrSrNeeded true false true true { maxPuschDuration := some 2 } 1 4 == true
+#guard slBsrReportedLcgs .truncatedPrioritized (fun n : Nat => n == 2) [1, 2, 3] 8 == [2]
+#guard slBsrReportedLcgs .truncated (fun n : Nat => n == 2) [1, 2, 3] 8 == [1, 2, 3]
 #guard slLbtSrNeedsRa false == true
 
 def csiM := (SlCsiMachine 20 true).toMachine .canonical
@@ -400,22 +425,35 @@ def slActive (s : TState SlDrxState SlDrxTimer) : Bool := slActiveTime s.timers 
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0)] ++ List.replicate 4 .tick)).1 == false
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0)] ++ List.replicate 3 .tick)).1 == true
 -- An SCI for a new transmission extends the Active time with the inactivity timer.
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 6 .tick)).1 == true
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 7 .tick)).1 == false
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx false)] ++ List.replicate 4 .tick)).1 == false
+-- The machine is the unicast pair of this UE (0x0A1234) and the peer (0x0B5678).
+def drxSci (srcId dstId : Nat) : TInput SlDrxInput :=
+  .input (.sciNewTx 0x0A1234 0x0B5678 { srcId, dstId, cast := .unicast } {})
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x78 0x1234] ++ List.replicate 6 .tick)).1 == true
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x78 0x1234] ++ List.replicate 7 .tick)).1 == false
+-- Another source or destination, or outside Active time: the inactivity timer does not start.
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x79 0x1234] ++ List.replicate 4 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), drxSci 0x78 0x1235] ++ List.replicate 4 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([drxSci 0x78 0x1234] ++ List.replicate 2 .tick)).1 == false
+#guard slSciStartsInactivity 0x0A1234 0x0B5678 { srcId := 0, dstId := 0x5678, cast := .groupcast }
+#guard slGroupcastTxInactivity true .groupcast == [.start .inactivityDelay 1]
+#guard slGroupcastTxInactivity true .unicast == []
 -- An SL DRX Command MAC CE stops the on-duration and inactivity timers.
 #guard slActive (drxM.run drxM.init [.input (.subframe 2 0), .input .drxCommand]).1 == false
+-- Outside Active time an SCI starts no HARQ RTT timer.
+#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 1 2 {}), .input (.decoded 3 false)]
+  ++ List.replicate 3 .tick)).1 == false
 -- HARQ RTT then retransmission timer: RTT (2 slots + delay 1), data not decoded, retransmission timer 5 slots.
+def drxAwake : SlActiveFlags := { csiPending := true }
 def drxR : List (TInput SlDrxInput) :=
-  [.input (.sciTx 3 1 2), .input (.decoded 3 false)] ++ List.replicate 2 .tick
+  [.input (.sciTx 3 1 2 drxAwake), .input (.decoded 3 false)] ++ List.replicate 2 .tick
 #guard slActive (drxM.run drxM.init drxR).1 == false
 #guard slActive (drxM.run drxM.init (drxR ++ [.tick])).1 == true
 #guard slActive (drxM.run drxM.init (drxR ++ List.replicate 5 .tick)).1 == true
 #guard slActive (drxM.run drxM.init (drxR ++ List.replicate 6 .tick)).1 == false
 -- Decoded data: no retransmission timer.
-#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 1 2), .input (.decoded 3 true)] ++ List.replicate 4 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 1 2 drxAwake), .input (.decoded 3 true)] ++ List.replicate 4 .tick)).1 == false
 -- A NACK not transmitted due to UL/SL prioritization also starts it.
-#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 0 2), .input (.nackNotTransmitted 3)] ++ List.replicate 3 .tick)).1 == true
+#guard slActive (drxM.run drxM.init ([.input (.sciTx 3 0 2 drxAwake), .input (.nackNotTransmitted 3)] ++ List.replicate 3 .tick)).1 == true
 -- Slot offset delays the on-duration timer.
 def drxO := (SlDrxMachine { onDurationTicks := 4, inactivityTicks := 6, retxTicks := 5, cycleMs := 160,
                             startOffset := 20, slotOffsetTicks := 2 }).toMachine .canonical

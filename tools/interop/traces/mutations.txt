@@ -92,3 +92,53 @@ replace ho_refused 461 model.amf-handover 005540020001 005540020009
 replace ho_refused 460 ngap.release-target 007200024002 007200024007
 drop ho_refused 461 ngap.ho-answered
 replace ho_cancelled 455 machine.handover 000f40020140 000f40020280
+
+# Paging: a connected UE that is paged, the wrong tracking area, a paging without outcome, a
+# failure notification that is lost or repeated
+drop paging_silent 446 ngap.paging-idle
+replace paging_silent 473 ngap.paging-tai 99f907000001 99f907000002
+drop paging_lost 513 ngap.paging-answered
+drop paging_silent 527 nas.service-type
+duplicate paging_silent 527 sbi.paging-failed
+
+# Authentication failures and reject: a wrong MAC-S in AUTS, the wrong failure cause, and a
+# cause (#76) that the UE must not accept without integrity protection
+replace auth_resync 99 aka.auts-mac e6429d6a e6429d6b
+replace auth_mac_failure 122 model.ue-aka 7e005914 7e005915
+replace plmn_rejected 26 model.ue-accepts 7e00440b 7e00444c
+
+# EPS, S6a: a vector of the HSS that does not follow from the key, and an AVP without its M flag
+replace eps_session 69 s6a.kasme 739a18faff96 739a18faff97
+replace eps_session 69 s6a.xres 79ae299e87644a8a 79ae299e87644a8b
+replace eps_session 69 s6a.autn 76b74dba9225cc5a 76b74dba9225cc5b
+replace eps_session 69 s6a.avp-flags 000005a8c0000014 000005a880000014
+
+# EPS NAS: another challenge or response, a message changed under its MAC, a NAS COUNT used
+# twice, the short MAC of the SERVICE REQUEST, the wrong failure cause, a wrong discriminator
+replace eps_session 70 eps.challenge c49a0701862640ec c49a0701862640ed
+replace eps_session 72 eps.res 79ae299e87644a8a 79ae299e87644a8b
+replace eps_session 73 eps.mac 075d220002f070c1 075d220002f070c0
+duplicate eps_session 88 eps.count
+replace eps_session 183 eps.short-mac c703b46b c703b46c
+replace eps_wrong_key 66 eps.failure-cause 075c14 075c15
+replace eps_wrong_key 67 eps.nas-plain 020754 020454
+
+# EPS, what the MME gives the eNB: K_eNB, the UE security capabilities, the SGW tunnel, and a
+# message that lacks a mandatory IE
+replace eps_session 112 eps.kenb 6070ad491aaafa88 6070ad491aaafa89
+replace eps_session 112 eps.capability 006b00051c000e 006b00051c0006
+replace eps_session 112 eps.tunnel ac1e002b000000f14127 ac1e002b000000f24127
+replace eps_session 72 s1ap.ie-structure 006440080099f907 006240080099f907
+
+# GTPv2-C: a response with another sequence number or TEID, a Create Session Request without
+# the mandatory RAT Type
+replace eps_session 127 gtpv2.sequence 4823002a0000000100000200 4823002a0000000100000900
+replace eps_session 122 gtpv2.teid 4822001e00000004 4822001e00000005
+replace eps_session 91 gtpv2.ie-presence 5200010006 f000010006
+replace eps_session 91 gtpv2.ie-known 5200010006 f000010006
+
+# EPS tunnels and UE address: in S11, PFCP and the user plane
+replace eps_session 122 eps.tunnel ac1e0032 ac1e0033
+replace eps_session 123 eps.tunnel 010000000001ac1e0032 010000000009ac1e0032
+replace eps_session 130 eps.tunnel 30ff0054000000f1 30ff0054000000f2
+replace eps_session 130 eps.ue-ip 0a2d00020a2d0001 0a2d00090a2d0001

@@ -49,7 +49,6 @@ structure Association where
   deriving DecidableEq, Repr
 
 /-- SSET uses one association per set, the Node ID being the set's FQDN. -/
-@[req "REQ-29244-5.22.2-001"]
 def ssetAssociation (setFqdn : Nat) (alternatives : List Entity) : Association :=
   ⟨setFqdn, setFqdn, .sset, alternatives⟩
 
@@ -81,8 +80,7 @@ def fSeidUnique (sessions : List Session) : Bool :=
   decide (sessions.map fun s => (s.smfSet, s.cpAddress, s.cpSeid)).Nodup
 
 /-- Which SMFs may send requests for a session: any SMF of the same set. -/
-@[req "REQ-29244-5.22.2-008" "REQ-29244-5.22.2-009" "REQ-29244-5.22.3-017"
-  "REQ-29244-5.22.3-019"]
+@[req "REQ-29244-5.22.3-017" "REQ-29244-5.22.3-019"]
 def mayRequest (requesterSet : Nat) (s : Session) : Bool := requesterSet == s.smfSet
 
 /-- Session level alternative addresses replace those of the association. -/
@@ -124,7 +122,6 @@ theorem selectAlternative_preferred (l : List Entity) (e : Entity)
 
 /-- How the UPF finds an alternative SMF: the alternative addresses, else the SMF
 set FQDN through DNS or NRF. -/
-@[req "REQ-29244-5.22.2-012"]
 def discover (alts : List Entity) (dns : List Entity) : Option Entity :=
   (selectAlternative alts).orElse fun _ => selectAlternative dns
 
@@ -166,13 +163,11 @@ def answer (me : Entity) (s : Session) (r : UpfRequest) (overloaded : Bool)
 
 /-- A forwarded request is answered by the new entity, which gives its CP
 F-SEID. -/
-@[req "REQ-29244-5.22.2-017" "REQ-29244-5.22.3-024"]
 def forward (s : Session) (new : Entity) (seid : Option Nat) : Answer :=
   .forwarded { s with owner := new.smf, cpAddress := new.address, cpSeid := seid.getD s.cpSeid }
 
 /-- An SMF updates the CP F-SEID in a modification; the new one provides its own
 Node ID. -/
-@[req "REQ-29244-5.22.2-018" "REQ-29244-5.22.3-018" "REQ-29244-5.22.3-020"]
 def updateFSeid (s : Session) (address : Nat) (seid : Option Nat) (nodeId : Nat) : Session :=
   { s with cpAddress := address, cpSeid := seid.getD s.cpSeid, owner := nodeId }
 
@@ -190,7 +185,8 @@ inductive Report where
 
 /-- The report that moves a session: UISR if nothing else is to be reported or
 uplink packets wait, with the pending flag in the latter case. -/
-@[req "REQ-29244-5.22.2-021" "REQ-29244-5.22.2-022" "REQ-29244-5.22.2-023"]
+@[req "REQ-29244-5.22.2-021" "REQ-29244-5.22.2-022" "REQ-29244-5.22.2-023"
+  "REQ-29244-5.22.2-024"]
 def moveReport (other : Option Nat) (pendingUplink : Bool) : Report × Bool :=
   if pendingUplink then (.uisr, true)
   else match other with
@@ -198,11 +194,9 @@ def moveReport (other : Option Nat) (pendingUplink : Bool) : Report × Bool :=
     | some t => (.other t, false)
 
 /-- The same rules under MPAS. -/
-@[req "REQ-29244-5.22.3-031" "REQ-29244-5.22.3-032" "REQ-29244-8.2.119-003"]
 theorem moveReport_pending (o : Option Nat) : moveReport o true = (.uisr, true) := rfl
 
 /-- With another report the report type follows its content. -/
-@[req "REQ-29244-5.22.2-024" "REQ-29244-5.22.3-033"]
 theorem moveReport_other (t : Nat) : moveReport (some t) false = (.other t, false) := rfl
 
 /-- Reasons in the SMF Change Reason IE. -/
@@ -221,7 +215,6 @@ structure Upf where
   deriving Repr
 
 /-- Associations are identified by the Node ID. -/
-@[req "REQ-29244-5.22.3-008"]
 def find (u : Upf) (nodeId : Nat) : Option Association :=
   u.associations.find? (·.nodeId == nodeId)
 
@@ -248,11 +241,10 @@ theorem release_last_deletes (u : Upf) (n s : Nat)
   exact hx.2
 
 /-- The peer detecting a failure removes the association locally. -/
-@[req "REQ-29244-5.22.3-035"]
 def onFailure (u : Upf) (a : Association) : Upf := release u a.nodeId a.smfSet
 
 /-- Updating the SMF Set ID moves the SMF with its sessions, which stay. -/
-@[req "REQ-29244-5.22.3-013" "REQ-29244-5.22.3-014"]
+@[req "REQ-29244-5.22.3-014"]
 def changeSet (u : Upf) (nodeId newSet : Nat) : Upf :=
   ⟨u.associations.map fun a => if a.nodeId == nodeId then { a with smfSet := newSet } else a,
    u.sessions.map fun s => if s.owner == nodeId then { s with smfSet := newSet } else s⟩
@@ -268,7 +260,6 @@ def readyToTakeOver (s : Session) (mySet : Nat) : Bool := s.smfSet == mySet
 
 /-- A feature combination for this restoration: RESPS and one of the set
 models. -/
-@[req "REQ-29244-5.22.4-002"]
 def respsSupported (resps sset mpas : Bool) : Bool := resps && (sset || mpas)
 
 /-- The Group Id is stored, at most one per session. -/
@@ -280,7 +271,7 @@ def setFqCsid (s : Session) (c : Nat) : Session := { s with fqCsid := some c }
 
 /-- A session is selected by a set modification through its FQ-CSID, Group Id or
 CP address, and moved to a new address. -/
-@[req "REQ-29244-5.22.4-008" "REQ-29244-5.22.4-009"]
+@[req "REQ-29244-5.22.4-008"]
 def setModification (csids groups addresses : List Nat) (newAddress : Nat)
     (ss : List Session) : List Session :=
   ss.map fun s =>
@@ -297,5 +288,10 @@ Id. -/
 @[req "REQ-29244-5.22.4-010"]
 def onReportResponse (s : Session) (csid group : Option Nat) : Session :=
   { s with fqCsid := csid.orElse fun _ => s.fqCsid, groupId := group.orElse fun _ => s.groupId }
+
+/-- Clause 5.22.3: the same report rule moves a session between the SMFs of a set. -/
+@[req "REQ-29244-5.22.3-031" "REQ-29244-5.22.3-032" "REQ-29244-5.22.3-033"]
+def setMoveReport (other : Option Nat) (pendingUplink : Bool) : Report × Bool :=
+  moveReport other pendingUplink
 
 end FiveGLean.TS29244.SmfSet

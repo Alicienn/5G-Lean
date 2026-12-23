@@ -448,6 +448,9 @@ inductive DataType where
   | location
   | cryptographicMaterial
   | authorizationToken
+  /-- Content of SMS over SBI: not a data type of clause 13.2.3.2, but one that clause
+  5.9.3.3 makes confidential on N32-f. -/
+  | smsContent
   | other
   deriving DecidableEq, Repr
 

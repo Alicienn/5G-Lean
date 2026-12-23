@@ -27,22 +27,37 @@ structure Info where
   start : Option Nat
   deriving DecidableEq, Repr
 
-/-- The MME takes the values given, a missing start being the reception time, and may send both
-back. -/
-@[req "REQ-24301-4.11.4-002", req "REQ-24301-4.11.4-003", req "REQ-24301-4.11.4-004",
-  req "REQ-24301-4.11.4-005"]
-def mmeAccepts (report : Info) (receivedAt : Nat) : Info :=
-  { report with start := some (report.start.getD receivedAt) }
+/-- The MME may take over the duration and the start that the UE provided, each on its own, instead
+of its own values. -/
+@[req "REQ-24301-4.11.4-002", req "REQ-24301-4.11.4-003"]
+def mmeDetermines (considerDuration considerStart : Bool) (own report : Info) : Info :=
+  { duration := if considerDuration && report.duration.isSome then report.duration else own.duration
+    start := if considerStart && report.start.isSome then report.start else own.start }
 
-/-- The MME may adapt T3412, eDRX and PSM values to the offset and the period. -/
-@[req "REQ-24301-4.11.4-006"]
-def periodicValue (configured offset : Nat) (info : Info) : Nat :=
-  max configured (info.duration.getD 0 + offset)
+/-- The accept messages that may carry the unavailability information back. -/
+inductive Accept where
+  | attachAccept
+  | tauAccept
+  deriving DecidableEq, Repr
 
-/-- The random offset is at most the stored maximum; the update is sent that long before the
+/-- The MME may give the UE the duration, the start or both, in either accept message. -/
+@[req "REQ-24301-4.11.4-004"]
+def acceptUnavailability (_c : Accept) (sendDuration sendStart : Bool) (period : Info) : Info :=
+  { duration := if sendDuration then period.duration else none
+    start := if sendStart then period.start else none }
+
+/-- Without a start from the UE, the period starts when the MME received the TRACKING AREA UPDATE
+REQUEST. -/
+@[req "REQ-24301-4.11.4-005"]
+def periodStart (reported : Option Nat) (requestReceivedAt : Nat) : Nat :=
+  reported.getD requestReceivedAt
+
+/-- With a stored maximum time offset, the time at which the UE sends the TRACKING AREA UPDATE
+REQUEST indicating the start of unavailability: a random offset up to the maximum before the
 coverage is lost. -/
 @[req "REQ-24301-4.11.4-007"]
-def sendTime (lossTime maxOffset random : Nat) : Nat := lossTime - random % (maxOffset + 1)
+def sendTime (lossTime : Nat) (storedMaximum : Option Nat) (random : Nat) : Option Nat :=
+  storedMaximum.map fun maximum => lossTime - random % (maximum + 1)
 
 /-- While the offset timer runs the UE attempts to update and sends no NAS signalling. -/
 def signallingBlocked (offsetRunning : Bool) : Bool := offsetRunning
@@ -61,23 +76,43 @@ inductive Wake where
   deriving DecidableEq, Repr
 
 /-- Network or emergency triggered reasons. -/
-@[req "REQ-24301-4.11.4-009", req "REQ-24301-4.11.4-010", req "REQ-24301-4.11.4-011",
-  req "REQ-24301-4.11.4-012"]
+@[req "REQ-24301-4.11.4-010", req "REQ-24301-4.11.4-011", req "REQ-24301-4.11.4-012"]
 def stopsOffsetBasic : Wake → Bool
   | .paging | .emergencyService | .emergencyPdn => true
   | _ => false
 
-/-- All reasons to stop the timer and initiate signalling. -/
-@[req "REQ-24301-4.11.4-013", req "REQ-24301-4.11.4-014", req "REQ-24301-4.11.4-015",
-  req "REQ-24301-4.11.4-016"]
+/-- Also an emergency services fallback and a new tracking area, besides the exception data and
+IMSI offset cases below. -/
+@[req "REQ-24301-4.11.4-013", req "REQ-24301-4.11.4-014"]
 def stopsOffsetOther (w : Wake) : Bool :=
   stopsOffsetBasic w || match w with
     | .emergencyFallback | .newTrackingArea | .exceptionData | .imsiOffset => true
     | _ => false
 
+/-- The exception data reason: the UE is allowed to use exception data reporting and has user data
+of an exceptional event. -/
+@[req "REQ-24301-4.11.4-015"]
+def exceptionDataWake (allowed dataOfExceptionalEvent : Bool) : Option Wake :=
+  if allowed && dataOfExceptionalEvent then some .exceptionData else none
+
+/-- The IMSI offset reason: a MUSIM UE needs to request an IMSI offset value. -/
+@[req "REQ-24301-4.11.4-016"]
+def imsiOffsetWake (musim needsImsiOffset : Bool) : Option Wake :=
+  if musim && needsImsiOffset then some .imsiOffset else none
+
 /-- A UE using AC 11 to 15 too. -/
 @[req "REQ-24301-4.11.4-017"]
 def stopsOffset (w : Wake) : Bool := stopsOffsetOther w || w = .highPriorityAccess
+
+/-- What the UE does about the offset timer for a reason to wake up. -/
+structure WakeReaction where
+  stopsOffsetTimer : Bool
+  initiatesNasSignalling : Bool
+  deriving DecidableEq, Repr
+
+/-- For each of the reasons the UE stops the timer and initiates NAS signalling. -/
+@[req "REQ-24301-4.11.4-009"]
+def onWake (w : Wake) : WakeReaction := ⟨stopsOffset w, stopsOffset w⟩
 
 /-- At expiry of the offset timer the UE updates the tracking area. -/
 @[req "REQ-24301-4.11.4-018"]
@@ -86,33 +121,92 @@ def onOffsetExpiry (expired : Bool) : Option String :=
 
 /-- Whether the UE must report the end of the unavailability period: not when the EUPR bit says
 it need not. -/
-@[req "REQ-24301-4.11.4-019", req "REQ-24301-4.11.4-020", req "REQ-24301-4.11.4-025"]
+@[req "REQ-24301-4.11.4-020"]
 def updateOnReturn (euprNotNeeded periodEnded inRegistrationArea offsetExpired : Bool) : Bool :=
   !euprNotNeeded && periodEnded && inRegistrationArea && offsetExpired
 
-/-- On activation of the period the NAS timers stop, except those listed (here a parameter), and
-the attempt counters restart. -/
+/-- What a UE that need not report the end of the period does on its return to coverage. -/
+structure SilentReturn where
+  choosesRegisteredSubstate : Bool
+  updateRequiredAtPeriodEnd : Bool
+  deriving DecidableEq, Repr
+
+/-- With "UE does not need to report end of unavailability period", on return to coverage in a TAI
+of the list. -/
+@[req "REQ-24301-4.11.4-019"]
+def returnWithoutReport (euprNotNeeded inTaiList : Bool) : Option SilentReturn :=
+  if euprNotNeeded && inTaiList then some ⟨true, false⟩ else none
+
+/-- What the UE does when it comes out of the unavailability period. -/
+structure Leaving where
+  activatesAs : Bool
+  updatesTrackingArea : Bool
+  deriving DecidableEq, Repr
+
+/-- It activates a deactivated AS layer and may update the tracking area. -/
+@[req "REQ-24301-4.11.4-025"]
+def onLeavingPeriod (asDeactivated choosesUpdate : Bool) : Leaving :=
+  ⟨asDeactivated, choosesUpdate⟩
+
+/-- The NAS timers of clause 4.11.4: those named as kept, and all others. -/
+inductive NasTimer where
+  | t3451 | t3452 | t3412 | t3324 | t3346 | t3396 | t3444 | t3445 | t3447 | t3448 | backoff
+  | t3245 | t3247
+  /-- The periodic search for HPLMN, EHPLMN or higher prioritized PLMNs. -/
+  | timerT
+  | tSense | timerTd | timerTe | timerTh
+  /-- The entry of "PLMNs not allowed to operate at the present UE location". -/
+  | notAllowedPlmn
+  /-- The entry of "LSP PLMNs not allowed to operate at the present UE location". -/
+  | notAllowedLspPlmn
+  | other
+  deriving DecidableEq, Repr
+
+/-- Only the named timers keep running. -/
+def keptInUnavailability : NasTimer → Bool
+  | .other => false
+  | _ => true
+
+/-- The effect of activating the unavailability period. -/
+structure Activation where
+  running : List NasTimer
+  /-- Stopped timers, whose procedures are aborted. -/
+  stopped : List NasTimer
+  attachAttemptCounter : Nat
+  trackingAreaUpdatingAttemptCounter : Nat
+  serviceRequestAttemptCounter : Nat
+  mayDeactivateAs : Bool
+  deriving DecidableEq, Repr
+
+/-- When the period is activated due to discontinuous coverage, the timers not named stop, their
+procedures are aborted, the three attempt counters are reset and the AS may be deactivated. -/
 @[req "REQ-24301-4.11.4-021"]
-def onActivation (running : List String) (kept : String → Bool) : List String × (Nat × Nat × Nat) :=
-  (running.filter kept, (0, 0, 0))
+def onActivation (dueToDiscontinuousCoverage : Bool) (running : List NasTimer) :
+    Option Activation :=
+  if dueToDiscontinuousCoverage then
+    some ⟨running.filter keptInUnavailability, running.filter (!keptInUnavailability ·), 0, 0, 0,
+      true⟩
+  else none
 
-/-- The AS may be deactivated after the procedure, or only after the start time when one was
-given. -/
+/-- After the successful update, the UE may deactivate the AS and enter
+EMM-REGISTERED.NO-CELL-AVAILABLE: at once without a provided start, else only after the start. -/
 @[req "REQ-24301-4.11.4-022", req "REQ-24301-4.11.4-023"]
-def mayDeactivateAs (start : Option Nat) (now : Nat) : Bool :=
-  match start with
-  | some s => s ≤ now
-  | none => true
+def mayEnterNoCellAvailable (updateCompleted : Bool) (start : Option Nat) (now : Nat) : Bool :=
+  updateCompleted && match start with
+    | some s => s ≤ now
+    | none => true
 
-/-- A detach during the period may be local. -/
+/-- The state after a local detach during the unavailability period. -/
+inductive AfterLocalDetach where
+  | deregisteredNoCellAvailable
+  deriving DecidableEq, Repr
+
+/-- A UE in the unavailability period that needs to detach may do so locally. -/
 @[req "REQ-24301-4.11.4-024"]
-def localDetachAllowed (unavailable needsDetach : Bool) : Bool := unavailable && needsDetach
+def localDetach (unavailable needsDetach choosesLocal : Bool) : Option AfterLocalDetach :=
+  if unavailable && needsDetach && choosesLocal then some .deregisteredNoCellAvailable else none
 
 /-! ## Store and Forward operation -/
-
-/-- Support is optional on both sides. -/
-@[req "REQ-24301-4.11.5.1-001", req "REQ-24301-4.11.5.1-002"]
-def sfAvailable (ue net : Bool) : Bool := ue && net
 
 /-- The messages the MME stores when a feeder link is needed. -/
 inductive Uplink where
@@ -123,7 +217,7 @@ inductive Uplink where
   | other
   deriving DecidableEq, Repr
 
-/-- Store and proceed later when the feeder link is missing. -/
+/-- Store the message, to proceed when the feeder link becomes available. -/
 @[req "REQ-24301-4.11.5.1-003"]
 def mmeStores (sfMode needsFeeder feederAvailable : Bool) (m : Uplink) : Bool :=
   sfMode && needsFeeder && !feederAvailable && m != .other
@@ -134,9 +228,18 @@ structure Timers where
   t3452 : Option Nat
   deriving DecidableEq, Repr
 
-/-- Starting one stops the other. -/
+/-- Which of the two wait timers. -/
+inductive WaitTimer where
+  | t3451
+  | t3452
+  deriving DecidableEq, Repr
+
+/-- Starting one of the timers stops the other. -/
 @[req "REQ-24301-4.11.5.2-001"]
-def start3451 (_t : Timers) (v : Nat) : Timers := ⟨some v, none⟩
+def startTimer (_old : Timers) (which : WaitTimer) (v : Nat) : Timers :=
+  match which with
+  | .t3451 => ⟨some v, none⟩
+  | .t3452 => ⟨none, some v⟩
 
 /-- The value of T3452 after a reject with cause #83 without integrity protection: the received
 one at the first attempt within the maximum, else the received one or a random value between 30
@@ -146,9 +249,14 @@ def t3452Value (attempt received maximum random : Nat) (useRandom : Bool) : Nat 
   if attempt = 1 && received ≤ maximum then received
   else if useRandom then 1800 + random % 1801 else received
 
-/-- Stop both and start T3452. -/
+/-- A reject with cause #83 without integrity protection that includes the S&F wait time duration:
+stop both timers and start T3452. -/
 @[req "REQ-24301-4.11.5.2-002"]
-def on83 (_t : Timers) (v : Nat) : Timers := ⟨none, some v⟩
+def onReject (integrityProtected : Bool) (cause : Nat) (waitTime : Option Nat) (t : Timers) :
+    Timers :=
+  match waitTime with
+  | some v => if !integrityProtected && cause = 83 then ⟨none, some v⟩ else t
+  | none => t
 
 /-- After enough attempts the UE may look elsewhere. -/
 @[req "REQ-24301-4.11.5.2-006"]
@@ -158,14 +266,17 @@ def mayLeave (attempts threshold : Nat) : Bool := 1 ≤ threshold && threshold �
 structure Cell where
   areaInTaiList : Bool
   inBroadcastAreas : Bool
+  /-- Same satellite ID as the cell from which the S&F parameters were received. -/
   sameSatellite : Bool
+  /-- Same satellite ID as a cell over which MT signalling or MT data was received. -/
+  sameSatelliteAsMt : Bool
   deriving DecidableEq, Repr
 
-/-- While T3451 runs, no procedure in the TAI list unless the satellite is the same; MT traffic
-over that satellite allows it. -/
+/-- While T3451 runs, no procedure in the TAI list unless the satellite is that of the parameters;
+MT traffic allows procedures over its satellite too. -/
 @[req "REQ-24301-4.11.5.2-007", req "REQ-24301-4.11.5.2-008"]
-def blocked3451 (running mtReceived : Bool) (c : Cell) : Bool :=
-  running && c.areaInTaiList && !c.sameSatellite && !(mtReceived && c.sameSatellite)
+def blocked3451 (running : Bool) (c : Cell) : Bool :=
+  running && c.areaInTaiList && !c.sameSatellite && !c.sameSatelliteAsMt
 
 /-- While T3452 runs, no procedure in the areas broadcast when the parameters were received, or in
 the TAI list when those areas were part of it. -/
@@ -173,18 +284,26 @@ the TAI list when those areas were part of it. -/
 def blocked3452 (running broadcastWasInList : Bool) (c : Cell) : Bool :=
   running && if broadcastWasInList then c.areaInTaiList else c.inBroadcastAreas
 
-/-- Where a successful attach or update took place. -/
-inductive Success where
-  | nonSfCell
-  | sfCellOutsideList
+/-- The events that may stop the wait timers. A success is a successful attach or tracking area
+update. -/
+inductive StopEvent where
+  | successNonSfCell
+  | successSfCell (inTaiList inBroadcastAreas : Bool)
+  | successNewPlmn
+  | paging
+  | intersystemChangeFromS1
+  | detachRequest
   deriving DecidableEq, Repr
 
-/-- The timers stop on a success through another kind of cell or area. -/
+/-- The timers stop on the listed events; a success in an S&F cell counts outside the TAI list when
+the broadcast areas were part of it, and outside the broadcast areas otherwise. -/
 @[req "REQ-24301-4.11.5.2-011", req "REQ-24301-4.11.5.2-012", req "REQ-24301-4.11.5.2-013"]
-def onSuccess (t : Timers) (s : Success) (broadcastWasInList : Bool) : Timers :=
-  match s with
-  | .nonSfCell => ⟨none, none⟩
-  | .sfCellOutsideList => if broadcastWasInList then ⟨none, none⟩ else t
+def onStopEvent (t : Timers) (e : StopEvent) (broadcastWasInList : Bool) : Timers :=
+  match e with
+  | .successSfCell inTaiList inBroadcastAreas =>
+    if (if broadcastWasInList then !inTaiList else !inBroadcastAreas) then ⟨none, none⟩ else t
+  | .successNonSfCell | .successNewPlmn | .paging | .intersystemChangeFromS1 | .detachRequest =>
+    ⟨none, none⟩
 
 /-- What the UE stores from the S&F parameters. -/
 structure Stored where

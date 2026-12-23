@@ -391,6 +391,19 @@ available). -/
 def buildSlaa (c2 : Option Bool) : Option SlaaContainer :=
   c2.map fun avail => ⟨true, avail⟩
 
+/-- The MA PDU session request or upgrade permission of a PDN connection established in S1
+mode (and not associated with the control plane only indication): the UE may request the
+modification into an MA PDU session or allow the network to upgrade the PDU session; in the
+second case the MA PDU session information IE says "MA PDU session network upgrade is
+allowed" and the request type is "modification request". -/
+def maUpgradeAllowedIn (f : ModFacts) : Bool := f.maIntent == some .allowUpgrade && !f.init.cpOnly
+
+/-- The request says "MA PDU session network upgrade is allowed" when the UE allows the upgrade;
+for a PDN connection established in S1 mode, only without the control plane only indication. -/
+@[req "REQ-24501-6.4.2.2-053"]
+def maUpgradeIe (f : ModFacts) : Bool :=
+  if f.s1Ctx then maUpgradeAllowedIn f else f.maIntent == some .allowUpgrade
+
 /-- The contents of the PDU SESSION MODIFICATION REQUEST (clause 6.4.2.2) for the PTI `pti`.
 When the UE requests QoS differentiation for non-3GPP devices, the message contains the
 Non-3GPP device information IE and no other parameter (the UE "should not" include others). -/
@@ -420,7 +433,7 @@ def buildContent (f : ModFacts) (pti : Pti) : ReqContent :=
       slaa := buildSlaa f.c2
       delayBudget := f.delayBudget
       ursp := f.urspSupported && f.urspReportRequired
-      maUpgradeAllowed := f.maIntent == some .allowUpgrade
+      maUpgradeAllowed := maUpgradeIe f
       epco := buildEpco f }
 
 /-- The UE shall initiate the procedure to negotiate the IP header compression configuration
@@ -439,13 +452,6 @@ request". The UE then starts T3581. -/
 def transportOf (f : ModFacts) (c : ReqContent) : Transport :=
   { psi := f.psi, msg := c
     requestType := if f.init.purpose == .psDataOff then none else some .modificationRequest }
-
-/-- The MA PDU session request or upgrade permission of a PDN connection established in S1
-mode (and not associated with the control plane only indication): the UE may request the
-modification into an MA PDU session or allow the network to upgrade the PDU session; in the
-second case the MA PDU session information IE says "MA PDU session network upgrade is
-allowed" and the request type is "modification request". -/
-def maUpgradeAllowedIn (f : ModFacts) : Bool := f.maIntent == some .allowUpgrade && !f.init.cpOnly
 
 /-! ## Well-formedness of the QoS and MBS contents -/
 

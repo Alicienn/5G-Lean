@@ -28,15 +28,26 @@ inductive Target where
   | eutra5gc
   deriving DecidableEq, Repr
 
-/-- A handover can be triggered by radio conditions, load or a service such as
-voice, for which an NR source may move to E-UTRA connected to 5GC. -/
+/-- The handover targets that a source node may choose: always another NG-RAN node, and also
+E-UTRA connected to 5GC for an NR source when a service such as a voice QoS flow triggers it. -/
 @[req "REQ-23502-4.9.1.1-001"]
-def targetFor (c : HandoverCause) (sourceIsNr voiceFlow : Bool) : Target :=
-  if c == .service && sourceIsNr && voiceFlow then .eutra5gc else .ngRan
+def handoverTargetsAllowed (cause : HandoverCause) (sourceIsNr voiceFlow : Bool) : List Target :=
+  if cause == .service && sourceIsNr && voiceFlow then [.ngRan, .eutra5gc] else [.ngRan]
 
-/-- The N2 based handover may also serve intra node handover. -/
+/-- An inter NG-RAN node handover procedure. -/
+inductive Procedure where
+  /-- Handover over the Xn reference point. -/
+  | xn
+  /-- Handover over the N2 reference point. -/
+  | n2
+  deriving DecidableEq, Repr
+
+/-- The procedures of clause 4.9.1 usable between two nodes: the N2 based one also serves a
+handover within one NG-RAN node. -/
 @[req "REQ-23502-4.9.1.1-002"]
-def n2Usable (_intraNode : Bool) : Bool := true
+def proceduresFor (sourceNode targetNode : Nat) (xnAvailable : Bool) : List Procedure :=
+  if sourceNode = targetNode then [.n2]
+  else if xnAvailable then [.xn, .n2] else [.n2]
 
 /-- Selected network indicated to the target. -/
 structure Restrictions where
@@ -65,21 +76,28 @@ failed. -/
 @[req "REQ-23502-4.9.1.2.1-004" "REQ-23502-4.9.1.3.1-009"]
 def maySendToAmf (s : HoState) : Bool := s == .completed || s == .failed
 
+/-- A rejection of an N2 downlink procedure by the NG-RAN. -/
+structure N2Rejection where
+  /-- The rejected procedure. -/
+  procedure : Nat
+  /-- The rejection says that a handover is in progress. -/
+  handoverInProgress : Bool
+  deriving DecidableEq, Repr
+
+/-- The N2 procedure that the AMF may reattempt: one rejected because of a handover, once that
+handover completed or failed, while the AMF still serves the UE. -/
+@[req "REQ-23502-4.9.1.2.1-003" "REQ-23502-4.9.1.3.1-005"]
+def reattemptAfterHandover (rejection : N2Rejection) (s : HoState) (stillServing : Bool) :
+    Option Nat :=
+  if rejection.handoverInProgress && maySendToAmf s && stillServing then
+    some rejection.procedure
+  else none
+
 /-- The sender re-attempts on a completion or failure message, or on expiry of the
 guard timer, up to a configured number of times. -/
 @[req "REQ-23502-4.9.1.2.1-005" "REQ-23502-4.9.1.3.1-010"]
 def mayRetry (attempts limit : Nat) (outcomeSeen guardExpired : Bool) : Bool :=
   attempts < limit && (outcomeSeen || guardExpired)
-
-/-- An N2 procedure rejected because a handover is in progress may be re-attempted
-by the AMF once the handover is over, while it still serves the UE. -/
-@[req "REQ-23502-4.9.1.2.1-003" "REQ-23502-4.9.1.3.1-005"]
-def mayReattemptN2 (s : HoState) (stillServing : Bool) : Bool :=
-  maySendToAmf s && stillServing
-
-/-- The MBSR-UE may hand over without any PDU session. -/
-@[req "REQ-23502-4.9.1.2.1-006" "REQ-23502-4.9.1.3.1-011"]
-def allowedSessionCount (mbsrUe : Bool) (sessions : Nat) : Bool := mbsrUe || 0 < sessions
 
 /-- UE radio capability information available to the target node. -/
 structure RadioCapability where
@@ -104,8 +122,7 @@ def interPlmnCapability (targetSupportsId : Bool) (id : Nat) (cap : List UInt8) 
 
 /-- The target uses its locally stored capabilities for the ID, else asks the
 core, and falls back to what the source sent. -/
-@[req "REQ-23502-4.9.1.2.2-003" "REQ-23502-4.9.1.2.2-004" "REQ-23502-4.9.1.2.2-005"
-  "REQ-23502-4.9.1.2.2-006"]
+@[req "REQ-23502-4.9.1.2.2-003" "REQ-23502-4.9.1.2.2-004" "REQ-23502-4.9.1.2.2-006"]
 def usedCapability (c : RadioCapability) (fromCore : Option (List UInt8)) :
     Option (List UInt8) :=
   match c.id with
@@ -113,11 +130,26 @@ def usedCapability (c : RadioCapability) (fromCore : Option (List UInt8)) :
   | some _ => c.stored.orElse fun _ => fromCore.orElse fun _ => c.received
 
 /-- The same selection for the N2 based handover at the T-RAN. -/
-@[req "REQ-23502-4.9.1.3.2-012" "REQ-23502-4.9.1.3.2-013" "REQ-23502-4.9.1.3.2-014"
-  "REQ-23502-4.9.1.3.2-015"]
+@[req "REQ-23502-4.9.1.3.2-013" "REQ-23502-4.9.1.3.2-014" "REQ-23502-4.9.1.3.2-016"]
 def usedCapabilityN2 (c : RadioCapability) (fromAmf : Option (List UInt8)) :
     Option (List UInt8) :=
   usedCapability c fromAmf
+
+/-- The request of the target node to the core network for the full capabilities of an ID that it
+has not stored. -/
+@[req "REQ-23502-4.9.1.2.2-005" "REQ-23502-4.9.1.3.2-015"]
+def capabilityRequest (c : RadioCapability) : Option Nat :=
+  match c.id, c.stored with
+  | some i, none => some i
+  | _, _ => none
+
+/-- With an ID, no capabilities in the Source to Target container and none stored for the ID, the
+T-RAN requests them from the T-AMF. -/
+@[req "REQ-23502-4.9.1.3.2-012"]
+def requiredCapabilityRequest (c : RadioCapability) : Option Nat :=
+  match c.id, c.received, c.stored with
+  | some i, none, none => some i
+  | _, _, _ => none
 
 /-- Without a capability ID the received capabilities are used. -/
 theorem usedCapability_noId (r s f : Option (List UInt8)) :
@@ -129,7 +161,7 @@ theorem usedCapability_stored (i : Nat) (r f : Option (List UInt8)) (s : List UI
 
 /-- The core is asked only when nothing is stored, and capabilities obtained from
 the source are not cached for other UEs with the same ID. -/
-@[req "REQ-23502-4.9.1.3.2-016" "REQ-23502-4.9.1.3.2-017" "REQ-23502-4.9.1.2.2-007"]
+@[req "REQ-23502-4.9.1.3.2-017" "REQ-23502-4.9.1.2.2-007"]
 def cacheAfter (c : RadioCapability) (fromCore : Option (List UInt8)) : Option (List UInt8) :=
   c.stored.orElse fun _ => fromCore
 
@@ -145,13 +177,28 @@ structure UsageReport where
 
 /-- The source node may report secondary RAT usage, only when configured and once
 the target confirmed the handover (Xn) or when it has data (N2). -/
-@[req "REQ-23502-4.9.1.2.2-008" "REQ-23502-4.9.1.2.2-009" "REQ-23502-4.9.1.3.3-002"]
+@[req "REQ-23502-4.9.1.2.2-008" "REQ-23502-4.9.1.2.2-009"]
 def usageReport (configured confirmed : Bool) (data : List Nat) : Option UsageReport :=
   if configured && confirmed && !data.isEmpty then some ⟨data, true⟩ else none
 
-/-- With the Handover Flag the AMF buffers the report before forwarding it. -/
+/-- In the N2 based handover, the source node may report secondary RAT usage when the PLMN
+configured it and it has data to report. -/
+@[req "REQ-23502-4.9.1.3.3-002"]
+def usageReportN2 (configured : Bool) (data : List Nat) : Option UsageReport :=
+  if configured && !data.isEmpty then some ⟨data, true⟩ else none
+
+/-- What the AMF does with a usage report. -/
+inductive ReportHandling where
+  /-- Buffer it and forward it later. -/
+  | bufferThenForward
+  /-- Forward it at once. -/
+  | forwardNow
+  deriving DecidableEq, Repr
+
+/-- The Handover Flag makes the AMF buffer the report before it forwards it. -/
 @[req "REQ-23502-4.9.1.2.2-010" "REQ-23502-4.9.1.3.3-003"]
-def amfBuffers (r : UsageReport) : Bool := r.handoverFlag
+def amfHandlesReport (r : UsageReport) : ReportHandling :=
+  if r.handoverFlag then .bufferThenForward else .forwardNow
 
 /-- One QoS flow of a PDU session offered to the target. -/
 structure Flow where
@@ -180,7 +227,7 @@ inductive Outcome where
 /-- The target rejects a session it cannot set up. When it cannot fulfil the user plane
 security enforcement, it keeps a "Preferred" session and reports it as modified, and it
 rejects the session if the value is "Required" (not preferred). -/
-@[req "REQ-23502-4.9.1.2.2-012" "REQ-23502-4.9.1.2.2-013"]
+@[req "REQ-23502-4.9.1.2.2-013"]
 def outcome (s : Session) : Outcome :=
   if s.setupFails || !s.flows.any (·.accepted) then .rejected
   else if s.securityUnfulfilled then
@@ -207,6 +254,14 @@ theorem outcome_switched (s : Session) (h : outcome s = .switched) :
         List.any_eq_true] at h1
       exact ⟨h1.2, by simpa using h2⟩
 
+/-- Whether the target NG-RAN puts a PDU Session in the PDU Sessions Rejected list: none of its
+QoS flows is accepted, its slice is not supported, or a "Required" security enforcement cannot
+be fulfilled. -/
+@[req "REQ-23502-4.9.1.2.2-012"]
+def inRejectedList (s : Session) (sliceSupported : Bool) : Bool :=
+  !s.flows.any (·.accepted) || !sliceSupported ||
+    (s.securityUnfulfilled && !s.upSecurityPreferred)
+
 /-- Accepted flows listed in the Path Switch Request, each with the alternative
 profile it fulfils. -/
 @[req "REQ-23502-4.9.1.2.2-014" "REQ-23502-4.9.1.2.2-015" "REQ-23502-4.9.1.3.2-022"]
@@ -214,8 +269,7 @@ def acceptedFlows (s : Session) : List (Nat × Option Nat) :=
   (s.flows.filter (·.accepted)).map fun f => (f.qfi, f.alternativeProfile)
 
 /-- Flows the SMF removes with a PDU Session Modification after the handover. -/
-@[req "REQ-23502-4.9.1.2.2-017" "REQ-23502-4.9.1.3.2-024" "REQ-23502-4.9.1.2.2-011"
-  "REQ-23502-4.9.1.3.2-018"]
+@[req "REQ-23502-4.9.1.2.2-017" "REQ-23502-4.9.1.3.2-024"]
 def flowsToRemove (s : Session) : List Nat := (s.flows.filter (!·.accepted)).map (·.qfi)
 
 /-- Every flow is either listed as accepted or removed. -/
@@ -225,6 +279,12 @@ theorem flows_partition (s : Session) :
   induction s.flows with
   | nil => rfl
   | cons f fs ih => cases h : f.accepted <;> simp [h] <;> omega
+
+/-- With only one AN Tunnel Info for a session, the SMF may release the QoS flows that need
+redundant transmission, by a PDU Session Modification after the handover. -/
+@[req "REQ-23502-4.9.1.2.2-011" "REQ-23502-4.9.1.3.2-018"]
+def redundantFlowsToRelease (redundantFlows : List Nat) (anTunnels : List Nat) : List Nat :=
+  if anTunnels.length == 1 then redundantFlows else []
 
 /-- The AMF rejects the path switch when none of the requested sessions was switched. With
 no session at all (an MBSR-UE, TS 23.501 clause 5.35A.3.4) there is nothing to fail. -/
@@ -237,23 +297,53 @@ def pathSwitchFails (ss : List Session) : Bool :=
 def geoSatelliteUpdate (geoBackhaul : Bool) (old new : Nat) : Option Nat :=
   if geoBackhaul && old != new then some new else none
 
-/-- The SMF may tell the UPF to discard data or stop data notifications for
-sessions that leave. -/
+/-- What the SMF tells the UPF that originated a Data Notification about a PDU Session. -/
+structure DataNotice where
+  /-- The UPF. -/
+  upf : Nat
+  /-- The PDU Session. -/
+  session : Nat
+  /-- Discard downlink data. -/
+  discard : Bool
+  /-- Send no further Data Notification. -/
+  stopNotifications : Bool
+  deriving DecidableEq, Repr
+
+/-- The SMF may tell the UPF that originated the Data Notification to discard downlink data
+and/or to stop further Data Notification messages. -/
 @[req "REQ-23502-4.9.1.2.2-018"]
-def notifyDiscard (rejected : List Nat) (discard : Bool) : List Nat :=
-  if discard then rejected else []
+def noticesToOriginatingUpf (origin : Option Nat) (sessions : List Nat)
+    (discard stop : Bool) : List DataNotice :=
+  match origin with
+  | some u => if discard || stop then sessions.map fun s => ⟨u, s, discard, stop⟩ else []
+  | none => []
 
 /-- When source and target are in different IP domains the SMF may ask the UPF
 for new CN tunnel information with the target network instance. -/
-@[req "REQ-23502-4.9.1.2.2-019" "REQ-23502-4.9.1.2.2-020"]
+@[req "REQ-23502-4.9.1.2.2-020"]
 def cnTunnelRequest (sourceDomain targetDomain : Nat) : Option Nat :=
   if sourceDomain = targetDomain then none else some targetDomain
 
 /-- For accepted delay-critical GBR flows the SMF may update CN PDB and TSCAI, in
 the response or in a separate modification. -/
-@[req "REQ-23502-4.9.1.2.2-021" "REQ-23502-4.9.1.2.2-022"]
+@[req "REQ-23502-4.9.1.2.2-021"]
 def pdbUpdates (s : Session) : List Nat :=
   (s.flows.filter fun f => f.accepted && f.gbrDelayCritical).map (·.qfi)
+
+/-- Where the SMF puts the updated CN PDB and TSCAI. -/
+inductive PdbUpdatePath where
+  /-- In the `Nsmf_PDUSession_UpdateSMContext` response. -/
+  | inResponse
+  /-- In a separate PDU Session Modification procedure. -/
+  | separateModification
+  deriving DecidableEq, Repr
+
+/-- The SMF updates CN PDB and TSCAI in the response or with a separate modification, as its
+local configuration says. -/
+@[req "REQ-23502-4.9.1.2.2-022"]
+def pdbUpdatePath (s : Session) (configuredInResponse : Bool) : Option PdbUpdatePath :=
+  if (pdbUpdates s).isEmpty then none
+  else some (if configuredInResponse then .inResponse else .separateModification)
 
 /-- The target node asks the AMF for the capabilities of an unknown ID from the
 Path Switch Request Ack. -/
@@ -261,16 +351,25 @@ Path Switch Request Ack. -/
 def fetchCapability (idInAck : Option Nat) (known : List Nat) : Option Nat :=
   idInAck.filter fun i => !known.contains i
 
-/-- The UE may start a mobility registration after the handover if a trigger of
-clause 4.2.2.2.2 applies. -/
+/-- After the handover the UE may start a Mobility Registration Update when a registration
+trigger applies; only steps 1, 2, 3, 17 and 21 of clause 4.2.2.2.2 are then performed. -/
 @[req "REQ-23502-4.9.1.2.2-025"]
-def mayRegisterAfter (registrationTrigger : Bool) : Bool := registrationTrigger
+def registrationStepsAfterHandover (triggers : List Nat) : Option (List Nat) :=
+  if triggers.isEmpty then none else some [1, 2, 3, 17, 21]
 
-/-- With redundant transmission the SMF may select two I-UPFs, each with its own
-N3 and N9 tunnels. -/
+/-- The user plane path through one I-UPF. -/
+structure IUpfPath where
+  /-- N3 tunnel: target NG-RAN node and I-UPF. -/
+  n3 : Nat × Nat
+  /-- N9 tunnel: I-UPF and PDU Session Anchor. -/
+  n9 : Nat × Nat
+  deriving DecidableEq, Repr
+
+/-- With redundant transmission the SMF may select two I-UPFs and set up two N3 and two N9
+tunnels between the target NG-RAN and the anchor. -/
 @[req "REQ-23502-4.9.1.2.3-001"]
-def intermediateUpfs (redundant : Bool) (a b : Nat) : List Nat :=
-  if redundant then [a, b] else [a]
+def iUpfPaths (redundant : Bool) (targetRan first second anchor : Nat) : List IUpfPath :=
+  (if redundant then [first, second] else [first]).map fun u => ⟨(targetRan, u), (u, anchor)⟩
 
 /-- Without IP connectivity between the UPFs and the target, the N2 based
 handover is used instead of Xn. -/
@@ -285,12 +384,25 @@ inductive Packet where
 
 /-- After the switch the anchor sends end markers on each old N3 tunnel, which the
 source node forwards to the target. -/
-@[req "REQ-23502-4.9.1.2.3-003" "REQ-23502-4.9.1.3.3-011"]
 def oldPath (inFlight : List Nat) : List Packet := inFlight.map .data ++ [.endMarker]
 
 /-- The end marker is the last packet of the old path. -/
 theorem oldPath_endMarker (l : List Nat) : (oldPath l).getLast? = some .endMarker := by
   simp [oldPath]
+
+/-- An end marker on one old N3 tunnel, forwarded by the source node. -/
+structure EndMarkerRoute where
+  /-- The N3 tunnel of the old path. -/
+  oldTunnel : Nat
+  /-- The node that the source NG-RAN forwards the marker to. -/
+  forwardedTo : Nat
+  deriving DecidableEq, Repr
+
+/-- Right after the path switch, the PDU Session Anchor sends an end marker on each N3 tunnel of
+the old path, and the source NG-RAN forwards it to the target NG-RAN. -/
+@[req "REQ-23502-4.9.1.2.3-003" "REQ-23502-4.9.1.3.3-011"]
+def endMarkersAfterSwitch (oldN3Tunnels : List Nat) (targetRan : Nat) : List EndMarkerRoute :=
+  oldN3Tunnels.map fun t => ⟨t, targetRan⟩
 
 /-- The SMF first moves the path on the other anchors, then asks the anchor to
 send the end markers. -/
@@ -306,9 +418,31 @@ structure Preparation where
   deriving DecidableEq, Repr
 
 /-- NTN NR adds a time based conditional handover trigger. -/
-@[req "REQ-23502-4.9.1.3.1-001" "REQ-23502-4.9.1.3.2-003" "REQ-23502-4.9.1.3.2-002"]
+@[req "REQ-23502-4.9.1.3.1-001"]
 def timeBasedTrigger (ntn : Bool) (now at_ : Nat) (condition : Bool) : Bool :=
   ntn && condition && at_ ≤ now
+
+/-- A conditional handover with a time based trigger. -/
+structure ChoConfig where
+  /-- Candidate cell. -/
+  candidateCell : Nat
+  /-- Time of the trigger. -/
+  triggerTime : Nat
+  deriving DecidableEq, Repr
+
+/-- For NTN NR, the source node may configure a conditional handover with a time based
+trigger. -/
+@[req "REQ-23502-4.9.1.3.2-003"]
+def configureTimeBasedCho (ntnNr : Bool) (candidateCell triggerTime : Nat) : Option ChoConfig :=
+  if ntnNr then some ⟨candidateCell, triggerTime⟩ else none
+
+/-- The time based handover parameters of the Source to Target container, present when the time
+based trigger is used. -/
+@[req "REQ-23502-4.9.1.3.2-002"]
+def containerChoParameters (configured : Option ChoConfig) : List Nat :=
+  match configured with
+  | some c => [c.candidateCell, c.triggerTime]
+  | none => []
 
 /-- Indirect forwarding may be used when no direct path exists. -/
 @[req "REQ-23502-4.9.1.3.1-002"]
@@ -334,21 +468,62 @@ theorem handoverRequired_all (n : Nat) (a r : List Nat) :
 /-- On an AMF change the source AMF ends the other ongoing N2 procedures and
 rejects new SMF requests with a temporary rejection cause; otherwise it pauses
 non handover N2 procedures. -/
-@[req "REQ-23502-4.9.1.3.1-006" "REQ-23502-4.9.1.3.1-007" "REQ-23502-4.9.1.3.1-008"]
+@[req "REQ-23502-4.9.1.3.1-008"]
 def amfOnN2Request (amfChanges inProgress : Bool) : String :=
   if !inProgress then "send"
   else if amfChanges then "rejectTemporarily"
   else "pause"
 
-/-- The target AMF determines the allowed slices from those received, else asks
-the NSSF. -/
-@[req "REQ-23502-4.9.1.3.2-006"]
-def allowedNssai (received : Option (List Nat)) (askNssf : Unit → List Nat) : List Nat :=
-  received.getD (askNssf ())
+/-- An N2 interface procedure of the AMF for the UE. -/
+structure N2Procedure where
+  /-- Identifier. -/
+  id : Nat
+  /-- It is part of the handover. -/
+  handoverRelated : Bool
+  deriving DecidableEq, Repr
 
-/-- Service area restrictions of the source AMF may be forwarded. -/
+/-- When the handover changes the serving AMF, the source AMF terminates every ongoing N2
+procedure except the handover. -/
+@[req "REQ-23502-4.9.1.3.1-006"]
+def terminatedOnAmfChange (amfChanges : Bool) (ongoing : List N2Procedure) : List N2Procedure :=
+  if amfChanges then ongoing.filter (!·.handoverRelated) else []
+
+/-- What the AMF does with an N2 procedure around a handover. -/
+inductive N2Handling where
+  /-- Run it now. -/
+  | run
+  /-- Hold it. -/
+  | pause
+  /-- Not continued by this AMF. -/
+  | drop
+  deriving DecidableEq, Repr
+
+/-- The AMF pauses non handover N2 procedures while a handover is ongoing (from Handover
+Required to Handover Notify or Failure) and continues them afterwards if it still serves the
+UE. -/
+@[req "REQ-23502-4.9.1.3.1-007"]
+def amfHandlesN2 (s : HoState) (stillServing : Bool) (p : N2Procedure) : N2Handling :=
+  if p.handoverRelated then .run
+  else match s with
+    | .preparation | .executing => .pause
+    | .completed | .failed => if stillServing then .run else .drop
+
+/-- The Allowed and Partially Allowed NSSAI at the target AMF: determined from the HPLMN
+S-NSSAIs that it received, or else obtained from the NSSF with those S-NSSAIs and the PLMN ID of
+the SUPI. -/
+@[req "REQ-23502-4.9.1.3.2-006"]
+def targetAllowedNssai (hplmnSnssais : List Nat) (supiPlmn : Nat)
+    (determine : Option (List Nat → List Nat × List Nat))
+    (queryNssf : List Nat → Nat → List Nat × List Nat) : List Nat × List Nat :=
+  match determine with
+  | some f => f hplmnSnssais
+  | none => queryNssf hplmnSnssais supiPlmn
+
+/-- The service area restrictions that the source AMF may forward to the target AMF. -/
 @[req "REQ-23502-4.9.1.3.2-007"]
-def forwardRestrictions (available forward : Bool) : Bool := available && forward
+def forwardedRestrictions (available : Option (List Nat)) (sourceForwards : Bool) :
+    Option (List Nat) :=
+  if sourceForwards then available else none
 
 /-- The target AMF selects a PCF when none was received or the received one is not
 used. -/
@@ -369,9 +544,20 @@ for the SMF responses. -/
 @[req "REQ-23502-4.9.1.3.2-010"]
 def amfWait (delays : List Nat) : Option Nat := delays.min?
 
-/-- The target AMF may allocate a new 5G-GUTI valid in the target TAI. -/
+/-- A 5G-GUTI with the AMF and the TAI for which it is valid. -/
+structure Guti where
+  /-- Value. -/
+  value : Nat
+  /-- AMF. -/
+  amf : Nat
+  /-- Tracking area. -/
+  tai : Nat
+  deriving DecidableEq, Repr
+
+/-- The target AMF may allocate a 5G-GUTI valid for the UE in that AMF and the target TAI. -/
 @[req "REQ-23502-4.9.1.3.2-011"]
-def targetGuti (allocate : Bool) (old new : Nat) : Nat := if allocate then new else old
+def allocateTargetGuti (allocate : Bool) (value targetAmf targetTai : Nat) : Option Guti :=
+  if allocate then some ⟨value, targetAmf, targetTai⟩ else none
 
 /-- Additional N2 SM information for the target node. -/
 structure TargetSmInfo where
@@ -389,10 +575,12 @@ def targetSmInfo (upIntegrity : Option Bool) (pduSet : Bool) (tunnels : List Nat
     (address : Nat → Nat) : TargetSmInfo :=
   ⟨upIntegrity, pduSet, tunnels.map fun t => (t, address t)⟩
 
-/-- Indirect forwarding may go through a UPF other than the T-UPF or S-UPF, in
-which case the SMF selects it. -/
+/-- The UPF of indirect forwarding: the SMF may use one that differs from the T-UPF or S-UPF, and
+then selects it. -/
 @[req "REQ-23502-4.9.1.3.2-025" "REQ-23502-4.9.1.3.2-026"]
-def forwardingUpf (current : Nat) (other : Option Nat) : Nat := other.getD current
+def indirectForwardingUpf (current : Nat) (useOtherUpf : Bool) (candidates : List Nat) :
+    Option Nat :=
+  if useOtherUpf then candidates.find? (· != current) else some current
 
 /-- The source node takes an alternative QoS profile reference into account when
 deciding whether to proceed. -/
@@ -416,10 +604,6 @@ def forwarded (subject : List Nat) (direct : Bool) : List (Nat × Bool) :=
 @[req "REQ-23502-4.9.1.3.3-007"]
 def releaseSourceResources (elapsed timer : Nat) : Bool := timer ≤ elapsed
 
-/-- UPF that receives the downlink tunnel information of the target node. -/
-@[req "REQ-23502-4.9.1.3.3-008" "REQ-23502-4.9.1.3.3-009"]
-def n4Target (sUpf : Nat) (tUpf : Option Nat) : Nat := tUpf.getD sUpf
-
 /-- The target AMF may skip slice authentication already recorded by the source
 AMF, deciding itself about pending ones. -/
 @[req "REQ-23502-4.9.1.3.3-012"]
@@ -432,6 +616,20 @@ def runNssaa (status : Option Bool) (runPending : Bool) : Bool :=
 @[req "REQ-23502-4.9.1.3.3-013"]
 def statusTransferDrbs (all daps : List Nat) : List Nat := all.filter fun d => !daps.contains d
 
+/-- An N4 Session Modification after the handover. -/
+structure N4Modification where
+  /-- The UPF that receives it. -/
+  upf : Nat
+  /-- DL AN Tunnel Info of the target NG-RAN. -/
+  dlAnTunnel : Nat
+  deriving DecidableEq, Repr
+
+/-- The SMF sends the DL AN Tunnel Info of the target NG-RAN to the new or re-allocated
+intermediate UPF, and to the source UPF when no UPF is re-allocated. -/
+@[req "REQ-23502-4.9.1.3.3-008" "REQ-23502-4.9.1.3.3-009"]
+def n4AfterHandover (sUpf : Nat) (tUpf : Option Nat) (dlAnTunnel : Nat) : N4Modification :=
+  ⟨tUpf.getD sUpf, dlAnTunnel⟩
+
 /-- Why a source node cancels a handover. -/
 inductive CancelReason where
   | timerExpiry
@@ -441,9 +639,24 @@ inductive CancelReason where
 
 /-- Before sending the Handover Command the source node may cancel with a
 Handover Cancel to the source AMF, which releases the handover resources. -/
-@[req "REQ-23502-4.9.1.4-001" "REQ-23502-4.9.1.4-002" "REQ-23502-4.9.1.4-003"]
+@[req "REQ-23502-4.9.1.4-001" "REQ-23502-4.9.1.4-003"]
 def cancel (commandSent : Bool) (_reason : CancelReason) (resources : List Nat) :
     Option (List Nat) :=
   if commandSent then none else some (resources.filter fun _ => false)
+
+/-- `Handover Cancel` to the source AMF. -/
+structure HandoverCancel where
+  /-- Why the source node cancels. -/
+  reason : CancelReason
+  /-- The source AMF. -/
+  sourceAmf : Nat
+  deriving DecidableEq, Repr
+
+/-- The source node cancels a handover, for a timer expiry, an internal failure or a UE that
+returned to the source cell, by sending Handover Cancel to the source AMF. -/
+@[req "REQ-23502-4.9.1.4-002"]
+def initiateCancel (commandSent : Bool) (reason : CancelReason) (sourceAmf : Nat) :
+    Option HandoverCancel :=
+  if commandSent then none else some ⟨reason, sourceAmf⟩
 
 end FiveGLean.TS23502.Handover

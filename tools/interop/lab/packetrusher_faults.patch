@@ -1,13 +1,13 @@
 diff --git a/internal/control_test_engine/gnb/ngap/fault/fault.go b/internal/control_test_engine/gnb/ngap/fault/fault.go
 new file mode 100644
-index 0000000..ca584ff
+index 0000000..76b5261
 --- /dev/null
 +++ b/internal/control_test_engine/gnb/ngap/fault/fault.go
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,70 @@
 +/**
 + * SPDX-License-Identifier: Apache-2.0
 + * Added for the interop lab of 5G-Lean: handover failures that PacketRusher
-+ * cannot produce. PR_HO_FAULT selects one, applied to the first handover only.
++ * cannot produce, and lost paging. PR_FAULT selects one.
 + */
 +package fault
 +
@@ -26,10 +26,15 @@ index 0000000..ca584ff
 +
 +var used sync.Map
 +
++// Selected reports whether the fault `mode` is the one of this run.
++func Selected(mode string) bool {
++	return os.Getenv("PR_FAULT") == mode
++}
++
 +// Take reports whether the fault `mode` applies here: it is the selected one and
 +// this place has not applied it yet.
 +func Take(mode, place string) bool {
-+	if os.Getenv("PR_HO_FAULT") != mode {
++	if !Selected(mode) {
 +		return false
 +	}
 +	_, done := used.LoadOrStore(place, true)
@@ -70,7 +75,7 @@ index 0000000..ca584ff
 +	}
 +}
 diff --git a/internal/control_test_engine/gnb/ngap/handler.go b/internal/control_test_engine/gnb/ngap/handler.go
-index aea002c..18eb4b7 100644
+index aea002c..e16dbe0 100644
 --- a/internal/control_test_engine/gnb/ngap/handler.go
 +++ b/internal/control_test_engine/gnb/ngap/handler.go
 @@ -21,6 +21,7 @@ import (
@@ -108,6 +113,19 @@ index aea002c..18eb4b7 100644
  	newGnbRx := make(chan context.UEMessage, 1)
  	newGnbTx := make(chan context.UEMessage, 1)
  	connectionLost := make(chan struct{})
+@@ -1209,6 +1223,12 @@ func HandlerPaging(gnb *context.GNBContext, message *ngapmsg.Paging) {
+ 		return
+ 	}
+ 
++	// The UE does not receive the first paging, or any (PR_FAULT).
++	if fault.Selected("paging_silent") || fault.Take("paging_lost", string(gnb.GetGnbId())) {
++		log.Info("[GNB][FAULT] Paging not delivered")
++		return
++	}
++
+ 	gnb.AddPagedUE(tmsi)
+ 
+ 	log.Info("[GNB][AMF] Paging UE")
 diff --git a/internal/control_test_engine/gnb/ngap/trigger/trigger.go b/internal/control_test_engine/gnb/ngap/trigger/trigger.go
 index 30013c3..178ff27 100644
 --- a/internal/control_test_engine/gnb/ngap/trigger/trigger.go

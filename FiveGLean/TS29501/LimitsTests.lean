@@ -23,7 +23,9 @@ private def p : JsonVal := .prim "x"
 #guard p.level == 1 && (JsonVal.arr [p, p]).level == 1
 #guard (JsonVal.obj [("a", p)]).level == 2
 #guard (JsonVal.obj [("a", .obj [("b", p)])]).level == 3
-#guard (JsonVal.arr [.obj [("a", p)]]).level == 3
+#guard (JsonVal.arr [.obj [("a", p)]]).level == 2
+#guard (JsonVal.obj [("a", .arr [.obj [("b", p)]])]).level == 3
+#guard (JsonVal.arr [.arr [p]]).level == 2
 
 #guard (JsonVal.obj [("a", p), ("b", p)]).keysUnique
 #guard !(JsonVal.obj [("a", p), ("a", p)]).keysUnique

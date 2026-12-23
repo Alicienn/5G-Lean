@@ -3,15 +3,22 @@
 `lake exe interop` replays the captures of `tools/interop/traces/`, produced by the lab of
 `tools/interop/`, through the codecs, the security functions, the NG-RAN node machines and the NAS
 authentication and security machines of this repository. The core is Open5GS 2.7.5, unless said
-otherwise. The gNB and UE
-are UERANSIM 3.2.6 (`session`, `wrong_key`, `wrong_dnn`, `wrong_slice`) or PacketRusher at revision
-`7836091`, with two gNBs (`n2_handover`, `xn_handover`: two handovers each, there and back;
-`service_request`: one service request of the UE, one after paging). The three PacketRusher
-scenarios are also captured against free5GC v4.3.0 (`free5gc_n2_handover`, `free5gc_xn_handover`,
-`free5gc_service_request`; the last one without paging). N2 handovers that fail and are then tried
-again are captured with both cores (`ho_refused`: the target answers HANDOVER FAILURE;
-`ho_cancelled`: the source cancels after HANDOVER COMMAND; `ho_expired`: the target is silent and
-TNGRELOCprep expires). PacketRusher produces none of these three, so the lab patches it
+otherwise. The gNB and UE are UERANSIM 3.2.6 or PacketRusher at revision `7836091`, with two gNBs.
+The 4G captures (`eps_`) are of the EPC of Open5GS with the eNB and UE of srsRAN 4G 23.11.
+
+| Captures | gNB and UE | What happens |
+|---|---|---|
+| `session`, `wrong_key`, `wrong_dnn`, `wrong_slice` | UERANSIM | A full session; a wrong key, an unknown DNN, a slice that is not allowed |
+| `n2_handover`, `xn_handover` | PacketRusher | Two handovers, there and back |
+| `service_request` | PacketRusher | One service request of the UE, one after paging |
+| `free5gc_n2_handover`, `free5gc_xn_handover`, `free5gc_service_request` | PacketRusher | The same against free5GC v4.3.0, without paging |
+| `ho_refused`, `ho_cancelled`, `ho_expired` and their `free5gc_` forms | PacketRusher | An N2 handover fails, then is tried again: the target answers HANDOVER FAILURE, the source cancels after HANDOVER COMMAND, or the target is silent and TNGRELOCprep expires |
+| `paging_lost`, `paging_silent` | PacketRusher | The first paging does not reach the UE and the AMF pages again; none does, the AMF gives up with UE_NOT_RESPONDING to the SMF and the UE comes back on its own |
+| `auth_mac_failure`, `auth_resync`, `plmn_rejected` | PacketRusher | A wrong key (#20, AUTHENTICATION REJECT); a sequence number ahead of the network (#21, AUTS, a second challenge); REGISTRATION REJECT #11 |
+| `eps_session` | srsRAN 4G | Attach with a default bearer, user data, release for inactivity, paging and service request, a second release and service request, detach |
+| `eps_wrong_key`, `eps_wrong_apn` | srsRAN 4G | A USIM with another key; an APN that the subscription does not have |
+
+PacketRusher cannot fail a handover nor lose a paging, so the lab patches it
 (`lab/packetrusher_faults.patch`): the failing node is ours, the answers of the core are not. See
 [E2E_PLAN.md](E2E_PLAN.md).
 
@@ -57,6 +64,9 @@ TNGRELOCprep expires). PacketRusher produces none of these three, so the lab pat
   REQUEST ACKNOWLEDGE, HANDOVER NOTIFY and PATH SWITCH REQUEST as PacketRusher, and accepts what
   Open5GS sends it. Its decisions (cause, target, admission result, location) are taken from the
   capture.
+* In `auth_resync` and `auth_mac_failure` the model UE, with the SQN_MS or the key of the captured
+  USIM, sends the same AUTHENTICATION FAILURE, AUTS included, octet for octet; its MAC-S verifies
+  with the network's key and the next challenge is accepted.
 * In the failed handovers, the AMF of the model (TS 38.413 8.4, on the source connection) sends the
   same HANDOVER PREPARATION FAILURE and HANDOVER CANCEL ACKNOWLEDGE as the captured AMF; the target
   and source nodes of the model send the same HANDOVER FAILURE and HANDOVER CANCEL, the latter when
@@ -66,6 +76,29 @@ TNGRELOCprep expires). PacketRusher produces none of these three, so the lab pat
 * In `service_request` PacketRusher protects the initial NAS message as TS 24.501 4.4.6 requires,
   the 5G-S-TMSI in NGAP and NAS is that of the 5G-GUTI, and the downlink packets buffered during
   idle mode arrive on the new tunnel.
+
+## What agrees in EPS
+
+No deviation was found in the three 4G captures. `InteropHarness/Eps.lean` checks:
+
+* Every S1AP, GTPv2-C, PFCP and GTP-U message decodes and encodes back to the same octets; the
+  S1AP messages follow their object sets; every GTPv2-C message has the mandatory IEs of its table
+  of TS 29.274 and no IE that the table does not have.
+* The authentication vector of the HSS is that of MILENAGE and of the K_ASME derivation of
+  TS 33.401 A.2; the challenge and the response of the UE agree with it; the AVPs of 3GPP have the
+  M flag of TS 29.272 table 7.3.1/1.
+* Every protected NAS message has a right EIA2 MAC and the next NAS COUNT of its direction, and
+  deciphers with EEA2; the short MAC of each SERVICE REQUEST verifies.
+* K_eNB is derived from the NAS COUNT of the SECURITY MODE COMPLETE at attach and of the SERVICE
+  REQUEST afterwards; the eNB gets the security capabilities of the UE.
+* The S1-U and S5 tunnels and the UE address are the same in S1AP, GTPv2-C, PFCP and the user
+  plane; GTPv2-C responses carry the sequence number of their request and the TEID of their
+  receiver.
+
+The NAS messages are read only as far as their header and the authentication parameters: this
+repository has no codec of TS 24.301, so the content of the ESM messages (the address and the APN
+that the UE is given) is not compared. Gx and the answers of S6a other than the authentication
+vector are decoded but not checked against a model. S10, N26 and S1 handover are not captured.
 
 ## Deviations of the captured implementations
 
@@ -87,6 +120,14 @@ Seen in a lab run but in no committed capture: PacketRusher ignores the new 5G-G
 CONFIGURATION UPDATE COMMAND (TS 24.501 5.4.4.3). Its service request after a paging one then uses
 the old 5G-S-TMSI and Open5GS rejects it (cause #9), so `service_request` asks for the paging one
 last.
+
+## Paging
+
+| ID | Implementation | Capture, packet | Behaviour | Clause | Consequence in the capture |
+|---|---|---|---|---|---|
+| F12 | PacketRusher UE | service_request 552, paging_lost 513 | The SERVICE REQUEST that answers a paging has the service type "data" | TS 24.501 5.6.1.2.1 ("mobile terminated services") | None here: Open5GS serves it |
+
+The UERANSIM UE of `session` uses the required service type.
 
 ## free5GC as a second core
 
@@ -151,6 +192,6 @@ not driven by the captures; the AMF handover machine is driven on the source con
 handovers. Two cores, one UE, IPv4, the null SUCI
 scheme, NEA2 and NIA2. PacketRusher has no radio interface: its transparent containers are dummies,
 it sends no RAN status transfer, and its refusals and cancellations are those of our patch. The PacketRusher captures
-have no uplink user data. There is no roaming and no IMS. Field values are compared across
+have no uplink user data. There is no roaming and no IMS. The 4G lab has one eNB, no S1 handover and no S10. Field values are compared across
 interfaces, not against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with
 pycrate on generated values).

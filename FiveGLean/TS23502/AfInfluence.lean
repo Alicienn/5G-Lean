@@ -864,7 +864,6 @@ def afSelectSliceInstance (available : List Nat) (changeRelatedSlices : Bool) : 
 /-! ## Simple properties -/
 
 /-- An always-on session never requests inactivity reporting. -/
-@[req "REQ-23502-4.3.7-001"]
 theorem af_always_on_no_inactivity_report (s : AfDeactivateState)
     (cause : AfDeactivateCause) (releaseN3 ladnMovedOut : Bool) (h : s.alwaysOn = true) :
     (afDeactivateUp s cause releaseN3 ladnMovedOut).reportInactivity = false := by

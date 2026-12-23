@@ -314,11 +314,12 @@ structure Pdu where
   deriving Repr, DecidableEq
 
 /-- A transmitter of this version sends no extension, unless the PDU type says
-otherwise, and zero spare bits; later versions may add extensions. -/
+otherwise, and zero spare bits; later versions may add extensions and use the
+spare bits. -/
 @[req "REQ-38331-8.4-001" "REQ-38331-8.4-002" "REQ-38331-8.4-003"]
 def Compliant (sameVersion extensionIndicatedForType : Bool) (p : Pdu) : Prop :=
   (sameVersion = true → extensionIndicatedForType = false → p.extension = []) ∧
-    ∀ b ∈ p.spare, b = false
+    (sameVersion = true → ∀ b ∈ p.spare, b = false)
 
 /-- Padding with zeros up to a whole number of octets. -/
 @[req "REQ-38331-8.5-001" "REQ-38331-8.5-002"]
@@ -335,18 +336,19 @@ theorem padding_fits (b : List Bool) (n : Nat) (h : b.length ≤ n) : (pad b n).
 
 /-! ## Temporary capability, timers, defaults and delays (7, 9, 12) -/
 
-/-- The temporary capability restriction that applies is the one of the last
-`UEAssistanceInformation` sent with `musim-CapRestriction`; `none` marks a
-message without it. -/
+/-- At the expiry of T348 the UE may apply the temporary capability restriction
+indicated in the last `UEAssistanceInformation` sent with
+`musim-CapRestriction`; `none` marks a message without it. -/
 @[req "REQ-38331-7.1.1-001"]
-def appliedRestriction {α : Type} (sent : List (Option α)) : Option α :=
-  (sent.filterMap id).getLast?
+def mayApplyRestriction {α : Type} [DecidableEq α] (t348Expired : Bool)
+    (sent : List (Option α)) (restriction : α) : Bool :=
+  t348Expired && decide ((sent.filterMap id).getLast? = some restriction)
 
-/-- No SCG is supported when the index of the PSCell was among the cells to
-release. -/
+/-- At the expiry of T348 the UE may apply that no SCG is supported when the
+index of the PSCell was among the cells to release. -/
 @[req "REQ-38331-7.1.1-002"]
-def scgSupported (cellsToRelease : List Nat) (pscellIndex : Nat) : Bool :=
-  !cellsToRelease.contains pscellIndex
+def mayApplyNoScg (t348Expired : Bool) (cellsToRelease : List Nat) (pscellIndex : Nat) : Bool :=
+  t348Expired && cellsToRelease.contains pscellIndex
 
 /-- A started timer: running until a time, or already expired. -/
 inductive Started where
