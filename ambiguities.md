@@ -8054,6 +8054,58 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38401.sfn`
 
+### AMB-2304001: Maximum length of TP-Command-Data
+
+- **TS / clause**: TS 23.040, clauses 9.2.2.4 and 9.2.3.21
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: the layout of SMS-COMMAND in clause 9.2.2.4 gives TP-CD 0 to 156 octets, clause 9.2.3.21 gives a maximum of 157.
+- **Interpretation chosen**: 156, so that the TPDU stays within 164 octets like the other five.
+- **Alternatives**: accept 157.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23040.Command.wf`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2304002: Range of NUMBER_OF_VM_DELETES
+
+- **TS / clause**: TS 23.040, clause 9.2.3.24.13.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: the number of voice mail deletions is stated as 0 to 63 but is coded in bits 0 to 4, which hold 0 to 31.
+- **Interpretation chosen**: 0 to 31, what the field can carry.
+- **Alternatives**: use bit 5 as well.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23040.Voicemail.DeleteConfirmation`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2304003: Type-of-Address of an SMS-COMMAND with no destination
+
+- **TS / clause**: TS 23.040, clauses 9.2.2.4 and 9.1.2.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: for a command that concerns no particular message, clause 9.2.2.4 says the Type-of-Address of TP-DA is set to zero, while clause 9.1.2.5 makes bit 7 of that octet always 1.
+- **Interpretation chosen**: send the two octets `00 00`; on reception, ignore the Type-of-Address when the address length is zero.
+- **Alternatives**: send `00 80`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS23040.commandAddressOctets`, `FiveGLean.TS23040.decodeCommandAddress`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2401101: Identifier octet of CP-User data and CP-Cause
+
+- **TS / clause**: TS 24.011, clauses 7.2.1, 7.2.3, 8.1.4.1 and 8.1.4.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: figures 8.2 and 8.3 draw an information element identifier octet (0x01, 0x02) before CP-User data and CP-Cause, while the message tables 7.1 and 7.3 give the formats LV and V, which carry no identifier.
+- **Interpretation chosen**: no identifier octet, following the message tables.
+- **Alternatives**: send the identifier of the figures.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24011.CpMessage.bodyOctets`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-2312201: "Unless no other PLMN is available" for several temporary lists
 
 - **TS / clause**: TS 23.122, clauses 3.1 and 4.4.3.1.1 i)

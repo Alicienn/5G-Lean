@@ -186,6 +186,7 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 23.040 | 9.1.2.5 | `FiveGLean.TS23040.Address.toaOctet` | - | the Type-of-Address figure is not in the converted text; bit 7 (extension) taken as always 1 | unchecked |
 | 38.331 | 5.5.4.11, 5.5.4.12 | `FiveGLean.TS38331.MeasEvents2.c1Enter`, `c1Leave`, `c2Enter`, `c2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 | spec |
 | 38.331 | 5.5.4.15 | `FiveGLean.TS38331.MeasEvents2.d1Enter`, `d1Leave`, `d2Enter`, `d2Leave` | none | inequalities are images in the converted text; checked against the equation objects of V19.5.0 (D2 takes the form of D1) | spec |
 | 38.214 | 5.1.2.2.2 | `FiveGLean.TS38331.FieldPhy.decodeRiv`, `encodeRiv` | - | TS 38.331 gives only the reference to the resource indicator value; its formula (N = 275) is written from TS 38.214 | unchecked |
