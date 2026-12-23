@@ -84,7 +84,25 @@ def repeated_sentence():
         check("matched by rank", [spec.locate(r, grouped) for r in published if r["id"] in ids] == [first, second])
 
 
+def authorship_rules():
+    """Creating, last changing or linking a declaration makes its verdict a self review."""
+    def parsed(body, ids='"REQ-24501-1.1-001"'):
+        return v.authorship.parse(f"namespace N\n\n@[req {ids}]\ndef f (x : Nat) : Nat := {body}\n\nend N\n",
+                                  v.strip_comments)
+
+    h = v.authorship.History()
+    h.apply([], [parsed("x")], "a")
+    h.apply([parsed("x")], [parsed("x + 1")], "b")
+    two = '"REQ-24501-1.1-001" "REQ-24501-1.1-002"'
+    h.apply([parsed("x + 1")], [parsed("x + 1", two)], "c")
+    h.apply([parsed("x + 1", two)], [parsed("x + 1  -- note", two)], "d")
+    h.apply([parsed("x + 1", two)], [{}, parsed("x + 1", two)], "e")  # moved to another file
+    check("creator, last writer and linker", h.authors("REQ-24501-1.1-002", "N.f") == {"a", "b", "c"})
+    check("another link of the same declaration", h.authors("REQ-24501-1.1-001", "N.f") == {"a", "b"})
+
+
 def main():
+    authorship_rules()
     repeated_sentence()
     links, reqs = fixture()
     first = sorted(links)[0]
@@ -207,6 +225,10 @@ def main():
     check("only misread sentences are reread", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
     s, e = run(links, reqs, listed + registry(links, reqs, batch="B10.c"))
     check("a new reading counts", s["links_audited"] == 3)
+
+    mine = registry(links, reqs, batch="B10.c")
+    s, e = run(links, reqs, mine + [["self", "B10.c", *first]])
+    check("a verdict on own code is read again", s["links_recheck"] == 1 and s["links_audited"] == 2 and not e)
 
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))

@@ -98,7 +98,7 @@ Limits:
 * Renaming a declaration makes a new link. Moving it to another file changes nothing.
 * The hashes are 64-bit change detectors, not a protection against a forger.
 * The registry is a file of the repository: CI checks that it is coherent, not that a reviewer
-  really read. Who did not write the code is not checked either.
+  really read.
 
 ## Auditor procedure
 
@@ -141,6 +141,21 @@ Limits:
    the fixed links are unreviewed. CI fails while a rejected link is unchanged.
 
 5. **Repeat** until `next` has nothing left, then open a pull request with the registry file.
+
+## No verdict on own code
+
+A thread is its git branch. A verdict does not count when the branch that recorded it created the
+declaration, was the last to change its code (comments and attributes aside) or was the last to put
+the requirement on it, at the time of the verdict. This is read from the history of `main`, where each
+squash commit names its pull request and so its branch.
+
+* `next` leaves these links out, `sample` and `record` refuse them.
+* `python3 -I tools/validation.py authors` writes `validation/self/<ts>.tsv`; the listed verdicts stay
+  in the registry, do not count and are shown again by `next`.
+* CI runs `authors --check` and fails when a pull request adds such a verdict without listing it.
+
+It needs `gh` and the full history of `main`. It does not see a thread that used another branch name,
+or a helper declaration that the reviewer wrote and the judged one calls. Script verdicts are exempt.
 
 ## Repeated sentences
 
