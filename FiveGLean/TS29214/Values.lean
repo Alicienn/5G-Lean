@@ -75,8 +75,8 @@ theorem FlowStatus.open_disabled_removed (d : Direction) :
     FlowStatus.disabled.open d = false ∧ FlowStatus.removed.open d = false := by
   cases d <;> exact ⟨rfl, rfl⟩
 
-/-- `REMOVED` flows lose their filters and are not counted in the authorized QoS. -/
-@[req "REQ-29214-5.3.11-005" "REQ-29214-5.3.11-006" "REQ-29214-5.3.11-007"]
+/-- `REMOVED` flows are not counted in the authorized QoS (their filters go: `purge`). -/
+@[req "REQ-29214-5.3.11-005" "REQ-29214-5.3.11-007"]
 def FlowStatus.contributes (s : FlowStatus) : Bool := s != .removed
 
 theorem FlowStatus.removed_not_counted : FlowStatus.removed.contributes = false := rfl

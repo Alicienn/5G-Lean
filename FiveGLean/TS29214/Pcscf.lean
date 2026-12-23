@@ -386,10 +386,15 @@ theorem entity_inactive_or_mismatch (em : Sdp.Direction) (d : Option Sdp.Directi
   refine ⟨?_, rfl⟩
   simp [entityMediaStatus, ue_inactive em d h, FlowStatus.mirror]
 
-/-- With the `gated` parameter the P-CSCF may leave the gates alone; without it the table
-applies. -/
+/-- The gate of early media: with the `gated` parameter the P-CSCF may leave the status
+derived from the SDP, without it the table of the `em-param` applies. -/
 @[req "REQ-29214-A.2.1-013" "REQ-29214-A.2.1-014"]
-def emGatingRequired (gated : Bool) : Bool := !gated
+def emGate (gated gateAnyway : Bool) (em : Sdp.Direction) (sdp : Option Sdp.Direction)
+    (derived : FlowStatus) : FlowStatus :=
+  if gated && !gateAnyway then derived else (earlyMediaStatus em sdp).getD .disabled
+
+theorem emGate_not_gated (a : Bool) (em : Sdp.Direction) (d : Option Sdp.Direction)
+    (s : FlowStatus) : emGate false a em d s = (earlyMediaStatus em d).getD .disabled := rfl
 
 /-- What may be done with a message according to who sent it and whether it has the header. -/
 inductive EarlyRule where

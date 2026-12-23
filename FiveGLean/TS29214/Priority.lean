@@ -121,10 +121,6 @@ theorem removed_not_in_group (s c q : Nat) (l : List SharingFlow) (f : SharingFl
 
 /-! ## MPS for data transport service (clause 4.4.11) -/
 
-/-- The procedures of the clause apply with the feature. -/
-@[req "REQ-29214-4.4.11-001"]
-def mpsDtsApplies (features : FeatureSet) : Bool := decide ("MPSforDTS" ∈ features)
-
 /-- The change of the default bearer which the PCRF performs. -/
 inductive QosChange where
   | upgradeToMps | downgradeToNonMps
@@ -156,6 +152,16 @@ def dtsRequest (a : MpsAction) (success failure : Bool) : AaRequest :=
   { mpsAction := some a
     specificActions := (if success then [.successfulQosUpdate] else []) ++
       (if failure then [.failedQosUpdate] else []) }
+
+/-- The procedures of the clause apply with the feature: without it no MPS action is sent. -/
+@[req "REQ-29214-4.4.11-001"]
+def dtsExchange (features : FeatureSet) (a : MpsAction) (success failure : Bool) :
+    Option AaRequest :=
+  if "MPSforDTS" ∈ features then some (dtsRequest a success failure) else none
+
+theorem dtsExchange_without_feature (a : MpsAction) (s f : Bool) :
+    dtsExchange [] a s f = none := by
+  simp [dtsExchange]
 
 /-- The Re-Auth-Request which reports the outcome, when the AF asked for it. -/
 @[req "REQ-29214-4.4.11-008" "REQ-29214-4.4.11-010"]
@@ -198,7 +204,7 @@ def dtsSignalling (features : FeatureSet) (identifier : String) (address : Optio
     mpsAction := if "AuthorizationForMpsSignalling" ∈ features
       then some .authorizeAndEnableSignalling else none }
 
-@[req "REQ-29214-4.4.12-002" "REQ-29214-4.4.12-003" "REQ-29214-4.4.12-006"]
+@[req "REQ-29214-4.4.12-003" "REQ-29214-4.4.12-006"]
 theorem dtsSignalling_flows (f : FeatureSet) (i : String) (a : Option Nat)
     (p : Option (List UInt8)) (flows : List SignallingFlow) :
     (dtsSignalling f i a p flows).components = (signallingProvision a p flows).components ∧
@@ -238,9 +244,6 @@ theorem dtsSignalling_deprovision (rules : List (Nat × Nat)) (r : AaRequest) (o
 
 /-! ## The signalling flow of MPS for messaging (clause 4.4.13 and annex A.21) -/
 
-@[req "REQ-29214-4.4.13-001"]
-def mpsMessagingApplies (features : FeatureSet) : Bool := decide ("MPSforMessaging" ∈ features)
-
 /-- The provisioning with the action which enables or disables the priority: the P-CSCF sends
 it on the indication and on its clearing. -/
 @[req "REQ-29214-4.4.13-002" "REQ-29214-4.4.13-006" "REQ-29214-4.4.13-007"
@@ -250,14 +253,25 @@ def messagingSignalling (enable : Bool) (address : Option Nat) (ipv6 : Option (L
   { signallingProvision address ipv6 flows with
     mpsAction := some (if enable then .enableMessaging else .disableMessaging) }
 
+/-- The procedures of the clause apply with the feature. -/
+@[req "REQ-29214-4.4.13-001"]
+def messagingExchange (features : FeatureSet) (enable : Bool) (address : Option Nat)
+    (ipv6 : Option (List UInt8)) (flows : List SignallingFlow) : Option AaRequest :=
+  if "MPSforMessaging" ∈ features then some (messagingSignalling enable address ipv6 flows)
+  else none
+
+theorem messagingExchange_without_feature (e : Bool) (a : Option Nat)
+    (p : Option (List UInt8)) (l : List SignallingFlow) :
+    messagingExchange [] e a p l = none := by
+  simp [messagingExchange]
+
 @[req "REQ-29214-A.21-005"]
 theorem messaging_clearing (a : Option Nat) (p : Option (List UInt8))
     (flows : List SignallingFlow) :
     (messagingSignalling false a p flows).mpsAction = some .disableMessaging := rfl
 
 /-- The P-CSCF provisions the flow information as in clause 4.4.13. -/
-@[req "REQ-29214-4.4.13-004" "REQ-29214-4.4.13-005" "REQ-29214-4.4.13-003"
-  "REQ-29214-A.21-002"]
+@[req "REQ-29214-4.4.13-004" "REQ-29214-4.4.13-005" "REQ-29214-A.21-002"]
 theorem messagingSignalling_flows (e : Bool) (a : Option Nat) (p : Option (List UInt8))
     (flows : List SignallingFlow) :
     (messagingSignalling e a p flows).components = (signallingProvision a p flows).components ∧

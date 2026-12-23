@@ -99,7 +99,8 @@ theorem signallingProvision_subs (a : Option Nat) (p : Option (List UInt8))
   exact ⟨rfl, rfl, rfl⟩
 
 /-- The AF uses the Rx session of its signalling when one exists, else opens one. -/
-@[req "REQ-29214-4.4.5A-002" "REQ-29214-4.4.5A-003"]
+@[req "REQ-29214-4.4.5A-002" "REQ-29214-4.4.5A-003" "REQ-29214-4.4.12-002"
+  "REQ-29214-4.4.13-003"]
 def signallingSession (existing : Option Nat) (fresh : Nat) : Nat := existing.getD fresh
 
 theorem signallingSession_reuses (e n : Nat) : signallingSession (some e) n = e := rfl

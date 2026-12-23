@@ -79,6 +79,96 @@ theorem permanent_stays (s : Subscriptions) (a b : SpecificAction) (ha : a.oneTi
 @[req "REQ-29214-4.4.1-062"]
 def mustNotify (s : Subscriptions) (a : SpecificAction) : Bool := s.wants a
 
+/-! ## When each value is used (clause 5.3.13) -/
+
+/-- What happens in the access network or at the PCRF which is worth a report. -/
+inductive PcrfEvent where
+  | chargingIdentifierAssigned | bearerLost | bearerRecovered | bearerReleased | ipCanChanged
+  | creditExhausted | resourcesAllocated | resourcesFailed | limitedDeployment
+  | usageThresholdReached | accessInfoReceived | deploymentRecovered | accessInfoUnavailable
+  | transferPolicyExpired | plmnChanged | epsFallbackIndicated | creditReallocated
+  | qosUpdateSucceeded | qosUpdateFailed | healthReportReceived
+  deriving DecidableEq, Repr
+
+/-- The `Specific-Action` value which reports an event. -/
+def PcrfEvent.action : PcrfEvent → SpecificAction
+  | .chargingIdentifierAssigned => .chargingCorrelationExchange
+  | .bearerLost => .lossOfBearer
+  | .bearerRecovered => .recoveryOfBearer
+  | .bearerReleased => .releaseOfBearer
+  | .ipCanChanged => .ipCanChange
+  | .creditExhausted => .outOfCredit
+  | .resourcesAllocated => .successfulResourcesAllocation
+  | .resourcesFailed => .failedResourcesAllocation
+  | .limitedDeployment => .limitedPccDeployment
+  | .usageThresholdReached => .usageReport
+  | .accessInfoReceived => .accessNetworkInfoReport
+  | .deploymentRecovered => .recoveryFromLimitedPccDeployment
+  | .accessInfoUnavailable => .accessNetworkInfoReportingFailure
+  | .transferPolicyExpired => .transferPolicyExpired
+  | .plmnChanged => .plmnChange
+  | .epsFallbackIndicated => .epsFallback
+  | .creditReallocated => .reallocationOfCredit
+  | .qosUpdateSucceeded => .successfulQosUpdate
+  | .qosUpdateFailed => .failedQosUpdate
+  | .healthReportReceived => .cnHealthMonitor
+
+/-- Different events are reported with different values. -/
+theorem PcrfEvent.action_injective : Function.Injective PcrfEvent.action := by
+  intro a b h
+  cases a <;> cases b <;> first | rfl | cases h
+
+@[req "REQ-29214-5.3.13-004" "REQ-29214-5.3.13-006" "REQ-29214-5.3.13-008"
+  "REQ-29214-5.3.13-010"]
+theorem bearer_event_values :
+    PcrfEvent.chargingIdentifierAssigned.action = .chargingCorrelationExchange ∧
+      PcrfEvent.bearerLost.action = .lossOfBearer ∧
+      PcrfEvent.bearerRecovered.action = .recoveryOfBearer ∧
+      PcrfEvent.bearerReleased.action = .releaseOfBearer := ⟨rfl, rfl, rfl, rfl⟩
+
+@[req "REQ-29214-5.3.13-013" "REQ-29214-5.3.13-017" "REQ-29214-5.3.13-019"
+  "REQ-29214-5.3.13-021"]
+theorem resource_event_values :
+    PcrfEvent.ipCanChanged.action = .ipCanChange ∧
+      PcrfEvent.creditExhausted.action = .outOfCredit ∧
+      PcrfEvent.resourcesAllocated.action = .successfulResourcesAllocation ∧
+      PcrfEvent.resourcesFailed.action = .failedResourcesAllocation := ⟨rfl, rfl, rfl, rfl⟩
+
+@[req "REQ-29214-5.3.13-024" "REQ-29214-5.3.13-025" "REQ-29214-5.3.13-026"
+  "REQ-29214-5.3.13-027"]
+theorem report_event_values :
+    PcrfEvent.limitedDeployment.action = .limitedPccDeployment ∧
+      PcrfEvent.usageThresholdReached.action = .usageReport ∧
+      PcrfEvent.accessInfoReceived.action = .accessNetworkInfoReport ∧
+      PcrfEvent.deploymentRecovered.action = .recoveryFromLimitedPccDeployment :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+@[req "REQ-29214-5.3.13-028" "REQ-29214-5.3.13-030" "REQ-29214-5.3.13-031"
+  "REQ-29214-5.3.13-033"]
+theorem network_event_values :
+    PcrfEvent.accessInfoUnavailable.action = .accessNetworkInfoReportingFailure ∧
+      PcrfEvent.transferPolicyExpired.action = .transferPolicyExpired ∧
+      PcrfEvent.plmnChanged.action = .plmnChange ∧
+      PcrfEvent.epsFallbackIndicated.action = .epsFallback := ⟨rfl, rfl, rfl, rfl⟩
+
+@[req "REQ-29214-5.3.13-034" "REQ-29214-5.3.13-036" "REQ-29214-5.3.13-037"
+  "REQ-29214-5.3.13-038"]
+theorem update_event_values :
+    PcrfEvent.creditReallocated.action = .reallocationOfCredit ∧
+      PcrfEvent.qosUpdateSucceeded.action = .successfulQosUpdate ∧
+      PcrfEvent.qosUpdateFailed.action = .failedQosUpdate ∧
+      PcrfEvent.healthReportReceived.action = .cnHealthMonitor := ⟨rfl, rfl, rfl, rfl⟩
+
+/-- An event is reported when the AF subscribed to its value, or when the value is one which
+is provided without subscription. -/
+def eventReport (s : Subscriptions) (e : PcrfEvent) : Option SpecificAction :=
+  if s.wants e.action || e.action.unsolicited then some e.action else none
+
+theorem eventReport_unsubscribed (e : PcrfEvent) (h : e.action.unsolicited = false) :
+    eventReport {} e = none := by
+  unfold eventReport Subscriptions.wants
+  cases e.action.oneTime <;> simp [h]
+
 /-! ## The content of the Re-Auth-Request (clause 5.3.13) -/
 
 /-- The conditions which change the content of a Re-Auth-Request. -/
@@ -124,19 +214,18 @@ def rarAvps (ctx : RarContext) : SpecificAction → List String
   | .epsFallback | .successfulQosUpdate | .failedQosUpdate => []
 
 /-- A charging identifier report carries the identifier. -/
-@[req "REQ-29214-5.3.13-004" "REQ-29214-5.3.13-005" "REQ-29214-4.4.6.5-004"]
+@[req "REQ-29214-5.3.13-005" "REQ-29214-4.4.6.5-004"]
 theorem charging_report_content (c : RarContext) :
     "Access-Network-Charging-Identifier" ∈ rarAvps c .chargingCorrelationExchange := by
   simp [rarAvps]
 
 /-- Loss, recovery and release of a bearer carry the affected flows. -/
-@[req "REQ-29214-5.3.13-006" "REQ-29214-5.3.13-007" "REQ-29214-5.3.13-008"
-  "REQ-29214-5.3.13-009"]
+@[req "REQ-29214-5.3.13-007" "REQ-29214-5.3.13-009"]
 theorem bearer_report_flows (c : RarContext) :
     "Flows" ∈ rarAvps c .lossOfBearer ∧ "Flows" ∈ rarAvps c .recoveryOfBearer := by
   simp [rarAvps]
 
-@[req "REQ-29214-5.3.13-010" "REQ-29214-5.3.13-011" "REQ-29214-5.3.13-012"]
+@[req "REQ-29214-5.3.13-011" "REQ-29214-5.3.13-012"]
 theorem release_report_flows (c : RarContext) :
     "Flows" ∈ rarAvps c .releaseOfBearer ∧
       (c.contentVersionProvisioned = true → "Content-Version" ∈ rarAvps c .releaseOfBearer) := by
@@ -144,7 +233,7 @@ theorem release_report_flows (c : RarContext) :
 
 /-- An IP-CAN change carries the new IP-CAN type and, when applicable, RAT type, trust and
 access gateway. -/
-@[req "REQ-29214-5.3.13-013" "REQ-29214-5.3.13-014"]
+@[req "REQ-29214-5.3.13-014"]
 theorem ipcan_report (c : RarContext) :
     "IP-CAN-Type" ∈ rarAvps c .ipCanChange ∧
       (c.ratApplicable = true → "RAT-Type" ∈ rarAvps c .ipCanChange) := by
@@ -168,15 +257,13 @@ theorem impactedFlows_cover (l : List (Nat × Nat)) (p : Nat × Nat) (h : p ∈ 
   · simp [Flows.covers]
 
 /-- Out of credit and reallocation of credit name the impacted flows. -/
-@[req "REQ-29214-5.3.13-017" "REQ-29214-5.3.13-018" "REQ-29214-5.3.13-034"
-  "REQ-29214-5.3.13-035"]
+@[req "REQ-29214-5.3.13-018" "REQ-29214-5.3.13-035"]
 theorem credit_report_flows (c : RarContext) :
     "Flows" ∈ rarAvps c .outOfCredit ∧ "Final-Unit-Action" ∈ rarAvps c .outOfCredit ∧
       "Flows" ∈ rarAvps c .reallocationOfCredit := by
   simp [rarAvps]
 
-@[req "REQ-29214-5.3.13-019" "REQ-29214-5.3.13-020" "REQ-29214-5.3.13-021"
-  "REQ-29214-5.3.13-022"]
+@[req "REQ-29214-5.3.13-020" "REQ-29214-5.3.13-022"]
 theorem allocation_report_flows (c : RarContext) :
     "Flows" ∈ rarAvps c .successfulResourcesAllocation ∧
       "Flows" ∈ rarAvps c .failedResourcesAllocation := by
@@ -187,43 +274,17 @@ theorem failed_modification_status (c : RarContext) (h : c.modificationFailed = 
     "Media-Component-Status" ∈ rarAvps c .failedResourcesAllocation := by
   simp [rarAvps, h]
 
-/-- Limited PCC deployment and its end carry no extra data. -/
-@[req "REQ-29214-5.3.13-024" "REQ-29214-5.3.13-027"]
-theorem limited_deployment_report (c : RarContext) :
-    rarAvps c .limitedPccDeployment = [] ∧ rarAvps c .recoveryFromLimitedPccDeployment = [] :=
-  ⟨rfl, rfl⟩
-
-@[req "REQ-29214-5.3.13-025" "REQ-29214-5.3.13-026"]
-theorem usage_and_access_reports (c : RarContext) :
-    "Sponsored-Connectivity-Data" ∈ rarAvps c .usageReport ∧
-      "3GPP-User-Location-Info" ∈ rarAvps c .accessNetworkInfoReport := by
-  simp [rarAvps]
-
 /-- A reporting failure may say that the access network does not support it. -/
-@[req "REQ-29214-5.3.13-028" "REQ-29214-5.3.13-029"]
+@[req "REQ-29214-5.3.13-029"]
 theorem netloc_failure_report (c : RarContext) (h : c.netlocNotSupported = true) :
     "NetLoc-Access-Support" ∈ rarAvps c .accessNetworkInfoReportingFailure := by
   simp [rarAvps, h]
 
-@[req "REQ-29214-5.3.13-031" "REQ-29214-5.3.13-032"]
+@[req "REQ-29214-5.3.13-032"]
 theorem plmn_report (c : RarContext) :
     "3GPP-SGSN-MCC-MNC" ∈ rarAvps c .plmnChange ∧
       (c.snpn = true → "NID" ∈ rarAvps c .plmnChange) := by
   refine ⟨by simp [rarAvps], fun h => by simp [rarAvps, h]⟩
-
-/-- Transfer policy expiry, EPS fallback and the QoS updates of the default bearer are
-signalled by the action alone. -/
-@[req "REQ-29214-5.3.13-030" "REQ-29214-5.3.13-033" "REQ-29214-5.3.13-036"
-  "REQ-29214-5.3.13-037"]
-theorem bare_reports (c : RarContext) :
-    rarAvps c .transferPolicyExpired = [] ∧ rarAvps c .epsFallback = [] ∧
-      rarAvps c .successfulQosUpdate = [] ∧ rarAvps c .failedQosUpdate = [] :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-@[req "REQ-29214-5.3.13-038"]
-theorem health_report (c : RarContext) :
-    "PC-Session-Recovery-Status" ∈ rarAvps c .cnHealthMonitor := by
-  simp [rarAvps]
 
 /-! ## Loss of service data flows (clause 4.4.6.2) -/
 

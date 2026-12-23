@@ -198,7 +198,7 @@ theorem preliminary_never_provisioned (g n : Bool) :
   cases g <;> cases n <;> decide
 
 /-- With GPRS a PCC rule request from the PCEF or BBERF may still be authorized. -/
-@[req "REQ-29214-4.4.1-033"]
+@[req "REQ-29214-4.4.1-033" "REQ-29214-4.4.2-009"]
 def authorizeRuleRequest (requested earlyCheckPassed : Bool) : Bool := requested && earlyCheckPassed
 
 /-! ### Sponsored data connectivity -/
@@ -588,9 +588,21 @@ theorem ruleProvisioning_rejected (e : RxError) (r : AaRequest) :
 /-! ## The PCRF and the information of the AF (clause 4.3.2) -/
 
 /-- The PCRF may check the information against the operator policy before it stores it. -/
-@[req "REQ-29214-4.3.2-001" "REQ-29214-4.3.2-002" "REQ-29214-4.3.2-003"]
+@[req "REQ-29214-4.3.2-001" "REQ-29214-4.3.2-003"]
 def acceptOrPropose (ctx : PcrfContext) (r : AaRequest) : AaAnswer :=
   buildAnswer ctx {} (authorize ctx r)
+
+/-- The bandwidth from which the QoS of the service is derived in one direction: the sum of
+the maximum requested bandwidths of the components which are not removed. -/
+@[req "REQ-29214-4.3.2-002"]
+def serviceBandwidth (d : Direction) (components : List MediaComponent) : Nat :=
+  ((components.filter (fun c => c.flowStatus != some .removed)).map (fun c =>
+    (match d with | .uplink => c.uplink | .downlink => c.downlink).maxRequested.getD 0)).sum
+
+theorem serviceBandwidth_removed (d : Direction) (c : MediaComponent)
+    (l : List MediaComponent) (h : c.flowStatus = some .removed) :
+    serviceBandwidth d (c :: l) = serviceBandwidth d l := by
+  simp [serviceBandwidth, h]
 
 /-- The sources of the PCC or QoS rule decision. -/
 inductive DecisionSource where
@@ -732,8 +744,7 @@ theorem updateRequest_type (r : AaRequest) (c : List MediaComponent) :
 def modifyActions (negotiated gprs netloc : Bool) : List ProvisioningAction :=
   pcrfActions (afServiceInfoStatus negotiated) gprs netloc
 
-@[req "REQ-29214-4.4.2-007" "REQ-29214-4.4.2-008" "REQ-29214-4.4.2-009"
-  "REQ-29214-4.4.2-010"]
+@[req "REQ-29214-4.4.2-007" "REQ-29214-4.4.2-008" "REQ-29214-4.4.2-010"]
 theorem modify_preliminary (g n : Bool) :
     ProvisioningAction.earlyAuthorizationCheck ∈ modifyActions false g n ∧
       ProvisioningAction.authorizeAndProvision ∉ modifyActions false g n ∧
@@ -757,12 +768,11 @@ def modifyQosHint (c : MediaComponent) (latency loss : Option Nat) (flus : Optio
   withQosHint c latency loss flus
 
 /-- The AF may change the sharing keys of a component. -/
-@[req "REQ-29214-4.4.2-029" "REQ-29214-4.4.2-030" "REQ-29214-4.4.2-056"
-  "REQ-29214-4.4.1-074"]
+@[req "REQ-29214-4.4.2-029" "REQ-29214-4.4.2-030"]
 def withSharingKeys (c : MediaComponent) (ul dl : Option Nat) : MediaComponent :=
   { c with sharingKeyUl := ul, sharingKeyDl := dl }
 
-@[req "REQ-29214-4.4.1-024"]
+@[req "REQ-29214-4.4.1-024" "REQ-29214-4.4.2-056" "REQ-29214-4.4.1-074"]
 theorem withSharingKeys_share (c d : MediaComponent) (k : Nat) :
     mayShare (withSharingKeys c (some k) none) (withSharingKeys d (some k) none) .uplink =
       true := by

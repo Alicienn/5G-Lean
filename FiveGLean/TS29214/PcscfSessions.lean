@@ -182,17 +182,22 @@ theorem ipCan_notified (a : Option Nat) (s : Subscriptions) :
 
 /-! ## Emergency registration and sessions (clause A.5) -/
 
-/-- At an emergency registration or session the P-CSCF may ask for identities when there are no
-IMS level roaming interfaces. -/
-@[req "REQ-29214-A.5-001"]
-def mayRequestIdentities (imsRoaming : Bool) : Bool := !imsRoaming
-
 /-- The request without service information: address, the EPC level identities and the service
 URN `sos`. -/
 @[req "REQ-29214-A.5-002" "REQ-29214-A.5-003" "REQ-29214-A.5-004"]
 def identityRequest (address : Option Nat) (ipv6 : Option (List UInt8)) : AaRequest :=
   { framedIp := address, ipv6Prefix := ipv6, epcIdentitiesRequested := true
     serviceUrn := some "sos" }
+
+/-- At an emergency registration or session the P-CSCF may ask for the identities when there
+are no IMS level roaming interfaces. -/
+@[req "REQ-29214-A.5-001"]
+def emergencyIdentityRequest (imsRoaming : Bool) (address : Option Nat)
+    (ipv6 : Option (List UInt8)) : Option AaRequest :=
+  if imsRoaming then none else some (identityRequest address ipv6)
+
+theorem emergencyIdentityRequest_roaming (a : Option Nat) (p : Option (List UInt8)) :
+    emergencyIdentityRequest true a p = none := rfl
 
 theorem identityRequest_emergency (a : Option Nat) (p : Option (List UInt8)) :
     (identityRequest a p).isEmergency = true := by
@@ -232,10 +237,6 @@ theorem urn_sos_kept (b : Bool) : urnToProvision b "sos" = some "sos" := by
 
 /-! ## Early session SDP (clause A.7) -/
 
-/-- The procedures for "early session" SDP are a network option. -/
-@[req "REQ-29214-A.7.1-001"]
-def handlesEarlySession (networkOption : Bool) : Bool := networkOption
-
 /-- One SDP media line as service information sees it. -/
 structure SdpLine where
   media : String
@@ -268,9 +269,13 @@ apply special policies; the number is then the dedicated one. -/
 @[req "REQ-29214-A.7.2-005"]
 def separateComponent (early : SdpLine) : Nat := early.position + 1000
 
-/-- Service information is derived from both kinds of SDP, by the mapping of the annex. -/
-@[req "REQ-29214-A.7.2-001"]
-def earlyAndSession (early session : List Nat) : List Nat := early ++ session
+/-- As a network option the service information is derived from both kinds of SDP, else from
+the "session" SDP only. -/
+@[req "REQ-29214-A.7.1-001" "REQ-29214-A.7.2-001"]
+def serviceLines (earlyOption : Bool) (early session : List SdpLine) : List SdpLine :=
+  if earlyOption then early ++ session else session
+
+theorem serviceLines_without_option (e s : List SdpLine) : serviceLines false e s = s := rfl
 
 /-- When a component relates to both kinds, the two are provisioned in separate requests: the
 first without (or with `SINGLE_DIALOGUE`) indication, all later ones with
@@ -322,9 +327,14 @@ def finalEarlyRequest (components : List (MediaComponent × Bool)) : AaRequest :
 
 /-! ## Signalling flows (clause A.8) -/
 
-/-- The P-CSCF may provision the SIP signalling flows after the 200 (OK) of REGISTER. -/
+/-- After the 200 (OK) of REGISTER the P-CSCF may provision the SIP signalling flows. -/
 @[req "REQ-29214-A.8-001"]
-def mayProvisionSignalling (registered : Bool) : Bool := registered
+def registrationFlows (registered : Bool) (address : Option Nat) (ipv6 : Option (List UInt8))
+    (flows : List SignallingFlow) : Option AaRequest :=
+  if registered then some (signallingProvision address ipv6 flows) else none
+
+theorem registrationFlows_unregistered (a : Option Nat) (p : Option (List UInt8))
+    (l : List SignallingFlow) : registrationFlows false a p l = none := rfl
 
 /-- It reuses an open Rx session for the signalling of the UE. -/
 @[req "REQ-29214-A.8-002"]

@@ -140,12 +140,14 @@ theorem terminating_no_sdp (r : List RequiredAccessInfo) (c : List MediaComponen
       (terminatingLocation .none r c).specificActions = [.accessNetworkInfoReport] ∧
       (terminatingLocation .answer r c).components = c := ⟨rfl, rfl, rfl⟩
 
-@[req "REQ-29214-A.10.4-018" "REQ-29214-A.10.4-019" "REQ-29214-A.10.4-020"
-  "REQ-29214-A.10.4-021"]
-theorem terminating_response (r : List RequiredAccessInfo) :
-    (terminatingLocation .none r []).requiredAccessInfo = r ∧
-      SpecificAction.accessNetworkInfoReport ∈ (terminatingLocation .offer r []).specificActions :=
-  ⟨rfl, by simp [terminatingLocation, netlocAar]⟩
+@[req "REQ-29214-A.10.4-018" "REQ-29214-A.10.4-019"]
+theorem terminating_response_no_sdp (r : List RequiredAccessInfo) :
+    (terminatingLocation .none r []).specificActions = [.accessNetworkInfoReport] ∧
+      (terminatingLocation .none r []).requiredAccessInfo = r := ⟨rfl, rfl⟩
+
+@[req "REQ-29214-A.10.4-020" "REQ-29214-A.10.4-021"]
+theorem terminating_response_action (r : List RequiredAccessInfo) (c : List MediaComponent) :
+    (terminatingLocation .offer r c).specificActions = [.accessNetworkInfoReport] := rfl
 
 @[req "REQ-29214-A.10.4-022" "REQ-29214-A.10.4-023" "REQ-29214-A.10.4-024"]
 theorem terminating_response_offer (r : List RequiredAccessInfo) (c : List MediaComponent) :
@@ -177,7 +179,7 @@ theorem midCall_carries_service (r : List RequiredAccessInfo) (c : List MediaCom
 
 /-- Each component of the AF session gets its own key, unless the session is an emergency
 one, which gets none. -/
-@[req "REQ-29214-A.12-002" "REQ-29214-A.12-003" "REQ-29214-A.12-004"]
+@[req "REQ-29214-A.12-001" "REQ-29214-A.12-002" "REQ-29214-A.12-003" "REQ-29214-A.12-004"]
 def assignSharingKeys (emergency : Bool) (first : Nat) (components : List MediaComponent) :
     List MediaComponent :=
   if emergency then components
@@ -197,10 +199,6 @@ theorem assignSharingKeys_distinct (first : Nat) (l : List MediaComponent) :
       simp [assignSharingKeys]
   rw [h]
   exact (List.nodup_range' (step := 1)).map some (fun a b hab e => hab (Option.some.inj e))
-
-/-- The P-CSCF may indicate sharing when it finds it possible. -/
-@[req "REQ-29214-A.12-001"]
-def sharingIndicated (possible : Bool) : Bool := possible
 
 /-- The PCRF puts no sharing key on the rules of RTCP traffic. -/
 @[req "REQ-29214-A.12-005"]

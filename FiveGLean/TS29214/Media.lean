@@ -320,7 +320,7 @@ theorem effectiveStatus_sub (c : MediaComponent) (s : SubComponent) (v : FlowSta
 
 /-- The media component to which the information applies to: `REMOVED` permanently disables
 its flows, and the server may delete the filters and state. -/
-@[req "REQ-29214-5.3.16-008" "REQ-29214-5.3.18-003"]
+@[req "REQ-29214-5.3.16-008" "REQ-29214-5.3.18-003" "REQ-29214-5.3.11-006"]
 def purge (c : MediaComponent) : MediaComponent :=
   if c.flowStatus = some .removed then { c with subs := [], codecData := [] }
   else { c with subs := c.subs.filter (fun s => s.flowStatus != some .removed) }
@@ -361,14 +361,25 @@ theorem classifiers_length (c : MediaComponent) :
   | nil => rfl
   | cons s t ih => simp [ih]
 
-/-- The priority of the IP flows of a component: `DEFAULT` (0) when not specified, and usable
-for priority based admission. -/
-@[req "REQ-29214-5.3.16-009"]
+/-- The priority of the IP flows of a component: `DEFAULT` (0) when not specified. -/
 def flowPriority (c : MediaComponent) : Nat := c.reservationPriority.getD 0
 
 theorem flowPriority_default (c : MediaComponent) (h : c.reservationPriority = none) :
     flowPriority c = 0 := by
   simp [flowPriority, h]
+
+/-- Priority based admission: under congestion only the components at or above the threshold
+are admitted. -/
+@[req "REQ-29214-5.3.16-009"]
+def priorityAdmission (congested : Bool) (threshold : Nat) (components : List MediaComponent) :
+    List MediaComponent :=
+  components.filter (fun c => !congested || threshold ≤ flowPriority c)
+
+theorem priorityAdmission_higher (b : Bool) (t : Nat) (l : List MediaComponent)
+    (c d : MediaComponent) (hc : c ∈ priorityAdmission b t l) (hd : d ∈ l)
+    (h : flowPriority c ≤ flowPriority d) : d ∈ priorityAdmission b t l := by
+  simp only [priorityAdmission, List.mem_filter, Bool.or_eq_true, decide_eq_true_eq] at hc ⊢
+  exact ⟨hd, hc.2.imp_right (fun ht => Nat.le_trans ht h)⟩
 
 /-- The `QoSHint` and `FLUS` attributes are only used with their features. -/
 @[req "REQ-29214-5.3.16-004" "REQ-29214-5.3.16-005" "REQ-29214-5.3.16-006"]
@@ -432,10 +443,15 @@ theorem gateOpen_removed (c : MediaComponent) (s : SubComponent) (d : Direction)
     (hr : effectiveStatus c s = .removed) : gateOpen c s d = false := by
   cases d <;> simp [gateOpen, hr, FlowStatus.open]
 
-/-- The PCRF answers a gate instruction with the access network charging identifiers which it
-knows. -/
+/-- The answer to a gate instruction: the success code and one AVP for each access network
+charging identifier which the PCRF knows at this moment. -/
 @[req "REQ-29214-4.4.3-004"]
-def gateAnswerCharging (available : List String) : List String := available
+def gateAnswer (available : List String) : List (String × String) :=
+  ("Result-Code", "2001") :: available.map ("Access-Network-Charging-Identifier", ·)
+
+theorem gateAnswer_all (l : List String) (i : String) (h : i ∈ l) :
+    ("Access-Network-Charging-Identifier", i) ∈ gateAnswer l :=
+  List.mem_cons_of_mem _ (List.mem_map.2 ⟨i, h, rfl⟩)
 
 /-! ## Media component versioning (clause 4.4.9) -/
 

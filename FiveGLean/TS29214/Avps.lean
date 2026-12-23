@@ -293,10 +293,11 @@ def callerForCharging (callingParty : Option String) (volumeCharging : Bool) : O
 
 /-- The `Reservation-Priority` AVP keeps the ETSI vendor id, and its support is advertised in
 the capabilities exchange with `Supported-Vendor-Id`. -/
-@[req "REQ-29214-5.4.0-021" "REQ-29214-5.4.0-022"]
+@[req "REQ-29214-5.4.0-021"]
 def etsiVendorId : Nat := 13019
 
 /-- The vendors listed in the `Supported-Vendor-Id` AVPs of CER and CEA. -/
+@[req "REQ-29214-5.4.0-022"]
 def supportedVendorIds (reservationPriority : Bool) : List Nat :=
   FiveGLean.TS29212.vendor3gpp :: (if reservationPriority then [etsiVendorId] else [])
 
