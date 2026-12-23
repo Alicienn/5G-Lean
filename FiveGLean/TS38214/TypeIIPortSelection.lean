@@ -148,11 +148,12 @@ theorem strongest_not_mem (k1 : List Nat) (s K2 : Nat) : s ∉ strongSet k1 s K2
 
 /-- Element `k` of `v_m`, a vector of `half = P/2` elements with a one in element
 `m mod half`. -/
-@[req "REQ-38214-5.2.2.2.4-037"]
+@[req "REQ-38214-5.2.2.2.4-037" "REQ-38214-5.2.2.2.6-091"]
 def portVector {K : Type*} [Zero K] [One K] (half m k : Nat) : K :=
   if k = m % half then 1 else 0
 
 /-- The port of beam `i`: element `(i₁,₁ d + i) mod P/2`. -/
+@[req "REQ-38214-5.2.2.2.6-084"]
 def selectedPort (half d i11 i : Nat) : Nat := (i11 * d + i) % half
 
 /-- The `L ≤ P/2` selected ports are distinct. -/

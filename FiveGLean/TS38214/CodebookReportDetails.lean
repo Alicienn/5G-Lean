@@ -61,11 +61,9 @@ theorem beamVector_of (bigN1 o1 o2 q1 q2 n1 n2 : Nat) (h : n1 < bigN1) :
 /-- Of the `K1 M υ` amplitude (or phase) coefficients, those of the `υ` strongest
 positions are not reported, `K^NZ - υ` nonzero ones are, and the remaining
 `K1 M υ - K^NZ` are not. -/
-@[req "REQ-38214-5.2.2.2.7-172" "REQ-38214-5.2.2.2.7-174" "REQ-38214-5.2.2.2.7-175"]
 def reportedCoefficients (kNz v : Nat) : Nat := kNz - v
 
 /-- The number of coefficients that are not reported. -/
-@[req "REQ-38214-5.2.2.2.7-176" "REQ-38214-5.2.2.2.7-177"]
 def omittedCoefficients (k1 m v kNz : Nat) : Nat := k1 * m * v - kNz
 
 /-- Strongest, reported and omitted coefficients make up all of them. -/

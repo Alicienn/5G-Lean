@@ -108,7 +108,7 @@ def eSum (M : Nat) (k3 : Nat → Nat → Bool) (y : Nat → K) (p2 φ : Nat → 
 
 /-- `γ = ∑_{i<2L} (p⁽¹⁾_{⌊i/L⌋})² |∑_f y p⁽²⁾ φ|²`, where `s` is the frequency
 sum and `sc` its complex conjugate. -/
-@[req "REQ-38214-5.2.2.2.5-274"]
+@[req "REQ-38214-5.2.2.2.5-274" "REQ-38214-5.2.2.2.6-103" "REQ-38214-5.2.2.2.7-198"]
 def eGamma (L : Nat) (p1 s sc : Nat → K) : K :=
   ∑ k ∈ Finset.range (2 * L), p1 (k / L) ^ 2 * (sc k * s k)
 
@@ -167,8 +167,6 @@ theorem eCodebook_power (p : Panel) (hζ : IsPrimitiveRoot ζ (phaseOrder p))
 
 /-- A column of the enhanced port selection codebook has squared norm `γ` before
 the division by `√γ`. -/
-@[req "REQ-38214-5.2.2.2.6-099" "REQ-38214-5.2.2.2.6-100" "REQ-38214-5.2.2.2.6-101"
-  "REQ-38214-5.2.2.2.6-103"]
 theorem ePsColumnNorm_eq {half L : Nat} (hL : L ≤ half) (d i11 : Nat)
     (p1 s sc : Nat → K) :
     portColumnNorm half L d i11 (fun k => p1 (k / L) * s k) (fun k => p1 (k / L) * sc k) =
@@ -177,7 +175,6 @@ theorem ePsColumnNorm_eq {half L : Nat} (hL : L ≤ half) (d i11 : Nat)
 
 /-- The precoding matrices of the enhanced port selection codebook for `υ` layers
 have unit total power. -/
-@[req "REQ-38214-5.2.2.2.6-096" "REQ-38214-5.2.2.2.6-097" "REQ-38214-5.2.2.2.6-098"]
 theorem ePsCodebook_power {half L : Nat} (hL : L ≤ half) (d i11 v : Nat)
     (hv : (v : K) ≠ 0) (p1 s sc : Nat → Nat → K)
     (hγ : ∀ l < v, eGamma L (p1 l) (s l) (sc l) ≠ 0) :
@@ -353,13 +350,12 @@ def paramCombPs (k : Nat) : Option EParams := if k ≤ 6 then paramCombR16 k els
 
 /-- `typeII-PortSelectionRI-Restriction-r16`: the bit `r_{υ-1}` allows rank `υ`,
 up to 4. -/
-@[req "REQ-38214-5.2.2.2.6-009" "REQ-38214-5.2.2.2.6-010" "REQ-38214-5.2.2.2.6-012"
-  "REQ-38214-5.2.2.2.6-013"]
-def ePsRankAllowed (r : Fin 16) (v : Nat) : Bool := eRankAllowed r v
+@[req "REQ-38214-5.2.2.2.6-009" "REQ-38214-5.2.2.2.6-010" "REQ-38214-5.2.2.2.6-013"]
+def ePsRankAllowed (r : Fin 16) (v : Nat) : Bool :=
+  decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
 
 /-- The `L` ports selected by `i₁,₁` in each polarisation are distinct, so the
 `2 L` ports are. -/
-@[req "REQ-38214-5.2.2.2.6-084" "REQ-38214-5.2.2.2.6-091"]
 theorem ePsPorts_nodup {half L : Nat} (hL : L ≤ half) (d i11 : Nat) :
     ((List.range L).map (selectedPort half d i11)).Nodup := by
   refine List.Nodup.map_on (fun i hi j hj h => ?_) List.nodup_range
@@ -438,12 +434,6 @@ def eN3ToReport (N3 M : Nat) (minit : Int) (n3 : List Nat) : Option (List Nat) :
 def eI16OfReported (M : Nat) (n : List Nat) : Nat :=
   combEncode (2 * M - 1) (M - 1) (n.map (· - 1))
 
-/-- The codebook of `υ` layers: the matrix of the `υ` columns `W¹ … Wᵛ`, with the square `υ` of the
-number by whose root it is divided. -/
-@[req "REQ-38214-5.2.2.2.5-267" "REQ-38214-5.2.2.2.5-268" "REQ-38214-5.2.2.2.5-269"]
-def eCodebookColumns {α : Type*} (v : Nat) (column : Nat → α) : List α × Nat :=
-  ((List.range v).map column, v)
-
 section Column
 
 variable {K : Type*} [Field K]
@@ -462,5 +452,31 @@ def eColumn (p : Panel) (γ : K) (entries : Nat → List K) : List K × K :=
   (entries 0 ++ entries 1, p.n1 * p.n2 * γ)
 
 end Column
+
+/-- A column of the port selection codebooks: the two polarisations stacked, with the square `γ`
+of the number by whose root the column is divided. -/
+@[req "REQ-38214-5.2.2.2.6-099" "REQ-38214-5.2.2.2.7-194"]
+def ePsColumn {K : Type*} (γ : K) (entries : Nat → List K) : List K × K :=
+  (entries 0 ++ entries 1, γ)
+
+/-- One polarisation of a column of `typeII-PortSelection-r16`: beam `i` is the port vector
+`i₁,₁ d + i` with the coefficient `p⁽¹⁾_{pol} Σ_f y⁽ᶠ⁾ p⁽²⁾ φ` of element `i + pol L`. -/
+@[req "REQ-38214-5.2.2.2.6-100" "REQ-38214-5.2.2.2.6-101"]
+def ePsPolarisationEntries {K : Type*} [Field K] (half d i11 L M : Nat) (p1 : Nat → K)
+    (k3 : Nat → Nat → Bool) (y : Nat → K) (p2 φ : Nat → Nat → K) (pol : Nat) : List (Nat × K) :=
+  (List.range L).map fun i => (selectedPort half d i11 i, p1 pol * eSum M k3 y p2 φ (i + pol * L))
+
+/-- The two-layer codebook: the matrix `[W¹ W²]`, with the square of the number by whose root it
+is divided. -/
+@[req "REQ-38214-5.2.2.2.5-267" "REQ-38214-5.2.2.2.6-096" "REQ-38214-5.2.2.2.7-191"]
+def codebookColumns2 {α : Type*} (w1 w2 : α) : List α × Nat := ([w1, w2], 2)
+
+/-- The three-layer codebook `[W¹ W² W³]`. -/
+@[req "REQ-38214-5.2.2.2.5-268" "REQ-38214-5.2.2.2.6-097" "REQ-38214-5.2.2.2.7-192"]
+def codebookColumns3 {α : Type*} (w1 w2 w3 : α) : List α × Nat := ([w1, w2, w3], 3)
+
+/-- The four-layer codebook `[W¹ W² W³ W⁴]`. -/
+@[req "REQ-38214-5.2.2.2.5-269" "REQ-38214-5.2.2.2.6-098" "REQ-38214-5.2.2.2.7-193"]
+def codebookColumns4 {α : Type*} (w1 w2 w3 w4 : α) : List α × Nat := ([w1, w2, w3, w4], 4)
 
 end FiveGLean.TS38214.Csi

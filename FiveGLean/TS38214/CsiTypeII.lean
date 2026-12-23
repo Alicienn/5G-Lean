@@ -313,7 +313,6 @@ def paramCombAllowed (ports k R : Nat) (rankAbove2Allowed : Bool) : Bool :=
   paramCombRankOk k R rankAbove2Allowed
 
 /-- `R ∈ {1, 2}` (`numberOfPMI-SubbandsPerCQI-Subband`). -/
-@[req "REQ-38214-5.2.2.2.6-011"]
 def validR (R : Nat) : Bool := R = 1 || R = 2
 
 /-- `M_υ = ⌈p_υ N₃ / R⌉`. -/
@@ -374,7 +373,7 @@ def eAmp2Sq (k : Nat) : Option (Nat × Nat) := (eAmp2SqLow k).or (eAmp2SqHigh k)
 
 /-- Number of non-zero coefficients: each layer has at least its strongest
 coefficient and at most `K₀`; all layers together at most `2 K₀`. -/
-@[req "REQ-38214-5.2.2.2.5-153"]
+@[req "REQ-38214-5.2.2.2.5-153" "REQ-38214-5.2.2.2.7-150"]
 def knzValid (K0 : Nat) (perLayer : List Nat) : Bool :=
   perLayer.all (fun k => 1 ≤ k && k ≤ K0) && perLayer.sum ≤ 2 * K0
 
@@ -427,7 +426,7 @@ def eI1Bits (p : Panel) (L N3 M v Knz : Nat) : Nat :=
   v * (ceilLog2 (eI16Count N3 M) + 2 * L * M + (if 1 < v then ceilLog2 (2 * L) else ceilLog2 Knz))
 
 /-- Length of `typeII-RI-Restriction-r16`. -/
-@[req "REQ-38214-5.2.2.2.5-277"]
+@[req "REQ-38214-5.2.2.2.5-277" "REQ-38214-5.2.2.2.6-012" "REQ-38214-5.2.2.2.7-028"]
 def eRiRestrictionBits : Nat := 4
 
 theorem eMv_ge (p : Nat × Nat) (N3 R : Nat) (hp : 0 < p.2) (hR : 0 < R) :
