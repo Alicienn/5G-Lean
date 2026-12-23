@@ -7055,6 +7055,45 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 
 ## AMB 29509: TS 29.509 AUSF services
 
+### AMB-2956101: length of the 3GPP-VLAN-Handling sub-attribute
+
+- **TS / clause**: TS 29.561, clause 11.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The figure shows Length 5, the VLAN tag in octets 3 and 4 and the VLAN type in octet 5. The text says "Length: 4" and puts the VLAN type in bits 7 to 8 of octet 3, which also holds the most significant bit of the tag.
+- **Interpretation chosen**: Follow the figure: length 5, VLAN type in bits 8 to 7 of octet 5.
+- **Alternatives**: Length 4 with a tag limited to 14 bits.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.vlanHandlingAttr`, `vlanHandlingDecode`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956102: encoding of the 3GPP-UE-MAC-Address sub-attribute
+
+- **TS / clause**: TS 29.561, clause 11.3.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: contradiction
+- **Issue**: The text gives "Length: 8", which leaves 6 octets for the address, and also says the address is encoded as 12 hexadecimal digits.
+- **Interpretation chosen**: Six binary octets, matching the length.
+- **Alternatives**: 12 ASCII hexadecimal digits with length 14.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.macAttrs`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
+### AMB-2956103: answer message to an unauthorized re-authentication request
+
+- **TS / clause**: TS 29.561, clause 17.2.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: The NSSAAF answers a Diameter RAR from an unauthorized NSS-AAA server "with ASA message" and result code 5003. The answer to a RAR is an RAA; ASA answers an ASR.
+- **Interpretation chosen**: Follow the text (ASA).
+- **Alternatives**: RAA with result code 5003.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29561.onNssaaReauth`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-2956201: TS 29.562 two names for the unsupported SIP authentication scheme error
 
 - **TS / clause**: TS 29.562, clauses 6.3.3.2.4.2 and 6.3.7.3

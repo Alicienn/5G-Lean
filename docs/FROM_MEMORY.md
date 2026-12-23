@@ -143,6 +143,10 @@ conversion leaves blank).
 | 29.531 | 6.1.6.2.2 | `FiveGLean.TS29531.targetCandidates` | none | selection of Target NSSAI S-NSSAIs follows TS 23.501 clause 5.3.4.3.3, only referenced by this TS | spec (TS 23.501 clause 5.3.4.3.3) |
 | 29.531 | 5.2.1 | `FiveGLean.TS29531.homeNssfAddress` | none | self-constructed NSSF FQDN format of TS 23.003 | spec (TS 23.003 clause 28.3.2.4.2) |
 | 29.531 | 6.2.3.2.3 | `FiveGLean.TS29531.avPut` | none | choice: the whole PUT is rejected when any provided S-NSSAI is unsupported in the PLMN | unchecked |
+| 29.561 | 22.3.2, 22.3.4, 22.3.5 | `FiveGLean.TS29561.varint`, `readVarint` | none | the QUIC variable length integer is RFC 9000 clause 16, not converted here | unchecked |
+| 29.561 | 22.3.5 | `FiveGLean.TS29561.moqHeader`, `readMoqHeader` | none | the Key-Value-Pair is taken as varint type, varint length, value (draft-ietf-moq-transport), only Type, Length and Value are named in the text | unchecked |
+| 29.561 | 22.3.4 | `FiveGLean.TS29561.Forwarded.first` | none | the bit positions of the QUIC short header first octet are RFC 9000 clause 17.3.1 | unchecked |
+| 29.561 | 22.3.3 | `FiveGLean.TS29561.udpOption`, `readUdpOption` | none | the UDP option length counting the Kind and Length octets is RFC 9868 | unchecked |
 | 36.133 | 9.1.4, 9.1.7, 9.1.17.1, 7.2.2 | `FiveGLean.TS36133.rsrpReport`, `rsrqReport`, `rsSinrReport`, `timerToleranceMs` | 3613301 | comparison signs of the tables lost in the conversion, restored by analogy | spec (rendered tables) |
 | 36.133 | 8.1.2.4.21.1.1, 8.17.4.1 | `FiveGLean.TS36133.periodMs`, `highSpeedStepMs` | | multiplication signs of the period tables lost ("Ceil(81.5)" read as ceil(8 x 1.5), "8 Max" as 8 x Max) | spec (rendered tables) |
 | 36.133 | 9.1.4, 9.1.7, 9.1.17.1, 7.2.2 | `FiveGLean.TS36133.rsrpReport`, `rsrqReport`, `rsSinrReport`, `timerToleranceMs` | 3613301 | comparison signs of the tables lost in the conversion, restored by analogy | spec |
