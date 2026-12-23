@@ -22,7 +22,9 @@ Found while preparing this plan:
 | The NAS security procedures took abstract algorithms; no run used NEA2 and NIA2 | Closed: `FiveGLean/Interop/Crypto.lean` |
 | No NGAP message built by a machine was ever encoded | Closed for the PDU session lists (`InteropHarness/Builders.lean`); it found four builders that could not be encoded, now fixed |
 | The PDU Session Resource machines take an abstract transfer codec; only toy codecs exist | Open |
-| The 5GMM and 5GSM state machines are never driven by decoded NAS messages | Open |
+| The NAS authentication and security mode control machines were never driven by decoded NAS messages | Closed: `InteropHarness/Endpoints.lean` |
+| REGISTRATION ACCEPT and PDU SESSION ESTABLISHMENT ACCEPT never reached the UE machines as octets | Closed: `InteropHarness/Sessions.lean` |
+| The AMF and SMF sides of registration and session establishment, service request, release and deregistration machines are never driven by decoded NAS messages | Open |
 | SBI messages are read as JSON by the harness; no model of the SBI services is run | Open |
 | RRC is absent from every composition | Open |
 
@@ -35,7 +37,8 @@ Found while preparing this plan:
 2. **Bytes cross every brick.** A message is decoded from the captured octets and encoded back to the
    same octets before its content is used.
 3. **A known deviation of a peer is pinned** in `tools/interop/traces/expected.txt` and described in
-   `docs/findings/`. The run fails if it disappears.
+   [INTEROP.md](INTEROP.md); a finding about the standard itself goes to `docs/findings/`. The run
+   fails if a pinned deviation disappears.
 4. **A check must be able to fail.** `mutations.txt` corrupts the captures (forged MAC, replay,
    loss, reordering, wrong tunnel, wrong key) and requires each corruption to be caught.
 5. A gap found in a brick is fixed in the brick.
@@ -71,8 +74,8 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 ### `E2E-REG-AKA`
 
 * **Procedure:** TS 23.502 4.2.2.2.2; TS 24.501 5.4.1, 5.4.2, 5.5.1.2; TS 33.501 6.1.3.2, 6.7.2.
-* **Bricks:** NAS codec, NAS security, MILENAGE and KDFs, NGAP codec, UE context machine of the NG-RAN
-  node, SBI (N12, N13, N35) values.
+* **Bricks:** NAS codec, NAS security, the 5G AKA and security mode control machines, MILENAGE and
+  KDFs, NGAP codec, UE context machine of the NG-RAN node, SBI (N12, N13, N35) values.
 * **Messages:** REGISTRATION REQUEST, AUTHENTICATION REQUEST and RESPONSE, SECURITY MODE COMMAND and
   COMPLETE, INITIAL CONTEXT SETUP, REGISTRATION ACCEPT and COMPLETE.
 * **Observable:** every MAC verifies with a NAS COUNT used once; RES*, XRES*, HXRES*, KAUSF and KSEAF

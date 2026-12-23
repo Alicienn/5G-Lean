@@ -194,7 +194,7 @@ def amfClassify (cd : Codec) (b : Bytes) : MsgView :=
 with it, unciphered, header type "integrity protected with new 5G NAS security
 context"; start T3560. -/
 @[req "REQ-24501-5.4.2.2-003" "REQ-24501-5.4.2.2-004" "REQ-24501-5.4.2.2-028"
-  "REQ-24501-4.4.2.6-002" "REQ-24501-4.4.2.6-004" "REQ-24501-4.4.5-007"]
+  "REQ-24501-4.4.2.6-002" "REQ-24501-4.4.2.6-004"]
 def sendCommand (cfg : Config) (c : Command) (ctx : SecCtx) : Option (Sealed × SecCtx) :=
   match protect cfg.A ctx cfg.bearer .downlink .integrityNew (cfg.codec.enc (.command c)) with
   | .ok s ctx' => some (s, ctx')
@@ -312,8 +312,7 @@ protected and ciphered with new 5G NAS security context"; it carries the
 initial NAS message when requested by RINMR or when that message was sent
 without a valid context, and the IMEISV when requested. -/
 @[req "REQ-24501-5.4.2.3-023" "REQ-24501-5.4.2.3-025" "REQ-24501-5.4.2.3-026"
-  "REQ-24501-5.4.2.3-027" "REQ-24501-5.4.2.3-031" "REQ-24501-5.4.2.3-034"
-  "REQ-24501-4.4.2.6-003" "REQ-24501-4.4.2.6-005" "REQ-24501-4.4.6-001"
+  "REQ-24501-5.4.2.3-027" "REQ-24501-5.4.2.3-031" "REQ-24501-5.4.2.3-034" "REQ-24501-4.4.6-001"
   "REQ-24501-4.4.6-002"]
 def completeMsg (u : UeState) (c : Command) : SmcMsg :=
   let cont := match u.initialMsg with

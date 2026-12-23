@@ -212,7 +212,7 @@ def validPosSib (s : Stored) (i : SchedInfo) (now : Nat) : Bool :=
 def maxAge : Nat := 3 * 60 * 60
 
 /-- Delete the stored versions that are three hours old. -/
-@[req "REQ-38331-5.2.2.2.1-006" "REQ-38331-5.2.2.2.1-007"]
+@[req "REQ-38331-5.2.2.2.1-007"]
 def purge (now : Nat) (l : List Stored) : List Stored :=
   l.filter fun s => decide (now < s.confirmedAt + maxAge)
 
@@ -341,7 +341,7 @@ def pwsActions (c : ShortMessageCtx) (s : ShortMessage) : List SmAction :=
 /-- All the actions on a Short Message received at frame `now`, with a
 modification period of `m` frames. A change indication takes effect at the next
 boundary; its repetitions within the preceding period give the same frame. -/
-@[req "REQ-38331-5.2.2.2.2-001" "REQ-38331-5.2.2.2.2-011"]
+@[req "REQ-38331-5.2.2.2.2-016" "REQ-38331-5.2.2.2.2-017"]
 def shortMessageActions (c : ShortMessageCtx) (s : ShortMessage) (m now : Nat) : List SmAction :=
   pwsActions c s ++
     if c.longEdrx then
@@ -367,6 +367,7 @@ theorem change_applies_at_boundary (c : ShortMessageCtx) (s : ShortMessage) (m n
 
 /-- Two repetitions of the indication within one modification period lead to the
 same acquisition frame. -/
+@[req "REQ-38331-5.2.2.2.2-001"]
 theorem repetitions_agree (m a b : Nat) (h : a / m = b / m) :
     nextBoundary m a = nextBoundary m b := by
   simp [nextBoundary, h]
@@ -404,33 +405,38 @@ structure Sib1Ctx where
   odConfigStored : Bool := false
   /-- The acquisition follows an SI change or a PWS notification. -/
   onChange : Bool := false
+  /-- A connected UE has the SIB1 search space on the active BWP and either
+  received a change indication, or lacks a required block that SIB1 was not
+  read for, or that is not broadcast. -/
+  connectedTrigger : Bool := false
   deriving Repr
 
-/-- The SIB1 step while camping. -/
+/-- The SIB1 step, while camping or on the connected triggers. -/
 @[req "REQ-38331-5.2.2.3.1-006" "REQ-38331-5.2.2.3.1-007" "REQ-38331-5.2.2.3.1-008"
   "REQ-38331-5.2.2.3.1-009"]
 def sib1Steps (mode : Mode) (c : Sib1Ctx) (decoded : Bool) : List AcqStep :=
-  if !mode.camping || !c.required then []
+  if !(mode.camping || c.connectedTrigger) || !c.required then []
   else if c.broadcast then
     .acquireSib1 :: (if decoded then [.receiveSib1] else [.unable])
   else if c.odConfigStored then
-    if c.onChange then [.acquireSib1] else [.requestOdSib1]
+    if c.onChange then [.acquireSib1]
+    else if mode.camping then [.requestOdSib1] else []
   else [.unable]
 
 /-- Without SIB1 broadcast and without a stored OD-SIB1 configuration the UE
 cannot acquire SIB1. -/
-@[req "REQ-38331-5.2.2.3.1-010"]
 def sib1Unobtainable (c : Sib1Ctx) : Bool := c.required && !c.broadcast && !c.odConfigStored
 
+@[req "REQ-38331-5.2.2.3.1-010"]
 theorem unobtainable_sib1_bars (mode : Mode) (c : Sib1Ctx) (d : Bool) (hm : mode.camping = true)
     (h : sib1Unobtainable c = true) : sib1Steps mode c d = [.unable] := by
   simp [sib1Unobtainable] at h
   simp [sib1Steps, hm, h]
 
 /-- The acquisition of the MIB, then of SIB1. -/
-@[req "REQ-38331-5.2.2.3.1-001"]
 def acquisitionSteps (mode : Mode) (c : Sib1Ctx) (mibDecoded sib1Decoded : Bool) : List AcqStep :=
-  mibSteps mode mibDecoded ++ if mibDecoded then sib1Steps mode c sib1Decoded else []
+  mibSteps mode mibDecoded ++
+    if mibDecoded || !mode.camping then sib1Steps mode c sib1Decoded else []
 
 /-- Actions of the UE that cannot acquire the MIB or SIB1 (5.2.2.5). -/
 inductive UnableAction where
@@ -438,7 +444,7 @@ inductive UnableAction where
   | reselectOnSameFrequency
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.2.2.5-001" "REQ-38331-5.2.2.5-002" "REQ-38331-5.2.2.5-003"]
+@[req "REQ-38331-5.2.2.5-002" "REQ-38331-5.2.2.5-003"]
 def unableActions (mode : Mode) : List UnableAction :=
   if mode.camping then [.considerBarred, .reselectOnSameFrequency] else []
 
@@ -456,7 +462,7 @@ radio frame. -/
 def windowAt (x perFrame : Nat) : WindowStart := ⟨x / perFrame, x % perFrame⟩
 
 /-- An SI message of `schedulingInfoList`, at position `n` (from 1). -/
-@[req "REQ-38331-5.2.2.3.2-001" "REQ-38331-5.2.2.3.2-002" "REQ-38331-5.2.2.3.2-003"]
+@[req "REQ-38331-5.2.2.3.2-002" "REQ-38331-5.2.2.3.2-003"]
 def listWindow (n w perFrame : Nat) : WindowStart := windowAt ((n - 1) * w) perFrame
 
 /-- An SI message of `schedulingInfoList2`, placed by `si-WindowPosition`. -/
@@ -471,10 +477,12 @@ def positionWindow (position w perFrame : Nat) : WindowStart :=
 def posWindow (siMessages n w perFrame : Nat) : WindowStart :=
   listWindow (siMessages + n) w perFrame
 
-/-- A positioning SI message with `offsetToSI-Used`: it follows the `m` SI
-messages of periodicity 80 ms, eight frames later. -/
+/-- A positioning SI message with `offsetToSI-Used`: it follows the SI
+messages of `schedulingInfoList` with a periodicity of 8 radio frames, eight
+frames later. `periodicities` are those of the list, in frames. -/
 @[req "REQ-38331-5.2.2.3.2-009" "REQ-38331-5.2.2.3.2-010" "REQ-38331-5.2.2.3.2-011"]
-def offsetPosWindow (m n w perFrame : Nat) : WindowStart :=
+def offsetPosWindow (periodicities : List Nat) (n w perFrame : Nat) : WindowStart :=
+  let m := periodicities.count 8
   let s := windowAt (m * w + (n - 1) * w) perFrame
   ⟨s.frame + 8, s.slot⟩
 
@@ -513,10 +521,22 @@ def receiveWindow (received windowOver allRequestedAcquired : Bool) : Reception 
 
 /-! ## PSCell MIB and NTN uplink synchronisation (5.2.1, 5.2.2.6) -/
 
-/-- The UE reads the MIB of the PSCell for the SFN timing of the SCG, although
-the rest of its system information is dedicated. -/
+/-- The role of a serving cell of a connected UE. -/
+inductive CellRole where
+  | pCell
+  | psCell
+  | sCell
+  deriving Repr, DecidableEq
+
+/-- The blocks a UE reads over the air from each serving cell: from a PSCell only
+the MIB, for the SFN timing of the SCG, and from an SCell nothing, the network
+providing the rest by dedicated signalling. -/
 @[req "REQ-38331-5.2.1-003"]
-def acquiresPscellMib (hasPscell : Bool) : Bool := hasPscell
+def broadcastBlocks (role : CellRole) (pCellBlocks : List Block) : List Block :=
+  match role with
+  | .pCell => pCellBlocks
+  | .psCell => [.mib]
+  | .sCell => []
 
 /-- Actions around the expiry of T430. -/
 inductive NtnAction where
@@ -526,8 +546,7 @@ inductive NtnAction where
   deriving Repr, DecidableEq
 
 /-- T430 expiry in connected state; `sib19` says whether SIB19 was acquired. -/
-@[req "REQ-38331-5.2.2.6-001" "REQ-38331-5.2.2.6-002" "REQ-38331-5.2.2.6-003"
-  "REQ-38331-5.2.2.6-004"]
+@[req "REQ-38331-5.2.2.6-002" "REQ-38331-5.2.2.6-003" "REQ-38331-5.2.2.6-004"]
 def t430Expiry (mode : Mode) (sib19 : Bool) : List NtnAction :=
   match mode with
   | .connected _ => [.ulSyncLost, .acquireSib19] ++ if sib19 then [.ulSyncObtained] else []
@@ -567,7 +586,7 @@ theorem selectEmission_supported (supported : List Nat) (l : List NsPmax) (e : N
 /-! ## Examples -/
 
 #guard listWindow 3 20 20 = ⟨2, 0⟩
-#guard offsetPosWindow 2 1 5 20 = ⟨8, 10⟩
+#guard offsetPosWindow [8, 16, 8] 1 5 20 = ⟨8, 10⟩
 #guard nextBoundary 64 130 = 192
 #guard validSib {} (store {} (.sib 2) { plmn := 1, cellIdentity := 7 } 0)
   { plmn := 1, cellIdentity := 7 }

@@ -16,7 +16,7 @@ namespace FiveGLean.TS38214.DlPrsProcessing
 
 /-- Type 1, symbol level buffering: the sum over the slots with potential DL PRS of the length of
 the smallest symbol aligned interval that covers them, `(start, end)` in one time unit. -/
-@[req "REQ-38214-5.1.6.5-142"]
+@[req "REQ-38214-5.1.6.5-144"]
 def durationType1 (intervals : List (Nat × Nat)) : Nat :=
   (intervals.map fun i => i.2 - i.1).sum
 
@@ -49,7 +49,7 @@ def samples (reduced : Option Nat) : Option Nat :=
 
 /-- With `dl-PRS-ResourcePrioritySubset` the additional angle measurements are taken from the
 subset associated with the reported resource. -/
-@[req "REQ-38214-5.1.6.5-095" "REQ-38214-5.1.6.5-096" "REQ-38214-5.1.6.5-097"]
+@[req "REQ-38214-5.1.6.5-096" "REQ-38214-5.1.6.5-097"]
 def additionalMeasurementsValid (subset reported additional : List Nat)
     (main : Nat) : Bool :=
   (additional.isEmpty || reported.contains main) && additional.all subset.contains
@@ -74,10 +74,15 @@ inductive Association where
   deriving DecidableEq, Repr
 
 /-- The requested association is reported with every measurement. -/
-@[req "REQ-38214-5.1.6.5-155" "REQ-38214-5.1.6.5-157" "REQ-38214-5.1.6.5-162"
-  "REQ-38214-5.1.6.5-165"]
+@[req "REQ-38214-5.1.6.5-155" "REQ-38214-5.1.6.5-162"]
 def associationsComplete {α : Type} (requested : Bool) (measurements : List (α × Option Nat)) :
     Bool :=
+  !requested || measurements.all fun m => m.2.isSome
+
+/-- The same for the Rx TEG and Tx TEG of a UE Rx-Tx time difference. -/
+@[req "REQ-38214-5.1.6.5-165"]
+def rxAndTxAssociationsComplete {α : Type} (requested : Bool)
+    (measurements : List (α × Option (Nat × Nat))) : Bool :=
   !requested || measurements.all fun m => m.2.isSome
 
 theorem associationsComplete_not_requested {α : Type} (l : List (α × Option Nat)) :
@@ -85,7 +90,7 @@ theorem associationsComplete_not_requested {α : Type} (l : List (α × Option N
 
 /-- In inactive and idle state PRS outside the initial BWP may have another subcarrier spacing
 and cyclic prefix. -/
-@[req "REQ-38214-5.1.6.5-174" "REQ-38214-5.1.6.5-175"]
+@[req "REQ-38214-5.1.6.5-175"]
 def numerologyAllowed (outsideInitialBwp sameNumerology : Bool) : Bool :=
   outsideInitialBwp || sameNumerology
 

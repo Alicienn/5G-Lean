@@ -40,3 +40,13 @@ truncate session 100 ngap.decode
 
 # The answer of the NG-RAN node must match the one of the model node
 replace session 232 machine.response 000a40020001 000a40020002
+
+# The model UE and the model AMF must notice what differs from their own messages
+replace session 100 model.ue-aka 54c877 54c876
+replace session 100 model.amf-aka 54c877 54c876
+replace session 123 model.amf-smc c1fb78fe c1fb78ff
+replace session 126 model.ue-smc c0ffa346 c0ffa347
+drop session 123 model.ue-accepts
+drop session 126 model.amf-accepts
+drop session 238 model.reg-complete
+drop session 238 model.sm-accept

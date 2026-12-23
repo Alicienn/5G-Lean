@@ -49,7 +49,6 @@ structure UeConfigUpdate where
   deriving DecidableEq, Repr
 
 /-- Apply the compact state effects of a UE configuration update. -/
-@[req "REQ-23502-4.2.4.1-001"]
 def applyUeConfigUpdate (s : AccessContext) (u : UeConfigUpdate) : AccessContext :=
   { s with
     pduSessions := match u.allowedSessions with
@@ -174,7 +173,6 @@ inductive UeDeregType where
   deriving DecidableEq, Repr
 
 /-- Deregistration type sent by the AMF in network-initiated Deregistration Request. -/
-@[req "REQ-23502-4.2.2.3.3-004"]
 inductive NetworkDeregType where
   | reRegistration
   | noReRegistration
@@ -206,7 +204,6 @@ inductive NetworkDeregCause where
   deriving DecidableEq, Repr
 
 /-- Check whether network-initiated deregistration may be triggered for the given reason. -/
-@[req "REQ-23502-4.2.2.3.1-001"]
 def canInitiateNetworkDereg : NetworkDeregTrigger → Bool
   | .plmnNotAllowedInLocation => true
   | .disasterConditionEnded _ => true
@@ -375,7 +372,6 @@ def filterConfigParamsForCaps (isRoaming : Bool)
 /-- Enforce the coupling between Configured NSSAI and Allowed/Partially Allowed NSSAI:
 when a new Configured NSSAI is included, Allowed/Partially Allowed NSSAI and their mappings
 are included only if the AMF can determine the new Allowed NSSAI. -/
-@[req "REQ-23502-4.2.4.2-013"]
 def buildConfiguredNssaiFields (canDetermineAllowed : Bool) (p : UeConfigParams) :
     UeConfigParams :=
   if p.configuredNssai.isSome && !canDetermineAllowed then
@@ -397,19 +393,18 @@ inductive CagValidityAction where
 inductive ConfigFollowUp where
   | none
   | step3aImmediateReg
-  | step3bNoRelease
   | step3cAnd4ReleaseThenReg
   deriving DecidableEq, Repr
 
-/-- Select the applicable follow-up path (3a, 3b, or 3c+4) for a UE Configuration Update. -/
-@[req "REQ-23502-4.2.4.2-026" "REQ-23502-4.2.4.2-030" "REQ-23502-4.2.4.2-031"
-  "REQ-23502-4.2.4.2-032"]
+/-- Select the follow-up path for a UE Configuration Update. A registration required by network
+policy although connectivity is not affected skips only step 3c, so step 4 still releases the
+UE. Without a registration requirement (step 3b) there is nothing to do. -/
+@[req "REQ-23502-4.2.4.2-026" "REQ-23502-4.2.4.2-030" "REQ-23502-4.2.4.2-031"]
 def selectConfigFollowUp (regRequested onlyWithoutIdleParams affectsSliceConnectivity : Bool) :
     ConfigFollowUp :=
   if !regRequested then .none
-  else if affectsSliceConnectivity then .step3cAnd4ReleaseThenReg
-  else if onlyWithoutIdleParams then .step3aImmediateReg
-  else .step3bNoRelease
+  else if !affectsSliceConnectivity && onlyWithoutIdleParams then .step3aImmediateReg
+  else .step3cAnd4ReleaseThenReg
 
 /-- Determine whether the UE can start a required Mobility Registration Update now.
 Delayed while an emergency PDU Session is established (clause 4.2.4.2 step 4). -/
@@ -427,7 +422,6 @@ structure AsSignallingParams where
 /-- Build AS signalling parameters for the Mobility Registration Update after entering CM-IDLE:
 5G-S-TMSI and GUAMI are omitted, and Requested NSSAI is included when permitted by TS 23.501
 clause 5.15.9. -/
-@[req "REQ-23502-4.2.4.2-035"]
 def ueBuildPostReleaseRegAs (allowRequestedNssai : Bool) (nssai : List Nat) :
     AsSignallingParams :=
   { includeFiveGSTmsi := false
@@ -570,8 +564,8 @@ inductive UeInput where
   deriving DecidableEq, Repr
 
 /-- Computable UE step function. -/
-@[req "REQ-23502-4.2.4.2-011" "REQ-23502-4.2.4.2-024" "REQ-23502-4.2.4.2-027"
-  "REQ-23502-4.2.4.3-002"]
+@[req "REQ-23502-4.2.4.2-011" "REQ-23502-4.2.4.2-024"
+  "REQ-23502-4.2.4.2-027" "REQ-23502-4.2.4.3-002"]
 def ueStep (s : UeState) : UeInput → UeState × List ProtocolMsg
   | .initiateDereg deregType target isInit hasSec needsNonClear unavail payload =>
     let incl := shouldIncludeNasContainer isInit hasSec needsNonClear
@@ -882,7 +876,7 @@ Refuses to initiate deregistration when an emergency PDU Session is established 
 releases the other PDU Sessions), and explicitly sends Deregistration Request when the UE is
 CM-CONNECTED. A UE that is CM-IDLE over 3GPP access is paged first: nothing is released
 until it answers. A request from the UDM is acknowledged in every case. -/
-@[req "REQ-23502-4.2.2.3.3-003" "REQ-23502-4.2.2.3.3-005"]
+@[req "REQ-23502-4.2.2.3.3-003" "REQ-23502-4.2.2.3.3-005" "REQ-23502-4.2.2.3.1-001"]
 def amfHandleNetworkDeregTrigger (s : AmfState) (trigger : NetworkDeregTrigger)
     (deregType : NetworkDeregType) (target : AccessTarget) (fromUdm : Bool) :
     AmfState × List ProtocolMsg :=
@@ -994,7 +988,7 @@ def amfHandlePolicyTransfer (s : AmfState) (supi : Nat) (container : List Nat)
       (s, [.pagingRequest supi])
 
 /-- Computable AMF step function covering clauses 4.2.2.3, 4.2.4.2, 4.2.4.3, and 4.2.6. -/
-@[req "REQ-23502-4.2.4.2-001"]
+@[req "REQ-23502-4.2.4.2-001" "REQ-23502-4.2.4.1-001" "REQ-23502-4.2.4.2-032"]
 def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
   | .recvUeDeregRequest deregType target secondaryRatReq =>
     amfHandleUeDeregRequest s deregType target secondaryRatReq
@@ -1449,6 +1443,26 @@ theorem ueDereg_nasContainer_iff (isInit hasSec needsNonClear : Bool) :
       isInit = true ∧ hasSec = true ∧ needsNonClear = true := by
   simp [shouldIncludeNasContainer, Bool.and_eq_true, and_assoc]
 
+/-- A UE that receives a Deregistration Request of type re-registration has to register
+again. -/
+@[req "REQ-23502-4.2.2.3.3-004"]
+theorem ue_network_dereg_reRegistration (s : UeState) (target : AccessTarget) (tai cell : Nat) :
+    (ueStep s (.recvNetworkDeregRequest .reRegistration target tai cell)).1.pendingReRegistration =
+      true := by
+  simp [ueStep]
+
+/-- A required registration starts, as a Mobility Registration Update, when the UE enters
+CM-IDLE without an emergency PDU Session. -/
+@[req "REQ-23502-4.2.4.2-035"]
+theorem ue_registers_after_idle (s : UeState) (access : Access) (sg : ServiceGapContext)
+    (allow : Bool) (nssai : List Nat) (hp : s.pendingRequiredReg = true)
+    (he : hasEmergencySession s.sessions = false) :
+    (ueStep s (.recvRrcRelease access sg allow nssai)).2 =
+      [.rrcConnectionReleaseComplete,
+       .nasRegistrationRequest .mobilityRegistrationUpdate
+         (ueBuildPostReleaseRegAs allow nssai)] := by
+  simp [ueStep, ueCanStartRequiredRegistration, hp, he]
+
 /-- AMF shall not emit Deregistration Request when an emergency PDU Session is established. -/
 @[req "REQ-23502-4.2.2.3.3-005"]
 theorem networkDereg_blocked_by_emergency (s : AmfState) (trigger : NetworkDeregTrigger)
@@ -1461,7 +1475,6 @@ theorem networkDereg_blocked_by_emergency (s : AmfState) (trigger : NetworkDereg
 
 /-- Network-initiated deregistration may be initiated when the registered PLMN is not
 allowed at the UE location (clause 4.2.2.3.1). -/
-@[req "REQ-23502-4.2.2.3.1-001"]
 theorem canInitiateNetworkDereg_plmnNotAllowedInLocation :
     canInitiateNetworkDereg .plmnNotAllowedInLocation = true := by
   rfl
@@ -1515,7 +1528,6 @@ theorem ue_slicing_change_erases_all_plmns (s : UeState) (access : Access)
 
 /-- Compact UE Configuration Update leaves RM unchanged and restricts active sessions when
 `allowedSessions` is supplied (clause 4.2.4.1). -/
-@[req "REQ-23502-4.2.4.1-001"]
 theorem applyUeConfigUpdate_preserves_rm (s : AccessContext) (u : UeConfigUpdate) :
     (applyUeConfigUpdate s u).rm = s.rm := by
   rfl

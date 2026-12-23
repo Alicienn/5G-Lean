@@ -1,8 +1,9 @@
 # Interoperability replay: results
 
 `lake exe interop` replays the captures of `tools/interop/traces/` (Open5GS 2.7.5 core, UERANSIM
-3.2.6 gNB and UE, produced by the lab of `tools/interop/`) through the codecs, the security functions
-and the NG-RAN node UE context machine of this repository. See [E2E_PLAN.md](E2E_PLAN.md).
+3.2.6 gNB and UE, produced by the lab of `tools/interop/`) through the codecs, the security functions,
+the NG-RAN node UE context machine and the NAS authentication and security machines of this
+repository. See [E2E_PLAN.md](E2E_PLAN.md).
 
 ## What agrees
 
@@ -12,6 +13,15 @@ and the NG-RAN node UE context machine of this repository. See [E2E_PLAN.md](E2E
 * Tunnel endpoints, QoS flow identifiers, UE addresses and SMF containers agree across NGAP, PFCP,
   GTP-U, NAS and SBI.
 * The NG-RAN node machine of TS 38.413 8.3, fed with the AMF's messages, answers as UERANSIM does.
+* A model UE and a model AMF (the 5G AKA and security mode control machines and the acceptance rules
+  of TS 24.501 4.4.4, `InteropHarness/Endpoints.lean`) receive the captured NAS octets. The model UE
+  sends the same RES* and the same SECURITY MODE COMPLETE as UERANSIM, octet for octet; the model
+  AMF's SECURITY MODE COMMAND has the header type, MAC and sequence number of Open5GS's. The content
+  of the command and of the NAS message container are choices of the captured nodes and are taken
+  from the capture.
+* On the captured REGISTRATION ACCEPT the model UE needs a REGISTRATION COMPLETE, as UERANSIM
+  sends one; on the PDU SESSION ESTABLISHMENT ACCEPT the model UE machine accepts Open5GS's QoS
+  rules and flow descriptions without error handling (`InteropHarness/Sessions.lean`).
 
 ## Deviations of the captured implementations
 
@@ -25,6 +35,7 @@ Each one is pinned in `tools/interop/traces/expected.txt`.
 | F4 | UERANSIM UE | session, 736 | DEREGISTRATION REQUEST is sent in clear under an "integrity protected and ciphered" header | TS 24.501 4.4.5 | Open5GS deciphers it, reads protocol discriminator 0xE3 and drops it: the deregistration never happens |
 | F5 | UERANSIM UE | wrong_key, 98 | With a wrong key the UE reports a synchronisation failure (#21) instead of a MAC failure (#20) | TS 33.102 6.3.3, TS 33.501 6.1.3.3 | The network attempts a resynchronisation that cannot verify, then rejects |
 | F6 | Open5GS AMF | wrong_dnn, 247 | An unsupported DNN is answered with 5GMM STATUS #91 instead of returning the 5GSM message in DL NAS TRANSPORT | TS 24.501 5.4.5.2.5, 5.4.5.3.2 | The UE cannot tie the failure to its request |
+| F7 | Open5GS AMF, UERANSIM UE | wrong_slice, 125 and 268 | REGISTRATION REJECT (#62) is sent without protection after security mode control, and the UE processes it (it then registers again without its security context) | TS 24.501 4.4.4.1, 4.4.4.2 | A UE must discard it; a forged reject of this kind would be accepted |
 
 ## Gaps found in this repository
 
@@ -37,7 +48,9 @@ Each one is pinned in `tools/interop/traces/expected.txt`.
 
 ## Limits
 
-One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
+The model UE also handles the REGISTRATION ACCEPT and the PDU SESSION ESTABLISHMENT ACCEPT; the
+network side of these two procedures, the service request and the session release machines are not
+driven by the captures. One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
 handover, no roaming and no IMS in these captures. Field values are compared across interfaces, not
 against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with pycrate on generated
 values).

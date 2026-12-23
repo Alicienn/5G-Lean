@@ -105,7 +105,6 @@ def macInput (sqn : Fin 256) (body : Bytes) : Bytes := UInt8.ofNat sqn.val :: bo
 variable (A : Algorithms)
 
 /-- The MAC of a message. With 5G-IA0 the MAC is not computed (all zeros). -/
-@[req "REQ-24501-4.4.3.3-001"]
 def computeMac (algs : Algs) (kamf : Bytes) (count : NasCount) (bearer : Fin 32) (dir : Direction)
     (sqn : Fin 256) (body : Bytes) : BitVec 32 :=
   if algs.integrity = 0 then 0
@@ -114,7 +113,7 @@ def computeMac (algs : Algs) (kamf : Bytes) (count : NasCount) (bearer : Fin 32)
 /-- Cipher or decipher octets 8 to n with the ciphering algorithm of the
 context. 5G-EA0 leaves them unchanged; a message ciphered with 5G-EA0 is still
 regarded as ciphered (the header type says so). -/
-@[req "REQ-24501-4.4.5-008" "REQ-24501-4.4.3.4-001"]
+@[req "REQ-24501-4.4.5-008"]
 def applyCipher (algs : Algs) (kamf : Bytes) (count : NasCount) (bearer : Fin 32) (dir : Direction)
     (m : Bytes) : Bytes :=
   if algs.ciphering = 0 then m
@@ -140,8 +139,7 @@ uses its stored NAS COUNT, first ciphers octets 8 to n if `sht` says so, then
 computes the MAC over the sequence number and the (ciphered) message, and
 increases its NAS COUNT. The same rules apply to the header type whatever the
 algorithms are, including the null ones. -/
-@[req "REQ-24501-4.4.4.1-001" "REQ-24501-4.4.5-002" "REQ-24501-4.4.3.1-006"
-  "REQ-24501-4.4.3.1-007"]
+@[req "REQ-24501-4.4.3.1-006" "REQ-24501-4.4.3.3-001" "REQ-24501-4.4.3.4-001"]
 def protect (ctx : SecCtx) (bearer : Fin 32) (dir : Direction) (sht : Sht) (plainMsg : Bytes) :
     ProtectResult :=
   match ctx.algs with
@@ -173,8 +171,8 @@ deciphers octets 8 to n if the header type says the message is ciphered. With
 integrity protected: no verification and no replay check; when the overflow
 counter cannot be increased any more, the NAS COUNT wraps around to an overflow
 of zero. -/
-@[req "REQ-24501-4.4.3.5-005" "REQ-24501-4.4.3.5-006" "REQ-24501-4.4.3.3-002" "REQ-24501-4.4.3.3-005" "REQ-24501-4.4.3.4-002"
-  "REQ-24501-4.4.4.1-002" "REQ-24501-4.4.3.2-002"]
+@[req "REQ-24501-4.4.3.5-005" "REQ-24501-4.4.3.3-002" "REQ-24501-4.4.3.3-005"
+  "REQ-24501-4.4.3.4-002" "REQ-24501-4.4.4.1-002" "REQ-24501-4.4.3.2-002"]
 def check (ctx : SecCtx) (bearer : Fin 32) (dir : Direction) (guaranteed : Bool)
     (choice : Estimate) (s : Sealed) : CheckResult :=
   match ctx.algs with

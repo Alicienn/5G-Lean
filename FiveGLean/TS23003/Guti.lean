@@ -77,7 +77,6 @@ significant bits are `00`, `01` or `10` for the VLR and `11` for the SGSN. -/
 def domain (t : Tmsi) : TmsiDomain := if top2 t.val = 3 then .sgsn else .vlr
 
 /-- The TMSI is in the code space of its domain. -/
-@[req "REQ-23003-2.4-002"]
 def DomainOk (d : TmsiDomain) (t : Tmsi) : Prop := t.domain = d
 
 /-- The network shall not allocate a TMSI with all 32 bits equal to 1. -/
@@ -96,6 +95,7 @@ theorem notAllOnes_of_vlr (t : Tmsi) (h : t.domain = .vlr) : t.NotAllOnes := by
 /-- The 10-bit NRI field (bits 23 to 14), read with a configured NRI length
 `len` (0 to 10 bits): the most significant bit of the NRI is at bit 23 whatever
 its length. -/
+@[req "REQ-23003-2.4-004" "REQ-23003-2.4-005"]
 def nriOf (len x : Nat) : Nat := x / 2 ^ (24 - len) % 2 ^ len
 
 /-- The NRI of a TMSI of length `len`. -/
@@ -103,7 +103,7 @@ def nri (len : Nat) (t : Tmsi) : Nat := nriOf len t.val
 
 /-- The NRI is part of the TMSI with the configured length and value. A length
 of 0 bits means that the NRI is not used. -/
-@[req "REQ-23003-2.4-003" "REQ-23003-2.4-004" "REQ-23003-2.4-005"]
+@[req "REQ-23003-2.4-003"]
 def NriOk (len value : Nat) (t : Tmsi) : Prop :=
   len ≤ 10 ∧ (len = 0 ∨ t.nri len = value)
 
@@ -139,7 +139,6 @@ theorem nriOf_encode (len n hi r : Nat) (hl : len ≤ 24) (hn : n < 2 ^ len)
 namespace Tmsi
 
 /-- Clause 2.4: the TMSI shall be allocated only in ciphered form. -/
-@[req "REQ-23003-2.4-006"]
 def CipheredOnly (ciphered : Bool) : Prop := ciphered = true
 
 /-- All the conditions the network puts on a TMSI it allocates: code space of
@@ -151,7 +150,6 @@ def Allocatable (d : TmsiDomain) (nriLen nriValue : Nat) (ciphered : Bool) (t : 
 a bit field `[lo, lo + w)` of the TMSI is changed by the recovered node. If the
 fields of the TMSIs allocated before and after the restart differ, no TMSI is
 allocated twice. -/
-@[req "REQ-23003-2.4-001"]
 def epochField (lo w : Nat) (t : Tmsi) : Nat := t.val / 2 ^ lo % 2 ^ w
 
 theorem no_double_allocation_after_restart (lo w : Nat) (before after : List Tmsi)
@@ -220,7 +218,7 @@ def Ptmsi.nri8 (p : Ptmsi) : Nat := p.val / 2 ^ 16 % 2 ^ 8
 def Ptmsi.nri (len : Nat) (p : Ptmsi) : Nat := Tmsi.nriOf len p.val
 
 /-- The NRI length is limited to 8 bits for the mapping to the MME Code. -/
-@[req "REQ-23003-2.8.2.0-003" "REQ-23003-2.8.2.1.2-003"]
+@[req "REQ-23003-2.8.2.1.2-003"]
 def NriLengthMappable (len : Nat) : Prop := len ≤ 8
 
 /-- With an NRI of at most 8 bits, the NRI is the top part of the 8-bit field
@@ -328,7 +326,7 @@ theorem Tlli.withTopBits11_valid (t : Tlli) : t.withTopBits11.Valid := by
 /-! ## Clause 2.8.1: GUTI, GUMMEI, MMEI, S-TMSI -/
 
 /-- The M-TMSI identifies the mobile within the MME; it is 32 bits long. -/
-@[req "REQ-23003-2.8.1-001" "REQ-23003-2.8.1-009"]
+@[req "REQ-23003-2.8.1-009"]
 abbrev Mtmsi := Fin (2 ^ 32)
 
 /-- The MME Group ID is 16 bits long. -/
@@ -512,18 +510,15 @@ def MmecUnique {τ ι : Type} (poolArea : Nat → List τ) (es : List (MmeEntry 
 confidentiality. Modelled as: the identities successively allocated to the
 same subscriber (indexed by `ι`, with reallocation counter) differ, so that
 the temporary identity cannot serve as a permanent one. -/
-@[req "REQ-23003-2.8.1-007"]
 def GutiReallocated {ι : Type} (alloc : ι → Nat → Guti) : Prop :=
   ∀ i n, alloc i n ≠ alloc i (n + 1)
 
 /-- Paging uses the shortened form: the S-TMSI is a function of the GUTI. -/
-@[req "REQ-23003-2.8.1-007"]
 def pagingIdentity (g : Guti) : STmsi := g.sTmsi
 
 /-! ## Clause 2.8.2: mapping between GUTI and RAI, P-TMSI, P-TMSI Signature -/
 
 /-- The SGSN may be an S4 SGSN or a Gn/Gp SGSN. -/
-@[req "REQ-23003-2.8.2.1.1-001" "REQ-23003-2.8.2.2.1-001"]
 inductive SgsnKind where
   | s4
   | gnGp
@@ -531,13 +526,17 @@ inductive SgsnKind where
 
 /-- In the case of a combined MME-SGSN node the same or different values of
 NRI and MME Code may be used: no relation is imposed. -/
-@[req "REQ-23003-2.8.2.0-004"]
 def CombinedNodeIdentities (_nri : Nat) (_mmec : Mmec) : Prop := True
 
-/-- For a UE that may hand over to GERAN/UTRAN, the two topmost bits of the
-M-TMSI are set to `11`. -/
-@[req "REQ-23003-2.8.2.0-002"]
+/-- The M-TMSI bits used for handover to GERAN/UTRAN are `11`. -/
 def Mtmsi.HandoverCapable (m : Mtmsi) : Prop := top2 m.val = 3
+
+/-- For a UE that may hand over to GERAN/UTRAN (`mayHandover`, from the
+subscription and the UE capabilities), the two topmost bits of the M-TMSI are
+set to `11`. -/
+@[req "REQ-23003-2.8.2.0-002"]
+def Mtmsi.SetForHandover (mayHandover : Bool) (m : Mtmsi) : Prop :=
+  mayHandover = true → m.HandoverCapable
 
 /-- Result of the mapping of a GUTI in the UE (clause 2.8.2.1.2): the RAI, the
 P-TMSI and the 8 most significant bits of the P-TMSI Signature. The
@@ -576,7 +575,7 @@ def mapGutiToUtran (g : Guti) : UtranIdentity :=
 /-- The full P-TMSI Signature sent by the UE: the mapped 8 most significant
 bits followed by the two remaining octets filled by the UE according to
 TS 33.401 (a parameter of the mapping). -/
-@[req "REQ-23003-2.8.2.1.2-002"]
+@[req "REQ-23003-2.8.2.1.2-001"]
 def utranSignature (u : UtranIdentity) (fill : Fin (2 ^ 16)) : PtmsiSignature :=
   ⟨u.sigTop.val * 2 ^ 16 + fill.val, by have := u.sigTop.isLt; omega⟩
 
@@ -712,7 +711,7 @@ theorem mapUtranToGuti_reverse (g : Guti) (hg : g.mtmsi.HandoverCapable) :
 /-! ## Clause 2.10: 5G-GUTI, GUAMI, AMF Identifier -/
 
 /-- The 5G-TMSI identifies the mobile within the AMF(s); it is 32 bits long. -/
-@[req "REQ-23003-2.10.1-001" "REQ-23003-2.10.1-009"]
+@[req "REQ-23003-2.10.1-009"]
 abbrev FiveGTmsi := Fin (2 ^ 32)
 
 /-- The AMF Region ID is 8 bits long. -/
@@ -920,12 +919,10 @@ def FiveGTmsiFreshInPointer (inUse : List FiveGGuti) (new : FiveGGuti) : Prop :=
 
 /-- The 5G-GUTI supports subscriber identity confidentiality (reallocation
 changes the identity) and is paged in its shortened 5G-S-TMSI form. -/
-@[req "REQ-23003-2.10.1-007"]
 def FiveGGutiReallocated {ι : Type} (alloc : ι → Nat → FiveGGuti) : Prop :=
   ∀ i n, alloc i n ≠ alloc i (n + 1)
 
 /-- The identity used for paging. -/
-@[req "REQ-23003-2.10.1-007"]
 def pagingIdentity5g (g : FiveGGuti) : FiveGSTmsi := g.sTmsi
 
 /-! ## Clause 2.10.2: mapping between 5G-GUTI and GUTI -/
