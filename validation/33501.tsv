@@ -1011,3 +1011,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-020	FiveGLean.TS33501.target
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-024	FiveGLean.TS33501.nasc_count_never_reused	50b4ea3c114c0445	0874b1c4a822b319	96fa8cb1a9385b5b	(nascMacInput k m).count ≠ c.toCount32
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-017	FiveGLean.TS33501.nascMac	6738faf78cc044f0	babca97b47ae8eeb	e11fc9bc8e239443	nia (nascMacInput kNasInt content)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-018	FiveGLean.TS33501.nascMac	f750b122f3b175df	babca97b47ae8eeb	e11fc9bc8e239443	nia (nascMacInput kNasInt content)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-021	FiveGLean.TS33501.nascMac	b1c30e209f58fe52	babca97b47ae8eeb	e11fc9bc8e239443	nia (nascMacInput kNasInt content)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.3-012	FiveGLean.TS33501.target_amf_resets_counts	ee5a370300bea9d3	e84822bee0bdbe70	bef372b08413885b	states the case without a NAS container, which cannot happen after a horizontal derivation
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-015	FiveGLean.TS33501.target_amf_keeps_counts	47284594f92a9b35	a94a4caa6c4e7b75	b89dd11b0c75328f	t.ulCount = kept.1
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.3-026	FiveGLean.TS33501.target_amf_keeps_counts	510236907b3deba5	a94a4caa6c4e7b75	b89dd11b0c75328f	covers only the case without horizontal derivation
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-015	FiveGLean.TS33501.target_amf_uses_kamf_prime	7fb057ea63864380	6f4b717434ae9ef7	208f8b51f9839307	kamfPrime s.kamf (.handover s.dlCount)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-013	FiveGLean.TS33501.buildNasc	5811a95d990aba0b	55ea01e42c8ae282	161f1e3f406232c7	some { kamfChangeFlag := m.keyAmfHDerivationInd, dlCount := m.dlCount, ngKsi := m.ngKsi, algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-014	FiveGLean.TS33501.buildNasc	dd46781c7d6b7c7b	55ea01e42c8ae282	161f1e3f406232c7	if m.keyAmfHDerivationInd || algsChanged then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-016	FiveGLean.TS33501.buildNasc	47beda50f4019199	55ea01e42c8ae282	161f1e3f406232c7	mac := nascMac nia (algKey m.kamf .nasInt
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-030	FiveGLean.TS33501.targetAmfSameKey	b833d9f0b46e45a0	342645f0b238dc54	48e3b56a3719f72f	some ((m.kamf, m.pair), m.pair)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-031	FiveGLean.TS33501.targetGnbHandover	f3b8bcf4dee37ab2	e2642c064176c180	a28f797393c60b83	key := kngStar r.pair.key t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-032	FiveGLean.TS33501.targetGnbHandover	6c4888ae394dab36	e2642c064176c180	a28f797393c60b83	ncc := r.pair.ncc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-033	FiveGLean.TS33501.targetGnbHandover	56430cb93fbd8994	e2642c064176c180	a28f797393c60b83	{ store with unused := none, keySetChange := r.nsci }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-034	FiveGLean.TS33501.targetGnbHandover	a09ed1e7222e185d	e2642c064176c180	a28f797393c60b83	keySetChangeIndicator := r.nsci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-004	FiveGLean.TS33501.ueOnNasc	f4fafd9082135bfa	52f4a027ac06f3ed	0ae07022ee49195b	if s.seen.contains n.dlCount
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-005	FiveGLean.TS33501.ueOnNasc	6b63c3e23ce9dd6c	52f4a027ac06f3ed	0ae07022ee49195b	kamfPrime s.kamf (.handover n.dlCount)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-010	FiveGLean.TS33501.ueOnNasc	9657ac7008ff8ffe	52f4a027ac06f3ed	0ae07022ee49195b	if valid k n then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-012	FiveGLean.TS33501.ueOnNasc	25074f18e7e4278b	52f4a027ac06f3ed	0ae07022ee49195b	if valid k n then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-006	FiveGLean.TS33501.ueOnNasc_new_kamf	1a2ddafe95d7a282	0d005386815d4f81	f1b027c0abe3139b	s'.ksi = n.ngKsi
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-007	FiveGLean.TS33501.ueOnNasc_new_kamf	8fbcffbd7159a3c0	0d005386815d4f81	f1b027c0abe3139b	s'.kamf = kamfPrime s.kamf (.handover n.dlCount)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.4-008	FiveGLean.TS33501.ueOnNasc_new_kamf	bd95f1fbf93ce7fb	0d005386815d4f81	f1b027c0abe3139b	assumes success, neither the verification nor its failure is stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-009	FiveGLean.TS33501.ueOnNasc_same_kamf	9d9cb9dc0de740bf	50e5eafac4d7dc4f	1b97cae74d239c0f	s'.algs = n.algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-011	FiveGLean.TS33501.ueOnNasc_same_kamf	6eaffb35e535b994	50e5eafac4d7dc4f	1b97cae74d239c0f	s'.dlCount = n.dlCount.toNat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-025	FiveGLean.TS33501.seen_count_refused	446932a166895cb6	72fc0a0c9a4ab654	c08876dcea53f443	ueOnNasc v n s = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-013	FiveGLean.TS33501.ueTemporaryKgnb	06ffdb47f1101f9f	b0347add3acee112	64092bf9117f5ff3	| none => (old, none)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-014	FiveGLean.TS33501.ueTemporaryKgnb	099ae59f090f5d07	b0347add3acee112	64092bf9117f5ff3	kgnb s.kamf (if kamfChangeFlag then reservedCount else smcCount) .threeGpp
