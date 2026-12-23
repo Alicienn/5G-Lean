@@ -2845,3 +2845,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-001	FiveGLean.TS24301.EsmPolicy.
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.8-003	FiveGLean.TS24301.EsmPolicy.servingPlmnInfo	58f98355ece9cb55	9229cf21724831c8	7de68138fdbc42af	if registeredOtherPlmn then none else info
 link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.9-003	FiveGLean.TS24301.EsmPolicy.exceptionParameters	29d21b2bb3626db2	6c63f4b405dc85bb	02b6e80ddb90cc47	the support indications of the UE are not expressed
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-004	FiveGLean.TS24301.EsmPolicy.exceptionParameters	45a84661699e7bbe	6c63f4b405dc85bb	02b6e80ddb90cc47	if ueSupportsException then params else none
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.3.9-006	FiveGLean.TS24301.EsmPolicy.statusOnReturn	c5fd7eda113ee090	9c19f70e132089d8	f055e5747be0ec87	the storing on the change to N1 mode is not expressed, the declaration filters on the return
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-007	FiveGLean.TS24301.EsmPolicy.statusOnReturn	a3176dc6acecfe54	9c19f70e132089d8	f055e5747be0ec87	x.apn ∈ transferred && now < x.validUntil
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-008	FiveGLean.TS24301.EsmPolicy.statusOnReturn	ec83a3d2678f7233	9c19f70e132089d8	f055e5747be0ec87	x.apn ∈ transferred && now < x.validUntil
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-009	FiveGLean.TS24301.EsmPolicy.statusOnReturn	5f086dc50346cfa6	9c19f70e132089d8	f055e5747be0ec87	x.apn ∈ transferred && now < x.validUntil
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.9-010	FiveGLean.TS24301.EsmPolicy.statusOnRelease	999c7b7437d148b6	c71bd8d1f20b5fb3	fbf1b11cbae1c00f	if allReleased then s.filter fun x => x.apn ≠ apn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.10-001	FiveGLean.TS24301.EsmPolicy.exemptList	48058ac4a2600470	a61ad11fd814b292	77b4f62741d61b2f	visited.or home
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.10-002	FiveGLean.TS24301.EsmPolicy.reportsStatus	6b3c4ec3aeb14309	511e3e2782a726d1	17814737087cfe2f	supports && p != .other
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.11-001	FiveGLean.TS24301.EsmPolicy.rdsAccepted	fbbd8b2edb17c2a9	b9b0d78259ea7367	77452724cce3b6ab	the UE support and the procedures of the request are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.11-002	FiveGLean.TS24301.EsmPolicy.rdsAccepted	e6552a7ec295d93d	b9b0d78259ea7367	77452724cce3b6ab	the alternative of control plane CIoT without move to the user plane is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.11-003	FiveGLean.TS24301.EsmPolicy.rdsAccepted	cd0552a4b00f1e10	b9b0d78259ea7367	77452724cce3b6ab	informing the UE during the activation is not expressed
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.11-004	FiveGLean.TS24301.EsmPolicy.mayTransfer	602d9257af2644cb	cf33d6a4f7e45ea7	a9ead7666b3934c7	accepted == rdsData
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.13.2-001	FiveGLean.TS24301.EsmPolicy.uasOptions	b9b9364ce2a1c5a1	d89482474e8a1b12	1907da63205cee9b	the permission to request the connection is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.13.2-003	FiveGLean.TS24301.EsmPolicy.uasOptions	ed035389763d2be8	d89482474e8a1b12	1907da63205cee9b	the procedures carrying the USS address are not expressed
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-6.3.13.3-001	FiveGLean.TS24301.EsmPolicy.uasOptions	b296dbd123a59930	d89482474e8a1b12	1907da63205cee9b	only introduces the list of the options
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.13.2-004	FiveGLean.TS24301.EsmPolicy.mayReauthorize	8621cafc2960d860	f17a282d8489b102	32fcedb989ec0537	if uuaaDone then some
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.3.13.5-001	FiveGLean.TS24301.EsmPolicy.ntzToLower	048b89acc9dfdfea	548ee4d46b405ac2	29df05e21d9c53f3	a permission to support, nothing to state
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.3.13.5-002	FiveGLean.TS24301.EsmPolicy.ntzToLower	2f2391de651d9d77	548ee4d46b405ac2	29df05e21d9c53f3	if supports then latest else none
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-001	FiveGLean.TS24301.EsmMore.maxBearerIdentity	5d524021ee3c4e26	e0dd271bf268ad68	cbdbdf68c1fa9597	a permission folded into an identity bound
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.0-002	FiveGLean.TS24301.EsmMore.maxBearerIdentity	f45a3754c0b097bc	e0dd271bf268ad68	cbdbdf68c1fa9597	if supports15 then 15 else 7
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.0-003	FiveGLean.TS24301.EsmMore.maxBearerIdentity	3a3bea014c5ff110	e0dd271bf268ad68	cbdbdf68c1fa9597	if supports15 then 15 else 7
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-004	FiveGLean.TS24301.EsmMore.limitDefaults	f3aed93ad312c50f	944812e74814c693	d18fd07249da1037	the inter-system change and the two conditions are missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-005	FiveGLean.TS24301.EsmMore.limitDefaults	f100ef0cd9080c70	944812e74814c693	d18fd07249da1037	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-006	FiveGLean.TS24301.EsmMore.transferToN1	062d9263530d7642	9563bf18f6f9c47f	de3c197ccb4df50f	the conditions and the following connectivity procedure are missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.5.0-007	FiveGLean.TS24301.EsmMore.transferToN1	716483275488fc4c	9563bf18f6f9c47f	de3c197ccb4df50f	the conditions and the following connectivity procedure are missing
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.5.2.2-001	FiveGLean.TS24301.EsmMore.request	d2a7826e36942a8a	5b94e3f59f42dc28	06e6372a2f9ef84b	⟨true, true, 0, defaultEbi⟩

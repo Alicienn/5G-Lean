@@ -269,3 +269,6 @@ type, with nothing to state. 6.3.2-007 only introduces the list of the PTI setti
 
 6.3.5-001 and -002 and 6.3.5A-001 only permit the network to detect congestion and store a
 back-off time, with criteria defined in TS 23.401.
+
+6.3.13.2-001, 6.3.13.5-001 and 6.5.0-001 are permissions with nothing to state, and 6.3.13.3-001
+only introduces the list of options.

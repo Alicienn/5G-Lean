@@ -209,10 +209,15 @@ structure Status where
   remaining : Nat
   deriving DecidableEq, Repr
 
+/-- On the change to N1 mode the UE stores the current status of each APN of the connections to be
+transferred. -/
+@[req "REQ-24301-6.3.9-006"]
+def statusOnLeave (current : List Status) (toTransfer : List Nat) : List Status :=
+  current.filter fun x => x.apn ∈ toTransfer
+
 /-- Back in S1 mode the status is used while valid for a transferred connection; releasing all
 its PDU sessions in N1 mode deletes it. -/
-@[req "REQ-24301-6.3.9-006", req "REQ-24301-6.3.9-007", req "REQ-24301-6.3.9-008",
-  req "REQ-24301-6.3.9-009"]
+@[req "REQ-24301-6.3.9-007", req "REQ-24301-6.3.9-008", req "REQ-24301-6.3.9-009"]
 def statusOnReturn (s : List Status) (transferred : List Nat) (now : Nat) : List Status :=
   s.filter fun x => x.apn ∈ transferred && now < x.validUntil
 
@@ -245,11 +250,22 @@ def reportsChange (networkSupports : Bool) : Bool := networkSupports
 
 /-! ## Reliable Data Service -/
 
-/-- The UE requests it, for control plane only connections; the network's acceptance comes in the
-default bearer activation and then binds the connection to RDS. -/
-@[req "REQ-24301-6.3.11-001", req "REQ-24301-6.3.11-002", req "REQ-24301-6.3.11-003"]
-def rdsAccepted (requested controlPlaneOnly networkAccepts : Bool) : Bool :=
-  requested && controlPlaneOnly && networkAccepts
+/-- A UE supporting the Reliable Data Service may request it during attach and UE requested PDN
+connectivity. -/
+@[req "REQ-24301-6.3.11-001"]
+def mayRequestRds (supports : Bool) (p : Procedure) : Bool :=
+  supports && (p == .attach || p == .pdnConnectivity)
+
+/-- It may only be used on a "Control plane only" connection, or one using control plane CIoT EPS
+optimization that the MME does not move to the user plane. -/
+@[req "REQ-24301-6.3.11-002"]
+def rdsUsable (controlPlaneOnly cpCiot movedToUserPlane : Bool) : Bool :=
+  controlPlaneOnly || (cpCiot && !movedToUserPlane)
+
+/-- The answer to a request, carried in the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST. -/
+@[req "REQ-24301-6.3.11-003"]
+def rdsAnswerInActivation (requested networkAccepts : Bool) : Option Bool :=
+  if requested then some networkAccepts else none
 
 /-- With acceptance the connection carries only RDS, without it no RDS. -/
 @[req "REQ-24301-6.3.11-004"]
@@ -257,17 +273,11 @@ def mayTransfer (accepted rdsData : Bool) : Bool := accepted == rdsData
 
 /-! ## UAS services -/
 
-/-- What the UE sends for a USS connection. -/
-structure Uas where
-  caaId : Option Nat
-  ussAddress : Option Nat
-  uavcId : Option Nat
-  deriving DecidableEq, Repr
-
-/-- The options a UAS UE includes. -/
-@[req "REQ-24301-6.3.13.2-001", req "REQ-24301-6.3.13.2-003", req "REQ-24301-6.3.13.3-001"]
-def uasOptions (supports : Bool) (caa uss uavc : Option Nat) : Option Uas :=
-  if supports then some ⟨caa, uss, uavc⟩ else none
+/-- A UE supporting UAS services may give the USS address from the upper layers in the protocol
+configuration options during attach and UE requested PDN connectivity. -/
+@[req "REQ-24301-6.3.13.2-003"]
+def ussAddressOption (supportsUas : Bool) (fromUpper : Option Nat) (p : Procedure) : Option Nat :=
+  if supportsUas && (p == .attach || p == .pdnConnectivity) then fromUpper else none
 
 /-- After UUAA-SM the network may re-authenticate through a bearer modification. -/
 @[req "REQ-24301-6.3.13.2-004"]
@@ -280,8 +290,8 @@ structure Revocation where
   released : Bool
   deriving DecidableEq, Repr
 
-/-- A UAS UE may support no-transmit zones and passes the latest information down. -/
-@[req "REQ-24301-6.3.13.5-001", req "REQ-24301-6.3.13.5-002"]
+/-- A UE supporting no-transmit zones passes its latest assistance information down. -/
+@[req "REQ-24301-6.3.13.5-002"]
 def ntzToLower (supports : Bool) (latest : Option Nat) : Option Nat :=
   if supports then latest else none
 

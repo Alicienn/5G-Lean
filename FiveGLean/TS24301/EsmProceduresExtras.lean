@@ -19,26 +19,45 @@ open FiveGLean.Spec
 /-! ## Numbers of bearers (clause 6.5.0) -/
 
 /-- Up to 15 bearer contexts, with identities 0 to 15 on both sides when supported. -/
-@[req "REQ-24301-6.5.0-001", req "REQ-24301-6.5.0-002", req "REQ-24301-6.5.0-003"]
+@[req "REQ-24301-6.5.0-002", req "REQ-24301-6.5.0-003"]
 def maxBearerIdentity (supports15 : Bool) : Nat := if supports15 then 15 else 7
 
-/-- Above the radio bearer limit the UE deactivates default bearers locally and reports the
-status. Returns the kept bearers and whether to report. -/
-@[req "REQ-24301-6.5.0-004", req "REQ-24301-6.5.0-005"]
-def limitDefaults (defaults : List Nat) (maxActive : Nat) : List Nat × Bool :=
-  (defaults.take maxActive, maxActive < defaults.length)
-
-/-- Moving a connection without PDU session identity to N1 mode: disconnect, or deactivate
-locally and report the status in the update. -/
-inductive Transfer where
-  | disconnect
-  | localDeactivate (reportStatus : Bool)
+/-- The default bearers kept and whether the TRACKING AREA UPDATE REQUEST carries the EPS bearer
+context status. -/
+structure BearerLimit where
+  kept : List Nat
+  statusInTau : Bool
   deriving DecidableEq, Repr
 
-/-- The UE's choice. -/
+/-- On a change from N1 mode to NB-S1 mode in EMM-IDLE mode, with user plane CIoT EPS
+optimization and more default bearers than radio bearers, the UE deactivates locally until they
+fit and reports the status. -/
+@[req "REQ-24301-6.5.0-004", req "REQ-24301-6.5.0-005"]
+def limitDefaults (n1ToNbS1Idle userPlaneCiot : Bool) (defaults : List Nat) (maxActive : Nat) :
+    Option BearerLimit :=
+  if n1ToNbS1Idle && userPlaneCiot && maxActive < defaults.length then
+    some { kept := defaults.take maxActive, statusInTau := true }
+  else none
+
+/-- What the UE does to make a connection transferable to N1 mode. -/
+structure Transfer where
+  disconnectProcedure : Bool
+  localDeactivation : Bool
+  statusInTau : Bool
+  thenConnectivityProcedure : Bool
+  deriving DecidableEq, Repr
+
+/-- After a change from A/Gb or Iu mode to S1 mode, for a connection without PDU session identity
+that the UE wants to transfer to N1 mode: a disconnection, or a local deactivation that reports the
+status when the last connection remains or none is required, then a connectivity procedure. -/
 @[req "REQ-24301-6.5.0-006", req "REQ-24301-6.5.0-007"]
-def transferToN1 (locally lastRemains withoutPdn : Bool) : Transfer :=
-  if locally then .localDeactivate (lastRemains || withoutPdn) else .disconnect
+def transferToN1 (gbIuToS1 hasPduSessionId wantsTransfer locally lastRemains withoutPdn : Bool) :
+    Option Transfer :=
+  if gbIuToS1 && !hasPduSessionId && wantsTransfer then
+    some { disconnectProcedure := !locally, localDeactivation := locally,
+           statusInTau := locally && (lastRemains || withoutPdn),
+           thenConnectivityProcedure := true }
+  else none
 
 /-! ## PDN disconnection -/
 
