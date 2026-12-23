@@ -48,7 +48,7 @@ def asStoreRegister (expiry : Nat) (m : Msg) : AsRegistration :=
 def asResponseVector (origIoi icid : Option String) (provider : String) : Header :=
   { name := "P-Charging-Vector",
     params := (origIoi.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type3" ++ provider)] ++
+      [pv "term-ioi" ("Type 3" ++ provider)] ++
       (icid.map fun i => [pv "icid-value" i]).getD [] }
 
 /-- The 200 (OK) echoes the expiration interval. -/
@@ -75,7 +75,7 @@ def asBody (type : String) (m : Msg) : Option String :=
 def asRegSubscribe (publicId asUri icid provider : String) : Msg :=
   let v : Header :=
     { name := "P-Charging-Vector",
-      params := [pv "icid-value" icid, pv "orig-ioi" ("Type3" ++ provider)] }
+      params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
   { start := .request "SUBSCRIBE" publicId,
     headers := [hdr "From" asUri, hdr "To" publicId, hdr "Event" "reg",
       hdr "P-Asserted-Identity" asUri, v] }
@@ -335,11 +335,11 @@ def asFeatureCaps (icsi : String) : Header :=
 provider. -/
 def asSubscribeVector (icid provider : String) : Header :=
   { name := "P-Charging-Vector",
-    params := [pv "icid-value" icid, pv "orig-ioi" ("Type3" ++ provider)] }
+    params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
 
 @[req "REQ-24229-5.7.1.1-031" "REQ-24229-5.7.1.1-032"]
 theorem asSubscribeVector_params (i p : String) :
     (asSubscribeVector i p).paramValue? "icid-value" = some i ∧
-      (asSubscribeVector i p).paramValue? "orig-ioi" = some ("Type3" ++ p) := ⟨rfl, rfl⟩
+      (asSubscribeVector i p).paramValue? "orig-ioi" = some ("Type 3" ++ p) := ⟨rfl, rfl⟩
 
 end FiveGLean.TS24229
