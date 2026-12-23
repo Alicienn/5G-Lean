@@ -242,3 +242,6 @@ The same pass removed 4.11.4-006 (the MME may determine timer and power saving v
 offset, the duration and the start: the computation is not specified), and 4.11.5.1-001 and
 4.11.5.1-002 (they only state that support is optional).
 5.1.3.2.1-001 was removed too: it only says what the clause does not describe.
+
+6.4.3.1-002 to -007 are also unlinked: they only permit the network to start the modification
+procedure for some purpose, with no condition or effect that a declaration could state.

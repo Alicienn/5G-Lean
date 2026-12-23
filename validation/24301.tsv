@@ -2495,3 +2495,28 @@ link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.4-002	FiveGLean.TS24301.Deact.on
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.4-003	FiveGLean.TS24301.Deact.onLastDefault	8c722b6aab460a6c	bcb8c671fda0c166	557038f93d8fce07	if emmRegisteredWithoutPdn then .deactivate
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.5-001	FiveGLean.TS24301.Deact.onExpiry	2753d828e356b179	40d2fc6cf24ba20a	619b9ac2b6296a2f	if m.expiries < 4 then (.retransmit
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.5-002	FiveGLean.TS24301.Deact.onExpiry	8fc6a2bee3f54e13	40d2fc6cf24ba20a	619b9ac2b6296a2f	else (.abortLocally
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.5-003	FiveGLean.TS24301.Deact.onPdnDisconnect	83b9c6b444ac7122	a7510ad89deeb05e	0ee3950dd28de50f	an unnamed pair; that the bearer belongs to the connection to disconnect is not a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.4.5-004	FiveGLean.TS24301.Deact.onPdnDisconnect	33a6050757cb2c53	a7510ad89deeb05e	0ee3950dd28de50f	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-001	FiveGLean.TS24301.Deact.localDeactivate	6003f9529688600e	f833a9fbd75440f5	717ea07d13ae4e47	b.userPlane &&
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-002	FiveGLean.TS24301.Deact.localDeactivate	ca05979aeb21838c	f833a9fbd75440f5	717ea07d13ae4e47	d.pdn == b.pdn && d.isDefault
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-009	FiveGLean.TS24301.Deact.localDeactivate	13c18e44406b632f	f833a9fbd75440f5	717ea07d13ae4e47	bearers.filter fun b =>
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-003	FiveGLean.TS24301.Deact.ueAfter	d9f12cd52797b511	92aafcc8bbad34e6	1286854f1921c75b	afterDeactivation withoutPdnSupported bearers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-005	FiveGLean.TS24301.Deact.ueAfter	55673747de5bff01	92aafcc8bbad34e6	1286854f1921c75b	afterDeactivation withoutPdnSupported bearers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-006	FiveGLean.TS24301.Deact.ueAfter	ff550c00aff639f0	92aafcc8bbad34e6	1286854f1921c75b	afterDeactivation withoutPdnSupported bearers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-010	FiveGLean.TS24301.Deact.mmeAfter	c26e00a1b8089e6d	0284a993bd70e1b7	78968922b184574b	afterDeactivation withoutPdnSupported bearers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-011	FiveGLean.TS24301.Deact.mmeAfter	cbd87fa3ce1ed90e	0284a993bd70e1b7	78968922b184574b	afterDeactivation withoutPdnSupported bearers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-012	FiveGLean.TS24301.Deact.mmeAfter	a883f1300d36d139	0284a993bd70e1b7	78968922b184574b	afterDeactivation withoutPdnSupported bearers
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-004	FiveGLean.TS24301.Deact.afterLocalDetach	a1c5fa3c5f2e16b5	3fcc47d08fbf8776	a7d04d2fa28e63a3	if csFallback then .reselectForCs else .attach
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-007	FiveGLean.TS24301.Deact.onS1apLost	deef8f0a60908759	b908fdaf2e32d4d2	6e3802dd52f3406f	bearers.filter (!·.gbr)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.4.6-008	FiveGLean.TS24301.Deact.onS1apRelease	67c7d59c1870f8be	cf79fa2107b8911e	bd3336bb65ea9ba3	if preserveGbr then bearers else onS1apLost bearers
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-001	FiveGLean.TS24301.Modify.isUpdateReason	5b8e5f7632da64a2	be06d28e25b9f035	7507ce258020e043	a classification of reasons; initiation by the network or within a UE requested procedure is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-002	FiveGLean.TS24301.Modify.isUpdateReason	a2b3850c985f76b3	be06d28e25b9f035	7507ce258020e043	a classification of reasons only
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-003	FiveGLean.TS24301.Modify.isUpdateReason	aca2c79e8a3b0c5a	be06d28e25b9f035	7507ce258020e043	a classification of reasons only
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-004	FiveGLean.TS24301.Modify.isUpdateReason	17a0fda168ecc6f5	be06d28e25b9f035	7507ce258020e043	a classification of reasons only
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-005	FiveGLean.TS24301.Modify.isServiceReason	8b617b974fea87d6	7d1519f0129e0b57	b55cf166fbce66cb	a classification of reasons only
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-006	FiveGLean.TS24301.Modify.isServiceReason	49f0798578a60922	7d1519f0129e0b57	b55cf166fbce66cb	a classification of reasons only
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-007	FiveGLean.TS24301.Modify.isServiceReason	d71582d7fe918a4d	7d1519f0129e0b57	b55cf166fbce66cb	a classification of reasons only
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.1-008	FiveGLean.TS24301.Modify.isServiceReason	2c7264d4e2e3024e	7d1519f0129e0b57	b55cf166fbce66cb	the reception of the request with the indicator is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.2-001	FiveGLean.TS24301.Modify.initiate	e446d7478503e398	f71e097708c6e594	70247f6738d6c3ab	(⟨ebi, uePti, none⟩, ⟨.pending, true, 0⟩)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.2-002	FiveGLean.TS24301.Modify.initiate	1d7671bfc353edd7	f71e097708c6e594	70247f6738d6c3ab	⟨ebi, uePti, none⟩
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.2-003	FiveGLean.TS24301.Modify.initiate	7639c38316e86a67	f71e097708c6e594	70247f6738d6c3ab	the UE requested procedure is not a condition of the PTI

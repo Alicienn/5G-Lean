@@ -19,32 +19,6 @@ open FiveGLean.TS24301.BearerMod (TftOp)
 
 /-! ## 6.4.3.1 and 6.4.3.2 Initiation -/
 
-/-- Why the network modifies an EPS bearer context. -/
-inductive Reason where
-  | ueRequest
-  | updateApnAmbr
-  | updateWlanOffload
-  | updateInterworking
-  | withServiceRequest
-  | uuaaSm
-  | uePolicyTransport
-  | urspIndicator
-  deriving DecidableEq, Repr
-
-/-- Reasons for which the network may start the procedure by itself or for a UE request. -/
-@[req "REQ-24301-6.4.3.1-001", req "REQ-24301-6.4.3.1-002", req "REQ-24301-6.4.3.1-003",
-  req "REQ-24301-6.4.3.1-004"]
-def isUpdateReason : Reason → Bool
-  | .ueRequest | .updateApnAmbr | .updateWlanOffload | .updateInterworking => true
-  | _ => false
-
-/-- Further reasons, for the services that need the EPS bearer context modification. -/
-@[req "REQ-24301-6.4.3.1-005", req "REQ-24301-6.4.3.1-006", req "REQ-24301-6.4.3.1-007",
-  req "REQ-24301-6.4.3.1-008"]
-def isServiceReason : Reason → Bool
-  | .withServiceRequest | .uuaaSm | .uePolicyTransport | .urspIndicator => true
-  | _ => false
-
 /-- State of the MME side of the procedure. -/
 inductive MmeState where
   | pending
@@ -65,10 +39,30 @@ structure Mme where
   expiries : Nat := 0
   deriving DecidableEq, Repr
 
+/-- What makes the MME start the procedure: the network itself, or a UE requested bearer resource
+procedure with its procedure transaction identity. -/
+inductive Trigger where
+  | network
+  | bearerResourceAllocation (pti : Nat)
+  | bearerResourceModification (pti : Nat)
+  deriving DecidableEq, Repr
+
+/-- The PTI the request has to carry. -/
+def Trigger.pti : Trigger → Option Nat
+  | .network => none
+  | .bearerResourceAllocation p => some p
+  | .bearerResourceModification p => some p
+
 /-- The MME sends the request for the identified bearer, starts T3486 and waits. -/
-@[req "REQ-24301-6.4.3.2-001", req "REQ-24301-6.4.3.2-002", req "REQ-24301-6.4.3.2-003"]
-def initiate (ebi : Nat) (uePti : Option Nat) : Request × Mme :=
-  (⟨ebi, uePti, none⟩, ⟨.pending, true, 0⟩)
+@[req "REQ-24301-6.4.3.1-001", req "REQ-24301-6.4.3.2-001", req "REQ-24301-6.4.3.2-002",
+  req "REQ-24301-6.4.3.2-003"]
+def initiate (ebi : Nat) (t : Trigger) : Request × Mme :=
+  (⟨ebi, t.pti, none⟩, ⟨.pending, true, 0⟩)
+
+/-- The network may use the procedure to send the URSP provisioning in EPS support indicator once
+a BEARER RESOURCE MODIFICATION REQUEST from the UE carried it. -/
+@[req "REQ-24301-6.4.3.1-008"]
+def mayInitiateForUrsp (requestIndicator : Option Bool) : Bool := requestIndicator == some true
 
 /-- The header compression configuration may be renegotiated when both sides support it. -/
 @[req "REQ-24301-6.4.3.2-004"]
@@ -430,7 +424,7 @@ def onModificationRequest (m : Mme) (sameBearer : Bool) : Bool × Mme :=
 
 /-- The fifth expiry of T3486 ends the procedure. -/
 theorem fifth_expiry_aborts :
-    (onExpiry (onExpiry (onExpiry (onExpiry (onExpiry (initiate 5 none).2).2).2).2).2).1
+    (onExpiry (onExpiry (onExpiry (onExpiry (onExpiry (initiate 5 .network).2).2).2).2).2).1
       = .abort := by decide
 
 end FiveGLean.TS24301.Modify

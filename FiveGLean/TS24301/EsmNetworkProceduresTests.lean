@@ -8,8 +8,9 @@ import FiveGLean.TS24301.EpsBearerModify
 
 namespace FiveGLean.TS24301.Modify
 
-#guard isUpdateReason .updateApnAmbr
-#guard (initiate 5 (some 3)).1.pti = some 3
+#guard (initiate 5 (.bearerResourceModification 3)).1.pti = some 3
+#guard (initiate 5 .network).1.pti = none
+#guard !mayInitiateForUrsp none
 #guard stopsT3396 false true = .nothing
 #guard ratesAfter true ⟨1, 2, 3, 4⟩ none = ⟨1, 2, 3, 4⟩
 #guard (handleTft 0 true true).releasedAggregate = none

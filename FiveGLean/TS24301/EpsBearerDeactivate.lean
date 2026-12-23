@@ -312,9 +312,18 @@ def onExpiry (m : Mme) : Expiry × Mme :=
   if m.expiries < 4 then (.retransmit, { m with t3495 := true, expiries := m.expiries + 1 })
   else (.abortLocally, ⟨.inactive, false, m.expiries + 1⟩)
 
-/-- Both procedures go on for a dedicated bearer; for the default one the deactivation does. -/
+/-- How the MME continues after a colliding PDN DISCONNECT REQUEST. -/
+inductive Collision where
+  | proceedBoth
+  | proceedDeactivation
+  deriving DecidableEq, Repr
+
+/-- A PDN DISCONNECT REQUEST during the deactivation: with a dedicated bearer of the connection to
+disconnect both procedures proceed, with a default bearer the deactivation proceeds. -/
 @[req "REQ-24301-6.4.4.5-003", req "REQ-24301-6.4.4.5-004"]
-def onPdnDisconnect (defaultBearer : Bool) : Bool × Bool := (true, !defaultBearer)
+def onPdnDisconnect (indicatedIsDefault indicatedOfDisconnectedPdn : Bool) : Option Collision :=
+  if indicatedIsDefault then some .proceedDeactivation
+  else if indicatedOfDisconnectedPdn then some .proceedBoth else none
 
 /-! ## 6.4.4.6 Local deactivation -/
 
