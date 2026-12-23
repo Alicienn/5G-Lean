@@ -349,7 +349,8 @@ def matrixRow (m bigR k r : Nat) : List (Option Nat) :=
   (List.range k).map fun c => cell m (c * bigR + r)
 
 /-- The interleaved positions of the symbols of one OFDM symbol: rows permuted, each row shifted
-cyclically by its offset, read row by row and `NULL` removed. -/
+cyclically by its offset, read row by row and `NULL` removed. The direction of the shift is a choice
+(AMB-3621103). -/
 @[req "REQ-36211-6.5.2-001" "REQ-36211-6.5.2-002" "REQ-36211-6.5.2-003" "REQ-36211-6.5-013"]
 def interleave (m k : Nat) : List Nat :=
   ((List.range (rows m k)).flatMap fun i =>

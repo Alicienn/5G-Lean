@@ -37,6 +37,7 @@ were derived from clause text, not from equations.
 |---|---|---|---|
 | [F24554-1](F24554-1-ncgi-mnc-filler-octet.md) | TS 24.554 11.2.12 | editorial contradiction | low |
 | [F36133-1](F36133-1-rlm-10mhz-overlap.md) | TS 36.133 7.6.1 | overlapping conditions | low |
+| [F36211-1](F36211-1-mbsfn-1p25khz-sequence-index.md) | TS 36.211 6.10.2.2.2 vs 6.10.2.2.1 and 6.10.2.2.3 | suspected wrong constant | low |
 
 ### TS 33.501 (prefix F33501-A1)
 

@@ -398,8 +398,8 @@ theorem b_orthogonal : ∀ p < 4, ∀ q < 4,
     ((List.range 128).map fun m => b p m * b q m).sum = if p = q then 128 else 0 := by
   decide +kernel
 
-/-- The phase shift `theta_f` of frame `n_f`, in quarters of a cycle: `(33/132) ((n_f/2) mod 4)`
-(AMB-36211-4). -/
+/-- The phase shift `theta_f = 33/132 (n_f/2) mod 4` of frame `n_f`, in quarters of a cycle. Since
+`4 * 33/132 = 1`, both readings of the precedence of `mod` give the same phase. -/
 def thetaQuarter (nf : Nat) : Nat := nf / 2 % 4
 
 /-- The NSSS elements: 12 subcarriers, then the last 11 symbols, of subframe 9 (type 1) or 0

@@ -177,7 +177,8 @@ theorem mbsfnSubcarrier_lt (s : Narrow) (nRb l m : Nat) (hm : m < 6 * nRb) :
   cases s <;> simp only [mbsfnSubcarrier] <;> split <;> omega
 
 /-- 1.25 kHz: symbol 0 of each subframe, `m = 0 .. 24 N_RB - 1`, shifted by 3 subcarriers in odd
-subframes. The sequence index is `m + 3 (N_max - N_RB)`, see AMB-36211-2. -/
+subframes. The sequence index is `m + 3 (N_max - N_RB)`, see AMB-3621101 and finding
+F36211-1. -/
 @[req "REQ-36211-6.10.2.2.2-001"]
 def subcarrier1p25 (nsf m : Nat) : Nat := if nsf % 2 = 0 then 6 * m else 6 * m + 3
 
@@ -220,8 +221,8 @@ theorem subcarrier0p37_lt (type2 : Bool) (nRbMax nRb ns nf m' k : Nat)
 /-! ### Anchoring of the sequence to the carrier centre -/
 
 /-- With 15 kHz, two bandwidths give the same sequence element to the same frequency: the element
-`m` of bandwidth `n` and the element `m + 3 d` of the bandwidth with `d` more resource blocks on
-both sides of the centre have the same index. -/
+`m` of bandwidth `n` and the element `m + 3 d` of the bandwidth with `d` more resource blocks in
+total (half on each side of the centre) have the same index. -/
 theorem index_anchored_15 (nRbMax n d m : Nat) (h : n + d ≤ nRbMax) :
     mbsfnIndex nRbMax n m = mbsfnIndex nRbMax (n + d) (m + 3 * d) := by
   unfold mbsfnIndex

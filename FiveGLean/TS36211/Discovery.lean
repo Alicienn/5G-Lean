@@ -39,7 +39,7 @@ def rssElements (nSymb : Nat) : List (Nat × Nat) :=
   (List.range' 3 (2 * nSymb - 3)).flatMap fun l => (List.range 24).map fun k => (k, l)
 
 /-- With the normal cyclic prefix the 264 symbols of a subframe fill the elements exactly; with the
-extended one there are only 216 elements. -/
+extended one there are only 216 elements, and the last symbols are not mapped (AMB-3621104). -/
 theorem rssElements_length :
     (rssElements 7).length = 264 ∧ (rssElements 6).length = 216 := by decide +kernel
 
