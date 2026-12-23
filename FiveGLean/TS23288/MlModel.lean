@@ -101,6 +101,7 @@ def retrieveFromAdrf (provideIndicator : Bool) : Option String :=
 
 /-- The parameters a consumer may give; the filter is the ML Model Filter Information or the
 Target of ML Model Reporting. -/
+@[req "REQ-23288-6.2A.2-004"]
 structure ProvisionRequest where
   analytics : List AnalyticsId
   vendorId : Option String := none
@@ -110,8 +111,7 @@ structure ProvisionRequest where
   storageTransaction : Option Nat := none
   deriving Repr
 
-@[req "REQ-23288-6.2A.2-001" "REQ-23288-6.2A.2-002" "REQ-23288-6.2A.2-003"
-  "REQ-23288-6.2A.2-004"]
+@[req "REQ-23288-6.2A.2-001" "REQ-23288-6.2A.2-002" "REQ-23288-6.2A.2-003"]
 def ProvisionRequest.wellFormed (r : ProvisionRequest) : Bool := !r.analytics.isEmpty
 
 @[req "REQ-23288-6.2A.2-005" "REQ-23288-6.2A.2-007"]
@@ -192,6 +192,7 @@ def terminateTraining (giveUp : Bool) (cause : String) : Option (String × Strin
   if giveUp then some ("Nnwdaf_MLModelTraining_Notify", cause) else none
 
 /-- The inputs of the training services (clause 6.2F.2). -/
+@[req "REQ-23288-6.2F.2-006" "REQ-23288-6.2F.2-017" "REQ-23288-6.2F.2-018"]
 structure TrainingInputs where
   analytics : AnalyticsId
   interoperability : Option String := none
@@ -218,8 +219,7 @@ structure TrainingInputs where
   "REQ-23288-6.2F.2-004"]
 def TrainingInputs.subscribeValid (i : TrainingInputs) : Bool := i.notificationTarget.isSome
 
-@[req "REQ-23288-6.2F.2-005" "REQ-23288-6.2F.2-006" "REQ-23288-6.2F.2-007"
-  "REQ-23288-6.2F.2-008"]
+@[req "REQ-23288-6.2F.2-005" "REQ-23288-6.2F.2-007" "REQ-23288-6.2F.2-008"]
 def TrainingInputs.withData (i : TrainingInputs) (events : List String)
     (window : Int × Int) : TrainingInputs :=
   { i with eventIds := events, timeWindow := some window }
@@ -236,8 +236,7 @@ the model filter information. -/
 def filterAllowed (modelFilterTypes : List String) (filter : List (String × String)) : Bool :=
   filter.all fun p => modelFilterTypes.contains p.1
 
-@[req "REQ-23288-6.2F.2-016" "REQ-23288-6.2F.2-017" "REQ-23288-6.2F.2-018"
-  "REQ-23288-6.2F.2-019"]
+@[req "REQ-23288-6.2F.2-016" "REQ-23288-6.2F.2-019"]
 def nextRound (i : TrainingInputs) : TrainingInputs :=
   { i with iterationRound := some (i.iterationRound.getD 0 + 1) }
 

@@ -65,13 +65,14 @@ def stopOnDescriptionChange (usedByRule startReported stopDetectable : Bool) : B
 
 /-- The bandwidth of a TDF session or rule: maximum bit rates only, at command level or in a
 rule. -/
+@[req "REQ-29212-4.6-537"]
 structure TdfBandwidth where
   maxUl : Option Nat := none
   maxDl : Option Nat := none
   guaranteed : Option Nat := none
   deriving DecidableEq, Repr
 
-@[req "REQ-29212-4.6-537" "REQ-29212-4.6-538" "REQ-29212-4.6-539" "REQ-29212-4.6-540"]
+@[req "REQ-29212-4.6-538" "REQ-29212-4.6-539" "REQ-29212-4.6-540"]
 def TdfBandwidth.valid (b : TdfBandwidth) : Bool := b.guaranteed.isNone
 
 @[req "REQ-29212-4.6-541" "REQ-29212-4.6-542"]

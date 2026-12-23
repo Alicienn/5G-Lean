@@ -52,6 +52,7 @@ def goodFrame (f : QoeFrame) : Bool := f.complete && (f.refresh || f.refsGood)
 
 /-- Corruption events as (last good NPT, first subsequent good NPT). The codec layer signals the
 good frames (error tracking may derive them, decoding quality evaluation may not). -/
+@[req "REQ-26114-16.2.1-002"]
 def corruptionEvents : List QoeFrame → Option Nat → Bool → List (Nat × Nat)
   | [], _, _ => []
   | f :: rest, last, bad =>
@@ -60,7 +61,6 @@ def corruptionEvents : List QoeFrame → Option Nat → Bool → List (Nat × Na
       if bad then (last.getD f.npt, f.npt) :: tail else tail
     else corruptionEvents rest last true
 
-@[req "REQ-26114-16.2.1-002"]
 def totalCorruption (events : List (Nat × Nat)) : Nat :=
   (events.map fun e => e.2 - e.1).sum
 

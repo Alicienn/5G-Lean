@@ -244,10 +244,11 @@ def scan(text, descriptive, recover):
             yield (i, j), strength, s
 
 
-def process_ts(tsdir, recover=True):
+def process_ts(tsdir, recover=True, texts=None):
     """Requirements of one converted specification. recover=False applies the
     base rules only (used by the generators of tools/, whose sentence matching
-    follows those rules)."""
+    follows those rules). If texts is a dict, it is filled with the sentence of
+    every requirement id (kept in memory only, never written: see above)."""
     meta = json.loads((tsdir / "index.json").read_text(encoding="utf-8"))
     ts = meta["ts"]
     descriptive = ts in DESCRIPTIVE
@@ -278,6 +279,8 @@ def process_ts(tsdir, recover=True):
             })
             if pos not in base:
                 reqs[-1]["recovered"] = True
+            if texts is not None:
+                texts[reqs[-1]["id"]] = s
     return ts, reqs
 
 

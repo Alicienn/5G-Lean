@@ -1610,8 +1610,7 @@ inductive ConnMgmtViolation where
   deriving DecidableEq, Repr
 
 /-- Check HTTP/2 request/response exchange and PING policy on a peer connection pool. -/
-@[req "REQ-29500-5.2.6-001" "REQ-29500-5.2.6-009"
-  "REQ-29500-5.2.6-010" "REQ-29500-5.2.6-012"]
+@[req "REQ-29500-5.2.6-001" "REQ-29500-5.2.6-009" "REQ-29500-5.2.6-010"]
 def checkConnPoolExchangeAndPing (pool : Http2PeerPool) : List ConnMgmtViolation :=
   let vExch := if pool.supportsReqRespExchange then [] else [.missingReqRespExchange]
   let vPingResp := if pool.supportsPingResponse then [] else [.missingPingResponseSupport]

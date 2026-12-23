@@ -135,8 +135,7 @@ def epsCauseAttribute (f : Features) (causes : List String) : List (String × St
 
 /-- With "SGWRest", "SCNN_CH" is subscribed and decisions during a failure are
 reported. -/
-@[req "REQ-29512-B.3.4.9-001" "REQ-29512-B.3.4.9-002" "REQ-29512-B.3.4.9-003"
-  "REQ-29512-B.3.4.9-004"]
+@[req "REQ-29512-B.3.4.9-001" "REQ-29512-B.3.4.9-003" "REQ-29512-B.3.4.9-004"]
 def updateDuringFailure (f : Features) (failed : Bool) (d : DecisionContents) :
     Option EnforcementReport :=
   if f.has "SGWRest" && failed then reportFor "AN_GW_FAILE" d else none
