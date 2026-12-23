@@ -4031,3 +4031,28 @@ link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-064	FiveGLean.TS36331.Fields.Def
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-009	FiveGLean.TS36331.Fields.Defaults.qOffsetAuthorisation	b1d252c831ef8369	c8f3c8aadaa336c3	f7a56db1e06bb9d3	field.getD 0
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-084	FiveGLean.TS36331.Fields.Defaults.ceMaxPdschBandwidthKHz	c092c869c8f82d81	27a13fccdd09e232	f9f7d0e9cc2201c7	field.getD 1400
 link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-087	FiveGLean.TS36331.Fields.Defaults.itbs26	c84e8df58d29f617	9d5bcfb7e74e00c7	b38fb18bd2d3db6f	| none => .standard 26
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-088	FiveGLean.TS36331.Fields.Defaults.itbs33	3cb9ac08a748da56	2f9753471efab2ec	ad401b17d2eede1b	| none, none => .standard 33
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-089	FiveGLean.TS36331.Fields.Defaults.itbs33	b3c5107463d47808	2f9753471efab2ec	ad401b17d2eede1b	| none, none => .standard 33
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-181	FiveGLean.TS36331.Fields.Defaults.itbs33Stti	8e5948706e0fab0d	5e4f1e670a2cd0eb	bc2ec4f7e0e60ed7	itbs33 tbsIndexAltStti tbsIndexAlt2Stti
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-182	FiveGLean.TS36331.Fields.Defaults.itbs33Stti	d6b15fc831265a92	5e4f1e670a2cd0eb	bc2ec4f7e0e60ed7	itbs33 tbsIndexAltStti tbsIndexAlt2Stti
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-183	FiveGLean.TS36331.Fields.Defaults.itbs37Stti	1f83e9b0e32f9537	a6975a7dcf63ed2e	097f2875f3c9600f	| none => .standard 37
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-009	FiveGLean.TS36331.Fields.Defaults.cqiTable	bed87e7af5f64051	6f10e83cfb192dfd	aebd68cb62d49197	else .table7231
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-180	FiveGLean.TS36331.Fields.Defaults.cqiTableStti	83c7d2daaab18b07	71db38af0175b865	9339fec969a44b83	cqiTable altCqiTable altCqiTable1024
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-046	FiveGLean.TS36331.Fields.Defaults.epdcchMonitored	29c6603f90f5d916	3bd3a2a0c6ff2ed4	9b8f9b08d37da76f	!excepted.contains subframe && (pattern.map (·.contains subframe)).getD true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-047	FiveGLean.TS36331.Fields.Defaults.epdcchMonitored	fc3fa88b719f3839	3bd3a2a0c6ff2ed4	9b8f9b08d37da76f	!excepted.contains subframe && (pattern.map (·.contains subframe)).getD true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-095	FiveGLean.TS36331.Fields.Defaults.maxEnergyDetectionThreshold	fd93e0d01bc9e01a	f1307de0f24442b4	1f09d2a5878e0eb7	field.getD default37213
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.2-124	FiveGLean.TS36331.Fields.Defaults.puschMaxRepetition	6bbd17e76246593c	9ba294ff5776eb64	981d35fb21d451cb	field.getD default36213
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.4-021	FiveGLean.TS36331.Fields.Defaults.pciInRange	af411b6accf6e8fd	c0ffefe044a092d7	7219e7a1cc13f187	inRange
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.4-023	FiveGLean.TS36331.Fields.Defaults.nrPciInRange	7f2d97fded3bc5d2	79d2667095201974	9d93f25b4b71f223	inRange
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.4-024	FiveGLean.TS36331.Fields.Defaults.scramblingCodeInRange	76a2f3df08c9fc26	9f10f0c28efe48f5	32d4b3d89c8744d3	inRange
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-049	FiveGLean.TS36331.Fields.Defaults.scptmInNeighbour	8b9d8286d6128467	151e22c23a7558d6	a3c768e0d124b7a3	availableInNeighbour
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-050	FiveGLean.TS36331.Fields.Defaults.scptmBrInNeighbour	9b390993e35c2825	9cef8410aae80ef2	06dbf6ee299db26b	availableInNeighbour
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.2-008	FiveGLean.TS36331.Fields.Defaults.scptmNbInNeighbour	5f913dbd76a2907a	b5472feaac086870	d0c5e5f7e532b39b	availableInNeighbour
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.7-009	FiveGLean.TS36331.Fields.Defaults.scMtchInNeighbour	2e140afcb90ba58d	e540e05b8c5b4b31	5a7cf43c7973bf53	availableInNeighbour
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.7-011	FiveGLean.TS36331.Fields.Defaults.scMtchBrInNeighbour	2e140afcb90ba58d	8cc20dc5f4aa224e	61095e5d879d261b	availableInNeighbour
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.7.3.7-001	FiveGLean.TS36331.Fields.Defaults.scMtchNbInNeighbour	2e140afcb90ba58d	6b2a365972621bbb	18f9021788a53107	availableInNeighbour
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.7-010	FiveGLean.TS36331.Fields.Defaults.scMtchSubframes	21e8078bf88063b3	e2a56c6f2267e32a	e72cb39ad648511b	(scheduling.map (·.contains subframe)).getD true
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-013	FiveGLean.TS36331.Fields.Defaults.mbmsCfi	65e5acc1cfd809d9	74236b86545e458d	434b057c41cd420f	if field == 0 then none else some field
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-051	FiveGLean.TS36331.Fields.Defaults.eDrxStays	300dc3cd14ba9c5f	b1989f092cb356a6	a78a72cdbfd8d517	if connectedTo5gc then eDrxAllowed5gc else eDrxAllowed
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.2.2-052	FiveGLean.TS36331.Fields.Defaults.eDrxStays	d91a338721524306	b1989f092cb356a6	a78a72cdbfd8d517	if connectedTo5gc then eDrxAllowed5gc else eDrxAllowed
+link	36331-9cd1d861-953e4e.c	ok	REQ-36331-6.3.1-015	FiveGLean.TS36331.Fields.Defaults.terrestrialFrequency	fb27ab922a00f9ff	ad96b6febd55afed	4269a167ebe8615b	(field, satelliteSibBroadcast && field.isNone)
