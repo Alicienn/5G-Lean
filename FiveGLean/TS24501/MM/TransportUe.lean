@@ -300,7 +300,7 @@ structure MacResult where
   deriving Repr, DecidableEq
 
 /-- The uplink NAS COUNT used is provided to lower layers (5 LSBs) and then increased. -/
-@[req "REQ-24501-5.4.5.2.6-010" "REQ-24501-5.4.5.2.6-011"]
+@[req "REQ-24501-5.4.5.2.6-011"]
 def nasMac (ulCount : Nat) : MacResult := { lsb5 := ulCount % 32, newCount := ulCount + 1 }
 
 /-! ## AMF: inputs -/
