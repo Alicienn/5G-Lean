@@ -66,6 +66,8 @@ structure Operation where
   request : Option String
   success : List (Nat × Option String)
   errors : List Nat
+  /-- Redirect status codes of the response table. -/
+  redirects : List Nat := []
 
 /-- The error codes common to every method with a request body. -/
 def bodyErrors : List Nat := [400, 401, 403, 404, 411, 413, 415, 429, 500, 502, 503]
@@ -78,7 +80,7 @@ def appSessionsPath : String := "/app-sessions"
 @[req "REQ-29514-5.3.2.3.1-001" "REQ-29514-5.3.2.3.1-002"]
 def create : Operation :=
   ⟨.post, appSessionsPath, some "AppSessionContext",
-    [(201, some "AppSessionContext"), (303, none)], bodyErrors⟩
+    [(201, some "AppSessionContext"), (303, none)], bodyErrors, []⟩
 /-- A 303 response locates the existing session context. -/
 @[req "REQ-29514-5.3.2.3.1-003"]
 def redirectToExisting (apiRoot appSessionId : String) : List (String × String) :=
@@ -88,7 +90,7 @@ def redirectToExisting (apiRoot appSessionId : String) : List (String × String)
 @[req "REQ-29514-5.3.2.4.2.2-001"]
 def pcscfRestoration : Operation :=
   ⟨.post, appSessionsPath ++ "/pcscf-restoration", some "PcscfRestorationRequestData",
-    [(204, none)], bodyErrors⟩
+    [(204, none)], bodyErrors, [307, 308]⟩
 
 /-- The individual resource. -/
 @[req "REQ-29514-5.3.3.2-001"]
@@ -98,19 +100,19 @@ def appSessionPath : String := appSessionsPath ++ "/{appSessionId}"
 @[req "REQ-29514-5.3.3.3.1-001" "REQ-29514-5.3.3.3.1-002"]
 def read : Operation :=
   ⟨.get, appSessionPath, none, [(200, some "AppSessionContext")],
-    [400, 401, 403, 404, 406, 429, 500, 502, 503]⟩
+    [400, 401, 403, 404, 406, 429, 500, 502, 503], [307, 308]⟩
 
 /-- Modification of an Individual Application Session Context. -/
 @[req "REQ-29514-5.3.3.3.2-001" "REQ-29514-5.3.3.3.2-002"]
 def update : Operation :=
   ⟨.patch, appSessionPath, some "AppSessionContextUpdateDataPatch",
-    [(200, some "AppSessionContext"), (204, none)], bodyErrors⟩
+    [(200, some "AppSessionContext"), (204, none)], bodyErrors, [307, 308]⟩
 
 /-- The delete custom operation. -/
 @[req "REQ-29514-5.3.3.4.2.2-001"]
 def deleteSession : Operation :=
   ⟨.post, appSessionPath ++ "/delete", some "EventsSubscReqData",
-    [(200, some "AppSessionContext"), (204, none)], bodyErrors⟩
+    [(200, some "AppSessionContext"), (204, none)], bodyErrors, [307, 308]⟩
 
 /-- The Events Subscription sub-resource. -/
 @[req "REQ-29514-5.3.4.2-001"]
@@ -120,7 +122,8 @@ def subscriptionPath : String := appSessionPath ++ "/events-subscription"
 @[req "REQ-29514-5.3.4.3.1-001" "REQ-29514-5.3.4.3.1-002"]
 def subscribe : Operation :=
   ⟨.put, subscriptionPath, some "EventsSubscReqData",
-    [(201, some "EventsSubscPutData"), (200, some "EventsSubscPutData"), (204, none)], bodyErrors⟩
+    [(201, some "EventsSubscPutData"), (200, some "EventsSubscPutData"), (204, none)], bodyErrors,
+    [307, 308]⟩
 /-- The parts of `EventsSubscPutData` in a response. -/
 structure PutContent where
   subscription : Bool
@@ -137,7 +140,7 @@ def modifiedContent (eventsAvailable : Bool) : PutContent := ⟨true, eventsAvai
 /-- Removal of the Events Subscription. -/
 @[req "REQ-29514-5.3.4.3.2-001" "REQ-29514-5.3.4.3.2-002"]
 def unsubscribeOp : Operation :=
-  ⟨.delete, subscriptionPath, none, [(204, none)], [400, 401, 403, 404, 429, 500, 502, 503]⟩
+  ⟨.delete, subscriptionPath, none, [(204, none)], [400, 401, 403, 404, 429, 500, 502, 503], [307, 308]⟩
 
 /-- Every operation of the API. -/
 @[req "REQ-29514-5.3.1-001"]

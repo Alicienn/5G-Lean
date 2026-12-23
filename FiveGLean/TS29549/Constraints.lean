@@ -64,6 +64,29 @@ structure MonitoringTargets where
   valStreamIds : List String := []
   deriving DecidableEq, Repr
 
+/-- The attributes of a `MonitoringSubscription` whose presence depends on immediate reporting
+and feature negotiation. -/
+structure MonitoringReporting where
+  notifUri : Option String := none
+  monRep : Option String := none
+  suppFeat : Option String := none
+  deriving DecidableEq, Repr
+
+/-- `notifUri` is present exactly for subscriptions without immediate reporting; the NRM server
+gives `monRep` when immediate reporting is requested and data is available; `suppFeat` only when
+features are negotiated. -/
+@[req "REQ-29549-7.4.2.4.2.7-001" "REQ-29549-7.4.2.4.2.7-002"
+  "REQ-29549-7.4.2.4.2.7-003" "REQ-29549-7.4.2.4.2.7-004"]
+def MonitoringReporting.ok (immediate negotiation : Bool) (report : Option String)
+    (r : MonitoringReporting) : Bool :=
+  r.notifUri.isNone == immediate && r.monRep == (if immediate then report else none) &&
+    r.suppFeat.isSome == negotiation
+
+theorem MonitoringReporting.ok_immediate (n : Bool) (d : Option String) (r : MonitoringReporting)
+    (h : r.ok true n d = true) : r.notifUri = none ∧ r.monRep = d := by
+  simp only [MonitoringReporting.ok, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at h
+  exact ⟨Option.isNone_iff_eq_none.mp h.1.1, h.1.2⟩
+
 /-- A modification of a monitoring subscription keeps its targets. -/
 @[req "REQ-29549-7.4.2.2.3.3.3-003" "REQ-29549-5.5.3.2.6.2-005"]
 def targetsUnchanged (old new : MonitoringTargets) : Bool := decide (old = new)

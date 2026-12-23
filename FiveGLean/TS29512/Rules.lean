@@ -183,9 +183,14 @@ structure TcUserPlane where
 structure TcContinuity where
   correlationInfo : Option String := none
   simConnInd : Bool := false
+  /-- Inactivity time of the source path before it is removed, in seconds. -/
+  simConnTerm : Option Nat := none
   considerN6Delay : Option Bool := none
   atsssCapa : Option String := none
   deriving DecidableEq, Repr
+
+/-- `simConnTerm` only goes with `simConnInd` (Table 5.6.2.10-1). -/
+def TcContinuity.simConnTermOk (c : TcContinuity) : Bool := c.simConnTerm.isNone || c.simConnInd
 
 /-- A steering mode with its indicator or thresholds. -/
 structure TcSteerMode where
@@ -344,7 +349,14 @@ structure ChargingOptions where
   sponsorId : Option String := none
   appSvcProvId : Option String := none
   afChargId : Option String := none
+  /-- Replaced by `afChargId` with "AF_Charging_Identifier" (Table 5.6.2.11-1, NOTE 4). -/
+  afChargingIdentifier : Option Nat := none
   deriving DecidableEq, Repr
+
+/-- `afChargingIdentifier` is absent once "AF_Charging_Identifier" is supported. -/
+@[req "REQ-29512-4.1.4.4.4-012"]
+def ChargingOptions.afIdentifierOk (afChargingIdFeature : Bool) (o : ChargingOptions) : Bool :=
+  !afChargingIdFeature || o.afChargingIdentifier.isNone
 
 /-- "ChargingData". -/
 structure ChargingData where
@@ -409,6 +421,8 @@ def UsageData.idleAndExclusions (d : UsageData) : Option Nat × List String :=
 /-- "QosMonitoringData". -/
 structure QosMonData where
   qmId : String
+  /-- The monitored parameter; may be omitted when it is packet delay. -/
+  qosMonParamType : Option String := none
   reqQosMonParams : List String
   repFreqs : List String
   repThresholds : List (String × Nat) := []
@@ -418,6 +432,11 @@ structure QosMonData where
   directNotifInd : Bool := false
   dataCollAppId : Option String := none
   deriving DecidableEq, Repr
+
+/-- With "EnQoSMon", a parameter other than packet delay is named in `qosMonParamType`. -/
+@[req "REQ-29512-5.6.2.40-001"]
+def QosMonData.paramTypeOk (enQosMon : Bool) (monitored : String) (d : QosMonData) : Bool :=
+  !enQosMon || monitored == "PACKET_DELAY" || d.qosMonParamType == some monitored
 
 @[req "REQ-29512-4.1.4.4.6-001" "REQ-29512-4.1.4.4.6-002" "REQ-29512-4.1.4.4.6-003"
   "REQ-29512-4.1.4.4.6-004"]

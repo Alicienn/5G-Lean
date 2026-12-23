@@ -107,7 +107,8 @@ converted specifications and `requirements-api.txt`, and runs in the CI specific
 and limits: `docs/API_NAMES.md`.
 
 `check_api_types.py` compares the structures, enumerations and status codes of the same modules with
-the data type definitions and error tables. Its exceptions are in `api_types_allow.txt`, its renamed
+the data type definitions, the response tables and the error tables, and keeps
+`docs/UNMODELLED_ATTRIBUTES.md` complete (`--write-omitted` regenerates it). Its exceptions are in `api_types_allow.txt`, its renamed
 types in `api_types_map.txt`.
 
 ## Typical run
