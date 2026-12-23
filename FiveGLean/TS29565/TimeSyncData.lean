@@ -304,13 +304,13 @@ structure StateOfDstt where
   supi : Option Supi := none
   gpsi : Option Gpsi := none
   state : Bool
-  clkQltAcceptable : Option Bool := none
+  clkQltIndOfDstt : Option Bool := none
   deriving DecidableEq, Repr
 
 /-- `StateOfConfiguration` (clause 6.1.6.2.8). -/
 structure StateOfConfiguration where
   stateNwtt : Option Bool := none
-  clkQltNwttAcceptable : Option Bool := none
+  clkQltIndOfNwtt : Option Bool := none
   stateOfDstts : List StateOfDstt := []
   deriving DecidableEq, Repr
 

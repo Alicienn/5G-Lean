@@ -114,11 +114,11 @@ structure DataSubscription where
   callbackReference : String
   originalCallbackReference : Option String := none
   ueId : Option String := none
-  monitored : List MonitoredUri := []
+  monitoredResourceUris : List MonitoredUri := []
   expiry : Option Nat := none
   sdmSubscription : Option SdmEntry := none
   /-- Data related subscription at the HSS. -/
-  hssSubscriptionId : Option String := none
+  hssSubscriptionInfo : Option String := none
   subscriptionId : Option String := none
   uniqueSubscription : Bool := false
   supportedFeatures : List String := []
@@ -206,6 +206,15 @@ def DeleteQuery.designates (q : DeleteQuery) (s : Stored) : Bool :=
 def subsDelete (q : DeleteQuery) (l : List Stored) : List Stored :=
   l.filter fun s => !q.designates s
 
+/-- Leaving `nf-instance-id` out of a deletion deletes no less: a parameter of a `DELETE` only
+narrows what it designates. -/
+theorem subsDelete_omit_nfInstanceId (q : DeleteQuery) (l : List Stored) :
+    (subsDelete { q with nfInstanceId := none } l).Sublist (subsDelete q l) := by
+  refine FiveGLean.Optional.filter_mono l fun s h => ?_
+  simp only [DeleteQuery.designates, Option.all_none, Bool.and_true, Bool.not_eq_true'] at h ⊢
+  revert h
+  cases s.ueId == q.ueId <;> cases q.nfInstanceId.all (s.nfInstanceId == ·) <;> simp
+
 /-- With `delete-all-nfs` and nothing else, every subscription of the UE is deleted and no other
 one. -/
 theorem subsDelete_all (u : String) (l : List Stored) (s : Stored) :
@@ -279,7 +288,7 @@ def DataSubscription.answer (current : List String → Option FiveGLean.TS29504.
     (resetIds : List String) (id : Nat) (s : DataSubscription) : DataSubscription :=
   { s.represent id with
     report := if s.wantsReport then
-      some (s.monitored.filterMap fun u => (current u.path).map fun d => ⟨u.path, d⟩)
+      some (s.monitoredResourceUris.filterMap fun u => (current u.path).map fun d => ⟨u.path, d⟩)
       else none
     resetIds := resetIds }
 
@@ -289,7 +298,7 @@ theorem answer_report (cur : List String → Option FiveGLean.TS29504.Record) (r
     (id : Nat) (s : DataSubscription) :
     (s.answer cur r id).report.isSome = s.wantsReport ∧
       ∀ items, (s.answer cur r id).report = some items →
-        ∀ i ∈ items, i.resource ∈ s.monitored.map (·.path) := by
+        ∀ i ∈ items, i.resource ∈ s.monitoredResourceUris.map (·.path) := by
   constructor
   · cases h : s.wantsReport <;> simp [DataSubscription.answer, h]
   · intro items hi i him

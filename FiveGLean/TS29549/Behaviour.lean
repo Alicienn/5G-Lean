@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29549.Constraints
 
 /-!
@@ -189,6 +190,17 @@ def queryConfigs (server : Option String) (ids : List String) (store : List Serv
   store.filter fun c =>
     (server.all (· == c.valServerId)) && (ids.isEmpty || ids.contains c.configId)
 
+/-- Each query parameter only restricts. -/
+theorem queryConfigs_narrows (server : Option String) (ids : List String)
+    (store : List ServicesConfig) :
+    (queryConfigs server ids store).Sublist (queryConfigs none ids store) ∧
+      (queryConfigs server ids store).Sublist (queryConfigs server [] store) := by
+  refine ⟨FiveGLean.Optional.filter_mono _ fun c h => ?_, FiveGLean.Optional.filter_mono _ fun c h => ?_⟩
+  all_goals simp only [Bool.and_eq_true, Option.all_none, List.isEmpty_nil, Bool.true_or,
+    Bool.true_and, Bool.and_true] at h ⊢
+  · exact h.2
+  · exact h.1
+
 /-- Without query parameters every configuration is returned. -/
 theorem queryConfigs_all (store : List ServicesConfig) : queryConfigs none [] store = store := by
   simp [queryConfigs]
@@ -241,13 +253,20 @@ structure MonitoringRequest where
   targets : List String
   deriving Repr
 
+/-- The reporting a request asks for: `reportingMode` `ONE_TIME`, or an
+immediate report (`immRep`). -/
+inductive ReportingKind
+  | oneTime
+  | immediate
+  deriving DecidableEq, Repr
+
 /-- What the VAL server asks for: immediate reporting, or one-time reporting,
 which needs `immRep` as well. -/
 @[req "REQ-29549-5.5.3.2.2.2-003" "REQ-29549-5.5.3.2.2.2-004"
   "REQ-29549-5.5.3.2.2.2-005"]
-def reportingKind (r : MonitoringRequest) : Option String :=
-  if r.oneTime && r.immRep then some "ONE_TIME"
-  else if r.immRep then some "IMMEDIATE"
+def reportingKind (r : MonitoringRequest) : Option ReportingKind :=
+  if r.oneTime && r.immRep then some .oneTime
+  else if r.immRep then some .immediate
   else none
 
 /-- Report returned with the created subscription. -/
@@ -311,7 +330,7 @@ def retrievalRequest (targets : List String) : MonitoringRequest :=
 
 /-- Such a request is a one-time report. -/
 theorem retrievalRequest_kind (t : List String) :
-    reportingKind (retrievalRequest t) = some "ONE_TIME" := rfl
+    reportingKind (retrievalRequest t) = some .oneTime := rfl
 
 /-! ## Time-sensitive communication streams -/
 

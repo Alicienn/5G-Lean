@@ -329,13 +329,13 @@ structure SmContextCreateData where
   /-- MA-PDU session establishment requested. -/
   maRequestInd : Bool := false
   /-- Upgrade to MA-PDU session allowed. -/
-  maUpgradeAllowedInd : Bool := false
+  maNwUpgradeInd : Bool := false
   /-- Non-3GPP access path switching supported by AMF, SMF, and UE. -/
   n3gPathSwitchSupportInd : Bool := false
   /-- Same PCF required for (DNN, S-NSSAI). -/
-  samePcfRequired : Bool := false
-  /-- PCF ID selected by AMF when `samePcfRequired` is true. -/
-  selectedPcfId : Option String := none
+  samePcfSelectionInd : Bool := false
+  /-- PCF ID selected by AMF when `samePcfSelectionInd` is true. -/
+  pcfId : Option String := none
   /-- Control Plane CIoT 5GS Optimisation enabled. -/
   cpCiotEnabled : Bool := false
   /-- PDU session shall only use Control Plane CIoT 5GS Optimisation. -/
@@ -345,23 +345,23 @@ structure SmContextCreateData where
   /-- Optional H-SMF instance ID. -/
   hSmfId : Option String := none
   /-- Optional additional H-SMF targets for HR roaming failover. -/
-  additionalHsmfUris : List SmCreateSmfTarget := []
+  additionalHsmfUri : List SmCreateSmfTarget := []
   /-- URI of the Nsmf_PDUSession service of the anchor SMF (I-SMF case). -/
   smfUri : Option String := none
   /-- Optional anchor SMF instance ID. -/
   smfId : Option String := none
   /-- Optional additional anchor SMF targets for I-SMF failover. -/
-  additionalSmfUris : List SmCreateSmfTarget := []
+  additionalSmfUri : List SmCreateSmfTarget := []
   /-- Callback URI for SM context status notifications. -/
   smContextStatusUri : String
   /-- Optional AMF service name for SM context status notifications. -/
   serviceName : Option String := none
   /-- Optional remote provisioning server info (onboarding network). -/
-  remoteProvServerInfo : Option String := none
+  pvsInfo : List String := []
   /-- Onboarding indication for SNPN onboarding registration. -/
   onboardingInd : Bool := false
   /-- SM Policy Association event notification requested (`true`) with PCF callback info. -/
-  smPolicyEventNotif : Option SmCreatePcfCallback := none
+  pcfUeCallbackInfo : Option SmCreatePcfCallback := none
   /-- Optional satellite backhaul category. -/
   satelliteBackhaulCat : Option String := none
   /-- Disaster roaming indication. -/
@@ -369,11 +369,11 @@ structure SmContextCreateData where
   /-- HR Session Breakout allowed indication. -/
   hrsboAllowedInd : Bool := false
   /-- AMF-determined PDU session establishment rejection (requires PSER feature). -/
-  amfRejection : Option SmCreateAmfRejection := none
+  estabRejectionCause : Option SmCreateAmfRejection := none
   /-- S-NSSAI area restriction indication (partially allowed NSSAI or NS-AoS). -/
   sliceAreaRestrictInd : Bool := false
   /-- Whether N1 SM information (PDU Session Establishment Request) was included. -/
-  hasN1SmInfo : Bool := false
+  n1SmMsg : Bool := false
   /-- Whether this request targets an emergency PDU session (even if `requestType` absent). -/
   isEmergency : Bool := false
   /-- Sub-clause-specific extension information. -/
@@ -463,17 +463,17 @@ def checkPerLadnDnnSnssaiIe (d : SmContextCreateData) (f : SmCreateConsumerFacts
 @[req "REQ-29502-5.2.2.2.1-011"]
 def checkMaRequestIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
   (if f.ueRequestedMa then d.maRequestInd else true) &&
-  (if f.ueAllowsMaUpgrade then d.maUpgradeAllowedInd else true)
+  (if f.ueAllowsMaUpgrade then d.maNwUpgradeInd else true)
 
 /-- Check `n3gPathSwitchSupportInd` when AMF, SMF, and UE support non-3GPP path switching. -/
 @[req "REQ-29502-5.2.2.2.1-012"]
 def checkN3gPathSwitchIe (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
   if f.amfSmfUeSupportN3gPathSwitch then d.n3gPathSwitchSupportInd else true
 
-/-- Check `samePcfRequired` and `selectedPcfId` when UDM requires the same PCF. -/
+/-- Check `samePcfSelectionInd` and `pcfId` when UDM requires the same PCF. -/
 @[req "REQ-29502-5.2.2.2.1-013"]
 def checkSamePcfIes (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
-  if f.samePcfFromUdm then d.samePcfRequired && d.selectedPcfId.isSome else true
+  if f.samePcfFromUdm then d.samePcfSelectionInd && d.pcfId.isSome else true
 
 /-- Check `cpOnlyInd` when the PDU session may only use Control Plane CIoT 5GS Optimisation. -/
 @[req "REQ-29502-5.2.2.2.1-014"]
@@ -523,10 +523,10 @@ def checkServiceNameAttr (d : SmContextCreateData) : Bool :=
   | some n => !n.isEmpty
   | none => true
 
-/-- Validate `remoteProvServerInfo` against AMF/SMF support and AUSF provision. -/
+/-- Validate `pvsInfo` against AMF/SMF support and AUSF provision. -/
 @[req "REQ-29502-5.2.2.2.1-028"]
 def checkRemoteProvServerAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
-  if d.remoteProvServerInfo.isSome then f.amfSmfSupportRemoteProv && f.ausfProvidedRemoteProv
+  if !d.pvsInfo.isEmpty then f.amfSmfSupportRemoteProv && f.ausfProvidedRemoteProv
   else true
 
 /-- Validate `onboardingInd` against SNPN onboarding registration. -/
@@ -534,10 +534,10 @@ def checkRemoteProvServerAttr (d : SmContextCreateData) (f : SmCreateConsumerFac
 def checkOnboardingAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
   if d.onboardingInd then f.ueRegisteredForOnboarding else true
 
-/-- Validate `smPolicyEventNotif` under the SPAE feature. -/
+/-- Validate `pcfUeCallbackInfo` under the SPAE feature. -/
 @[req "REQ-29502-5.2.2.2.1-030"]
 def checkSpaeNotifAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
-  if f.spaeSupportedByBoth && f.reportSmPolicyEvents then d.smPolicyEventNotif.isSome
+  if f.spaeSupportedByBoth && f.reportSmPolicyEvents then d.pcfUeCallbackInfo.isSome
   else true
 
 /-- Validate `satelliteBackhaulCat` when present. -/
@@ -558,10 +558,10 @@ def checkDisasterRoamingAttr (d : SmContextCreateData) (opt : SmCreateOptionalFa
 def checkHrsboAllowedAttr (d : SmContextCreateData) (opt : SmCreateOptionalFacts) : Bool :=
   if d.hrsboAllowedInd then opt.hrsboAllowed else true
 
-/-- Validate `amfRejection` under the PSER feature. -/
+/-- Validate `estabRejectionCause` under the PSER feature. -/
 @[req "REQ-29502-5.2.2.2.1-035"]
 def checkPserRejectionAttr (d : SmContextCreateData) (f : SmCreateConsumerFacts) : Bool :=
-  if f.smfSupportsPser && f.amfDeterminedReject then d.amfRejection.isSome
+  if f.smfSupportsPser && f.amfDeterminedReject then d.estabRejectionCause.isSome
   else true
 
 /-- Validate `sliceAreaRestrictInd` against S-NSSAI area restriction. -/
@@ -1114,14 +1114,14 @@ structure SmContextCreateError where
 /-- Decide whether N1 SM Reject information shall be included in an error response. -/
 @[req "REQ-29502-5.2.2.2.1-059"]
 def shouldIncludeN1SmReject (d : SmContextCreateData) (cause : SmCreateErrorCause) : Bool :=
-  d.hasN1SmInfo && !cause.preventsUeResponse
+  d.n1SmMsg && !cause.preventsUeResponse
 
 /-- Build a well-formed `SmContextCreateError` with matching `ProblemDetails`. -/
 def mkSmContextCreateError (d : SmContextCreateData) (cause : SmCreateErrorCause)
     (n2SmInfo : Option SmCreateN2SmInfo := none) : SmContextCreateError :=
   { cause := cause
   , problemDetails := { status := some cause.httpStatus, cause := some cause.toToken }
-  , n1SmReject := if shouldIncludeN1SmReject d cause then some "PDU_SESSION_REJECT" else none
+  , n1SmReject := if shouldIncludeN1SmReject d cause then some "PDU SESSION ESTABLISHMENT REJECT" else none
   , n2SmInfo := n2SmInfo }
 
 /-- Created resource URI returned in the HTTP `Location` header. -/
@@ -1511,7 +1511,7 @@ def oldPduSessionReleaseEffect (d : SmContextCreateData)
 @[req "REQ-29502-5.2.2.2.1-052"]
 def spaeForwardCallbackEffect (d : SmContextCreateData) (env : SmCreateEnv) :
     List SmCreateSideEffect :=
-  match d.smPolicyEventNotif with
+  match d.pcfUeCallbackInfo with
   | some cb => if env.smPolicyToEstablish then [.forwardPcfUeCallback cb] else []
   | none => []
 
@@ -1545,7 +1545,7 @@ def commonCreationEffects (role : SmCreateNodeRole) (d : SmContextCreateData)
 @[req "REQ-29502-5.2.2.2.1-061"]
 def checkPserRejection (d : SmContextCreateData) (env : SmCreateEnv) :
     Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
-  if env.supportsPser && d.amfRejection.isSome then
+  if env.supportsPser && d.estabRejectionCause.isSome then
     some (.subscriptionDenied, none)
   else none
 
@@ -1597,7 +1597,7 @@ def checkEpsHandoverSessionFound (env : SmCreateEnv) :
 def checkXnPathSwitchRejection (env : SmCreateEnv) :
     Option (SmCreateErrorCause × Option SmCreateN2SmInfo) :=
   if env.xnPathSwitchFailed then
-    some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED"))
+    some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_REQ_FAIL"))
   else none
 
 /-- Check whether the request must be rejected before creating or updating a context. -/
@@ -1666,7 +1666,7 @@ def buildEpsIdleCreatedData (role : SmCreateNodeRole) (ref : Nat)
 /-- Build N2 Handover Request Transfer for EPS-to-5GS HO preparation (5.2.2.2.3). -/
 @[req "REQ-29502-5.2.2.2.3-008"]
 def buildEpsHoN2SmInfo (fwdMode : SmCreateForwardingMode) : SmCreateN2SmInfo :=
-  .handoverRequestTransfer (fwdMode == .direct) "HO_REQ"
+  .handoverRequestTransfer (fwdMode == .direct) "PDU_RES_SETUP_REQ"
 
 /-- Optional UDM and PCF group IDs returned on EPS-to-5GS HO preparation (5.2.2.2.3). -/
 @[req "REQ-29502-5.2.2.2.3-012" "REQ-29502-5.2.2.2.3-013"]
@@ -1701,7 +1701,7 @@ def buildN2HoCreatedData (role : SmCreateNodeRole) (ref : Nat)
   , sNssai := responseSnssai role d
   , gpsi := resolveResponseGpsi d env.knownGpsi
   , hoState := some .preparing
-  , n2SmInfo := some (.handoverRequestTransfer false "N2_HO_REQ")
+  , n2SmInfo := some (.handoverRequestTransfer false "PDU_RES_SETUP_REQ")
   , updatedExisting := updatedExisting }
 
 /-- Build `SmContextCreatedData` for Service Request mobility (5.2.2.2.6). -/
@@ -2305,7 +2305,7 @@ theorem checkEpsDefaultBearerRejection_inactive (pdn : SmCreateEpsPdnConnection)
 flag to `true` in the N2 Handover Request Transfer IE. -/
 @[req "REQ-29502-5.2.2.2.3-008"]
 theorem epsHo_direct_sets_forwarding_flag :
-    buildEpsHoN2SmInfo .direct = .handoverRequestTransfer true "HO_REQ" := rfl
+    buildEpsHoN2SmInfo .direct = .handoverRequestTransfer true "PDU_RES_SETUP_REQ" := rfl
 
 /-- Theorem (5.2.2.2.3-014): a successful EPS-to-5GS handover preparation response
 returns `201` with a matching `Location` header. -/
@@ -2347,7 +2347,7 @@ theorem smContextCreate_xn_success_status (st : SmCreateState)
 theorem checkXnPathSwitchRejection_failed (env : SmCreateEnv)
     (h : env.xnPathSwitchFailed = true) :
     checkXnPathSwitchRejection env =
-      some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_FAILED")) := by
+      some (.n2SmError, some (.pathSwitchReqUnsuccessfulTransfer "PATH_SWITCH_REQ_FAIL")) := by
   simp [checkXnPathSwitchRejection, h]
 
 /-- Theorem (5.2.2.2.5-008): `buildN2HoCreatedData` sets `hoState` to `PREPARING` and
@@ -2357,7 +2357,7 @@ theorem buildN2HoCreatedData_sets_preparing (role : SmCreateNodeRole) (ref : Nat
     (d : SmContextCreateData) (env : SmCreateEnv) (upd : Bool) :
     (buildN2HoCreatedData role ref d env upd).hoState = some .preparing ∧
     (buildN2HoCreatedData role ref d env upd).n2SmInfo =
-      some (.handoverRequestTransfer false "N2_HO_REQ") := ⟨rfl, rfl⟩
+      some (.handoverRequestTransfer false "PDU_RES_SETUP_REQ") := ⟨rfl, rfl⟩
 
 /-- Theorem (5.2.2.2.5-009): a successful N2-based handover response returns `201` with
 a matching `Location` header. -/

@@ -145,14 +145,14 @@ structure Checks where
 /-- Status, cause and offending parameter of a failed discovery. -/
 @[req "REQ-29510-6.2.3.2.3.1-325" "REQ-29510-6.2.3.2.3.1-326" "REQ-29510-6.2.3.2.3.1-327"
   "REQ-29510-6.2.3.2.3.1-328"]
-def searchError (c : Checks) : Option (Nat × String × Option String) :=
-  if !c.resourceFound then some (404, "RESOURCE_URI_STRUCTURE_NOT_FOUND", none)
+def searchError (c : Checks) : Option (Nat × Option String × Option String) :=
+  if !c.resourceFound then some (404, some "RESOURCE_URI_STRUCTURE_NOT_FOUND", none)
   else match c.missingParam with
-    | some p => some (400, "MANDATORY_QUERY_PARAM_MISSING", some p)
+    | some p => some (400, some "MANDATORY_QUERY_PARAM_MISSING", some p)
     | none =>
-      if !c.identityMatches then some (400, "INVALID_CLIENT", none)
-      else if !c.allowed then some (403, "NF_DISCOVERY_NOT_ALLOWED", none)
-      else if c.cannotForward then some (404, "UNSPECIFIED", none) else none
+      if !c.identityMatches then some (400, some "INVALID_CLIENT", none)
+      else if !c.allowed then some (403, none, none)
+      else if c.cannotForward then some (404, none, none) else none
 
 /-- In a hierarchy the NRF answers `404` when it lacks information to forward, and passes on the
 one of the upstream NRF. -/

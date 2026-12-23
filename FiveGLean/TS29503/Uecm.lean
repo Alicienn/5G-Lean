@@ -113,7 +113,7 @@ structure AmfReg where
   selectedPgwByDnn : List (String × String) := []
   pei : Option String := none
   reauthCallbackUri : Option String := none
-  pcscfCallbackUri : Option String := none
+  pcscfRestorationCallbackUri : Option String := none
   dataRestorationCallbackUri : Option String := none
   deriving DecidableEq, Repr
 
@@ -126,7 +126,7 @@ structure SmfReg where
   smfInstanceId : String
   smfSetId : Option String := none
   pduSessionId : Nat
-  snssai : Snssai
+  singleNssai : Snssai
   dnn : String
   deregCallbackUri : Option String := none
   /-- `registrationReason` set to `SMF_CONTEXT_TRANSFERRED`. -/
@@ -134,18 +134,18 @@ structure SmfReg where
   epdgInd : Bool := false
   pcfId : Option String := none
   plmnId : String := ""
-  pcscfCallbackUri : Option String := none
+  pcscfRestorationCallbackUri : Option String := none
   deriving DecidableEq, Repr
 
 structure SmsfReg where
   smsfInstanceId : String
   smsfSetId : Option String := none
-  sbiSupport : Bool := false
+  smsfSbiSupInd : Bool := false
   plmnId : String := ""
   deriving DecidableEq, Repr
 
 structure IpSmGwReg where
-  sbiSupport : Bool := false
+  ipSmGwSbiSupInd : Bool := false
   deriving DecidableEq, Repr
 
 structure NwdafReg where
@@ -567,7 +567,7 @@ def smsfRegistration (instanceId : String) (setId : Option String) (sbiMtSm : Bo
 
 @[req "REQ-29503-5.3.2.2.6-003" "REQ-29503-5.3.2.2.6-004"]
 theorem smsfRegistration_fields (i : String) (s : Option String) (b : Bool) :
-    (smsfRegistration i s b).smsfSetId = s ∧ (smsfRegistration i s b).sbiSupport = b := ⟨rfl, rfl⟩
+    (smsfRegistration i s b).smsfSetId = s ∧ (smsfRegistration i s b).smsfSbiSupInd = b := ⟨rfl, rfl⟩
 
 /-- `PUT /{ueId}/registrations/smsf-(non-)3gpp-access`. -/
 @[req "REQ-29503-5.3.2.2.5-005" "REQ-29503-5.3.2.2.5-006" "REQ-29503-5.3.2.2.6-005" "REQ-29503-5.3.2.2.6-006"]
@@ -760,8 +760,23 @@ theorem nssai_no_sd (q s : Snssai) (h : q.sd = none) : nssaiMatches q s = (q.sst
 @[req "REQ-29503-5.3.2.5.7-001" "REQ-29503-5.3.2.5.7-002" "REQ-29503-5.3.2.5.7-003" "REQ-29503-5.3.2.5.7-004"]
 def getSmfs (u : Ue) (nssai : Option Snssai) (dnn : Option String) : Reply (List SmfReg) :=
   let found := u.smf.filter fun r =>
-    nssai.all (nssaiMatches · r.snssai) && dnn.all (· == r.dnn)
+    nssai.all (nssaiMatches · r.singleNssai) && dnn.all (· == r.dnn)
   if found.isEmpty then .error notFound else .ok found
+
+/-- `single-nssai` and `dnn` only restrict the registrations, and without them all are
+returned. -/
+theorem getSmfs_narrows (u : Ue) (nssai : Option Snssai) (dnn : Option String) (l : List SmfReg)
+    (h : getSmfs u nssai dnn = .ok l) : l.Sublist u.smf := by
+  unfold getSmfs at h
+  simp only at h
+  split at h
+  · simp at h
+  · obtain rfl := Except.ok.inj h
+    exact List.filter_sublist
+
+theorem getSmfs_omitted (u : Ue) (h : u.smf ≠ []) : getSmfs u none none = .ok u.smf := by
+  have hf : (u.smf.filter fun _ => true) = u.smf := List.filter_eq_self.2 (by simp)
+  simp only [getSmfs, Option.all_none, Bool.and_self, hf, List.isEmpty_iff, h, ite_false]
 
 /-- `GET .../smf-registrations/{pduSessionId}`. -/
 @[req "REQ-29503-5.3.2.5.8-001" "REQ-29503-5.3.2.5.8-002" "REQ-29503-5.3.2.5.8-003"]
@@ -807,6 +822,16 @@ def getNwdaf (u : Ue) (analyticsIds : List String) : Reply (List NwdafReg) :=
   let found := u.nwdaf.filter fun r =>
     analyticsIds.isEmpty || r.analyticsIds.any (analyticsIds.contains ·)
   if found.isEmpty then .error notFound else .ok found
+
+/-- `analytics-ids` only restricts the registrations. -/
+theorem getNwdaf_narrows (u : Ue) (ids : List String) (l : List NwdafReg)
+    (h : getNwdaf u ids = .ok l) : l.Sublist u.nwdaf := by
+  unfold getNwdaf at h
+  simp only at h
+  split at h
+  · simp at h
+  · obtain rfl := Except.ok.inj h
+    exact List.filter_sublist
 
 /-- Retrieval of several registration data sets by SUPI. -/
 @[req "REQ-29503-5.3.2.5.11-001" "REQ-29503-5.3.2.5.11-002"]
@@ -923,7 +948,7 @@ theorem patchSmf_missing (u : Ue) (p : Nat) (q : String) (c : List String)
 @[req "REQ-29503-5.3.2.6.6-001" "REQ-29503-5.3.2.6.6-002" "REQ-29503-5.3.2.6.6-003" "REQ-29503-5.3.2.6.6-004"]
 def patchSmsf (u : Ue) (a : Access) (requester : String) (changes : List String) :
     Reply PatchAnswer :=
-  patchAnswer ((u.smsf a).map (·.smsfInstanceId)) requester ["memoryAvailableIndication"] changes true
+  patchAnswer ((u.smsf a).map (·.smsfInstanceId)) requester ["ueMemoryAvailableInd"] changes true
 
 /-- The non-3GPP SMSF patch request and its errors. -/
 @[req "REQ-29503-5.3.2.6.7-001" "REQ-29503-5.3.2.6.7-002" "REQ-29503-5.3.2.6.7-003" "REQ-29503-5.3.2.6.7-004"]
@@ -953,8 +978,8 @@ callback. -/
 @[req "REQ-29503-5.3.2.7.2-001" "REQ-29503-5.3.2.7.2-002"]
 def pcscfRestoration (u : Ue) : List Notification :=
   ((u.amf3gpp.toList ++ u.amfNon3gpp.toList).filterMap fun a =>
-      a.pcscfCallbackUri.map (⟨·, "pcscf-restoration"⟩)) ++
-    u.smf.filterMap fun s => s.pcscfCallbackUri.map (⟨·, "pcscf-restoration"⟩)
+      a.pcscfRestorationCallbackUri.map (⟨·, "pcscf-restoration"⟩)) ++
+    u.smf.filterMap fun s => s.pcscfRestorationCallbackUri.map (⟨·, "pcscf-restoration"⟩)
 
 /-- `POST .../amf-3gpp-access/pcscf-restoration` triggered by the P-CSCF side. -/
 @[req "REQ-29503-5.3.2.8.2-001" "REQ-29503-5.3.2.8.2-002"]
@@ -1146,7 +1171,7 @@ def queryJsonContentType (param : String) : Option String :=
 @[req "REQ-29503-6.2.3.4.3.1-006" "REQ-29503-6.2.3.4.3.1-007" "REQ-29503-6.2.3.4.3.1-008" "REQ-29503-6.2.3.4.3.1-009"]
 theorem getSmfs_filters (u : Ue) (n : Option Snssai) (d : Option String) (l : List SmfReg)
     (h : getSmfs u n d = .ok l) (r : SmfReg) (hr : r ∈ l) :
-    r ∈ u.smf ∧ n.all (nssaiMatches · r.snssai) = true ∧ d.all (· == r.dnn) = true := by
+    r ∈ u.smf ∧ n.all (nssaiMatches · r.singleNssai) = true ∧ d.all (· == r.dnn) = true := by
   unfold getSmfs at h
   simp only at h
   split at h

@@ -139,17 +139,14 @@ structure DmRs where
 @[req "REQ-38331-6.3.2-265" "REQ-38331-6.3.2-266"]
 def mappingTypesConsistent (a b : DmRs) : Bool := a.others == b.others
 
-@[req "REQ-38331-6.3.2-267" "REQ-38331-6.3.2-268"]
-def otherPortsUnused (configured : Bool) : Bool := configured
-
 /-- The MCS table per DCI format and the number of codewords. -/
-@[req "REQ-38331-6.3.2-271" "REQ-38331-6.3.2-272" "REQ-38331-6.3.2-273"]
+@[req "REQ-38331-6.3.2-272" "REQ-38331-6.3.2-273"]
 def mcsTableFor (dciFormat12 : Bool) (table table12 : Nat) : Nat :=
   if dciFormat12 then table12 else table
 
 /-- Rate match patterns shared by an MBS CFR and its BWP are identical, and a
 resource belongs to one type of resource set. -/
-@[req "REQ-38331-6.3.2-274" "REQ-38331-6.3.2-275"]
+@[req "REQ-38331-6.3.2-275"]
 def samePatterns (cfr bwp : List (Nat × Nat)) : Bool :=
   cfr.all fun p => bwp.all fun q => p.1 != q.1 || p.2 == q.2
 

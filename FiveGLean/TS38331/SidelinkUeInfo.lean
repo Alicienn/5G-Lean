@@ -267,13 +267,28 @@ def discoveryDestination (c : DiscoveryCtx) (identity relaySource cast : Nat)
     sourceRelayIdentity := if c.u2nRelay then some relaySource else none,
     u2uRole := if c.u2uRelay then some true else if c.u2uRemote then some false else none }
 
-@[req "REQ-38331-5.8.3.3-022" "REQ-38331-5.8.3.3-023" "REQ-38331-5.8.3.3-024"
-  "REQ-38331-5.8.3.3-025"]
+@[req "REQ-38331-5.8.3.3-022" "REQ-38331-5.8.3.3-023"]
+theorem discovery_sync_and_type (c : DiscoveryCtx) (identity relaySource cast : Nat)
+    (frequencies syncTypes : List Nat) (discoveryType : Nat) :
+    let d := discoveryDestination c identity relaySource cast frequencies syncTypes discoveryType
+    d.syncTypes = syncTypes ∧ d.discoveryType = discoveryType := ⟨rfl, rfl⟩
+
+@[req "REQ-38331-5.8.3.3-024" "REQ-38331-5.8.3.3-025"]
+theorem discovery_u2u_role (c : DiscoveryCtx) (identity relaySource cast : Nat)
+    (frequencies syncTypes : List Nat) (discoveryType : Nat) :
+    let d := discoveryDestination c identity relaySource cast frequencies syncTypes discoveryType
+    (c.u2uRelay = true → d.u2uRole = some true) ∧
+      (c.u2uRelay = false → c.u2uRemote = true → d.u2uRole = some false) := by
+  refine ⟨fun h => ?_, fun h₁ h₂ => ?_⟩
+  · simp [discoveryDestination, h]
+  · simp [discoveryDestination, h₁, h₂]
+
+@[req "REQ-38331-5.8.3.3-016"]
 def discoveryReceptionContents (receiveDiscovery : Bool) (frequencies : List Nat) :
     Option (List Nat) :=
   if receiveDiscovery then some frequencies else none
 
-@[req "REQ-38331-5.8.3.3-016" "REQ-38331-5.8.3.3-017"]
+@[req "REQ-38331-5.8.3.3-017"]
 def remoteSourceIdentity (capableRemote : Bool) (identity : Nat) : Option Nat :=
   if capableRemote then some identity else none
 

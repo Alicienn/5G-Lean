@@ -29,6 +29,9 @@ structure Rule where
   firstNeedsPreference : Bool := true
   /-- The clause says "shall initiate" rather than "may initiate". -/
   mandatory : Bool := false
+  /-- A preference still held is reported again, changed or not, once the
+  prohibit timer has stopped. -/
+  repeats : Bool := false
   deriving Repr, DecidableEq
 
 structure Slot where
@@ -41,13 +44,15 @@ structure Slot where
 def due (r : Rule) (s : Slot) (v : Nat) : Bool :=
   match s.last with
   | none => !(r.gateFirst && s.timerRunning) && (!r.firstNeedsPreference || v != 0)
-  | some x => x != v && !s.timerRunning
+  | some x => (x != v || (r.repeats && v != 0)) && !s.timerRunning
 
 def send (r : Rule) (v : Nat) : Slot := { last := some v, timerRunning := r.timer.isSome }
 
-/-- The same value is never reported twice in a row. -/
-theorem not_repeated (r : Rule) (v : Nat) : due r (send r v) v = false := by
-  simp [due, send]
+/-- Unless the indication repeats, the same value is never reported twice in a
+row. -/
+theorem not_repeated (r : Rule) (v : Nat) (h : r.repeats = false) :
+    due r (send r v) v = false := by
+  simp [due, send, h]
 
 /-- While the prohibit timer started by a report runs, nothing further goes,
 whatever changes. -/
@@ -93,7 +98,7 @@ def maxMimoLayers : Rule := { timer := some "T346d" }
 def minSchedulingOffset : Rule := { timer := some "T346e" }
 
 @[req "REQ-38331-5.7.4.2-009"]
-def releasePreference : Rule := { timer := some "T346f", gateFirst := true }
+def releasePreference : Rule := { timer := some "T346f", gateFirst := true, repeats := true }
 
 @[req "REQ-38331-5.7.4.2-010" "REQ-38331-5.7.4.2-026"]
 def sidelinkGrantAssistance : Rule := { firstNeedsPreference := false }
@@ -104,14 +109,25 @@ def referenceTimePreference : Rule := { firstNeedsPreference := false }
 @[req "REQ-38331-5.7.4.2-012"]
 def ulGapFr2 : Rule := {}
 
-@[req "REQ-38331-5.7.4.2-013" "REQ-38331-5.7.4.2-014"]
+/-- Gap preference alone. -/
+@[req "REQ-38331-5.7.4.2-013"]
 def musimGapPreference : Rule := { timer := some "T346h" }
 
+/-- Gap preference with a priority or keep preference: T346h holds back the
+first report too. -/
+@[req "REQ-38331-5.7.4.2-014"]
+def musimGapPriorityPreference : Rule := { timer := some "T346h", gateFirst := true }
+
 @[req "REQ-38331-5.7.4.2-015"]
-def musimLeave : Rule := { timer := some "T346g", gateFirst := true }
+def musimLeave : Rule := { timer := some "T346g", gateFirst := true, repeats := true }
 
 @[req "REQ-38331-5.7.4.2-016"]
-def musimCapabilityRestriction : Rule := { timer := some "T346n" }
+def musimCapabilityRestriction : Rule := { timer := some "T346n", gateFirst := true }
+
+/-- A UE that still needs to leave asks again once T346g has stopped. -/
+theorem leave_asked_again (v : Nat) (h : v ≠ 0) :
+    due musimLeave { last := some v, timerRunning := false } v = true := by
+  simp [due, musimLeave, h]
 
 @[req "REQ-38331-5.7.4.2-017"]
 def rlmRelaxationState : Rule :=

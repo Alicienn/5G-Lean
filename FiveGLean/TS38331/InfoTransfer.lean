@@ -123,8 +123,13 @@ def procedureOf : Embedded → String
   | .eutraRelease => "36.331 5.3.8"
   | .mobilityFromEutra => "36.331 5.4.3.3"
 
+@[req "REQ-38331-5.7.1.3-023" "REQ-38331-5.7.1.3-024"]
+theorem eutra_release_and_mobility :
+    procedureOf .eutraRelease = "36.331 5.3.8" ∧
+      procedureOf .mobilityFromEutra = "36.331 5.4.3.3" := ⟨rfl, rfl⟩
+
 /-- The NR message, if any, takes precedence over the E-UTRA one. -/
-@[req "REQ-38331-5.7.1.3-018" "REQ-38331-5.7.1.3-023" "REQ-38331-5.7.1.3-024"]
+@[req "REQ-38331-5.7.1.3-018"]
 def dispatch (nr eutra : Option Embedded) : Option Embedded := nr.or eutra
 
 /-! ## Uplink information transfer (5.7.2) -/

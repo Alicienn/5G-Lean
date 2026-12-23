@@ -19,6 +19,16 @@ and the requirement identifiers (no sentence text) are public.
 
 `common.py` holds shared helpers.
 
+The sentences, and therefore which requirement ids can be matched, depend on the converter
+versions. CI runs on `ubuntu-latest`. On TS 38.212, pandoc 3.7.0.2 with LibreOffice 26.2
+reproduces the CI requirement list exactly; pandoc 3.1.3 with LibreOffice 24.2 (Ubuntu 24.04)
+misses 3033 of its sentences. Before linking requirements,
+compare the sha256 values of a local extraction with the `requirements` artifact of CI.
+
+Some entries of the requirement list are markup alone: the fence of a formula block, or a
+table row without any value (696 of the 10396 entries of TS 38.212). The TS 38.212 generators
+do not link them; hand-written links should not either.
+
 * **lock_specs.py** expands the scope (ranges such as `29.500-29.599`) against
   the archive series listing, picks the latest Release 19 zip of each TS
   (version letter `j`; `v` = 3 base-36 digits for major.minor.patch, so
@@ -84,6 +94,18 @@ job before the build.
 declaration share few words. It needs the converted specifications. What it can and cannot tell,
 and the manual audit that calibrates it, are in `docs/LINK_ALIGNMENT.md`.
 
+## API name check
+
+`check_api_names.py` fails if a URI, attribute name, enumeration value, error cause or feature name
+written in an API module is not found in the specification (OpenAPI files and converted text).
+Correct findings are listed with their reason in `api_names_allow.txt`. It needs the fetched and
+converted specifications and `requirements-api.txt`, and runs in the CI specifications job. Checks
+and limits: `docs/API_NAMES.md`.
+
+`check_api_types.py` compares the structures, enumerations and status codes of the same modules with
+the data type definitions and error tables. Its exceptions are in `api_types_allow.txt`, its renamed
+types in `api_types_map.txt`.
+
 ## Typical run
 
     python3 -I tools/lock_specs.py
@@ -94,7 +116,7 @@ and the manual audit that calibrates it, are in `docs/LINK_ALIGNMENT.md`.
 
 ## Known limitations
 
-* The 29.5xx zips also ship OpenAPI `.yaml` files; they are not used yet.
+* The OpenAPI `.yaml` files of the 29.5xx zips are only used by `check_api_names.py`.
 * Normative keywords are matched lexically; a "may" that is not a permission
   is still counted. Sentence splitting is heuristic.
 * The conversion is CPU-bound (pandoc takes 20-60 s on large specs); it runs

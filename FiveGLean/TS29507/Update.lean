@@ -70,7 +70,7 @@ structure UpdateRequest where
   pendingNssai : List Snssai := []
   ratTypes : List String := []
   afSliceReplOut : Option String := none
-  enrgSavInd : Option Bool := none
+  enrgSavInd : Option Nat := none
   suppFeat : Option Features := none
 
 /-- The request carries at least a new Notification URI or an observed trigger. -/

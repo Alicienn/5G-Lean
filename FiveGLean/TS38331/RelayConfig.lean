@@ -133,15 +133,20 @@ def remoteConfig (srapEstablished slRlc1 : Bool) : Option RemoteConfig → List 
   | some c => remoteSrap srapEstablished c slRlc1 ++ (c.crnti.map .useRemoteCrnti).toList
   | none => [.releaseRelayOperation]
 
+/-- Without the remote UE configuration, the relay operation is released. -/
+@[req "REQ-38331-5.3.5.16-008"]
+theorem remote_release (srap slRlc1 : Bool) :
+    remoteConfig srap slRlc1 none = [.releaseRelayOperation] := rfl
+
 /-- The U2U Remote UE applies `sl-L2RemoteUE-Config`. -/
-@[req "REQ-38331-5.3.5.16-008" "REQ-38331-5.3.5.16-009" "REQ-38331-5.3.5.16-010"
-  "REQ-38331-5.3.5.16-011"]
+@[req "REQ-38331-5.3.5.16-009" "REQ-38331-5.3.5.16-010" "REQ-38331-5.3.5.16-011"
+  "REQ-38331-5.3.5.16-012"]
 def u2uRemoteConfig : Setting → List Action
   | .setup rel add => rel.map .releaseRelayPeer ++ add.map .addModRemote
   | .release => [.releaseRelayOperation]
 
 /-- Release of the U2U Relay UEs listed by the network. -/
-@[req "REQ-38331-5.3.5.16.1-001" "REQ-38331-5.3.5.16.1-002" "REQ-38331-5.3.5.16-012"]
+@[req "REQ-38331-5.3.5.16.1-001" "REQ-38331-5.3.5.16.1-002"]
 def releaseU2uRelays (ids : List Nat) : List Action := ids.map .releaseRelayPeer
 
 /-- Addition of a U2U Relay UE with a target Remote UE per entry. -/

@@ -47,7 +47,7 @@ def c5_4_6_2_2_001 : Rule := .required "suppFeats" (.atom "featureNegotiationNee
 @[req "REQ-29520-5.4.6.2.2-001"]
 def c5_4_6_2_2_001_1 : Rule := .forbidden "suppFeats" (.not (.atom "featureNegotiationNeeded"))
 @[req "REQ-29520-5.4.6.2.2-002"]
-def c5_4_6_2_2_002 : Rule := .required "failEventReports" (.and (.atom "subscriptionFailedForSomeEvents") (.has "failEventReportsAvailable"))
+def c5_4_6_2_2_002 : Rule := .required "failEventReports" (.and (.atom "subscriptionFailedForSomeEvents") (.atom "failEventReportsAvailable"))
 @[req "REQ-29520-5.4.6.2.3-001"]
 def c5_4_6_2_3_001 : Rule := .may "modelId" (.atom "consumerKnowsModel")
 @[req "REQ-29520-5.4.6.2.6-001"]
@@ -71,7 +71,7 @@ def c5_4_6_2_14_001 : Duty := ⟨"N", "keepModelIdentifierUniqueIn5gc", .shall, 
 @[req "REQ-29520-5.4.6.2.17-001"]
 def c5_4_6_2_17_001 : Rule := .forbidden "modelId" (.not (.atom "updateRequest"))
 @[req "REQ-29520-5.5.6.2.2-001"]
-def c5_5_6_2_2_001 : Rule := .required "failEventReports" (.and (.atom "subscriptionFailedForSomeEvents") (.has "failEventReportsAvailable"))
+def c5_5_6_2_2_001 : Rule := .required "failEventReports" (.and (.atom "subscriptionFailedForSomeEvents") (.atom "failEventReportsAvailable"))
 @[req "REQ-29520-5.5.6.2.2-002"]
 def c5_5_6_2_2_002 : Rule := .required "mlCorreId" (.atom "federatedLearning")
 @[req "REQ-29520-5.5.6.2.2-003"]

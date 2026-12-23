@@ -164,9 +164,6 @@ theorem sdt_signalling_rlc_reestablished (srbs drbs : List Nat) (s : Nat) (h : s
   refine List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl ?_)))
   exact List.mem_flatMap.mpr ⟨s, h, by simp⟩
 
-@[req "REQ-38331-5.3.15.2-004"]
-def stopT319a (_running sdtOngoing : Bool) : Bool := !sdtOngoing
-
 /-- An inactive UE keeps monitoring paging while T302 runs. -/
 @[req "REQ-38331-5.3.15.2-019"]
 def monitorsPaging (inactive _t302Running : Bool) : Bool := inactive
@@ -243,7 +240,7 @@ def handoverToNr (sib1Values defaults : List (Nat × Nat)) : List String × List
     sib1Values ++ defaults.filter fun d => !sib1Values.any (·.1 == d.1))
 
 /-- A connected UE may be reconfigured, and get NAS messages along the way. -/
-@[req "REQ-38331-5.3.5.1-001" "REQ-38331-5.3.5.2-001" "REQ-38331-5.3.5.18.1-004"]
+@[req "REQ-38331-5.3.5.1-001" "REQ-38331-5.3.5.2-001"]
 def reconfigurationContents (connected : Bool) (nas : List Nat) (ltm : Option Nat) :
     Option (List Nat × Option Nat) :=
   if connected then some (nas, ltm) else none

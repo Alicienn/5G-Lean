@@ -69,7 +69,7 @@ def s2 : NrfState := (step s1 (.oamSetHeartBeat id1 60)).1
 -- deregistration
 #guard (step s1 (.deleteNf id1)).2.code == 204
 #guard ((step s1 (.deleteNf id1)).1.findNf id1).isNone
-#guard step s0 (.deleteNf id1) == (s0, problem 404 "NF_INSTANCE_NOT_FOUND")
+#guard step s0 (.deleteNf id1) == (s0, problem 404 none)
 
 -- shared data
 def sdBody : List (String × String) := [("a", "1")]
@@ -83,9 +83,9 @@ def s3 : NrfState := (step s0 (.putShared sd1 (some sdBody) true)).1
 #guard (step s3 (.deleteShared sd1 false)).2.code == 403
 #guard (step s0 (.deleteShared sd1 true)).2.code == 404
 -- unknown shared data identifier in a profile
-#guard (step s0 (.putNf id1 (some { amf with sharedDataIds := [sd1] }))).2.body ==
-  .problem "SHARED_DATA_ID_UNKNOWN" [sd1]
-#guard (step s3 (.putNf id1 (some { amf with sharedDataIds := [sd1] }))).2.code == 201
+#guard (step s0 (.putNf id1 (some { amf with sharedProfileDataId := some sd1 }))).2.body ==
+  .problem (some "SHARED_DATA_ID_UNKNOWN") [sd1]
+#guard (step s3 (.putNf id1 (some { amf with sharedProfileDataId := some sd1 }))).2.code == 201
 
 -- redirection and internal error
 #guard (step { s0 with cfg := { redirectTo := some "https://nrf2" } } (.deleteNf id1)).2.code == 307

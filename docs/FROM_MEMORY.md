@@ -198,6 +198,7 @@ conversion leaves blank).
 | 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
 | 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 29.501 | 4.6.1.1.3.2 | `FiveGLean.Optional.mergeDoc` | - | JSON Merge Patch of a flat object (`null` removes, a value replaces, the rest is kept) from IETF RFC 7396, which is not among the converted documents | unchecked |
 | 26.512 | E.2.5 | `FiveGLean.TS26512.CmcdClass.keys` | - | the reserved CMCD keys of each class are in CTA-5004 section 3, not in TS 26.512 | unchecked |
 | 26.512 | 7.6.4.5 | `FiveGLean.TS26512.base64urlAlphabet` | - | the base64url alphabet is defined in IETF RFC 4648 section 5 | diff (Python base64) |
 | 29.244 | 6.2.6 | `FiveGLean.TS29244.handleCpAssocSetupReq` | - | a changed Recovery Time Stamp of the UP function means it restarted and lost its sessions: the rule is in TS 23.007, not in TS 29.244 | unchecked |
@@ -213,6 +214,11 @@ conversion leaves blank).
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
 | 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
+| 24.587 | 5.3.2.1, 5.3.2.2 | `FiveGLean.TS24587.allocatePti` | none | the PTI range 1 to 254 (0 unassigned, 255 reserved) comes from TS 24.501 clause D.1.2, not from TS 24.587 | unchecked |
+| 24.587 | 6.1.2.7.2 | `FiveGLean.TS24587.Link.nonNull`, `selectAlgorithms` | none | the specification only requires a non-null algorithm; 128-5G-IA2 and 128-5G-EA2 (value 2) are taken as the default choice | unchecked |
+| 24.587 | 6.1.4.2.1.2 | `FiveGLean.TS24587.Link.groupDstL2` | none | the SHA-256 function of ISO/IEC 10118-3 is a parameter of the model; the 24 low bits of its output are taken as the destination layer-2 ID | spec (clause text) |
+| 24.587 | 6.1.2.7 | `FiveGLean.TS24587.Link.SessionKey`, `deriveKeys` | none | keys are symbolic records of their inputs; the derivations of TS 33.536 are not modelled | unchecked |
+| 24.587 | 9.4.3 | `FiveGLean.TS24587.Sdp.dataTypeOf` | none | the spellings "IP" and "non-IP" of the type parameter come from the clause text; the message family number is read as a decimal | spec (clause 9.4.3) |
 | 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
@@ -232,6 +238,7 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 29.214 | 5.1 | `FiveGLean.TS29214.rxApplicationId` | none | the Diameter application identifier 16777236 of Rx is the IANA registration; the specification only says that the identifier is registered | unchecked |
 | 36.213 | 4.2.3 | `FiveGLean.TS36213.Sync.ntaOffset` (frame structure type 3) | none | TS 36.211 clause 8.1 gives 0 for type 1 and 624 for type 2 (checked); 624 for type 3 is assumed | unchecked |
 | 29.273 | 5.1.2.1.1, 7.1.2.1.1 | `authorizeAuthenticate`, `authorizeOnly`, `ReauthType.value` (AUTHORIZE_AUTHENTICATE 3, AUTHORIZE_ONLY 2, Re-Auth-Request-Type 0/1) | none | enumerations of IETF RFC 6733 | spec (RFC 6733 text) |
 | 29.273 | 9.1.2.1.1 | `Result.successRelocateHa` code 2009, `noStateMaintained`, `stateMaintained` | none | IETF RFC 5778 and RFC 6733 values | spec (RFC 5778 and RFC 6733 text) |

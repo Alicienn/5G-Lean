@@ -269,6 +269,7 @@ def spRiRestrictionBits : Nat := 8
 def spI2RestrictionBits : Nat := 16
 
 /-- Rank `υ` is allowed by a rank restriction bitmap (bit `υ - 1` set). -/
+@[req "REQ-38214-5.2.2.2.1-491"]
 def rankAllowed (bm v : Nat) : Bool := decide (1 ≤ v) && bitSet bm (v - 1)
 
 theorem cbsrBit_lt (p : Panel) {l m : Nat} (hl : l < p.n1 * p.o1) (hm : m < p.n2 * p.o2) :

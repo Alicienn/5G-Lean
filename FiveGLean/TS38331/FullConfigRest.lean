@@ -23,10 +23,6 @@ structure Ctx where
   appLayerIdIncluded : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.3.5.11-005" "REQ-38331-5.3.5.11-006" "REQ-38331-5.3.5.11-007"]
-def alsoKept : List String :=
-  ["logged measurement configuration", "successHO-Config", "successPSCell-Config"]
-
 /-- With a reconfiguration with sync the common configuration goes too, and
 specification defaults are used for the timers; a path switch needs only
 T311. -/

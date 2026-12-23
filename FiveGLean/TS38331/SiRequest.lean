@@ -410,7 +410,8 @@ def odRequestNormal (a : OdAnswer) : List OdAction := odRequest .normal a
 def odRequestSupplementary (a : OdAnswer) : List OdAction := odRequest .supplementary a
 
 @[req "REQ-38331-5.2.2.3.3-062"]
-def odReselectionWhileWaiting : List OdAction := [.resetMac]
+def odReselectionWhileWaiting (reselected : Bool) : List OdAction :=
+  if reselected then [.resetMac] else []
 
 @[req "REQ-38331-5.2.2.3.3-063"]
 def odSib1Unobtained (acquired : Bool) : List OdAction := if acquired then [] else [.unable]

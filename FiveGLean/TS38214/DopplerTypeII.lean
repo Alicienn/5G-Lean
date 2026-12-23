@@ -262,11 +262,11 @@ def dopplerN4Valid (n4 : Nat) : Bool := [1, 2, 4, 8].contains n4
 /-! ### Remapping around the strongest coefficient -/
 
 /-- `n₃⁽ᶠ⁾` relative to the frequency index of the strongest coefficient. -/
-@[req "REQ-38214-5.2.2.2.10-170"]
+@[req "REQ-38214-5.2.2.2.10-170" "REQ-38214-5.2.2.2.5-167"]
 def remapN3 (N3 n3 n3star : Nat) : Nat := (n3 + N3 - n3star % N3) % N3
 
 /-- The codebook index `f` relative to the strongest one. -/
-@[req "REQ-38214-5.2.2.2.10-171"]
+@[req "REQ-38214-5.2.2.2.10-171" "REQ-38214-5.2.2.2.5-168"]
 def remapF (M f fstar : Nat) : Nat := (f + M - fstar % M) % M
 
 /-- After remapping the strongest coefficient has index zero. -/

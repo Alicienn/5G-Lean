@@ -196,6 +196,7 @@ def Op.method : Op → Method
   | .interrogate _ => .get
   | .purge .. => .post
 
+-- see AMB-2651208
 /-- Base path of one collection (clauses 9.2.2 to 9.5.2), `apiVersion` being `v1`. -/
 def basePath (apiRoot : String) (kd : Kind) : String :=
   apiRoot ++ "/3gpp-mas-configuration/v1/" ++ kd.segment ++ "/"

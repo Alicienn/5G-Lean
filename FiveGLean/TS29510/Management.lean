@@ -92,7 +92,7 @@ structure NfProfile where
   /-- Load of the NF (attribute `load`). -/
   load : Option Nat := none
   /-- Identifiers of the Shared Data referenced by the profile. -/
-  sharedDataIds : List String := []
+  sharedProfileDataId : Option String := none
   /-- Information of an NRF profile (attribute `nrfInfo`), opaque. -/
   nrfInfo : Option String := none
   /-- All other attributes, unknown ones included. -/
@@ -184,7 +184,7 @@ inductive Body where
   | profile (p : NfProfile)
   | shared (c : List (String × String))
   /-- ProblemDetails: the application error and the offending identifiers. -/
-  | problem (cause : String) (ids : List String)
+  | problem (cause : Option String) (ids : List String)
   deriving DecidableEq, Repr
 
 /-- A response: status code, body and `Location` header. -/
@@ -218,7 +218,7 @@ def isUuid4 (s : String) : Bool := s.length == 36 && uuid4Aux 0 s.toList
 
 /-- Problem response. -/
 @[req "REQ-29510-5.2.2.2.2-011"]
-def problem (code : Nat) (cause : String) (ids : List String := []) : Response :=
+def problem (code : Nat) (cause : Option String) (ids : List String := []) : Response :=
   { code, body := .problem cause ids }
 
 /-- Lookup of an NF instance. -/
@@ -303,17 +303,17 @@ def applySdOps (c : List (String × String)) : List SdOp → Option (List (Strin
 @[req "REQ-29510-5.2.2.2.2-006" "REQ-29510-5.2.2.3.1A-004" "REQ-29510-5.2.2.3.1-001"]
 def doPutNf (s : NrfState) (rawId : String) (body : Option NfProfile) : NrfState × Response :=
   let id := normId rawId
-  if !isUuid4 id then (s, problem 400 "INVALID_UUID")
+  if !isUuid4 id then (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
   else match body with
-  | none => (s, problem 400 "MANDATORY_IE_INCORRECT")
+  | none => (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
   | some p =>
-    if normId p.nfInstanceId != id then (s, problem 400 "MANDATORY_IE_INCORRECT")
+    if normId p.nfInstanceId != id then (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
     else if p.nfType == "NRF" && !nrfServicesOk p then
-      (s, problem 400 "MANDATORY_IE_INCORRECT")
-    else match unknownShared s p.sharedDataIds with
+      (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
+    else match unknownShared s p.sharedProfileDataId.toList with
     | u :: us =>
-      (s, problem 400 (if s.cfg.oamSharedConfigured then "SHARED_DATA_NOT_CONFIGURED"
-                       else "SHARED_DATA_ID_UNKNOWN") (u :: us))
+      (s, problem 400 (some (if s.cfg.oamSharedConfigured then "SHARED_DATA_NOT_CONFIGURED"
+                       else "SHARED_DATA_ID_UNKNOWN")) (u :: us))
     | [] =>
       match s.findNf id with
       | none =>
@@ -333,11 +333,11 @@ def doPatchNf (s : NrfState) (rawId : String) (ops : List PatchOp) (ifMatch : Op
     NrfState × Response :=
   let id := normId rawId
   match s.findNf id with
-  | none => (s, problem 404 "NF_INSTANCE_NOT_FOUND")
+  | none => (s, problem 404 none)
   | some e =>
-    if ifMatch.any (· != e.etag) then (s, problem 412 "PRECONDITION_FAILED")
+    if ifMatch.any (· != e.etag) then (s, problem 412 none)
     else match applyOps e.profile ops with
-    | none => (s, problem 409 "CONFLICT")
+    | none => (s, problem 409 none)
     | some p1 =>
       match (if isHeartBeat ops then e.pendingHb else none) with
       | some n =>
@@ -353,7 +353,7 @@ def doPatchNf (s : NrfState) (rawId : String) (ops : List PatchOp) (ifMatch : Op
 def doDeleteNf (s : NrfState) (rawId : String) : NrfState × Response :=
   let id := normId rawId
   match s.findNf id with
-  | none => (s, problem 404 "NF_INSTANCE_NOT_FOUND")
+  | none => (s, problem 404 none)
   | some _ => ({ s with nfs := kvErase s.nfs id }, { code := 204 })
 
 /-- OA&M change of the heart-beat interval: stored as pending; the interval applied by the
@@ -361,7 +361,7 @@ NRF (`profile.heartBeatTimer`) is unchanged until the next heart-beat. -/
 def doOamSetHeartBeat (s : NrfState) (rawId : String) (n : Nat) : NrfState × Response :=
   let id := normId rawId
   match s.findNf id with
-  | none => (s, problem 404 "NF_INSTANCE_NOT_FOUND")
+  | none => (s, problem 404 none)
   | some e => ({ s with nfs := kvSet s.nfs id { e with pendingHb := some n } }, { code := 204 })
 
 /-- PUT on a Shared Data resource: creation (201) or complete replacement (200). -/
@@ -370,12 +370,12 @@ def doOamSetHeartBeat (s : NrfState) (rawId : String) (n : Nat) : NrfState × Re
 def doPutShared (s : NrfState) (rawId : String) (body : Option (List (String × String)))
     (authorized : Bool) : NrfState × Response :=
   let id := normId rawId
-  if !s.cfg.sharedDataFeature then (s, problem 501 "UNSUPPORTED_FEATURE")
-  else if !isUuid4 id then (s, problem 400 "INVALID_UUID")
+  if !s.cfg.sharedDataFeature then (s, problem 501 none)
+  else if !isUuid4 id then (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
   else match body with
-  | none => (s, problem 400 "MANDATORY_IE_INCORRECT")
+  | none => (s, problem 400 (some "MANDATORY_IE_INCORRECT"))
   | some c =>
-    if !authorized then (s, problem 403 "UNAUTHORIZED_WRITE")
+    if !authorized then (s, problem 403 (some "SHARED_DATA_WRITE_NOT_ALLOWED"))
     else match s.findShared id with
     | none =>
       ({ s with shared := kvSet s.shared id { content := c, etag := 0 } },
@@ -389,14 +389,14 @@ def doPutShared (s : NrfState) (rawId : String) (body : Option (List (String × 
 def doPatchShared (s : NrfState) (rawId : String) (ops : List SdOp) (ifMatch : Option Nat)
     (authorized : Bool) : NrfState × Response :=
   let id := normId rawId
-  if !s.cfg.sharedDataFeature then (s, problem 501 "UNSUPPORTED_FEATURE")
+  if !s.cfg.sharedDataFeature then (s, problem 501 none)
   else match s.findShared id with
-  | none => (s, problem 404 "SHARED_DATA_NOT_FOUND")
+  | none => (s, problem 404 none)
   | some e =>
-    if !authorized then (s, problem 403 "UNAUTHORIZED_WRITE")
-    else if ifMatch.any (· != e.etag) then (s, problem 412 "PRECONDITION_FAILED")
+    if !authorized then (s, problem 403 (some "SHARED_DATA_WRITE_NOT_ALLOWED"))
+    else if ifMatch.any (· != e.etag) then (s, problem 412 none)
     else match applySdOps e.content ops with
-    | none => (s, problem 409 "CONFLICT")
+    | none => (s, problem 409 none)
     | some c =>
       let e' : SdEntry := { content := c, etag := if c == e.content then e.etag else e.etag + 1 }
       ({ s with shared := kvSet s.shared id e' },
@@ -407,11 +407,11 @@ def doPatchShared (s : NrfState) (rawId : String) (ops : List SdOp) (ifMatch : O
   "REQ-29510-5.2.2.4.3-005" "REQ-29510-5.2.2.4.3-006"]
 def doDeleteShared (s : NrfState) (rawId : String) (authorized : Bool) : NrfState × Response :=
   let id := normId rawId
-  if !s.cfg.sharedDataFeature then (s, problem 501 "UNSUPPORTED_FEATURE")
+  if !s.cfg.sharedDataFeature then (s, problem 501 none)
   else match s.findShared id with
-  | none => (s, problem 404 "SHARED_DATA_NOT_FOUND")
+  | none => (s, problem 404 none)
   | some _ =>
-    if !authorized then (s, problem 403 "UNAUTHORIZED_WRITE")
+    if !authorized then (s, problem 403 (some "SHARED_DATA_WRITE_NOT_ALLOWED"))
     else ({ s with shared := kvErase s.shared id }, { code := 204 })
 
 /-- The NRF step: redirection and internal errors apply to every request; otherwise the
@@ -421,7 +421,7 @@ def step (s : NrfState) (r : Request) : NrfState × Response :=
   match s.cfg.redirectTo with
   | some uri => (s, { code := 307, location := some uri })
   | none =>
-    if s.cfg.internalError then (s, problem 500 "SYSTEM_FAILURE")
+    if s.cfg.internalError then (s, problem 500 (some "SYSTEM_FAILURE"))
     else match r with
     | .putNf id b => doPutNf s id b
     | .patchNf id ops im => doPatchNf s id ops im
@@ -444,7 +444,7 @@ theorem step_redirect (s : NrfState) (r : Request) (uri : String)
 @[req "REQ-29510-5.2.2.2.2-015" "REQ-29510-5.2.2.3.1A-007" "REQ-29510-5.2.2.2.4-009"]
 theorem step_internal_error (s : NrfState) (r : Request) (h : s.cfg.redirectTo = none)
     (h2 : s.cfg.internalError = true) :
-    step s r = (s, problem 500 "SYSTEM_FAILURE") := by
+    step s r = (s, problem 500 (some "SYSTEM_FAILURE")) := by
   simp [step, h, h2]
 
 /-- Deregistering always leaves no instance with that identifier. -/
@@ -458,7 +458,7 @@ theorem deregister_removes (s : NrfState) (id : String) :
 /-- Deregistering an unknown instance does not change the state and answers 404. -/
 @[req "REQ-29510-5.2.2.4.2-005"]
 theorem deregister_unknown (s : NrfState) (id : String) (h : s.findNf (normId id) = none) :
-    doDeleteNf s id = (s, problem 404 "NF_INSTANCE_NOT_FOUND") := by
+    doDeleteNf s id = (s, problem 404 none) := by
   simp only [doDeleteNf, h]
 
 /-- Successful deregistration answers 204 with an empty body. -/
@@ -514,7 +514,7 @@ theorem applyOps_hb (ops : List PatchOp) (hops : ops.all PatchOp.isHbOp = true) 
 theorem patch_conflict_atomic (s : NrfState) (id : String) (ops : List PatchOp)
     (ifMatch : Option Nat) (e : Entry) (h : s.findNf (normId id) = some e)
     (hm : ifMatch.any (· != e.etag) = false) (hc : applyOps e.profile ops = none) :
-    doPatchNf s id ops ifMatch = (s, problem 409 "CONFLICT") := by
+    doPatchNf s id ops ifMatch = (s, problem 409 none) := by
   simp only [doPatchNf, h, hm, hc]
   simp
 
@@ -522,14 +522,14 @@ theorem patch_conflict_atomic (s : NrfState) (id : String) (ops : List PatchOp)
 @[req "REQ-29510-5.2.2.3.1B-009" "REQ-29510-5.2.2.3.2-011"]
 theorem patch_unknown (s : NrfState) (id : String) (ops : List PatchOp) (ifMatch : Option Nat)
     (h : s.findNf (normId id) = none) :
-    doPatchNf s id ops ifMatch = (s, problem 404 "NF_INSTANCE_NOT_FOUND") := by
+    doPatchNf s id ops ifMatch = (s, problem 404 none) := by
   simp only [doPatchNf, h]
 
 /-- An entity-tag mismatch gives 412 and leaves the state unchanged. -/
 @[req "REQ-29510-5.2.2.3.1B-011"]
 theorem patch_precondition (s : NrfState) (id : String) (ops : List PatchOp) (t : Nat)
     (e : Entry) (h : s.findNf (normId id) = some e) (ht : t ≠ e.etag) :
-    doPatchNf s id ops (some t) = (s, problem 412 "PRECONDITION_FAILED") := by
+    doPatchNf s id ops (some t) = (s, problem 412 none) := by
   simp [doPatchNf, h, ht]
 
 /-- Every outcome of a patch on a known instance: the state is unchanged, or the entry is
@@ -629,7 +629,7 @@ the heart-beat interval of the NRF and a `Location` header. -/
 theorem register_created (s : NrfState) (p : NfProfile) (h1 : isUuid4 p.nfInstanceId = true)
     (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = [])
+    (hs : unknownShared s p.sharedProfileDataId.toList = [])
     (hf : s.findNf p.nfInstanceId = none) :
     (doPutNf s p.nfInstanceId (some p)).2 =
       { code := 201, body := .profile { p with heartBeatTimer := some s.cfg.hbInterval },
@@ -663,7 +663,7 @@ theorem nrf_is_target (s : NrfState) (id : String) (e : Entry)
 theorem register_nrf_needs_services (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (ht : p.nfType = "NRF") (hs : nrfServicesOk p = false) :
-    doPutNf s p.nfInstanceId (some p) = (s, problem 400 "MANDATORY_IE_INCORRECT") := by
+    doPutNf s p.nfInstanceId (some p) = (s, problem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doPutNf, hl, h1, ht, hs]
 
 /-- Any NF type, a custom type included, with custom information and unknown or
@@ -671,7 +671,7 @@ vendor-specific attributes is accepted, and those attributes are stored unchange
 @[req "REQ-29510-5.2.2.2.2-017" "REQ-29510-5.2.2.2.2-018" "REQ-29510-5.2.2.2.2-019"]
 theorem register_keeps_attributes (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
-    (hn : p.nfType ≠ "NRF") (hs : unknownShared s p.sharedDataIds = [])
+    (hn : p.nfType ≠ "NRF") (hs : unknownShared s p.sharedProfileDataId.toList = [])
     (hf : s.findNf p.nfInstanceId = none) :
     ∃ q, (doPutNf s p.nfInstanceId (some p)).2.code = 201 ∧
       (doPutNf s p.nfInstanceId (some p)).2.body = .profile q ∧
@@ -687,10 +687,10 @@ application error that depends on whether shared data is configured locally. -/
 theorem register_unknown_shared (s : NrfState) (p : NfProfile) (u : String) (us : List String)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = u :: us) :
+    (hs : unknownShared s p.sharedProfileDataId.toList = u :: us) :
     doPutNf s p.nfInstanceId (some p) =
-      (s, problem 400 (if s.cfg.oamSharedConfigured then "SHARED_DATA_NOT_CONFIGURED"
-                       else "SHARED_DATA_ID_UNKNOWN") (u :: us)) := by
+      (s, problem 400 (some (if s.cfg.oamSharedConfigured then "SHARED_DATA_NOT_CONFIGURED"
+                       else "SHARED_DATA_ID_UNKNOWN")) (u :: us)) := by
   simp [doPutNf, hl, h1, hn, hs]
 
 /-- Identifiers that differ only in letter case are handled as the same identifier. -/
@@ -792,13 +792,13 @@ theorem delete_request_body_empty (id : String) (auth : Bool) :
 @[req "REQ-29510-5.2.2.2.2-003"]
 theorem doPutNf_invalid_uuid (s : NrfState) (rawId : String) (body : Option NfProfile)
     (h : isUuid4 (normId rawId) = false) :
-    doPutNf s rawId body = (s, problem 400 "INVALID_UUID") := by
+    doPutNf s rawId body = (s, problem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doPutNf, h]
 
 /-- `doPutNf` rejects an undecodable body with 400 and ProblemDetails. -/
 @[req "REQ-29510-5.2.2.2.2-008" "REQ-29510-5.2.2.3.1A-006"]
 theorem doPutNf_bad_body (s : NrfState) (rawId : String) (h : isUuid4 (normId rawId) = true) :
-    doPutNf s rawId none = (s, problem 400 "MANDATORY_IE_INCORRECT") := by
+    doPutNf s rawId none = (s, problem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doPutNf, h]
 
 /-- Registering an NF instance stores it under its normalized unique identifier. -/
@@ -806,7 +806,7 @@ theorem doPutNf_bad_body (s : NrfState) (rawId : String) (h : isUuid4 (normId ra
 theorem register_unique_id (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = []) :
+    (hs : unknownShared s p.sharedProfileDataId.toList = []) :
     ∃ e, ((doPutNf s p.nfInstanceId (some p)).1).findNf p.nfInstanceId = some e ∧
       e.profile.nfInstanceId = p.nfInstanceId := by
   cases hf : s.findNf p.nfInstanceId with
@@ -824,9 +824,9 @@ theorem register_unique_id (s : NrfState) (p : NfProfile)
 theorem register_unknown_shared_dynamic (s : NrfState) (p : NfProfile) (u : String) (us : List String)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = u :: us)
+    (hs : unknownShared s p.sharedProfileDataId.toList = u :: us)
     (ho : s.cfg.oamSharedConfigured = false) :
-    doPutNf s p.nfInstanceId (some p) = (s, problem 400 "SHARED_DATA_ID_UNKNOWN" (u :: us)) := by
+    doPutNf s p.nfInstanceId (some p) = (s, problem 400 (some "SHARED_DATA_ID_UNKNOWN") (u :: us)) := by
   simp [register_unknown_shared s p u us h1 hl hn hs, ho]
 
 /-- Unknown shared data with OA&M configuration reports `SHARED_DATA_NOT_CONFIGURED`. -/
@@ -834,9 +834,9 @@ theorem register_unknown_shared_dynamic (s : NrfState) (p : NfProfile) (u : Stri
 theorem register_unknown_shared_oam (s : NrfState) (p : NfProfile) (u : String) (us : List String)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = u :: us)
+    (hs : unknownShared s p.sharedProfileDataId.toList = u :: us)
     (ho : s.cfg.oamSharedConfigured = true) :
-    doPutNf s p.nfInstanceId (some p) = (s, problem 400 "SHARED_DATA_NOT_CONFIGURED" (u :: us)) := by
+    doPutNf s p.nfInstanceId (some p) = (s, problem 400 (some "SHARED_DATA_NOT_CONFIGURED") (u :: us)) := by
   simp [register_unknown_shared s p u us h1 hl hn hs, ho]
 
 /-- An NRF offering `nnrf-disc`, `nnrf-nfm`, and optionally `nnrf-oauth2` passes the
@@ -845,7 +845,7 @@ service check and preserves `nrfInfo`. -/
 theorem register_nrf_keeps_info (s : NrfState) (p : NfProfile)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (ht : p.nfType = "NRF") (hsvc : nrfServicesOk p = true)
-    (hs : unknownShared s p.sharedDataIds = []) (hf : s.findNf p.nfInstanceId = none) :
+    (hs : unknownShared s p.sharedProfileDataId.toList = []) (hf : s.findNf p.nfInstanceId = none) :
     ∃ q, (doPutNf s p.nfInstanceId (some p)).2.code = 201 ∧
       (doPutNf s p.nfInstanceId (some p)).2.body = .profile q ∧
       q.nrfInfo = p.nrfInfo := by
@@ -856,7 +856,7 @@ theorem register_nrf_keeps_info (s : NrfState) (p : NfProfile)
 theorem replaceNf_ok (s : NrfState) (p : NfProfile) (e : Entry)
     (h1 : isUuid4 p.nfInstanceId = true) (hl : normId p.nfInstanceId = p.nfInstanceId)
     (hn : (p.nfType == "NRF" && !nrfServicesOk p) = false)
-    (hs : unknownShared s p.sharedDataIds = [])
+    (hs : unknownShared s p.sharedProfileDataId.toList = [])
     (hf : s.findNf p.nfInstanceId = some e) :
     (doPutNf s p.nfInstanceId (some p)).2 =
       { code := 200, body := .profile { p with heartBeatTimer := e.profile.heartBeatTimer } } := by
@@ -866,28 +866,28 @@ theorem replaceNf_ok (s : NrfState) (p : NfProfile) (e : Entry)
 @[req "REQ-29510-5.2.2.2.4-001" "REQ-29510-5.2.2.3.1-002"]
 theorem putShared_unsupported (s : NrfState) (id : String) (b : Option (List (String × String)))
     (auth : Bool) (hf : s.cfg.sharedDataFeature = false) :
-    doPutShared s id b auth = (s, problem 501 "UNSUPPORTED_FEATURE") := by
+    doPutShared s id b auth = (s, problem 501 none) := by
   simp [doPutShared, hf]
 
 /-- PUT on Shared Data rejects an invalid UUIDv4 with 400. -/
 @[req "REQ-29510-5.2.2.2.4-003"]
 theorem putShared_invalid_uuid (s : NrfState) (id : String) (b : Option (List (String × String)))
     (auth : Bool) (hf : s.cfg.sharedDataFeature = true) (hu : isUuid4 (normId id) = false) :
-    doPutShared s id b auth = (s, problem 400 "INVALID_UUID") := by
+    doPutShared s id b auth = (s, problem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doPutShared, hf, hu]
 
 /-- PUT on Shared Data rejects an undecodable body with 400. -/
 @[req "REQ-29510-5.2.2.2.4-007" "REQ-29510-5.2.2.3.1C-007"]
 theorem putShared_bad_body (s : NrfState) (id : String) (auth : Bool)
     (hf : s.cfg.sharedDataFeature = true) (hu : isUuid4 (normId id) = true) :
-    doPutShared s id none auth = (s, problem 400 "MANDATORY_IE_INCORRECT") := by
+    doPutShared s id none auth = (s, problem 400 (some "MANDATORY_IE_INCORRECT")) := by
   simp [doPutShared, hf, hu]
 
 /-- PUT on Shared Data rejects unauthorized write access with 403. -/
 @[req "REQ-29510-5.2.2.2.4-008" "REQ-29510-5.2.2.3.1C-008"]
 theorem putShared_forbidden (s : NrfState) (id : String) (c : List (String × String))
     (hf : s.cfg.sharedDataFeature = true) (hu : isUuid4 (normId id) = true) :
-    doPutShared s id (some c) false = (s, problem 403 "UNAUTHORIZED_WRITE") := by
+    doPutShared s id (some c) false = (s, problem 403 (some "SHARED_DATA_WRITE_NOT_ALLOWED")) := by
   simp [doPutShared, hf, hu]
 
 /-- Creating a new Shared Data resource returns 201 with body and `Location`, stored under
@@ -919,7 +919,7 @@ theorem replaceShared_ok (s : NrfState) (id : String) (c : List (String × Strin
 theorem step_putShared_internal_error (s : NrfState) (id : String)
     (b : Option (List (String × String))) (auth : Bool)
     (hr : s.cfg.redirectTo = none) (hi : s.cfg.internalError = true) :
-    step s (.putShared id b auth) = (s, problem 500 "SYSTEM_FAILURE") := by
+    step s (.putShared id b auth) = (s, problem 500 (some "SYSTEM_FAILURE")) := by
   exact step_internal_error s (.putShared id b auth) hr hi
 
 /-- Redirection on Shared Data PUT leaves the state unchanged and returns 307 with `Location`. -/
@@ -971,7 +971,7 @@ theorem step_replaceNf_redirect (s : NrfState) (id : String) (b : Option NfProfi
 theorem patchShared_unknown (s : NrfState) (id : String) (ops : List SdOp)
     (im : Option Nat) (auth : Bool) (hf : s.cfg.sharedDataFeature = true)
     (hn : s.findShared (normId id) = none) :
-    doPatchShared s id ops im auth = (s, problem 404 "SHARED_DATA_NOT_FOUND") := by
+    doPatchShared s id ops im auth = (s, problem 404 none) := by
   simp [doPatchShared, hf, hn]
 
 /-- Shared Data PATCH rejects unauthorized write access with 403. -/
@@ -979,7 +979,7 @@ theorem patchShared_unknown (s : NrfState) (id : String) (ops : List SdOp)
 theorem patchShared_forbidden (s : NrfState) (id : String) (ops : List SdOp)
     (im : Option Nat) (e : SdEntry) (hf : s.cfg.sharedDataFeature = true)
     (he : s.findShared (normId id) = some e) :
-    doPatchShared s id ops im false = (s, problem 403 "UNAUTHORIZED_WRITE") := by
+    doPatchShared s id ops im false = (s, problem 403 (some "SHARED_DATA_WRITE_NOT_ALLOWED")) := by
   simp [doPatchShared, hf, he]
 
 /-- Shared Data PATCH rejects a mismatched `If-Match` tag with 412. -/
@@ -987,7 +987,7 @@ theorem patchShared_forbidden (s : NrfState) (id : String) (ops : List SdOp)
 theorem patchShared_precondition (s : NrfState) (id : String) (ops : List SdOp)
     (t : Nat) (e : SdEntry) (hf : s.cfg.sharedDataFeature = true)
     (he : s.findShared (normId id) = some e) (ht : t ≠ e.etag) :
-    doPatchShared s id ops (some t) true = (s, problem 412 "PRECONDITION_FAILED") := by
+    doPatchShared s id ops (some t) true = (s, problem 412 none) := by
   simp [doPatchShared, hf, he, ht]
 
 /-- A conflicting Shared Data PATCH is rejected atomically with 409. -/
@@ -996,7 +996,7 @@ theorem patchShared_conflict_atomic (s : NrfState) (id : String) (ops : List SdO
     (im : Option Nat) (e : SdEntry) (hf : s.cfg.sharedDataFeature = true)
     (he : s.findShared (normId id) = some e)
     (hm : im.any (· != e.etag) = false) (hc : applySdOps e.content ops = none) :
-    doPatchShared s id ops im true = (s, problem 409 "CONFLICT") := by
+    doPatchShared s id ops im true = (s, problem 409 none) := by
   simp [doPatchShared, hf, he, hm, hc]
 
 /-- A successful Shared Data PATCH with matching `If-Match` returns 204. -/
@@ -1036,14 +1036,14 @@ theorem deleteShared_known (s : NrfState) (id : String) (e : SdEntry)
 @[req "REQ-29510-5.2.2.4.3-005"]
 theorem deleteShared_unknown (s : NrfState) (id : String)
     (hf : s.cfg.sharedDataFeature = true) (hn : s.findShared (normId id) = none) :
-    doDeleteShared s id true = (s, problem 404 "SHARED_DATA_NOT_FOUND") := by
+    doDeleteShared s id true = (s, problem 404 none) := by
   simp [doDeleteShared, hf, hn]
 
 /-- Deleting Shared Data without write authorization returns 403 and leaves the state unchanged. -/
 @[req "REQ-29510-5.2.2.4.3-006"]
 theorem deleteShared_forbidden (s : NrfState) (id : String) (e : SdEntry)
     (hf : s.cfg.sharedDataFeature = true) (he : s.findShared (normId id) = some e) :
-    doDeleteShared s id false = (s, problem 403 "UNAUTHORIZED_WRITE") := by
+    doDeleteShared s id false = (s, problem 403 (some "SHARED_DATA_WRITE_NOT_ALLOWED")) := by
   simp [doDeleteShared, hf, he]
 
 /-- Redirection on Shared Data DELETE leaves state unchanged and returns 307 with `Location`. -/

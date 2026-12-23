@@ -39,9 +39,15 @@ def comprehendsField (spareOrReserved behaviourGiven : Bool) : Bool :=
 
 /-! ## Protocol errors (10.2, 10.3, 10.5) -/
 
-/-- A message that cannot be decoded is ignored. -/
+/-- What the UE does with a received message: one that cannot be decoded is
+ignored, so nothing changes. -/
+def onDecode {S M : Type} (handle : M → S → S) (state : S) : Option M → S
+  | none => state
+  | some m => handle m state
+
 @[req "REQ-38331-10.2-001" "REQ-38331-10.2-002"]
-def onDecode {α : Type} (decoded : Option α) : Option α := decoded
+theorem undecodable_ignored {S M : Type} (handle : M → S → S) (state : S) :
+    onDecode handle state none = state := rfl
 
 inductive Treatment (α : Type) where
   | useDefault (d : α)

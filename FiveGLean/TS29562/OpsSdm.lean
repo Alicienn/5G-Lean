@@ -390,10 +390,10 @@ theorem c6_2_3_13_3_1_s0_0 :
 theorem c6_2_3_13_3_1_s1_0 :
     c6_2_3_13_3_1.answers 403 = true ∧ c6_2_3_13_3_1.causesFor 403 = ["OPERATION_NOT_ALLOWED"] := by decide
 
-/-- Resource of clause 6.2.3.14.2. -/
+/-- Resource of clause 6.2.3.14.2. See AMB-2956209. -/
 @[req "REQ-29562-6.2.3.14.2-001"]
 def resource_c6_2_3_14_2 : Resource :=
-  { uri := "/{imsUeId}/ims-data/profile-data/service-trace-level-information", variables := ["apiRoot", "apiVersion", "imsUeId"] }
+  { uri := "/{imsUeId}/ims-data/profile-data/service-level-trace-information", variables := ["apiRoot", "apiVersion", "imsUeId"] }
 
 /-- Operation tables of clause 6.2.3.14.3.1. -/
 @[req "REQ-29562-6.2.3.14.3.1-001" "REQ-29562-6.2.3.14.3.1-002"]

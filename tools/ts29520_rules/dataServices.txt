@@ -17,7 +17,7 @@
 @5.4.6.2.2
 1 R suppFeats featureNegotiationNeeded
 1 F suppFeats !featureNegotiationNeeded
-2 R failEventReports subscriptionFailedForSomeEvents&@failEventReportsAvailable
+2 R failEventReports subscriptionFailedForSomeEvents&failEventReportsAvailable
 @5.4.6.2.3
 1 O modelId consumerKnowsModel
 @5.4.6.2.6
@@ -36,7 +36,7 @@
 @5.4.6.2.17
 1 F modelId !updateRequest
 @5.5.6.2.2
-1 R failEventReports subscriptionFailedForSomeEvents&@failEventReportsAvailable
+1 R failEventReports subscriptionFailedForSomeEvents&failEventReportsAvailable
 2 R mlCorreId federatedLearning
 3 R modelInterInfo -
 4 F immReport !subscriptionResponse+!immRep

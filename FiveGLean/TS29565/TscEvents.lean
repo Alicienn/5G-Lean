@@ -134,7 +134,7 @@ def sponsorModificationError (o : PcfOutcome) : Option (Response TscProblem) := 
 /-- The usage thresholds of a modification, with "USAGE_REPORT". -/
 @[req "REQ-29565-5.3.2.3.7-005" "REQ-29565-5.3.2.3.7-006" "REQ-29565-5.3.2.3.7-007"]
 def sponsorThresholds (t : UsageThreshold) : EventsSubscRm :=
-  { events := [.usageReport], usgThres := some t }
+  { events := [.usageReport], usgThres := .set t }
 
 /-- The BAT offset subscription of "EnTSCAC". -/
 @[req "REQ-29565-5.3.2.2.9-001" "REQ-29565-5.3.2.2.9-003" "REQ-29565-5.3.2.3.9-003"
@@ -365,7 +365,7 @@ structure QosMonReport where
 
 /-- `CapabilityReport`: whether QoS monitoring of a type is supported. -/
 structure CapabilityReport where
-  supported : Bool
+  capReport : Bool
   capType : String := "PACKET_DELAY"
   deriving DecidableEq, Repr
 
@@ -488,7 +488,7 @@ theorem batReport_content {q : Option TscQosReq} {o : Int} {p : Option Nat}
 def capabilityNotificationReport (supported : Bool) (all affected : List Nat) :
     EventNotification :=
   { event := .qosMonCapRepo, flowIds := affectedFlows all affected,
-    qosMonCapRepos := [("PACKET_DELAY", { supported })] }
+    qosMonCapRepos := [("PACKET_DELAY", { capReport := supported })] }
 
 theorem reports_valid (s : Bool) (a f : List Nat) (u : AccumulatedUsage) :
     (capabilityNotificationReport s a f).valid = true ∧

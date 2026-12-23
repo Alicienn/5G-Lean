@@ -34,7 +34,7 @@ model (one ID per bullet):
   optional detail.
 * **NF profile reuse.** `Discovery.lean` reuses `NfProfile`, `NfStatus`,
   `Entry`, and `NrfState` from `FiveGLean/TS29510/Management.lean`. Attributes
-  not explicitly typed in `NfProfile` (such as `nfSetId`, `authRules`,
+  not explicitly typed in `NfProfile` (such as `nfSetId`, `allowedNfTypes`,
   `ipv4Addresses`, `ipv6Prefixes`, `ipAddress`, `supiRanges`, and `taiList`)
   are stored in `NfProfile.other`.
 * **Inter-PLMN and intermediate NRF hops.** Forwarding and partner-PLMN routing

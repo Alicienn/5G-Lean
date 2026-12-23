@@ -211,9 +211,8 @@ theorem process_in_order {σ μ : Type} (h : σ → μ → σ) (s : σ) (a b : L
     process h s (a ++ b) = process h (process h s a) b :=
   List.foldl_append ..
 
-/-- An SI message may be repeated in its window, and a connected UE may get
-the segments of a positioning SIB by dedicated signalling. -/
-@[req "REQ-38331-5.2.1-001" "REQ-38331-5.2.1-002"]
+/-- An SI message may be repeated in its window. -/
+@[req "REQ-38331-5.2.1-001"]
 def siRepetitions (times : Nat) (content : Nat) : List Nat := List.replicate times content
 
 /-- While ETWS or CMAS starts or stops, the positioning SI may change, and the
@@ -245,9 +244,9 @@ def sidelinkResetActions (additionalBearer : Bool) : List String :=
 @[req "REQ-38331-5.8.9.1.10-005"]
 def resetsSidelinkMac (endToEndU2u : Bool) : Bool := !endToEndU2u
 
-/-- Whether a unicast UE in the given state reports its sidelink
-configuration. -/
-@[req "REQ-38331-5.8.9.6.3-002" "REQ-38331-5.8.9.7.0-002"]
+/-- A PC5 Relay RLC channel is released, added or modified as its configuration
+is. -/
+@[req "REQ-38331-5.8.9.7.0-002"]
 def relayRlcChannelAction (configured modified released : Bool) : List String :=
   (if released then ["release"] else []) ++ (if configured then ["add"] else [])
     ++ (if modified then ["modify"] else [])

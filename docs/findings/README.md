@@ -65,6 +65,15 @@ were derived from clause text, not from equations.
 | [F23122-07](F23122-07-snpn-missing-sor-says-vplmn.md) | C.5 step 8 | wrong network type in a condition | medium |
 | [F23122-08](F23122-08-plmn-selection-refers-to-snpn-clause.md) | C.7 step 4 b) | wrong reference | low |
 
+### TS 29.505 (prefix F29505)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29505-01](F29505-01-ue-subscribed-dataset-names.md) | 5.2.47.3.1 vs the OpenAPI file | inconsistency | low |
+
+Audits of the models, which report no defect of a specification:
+[optional parameters of the service APIs](optional-parameters-audit.md).
+
 ### TS 29.573 (prefix F29573)
 
 | ID | Clause(s) | Kind | Severity |
@@ -125,3 +134,4 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38212-5](F38212-5-pdcch-order-size-fr22.md) | TS 38.212 7.3.1.2.1, PDCCH order | inconsistency | medium |
 | [F38212-6](F38212-6-dci22-block-order.md) | TS 38.212 7.3.1.3.3 and TS 38.213 11.3, DCI 2_2 block | inconsistency | medium |
 | [F38212-7](F38212-7-sri-reserved-range.md) | TS 38.212 Table 7.3.1.1.2-30B, reserved range | table error | low |
+| [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |

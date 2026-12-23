@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29501.Methods
 
 /-!
@@ -15,6 +16,7 @@ replies, and the design principles of clause 4.2.
 namespace FiveGLean.TS29501
 
 open FiveGLean.Spec
+open FiveGLean.Optional (MergePatch mergeDoc mergeDoc_absent)
 
 /-! ## Design principles (clauses 4.2.1 to 4.2.3) -/
 
@@ -147,21 +149,23 @@ structure PatchSpec where
 def PatchSpec.wellFormed (p : PatchSpec) : Bool :=
   p.encodings.length == 1 || (p.backwardCompat && p.encodings.length == 2)
 
-/-- JSON Merge Patch: modifications of unknown attributes are ignored by the producer. -/
+/-- JSON Merge Patch: modifications of unknown attributes are ignored by the producer; `null`
+removes a known one. -/
 @[req "REQ-29501-4.6.1.1.3.2-011"]
-def applyMerge (known : List String) (resource patch : List (String × String)) : List (String × String) :=
-  let accepted := patch.filter (fun kv => known.contains kv.1)
-  accepted ++ resource.filter (fun kv => !accepted.any (fun a => a.1 == kv.1))
+def applyMerge (known : List String) (resource : List (String × String))
+    (patch : MergePatch String String) : List (String × String) :=
+  mergeDoc resource (patch.filter fun kv => known.contains kv.1)
 
 /-- An unknown attribute in the patch never reaches the resource. -/
 @[req "REQ-29501-4.6.1.1.3.2-011"]
-theorem merge_ignores_unknown (known : List String) (resource patch : List (String × String))
-    (k v : String) (hk : k ∉ known) (hr : ∀ kv ∈ resource, kv.1 ≠ k) :
-    (k, v) ∉ applyMerge known resource patch := by
-  simp only [applyMerge, List.mem_append, List.mem_filter, not_or]
-  refine ⟨?_, ?_⟩
-  · intro h; simp_all
-  · intro h; exact hr _ h.1 rfl
+theorem merge_ignores_unknown (known : List String) (resource : List (String × String))
+    (patch : MergePatch String String) (k : String) (hk : k ∉ known) :
+    (applyMerge known resource patch).lookup k = resource.lookup k := by
+  refine mergeDoc_absent _ _ _ (List.lookup_eq_none_iff.mpr fun p hp => ?_)
+  have hm : p.1 ∈ known := by simpa using (List.mem_filter.mp hp).2
+  simp only [bne_iff_ne, ne_eq]
+  intro e
+  exact hk (e ▸ hm)
 
 /-! ## Queries (4.6.1.1.2, 4.6.1.1.5) -/
 

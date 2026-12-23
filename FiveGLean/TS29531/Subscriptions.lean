@@ -182,6 +182,7 @@ inductive SubReply where
   | ok (data : CreatedData)
   | noContent
   | problem (status : Nat) (cause : String)
+  | methodNotAllowed
   deriving DecidableEq, Repr
 
 /-- Expiry chosen by the NSSF, from operator policy and the requested time. The
@@ -357,7 +358,7 @@ theorem patchData_keeps_event (ops : List SubPatch) (d d' : SubscriptionData)
 status-change subscription may only be emptied with ONSSAI on both sides. -/
 @[req "REQ-29531-5.3.2.3.2-001" "REQ-29531-5.3.2.3.2-002" "REQ-29531-5.3.2.3.2-003"]
 def modify (st : SubState) (now id : Nat) (ops : List SubPatch) : SubState × SubReply :=
-  if !st.av.features.contains .sumod then (st, .problem 405 "METHOD_NOT_ALLOWED")
+  if !st.av.features.contains .sumod then (st, .methodNotAllowed)
   else match st.subs.find? (fun (s : Subscription) => s.id == id && s.active now) with
     | none => (st, .problem 404 "SUBSCRIPTION_NOT_FOUND")
     | some s =>
@@ -376,7 +377,7 @@ def modify (st : SubState) (now id : Nat) (ops : List SubPatch) : SubState × Su
 @[req "REQ-29531-5.3.2.3.2-004" "REQ-29531-6.2.3.4.3.2-001"]
 theorem modify_needs_sumod (st : SubState) (now id : Nat) (ops : List SubPatch)
     (h : st.av.features.contains .sumod = false) :
-    (modify st now id ops).2 = .problem 405 "METHOD_NOT_ALLOWED" := by
+    (modify st now id ops).2 = .methodNotAllowed := by
   have h' : AvFeature.sumod ∉ st.av.features := by simpa using h
   simp [modify, h']
 

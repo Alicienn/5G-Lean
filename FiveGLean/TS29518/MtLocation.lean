@@ -816,7 +816,7 @@ structure PosReportingAndSlParams where
   /-- Integrity requirements. -/
   integrityRequirements : Option String := none
   /-- Requested ranging/SL location result kinds. -/
-  rangingSlResults : List RangingSlResultType := []
+  requestedRangingSlResult : List RangingSlResultType := []
   /-- Related UEs for ranging/SL positioning. -/
   relatedUes : List RelatedUeInfo := []
   deriving DecidableEq, Repr
@@ -966,7 +966,7 @@ def decideProvidePositioningInfo (st : AmfState) (req : ProvidePosInfoReqData)
               let est : PosLocationEstimate :=
                 { geodetic := ue.currentLoc3gpp.orElse (fun _ => ue.lastKnownLoc3gpp)
                 , age := some 0
-                , positioningMethod := some "NR-ECID" }
+                , positioningMethod := some "NR_ECID" }
               let needsPage := ue.cmState3gpp == .idle
               let ue' := if needsPage then { ue with isPagingInProgress := true } else ue
               { state := if needsPage then st.updateUe ue' else st

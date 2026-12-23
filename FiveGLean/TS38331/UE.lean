@@ -682,9 +682,10 @@ def onInput (cfg : Config) (ctx : TCtx T) (s : UE) : Input → Reaction
     if s.rrc = .connected then goIdle ctx .rrcConnectionFailure none else (s, [], [])
   | .lower .leaveWaitExpiry =>
     if s.rrc = .connected then goIdle ctx .other none else (s, [], [])
-  -- 5.5.4.1: T312 starts only while T310 runs.
+  -- 5.5.4.1: measurements are reported once AS security is activated, and T312
+  -- starts only while T310 runs.
   | .lower (.t312Report v) =>
-    if ctx.timers.isRunning .t310 && !ctx.timers.isRunning .t312 then
+    if s.security && ctx.timers.isRunning .t310 && !ctx.timers.isRunning .t312 then
       (s, [.start .t312 (msOfT312 v)], [])
     else (s, [], [])
   | .lower (.mcgRecovery v) =>

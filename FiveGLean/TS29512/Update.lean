@@ -25,7 +25,7 @@ structure SmfChange where
   relUeMac : Option String := none
   refQosIndication : Option Bool := none
   accNetChIds : List AccNetChId := []
-  psDataOffStatus : Option Bool := none
+  threeGppPsDataOffStatus : Option Bool := none
   ueTimeZone : Option String := none
   udmSessAmbr : Option Ambr := none
   dnAaaSessAmbr : Option Ambr := none
@@ -59,7 +59,7 @@ structure SmPolicyUpdateContextData where
   relUeMac : Option String := none
   refQosIndication : Option Bool := none
   accNetChIds : List AccNetChId := []
-  psDataOffStatus : Option Bool := none
+  threeGppPsDataOffStatus : Option Bool := none
   ueTimeZone : Option String := none
   subsSessAmbr : Option Ambr := none
   sscMode : Option Nat := none
@@ -111,7 +111,7 @@ def buildUpdate (f : Features) (triggers : List String) (c : SmfChange) :
         relUeMac := c.relUeMac
         refQosIndication := c.refQosIndication
         accNetChIds := c.accNetChIds
-        psDataOffStatus := if f.has "3GPP-PS-Data-Off" then c.psDataOffStatus else none
+        threeGppPsDataOffStatus := if f.has "3GPP-PS-Data-Off" then c.threeGppPsDataOffStatus else none
         ueTimeZone := c.ueTimeZone
         subsSessAmbr :=
           if f.has "DN-Authorization" then c.dnAaaSessAmbr.or c.udmSessAmbr
@@ -179,7 +179,7 @@ theorem splitPrefixes_unlimited (f : Features) (l : List String)
   "REQ-29512-4.2.4.2-021"]
 theorem buildUpdate_featureGated {t c u}
     (h : buildUpdate [] t c = some u) :
-    u.psDataOffStatus = none ∧ u.subsSessAmbr = c.udmSessAmbr ∧ u.hrsboInd = none ∧
+    u.threeGppPsDataOffStatus = none ∧ u.subsSessAmbr = c.udmSessAmbr ∧ u.hrsboInd = none ∧
     u.n3gDevInfos = [] := by
   unfold buildUpdate at h
   split at h

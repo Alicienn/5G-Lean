@@ -56,7 +56,7 @@ def st1 : SubState := rSub1.1
 -- TLS cert mismatch -> 400 INVALID_CLIENT
 #guard (subStep st0 (.subscribe (some { amfSubData with
     auth := { reqNfType := some "SMF", tlsCertNfType := some "PCF" } }))).2.1 ==
-  subProblem 400 "INVALID_CLIENT"
+  subProblem 400 (some "INVALID_CLIENT")
 
 -- Complete-profile subscription: unauthorized accepted without allowedXXX by default, or rejected if configured
 def compReq : SubData := { amfSubData with completeProfileSubscription := true }

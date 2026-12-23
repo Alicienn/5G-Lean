@@ -38,7 +38,9 @@ def plain(cell):
 
 def row_checks(clause, name, cells):
     """Checks of a data row, or None for a row that is not checked."""
-    c = [plain(x) for x in cells]
+    c = [plain(g.plain_tex(x)) for x in cells]
+    if not any(c):
+        return None
     if not re.fullmatch(r"\d+", c[0]):
         assert c[0] in ("\u2026", "...", "$$i$$") or c[0].startswith("Note:"), c
         return None
@@ -102,7 +104,7 @@ def main():
             for row in rows[1:]:
                 checks = row_checks(clause, name, [x for _, x in row])
                 if checks:
-                    items.append((checks, g.line_ids(ids, row[0][0])))
+                    items.append((checks, g.row_ids(ids, row)))
             tag = f"t{clause.replace('.', '')}_{name}"
             for k, (group, group_ids) in enumerate(g.chunks(items)):
                 body = ",\n     ".join(c for checks in group for c in checks)

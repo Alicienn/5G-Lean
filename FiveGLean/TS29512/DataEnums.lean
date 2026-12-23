@@ -280,7 +280,7 @@ def urspReport (f : Features) (notProvided : List String) : String → Option Tr
 /-- Alternative slice, BAT offset and UE reachability. -/
 @[req "REQ-29512-5.6.3.6-068" "REQ-29512-5.6.3.6-069" "REQ-29512-5.6.3.6-070"]
 def sliceTimeReport (f : Features) : String → Option TriggerReport
-  | "ALT_SLICE" => some (rep "ALT_SLICE" ["altSliceInfo"])
+  | "NET_SLICE_REPL" => some (rep "NET_SLICE_REPL" ["altSliceInfo"])
   | "BAT_OFFSET_INFO" =>
     if f.has "EnTSCAC" then some (rep "BAT_OFFSET_INFO" ["batOffsetInfo"]) else none
   | "UE_REACH_STATUS_CH" =>
@@ -324,7 +324,7 @@ def sessionRuleFailureCode (anGwFailed removalOnly defQosFailed ambrFailed : Boo
     Option String :=
   if anGwFailed && !removalOnly then some "AN_GW_FAILED"
   else if defQosFailed then some "DEFAULT_QOS_MODIFICATION_FAILURE"
-  else if ambrFailed then some "SESS_AMBR_MODIFICATION_FAILURE"
+  else if ambrFailed then some "SESSION_AMBR_MODIFICATION_FAILURE"
   else none
 
 /-- Whether a failure cause is permanent. -/
@@ -348,6 +348,6 @@ def ueDistributionInfo (autonomous : Bool) (ratio : Option Nat) : Option Nat :=
   if autonomous then ratio else none
 
 #guard (mobilityReport true "AC_TY_CH").map (·.attributes) == some ["accessType", "ratType"]
-#guard sessionRuleFailureCode true true false true == some "SESS_AMBR_MODIFICATION_FAILURE"
+#guard sessionRuleFailureCode true true false true == some "SESSION_AMBR_MODIFICATION_FAILURE"
 
 end FiveGLean.TS29512
