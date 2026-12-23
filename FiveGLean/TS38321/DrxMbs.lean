@@ -37,7 +37,6 @@ namespace FiveGLean.TS38321
 open FiveGLean.Core FiveGLean.Spec
 
 /-- The DRX mode of the context (clauses 5.7a and 5.7b). -/
-@[req "REQ-38321-5.7-014" "REQ-38321-5.7-019"]
 inductive MbsMode where
   /-- Broadcast DRX for a G-RNTI (5.7a). -/
   | broadcast
@@ -229,7 +228,6 @@ def mcDlPdcchStopRetxCmds (h : DrxHarqId) : List (TimerCmd MbsTimer) :=
 
 /-- The timer commands for a DL multicast transmission (PDCCH or configured
 assignment) for HARQ process `h` (clause 5.7b). -/
-@[req "REQ-38321-5.7-026"]
 def mcDlCmds (c : MbsDrxConfig) (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     List (TimerCmd MbsTimer) :=
   match c.mode with
@@ -288,7 +286,6 @@ inductive MbsOutput where
 
 /-- The context is in Active Time for its G-RNTI / G-CS-RNTI: the on-duration or
 inactivity timer runs, or (multicast) a PTM retransmission timer runs. -/
-@[req "REQ-38321-5.7-015"]
 def mbsActiveTime (c : MbsDrxConfig) (ts : Timers MbsTimer) : Bool :=
   ts.isRunning .onDurationPtm || ts.isRunning .inactivityPtm
   || (c.mode != .broadcast && (List.finRange 16).any fun h => ts.isRunning (.retxPtm h))
@@ -296,42 +293,73 @@ def mbsActiveTime (c : MbsDrxConfig) (ts : Timers MbsTimer) : Bool :=
 /-- Whether PDCCH must be monitored on an occasion for this MBS context:
 always when multicast DRX is not configured (unicast DRX applies), else in
 Active Time (clauses 5.7a and 5.7b). -/
-@[req "REQ-38321-5.7-020"]
+@[req "REQ-38321-5.7-017" "REQ-38321-5.7-021" "REQ-38321-5.7-043"]
 def mbsShouldMonitorOccasion (c : MbsDrxConfig) (ts : Timers MbsTimer) : Bool :=
   c.mode == .multicastUnicastDrx || mbsActiveTime c ts
+
+/-- The unicast PDCCH is monitored continuously: unicast DRX is not configured
+and multicast DRX is configured (clause 5.7). -/
+@[req "REQ-38321-5.7-007"]
+def mbsMonitorsUnicast (c : MbsDrxConfig) : Bool :=
+  !c.unicastDrx && c.mode == .multicastConfigured
+
+/-- On a unicast DL transmission of process `h` (PDCCH or configured downlink
+assignment), without unicast DRX and with multicast DRX, the PTM
+retransmission timer of the process stops. -/
+@[req "REQ-38321-5.7-008"]
+def mbsUnicastDlCmds (c : MbsDrxConfig) (h : DrxHarqId) : List (TimerCmd MbsTimer) :=
+  if mbsMonitorsUnicast c then [.stop (.retxPtm h)] else []
+
+/-- At the beginning of subframe `sub` of frame `sfn`, when the cycle formula
+holds, `drx-onDurationTimerPTM` starts after `drx-SlotOffsetPTM`. -/
+@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
+def mbsCycleStart (c : MbsDrxConfig) (sfn sub : Nat) :
+    List (TimerCmd MbsTimer) × List MbsOutput :=
+  if longStart c.longCycle c.startOffset sfn sub && c.mode != .multicastUnicastDrx then
+    if c.slotOffset = 0 then
+      ([.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0])
+    else ([.start .slotOffsetPtm c.slotOffset], [.onDurationScheduled c.slotOffset])
+  else ([], [])
+
+/-- A PDCCH indicating a new broadcast or multicast transmission in Active Time
+starts or restarts `drx-InactivityTimerPTM`. -/
+@[req "REQ-38321-5.7-018" "REQ-38321-5.7-058"]
+def mbsNewTxCmds (c : MbsDrxConfig) (ts : Timers MbsTimer) : List (TimerCmd MbsTimer) :=
+  if mbsActiveTime c ts then [.start .inactivityPtm c.inactivityTicks] else []
+
+/-- A DRX Command MAC CE for the G-RNTI or G-CS-RNTI stops
+`drx-onDurationTimerPTM` (also while it waits for its slot offset) and
+`drx-InactivityTimerPTM`. -/
+@[req "REQ-38321-5.7-040" "REQ-38321-5.7-041"]
+def mbsDrxCommandCmds : List (TimerCmd MbsTimer) :=
+  [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm]
+
+/-- Expiry of a PTM round-trip timer (terrestrial or NTN) of a process whose
+data was not successfully decoded starts `drx-RetransmissionTimerDL-PTM`. -/
+@[req "REQ-38321-5.7-038" "REQ-38321-5.7-039"]
+def mbsRttExpiryCmds (c : MbsDrxConfig) (s : MbsState) (h : DrxHarqId) :
+    List (TimerCmd MbsTimer) :=
+  if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else []
 
 /-- The handler of one MBS DRX context. -/
 def mbsHandle (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     TEvent MbsInput MbsTimer → MbsState × List (TimerCmd MbsTimer) × List MbsOutput
-  | .input (.subframe sfn sub) =>
-    if longStart c.longCycle c.startOffset sfn sub && c.mode != .multicastUnicastDrx then
-      if c.slotOffset = 0 then
-        (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0])
-      else (s, [.start .slotOffsetPtm c.slotOffset], [.onDurationScheduled c.slotOffset])
-    else (s, [], [])
+  | .input (.subframe sfn sub) => (s, mbsCycleStart c sfn sub)
   | .input .occasion =>
     if mbsShouldMonitorOccasion c ctx.timers then (s, [], [.monitorPdcch])
     else (s, [], [])
   | .input .unicastOccasion =>
-    if !c.unicastDrx && c.mode == .multicastConfigured then (s, [], [.monitorPdcchUnicast])
-    else (s, [], [])
-  | .input (.unicastDl h) =>
-    if !c.unicastDrx && c.mode == .multicastConfigured then (s, [.stop (.retxPtm h)], [])
-    else (s, [], [])
+    if mbsMonitorsUnicast c then (s, [], [.monitorPdcchUnicast]) else (s, [], [])
+  | .input (.unicastDl h) => (s, mbsUnicastDlCmds c h, [])
   | .input (.mcDl h src x) => (s, mcDlCmds c src x h, [])
-  | .input .mcNew =>
-    if mbsActiveTime c ctx.timers then (s, [.start .inactivityPtm c.inactivityTicks], [])
-    else (s, [], [])
+  | .input .mcNew => (s, mbsNewTxCmds c ctx.timers, [])
   | .input (.dlResult h ok) =>
     ({ notDecoded := if ok then s.notDecoded.filter (· ≠ h)
                      else if h ∈ s.notDecoded then s.notDecoded else h :: s.notDecoded }, [], [])
-  | .input .drxCommand =>
-    (s, [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm], [])
+  | .input .drxCommand => (s, mbsDrxCommandCmds, [])
   | .expiry .slotOffsetPtm => (s, [.start .onDurationPtm c.onDurationTicks], [])
-  | .expiry (.rttPtm h) =>
-    (s, if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else [], [])
-  | .expiry (.rttPtmNtn h) =>
-    (s, if h ∈ s.notDecoded then [.start (.retxPtm h) c.retxPtmTicks] else [], [])
+  | .expiry (.rttPtm h) => (s, mbsRttExpiryCmds c s h, [])
+  | .expiry (.rttPtmNtn h) => (s, mbsRttExpiryCmds c s h, [])
   | .expiry _ => (s, [], [])
 
 /-- One MBS DRX context as a timed machine. For a broadcast context the clause
@@ -345,7 +373,6 @@ def MbsDrxMachine (c : MbsDrxConfig) : TimedMachine MbsState MbsInput MbsOutput 
 
 /-- A DRX Command MAC CE stops `drx-onDurationTimerPTM` (also while it waits for
 its slot offset) and `drx-InactivityTimerPTM`. -/
-@[req "REQ-38321-5.7-040" "REQ-38321-5.7-041"]
 theorem mbs_drxCommand_stops (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     (mbsHandle c ctx s (.input .drxCommand)).2.1
       = [.stop .onDurationPtm, .stop .slotOffsetPtm, .stop .inactivityPtm] :=
@@ -355,40 +382,35 @@ theorem mbs_drxCommand_stops (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsSt
 `drx-LongCycle-PTM` and `drx-StartOffset-PTM`; with a non-zero
 `drx-SlotOffsetPTM` the cycle start only starts the offset wait, not the
 on-duration timer. -/
-@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
 theorem mbs_cycle_start_waits_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
     (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset ≠ 0) :
     mbsHandle c ctx s (.input (.subframe sfn sub)) =
       (s, [.start .slotOffsetPtm c.slotOffset], [.onDurationScheduled c.slotOffset]) := by
-  simp [mbsHandle, h, hm, ho]
+  simp [mbsHandle, mbsCycleStart, h, hm, ho]
 
 /-- Without an offset the on-duration timer starts at the cycle start. -/
-@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
 theorem mbs_cycle_start_no_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (hm : c.mode ≠ .multicastUnicastDrx) (sfn sub : Nat)
     (h : longStart c.longCycle c.startOffset sfn sub = true) (ho : c.slotOffset = 0) :
     mbsHandle c ctx s (.input (.subframe sfn sub)) =
       (s, [.start .onDurationPtm c.onDurationTicks], [.onDurationScheduled 0]) := by
-  simp [mbsHandle, h, hm, ho]
+  simp [mbsHandle, mbsCycleStart, h, hm, ho]
 
 /-- After `drx-SlotOffsetPTM`, `drx-onDurationTimerPTM` starts. -/
-@[req "REQ-38321-5.7-016" "REQ-38321-5.7-042"]
 theorem mbs_onDuration_after_offset (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState) :
     (mbsHandle c ctx s (.expiry .slotOffsetPtm)).2.1 = [.start .onDurationPtm c.onDurationTicks] :=
   rfl
 
 /-- A new multicast transmission signalled while the context is in Active Time
 starts or restarts `drx-InactivityTimerPTM`. -/
-@[req "REQ-38321-5.7-018" "REQ-38321-5.7-058"]
 theorem mbs_mcNew_starts_inactivity (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (h : mbsActiveTime c ctx.timers = true) :
     (mbsHandle c ctx s (.input .mcNew)).2.1 = [.start .inactivityPtm c.inactivityTicks] := by
-  simp [mbsHandle, h]
+  simp [mbsHandle, mbsNewTxCmds, h]
 
 /-- The PDCCH is monitored in Active Time (and always when multicast DRX is not
 configured). -/
-@[req "REQ-38321-5.7-017" "REQ-38321-5.7-021" "REQ-38321-5.7-043"]
 theorem mbs_monitor_in_active_time (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (h : mbsActiveTime c ctx.timers = true) :
     (mbsHandle c ctx s (.input .occasion)).2.2 = [.monitorPdcch] := by
@@ -396,7 +418,6 @@ theorem mbs_monitor_in_active_time (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s :
 
 /-- With multicast DRX configured, a DL multicast transmission stops the PTM and
 the unicast retransmission timers of the process. -/
-@[req "REQ-38321-5.7-036" "REQ-38321-5.7-037" "REQ-38321-5.7-056" "REQ-38321-5.7-057"]
 theorem mcDl_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
     (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     TimerCmd.stop (MbsTimer.retxPtm h) ∈ mcDlCmds c src x h ∧
@@ -404,7 +425,6 @@ theorem mcDl_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured)
   cases src <;> simp [mcDlCmds, hm, mcDlCfgStopRetxCmds, mcDlPdcchStopRetxCmds]
 
 /-- With multicast DRX not configured, the unicast retransmission timer stops. -/
-@[req "REQ-38321-5.7-022"]
 theorem mcDl_unicast_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastUnicastDrx)
     (src : McSrc) (x : McTxCtx) (h : DrxHarqId) :
     TimerCmd.stop (MbsTimer.retxUni h) ∈ mcDlCmds c src x h := by
@@ -412,7 +432,6 @@ theorem mcDl_unicast_stops_retx (c : MbsDrxConfig) (hm : c.mode = .multicastUnic
 
 /-- With HARQ feedback enabled on an NTN and UE support, the PTM round-trip timer
 is the NTN variant set to `drx-HARQ-RTT-TimerDL-PTM` plus the RTT. -/
-@[req "REQ-38321-5.7-027" "REQ-38321-5.7-028" "REQ-38321-5.7-044" "REQ-38321-5.7-045"]
 theorem mcDl_ntn_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured) (v : Nat)
     (hv : c.rttPtmTicks = some v) (hc : c.ntnMulticastCap = true) (src : McSrc) (x : McTxCtx)
     (h : DrxHarqId) (hf : x.feedbackEnabled = true) (hn : x.ntn = true) :
@@ -421,7 +440,6 @@ theorem mcDl_ntn_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured) (
     simp [mcDlCmds, hm, mcDlCfgFbPtmCmds, mcDlPdcchFbPtmCmds, startRttPtm, hv, hc, hf, hn]
 
 /-- Without NTN, the PTM round-trip timer starts with `drx-HARQ-RTT-TimerDL-PTM`. -/
-@[req "REQ-38321-5.7-029" "REQ-38321-5.7-046"]
 theorem mcDl_terrestrial_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfigured) (v : Nat)
     (hv : c.rttPtmTicks = some v) (src : McSrc) (x : McTxCtx)
     (h : DrxHarqId) (hf : x.feedbackEnabled = true) (hn : x.ntn = false) :
@@ -431,20 +449,18 @@ theorem mcDl_terrestrial_value (c : MbsDrxConfig) (hm : c.mode = .multicastConfi
 
 /-- Expiry of a PTM round-trip timer starts the PTM retransmission timer when the
 data was not successfully decoded. -/
-@[req "REQ-38321-5.7-038" "REQ-38321-5.7-039"]
 theorem mbs_rtt_expiry_starts_retx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (h : DrxHarqId) (hn : h ∈ s.notDecoded) :
     (mbsHandle c ctx s (.expiry (.rttPtm h))).2.1 = [.start (.retxPtm h) c.retxPtmTicks] ∧
     (mbsHandle c ctx s (.expiry (.rttPtmNtn h))).2.1 = [.start (.retxPtm h) c.retxPtmTicks] := by
-  simp [mbsHandle, hn]
+  simp [mbsHandle, mbsRttExpiryCmds, hn]
 
 /-- Without unicast DRX, a unicast DL transmission stops the PTM retransmission
 timer of the process while the PDCCH is monitored continuously. -/
-@[req "REQ-38321-5.7-006" "REQ-38321-5.7-007" "REQ-38321-5.7-008"]
 theorem unicast_without_drx (c : MbsDrxConfig) (ctx : TCtx MbsTimer) (s : MbsState)
     (hd : c.unicastDrx = false) (hm : c.mode = .multicastConfigured) (h : DrxHarqId) :
     (mbsHandle c ctx s (.input .unicastOccasion)).2.2 = [.monitorPdcchUnicast] ∧
     (mbsHandle c ctx s (.input (.unicastDl h))).2.1 = [.stop (.retxPtm h)] := by
-  simp [mbsHandle, hd, hm]
+  simp [mbsHandle, mbsMonitorsUnicast, mbsUnicastDlCmds, hd, hm]
 
 end FiveGLean.TS38321

@@ -380,7 +380,6 @@ def slReselApplies (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (remove
 
 /-- Re-selection of a removed resource: remove it from the grant, select randomly among the
 candidates, replace it. When no candidate exists the grant keeps the remaining resources. -/
-@[req "REQ-38321-5.22.1.2-016"]
 def slReselect (mode2 : Bool) (c : SlRselCfg) (trig : SlRselTrigger) (dedicatedPrs : Bool)
     (grant : List SlOpp) (removed : SlOpp) (univ : List SlOpp) (r : Nat) : List SlOpp :=
   if !slReselApplies mode2 c trig removed then grant else
@@ -397,7 +396,6 @@ theorem slReselect_not_mode2 (c : SlRselCfg) (trig : SlRselTrigger) (d : Bool) (
 
 /-- Re-selection by a resource conflict indication needs `sl-interUECoordinationScheme2`
 configured, sensing, and a conflict on the removed resource; otherwise the grant is untouched. -/
-@[req "REQ-38321-5.22.1.2-013" "REQ-38321-5.22.1.2-014" "REQ-38321-5.22.1.2-015"]
 theorem slReselect_conflict_guard (c : SlRselCfg) (mu : Nat) (coex d : Bool) (grant : List SlOpp)
     (removed : SlOpp) (univ : List SlOpp) (r : Nat)
     (h : (c.iucScheme2 && c.sensing && c.conflict removed) = false) :
@@ -452,14 +450,12 @@ def slLbtReselect (mode2 : Bool) (multiConsecutive singleSlotCandidates : Bool) 
   else none
 
 /-- The procedure applies in resource allocation mode 2 only. -/
-@[req "REQ-38321-5.22.1.2-016"]
 theorem slLbtReselect_not_mode2 (a b d : Bool) (c : SlRselCfg) (g : List SlOpp) (f : SlOpp)
     (u : List SlOpp) (r : Nat) : slLbtReselect false a b d c g f u r = none := by
   simp [slLbtReselect]
 
 /-- In mode 2, for a transmission the procedure applies to, an SL LBT failure indication yields a
 new grant (the failed resource is removed and, if a candidate exists, replaced). -/
-@[req "REQ-38321-5.22.1.2-016"]
 theorem slLbtReselect_mode2 (m s : Bool) (h : slLbtReselApplies m s = true) (rs : Bool)
     (c : SlRselCfg) (g : List SlOpp) (f : SlOpp) (u : List SlOpp) (r : Nat) :
     (slLbtReselect true m s rs c g f u r).isSome = true ∧
@@ -521,7 +517,6 @@ structure SlProcessCfg where
 
 /-- Maximum number of transmitting Sidelink processes of the Sidelink HARQ entity: 16, or 4 for
 transmissions of multiple MAC PDUs with Sidelink resource allocation mode 2. -/
-@[req "REQ-38321-5.22.1.3.1-001"]
 def SlProcessCfg.maxProcesses (p : SlProcessCfg) : Nat := if p.multiplePdus && p.mode2 then 4 else 16
 
 theorem SlProcessCfg.maxProcesses_le (p : SlProcessCfg) : p.maxProcesses ≤ 16 := by
@@ -555,7 +550,6 @@ theorem slSegmentSize_le (a : Option Nat) (sdu room : Nat) :
 subheaders included; logical channels with HARQ feedback enabled and disabled are never selected
 for the same MAC PDU; a grant of 12 bytes or more is not left to padding alone exactly when data is
 available and allowed; the SDU is not segmented when it fits, and a segment fills the room. -/
-@[req "REQ-38321-5.22.1.4.1.3-011"]
 theorem slScheduling_rules :
     (∀ (hdr rem : Nat) (g : SlGrantCtx) (chs : List SlLchState) (pol : SlSchedPolicy),
       totalCost hdr (slAllocate hdr rem g chs pol).2 ≤ rem)

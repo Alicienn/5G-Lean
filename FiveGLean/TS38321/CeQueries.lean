@@ -56,31 +56,31 @@ def QueryState.trigger (s : QueryState) (k : QueryKind) (cell : Nat) : QueryStat
   if (k, cell) ∈ s.pending then s else { pending := s.pending ++ [(k, cell)] }
 
 /-- Trigger a Desired Guard Symbol query for a Serving Cell if none is pending (clause 5.18.19). -/
-@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-004" "REQ-38321-5.18.19-005"]
+@[req "REQ-38321-5.18.19-001" "REQ-38321-5.18.19-005"]
 def QueryState.triggerDesiredGuardSymbols (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .desiredGuardSymbols cell
 
 /-- Trigger an IAB-MT Recommended Beam Indication query for a Serving Cell if none is pending
 (clause 5.18.26). -/
-@[req "REQ-38321-5.18.26-003" "REQ-38321-5.18.26-004"]
+@[req "REQ-38321-5.18.26-004"]
 def QueryState.triggerIabMtRecommendedBeam (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .iabMtRecommendedBeam cell
 
 /-- Trigger a Desired DL TX Power Adjustment query for a Serving Cell if none is pending
 (clause 5.18.27). -/
-@[req "REQ-38321-5.18.27-003" "REQ-38321-5.18.27-004"]
+@[req "REQ-38321-5.18.27-004"]
 def QueryState.triggerDesiredDlTxPowerAdjustment (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .desiredDlTxPowerAdjustment cell
 
 /-- Trigger a Desired IAB-MT PSD range query for a Serving Cell if none is pending
 (clause 5.18.28). -/
-@[req "REQ-38321-5.18.28-001" "REQ-38321-5.18.28-002"]
+@[req "REQ-38321-5.18.28-002"]
 def QueryState.triggerDesiredIabMtPsdRange (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .desiredIabMtPsdRange cell
 
 /-- Trigger a Case-6 Timing Request query for a Serving Cell if none is pending
 (clause 5.18.30). -/
-@[req "REQ-38321-5.18.30-001" "REQ-38321-5.18.30-002"]
+@[req "REQ-38321-5.18.30-002"]
 def QueryState.triggerCase6TimingRequest (s : QueryState) (cell : Nat) : QueryState :=
   s.trigger .case6TimingRequest cell
 
@@ -109,31 +109,31 @@ def QueryState.serveOne (s : QueryState) (k : QueryKind) (cell : Nat) (accommoda
   else (s, [])
 
 /-- Serve a pending Desired Guard Symbol query on UL resources (clause 5.18.19). -/
-@[req "REQ-38321-5.18.19-006" "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
+@[req "REQ-38321-5.18.19-007" "REQ-38321-5.18.19-008"]
 def QueryState.serveDesiredGuardSymbols (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .desiredGuardSymbols cell accommodates
 
 /-- Serve a pending IAB-MT Recommended Beam Indication query on UL resources (clause 5.18.26). -/
-@[req "REQ-38321-5.18.26-005" "REQ-38321-5.18.26-006" "REQ-38321-5.18.26-007"]
+@[req "REQ-38321-5.18.26-006" "REQ-38321-5.18.26-007"]
 def QueryState.serveIabMtRecommendedBeam (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .iabMtRecommendedBeam cell accommodates
 
 /-- Serve a pending Desired DL TX Power Adjustment query on UL resources (clause 5.18.27). -/
-@[req "REQ-38321-5.18.27-005" "REQ-38321-5.18.27-006" "REQ-38321-5.18.27-007"]
+@[req "REQ-38321-5.18.27-006" "REQ-38321-5.18.27-007"]
 def QueryState.serveDesiredDlTxPowerAdjustment (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .desiredDlTxPowerAdjustment cell accommodates
 
 /-- Serve a pending Desired IAB-MT PSD range query on UL resources (clause 5.18.28). -/
-@[req "REQ-38321-5.18.28-003" "REQ-38321-5.18.28-004" "REQ-38321-5.18.28-005"]
+@[req "REQ-38321-5.18.28-004" "REQ-38321-5.18.28-005"]
 def QueryState.serveDesiredIabMtPsdRange (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .desiredIabMtPsdRange cell accommodates
 
 /-- Serve a pending Case-6 Timing Request query on UL resources (clause 5.18.30). -/
-@[req "REQ-38321-5.18.30-003" "REQ-38321-5.18.30-004" "REQ-38321-5.18.30-005"]
+@[req "REQ-38321-5.18.30-004" "REQ-38321-5.18.30-005"]
 def QueryState.serveCase6TimingRequest (s : QueryState) (cell : Nat) (accommodates : Bool) :
     QueryState × List CeKind :=
   s.serveOne .case6TimingRequest cell accommodates
@@ -294,12 +294,12 @@ def rbrServe (cfg : RbrConfig) (running : Nat → Bool → Bool) :
       (q :: r.1, r.2)
 
 /-- Upon receiving a Recommended bit rate MAC CE, indicate it to upper layers (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-002" "REQ-38321-5.18.10-003"]
+@[req "REQ-38321-5.18.10-003"]
 def rbrOnReceived (q : RbrQuery) : List RbrOutput := [.indicate q]
 
 /-- Trigger a Recommended bit rate query on upper-layer request if none is pending for the same
 logical channel and direction (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-005" "REQ-38321-5.18.10-006"]
+@[req "REQ-38321-5.18.10-004" "REQ-38321-5.18.10-006"]
 def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
   if s.pending.any (fun p => p.lcid == q.lcid && p.uplink == q.uplink) then s
   else { pending := s.pending ++ [q] }
@@ -307,7 +307,7 @@ def rbrOnRequest (s : RbrState) (q : RbrQuery) : RbrState :=
 /-- Serve pending Recommended bit rate queries on UL resources allocated for a new transmission:
 generate the MAC CE, start `bitRateQueryProhibitTimer`, and cancel each generated query
 (clause 5.18.10). -/
-@[req "REQ-38321-5.18.10-007" "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
+@[req "REQ-38321-5.18.10-008" "REQ-38321-5.18.10-009" "REQ-38321-5.18.10-010"]
 def rbrOnUlNewTx (cfg : RbrConfig) (ctx : TCtx (Fin 128)) (s : RbrState) (room : Nat) :
     RbrState × List (TimerCmd (Fin 128)) × List RbrOutput :=
   let r := rbrServe cfg (fun l u => ctx.timers.isRunning (rbrTimer l u)) room s.pending
@@ -454,7 +454,7 @@ def ulrcOnRequest (s : UlrcState) (q : UlrcQuery) : UlrcState :=
 /-- Serve eligible pending UL Rate Control queries on UL-SCH resources: generate the MAC CE,
 start `ul-RateQueryProhibitTimer` for each included flow (when configured), and cancel each
 included query (clause 5.18.40). -/
-@[req "REQ-38321-5.18.40-005" "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008" "REQ-38321-5.18.40-009"]
+@[req "REQ-38321-5.18.40-007" "REQ-38321-5.18.40-008" "REQ-38321-5.18.40-009"]
 def ulrcOnUlSch (cfg : UlrcConfig) (ctx : TCtx (Fin 16)) (s : UlrcState) (inc : List Nat) :
     UlrcState × List (TimerCmd (Fin 16)) × List UlrcOutput :=
   let sent := (ulrcEligible ctx s).filter fun q => q.flow ∈ inc
