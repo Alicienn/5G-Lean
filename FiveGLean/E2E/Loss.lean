@@ -9,9 +9,8 @@ the AMF's timer T3550 then expires. It expires only when no message is in flight
 is longer than any exchange. The AMF runs its TS 24.501 handler on the expiry, which retransmits the
 ACCEPT up to four times and then aborts the procedure.
 
-A lost ACCEPT is repaired by a retransmission. After a lost COMPLETE the UE ignores the
-retransmitted ACCEPT and the AMF closes the procedure by aborting it on the fifth expiry, which
-leaves it registered.
+A lost ACCEPT is repaired by a retransmission. After a lost COMPLETE the registered UE answers the
+retransmitted ACCEPT with a new COMPLETE (`retransmitted_accept_acknowledged`).
 
 A lost REGISTRATION REQUEST is retried by the UE: T3510, then T3511, and T3502 after the fifth
 failure.
@@ -77,6 +76,13 @@ def succNoTimer (s : Lossy) : List (Option Lossy) :=
 end Lossy
 
 open Lossy
+
+/-- A registered UE with no registration ongoing answers a retransmitted ACCEPT with a new
+REGISTRATION COMPLETE. -/
+theorem retransmitted_accept_acknowledged (u : UeNode) (v : Reg.AcceptView) (ies : Bytes)
+    (h : u.reg.ongoing = none) (hr : u.rm = .registered) (hc : v.needsComplete = true) :
+    ueNas u (.registrationAccept v ies) = some (u, [.registrationComplete]) := by
+  simp [ueNas, h, hr, hc]
 
 theorem registration_loss_check :
     Explore.check succ safeL goal 60 (registrationStart, 4) = true := by decide
