@@ -1812,3 +1812,49 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-020	FiveGLean.TS38214.CsiMeasure
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-021	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	b5aca09e6766c955	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-022	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	9b863abb729c4153	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-024	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	8d6e72a5b1878fe3	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-003	FiveGLean.TS38214.aperiodicCsiPuschIndex	4de610e3209bf4e6	20a0884a92d04d49	334368f0bb1795eb	some (nPusch - 2 + (if nPusch = 2 then 1 else 0))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-004	FiveGLean.TS38214.aperiodicCsiPuschIndex	814297171a13ee8b	20a0884a92d04d49	334368f0bb1795eb	some (nPusch - 2 + (if nPusch = 2 then 1 else 0))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-006	FiveGLean.TS38214.CsiSubConfigRules.puschSupports	0f6356517fda7b3f	1fe162a5b5e67b41	c236b03387551faf	| .tdcp | .cjtcDd | .cjtcF | .cjtcDdF | .cjtcP => !semiPersistent
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-009	FiveGLean.TS38214.CsiSubConfigRules.puschSupports	ad859f0dd7843113	1fe162a5b5e67b41	c236b03387551faf	| .tdcp | .cjtcDd | .cjtcF | .cjtcDdF | .cjtcP => !semiPersistent
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-013	FiveGLean.TS38214.CsiSubConfigRules.puschSupports	4b8b86a49daa424d	1fe162a5b5e67b41	c236b03387551faf	| .tdcp | .cjtcDd | .cjtcF | .cjtcDdF | .cjtcP => !semiPersistent
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-015	FiveGLean.TS38214.CsiSubConfigRules.puschSupports	034840967954b82d	1fe162a5b5e67b41	c236b03387551faf	| .tdcp | .cjtcDd | .cjtcF | .cjtcDdF | .cjtcP => !semiPersistent
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-007	FiveGLean.TS38214.CsiPart2Groups.SpState.step	e559560a14a21855	1b09f34e59a12c9d	7d25f2378078476f	| .activate => ⟨true⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-145	FiveGLean.TS38214.CsiPart2Groups.SpState.step	7804b7e996d07bcd	1b09f34e59a12c9d	7d25f2378078476f	| .deactivate | .dlBwpChange | .ulBwpChange => ⟨false⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-146	FiveGLean.TS38214.CsiPart2Groups.SpState.step	8e2f10c62016096f	1b09f34e59a12c9d	7d25f2378078476f	| .deactivate | .dlBwpChange | .ulBwpChange => ⟨false⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-011	FiveGLean.TS38214.csiMayMultiplexWithData	6ba819642015ed41	52d45b1af13a5b04	f2ea27ce4c98978f	t != .semiPersistentOnPusch
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-016	FiveGLean.TS38214.CsiPart2.parts	613b4f036ec0e6f6	27aac96004e8e3d7	3f75d6e829e6c1ef	| .pmiCqi => 2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-048	FiveGLean.TS38214.CsiPart2.parts	efb8b1bd96beb61c	27aac96004e8e3d7	3f75d6e829e6c1ef	| _ => 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-018	FiveGLean.TS38214.CsiPart2.payload	fd27fd593450ec9c	d43d8444d990199d	a458ce0a6aa79a47	p1 ++ p2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-019	FiveGLean.TS38214.typeIParts	23fe60afa0f3ff50	2c401c187f57eb72	7c617eef9b97e36f	(if riRep then [CsiField.ri] else [])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-020	FiveGLean.TS38214.typeIParts	f668da5f060103a7	2c401c187f57eb72	7c617eef9b97e36f	if cqiRep && decide (4 < ri) then [.cqiSecondCodeword] else []
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-029	FiveGLean.TS38214.CsiPart2.part2	b93b5332c5ec7a6d	7363cf862d6c815a	7787aa5da17d4cd7	| .typeII => [.pmi, .li]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-035	FiveGLean.TS38214.CsiPart2.part2	294af0635f033f78	7363cf862d6c815a	7787aa5da17d4cd7	| .enhancedTypeII => [.pmi]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-045	FiveGLean.TS38214.CsiPart2.part2	5f4a8e11ca8d9345	7363cf862d6c815a	7787aa5da17d4cd7	| .predicted true => [.secondCqi, .pmi]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-027	FiveGLean.TS38214.CsiPart2.part1	74cb31780c6c76f2	d60e16b2f50134da	1f3bd2e7b313f40f	| .typeII => [.ri, .cqi, .nzPerLayer]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-033	FiveGLean.TS38214.CsiPart2.part1	8a1e395ae8910eec	d60e16b2f50134da	1f3bd2e7b313f40f	| .enhancedTypeII => [.ri, .cqi, .nzTotal]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-039	FiveGLean.TS38214.CsiPart2.part1	14b52455ed030599	d60e16b2f50134da	1f3bd2e7b313f40f	| .cjtTypeII => [.ri, .cqi, .nzTotal, .resourceBitmap, .combination]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-043	FiveGLean.TS38214.CsiPart2.part1	f77eb419d7238c17	d60e16b2f50134da	1f3bd2e7b313f40f	| .predicted true => [.ri, .firstCqi, .nzTotal]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-030	FiveGLean.TS38214.CsiPart2.packElements	b38c121283a62c8a	eb57f79d29ab02fb	4f101a3bf1e24397	acc * 2 ^ width + x % 2 ^ width
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-031	FiveGLean.TS38214.CsiPart2.packElements	cbd95e9895f6227e	eb57f79d29ab02fb	4f101a3bf1e24397	acc * 2 ^ width + x % 2 ^ width
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-050	FiveGLean.TS38214.CsiPart2.levelsKept	5eeebe0e927ca3d5	ffd3872f4ffb9b13	8aa3870c108a1d53	cpuUpdated capacity 0 sizes
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-051	FiveGLean.TS38214.part2Level	5ba02ccceda01e53	6ac8334b55348960	f93eaa1b569df1af	| .group1 => 2 * n - 1
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-053	FiveGLean.TS38214.CsiPart2.multiCriLevels	7b495d497c65d11e	7d4534ec01109bd1	0eb9694c4200261b	(nonReported.flatMap fun c => [(false, c, false), (false, c, true)])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-054	FiveGLean.TS38214.CsiPart2.multiCriLevels	4774bdc22cedb8b4	7d4534ec01109bd1	0eb9694c4200261b	(nonReported.flatMap fun c => [(false, c, false), (false, c, true)])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-058	FiveGLean.TS38214.CsiPart2.multiCriLevels	ff5d62e50c77c375	7d4534ec01109bd1	0eb9694c4200261b	(nonReported.flatMap fun c => [(false, c, false), (false, c, true)])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-060	FiveGLean.TS38214.CsiPart2.multiCriLevels	dfb46cb852088efa	7d4534ec01109bd1	0eb9694c4200261b	(nonReported.flatMap fun c => [(false, c, false), (false, c, true)])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-062	FiveGLean.TS38214.CsiActivation.reportingSubbands	03955b596d07abe2	98af7929f12287e7	8455a500028979b7	(List.range band.length).filter fun i => band.getD i false
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-064	FiveGLean.TS38214.CsiPart2.priEnhanced	e358ffc7c753db37	8bb04be0644c8b95	d9854f3676161487	priForm (2 * L) v (piF n3 n) i l
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-067	FiveGLean.TS38214.CsiPart2Groups.group0	52a40725125f64fd	3c3315e305a00221	a5e621fa44114f33	| .enhanced | .cjt => [.i11, .i12, .i18]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-073	FiveGLean.TS38214.CsiPart2Groups.group0	56e6cc8f89655152	3c3315e305a00221	a5e621fa44114f33	| .portSelection | .cjtPortSelection => [.i12, .i18, .i16]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-079	FiveGLean.TS38214.CsiPart2Groups.group0	52a40725125f64fd	3c3315e305a00221	a5e621fa44114f33	| .enhanced | .cjt => [.i11, .i12, .i18]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-085	FiveGLean.TS38214.CsiPart2Groups.group0	56e6cc8f89655152	3c3315e305a00221	a5e621fa44114f33	| .portSelection | .cjtPortSelection => [.i12, .i18, .i16]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-070	FiveGLean.TS38214.CsiPart2.priPortSelection	77d199e6c88c4d9d	aa2e920e90fac389	936b54280273cc8f	priForm k1 v f i l
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-076	FiveGLean.TS38214.CsiPart2.priCjt	71b722bb9a849df7	41b3c058a8c31aad	28ebcc4dd75fc08f	priForm (2 * total) v (piF n3 n) (2 * before + i) l
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-082	FiveGLean.TS38214.CsiPart2.priCjtPortSelection	a006c889a3a3f357	882b17eaf9375325	bdb20fb3707e396b	priForm total v f (before + i) l
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-088	FiveGLean.TS38214.CsiPart2.priDoppler	964c0aa8e9cb0729	4b8b52f1130ae2df	bf44ac56585918d7	priForm (2 * L) v (M * tau + f) i l
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-097	FiveGLean.TS38214.CsiPart2.level	c6895542b12fa678	70cd59f7cdf0e4b9	a88574adfd17974b	if p = 0 then (List.range nRep).map fun i => .wideband (i + 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-099	FiveGLean.TS38214.CsiPart2.level	9bcc49bb62f90576	70cd59f7cdf0e4b9	a88574adfd17974b	if p % 2 = 1 then [.group1 ((p + 1) / 2)] else [.group2 (p / 2)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-101	FiveGLean.TS38214.CsiPart2.level	91f44fdc2bda8e89	70cd59f7cdf0e4b9	a88574adfd17974b	if p % 2 = 1 then [.group1 ((p + 1) / 2)] else [.group2 (p / 2)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-107	FiveGLean.TS38214.CsiPart2.level	eb04f40b2b19b8fd	70cd59f7cdf0e4b9	a88574adfd17974b	if p % 2 = 1 then [.group1 ((p + 1) / 2)] else [.group2 (p / 2)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-145	FiveGLean.TS38214.CsiPart2.semiPersistentActive	7804b7e996d07bcd	7be88126ac9201f0	47b7844aba4be60f	activated && !bwpChangedSinceActivation
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.3-146	FiveGLean.TS38214.CsiPart2.semiPersistentActive	8e2f10c62016096f	7be88126ac9201f0	47b7844aba4be60f	activated && !bwpChangedSinceActivation
