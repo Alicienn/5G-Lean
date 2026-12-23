@@ -97,6 +97,29 @@ class Gen:
         self.names = [n if counts[n] == 1 else f"{m}.{n}" for m, n, _ in self.entries]
         self.types = {(m, n): node for m, n, node in self.entries}
 
+    def open_rows(self) -> list[tuple[str, int, int]]:
+        """The rows of the information object sets of the table-constrained open
+        types written inside each named type: (type name, key, index of the type
+        the open type then contains). For NGAP, F1AP and XnAP these are the
+        message of each procedure code and the type of each IE of a message."""
+        rows = []
+
+        def walk(owner, node):
+            if isinstance(node, list):
+                for v in node:
+                    walk(owner, v)
+            elif isinstance(node, dict) and node.get("t") != "REF":
+                if node.get("t") == "OPEN_TYPE" and "table" in node:
+                    for r in node["table"]["rows"]:
+                        if r["type"]["t"] == "REF" and isinstance(r["key"], int):
+                            rows.append((owner, r["key"], self.index[tuple(r["type"]["ref"])]))
+                for v in node.values():
+                    walk(owner, v)
+
+        for i, (_, _, node) in enumerate(self.entries):
+            walk(self.names[i], node)
+        return rows
+
     def resolve(self, node):
         while node["t"] == "REF":
             node = self.types[tuple(node["ref"])]
@@ -279,6 +302,17 @@ def generate(tsnodot: str, part_size: int) -> str:
     lines.append("def env : Env where")
     lines.append("  types := " + " ++ ".join(f"Part{k}.types" for k in range(len(parts))))
     lines.append("  names := #[\n    " + ",\n    ".join(lean_string(n) for n in g.names) + "]")
+    lines.append("")
+    rows = [f"({lean_string(o)}, {k}, {i})" for o, k, i in g.open_rows()]
+    # One literal per block of rows: a single long array literal overflows the elaborator.
+    chunks = [rows[i:i + 200] for i in range(0, len(rows), 200)]
+    for n, chunk in enumerate(chunks):
+        lines.append(f"private def openRows{n} : Array (String × Nat × Nat) := #[\n    " + ",\n    ".join(chunk) + "]")
+        lines.append("")
+    lines.append("/-- The type inside a table-constrained open type: (named type that contains it,")
+    lines.append("key, index in `env`). -/")
+    lines.append("def openRows : Array (String × Nat × Nat) := "
+                 + (" ++ ".join(f"openRows{n}" for n in range(len(chunks))) or "#[]"))
     lines.append("")
     lines.append("/-- Whether PER of this TS is aligned (APER) or unaligned (UPER). -/")
     lines.append(f"def aligned : Bool := {'true' if asn1_export.aligned(tsnodot) else 'false'}")

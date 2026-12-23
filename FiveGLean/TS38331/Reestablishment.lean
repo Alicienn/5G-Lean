@@ -286,6 +286,36 @@ def initiate (c : Ctx) : Stage :=
 
 /-! ### What the initiation guarantees -/
 
+/-- Initiation keeps the radio link failure report. -/
+theorem initiate_rlfReport (c : Ctx) (d : Config) : (initiate c d).1.rlfReport = d.rlfReport := by
+  have daps : ∀ y, (releaseDapsSource y).1.rlfReport = y.rlfReport := fun y => by
+    unfold releaseDapsSource
+    split <;> rfl
+  have sl : ∀ y, (releaseSlIndirect y).1.rlfReport = y.rlfReport := fun y => by
+    unfold releaseSlIndirect
+    split <;> rfl
+  have n3c : ∀ y, (releaseN3c y).1.rlfReport = y.rlfReport := fun y => by
+    unfold releaseN3c Stage.then
+    dsimp only
+    split <;> split <;> rfl
+  have always : ∀ y, (releaseAlways c y).1.rlfReport = y.rlfReport := fun y => by
+    simp only [releaseAlways, Stage.then]
+    rw [n3c, sl]
+    exact daps _
+  have radio : ∀ y, (releaseRadio c y).1.rlfReport = y.rlfReport := fun y => by
+    cases h : y.scgConfigured <;>
+      simp [releaseRadio, Stage.then, lift, Reception.mrdcRelease, h]
+  have rest : ∀ y, ((suspendBearers c.iabMt c.relayChannelsSuspend).then
+      (releaseLtm.then releaseAssistance) y).1.rlfReport = y.rlfReport := fun _ => rfl
+  have strips : ∀ y, (strip c y).1.rlfReport = y.rlfReport := fun y =>
+    (rest _).trans (radio y)
+  unfold initiate Stage.then
+  dsimp only
+  rw [always]
+  split
+  · rfl
+  · exact strips d
+
 /-- A stage that leaves the radio configuration, the logs, the LTM state and the
 suspensions unchanged. -/
 def Untouched (f : Stage) : Prop :=
@@ -888,6 +918,36 @@ theorem cond_only_objects_removed (s : MeasCfg.VarMeas) (o : MeasCfg.MeasObject)
     · rfl
     · exact absurd he (h m ⟨hm, k⟩)
   · exact absurd hm.2 (by rw [h m hm.1 he]; simp)
+
+/-- Removing the conditional identities again changes nothing. -/
+theorem removeCondMeas_idem (s : MeasCfg.VarMeas) :
+    removeCondMeas (removeCondMeas s) = removeCondMeas s := by
+  have none_left : ∀ m ∈ (removeCondMeas s).measIds, isCondTrigger (removeCondMeas s) m = false := by
+    intro m hm
+    have h := (MeasCfg.mem_dropWhere s (isCondTrigger s) m hm).2
+    refine List.any_eq_false.mpr fun r hr => ?_
+    exact List.any_eq_false.mp h r (List.mem_filter.mp hr).1
+  have e1 : (removeCondMeas s).measIds.filter (isCondTrigger (removeCondMeas s)) = [] :=
+    List.filter_eq_nil_iff.mpr fun m hm => by simp [none_left m hm]
+  have e2 : (removeCondMeas s).dropWhere (isCondTrigger (removeCondMeas s)) = removeCondMeas s := by
+    have i : (removeCondMeas s).idsWhere (isCondTrigger (removeCondMeas s)) = [] := by
+      rw [MeasCfg.VarMeas.idsWhere, e1, List.map_nil]
+    have t : ∀ n : List Nat, n.filter (fun i => !([] : List Nat).contains i) = n :=
+      fun n => List.filter_eq_self.mpr fun _ _ => rfl
+    unfold MeasCfg.VarMeas.dropWhere MeasCfg.VarMeas.forget
+    have v : ∀ n : List (Nat × MeasCfg.MeasTimer),
+        n.filter (fun x => !([] : List Nat).contains x.1) = n :=
+      fun n => List.filter_eq_self.mpr fun _ _ => rfl
+    have w : ∀ n : List MeasCfg.MeasId,
+        n.filter (fun x => !([] : List Nat).contains x.id) = n :=
+      fun n => List.filter_eq_self.mpr fun _ _ => rfl
+    rw [i, t, v, w]
+  generalize hs : removeCondMeas s = x at e1 e2 ⊢
+  unfold removeCondMeas
+  dsimp only
+  rw [e1, e2]
+  cases x
+  congr 1 <;> exact List.filter_eq_self.mpr fun _ _ => rfl
 
 theorem removeCondMeas_wf (s : MeasCfg.VarMeas) (h : s.Wf) : (removeCondMeas s).Wf := by
   have kept : ∀ m ∈ (removeCondMeas s).measIds, m ∈ s.measIds ∧ isCondTrigger s m = false :=

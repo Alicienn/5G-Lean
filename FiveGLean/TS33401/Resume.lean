@@ -202,16 +202,29 @@ theorem assignResumeId_differs (p : Option Nat) (c r : Nat) (h : assignResumeId 
 
 /-! ## RRC resume (clauses 7.2.11.3 and 7.2.11.4) -/
 
+/-- `VarShortResumeMAC-Input` of TS 36.331 as encoded: the fields of `VarShortMAC-Input`
+followed by the resume discriminator (one bit, set to 1), padded with two zero bits to seven
+octets. -/
+def varShortResumeMacInput (targetCell : BitVec 28) (pci : BitVec 9) (cRnti : BitVec 16) : Octets :=
+  FiveGLean.Core.Bytes.beEncode 7
+    ((((targetCell.toNat * 2 ^ 9 + pci.toNat) * 2 ^ 16 + cRnti.toNat) * 2 + 1) * 2 ^ 2)
+
 /-- ShortResumeMAC-I: the 16 least significant bits of the integrity algorithm output with
 K_RRCint of the source cell, all BEARER and COUNT bits 1, DIRECTION 1, over the source C-RNTI,
-the source PCI, the resume constant and the target cell identity. -/
+the source PCI, the resume constant and the target cell identity (laid out as in
+`varShortResumeMacInput`). -/
 @[req "REQ-33401-7.2.11.3-002" "REQ-33401-7.2.11.3-003" "REQ-33401-7.2.11.3-004" "REQ-33401-7.2.11.3-008"]
-def shortResumeMac (eia : Eia) (krrcInt cRnti pci resumeConst targetCell : Octets) : Octets :=
-  lsb 2 (eia krrcInt 0xFFFFFFFF 0x1F true (cRnti ++ pci ++ resumeConst ++ targetCell))
+def shortResumeMac (eia : Eia) (krrcInt : Octets) (cRnti : BitVec 16) (pci : BitVec 9)
+    (targetCell : BitVec 28) : Octets :=
+  lsb 2 (eia krrcInt 0xFFFFFFFF 0x1F true (varShortResumeMacInput targetCell pci cRnti))
+
+/-! The bit layout: cell 1, physical cell 1, C-RNTI 1. -/
+#guard varShortMacInput 1 1 1 = [0x00, 0x00, 0x00, 0x10, 0x08, 0x00, 0x08]
+#guard varShortResumeMacInput 1 1 1 = [0x00, 0x00, 0x00, 0x10, 0x08, 0x00, 0x0C]
 
 @[req "REQ-33401-7.2.11.3-005" "REQ-33401-7.2.11.3-006" "REQ-33401-7.2.11.3-007" "REQ-33401-7.2.11.3-001"]
-theorem shortResumeMac_length (eia : Eia) (k c p r t : Octets) :
-    (shortResumeMac eia k c p r t).length ≤ 2 := by
+theorem shortResumeMac_length (eia : Eia) (k : Octets) (c : BitVec 16) (p : BitVec 9)
+    (t : BitVec 28) : (shortResumeMac eia k c p t).length ≤ 2 := by
   simp [shortResumeMac, lsb]
   omega
 

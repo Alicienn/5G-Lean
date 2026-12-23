@@ -245,7 +245,7 @@ def setParams (v : Header) (names : List String) (new : List Param) : Header :=
   "REQ-24229-5.3.2.1-022"]
 def chargingToAs (network : String) (feAddr : Option String) (v : Header) : Header :=
   setParams v ["orig-ioi", "term-ioi"]
-    (pv "orig-ioi" ("Type3" ++ network) ::
+    (pv "orig-ioi" ("Type 3" ++ network) ::
       (feAddr.map fun a => [pv "fe-identifier" ("fe-addr=" ++ a)]).getD [])
 
 /-- The S-CSCF or AS URI is put on top of the Route set and the request follows it. -/
@@ -374,12 +374,12 @@ type 2 "term-ioi" of this network. -/
 def responseIoi (storedOrig : Option String) (network : String) (v : Header) : Header :=
   setParams v ["orig-ioi", "term-ioi"]
     ((storedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type2" ++ network)])
+      [pv "term-ioi" network])
 
 @[req "REQ-24229-5.3.2.1-065" "REQ-24229-5.3.5-007" "REQ-24229-5.3.5-008"
   "REQ-24229-5.3.5-009"]
 theorem responseIoi_term (o : Option String) (n : String) (v : Header) :
-    pv "term-ioi" ("Type2" ++ n) ∈ (responseIoi o n v).params := by
+    pv "term-ioi" n ∈ (responseIoi o n v).params := by
   simp [responseIoi, setParams]
 
 /-- A 305 from the S-CSCF: forward to the Contact URI. -/
@@ -412,7 +412,7 @@ def originatingFailureCode (inHome : Bool) : Nat := if inHome then 404 else 604
 def originatingResponseVector (receivedOrig : Option String) (network : String) : Header :=
   { name := "P-Charging-Vector", value := "",
     params := (receivedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type3" ++ network)] }
+      [pv "term-ioi" ("Type 3" ++ network)] }
 
 /-! ## Abnormal cases and subsequent requests (clauses 5.3.2.2 and 5.3.5) -/
 
