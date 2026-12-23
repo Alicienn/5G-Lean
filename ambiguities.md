@@ -7421,6 +7421,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2927201: the SGSN annex speaks of the MME
+
+- **TS / clause**: TS 29.272, annex B, note under table B.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: annex B maps errors to the causes sent by the SGSN, but the note on HSS overload says "the MME may ask the UE not to retry before a backoff timer expires" (REQ-29272-B-004), a copy of the note of annex A.
+- **Interpretation chosen**: the sentence applies to the SGSN.
+- **Alternatives**: it only applies to a combined MME/SGSN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29272.backoffTimer`
+- **Status**: open
+- **Decided by**: author, 2026-12-22
+
 ### AMB-3847301: Multicast Distribution Setup answered with a context message
 
 - **TS / clause**: TS 38.473, clause 8.14.10.3
