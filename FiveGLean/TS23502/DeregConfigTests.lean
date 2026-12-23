@@ -211,6 +211,30 @@ def cfgRacsDelRes :=
 #guard (amfStep { testAmf with pendingRequiredReg := true }
   (.recvPduSessionEstReq 20 true 11)).2 == []
 
+-- Once the registration has completed, PDU Session Establishment is accepted again.
+#guard (amfStep (amfStep { testAmf with pendingRequiredReg := true } .recvRegistrationComplete).1
+  (.recvPduSessionEstReq 20 false 11)).2 == []
+
+-- The required registration starts when the UE enters CM-IDLE.
+#guard (ueStep { testUe with pendingRequiredReg := true }
+  (.recvRrcRelease .threeGpp { sgcApplied := false, timerRunning := false } true [1])).2 ==
+  [.rrcConnectionReleaseComplete, .nasRegistrationRequest .mobilityRegistrationUpdate
+    { includeFiveGSTmsi := false, includeGuami := false, requestedNssai := some [1] }]
+
+-- A CM-IDLE UE is paged before a configuration update.
+#guard (amfStep amfIdle (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+  { guti := some 9 } false false false true false none none)).2 == [.pagingRequest 42]
+
+-- A new Allowed NSSAI releases, after the acknowledgement, the sessions of removed slices.
+def amfSliceUpdate :=
+  amfStep { testAmf with sessions := [{ sess3gppNormal with snssai := 7 }] }
+    (.initiateConfigUpdate .networkPolicy .threeGpp false {} {}
+      { allowedNssai := some [1] } false false false true false none none)
+
+#guard (amfStep amfSliceUpdate.1 (.recvConfigUpdateComplete .threeGpp none)).2.contains
+  (.nsmfReleaseSmContextRequest sess3gppNormal.id)
+#guard (amfStep amfSliceUpdate.1 (.recvConfigUpdateComplete .threeGpp none)).1.sessions == []
+
 -- Emergency session delays required Mobility Registration Update until released.
 def ueWithEmergency : UeState := { testUe with sessions := [sess3gppEmergency], pendingRequiredReg := true }
 #guard (ueStep ueWithEmergency (.emergencySessionReleased true [1])).2 ==

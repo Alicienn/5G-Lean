@@ -566,6 +566,7 @@ inductive UeInput where
   | recvPaging (access : Access)
   | recvPolicyContainer (access : Access) (policyContainer : List Nat) (resultCode : Nat)
   | recvRrcRelease (access : Access) (sgCtx : ServiceGapContext)
+      (allowRequestedNssai : Bool := false) (requestedNssai : List Nat := [])
   deriving DecidableEq, Repr
 
 /-- Computable UE step function. -/
@@ -641,12 +642,21 @@ def ueStep (s : UeState) : UeInput → UeState × List ProtocolMsg
     else (s, [])
   | .recvPolicyContainer access container resultCode =>
     ({ s with lastPolicyContainer := container }, [.uePolicyResult access resultCode])
-  | .recvRrcRelease access sgCtx =>
+  | .recvRrcRelease access sgCtx allowReqNssai reqNssai =>
     let startGap := shouldStartServiceGapTimer sgCtx
+    -- Clause 4.2.4.2 step 4: a required registration starts once the UE is CM-IDLE, unless
+    -- an emergency PDU Session is established.
+    let register :=
+      ueCanStartRequiredRegistration s.pendingRequiredReg (hasEmergencySession s.sessions)
     ({ s with
         cm := s.cm.set access .idle
-        serviceGapTimerRunning := s.serviceGapTimerRunning || startGap },
-     [.rrcConnectionReleaseComplete])
+        serviceGapTimerRunning := s.serviceGapTimerRunning || startGap
+        pendingRequiredReg := s.pendingRequiredReg && !register },
+     .rrcConnectionReleaseComplete ::
+      (if register then
+        [.nasRegistrationRequest .mobilityRegistrationUpdate
+          (ueBuildPostReleaseRegAs allowReqNssai reqNssai)]
+       else []))
 
 /-- State held by the (R)AN node for AN release (clause 4.2.6). -/
 structure RanState where
@@ -733,6 +743,8 @@ structure AmfState where
   pendingRacsCapId : Option Nat := none
   pendingMobilityRestrictions : Option (List Nat) := none
   pendingCagUpdated : Bool := false
+  /-- New Allowed and Partially Allowed NSSAI sent to the UE and not yet acknowledged. -/
+  pendingAllowedNssai : Option (List Nat) := none
   pendingSlicingChange : Bool := false
   serviceGapTimerRunning : Bool := false
   /-- Network-initiated deregistration waiting for the UE to answer paging. -/
@@ -772,6 +784,7 @@ inductive AmfInput where
       (activePduSessionIds : List Nat) (secondaryRatData : Option Nat)
       (sgCtx : ServiceGapContext)
   | recvPagingResponse
+  | recvRegistrationComplete
   deriving DecidableEq, Repr
 
 /-- Helper: emit PCF AM/UE Policy Association termination messages if UE is deregistered
@@ -1007,6 +1020,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
        relMsgs ++ pcfMsgs)
   | .recvNetworkDeregTrigger trigger deregType target fromUdm =>
     amfHandleNetworkDeregTrigger s trigger deregType target fromUdm
+  | .recvRegistrationComplete => ({ s with pendingRequiredReg := false }, [])
   | .recvPagingResponse =>
     let s' := { s with cm := s.cm.set .threeGpp .connected, pendingPagedDereg := none }
     match s.pendingPagedDereg with
@@ -1036,6 +1050,12 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
     let cagChanged := match trigger with
       | .udmSdmNotification true => true
       | _ => false
+    let newAllowed : Option (List Nat) :=
+      params.allowedNssai.map (· ++ params.partiallyAllowedNssai.getD [])
+    if s.cm.get access == .idle then
+      -- Clause 4.2.4.2 step 0: wait for CM-CONNECTED, or page the UE over 3GPP access.
+      (s, if access == .threeGpp then [.pagingRequest s.supi] else [])
+    else
     ({ s with
         pendingRequiredReg := regReq
         pendingConfigTrigger := some trigger
@@ -1045,6 +1065,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
         pendingMobilityRestrictions :=
           if serviceAreaUpdated then none else params.mobilityRestrictions
         pendingCagUpdated := cagChanged
+        pendingAllowedNssai := newAllowed
         pendingSlicingChange := slicingSubChange },
      [.ueConfigUpdateCommand access ind params n2Mob n2TargetNssai n2RfspIndex])
   | .recvConfigUpdateComplete access cagValidityAction =>
@@ -1073,7 +1094,20 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
         | some mr => [.ranMobilityRestrictionUpdate mr]
         | none => []
     let releaseMsgs := amfConfigCompleteReleaseMsgs s cagValidityAction
+    -- Step 3b: without a release, PDU Sessions of a slice that is no longer allowed are
+    -- released. Emergency sessions use the S-NSSAI of the AMF Emergency Configuration Data
+    -- (TS 23.501 clause 5.16.4), not the Allowed NSSAI.
+    let noLongerAllowed : DeregPduSession → Bool := fun p =>
+      match s.pendingAllowedNssai with
+      | some allowed =>
+        s.pendingConfigFollowUp != .step3cAnd4ReleaseThenReg &&
+        p.access == access && !p.isEmergency && !allowed.contains p.snssai
+      | none => false
+    let sliceMsgs := (s.sessions.filter noLongerAllowed).map
+      (fun p => .nsmfReleaseSmContextRequest p.id)
     ({ s with
+        sessions := s.sessions.filter (fun p => !noLongerAllowed p)
+        pendingAllowedNssai := none
         pendingConfigTrigger := none
         pendingConfigFollowUp := .none
         pendingGutiUpdate := none
@@ -1081,7 +1115,7 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
         pendingMobilityRestrictions := none
         pendingCagUpdated := false
         pendingSlicingChange := false },
-     udmAck ++ gutiUpdate ++ racsUpdate ++ mobUpdate ++ releaseMsgs)
+     udmAck ++ gutiUpdate ++ racsUpdate ++ mobUpdate ++ sliceMsgs ++ releaseMsgs)
   | .recvPduSessionEstReq sessionId isEmergency rejectCause =>
     amfHandlePduSessionEstReq s sessionId isEmergency rejectCause
   | .recvPolicyTransfer supi container preferredAccess =>
