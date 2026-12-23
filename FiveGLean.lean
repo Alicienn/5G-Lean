@@ -367,6 +367,7 @@ import FiveGLean.TS38213.BetaTables
 import FiveGLean.TS38213.BetaTablesTests
 import FiveGLean.TS38213.SssgSwitching
 import FiveGLean.TS38213.SssgSwitchingTests
+import FiveGLean.TS38213.Type3Pseudo
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
