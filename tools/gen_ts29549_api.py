@@ -13,6 +13,7 @@ formalized in FiveGLean/TS29549/Constraints.lean.
 Usage: python3 -I tools/gen_ts29549_api.py
 (after fetch_specs.py and convert_specs.py --ts 29.549)
 """
+import collections
 import json
 import re
 import sys
@@ -40,6 +41,10 @@ FILES = [("Location", ["7.1."]), ("GroupConfig", ["7.2.", "7.3."]),
          ("DigitalAsset", ["7.13."])]
 
 METHODS = ("GET", "PUT", "POST", "PATCH", "DELETE")
+
+# Whether a sentence that several rows repeat is linked once per row, instead of
+# once to the first row. The generators of TS 29.548 and TS 29.591 set it.
+ONE_PER_ROW = False
 
 
 def q(s):
@@ -265,16 +270,28 @@ def operation(em, cid, text, rs):
     return f"{n}_op"
 
 
+def row_requirements(row, rs, used):
+    """The not yet used requirements whose sentence stands in the row."""
+    left = collections.Counter(norm(s) for s in row_sentences(row))
+    out = []
+    for i, s in rs:
+        k = norm(s)
+        if i not in used and left[k] > 0:
+            out.append((i, s))
+            if ONE_PER_ROW:
+                left[k] -= 1
+    return out
+
+
 def data_type(em, cid, cap, rows, rs, rules, used):
     name = re.search(r"type:?\s+(\S+)", cap.split("Definition of")[-1])
-    name = name[1] if name else cap.split()[-1]
+    name = (name[1] if name else cap.split()[-1]).rstrip("*")
     head, body = body_rows(rows)
     attrs, names = [], {}
     for r in rows[header_row(rows) + 1:]:
         if len(r) < 4 or r[0].startswith("NOTE") or not r[0] or r[0] == "n/a":
             continue
-        sents = {norm(s) for s in row_sentences(r)}
-        mine = [(i, s) for i, s in rs if i not in used and norm(s) in sents]
+        mine = row_requirements(r, rs, used)
         used.update(i for i, _ in mine)
         an = clean(r[0])
         names[an] = names.get(an, 0) + 1

@@ -54,6 +54,11 @@ structure RscPolicy where
   snssaiAllowed : Bool := true
   /-- The configured maximum number of hops. -/
   maxHops : Nat
+  /-- Multi-hop relaying is allowed for the relay service code. -/
+  multiHopAllowed : Bool := true
+  securitySupported : Bool := true
+  /-- The PDU session parameters for relayed traffic are configured (layer-3). -/
+  pduSessionConfigured : Bool := true
   deriving Repr, DecidableEq
 
 structure RelayUe where
@@ -64,18 +69,38 @@ structure RelayUe where
   servingNcgi : Nat := 0
   servingTai : Nat := 0
   inNonAllowedArea : Bool := false
+  t3346Running : Bool := false
+  /-- The relay uses its own emergency service. -/
+  ownEmergency : Bool := false
+  /-- The relay already relays the emergency service of a remote UE. -/
+  relayingEmergency : Bool := false
+  /-- The network did not answer "emergency services not supported". -/
+  emergencySupported : Bool := true
+  /-- A layer-2 relay: the cell supports emergency bearers in limited service. -/
+  cellEmergency : Bool := true
   served : Bool := true
   rrcContainer : Option (List UInt8) := none
   hasResources : Bool := true
   sourceL2 : Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-24554-8.2.15.3-372" "REQ-24554-8.2.15.3-375" "REQ-24554-8.2.15.3-376"]
-def mayServe (r : RelayUe) (p : RscPolicy) : Bool :=
-  !(r.layer3 && p.emergency) && p.snssaiAllowed && (!r.inNonAllowedArea || p.highPriority)
+/-- Whether an emergency code may be served: a layer-3 relay needs the network to support
+emergency services and must not be busy with an emergency of its own or of a remote UE; a
+layer-2 relay needs the support of the cell. -/
+@[req "REQ-24554-8.2.15.3-372"]
+def emergencyAllowed (r : RelayUe) : Bool :=
+  if r.layer3 then r.emergencySupported && !r.ownEmergency && !r.relayingEmergency
+  else r.cellEmergency
 
-theorem layer3_no_emergency (r : RelayUe) (p : RscPolicy) (h : r.layer3 = true)
-    (e : p.emergency = true) : mayServe r p = false := by simp [mayServe, h, e]
+@[req "REQ-24554-8.2.15.3-375" "REQ-24554-8.2.15.3-376"]
+def mayServe (r : RelayUe) (p : RscPolicy) : Bool :=
+  p.securitySupported && !r.t3346Running && (!p.emergency || emergencyAllowed r) &&
+    (!r.layer3 || (p.multiHopAllowed && p.snssaiAllowed &&
+      (!r.inNonAllowedArea || p.highPriority)))
+
+theorem no_emergency_while_in_own (r : RelayUe) (p : RscPolicy) (h : r.layer3 = true)
+    (own : r.ownEmergency = true) (e : p.emergency = true) : mayServe r p = false := by
+  simp [mayServe, emergencyAllowed, h, own, e]
 
 @[req "REQ-24554-8.2.15.3-373"]
 def layer2AccessAllowed (relayTai : Nat) (forbidden : List Nat) (emergency : Bool) : Bool :=
@@ -95,6 +120,12 @@ theorem chosen_limit_below_maximum (u : Option Nat) (m l : Nat)
   rw [Option.filter_eq_some_iff] at h
   simpa using h.2
 
+/-- An idle UE served by NG-RAN that needs radio resources performs a service request
+first. -/
+@[req "REQ-24554-8.2.15.3-377"]
+def mustRequestService (servedByNgRan idle needsResources : Bool) : Bool :=
+  servedByNgRan && idle && needsResources
+
 /-! ## Announcement by the multi-hop relay -/
 
 def build (sec : Pc5Security) (s : Sender) (r : RelayUe) (rsc : Nat) : Message :=
@@ -104,11 +135,10 @@ def build (sec : Pc5Security) (s : Sender) (r : RelayUe) (rsc : Nat) : Message :
     hasResources := r.hasResources, mic := sec.mic [UInt8.ofNat rsc] s.counter,
     counterLsb := s.counter.extractLsb' 0 4 }
 
-@[req "REQ-24554-8.2.15.3-377" "REQ-24554-8.2.15.3-378" "REQ-24554-8.2.15.3-379"
-  "REQ-24554-8.2.15.3-380"]
+@[req "REQ-24554-8.2.15.3-378" "REQ-24554-8.2.15.3-379" "REQ-24554-8.2.15.3-380"]
 def announce (sec : Pc5Security) (s : Sender) (r : RelayUe) (p : RscPolicy)
     (upperLimit : Option Nat) (rootRelay : Bool) : Option Send :=
-  if mayServe r p && maySend s then
+  if mayServe r p && (!r.layer3 || p.pduSessionConfigured) && maySend s then
     some { message :=
              { build sec s r p.rsc with
                hopLimit := chosenHopLimit upperLimit p.maxHops,
@@ -177,14 +207,20 @@ def toEntry (m : Message) : Entry :=
   { rsc := m.rsc, rootRelay := m.rootRelay, announcer := m.userInfo, hopCount := m.hopCount,
     hopLimit := m.hopLimit, accumulatedQos := m.accumulatedQos, ncgi := m.ncgi }
 
-/-- A first announcement creates an entry; a shorter route replaces the announcer and hop
-count of an existing one, together with its hop limit. -/
+/-- An existing entry takes the announcer and hop count of a shorter route, and the hop
+limit of any accepted announcement that carries one. -/
+def update (e : Entry) (m : Message) : Entry :=
+  let e' := if m.hopCount < e.hopCount then
+    { e with announcer := m.userInfo, hopCount := m.hopCount } else e
+  if m.hopLimit.isSome then { e' with hopLimit := m.hopLimit } else e'
+
+/-- A first announcement creates an entry; later ones of the same route update it. -/
 @[req "REQ-24554-8.2.15.3-427" "REQ-24554-8.2.15.3-428" "REQ-24554-8.2.15.3-429"
   "REQ-24554-8.2.15.3-430"]
 def learn (table : List Entry) (m : Message) (maxHops : Nat) : List Entry :=
   if exhausted m maxHops then table
   else if table.any (sameRoute · m) then
-    table.map (fun e => if sameRoute e m && decide (m.hopCount < e.hopCount) then toEntry m else e)
+    table.map (fun e => if sameRoute e m then update e m else e)
   else toEntry m :: table
 
 @[req "REQ-24554-8.2.15.3-431" "REQ-24554-8.2.15.3-432" "REQ-24554-8.2.15.3-433"
@@ -201,11 +237,11 @@ theorem exhausted_not_learned (t : List Entry) (m : Message) (k : Nat)
   rw [ite_eq_left h]
 
 @[req "REQ-24554-8.2.15.3-439" "REQ-24554-8.2.15.3-440" "REQ-24554-8.2.15.3-441"]
-theorem longer_route_ignored (e : Entry) (m : Message) (k : Nat) (h : exhausted m k = false)
-    (same : sameRoute e m = true) (longer : e.hopCount ≤ m.hopCount) :
-    learn [e] m k = [e] := by
+theorem longer_route_keeps_announcer (e : Entry) (m : Message) (k : Nat)
+    (h : exhausted m k = false) (same : sameRoute e m = true) (longer : e.hopCount ≤ m.hopCount)
+    (nolimit : m.hopLimit = none) : learn [e] m k = [e] := by
   have n : ¬ m.hopCount < e.hopCount := by omega
-  simp [learn, h, same, n]
+  simp [learn, update, h, same, n, nolimit]
 
 /-- The intermediate relay announces the stored route one hop further, keeping the root
 relay, the hop limit and the accumulated QoS. -/
@@ -400,12 +436,13 @@ def ncgiSet (m : Message) (ownNcgi : Option Nat) (ownInfo : Nat) : List (Nat × 
   if m.hopCount = 1 then (ownNcgi.map (fun c => (c, ownInfo))).toList else m.intermediateNcgi
 
 /-- The additional information forwarded by an intermediate relay: values of the received
-message, the hop count incremented and the root relay fixed. -/
+message, the hop count incremented and the root relay fixed. A message that used up the
+allowed hops or its hop limit is not forwarded. -/
 @[req "REQ-24554-8.2.15.3-485" "REQ-24554-8.2.15.3-486" "REQ-24554-8.2.15.3-487"
   "REQ-24554-8.2.15.3-488"]
-def forwardAdditional (sec : Pc5Security) (s : Sender) (r : RelayUe) (m : Message) :
-    Option Send :=
-  if maySend s then
+def forwardAdditional (sec : Pc5Security) (s : Sender) (r : RelayUe) (m : Message)
+    (maxHops : Nat) : Option Send :=
+  if maySend s && !exhausted m maxHops then
     some { message :=
              { m with userInfo := r.userInfo, hopCount := m.hopCount + 1,
                       intermediateNcgi := ncgiSet m (some r.servingNcgi) r.userInfo,
@@ -418,7 +455,7 @@ def forwardAdditional (sec : Pc5Security) (s : Sender) (r : RelayUe) (m : Messag
 @[req "REQ-24554-8.2.15.3-489" "REQ-24554-8.2.15.3-490" "REQ-24554-8.2.15.3-491"
   "REQ-24554-8.2.15.3-492"]
 theorem forwardAdditional_values (sec : Pc5Security) (s : Sender) (r : RelayUe)
-    (m : Message) (x : Send) (h : forwardAdditional sec s r m = some x) :
+    (m : Message) (k : Nat) (x : Send) (h : forwardAdditional sec s r m k = some x) :
     x.message.type = m.type ∧ x.message.rsc = m.rsc ∧ x.message.userInfo = r.userInfo ∧
     x.message.ncgi = m.ncgi := by
   unfold forwardAdditional at h
@@ -429,7 +466,7 @@ theorem forwardAdditional_values (sec : Pc5Security) (s : Sender) (r : RelayUe)
 @[req "REQ-24554-8.2.15.3-493" "REQ-24554-8.2.15.3-496" "REQ-24554-8.2.15.3-497"
   "REQ-24554-8.2.15.3-498"]
 theorem forwardAdditional_hop (sec : Pc5Security) (s : Sender) (r : RelayUe)
-    (m : Message) (x : Send) (h : forwardAdditional sec s r m = some x) :
+    (m : Message) (k : Nat) (x : Send) (h : forwardAdditional sec s r m k = some x) :
     x.message.tai = m.tai ∧ x.message.hopCount = m.hopCount + 1 ∧
     x.message.hopLimit = m.hopLimit := by
   unfold forwardAdditional at h
@@ -440,7 +477,7 @@ theorem forwardAdditional_hop (sec : Pc5Security) (s : Sender) (r : RelayUe)
 @[req "REQ-24554-8.2.15.3-499" "REQ-24554-8.2.15.3-500" "REQ-24554-8.2.15.3-501"
   "REQ-24554-8.2.15.3-502"]
 theorem forwardAdditional_root (sec : Pc5Security) (s : Sender) (r : RelayUe)
-    (m : Message) (x : Send) (h : forwardAdditional sec s r m = some x) :
+    (m : Message) (k : Nat) (x : Send) (h : forwardAdditional sec s r m k = some x) :
     x.message.rootRelay = m.rootRelay.or (some m.userInfo) := by
   unfold forwardAdditional at h
   split at h
@@ -450,12 +487,24 @@ theorem forwardAdditional_root (sec : Pc5Security) (s : Sender) (r : RelayUe)
 @[req "REQ-24554-8.2.15.3-503" "REQ-24554-8.2.15.3-504" "REQ-24554-8.2.15.3-505"
   "REQ-24554-8.2.15.3-506"]
 theorem forwardAdditional_sent (sec : Pc5Security) (s : Sender) (r : RelayUe)
-    (m : Message) (x : Send) (h : forwardAdditional sec s r m = some x) :
+    (m : Message) (k : Nat) (x : Send) (h : forwardAdditional sec s r m k = some x) :
     x.message.plmn = m.plmn ∧ x.sourceL2 = r.sourceL2 ∧
     x.destinationL2 = s.defaultDestinationL2 := by
   unfold forwardAdditional at h
   split at h
   · cases h; exact ⟨rfl, rfl, rfl⟩
+  · cases h
+
+theorem forwardAdditional_bounded (sec : Pc5Security) (s : Sender) (r : RelayUe)
+    (m : Message) (k : Nat) (x : Send) (h : forwardAdditional sec s r m k = some x) :
+    x.message.hopCount ≤ k := by
+  unfold forwardAdditional at h
+  split at h
+  · next c =>
+    cases h
+    simp [exhausted] at c
+    show m.hopCount + 1 ≤ k
+    omega
   · cases h
 
 @[req "REQ-24554-8.2.15.3-507" "REQ-24554-8.2.15.3-508"]

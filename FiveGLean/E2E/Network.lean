@@ -48,6 +48,11 @@ inductive Nas where
   | establishmentAccept (pti : Nat) (m : Est.AcceptMsg)
   | establishmentReject (pti cause : Nat)
   | releaseRequest (pti : Nat)
+  | deregistrationRequest (switchOff : Bool)
+  | deregistrationAccept
+  /-- The network-initiated deregistration request and the answer of the UE. -/
+  | netDeregistrationRequest
+  | netDeregistrationAccept
   | releaseCommand (psi pti cause : Nat)
   | releaseComplete (pti : Nat)
   /-- 5GSM STATUS. -/
@@ -65,6 +70,7 @@ inductive SmUpdate where
   | setupFailed
   | ueRelease (pti : Nat)
   | resourcesReleased
+  | releaseLocally
   | releaseComplete
   | smStatus (cause : Nat)
 

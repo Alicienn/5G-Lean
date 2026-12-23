@@ -169,6 +169,54 @@ None yet.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29558.Procs.Services.commonEasRequest`, `FiveGLean.TS29558.Procs.AcrEvents.cesReusedApis`
 
+## AMB 29548: TS 29.548 SEALDD server services
+
+### AMB-2954801: how the threshold pairs of a UE-to-UE policy combine
+
+- **TS / clause**: TS 29.548, clause 6.5.6.2.16
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: `UEToUEPolicy` carries entering and leaving thresholds for proximity, QoS and QoE. The text says when each threshold is crossed but not whether one crossing is enough to change the communication mode, or what happens when the same measurement both enters and leaves.
+- **Interpretation chosen**: One crossed entering threshold enters the direct mode and one crossed leaving threshold leaves it; the current mode decides which set is evaluated.
+- **Alternatives**: All configured thresholds of a set must be crossed.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29548.UeToUePolicy.enter`, `FiveGLean.TS29548.UeToUePolicy.leave`, `FiveGLean.TS29548.UeToUePolicy.step`
+
+## AMB 29591: TS 29.591 NEF southbound services
+
+### AMB-2959101: rounding of a sampling ratio
+
+- **TS / clause**: TS 29.591, clause 4.2.2.2.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: A sampling ratio in percent selects a subset of the UEs; the text does not say how to round a fractional number of UEs.
+- **Interpretation chosen**: The number is rounded up, so a ratio above zero selects at least one UE of a non-empty set.
+- **Alternatives**: Round down, or to the nearest integer.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.EventExposure.sampleSize`, `FiveGLean.TS29591.Procs.EventExposure.sample`
+
+### AMB-2959102: no status code for a rejected consumer or an untranslatable target
+
+- **TS / clause**: TS 29.591, clauses 4.7 to 4.11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecified
+- **Issue**: The NEF rejects a consumer that is no roaming partner, or cannot translate the target UEs, but the clause names no status code.
+- **Interpretation chosen**: The request is refused with `403 Forbidden` and changes nothing.
+- **Alternatives**: `400 Bad Request` or `404 Not Found`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.fetch`, `FiveGLean.TS29591.Procs.Proxy.create`, `FiveGLean.TS29591.Procs.Proxy.update`
+
+### AMB-2959103: two names for the UE ID mapping custom operation
+
+- **TS / clause**: TS 29.591, clause 4.7.2.2.3 and Table 5.6.4.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 4.7.2.2.3 targets the custom operation "UEIDMappingInfoRetrieval"; the table of custom operations gives that name with the URI `/get-ueid-mapping`.
+- **Interpretation chosen**: The request URI is the one of the table, `/get-ueid-mapping`.
+- **Alternatives**: `/UEIDMappingInfoRetrieval`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.mappingRequest`
+
 ## AMB 29509: TS 29.509 AUSF services
 
 ### AMB-0100: SFN bit positions in the BCH payload
@@ -6973,6 +7021,50 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+### AMB-2430201: TS 24.302 ePDG selection has no rule for a UE that is neither attached via 3GPP nor using WLAN
+
+- **TS / clause**: TS 24.302, clause 7.2.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: In a visited country, with selection information provisioned, the rules cover a UE attached to a PLMN via 3GPP access and a UE using a WLAN. A UE in neither situation is not covered.
+- **Interpretation chosen**: The model returns an explicit `unspecified` result and states it as a theorem (`gap_without_wlan`).
+- **Alternatives**: Fall back to the Home ePDG identifier or to the Operator Identifier FQDN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EpdgSelection.select`
+
+### AMB-2430202: TS 24.302 annex J writes the emergency number replacement field in two label orders
+
+- **TS / clause**: TS 24.302, annex J.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: The positive case reads "<emergency-type>.<emergency-number>.sos..." and the negative case "<emergency-number>.<emergency-type>.sos...". The base domain is also written "pub.3gppnework.org".
+- **Interpretation chosen**: The model keeps a record as a number and a type and does not fix the label order.
+- **Alternatives**: Either order, as TS 23.003 defines it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EmergencyNumbers.afterDns`
+
+### AMB-2430203: TS 24.302 multi-connection emergency clause also answers SCM_REQUEST
+
+- **TS / clause**: TS 24.302, clause 6.4.3.5.3A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: In the multi-connection mode emergency clause, a request with SCM_REQUEST is answered by SCM_RESPONSE carrying TWAG control plane addresses, which a single-connection mode UE does not use (it needs the user plane MAC address).
+- **Interpretation chosen**: The model follows clause 6.4.3.5.2A for SCM and uses control plane addresses for MCM only.
+- **Alternatives**: Send control plane addresses to an SCM UE as written.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.TwanMessages.emergency`
+
+### AMB-2430204: TS 24.302 does not say which TFT error wins when several apply
+
+- **TS / clause**: TS 24.302, clauses 7.2.7.3.3 and 7.2.7.3.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Four groups of checks give four error types, without an order between them.
+- **Interpretation chosen**: Syntax of the operation, then semantics of the operation, then duplicate identifiers, then the checks on the resulting TFT (conflicts, uplink filter, precedence, reserved identifier).
+- **Alternatives**: Any other order; an implementation may report another of the applicable errors.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.Tft.modify`, `FiveGLean.TS24302.Tft.establish`
+
 ### AMB-2450201: TS 24.502 averaging window for delay critical GBR
 
 - **TS / clause**: TS 24.502, clause 9.3.1.1
@@ -7203,6 +7295,79 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: #10 "UE PC5 unicast signalling security policy mismatch" or #111.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24554.Link.checkCommand`
+
+## AMB-2455410
+
+- **TS / clause**: TS 24.554 clause 7.2.3.5
+- **Issue**: The modification reject names "required service not allowed" with cause #6 in one sentence and #11 in another; table 11.3.8.1 gives it value 11, and 6 is "authentication failure".
+- **Interpretation chosen**: Value 11, as in the table.
+- **Alternatives**: value 6 as written in the first sentence.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Link.modPolicyCause`
+
+## AMB-2455411
+
+- **TS / clause**: TS 24.554 clauses 6.2.2.4 and 6.2.3.4
+- **Issue**: The UE is to discard an announce response unless its transaction ID matches a request with the command set to "announce", which read literally discards the answer to a "metadata_update" request.
+- **Interpretation chosen**: A response to a metadata update is processed like any other.
+- **Alternatives**: the literal reading.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Discovery.onAnnounceResponse`
+
+## AMB-2455412
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.2.2 and 8.2.10.2.2.4
+- **Issue**: For relay UE parameters the UE stops T5095 and starts T5081, which is the link modification timer, while the request is repeated on expiry of T5095. The same clause 8.2.10.2.2.2 also reads "when the ... security parameters for 5G ProSe UE-to-network relay UE and the UE is in NG-RAN coverage".
+- **Interpretation chosen**: T5095 is started, as T5079 is in clause 8.2.12.2.2.4, and the trigger is that the UE has no parameters.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.onParamAccept`, `FiveGLean.TS24554.Relay.shouldRequest`
+
+## AMB-2455413
+
+- **TS / clause**: TS 24.554 clauses 8.2.10.2.3.5 and 11.6.2.20
+- **Issue**: The PRUK reject uses cause "#1 UE authorization failure", while table 11.6.2.20.1 gives "UE authorization failure" the value 3 and leaves 1 unused.
+- **Interpretation chosen**: Value 3, as in the table.
+- **Alternatives**: value 1.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.Relay.handlePruk`
+
+## AMB-2455414
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.2.3 (requirement REQ-24554-8.2.15.3-560)
+- **Issue**: An intermediate relay forwarding a model B solicitation appends its own user info ID to the path, but no rule makes it discard a solicitation whose path already holds that ID. Only the hop limit bounds a loop, and a looping path would send the establishment request around it. The UE-to-UE procedure of clause 8c has such a rule.
+- **Interpretation chosen**: No check is added; the freedom from loops is proved for paths with distinct relays.
+- **Alternatives**: Discard a solicitation whose path already holds the relay's user info ID.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.forwardSolicitation`, `FiveGLean.TS24554.MultiHop.Chain.nextHop_follows_path`, `FiveGLean.TS24554.MultiHop.Chain.repeated_relay_loops`
+
+## AMB-2455415
+
+- **TS / clause**: TS 24.554 clause 8b.2.1.3.3.2
+- **Issue**: The path of the discovery response starts with the user info ID and layer-2 ID of the multi-hop remote UE, but the forwarded solicitations only add the intermediate relays, so the multi-hop relay is not given the layer-2 ID of the remote UE.
+- **Interpretation chosen**: The layer-2 ID is a parameter of the response procedure.
+- **Alternatives**: The first intermediate relay adds the source layer-2 ID of the remote UE to the path.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.ModelB.respond`
+
+## AMB-2455416
+
+- **TS / clause**: TS 24.554 clause 8c.2.1.3.3.3 (requirement REQ-24554-8.2.15.3-913)
+- **Issue**: A relay forwarding a discovery response sets the discoveree info to its own user info ID, so the source end UE does not receive the user info ID of the target end UE that answered.
+- **Interpretation chosen**: The text is followed.
+- **Alternatives**: The relay keeps the discoveree info it received and only rewrites the security and addressing fields.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.EndToEnd.forwardResponse`
+
+## AMB-2455417
+
+- **TS / clause**: TS 24.554 clause 8c.2.8, item e
+- **Issue**: The MAC address of the source end UE is said to be carried in a "PROSE DIRECT LINK SECURITY ESTABLISHMENT ACCEPT" message, which does not exist.
+- **Interpretation chosen**: PROSE DIRECT LINK SECURITY MODE COMPLETE, as on the two other legs (items a and c).
+- **Alternatives**: PROSE DIRECT LINK ESTABLISHMENT ACCEPT, which would carry both addresses.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24554.MultiHop.Routing.sourceMacIn`
+
 ### AMB-2951401: TS 29.514 reference for the data rate limitation notification
 
 - **TS / clause**: TS 29.514, clause 4.2.2.50
@@ -7698,6 +7863,23 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
 
+### AMB-3110201: TS 31.102 files under DF_TELECOM that are read without the PIN
+
+- **TS / clause**: TS 31.102, clause 6.4 against the access conditions of clauses 4.5.5, 4.5.6, 4.5.7 and 4.6.1.3
+- **Version**: 19.7.0
+- **Kind**: contradiction
+- **Issue**: clause 6.4 says "For access to DF_TELECOM the PIN shall be verified."
+  (REQ-31102-6.4-002), yet EF_ARR, EF_ICE_DN, EF_ICE_FF and EF_ICE_graphics, all below DF_TELECOM, have
+  the condition "READ ALWAYS".
+- **Interpretation chosen**: the condition of each file is kept. The ICE files are meant to be read
+  without the PIN by first responders, and EF_ARR holds access rules that a terminal needs first.
+- **Alternatives**: require the PIN for every file below DF_TELECOM.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS31102.accessTable`,
+  `FiveGLean.TS31102.telecom_read_conditions`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-3613301: comparison signs lost in the TS 36.133 mapping and accuracy tables
 
 - **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
@@ -8088,6 +8270,71 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Decided by**: author, 2026-12-23
 
 ## AMB 38133 (TS 38.133 RRM)
+
+### AMB-3810201: EIS spherical coverage percentile is stated on the CCDF
+
+- **TS / clause**: TS 38.101-2, clause 7.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: imprecision
+- **Issue**: The EIS spherical coverage tables give a percentile of the CCDF of the EIS, while the EIRP tables give a percentile of the CDF. The text does not restate which side of the distribution must meet the level.
+- **Interpretation chosen**: the `p`-th percentile of the CCDF is read as the `(100 − p)`-th percentile of the CDF, so that at least `p` % of the sphere reaches the level.
+- **Alternatives**: the same percentile of the CDF, which would ask much less of the sphere.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.eisCdfPercentile`, `FiveGLean.TS38101FR2.eisSphericalMet`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810202: No uplink allocation for band n259 in the sensitivity configuration
+
+- **TS / clause**: TS 38.101-2, Table 7.3.2.1-2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: Table 7.3.2.1-2 has no row for n259, although a reference sensitivity is stated for that band.
+- **Interpretation chosen**: n259 uses the uplink resource blocks of the other FR2-1 bands.
+- **Alternatives**: the sensitivity requirement of n259 cannot be verified.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.ulRbs`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810203: Edge allocations may reduce less than inner ones for DFT-s-OFDM 64 QAM
+
+- **TS / clause**: TS 38.101-2, Tables 6.2.2.3-2b and 6.2.2.3-2c
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: imprecision
+- **Issue**: For DFT-s-OFDM 64 QAM in FR2-2 with channels of 400 MHz or more, the inner allocation allows a larger MPR (9.5 dB) than the edge allocation (9.0 dB), the opposite of every other row.
+- **Interpretation chosen**: the values are encoded as written; the ordering theorem excludes this case.
+- **Alternatives**: the two values are swapped by mistake.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.pc3Mpr`, `FiveGLean.TS38101FR2.pc3Wt_ordered`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810204: Precedence of the two CA MPR bandwidth bases
+
+- **TS / clause**: TS 38.101-2, clauses 6.2A.2.2.1 and 6.2A.2.4.1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The clauses give a bandwidth basis for `mpr-DL-Independent-r19` and one for `mpr-ActivateDependent-r19`, but not which applies when the UE supports both.
+- **Interpretation chosen**: the downlink independent basis comes first, taken on the activated uplink carriers when the UE also supports the activation dependent one and those carriers are contiguous.
+- **Alternatives**: the activation dependent basis first, on the cumulative activated bandwidth.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.bandwidthBasis`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-3810205: BW_intraCA is not defined
+
+- **TS / clause**: TS 38.101-2, clause 6.2A.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The CA A-MPR conditions compare an offset frequency with `BW_intraCA`, a symbol the specification does not define.
+- **Interpretation chosen**: it is the aggregated channel bandwidth of the uplink CA configuration.
+- **Alternatives**: the cumulative aggregated bandwidth of the component carriers.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101FR2.caAMpr`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
 
 ### AMB-3813301: TS 38.133 timer accuracy table loses the boundary symbol
 
@@ -8875,6 +9122,37 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: de-register on every STa termination, never de-register on SWm.
 - **CR reference**: none
 
+### AMB-3813305: TS 38.133 clause 5.6A.6.4 placeholder accuracy clause
+
+- **TS / clause**: TS 38.133, clause 5.6A.6.4 (REQ-38133-5.6A.6.4-005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: The UE Rx-Tx accuracy requirement of a 2 Rx RedCap UE with frequency hopping cites clause "10.1A.25.x.x.z", an unfilled placeholder.
+- **Interpretation chosen**: The model gives no accuracy clause for this case.
+
+### AMB-3813306: TS 38.133 clause 5.6A.2 cites clause 5.1.2B.3
+
+- **TS / clause**: TS 38.133, clause 5.6A.2 (REQ-38133-5.6A.2-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "Clause 5.1B.2 except clause 5.1B.2.2 and 5.1.2B.3 shall apply": there is no clause 5.1.2B.3.
+- **Interpretation chosen**: The reference is to clause 5.1B.2.3, replaced by clause 5.6A.2.2.
+
+### AMB-3813307: TS 38.133 clause 5.6A.2.1 lost comparison sign in the T_DRX definition
+
+- **TS / clause**: TS 38.133, clauses 5.6.1A.1 and 5.6A.2.1 (REQ-38133-5.6.1A.1-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: "when RAN eDRX 10.24s" has no comparison sign and no condition on the CN eDRX cycle.
+- **Interpretation chosen**: RAN eDRX cycle at most 10.24 s with CN eDRX cycle above 10.24 s, the only case left by the two other definitions.
+
+### AMB-3813308: TS 38.133 SRS carrier switching tables disagree on one entry
+
+- **TS / clause**: TS 38.133, tables 8.2.1.2.12-1, 8.2.2.2.9-1 and 8.2.4.2.9-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
+- **Interpretation chosen**: Each table is transcribed as printed.
 ### AMB-3322001: the 2G GBA key derivations do not give an FC value
 - **Kind**: spec gap
 - **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and

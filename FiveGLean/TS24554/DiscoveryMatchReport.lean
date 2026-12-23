@@ -100,6 +100,8 @@ structure MatchReport where
   monitoredPlmn : Option Nat := none
   visitedPlmn : Option Nat := none
   metadataWanted : Bool := false
+  /-- The message and counter for the MIC check are sent (always for open discovery). -/
+  micIncluded : Bool := true
   deriving Repr, DecidableEq
 
 @[req "REQ-24554-6.2.8.2-006" "REQ-24554-6.2.8.2-007" "REQ-24554-6.2.8.2-012"
@@ -112,20 +114,21 @@ def openReport (transaction : Nat) (message : List UInt8) (time : BitVec 32) (ls
 @[req "REQ-24554-6.2.8.2-014" "REQ-24554-6.2.9.2-006" "REQ-24554-6.2.9.2-007"
   "REQ-24554-6.2.9.2-008"]
 def restrictedReport (kind : ReportKind) (transaction rpauid proseId : Nat) (code : List UInt8)
-    (time : BitVec 32) (lsb : BitVec 4) : MatchReport :=
+    (time : BitVec 32) (lsb : BitVec 4) (micCheck : Bool) : MatchReport :=
   { kind, transaction, code, counter := reportCounter time lsb, rpauid := some rpauid,
-    proseId := some proseId }
+    proseId := some proseId, micIncluded := micCheck }
 
 @[req "REQ-24554-6.2.9.2-009" "REQ-24554-6.2.10.2-006" "REQ-24554-6.2.10.2-007"
   "REQ-24554-6.2.10.2-008"]
 theorem restrictedReport_fields (k : ReportKind) (t r p : Nat) (c : List UInt8)
-    (time : BitVec 32) (lsb : BitVec 4) :
-    (restrictedReport k t r p c time lsb).rpauid = some r ∧
-    (restrictedReport k t r p c time lsb).proseId = some p := ⟨rfl, rfl⟩
+    (time : BitVec 32) (lsb : BitVec 4) (m : Bool) :
+    (restrictedReport k t r p c time lsb m).rpauid = some r ∧
+    (restrictedReport k t r p c time lsb m).proseId = some p := ⟨rfl, rfl⟩
 
 @[req "REQ-24554-6.2.10.2-009"]
 theorem restrictedReport_kind (k : ReportKind) (t r p : Nat) (c : List UInt8)
-    (time : BitVec 32) (lsb : BitVec 4) : (restrictedReport k t r p c time lsb).kind = k := rfl
+    (time : BitVec 32) (lsb : BitVec 4) (m : Bool) :
+    (restrictedReport k t r p c time lsb m).kind = k := rfl
 
 /-! ## The DDNMF -/
 
@@ -152,6 +155,9 @@ def causeUnknownCode : Nat := 4
 def causeInvalidMic : Nat := 5
 def causeInvalidCounter : Nat := 6
 def causeInvalidMatch : Nat := 16
+
+/-- Whether the DDNMF has a MIC to check. -/
+def checksMic (r : MatchReport) : Bool := r.kind == .openDiscovery || r.micIncluded
 
 inductive OpenRoute where
   /-- Forwarded with the procedures of TS 29.555. -/
@@ -189,19 +195,26 @@ def reportRefusal (d : ReportDdnmf) (r : MatchReport) : Option Nat :=
     some (if r.kind = .openDiscovery then causeUnknownCode else causeInvalidMatch)
   else if r.kind = .openDiscovery && (!inDatabase d r || !d.mayBeSentOn r.code r.monitoredPlmn)
   then some causeUnknownCode
-  else if !d.micValid r then some causeInvalidMic
-  else if !d.counterValid r.counter then some causeInvalidCounter
+  else if checksMic r && !d.micValid r then some causeInvalidMic
+  else if checksMic r && !d.counterValid r.counter then some causeInvalidCounter
   else none
 
 @[req "REQ-24554-6.2.8.5-002" "REQ-24554-6.2.8.5-003" "REQ-24554-6.2.8.5-004"
   "REQ-24554-6.2.9.3-001"]
 theorem accepted_report (d : ReportDdnmf) (r : MatchReport) (h : reportRefusal d r = none) :
-    d.ueAuthorised = true ∧ d.micValid r = true ∧ d.counterValid r.counter = true ∧
-    (d.lookup r.code).isSome = true := by
+    d.ueAuthorised = true ∧ (d.lookup r.code).isSome = true ∧
+    (checksMic r = true → d.micValid r = true ∧ d.counterValid r.counter = true) := by
   unfold reportRefusal at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all [Option.isSome_iff_ne_none]
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h2, h⟩ := ite_some_eq_none h
+  obtain ⟨h3, h⟩ := ite_some_eq_none h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h5, h⟩ := ite_some_eq_none h
+  obtain ⟨h6, _⟩ := ite_some_eq_none h
+  refine ⟨by simpa using h2, ?_, fun c => ?_⟩
+  · simpa [Option.isSome_iff_ne_none] using h3
+  · simp [c] at h5 h6
+    exact ⟨h5, h6⟩
 
 @[req "REQ-24554-6.2.9.3-002" "REQ-24554-6.2.9.3-003" "REQ-24554-6.2.9.3-004"
   "REQ-24554-6.2.9.3-005"]
@@ -224,9 +237,9 @@ theorem unmatched_refused (d : ReportDdnmf) (r : MatchReport) (c : d.ueContext =
 
 @[req "REQ-24554-6.2.9.5-003" "REQ-24554-6.2.9.5-004" "REQ-24554-6.2.10.5-003"
   "REQ-24554-6.2.10.5-004"]
-theorem accepted_mic_counter (d : ReportDdnmf) (r : MatchReport) (h : reportRefusal d r = none) :
-    d.micValid r = true ∧ d.counterValid r.counter = true :=
-  ⟨(accepted_report d r h).2.1, (accepted_report d r h).2.2.1⟩
+theorem accepted_mic_counter (d : ReportDdnmf) (r : MatchReport) (h : reportRefusal d r = none)
+    (k : checksMic r = true) : d.micValid r = true ∧ d.counterValid r.counter = true :=
+  (accepted_report d r h).2.2 k
 
 @[req "REQ-24554-6.2.9.5-005" "REQ-24554-6.2.10.5-005"]
 theorem unauthorised_refused (d : ReportDdnmf) (r : MatchReport) (c : d.ueContext = true)
@@ -259,23 +272,26 @@ structure AckValues where
   deriving Repr, DecidableEq
 
 /-- The acknowledgement: the identity, its validity, the refresh timer (for restricted
-discovery only when a MIC was sent), the time and optional metadata. -/
+discovery only when a MIC was sent), the time, and metadata if asked for (open and model
+A) or if there is any (model B). -/
 @[req "REQ-24554-6.2.8.3-013" "REQ-24554-6.2.8.3-014" "REQ-24554-6.2.8.3-015"
   "REQ-24554-6.2.8.3-016"]
 def handleReport (d : ReportDdnmf) (r : MatchReport) (v : AckValues) : ReportResponse :=
   match reportRefusal d r, d.lookup r.code with
   | none, some i =>
     .ack { transaction := r.transaction, identity := i, validity := v.validity,
-           refresh := some v.refresh, currentTime := v.time,
-           metadata := if r.kind = .restrictedA && !r.metadataWanted then none else v.metadata,
-           metadataMask := if r.kind = .openDiscovery then v.mask else none }
+           refresh := if checksMic r then some v.refresh else none, currentTime := v.time,
+           metadata := if r.kind != .restrictedB && !r.metadataWanted then none else v.metadata,
+           metadataMask :=
+             if r.kind = .openDiscovery && r.metadataWanted then v.mask else none }
   | c, _ => .reject r.transaction (c.getD causeInvalidMatch)
 
-@[req "REQ-24554-6.2.8.3-017" "REQ-24554-6.2.8.3-018" "REQ-24554-6.2.8.3-019"
-  "REQ-24554-6.2.9.3-007"]
+@[req "REQ-24554-6.2.8.3-017" "REQ-24554-6.2.8.3-018" "REQ-24554-6.2.9.3-007"
+  "REQ-24554-6.2.9.3-012"]
 theorem handleReport_ack (d : ReportDdnmf) (r : MatchReport) (v : AckValues) (a : ReportAck)
     (h : handleReport d r v = .ack a) :
-    a.transaction = r.transaction ∧ a.refresh = some v.refresh ∧ a.currentTime = v.time ∧
+    a.transaction = r.transaction ∧
+    a.refresh = (if checksMic r then some v.refresh else none) ∧ a.currentTime = v.time ∧
     d.lookup r.code = some a.identity := by
   unfold handleReport at h
   split at h
@@ -292,14 +308,20 @@ theorem handleReport_validity (d : ReportDdnmf) (r : MatchReport) (v : AckValues
   · cases h; rfl
   · cases h
 
-@[req "REQ-24554-6.2.9.3-011" "REQ-24554-6.2.9.3-012" "REQ-24554-6.2.9.3-013"]
+@[req "REQ-24554-6.2.8.3-019" "REQ-24554-6.2.9.3-013"]
 theorem metadata_needs_flag (d : ReportDdnmf) (r : MatchReport) (v : AckValues) (a : ReportAck)
-    (h : handleReport d r v = .ack a) (k : r.kind = .restrictedA)
-    (n : r.metadataWanted = false) : a.metadata = none := by
+    (h : handleReport d r v = .ack a) (k : r.kind ≠ .restrictedB)
+    (n : r.metadataWanted = false) : a.metadata = none ∧ a.metadataMask = none := by
   unfold handleReport at h
   split at h
   · cases h; simp [k, n]
   · cases h
+
+/-- Without a MIC check there is no match report refresh timer. -/
+@[req "REQ-24554-6.2.9.3-011" "REQ-24554-6.2.10.3-011"]
+theorem refresh_needs_mic (d : ReportDdnmf) (r : MatchReport) (v : AckValues) (a : ReportAck)
+    (h : handleReport d r v = .ack a) (n : checksMic r = false) : a.refresh = none := by
+  simp [(handleReport_ack d r v a h).2.1, n]
 
 /-- The DDNMF of the announcing or discoveree UE may be told about the match. -/
 @[req "REQ-24554-6.2.9.3-014" "REQ-24554-6.2.10.3-014"]
@@ -318,11 +340,11 @@ theorem modelBAnswer_identity (d : ReportDdnmf) (r : MatchReport) (v : AckValues
     a.transaction = r.transaction ∧ d.lookup r.code = some a.identity :=
   ⟨(handleReport_ack d r v a h).1, (handleReport_ack d r v a h).2.2.2⟩
 
-@[req "REQ-24554-6.2.10.3-009" "REQ-24554-6.2.10.3-010" "REQ-24554-6.2.10.3-011"
-  "REQ-24554-6.2.10.3-012"]
+@[req "REQ-24554-6.2.10.3-009" "REQ-24554-6.2.10.3-010" "REQ-24554-6.2.10.3-012"]
 theorem modelBAnswer_timers (d : ReportDdnmf) (r : MatchReport) (v : AckValues) (a : ReportAck)
     (h : modelBAnswer d r v = .ack a) :
-    a.validity = v.validity ∧ a.refresh = some v.refresh ∧ a.currentTime = v.time :=
+    a.validity = v.validity ∧ a.refresh = (if checksMic r then some v.refresh else none) ∧
+    a.currentTime = v.time :=
   ⟨handleReport_validity d r v a h, (handleReport_ack d r v a h).2.1,
    (handleReport_ack d r v a h).2.2.1⟩
 

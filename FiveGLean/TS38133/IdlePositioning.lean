@@ -28,8 +28,6 @@ theorem periodBound_ge (n s e : Nat) : s ≤ periodBound n s e := by
   unfold periodBound; split <;> omega
 
 /-- A request of the LMF via LPP triggers the requirements. -/
-@[req "REQ-38133-4.5.2.1-001" "REQ-38133-4.5.3.1-001" "REQ-38133-4.5.4.1-001"
-  "REQ-38133-4.5.5.1-001"]
 def applies (requestReceived : Bool) : Bool := requestReceived
 
 @[req "REQ-38133-4.6.2.1-001" "REQ-38133-4.6.3.1-001"]

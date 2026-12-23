@@ -22,7 +22,6 @@ open FiveGLean.TS24301.AttachReject
 open FiveGLean.TS24301.Tau
 
 /-- A combined attach indicates "combined EPS/IMSI attach" in the EPS attach type IE. -/
-@[req "REQ-24301-5.5.1.3.1-001"]
 def combinedAttachType (combined : Bool) : Bool := combined
 
 /-- IEs added by a combined attach: TMSI status without a valid TMSI, Old LAI with a valid LAI,
@@ -30,15 +29,12 @@ TMSI based NRI container with a valid TMSI, and "SMS only" in the additional upd
 @[req "REQ-24301-5.5.1.3.2-001" "REQ-24301-5.5.1.3.2-002" "REQ-24301-5.5.1.3.2-003"]
 def combinedAttachIes (validTmsi validLai : Bool) : CombinedIes := combinedIes validTmsi validLai
 
-@[req "REQ-24301-5.5.1.3.2-004"]
 def combinedAttachSmsOnly (requestedSmsOnly : Bool) : Bool := requestedSmsOnly
 
 /-- The network may initiate EMM common procedures depending on IMSI, GUTI and KSI. -/
-@[req "REQ-24301-5.5.1.3.3-001"]
 def mayInitiateCommonProcedures (imsiOrGutiOrKsiReceived : Bool) : Bool := imsiOrGutiOrKsiReceived
 
 /-- The accept follows the attach accept for EPS services. -/
-@[req "REQ-24301-5.5.1.3.4.2-001"]
 def combinedAcceptBase (followsEpsAccept : Bool) : Bool := followsEpsAccept
 
 /-- A TMSI reallocation starts T3450 and moves the MME to EMM-COMMON-PROCEDURE-INITIATED. -/
@@ -55,7 +51,6 @@ def combinedAttachTmsi (oldTmsi : Option Nat) (imsiIncluded : Bool) (newTmsi : O
     Option Nat :=
   combinedTmsiAfterAccept oldTmsi imsiIncluded newTmsi
 
-@[req "REQ-24301-5.5.1.3.4.2-009"]
 def combinedAttachResetsCounter (maintainsCounter : Bool) : Bool := maintainsCounter
 
 /-- "SMS only" in the additional update result, a non-broadcast LAI with SMS in MME, an

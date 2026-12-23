@@ -30,7 +30,6 @@ inductive Side where
   deriving DecidableEq, Repr
 
 /-- Either side may start it, in EMM-CONNECTED mode too. -/
-@[req "REQ-24301-5.6.5.1-001", req "REQ-24301-5.6.5.1-004"]
 def mayStart (_ : Side) (_connected canUse : Bool) : Bool := canUse
 
 /-! ## 5.6.5.2 and 5.6.5.3 Contents -/

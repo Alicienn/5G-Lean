@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 5G-Lean contributors. All rights reserved.
+-/
+import FiveGLean.Core.Spec
+
+/-!
+# TS 36.331 clause 5.4.2.3: handover to E-UTRA
+
+`RRCConnectionReconfiguration` received as a handover into E-UTRA: what happens
+to the source configuration, which PDCP the SRBs get and where the keys come from
+for each `handoverType`.
+
+Not modelled: the key derivation functions and the default configurations.
+-/
+
+namespace FiveGLean.TS36331.HandoverIn
+
+/-- `handoverType` of `securityConfigHO`; `interRat` when it is absent. -/
+inductive HandoverType
+  | fivegcToEpc
+  | intra5gc
+  | epcTo5gc
+  | interRat
+  deriving Repr, DecidableEq
+
+/-- What becomes of the source configuration. -/
+structure SourceConfig where
+  sdapPdcpKept : Bool
+  dedicatedKept : Bool
+  commonKept : Bool
+  deriving Repr, DecidableEq
+
+/-- Delta signalling on 5GC keeps SDAP and PDCP; `fullConfig` from E-UTRA
+releases all dedicated (except the MCG C-RNTI) and common configuration. -/
+@[req "REQ-36331-5.4.2.3-002" "REQ-36331-5.4.2.3-003" "REQ-36331-5.4.2.3-004"]
+def source (fullConfig on5gc fromEutra : Bool) : SourceConfig :=
+  let release := fullConfig && fromEutra
+  { sdapPdcpKept := !fullConfig && on5gc, dedicatedKept := !release, commonKept := !release }
+
+/-- The PDCP of an SRB after a `fullConfig` handover. -/
+inductive Pdcp
+  | eutra
+  | nr
+  | unchanged
+  deriving Repr, DecidableEq
+
+/-- `fivegc-ToEPC` releases to E-UTRA PDCP, `epc-To5GC` to NR PDCP. -/
+@[req "REQ-36331-5.4.2.3-008" "REQ-36331-5.4.2.3-009" "REQ-36331-5.4.2.3-010"]
+def srbPdcp : HandoverType → Pdcp
+  | .fivegcToEpc => .eutra
+  | .epcTo5gc => .nr
+  | .intra5gc | .interRat => .unchanged
+
+/-- The source of `KeNB`. -/
+inductive KeNbSource
+  | mappedKasme
+  | kamf
+  | chaining (ncc : Nat)
+  | interworking
+  | nasSecurityParam
+  deriving Repr, DecidableEq
+
+/-- The key handling and what goes up to NAS. -/
+structure Keys where
+  source : KeNbSource
+  storedNcc : Option Nat := none
+  nasToUpper : Bool := false
+  cnChangeIndicated : Bool := false
+  deriving Repr, DecidableEq
+
+/-- The keys for each handover type. -/
+@[req "REQ-36331-5.4.2.3-021" "REQ-36331-5.4.2.3-022" "REQ-36331-5.4.2.3-023"
+  "REQ-36331-5.4.2.3-024"]
+def keys (t : HandoverType) (keyChange : Bool) (ncc : Nat) : Keys :=
+  match t with
+  | .fivegcToEpc => ⟨.mappedKasme, some ncc, false, true⟩
+  | .intra5gc =>
+    if keyChange then ⟨.kamf, some ncc, true, false⟩
+    else ⟨.chaining ncc, some ncc, false, false⟩
+  | .epcTo5gc => ⟨.interworking, none, true, false⟩
+  | .interRat => ⟨.nasSecurityParam, none, true, false⟩
+
+/-- Intra 5GC the chaining count is stored whichever key is used, and a key
+change takes `KAMF`. -/
+@[req "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026" "REQ-36331-5.4.2.3-027"]
+theorem intra5gc_stores (b : Bool) (n : Nat) :
+    (keys .intra5gc b n).storedNcc = some n ∧
+      ((keys .intra5gc b n).source = if b then .kamf else .chaining n) := by
+  cases b <;> simp [keys]
+
+/-- Into EPC or 5GC the NAS container or security parameter goes up. -/
+@[req "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-029" "REQ-36331-5.4.2.3-030"]
+theorem nas_forwarded (b : Bool) (n : Nat) :
+    (keys .epcTo5gc b n).nasToUpper = true ∧ (keys .interRat b n).nasToUpper = true :=
+  ⟨rfl, rfl⟩
+
+/-- An access stratum key. -/
+inductive AsKey
+  | rrcInt
+  | rrcEnc
+  | upEnc
+  | upInt
+  deriving Repr, DecidableEq
+
+/-- The keys derived from `KeNB`; `KUPint` only when the UE has user plane
+integrity protection. -/
+@[req "REQ-36331-5.4.2.3-034"]
+def derived (upIntegrity : Bool) : List AsKey :=
+  [.rrcInt, .rrcEnc, .upEnc] ++ (if upIntegrity then [.upInt] else [])
+
+/-- Integrity and ciphering start at once for `fivegc-ToEPC` and inter-RAT. -/
+@[req "REQ-36331-5.4.2.3-039" "REQ-36331-5.4.2.3-040"]
+def startAsImmediately : HandoverType → Bool
+  | .fivegcToEpc | .interRat => true
+  | .intra5gc | .epcTo5gc => false
+
+/-- State at the end of the random access. -/
+structure Done where
+  running : List Nat
+  appliedSfnParts : Bool
+  connected : Bool
+  deriving Repr, DecidableEq
+
+/-- Random access success stops T304 and ends the procedure connected. -/
+@[req "REQ-36331-5.4.2.3-058" "REQ-36331-5.4.2.3-059" "REQ-36331-5.4.2.3-060"
+  "REQ-36331-5.4.2.3-061"]
+def onRandomAccess (running : List Nat) (sfnKnown : Bool) : Done :=
+  ⟨running.filter (· != 304), sfnKnown, true⟩
+
+theorem t304_stopped (r : List Nat) (b : Bool) : 304 ∉ (onRandomAccess r b).running := by
+  simp [onRandomAccess]
+
+end FiveGLean.TS36331.HandoverIn

@@ -333,6 +333,7 @@ def paramCombAllowed (ports k R : Nat) (rankAbove2Allowed : Bool) : Bool :=
   paramCombRankOk k R rankAbove2Allowed
 
 /-- `R ∈ {1, 2}` (`numberOfPMI-SubbandsPerCQI-Subband`). -/
+@[req "REQ-38214-5.2.2.2.5-011" "REQ-38214-5.2.2.2.5-300" "REQ-38214-5.2.2.2.6-011"]
 def validR (R : Nat) : Bool := R = 1 || R = 2
 
 /-- `M_υ = ⌈p_υ N₃ / R⌉`. -/

@@ -152,7 +152,6 @@ def tinWithIsr (tin : Tin) (t3312Expired : Bool) : Tin :=
 def indicatorsToUpperLayers (imsVoPs lcs : Bool) : Bool × Bool := (imsVoPs, lcs)
 
 /-- Persistent EPS bearers are kept when IMS voice over PS is not supported in S1 mode. -/
-@[req "REQ-24301-5.5.3.2.4-151"]
 def mayReleasePersistentBearer (imsVopsSupported : Bool) : Bool := imsVopsSupported
 
 /-- Emergency bearers with a radio bearer are kept when emergency services are not supported. -/
@@ -161,7 +160,6 @@ def mayReleaseEmergencyBearer (emergencySupported hasRadioBearer : Bool) : Bool 
   emergencySupported || !hasRadioBearer
 
 /-- The restriction of dual connectivity with NR is given to upper layers. -/
-@[req "REQ-24301-5.5.3.2.4-158"]
 def dcnrRestrictionToUpperLayers (restrictDcnrBit : Bool) : Bool := restrictDcnrBit
 
 /-- Operating mode for interworking with 5GS from the IWK N26 bit. -/
@@ -320,7 +318,6 @@ def atucAfterAccept (stored : List (Nat × Nat)) (plmn : Nat) (ie : Option Nat) 
 
 /-- 5.5.3.2.4A: the SMS services cases. Tracking area updating for non-EPS services follows
 clause 5.5.3.2.4 apart from the counter actions. -/
-@[req "REQ-24301-5.5.3.2.4A-001"]
 def followsEpsAccept (smsServicesOnly : Bool) : Bool := smsServicesOnly
 
 /-- With "TA updated" and an SMS services status value, "SMS only" is not indicated. -/
