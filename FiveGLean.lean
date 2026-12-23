@@ -1476,6 +1476,9 @@ import FiveGLean.TS24229.SdpUe
 import FiveGLean.TS24229.SdpAlg
 import FiveGLean.TS24229.SdpAlgSecurity
 import FiveGLean.TS24229.SdpNetwork
+import FiveGLean.TS24229.Registrar
+import FiveGLean.TS24229.EndToEnd
+import FiveGLean.TS24229.CallSetup
 import FiveGLean.TS29509
 import FiveGLean.TS29512.Types
 import FiveGLean.TS29512.SessionRules
