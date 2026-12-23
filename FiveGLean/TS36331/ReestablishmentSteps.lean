@@ -51,14 +51,16 @@ def releases (condReconf : Bool) (rn lwa lwip : Bool) : List Step :=
   when_ (!condReconf) (when_ rn [.releaseRnSubframe] ++ when_ lwa [.releaseLwa] ++ when_ lwip [.releaseLwip])
 
 @[req "REQ-36331-5.3.7.2-038" "REQ-36331-5.3.7.2-039"]
-def purReleases (condReconf : Bool) (stored : Bool) : List Step :=
-  when_ (!condReconf) (when_ stored [.releasePur, .discardPur])
+def purReleases (condReconf stored otherCell : Bool) : List Step :=
+  when_ (!condReconf) (when_ (stored && otherCell) [.releasePur, .discardPur])
 
-def initiate (condReconf scells groups nbIot rn lwa lwip pur : Bool) : List Step :=
+def initiate (condReconf scells groups nbIot rn lwa lwip pur otherCell : Bool) : List Step :=
   suspend condReconf scells groups ++ defaults condReconf nbIot ++
-  releases condReconf rn lwa lwip ++ purReleases condReconf pur
+  releases condReconf rn lwa lwip ++ purReleases condReconf pur otherCell
 
-theorem nbiot_no_sps (c s g r a b p : Bool) : Step.spsDefault ∉ initiate c s g true r a b p := by
-  cases c <;> cases s <;> cases g <;> cases r <;> cases a <;> cases b <;> cases p <;> decide
+theorem nbiot_no_sps (c s g r a b p o : Bool) :
+    Step.spsDefault ∉ initiate c s g true r a b p o := by
+  cases c <;> cases s <;> cases g <;> cases r <;> cases a <;> cases b <;> cases p <;> cases o <;>
+    decide
 
 end FiveGLean.TS36331.ReestablishmentSteps

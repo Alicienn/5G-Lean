@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS36331.Leaving
 
 /-!
 # TS 36.331 clause 5.3.5.9: conditional reconfiguration
@@ -90,9 +90,12 @@ theorem select_sound (s : Bool) (f : Nat → Nat → Bool) (v : List Entry) (e :
     exact ⟨rfl, hm.1, hm.2.2⟩
 
 /-- After a successful reconfiguration with mobility or re-establishment, the
-entries are removed (clause 5.3.5.9.6). -/
-@[req "REQ-36331-5.3.5.9.6-002"]
-def clearAll (_v : List Entry) : List Entry := []
+entries are removed with the measurement configuration of their triggers
+(clause 5.3.5.9.6). -/
+@[req "REQ-36331-5.3.5.9.6-002" "REQ-36331-5.3.5.9.6-003" "REQ-36331-5.3.5.9.6-004"
+  "REQ-36331-5.3.5.9.6-005"]
+def clearAll (_v : List Entry) (m : Leaving.Meas) : List Entry × Leaving.Meas :=
+  ([], Leaving.removeCondMeas m)
 
 /-- Removal of the conditional PSCell candidates, keeping the conditional
 handover ones (clause 5.3.5.9.7). -/

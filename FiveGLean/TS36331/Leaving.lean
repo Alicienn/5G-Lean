@@ -46,7 +46,6 @@ def removeCondMeas (m : Meas) : Meas :=
 
 /-- After the clean up of clause 5.3.5.9.6 no identity uses a conditional
 trigger. -/
-@[req "REQ-36331-5.3.5.9.6-003" "REQ-36331-5.3.5.9.6-004" "REQ-36331-5.3.5.9.6-005"]
 theorem no_cond_identity (m : Meas) :
     ∀ i ∈ (removeCondMeas m).ids, i.report ∉ m.condReports := by
   intro i hi h

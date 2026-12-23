@@ -14,7 +14,6 @@ leave RRC_CONNECTED, apply a stored conditional reconfiguration, or send
 
 namespace FiveGLean.TS36331.ReestablishmentCell
 
-open Establishment (Feature)
 
 /-- The facts the choice depends on. -/
 structure Selection where
@@ -27,10 +26,13 @@ structure Selection where
   attemptCondReconf : Bool
   /-- The cell is a candidate whose time condition has not expired. -/
   usableCandidate : Bool
-  /-- NB-IoT control plane CIoT without security and without
-  `cp-reestablishment`. -/
-  cpWithoutReestablishment : Bool
-  deriving Repr, DecidableEq
+  /-- An NB-IoT UE connected to EPC. -/
+  nbIotEpc : Bool
+  /-- It supports re-establishment for control plane CIoT EPS optimisation. -/
+  supportsCpReestablishment : Bool
+  securityActivated : Bool
+  /-- `cp-reestablishment` is in SIB2-NB. -/
+  cpReestablishmentBroadcast : Bool
 
 /-- The outcome. -/
 inductive Outcome
@@ -42,18 +44,18 @@ inductive Outcome
   | request
   deriving Repr, DecidableEq
 
-/-- The decision. -/
+/-- The decision. An inter-RAT cell always ends in RRC_IDLE. -/
 @[req "REQ-36331-5.3.7.3-004" "REQ-36331-5.3.7.3-006" "REQ-36331-5.3.7.3-040"
-  "REQ-36331-5.3.7.3-041"]
+  "REQ-36331-5.3.7.3-041" "REQ-36331-5.3.7.3-043"]
 def decideCell (s : Selection) : Outcome :=
   if !s.eutra || !s.sameCore then .leave
   else if s.rlfOrHandoverFailure && s.attemptCondReconf && s.usableCandidate then
     .applyCondReconf
-  else if s.cpWithoutReestablishment then .leave
+  else if s.nbIotEpc && s.supportsCpReestablishment && !s.securityActivated &&
+      !s.cpReestablishmentBroadcast then .leave
   else .request
 
 /-- An inter-RAT cell always ends in RRC_IDLE. -/
-@[req "REQ-36331-5.3.7.3-043"]
 theorem inter_rat_leaves (s : Selection) (h : s.eutra = false) : decideCell s = .leave := by
   simp [decideCell, h]
 
@@ -69,46 +71,12 @@ theorem t301_iff_request (o : Outcome) (r : List Nat) (h : 301 ∉ r) :
   unfold timersAfter
   cases o <;> simp [h]
 
-/-- With `attemptCondReconf` the releases postponed at initiation are those of
-clause 5.3.7.2: the assistance and reporting configurations are among them. -/
-@[req "REQ-36331-5.3.7.3-007" "REQ-36331-5.3.7.3-013" "REQ-36331-5.3.7.3-014"
-  "REQ-36331-5.3.7.3-015"]
-theorem postponed_reporting :
-    ∀ f ∈ [Feature.uplinkDataCompression, .powerPrefIndication, .reportProximity,
-      .obtainLocation], f ∈ ReleaseActions.reestReleased := by
-  decide
-
-/-- The same for IDC, SPS assistance, SCG deactivation preference and the
-PCell subframe pattern. -/
-@[req "REQ-36331-5.3.7.3-016" "REQ-36331-5.3.7.3-017" "REQ-36331-5.3.7.3-018"
-  "REQ-36331-5.3.7.3-019"]
-theorem postponed_assistance :
-    ∀ f ∈ [Feature.idcConfig, .spsAssistanceInfoReport, .scgDeactivationPreference,
-      .measSubframePatternPCell], f ∈ ReleaseActions.reestReleased := by
-  decide
-
-/-- The same for the SCG, the EN-DC power limits and TDM pattern. -/
-@[req "REQ-36331-5.3.7.3-020" "REQ-36331-5.3.7.3-022" "REQ-36331-5.3.7.3-023"
-  "REQ-36331-5.3.7.3-024"]
-theorem postponed_scg :
-    ∀ f ∈ [Feature.scgConfiguration, .pMaxEutra, .pMaxUeFr1, .tdmPattern],
-      f ∈ ReleaseActions.reestReleased := by
-  decide
-
-/-- The same for NAICS, delay budget, bandwidth preference and overheating. -/
-@[req "REQ-36331-5.3.7.3-025" "REQ-36331-5.3.7.3-029" "REQ-36331-5.3.7.3-030"
-  "REQ-36331-5.3.7.3-031"]
-theorem postponed_others :
-    ∀ f ∈ [Feature.naicsPCell, .delayBudgetReporting, .bwPreference, .overheatingAssistance],
-      f ∈ ReleaseActions.reestReleased := by
-  decide
-
 /-- The releases, when the UE was configured with `attemptCondReconf` and does
 not apply a candidate. -/
-@[req "REQ-36331-5.3.7.3-032"]
-def postponedReleases (attemptCondReconf : Bool) (o : Outcome) (s : Establishment.State) :
+def postponedReleases (attemptCondReconf enDc : Bool) (o : Outcome) (s : Establishment.State) :
     Establishment.State :=
-  if attemptCondReconf && o != .applyCondReconf then ReleaseActions.reestablish s else s
+  ReleaseActions.releaseFeatures
+    (ReleaseActions.due attemptCondReconf (o == .applyCondReconf) true) enDc s
 
 /-- Conditional reconfiguration measurements are removed unless a candidate is
 applied. -/

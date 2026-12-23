@@ -18,73 +18,104 @@ namespace FiveGLean.TS36331.ReleaseActions
 open Establishment (Feature)
 
 /-- Reporting and assistance configurations released at re-establishment. -/
-@[req "REQ-36331-5.3.7.2-018" "REQ-36331-5.3.7.2-019" "REQ-36331-5.3.7.2-020"
-  "REQ-36331-5.3.7.2-021"]
 def reestReporting : List Feature :=
   [.powerPrefIndication, .reportProximity, .obtainLocation, .idcConfig]
 
 /-- SPS assistance, SCG deactivation preference, PCell pattern and the SCG. -/
-@[req "REQ-36331-5.3.7.2-022" "REQ-36331-5.3.7.2-023" "REQ-36331-5.3.7.2-024"
-  "REQ-36331-5.3.7.2-025"]
 def reestScg : List Feature :=
   [.spsAssistanceInfoReport, .scgDeactivationPreference, .measSubframePatternPCell,
     .scgConfiguration]
 
-/-- Power limits, TDM pattern and NAICS. -/
-@[req "REQ-36331-5.3.7.2-027" "REQ-36331-5.3.7.2-028" "REQ-36331-5.3.7.2-029"
-  "REQ-36331-5.3.7.2-030"]
-def reestPower : List Feature := [.pMaxEutra, .pMaxUeFr1, .tdmPattern, .naicsPCell]
+/-- Power limits and TDM pattern, with (NG)EN-DC, and NAICS. -/
+def reestPower (enDc : Bool) : List Feature :=
+  (if enDc then [.pMaxEutra, .pMaxUeFr1, .tdmPattern] else []) ++ [.naicsPCell]
 
 /-- Delay budget, bandwidth preference, overheating and AILC. -/
-@[req "REQ-36331-5.3.7.2-034" "REQ-36331-5.3.7.2-035" "REQ-36331-5.3.7.2-036"
-  "REQ-36331-5.3.7.2-037"]
 def reestOthers : List Feature :=
   [.delayBudgetReporting, .bwPreference, .overheatingAssistance, .ailcBit]
 
-/-- Everything released at re-establishment, including UDC. -/
-@[req "REQ-36331-5.3.7.2-011"]
-def reestReleased : List Feature :=
-  reestReporting ++ reestScg ++ reestPower ++ reestOthers ++ [.uplinkDataCompression]
+/-- Release the configured features among `fs` and stop their timers. -/
+def drop (fs : List Feature) (s : Establishment.State) : Establishment.State :=
+  let gone := s.configured.filter fs.contains
+  { configured := s.configured.filter fun f => !fs.contains f,
+    timers := s.timers.filter fun t => !(gone.filterMap Establishment.timerOf).contains t }
+
+/-- When the releases apply: at initiation without `attemptCondReconf`, or
+after cell selection with it when no candidate is applied. -/
+def due (attemptCondReconf applying afterSelection : Bool) : Bool :=
+  if afterSelection then attemptCondReconf && !applying else !attemptCondReconf
+
+@[req "REQ-36331-5.3.7.2-011" "REQ-36331-5.3.7.3-007"]
+def releaseUdc (due : Bool) (s : Establishment.State) : Establishment.State :=
+  if due then drop [.uplinkDataCompression] s else s
+
+@[req "REQ-36331-5.3.7.2-018" "REQ-36331-5.3.7.2-019" "REQ-36331-5.3.7.2-020"
+  "REQ-36331-5.3.7.2-021" "REQ-36331-5.3.7.3-013" "REQ-36331-5.3.7.3-014" "REQ-36331-5.3.7.3-015"
+  "REQ-36331-5.3.7.3-016"]
+def releaseReporting (due : Bool) (s : Establishment.State) : Establishment.State :=
+  if due then drop reestReporting s else s
+
+@[req "REQ-36331-5.3.7.2-022" "REQ-36331-5.3.7.2-023" "REQ-36331-5.3.7.2-024"
+  "REQ-36331-5.3.7.2-025" "REQ-36331-5.3.7.3-017" "REQ-36331-5.3.7.3-018" "REQ-36331-5.3.7.3-019"
+  "REQ-36331-5.3.7.3-020"]
+def releaseScg (due : Bool) (s : Establishment.State) : Establishment.State :=
+  if due then drop reestScg s else s
+
+@[req "REQ-36331-5.3.7.2-027" "REQ-36331-5.3.7.2-028" "REQ-36331-5.3.7.2-029"
+  "REQ-36331-5.3.7.2-030" "REQ-36331-5.3.7.3-022" "REQ-36331-5.3.7.3-023" "REQ-36331-5.3.7.3-024"
+  "REQ-36331-5.3.7.3-025"]
+def releasePower (due enDc : Bool) (s : Establishment.State) : Establishment.State :=
+  if due then drop (reestPower enDc) s else s
+
+@[req "REQ-36331-5.3.7.2-034" "REQ-36331-5.3.7.2-035" "REQ-36331-5.3.7.2-036"
+  "REQ-36331-5.3.7.2-037" "REQ-36331-5.3.7.3-029" "REQ-36331-5.3.7.3-030" "REQ-36331-5.3.7.3-031"
+  "REQ-36331-5.3.7.3-032"]
+def releaseOthers (due : Bool) (s : Establishment.State) : Establishment.State :=
+  if due then drop reestOthers s else s
+
+/-- All the feature releases. -/
+def releaseFeatures (due enDc : Bool) (s : Establishment.State) : Establishment.State :=
+  releaseOthers due (releasePower due enDc (releaseScg due (releaseReporting due
+    (releaseUdc due s))))
 
 /-- Radio link and mobility timers stopped when re-establishment starts. -/
 @[req "REQ-36331-5.3.7.2-004" "REQ-36331-5.3.7.2-005" "REQ-36331-5.3.7.2-007"
-  "REQ-36331-5.3.7.2-009"]
-def reestStopped : List Nat := [310, 312, 313, 316, 307, 370, 390]
+  "REQ-36331-5.3.7.2-009" "REQ-36331-5.3.7.2-010"]
+def stopMobilityTimers (running : List Nat) : List Nat :=
+  running.filter fun t => !([310, 312, 313, 316, 307, 370, 390] : List Nat).contains t
 
-/-- Re-establishment: release the features, stop their timers and the radio
-link timers, start T311. -/
-@[req "REQ-36331-5.3.7.2-010"]
-def reestablish (s : Establishment.State) : Establishment.State :=
-  let gone := s.configured.filter reestReleased.contains
-  { configured := s.configured.filter fun f => !reestReleased.contains f,
-    timers := (s.timers.filter fun t =>
-      !(reestStopped ++ gone.filterMap Establishment.timerOf).contains t) ++ [311] }
+/-- Initiation of re-establishment: stop the radio link timers, start T311 and,
+without `attemptCondReconf`, release the features. -/
+def reestablish (attemptCondReconf enDc : Bool) (s : Establishment.State) :
+    Establishment.State :=
+  let r := releaseFeatures (due attemptCondReconf false false) enDc s
+  { r with timers := stopMobilityTimers r.timers ++ [311] }
 
 /-- T311 runs after the start of re-establishment. -/
-theorem t311_running (s : Establishment.State) : 311 ∈ (reestablish s).timers := by
+theorem t311_running (a e : Bool) (s : Establishment.State) :
+    311 ∈ (reestablish a e s).timers := by
   simp [reestablish]
 
-/-- No listed feature survives. -/
-theorem nothing_listed_left (s : Establishment.State) :
-    ∀ f ∈ (reestablish s).configured, f ∉ reestReleased := by
-  intro f hf h
-  have h2 := (List.mem_filter.mp hf).2
-  rw [List.contains_iff_mem.mpr h] at h2
-  cases h2
+/-- With `attemptCondReconf` nothing is released at initiation. -/
+theorem postponed (e : Bool) (s : Establishment.State) :
+    (reestablish true e s).configured = s.configured := by
+  simp [reestablish, releaseFeatures, releaseUdc, releaseReporting, releaseScg, releasePower,
+    releaseOthers, due]
 
-/-- Timers of the procedures stopped on `RRCConnectionRelease`. -/
-@[req "REQ-36331-5.3.8.3-003" "REQ-36331-5.3.8.3-004" "REQ-36331-5.3.8.3-008"
-  "REQ-36331-5.3.8.3-009"]
-def releaseProcedureTimers : List Nat := [380, 316, 300, 302]
+/-- Timers stopped on every `RRCConnectionRelease`. -/
+@[req "REQ-36331-5.3.8.3-003" "REQ-36331-5.3.8.3-004"]
+def stopOnRelease (running : List Nat) : List Nat :=
+  running.filter fun t => !([380, 316] : List Nat).contains t
 
-/-- Barring timers stopped on release. -/
-@[req "REQ-36331-5.3.8.3-010" "REQ-36331-5.3.8.3-011" "REQ-36331-5.3.8.3-012"
-  "REQ-36331-5.3.8.3-013"]
-def releaseBarringTimers : List Nat := [303, 305, 306, 308]
-
-/-- Reselection priority timers stopped on release. -/
-@[req "REQ-36331-5.3.8.3-015" "REQ-36331-5.3.8.3-016" "REQ-36331-5.3.8.3-017"]
-def releasePriorityTimers : List Nat := [320, 322, 323]
+/-- A release that answers a resume request for EDT or UP transmission using PUR
+stops the establishment, barring and reselection priority timers. -/
+@[req "REQ-36331-5.3.8.3-008" "REQ-36331-5.3.8.3-009" "REQ-36331-5.3.8.3-010"
+  "REQ-36331-5.3.8.3-011" "REQ-36331-5.3.8.3-012" "REQ-36331-5.3.8.3-013" "REQ-36331-5.3.8.3-015"
+  "REQ-36331-5.3.8.3-016" "REQ-36331-5.3.8.3-017"]
+def stopOnEarlyRelease (edtOrPur : Bool) (running : List Nat) : List Nat :=
+  if edtOrPur then
+    running.filter fun t => !([300, 302, 303, 305, 306, 308, 320, 322, 323] : List Nat).contains t
+  else running
 
 /-- `releaseCause` of the message. -/
 inductive Cause
