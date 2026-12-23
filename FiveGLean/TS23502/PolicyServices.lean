@@ -21,26 +21,69 @@ structure BdtPolicy where
   lowEnergy : Bool := false
   deriving DecidableEq, Repr
 
-/-- The request for notification asks for BDT warning notifications, which the
-PCF may then send. -/
+/-- The request for notification indicates that BDT warning notifications should
+be sent: a PCF that was given it may send one, any other PCF sends none. -/
 @[req "REQ-23502-4.16.7.2-001" "REQ-23502-4.16.7.2-002"]
-def warnAf (requested degraded : Bool) : Bool := requested && degraded
+def bdtWarningNotification (requestForNotification send : Bool) (candidates : List BdtPolicy) :
+    Option (List BdtPolicy) :=
+  if requestForNotification && send then some candidates else none
 
-/-- The H-PCF may query the stored policies of all ASPs and request network
-performance analytics for the desired window and area. -/
-@[req "REQ-23502-4.16.7.2-003" "REQ-23502-4.16.7.2-004"]
-def negotiationInputs (useUdr useNwdaf : Bool) : List Action :=
-  (if useUdr then [.udrQuery] else []) ++ (if useNwdaf then [.nwdafSubscribe] else [])
+/-- A query of the policy data in the UDR. `asp = none` asks for all ASPs. -/
+structure DmQuery where
+  operation : String
+  dataSet : String
+  dataSubset : String
+  asp : Option Nat := none
+  deriving DecidableEq, Repr
 
-/-- The AF may change the energy indicator to withdraw its interest in low energy
-windows; the H-PCF may take it into account at reselection. -/
-@[req "REQ-23502-4.16.7.2-005" "REQ-23502-4.16.7.2-006"]
-def reselect (energyInterest : Bool) (candidates : List BdtPolicy) : List BdtPolicy :=
-  if energyInterest then candidates.filter (·.lowEnergy) else candidates
+/-- The H-PCF may request the stored Background Data Transfer policies of all the
+ASPs from the UDR. -/
+@[req "REQ-23502-4.16.7.2-003" "REQ-23502-4.16.7.3-001"]
+def udrBdtQuery (query : Bool) : Option DmQuery :=
+  if query then
+    some { operation := "Nudr_DM_Query", dataSet := "Policy Data",
+           dataSubset := "Background Data Transfer" }
+  else none
+
+/-- A request of analytics to an NWDAF. -/
+structure AnalyticsRequest where
+  analytics : String
+  window : Nat × Nat
+  area : List Nat
+  deriving DecidableEq, Repr
+
+/-- The PCF may request the Network Performance analytics for the desired time
+window and the network area. -/
+@[req "REQ-23502-4.16.7.2-004"]
+def nwdafBdtRequest (interact : Bool) (window : Nat × Nat) (area : List Nat) :
+    Option AnalyticsRequest :=
+  if interact then some { analytics := "Network Performance", window, area } else none
+
+/-- Nnef_BDTPNegotiation_Update on the Energy indicator. -/
+structure BdtUpdate where
+  service : String
+  reference : Nat
+  energyIndicator : Bool
+  deriving DecidableEq, Repr
+
+/-- The AF may change the Energy indicator to say that it is no longer interested
+in windows of lower energy consumption. -/
+@[req "REQ-23502-4.16.7.2-005"]
+def withdrawEnergyInterest (reference : Nat) (change : Bool) : Option BdtUpdate :=
+  if change then
+    some { service := "Nnef_BDTPNegotiation_Update", reference, energyIndicator := false }
+  else none
+
+/-- The H-PCF may take the information into account when it reselects the BDT
+policy. -/
+@[req "REQ-23502-4.16.7.2-006"]
+def reselectionInputs {Info : Type} (consider : Bool) (info : Info) (inputs : List Info) :
+    List Info :=
+  if consider then inputs ++ [info] else inputs
 
 /-- The BDT warning procedure: with no new candidate, the previous policy is kept
 and nothing is sent to the ASP. -/
-@[req "REQ-23502-4.16.7.3-001" "REQ-23502-4.16.7.3-002"]
+@[req "REQ-23502-4.16.7.3-002"]
 def bdtWarning (previous : BdtPolicy) (candidates : List BdtPolicy) :
     BdtPolicy × Option (List BdtPolicy) :=
   if candidates.isEmpty then (previous, none) else (previous, some candidates)
@@ -56,7 +99,7 @@ structure CounterStatus where
 /-- Status applying at time `t`: among the pending statuses whose activation time
 has passed, the one activated latest, in whatever order the CHF listed them; else
 the current one. -/
-@[req "REQ-23502-4.16.8.1-001" "REQ-23502-4.16.8.5-001"]
+@[req "REQ-23502-4.16.8.5-001"]
 def statusAt (s : CounterStatus) (t : Nat) : Nat :=
   ((s.pending.filter (·.1 ≤ t)).foldl (fun best e => if best.1 ≤ e.1 then e else best)
     (0, s.status)).2
@@ -64,6 +107,31 @@ def statusAt (s : CounterStatus) (t : Nat) : Nat :=
 #guard statusAt ⟨1, 0, [(20, 2), (10, 1)]⟩ 30 = 2
 
 theorem statusAt_no_pending (c v t : Nat) : statusAt ⟨c, v, []⟩ t = v := rfl
+
+/-- Policy decisions that may depend on spending limits. -/
+inductive PolicyDecision where
+  | sessionManagement
+  | uePolicy
+  | accessMobility
+  deriving DecidableEq, Repr
+
+/-- The PCF may interact with the CHF to make session management, UE policy and
+access and mobility policy decisions based on spending limits. -/
+@[req "REQ-23502-4.16.8.1-001"]
+def spendingLimitDecisions (interact : Bool) : List PolicyDecision :=
+  if interact then [.sessionManagement, .uePolicy, .accessMobility] else []
+
+/-- An interaction between two network functions, for one kind of decision. -/
+structure Interaction where
+  client : String
+  server : String
+  purpose : PolicyDecision
+  deriving DecidableEq, Repr
+
+/-- The H-PCF may interact with the CHF of the HPLMN on UE policies. -/
+@[req "REQ-23502-4.16.11.1-006" "REQ-23502-4.16.12.2-001" "REQ-23502-4.16.13.1-001"]
+def hpcfChfInteraction (interact : Bool) : Option Interaction :=
+  if interact then some { client := "H-PCF", server := "H-CHF", purpose := .uePolicy } else none
 
 /-- Scenarios that establish a UE Policy Association. -/
 inductive UePolicyScenario where
@@ -75,8 +143,7 @@ inductive UePolicyScenario where
 
 /-- The UE Policy Association is established in the listed scenarios: in the first
 three when the AMF has none yet, and when the indicator is turned on. -/
-@[req "REQ-23502-4.16.11.1-001" "REQ-23502-4.16.11.1-002" "REQ-23502-4.16.11.1-003"
-  "REQ-23502-4.16.11.1-004"]
+@[req "REQ-23502-4.16.11.1-002" "REQ-23502-4.16.11.1-004"]
 def needsUePolicy (s : UePolicyScenario) (hasAssociation : Bool) : Bool :=
   match s with
   | .initialRegistration | .amfRelocationWithPcfChange | .epsTo5gs => !hasAssociation
@@ -84,122 +151,268 @@ def needsUePolicy (s : UePolicyScenario) (hasAssociation : Bool) : Bool :=
 
 /-- A change of the indicator received from the UDM while registered, from
 disabled to enabled. -/
-@[req "REQ-23502-4.16.11.1-005" "REQ-23502-4.16.11.1-006"]
+@[req "REQ-23502-4.16.11.1-005"]
 def indicatorTurnedOn (old new registered : Bool) : Bool := !old && new && registered
 
-/-- Capabilities of the UE relevant for the UE Policy Association. -/
-structure UeCapabilities where
+/-- A relocation of the AMF with a change of PCF needs a new UE Policy
+Association. -/
+@[req "REQ-23502-4.16.11.1-003"]
+def relocationNeedsUePolicy (oldPcf newPcf : Nat) : Bool := oldPcf != newPcf
+
+/-- The UE Policy Container of the create request. -/
+structure UePolicyContainer where
+  psis : List Nat
+  osId : Option Nat
   andsp : Bool
   urspReporting : Bool
   urspInEps : Bool
-  n3iwfBySlice : Bool
-  tngfBySlice : Bool
   deriving DecidableEq, Repr
 
-/-- The create request of the AMF. -/
+/-- Npcf_UEPolicyControl Create request. -/
 structure UePolicyRequest where
   supi : Nat
+  access : AmAccessData
   internalGroups : List Nat
-  psis : List Nat
-  osId : Option Nat
-  capabilities : UeCapabilities
-  hPcfId : Option Nat := none
-  notifyProvisioning : Bool := false
+  container : UePolicyContainer
   deriving DecidableEq, Repr
 
-/-- The create request carries identity, location data, group list and the UE
-Policy Container; in roaming the AMF may add the selected H-PCF, it forwards the
-slice based N3IWF and TNGF selection capabilities and may ask to be notified when
-ANDSP provisioning has finished. -/
-@[req "REQ-23502-4.16.11.1-007" "REQ-23502-4.16.11.1-008" "REQ-23502-4.16.11.1-009"
-  "REQ-23502-4.16.11.1-010"]
-def createUePolicy (supi : Nat) (groups psis : List Nat) (os : Option Nat)
-    (c : UeCapabilities) (hpcf : Option Nat) (notify : Bool) : UePolicyRequest :=
-  { supi, internalGroups := groups, psis, osId := os, capabilities := c,
-    hPcfId := hpcf, notifyProvisioning := notify }
+/-- The create request carries the SUPI, may include the access information, and
+carries the Internal Group ID list and the UE Policy Container. -/
+@[req "REQ-23502-4.16.11.1-007"]
+def createUePolicy (supi : Nat) (access : AmAccessData) (groups : List Nat)
+    (container : UePolicyContainer) : UePolicyRequest :=
+  { supi, access, internalGroups := groups, container }
 
-/-- Capabilities survive the forwarding. -/
-theorem createUePolicy_capabilities (supi : Nat) (g p : List Nat) (os : Option Nat)
-    (c : UeCapabilities) (h : Option Nat) (n : Bool) :
-    (createUePolicy supi g p os c h n).capabilities = c := rfl
+/-- In roaming, the AMF may give the V-PCF the PCF ID of the selected H-PCF. -/
+@[req "REQ-23502-4.16.11.1-008" "REQ-23502-4.16.12.1.1-001"]
+def hpcfIdForVpcf (roaming provide : Bool) (hpcf : Nat) : Option Nat :=
+  if roaming && provide then some hpcf else none
+
+/-- Support of the UE for slice based N3IWF and TNGF selection. -/
+structure SliceSelectionSupport where
+  n3iwf : Bool
+  tngf : Bool
+  deriving DecidableEq, Repr
+
+/-- At initial registration, the support received from the UE shall be indicated
+to the PCF. -/
+@[req "REQ-23502-4.16.11.1-009"]
+def registrationSliceSupport (initialRegistration : Bool) (received : SliceSelectionSupport) :
+    Option SliceSelectionSupport :=
+  if initialRegistration && (received.n3iwf || received.tngf) then some received else none
+
+/-- At a modification the AMF may indicate the support. -/
+@[req "REQ-23502-4.16.12.1.1-002"]
+def modificationSliceSupport (indicate : Bool) (received : SliceSelectionSupport) :
+    Option SliceSelectionSupport :=
+  if indicate && (received.n3iwf || received.tngf) then some received else none
+
+/-- The AMF may ask the PCF for a notification when the UE has been provisioned
+with ANDSP/WLANSP carrying slice information. -/
+@[req "REQ-23502-4.16.11.1-010"]
+def provisioningNoticeRequest (request : Bool) : List String :=
+  if request then ["ANDSP/WLANSP with slice information provisioned"] else []
 
 /-- UE context policy control data held in the UDR. -/
 structure UeContextData where
   pei : Nat
   osId : Option Nat
-  capabilities : UeCapabilities
+  urspReporting : Bool
+  urspInEps : Bool
+  andsp : Bool
   deriving DecidableEq, Repr
 
-/-- The H-PCF stores the UE context data received at initial registration and may
-read it back after an AMF and PCF change; the H-UDR returns the subscribed data. -/
-@[req "REQ-23502-4.16.11.1-011" "REQ-23502-4.16.11.1-012" "REQ-23502-4.16.11.1-013"
-  "REQ-23502-4.16.11.1-017"]
-def ueContext (stored : Option UeContextData) (received : Option UeContextData) :
-    Option UeContextData := received <|> stored
+/-- Nudr_DM_Create of the UE context data. -/
+structure UeContextCreate where
+  operation : String
+  dataSet : String
+  dataSubset : String
+  data : UeContextData
+  deriving DecidableEq, Repr
 
-/-- A V-PCF may fetch the URSP guidance of inbound roamers' PLMN, and the H-PCF
-may hand the V-PCF the ANDSP indication that the request lacked. -/
-@[req "REQ-23502-4.16.11.1-014" "REQ-23502-4.16.11.1-018"]
-def andspIndication (inRequest inUdr : Option Bool) : Option Bool := inRequest <|> inUdr
+/-- A UE Policy Container received at initial registration may be stored in the
+UDR by the H-PCF. -/
+@[req "REQ-23502-4.16.11.1-011"]
+def storeUeContext (initialRegistration store : Bool) (pei : Nat)
+    (received : Option UePolicyContainer) : Option UeContextCreate :=
+  if initialRegistration && store then
+    received.map fun c =>
+      { operation := "Nudr_DM_Create", dataSet := "Policy Data",
+        dataSubset := "UE context policy control data",
+        data := ⟨pei, c.osId, c.urspReporting, c.urspInEps, c.andsp⟩ }
+  else none
 
-/-- The create response may carry policy control request triggers, the PCF may
-register in the BSF if it did not at the AM association, and get or store the 5G
-VN group data for each Internal Group ID. -/
-@[req "REQ-23502-4.16.11.1-015" "REQ-23502-4.16.11.1-016" "REQ-23502-4.16.11.1-019"
-  "REQ-23502-4.16.11.1-020"]
-def vnGroupCache (cache : List (Nat × List Nat)) (groups : List Nat)
-    (fetch : Nat → List Nat) : List (Nat × List Nat) :=
-  groups.foldl (fun acc g => if acc.any (·.1 == g) then acc else acc ++ [(g, fetch g)]) cache
+/-- The H-PCF may invoke Nudr_DM_Query towards the H-UDR. -/
+@[req "REQ-23502-4.16.11.1-012"]
+def uePolicyUdrQuery (invoke : Bool) (supi : Nat) : Option (String × String × Nat) :=
+  if invoke then some ("Nudr_DM_Query", "H-UDR", supi) else none
 
-/-- The PCF may subscribe to the subscription data, the VN group data and the
-analytics. -/
-@[req "REQ-23502-4.16.11.1-021" "REQ-23502-4.16.11.1-022" "REQ-23502-4.16.11.1-023"]
+/-- A retrieval of the application guidance on URSP rules. -/
+structure GuidanceRetrieval where
+  operation : String
+  dataSet : String
+  dataSubset : String
+  inboundPlmns : List Nat
+  deriving DecidableEq, Repr
+
+/-- The V-PCF may retrieve, if not available, the URSP rule guidance for inbound
+roamers, with a query or a subscription keyed on their PLMN IDs. -/
+@[req "REQ-23502-4.16.11.1-014"]
+def vpcfGuidanceRetrieval (available retrieve subscribe : Bool) (plmns : List Nat) :
+    Option GuidanceRetrieval :=
+  if !available && retrieve then
+    some { operation := if subscribe then "Nudr_DM_Subscribe" else "Nudr_DM_Query",
+           dataSet := "Application Data", dataSubset := "Service Specific Information",
+           inboundPlmns := plmns }
+  else none
+
+/-- The H-PCF may provide Policy Control Request Triggers in the create
+response. -/
+@[req "REQ-23502-4.16.11.1-015"]
+def createResponseTriggers (provide : Bool) (triggers : List Nat) : Option (List Nat) :=
+  if provide then some triggers else none
+
+/-- The (H-)PCF may register in the BSF as the PCF serving the UE, if it did not
+do so at the AM Policy Association establishment. -/
+@[req "REQ-23502-4.16.11.1-016"]
+def uePcfRegistration (registeredAtAm register : Bool) (supiOrGpsi pcfId : Nat) :
+    Option (String × BsfAmBinding) :=
+  if registeredAtAm then none else bsfAmRegistration register supiOrGpsi pcfId
+
+/-- After an AMF relocation with a PCF change, the (H-)PCF may get the UE context
+data from the UDR: operation, Data Set and Data Subset. -/
+@[req "REQ-23502-4.16.11.1-017"]
+def relocationUeContextQuery (amfRelocated pcfChanged get : Bool) :
+    Option (String × String × String) :=
+  if amfRelocated && pcfChanged && get then
+    some ("Nudr_DM_Query", "Policy Data", "UE context policy control data")
+  else none
+
+/-- In roaming, the H-PCF may give the V-PCF the ANDSP support indication that it
+got from the H-UDR, when the create request lacked it. -/
+@[req "REQ-23502-4.16.11.1-018"]
+def andspForVpcf (roaming provide : Bool) (inRequest fromUdr : Option Bool) : Option Bool :=
+  if roaming && provide && inRequest.isNone then fromUdr else none
+
+/-- The (H-)PCF may get the 5G VN group data and membership of each Internal
+Group ID: operation, group, Data Set and Data Subset. -/
+@[req "REQ-23502-4.16.11.1-019"]
+def vnGroupQueries (get : Bool) (groups : List Nat) : List (String × Nat × String × String) :=
+  if get then
+    groups.map fun g => ("Nudr_DM_Query", g, "Subscription Data", "5G VN Group Configuration")
+  else []
+
+/-- The (H-)PCF may keep the group data, keyed by group, for other SUPIs of the
+same group. -/
+@[req "REQ-23502-4.16.11.1-020"]
+def vnGroupStore (store : Bool) (cache : List (Nat × List Nat)) (group : Nat) (data : List Nat) :
+    List (Nat × List Nat) :=
+  if store then (group, data) :: cache.filter (·.1 != group) else cache
+
+/-- The (H-)PCF may ask the UDR for notifications of changes of the UE context
+policy control data. -/
+@[req "REQ-23502-4.16.11.1-021"]
+def udrUeSubscribe (subscribe : Bool) (supi dnn snssai : Nat) (target : String)
+    (correlationId : Option Nat) : Option UdrSubscription :=
+  if subscribe then
+    some { dataSet := "Policy Data", supi, dnn, snssai, notificationTarget := target,
+           correlationId, continuousReporting := true,
+           dataSubsets := ["UE context policy control data"] }
+  else none
+
+/-- Nudr_DM_Subscribe on the 5G VN group data of one group. -/
+structure VnSubscription where
+  dataSet : String
+  dataSubset : String
+  group : Nat
+  notificationTarget : String
+  correlationId : Option Nat
+  continuousReporting : Bool
+  deriving DecidableEq, Repr
+
+/-- The (H-)PCF may ask for notifications of changes of the 5G VN group data of
+each Internal Group ID. -/
+@[req "REQ-23502-4.16.11.1-022"]
+def udrVnSubscriptions (subscribe : Bool) (groups : List Nat) (target : String)
+    (correlationId : Option Nat) : List VnSubscription :=
+  if subscribe then
+    groups.map fun g =>
+      ⟨"Subscription Data", "5G VN Group Configuration", g, target, correlationId, true⟩
+  else []
+
+/-- Without roaming the PCF may subscribe to analytics; a PCF that subscribes to
+the UDR does so here. -/
+@[req "REQ-23502-4.16.11.1-023"]
 def ueSubscriptions (p : PcfPolicy) : List Action :=
   (if p.subscribesUdr then [.udrSubscribe] else []) ++
   (if p.usesNwdaf && !p.roaming then [.nwdafSubscribe] else [])
 
-/-- The UE policy container and its destination. -/
-structure UePolicyUpdate where
-  container : List UInt8
-  triggers : List String
-  viaVpcf : Bool
-  deriving DecidableEq, Repr
+/-- The (H-)PCF may create the UE policy container with the UE policy
+information. -/
+@[req "REQ-23502-4.16.12.1.1-004" "REQ-23502-4.16.12.1.2-003" "REQ-23502-4.16.12.2-005"]
+def createPolicyContainer (create : Bool) (uePolicyInfo : List UInt8) : Option (List UInt8) :=
+  if create then some uePolicyInfo else none
 
-/-- AMF initiated modification: the AMF may add the selected H-PCF and the slice
-capabilities; the H-PCF sends the container in the update notification when
-roaming. -/
-@[req "REQ-23502-4.16.12.1.1-001" "REQ-23502-4.16.12.1.1-002" "REQ-23502-4.16.12.1.1-003"
-  "REQ-23502-4.16.12.1.1-004"]
-def ueUpdate (p : PcfPolicy) (container : List UInt8) (triggers : List String) :
-    UePolicyUpdate := { container, triggers, viaVpcf := p.roaming }
+/-- In roaming, the H-PCF may send the UE policy container in the update
+notification. -/
+@[req "REQ-23502-4.16.12.1.1-005" "REQ-23502-4.16.12.1.2-004" "REQ-23502-4.16.12.2-006"]
+def hpcfUpdateNotify (roaming includeContainer : Bool) (container : List UInt8) :
+    Option (String × List UInt8) :=
+  if roaming && includeContainer then
+    some ("Npcf_UEPolicyControl_UpdateNotify", container)
+  else none
 
-/-- A modification carrying the UE policy container, with or without AMF
-relocation. -/
-@[req "REQ-23502-4.16.12.1.1-005" "REQ-23502-4.16.12.1.2-001" "REQ-23502-4.16.12.1.2-002"
-  "REQ-23502-4.16.12.1.2-003"]
-def relocationMatch (met : Bool) (info : String) : Option String :=
-  if met then some info else none
+/-- When a Policy Control Request Trigger is met, the new AMF may also provide
+the matching information. -/
+@[req "REQ-23502-4.16.12.1.2-001"]
+def newAmfTriggerInfo {Info : Type} (met provide : Bool) (info : Info) : Option Info :=
+  if met && provide then some info else none
 
-/-- The roaming H-PCF sends the container through the V-PCF. -/
-@[req "REQ-23502-4.16.12.1.2-004" "REQ-23502-4.16.12.2-005" "REQ-23502-4.16.12.2-006"]
-theorem ueUpdate_roaming (p : PcfPolicy) (c : List UInt8) (t : List String)
-    (h : p.roaming = true) : (ueUpdate p c t).viaVpcf = true := h
-
-/-- PCF initiated modification: after a group data change every association of the
-group members is updated. -/
-@[req "REQ-23502-4.16.12.2-001" "REQ-23502-4.16.12.2-002" "REQ-23502-4.16.12.2-003"
-  "REQ-23502-4.16.12.2-004"]
+/-- Members of a group among the associations, as (association, group) pairs. -/
 def affected (associations : List (Nat × Nat)) (group : Nat) : List Nat :=
   (associations.filter (·.2 == group)).map (·.1)
 
-/-- New triggers and the service parameters of the V-PCF feed the URSP rules. -/
-@[req "REQ-23502-4.16.12.2-007" "REQ-23502-4.16.12.2-008" "REQ-23502-4.16.12.2-009"
-  "REQ-23502-4.16.12.2-010"]
-def urspRules (hRules vParams : List String) : List String := hRules ++ vParams
+/-- After a group data update, the (H-)PCF checks the associations of the group
+and updates those that need new UE policies. -/
+@[req "REQ-23502-4.16.12.2-002"]
+def associationsToUpdate (associations : List (Nat × Nat)) (group : Nat)
+    (needsUpdate : Nat → Bool) : List Nat :=
+  (affected associations group).filter needsUpdate
+
+/-- In roaming, the V-PCF may provide the updated Service Parameters of the V-UDR
+to the H-PCF. -/
+@[req "REQ-23502-4.16.12.2-004"]
+def vpcfServiceParameters (roaming provide : Bool) (fromVudr : Option (List Nat)) :
+    Option (String × List Nat) :=
+  if roaming && provide then fromVudr.map ("Npcf_UEPolicyControl_Update", ·) else none
+
+/-- The H-PCF may provide updated Policy Control Request Triggers. -/
+@[req "REQ-23502-4.16.12.2-007"]
+def hpcfUpdatedTriggers (provide : Bool) (old new : List Nat) : Option (List Nat) :=
+  if provide && new != old then some new else none
+
+/-- The H-PCF may use the Service Parameters received from the V-PCF to generate
+URSP rules applicable in the VPLMN: (parameter, PLMN where it applies). -/
+@[req "REQ-23502-4.16.12.2-008"]
+def vplmnUrspInputs (take : Bool) (vplmn : Nat) (fromVpcf : Option (List Nat)) :
+    List (Nat × Nat) :=
+  if take then (fromVpcf.getD []).map (·, vplmn) else []
+
+/-- In roaming, the V-PCF may also provide UE policy information to the UE. -/
+@[req "REQ-23502-4.16.12.2-009"]
+def vpcfPolicyToUe (roaming provide : Bool) (info : List UInt8) :
+    Option (String × List UInt8) :=
+  if roaming && provide then some ("UE", info) else none
+
+/-- The V-PCF may also provide updated Policy Control Request Triggers to the
+AMF. -/
+@[req "REQ-23502-4.16.12.2-010"]
+def vpcfTriggersToAmf (provide : Bool) (old new : List Nat) : Option (String × List Nat) :=
+  if provide && new != old then some ("AMF", new) else none
 
 /-- AMF initiated termination of the UE Policy Association. -/
-@[req "REQ-23502-4.16.13.1-001" "REQ-23502-4.16.13.1-002" "REQ-23502-4.16.13.1-003"
-  "REQ-23502-4.16.13.1-004"]
+@[req "REQ-23502-4.16.13.1-003" "REQ-23502-4.16.13.1-004" "REQ-23502-4.16.13.1-005"
+  "REQ-23502-4.16.13.1-006"]
 def terminateUePolicy (p : PcfPolicy) (amAssociationRemains countersRemain : Bool) :
     List Action :=
   (if p.subscribesUdr then [.udrUnsubscribe] else []) ++
@@ -208,26 +421,54 @@ def terminateUePolicy (p : PcfPolicy) (amAssociationRemains countersRemain : Boo
   (if p.usesNwdaf && !p.roaming then [.nwdafUnsubscribe] else []) ++
   (if p.usesChf then [if countersRemain then .chfModifyReport else .chfTerminateReport] else [])
 
-/-- The PCF deregisters from the BSF only when no AM association for the UE
-remains; counters may be stored and analytics unsubscribed. -/
-@[req "REQ-23502-4.16.13.1-005" "REQ-23502-4.16.13.1-006" "REQ-23502-4.16.13.1-007"
-  "REQ-23502-4.16.13.1-008"]
+/-- The BSF registration is kept while an AM Policy Association remains. -/
 theorem bsf_kept_with_am (p : PcfPolicy) (c : Bool) :
     Action.bsfDeregister ∉ terminateUePolicy p true c := by
   cases p; cases c <;> simp [terminateUePolicy]
 
-/-- A PCF initiated removal deletes the UE policies, keeps the association with a
-default profile, or notifies the AMF of the removal. -/
-inductive Removal where
-  | removeAndNotify
-  | keepWithDefault
-  deriving DecidableEq, Repr
+/-- In roaming, the V-PCF may interact with the H-PCF at the termination. -/
+@[req "REQ-23502-4.16.13.1-002"]
+def vpcfHpcfInteraction (roaming interact : Bool) : Option Interaction :=
+  if roaming && interact then
+    some { client := "V-PCF", server := "H-PCF", purpose := .uePolicy }
+  else none
 
-/-- What a PCF does when it decides to remove the UE policies. -/
-@[req "REQ-23502-4.16.13.2-001" "REQ-23502-4.16.13.2-002" "REQ-23502-4.16.13.2-003"
-  "REQ-23502-4.16.13.2-004"]
-def removeUePolicy (defaultProfile : Bool) : Removal :=
-  if defaultProfile then .keepWithDefault else .removeAndNotify
+/-- Without roaming the H-PCF may unsubscribe from the analytics. -/
+@[req "REQ-23502-4.16.13.1-007"]
+def ueAnalyticsUnsubscription (p : PcfPolicy) : List Action :=
+  (terminateUePolicy p false false).filter (· == .nwdafUnsubscribe)
+
+/-- The H-PCF may invoke the spending limit procedure to unsubscribe from the
+policy counters, or to modify the subscription when a remaining policy
+association requires reporting. -/
+@[req "REQ-23502-4.16.13.1-008"]
+def ueCounterRelease (invoke remaining : Bool) : Option Retrieval :=
+  if invoke then some (if remaining then .intermediate else .final) else none
+
+/-- Steps 3 to 9 of the PCF initiated UE Policy Association Modification. -/
+def modificationSteps : List Nat := [3, 4, 5, 6, 7, 8, 9]
+
+/-- The PCF may remove the UE policies in the UE by running those steps. -/
+@[req "REQ-23502-4.16.13.2-001"]
+def removeUePolicies (initiate : Bool) : List Nat := if initiate then modificationSteps else []
+
+/-- Alternatively the PCF may update the UE policies from a default profile, by
+the same steps. -/
+@[req "REQ-23502-4.16.13.2-002"]
+def applyDefaultProfile (decide : Bool) (profile : List UInt8) :
+    Option (List UInt8 × List Nat) :=
+  if decide then some (profile, modificationSteps) else none
+
+/-- The PCF may notify the AMF of the removal of the UE Policy Association. -/
+@[req "REQ-23502-4.16.13.2-003"]
+def removalNotice (notify : Bool) : Option String :=
+  if notify then some "Npcf_UEPolicyControl_UpdateNotify" else none
+
+/-- With a default profile the PCF may keep the association; steps 5, 6 and 7
+are then not executed. -/
+@[req "REQ-23502-4.16.13.2-004"]
+def removalSteps (defaultApplied maintain : Bool) : List Nat :=
+  if defaultApplied && maintain then [] else [5, 6, 7]
 
 /-- No access and mobility policy change from application traffic in home routed
 PDU Sessions. -/
@@ -240,64 +481,178 @@ inductive Discovery where
   | bindingViaAmf
   deriving DecidableEq, Repr
 
-/-- The PCF subscribes to the BSF or provides its binding to the AMF, then may
-change the access and mobility policy (for example the RFSP index) on reports. -/
-@[req "REQ-23502-4.16.14.2.1-001" "REQ-23502-4.16.14.2.1-002" "REQ-23502-4.16.14.2.2-001"
-  "REQ-23502-4.16.14.2.2-002"]
-def onReport (viaBsf : Bool) (rfsp : Nat) (newRfsp : Option Nat) : Discovery × Nat :=
-  (if viaBsf then .bsfSubscription else .bindingViaAmf, newRfsp.getD rfsp)
+/-- When the access and mobility policy depends on the application in use, or on
+SM Policy Associations of a DNN and S-NSSAI, the PCF either subscribes to the BSF
+or gives its binding to the AMF with a request for notification, according to
+operator policy. -/
+@[req "REQ-23502-4.16.14.2.1-001" "REQ-23502-4.16.14.2.2-001"]
+def amDiscovery (depends viaBsf : Bool) (dnn snssai : Nat) : Option (Discovery × Nat × Nat) :=
+  if depends then some (if viaBsf then .bsfSubscription else .bindingViaAmf, dnn, snssai)
+  else none
 
-/-- A planned data transfer with QoS requirements policy. -/
-structure PdtqPolicy where
-  reference : Nat
-  selected : Bool := false
+/-- Reports on which the access and mobility policy may change. -/
+inductive AmReport where
+  | applicationStart
+  | applicationStop
+  | smAssociationEstablished
   deriving DecidableEq, Repr
 
-/-- The AF selects one of several PDTQ policies, or none; the selection is
-reported to the PCF and stored. -/
-@[req "REQ-23502-4.16.15.1-001" "REQ-23502-4.16.15.1-002" "REQ-23502-4.16.15.1-003"]
-def selectPdtq (candidates : List PdtqPolicy) (choice : Option Nat) : List PdtqPolicy :=
-  candidates.map fun p => { p with selected := choice == some p.reference }
+/-- The PCF checks operator policies and then may change the access and mobility
+policy (for example the RFSP index) on a report. -/
+@[req "REQ-23502-4.16.14.2.1-002" "REQ-23502-4.16.14.2.2-002"]
+def onReport {Policy : Type} (operatorAllows change : Bool) (report : Option AmReport)
+    (current new : Policy) : Policy :=
+  if report.isSome && operatorAllows && change then new else current
 
-/-- At most the chosen reference is selected. -/
-theorem selectPdtq_only_choice (c : List PdtqPolicy) (r : Nat) (p : PdtqPolicy)
-    (h : p ∈ selectPdtq c (some r)) (hs : p.selected = true) : p.reference = r := by
-  simp only [selectPdtq, List.mem_map] at h
-  obtain ⟨q, _, rfl⟩ := h
-  simp only [beq_iff_eq, Option.some.injEq] at hs
-  exact hs.symm
+/-- What the AF does with several PDTQ policies. -/
+structure PdtqSelection where
+  informPcf : Option Nat
+  storedInUdr : Option Nat
+  deriving DecidableEq, Repr
 
-/-- Negotiation: the NEF authorizes the AF, maps the ASP to DNN and S-NSSAI (else
-the PCF does), and the PCF analytics filter may carry them. -/
-@[req "REQ-23502-4.16.15.2.1-001" "REQ-23502-4.16.15.2.1-002" "REQ-23502-4.16.15.2.1-003"
-  "REQ-23502-4.16.15.2.1-004"]
+/-- With more than one PDTQ policy the AF selects one of them and informs the
+PCF; the selection may then be stored in the UDR. -/
+@[req "REQ-23502-4.16.15.1-001"]
+def afSelectsPdtq (policies : List Nat) (choice : Nat) (store : Bool) : PdtqSelection :=
+  if policies.length > 1 then
+    let selected := policies[choice % policies.length]?
+    { informPcf := selected, storedInUdr := if store then selected else none }
+  else { informPcf := none, storedInUdr := none }
+
+/-- At a renegotiation the PCF may determine a new candidate list and notify the
+AF through the NEF: (receiver, list), in order. -/
+@[req "REQ-23502-4.16.15.1-002"]
+def pdtqRenegotiation (determine : Bool) (candidates : List Nat) : List (String × List Nat) :=
+  if determine then [("NEF", candidates), ("AF", candidates)] else []
+
+/-- The AF may select one of the new policies or accept none, and notifies the
+PCF of that decision. -/
+@[req "REQ-23502-4.16.15.1-003"]
+def afPdtqDecision (candidates : List Nat) (choice : Option Nat) : String × Option Nat :=
+  ("PCF", choice.filter candidates.contains)
+
+/-- The NEF may authenticate and authorize the AF before serving the request. -/
+@[req "REQ-23502-4.16.15.2.1-001"]
+def nefAdmitsPdtq (check authenticated authorized : Bool) : Bool :=
+  !check || (authenticated && authorized)
+
+/-- A PDTQ policy request. -/
+structure PdtqRequest where
+  aspId : Nat
+  numberOfUes : Nat
+  desiredWindows : List (Nat × Nat)
+  qos : Sum Nat (List (Nat × Nat))
+  alternativeRequirements : Option (List Nat)
+  networkArea : List Nat
+  requestForNotification : Bool
+  applicationId : Nat
+
+/-- The NEF may translate the information of the AF by local policy, and invokes
+Npcf_PDTQPolicyControl_Create towards the H-PCF. -/
+@[req "REQ-23502-4.16.15.2.1-003"]
+def nefPdtqCreate (translate : Bool) (localPolicy : PdtqRequest → PdtqRequest)
+    (fromAf : PdtqRequest) : String × PdtqRequest :=
+  ("Npcf_PDTQPolicyControl_Create", if translate then localPolicy fromAf else fromAf)
+
+/-- The NEF may map the ASP ID into DNN and S-NSSAI, and a PCF configured to do so
+maps it when the NEF did not provide them. -/
+@[req "REQ-23502-4.16.15.2.1-002" "REQ-23502-4.16.15.2.1-004"]
 def mapAsp (authorized : Bool) (nefMap pcfMap : Option (Nat × Nat)) : Option (Nat × Nat) :=
   if authorized then nefMap <|> pcfMap else none
 
-/-- The analytics filter carries the DNN, S-NSSAI and application, and the
-reference is stored with the policy. -/
-@[req "REQ-23502-4.16.15.2.1-005" "REQ-23502-4.16.15.2.1-006"]
-def storePdtq (udr : List PdtqPolicy) (p : PdtqPolicy) : List PdtqPolicy :=
-  udr.filter (·.reference != p.reference) ++ [p]
+/-- The H-PCF may give DNN, S-NSSAI and Application ID as Analytics Filter
+Information. -/
+@[req "REQ-23502-4.16.15.2.1-005"]
+def pdtqAnalyticsFilter (provide : Bool) (dnn snssai application : Nat) :
+    Option (Nat × Nat × Nat) :=
+  if provide then some (dnn, snssai, application) else none
 
-/-- PDTQ warning: with no new candidate the previous policy is kept and the AF
-response only carries the reference. -/
-@[req "REQ-23502-4.16.15.2.2-001" "REQ-23502-4.16.15.2.2-002" "REQ-23502-4.16.15.2.2-003"]
+/-- A PDTQ policy and its reference. -/
+structure PdtqPolicy where
+  reference : Nat
+  window : Nat × Nat
+  deriving DecidableEq, Repr
+
+/-- Nudr_DM_Create or Nudr_DM_Update of a PDTQ policy. -/
+structure PdtqStore where
+  operation : String
+  dataSet : String
+  dataSubset : String
+  policy : PdtqPolicy
+  deriving DecidableEq, Repr
+
+/-- The H-PCF may store the PDTQ Reference ID with the new policy in the UDR. -/
+@[req "REQ-23502-4.16.15.2.1-006"]
+def storePdtqInUdr (store alreadyStored : Bool) (policy : PdtqPolicy) : Option PdtqStore :=
+  if store then
+    some { operation := if alreadyStored then "Nudr_DM_Update" else "Nudr_DM_Create",
+           dataSet := "Policy Data",
+           dataSubset := "Planned Data Transfer with QoS requirements", policy }
+  else none
+
+/-- The H-PCF may request the stored PDTQ policies from the UDR. -/
+@[req "REQ-23502-4.16.15.2.2-001"]
+def udrPdtqQuery (query : Bool) : Option DmQuery :=
+  if query then
+    some { operation := "Nudr_DM_Query", dataSet := "Policy Data",
+           dataSubset := "Planned Data Transfer with QoS requirements" }
+  else none
+
+/-- PDTQ warning: with no new candidate the previous policy is kept and nothing is
+sent to the ASP. -/
+@[req "REQ-23502-4.16.15.2.2-002"]
 def pdtqWarning (previous : PdtqPolicy) (candidates : List PdtqPolicy) :
-    Nat × Option (List PdtqPolicy) :=
-  (previous.reference, if candidates.isEmpty then none else some candidates)
+    PdtqPolicy × Option (String × List PdtqPolicy) :=
+  if candidates.isEmpty then (previous, none)
+  else (previous, some ("Npcf_PDTQPolicyControl_Notify", candidates))
 
-/-- Forwarding of URSP enforcement reports to the PCF for the UE: subscribe at the
-BSF, or give the PCF binding to the AMF, possibly for several DNN/S-NSSAI. -/
-@[req "REQ-23502-4.16.16.2-001" "REQ-23502-4.16.16.2-002" "REQ-23502-4.16.16.2-003"
-  "REQ-23502-4.16.16.2-004"]
+/-- The answer of the AF to a warning: (reference, policy in the answer, policy
+kept). When the AF selects none, the answer carries only the reference and the
+previously negotiated policy is kept. -/
+@[req "REQ-23502-4.16.15.2.2-003"]
+def afPdtqResponse (previous : PdtqPolicy) (selected : Option PdtqPolicy) :
+    Nat × Option PdtqPolicy × PdtqPolicy :=
+  match selected with
+  | none => (previous.reference, none, previous)
+  | some p => (previous.reference, some p, p)
+
+/-- A (H-)PCF that asks the UE to report URSP rule enforcement subscribes to the
+BSF or gives its binding to the AMF, according to operator policy. -/
+@[req "REQ-23502-4.16.16.2-001"]
+def urspDiscovery (reportingIndicated viaBsf : Bool) : Option Discovery :=
+  if reportingIndicated then some (if viaBsf then .bsfSubscription else .bindingViaAmf)
+  else none
+
+/-- Nbsf_Management_Subscribe may be invoked for several (DNN, S-NSSAI) of the
+same SUPI. -/
+@[req "REQ-23502-4.16.16.2-002"]
 def urspSubscriptions (supi : Nat) (combos : List (Nat × Nat)) : List (Nat × Nat × Nat) :=
   combos.map fun c => (supi, c.1, c.2)
 
-/-- With local breakout the H-PCF asks the V-PCF, by a policy control request
-trigger, to forward the reported connection capabilities. -/
-@[req "REQ-23502-4.16.16.3-001" "REQ-23502-4.16.16.3-002" "REQ-23502-4.16.16.3-003"]
-def forwardToHpcf (requested : Bool) (capabilities : List Nat) : List Nat :=
-  if requested then capabilities else []
+/-- The SMF may give the PCF of the session the binding of the PCF for the UE
+(address, instance ID) that it received from the AMF. -/
+@[req "REQ-23502-4.16.16.2-003"]
+def smfForwardsBinding (provide : Bool) (fromAmf : Option (Nat × Nat)) : Option (Nat × Nat) :=
+  if provide then fromAmf else none
+
+/-- The (H-)PCF for the UE checks operator policies and then may decide on the
+reported URSP rule enforcement. -/
+@[req "REQ-23502-4.16.16.2-004" "REQ-23502-4.16.16.3-003"]
+def urspAwareDecision {Decision : Type} (operatorAllows use : Bool) (enforced : List Nat)
+    (decide : List Nat → Decision) (current : Decision) : Decision :=
+  if operatorAllows && use then decide enforced else current
+
+/-- If the UE supports the reporting, the H-PCF may ask the V-PCF, by a Policy
+Control Request Trigger, to forward the reported Connection Capabilities. -/
+@[req "REQ-23502-4.16.16.3-001"]
+def urspForwardTrigger (ueSupports request : Bool) : Option (String × String) :=
+  if ueSupports && request then some ("V-PCF", "report Connection Capabilities") else none
+
+/-- With the reporting indicated and forwarding requested, the V-PCF subscribes to
+the BSF of the VPLMN or gives its binding to the AMF, by operator policy. -/
+@[req "REQ-23502-4.16.16.3-002"]
+def vpcfUrspDiscovery (reportingIndicated forwardingRequested viaBsf : Bool) :
+    Option Discovery :=
+  if reportingIndicated && forwardingRequested then urspDiscovery true viaBsf else none
 
 end FiveGLean.TS23502.PolicyServices

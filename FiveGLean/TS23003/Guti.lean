@@ -270,7 +270,6 @@ inductive TlliType where
   deriving DecidableEq, Repr
 
 /-- The type of a TLLI according to table 1 (bits 31 to 27). -/
-@[req "REQ-23003-2.6-001"]
 def Tlli.type (t : Tlli) : TlliType :=
   if 3 * 2 ^ 30 ≤ t.val then .localTlli
   else if 2 ^ 31 ≤ t.val then .foreignTlli
@@ -594,7 +593,6 @@ def mapGutiToUtran (g : Guti) : UtranIdentity :=
 /-- The full P-TMSI Signature sent by the UE: the mapped 8 most significant
 bits followed by the two remaining octets filled by the UE according to
 TS 33.401 (a parameter of the mapping). -/
-@[req "REQ-23003-2.8.2.1.2-002"]
 def utranSignature (u : UtranIdentity) (fill : Fin (2 ^ 16)) : PtmsiSignature :=
   ⟨u.sigTop.val * 2 ^ 16 + fill.val, by have := u.sigTop.isLt; omega⟩
 

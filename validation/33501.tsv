@@ -886,3 +886,153 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-012	FiveGLean.TS33501.amfOn
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-013	FiveGLean.TS33501.amfOnSdmNotification	2e762860f5e291da	7eea2dcc931def3a	7f4dea0aab5b74c3	n.container.getD (construct ())
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-013	FiveGLean.TS33501.amf_forwards_ack	2c25c3b30ff958a2	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo false (some c) = some (.mac c.mac)
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-010	FiveGLean.TS33501.amf_forwards_ack	85c40609c0aa81e4	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo true (some c) = some (.container c.raw)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-011	FiveGLean.TS33501.amf_forwards_ack	e396c548c79690b8	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo false (some c) = some (.mac c.mac)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-021	FiveGLean.TS33501.amf_forwards_ack	42326c890f2946fc	0a97c761aa32c795	8cedb50b4857acaf	states the SoR choice between container and MAC: nothing states that the UPU container is always sent
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-015	FiveGLean.TS33501.meApplyUpu	1220222425f9e64e	b8515dac484a0277	25d9450c7f55c61b	toUsim := d.securedForUsim
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-016	FiveGLean.TS33501.meApplyUpu	c6be7cd8ae50dfb0	b8515dac484a0277	25d9450c7f55c61b	meStores := d.forMe
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-017	FiveGLean.TS33501.protected_header_used	ff4dbcf2646dfeea	bb96e2b38eb5b928	2f1e4d7605d1d137	(meApplyUpu true true clear d).header = some h
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-004	FiveGLean.TS33501.udmHeaderProtection	e3e49f675edd1902	d27f52143bc163a0	9b1515f0002ee137	returns an unnamed pair of Booleans: the code does not say what is included or required
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-005	FiveGLean.TS33501.udmHeaderProtection	d005052d2716e01d	d27f52143bc163a0	9b1515f0002ee137	returns an unnamed pair of Booleans: the code does not say what is included or required
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-020	FiveGLean.TS33501.header_capability_learned	a8f0ecddc9b84980	fad97c677b12ee69	0b7b29a4fd53a09b	nothing states that the capability is inside the acknowledgement message
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-023	FiveGLean.TS33501.header_capability_learned	62be30fbdc08d459	fad97c677b12ee69	0b7b29a4fd53a09b	udmStoreCapability stored (ueAckCapability true) = some true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-005	FiveGLean.TS33501.udmDeliverSor	56c78b6ab3314250	78c9922c962e5d73	0121538c43d6dc87	if amfSupportsContainer then .container (encode d) else d
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-001	FiveGLean.TS33501.udmDeliverSor	e1149bb626a5fdf2	78c9922c962e5d73	0121538c43d6dc87	let r := protect ackRequested listOrPacket
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-004	FiveGLean.TS33501.udmDeliverSor	78d6749378013f55	78c9922c962e5d73	0121538c43d6dc87	if amfSupportsContainer then .container (encode d) else d
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-005	FiveGLean.TS33501.udmDeliverSor	0c8e939868a79b6e	78c9922c962e5d73	0121538c43d6dc87	r.xmac.bind (udmStoreExpected ackRequested)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-002	FiveGLean.TS33501.udm_gets_mac_from_ausf	3031a1b580a8b719	c4e551f7b32e3765	0bc0b3569e6c0023	(protect ackRequested l).mac (protect ackRequested l).counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-004	FiveGLean.TS33501.udm_requests_and_stores_xmac	85c3aaad712c6b99	f06d29fb6dde32fd	b9fb052a725c175b	(udmDeliverSor supports true l protect encode).2 = some x
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-006	FiveGLean.TS33501.udm_requests_and_stores_xmac	0c8e939868a79b6e	f06d29fb6dde32fd	b9fb052a725c175b	(udmDeliverSor supports true l protect encode).2 = some x
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-003	FiveGLean.TS33501.udm_requests_and_stores_xmac	eeb845a4373380b5	f06d29fb6dde32fd	b9fb052a725c175b	(udmDeliverSor supports true l protect encode).2 = some x
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-008	FiveGLean.TS33501.udm_requests_and_stores_xmac	b90d032fdf858a24	f06d29fb6dde32fd	b9fb052a725c175b	states the SoR delivery only, not the UE parameters update
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.1-007	FiveGLean.TS33501.amfSorToUe	2109827fa2f33750	a1a2e203e587748f	b68dd64793c1db2f	returns bare octets: no Registration Accept message carries them
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-008	FiveGLean.TS33501.amfSorToUe	c84c08f1d8243eb2	a1a2e203e587748f	b68dd64793c1db2f	| d => encode d
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.1-009	FiveGLean.TS33501.amfSorToUe	27a5f5a8e7700f40	a1a2e203e587748f	b68dd64793c1db2f	returns bare octets: no Registration Accept message carries them
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-011	FiveGLean.TS33501.ueAckAtRegistration	1957e6130fbc1e17	d9aef697d3638075	88eb4c24ef62a1f3	(ueOnSor macOf ackOf u m).2.map .registrationComplete
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-012	FiveGLean.TS33501.ueAckAtRegistration	2ddab22281536e04	d9aef697d3638075	88eb4c24ef62a1f3	(ueOnSor macOf ackOf u m).2.map .registrationComplete
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-008	FiveGLean.TS33501.ueAckOverNasTransport	25a4cc86b11842bd	815e4547e3bba8fb	4ad4f30d59872bef	(ueOnSor macOf ackOf u m).2.map .ulNasTransport
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-009	FiveGLean.TS33501.ueAckOverNasTransport	a39392d08e448d9c	815e4547e3bba8fb	4ad4f30d59872bef	(ueOnSor macOf ackOf u m).2.map .ulNasTransport
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-018	FiveGLean.TS33501.ueAckOverNasTransport	75becaf5694e9079	815e4547e3bba8fb	4ad4f30d59872bef	UPU sentence linked to a declaration that runs the SoR check without the UPU acknowledgement MAC
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.1-019	FiveGLean.TS33501.ueAckOverNasTransport	873c8aa514499a28	815e4547e3bba8fb	4ad4f30d59872bef	SoR shaped declaration with an abstract MAC, Annex A.20 and the UPU container are not stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-006	FiveGLean.TS33501.udmDeliverUpu	0523b2443a990345	e959f783bc2282bc	03c76343ff781db7	udmDeliverSor amfSupportsContainer ackRequested upuData protect encode
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-009	FiveGLean.TS33501.udmDeliverUpu	451932d2b1fa3ebf	e959f783bc2282bc	03c76343ff781db7	udmDeliverSor amfSupportsContainer ackRequested upuData protect encode
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.16.3-002	FiveGLean.TS33501.nidd_uses_tls	7037e4d159524132	b3327375e36002e7	8399afede57b738f	.tls ∈ mandatory .nefAf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-002	FiveGLean.TS33501.validLongTermKey	aee6e4f5153b081e	b826082029f3a7eb	ce4dcf5efc07258f	k.length == 16 || k.length == 32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-011	FiveGLean.TS33501.kseaf_stays_in_seaf	30b6456e3daca81f	85445ffcc6a5d8b3	240379da4db375af	transferAllowed t = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-007	FiveGLean.TS33501.ausfStoreKausf	18901c4aed63abdd	ba2c18cc1586f1c5	7f8a3e8579783e47	if success then some new else stored
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-008	FiveGLean.TS33501.ausfStoreKausf	b862815bb9f7a5f7	ba2c18cc1586f1c5	7f8a3e8579783e47	if success then some new else stored
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.2.1-009	FiveGLean.TS33501.ausfStoreKausf	f0ccd0d93e7fc7c6	ba2c18cc1586f1c5	7f8a3e8579783e47	the success criterion of each method listed under the sentence is a Bool argument
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-010	FiveGLean.TS33501.ueOnEapSuccess	bb32ef9373ceeefa	1b7c871988faabed	61912f5876ad6087	{ latest := some k, pending := none }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-018	FiveGLean.TS33501.meOnUsimState	95758418be84495d	7f42217e69b822b6	42160f3e151fb087	{ context := none, kausf := none, kseaf := none }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-019	FiveGLean.TS33501.meOnUsimState	73f5554a0bfed157	7f42217e69b822b6	42160f3e151fb087	.removedWhilePoweredOn
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-020	FiveGLean.TS33501.meOnUsimState	1cfa0fd872e5a227	7f42217e69b822b6	42160f3e151fb087	.differentAtPowerUp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.2-021	FiveGLean.TS33501.meOnUsimState	ab2919941354d469	7f42217e69b822b6	42160f3e151fb087	.absentAtPowerUp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.3.3-007	FiveGLean.TS33501.encodeNgKsi	a641642e7ea89b1f	0a0561e301bee1fa	232a625e08f7450f	| none => (false, 7)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.3.3-005	FiveGLean.TS33501.refresh_and_interworking_create_kamf	1c9efdc36aace21f	0e2d12ac72cefe31	7a9e4536094153f3	KeyName.kamf ∈ createdKeys .nasKeyRefresh
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.3.3-006	FiveGLean.TS33501.refresh_and_interworking_create_kamf	5d9f3cd68fa6558e	0e2d12ac72cefe31	7a9e4536094153f3	KeyName.kamf ∈ createdKeys .epsInterworking
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-022	FiveGLean.TS33501.gnbAsKeys	c79ad34bd35053fa	c5bd9ca7493db9ad	9852ea39b9931ed7	algKey kgnbKey .rrcEnc ciphering 128
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.1-003	FiveGLean.TS33501.up_keys_from_kgnb	b5f409ec49ece9aa	28f34941c8a0ce2b	5bb3eadcd5c24e37	only the gNB derivation is stated, the sentence says ME and gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.1-004	FiveGLean.TS33501.up_keys_from_kgnb	0f160b4e47c111c8	28f34941c8a0ce2b	5bb3eadcd5c24e37	only the gNB derivation is stated, the sentence says ME and gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.1-005	FiveGLean.TS33501.rrc_keys_from_kgnb	d36817b53c92c3a4	6233f44929564d3d	1f1ffd5b8be26517	only the gNB derivation is stated, the sentence says ME and gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.2.1-006	FiveGLean.TS33501.rrc_keys_from_kgnb	8e98fdae200a1732	6233f44929564d3d	1f1ffd5b8be26517	only the gNB derivation is stated, the sentence says ME and gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.3-008	FiveGLean.TS33501.unidentified_or_tampered	f02f2bdd8a8afa07	0834b50c407e1054	869a339820b4a933	covers only the integrity failure, not the UE that cannot be identified
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-005	FiveGLean.TS33501.horizontal_sends_only_new	d8a6348eab8a6771	c6f28b51b15a0e2c	99b530347642cd37	.derived h.supi (kamfPrime x.kamf (.idle u)) k c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-006	FiveGLean.TS33501.horizontal_sends_only_new	c5f0a1b549cde9e9	c6f28b51b15a0e2c	99b530347642cd37	.derived h.supi (kamfPrime x.kamf (.idle u)) k c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-007	FiveGLean.TS33501.horizontal_sends_only_new	14abbb03b6def8e9	c6f28b51b15a0e2c	99b530347642cd37	.derived h.supi (kamfPrime x.kamf (.idle u)) k c
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-013	FiveGLean.TS33501.horizontal_sends_only_new	e637759c3ce1fae0	c6f28b51b15a0e2c	99b530347642cd37	kamfPrime x.kamf (.idle u)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-011	FiveGLean.TS33501.local_policy_decides_horizontal	863ba307bca18e83	d1a5ca916dd6202c	cf7b781f4de7d3ab	sourceContextRequest (some h) true false u k c = .current h.supi h.current h.nonCurrent
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-014	FiveGLean.TS33501.local_policy_decides_horizontal	289cc06c3343b54b	d1a5ca916dd6202c	cf7b781f4de7d3ab	.derived h.supi (kamfPrime x.kamf (.idle u)) k c
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.3-015	FiveGLean.TS33501.old_context_not_transferred	6511764d03d014ae	ed2e672facbcb775	e4cc6f6cf01b5e93	the existential kamf does not say that the old K_AMF is not sent
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.3-009	FiveGLean.TS33501.targetOnContext	104ce487f5123f32	06860d4096980cda	82c12c35e7efcd37	the step is a bare label and keeps neither the SUPI nor the context
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-010	FiveGLean.TS33501.targetOnContext	8b0fa417c618ff51	06860d4096980cda	82c12c35e7efcd37	| .notRetrievable => .identifyUser
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-016	FiveGLean.TS33501.targetOnContext	9fa853dbfb5d8644	06860d4096980cda	82c12c35e7efcd37	if useDerived then .smcWithKamfChange else .authenticate
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-017	FiveGLean.TS33501.targetSmcWithKamfChange	2e3d64bbc41bcf66	82d170a59df0edf4	8e447c6d7cda028f	{ kamfChangeFlag := true, replayedCapabilities := caps, algs, ksi }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.7.2-013	FiveGLean.TS33501.targetNewNasKeys	4bd9e23aaf192e25	c557c06e73d044e4	51562ec2c3ba5197	counts := {}
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-018	FiveGLean.TS33501.targetNewNasKeys	ebd92fc7a6125270	c557c06e73d044e4	51562ec2c3ba5197	amfNasKeys kamf (UInt8.ofNat a.integrity.val) (UInt8.ofNat a.ciphering.val)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-020	FiveGLean.TS33501.ueOnSmcWithChange	c899be67d6536e51	e2b216f1bac15733	04eee7b263662e73	let k := kamfPrime kamf (.idle regCount)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-021	FiveGLean.TS33501.ueOnSmcWithChange	a53fc522067d348c	e2b216f1bac15733	04eee7b263662e73	{ kamf := k, ksi, nas := targetNewNasKeys k a
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.9.3-023	FiveGLean.TS33501.ueOnSmcWithChange	fee73570d7af6d80	e2b216f1bac15733	04eee7b263662e73	K_gNB is derived with the uplink NAS COUNT of the Registration Request, after the reset the count of the Security Mode Complete is 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-024	FiveGLean.TS33501.ue_rekey_resets	dba1dd970b143617	5b95a8fc4a56fbd3	5a0895d37cc80b2f	(ueOnSmcWithChange kamf ksi u a).as.ncc = 0
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.3-019	FiveGLean.TS33501.ue_verifies_target_smc	5c6e22994ece785b	dbcd412634df8d37	e4178c2b654a5e8f	no command is protected, only two MAC expressions are equal
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.3-022	FiveGLean.TS33501.ue_verifies_target_smc	a1071100c93e4dad	dbcd412634df8d37	e4178c2b654a5e8f	no check of the command by the UE is stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-025	FiveGLean.TS33501.meReplaceStored	b277c84ea0fc1c62	e6b68e88c5eae104	f31a5ce8570664d7	{ usim := new, me := new }
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.1-004	FiveGLean.TS33501.AsKeyChange	5f14ffa145b76896	be4df96e04a872f0	fd28ff59915b24b7	bare list of causes, no change is performed
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-001	FiveGLean.TS33501.gnbKeyRefresh	a45cc236f7030f8e	537ae9d5104c66b3	530e483cbb51c9cb	if limit ≤ count then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-002	FiveGLean.TS33501.amfAsRekey	928aa51122c0efb2	e74bb8d58be961d0	f4aab4c82824d4c7	some (amfSendKgnb newKamf ulCount)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-003	FiveGLean.TS33501.amfAsRekey	947c326e25399282	e74bb8d58be961d0	f4aab4c82824d4c7	if newKamf = activeKamf then none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-005	FiveGLean.TS33501.nas_rekey_on_new_context	7405b59714c0eee8	c92e5d06c3b388be	a4a367c358ee158f	amfNasKeyChange active new = some (targetNewNasKeys new.1 new.2)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.1-006	FiveGLean.TS33501.nas_rekey_on_new_context	6b5957fcf22cdbc2	c92e5d06c3b388be	a4a367c358ee158f	amfNasKeyChange active new = some (targetNewNasKeys new.1 new.2)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.3-024	FiveGLean.TS33501.ue_rekey_resets	dba1dd970b143617	5b95a8fc4a56fbd3	cb7a51a8504af70f	(ueOnSmcWithChange kamf ksi u a).as.ncc = 0
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.2-001	FiveGLean.TS33501.new_nas_keys_from_new_kamf	7ae34f475348d0d6	8400668990fdcbfe	6f73ebdcab063087	keys.kNasInt = algKey kamf .nasInt (UInt8.ofNat a.integrity.val) 128
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.1-007	FiveGLean.TS33501.rekeyHierarchy	11dc9a49d18d5575	d436f037e18ba224	bb13d0d90600e087	a pair has no order, nothing states that the NAS keys come before K_gNB
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.2-002	FiveGLean.TS33501.amfNasRekey	61a5d7ee5c2c22a2	037d8e9d40f65ffd	4466cff1cae21647	horizontal derivation is forced whenever an initial message is there, so the two ways of the sentence are not open
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.9.4.3-001	FiveGLean.TS33501.amfNasRekey	7bb91a84c7905a56	037d8e9d40f65ffd	4466cff1cae21647	the sentence leaves authentication or horizontal derivation to the AMF, the function forces the horizontal one
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-010	FiveGLean.TS33501.onTheFlyKey	7269193d08007097	6c87d64aefa954c7	939be4ad3ac6e123	kgnb kamf smcCount .threeGpp
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-011	FiveGLean.TS33501.onTheFlyKey	34644b94430f9de8	6c87d64aefa954c7	939be4ad3ac6e123	kngStar (kgnb kamf smcCount .threeGpp) t
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.4.4-012	FiveGLean.TS33501.onTheFlyKey	a00c7c6f08d6591a	6c87d64aefa954c7	939be4ad3ac6e123	only the UE computation is stated, nothing about the key that the gNB received
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-005	FiveGLean.TS33501.amfKgnbFromCurrentKamf	e0785264d87512da	d2fbd03b87d23fdf	3e574b86b1924223	freshSmcCount.map (amfSendKgnb kamf)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-006	FiveGLean.TS33501.amfKgnbFromCurrentKamf	efa49c8afdfee468	d2fbd03b87d23fdf	3e574b86b1924223	freshSmcCount.map (amfSendKgnb kamf)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.4-015	FiveGLean.TS33501.temporary_kgnb_processed	8b986346c2c4c199	ac378b3096749f04	6f588d2aa73ba78f	states only the branch with the K_AMF change flag
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-007	FiveGLean.TS33501.onTheFlyHandover	5c0e96d0d5a36978	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-009	FiveGLean.TS33501.onTheFlyHandover	4a7731277676d9af	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.5-001	FiveGLean.TS33501.onTheFlyHandover	4a7731277676d9af	7114b3ac235c08fc	80589d4cb5656e6f	{ keyChange := true, cell := current }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-008	FiveGLean.TS33501.on_the_fly_is_normal_derivation	9dd50a95f82d6d9a	d1aa2cb759faad78	562562ddde074517	(sourceDerive (initialChain kgnbTemp) none current).key
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-013	FiveGLean.TS33501.rekey_after_failure_needs_smc	5ad91cd5788f65dd	9d013fc9b01842b4	d5c3d24adda59c6f	amfMayStartAsRekey (afterAsRekey false) = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-015	FiveGLean.TS33501.old_nh_deleted	e546e6ca5855afe3	96f3555fc2f0c2f0	f3406206526b33f3	afterContextModification kamfCurrent newKgnb old'
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.4.4-016	FiveGLean.TS33501.fresh_nh_from_current_kamf	5c3701c6dca7c4e6	b98654c91574392f	7a5c9af8ca2debd7	nextHop kamfCurrent newKgnb
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-003	FiveGLean.TS33501.mayStart	a9d42543be2276b9	3a48938664f7b246	1c8fe6553193390f	| .n2NewKeyProcedure => !o.nasSmc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-004	FiveGLean.TS33501.mayStart	9a951d1ce7d83b0f	3a48938664f7b246	1c8fe6553193390f	| .nasSecurityModeCommand => !o.n2NewKey
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-005	FiveGLean.TS33501.mayStart	7fd9b3ac7a8742c7	3a48938664f7b246	1c8fe6553193390f	| .interAmfHandover kamfChange => !o.nasSmc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-006	FiveGLean.TS33501.mayStart	c43e80718e1d72d0	3a48938664f7b246	1c8fe6553193390f	(kamfChange || !o.n2NewKey)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.1-007	FiveGLean.TS33501.no_downlink_during_handover	b53a86c724df5776	2bd28c08fec37464	e54546744db524b7	mayStart o .downlinkNas = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.2-004	FiveGLean.TS33501.no_transfer_during_smc	ece01d57b1d0aa9e	77b227982f96a447	0f3361919cc51cd3	mayStart o .contextTransfer = false
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.2-002	FiveGLean.TS33501.mayStartOnSecondConnection	0bb015605cfdfbd1	a33e28cc5fae47d0	df442116214ce707	!first.authentication && !first.nasSmc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.5.2-003	FiveGLean.TS33501.mayStartOnSecondConnection	a9754d2c54c6aadd	a33e28cc5fae47d0	df442116214ce707	!first.authentication && !first.nasSmc
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.9.5.2-005	FiveGLean.TS33501.ueMayRegisterSecond	5f5dd46b66bff85a	39dca94340623a17	05158b5db4af7e8f	an authentication that has not started counts as not ongoing, so the UE registers before it is complete
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.6-004	FiveGLean.TS33501.targetAfterReroute	44e4ddd126b678c7	43754ff95699f381	8eec1490e21c7573	| .derived _ _ _ _ => .smcWithKamfChange
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.6-005	FiveGLean.TS33501.targetAfterReroute	f5b4c709e9eaf045	43754ff95699f381	8eec1490e21c7573	the step is a bare label, no protected message or authentication request is sent
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.2-001	FiveGLean.TS33501.amfContextModification	187c9881fe2dfe2a	8cc69e47e62c82b8	39ee004c6f5cb74b	⟨kgnb kamf count .threeGpp⟩
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.2-002	FiveGLean.TS33501.amfContextModification	a9a0372ec0f7cdae	8cc69e47e62c82b8	39ee004c6f5cb74b	only the AMF computation is stated, the sentence says AMF and UE
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.2-003	FiveGLean.TS33501.gnb_and_ue_use_fresh_kng_ran	ae209f211622e9bc	90631ea033deae82	c4551d4bd820446f	useFreshKgnb (amfContextModification kamf count) cell = onTheFlyKey kamf count cell
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-002	FiveGLean.TS33501.conditionalHandoverKey	3e09f0601221a5df	00db671dcb849133	8fb924a055b84e37	kngStar key selected
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-003	FiveGLean.TS33501.conditionalHandoverKey	08de4d467a72f805	00db671dcb849133	8fb924a055b84e37	| some n => ueOnNasc valid n s
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.1.2-001	FiveGLean.TS33501.changed_context_reaches_ue	79f00f55fca42862	67ceb7778cc89909	dacab21549d3f647	a change of algorithms at mobility registration update is not covered
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.3-011	FiveGLean.TS33501.CreateUeContext	2376f2baa3a84cf8	500e64d95f4b79c8	3e40de5ef3b987d9	a structure has no behaviour, nothing states that old context data stays out of the request
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-001	FiveGLean.TS33501.sourceHandoverRequired	12f07ddb7afbc9dc	f782fedcb98e7a45	ef1dc05183de3def	pair := s.chain.next s.kamf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-002	FiveGLean.TS33501.sourceHandoverRequired	47ffa770f840e42a	f782fedcb98e7a45	ef1dc05183de3def	pair := s.chain.next s.kamf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-003	FiveGLean.TS33501.sourceHandoverRequired	c124c44f7e457bbd	f782fedcb98e7a45	ef1dc05183de3def	pair := s.chain.next s.kamf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-004	FiveGLean.TS33501.sourceHandoverRequired	799cc4e2ab712927	f782fedcb98e7a45	ef1dc05183de3def	{ kamf := s.kamf, ngKsi := s.ngKsi, ulCount := s.ulCount
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-005	FiveGLean.TS33501.out_of_sync_flagged	d90cffaa6612da0c	d1e53eb77558c762	1e6222d453ca73a3	r.keyAmfChangeInd = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-006	FiveGLean.TS33501.out_of_sync_flagged	9e095be35a581dc3	d1e53eb77558c762	1e6222d453ca73a3	r.pair = initialChain (kgnb s.kamf s.smcCount .threeGpp)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-010	FiveGLean.TS33501.dl_count_incremented	b5224ec7e843d0c0	5f26165c05b10ce2	4aa8f6e59f35c413	(sourceHandoverRequired s h).2.dlCount = s.dlCount + 1
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-007	FiveGLean.TS33501.horizontal_contents	5404a4d53fa40196	619f10552595232f	d3671a02cdf199cb	r.keyAmfHDerivationInd = true
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-008	FiveGLean.TS33501.horizontal_contents	ed8cab9f83fa84eb	619f10552595232f	d3671a02cdf199cb	r.pair = initialChain (kgnb r.kamf reservedCount .threeGpp)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-009	FiveGLean.TS33501.horizontal_contents	045b1de15701859b	619f10552595232f	d3671a02cdf199cb	r.pair = initialChain (kgnb r.kamf reservedCount .threeGpp)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-020	FiveGLean.TS33501.target_amf_gets_nh_and_ncc	139def102416e24a	f061bb9ea5af0c5f	0b8da2023c1cb65b	(sourceHandoverRequired s false).1.pair = s.chain.next s.kamf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-024	FiveGLean.TS33501.nasc_count_never_reused	50b4ea3c114c0445	0874b1c4a822b319	96fa8cb1a9385b5b	(nascMacInput k m).count ≠ c.toCount32
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-017	FiveGLean.TS33501.nascMac	6738faf78cc044f0	babca97b47ae8eeb	e11fc9bc8e239443	nia (nascMacInput kNasInt content)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-018	FiveGLean.TS33501.nascMac	f750b122f3b175df	babca97b47ae8eeb	e11fc9bc8e239443	nia (nascMacInput kNasInt content)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-021	FiveGLean.TS33501.nascMac	b1c30e209f58fe52	babca97b47ae8eeb	e11fc9bc8e239443	nia (nascMacInput kNasInt content)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.3-012	FiveGLean.TS33501.target_amf_resets_counts	ee5a370300bea9d3	e84822bee0bdbe70	bef372b08413885b	states the case without a NAS container, which cannot happen after a horizontal derivation
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-015	FiveGLean.TS33501.target_amf_keeps_counts	47284594f92a9b35	a94a4caa6c4e7b75	b89dd11b0c75328f	t.ulCount = kept.1
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.3-026	FiveGLean.TS33501.target_amf_keeps_counts	510236907b3deba5	a94a4caa6c4e7b75	b89dd11b0c75328f	covers only the case without horizontal derivation
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-015	FiveGLean.TS33501.target_amf_uses_kamf_prime	7fb057ea63864380	6f4b717434ae9ef7	208f8b51f9839307	kamfPrime s.kamf (.handover s.dlCount)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-013	FiveGLean.TS33501.buildNasc	5811a95d990aba0b	55ea01e42c8ae282	161f1e3f406232c7	some { kamfChangeFlag := m.keyAmfHDerivationInd, dlCount := m.dlCount, ngKsi := m.ngKsi, algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-014	FiveGLean.TS33501.buildNasc	dd46781c7d6b7c7b	55ea01e42c8ae282	161f1e3f406232c7	if m.keyAmfHDerivationInd || algsChanged then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-016	FiveGLean.TS33501.buildNasc	47beda50f4019199	55ea01e42c8ae282	161f1e3f406232c7	mac := nascMac nia (algKey m.kamf .nasInt
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-030	FiveGLean.TS33501.targetAmfSameKey	b833d9f0b46e45a0	342645f0b238dc54	48e3b56a3719f72f	some ((m.kamf, m.pair), m.pair)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-031	FiveGLean.TS33501.targetGnbHandover	f3b8bcf4dee37ab2	e2642c064176c180	a28f797393c60b83	key := kngStar r.pair.key t
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-032	FiveGLean.TS33501.targetGnbHandover	6c4888ae394dab36	e2642c064176c180	a28f797393c60b83	ncc := r.pair.ncc
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-033	FiveGLean.TS33501.targetGnbHandover	56430cb93fbd8994	e2642c064176c180	a28f797393c60b83	{ store with unused := none, keySetChange := r.nsci }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-034	FiveGLean.TS33501.targetGnbHandover	a09ed1e7222e185d	e2642c064176c180	a28f797393c60b83	keySetChangeIndicator := r.nsci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-004	FiveGLean.TS33501.ueOnNasc	f4fafd9082135bfa	52f4a027ac06f3ed	0ae07022ee49195b	if s.seen.contains n.dlCount
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-005	FiveGLean.TS33501.ueOnNasc	6b63c3e23ce9dd6c	52f4a027ac06f3ed	0ae07022ee49195b	kamfPrime s.kamf (.handover n.dlCount)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-010	FiveGLean.TS33501.ueOnNasc	9657ac7008ff8ffe	52f4a027ac06f3ed	0ae07022ee49195b	if valid k n then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-012	FiveGLean.TS33501.ueOnNasc	25074f18e7e4278b	52f4a027ac06f3ed	0ae07022ee49195b	if valid k n then
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-006	FiveGLean.TS33501.ueOnNasc_new_kamf	1a2ddafe95d7a282	0d005386815d4f81	f1b027c0abe3139b	s'.ksi = n.ngKsi
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-007	FiveGLean.TS33501.ueOnNasc_new_kamf	8fbcffbd7159a3c0	0d005386815d4f81	f1b027c0abe3139b	s'.kamf = kamfPrime s.kamf (.handover n.dlCount)
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.9.2.3.4-008	FiveGLean.TS33501.ueOnNasc_new_kamf	bd95f1fbf93ce7fb	0d005386815d4f81	f1b027c0abe3139b	assumes success, neither the verification nor its failure is stated
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-009	FiveGLean.TS33501.ueOnNasc_same_kamf	9d9cb9dc0de740bf	50e5eafac4d7dc4f	1b97cae74d239c0f	s'.algs = n.algs
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-011	FiveGLean.TS33501.ueOnNasc_same_kamf	6eaffb35e535b994	50e5eafac4d7dc4f	1b97cae74d239c0f	s'.dlCount = n.dlCount.toNat
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.3-025	FiveGLean.TS33501.seen_count_refused	446932a166895cb6	72fc0a0c9a4ab654	c08876dcea53f443	ueOnNasc v n s = none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-013	FiveGLean.TS33501.ueTemporaryKgnb	06ffdb47f1101f9f	b0347add3acee112	64092bf9117f5ff3	| none => (old, none)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.9.2.3.4-014	FiveGLean.TS33501.ueTemporaryKgnb	099ae59f090f5d07	b0347add3acee112	64092bf9117f5ff3	kgnb s.kamf (if kamfChangeFlag then reservedCount else smcCount) .threeGpp

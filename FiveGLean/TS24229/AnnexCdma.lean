@@ -33,17 +33,19 @@ theorem dedicated_no_media : CdmaBearer.dedicated.mayCarryMedia = false := rfl
 @[req "REQ-24229-M.2.2.1-009"]
 theorem general_carries_media : CdmaBearer.generalPurpose.mayCarryMedia = true := rfl
 
+/-- The DHCP message the UE sends to find a P-CSCF, its destination address and UDP port. -/
 @[req "REQ-24229-M.2.2.1-011" "REQ-24229-M.2.2.1-012"]
-def cdmaDhcp (server : Option String) : String × Nat :=
+def cdmaDhcp (server : Option String) : String × String × Nat :=
   match server with
-  | none => ("255.255.255.255", 67)
-  | some s => (s, 67)
+  | none => ("DHCPINFORM", "255.255.255.255", 67)
+  | some s => ("DHCPINFORM", s, 67)
 
+/-- The DHCPv6 message the UE sends to find a P-CSCF, its destination address and UDP port. -/
 @[req "REQ-24229-M.2.2.1-015" "REQ-24229-M.2.2.1-016"]
-def cdmaDhcpv6 (server : Option String) : String × Nat :=
+def cdmaDhcpv6 (server : Option String) : String × String × Nat :=
   match server with
-  | none => ("FF02::1:2", 547)
-  | some s => (s, 547)
+  | none => ("Information Request", "FF02::1:2", 547)
+  | some s => ("Information Request", s, 547)
 
 def cdmaSelects (provided : List String) : Option String := provided.head?
 

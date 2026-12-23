@@ -25,16 +25,18 @@ def fiveGsFlowReady (registered active : Bool) : Bool := epsBearerReady register
 /-- A service needing session continuity uses SSC mode 1; the request sets the IM CN
 subsystem signalling flag and asks for a P-CSCF address. -/
 structure PduRequest where
-  sscMode : Nat := 1
-  imCnFlag : Bool := true
-  pcscfRequest : Bool := true
+  sscMode : Option Nat
+  imCnFlag : Bool
+  pcscfRequest : Bool
   deriving DecidableEq, Repr
 
 @[req "REQ-24229-U.2.2.1-005" "REQ-24229-U.2.2.1-006" "REQ-24229-U.2.2.1-008"]
-def fiveGsPduRequest (continuityNeeded : Bool) : PduRequest :=
-  if continuityNeeded then { sscMode := 1 } else { sscMode := 2 }
+def fiveGsPduRequest (continuityNeeded sipSignallingFlow : Bool) : PduRequest :=
+  { sscMode := if continuityNeeded then some 1 else none
+    imCnFlag := sipSignallingFlow
+    pcscfRequest := true }
 
-theorem continuity_is_ssc1 : (fiveGsPduRequest true).sscMode = 1 := rfl
+theorem continuity_is_ssc1 (s : Bool) : (fiveGsPduRequest true s).sscMode = some 1 := rfl
 
 /-- The received P-CSCF list is ordered by preference and the discovery method is chosen as
 for GPRS. -/
@@ -52,8 +54,10 @@ def fiveGsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMeth
 /-- With all method II P-CSCFs used up the signalling only PDU session is released (never an
 emergency one) and the UE discovers and registers anew. -/
 @[req "REQ-24229-U.2.2.1-018" "REQ-24229-U.2.2.1-019" "REQ-24229-U.2.2.1-021"]
-def fiveGsAllPcscfsUsed (inUse emergency : Bool) : List Recovery :=
-  if inUse then [] else allPcscfsUsed true emergency
+def fiveGsAllPcscfsUsed (inUse emergency serviceNeeded : Bool) : List Recovery :=
+  if inUse then []
+  else (if !emergency then [.releaseSignallingBearer] else []) ++
+    (if serviceNeeded then [.rediscover, .initialRegistration] else [])
 
 @[req "REQ-24229-U.2.2.1-024"]
 def fiveGsKeepsPcscfs (sameAddress registered : Bool) (old new : List String) : List String :=
@@ -61,8 +65,7 @@ def fiveGsKeepsPcscfs (sameAddress registered : Bool) (old new : List String) : 
 
 /-- A roaming UE in a session hands the IMS session over only as the policy allows; the
 policy is read for PDU sessions and PDN connections, the files winning. -/
-@[req "REQ-24229-U.2.2.1-025" "REQ-24229-U.2.2.1-026"
-  "REQ-24229-U.2.2.1-027" "REQ-24229-U.2.2.1-028"]
+@[req "REQ-24229-U.2.2.1-026" "REQ-24229-U.2.2.1-027" "REQ-24229-U.2.2.1-028"]
 def fiveGsPduHandoverPolicy (usimFile isimFile mo : Option HandoverPolicy) :
     Option HandoverPolicy := handoverPolicyFrom usimFile isimFile mo
 
@@ -71,33 +74,52 @@ def fiveGsPduHandoverPolicy (usimFile isimFile mo : Option HandoverPolicy) :
 def fiveGsPdnHandoverPolicy (usimFile isimFile mo : Option HandoverPolicy) :
     Option HandoverPolicy := handoverPolicyFrom usimFile isimFile mo
 
+/-- Only a UE that supports the policy takes it from those sources. -/
+@[req "REQ-24229-U.2.2.1-025"]
+def fiveGsConfiguredHandoverPolicy (supportsPolicy : Bool)
+    (usimFile isimFile mo : Option HandoverPolicy) : Option HandoverPolicy :=
+  if supportsPolicy then handoverPolicyFrom usimFile isimFile mo else none
+
 theorem fiveGs_handover_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
     fiveGsPduHandoverPolicy (some v) i m = some v ∧
     fiveGsPdnHandoverPolicy (some v) i m = some v := ⟨rfl, rfl⟩
 
 /-! ## Modification, re-establishment and restoration (annexes U.2.2.1A to U.2.2.4) -/
 
-/-- The signalling flow keeps its exclusive use; later messages neither set the flag nor ask
-for a P-CSCF, and the fields from the network are ignored. -/
-@[req "REQ-24229-U.2.2.1A-002"]
-def fiveGsModifyOptions : ModifyOptions := modifyOptions
+/-- Once the QoS flow for SIP signalling is established, a later PDU SESSION MODIFICATION
+REQUEST for that DNN neither sets the IM CN subsystem signalling flag nor asks for a
+P-CSCF address. -/
+@[req "REQ-24229-U.2.2.1A-002" "REQ-24229-U.2.2.1A-004"]
+def fiveGsModificationRequest (signallingFlowEstablished : Bool) (wanted : ModifyOptions) :
+    ModifyOptions :=
+  if signallingFlowEstablished then { signallingFlag := false, pcscfRequest := false }
+  else wanted
 
-@[req "REQ-24229-U.2.2.1A-004"]
-theorem fiveGsModify_silent :
-    fiveGsModifyOptions.signallingFlag = false ∧ fiveGsModifyOptions.pcscfRequest = false :=
-  ⟨rfl, rfl⟩
+/-- How the resources of the SIP sessions are released. -/
+inductive FiveGsRelease where
+  /-- PDU SESSION MODIFICATION REQUEST. -/
+  | pduSessionModificationRequest
+  /-- PDU SESSION RELEASE REQUEST. -/
+  | pduSessionReleaseRequest
+  | none
+  deriving DecidableEq, Repr
 
+/-- The QoS flow for SIP signalling could not be restored: if it was not the one of the
+default QoS rule, the resources of the SIP sessions are released. -/
 @[req "REQ-24229-U.2.2.1B-002"]
-def fiveGsReleaseAfterLoss (notDefaultFlow onlySipFlows : Bool) : EpsRelease :=
-  releaseAfterLoss notDefaultFlow onlySipFlows
+def fiveGsReleaseAfterLoss (recoveryFailed notDefaultFlow onlySipFlows : Bool) :
+    FiveGsRelease :=
+  if !(recoveryFailed && notDefaultFlow) then .none
+  else if onlySipFlows then .pduSessionReleaseRequest else .pduSessionModificationRequest
 
 @[req "REQ-24229-U.2.2.1B-005"]
-def fiveGsRegistersAfterLoss (defaultLost available : Bool) : Bool := defaultLost && available
+def fiveGsRegistersAfterLoss (defaultLost flowAvailable pcscfAcquired : Bool) : Bool :=
+  defaultLost && flowAvailable && pcscfAcquired
 
 @[req "REQ-24229-U.2.2.1C-001" "REQ-24229-U.2.2.1C-002"
   "REQ-24229-U.2.2.1C-003" "REQ-24229-U.2.2.1C-004"]
-def fiveGsPcscfFromList (reselection : Bool) (current : String) (list : List String) :
-    Option String := pcscfFromList reselection current list
+def fiveGsPcscfFromList (usedMethodII reselection : Bool) (current : String)
+    (list : List String) : Option String := pcscfFromList usedMethodII reselection current list
 
 @[req "REQ-24229-U.2.2.1C-007"]
 def fiveGsRegistersNow (fromNetworkList ongoingSession : Bool) : Bool :=
@@ -117,8 +139,8 @@ def fiveGsCorrelatedSession (templateFlows : List Nat) (sessions : List (Nat × 
     Option Nat := correlatedSession templateFlows sessions
 
 @[req "REQ-24229-U.2.2.5.1D-002"]
-def fiveGsAllowedMedia (restricted media : List String) : List String :=
-  allowedMedia restricted media
+def fiveGsAllowedMedia (supportsPolicy : Bool) (restricted media : List String) :
+    List String := epsAllowedMedia supportsPolicy restricted media
 
 @[req "REQ-24229-U.2.2.5.1D-005" "REQ-24229-U.2.2.5.1D-006" "REQ-24229-U.2.2.5.1D-007"
   "REQ-24229-U.2.2.5.1D-004"]
@@ -268,10 +290,17 @@ theorem no_support_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false
     (hs : f.esfbSupported = false) : singleRegistrationPath f = .disableN1SelectEpc := by
   simp [singleRegistrationPath, h, hs]
 
+/-- What the UE does once it has found an E-UTRA cell connected to EPC. -/
+inductive EpcEmergencyStep where
+  /-- Activate an EPS bearer context for the emergency registration (annex L.2.2.6). -/
+  | activateEpsBearerL226
+  | none
+  deriving DecidableEq, Repr
+
 @[req "REQ-24229-U.2.2.6.4-006" "REQ-24229-U.2.2.6.4-007"
   "REQ-24229-U.2.2.6.4-017" "REQ-24229-U.2.2.6.4-037"]
-def onEpcCellFound (emcBearerSupported : Bool) : String :=
-  if emcBearerSupported then "activate-eps-bearer-L.2.2.6" else "other-access"
+def onEpcCellFound (cellFound emcBearerSupported : Bool) : EpcEmergencyStep :=
+  if cellFound && emcBearerSupported then .activateEpsBearerL226 else .none
 
 /-- With fallback supported only on the other radio, the UE either selects a cell of that
 radio connected to 5GCN and falls back there, or selects an E-UTRA cell connected to EPC. -/
@@ -305,7 +334,7 @@ theorem incapable_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false)
 
 @[req "REQ-24229-U.2.2.6.4-009" "REQ-24229-U.2.2.6.4-019"
   "REQ-24229-U.2.2.6.4-029" "REQ-24229-U.2.2.6.4-039"]
-theorem epc_bearer_activation : onEpcCellFound true = "activate-eps-bearer-L.2.2.6" := rfl
+theorem epc_bearer_activation : onEpcCellFound true true = .activateEpsBearerL226 := rfl
 
 /-! ### Dual registration mode (annex U.2.2.6.5) -/
 
@@ -348,7 +377,8 @@ theorem incapable_searches_epc (r : Rat) : searchCell r false = [.selectEpc] := 
 
 @[req "REQ-24229-U.2.2.6.5-016" "REQ-24229-U.2.2.6.5-030" "REQ-24229-U.2.2.6.5-032"
   "REQ-24229-U.2.2.6.5-005"]
-def dualOnEpcCell (epsBearerSupported : Bool) : String := onEpcCellFound epsBearerSupported
+def dualOnEpcCell (epsBearerSupported : Bool) : EpcEmergencyStep :=
+  onEpcCellFound true epsBearerSupported
 
 @[req "REQ-24229-U.2.2.6.5-003" "REQ-24229-U.2.2.6.5-010"]
 def dualAfterFailure (f : DualFacts) : List EmergencyPath :=
@@ -402,11 +432,30 @@ theorem voiceMedia_audio (nr eutra eps codecs restricted : Bool)
     Bool.not_eq_eq_eq_not, Bool.not_true] at h
   exact h.2
 
-@[req "REQ-24229-U.3.1.4-002" "REQ-24229-U.3.1.4-003" "REQ-24229-U.3.1.4-007"]
-def fiveGsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
-  progressWithoutResources reliableSupported
+@[req "REQ-24229-U.3.1.4-005"]
+def fiveGsGeneratesOffer (supported required networkInitiated offerInInvite
+    reliableSupported : Bool) : Bool :=
+  terminatingGeneratesOffer supported required networkInitiated offerInInvite reliableSupported
 
-theorem fiveGs_progress_183 (r : Bool) : (fiveGsProgressWithoutResources r).1 = 183 := rfl
+def fiveGsProgressWithoutResources (supported required networkInitiated offerInInvite
+    resourcesAvailable reliableSupported : Bool) : Option EarlyProgress :=
+  progressWithoutResources supported required networkInitiated offerInInvite resourcesAvailable
+    reliableSupported
+
+/-- An INVITE request with an offer is answered without alerting the user. -/
+@[req "REQ-24229-U.3.1.4-001" "REQ-24229-U.3.1.4-002" "REQ-24229-U.3.1.4-003"
+  "REQ-24229-U.3.1.4-004"]
+theorem fiveGs_progress_answers_offer (reliableSupported : Bool) :
+    fiveGsProgressWithoutResources false false true true false reliableSupported =
+      some { code := 183, reliable := reliableSupported, alertsUser := false,
+             waitsForReservation := false, sdp := .answer } := rfl
+
+/-- An INVITE request without an offer gets the offer of the UE, reliably. -/
+@[req "REQ-24229-U.3.1.4-006" "REQ-24229-U.3.1.4-007" "REQ-24229-U.3.1.4-008"]
+theorem fiveGs_progress_sends_offer :
+    fiveGsProgressWithoutResources false false true false false true =
+      some { code := 183, reliable := true, alertsUser := false, waitsForReservation := false,
+             sdp := .generatedOffer } := rfl
 
 @[req "REQ-24229-U.3.1.5-001" "REQ-24229-U.3.1.5-002"]
 theorem fiveGs_dataOff_only_allowed (enforcing emergency : Bool) (ex : List String) (s : String)
@@ -485,33 +534,35 @@ def onSignallingAbort (alternativeAccess : Bool) : List String :=
 /-! ## P-CSCF (annex U.3.2) -/
 
 @[req "REQ-24229-U.3.2.1-002" "REQ-24229-U.3.2.1-003"]
-def fiveGsOriginatingPlmn (fromRx fromPani : Option (String × String)) :
-    Option (String × String) := epsOriginatingPlmn fromRx fromPani
+def fiveGsOriginatingPlmn (handlesEmergency : Bool) (fromRx fromPani : Option (String × String)) :
+    Option (String × String) := epsOriginatingPlmn handlesEmergency fromRx fromPani
 
 @[req "REQ-24229-U.3.2.3-001"]
 def fiveGsEmergencySessionCheck (emergencySession emergencyRegister : Bool) : Option Nat :=
   emergencyBearerCheck emergencySession emergencyRegister
 
 @[req "REQ-24229-U.3.2.4-002" "REQ-24229-U.3.2.4-003"]
-def fiveGsMarksPackets (supports policy audioOffer featureHint telephony : Bool) : Bool :=
-  marksPackets supports policy audioOffer featureHint telephony
+def fiveGsMarksPackets (supports policy : Bool) (offerHasAudio : Option Bool)
+    (featureHint telephony : Bool) : Bool :=
+  marksPackets supports policy offerHasAudio featureHint telephony
 
 @[req "REQ-24229-U.3.2.4-005" "REQ-24229-U.3.2.4-006"]
-def fiveGsMarkingStarts (unreliable newConnection : Bool) : Bool :=
-  markingStarts unreliable newConnection
+def fiveGsMarkingStep (unreliable newConnection : Bool) : MarkingStep :=
+  markingStep unreliable newConnection
 
 @[req "REQ-24229-U.3.2.9-001"]
-def fiveGsAnbrCapability (configured : Bool) : Option String := anbrCapability configured
+def fiveGsIndicateAnbr (configured : Bool) (response : Msg) : Msg :=
+  indicateAnbr configured response
 
-theorem fiveGs_registers_after_loss (avail : Bool) :
-    fiveGsRegistersAfterLoss true avail = avail := by
+theorem fiveGs_registers_after_loss (avail acquired : Bool) :
+    fiveGsRegistersAfterLoss true avail acquired = (avail && acquired) := by
   cases avail <;> rfl
 
 /-- A suitable EPC cell with emergency bearer services activates an EPS bearer context. -/
 @[req "REQ-24229-U.2.2.6.4-011" "REQ-24229-U.2.2.6.4-026" "REQ-24229-U.2.2.6.4-027"
   "REQ-24229-U.2.2.6.4-031"]
 theorem onEpcCellFound_activates (b : Bool) (h : b = true) :
-    onEpcCellFound b = "activate-eps-bearer-L.2.2.6" := by
+    onEpcCellFound true b = .activateEpsBearerL226 := by
   subst h
   rfl
 
@@ -527,7 +578,7 @@ theorem singleRegistration_other_rat (f : EmergencyFacts) (he : f.emc.on f.cell 
 /-- In dual registration too a suitable EPC cell activates an EPS bearer context. -/
 @[req "REQ-24229-U.2.2.6.5-014" "REQ-24229-U.2.2.6.5-024"]
 theorem dualOnEpcCell_activates :
-    dualOnEpcCell true = "activate-eps-bearer-L.2.2.6" := rfl
+    dualOnEpcCell true = .activateEpsBearerL226 := rfl
 
 /-- With emergency services on the serving cell an emergency PDU session is established. -/
 @[req "REQ-24229-U.2.2.6.5-033"]
