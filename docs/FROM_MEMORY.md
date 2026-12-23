@@ -182,6 +182,8 @@ conversion leaves blank).
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |
 | 29.272 | 7.3.39, 7.3.102 | `FiveGLean.TS29272.tbcd` | - | TBCD digit order and 1111 filler are defined in TS 29.002 | unchecked |
 | 29.272 | annexes E, F | `FiveGLean.TS29272.effectivePriority`, `selectNextHop` | - | DRMP values (0 highest, default 10) and the Load-Value direction come from RFC 7944 and RFC 8583 (compared with the RFCs) | spec |
+| 31.102 | 4 (access conditions) | `FiveGLean.TS31102.Card.step` (verify, reset, deactivate, activate) | 3110201 | the commands and the effect of deactivation are those of TS 102 221 and TS 31.101; retry counters and blocking are not modelled | unchecked |
+| 31.102 | 4.2.106 | `FiveGLean.TS31102.usesFromHeader` | none | the coding of the management object value (bit 1 means "use the From header") belongs to TS 24.417 | unchecked |
 | 24.229 | 5.1.2A.1.1 | `fromHeader` URI of the anonymous user identity (UeRequests.lean) | | the anonymous identity is defined in TS 23.003, not converted here | unchecked |
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |

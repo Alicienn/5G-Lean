@@ -175,8 +175,8 @@ def epsFile (size : Nat) (content : Bytes) : Bytes := padFF size content
   "REQ-31102-4.2.103-006"]
 def configFile (size : Nat) (content : Bytes) : Bytes := padFF size content
 
-/-- Unused bytes of the connectivity and signal threshold files are 'FF'. -/
-@[req "REQ-31102-4.2.90-013" "REQ-31102-4.2.115-006"]
+/-- Unused bytes of the connectivity file are 'FF'. -/
+@[req "REQ-31102-4.2.90-013"]
 def connectivityFile (size : Nat) (content : Bytes) : Bytes := padFF size content
 
 /-- The IMS Application Reference Identifier is coded as TS 24.229 says: the coding is supplied
@@ -265,16 +265,5 @@ def firstAccepted {α : Type} (records : List α) (usable : α → Bool) : Optio
 theorem firstAccepted_priority {α : Type} (a : α) (r : List α) (u : α → Bool) (h : u a = true) :
     firstAccepted (a :: r) u = some a := by
   simp [firstAccepted, h]
-
-/-! ## Time and space: miscellaneous files -/
-
-/-- The content of EF_eAKA may be updated over the air. -/
-@[req "REQ-31102-4.2.114-001"]
-def otaUpdate (_current next : UInt8) : UInt8 := next
-
-/-- Child directories may be present under the USIM ADF and under DF_TELECOM. -/
-@[req "REQ-31102-4.3-001" "REQ-31102-4.6.0-001"]
-def childDirectories (optionalDfs : List String) (selected : String → Bool) : List String :=
-  optionalDfs.filter selected
 
 end FiveGLean.TS31102

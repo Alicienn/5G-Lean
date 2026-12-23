@@ -1580,6 +1580,8 @@ import FiveGLean.TS23122.Sor
 import FiveGLean.TS23122.SorCmci
 import FiveGLean.TS23122.SorNetwork
 import FiveGLean.TS23122.Recovered
+import FiveGLean.TS31102.AccessTable
+import FiveGLean.TS31102.Access
 import FiveGLean.TS31102.ServiceTable
 import FiveGLean.TS31102.Presence
 import FiveGLean.TS31102.Coding

@@ -7417,6 +7417,23 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29571.MdtConfiguration.thresholdPresent`
 
+### AMB-3110201: TS 31.102 files under DF_TELECOM that are read without the PIN
+
+- **TS / clause**: TS 31.102, clause 6.4 against the access conditions of clauses 4.5.5, 4.5.6, 4.5.7 and 4.6.1.3
+- **Version**: 19.7.0
+- **Kind**: contradiction
+- **Issue**: clause 6.4 says "For access to DF_TELECOM the PIN shall be verified."
+  (REQ-31102-6.4-002), yet EF_ARR, EF_ICE_DN, EF_ICE_FF and EF_ICE_graphics, all below DF_TELECOM, have
+  the condition "READ ALWAYS".
+- **Interpretation chosen**: the condition of each file is kept. The ICE files are meant to be read
+  without the PIN by first responders, and EF_ARR holds access rules that a terminal needs first.
+- **Alternatives**: require the PIN for every file below DF_TELECOM.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS31102.accessTable`,
+  `FiveGLean.TS31102.telecom_read_conditions`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-3613301: comparison signs lost in the TS 36.133 mapping and accuracy tables
 
 - **TS / clause**: TS 36.133, clauses 7.2.2 and 9.1
