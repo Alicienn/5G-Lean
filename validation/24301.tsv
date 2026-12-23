@@ -2570,3 +2570,28 @@ link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.4-015	FiveGLean.TS24301.Modif
 link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-6.4.3.4-016	FiveGLean.TS24301.Modify.resolveSyntax	61c5c599f4438cef	3c427db1ae506483	4fc5aabd4b29fdc7	a missing filter to delete is reported as the TFT deleted, without the condition on errors c and d
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-017	FiveGLean.TS24301.Modify.resolveSyntax	cc21b981f0728912	3c427db1ae506483	4fc5aabd4b29fdc7	| _ => .reject 42
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-018	FiveGLean.TS24301.Modify.resolveFilter	0f32d46b7883fecc	fff64469e57fdd24	7fe4e13ba1a70c83	.semantic => { cause := some 44 }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-019	FiveGLean.TS24301.Modify.resolveFilter	f141a4ee3e0f4303	fff64469e57fdd24	7fe4e13ba1a70c83	.duplicateIdInRequest => { cause := some 45 }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-020	FiveGLean.TS24301.Modify.resolveFilter	d5d1121b5ca7b557	fff64469e57fdd24	7fe4e13ba1a70c83	.duplicateIdWithOld => { deletesOld := processedOk }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-025	FiveGLean.TS24301.Modify.resolveFilter	f69728c260d5e856	fff64469e57fdd24	7fe4e13ba1a70c83	.otherCoding => { cause := some 45 }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-021	FiveGLean.TS24301.Modify.resolvePrecedence	1c5384eeea20a019	768193a2cfdec407	8e48a0bd4e9237a3	deletesOld := processedOk
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-022	FiveGLean.TS24301.Modify.resolvePrecedence	e0fe68e0c8346ea9	768193a2cfdec407	8e48a0bd4e9237a3	asksNetworkDeletion := processedOk
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-023	FiveGLean.TS24301.Modify.resolvePrecedence	975b2bfc144fcf84	768193a2cfdec407	8e48a0bd4e9237a3	.duplicatePrecedenceDefault => { releasesConnection := true }
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.4-024	FiveGLean.TS24301.Modify.detachAndReattach	559b9c3416d546e4	d17d907fe05ae1df	1b609deb98f45933	lastConnection && !emmRegisteredWithoutPdn
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.4-026	FiveGLean.TS24301.Modify.onRejectMme	70f985958ab91930	36e8741430b7580c	eb43c4e6c8275237	the MODIFY PENDING state is not a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.5-001	FiveGLean.TS24301.Modify.onCollisionUe	048de43b0bc1917b	6630e0c44b175ca3	474afcde1c979b33	pti = 0 ∧ sameBearer = true
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.5-002	FiveGLean.TS24301.Modify.onCollisionUe	c9e70671ae8f14ad	6630e0c44b175ca3	474afcde1c979b33	two conditions are folded into one flag
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.5-003	FiveGLean.TS24301.Modify.onCollisionUe	f57a4cf25d14cbfe	6630e0c44b175ca3	474afcde1c979b33	some ⟨true, wantsRelease
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.5-004	FiveGLean.TS24301.Modify.onCollisionUe	b14628d386bd2db8	6630e0c44b175ca3	474afcde1c979b33	!wantsRelease
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.6-001	FiveGLean.TS24301.Modify.onExpiry	037f6a815ef117fe	d19bef4b4d9f4b08	3c8c0cdc704193af	if m.expiries < 4 then (.retransmit
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-6.4.3.6-002	FiveGLean.TS24301.Modify.onExpiry	5a4054199ae3b332	d19bef4b4d9f4b08	3c8c0cdc704193af	else (.abort, ⟨.active, false
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.6-003	FiveGLean.TS24301.Modify.afterAbort	42bd9a6ee1c42d63	a89242d3872969e6	f789f1ee1adfa607	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.6-004	FiveGLean.TS24301.Modify.onDisconnect	dd025de4cd56d6cb	d3511b7e73fb2798	f464f0b7055b4ecb	proceeding with the PDN disconnect is missing
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.6-005	FiveGLean.TS24301.Modify.onModificationRequest	791ea820f810622b	d76da85e16bc9f51	55d3459069329197	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-6.4.3.6-006	FiveGLean.TS24301.Modify.onModificationRequest	770f8f86f1869145	d76da85e16bc9f51	55d3459069329197	an unnamed pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.2-001	FiveGLean.TS24301.Errors.onTooShort	553f0dc0e9863ccb	7b9bd4cd69a96ddc	d48d9c06ba3b2cd3	if length < minimum then some .ignore
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-002	FiveGLean.TS24301.Errors.rejectsBadPti	d4cf2d957bed8b94	31bdfcf82cfe7ec6	cc2162e2fcab5c5b	the REJECT message and cause 81 are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-003	FiveGLean.TS24301.Errors.rejectsBadPti	140a69b022753a5e	31bdfcf82cfe7ec6	cc2162e2fcab5c5b	the REJECT message and cause 81 are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-004	FiveGLean.TS24301.Errors.rejectsBadPti	ecd27a64d7e42ba5	31bdfcf82cfe7ec6	cc2162e2fcab5c5b	the REJECT message and cause 81 are not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-7.3.1-005	FiveGLean.TS24301.Errors.rejectsBadPti	2b6880bed3d89eae	31bdfcf82cfe7ec6	cc2162e2fcab5c5b	the REJECT message and cause 81 are not expressed
+link	24301-2dd1f6f4-39951f.c	noreq	REQ-24301-7.3.1-001	FiveGLean.TS24301.Errors.networkPti	7a06565427d88954	a32ffa5bd90a7cc5	6aff50625ec5fd17	only introduces the list of the network procedures
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-7.3.1-006	FiveGLean.TS24301.Errors.networkPti	cd6b614107dd99ce	a32ffa5bd90a7cc5	6aff50625ec5fd17	m = .informationResponse || p = .reserved

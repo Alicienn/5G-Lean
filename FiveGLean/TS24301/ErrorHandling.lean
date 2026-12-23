@@ -76,24 +76,42 @@ inductive Message where
   | other
   deriving DecidableEq, Repr
 
-/-- The network's requests that can be rejected for a bad PTI. -/
-@[req "REQ-24301-7.3.1-002", req "REQ-24301-7.3.1-003", req "REQ-24301-7.3.1-004",
-  req "REQ-24301-7.3.1-005"]
+/-- The requests the network answers with a REJECT for a bad PTI or identity. -/
 def rejectsBadPti : Message → Bool
   | .pdnConnectivityRequest | .pdnDisconnectRequest | .allocationRequest
   | .modificationRequest => true
   | _ => false
 
-/-- The network's handling of a bad or unmatched PTI. -/
-@[req "REQ-24301-7.3.1-001", req "REQ-24301-7.3.1-006", req "REQ-24301-7.3.1-007",
-  req "REQ-24301-7.3.1-008"]
+/-- A message sent back with its ESM cause. -/
+structure Reply where
+  message : Message
+  cause : Nat
+  deriving DecidableEq, Repr
+
+/-- A request with an unassigned or reserved PTI is answered by the matching REJECT with #81. -/
+@[req "REQ-24301-7.3.1-002", req "REQ-24301-7.3.1-003", req "REQ-24301-7.3.1-004",
+  req "REQ-24301-7.3.1-005"]
+def badPtiRequestReply (m : Message) (p : Pti) : Option Reply :=
+  if p = .unassigned || p = .reserved then
+    match m with
+    | .pdnConnectivityRequest => some ⟨.pdnConnectivityReject, 81⟩
+    | .pdnDisconnectRequest => some ⟨.pdnDisconnectReject, 81⟩
+    | .allocationRequest => some ⟨.allocationReject, 81⟩
+    | .modificationRequest => some ⟨.modificationReject, 81⟩
+    | _ => none
+  else none
+
+/-- The network's handling of a bad or unmatched PTI: an ESM INFORMATION RESPONSE with a bad PTI is
+ignored and one with an unmatched PTI gets ESM STATUS #81; other messages with a reserved PTI are
+ignored. -/
+@[req "REQ-24301-7.3.1-006", req "REQ-24301-7.3.1-007", req "REQ-24301-7.3.1-008"]
 def networkPti (m : Message) (p : Pti) : Option Reaction :=
-  match p with
-  | .unassigned | .reserved =>
-    if rejectsBadPti m then some (.reject 81)
-    else if m = .informationResponse || p = .reserved then some .ignore else none
-  | .unmatched => some (.status 81)
-  | .matching => none
+  match m, p with
+  | .informationResponse, .unassigned | .informationResponse, .reserved => some .ignore
+  | .informationResponse, .unmatched => some (.status 81)
+  | _, .unassigned => if rejectsBadPti m then some (.reject 81) else none
+  | _, .reserved => if rejectsBadPti m then some (.reject 81) else some .ignore
+  | _, _ => none
 
 /-- The UE ignores a reject it cannot correlate. -/
 @[req "REQ-24301-7.3.1-010", req "REQ-24301-7.3.1-011", req "REQ-24301-7.3.1-012",

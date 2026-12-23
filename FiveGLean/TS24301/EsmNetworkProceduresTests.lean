@@ -22,8 +22,8 @@ namespace FiveGLean.TS24301.Modify
 #guard resolveSyntax .deleteMissing false = some .filterDeleted
 #guard (resolveFilter .semantic true).cause = some 44
 #guard (resolvePrecedence .duplicatePrecedenceDefault true).releasesConnection
-#guard (onCollisionUe 0 true false).any (·.entersActive)
-#guard (onCollisionUe 1 true false).isNone
+#guard (onCollisionUe 0 true false false).any (·.entersActive)
+#guard (onCollisionUe 1 true false false).isNone
 
 end FiveGLean.TS24301.Modify
 

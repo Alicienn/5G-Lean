@@ -259,7 +259,7 @@ inductive OpError where
   deriving DecidableEq, Repr
 
 /-- Classify the semantic error of a TFT operation, if any. -/
-@[req "REQ-24301-6.4.3.4-003", req "REQ-24301-6.4.3.4-004", req "REQ-24301-6.4.3.4-005",
+@[req "REQ-24301-6.4.3.4-004", req "REQ-24301-6.4.3.4-005",
   req "REQ-24301-6.4.3.4-006"]
 def classify (op : TftOp) (hasTft isDefault wouldEmpty : Bool) : Option OpError :=
   if op = .createNew ∧ hasTft = true then some .createExisting
@@ -381,11 +381,13 @@ inductive MmeOutcome where
   | deactivateLocally
   deriving DecidableEq, Repr
 
-/-- A REJECT other than #43 aborts the procedure; a misalignment should be repaired. -/
+/-- A REJECT with #43 deactivates locally; any other cause in BEARER CONTEXT MODIFY PENDING stops
+T3486, makes the context active and aborts the procedure. -/
 @[req "REQ-24301-6.4.3.4-026"]
-def onRejectMme (m : Mme) (cause : Nat) (misaligned : Bool) : MmeOutcome × Bool :=
-  (if cause = 43 then .deactivateLocally
-    else .aborted { m with state := .active, t3486 := false }, misaligned)
+def onRejectMme (m : Mme) (cause : Nat) : Option MmeOutcome :=
+  if cause = 43 then some .deactivateLocally
+  else if m.state = .pending then some (.aborted { m with state := .active, t3486 := false })
+  else none
 
 /-! ## 6.4.3.5 Abnormal cases in the UE -/
 
@@ -397,13 +399,18 @@ structure Collision where
   entersActive : Bool
   deriving DecidableEq, Repr
 
-/-- A network modification without PTI of the same bearer wins. A UE that wanted all flows gone
-may deactivate the bearer itself and synchronize by a tracking area update. -/
+/-- A request without PTI for the bearer the UE asked to modify aborts the UE procedure. When the
+UE had asked to release all traffic flows and still needs the release, it may proceed with the
+modification, deactivate locally and send a TRACKING AREA UPDATE REQUEST with the bearer context
+status; otherwise it enters BEARER CONTEXT ACTIVE and proceeds. -/
 @[req "REQ-24301-6.4.3.5-001", req "REQ-24301-6.4.3.5-002", req "REQ-24301-6.4.3.5-003",
   req "REQ-24301-6.4.3.5-004"]
-def onCollisionUe (pti : Nat) (sameBearer wantsRelease : Bool) : Option Collision :=
+def onCollisionUe (pti : Nat) (sameBearer releasedAll stillNeedsRelease : Bool) :
+    Option Collision :=
   if pti = 0 ∧ sameBearer = true then
-    some ⟨true, wantsRelease, wantsRelease, !wantsRelease⟩
+    let release := releasedAll && stillNeedsRelease
+    some { abortsOwnProcedure := true, deactivatesLocally := release, maySendTau := release,
+           entersActive := !release }
   else none
 
 /-! ## 6.4.3.6 Abnormal cases on the network side -/
@@ -420,19 +427,43 @@ def onExpiry (m : Mme) : Expiry × Mme :=
   if m.expiries < 4 then (.retransmit, { m with t3486 := true, expiries := m.expiries + 1 })
   else (.abort, ⟨.active, false, m.expiries + 1⟩)
 
-/-- After the abort the MME may keep the old configuration or deactivate the bearer. -/
+/-- What the MME may do after giving up the procedure. -/
+inductive AfterAbort where
+  | keepPrevious
+  | deactivateBearer
+  deriving DecidableEq, Repr
+
+/-- After the abort the MME may keep the previous configuration or start a deactivation. -/
 @[req "REQ-24301-6.4.3.6-003"]
-def afterAbort (keepOld : Bool) : Bool × Bool := (keepOld, !keepOld)
+def afterAbortChoices : List AfterAbort := [.keepPrevious, .deactivateBearer]
 
-/-- A PDN disconnect of the same connection ends the modification locally. -/
+/-- What the MME does about a PDN disconnect request that meets the modification. -/
+structure DisconnectCollision where
+  mme : Mme
+  releasesResources : Bool
+  proceedsWithDisconnect : Bool
+  deriving DecidableEq, Repr
+
+/-- A PDN disconnect for the connection of the bearer being modified ends the modification locally,
+releases its resources and goes on with the disconnect. -/
 @[req "REQ-24301-6.4.3.6-004"]
-def onDisconnect (m : Mme) (sameConnection : Bool) : Mme :=
-  if sameConnection then { m with state := .active, t3486 := false } else m
+def onDisconnect (m : Mme) (sameConnection : Bool) : Option DisconnectCollision :=
+  if sameConnection && m.state = .pending then
+    some { mme := { m with state := .active, t3486 := false }, releasesResources := true,
+           proceedsWithDisconnect := true }
+  else none
 
-/-- A bearer resource modification request for the bearer being modified is ignored. -/
+/-- How the MME takes a BEARER RESOURCE MODIFICATION REQUEST. -/
+structure ModificationHandling where
+  ignored : Bool
+  mme : Mme
+  deriving DecidableEq, Repr
+
+/-- A bearer resource modification request for the bearer being modified is ignored, and the
+procedure goes on unchanged. -/
 @[req "REQ-24301-6.4.3.6-005", req "REQ-24301-6.4.3.6-006"]
-def onModificationRequest (m : Mme) (sameBearer : Bool) : Bool × Mme :=
-  (sameBearer && m.state = .pending, m)
+def onModificationRequest (m : Mme) (sameBearer : Bool) : ModificationHandling :=
+  { ignored := sameBearer && m.state = .pending, mme := m }
 
 /-! ## Properties -/
 
