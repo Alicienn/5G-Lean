@@ -220,6 +220,7 @@ import FiveGLean.TS38331.Framework
 import FiveGLean.TS38331.InterNode
 import FiveGLean.TS38331.FieldRemainder
 import FiveGLean.TS38331.ReconfigContent
+import FiveGLean.TS38331.UaiPreferences
 import FiveGLean.TS36331.Timers
 import FiveGLean.TS36331.Messages
 import FiveGLean.TS36331.UE
