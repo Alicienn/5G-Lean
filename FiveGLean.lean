@@ -383,6 +383,8 @@ import FiveGLean.TS38213.GroupedCodebook
 import FiveGLean.TS38213.Type1General
 import FiveGLean.TS38213.SidelinkRules
 import FiveGLean.TS38213.SidelinkRules2
+import FiveGLean.TS38213.TimingDrx
+import FiveGLean.TS38213.SidelinkCodebookRules
 import FiveGLean.TS38213.HarqAckExtra
 import FiveGLean.TS38213.GroupCommonDci
 import FiveGLean.TS38213.BwpTests
