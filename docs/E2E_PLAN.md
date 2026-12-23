@@ -56,10 +56,11 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 | Scenario | Risk | State | Realized by |
 |---|---|---|---|
 | `E2E-REG-AKA` initial registration, 5G AKA, NAS security | 1 | proof and capture | `FiveGLean.E2E.registration_sound`, `FiveGLean.E2E.registration_loss_sound`, `test:session` |
-| `E2E-AUTH-FAILURE` wrong subscriber key | 1 | capture | `test:wrong_key` |
+| `E2E-AUTH-FAILURE` wrong subscriber key, sequence number out of range | 1 | capture | `test:wrong_key`, `test:auth_mac_failure`, `test:auth_resync` |
 | `E2E-PDU-SESSION` PDU session establishment and user plane | 1 | proof and capture | `FiveGLean.E2E.session_sound`, `FiveGLean.E2E.session_loss_sound`, `test:session` |
 | `E2E-SERVICE-REQUEST` paging and service request | 1 | proof and capture | `FiveGLean.E2E.Paging.paging_sound`, `test:service_request`, `test:free5gc_service_request`, `test:session` |
 | `E2E-REJECT-SLICE` slice not allowed | 3 | capture | `test:wrong_slice` |
+| `E2E-REJECT-PLMN` PLMN not allowed | 3 | capture | `test:plmn_rejected` |
 | `E2E-REJECT-DNN` DNN not supported | 3 | capture | `test:wrong_dnn` |
 | `E2E-AN-RELEASE` release of the access network connection | 2 | capture | `test:session` |
 | `E2E-PDU-RELEASE` release of a PDU session | 2 | proof and capture | `FiveGLean.E2E.Release.ue_release_sound`, `test:session` |
@@ -93,9 +94,13 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
 
 * **Procedure:** TS 33.501 6.1.3.3; TS 33.102 6.3.3; TS 24.501 5.4.1.3.7.
 * **Bricks:** NAS codec, MILENAGE (f1*, f5*), SBI.
-* **Observable:** the UE reports a MAC failure (#20), or a synchronisation failure with an AUTS whose
-  MAC-S verifies; the network rejects.
-* **Does not prove:** resynchronisation that succeeds (needs a subscriber whose SQN is behind).
+* **Observable:** the UE reports a MAC failure (#20) and the network sends AUTHENTICATION REJECT
+  (`auth_mac_failure`), or a synchronisation failure (#21) with an AUTS whose MAC-S verifies, after
+  which a second challenge succeeds (`auth_resync`). The model UE sends the same failure, octet for
+  octet.
+* **Does not prove:** the SQN array and the freshness limit of TS 33.102 annex C (the model USIM
+  accepts any sequence number above SQN_MS); the identification procedure that the AMF may run
+  instead of rejecting.
 
 ### `E2E-PDU-SESSION`
 

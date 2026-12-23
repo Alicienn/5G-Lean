@@ -5,6 +5,9 @@
 #
 #   tools/interop/lab/run_lab.sh <output directory> [scenario...]
 #
+# auth_mac_failure, auth_resync and plmn_rejected use PacketRusher too: a wrong
+# key, a sequence number ahead of the network, a PLMN that the AMF rejects.
+#
 # The handover and service request scenarios (n2_handover, xn_handover,
 # service_request) use PacketRusher as gNBs and UE instead of UERANSIM: set
 # PACKETRUSHER to its binary (see build_packetrusher.sh). ho_refused,
@@ -146,7 +149,9 @@ core_up() {
     "ip tuntap add name ogstun mode tun && ip addr add 10.45.0.1/16 dev ogstun && ip link set ogstun up && exec open5gs-upfd -c /cfg/upf.yaml"
   sleep 2
   nf smf 172.30.0.21
-  nf amf 172.30.0.20 "${shim[@]}"
+  local amf_config=amf
+  [ "$current" != plmn_rejected ] || amf_config=amf-plmn
+  start amf 172.30.0.20 $O5GS "${shim[@]}" -- "exec open5gs-amfd -c /cfg/$amf_config.yaml"
   wait_log amf "ngap_server" 30
   wait_log smf "PFCP associated" 30
   sleep 3
@@ -179,7 +184,7 @@ ue_up() { # configuration file
 
 ue_cli() { docker exec interop-ue nr-cli imsi-999700000000001 -e "$1" >/dev/null; }
 
-# Registration, authentication (with the first SQN resynchronisation), security
+# Registration, authentication, security
 # mode, PDU session, user data, AN release, paging by downlink data, service
 # request, user data, PDU session release, a second session, deregistration.
 session() {
@@ -211,13 +216,18 @@ wrong_slice() { gnb_up; ue_up ue-wrong-slice.yaml; sleep 8; }
 # through its control socket. The radio link and Xn are internal to it, so the
 # captures hold NGAP, the core interfaces and no user plane.
 pr_up() {
+  pr_start
+  pr wait
+}
+
+# Without waiting for the registration.
+pr_start() {
   : "${PACKETRUSHER:?set PACKETRUSHER to the PacketRusher binary}"
   start packetrusher 172.30.0.32 $UERANSIM --privileged \
     -v "$PACKETRUSHER:/packetrusher:ro" -e "PR_FAULT=${FAULT:-}" -- \
-    "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/packetrusher.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
+    "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/${PR_CONFIG:-packetrusher}.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
   wait_log packetrusher "control" 20
   sleep 3
-  pr wait
 }
 
 pr() { # action, extra options...
@@ -298,6 +308,13 @@ paging_silent() {
   pr reconnect
   pr deregister
 }
+
+# Registrations that fail or need a second attempt. The USIM of PacketRusher
+# holds another key, then a sequence number ahead of the network; then the AMF
+# is configured to reject the PLMN of the subscriber.
+auth_mac_failure() { PR_CONFIG=packetrusher-wrong-key pr_start; sleep 10; }
+auth_resync() { PR_CONFIG=packetrusher-resync pr_up; pr deregister; }
+plmn_rejected() { pr_start; sleep 10; }
 
 current=none
 CAP=

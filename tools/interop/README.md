@@ -42,7 +42,9 @@ The captures of that core are named `free5gc_<scenario>`.
 
 The failed handovers (`ho_refused`, `ho_cancelled`, `ho_expired`) use the same binary:
 `lab/packetrusher_faults.patch` adds the failures, selected by the scenario. The same patch makes
-pagings get lost in `paging_lost` and `paging_silent` (Open5GS only).
+pagings get lost in `paging_lost` and `paging_silent` (Open5GS only). `auth_mac_failure`,
+`auth_resync` and `plmn_rejected` change only the configuration of PacketRusher or of the AMF
+(Open5GS only).
 
 On a kernel without SCTP (some cloud containers) build `sctp_shim.c` and pass it in `SCTP_SHIM`:
 it carries NGAP over TCP for Open5GS and UERANSIM. PacketRusher is then built with `lab/sctp_over_tcp/`

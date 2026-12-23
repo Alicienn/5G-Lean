@@ -440,7 +440,7 @@ def Replay.line (r : Replay) (line : String) : Replay :=
 /-- Replay a fixture for the subscriber `sub` of the network, whose UE holds the USIM data
 `ueSub`; the checks of the NAS replay and of the model UE and AMF come with the others. -/
 def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
-  let r := (text.splitOn "\n").foldl Replay.line { nas := { sub } }
+  let r := (text.splitOn "\n").foldl Replay.line { nas := { sub, ueSub := some ueSub } }
   r.nas.checks ++ r.checks ++ (Handover.finish r.handover).toArray ++ (Paging.finish r.paging).toArray ++ Endpoints.run sub ueSub r.nasOctets.toList ++
     Sessions.checksOf r.nas.opened.toList ++
     Lifecycle.checksOf r.nas.opened.toList r.nasOctets.toList ++
