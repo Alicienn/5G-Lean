@@ -130,6 +130,16 @@ def main():
     s, e = run(big_links, big_reqs, counter_check(big, big_links, big_reqs))
     check("120 probes validate the batch", s["requirements_validated"] == 200 and not e)
 
+    machine = [rows[0], ["script", "B1", "tools/validation.py"]] + rows[1:]
+    s, e = run(links, reqs, machine)
+    check("script verdicts are counted apart", s["links_scripted"] == 3 and s["links_audited"] == 3 and not e)
+    s, e = run(links, reqs, counter_check(machine, links, reqs))
+    check("a script batch is validated by reading a sample", s["links_validated"] == 3 and not e)
+    s, e = run(links, reqs, machine + registry(links, reqs, batch="B2", auditor=CHK))
+    check("a read link is no longer counted as scripted", s["links_scripted"] == 0 and not e)
+    s, e = run(links, reqs, [rows[0], ["script", "B1", "tools/absent.py"]] + rows[1:])
+    check("unknown script", len(e) == 1)
+
     s, e = run(links, reqs, [["link", "nobatch", "ok", *first, "a", "b", "c", "n"]])
     check("missing batch row", len(e) == 1)
 

@@ -206,6 +206,55 @@ jobs:
           name: asn1-ir
           path: build/asn1/
 
+  # Verdicts recorded by a comparison script (docs/VALIDATION.md) are only worth
+  # something if the script still confirms them.
+  verdicts:
+    name: Script verdicts
+    needs: [lean, specs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: List the comparison scripts of the registry
+        id: scripts
+        run: echo "count=$(python3 -I tools/validation.py check-scripts --list | grep -c . || true)" >> "$GITHUB_OUTPUT"
+      - name: Cache spec archives
+        if: steps.scripts.outputs.count != '0'
+        uses: actions/cache@v4
+        with:
+          path: .cache/specs/zip
+          key: spec-zips-${{ hashFiles('specs/specs.lock') }}
+          restore-keys: spec-zips-
+      - name: Restore converted specs
+        if: steps.scripts.outputs.count != '0'
+        id: raw
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            raw
+            asn1
+          key: spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-${{ hashFiles('specs/specs.lock') }}
+          restore-keys: |
+            spec-raw-${{ hashFiles('tools/convert_specs.py', 'tools/common.py') }}-
+      - name: Install pandoc and LibreOffice (equation conversion)
+        if: steps.scripts.outputs.count != '0' && steps.raw.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pandoc libreoffice-writer-nogui libreoffice-math-nogui && python3 -m pip install -r tools/requirements-convert.txt
+      - name: Fetch and convert the specs (no-op on a cache hit)
+        if: steps.scripts.outputs.count != '0'
+        run: |
+          python3 -I tools/fetch_specs.py
+          python3 -I tools/convert_specs.py
+      - uses: actions/download-artifact@v4
+        if: steps.scripts.outputs.count != '0'
+        with:
+          path: build
+          merge-multiple: true
+      - name: Run the comparison scripts again
+        if: steps.scripts.outputs.count != '0'
+        run: python3 -I tools/validation.py check-scripts
+
   coverage:
     name: Coverage
     needs: [lean, specs]

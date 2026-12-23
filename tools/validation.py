@@ -10,6 +10,8 @@ Auditor:
   new-auditor                            print a fresh neutral auditor id
   next --ts 24.501 --auditor aud-1a2b3c  show unreviewed links (sentence and declaration)
   record --ts 24.501 --answers FILE      record one verdict per shown link
+  record-script --ts 38.212 --script tools/x.py --auditor aud-...
+                                         record what an exhaustive comparison script confirms
 Counter-checker:
   sample --ts 24.501 --batch B --auditor aud-9f8e7d
   record --ts 24.501 --answers FILE
@@ -18,6 +20,7 @@ Specification level:
 Everyone:
   status [--ts 24.501] [--list]
   report                                 CI: check the registry, write build/validation.json
+  check-scripts                          CI: run the comparison scripts again
 
 Needs build/links.json and build/requirements.json. `next` and `sample` also need
 the converted specification in raw/ (copyrighted: sentences are only printed).
@@ -31,6 +34,7 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -44,9 +48,10 @@ SAMPLE = 120
 REJECTS = ("wrong", "hollow", "noreq")
 VERDICTS = ("ok",) + REJECTS
 FIELDS = {"batch": 4, "link": 9, "check": 5, "probe": 9, "skip": 4,
-          "behaviour": 5, "scenario": 5, "waiver": 4}
+          "behaviour": 5, "scenario": 5, "waiver": 4, "script": 3}
 AUDITOR = re.compile(r"aud-[0-9a-f]{6,16}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+SCRIPT = re.compile(r"tools/[A-Za-z0-9_]+\.py")
 E2E_ROW = re.compile(r"^\|\s*`(E2E-[A-Z0-9-]+)`(.*)$", re.M)
 
 
@@ -130,6 +135,7 @@ def load_registry(root=None):
 class Batch:
     def __init__(self, auditor):
         self.auditor = auditor
+        self.script = None  # the comparison script that judged the batch, if not read
         self.rows = []     # link rows: (key, hashes, verdict)
         self.checks = {}   # checker -> population digest
         self.probes = []   # (checker, key, hashes, verdict)
@@ -183,7 +189,15 @@ def parse(tsn, rows, reqs):
                 bad(n, f"batch {f[1]} is declared by two auditors")
     for n, f in rows:
         kind = f[0]
-        if kind in ("link", "probe", "skip"):
+        if kind == "script":
+            batch = batches.get(f[1])
+            if batch is None:
+                bad(n, f"batch {f[1]} has no `batch` row")
+            elif not SCRIPT.fullmatch(f[2]) or not (c.ROOT / f[2]).is_file():
+                bad(n, f"{f[2]} is not a script of tools/")
+            else:
+                batch.script = f[2]
+        elif kind in ("link", "probe", "skip"):
             batch = batches.get(f[1])
             req, decl = (f[2], f[3]) if kind == "skip" else (f[3], f[4])
             if batch is None:
@@ -262,6 +276,18 @@ def link_states(batches, links, reqs, mine):
     return {k: "rejected" if k in rejected else ok.get(k) or ("stale" if k in seen else "coded") for k in mine}
 
 
+def scripted_links(batches, links, reqs):
+    """Current links that a script confirmed and no reviewer read."""
+    read, machine = set(), set()
+    for batch in batches.values():
+        if batch.void():
+            continue
+        for key, hashes, verdict in batch.rows:
+            if verdict == "ok" and key in links and current(links, reqs, key) == hashes:
+                (machine if batch.script else read).add(key)
+    return machine - read
+
+
 def behaviour_digest(links, reqs, mine):
     return digest("\t".join((*k, *current(links, reqs, k))) for k in mine)
 
@@ -315,6 +341,7 @@ def evaluate(links, e2e, reqs, registry, plan):
             "state": state, "links": len(mine),
             "links_audited": counts["audited"] + counts["validated"], "links_validated": counts["validated"],
             "links_stale": counts["stale"], "links_rejected": counts["rejected"],
+            "links_scripted": len(scripted_links(batches, links, reqs)),
             "requirements_linked": len(per_req),
             "requirements_audited": sum(s <= {"audited", "validated"} for s in per_req.values()),
             "requirements_validated": sum(s == {"validated"} for s in per_req.values()),
@@ -341,7 +368,7 @@ def load_all():
 
 # ---------------------------------------------------------------- report
 
-SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rejected",
+SUMMED = ("links", "links_audited", "links_validated", "links_stale", "links_rejected", "links_scripted",
           "requirements_linked", "requirements_audited", "requirements_validated")
 
 
@@ -356,7 +383,8 @@ def report(_args):
     (c.BUILD / "validation.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     line = (f"validation: {total['requirements_linked']} requirements linked, "
             f"{total['requirements_audited']} audited, {total['requirements_validated']} validated "
-            f"(of {total['requirements']}); {total['links_stale']} verdict(s) lapsed, {len(errors)} error(s)")
+            f"(of {total['requirements']}); {total['links_scripted']} link(s) compared by script, not read; "
+            f"{total['links_stale']} verdict(s) lapsed, {len(errors)} error(s)")
     print(line)
     md = c.BUILD / "coverage.md"
     if md.exists():
@@ -381,7 +409,8 @@ def status(args):
         states = link_states(batches, links, reqs, mine)
         for name, b in sorted(batches.items()):
             state = "void" if b.void() else "passed" if b.passed(links, reqs) else "to counter-check"
-            print(f"batch {name} by {b.auditor}: {len(b.order())} ok, {len(b.probes)} probed, {state}")
+            how = f" with {b.script}" if b.script else ""
+            print(f"batch {name} by {b.auditor}{how}: {len(b.order())} ok, {len(b.probes)} probed, {state}")
         for key in mine:
             if states[key] != "validated":
                 print(f"{states[key]:9} {key[0]} {key[1]}")
@@ -562,7 +591,8 @@ def next_packet(args):
         return
     size = max(1, min(args.n, 25))
     items = show(tsn, todo[:size], links, reqs)
-    own = sorted(n for n, b in batches.items() if b.auditor == args.auditor and not b.checks)
+    own = sorted(n for n, b in batches.items()
+                 if b.auditor == args.auditor and not b.checks and not b.script)
     batch = own[-1] if own else f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}"
     save_packet(tsn, {"kind": "link", "auditor": args.auditor, "batch": batch, "items": items})
     print(f"\n{len(items)} of {len(todo)} unreviewed links of TS {args.ts} shown, batch {batch}")
@@ -677,6 +707,90 @@ def record(args):
         print(f"fix or unlink: {r[3]} -> {r[4]} ({r[2]}: {r[8]})")
 
 
+# ---------------------------------------------------------------- comparison scripts
+
+def run_script(path):
+    """{(req, decl): (verdict, what was compared)} written by a comparison script."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "verdicts.tsv"
+        if subprocess.run([sys.executable, "-I", path, "--out", str(out)], cwd=c.ROOT).returncode:
+            sys.exit(f"{path} failed")
+        results = {}
+        for line in out.read_text(encoding="utf-8").split("\n"):
+            if not line:
+                continue
+            f = line.split("\t")
+            if len(f) != 4 or f[0] not in VERDICTS or not f[3].strip():
+                sys.exit(f"{path}: not `verdict<TAB>req<TAB>declaration<TAB>what was compared`: {line[:80]}")
+            key = (f[1], re.sub(r"^_private\..*?\.0\.", "", f[2]))
+            if results.get(key, ("ok",))[0] == "ok":
+                results[key] = (f[0], clean(f[3])[:200])
+    return results
+
+
+def record_script(args):
+    links, _, reqs, registry, _ = load_all()
+    tsn = c.nodot(args.ts)
+    if not AUDITOR.fullmatch(args.auditor):
+        sys.exit("--auditor must be an id printed by `new-auditor`")
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", args.script], cwd=c.ROOT,
+                             capture_output=True)
+    if not SCRIPT.fullmatch(args.script) or tracked.returncode:
+        sys.exit("--script must be a committed file tools/<name>.py")
+    batches, _, _ = parse(tsn, registry.get(tsn, []), reqs)
+    mine = sorted(k for k in links if ts_of(k[0]) == tsn and k[0] in reqs)
+    states = link_states(batches, links, reqs, mine)
+    results = run_script(args.script)
+    # Unreviewed links, and every defect the script finds, also in links already read.
+    chosen = [k for k in mine if k in results and states[k] != "rejected"
+              and (states[k] in ("coded", "stale") or results[k][0] != "ok")]
+    if not chosen:
+        print("nothing to record")
+        return
+    check_sources(links, chosen)
+    batch = f"{tsn}-{args.auditor[4:]}-{secrets.token_hex(3)}"
+    REGISTRY.mkdir(exist_ok=True)
+    with open(REGISTRY / f"{tsn}.tsv", "a", encoding="utf-8") as f:
+        f.write("\t".join(["batch", batch, args.auditor, today()]) + "\n")
+        f.write("\t".join(["script", batch, args.script]) + "\n")
+        for key in chosen:
+            verdict, note = results[key]
+            f.write("\t".join(["link", batch, verdict, *key, *current(links, reqs, key), note]) + "\n")
+    refused = [k for k in chosen if results[k][0] != "ok"]
+    print(f"batch {batch}: {len(chosen) - len(refused)} ok, {len(refused)} rejected; "
+          f"{sum(k not in results and states[k] in ('coded', 'stale') for k in mine)} link(s) left to read")
+    for k in refused:
+        print(f"fix or unlink: {k[0]} -> {k[1]} ({results[k][0]}: {results[k][1]})")
+
+
+def check_scripts(args):
+    """Every ok verdict of a script batch that is still current must be confirmed again."""
+    registry, errors = load_registry()
+    used = sorted({f[2] for rows in registry.values() for _, f in rows if f[0] == "script"})
+    if args.list:
+        print("\n".join(used))
+        return
+    if used:
+        links, _ = load_links()
+        reqs = load_requirements()
+        results = {path: run_script(path) for path in used if SCRIPT.fullmatch(path)}
+        for tsn, rows in registry.items():
+            batches, _, errs = parse(tsn, rows, reqs)
+            errors += errs
+            for name, batch in batches.items():
+                if not batch.script or batch.void():
+                    continue
+                lost = [k for k, hashes, v in batch.rows
+                        if v == "ok" and k in links and current(links, reqs, k) == hashes
+                        and results[batch.script].get(k, ("", ""))[0] != "ok"]
+                errors += [f"{tsn}.tsv: {batch.script} no longer confirms {k[0]} -> {k[1]} (batch {name})"
+                           for k in lost]
+    print(f"check-scripts: {len(used)} script(s), {len(errors)} error(s)")
+    for e in errors[:50]:
+        print("error:", e, file=sys.stderr)
+    sys.exit(1 if errors else 0)
+
+
 # ---------------------------------------------------------------- specification level
 
 def append(tsn, row):
@@ -767,6 +881,8 @@ def main():
     cmd("next", next_packet, ts, auditor, size, ("--decl", {"help": "only declarations containing this"}))
     cmd("sample", sample, ts, auditor, size, ("--batch", {"required": True}))
     cmd("record", record, ts, ("--answers", {"required": True}))
+    cmd("record-script", record_script, ts, auditor, ("--script", {"required": True}))
+    cmd("check-scripts", check_scripts, ("--list", {"action": "store_true"}))
     cmd("behaviour", behaviour, ts, auditor, ("--doc", {"required": True}))
     cmd("scenario", scenario, ts, auditor, ("--id", {"required": True}),
         ("--by", {"required": True, "help": "theorem of FiveGLean/E2E, or test:<name>"}))
