@@ -229,4 +229,103 @@ theorem null_scheme_list_incomplete :
         supported := [0, 1, 2] }) = some 0 := by
   refine ⟨by decide, by decide, by decide⟩
 
+/-! ## The SUCI computed by the ME -/
+
+/-- The subscription identifier part of the SUPI: the MSIN of an IMSI, or the username of a
+NAI. -/
+inductive SubscriptionPart where
+  | msin (digits : List (Fin 10))
+  | username (bytes : Octets)
+
+/-- The scheme input: the MSIN in BCD (Annex C.3.1), or the username. -/
+def SubscriptionPart.schemeInput : SubscriptionPart → Octets
+  | .msin d => msinOctets d
+  | .username b => b
+
+/-- What the ME reads from the USIM: the SUPI with its type, and the SUCI calculation
+information (routing indicator, home network public key and its identifier, priority list
+of protection schemes). -/
+@[req "REQ-33501-6.12.2-025"]
+structure UsimSuciData where
+  info : SuciInfo
+  supiType : SupiType
+  homeNetwork : HomeNetworkId
+  part : SubscriptionPart
+
+/-- The ME chooses the scheme and conceals the scheme input with the provisioned key. -/
+def meComputeSuci (d : UsimSuciData) (supported : List SchemeId)
+    (unauthEmergencyNoGuti configuredNull : Bool) (ephPriv : Octets) : Option SuciFields := do
+  let s ← (UePolicy.mk unauthEmergencyNoGuti configuredNull d.info supported).scheme
+  let (i, k) := d.info.homeNetworkPublicKey.getD (0, [])
+  computeSuci d.supiType d.homeNetwork d.info.routingIndicator s i k ephPriv
+    d.part.schemeInput
+
+/-- The scheme output is the protection scheme applied to the scheme input, under a non-null
+scheme with the public key provisioned by the home network. -/
+@[req "REQ-33501-6.12.2-001" "REQ-33501-6.12.2-003" "REQ-33501-6.12.2-004"]
+theorem meComputeSuci_output (d : UsimSuciData) (sup : List SchemeId) (em cfg : Bool)
+    (eph : Octets) (f : SuciFields) (h : meComputeSuci d sup em cfg eph = some f) :
+    schemeOutput f.scheme (d.info.homeNetworkPublicKey.getD (0, [])).2 eph
+        d.part.schemeInput = some f.schemeOutput ∧
+      (f.scheme.val ≠ 0 → d.info.homeNetworkPublicKey.isSome = true) := by
+  obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
+  simp only [computeSuci] at h
+  split at h
+  · split at h
+    · rename_i o ho
+      cases h
+      refine ⟨ho, fun hz => ?_⟩
+      exact (scheme_nonnull_conditions _ s hz hs).2.2.1
+    · cases h
+  · cases h
+
+/-! ## The identity response (clause 6.12.4) -/
+
+/-- To an Identity Request the UE answers, at a limited rate, with a SUCI computed afresh
+from the SUPI; in an emergency registration with the null scheme. -/
+def ueIdentityResponseSuci (minInterval now : Nat) (emergency : Bool) (d : UsimSuciData)
+    (supported : List SchemeId) (configuredNull : Bool) (ephPriv : Octets)
+    (s : IdentityLimiter) : Option SuciFields × IdentityLimiter :=
+  let (allowed, s') := ueIdentityResponse minInterval now emergency 0 s
+  (allowed.bind fun _ => meComputeSuci d supported emergency configuredNull ephPriv, s')
+
+@[req "REQ-33501-6.12.4-003"]
+theorem identity_response_is_fresh_suci (m n : Nat) (em cfg : Bool) (d : UsimSuciData)
+    (sup : List SchemeId) (eph : Octets) (s : IdentityLimiter) (f : SuciFields)
+    (h : (ueIdentityResponseSuci m n em d sup cfg eph s).1 = some f) :
+    meComputeSuci d sup em cfg eph = some f := by
+  obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+  exact h
+
+/-! ## The SIDF (clause 6.12.5) -/
+
+/-- The home network private keys, by key identifier, held at the UDM. -/
+structure HomeSidf where
+  privateKeys : List (Fin 256 × Octets)
+
+/-- De-concealment at the UDM, for a requester of the home network only. -/
+@[req "REQ-33501-6.12.5-002"]
+def udmDeconceal (h : HomeSidf) (requesterInHomeNetwork : Bool) (f : SuciFields) :
+    Option Octets :=
+  if !requesterInHomeNetwork then none
+  else if f.scheme.val = 0 then some f.schemeOutput
+  else (h.privateKeys.lookup f.keyId).bind fun k => sidfDeconceal f.scheme k f.schemeOutput
+
+@[req "REQ-33501-6.12.5-003"]
+theorem sidf_refuses_outsiders (h : HomeSidf) (f : SuciFields) : udmDeconceal h false f = none :=
+  rfl
+
+/-- A SUCI under a non-null scheme is decrypted with the stored home network private key
+that matches its key identifier, when the Diffie-Hellman computations of the pair agree. -/
+@[req "REQ-33501-6.12.5-001"]
+theorem sidf_decrypts_with_private_key (h : HomeSidf) (f : SuciFields)
+    (hnPub hnPriv eph input : Octets) (hk : h.privateKeys.lookup f.keyId = some hnPriv)
+    (hs : f.scheme.val ≠ 0)
+    (hagree : ∀ p, schemeProfile f.scheme = some p → ∀ e, Ecies.ephPublic p eph = some e →
+      Ecies.sharedSecret p eph hnPub = Ecies.sharedSecret p hnPriv e)
+    (hc : schemeOutput f.scheme hnPub eph input = some f.schemeOutput) :
+    udmDeconceal h true f = some input := by
+  have := sidf_inverts f.scheme hnPub hnPriv eph input f.schemeOutput hagree hc
+  simp [udmDeconceal, hs, hk, this]
+
 end FiveGLean.TS33501

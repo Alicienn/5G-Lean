@@ -63,6 +63,14 @@ The list is produced by comparing the links with the extracted requirements.
 | 8.2-001 | Scope statement introducing the clause. |
 | 8.3.2-001, 8.4.2-001 | Descriptions of what the current security context may be, not behaviour. |
 
+## TS 33.501 clause 6.12: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| 6.12.1-001 | Cross-reference to clause 5 and clause 6.12.2. |
+| 6.12.3-008 | Best practice for unpredictable 5G-TMSI generation; randomness quality is not modelled. |
+| 6.12.4-005 | Permission: the AMF may authenticate to get the SUPI; the exchange is that of clause 6.1.3. |
+
 ## TS 33.501 annex Z: requirements without a Lean link
 
 | Requirement(s) | Reason |
