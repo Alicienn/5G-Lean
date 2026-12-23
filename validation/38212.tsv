@@ -5013,3 +5013,124 @@ link	38212-524f657e-ba02aa.c	ok	REQ-38212-6.2.7-246	FiveGLean.TS38212.UlschMux.M
 link	38212-524f657e-ba02aa.c	ok	REQ-38212-6.2.7-247	FiveGLean.TS38212.UlschMux.MuxIn.step5	50f451fb1ba6c9ed	c96e3964c5ae36e7	f142a17c05b28083	(m : MuxIn) : List (Nat × Nat)
 link	38212-524f657e-ba02aa.c	ok	REQ-38212-6.2.7-269	FiveGLean.TS38212.UlschMux.MuxIn.output	7445cf1277d7b3d3	a948431dfbb45a75	7bd1d53d76c3c00f	(m : MuxIn) : List (Option Src)
 link	38212-524f657e-ba02aa.c	ok	REQ-38212-6.2.7-270	FiveGLean.TS38212.UlschMux.MuxIn.output	d4791ef105d96f06	a948431dfbb45a75	7bd1d53d76c3c00f	(m : MuxIn) : List (Option Src)
+check	38212-ef84d250-0bc19b	aud-524f657e	2026-12-23	be78cdef6d215673
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.3.2.4.1.1-053	FiveGLean.TS38212.uciPuschPolarEncode	59ad8ee1f6aa87f2	f88829709da4a36e	e5155d2e817c5da3	uciPolarEncode a (eUciPusch NL Q Qm)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.4.1.2-013	FiveGLean.TS38212.polarBitSelect_shorten	01f48a769a6a1be2	a59e07e713c46f2b	00c6869fa66e9923	polarBitSelect K E y = y.take E
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-142	FiveGLean.TS38212.PmiChoice.first_table5H	575994f5e987669b	d19a87ea33829874	7650f6d9923dbfef	firstBits c f 8 = some (3)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.2.2-025	FiveGLean.TS38212.kb_bg1	493c22d39240d630	4e766793c3765e2c	0f07338ec96b54af	Kb .bg1 B = 22
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-045	FiveGLean.TS38212.UlschMux.Hops.ackCsi	fe07c79175bf6613	4a699ccfe21232c4	5fa66232502637ef	csi2 := if many then c.m1 - a1 - b1 else c.m1 - b1
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-111	FiveGLean.TS38212.PmiChoice.first_table5	1fdca58e105e8d05	8e6b8e90902a9f61	b03d4059d57dc237	firstBits c f 2 = some (if (c.params f).subset = .fully then 3 else 1)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.10-011	FiveGLean.TS38212.GroupDci.cellDtxBits	68a10badb4caa671	2ab7f4a9e2040ad3	fc5c4fc284ea1e8f	| none => 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-139	FiveGLean.TS38212.PmiChoice.second_table4B	bd317bf75ba00766	147e3fcfadfd542b	633ac8743945ad1b	secondBits c f true 2 = some (if (c.params f).subset = .fully then 3 else 1)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-060	FiveGLean.TS38212.Fallback.crntiData	7d16e17d6611a362	21dade0c100a6c2b	a516ad283c525f53	def crntiData : List Nat := [5, 1, 2, 4]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.5.2-006	FiveGLean.TS38212.Multicast.widths41	448a91cfdf9d73eb	6849f2880451503b	29a53105fe14ec5b	[fdraBits nRB, 4, 1, 5, 1, 2, 4, 2, 3, 3, 3]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.2-003	FiveGLean.TS38212.GroupDci.payload21	4b982be5c31f1ef9	c8a22b004a2fec21	59dc398c693b078f	indications.flatten
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.5-003	FiveGLean.TS38212.concatBlocks	71735d2daef0b3e9	28b1a68bdcd94e0f	8b9d67a39e4bd2ab	fs.flatten
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-024	FiveGLean.TS38212.dciBothCarriers	8da96a6db00863e5	064ba4d78caaf785	1a69cdbeaa16fb93	some s => max (dciMin12 nonSul) (dciMin12 s)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.3-052	FiveGLean.TS38212.Dci12.Cfg.harq	30d74a46cdffcfce	9c3d64989dbe65a2	301be71c45d0a91b	clog c.nHarqTimings
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-047	FiveGLean.TS38212.WidthRules.dai02_present	d60c5d0312f5f2aa	39a08ce1e7349679	369f7f8001307907	(Dci02.daiWidths true dynamic two mc).sum ∈ [1, 2, 3, 4, 5, 6]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.3.1.2-024	FiveGLean.TS38212.polarEncodeCore	6216cd7cef797f38	4967e80d0e528291	0688869d01d0c35b	y'.set! 0 (xor (y'.getD 0 false) b)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.4-054	FiveGLean.TS38212.Dci03.CellBlock.fixedBits	09d84f25c7d3ed90	0693ad15b33f2e2f	933980103935e0d3	5 + max 1 b.maxPusch
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.10-014	FiveGLean.TS38212.GroupDci.payload29	b589a5c64c212424	988b085b09b54955	b7280e9c6caea6cb	payload22 size blocks
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-014	FiveGLean.TS38212.Fallback.order10	4459c4b5c3990041	9dc94af7b3ae24d7	45f9620c38fdb083	[1, fdraBits nRB, 6, 1, 6, 4,
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-110	FiveGLean.TS38212.PmiChoice.first_table4A	f6db234c173024c3	8de5901d74339e2f	f1501c3e1734926f	firstBits c f 2 = some (2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-039	FiveGLean.TS38212.UlschMux.Hops.ackCsi1	2293f90362843b31	09e2bfb773545c4a	5d1c3b00e57515d3	let b1 := c.m1 - a1
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-034	FiveGLean.TS38212.UlschMux.Hops.withUlsch	c9f69a1f42bfd677	522494de0e62c9eb	e4480bdb47ad928f	(hopSplit t.csi2).2
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.4.2.2-003	FiveGLean.TS38212.ldpcBitInterleave	9b40aae53254d0c9	fd4907fa9160198f	c5728d70813853a3	(List.range Qm).map fun i => e.getD (i * (E / Qm) + j) false
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.1-020	FiveGLean.TS38212.Fallback.data00	7d16e17d6611a362	f53f0ebb0b2e85f8	c383a2fb4a6f9aab	def data00 : List Nat := [5, 1, 2, 4]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-049	FiveGLean.TS38212.dciStep4C	7e67953f32f23b74	a6dce249921adac7	f9eae00bd2281acb	f11 := (dciEqualise s.f01 s.f11).2
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.3.3.1-001	FiveGLean.TS38212.smallEncode	68e8824be3c234ce	b97f77f415971cab	a89572e69734521b	if Qm = 1 then [.val c0] else .val c0 :: .y :: List.replicate (Qm - 2) .x
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.3.2-004	FiveGLean.TS38212.liftingSetIndex	0140596593552094	1ef2e56aac3a1aec	20fa352f3bc7dfab	(liftingSets.getD i []).contains Z
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.3.1.1.2-1001	FiveGLean.TS38212.CsiMapping.byPriority	87f49868b87e4921	e21bbf988a1ceed2	193f3f45b0e5d313	rs.mergeSort fun a b => decide (a.priority ≤ b.priority)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-057	FiveGLean.TS38212.Dci01.Cfg.transportBlocks	db0d8e915428946e	fb1939b2b9dcfd64	fba15267a2e2ddf3	if multi then c.maxPusch else 2
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-024	FiveGLean.TS38212.UlschMux.Hops.firstAckSymbol	7c18d159fcabf6df	4103384cbbb2a245	ed149c9b7bb3e48f	dmrs.findIdx id + (dmrs.drop (dmrs.findIdx id)).findIdx (! ·)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.4.2.1-053	FiveGLean.TS38212.ldpcEr	a863ebe5a13731c5	fb473502b7261b82	ae58340679e16eaf	unit * (G / (unit * C'))
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-154	FiveGLean.TS38212.PmiChoice.first_table5T	54239d44e696e5cf	4cb010e383636930	bae31d1e74658713	firstBits c f 3 = some (3)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.3.2.4.1.3-057	FiveGLean.TS38212.eUciPusch	52123e69f5b42434	0749f97daa46f4ee	36eac19a30a00d0f	NL * Q * Qm
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.4-067	FiveGLean.TS38212.Dci13.CellBlock.rv	f840526e56e3bd5f	cee75c779e6df7b3	77d1d764eb4ebc43	b.ndi * b.rvBits.val
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.4-012	FiveGLean.TS38212.WidthRules.loopBits	63ae34268636f619	647c79db9034c529	2d14f794b6ed6ed7	if c.1 then some c.2 else none
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.3.1.3.1-003	FiveGLean.TS38212.uciPolarEncode	48c4bd0063121c3a	6cd6ced0851051a7	3517036c96584243	polarRateMatch c.length Er true (polarEncode p c)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.2-073	FiveGLean.TS38212.Dci11.Cfg.harq	9a1c3054d4b7e3f5	a3724b4488f144bc	76207589fa96e8c3	clog c.nEnhType3
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.3.2.4.1.1-005	FiveGLean.TS38212.puschUciCrcLen	8b51a44135616a66	f9befe6c9c99ec5a	1b3dc7dc5b609a23	if O ≥ 360 then 11 else uciCrcLen O
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.4.1.1-007	FiveGLean.TS38212.subBlockInterleave	4aaf0a4aadef59c1	233bbc81a5920491	64f83b925abd90b7	d.getD (subBlockJ N n) false
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.2-013	FiveGLean.TS38212.dciCrcAttach	ddf512f5df09b0dc	fd8f1d380f8653ee	d2ab37dd3b700e43	xor bit (x.getD (k - A - 8) false)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.3.1.1-010	FiveGLean.TS38212.Sidelink.freqBits	9486a413bb4dc039	27cbf7e9912285d7	8ce6b7f176846da3	clog (n * (n + 1) * (2 * n + 1) / 6)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.5.2-011	FiveGLean.TS38212.Multicast.widths41	34fec838d54748e7	6849f2880451503b	29a53105fe14ec5b	[fdraBits nRB, 4, 1, 5, 1, 2, 4, 2, 3, 3, 3]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-049	FiveGLean.TS38212.UlschMux.Hops.csiOnly	7ecd88bfcbcf7d54	78be83b38e34a154	20678daf22687a2f	csi2 := c.m1 - b1
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-001	FiveGLean.TS38212.dciAlign	a86453b2c765993e	e46a834aa1eed964	64ba9bd1504bef87	dciUnlessDone c dciStep4D
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-045	FiveGLean.TS38212.dciStep4B	d451e9d5a6fe681b	d20d49c96df77f97	88445bb6d216cf5b	f12 := (dciEqualise s.f02 s.f12).2
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.1-011	FiveGLean.TS38212.crc_residue_zero	b6e2a7f32722d8bd	c33245e45a4411ba	a5482beca98f066f	crcParity g (crcAttach g a) = List.replicate g.length false
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.1.1-032	FiveGLean.TS38212.pbchPayload	864e2433b7ca2071	d99e424d8287bb6a	c5cda54a80e7e037	(a.set! (G jO) v, jS, jSSB, jO + 1)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.4.1-016	FiveGLean.TS38212.Sidelink.dci30Widths	3442c2e1091420d3	0de6f020bffbdcb8	85279eb35476cc5b	if configuredGrantRnti then 3 else 0, 2
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-172	FiveGLean.TS38212.PmiChoice.second_table4C	299e0574724ece11	a282327450b04fbc	4dcbb3b987c0ac37	secondBits c f true 2 = some (2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.4-047	FiveGLean.TS38212.Dci03.Common.head	84d81811e6c8d4b3	184d720fef44ce8f	aab8e15d1096f40f	flag c.hopping
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-067	FiveGLean.TS38212.Dci01.Cfg.control	c5c14dcfdba05f7c	2644ece5147617c3	5547502decb6c68f	if c.harqFiveBits then 5 else 4
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.5.2-014	FiveGLean.TS38212.Multicast.widths41	9897967db55bf8cb	6849f2880451503b	29a53105fe14ec5b	[fdraBits nRB, 4, 1, 5, 1, 2, 4, 2, 3, 3, 3]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.2-048	FiveGLean.TS38212.Dci11.daiBits	8a9a9792ef261b43	739c0a41ee128b90	8d612c647f0d74c7	if c.nfiTotalDai then (if c.multiCell then 6 else 4)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-058	FiveGLean.TS38212.dciSupported	ca53c0607ac95bc3	51cdd28890c4ee2b	df8a8753fd57a54b	!dciClash s.f00 s.f01
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-052	FiveGLean.TS38212.Dci02.daiWidths	f3ebf5fa6308185a	255c82697c6aa527	0abee54f7445638f	if dynamic && twoSubCodebooks then 2 else 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.4-214	FiveGLean.TS38212.Indicator.cellSet_smallest	73659ab434b17ab3	52f415a2adb68be2	71e5bf3c0166c023	(hv : ids.countP (· < a) = v) : cellSet ids v = some a
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.2.2-036	FiveGLean.TS38212.segmentLdpc	3fa72c26c2569881	5e8af961ffb25dc9	7177b8a3c38754af	allLiftingSizes.find? fun z => kb * z ≥ Kp
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.3.3.3-001	FiveGLean.TS38212.smallEncode	0c6816108ee5a555	b97f77f415971cab	a89572e69734521b	.val ((List.range c.length).foldl
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-014	FiveGLean.TS38212.dciFirstPass	7ea6787f71e4ab7d	bee177fa6cabc9b6	a16f73c3bccacc47	f10 := fb
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.4-190	FiveGLean.TS38212.Dci13.Common.tail	1f569679f70513fe	eb0b885f6dd3f544	2b6b5201b51d5c5b	flag c.mgCancellation
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-107	FiveGLean.TS38212.PmiChoice.first_table3	7349e6b67c88c960	940f44fed1a08867	7b4b6c90e7678fc3	some (match (c.params f).subset with | .fully => 5 | .partialNon => 4 | .nonCoherent => 2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.3.1.2-040	FiveGLean.TS38212.polarEncode	c64e354aff1dc57b	0bd2afb9caba169c	a6f8605e1d3aa00f	polarEncodeCore p (2 ^ polarN p) (polarInterleave p.IIL c)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-067	FiveGLean.TS38212.Fallback.Cell.chan	af90c37bcf7b5ab6	82121a9798d93373	ebf560bfbdbfd487	if c.shared1 || (c.fr22 && c.mode2) then 2 else 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.3.1.1-011	FiveGLean.TS38212.Sidelink.freqBits	70af4974d3e427a8	27cbf7e9912285d7	8ce6b7f176846da3	.three => clog (n * (n + 1) * (2 * n + 1) / 6)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.3-087	FiveGLean.TS38212.Dci12.Cfg.tail	f0c6c5919aba2432	ec0079b88a12e085	5a5254a82f0ffa43	clog c.srsOffsets
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.1.3-001	FiveGLean.TS38212.bchEncode	4699fdc60fc9ae61	180c8815a2c03bea	d03e5230ede6fdf3	let c := crcAttach gCRC24C a
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.4.1.3-003	FiveGLean.TS38212.polarBitInterleave	0f1b14b1c4dd8398	4138fbe260678a72	3a2965f9c959ced7	find? (fun t => t * (t + 1) / 2
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-156	FiveGLean.TS38212.PmiChoice.valueTable	7de8640e387be436	26e325392c024a69	3b98e2e603f71da3	(configured.contains 4 || !f && configured.contains 8) && indicated == 2 then
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-143	FiveGLean.TS38212.PmiChoice.second_table5V	791d6c8edecb86cf	6959d66e8ed0e5a7	79d2a287771354c7	secondBits c f true 3 = some (2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-178	FiveGLean.TS38212.PmiChoice.sdm_table2A	05eb82b18010f100	5dc9081f17487c23	5133ba69388b414b	secondBits c false true 4 = some (if (c.params false).subset = .partialNon then 5 else 4)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.2.1-009	FiveGLean.TS38212.segmentPolar	e721ed444724eb25	0133b1082b77d48e	c847d4b9f191b2b7	let a' := List.replicate (A' - A) false ++ a
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-184	FiveGLean.TS38212.PmiChoice.sdm_table5A	875d13a7f456d8e1	34a375b0e29ce01c	296f3ae5c0527ed7	secondBits c false true 2 = some (2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-080	FiveGLean.TS38212.WidthRules.lmax02	47ea49f360dad7e5	20263b0461b3e554	d23e993acc7ac3ef	| _, _ => ueMax
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-066	FiveGLean.TS38212.Fallback.crntiHarq	9897967db55bf8cb	8f74cc883b8bbf2c	f5593e3df2a024d7	def crntiHarq : List Nat := [2, 2, 3, 3]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.2.1-005	FiveGLean.TS38212.tbCrcAttach	ba376d38c5c2d57e	760f2d7583079601	17ecf6b90d5eb847	if a.length > 3824 then crcAttach gCRC24A a else crcAttach gCRC16 a
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-057	FiveGLean.TS38212.Fallback.crntiHead	0af566a341e35364	156bb9d946930c5c	883d971084128dab	def crntiHead (nRB : Nat) : List Nat := [1, fdraBits nRB, 4, 1]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-005	FiveGLean.TS38212.Fallback.crntiHead	564442e51ffc2aaf	156bb9d946930c5c	883d971084128dab	def crntiHead (nRB : Nat) : List Nat := [1, fdraBits nRB, 4, 1]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.2-032	FiveGLean.TS38212.Dci11.Cfg.head	32283da56610b1c4	9c624001334992c1	6bd86a9b776a51a3	clog (c.nZpSets + 1)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-085	FiveGLean.TS38212.Dci01.Cfg.control	d27aacc60de50730	2644ece5147617c3	5547502decb6c68f	if c.twoSrsSets then 2 else 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.5-004	FiveGLean.TS38212.GroupDci.size24Ok	087a28521effbf18	51bfb0c92b7eac5b	ad32c43a521175ab	n ≤ 126
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-181	FiveGLean.TS38212.PmiChoice.sdm_table4	5f6d47767f20061f	f1cbe60883c790f5	5c2aab4320e3800f	secondBits c false true 2 = some (if (c.params false).subset = .fully then 4 else 2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.3-010	FiveGLean.TS38212.GroupDci.payload22	a5177f3760b17985	d38d64ba0ee195b5	2e8706f154d823a3	dciPadTo size10 blocks.flatten
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.0-030	FiveGLean.TS38212.dciAlign	fdad510b0c89a0db	e46a834aa1eed964	64ba9bd1504bef87	if s.withinBudget c then s
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-134	FiveGLean.TS38212.PmiChoice.first_table5	67213fee785d67d1	8e6b8e90902a9f61	b03d4059d57dc237	firstBits c f 2 = some (if (c.params f).subset = .fully then 3 else 1)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-072	FiveGLean.TS38212.UlschMux.Hops.rvdSplit	268ac3f80bdf6db4	c8b6ee27f7a428b3	17108aa3f0763c2f	def rvdSplit (r : Nat) : Nat × Nat := hopSplit r
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.4-208	FiveGLean.TS38212.Dci03.paddedSize	23d52fcd43c39cd0	7b72cf25902dc472	4fe39674977c1aaf	(combos.map (size c set)).foldr max 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-175	FiveGLean.TS38212.UlschMux.MuxIn.step3a	29ed3d738ad45396	791dc0c3ef8e037b	31ebae29fbe89793	occupy (·.lCsi) (·.csi1)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-052	FiveGLean.TS38212.Fallback.orderReserved	5f6b760feaf9a350	66237ee870a5e539	9b3e58bd7ab89837	o.association.toNat
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.4.1.3-031	FiveGLean.TS38212.Sidelink.sci2cRequestSize	8f622f95b8558c7d	d685043675f119e9	5878006b2b383ba3	(rbSets.map clog).getD 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.1-008	FiveGLean.TS38212.gCRC6	cba515d7dff3962a	5056618d9c07cb0e	4ba15499d0247b8f	polyOfExps 6 [6, 5, 0]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.3.2-016	FiveGLean.TS38212.ldpcSolve	74d80790b46903ff	0d91e2ad969aecd4	57b7503e8e08dc5b	let lam : Nat → Array Bool := fun i => rowSum es c Z i (· < kb)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.3.2.4.1.2-063	FiveGLean.TS38212.eUciPusch	8dd42c7470b7c125	0749f97daa46f4ee	36eac19a30a00d0f	NL * Q * Qm
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-036	FiveGLean.TS38212.UlschMux.Hops.withUlsch	de501a5a874fe984	522494de0e62c9eb	e4480bdb47ad928f	(hopSplit t.cgUci).1
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-075	FiveGLean.TS38212.Fallback.prnti10	3c9b001408bda608	a5c9f42541d0f3d4	1fa57765e83589ef	[2, 8, fdraBits nRB,
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.3.1.1-025	FiveGLean.TS38212.Sidelink.Sci1aConfig.cotBits	5268b17bcec2a30d	328b4b93e4ea7f2d	2da6a314558afb9b	if c.structureConfigured then 1 else 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.4-009	FiveGLean.TS38212.Dci03.Common.head	45b5fa9b3ae069e0	184d720fef44ce8f	aab8e15d1096f40f	clog c.nCombos
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-116	FiveGLean.TS38212.PmiChoice.first_table5H	7c74dca479570949	d19a87ea33829874	7650f6d9923dbfef	firstBits c f 8 = some (3)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-031	FiveGLean.TS38212.UlschMux.hopSplit	d7599c3f456069fb	a533f9564f9741a8	d3f17dcaa8debc73	(g / 2, (g + 1) / 2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.3-049	FiveGLean.TS38212.Dci12.Cfg.harq	d8caac93ebe2c55e	9c3d64989dbe65a2	301be71c45d0a91b	c.pucchResourceBits.val
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-6.2.7-069	FiveGLean.TS38212.UlschMux.MuxIn.step1	b7109e3144d22278	dd3b86c8ff726bb0	8e422df66bace92f	if m.punctures then (perHop (·.uci) reserve (·.l) (·.ackRvd) m.hops init).1 else init
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.4.1.4-014	FiveGLean.TS38212.Sidelink.embeddedBits	37da1412abaa3f8e	141a98e8db8c7ac3	343b51ff1496f35b	max (sci2aSize cot mu) sci2bSize
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-5.2.1-003	FiveGLean.TS38212.segmentPolar_length	d6b6daa3e38a9ca2	cf30f01426f868c0	d143d94cd666a7ef	(segmentPolar g Iseg a).length = if Iseg then 2 else 1
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-077	FiveGLean.TS38212.WidthRules.lmax02	b0751faeb0fb3de5	20263b0461b3e554	d23e993acc7ac3ef	some s, _ => max d s
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.3-097	FiveGLean.TS38212.Dci12.adaptationBits	c97b78aa87c64389	15a1c4ec34c89316	1bd4c5a86740da07	else if groups = 0 then (if durations = 1 then 1 else 2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.4-043	FiveGLean.TS38212.Dci03.cellUnscheduled	62512a4379c63e2b	19003988a7b41ae2	2772d55af2948447	Dci13.cellUnscheduled a f.bits v
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.4-058	FiveGLean.TS38212.Dci13.CellBlock.transportBlock	09d84f25c7d3ed90	e22135b00e59fdac	f138ce36da4b0f83	5 + b.ndi + b.rv
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.8-010	FiveGLean.TS38212.GroupDci.payload27	c41e94742542573c	4b72a43227a0a675	eca8e277c271b2af	payload22 size [paging, trs]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.3-060	FiveGLean.TS38212.Dci02.Cfg.harq	69220f2cd381dffe	0f2258920443785e	af75fe7b7499cd83	[2, if c.secondTpc then 2 else 0]
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.1-055	FiveGLean.TS38212.Fallback.orderReserved	7d941c43493bd7ef	66237ee870a5e539	9b3e58bd7ab89837	o.rachOccasion.toNat
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.4.1.3-026	FiveGLean.TS38212.Sidelink.sci2cProvideSize	062c3720e37668f3	06770baf69acb885	4bea5034685dbc37	(rbSets.map fun r => 2 * clog r).getD 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-155	FiveGLean.TS38212.PmiChoice.first_table5U	0cc754187b7213f9	f122b37dbf6e2790	28109590c0ff3b97	firstBits c f 3 = some (2)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.4.1.2-010	FiveGLean.TS38212.Sidelink.sci2bSize	9a04942483d0195a	04624d48c6606efe	adea82899a33d807	commonBits + 12 + 4
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-165	FiveGLean.TS38212.PmiChoice.secondBits	9d1a4f85e5936e7f	36e211c3f9654f61	e389b86315b8448f	if !present || c.nonCodebook || ports == 1 then some 0
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.3.1-006	FiveGLean.TS38212.GroupDci.Fmt20.payload	721ef367dd062e07	aaf286da428c8ae0	7cc10895218fe9d3	f.availableRbSet.flatten
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-186	FiveGLean.TS38212.PmiChoice.secondPortsBits	0a02ad5d5e9bd90d	14dab79983d9235f	6d86b8cecf0079b7	secondBits c f true (maxPorts secondSet)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-8.3.1.1-015	FiveGLean.TS38212.Sidelink.Sci1aConfig.widths	ac01e55331f5ba70	7d7786ebf4dc6c4d	96e14a2feae6c05b	timeBits c.maxNum, clog c.nPeriods, clog c.nDmrsPatterns,
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1-030	FiveGLean.TS38212.Fallback.encodeFields	938df3e07f04b62b	fc7d8af57c57528a	967e20fcfc8f0da3	natBits w v ++ encodeFields fs
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.1.1-020	FiveGLean.TS38212.pbchPayload	ec8eaf8e89fe947e	d99e424d8287bb6a	c5cda54a80e7e037	(Array.replicate 32 false, 0, 11, 14)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.1.2-141	FiveGLean.TS38212.PmiChoice.first_table5G	9e885ec09b58f7ca	9824e796d7ba7380	afb765cef9e38913	firstBits c f 8 = some ((c.params f).maxRank + 4)
+probe	38212-ef84d250-0bc19b	ok	REQ-38212-7.3.1.2.3-080	FiveGLean.TS38212.Dci12.Cfg.tail	9b10749452bf4d9c	ec0079b88a12e085	5a5254a82f0ffa43	if c.tciSelection then 2 else 0
