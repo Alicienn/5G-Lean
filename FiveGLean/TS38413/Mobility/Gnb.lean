@@ -97,12 +97,28 @@ def GnbState.srcIds (s : GnbState) (m : NgMsg) : Bool :=
 /-- Ignore a message or input. -/
 def ign (s : GnbState) (why : IgnoreReason) : Res := (s, [], [.inr (.ignored why)])
 
+/-- The items of a Data Forwarding Response DRB List that contain the *DL Forwarding UP TNL
+Information* (component 1), or `none` when no item does. -/
+def drbsWithDlForwarding : Val → Option Val
+  | .seqOf items =>
+      match items.filter (fun
+        | .seq (_ :: some _ :: _) _ => true
+        | _ => false) with
+      | [] => none
+      | l => some (.seqOf l)
+  | _ => none
+
 /-- In an intra-system handover the source node considers that the target accepts the downlink
-forwarding of the DRBs given in the HANDOVER COMMAND (8.4.1.2). -/
+forwarding of each DRB of the HANDOVER COMMAND for which the DL Forwarding UP TNL Information
+is present (8.4.1.2). -/
 @[req "REQ-38413-8.4.1.2-008"]
 def dlForwardingDrbDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
   if m.handoverType? == some hoIntra5gs then
-    applyRules cfg.codec cfg.supports .ran (handoverCommandRules.filter (·.key == "hcDlFwdDrb")) m
+    (applyRules cfg.codec cfg.supports .ran (handoverCommandRules.filter (·.key == "hcDlFwdDrb"))
+      m).filterMap fun d =>
+        match d.vals.filterMap drbsWithDlForwarding with
+        | [] => none
+        | vs => some { d with vals := vs }
   else []
 
 /-- In an inter-system handover with direct data forwarding the source node considers that the
@@ -117,10 +133,10 @@ def dlForwardingERabDirs (cfg : Cfg) (m : NgMsg) : List Directive :=
 /-- The directives of the rules of a message for the NG-RAN node; the DL forwarding rules of
 the HANDOVER COMMAND apply only for the Handover Type of their sentence. -/
 def ranDirs (cfg : Cfg) (rules : List Rule) (m : NgMsg) : List (NgMsg ⊕ GnbOut) :=
-  ((applyRules cfg.codec cfg.supports .ran rules m).filter fun d =>
-    (d.key != "hcDlFwdDrb" || !(dlForwardingDrbDirs cfg m).isEmpty) &&
-      (d.key != "hcDlFwdERab" || !(dlForwardingERabDirs cfg m).isEmpty)).map
-    fun d => .inr (.directive d)
+  ((applyRules cfg.codec cfg.supports .ran rules m).flatMap fun d =>
+    if d.key == "hcDlFwdDrb" then dlForwardingDrbDirs cfg m
+    else if d.key == "hcDlFwdERab" && (dlForwardingERabDirs cfg m).isEmpty then []
+    else [d]).map fun d => .inr (.directive d)
 
 /-- All the rules of the mobility procedures. -/
 def allRules : List Rule :=
