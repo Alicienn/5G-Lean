@@ -63,8 +63,7 @@ decision, optionally the start time and the service area, and the security conta
 security applies; rejected joins carry the decision, the rejection cause and, only for "has
 not started", optionally an MBS back-off timer value. A source specific request also gets the
 source and destination IP address information. -/
-@[req "REQ-24501-6.3.2.2-036" "REQ-24501-6.3.2.2-037" "REQ-24501-6.3.2.2-038"
-  "REQ-24501-6.3.2.2-039"]
+@[req "REQ-24501-6.3.2.2-037" "REQ-24501-6.3.2.2-039"]
 def joinInfo (r : JoinReq) : MbsInfo :=
   match r.rejected with
   | none =>
@@ -87,7 +86,6 @@ def removeInfo (tmgi : Nat) (sessionReleased : Bool) (reason : MbsRejCause) (are
 
 /-- The SMF may delete the QoS flows dedicated to the multicast session by including the
 Authorized QoS flow descriptions IE: the permission is a parameter. -/
-@[req "REQ-24501-6.3.2.2-042"]
 def mayDeleteMulticastFlows (smfChoice : Bool) (i : MbsInfo) : Bool :=
   smfChoice && i.decision == .removed
 

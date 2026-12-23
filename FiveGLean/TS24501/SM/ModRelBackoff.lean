@@ -369,7 +369,8 @@ time elapsed between switch off and switch on (`none` if the UE cannot determine
 is restarted with `t1 - t` if `t1 > t`; if `t1 ≤ t` it need not be restarted; if `t` is
 unknown it is restarted with `t1`. -/
 @[req "REQ-24501-6.4.2.4.2-035" "REQ-24501-6.4.2.4.2-036" "REQ-24501-6.4.2.4.2-096"
-  "REQ-24501-6.4.2.4.2-097" "REQ-24501-6.4.2.4.2-133" "REQ-24501-6.4.2.4.2-134"]
+  "REQ-24501-6.4.2.4.2-097" "REQ-24501-6.4.2.4.2-133" "REQ-24501-6.4.2.4.2-134"
+  "REQ-24501-6.3.2.3-094"]
 def restoreAfterPowerOff (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1

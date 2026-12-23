@@ -65,7 +65,7 @@ structure UeRes where
   deriving Repr
 
 /-- The cause of the rejection of the command for the reasons of resources (#26). -/
-@[req "REQ-24501-6.3.2.4-005" "REQ-24501-6.3.2.4-006" "REQ-24501-6.3.2.4-007"]
+@[req "REQ-24501-6.3.2.4-006" "REQ-24501-6.3.2.4-007"]
 def resourceReject (i : UeIn) : Option Nat :=
   if (i.cmd.cause == some Cause.reactivationRequested && i.noResourcesForReestablishment) ||
       i.ruleLimitExceeded || i.flowLimitExceeded
@@ -85,6 +85,8 @@ def uePre (i : UeIn) : List UeOut :=
   (if stopsT3581 i.cmd.pti i.ownPti then [.stopT3581] else [])
 
 /-- The reaction for a PDU session that is not in state PDU SESSION INACTIVE. -/
+@[req "REQ-24501-6.3.2.3-043" "REQ-24501-6.3.2.3-044" "REQ-24501-6.3.2.3-045"
+  "REQ-24501-6.3.2.3-112" "REQ-24501-6.3.2.4-001" "REQ-24501-6.3.2.4-004" "REQ-24501-6.3.2.6-003"]
 def ueActive (i : UeIn) : UeRes :=
   match resourceReject i with
   | some c => { state := .pduSessionActive, outs := uePre i ++ [.commandReject c true] }
@@ -102,9 +104,6 @@ def ueActive (i : UeIn) : UeRes :=
       { state := .pduSessionActive, outs := uePre i ++ [.complete i.portToDeliver] ++ follow }
 
 /-- The UE's reaction to a PDU SESSION MODIFICATION COMMAND. -/
-@[req "REQ-24501-6.3.2.3-045" "REQ-24501-6.3.2.3-109" "REQ-24501-6.3.2.3-112"
-  "REQ-24501-6.3.2.4-001" "REQ-24501-6.3.2.4-004" "REQ-24501-6.3.2.4-039"
-  "REQ-24501-6.3.2.6-001" "REQ-24501-6.3.2.6-002" "REQ-24501-6.3.2.6-003"]
 def ueHandle (i : UeIn) : UeRes :=
   if i.state == .pduSessionInactive then
     { state := i.state, outs := [.status Cause.invalidPsi] }
@@ -112,7 +111,6 @@ def ueHandle (i : UeIn) : UeRes :=
 
 /-- The UE processes the QoS rules, the mapped EPS bearer contexts and the QoS flow descriptions
 sequentially, starting with the first one: a left fold over the list. -/
-@[req "REQ-24501-6.3.2.3-011" "REQ-24501-6.3.2.3-014" "REQ-24501-6.3.2.3-015"]
 def processSequentially {α β : Type} (step : β → α → β) (init : β) (xs : List α) : β :=
   xs.foldl step init
 
@@ -126,7 +124,7 @@ structure StoredQos where
 /-- The UE replaces the stored authorized QoS rules, QoS flow descriptions and session-AMBR with
 the received values, if any (the rules and flow descriptions are the result of the operations
 processed in order; the ones not received are kept). -/
-@[req "REQ-24501-6.3.2.3-017"]
+@[req "REQ-24501-6.3.2.3-017" "REQ-24501-6.3.2.3-011"]
 def replaceStored (s : StoredQos) (rules : Option (List FiveGLean.TS24501.IE.Sm.QosRule))
     (flows : Option (List FiveGLean.TS24501.IE.Sm.QosFlowDescription))
     (ambr : Option Nat) : StoredQos where

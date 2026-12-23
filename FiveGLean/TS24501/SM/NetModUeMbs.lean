@@ -48,11 +48,8 @@ current cell is part of it). -/
 abbrev InArea := Bool
 
 /-- Handling of one Received MBS information. -/
-@[req "REQ-24501-6.3.2.3-079" "REQ-24501-6.3.2.3-080" "REQ-24501-6.3.2.3-081"
-  "REQ-24501-6.3.2.3-082" "REQ-24501-6.3.2.3-083" "REQ-24501-6.3.2.3-084"
-  "REQ-24501-6.3.2.3-085" "REQ-24501-6.3.2.3-086" "REQ-24501-6.3.2.3-087"
-  "REQ-24501-6.3.2.3-088" "REQ-24501-6.3.2.3-089" "REQ-24501-6.3.2.3-090"
-  "REQ-24501-6.3.2.3-091" "REQ-24501-6.3.2.3-092"]
+@[req "REQ-24501-6.3.2.3-079" "REQ-24501-6.3.2.3-080" "REQ-24501-6.3.2.3-082"
+  "REQ-24501-6.3.2.3-089" "REQ-24501-6.3.2.3-090"]
 def applyMbs (s : MbsSt) (i : MbsInfo) : MbsSt × List MbsOut :=
   let t := i.tmgi
   let area := if i.serviceArea && !s.areas.contains t then t :: s.areas else s.areas
@@ -96,8 +93,7 @@ def applyMbsAll (s : MbsSt) (is : List MbsInfo) : MbsSt × List MbsOut :=
 destination IP address information of the TMGI)? Not while T3587 runs or is deactivated for the
 TMGI, and not after the rejection "outside of local MBS service area" unless the current TAI or
 cell is now part of the service area. A back-off value of zero leaves the UE free to try. -/
-@[req "REQ-24501-6.3.2.3-085" "REQ-24501-6.3.2.3-086" "REQ-24501-6.3.2.3-087"
-  "REQ-24501-6.3.2.3-088"]
+@[req "REQ-24501-6.3.2.3-085"]
 def mayJoin (s : MbsSt) (tmgi : Nat) (inAreaNow : InArea) : Bool :=
   !(s.backoffs.any fun b => b.1 == tmgi) &&
   (!s.noRejoinOutside.contains tmgi || inAreaNow)
@@ -105,7 +101,6 @@ def mayJoin (s : MbsSt) (tmgi : Nat) (inAreaNow : InArea) : Bool :=
 /-- Restart of T3587 after switch off and on with the same USIM: with `t1` the remaining time at
 switch off and `t` the elapsed time, the timer is restarted with `t1 - t` if `t1 > t`, and need
 not be restarted otherwise (the existing rule for the other back-off timers). -/
-@[req "REQ-24501-6.3.2.3-093" "REQ-24501-6.3.2.3-094"]
 def t3587AfterPowerOff (t1 t : Nat) : Option Nat := restoreAfterPowerOff t1 (some t)
 
 end FiveGLean.TS24501.SM.NetMod
