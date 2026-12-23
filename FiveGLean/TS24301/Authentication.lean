@@ -21,11 +21,9 @@ open FiveGLean.Spec
 /-! ## 5.4.2.1 and 5.4.2.2 General -/
 
 /-- The cases where the EPS AKA procedure should be used are defined in TS 33.401. -/
-@[req "REQ-24301-5.4.2.1-001"]
 def epsAkaShouldBeUsed (definedByTs33401 : Bool) : Bool := definedByTs33401
 
 /-- The UE proceeds with an EPS authentication challenge only if a USIM is present. -/
-@[req "REQ-24301-5.4.2.1-002"]
 def mayProceedWithChallenge (usimPresent : Bool) : Bool := usimPresent
 
 /-- The eKSI in the AUTHENTICATION REQUEST differs from the eKSI of the initial NAS message, and
@@ -75,7 +73,6 @@ def plmnAfterInterSystemHandover (fromAGbOrIuWithRai fromN1With5gGuti : Bool) : 
   if fromAGbOrIuWithRai then .raiPlmn else if fromN1With5gGuti then .fiveGGutiPlmn else .unknown
 
 /-- A successful challenge stores the new KASME in a new EPS security context in volatile memory. -/
-@[req "REQ-24301-5.4.2.3-010"]
 def storesNewContext (challengeSuccessful : Bool) : Bool := challengeSuccessful
 
 /-- RAND and RES stored in the ME, with the running state of T3416. -/
@@ -150,7 +147,6 @@ def rejectWithoutIdentification (imsiUsed decidesNoIdentification : Bool) : Bool
   imsiUsed || decidesNoIdentification
 
 /-- The network keeps the EMM context and EPS security context unchanged. -/
-@[req "REQ-24301-5.4.2.5-005"]
 def networkKeepsContexts (ctx : Option Nat) : Option Nat := ctx
 
 /-- Effect of the AUTHENTICATION REJECT on the UE. -/
@@ -209,7 +205,6 @@ and considers the UE attached for emergency bearer services only. -/
 @[req "REQ-24301-5.4.2.5-016" "REQ-24301-5.4.2.5-017" "REQ-24301-5.4.2.5-018"]
 def mmeAfterReject (continuesProcedure : Bool) : Bool × Bool × Bool := (continuesProcedure, true, true)
 
-@[req "REQ-24301-5.4.2.5-019"]
 def mmeMayContinueProcedure (emergencyOnly : Bool) : Bool := emergencyOnly
 
 /-! ## 5.4.2.6 Authentication not accepted by the UE -/
@@ -319,7 +314,6 @@ def requestDuringT3420 (validSqnAndMac macUnresolved umts sqnInvalid : Bool) : O
   else secondRequestDuringT3418 macUnresolved umts sqnInvalid
 
 /-- An AUTHENTICATION REJECT triggers the actions of clause 5.4.2.5. -/
-@[req "REQ-24301-5.4.2.7-030"]
 def rejectTriggersClause5425 (rejectReceived : Bool) : Bool := rejectReceived
 
 /-- Item f: the network failed the check: the UE releases the RRC connection locally, treats the
@@ -367,7 +361,6 @@ runs. -/
 def networkFailsCheck (t3418Expired t3420Expired : Bool) (consecutiveFailures : Nat) : Bool :=
   t3418Expired || t3420Expired || consecutiveFailures ≥ 3
 
-@[req "REQ-24301-5.4.2.7-047"]
 def consecutiveChallenge (timerOfPreviousFailureRunning : Bool) : Bool := timerOfPreviousFailureRunning
 
 /-- The MME may respond with the security mode control procedure selecting EIA0 and EEA0, or abort
@@ -404,11 +397,9 @@ def restartsRetransmissionTimers (wasRunningAndStopped procedureCompleted : Bool
   wasRunningAndStopped && !procedureCompleted
 
 /-- The UE considers itself attached for emergency bearer services only. -/
-@[req "REQ-24301-5.4.2.7-060"]
 def attachedForEmergencyOnly (emergencyPdn : Bool) : Bool := emergencyPdn
 
 /-- RLOS: the network considers the UE attached for access to RLOS. -/
-@[req "REQ-24301-5.4.2.7-062"]
 def networkConsidersRlos (rlosAttached : Bool) : Bool := rlosAttached
 
 /-- A UE with an RLOS PDN connection receives the SECURITY MODE COMMAND before the timer expires:
@@ -424,7 +415,6 @@ def rlosOnExpiry (rlosPdn : Bool) : Bool × Bool := (!rlosPdn, rlosPdn)
 def rlosRestartsTimers (wasRunningAndStopped procedureCompleted : Bool) : Bool :=
   restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
 
-@[req "REQ-24301-5.4.2.7-069"]
 def attachedForRlosOnly (rlosPdn : Bool) : Bool := rlosPdn
 
 end FiveGLean.TS24301.Auth

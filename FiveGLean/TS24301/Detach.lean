@@ -95,7 +95,6 @@ def mmeSendsDetachRequestForHssDetach (hasEmergencyBearers : Bool) : Bool :=
 theorem hss_detach_emergency_no_request : mmeSendsDetachRequestForHssDetach true = false := rfl
 
 /-- A UE supporting A/Gb or Iu mode stores the TIN in non-volatile memory for a later attach. -/
-@[req "REQ-24301-5.5.2.1-005"]
 def storesTin (supportsAGbOrIu : Bool) : Bool := supportsAGbOrIu
 
 /-- Identity kinds for the EPS mobile identity IE. -/
@@ -141,7 +140,6 @@ def switchOffPeriod (nbS1 : Bool) (wbEnhancedCoverage : Bool) : Nat :=
   if nbS1 then 85 else if wbEnhancedCoverage then 14 else 5
 
 /-- The UE may be switched off as soon as the request has been sent. -/
-@[req "REQ-24301-5.5.2.2.1-012"]
 def mayPowerOffAfterSent (requestSent : Bool) : Bool := requestSent
 
 /-- Security context handling after the last DETACH REQUEST. -/

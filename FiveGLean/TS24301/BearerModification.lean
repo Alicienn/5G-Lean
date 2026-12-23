@@ -84,7 +84,6 @@ def setsPsDataOffStatus (networkIndicatedSupport establishedInN1 : Bool) : Bool 
 def keepsUplinkFilter (ownFilters ownUplinkFilters : Nat) : Bool := ownFilters == 0 || ownUplinkFilters ≥ 1
 
 /-- The QCI of the Required traffic flow QoS IE is the current one. -/
-@[req "REQ-24301-6.5.4.2-016"]
 def requiredQci (currentQci : Nat) : Nat := currentQci
 
 /-- C2 authorization over an existing USS PDN connection. -/
@@ -104,7 +103,6 @@ def includesPolicyContent (providesUePolicy releasesUrspBearer : Bool) : Bool ×
   (providesUePolicy, releasesUrspBearer)
 
 /-- The request may be used for the NBIFOM procedures. -/
-@[req "REQ-24301-6.5.4.2-023"]
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
 
 /-- Content of a Traffic flow aggregate IE that carries no information. -/
@@ -138,7 +136,6 @@ def acceptedProcedure (needsNewBearer releasesBearer headerCompressionOnly : Boo
   else .modify
 
 /-- A release leaving only uplink filters may lead to deactivation of the bearer. -/
-@[req "REQ-24301-6.5.4.3-003"]
 def mayDeactivate (onlyUplinkFiltersLeft : Bool) : Bool := onlyUplinkFiltersLeft
 
 /-- A network request with the same PTI stops T3481 and ends the transaction; the PTI should not
@@ -371,7 +368,6 @@ def afterAbortedRelease (releasedAll backInCoverage : Bool) : Bool × Bool :=
 def onInvalidBearerIdentity (cause : Nat) : Bool := cause == 43
 
 /-- A DEACTIVATE EPS BEARER CONTEXT REQUEST for a bearer of the procedure ends the procedure. -/
-@[req "REQ-24301-6.5.4.5-006"]
 def abortsOnDeactivation (bearerInProcedure : Bool) : Bool := bearerInProcedure
 
 /-- #31 with all flows released: local deactivation; the UE may report it with a tracking area

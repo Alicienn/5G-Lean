@@ -20,10 +20,6 @@ open CellReselection
 def mustMonitorCca (campedNormally campedOnAnyCell indicated : Bool) : Bool :=
   mustMonitor campedNormally campedOnAnyCell indicated
 
-@[req "REQ-38133-4.2A.1-002"]
-def canIdentifyCca (carrierAndBandwidth neighbourList : Bool) : Bool :=
-  canIdentify carrierAndBandwidth neighbourList
-
 /-- At least one candidate SSB position is used for cell detection. -/
 @[req "REQ-38133-4.2A.1-003"]
 def detectionPositionsOk (n : Nat) : Bool := 1 ≤ n
@@ -100,7 +96,6 @@ def restartServing (ms msMax : Nat) : Bool := msMax < ms
 /-! ## Neighbour cells (clauses 4.2A.2.3 and 4.2A.2.4) -/
 
 /-- Identification works without a list of physical cell identities. -/
-@[req "REQ-38133-4.2A.2.3-001" "REQ-38133-4.2A.2.4-001"]
 def canIdentifyNeighbour (carrierInfo hasPciList : Bool) : Bool :=
   canIdentify carrierInfo hasPciList
 

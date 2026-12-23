@@ -180,10 +180,22 @@ theorem discovers_target (l : Listener) (v : Message → Bool) (x : Message)
   simp [discovers] at h
   exact ⟨h.1.1, h.1.2⟩
 
-@[req "REQ-24554-8.2.15.3-038" "REQ-24554-8.2.15.3-039"]
+@[req "REQ-24554-8.2.15.3-038"]
 theorem discovers_verified (l : Listener) (v : Message → Bool) (x : Message)
     (h : discovers l v x = true) (k : l.duikReceived = true) : v x = true := by
   simp [discovers, k] at h
+  exact h.2
+
+/-- A monitoring end UE has discovered the service when, in addition, the direct discovery
+set names the target end UE. -/
+@[req "REQ-24554-8.2.15.3-039"]
+def discoversAnnouncement (l : Listener) (target : Nat) (verify : Message → Bool)
+    (x : Message) : Bool :=
+  x.type == .announcement && discovers l verify x && x.userSet.any (·.userId == target)
+
+theorem announcement_names_target (l : Listener) (t : Nat) (v : Message → Bool) (x : Message)
+    (h : discoversAnnouncement l t v x = true) : ∃ i ∈ x.userSet, i.userId = t := by
+  simp only [discoversAnnouncement, Bool.and_eq_true, List.any_eq_true, beq_iff_eq] at h
   exact h.2
 
 /-- A relay monitoring a source end UE's announcement keeps its protected info. -/
@@ -314,15 +326,18 @@ structure RelayUe where
   plmn : Nat
   served : Bool := true
   hasResources : Bool := true
+  /-- The relay service codes the relay is authorised to respond to. -/
+  rscs : List Nat
   sourceL2 : Nat
 
-/-- A relay not served by NG-RAN ignores solicitations for codes needing network
+/-- A relay handles solicitations for its own codes; not served by NG-RAN, it ignores solicitations for codes needing network
 assistance. -/
 @[req "REQ-24554-8.2.15.3-077" "REQ-24554-8.2.15.3-078" "REQ-24554-8.2.15.3-079"
   "REQ-24554-8.2.15.3-082"]
 def relayAccepts (r : RelayUe) (networkAssisted : Bool) (verify : Message → Bool)
     (x : Message) : Bool :=
-  x.type == .solicitation && (r.served || !networkAssisted) && verify x
+  x.type == .solicitation && r.rscs.contains x.rsc && (r.served || !networkAssisted) &&
+    verify x
 
 theorem unserved_relay_ignores_assisted (r : RelayUe) (v : Message → Bool) (x : Message)
     (h : r.served = false) : relayAccepts r true v x = false := by
@@ -383,16 +398,20 @@ theorem expiry_after_maximum (m : Measurement) (r : m.running = true)
 
 @[req "REQ-24554-8.2.15.3-101" "REQ-24554-8.2.15.3-102" "REQ-24554-8.2.15.3-103"
   "REQ-24554-8.2.15.3-104"]
-def relayAcceptsResponse (s : Store) (verify : Message → Bool) (x : Message)
-    (info : ProtectedInfo) : Store :=
-  if verify x then relayStores s x info else s
+def relayAcceptsResponse (s : Store) (solicited : Nat) (verify : Message → Bool)
+    (x : Message) (info : ProtectedInfo) : Store :=
+  if x.rsc == solicited && verify x then relayStores s x info else s
+
+theorem other_code_not_stored (s : Store) (c : Nat) (v : Message → Bool) (x : Message)
+    (i : ProtectedInfo) (h : x.rsc ≠ c) : relayAcceptsResponse s c v x i = s := by
+  simp [relayAcceptsResponse, h]
 
 /-- The relay's response to the discoverer carries the set of the discoveree's response. -/
 @[req "REQ-24554-8.2.15.3-105" "REQ-24554-8.2.15.3-106" "REQ-24554-8.2.15.3-107"
   "REQ-24554-8.2.15.3-108"]
-def forwardResponse (sec : Pc5Security) (s : Sender) (r : RelayUe) (x : Message)
-    (discovererL2 : Nat) : Option Send :=
-  if maySend s then
+def forwardResponse (sec : Pc5Security) (s : Sender) (r : RelayUe) (solicited : Nat)
+    (x : Message) (discovererL2 : Nat) : Option Send :=
+  if x.rsc == solicited && maySend s then
     some { message :=
              { x with type := .response, relayInfo := some r.userInfo, plmn := r.plmn,
                       hasResources := r.hasResources,
@@ -404,18 +423,20 @@ def forwardResponse (sec : Pc5Security) (s : Sender) (r : RelayUe) (x : Message)
 @[req "REQ-24554-8.2.15.3-109" "REQ-24554-8.2.15.3-110" "REQ-24554-8.2.15.3-111"
   "REQ-24554-8.2.15.3-112"]
 theorem forwarded_response_fields (sec : Pc5Security) (s : Sender) (r : RelayUe)
-    (x : Message) (l : Nat) (y : Send) (h : forwardResponse sec s r x l = some y) :
-    y.message.rsc = x.rsc ∧ y.message.userSet = x.userSet ∧
+    (c : Nat) (x : Message) (l : Nat) (y : Send) (h : forwardResponse sec s r c x l = some y) :
+    y.message.rsc = c ∧ y.message.userSet = x.userSet ∧
     y.message.hasResources = r.hasResources ∧ y.message.type = .response := by
   unfold forwardResponse at h
   split at h
-  · cases h; exact ⟨rfl, rfl, rfl, rfl⟩
+  · rename_i g
+    simp at g
+    cases h; exact ⟨g.1, rfl, rfl, rfl⟩
   · cases h
 
 @[req "REQ-24554-8.2.15.3-113" "REQ-24554-8.2.15.3-114" "REQ-24554-8.2.15.3-115"
   "REQ-24554-8.2.15.3-116"]
 theorem forwarded_response_addressing (sec : Pc5Security) (s : Sender) (r : RelayUe)
-    (x : Message) (l : Nat) (y : Send) (h : forwardResponse sec s r x l = some y) :
+    (c : Nat) (x : Message) (l : Nat) (y : Send) (h : forwardResponse sec s r c x l = some y) :
     y.destinationL2 = l ∧ y.message.plmn = r.plmn := by
   unfold forwardResponse at h
   split at h

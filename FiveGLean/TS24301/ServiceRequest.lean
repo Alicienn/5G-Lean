@@ -216,7 +216,6 @@ def dataContainerForUserData (supportsCpEdt : Bool) : DataType × Bool := (.cont
 def dataContainerType (sendsSms : Bool) : DataType := if sendsSms then .sms else .locationServices
 
 /-- The MME may initiate EMM common procedures on receipt of any of the request messages. -/
-@[req "REQ-24301-5.6.1.3-001"]
 def mayInitiateCommonProcedures (requestReceived : Bool) : Bool := requestReceived
 
 /-! ### Completion for a UE without control plane CIoT optimization (5.6.1.4.1) -/
@@ -344,11 +343,9 @@ connection after the procedure. -/
 def mmeOnReleaseRequest (releaseRequested : Bool) : Bool × Bool := (releaseRequested, releaseRequested)
 
 /-- Radio bearers that E-UTRAN fails to establish lead to local deactivation of the bearer contexts. -/
-@[req "REQ-24301-5.6.1.4.1-032"]
 def failedRadioBearerDeactivation (failedBearers : List Nat) : List Nat := failedBearers
 
 /-- The network considers the procedure completed (cases for a UE not using control plane CIoT). -/
-@[req "REQ-24301-5.6.1.4.1-033"]
 def networkCompletes (notUsingCpCiot : Bool) : Bool := notUsingCpCiot
 
 /-! ### Completion for a UE using control plane CIoT optimization (5.6.1.4.2) -/

@@ -87,7 +87,6 @@ zero. -/
 def mappedAtHandover : Counters := Counters.fresh
 
 /-- A mapped context coming from 5G takes over both 5G counters, at the MME and at the UE. -/
-@[req "REQ-24301-4.4.3.1-015", req "REQ-24301-4.4.3.1-016"]
 def mappedFromFiveG (fiveG : Counters) : Counters := fiveG
 
 /-- The MME counts each NAS security transparent container it creates. -/
@@ -156,7 +155,6 @@ def onExhausted (isUe : Bool) (eksi : Option (Fin 7)) : Bool × Option (Fin 7) :
 /-! ## 4.4.4 Integrity protection of NAS signalling messages -/
 
 /-- The security header type is chosen as for any integrity algorithm, also with EIA0. -/
-@[req "REQ-24301-4.4.4.1-001"]
 def headerIndicatesIntegrity (protectionWanted : Bool) (_eia : Fin 8) : Bool := protectionWanted
 
 /-- With EIA0 a message whose header indicates integrity protection counts as protected. -/
@@ -352,7 +350,6 @@ def selectedEea (cipheringConfigured : Bool) (preferred : Fin 8) : Fin 8 :=
   if cipheringConfigured then preferred else 0
 
 /-- The header type is chosen as for any ciphering algorithm, also with EEA0. -/
-@[req "REQ-24301-4.4.5-002"]
 def headerIndicatesCiphering (cipheringWanted : Bool) (_eea : Fin 8) : Bool := cipheringWanted
 
 /-- Initial NAS messages, as far as ciphering goes. -/

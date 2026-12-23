@@ -172,16 +172,30 @@ inductive AddressMethod where
   deriving Repr, DecidableEq
 
 /-- The remote UE configures its address as the relay indicates; with both, it chooses. -/
-@[req "REQ-24554-8.2.5-001" "REQ-24554-8.2.5-002" "REQ-24554-8.2.5-003" "REQ-24554-8.2.5-004"]
+@[req "REQ-24554-8.2.5-001" "REQ-24554-8.2.5-002" "REQ-24554-8.2.5-003" "REQ-24554-8.2.5-005"]
 def addressMethod (i : RouterIndication) (preferV6 : Bool) : AddressMethod :=
   match i with
   | .dhcpv4Server => .dhcpv4
   | .ipv6Router => .slaac
   | .both => if preferV6 then .slaac else .dhcpv4
 
-@[req "REQ-24554-8.2.5-005" "REQ-24554-8.2.5-006" "REQ-24554-8.2.5-007"]
 theorem addressMethod_follows (p : Bool) :
     addressMethod .dhcpv4Server p = .dhcpv4 ∧ addressMethod .ipv6Router p = .slaac := ⟨rfl, rfl⟩
+
+/-- Stateless DHCPv6 for additional parameters is open to a remote UE behind a relay that
+indicated "IPv6 Router". -/
+@[req "REQ-24554-8.2.5-004"]
+def mayUseStatelessDhcpv6 (i : RouterIndication) : Bool := i == .ipv6Router
+
+/-- When the network reactivates a PDU session of SSC mode 3 (cause #39), the relay
+advertises the new IPv6 prefix and the address configuration is selected again. -/
+@[req "REQ-24554-8.2.5-006" "REQ-24554-8.2.5-007"]
+def onReactivation (actsAsRelay : Bool) (sscMode cause : Nat) (i : RouterIndication)
+    (preferV6 : Bool) : Option AddressMethod :=
+  if actsAsRelay && sscMode == 3 && cause == 39 then some (addressMethod i preferV6) else none
+
+theorem reactivation_advertises (i : RouterIndication) (p : Bool) :
+    onReactivation true 3 39 i p = some (addressMethod i p) := rfl
 
 /-! ## QoS handling (8.2.6) -/
 
@@ -218,34 +232,108 @@ inductive LinkAction where
 
 /-- With a PC5 flow of the determined PQI the application is associated to it, otherwise a
 new flow is added by link modification. -/
-@[req "REQ-24554-8.2.6.3.2-005" "REQ-24554-8.2.6.3.2-006" "REQ-24554-8.2.6.3.2-007"
-  "REQ-24554-8.2.6.3.2-008"]
+@[req "REQ-24554-8.2.6.3.2-006" "REQ-24554-8.2.6.3.2-010"]
 def linkAction (flows : List Nat) (rule : QosRule) : LinkAction :=
   if flows.contains rule.pqi then .associate rule.pqi else .addFlow rule.pqi
 
-@[req "REQ-24554-8.2.6.3.2-009" "REQ-24554-8.2.6.3.2-010" "REQ-24554-8.2.6.3.2-011"
-  "REQ-24554-8.2.6.3.2-012"]
+@[req "REQ-24554-8.2.6.3.2-011" "REQ-24554-8.2.6.3.2-012"]
 theorem existing_flow_reused (flows : List Nat) (r : QosRule) (h : flows.contains r.pqi = true) :
     linkAction flows r = .associate r.pqi := by
   unfold linkAction
   rw [ite_eq_left h]
 
-@[req "REQ-24554-8.2.6.3.2-013" "REQ-24554-8.2.6.3.2-014" "REQ-24554-8.2.6.3.2-015"]
+@[req "REQ-24554-8.2.6.3.2-013" "REQ-24554-8.2.6.3.2-014"]
 theorem missing_flow_added (flows : List Nat) (r : QosRule) (h : flows.contains r.pqi = false) :
     linkAction flows r = .addFlow r.pqi := by
   unfold linkAction
   have n : ¬(flows.contains r.pqi = true) := by rw [h]; simp
   rw [ite_eq_right n]
 
-/-- The relay's answer to a remote UE request: derive packet filters, ask the SMF, then
-return the PQI that matches the authorised 5QI. -/
-@[req "REQ-24554-8.2.6.3.3-001" "REQ-24554-8.2.6.3.3-002" "REQ-24554-8.2.6.3.3-003"
-  "REQ-24554-8.2.6.3.3-004"]
-def relayRequest (mapping : Nat → Nat) (requested : Nat) (rules : List Nat) : SmfQos :=
-  { qfi := 0, fiveQi := requested, filters := rules.map mapping }
+/-- The packet filters of the PC5 rule may be those used over Uu. -/
+@[req "REQ-24554-8.2.6.3.2-005"]
+theorem derivedRule_filters (mapping : Nat → Nat) (q : SmfQos) :
+    (derivedRule mapping q).filters = q.filters := rfl
 
-@[req "REQ-24554-8.2.6.3.3-005" "REQ-24554-8.2.6.3.3-006" "REQ-24554-8.2.6.3.3-007"
-  "REQ-24554-8.2.6.3.3-008"]
+/-- The PC5 rules may be sent to a remote UE whose IP address the Uu filters name. -/
+@[req "REQ-24554-8.2.6.3.2-007"]
+def mayIncludeRules (remoteAddress : Nat) (uuFilterAddresses : List Nat) : Bool :=
+  uuFilterAddresses.contains remoteAddress
+
+/-- Reflective QoS: the derived PC5 rule of the QoS flow is replaced, or created. -/
+@[req "REQ-24554-8.2.6.3.2-008" "REQ-24554-8.2.6.3.2-009"]
+def upsertDerived (mapping : Nat → Nat) (rules : List QosRule) (q : SmfQos) : List QosRule :=
+  derivedRule mapping q :: rules.filter (·.qfi != q.qfi)
+
+theorem upsert_single (m : Nat → Nat) (rules : List QosRule) (q : SmfQos) :
+    (upsertDerived m rules q).filter (·.qfi == q.qfi) = [derivedRule m q] := by
+  have d : (derivedRule m q).qfi = q.qfi := rfl
+  simp [upsertDerived, d, List.filter_filter]
+
+/-- When a derived rule is deleted the application moves to a flow whose PQI is the one
+mapped from the 5QI of the signalled rule. -/
+@[req "REQ-24554-8.2.6.3.2-015"]
+def onDerivedDeleted (mapping : Nat → Nat) (flows : List Nat) (signalled : SmfQos) :
+    LinkAction :=
+  linkAction flows (derivedRule mapping signalled)
+
+/-! ### Flows asked for by the remote UE (8.2.6.3.3) -/
+
+inductive Pc5Carrier where
+  | establishment | modification
+  deriving Repr, DecidableEq
+
+structure RemoteQosRequest where
+  /-- End-to-end requirement carried in the PC5 QoS flow context. -/
+  requirement : Nat
+  /-- Packet filters of the PC5 QoS rules, when flows are added or modified. -/
+  rules : Option (List Nat)
+  carrier : Pc5Carrier
+  deriving Repr, DecidableEq
+
+/-- The remote UE sends the flow context, and may add its rules, in the establishment of the
+link or in a modification of it. -/
+@[req "REQ-24554-8.2.6.3.3-001" "REQ-24554-8.2.6.3.3-002"]
+def remoteQosRequest (linkExists : Bool) (requirement : Nat) (rules : Option (List Nat)) :
+    RemoteQosRequest :=
+  ⟨requirement, rules, if linkExists then .modification else .establishment⟩
+
+structure QosMappingEntry where
+  requirement : Nat
+  fiveQi : Nat
+  pqi : Nat
+  deriving Repr, DecidableEq
+
+/-- The 5QI and PQI of a configured entry supporting the requirement, else the relay's
+own choice. -/
+@[req "REQ-24554-8.2.6.3.3-003"]
+def selectQos (mapping : List QosMappingEntry) (own : Nat → QosMappingEntry)
+    (requirement : Nat) : QosMappingEntry :=
+  (mapping.find? (·.requirement == requirement)).getD (own requirement)
+
+theorem configured_entry_used (mapping : List QosMappingEntry) (own : Nat → QosMappingEntry)
+    (r : Nat) (e : QosMappingEntry) (h : mapping.find? (·.requirement == r) = some e) :
+    selectQos mapping own r = e := by simp [selectQos, h]
+
+structure SessionModification where
+  /-- 5QI of the requested QoS flow descriptions. -/
+  fiveQi : Nat
+  /-- Packet filters of the requested QoS rules. -/
+  filters : Option (List Nat)
+  deriving Repr, DecidableEq
+
+/-- The PDU session is modified only when a Uu flow has to be added or changed; Uu filters
+may be derived from the rules of the remote UE. -/
+@[req "REQ-24554-8.2.6.3.3-004" "REQ-24554-8.2.6.3.3-005" "REQ-24554-8.2.6.3.3-006"]
+def sessionModification (needed : Bool) (chosen : QosMappingEntry) (req : RemoteQosRequest)
+    (derive : List Nat → List Nat) : Option SessionModification :=
+  if needed then some ⟨chosen.fiveQi, req.rules.map derive⟩ else none
+
+theorem no_modification_without_need (c : QosMappingEntry) (r : RemoteQosRequest)
+    (d : List Nat → List Nat) : sessionModification false c r d = none := rfl
+
+/-- The PQI given to the remote UE: the chosen one, or the one mapped from a different
+authorised 5QI. -/
+@[req "REQ-24554-8.2.6.3.3-007" "REQ-24554-8.2.6.3.3-008"]
 def answeredPqi (mapping : Nat → Nat) (requested authorised : Nat) (chosenPqi : Nat) : Nat :=
   if authorised = requested then chosenPqi else mapping authorised
 
@@ -276,10 +364,9 @@ def toSmf (rules : List FilterN3iwf) : List FilterN3iwf := rules
 
 /-! ## N3IWF access (8.2.7) -/
 
-/-- The remote UE selects a relay service code that provides N3IWF access, and the response
-carries the code that was requested. -/
-@[req "REQ-24554-8.2.7.1-001" "REQ-24554-8.2.7.1-002" "REQ-24554-8.2.7.1-003"
-  "REQ-24554-8.2.7.1-005"]
+/-- The remote UE selects, in a received discovery message, a relay service code that
+provides N3IWF access. -/
+@[req "REQ-24554-8.2.7.1-005"]
 def selectN3iwfRsc (cs : List Candidate) : Option Candidate := cs.find? (·.n3iwf)
 
 theorem selected_provides_n3iwf (cs : List Candidate) (c : Candidate)
@@ -287,13 +374,56 @@ theorem selected_provides_n3iwf (cs : List Candidate) (c : Candidate)
   unfold selectN3iwfRsc at h
   exact List.find?_some h
 
-@[req "REQ-24554-8.2.7.1-004" "REQ-24554-8.2.7.1-006" "REQ-24554-8.2.7.1-007"]
+/-- Model A: the announcement of the relay carries the relay service code. -/
+@[req "REQ-24554-8.2.7.1-002"]
+theorem n3iwf_rsc_announced (sec : Discovery.Pc5Security) (s : Discovery.Sender)
+    (r : RelayState) (p : RscPolicy) (x : RelaySend) (h : announceRelay sec s r p = some x) :
+    x.message.rsc = p.rsc := (announce_fields sec s r p x h).2.1
+
+/-- Model B: the solicitation of the remote UE carries the relay service code. -/
+@[req "REQ-24554-8.2.7.1-003"]
+theorem n3iwf_rsc_solicited (sec : Discovery.Pc5Security) (s : Discovery.Sender)
+    (u rsc plmn l2 : Nat) (t : Option Nat) (x : RelaySend)
+    (h : solicitRelay sec s u rsc plmn l2 t = some x) : x.message.rsc = rsc :=
+  (solicit_fields sec s u rsc plmn l2 t x h).1
+
 def responseMatches (requested received : Nat) : Bool := requested == received
 
-/-- The PDU session to the N3IWF survives a change of relay when the two relays can reach
-it. -/
+/-- The remote UE only takes a response carrying the code it solicited. -/
+@[req "REQ-24554-8.2.7.1-004"]
+theorem response_matches (a b : Nat) : responseMatches a b = true ↔ a = b := by
+  simp [responseMatches]
+
+inductive N3iwfSecurity where
+  | userPlane | controlPlane
+  deriving Repr, DecidableEq
+
+structure N3iwfRequest where
+  rsc : Nat
+  security : N3iwfSecurity
+  deriving Repr, DecidableEq
+
+/-- The establishment request carries the selected code and uses one of the two security
+procedures. -/
+@[req "REQ-24554-8.2.7.1-006" "REQ-24554-8.2.7.1-007"]
+def n3iwfRequest (cs : List Candidate) (security : N3iwfSecurity) : Option N3iwfRequest :=
+  (selectN3iwfRsc cs).map (fun c => ⟨c.rsc, security⟩)
+
+structure RelayConnection where
+  rsc : Nat
+  reachesN3iwf : Bool
+  deriving Repr, DecidableEq
+
+/-- The relay provides, for the requested code, a connection from which the N3IWF is
+reachable. -/
+@[req "REQ-24554-8.2.7.1-001"]
+def connectionFor (req : N3iwfRequest) : RelayConnection := ⟨req.rsc, true⟩
+
+/-- The PDU sessions through the N3IWF are kept across a change of relay when both the
+remote UE and the N3IWF support MOBIKE. -/
 @[req "REQ-24554-8.2.7.2-001"]
-def sessionKeptOnRelayChange (newRelayReachesN3iwf : Bool) : Bool := newRelayReachesN3iwf
+def sessionKeptOnRelayChange (remoteMobike n3iwfMobike : Bool) : Bool :=
+  remoteMobike && n3iwfMobike
 
 /-! ## Additional parameters announcement (8.2.8) -/
 
@@ -307,18 +437,51 @@ structure AdditionalParties where
   relayAuthorised : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-24554-8.2.8.1-001" "REQ-24554-8.2.8.1-002" "REQ-24554-8.2.8.2-001"
-  "REQ-24554-8.2.8.2-002"]
+@[req "REQ-24554-8.2.8.1-001" "REQ-24554-8.2.8.1-002"]
 def mayRequestAdditional (p : AdditionalParties) : Bool :=
   p.remoteAuthorised && p.relayAuthorised
 
+/-- Over an established link the remote UE asks when the cell of the relay is wanted and
+discovery did not give it, or when T5106 expires and it is still wanted. -/
+@[req "REQ-24554-8.2.8.2-001"]
+def initiatesAdditional (linked wanted fromDiscovery t5106Expired : Bool) : Bool :=
+  linked && wanted && (!fromDiscovery || t5106Expired)
+
+structure AdditionalRequest where
+  sourceL2 : Nat
+  destinationL2 : Nat
+  deriving Repr, DecidableEq
+
+@[req "REQ-24554-8.2.8.2-002"]
+def additionalRequest (remoteL2 relayL2 : Nat) : AdditionalRequest := ⟨remoteL2, relayL2⟩
+
 /-- The relay's timers: T5107 must exceed the refresh timer T5106. -/
-@[req "REQ-24554-8.2.8.3-001" "REQ-24554-8.2.8.3-002" "REQ-24554-8.2.8.3-003"]
 def allocateTimers (refresh margin : Nat) : AdditionalTimers := ⟨refresh, refresh + margin + 1⟩
 
-@[req "REQ-24554-8.2.8.3-004" "REQ-24554-8.2.8.4-001"]
+@[req "REQ-24554-8.2.8.3-002"]
 theorem t5107_longer (r m : Nat) : (allocateTimers r m).t5106 < (allocateTimers r m).t5107 := by
   simp [allocateTimers]; omega
+
+structure RelayAdditional where
+  timers : AdditionalTimers
+  /-- T5106 value sent in the response. -/
+  response : Nat
+  announcingCell : Bool
+  deriving Repr, DecidableEq
+
+/-- On the request the relay starts its timers, answers with T5106 and starts announcing
+the serving cell. -/
+@[req "REQ-24554-8.2.8.3-001" "REQ-24554-8.2.8.3-003" "REQ-24554-8.2.8.3-004"]
+def onAdditionalRequest (refresh margin : Nat) : RelayAdditional :=
+  ⟨allocateTimers refresh margin, refresh, true⟩
+
+/-- The remote UE runs T5106 with the received value. -/
+@[req "REQ-24554-8.2.8.4-001"]
+def onAdditionalResponse (received : Nat) : Nat := received
+
+theorem remote_timer_below_relay (r m : Nat) :
+    onAdditionalResponse (onAdditionalRequest r m).response <
+      (onAdditionalRequest r m).timers.t5107 := t5107_longer r m
 
 @[req "REQ-24554-8.2.8.5.1-001"]
 def retransmitAdditional (delivered answered : Bool) : Bool := delivered && !answered
@@ -339,17 +502,26 @@ structure AaMessage where
   destinationL2 : Nat
   deriving Repr, DecidableEq
 
+@[req "REQ-24554-8.2.9.1-001" "REQ-24554-8.2.9.1-002"]
+def mayTransportAa (p : AdditionalParties) : Bool := p.remoteAuthorised && p.relayAuthorised
+
 /-- A new request is sent only when T5093 is not running; it carries the network's EAP
 message to the target UE's layer-2 ID. -/
-@[req "REQ-24554-8.2.9.1-001" "REQ-24554-8.2.9.1-002" "REQ-24554-8.2.9.2-001"
-  "REQ-24554-8.2.9.2-002"]
+@[req "REQ-24554-8.2.9.2-001" "REQ-24554-8.2.9.2-002" "REQ-24554-8.2.9.2-005"]
 def sendAa (t : AaTransport) (eap : List UInt8) (self target : Nat) :
     Option (AaTransport × AaMessage) :=
   if t.t5093Running || t.aborted then none
   else some ({ t with t5093Running := true }, ⟨eap, self, target⟩)
 
-@[req "REQ-24554-8.2.9.2-003" "REQ-24554-8.2.9.2-004" "REQ-24554-8.2.9.2-005"
-  "REQ-24554-8.2.9.2-006"]
+@[req "REQ-24554-8.2.9.2-003" "REQ-24554-8.2.9.2-004"]
+theorem aa_request_fields (t t' : AaTransport) (e : List UInt8) (s d : Nat) (m : AaMessage)
+    (h : sendAa t e s d = some (t', m)) : m.eap = e ∧ m.sourceL2 = s ∧ m.destinationL2 = d := by
+  unfold sendAa at h
+  split at h
+  · cases h
+  · cases h; exact ⟨rfl, rfl, rfl⟩
+
+@[req "REQ-24554-8.2.9.2-006"]
 theorem no_parallel_aa (t : AaTransport) (e : List UInt8) (s d : Nat)
     (h : t.t5093Running = true) : sendAa t e s d = none := by simp [sendAa, h]
 
@@ -361,12 +533,15 @@ def answerAa (m : AaMessage) (upperReply : List UInt8 → List UInt8) : AaMessag
 theorem answerAa_returns (m : AaMessage) (f : List UInt8 → List UInt8) :
     (answerAa m f).destinationL2 = m.sourceL2 := rfl
 
+/-- On the response T5093 stops and the EAP message goes down to the NAS, which starts its
+own reliable transport towards the network. -/
 @[req "REQ-24554-8.2.9.4-001"]
-def onAaResponse (t : AaTransport) : AaTransport := { t with t5093Running := false }
+def onAaResponse (t : AaTransport) (m : AaMessage) : AaTransport × List UInt8 :=
+  ({ t with t5093Running := false }, m.eap)
 
 /-- On expiry of T5093 the request is retransmitted up to the maximum, then the procedure
 and the one that triggered it are aborted. -/
-@[req "REQ-24554-8.2.9.5.1-001" "REQ-24554-8.2.9.5.1-002" "REQ-24554-8.2.9.5.1-003"]
+@[req "REQ-24554-8.2.9.5.1-001" "REQ-24554-8.2.9.5.1-002"]
 def onT5093Expiry (t : AaTransport) : AaTransport × Bool :=
   if t.retransmissions < t.maximum then
     ({ t with retransmissions := t.retransmissions + 1 }, true)
@@ -374,5 +549,13 @@ def onT5093Expiry (t : AaTransport) : AaTransport × Bool :=
 
 theorem aa_aborts_after_maximum (t : AaTransport) (h : t.retransmissions = t.maximum) :
     (onT5093Expiry t).1.aborted = true := by simp [onT5093Expiry, h]
+
+/-- The procedure is also aborted when the link is no longer needed. -/
+@[req "REQ-24554-8.2.9.5.1-003"]
+def onLinkNotNeeded (t : AaTransport) : AaTransport :=
+  { t with t5093Running := false, aborted := true }
+
+theorem aborted_sends_nothing (t : AaTransport) (e : List UInt8) (s d : Nat) :
+    sendAa (onLinkNotNeeded t) e s d = none := by simp [sendAa, onLinkNotNeeded]
 
 end FiveGLean.TS24554.Relay
