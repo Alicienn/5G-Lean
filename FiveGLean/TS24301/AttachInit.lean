@@ -249,10 +249,6 @@ def resetsImplCounterOther : ImplResetEvent → Bool
   | .attachFailedAbnormal cs => cs.any fun c => ["b", "c", "d", "l", "la"].contains c
   | _ => false
 
-/-- The network may initiate EMM common procedures during the attach. -/
-@[req "REQ-24301-5.5.1.2.3-001"]
-def mayStartCommonProcedures (_ : Option String) : Bool := true
-
 /-- Type of an old GUTI. -/
 inductive GutiType where
   | native

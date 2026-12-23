@@ -245,10 +245,6 @@ with an abort indication to the MM sublayer if no cell is found. -/
 @[req "REQ-24301-5.6.1.6-067" "REQ-24301-5.6.1.6-068" "REQ-24301-5.6.1.6-069" "REQ-24301-5.6.1.6-070"]
 def detachCsfb (csfb cellFound : Bool) : Bool × Bool := (csfb, csfb && !cellFound)
 
-/-- 1xCS fallback selects cdma2000 1x and proceeds with the 1x CS procedures. -/
-@[req "REQ-24301-5.6.1.6-071" "REQ-24301-5.6.1.6-072"]
-def detachOnex (onex : Bool) : Bool := onex
-
 /-- Otherwise the detach procedure is progressed and the service request aborted. -/
 @[req "REQ-24301-5.6.1.6-073"]
 def detachOther (csfbOrOnex : Bool) : Bool × Bool := (!csfbOrOnex, !csfbOrOnex)
@@ -311,9 +307,6 @@ def extendedWaitCsfb (c : SrCtx) (cellFound : Bool) : CsfbPlan × Bool :=
 @[req "REQ-24301-5.6.1.6-097" "REQ-24301-5.6.1.6-098"]
 def extendedWaitCsfbEmergency (csfbEmergency cancelled : Bool) : Bool × Bool :=
   (csfbEmergency && !cancelled, true)
-
-@[req "REQ-24301-5.6.1.6-099" "REQ-24301-5.6.1.6-100"]
-def extendedWaitOnex (onex onexEmergency : Bool) : Bool × Bool := (onex, onexEmergency)
 
 /-- An SMS request with T3246 not running in CS/PS mode 1 may select GERAN or UTRAN. -/
 @[req "REQ-24301-5.6.1.6-101"]

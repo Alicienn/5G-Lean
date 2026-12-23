@@ -55,7 +55,6 @@ structure Disconnect where
 def request (defaultEbi : Nat) : Disconnect := ⟨true, true, 0, defaultEbi⟩
 
 /-- The network accepts by deactivating the linked default bearer, with the PTI. -/
-@[req "REQ-24301-6.5.2.3-001"]
 def accept (pti linked : Nat) : Nat × Nat := (linked, pti)
 
 /-- The matching deactivation ends the transaction. -/
@@ -74,7 +73,6 @@ structure Reject where
   deriving DecidableEq, Repr
 
 /-- A refused request is rejected with the PTI and a cause. -/
-@[req "REQ-24301-6.5.2.4-001", req "REQ-24301-6.5.2.4-002"]
 def reject (pti cause : Nat) : Reject := ⟨pti, cause⟩
 
 /-- The linked identity must be a default bearer of an established connection, else #43. -/
@@ -163,7 +161,7 @@ def infoResponse (request : Header) (options : List Nat) (apn : Option Nat) : In
   ⟨⟨none, request.pti⟩, options, apn⟩
 
 /-- The response ends the procedure; its options replace those of the attach. -/
-@[req "REQ-24301-6.6.1.2.4-001", req "REQ-24301-6.6.1.2.4-002"]
+@[req "REQ-24301-6.6.1.2.4-002"]
 def onInfoResponse (_t3489 : Bool) (stored received : List Nat) : Bool × List Nat :=
   (false, if received.isEmpty then stored else received)
 
@@ -298,7 +296,6 @@ structure Data where
   deriving DecidableEq, Repr
 
 /-- The UE passes data, bearer identity and release assistance to EMM. -/
-@[req "REQ-24301-6.6.5.2-001"]
 def data (ebi : Nat) (payload : List Nat) (release : Option Nat) : Data :=
   ⟨ebi, payload, release⟩
 

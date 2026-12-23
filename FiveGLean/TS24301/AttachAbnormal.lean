@@ -42,16 +42,6 @@ def caseAaRetry (counter maxMinRetry : Nat) : RetryAction × Nat :=
   let n := counter + 1
   (if n < maxMinRetry then .retryAfterT3411 else .waitT3402, n)
 
-/-- The procedure is aborted for the cases that say so, and the NAS signalling connection is
-released locally in one of them. -/
-@[req "REQ-24301-5.5.1.2.6-010" "REQ-24301-5.5.1.2.6-011" "REQ-24301-5.5.1.2.6-012"]
-def attachAborted (abortCase : Bool) : Bool := abortCase
-
-/-- In the case that says so, the NAS signalling connection is released locally and the UE
-proceeds as described below. -/
-@[req "REQ-24301-5.5.1.2.6-013" "REQ-24301-5.5.1.2.6-014"]
-def releasesNasConnectionLocally (releaseCase : Bool) : Bool := releaseCase
-
 /-- EMM cause #19: the attach counter may be set to 5 for a UE without low priority configuration
 when the ESM cause is not #54. -/
 @[req "REQ-24301-5.5.1.2.6-015"]
@@ -73,10 +63,6 @@ after the accept re-initiates it with the allocated GUTI. -/
 @[req "REQ-24301-5.5.1.2.6-020" "REQ-24301-5.5.1.2.6-021" "REQ-24301-5.5.1.2.6-022"]
 def reinitiatesOnTaChange (beforeComplete afterAccept : Bool) : Bool := beforeComplete || afterAccept
 
-/-- Lower layer failure: abort and perform the UE initiated detach with the same identity. -/
-@[req "REQ-24301-5.5.1.2.6-023" "REQ-24301-5.5.1.2.6-024"]
-def detachIdentity (attachIdentity : Nat) : Nat := attachIdentity
-
 /-- Network detach during EMM-REGISTERED-INITIATED. -/
 inductive DetachCollision where
   | detachProgressedAttachAborted
@@ -92,8 +78,8 @@ def detachDuringAttach (reattachRequired : Bool) (cause : Option Nat) : DetachCo
        | some 2 => .detachIgnored
        | some _ => .detachProgressedAttachAborted
 
-/-- Restart the attach immediately, or when the current TAI is not in the TAI list. -/
-@[req "REQ-24301-5.5.1.2.6-028" "REQ-24301-5.5.1.2.6-029"]
+/-- Transmission failure of ATTACH COMPLETE: restart when the current TAI is not in the TAI list. -/
+@[req "REQ-24301-5.5.1.2.6-029"]
 def restartsAttach (taiInList : Bool) : Bool := !taiInList
 
 /-- ESM failure on the default bearer request: detach when EMM-REGISTERED without PDN connection
@@ -109,14 +95,6 @@ low priority indicator, or in NB-S1 mode for a UE not configured for AC11 to 15;
 @[req "REQ-24301-5.5.1.2.6-033" "REQ-24301-5.5.1.2.6-034" "REQ-24301-5.5.1.2.6-035"]
 def extendedWaitUsed (lowPriorityIndicator nbS1 ac1115 : Bool) : Bool :=
   lowPriorityIndicator || (nbS1 && !ac1115)
-
-/-- After an extended wait time the UE stays in the serving cell in ATTEMPTING-TO-ATTACH. -/
-@[req "REQ-24301-5.5.1.2.6-036" "REQ-24301-5.5.1.2.6-037"]
-def staysInCellAttempting (used : Bool) : Bool := used
-
-/-- "Extended wait time CP data" is used in NB-S1 mode only. -/
-@[req "REQ-24301-5.5.1.2.6-038" "REQ-24301-5.5.1.2.6-039" "REQ-24301-5.5.1.2.6-040" "REQ-24301-5.5.1.2.6-041"]
-def extendedWaitCpDataUsed (nbS1 : Bool) : Bool := nbS1
 
 /-- While T3346 runs the attach is not started unless the UE uses AC11 to 15, needs emergency
 bearer services, reports exception data (allowed and with T3346 not started for exception data),
@@ -143,10 +121,6 @@ emergency bearer services, or an attach without PDN connection request. -/
 def mayStartWhileRestricted (ac1115 emergency withoutPdnRequest : Bool) : Bool :=
   ac1115 || emergency || withoutPdnRequest
 
-/-- T3410 stops if still running. -/
-@[req "REQ-24301-5.5.1.2.6-055"]
-def t3410Stopped (_running : Bool) : Bool := false
-
 /-- The attach counter is incremented (unless 5 or an emergency attach) for the listed cases. -/
 @[req "REQ-24301-5.5.1.2.6-056"]
 def attachCounterIncrement (counter : Nat) (emergencyAttach extendedWaitIgnored : Bool) : Nat :=
@@ -167,10 +141,6 @@ structure Counter5Effect where
 def counter5Effect (t3402Value : Nat) : Counter5Effect :=
   { deletesIdentities := true, eu2 := true, startsT3402 := t3402Value != 0,
     expiryActions := t3402Value == 0 }
-
-/-- Handling of the GMM and 5GMM parameters is delegated. -/
-@[req "REQ-24301-5.5.1.2.6-059" "REQ-24301-5.5.1.2.6-060"]
-def counter5Delegated (supportsAgbIu singleReg : Bool) : Bool × Bool := (supportsAgbIu, singleReg)
 
 /-- Radio access technology selection after five failures: mandatory except for case aa, where it
 is optional; E-UTRA may be disabled on GERAN or UTRAN, and not on NG-RAN when "No E-UTRA Disabling

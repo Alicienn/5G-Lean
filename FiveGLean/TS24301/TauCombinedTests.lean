@@ -71,6 +71,7 @@ open FiveGLean.TS24301.Attach
 #guard (combinedRejectEffect 7 { csPsMode := true } {}).extra.mmUpdate == some 2
 #guard (combinedRejectEffect 9 {} { csfb := true }).extra.selectGeranUtran
 #guard (combinedRejectEffect 9 {} { csfb := true, cellFound := false }).extra.abortToMm
+#guard !(combinedRejectEffect 9 {} { csfb := true, pagingOnly := true, cellFound := false }).extra.abortToMm
 #guard (combinedRejectEffect 9 {} {}).extra.autoAttach
 #guard !(combinedRejectEffect 9 {} { emergencyPdn := true }).extra.autoAttach
 #guard (combinedRejectEffect 10 {} { onex := true, enhanced1x := true }).extra.newAttachEnhanced1x

@@ -1210,6 +1210,13 @@ import FiveGLean.TS24301.AttachRejectTests
 import FiveGLean.TS24301.AttachMore
 import FiveGLean.TS24301.AttachCombined
 import FiveGLean.TS24301.AttachCombinedTests
+import FiveGLean.TS24301.Machine.Common
+import FiveGLean.TS24301.Machine.Mme
+import FiveGLean.TS24301.Machine.MmeProofs
+import FiveGLean.TS24301.Machine.System
+import FiveGLean.TS24301.Machine.Tests
+import FiveGLean.TS24301.Machine.Ue
+import FiveGLean.TS24301.Machine.UeProofs
 import FiveGLean.TS24301.ServiceRequest
 import FiveGLean.TS24301.ServiceRequestTests
 import FiveGLean.TS24301.ServiceRequestReject

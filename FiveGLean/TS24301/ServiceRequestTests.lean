@@ -40,7 +40,8 @@ namespace FiveGLean.TS24301.ServiceRequest
 #guard csgExpiredDeactivation [(1, true), (2, false)] == [2]
 #guard (csfbCompletion .d false true).isNone == false
 #guard (csfbCompletion .e false true).isNone
-#guard onexOutcome .rejection == (false, true)
+#guard onexOutcome .rejection == ⟨false, false, false⟩
+#guard (onexOutcome .redirectionOrChange).noCellAvailable
 #guard casesIJRelease .i true
 #guard (musimCompletion .p true true).isSome
 #guard ueLocalDeactivationAfterService [(1, false), (2, true)] false == [1]

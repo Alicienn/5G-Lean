@@ -118,7 +118,6 @@ def discardsUnprotected (integrity : Bool) (cause : Nat) : Bool :=
 
 /-- Satellite E-UTRAN with all TAIs forbidden: the MME includes them in the roaming list, the
 regional list, or both. -/
-@[req "REQ-24301-5.6.1.5-024" "REQ-24301-5.6.1.5-025" "REQ-24301-5.6.1.5-026" "REQ-24301-5.6.1.5-027"]
 def forbiddenTaiLists (allForbiddenRoaming allForbiddenRegional : Bool) : Bool × Bool :=
   (allForbiddenRoaming, allForbiddenRegional)
 

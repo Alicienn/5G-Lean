@@ -97,11 +97,6 @@ structure C2Container where
 def c2Container (pdnForUss : Bool) : Option C2Container :=
   if pdnForUss then some { inEpco := true, deviceId := true, c2Payload := true } else none
 
-/-- A UE policy container with the UE STATE INDICATION, and the URSP provisioning indicator. -/
-@[req "REQ-24301-6.5.4.2-021" "REQ-24301-6.5.4.2-022"]
-def includesPolicyContent (providesUePolicy releasesUrspBearer : Bool) : Bool × Bool :=
-  (providesUePolicy, releasesUrspBearer)
-
 /-- The request may be used for the NBIFOM procedures. -/
 def mayUseForNbifom (nbifom : Bool) : Bool := nbifom
 
@@ -245,13 +240,8 @@ def syntaxFilterCause : Nat := 45
 def rejectCauseAllowed (cause : Nat) (apnCongestionControl : Bool) : Bool := !(cause == 26 && apnCongestionControl)
 
 /-- The Re-attempt indicator may accompany a back-off timer for causes other than #26. -/
-@[req "REQ-24301-6.5.4.4.1-022" "REQ-24301-6.5.4.4.1-023" "REQ-24301-6.5.4.4.1-024"]
+@[req "REQ-24301-6.5.4.4.1-022" "REQ-24301-6.5.4.4.1-023"]
 def mayIncludeReattempt (cause : Nat) (backoffIncluded : Bool) : Bool := backoffIncluded && cause != 26
-
-/-- On receipt the UE stops T3481, releases the traffic flow aggregate description and enters
-PROCEDURE TRANSACTION INACTIVE. -/
-@[req "REQ-24301-6.5.4.4.1-025"]
-def onReject : Bool × Bool × PtiState := (true, true, .inactive)
 
 /-! ## 6.5.4.4.2 ESM cause #26 -/
 
@@ -259,7 +249,7 @@ def onReject : Bool × Bool × PtiState := (true, true, .inactive)
 def ignoresReattemptFor26 (cause : Nat) (backoffIncluded : Bool) : Bool := cause == 26 && backoffIncluded
 
 /-- Nonzero value: T3396 is stopped for the APN and restarted, blocking requests for the APN. -/
-@[req "REQ-24301-6.5.4.4.2-002" "REQ-24301-6.5.4.4.2-003"]
+@[req "REQ-24301-6.5.4.4.2-003"]
 def t3396ForApn (ie : BackoffIe) : Decision :=
   if ie == .value then { startsTimer := true, blockEnd := .timerExpiryOrSwitchOffOrUsim } else {}
 
@@ -321,9 +311,6 @@ def backoffForSubscriptionCauses (cause : Nat) (inHomeOrEhplmn : Bool) (retryWai
 /-- No back-off timer is stopped on a PLMN or system change. -/
 @[req "REQ-24301-6.5.4.4.3-009"]
 def backoffSurvivesChange : Bool := true
-
-@[req "REQ-24301-6.5.4.4.3-010"]
-def mayResendInNewPlmn (timerRunningOrDeactivated : Bool) : Bool := !timerRunningOrDeactivated
 
 /-- Optionally no automatic request in a new equivalent PLMN without a Re-attempt indicator; in
 the home PLMN the configured SM_RetryAtRATChange value applies. -/

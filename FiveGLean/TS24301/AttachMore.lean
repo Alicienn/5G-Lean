@@ -51,11 +51,6 @@ def ueAfterSmsReject : UeSmsState :=
 def usimInvalidForSms (switchedOff uiccRemoved t3245Expired : Bool) : Bool :=
   !(switchedOff || uiccRemoved || t3245Expired)
 
-/-- The UE may notify the user, must not retry "SMS only" with the current PLMN until switch off
-or USIM removal, and may select a PLMN. -/
-@[req "REQ-24301-5.5.1.2.4A-006" "REQ-24301-5.5.1.2.4A-007" "REQ-24301-5.5.1.2.4A-008"]
-def mayRetrySmsOnly (switchedOffOrRemoved : Bool) : Bool := switchedOffOrRemoved
-
 /-- A temporary failure: T3410 stops, the counter is incremented unless it is 5, then T3411 or T3402. -/
 @[req "REQ-24301-5.5.1.2.4A-009" "REQ-24301-5.5.1.2.4A-010" "REQ-24301-5.5.1.2.4A-011" "REQ-24301-5.5.1.2.4A-012"]
 def smsTemporaryFailure (counter : Nat) : UeSmsState × Bool :=
@@ -92,27 +87,9 @@ def emergencyAbnormalInform (caseName : String) : Informs :=
   else if caseName == "b" || caseName == "c" || caseName == "d" then .failureOfProcedure
   else .none
 
-/-- In a shared network the UE informs the upper layers, or performs the alternative action. -/
-@[req "REQ-24301-5.5.1.2.5A-006" "REQ-24301-5.5.1.2.5A-007"]
-def sharedNetworkRejectInform (informs : Bool) : Bool := informs
-
 @[req "REQ-24301-5.5.1.2.5A-008" "REQ-24301-5.5.1.2.5A-009" "REQ-24301-5.5.1.2.5A-010" "REQ-24301-5.5.1.2.5A-011"]
 def sharedNetworkAbnormalInform (caseName : String) (informs : Bool) : Bool :=
   informs && (caseName == "a" || caseName == "b" || caseName == "c" || caseName == "d")
-
-/-- An emergency PDN connection requested in a normal attach that cannot be accepted follows the
-normal reject; after AUTHENTICATION REJECT it follows 5.4.2.5. -/
-@[req "REQ-24301-5.5.1.2.5B-001" "REQ-24301-5.5.1.2.5B-002"]
-def emergencyPdnRejectFollows (authenticationReject : Bool) : Bool := authenticationReject
-
-/-- In the same selected PLMN the UE informs the upper layers (or does the alternative action). -/
-@[req "REQ-24301-5.5.1.2.5B-003" "REQ-24301-5.5.1.2.5B-004"]
-def emergencyPdnInformSamePlmn (samePlmn : Bool) : Bool := samePlmn
-
-/-- A "handover of emergency bearer services" request retried in the same or an equivalent PLMN
-is an EPS attach for emergency bearer services. -/
-@[req "REQ-24301-5.5.1.2.5B-005" "REQ-24301-5.5.1.2.5B-006"]
-def retryEmergencyHandover (samePlmnOrEquivalent : Bool) : Bool := samePlmnOrEquivalent
 
 /-- Abnormal case a) of an emergency PDN attach informs the upper layers of the failure to access. -/
 @[req "REQ-24301-5.5.1.2.5B-007"]
@@ -123,10 +100,6 @@ def emergencyPdnAbnormalA : Informs := .failureToAccessNetwork
 def emergencyPdnAbnormalBcd (samePlmn : Bool) : Informs :=
   if samePlmn then .failureOfProcedure else .none
 
-/-- Abnormal cases b), c), d) or o) of a "handover of emergency bearer services" request. -/
-@[req "REQ-24301-5.5.1.2.5B-011" "REQ-24301-5.5.1.2.5B-012"]
-def emergencyHandoverAbnormal (samePlmnOrEquivalent : Bool) : Bool := samePlmnOrEquivalent
-
 /-- A rejected "handover" request with an emergency PDU session to transfer is retried as an
 emergency handover attach; after EMM cause #19 an EPS attach, otherwise an emergency attach. -/
 inductive HandoverRetry where
@@ -134,9 +107,6 @@ inductive HandoverRetry where
   | emergencyAttach
   | none
   deriving DecidableEq, Repr
-
-@[req "REQ-24301-5.5.1.2.5B-013" "REQ-24301-5.5.1.2.5B-014"]
-def handoverRejectedRetry (intendsEmergencyPduSession : Bool) : Bool := intendsEmergencyPduSession
 
 @[req "REQ-24301-5.5.1.2.5B-015" "REQ-24301-5.5.1.2.5B-016"]
 def handoverRetryAction (cause : Nat) : HandoverRetry :=

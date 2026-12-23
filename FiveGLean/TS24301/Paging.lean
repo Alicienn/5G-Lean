@@ -252,10 +252,6 @@ structure ImsiPaging where
   allTrackingAreas : Bool
   deriving DecidableEq, Repr
 
-/-- Paging with the IMSI after a network failure. -/
-@[req "REQ-24301-5.6.2.2.2-001", req "REQ-24301-5.6.2.2.2-002"]
-def imsiPaging (sTmsiLost taiListLost : Bool) : ImsiPaging := ⟨sTmsiLost, taiListLost⟩
-
 /-- EPS update status. -/
 inductive UpdateStatus where
   | updated
