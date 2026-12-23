@@ -112,17 +112,15 @@ def report (s : Situation) : Report :=
     | _ => {}
 
 @[req "REQ-38331-5.3.10.3-036"]
-theorem elapsed_only_after_scg_failure (s : Situation) (n : Nat)
-    (h : (report s).elapsedScgFailure = some n) : ∃ c, s.scg = some (.suspended c n) := by
-  unfold report at h
-  split at h
-  · simp at h
-  · split at h
-    · simp at h
-    · next c e k =>
-      simp only [Option.some.injEq] at h
-      exact ⟨c, h ▸ k⟩
-    · simp at h
+theorem elapsed_only_after_scg_failure (s : Situation) (n : Nat) :
+    (report s).elapsedScgFailure = some n ↔
+      s.mp = none ∧ s.fastRecoveryReport = true ∧ s.t316 = true ∧
+        ∃ c, s.scg = some (.suspended c n) := by
+  unfold report
+  cases h : s.mp <;> cases k : s.fastRecoveryReport <;> cases t : s.t316 <;>
+    simp
+  all_goals (split <;> simp_all)
+
 
 /-! ## Examples -/
 

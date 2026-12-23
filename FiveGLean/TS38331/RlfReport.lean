@@ -30,7 +30,6 @@ inductive Identity where
   deriving Repr, DecidableEq
 
 /-- The global identity where known, else the physical one. -/
-@[req "REQ-38331-5.3.10.5-024" "REQ-38331-5.3.10.5-025"]
 def identify (c : CellId) : Identity :=
   match c.global with
   | some g => .cgi g c.tac
@@ -189,6 +188,12 @@ structure ScgInfo where
   lastToFailure : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- `pCellId` and `psCellId` of an entry: those of the target candidate PCell
+and PSCell stored in its `condRRCReconfig`. -/
+@[req "REQ-38331-5.3.10.5-024" "REQ-38331-5.3.10.5-025"]
+def candidateIds (targetPCell targetPSCell : CellId) : Identity × Identity :=
+  (identify targetPCell, identify targetPSCell)
+
 /-- Which of the two conditions was fulfilled first, and how long before the
 other one or before the failure. -/
 @[req "REQ-38331-5.3.10.5-020" "REQ-38331-5.3.10.5-021" "REQ-38331-5.3.10.5-022"
@@ -288,7 +293,8 @@ structure Cho where
   executionAt : Nat := 0
   targetConfigAt : Nat := 0
   lastConfigAt : Nat := 0
-  candidates : List Nat := []
+  candidates : List CellId := []
+  /-- The physical identities of the measured neighbours. -/
   measured : List Nat := []
   deriving Repr, DecidableEq
 
@@ -302,14 +308,19 @@ def timeSinceChoReconfig (c : Cho) : Option Nat :=
 
 /-- Candidates not already among the measured neighbours. -/
 @[req "REQ-38331-5.3.10.5-036" "REQ-38331-5.3.10.5-060"]
-def choCandidates (c : Cho) : List Nat :=
-  if c.available then c.candidates.filter fun p => !c.measured.contains p else []
+def choCandidates (c : Cho) : List Identity :=
+  if c.available then
+    (c.candidates.filter fun p => !c.measured.contains p.pci).map identify
+  else []
 
-theorem candidates_not_repeated (c : Cho) : ∀ p ∈ choCandidates c, p ∉ c.measured := by
-  intro p h
+theorem candidates_not_repeated (c : Cho) :
+    ∀ i ∈ choCandidates c, ∃ p ∈ c.candidates, p.pci ∉ c.measured ∧ i = identify p := by
+  intro i h
   unfold choCandidates at h
   split at h
-  · simpa using (List.mem_filter.mp h).2
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp h
+    have := List.mem_filter.mp hp
+    exact ⟨p, this.1, by simpa using this.2, rfl⟩
   · simp at h
 
 structure Hof where

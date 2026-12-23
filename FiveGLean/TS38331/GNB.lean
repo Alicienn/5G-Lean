@@ -76,6 +76,8 @@ inductive GEnv where
   /-- Reconfigure the radio bearers, with or without reconfiguration with sync
   (value of `t304`). -/
   | reconfigure (rb : RadioBearerConfig) (withSync : Option (Fin 8))
+  /-- A reconfiguration that establishes radio bearers was not completed. -/
+  | reconfigurationFailed
   /-- Release the connection, or suspend it with `suspendConfig`. -/
   | release (suspend : Option SuspendConfig)
   deriving Repr, DecidableEq
@@ -103,7 +105,7 @@ def GNB.setup : GNB × List (DlPdu ⊕ GOut) :=
 
 -- see AMB-0125
 /-- The gNB handler. -/
-@[req "REQ-38331-5.3.1.1-002" "REQ-38331-5.3.1.1-003" "REQ-38331-5.3.1.1-005"]
+@[req "REQ-38331-5.3.1.1-002" "REQ-38331-5.3.1.1-003"]
 def gnbStep (g : GNB) : UlMsg ⊕ GEnv → GNB × List (DlPdu ⊕ GOut)
   | .inl (.rrcSetupRequest _) => GNB.setup
   | .inl .rrcSetupComplete =>
@@ -154,6 +156,11 @@ def gnbStep (g : GNB) : UlMsg ⊕ GEnv → GNB × List (DlPdu ⊕ GOut)
       else if g.phase = .connected && !rb.srb2Add && rb.drbToAdd.isEmpty && sync.isNone then
         ({ g with pending := some rb }, [.inl ⟨.rrcReconfiguration rb sync, false⟩])
       else (g, [])
+    else (g, [])
+  -- REQ-38331-5.3.1.1-003: release when the radio bearer establishment fails.
+  | .inr .reconfigurationFailed =>
+    if g.pending.isSome && (g.phase = .smcSent || g.phase = .secure) then
+      ({}, [.inl ⟨.rrcRelease none none, decide (g.phase = .secure)⟩])
     else (g, [])
   -- Release and suspension (clause 5.3.8.2), also in answer to a resume
   -- request (REQ-38331-5.3.1.1-005) and when the security activation or a
