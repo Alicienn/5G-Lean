@@ -1796,6 +1796,11 @@ import FiveGLean.TS36213.UlDlConfig
 import FiveGLean.TS36213.Assumptions
 import FiveGLean.TS36213.SlPools
 import FiveGLean.TS36213.SlSensing
+import FiveGLean.TS36213.SlChannels
+import FiveGLean.TS36213.SlPriority
+import FiveGLean.TS36213.NbDownlink
+import FiveGLean.TS36213.NbUplink
+import FiveGLean.TS36213.NbControl
 
 /-!
 # FiveGLean

@@ -8303,6 +8303,22 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-23
 
+### AMB-3621312: sidelink carriers with equal priority
+
+- **TS / clause**: TS 36.213, clause 14
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: when the total power of overlapping sidelink transmissions exceeds P_CMAX, the power
+  of "the" transmission with the largest "Priority" value is reduced, then dropped. Several
+  transmissions may have that value.
+- **Interpretation chosen**: the order of the list given to the procedure breaks the tie.
+- **Alternatives**: reduce all of them together, or leave the choice to the UE.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36213.Sl.reduceThenDrop`,
+  `FiveGLean.TS36213.Sl.carrierPowers`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
 ### AMB-3632101: Exceptions of the uplink transmission rule when the time alignment timer is not running
 
 - **TS / clause**: TS 36.321, clause 5.2
