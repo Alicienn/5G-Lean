@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS38104.Annex
 import FiveGLean.TS38104.Bandwidth
 import FiveGLean.TS38104.General
 import FiveGLean.TS38104.OtaRx

@@ -91,4 +91,26 @@ structure BwValue where
 def lookup (t : List BwValue) (scsKHz bwMHz : Nat) : Option Nat :=
   (t.find? fun c => c.scsKHz = scsKHz ∧ c.bwMHz = bwMHz).map (·.value)
 
+/-- One row of an EVM window length table (clause B.5.2 or C.5.2). -/
+structure EvmWindow where
+  /-- Frequency range: 1 (annex B) or 2 (annex C). -/
+  fr : Nat
+  /-- Subcarrier spacing in kHz. -/
+  scsKHz : Nat
+  /-- Extended cyclic prefix. -/
+  extendedCp : Bool
+  /-- Channel bandwidth in MHz. -/
+  bwMHz : Nat
+  /-- FFT size. -/
+  fft : Nat
+  /-- Cyclic prefix length in FFT samples (of the shorter CP when it varies). -/
+  cp : Nat
+  /-- EVM window length `W` in FFT samples. -/
+  w : Nat
+  /-- Printed ratio of `W` to the CP length, in tenths of a percent (informative). -/
+  ratioPermille : Nat
+  /-- Some value of the row is in square brackets in the specification. -/
+  bracketed : Bool
+  deriving DecidableEq, Repr
+
 end FiveGLean.TS38104

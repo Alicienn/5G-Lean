@@ -555,6 +555,29 @@ def gen_ota_receiver():
                                           encoding="utf-8")
 
 
+def gen_evm():
+    """EVM window length tables of annexes B (FR1) and C (FR2), clause x.5.2."""
+    rows = []
+    for annex, numbers in (("B", ["1", "2", "3", "4"]), ("C", ["1", "2", "2a", "2b", "3"])):
+        for number in numbers:
+            caption = next(c for c, _ in tables(f"{annex}.5.2")
+                           if c.startswith(f"Table {annex}.5.2-{number}:"))
+            scs = int(re.search(r"(\d+) kHz SCS", caption)[1])
+            extended = "extended CP" in caption
+            for r in table(f"{annex}.5.2", f"{annex}.5.2-{number}"):
+                if not r[0].isdigit():
+                    continue
+                cells = [c.strip("[]") for c in r[:5]]
+                bracketed = any(c.startswith("[") for c in r[:5])
+                bw, fft, cp, w = (int(c) for c in cells[:4])
+                fr = 1 if annex == "B" else 2
+                rows.append(f"⟨{fr}, {scs}, {str(extended).lower()}, {bw}, {fft}, {cp}, {w}, "
+                            f"{round(float(cells[4]) * 10)}, {str(bracketed).lower()}⟩")
+    body = defn("evmWindows", "EvmWindow", rows,
+                "Tables B.5.2-1 to B.5.2-4 (FR1) and C.5.2-1 to C.5.2-3 (FR2).")
+    write("EvmWindow", "EVM window lengths (annexes B and C)", body)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     gen_bands()
@@ -564,6 +587,7 @@ def main():
     gen_nrb()
     gen_receiver()
     gen_ota_receiver()
+    gen_evm()
 
 
 if __name__ == "__main__":
