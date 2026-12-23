@@ -3,8 +3,6 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.E2E.Release
 import FiveGLean.E2E.Memo
--- Not used: it keeps the two most memory hungry proofs from being checked at the same time.
-import FiveGLean.E2E.Policy
 
 /-!
 # A network-requested release crossed with an N2 handover
@@ -23,6 +21,9 @@ collision:
 A UPF that has already removed the N4 session answers a late modification instead of ignoring it.
 The radio and the control plane links lose nothing here; handover cancellation and UE-requested
 releases are not composed.
+
+This module is not part of the default build: its main proof needs about 13 GB of memory. Build it
+with `lake build FiveGLeanHeavy`.
 -/
 
 namespace FiveGLean.E2E.Crossing
@@ -211,5 +212,11 @@ theorem crossing_both_outcomes :
     ((follow stayingAtSource start0).map fun t => clean t && t.1.r.n.ue.cell == .sran) =
       some true := by
   decide +kernel
+
+-- `lake exe audit` does not cover this library: check the axioms here.
+/-- info: 'FiveGLean.E2E.Crossing.crossing_sound' depends on axioms: [propext, Classical.choice,
+Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms crossing_sound
 
 end FiveGLean.E2E.Crossing

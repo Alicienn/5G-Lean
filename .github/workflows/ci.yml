@@ -33,15 +33,6 @@ jobs:
           path: .lake/build
           key: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
           restore-keys: lean-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
-      # Some kernel proofs (E2E/Crossing.lean needs about 13 GB) do not fit next to the other
-      # modules in the RAM of the runner; without swap the runner is shut down.
-      - name: Add swap
-        run: |
-          sudo fallocate -l 16G /mnt/extra-swap
-          sudo chmod 600 /mnt/extra-swap
-          sudo mkswap /mnt/extra-swap
-          sudo swapon /mnt/extra-swap
-          free -h
       - name: Build (any warning fails, see docs/LEAN_STYLE.md)
         id: build
         uses: leanprover/lean-action@v1

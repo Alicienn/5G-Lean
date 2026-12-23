@@ -133,7 +133,7 @@ TS 24.501 handlers of clause 5.5.2.2. The AMF has the SMF release the session (N
 answers and releases the UE context. With up to two lost radio messages (`dereg_sound`), and with
 "switch off" (`switch_off_sound`), nothing of the UE is left on any node. The network-initiated
 deregistration is in `FiveGLean/E2E/DeregNetwork.lean`; a release crossed with an N2 handover is in
-`E2E/Crossing.lean` (below). Policy associations are added in `E2E/Policy.lean` (below).
+`FiveGLeanHeavy/Crossing.lean` (below). Policy associations are added in `E2E/Policy.lean` (below).
 
 In the network-initiated deregistration (T3522) every run with up to two lost radio messages releases
 everything of the UE (`DeregNetwork.dereg_sound`), and with a UE that never answers the network holds
@@ -157,7 +157,7 @@ switch off deregistration and the silent UE are not composed with the PCF.
 
 ## A release crossed with a handover
 
-`E2E/Crossing.lean` starts an N2 handover and lets the SMF decide on a release at any later moment.
+`FiveGLeanHeavy/Crossing.lean` starts an N2 handover and lets the SMF decide on a release at any later moment.
 Three rules settle the collision: the SMF does not accept the handover of a session it is releasing;
 it holds a release decided during a handover it accepted until the UE has arrived (TS 23.502 clause
 4.9.1.2.1); and the AMF rejects a release command during the preparation, which the SMF then sends
@@ -172,7 +172,11 @@ UE-requested release are not composed.
 
 The state space is explored by `Memo.check` (`E2E/Memo.lean`), which visits each state once; the
 tree walked by `Explore.check` is several orders of magnitude larger here. The kernel needs about
-13 GB of memory for this proof, so CI adds swap to its runner.
+13 GB of memory for this proof, so it is **not part of the default build**: it lives in the separate
+library `FiveGLeanHeavy`, built by the `Heavy proofs` workflow (with swap) on changes to it or to
+the files it builds on. That job is not part of the main CI: a change can be merged while it still
+runs, and `lake exe audit` does not cover this library (the module checks itself that it builds
+without `sorry`).
 
 ## LTE handover and EN-DC with lost messages
 
@@ -228,6 +232,25 @@ marker holds the new path (`lost_end_marker_holds_new_path`).
   core after a lost connection is not modelled.
 * One UE, no MME or S-GW relocation, no conditional or DAPS handover, no handover during an EN-DC
   configuration.
+
+## Paging and service request
+
+`E2E/Paging.lean` starts from a registered UE with a PDU session in 5GMM-IDLE mode, to which
+downlink data arrives. It runs the paging machines of TS 24.501 (`Notif.amfHandle`, T3513, and
+`Notif.ueHandle`), the SERVICE REQUEST of clause 5.6.1.2.1 and its reception by the AMF
+(`Svc.Amf.onRequest`), up to the new downlink tunnel. The paging and the service request may be
+lost.
+
+* With up to two losses and timers that expire in any order, a run ends with the user plane
+  activated or with the UE idle and nothing pending (`paging_sound`).
+* If T3517 expires before T3513, every such run ends served (`short_t3517_sound`).
+* Otherwise one lost SERVICE REQUEST can make the network give up (`lost_request_can_fail`): the UE
+  does not answer pagings while its own request is in progress. With the values of the model this is
+  a statement about timer ordering, not about a real network.
+* A UE that never receives the paging ends with nothing pending (`mute_sound`).
+
+The AMF pages at most three times, the context setup and the core network exchanges are not lost,
+and security, the NGAP messages, paging restrictions and service reject are not composed.
 
 ## What is reused and what is abstracted
 
