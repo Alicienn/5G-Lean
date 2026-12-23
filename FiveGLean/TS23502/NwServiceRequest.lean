@@ -117,6 +117,8 @@ structure AmfUeContext where
   preferNotifyViaOther : Bool := false
   /-- The network and the UE support Paging Cause Indication for Voice Service. -/
   voiceFeature : Bool := false
+  /-- The AMF detects that the UE is in a Non-Allowed Area. -/
+  nonAllowedArea : Bool := false
   deriving DecidableEq, Repr
 
 /-- Content of the N1N2 request that the AMF needs. -/
@@ -127,6 +129,8 @@ structure N1N2Request where
   priorityArp : Bool := false
   /-- The downlink data is related to voice service. -/
   voiceRelated : Bool := false
+  /-- The request is for a regulatory prioritized service. -/
+  regulatoryPriority : Bool := false
   deriving DecidableEq, Repr
 
 /-- Answers of the AMF to the NF that invoked the N1N2 message transfer. -/
@@ -185,6 +189,9 @@ def amfPageOrReject (c : AmfUeContext) : Decision :=
   "REQ-23502-4.2.3.3-031" "REQ-23502-4.2.3.3-059"]
 def amfHandleN1N2 (c : AmfUeContext) (r : N1N2Request) : Decision :=
   if c.regWithAmfChange then ⟨.temporarilyRejected, .none, false⟩
+  else if c.nonAllowedArea && !r.regulatoryPriority &&
+      (!idleOn c r.pduAccess || (c.reachable && !c.mico)) then
+    ⟨.reachableOnlyRegulatory, .none, false⟩
   else if !idleOn c r.pduAccess then ⟨.transferred, .deliver, false⟩
   else
     match r.pduAccess with
@@ -220,10 +227,11 @@ theorem mico_not_paged (c : AmfUeContext) (r : N1N2Request) (x : Access)
 message is delivered. -/
 @[req "REQ-23502-4.2.3.3-002"]
 theorem connected_target_delivered (c : AmfUeContext) (r : N1N2Request)
-    (hreg : c.regWithAmfChange = false) (hc : idleOn c r.pduAccess = false) :
+    (hreg : c.regWithAmfChange = false) (ha : c.nonAllowedArea = false)
+    (hc : idleOn c r.pduAccess = false) :
     (amfHandleN1N2 c r).action = .deliver := by
   unfold amfHandleN1N2
-  simp [hreg, hc]
+  simp [hreg, ha, hc]
 
 /-- Every page is announced to the SMF with an immediate "attempting to reach" answer. -/
 @[req "REQ-23502-4.2.3.3-011"]
@@ -258,6 +266,15 @@ theorem reg_in_progress_rejects (c : AmfUeContext) (r : N1N2Request)
     (h : c.regWithAmfChange = true) :
     (amfHandleN1N2 c r).response = .temporarilyRejected := by
   simp [amfHandleN1N2, h]
+
+/-- A reachable UE in a Non-Allowed Area is neither sent nor paged for a request that is not
+for regulatory prioritized service (clause 4.2.3.3 step 3b). -/
+theorem non_allowed_area_rejects (c : AmfUeContext) (r : N1N2Request)
+    (ha : c.nonAllowedArea = true) (hp : r.regulatoryPriority = false)
+    (hreach : c.reachable = true) (hm : c.mico = false) :
+    (amfHandleN1N2 c r).action = .none := by
+  unfold amfHandleN1N2
+  cases hw : c.regWithAmfChange <;> simp [ha, hp, hreach, hm]
 
 /-- With the voice indication the AMF pages rather than notifying through non-3GPP access. -/
 @[req "REQ-23502-4.2.3.3-060"]
@@ -680,8 +697,8 @@ def ueOnPaging (cm : DualCmState) (ciotSuspended backoffRunning nonThreeGppAvail
     else .ignore
   | .nonThreeGpp =>
     if cm.threeGpp == .idle && cm.nonThreeGpp == .idle then
-      (if backoffRunning then
-        (if nonThreeGppAvailable then .stopBackoffThenServiceRequest .nonThreeGpp else .ignore)
+      (if backoffRunning && nonThreeGppAvailable then
+        .stopBackoffThenServiceRequest .nonThreeGpp
        else .serviceRequest .threeGpp true)
     else .ignore
 

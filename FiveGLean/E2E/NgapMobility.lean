@@ -107,10 +107,11 @@ def hoStart : Mobility.HoStart :=
   { handoverType := 0, cause := .radioNetwork causeNgIntraSystemHandoverTriggered,
     targetId := .null, sessions := [(psId, [9])], container := [1] }
 
-/-- The HANDOVER REQUEST of the AMF, with the uplink tunnel of the SMF. -/
+/-- The HANDOVER REQUEST of the AMF, with the S-NSSAI (SST 1) and uplink tunnel of the SMF. -/
 def hoRequest (ul : Nat) : HoRequestContent :=
   { handoverType := 0, cause := .radioNetwork causeNgIntraSystemHandoverTriggered, ambr := .null,
-    ueSecCap := .null, secContext := .null, sessions := [(psId, [UInt8.ofNat ul])],
+    ueSecCap := .null, secContext := .null,
+    sessions := [(psId, .seq [some (.octets [1]), none, none] [], [UInt8.ofNat ul])],
     allowedNssai := .null, container := [1], guami := .null }
 
 /-- The admission of the session by the target node, with the downlink tunnel `dl`. -/

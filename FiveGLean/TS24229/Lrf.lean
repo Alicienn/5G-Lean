@@ -58,7 +58,7 @@ theorem selectionLocation_noGeo (r : LrfRequest) (g : Option String)
 def lrfVector (orig icid : Option String) (provider : String) : Header :=
   { name := "P-Charging-Vector",
     params := (orig.map fun o => [pv "orig-ioi" o]).getD [] ++
-      [pv "term-ioi" ("Type3" ++ provider)] ++
+      [pv "term-ioi" ("Type 3" ++ provider)] ++
       (icid.map fun i => [pv "icid-value" i]).getD [] }
 
 /-- A 300 with the PSAP contacts, each with the reference identifier as P-Asserted-Identity. -/
@@ -74,7 +74,7 @@ def lrfRedirect (r : LrfRequest) (psaps : List String) (reference : Option Strin
 @[req "REQ-24229-5.12.2-007"]
 theorem lrfRedirect_vector (o i p : String) :
     (lrfVector (some o) (some i) p).params =
-      [pv "orig-ioi" o, pv "term-ioi" ("Type3" ++ p), pv "icid-value" i] := rfl
+      [pv "orig-ioi" o, pv "term-ioi" ("Type 3" ++ p), pv "icid-value" i] := rfl
 
 /-- The reference identifier is kept, and it is never the non-dialable callback number. -/
 @[req "REQ-24229-5.12.2-008" "REQ-24229-5.12.2-009"]
@@ -108,7 +108,7 @@ def contactGeo (byReference : Bool) (value : String) : List Param :=
 
 private def lrfVectorOrig (icid provider : String) : Header :=
   { name := "P-Charging-Vector",
-    params := [pv "icid-value" icid, pv "orig-ioi" ("Type3" ++ provider)] }
+    params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] }
 
 /-- A subscription to all dialogs of an E-CSCF (600 000 s). -/
 @[req "REQ-24229-5.12.3.1-001" "REQ-24229-5.12.3.1-002" "REQ-24229-5.12.3.1-003"
@@ -191,7 +191,7 @@ theorem subscribeAll_event (e i p : String) :
 @[req "REQ-24229-5.12.3.1-015" "REQ-24229-5.12.3.1-016"]
 theorem subscribeAll_vector (e i p : String) :
     ∃ v, (subscribeAll e i p).header? "P-Charging-Vector" = some v ∧
-      v.paramValue? "icid-value" = some i ∧ v.paramValue? "orig-ioi" = some ("Type3" ++ p) :=
+      v.paramValue? "icid-value" = some i ∧ v.paramValue? "orig-ioi" = some ("Type 3" ++ p) :=
   ⟨lrfVectorOrig i p, rfl, rfl, rfl⟩
 
 end FiveGLean.TS24229
