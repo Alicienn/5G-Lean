@@ -425,12 +425,14 @@ def procedureOfMode : AccessMode → AccessProcedure
   | .semiStatic => .semiStatic
   | .dynamic => .dynamic
 
-/-- Common parameters repeat those of the MIB and SIB1, except the CORESET#0
-and search space 0 that may be configured apart. -/
+/-- A common parameter of the dedicated configuration has the value that the
+MIB, and SIB1 if the cell provides it, configure. A parameter that they do not
+configure is free, so `controlResourceSetZero` and `searchSpaceZero` may be
+configured when the MIB says they are absent. -/
 @[req "REQ-38331-6.3.2-475"]
-def commonMatchesBroadcast (common broadcast : List (String × Nat)) : Bool :=
-  common.all fun p =>
-    p.1 = "controlResourceSetZero" || p.1 = "searchSpaceZero" || broadcast.contains p
+def commonAgreesWithBroadcast (common mib : List (String × Nat))
+    (sib1 : Option (List (String × Nat))) : Bool :=
+  common.all fun p => (mib ++ sib1.getD []).all fun q => q.1 != p.1 || q.2 == p.2
 
 /-- The preamble sets left after the feature priorities: each set is the list of
 features it is configured with, and the features of the procedure are taken in

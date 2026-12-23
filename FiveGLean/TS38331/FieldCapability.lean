@@ -115,21 +115,28 @@ theorem two_tx_two_tx_pair :
 are about, in order: that band and each band after it. -/
 def entriesFrom {α : Type} (bandList : List α) (k : Nat) : List α := bandList.drop k
 
-/-- For the first band the entries are those of `bandList`. This is the rule
-for `srs-SwitchingSimultaneousList` and both switching time lists. -/
+/-- The entries listed for the `k`-th band (from 0) of `bandList`, each with the
+band it is about: one for that band and one for each band after it, in order.
+`none` when the number of entries is another one. -/
+def switchingEntries {α β : Type} (bandList : List α) (k : Nat) (entries : List β) :
+    Option (List (α × β)) :=
+  if entries.length = (entriesFrom bandList k).length then
+    some ((entriesFrom bandList k).zip entries)
+  else none
+
+/-- For the first band there is one entry per band of `bandList`. This is the
+rule of `srs-SwitchingSimultaneousList` and of both switching time lists. -/
 @[req "REQ-38331-6.3.3-014" "REQ-38331-6.3.3-016" "REQ-38331-6.3.3-018"]
-theorem first_band_entries {α : Type} (bandList : List α) :
-    (entriesFrom bandList 0).length = bandList.length ∧
-      ∀ i : Nat, (entriesFrom bandList 0)[i]? = bandList[i]? :=
-  ⟨rfl, fun _ => rfl⟩
+def firstBandEntries {α β : Type} (bandList : List α) (entries : List β) :
+    Option (List (α × β)) :=
+  switchingEntries bandList 0 entries
 
 /-- For the second band there is one entry less, the first of them for the
 second band. -/
 @[req "REQ-38331-6.3.3-015" "REQ-38331-6.3.3-017" "REQ-38331-6.3.3-019"]
-theorem second_band_entries {α : Type} (bandList : List α) :
-    (entriesFrom bandList 1).length = bandList.length - 1 ∧
-      ∀ i : Nat, (entriesFrom bandList 1)[i]? = bandList[1 + i]? :=
-  ⟨List.length_drop, fun _ => List.getElem?_drop⟩
+def secondBandEntries {α β : Type} (bandList : List α) (entries : List β) :
+    Option (List (α × β)) :=
+  switchingEntries bandList 1 entries
 
 /-- The entries follow the order of the NR bands of the inter-band
 combination. -/
