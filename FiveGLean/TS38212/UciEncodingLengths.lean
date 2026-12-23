@@ -12,7 +12,7 @@ sequences that are encoded and the rate matching length `E_UCI` of each. The for
 length are those of `UciMux.lean`; `UciEncodingLengthRows.lean` (generated) compares the rows
 of the two tables with `encodings` and `eUci`.
 
-Proved: in every combination the lengths add up to `E_tot`.
+Proved: in every combination the lengths add up to `E_tot`, with either value of `L`.
 -/
 
 namespace FiveGLean.TS38212.UciE
@@ -52,40 +52,46 @@ structure Rate where
   rNum : Nat
   rDen : Nat
 
-/-- `A`, the bits of the first sequence of a two-part combination. -/
-@[req "REQ-38212-6.3.1.4.1-043" "REQ-38212-6.3.1.4.1-044" "REQ-38212-6.3.1.4.1-045"]
+/-- `A`, the bits of the first sequence of a two-part combination (0 for the others, which
+have a single sequence of `E_tot` bits). -/
 def part1Bits (o : Sizes) : Combo → Nat
   | .csiTwo => o.oCsi1
   | .ackCsiTwo => o.oAck + o.oCsi1
-  | _ => o.oAck + o.oSr + o.oCsi1
+  | .ackSrCsiTwo => o.oAck + o.oSr + o.oCsi1
+  | _ => 0
 
 /-- `L`: 11 CRC bits from `A = 360` on, otherwise those of clause 6.3.1.2.1. -/
-@[req "REQ-38212-6.3.1.4.1-047"]
 def crcL (A : Nat) : Nat := if A ≥ 360 then 11 else uciCrcLen A
 
-/-- The length of the first sequence of a two-part combination with `A` bits. -/
-@[req "REQ-38212-6.3.1.4.1-048"]
-def firstLength (r : Rate) (A : Nat) : Nat := ePart1Raw r.eTot r.qm r.rNum r.rDen A (crcL A)
+/-- The length of the first sequence of a two-part combination with `A` bits and `L` CRC
+bits. -/
+def firstLength (r : Rate) (A L : Nat) : Nat := ePart1Raw r.eTot r.qm r.rNum r.rDen A L
 
-/-- The column "Value of `E_UCI`" for the sequence `e` of the combination `c`. -/
-def eUci (r : Rate) (o : Sizes) (c : Combo) : Encoded → Nat
-  | .csiPart1 | .ackCsiPart1 | .ackSrCsiPart1 => firstLength r (part1Bits o c)
-  | .csiPart2 => r.eTot - firstLength r (part1Bits o c)
+/-- The column "Value of `E_UCI`" of Table 6.3.1.4.1-1 for the sequence `e` of the combination
+`c`, with `crc` giving `L` from `A`. -/
+def eUciWith (crc : Nat → Nat) (r : Rate) (o : Sizes) (c : Combo) : Encoded → Nat
+  | .csiPart1 | .ackCsiPart1 | .ackSrCsiPart1 =>
+      firstLength r (part1Bits o c) (crc (part1Bits o c))
+  | .csiPart2 => r.eTot - firstLength r (part1Bits o c) (crc (part1Bits o c))
   | _ => r.eTot
 
-theorem firstLength_le (r : Rate) (A : Nat) : firstLength r A ≤ r.eTot := by
+/-- `E_UCI` for Polar coding. -/
+@[req "REQ-38212-6.3.1.4.1-047"]
+def eUci : Rate → Sizes → Combo → Encoded → Nat := eUciWith crcL
+
+/-- Clause 6.3.1.4.2: with a small block code, Table 6.3.1.4.1-1 applies with `L = 0`. -/
+@[req "REQ-38212-6.3.1.4.2-002"]
+def eUciSmall : Rate → Sizes → Combo → Encoded → Nat := eUciWith fun _ => 0
+
+theorem firstLength_le (r : Rate) (A L : Nat) : firstLength r A L ≤ r.eTot := by
   unfold firstLength ePart1Raw
   exact Nat.min_le_left _ _
 
 /-- The sequences of every combination share exactly the `E_tot` bits of the PUCCH. -/
-theorem eUci_sum (r : Rate) (o : Sizes) (c : Combo) :
-    ((encodings c).map (eUci r o c)).sum = r.eTot := by
-  have := firstLength_le r (part1Bits o c)
-  cases c <;> simp [encodings, eUci] <;> omega
-
-/-- Clause 6.3.1.4.2: a small block code uses Table 6.3.1.4.1-1 with `L = 0`. -/
-@[req "REQ-38212-6.3.1.4.2-002"]
-def eUciSmallFirst (r : Rate) (A : Nat) : Nat := ePart1Raw r.eTot r.qm r.rNum r.rDen A 0
+theorem eUciWith_sum (crc : Nat → Nat) (r : Rate) (o : Sizes) (c : Combo) :
+    ((encodings c).map (eUciWith crc r o c)).sum = r.eTot := by
+  have := firstLength_le r (part1Bits o c) (crc (part1Bits o c))
+  cases c <;> simp [encodings, eUciWith] <;> omega
 
 /-! ## Different priority indexes -/
 
@@ -110,20 +116,19 @@ structure PrioSizes where
   oSrHp : Nat
 
 /-- `A` for different priority indexes. -/
-@[req "REQ-38212-6.3.1.4.3-018" "REQ-38212-6.3.1.4.3-019" "REQ-38212-6.3.1.4.3-020"]
 def prioBits (o : PrioSizes) : PrioCombo → Nat
   | .ackAck => o.oAckHp
   | .ackSrAck => o.oAckHp + o.oSrHp
 
 /-- `E_UCI` of Table 6.3.1.4.3-1; `r` carries `R_UCI^max-HP`. -/
-@[req "REQ-38212-6.3.1.4.3-021"]
+@[req "REQ-38212-6.3.1.4.3-020"]
 def eUciPrio (r : Rate) (o : PrioSizes) (c : PrioCombo) : PrioEncoded → Nat
-  | .ackLp => r.eTot - firstLength r (prioBits o c)
-  | _ => firstLength r (prioBits o c)
+  | .ackLp => r.eTot - firstLength r (prioBits o c) (crcL (prioBits o c))
+  | _ => firstLength r (prioBits o c) (crcL (prioBits o c))
 
 theorem eUciPrio_sum (r : Rate) (o : PrioSizes) (c : PrioCombo) :
     ((prioEncodings c).map (eUciPrio r o c)).sum = r.eTot := by
-  have := firstLength_le r (prioBits o c)
+  have := firstLength_le r (prioBits o c) (crcL (prioBits o c))
   cases c <;> simp [prioEncodings, eUciPrio] <;> omega
 
 end FiveGLean.TS38212.UciE

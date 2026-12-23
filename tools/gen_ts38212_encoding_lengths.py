@@ -92,7 +92,7 @@ def table(clause, tid, combos, encoded, bits, formula, plain, encodings, value):
         else:
             m = re.fullmatch(formula, cell)
             assert m, cell
-            length = f"firstLength r ({bits[m[2]]})"
+            length = f"firstLength r ({bits[m[2]]}) (crcL ({bits[m[2]]}))"
             expected = f"r.eTot - {length}" if m[1] else length
         yield (f"∀ (r : Rate) (o : {value[1]}),\n      ({encodings} .{combo})[{number}]? = "
                f"some .{seq} ∧\n        {value[0]} r o .{combo} .{seq} = {expected}",

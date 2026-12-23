@@ -53,7 +53,7 @@ theorem uci_4 :
 theorem uci_5 :
     ∀ (r : Rate) (o : Sizes),
       (encodings .csiTwo)[0]? = some .csiPart1 ∧
-        eUci r o .csiTwo .csiPart1 = firstLength r (o.oCsi1) :=
+        eUci r o .csiTwo .csiPart1 = firstLength r (o.oCsi1) (crcL (o.oCsi1)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.1-1, csiTwo, csiPart2. -/
@@ -61,7 +61,7 @@ theorem uci_5 :
 theorem uci_6 :
     ∀ (r : Rate) (o : Sizes),
       (encodings .csiTwo)[1]? = some .csiPart2 ∧
-        eUci r o .csiTwo .csiPart2 = r.eTot - firstLength r (o.oCsi1) :=
+        eUci r o .csiTwo .csiPart2 = r.eTot - firstLength r (o.oCsi1) (crcL (o.oCsi1)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.1-1, ackCsiTwo, ackCsiPart1. -/
@@ -69,7 +69,7 @@ theorem uci_6 :
 theorem uci_7 :
     ∀ (r : Rate) (o : Sizes),
       (encodings .ackCsiTwo)[0]? = some .ackCsiPart1 ∧
-        eUci r o .ackCsiTwo .ackCsiPart1 = firstLength r (o.oAck + o.oCsi1) :=
+        eUci r o .ackCsiTwo .ackCsiPart1 = firstLength r (o.oAck + o.oCsi1) (crcL (o.oAck + o.oCsi1)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.1-1, ackCsiTwo, csiPart2. -/
@@ -77,7 +77,7 @@ theorem uci_7 :
 theorem uci_8 :
     ∀ (r : Rate) (o : Sizes),
       (encodings .ackCsiTwo)[1]? = some .csiPart2 ∧
-        eUci r o .ackCsiTwo .csiPart2 = r.eTot - firstLength r (o.oAck + o.oCsi1) :=
+        eUci r o .ackCsiTwo .csiPart2 = r.eTot - firstLength r (o.oAck + o.oCsi1) (crcL (o.oAck + o.oCsi1)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.1-1, ackSrCsiTwo, ackSrCsiPart1. -/
@@ -85,7 +85,7 @@ theorem uci_8 :
 theorem uci_9 :
     ∀ (r : Rate) (o : Sizes),
       (encodings .ackSrCsiTwo)[0]? = some .ackSrCsiPart1 ∧
-        eUci r o .ackSrCsiTwo .ackSrCsiPart1 = firstLength r (o.oAck + o.oSr + o.oCsi1) :=
+        eUci r o .ackSrCsiTwo .ackSrCsiPart1 = firstLength r (o.oAck + o.oSr + o.oCsi1) (crcL (o.oAck + o.oSr + o.oCsi1)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.1-1, ackSrCsiTwo, csiPart2. -/
@@ -93,7 +93,7 @@ theorem uci_9 :
 theorem uci_10 :
     ∀ (r : Rate) (o : Sizes),
       (encodings .ackSrCsiTwo)[1]? = some .csiPart2 ∧
-        eUci r o .ackSrCsiTwo .csiPart2 = r.eTot - firstLength r (o.oAck + o.oSr + o.oCsi1) :=
+        eUci r o .ackSrCsiTwo .csiPart2 = r.eTot - firstLength r (o.oAck + o.oSr + o.oCsi1) (crcL (o.oAck + o.oSr + o.oCsi1)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.3-1, ackAck, ackHp. -/
@@ -101,7 +101,7 @@ theorem uci_10 :
 theorem prio_0 :
     ∀ (r : Rate) (o : PrioSizes),
       (prioEncodings .ackAck)[0]? = some .ackHp ∧
-        eUciPrio r o .ackAck .ackHp = firstLength r (o.oAckHp) :=
+        eUciPrio r o .ackAck .ackHp = firstLength r (o.oAckHp) (crcL (o.oAckHp)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.3-1, ackAck, ackLp. -/
@@ -109,7 +109,7 @@ theorem prio_0 :
 theorem prio_1 :
     ∀ (r : Rate) (o : PrioSizes),
       (prioEncodings .ackAck)[1]? = some .ackLp ∧
-        eUciPrio r o .ackAck .ackLp = r.eTot - firstLength r (o.oAckHp) :=
+        eUciPrio r o .ackAck .ackLp = r.eTot - firstLength r (o.oAckHp) (crcL (o.oAckHp)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.3-1, ackSrAck, ackSrHp. -/
@@ -117,7 +117,7 @@ theorem prio_1 :
 theorem prio_2 :
     ∀ (r : Rate) (o : PrioSizes),
       (prioEncodings .ackSrAck)[0]? = some .ackSrHp ∧
-        eUciPrio r o .ackSrAck .ackSrHp = firstLength r (o.oAckHp + o.oSrHp) :=
+        eUciPrio r o .ackSrAck .ackSrHp = firstLength r (o.oAckHp + o.oSrHp) (crcL (o.oAckHp + o.oSrHp)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 /-- Table 6.3.1.4.3-1, ackSrAck, ackLp. -/
@@ -125,7 +125,7 @@ theorem prio_2 :
 theorem prio_3 :
     ∀ (r : Rate) (o : PrioSizes),
       (prioEncodings .ackSrAck)[1]? = some .ackLp ∧
-        eUciPrio r o .ackSrAck .ackLp = r.eTot - firstLength r (o.oAckHp + o.oSrHp) :=
+        eUciPrio r o .ackSrAck .ackLp = r.eTot - firstLength r (o.oAckHp + o.oSrHp) (crcL (o.oAckHp + o.oSrHp)) :=
   fun _ _ => ⟨rfl, rfl⟩
 
 end FiveGLean.TS38212.UciE
