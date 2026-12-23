@@ -356,7 +356,7 @@ def minitOf (M i15 : Nat) : Int := if i15 = 0 then 0 else (i15 : Int) - 2 * M
 
 /-- Table 5.2.2.2.5-2: `(p⁽¹⁾)⁴ = 2^(k-15)` for `k ∈ {1,…,15}`; `k = 0` is
 reserved. Returned as `(1, 2^(15-k))`. -/
-@[req "REQ-38214-5.2.2.2.5-179"]
+@[req "REQ-38214-5.2.2.2.5-179" "REQ-38214-5.2.2.2.8-201" "REQ-38214-5.2.2.2.9-188"]
 def eAmp1Pow4 (k : Nat) : Option (Nat × Nat) :=
   if 1 ≤ k && k ≤ 15 then some (1, 2 ^ (15 - k)) else none
 
@@ -369,6 +369,7 @@ def eAmp2SqHigh (k : Nat) : Option (Nat × Nat) :=
   if 4 ≤ k && k ≤ 7 then some (1, 2 ^ (7 - k)) else none
 
 /-- Table 5.2.2.2.5-3: `(p⁽²⁾)² = 2^(k-7)` for `k ∈ {0,…,7}`. -/
+@[req "REQ-38214-5.2.2.2.8-218" "REQ-38214-5.2.2.2.9-205"]
 def eAmp2Sq (k : Nat) : Option (Nat × Nat) := (eAmp2SqLow k).or (eAmp2SqHigh k)
 
 /-- Number of non-zero coefficients: each layer has at least its strongest
@@ -387,7 +388,7 @@ theorem knzValid_bounds (K0 : Nat) (perLayer : List Nat) (h : knzValid K0 perLay
 def layerNonzero (bitmaps : List (List Bool)) : Nat := (bitmaps.map (·.count true)).sum
 
 /-- The counts of the bitmaps `k⁽³⁾` of all layers meet `K₀` and `2 K₀`. -/
-@[req "REQ-38214-5.2.2.2.8-248" "REQ-38214-5.2.2.2.9-235" "REQ-38214-5.2.2.2.10-167"]
+@[req "REQ-38214-5.2.2.2.9-235" "REQ-38214-5.2.2.2.10-167"]
 def bitmapCountsValid (K0 : Nat) (layers : List (List (List Bool))) : Bool :=
   knzValid K0 (layers.map layerNonzero)
 

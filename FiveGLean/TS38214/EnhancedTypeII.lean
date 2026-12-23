@@ -468,15 +468,15 @@ def ePsPolarisationEntries {K : Type*} [Field K] (half d i11 L M : Nat) (p1 : Na
 
 /-- The two-layer codebook: the matrix `[W¹ W²]`, with the square of the number by whose root it
 is divided. -/
-@[req "REQ-38214-5.2.2.2.5-267" "REQ-38214-5.2.2.2.6-096" "REQ-38214-5.2.2.2.7-191"]
+@[req "REQ-38214-5.2.2.2.5-267" "REQ-38214-5.2.2.2.6-096" "REQ-38214-5.2.2.2.7-191" "REQ-38214-5.2.2.2.8-273"]
 def codebookColumns2 {α : Type*} (w1 w2 : α) : List α × Nat := ([w1, w2], 2)
 
 /-- The three-layer codebook `[W¹ W² W³]`. -/
-@[req "REQ-38214-5.2.2.2.5-268" "REQ-38214-5.2.2.2.6-097" "REQ-38214-5.2.2.2.7-192"]
+@[req "REQ-38214-5.2.2.2.5-268" "REQ-38214-5.2.2.2.6-097" "REQ-38214-5.2.2.2.7-192" "REQ-38214-5.2.2.2.8-274"]
 def codebookColumns3 {α : Type*} (w1 w2 w3 : α) : List α × Nat := ([w1, w2, w3], 3)
 
 /-- The four-layer codebook `[W¹ W² W³ W⁴]`. -/
-@[req "REQ-38214-5.2.2.2.5-269" "REQ-38214-5.2.2.2.6-098" "REQ-38214-5.2.2.2.7-193"]
+@[req "REQ-38214-5.2.2.2.5-269" "REQ-38214-5.2.2.2.6-098" "REQ-38214-5.2.2.2.7-193" "REQ-38214-5.2.2.2.8-275"]
 def codebookColumns4 {α : Type*} (w1 w2 w3 w4 : α) : List α × Nat := ([w1, w2, w3, w4], 4)
 
 end FiveGLean.TS38214.Csi
