@@ -1,0 +1,125 @@
+# Known deviations of the implementations in the captures, one per line:
+#   fail <capture> <packet> <rule>
+# Each is described in docs/INTEROP.md.
+# F1: UERANSIM UE sends the NAS message container of a SERVICE REQUEST in clear.
+fail session 513 sec.container-ciphered
+# F2: UERANSIM gNB puts a wrong 5G-S-TMSI in the INITIAL UE MESSAGE.
+fail session 513 ngap.s-tmsi
+# F3: Open5GS derives KgNB from an old NAS COUNT after the rejected SERVICE REQUEST.
+fail session 678 ngap.kgnb
+# F4: UERANSIM UE sends DEREGISTRATION REQUEST in clear under a "ciphered" header.
+fail session 736 sec.ciphered
+# F5: UERANSIM UE reports a synchronisation failure when the MAC of AUTN is wrong.
+fail wrong_key 98 aka.auts-mac
+# F6: Open5GS answers an unsupported DNN with 5GMM STATUS.
+fail wrong_dnn 247 nas.not-forwarded
+
+# Rules that each capture exercises: at least one check of each must pass.
+#   require <capture> <rule>
+require session nas.decode
+require session nas.reencode
+require session nas.known
+require session aka.autn-mac
+require session aka.separation-bit
+require session aka.res-star
+require session sec.algorithms
+require session sec.mac
+require session sec.ciphered
+require session ngap.ie-reencode
+require session ngap.message-reencode
+require session ngap.pdu-reencode
+require session sbi.subscription
+require session sbi.aka.autn-mac
+require session sbi.aka.xres-star
+require session sbi.aka.kausf
+require session sbi.aka.hxres-star
+require session nas.same-challenge
+require session sbi.aka.res-star
+require session sbi.aka.kseaf
+require session ngap.kgnb
+require session ngap.security-capability
+require session sbi.n1-forwarded
+require session n4.decode
+require session n4.reencode
+require session n4.ie-reencode
+require session n4.ie-typed
+require session ue-ip.nas-pfcp
+require session ngap.transfer-reencode
+require session sbi.n2-delivered
+require session n3.upf-teid
+require session sbi.n1-delivered
+require session sbi.n2-forwarded
+require session n3.gnb-teid
+require session n3.decode
+require session n3.reencode
+require session n3.container
+require session n3.teid
+require session n3.qfi
+require session ue-ip.user-packet
+require session ngap.s-tmsi
+require wrong_key nas.decode
+require wrong_key nas.reencode
+require wrong_key nas.known
+require wrong_key aka.autn-mac
+require wrong_key aka.separation-bit
+require wrong_key ngap.ie-reencode
+require wrong_key ngap.message-reencode
+require wrong_key ngap.pdu-reencode
+require wrong_key sbi.subscription
+require wrong_key sbi.aka.autn-mac
+require wrong_key sbi.aka.xres-star
+require wrong_key sbi.aka.kausf
+require wrong_key sbi.aka.hxres-star
+require wrong_key nas.same-challenge
+require wrong_key sbi.aka.auts
+require wrong_dnn nas.decode
+require wrong_dnn nas.reencode
+require wrong_dnn nas.known
+require wrong_dnn aka.autn-mac
+require wrong_dnn aka.separation-bit
+require wrong_dnn aka.res-star
+require wrong_dnn sec.algorithms
+require wrong_dnn sec.mac
+require wrong_dnn sec.ciphered
+require wrong_dnn ngap.ie-reencode
+require wrong_dnn ngap.message-reencode
+require wrong_dnn ngap.pdu-reencode
+require wrong_dnn sbi.subscription
+require wrong_dnn sbi.aka.autn-mac
+require wrong_dnn sbi.aka.xres-star
+require wrong_dnn sbi.aka.kausf
+require wrong_dnn sbi.aka.hxres-star
+require wrong_dnn nas.same-challenge
+require wrong_dnn sbi.aka.res-star
+require wrong_dnn sbi.aka.kseaf
+require wrong_dnn ngap.kgnb
+require wrong_dnn ngap.security-capability
+require wrong_slice nas.decode
+require wrong_slice nas.reencode
+require wrong_slice nas.known
+require wrong_slice aka.autn-mac
+require wrong_slice aka.separation-bit
+require wrong_slice aka.res-star
+require wrong_slice sec.algorithms
+require wrong_slice sec.mac
+require wrong_slice sec.ciphered
+require wrong_slice ngap.ie-reencode
+require wrong_slice ngap.message-reencode
+require wrong_slice ngap.pdu-reencode
+require wrong_slice sbi.subscription
+require wrong_slice sbi.aka.autn-mac
+require wrong_slice sbi.aka.xres-star
+require wrong_slice sbi.aka.kausf
+require wrong_slice sbi.aka.hxres-star
+require wrong_slice nas.same-challenge
+require wrong_slice sbi.aka.res-star
+require wrong_slice sbi.aka.kseaf
+require session machine.ics-accepted
+require session machine.response
+require session machine.release-accepted
+require wrong_key machine.release-accepted
+require wrong_key machine.response
+require wrong_dnn machine.ics-accepted
+require wrong_dnn machine.response
+require wrong_slice machine.release-accepted
+require wrong_slice machine.response

@@ -213,7 +213,7 @@ def notifiable (ids : List HssIdentity) : List HssIdentity := ids.filter (!·.ba
 def deregistrationNotify (uri : String) (route : List String) (icid network body : String)
     (allTerminated : Bool) : Msg :=
   let vector : Header :=
-    { name := "P-Charging-Vector", params := [pv "icid-value" icid, pv "orig-ioi" ("Type1" ++ network)] }
+    { name := "P-Charging-Vector", params := [pv "icid-value" icid, pv "orig-ioi" ("Type 1" ++ network)] }
   { start := .request "NOTIFY" uri,
     headers := route.map (hdr "Route") ++ [hdr "Event" "reg", vector] ++
       (if allTerminated then [hdr "Subscription-State" "terminated"] else []),
@@ -254,7 +254,7 @@ of the subscription and a type 1 "orig-ioi". -/
 @[req "REQ-24229-5.4.1.5-025" "REQ-24229-5.4.1.6-017"]
 theorem deregistrationNotify_vector (u i n b : String) (r : List String) (t : Bool) :
     { name := "P-Charging-Vector",
-      params := [pv "icid-value" i, pv "orig-ioi" ("Type1" ++ n)] } ∈
+      params := [pv "icid-value" i, pv "orig-ioi" ("Type 1" ++ n)] } ∈
       (deregistrationNotify u r i n b t).headers := by
   simp [deregistrationNotify]
 
