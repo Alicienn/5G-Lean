@@ -127,6 +127,13 @@ def evaluatePurpose (policy : PurposePolicy) (source target : PlmnId)
         (fun p => p == .roaming || p == .interPlmnMobility)
   if ok then .process else .reject 403 "REQUESTED_PURPOSE_NOT_ALLOWED"
 
+/-- Clause 6.14.3: the receiving SEPP, on either side, evaluates the intended purpose from the
+source PLMN, the target PLMN and the `3gpp-Sbi-Interplmn-Purpose` header if available. -/
+@[req "REQ-29500-6.14.3-001" "REQ-29500-6.14.3-002" "REQ-29500-6.14.3-003"
+  "REQ-29500-6.14.3-004"]
+def evaluateSignalling (policy : PurposePolicy) (s : PurposeSignalling) : PurposeVerdict :=
+  evaluatePurpose policy s.source s.target s.purpose
+
 /-- Clause 6.14.3: a purpose that the policy does not allow is rejected with 403. -/
 @[req "REQ-29500-6.14.3-009"]
 theorem evaluatePurpose_not_allowed (policy : PurposePolicy) (source target : PlmnId)

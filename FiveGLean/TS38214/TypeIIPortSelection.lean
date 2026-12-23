@@ -220,25 +220,43 @@ structure ElementAlphabet where
 
 /-- `subbandAmplitude = 'false'`: `k⁽²⁾` is never reported; `c` is reported, with `N_PSK` values,
 for the elements with `k⁽¹⁾ > 0` other than the strongest one. -/
-@[req "REQ-38214-5.2.2.2.3-045" "REQ-38214-5.2.2.2.3-046" "REQ-38214-5.2.2.2.4-027" "REQ-38214-5.2.2.2.4-028"]
 def widebandElement (nPsk : Nat) (k1 : List Nat) (strongest i : Nat) : ElementAlphabet :=
   ⟨1, if i ∈ phasesReportedWideband k1 strongest then nPsk else 1⟩
 
 /-- `subbandAmplitude = 'true'`: the `min(M, K⁽²⁾) - 1` strongest elements report `k⁽²⁾ ∈ {0,1}`
 and `c` with `N_PSK` values, the weaker non-zero ones report `c ∈ {0,…,3}` only, and the others
 nothing. -/
-@[req "REQ-38214-5.2.2.2.3-048" "REQ-38214-5.2.2.2.4-030" "REQ-38214-5.2.2.2.3-051" "REQ-38214-5.2.2.2.3-052"]
+@[req "REQ-38214-5.2.2.2.3-048" "REQ-38214-5.2.2.2.4-030" "REQ-38214-5.2.2.2.3-051"]
 def subbandElement (nPsk K2 : Nat) (k1 : List Nat) (strongest i : Nat) : ElementAlphabet :=
   if i ∈ strongSet k1 strongest K2 then ⟨2, nPsk⟩
   else if i ∈ phasesReportedWideband k1 strongest then ⟨1, 4⟩
   else ⟨1, 1⟩
 
 /-- Outside the strongest elements, `k⁽²⁾` is not reported and is 1. -/
-@[req "REQ-38214-5.2.2.2.3-050"]
 theorem subbandElement_k2 (nPsk K2 : Nat) (k1 : List Nat) (strongest i : Nat)
     (h : i ∉ strongSet k1 strongest K2) : (subbandElement nPsk K2 k1 strongest i).k2Values = 1 := by
   unfold subbandElement
   rw [ite_eq_right h]
   split <;> rfl
+
+/-- The values `(k⁽²⁾, c)` of element `i` with `subbandAmplitude = 'false'`, where `c` is the
+phase value in the report: `k⁽²⁾` is 1, and an element without reported phase has `c = 0`. -/
+@[req "REQ-38214-5.2.2.2.3-045" "REQ-38214-5.2.2.2.3-046" "REQ-38214-5.2.2.2.4-027"
+  "REQ-38214-5.2.2.2.4-028"]
+def widebandValues (nPsk : Nat) (k1 : List Nat) (strongest i c : Nat) : Option (Nat × Nat) :=
+  if i ∈ phasesReportedWideband k1 strongest then
+    if c < nPsk then some (1, c) else none
+  else some (1, 0)
+
+/-- The values `(k⁽²⁾, c)` of element `i` with `subbandAmplitude = 'true'`, where `k2` and `c`
+are the values in the report: an element outside the strongest ones has `k⁽²⁾ = 1`, and one
+without reported phase has `c = 0`. -/
+@[req "REQ-38214-5.2.2.2.3-050" "REQ-38214-5.2.2.2.3-052"]
+def subbandValues (nPsk K2 : Nat) (k1 : List Nat) (strongest i k2 c : Nat) : Option (Nat × Nat) :=
+  if i ∈ strongSet k1 strongest K2 then
+    if k2 < 2 ∧ c < nPsk then some (k2, c) else none
+  else if i ∈ phasesReportedWideband k1 strongest then
+    if c < 4 then some (1, c) else none
+  else some (1, 0)
 
 end FiveGLean.TS38214.Csi

@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check that every module is imported from FiveGLean.lean
+        run: python3 -I tools/check_imports.py
       - name: Check requirement links (at most 4 ids per @[req])
         run: python3 -I tools/check_req_links.py
       - name: Test the requirement extractor (no specification needed)
