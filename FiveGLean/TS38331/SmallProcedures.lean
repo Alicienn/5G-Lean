@@ -222,22 +222,45 @@ def fr22Layers (preferred : Option (Nat × Nat)) : List (String × Nat) :=
 
 /-! ## Sidelink remainder (5.8.9) -/
 
-/-- On a sidelink reset, the configuration received from the peer, the
-sidelink DRBs, the additional RLC bearer and the sidelink MAC go, the MAC
-being kept for an end-to-end L2 U2U connection. -/
-@[req "REQ-38331-5.8.9.1.10-002" "REQ-38331-5.8.9.1.10-003" "REQ-38331-5.8.9.1.10-004"]
-def sidelinkResetActions (additionalBearer : Bool) : List String :=
-  ["release peer configuration", "release sidelink DRBs"]
-    ++ (if additionalBearer then ["release additional RLC bearer"] else [])
+/-- What the UE holds for one sidelink destination. -/
+structure SidelinkDestination where
+  /-- The configuration received in `RRCReconfigurationSidelink`. -/
+  peerConfig : Option Nat := none
+  drbs : List Nat := []
+  additionalBearer : Option Nat := none
+  /-- The sidelink MAC has been reset. -/
+  macReset : Bool := false
+  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.8.9.1.10-005"]
-def resetsSidelinkMac (endToEndU2u : Bool) : Bool := !endToEndU2u
+/-- On a sidelink reset, the configuration received from the peer, the sidelink
+DRBs and the additional RLC bearer go, and the sidelink MAC is reset except for
+an end-to-end L2 U2U connection. -/
+@[req "REQ-38331-5.8.9.1.10-002" "REQ-38331-5.8.9.1.10-003" "REQ-38331-5.8.9.1.10-004"
+  "REQ-38331-5.8.9.1.10-005"]
+def sidelinkReset (endToEndU2u : Bool) (d : SidelinkDestination) : SidelinkDestination :=
+  { peerConfig := none, drbs := [], additionalBearer := none,
+    macReset := d.macReset || !endToEndU2u }
 
-/-- A PC5 Relay RLC channel is released, added or modified as its configuration
-is. -/
+theorem end_to_end_reset_keeps_mac (d : SidelinkDestination) :
+    (sidelinkReset true d).macReset = d.macReset := by simp [sidelinkReset]
+
+/-- The PC5 Relay RLC channel procedures to run, one list of channel identities
+for each. -/
+structure ChannelProcedures where
+  release : List Nat
+  add : List Nat
+  modify : List Nat
+  deriving Repr, DecidableEq
+
+/-- Compare the configured channels, as pairs of identity and configuration,
+before and after a change. -/
 @[req "REQ-38331-5.8.9.7.0-002"]
-def relayRlcChannelAction (configured modified released : Bool) : List String :=
-  (if released then ["release"] else []) ++ (if configured then ["add"] else [])
-    ++ (if modified then ["modify"] else [])
+def channelProcedures (old new : List (Nat × Nat)) : ChannelProcedures :=
+  { release := (old.filter fun c => !new.any (·.1 == c.1)).map (·.1),
+    add := (new.filter fun c => !old.any (·.1 == c.1)).map (·.1),
+    modify := (new.filter fun c => old.any fun o => o.1 == c.1 && o.2 != c.2).map (·.1) }
+
+#guard channelProcedures [(1, 0), (2, 0)] [(2, 5), (3, 0)] = ⟨[1], [3], [2]⟩
+#guard channelProcedures [(1, 0)] [(1, 0)] = ⟨[], [], []⟩
 
 end FiveGLean.TS38331.SmallProc
