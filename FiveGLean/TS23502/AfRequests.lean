@@ -143,11 +143,13 @@ def authorise (r : SessionRequest) (granted limit requested : Nat) : Option Sess
   if granted + requested ≤ limit then some r else none
 
 /-- Whether the NEF involves the TSCTSF, from QoS, AF identifier or traffic
-parameters, with a configured address. -/
+parameters, given a TSCTSF address, locally configured or discovered from the
+NRF. -/
 @[req "REQ-23502-4.15.6.6-011" "REQ-23502-4.15.6.6-012" "REQ-23502-4.15.6.6-013"]
 def usesTsctsf (r : SessionRequest) (timeSensitiveAfs : List Nat)
-    (configuredAddress : Option Nat) : Bool :=
-  configuredAddress.isSome && (r.traffic.isSome || timeSensitiveAfs.contains r.af)
+    (configuredAddress discoveredAddress : Option Nat) : Bool :=
+  (configuredAddress.isSome || discoveredAddress.isSome) &&
+    (r.traffic.isSome || timeSensitiveAfs.contains r.af)
 
 /-- The PCF may derive the Priority Level from the requested priority, generate
 PCC rules for multiplexed media and include the multi-modal service ID. -/
