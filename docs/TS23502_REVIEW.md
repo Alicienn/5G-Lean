@@ -15,6 +15,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | Clause | Procedure | Module | Result |
 |---|---|---|---|
 | 4.2.2.3 | Deregistration (UE and network initiated) | `DeregConfig` | Fixed: a CM-IDLE UE was paged and deregistered without ever receiving the request; the UDM was not acknowledged when an emergency session blocked deregistration. |
+| 4.2.3.2 | UE triggered service request | `UeServiceRequest` | Fixed: the answer to a paging was rejected while the Service Gap timer ran or in a Non-Allowed Area (TS 23.501 clause 5.3.4.1.1); a rejected, or with a Reject Paging Indication absent, Paging Restriction Information did not remove the stored one. |
 | 4.2.3.3 | Network triggered service request | `NwServiceRequest` | Fixed: the Non-Allowed Area rejection was missing; a UE with a running back-off timer and no non-3GPP access ignored paging. |
 | 4.2.4 | UE configuration update | `DeregConfig` | Fixed: command sent to a CM-IDLE UE; sessions of a slice no longer allowed were kept; the AMF never accepted PDU sessions again after a required registration; the UE never started that registration on entering CM-IDLE. |
 | 4.2.6 | AN release | `DeregConfig` | Fixed: the optional deregistration only sent a message and kept the UE registered (also with an emergency session); secondary RAT usage data was dropped by the composed run. |
@@ -32,8 +33,7 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 
 ## Not read in this review
 
-Modules not named above, among them registration (4.2.2.2), UE triggered service request
-(4.2.3.2), N4 procedures (4.4), EPS interworking (4.11), non-3GPP
+Modules not named above, among them registration (4.2.2.2), N4 procedures (4.4), EPS interworking (4.11), non-3GPP
 access (4.12), policy, exposure and service clauses (4.15, 4.16, 5). Some were covered by
 earlier audits; this document makes no claim about them.
 
@@ -55,3 +55,5 @@ as far as the review saw, but no theorem speaks about them.
 - 4.3.4.2 step 5: the composed run never starts the UE slice deregistration inactivity timer.
 - 4.3.4.3 step 1d: in the home routed run a (R)AN indication always releases the session; the
   choice to keep it with the user plane deactivated is not there.
+- 4.2.3.2 step 5b: the choices of the SMF on an intermediate UPF and the re-establishment of
+  the PDU session are not part of the composed service request.

@@ -48,4 +48,18 @@ example : acceptCmUe .connectedInactive = .connected := by decide
 #guard (ueBuildMsg { tUe with inNonAllowedArea := true } .psDataOffReport .threeGpp tAn true true).exempt == true
 #guard ueExemptFlag tUe .psDataOffReport == false
 
+/-! The Service Gap and the Non-Allowed Area do not stop the answer to a paging. -/
+
+#guard amfDecide { tAmf with serviceGapRemaining := 5, awaitingMtResponse := true } tMsg == none
+#guard amfDecide { tAmf with nonAllowedArea := true, awaitingMtResponse := true } tMsg == none
+#guard amfDecide { tAmf with nonAllowedArea := true } tMsg == some .nonAllowedArea
+#guard activateSet { tAmf with nonAllowedArea := true } tMsg true == []
+
+/-! A rejected or absent Paging Restriction Information removes the stored one. -/
+
+#guard updateRestriction { tAmf with pagingRestriction := some 1, acceptRestriction := false }
+  { tMsg with releaseRequest := true, pagingRestriction := some 2 } == none
+#guard updateRestriction { tAmf with pagingRestriction := some 1 }
+  { tMsg with rejectPaging := true } == none
+
 end FiveGLean.TS23502
