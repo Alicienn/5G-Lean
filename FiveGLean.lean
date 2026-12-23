@@ -502,6 +502,10 @@ import FiveGLean.TS36331.NbBarring
 import FiveGLean.TS36331.ReestablishmentRequest
 import FiveGLean.TS36331.MeasReportLists
 import FiveGLean.TS36331.HandoverSteps
+import FiveGLean.TS36331.CgiTimer
+import FiveGLean.TS36331.UacOutcome
+import FiveGLean.TS36331.NbConnMeas
+import FiveGLean.TS36331.SibPowerAndCmas
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
