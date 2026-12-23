@@ -14,7 +14,8 @@ import FiveGLean.TS23502.EpsWithoutN26
 open FiveGLean.TS23502
 
 #guard Location.cancel [⟨1, .single, 0, none, some 5, false⟩] 1 (some 6) ≠ []
-#guard EpsGeneral.freshSessionId [1, 3] == 4
+#guard EpsGeneral.freshSessionId [1, 3] == 64
+#guard EpsGeneral.freshSessionId [3, 69] == 70
 #guard EpsN26Handover.toPdnType .ethernet == (.nonIp, some .ethernet)
 #guard (EpsN26Handover.additionalGuti 1 [2] [⟨7, 3⟩, ⟨8, 2⟩]).map (·.value) == some 8
 #guard EpsN26Idle.syncBearers (some [5]) [5, 6] == ([5], [6])
