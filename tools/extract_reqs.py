@@ -83,6 +83,7 @@ that is only a table column heading ("May", "Should not").
 Usage: python3 -I tools/extract_reqs.py [--ts 24.501]
 """
 import argparse
+import functools
 import hashlib
 import html
 import json
@@ -149,6 +150,7 @@ LATEX_LAYOUT = re.compile(
 FILLER = re.compile(r"[\s.;,:|$&\\`{}()\[\]>#…⋮⋯⋱]*")
 
 
+@functools.lru_cache(maxsize=256)  # each unit is cleaned several times
 def legacy_normalise(s):
     """The cleaning of the base rules. It also removes literal text between angle
     brackets ("<name> element" gives "element"), so it is only used to decide
@@ -166,11 +168,17 @@ def _restore(s):
     """Clean s like legacy_normalise but keep the literal text between angle
     brackets. Returns (text, mask); mask[i] is true when text[i] is a character
     that legacy_normalise removes."""
+    unit = s
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
     s = re.sub(r"\\(.)", lambda m: {"<": "\x02", ">": "\x03"}.get(m[1], m[1]), s)
     plain = s.replace("\x02", "<").replace("\x03", ">")
-    old = {i for m in ANY_TAG.finditer(plain) for i in range(*m.span())}
-    new = {i for m in REAL_TAG.finditer(s) for i in range(*m.span())}
+    removed = [m.span() for m in ANY_TAG.finditer(plain)]
+    tags = [m.span() for m in REAL_TAG.finditer(s)]
+    if removed == tags:  # nothing literal: the common case, much faster
+        text = legacy_normalise(unit)
+        return text, [False] * len(text)
+    old = {i for a, b in removed for i in range(a, b)}
+    new = {i for a, b in tags for i in range(a, b)}
     marked, literal = [], False
     for i, ch in enumerate(plain):
         if i in new:
@@ -198,6 +206,7 @@ def _restore(s):
     return "".join(out), mask
 
 
+@functools.lru_cache(maxsize=256)
 def normalise(s):
     """Text of a unit without Markdown/HTML markup, whitespace collapsed. Literal
     angle brackets and what they enclose (XML element names, URIs, comparisons)
