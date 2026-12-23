@@ -98,7 +98,7 @@ def featureCapsIcsi (resp : Msg) : List String :=
 
 /-- Process the 200 (OK) response to REGISTER. `behindNat = false` means the UE found it is not
 behind a NAT, in which case it does not send keep-alives. -/
-@[req "REQ-24229-5.1.1.2.1-033"]
+@[req "REQ-24229-5.1.1.2.1-033" "REQ-24229-5.1.1.2.1-034"]
 def onRegisterOk (req resp : Msg) (bulk : Bool) (impu : String) (now expiresSeconds : Nat)
     (behindNat verstatSupported : Bool) : RegistrationState :=
   let contact := (matchingContact req resp).getD (hdr "Contact" "")
@@ -157,7 +157,7 @@ def nextPcscf (l : PcscfList) (now : Nat) (current : String) : NextStep :=
 
 /-- The base and maximum retry times, in seconds, provided by the network in the management
 object or, if absent, the RFC 5626 defaults. -/
-@[req "REQ-24229-5.1.1.2.1-060"]
+@[req "REQ-24229-5.1.1.2.1-060" "REQ-24229-5.1.1.2.1-059"]
 def retryTimes (network : Option (Nat × Nat)) (defaults : Nat × Nat) : Nat × Nat :=
   network.getD defaults
 
@@ -298,6 +298,7 @@ inductive UseProxyStep where
 
 /-- Release the media bearers, obtain an address other than the current one, register
 afresh. -/
+@[req "REQ-24229-5.1.1.2.1-066"]
 def useProxyPlan (l : PcscfList) (current : String) : List UseProxyStep :=
   [.releaseBearers,
    match onUseProxy l current with
@@ -333,5 +334,17 @@ theorem useProxy_reregistration (l : PcscfList) (c : String) :
        .initialRegistration] := by
   unfold useProxyPlan
   cases onUseProxy l c <;> rfl
+
+/-- Another stored and available P-CSCF is registered with. -/
+@[req "REQ-24229-5.1.2A.1.6-010" "REQ-24229-5.1.2A.1.6-015"]
+theorem nextPcscf_stored (l : PcscfList) (now : Nat) (cur a : String)
+    (h : l.other now cur = some a) : nextPcscf l now cur = .registerWith a := by
+  simp [nextPcscf, h]
+
+/-- Without another stored and available P-CSCF the addresses are discovered again. -/
+@[req "REQ-24229-5.1.2A.1.6-006" "REQ-24229-5.1.2A.1.6-011"]
+theorem nextPcscf_rediscovers (l : PcscfList) (now : Nat) (cur : String)
+    (h : l.other now cur = none) : nextPcscf l now cur = .discover := by
+  simp [nextPcscf, h]
 
 end FiveGLean.TS24229

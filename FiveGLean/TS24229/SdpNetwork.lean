@@ -102,12 +102,13 @@ def rewriteConnection (translated : Option String) (address : String) : String :
   translated.getD address
 
 /-- ECN is not negotiated for multimedia priority service. -/
+@[req "REQ-24229-6.2-018"]
 def stripEcn (priorityService : Bool) (attrs : List (String × String)) :
     List (String × String) :=
   if priorityService then attrs.filter (·.1 != "ecn-capable-rtp") else attrs
 
 /-- The S-CSCF examines offers against policy and the service profile as the P-CSCF does. -/
-@[req "REQ-24229-6.3-001" "REQ-24229-6.3-005"]
+@[req "REQ-24229-6.3-001" "REQ-24229-6.3-005" "REQ-24229-6.3-002"]
 def scscfExamine (encrypted rejectEncrypted : Bool) (preferred : List Nat)
     (local_ subscription : Nat → Bool) (offered : List Nat) : SdpVerdict :=
   examineOffer encrypted rejectEncrypted preferred (fun c => local_ c && subscription c) offered
@@ -153,7 +154,7 @@ def mgcfDataChannels (ms : List (Bool × ImsMedia)) : List ImsMedia :=
   ms.map fun (dc, m) => if dc then { m with base := { m.base with port := 0 } } else m
 
 /-- ECN is answered or offered when the MGW handles ECN marked packets. -/
-@[req "REQ-24229-6.4.4-002"]
+@[req "REQ-24229-6.4.4-002" "REQ-24229-6.4.4-001"]
 def mgcfEcn (mgwHandlesEcn offered initiate : Bool) : Bool :=
   mgwHandlesEcn && (offered || initiate)
 
@@ -165,6 +166,7 @@ def asPerformsOmr (b2bua mrf omr : Bool) : Bool := b2bua && mrf && omr
 
 /-- Transcoding: the offer to the MRFC lists caller codecs and codecs towards the callee in
 separate media lines. -/
+@[req "REQ-24229-6.6.2-001"]
 def transcodingOffer (caller callee policyAllowed : List Nat) : List Nat × List Nat :=
   (caller.filter policyAllowed.contains, callee.filter policyAllowed.contains)
 
@@ -190,6 +192,7 @@ def isTransparentAttribute (name : String) : Bool :=
 
 /-- With an MRF in the path, "tra-contact" gets the MRF address and the other transparent
 attributes pass unchanged. -/
+@[req "REQ-24229-6.6.3-003" "REQ-24229-6.6.3-004"]
 def mrfAttributes (address : String) (attrs : List (String × String)) : List (String × String) :=
   attrs.map fun a => if a.1 == "tra-contact" then (a.1, address) else a
 

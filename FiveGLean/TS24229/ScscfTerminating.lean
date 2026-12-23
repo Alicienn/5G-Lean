@@ -144,6 +144,7 @@ def terminatingRecordRoute (toTrustedAs policy : Bool) : Bool := if toTrustedAs 
 /-- With HSS based P-CSCF restoration, no answer, 404, 408 or 504 gives 480, starts
 restoration and marks the P-CSCF unreachable (unless the UE registered as "server"). With
 PCRF based restoration a 404 marks it non-working. -/
+@[req "REQ-24229-5.4.3.3-037" "REQ-24229-5.4.3.3-038"]
 def onTerminatingFailure (hssRestoration icsServer : Bool) (code : Option Nat) : Option Nat :=
   let lost := match code with
     | none => true
@@ -210,8 +211,8 @@ theorem responseAlias_privileged (d : Option String) (n h : String) :
     responseAlias true d n h = none := rfl
 
 /-- "access-network-charging-info" is kept only towards a trusted AS. -/
-@[req "REQ-24229-5.4.3.3-068" "REQ-24229-5.4.3.3-076"
-  "REQ-24229-5.4.3.3-079"]
+@[req "REQ-24229-5.4.3.3-068" "REQ-24229-5.4.3.3-076" "REQ-24229-5.4.3.3-079"
+  "REQ-24229-5.4.6.1.2-004"]
 def accessChargingFor (trustedAs : Bool) (v : Header) : Header :=
   if trustedAs then v else forwardedCharging v
 
@@ -275,8 +276,15 @@ theorem terminatingInbound_to_ue (n : String) (v : Header) :
   · simp [pv]
 
 /-- The S-CSCF puts itself in Record-Route of a dialog. -/
-@[req "REQ-24229-5.4.3.3-086"]
+@[req "REQ-24229-5.4.3.3-086" "REQ-24229-5.4.3.2-072" "REQ-24229-5.4.3.2-074"
+  "REQ-24229-5.4.3.3-034"]
 def addOwnRecordRoute (own : String) (m : Msg) : Msg :=
   { m with headers := hdr "Record-Route" own :: m.headers }
+
+/-- Towards an AS outside the trust domain the access charging information is removed. -/
+@[req "REQ-24229-5.4.6.1.3-004"]
+theorem accessChargingFor_untrusted (v : Header) :
+    (accessChargingFor false v).hasParam "access-network-charging-info" = false :=
+  forwardedCharging_clean v
 
 end FiveGLean.TS24229

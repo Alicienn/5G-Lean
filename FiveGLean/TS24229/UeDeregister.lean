@@ -44,7 +44,7 @@ def dialogsToRelease (ds : List UeDialog) (impus : List String) (contact : Strin
 /-- The Contact header fields of a deregistration. With GRUU, multiple registrations, an IMEI
 or a MEID the instance ID is present; a flow is identified by "reg-id", otherwise "reg-id" is
 absent. -/
-@[req "REQ-24229-5.1.1.6.1-009"]
+@[req "REQ-24229-5.1.1.6.1-009" "REQ-24229-F.2.1.2.6-003" "REQ-24229-K.2.1.2.6.1-003"]
 def deregContact (c : UeConfig) (s : DeregScope) : Header :=
   match s with
   | .all => hdr "Contact" "*"
@@ -154,7 +154,7 @@ def bundledDeregisterSecurity (s : SecurityScheme) (ids : Identities) : List Hea
   bundledReregisterAuthorization s ids
 
 /-- GPRS-IMS-Bundled: no signalling plane security; the temporary identity is deregistered. -/
-@[req "REQ-24229-5.1.1.6.6-004" "REQ-24229-5.1.1.6.6-005"]
+@[req "REQ-24229-5.1.1.6.6-004" "REQ-24229-5.1.1.6.6-005" "REQ-24229-5.1.1.6.6-003"]
 def gprsDeregister (c : UeConfig) (ids : Identities) (temporary : String)
     (s : DeregScope) : Msg :=
   buildDeregister { c with scheme := .gprsBundled } ids temporary s false
@@ -271,5 +271,11 @@ theorem deregister_aka_security (ids : Identities) (m : ChallengeMemory) :
       securityVerify m <:+ akaDeregisterSecurity ids m := by
   refine ⟨?_, List.suffix_append _ _⟩
   simp [akaDeregisterSecurity, securityClientSignalling, signallingMechanism]
+
+/-- The To header field names the identity to deregister. -/
+@[req "REQ-24229-5.1.1.6.1-006"]
+theorem buildDeregister_to (c : UeConfig) (ids : Identities) (impu : String) (s : DeregScope)
+    (p : Bool) : hdr "To" (aorUri c impu) ∈ (buildDeregister c ids impu s p).headers := by
+  simp [buildDeregister]
 
 end FiveGLean.TS24229

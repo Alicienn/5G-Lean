@@ -88,13 +88,14 @@ def imsReady (registered active : Bool) : Bool := !registered || active
 
 /-- The access point name comes from the configured reading rule when the UE has one; the
 bearer establishment options are the UE's choice. -/
-@[req "REQ-24229-B.2.2.1-011"]
+@[req "REQ-24229-B.2.2.1-011" "REQ-24229-L.2.2.1-002" "REQ-24229-O.2.2.1-017"
+  "REQ-24229-R.2.2.1-027"]
 def accessPointName (ruleSupported : Bool) (ruled default_ : String) : String :=
   if ruleSupported then ruled else default_
 
 /-- The UE asks for a P-CSCF address in the protocol configuration options and ranks the
 list it receives top down. -/
-@[req "REQ-24229-B.2.2.1-014"]
+@[req "REQ-24229-B.2.2.1-014" "REQ-24229-L.2.2.1-017" "REQ-24229-U.2.2.1-009"]
 def preferredPcscf (list : List String) : Option String := list.head?
 
 /-- P-CSCF discovery methods of GPRS. -/
@@ -164,7 +165,7 @@ structure ModifyOptions where
 
 /-- A modification neither changes the dedicated or general nature, nor sets the flag, nor
 asks for a P-CSCF. -/
-@[req "REQ-24229-B.2.2.1A-002" "REQ-24229-B.2.2.1A-003"]
+@[req "REQ-24229-B.2.2.1A-002" "REQ-24229-B.2.2.1A-003" "REQ-24229-B.2.2.1A-001"]
 def modifyOptions : ModifyOptions := {}
 
 @[req "REQ-24229-B.2.2.1A-004" "REQ-24229-L.2.2.1A-005" "REQ-24229-U.2.2.1A-005"
@@ -173,7 +174,7 @@ def pcscfFromModifyResponse (_ : List String) : Option String := none
 
 /-- After a network deactivation the signalling context is activated again; if it was
 dedicated, the media contexts are removed, and the UE registers anew. -/
-@[req "REQ-24229-B.2.2.1B-003"]
+@[req "REQ-24229-B.2.2.1B-003" "REQ-24229-B.2.2.1B-002"]
 def reactivate (dedicated allDeactivated available : Bool) (media : List Nat) :
     List Nat × Bool :=
   (if dedicated then [] else media, allDeactivated && available)
@@ -196,7 +197,7 @@ theorem pcscfFromList_keeps (c : String) (l : List String) (h : l.contains c = t
 
 /-- A silent P-CSCF is replaced using method I, III or IV; the registration waits for the end
 of an ongoing session only after a network provided list. -/
-@[req "REQ-24229-B.2.2.1C-007"]
+@[req "REQ-24229-B.2.2.1C-007" "REQ-24229-B.2.2.1C-006"]
 def registersNow (fromNetworkList ongoingSession : Bool) : Bool :=
   !(fromNetworkList && ongoingSession)
 
@@ -218,7 +219,7 @@ def mayActivate (configuredNotToInitiate bothAllow networkSilent : Bool) : Bool 
 
 /-- Grouped media (RFC 3524) get one context per group; ungrouped media may be grouped
 freely, and a UE unable to do it negotiates by RFC 3264 or RFC 3388. -/
-@[req "REQ-24229-B.2.2.5.1A-002"]
+@[req "REQ-24229-B.2.2.5.1A-002" "REQ-24229-B.2.2.5.1A-003"]
 def contextsForMedia (groups : Option (List (List Nat))) (media : List Nat)
     (canSplit : Bool) : List (List Nat) :=
   match groups with
@@ -262,7 +263,7 @@ theorem removeToken_gone (c : PdpContext) (t : Nat) :
 /-- The received token goes transparently to the core network in the traffic flow template
 with the flow identifiers; only the first of several tokens counts, and the signalling flag
 is never set for media. -/
-@[req "REQ-24229-B.2.2.5.1A-020"]
+@[req "REQ-24229-B.2.2.5.1A-020" "REQ-24229-B.2.2.5.1A-021"]
 def tokenForTemplate (received : List Nat) : Option Nat := received.head?
 
 @[req "REQ-24229-B.2.2.5.1A-024"]
@@ -314,6 +315,7 @@ def answersWithoutReserving (offerMeetsRemote preconditions networkInitiated : B
 
 /-- The emergency bearers are used for signalling and media when supported; the UE first
 registers for emergency on a context for emergency bearer services. -/
+@[req "REQ-24229-B.2.2.6.1-001"]
 def emergencyContext (coreSupports : Bool) : Option PdpContext :=
   if coreSupports then some {} else none
 
@@ -396,6 +398,7 @@ inductive VopsReaction where
   | deregister
   deriving DecidableEq, Repr
 
+@[req "REQ-24229-B.3.1.0-011" "REQ-24229-B.3.1.0-012" "REQ-24229-B.3.1.0-013"]
 def onNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   if ongoingSession then .waitForSessionEnd
   else if deregisterPolicy then .deregister else .reregisterIndependent
@@ -404,7 +407,7 @@ def includesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause51
 
 /-- Without precondition support and with network reservation the UE does not alert but
 sends a reliable 183 with the answer, or an offer. -/
-@[req "REQ-24229-B.3.1.4-002" "REQ-24229-B.3.1.4-003"]
+@[req "REQ-24229-B.3.1.4-002" "REQ-24229-B.3.1.4-003" "REQ-24229-B.3.1.4-007"]
 def progressWithoutResources (reliableSupported : Bool) : Nat × Bool := (183, reliableSupported)
 
 theorem progress_is_183 (r : Bool) : (progressWithoutResources r).1 = 183 := rfl
@@ -491,6 +494,8 @@ theorem file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc := by
   cases loc <;> simp [exemptServices, h]
 
+@[req "REQ-24229-B.3.1.5-004" "REQ-24229-B.3.1.5-007" "REQ-24229-L.3.1.5-004"
+  "REQ-24229-L.3.1.5-007"]
 theorem file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc := by
@@ -517,7 +522,7 @@ def emergencyBearerCheck (emergencyConnection emergencyRegister : Bool) : Option
   if emergencyConnection && !emergencyRegister then some 403 else none
 
 /-- Resource and priority sharing follow annex L when supported, with PCC and by policy. -/
-@[req "REQ-24229-B.3.2.6-001" "REQ-24229-B.3.2.7-001"]
+@[req "REQ-24229-B.3.2.6-001" "REQ-24229-B.3.2.7-001" "REQ-24229-O.3.2.6-001"]
 def appliesSharing (supported pcc policy : Bool) : Bool := supported && pcc && policy
 
 /-! ## UICC (annex C) -/
@@ -554,5 +559,13 @@ def reactsToEfChange (efUiccIari : Bool) : Bool := efUiccIari
 with a P-CSCF, the UE registers. -/
 theorem reactivate_registers (media : List Nat) :
     (reactivate false true true media).2 = true := rfl
+
+/-- Method IV: the P-CSCF is sought in the home network, the UE roams and the management object
+has the list. -/
+@[req "REQ-24229-B.2.2.1-016"]
+theorem discoveryMethod_methodIV (f : DiscoveryFacts) (h : f.homeSought = true)
+    (r : f.roaming = true) (p : f.moPresent = true) (l : f.moHasList = true) :
+    discoveryMethod f = .methodIV := by
+  simp [discoveryMethod, h, r, p, l]
 
 end FiveGLean.TS24229

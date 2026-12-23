@@ -41,6 +41,7 @@ def unsupportedAddress (unsupported use305 : Bool) (ibcf : String) : AddressType
 def recordRouteWhenToIbcf : Bool := false
 
 /-- Overlapping INVITE requests of one call go to the same next hop. -/
+@[req "REQ-24229-5.4.4.1-011"]
 def overlapNextHop (seen : List ((String × String) × String)) (callId fromTag new : String) :
     String := ((seen.find? (·.1 == (callId, fromTag))).map (·.2)).getD new
 
@@ -85,11 +86,14 @@ def storeCharging (s : SavedCharging) (v : Header) : SavedCharging :=
 
 /-- Saved values are inserted within the home network, except on CANCEL (and ACK for the
 charging function addresses). -/
+@[req "REQ-24229-5.4.4.2.1-004" "REQ-24229-5.4.4.2.1-005" "REQ-24229-5.4.4.2.2-004"
+  "REQ-24229-5.4.4.2.2-005"]
 def insertsSaved (method : String) (addresses : Bool) : Bool :=
   method != "CANCEL" && (!addresses || method != "ACK")
 
 /-- A forking proxy that has no 199 for a failed early dialog sends an unreliable 199 when the
 INVITE offered "199" and did not require "100rel". -/
+@[req "REQ-24229-5.4.4.2.2-006"]
 def sends199 (forwardsImmediately had199 supports199 requires100rel : Bool) : Bool :=
   !forwardsImmediately && !had199 && supports199 && !requires100rel
 
@@ -103,7 +107,7 @@ def cancelReason (code : Nat) (text : String) : Header :=
 /-! ## Release of sessions (clause 5.4.5) -/
 
 /-- Cancellation of a session being established: CANCEL onwards, a response back. -/
-@[req "REQ-24229-5.4.5.1.1-003"]
+@[req "REQ-24229-5.4.5.1.1-003" "REQ-24229-5.4.5.1.1-001" "REQ-24229-5.4.5.1.1-002"]
 def cancelEstablishing (callId : String) (code : Nat) : Msg × Msg :=
   ({ start := .request "CANCEL" callId, headers := [] },
     { start := .response code, headers := [] })
@@ -141,7 +145,7 @@ def scscfByeToCalling (d : ScscfDialogData) (uri : String) (random : Nat) (code 
     ((d.cseqToCalling.map (· + 1)).getD random) d.routeToCalling code extra
 
 /-- The BYE towards the called user goes to the contact stored for that user. -/
-@[req "REQ-24229-5.4.5.1.2-002"]
+@[req "REQ-24229-5.4.5.1.2-002" "REQ-24229-5.4.5.1.2-026"]
 theorem scscfByeToCalled_uri (d : ScscfDialogData) (code : Nat) (e : List Header) :
     (scscfByeToCalled d code e).start = .request "BYE" d.calledContact := rfl
 
@@ -229,6 +233,7 @@ def releaseUri (contact : String) (gruuBound : Option String) (hasOb : Bool)
   | none => contact
 
 /-- Without a GRUU the stored contact of the calling user is the Request-URI. -/
+@[req "REQ-24229-5.4.5.1.2-035"]
 theorem releaseUri_stored (contact : String) (hasOb : Bool) (inviteContact : String) :
     releaseUri contact none hasOb inviteContact = contact := rfl
 
@@ -389,6 +394,7 @@ theorem storeEmergency_spec (mx r : Nat) (m : Msg) :
 
 /-- The S-CSCF either examines the SDP of an initial INVITE or, by local policy or
 knowledge of the terminating UE, processes it without doing so. -/
+@[req "REQ-24229-5.4.4.1-005"]
 def mediaAddressAction (examine unsupported use305 : Bool) (ibcf : String) :
     AddressTypeAction :=
   if examine then unsupportedAddress unsupported use305 ibcf else .process

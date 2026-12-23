@@ -70,7 +70,7 @@ theorem leave_reason (m : Msg) (c : Nat) (h : m.start = .response c) :
   simp only [removedOnLeave, h]
   decide
 
-@[req "REQ-24229-4.4.19-002"]
+@[req "REQ-24229-4.4.19-002" "REQ-24229-4.4.17-002" "REQ-24229-4.4.18-001"]
 theorem leave_clean (m : Msg) :
     (leaveTrustDomain m).has "Relayed-Charge" = false ∧
     (leaveTrustDomain m).has "Service-Interact-Info" = false ∧

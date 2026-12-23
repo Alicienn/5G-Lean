@@ -106,7 +106,8 @@ theorem removed_terminated (e : ContactEvent) : (contactElement (.removed e)).1 
 
 /-- NOTIFY goes on every dialog subscribed to the user, whenever an event pertaining to it
 occurs. -/
-@[req "REQ-24229-5.4.2.1.2-005" "REQ-24229-5.4.2.1.2-006"]
+@[req "REQ-24229-5.4.2.1.2-005" "REQ-24229-5.4.2.1.2-006" "REQ-24229-5.4.1.5-005"
+  "REQ-24229-5.4.1.6-002"]
 def notifyDialogs (eventOccurred : Bool) (dialogs : List String) : List String :=
   if eventOccurred then dialogs else []
 
@@ -119,6 +120,7 @@ def fullState (owned : List HssIdentity) (bindings : List ScscfBinding) :
   (notifiable owned).map fun i =>
     (i.uri, (bindings.filter (·.impu == i.uri)).map (·.contact))
 
+@[req "REQ-24229-5.4.1.5-009"]
 theorem fullState_length (o : List HssIdentity) (b : List ScscfBinding) :
     (fullState o b).length = (notifiable o).length := by simp [fullState]
 
@@ -132,7 +134,8 @@ def omitReported (reported : List String) (elements : List (String × List Strin
 def includeGruus (hasInstance bnc : Bool) : Bool := hasInstance && !bnc
 
 /-- The charging vector of a NOTIFY. -/
-@[req "REQ-24229-5.4.2.1.2-018" "REQ-24229-5.4.2.1.2-020"]
+@[req "REQ-24229-5.4.2.1.2-018" "REQ-24229-5.4.2.1.2-020" "REQ-24229-5.4.2.1.2-019"
+  "REQ-24229-5.4.2.1.2-021"]
 def notifyVector (toAs : Bool) (network icid : String) : Header :=
   { name := "P-Charging-Vector"
     params := [pv "icid-value" icid,
@@ -157,7 +160,8 @@ def cancelSubscription (ueActiveContacts : Nat) : Bool := ueActiveContacts == 0
 
 /-! ## Load-control subscriptions (clause 5.4.2.1A) -/
 
-@[req "REQ-24229-5.4.2.1A-001" "REQ-24229-5.4.2.1A-003" "REQ-24229-5.4.2.1A-004"]
+@[req "REQ-24229-5.4.2.1A-001" "REQ-24229-5.4.2.1A-003" "REQ-24229-5.4.2.1A-004"
+  "REQ-24229-5.4.2.1A-002"]
 def loadControlSubscribe (policy otherNetwork ibcfRequired : Bool) (target ibcf : String)
     (expires : Nat) : Option Msg :=
   if policy then
@@ -171,5 +175,22 @@ def loadControlRefresh (initial : Nat) : Nat := refreshAfter initial
 
 #guard subscribeAnswer false false .ownIdentity = 480
 #guard subscribeAnswer false true .other = 403
+
+/-- The response to a subscriber has a type 1 "term-ioi" and repeats "orig-ioi" and ICID. -/
+@[req "REQ-24229-5.4.2.1.1-015"]
+theorem subscribeResponseVector_type1 (who : Subscriber) (h : who ≠ .applicationServer)
+    (o network icid : String) :
+    (subscribeResponseVector who (some o) network icid).params =
+      [pv "orig-ioi" o, pv "term-ioi" ("Type 1" ++ network), pv "icid-value" icid] := by
+  simp [subscribeResponseVector, h]
+
+/-- The full state has, for each identity, one contact per binding. -/
+@[req "REQ-24229-5.4.2.1.2-001"]
+theorem fullState_bindings (owned : List HssIdentity) (bindings : List ScscfBinding)
+    (i : HssIdentity) (h : i ∈ notifiable owned) :
+    (i.uri, (bindings.filter (·.impu == i.uri)).map (·.contact)) ∈
+      fullState owned bindings := by
+  simp only [fullState, List.mem_map]
+  exact ⟨i, h, rfl⟩
 
 end FiveGLean.TS24229

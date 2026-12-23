@@ -43,10 +43,11 @@ def hrpdSelects (provided : List String) : Option String := provided.head?
 
 /-- A signalling only bearer stays so, and later modifications neither ask for nor use
 P-CSCF addresses. -/
-@[req "REQ-24229-O.2.2.1A-002"]
+@[req "REQ-24229-O.2.2.1A-002" "REQ-24229-O.2.2.1A-001"]
 def hrpdModifyOptions : ModifyOptions := modifyOptions
 
 /-- When the signalling bearer is lost, the resources of the sessions are released. -/
+@[req "REQ-24229-O.2.2.1B-001" "REQ-24229-O.2.2.1B-002" "REQ-24229-O.2.2.1B-003"]
 def hrpdReleaseAfterLoss (notDedicated onlySipBearers : Bool) : EpsRelease :=
   releaseAfterLoss notDedicated onlySipBearers
 

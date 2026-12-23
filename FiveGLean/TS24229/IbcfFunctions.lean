@@ -52,6 +52,7 @@ def ownAsserted (hidingNetwork roaming : Bool) (own : String) (m : Msg) : Msg :=
 /-- Encryption of the header entries of the hiding network. An entry is its value and whether
 it is subject to encryption (added by the hiding network and not the UE entry). `acc` is the
 current run of consecutive entries, encrypted as one string. -/
+@[req "REQ-24229-5.10.4.2-001" "REQ-24229-5.10.4.2-002"]
 def hideRuns (encrypt : List String → String) (network : String) (acc : List String) :
     List (String × Bool) → List (String × Option String)
   | [] => if acc.isEmpty then [] else [(encrypt acc, some network)]
@@ -97,7 +98,7 @@ def decryptEntries (decrypt : String → List String) (network : String)
 
 /-- Decrypting an encrypted header restores the entries in their original order, when the
 cipher inverts. -/
-@[req "REQ-24229-5.10.4.2-003" "REQ-24229-5.10.4.3-005"]
+@[req "REQ-24229-5.10.4.2-003" "REQ-24229-5.10.4.3-005" "REQ-24229-5.10.4.1-009"]
 theorem decrypt_hideRuns (enc : List String → String) (dec : String → List String)
     (n : String) (h : ∀ l, dec (enc l) = l) (acc : List String)
     (es : List (String × Bool)) :
@@ -130,7 +131,7 @@ theorem decrypt_hideRuns (enc : List String → String) (dec : String → List S
 
 /-- A contact may be replaced by an own URI if it is not a GRUU; a GRUU or a capability tag
 is forwarded unchanged. -/
-@[req "REQ-24229-5.10.5-001" "REQ-24229-5.10.5-002" "REQ-24229-5.10.5-004"]
+@[req "REQ-24229-5.10.5-001" "REQ-24229-5.10.5-002" "REQ-24229-5.10.5-004" "REQ-24229-5.10.5-003"]
 def algContact (required isGruu capabilityTag : Bool) (own contact : String) : String :=
   if !required || isGruu || capabilityTag then contact else own
 
@@ -176,7 +177,8 @@ inductive BodyAction where
   | reject (code : Nat)
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.10.6.3-003" "REQ-24229-5.10.6.3-004" "REQ-24229-5.10.6.3-007"]
+@[req "REQ-24229-5.10.6.3-003" "REQ-24229-5.10.6.3-004" "REQ-24229-5.10.6.3-007"
+  "REQ-24229-5.10.6.3-006"]
 def bodyPolicy (length limit : Nat) (mandatory : Bool) (wish : BodyAction) : BodyAction :=
   if limit < length then
     if mandatory then .reject 415 else .remove
@@ -197,6 +199,7 @@ theorem required_not_removed (l k : Nat) (w : BodyAction) :
 /-! ## Transcoding, privacy and local breakout (clauses 5.10.7 to 5.10.9) -/
 
 /-- The IBCF may control transcoding of the media of an SDP offer. -/
+@[req "REQ-24229-5.10.7-001" "REQ-24229-5.10.7-002"]
 def transcodingNeeded (offered supported : List String) : List String :=
   offered.filter fun c => !supported.contains c
 

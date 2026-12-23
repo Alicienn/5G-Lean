@@ -154,7 +154,7 @@ def checkVia (saved got : List String) (discardOnFailure : Bool) : ResponseCheck
   else if discardOnFailure then .discard
   else .forward saved
 
-@[req "REQ-24229-5.2.6.4.4-026"]
+@[req "REQ-24229-5.2.6.4.4-026" "REQ-24229-5.2.6.4.6-002"]
 theorem checkVia_forward (s g l : List String) (b : Bool) (h : checkVia s g b = .forward l) :
     l = s := by
   unfold checkVia at h
@@ -253,7 +253,8 @@ def subsequentResponseVector (d : TerminatingDialog) (network : String) : Header
   responseVector d network none
 
 /-- A response to a request in a dialog with a wrong Via list is discarded or repaired. -/
-@[req "REQ-24229-5.2.6.4.6-004" "REQ-24229-5.2.6.4.6-005"]
+@[req "REQ-24229-5.2.6.4.6-004" "REQ-24229-5.2.6.4.6-005" "REQ-24229-5.2.6.4.4-003"
+  "REQ-24229-5.2.6.4.4-004"]
 theorem checkVia_failure (s g : List String) (b : Bool) (h : g ≠ s) :
     checkVia s g b = if b then .discard else .forward s := by
   simp [checkVia, h]
@@ -358,5 +359,11 @@ theorem subsequentToUe_origIoi (via o : String) (cseq : Nat) (req : Msg)
     (h : (req.header? "P-Charging-Vector").bind (·.paramValue? "orig-ioi") = some o) :
     (subsequentToUe via cseq req d).origIoi = some o := by
   simp [subsequentToUe, h]
+
+/-- A wrong Via list in a response is replaced by the one of the request. -/
+@[req "REQ-24229-5.2.6.4.6-006" "REQ-24229-5.2.6.4.8-006"]
+theorem checkVia_replaces (saved got : List String) (h : got ≠ saved) :
+    checkVia saved got false = .forward saved := by
+  simp [checkVia, h]
 
 end FiveGLean.TS24229

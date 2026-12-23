@@ -485,12 +485,19 @@ def unregisteredUdpVia (i : EmergencyInvite) : Header :=
     params := [flag "rport"] ++ (if i.keep then [flag "keep"] else []) }
 
 /-- Contact and Via carry the UE address and its unprotected port. -/
-@[req "REQ-24229-5.1.6.8.2-029"]
+@[req "REQ-24229-5.1.6.8.2-029" "REQ-24229-5.1.6.8.2-030"]
 theorem unregistered_contact_via (i : EmergencyInvite) (h : i.udp = true) :
     unregisteredContact i ∈ (buildUnregisteredInvite i).headers ∧
       unregisteredUdpVia i ∈ (buildUnregisteredInvite i).headers := by
   constructor
   · simp [buildUnregisteredInvite, unregisteredContact]
   · simp [buildUnregisteredInvite, unregisteredUdpVia, h, String.append_assoc]
+
+/-- The Request-URI of the INVITE is the service URN. -/
+@[req "REQ-24229-5.1.6.8.4-002"]
+theorem normalRegistrationInvite_urn (urn impu : String) (tel info : Option String)
+    (loc : Location) (d : Bool) (contact : String) :
+    (normalRegistrationInvite urn impu tel info loc d contact).start =
+      .request "INVITE" urn := rfl
 
 end FiveGLean.TS24229

@@ -65,7 +65,8 @@ structure AsEmergency where
 /-- The request: an "sos" service URN, a Route to the E-CSCF, the identity asserted by a
 trusted AS and preferred otherwise, GRUU, location, charging, attestation and an "esnet"
 Resource-Priority when required. -/
-@[req "REQ-24229-5.7.1.14-005" "REQ-24229-5.7.1.14-006"]
+@[req "REQ-24229-5.7.1.14-005" "REQ-24229-5.7.1.14-006" "REQ-24229-5.7.1.14-001"
+  "REQ-24229-5.7.1.14-003"]
 def asEmergencyRequest (e : AsEmergency) : Msg :=
   let identity := hdr (if e.trusted then "P-Asserted-Identity" else "P-Preferred-Identity")
     e.served
@@ -94,6 +95,7 @@ def asNextEcscf (response : Option Nat) (others : List String) : Option String :
 /-! ## Miscellaneous (clauses 5.7.1.15 to 5.7.1.18) -/
 
 /-- A 3xx towards the served UE may lose its Contact or be turned into a 5xx. -/
+@[req "REQ-24229-5.7.1.15-001"]
 def sanitizeRedirect (drop : Bool) (replace : Option Nat) (m : Msg) : Msg :=
   match m.code? with
   | some c =>
@@ -109,7 +111,7 @@ def preservedIcid (received : String) (_computed : String) : String := received
 
 /-- Network provided location is inserted only when none is there yet, with a Geographical
 Identifier if deducible. -/
-@[req "REQ-24229-5.7.1.17-002" "REQ-24229-5.7.1.17-003"]
+@[req "REQ-24229-5.7.1.17-002" "REQ-24229-5.7.1.17-003" "REQ-24229-5.7.1.17-001"]
 def addNetworkLocation (cell : String) (gi : Option String) (m : Msg) : Msg :=
   if m.headers.any (fun h => h.name == "P-Access-Network-Info" && h.hasParam "network-provided")
   then m
@@ -127,7 +129,8 @@ def mrbUri (m : Msg) : Option String :=
 
 /-! ## Load control subscriptions (clause 5.7.1.19) -/
 
-@[req "REQ-24229-5.7.1.19.1-001" "REQ-24229-5.7.1.19.1-004"]
+@[req "REQ-24229-5.7.1.19.1-001" "REQ-24229-5.7.1.19.1-004" "REQ-24229-5.7.1.19.1-003"
+  "REQ-24229-I.5.2-002"]
 def asLoadControlSubscribe (target : String) (expires : Nat) : Msg :=
   { start := .request "SUBSCRIBE" target,
     headers := [hdr "Event" "load-control", hdr "Expires" (toString expires)] }
@@ -174,7 +177,7 @@ inductive Sharing where
 
 /-- The sharing key: reuse the key of a compatible session of the targeted UE, else a new
 unique one; with forking to several UEs the keys of existing sessions are listed. -/
-@[req "REQ-24229-5.7.1.20.2-005" "REQ-24229-5.7.1.20.2-006"]
+@[req "REQ-24229-5.7.1.20.2-005" "REQ-24229-5.7.1.20.2-006" "REQ-24229-5.7.1.20.3.1-004"]
 def chooseSharing (shareable : Bool) (existing : Option String) (fresh : String)
     (forkKeys : List String) : Sharing :=
   if !shareable then .noMediaSharing
@@ -267,5 +270,24 @@ theorem retryRange_served :
     retryRange true true = (0, 200) ∧ retryRange false true = (210, 400) := ⟨rfl, rfl⟩
 
 #guard retryRange true false = (210, 400)
+
+/-- When resource sharing cannot be applied the header field says "no-media-sharing". -/
+@[req "REQ-24229-5.7.1.20.2-007" "REQ-24229-5.7.1.20.3.1-012"]
+theorem resourceShareHeader_none (initiator : Bool) :
+    resourceShareHeader initiator .noMediaSharing =
+      hdr "Resource-Share" "no-media-sharing" := rfl
+
+/-- With sharing, Resource-Share names the origin and the sharing key. -/
+@[req "REQ-24229-5.7.1.20.2-003" "REQ-24229-5.7.1.20.3.1-002"]
+theorem resourceShareHeader_share (initiator : Bool) (k : String) (l : List String) :
+    (resourceShareHeader initiator (.share k l)).value = "media-sharing" ∧
+    pv "sharing-key" k ∈ (resourceShareHeader initiator (.share k l)).params := by
+  simp [resourceShareHeader]
+
+/-- When priority sharing stops being allowed the served user is told "not-allowed". -/
+@[req "REQ-24229-5.7.1.23.3-002"]
+theorem priorityShare_not_allowed (m : Msg) :
+    hdr "Priority-Share" "not-allowed" ∈ (priorityShare true false true m).headers := by
+  simp [priorityShare, Msg.add]
 
 end FiveGLean.TS24229

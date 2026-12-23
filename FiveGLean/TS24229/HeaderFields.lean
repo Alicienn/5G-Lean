@@ -171,6 +171,7 @@ def validCi3gpp2 (allowedLengths : List Nat) (v : List Char) : Bool :=
   allowedLengths.contains v.length && v.all isUpperHex
 
 /-- Lengths per access type: 1X 14, HRPD 34 or 40 (with Carrier-ID), UMB 32. -/
+@[req "REQ-24229-7.2.15.3-001" "REQ-24229-7.2.15.3-005" "REQ-24229-7.2.15.3-007"]
 def ci3gpp2Lengths (accessType : String) : List Nat :=
   if accessType = "3GPP2-1X" then [14]
   else if accessType = "3GPP2-1X-HRPD" then [34, 40]

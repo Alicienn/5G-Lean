@@ -30,7 +30,7 @@ def onThirdPartyFailure (instruction : Option Bool) : Bool := instruction.getD f
 
 /-- Among several Contact addresses the one with the highest "q" (else a local choice) is
 stored. -/
-@[req "REQ-24229-5.4.1.2.3-007" "REQ-24229-5.4.1.2.3-008"]
+@[req "REQ-24229-5.4.1.2.3-007" "REQ-24229-5.4.1.2.3-008" "REQ-24229-5.4.1.2.3-010"]
 def bestContact (contacts : List (String × Nat)) : Option (String × Nat) :=
   contacts.foldl (fun best c => match best with
     | none => some c
@@ -66,6 +66,7 @@ inductive ScscfFailureAction where
 @[req "REQ-24229-5.4.1.2.3A-001" "REQ-24229-5.4.1.2.3A-002"]
 def akaFailure (registered : Bool) : ScscfFailureAction × Bool := (.forbid, registered)
 
+@[req "REQ-24229-5.4.1.2.3A-004" "REQ-24229-5.4.1.2.3A-009" "REQ-24229-5.4.1.2.3B-004"]
 theorem akaFailure_state (r : Bool) : (akaFailure r).2 = r := rfl
 
 /-- Resynchronisation asks the HSS with "auts" and the stored RAND; then a new challenge or
@@ -171,6 +172,7 @@ theorem sessionsToRelease_deactivated (a c : List String) :
   exact List.contains_iff_mem.mp hs.2
 
 /-- The contact events of the NOTIFY. -/
+@[req "REQ-24229-5.4.1.5-013"]
 def deregistrationEvent (unregistered expectReregister : Bool) : String :=
   if unregistered then "unregistered"
   else if expectReregister then "deactivated"
@@ -193,12 +195,13 @@ def registrationElement (kept removed : List String) (event : String) :
       removed.map (fun u => { uri := u, state := "terminated", event := some event }))
 
 /-- Elements only for non-barred identities. -/
-@[req "REQ-24229-5.4.1.5-016"]
+@[req "REQ-24229-5.4.1.5-016" "REQ-24229-5.4.2.1.2-025"]
 def notifiable (ids : List HssIdentity) : List HssIdentity := ids.filter (!·.barred)
 
 /-- The NOTIFY: to the saved route, with event "reg", the charging vector without
 "term-ioi", and "terminated" when nothing is registered any more. -/
-@[req "REQ-24229-5.4.1.5-007" "REQ-24229-5.4.1.5-008" "REQ-24229-5.4.1.5-014"]
+@[req "REQ-24229-5.4.1.5-007" "REQ-24229-5.4.1.5-008" "REQ-24229-5.4.1.5-014"
+  "REQ-24229-5.4.1.5-015"]
 def deregistrationNotify (uri : String) (route : List String) (icid network body : String)
     (allTerminated : Bool) : Msg :=
   let vector : Header :=

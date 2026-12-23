@@ -71,7 +71,7 @@ def onProxyChallenge (n : ProxyNonce) (realm nonce : String) : ProxyNonce :=
 
 /-- The request resent after a 407 carries the digest response computed with the stored
 nonce. -/
-@[req "REQ-24229-5.1.2A.1.1-012"]
+@[req "REQ-24229-5.1.2A.1.1-012" "REQ-24229-5.1.2A.1.1-013"]
 def proxyAuthorization (n : ProxyNonce) (compute : String → String) : Option Header :=
   n.stored.map fun x =>
     { name := "Proxy-Authorization", value := "Digest",
@@ -299,7 +299,7 @@ def onPcscfFailure (multiple : Bool) (l : PcscfList) (now : Nat) (current : Stri
 
 /-- Without multiple registration the contact is unbound and the P-CSCF marked unavailable,
 whichever of the failures occurred. -/
-@[req "REQ-24229-5.1.2A.1.6-003"]
+@[req "REQ-24229-5.1.2A.1.6-003" "REQ-24229-5.1.2A.1.6-008"]
 theorem onPcscfFailure_single (l : PcscfList) (now : Nat) (cur : String) (r : Option Nat) :
     (onPcscfFailure false l now cur r).unbound = true ∧
       (onPcscfFailure false l now cur r).flowDead = false := ⟨rfl, rfl⟩
@@ -333,7 +333,8 @@ inductive NumberKind where
 /-- The "phone-context" parameter of a local number: the home domain for home-local numbers,
 the access information (or "geo-local." and the home domain) for geo-local ones, and a
 different value for other local numbers. -/
-@[req "REQ-24229-5.1.2A.1.5-001" "REQ-24229-5.1.2A.1.5-002" "REQ-24229-5.1.2A.1.5-003"]
+@[req "REQ-24229-5.1.2A.1.5-001" "REQ-24229-5.1.2A.1.5-002" "REQ-24229-5.1.2A.1.5-003"
+  "REQ-24229-7.2A.10.1-001"]
 def phoneContext (homeDomain privateDomain : String) (accessInfo : Option String) :
     NumberKind → Option String
   | .global => none
@@ -362,7 +363,7 @@ structure LocalNumberPart where
   deriving DecidableEq, Repr
 
 /-- The kind the policy gives to a number without "phone-context". -/
-@[req "REQ-24229-5.1.2A.1.5A-001"]
+@[req "REQ-24229-5.1.2A.1.5A-001" "REQ-24229-5.1.2A.1.5A-002" "REQ-24229-5.1.2A.1.5A-003"]
 def localKind (policy : List LocalNumberPart) (icsi : String) : Option NumberKind :=
   (policy.find? (·.icsi == icsi)).map (·.kind)
 
@@ -494,5 +495,15 @@ theorem onRedirect_needs_asserted (code : Nat) (pai : Option String) (lastPath :
     | none => simpa using Ne.symm hl
     | some x => simpa using h
   simp [onRedirect, emergencyRedirect, this]
+
+/-- The current P-CSCF is marked unavailable, for Retry-After when present; with multiple
+registration the flow is dead. -/
+@[req "REQ-24229-5.1.2A.1.6-004" "REQ-24229-5.1.2A.1.6-007" "REQ-24229-5.1.2A.1.6-014"
+  "REQ-24229-5.1.2A.1.6-017"]
+theorem onPcscfFailure_marks (multiple : Bool) (l : PcscfList) (now : Nat) (cur : String)
+    (retry : Option Nat) :
+    (onPcscfFailure multiple l now cur retry).list =
+      l.markUnavailable cur (retry.elim (now + unavailableMargin) (now + ·)) ∧
+    (onPcscfFailure multiple l now cur retry).flowDead = multiple := ⟨rfl, rfl⟩
 
 end FiveGLean.TS24229

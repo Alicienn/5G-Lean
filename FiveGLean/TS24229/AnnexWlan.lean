@@ -232,7 +232,8 @@ def fttImsAssumptions (used : Bool) : Bool × Bool := (used, used)
 
 /-- Restrictive access traversal applies only outside the EPC; SIP goes over TLS on port 443
 with SIP digest and keep-alives. -/
-@[req "REQ-24229-R.3.1.0-012" "REQ-24229-R.3.1.0-013"]
+@[req "REQ-24229-R.3.1.0-012" "REQ-24229-R.3.1.0-013" "REQ-24229-R.3.2.0-004"
+  "REQ-24229-R.3.2.0-005"]
 def restrictiveSip (viaEpc : Bool) : Option (String × Nat) :=
   if viaEpc then none else some ("TLS", 443)
 

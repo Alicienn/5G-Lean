@@ -41,7 +41,7 @@ structure EpsRequest where
 
 /-- Without a default bearer it asks for SIP signalling, with one it sets the flag for a
 dedicated bearer; the P-CSCF addresses are requested in the options. -/
-@[req "REQ-24229-L.2.2.1-013"]
+@[req "REQ-24229-L.2.2.1-013" "REQ-24229-L.2.2.1-015"]
 def epsSignallingRequest (defaultAvailable : Bool) : EpsRequest :=
   if defaultAvailable then { imCnFlag := true } else { forSipSignalling := true }
 
@@ -64,7 +64,8 @@ def epsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMethodI
 
 /-- With all method II P-CSCFs used up and several PDN connections, the signalling only
 bearer (never an emergency one) is released and the UE registers anew. -/
-@[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027" "REQ-24229-L.2.2.1-029"]
+@[req "REQ-24229-L.2.2.1-026" "REQ-24229-L.2.2.1-027" "REQ-24229-L.2.2.1-029"
+  "REQ-24229-L.2.2.1-028"]
 def epsAllPcscfsUsed (severalPdn inUse emergency : Bool) : List Recovery :=
   if severalPdn && !inUse then allPcscfsUsed true emergency else []
 
@@ -93,6 +94,7 @@ theorem never_roaming (s : Bool) : mayHandover true s .never = false := rfl
 def handoverPolicyFrom (usimFile isimFile managementObject : Option HandoverPolicy) :
     Option HandoverPolicy := (usimFile.or isimFile).or managementObject
 
+@[req "REQ-24229-L.2.2.1-041" "REQ-24229-U.2.2.1-032" "REQ-24229-U.2.2.1-033"]
 theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
     handoverPolicyFrom (some v) i m = some v := rfl
 
@@ -100,7 +102,7 @@ theorem handoverPolicy_file (v : HandoverPolicy) (i m : Option HandoverPolicy) :
 
 /-- A signalling only bearer stays so, and later messages neither set the flag nor ask for a
 P-CSCF; what the network sends in these fields is ignored. -/
-@[req "REQ-24229-L.2.2.1A-002"]
+@[req "REQ-24229-L.2.2.1A-002" "REQ-24229-L.2.2.1A-001"]
 def epsModifyOptions : ModifyOptions := modifyOptions
 
 @[req "REQ-24229-L.2.2.1A-004"]
@@ -190,6 +192,7 @@ def epsAnswersWithoutReserving (offerMeetsRemote preconditions networkInitiated 
 
 /-- Emergency bearers carry signalling and media, after an emergency registration on an
 emergency PDN connection. -/
+@[req "REQ-24229-L.2.2.6.1-001"]
 def epsEmergencyContext (coreSupports : Bool) : Option PdpContext :=
   emergencyContext coreSupports
 
@@ -271,7 +274,7 @@ def epsRegistrationPolicy (usimFile isimFile managementObject : Option Bool) : O
 theorem eps_file_precedence (v : Bool) (i m : Option Bool) :
     epsRegistrationPolicy (some v) i m = some v := rfl
 
-@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014"]
+@[req "REQ-24229-L.3.1.0-013" "REQ-24229-L.3.1.0-014" "REQ-24229-L.3.1.0-015"]
 def epsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 
@@ -279,7 +282,8 @@ def epsIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClause
 
 /-- A UE performs an initial registration over the SIP signalling bearer when it is in PS
 mode 1, or attached for EPS only in CS/PS mode 1, and speech codecs are available. -/
-@[req "REQ-24229-L.3.1.2-002" "REQ-24229-L.3.1.2-003" "REQ-24229-L.3.1.2-004"]
+@[req "REQ-24229-L.3.1.2-002" "REQ-24229-L.3.1.2-003" "REQ-24229-L.3.1.2-004"
+  "REQ-24229-L.3.1.2-005"]
 def availableForCalls (psMode1 epsOnly audio codecs restricted : Bool) : Bool :=
   (psMode1 || epsOnly) && audio && codecs && !restricted
 
@@ -288,7 +292,7 @@ theorem restricted_audio_not_available (p e a c : Bool) :
     availableForCalls p e a c true = false := by
   simp [availableForCalls]
 
-@[req "REQ-24229-L.3.1.4-002" "REQ-24229-L.3.1.4-003"]
+@[req "REQ-24229-L.3.1.4-002" "REQ-24229-L.3.1.4-003" "REQ-24229-L.3.1.4-007"]
 def epsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
   progressWithoutResources reliableSupported
 
@@ -453,7 +457,8 @@ def rlosKeepAlive (behindNat : Bool) (keepValue : Option Nat) : Option Nat :=
   if behindNat then keepValue else none
 
 /-- A registered UE uses the dummy MSISDN as Request-URI and To, with the RLOS service. -/
-@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"]
+@[req "REQ-24229-L.3.1.7.3.3-001" "REQ-24229-L.3.1.7.3.3-003" "REQ-24229-L.3.1.7.3.3-004"
+  "REQ-24229-L.3.1.7.3.3-002"]
 def rlosRegisteredInvite (dummyMsisdn identity : String) : RlosInvite :=
   { fromUri := identity, toUri := dummyMsisdn, preferredIdentity := identity, route := [] }
 
@@ -499,8 +504,8 @@ structure SharingStore where
 
 /-- A "media-sharing" value stores the rules; "no-media-sharing" shares nothing; with no
 header field local configuration may apply. -/
-@[req "REQ-24229-L.3.2.6.2-001" "REQ-24229-L.3.2.6.2-002"
-  "REQ-24229-L.3.2.6.2-003"]
+@[req "REQ-24229-L.3.2.6.2-001" "REQ-24229-L.3.2.6.2-002" "REQ-24229-L.3.2.6.2-003"
+  "REQ-24229-L.3.2.6.3.2-006"]
 def onShareValue (value : Option String) (key : Nat) (rule : String) (localConfig : Bool)
     (s : SharingStore) : SharingStore :=
   match value with
@@ -595,7 +600,7 @@ def acceptsRlosPort (advertised received : Nat) : Bool :=
 
 /-- A request is for RLOS when the Request-URI has the dummy MSISDN or an RLOS dial string
 and the request carries the RLOS service. -/
-@[req "REQ-24229-L.3.2.8.3.2-002"]
+@[req "REQ-24229-L.3.2.8.3.2-002" "REQ-24229-L.3.2.8.3.2-001"]
 def indicatesRlos (dummyOrDialString hasService : Bool) : Bool := dummyOrDialString && hasService
 
 @[req "REQ-24229-L.3.2.8.3.2-003" "REQ-24229-L.3.2.8.3.2-008" "REQ-24229-L.3.2.8.3.2-009"]
@@ -641,7 +646,8 @@ def derivePrivateIdentity (publicUri : List Char) : List Char :=
 query of the HSS a mismatch is refused. -/
 def epsViaAddress (received : Option String) (sentBy : String) : String := received.getD sentBy
 
-@[req "REQ-24229-L.3.3.2.2-012"]
+@[req "REQ-24229-L.3.3.2.2-012" "REQ-24229-L.3.3.2.2-007" "REQ-24229-L.3.3.2.2-009"
+  "REQ-24229-L.3.3.2.2-011"]
 def checkRlosAddress (stored fromVia fromHss : String) : Option Nat :=
   if fromVia = stored || fromVia = fromHss then none else some 403
 
@@ -707,5 +713,16 @@ next steps run. -/
 @[req "REQ-24229-L.3.3.2.2-032"]
 theorem challenge_needs_response (c : Bool) : challengeProceeds c false = false := by
   cases c <;> rfl
+
+/-- The policy can come from the ISIM file. -/
+@[req "REQ-24229-L.2.2.1-005"]
+theorem attachPolicy_isim (v : Bool) (mo : Option Bool) :
+    attachPolicy none (some v) mo = some v := rfl
+
+/-- A file of the USIM or ISIM takes precedence over the management object. -/
+@[req "REQ-24229-L.3.1.0-012"]
+theorem epsRegistrationPolicy_file (usim isim mo : Option Bool) (v : Bool)
+    (h : (usim.or isim) = some v) : epsRegistrationPolicy usim isim mo = some v := by
+  simp [epsRegistrationPolicy, registrationPolicy, h]
 
 end FiveGLean.TS24229

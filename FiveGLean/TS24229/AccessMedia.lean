@@ -75,7 +75,7 @@ def compartmentStep (c : Compartment) : CompartmentEvent → Compartment
   | .create => if c.secured then { c with created := true } else c
   | .deregister => {}
 
-@[req "REQ-24229-8.2.1-007"]
+@[req "REQ-24229-8.2.1-007" "REQ-24229-8.1.1-007"]
 theorem compartment_needs_security (es : List CompartmentEvent) :
     (es.foldl compartmentStep {}).created = true →
       (es.foldl compartmentStep {}).secured = true := by
@@ -97,11 +97,12 @@ theorem compartment_needs_security (es : List CompartmentEvent) :
 def acceptsState (receivedInSa : Bool) : Bool := receivedInSa
 
 /-- The first message is already compressed with the dictionary. -/
+@[req "REQ-24229-8.1.1-011" "REQ-24229-8.2.1-011"]
 def firstMessageDictionary (enabled : Bool) (presenceRole : Bool) : List String :=
   if enabled then "sip" :: (if presenceRole then ["presence"] else []) else []
 
 /-- Towards the P-CSCF the UE compresses on the legacy accesses and not on E-UTRAN or NR. -/
-@[req "REQ-24229-8.1.2-001"]
+@[req "REQ-24229-8.1.2-001" "REQ-24229-8.1.2-002" "REQ-24229-8.1.2-003"]
 def ueCompresses : AccessClass → Option Bool
   | .legacy => some true
   | .eutranOrNr => some false
@@ -251,11 +252,12 @@ def controlRole : MediaEntity → ControlRole
 theorem mrfc_is_server : controlRole .mrfc = .server := rfl
 
 /-- A supporting entity implements one or more of the listed methods. -/
+@[req "REQ-24229-10.2.3.1-002" "REQ-24229-10.2.4.1-002" "REQ-24229-10.3.4.1-002"]
 def supportsFunction (f : MediaFunction) (supported : List MediaControlMethod) : Bool :=
   (methodsFor f).any supported.contains
 
 /-- Security and codec rules of TS 33.210 and the access specific specifications win. -/
-@[req "REQ-24229-10.1-002"]
+@[req "REQ-24229-10.1-002" "REQ-24229-10.1-001"]
 def precedence (access referenced : Option String) : Option String := access.or referenced
 
 /-- An AS asking for charging or authorisation, or delegating scripts, uses the RFC 6230
@@ -307,12 +309,15 @@ def commandPaths : List CommandPath := [.mrPrime, .iscMr]
 
 /-- Prompts and scripts are provided over the Cr interface by the AS and fetched by the
 MRFC. -/
+@[req "REQ-24229-10.2.2.2-002" "REQ-24229-10.2.2.3-002" "REQ-24229-10.3.2.2-002"
+  "REQ-24229-10.3.2.4-002"]
 def promptInterface (direct : Bool) : String := if direct then "Cr" else "Cr via S-CSCF"
 
 /-- Data is returned over Cr, over ISC or over Mr'. -/
 @[req "REQ-24229-10.2.2.3-003" "REQ-24229-10.3.2.3-003"]
 def dataReturnPaths : List String := ["Cr", "ISC", "Mr'"]
 
+@[req "REQ-24229-10.3.2.3-002"]
 def mrfcFetchesPrompt (voicexmlParameter : Option String) (fallback : String) : String :=
   voicexmlParameter.getD fallback
 

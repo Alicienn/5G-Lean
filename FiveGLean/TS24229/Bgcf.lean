@@ -64,7 +64,7 @@ theorem bgcfHop_ici (n : Bool) : bgcfHop false n true = .ibcf := by
   cases n <;> rfl
 
 /-- NP data may be retrieved, "npdi" and "rn" added. -/
-@[req "REQ-24229-5.6.2-003"]
+@[req "REQ-24229-5.6.2-003" "REQ-24229-5.6.2-002"]
 def bgcfNpData (params : List Param) (retrieved : Bool) (ported : Option String) :
     List Param :=
   if !retrieved then params
@@ -103,7 +103,7 @@ def translationFailed (code : Nat) : LocalNumberAction := .reject code
 def bgcfAppliesPrivacy (nextIsMgcf : Bool) : Bool := !nextIsMgcf
 
 /-- The charging vector keeps "icid-value" and the function addresses are stored. -/
-@[req "REQ-24229-5.6.2-019"]
+@[req "REQ-24229-5.6.2-019" "REQ-24229-5.6.2-020"]
 def bgcfStore (m : Msg) : Option String × List String :=
   ((m.header? "P-Charging-Vector").bind (·.paramValue? "icid-value"),
     m.values "P-Charging-Function-Addresses")

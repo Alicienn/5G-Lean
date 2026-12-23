@@ -67,7 +67,7 @@ def registerDestPort (discovered : Option Nat) : Nat := discovered.getD sipPort
 
 /-- The equipment identifier used in the instance ID. A dual mode 3GPP/3GPP2 UE only ever uses
 the IMEI. -/
-@[req "REQ-24229-5.1.1.2.1-021" "REQ-24229-5.1.1.6.1-008"]
+@[req "REQ-24229-5.1.1.2.1-021" "REQ-24229-5.1.1.6.1-008" "REQ-24229-5.11.2-004"]
 def instanceId (imei meid : Option String) (dualMode : Bool) : Option String :=
   match imei with
   | some i => some ("urn:gsma:imei:" ++ i)
@@ -94,7 +94,7 @@ def contactUri (c : UeConfig) : String :=
     | none => "sip:" ++ c.address
 
 /-- The feature tag parameters of the Contact header field. -/
-@[req "REQ-24229-5.1.1.2.1-023" "REQ-24229-5.1.1.2.1-024"]
+@[req "REQ-24229-5.1.1.2.1-023" "REQ-24229-5.1.1.2.1-024" "REQ-24229-F.2.1.2.4-005"]
 def featureParams (c : UeConfig) : List Param :=
   (if c.icsi.isEmpty then [] else [pv "+g.3gpp.icsi-ref" (",".intercalate c.icsi)]) ++
   (if c.iari.isEmpty then [] else [pv "+g.3gpp.iari-ref" (",".intercalate c.iari)]) ++

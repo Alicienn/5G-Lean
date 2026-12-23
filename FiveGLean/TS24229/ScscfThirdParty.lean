@@ -44,7 +44,8 @@ theorem shortened_events (i : List HssIdentity) (c : List String) (e : Nat) :
 
 /-- The NOTIFY goes to the saved route with the icid of the subscription and no
 "term-ioi"; the registration lifetimes are shortened so that the user can re-authenticate. -/
-@[req "REQ-24229-5.4.1.6-004" "REQ-24229-5.4.1.6-005" "REQ-24229-5.4.1.6-012"]
+@[req "REQ-24229-5.4.1.6-004" "REQ-24229-5.4.1.6-005" "REQ-24229-5.4.1.6-012"
+  "REQ-24229-5.4.1.6-017"]
 def reauthNotify (uri : String) (route : List String) (icid network body : String) : Msg :=
   deregistrationNotify uri route icid network body false
 
@@ -130,7 +131,8 @@ def stripForUntrusted (trust : Bool) (m : Msg) : Msg :=
   if trust then m else (m.remove "P-Access-Network-Info").remove "P-Visited-Network-ID"
 
 /-- The body for HSS provided data, the incoming request and response. -/
-@[req "REQ-24229-5.4.1.7-012" "REQ-24229-5.4.1.7-013"]
+@[req "REQ-24229-5.4.1.7-012" "REQ-24229-5.4.1.7-013" "REQ-24229-5.4.1.7A-004"
+  "REQ-24229-5.4.1.7A-012"]
 def registerBodies (e : RegisterEvent) (t : RegisterTrigger) (request response : String) :
     List (String × String) :=
   if e = .deregistration then []
@@ -216,5 +218,72 @@ theorem profileSync_options (n : Nat) :
     profileSync true false n = .notifySubscribers ∧
       profileSync false true n = .rejectWithRestoration ∧
       profileSync false false n = .shortenRegistration n := ⟨rfl, rfl, rfl⟩
+
+/-- The NOTIFY for reauthentication has no "term-ioi". -/
+@[req "REQ-24229-5.4.1.6-013"]
+theorem reauthNotify_no_term_ioi (uri : String) (route : List String)
+    (icid network body : String) :
+    ∀ h ∈ (reauthNotify uri route icid network body).headers, h.name = "P-Charging-Vector" →
+      h.hasParam "term-ioi" = false := by
+  intro h hh hn
+  simp [reauthNotify, deregistrationNotify, hdr] at hh
+  rcases hh with ⟨r, _, rfl⟩ | rfl | rfl
+  · exact absurd hn (by simp)
+  · exact absurd hn (by simp)
+  · simp [Header.hasParam, Header.param?, pv]
+
+/-- Every contact gets the operator defined lifetime. -/
+@[req "REQ-24229-5.4.1.6-016"]
+theorem shortened_lifetime (ids : List HssIdentity) (contacts : List String) (e : Nat) :
+    ∀ c ∈ shortened ids contacts e, c.expires = e := by
+  intro c hc
+  simp only [shortened, List.mem_flatMap, List.mem_map] at hc
+  obtain ⟨_, _, _, _, rfl⟩ := hc
+  rfl
+
+/-- Within the trust domain the access and visited network information are passed on. -/
+@[req "REQ-24229-5.4.1.7-001"]
+theorem thirdPartyRegister_access (e : RegisterEvent) (t : RegisterTrigger)
+    (d : RegistrationData) (h : t.trustDomain = true) :
+    ∀ x, d.accessInfo = some x ∨ d.visited = some x →
+      x ∈ (thirdPartyRegister e t d).headers := by
+  intro x hx
+  rcases hx with hx | hx <;> simp [thirdPartyRegister, h, hx]
+
+/-- On registration the vector has the received ICID and a new type 3 "orig-ioi" only. -/
+@[req "REQ-24229-5.4.1.7-014" "REQ-24229-5.4.1.7-015" "REQ-24229-5.4.1.7-016"]
+theorem thirdPartyRegister_vector (t : RegisterTrigger) (d : RegistrationData) :
+    ({ name := "P-Charging-Vector",
+       params := [pv "icid-value" d.icid, pv "orig-ioi" ("Type 3" ++ d.network)] } : Header) ∈
+      (thirdPartyRegister .registration t d).headers := by
+  simp [thirdPartyRegister]
+
+/-- In the home network the charging function addresses of the HSS are passed on. -/
+@[req "REQ-24229-5.4.1.7-017"]
+theorem thirdPartyRegister_charging (t : RegisterTrigger) (d : RegistrationData)
+    (h : d.homeNetwork = true) : ∀ a ∈ d.chargingAddresses,
+      hdr "P-Charging-Function-Addresses" a ∈
+        (thirdPartyRegister .registration t d).headers := by
+  intro a ha
+  refine List.mem_append.2 (Or.inl (List.mem_append.2 (Or.inr ?_)))
+  simp only [h, ite_true]
+  exact List.mem_cons_of_mem _ (List.mem_map_of_mem ha)
+
+/-- Towards an AS of the same operator the received P-User-Database is passed on. -/
+@[req "REQ-24229-5.4.1.7-018"]
+theorem thirdPartyRegister_user_database (e : RegisterEvent) (t : RegisterTrigger)
+    (d : RegistrationData) (h : t.sameOperator = true) (u : String)
+    (hu : d.userDatabase = some u) :
+    hdr "P-User-Database" u ∈ (thirdPartyRegister e t d).headers := by
+  simp [thirdPartyRegister, h, hu]
+
+/-- The service information is put in the "service-info" XML. -/
+@[req "REQ-24229-5.4.1.7A-002"]
+theorem registerBodies_service_info (t : RegisterTrigger) (s req rsp : String)
+    (h : t.serviceInfo = some s) :
+    ("application/3gpp-ims+xml",
+      "<ims-3gpp version=\"1\"><service-info>" ++ s ++ "</service-info></ims-3gpp>") ∈
+      registerBodies .registration t req rsp := by
+  simp [registerBodies, h]
 
 end FiveGLean.TS24229

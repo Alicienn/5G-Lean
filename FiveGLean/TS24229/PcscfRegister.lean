@@ -168,7 +168,7 @@ theorem requestChargingVector_no_term (c : PcscfConfig) :
 
 /-- What the P-CSCF does to the Via header field of a REGISTER: "received" when the sent-by
 is a domain name or differs from the source address. -/
-@[req "REQ-24229-5.2.2.1-020"]
+@[req "REQ-24229-5.2.2.1-020" "REQ-24229-F.2.2.2-006" "REQ-24229-F.2.2.2-007"]
 def addReceived (sentByIsFqdn : Bool) (sentBy source : String) (via : Header) : Header :=
   if sentByIsFqdn || sentBy != source then
     { via with params := via.params ++ [pv "received" source] }
@@ -424,7 +424,8 @@ theorem akaCheck_established (i : SecInput) (h : i.reception = .established)
       cases hcl : i.client <;> simp_all
 
 /-- Security-Client and Security-Verify are removed (and stored) before forwarding. -/
-@[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.4-011"]
+@[req "REQ-24229-5.2.2.2-014" "REQ-24229-5.2.2.2-015" "REQ-24229-5.2.2.4-011"
+  "REQ-24229-5.2.2.2-017"]
 def removeAgreement (m : Msg) : Msg := (m.remove "Security-Client").remove "Security-Verify"
 
 /-- What happens to a 401 (Unauthorized) from the registrar: "ck" and "ik" are taken out and
@@ -435,7 +436,8 @@ structure Challenged where
   ik : Option String
   deriving Repr
 
-@[req "REQ-24229-5.2.2.2-022" "REQ-24229-5.2.2.2-023"]
+@[req "REQ-24229-5.2.2.2-022" "REQ-24229-5.2.2.2-023" "REQ-24229-F.2.2.2-030"
+  "REQ-24229-K.2.2.2.2-029"]
 def on401Aka (securityServer : String) (resp : Msg) : Challenged :=
   let auth := resp.header? "WWW-Authenticate"
   let headers := resp.headers.map fun h =>
@@ -474,6 +476,7 @@ theorem on401Aka_no_keys (s : String) (resp : Msg) :
     simp [hdr] at hn
 
 /-- The security association support of the P-CSCF. -/
+@[req "REQ-24229-5.2.2.2-024"]
 def pcscfSupportsIpsec (mechanisms : List String) (algorithms : List String) : Bool :=
   mechanisms.contains "ipsec-3gpp" && !algorithms.isEmpty
 
@@ -610,6 +613,7 @@ theorem createAssociation_unique (as_ : List IpAssociation) (e : Nat) (n a : IpA
 /-! ## SIP digest with TLS (clause 5.2.2.4) -/
 
 /-- Support of TLS and its ciphersuites (TS 33.203). -/
+@[req "REQ-24229-5.2.2.4-002"]
 def pcscfSupportsTls (tls ciphersuites : Bool) : Bool := !tls || ciphersuites
 
 /-- The TLS state under which a REGISTER is received. -/
@@ -648,7 +652,7 @@ def tlsCheck (r : TlsReception) (i : SecInput) (hasResponse requireAgreement : B
     else ⟨.forward, some "tls-yes"⟩
 
 /-- A different private user identity is refused with 403. -/
-@[req "REQ-24229-5.2.2.4-013"]
+@[req "REQ-24229-5.2.2.4-013" "REQ-24229-5.2.2.4-007"]
 theorem tls_bound_other_identity (i : SecInput) (p : String) (h : i.privateId ≠ p)
     (a b : Bool) : (tlsCheck (.bound p) i a b).check = .reject403 := by
   simp [tlsCheck, bne_iff_ne.mpr h]
@@ -715,7 +719,7 @@ def createTlsAssociation (as_ : List TlsAssociation) (expires : Nat) (new : TlsA
 
 /-- NASS-IMS bundled authentication: query the NASS; on success add access information; over
 UDP with "received", add "rport" with the source port. -/
-@[req "REQ-24229-5.2.2.5-003"]
+@[req "REQ-24229-5.2.2.5-003" "REQ-24229-5.2.2.6-005"]
 def nassRegister (queryOk udp receivedAdded : Bool) (location : String) (port : String)
     (via : Header) (m : Msg) : Msg × Header :=
   (if queryOk then m.add [hdr "P-Access-Network-Info" location] else m,
@@ -765,5 +769,37 @@ def ignoreRport (via : Header) : Header :=
 @[req "REQ-24229-5.2.2.2-046"]
 theorem ignoreRport_none (v : Header) : (ignoreRport v).hasParam "rport" = false := by
   simp [ignoreRport, Header.hasParam, Header.param?]
+
+/-- Temporary association: a mismatch of the agreement is rejected. -/
+@[req "REQ-24229-5.2.2.2-013"]
+theorem akaCheck_temporary_mismatch (i : SecInput)
+    (h : i.reception = .temporaryWithResponse)
+    (hm : i.verify ≠ some i.sentServer ∨ i.client ≠ some i.challengedClient) :
+    akaCheck i = .reject4xx := by
+  rcases hm with hm | hm <;> simp [akaCheck, h, hm]
+
+/-- Temporary association: another private identity gets a 403. -/
+@[req "REQ-24229-5.2.2.2-018"]
+theorem akaCheck_temporary_identity (i : SecInput)
+    (h : i.reception = .temporaryWithResponse) (hv : i.verify = some i.sentServer)
+    (hc : i.client = some i.challengedClient) (hp : i.privateId ≠ i.challengedId) :
+    akaCheck i = .reject403 := by
+  simp [akaCheck, h, hv, hc, hp]
+
+/-- On a TLS session a missing or different agreement header field gets a 4xx response. -/
+@[req "REQ-24229-5.2.2.4-010" "REQ-24229-5.2.2.4-015" "REQ-24229-5.2.2.4-016"]
+theorem tlsCheck_agreement_mismatch (i : SecInput) (req : Bool)
+    (hm : i.verify ≠ some i.sentServer ∨ i.client ≠ some i.challengedClient) :
+    (i.privateId = i.challengedId → (tlsCheck .pending i true req).check = .reject4xx) ∧
+    (tlsCheck (.bound i.privateId) i true req).check = .reject4xx := by
+  refine ⟨fun hp => ?_, ?_⟩
+  · rcases hm with hm | hm <;> simp [tlsCheck, hp, hm]
+  · rcases hm with hm | hm <;> simp [tlsCheck, hm]
+
+/-- On a bound TLS session, a request without Security-Verify gets a 4xx response. -/
+@[req "REQ-24229-5.2.2.4-014"]
+theorem tlsCheck_no_security_verify (i : SecInput) (h req : Bool) (hv : i.verify = none) :
+    (tlsCheck (.bound i.privateId) i h req).check = .reject4xx := by
+  simp [tlsCheck, hv]
 
 end FiveGLean.TS24229

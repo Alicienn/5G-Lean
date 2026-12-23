@@ -162,6 +162,7 @@ def bcid (v : Nat) : List Char := encodeChargingId v
 /-! ## "orig", security mechanisms, ICSI and IARI (clauses 7.2A.6 to 7.2A.9) -/
 
 /-- An IBCF keeps the "orig" parameter of the topmost Route, or may append it. -/
+@[req "REQ-24229-7.2A.6.3-001"]
 def ibcfOrig (received appends : Bool) : Bool := received || appends
 
 /-- A media plane mechanism, labelled "mediasec", is optional for a media stream. -/
@@ -183,7 +184,7 @@ theorem media_names_distinct :
   simp [mediaMechanisms, signallingMechanisms]
 
 /-- Any mechanism supported by both ends may protect a stream, or none. -/
-@[req "REQ-24229-7.2A.7.2.2-001" "REQ-24229-7.2A.7.2.2-002"]
+@[req "REQ-24229-7.2A.7.2.2-001" "REQ-24229-7.2A.7.2.2-002" "REQ-24229-7.2A.7.2.2-003"]
 def chooseMediaSecurity (client server : List SecurityMechanism) : List String :=
   (client.filter fun c => c.mediasec && server.any fun s => s.mediasec && s.name == c.name).map
     (·.name)
@@ -207,11 +208,13 @@ inductive UrnCarrier where
 
 /-- In a feature tag or capability the characters outside the value syntax are percent
 encoded; the P-Asserted-Service header field carries the URN itself. -/
-@[req "REQ-24229-7.2A.8.2-001" "REQ-24229-7.2A.8.2-004"]
+@[req "REQ-24229-7.2A.8.2-001" "REQ-24229-7.2A.8.2-004" "REQ-24229-7.2A.8.2-002"
+  "REQ-24229-7.2A.8.2-003"]
 def needsPercentEncoding : UrnCarrier → Bool
   | .featureTag | .featureCapability => true
   | .serviceHeader => false
 
+@[req "REQ-24229-7.2A.9.2-001"]
 def iariNeedsPercentEncoding : Bool := needsPercentEncoding .featureTag
 
 /-! ## "phone-context" and other URI parameters (clauses 7.2A.10 to 7.2A.23) -/
@@ -226,6 +229,7 @@ inductive PhoneContextSource where
   deriving DecidableEq, Repr
 
 /-- The domain name is built from the access information, prefixed to the home domain. -/
+@[req "REQ-24229-7.2A.10.3-001" "REQ-24229-7.2A.10.3-002"]
 def phoneContextDomain (home : String) : PhoneContextSource → String
   | .plmn mcc mnc kind => String.intercalate "." [mcc, mnc, kind, home]
   | .snpn mcc mnc nid => String.intercalate "." [mcc, mnc, nid, "5gs-snpn", home]
@@ -274,6 +278,7 @@ def parameterRoles (name : String) : List Role :=
   else [.applicationServer, .proxy]
 
 /-- The thig-path URI is carried as a tag, a feature capability value or an identity. -/
+@[req "REQ-24229-7.2A.19.2-001" "REQ-24229-7.2A.19.2-002" "REQ-24229-7.2A.19.2-003"]
 def thigPathCarriers : List UrnCarrier := [.featureTag, .featureCapability, .serviceHeader]
 
 end FiveGLean.TS24229

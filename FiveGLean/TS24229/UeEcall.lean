@@ -135,7 +135,7 @@ def msdParts (m : Msg) : List (String × String) := m.bodies.map fun b => (b.1, 
 
 /-- The control part is referenced by the Info-Package, and the multipart body is the
 Info-Package body. -/
-@[req "REQ-24229-5.1.6.11.3-014"]
+@[req "REQ-24229-5.1.6.11.3-014" "REQ-24229-5.1.6.11.3-013"]
 theorem updatedMsdInfo_disposition (t r why : String) :
     msdParts (updatedMsdInfo t none r why) =
         [("application/EmergencyCallData.Control+xml", "By-Reference")] ∧
@@ -262,5 +262,27 @@ def psapInBandSupported (madeEcall checkPriority : Bool) (window : Nat) (i : Cal
 #guard msdOutcome 200 none false = .inBandOnRequest
 #guard testEcallPlan false true false = .ims true
 #guard (addMsd true "x" 141 { start := .request "INVITE" "u" }) = none
+
+/-- The INFO with an updated MSD has the eCall Info-Package and the "Info-Package" disposition. -/
+@[req "REQ-24229-5.1.6.11.3-003" "REQ-24229-5.1.6.11.3-006"]
+theorem updatedMsdInfo_headers (t : String) (msd : Option String) (cid r : String) :
+    hdr "Info-Package" "EmergencyCallData.eCall.MSD" ∈
+      (updatedMsdInfo t msd cid r).headers ∧
+    hdr "Content-Disposition" "Info-Package" ∈ (updatedMsdInfo t msd cid r).headers := by
+  simp [updatedMsdInfo]
+
+/-- Without an MSD to send, the acknowledgement refers to the request of the PSAP. -/
+@[req "REQ-24229-5.1.6.11.3-009"]
+theorem updatedMsdInfo_ack_ref (t cid r : String) :
+    (updatedMsdInfo t none cid r).bodies = [("application/EmergencyCallData.Control+xml",
+      "ack ref=" ++ cid ++ " " ++ renderAttrs (refusalResult r))] := rfl
+
+/-- Test eCall: the acknowledgement of the PSAP decides whether the MSD was transferred. -/
+@[req "REQ-24229-5.1.6A-017" "REQ-24229-5.1.6A-018" "REQ-24229-5.1.6A-019"]
+theorem testEcall_msd_ack :
+    testEcallOutcome 200 (some ⟨true, some true⟩) = .success ∧
+    testEcallOutcome 200 (some ⟨true, some false⟩) = .failure ∧
+    ∀ code ∈ [486, 600, 603],
+      testEcallOutcome code (some ⟨true, some true⟩) = .successCallFailed false := by decide
 
 end FiveGLean.TS24229

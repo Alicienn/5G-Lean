@@ -89,4 +89,18 @@ def afterReauthentication (reauthenticated encrypted : Bool) (a : AccessUpdate) 
     some (accessUpdateMessage { a with handover := some "handover-completed" })
   else none
 
+/-- The access update carries network-provided access information. -/
+@[req "REQ-24229-5.2.14-009" "REQ-24229-5.2.14-020"]
+theorem accessUpdateMessage_access (a : AccessUpdate) :
+    ({ name := "P-Access-Network-Info", value := a.accessInfo,
+       params := [flag "network-provided"] } : Header) ∈ (accessUpdateMessage a).headers := by
+  simp [accessUpdateMessage]
+
+/-- The access update asserts the default identity and names the visited network. -/
+@[req "REQ-24229-5.2.14-016" "REQ-24229-5.2.14-021"]
+theorem accessUpdateMessage_identity (a : AccessUpdate) :
+    hdr "P-Asserted-Identity" a.defaultIdentity ∈ (accessUpdateMessage a).headers ∧
+    hdr "P-Visited-Network-ID" a.visitedNetwork ∈ (accessUpdateMessage a).headers := by
+  simp [accessUpdateMessage]
+
 end FiveGLean.TS24229

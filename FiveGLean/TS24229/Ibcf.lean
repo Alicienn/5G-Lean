@@ -59,7 +59,7 @@ def ibcfResponseSource (policy : Bool) (feParam : String) (m : Msg) : Msg :=
 /-! ## Registration (clauses 5.10.2.1 and 5.10.3.1) -/
 
 /-- Own URI on top of Path when hiding, screening, gateway or plane control apply. -/
-@[req "REQ-24229-5.10.2.1-003"]
+@[req "REQ-24229-5.10.2.1-003" "REQ-24229-5.10.4.1-003"]
 def ibcfAddPath (needed : Bool) (own : String) (m : Msg) : Msg :=
   if needed then { m with headers := hdr "Path" own :: m.headers } else m
 
@@ -67,7 +67,7 @@ def ibcfAddPath (needed : Bool) (own : String) (m : Msg) : Msg :=
 def nextTarget (tried : List String) (targets : List String) : Option String :=
   targets.find? fun t => !tried.contains t
 
-@[req "REQ-24229-5.10.2.1-005"]
+@[req "REQ-24229-5.10.2.1-005" "REQ-24229-5.10.2.1-004"]
 def forwardRegisterResult (tried targets : List String) : Option String × Option Nat :=
   match nextTarget tried targets with
   | some t => (some t, none)
@@ -82,7 +82,7 @@ theorem forwardRegisterResult_exhausted (t : List String) :
 @[req "REQ-24229-5.10.3.1-002"]
 def ibcfAdmitRegister (trusted : Bool) : Option Nat := if trusted then none else some 403
 
-@[req "REQ-24229-5.10.3.1-004"]
+@[req "REQ-24229-5.10.3.1-004" "REQ-24229-5.10.3.1-003"]
 def selectIcscf (colocated : Option String) (tried targets : List String) :
     Option String × Option Nat :=
   match colocated with
@@ -285,5 +285,11 @@ theorem forwardRegister_entry (targets : List String) (t : String) (rest : List 
 theorem restorationFailure_action (u r : String) :
     ∃ before : String, (restorationFailure u r).bodies.map (·.2) =
       [before ++ ";action=initial-registration"] := ⟨_, rfl⟩
+
+/-- A release sends a BYE to each side. -/
+@[req "REQ-24229-5.10.3.4-002" "REQ-24229-5.10.3.4-003"]
+theorem ibcfRelease_sides (terminating originating : String) :
+    (ibcfRelease terminating originating).map (·.start) =
+      [.request "BYE" terminating, .request "BYE" originating] := rfl
 
 end FiveGLean.TS24229

@@ -174,4 +174,8 @@ def handlesStrictRouting : Entity → Bool
 
 #guard needsReliableTransport 1301 = true
 
+/-- An ISC gateway function acting as an IMS-ALG has the UA role. -/
+@[req "REQ-24229-4.1-042"]
+theorem iscGateway_alg_is_ua : SipRole.ua ∈ rolesOf true .iscGateway := by decide
+
 end FiveGLean.TS24229

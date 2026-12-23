@@ -178,6 +178,7 @@ def lrfGeolocation (policy : Bool) (url : Option String) : List Header :=
 
 /-- After a timeout or a 4xx/5xx the next Contact URI is tried, else a configured default;
 6xx is handled by RFC 3261. The default is also used when the LRF does not answer. -/
+@[req "REQ-24229-5.11.3-011" "REQ-24229-5.11.3-012" "REQ-24229-5.11.3-014"]
 def nextPsap (tried contacts : List String) (default_ : String) : String :=
   (contacts.find? fun c => !tried.contains c).getD default_
 
@@ -212,6 +213,7 @@ def ecscfSubscribeOk (requested limit : Nat) (orig icid : Option String) (networ
 def acceptRefresh : Nat := 200
 
 /-- A NOTIFY of the dialog or presence event: type 3 "orig-ioi", no "term-ioi". -/
+@[req "REQ-24229-5.11.4.2-003" "REQ-24229-5.11.4.4-005"]
 def ecscfNotify (target event icid network : String) (body : List (String × String))
     (final : Bool) : Msg :=
   let v : Header :=
@@ -228,7 +230,7 @@ def dialogNotify (target icid network : String) (dialogs : List String) (specifi
   ecscfNotify target "dialog" icid network
     [("application/dialog-info+xml", ",".intercalate dialogs)] (specific && dialogs.isEmpty)
 
-@[req "REQ-24229-5.11.4.2-006"]
+@[req "REQ-24229-5.11.4.2-006" "REQ-24229-5.11.4.4-006"]
 theorem ecscfNotify_shape (t e i n : String) (b : List (String × String)) :
     (ecscfNotify t e i n b true).has "Subscription-State" = true ∧
     ∀ h ∈ (ecscfNotify t e i n b true).headers, h.hasParam "term-ioi" = false := by
@@ -320,7 +322,7 @@ theorem presenceTerminated_noTerm (t i n : String) :
   (ecscfNotify_shape t "presence" i n []).2
 
 /-- The in-dialog INFO asking for the location. -/
-@[req "REQ-24229-5.11.5.2-002" "REQ-24229-5.11.5.2-003"]
+@[req "REQ-24229-5.11.5.2-002" "REQ-24229-5.11.5.2-003" "REQ-24229-5.11.5.2-001"]
 def locationInfo (uri : String) (r : LocationRequest) : Msg :=
   { start := .request "INFO" uri,
     headers := [hdr "Info-Package" "g.3gpp.current-location-discovery"],
@@ -390,5 +392,23 @@ theorem applyUriHeaders_policy (allowed : List String) (us : List Header) (m : M
   rcases hh with ⟨_, ha⟩ | ⟨hm, _⟩
   · exact .inr (by simpa using ha)
   · exact .inl hm
+
+/-- A subscription for a dialog that does not exist is rejected. -/
+@[req "REQ-24229-5.11.4.3-006"]
+theorem presenceAdmit_unknown_dialog (dialogs : List (String × String)) (c t : String)
+    (r a : Bool) (h : dialogs.contains (c, t) = false) :
+    presenceAdmit true dialogs c t r a = some 481 := by
+  unfold presenceAdmit
+  rw [h]
+  rfl
+
+/-- Without the Recv-Info or Accept indications of the UE the subscription is rejected. -/
+@[req "REQ-24229-5.11.4.3-007"]
+theorem presenceAdmit_no_capability (dialogs : List (String × String)) (c t : String)
+    (r a : Bool) (h : dialogs.contains (c, t) = true) (hr : (r && a) = false) :
+    presenceAdmit true dialogs c t r a = some 488 := by
+  unfold presenceAdmit
+  rw [h, hr]
+  rfl
 
 end FiveGLean.TS24229

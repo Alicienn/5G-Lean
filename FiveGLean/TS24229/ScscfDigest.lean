@@ -42,7 +42,8 @@ structure DigestChallenge where
   deriving DecidableEq, Repr
 
 /-- The challenge of a 407: the registration's parameters with a new nonce and count 1. -/
-@[req "REQ-24229-5.4.3.6.1-005" "REQ-24229-5.4.3.6.1-007" "REQ-24229-5.4.3.6.1-009"]
+@[req "REQ-24229-5.4.3.6.1-005" "REQ-24229-5.4.3.6.1-007" "REQ-24229-5.4.3.6.1-009"
+  "REQ-24229-5.4.3.6.1-006"]
 def proxyChallenge (registration : DigestChallenge) (nonce : String) : DigestChallenge × Nat :=
   ({ registration with nonce := nonce }, 1)
 
@@ -170,5 +171,31 @@ theorem proxyFields_checked (u : String) (e n : Nat) (a : Header)
       e ≤ n := by
   simp only [proxyFieldsOk, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+
+/-- An answer for another realm is not accepted. -/
+@[req "REQ-24229-5.4.3.6.1-014"]
+theorem checkDigest_realm (e : DigestExpect) (a : DigestAnswer) (r : String)
+    (hr : a.response = some r) (h : a.realm ≠ e.challenge.realm) :
+    checkDigest e (some a) = .stale := by
+  simp [checkDigest, hr, h]
+
+/-- An answer for a nonce that is not valid is stale. -/
+@[req "REQ-24229-5.4.3.6.1-015"]
+theorem checkDigest_nonce (e : DigestExpect) (a : DigestAnswer) (r : String)
+    (hr : a.response = some r) (h : e.validNonces.contains a.nonce = false) :
+    checkDigest e (some a) = .stale := by
+  simp only [checkDigest, hr, h]
+  split <;> simp
+
+/-- A fully matching answer verifies the user. -/
+@[req "REQ-24229-5.4.3.6.1-024"]
+theorem checkDigest_accepts (e : DigestExpect) (a : DigestAnswer)
+    (hr : a.response = some e.response) (hu : a.username = e.privateId)
+    (hm : a.realm = e.challenge.realm) (hg : a.algorithm = e.challenge.algorithm)
+    (hi : a.uri = e.requestUri) (hc : a.hasCnonce = true)
+    (hn : e.validNonces.contains a.nonce = true) (hk : a.nc = e.nc) :
+    checkDigest e (some a) = .verified := by
+  simp only [checkDigest, hr, hu, hm, hg, hi, hc, hn, hk]
+  simp
 
 end FiveGLean.TS24229

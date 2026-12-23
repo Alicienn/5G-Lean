@@ -89,7 +89,7 @@ theorem selectScscf_sound (cs : List ScscfCandidate) (m o tried : List String)
 
 /-- The private identity derived from the To header field: scheme, port, URI and header
 field parameters removed. -/
-@[req "REQ-24229-5.3.1.2-003"]
+@[req "REQ-24229-5.3.1.2-003" "REQ-24229-5.4.1.1-007" "REQ-24229-5.4.1.2.1D-009"]
 def derivedPrivateIdentity (to_ : String) : String :=
   let noScheme := match to_.splitOn ":" with
     | s :: rest@(_ :: _) => if s == "sip" || s == "sips" || s == "tel" then
@@ -253,7 +253,7 @@ def hssExtras (redirectHost groupId wildcard : Option String) (profileKeySupport
     (if profileKeySupported then (wildcard.map fun w => [hdr "P-Profile-Key" w]).getD [] else [])
 
 /-- Capabilities: an overlapping INVITE goes to the same hop, else an S-CSCF is selected. -/
-@[req "REQ-24229-5.3.2.1-028" "REQ-24229-5.3.2.1A-009"]
+@[req "REQ-24229-5.3.2.1-028" "REQ-24229-5.3.2.1A-009" "REQ-24229-5.3.2.1-038"]
 def chooseNextHop (previous : Option String) (cs : List ScscfCandidate)
     (mandatory optional : List String) : Option String :=
   previous.or ((selectScscf cs mandatory optional []).map (·.uri))
@@ -481,5 +481,35 @@ def destinationUri (ruri : String) (m : Msg) : String :=
 theorem destinationUri_spec (ruri r : String) (s : StartLine) (rest : List Header) :
     destinationUri ruri { start := s, headers := hdr "Route" r :: rest } = r ∧
       destinationUri ruri { start := s, headers := [] } = ruri := ⟨rfl, rfl⟩
+
+/-- With capabilities from the HSS the request is forwarded to the selected S-CSCF. -/
+@[req "REQ-24229-5.3.1.2-012" "REQ-24229-5.3.1.2-015"]
+theorem onRegister_selected (cs : List ScscfCandidate) (m o tried : List String)
+    (db : List Header) (c : ScscfCandidate) (h : selectScscf cs m o tried = some c) :
+    onRegister true true (.capabilities m o) cs tried db = .forward c.uri db := by
+  simp [onRegister, h]
+
+/-- A negative answer of the HSS gives a 403 response. -/
+@[req "REQ-24229-5.3.1.3-002"]
+theorem onRegister_negative (cs : List ScscfCandidate) (tried : List String)
+    (db : List Header) : onRegister true true .negative cs tried db = .reject 403 := rfl
+
+/-- A query that cannot be completed gives a 480 response. -/
+@[req "REQ-24229-5.3.1.3-003"]
+theorem onRegister_failed_query (cs : List ScscfCandidate) (tried : List String)
+    (db : List Header) : onRegister true true .failed cs tried db = .reject 480 := rfl
+
+/-- No S-CSCF with the mandatory capabilities gives a 600 response. -/
+@[req "REQ-24229-5.3.1.3-009"]
+theorem onRegister_no_candidate (cs : List ScscfCandidate) (m o tried : List String)
+    (db : List Header) (h : selectScscf cs m o tried = none) :
+    onRegister true true (.capabilities m o) cs tried db = .reject 600 := by
+  simp [onRegister, h]
+
+/-- An unknown user that is not a public telephone number gets the unsuccessful response. -/
+@[req "REQ-24229-5.3.2.1-048"]
+theorem onUnknownUser_sip (attempt transit : Bool) (code : Nat) :
+    onUnknownUser false attempt transit code = .respond code := by
+  simp [onUnknownUser]
 
 end FiveGLean.TS24229

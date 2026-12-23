@@ -303,7 +303,8 @@ theorem originatingVector_feAddr (i n a : String) :
     (originatingVector i n (some a)).paramValue? "fe-identifier" = some ("fe-addr=" ++ a) := rfl
 
 /-- Contact GRUUs and dialog data saved so that the P-CSCF can release the session. -/
-@[req "REQ-24229-5.2.6.3.3-013" "REQ-24229-5.2.6.3.5-013"]
+@[req "REQ-24229-5.2.6.3.3-013" "REQ-24229-5.2.6.3.5-013" "REQ-24229-5.2.6.4.4-020"
+  "REQ-24229-5.2.6.4.6-008"]
 def saveGruu (saved : List (String × String)) (gruu : Option String) (contact : String) :
     List (String × String) :=
   match gruu with
@@ -508,5 +509,14 @@ def verifyIncluded (serviceRoute route : List String) : Bool :=
 @[req "REQ-24229-5.2.6.3.11-012" "REQ-24229-5.2.6.3.11-013"]
 theorem verifyIncluded_iff (sr route : List String) :
     verifyIncluded sr route = true ↔ sr.Sublist route := List.isSublist_iff_sublist
+
+/-- The restoration body carries the operator reason. -/
+@[req "REQ-24229-5.2.6.3.2A-007"]
+theorem restorationResponse_reason (path reason : String) :
+    (restorationResponse path reason).bodies = [("application/3gpp-ims+xml",
+      "<ims-3gpp version=\"1\"><alternative-service><type>restoration</type><reason>" ++
+        reason ++
+        "</reason><action>initial-registration</action></alternative-service></ims-3gpp>")] :=
+  rfl
 
 end FiveGLean.TS24229

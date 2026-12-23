@@ -94,7 +94,7 @@ def onDigitInfo (s : DigitCollection) (digits : String) (enough dropAfterRinging
   else if s.routed && dropAfterRinging then (s, { okToSender := true, forwardInfo := false })
   else (s, { okToSender := false, forwardInfo := true })
 
-@[req "REQ-24229-N.2.2.2-005"]
+@[req "REQ-24229-N.2.2.2-005" "REQ-24229-N.2.2.2-006"]
 theorem enough_digits_forward (s : DigitCollection) (d : String) (p : Bool)
     (h : s.forwarded = false) :
     (onDigitInfo s d true p).2.forwardInvite = true ∧
@@ -127,7 +127,7 @@ theorem routed_policy (s : DigitCollection) (d : String) (e : Bool) (h : s.forwa
   simp [onDigitInfo, h, h2, h3]
 
 /-- A 404 or 484 to the forwarded INVITE is absorbed and the timer restarted. -/
-@[req "REQ-24229-N.2.2.3-002"]
+@[req "REQ-24229-N.2.2.3-002" "REQ-24229-N.2.2.3-001"]
 def onIncompleteResponse (status : Nat) (s : DigitCollection) : DigitCollection × Bool :=
   if status = 404 || status = 484 then ({ s with timerRunning := true }, false) else (s, true)
 
@@ -167,6 +167,7 @@ theorem foreign_uri_kept (f d u : String) (h : u ≠ f) : rewriteRequestUri f d 
 
 /-- Where the conversion may sit, and when the end of address signalling is determined: the
 maximum numbering length, number analysis, or an inter digit timer with the minimum length. -/
+@[req "REQ-24229-N.3.1-003"]
 def endOfAddressing (length maximum minimum : Nat) (analysisComplete timerExpired : Bool) :
     Bool :=
   length ≥ maximum || analysisComplete || (timerExpired && length ≥ minimum)
@@ -197,6 +198,7 @@ def onEnBlocInvite (a : Analysis) (sdpOffer choosesToCollect reliable : Bool) : 
 def onEnBlocInfo (stored digits : String) (forwarded : Bool) : String × Bool :=
   if forwarded then (stored, false) else (stored ++ digits, true)
 
+@[req "REQ-24229-N.3.1-004"]
 def onEnBlocComplete (stored : String) (complete : Bool) : Option String :=
   if complete then some stored else none
 
@@ -206,5 +208,20 @@ def onEnBlocExpiry (incomplete : Bool) : String := onInterDigitExpiry incomplete
 /-- A late INFO is answered and not forwarded; everything else is forwarded with the To tag
 rewritten. -/
 theorem late_info_absorbed (s d : String) : (onEnBlocInfo s d true).2 = false := rfl
+
+/-- After forwarding and without an early dialog, the INFO is answered and the digits kept. -/
+@[req "REQ-24229-N.2.2.2-008"]
+theorem onDigitInfo_pending (s : DigitCollection) (d : String) (e r : Bool)
+    (hf : s.forwarded = true) (he : s.earlyDialog = false) :
+    (onDigitInfo s d e r).2.okToSender = true ∧
+    (onDigitInfo s d e r).1.pending = s.pending ++ d := by
+  simp [onDigitInfo, hf, he]
+
+/-- After ringing, the function may answer the INFO and not forward it. -/
+@[req "REQ-24229-N.2.2.2-014"]
+theorem onDigitInfo_dropped (s : DigitCollection) (d : String) (e : Bool)
+    (hf : s.forwarded = true) (he : s.earlyDialog = true) (hr : s.routed = true) :
+    (onDigitInfo s d e true).2 = { okToSender := true, forwardInfo := false } := by
+  simp [onDigitInfo, hf, he, hr]
 
 end FiveGLean.TS24229

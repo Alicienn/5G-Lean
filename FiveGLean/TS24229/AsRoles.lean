@@ -46,7 +46,7 @@ theorem asRoleResponseVector_values (o i p : String) :
       [pv "orig-ioi" o, pv "term-ioi" ("Type 3" ++ p), pv "icid-value" i] := rfl
 
 /-- "fe-identifier" stored by policy and completed with "as-addr" and "as-id". -/
-@[req "REQ-24229-5.7.2-011" "REQ-24229-5.7.3-009" "REQ-24229-5.7.4-015"]
+@[req "REQ-24229-5.7.2-011" "REQ-24229-5.7.3-009" "REQ-24229-5.7.4-015" "REQ-24229-5.7.2-010"]
 def asFeIdentifier (stored : Option String) (address appId : String) : List Param :=
   (stored.map fun s => [pv "fe-identifier" s]).getD [] ++
     [pv "fe-identifier" ("as-addr=" ++ address), pv "fe-identifier" ("as-id=" ++ appId)]
@@ -103,7 +103,7 @@ def asInitialRequest (sender : AsSender) (target route : String) (direct : Bool)
     { start := .request "INVITE" served,
       headers := hdr "P-Asserted-Identity" asId :: routing }
 
-@[req "REQ-24229-5.7.3-019"]
+@[req "REQ-24229-5.7.3-019" "REQ-24229-5.7.3-015"]
 theorem asInitialRequest_orig (i t r : String) :
     (asInitialRequest (.publicUser i) t r false).header? "Route" =
       some { name := "Route", value := r, params := [flag "orig"] } := rfl
@@ -175,7 +175,7 @@ def b2buaLogs (policy : Bool) (m : Msg) : Bool := asProxyLogs policy m
 
 /-- Initial INVITE of a routeing B2BUA: own Route entry removed, the rest and the identity
 copied; without Route the request goes to the S-CSCF, entry point or directly. -/
-@[req "REQ-24229-5.7.5.2.1-002" "REQ-24229-5.7.5.2.1-008"]
+@[req "REQ-24229-5.7.5.2.1-002" "REQ-24229-5.7.5.2.1-008" "REQ-24229-5.7.5.2.1-001"]
 def b2buaInvite (own : String) (direct : Bool) (next : String) (m : Msg) : Msg :=
   let out := asProxyRoute own m
   if out.has "Route" || direct then out else out.add [hdr "Route" next]
@@ -196,7 +196,7 @@ def initiatingRequests (n : Nat) (sender : AsSender) (target route : String) : L
   List.replicate n (asInitialRequest sender target route false)
 
 /-- Session liveness: periodic UPDATE without SDP offer. -/
-@[req "REQ-24229-5.7.5.2.2-002"]
+@[req "REQ-24229-5.7.5.2.2-002" "REQ-24229-5.7.5.2.2-001"]
 def aliveUpdate (uri : String) : Msg := { start := .request "UPDATE" uri }
 
 /-- Release: BYE on both dialogs at once. -/
@@ -212,5 +212,43 @@ def invokesTranscoding (mrfcSupports proactive : Bool) (calleeResponse : Option 
 
 #guard invokesTranscoding true false (some 488) = true
 #guard (b2buaRelease "a" "b").length = 2
+
+/-- An initial request to a served user has its identity as Request-URI and asserts the AS. -/
+@[req "REQ-24229-5.7.3-020" "REQ-24229-5.7.3-021" "REQ-24229-5.7.3-022"]
+theorem asInitialRequest_toServed (served asId target route : String) (direct : Bool) :
+    (asInitialRequest (.toServed served asId) target route direct).start =
+      .request "INVITE" served ∧
+    hdr "P-Asserted-Identity" asId ∈
+      (asInitialRequest (.toServed served asId) target route direct).headers := by
+  simp [asInitialRequest]
+
+/-- A proxying AS passes the message bodies on. -/
+@[req "REQ-24229-5.7.4-008"]
+theorem asProxyRoute_bodies (own : String) (m : Msg) : (asProxyRoute own m).bodies = m.bodies :=
+  rfl
+
+/-- A routeing B2BUA passes on the bodies and every header field but P-Charging-Vector. -/
+@[req "REQ-24229-5.7.5.1-002" "REQ-24229-5.7.5.1-013"]
+theorem b2buaForward_transparent (m : Msg) :
+    (b2buaForward m).2.bodies = m.bodies ∧
+    ∀ h ∈ m.headers, h.name ≠ "P-Charging-Vector" → h ∈ (b2buaForward m).2.headers := by
+  refine ⟨rfl, fun h hh hn => ?_⟩
+  simp only [b2buaForward, List.mem_map]
+  exact ⟨h, hh, by simp [hn]⟩
+
+/-- The new INVITE keeps every header field except the own Route entry. -/
+@[req "REQ-24229-5.7.5.2.1-005" "REQ-24229-5.7.5.2.1-006"]
+theorem b2buaInvite_keeps (own : String) (direct : Bool) (next : String) (m : Msg) :
+    ∀ h ∈ m.headers, ¬(h.name = "Route" ∧ h.value = own) →
+      h ∈ (b2buaInvite own direct next m).headers := by
+  intro h hh hn
+  have key : h ∈ (asProxyRoute own m).headers := by
+    refine (List.mem_eraseP_of_neg ?_).2 hh
+    simpa using hn
+  unfold b2buaInvite
+  simp only []
+  split
+  · exact key
+  · simp [Msg.add, key]
 
 end FiveGLean.TS24229

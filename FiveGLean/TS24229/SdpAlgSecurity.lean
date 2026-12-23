@@ -134,7 +134,7 @@ theorem e2aeFromRemote_bfcp (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .bfcp false false k m).transport = "TCP/TLS/BFCP" := by
   simp [e2aeFromRemote, E2aeFamily.secured]
 
-@[req "REQ-24229-6.7.2.2-052"]
+@[req "REQ-24229-6.7.2.2-052" "REQ-24229-6.7.2.2-049"]
 theorem e2aeFromRemote_udptl (k : String → String) (m : AlgMedia) :
     (e2aeFromRemote .udptl false false k m).transport = "UDP/TLS/UDPTL" := by
   simp [e2aeFromRemote, E2aeFamily.secured]
@@ -212,5 +212,32 @@ theorem e2aeFromRemote_sdes (fb : Bool) (k : String → String) (m : AlgMedia) :
       r.has "3ge2ae" = true := by
   simp [e2aeFromRemote, addKeys, E2aeFamily.attrs, E2aeFamily.secured, AlgMedia.add,
     AlgMedia.has, AlgMedia.strip]
+
+/-- The answer towards the served UE has each attribute of the mechanism. -/
+@[req "REQ-24229-6.7.2.2-015" "REQ-24229-6.7.2.2-027" "REQ-24229-6.7.2.2-037"
+  "REQ-24229-6.7.2.2-048"]
+theorem e2aeAnswerToUe_keys (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) (h : m.port ≠ 0) :
+    ∀ n ∈ f.attrs, (n, k n) ∈ (e2aeAnswerToUe f fb k m).attrs := by
+  cases f <;> simp [e2aeAnswerToUe, h, addKeys, E2aeFamily.attrs, AlgMedia.add]
+
+/-- An accepted MSRP, BFCP or UDPTL media is answered with the protected transport and the keys. -/
+@[req "REQ-24229-6.7.2.2-025" "REQ-24229-6.7.2.2-035" "REQ-24229-6.7.2.2-045"
+  "REQ-24229-6.7.2.2-055"]
+theorem e2aeAnswerToUe_protects (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) (h : m.port ≠ 0) :
+    (e2aeAnswerToUe f fb k m).transport = f.secured fb ∧
+    ∀ n ∈ f.attrs, (n, k n) ∈ (e2aeAnswerToUe f fb k m).attrs :=
+  ⟨e2aeAnswerToUe_secured f fb k m h, e2aeAnswerToUe_keys f fb k m h⟩
+
+/-- Received fingerprint and tls-id attributes are replaced by those of the P-CSCF. -/
+@[req "REQ-24229-6.7.2.2-039" "REQ-24229-6.7.2.2-050" "REQ-24229-6.7.2.2-051"]
+theorem e2aeFromRemote_replaces_keys (f : E2aeFamily) (fb : Bool) (k : String → String)
+    (m : AlgMedia) :
+    ∀ n v, n ∈ f.attrs → (n, v) ∈ (e2aeFromRemote f false fb k m).attrs → v = k n := by
+  intro n v hn hv
+  cases f <;> simp [E2aeFamily.attrs] at hn <;>
+    simp [e2aeFromRemote, addKeys, E2aeFamily.attrs, AlgMedia.add, AlgMedia.strip] at hv <;>
+    grind
 
 end FiveGLean.TS24229

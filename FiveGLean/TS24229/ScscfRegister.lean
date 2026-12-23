@@ -179,7 +179,9 @@ def superseded (flows : List ScscfFlow) (new : ScscfFlow) : List ScscfFlow :=
 
 /-- The requests sent for a replaced flow: its dialogs are terminated with 480 in the Reason
 of the BYE, and subscribers are notified. -/
-@[req "REQ-24229-5.4.1.2.1-008" "REQ-24229-5.4.1.2.1-009"]
+@[req "REQ-24229-5.4.1.2.1-008" "REQ-24229-5.4.1.2.1-009"
+  "REQ-24229-5.4.1.2.2-020"
+  "REQ-24229-5.4.1.2.2A-014"]
 def replaceFlow (dialogCallIds subscribers : List String) : List Msg :=
   let reason : Header := { name := "Reason", value := "SIP", params := [pv "cause" "480"] }
   let bye (c : String) : Msg := { start := .request "BYE" c, headers := [reason] }
@@ -293,5 +295,28 @@ theorem digestChallenge_qop (a r n : String) :
 #guard selectProcedure { authorization := false, gprsSupported := true } = .gprsInitial
 #guard selectProcedure { authorization := true, integrity := some "no" } = .akaInitial
 #guard initialOutcome false true 2 2 = .reject403
+
+/-- The public identity is taken from To and the private identity from the Authorization
+username, when there is one. -/
+@[req "REQ-24229-5.4.1.1-005" "REQ-24229-5.4.1.2.1D-008" "REQ-24229-5.4.1.2.2E-003"]
+theorem identifyRegistrant_identities (m : Msg) :
+    (identifyRegistrant m).1 = (m.header? "To").map (·.value) ∧
+    (identifyRegistrant m).2.1 = (m.header? "Authorization").bind (·.paramValue? "username") :=
+  ⟨rfl, rfl⟩
+
+/-- TLS and IP association values of "integrity-protected" give the protected digest
+procedures. -/
+@[req "REQ-24229-5.4.1.1-017"]
+theorem selectProcedure_digest_protected (i : AuthSelection) (h : i.authorization = true)
+    (v : String) (hv : v ∈ ["tls-pending", "tls-yes", "ip-assoc-pending", "ip-assoc-yes"])
+    (hi : i.integrity = some v) : selectProcedure i = .digestProtected := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
+  rcases hv with rfl | rfl | rfl | rfl <;> simp [selectProcedure, h, hi]
+
+/-- "auth-done" gives the procedures of clause 5.4.1.2.2E. -/
+@[req "REQ-24229-5.4.1.1-018"]
+theorem selectProcedure_auth_done (i : AuthSelection) (h : i.authorization = true)
+    (hi : i.integrity = some "auth-done") : selectProcedure i = .authDone := by
+  simp [selectProcedure, h, hi]
 
 end FiveGLean.TS24229

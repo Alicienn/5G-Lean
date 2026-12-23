@@ -60,6 +60,7 @@ def onFlowUpdate (u : FlowUpdate) (dialogs subscribers : List String) : List Msg
   if u = .replace then replaceFlow dialogs subscribers else []
 
 /-- The Path list is kept, in order, bound to the contact. -/
+@[req "REQ-24229-L.3.3.2.2-014" "REQ-24229-L.3.3.2.2-026" "REQ-24229-L.3.3.2.2-027"]
 def preloadedRoutes (register : Msg) : List String := register.values "Path"
 
 /-- The preloaded Route entries are exactly the values of the Path header fields of the
@@ -72,6 +73,8 @@ theorem mem_preloadedRoutes (register : Msg) (route : String) :
 
 /-- The registration lifetime the S-CSCF grants: a request below the minimum gets 423, one
 above the local maximum is reduced. -/
+@[req "REQ-24229-5.4.1.2.2-024" "REQ-24229-5.4.1.2.1E-013" "REQ-24229-5.4.1.2.2A-019"
+  "REQ-24229-5.4.1.2.2E-013"]
 def grantLifetime (minimum maximum requested : Nat) : Nat ⊕ Nat :=
   if requested < minimum then .inl 423 else .inr (min requested maximum)
 
@@ -144,7 +147,8 @@ def viaAddress (received : Option String) (sentBy : String) : String := received
 
 /-- The stored address (or prefix) of the UE must match; on a mismatch the HSS is asked again
 and the registration refused with 403 if it still does not. -/
-@[req "REQ-24229-5.4.1.2.1E-006" "REQ-24229-5.4.1.2.1E-007"]
+@[req "REQ-24229-5.4.1.2.1E-006" "REQ-24229-5.4.1.2.1E-007" "REQ-24229-5.4.1.2.1E-010"
+  "REQ-24229-5.4.1.2.1E-011"]
 def gprsCheck (isPrefix : Bool) (stored : Option String) (fromHss : String) (address : String) :
     Option Nat :=
   let matches_ (s : String) := if isPrefix then address.startsWith s else address == s
@@ -178,7 +182,7 @@ inductive ProtectedStep where
 
 /-- A REGISTER with "integrity-protected" other than "yes" or "tls-connected" (for AKA) or
 "tls-yes" (for digest) is always authenticated; others when the S-CSCF chooses. -/
-@[req "REQ-24229-5.4.1.2.2-004" "REQ-24229-5.4.1.2.2A-004"]
+@[req "REQ-24229-5.4.1.2.2-004" "REQ-24229-5.4.1.2.2A-004" "REQ-24229-5.4.1.4.1-005"]
 def mustAuthenticate (aka : Bool) (integrity : String) (chooses : Bool) : Bool :=
   chooses || !(if aka then integrity == "yes" || integrity == "tls-connected"
     else integrity == "tls-yes")
@@ -336,7 +340,8 @@ structure HssIdentity where
 
 /-- P-Associated-URI: the non barred identities in the HSS order, so the default one is
 first, with display names. -/
-@[req "REQ-24229-5.4.1.2.2F-003" "REQ-24229-5.4.1.2.2F-008" "REQ-24229-5.4.1.2.2F-009"]
+@[req "REQ-24229-5.4.1.2.2F-003" "REQ-24229-5.4.1.2.2F-008" "REQ-24229-5.4.1.2.2F-009"
+  "REQ-24229-5.4.1.2.2F-006"]
 def associatedUris (ids : List HssIdentity) : List Header :=
   (ids.filter (!·.barred)).map fun i =>
     hdr "P-Associated-URI" (match i.displayName with

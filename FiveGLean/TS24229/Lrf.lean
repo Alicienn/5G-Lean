@@ -61,7 +61,7 @@ def lrfVector (orig icid : Option String) (provider : String) : Header :=
       (icid.map fun i => [pv "icid-value" i]).getD [] }
 
 /-- A 300 with the PSAP contacts, each with the reference identifier as P-Asserted-Identity. -/
-@[req "REQ-24229-5.12.2-002" "REQ-24229-5.12.2-003" "REQ-24229-5.12.2-006"]
+@[req "REQ-24229-5.12.2-002" "REQ-24229-5.12.2-003" "REQ-24229-5.12.2-006" "REQ-24229-5.12.2-001"]
 def lrfRedirect (r : LrfRequest) (psaps : List String) (reference : Option String)
     (provider : String) : Msg :=
   let asserted : List Param := (reference.map fun x => [pv "P-Asserted-Identity" x]).getD []
@@ -189,5 +189,13 @@ theorem subscribeAll_vector (e i p : String) :
     ∃ v, (subscribeAll e i p).header? "P-Charging-Vector" = some v ∧
       v.paramValue? "icid-value" = some i ∧ v.paramValue? "orig-ioi" = some ("Type 3" ++ p) :=
   ⟨lrfVectorOrig i p, rfl, rfl, rfl⟩
+
+/-- The subscription has the ICID and a type 3 "orig-ioi" of the sending provider. -/
+@[req "REQ-24229-5.12.3.2-007" "REQ-24229-5.12.3.2-008"]
+theorem subscribeDialog_vector (asserted route callId toTag icid provider : String) :
+    ({ name := "P-Charging-Vector",
+       params := [pv "icid-value" icid, pv "orig-ioi" ("Type 3" ++ provider)] } : Header) ∈
+      (subscribeDialog asserted route callId toTag icid provider).headers := by
+  simp [subscribeDialog, lrfVectorOrig]
 
 end FiveGLean.TS24229

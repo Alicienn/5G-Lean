@@ -34,6 +34,7 @@ def femtoIncludesAccessInfo (requiredByClause51 : Bool) : Bool := requiredByClau
 
 /-- An emergency request from a 3GPP2-1X-Femto access is taken as originated in the same
 country. -/
+@[req "REQ-24229-Q.3.2.1-001"]
 def femtoSameCountry (accessType : String) : Bool := accessType == "3GPP2-1X-Femto"
 
 /-! ## DVB-RCS2 access (annex S) -/
@@ -95,7 +96,7 @@ theorem no_addition_with_security (c : CodecPolicyChange) (t : String → Bool)
 
 /-- Mid session, the codec in use on the outgoing leg is kept in the forwarded offer; without
 transcoding nothing is added. -/
-@[req "REQ-24229-T.2-008"]
+@[req "REQ-24229-T.2-008" "REQ-24229-T.2-009" "REQ-24229-T.2-010"]
 def forwardedMidSession (current : String) (offer : List String) : List String :=
   if offer.contains current then offer else offer ++ [current]
 
@@ -149,6 +150,7 @@ def natContentProcedures (behindNat : Bool) : List String :=
 /-! ## Header fields of the signing and verification requests -/
 
 /-- "Content-Type" is always JSON and an "Accept" header field, when present, says so too. -/
+@[req "REQ-24229-V.2.4.2-001"]
 def signingHeaders (withAccept : Bool) : List Header :=
   hdr "Content-Type" "application/json" ::
     (if withAccept then [hdr "Accept" "application/json"] else [])

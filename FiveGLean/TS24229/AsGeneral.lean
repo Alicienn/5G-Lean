@@ -34,7 +34,8 @@ structure AsRegistration where
   token : Option String
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.7.1.1-004" "REQ-24229-5.7.1.1-005" "REQ-24229-5.7.1.1-006"]
+@[req "REQ-24229-5.7.1.1-004" "REQ-24229-5.7.1.1-005" "REQ-24229-5.7.1.1-006"
+  "REQ-24229-5.7.1.1-002"]
 def asStoreRegister (expiry : Nat) (m : Msg) : AsRegistration :=
   let v := m.header? "P-Charging-Vector"
   { expiry
@@ -63,6 +64,7 @@ theorem asRegisterOk_expires (r : AsRegistration) (p : String) :
 
 /-- Service information and "message/sip" bodies of the third-party REGISTER are used, and
 the reg event package may be subscribed to. -/
+@[req "REQ-24229-5.7.1.1-009" "REQ-24229-5.7.1.1-010"]
 def asBody (type : String) (m : Msg) : Option String :=
   (m.bodies.find? (·.1 == type)).map (·.2)
 
@@ -163,7 +165,8 @@ inductive Verification where
 /-- Privacy "id"/"user" means anonymous; P-Asserted-Identity is trusted; without either, an
 anonymous From is accepted and others are challenged with 401. With credentials, correct ones
 verify and wrong ones are challenged again or treated as anonymous. -/
-@[req "REQ-24229-5.7.1.4-003" "REQ-24229-5.7.1.4-004" "REQ-24229-5.7.1.4-008"]
+@[req "REQ-24229-5.7.1.4-003" "REQ-24229-5.7.1.4-004" "REQ-24229-5.7.1.4-008"
+  "REQ-24229-5.7.1.4-001"]
 def verifyUser (privacy asserted : Option String) (credentials : Option (Option String))
     (fromAnonymous : Bool) (rechallenge : Bool) : Verification :=
   if privacy == some "id" || privacy == some "user" then .anonymous
@@ -231,7 +234,8 @@ inductive AsNumberKind where
 /-- The interpretation: the "phone-context" (access technology or "geo-local." prefix for
 geo-local, home domain for home-local) or the operator prefix; on a contradiction policy
 drops one; with neither, policy decides. -/
-@[req "REQ-24229-5.7.1.7.1-001" "REQ-24229-5.7.1.7.1-003" "REQ-24229-5.7.1.7.1-004"]
+@[req "REQ-24229-5.7.1.7.1-001" "REQ-24229-5.7.1.7.1-003" "REQ-24229-5.7.1.7.1-004"
+  "REQ-24229-5.7.1.7.1-002"]
 def interpretNumber (prefixKind contextKind : Option AsNumberKind) (preferPrefix : Bool)
     (default_ : AsNumberKind) : AsNumberKind :=
   match prefixKind, contextKind with
@@ -287,7 +291,8 @@ def asServiceHeader (trusted : Bool) (icsi : String) : Header :=
   hdr (if trusted then "P-Asserted-Service" else "P-Preferred-Service") icsi
 
 /-- Accept-Contact or Contact tags for the ICSI and IARI values. -/
-@[req "REQ-24229-5.7.1.9-005" "REQ-24229-5.7.1.9-006" "REQ-24229-5.7.1.9-013"]
+@[req "REQ-24229-5.7.1.9-005" "REQ-24229-5.7.1.9-006" "REQ-24229-5.7.1.9-013"
+  "REQ-24229-5.7.1.9-012"]
 def featureTags (icsi : Option String) (iaris : List String) : List Param :=
   (icsi.map fun i => [pv "g.3gpp.icsi-ref" i]).getD [] ++
     iaris.map (pv "g.3gpp.iari-ref")
@@ -308,6 +313,7 @@ theorem rewriteTags_keep (k : Param → Bool) (n r : List Param) :
   List.mem_append_left _ (List.mem_filter.mpr ⟨h, hk⟩)
 
 /-- A Feature-Caps ICSI is inserted and repeated in target refreshes. -/
+@[req "REQ-24229-5.7.1.9-018" "REQ-24229-5.7.1.9-019"]
 def asFeatureCaps (icsi : String) : Header :=
   { name := "Feature-Caps", value := "*", params := [pv "+g.3gpp.icsi-ref" icsi] }
 
@@ -325,5 +331,27 @@ def asSubscribeVector (icid provider : String) : Header :=
 theorem asSubscribeVector_params (i p : String) :
     (asSubscribeVector i p).paramValue? "icid-value" = some i ∧
       (asSubscribeVector i p).paramValue? "orig-ioi" = some ("Type 3" ++ p) := ⟨rfl, rfl⟩
+
+/-- The AS asserts its own URI when it subscribes to "reg". -/
+@[req "REQ-24229-5.7.1.1-017"]
+theorem asRegSubscribe_asserted (publicId asUri icid provider : String) :
+    hdr "P-Asserted-Identity" asUri ∈
+      (asRegSubscribe publicId asUri icid provider).headers := by
+  simp [asRegSubscribe]
+
+/-- A request that is not authorised gets a 403 response, or a pretended success when the
+policy asks for it. -/
+@[req "REQ-24229-5.7.1.5-007" "REQ-24229-5.7.1.5-008"]
+theorem authorise_denied (anonymousOk : Bool) (allowed : String → Bool) (deny : Bool) :
+    authorise .challenge anonymousOk allowed deny =
+      if deny then .pretendGranted else .reject 403 := by
+  simp [authorise]
+
+/-- A forwarded request keeps its Contact header field. -/
+@[req "REQ-24229-5.7.1.8-004"]
+theorem forwardGruuContact_contact (own : String) (m : Msg) :
+    ∀ h ∈ m.headers, h.name = "Contact" → h ∈ (forwardGruuContact own m).headers := by
+  intro h hh _
+  simp [forwardGruuContact, Msg.add, hh]
 
 end FiveGLean.TS24229

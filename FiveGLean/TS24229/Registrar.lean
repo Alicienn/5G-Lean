@@ -170,7 +170,7 @@ def accept (c : RegistrarConfig) (now : Nat) (st : Registrar) (d : RegisterData)
 
 /-- The granted duration comes from the requested expiration interval, capped by the local
 maximum, and is bound to the contact address of the request. -/
-@[req "REQ-24229-5.4.1.2.2-026" "REQ-24229-5.4.1.2.2A-033"]
+@[req "REQ-24229-5.4.1.2.2-026" "REQ-24229-5.4.1.2.2A-033" "REQ-24229-L.3.3.2.2-028"]
 theorem accept_binds_lifetime (c : RegistrarConfig) (now : Nat) (st : Registrar)
     (d : RegisterData) (h0 : d.expires ≠ 0) (hmin : c.minExpires ≤ d.expires) :
     (accept c now st d).1.bindings.head? =

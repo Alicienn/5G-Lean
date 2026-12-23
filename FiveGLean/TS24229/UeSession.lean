@@ -338,6 +338,7 @@ theorem answer_keeps_offered (t : TerminatingTimer) (v : Nat) (r : Option String
 
 /-- The initial INVITE never requires the precondition mechanism: it has no Require header
 field at all. -/
+@[req "REQ-24229-5.1.3.1-010"]
 theorem invite_has_no_require (c : OriginatingConfig) (t : String) (b : Bool) :
     (buildInitialInvite c t b).headers.all (·.name != "Require") = true := by
   have h1 : (acceptHeaders c).all (·.name != "Require") = true := by

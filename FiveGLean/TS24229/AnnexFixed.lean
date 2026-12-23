@@ -45,7 +45,7 @@ theorem restore_silent (c p : String) (ps : List String) : restore false c (p ::
 
 /-- Grouped media may use separate bearers; a UE that cannot provide the grouping follows
 RFC 3388, and a media authorization token is ignored. -/
-@[req "REQ-24229-E.2.2.5.1A-001"]
+@[req "REQ-24229-E.2.2.5.1A-001" "REQ-24229-E.2.2.5.1A-002" "REQ-24229-E.2.2.5.1A-003"]
 def bearersFor (groups : Option (List (List Nat))) (available : Nat) (media : List Nat) :
     List (List Nat) :=
   match groups with

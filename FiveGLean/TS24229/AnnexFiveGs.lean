@@ -52,7 +52,8 @@ def fiveGsUsesDhcp (receivedByMethodII : Bool) : Bool := usesDhcp receivedByMeth
 
 /-- With all method II P-CSCFs used up the signalling only PDU session is released (never an
 emergency one) and the UE discovers and registers anew. -/
-@[req "REQ-24229-U.2.2.1-018" "REQ-24229-U.2.2.1-019" "REQ-24229-U.2.2.1-021"]
+@[req "REQ-24229-U.2.2.1-018" "REQ-24229-U.2.2.1-019" "REQ-24229-U.2.2.1-021"
+  "REQ-24229-U.2.2.1-020"]
 def fiveGsAllPcscfsUsed (inUse emergency : Bool) : List Recovery :=
   if inUse then [] else allPcscfsUsed true emergency
 
@@ -80,7 +81,7 @@ theorem fiveGs_handover_file (v : HandoverPolicy) (i m : Option HandoverPolicy) 
 
 /-- The signalling flow keeps its exclusive use; later messages neither set the flag nor ask
 for a P-CSCF, and the fields from the network are ignored. -/
-@[req "REQ-24229-U.2.2.1A-002"]
+@[req "REQ-24229-U.2.2.1A-002" "REQ-24229-U.2.2.1A-001"]
 def fiveGsModifyOptions : ModifyOptions := modifyOptions
 
 @[req "REQ-24229-U.2.2.1A-004"]
@@ -88,7 +89,7 @@ theorem fiveGsModify_silent :
     fiveGsModifyOptions.signallingFlag = false ∧ fiveGsModifyOptions.pcscfRequest = false :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-24229-U.2.2.1B-002"]
+@[req "REQ-24229-U.2.2.1B-002" "REQ-24229-U.2.2.1B-003" "REQ-24229-U.2.2.1B-004"]
 def fiveGsReleaseAfterLoss (notDefaultFlow onlySipFlows : Bool) : EpsRelease :=
   releaseAfterLoss notDefaultFlow onlySipFlows
 
@@ -237,7 +238,8 @@ structure EmergencyFacts where
 /-- Single registration mode: a supported emergency session on the serving radio is used;
 else fallback when supported and available, else fallback towards the radio the EMF names,
 else EPC with the N1 mode disabled. -/
-@[req "REQ-24229-U.2.2.6.4-040" "REQ-24229-U.2.2.6.4-020"]
+@[req "REQ-24229-U.2.2.6.4-040" "REQ-24229-U.2.2.6.4-020" "REQ-24229-U.2.2.6.4-008"
+  "REQ-24229-U.2.2.6.4-028"]
 def singleRegistrationPath (f : EmergencyFacts) : EmergencyPath :=
   if f.emc.on f.cell then .emergencySession f.cell
   else if f.esfbSupported && f.esfbAvailable then .fallback f.cell
@@ -252,7 +254,8 @@ theorem fallback_when_available (f : EmergencyFacts) (h : f.emc.on f.cell = fals
   simp [singleRegistrationPath, h, hs, ha]
 
 /-- A failed fallback is handled as if fallback were not available. -/
-@[req "REQ-24229-U.2.2.6.4-002" "REQ-24229-U.2.2.6.4-022"]
+@[req "REQ-24229-U.2.2.6.4-002" "REQ-24229-U.2.2.6.4-022" "REQ-24229-U.2.2.6.4-013"
+  "REQ-24229-U.2.2.6.4-033"]
 def afterFallbackFailure (f : EmergencyFacts) : EmergencyPath :=
   singleRegistrationPath { f with esfbAvailable := false }
 
@@ -264,6 +267,7 @@ def fallbackCandidates (target : Rat) (cellFound : Bool) : List EmergencyPath :=
 theorem cell_found_keeps_target (r : Rat) : fallbackCandidates r true = [.fallback r] := rfl
 
 /-- Without fallback support the N1 mode is disabled and an EPC cell is selected. -/
+@[req "REQ-24229-U.2.2.6.4-010" "REQ-24229-U.2.2.6.4-030"]
 theorem no_support_disables_n1 (f : EmergencyFacts) (h : f.emc.on f.cell = false)
     (hs : f.esfbSupported = false) : singleRegistrationPath f = .disableN1SelectEpc := by
   simp [singleRegistrationPath, h, hs]
@@ -275,6 +279,8 @@ def onEpcCellFound (emcBearerSupported : Bool) : String :=
 
 /-- With fallback supported only on the other radio, the UE either selects a cell of that
 radio connected to 5GCN and falls back there, or selects an E-UTRA cell connected to EPC. -/
+@[req "REQ-24229-U.2.2.6.4-041" "REQ-24229-U.2.2.6.4-042" "REQ-24229-U.2.2.6.4-043"
+  "REQ-24229-U.2.2.6.4-044"]
 def otherRatChoices (cell : Rat) : List EmergencyPath := [.fallback cell.other, .selectEpc]
 
 @[req "REQ-24229-U.2.2.6.4-003"]
@@ -321,6 +327,8 @@ def dualRegistrationPaths (f : DualFacts) : List EmergencyPath :=
     if f.emc.on f.cell then [.emergencySession f.cell, .selectEpc] else [.selectEpc]
   else [singleRegistrationPath f.toEmergencyFacts]
 
+@[req "REQ-24229-U.2.2.6.5-002" "REQ-24229-U.2.2.6.5-009" "REQ-24229-U.2.2.6.5-021"
+  "REQ-24229-U.2.2.6.5-025"]
 theorem dual_fallback (f : DualFacts) (h0 : f.epsBearerSupported = false)
     (h : f.emc.on f.cell = false) (hs : f.esfbSupported = true)
     (ha : f.esfbAvailable = true) : dualRegistrationPaths f = [.fallback f.cell] := by
@@ -341,15 +349,19 @@ theorem dual_eps_choice (f : DualFacts) (h1 : f.epsAttached = true)
 def searchCell (target : Rat) (capable : Bool) : List EmergencyPath :=
   if capable then [.emergencySession target] else [.selectEpc]
 
-@[req "REQ-24229-U.2.2.6.5-015"]
+@[req "REQ-24229-U.2.2.6.5-015" "REQ-24229-U.2.2.6.5-031"]
 theorem incapable_searches_epc (r : Rat) : searchCell r false = [.selectEpc] := rfl
 
-@[req "REQ-24229-U.2.2.6.5-016" "REQ-24229-U.2.2.6.5-030" "REQ-24229-U.2.2.6.5-032"]
+@[req "REQ-24229-U.2.2.6.5-016" "REQ-24229-U.2.2.6.5-030" "REQ-24229-U.2.2.6.5-032"
+  "REQ-24229-U.2.2.6.5-005"]
 def dualOnEpcCell (epsBearerSupported : Bool) : String := onEpcCellFound epsBearerSupported
 
+@[req "REQ-24229-U.2.2.6.5-003" "REQ-24229-U.2.2.6.5-010" "REQ-24229-U.2.2.6.5-022"
+  "REQ-24229-U.2.2.6.5-026"]
 def dualAfterFailure (f : DualFacts) : List EmergencyPath :=
   dualRegistrationPaths { f with esfbAvailable := false }
 
+@[req "REQ-24229-U.2.2.6.5-008" "REQ-24229-U.2.2.6.5-012" "REQ-24229-U.2.2.6.5-028"]
 theorem eutra_or_nr_session (r : Rat) : searchCell r true = [.emergencySession r] := rfl
 
 /-! ## Registration, access information and data off (annex U.3.1) -/
@@ -371,6 +383,7 @@ def fiveGsRegistrationPolicy (usimFile isimFile mo : Option Bool) : Option Bool 
 theorem fiveGs_file_precedence (v : Bool) (i m : Option Bool) :
     fiveGsRegistrationPolicy (some v) i m = some v := rfl
 
+@[req "REQ-24229-U.3.1.0A-007" "REQ-24229-U.3.1.0A-008" "REQ-24229-U.3.1.0A-009"]
 def fiveGsOnNoVoPS (ongoingSession deregisterPolicy : Bool) : VopsReaction :=
   onNoVoPS ongoingSession deregisterPolicy
 
@@ -397,7 +410,7 @@ theorem voiceMedia_audio (nr eutra eps codecs restricted : Bool)
     Bool.not_eq_eq_eq_not, Bool.not_true] at h
   exact h.2
 
-@[req "REQ-24229-U.3.1.4-002" "REQ-24229-U.3.1.4-003"]
+@[req "REQ-24229-U.3.1.4-002" "REQ-24229-U.3.1.4-003" "REQ-24229-U.3.1.4-007"]
 def fiveGsProgressWithoutResources (reliableSupported : Bool) : Nat × Bool :=
   progressWithoutResources reliableSupported
 
@@ -443,6 +456,7 @@ theorem fiveGs_file_exempt_precedence (c : ExemptConfig) (l m : List String)
     exemptServices { c with moExempt := some m } loc = exemptServices c loc :=
   file_exempt_precedence c l m h loc
 
+@[req "REQ-24229-U.3.1.5-004" "REQ-24229-U.3.1.5-007"]
 theorem fiveGs_file_roaming_precedence (c : ExemptConfig) (l m : List String)
     (h : c.fileRoaming = some l) (hf : c.fileExempt.isSome) (loc : DataOffLocation) :
     exemptServices { c with moRoaming := some m } loc = exemptServices c loc :=
@@ -473,7 +487,7 @@ def onRedirectionFailure (aware : Bool) : Option (String × String) :=
 def startsAfterBarring (lifted needed : Bool) : Bool := lifted && needed
 
 /-- An abnormal case aborts the MO-IMS registration signalling and may retry elsewhere. -/
-@[req "REQ-24229-U.3.1.9-002"]
+@[req "REQ-24229-U.3.1.9-002" "REQ-24229-U.3.1.9-001"]
 def onSignallingAbort (alternativeAccess : Bool) : List String :=
   "MO-IMS-registration-related-signalling-ended" :: (if alternativeAccess then ["retry"] else [])
 
@@ -501,5 +515,34 @@ def fiveGsAnbrCapability (configured : Bool) : Option String := anbrCapability c
 theorem fiveGs_registers_after_loss (avail : Bool) :
     fiveGsRegistersAfterLoss true avail = avail := by
   cases avail <;> rfl
+
+/-- A suitable EPC cell with emergency bearer services activates an EPS bearer context. -/
+@[req "REQ-24229-U.2.2.6.4-011" "REQ-24229-U.2.2.6.4-026" "REQ-24229-U.2.2.6.4-027"
+  "REQ-24229-U.2.2.6.4-031"]
+theorem onEpcCellFound_activates (b : Bool) (h : b = true) :
+    onEpcCellFound b = "activate-eps-bearer-L.2.2.6" := by
+  subst h
+  rfl
+
+/-- Without emergency services or fallback here, a capable UE selects a 5GCN cell of the other
+radio access. -/
+@[req "REQ-24229-U.2.2.6.4-014" "REQ-24229-U.2.2.6.4-034"]
+theorem singleRegistration_other_rat (f : EmergencyFacts) (he : f.emc.on f.cell = false)
+    (ha : f.esfbAvailable = false) (hs : f.esfbSupported = true)
+    (hm : f.emf.on f.cell.other = true) (hc : f.capableOfRat = true) :
+    singleRegistrationPath f = .fallback f.cell.other := by
+  simp [singleRegistrationPath, he, ha, hs, hm, hc]
+
+/-- In dual registration too a suitable EPC cell activates an EPS bearer context. -/
+@[req "REQ-24229-U.2.2.6.5-014" "REQ-24229-U.2.2.6.5-024"]
+theorem dualOnEpcCell_activates :
+    dualOnEpcCell true = "activate-eps-bearer-L.2.2.6" := rfl
+
+/-- With emergency services on the serving cell an emergency PDU session is established. -/
+@[req "REQ-24229-U.2.2.6.5-033"]
+theorem dualRegistration_emergency_session (f : DualFacts) (h : f.emc.on f.cell = true) :
+    .emergencySession f.cell ∈ dualRegistrationPaths f := by
+  cases ha : f.epsAttached && f.epsBearerSupported <;>
+    simp [dualRegistrationPaths, singleRegistrationPath, ha, h]
 
 end FiveGLean.TS24229

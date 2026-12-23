@@ -129,6 +129,7 @@ def assertService (preferred : Option String) (matches_ rejectMismatch : Bool)
   | none => .inr selected
 
 /-- The first criterion that matches and has not run yet. -/
+@[req "REQ-24229-5.4.3.3-017"]
 def nextCriterion (criteria : List FilterCriterion) (executed : Nat) (m : Msg) :
     Option FilterCriterion := (criteria.drop executed).find? (·.matches_ m)
 
@@ -164,6 +165,7 @@ def relayedCharge (policy : Bool) (v : Header) : Option Header :=
   if policy then (v.paramValue? "transit-ioi").map (hdr "Relayed-Charge") else none
 
 /-- By local policy the own "fe-addr" is added, unless an "fe-identifier" is already there. -/
+@[req "REQ-24229-5.4.3.2-037" "REQ-24229-5.4.3.3-023" "REQ-24229-5.4.3.3-026"]
 def addFeIdentifier (own : Option String) (v : Header) : Header :=
   if v.hasParam "fe-identifier" then v
   else { v with params := v.params ++ (own.map fun a => pv "fe-identifier" ("fe-addr=" ++ a)).toList }
@@ -213,7 +215,8 @@ inductive Translation where
   deriving DecidableEq, Repr
 
 /-- ENUM/DNS translation of a global number, when policy asks for it. -/
-@[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045" "REQ-24229-5.4.3.2-048"]
+@[req "REQ-24229-5.4.3.2-044" "REQ-24229-5.4.3.2-045" "REQ-24229-5.4.3.2-048"
+  "REQ-24229-5.4.3.2-052"]
 def translate (policy annexI loopback : Bool) (enum : String → Option String) :
     TargetUri → Translation
   | .sipPhone n | .telGlobal n =>
@@ -237,14 +240,15 @@ theorem translate_success (e : String → Option String) (n u : String) (h : e n
   simp [translate, h]
 
 /-- With annex I routing or a loopback to the visited network there is no translation. -/
-@[req "REQ-24229-5.4.3.2-046" "REQ-24229-5.4.3.2-047"]
+@[req "REQ-24229-5.4.3.2-046" "REQ-24229-5.4.3.2-047" "REQ-24229-5.4.3.2-053"]
 theorem translate_skipped (e : String → Option String) (n : String) :
     translate true true false e (.sipPhone n) = .keep ∧
       translate true false true e (.sipPhone n) = .keep := ⟨rfl, rfl⟩
 
 /-- A failed ENUM/DNS translation leaves the URI as it is and goes to a BGCF or another
 entity. -/
-@[req "REQ-24229-5.4.3.2-049" "REQ-24229-5.4.3.2-056"]
+@[req "REQ-24229-5.4.3.2-049" "REQ-24229-5.4.3.2-056" "REQ-24229-5.4.3.2-050"
+  "REQ-24229-5.4.3.2-057"]
 theorem translate_failure (e : String → Option String) (n : String) (h : e n = none) :
     translate true false false e (.sipPhone n) = .bgcf ∧
       translate true false false e (.telGlobal n) = .bgcf := by
@@ -285,7 +289,7 @@ theorem forwardedCharging_clean (v : Header) :
 
 /-- Number portability data: replace the Request-URI after a failed translation with no
 "npdi", else update it, adding "npdi" and "rn". -/
-@[req "REQ-24229-5.4.3.2-063"]
+@[req "REQ-24229-5.4.3.2-063" "REQ-24229-5.4.3.2-062"]
 def applyNp (npData : Option String) (translated hasNpdi : Bool) (uri : String) : String :=
   match npData with
   | some rn => if translated then uri else uri ++ (if hasNpdi then "" else ";npdi") ++
@@ -348,7 +352,7 @@ def needsProfile (held trusted : Bool) : Bool := !held || !trusted
 
 /-- No profile and restoration supported, or a modified unsynchronised profile: 504 with a
 restoration body, unless the request is an emergency. -/
-@[req "REQ-24229-5.4.3.2-083"]
+@[req "REQ-24229-5.4.3.2-083" "REQ-24229-5.4.3.2-084"]
 def restorationAnswer (restoration unableToComply unsynchronised emergency : Bool)
     (scscf reason : String) : Option Msg :=
   if restoration && (unableToComply || unsynchronised) && !emergency then
@@ -378,7 +382,8 @@ def scscfLogging (inProgress stopTrigger : Bool) : Bool := inProgress && !stopTr
 
 /-- The charging vector of a forwarded response: the stored "orig-ioi" and a type 1 or type 3
 "term-ioi"; the received identifiers are removed. -/
-@[req "REQ-24229-5.4.3.2-094" "REQ-24229-5.4.3.2-095" "REQ-24229-5.4.3.2-096"]
+@[req "REQ-24229-5.4.3.2-094" "REQ-24229-5.4.3.2-095" "REQ-24229-5.4.3.2-096"
+  "REQ-24229-5.4.3.3-043"]
 def responseCharging (nextIsAs : Bool) (network : String) (origIoi : Option String)
     (v : Header) : Header :=
   { v with params := (v.params.filter fun p =>
@@ -452,7 +457,7 @@ theorem relayedCharge_removed (m : Msg) : (m.remove "Relayed-Charge").has "Relay
 
 /-- Within the home network the charging function addresses of the HSS are added to a request
 that has none. -/
-@[req "REQ-24229-5.4.3.2-117"]
+@[req "REQ-24229-5.4.3.2-117" "REQ-24229-5.4.3.3-070"]
 def addChargingAddresses (inHome : Bool) (fromHss : Header) (m : Msg) : Msg :=
   if inHome && !m.has fromHss.name then m.add [fromHss] else m
 
@@ -489,5 +494,16 @@ def responseRelayedCharge (nextIsAs policy : Bool) (v : Header) : Option Header 
 #guard servedUser (some "a") ["b"] (· == "a") = .inl 403
 #guard translate true false false (fun _ => none) (.telGlobal "+1") = .bgcf
 #guard recordRoute false true false false = false
+
+/-- A received "transit-ioi" is not sent to the AS. -/
+@[req "REQ-24229-5.4.3.2-033"]
+theorem toApplicationServer_no_transit_ioi (trusted : Bool) (network : String) (v : Header) :
+    ∀ p ∈ (toApplicationServer trusted network v).params, p.name ≠ "transit-ioi" := by
+  intro p hp
+  simp only [toApplicationServer, List.mem_append, List.mem_filter, List.mem_singleton] at hp
+  rcases hp with ⟨_, hp⟩ | rfl
+  · intro hn
+    simp [hn] at hp
+  · simp [pv]
 
 end FiveGLean.TS24229

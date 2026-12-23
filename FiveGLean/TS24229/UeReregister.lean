@@ -64,7 +64,7 @@ def reregisterContact (c : UeConfig) : Header := contactHeader c
 def reregisterFeatures (c : UeConfig) : List Param := (reregisterContact c).params
 
 /-- The keep parameter of Via repeats an earlier negotiation of keep-alives. -/
-@[req "REQ-24229-5.1.1.4.1-019"]
+@[req "REQ-24229-5.1.1.4.1-019" "REQ-24229-F.2.1.2.4-009"]
 def reregisterAnnouncesKeep (keepNegotiated : Bool) : List Param :=
   if keepNegotiated then [flag "keep"] else []
 
@@ -73,7 +73,7 @@ def reregisterAnnouncesKeep (keepNegotiated : Bool) : List Param :=
 def reregisterGin (c : UeConfig) : List Header := ginHeaders c
 
 /-- Nonce received in Authentication-Info; a new one replaces any stored value. -/
-@[req "REQ-24229-5.1.1.4.1-025"]
+@[req "REQ-24229-5.1.1.4.1-025" "REQ-24229-5.1.1.5.4-006"]
 def storeNextNonce (stored : Option String) (nextnonce : Option String) : Option String :=
   nextnonce.or stored
 
@@ -120,7 +120,7 @@ structure TimerFOutcome where
   formNewFlow : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24229-5.1.1.4.1-033" "REQ-24229-5.1.1.4.1-034"]
+@[req "REQ-24229-5.1.1.4.1-033" "REQ-24229-5.1.1.4.1-034" "REQ-24229-5.1.1.4.1-037"]
 def onTimerF (dialogs : List (Nat × Nat)) (flow : Nat) (l : PcscfList) (current : String)
     (noneAnswered multiple : Bool) : TimerFOutcome :=
   { stopped := stoppedOnLoss dialogs flow
@@ -230,6 +230,7 @@ def gprsReregister (c : UeConfig) (ids : Identities) (temporary : String)
 @[req "REQ-24229-5.1.1.4.6-007" "REQ-24229-5.1.1.4.6-006"]
 def gprsPorts (unprotected : Nat) : Ports := ⟨unprotected, unprotected⟩
 
+@[req "REQ-24229-5.1.1.4.6-003"]
 theorem gprs_reregister_no_security (ids : Identities) (m : ChallengeMemory) (n : Option String) :
     reregisterSecurity .gprsBundled ids m n = [] := rfl
 
@@ -276,7 +277,7 @@ theorem reregister_security_headers (ids : Identities) (m : ChallengeMemory)
 
 /-- The digest answer of a reregistration: the challenge response from the stored nonce, with
 "algorithm", "cnonce", "qop" and "nc". -/
-@[req "REQ-24229-5.1.1.4.3-006"]
+@[req "REQ-24229-5.1.1.4.3-006" "REQ-24229-5.1.1.5.4-002"]
 def digestAnswerAuthorization (ids : Identities) (nonce : Option String)
     (response algorithm cnonce qop nc : String) : Header :=
   let base := digestAuthorization ids nonce
