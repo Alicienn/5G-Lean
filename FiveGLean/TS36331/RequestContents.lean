@@ -148,6 +148,10 @@ inductive Problem
   /-- RLC of an MCG radio bearer reached the maximum retransmissions;
   `onPCell` says that the RLC entity is allowed to send on the PCell. -/
   | maxRetransmissions (onPCell : Bool)
+  /-- T318 expired; the flag says whether SIB31 (SIB31-NB) was acquired. -/
+  | t318Expiry (sib31Acquired : Bool)
+  /-- `t-Service` was reached; the flag says whether it is broadcast. -/
+  | tServiceReached (broadcast : Bool)
   deriving Repr, DecidableEq
 
 /-- Whether the MCG radio link has failed (clause 5.3.11.3). -/
@@ -155,7 +159,10 @@ inductive Problem
 def rlf : Problem → Bool
   | .randomAccess procedureTimer => !procedureTimer
   | .maxRetransmissions onPCell => onPCell
-  | _ => true
+  | .t310Expiry => true
+  | .t312Expiry => true
+  | .t318Expiry sib31Acquired => !sib31Acquired
+  | .tServiceReached broadcast => broadcast
 
 /-- A random access problem during a procedure with its own timer is not a
 radio link failure. -/

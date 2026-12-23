@@ -451,7 +451,6 @@ def mcgFailureInformation (s : UE) (t316 : Fin 10) : Reaction :=
     [.lower .resetMcgMac, .ul .mcgFailureInformation])
 
 /-- Radio link failure of the MCG (clause 5.3.11.3). -/
-@[req "REQ-36331-5.3.11.3-002"]
 def mcgRadioLinkFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
   match s.cfg.t316, fastMcgRecovery s with
   | some v, true => mcgFailureInformation s v
@@ -644,8 +643,7 @@ def onUpper (cfg : Config) (ctx : TCtx T) (s : UE) (r : UpperReq) : Reaction :=
     else stay s
 
 /-- Timer expiries. -/
-@[req "REQ-36331-5.3.7.6-002" "REQ-36331-5.6.26.5-002"
-  "REQ-36331-5.3.3.6-002"]
+@[req "REQ-36331-5.3.7.6-002" "REQ-36331-5.6.26.5-002" "REQ-36331-5.3.3.6-002"]
 def onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) : Reaction :=
   match t with
   | .t300 =>

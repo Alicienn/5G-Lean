@@ -4,7 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 36.331 clause 5.3.11.3: actions on detection of radio link failure
+# TS 36.331 clauses 5.3.11.3 to 5.3.11.3b: actions on detection of radio link failure
 
 What follows an MCG, SCG, duplication or DAPS source failure. The counting of
 out-of-sync indications and the timers are in `LinkFailure.lean`.
@@ -14,14 +14,31 @@ namespace FiveGLean.TS36331.RlfActions
 
 /-- The facts after an MCG failure. -/
 structure Mcg where
-  /-- (NG)EN-DC with T316, an active and not suspended SCG and no PSCell
-  change ongoing. -/
-  mcgFailureReportPossible : Bool
-  securityActivated : Bool
-  nbIot : Bool
-  /-- NB-IoT re-establishment for control plane CIoT is available. -/
-  cpReestablishment : Bool
-  deriving Repr, DecidableEq
+  /-- The UE is configured with (NG)EN-DC. -/
+  endc : Bool := false
+  t316Configured : Bool := false
+  scgSuspended : Bool := false
+  scgDeactivated : Bool := false
+  /-- An NR PSCell change or addition is ongoing (T304 of the NR PSCell). -/
+  pscellChangeOngoing : Bool := false
+  securityActivated : Bool := false
+  nbIot : Bool := false
+  connectedTo5gc : Bool := false
+  /-- Supports re-establishment for the Control Plane CIoT EPS optimisation. -/
+  cpReestablishmentEps : Bool := false
+  /-- Supports re-establishment for the Control Plane CIoT 5GS optimisation. -/
+  cpReestablishment5gs : Bool := false
+  truncatedTmsiConfigured : Bool := false
+
+/-- The MCG failure can be reported through the SCG. -/
+def Mcg.reportPossible (f : Mcg) : Bool :=
+  f.endc && f.t316Configured && !f.scgSuspended && !f.scgDeactivated && !f.pscellChangeOngoing
+
+/-- NB-IoT re-establishment for the control plane optimisation is possible
+without AS security. -/
+def Mcg.cpReestablishment (f : Mcg) : Bool :=
+  if f.connectedTo5gc then f.cpReestablishment5gs && f.truncatedTmsiConfigured
+  else f.cpReestablishmentEps
 
 /-- What the UE does. -/
 inductive Action
@@ -34,9 +51,9 @@ inductive Action
 
 /-- The action for an MCG failure. -/
 @[req "REQ-36331-5.3.11.3-042" "REQ-36331-5.3.11.3-043" "REQ-36331-5.3.11.3-044"
-  "REQ-36331-5.3.11.3-045"]
+  "REQ-36331-5.3.11.3-045" "REQ-36331-5.3.11.3-046"]
 def onMcg (f : Mcg) : Action :=
-  if f.mcgFailureReportPossible then .reportMcgFailure
+  if f.reportPossible then .reportMcgFailure
   else if !f.securityActivated then
     if f.nbIot then
       if f.cpReestablishment then .reestablish else .leaveConnectionFailure
@@ -44,10 +61,26 @@ def onMcg (f : Mcg) : Action :=
   else .reestablish
 
 /-- With security and no MCG failure report the UE re-establishes. -/
-@[req "REQ-36331-5.3.11.3-046"]
-theorem secured_reestablishes (f : Mcg) (h1 : f.mcgFailureReportPossible = false)
+theorem secured_reestablishes (f : Mcg) (h1 : f.reportPossible = false)
     (h2 : f.securityActivated = true) : onMcg f = .reestablish := by
   simp [onMcg, h1, h2]
+
+/-- What can reveal a problem of the SCG radio link. -/
+inductive ScgProblem
+  | t313Expiry
+  /-- Random access problem indication from SCG MAC. -/
+  | randomAccess
+  /-- SCG RLC of an SCG bearer, split DRB or split SRB reached the maximum
+  retransmissions; `onPSCell` says that it is allowed to send on the PSCell. -/
+  | maxRetransmissions (onPSCell : Bool)
+  deriving Repr, DecidableEq
+
+/-- Whether radio link failure is detected for the SCG (DC or NE-DC). -/
+@[req "REQ-36331-5.3.11.3-010"]
+def scgRlf : ScgProblem → Bool
+  | .t313Expiry => true
+  | .randomAccess => true
+  | .maxRetransmissions onPSCell => onPSCell
 
 /-- What an SCG failure leads to. -/
 inductive ScgAction
@@ -57,15 +90,11 @@ inductive ScgAction
   | reestablishNr
   deriving Repr, DecidableEq
 
-/-- DC reports the SCG failure; NE-DC with a suspended MCG re-establishes. -/
-@[req "REQ-36331-5.3.11.3-010" "REQ-36331-5.3.11.3-011" "REQ-36331-5.3.11.3-012"]
+/-- DC reports the SCG failure, as does NE-DC unless the MCG is suspended, in
+which case it re-establishes. -/
+@[req "REQ-36331-5.3.11.3-011" "REQ-36331-5.3.11.3-012"]
 def onScg (neDc mcgSuspended : Bool) : ScgAction :=
   if neDc && mcgSuspended then .reestablishNr else .reportScgFailure
-
-/-- RLC reached the maximum on an entity restricted to SCells: duplication
-failure, not radio link failure. -/
-@[req "REQ-36331-5.3.11.3-014"]
-def onScellOnlyRlc (caDuplication : Bool) : Bool := caDuplication
 
 /-- The effects on the source cell group of a DAPS handover. -/
 structure Source where
@@ -74,38 +103,48 @@ structure Source where
   released : Bool := false
   deriving Repr, DecidableEq
 
-/-- A source failure while T304 runs only drops the source connection. -/
+/-- What can reveal a problem of the source cell during a DAPS handover. -/
+inductive SourceProblem
+  | t310Expiry
+  | randomAccess
+  /-- Source RLC of a DRB reached the maximum retransmissions; `onSourcePCell`
+  says that it is allowed to send on the source PCell. -/
+  | maxRetransmissions (onSourcePCell : Bool)
+  deriving Repr, DecidableEq
+
+/-- A source failure while T304 runs only drops the source connection. `none`:
+no radio link failure of the source MCG is detected. -/
 @[req "REQ-36331-5.3.11.3-016" "REQ-36331-5.3.11.3-017" "REQ-36331-5.3.11.3-018"
   "REQ-36331-5.3.11.3-019"]
-def onDapsSource (daps t304Running : Bool) : Option Source :=
-  if daps && t304Running then some ⟨true, true, true⟩ else none
+def onDapsSource (daps t304Running : Bool) (p : SourceProblem) : Option Source :=
+  if daps && t304Running && p != .maxRetransmissions false then some ⟨true, true, true⟩
+  else none
 
-/-- The early synchronisation events reported with `UEAssistanceInformation`. -/
-inductive SyncEvent
+/-- Events that are reported while the connection goes on. -/
+inductive Event
+  /-- An RLC entity restricted to SCells reached the maximum
+  retransmissions. -/
+  | scellOnlyRlcMaxRetransmissions (caDuplication : Bool)
+  | t314Expiry
+  | t315Expiry
+  deriving Repr, DecidableEq
+
+/-- What the UE initiates for them. -/
+inductive Report
+  /-- Failure information (5.6.21), RLC failure of type duplication. -/
+  | duplicationFailure
+  /-- `UEAssistanceInformation` with "early-out-of-sync" (5.6.10). -/
   | earlyOutOfSync
+  /-- `UEAssistanceInformation` with "early-in-sync" (5.6.10). -/
   | earlyInSync
   deriving Repr, DecidableEq
 
-/-- T314 and T315 expiry. -/
-@[req "REQ-36331-5.3.11.3-022" "REQ-36331-5.3.11.3-024"]
-def onTimer (t : Nat) : Option SyncEvent :=
-  if t = 314 then some .earlyOutOfSync
-  else if t = 315 then some .earlyInSync else none
-
-/-- A neighbour measurement: cell and result. -/
-abbrev Result := Nat × Int
-
-/-- Best first. -/
-def ordered (l : List Result) : List Result := l.mergeSort (fun a b => decide (b.2 ≤ a.2))
-
-/-- The neighbour results of the report: without the PCell, best first. -/
-@[req "REQ-36331-5.3.11.3-008"]
-def neighbours (pcell : Nat) (l : List Result) : List Result :=
-  ordered (l.filter fun r => r.1 != pcell)
-
-theorem pcell_excluded (p : Nat) (l : List Result) : ∀ r ∈ neighbours p l, r.1 ≠ p := by
-  intro r hr
-  have := (List.mergeSort_perm _ _).mem_iff.mp hr
-  simpa using (List.mem_filter.mp this).2
+/-- Duplication failure and the early synchronisation events. -/
+@[req "REQ-36331-5.3.11.3-014" "REQ-36331-5.3.11.3-022" "REQ-36331-5.3.11.3-024"]
+def report : Event → Option Report
+  | .scellOnlyRlcMaxRetransmissions caDuplication =>
+    if caDuplication then some .duplicationFailure else none
+  | .t314Expiry => some .earlyOutOfSync
+  | .t315Expiry => some .earlyInSync
 
 end FiveGLean.TS36331.RlfActions
