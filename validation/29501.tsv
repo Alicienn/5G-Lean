@@ -216,3 +216,6 @@ link	29501-fd8d0e7f-db522c	ok	REQ-29501-6.2-007	FiveGLean.TS29501.withinLimits	6
 link	29501-fd8d0e7f-db522c	ok	REQ-29501-5.3.2-006	FiveGLean.TS29501.yamlLineOk	4d09b7e7e47a9cbd	c999db0d3a125939	b754f549e1039e5b	!l.any isBadSpace
 link	29501-fd8d0e7f-db522c	ok	REQ-29501-5.3.2-007	FiveGLean.TS29501.yamlLineOk	fcdf435360481567	c999db0d3a125939	b754f549e1039e5b	!l.any isBadSpace
 link	29501-fd8d0e7f-db522c	ok	REQ-29501-5.3.2-008	FiveGLean.TS29501.yamlLineOk	57248ce3e1eff57b	c999db0d3a125939	b754f549e1039e5b	!l.any isBadSpace
+batch	29501-fd8d0e7f-7c0a44.c	aud-fd8d0e7f	2026-12-23
+link	29501-fd8d0e7f-7c0a44.c	ok	REQ-29501-4.6.1.2-004	FiveGLean.TS29501.customOpSuccessOk	a82fba6d5e797ae9	2ec267fb7eb50070	30b4abce1d93c20f	status == 204 || (status == 200 && hasBody)
+link	29501-fd8d0e7f-7c0a44.c	ok	REQ-29501-4.6.1.2-005	FiveGLean.TS29501.customOpSuccessOk	6b438f4f07e1af31	2ec267fb7eb50070	30b4abce1d93c20f	(status == 200 && hasBody)
