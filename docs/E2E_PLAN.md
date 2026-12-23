@@ -118,7 +118,12 @@ Risk ranks the damage of an undetected error times its likelihood: security and 
   UE answers with a protected SERVICE REQUEST, the user plane comes back.
 * **State:** `service_request` holds a successful UE-triggered and a successful paging-triggered
   service request (PacketRusher). The UERANSIM capture `session` stops at SERVICE REJECT because of
-  finding F1. `free5gc_service_request` has the UE-triggered one only. **Does not prove:** the network-side service request machine on decoded messages.
+  finding F1. `free5gc_service_request` has the UE-triggered one only.
+* **Failures tested:** a lost paging that the AMF repeats (`test:paging_lost`), a paging that no UE
+  answers, reported to the SMF (`test:paging_silent`), a paging of a connected UE and the wrong
+  tracking area (mutations). The harness does not see time: T3513 itself is proved only
+  (`FiveGLean.E2E.Paging`). **Not yet:** SERVICE REJECT on real messages other than F1.
+* **Does not prove:** the network-side service request machine on decoded messages.
 
 ### `E2E-N2-HANDOVER` and `E2E-XN-HANDOVER`
 

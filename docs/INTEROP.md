@@ -11,7 +11,9 @@ scenarios are also captured against free5GC v4.3.0 (`free5gc_n2_handover`, `free
 `free5gc_service_request`; the last one without paging). N2 handovers that fail and are then tried
 again are captured with both cores (`ho_refused`: the target answers HANDOVER FAILURE;
 `ho_cancelled`: the source cancels after HANDOVER COMMAND; `ho_expired`: the target is silent and
-TNGRELOCprep expires). PacketRusher produces none of these three, so the lab patches it
+TNGRELOCprep expires). Two captures lose pagings (`paging_lost`: the first one does not reach the
+UE and the AMF pages again; `paging_silent`: none does, the AMF gives up with UE_NOT_RESPONDING to
+the SMF and the UE comes back on its own). PacketRusher produces none of these three, so the lab patches it
 (`lab/packetrusher_faults.patch`): the failing node is ours, the answers of the core are not. See
 [E2E_PLAN.md](E2E_PLAN.md).
 
@@ -87,6 +89,14 @@ Seen in a lab run but in no committed capture: PacketRusher ignores the new 5G-G
 CONFIGURATION UPDATE COMMAND (TS 24.501 5.4.4.3). Its service request after a paging one then uses
 the old 5G-S-TMSI and Open5GS rejects it (cause #9), so `service_request` asks for the paging one
 last.
+
+## Paging
+
+| ID | Implementation | Capture, packet | Behaviour | Clause | Consequence in the capture |
+|---|---|---|---|---|---|
+| F12 | PacketRusher UE | service_request 552, paging_lost 513 | The SERVICE REQUEST that answers a paging has the service type "data" | TS 24.501 5.6.1.2.1 ("mobile terminated services") | None here: Open5GS serves it |
+
+The UERANSIM UE of `session` uses the required service type.
 
 ## free5GC as a second core
 

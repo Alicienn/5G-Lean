@@ -9,7 +9,8 @@
 # service_request) use PacketRusher as gNBs and UE instead of UERANSIM: set
 # PACKETRUSHER to its binary (see build_packetrusher.sh). ho_refused,
 # ho_cancelled and ho_expired are N2 handovers that fail, then succeed when
-# tried again.
+# tried again. In paging_lost the first paging does not reach the UE; in
+# paging_silent none does, and the UE reconnects on its own.
 #
 # CORE=free5gc runs free5GC instead of Open5GS. Set F5GC_BIN to the directory
 # written by build_free5gc.sh. The free5GC UPF forwards no packet there, so the
@@ -212,7 +213,7 @@ wrong_slice() { gnb_up; ue_up ue-wrong-slice.yaml; sleep 8; }
 pr_up() {
   : "${PACKETRUSHER:?set PACKETRUSHER to the PacketRusher binary}"
   start packetrusher 172.30.0.32 $UERANSIM --privileged \
-    -v "$PACKETRUSHER:/packetrusher:ro" -e "PR_HO_FAULT=${FAULT:-}" -- \
+    -v "$PACKETRUSHER:/packetrusher:ro" -e "PR_FAULT=${FAULT:-}" -- \
     "ip addr add 172.30.0.33/24 dev eth0 && exec /packetrusher --config /cfg/packetrusher.yml multi-ue --number-of-ues 1 --number-of-gnbs 2 --control-socket /tmp/pr.sock"
   wait_log packetrusher "control" 20
   sleep 3
@@ -265,12 +266,36 @@ service_request() {
   pr idle
   pr reconnect
   if [ "${CORE:-open5gs}" != free5gc ]; then
-    local addr
-    addr="$(docker logs interop-smf 2>&1 | grep -o 'IPv4\[[0-9.]*' | head -1 | cut -d'[' -f2)"
     pr idle
-    docker exec interop-upf ping -c 2 -W 3 "$addr" >/dev/null 2>&1 || true
+    downlink_ping
     sleep 5
   fi
+  pr deregister
+}
+
+# Downlink data for the UE, from the UPF (Open5GS only).
+downlink_ping() {
+  local addr
+  addr="$(docker logs interop-smf 2>&1 | grep -o 'IPv4\[[0-9.]*' | head -1 | cut -d'[' -f2)"
+  docker exec interop-upf ping -c 2 -W 3 "$addr" >/dev/null 2>&1 || true
+}
+
+# The first paging is lost: the AMF pages again when T3513 expires.
+paging_lost() {
+  FAULT=paging_lost pr_up
+  pr idle
+  downlink_ping
+  sleep 8
+  pr deregister
+}
+
+# No paging reaches the UE: the AMF gives up, and the UE comes back on its own.
+paging_silent() {
+  FAULT=paging_silent pr_up
+  pr idle
+  downlink_ping
+  sleep 15
+  pr reconnect
   pr deregister
 }
 
