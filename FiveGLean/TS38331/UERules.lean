@@ -48,6 +48,7 @@ access barring applies. -/
 @[req "REQ-38331-5.3.11-005" "REQ-38331-5.3.11-006" "REQ-38331-5.3.11-007"]
 theorem goIdle_waitTime (ctx : TCtx T) (c : ReleaseCause) (w : Fin 16) (V : T → Bool) :
     runsAfter V (goIdle ctx c (some w)).2.1 .t302 = true ∧
+      TimerCmd.stop T.t302 ∈ (goIdle ctx c (some w)).2.1 ∧
       TimerCmd.start T.t302 (msOfWaitTime w) ∈ (goIdle ctx c (some w)).2.1 ∧
       .upper .accessBarred ∈ (goIdle ctx c (some w)).2.2 := by
   simp [goIdle, stopAllExceptT302, TimerCmd.starts, TimerCmd.timer]
