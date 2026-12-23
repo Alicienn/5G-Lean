@@ -103,6 +103,12 @@ def ics2 := run (icsReq [(1, []), (2, [])] ++
 -- a PDU session that was not requested is never reported; a missing result is a failure
 #guard (reconcile [1, 2] [(1, []), (5, [])] [] [9]) == ([(1, [])], [(2, [9])])
 
+/-- A PDU Session ID listed twice is never reported as set up. -/
+def ics2d := run (icsReq [(1, []), (1, [])] ++
+  [gEnv (.icsResult { ok := true, setup := [(1, [0xAA])] }), toAmf])
+#guard ((gs ics2d).ctx.map (·.pdus)) == some []
+#guard hasOut ics2d (fun | .inr (.smfTransfer [1] false) => true | _ => false)
+
 /-- The NG UE context cannot be established: ICS FAILURE with the PDU session
 resources reported as failed; the AMF may consider the NAS PDU not delivered. -/
 def ics3 := run (icsReq [(1, [])] ++

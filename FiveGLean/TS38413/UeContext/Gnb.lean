@@ -114,7 +114,8 @@ def traceEffects (cfg : GnbCfg) (tv : TraceView) : List Eff :=
     (if tv.sensor then [Eff.use (nodeK "mdt-sensor")] else []) ++
     (if tv.mnOnly then [Eff.use (nodeK "mn-only-mdt")] else []) ++
     (if tv.pniNpnAreaScope && cfg.params.supports (nodeK "pni-npn-area-scope") then
-       (if tv.areaScopePniNpnBased then [Eff.ignore (nodeK "pni-npn-area-scope")]
+       (if tv.areaScopePniNpnBased then
+          [Eff.use (nodeK "area-scope-of-mdt"), Eff.ignore (nodeK "pni-npn-area-scope")]
         else [Eff.use (nodeK "pni-npn-area-scope"), Eff.use (nodeK "area-scope-pni-npn-only")])
      else []) ++
     (if tv.netSliceAreaScope && cfg.params.supports (nodeK "network-slice-area-scope") then
@@ -138,27 +139,25 @@ def reportOfIcs (cfg : GnbCfg) (m : NgMsg) : Option ReportReq :=
     | _ => none
   else none
 
-/-- The CE-mode-B Restricted IE is stored when supported and the Enhanced
-Coverage Restriction held is not "restricted". -/
+/-- The CE-mode-B Restricted IE is stored when supported and neither the Enhanced
+Coverage Restriction IE of the message nor the one held is "restricted". -/
 def applyCeModeB (cfg : GnbCfg) (m : NgMsg) (st : Store) : Store × List Eff :=
   match m.find? idCEmodeBrestricted with
   | some v =>
-    let restricted := ((st.get? (.top idEnhancedCoverageRestriction)).map Val.isRestricted).getD false
+    let restricted := ((m.find? idEnhancedCoverageRestriction).map Val.isRestricted).getD false ||
+      ((st.get? (.top idEnhancedCoverageRestriction)).map Val.isRestricted).getD false
     if cfg.params.supports (.top idCEmodeBrestricted) && !restricted then
       (st.put (.top idCEmodeBrestricted) v, [Eff.use (.top idCEmodeBrestricted)])
     else (st, [])
   | none => (st, [])
 
-@[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-004" "REQ-38413-8.3.1.2-006"
-  "REQ-38413-8.3.1.2-007" "REQ-38413-8.3.1.2-011" "REQ-38413-8.3.1.2-012"
-  "REQ-38413-8.3.1.2-013" "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-015"
-  "REQ-38413-8.3.1.2-016" "REQ-38413-8.3.1.2-017" "REQ-38413-8.3.1.2-018"
-  "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021" "REQ-38413-8.3.1.2-030"
-  "REQ-38413-8.3.1.2-031"
-  "REQ-38413-8.3.1.2-050" "REQ-38413-8.3.1.2-060" "REQ-38413-8.3.1.2-061"
-  "REQ-38413-8.3.1.2-063" "REQ-38413-8.3.1.2-064" "REQ-38413-8.3.1.2-066"
-  "REQ-38413-8.3.1.2-067" "REQ-38413-8.3.1.2-068" "REQ-38413-8.3.1.2-069"
-  "REQ-38413-8.3.1.4-005" "REQ-38413-8.3.1.4-006"]
+@[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-004" "REQ-38413-8.3.1.2-012"
+  "REQ-38413-8.3.1.2-014" "REQ-38413-8.3.1.2-015" "REQ-38413-8.3.1.2-016"
+  "REQ-38413-8.3.1.2-018" "REQ-38413-8.3.1.2-019" "REQ-38413-8.3.1.2-021"
+  "REQ-38413-8.3.1.2-030" "REQ-38413-8.3.1.2-031" "REQ-38413-8.3.1.2-050"
+  "REQ-38413-8.3.1.2-060" "REQ-38413-8.3.1.2-061" "REQ-38413-8.3.1.2-063"
+  "REQ-38413-8.3.1.2-064" "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.2-068"
+  "REQ-38413-8.3.1.2-069" "REQ-38413-8.3.1.4-005" "REQ-38413-8.3.1.4-006"]
 def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState × List GnbOut :=
   let req := ((m.find? idPDUSessionResourceSetupListCxtReq).map pduIds).getD []
   let (st, effs) := applyRules cfg.params icsRules m []
@@ -195,7 +194,7 @@ def icsAccept (cfg : GnbCfg) (s : GnbState) (m : NgMsg) (a r : Nat) : GnbState �
    outs)
 
 /-- Receive an INITIAL CONTEXT SETUP REQUEST. -/
-@[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-066" "REQ-38413-8.3.1.3-001"
+@[req "REQ-38413-8.3.1.2-002" "REQ-38413-8.3.1.2-066"
   "REQ-38413-8.3.1.3-002" "REQ-38413-8.3.1.4-001" "REQ-38413-8.3.1.4-002"
   "REQ-38413-8.3.1.4-003" "REQ-38413-8.3.1.4-004"]
 def recvIcs (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
@@ -208,7 +207,8 @@ def recvIcs (cfg : GnbCfg) (s : GnbState) (m : NgMsg) : GRes :=
        [], [.inl (icsFailure a r (allFailed req [] (cfg.unsuccessfulTransfer c)) c)])
     if s.ics.isSome || s.relCmd then
       -- Logical error (clause 10.4): the message is not compatible with the state.
-      (s, [], [.inl (icsFailure a r [] (.protocol .messageNotCompatibleWithReceiverState))])
+      let c : Cause := .protocol .messageNotCompatibleWithReceiverState
+      (s, [], [.inl (icsFailure a r (allFailed req [] (cfg.unsuccessfulTransfer c)) c)])
     else if encMismatch cfg m || intMismatch cfg m then fail causeAlgorithmsNotSupported
     else if nssaiBad m then fail cfg.nssaiCause
     else
@@ -223,7 +223,11 @@ def icsResultStep (cfg : GnbCfg) (s : GnbState) (r : IcsResult) : GRes :=
   match s.ics, s.amfId, s.ranId with
   | some req, some a, some rn =>
     if r.ok then
-      let (ok, ko) := reconcile req r.setup r.failed (cfg.unsuccessfulTransfer (.radioNetwork 0))
+      -- a PDU Session ID listed more than once is reported as failed (8.2.1.4)
+      let dups := (req.filter fun i => decide (req.count i > 1)).map fun i =>
+        (i, cfg.unsuccessfulTransfer (.radioNetwork 28))
+      let (ok, ko) := reconcile req (r.setup.filter fun p => decide (req.count p.1 ≤ 1))
+        (dups ++ r.failed) (cfg.unsuccessfulTransfer (.radioNetwork 0))
       ({ s with ics := none, ctx := s.ctx.map fun c => { c with pdus := ok.map (·.1) } },
        [], [.inl (icsResponse a rn ok ko)])
     else
