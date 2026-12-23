@@ -39,6 +39,25 @@ inductive Feature where
   | multiRx
   | ulTraffic
   | fastBeamSweeping
+  | btNameList
+  | wlanNameList
+  | sensorNameList
+  | onDemandSibRequest
+  | referenceTimePreference
+  | slAssistance
+  | obtainCommonLocation
+  | musimGapPriority
+  | ulGapFr2Preference
+  | propDelayDiffReport
+  | rrmMeasRelaxation
+  | flightPathAvailability
+  | gapOccasionCancelRatio
+  | loggedDataCollection
+  | applicabilityReport
+  | dataCollectionPreference
+  | assistedSsbMtcMg
+  | successHo
+  | successPsCell
   deriving Repr, DecidableEq
 
 /-- The prohibit timers of the functions. -/
@@ -59,9 +78,11 @@ inductive Timer where
   | t346l
   | t346m
   | t346n
+  | t346o
   | t346p
   | t346q
   | t348
+  | t350
   deriving Repr, DecidableEq
 
 /-- The timers stopped when a function is released. -/
@@ -85,6 +106,13 @@ def Feature.timers : Feature → List Timer
   | .multiRx => [.t346m]
   | .ulTraffic => [.t346l]
   | .fastBeamSweeping => [.t346q]
+  | .onDemandSibRequest => [.t350]
+  | .gapOccasionCancelRatio => [.t346o]
+  | .btNameList | .wlanNameList | .sensorNameList | .referenceTimePreference | .slAssistance
+  | .obtainCommonLocation | .musimGapPriority | .ulGapFr2Preference | .propDelayDiffReport
+  | .rrmMeasRelaxation | .flightPathAvailability | .loggedDataCollection
+  | .applicabilityReport | .dataCollectionPreference | .assistedSsbMtcMg | .successHo
+  | .successPsCell => []
 
 /-- The functions the UE is configured to report. -/
 structure State where

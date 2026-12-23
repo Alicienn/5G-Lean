@@ -138,7 +138,7 @@ theorem resume_answered_by_setup (cfg : Config) (ctx : TCtx T) (s : UE)
 
 /-- `RRCSetup` as the answer to `RRCReestablishmentRequest` is handled by
 5.3.3.4. -/
-@[req "REQ-38331-5.3.7.8-001" "REQ-38331-5.3.7.8-002"]
+@[req "REQ-38331-5.3.7.8-002"]
 theorem reestablishment_answered_by_setup (cfg : Config) (ctx : TCtx T) (s : UE)
     (rb : RadioBearerConfig) (prot ok : Bool) (h : s.proc = .reestWaiting) :
     onInput cfg ctx s (.dl ⟨.rrcSetup rb, prot⟩ ok) = onRrcSetup ctx s rb := by
@@ -311,10 +311,37 @@ theorem t316_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (hc : s.rrc = .connec
 /-! ## Re-establishment (5.3.7.2, 5.3.7.5) -/
 
 /-- Initiating the re-establishment suspends the radio bearers. -/
-@[req "REQ-38331-5.3.7.2-010"]
 theorem reestablishment_suspends (cfg : Config) (s : UE) (c : ReestablishmentCause) :
     (initiateReestablishment cfg s c).1.bearers.suspended = true :=
   rfl
+
+/-- The initiation stops T316. -/
+@[req "REQ-38331-5.3.7.2-006"]
+theorem reestablishment_stops_t316 (cfg : Config) (s : UE) (c : ReestablishmentCause)
+    (V : T → Bool) :
+    runsAfter V (initiateReestablishment cfg s c).2.1 .t316 = false := by
+  simp [initiateReestablishment, TimerCmd.starts, TimerCmd.timer]
+
+/-- On a suitable cell T311 stops and T301 starts. -/
+@[req "REQ-38331-5.3.7.3-003" "REQ-38331-5.3.7.3-078"]
+theorem reestablishment_cell_selected (cfg : Config) (ctx : TCtx T) (s : UE)
+    (c : ReestablishmentCause) (h : s.proc = .reestSelecting c) (V : T → Bool) :
+    runsAfter V (onInput cfg ctx s (.lower (.cellSelected true))).2.1 .t311 = false ∧
+      runsAfter V (onInput cfg ctx s (.lower (.cellSelected true))).2.1 .t301 = true := by
+  simp [onInput, h, TimerCmd.starts, TimerCmd.timer]
+
+/-- On T311 expiry the UE goes to `RRC_IDLE` with 'RRC connection failure'. -/
+@[req "REQ-38331-5.3.7.6-001" "REQ-38331-5.3.7.6-003"]
+theorem t311_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentCause)
+    (h : s.proc = .reestSelecting c) :
+    onExpiry cfg ctx s .t311 = goIdle ctx .rrcConnectionFailure none := by
+  simp [onExpiry, h]
+
+/-- So on T301 expiry. -/
+@[req "REQ-38331-5.3.7.7-001" "REQ-38331-5.3.7.7-002"]
+theorem t301_expiry (cfg : Config) (ctx : TCtx T) (s : UE) (h : s.proc = .reestWaiting) :
+    onExpiry cfg ctx s .t301 = goIdle ctx .rrcConnectionFailure none := by
+  simp [onExpiry, h]
 
 /-- `RRCReestablishment` stops T301 and stores `nextHopChainingCount`. -/
 @[req "REQ-38331-5.3.7.5-002" "REQ-38331-5.3.7.5-005"]
@@ -325,13 +352,12 @@ theorem reestablishment_accepted (ctx : TCtx T) (s : UE) (ncc : Fin 8) (V : T �
 
 /-- A failed integrity check of `RRCReestablishment` sends the UE to
 `RRC_IDLE` with 'RRC connection failure'. -/
-@[req "REQ-38331-5.3.7.5-008" "REQ-38331-5.3.7.5-009"]
+@[req "REQ-38331-5.3.7.5-009"]
 theorem reestablishment_integrity_failure (ctx : TCtx T) (s : UE) (ncc : Fin 8) :
     onRrcReestablishment ctx s ncc false = goIdle ctx .rrcConnectionFailure none :=
   rfl
 
 /-- AS security stays active on SRB1 after the re-establishment. -/
-@[req "REQ-38331-5.3.7.5-010" "REQ-38331-5.3.7.5-011"]
 theorem reestablishment_keeps_security (ctx : TCtx T) (s : UE) (ncc : Fin 8) :
     (onRrcReestablishment ctx s ncc true).1.security = s.security :=
   rfl

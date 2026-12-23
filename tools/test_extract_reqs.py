@@ -14,11 +14,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract_reqs as e  # noqa: E402
 
 
-def extract(body):
+def extract(body, ts="99.999"):
     """(id, sentence) of every requirement of a one-clause specification."""
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
-        (d / "index.json").write_text(json.dumps({"ts": "99.999", "clauses": [
+        (d / "index.json").write_text(json.dumps({"ts": ts, "clauses": [
             {"clause": "5", "title": "Procedures", "kind": "", "file": "5.md"}]}), encoding="utf-8")
         (d / "5.md").write_text(body, encoding="utf-8")
         texts = {}
@@ -92,6 +92,40 @@ class Identifiers(unittest.TestCase):
         self.assertEqual([s for _, s in with_names], [
             "The document shall contain:", "<first> element;", "<second>; and",
             "a <third> element which may be empty."])
+
+
+class NoContent(unittest.TestCase):
+    def test_layout_is_not_a_requirement(self):
+        for unit, sentence in [
+            ("``` math", "math"),
+            ("``` math", "ROW math"),
+            (r"\end{bmatrix}$$", "end{bmatrix}$$"),
+            (r"\end{pmatrix} \right\rceil$$", "end{pmatrix} rightrceil$$"),
+            (r"\end{matrix}\begin{matrix}", "end{matrix}begin{matrix}"),
+            (r"\vdots \\", "vdots \\"),
+            ("ROW ; ; ...", "ROW ; ; ..."),
+            ("... ; ...", "... ; ..."),
+        ]:
+            self.assertFalse(e.has_content(unit, sentence), unit)
+
+    def test_values_and_fragments_are_kept(self):
+        for unit, sentence in [
+            (r"\frac{1}{2}\begin{bmatrix}", "frac{1}{2}begin{bmatrix}"),
+            (r"j & - j \\", "j & - j \\"),
+            (r"\end{bmatrix} = 0$, where $c$ is", "end{bmatrix} = 0$, where $c$ is"),
+            ("end for", "end for"),
+            ("ROW ; - ; ...", "ROW ; - ; ..."),
+            ("= 0", "= 0"),
+            ("math", "math"),
+            ("ROW + ; -", "ROW + ; -"),
+        ]:
+            self.assertTrue(e.has_content(unit, sentence), unit)
+
+    def test_skipped_entries_keep_their_number(self):
+        body = "\n".join(["The value is x.", "", "``` math", "a = 1", "```", "", "It ends."])
+        ts = sorted(e.DESCRIPTIVE)[0]
+        self.assertEqual(extract(body, ts),
+                         [("001", "The value is x."), ("003", "a = 1"), ("004", "It ends.")])
 
 
 if __name__ == "__main__":

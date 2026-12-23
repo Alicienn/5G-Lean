@@ -139,7 +139,7 @@ def puschRateCheckNeeded (type2 : Bool) (imcs : Nat) (lowSeOrTpTable typeBActual
   type2 || decide (puschRateW lowSeOrTpTable < imcs) || typeBActual
 
 /-- `Σ_m V_m / (L · T_s^μ) ≤ DataRateCC`, `T_s^μ = 10⁻³ / (2^μ · N_symb^slot)`. -/
-@[req "REQ-38214-6.1.4-022" "REQ-38214-6.1.4-025" "REQ-38214-6.1.4-027" "REQ-38214-6.1.4-028"]
+@[req "REQ-38214-6.1.4-025" "REQ-38214-6.1.4-027" "REQ-38214-6.1.4-028"]
 def puschSingleRateOk (tbs : List PuschTbBlocks) (l mu nSymbSlot dataRateCcMbps : Nat) : Bool :=
   decide ((tbs.map puschVbits).sum * 2 ^ mu * nSymbSlot ≤ dataRateCcMbps * 1000 * l)
 

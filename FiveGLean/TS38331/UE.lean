@@ -523,7 +523,7 @@ re-establishment procedure (clause 5.3.7.2), or go to `RRC_IDLE` with release
 cause 'RRC connection failure' if SRB2 and at least one DRB are not set up
 (clause 5.3.7.1, `mcgFailure`); while resuming, go to `RRC_IDLE` with release
 cause 'RRC Resume failure' (clause 5.3.13.5). -/
-@[req "REQ-38331-5.3.7.2-001" "REQ-38331-5.3.13.5-001"]
+@[req "REQ-38331-5.3.13.5-001"]
 def onIntegrityFailure (cfg : Config) (ctx : TCtx T) (s : UE) : Reaction :=
   if s.rrc = .connected && s.proc = .none && s.security then
     mcgFailure cfg ctx s .otherFailure
