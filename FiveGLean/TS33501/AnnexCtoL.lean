@@ -50,37 +50,9 @@ theorem msinOctets_length (l : List (Fin 10)) : (msinOctets l).length = (l.lengt
 
 #guard msinOctets [0, 0, 1, 2, 3] == [0x00, 0x21, 0xF3]
 
-/-! ## Null ciphering and integrity (annex D) -/
+/-! ## Null ciphering and integrity (annex D)
 
-/-- NEA0: a keystream of zeroes of the requested length, used like any other. -/
-@[req "REQ-33501-D.1-001" "REQ-33501-D.1-002" "REQ-33501-D.1-003"]
-def nea0Keystream (length : Nat) : List Bool := List.replicate length false
-
-def applyKeystream (keystream data : List Bool) : List Bool := List.zipWith xor data keystream
-
-theorem nea0_identity (d : List Bool) : applyKeystream (nea0Keystream d.length) d = d := by
-  induction d with
-  | nil => rfl
-  | cons a t ih =>
-    simpa [applyKeystream, nea0Keystream, List.replicate_succ] using ih
-
-/-- Deciphering applies the same keystream again. -/
-@[req "REQ-33501-D.2.1.1-002"]
-theorem applyKeystream_twice (k d : List Bool) (h : d.length ≤ k.length) :
-    applyKeystream k (applyKeystream k d) = d := by
-  induction d generalizing k with
-  | nil => simp [applyKeystream]
-  | cons a t ih =>
-    cases k with
-    | nil => simp at h
-    | cons b k =>
-      have := ih k (by simpa using h)
-      simp [applyKeystream] at this ⊢
-      exact this
-
-/-- NIA0 gives a 32-bit MAC-I and NAS-MAC of all zeroes. -/
-@[req "REQ-33501-D.1-004"]
-def nia0Mac : BitVec 32 := 0
+NEA0 and the NIA0 output are in `FiveGLean.Crypto.Zuc`. -/
 
 /-- NIA0 is used on no data radio bearer, and on a signalling radio bearer only
 for unauthenticated emergency sessions. -/
