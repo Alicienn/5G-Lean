@@ -35,7 +35,7 @@ def pascalRow : Nat → List Nat
 def comb (x y : Nat) : Nat := (pascalRow x).getD y 0
 
 /-- Table 5.2.2.2.3-1: rows `x = 0..15`, columns `y = 1..4`. -/
-@[req "REQ-38214-5.2.2.2.3-016"]
+@[req "REQ-38214-5.2.2.2.3-017"]
 def combTable1 : List (List Nat) :=
   [[0, 0, 0, 0],
    [1, 0, 0, 0],
