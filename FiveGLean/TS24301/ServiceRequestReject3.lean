@@ -107,7 +107,6 @@ def tauDuringServiceRequest (authenticationSucceeded : Bool) : PreemptionChoice 
     deletesContext := false }
 
 /-- Radio or S1 bearer set up failure: the MME locally deactivates the EPS bearer (6.4.4.6). -/
-@[req "REQ-24301-5.6.1.7-008"]
 def deactivatesBearerOnSetupFailure (setupFailed : Bool) : Bool := setupFailed
 
 /-- Control plane user data for a deactivated bearer: the data container is discarded and a

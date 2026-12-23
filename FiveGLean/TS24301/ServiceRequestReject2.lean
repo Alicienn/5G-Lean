@@ -43,7 +43,6 @@ def e18ImsVoiceUnavailable (mode1 imsVoiceUnavailable csfb : Bool) : Bool × Boo
   (b, b)
 
 /-- In CS/PS mode 1 or 2 the UE may notify that the CS domain is not available. -/
-@[req "REQ-24301-5.6.1.5-116"]
 def e18MayNotify (csPsMode : Bool) : Bool := csPsMode
 
 /-- 1xCS fallback: the upper layer actions are cancelled and the UE is in NORMAL-SERVICE. -/
@@ -90,7 +89,6 @@ def abortsConnectedMo (connected mobileOriginating active : Bool) : Bool :=
   connected && mobileOriginating && active
 
 /-- An MO MMTEL voice or video call gets a notification of the congestion. -/
-@[req "REQ-24301-5.6.1.5-131"]
 def notifiesMmtelCongestion (mmtelVoiceOrVideo : Bool) : Bool := mmtelVoiceOrVideo
 
 /-- A/Gb or Iu mode and single registration: handling per TS 24.008 and TS 24.501. -/
@@ -252,7 +250,6 @@ inductive SfTimer where
 def sfWaitTimer (waitPresent nonZero integrity : Bool) : SfTimer :=
   if waitPresent && nonZero then (if integrity then .waitTime else .unprotectedRule) else .none
 
-@[req "REQ-24301-5.6.1.5-187"]
 def handlesOtherSfInfo (ieReceived : Bool) : Bool := ieReceived
 
 @[req "REQ-24301-5.6.1.5-188"]

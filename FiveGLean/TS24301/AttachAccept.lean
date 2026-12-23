@@ -43,7 +43,6 @@ def mmeAcceptStart (accepted : Bool) : MmeAcceptStart :=
   { sendsAccept := accepted, t3450Running := accepted }
 
 /-- An accepted attach with a PDN CONNECTIVITY REQUEST carries the default bearer activation. -/
-@[req "REQ-24301-5.5.1.2.4-005"]
 def includesDefaultBearerRequest (pdnRequested : Bool) : Bool := pdnRequested
 
 /-- The attach may be accepted without a PDN connection when the UE supports EMM-REGISTERED
@@ -108,7 +107,6 @@ def taiListAssignable (areas : List Bool) : Bool :=
   !areas.isEmpty && !(areas.any id && areas.any not)
 
 /-- The UE replaces its TAI list with the received one. -/
-@[req "REQ-24301-5.5.1.2.4-025"]
 def ueTaiListAfterAccept (_old received : List Nat) : List Nat := received
 
 /-- T3412 extended value only when the UE indicated support; T3324 only when requested and PSM is

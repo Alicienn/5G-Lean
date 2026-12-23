@@ -234,12 +234,10 @@ def sendsExtendedServiceRequestAfterTau (csfbOrOnex cancelled : Bool) : Bool := 
 
 /-- A radio capability ID deletion indication in the TRACKING AREA UPDATE ACCEPT does not start
 a new tracking area update. -/
-@[req "REQ-24301-5.6.1.6-065"]
 def noNewTauOnCapabilityIdDeletion (deletionRequested : Bool) : Bool := deletionRequested
 
 /-! ## g) Switch off and h) detach collision -/
 
-@[req "REQ-24301-5.6.1.6-066"]
 def detachAtSwitchOff (inServiceRequestInitiated : Bool) : Bool := inServiceRequestInitiated
 
 /-- DETACH REQUEST received in EMM-SERVICE-REQUEST-INITIATED: CS fallback selects GERAN or UTRAN,
@@ -292,7 +290,6 @@ def txFailureNoTaiChange (casePOrQ : Bool) : AbnEffect :=
   if casePOrQ then { abortAndRelease with state := .registered } else { restarts := true }
 
 /-- Radio bearer set up failure: the UE locally deactivates the EPS bearer (clause 6.4.4.6). -/
-@[req "REQ-24301-5.6.1.6-088"]
 def deactivatesBearerLocally (setupFailed : Bool) : Bool := setupFailed
 
 /-! ## l) "Extended wait time" from the lower layers -/
@@ -376,7 +373,6 @@ def t3346SmsAndOnex (smsRequest t3246Running csPsMode1 onex onexEmergency : Bool
   (smsRequest && !t3246Running && csPsMode1, onex, onexEmergency)
 
 /-- A notification that the MO MMTEL voice call was not initiated due to congestion. -/
-@[req "REQ-24301-5.6.1.6-123"]
 def t3346MmtelNotification (mmtelVoice : Bool) : Bool := mmtelVoice
 
 /-! ## n) No suitable GERAN or UTRAN cell found -/

@@ -61,13 +61,12 @@ def postpones : Sub → Bool
 
 /-- Expiry: local detach for an emergency attach, T3423 when T3346 runs or the substate
 postpones, else the periodic procedure with the initial value restored. -/
-@[req "REQ-24301-5.3.5-003", req "REQ-24301-5.3.5-005", req "REQ-24301-5.3.5-007"]
+@[req "REQ-24301-5.3.5-003", req "REQ-24301-5.3.5-007"]
 def onT3412 (emergencyAttach t3346Running : Bool) (s : Sub) : Expiry :=
   if emergencyAttach then .localDetach
   else if t3346Running || postpones s then .startT3423 else .periodicTau
 
 /-- An emergency UE camping on a suitable cell may attach again. -/
-@[req "REQ-24301-5.3.5-004"]
 def mayReattach (suitableCell : Bool) : Bool := suitableCell
 
 /-- With ISR both T3412 and T3312 are kept. -/
