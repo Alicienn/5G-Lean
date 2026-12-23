@@ -450,6 +450,7 @@ import FiveGLean.TS36331.ResumeReception
 import FiveGLean.TS36331.CompleteOptions
 import FiveGLean.TS36331.InitiationAccess
 import FiveGLean.TS36331.SCellGroup
+import FiveGLean.TS36331.MeasApplicability
 import FiveGLean.TS36413.AnnexB
 import FiveGLean.TS36413.Basic
 import FiveGLean.TS36413.Compose
