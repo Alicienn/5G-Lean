@@ -575,6 +575,8 @@ import FiveGLean.TS38212.CsiTypeIColumns
 import FiveGLean.TS38212.CsiTypeIIBits
 import FiveGLean.TS38212.CsiTypeIIExtBits
 import FiveGLean.TS38212.CsiWidthColumns
+import FiveGLean.TS38212.CsiTwoPartFields
+import FiveGLean.TS38212.CsiTwoPartRows
 import FiveGLean.TS38212.Segmentation
 import FiveGLean.TS38212.Tables
 import FiveGLean.TS38212.IndicatorRows
