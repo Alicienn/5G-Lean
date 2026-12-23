@@ -32,6 +32,16 @@ structure MilenageUsim where
   opc : Octets
   sqnMs : Nat
 
+/-- A subscription as provisioned: the long-term key held by the ARPF and the USIM. -/
+structure Subscription where
+  arpfKey : Octets
+  usim : MilenageUsim
+
+/-- Provisioning stores the same long-term key K in the ARPF and in the USIM. -/
+@[req "REQ-33501-6.2.2.2-001"]
+def provisionSubscription (k opc : Octets) : Subscription :=
+  { arpfKey := k, usim := { k, opc, sqnMs := 0 } }
+
 /-- SQN of an AUTN: the first six octets xor the anonymity key. -/
 def autnSqn (st : MilenageUsim) (rand autn : Octets) : Octets :=
   xorBytes (autn.take 6) (f5 st.k st.opc rand)
@@ -191,7 +201,7 @@ theorem arpf_derives_from_k (k opc rand sqn amf snn : Octets) (hs : sqn.length =
 
 /-- The USIM holds the same K as the ARPF: it accepts a fresh vector of the ARPF and
 computes from K the CK, IK and RES the network expects, which it hands to the ME. -/
-@[req "REQ-33501-6.2.2.2-001" "REQ-33501-6.2.2.2-002" "REQ-33501-6.1.3.2.0-015" "REQ-33501-6.1.3.1-013"]
+@[req "REQ-33501-6.2.2.2-002" "REQ-33501-6.1.3.2.0-015" "REQ-33501-6.1.3.1-013"]
 theorem usim_accepts_arpfAv (delta : Nat) (st : MilenageUsim) (rand sqn amf : Octets)
     (hs : sqn.length = 6) (ha : amf.length = 2) (h5 : (f5 st.k st.opc rand).length = 6)
     (h1 : (f1 st.k st.opc rand sqn amf).length = 8)
