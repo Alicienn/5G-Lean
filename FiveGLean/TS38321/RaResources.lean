@@ -976,7 +976,7 @@ def raWindowPlanBfr (ntn : Bool) : WindowPlan :=
 /-- `ra-ResponseWindow` plan for non-terrestrial networks (non-BFR-CFRA): length from
 `RACH-ConfigCommon`, anchored at the PDCCH occasion after all repetitions when repeating or at
 the PDCCH occasion otherwise (clause 5.1.4). -/
-@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006"]
+@[req "REQ-38321-5.1.4-005" "REQ-38321-5.1.4-006" "REQ-38321-5.1.4-010"]
 def raWindowPlanCommonNtn (repetitions : Bool) : WindowPlan :=
   { config := .rachConfigCommon,
     anchor := if repetitions then .pdcchAfterAllRepetitions else .pdcchOccasion,
