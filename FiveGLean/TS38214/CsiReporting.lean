@@ -344,7 +344,7 @@ def enabledCountValid (r19 : Bool) (n : Nat) : Bool :=
   if r19 then [48, 64, 128].contains n else [2, 4, 8, 12, 16, 24, 32].contains n
 
 /-- A sub-configuration without `nzp-CSI-RS-ResourceList` uses all resources of the set. -/
-@[req "REQ-38214-5.2.1.4.2-175" "REQ-38214-5.2.1.4.2-179"]
+@[req "REQ-38214-5.2.1.4.2-175" "REQ-38214-5.2.1.4.2-179" "REQ-38214-5.2.1.4.1-075"]
 def subConfigResources (list : Option (List Nat)) (set : List Nat) : List Nat := list.getD set
 
 /-! ### Layer indicator -/
