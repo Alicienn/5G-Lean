@@ -78,6 +78,7 @@ structure BarringTimers where
 /-- Is an emergency call barred (`ac-BarringForEmergency`)? A UE with a valid
 Access Class 11 to 15 is barred only if all of them are barred for mobile
 originating data. -/
+@[req "REQ-36331-5.3.3.2-077" "REQ-36331-5.3.3.2-078"]
 def emergencyBarred (s : Sib2Barring) (classes : List Nat) : Bool :=
   s.emergencyBarred &&
   match classes.filter fun c => decide (11 ≤ c) with
@@ -89,7 +90,7 @@ def emergencyBarred (s : Sib2Barring) (classes : List Nat) : Bool :=
 /-- Is an establishment of the given kind allowed by a cell connected to EPC
 (clause 5.3.3.2)? Without `ac-BarringForCSFB`, mobile originating CS fallback
 follows the mobile originating data parameters. -/
-@[req "REQ-36331-5.3.3.2-019"]
+@[req "REQ-36331-5.3.3.2-019" "REQ-36331-5.3.3.2-080" "REQ-36331-5.3.3.2-083"]
 def epcAllowed (s : Sib2Barring) (t : BarringTimers) (k : AccessKind) (classes : List Nat)
     (mpsRedirect : Bool) (rand : Fin 100) : Bool :=
   match k with

@@ -52,13 +52,28 @@ def restoration (c : Context) : Restoration :=
   else if c.inactive then .fromInactive
   else .allStored
 
-/-- From RRC_INACTIVE without `fullConfig`, the MCG physical layer, MAC, RLC and
-PDCP configurations come from the UE Inactive AS context. -/
-@[req "REQ-36331-5.3.3.4-105" "REQ-36331-5.3.3.4-106" "REQ-36331-5.3.3.4-107"
-  "REQ-36331-5.3.3.4-108"]
+/-- From RRC_INACTIVE without `fullConfig` the stored context comes from the UE
+Inactive AS context. -/
 theorem inactive_restores :
     restoration { inactive := true, fiveGc := true } = .fromInactive := by
   decide
+
+/-- The lower layer configurations. -/
+inductive Layer
+  | mcgPhysical
+  | mcgMac
+  | mcgRlc
+  | pdcp
+  deriving Repr, DecidableEq
+
+/-- The configurations restored from a stored context: from RRC_INACTIVE and
+from a suspended connection without `fullConfig` (NB-IoT in 5GC aside) the MCG
+physical layer, MAC, RLC and PDCP configurations. -/
+@[req "REQ-36331-5.3.3.4-105" "REQ-36331-5.3.3.4-106" "REQ-36331-5.3.3.4-107"
+  "REQ-36331-5.3.3.4-108"]
+def restoredLayers : Restoration → List Layer
+  | .fromInactive | .allStored => [.mcgPhysical, .mcgMac, .mcgRlc, .pdcp]
+  | _ => []
 
 /-- A preconfigured resource resume also starts the time alignment timer. -/
 @[req "REQ-36331-5.3.3.4-091"]
@@ -74,7 +89,6 @@ structure Groups where
   releaseScells : Bool
   restoreScg : Bool
   releaseDc : Bool
-  deactivated : Bool
   deriving Repr, DecidableEq
 
 /-- The MCG SCells and the secondary cell group are restored only on request;
@@ -83,46 +97,56 @@ restored is deactivated. -/
 @[req "REQ-36331-5.3.3.4-097" "REQ-36331-5.3.3.4-098" "REQ-36331-5.3.3.4-099"
   "REQ-36331-5.3.3.4-100"]
 def groups (restoreScells restoreScg hadDc : Bool) : Groups :=
-  ⟨restoreScells, !restoreScells, restoreScg, !restoreScg && hadDc,
-    restoreScells || restoreScg⟩
+  ⟨restoreScells, !restoreScells, restoreScg, !restoreScg && hadDc⟩
 
-/-- A group is never both restored and released, in either branch. -/
-@[req "REQ-36331-5.3.3.4-109" "REQ-36331-5.3.3.4-110" "REQ-36331-5.3.3.4-111"
-  "REQ-36331-5.3.3.4-112"]
+/-- A group is never both restored and released. -/
 theorem never_both (a b c : Bool) :
     ((groups a b c).restoreScells ∧ (groups a b c).releaseScells → False) ∧
       ((groups a b c).restoreScg ∧ (groups a b c).releaseDc → False) := by
   cases a <;> cases b <;> cases c <;> simp [groups]
 
+/-- From RRC_INACTIVE the same decisions apply to the UE Inactive AS context,
+with NGEN-DC as the dual connectivity configuration. -/
+@[req "REQ-36331-5.3.3.4-109" "REQ-36331-5.3.3.4-110" "REQ-36331-5.3.3.4-111"
+  "REQ-36331-5.3.3.4-112"]
+def inactiveGroups (restoreScells restoreScg hadNgenDc : Bool) : Groups :=
+  groups restoreScells restoreScg hadNgenDc
+
 /-- The secondary group configuration, and the TDM patterns released with it. -/
 @[req "REQ-36331-5.3.3.4-101" "REQ-36331-5.3.3.4-113"]
 def releasesTdmPattern (g : Groups) : Bool := g.releaseDc
 
-/-- Restored SCells and groups start deactivated. -/
+/-- Restored MCG and SCG SCells start deactivated. -/
 @[req "REQ-36331-5.3.3.4-103" "REQ-36331-5.3.3.4-115"]
-theorem restored_deactivated (a b c : Bool) :
-    (groups a b c).deactivated = ((groups a b c).restoreScells || (groups a b c).restoreScg) :=
-  rfl
+def deactivates (g : Groups) : Bool := g.restoreScells || g.restoreScg
 
-/-- Steps of the security handling, in order. -/
+/-- Steps of the security handling, in order. The arguments are the
+`nextHopChainingCount` of the message and the previously configured
+algorithms. -/
 inductive Step
-  | updateKenb
-  | storeNcc
-  | deriveIntegrityKey
-  | verifyIntegrity
-  | deriveCipherKeys
-  | resumeIntegrity
-  | resumeCiphering
+  /-- KeNB from the KASME of the current KeNB, with the message NCC. -/
+  | updateKenb (ncc : Nat)
+  | storeNcc (ncc : Nat)
+  | deriveIntegrityKey (algorithm : Nat)
+  | verifyIntegrity (algorithm : Nat)
+  /-- KRRCenc and KUPenc. -/
+  | deriveCipherKeys (algorithm : Nat)
+  | resumeIntegrity (algorithm : Nat)
+  | resumeCiphering (algorithm : Nat)
   deriving Repr, DecidableEq
 
-/-- The security steps: none when the chaining count is ignored; otherwise the
-later ones only after the integrity check passes. -/
+/-- The security steps of a resume from suspension in EPC, unless the chaining
+count is ignored; the later ones only after the integrity check passes. -/
 @[req "REQ-36331-5.3.3.4-179" "REQ-36331-5.3.3.4-180" "REQ-36331-5.3.3.4-181"
-  "REQ-36331-5.3.3.4-182"]
-def securitySteps (ignoreNcc integrityOk : Bool) : List Step :=
-  if ignoreNcc then []
-  else [Step.updateKenb, .storeNcc, .deriveIntegrityKey, .verifyIntegrity] ++
-    if integrityOk then [.deriveCipherKeys, .resumeIntegrity, .resumeCiphering] else []
+  "REQ-36331-5.3.3.4-182" "REQ-36331-5.3.3.4-184"]
+def securitySteps (suspendedEpc ignoreNcc integrityOk : Bool) (ncc integrity ciphering : Nat) :
+    List Step :=
+  if !suspendedEpc || ignoreNcc then []
+  else [Step.updateKenb ncc, .storeNcc ncc, .deriveIntegrityKey integrity,
+      .verifyIntegrity integrity] ++
+    if integrityOk then
+      [.deriveCipherKeys ciphering, .resumeIntegrity integrity, .resumeCiphering ciphering]
+    else []
 
 /-- The chaining count is ignored after early reactivation and from Inactive. -/
 @[req "REQ-36331-5.3.3.4-178"]
@@ -140,18 +164,21 @@ def outcome (ignoreNcc integrityOk : Bool) : Outcome :=
   if !ignoreNcc && !integrityOk then .leftOther else .connected
 
 /-- Ciphering is never resumed for a message that failed the check. -/
-@[req "REQ-36331-5.3.3.4-184"]
-theorem no_ciphering_after_failure (i : Bool) :
-    Step.resumeCiphering ∉ securitySteps i false := by
-  cases i <;> simp [securitySteps]
+theorem no_ciphering_after_failure (e i : Bool) (n a c : Nat) :
+    Step.resumeCiphering c ∉ securitySteps e i false n a c := by
+  cases e <;> cases i <;> simp [securitySteps]
 
 /-- A failed check never leads to the connected state with fresh keys. -/
 theorem failure_leaves : outcome false false = .leftOther := rfl
 
 /-- Timers stopped whenever they run. -/
+def stopList : List Nat := [300, 380, 303, 305, 306, 308, 320, 350, 360, 322, 323]
+
+/-- T300, T380, T303 and T305 are among the stopped timers. -/
 @[req "REQ-36331-5.3.3.4-086" "REQ-36331-5.3.3.4-089" "REQ-36331-5.3.3.4-165"
   "REQ-36331-5.3.3.4-166"]
-def stopList : List Nat := [300, 380, 303, 305, 306, 308, 320, 350, 360, 322, 323]
+def stopResumeTimers (running : List Nat) : List Nat :=
+  running.filter fun t => !stopList.contains t
 
 /-- T302, T309 and T331 have follow-up actions. -/
 structure TimerActions where
@@ -163,14 +190,13 @@ structure TimerActions where
   deriving Repr, DecidableEq
 
 /-- Stop the timers and report the follow-ups. -/
-@[req "REQ-36331-5.3.3.4-087" "REQ-36331-5.3.3.4-163" "REQ-36331-5.3.3.4-176"
-  "REQ-36331-5.3.3.4-177"]
+@[req "REQ-36331-5.3.3.4-087" "REQ-36331-5.3.3.4-163" "REQ-36331-5.3.3.4-164"
+  "REQ-36331-5.3.3.4-176" "REQ-36331-5.3.3.4-177"]
 def stopTimers (fiveGc : Bool) (running : List Nat) : TimerActions :=
-  ⟨running.filter fun t => !(stopList ++ [302, 309, 331]).contains t,
+  ⟨(stopResumeTimers running).filter fun t => !([302, 309, 331] : List Nat).contains t,
     running.contains 309 || (running.contains 302 && fiveGc), running.contains 331⟩
 
 /-- On EPC a running T302 alone alleviates nothing. -/
-@[req "REQ-36331-5.3.3.4-164"]
 theorem epc_t302 : (stopTimers false [302]).barringAlleviation = false := rfl
 
 /-- SRB2 and the DRBs are resumed except for early data. -/

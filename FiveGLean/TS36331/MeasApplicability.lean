@@ -47,6 +47,13 @@ inductive Target
   | rmtcResource
   deriving Repr, DecidableEq
 
+/-- A neighbour for periodical reporting and the neighbour events: with
+`useAllowedCellList` only the allowed cells count, otherwise all but the
+excluded ones. -/
+@[req "REQ-36331-5.5.4.1-009" "REQ-36331-5.5.4.1-010"]
+def listed (l : Lists) (c : Nat) : Bool :=
+  if l.useAllowed then l.allowed.contains c else !l.excluded.contains c
+
 /-- Is the target applicable to an E-UTRA measurement identity? -/
 @[req "REQ-36331-5.5.4.1-002" "REQ-36331-5.5.4.1-003" "REQ-36331-5.5.4.1-004"
   "REQ-36331-5.5.4.1-005"]
@@ -55,7 +62,7 @@ def applicable (k : Kind) (l : Lists) : Target → Bool
     match k with
     | .strongestCellsForSon => true
     | .cgi t => c == t
-    | .cells => if l.useAllowed then l.allowed.contains c else !l.excluded.contains c
+    | .cells => listed l c
     | _ => false
   | .pcell => k == .rxTxTimeDiff
   | .pscell => k == .sstd
@@ -77,13 +84,6 @@ theorem resources (l : Lists) (r : Nat) :
     applicable .csiRs l (.csiRsResource r) = l.csiRs.contains r ∧
       applicable .rssi l .rmtcResource = true := by
   exact ⟨by simp [applicable], rfl⟩
-
-/-- With the allowed list only listed cells count, otherwise all but the
-excluded ones. -/
-@[req "REQ-36331-5.5.4.1-009" "REQ-36331-5.5.4.1-010"]
-theorem cell_lists (l : Lists) (c : Nat) :
-    applicable .cells l (.neighbour c) =
-      if l.useAllowed then l.allowed.contains c else !l.excluded.contains c := rfl
 
 /-- The time to trigger of a cell. -/
 @[req "REQ-36331-5.5.4.1-011"]
