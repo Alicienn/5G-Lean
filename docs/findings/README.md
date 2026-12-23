@@ -137,3 +137,12 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38212-8](F38212-8-codebook-index-wrong-cri.md) | TS 38.212 Table 6.3.1.1.2-10C, codebook index row | table error | low |
 | [F38212-9](F38212-9-hop-split-overflow.md) | TS 38.212 6.2.7, frequency hopping without UL-SCH | spec error | low |
 | [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |
+
+### TS 29.222 (prefix F29222)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29222-01](F29222-01-open-discovery-dissemination-attribute.md) | 5.13.2.2.2 | omission | medium |
+| [F29222-02](F29222-02-offboarding-aef-not-informed.md) | 5.5.2.3.2 vs TS 33.122 6.8 | missing rule | medium |
+| [F29222-03](F29222-03-open-discovery-clause-reference.md) | 8.11.1A | editorial | low |
+| [F29222-04](F29222-04-open-discovery-mutual-tls.md) | 10.2 vs TS 23.222 8.38 | contradiction | medium |
