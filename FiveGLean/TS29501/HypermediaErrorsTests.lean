@@ -52,7 +52,8 @@ private def pages : List (String × List (String × String)) :=
 #guard !linkListOk ["/a"] "/q" { item := [⟨"/a"⟩], self := "/other" }
 #guard (requestsFromLinks { item := [⟨"/a"⟩, ⟨"/b"⟩], self := "/q" }).length == 2
 #guard directDeliveryOk ["/a"] ["/a"]
-#guard recommendedDelivery (some 1) == some .serverPush && recommendedDelivery (some 0) == none
+#guard recommendedDelivery true (some 1) == some .serverPush && recommendedDelivery true (some 0) == none
+#guard recommendedDelivery false (some 1) == none
 #guard pushAllowed (some 1) false && !pushAllowed (some 0) true && pushAllowed none true && !pushAllowed none false
 #guard pushAllowedIndirect true true && !pushAllowedIndirect true false && pushAllowedIndirect false false
 #guard pushConforms [("/a", "ra")] { promises := [⟨2, .get, "/a"⟩], responses := [(2, "ra")], linksInData := ["/a"] }
