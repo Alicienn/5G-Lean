@@ -40,11 +40,11 @@ theorem inv_of_secured {s : UE} (hs : s.security = true) (hp : s.proc.reestablis
     Inv s :=
   ⟨fun h => by simp [hs] at h, fun h => by simp [hp] at h⟩
 
-theorem leaveToIdle_state (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
-    (leaveToIdle ctx c w).1 = {} := rfl
+theorem leaveToIdle_state (cfg : Config) (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
+    (leaveToIdle cfg ctx c w).1 = {} := rfl
 
-theorem inv_leave (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
-    Inv (leaveToIdle ctx c w).1 := inv_default
+theorem inv_leave (cfg : Config) (ctx : TCtx T) (c : LeaveCause) (w : Option (Fin 16)) :
+    Inv (leaveToIdle cfg ctx c w).1 := inv_default
 
 theorem inv_initiate (cfg : Config) (s : UE) (c : ReestablishmentCause)
     (hs : s.security = true) : Inv (initiateReestablishment cfg s c).1 :=
@@ -55,7 +55,7 @@ theorem inv_recover (cfg : Config) (ctx : TCtx T) (s : UE) (c : ReestablishmentC
   unfold recover
   split
   · exact inv_initiate cfg s c ‹_›
-  · exact inv_leave ctx l none
+  · exact inv_leave cfg ctx l none
 
 theorem inv_mcgRlf (cfg : Config) (ctx : TCtx T) (s : UE) (hp : s.proc.reestablishing = false) :
     Inv (mcgRadioLinkFailure cfg ctx s).1 := by

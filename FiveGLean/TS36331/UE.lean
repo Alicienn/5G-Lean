@@ -215,19 +215,21 @@ def stopAllExceptT302 : List (TimerCmd T) :=
 
 /-- Clause 5.3.12: the handling of T302 on leaving. -/
 @[req "REQ-36331-5.3.12-004" "REQ-36331-5.3.12-005" "REQ-36331-5.3.12-006"]
-def t302OnLeave (running : Bool) (waitTime : Option (Fin 16)) :
+def t302OnLeave (fiveGc running : Bool) (waitTime : Option (Fin 16)) :
     List (TimerCmd T) × List Output :=
   match waitTime with
   | some w => ([.start .t302 (msOfWaitTime w)], [.upper .accessBarred])
   | Option.none =>
-    if running then ([.stop .t302], [.upper .barringAlleviated]) else ([], [])
+    if running then ([.stop .t302], if fiveGc then [.upper .barringAlleviated] else [])
+    else ([], [])
 
 /-- Leaving `RRC_CONNECTED` or `RRC_INACTIVE` without suspension (clause
 5.3.12): reset MAC, stop the timers, discard the AS context and keys, release
 all radio resources (the NR ones included) and enter `RRC_IDLE`. -/
 @[req "REQ-36331-5.3.12-002" "REQ-36331-5.3.12-010"]
-def leaveToIdle (ctx : TCtx T) (cause : LeaveCause) (waitTime : Option (Fin 16)) : Reaction :=
-  let h := t302OnLeave (ctx.timers.isRunning .t302) waitTime
+def leaveToIdle (cfg : Config) (ctx : TCtx T) (cause : LeaveCause) (waitTime : Option (Fin 16)) :
+    Reaction :=
+  let h := t302OnLeave cfg.fiveGc (ctx.timers.isRunning .t302) waitTime
   ({}, stopAllExceptT302 ++ h.1, .lower .resetMac :: h.2 ++ [.upper (.released cause)])
 
 /-- All radio bearers except SRB0 are suspended. -/
@@ -267,7 +269,7 @@ re-establishment (clauses 5.3.5.5, 5.3.11.3). -/
 def recover (cfg : Config) (ctx : TCtx T) (s : UE) (cause : ReestablishmentCause)
     (idleCause : LeaveCause) : Reaction :=
   if s.security then initiateReestablishment cfg s cause
-  else leaveToIdle ctx idleCause Option.none
+  else leaveToIdle cfg ctx idleCause Option.none
 
 /-! ## Reconfiguration -/
 
@@ -409,7 +411,7 @@ def onMobilitySuccess (cfg : Config) (ctx : TCtx T) (s : UE) (c : MobilityCmd) :
       [.stop .t304], [.upper (.released .other)])
   else if cfg.fiveGc && c.target == .nr then
     ({}, .stop .t302 :: stopAllExceptT302, [.lower .resetMac, .lower .releaseAsContext])
-  else leaveToIdle ctx .other Option.none
+  else leaveToIdle cfg ctx .other Option.none
 
 /-- Failure of mobility from E-UTRA (clause 5.4.3.5): stop T304, report a failed
 CS fallback, keep the source configuration and initiate re-establishment. -/
@@ -519,13 +521,13 @@ AS security only `waitTime` is honoured; otherwise `rrc-Suspend` suspends the co
 it. -/
 def onRelease (cfg : Config) (ctx : TCtx T) (s : UE) (cause : ReleaseCauseIe) (inactive : Bool)
     (waitTime : Option (Fin 16)) : Reaction :=
-  if !s.security && cfg.fiveGc then leaveToIdle ctx .other waitTime
+  if !s.security && cfg.fiveGc then leaveToIdle cfg ctx .other waitTime
   else match cause with
-    | .loadBalancingTauRequired => leaveToIdle ctx .loadBalancingTauRequired waitTime
-    | .csFallbackHighPriority => leaveToIdle ctx .csFallbackHighPriority waitTime
+    | .loadBalancingTauRequired => leaveToIdle cfg ctx .loadBalancingTauRequired waitTime
+    | .csFallbackHighPriority => leaveToIdle cfg ctx .csFallbackHighPriority waitTime
     | .rrcSuspend => suspend s .idle
     | .other =>
-      if inactive then suspend s .inactive else leaveToIdle ctx .other waitTime
+      if inactive then suspend s .inactive else leaveToIdle cfg ctx .other waitTime
 
 /-- `RRCConnectionReestablishment` (clause 5.3.7.5): stop T301, resume SRB1 and
 answer. -/
@@ -551,7 +553,7 @@ def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reacti
   | .connectionResume restoreScg r =>
     if s.proc == .resuming then
       if ok then onConnectionResume s restoreScg r
-      else leaveToIdle ctx .rrcConnectionFailure Option.none
+      else leaveToIdle cfg ctx .rrcConnectionFailure Option.none
     else stay s
   | .securityModeCommand =>
     if s.rrc == .connected && s.proc == .none && !s.security then onSecurityModeCommand s ok
@@ -571,7 +573,7 @@ def onDl (cfg : Config) (ctx : TCtx T) (s : UE) (m : DlMsg) (ok : Bool) : Reacti
   | .reestablishment =>
     if s.proc == .reestWaiting then onReestablishment s else stay s
   | .reestablishmentReject =>
-    if s.proc == .reestWaiting then leaveToIdle ctx .rrcConnectionFailure Option.none
+    if s.proc == .reestWaiting then leaveToIdle cfg ctx .rrcConnectionFailure Option.none
     else stay s
   | .mobilityFromEutra c =>
     if s.rrc == .connected && s.proc == .none && s.security then
@@ -603,10 +605,10 @@ def onLower (cfg : Config) (ctx : TCtx T) (s : UE) (i : LowerInd) : Reaction :=
     | _ => stay s
   | .interRatCellSelected =>
     match s.proc with
-    | .reestSelecting _ => leaveToIdle ctx .rrcConnectionFailure Option.none
+    | .reestSelecting _ => leaveToIdle cfg ctx .rrcConnectionFailure Option.none
     | _ => stay s
   | .selectedCellUnsuitable =>
-    if s.proc == .reestWaiting then leaveToIdle ctx .rrcConnectionFailure Option.none else stay s
+    if s.proc == .reestWaiting then leaveToIdle cfg ctx .rrcConnectionFailure Option.none else stay s
   | .nrScgFailure =>
     if s.proc == .none && s.security && s.cfg.endc.scg then onNrScgFailure cfg s else stay s
   | .nrPscellChangeDone =>
@@ -653,13 +655,13 @@ def onExpiry (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) : Reaction :=
       ({ s with proc := .none }, [], [.lower .resetMac, .upper (.resumeFailure true)])
     else stay s
   | .t301 =>
-    if s.proc == .reestWaiting then leaveToIdle ctx .rrcConnectionFailure Option.none else stay s
+    if s.proc == .reestWaiting then leaveToIdle cfg ctx .rrcConnectionFailure Option.none else stay s
   | .t302 => (s, [], [.upper .barringAlleviated])
   | .t304 => onT304Expiry cfg s
   | .t310 => if s.proc == .none then mcgRadioLinkFailure cfg ctx s else stay s
   | .t311 =>
     match s.proc with
-    | .reestSelecting _ => leaveToIdle ctx .rrcConnectionFailure Option.none
+    | .reestSelecting _ => leaveToIdle cfg ctx .rrcConnectionFailure Option.none
     | _ => stay s
   | .t316 =>
     if s.proc == .none then recover cfg ctx s .otherFailure .other else stay s

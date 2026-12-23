@@ -16,6 +16,8 @@ namespace FiveGLean.TS36331.LeaveActions
 /-- Why and how the UE leaves. -/
 structure Leave where
   suspension : Bool := false
+  /-- The UE leaves RRC_INACTIVE (otherwise RRC_CONNECTED). -/
+  fromInactive : Bool := false
   /-- From RRC_INACTIVE by a release carrying `idleModeMobilityControlInfo` or
   `altFreqPriorities`. -/
   inactiveReleaseWithPriorities : Bool := false
@@ -27,11 +29,14 @@ structure Leave where
   interRat : Bool := false
   running : List Nat := []
   t350Configured : Bool := false
+  /-- The `wlan-OffloadConfigCommon` of the RPLMN is broadcast. -/
+  wlanCommonBroadcast : Bool := false
+  crsChEstConfigured : Bool := false
+  inactiveConfigured : Bool := false
+  serviceTypeStored : Bool := false
+  lwaConfigured : Bool := false
+  lwipConfigured : Bool := false
   deriving Repr, DecidableEq
-
-/-- The timers that survive leaving. -/
-@[req "REQ-36331-5.3.12-010"]
-def keptTimers : List Nat := [302, 320, 322, 323, 325, 330, 331]
 
 /-- Timers stopped and barring started. -/
 structure Timers where
@@ -43,9 +48,13 @@ structure Timers where
   discardsPriorities : Bool
   deriving Repr, DecidableEq
 
-/-- The timer part of the clause. -/
-@[req "REQ-36331-5.3.12-003" "REQ-36331-5.3.12-007" "REQ-36331-5.3.12-008"
-  "REQ-36331-5.3.12-009"]
+/-- The timers that survive leaving. -/
+def keptTimers : List Nat := [302, 320, 322, 323, 325, 330, 331]
+
+/-- The timer part of the clause: stop the running timers except T302, T320,
+T322, T323, T325, T330 and T331, then handle T320, T323, T302 and T309. -/
+@[req "REQ-36331-5.3.12-003" "REQ-36331-5.3.12-007" "REQ-36331-5.3.12-008" "REQ-36331-5.3.12-009"
+  "REQ-36331-5.3.12-010"]
 def timers (l : Leave) : Timers :=
   let t302 := l.running.contains 302
   let t309 := l.running.contains 309
@@ -79,48 +88,62 @@ inductive Wlan
   deriving Repr, DecidableEq
 
 /-- Which WLAN rule applies. -/
-@[req "REQ-36331-5.3.12-040" "REQ-36331-5.3.12-041" "REQ-36331-5.3.12-042"
-  "REQ-36331-5.3.12-043"]
+@[req "REQ-36331-5.3.12-040" "REQ-36331-5.3.12-041" "REQ-36331-5.3.12-042" "REQ-36331-5.3.12-043"
+  "REQ-36331-5.3.12-046"]
 def wlan (l : Leave) : Wlan :=
-  if l.interRat then .release else if l.t350Configured then .t350 else .common
+  if l.interRat then .release
+  else if l.t350Configured then .t350
+  else if l.wlanCommonBroadcast then .common else .release
 
-/-- The common WLAN configuration or a release. -/
-@[req "REQ-36331-5.3.12-046"]
-theorem inter_rat_releases (l : Leave) (h : l.interRat = true) : wlan l = .release := by
-  simp [wlan, h]
-
-/-- What upper layers are told about measurement reports and segments. -/
-structure Clears where
-  applicationConfig : Bool := true
-  applicationReports : Bool := true
-  notConfiguredForReports : Bool := true
-  segments : Bool := true
-  lwa : Bool := true
-  lwip : Bool := true
-  crsChEst : Bool := true
+/-- What the UE does besides timers and radio resources. -/
+inductive Act
+  | releaseCrsChEst
+  | discardInactiveContext
+  /-- Discard KeNB, KRRCenc, KRRCint and KUPenc. -/
+  | discardKeys
+  | releaseInactiveConfig
+  | indicateIdleSuspension
+  | indicateSuspension
+  | indicateRelease (cause : Nat)
+  | releaseServiceType
+  /-- Upper layers clear the stored application layer measurement
+  configuration. -/
+  | clearAppLayerConfig
+  | discardAppLayerReports
+  | stopAppLayerReports
+  | wlan (rule : Wlan)
+  | discardSegments
+  | releaseLwa
+  | releaseLwip
   deriving Repr, DecidableEq
 
-/-- Everything listed is discarded on every leave. -/
-@[req "REQ-36331-5.3.12-037" "REQ-36331-5.3.12-038" "REQ-36331-5.3.12-039"
-  "REQ-36331-5.3.12-047"]
-def clears : Clears := {}
+private def when_ (b : Bool) (a : List Act) : List Act := if b then a else []
 
-/-- The LWA, LWIP and CRS channel estimation releases. -/
-@[req "REQ-36331-5.3.12-048" "REQ-36331-5.3.12-049" "REQ-36331-5.3.12-011"]
-theorem releases_all : clears.lwa ∧ clears.lwip ∧ clears.crsChEst := by
-  exact ⟨rfl, rfl, rfl⟩
+/-- The actions of clause 5.3.12 on contexts, upper layers and configurations,
+in the order of the clause; `cause` is the release cause. -/
+@[req "REQ-36331-5.3.12-011" "REQ-36331-5.3.12-024" "REQ-36331-5.3.12-025" "REQ-36331-5.3.12-027"
+  "REQ-36331-5.3.12-028" "REQ-36331-5.3.12-029" "REQ-36331-5.3.12-035" "REQ-36331-5.3.12-036"
+  "REQ-36331-5.3.12-037" "REQ-36331-5.3.12-038" "REQ-36331-5.3.12-039" "REQ-36331-5.3.12-047"
+  "REQ-36331-5.3.12-048" "REQ-36331-5.3.12-049"]
+def actions (l : Leave) (cause : Nat) : List Act :=
+  when_ l.crsChEstConfigured [.releaseCrsChEst] ++
+  (if l.suspension then
+    [if l.fiveGc then .indicateIdleSuspension else .indicateSuspension]
+  else
+    when_ l.fromInactive [.discardInactiveContext, .discardKeys] ++
+    when_ l.inactiveConfigured [.releaseInactiveConfig] ++ [.indicateRelease cause]) ++
+  when_ l.serviceTypeStored [.releaseServiceType] ++
+  [.clearAppLayerConfig, .discardAppLayerReports, .stopAppLayerReports, .wlan (wlan l),
+    .discardSegments] ++
+  when_ l.lwaConfigured [.releaseLwa] ++ when_ l.lwipConfigured [.releaseLwip]
 
-/-- How upper layers learn of a suspension. -/
-inductive Indication
-  | idleSuspension
-  | suspension
-  | release (cause : Nat)
-  deriving Repr, DecidableEq
-
-/-- The indication to upper layers. -/
-@[req "REQ-36331-5.3.12-024" "REQ-36331-5.3.12-025" "REQ-36331-5.3.12-035"]
-def indication (l : Leave) (cause : Nat) : Indication :=
-  if l.suspension then if l.fiveGc then .idleSuspension else .suspension else .release cause
+/-- A suspension keeps the inactive context and the keys. -/
+theorem suspension_keeps_context (l : Leave) (c : Nat) (h : l.suspension = true) :
+    Act.discardKeys ∉ actions l c := by
+  have w : ∀ b a, Act.discardKeys ∉ a → Act.discardKeys ∉ when_ b a := by
+    intro b a ha
+    cases b <;> simp [when_, ha]
+  cases h5 : l.fiveGc <;> simp [actions, h, h5, w]
 
 /-- The identities stored on suspension follow the UE kind. -/
 inductive Identity
@@ -128,7 +151,8 @@ inductive Identity
   | resumeIdentity
   deriving Repr, DecidableEq
 
-/-- Which identities are stored. -/
+/-- Which identities are stored: the full and short I-RNTI for a BL UE or UE in
+CE connected to 5GC, else the `resumeIdentity`. -/
 @[req "REQ-36331-5.3.12-018" "REQ-36331-5.3.12-019"]
 def storedIdentity (bl5gc : Bool) : Identity := if bl5gc then .iRntis else .resumeIdentity
 
