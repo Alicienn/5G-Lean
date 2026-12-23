@@ -438,14 +438,18 @@ def creation (qos : Qos) (alternatives : List Qos) (threshold : Option Nat)
     (subset : List Nat) : Qos × List Qos × Option Nat × List Nat :=
   (qos, alternatives, threshold, subset)
 
-/-- With a threshold the AF also subscribes to rate monitoring; the NEF
-authorises, and gives target and direct notification to each PCF. -/
+/-- Unless authorisation fails, the NEF sends one request per PCF with itself as
+target and direct notification. Consolidated data rate monitoring is activated only
+when both a threshold and a data rate monitoring subscription are provided. -/
 @[req "REQ-23502-4.15.6.13.2-005" "REQ-23502-4.15.6.13.2-006"
   "REQ-23502-4.15.6.13.2-007"]
-def pcfRequests (threshold : Option Nat) (monitoringSubscribed : Bool) (nef : Nat)
-    (pcfs : List Nat) : Option (List (Nat × Nat × Bool)) :=
-  if threshold.isSome && !monitoringSubscribed then none
-  else some (pcfs.map fun p => (p, nef, true))
+def pcfRequests (authorised : Bool) (threshold : Option Nat) (monitoringSubscribed : Bool)
+    (nef : Nat) (pcfs : List Nat) : Option (List (Nat × Nat × Bool) × Bool) :=
+  if authorised then
+    some (pcfs.map fun p => (p, nef, true), threshold.isSome && monitoringSubscribed)
+  else none
+
+#guard pcfRequests true (some 5) false 1 [2] = some ([(2, 1, true)], false)
 
 /-- On update the NEF authorises again and subscribes at the PCFs of added
 addresses. -/
