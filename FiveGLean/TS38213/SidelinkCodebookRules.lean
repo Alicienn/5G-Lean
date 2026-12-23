@@ -46,7 +46,8 @@ def lastOccasion (occasions : List Nat) : Option Nat := occasions.max?
 /-! ### On PUSCH (clauses 16.5.1.2, 16.5.2.2) -/
 
 /-- On a PUSCH without a SAI field: nothing is multiplexed without any DCI format 3_0 or
-configured grant occasion for this PUSCH. -/
+configured grant occasion for this PUSCH. The text joins the two conditions with "or";
+see AMB-3821302. -/
 @[req "REQ-38213-16.5.1.2-003" "REQ-38213-16.5.1.2-004" "REQ-38213-16.5.1.2-005"]
 def multiplexed (receivedDci configuredGrantBits : Bool) : Bool := receivedDci || configuredGrantBits
 

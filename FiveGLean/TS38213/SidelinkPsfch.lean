@@ -133,7 +133,8 @@ theorem conflictByDelta_asymm (a b d : Int) (hd : 0 ≤ d) (h : conflictByDelta 
   exact decide_eq_false (by omega)
 
 /-- The UE that gets the conflict information: the second one when its priority value is
-larger, either when equal. -/
+larger, either when equal. The text asks for `p2 < p1` above its bullet on equal values;
+see AMB-3821301. -/
 @[req "REQ-38213-16.3.0-095" "REQ-38213-16.3.0-096"]
 def conflictTargets (p1 p2 : Nat) : List Nat :=
   if p2 < p1 then [2] else if p2 = p1 then [2, 3] else []

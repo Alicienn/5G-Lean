@@ -103,7 +103,8 @@ theorem validFirst_no_ssb (g : Nat) (o : Occasion) (h : validFirst g o = true)
   exact ⟨h.1.1, h.2⟩
 
 /-- With an adapted SS/PBCH periodicity, PRACH is not sent on a valid occasion that precedes
-a block or starts less than `gap` symbols after the last one. -/
+a block or starts less than `gap` symbols after the last one. The text says "and";
+see AMB-3821303. -/
 def transmitAfterAdaptation (gap : Nat) (o : Occasion) : Bool :=
   !o.precedesSsb && decide (o.lastSsbEnd + gap ≤ o.start)
 
