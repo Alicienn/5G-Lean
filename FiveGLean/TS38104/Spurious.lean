@@ -90,7 +90,7 @@ def RxProtectionOk (duplex : Duplex) (cls : BsClass) (band : Nat) (ul : Nat × N
 /-! ## Additional requirements (clause 6.6.5.2.3) -/
 
 /-- An optional or regional protection of other systems binds where it is applied. -/
-@[req "REQ-38104-6.6.5.2.3-001" "REQ-38104-6.6.5.2.3-002"]
+@[req "REQ-38104-6.6.5.2.3-001" "REQ-38104-6.6.5.2.3-002" "REQ-38104-4.5-017"]
 def AdditionalSpuriousOk (applied : Bool) (ok : Prop) : Prop := applied = true → ok
 
 /-- A limit over a frequency range: the measurement bandwidth and the level. -/
@@ -258,7 +258,7 @@ theorem colocation_wa_strictest (c : ColocatedUl) (cls : BsClass) (w l : Int)
 def SpuriousOk1C (limit : Nat) (powers : List Nat) : Prop := ∀ p ∈ powers, p ≤ limit
 
 /-- In Japan, for bands n41 and n90, the limit applies to the sum over all antenna connectors. -/
-@[req "REQ-38104-6.6.5.3-002"]
+@[req "REQ-38104-6.6.5.3-002" "REQ-38104-4.5-018"]
 def SpuriousJapan1C (band limit : Nat) (powers : List Nat) : Prop :=
   band ∈ [41, 90] → GroupSumWithin 1 limit powers
 
@@ -348,17 +348,17 @@ def TxImdIntraOk (aclrOk obueOk : Prop) : Prop := aclrOk ∧ obueOk
 
 /-- The additional requirements of Japan for bands n41 and n90: for BS type 1-C the sum of the
 intermodulation over all antenna connectors meets the limits. -/
-@[req "REQ-38104-6.7.2.2-001" "REQ-38104-6.7.3.3-001"]
+@[req "REQ-38104-6.7.2.2-001" "REQ-38104-6.7.3.3-001" "REQ-38104-4.5-019"]
 def TxImdJapanN41 (band : Nat) (ok : Prop) : Prop := band ∈ [41, 90] → ok
 
 /-- The additional requirement of Japan for bands n26 and n28, when the narrowest supported channel
 is at least 5 MHz. -/
-@[req "REQ-38104-6.7.2.2-002" "REQ-38104-6.7.3.3-002"]
+@[req "REQ-38104-6.7.2.2-002" "REQ-38104-6.7.3.3-002" "REQ-38104-4.5-021"]
 def TxImdJapanN26 (band narrowestMHz : Nat) (ok : Prop) : Prop :=
   band ∈ [26, 28] ∧ 5 ≤ narrowestMHz → ok
 
 /-- The additional requirement of Japan for band n79. -/
-@[req "REQ-38104-6.7.2.2-003" "REQ-38104-6.7.3.3-003"]
+@[req "REQ-38104-6.7.2.2-003" "REQ-38104-6.7.3.3-003" "REQ-38104-4.5-020"]
 def TxImdJapanN79 (band : Nat) (ok : Prop) : Prop := band = 79 → ok
 
 end FiveGLean.TS38104

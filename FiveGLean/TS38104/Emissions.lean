@@ -156,7 +156,7 @@ def ObwAssessed (on : Nat → Bool) (carriers : Nat) (ok : Nat → Prop) : Prop 
 
 /-- The minimum requirement and the declaration of the occupied bandwidth are regional: they bind
 where the region applies them, the declared width following the definition of this clause. -/
-@[req "REQ-38104-6.6.2.1-003" "REQ-38104-6.6.2.1-004"]
+@[req "REQ-38104-6.6.2.1-003" "REQ-38104-6.6.2.1-004" "REQ-38104-4.5-007" "REQ-38104-4.5-008"]
 def RegionalObw (appliedMinimum appliedDeclaration : Bool) (minimum : Prop)
     (binHz declaredHz : Nat) (psd : List Nat) : Prop :=
   (appliedMinimum = true → minimum) ∧
@@ -221,7 +221,9 @@ theorem aclrLimit_first (band : Nat) (e : Bool) :
 /-- The measured ACLR is higher than the tabulated value. -/
 def AclrHigherThan (limit measured : Int) : Prop := limit < measured
 
-/-- Category A or B basic limits for Wide Area BS. -/
+/-- Category A or B basic limits for Wide Area BS (ITU-R SM.329); which one applies is
+regional. -/
+@[req "REQ-38104-4.5-010" "REQ-38104-4.5-015"]
 inductive Category where
   | a | b
   deriving DecidableEq, Repr
@@ -243,7 +245,7 @@ def AclrOk (ratioLimit ratio absLimit adjacentPsd : Int) : Prop :=
 
 /-- In Japan, for bands n41 and n90 of BS type 1-C, the absolute limit applies to the sum of the
 adjacent channel powers of all antenna connectors. -/
-@[req "REQ-38104-6.6.3.3-002"]
+@[req "REQ-38104-6.6.3.3-002" "REQ-38104-4.5-009"]
 def AclrAbsJapan (band limitLin : Nat) (adjacentPowers : List Nat) : Prop :=
   band ∈ [41, 90] → GroupSumWithin 1 limitLin adjacentPowers
 

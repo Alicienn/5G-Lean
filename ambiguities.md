@@ -7502,3 +7502,56 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38104.N50DeclaredOk`.
 - **Status**: open
 - **Decided by**: author, 2026-12-23.
+
+### AMB-3810407: Radiated dynamic range of the Local Area BS at 30 kHz SCS
+
+- **TS / clause**: TS 38.104, clause 10.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: for the Local Area BS with 30 kHz SCS and 5, 10 or 15 MHz channels, the radiated wanted signal level of the dynamic range table is 1 dB below the conducted one of clause 7.3, although every other row of the radiated table equals the conducted one plus the same antenna gain term.
+- **Interpretation chosen**: the radiated table is encoded as written.
+- **Alternatives**: -63.4 dBm, as in the conducted table.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.otaDyn_localArea_deviation`, `FiveGLean.TS38104.otaDyn_is_conducted`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810408: Ratio column of the EVM window length tables
+
+- **TS / clause**: TS 38.104, clauses B.5.2 and C.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: in the extended CP table of FR1, 30 and 35 MHz (W = 164 of 192 samples, 85.4 %) are printed as 85.9 %, and the identical rows 60 and 70 MHz (340 of 384) are printed as 88.6 % and 88.7 %. The normal CP tables print nominal percentages (40 % for 8 of 18 samples in one table, 44.4 % in another).
+- **Interpretation chosen**: the column is informative; the window lengths in samples are used.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.evmWindows`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810409: Numbering and typing errors in the performance tables
+
+- **TS / clause**: TS 38.104, clauses 8 and 11
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: clause 8.2.8.2 refers to tables 8.2.4.8-1 to 8.2.4.8-4 instead of 8.2.8.2-1 to 8.2.8.2-4; one table of clause 11.4.2.2.2 is captioned 11.4.2.2.22-4; two tables are captioned 11.3.2.7.2.2-1; table 8.3.13.2-2 contains a stray backquote; table 8.2.9.2-2 has an unmatched bracket; a channel model is written TDLC-300-100.
+- **Interpretation chosen**: the obvious reading is used; the second table 11.3.2.7.2.2-1 is numbered 2.
+- **Alternatives**: none.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.Perf.tables11_4_2_2_2`, `FiveGLean.TS38104.Perf.tables11_3_2_7_2_2`, `FiveGLean.TS38104.Perf.tables8_2_8_2`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
+### AMB-3810410: Values in square brackets
+
+- **TS / clause**: TS 38.104, clauses 10.8.3 and C.5.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: the interfering signal offsets of table 10.8.3-2 and the FR2-2 window lengths of tables C.5.2-2a and C.5.2-2b are still in square brackets, which marks them as not final.
+- **Interpretation chosen**: the bracketed values are used; the EVM window rows carry a `bracketed` flag.
+- **Alternatives**: leave them undefined.
+- **CR reference**: none.
+- **Affected Lean declarations**: `FiveGLean.TS38104.otaImdOffsetsFr22`, `FiveGLean.TS38104.evmWindows`.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
