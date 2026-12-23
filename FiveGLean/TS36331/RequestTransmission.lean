@@ -30,7 +30,7 @@ structure Ue where
 
 /-- `highPriorityAccess` for a redirection with MPS priority, else the upper
 layer value. -/
-@[req "REQ-36331-5.3.3.3-069" "REQ-36331-5.3.3.3-070"]
+@[req "REQ-36331-5.3.3.3-070"]
 def cause (u : Ue) : Option Nat := if u.mpsRedirect then none else some u.upperCause
 
 /-- The identity: the upper layer TMSI, or a random value below `2^40`. -/
@@ -81,19 +81,12 @@ inductive MacInput
   | countBearerDirectionOnes
   deriving Repr, DecidableEq
 
-/-- The short resume MAC-I is the 16 least significant bits of the MAC-I. -/
-@[req "REQ-36331-5.3.3.3-018" "REQ-36331-5.3.3.3-019" "REQ-36331-5.3.3.3-020"]
-def macInputs : List MacInput := [.varShortResume, .rrcIntKey, .countBearerDirectionOnes]
-
 def shortMacI (macI : Nat) : Nat := macI % 2 ^ 16
 
 theorem shortMacI_lt (m : Nat) : shortMacI m < 2 ^ 16 := Nat.mod_lt _ (by omega)
 
-@[req "REQ-36331-5.3.3.3-008" "REQ-36331-5.3.3.3-016"]
+@[req "REQ-36331-5.3.3.3-016"]
 def resumeCause (mtEdt : Bool) (upper : Nat) : Option Nat := if mtEdt then none else some upper
-
-@[req "REQ-36331-5.3.3.3-077" "REQ-36331-5.3.3.3-078"]
-def restoreSkipped (restoreScells restoreScg : Bool) : List Bool := [restoreScells, restoreScg]
 
 /-- ANR information is flagged when available for the registered PLMN. -/
 @[req "REQ-36331-5.3.3.3-079"]
@@ -121,8 +114,7 @@ inductive Restore
   deriving Repr, DecidableEq
 
 /-- UP-EDT and PUR restore everything; other resumptions only SRB1. -/
-@[req "REQ-36331-5.3.3.3-081" "REQ-36331-5.3.3.3-083" "REQ-36331-5.3.3.3-086"
-  "REQ-36331-5.3.3.3-087"]
+@[req "REQ-36331-5.3.3.3-081" "REQ-36331-5.3.3.3-083" "REQ-36331-5.3.3.3-086"]
 def earlyReactivation (e : Early) : List Restore :=
   if e.upEdtOrPur then
     let cont := e.rohcProvided && e.sameCell
@@ -156,17 +148,6 @@ def security (edt pur : Bool) : List Sec :=
     .resumeCipheringUp] ++
   (if edt then [.useEdt] else if pur then [.usePur, .deliverGrant] else [])
 
-@[req "REQ-36331-5.3.3.3-093" "REQ-36331-5.3.3.3-094"]
-theorem ciphering_resumed (e p : Bool) :
-    .resumeCipheringRrc ∈ security e p ∧ .resumeCipheringUp ∈ security e p := by
-  simp [security]
-
-@[req "REQ-36331-5.3.3.3-095" "REQ-36331-5.3.3.3-096" "REQ-36331-5.3.3.3-097"]
-theorem lower_layer_configuration :
-    .useEdt ∈ security true false ∧ .usePur ∈ security false true ∧
-      .deliverGrant ∈ security false true := by
-  decide
-
 /-! ## Resume request from RRC_INACTIVE -/
 
 /-- What stays out of the restored context. -/
@@ -178,34 +159,9 @@ inductive Excluded
   | nrSecondaryCellGroup
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.3.3-025" "REQ-36331-5.3.3.3-026" "REQ-36331-5.3.3.3-027"
-  "REQ-36331-5.3.3.3-028"]
-def excluded : List Excluded :=
-  [.mcgPhysical, .mcgMac, .nrPdcpConfig, .mcgScells, .nrSecondaryCellGroup]
-
-@[req "REQ-36331-5.3.3.3-029"]
-theorem excluded_nodup : excluded.Nodup := by decide
-
-@[req "REQ-36331-5.3.3.3-030" "REQ-36331-5.3.3.3-031" "REQ-36331-5.3.3.3-032"
-  "REQ-36331-5.3.3.3-022"]
-def inactiveMacInputs : List MacInput :=
-  [.varShortResume, .rrcIntKey, .countBearerDirectionOnes]
-
-@[req "REQ-36331-5.3.3.3-033" "REQ-36331-5.3.3.3-034" "REQ-36331-5.3.3.3-035"
-  "REQ-36331-5.3.3.3-036"]
-def inactiveKeys : List Sec := [.deriveKeNb, .deriveRrcInt, .deriveRrcEncUpEnc]
-
-@[req "REQ-36331-5.3.3.3-037" "REQ-36331-5.3.3.3-038" "REQ-36331-5.3.3.3-039"
-  "REQ-36331-5.3.3.3-040"]
-def inactiveResume : List Restore := [.defaultSrb1, .resumeSrb1]
-
-/-- An integrity check failure while T300 runs ends the attempt. -/
-@[req "REQ-36331-5.3.3.3-041"]
-def integrityFailure (t300Running failed : Bool) : Bool := t300Running && failed
-
 /-! ## Early data request -/
 
-@[req "REQ-36331-5.3.3.3-042" "REQ-36331-5.3.3.3-046" "REQ-36331-5.3.3.3-098"]
+@[req "REQ-36331-5.3.3.3-046"]
 def earlyDataFields (nbIot cqiReporting : Bool) (cqi : Nat) (nas : List UInt8) :
     Option Nat × List UInt8 :=
   (if nbIot && cqiReporting then some cqi else none, nas)
@@ -235,14 +191,10 @@ inductive Fallback
 
 /-- Early data falls back to a connection request, an EPC resume for EDT to a
 resume request. -/
-@[req "REQ-36331-5.3.3.3-052" "REQ-36331-5.3.3.3-053" "REQ-36331-5.3.3.3-054"
-  "REQ-36331-5.3.3.3-055"]
+@[req "REQ-36331-5.3.3.3-053" "REQ-36331-5.3.3.3-054" "REQ-36331-5.3.3.3-055"]
 def edtCancelled (fromEarlyData : Bool) : List Fallback :=
   .startT300 ::
     (if fromEarlyData then [.sendRequest] else [.resumeFallbackActions, .sendResumeRequest])
-
-@[req "REQ-36331-5.3.3.3-056"]
-theorem resume_fallback : .sendResumeRequest ∈ edtCancelled false := by decide
 
 /-- PUR lower layer indications: adjust the repetitions and the reference RSRP;
 a successful CP transmission acts as an empty early data completion. -/

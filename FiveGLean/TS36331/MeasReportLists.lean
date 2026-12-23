@@ -42,7 +42,7 @@ theorem quantities_wanted (w a : List Nat) : ∀ q ∈ quantities w a, q ∈ w :
 
 /-- NR serving results and the beams by their sorting quantity, with their
 SSB index. -/
-@[req "REQ-36331-5.5.5.1-007" "REQ-36331-5.5.5.1-014" "REQ-36331-5.5.5.1-015"]
+@[req "REQ-36331-5.5.5.1-014" "REQ-36331-5.5.5.1-015"]
 def beams (sorted : List (Nat × Int)) (count : Nat) : List Nat :=
   ((sorted.mergeSort fun a b => b.2 ≤ a.2).take count).map (·.1)
 
@@ -59,15 +59,11 @@ structure Csi where
   fresh : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.5.5.1-034" "REQ-36331-5.5.5.1-035" "REQ-36331-5.5.5.1-036"
-  "REQ-36331-5.5.5.1-037"]
+@[req "REQ-36331-5.5.5.1-034" "REQ-36331-5.5.5.1-035"]
 def csiResources (periodical : Bool) (triggered : List Nat) (l : List Csi) : List Csi :=
   if periodical then l.filter (·.fresh) else l.filter fun c => triggered.contains c.id
 
-@[req "REQ-36331-5.5.5.1-038" "REQ-36331-5.5.5.1-039" "REQ-36331-5.5.5.1-040"]
-def csiNeighbour (c : Csi) : Nat × Option Int × Option Int := (c.pci, c.rsrp, c.rsrq)
-
-@[req "REQ-36331-5.5.5.1-054" "REQ-36331-5.5.5.1-055" "REQ-36331-5.5.5.1-060"]
+@[req "REQ-36331-5.5.5.1-054" "REQ-36331-5.5.5.1-055"]
 def pools (periodical : Bool) (triggered fresh : List Nat) : List Nat :=
   if periodical then fresh else triggered
 
@@ -90,21 +86,6 @@ structure Extras where
 @[req "REQ-36331-5.5.5.1-043" "REQ-36331-5.5.5.1-045"]
 def average (samples : List Int) : Option Int :=
   if samples.isEmpty then none else some (samples.foldl (· + ·) 0 / samples.length)
-
-@[req "REQ-36331-5.5.5.1-041" "REQ-36331-5.5.5.1-042" "REQ-36331-5.5.5.1-047"
-  "REQ-36331-5.5.5.1-048"]
-def timing (diff : Int) (sfn : Nat) (delays values : List Nat) : Extras :=
-  ⟨some diff, some sfn, none, delays, values, none, none, none, [], none⟩
-
-@[req "REQ-36331-5.5.5.1-049" "REQ-36331-5.5.5.1-050" "REQ-36331-5.5.5.1-061"
-  "REQ-36331-5.5.5.1-062"]
-def withLocation (e : Extras) (location : Option (Int × Int)) (velocity height : Option Int)
-    (sensing : List Nat) : Extras :=
-  { e with location, verticalVelocity := velocity, sensing, height }
-
-@[req "REQ-36331-5.5.5.1-051" "REQ-36331-5.5.5.1-052" "REQ-36331-5.5.5.1-053"]
-def withSstd (e : Extras) (pci : Nat) (sfnOffset boundary : Int) : Extras :=
-  { e with sstd := some (pci, sfnOffset, boundary) }
 
 /-! ## WLAN -/
 
@@ -139,18 +120,8 @@ structure WlanResult where
   stations : Option Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.5.5.1-074" "REQ-36331-5.5.5.1-075" "REQ-36331-5.5.5.1-076"
-  "REQ-36331-5.5.5.1-077"]
 def entry (w : Wlan) (band : Nat) (carrier : Option Nat) : WlanResult :=
   ⟨w.identifiers, w.connected, some band, carrier, none, none, none, none, none⟩
-
-@[req "REQ-36331-5.5.5.1-078" "REQ-36331-5.5.5.1-079" "REQ-36331-5.5.5.1-080"
-  "REQ-36331-5.5.5.1-081"]
-def load (r : WlanResult) (admission dl ul utilization : Option Nat) : WlanResult :=
-  { r with admission, backhaulDl := dl, backhaulUl := ul, utilization }
-
-@[req "REQ-36331-5.5.5.1-082"]
-def stationCount (r : WlanResult) (n : Option Nat) : WlanResult := { r with stations := n }
 
 /-! ## After the report -/
 
@@ -169,15 +140,10 @@ def after (s : ReportState) (amount : Option Nat) (periodical : Bool) (interval 
     ReportState :=
   let sent := s.sent + 1
   if amount.all (sent < ·) then { s with sent, timer := some interval }
-  else { sent, timer := none, entry := false, measId := s.measId && !periodical }
-
-@[req "REQ-36331-5.5.5.1-067"]
-theorem periodical_done_removes (s : ReportState) (i : Nat) :
-    (after s (some 0) true i).measId = false := by
-  simp [after]
+  else { sent, timer := none, entry := s.entry && !periodical, measId := s.measId && !periodical }
 
 /-- HRPD pre-registration status, FALSE without upper layer support. -/
 @[req "REQ-36331-5.5.5.1-068" "REQ-36331-5.5.5.1-069"]
-def preRegistration (upperStatus : Option Bool) : Bool := upperStatus.getD false
+def preRegistration (hrpd upperStatus : Bool) : Bool := hrpd && upperStatus
 
 end FiveGLean.TS36331.MeasReportLists

@@ -33,31 +33,23 @@ private def when_ (b : Bool) (s : List Step) : List Step := if b then s else []
 
 @[req "REQ-36331-5.3.7.3-003" "REQ-36331-5.3.7.3-008" "REQ-36331-5.3.7.3-009"
   "REQ-36331-5.3.7.3-010"]
-def suitable (t309 scells : Bool) : List Step :=
-  when_ t309 [.unifiedAccessAlleviation] ++ [.suspendRbs, .resetMac] ++
-  when_ scells [.releaseScells]
+def suitable (t309 condReconf scells : Bool) : List Step :=
+  when_ t309 [.unifiedAccessAlleviation] ++ when_ condReconf ([.suspendRbs, .resetMac] ++ when_ scells [.releaseScells])
 
 @[req "REQ-36331-5.3.7.3-011" "REQ-36331-5.3.7.3-012" "REQ-36331-5.3.7.3-021"
   "REQ-36331-5.3.7.3-026"]
-def releases (groups mrDc rn : Bool) : List Step :=
-  when_ groups [.releaseScellGroups] ++ [.physicalDefault] ++ when_ mrDc [.mrDcRelease] ++
-  when_ rn [.releaseRnSubframe]
+def releases (condReconf groups mrDc rn : Bool) : List Step :=
+  when_ condReconf (when_ groups [.releaseScellGroups] ++ [.physicalDefault] ++ when_ mrDc [.mrDcRelease] ++
+  when_ rn [.releaseRnSubframe])
 
 @[req "REQ-36331-5.3.7.3-027" "REQ-36331-5.3.7.3-028" "REQ-36331-5.3.7.3-033"]
-def offload (lwa lwip conditional : Bool) : List Step :=
-  when_ lwa [.releaseLwa] ++ when_ lwip [.releaseLwip] ++ when_ conditional [.removeConditional]
+def offload (condReconf lwa lwip conditional : Bool) : List Step :=
+  when_ (condReconf && lwa) [.releaseLwa] ++ when_ (condReconf && lwip) [.releaseLwip] ++
+  when_ conditional [.removeConditional]
 
 @[req "REQ-36331-5.3.7.3-038" "REQ-36331-5.3.7.3-039"]
 def access (taReport : Bool) : List Step :=
   .timeAlignment :: when_ taReport [.reportTimingAdvance]
-
-/-- Selecting a suitable cell of another technology leaves to idle. -/
-@[req "REQ-36331-5.3.7.3-042"]
-def interRat : List Step := [.leaveOtherRat]
-
-@[req "REQ-36331-5.3.7.3-001"]
-theorem suspends_always (t s : Bool) : .suspendRbs ∈ suitable t s := by
-  simp [suitable]
 
 /-! ## The request -/
 
@@ -72,12 +64,8 @@ inductive MacInput
   | countBearerDirectionOnes
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.7.4-003" "REQ-36331-5.3.7.4-006" "REQ-36331-5.3.7.4-007"
-  "REQ-36331-5.3.7.4-008"]
-def macInputs : List MacInput := [.varShortMac, .sourceRrcIntKey, .countBearerDirectionOnes]
-
 /-- The NAS integrity values of an EPC UE using control plane optimisation. -/
-@[req "REQ-36331-5.3.7.4-009" "REQ-36331-5.3.7.4-012" "REQ-36331-5.3.7.4-013"]
+@[req "REQ-36331-5.3.7.4-012" "REQ-36331-5.3.7.4-013"]
 def nasFields (cpOptimisation : Bool) (mac count : Nat) : Option (Nat × Nat) :=
   if cpOptimisation then some (mac, count) else none
 

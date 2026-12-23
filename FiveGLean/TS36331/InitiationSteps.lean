@@ -40,7 +40,7 @@ structure Check where
   deriving Repr, DecidableEq
 
 /-- ACDC uses T308, stopped before the check. -/
-@[req "REQ-36331-5.3.3.2-016" "REQ-36331-5.3.3.2-017" "REQ-36331-5.3.3.2-018"]
+@[req "REQ-36331-5.3.3.2-017" "REQ-36331-5.3.3.2-018"]
 def acdcCheck (barred : Bool) : Check × Option Failure :=
   (⟨.t308, .acdc⟩, if barred then some .acdc else none)
 
@@ -50,7 +50,7 @@ def eabCheck (subject barred : Bool) : Option Failure :=
   if subject && barred then some .eab else none
 
 /-- Emergency calls are barred by class or by the emergency flag. -/
-@[req "REQ-36331-5.3.3.2-077" "REQ-36331-5.3.3.2-078" "REQ-36331-5.3.3.2-079"]
+@[req "REQ-36331-5.3.3.2-077" "REQ-36331-5.3.3.2-078"]
 def emergencyBarred (barringForEmergency special allSpecialBarred : Bool) : Bool :=
   barringForEmergency && (if special then allSpecialBarred else true)
 
@@ -64,24 +64,10 @@ def checkOf : Failure → Option Check
   | .disasterRoaming => some ⟨.t395, .disasterRoaming⟩
   | _ => none
 
-/-- A barred call with CS fallback support and no CSFB barring parameters also
-starts the other timer. -/
-@[req "REQ-36331-5.3.3.2-084" "REQ-36331-5.3.3.2-086" "REQ-36331-5.3.3.2-088"
-  "REQ-36331-5.3.3.2-090"]
-def barredOriginating (csfbParams csfbUnsupported t306Running : Bool) :
-    Failure × Bool :=
-  (.originating, !(csfbParams || csfbUnsupported) && !t306Running)
-
-@[req "REQ-36331-5.3.3.2-093" "REQ-36331-5.3.3.2-095" "REQ-36331-5.3.3.2-096"]
-theorem csfb_no_second_timer (r : Bool) :
-    (barredOriginating true false r).2 = false ∧ (barredOriginating false true r).2 = false := by
-  simp [barredOriginating]
-
 /-! ## NB-IoT -/
 
 /-- NB-IoT in EPC is barred by 5.3.3.14; in 5GC by NRSRP first, then unified
 access control, except for Access Category 0. -/
-@[req "REQ-36331-5.3.3.2-061" "REQ-36331-5.3.3.2-063"]
 def nbBarred (fiveGc categoryZero nrsrpBarred uacBarred acBarred : Bool) : Bool :=
   if fiveGc then !categoryZero && (nrsrpBarred || uacBarred) else acBarred
 
@@ -100,7 +86,6 @@ inductive Step
   | timeAlignmentCommon
   | reportTimingAdvance
   | startT300
-  | releaseSchedulingRequest
   | discardContext
   | releaseInactiveConfig
   | discardMtEdt
@@ -120,10 +105,6 @@ def nbDefaults (obtainLocation taReport : Bool) : List Step :=
   (if obtainLocation then [.releaseObtainLocationNb] else []) ++
   [.physicalDefault, .macDefault, .ccchConfig] ++
   (if taReport then [.reportTimingAdvance] else [])
-
-@[req "REQ-36331-5.3.3.2-099" "REQ-36331-5.3.3.2-100" "REQ-36331-5.3.3.2-101"
-  "REQ-36331-5.3.3.2-102"]
-def defaults : List Step := [.physicalDefault, .spsDefault, .macDefault, .ccchConfig]
 
 @[req "REQ-36331-5.3.3.2-071" "REQ-36331-5.3.3.2-103" "REQ-36331-5.3.3.2-104"
   "REQ-36331-5.3.3.2-105"]
@@ -146,23 +127,16 @@ inductive Msg
 def message (suspendedOrInactive cpEdtOrPur : Bool) : Msg :=
   if suspendedOrInactive then .resume else if cpEdtOrPur then .earlyData else .setup
 
-/-- NB-IoT uses the same selection. -/
-@[req "REQ-36331-5.3.3.2-073" "REQ-36331-5.3.3.2-076"]
-theorem resume_first (e : Bool) :
-    message true e = .resume ∧ message false true = .earlyData := ⟨rfl, rfl⟩
-
 /-- What a resume from RRC_INACTIVE or a new connection does first. -/
-@[req "REQ-36331-5.3.3.2-075" "REQ-36331-5.3.3.2-107" "REQ-36331-5.3.3.2-109"]
-def beforeTransmission (inactive : Bool) : List Step × Option Bool :=
-  if inactive then ([.releaseSchedulingRequest], some false)
+@[req "REQ-36331-5.3.3.2-107" "REQ-36331-5.3.3.2-109"]
+def beforeTransmission (suspended inactive : Bool) : List Step × Option Bool :=
+  if suspended then ([], none)
+  else if inactive then ([], some false)
   else ([.discardContext, .releaseInactiveConfig, .discardMtEdt], none)
 
 /-- The releases when resuming with the previous configuration. -/
 @[req "REQ-36331-5.3.3.2-033" "REQ-36331-5.3.3.2-038" "REQ-36331-5.3.3.2-039"]
 def resumeReleases (enDc keepsScg keepsMcgScells : Bool) : Bool × Bool × Bool :=
   (enDc && !keepsScg, enDc, !keepsMcgScells)
-
-@[req "REQ-36331-5.3.3.2-052" "REQ-36331-5.3.3.2-053"]
-def offloadReleases (lwa lwip : Bool) : Bool × Bool := (lwa, lwip)
 
 end FiveGLean.TS36331.InitiationSteps

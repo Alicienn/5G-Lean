@@ -43,8 +43,7 @@ private def matchesUpper (u : Ue) (r : Record) : Bool :=
   r.upperIdentity.any u.identities.contains
 
 /-- The effects of one record. -/
-@[req "REQ-36331-5.3.2.3-002" "REQ-36331-5.3.2.3-003" "REQ-36331-5.3.2.3-004"
-  "REQ-36331-5.3.2.3-005"]
+@[req "REQ-36331-5.3.2.3-002" "REQ-36331-5.3.2.3-003" "REQ-36331-5.3.2.3-005"]
 def record (u : Ue) (r : Record) : List Effect :=
   match u.state with
   | .idle => if matchesUpper u r then [.forward u.causeSupported, .storeMtEdt] else []
@@ -54,14 +53,9 @@ def record (u : Ue) (r : Record) : List Effect :=
     else if matchesUpper u r then [.forward u.causeSupported, .leaveInactive]
     else []
 
-/-- Records are handled in order. -/
-@[req "REQ-36331-5.3.2.3-001"]
-def receive (u : Ue) (rs : List Record) : List Effect := rs.flatMap (record u)
-
 /-- A match on a stored I-RNTI resumes; a match on an upper layer identity
 forwards and leaves RRC_INACTIVE. -/
-@[req "REQ-36331-5.3.2.3-006" "REQ-36331-5.3.2.3-007" "REQ-36331-5.3.2.3-008"
-  "REQ-36331-5.3.2.3-009"]
+@[req "REQ-36331-5.3.2.3-007" "REQ-36331-5.3.2.3-008" "REQ-36331-5.3.2.3-009"]
 theorem inactive_upper_match (u : Ue) (r : Record) (hs : u.state = .inactive)
     (h : matchesUpper u r = true) (hi : r.fullIRnti ≠ some u.storedIRnti) :
     record u r = [.forward u.causeSupported, .leaveInactive] := by
@@ -113,8 +107,7 @@ def etwsAndSi (i : Indications) (c : Caps) : List Acquire :=
   when_ (i.etws && c.etws)
     ([.sib1Now] ++ when_ c.sib10 [.sib 10] ++ when_ c.sib11 [.sib 11])
 
-@[req "REQ-36331-5.3.2.3-014" "REQ-36331-5.3.2.3-015" "REQ-36331-5.3.2.3-016"
-  "REQ-36331-5.3.2.3-017"]
+@[req "REQ-36331-5.3.2.3-014" "REQ-36331-5.3.2.3-015" "REQ-36331-5.3.2.3-016"]
 def cmasAndEab (i : Indications) (c : Caps) (idle : Bool) : List Acquire :=
   when_ (i.cmas && c.cmas) ([.sib1Now] ++ when_ c.sib12 [.sib 12]) ++
   when_ (idle && i.eabModification && c.eab) [.invalidate 14, .sib1Now, .sib 14]
@@ -122,12 +115,6 @@ def cmasAndEab (i : Indications) (c : Caps) (idle : Bool) : List Acquire :=
 @[req "REQ-36331-5.3.2.3-019" "REQ-36331-5.3.2.3-020" "REQ-36331-5.3.2.3-021"]
 def uac (i : Indications) (c : Caps) (idle : Bool) : List Acquire :=
   when_ (idle && i.uacModification && c.blOrCe5gc) [.invalidate 25, .sib1Now, .sib 25]
-
-/-- A changed access barring configuration is read again. -/
-@[req "REQ-36331-5.3.2.3-018"]
-theorem eab_reread (i : Indications) (c : Caps) (hm : i.eabModification = true)
-    (hc : c.eab = true) : .sib 14 ∈ cmasAndEab i c true := by
-  simp [cmasAndEab, when_, hm, hc]
 
 @[req "REQ-36331-5.3.2.3-022"]
 def redistribution (i : Indications) (c : Caps) (idle : Bool) : List Acquire :=

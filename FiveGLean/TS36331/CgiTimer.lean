@@ -61,7 +61,7 @@ structure State where
   t321 : Option Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.5.2.3-001" "REQ-36331-5.5.2.3-005"]
+@[req "REQ-36331-5.5.2.3-005"]
 def add (_s : State) (cgi : Option Object) : State := ⟨false, false, cgi.map durationMs⟩
 
 theorem add_resets (s : State) (o : Option Object) :

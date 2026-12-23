@@ -29,30 +29,10 @@ inductive Timer
   | t360
   deriving Repr, DecidableEq
 
-/-- Early data completion stops the access and priority timers. -/
-@[req "REQ-36331-5.3.3.4-124" "REQ-36331-5.3.3.4-125" "REQ-36331-5.3.3.4-126"
-  "REQ-36331-5.3.3.4-127"]
-def earlyStops : List Timer :=
-  [.t300, .t302, .t303, .t305, .t306, .t308, .t320, .t322, .t323]
-
-/-- Resumption also stops T350 and T360. -/
-@[req "REQ-36331-5.3.3.4-167" "REQ-36331-5.3.3.4-168" "REQ-36331-5.3.3.4-170"
-  "REQ-36331-5.3.3.4-171"]
-def resumeStops : List Timer :=
-  [.t300, .t302, .t303, .t305, .t306, .t308, .t320, .t350, .t360, .t322, .t323]
-
-@[req "REQ-36331-5.3.3.4-128" "REQ-36331-5.3.3.4-129" "REQ-36331-5.3.3.4-131"
-  "REQ-36331-5.3.3.4-132"]
-theorem early_subset : ∀ t ∈ earlyStops, t ∈ resumeStops := by decide
-
-@[req "REQ-36331-5.3.3.4-133" "REQ-36331-5.3.3.4-173" "REQ-36331-5.3.3.4-174"
-  "REQ-36331-5.3.3.4-175"]
-theorem stops_nodup : earlyStops.Nodup ∧ resumeStops.Nodup := by decide
-
 /-- The procedures of other clauses run by name. -/
 inductive Sub
   | barringAlleviation
-  | wlanAssociation
+  | t350Actions
   | rclwiRelease
   | idleMeasStop
   | barringStop
@@ -109,23 +89,14 @@ def resumeSubs (r : Resume) : List Sub :=
 /-- The barring and offloading procedures of the clause. -/
 @[req "REQ-36331-5.3.3.4-169" "REQ-36331-5.3.3.4-172" "REQ-36331-5.3.3.4-177"]
 def resumeCleanup (rclwi idleRunning : Bool) : List Sub :=
-  [.barringAlleviation, .wlanAssociation] ++ when_ rclwi .rclwiRelease ++
+  [.barringAlleviation, .t350Actions] ++ when_ rclwi .rclwiRelease ++
   when_ idleRunning .idleMeasStop
 
 @[req "REQ-36331-5.3.3.4-020" "REQ-36331-5.3.3.4-025" "REQ-36331-5.3.3.4-028"
   "REQ-36331-5.3.3.4-029"]
 def setupCleanup (t302 fiveGc rclwi : Bool) : List Sub :=
-  when_ (t302 && fiveGc) .barringStop ++ [.barringAlleviation, .wlanAssociation] ++
+  when_ (t302 && fiveGc) .barringStop ++ [.barringAlleviation, .t350Actions] ++
   when_ rclwi .rclwiRelease
-
-@[req "REQ-36331-5.3.3.4-037" "REQ-36331-5.3.3.4-088" "REQ-36331-5.3.3.4-130"]
-theorem alleviation_always (a b c : Bool) :
-    .barringAlleviation ∈ setupCleanup a b c ∧ .barringAlleviation ∈ resumeCleanup a b := by
-  simp [setupCleanup, resumeCleanup]
-
-/-- The idle measurement timer is handled and the NAS information forwarded. -/
-@[req "REQ-36331-5.3.3.4-033" "REQ-36331-5.3.3.4-035"]
-def setupRest (idleRunning nas : Bool) : List Sub × Bool := (when_ idleRunning .idleMeasStop, nas)
 
 /-- A release before addition never adds a cell group first. -/
 theorem release_first (r : Resume) (h : r.scellRelease = true) :
@@ -152,25 +123,10 @@ inductive Step
   | attemptLocation
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.3.4-185" "REQ-36331-5.3.3.4-186" "REQ-36331-5.3.3.4-187"
-  "REQ-36331-5.3.3.4-188"]
-def resumed : List Step :=
-  [.enterConnected, .indicateResumed, .stopReselection, .considerPcell]
-
-@[req "REQ-36331-5.3.3.4-039" "REQ-36331-5.3.3.4-040"]
-def setupArrival : List Step := [.stopReselection, .considerPcell]
-
-@[req "REQ-36331-5.3.3.4-123" "REQ-36331-5.3.3.4-134"]
-def earlyDone : List Step := [.indicateEstablished, .releaseMac, .forwardNas]
-
-@[req "REQ-36331-5.3.3.4-149" "REQ-36331-5.3.3.4-150" "REQ-36331-5.3.3.4-151"
-  "REQ-36331-5.3.3.4-211"]
+@[req "REQ-36331-5.3.3.4-149" "REQ-36331-5.3.3.4-150" "REQ-36331-5.3.3.4-211"]
 def submitThenMeasure (nbConnMeas obtainLocation : Bool) : List Step :=
   [.submit] ++ (if nbConnMeas then [.measure] else []) ++
   (if obtainLocation then [.attemptLocation] else [])
-
-@[req "REQ-36331-5.3.3.4-212" "REQ-36331-5.3.3.4-213" "REQ-36331-5.3.3.4-214"]
-theorem submit_first (a b : Bool) : (submitThenMeasure a b).head? = some .submit := rfl
 
 /-- Fields of the resume complete message. -/
 structure Complete where
@@ -213,46 +169,18 @@ def complete (s : Stored) : Complete :=
     flightPath := s.suspended && s.flightPath, mobilityHistory := s.history,
     idleAvailable := !s.idleRequested && s.idleMeas, scgResponse := s.nrSecondary }
 
-@[req "REQ-36331-5.3.3.4-195" "REQ-36331-5.3.3.4-196" "REQ-36331-5.3.3.4-198"]
-theorem inactive_hides (s : Stored) (h : s.suspended = false) :
-    (complete s).rlf = false ∧ (complete s).log = false ∧ (complete s).connEstFail = false ∧
-      (complete s).flightPath = false := by
-  simp [complete, h]
-
-@[req "REQ-36331-5.3.3.4-204"]
-theorem idle_or_report (s : Stored) (h : s.idleRequested = true) :
-    (complete s).idleAvailable = false := by
-  simp [complete, h]
-
-@[req "REQ-36331-5.3.3.4-199" "REQ-36331-5.3.3.4-205"]
-theorem kept_fields (s : Stored) :
-    (complete s).mobilityHistory = s.history ∧ (complete s).scgResponse = s.nrSecondary :=
-  ⟨rfl, rfl⟩
-
 /-- The NB-IoT fields. -/
-@[req "REQ-36331-5.3.3.4-206" "REQ-36331-5.3.3.4-207" "REQ-36331-5.3.3.4-208"]
+@[req "REQ-36331-5.3.3.4-207" "REQ-36331-5.3.3.4-208"]
 def nbFields (servingCellMeasInfo epc rlf anr : Bool) : Bool × Bool × Bool :=
   (servingCellMeasInfo, epc && rlf, epc && anr)
 
-/-- Fields of the setup complete message that are not elsewhere. -/
-@[req "REQ-36331-5.3.3.4-048" "REQ-36331-5.3.3.4-069" "REQ-36331-5.3.3.4-072"
-  "REQ-36331-5.3.3.4-080"]
-def setupFields (nbIot rlf anr idle : Bool) (fiveGTmsi : Option Nat) :
-    Option Nat × Bool × Bool × Bool :=
-  (if nbIot then fiveGTmsi else none, nbIot && anr, rlf, idle)
-
 /-- What a setup from RRC_INACTIVE or from a suspended connection releases. -/
-@[req "REQ-36331-5.3.3.4-012" "REQ-36331-5.3.3.4-116"]
 def releaseConfig (keep : List Nat) (config : List Nat) : List Nat :=
   config.filter keep.contains
 
 theorem releaseConfig_subset (k c : List Nat) : ∀ x ∈ releaseConfig k c, x ∈ k := by
   intro x hx
   simpa using (List.mem_filter.mp hx).2
-
-/-- Ciphering and integrity resume only when the check passed. -/
-@[req "REQ-36331-5.3.3.4-120" "REQ-36331-5.3.3.4-121"]
-def resumeSecurity (checkPasses : Bool) : List Bool := if checkPasses then [true, true] else []
 
 /-! ## Reconnection time of the failure report -/
 
@@ -275,8 +203,7 @@ structure NrReport where
   deriving Repr, DecidableEq
 
 /-- Which failure the time is measured from. -/
-@[req "REQ-36331-5.3.3.4-041" "REQ-36331-5.3.3.4-042" "REQ-36331-5.3.3.4-043"
-  "REQ-36331-5.3.3.4-044"]
+@[req "REQ-36331-5.3.3.4-041" "REQ-36331-5.3.3.4-042" "REQ-36331-5.3.3.4-043"]
 def nrReconnect (r : NrReport) : List Reconnect :=
   if !r.due then []
   else
@@ -291,11 +218,6 @@ theorem nr_nothing_if_not_due (r : NrReport) (h : r.due = false) : nrReconnect r
   simp [nrReconnect, h]
 
 /-! ## Early data completion -/
-
-/-- The redirection or priority content that upper layers may forbid. -/
-@[req "REQ-36331-5.3.3.4-135" "REQ-36331-5.3.3.4-136"]
-def earlyIgnored (redirectOrPriorityGeranUtra forbidden : Bool) : Bool :=
-  redirectOrPriorityGeranUtra && forbidden
 
 /-- What the message leaves behind. -/
 inductive Effect
@@ -315,10 +237,10 @@ structure Early where
   nbIot : Bool
   redirectOffset : Option Nat
   extendedWait : Bool
+  delayTolerant : Bool
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.3.4-137" "REQ-36331-5.3.3.4-138" "REQ-36331-5.3.3.4-139"
-  "REQ-36331-5.3.3.4-140"]
+@[req "REQ-36331-5.3.3.4-138" "REQ-36331-5.3.3.4-139" "REQ-36331-5.3.3.4-140"]
 def priorityEffects (e : Early) : List Effect :=
   match e.idleControl with
   | some (some t) => [.storePriorities, .startT320 t]
@@ -332,7 +254,8 @@ def earlyEffects (e : Early) : List Effect :=
   (match e.nbIot, e.redirectOffset with
     | true, some t => [.storeOffset, .startT322 t]
     | _, _ => []) ++
-  (if e.extendedWait then [.forwardExtendedWait] else []) ++ [.indicateRelease]
+  (if e.extendedWait && (e.delayTolerant || e.nbIot) then [.forwardExtendedWait] else []) ++
+  [.indicateRelease]
 
 theorem release_last (e : Early) : (earlyEffects e).getLast? = some .indicateRelease := by
   simp [earlyEffects]

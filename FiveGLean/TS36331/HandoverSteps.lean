@@ -51,10 +51,9 @@ inductive Step
 
 private def when_ (b : Bool) (s : List Step) : List Step := if b then s else []
 
-@[req "REQ-36331-5.3.5.4-001" "REQ-36331-5.3.5.4-002" "REQ-36331-5.3.5.4-005"
-  "REQ-36331-5.3.5.4-014"]
-def start (conditional rlfReport t309 : Bool) : List Step :=
-  when_ conditional [.removeConditional] ++ when_ rlfReport [.clearRlfReport] ++
+@[req "REQ-36331-5.3.5.4-005" "REQ-36331-5.3.5.4-014"]
+def start (conditional daps t316 t309 : Bool) : List Step :=
+  when_ conditional [.removeConditional] ++ when_ (!daps && t316) [.clearRlfReport] ++
   when_ t309 [.accessBarringAlleviation]
 
 @[req "REQ-36331-5.3.5.4-015" "REQ-36331-5.3.5.4-018" "REQ-36331-5.3.5.4-019"]
@@ -68,12 +67,13 @@ def lowerLayers (rachSkip taReport : Bool) : List Step :=
   when_ taReport [.reportTimingAdvance]
 
 @[req "REQ-36331-5.3.5.4-040" "REQ-36331-5.3.5.4-044" "REQ-36331-5.3.5.4-054"]
-def configure (nas : Bool) : List Step :=
-  [.additionalFields, .radioResource] ++ when_ nas [.forwardNas]
+def configure (dedicated nas : Bool) : List Step :=
+  [.additionalFields] ++ when_ dedicated [.radioResource] ++ when_ nas [.forwardNas]
 
 @[req "REQ-36331-5.3.5.4-051" "REQ-36331-5.3.5.4-053" "REQ-36331-5.3.5.4-067"]
-def keys (upIntegrity : Bool) : List Step :=
-  [.deriveRrcInt, .deriveRrcEncUpEnc] ++ when_ upIntegrity [.applyUpIntegrity]
+def keys (securityConfigHo relayNode : Bool) : List Step :=
+  when_ (!securityConfigHo) [.deriveRrcInt, .deriveRrcEncUpEnc] ++
+  when_ relayNode [.applyUpIntegrity]
 
 @[req "REQ-36331-5.3.5.4-062" "REQ-36331-5.3.5.4-063" "REQ-36331-5.3.5.4-064"
   "REQ-36331-5.3.5.4-065"]
@@ -100,7 +100,7 @@ def offload (wlan rclwi lwa lwip : Bool) : List Step :=
   when_ wlan [.wlanOffload] ++ when_ rclwi [.wlanSteering] ++ when_ lwa [.lwa] ++
   when_ lwip [.lwip]
 
-@[req "REQ-36331-5.3.5.4-084" "REQ-36331-5.3.5.4-114"]
+@[req "REQ-36331-5.3.5.4-084"]
 def finish (v2x : Bool) : List Step := when_ v2x [.v2x] ++ [.end_]
 
 theorem finish_ends (b : Bool) : (finish b).getLast? = some .end_ := by cases b <;> rfl

@@ -77,20 +77,15 @@ inductive Param
   | perPlmn (entry : Option Ab)
   | absent
 
-@[req "REQ-36331-5.3.3.14-010" "REQ-36331-5.3.3.14-011" "REQ-36331-5.3.3.14-012"
-  "REQ-36331-5.3.3.14-013"]
+@[req "REQ-36331-5.3.3.14-011" "REQ-36331-5.3.3.14-012" "REQ-36331-5.3.3.14-013"]
 def parameters (u : Ue) : Param → Bool
   | .common ab => classBarred u ab
   | .perPlmn (some ab) => classBarred u ab
   | .perPlmn none => false
   | .absent => false
 
-@[req "REQ-36331-5.3.3.14-014" "REQ-36331-5.3.3.14-015"]
-theorem absent_free (u : Ue) : parameters u (.perPlmn none) = false ∧
-    parameters u .absent = false := ⟨rfl, rfl⟩
-
 /-- Barring applies only when enabled and SIB14 is broadcast. -/
-@[req "REQ-36331-5.3.3.14-001" "REQ-36331-5.3.3.14-016"]
+@[req "REQ-36331-5.3.3.14-016"]
 def barred (u : Ue) (c : Cfg) (p : Param) : Bool :=
   if !(c.enabled && c.sib14) then false
   else

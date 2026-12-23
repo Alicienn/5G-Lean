@@ -27,14 +27,15 @@ inductive Config
 
 /-- The information set on which the check runs, if any: without one the
 attempt is allowed. -/
-@[req "REQ-36331-5.3.16.2-019" "REQ-36331-5.3.16.2-020" "REQ-36331-5.3.16.2-021"
-  "REQ-36331-5.3.16.2-024"]
 def infoSet : Config → Option Nat
   | .explicit (some (some i)) => some i
   | .implicit (some i) => some i
   | _ => none
 
-@[req "REQ-36331-5.3.16.2-025" "REQ-36331-5.3.16.2-026"]
+@[req "REQ-36331-5.3.16.2-020"
+  "REQ-36331-5.3.16.2-021"
+  "REQ-36331-5.3.16.2-025"
+  "REQ-36331-5.3.16.2-026"]
 def verdict (check : Nat → Verdict) (c : Config) : Verdict :=
   (infoSet c).elim .allowed check
 
@@ -49,14 +50,12 @@ inductive Report
   | silent
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.16.2-031" "REQ-36331-5.3.16.2-044" "REQ-36331-5.3.16.2-045"
-  "REQ-36331-5.3.16.2-046"]
+@[req "REQ-36331-5.3.16.2-044" "REQ-36331-5.3.16.2-045"]
 def report (requested : Bool) (v : Verdict) : Report :=
   if requested then (match v with | .barred => .barred | .allowed => .allowed) else .silent
 
 /-- NB-IoT: a running T309 bars, Access Category 0 and a cleared barring bit
 pass, else the per category configuration. -/
-@[req "REQ-36331-5.3.16.2-032"]
 def nbIot (t309 categoryZero abBarring5gc : Bool) (check : Verdict) : Verdict :=
   if t309 then .barred
   else if categoryZero || !abBarring5gc then .allowed

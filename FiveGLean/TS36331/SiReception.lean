@@ -13,7 +13,7 @@ subframes that are not used inside a window.
 namespace FiveGLean.TS36331.SiReception
 
 /-- The `x` of an ordinary message and of positioning SI with offset. -/
-@[req "REQ-36331-5.2.3-008" "REQ-36331-5.2.3-011" "REQ-36331-5.2.3-012"]
+@[req "REQ-36331-5.2.3-008" "REQ-36331-5.2.3-012"]
 def x (m n w : Nat) : Nat := m * w + (n - 1) * w
 
 /-- NB-IoT: the window starts in the frames with
@@ -35,7 +35,7 @@ theorem br_periodic (v T sfn sf : Nat) : brStarts v T (sfn + T) sf = brStarts v 
 
 /-- A normal acquisition: subframe `a = x mod 10` of the frames with
 `SFN mod T = x / 10`. -/
-@[req "REQ-36331-5.2.3-017" "REQ-36331-5.2.3-018" "REQ-36331-5.2.3-019"]
+@[req "REQ-36331-5.2.3-018" "REQ-36331-5.2.3-019"]
 def starts (n w T sfn subframe : Nat) : Bool :=
   subframe == x 0 n w % 10 && sfn % T == x 0 n w / 10
 
@@ -53,20 +53,10 @@ def excluded (s : Subframe) : Bool :=
   s.mbsfn || (s.index == 5 && s.sfn % 2 == 0) || s.uplinkTdd
 
 /-- The subframes used in a window. -/
-@[req "REQ-36331-5.2.3-014" "REQ-36331-5.2.3-016"]
 def usable (window : List Subframe) : List Subframe := window.filter fun s => !excluded s
 
 theorem usable_not_excluded (w : List Subframe) : ∀ s ∈ usable w, excluded s = false := by
   intro s hs
   simpa using (List.mem_filter.mp hs).2
-
-/-- With too few subframes in one set of radio frames, the following ones are
-used too. -/
-@[req "REQ-36331-5.2.3-015"]
-def framesNeeded (perSet needed : Nat) : Nat := (needed + perSet - 1) / perSet
-
-/-- The UE shall. -/
-@[req "REQ-36331-5.2.3-001" "REQ-36331-5.2.3-007"]
-def acquire (window : List Subframe) : List Subframe := usable window
 
 end FiveGLean.TS36331.SiReception

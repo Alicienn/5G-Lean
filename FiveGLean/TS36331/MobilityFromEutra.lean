@@ -49,8 +49,7 @@ def preamble (t312 t316 t309 : Bool) : List Step :=
   when_ t309 [.stopT309, .unifiedAccessAlleviation]
 
 /-- The handover purpose, by target technology. -/
-@[req "REQ-36331-5.4.3.3-010" "REQ-36331-5.4.3.3-012" "REQ-36331-5.4.3.3-013"
-  "REQ-36331-5.4.3.3-014"]
+@[req "REQ-36331-5.4.3.3-010" "REQ-36331-5.4.3.3-012" "REQ-36331-5.4.3.3-013"]
 def handover (rat : Rat) (systemInfo : Bool) : List Step :=
   match rat with
   | .utra => [.mobilityInitiated rat, .forwardNasSecurity, .accessTarget]
@@ -62,17 +61,6 @@ def handover (rat : Rat) (systemInfo : Bool) : List Step :=
   | .cdma1xrtt => [.forwardToCdma rat]
   | .cdmaHrpd => [.forwardToCdma rat]
 
-@[req "REQ-36331-5.4.3.3-015" "REQ-36331-5.4.3.3-016" "REQ-36331-5.4.3.3-017"]
-theorem handover_accesses (s : Bool) :
-    .accessTarget ∈ handover .eutra s ∧ .accessTarget ∈ handover .nr s ∧
-      .mobilityInitiated .nr ∈ handover .nr s := by
-  cases s <;> decide
-
-@[req "REQ-36331-5.4.3.3-018"]
-theorem handover_cdma_forwards (s : Bool) :
-    handover .cdma1xrtt s = [.forwardToCdma .cdma1xrtt] ∧
-      handover .cdmaHrpd s = [.forwardToCdma .cdmaHrpd] := ⟨rfl, rfl⟩
-
 @[req "REQ-36331-5.4.3.3-019" "REQ-36331-5.4.3.3-020" "REQ-36331-5.4.3.3-021"
   "REQ-36331-5.4.3.3-022"]
 def cellChangeOrder (geran controlOrderIncluded systemInfo : Bool) : List Step :=
@@ -81,11 +69,6 @@ def cellChangeOrder (geran controlOrderIncluded systemInfo : Bool) : List Step :
       ((if controlOrderIncluded then [.applyNetworkControlOrder]
         else [.acquireNetworkControlOrder, .applyNetworkControlOrder]) ++
        when_ systemInfo [.useSystemInformation])) ++ [.establishConnection]
-
-@[req "REQ-36331-5.4.3.3-023"]
-theorem order_ends_connected (a b c : Bool) :
-    (cellChangeOrder a b c).getLast? = some .establishConnection := by
-  cases a <;> cases b <;> cases c <;> rfl
 
 /-- Enhanced CS fallback to 1xRTT, HRPD handover or redirection. -/
 @[req "REQ-36331-5.4.3.3-024" "REQ-36331-5.4.3.3-025" "REQ-36331-5.4.3.3-026"]

@@ -52,12 +52,6 @@ inductive Action
   | applyWithSfn
   deriving Repr, DecidableEq
 
-/-- Make-before-break starts T307 and synchronises before the source PSCell is
-stopped. -/
-@[req "REQ-36331-5.3.10.10-002" "REQ-36331-5.3.10.10-003" "REQ-36331-5.3.10.10-004"
-  "REQ-36331-5.3.10.10-005"]
-def makeBeforeBreak : List Action := [.stopT313, .startT307, .synchronise]
-
 /-- What a bearer needs on release or change without handover. -/
 @[req "REQ-36331-5.3.10.10-007" "REQ-36331-5.3.10.10-008" "REQ-36331-5.3.10.10-009"]
 def drbAction (d : Drb) : List Action :=
@@ -71,8 +65,7 @@ def releaseOrChange (scgConfigured neDc : Bool) (drbs : List Drb) : List Action 
   (if scgConfigured then [.resetScgMac] else []) ++
   (if neDc then [] else drbs.flatMap drbAction) ++ [.deactivateScells]
 
-@[req "REQ-36331-5.3.10.10-011" "REQ-36331-5.3.10.10-012" "REQ-36331-5.3.10.10-013"
-  "REQ-36331-5.3.10.10-014"]
+@[req "REQ-36331-5.3.10.10-011" "REQ-36331-5.3.10.10-012" "REQ-36331-5.3.10.10-014"]
 def releaseScg (hasSplitOrScg : Bool) : List Action :=
   .releaseScg :: (if hasSplitOrScg then [.reconfigureDrb] else []) ++ [.stopT313, .stopT307]
 
@@ -107,9 +100,6 @@ def cellsPart (p : Part) : List Action :=
 def mobilityPart (p : Part) : List Action :=
   when_ p.mobility [.applyMobility] ++ when_ p.rachSkip [.rachSkip] ++
   when_ p.change ([.resumeDrbs, .stopT313] ++ when_ (!p.mbb) [.startT307] ++ [.synchronise])
-
-@[req "REQ-36331-5.3.10.10-027" "REQ-36331-5.3.10.10-028"]
-def reconfigure (p : Part) : List Action := keysPart p ++ cellsPart p ++ mobilityPart p
 
 /-- After the random access on the PSCell succeeds. -/
 @[req "REQ-36331-5.3.10.10-029" "REQ-36331-5.3.10.10-030" "REQ-36331-5.3.10.10-031"

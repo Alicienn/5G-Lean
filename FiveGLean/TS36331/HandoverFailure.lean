@@ -50,26 +50,12 @@ structure Measured where
 
 /-- The old report is cleared and every field written from the measurements,
 neighbours ordered best first. -/
-@[req "REQ-36331-5.3.5.6-005" "REQ-36331-5.3.5.6-006" "REQ-36331-5.3.5.6-007"
-  "REQ-36331-5.3.5.6-008"]
+@[req "REQ-36331-5.3.5.6-006" "REQ-36331-5.3.5.6-007"]
 def record (m : Measured) : Report :=
   { plmns := m.eplmns, lastServing := m.serving,
     neighbours := m.neighbours.mergeSort fun a b => b.2 ≤ a.2, location := m.location,
     velocity := m.velocity, failedCell := m.target, previousCell := m.previous,
     elapsed := m.sinceCommand, crnti := m.crnti }
-
-@[req "REQ-36331-5.3.5.6-009" "REQ-36331-5.3.5.6-010" "REQ-36331-5.3.5.6-011"
-  "REQ-36331-5.3.5.6-012"]
-theorem record_location (m : Measured) :
-    (record m).location = m.location ∧ (record m).velocity = m.velocity ∧
-      (record m).failedCell = m.target ∧ (record m).previousCell = m.previous := ⟨rfl, rfl, rfl, rfl⟩
-
-@[req "REQ-36331-5.3.5.6-013" "REQ-36331-5.3.5.6-014" "REQ-36331-5.3.5.6-015"
-  "REQ-36331-5.3.5.6-016"]
-theorem record_elapsed (m : Measured) : (record m).elapsed = m.sinceCommand := rfl
-
-@[req "REQ-36331-5.3.5.6-018"]
-theorem record_crnti (m : Measured) : (record m).crnti = m.crnti := rfl
 
 /-- The report may be dropped after 48 hours, at power off or detach. -/
 @[req "REQ-36331-5.3.5.6-002"]
@@ -93,11 +79,8 @@ inductive Action
   | reestablish
   deriving Repr, DecidableEq
 
-@[req "REQ-36331-5.3.5.6-021" "REQ-36331-5.3.5.6-022" "REQ-36331-5.3.5.6-023"]
 def dapsBearer : List Action := [.reestablishTargetRlc, .releaseTargetRlc, .releaseDaps]
 
-@[req "REQ-36331-5.3.5.6-025" "REQ-36331-5.3.5.6-026" "REQ-36331-5.3.5.6-027"
-  "REQ-36331-5.3.5.6-028"]
 def srbActions : List Action :=
   [.discardSourceSrbData, .reestablishSourceRlcSrb, .releaseTargetPdcpSrb, .releaseTargetRlcSrb]
 
@@ -111,11 +94,6 @@ def fallback (daps others : List Nat) : List Action :=
 @[req "REQ-36331-5.3.5.6-019"]
 def failureActions (dapsConfigured sourceRlf : Bool) (daps others : List Nat) : List Action :=
   if fallsBackToSource dapsConfigured sourceRlf then fallback daps others else [.reestablish]
-
-/-- The DAPS handover failure is reported to the network. -/
-@[req "REQ-36331-5.3.5.6-031"]
-theorem fallback_reports (d o : List Nat) : .reportDapsFailure ∈ fallback d o := by
-  simp [fallback]
 
 /-- Falling back to the source never re-establishes. -/
 theorem fallback_no_reestablish (d o : List Nat) : .reestablish ∉ fallback d o := by

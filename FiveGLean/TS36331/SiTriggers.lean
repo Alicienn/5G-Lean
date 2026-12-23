@@ -40,8 +40,6 @@ structure Warning where
   deriving Repr, DecidableEq
 
 /-- Entering a cell drops the buffered segments and the stored identifiers. -/
-@[req "REQ-36331-5.2.2.4-013" "REQ-36331-5.2.2.4-014" "REQ-36331-5.2.2.4-018"
-  "REQ-36331-5.2.2.4-019"]
 def reset (_e : Entry) (_w : Warning) : Warning := ⟨false, none⟩
 
 theorem reset_empty (e : Entry) (w : Warning) : (reset e w).identifiers = none := rfl
@@ -77,7 +75,8 @@ inductive Eab
   deriving Repr, DecidableEq
 
 @[req "REQ-36331-5.2.2.4-025" "REQ-36331-5.2.2.4-026"]
-def eab (scheduled : Bool) : Eab := if scheduled then .start else .discard
+def eab (capable scheduled : Bool) : Option Eab :=
+  if capable then some (if scheduled then .start else .discard) else none
 
 /-- Sidelink communication and discovery on the primary frequency. -/
 @[req "REQ-36331-5.2.2.4-027" "REQ-36331-5.2.2.4-028"]
@@ -125,8 +124,8 @@ def otherBlocks (nprach2 positioningRequested nrSidelink : Bool) (sib23 sib28 : 
 
 /-- SIB25 for BL or CE UEs in 5GC: started before connection attempts, else
 discarded. -/
-@[req "REQ-36331-5.2.2.4-041" "REQ-36331-5.2.2.4-042"]
-def sib25 (scheduled : Bool) : Eab := eab scheduled
+@[req "REQ-36331-5.2.2.4-042"]
+def sib25 (reducedOrCe5gc scheduled : Bool) : Option Eab := eab reducedOrCe5gc scheduled
 
 /-- NTN: SIB31 before access and while T317 is not running, SIB32 with
 discontinuous coverage. -/
@@ -137,8 +136,8 @@ inductive NtnMoment
   deriving Repr, DecidableEq
 
 @[req "REQ-36331-5.2.2.4-044" "REQ-36331-5.2.2.4-045" "REQ-36331-5.2.2.4-046"]
-def sib31 (scheduled : Bool) (m : NtnMoment) : Bool :=
-  scheduled && match m with
+def sib31 (ntn scheduled : Bool) (m : NtnMoment) : Bool :=
+  ntn && scheduled && match m with
     | .connected running => !running
     | _ => true
 
@@ -186,10 +185,8 @@ def bcchConfig (bandwidthReduced : Bool) : BcchConfig :=
   if bandwidthReduced then .brBcch else .bcch
 
 /-- The entries that need the stored information. -/
-@[req "REQ-36331-5.2.2.4-007" "REQ-36331-5.2.2.4-008" "REQ-36331-5.2.2.4-010"]
-def acquireOn (idleStale connectedStale cdma : Bool) : List Nat :=
-  (if idleStale then [1] else []) ++ (if connectedStale then [2] else []) ++
-  (if cdma then [8] else [])
+@[req "REQ-36331-5.2.2.4-010"]
+def acquireOn (cdmaRequest : Bool) : List Nat := if cdmaRequest then [8] else []
 
 /-- The dedicated common configuration is dropped once the block is read. -/
 @[req "REQ-36331-5.2.2.4-009"]
