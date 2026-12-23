@@ -19,22 +19,11 @@ theorem execute_append {σ : Type} (a b : List (σ → σ)) (s : σ) :
     execute (a ++ b) s = execute b (execute a s) := by
   simp [execute, List.foldl_append]
 
-inductive Bearer where
-  | srb
-  | drb
-  | mrb
-  deriving Repr, DecidableEq
-
-/-- "Radio bearer" covers the three kinds. -/
-@[req "REQ-38331-5.1.2-004"]
-def radioBearers : List Bearer := [.srb, .drb, .mrb]
-
-theorem every_bearer_is_radio_bearer (b : Bearer) : b ∈ radioBearers := by
-  cases b <;> simp [radioBearers]
-
-/-- The response repeats the transaction identifier of the request. -/
+/-- A response carrying a transaction identifier repeats the one of the
+message that triggered it. -/
 @[req "REQ-38331-5.1.2-005"]
-def responseTransaction (request : Fin 4) : Fin 4 := request
+def responseTransaction (received : Option (Fin 4)) (responseHasField : Bool) : Option (Fin 4) :=
+  if responseHasField then received else none
 
 inductive SetupRelease (α : Type) where
   | setup (value : α)

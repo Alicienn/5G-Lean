@@ -122,7 +122,6 @@ structure RegPartialSnssai where
   deriving DecidableEq, Repr
 
 /-- Slice Usage Policy entry for an on-demand network slice. -/
-@[req "REQ-23502-4.2.2.2.2-070"]
 structure RegSliceUsagePolicy where
   snssai : RegSnssai
   onDemand : Bool
@@ -187,7 +186,6 @@ structure RegUeMmCapability where
   deriving DecidableEq, Repr
 
 /-- Unavailability information reported or assigned for NR satellite access. -/
-@[req "REQ-23502-4.2.2.2.2-032"]
 structure RegUnavailabilityInfo where
   unavailabilityType : Option Nat := none
   duration : Option Nat := none
@@ -195,7 +193,6 @@ structure RegUnavailabilityInfo where
   deriving DecidableEq, Repr
 
 /-- Paging subgrouping and WUS assistance capabilities indicated by the UE. -/
-@[req "REQ-23502-4.2.2.2.2-025" "REQ-23502-4.2.2.2.2-026"]
 structure RegPagingCaps where
   pagingProbability : Option Nat := none
   peipsSubgrouping : Bool := false
@@ -445,10 +442,40 @@ def selectAdditionalGuti (net : RegNetworkKind) (regType : RegType)
 
 /-- Compute whether to include the NAS message container in the Initial NAS
 Registration Request. -/
-@[req "REQ-23502-4.2.2.2.2-013" "REQ-23502-4.2.2.2.2-014" "REQ-23502-4.2.2.2.2-015"]
+@[req "REQ-23502-4.2.2.2.2-014" "REQ-23502-4.2.2.2.2-015"]
 def computeNasMessageContainer (hasValidNasSecCtx needsNonCleartextIes : Bool)
     (payload : Nat) : Option Nat :=
   if hasValidNasSecCtx && needsNonCleartextIes then some payload else none
+
+/-- The NAS message container of a Registration Request: only a request sent as an initial
+NAS message carries it. -/
+@[req "REQ-23502-4.2.2.2.2-013"]
+def registrationNasContainer (isInitialNas hasValidNasSecCtx needsNonCleartextIes : Bool)
+    (payload : Nat) : Option Nat :=
+  if isInitialNas && hasValidNasSecCtx && needsNonCleartextIes then some payload else none
+
+/-- The paging related information of the UE: the paging probability information is only
+sent by a UE that supports one of the three assistance informations, the subgrouping and
+LP-WUS indications as the UE holds them. -/
+@[req "REQ-23502-4.2.2.2.2-025" "REQ-23502-4.2.2.2.2-026"]
+def uePagingInfo (supportsWus supportsPeips supportsLpWusps : Bool) (caps : RegPagingCaps) :
+    RegPagingCaps :=
+  { caps with
+    pagingProbability :=
+      if supportsWus || supportsPeips || supportsLpWusps then caps.pagingProbability
+      else none }
+
+/-- Unavailability information a UE puts in the request: only with NR satellite
+discontinuous coverage or an event that will make the UE unavailable. -/
+@[req "REQ-23502-4.2.2.2.2-032"]
+def ueUnavailabilityInfo (satelliteDiscontinuous unavailabilityEvent : Bool)
+    (info : RegUnavailabilityInfo) : Option RegUnavailabilityInfo :=
+  if satelliteDiscontinuous || unavailabilityEvent then some info else none
+
+/-- The PEI a UE puts in an Emergency Registration Request, when it holds one. -/
+@[req "REQ-23502-4.2.2.2.2-062"]
+def ueEmergencyPei (regType : RegType) (pei : Option Nat) : Option Nat :=
+  if regType == .emergency then pei else none
 
 /-- Build the Security Mode Complete NAS message container in step 9b: when the
 UE had no valid 5G NAS security context in step 1, it encapsulates the entire
@@ -591,9 +618,14 @@ def selectFollowOnAndUplinkData (s : RegUeState) (inp : RegUeBuildInput) :
   if suppressForServiceGap then (false, []) else (inp.followOnRequested, inp.uplinkDataIds)
 
 /-- Include the assigned UE Radio Capability ID when the UE supports RACS. -/
-@[req "REQ-23502-4.2.2.2.2-035"]
 def selectUeRadioCapIdForReq (s : RegUeState) (cap : RegUeMmCapability) : Option Nat :=
   if cap.racs then s.ueRadioCapId else none
+
+/-- The UE Radio Capability ID information element of the request and whether it makes the
+request carry a non-cleartext IE. -/
+@[req "REQ-23502-4.2.2.2.2-035"]
+def regRadioCapIdIe (s : RegUeState) (cap : RegUeMmCapability) : Option Nat × Bool :=
+  (selectUeRadioCapIdForReq s cap, (selectUeRadioCapIdForReq s cap).isSome)
 
 /-- Include PLMN with Disaster Condition when performing a Disaster Roaming
 Registration. -/
@@ -619,7 +651,8 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
     additionalGuti := addGuti
     lastVisitedTai := s.lastVisitedTai
     nasMessageContainer :=
-      computeNasMessageContainer s.hasValidNasSecCtx inp.needsNonCleartextIes inp.nonCleartextPayload
+      registrationNasContainer (s.cm.get inp.access == .idle) s.hasValidNasSecCtx
+        (inp.needsNonCleartextIes || (regRadioCapIdIe s inp.ueMmCap).2) inp.nonCleartextPayload
     requestedNssai := reqNssai
     mappingOfRequestedNssai := buildInterPlmnMapping s.sessions
     ueMmCap := inp.ueMmCap
@@ -634,8 +667,8 @@ def ueBuildRegRequest (s : RegUeState) (inp : RegUeBuildInput) :
     pagingCaps := inp.pagingCaps
     requestedEdrx := inp.requestedEdrx
     unavailability := inp.unavailability
-    ueRadioCapId := selectUeRadioCapIdForReq s inp.ueMmCap
-    pei := if inp.regType == .emergency then s.storedIds.pei else none
+    ueRadioCapId := (regRadioCapIdIe s inp.ueMmCap).1
+    pei := ueEmergencyPei inp.regType s.storedIds.pei
     disasterPlmnId := selectDisasterPlmnId inp
     releaseRequest := inp.releaseRequest
     pagingRestrictionInfo := inp.pagingRestrictionInfo
@@ -661,8 +694,7 @@ def ueCanUseMultiUsimFeature (s : RegUeState) (feature : RegMultiUsimFeatures �
 
 /-- Apply network slicing subscription change erasure, Enhanced Coverage Restricted
 storage, Service Gap Time storage, and RACS UE Radio Capability ID update/deletion. -/
-@[req "REQ-23502-4.2.2.2.2-120" "REQ-23502-4.2.2.2.2-125" "REQ-23502-4.2.2.2.2-131"
-  "REQ-23502-4.2.2.2.2-158"]
+@[req "REQ-23502-4.2.2.2.2-158"]
 def ueApplySlicingAndCapUpdates (s : RegUeState) (acc : RegAccept) :
     List Nat × Option Bool × Option Nat × Option Nat :=
   let newSlicingPlmns :=
@@ -758,7 +790,6 @@ def ranBuildN2Params (an : RegAnParams) (tais : List TrackingArea) (cellId : Nat
 
 /-- (R)AN step 9d: store security context, EPS fallback indication, and
 authorization indications received from the AMF. -/
-@[req "REQ-23502-4.2.2.2.2-057" "REQ-23502-4.2.2.2.2-069" "REQ-23502-4.2.2.2.2-072"]
 def ranApplyContextSetup (s : RegRanState) (epsFallback : Bool)
     (iabAuth mbsrAuth ncrMtAuth : Bool) : RegRanState := {
   s with
@@ -819,7 +850,7 @@ structure RegOldAmfState where
   deriving DecidableEq, Repr
 
 /-- Old AMF step 5: verify integrity and optionally start guard timer. -/
-@[req "REQ-23502-4.2.2.2.2-045" "REQ-23502-4.2.2.2.2-048" "REQ-23502-4.2.2.2.2-049"]
+@[req "REQ-23502-4.2.2.2.2-048" "REQ-23502-4.2.2.2.2-049"]
 def oldAmfContextTransfer (s : RegOldAmfState) (integrityOk : Bool)
     (startGuardTimer : Bool) (supi : Nat) :
     RegOldAmfState × RegContextTransferResponse :=
@@ -835,7 +866,7 @@ def oldAmfContextTransfer (s : RegOldAmfState) (integrityOk : Bool)
     })
 
 /-- Old AMF step 10: handle unneeded analytics subscriptions reported by new AMF. -/
-@[req "REQ-23502-4.2.2.2.2-059" "REQ-23502-4.2.2.2.2-060"]
+@[req "REQ-23502-4.2.2.2.2-060"]
 def oldAmfUpdateAnalytics (s : RegOldAmfState) (takeOver : Bool)
     (unneededIds : List Nat) : RegOldAmfState :=
   if takeOver then { s with analyticsSubIds := [] }
@@ -898,8 +929,7 @@ structure RegUdmState where
 
 /-- UDM step 14a/19a: register serving AMF for one access, optionally persist
 in UDR, and return any previously registered AMF on the same access. -/
-@[req "REQ-23502-4.2.2.2.2-067" "REQ-23502-4.2.2.2.2-073" "REQ-23502-4.2.2.2.2-075"
-  "REQ-23502-4.2.2.2.2-092"]
+@[req "REQ-23502-4.2.2.2.2-075" "REQ-23502-4.2.2.2.2-092"]
 def udmRegisterAmf (s : RegUdmState) (access : Access) (amfId : Nat)
     (disasterRoamingInd storeInUdr subscribeSdm : Bool) : RegUdmState × Option Nat :=
   let oldAmf :=
@@ -922,7 +952,6 @@ def udmRegisterAmf (s : RegUdmState) (access : Access) (amfId : Nat)
   (s'', oldAmf)
 
 /-- UDM step 24: update Homogeneous Support of IMS Voice over PS Sessions. -/
-@[req "REQ-23502-4.2.2.2.2-160"]
 def udmUpdateHomogeneousImsVoice (s : RegUdmState) (evaluated : Bool)
     (needsUpdate : Bool) (value : Bool) : RegUdmState :=
   if evaluated && needsUpdate then { s with homogeneousImsVoice := some value } else s
@@ -937,7 +966,6 @@ structure RegPcfState where
 
 /-- PCF step 15-16: select (V-)PCF / optional H-PCF and return updated Mobility
 Restrictions and optional Slice Usage Policies. -/
-@[req "REQ-23502-4.2.2.2.2-088" "REQ-23502-4.2.2.2.2-089" "REQ-23502-4.2.2.2.2-090"]
 def pcfSelectAndUpdate (s : RegPcfState) (vPcfId : Nat) (hPcfId : Option Nat)
     (updatedRestrictions : Option Nat) (slicePolicies : List RegSliceUsagePolicy) :
     RegPcfState := {
@@ -962,7 +990,6 @@ def sessionKept (access : Access) (ueStatus : Option (List Nat)) (s : RegPduSess
 
 /-- SMF step 17/14d: release PDU sessions not present in the UE PDU session
 status (and any released by deregistration notification). -/
-@[req "REQ-23502-4.2.2.2.2-085"]
 def releaseSessionsNotInStatus (access : Access) (amfSessions : List RegPduSession)
     (ueStatus : Option (List Nat)) : List RegPduSession × List Nat :=
   let kept := amfSessions.filter (sessionKept access ueStatus)
@@ -1059,10 +1086,11 @@ structure RegAmfState where
   activatedSessionIds : List Nat := []
   deriving DecidableEq, Repr
 
-/-- Determine whether steps 4, 5, and 10 must be skipped due to handover. -/
+/-- Whether a step of the general registration is skipped because the new AMF already
+received the UE context during a handover: steps 4, 5 and 10. -/
 @[req "REQ-23502-4.2.2.2.2-046"]
-def amfSkipContextTransferForHandover (cfg : RegAmfConfig) : Bool :=
-  cfg.receivedViaHandover
+def regStepSkipped (cfg : RegAmfConfig) (step : Nat) : Bool :=
+  cfg.receivedViaHandover && [4, 5, 10].contains step
 
 /-- Determine whether steps 4 to 19 may be omitted for Periodic Registration Update. -/
 @[req "REQ-23502-4.2.2.2.2-039"]
@@ -1099,7 +1127,7 @@ def amfUeAuthenticated (cfg : RegAmfConfig) (req : RegRequest)
   !amfEmergencyAuthBypass cfg req onlyEmergencySession && (!cfg.triggerAuth || cfg.authSucceeds)
 
 /-- Determine whether PEI must be transferred encrypted (step 11). -/
-@[req "REQ-23502-4.2.2.2.2-061" "REQ-23502-4.2.2.2.2-062"]
+@[req "REQ-23502-4.2.2.2.2-061"]
 def amfPeiTransferEncrypted (req : RegRequest) (authenticated : Bool) : Bool :=
   !(req.regType == .emergency && !authenticated)
 
@@ -1115,7 +1143,7 @@ def amfComputeMessagePriorityHeader (n2 : RegN2Params) (sub : RegSubscriptionDat
   n2.establishmentCause.isPriority || sub.priorityIndication
 
 /-- Determine whether the AMF must register with the UDM (step 14a). -/
-@[req "REQ-23502-4.2.2.2.2-080" "REQ-23502-4.2.2.2.2-082"]
+@[req "REQ-23502-4.2.2.2.2-080"]
 def amfShouldRegisterWithUdm (req : RegRequest) (authenticated : Bool)
     (amfChanged : Bool) : Bool :=
   if req.regType == .emergency && !authenticated then false
@@ -1193,7 +1221,7 @@ def amfPartitionNssai (cfg : RegAmfConfig) (req : RegRequest) (sub : RegSubscrip
 /-- Allowed, Pending and Rejected lists for a registration. The AMF evaluates the
 Requested NSSAI; when none is requested, or none of the requested S-NSSAIs can be allowed
 or left pending, it evaluates the default subscribed S-NSSAIs instead. -/
-@[req "REQ-23502-4.2.2.2.2-093" "REQ-23502-4.2.2.2.2-098"]
+@[req "REQ-23502-4.2.2.2.2-098"]
 def amfEvaluateNssai (cfg : RegAmfConfig) (req : RegRequest) (sub : RegSubscriptionData) :
     List RegSnssai × List RegSnssai × List RegRejectedSnssai :=
   let requested := amfPartitionNssai cfg req sub req.requestedNssai
@@ -1256,13 +1284,12 @@ def amfPostNssaaAction (allowed : List RegSnssai) (remainingDefaults : List RegS
 
 /-- Check whether the AMF should steer the UE away from 5GC to EPS, taking
 Preferred/Supported Network Behaviour compatibility and EPC availability into account. -/
-@[req "REQ-23502-4.2.2.2.2-128" "REQ-23502-4.2.2.2.2-129"]
+@[req "REQ-23502-4.2.2.2.2-129"]
 def amfCheckSteerToEps (cfg : RegAmfConfig) (compatOk : Bool) : Bool :=
   compatOk && cfg.steerToEps && cfg.epcAvailable
 
 /-- Check whether an MBSR indication without subscription permission must be rejected
 instead of falling back to accepting with MBSR authorization information. -/
-@[req "REQ-23502-4.2.2.2.2-146"]
 def amfCheckMbsrReject (cfg : RegAmfConfig) (n2 : RegN2Params) (sub : RegSubscriptionData) :
     Bool :=
   n2.mbsrIndication && !sub.mbsrOperationAllowed && !cfg.allowMbsrFallback
@@ -1272,8 +1299,8 @@ Returns `some (cause, rejectedSnssais, authFailed)` if the request must be
 rejected, or `none` if the AMF proceeds to construct Registration Accept.
 An Emergency Registration is not subject to the restrictions of the subscription or of the
 location, nor to network slice admission. -/
-@[req "REQ-23502-4.2.2.2.2-040" "REQ-23502-4.2.2.2.2-042" "REQ-23502-4.2.2.2.2-044"
-  "REQ-23502-4.2.2.2.2-058" "REQ-23502-4.2.2.2.2-081"]
+@[req "REQ-23502-4.2.2.2.2-040" "REQ-23502-4.2.2.2.2-044"
+  "REQ-23502-4.2.2.2.2-081" "REQ-23502-4.2.2.2.2-093"]
 def amfRejectReason (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     (req : RegRequest) (sub : RegSubscriptionData) :
     Option (RegRejectCause × List RegRejectedSnssai × Bool) :=
@@ -1314,18 +1341,21 @@ def amfEffectiveFollowOnAndUplink (s : RegAmfState) (req : RegRequest) :
 when availability was not indicated as unavailable in step 14a. -/
 @[req "REQ-23502-4.2.2.2.2-087"]
 def amfShouldSyncEventExposure (cfg : RegAmfConfig) : Bool :=
-  !cfg.eventExposureAvailable
+  cfg.eventExposureAvailable
 
-/-- Construct Partially Allowed and Partially Rejected NSSAI entries when the UE
-supports partial network slice support in a Registration Area. -/
-@[req "REQ-23502-4.2.2.2.2-094" "REQ-23502-4.2.2.2.2-095"]
-def amfBuildPartialNssai (req : RegRequest) (n2 : RegN2Params)
-    (allowed : List RegSnssai) (rejected : List RegRejectedSnssai) :
-    List RegPartialSnssai × List RegPartialSnssai :=
-  if req.ueMmCap.partialSliceInRa then
-    (allowed.map fun sn => { snssai := sn, taiList := n2.tais },
-     rejected.map fun r => { snssai := r.snssai, taiList := n2.tais })
-  else ([], [])
+/-- The Partially Allowed NSSAI for a UE that supports partial slice support: with the TAI
+lists for the Registration Accept, and without them for the N2 message that carries it. -/
+@[req "REQ-23502-4.2.2.2.2-094"]
+def amfPartialAllowedNssai (req : RegRequest) (partly : List RegPartialSnssai) :
+    List RegPartialSnssai × List RegSnssai :=
+  if req.ueMmCap.partialSliceInRa then (partly, partly.map (·.snssai)) else ([], [])
+
+/-- S-NSSAIs rejected for part of the Registration Area, with their TAI lists, for a UE
+that supports partial slice support. -/
+@[req "REQ-23502-4.2.2.2.2-095"]
+def amfPartialRejectedNssai (req : RegRequest) (partly : List RegPartialSnssai) :
+    List RegPartialSnssai :=
+  if req.ueMmCap.partialSliceInRa then partly else []
 
 /-- Update stored Paging Restriction Information over 3GPP access: delete it when
 absent in the Registration Request, or accept/reject according to operator policy. -/
@@ -1363,14 +1393,26 @@ def amfTruncatedTmsiConfig (cfg : RegAmfConfig) : Option Nat :=
 def amfSelectSliceUsagePolicies (cfg : RegAmfConfig) (req : RegRequest)
     (sub : RegSubscriptionData) : List RegSliceUsagePolicy :=
   if !cfg.isRoaming && req.ueMmCap.sliceUsagePolicy
-  then sub.sliceUsagePolicies else []
+  then sub.sliceUsagePolicies.filter fun p =>
+    (amfComputeConfiguredNssai req sub).contains p.snssai
+  else []
+
+/-- Whether a LADN is available within a Registration Area: one of its tracking areas is
+in the area. -/
+def ladnAvailableIn (area : Option RegistrationArea) (l : RegLadnInfo) : Bool :=
+  match area with
+  | some (.taiList tais) => l.taiList.any fun t => tais.contains t
+  | some .allPlmn => true
+  | none => false
 
 /-- Select LADN Information for the Registration Area; include per-DNN and S-NSSAI
 entries only when the UE indicated support. -/
 @[req "REQ-23502-4.2.2.2.2-112" "REQ-23502-4.2.2.2.2-113"]
-def amfSelectLadnInfo (cfg : RegAmfConfig) (req : RegRequest) : List RegLadnInfo :=
-  if req.ueMmCap.ladnPerDnnSnssai then cfg.ladnInfo
-  else cfg.ladnInfo.filter fun l => l.snssai.isNone
+def amfSelectLadnInfo (cfg : RegAmfConfig) (req : RegRequest)
+    (area : Option RegistrationArea := cfg.allocatedArea) : List RegLadnInfo :=
+  let available := cfg.ladnInfo.filter fun l => ladnAvailableIn area l
+  if req.ueMmCap.ladnPerDnnSnssai then available
+  else available.filter fun l => l.snssai.isNone
 
 /-- Negotiate MICO indication, Active Time, and Strictly Periodic Registration Timer
 indication. -/
@@ -1384,7 +1426,6 @@ def amfNegotiateMico (cfg : RegAmfConfig) (req : RegRequest) :
 
 /-- Determine accepted extended idle mode DRX parameters, considering Unavailability
 Period Duration for NR satellite access with discontinuous coverage. -/
-@[req "REQ-23502-4.2.2.2.2-119"]
 def amfDetermineSatelliteEdrx (req : RegRequest) : Option RegEdrxParams :=
   match req.requestedEdrx, req.unavailability with
   | some edrx, some u =>
@@ -1407,7 +1448,6 @@ def amfSelectEquivalentLists (network : RegNetworkKind) (ueSupportsEquivSnpns : 
 
 /-- Determine Extended Connected Time for MICO with pending MT data or for NR satellite
 access with discontinuous coverage considering Unavailability Period Duration. -/
-@[req "REQ-23502-4.2.2.2.2-127" "REQ-23502-4.2.2.2.2-130"]
 def amfDetermineExtendedConnectedTime (cfg : RegAmfConfig) (req : RegRequest) :
     Option Nat :=
   if cfg.micoAllowed && cfg.mtDataPending then cfg.extendedConnectedTime
@@ -1432,12 +1472,20 @@ def amfSelectPagingAssistance (cfg : RegAmfConfig) (req : RegRequest) :
 
 /-- Select the RACS UE Radio Capability ID and deletion indication when both UE and
 AMF support RACS. -/
-@[req "REQ-23502-4.2.2.2.2-136" "REQ-23502-4.2.2.2.2-137"]
-def amfSelectRacsAccept (cfg : RegAmfConfig) (req : RegRequest) (deleteCap : Bool) :
-    Option Nat × Bool :=
+@[req "REQ-23502-4.2.2.2.2-137"]
+def amfSelectRacsAccept (cfg : RegAmfConfig) (req : RegRequest) (deleteCap : Bool)
+    (assigned : Option Nat := none) : Option Nat × Bool :=
   if req.ueMmCap.racs && cfg.racsSupported then
-    if deleteCap then (none, true) else (req.ueRadioCapId, false)
+    if deleteCap then (none, true) else (assigned, false)
   else (none, false)
+
+/-- The UE Radio Capability ID the AMF gives the UE: the one the UCMF assigned, when the
+AMF needs to configure one and holds the UE radio capabilities. -/
+@[req "REQ-23502-4.2.2.2.2-136"]
+def amfRadioCapIdAssignment (cfg : RegAmfConfig) (req : RegRequest)
+    (needsConfigure hasRadioCaps : Bool) (ucmfId : Nat) : Option Nat :=
+  if needsConfigure && hasRadioCaps then (amfSelectRacsAccept cfg req false (some ucmfId)).1
+  else none
 
 /-- Include CAG information when the UE supports CAG. -/
 @[req "REQ-23502-4.2.2.2.2-138"]
@@ -1446,21 +1494,27 @@ def amfSelectCagInfo (req : RegRequest) (sub : RegSubscriptionData) : Option Nat
 
 /-- Compute Unavailability Period support indication, response info, and updated AMF
 UE context unavailability entry. -/
-@[req "REQ-23502-4.2.2.2.2-139" "REQ-23502-4.2.2.2.2-140" "REQ-23502-4.2.2.2.2-141"]
+@[req "REQ-23502-4.2.2.2.2-139" "REQ-23502-4.2.2.2.2-141"]
 def amfSelectUnavailabilityResponse (cfg : RegAmfConfig) (s : RegAmfState)
-    (req : RegRequest) :
-    Option Bool × Option RegUnavailabilityInfo × Option RegUnavailabilityInfo :=
+    (req : RegRequest) : Option Bool × Option RegUnavailabilityInfo :=
   let support :=
     if req.ueMmCap.unavailabilityPeriod
     then some cfg.unavailabilityPeriodSupported else none
-  let resp :=
-    if req.ueMmCap.unavailabilityPeriod && cfg.unavailabilityPeriodSupported
-    then req.unavailability else none
   let stored :=
     match req.unavailability with
     | some u => some u
     | none => s.unavailability
-  (support, resp, stored)
+  (support, stored)
+
+/-- The unavailability period the AMF determined itself for NR satellite discontinuous
+coverage and provides at an initial registration, when both ends support the feature. -/
+@[req "REQ-23502-4.2.2.2.2-140"]
+def amfSatelliteUnavailability (cfg : RegAmfConfig) (req : RegRequest)
+    (discontinuousCoverage : Bool) (determined : RegUnavailabilityInfo) :
+    Option RegUnavailabilityInfo :=
+  if req.ueMmCap.unavailabilityPeriod && cfg.unavailabilityPeriodSupported &&
+      discontinuousCoverage && req.regType == .initial
+  then some determined else none
 
 /-- Determine Periodic Registration Update timer based on Unavailability Period Duration
 when indicated by the UE. -/
@@ -1488,7 +1542,8 @@ forbidden. -/
 @[req "REQ-23502-4.2.2.2.2-148"]
 def amfSelectForbiddenTais (cfg : RegAmfConfig) (n2 : RegN2Params) :
     List TrackingArea :=
-  if n2.tais.length > 1 then cfg.forbiddenTais else []
+  let forbidden := n2.tais.filter fun t => cfg.forbiddenTais.contains t
+  if forbidden.length < n2.tais.length then forbidden else []
 
 /-- Include Registered NID when the UE supports equivalent SNPNs and the serving SNPN
 has changed. -/
@@ -1512,7 +1567,7 @@ def amfSelectSnssaiLocAvailability (req : RegRequest) (locAvail : Option Nat) :
   if req.ueMmCap.snssaiLocationAvailability then locAvail else none
 
 /-- Construct the accepted AMF state and Registration Accept message. -/
-@[req "REQ-23502-4.2.2.2.2-068" "REQ-23502-4.2.2.2.2-105"]
+@[req "REQ-23502-4.2.2.2.2-105"]
 def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     (req : RegRequest) (sub : RegSubscriptionData) : RegAmfState × RegAccept :=
   let (allowed, pending, rejected) := amfEvaluateNssai cfg req sub
@@ -1534,14 +1589,14 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
   let regNid := amfSelectRegisteredNid cfg req
   let (micoResp, activeTime, strictlyPeriodic) := amfNegotiateMico cfg req
   let extConn := amfDetermineExtendedConnectedTime cfg req
-  let (partialAllowed, partialRejected) := amfBuildPartialNssai req n2 allowed rejected
+  let partialAllowed := (amfPartialAllowedNssai req []).1
+  let partialRejected := amfPartialRejectedNssai req []
   let (equivPlmns, equivSnpns) :=
     amfSelectEquivalentLists cfg.network req.ueMmCap.equivalentSnpns [] []
   let (wusInfo, peipsInfo, lpWuspsInfo, lpWusDisabled) :=
     amfSelectPagingAssistance cfg req
   let (radioCapId, delRadioCapId) := amfSelectRacsAccept cfg req false
-  let (unavailSupport, unavailResp, unavailStored) :=
-    amfSelectUnavailabilityResponse cfg s req
+  let (unavailSupport, unavailStored) := amfSelectUnavailabilityResponse cfg s req
   let (disPlmns, disWait, disRetWait) := amfSelectDisasterRoamingInfo false [] none none
   let (retNotReq, maxOffset) := amfSelectSatelliteReturnAndOffset false false none
   let acc : RegAccept := {
@@ -1563,7 +1618,7 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     micoIndication := micoResp
     activeTime := activeTime
     strictlyPeriodicTimerInd := strictlyPeriodic
-    ladnInfo := amfSelectLadnInfo cfg req
+    ladnInfo := amfSelectLadnInfo cfg req newArea
     imsVoiceOverPsSupported := cfg.imsVoiceOverPsValue
     acceptedEdrx := amfDetermineSatelliteEdrx req
     equivalentPlmns := equivPlmns
@@ -1588,7 +1643,7 @@ def amfBuildAccept (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
     disasterReturnWaitRange := disRetWait
     forbiddenTais := amfSelectForbiddenTais cfg n2
     unavailabilityPeriodSupport := unavailSupport
-    unavailabilityResponse := unavailResp
+    unavailabilityResponse := none
     returnToCoverageNotRequired := retNotReq
     maximumTimeOffset := maxOffset
     snssaiLocationAvailability := amfSelectSnssaiLocAvailability req none
@@ -1637,7 +1692,6 @@ def regAmfStep (cfg : RegAmfConfig) (s : RegAmfState) (n2 : RegN2Params)
 
 /-- Send RRC Inactive Assistance Information to NG-RAN with Multi-USIM paging
 cause indication for voice service when both UE and network support it. -/
-@[req "REQ-23502-4.2.2.2.2-159"]
 def ranSetRrcInactiveAssistance (ran : RegRanState) (info : RrcInactiveAssistance)
     (uePagingCauseForVoice netPagingCauseForVoice : Bool) : RegRanState := {
   ran with
@@ -1659,7 +1713,6 @@ structure RegSystemState where
   deriving DecidableEq, Repr
 
 /-- Execute one full general registration procedure across the per-NF step functions. -/
-@[req "REQ-23502-4.2.2.2.2-071"]
 def runGeneralRegistration (cfg : RegAmfConfig) (ueInp : RegUeBuildInput)
     (tais : List TrackingArea) (cellId : Nat) (sub : RegSubscriptionData)
     (sys : RegSystemState) : RegSystemState × RegOutcome :=
@@ -1752,7 +1805,6 @@ theorem releaseSessionsNotInStatus_other_access (access : Access)
 
 /-- On registration acceptance, every PDU session of the access that is absent from the UE
 PDU session status is appended to `releasedSessionIds` and removed from `sessions`. -/
-@[req "REQ-23502-4.2.2.2.2-085"]
 theorem amfStep_accept_releases_absent_sessions (cfg : RegAmfConfig) (s : RegAmfState)
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
     (s' : RegAmfState) (acc : RegAccept) (sess : RegPduSession) (status : List Nat)
@@ -1865,7 +1917,6 @@ theorem release_request_activates_nothing (cfg : RegAmfConfig) (s : RegAmfState)
 
 /-- After receiving an empty Allowed NSSAI and a non-empty Pending NSSAI, the
 UE becomes RM-REGISTERED on the access while waiting for NSSAA. -/
-@[req "REQ-23502-4.2.2.2.2-099"]
 theorem ue_empty_allowed_pending_waits (s : RegUeState) (acc : RegAccept)
     (hAllowed : acc.allowedNssai = []) (hPending : acc.pendingNssai ≠ []) :
     (ueApplyRegAccept s acc).rm.get acc.access = .registered ∧
@@ -1876,7 +1927,6 @@ theorem ue_empty_allowed_pending_waits (s : RegUeState) (acc : RegAccept)
 
 /-- Equivalent PLMNs and equivalent SNPNs are never provided together in a
 Registration Accept emitted by `regAmfStep`. -/
-@[req "REQ-23502-4.2.2.2.2-122" "REQ-23502-4.2.2.2.2-124"]
 theorem amfStep_no_mixed_equiv_lists (cfg : RegAmfConfig) (s : RegAmfState)
     (n2 : RegN2Params) (req : RegRequest) (sub : RegSubscriptionData)
     (s' : RegAmfState) (acc : RegAccept)
@@ -1914,14 +1964,12 @@ theorem selectPlmnInitialUeId_prefers_epsGuti (ids : RegUeStoredIds) (v g : Nat)
   simp [selectPlmnInitialUeId, h]
 
 /-- Roaming UEs never receive Slice Usage Policies in Registration Accept. -/
-@[req "REQ-23502-4.2.2.2.2-109"]
 theorem amfSelectSliceUsagePolicies_roaming_empty (cfg : RegAmfConfig) (req : RegRequest)
     (sub : RegSubscriptionData) (hr : cfg.isRoaming = true) :
     amfSelectSliceUsagePolicies cfg req sub = [] := by
   simp [amfSelectSliceUsagePolicies, hr]
 
 /-- Without per-DNN+S-NSSAI LADN support, LADN entries carrying an S-NSSAI are omitted. -/
-@[req "REQ-23502-4.2.2.2.2-113"]
 theorem amfSelectLadnInfo_filters_snssai (cfg : RegAmfConfig) (req : RegRequest)
     (h : req.ueMmCap.ladnPerDnnSnssai = false) :
     (amfSelectLadnInfo cfg req).all (fun l => l.snssai.isNone) = true := by
@@ -1931,7 +1979,6 @@ theorem amfSelectLadnInfo_filters_snssai (cfg : RegAmfConfig) (req : RegRequest)
   exact hnone
 
 /-- Registered NID is omitted when the serving SNPN has not changed. -/
-@[req "REQ-23502-4.2.2.2.2-150"]
 theorem amfSelectRegisteredNid_unchanged_none (cfg : RegAmfConfig) (req : RegRequest)
     (h : cfg.servingSnpnChanged = false) :
     amfSelectRegisteredNid cfg req = none := by

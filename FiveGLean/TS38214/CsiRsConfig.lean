@@ -143,15 +143,19 @@ def nzpSetPeriodicityOk (rs : List NzpCsiRsRes) : Bool :=
   | r :: rest => rest.all fun x => x.periodicity == r.periodicity
 
 /-- All the resources of a set have the same density and number of ports, except the resources used
-for interference measurement (`forInterference`), and, for the density 1/2 exception of the
-Release 19 codebooks, `halfException`. -/
+for interference measurement (`forInterference`). In a set for channel measurement with
+`2 ≤ K ≤ 4` resources linked to a Release 19 codebook (`r19Codebook`), resources of density 1/2
+may use different odd or even PRBs. -/
 @[req "REQ-38214-5.2.2.3.1-022"]
-def nzpSetDensityPortsOk (forInterference halfException : Bool) (rs : List NzpCsiRsRes) : Bool :=
+def nzpSetDensityPortsOk (forInterference r19Codebook : Bool) (rs : List NzpCsiRsRes) : Bool :=
+  let half (d : CsiRsDensity) := d == .halfEven || d == .halfOdd
   forInterference ||
     match rs with
     | [] => true
     | r :: rest => rest.all fun x =>
-        x.ports == r.ports && (x.density == r.density || halfException)
+        x.ports == r.ports && (x.density == r.density ||
+          (r19Codebook && decide (2 ≤ rs.length ∧ rs.length ≤ 4) && half x.density &&
+            half r.density))
 
 /-- The UE expects the same starting RB, number of RBs and CDM type for all the resources of a
 set. -/
@@ -171,17 +175,25 @@ theorem nzpSet_replicate_ok (r : NzpCsiRsRes) (n : Nat) :
 /-! ### Initial CRB and bandwidth -/
 
 /-- Initial CRB of the CSI-RS: `N_start^BWP` if `startingRB` is below it, otherwise `startingRB`. -/
-@[req "REQ-38214-5.2.2.3.1-034"]
 def csiRsInitialCrb (bwpStart startingRB : Nat) : Nat :=
   if startingRB < bwpStart then bwpStart else startingRB
 
 /-- Bandwidth of the CSI-RS: `nrofRBs`, limited to the end of the BWP
 (`N_size^BWP + N_start^BWP − N_initial`). -/
-@[req "REQ-38214-5.2.2.3.1-035"]
 def csiRsBandwidth (bwpStart bwpSize startingRB nrofRBs : Nat) : Nat :=
   if nrofRBs > bwpSize + bwpStart - csiRsInitialCrb bwpStart startingRB then
     bwpSize + bwpStart - csiRsInitialCrb bwpStart startingRB
   else nrofRBs
+
+/-- The initial CRB and the bandwidth the UE assumes for a CSI-RS resource. -/
+@[req "REQ-38214-5.2.2.3.1-034"]
+def csiRsOccupation (bwpStart bwpSize startingRB nrofRBs : Nat) : Nat × Nat :=
+  (csiRsInitialCrb bwpStart startingRB, csiRsBandwidth bwpStart bwpSize startingRB nrofRBs)
+
+/-- The UE expects a CSI-RS bandwidth of at least `min(24, N_size^BWP)` RBs. -/
+@[req "REQ-38214-5.2.2.3.1-035"]
+def csiRsBandwidthOk (bwpStart bwpSize startingRB nrofRBs : Nat) : Bool :=
+  decide (min 24 bwpSize ≤ csiRsBandwidth bwpStart bwpSize startingRB nrofRBs)
 
 /-- The CSI-RS never starts before the BWP. -/
 theorem csiRsInitialCrb_ge (bwpStart startingRB : Nat) :

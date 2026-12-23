@@ -2040,13 +2040,27 @@ def decodeFormUrlEncoded (s : String) : Option String :=
 def encodeStringArrayQueryParam (items : List String) : String :=
   String.intercalate "," (items.map encodeUriComponent)
 
-/-- Every character in `uriComponentReservedBytes` is encoded by `isUriComponentEncoded`. -/
+/-- Clause 5.2.10.2: `"`, `%`, `{` and `}` shall be percent-encoded in URI components. -/
 @[req "REQ-29500-5.2.10.2-018"]
+theorem isUriComponentEncoded_unreserved_listed :
+    [0x22, 0x25, 0x7B, 0x7D].all isUriComponentEncoded = true := by decide
+
+/-- Clause 5.2.10.3: the characters reserved by RFC 1738 (`&`, `/`, `:`, `;`, `=`, `?`, `@`)
+shall be percent-encoded in a form-urlencoded body. -/
+@[req "REQ-29500-5.2.10.3-002"]
+theorem isFormUrlEncoded_reserved_listed :
+    [0x26, 0x2F, 0x3A, 0x3B, 0x3D, 0x3F, 0x40].all isFormUrlEncoded = true := by decide
+
+/-- Clause 5.2.10.3: `"`, `%`, `,`, `[`, `]`, `{` and `}` shall be percent-encoded too. -/
+@[req "REQ-29500-5.2.10.3-010"]
+theorem isFormUrlEncoded_unreserved_listed :
+    [0x22, 0x25, 0x2C, 0x5B, 0x5D, 0x7B, 0x7D].all isFormUrlEncoded = true := by decide
+
+/-- Every character in `uriComponentReservedBytes` is encoded by `isUriComponentEncoded`. -/
 theorem uriComponentReservedBytes_all_encoded :
     uriComponentReservedBytes.all isUriComponentEncoded = true := by decide
 
 /-- Every character in `formUrlEncodedReservedBytes` is encoded by `isFormUrlEncoded`. -/
-@[req "REQ-29500-5.2.10.3-002" "REQ-29500-5.2.10.3-010"]
 theorem formUrlEncodedReservedBytes_all_encoded :
     formUrlEncodedReservedBytes.all isFormUrlEncoded = true := by decide
 

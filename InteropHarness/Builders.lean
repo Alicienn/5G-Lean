@@ -102,6 +102,18 @@ def sst1 : Val := .seq [some (.octets [1]), none, none] []
   { handoverType := 0, cause, ambr := .null, ueSecCap := .null, secContext := .null,
     sessions := [(1, sst1, [0])], allowedNssai := .null, container := [], guami := .null })
 #guard conforms (mkHandoverRequestAcknowledge 1 1 one one [])
+-- further IEs are placed where the ASN.1 lists them
+#guard conforms (mkHandoverRequest 1
+  { handoverType := 0, cause, ambr := .null, ueSecCap := .null, secContext := .null,
+    sessions := [(1, sst1, [0])], allowedNssai := .null, container := [], guami := .null,
+    extra := [Mobility.ie 36 .ignore .null, Mobility.ie 108 .ignore .null] })
+#guard conforms (mkPathSwitchRequestAcknowledge 1 1 .null .null one one
+  [Mobility.ie 119 .reject .null, Mobility.ie 41 .reject .null])
+-- the status containers are `SEQUENCE`s
+#guard conforms (mkUplinkRANStatusTransfer 1 1 .null)
+#guard conforms (mkUplinkRANEarlyStatusTransfer 1 1 .null)
+#guard conforms (mkDownlinkRANStatusTransfer 1 1 .null)
+#guard conforms (mkDownlinkRANEarlyStatusTransfer 1 1 .null)
 #guard conforms (mkHandoverFailure 1 cause (some []))
 #guard conforms (mkHandoverNotify 1 1 .null true)
 #guard conforms (mkPathSwitchRequest 1 1 .null .null one one)

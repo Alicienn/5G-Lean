@@ -516,8 +516,18 @@ def checkServerStatusHeaders (method : HttpMethod) (resp : HttpResponse)
     else []
   v405 ++ v303 ++ v415
 
-/-- Check `ProblemDetails` content type and Table 5.2.7.2-1 cause alignment on 4xx/5xx responses. -/
+/-- Clause 5.2.7.1: the error body a receiving NF shall also be able to handle: for a status
+code that is mandatory for the method, a 4xx or 5xx carries `ProblemDetails` as
+`application/problem+json` unless the API specifies another response body. -/
 @[req "REQ-29500-5.2.7.1-005"]
+def errorBodyToHandle (code : Nat) (method : HttpMethod) (apiSpecifiesOtherBody : Bool) :
+    Option MediaType :=
+  if isStatusMandatoryForMethod code method && decide (400 ≤ code ∧ code < 600) &&
+      !apiSpecifiesOtherBody then
+    some .problemJson
+  else none
+
+/-- Check `ProblemDetails` content type and Table 5.2.7.2-1 cause alignment on 4xx/5xx responses. -/
 def checkServerProblemDetails (resp : HttpResponse)
     (problem : Option ProblemDetails := none)
     (apiDefinesCustomErrorBody : Bool := false) : List StatusViolation :=
