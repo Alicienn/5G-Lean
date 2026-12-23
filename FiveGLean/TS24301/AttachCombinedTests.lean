@@ -11,22 +11,42 @@ namespace FiveGLean.TS24301
 open AttachMore
 
 #guard mmeSmsAccept.epsOnly && !mmeSmsAccept.smsOnlyIndicated
-#guard ueAfterSmsReject.counter == 0
-#guard usimInvalidForSms false false false
-#guard !usimInvalidForSms true false false
-#guard (smsTemporaryFailure 2).1.counter == 3
-#guard (smsTemporaryFailure 5).1.counter == 5
+#guard (ueAfterSmsReject .notAvailable).map (·.counter) == some 0
+#guard ueAfterSmsReject .congestion == none
+#guard usimInvalidForSms .notAvailable false false false
+#guard !usimInvalidForSms .notAvailable true false false
+#guard !usimInvalidForSms .notAvailableInPlmn false false false
+#guard (smsTemporaryFailure .networkFailure 2).map (fun s => (s.counter, s.startsT3411)) == some (3, true)
+#guard (smsTemporaryFailure .networkFailure 4).map (fun s => (s.counter, s.startsT3402)) == some (5, true)
+#guard (smsPersistentFailure .congestion).map (·.counter) == some 5
+#guard smsUntreatedStatus .other
+#guard mmeEmergencyAttachReject false true 3 == some 5
+#guard mmeEmergencyAttachReject true true 3 == none
 #guard emergencyRejectAction 5 == .noImsi
 #guard emergencyRejectAction 3 == .normalRejectAndInform
 #guard emergencyAbnormalInform "a" == .failureToAccessNetwork
 #guard emergencyAbnormalInform "c" == .failureOfProcedure
-#guard handoverRetryAction 19 == .epsAttach
-#guard handoverRetryAction 3 == .emergencyAttach
-#guard mmeRejectsRlos false
-#guard !mmeRejectsRlos true
-#guard rlosActionSkipped true true
-#guard smsAbnormalCounter 5 == 5
-#guard mmeOnLowerLayerFailure.deregistered && !mmeOnLowerLayerFailure.resendsAccept
+#guard (sharedNetworkAbnormalOptions true "a").length == 2
+#guard emergencyPdnAbnormalA false true "a" == .failureToAccessNetwork
+#guard emergencyPdnAbnormalBcd false true true false "l" == []
+#guard handoverRetryAction true true "b" 19 == .epsAttachWithEmergencyHandover
+#guard handoverRetryAction true true "b" 3 == .emergencyAttachWithEmergencyHandover
+#guard handoverRetryAction true false "b" 19 == .none
+#guard mmeRejectsRlos true false
+#guard !mmeRejectsRlos true true
+#guard mmeRlosAttachReject true false true 3 == some 35
+#guard (rlosCause35SearchesPlmn true 35).isSome
+#guard rlosHandlingOfRejectAction .disablesEutra true == .skip
+#guard rlosHandlingOfRejectAction .searchesEutranCell true == .proceedAndAttachForRlosInNewTrackingArea
+#guard rlosActionSkipped "b" true true
+#guard !rlosActionSkipped "a" true true
+#guard (smsAbnormalTimer true .other 4).map (fun s => (s.counter, s.startsT3402)) == some (5, true)
+#guard (smsAbnormalCounter true .congestion 4) == none
+#guard (mmeOnLowerLayerFailure false).map (·.resendsAccept) == some false
+#guard (tauBeforeAttachComplete true false).map (·.tauRejectCause) == some 10
+#guard (esmErrorMayProceed true true 7).length == 2
+#guard securityCapabilitiesReject 0 1 true true 23 == some 23
+#guard securityCapabilitiesReject 1 1 true true 23 == none
 #guard gutiValid 1 1 2 true
 #guard gutiValid 2 1 2 true
 #guard !gutiValid 1 1 2 false
@@ -35,9 +55,6 @@ open AttachMore
 #guard duplicateAttachBeforeComplete true true == some .abortOldProgressNew
 #guard duplicateAttachBeforeComplete false true == some .resendAcceptRestartT3450
 #guard duplicateAttachBeforeAccept false == .continueIgnoreSecond
-#guard tauBeforeAttachComplete.2.2 == 10
-#guard securityCapabilitiesAcceptable 1 1 true true
-#guard !securityCapabilitiesAcceptable 0 1 true true
 
 open AttachCombined AttachReject
 

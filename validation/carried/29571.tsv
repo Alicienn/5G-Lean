@@ -487,3 +487,20 @@ link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-001	FiveGLean.TS29571.QmcAreaSco
 link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-002	FiveGLean.TS29571.QmcAreaScope.contains	893f7bc9a84c35a2	4386bd5550f5c61d	7650ab090271a98f	a.tacList.contains tai.tac
 link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-003	FiveGLean.TS29571.QmcAreaScope.contains	502b37a35cdeb297	4386bd5550f5c61d	7650ab090271a98f	a.taiList.contains tai
 link	29571-b66a68e9-669141	ok	REQ-29571-5.6.4.8-004	FiveGLean.TS29571.QmcAreaScope.contains	6385a9e5415b8a3d	4386bd5550f5c61d	7650ab090271a98f	a.plmnList.contains tai.plmnId
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.2.2-003	FiveGLean.TS29571.isValidSupportedFeatures	979abdfa4fe60c9a	4915d7b45b1623ca	38451caa474bced7	s.toList.all isHexChar
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.2.4.18-001	FiveGLean.TS29571.failedOpReason	a0b0472c0dce47f3	ffc10f1fff808d4e	90b2b98ec6dcdf0f	message ++ " [failed operation index: " ++ toString index ++ "]"
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.2.4.6-006	FiveGLean.TS29571.failedOpReason	0e30b49b7d47cdbe	ffc10f1fff808d4e	90b2b98ec6dcdf0f	message ++ " [failed operation index: " ++ toString index ++ "]"
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.2.4.1-013	FiveGLean.TS29571.ProblemDetails.valid	beeb18e45b0de704	03a27341cced6678	9f07860979f07a47	p.supportedApiVersionsFormatValid
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.2.4.1-011	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsValidInContext	d247e03b7e489d48	0e27dc6570d02f8b	2e7662ddb4c22c0f	ctx.scpMajorVersionMismatch &&
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.2.4.1-012	FiveGLean.TS29571.ProblemDetails.supportedApiVersionsValidInContext	f3b16f431625d0fd	0e27dc6570d02f8b	2e7662ddb4c22c0f	vs.all (fun v => ctx.knownMajorApiVersions.contains v)
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.3.2-018	FiveGLean.TS29571.isUuidV4	60c557a8ad3595ee	a76fd22e2603007b	d4f45ca905fc1837	(s.toList[14]? == some '4') &&
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.4.4.84-001	FiveGLean.TS29571.Part2.MutingNotificationsSettings.shouldApplyBufferedAction	eb76264e1734a620	77f4004d44f3e733	041199514dcdbbab	countExceeded || durationReached
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.4.4.84-002	FiveGLean.TS29571.Part2.MutingNotificationsSettings.shouldApplyBufferedAction	b386f3663ea37c4e	77f4004d44f3e733	041199514dcdbbab	countExceeded || durationReached
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.1-005	FiveGLean.TS29571.isValidNeTypeList	d1786faceca3e1d4	3e80114e1013010a	7dac0c23ccc47d6f	def isValidNeTypeList (s : String) : Bool := isHexOctets s
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.1-006	FiveGLean.TS29571.isValidNeTypeList	2449b549bc2ef23b	3e80114e1013010a	7dac0c23ccc47d6f	def isValidNeTypeList (s : String) : Bool := isHexOctets s
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.1-009	FiveGLean.TS29571.isValidTraceEventList	d1786faceca3e1d4	c881487e74770b91	fe5f7bf9fe92725b	def isValidTraceEventList (s : String) : Bool := isHexOctets s
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.1-010	FiveGLean.TS29571.isValidTraceEventList	2449b549bc2ef23b	c881487e74770b91	fe5f7bf9fe92725b	def isValidTraceEventList (s : String) : Bool := isHexOctets s
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.1-016	FiveGLean.TS29571.isValidInterfaceList	d1786faceca3e1d4	58cbc46fad2fffa4	7305546a21703243	def isValidInterfaceList (s : String) : Bool := isHexOctets s
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.1-017	FiveGLean.TS29571.isValidInterfaceList	2449b549bc2ef23b	58cbc46fad2fffa4	7305546a21703243	def isValidInterfaceList (s : String) : Bool := isHexOctets s
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.2-012	FiveGLean.TS29571.MdtConfiguration.triggersPresent	edebc24f2dd9e7ba	6c0879c994f7a2be	46e72aef9372b8ab	!c.ueSideExt rat || !c.reportingTriggerList.isEmpty
+link	29571-d1c83466-e82f09	ok	REQ-29571-5.6.4.2-019	FiveGLean.TS29571.MdtConfiguration.reportAmountPresent	f616ddedd0f31b1f	8b2b725e8daa138b	fed75b3d709aa48f	!(c.ueSideExt rat && c.reportingTriggerList.contains .periodical) || c.reportAmount.isSome

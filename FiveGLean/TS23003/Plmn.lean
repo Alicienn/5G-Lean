@@ -26,7 +26,6 @@ open FiveGLean.Spec
 /-! ## MCC and MNC -/
 
 /-- Mobile Country Code: three decimal digits. -/
-@[req "REQ-23003-2.10.1-008"]
 structure Mcc where
   d1 : Digit
   d2 : Digit
@@ -171,9 +170,10 @@ theorem MncAllocation.padded_injOn (a : MncAllocation) (h : a.NoOverlap)
 
 /-- Clause 2.3: IMSI digits are decimal and the MCC/MNC are disjoint from
 the MSIN. A PLMN in a country should not reuse the MNC of another PLMN
-(recommendation, modelled as a predicate over an operator registry). -/
+(recommendation, modelled as a predicate over an operator registry: country, MNC,
+PLMN; the country is not the MCC, a country may have several). -/
 @[req "REQ-23003-2.3-003"]
-def UniqueMncPerCountry (registry : List (Mcc × Mnc × Nat)) : Prop :=
+def UniqueMncPerCountry {C : Type} (registry : List (C × Mnc × Nat)) : Prop :=
   ∀ e ∈ registry, ∀ f ∈ registry, e.1 = f.1 → e.2.1 = f.2.1 → e.2.2 = f.2.2
 
 /-! ## PLMN identity -/
@@ -185,6 +185,14 @@ structure PlmnId where
   deriving DecidableEq, Repr
 
 namespace PlmnId
+
+/-- MCC and MNC keep the field sizes of the earlier 3GPP systems: three digits for the
+MCC, two or three for the MNC. -/
+@[req "REQ-23003-2.10.1-008"]
+theorem fieldSizes (p : PlmnId) :
+    p.mcc.digits.length = 3 ∧ (p.mnc.digits.length = 2 ∨ p.mnc.digits.length = 3) := by
+  obtain ⟨⟨a, b, c⟩, mnc⟩ := p
+  cases mnc <;> simp [Mcc.digits, Mnc.digits]
 
 /-- The PLMN-Id as its digit string MCC || MNC (5 or 6 digits). -/
 def digits (p : PlmnId) : List Digit := p.mcc.digits ++ p.mnc.digits

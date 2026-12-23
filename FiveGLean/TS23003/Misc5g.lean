@@ -537,7 +537,7 @@ theorem versionId?_isSome_iff (x : UeRadioCapId) :
 
 /-- All elements are hexadecimal digits: Type Field, Vendor ID or Version ID,
 and RCI. -/
-@[req "REQ-23003-29.2-001" "REQ-23003-29.2-008"]
+@[req "REQ-23003-29.2-001" "REQ-23003-29.2-008" "REQ-23003-29.2-012" "REQ-23003-29.2-014"]
 def toChars : UeRadioCapId → List Char
   | manufacturer v r => hexFixed 1 0 ++ hexFixed 8 v.val ++ hexFixed 11 r.val
   | network v r => hexFixed 1 1 ++ hexFixed 2 v.val ++ hexFixed 11 r.val
@@ -831,11 +831,20 @@ theorem decode_padToOctets {α : Type} (enc : α → List Bool)
   · intro b hb; exact (List.eq_of_mem_replicate hb)
   · simp; omega
 
+/-- The bits sent over a binary interface: what the interface specification says about
+padding if it says something, and otherwise padding bits at the end. -/
+def binaryInterfaceBits (override : Option (List Bool → List Bool)) (bits : List Bool) :
+    List Bool :=
+  match override with
+  | some f => f bits
+  | none => padToOctets bits
+
 /-! ### PLMN Identifier and NID parts -/
 
 /-- The 24-bit PLMN Identifier: six nibbles, the three MCC digits followed by
 three MNC nibbles where the filler `1111` stands for the missing most
 significant MNC digit of a 2-digit MNC. -/
+@[req "REQ-23003-31.2-024"]
 def plmnNat (p : PlmnId) : Nat :=
   let m := p.mcc
   let (n1, n2, n3) : Nat × Nat × Nat :=
@@ -904,6 +913,7 @@ theorem plmnOfNat?_plmnNat (p : PlmnId) : plmnOfNat? (plmnNat p) = some p := by
     simp [plmnOfNat?, e1, e2, e3, e4, e5, e6, digitOf?_val, hne]
 
 /-- The 24-bit PLMN Identifier part. -/
+@[req "REQ-23003-31.2-023"]
 def encodePlmn (p : PlmnId) : List Bool := natBits 24 (plmnNat p)
 
 def decodePlmn (bs : List Bool) : Option (PlmnId × List Bool) :=
@@ -917,6 +927,7 @@ theorem decodePlmn_encodePlmn (p : PlmnId) (rest : List Bool) :
 
 /-- The 44-bit NID part: bits 43 to 40 hold the assignment mode digit, bits 39
 to 0 the NID value. -/
+@[req "REQ-23003-31.2-025"]
 def encodeNid (n : Nid) : List Bool := natBits 44 (n.mode.val * 2 ^ 40 + n.value.val)
 
 def decodeNid (bs : List Bool) : Option (Nid × List Bool) :=
@@ -967,7 +978,6 @@ theorem IdInfoType.spare_none (b : Bool) : ofBits? true b = none := by cases b <
 /-- Length of the Identification Information (bits 2 to 0 of the ID Type):
 `000` 32 bits, `001` 64, `010` 96, `011` 128, `100` 256, `101` 496; `110` and
 `111` are reserved. -/
-@[req "REQ-23003-31.2-027"]
 inductive IdInfoLen where
   | b32
   | b64
@@ -977,8 +987,6 @@ inductive IdInfoLen where
   | b496
   deriving DecidableEq, Repr
 
-@[req "REQ-23003-31.2-013" "REQ-23003-31.2-014" "REQ-23003-31.2-015" "REQ-23003-31.2-016"
-  "REQ-23003-31.2-017" "REQ-23003-31.2-018" "REQ-23003-31.2-019"]
 def IdInfoLen.bits : IdInfoLen → Bool × Bool × Bool
   | .b32 => (false, false, false)
   | .b64 => (false, false, true)
@@ -987,6 +995,7 @@ def IdInfoLen.bits : IdInfoLen → Bool × Bool × Bool
   | .b256 => (true, false, false)
   | .b496 => (true, false, true)
 
+@[req "REQ-23003-31.2-027"]
 def IdInfoLen.length : IdInfoLen → Nat
   | .b32 => 32
   | .b64 => 64
@@ -1007,6 +1016,23 @@ def IdInfoLen.ofBits? : Bool → Bool → Bool → Option IdInfoLen
 theorem IdInfoLen.ofBits?_bits (l : IdInfoLen) :
     ofBits? l.bits.1 l.bits.2.1 l.bits.2.2 = some l := by
   cases l <;> rfl
+
+/-- The lengths that the values `011`, `100` and `101` indicate. -/
+@[req "REQ-23003-31.2-017" "REQ-23003-31.2-018" "REQ-23003-31.2-019"]
+def IdInfoLen.upperLengthOfBits? : Bool → Bool → Bool → Option Nat
+  | false, true, true => some 128
+  | true, false, false => some 256
+  | true, false, true => some 496
+  | _, _, _ => none
+
+/-- The length of the Identification Information, in bits, that bits 2 to 0 of the ID Type
+indicate. -/
+@[req "REQ-23003-31.2-013" "REQ-23003-31.2-014" "REQ-23003-31.2-015" "REQ-23003-31.2-016"]
+def IdInfoLen.lengthOfBits? : Bool → Bool → Bool → Option Nat
+  | false, false, false => some 32
+  | false, false, true => some 64
+  | false, true, false => some 96
+  | b2, b1, b0 => IdInfoLen.upperLengthOfBits? b2 b1 b0
 
 /-- Values `110` and `111` are reserved. -/
 @[req "REQ-23003-31.2-020" "REQ-23003-31.2-021"]
@@ -1050,8 +1076,7 @@ theorem idTypeBits_thirdParty (x : AiotPermId) :
 
 /-- The identifier as a bit string: ID Type, then the PLMN Identifier, NID and
 Third Party Identifier when present, then the Identification Information. -/
-@[req "REQ-23003-31.2-002" "REQ-23003-31.2-023" "REQ-23003-31.2-024" "REQ-23003-31.2-025"
-  "REQ-23003-31.2-026"]
+@[req "REQ-23003-31.2-002" "REQ-23003-31.2-026" "REQ-23003-31.2-029"]
 def encode (x : AiotPermId) : List Bool :=
   x.idTypeBits ++ encodeOpt x.plmn encodePlmn ++ encodeOpt x.nid encodeNid ++
     encodeOpt x.thirdParty (encodeFin 24) ++ x.info
@@ -1093,8 +1118,13 @@ theorem decode?_encode (x : AiotPermId) (rest : List Bool) :
 
 /-- The identifier as transmitted over a binary interface: padding bits are
 placed at the end. -/
-@[req "REQ-23003-31.2-028"]
 def transmit (x : AiotPermId) : List Bool := padToOctets x.encode
+
+/-- The identifier over a binary interface: padding bits at the end, unless the
+specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.2-028"]
+def transmitOver (override : Option (List Bool → List Bool)) (x : AiotPermId) : List Bool :=
+  binaryInterfaceBits override x.encode
 
 theorem decode?_transmit (x : AiotPermId) :
     ∃ pad, decode? x.transmit = some (x, pad) ∧ (∀ b ∈ pad, b = false) ∧ pad.length < 8 :=
@@ -1336,8 +1366,13 @@ theorem decode?_zero (r : List Bool) : decode? (natBits 4 0 ++ r) = none := by
   simp [decode?, takeBits_natBits 4 0 (by omega)]
 
 /-- The Filtering Information as transmitted: padding at the end. -/
-@[req "REQ-23003-31.3-011"]
 def transmit (f : FilterInfo) : List Bool := padToOctets f.encode
+
+/-- The identifier over a binary interface: padding bits at the end, unless the
+specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.3-011"]
+def transmitOver (override : Option (List Bool → List Bool)) (f : FilterInfo) : List Bool :=
+  binaryInterfaceBits override f.encode
 
 theorem decode?_transmit (f : FilterInfo) (h : f.Valid) :
     ∃ pad, decode? f.transmit = some (f, pad) ∧ (∀ b ∈ pad, b = false) ∧ pad.length < 8 := by
@@ -1409,8 +1444,13 @@ theorem decode?_encode (x : AiotAreaId) (rest : List Bool) :
   rfl
 
 /-- Over a binary interface, padding bits are placed at the end. -/
-@[req "REQ-23003-31.4-002"]
 def transmit (x : AiotAreaId) : List Bool := padToOctets x.encode
+
+/-- The identifier over a binary interface: padding bits at the end, unless the
+specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.4-002"]
+def transmitOver (override : Option (List Bool → List Bool)) (x : AiotAreaId) : List Bool :=
+  binaryInterfaceBits override x.encode
 
 theorem decode?_transmit (x : AiotAreaId) :
     ∃ pad, decode? x.nid.isSome x.transmit = some (x, pad) ∧ (∀ b ∈ pad, b = false) ∧
@@ -1463,8 +1503,13 @@ theorem encode_length (x : AiotTempIdInfo) :
   cases x <;> simp [encode, encodeFin]
 
 /-- Over a binary interface, padding bits are placed at the end. -/
-@[req "REQ-23003-31.6-012"]
 def transmit (x : AiotTempIdInfo) : List Bool := padToOctets x.encode
+
+/-- The identifier over a binary interface: padding bits at the end, unless the
+specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.6-012"]
+def transmitOver (override : Option (List Bool → List Bool)) (x : AiotTempIdInfo) : List Bool :=
+  binaryInterfaceBits override x.encode
 
 theorem decode?_transmit (x : AiotTempIdInfo) :
     ∃ pad, decode? x.transmit = some (x, pad) ∧ (∀ b ∈ pad, b = false) ∧ pad.length < 8 :=
@@ -1511,8 +1556,13 @@ theorem decode?_encode (x : AiotIdentInfo) (h : x.Valid) (rest : List Bool) :
 theorem decode?_reserved (r : List Bool) : decode? (true :: true :: r) = none := rfl
 
 /-- Over a binary interface, padding bits are placed at the end. -/
-@[req "REQ-23003-31.7-003"]
 def transmit (x : AiotIdentInfo) : List Bool := padToOctets x.encode
+
+/-- The identifier over a binary interface: padding bits at the end, unless the
+specification of the interface places them otherwise. -/
+@[req "REQ-23003-31.7-003"]
+def transmitOver (override : Option (List Bool → List Bool)) (x : AiotIdentInfo) : List Bool :=
+  binaryInterfaceBits override x.encode
 
 theorem decode?_transmit (x : AiotIdentInfo) (h : x.Valid) :
     ∃ pad, decode? x.transmit = some (x, pad) ∧ (∀ b ∈ pad, b = false) ∧ pad.length < 8 := by

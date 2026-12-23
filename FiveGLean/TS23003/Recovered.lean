@@ -23,9 +23,16 @@ open FiveGLean.TS23003.Legacy (bsfFromImpiLabels bsfFromImpiLabels_3gpp)
 
 /-! ## Clause 2.2: the MSIN -/
 
+/-- The MSIN identifies the subscription within a PLMN or SNPN: an assignment of IMSIs
+to subscriptions gives different MSINs to different subscriptions of the same network,
+a network being a PLMN and, for an SNPN, its NID. -/
+@[req "REQ-23003-2.2-004"]
+def MsinAllocationOk {S : Type} (net : S → FiveGLean.TS23003.PlmnId × Option FiveGLean.TS23003.Nid)
+    (imsi : S → Imsi) : Prop :=
+  ∀ a b, net a = net b → (imsi a).msin = (imsi b).msin → a = b
+
 /-- Within one PLMN, the MSIN identifies the subscription: two IMSIs of the same
 PLMN with the same MSIN are the same IMSI. -/
-@[req "REQ-23003-2.2-004"]
 theorem msin_identifies (a b : Imsi) (hc : a.mcc = b.mcc) (hn : a.mnc = b.mnc)
     (hm : a.msin = b.msin) : a = b := by
   cases a; cases b
@@ -57,7 +64,7 @@ open Aiot
 /-- The Version ID is the one configured in the UCMF (the argument of the
 network-assigned form), present only for a Type Field of 1, written on two
 hexadecimal digits. -/
-@[req "REQ-23003-29.2-011" "REQ-23003-29.2-012"]
+@[req "REQ-23003-29.2-011"]
 theorem versionId_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) (x : UeRadioCapId) :
     (UeRadioCapId.network v r).versionId? = some v ∧
       (x.versionId?.isSome = true → x.typeField = .network) ∧
@@ -66,7 +73,6 @@ theorem versionId_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) (x : UeRadioCapId
 
 /-- The Radio Configuration Identifier identifies the radio configuration and is
 written on eleven hexadecimal digits. -/
-@[req "REQ-23003-29.2-014"]
 theorem rci_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) :
     (UeRadioCapId.network v r).rci = r ∧ (hexFixed 11 r.val).length = 11 :=
   ⟨rfl, hexFixed_length _ _⟩
@@ -75,7 +81,7 @@ theorem rci_element (v : Fin (2 ^ 8)) (r : Fin (2 ^ 44)) :
 
 /-- The NID is optional and takes 44 bits: the assignment mode digit in bits 43
 to 40 and the NID value in bits 39 to 0. -/
-@[req "REQ-23003-31.2-029" "REQ-23003-31.2-030"]
+@[req "REQ-23003-31.2-030"]
 theorem nid_bits (n : Nid) : (encodeNid n).length = 44 ∧
     (encodeNid n) = natBits 44 (n.mode.val * 2 ^ 40 + n.value.val) := by
   simp [encodeNid, natBits]

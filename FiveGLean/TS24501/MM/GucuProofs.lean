@@ -251,7 +251,7 @@ requested". -/
 theorem build_deletion_regRequested (cfg : NetConfig) (n : Need) (c : Cmd) (hc : build cfg n = some c)
     (hd : c.ueRadioCapIdDeletion = true) : c.regRequested = true := by
   rw [build_eq cfg n c hc] at hd ⊢
-  simp only [buildCore, regRequestedBit] at hd ⊢
+  simp only [buildCore, indicationBits, regRequestedBit] at hd ⊢
   simp [hd]
 
 /-- The COMPLETE makes the new 5G-GUTI the only valid one. -/

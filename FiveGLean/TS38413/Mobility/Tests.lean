@@ -104,14 +104,8 @@ def cd : Codec where
     | "PathSwitchRequestTransfer", [5] => some (.seq [some .null, none, none, none, none] [])
     | "PathSwitchRequestAcknowledgeTransfer", [60] => some (.seq [some .null, none] [])
     | "PathSwitchRequestSetupFailedTransfer", [6] => some (.seq [some .null, none] [])
-    | "RANStatusTransfer-TransparentContainer", [5] =>
-        some (statusVal [⟨1, .choice 0 (.seq [some (.int 3), some (.bits [true])] []), .choice 0 (.int 4)⟩])
-    | "EarlyStatusTransfer-TransparentContainer", [6] => some (earlyVal [⟨2, .null, .choice 0 (.int 8)⟩])
     | _, _ => none
-  enc t _v := match t with
-    | "RANStatusTransfer-TransparentContainer" => [5]
-    | "EarlyStatusTransfer-TransparentContainer" => [6]
-    | _ => [9]
+  enc _t _v := [9]
 
 /-- A configuration: everything supported, NEA/NIA 0 and 1 allowed. -/
 def cfg : Cfg where
@@ -266,8 +260,8 @@ def interStart : HoStart := { hoStart with handoverType := 1 }
 /-! ## Status transfers and handover success -/
 
 def drb1 : DrbStatus := ⟨1, .choice 0 (.seq [some (.int 3), some (.bits [true])] []), .choice 0 (.int 4)⟩
-#guard anyA (run (nominal ++ [G (.sendUlStatus [drb1]), .deliverAB])).2 fun | .statusFromSource [5] false => true | _ => false
-#guard anyA (run (nominal ++ [G (.sendUlEarlyStatus [⟨2, .null, .choice 0 (.int 8)⟩]), .deliverAB])).2 fun | .statusFromSource [6] true => true | _ => false
+#guard anyA (run (nominal ++ [G (.sendUlStatus [drb1]), .deliverAB])).2 fun | .statusFromSource c false => !(drbItems c).isEmpty | _ => false
+#guard anyA (run (nominal ++ [G (.sendUlEarlyStatus [⟨2, .null, .choice 0 (.int 8)⟩]), .deliverAB])).2 fun | .statusFromSource c true => !(earlyItems c).isEmpty | _ => false
 -- uplink status before the command is not sent
 #guard anyG (run [G (.sendUlStatus [drb1])]).2 fun | .ignored .noContext => true | _ => false
 -- HANDOVER SUCCESS: source learns that the UE accessed the target
@@ -438,20 +432,24 @@ def tgtNotify : List Inp := tgtNominal ++ [G (.ueArrived .null true), .deliverAB
 -- no prepared handover: HANDOVER NOTIFY is not sent
 #guard anyG (trun [G (.ueArrived .null true)]).2 fun | .ignored .noPreparedHandover => true | _ => false
 
+def dlStatus : Val :=
+  statusVal [⟨1, .choice 0 (.seq [some (.int 3), some (.bits [true])] []), .choice 0 (.int 4)⟩]
+def dlEarlyStatus : Val := earlyVal [⟨2, .null, .choice 0 (.int 8)⟩]
+
 /-- Downlink status transfer on a prepared handover. -/
 def tgtStatus : List Inp :=
   tgtNominal ++ [G (.ueArrived .null false), .deliverAB,
-    A (.sendDlStatus [5]), .deliverBA, A (.sendDlEarlyStatus [6]), .deliverBA]
+    A (.sendDlStatus dlStatus), .deliverBA, A (.sendDlEarlyStatus dlEarlyStatus), .deliverBA]
 #guard anyG (trun tgtStatus).2 fun | .applyStatus [d] true => d.drb == 1 | _ => false
 #guard anyG (trun tgtStatus).2 fun | .applyEarlyStatus [d] => d.drb == 2 | _ => false
 -- no prepared handover at the target: ignored
-#guard anyG (tgtSys.run { tgtSys.init with ba := [mkDownlinkRANStatusTransfer 40 55 [5]] }
+#guard anyG (tgtSys.run { tgtSys.init with ba := [mkDownlinkRANStatusTransfer 40 55 dlStatus] }
   [.deliverBA]).2 fun | .ignored .noPreparedHandover => true | _ => false
 -- Full Configuration: the status is ignored
 def tgtFull : List Inp :=
   [A (.requestHandover 40 reqC), .deliverBA,
    G (.allocation { allocRes (.done [(1, .admitted [20])] [4] []) with fullConfig := true }), .deliverAB,
-   A (.sendDlStatus [5]), .deliverBA]
+   A (.sendDlStatus dlStatus), .deliverBA]
 #guard anyG (trun tgtFull).2 fun | .ignored .fullConfiguration => true | _ => false
 
 /-- No PDU Session Indication: no session needs to be admitted and the AMF ignores the admitted list. -/
