@@ -186,6 +186,15 @@ The list is produced by comparing the links with the extracted requirements.
 | J.1.1-001, J.1.2-003, J.1.2-007, J.1.2-009 | No SRVCC from UTRAN procedure, and the derivations and context handling of the MSC server are not modelled. |
 | K.2-001 | Pointer to the secondary authentication of clause 11. |
 
+## TS 33.501 annexes M to S: requirements without a Lean link
+
+| Requirement(s) | Reason |
+|---|---|
+| M.2.1-001 to -003, M.2.2-001, M.2.3-001 to -003, M.3.2-001, -002 | The IAB-UE reuses the registration, authentication and security mode procedures of clause 6, linked there; NDS/IP on F1 is clause 9. |
+| M.3.3.2-003 | Use of the IKEv2 exchanges of RFC 7296. |
+| M.4-001, M.5-001 | Pointers to the protection of clauses 9 and M.3. |
+| N.2.1.1-001, O.3-001, S.1-001, S.2-002, S.3.1-001, -005, S.3.2-003, S.4-001 | Scope and architecture sentences (which clauses apply, which functions are involved, routing by realm) with no behaviour to encode. |
+
 ## TS 33.501 clause 13: requirements without a Lean link
 
 | Requirement | Reason |

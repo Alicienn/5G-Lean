@@ -37,6 +37,8 @@ def profiles : Mechanism → List String
 inductive Interface where
   | n2 | n3 | xnC | xnU | diameterGtp | f1C | f1U | e1
   | internal5gc | interPlmnNotN32 | w5gan | nefAf
+  /-- the user plane interface for location services (annex Q) -/
+  | lcsUp
   deriving DecidableEq, Repr
 
 /-- Mechanisms that must be supported on each interface. -/
@@ -45,6 +47,7 @@ def mandatory : Interface → List Mechanism
   | .n2 | .xnC | .f1C | .e1 => [.ipsecEspIkev2, .dtls]
   | .n3 | .xnU | .f1U | .diameterGtp | .internal5gc | .interPlmnNotN32 | .w5gan => [.ipsecEspIkev2]
   | .nefAf => [.tls]
+  | .lcsUp => [.tls]
 
 /-- IPsec ESP with IKEv2 is mandatory on F1-U, F1-C and E1, and DTLS as well on F1-C and
 E1. -/
@@ -183,5 +186,9 @@ theorem f1_e1_fully_protected :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   refine ⟨?_, fun m _ => by cases m <;> rfl⟩
   rcases hi with rfl | rfl | rfl <;> decide
+
+/-- A TLS based mechanism is supported on the location services user plane. -/
+@[req "REQ-33501-Q.2-001"]
+theorem lcs_up_uses_tls : mandatory .lcsUp = [.tls] ∧ Mechanism.tls.gives = .full := ⟨rfl, rfl⟩
 
 end FiveGLean.TS33501
