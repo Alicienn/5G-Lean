@@ -35,12 +35,13 @@ structure Information where
   deriving Repr, DecidableEq
 
 structure Enquiry where
-  own : Capabilities
+  own : Option Capabilities
   filter : List Nat
 
-@[req "REQ-38331-5.8.9.2.3-001" "REQ-38331-5.8.9.2.3-002"]
-def enquiry (own : Capabilities) (bandsOfInterest : List Nat) : Enquiry :=
-  ⟨own, bandsOfInterest⟩
+/-- The enquirer adds its own capabilities only when needed. -/
+@[req "REQ-38331-5.8.9.2.3-002"]
+def enquiry (needed : Bool) (own : Capabilities) (bandsOfInterest : List Nat) : Enquiry :=
+  ⟨if needed then some own else none, bandsOfInterest⟩
 
 /-- The candidate combinations use only requested bands. -/
 @[req "REQ-38331-5.8.9.2.4-003"]
@@ -49,16 +50,9 @@ def candidates (all : List (List Nat)) (filter : List Nat) : List (List Nat) :=
 
 /-- The answer: as many candidates as fit, from the first one, and the filter
 that was applied. -/
-@[req "REQ-38331-5.8.9.2.4-001" "REQ-38331-5.8.9.2.4-002" "REQ-38331-5.8.9.2.4-004"
-  "REQ-38331-5.8.9.2.4-005"]
+@[req "REQ-38331-5.8.9.2.4-002" "REQ-38331-5.8.9.2.4-004" "REQ-38331-5.8.9.2.4-005"]
 def information (own : Capabilities) (filter : List Nat) (room : Nat) : Information :=
   ⟨(candidates own.combinations filter).take room, filter⟩
-
-/-- The single answer handed to lower layers. -/
-@[req "REQ-38331-5.8.9.2.4-006"]
-def submittedInformation (own : Capabilities) (filter : List Nat) (room : Nat) :
-    List Information :=
-  [information own filter room]
 
 /-- No reported combination uses a band that was not asked for. -/
 theorem reported_within_filter (own : Capabilities) (filter : List Nat) (room : Nat) :
@@ -192,27 +186,32 @@ inductive E2eAction where
 
 /-- The L2 U2U Remote UE. The relay is told only when the failure was seen by
 this UE itself on the end-to-end SRBs. -/
-@[req "REQ-38331-5.8.9.3-019" "REQ-38331-5.8.9.3-020" "REQ-38331-5.8.9.3-021"
-  "REQ-38331-5.8.9.3-022"]
+@[req "REQ-38331-5.8.9.3-020" "REQ-38331-5.8.9.3-021" "REQ-38331-5.8.9.3-022"]
 def remoteUeE2eFailure (cause : E2eCause) : List E2eAction :=
   [.releaseDrbs, .releaseSrbs, .discardConfiguration, .releaseConnection, .indicateUpperLayers]
     ++ if cause = .t400Expiry ∨ cause = .integrityCheckFailure then [.sendRemoteUeInformation]
        else []
 
+/-- Whatever the cause, the end-to-end connection is released and upper layers
+are told. -/
+@[req "REQ-38331-5.8.9.3-023" "REQ-38331-5.8.9.3-024"]
+theorem e2e_failure_releases (c : E2eCause) :
+    .releaseConnection ∈ remoteUeE2eFailure c ∧ .indicateUpperLayers ∈ remoteUeE2eFailure c := by
+  simp [remoteUeE2eFailure]
+
 /-- A per-hop link no longer needed for relaying but not released. -/
-@[req "REQ-38331-5.8.9.3-023" "REQ-38331-5.8.9.3-024" "REQ-38331-5.8.9.3-025"
-  "REQ-38331-5.8.9.3-026"]
+@[req "REQ-38331-5.8.9.3-026"]
 def spareLink (connected : Bool) : List E2eAction :=
   if connected then [] else [.deriveRelayChannels]
 
-@[req "REQ-38331-5.8.9.3-027" "REQ-38331-5.8.9.3-028" "REQ-38331-5.8.9.3-029"
-  "REQ-38331-5.8.9.3-030"]
+@[req "REQ-38331-5.8.9.3-028" "REQ-38331-5.8.9.3-029" "REQ-38331-5.8.9.3-030"]
 def relayUeE2eFailure (otherLinkAvailable connected : Bool) : List E2eAction :=
   .discardConfiguration ::
     if otherLinkAvailable then
       (if connected then [.sidelinkUeInformation] else [.deriveRelayChannels])
     else []
 
+@[req "REQ-38331-5.8.9.3-025"]
 theorem remote_informs_only_own_detection (c : E2eCause) :
     .sendRemoteUeInformation ∈ remoteUeE2eFailure c ↔
       c = .t400Expiry ∨ c = .integrityCheckFailure := by
@@ -238,17 +237,21 @@ structure Mib (α : Type) where
 
 /-- The sources of the values. -/
 structure MibSources (α : Type) where
-  /-- From `tdd-UL-DL-ConfigurationCommon` of SIB1, or the default. -/
-  fromSib1 : α
-  /-- `syncInfoReserved` of SIB12, else all zeros. -/
-  reservedFromSib12 : α
+  /-- From `tdd-UL-DL-ConfigurationCommon` of SIB1, when included. -/
+  fromSib1 : Option α
+  /-- The value of TS 38.213 used without it. -/
+  defaultTdd : α
+  /-- `syncInfoReserved` of SIB12, when included. -/
+  reservedFromSib12 : Option α
+  zeros : α
   preconfigured : α
   /-- The fields of the SyncRef UE's own MIB. -/
   refTdd : α
   refReserved : α
 
 /-- The `inCoverage` bit of the block. -/
-@[req "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007"]
+@[req "REQ-38331-5.8.9.4.3-002" "REQ-38331-5.8.9.4.3-007" "REQ-38331-5.8.9.4.3-010"
+  "REQ-38331-5.8.9.4.3-013"]
 def inCoverageBit : SyncState → Bool
   | .inCoverage | .listedFrequency | .gnss => true
   | .syncRefUe | .alone => false
@@ -257,7 +260,7 @@ def inCoverageBit : SyncState → Bool
   "REQ-38331-5.8.9.4.3-012"]
 def tddConfig {α : Type} (s : SyncState) (v : MibSources α) : α :=
   match s with
-  | .inCoverage => v.fromSib1
+  | .inCoverage => v.fromSib1.getD v.defaultTdd
   | .listedFrequency | .gnss | .alone => v.preconfigured
   | .syncRefUe => v.refTdd
 
@@ -265,20 +268,31 @@ def tddConfig {α : Type} (s : SyncState) (v : MibSources α) : α :=
   "REQ-38331-5.8.9.4.3-011"]
 def reservedBits {α : Type} (s : SyncState) (v : MibSources α) : α :=
   match s with
-  | .inCoverage => v.reservedFromSib12
+  | .inCoverage => v.reservedFromSib12.getD v.zeros
   | .listedFrequency | .gnss | .alone => v.preconfigured
   | .syncRefUe => v.refReserved
 
-@[req "REQ-38331-5.8.9.4.3-010" "REQ-38331-5.8.9.4.3-013" "REQ-38331-5.8.9.4.3-014"
-  "REQ-38331-5.8.9.4.3-015"]
+@[req "REQ-38331-5.8.9.4.3-014" "REQ-38331-5.8.9.4.3-015"]
 def mib {α : Type} (s : SyncState) (v : MibSources α) : Mib α :=
   ⟨inCoverageBit s, tddConfig s v, reservedBits s v⟩
 
-@[req "REQ-38331-5.8.9.4.3-016" "REQ-38331-5.8.9.4.3-017" "REQ-38331-5.8.9.4.3-018"
-  "REQ-38331-5.8.9.4.3-019"]
-def transmitted {α : Type} (s : SyncState) (v : MibSources α) (directFrameNumber slot : Nat) :
+/-- Without coverage and without a reference, the preconfigured values are
+sent. -/
+@[req "REQ-38331-5.8.9.4.3-016" "REQ-38331-5.8.9.4.3-017"]
+theorem alone_uses_preconfiguration {α : Type} (v : MibSources α) :
+    (mib .alone v).reservedBits = v.preconfigured ∧ (mib .alone v).tddConfig = v.preconfigured :=
+  ⟨rfl, rfl⟩
+
+/-- The block with the frame and slot numbers of the slot that carries the
+SLSS. -/
+@[req "REQ-38331-5.8.9.4.3-018"]
+def transmitted {α : Type} (s : SyncState) (v : MibSources α) (slotsPerFrame slot : Nat) :
     Mib α × Nat × Nat :=
-  (mib s v, directFrameNumber, slot)
+  (mib s v, slot / slotsPerFrame % 1024, slot % slotsPerFrame)
+
+theorem transmitted_in_range {α : Type} (s : SyncState) (v : MibSources α) (n slot : Nat)
+    (h : 0 < n) : (transmitted s v n slot).2.1 < 1024 ∧ (transmitted s v n slot).2.2 < n :=
+  ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ h⟩
 
 /-- A UE that relies on a SyncRef UE passes its configuration on unchanged and
 does not claim coverage. -/
@@ -288,7 +302,7 @@ theorem relayed_sync (α : Type) (v : MibSources α) :
   simp [mib, inCoverageBit, tddConfig, reservedBits]
 
 /-- A UE with a SyncRef UE keeps a valid copy of its block and applies it. -/
-@[req "REQ-38331-5.8.9.4.1-003" "REQ-38331-5.8.9.4.2-001" "REQ-38331-5.8.9.4.2-002"]
+@[req "REQ-38331-5.8.9.4.1-003" "REQ-38331-5.8.9.4.2-002"]
 def applyReceived {α : Type} (_stored : Option (Mib α)) (received : Mib α) : Option (Mib α) :=
   some received
 
@@ -329,8 +343,7 @@ def multiPathAfterRelease (r : Role) : List Action :=
 def onRelease (r : Role) : List Action :=
   releaseLocally r ++ multiPathAfterRelease r ++ u2uConsequences r
 
-@[req "REQ-38331-5.8.9.5-014" "REQ-38331-5.8.9.5-015" "REQ-38331-5.8.9.5-016"
-  "REQ-38331-5.8.9.5-017"]
+@[req "REQ-38331-5.8.9.5-017"]
 def endToEndReleaseRemote : List E2eAction :=
   [.releaseDrbs, .releaseSrbs, .discardConfiguration]
 
@@ -338,6 +351,12 @@ def endToEndReleaseRemote : List E2eAction :=
   "REQ-38331-5.8.9.5-021"]
 def endToEndRelease : List E2eAction :=
   endToEndReleaseRemote ++ [.releaseConnection, .sendRemoteUeInformation]
+
+/-- A U2U Relay UE tells the peer and takes the relay-side actions. -/
+@[req "REQ-38331-5.8.9.5-014" "REQ-38331-5.8.9.5-015"]
+theorem relay_release_notifies (r : Role) (h : r.u2uRelay = true) :
+    .notifyRemoteUe ∈ onRelease r ∧ .endToEndFailureAsRelay ∈ onRelease r := by
+  simp [onRelease, u2uConsequences, h]
 
 /-- A release asked by upper layers tells them nothing back. -/
 theorem release_does_not_indicate (r : Role) : .indicateUpperLayers ∉ onRelease r := by
@@ -349,9 +368,10 @@ theorem release_does_not_indicate (r : Role) : .indicateUpperLayers ∉ onReleas
 
 /-- Only a unicast pair that both support sidelink DRX exchange the
 assistance information. -/
-@[req "REQ-38331-5.8.9.6.1-001" "REQ-38331-5.8.9.6.2-001"]
-def maySendAssistance (unicast rxCapable txCapable interested : Bool) : Bool :=
-  unicast && rxCapable && txCapable && interested
+@[req "REQ-38331-5.8.9.6.2-001"]
+def maySendAssistance (unicast rxCapable txCapable interested sentBefore changed : Bool) :
+    Bool :=
+  unicast && rxCapable && txCapable && interested && (!sentBefore || changed)
 
 /-- A connected UE in mode 1 may report it to the network. -/
 @[req "REQ-38331-5.8.9.6.3-001"]
