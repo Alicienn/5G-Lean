@@ -317,4 +317,24 @@ theorem aka_answer_needs_checks (cs : List Challenge) (s : Option SecurityServer
       all_goals cases h
     · cases h
 
+/-! ## Where the answering REGISTER goes -/
+
+/-- The protection of the REGISTER that answers the challenge. -/
+inductive AnswerTransport where
+  | temporarySa (protectedServerPort : Nat)
+  | tlsSession
+  deriving DecidableEq, Repr
+
+/-- With IMS AKA the temporary set of security associations and the port it names, with SIP
+digest the TLS session. -/
+def answerTransport (sa : Option TempSa) : AnswerTransport :=
+  sa.elim .tlsSession fun a => .temporarySa a.port
+
+@[req "REQ-24229-5.1.1.5.1-030"]
+theorem answer_over_temporarySa (a : TempSa) :
+    answerTransport (some a) = .temporarySa a.port := rfl
+
+@[req "REQ-24229-5.1.1.5.6-011"]
+theorem answer_over_tls : answerTransport none = .tlsSession := rfl
+
 end FiveGLean.TS24229

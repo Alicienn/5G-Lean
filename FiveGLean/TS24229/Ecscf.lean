@@ -359,4 +359,32 @@ theorem lrfUriHeaders_body (mp : List String → String) (c b p : String) :
       hdr "Content-Type" "multipart/mixed" ∈ lrfUriHeaders mp (.byValue c b p) := by
   simp [lrfUriHeaders]
 
+/-! ## When the EATF is put in the path -/
+
+/-- The E-CSCF URI on top of the route, an equipment identifier in Contact and an operator
+policy. -/
+def eatfApplies (ecscfRoute equipmentInstance policy : Bool) : Bool :=
+  ecscfRoute && equipmentInstance && policy
+
+@[req "REQ-24229-5.11.2-021" "REQ-24229-5.11.2-022"]
+theorem eatfApplies_iff (r e p : Bool) :
+    eatfApplies r e p = true ↔ r = true ∧ e = true ∧ p = true := by
+  simp [eatfApplies, and_assoc]
+
+/-- Header fields of the URI in the selected Contact replace or add to those of the request
+only for the names the operator allows. -/
+def applyUriHeaders (allowed : List String) (uriHeaders : List Header) (m : Msg) : Msg :=
+  let taken := uriHeaders.filter fun h => allowed.contains h.name
+  { m with headers :=
+      taken ++ m.headers.filter fun h => !taken.any (·.name == h.name) }
+
+@[req "REQ-24229-5.11.3-015"]
+theorem applyUriHeaders_policy (allowed : List String) (us : List Header) (m : Msg) :
+    ∀ h ∈ (applyUriHeaders allowed us m).headers, h ∈ m.headers ∨ h.name ∈ allowed := by
+  intro h hh
+  simp only [applyUriHeaders, List.mem_append, List.mem_filter] at hh
+  rcases hh with ⟨_, ha⟩ | ⟨hm, _⟩
+  · exact .inr (by simpa using ha)
+  · exact .inl hm
+
 end FiveGLean.TS24229

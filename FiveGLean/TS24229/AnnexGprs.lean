@@ -586,4 +586,10 @@ deregistration. -/
 @[req "REQ-24229-C.4-001" "REQ-24229-C.4-002"]
 def reactsToEfChange (efUiccIari : Bool) : Bool := efUiccIari
 
+/-- Once the network-triggered activation has finished, the bearer procedures run again and,
+with a P-CSCF, the UE registers. -/
+@[req "REQ-24229-B.2.2.1B-004"]
+theorem reactivate_registers (media : List Nat) :
+    (reactivate false true true media).2 = true := rfl
+
 end FiveGLean.TS24229

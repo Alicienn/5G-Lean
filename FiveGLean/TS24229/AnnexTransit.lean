@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
-import FiveGLean.Core.Spec
+import FiveGLean.TS24229.Icscf
 
 /-!
 # TS 24.229 annex I: additional routeing, transit and loopback
@@ -317,5 +317,31 @@ def transitRefreshAfter (expires : Nat) : Nat := if 1200 < expires then expires 
 theorem transitRefreshAfter_lt (e : Nat) (h : 0 < e) : transitRefreshAfter e < e := by
   unfold transitRefreshAfter
   split <;> omega
+
+/-! ## Routing by the transit function and IOI of the TRF -/
+
+/-- The destination is taken from the topmost Route header field, else from the Request-URI,
+and SIP routing applies. -/
+def transitDestination (ruri : String) (m : Msg) : String := destinationUri ruri m
+
+@[req "REQ-24229-I.3.2.1-014" "REQ-24229-I.3.2.1-015"]
+theorem transitDestination_spec (ruri r : String) (s : StartLine) (rest : List Header) :
+    transitDestination ruri { start := s, headers := hdr "Route" r :: rest } = r ∧
+      transitDestination ruri { start := s, headers := [] } = ruri :=
+  destinationUri_spec ruri r s rest
+
+/-- The charging vector of a response sent back by the TRF: received IOIs are replaced by the
+"orig-ioi" of the request and a type 1 "term-ioi". -/
+def trfResponseVector (storedOrig : Option String) (network : String) (v : Header) : Header :=
+  { v with params := v.params.filter (fun p => p.name != "orig-ioi" && p.name != "term-ioi") ++
+      (storedOrig.map fun o => [pv "orig-ioi" o]).getD [] ++
+      [pv "term-ioi" ("Type1" ++ network)] }
+
+@[req "REQ-24229-I.4.2-032"]
+theorem trfResponseVector_term (o : Option String) (n : String) (v : Header) :
+    pv "term-ioi" ("Type1" ++ n) ∈ (trfResponseVector o n v).params ∧
+      ∀ x, o = some x → pv "orig-ioi" x ∈ (trfResponseVector o n v).params := by
+  refine ⟨by simp [trfResponseVector], fun x hx => ?_⟩
+  simp [trfResponseVector, hx]
 
 end FiveGLean.TS24229

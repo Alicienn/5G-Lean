@@ -738,4 +738,16 @@ def rlosForbidden : Nat × String := (403, "fe")
 def filterCriteriaSource (temporaryRecord : Bool) : String :=
   if temporaryRecord then "temporary-record" else "user-profile"
 
+/-- After the pending activation the bearer procedures run again, then registration. -/
+@[req "REQ-24229-L.2.2.1B-006"]
+theorem eps_registers_after_loss (avail : Bool) :
+    registersAfterLoss true avail = avail := by
+  cases avail <;> rfl
+
+/-- The S-CSCF takes the challenge response from the "response" parameter; only with it do the
+next steps run. -/
+@[req "REQ-24229-L.3.3.2.2-032"]
+theorem challenge_needs_response (c : Bool) : challengeProceeds c false = false := by
+  cases c <;> rfl
+
 end FiveGLean.TS24229

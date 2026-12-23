@@ -335,4 +335,34 @@ theorem pcscfVia_protected (h : PcscfHost) (p u : Nat) (own : String) (fe : Bool
     (storeRequest own (pcscfSentBy h (some p) u) fe req).via.head? =
       some (h.text ++ ":" ++ toString p) := rfl
 
+/-! ## Own entry and "orig-ioi" of target refresh, stand-alone and subsequent requests -/
+
+@[req "REQ-24229-5.2.6.4.5-004" "REQ-24229-5.2.6.4.5-005"]
+theorem refreshDialog_entry (h : PcscfHost) (p u : Nat) (via : String) (cseq : Nat)
+    (req : Msg) (d : TerminatingDialog) :
+    (refreshDialog ("sip:" ++ pcscfSentBy h (some p) u) via cseq req d).recordRoute.head? =
+      some ("sip:" ++ h.text ++ ":" ++ toString p) := by
+  simp [refreshDialog, pcscfSentBy, ueSidePort, String.append_assoc]
+
+@[req "REQ-24229-5.2.6.4.5-006"]
+theorem refreshDialog_origIoi (own via o : String) (cseq : Nat) (req : Msg)
+    (d : TerminatingDialog)
+    (h : (req.header? "P-Charging-Vector").bind (·.paramValue? "orig-ioi") = some o) :
+    (refreshDialog own via cseq req d).origIoi = some o := by
+  simp [refreshDialog, h]
+
+@[req "REQ-24229-5.2.6.4.7-004" "REQ-24229-5.2.6.4.7-005"]
+theorem standaloneRequest_entry (h : PcscfHost) (p u : Nat) (via : String) (fe : Bool)
+    (req : Msg) :
+    (storeRequest ("sip:" ++ pcscfSentBy h (some p) u) via fe req).recordRoute.head? =
+      some ("sip:" ++ h.text ++ ":" ++ toString p) :=
+  pcscfRecordRoute_protected h p u via fe req
+
+@[req "REQ-24229-5.2.6.4.9-004"]
+theorem subsequentToUe_origIoi (via o : String) (cseq : Nat) (req : Msg)
+    (d : TerminatingDialog)
+    (h : (req.header? "P-Charging-Vector").bind (·.paramValue? "orig-ioi") = some o) :
+    (subsequentToUe via cseq req d).origIoi = some o := by
+  simp [subsequentToUe, h]
+
 end FiveGLean.TS24229

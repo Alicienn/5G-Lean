@@ -430,4 +430,41 @@ def unknownMethodFailure (try_ : String → Attempt) (icscfs : List String) : Na
 #guard unknownMethodRoute ["a", "b"] ["x", "a", "y", "b"] false = .forward ["x", "a", "y", "b"]
 #guard privateNetworkIndication { allowed := true, domain := "d" } (some "e") = none
 
+/-! ## Charging of in-dialog requests, restoration action and per URI checks -/
+
+@[req "REQ-24229-5.2.6.3.5-017"]
+theorem inDialogVector_params (d : PcscfDialog) (n : String) :
+    (inDialogVector d n).paramValue? "icid-value" = some d.icid ∧
+      (inDialogVector d n).paramValue? "orig-ioi" = some n := ⟨rfl, rfl⟩
+
+/-- The restoration body asks for a new initial registration. -/
+@[req "REQ-24229-5.2.6.3.2A-009"]
+theorem restoration_action (p r : String) :
+    ∃ before : String, (restorationResponse p r).bodies.map (·.2) =
+      [before ++ "</reason><action>initial-registration</action></alternative-service></ims-3gpp>"] :=
+  ⟨_, rfl⟩
+
+/-- A route is accepted unchanged exactly when each of its URIs equals the Service-Route URI
+at the same position. -/
+@[req "REQ-24229-5.2.6.3.3-016" "REQ-24229-5.2.6.3.3-017" "REQ-24229-5.2.6.3.7-014"
+  "REQ-24229-5.2.6.3.7-015"]
+theorem verifyRoute_per_uri (e r : List String) :
+    verifyRoute e r false = .forward r ↔ ∀ i : Nat, r[i]? = e[i]? := by
+  have key : verifyRoute e r false = .forward r ↔ r = e := by
+    unfold verifyRoute
+    split
+    · simp [*]
+    · simp [*]
+  rw [key]
+  exact ⟨fun h i => h ▸ rfl, fun h => List.ext_getElem? h⟩
+
+/-- For a request from a static mode network only the presence, in order, of the Service-Route
+URIs is required. -/
+def verifyIncluded (serviceRoute route : List String) : Bool :=
+  serviceRoute.isSublist route
+
+@[req "REQ-24229-5.2.6.3.11-012" "REQ-24229-5.2.6.3.11-013"]
+theorem verifyIncluded_iff (sr route : List String) :
+    verifyIncluded sr route = true ↔ sr.Sublist route := List.isSublist_iff_sublist
+
 end FiveGLean.TS24229

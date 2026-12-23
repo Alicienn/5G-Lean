@@ -551,4 +551,9 @@ def fiveGsMarkingStarts (unreliable newConnection : Bool) : Bool :=
 @[req "REQ-24229-U.3.2.9-001"]
 def fiveGsAnbrCapability (configured : Bool) : Option String := anbrCapability configured
 
+@[req "REQ-24229-U.2.2.1B-006"]
+theorem fiveGs_registers_after_loss (avail : Bool) :
+    fiveGsRegistersAfterLoss true avail = avail := by
+  cases avail <;> rfl
+
 end FiveGLean.TS24229

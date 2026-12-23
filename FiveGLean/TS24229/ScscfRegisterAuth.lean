@@ -384,4 +384,53 @@ def bindFor (now lifetime : Nat) (b : ScscfBinding) : ScscfBinding :=
 #guard grantLifetime 60 600000 30 = .inl 423
 #guard authDoneStep 100 true false = .reject403
 
+/-! ## Identity, stored data and lifetime at registration -/
+
+/-- The private user identity of an unprotected REGISTER without Authorization: the public
+one without scheme, port and URI parameters (header field parameters are not part of it). -/
+def gprsPrivateId (publicId : String) : String :=
+  let body := if publicId.startsWith "sip:" then (publicId.drop 4).toString
+    else if publicId.startsWith "tel:" then (publicId.drop 4).toString
+    else publicId
+  let body := (body.splitOn ";").headD body
+  (body.splitOn ":").headD body
+
+@[req "REQ-24229-5.4.1.2.1E-001" "REQ-24229-5.4.1.2.1E-002" "REQ-24229-5.4.1.2.1E-003"]
+def gprsIdentities (register : Msg) : Option (String × String) :=
+  (register.header? "To").map fun t => (t.value, gprsPrivateId t.value)
+
+#guard gprsPrivateId "sip:user@example.com:5060;transport=udp" = "user@example.com"
+#guard gprsPrivateId "tel:+15551234" = "+15551234"
+
+/-- An initial registration deletes what was stored for the identities registered before. -/
+def dropPrevious (identities : List String) (bs : List ScscfBinding) : List ScscfBinding :=
+  bs.filter fun b => !identities.contains b.impu
+
+@[req "REQ-24229-5.4.1.2.1D-012" "REQ-24229-5.4.1.2.2E-014"]
+theorem dropPrevious_removes (ids : List String) (bs : List ScscfBinding) :
+    ∀ b ∈ dropPrevious ids bs, b.impu ∉ ids := by
+  intro b hb
+  simpa [dropPrevious] using (List.mem_filter.mp hb).2
+
+/-- The Service-Route URI says which registration, and which flow, a later request used. -/
+@[req "REQ-24229-5.4.1.2.2F-016"]
+theorem serviceRoute_indication (uri : String) (r f : Nat) :
+    serviceRoute uri r (some f) none false =
+      [hdr "Service-Route" (uri ++ ";orig;r=" ++ toString r ++ (";f=" ++ toString f))] := by
+  simp [serviceRoute, String.append_assoc]
+
+/-- The local policy may bound the duration by the authentication mechanism used. -/
+def grantByMechanism (minimum requested : Nat) (maximumFor : String → Nat)
+    (mechanism : String) : Nat ⊕ Nat :=
+  grantLifetime minimum (maximumFor mechanism) requested
+
+@[req "REQ-24229-5.4.1.2.2-027" "REQ-24229-5.4.1.2.2A-034"]
+theorem grantByMechanism_le (mn r g : Nat) (mx : String → Nat) (m : String)
+    (h : grantByMechanism mn r mx m = .inr g) : g ≤ mx m :=
+  (grantLifetime_le _ _ _ _ h).2
+
+@[req "REQ-24229-5.4.1.2.2-028" "REQ-24229-5.4.1.2.2A-035"]
+def registerIcid (register : Msg) : Option String :=
+  (register.header? "P-Charging-Vector").bind (·.paramValue? "icid-value")
+
 end FiveGLean.TS24229

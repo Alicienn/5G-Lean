@@ -387,4 +387,28 @@ def notifiableContacts (bindings : List (ScscfBinding × Bool)) : List ScscfBind
 #guard userDeregisterEmergency true 0 = some 501
 #guard sends199 false false true false = true
 
+/-! ## Data of an emergency registration and SDP examination -/
+
+/-- What is kept of an emergency registration: the Path, the Contact with all its parameters
+and the duration decided from the requested one and local policy. -/
+def storeEmergency (maximum requested : Nat) (register : Msg) :
+    List String × Option Header × Nat :=
+  (register.values "Path", register.header? "Contact", min requested maximum)
+
+@[req "REQ-24229-5.4.8.2-009" "REQ-24229-5.4.8.2-010"]
+theorem storeEmergency_spec (mx r : Nat) (m : Msg) :
+    (storeEmergency mx r m).1 = m.values "Path" ∧
+      (storeEmergency mx r m).2.1 = m.header? "Contact" ∧
+      (storeEmergency mx r m).2.2 ≤ mx := ⟨rfl, rfl, Nat.min_le_right _ _⟩
+
+/-- The S-CSCF either examines the SDP of an initial INVITE or, by local policy or
+knowledge of the terminating UE, processes it without doing so. -/
+def mediaAddressAction (examine unsupported use305 : Bool) (ibcf : String) :
+    AddressTypeAction :=
+  if examine then unsupportedAddress unsupported use305 ibcf else .process
+
+@[req "REQ-24229-5.4.4.1-012"]
+theorem mediaAddressAction_unexamined (u s : Bool) (i : String) :
+    mediaAddressAction false u s i = .process := rfl
+
 end FiveGLean.TS24229

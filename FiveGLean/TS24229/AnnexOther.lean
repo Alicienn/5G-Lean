@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS24229.Sip
 
 /-!
 # TS 24.229 annexes Q, S, T and V
@@ -157,5 +158,18 @@ def emergencyExceptionsApply (emergency : Bool) : String :=
 @[req "REQ-24229-5.1.1.1-004"]
 def natContentProcedures (behindNat : Bool) : List String :=
   if behindNat then ["annex F", "annex K"] else []
+
+/-! ## Header fields of the signing and verification requests -/
+
+/-- "Content-Type" is always JSON and an "Accept" header field, when present, says so too. -/
+def signingHeaders (withAccept : Bool) : List Header :=
+  hdr "Content-Type" "application/json" ::
+    (if withAccept then [hdr "Accept" "application/json"] else [])
+
+@[req "REQ-24229-V.2.3.2-001" "REQ-24229-V.2.3.2-002" "REQ-24229-V.2.4.2-001"]
+theorem signingHeaders_json (a : Bool) :
+    hdr "Content-Type" "application/json" ∈ signingHeaders a ∧
+      ∀ h ∈ signingHeaders a, h.value = "application/json" := by
+  cases a <;> simp [signingHeaders, hdr]
 
 end FiveGLean.TS24229
