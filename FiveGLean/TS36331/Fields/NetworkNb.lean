@@ -31,11 +31,11 @@ def setupNasAllowed (answersEarlyDataRequestMtAccess nasIncluded : Bool) : Bool 
 @[req "REQ-36331-6.7.2-007"]
 def gummeiTypesExclusive (r14 v1610 : Option Nat) : Bool := r14.isNone || v1610.isNone
 
-/-- `schedulingInfoList-v1530` and `sib-MappingInfo-r13` have at most
-`maxSIB - 1` entries together. -/
+/-- With `schedulingInfoList-v1530`, `sib-MappingInfo-v1530` and
+`sib-MappingInfo-r13` have at most `maxSIB - 1` entries together. -/
 @[req "REQ-36331-6.7.2-013"]
-def nbMappingEntriesOk (schedulingV1530 sibMapping : Nat) : Bool :=
-  schedulingV1530 + sibMapping ≤ 31
+def nbMappingEntriesOk (schedulingV1530Present : Bool) (sibMappingV1530 sibMapping : Nat) : Bool :=
+  !schedulingV1530Present || sibMappingV1530 + sibMapping ≤ 31
 
 /-- `numGroupsList` is present in `resourceConfigDRX`. -/
 @[req "REQ-36331-6.7.3.2-015"]
@@ -96,29 +96,33 @@ def msg3RangeStartOk (resources : List (Nat × Nat)) : Bool :=
   let others := resources.filter fun r => ![32, 64, 128].contains r.1
   others.isEmpty || others.any (·.2 != 0)
 
-/-- The corrected RSRP threshold of a UE of power class 14 dBm (dBm), from the
-signalled threshold and `p-Max` of the SIB1. -/
-def correctedThreshold (signalled pMax : Int) : Int := signalled - min 0 (14 - min 23 pMax)
+/-- The RSRP threshold to apply (dBm): a UE that supports power class 14 dBm
+corrects the signalled one using `p-Max` of the SIB1. -/
+def correctedThreshold (powerClass14dBm : Bool) (signalled pMax : Int) : Int :=
+  if powerClass14dBm then signalled - min 0 (14 - min 23 pMax) else signalled
 
 /-- The same for the LTE power class (`powerClass-14dBm`, SIB1-BR). -/
 @[req "REQ-36331-6.3.2-113"]
-def lteThreshold (signalled pMax : Int) : Int := correctedThreshold signalled pMax
+def lteThreshold (powerClass14dBm : Bool) (signalled pMax : Int) : Int :=
+  correctedThreshold powerClass14dBm signalled pMax
 
 /-- NB-IoT: SIB22-NB. -/
 @[req "REQ-36331-6.7.3.1-014"]
-def sib22Threshold (signalled pMax : Int) : Int := correctedThreshold signalled pMax
+def sib22Threshold (powerClass14dBm : Bool) (signalled pMax : Int) : Int :=
+  correctedThreshold powerClass14dBm signalled pMax
 
 /-- NB-IoT: `NPRACH-ConfigSIB-NB`. -/
 @[req "REQ-36331-6.7.3.2-030"]
-def nprachThreshold (signalled pMax : Int) : Int := correctedThreshold signalled pMax
+def nprachThreshold (powerClass14dBm : Bool) (signalled pMax : Int) : Int :=
+  correctedThreshold powerClass14dBm signalled pMax
 
-/-- The correction never lowers a threshold. -/
-theorem threshold_not_lowered (s p : Int) : s ≤ correctedThreshold s p := by
+theorem threshold_not_lowered (c : Bool) (s p : Int) : s ≤ correctedThreshold c s p := by
   simp only [correctedThreshold]
   omega
 
 /-- A `p-Max` of 14 dBm or less leaves the threshold unchanged. -/
-theorem threshold_unchanged_low_power (s p : Int) (h : p ≤ 14) : correctedThreshold s p = s := by
+theorem threshold_unchanged_low_power (c : Bool) (s p : Int) (h : p ≤ 14) :
+    correctedThreshold c s p = s := by
   simp only [correctedThreshold]
   omega
 

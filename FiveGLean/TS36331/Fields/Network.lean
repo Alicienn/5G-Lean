@@ -249,14 +249,24 @@ theorem appliedRohc_has_no_higher_twin (s : List Nat) (p q : Nat) (hp : p ∈ ap
   have := hp.2 q hq
   simpa [h] using this
 
-/-- `daps-HO` is not configured with sidelink. -/
+/-- How a DRB is handed over. -/
+inductive DrbHandover where
+  | daps
+  | ordinary
+  deriving Repr, DecidableEq
+
+/-- With `daps-HO` the handover triggered by the same reconfiguration is a DAPS
+handover for the DRB; `daps-HO` is not configured with sidelink, so `none` is a
+configuration that is not allowed. -/
 @[req "REQ-36331-6.3.2-152"]
-def dapsHoOk (dapsConfigured sidelinkConfigured : Bool) : Bool :=
-  !(dapsConfigured && sidelinkConfigured)
+def drbHandover (dapsHo sidelinkConfigured : Bool) : Option DrbHandover :=
+  if dapsHo then
+    if sidelinkConfigured then none else some .daps
+  else some .ordinary
 
 /-- A secondary RLC bearer serves PDCP duplication in the same cell group, for
 SRB1, SRB2 and DRBs. -/
-@[req "REQ-36331-6.3.2-162" "REQ-36331-6.3.2-163"]
+@[req "REQ-36331-6.3.2-163"]
 def secondaryRlcBearerAllowed (bearer : String) : Bool :=
   bearer == "SRB1" || bearer == "SRB2" || bearer.startsWith "DRB"
 
