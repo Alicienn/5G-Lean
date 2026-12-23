@@ -26,6 +26,12 @@ each of them. -/
 def interfererPerPort {α : Type} (interferer : α) (ports : Nat) : List α :=
   List.replicate ports interferer
 
+/-- The test signal of each antenna connector is at the level its clause
+defines, the same on every port. -/
+@[req "REQ-38101-1-7.1-003"]
+def portSignalLevel (clauseLevel : Db) (ports : Nat) : List Db :=
+  interfererPerPort clauseLevel ports
+
 theorem interfererPerPort_identical {α : Type} (x y : α) (n : Nat)
     (h : y ∈ interfererPerPort x n) : y = x := List.eq_of_mem_replicate h
 
