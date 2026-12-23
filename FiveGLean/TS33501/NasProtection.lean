@@ -353,15 +353,33 @@ theorem nia0_mac_not_checked (A : Algorithms) (ctx : SecCtx) (b : Fin 32) (d : D
     check A ctx b d g ch { s with mac := mac } = check A ctx b d g ch s := by
   simp [check, ha, check.verifyRx, h]
 
-/-- The receiver accepts each NAS COUNT value only once with the same security context. -/
+/-- The receiver accepts each NAS COUNT value only once with the same security context: after
+one accepted message, any message that leads to the same NAS COUNT is refused. -/
 @[req "REQ-33501-6.4.3.2-003" "REQ-33501-5.5.2-001"]
 theorem nas_count_accepted_once (A : Algorithms) (ctx ctx' : SecCtx) (b : Fin 32)
     (d : Direction) (g g' : Bool) (ch ch' : Estimate) (s : Sealed) (m : Bytes) (c : NasCount)
     (algs : Algs) (ha : ctx.algs = some algs) (hnull : algs.integrity ≠ 0)
-    (h : check A ctx b d g ch s = .ok m c ctx')
-    (h' : ctx'.rx.estimate g' ch' s.sqn = some c) :
-    check A ctx' b d g' ch' s = .fail :=
-  check_replay A ha hnull h h'
+    (h : check A ctx b d g ch s = .ok m c ctx') (again : Sealed)
+    (h' : ctx'.rx.estimate g' ch' again.sqn = some c) :
+    check A ctx' b d g' ch' again = .fail := by
+  have accepted := replay_protection_with_integrity A ctx ctx' b d g ch s m c algs ha h
+  rw [ite_eq_right hnull] at accepted
+  have same : ctx'.algs = some algs := by
+    unfold check at h
+    simp only [ha] at h
+    split at h
+    · cases h
+    · split at h
+      · cases h
+      · cases h; rfl
+  have refused : check.verifyRx A algs ctx' c b d again = none := by
+    unfold check.verifyRx
+    rw [ite_eq_right hnull]
+    split
+    · rfl
+    · simp [Rx.accept, accepted]
+  unfold check
+  simp only [same, h', Option.orElse, refused]
 
 /-- The Security Mode Complete message of the UE is integrity protected and ciphered. -/
 @[req "REQ-33501-6.4.6-015"]
@@ -558,15 +576,19 @@ def secondAccessCommand (first : NasSmcCommand) (caps : UeSecurityCapabilities) 
     NasSmcCommand :=
   { replayedCaps := caps, algs := first.algs, ngKsi := first.ngKsi }
 
-/-- Contexts still in use: any other generation is deleted. -/
-def liveContexts (s : TwoAccess) : List Nat := [s.ctx3gpp, s.ctxNon3gpp].eraseDups
+/-- After a successful second run over the other access, the UE and the AMF each keep, of the
+contexts they held, only those that an access still uses. -/
+def heldAfterSecondSmc (held : List Nat) (s : TwoAccess) (a : Access) : List Nat :=
+  held.filter fun g => g == (secondNasSmc s a).ctx3gpp || g == (secondNasSmc s a).ctxNon3gpp
 
-/-- After the successful second run the old context is no longer held. -/
+/-- So the old context is deleted and the new one is kept. -/
 @[req "REQ-33501-6.4.2.2-007"]
-theorem old_context_deleted (s : TwoAccess) (a : Access) (g old : Nat) (h : old ≠ g) :
-    old ∉ liveContexts (secondNasSmc (smcOver s a g) a) := by
+theorem old_context_deleted (held : List Nat) (s : TwoAccess) (a : Access) (g old : Nat)
+    (h : old ≠ g) (hg : g ∈ held) :
+    old ∉ heldAfterSecondSmc held (smcOver s a g) a ∧
+      g ∈ heldAfterSecondSmc held (smcOver s a g) a := by
   obtain ⟨h3, hn⟩ := second_smc_activates_other s a g
-  simp [liveContexts, h3, hn, List.eraseDups_cons, h]
+  simp [heldAfterSecondSmc, h3, hn, h, hg]
 
 /-- The access over which the AMF runs the NAS SMC that aligns the two accesses after 3GPP
 access mobility or interworking: 3GPP access when a mapped context is there and a native one
