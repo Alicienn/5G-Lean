@@ -25,6 +25,7 @@ import FiveGLean.TS38133.GapVariants
 import FiveGLean.TS38133.IntraFrequency
 import FiveGLean.TS38133.IntraFrequencyVariants
 import FiveGLean.TS38133.InterFrequency
+import FiveGLean.TS38133.InterFrequencyVariants
 import FiveGLean.TS38133.TxTiming
 import FiveGLean.TS38133.TxAdjust
 import FiveGLean.TS38133.TimerTa
