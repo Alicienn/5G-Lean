@@ -312,8 +312,25 @@ def ranRaiWait := ranStep testRan (.asRaiReceived true)
 -- Satellite out of PLMN area allows optional deregistration before AN Release.
 #guard canDeregisterBeforeAnRelease .satelliteOutOfPlmnArea
 #guard canDeregisterBeforeAnRelease .mbsrNotAuthorized
-#guard (amfStep testAmf (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])).2.contains
-  (.networkDeregRequest .noReRegistration .threeGpp [] (some .other) none)
+def satelliteRelease :=
+  amfStep testAmf (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])
+
+#guard satelliteRelease.2.contains
+  (.networkDeregRequest .noReRegistration .threeGpp [] (some .plmnNotAllowedInLocation) none)
+#guard satelliteRelease.1.rm.threeGpp == .deregistered
+#guard satelliteRelease.2.getLast? == some (.n2UeContextReleaseCommand .satelliteOutOfPlmnArea)
+
+-- An emergency session blocks that deregistration; the release still goes on.
+#guard (amfStep amfWithEmergency
+  (.recvAnReleaseRequest .satelliteOutOfPlmnArea true [10])).1.rm.threeGpp == .registered
+
+-- Secondary RAT usage data reported by NG-RAN reaches the SMF.
+#guard (runAnReleaseFlow
+  { secondaryRatReportingConfigured := true, secondaryRatReport := some 9,
+    activePduSessionIds := [10] }
+  testAmf testUe {} {} .threeGpp (.ranInitiated .userInactivity)
+  { sgcApplied := false, timerRunning := false }).2.2.2.2.2.contains
+    (.nsmfUpdateSmContextRequest 10 .userInactivity true false (some 9))
 
 /-! ## Checks on tightened helper functions -/
 

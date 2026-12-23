@@ -1087,11 +1087,15 @@ def amfStep (s : AmfState) : AmfInput → AmfState × List ProtocolMsg
   | .recvPolicyTransfer supi container preferredAccess =>
     amfHandlePolicyTransfer s supi container preferredAccess
   | .recvAnReleaseRequest cause deregOnSpecial _activeIds =>
-    let deregPrefix :=
-      if deregOnSpecial && canDeregisterBeforeAnRelease cause then
-        [.networkDeregRequest .noReRegistration .threeGpp [] (some .other) none]
-      else []
-    (s, deregPrefix ++ [.n2UeContextReleaseCommand cause])
+    if deregOnSpecial && canDeregisterBeforeAnRelease cause then
+      -- Clause 4.2.6 step 1: deregister as in clause 4.2.2.3.3, then continue the release.
+      let trigger : NetworkDeregTrigger :=
+        if cause == .mbsrNotAuthorized then .mbsrNotAuthorized else .plmnNotAllowedInLocation
+      let (s', msgs) :=
+        amfHandleNetworkDeregTrigger s trigger .noReRegistration .threeGpp false
+      (s', msgs.filter (fun m => m != .n2UeContextReleaseCommand .deregistration) ++
+        [.n2UeContextReleaseCommand cause])
+    else (s, [.n2UeContextReleaseCommand cause])
   | .initiateAnRelease cause =>
     (s, [.n2UeContextReleaseCommand cause])
   | .recvAnReleaseComplete access cause activeIds secRatData sgCtx =>
@@ -1326,7 +1330,8 @@ def runAnReleaseFlow (ran : RanState) (amf : AmfState) (ue : UeState)
   let (ran', ranMsgs) := ranStep ran (.recvN2ReleaseCommand cause true)
   let (ue', ueMsgs) := ueStep ue (.recvRrcRelease access sgCtx)
   let (amf', amfMsgs) :=
-    amfStep amf1 (.recvAnReleaseComplete access cause ran.activePduSessionIds none sgCtx)
+    amfStep amf1 (.recvAnReleaseComplete access cause ran.activePduSessionIds
+      (ranSecondaryRatReport ran) sgCtx)
   let (smf', upf', smMsgs) := ran.activePduSessionIds.foldl
     (fun (sm, up, acc) sid =>
       let (sm1, sM) := smfStep sm (.recvUpdateSmContext sid sid cause false false false)
