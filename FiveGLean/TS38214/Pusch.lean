@@ -441,12 +441,26 @@ inductive PuschDciFormat where
   | f00 | f01 | f02 | f03
   deriving DecidableEq, Repr
 
-/-- Without `txConfig` only DCI 0_0 schedules PUSCH, with a single antenna port. -/
+/-- How a PUSCH is transmitted: on a single antenna port, or with one of the two transmission
+schemes, codebook based and non-codebook based. -/
+inductive PuschTransmission where
+  | singlePort
+  | codebookBased
+  | nonCodebookBased
+  deriving DecidableEq, Repr
+
+/-- The scheme a UE is configured with by `txConfig`. -/
+def TxConfig.scheme : TxConfig → PuschTransmission
+  | .codebook => .codebookBased
+  | .nonCodebook => .nonCodebookBased
+
+/-- DCI 0_0 transmits on a single antenna port; DCI 0_1, 0_2 and 0_3 use the scheme of
+`txConfig` and are not expected (`none`) without it. -/
 @[req "REQ-38214-6.1.1-001" "REQ-38214-6.1.1-002" "REQ-38214-6.1.1-003"
   "REQ-38214-6.1.1-004"]
-def puschSchemeFor (cfg : Option TxConfig) : PuschDciFormat → Option (Option TxConfig)
-  | .f00 => some none
-  | _ => cfg.map some
+def puschSchemeFor (cfg : Option TxConfig) : PuschDciFormat → Option PuschTransmission
+  | .f00 => some .singlePort
+  | _ => cfg.map TxConfig.scheme
 
 /-- DCI 0_0 in FR2 connected mode needs a PUCCH resource with spatial relation in the
 BWP unless the default beam is enabled. -/
