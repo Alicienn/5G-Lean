@@ -1710,6 +1710,16 @@ None yet.
 - **Status**: open
 - **Decided by**: author, 2026-12-22.
 
+### AMB-3896: hop index of the tests in step 2A of clause 6.2.7
+
+- **TS / clause**: TS 38.212, clause 6.2.7, step 2A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: spec error
+- **Issue**: both tests of the loop use `m_count^CG-UCI(1)` in the loop over the hops `i`.
+- **Interpretation chosen**: `m_count^CG-UCI(i)`, as in the other steps.
+- **Status**: open
+- **Decided by**: author, 2026-12-23.
+
 ### AMB-6001: reject error and structural error in the same message
 
 - **TS / clause**: TS 38.413, clauses 10.3.4.2, 10.3.6 and 10.5
