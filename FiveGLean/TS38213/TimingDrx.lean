@@ -29,12 +29,6 @@ def offsetOfTag (first : Nat) (second : Option Nat) (secondTag : Bool) : Nat :=
 def srsTag (follow : Bool) (unifiedTag pointerTag : Nat) : Nat :=
   if follow then unifiedTag else pointerTag
 
-/-- Both UL carriers of a cell use the same offset, and SUL transmissions use only one. -/
-@[req "REQ-38213-4.2-008" "REQ-38213-4.2-009"]
-def carrierOffset (offset : Nat) (_carrier : Nat) : Nat := offset
-
-theorem carrierOffset_same (o a b : Nat) : carrierOffset o a = carrierOffset o b := rfl
-
 /-- A timing advance command moves the uplink of every serving cell of the TAG. -/
 @[req "REQ-38213-4.2-010"]
 def cellsAdjusted (cellTag : List (Nat × Nat)) (tag : Nat) : List Nat :=
@@ -43,11 +37,6 @@ def cellsAdjusted (cellTag : List (Nat × Nat)) (tag : Nat) : List Nat :=
 /-- A PUSCH, SRS or PUCCH of one CG does not overlap a preamble of the other CG. -/
 @[req "REQ-38213-4.2-011" "REQ-38213-4.2-012"]
 def ulAllowed (overlapsOtherCgPreamble : Bool) : Bool := !overlapsOtherCgPreamble
-
-/-- After a BWP change the timing is determined with the new SCS, the absolute command value
-being unchanged. -/
-@[req "REQ-38213-4.2-025" "REQ-38213-4.2-026"]
-def absoluteAfterSwitch (command : Nat) (_newMu : Nat) : Nat := command
 
 /-- An uncompensated downlink timing change moves the uplink accordingly. -/
 @[req "REQ-38213-4.2-027"]
@@ -92,10 +81,6 @@ def wakeUpBit (c : PsConfig) (payload : List Bool) : Option Bool := payload[c.po
 @[req "REQ-38213-10.3-005"]
 def bitLocation (c : PsConfig) : Nat := c.position
 
-/-- `0` means: do not start the on duration timer; `1`: start it. -/
-@[req "REQ-38213-10.3-006" "REQ-38213-10.3-007"]
-def startOnDuration (bit : Bool) : Bool := bit
-
 /-- The dormancy bitmap follows the wake-up bit. -/
 @[req "REQ-38213-10.3-009" "REQ-38213-10.3-012"]
 def bitmapAfter (c : PsConfig) (nGroups : Nat) (payload : List Bool) : List Bool :=
@@ -134,16 +119,18 @@ with the fields of the scheduling information used as a bitmap. -/
 def dormancyOnly (fdra : List Bool) (dynamicSwitch : Bool) : Bool :=
   Validation.allOnes fdra || (dynamicSwitch && Validation.allZeros fdra)
 
+/-- The fields of the scheduled transport blocks that form the dormancy bitmap. -/
+@[req "REQ-38213-10.3-051" "REQ-38213-10.3-052" "REQ-38213-10.3-053"]
+def transportBlockFields : List String :=
+  ["modulation and coding scheme", "new data indicator", "redundancy version"]
+
+/-- The other fields that follow them. -/
+@[req "REQ-38213-10.3-055" "REQ-38213-10.3-056" "REQ-38213-10.3-057"]
+def otherFields : List String :=
+  ["HARQ process number", "antenna port(s)", "DMRS sequence initialization"]
+
 @[req "REQ-38213-10.3-049" "REQ-38213-10.3-050" "REQ-38213-10.3-060" "REQ-38213-10.3-062"]
-def bitmapFields : List String :=
-  ["modulation and coding scheme", "new data indicator", "redundancy version",
-    "HARQ process number", "antenna port(s)", "DMRS sequence initialization"]
-
-@[req "REQ-38213-10.3-051" "REQ-38213-10.3-052" "REQ-38213-10.3-053" "REQ-38213-10.3-055"]
-theorem bitmapFields_length : bitmapFields.length = 6 := rfl
-
-@[req "REQ-38213-10.3-054" "REQ-38213-10.3-056" "REQ-38213-10.3-057"]
-theorem bitmapFields_order : bitmapFields.head? = some "modulation and coding scheme" := rfl
+def bitmapFields : List String := transportBlockFields ++ otherFields
 
 /-- With a dormant BWP that is not the default one, the BWP inactivity timer is not used. -/
 @[req "REQ-38213-10.3-064"]

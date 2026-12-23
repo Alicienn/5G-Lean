@@ -170,7 +170,7 @@ def emergencyRegisterId (provisioned : List String) (registeredDefault : Option 
 @[req "REQ-24229-5.1.6.2-004" "REQ-24229-5.1.6.2-005"]
 def buildEmergencyRegister (c : UeConfig) (ids : Identities) (impu : String)
     (protectedSession : Bool) : Msg :=
-  buildRegister { c with userPart := c.userPart } { ids with } impu protectedSession
+  buildRegister c ids impu protectedSession
     |>.remove "Contact"
     |>.add [{ contactHeader c with value := contactUri c ++ ";sos" }]
 

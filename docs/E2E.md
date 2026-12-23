@@ -65,9 +65,14 @@ established (`session_loss_sound`), with five the UE gives up (`session_loss_fiv
 
 A lost REGISTRATION REQUEST is repaired by the UE's TS 24.501 handler: T3510 expires, T3511 restarts
 the registration, and after the fifth failure T3502 does (`request_loss_sound`, seven losses). The
-UE timers expire only when the links are quiet. No other message is lost in this model and no other
-retransmission timer is run; in particular a lost ESTABLISHMENT
-ACCEPT is not covered, since it travels in an RRC reconfiguration.
+UE timers expire only when the links are quiet.
+
+The radio link may also lose the RRC reconfiguration that carries the ESTABLISHMENT ACCEPT. The
+NG-RAN node then reports the setup as failed, the SMF applies the abnormal case of clause 6.4.1.7
+(accept not forwarded) and rejects the request with cause #26: every run ends with the session either
+on every node or on none (`accept_loss_sound`). The node's supervision is an assumption of this model,
+taken to be shorter than T3580. No other message is lost in this model and no other retransmission
+timer is run.
 
 ## What is reused and what is abstracted
 
