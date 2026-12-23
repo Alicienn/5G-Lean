@@ -80,8 +80,8 @@ set (`none` without a PDU session ID), and an alternative S-NSSAI comes with the
 set to the S-NSSAI to be replaced (`none` without an S-NSSAI). -/
 @[req "REQ-24501-5.4.5.2.2-001" "REQ-24501-5.4.5.2.2-002" "REQ-24501-5.4.5.2.2-003"
   "REQ-24501-5.4.5.2.2-004" "REQ-24501-5.4.5.2.2-005" "REQ-24501-5.4.5.2.2-006"
-  "REQ-24501-5.4.5.2.2-007" "REQ-24501-5.4.5.2.2-008" "REQ-24501-5.4.5.2.2-009"
-  "REQ-24501-5.4.5.2.2-010" "REQ-24501-5.4.5.2.2-011" "REQ-24501-5.4.5.2.2-012"]
+  "REQ-24501-5.4.5.2.2-007" "REQ-24501-5.4.5.2.2-009" "REQ-24501-5.4.5.2.2-010"
+  "REQ-24501-5.4.5.2.2-011" "REQ-24501-5.4.5.2.2-012"]
 def buildN1 (e : UeBuildEnv) (msg : Bytes) (info : PduSessionInfo) : Option UlNasTransport :=
   if info.psi.isNone || (info.alternativeSnssai.isSome && info.snssai.isNone) then none
   else
