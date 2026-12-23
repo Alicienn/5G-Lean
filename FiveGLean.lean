@@ -376,6 +376,8 @@ import FiveGLean.TS36331.MeasEventsExt
 import FiveGLean.TS36331.MeasObjects
 import FiveGLean.TS36331.SetupComplete
 import FiveGLean.TS36331.AccessCe
+import FiveGLean.TS36331.DrbDc
+import FiveGLean.TS36331.WlanDrb
 import FiveGLean.TS36331.EstablishmentStart
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
