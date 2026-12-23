@@ -4,68 +4,15 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.Core.Spec
 
 /-!
-# TS 38.331 clause 5.3.13.4: end of RRCResume processing
+# TS 38.331 clause 5.3.13.4: contents of RRCResumeComplete
 
-What follows the configuration parts of `RRCResume`: cell reselection state,
-measurements, barring timers, entering RRC_CONNECTED and the contents of
-`RRCResumeComplete`.
+The fields of `RRCResumeComplete`. What the UE does on the reception of
+`RRCResume` is in `Resume`.
 -/
 
 namespace FiveGLean.TS38331.ResumeContent
 
 open FiveGLean.Spec
-
-/-! ## Entering RRC_CONNECTED -/
-
-structure Ue where
-  t320 : Bool := false
-  t390 : Bool := false
-  t302 : Bool := false
-  measConfig : Bool := false
-  closestLocation : Option Bool := none
-  remoteUe : Bool := false
-  deriving Repr, DecidableEq
-
-inductive Act where
-  | stop (timer : String)
-  | perform (clause : String)
-  | resume (what : String)
-  | configured (feature : String) (yes : Bool)
-  | enterConnected
-  | indicate (what : String)
-  | setPCell
-  deriving Repr, DecidableEq
-
-def when_ (c : Bool) (l : List Act) : List Act := if c then l else []
-
-@[req "REQ-38331-5.3.13.4-045" "REQ-38331-5.3.13.4-046" "REQ-38331-5.3.13.4-047"]
-def measurements (u : Ue) : List Act :=
-  when_ u.t320 [.stop "T320"] ++ when_ u.measConfig [.perform "5.5.2"]
-    ++ [.resume "measurements"]
-
-@[req "REQ-38331-5.3.13.4-048" "REQ-38331-5.3.13.4-049"]
-def closestLocationReporting (u : Ue) : List Act :=
-  u.closestLocation.elim [] fun setup => [.configured "closest reference location" setup]
-
-/-- A running barring timer ends, and barring is re-evaluated. -/
-@[req "REQ-38331-5.3.13.4-050" "REQ-38331-5.3.13.4-051" "REQ-38331-5.3.13.4-052"
-  "REQ-38331-5.3.13.4-053"]
-def barring (u : Ue) : List Act :=
-  when_ u.t390 [.stop "T390", .perform "5.3.14.4"]
-    ++ when_ u.t302 [.stop "T302", .perform "5.3.14.4"]
-
-@[req "REQ-38331-5.3.13.4-054" "REQ-38331-5.3.13.4-055" "REQ-38331-5.3.13.4-056"
-  "REQ-38331-5.3.13.4-057"]
-def enter (u : Ue) : List Act :=
-  [.enterConnected, .indicate "resumed", .stop "cell reselection"]
-    ++ when_ u.remoteUe [.stop "relay reselection"]
-
-@[req "REQ-38331-5.3.13.4-058"]
-def complete (u : Ue) : List Act :=
-  measurements u ++ closestLocationReporting u ++ barring u ++ enter u ++ [.setPCell]
-
-theorem ends_connected (u : Ue) : .enterConnected ∈ complete u := by
-  simp [complete, enter]
 
 /-! ## Selected PLMN and uplink direct current -/
 

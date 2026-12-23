@@ -5,6 +5,7 @@ import FiveGLean.TS38331.Invariants
 import FiveGLean.TS38331.ReceptionInvariants
 import FiveGLean.TS38331.ReestablishmentInvariants
 import FiveGLean.TS38331.IdleCleanup
+import FiveGLean.TS38331.Resume
 
 /-!
 # The UE state machine with its dedicated configuration
@@ -13,10 +14,13 @@ import FiveGLean.TS38331.IdleCleanup
 accepted, and what the UE does with timers, bearers and state. `Reception`
 (clause 5.3.5.3) says what the accepted message does to the dedicated
 configuration, `Reest` (clause 5.3.7) what re-establishment releases and
-applies, and `IdleCleanup` (clause 5.3.11) what going to `RRC_IDLE` releases.
+applies, `IdleCleanup` (clause 5.3.11) what going to `RRC_IDLE` releases, and
+`Resume` (clause 5.3.13) what a resume releases, restores and configures.
 This module runs them together: the content of an accepted reconfiguration is
 applied; the initiation of re-establishment, the selection of a cell and the
-reception of `RRCReestablishment` act on the configuration; a radio link failure
+reception of `RRCReestablishment` act on the configuration; suspension suspends
+the bearers, and the resume initiation and `RRCResume` act on the stored
+context; a radio link failure
 of the MCG (clause 5.3.10) stores its cause in the failure report and notifies
 relayed UEs; and the configuration is released when the UE goes to `RRC_IDLE` or
 falls back to a new connection (clause 5.3.3.4).
@@ -41,10 +45,11 @@ structure State where
   ue : UE := {}
   cfg : Reception.Config := {}
 
-/-- Inputs: an `RRCReconfiguration` with its content, or any other input of the
-UE machine. -/
+/-- Inputs: an `RRCReconfiguration` or `RRCResume` with its content, or any
+other input of the UE machine. -/
 inductive In where
   | reconfiguration (m : Reception.Message) (protected_ canComply : Bool)
+  | resume (m : Resume.Message) (protected_ checkOk : Bool)
   | other (i : Input)
 
 /-- Outputs of the combined machine. -/
@@ -54,6 +59,8 @@ inductive Out where
   | reest (o : Reest.Out)
   | idle (o : IdleCleanup.Out)
   | notice (o : LinkFail.Notice)
+  | resume (o : Resume.Out)
+  | answer (a : Resume.Action)
 
 /-- The context that the procedures on the configuration read in a state. -/
 structure Env where
@@ -61,6 +68,8 @@ structure Env where
   cell : Reest.CellCtx
   answer : Reest.AnswerCtx
   idle : IdleCleanup.Ctx := {}
+  resume : Resume.InitCtx
+  resumeAnswer : Resume.AnswerCtx := {}
   /-- A random access problem comes from a random access for beam failure
   recovery. -/
   beamFailureRecovery : Bool := false
@@ -86,6 +95,7 @@ def syncView (m : Reception.Message) : Option (Fin 8) :=
 def view : In → Input
   | .reconfiguration m p ok =>
     .dl ⟨.rrcReconfiguration (bearerView m.radioBearerConfig) (syncView m), p⟩ ok
+  | .resume m p ok => .dl ⟨.rrcResume (bearerView m.content.radioBearerConfig), p⟩ ok
   | .other i => i
 
 def viewEvent : TEvent In T → TEvent Input T
@@ -176,9 +186,26 @@ def onReestablishmentAnswer (env : State → Env) (s : State) (ncc : Fin 8) (r :
     (x.1, x.2.map .reest)
   else (s.cfg, [])
 
+/-- An accepted `RRCResume` is executed. -/
+def onResume (env : State → Env) (s : State) (m : Resume.Message) (r : Reaction) :
+    Reception.Config × List Out :=
+  if r.2.2.any (· == .ul .rrcResumeComplete) then
+    let x := Resume.receive (env s).reception m s.cfg
+    (x.1, (Resume.answerActions (env s).resumeAnswer).map .answer ++ x.2.map .config)
+  else (s.cfg, [])
+
+/-- Whether the reaction initiates a resume. -/
+def startsResume (s : State) (r : Reaction) : Bool :=
+  (r.1.proc == .resuming) && s.ue.proc != .resuming
+
+/-- Whether the reaction suspends the connection. -/
+def suspends (s : State) (r : Reaction) : Bool :=
+  s.ue.rrc == .connected && r.1.rrc == .inactive
+
 /-- The effect of an input on the configuration. -/
 def onInput (env : State → Env) (s : State) (r : Reaction) : In → Reception.Config × List Out
   | .reconfiguration m _ _ => onReconfiguration env s m r
+  | .resume m _ _ => onResume env s m r
   | .other (.lower (.cellSelected true)) => onCellSelected env s
   | .other (.dl ⟨.rrcReestablishment ncc, _⟩ _) => onReestablishmentAnswer env s ncc r
   | .other _ => (s.cfg, [])
@@ -198,6 +225,11 @@ def applyStep (env : State → Env) (s : State) (e : TEvent In T) (r : Reaction)
   else if startsReestablishment s r then
     let x := Reest.initiate (env s).cell.base s.cfg
     (x.1, x.2.map .reest)
+  else if startsResume s r then
+    let x := Resume.initiate (env s).resume s.cfg
+    (x.1, x.2.map .resume)
+  else if suspends s r then
+    ((Reest.suspendBearers false false s.cfg).1, [])
   else match e with
     | .input x => onInput env s r x
     | .expiry _ => (s.cfg, [])
@@ -286,6 +318,7 @@ structure Inv (s : State) : Prop where
 identities in every context. -/
 def Consistent : TEvent In T → Prop
   | .input (.reconfiguration m _ _) => ∀ s, m.MeasConsistent (env s).reception
+  | .input (.resume m _ _) => ∀ s, m.content.MeasConsistent (env s).reception
   | _ => True
 
 theorem inv_default : Inv {} := ⟨Reception.wellFormed_default, fun _ => rfl⟩
@@ -302,7 +335,7 @@ section
 -- The procedures are large: keep them folded while the proofs split on the
 -- step.
 attribute [local irreducible] Reception.receive Reest.initiate Reest.onSelectedCell
-  Reest.onAnswer Reest.recovery
+  Reest.onAnswer Reest.recovery Resume.initiate Resume.receive
 
 private theorem reconfiguration_wellFormed (s : State) (m : Reception.Message) (r : Reaction)
     (hm : m.MeasConsistent (env s).reception) (h : Reception.WellFormed s.cfg) :
@@ -342,10 +375,19 @@ private theorem afterRelease_wellFormed (s : State) (e : TEvent In T)
     repeat' split
     all_goals first | exact h | exact Reest.wellFormed_onT311Expiry _ _ h
 
+private theorem resume_wellFormed (s : State) (m : Resume.Message) (r : Reaction)
+    (hm : m.content.MeasConsistent (env s).reception) (h : Reception.WellFormed s.cfg) :
+    Reception.WellFormed (onResume env s m r).1 := by
+  unfold onResume
+  split
+  · exact Resume.receive_wellFormed _ _ hm _ h
+  · exact h
+
 private theorem apply_wellFormed (s : State) (e : TEvent In T) (r : Reaction)
     (he : Consistent env e) (h : Reception.WellFormed s.cfg)
     (hm : ∀ s', Reception.WellFormed s'.cfg → s'.ue = s.ue →
-      ∀ m p ok, e = .input (.reconfiguration m p ok) → m.MeasConsistent (env s').reception) :
+      ∀ m p ok, e = .input (.reconfiguration m p ok) → m.MeasConsistent (env s').reception)
+    (hr : ∀ m p ok, e = .input (.resume m p ok) → m.content.MeasConsistent (env s).reception) :
     Reception.WellFormed (applyStep env s e r).1 := by
   unfold applyStep
   split
@@ -354,21 +396,26 @@ private theorem apply_wellFormed (s : State) (e : TEvent In T) (r : Reaction)
   · exact { Reception.wellFormed_default with }
   split
   · exact Reest.keeps_initiate _ _ h
+  split
+  · exact Resume.initiate_wellFormed _ _ h
+  split
+  · exact { h with }
   cases e with
   | expiry _ => exact h
   | input x =>
     cases x with
     | reconfiguration m p ok =>
       exact reconfiguration_wellFormed env s m r (hm s h rfl m p ok rfl) h
+    | resume m p ok => exact resume_wellFormed env s m r (hr m p ok rfl) h
     | other i =>
       change Reception.WellFormed (onInput env s r (.other i)).1
       unfold onInput
       split
-      · rename_i heq
-        cases heq
-      · exact cellSelected_wellFormed env s h
-      · exact answer_wellFormed env s _ r h
-      · exact h
+      all_goals first
+        | exact cellSelected_wellFormed env s h
+        | exact answer_wellFormed env s _ r h
+        | exact h
+        | (rename_i heq; cases heq)
 
 private theorem record_wellFormed (s : State) (t : Option LinkFail.Trigger)
     (h : Reception.WellFormed s.cfg) : Reception.WellFormed (recordRlf s t) := by
@@ -384,9 +431,12 @@ private theorem record_wellFormed (s : State) (t : Option LinkFail.Trigger)
 private theorem config_wellFormed (s : State) (e : TEvent In T) (r : Reaction)
     (he : Consistent env e) (h : Reception.WellFormed s.cfg) :
     Reception.WellFormed (configStep env s e r).1 := by
-  refine apply_wellFormed env _ e r he (record_wellFormed s _ h) fun s' _ _ m p ok hx => ?_
-  subst hx
-  exact he s'
+  refine apply_wellFormed env _ e r he (record_wellFormed s _ h) (fun s' _ _ m p ok hx => ?_)
+    (fun m p ok hx => ?_)
+  · subst hx
+    exact he s'
+  · subst hx
+    exact he _
 
 end
 
@@ -427,11 +477,16 @@ private theorem apply_keeps_cause (s : State) (e : TEvent In T) (r : Reaction)
   · exact after
   split
   · exact congrArg (·.rlfCause) (Reest.initiate_rlfReport _ _)
+  split
+  · exact congrArg (·.rlfCause) (Resume.initiate_rlfReport _ _)
+  split
+  · rfl
   cases e with
   | expiry _ => rfl
   | input x =>
     cases x with
     | reconfiguration m p ok => simp [rlfTrigger] at h
+    | resume m p ok => simp [rlfTrigger] at h
     | other i =>
       cases i with
       | lower l => cases l <;> first | rfl | simp [rlfTrigger] at h
