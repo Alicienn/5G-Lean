@@ -11,7 +11,7 @@ come in segments. The UE collects them and forwards the message once all of
 them were received. Several messages may be assembled at the same time.
 
 Not modelled: the geographical area coordinates, the discarding after three
-hours and the ETWS notifications of SIB10 and SIB11.
+hours and the ETWS primary notification of SIB10 (SIB11 is in `WarningEtws.lean`).
 -/
 
 namespace FiveGLean.TS36331.Warning
