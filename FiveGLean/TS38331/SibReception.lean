@@ -94,61 +94,109 @@ def barredOrAbsent (x : Option Bool) : Bool := x != some false
 /-- "Present and set to barred". -/
 def presentBarred (x : Option Bool) : Bool := x == some true
 
+/-- One step of the SIB1 barring blocks. -/
+inductive BarStep where
+  | considerBarred
+  /-- "Evaluate the cell barring criteria in accordance with TS 38.304". -/
+  | evaluateBarringCriteria
+  | reselectOnSameFrequency
+  /-- "Upon which the procedure ends". -/
+  | endProcedure
+  deriving Repr, DecidableEq
+
+/-- Consider the cell as barred and reselect, which ends the procedure. -/
+def barredOutright : List BarStep := [.considerBarred, .reselectOnSameFrequency, .endProcedure]
+
+/-- Evaluate the cell barring criteria, and reselect if the cell is considered as
+barred, which ends the procedure. -/
+def barredOnEvaluation (consideredBarred : Bool) : List BarStep :=
+  .evaluateBarringCriteria ::
+    if consideredBarred then [.reselectOnSameFrequency, .endProcedure] else []
+
+/-- An NTN cell without `cellBarredNTN`, or with it set to barred. -/
 @[req "REQ-38331-5.2.2.4.2-003" "REQ-38331-5.2.2.4.2-004"]
-def ntnBarred (u : BarUe) (s : Sib1Barring) : Bool := u.ntnAccess && barredOrAbsent s.ntn
+def ntnSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) : List BarStep :=
+  if mode.camping && (u.ntnAccess && barredOrAbsent s.ntn) then barredOutright else []
 
 @[req "REQ-38331-5.2.2.4.2-005" "REQ-38331-5.2.2.4.2-006"]
-def vsatBarred (u : BarUe) (s : Sib1Barring) : Bool :=
-  u.ntnAccess &&
-    ((u.fixedVsat && barredOrAbsent s.fixedVsat) || (u.mobileVsat && barredOrAbsent s.mobileVsat))
+def vsatSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) : List BarStep :=
+  if mode.camping && (u.ntnAccess &&
+      ((u.fixedVsat && barredOrAbsent s.fixedVsat) ||
+        (u.mobileVsat && barredOrAbsent s.mobileVsat)))
+  then barredOutright else []
 
 @[req "REQ-38331-5.2.2.4.2-007" "REQ-38331-5.2.2.4.2-008"]
-def atgBarred (u : BarUe) (s : Sib1Barring) : Bool := u.atgAccess && barredOrAbsent s.atg
+def atgSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) : List BarStep :=
+  if mode.camping && (u.atgAccess && barredOrAbsent s.atg) then barredOutright else []
 
 private def rxBarred (rx : Nat) (one two : Option Bool) : Bool :=
   (presentBarred one && rx == 1) || (presentBarred two && rx == 2)
 
 @[req "REQ-38331-5.2.2.4.2-009" "REQ-38331-5.2.2.4.2-010" "REQ-38331-5.2.2.4.2-011"
   "REQ-38331-5.2.2.4.2-012"]
-def redcapBarred (u : BarUe) (s : Sib1Barring) : Bool :=
-  u.redcap &&
-    (!s.redcapReselectionPresent || (!s.halfDuplexRedcapAllowed && u.halfDuplexOnly) ||
-      rxBarred u.rxBranches s.redcap1Rx s.redcap2Rx)
+def redcapSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) (consideredBarred : Bool) :
+    List BarStep :=
+  if mode.camping && u.redcap then
+    if !s.redcapReselectionPresent || (!s.halfDuplexRedcapAllowed && u.halfDuplexOnly) then
+      barredOutright
+    else if rxBarred u.rxBranches s.redcap1Rx s.redcap2Rx then barredOnEvaluation consideredBarred
+    else []
+  else []
 
+/-- The presence of `cellBarred2RxXR` alone starts the evaluation. -/
 @[req "REQ-38331-5.2.2.4.2-013" "REQ-38331-5.2.2.4.2-014"]
-def xrBarred (u : BarUe) (s : Sib1Barring) : Bool := u.xr2Rx && presentBarred s.xr2Rx
+def xrSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) (consideredBarred : Bool) : List BarStep :=
+  if mode.camping && (u.xr2Rx && s.xr2Rx.isSome) then barredOnEvaluation consideredBarred else []
 
 @[req "REQ-38331-5.2.2.4.2-015" "REQ-38331-5.2.2.4.2-016"]
-def nesBarred (u : BarUe) (s : Sib1Barring) (mibBarred : Bool) : Bool :=
-  u.nesCellDtxDrx && mibBarred && !s.nesPresent
+def nesSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) (mibBarred : Bool) : List BarStep :=
+  if mode.camping && (u.nesCellDtxDrx && mibBarred && !s.nesPresent) then barredOutright else []
 
 @[req "REQ-38331-5.2.2.4.2-017" "REQ-38331-5.2.2.4.2-018" "REQ-38331-5.2.2.4.2-019"
   "REQ-38331-5.2.2.4.2-020"]
-def eredcapBarred (u : BarUe) (s : Sib1Barring) : Bool :=
-  u.eredcap &&
-    (!s.eredcapReselectionPresent || (!s.halfDuplexRedcapAllowed && u.halfDuplexOnly) ||
-      rxBarred u.rxBranches s.eredcap1Rx s.eredcap2Rx)
+def eredcapSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) (consideredBarred : Bool) :
+    List BarStep :=
+  if mode.camping && u.eredcap then
+    if !s.eredcapReselectionPresent || (!s.halfDuplexRedcapAllowed && u.halfDuplexOnly) then
+      barredOutright
+    else if rxBarred u.rxBranches s.eredcap1Rx s.eredcap2Rx then
+      barredOnEvaluation consideredBarred
+    else []
+  else []
 
-/-- Whether SIB1 bars the cell for this UE. -/
-def sib1Barred (mode : Mode) (u : BarUe) (s : Sib1Barring) (mibBarred : Bool) : Bool :=
-  mode.camping &&
-    (ntnBarred u s || vsatBarred u s || atgBarred u s || redcapBarred u s || xrBarred u s ||
-      nesBarred u s mibBarred || eredcapBarred u s)
+/-- The blocks in order: nothing after a block that ends the procedure runs. -/
+def runBlocks : List (List BarStep) → List BarStep
+  | [] => []
+  | b :: rest => if b.contains .endProcedure then b else b ++ runBlocks rest
+
+/-- The barring steps of SIB1. `consideredBarred` is the result of the cell
+barring criteria of TS 38.304. -/
+def sib1BarSteps (mode : Mode) (u : BarUe) (s : Sib1Barring) (mibBarred consideredBarred : Bool) :
+    List BarStep :=
+  runBlocks [ntnSteps mode u s, vsatSteps mode u s, atgSteps mode u s,
+    redcapSteps mode u s consideredBarred, xrSteps mode u s consideredBarred,
+    nesSteps mode u s mibBarred, eredcapSteps mode u s consideredBarred]
+
+/-- Whether the SIB1 procedure ends on a barred cell. -/
+def sib1Barred (mode : Mode) (u : BarUe) (s : Sib1Barring) (mibBarred consideredBarred : Bool) :
+    Bool :=
+  (sib1BarSteps mode u s mibBarred consideredBarred).contains .endProcedure
 
 /-- A connected UE that is not in re-establishment is never barred by SIB1. -/
-theorem connected_not_barred (u : BarUe) (s : Sib1Barring) (b : Bool) :
-    sib1Barred (.connected false) u s b = false := rfl
+theorem connected_not_barred (u : BarUe) (s : Sib1Barring) (b c : Bool) :
+    sib1Barred (.connected false) u s b c = false := rfl
 
 /-- An ordinary terrestrial UE with no special category is not barred. -/
-theorem ordinary_ue_not_barred (mode : Mode) (s : Sib1Barring) (b : Bool) :
-    sib1Barred mode {} s b = false := by
-  simp [sib1Barred, ntnBarred, vsatBarred, atgBarred, redcapBarred, xrBarred, nesBarred,
-    eredcapBarred]
+theorem ordinary_ue_not_barred (mode : Mode) (s : Sib1Barring) (b c : Bool) :
+    sib1Barred mode {} s b c = false := by
+  simp [sib1Barred, sib1BarSteps, runBlocks, ntnSteps, vsatSteps, atgSteps, redcapSteps, xrSteps,
+    nesSteps, eredcapSteps]
 
 /-- An NTN cell that does not say `cellBarredNTN` is barred for NTN access. -/
-theorem ntn_absent_bars (u : BarUe) (s : Sib1Barring) (hu : u.ntnAccess = true)
-    (hs : s.ntn = none) : sib1Barred .idle u s false = true := by
-  simp [sib1Barred, Mode.camping, ntnBarred, barredOrAbsent, hu, hs]
+theorem ntn_absent_bars (u : BarUe) (s : Sib1Barring) (c : Bool) (hu : u.ntnAccess = true)
+    (hs : s.ntn = none) : sib1Barred .idle u s false c = true := by
+  simp [sib1Barred, sib1BarSteps, runBlocks, Mode.camping, ntnSteps, barredOrAbsent, barredOutright,
+    hu, hs]
 
 /-! ## Using SIB1 (5.2.2.4.2)
 
@@ -300,6 +348,8 @@ structure Segment where
   last : Bool
   message : List Nat := []
   coordinates : List Nat := []
+  /-- `dataCodingScheme`, where the segment carries it. -/
+  dataCodingScheme : Option Nat := none
   /-- When it arrived. -/
   at_ : Nat := 0
   deriving Repr, DecidableEq
@@ -314,6 +364,7 @@ structure Delivery where
   warning : Warning
   message : List Nat
   coordinates : List Nat
+  dataCodingScheme : Option Nat
   deriving Repr, DecidableEq
 
 /-- The parts of the segments, in the order of their segment numbers. -/
@@ -325,7 +376,7 @@ def assemblePart (part : Segment → List Nat) (segments : List Segment) : List 
 @[req "REQ-38331-5.2.2.4.7-002"]
 def sib6Forward (warningType : Nat) (w : Warning) (coordinates : List Nat) :
     Nat × Delivery :=
-  (warningType, ⟨w, [], coordinates⟩)
+  (warningType, ⟨w, [], coordinates, none⟩)
 
 /-- The reception state of SIB7. -/
 structure Sib7 where
@@ -345,11 +396,13 @@ def sib7Adopt (s : Sib7) (w : Warning) (now : Nat) : Sib7 :=
 @[req "REQ-38331-5.2.2.4.8-010" "REQ-38331-5.2.2.4.8-011" "REQ-38331-5.2.2.4.8-012"]
 def sib7Keep (s : Sib7) (buffer : List Segment) : Sib7 := { s with buffer, receiving := true }
 
-/-- Assemble the message and the coordinates, for upper layers. -/
+/-- Assemble the message and the coordinates, for upper layers, with the
+`dataCodingScheme` of the segments. -/
 @[req "REQ-38331-5.2.2.4.8-005" "REQ-38331-5.2.2.4.8-006" "REQ-38331-5.2.2.4.8-007"
   "REQ-38331-5.2.2.4.8-013"]
 def sib7Deliver (w : Warning) (buffer : List Segment) : Delivery :=
-  ⟨w, assemblePart (·.message) buffer, assemblePart (·.coordinates) buffer⟩
+  ⟨w, assemblePart (·.message) buffer, assemblePart (·.coordinates) buffer,
+    buffer.findSome? (·.dataCodingScheme)⟩
 
 /-- Stop receiving SIB7 and forget the current identifiers. -/
 @[req "REQ-38331-5.2.2.4.8-008" "REQ-38331-5.2.2.4.8-009" "REQ-38331-5.2.2.4.8-016"
@@ -520,31 +573,43 @@ theorem sib8_others_untouched (s : Sib8) (seg : Segment) (v : Warning) (h : v �
 /-- The stored segments of one SIB. -/
 structure Segments where
   valueTag : Nat := 0
-  numbers : List Nat := []
+  /-- The stored segments: segment number and content. -/
+  parts : List (Nat × List Nat) := []
   /-- The number of the last segment, once it has arrived. -/
   lastNumber : Option Nat := none
   /-- When the first of them arrived. -/
   since : Nat := 0
   deriving Repr, DecidableEq
 
+def Segments.numbers (s : Segments) : List Nat := s.parts.map (·.1)
+
 /-- All segments up to the last one are there. -/
 def Segments.complete (s : Segments) : Bool :=
   s.lastNumber.any fun n => (List.range (n + 1)).all s.numbers.contains
 
-/-- Store a segment, after discarding those of another `valueTag`. The result
-says whether the SIB can be assembled. -/
-def Segments.receive (s : Segments) (tag number : Nat) (last : Bool) (now : Nat) :
-    Segments × Bool :=
-  let kept : Segments :=
-    if s.numbers = [] ∨ s.valueTag ≠ tag then { valueTag := tag, since := now } else s
-  let new : Segments :=
-    { kept with numbers := number :: kept.numbers,
-                lastNumber := if last then some number else kept.lastNumber }
-  (new, new.complete)
+/-- The contents of the segments in the order of their numbers, once all of them
+are there. -/
+def Segments.assemble (s : Segments) : Option (List Nat) :=
+  if s.complete then
+    s.lastNumber.map fun n =>
+      (List.range (n + 1)).flatMap fun i => (s.parts.find? (·.1 == i)).elim [] (·.2)
+  else none
 
-/-- Discard the segments after three hours or on cell (re)selection. -/
+/-- Store a segment, after discarding those of another `valueTag`. The result
+holds the assembled SIB once all segments are there. -/
+def Segments.receive (s : Segments) (tag number : Nat) (last : Bool) (content : List Nat)
+    (now : Nat) : Segments × Option (List Nat) :=
+  let kept : Segments :=
+    if s.parts = [] ∨ s.valueTag ≠ tag then { valueTag := tag, since := now } else s
+  let new : Segments :=
+    { kept with parts := (number, content) :: kept.parts,
+                lastNumber := if last then some number else kept.lastNumber }
+  (new, new.assemble)
+
+/-- Discard the segments of a SIB that was not assembled within three hours, and
+all of them on cell (re)selection. -/
 def Segments.keep (s : Segments) (now : Nat) (reselected : Bool) : Segments :=
-  if reselected || decide (s.since + maxAge ≤ now) then {} else s
+  if reselected || (!s.complete && decide (s.since + maxAge ≤ now)) then {} else s
 
 /-- The segments of the four segmented SIBs, each on its own. -/
 structure Stores where
@@ -555,8 +620,9 @@ structure Stores where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-5.2.2.4.13-002" "REQ-38331-5.2.2.4.13-003" "REQ-38331-5.2.2.4.13-004"]
-def receiveSib12 (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
-  let r := s.sib12.receive tag number last now
+def receiveSib12 (s : Stores) (tag number : Nat) (last : Bool) (content : List Nat) (now : Nat) :
+    Stores × Option (List Nat) :=
+  let r := s.sib12.receive tag number last content now
   ({ s with sib12 := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.13-023" "REQ-38331-5.2.2.4.13-024"]
@@ -564,8 +630,9 @@ def keepSib12 (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
   { s with sib12 := s.sib12.keep now reselected }
 
 @[req "REQ-38331-5.2.2.4.19-002" "REQ-38331-5.2.2.4.19-003" "REQ-38331-5.2.2.4.19-004"]
-def receiveSib17 (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
-  let r := s.sib17.receive tag number last now
+def receiveSib17 (s : Stores) (tag number : Nat) (last : Bool) (content : List Nat) (now : Nat) :
+    Stores × Option (List Nat) :=
+  let r := s.sib17.receive tag number last content now
   ({ s with sib17 := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.19-005" "REQ-38331-5.2.2.4.19-006"]
@@ -573,8 +640,9 @@ def keepSib17 (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
   { s with sib17 := s.sib17.keep now reselected }
 
 @[req "REQ-38331-5.2.2.4.19-008" "REQ-38331-5.2.2.4.19-009" "REQ-38331-5.2.2.4.19-010"]
-def receiveSib17bis (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
-  let r := s.sib17bis.receive tag number last now
+def receiveSib17bis (s : Stores) (tag number : Nat) (last : Bool) (content : List Nat) (now : Nat) :
+    Stores × Option (List Nat) :=
+  let r := s.sib17bis.receive tag number last content now
   ({ s with sib17bis := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.19-011" "REQ-38331-5.2.2.4.19-012"]
@@ -582,8 +650,9 @@ def keepSib17bis (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
   { s with sib17bis := s.sib17bis.keep now reselected }
 
 @[req "REQ-38331-5.2.2.4.25-002" "REQ-38331-5.2.2.4.25-003" "REQ-38331-5.2.2.4.25-004"]
-def receiveSib23 (s : Stores) (tag number : Nat) (last : Bool) (now : Nat) : Stores × Bool :=
-  let r := s.sib23.receive tag number last now
+def receiveSib23 (s : Stores) (tag number : Nat) (last : Bool) (content : List Nat) (now : Nat) :
+    Stores × Option (List Nat) :=
+  let r := s.sib23.receive tag number last content now
   ({ s with sib23 := r.1 }, r.2)
 
 @[req "REQ-38331-5.2.2.4.25-009" "REQ-38331-5.2.2.4.25-010"]
@@ -592,8 +661,9 @@ def keepSib23 (s : Stores) (now : Nat) (reselected : Bool) : Stores :=
 
 /-- A new `valueTag` leaves only the new segment. -/
 theorem new_valueTag_discards (s : Segments) (tag number now : Nat) (last : Bool)
-    (h : s.valueTag ≠ tag) : (s.receive tag number last now).1.numbers = [number] := by
-  simp [Segments.receive, h]
+    (content : List Nat) (h : s.valueTag ≠ tag) :
+    (s.receive tag number last content now).1.numbers = [number] := by
+  simp [Segments.receive, Segments.numbers, h]
 
 /-- After a cell reselection nothing is kept. -/
 theorem reselection_discards (s : Segments) (now : Nat) : s.keep now true = {} := by
@@ -785,21 +855,27 @@ same cell. -/
 def storeSib26 (stored : List Sib26) (received : Sib26) : List Sib26 :=
   received :: stored.filter (·.cell != received.cell)
 
-/-- The stored SIB26 serves the OD-SIB1 acquisition of its own cell and of the
-listed cells. -/
+/-- The stored SIB26 serves the OD-SIB1 acquisition of its own cell, and of a
+listed cell during (re)selection to it; after that (re)selection only if it is a
+valid version for that cell (5.2.2.2.1). -/
 @[req "REQ-38331-5.2.2.4.28-003" "REQ-38331-5.2.2.4.28-004"]
-def Sib26.usableFor (s : Sib26) (cell : Nat) : Bool := cell == s.cell || s.validCells.contains cell
+def Sib26.usableFor (s : Sib26) (cell : Nat) (afterSelection validVersion : Bool) : Bool :=
+  cell == s.cell || (s.validCells.contains cell && (!afterSelection || validVersion))
 
 /-! ## Examples -/
 
-#guard sib1Barred .idle { redcap := true, rxBranches := 1 } { redcap1Rx := some true } false
-#guard !sib1Barred .idle { redcap := true, rxBranches := 2 } { redcap1Rx := some true } false
+#guard sib1Barred .idle { redcap := true, rxBranches := 1 } { redcap1Rx := some true } false true
+#guard !sib1Barred .idle { redcap := true, rxBranches := 1 } { redcap1Rx := some true } false false
+#guard !sib1Barred .idle { redcap := true, rxBranches := 2 } { redcap1Rx := some true } false true
+#guard sib1BarSteps .idle { redcap := true, rxBranches := 1 } { redcap1Rx := some true } false false
+  = [.evaluateBarringCriteria]
+#guard (Segments.receive (Segments.receive {} 1 1 true [2] 0).1 1 0 false [1] 1).2 = some [1, 2]
 private def seg (number : Nat) (last : Bool) (message : List Nat := []) : Segment :=
   { warning := ⟨1, 2⟩, number, last, message }
 
-#guard (receiveSib7 {} (seg 0 true [7]) 0).2 = some ⟨⟨1, 2⟩, [7], []⟩
+#guard (receiveSib7 {} (seg 0 true [7]) 0).2 = some ⟨⟨1, 2⟩, [7], [], none⟩
 #guard (receiveSib7 (receiveSib7 {} (seg 1 true [2]) 0).1 (seg 0 false [1]) 1).2 =
-  some ⟨⟨1, 2⟩, [1, 2], []⟩
+  some ⟨⟨1, 2⟩, [1, 2], [], none⟩
 #guard (receiveSib8 (receiveSib8 [] (seg 0 false)).1 (seg 1 true)).1.length = 0
 #guard timerSource { remoteUe := true } {} = some .sib1
 #guard timerSource {} {} = none
