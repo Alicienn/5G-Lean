@@ -81,7 +81,13 @@ structure LogQuery where
   api_id : Option Id := none
   api_name : Option String := none
   api_version : Option String := none
+  protocol : Option String := none
+  operation : Option String := none
   result : Option String := none
+  resource_name : Option String := none
+  src_interface : Option InterfaceDescription := none
+  dest_interface : Option InterfaceDescription := none
+  net_slice_info : Option String := none
   time_range_start : Option Time := none
   time_range_end : Option Time := none
   supported_features : Option String := none
@@ -91,6 +97,11 @@ structure LogQuery where
 def LogQuery.matchesEntry (q : LogQuery) (e : Log) : Bool :=
   q.api_id.all (· == e.apiId) && q.api_name.all (· == e.apiName) &&
     q.api_version.all (· == e.apiVersion) && q.result.all (· == e.result) &&
+    q.protocol.all (· == e.protocol) && q.operation.all (e.operation == some ·) &&
+    q.resource_name.all (· == e.resourceName) &&
+    q.src_interface.all (e.srcInterface == some ·) &&
+    q.dest_interface.all (e.destInterface == some ·) &&
+    q.net_slice_info.all (e.netSliceInfo == some ·) &&
     q.time_range_start.all (fun a => e.invocationTime.any (a ≤ ·)) &&
     q.time_range_end.all (fun b => e.invocationTime.any (· ≤ b))
 

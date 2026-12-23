@@ -35,7 +35,7 @@ def Ccf.setPolicy (s : Ccf) (apiId : Id) (p : ApiInvokerPolicy) : Ccf :=
   ({ s with policies } : Ccf).emit .accessControlPolicyUpdate
     { apiIds := [apiId], apiInvokerIds := [p.apiInvokerId],
       accCtrlPolList := some
-        { apiId := some apiId,
+        { apiId,
           apiInvokerPolicies := (policies.filter (·.1 == apiId)).map (·.2) } }
 
 /-- `AccessControlPolicyList`. -/

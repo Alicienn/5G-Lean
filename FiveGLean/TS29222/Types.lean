@@ -118,6 +118,12 @@ structure APIList where
   serviceAPIDescriptions : List ServiceAPIDescription := []
   deriving DecidableEq, Repr, Inhabited
 
+/-- `EnrolFailReason`: why one service API was not enrolled. -/
+structure EnrolFailReason where
+  apiName : String
+  failureCode : String
+  deriving DecidableEq, Repr, Inhabited
+
 /-- `APIInvokerEnrolmentDetails`, clause 8.4.4.2.2. -/
 structure APIInvokerEnrolmentDetails where
   apiInvokerId : Option Id := none
@@ -126,6 +132,8 @@ structure APIInvokerEnrolmentDetails where
   apiList : Option APIList := none
   apiInvokerInformation : Option String := none
   expTime : Option Time := none
+  supportedFeatures : Option String := none
+  failureReasons : List EnrolFailReason := []
   deriving DecidableEq, Repr, Inhabited
 
 /-- `APIProviderFunctionDetails`, clause 8.9.4.2.3. -/
@@ -161,6 +169,7 @@ structure SecurityInformation where
 structure ServiceSecurity where
   securityInfo : List SecurityInformation
   notificationDestination : String
+  supportedFeatures : Option String := none
   deriving DecidableEq, Repr, Inhabited
 
 /-- `SecurityNotification`, clause 8.5.4.2.5. -/
@@ -184,8 +193,13 @@ structure Log where
   apiName : String
   apiVersion : String
   resourceName : String
+  protocol : String
+  operation : Option String := none
   result : String
   invocationTime : Option Time := none
+  srcInterface : Option InterfaceDescription := none
+  destInterface : Option InterfaceDescription := none
+  netSliceInfo : Option String := none
   deriving DecidableEq, Repr, Inhabited
 
 /-- `InvocationLog`, clause 8.7.4.2.2. -/
@@ -253,7 +267,7 @@ structure DiscoveryCount where
 
 /-- `AccessControlPolicyListExt`: the policy entries of one service API. -/
 structure AccessControlPolicyListExt where
-  apiId : Option Id := none
+  apiId : Id
   apiInvokerPolicies : List ApiInvokerPolicy := []
   deriving DecidableEq, Repr, Inhabited
 
@@ -263,6 +277,7 @@ structure OnboardingNotification where
   resourceLocation : Option String := none
   apiInvokerEnrolmentDetails : Option APIInvokerEnrolmentDetails := none
   apiList : Option APIList := none
+  failReason : Option String := none
   deriving DecidableEq, Repr, Inhabited
 
 /-- The notification of a completed or refused request. -/
@@ -272,6 +287,6 @@ def OnboardingNotification.of (location : String)
   | some d =>
     { result := true, resourceLocation := some location, apiInvokerEnrolmentDetails := some d,
       apiList := d.apiList }
-  | none => { result := false }
+  | none => { result := false, failReason := some "OTHER" }
 
 end FiveGLean.TS29222

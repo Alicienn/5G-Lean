@@ -116,9 +116,12 @@ def invokerLocation (i : Id) : String :=
 
 /-- The profile as it is returned: the API list holds the APIs that the invoker is allowed. -/
 def Invoker.profile (v : Invoker) : APIInvokerEnrolmentDetails :=
+  let requested := ((v.details.apiList.map (·.serviceAPIDescriptions)).getD [])
   { v.details with
     apiList := v.details.apiList.map fun l =>
-      ⟨l.serviceAPIDescriptions.filter fun d => v.allowed.contains d.apiName⟩ }
+      ⟨l.serviceAPIDescriptions.filter fun d => v.allowed.contains d.apiName⟩,
+    failureReasons := (requested.filter fun d => !v.allowed.contains d.apiName).map fun d =>
+      { apiName := d.apiName, failureCode := "AUTHORIZATION_ISSUE" } }
 
 /-- Creates the profile and the resource under a new identifier. -/
 @[req "REQ-29222-5.5.2.2.2-010" "REQ-29222-5.5.2.2.2-012" "REQ-29222-5.5.2.2.2-014"
