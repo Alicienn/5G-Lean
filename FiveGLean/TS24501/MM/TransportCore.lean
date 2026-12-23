@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Spec
 import FiveGLean.TS24501.MM.State
 import FiveGLean.TS24501.MM.Timers
 import FiveGLean.TS24501.Msg.Views
@@ -252,6 +253,11 @@ inductive NotFwd where
 namespace NotFwd
 
 /-- The 5GMM cause IE of the DL NAS TRANSPORT (clause 5.4.5.3.2). -/
+@[req "REQ-24501-5.4.5.3.2-025" "REQ-24501-5.4.5.3.2-030" "REQ-24501-5.4.5.3.2-039"
+  "REQ-24501-5.4.5.3.2-044" "REQ-24501-5.4.5.3.2-049" "REQ-24501-5.4.5.3.2-054"
+  "REQ-24501-5.4.5.3.2-059" "REQ-24501-5.4.5.3.2-065" "REQ-24501-5.4.5.3.2-070"
+  "REQ-24501-5.4.5.3.2-076" "REQ-24501-5.4.5.3.2-081" "REQ-24501-5.4.5.3.2-100"
+  "REQ-24501-5.4.5.3.2-118"]
 def cause : NotFwd → MmCause
   | routing true => cause91
   | routing false => cause90

@@ -16,6 +16,6 @@ namespace FiveGLean.TS38213.Type1In
 #guard secondSet [(3, true), (1, false), (2, true)] = [2, 3]
 #guard deltaK0 [0, 1, 2] = [2, 1, 0]
 #guard releaseLocation [3, 1] = some 1
-#guard codeWords false false 1 2 = 2
+#guard codeWords false 1 2 = 2
 
 end FiveGLean.TS38213.Type1In

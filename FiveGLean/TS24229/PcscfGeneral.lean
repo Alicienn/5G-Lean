@@ -253,10 +253,12 @@ normally. -/
 def mayUseStaticSession (configured registered : Bool) : Bool := configured || registered
 
 /-- A failure response may be marked with Response-Source, fe-id "p-cscf". -/
+@[req "REQ-24229-5.2.1-042"]
 def pcscfResponseSource (policy originating : Bool) (resp : Msg) : Msg :=
   if policy then
-    resp.add [{ name := "Response-Source", value := "urn:3gpp:fe",
-                params := [pv "fe" "p-cscf", pv "side" (if originating then "orig" else "term")] }]
+    resp.add [{ name := "Response-Source",
+                params := [pv "fe"
+                  ("urn:3gpp:fe:p-cscf." ++ if originating then "orig" else "term")] }]
   else resp
 
 /-- The P-CSCF supports Path and Service-Route. -/

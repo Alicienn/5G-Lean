@@ -15,7 +15,7 @@ namespace FiveGLean.TS38213.OnDemandSib1
 
 /-- On the second cell SIB1 need not be monitored, and a PRACH can be sent, when the SS/PBCH
 block indicates `k_SSB` above 23 (FR1) or 11 (FR2) and the PRACH conditions hold. -/
-@[req "REQ-38213-23-004" "REQ-38213-23-005" "REQ-38213-23-006" "REQ-38213-23-007"]
+@[req "REQ-38213-23-005" "REQ-38213-23-006" "REQ-38213-23-007"]
 def prachAllowed (fr1 : Bool) (kSsb : Nat) (conditions : Bool) : Bool :=
   decide ((if fr1 then 23 else 11) < kSsb) && conditions
 
@@ -46,7 +46,6 @@ theorem sib1Window_length (r o d : Nat) :
   omega
 
 /-- After the PRACH, SIB1 need not be monitored before the RAR with the matching RAPID. -/
-@[req "REQ-38213-23-014" "REQ-38213-23-018"]
 def sib1MonitoringRequired (rapidReceived : Bool) : Bool := rapidReceived
 
 /-! ### Switching pattern (clause 24) -/
@@ -61,16 +60,15 @@ theorem onScell_periodic (p : List Bool) (s : Nat) : onScell p (s + p.length) = 
   simp [onScell]
 
 /-- The pattern has 40 slots. -/
-@[req "REQ-38213-24-007"]
 def patternPeriod : Nat := 40
 
 /-- A higher layer configured UL transmission is not sent when one of its symbols is in the
 PCell-to-SCell switching gap or in an SCell slot. -/
-@[req "REQ-38213-24-009" "REQ-38213-24-011" "REQ-38213-24-012" "REQ-38213-24-014"]
+@[req "REQ-38213-24-011" "REQ-38213-24-012" "REQ-38213-24-015"]
 def pcellBlocked (symbols : List (Bool × Bool)) : Bool := symbols.any fun s => s.1 || s.2
 
 /-- On the SCell the symbols of the SCell-to-PCell gap or of PCell slots are not received. -/
-@[req "REQ-38213-24-010" "REQ-38213-24-013" "REQ-38213-24-015" "REQ-38213-24-016"]
+@[req "REQ-38213-24-013" "REQ-38213-24-016"]
 def scellBlocked (symbols : List (Bool × Bool)) : Bool := symbols.any fun s => s.1 || !s.2
 
 /-- A slot with symbols of one cell only, outside the gaps, is blocked on the other. -/

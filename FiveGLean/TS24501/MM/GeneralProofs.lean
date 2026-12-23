@@ -183,8 +183,15 @@ theorem applyT3512_none (c : Option Nat) : applyT3512 c none = c := rfl
 
 /-- A REGISTRATION REJECT value that was not integrity protected is not applied: the
 default value is used (no stored value). -/
-theorem T3502_reject_unprotected (st : T3502St) (n : Nat) :
-    (st.onRejectOrNewNetwork (.reject (some n) false)).value = none := rfl
+theorem T3502_reject_unprotected (st : T3502St) (n : Nat) (h : st.fromReject = false) :
+    (st.onRejectOrNewNetwork (.reject (some n) false)).value = none := by
+  simp [T3502St.onRejectOrNewNetwork, h]
+
+/-- A value from an integrity protected REGISTRATION REJECT survives a later
+unprotected one. -/
+theorem T3502_protected_kept (st : T3502St) (n : Nat) (h : st.fromReject = true) :
+    st.onRejectOrNewNetwork (.reject (some n) false) = st := by
+  simp [T3502St.onRejectOrNewNetwork, h]
 
 /-- A value received in a REGISTRATION REJECT is dropped when a new PLMN is
 selected. -/

@@ -429,7 +429,7 @@ def Replay.line (r : Replay) (line : String) : Replay :=
 `ueSub`; the checks of the NAS replay and of the model UE and AMF come with the others. -/
 def replay (sub ueSub : Subscriber) (text : String) : Array Check :=
   let r := (text.splitOn "\n").foldl Replay.line { nas := { sub } }
-  r.nas.checks ++ r.checks ++ Endpoints.run sub ueSub r.nasOctets.toList ++
+  r.nas.checks ++ r.checks ++ (Handover.finish r.handover).toArray ++ Endpoints.run sub ueSub r.nasOctets.toList ++
     Sessions.checksOf r.nas.opened.toList ++
     Lifecycle.checksOf r.nas.opened.toList r.nasOctets.toList ++
     PduSessions.checksOf r.ngapSeen.toList ++

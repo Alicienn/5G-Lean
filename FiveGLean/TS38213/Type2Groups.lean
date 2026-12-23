@@ -18,7 +18,7 @@ first CORESETs, and the total DAI counts the pairs of both. -/
 def poolVisits (twoPools : Bool) (cell : Nat) : List (Nat × Nat) :=
   if twoPools then [(cell, 0), (cell, 1)] else [(cell, 0)]
 
-@[req "REQ-38213-9.1.3.1-129"]
+@[req "REQ-38213-9.1.3.1-129" "REQ-38213-9.1.3.1-169"]
 theorem poolVisits_two (cell : Nat) : (poolVisits true cell).length = 2 := rfl
 
 /-- The pairs of a multi-cell DCI count the smallest cell index, by the start of the first
@@ -38,8 +38,8 @@ inductive Reception
   | dci (supportsCbg : Bool) (pdschs tbgMax : Nat)
   deriving Repr, DecidableEq
 
-@[req "REQ-38213-9.1.3.1-087" "REQ-38213-9.1.3.1-088" "REQ-38213-9.1.3.1-089"
-  "REQ-38213-9.1.3.1-090"]
+@[req "REQ-38213-9.1.3.1-164" "REQ-38213-9.1.3.1-165" "REQ-38213-9.1.3.1-166"
+  "REQ-38213-9.1.3.1-167"]
 def inTbCodebook (cbgConfigured : Bool) : Reception → Bool
   | .sps => true
   | .noPdsch => true
@@ -57,24 +57,22 @@ theorem inTbCodebook_cases (c : Bool) :
 block receptions; the second for CBG receptions. -/
 @[req "REQ-38213-9.1.3.1-124" "REQ-38213-9.1.3.1-125" "REQ-38213-9.1.3.1-126"
   "REQ-38213-9.1.3.1-127"]
-def firstSubCbg (r : Reception) : Bool := inTbCodebook true r
+def firstSubCbg (cbgConfigured : Bool) (r : Reception) : Bool := inTbCodebook cbgConfigured r
 
 /-- What is not in the first sub-codebook is in the second one. -/
-def secondSubCbg (r : Reception) : Bool := !firstSubCbg r
+def secondSubCbg (cbgConfigured : Bool) (r : Reception) : Bool := !firstSubCbg cbgConfigured r
 
-theorem sub_partition (r : Reception) : secondSubCbg r = !firstSubCbg r := rfl
+theorem sub_partition (c : Bool) (r : Reception) : secondSubCbg c r = !firstSubCbg c r := rfl
 
 /-- The number of CBG-scheduling DCI formats of a cell, and the last DAI value: the counter with
 one cell, the total with more, 0 without any detection. -/
-@[req "REQ-38213-9.1.3.1-137" "REQ-38213-9.1.3.1-138" "REQ-38213-9.1.3.1-139"
-  "REQ-38213-9.1.3.1-140"]
+@[req "REQ-38213-9.1.3.1-138" "REQ-38213-9.1.3.1-139" "REQ-38213-9.1.3.1-140"]
 def lastDai (oneCell : Bool) (lastCounter lastTotal : Option Nat) : Nat :=
   ((if oneCell then lastCounter else lastTotal)).getD 0
 
 @[req "REQ-38213-9.1.3.1-141" "REQ-38213-9.1.3.1-182"]
 def uDai (detections : List Bool) : Nat := (detections.filter id).length
 
-@[req "REQ-38213-9.1.3.1-142"]
 def received (bits : List Bool) : Nat := bits.length
 
 /-- With `nrofHARQ-BundlingGroups` feedback is per transport block group, with spatial
@@ -85,14 +83,11 @@ def feedbackUnit (grouping spatialBundling : Bool) : Nat :=
 
 /-- With TBG feedback the two codebooks use `N_cells^DL,TB` and `N_cells^DL,TBG` cells, which
 partition the serving cells. -/
-@[req "REQ-38213-9.1.3.1-159" "REQ-38213-9.1.3.1-160" "REQ-38213-9.1.3.1-161"
-  "REQ-38213-9.1.3.1-162"]
+@[req "REQ-38213-9.1.3.1-160" "REQ-38213-9.1.3.1-161"]
 def splitTbg (tbgMax : List (Nat × Bool)) : List Nat × List Nat :=
   ((tbgMax.filter fun c => !(c.2 && 1 < c.1)).map (·.1),
     (tbgMax.filter fun c => c.2 && 1 < c.1).map (·.1))
 
-@[req "REQ-38213-9.1.3.1-163" "REQ-38213-9.1.3.1-164" "REQ-38213-9.1.3.1-165"
-  "REQ-38213-9.1.3.1-166"]
 theorem splitTbg_length (l : List (Nat × Bool)) :
     (splitTbg l).1.length + (splitTbg l).2.length = l.length := by
   unfold splitTbg
@@ -106,13 +101,11 @@ theorem splitTbg_length (l : List (Nat × Bool)) :
         List.length_cons] <;> omega
 
 /-- The TB sub-codebook takes the serving cells with group size 1 and the TBG one the others. -/
-@[req "REQ-38213-9.1.3.1-167" "REQ-38213-9.1.3.1-168" "REQ-38213-9.1.3.1-169"
-  "REQ-38213-9.1.3.1-170"]
+@[req "REQ-38213-9.1.3.1-168"]
 def cellsOfSub (second : Bool) (l : List (Nat × Bool)) : Nat :=
   if second then (splitTbg l).2.length else (splitTbg l).1.length
 
 /-- `n_HARQ-ACK` for TB and TBG sub-codebooks is their sum. -/
-@[req "REQ-38213-9.1.3.1-176" "REQ-38213-9.1.3.1-177"]
 def nHarqTbTbg (tb tbg : Nat) : Nat := tb + tbg
 
 @[req "REQ-38213-9.1.3.1-179" "REQ-38213-9.1.3.1-180" "REQ-38213-9.1.3.1-181"]
@@ -121,18 +114,15 @@ def lastDaiTbg (oneCell : Bool) (lastCounter lastTotal : Option Nat) : Nat :=
 
 /-- `N_m,c^received,TBG`: PDSCH groups with a PDSCH outside UL symbols, or PDSCHs without
 grouping, with spatial bundling; TBGs or transport blocks without it. -/
-@[req "REQ-38213-9.1.3.1-183" "REQ-38213-9.1.3.1-184" "REQ-38213-9.1.3.1-185"
-  "REQ-38213-9.1.3.1-186"]
+@[req "REQ-38213-9.1.3.1-183" "REQ-38213-9.1.3.1-186"]
 def receivedTbg (bundling grouped : Bool) (groups pdschs tbgs tbs : Nat) : Nat :=
   if bundling then (if grouped then groups else pdschs)
   else (if grouped then tbgs else tbs)
 
-@[req "REQ-38213-9.1.3.1-187" "REQ-38213-9.1.3.1-188"]
 theorem receivedTbg_noBundling (g p t b : Nat) : receivedTbg false true g p t b = t ∧
     receivedTbg false false g p t b = b := ⟨rfl, rfl⟩
 
 /-- For an SCell dormancy indication the UE assumes a PDSCH on the cell of the fields. -/
-@[req "REQ-38213-9.1.3.1-192"]
 def dormancyCell (dormancy : Bool) (cell : Nat) : Option Nat :=
   if dormancy then some cell else none
 

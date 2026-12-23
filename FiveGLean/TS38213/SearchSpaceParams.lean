@@ -26,7 +26,7 @@ inductive Indication
   deriving Repr, DecidableEq
 
 /-- The CSS indications and the DCI formats they make the UE monitor. -/
-@[req "REQ-38213-10.1-144" "REQ-38213-10.1-145" "REQ-38213-10.1-146" "REQ-38213-10.1-147"]
+@[req "REQ-38213-10.1-144" "REQ-38213-10.1-146" "REQ-38213-10.1-147"]
 def cssFormatsA : Indication → List Dci
   | .fallback => [.f00, .f10]
   | .f20 => [.f20]
@@ -98,7 +98,7 @@ def consecutive (l : List Nat) : Bool :=
 
 /-- The restriction of the pattern for each kind; `ys` is the `Y_s` of a combination indicated
 by the UE. -/
-@[req "REQ-38213-10.1-138" "REQ-38213-10.1-139" "REQ-38213-10.1-140" "REQ-38213-10.1-136"]
+@[req "REQ-38213-10.1-138" "REQ-38213-10.1-139" "REQ-38213-10.1-140"]
 def patternOk (k : PatternKind) (ys : Nat) (pattern : List Bool) : Bool :=
   match k with
   | .dedicatedType1OrType3OrUss => consecutive (slots pattern) && (slots pattern).length ≤ ys
@@ -134,11 +134,9 @@ theorem monitoredInGroups_outside (k o t l : Nat) (p : List Bool) (s : Nat)
 
 /-- With monitoring symbols of a span of up to three symbols that reaches beyond the third one,
 the PDCCH SCS is 15 kHz. -/
-@[req "REQ-38213-10.1-164"]
 def lateSpanOk (lastSymbol scsKhz : Nat) : Bool := lastSymbol < 3 || scsKhz == 15
 
 /-- A PDCCH candidate maps to symbols of one slot. -/
-@[req "REQ-38213-10.1-165"]
 def coresetFitsInSlot (first duration : Nat) : Bool := first + duration ≤ 14
 
 /-- Two occasions in a CORESET are either at the same symbol or at least its duration apart. -/
@@ -168,7 +166,7 @@ def locationPattern (n : Nat) (frequencyDomainResources : List Bool) : List Bool
 
 /-- `n_CI`: the `cif-InSchedulingCell` value (0 when the cell schedules itself), else the
 `nCI-Value` of a set of cells, else 0, and always 0 in a CSS. -/
-@[req "REQ-38213-10.1-173" "REQ-38213-10.1-174" "REQ-38213-10.1-190" "REQ-38213-10.1-191"]
+@[req "REQ-38213-10.1-190" "REQ-38213-10.1-191" "REQ-38213-10.1-192"]
 def nCi (css selfScheduled : Bool) (cif setValue : Option Nat) : Nat :=
   if css then 0
   else match cif, setValue with
@@ -176,7 +174,6 @@ def nCi (css selfScheduled : Bool) (cif setValue : Option Nat) : Nat :=
     | none, some v => v
     | none, none => 0
 
-@[req "REQ-38213-10.1-189" "REQ-38213-10.1-192"]
 theorem nCi_css (s : Bool) (c v : Option Nat) : nCi true s c v = 0 := rfl
 
 /-- `M_max`: that of `n_CI = 0` for a CSS, the largest configured one for a USS. -/
@@ -204,7 +201,6 @@ theorem linkedOk_symm (a b : Linked) : linkedOk a b = linkedOk b a := by
   exact BEq.comm
 
 /-- Candidate `m` of one linked set is paired with candidate `m` of the other. -/
-@[req "REQ-38213-10.1-197" "REQ-38213-10.1-154"]
 def linkedCandidate (m : Nat) : Nat × Nat := (m, m)
 
 end FiveGLean.TS38213.SsParams
