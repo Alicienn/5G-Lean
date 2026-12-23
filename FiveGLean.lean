@@ -1033,6 +1033,7 @@ import FiveGLean.TS24229.AnnexGprs
 import FiveGLean.TS24229.AnnexNat
 import FiveGLean.TS24229.AnnexOutbound
 import FiveGLean.TS24229.AnnexTransit
+import FiveGLean.TS24229.AnnexWlan
 import FiveGLean.TS24229.AsGeneral
 import FiveGLean.TS24229.AsServices
 import FiveGLean.TS24229.AsRoles
