@@ -280,7 +280,7 @@ theorem set_7 :
 @[req "REQ-38212-7.3.1.1.2-2503"]
 theorem set_8 :
     ∀ multipanel : Bool,
-      appliedTci true multipanel 2 = some [1, 2] :=
+      occasionTci true multipanel 2 = some [(1, 1), (2, 2)] :=
   fun _ => rfl
 
 /-- Table 7.3.1.1.2-36, value 3. -/
@@ -298,7 +298,7 @@ theorem set_10 :
 /-- Table 7.3.1.1.2-36, value 3. -/
 @[req "REQ-38212-7.3.1.1.2-2506"]
 theorem set_11 :
-    appliedTci true false 3 = some [1, 2] :=
+    occasionTci true false 3 = some [(1, 1), (2, 2)] :=
   rfl
 
 /-- Table 7.3.1.1.2-36, value 3. -/
