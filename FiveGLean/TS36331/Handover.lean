@@ -27,36 +27,39 @@ frequency. -/
 def target (source : Cell) (carrierFreq : Option Nat) (pci : Nat) : Cell :=
   ⟨carrierFreq.getD source.freq, pci⟩
 
-/-- What the new `KeNB` is derived from, towards EPC or 5GC. -/
-@[req "REQ-36331-5.3.5.4-055" "REQ-36331-5.3.5.4-056"]
+/-- What the new `KeNB` is derived from. -/
 inductive KeyBasis
-  /-- The `KASME` (EPC) or `KAMF` (5GC) in use since the latest NAS SMC. -/
-  | nasKey
+  /-- The `KASME` in use since the latest NAS SMC (EPC). -/
+  | kasme
+  /-- The `KAMF` (5GC). -/
+  | kamf
   /-- The current `KeNB` or the NH, chained with the given count. -/
   | chaining (ncc : Nat)
-  deriving Repr, DecidableEq
 
-/-- `securityConfigHO`. -/
+/-- `securityConfigHO`, plain for EPC or `-v1530` for 5GC. -/
 structure SecurityHo where
+  v1530 : Bool
   keyChange : Bool
   ncc : Nat
   /-- The algorithms, when `securityAlgorithmConfig` is included. -/
   algorithms : Option (Nat × Nat) := none
-  deriving Repr, DecidableEq
 
 /-- The key state: stored chaining count and the algorithms in use
 (integrity, ciphering). The count is stored for both core networks. -/
-@[req "REQ-36331-5.3.5.4-057"]
 structure Keys where
   ncc : Nat
   algorithms : Nat × Nat
-  deriving Repr, DecidableEq
+
+/-- A key change indicator selects the NAS key, otherwise the key is chained. -/
+@[req "REQ-36331-5.3.5.4-045" "REQ-36331-5.3.5.4-046" "REQ-36331-5.3.5.4-055"
+  "REQ-36331-5.3.5.4-056"]
+def keyBasis (c : SecurityHo) : KeyBasis :=
+  if c.keyChange then (if c.v1530 then .kamf else .kasme) else .chaining c.ncc
 
 /-- Basis of the new key, stored count and algorithms. -/
-@[req "REQ-36331-5.3.5.4-045" "REQ-36331-5.3.5.4-046" "REQ-36331-5.3.5.4-047"]
+@[req "REQ-36331-5.3.5.4-047" "REQ-36331-5.3.5.4-057"]
 def rekey (k : Keys) (c : SecurityHo) : KeyBasis × Keys :=
-  (if c.keyChange then .nasKey else .chaining c.ncc,
-    { ncc := c.ncc, algorithms := c.algorithms.getD k.algorithms })
+  (keyBasis c, { ncc := c.ncc, algorithms := c.algorithms.getD k.algorithms })
 
 /-- Without `securityAlgorithmConfig` the current algorithms are kept. -/
 theorem algorithms_kept (k : Keys) (c : SecurityHo) (h : c.algorithms = none) :
@@ -64,25 +67,25 @@ theorem algorithms_kept (k : Keys) (c : SecurityHo) (h : c.algorithms = none) :
   simp [rekey, h]
 
 /-- Timers stopped at handover, besides T310 and T316. -/
-@[req "REQ-36331-5.3.5.4-007" "REQ-36331-5.3.5.4-008" "REQ-36331-5.3.5.4-010"
-  "REQ-36331-5.3.5.4-013"]
 def stoppedTimers : List Nat := [312, 317, 370, 309]
 
 /-- The timers left running after the start of a handover, with T304 started. -/
+@[req "REQ-36331-5.3.5.4-007" "REQ-36331-5.3.5.4-008" "REQ-36331-5.3.5.4-010"
+  "REQ-36331-5.3.5.4-013"]
 def startTimers (running : List Nat) : List Nat :=
   (running.filter fun t => !stoppedTimers.contains t) ++ [304]
 
 theorem t304_running (r : List Nat) : 304 ∈ startTimers r := by
   simp [startTimers]
 
-/-- After the random access succeeds: stop T304 and the source T310, release
-`rach-Skip`. -/
+/-- The successful random access (or the first PDCCH with `rach-Skip`): stop
+T304, with DAPS the source T310, and release `rach-Skip`. -/
 @[req "REQ-36331-5.3.5.4-098" "REQ-36331-5.3.5.4-099" "REQ-36331-5.3.5.4-100"]
-def complete (running : List Nat) (_rachSkip : Bool) : List Nat × Bool :=
-  (running.filter fun t => t != 304 && t != 310, false)
+def complete (running : List Nat) (daps : Bool) : List Nat × Option Unit :=
+  (running.filter fun t => t != 304 && !(daps && t == 310), none)
 
-theorem complete_stops (r : List Nat) (b : Bool) :
-    304 ∉ (complete r b).1 ∧ 310 ∉ (complete r b).1 := by
+theorem complete_stops (r : List Nat) :
+    304 ∉ (complete r true).1 ∧ 310 ∉ (complete r true).1 := by
   constructor <;> simp [complete]
 
 /-- A CSI or SRS configuration that needs the SFN of the target PCell is only
