@@ -861,3 +861,28 @@ link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.2-014	FiveGLean.TS33501.A
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.3-015	FiveGLean.TS33501.AusfCounter.zero_never_used	e336e959889b7d98	32fbbc4c8ba98f5d	2f6ddbebc8912907	covers the values the AUSF issues, not the counter the UE uses for its MAC
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.2-015	FiveGLean.TS33501.AusfCounter.zero_never_used	b1dff2b38762f9dd	32fbbc4c8ba98f5d	2f6ddbebc8912907	covers the values the AUSF issues, not the counter the UE uses for its MAC
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.3-002	FiveGLean.TS33501.ueOnStoreKausf	26b30db6ae916a21	0129aecf15b334cc	02cbbda4dd663087	the initial value is only a structure default: the declaration does not show it
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.3-001	FiveGLean.TS33501.KausfCounters	dd22b5f3452ca33a	fcf8278aefd3371a	3a19e407156d9fa0	a record of the AUSF side only, which states nothing about the UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.14.2.3-012	FiveGLean.TS33501.KausfCounters	2d3adb537e1751a1	fcf8278aefd3371a	3a19e407156d9fa0	a record of the AUSF side only, which states nothing about the UE or about keeping the counter
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.2-001	FiveGLean.TS33501.ausfOnNewKausf	17e7983666364488	76f08e0aea6a6b09	3cf6c9e79b867423	a record of the AUSF side only, which states nothing about the UE
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.15.2.2-012	FiveGLean.TS33501.ausfOnNewKausf	938f990e9f945b5f	76f08e0aea6a6b09	3cf6c9e79b867423	a record of the AUSF side only, which states nothing about the UE or about keeping the counter
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.1-001	FiveGLean.TS33501.ausf_stores_latest_kausf	f65fc83b8bb36bb0	2be8f71e4e554316	3d0a030e2a139807	ausfKausfAfterAuthentication sor upu stored latest = some latest
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.1-001	FiveGLean.TS33501.ausf_stores_latest_kausf	1053bd4ef9a4a4a0	2be8f71e4e554316	3d0a030e2a139807	ausfKausfAfterAuthentication sor upu stored latest = some latest
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.3-006	FiveGLean.TS33501.ausfProtect_counter	deafd0de166cd3a5	8b4468243dbf0c47	3a419e6c75bc120f	m.mac = f m.counter p
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.3-008	FiveGLean.TS33501.ausfProtect_counter	66af356b1468906a	8b4468243dbf0c47	3a419e6c75bc120f	c.next = some m.counter ∧ m.mac = f m.counter p
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.2-006	FiveGLean.TS33501.ausfProtect_counter	05fac6c42f4fe391	8b4468243dbf0c47	3a419e6c75bc120f	m.mac = f m.counter p
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.2-008	FiveGLean.TS33501.ausfProtect_counter	0ae856095b9ff5cb	8b4468243dbf0c47	3a419e6c75bc120f	c.next = some m.counter ∧ m.mac = f m.counter p
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-014	FiveGLean.TS33501.udmCheckAck	a0444943062caf39	67fa8977f1b57c46	651bee5db7a63c73	expected == some received
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-012	FiveGLean.TS33501.udmCheckAck	c88873b092ff0315	67fa8977f1b57c46	651bee5db7a63c73	expected == some received
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-022	FiveGLean.TS33501.udmCheckAck	d1892c35945f6d27	67fa8977f1b57c46	651bee5db7a63c73	expected == some received
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-010	FiveGLean.TS33501.udmStoreExpected	529b538641520d73	1bd9645a15cb9c33	4c9ed72128ac5bcb	if ackRequested then some xmac else none
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-003	FiveGLean.TS33501.udm_selects_latest_ausf	51246411f0263800	5e79bc03b548bab5	555af2a3f3125a0f	udmSelectAusf (udmConfirm clearOld ausf c s).status = some ausf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-002	FiveGLean.TS33501.udm_selects_latest_ausf	51246411f0263800	5e79bc03b548bab5	555af2a3f3125a0f	udmSelectAusf (udmConfirm clearOld ausf c s).status = some ausf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-007	FiveGLean.TS33501.udm_selects_latest_ausf	51246411f0263800	5e79bc03b548bab5	555af2a3f3125a0f	udmSelectAusf (udmConfirm clearOld ausf c s).status = some ausf
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-015	FiveGLean.TS33501.udmShouldReauthenticate	357d4dacb815d3e9	e3d80606e96c0044	fd64c6a9b453406f	homeTriggeredSupported && decide (threshold ≤ counter)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-024	FiveGLean.TS33501.udmShouldReauthenticate	1f77951ec2e5709e	e3d80606e96c0044	fd64c6a9b453406f	homeTriggeredSupported && decide (threshold ≤ counter)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-006	FiveGLean.TS33501.amfOnSdmNotification	095ffae861709c4e	7eea2dcc931def3a	7f4dea0aab5b74c3	n.container.getD (construct ())
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-011	FiveGLean.TS33501.amfOnSdmNotification	70d0e5ee10987cea	7eea2dcc931def3a	7f4dea0aab5b74c3	{ transparentContainer := n.container.getD (construct ()) }
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-012	FiveGLean.TS33501.amfOnSdmNotification	377625cc4b7725c9	7eea2dcc931def3a	7f4dea0aab5b74c3	n.container.getD (construct ())
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.15.2.1-013	FiveGLean.TS33501.amfOnSdmNotification	2e762860f5e291da	7eea2dcc931def3a	7f4dea0aab5b74c3	n.container.getD (construct ())
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.1-013	FiveGLean.TS33501.amf_forwards_ack	2c25c3b30ff958a2	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo false (some c) = some (.mac c.mac)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.14.2.2-010	FiveGLean.TS33501.amf_forwards_ack	85c40609c0aa81e4	0a97c761aa32c795	8cedb50b4857acaf	amfSdmInfo true (some c) = some (.container c.raw)

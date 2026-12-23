@@ -346,14 +346,12 @@ theorem counters_in_step (n : Nat) :
 /-- Both counters are associated with K_AUSF, kept as long as it, sent with the
 MAC that used them, and stored by the UE on the USIM when it has the extended 5G
 parameters storage, else in non-volatile memory. -/
-@[req "REQ-33501-6.14.2.3-001" "REQ-33501-6.14.2.3-012"]
 structure KausfCounters where
   kausf : Octets
   sor : AusfCounter := .onNewKausf
   upu : AusfCounter := .onNewKausf
   deriving DecidableEq, Repr
 
-@[req "REQ-33501-6.15.2.2-001" "REQ-33501-6.15.2.2-012"]
 def ausfOnNewKausf (k : Octets) : KausfCounters := { kausf := k }
 
 @[req "REQ-33501-6.14.2.3-004" "REQ-33501-6.14.2.3-005" "REQ-33501-6.15.2.2-004" "REQ-33501-6.15.2.2-005"]
@@ -415,10 +413,72 @@ def ueOnSor (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeM
 def ueOnUpu (macOf ackOf : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage) :
     UeCounter × Option Octets := ueOnSor macOf ackOf u m
 
+/-- Checking a message never lowers the counter that the UE stores. -/
+theorem ue_counter_not_lowered (macOf ackOf : Nat → Octets → Octets) (u : UeCounter)
+    (m : HomeMessage) : u.stored ≤ (ueOnSor macOf ackOf u m).1.stored := by
+  unfold ueOnSor
+  split
+  · rename_i u' h
+    exact Nat.le_of_lt (UeCounter.accept_increases u u' _ _ h)
+  · exact Nat.le_refl _
+
 /-- No acknowledgement without a successful verification. -/
 theorem no_ack_without_accept (f g : Nat → Octets → Octets) (u : UeCounter) (m : HomeMessage)
     (h : (f m.counter m.payload == m.mac) = false) : ueOnSor f g u m = (u, none) := by
   simp [ueOnSor, h, UeCounter.bad_mac]
+
+/-! ## The counters stay with their K_AUSF (clauses 6.14.2.3 and 6.15.2.2) -/
+
+/-- The AUSF protects a payload with the SoR or the UPU counter of a K_AUSF and keeps the
+advanced counter with that key. -/
+def KausfCounters.protect (upu : Bool) (macOf : Nat → Octets → Octets) (k : KausfCounters)
+    (payload : Octets) (ackRequested : Bool) : Option (HomeMessage × KausfCounters) :=
+  (ausfProtect macOf (if upu then k.upu else k.sor) payload ackRequested).map fun (m, c) =>
+    (m, if upu then { k with upu := c } else { k with sor := c })
+
+/-- The UE checks a protected payload against the SoR or the UPU counter that it keeps with
+its K_AUSF. -/
+def UeKausfCounters.receive (upu : Bool) (macOf ackOf : Nat → Octets → Octets)
+    (s : UeKausfCounters) (m : HomeMessage) : UeKausfCounters :=
+  let c := (ueOnSor macOf ackOf (if upu then s.upu else s.sor) m).1
+  if upu then { s with upu := c } else { s with sor := c }
+
+/-- Both sides hold CounterSoR with K_AUSF: using it keeps the key, moves the AUSF counter
+on from the value used and never lowers the UE counter. -/
+@[req "REQ-33501-6.14.2.3-001" "REQ-33501-6.14.2.3-012"]
+theorem sor_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
+    (k k' : KausfCounters) (s : UeKausfCounters) (p : Octets) (ack : Bool) (m m' : HomeMessage)
+    (h : k.protect false macOf p ack = some (m, k')) :
+    (k'.kausf = k.kausf ∧ k.sor.next = some m.counter ∧
+        (k'.sor.next = some (m.counter + 1) ∨ k'.sor.next = none)) ∧
+      (s.receive false macOf ackOf m').kausf = s.kausf ∧
+      s.sor.stored ≤ (s.receive false macOf ackOf m').sor.stored := by
+  refine ⟨?_, rfl, ue_counter_not_lowered macOf ackOf s.sor m'⟩
+  cases hn : k.sor.next with
+  | none => simp [KausfCounters.protect, ausfProtect, AusfCounter.use, hn] at h
+  | some v =>
+    simp [KausfCounters.protect, ausfProtect, AusfCounter.use, hn] at h
+    obtain ⟨rfl, rfl⟩ := h
+    refine ⟨rfl, rfl, ?_⟩
+    by_cases hv : v < 0xFFFF <;> simp [hv]
+
+/-- The same for CounterUPU. -/
+@[req "REQ-33501-6.15.2.2-001" "REQ-33501-6.15.2.2-012"]
+theorem upu_counter_kept_with_kausf (macOf ackOf : Nat → Octets → Octets)
+    (k k' : KausfCounters) (s : UeKausfCounters) (p : Octets) (ack : Bool) (m m' : HomeMessage)
+    (h : k.protect true macOf p ack = some (m, k')) :
+    (k'.kausf = k.kausf ∧ k.upu.next = some m.counter ∧
+        (k'.upu.next = some (m.counter + 1) ∨ k'.upu.next = none)) ∧
+      (s.receive true macOf ackOf m').kausf = s.kausf ∧
+      s.upu.stored ≤ (s.receive true macOf ackOf m').upu.stored := by
+  refine ⟨?_, rfl, ue_counter_not_lowered macOf ackOf s.upu m'⟩
+  cases hn : k.upu.next with
+  | none => simp [KausfCounters.protect, ausfProtect, AusfCounter.use, hn] at h
+  | some v =>
+    simp [KausfCounters.protect, ausfProtect, AusfCounter.use, hn] at h
+    obtain ⟨rfl, rfl⟩ := h
+    refine ⟨rfl, rfl, ?_⟩
+    by_cases hv : v < 0xFFFF <;> simp [hv]
 
 /-- The UDM stores the expected XMAC-I_UE only when it asks for an
 acknowledgement, and compares it with what comes back. -/
