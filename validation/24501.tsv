@@ -5529,3 +5529,28 @@ link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-020	FiveGLean.TS24501.IE.Sm.
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-003	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	ce5e158f9b0fe4a7	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .delete → r.tail = none)
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-004	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	c64aa54bbc65ec18	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .create → ∃ p s q, r.tail = some (p, some (s, q)))
 link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-006	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	0cfd66678b96b9e1	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .delete → r.tail = none)
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-007	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	606936e6fae96a82	43b876fdbfa1bdc4	3a82baccaef94c43	(r.op = .create → ∃ p s q, r.tail = some (p, some (s, q)))
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-008	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	641468278c3aeb87	43b876fdbfa1bdc4	3a82baccaef94c43	| .delete, .filters l | .modifyKeep, .filters l => l = []
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-009	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	48c4715bfac6f5fa	43b876fdbfa1bdc4	3a82baccaef94c43	| .create, .filters l | .modifyReplace, .filters l => l.length ≤ 15
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-010	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	8d7a0f27ae458a4e	43b876fdbfa1bdc4	3a82baccaef94c43	| .modifyAdd, .filters l => 1 ≤ l.length ∧ l.length ≤ 15
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-011	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	0227d5c6a8e5db3b	43b876fdbfa1bdc4	3a82baccaef94c43	| .delete, .filters l | .modifyKeep, .filters l => l = []
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-012	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	dd0060cd3c432a92	43b876fdbfa1bdc4	3a82baccaef94c43	| .modifyDelete, .ids l => 1 ≤ l.length ∧ l.length ≤ 15
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-014	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	42a532840388cb51	43b876fdbfa1bdc4	3a82baccaef94c43	| .create, .filters l | .modifyReplace, .filters l => l.length ≤ 15
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-016	FiveGLean.TS24501.IE.Sm.QosRule.opConsistent	020bf08490651dcb	43b876fdbfa1bdc4	3a82baccaef94c43	| .modifyAdd, .filters l => 1 ≤ l.length ∧ l.length ≤ 15
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-002	FiveGLean.TS24501.IE.Sm.QosRule.networkQriOk	623b2775e312c771	a508359a2a7c20d2	b9abdf2e71bce937	r.qri ≠ 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-005	FiveGLean.TS24501.IE.Sm.QosRule.networkQfiOk	272c0ee6aa8eafc2	06e7e0a783f9345a	fc4c4092fddc5daf	r.tail = some (p, some (s, q)) → q.val ≠ 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.13-018	FiveGLean.TS24501.IE.Sm.QosRule.ueRequestOk	568f827b6057b04f	b07ccbf51884810d	df07f0da553eb21b	| .filters l => ∀ f ∈ l, f.id = 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.16-001	FiveGLean.TS24501.IE.Sm.SscMode.ofBits	279531d26ff6e60f	b1539a58f9bf1256	026d12f7c9359f23	| 1 | 4 => some mode1
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.16-002	FiveGLean.TS24501.IE.Sm.SscMode.ofBits	c1e4a16a13f8374d	b1539a58f9bf1256	026d12f7c9359f23	| 2 | 5 => some mode2
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.16-003	FiveGLean.TS24501.IE.Sm.SscMode.ofBits	1f7d247b39d12c39	b1539a58f9bf1256	026d12f7c9359f23	| 3 | 6 => some mode3
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.17-001	FiveGLean.TS24501.IE.Sm.ReattemptIndicator.encode	b503e21fadc2ab18	c986021f82caadae	b64ba8e74f4ba487	[octet (2 * bn r.eplmnc + bn r.ratc)]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.18-001	FiveGLean.TS24501.IE.Sm.NetworkFeatureSupport5GSM.encode	684d5e12c8aa81bc	7dfbe5d4b1aec32f	0e8cbacd639a1487	octet (2 * bn n.naps + bn n.eptS1) :: List.replicate n.spareOctets 0
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.21-001	FiveGLean.TS24501.IE.Sm.CongestionReattemptIndicator.encode	b503e21fadc2ab18	56524f3c9299493b	a806235552d3121b	[octet (2 * bn c.catbo + bn c.abo)]
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.23-002	FiveGLean.TS24501.IE.Sm.ControlPlaneOnlyIndication.toNibble	df29067bc26bb499	d08c7bb442eeae36	3db67070c89e9fb7	Fin 16 := 1
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.23-001	FiveGLean.TS24501.IE.Sm.ControlPlaneOnlyIndication.ofNibble	e97f58c46440e125	fff04ed5b0754285	c9ef460735e3d833	if n.val % 2 = 1 then some {} else none
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.24-003	FiveGLean.TS24501.IE.Sm.RohcProfiles.toByte	7286a5c5cfaa0d5b	7f4b4726f4b72e4a	d71d0d6c4b1871af	octet (64 * bn p.p0x0104 + 32 * bn p.p0x0103 + 16 * bn p.p0x0102 + 8 * bn p.p0x0006
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.24-001	FiveGLean.TS24501.IE.Sm.RohcProfiles.supported	7e35b680c3ffa9cc	8f84e269b80cf5df	aa1f6e7b8ab3ae43	(if p.p0x0002 then [0x0002] else [])
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.24-002	FiveGLean.TS24501.IE.Sm.RohcProfiles.supported	d833e98e6c346468	8f84e269b80cf5df	aa1f6e7b8ab3ae43	[0x0000] ++
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.26-001	FiveGLean.TS24501.IE.Sm.ResidenceTime.tooBig	72276ddf55843d6f	75c7b3f5dc98767e	cd66564adcf71807	⟨[0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]⟩
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.28-001	FiveGLean.TS24501.IE.Sm.EhcCidLength.ofBits	0e0ed6e1597ab877	9b6b039f05ed6fbd	d29ba1489b4fe787	| _ => bits7
+link	24501-f69021b5-a70b96.c	ok	REQ-24501-9.11.4.28-002	FiveGLean.TS24501.IE.Sm.EthernetHeaderCompressionConfig.encode	4c5baa0ffab5c9fc	ce70ede03d1df1e1	17568369e1d0c223	[octet e.cidLength.toBits]
