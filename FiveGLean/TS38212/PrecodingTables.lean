@@ -75,7 +75,6 @@ def pmi2_7 : List (List (PIdx × PCell)) := [
   [(.val 62 63, .reserved), (.blank, .blank), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-2. -/
-@[req "REQ-38212-7.3.1.1.2-298"]
 def pmi2 : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi2_0 ++ pmi2_1 ++ pmi2_2 ++ pmi2_3 ++ pmi2_4 ++ pmi2_5 ++ pmi2_6 ++ pmi2_7 }
@@ -119,7 +118,6 @@ def pmi2A_4 : List (List (PIdx × PCell)) := [
   [(.val 30 31, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-2A. -/
-@[req "REQ-38212-7.3.1.1.2-331"]
 def pmi2A : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi2A_0 ++ pmi2A_1 ++ pmi2A_2 ++ pmi2A_3 ++ pmi2A_4 }
@@ -173,7 +171,6 @@ def pmi2B_5 : List (List (PIdx × PCell)) := [
   [(.val 36 63, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-2B. -/
-@[req "REQ-38212-7.3.1.1.2-351"]
 def pmi2B : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi2B_0 ++ pmi2B_1 ++ pmi2B_2 ++ pmi2B_3 ++ pmi2B_4 ++ pmi2B_5 }
@@ -211,7 +208,6 @@ def pmi2C_3 : List (List (PIdx × PCell)) := [
   [(.val 5 31, .reserved), (.val 3 15, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-2C. -/
-@[req "REQ-38212-7.3.1.1.2-377"]
 def pmi2C : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi2C_0 ++ pmi2C_1 ++ pmi2C_2 ++ pmi2C_3 }
@@ -238,7 +234,6 @@ def pmi2D_2 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.val 7 7, .reserved)]]
 
 /-- Table 7.3.1.1.2-2D. -/
-@[req "REQ-38212-7.3.1.1.2-395"]
 def pmi2D : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi2D_0 ++ pmi2D_1 ++ pmi2D_2 }
@@ -276,7 +271,6 @@ def pmi2E_3 : List (List (PIdx × PCell)) := [
   [(.val 3 15, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-2E. -/
-@[req "REQ-38212-7.3.1.1.2-406"]
 def pmi2E : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi2E_0 ++ pmi2E_1 ++ pmi2E_2 ++ pmi2E_3 }
@@ -305,7 +299,6 @@ def pmi3_2 : List (List (PIdx × PCell)) := [
   [(.val 28 31, .reserved), (.blank, .blank), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-3. -/
-@[req "REQ-38212-7.3.1.1.2-424"]
 def pmi3 : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi3_0 ++ pmi3_1 ++ pmi3_2 }
@@ -333,7 +326,6 @@ def pmi3A_2 : List (List (PIdx × PCell)) := [
   [(.val 15 15, .pmi 1 15), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-3A. -/
-@[req "REQ-38212-7.3.1.1.2-437"]
 def pmi3A : PmiTable :=
   { ports := 4, transformPrecoding := false, codebook := 0,
     rows := pmi3A_0 ++ pmi3A_1 ++ pmi3A_2 }
@@ -361,7 +353,6 @@ def pmi4_2 : List (List (PIdx × PCell)) := [
   [(.val 9 15, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-4. -/
-@[req "REQ-38212-7.3.1.1.2-449"]
 def pmi4 : PmiTable :=
   { ports := 2, transformPrecoding := false, codebook := 0,
     rows := pmi4_0 ++ pmi4_1 ++ pmi4_2 }
@@ -375,7 +366,6 @@ def pmi4A_0 : List (List (PIdx × PCell)) := [
   [(.val 3 3, .pmi 1 2)]]
 
 /-- Table 7.3.1.1.2-4A. -/
-@[req "REQ-38212-7.3.1.1.2-461"]
 def pmi4A : PmiTable :=
   { ports := 2, transformPrecoding := false, codebook := 0,
     rows := pmi4A_0 }
@@ -402,7 +392,6 @@ def pmi4B_2 : List (List (PIdx × PCell)) := [
   [(.val 3 7, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-4B. -/
-@[req "REQ-38212-7.3.1.1.2-467"]
 def pmi4B : PmiTable :=
   { ports := 2, transformPrecoding := false, codebook := 0,
     rows := pmi4B_0 ++ pmi4B_1 ++ pmi4B_2 }
@@ -422,7 +411,6 @@ def pmi4C_1 : List (List (PIdx × PCell)) := [
   [(.val 1 3, .reserved)]]
 
 /-- Table 7.3.1.1.2-4C. -/
-@[req "REQ-38212-7.3.1.1.2-478"]
 def pmi4C : PmiTable :=
   { ports := 2, transformPrecoding := false, codebook := 0,
     rows := pmi4C_0 ++ pmi4C_1 }
@@ -443,7 +431,6 @@ def pmi5_1 : List (List (PIdx × PCell)) := [
   [(.val 6 7, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-5. -/
-@[req "REQ-38212-7.3.1.1.2-486"]
 def pmi5 : PmiTable :=
   { ports := 2, transformPrecoding := false, codebook := 0,
     rows := pmi5_0 ++ pmi5_1 }
@@ -457,7 +444,6 @@ def pmi5A_0 : List (List (PIdx × PCell)) := [
   [(.val 3 3, .reserved)]]
 
 /-- Table 7.3.1.1.2-5A. -/
-@[req "REQ-38212-7.3.1.1.2-495"]
 def pmi5A : PmiTable :=
   { ports := 2, transformPrecoding := false, codebook := 0,
     rows := pmi5A_0 }
@@ -532,7 +518,6 @@ def pmi5B_8 : List (List (PIdx × PCell)) := [
   [(.val 120 127, .reserved), (.blank, .blank)]]
 
 /-- Table 7.3.1.1.2-5B. -/
-@[req "REQ-38212-7.3.1.1.2-501"]
 def pmi5B : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 1,
     rows := pmi5B_0 ++ pmi5B_1 ++ pmi5B_2 ++ pmi5B_3 ++ pmi5B_4 ++ pmi5B_5 ++ pmi5B_6 ++ pmi5B_7 ++ pmi5B_8 }
@@ -599,7 +584,6 @@ def pmi5C_7 : List (List (PIdx × PCell)) := [
   [(.val 116 127, .reserved), (.val 120 127, .reserved)]]
 
 /-- Table 7.3.1.1.2-5C. -/
-@[req "REQ-38212-7.3.1.1.2-536"]
 def pmi5C : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 1,
     rows := pmi5C_0 ++ pmi5C_1 ++ pmi5C_2 ++ pmi5C_3 ++ pmi5C_4 ++ pmi5C_5 ++ pmi5C_6 ++ pmi5C_7 }
@@ -658,7 +642,6 @@ def pmi5D_6 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.val 112 127, .reserved)]]
 
 /-- Table 7.3.1.1.2-5D. -/
-@[req "REQ-38212-7.3.1.1.2-567" "REQ-38212-7.3.1.1.2-568"]
 def pmi5D : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 1,
     rows := pmi5D_0 ++ pmi5D_1 ++ pmi5D_2 ++ pmi5D_3 ++ pmi5D_4 ++ pmi5D_5 ++ pmi5D_6 }
@@ -693,7 +676,6 @@ def pmi5E_3 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.val 72 127, .reserved)]]
 
 /-- Table 7.3.1.1.2-5E. -/
-@[req "REQ-38212-7.3.1.1.2-595"]
 def pmi5E : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 1,
     rows := pmi5E_0 ++ pmi5E_1 ++ pmi5E_2 ++ pmi5E_3 }
@@ -746,7 +728,6 @@ def pmi5F_5 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 255 255, .reserved)]]
 
 /-- Table 7.3.1.1.2-5F. -/
-@[req "REQ-38212-7.3.1.1.2-610"]
 def pmi5F : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 4,
     rows := pmi5F_0 ++ pmi5F_1 ++ pmi5F_2 ++ pmi5F_3 ++ pmi5F_4 ++ pmi5F_5 }
@@ -781,7 +762,6 @@ def pmi5G_3 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.val 162 255, .reserved)]]
 
 /-- Table 7.3.1.1.2-5G. -/
-@[req "REQ-38212-7.3.1.1.2-635"]
 def pmi5G : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 4,
     rows := pmi5G_0 ++ pmi5G_1 ++ pmi5G_2 ++ pmi5G_3 }
@@ -794,7 +774,6 @@ def pmi5H_0 : List (List (PIdx × PCell)) := [
   [(.val 7 7, .pmi 1 7)]]
 
 /-- Table 7.3.1.1.2-5H. -/
-@[req "REQ-38212-7.3.1.1.2-650"]
 def pmi5H : PmiTable :=
   { ports := 8, transformPrecoding := true, codebook := 4,
     rows := pmi5H_0 }
@@ -853,7 +832,6 @@ def pmi5I_6 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 696 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5I. -/
-@[req "REQ-38212-7.3.1.1.2-655"]
 def pmi5I : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 2,
     rows := pmi5I_0 ++ pmi5I_1 ++ pmi5I_2 ++ pmi5I_3 ++ pmi5I_4 ++ pmi5I_5 ++ pmi5I_6 }
@@ -888,7 +866,6 @@ def pmi5J_3 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 636 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5J. -/
-@[req "REQ-38212-7.3.1.1.2-682"]
 def pmi5J : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 2,
     rows := pmi5J_0 ++ pmi5J_1 ++ pmi5J_2 ++ pmi5J_3 }
@@ -947,7 +924,6 @@ def pmi5K_6 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 992 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5K. -/
-@[req "REQ-38212-7.3.1.1.2-697"]
 def pmi5K : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 3,
     rows := pmi5K_0 ++ pmi5K_1 ++ pmi5K_2 ++ pmi5K_3 ++ pmi5K_4 ++ pmi5K_5 ++ pmi5K_6 }
@@ -982,7 +958,6 @@ def pmi5L_3 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 704 1024, .reserved)]]
 
 /-- Table 7.3.1.1.2-5L. -/
-@[req "REQ-38212-7.3.1.1.2-724"]
 def pmi5L : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 3,
     rows := pmi5L_0 ++ pmi5L_1 ++ pmi5L_2 ++ pmi5L_3 }
@@ -1025,7 +1000,6 @@ def pmi5M_4 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.val 166 255, .reserved)]]
 
 /-- Table 7.3.1.1.2-5M. -/
-@[req "REQ-38212-7.3.1.1.2-739"]
 def pmi5M : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 4,
     rows := pmi5M_0 ++ pmi5M_1 ++ pmi5M_2 ++ pmi5M_3 ++ pmi5M_4 }
@@ -1044,7 +1018,6 @@ def pmi5N_1 : List (List (PIdx × PCell)) := [
   [(.val 9 15, .reserved)]]
 
 /-- Table 7.3.1.1.2-5N. -/
-@[req "REQ-38212-7.3.1.1.2-758"]
 def pmi5N : PmiTable :=
   { ports := 8, transformPrecoding := true, codebook := 4,
     rows := pmi5N_0 ++ pmi5N_1 }
@@ -1080,7 +1053,6 @@ def pmi5O_3 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 637 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5O. -/
-@[req "REQ-38212-7.3.1.1.2-765"]
 def pmi5O : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 2,
     rows := pmi5O_0 ++ pmi5O_1 ++ pmi5O_2 ++ pmi5O_3 }
@@ -1118,7 +1090,6 @@ def pmi5P_3 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 707 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5P. -/
-@[req "REQ-38212-7.3.1.1.2-781"]
 def pmi5P : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 3,
     rows := pmi5P_0 ++ pmi5P_1 ++ pmi5P_2 ++ pmi5P_3 }
@@ -1179,7 +1150,6 @@ def pmi5Q_6 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 259 511, .reserved)]]
 
 /-- Table 7.3.1.1.2-5Q. -/
-@[req "REQ-38212-7.3.1.1.2-799"]
 def pmi5Q : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 4,
     rows := pmi5Q_0 ++ pmi5Q_1 ++ pmi5Q_2 ++ pmi5Q_3 ++ pmi5Q_4 ++ pmi5Q_5 ++ pmi5Q_6 }
@@ -1239,7 +1209,6 @@ def pmi5R_6 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 697 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5R. -/
-@[req "REQ-38212-7.3.1.1.2-828"]
 def pmi5R : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 2,
     rows := pmi5R_0 ++ pmi5R_1 ++ pmi5R_2 ++ pmi5R_3 ++ pmi5R_4 ++ pmi5R_5 ++ pmi5R_6 }
@@ -1301,7 +1270,6 @@ def pmi5S_6 : List (List (PIdx × PCell)) := [
   [(.blank, .blank), (.blank, .blank), (.blank, .blank), (.val 995 1023, .reserved)]]
 
 /-- Table 7.3.1.1.2-5S. -/
-@[req "REQ-38212-7.3.1.1.2-856"]
 def pmi5S : PmiTable :=
   { ports := 8, transformPrecoding := false, codebook := 3,
     rows := pmi5S_0 ++ pmi5S_1 ++ pmi5S_2 ++ pmi5S_3 ++ pmi5S_4 ++ pmi5S_5 ++ pmi5S_6 }
@@ -1323,7 +1291,6 @@ def pmi5T_1 : List (List (PIdx × PCell)) := [
   [(.val 7 7, .reserved)]]
 
 /-- Table 7.3.1.1.2-5T. -/
-@[req "REQ-38212-7.3.1.1.2-886"]
 def pmi5T : PmiTable :=
   { ports := 3, transformPrecoding := false, codebook := 0,
     rows := pmi5T_0 ++ pmi5T_1 }
@@ -1337,7 +1304,6 @@ def pmi5U_0 : List (List (PIdx × PCell)) := [
   [(.val 3 3, .reserved)]]
 
 /-- Table 7.3.1.1.2-5U. -/
-@[req "REQ-38212-7.3.1.1.2-896"]
 def pmi5U : PmiTable :=
   { ports := 3, transformPrecoding := false, codebook := 0,
     rows := pmi5U_0 }
@@ -1365,7 +1331,6 @@ def pmi5V_2 : List (List (PIdx × PCell)) := [
   [(.val 1 3, .reserved)]]
 
 /-- Table 7.3.1.1.2-5V. -/
-@[req "REQ-38212-7.3.1.1.2-902"]
 def pmi5V : PmiTable :=
   { ports := 3, transformPrecoding := false, codebook := 0,
     rows := pmi5V_0 ++ pmi5V_1 ++ pmi5V_2 }

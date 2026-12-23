@@ -76,7 +76,7 @@ def size20Ok (n : Nat) : Bool := n ≤ 128
 /-! ## Formats 2_1, 2_4 and 2_5 -/
 
 /-- DCI format 2_1: the pre-emption indications in order. -/
-@[req "REQ-38212-7.3.1.3.2-003" "REQ-38212-7.3.1.3.2-005"]
+@[req "REQ-38212-7.3.1.3.2-003"]
 def payload21 (indications : List Bits) : Bits := indications.flatten
 
 /-- The configured size of format 2_1 is at most 126 bits. -/
@@ -90,7 +90,7 @@ theorem at_most_nine_indications (ind : List Bits) (h : ∀ b ∈ ind, b.length 
   omega
 
 /-- DCI format 2_4: the cancellation indications, of `ci-PayloadSize` bits each. -/
-@[req "REQ-38212-7.3.1.3.5-003" "REQ-38212-7.3.1.3.5-005"]
+@[req "REQ-38212-7.3.1.3.5-003"]
 def payload24 (indications : List Bits) : Bits := indications.flatten
 
 /-- `dci-PayloadSizeForCI` is at most 126 bits. -/
@@ -163,8 +163,7 @@ theorem dci22_layout_agrees_one_loop :
 /-- A block of DCI format 2_3: the SRS request (0 or 2 bits), then the TPC commands, then the
 closed loop indicators of the carriers that have two adjustment states. A block of type B has one
 command and at most one indicator. -/
-@[req "REQ-38212-7.3.1.3.4-007" "REQ-38212-7.3.1.3.4-010" "REQ-38212-7.3.1.3.4-011"
-  "REQ-38212-7.3.1.3.4-012"]
+@[req "REQ-38212-7.3.1.3.4-007" "REQ-38212-7.3.1.3.4-010" "REQ-38212-7.3.1.3.4-011"]
 def block23 (srsRequest : Option Nat) (cmds : List Nat) (loops : List Bool) : Bits :=
   (srsRequest.map (natBits 2)).getD [] ++ (cmds.map (natBits 2)).flatten ++ loops
 
@@ -211,7 +210,7 @@ theorem length_block26 (wakeUp : Bool) (dormancy : List Bool) (b : Bits)
 /-! ## Format 2_7 -/
 
 /-- Width of the paging indication field: one bit for each subgroup of each paging occasion. -/
-@[req "REQ-38212-7.3.1.3.8-003" "REQ-38212-7.3.1.3.8-004" "REQ-38212-7.3.1.3.8-005"]
+@[req "REQ-38212-7.3.1.3.8-003"]
 def pagingBits (nPo nSg : Nat) : Nat := nPo * nSg
 
 /-- The bit of subgroup `sg` of paging occasion `po`. -/
@@ -255,13 +254,11 @@ def payload27 (size : Nat) (paging trs : Bits) : Option Bits :=
 /-! ## Format 2_8 -/
 
 /-- Width of a time resource indication field: `max {⌈log₂ I⌉, 1}`. -/
-@[req "REQ-38212-7.3.1.3.9-005" "REQ-38212-7.3.1.3.9-007"]
 def timeResourceBits (i : Nat) : Nat := max (clog i) 1
 
 /-- Format 2_8: the `N` beam indices, then the `N` time resource indications; index `n` goes
 with indication `n`. -/
-@[req "REQ-38212-7.3.1.3.9-003" "REQ-38212-7.3.1.3.9-004" "REQ-38212-7.3.1.3.9-008"
-  "REQ-38212-7.3.1.3.9-009"]
+@[req "REQ-38212-7.3.1.3.9-003" "REQ-38212-7.3.1.3.9-004" "REQ-38212-7.3.1.3.9-008"]
 def payload28 (beamWidth i : Nat) (fields : List (Nat × Nat)) : Bits :=
   (fields.map fun f => natBits beamWidth f.1).flatten ++
     (fields.map fun f => natBits (timeResourceBits i) f.2).flatten

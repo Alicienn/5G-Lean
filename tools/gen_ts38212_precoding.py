@@ -71,16 +71,14 @@ def main():
                      for i in range(0, len(cells) - 1, 2)]
             data.append(("[" + ", ".join(pairs) + "]", g.line_ids(ids, r[0][0])))
         parts = []
-        head = g.line_ids(ids, rows[0][0][0])
         for k, (group, rid) in enumerate(g.chunks(data)):
-            if k == 0 and not rid:
-                rid = head
             parts.append(f"{name}_{k}")
             out.append(f"/-- Table {ident}, row group {k}. -/\n{g.req_attr(rid[:4])}"
                        f"def {name}_{k} : List (List (PIdx × PCell)) := [\n  "
                        + ",\n  ".join(group) + "]\n")
-        title_ids = [i for n in at for i in g.line_ids(ids, n)]
-        out.append(f"/-- Table {ident}. -/\n{g.req_attr(title_ids[:4])}def {name} : PmiTable :=\n"
+        # The caption states the conditions that select the table, which `PmiTable` does not
+        # carry, so it is not linked. Column headings are not linked either.
+        out.append(f"/-- Table {ident}. -/\ndef {name} : PmiTable :=\n"
                    f"  {{ ports := {ports}, transformPrecoding := {str(tp).lower()}, "
                    f"codebook := {codebook},\n    rows := {' ++ '.join(parts)} }}\n")
     out.append("/-- The precoding information tables of clause 7.3.1.1.2. -/\n"

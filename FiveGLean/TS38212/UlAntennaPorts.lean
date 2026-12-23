@@ -13,7 +13,6 @@ Do not edit.
 namespace FiveGLean.TS38212
 
 /-- Table 7.3.1.1.2-6 (rank 1), rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.1.2-917" "REQ-38212-7.3.1.1.2-918" "REQ-38212-7.3.1.1.2-919" "REQ-38212-7.3.1.1.2-920"]
 def ulAp6_0 : List ApRow := [
   ⟨0, 2, [0], 1, none⟩,
   ⟨1, 2, [1], 1, none⟩,
@@ -21,7 +20,6 @@ def ulAp6_0 : List ApRow := [
   ⟨3, 2, [3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-6 (rank 1). -/
-@[req "REQ-38212-7.3.1.1.2-914" "REQ-38212-7.3.1.1.2-915" "REQ-38212-7.3.1.1.2-916"]
 def ulAp6 : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := false,
     layers := (1, 1), transformPrecoding := true,
@@ -37,7 +35,6 @@ def ulAp6A_0 : List ApRow := [
   ⟨3, 2, [2], 1, some 1⟩]
 
 /-- Table 7.3.1.1.2-6A (rank 1). -/
-@[req "REQ-38212-7.3.1.1.2-922"]
 def ulAp6A : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := false,
     layers := (1, 1), transformPrecoding := true,
@@ -45,7 +42,6 @@ def ulAp6A : ApTable :=
     reserved := [] }
 
 /-- Table 7.3.1.1.2-7 (rank 1), rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.1.2-935" "REQ-38212-7.3.1.1.2-936" "REQ-38212-7.3.1.1.2-937" "REQ-38212-7.3.1.1.2-938"]
 def ulAp7_0 : List ApRow := [
   ⟨0, 2, [0], 1, none⟩,
   ⟨1, 2, [1], 1, none⟩,
@@ -67,7 +63,6 @@ def ulAp7_2 : List ApRow := [
   ⟨11, 2, [7], 2, none⟩]
 
 /-- Table 7.3.1.1.2-7 (rank 1). -/
-@[req "REQ-38212-7.3.1.1.2-932" "REQ-38212-7.3.1.1.2-933" "REQ-38212-7.3.1.1.2-934"]
 def ulAp7 : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := false,
     layers := (1, 1), transformPrecoding := true,
@@ -99,7 +94,6 @@ def ulAp7A_2 : List ApRow := [
   ⟨11, 2, [6], 2, some 1⟩]
 
 /-- Table 7.3.1.1.2-7A (rank 1). -/
-@[req "REQ-38212-7.3.1.1.2-946"]
 def ulAp7A : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := false,
     layers := (1, 1), transformPrecoding := true,
@@ -150,7 +144,6 @@ def ulAp10_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2], 1, none⟩]
 
 /-- Table 7.3.1.1.2-10 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-988" "REQ-38212-7.3.1.1.2-989" "REQ-38212-7.3.1.1.2-990"]
 def ulAp10 : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -164,7 +157,6 @@ def ulAp10A_0 : List ApRow := [
   ⟨1, 2, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-10A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-994"]
 def ulAp10A : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -260,7 +252,6 @@ def ulAp14_0 : List ApRow := [
   ⟨2, 2, [2, 3, 6], 2, none⟩]
 
 /-- Table 7.3.1.1.2-14 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-1036"]
 def ulAp14 : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -276,7 +267,6 @@ def ulAp14A_0 : List ApRow := [
   ⟨3, 2, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-14A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-1042"]
 def ulAp14A : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -414,7 +404,6 @@ def ulAp18_0 : List ApRow := [
   ⟨2, 3, [3, 4, 5], 1, none⟩]
 
 /-- Table 7.3.1.1.2-18 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-1104" "REQ-38212-7.3.1.1.2-1105" "REQ-38212-7.3.1.1.2-1106"]
 def ulAp18 : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -435,7 +424,6 @@ def ulAp18A_1 : List ApRow := [
   ⟨4, 3, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-18A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-1112"]
 def ulAp18A : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -608,7 +596,6 @@ def ulAp22_1 : List ApRow := [
   ⟨5, 3, [4, 5, 10], 2, none⟩]
 
 /-- Table 7.3.1.1.2-22 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-1191" "REQ-38212-7.3.1.1.2-1192" "REQ-38212-7.3.1.1.2-1193"]
 def ulAp22 : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -632,7 +619,6 @@ def ulAp22A_1 : List ApRow := [
   ⟨7, 3, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-22A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-1202"]
 def ulAp22A : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := false,
     layers := (3, 3), transformPrecoding := false,
@@ -784,7 +770,6 @@ def ulAp40_1 : List ApRow := [
   ⟨4, 2, [2, 3, 10], 1, none⟩]
 
 /-- Table 7.3.1.1.2-40 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2562"]
 def ulAp40 : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -806,7 +791,6 @@ def ulAp40A_1 : List ApRow := [
   ⟨5, 2, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-40A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2570"]
 def ulAp40A : ApTable :=
   { dmrsType := 1, maxLength := 1, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -1062,7 +1046,6 @@ def ulAp48_3 : List ApRow := [
   ⟨15, 2, [7, 12, 13], 2, none⟩]
 
 /-- Table 7.3.1.1.2-48 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2678"]
 def ulAp48 : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -1107,7 +1090,6 @@ def ulAp48A_4 : List ApRow := [
   ⟨16, 2, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-48A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2697"]
 def ulAp48A : ApTable :=
   { dmrsType := 1, maxLength := 2, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -1341,7 +1323,6 @@ def ulAp56_2 : List ApRow := [
   ⟨9, 3, [13, 15, 17], 1, none⟩]
 
 /-- Table 7.3.1.1.2-56 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2817"]
 def ulAp56 : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -1372,7 +1353,6 @@ def ulAp56A_2 : List ApRow := [
   ⟨10, 2, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-56A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2830"]
 def ulAp56A : ApTable :=
   { dmrsType := 2, maxLength := 1, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -1708,7 +1688,6 @@ def ulAp64_4 : List ApRow := [
   ⟨18, 3, [13, 15, 17], 1, none⟩]
 
 /-- Table 7.3.1.1.2-64 (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-2985"]
 def ulAp64 : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := true,
     layers := (3, 3), transformPrecoding := false,
@@ -1756,7 +1735,6 @@ def ulAp64A_4 : List ApRow := [
   ⟨19, 2, [0, 2, 3], 1, none⟩]
 
 /-- Table 7.3.1.1.2-64A (rank 3). -/
-@[req "REQ-38212-7.3.1.1.2-3007"]
 def ulAp64A : ApTable :=
   { dmrsType := 2, maxLength := 2, enhanced := true,
     layers := (3, 3), transformPrecoding := false,

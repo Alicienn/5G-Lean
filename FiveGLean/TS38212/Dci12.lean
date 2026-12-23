@@ -26,7 +26,6 @@ open FiveGLean.TS38214.Csi (ceilLog2_mono)
 /-- `N_RBG,K`: the number of groups of `k` resource blocks of a bandwidth part of `nRB` blocks
 starting at common resource block `start` (`K2` in format 1_2, `K1` in format 0_2; 1 when the
 granularity is not configured). -/
-@[req "REQ-38212-7.3.1.2.3-015"]
 def nRbgK (nRB start k : Nat) : Nat := (nRB + start % k + (k - 1)) / k
 
 theorem nRbgK_one (nRB start : Nat) : nRbgK nRB start 1 = nRB := by
@@ -174,7 +173,7 @@ def Cfg.head (c : Cfg) : List Nat :=
    c.rateMatchGroups.val, clog (c.nZpSets + 1)]
 
 /-- MCS, NDI, RV, HARQ process, assignment index, power commands and PUCCH fields. -/
-@[req "REQ-38212-7.3.1.2.3-029" "REQ-38212-7.3.1.2.3-035" "REQ-38212-7.3.1.2.3-048"
+@[req "REQ-38212-7.3.1.2.3-029" "REQ-38212-7.3.1.2.3-048" "REQ-38212-7.3.1.2.3-049"
   "REQ-38212-7.3.1.2.3-052"]
 def Cfg.harq (c : Cfg) : List Nat :=
   [5, 1, c.rvBits.val, c.harqBits.val, c.daiBits, 2, if c.secondTpc then 2 else 0,
@@ -196,8 +195,6 @@ def Cfg.freq (c : Cfg) : Nat := freqBits c.alloc c.nRB c.start c.granularity c.n
 def Cfg.size (c : Cfg) : Nat := c.head.sum + c.freq + c.harq.sum + c.tail.sum
 
 /-- The limits on the configured list lengths that bound the field widths. -/
-@[req "REQ-38212-7.3.1.2.3-026" "REQ-38212-7.3.1.2.3-049" "REQ-38212-7.3.1.2.3-059"
-  "REQ-38212-7.3.1.2.3-066"]
 structure Cfg.Valid (c : Cfg) : Prop where
   bwp : c.nBwpRrc ≤ 4
   timeDomain : c.nTimeDomain ≤ 16

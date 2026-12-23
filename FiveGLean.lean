@@ -888,6 +888,8 @@ import FiveGLean.TS38213.LinkRecoveryApply
 import FiveGLean.TS38213.LinkRecoveryApplyTests
 import FiveGLean.TS38213.SidelinkTests
 import FiveGLean.TS38212.Properties
+import FiveGLean.TS38212.UciEncodingLengthRows
+import FiveGLean.TS38212.UciEncodingLengths
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
 import FiveGLean.TS38212.UciPusch

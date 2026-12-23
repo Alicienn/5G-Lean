@@ -116,7 +116,7 @@ def Cfg.tail (c : Cfg) (multi : Bool) : List Nat :=
    adaptationBits c.skippingDurations c.searchSpaceGroups, flag c.mgCancellation]
 
 /-- The information bits of one layout. -/
-@[req "REQ-38212-7.3.1.1.2-001" "REQ-38212-7.3.1.1.2-017"]
+@[req "REQ-38212-7.3.1.1.2-017"]
 def Cfg.layoutSize (c : Cfg) (multi : Bool) : Nat :=
   c.head.sum + (c.transportBlocks multi).sum + c.control.sum + (c.tail multi).sum
 
@@ -165,8 +165,7 @@ theorem layoutSize_two_codewords (c : Cfg) (multi : Bool) :
 
 /-- The fields of format 0_1 used for CG-DFI: identifier, carrier, DFI flag, the HARQ-ACK bitmap
 (32 bits with 32 HARQ processes) and the power command; the remaining bits are zero. -/
-@[req "REQ-38212-7.3.1.1.2-012" "REQ-38212-7.3.1.1.2-013" "REQ-38212-7.3.1.1.2-015"
-  "REQ-38212-7.3.1.1.2-016"]
+@[req "REQ-38212-7.3.1.1.2-012" "REQ-38212-7.3.1.1.2-013" "REQ-38212-7.3.1.1.2-015"]
 def Cfg.cgDfiWidths (c : Cfg) (harq32 : Bool) : List Nat :=
   [1, if c.carrierIndicator then 3 else 0, 1, if harq32 then 32 else 16, 2]
 

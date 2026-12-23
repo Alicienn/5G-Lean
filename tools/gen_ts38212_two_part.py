@@ -212,7 +212,7 @@ def main():
                 t_of[i] = title
             cache[clause] = (st, t_of, g.ids_by_line(clause, st))
         st, t_of, ids = cache[clause]
-        checks, caption, k = [], [], 0
+        checks, k = [], 0
         for no, text, _ in st:
             if t_of.get(no) != tid:
                 continue
@@ -229,9 +229,8 @@ def main():
                 continue
             parsed = parse(text)
             if parsed is None:
-                if text.startswith("Table "):
-                    caption += rid
-                else:
+                # Captions state conditions that the models do not carry: not linked.
+                if not text.startswith("Table "):
                     assert OTHER.match(text), (tid, text)
                 continue
             e, left = parsed
@@ -240,7 +239,7 @@ def main():
             checks.append((statement, "by decide", rid, f"row {k + 1}"))
             k += 1
         assert k, tid
-        checks.append((f"{model}.length = {k}", "by decide", caption, "number of rows"))
+        checks.append((f"{model}.length = {k}", "by decide", [], "number of rows"))
         total += len(checks)
         number, group, gids = 0, [], []
 
