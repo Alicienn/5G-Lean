@@ -23,6 +23,7 @@ Mapping (see docs/ASN1.md, schema contract):
   BIT/OCTET STRING -> .bitString / .octetString     contents constraints are not PER-visible
   known-multiplier -> .charString kind alphabet sz
   UTF8String       -> .utf8String
+  UTCTime          -> .charString .visible      a VisibleString subtype (X.680 clause 47)
   SEQUENCE         -> .sequence root ext            DEFAULT -> Presence.default v
   SEQUENCE OF      -> .sequenceOf item sz
   CHOICE           -> .choice root ext
@@ -189,6 +190,8 @@ class Gen:
             return "(.octetString {})"
         if t == "UTF8String":
             return ".utf8String"
+        if t == "UTCTime":
+            return "(.charString .visible (CharKind.alphabet .visible) {})"
         if t in CHAR_KINDS:
             kind = CHAR_KINDS[t]
             alpha = node.get("alpha")
