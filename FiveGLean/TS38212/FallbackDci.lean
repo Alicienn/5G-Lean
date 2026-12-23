@@ -153,8 +153,7 @@ def sirnti10 (c : Cell) (nRB : Nat) : List Nat :=
   [fdraBits nRB, 4, 1, 5, 2, 1, if c.wide then 17 else 15]
 
 /-- RA-RNTI or MsgB-RNTI, `a` bits of SFN. -/
-@[req "REQ-38212-7.3.1.2.1-103" "REQ-38212-7.3.1.2.1-108" "REQ-38212-7.3.1.2.1-109"
-  "REQ-38212-7.3.1.2.1-110"]
+@[req "REQ-38212-7.3.1.2.1-103" "REQ-38212-7.3.1.2.1-108" "REQ-38212-7.3.1.2.1-110"]
 def rarnti10 (c : Cell) (nRB a : Nat) : List Nat :=
   [fdraBits nRB, 4, 1, 5, 2, a, (if c.wide then 18 else 16) - a]
 
@@ -181,7 +180,7 @@ def Order.cellBits (o : Order) : Nat := if o.candidates = 0 then 0 else clog (o.
 def Order.y1 (o : Order) : Nat := if o.candidates = 0 then 0 else o.cellBits + 1
 
 /-- The reserved bits of a PDCCH order. -/
-@[req "REQ-38212-7.3.1.2.1-047" "REQ-38212-7.3.1.2.1-050"]
+@[req "REQ-38212-7.3.1.2.1-047"]
 def orderReserved (c : Cell) (o : Order) : Nat :=
   (if c.shared1 || (c.fr22 && c.css) then 12 else 10) - o.y1 - o.association.toNat -
     o.pathlossOffset.toNat - o.prachResource.toNat - o.rachOccasion.toNat
@@ -281,7 +280,6 @@ theorem order_size_eq (c : Cell) (nRB : Nat) (o : Order) (ho : o.cellBits ≤ 5)
 
 /-- In a UE-specific search space of FR2-2 with `ChannelAccessMode2-r17`, the PDCCH order is
 two bits shorter than the format it shares its identifier and RNTI with. -/
-@[req "REQ-38212-7.3.1.2.1-006" "REQ-38212-7.3.1.2.1-047" "REQ-38212-7.3.1.2.1-067"]
 theorem order_size_mismatch (nRB : Nat) (o : Order) (ho : o.cellBits ≤ 5) :
     let c : Cell := { fr22 := true, mode2 := true, css := false }
     (order10 c nRB o).sum + 2 = (crnti10 c nRB).sum := by
@@ -330,7 +328,6 @@ theorem triangular_ne_two_pow (n k : Nat) (h : 2 ≤ n) : n * (n + 1) / 2 ≠ 2 
 
 /-- With at least two resource blocks, the all-ones value of the frequency domain assignment
 is not below `N(N+1)/2`, the number of type 1 allocations. -/
-@[req "REQ-38212-7.3.1.2.1-006"]
 theorem allOnes_not_allocation (nRB : Nat) (h : 2 ≤ nRB) :
     nRB * (nRB + 1) / 2 ≤ 2 ^ fdraBits nRB - 1 := by
   have hle : nRB * (nRB + 1) / 2 ≤ 2 ^ clog (nRB * (nRB + 1) / 2) :=
@@ -353,8 +350,7 @@ def fdra00 (interlace : Option (Bool × Nat)) (css : Bool) (nRB : Nat) : Nat :=
 
 /-- Format 0_0 without padding: identifier, assignments and hopping flag, then MCS, new data
 indicator, redundancy version, HARQ process, power command and channel access. -/
-@[req "REQ-38212-7.3.1.1.1-003" "REQ-38212-7.3.1.1.1-005" "REQ-38212-7.3.1.1.1-017"
-  "REQ-38212-7.3.1.1.1-018"]
+@[req "REQ-38212-7.3.1.1.1-003" "REQ-38212-7.3.1.1.1-017" "REQ-38212-7.3.1.1.1-018"]
 def head00 (fdra : Nat) : List Nat := [1, fdra, 4, 1]
 
 @[req "REQ-38212-7.3.1.1.1-019" "REQ-38212-7.3.1.1.1-020" "REQ-38212-7.3.1.1.1-021"

@@ -13,7 +13,6 @@ Do not edit.
 namespace FiveGLean.TS38212
 
 /-- Table 7.3.1.2.2-1, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-160" "REQ-38212-7.3.1.2.2-161" "REQ-38212-7.3.1.2.2-162"]
 def dlAp1_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -43,7 +42,6 @@ def dlAp1 : ApTable :=
     reserved := [(12, 15)] }
 
 /-- Table 7.3.1.2.2-1A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-169" "REQ-38212-7.3.1.2.2-170" "REQ-38212-7.3.1.2.2-171"]
 def dlAp1A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -77,7 +75,6 @@ def dlAp1A : ApTable :=
     reserved := [(13, 15)] }
 
 /-- Table 7.3.1.2.2-2, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-181" "REQ-38212-7.3.1.2.2-182" "REQ-38212-7.3.1.2.2-183" "REQ-38212-7.3.1.2.2-184"]
 def dlAp2_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -141,7 +138,6 @@ def dlAp2 : ApTable :=
     reserved := [(31, 31)] }
 
 /-- Table 7.3.1.2.2-2, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-185" "REQ-38212-7.3.1.2.2-186" "REQ-38212-7.3.1.2.2-187" "REQ-38212-7.3.1.2.2-188"]
 def dlAp2cw2_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2, 3, 4], 2, none⟩,
   ⟨1, 2, [0, 1, 2, 3, 4, 6], 2, none⟩,
@@ -156,7 +152,6 @@ def dlAp2cw2 : ApTable :=
     reserved := [(4, 31)] }
 
 /-- Table 7.3.1.2.2-2A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-202" "REQ-38212-7.3.1.2.2-203" "REQ-38212-7.3.1.2.2-204" "REQ-38212-7.3.1.2.2-205"]
 def dlAp2A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -221,7 +216,6 @@ def dlAp2A : ApTable :=
     reserved := [] }
 
 /-- Table 7.3.1.2.2-2A, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-206" "REQ-38212-7.3.1.2.2-207" "REQ-38212-7.3.1.2.2-208" "REQ-38212-7.3.1.2.2-209"]
 def dlAp2Acw2_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2, 3, 4], 2, none⟩,
   ⟨1, 2, [0, 1, 2, 3, 4, 6], 2, none⟩,
@@ -236,7 +230,6 @@ def dlAp2Acw2 : ApTable :=
     reserved := [(4, 31)] }
 
 /-- Table 7.3.1.2.2-3, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-220" "REQ-38212-7.3.1.2.2-221" "REQ-38212-7.3.1.2.2-222"]
 def dlAp3_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -287,7 +280,6 @@ def dlAp3 : ApTable :=
     reserved := [(24, 31)] }
 
 /-- Table 7.3.1.2.2-3, two codewords, rows 0 to 1. -/
-@[req "REQ-38212-7.3.1.2.2-223" "REQ-38212-7.3.1.2.2-224" "REQ-38212-7.3.1.2.2-225"]
 def dlAp3cw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩]
@@ -300,7 +292,6 @@ def dlAp3cw2 : ApTable :=
     reserved := [(2, 31)] }
 
 /-- Table 7.3.1.2.2-3A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-237" "REQ-38212-7.3.1.2.2-238" "REQ-38212-7.3.1.2.2-239"]
 def dlAp3A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -355,7 +346,6 @@ def dlAp3A : ApTable :=
     reserved := [(25, 31)] }
 
 /-- Table 7.3.1.2.2-3A, two codewords, rows 0 to 1. -/
-@[req "REQ-38212-7.3.1.2.2-240" "REQ-38212-7.3.1.2.2-241" "REQ-38212-7.3.1.2.2-242"]
 def dlAp3Acw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩]
@@ -368,7 +358,6 @@ def dlAp3Acw2 : ApTable :=
     reserved := [(2, 31)] }
 
 /-- Table 7.3.1.2.2-4, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-254" "REQ-38212-7.3.1.2.2-255" "REQ-38212-7.3.1.2.2-256" "REQ-38212-7.3.1.2.2-257"]
 def dlAp4_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -480,7 +469,6 @@ def dlAp4 : ApTable :=
     reserved := [(58, 63)] }
 
 /-- Table 7.3.1.2.2-4, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-258" "REQ-38212-7.3.1.2.2-259" "REQ-38212-7.3.1.2.2-260" "REQ-38212-7.3.1.2.2-261"]
 def dlAp4cw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
@@ -500,7 +488,6 @@ def dlAp4cw2 : ApTable :=
     reserved := [(6, 63)] }
 
 /-- Table 7.3.1.2.2-4A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-275" "REQ-38212-7.3.1.2.2-276" "REQ-38212-7.3.1.2.2-277" "REQ-38212-7.3.1.2.2-278"]
 def dlAp4A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -613,7 +600,6 @@ def dlAp4A : ApTable :=
     reserved := [(59, 63)] }
 
 /-- Table 7.3.1.2.2-4A, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-279" "REQ-38212-7.3.1.2.2-280" "REQ-38212-7.3.1.2.2-281" "REQ-38212-7.3.1.2.2-282"]
 def dlAp4Acw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
@@ -633,7 +619,6 @@ def dlAp4Acw2 : ApTable :=
     reserved := [(6, 63)] }
 
 /-- Table 7.3.1.2.2-7, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-319" "REQ-38212-7.3.1.2.2-320" "REQ-38212-7.3.1.2.2-321"]
 def dlAp7_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -690,7 +675,6 @@ def dlAp7 : ApTable :=
     reserved := [(27, 31)] }
 
 /-- Table 7.3.1.2.2-7, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-322" "REQ-38212-7.3.1.2.2-323" "REQ-38212-7.3.1.2.2-324"]
 def dlAp7cw2_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
   ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
@@ -705,7 +689,6 @@ def dlAp7cw2 : ApTable :=
     reserved := [(4, 31)] }
 
 /-- Table 7.3.1.2.2-7A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-337" "REQ-38212-7.3.1.2.2-338" "REQ-38212-7.3.1.2.2-339"]
 def dlAp7A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -763,7 +746,6 @@ def dlAp7A : ApTable :=
     reserved := [(28, 31)] }
 
 /-- Table 7.3.1.2.2-7A, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-340" "REQ-38212-7.3.1.2.2-341" "REQ-38212-7.3.1.2.2-342"]
 def dlAp7Acw2_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
   ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
@@ -778,7 +760,6 @@ def dlAp7Acw2 : ApTable :=
     reserved := [(4, 31)] }
 
 /-- Table 7.3.1.2.2-8, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-355" "REQ-38212-7.3.1.2.2-356" "REQ-38212-7.3.1.2.2-357" "REQ-38212-7.3.1.2.2-358"]
 def dlAp8_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -904,7 +885,6 @@ def dlAp8 : ApTable :=
     reserved := [(66, 127)] }
 
 /-- Table 7.3.1.2.2-8, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-359" "REQ-38212-7.3.1.2.2-360" "REQ-38212-7.3.1.2.2-361" "REQ-38212-7.3.1.2.2-362"]
 def dlAp8cw2_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
   ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
@@ -940,7 +920,6 @@ def dlAp8cw2 : ApTable :=
     reserved := [(16, 127)] }
 
 /-- Table 7.3.1.2.2-8A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-377" "REQ-38212-7.3.1.2.2-378" "REQ-38212-7.3.1.2.2-379" "REQ-38212-7.3.1.2.2-380"]
 def dlAp8A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -1067,7 +1046,6 @@ def dlAp8A : ApTable :=
     reserved := [(67, 127)] }
 
 /-- Table 7.3.1.2.2-8A, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-381" "REQ-38212-7.3.1.2.2-382" "REQ-38212-7.3.1.2.2-383" "REQ-38212-7.3.1.2.2-384"]
 def dlAp8Acw2_0 : List ApRow := [
   ⟨0, 2, [0, 1, 2, 3, 8], 1, none⟩,
   ⟨1, 2, [0, 1, 2, 3, 8, 10], 1, none⟩,
@@ -1103,7 +1081,6 @@ def dlAp8Acw2 : ApTable :=
     reserved := [(16, 127)] }
 
 /-- Table 7.3.1.2.2-9, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-399" "REQ-38212-7.3.1.2.2-400" "REQ-38212-7.3.1.2.2-401"]
 def dlAp9_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -1208,7 +1185,6 @@ def dlAp9 : ApTable :=
     reserved := [(54, 63)] }
 
 /-- Table 7.3.1.2.2-9, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-402" "REQ-38212-7.3.1.2.2-403" "REQ-38212-7.3.1.2.2-404"]
 def dlAp9cw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
@@ -1235,7 +1211,6 @@ def dlAp9cw2 : ApTable :=
     reserved := [(10, 63)] }
 
 /-- Table 7.3.1.2.2-9A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-417" "REQ-38212-7.3.1.2.2-418" "REQ-38212-7.3.1.2.2-419"]
 def dlAp9A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -1341,7 +1316,6 @@ def dlAp9A : ApTable :=
     reserved := [(55, 63)] }
 
 /-- Table 7.3.1.2.2-9A, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-420" "REQ-38212-7.3.1.2.2-421" "REQ-38212-7.3.1.2.2-422"]
 def dlAp9Acw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
@@ -1368,7 +1342,6 @@ def dlAp9Acw2 : ApTable :=
     reserved := [(10, 63)] }
 
 /-- Table 7.3.1.2.2-10, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-435" "REQ-38212-7.3.1.2.2-436" "REQ-38212-7.3.1.2.2-437" "REQ-38212-7.3.1.2.2-438"]
 def dlAp10_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -1615,7 +1588,6 @@ def dlAp10 : ApTable :=
     reserved := [(136, 255)] }
 
 /-- Table 7.3.1.2.2-10, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-439" "REQ-38212-7.3.1.2.2-440" "REQ-38212-7.3.1.2.2-441" "REQ-38212-7.3.1.2.2-442"]
 def dlAp10cw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
@@ -1670,7 +1642,6 @@ def dlAp10cw2 : ApTable :=
     reserved := [(26, 255)] }
 
 /-- Table 7.3.1.2.2-10A, one codeword, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-457" "REQ-38212-7.3.1.2.2-458" "REQ-38212-7.3.1.2.2-459" "REQ-38212-7.3.1.2.2-460"]
 def dlAp10A_0 : List ApRow := [
   ⟨0, 1, [0], 1, none⟩,
   ⟨1, 1, [1], 1, none⟩,
@@ -1921,7 +1892,6 @@ def dlAp10A : ApTable :=
     reserved := [(137, 255)] }
 
 /-- Table 7.3.1.2.2-10A, two codewords, rows 0 to 3. -/
-@[req "REQ-38212-7.3.1.2.2-461" "REQ-38212-7.3.1.2.2-462" "REQ-38212-7.3.1.2.2-463" "REQ-38212-7.3.1.2.2-464"]
 def dlAp10Acw2_0 : List ApRow := [
   ⟨0, 3, [0, 1, 2, 3, 4], 1, none⟩,
   ⟨1, 3, [0, 1, 2, 3, 4, 5], 1, none⟩,
