@@ -431,9 +431,10 @@ def precheckModify (cfg : GnbCfg) (known dups : List PsId) (it : Item) : ModPre 
       !(t.release.contains f.qfi) && (flowFault cfg f).isNone
     .admitted { t with add := ok, release := t.release.filter fun q => !both.any (·.qfi == q) } bad
 
-/-- Response IEs of a Modify Response transfer. -/
-@[req "REQ-38413-8.2.3.2-011" "REQ-38413-8.2.3.2-025" "REQ-38413-8.2.3.2-062"
-  "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073"]
+/-- Response IEs of a Modify Response transfer. They are one list for the whole transfer and do
+not name a QoS flow, so the sentences that tie a response IE to the flow that asked for it (the
+*Uplink TL Container* and the *AN Packet Delay Budget Uplink* IEs) are not linked here. -/
+@[req "REQ-38413-8.2.3.2-062" "REQ-38413-8.2.3.2-072" "REQ-38413-8.2.3.2-073"]
 def modRespIes (cfg : GnbCfg) (t : ModTransfer) (up : Option UpAct) (o : ModOk) : List RespIe :=
   let fl := ReqIe.ofFlows t.add
   let forced :=
