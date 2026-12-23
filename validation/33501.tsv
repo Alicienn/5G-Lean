@@ -1111,3 +1111,28 @@ link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.2.2.1-023	FiveGLean.TS33501.n3iwf_
 link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.12.2-023	FiveGLean.TS33501.SuciInfo	412e641e265c6bf5	7fdb7209076267de	098abc8d2d23eecf	a structure has no behaviour, nothing states that the operator list is provisioned
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-020	FiveGLean.TS33501.parametersToMe	43e289a368c627c9	1a0a1e6a370bc1da	b33f1110f566b1c7	| .usim => none
 link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-022	FiveGLean.TS33501.usimSchemeRecommended	1b3c6644bd382d18	52278b0a357532d0	80ddf00fe5464bab	12 ≤ s.val
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-026	FiveGLean.TS33501.meScheme	5e6c577b4d048a57	2616cf77ba6676d5	90a63369493787ab	i.priority.find? (supported.contains ·)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-027	FiveGLean.TS33501.missing_key_or_list_null	8fe036a34ef42d01	55594299b5f1ab87	77f00f540d87061b	meScheme s i = some 0
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.12.2-005	FiveGLean.TS33501.routing_not_concealed	861c4600e0a4103f	3bc41067b191dcc7	28b14561acffe3b7	The home network identifier is only compared between two concealment functions; nothing states that it is the given one.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-017	FiveGLean.TS33501.initial_registration_without_guti	c50250058dd72ee6	5ae6fa349b939455	4268ffd4d104318f	initialRegistrationIdentity none suci = .inr suci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-018	FiveGLean.TS33501.deregistration_repeats_suci	ea2ea3a8d3a44aa9	8cfc8bece3567cb7	5210ef3609e44793	deregistrationIdentity { sentSuci := suci } = .inr suci
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.3-005	FiveGLean.TS33501.mayReleaseNas	050599e8541a7314	e2746d24585a36a4	a692856b855941c7	!newGutiDue || newGutiSent
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.3-007	FiveGLean.TS33501.mayReleaseNas	c2868ebbbc2a49ef	e2746d24585a36a4	a692856b855941c7	!newGutiDue || newGutiSent
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.3-009	FiveGLean.TS33501.assignIRnti	f8641e217d116634	c812be18f30c86bf	7ea8a7cbfee18d6f	if asSecurityActive then some
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.3-010	FiveGLean.TS33501.assignIRnti	c8da28591e9f1a37	c812be18f30c86bf	7ea8a7cbfee18d6f	some (nextIRnti old fresh spare)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.3-010	FiveGLean.TS33501.inactive_gets_new_irnti	c8da28591e9f1a37	44be4d1d40af034d	4e2fb22a842a1533	assignIRnti true old fresh spare = some v
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.4-006	FiveGLean.TS33501.emergency_uses_null	c0c2ae29d3c7ebf2	559f9a5cb0dbf37d	e148e7ad9bf01baf	(ueIdentityResponse m n true c s).1 = some k
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.4-004	FiveGLean.TS33501.responses_spaced	5d9ee715154d8f39	f90d8fd2fa04f267	2527194b9def021b	n + m ≤ n'
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.12.2-003	FiveGLean.TS33501.imsiSuci_fields	f94a15d60433f712	8175707a8a29e171	c9c752c0904ef68f	Only the IMSI case: the scheme input of a SUPI in NAI form (the username) is not stated.
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-013	FiveGLean.TS33501.nsiSuci_nai	09d87091b50e0980	f135341d09dbbb57	989e5090ff043023	'@' :: supi.realm
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-014	FiveGLean.TS33501.nsiSuci_nai	5320fde6028bf1be	f135341d09dbbb57	989e5090ff043023	'@' :: supi.realm
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-015	FiveGLean.TS33501.nsiSuci_nai	96a324ca609b9a92	f135341d09dbbb57	989e5090ff043023	SuciUsername.mk 1 rid schid output
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-024	FiveGLean.TS33501.validPriorityList	e50ba324a280325c	88608916a05fb405	c710c8bfeee2d847	l.all (fun x => x.val ≤ 2)
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.12.2-002	FiveGLean.TS33501.specifiedScheme	43207118965333a7	e9e37de35d12602c	d7a20707cba8f0ab	s.val ≤ 2 || 12 ≤ s.val
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-002	FiveGLean.TS33501.prepare	714da8d6e4c1e0e7	cd9eca2c133f7fae	f93fbef7521d2983	cells.map fun c =>
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-003	FiveGLean.TS33501.prepare	c4d296ff7d499647	cd9eca2c133f7fae	f93fbef7521d2983	cells.map fun c =>
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-004	FiveGLean.TS33501.prepare	b0bcade81cf53290	cd9eca2c133f7fae	f93fbef7521d2983	kngStar base c.target
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-013	FiveGLean.TS33501.ueReestablishmentRequest	e4052f55295be4c1	df113165f6f93ffe	0b79e65f3ad2e65b	token := ueRequestToken mac krrcInt cRnti sourcePci cellId
+link	33501-18c29732-835c86.f.c	ok	REQ-33501-6.11-014	FiveGLean.TS33501.targetReestablish	5b8d8320b99e4d58	b2aad6ac697b5916	bea8c2a3fb75a5f3	p.token == tok
+link	33501-18c29732-835c86.f.c	wrong	REQ-33501-6.11-018	FiveGLean.TS33501.targetReestablish	ca949c3acb2109c7	b2aad6ac697b5916	bea8c2a3fb75a5f3	A target without a prepared entry answers RRCSetup at once instead of asking the source, and the fetch path does not check the supported algorithms.
+link	33501-18c29732-835c86.f.c	hollow	REQ-33501-6.11-017	FiveGLean.TS33501.targetAfterFetch	5fcf0204be0b2846	60536c15e53fbc28	9cf2c71d044ceb8f	Only the context fetch path; the NCC received during preparation is not covered.

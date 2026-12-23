@@ -111,13 +111,13 @@ def buildSuci (conceal : Octets → Octets) (st : SupiType) (hn : HomeNetworkId)
   { supiType := st, homeNetwork := hn, routingIndicator := ri, scheme, keyId,
     schemeOutput := conceal input }
 
-/-- Home network identifier and routing indicator do not depend on the
-concealment. -/
+/-- The home network identifier and the routing indicator are carried as given, whatever the
+concealment function. -/
 @[req "REQ-33501-6.12.2-005"]
-theorem routing_not_concealed (c c' : Octets → Octets) (st : SupiType) (hn : HomeNetworkId)
+theorem routing_not_concealed (conceal : Octets → Octets) (st : SupiType) (hn : HomeNetworkId)
     (ri : RoutingIndicator) (s : SchemeId) (k : Fin 256) (i : Octets) :
-    (buildSuci c st hn ri s k i).homeNetwork = (buildSuci c' st hn ri s k i).homeNetwork ∧
-      (buildSuci c st hn ri s k i).routingIndicator = ri := ⟨rfl, rfl⟩
+    (buildSuci conceal st hn ri s k i).homeNetwork = hn ∧
+      (buildSuci conceal st hn ri s k i).routingIndicator = ri := ⟨rfl, rfl⟩
 
 /-- The NAS messages that may carry a SUCI. -/
 inductive SuciMessage where
@@ -250,11 +250,21 @@ def imsiSuci (conceal : Octets → Octets) (plmn : HomeNetworkId) (ri : RoutingI
     (scheme : SchemeId) (keyId : Fin 256) (msin : Octets) : SuciFields :=
   buildSuci conceal .imsi plmn ri scheme keyId msin
 
-@[req "REQ-33501-6.12.2-010" "REQ-33501-6.12.2-011" "REQ-33501-6.12.2-012" "REQ-33501-6.12.2-003"]
+@[req "REQ-33501-6.12.2-010" "REQ-33501-6.12.2-011" "REQ-33501-6.12.2-012"]
 theorem imsiSuci_fields (c : Octets → Octets) (p : HomeNetworkId) (ri : RoutingIndicator)
     (s : SchemeId) (k : Fin 256) (m : Octets) :
     (imsiSuci c p ri s k m).scheme = s ∧ (imsiSuci c p ri s k m).keyId = k ∧
       (imsiSuci c p ri s k m).schemeOutput = c m := ⟨rfl, rfl, rfl⟩
+
+/-- The subscription identifier part of a SUPI, from which the scheme input is built: the
+MSIN of an IMSI, or the username of a SUPI in NAI form. -/
+@[req "REQ-33501-6.12.2-003"]
+def subscriptionIdentifierPart :
+    FiveGLean.TS23003.Subscriber.Supi → List FiveGLean.TS23003.Digit ⊕ List Char
+  | .imsi i => .inl i.msin
+  | .nsi n => .inr n.username
+  | .gli n => .inr n.username
+  | .gci n => .inr n.username
 
 /-- The SUCI of a network specific identifier in NAI format: the realm of the SUPI, and a
 username formatted as TS 23.003 does from the SUPI type (1), the routing indicator, the

@@ -90,20 +90,52 @@ inductive ReestablishmentReply where
   | rrcSetup
   deriving DecidableEq, Repr
 
-/-- A target that holds an entry for the cell validates the token; it
-re-establishes only when the token matches and the source algorithms are
-supported, else it falls back to RRCSetup. -/
-@[req "REQ-33501-6.11-014" "REQ-33501-6.11-018"]
-def targetReestablish (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
-    (supportsSourceAlgs : Bool) (ncc : Nat) : ReestablishmentReply :=
-  match prepared.find? (·.cellId == cellId) with
-  | some p =>
-    if p.token == tok && supportsSourceAlgs then .reestablishment p.kngranStar ncc else .rrcSetup
+/-- The context the source returns for a verified token: the UE 5G AS security context, with
+the new K_NG-RAN*, its NCC, the algorithms used in the source cell and the capabilities. -/
+structure FetchedSecurityContext where
+  pair : Chain
+  algs : ChosenAlgs
+  caps : UeSecurityCapabilities
+  deriving Repr
+
+@[req "REQ-33501-6.11-015"]
+def sourceRetrieveReply (verified : Option Chain) (algs : ChosenAlgs)
+    (caps : UeSecurityCapabilities) : Option FetchedSecurityContext :=
+  verified.map fun pair => { pair, algs, caps }
+
+/-- The answer once the source has been asked: RRCReestablishment with the retrieved key and
+NCC when the source verified the token and the target supports the source algorithms, else
+RRCSetup. -/
+def targetAfterRetrieve (supportsSourceAlgs : Bool) (r : Option FetchedSecurityContext) :
+    ReestablishmentReply :=
+  match r with
+  | some c =>
+    if supportsSourceAlgs then .reestablishment c.pair.key c.pair.ncc.val else .rrcSetup
   | none => .rrcSetup
 
-/-- A wrong token never re-establishes. -/
+@[req "REQ-33501-6.11-018"]
+theorem source_refusal_gives_setup (a : Bool) (algs : ChosenAlgs) (caps : UeSecurityCapabilities) :
+    targetAfterRetrieve a (sourceRetrieveReply none algs caps) = .rrcSetup :=
+  rfl
+
+/-- The target's answer. With an entry for the cell it validates the token itself; without
+one it takes what the source returned. It re-establishes, with the NCC of the preparation
+or of the context fetch, only when the token is verified and the source algorithms are
+supported, else it answers RRCSetup. -/
+@[req "REQ-33501-6.11-014" "REQ-33501-6.11-017" "REQ-33501-6.11-018"]
+def targetReestablish (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
+    (supportsSourceAlgs : Bool) (preparedNcc : Nat)
+    (fromSource : Option FetchedSecurityContext) : ReestablishmentReply :=
+  match prepared.find? (·.cellId == cellId) with
+  | some p =>
+    if p.token == tok && supportsSourceAlgs then .reestablishment p.kngranStar preparedNcc
+    else .rrcSetup
+  | none => targetAfterRetrieve supportsSourceAlgs fromSource
+
+/-- A wrong token never re-establishes from a prepared entry. -/
 theorem wrong_token_setup (p : List Prepared) (c : Octets) (t : BitVec 16) (a : Bool) (n : Nat)
-    (h : ∀ x ∈ p, x.cellId = c → x.token ≠ t) : targetReestablish p c t a n = .rrcSetup := by
+    (h : ∀ x ∈ p, x.cellId = c → x.token ≠ t) :
+    targetReestablish p c t a n none = .rrcSetup := by
   unfold targetReestablish
   split
   · rename_i x e
@@ -112,11 +144,11 @@ theorem wrong_token_setup (p : List Prepared) (c : Octets) (t : BitVec 16) (a : 
     simp [h x hm hc]
   · rfl
 
-/-- The retrieved context and the NCC of the preparation or context fetch go into
-the RRCReestablishment. -/
-@[req "REQ-33501-6.11-017"]
+/-- The retrieved context and the NCC of the context fetch go into the
+RRCReestablishment. -/
 def targetAfterFetch (ctx : RetrievedAsContext) : ReestablishmentReply :=
   .reestablishment ctx.kngranStar ctx.ncc
+
 
 /-- UE side: synchronize NH when the NCC differs, derive K_NG-RAN* for the chosen
 cell and use it as K_gNB with the source algorithms. -/
@@ -169,30 +201,6 @@ def sourceOnRetrieve (mac : TokenInput → BitVec 32) (krrcInt cRnti sourcePci :
     some (sourceDerive current unused t)
   else none
 
-/-- The context the source returns for a verified token: the UE 5G AS security context, with
-the new K_NG-RAN*, its NCC, the algorithms used in the source cell and the capabilities. -/
-structure FetchedSecurityContext where
-  pair : Chain
-  algs : ChosenAlgs
-  caps : UeSecurityCapabilities
-  deriving Repr
-
-@[req "REQ-33501-6.11-015"]
-def sourceRetrieveReply (verified : Option Chain) (algs : ChosenAlgs)
-    (caps : UeSecurityCapabilities) : Option FetchedSecurityContext :=
-  verified.map fun pair => { pair, algs, caps }
-
-/-- A token that the source does not verify makes the target answer with RRCSetup. -/
-def targetAfterRetrieve (r : Option FetchedSecurityContext) : ReestablishmentReply :=
-  match r with
-  | some c => .reestablishment c.pair.key c.pair.ncc.val
-  | none => .rrcSetup
-
-@[req "REQ-33501-6.11-018"]
-theorem source_refusal_gives_setup (algs : ChosenAlgs) (caps : UeSecurityCapabilities) :
-    targetAfterRetrieve (sourceRetrieveReply none algs caps) = .rrcSetup :=
-  rfl
-
 /-- The new RRC keys (K_RRCint, K_RRCenc) from K_gNB and the AS algorithms of the source
 cell. -/
 def reestablishmentRrcKeys (kgnb : Octets) (algs : ChosenAlgs) : Octets × Octets :=
@@ -203,7 +211,7 @@ def reestablishmentRrcKeys (kgnb : Octets) (algs : ChosenAlgs) : Octets × Octet
 def targetSecurityAfterToken (prepared : List Prepared) (cellId : Octets) (tok : BitVec 16)
     (supportsSourceAlgs : Bool) (ncc : Nat) (algs : ChosenAlgs) :
     Option (Octets × Octets × Octets) :=
-  match targetReestablish prepared cellId tok supportsSourceAlgs ncc with
+  match targetReestablish prepared cellId tok supportsSourceAlgs ncc none with
   | .reestablishment kgnb _ => some (kgnb, reestablishmentRrcKeys kgnb algs)
   | .rrcSetup => none
 
@@ -281,7 +289,7 @@ theorem prepared_cell_accepted (mac : TokenInput → BitVec 32) (krrcInt cRnti s
     (cells : List CandidateCell) (c : CandidateCell) (hc : c ∈ cells)
     (hu : (cells.map (·.cellId)).Nodup) (ncc : Nat) :
     targetReestablish (prepare mac krrcInt cRnti sourcePci base cells) c.cellId
-        (ueRequestToken mac krrcInt cRnti sourcePci c.cellId) true ncc =
+        (ueRequestToken mac krrcInt cRnti sourcePci c.cellId) true ncc none =
       .reestablishment (kngStar base c.target) ncc := by
   have hf : (prepare mac krrcInt cRnti sourcePci base cells).find? (·.cellId == c.cellId) =
       some { cellId := c.cellId, kngranStar := kngStar base c.target,
