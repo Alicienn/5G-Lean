@@ -43,3 +43,13 @@ open FiveGLean.TS23502
 #guard Handover.initiateCancel true .timerExpiry 3 == none
 #guard AccessHandover.sourceReleaseSteps true == [.anResources, .n4]
 #guard AccessHandover.sourceReleaseSteps false == []
+
+#guard (RrcState.initiateInactive ⟨false, true, false, 0, 0, false⟩ true 20).isNone
+#guard (RrcState.requestToCoreNetwork 3 none).sentAt == 3
+#guard RrcState.upfOnDownlinkPdu true == .buffer
+#guard (RrcState.ranPagingForResume 1 [⟨5, none, none, none, none⟩] false).perFlow == []
+#guard (RrcState.dlDataSizes true [⟨5, none, none, none, some 100⟩]).2 == [(5, 100)]
+#guard RrcState.ueReleaseAssistance true false true == some .singleDownlink
+#guard RrcState.ueReleaseAssistance false true true == none
+#guard RrcState.resumeResponseTime true false 30 == none
+#guard (RrcState.updateAfterPaging false 7).isNone
