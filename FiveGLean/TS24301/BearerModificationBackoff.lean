@@ -4,7 +4,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 import FiveGLean.TS24301.BearerAllocation
 
 /-!
-# TS 24.301 clauses 6.5.4.4.2 to 6.5.4.6: back-off timers and abnormal cases of a modification
+# TS 24.301 clauses 6.5.4.4 to 6.5.4.6: back-off timers and abnormal cases of a modification
 
 The timers of a BEARER RESOURCE MODIFICATION REJECT behave as those of an allocation reject, so
 most declarations delegate to `BearerAlloc`. Every `@[req]` declaration cites at most four
@@ -17,6 +17,13 @@ open FiveGLean.Spec
 open FiveGLean.TS24301.BearerAlloc (Backoff BackoffEvent SmRequest Target T3396 Timer Reattempt
   HomeConfig OtherBackoff EquivalentTimer ApnBackoff Outcome26)
 open FiveGLean.TS24301.Pdn (BlockEnd)
+
+/-! ## The Re-attempt indicator of the reject -/
+
+/-- What the indicator says about a modification in other modes and about equivalent PLMNs. -/
+@[req "REQ-24301-6.5.4.4.1-023"]
+def decodeReattempt (otherRatBit equivalentBit : Bool) : Reattempt :=
+  BearerAlloc.decodeReattempt otherRatBit equivalentBit
 
 /-! ## 6.5.4.4.2 ESM cause #26 -/
 
