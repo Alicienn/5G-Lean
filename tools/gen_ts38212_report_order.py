@@ -26,7 +26,7 @@ ROWS = [(rf"CSI report #{N}$", "whole"),
         (rf"CSI report #{N} if CSI report #\1 is not of two parts, or$", "whole13"),
         (rf"CSI report #{N}, CSI part 1, if CSI report #\1 is of two parts,$", "part1"),
         (rf"CSI part 1 of CSI report #{N} as in Table [\d./A-Z -]+ or Table [\d./A-Z -]+$",
-         "part1"),
+         "either"),
         (rf"CSI report #{N}, CSI part 2 wideband, as in Table [\d./A-Z-]+,?$", "wideband"),
         (rf"CSI report #{N}, CSI part 2 subband, as in Table [\d./A-Z-]+,?$", "subband")]
 # Sentences that continue a row: the kinds they may follow.
@@ -51,6 +51,17 @@ def statement(kind, k):
                 f"fun n h => onePart_get n {i} h")
     index = "r.length - 1" if k == "n" else str(int(k) - 1)
     number = "(r.length - 1 + 1)" if k == "n" else k
+    if kind == "either":
+        # The second alternative table is the one of a report that is not of two parts, whose
+        # whole content is then its CSI part 1.
+        bound = "0 < r.length" if k == "n" else f"{index} < r.length"
+        proof = ("fun r h => first_get r _ (by omega)" if k == "n"
+                 else "fun r h => first_get r _ h")
+        return (f"∀ (r : List Bool), {bound} →\n"
+                f"      (firstSequence r)[{index}]? =\n"
+                f"        some (if r[{index}]? = some true\n"
+                f"          then .part1 {number} else .whole {number})",
+                proof)
     if kind in ("whole13", "part1"):
         flag, segment, lemma = (("false", "whole", "first_whole") if kind == "whole13"
                                 else ("true", "part1", "first_part1"))
@@ -114,6 +125,7 @@ def main():
         for number, (kind, report, rid) in enumerate(rows):
             head, proof = statement(kind, report)
             name = {"whole": "a report", "whole13": "a one-part report", "part1": "CSI part 1",
+                    "either": "CSI part 1, or the report that is not of two parts",
                     "wideband": "CSI part 2 wideband", "subband": "CSI part 2 subband"}[kind]
             out.append(f"\n/-- Table {tid}, {name}, CSI report #{report}. -/\n{g.req_attr(rid)}"
                        f"theorem {prefix}{suffix}_{number} :\n    {head} :=\n  {proof}\n")

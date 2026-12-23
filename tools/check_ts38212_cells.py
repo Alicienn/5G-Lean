@@ -1589,8 +1589,9 @@ def row_entries(sentence, mode_two):
          "zero", True)
     take(r"if 2-layer PMI reporting is allowed according to the rank restriction in Clauses 5\.2\.2\.2\.3 and "
          r"5\.2\.2\.2\.4 \[6, TS 38\.214\]", "cond", "twoLayersAllowed")
-    take(r"this field is present only if NTRP>1 and restrictedCMR-Selection is configured to OFF", "cond",
-         "severalTrps")
+    # No `Cond` carries `restrictedCMR-Selection`: this script does not confirm such a sentence.
+    if "restrictedCMR-Selection" in sentence:
+        raise Unsupported(f"condition without a `Cond`: {sentence}")
     take(r"this field is present only if NL>1", "cond", "severalCombinations")
     refs = []
     for hit in take(r"\bas in Tables? (6\.3\.[12]\.1\.2-[0-9]+[A-Z]?(?:(?://|/| )?[0-9]+[A-Z]?)*"
