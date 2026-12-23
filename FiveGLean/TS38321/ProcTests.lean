@@ -813,4 +813,13 @@ def noPusch : TInput RaInput :=
 #guard (runRa cfgRa ([noPusch] ++ failedAttempt ++ [noPusch])).1.st.phase == .preambleTx
 #guard (runRa cfgRa ([noPusch] ++ failedAttempt ++ [noPusch])).1.st.v.preambleTransmissionCounter == 2
 
+/-! An uplink grant switches the UL BWP and leaves the DL BWP; on unpaired spectrum both
+switch. -/
+
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .uplink)]).1.st.activeUl == 2
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .uplink)]).1.st.activeDl ==
+  (bwpRun cfgBwp []).1.st.activeDl
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeDl == 2
+#guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeUl == 2
+
 end FiveGLean.TS38321.Tests
