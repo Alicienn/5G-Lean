@@ -21,13 +21,17 @@ inductive UeKind
 
 /-- The delay before the actions, in milliseconds, unless lower layers
 acknowledged the reception first. -/
-@[req "REQ-36331-5.3.8.3-002"]
 def delayMs : UeKind → Nat
   | .plain => 60
   | .blOrCe => 1250
   | .nbIot => 10000
 
 theorem delay_positive (k : UeKind) : 0 < delayMs k := by cases k <;> decide
+
+/-- The actions start after the delay, or earlier on the acknowledgement. -/
+@[req "REQ-36331-5.3.8.3-002"]
+def startMs (k : UeKind) (ackMs : Option Nat) : Nat :=
+  ackMs.elim (delayMs k) (min (delayMs k))
 
 /-- The timers and variables cleared first. -/
 structure Cleared where
@@ -71,6 +75,8 @@ structure Content where
 inductive Verdict
   /-- Everything is applied. -/
   | accept
+  /-- Every field but `waitTime` is ignored, then the UE leaves. -/
+  | waitTimeOnly
   /-- The listed fields are dropped, then the UE leaves. -/
   | leaveOther
   /-- The whole message is ignored, then the UE leaves. -/
@@ -83,7 +89,7 @@ or priorities without security drop and leave. -/
 @[req "REQ-36331-5.3.8.3-018" "REQ-36331-5.3.8.3-019" "REQ-36331-5.3.8.3-020"
   "REQ-36331-5.3.8.3-021"]
 def verdict (fiveGcNoCp security upperForbids : Bool) (c : Content) : Verdict :=
-  if fiveGcNoCp && !security then .leaveOther
+  if fiveGcNoCp && !security then .waitTimeOnly
   else if (c.redirectGeranUtra || c.priorityGeranUtra) && !security && upperForbids then
     .ignoreAll
   else if !security && (c.redirectNr || c.priorityListNr || c.altFreqPriorities) then
@@ -96,11 +102,12 @@ theorem secured_accepts (f u : Bool) (c : Content) : verdict f true u c = .accep
 
 /-- The fields dropped without security. -/
 @[req "REQ-36331-5.3.8.3-022" "REQ-36331-5.3.8.3-023" "REQ-36331-5.3.8.3-024"]
-def withoutSecurity (c : Content) : Content :=
-  { c with redirectNr := false, priorityListNr := false, altFreqPriorities := false }
+def withoutSecurity (security : Bool) (c : Content) : Content :=
+  if security then c
+  else { c with redirectNr := false, priorityListNr := false, altFreqPriorities := false }
 
 theorem dropped_then_accept (f u : Bool) (c : Content) (hf : f = false) (hu : u = false) :
-    verdict f false u (withoutSecurity c) = .accept := by
+    verdict f false u (withoutSecurity false c) = .accept := by
   simp [verdict, withoutSecurity, hf, hu]
 
 /-- The reselection priorities to store and the timer to start. -/
@@ -112,7 +119,7 @@ inductive Priorities
 
 /-- The dedicated information takes precedence over the alternative one. -/
 @[req "REQ-36331-5.3.8.3-027" "REQ-36331-5.3.8.3-028" "REQ-36331-5.3.8.3-029"
-  "REQ-36331-5.3.8.3-030"]
+  "REQ-36331-5.3.8.3-030" "REQ-36331-5.3.8.3-031"]
 def priorities (idle : Option (Option Nat)) (alt : Option (Option Nat)) : Priorities :=
   match idle, alt with
   | some t, _ => .dedicated t
@@ -120,7 +127,6 @@ def priorities (idle : Option (Option Nat)) (alt : Option (Option Nat)) : Priori
   | none, none => .broadcast
 
 /-- Without either IE the broadcast priorities apply. -/
-@[req "REQ-36331-5.3.8.3-031"]
 theorem broadcast_iff (i a : Option (Option Nat)) :
     priorities i a = .broadcast ↔ i = none ∧ a = none := by
   cases i <;> cases a <;> simp [priorities]
@@ -168,14 +174,13 @@ structure Anr where
   measuring : Bool
   deriving Repr, DecidableEq
 
-/-- A new ANR configuration replaces the old one and starts measuring. -/
-@[req "REQ-36331-5.3.8.3-040"
-  "REQ-36331-5.3.8.3-042"
-  "REQ-36331-5.3.8.3-044"
+/-- For NB-IoT a new ANR configuration replaces the old one and starts
+measuring. -/
+@[req "REQ-36331-5.3.8.3-040" "REQ-36331-5.3.8.3-042" "REQ-36331-5.3.8.3-044"
   "REQ-36331-5.3.8.3-045"]
-def anr (threshold : Nat) (carriers : Option (List Nat)) (eplmns : List Nat) (cell : Nat) :
-    Anr :=
-  ⟨threshold, carriers.getD [], eplmns, cell, true⟩
+def anr (nbIot : Bool) (threshold : Nat) (carriers : Option (List Nat)) (eplmns : List Nat)
+    (cell : Nat) : Option Anr :=
+  if nbIot then some ⟨threshold, carriers.getD [], eplmns, cell, true⟩ else none
 
 /-- The PUR configuration in the UE. -/
 structure Pur where
@@ -225,12 +230,15 @@ inductive Ending
   | idle
   deriving Repr, DecidableEq
 
-/-- `rrc-Suspend` suspends, `rrc-InactiveConfig` enters RRC_INACTIVE. -/
+/-- `rrc-Suspend` suspends, `rrc-InactiveConfig` enters RRC_INACTIVE, unless the
+release cause already asked to leave (load balancing or CS fallback). -/
 @[req "REQ-36331-5.3.8.3-059"]
-def ending (suspendCause inactiveConfig : Bool) : Ending :=
-  if suspendCause then .suspend else if inactiveConfig then .inactive else .idle
+def ending (tauOrCsfb suspendCause inactiveConfig : Bool) : Ending :=
+  if tauOrCsfb then .idle
+  else if suspendCause then .suspend else if inactiveConfig then .inactive else .idle
 
-theorem inactive_iff (s i : Bool) : ending s i = .inactive ↔ s = false ∧ i = true := by
+theorem inactive_iff (s i : Bool) :
+    ending false s i = .inactive ↔ s = false ∧ i = true := by
   cases s <;> cases i <;> simp [ending]
 
 end FiveGLean.TS36331.ReleaseReception
