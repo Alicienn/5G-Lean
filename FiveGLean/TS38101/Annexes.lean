@@ -117,7 +117,7 @@ def vibrationOk (f : Nat) (requirementsMet effectiveUse : Bool) (power extremeLi
 
 /-- The two timing extremities of an EVM window of `w` samples centred on `c`:
 `c + α - ⌊w/2⌋` and `c + ⌊w/2⌋`, with `α = 1` for an even `w`. -/
-@[req "REQ-38101-1-F.4-002" "REQ-38101-1-F.4-011"]
+@[req "REQ-38101-1-F.4-011"]
 def evmWindowExtremities (c w : Int) : Int × Int :=
   (c + (if w % 2 = 0 then 1 else 0) - w / 2, c + w / 2)
 
@@ -142,7 +142,8 @@ def timingRangeApprox (cpSamples : Nat) : Nat := cpSamples
 /-- A parameter set of the signal under test is corrected before the EVM is
 computed, with a slot timing and frequency offset detected first and an FFT large
 enough to have no inter-subcarrier interference for an ideal signal. -/
-@[req "REQ-38101-1-F.4-001" "REQ-38101-1-F.4-004" "REQ-38101-1-F.4-005"]
+@[req "REQ-38101-1-F.4-001" "REQ-38101-1-F.4-002" "REQ-38101-1-F.4-004"
+  "REQ-38101-1-F.4-005"]
 def evmPreprocessingOk (timingDetected freqCorrected : Bool) (nfft nrb : Nat) : Bool :=
   timingDetected && freqCorrected && decide (12 * nrb ≤ nfft)
 
