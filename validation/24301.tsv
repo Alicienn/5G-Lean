@@ -2420,3 +2420,28 @@ link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.4-009	FiveGLean.TS24301.EmmExt
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-001	FiveGLean.TS24301.EmmExtra.tauMessage	6dbb6babe7b0b9d2	cef9a9bc6eb75a30	bbf495edfcf1c7d7	eksi, guti, []
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-002	FiveGLean.TS24301.EmmExtra.tauMessage	57b0747dfbc1b49a	cef9a9bc6eb75a30	bbf495edfcf1c7d7	"TA updating"
 link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-003	FiveGLean.TS24301.EmmExtra.tauMessage	550785c7e0bfeed5	cef9a9bc6eb75a30	bbf495edfcf1c7d7	eksi, guti
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.4-011	FiveGLean.TS24301.EmmExtra.actions_state	5edeac78bb80f164	deb94fd0297d47a0	6add04cadc821e2f	(actions single).eCallInactive = true
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.5-005	FiveGLean.TS24301.EmmExtra.tauMessage	49d1d91a4583a37c	cef9a9bc6eb75a30	bbf495edfcf1c7d7	eksi, guti, []
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.5-004	FiveGLean.TS24301.EmmExtra.protect	7253cb9e319a7826	4762319e1583b19f	788928cbd321e90f	the integrity protection is not expressed, only a count and an unnamed flag
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.5-006	FiveGLean.TS24301.EmmExtra.protect	b05dc527c5bea978	4762319e1583b19f	788928cbd321e90f	the remaining in NO-CELL-AVAILABLE is an unnamed constant of a pair
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.6-001	FiveGLean.TS24301.EmmExtra.attachMessage	d93f9612883c68c0	b7ce9fc22547a6b4	e2fb5ba11257abef	eksi, guti, capability
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.6-002	FiveGLean.TS24301.EmmExtra.attachMessage	050eaf97ecae6c73	b7ce9fc22547a6b4	e2fb5ba11257abef	"EPS attach"
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.6-003	FiveGLean.TS24301.EmmExtra.attachMessage	34e1181205d62b28	b7ce9fc22547a6b4	e2fb5ba11257abef	eksi, guti, capability
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.5.6-005	FiveGLean.TS24301.EmmExtra.attachMessage	45c4460709504130	b7ce9fc22547a6b4	e2fb5ba11257abef	eksi, guti, capability
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.6-004	FiveGLean.TS24301.EmmExtra.protectAttach	838aa61b588dbb87	4e49504797499a3c	c4816e10d29c3123	the integrity protection with the current context is not expressed
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.6-006	FiveGLean.TS24301.EmmExtra.protectAttach	40885effd3288ef1	4e49504797499a3c	c4816e10d29c3123	the capability is an unnamed component copied from the message
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.5.6-007	FiveGLean.TS24301.EmmExtra.protectAttach	6da68f51bbf21b9d	4e49504797499a3c	c4816e10d29c3123	the dummy message is an unnamed component copied from the message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.3.1-001	FiveGLean.TS24301.EmmExtra.smsForward	c0f62d4ffa3a0fe7	8b50581882a5fc34	27efc4c54090f2ab	combinedOrSmsOnly && connected
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.3.3-001	FiveGLean.TS24301.EmmExtra.smsForward	c393275c660b5fb2	8b50581882a5fc34	27efc4c54090f2ab	then some container else none
+link	24301-2dd1f6f4-39951f.c	wrong	REQ-24301-5.6.3.5-001	FiveGLean.TS24301.EmmExtra.smsForward	80bc3ca641a27977	8b50581882a5fc34	27efc4c54090f2ab	the declaration says what the UE forwards, not that the MME may discard an undelivered message
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.3.4-001	FiveGLean.TS24301.EmmExtra.mayUplinkUnderT3346	cab9386df1e724e2	6cb55304b33c94c8	b173765b9572b12f	!t3346 || ac11to15 || emergencyPdn
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.3.4-002	FiveGLean.TS24301.EmmExtra.mayUplinkUnderT3346	fd245a890360efa6	6cb55304b33c94c8	b173765b9572b12f	!t3346 || ac11to15
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.3.4-003	FiveGLean.TS24301.EmmExtra.mayUplinkUnderT3346	3af11ecfac696512	6cb55304b33c94c8	b173765b9572b12f	emergencyPdn
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.3.4-004	FiveGLean.TS24301.EmmExtra.mayUplinkUnderT3346	81ad7de51f335770	6cb55304b33c94c8	b173765b9572b12f	three conditions are folded into one input flag
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.3.4-005	FiveGLean.TS24301.EmmExtra.mayUplinkWithoutPdn	31b550ca9f8df2e3	9bd7d22041186c91	cc0f027e6ff275ab	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.3.4-006	FiveGLean.TS24301.EmmExtra.mayUplinkWithoutPdn	8968e41f3042062d	9bd7d22041186c91	cc0f027e6ff275ab	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	hollow	REQ-24301-5.6.3.4-007	FiveGLean.TS24301.EmmExtra.mayUplinkWithoutPdn	3096a6d171081a20	9bd7d22041186c91	cc0f027e6ff275ab	neither T3447 nor the connected mode is a condition
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.1-001	FiveGLean.TS24301.EmmExtra.genericAllowed	69249e0670d57d8b	eb9e03a2847ff1ad	c2ee62f1ce59c44b	epsAttached && connected
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.2-003	FiveGLean.TS24301.EmmExtra.deliver	deb656070d724b1c	895e19415e4d05ff	0487b6fb4cdcb7d3	(m.containerType, m.container, m.additional)
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.2-004	FiveGLean.TS24301.EmmExtra.deliver	faf08f76b3798d96	895e19415e4d05ff	0487b6fb4cdcb7d3	m.additional
+link	24301-2dd1f6f4-39951f.c	ok	REQ-24301-5.6.4.3-003	FiveGLean.TS24301.EmmExtra.deliver	b50b4bb19bd86263	895e19415e4d05ff	0487b6fb4cdcb7d3	(m.containerType, m.container, m.additional)
