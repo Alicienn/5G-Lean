@@ -1074,14 +1074,20 @@ def group4AfterSwitch (cfg : RaConfig) (f : RaSelFacts) : RaGroup :=
   | some g => g
   | none => if cfg.groupB4Configured && f.dedicatedMsgAIsGroupB then .b else .a
 
+/-- The target power in force (clause 5.1.3): the second-RO SBFD ones come
+first; otherwise `preambleReceivedTargetPower`, which for a procedure initiated
+for SpCell beam failure recovery with `beamFailureRecoveryConfig` is the one
+of that configuration (clause 5.1.1a). -/
+def targetPower4 (cfg : RaConfig) (v : RaVars) : Int :=
+  match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
+  | .second, some (some p), _ => p
+  | .second, _, some p => p
+  | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
+
 /-- Group selection for the first Msg3 transmission (clause 5.1.2). -/
 @[req "REQ-38321-5.1.2-026" "REQ-38321-5.1.2-027" "REQ-38321-5.1.2-028"]
 def group4FirstMsg3 (cfg : RaConfig) (v : RaVars) (f : RaSelFacts) : RaGroup :=
-  let target : Int :=
-    match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
-    | .second, some (some p), _ => p
-    | .second, none, some p => p
-    | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
+  let target : Int := targetPower4 cfg v
   if cfg.groupB4Configured then
     if (decide (f.potentialSize > cfg.raMsg3SizeGroupA) &&
         decide (f.pathloss < v.pcmax - target - cfg.msg3DeltaPreamble -
@@ -1277,16 +1283,6 @@ theorem select2_contentionBased_iff (cfg : RaConfig) (v : RaVars) (f : RaSelFact
   unfold select2
   cases f.ltmExcludesDedicated <;> cases h : f.dedicatedSsb <;>
     simp [select2DedSsb, select2Cb, PreambleKind.isContentionBased]
-
-/-- The target power in force (clause 5.1.3): the second-RO SBFD ones come
-first; otherwise `preambleReceivedTargetPower`, which for a procedure initiated
-for SpCell beam failure recovery with `beamFailureRecoveryConfig` is the one
-of that configuration (clause 5.1.1a). -/
-def targetPower4 (cfg : RaConfig) (v : RaVars) : Int :=
-  match v.roType, cfg.sbfdSingle, cfg.sbfdDual with
-  | .second, some (some p), _ => p
-  | .second, _, some p => p
-  | _, _, _ => v.bfrTargetPower.getD cfg.preambleReceivedTargetPower
 
 /-- The `preambleReceivedTargetPower` indicated to lower layers when a RAR is
 received (4-step, clause 5.1.4): for an UL grant in SBFD symbols the SBFD
