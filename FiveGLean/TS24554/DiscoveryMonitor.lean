@@ -111,7 +111,8 @@ structure MonitorDdnmf where
   cipheringSupported : Nat → Bool := fun _ => true
   entries : List MonitorEntry := []
   lifetime : Nat := 60
-  margin : Nat := 10
+  /-- T5065 and T5067 exceed T5064 and T5066 by 4 minutes by default. -/
+  margin : Nat := 4
 
 def causeInvalidTarget : Nat := 11
 def causeNoValidCode : Nat := 17
@@ -134,10 +135,12 @@ def monitorRefusal (d : MonitorDdnmf) (r : MonitorRequest) : Option Nat :=
   else if !d.applicationAuthorised r.proseId then some causeInvalidApplication
   else if !d.appIdKnown r.appId then
     some (if r.kind = .openDiscovery then causeUnknownAppId else causeUnknownRpauid)
-  else if !d.ueAuthorised || !d.countryAllowed r.appId || !d.appIdOwned r.appId then
-    some causeUeAuthorization
+  else if !d.ueAuthorised || !d.appIdOwned r.appId then some causeUeAuthorization
+  else if !d.countryAllowed r.appId then
+    some (if r.kind = .openDiscovery then causeScopeViolation else causeUeAuthorization)
   else if !d.scopeAllowed r.appId then some causeScopeViolation
-  else if (findMonitorEntry d r.entryId).any (·.appId != r.appId) then some causeUnknownEntry
+  else if r.kind = .restricted && (findMonitorEntry d r.entryId).any (·.appId != r.appId) then
+    some causeUnknownEntry
   else if r.ace = some .applicationControlled && !d.aceAuthorised then
     some causeAceUnauthorized
   else if r.ace = none && d.applicationUsesAce r.appId then some causeInvalidApplication
@@ -147,54 +150,100 @@ def monitorRefusal (d : MonitorDdnmf) (r : MonitorRequest) : Option Nat :=
     some (if r.kind = .openDiscovery then causeNoValidCode else causeInvalidTarget)
   else none
 
-@[req "REQ-24554-6.2.4.5-001" "REQ-24554-6.2.4.5-002" "REQ-24554-6.2.4.5-003"
-  "REQ-24554-6.2.4.5-004"]
+@[req "REQ-24554-6.2.4.5-002" "REQ-24554-6.2.5.5-002"]
 theorem monitorRefusal_application (d : MonitorDdnmf) (r : MonitorRequest)
     (s : r.stop = false) (h : d.applicationAuthorised r.proseId = false) :
     monitorRefusal d r = some causeInvalidApplication := by simp [monitorRefusal, s, h]
 
-@[req "REQ-24554-6.2.4.5-005" "REQ-24554-6.2.4.5-006" "REQ-24554-6.2.4.5-008"
-  "REQ-24554-6.2.4.5-009"]
-theorem accepted_monitor_authorised (d : MonitorDdnmf) (r : MonitorRequest)
-    (s : r.stop = false) (h : monitorRefusal d r = none) :
+@[req "REQ-24554-6.2.4.5-003" "REQ-24554-6.2.5.5-003"]
+theorem monitorRefusal_unknown_id (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (a : d.applicationAuthorised r.proseId = true) (h : d.appIdKnown r.appId = false) :
+    monitorRefusal d r =
+      some (if r.kind = .openDiscovery then causeUnknownAppId else causeUnknownRpauid) := by
+  simp [monitorRefusal, s, a, h]
+
+@[req "REQ-24554-6.2.4.5-004" "REQ-24554-6.2.5.5-006" "REQ-24554-6.2.5.5-007"]
+theorem monitorRefusal_ue (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (a : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = true)
+    (n : d.ueAuthorised = false ∨ d.appIdOwned r.appId = false) :
+    monitorRefusal d r = some causeUeAuthorization := by
+  rcases n with n | n <;> simp [monitorRefusal, s, a, k, n]
+
+/-- A country the UE may not monitor, or whose database the DDNMF has no access to. -/
+@[req "REQ-24554-6.2.4.5-005" "REQ-24554-6.2.4.5-006"]
+theorem monitorRefusal_scope (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (a : d.applicationAuthorised r.proseId = true) (k : d.appIdKnown r.appId = true)
+    (u : d.ueAuthorised = true) (w : d.appIdOwned r.appId = true)
+    (n : d.countryAllowed r.appId = false ∨ d.scopeAllowed r.appId = false)
+    (o : r.kind = .openDiscovery) : monitorRefusal d r = some causeScopeViolation := by
+  cases c : d.countryAllowed r.appId
+  · simp [monitorRefusal, s, a, k, u, w, c, o]
+  · have n' : d.scopeAllowed r.appId = false := by simpa [c] using n
+    simp [monitorRefusal, s, a, k, u, w, c, n']
+
+/-- Every check an accepted monitor request has passed. -/
+theorem accepted_monitor_checks (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) :
     d.ueAuthorised = true ∧ d.countryAllowed r.appId = true ∧
+    (r.kind = .restricted →
+      ∀ e, findMonitorEntry d r.entryId = some e → e.appId = r.appId) ∧
+    (r.ace = some .applicationControlled → d.aceAuthorised = true) ∧
+    (r.ace = none → d.applicationUsesAce r.appId = false) ∧
+    (∀ c, r.cipheringCapability = some c → d.cipheringSupported c = true) ∧
     (targetsOf d r).isEmpty = false := by
   unfold monitorRefusal at h
-  rw [s] at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all
+  simp only [s, Bool.false_eq_true, ite_false] at h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h3, h⟩ := ite_some_eq_none h
+  obtain ⟨h4, h⟩ := ite_some_eq_none h
+  obtain ⟨_, h⟩ := ite_some_eq_none h
+  obtain ⟨h6, h⟩ := ite_some_eq_none h
+  obtain ⟨h7, h⟩ := ite_some_eq_none h
+  obtain ⟨h8, h⟩ := ite_some_eq_none h
+  obtain ⟨h9, h⟩ := ite_some_eq_none h
+  obtain ⟨h10, _⟩ := ite_some_eq_none h
+  refine ⟨?_, by simpa using h4, fun k e f => ?_, fun a => ?_, fun n => ?_, fun c e => ?_,
+    by simpa using h10⟩
+  · cases u : d.ueAuthorised <;> simp_all
+  · simpa [k, f] using h6
+  · simpa [a] using h7
+  · simpa [n] using h8
+  · simpa [e] using h9
+
+@[req "REQ-24554-6.2.4.5-009" "REQ-24554-6.2.4.5-010" "REQ-24554-6.2.5.5-008"]
+theorem accepted_monitor_ace (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) :
+    (r.ace = some .applicationControlled → d.aceAuthorised = true) ∧
+    (r.ace = none → d.applicationUsesAce r.appId = false) :=
+  have c := accepted_monitor_checks d r s h
+  ⟨c.2.2.2.1, c.2.2.2.2.1⟩
+
+/-- No code (open) or no eligible target (restricted) means a refusal. -/
+@[req "REQ-24554-6.2.4.5-008" "REQ-24554-6.2.5.5-004"]
+theorem accepted_has_targets (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) : (targetsOf d r).isEmpty = false :=
+  (accepted_monitor_checks d r s h).2.2.2.2.2.2
+
+@[req "REQ-24554-6.2.5.5-005"]
+theorem accepted_monitor_entry_matches (d : MonitorDdnmf) (r : MonitorRequest)
+    (s : r.stop = false) (h : monitorRefusal d r = none) (k : r.kind = .restricted)
+    (e : MonitorEntry) (f : findMonitorEntry d r.entryId = some e) : e.appId = r.appId :=
+  (accepted_monitor_checks d r s h).2.2.1 k e f
+
+@[req "REQ-24554-6.2.5.5-010"]
+theorem accepted_ciphering (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) (c : Nat) (e : r.cipheringCapability = some c) :
+    d.cipheringSupported c = true :=
+  (accepted_monitor_checks d r s h).2.2.2.2.2.1 c e
 
 @[req "REQ-24554-6.2.4.5-007" "REQ-24554-6.2.5.5-009"]
 theorem stop_unknown_monitor (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = true)
     (h : findMonitorEntry d r.entryId = none) : monitorRefusal d r = some causeUnknownEntry := by
   simp [monitorRefusal, s, h]
 
-@[req "REQ-24554-6.2.4.5-010" "REQ-24554-6.2.5.5-001" "REQ-24554-6.2.5.5-002"
-  "REQ-24554-6.2.5.5-003"]
-theorem monitorRefusal_rpauid (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
-    (a : d.applicationAuthorised r.proseId = true) (h : d.appIdKnown r.appId = false)
-    (k : r.kind = .restricted) : monitorRefusal d r = some causeUnknownRpauid := by
-  simp [monitorRefusal, s, a, h, k]
-
-@[req "REQ-24554-6.2.5.5-004" "REQ-24554-6.2.5.5-005" "REQ-24554-6.2.5.5-006"
-  "REQ-24554-6.2.5.5-007"]
-theorem accepted_targets_eligible (d : MonitorDdnmf) (r : MonitorRequest)
-    (k : r.kind = .restricted) : targetsOf d r = d.eligible r.appId r.targets := by
-  simp [targetsOf, k]
-
-@[req "REQ-24554-6.2.5.5-008" "REQ-24554-6.2.5.5-010"]
-theorem accepted_ciphering (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
-    (h : monitorRefusal d r = none) (c : Nat) (e : r.cipheringCapability = some c) :
-    d.cipheringSupported c = true := by
-  unfold monitorRefusal at h
-  rw [s] at h
-  repeat' split at h
-  all_goals try contradiction
-  simp_all
-
 def makeFilters (d : MonitorDdnmf) (r : MonitorRequest) : List Filter :=
-  (targetsOf d r).map fun t => ⟨t, d.lifetime, d.lifetime + d.margin + 1⟩
+  (targetsOf d r).map fun t => ⟨t, d.lifetime, d.lifetime + max d.margin 1⟩
 
 @[req "REQ-24554-6.2.4.3-016" "REQ-24554-6.2.5.3-012"]
 theorem filter_guard_longer (d : MonitorDdnmf) (r : MonitorRequest) :
@@ -272,6 +321,12 @@ theorem accept_monitor (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = fal
 
 @[req "REQ-24554-6.2.4.3-023" "REQ-24554-6.2.4.3-024" "REQ-24554-6.2.4.3-025"
   "REQ-24554-6.2.5.3-006"]
+theorem accept_monitor_state (d : MonitorDdnmf) (r : MonitorRequest) (s : r.stop = false)
+    (h : monitorRefusal d r = none) :
+    ⟨entryIdFor d r, r.appId, makeFilters d r⟩ ∈ (handleMonitor d r).1.entries := by
+  simp [handleMonitor, h, s]
+
+@[req "REQ-24554-6.2.4.5-001" "REQ-24554-6.2.5.5-001"]
 theorem refused_monitor_unchanged (d : MonitorDdnmf) (r : MonitorRequest) (c : Nat)
     (h : monitorRefusal d r = some c) :
     handleMonitor d r = (d, .rejected r.transaction c) := by simp [handleMonitor, h]

@@ -217,7 +217,8 @@ theorem refusal_scope (d : Ddnmf) (r : AnnounceRequest)
     (c : d.countryAllowed r.appId = false) (o : r.kind = .openDiscovery) :
     refusal d r = some causeScopeViolation := by simp [refusal, h, k, u, a, c, o]
 
-private theorem ite_some_eq_none {α : Type} {c : Prop} [Decidable c] {x : α} {y : Option α}
+/-- A check of a chain of refusals was passed. -/
+theorem ite_some_eq_none {α : Type} {c : Prop} [Decidable c] {x : α} {y : Option α}
     (h : (if c then some x else y) = none) : ¬c ∧ y = none := by
   split at h
   · cases h
