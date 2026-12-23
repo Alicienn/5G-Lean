@@ -40,7 +40,8 @@ linked: completeness is the first number, correctness the second.
 ## The registry
 
 One file per specification, `validation/<ts without dot>.tsv`, tab separated, written by
-`tools/validation.py` and only appended to. Sentences are never stored (copyright).
+`tools/validation.py` and only appended to. `validation/carried/` holds, in the same format, the
+verdicts that `migrate` bound to newer fingerprints. Sentences are never stored (copyright).
 
 | Row | Fields |
 |---|---|
@@ -83,7 +84,8 @@ valid, on a branch up to date with `main`:
 
 A verdict is carried over only when the code is the one reviewed and the source of the declaration,
 and of the library declarations it mentions, reads the same as when the verdict was committed. The
-others are due for a new reading. A started counter-check of a migrated batch is removed.
+others are due for a new reading. A started counter-check of a migrated batch is removed. If two
+branches conflict in `validation/carried/`, keep the lines of both.
 
 Limits:
 

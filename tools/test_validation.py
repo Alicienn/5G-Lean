@@ -154,12 +154,14 @@ def main():
     old = {k: {"own": "n", "deps": "n", "own0": "a", "deps0": "b", "file": "F.lean", "uses": []}
            for k in links}
     lines = ["\t".join(r) for r in rows]
-    out, count, _ = v.migrated(TSN, lines, old, reqs, {}, lambda *_: True)
-    check("migration carries valid verdicts", count["carried"] == 3 and all("\tn\tn\t" in x for x in out[1:]))
-    out, count, _ = v.migrated(TSN, lines, old, reqs, {}, lambda *_: False)
-    check("not when the source changed since", count["carried"] == 0 and out == lines)
+    added, count, _ = v.migrated(lines, old, reqs, {}, lambda *_: True)
+    check("migration carries valid verdicts", count["carried"] == 3 and all("\tn\tn\t" in x for x in added))
+    s, e = run(old, reqs, [x.split("\t") for x in lines + added])
+    check("carried verdicts count", s["links_audited"] == 3 and not e)
+    check("migrating twice adds nothing", not v.migrated(lines + added, old, reqs, {}, lambda *_: True)[0])
+    check("not when the source changed since", not v.migrated(lines, old, reqs, {}, lambda *_: False)[0])
     stale = {k: dict(x, own0="other") for k, x in old.items()}
-    check("nor when the code changed", v.migrated(TSN, lines, stale, reqs, {}, lambda *_: True)[1]["lapsed"] == 3)
+    check("nor when the code changed", v.migrated(lines, stale, reqs, {}, lambda *_: True)[1]["lapsed"] == 3)
 
     check("comments are not evidence", not v.evidence_ok("secret", v.strip_comments(
         "/-- secret -/\ndef f := 1 -- secret")))

@@ -120,7 +120,9 @@ def load_registry(root=None):
     """{tsn: [(line number, fields)]} and the malformed-row errors."""
     rows, errors = {}, []
     root = root or REGISTRY
-    for path in sorted(root.glob("*.tsv")) if root.exists() else []:
+    # carried/ holds the verdicts that `migrate` bound to newer fingerprints.
+    paths = sorted(root.glob("*.tsv")) + sorted(root.glob("carried/*.tsv")) if root.exists() else []
+    for path in paths:
         mine = rows.setdefault(path.stem, [])
         for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
             if not line or line.startswith("#"):
@@ -854,20 +856,21 @@ class Sources:
         return self.cache[key]
 
 
-def migrated(tsn, lines, links, reqs, born, unchanged):
-    """The registry lines of a TS with the verdicts carried over, and the counts."""
+def migrated(lines, links, reqs, born, unchanged):
+    """The rows to add under the current fingerprints, the counts, and the batches
+    whose counter-check must start again. `lines` are all the rows of one TS."""
     rows = [line.split("\t") for line in lines]
-    count = {"carried": 0, "current": 0, "lapsed": 0}
+    links_of = [(n, f) for n, f in enumerate(rows) if f[0] == "link" and len(f) == 9]
+    have = {(f[1], f[3], f[4], f[5], f[6], f[7]) for _, f in links_of}
     voided = {f[1] for f in rows if f[0] == "probe" and len(f) == 9 and f[2] != "ok"}
-    touched = set()
-    for n, f in enumerate(rows):
-        if f[0] != "link" or len(f) != 9:
-            continue
+    count, added = {"carried": 0, "current": 0, "lapsed": 0}, []
+    for n, f in links_of:
         key, hashes = (f[3], f[4]), (f[5], f[6], f[7])
-        if key in links and current(links, reqs, key) == hashes:
+        rec = links.get(key)
+        now = current(links, reqs, key) if rec else None
+        if rec and (hashes == now or (f[1], *key, *now) in have):
             count["current"] += 1
             continue
-        rec = links.get(key)
         if (rec is None or f[1] in voided or key[0] not in reqs
                 or hashes != (reqs[key[0]]["sha256"][:16], rec["own0"], rec["deps0"])):
             count["lapsed"] += 1
@@ -879,13 +882,13 @@ def migrated(tsn, lines, links, reqs, born, unchanged):
         if not all(unchanged(commit, file, name) for file, name in files):
             count["lapsed"] += 1
             continue
-        f[6], f[7] = rec["own"], rec["deps"]
-        touched.add(f[1])
+        added.append("\t".join(f[:6] + [rec["own"], rec["deps"], f[8]]))
+        have.add((f[1], *key, *now))
         count["carried"] += 1
     # A counter-check is seeded by the content of its batch: it starts again.
+    touched = {line.split("\t")[1] for line in added}
     dropped = {f[1] for f in rows if f[0] == "check" and f[1] in touched}
-    out = ["\t".join(f) for f in rows if not (f[0] in ("check", "probe", "skip") and f[1] in dropped)]
-    return out, count, dropped
+    return added, count, dropped
 
 
 def migrate(args):
@@ -897,10 +900,20 @@ def migrate(args):
     sources = Sources()
     total = {"carried": 0, "current": 0, "lapsed": 0}
     for path in sorted(REGISTRY.glob("*.tsv")):
-        lines = path.read_text(encoding="utf-8").split("\n")
+        extra = REGISTRY / "carried" / path.name
+        lines = [x for p in (path, extra) if p.exists() for x in p.read_text(encoding="utf-8").split("\n") if x]
         born = first_commits(path.relative_to(c.ROOT).as_posix(), args.all_refs)
-        out, count, dropped = migrated(path.stem, lines, links, reqs, born, sources.unchanged)
-        path.write_text("\n".join(out), encoding="utf-8")
+        added, count, dropped = migrated(lines, links, reqs, born, sources.unchanged)
+        if added:
+            extra.parent.mkdir(exist_ok=True)
+            with open(extra, "a", encoding="utf-8") as f:
+                f.write("\n".join(added) + "\n")
+        if dropped:
+            for p in (path, extra):
+                if p.exists():
+                    keep = [x for x in p.read_text(encoding="utf-8").split("\n")
+                            if not (x.split("\t")[0] in ("check", "probe", "skip") and x.split("\t")[1] in dropped)]
+                    p.write_text("\n".join(keep), encoding="utf-8")
         for k in total:
             total[k] += count[k]
         print(f"{path.name}: {count['carried']} carried over, {count['current']} already current, "
