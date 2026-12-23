@@ -7974,3 +7974,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38101.caInterfererOffsetKHz`
 - **Status**: open
 - **Decided by**: author, 2026-12-23
+
+### AMB-3810117: Higher extreme voltage of mercury and nickel cadmium batteries is blank
+
+- **TS / clause**: TS 38.101-1, clause E.2.2, Table E.2.2-1 (REQ-38101-1-E.2.2-003)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: omission
+- **Issue**: The non regulated batteries rows give a higher extreme voltage for Leclanché (nominal) and lithium (1.1 x nominal) and none for mercury and nickel cadmium, whose cell is empty.
+- **Interpretation chosen**: The nominal voltage, as for Leclanché.
+- **Alternatives**: 1.1 x nominal, or no higher extreme.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.voltageConditions`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
