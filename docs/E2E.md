@@ -155,6 +155,61 @@ Abstractions: procedures do not wait for the PCF, so the policy decision has no 
 network; the SBI links lose nothing; PCF-initiated updates and terminations are not composed; the
 switch off deregistration and the silent UE are not composed with the PCF.
 
+## LTE handover and EN-DC with lost messages
+
+`E2E/LteCommon.lean` gives an LTE UE (the RRC machine of TS 36.331 with its timers) and a core with
+the EPS bearers of TS 29.274 at the MME and the S-GW, whose path switch is a Modify Bearer exchange
+over GTPv2-C with the reliable delivery of clause 7.6. The radio nodes are the X2AP, S1AP and EN-DC
+machines of the repository, composed as they are. The UE has three E-RABs and the target has no
+radio resources for one of them.
+
+| Scenario | File | Losses | Every run ends with |
+|---|---|---|---|
+| X2 handover | `E2E/LteX2Handover.lean` | up to 3 | the handover completed on the admitted bearers, the UE back at the source with its three bearers and nothing left at the target, or everything released at the eNodeBs (`x2_loss_sound`) |
+| S1 handover | `E2E/LteS1Handover.lean` | up to 2 | the same three outcomes, with nothing left at the MME either (`s1_loss_sound`) |
+| EN-DC SgNB addition, then possibly its release by either node | `E2E/LteEnDc.lean` | up to 2 | the SgNB added on the UE, the MeNB and the en-gNB, or nothing of it left on any of them (`endc_loss_sound`) |
+
+The theorems also say that no message is unexpected, that runs are bounded, and that a safety
+condition holds at every state: at most one eNodeB serves the UE, the UE keeps the source
+configuration aside only while T304 runs, and a downlink path switched to the target finds the
+target serving the UE or the UE gone; for EN-DC, no second bearer appears and a UE with the NR
+secondary cell group has its NR bearer. Each outcome is reachable (`x2_completes`, `x2_returns`,
+`x2_releases`, `s1_*`, `endc_adds`, `endc_ends_without_sgnb`). The instances are evaluated by
+`decide +kernel`.
+
+`E2E/LteForwarding.lean` treats the data: the UE gets the forwarded SDUs, then those of the new
+path, in increasing order, without duplicate and without losing an unacknowledged one
+(`forwarded_delivery_in_order`), if the forwarded packets and the end marker arrive. A lost end
+marker holds the new path (`lost_end_marker_holds_new_path`).
+
+### What the scenarios found
+
+* The X2AP source asked the MME to release the UE context after `TX2RELOCoverall` but could not
+  take the answer, and could not cancel an already prepared handover (TS 36.423 clause 8.2.4.1).
+  Both events are added (`SourceEvent.cancel`, `SourceEvent.mmeRelease`).
+* The EN-DC MeNB released the SgNB without reconfiguring the UE, which therefore kept the
+  secondary cell group. `MnUe` now reconfigures the UE on a release of an added SgNB
+  (TS 37.340 clause 10.4.1).
+* A source that does not cancel when the UE returns to it leaves the handover prepared at the
+  target (`x2_without_cancel_keeps_preparation`, `s1_without_cancel_keeps_preparation`,
+  AMB-36423209).
+* After a re-establishment the UE has released the secondary cell group: a MeNB that does nothing
+  keeps an SgNB that the UE no longer uses (`endc_without_release_keeps_sgnb`).
+
+### Assumptions and limits
+
+* When no message is in flight, the UE does its recovery (T304, cell selection, re-establishment,
+  radio link failure) before any network timer expires. The network timers are therefore taken to
+  be longer than the UE's recovery.
+* A lost radio message of the EN-DC scenario stands for a failure of the radio link.
+* Only the messages listed in `droppable` of each scenario may be lost. The releases between nodes,
+  the radio messages of a re-establishment and the status transfers are not.
+* With the loss budgets above the MME never gives up the path switch, which takes four losses.
+* "Released" looks at the radio nodes and the MME preparation: the release of the bearers in the
+  core after a lost connection is not modelled.
+* One UE, no MME or S-GW relocation, no conditional or DAPS handover, no handover during an EN-DC
+  configuration.
+
 ## What is reused and what is abstracted
 
 Reused: the 5GMM registration handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM

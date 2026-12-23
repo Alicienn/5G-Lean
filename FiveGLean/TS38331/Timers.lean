@@ -27,7 +27,11 @@ open FiveGLean.Core FiveGLean.Spec
 
 /-- The RRC timers of the UE state machine (clause 7.1.1). `t380` is the
 periodic RNA update timer, `t302` the wait time after a reject or a release
-with `waitTime`. -/
+with `waitTime`, `t312` the shortened radio link failure timer started by a
+measurement report, `t316` the guard of fast MCG link recovery and `t319a` the
+guard of a resume for small data transmission. T320 (lifetime of dedicated cell
+reselection priorities) and T321 (`reportCGI`) do not change the RRC state and
+are modelled with their own procedures. -/
 inductive T where
   | t300
   | t301
@@ -37,10 +41,13 @@ inductive T where
   | t311
   | t319
   | t380
+  | t312
+  | t316
+  | t319a
   deriving Repr, DecidableEq
 
 instance : Enum T where
-  all := [.t300, .t301, .t302, .t304, .t310, .t311, .t319, .t380]
+  all := [.t300, .t301, .t302, .t304, .t310, .t311, .t319, .t380, .t312, .t316, .t319a]
   complete t := by cases t <;> simp
   nodup := by simp
 
@@ -81,6 +88,22 @@ def msOfT380 (i : Fin 8) : Nat :=
 def msOfWaitTime (i : Fin 16) : Nat :=
   1000 * (i.val + 1)
 
+/-- `T312-r16 ::= ENUMERATED {ms0, ms50, ms100, ms200, ms300, ms400, ms500,
+ms1000}` (`measObjectNR`). -/
+def msOfT312 (i : Fin 8) : Nat :=
+  #[0, 50, 100, 200, 300, 400, 500, 1000][i]
+
+/-- `T316-r16 ::= ENUMERATED {ms50, ms100, ms200, ms300, ms400, ms500, ms600,
+ms1000, ms1500, ms2000}`. -/
+def msOfT316 (i : Fin 10) : Nat :=
+  #[50, 100, 200, 300, 400, 500, 600, 1000, 1500, 2000][i]
+
+/-- `t319a` of `sdt-ConfigCommonSIB`: `ENUMERATED {ms100, ms200, ms300, ms400,
+ms600, ms1000, ms2000, ms3000, ms4000, ...spares}`; the spare values are not
+representable. -/
+def msOfT319a (i : Fin 9) : Nat :=
+  #[100, 200, 300, 400, 600, 1000, 2000, 3000, 4000][i]
+
 /-- `UE-TimersAndConstants` broadcast in SIB1 (clause 6.3.2): the values the UE
 uses for T300, T301, T310, N310, T311, N311 and T319 in the current cell. -/
 structure UETimersAndConstants where
@@ -102,6 +125,18 @@ def maxMs : T → Nat
   | .t310 => 2000
   | .t311 => 30000
   | .t380 => 43200000
+  | .t312 => 1000
+  | .t316 => 2000
+  | .t319a => 4000
+
+theorem msOfT312_le (i : Fin 8) : msOfT312 i ≤ 1000 := by
+  revert i; decide
+
+theorem msOfT316_le (i : Fin 10) : msOfT316 i ≤ 2000 := by
+  revert i; decide
+
+theorem msOfT319a_le (i : Fin 9) : msOfT319a i ≤ 4000 := by
+  revert i; decide
 
 theorem msOfT300_le (i : Fin 8) : msOfT300 i ≤ 2000 := by
   revert i; decide

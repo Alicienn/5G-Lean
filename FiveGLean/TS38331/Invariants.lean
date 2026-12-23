@@ -94,16 +94,26 @@ theorem mcgFailure_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (c : Reestablish
     · next h₁ _ =>
       exact initiateReestablishment_stInv cfg s c h hc (by simpa using h₁)
 
+theorem radioLinkFailure_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (h : StInv s)
+    (hc : s.rrc = .connected) : StInv (radioLinkFailure cfg ctx s).1 := by
+  unfold radioLinkFailure
+  split
+  · exact h
+  · split
+    · split
+      · exact h
+      · exact mcgFailure_stInv cfg ctx s _ h hc
+    · exact mcgFailure_stInv cfg ctx s _ h hc
+
 theorem initiateResume_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
-    (cause : Fin 16) (u b : Bool) (h : StInv s) (hc : s.rrc = .inactive) :
-    StInv (initiateResume cfg ctx s cat cause u b).1 := by
+    (cause : Fin 16) (u : Bool) (tr : ResumeTrigger) (sdt : Option (Fin 9)) (h : StInv s)
+    (hc : s.rrc = .inactive) : StInv (initiateResume cfg ctx s cat cause u tr sdt).1 := by
   unfold initiateResume
   obtain ⟨_, h'⟩ := h
   rw [hc] at h'
   split
   · split
-    · exact ⟨by assumption, by rw [hc]; exact h'⟩
-    · simp_all [StInv, ProcOk]
+    all_goals simp_all [StInv, ProcOk]
   · simp_all [StInv, ProcOk]
 
 theorem onIntegrityFailure_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (h : StInv s) :
@@ -127,10 +137,17 @@ theorem withProtection_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (sec prot : 
     · exact onIntegrityFailure_stInv cfg ctx s h
     · exact hk
 
+/-- While re-establishing, the UE is in `RRC_CONNECTED`. -/
+theorem StInv.connected_of_reestWaiting {s : UE} (h : StInv s) (hp : s.proc = .reestWaiting) :
+    s.rrc = .connected := by
+  obtain ⟨hok, _⟩ := h
+  rw [hp] at hok
+  cases hr : s.rrc <;> simp [hr, ProcOk] at hok ⊢
+
 theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : StInv s) :
     StInv (onInput cfg ctx s i).1 := by
   have h' := h
-  obtain ⟨_, hr⟩ := h'
+  obtain ⟨hok, hr⟩ := h'
   cases i with
   | upper r =>
     cases r with
@@ -148,8 +165,20 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
       split
       · next hc =>
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact initiateResume_stInv cfg ctx s cat cause u _ h hc.1
+        exact initiateResume_stInv cfg ctx s cat cause u _ _ h hc.1
       · exact h
+    | resumeSdt cat cause u v =>
+      simp only [onInput]
+      split
+      · next hc =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+        exact initiateResume_stInv cfg ctx s cat cause u _ _ h hc.1
+      · exact h
+    | release =>
+      simp only [onInput]
+      split
+      · exact h
+      · exact goIdle_stInv ..
     | abortEstablishment =>
       simp only [onInput]
       split
@@ -161,27 +190,33 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
     | outOfSync =>
       simp only [onInput]
       split
-      · split <;> (cases hrr : s.rrc <;> simp_all [StInv])
+      · split <;> exact h
       · exact h
     | inSync =>
       simp only [onInput]
       split
-      · split <;> (cases hrr : s.rrc <;> simp_all [StInv])
-      · cases hrr : s.rrc <;> simp_all [StInv]
+      · split <;> exact h
+      · exact h
     | randomAccessProblem =>
       simp only [onInput]
       split
-      · next hc =>
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact mcgFailure_stInv cfg ctx s _ h hc.1.1
-      · exact h
+      · exact goIdle_stInv ..
+      · split
+        · next hc =>
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+          exact radioLinkFailure_stInv cfg ctx s h hc.1.1
+        · exact h
     | rlcMaxRetx =>
       simp only [onInput]
       split
-      · next hc =>
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-        exact mcgFailure_stInv cfg ctx s _ h hc.1
-      · exact h
+      · exact goIdle_stInv ..
+      · split
+        · next hc =>
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+          exact radioLinkFailure_stInv cfg ctx s h hc.1
+        · split
+          · next hp => exact mcgFailure_stInv cfg ctx s _ h (h.connected_of_reestWaiting hp)
+          · exact h
     | integrityFailure => exact onIntegrityFailure_stInv cfg ctx s h
     | randomAccessSuccess =>
       simp only [onInput]
@@ -197,6 +232,58 @@ theorem onInput_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) (h : St
         split
         · exact h
         · exact goIdle_stInv ..
+      · exact h
+    | cellReselected =>
+      simp only [onInput]
+      split
+      · exact goIdle_stInv ..
+      · split
+        · exact goIdle_stInv ..
+        · exact h
+    | interRatCell =>
+      simp only [onInput]
+      split
+      · exact goIdle_stInv ..
+      · split
+        · exact goIdle_stInv ..
+        · exact h
+    | acceptableCellOnly | dataInactivityExpiry | leaveWaitExpiry =>
+      simp only [onInput]
+      split
+      · exact goIdle_stInv ..
+      · exact h
+    | paging ownRnti ownCnId =>
+      simp only [onInput]
+      split
+      · exact h
+      · split
+        · next hc =>
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+          split
+          · exact initiateResume_stInv cfg ctx s _ _ _ _ _ h hc.1
+          · exact h
+        · split
+          · exact goIdle_stInv ..
+          · exact h
+    | rnaUpdateTrigger =>
+      simp only [onInput]
+      split
+      · next hc =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+        exact initiateResume_stInv cfg ctx s _ _ _ _ _ h hc.1
+      · exact h
+    | t312Report v =>
+      simp only [onInput]
+      split <;> exact h
+    | mcgRecovery v =>
+      simp only [onInput]
+      split <;> exact h
+    | scgFailure =>
+      simp only [onInput]
+      split
+      · next hc =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+        exact mcgFailure_stInv cfg ctx s _ h hc.1
       · exact h
   | dl p ok =>
     obtain ⟨msg, prot⟩ := p
@@ -273,32 +360,45 @@ theorem onExpiry_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) (h : StInv
     simp only [onExpiry]; split
     · cases hrr : s.rrc <;> simp_all [StInv, ProcOk]
     · exact h
-  | t301 => simp only [onExpiry]; split; exact goIdle_stInv ..; exact h
+  | t301 | t311 | t319 | t319a =>
+    simp only [onExpiry]; split
+    all_goals first | exact goIdle_stInv .. | exact h
   | t302 =>
     simp only [onExpiry]; split
     · next hc =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact initiateResume_stInv cfg ctx s _ _ _ _ h hc.1.1
+      exact initiateResume_stInv cfg ctx s _ _ _ _ _ h hc.1.1
     · exact h
   | t304 =>
     simp only [onExpiry]; split
     · next hc =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact initiateReestablishment_stInv cfg s _ h hc.1.1 hc.2
+      refine mcgFailure_stInv cfg ctx _ _ ?_ hc.1
+      rw [hc.1] at hr
+      refine ⟨by assumption, ?_⟩
+      simp only [hc.1]
+      refine ⟨?_, hr.2⟩
+      cases s.sourceBearers
+      · exact hr.1
+      · rfl
     · exact h
-  | t310 =>
+  | t310 | t312 =>
+    simp only [onExpiry]; split
+    · next hc =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+      exact radioLinkFailure_stInv cfg ctx s h hc.1
+    · exact h
+  | t316 =>
     simp only [onExpiry]; split
     · next hc =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
       exact mcgFailure_stInv cfg ctx s _ h hc.1
     · exact h
-  | t311 => simp only [onExpiry]; split; exact goIdle_stInv ..; exact h
-  | t319 => simp only [onExpiry]; split; exact goIdle_stInv ..; exact h
   | t380 =>
     simp only [onExpiry]; split
     · next hc =>
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact initiateResume_stInv cfg ctx s _ _ _ _ h hc.1
+      exact initiateResume_stInv cfg ctx s _ _ _ _ _ h hc.1
     · exact h
 
 theorem handle_stInv (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input T)
@@ -402,13 +502,24 @@ theorem mcgFailure_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (c : Reestabli
     · exact goIdle_bounded _ _ _
     · exact initiateReestablishment_bounded _ _ _
 
+theorem radioLinkFailure_bounded (cfg : Config) (ctx : TCtx T) (s : UE) :
+    ∀ x ∈ (radioLinkFailure cfg ctx s).2.1, cmdBounded x := by
+  unfold radioLinkFailure
+  split
+  · simp
+  · split
+    · split
+      · simp [cmdBounded, maxMs, msOfT316_le]
+      · exact mcgFailure_bounded _ _ _ _
+    · exact mcgFailure_bounded _ _ _ _
+
 theorem initiateResume_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (cat : Fin 64)
-    (cause : Fin 16) (u b : Bool) :
-    ∀ x ∈ (initiateResume cfg ctx s cat cause u b).2.1, cmdBounded x := by
+    (cause : Fin 16) (u : Bool) (tr : ResumeTrigger) (sdt : Option (Fin 9)) :
+    ∀ x ∈ (initiateResume cfg ctx s cat cause u tr sdt).2.1, cmdBounded x := by
   unfold initiateResume
   split
   · split <;> simp
-  · simp [cmdBounded, maxMs, msOfT300_le]
+  · cases sdt <;> simp [cmdBounded, maxMs, msOfT300_le, msOfT319a_le]
 
 theorem stopT302_bounded (ctx : TCtx T) : ∀ x ∈ (stopT302 ctx).1, cmdBounded x := by
   unfold stopT302; split <;> simp [cmdBounded]
@@ -432,84 +543,123 @@ theorem withProtection_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (sec prot 
     · exact onIntegrityFailure_bounded cfg ctx s
     · exact hk
 
+/-- A radio link failure with one more timer stop issued first. -/
+theorem stop_cons_bounded (t : T) (cs : List (TimerCmd T)) (h : ∀ x ∈ cs, cmdBounded x) :
+    ∀ x ∈ TimerCmd.stop t :: cs, cmdBounded x := by
+  simpa [cmdBounded] using h
+
+theorem onExpiry_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (t : T) :
+    ∀ x ∈ (onExpiry cfg ctx s t).2.1, cmdBounded x := by
+  cases t <;> simp only [onExpiry] <;> (repeat' split) <;>
+    first
+      | exact goIdle_bounded _ _ _
+      | exact mcgFailure_bounded _ _ _ _
+      | exact radioLinkFailure_bounded _ _ _
+      | exact stop_cons_bounded _ _ (radioLinkFailure_bounded _ _ _)
+      | exact initiateResume_bounded _ _ _ _ _ _ _ _
+      | simp
+
+theorem onRrcSetup_bounded (ctx : TCtx T) (s : UE) (rb : RadioBearerConfig) :
+    ∀ x ∈ (onRrcSetup ctx s rb).2.1, cmdBounded x := by
+  intro x hx
+  simp only [onRrcSetup, List.mem_append] at hx
+  rcases hx with (hx | hx) | hx
+  · simp at hx
+    rcases hx with rfl | rfl | rfl | rfl <;> trivial
+  · split at hx <;> simp at hx
+    subst hx
+    trivial
+  · exact stopT302_bounded ctx x hx
+
+theorem onRrcResume_bounded (ctx : TCtx T) (c : InactiveCtx) (rb : RadioBearerConfig) :
+    ∀ x ∈ (onRrcResume ctx c rb).2.1, cmdBounded x := by
+  intro x hx
+  simp only [onRrcResume, List.mem_append] at hx
+  rcases hx with hx | hx
+  · simp at hx
+    rcases hx with rfl | rfl | rfl <;> trivial
+  · exact stopT302_bounded ctx x hx
+
+theorem onInput_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (i : Input) :
+    ∀ x ∈ (onInput cfg ctx s i).2.1, cmdBounded x := by
+  cases i with
+  | upper r =>
+    cases r <;> simp only [onInput] <;> (repeat' split) <;>
+      first
+        | exact initiateResume_bounded _ _ _ _ _ _ _ _
+        | exact goIdle_bounded _ _ _
+        | simp [cmdBounded, maxMs, msOfT300_le]
+  | lower l =>
+    cases l <;> simp only [onInput] <;> (repeat' split) <;>
+      first
+        | exact goIdle_bounded _ _ _
+        | exact mcgFailure_bounded _ _ _ _
+        | exact radioLinkFailure_bounded _ _ _
+        | exact initiateResume_bounded _ _ _ _ _ _ _ _
+        | exact onIntegrityFailure_bounded _ _ _
+        | simp [cmdBounded, maxMs, msOfT300_le, msOfT310_le, msOfT312_le]
+  | dl p ok =>
+    obtain ⟨msg, prot⟩ := p
+    cases msg with
+    | rrcSetup rb =>
+      simp only [onInput]
+      split
+      · exact onRrcSetup_bounded _ _ _
+      · simp
+    | rrcReject w =>
+      simp only [onInput]
+      split
+      · cases w <;> simp [onRrcReject, cmdBounded, maxMs, msOfWaitTime_le]
+      · simp
+    | securityModeCommand =>
+      simp only [onInput]
+      split
+      · simp only [onSecurityModeCommand]; split <;> simp
+      · simp
+    | rrcReconfiguration rb sync =>
+      simp only [onInput]
+      split
+      · refine withProtection_bounded _ _ _ _ _ _ ?_
+        simp only [onRrcReconfiguration]
+        split
+        · exact mcgFailure_bounded _ _ _ _
+        · cases sync <;> simp [cmdBounded, maxMs, msOfT304_le]
+      · simp
+    | rrcRelease sc w =>
+      simp only [onInput]
+      split
+      · refine withProtection_bounded _ _ _ _ _ _ ?_
+        simp only [onRrcRelease]
+        split
+        · exact goIdle_bounded _ _ _
+        · cases sc with
+          | none => exact goIdle_bounded _ _ _
+          | some c =>
+            cases h₁ : c.t380 <;> cases w <;>
+              simp [h₁, cmdBounded, maxMs, msOfT380_le, msOfWaitTime_le]
+      · simp
+    | rrcResume rb =>
+      simp only [onInput]
+      split
+      · refine withProtection_bounded _ _ _ _ _ _ ?_
+        split
+        · exact onRrcResume_bounded _ _ _
+        · exact onIntegrityFailure_bounded _ _ _
+      · simp
+    | rrcReestablishment ncc =>
+      simp only [onInput]
+      split
+      · simp only [onRrcReestablishment]
+        split
+        · exact goIdle_bounded _ _ _
+        · simp [cmdBounded]
+      · simp
+
 theorem handle_bounded (cfg : Config) (ctx : TCtx T) (s : UE) (e : TEvent Input T) :
     ∀ x ∈ (handle cfg ctx s e).2.1, cmdBounded x := by
   cases e with
-  | expiry t =>
-    cases t <;> simp only [handle, onExpiry] <;>
-      (try split) <;>
-      first
-        | exact goIdle_bounded _ _ _
-        | exact initiateReestablishment_bounded _ _ _
-        | exact mcgFailure_bounded _ _ _ _
-        | exact initiateResume_bounded _ _ _ _ _ _ _
-        | simp
-  | input i =>
-    simp only [handle]
-    cases i with
-    | upper r =>
-      cases r <;> simp only [onInput] <;> (try split) <;> (try split) <;>
-        first
-          | exact initiateResume_bounded _ _ _ _ _ _ _
-          | simp [cmdBounded, maxMs, msOfT300_le]
-    | lower l =>
-      cases l <;> simp only [onInput] <;> (try split) <;> (try split) <;>
-        first
-          | exact goIdle_bounded _ _ _
-          | exact initiateReestablishment_bounded _ _ _
-          | exact mcgFailure_bounded _ _ _ _
-          | exact onIntegrityFailure_bounded _ _ _
-          | simp [cmdBounded, maxMs, msOfT300_le, msOfT310_le]
-    | dl p ok =>
-      obtain ⟨msg, prot⟩ := p
-      cases msg <;> simp only [onInput]
-      · split
-        · intro x hx
-          simp only [onRrcSetup, List.mem_append] at hx
-          rcases hx with (hx | hx) | hx
-          · simp at hx; rcases hx with rfl | rfl | rfl <;> simp [cmdBounded]
-          · split at hx <;> simp_all [cmdBounded]
-          · exact stopT302_bounded ctx x hx
-        · simp
-      · split
-        · simp only [onRrcReject]; split <;> simp [cmdBounded, maxMs, msOfWaitTime_le]
-        · simp
-      · split
-        · simp only [onSecurityModeCommand]; split <;> simp
-        · simp
-      · split
-        · refine withProtection_bounded _ _ _ _ _ _ ?_
-          simp only [onRrcReconfiguration]
-          split
-          · exact mcgFailure_bounded _ _ _ _
-          · split <;> split <;> simp [cmdBounded, maxMs, msOfT304_le]
-        · simp
-      · split
-        · refine withProtection_bounded _ _ _ _ _ _ ?_
-          simp only [onRrcRelease]
-          split
-          · exact goIdle_bounded _ _ _
-          · split
-            · exact goIdle_bounded _ _ _
-            · repeat' split
-              all_goals simp [cmdBounded, maxMs, msOfT380_le, msOfWaitTime_le]
-        · simp
-      · split
-        · refine withProtection_bounded _ _ _ _ _ _ ?_
-          split
-          · intro x hx
-            simp only [onRrcResume, List.mem_append] at hx
-            rcases hx with hx | hx
-            · simp at hx; rcases hx with rfl | rfl <;> simp [cmdBounded]
-            · exact stopT302_bounded ctx x hx
-          · exact onIntegrityFailure_bounded _ _ _
-        · simp
-      · split
-        · simp only [onRrcReestablishment]
-          split
-          · exact goIdle_bounded _ _ _
-          · simp [cmdBounded]
-        · simp
+  | input i => exact onInput_bounded cfg ctx s i
+  | expiry t => exact onExpiry_bounded cfg ctx s t
 
 /-- Timer boundedness is stable for the executable UE. -/
 theorem timersBounded_stable (cfg : Config) (ord : ExpiryOrder T) :
@@ -520,7 +670,7 @@ theorem timersBounded_stable (cfg : Config) (ord : ExpiryOrder T) :
 
 /-- At every time of every run, every running timer has at most the largest
 value of its ASN.1 table: T300, T301, T319 at most 2 s, T302 16 s, T304 10 s,
-T310 2 s, T311 30 s, T380 720 min. -/
+T310 2 s, T311 30 s, T312 1 s, T316 2 s, T319a 4 s, T380 720 min. -/
 theorem timersBounded_invariant (cfg : Config) (ord : ExpiryOrder T) (is : List (TInput Input)) :
     TimersBounded ((ueM cfg ord).run (ueM cfg ord).init is).1.timers :=
   Machine.invariant (P := fun s : TState UE T => TimersBounded s.timers)

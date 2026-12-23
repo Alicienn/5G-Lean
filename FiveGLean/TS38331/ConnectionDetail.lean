@@ -102,7 +102,7 @@ inactive states are released with their reports. -/
 def releasedOnFallback (configs : List (Nat × Bool)) : List Nat :=
   (configs.filter fun c => !c.2).map (·.1)
 
-@[req "REQ-38331-5.3.3.4-018" "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
+@[req "REQ-38331-5.3.3.4-021" "REQ-38331-5.3.3.4-022"]
 def onSetupTimers (t319a : Bool) : List Step :=
   if t319a then [.stopT319a, .sdtNotOngoing] else []
 

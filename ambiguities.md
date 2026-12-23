@@ -2366,7 +2366,7 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Version**: 19.4.0
 - **Kind**: omission
 - **Issue**: Clause 5.3 says what the UE does when it receives each message within the procedure that expects it (for example `RRCReestablishment` after `RRCReestablishmentRequest`), but not what it does when the message arrives in a state where no such procedure runs (an `RRCResume` in `RRC_CONNECTED`, a `SecurityModeCommand` once AS security is activated, a cell selection result outside re-establishment).
-- **Interpretation chosen**: the UE ignores such events (no state change, no output). The `T304` expiry handler also tests that AS security is activated, which always holds because a reconfiguration with sync is refused without AS security (clause 5.3.1.1 and 5.3.5.8.2).
+- **Interpretation chosen**: the UE ignores such events (no state change, no output). `T304` expiry goes through the radio link failure conditions of clause 5.3.7.1, which always lead to re-establishment there when SRB2 and a DRB are set up, because a reconfiguration with sync is refused without AS security (clauses 5.3.1.1 and 5.3.5.8.2).
 - **Alternatives**: treat the message as a protocol error (clause 10) and trigger a failure procedure.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS38331.onInput`, `FiveGLean.TS38331.onExpiry`
@@ -3481,6 +3481,32 @@ monitor lets Reset, Error Indication and Private Message through before setup
 - **Affected Lean declarations**: `FiveGLean.TS38306.Rules.c4_2_7_2_576`
 - **Status**: open
 - **Decided by**: author, 2026-12-22
+
+### AMB-3833101: TS 38.331 radio link monitoring timers at suspension
+
+- **TS / clause**: TS 38.331, clause 5.3.8.3
+- **Version**: 19.4.0
+- **Kind**: omission
+- **Issue**: the actions upon `RRCRelease` with `suspendConfig` stop T380, T319, T316 and other timers, but neither T310, T312 nor T304. Read literally, a T310 started before the suspension keeps running in `RRC_INACTIVE` and, after a quick resume, declares a radio link failure for a cell on which no out-of-sync indication was seen.
+- **Interpretation chosen**: suspension also stops T304, T310 and T312: there is no SpCell in `RRC_INACTIVE`.
+- **Alternatives**: keep the timers running and ignore their expiry outside `RRC_CONNECTED`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.onRrcRelease`, `FiveGLean.TS38331.guarded_invariant`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
+
+### AMB-3833102: TS 38.331 RLC failure while waiting for RRCReestablishment
+
+- **TS / clause**: TS 38.331, clauses 5.3.10.3 and 5.3.7.2
+- **Version**: 19.4.0
+- **Kind**: underspecification
+- **Issue**: the RLC indication of the maximum number of retransmissions is radio link failure without any timer condition, so it applies while T301 runs; clause 5.3.7.2, which it then initiates again, does not stop T301.
+- **Interpretation chosen**: the re-establishment procedure is initiated again and T301 is stopped, so that only T311 guards it.
+- **Alternatives**: keep T301 running beside T311, or ignore the indication while T301 runs.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38331.initiateReestablishment`, `FiveGLean.TS38331.onInput`
+- **Status**: open
+- **Decided by**: formalisation thread, 2026-12-23
 
 ### AMB-9904: SDT: values of the variables when the parameter is not configured
 
@@ -8814,6 +8840,17 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: ignore the request
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS36423.EnDc.SnUe.onModification`
+
+### AMB-36423209: handover prepared at the target when the UE returns to the source
+
+- **TS / clause**: TS 36.423, clause 8.2.3.4
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: When the UE returns to the source eNB before the UE CONTEXT RELEASE, the source stops TX2RELOCoverall and goes on serving the UE. The text does not say that it cancels the handover, so the target may keep what it prepared.
+- **Interpretation chosen**: The source cancels the prepared handover with HANDOVER CANCEL (clause 8.2.4.1) when it goes on serving the UE.
+- **Alternatives**: the target releases the preparation on a timer of its own, which the specification does not define
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS36423.Mobility.SourceUe.onCancel`, `FiveGLean.E2E.Lte.X2.x2_without_cancel_keeps_preparation`
 
 ### AMB-3840101: TS 38.401 SFN formula lost in the conversion
 
