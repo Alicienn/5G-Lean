@@ -73,10 +73,14 @@ def pduTypeOf : Nat → Option PduType
 session type and QoS flow list. -/
 def readIes : List Nat := [130, 139, 134, 136]
 
+/-- Optional information elements that the model node may leave unused: additional UL tunnels
+(TS 38.413 clause 8.2.1.2), used only if the node splits the session. -/
+def unusedIes : List Nat := [126]
+
 def setupOf (os : Octets) : Option SetupTransfer := do
   let v ← (decodeTransfer 0 "PDUSessionResourceSetupRequestTransfer" os).1
   let ies := (decodeIes 0 "PDUSessionResourceSetupRequestTransfer" v).1
-  if !ies.all (readIes.contains ·.id) then none else
+  if !ies.all (fun i => readIes.contains i.id || unusedIes.contains i.id) then none else
   let ie (id : Nat) := (ies.find? (·.id == id)).map (·.val)
   let ulTnl ← ie 139 >>= tnlOf
   let pduType ← ie 134 >>= natOf >>= pduTypeOf

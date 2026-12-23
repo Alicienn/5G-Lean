@@ -19,6 +19,15 @@ fail wrong_dnn 247 nas.not-forwarded
 # UERANSIM UE processes it (TS 24.501 4.4.4.1, 4.4.4.2).
 fail wrong_slice 125 model.ue-accepts
 fail wrong_slice 268 model.ue-accepts
+# F8: PacketRusher answers a CONFIGURATION UPDATE COMMAND that asks for no acknowledgement.
+fail n2_handover 265 model.cu-complete
+fail xn_handover 234 model.cu-complete
+fail service_request 235 model.cu-complete
+# F9: PacketRusher sends no PDU SESSION RELEASE COMPLETE.
+fail n2_handover 581 model.release
+fail xn_handover 535 model.release
+fail service_request 637 model.release
+
 
 # Rules that each capture exercises: at least one check of each must pass.
 #   require <capture> <rule>
@@ -167,3 +176,135 @@ require wrong_dnn model.reg-complete
 require wrong_dnn model.cu-ie
 require wrong_dnn model.cu-complete
 require wrong_dnn model.cu-network
+require n2_handover nas.decode
+require xn_handover nas.decode
+require service_request nas.decode
+require n2_handover nas.decode
+require n2_handover nas.reencode
+require n2_handover sec.mac
+require n2_handover sec.ciphered
+require n2_handover ngap.ie-reencode
+require n2_handover ngap.message-reencode
+require n2_handover ngap.pdu-reencode
+require n2_handover ngap.ie-structure
+require n2_handover ngap.kgnb
+require n2_handover ngap.nh
+require n2_handover ngap.ho-carried
+require n2_handover ngap.ho-sessions
+require n2_handover ngap.s-nssai
+require n2_handover ngap.security-capability
+require n2_handover ngap.transfer-reencode
+require n2_handover machine.ics-accepted
+require n2_handover machine.handover
+require n2_handover machine.release-accepted
+require n2_handover machine.response
+require n2_handover sbi.n2-delivered
+require n2_handover sbi.n2-forwarded
+require n2_handover sbi.n1-delivered
+require n2_handover n3.upf-teid
+require n2_handover n3.gnb-teid
+require n2_handover model.amf-accepts
+require n2_handover model.ue-accepts
+require xn_handover ngap.ie-structure
+require xn_handover ngap.nh
+require xn_handover ngap.ps-source-id
+require xn_handover ngap.security-capability
+require xn_handover ngap.transfer-reencode
+require xn_handover machine.handover
+require xn_handover machine.release-accepted
+require xn_handover sbi.n2-delivered
+require xn_handover sbi.n2-forwarded
+require xn_handover n3.gnb-teid
+require service_request nas.decode
+require service_request sec.mac
+require service_request sec.ciphered
+require service_request ngap.ie-structure
+require service_request ngap.kgnb
+require service_request ngap.s-tmsi
+require service_request ngap.transfer-reencode
+require service_request machine.ics-accepted
+require service_request machine.release-accepted
+require service_request machine.response
+require service_request n3.upf-teid
+require service_request n3.gnb-teid
+require service_request n3.teid
+require service_request n3.qfi
+require service_request ue-ip.user-packet
+require service_request n3.teid
+require service_request n3.qfi
+require service_request ue-ip.user-packet
+require session nas.s-tmsi
+require service_request nas.s-tmsi
+
+# free5GC v4.3.0 as the core, same PacketRusher scenarios. F8 and F9 are PacketRusher again.
+# F10: the SMF of free5GC writes the PFCP message priority into the spare bits of octet 16.
+fail free5gc_n2_handover 528 model.cu-complete
+fail free5gc_n2_handover 855 n4.reencode
+fail free5gc_n2_handover 1018 n4.reencode
+fail free5gc_n2_handover 1095 n4.reencode
+fail free5gc_n2_handover 1189 model.release
+fail free5gc_xn_handover 518 model.cu-complete
+fail free5gc_xn_handover 831 n4.reencode
+fail free5gc_xn_handover 966 n4.reencode
+fail free5gc_xn_handover 1003 n4.reencode
+fail free5gc_xn_handover 1089 model.release
+fail free5gc_service_request 531 model.cu-complete
+fail free5gc_service_request 850 n4.reencode
+fail free5gc_service_request 993 n4.reencode
+fail free5gc_service_request 995 n4.reencode
+fail free5gc_service_request 1047 n4.reencode
+fail free5gc_service_request 1133 model.release
+
+require free5gc_n2_handover nas.decode
+require free5gc_n2_handover nas.reencode
+require free5gc_n2_handover sec.mac
+require free5gc_n2_handover sec.ciphered
+require free5gc_n2_handover ngap.ie-reencode
+require free5gc_n2_handover ngap.message-reencode
+require free5gc_n2_handover ngap.pdu-reencode
+require free5gc_n2_handover ngap.ie-structure
+require free5gc_n2_handover ngap.kgnb
+require free5gc_n2_handover ngap.nh
+require free5gc_n2_handover ngap.ho-carried
+require free5gc_n2_handover ngap.ho-sessions
+require free5gc_n2_handover ngap.s-nssai
+require free5gc_n2_handover ngap.security-capability
+require free5gc_n2_handover ngap.transfer-reencode
+require free5gc_n2_handover machine.ics-accepted
+require free5gc_n2_handover machine.handover
+require free5gc_n2_handover machine.release-accepted
+require free5gc_n2_handover machine.response
+require free5gc_n2_handover sbi.n2-delivered
+require free5gc_n2_handover sbi.n2-forwarded
+require free5gc_n2_handover sbi.n1-delivered
+require free5gc_n2_handover n3.upf-teid
+require free5gc_n2_handover n3.gnb-teid
+require free5gc_n2_handover model.amf-accepts
+require free5gc_n2_handover model.ue-accepts
+require free5gc_n2_handover model.pdu-setup-request
+require free5gc_xn_handover nas.decode
+require free5gc_xn_handover ngap.ie-structure
+require free5gc_xn_handover ngap.nh
+require free5gc_xn_handover ngap.ps-source-id
+require free5gc_xn_handover ngap.security-capability
+require free5gc_xn_handover ngap.transfer-reencode
+require free5gc_xn_handover machine.handover
+require free5gc_xn_handover machine.release-accepted
+require free5gc_xn_handover sbi.n2-delivered
+require free5gc_xn_handover sbi.n2-forwarded
+require free5gc_xn_handover n3.gnb-teid
+require free5gc_xn_handover model.pdu-setup-request
+require free5gc_service_request nas.decode
+require free5gc_service_request sec.mac
+require free5gc_service_request sec.ciphered
+require free5gc_service_request ngap.ie-structure
+require free5gc_service_request ngap.kgnb
+require free5gc_service_request ngap.s-tmsi
+require free5gc_service_request ngap.transfer-reencode
+require free5gc_service_request machine.ics-accepted
+require free5gc_service_request machine.release-accepted
+require free5gc_service_request machine.response
+require free5gc_service_request n3.upf-teid
+require free5gc_service_request n3.gnb-teid
+require free5gc_service_request nas.s-tmsi
+require free5gc_service_request model.pdu-setup-request

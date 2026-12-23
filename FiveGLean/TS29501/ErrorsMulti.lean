@@ -19,13 +19,11 @@ open FiveGLean.Spec
 /-! ## Error handling (clause 4.8) -/
 
 /-- An application error is mapped to the most similar 4xx (client side) or 5xx (server side) status. -/
-@[req "REQ-29501-4.8.1-001"]
 def mapApplicationError (clientSide : Bool) (similar : Nat) : Nat :=
   if clientSide then (if 400 ≤ similar && similar < 500 then similar else 400)
   else (if 500 ≤ similar && similar < 600 then similar else 500)
 
 /-- The mapped status is always an error status. -/
-@[req "REQ-29501-4.8.1-001"]
 theorem mapApplicationError_isError (c : Bool) (s : Nat) : isErrorStatus (mapApplicationError c s) = true := by
   cases c
   · by_cases h : (500 ≤ s ∧ s < 600)
@@ -50,13 +48,13 @@ structure ErrorInfo where
   invalidParams : List String := []
   deriving DecidableEq, Repr
 
-/-- Recommended content of the error information when the status code is not enough: the cause when
-available (in upper case with underscores), and the invalid parameters when the request is rejected
-because of them. -/
-@[req "REQ-29501-4.8.2-001" "REQ-29501-4.8.2-004" "REQ-29501-4.8.2-005" "REQ-29501-4.8.2-006"]
-def errorInfoRecommended (causeAvailable rejectedForInvalidParams : Bool) (e : ErrorInfo) : Bool :=
-  (!causeAvailable || (match e.cause with | some c => isUpperWithUnderscore c | none => false)) &&
-  (!rejectedForInvalidParams || !e.invalidParams.isEmpty)
+/-- Recommended content of the error information: the available cause in `cause`, and every
+parameter because of which the request is rejected in `invalidParams`. -/
+@[req "REQ-29501-4.8.2-004" "REQ-29501-4.8.2-006"]
+def errorInfoRecommended (availableCause : Option String) (rejectedParams : List String)
+    (e : ErrorInfo) : Bool :=
+  (match availableCause with | some c => e.cause == some c | none => true) &&
+  rejectedParams.all (fun p => e.invalidParams.contains p)
 
 /-- The `title` of a problem type does not change from occurrence to occurrence. -/
 @[req "REQ-29501-4.8.2-002"]
@@ -64,7 +62,6 @@ def titleStable (titlesOfSameProblemType : List String) : Bool :=
   titlesOfSameProblemType.all (fun t => t == titlesOfSameProblemType.headD t)
 
 /-- Documentation of the application errors of an API. -/
-@[req "REQ-29501-4.8.2-007" "REQ-29501-4.8.2-008" "REQ-29501-4.8.2-009" "REQ-29501-4.8.2-010"]
 def errorsDocumented (hasApplicationErrorsClause listedPerOperation allOperationsReturnProblemDetails
     additionalInfoViaExtended : Bool) : Bool :=
   hasApplicationErrorsClause && listedPerOperation && allOperationsReturnProblemDetails &&
@@ -87,7 +84,7 @@ def errorContentType : ErrorContent → String
   | .applicationSpecific => "application/json"
 
 /-- An API that needs more error information in a later release moves to Extended-ProblemDetails. -/
-@[req "REQ-29501-4.8.3-001" "REQ-29501-4.8.2-003"]
+@[req "REQ-29501-4.8.3-001"]
 def errorContentForRelease (needsAdditionalInfo : Bool) : ErrorContent :=
   if needsAdditionalInfo then .extendedProblemDetails else .problemDetails
 
@@ -117,22 +114,30 @@ structure PartialList where
   child : List Embedded
   deriving DecidableEq, Repr
 
-/-- A partial list always has a `self` link, a `next` link when it is not the last one, and
-`first`, `previous` and `last` links when such lists exist. -/
-@[req "REQ-29501-4.9.3-002" "REQ-29501-4.9.3-003" "REQ-29501-4.9.3-004"]
-def partialListLinksOk (isLast hasPrevious : Bool) (p : PartialList) : Bool :=
-  !p.self.isEmpty && (isLast || p.next.isSome) && (!hasPrevious || (p.previous.isSome && p.first.isSome))
-
-/-- The `child` array embeds each resource in an object with its own `self` link. -/
+/-- The `child` array of a partial list: each resource (URI and representation) is embedded in an
+object with its own `self` link. -/
 @[req "REQ-29501-4.9.3-005" "REQ-29501-4.9.3-006" "REQ-29501-4.9.3-007" "REQ-29501-4.9.3-008"]
-def childrenOk (p : PartialList) : Bool := p.child.all (fun e => !e.self.isEmpty)
+def embedChildren (resources : List (String × String)) : List Embedded :=
+  resources.map (fun r => { self := r.1, repr := r.2 })
 
-/-- The types added for partial lists, and the consumer retrieving the rest by GET on the links. -/
-@[req "REQ-29501-4.9.3-009" "REQ-29501-4.9.3-010" "REQ-29501-4.9.3-011" "REQ-29501-4.9.3-001"]
+/-- The `i`-th partial list of a collection split into `pages` (URI of the partial list and its
+resources): a `self` link, a `next` link unless it is the last one, and the `first`, `previous` and
+`last` links when those lists exist. -/
+@[req "REQ-29501-4.9.3-002" "REQ-29501-4.9.3-003" "REQ-29501-4.9.3-004"]
+def partialList (pages : List (String × List (String × String))) (i : Nat) : Option PartialList :=
+  (pages[i]?).map (fun page =>
+    { self := page.1
+      next := (pages[i + 1]?).map (·.1)
+      first := pages.head?.map (·.1)
+      previous := if i = 0 then none else (pages[i - 1]?).map (·.1)
+      last := pages.getLast?.map (·.1)
+      child := embedChildren page.2 })
+
+/-- The request that retrieves the remaining part of the resources: a GET on the `next` link. -/
+@[req "REQ-29501-4.9.3-011"]
 def nextRequest (p : PartialList) : Option (Method × String) := p.next.map (fun u => (.get, u))
 
 /-- A last partial list triggers no further request. -/
-@[req "REQ-29501-4.9.3-011"]
 theorem last_list_no_request (p : PartialList) (h : p.next = none) : nextRequest p = none := by
   simp [nextRequest, h]
 
@@ -144,22 +149,21 @@ structure LinkList where
   self : String
   deriving DecidableEq, Repr
 
-/-- The links-only representation has exactly one link per requested resource. -/
-@[req "REQ-29501-4.9.4-002" "REQ-29501-4.9.4-003" "REQ-29501-4.9.4-004" "REQ-29501-4.9.4-001"]
-def linkListOk (requested : List String) (l : LinkList) : Bool :=
-  l.item.map (·.href) == requested && !l.self.isEmpty
+/-- The links-only representation has exactly one link per requested resource, and a `self` link
+with the URI of the returned representation. -/
+@[req "REQ-29501-4.9.4-002" "REQ-29501-4.9.4-003" "REQ-29501-4.9.4-004"]
+def linkListOk (requested : List String) (returnedUri : String) (l : LinkList) : Bool :=
+  l.item.map (·.href) == requested && l.self == returnedUri
 
 /-- A consumer receiving the links sends one GET per resource URI. -/
 @[req "REQ-29501-4.9.4-005"]
 def requestsFromLinks (l : LinkList) : List (Method × String) := l.item.map (fun x => (.get, x.href))
 
 /-- One GET per returned link. -/
-@[req "REQ-29501-4.9.4-005"]
 theorem requests_length (l : LinkList) : (requestsFromLinks l).length = l.item.length := by
   simp [requestsFromLinks]
 
 /-- Direct delivery: the response body is an array of the representations. -/
-@[req "REQ-29501-4.9.1-001" "REQ-29501-4.9.1-002" "REQ-29501-4.9.2-001"]
 def directDeliveryOk (requested : List String) (returned : List String) : Bool := requested == returned
 
 /-- The delivery options. -/
@@ -167,43 +171,58 @@ inductive Delivery where
   | direct | iterative | linksOnly | serverPush
   deriving DecidableEq, Repr
 
-/-- Choice of the delivery: Server Push when the consumer sent `SETTINGS_ENABLE_PUSH = 1`, free
-choice otherwise, iterative delivery for a large number of resources. -/
-@[req "REQ-29501-4.9.6-001" "REQ-29501-4.9.6-002" "REQ-29501-4.9.6-003" "REQ-29501-4.9.6-004"]
-def chooseDelivery (enablePush : Option Nat) (large : Bool) (operatorPrefersPush : Bool) : Delivery :=
-  match enablePush with
-  | some 1 => .serverPush
-  | some _ => if large then .iterative else .direct
-  | none => if operatorPrefersPush then .serverPush else if large then .iterative else .direct
-
-/-- With `SETTINGS_ENABLE_PUSH = 1` the Server Push is chosen. -/
+/-- A consumer that announced `SETTINGS_ENABLE_PUSH = 1` should be served with Server Push. -/
 @[req "REQ-29501-4.9.6-003"]
-theorem push_chosen (large op : Bool) : chooseDelivery (some 1) large op = .serverPush := rfl
+def recommendedDelivery (enablePush : Option Nat) : Option Delivery :=
+  if enablePush = some 1 then some .serverPush else none
+
+/-- Whether the producer may use Server Push: when the consumer announced `1`, as it decides when the
+consumer announced nothing, and not when the consumer disabled push with `0`. -/
+@[req "REQ-29501-4.9.6-004" "REQ-29501-4.9.5-005"]
+def pushAllowed (enablePush : Option Nat) (producerDecides : Bool) : Bool :=
+  match enablePush with
+  | some v => v == 1
+  | none => producerDecides
 
 /-- Indirect delivery with Server Push only if the consumer indicated support through supported features. -/
-@[req "REQ-29501-4.9.6-005" "REQ-29501-4.9.5-001"]
+@[req "REQ-29501-4.9.6-005"]
 def pushAllowedIndirect (indirect negotiated : Bool) : Bool := !indirect || negotiated
 
-/-- An HTTP/2 Server Push: a `PUSH_PROMISE` per resource (a GET targeting its URI, on a reserved
-stream), a push response on the same stream, and the links in DATA frames. -/
+/-- A `PUSH_PROMISE` frame: the request it announces and the reserved stream. -/
+structure PushPromise where
+  /-- Reserved stream identifier. -/
+  stream : Nat
+  /-- Method of the promised request. -/
+  method : Method
+  /-- Target URI of the promised request. -/
+  uri : String
+  deriving DecidableEq, Repr
+
+/-- What the producer sends to transfer resources by HTTP/2 Server Push. -/
 structure PushExchange where
-  /-- Resource URIs promised by `PUSH_PROMISE` frames. -/
-  promised : List String
-  /-- Resource URIs delivered by push responses on the reserved streams. -/
-  delivered : List String
+  /-- `PUSH_PROMISE` frames. -/
+  promises : List PushPromise
+  /-- Push responses: stream and representation. -/
+  responses : List (Nat × String)
   /-- URIs of the links sent in DATA frames. -/
   linksInData : List String
   deriving DecidableEq, Repr
 
-/-- Each promise is answered by a push response and appears among the links of the DATA frames. -/
+/-- The exchange transfers `resources` (URI and representation): one `PUSH_PROMISE` with a GET for
+each URI on its own reserved stream, the push response with the representation on that stream, and
+the link of each resource in the DATA frames. -/
 @[req "REQ-29501-4.9.5-002" "REQ-29501-4.9.5-003" "REQ-29501-4.9.5-004" "REQ-29501-4.9.5-006"]
-def pushConforms (x : PushExchange) : Bool :=
-  x.promised.all (fun u => x.delivered.contains u && x.linksInData.contains u)
+def pushConforms (resources : List (String × String)) (x : PushExchange) : Bool :=
+  x.promises.map (·.uri) == resources.map (·.1) &&
+  decide (x.promises.map (·.stream)).Nodup &&
+  x.promises.all (fun p => p.method == .get &&
+    resources.any (fun r => r.1 == p.uri && x.responses.lookup p.stream == some r.2)) &&
+  resources.all (fun r => x.linksInData.contains r.1)
 
-/-- The consumer may disable push, and may fetch a resource it did not receive in time. -/
-@[req "REQ-29501-4.9.5-005" "REQ-29501-4.9.5-007"]
-def consumerPushAction (disablePush : Bool) (receivedInTime : Bool) (uri : String) :
-    Option (Method × String) :=
-  if disablePush || receivedInTime then none else some (.get, uri)
+/-- A consumer that did not receive a resource in time may request it with the URI it got in the
+`PUSH_PROMISE`. -/
+@[req "REQ-29501-4.9.5-007"]
+def consumerPushAction (receivedInTime : Bool) (uri : String) : Option (Method × String) :=
+  if receivedInTime then none else some (.get, uri)
 
 end FiveGLean.TS29501

@@ -133,7 +133,6 @@ structure BsrLch where
 /-- Channels of an LCG that hold data: a logical channel is allocated to an LCG
 using `logicalChannelGroup` (the field `lcg`), and only channels of an LCG count in
 the buffer status. -/
-@[req "REQ-38321-5.4.5-001"]
 def BsrLch.buffered (c : BsrLch) : Bool := c.lcg.isSome && decide (0 < c.data)
 
 /-- The trigger condition of a regular BSR when UL data becomes available for
@@ -430,6 +429,7 @@ def cancelOnTransmission (s : BsrState) (format : BsrFormat) (covers : Bool) :
   if !format.isTruncated && covers then (s.clearTriggers, [.cancelSr]) else (s, [])
 
 /-- The handler of the BSR procedure. -/
+@[req "REQ-38321-5.4.5-036"]
 def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     TEvent BsrInput BsrTimer → BsrState × List (TimerCmd BsrTimer) × List BsrOutput
   | .input (.setData id n) =>
@@ -498,7 +498,6 @@ theorem pduWithBsr_cancels (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState
   simp [bsrHandle, cancelOnTransmission, h, anyTriggered, BsrState.clearTriggers]
 
 /-- A grant for new data restarts `retxBSR-Timer`. -/
-@[req "REQ-38321-5.4.5-036"]
 theorem newDataGrant_restarts_retx (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     (bsrHandle cfg ctx s (.input .newDataGrant)).2.1 = [.start .retx cfg.retxTicks] := rfl
 

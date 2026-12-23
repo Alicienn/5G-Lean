@@ -35,6 +35,7 @@ def JsonVal.isSimple : JsonVal → Bool
 mutual
 /-- Number of leaves: a simple value is one leaf, an array of simple values is one leaf in total,
 objects and arrays of structures are branches. -/
+@[req "REQ-29501-6.2-004" "REQ-29501-6.2-005"]
 def JsonVal.leaves : JsonVal → Nat
   | .prim _ => 1
   | .obj fs => leavesFields fs
@@ -54,6 +55,7 @@ end
 mutual
 /-- Nesting level of a value used as attribute: a leaf or an array of simple values is level 1; a
 branch is level 1 and its attributes are at the next level. -/
+@[req "REQ-29501-6.2-008" "REQ-29501-6.2-009" "REQ-29501-6.2-010"]
 def JsonVal.level : JsonVal → Nat
   | .prim _ => 1
   | .obj fs => 1 + levelFields fs
@@ -106,20 +108,17 @@ def receive (bodyOctets : Nat) (v : JsonVal) : Reception :=
   if v.keysUnique && withinLimits bodyOctets v then .accepted else .rejected
 
 /-- A message with a duplicated name in an object is rejected. -/
-@[req "REQ-29501-6.2-012"]
 theorem duplicate_rejected (n : Nat) (a b : JsonVal) :
     receive n (.obj [("k", a), ("k", b)]) = .rejected := by
   have h : List.eraseDups ["k", "k"] = ["k"] := by decide
   simp [receive, JsonVal.keysUnique, h]
 
 /-- Counting rules for leaves and levels. -/
-@[req "REQ-29501-6.2-004" "REQ-29501-6.2-005" "REQ-29501-6.2-008" "REQ-29501-6.2-009"]
 theorem simple_array_counts (es : List JsonVal) (h : es.all JsonVal.isSimple = true) :
     (JsonVal.arr es).leaves = 1 ∧ (JsonVal.arr es).level = 1 := by
   simp [JsonVal.leaves, JsonVal.level, h]
 
 /-- The attributes of a data structure are at the second level. -/
-@[req "REQ-29501-6.2-010"]
 theorem struct_attrs_second_level (k : String) :
     (JsonVal.obj [(k, .prim "x")]).level = 2 := by
   simp [JsonVal.level, levelFields, JsonVal.level]
@@ -128,12 +127,10 @@ theorem struct_attrs_second_level (k : String) :
 network function implementing a service-based interface follows them; the OpenAPI files carry all
 information needed to parse the bodies; the information to be confidentiality protected on N32 is
 identified by the mechanism of TS 29.573. -/
-@[req "REQ-29501-6.2-001" "REQ-29501-6.2-002" "REQ-29501-6.3-001" "REQ-29501-6.3-002"]
 def guidelinesFollowed (formatsDefined openApiComplete implementsSbi : Bool) : Bool :=
   !implementsSbi || (formatsDefined && openApiComplete)
 
 /-- N32 protection: the type of information carried by each IE is identified even when field names differ. -/
-@[req "REQ-29501-6.3-003" "REQ-29501-6.3-004" "REQ-29501-6.3-005"]
 def n32Identified (fieldNamesDiffer : Bool) (mechanismIdentifiesType : Bool) : Bool :=
   !fieldNamesDiffer || mechanismIdentifiesType
 
