@@ -124,6 +124,10 @@ conversion leaves blank).
 | 29.531 | 6.1.6.2.2 | `FiveGLean.TS29531.targetCandidates` | none | selection of Target NSSAI S-NSSAIs follows TS 23.501 clause 5.3.4.3.3, only referenced by this TS | spec (TS 23.501 clause 5.3.4.3.3) |
 | 29.531 | 5.2.1 | `FiveGLean.TS29531.homeNssfAddress` | none | self-constructed NSSF FQDN format of TS 23.003 | spec (TS 23.003 clause 28.3.2.4.2) |
 | 29.531 | 6.2.3.2.3 | `FiveGLean.TS29531.avPut` | none | choice: the whole PUT is rejected when any provided S-NSSAI is unsupported in the PLMN | unchecked |
+| 29.561 | 22.3.2, 22.3.4, 22.3.5 | `FiveGLean.TS29561.varint`, `readVarint` | none | the QUIC variable length integer is RFC 9000 clause 16, not converted here | unchecked |
+| 29.561 | 22.3.5 | `FiveGLean.TS29561.moqHeader`, `readMoqHeader` | none | the Key-Value-Pair is taken as varint type, varint length, value (draft-ietf-moq-transport), only Type, Length and Value are named in the text | unchecked |
+| 29.561 | 22.3.4 | `FiveGLean.TS29561.Forwarded.first` | none | the bit positions of the QUIC short header first octet are RFC 9000 clause 17.3.1 | unchecked |
+| 29.561 | 22.3.3 | `FiveGLean.TS29561.udpOption`, `readUdpOption` | none | the UDP option length counting the Kind and Length octets is RFC 9868 | unchecked |
 | 36.133 | 9.1.4, 9.1.7, 9.1.17.1, 7.2.2 | `FiveGLean.TS36133.rsrpReport`, `rsrqReport`, `rsSinrReport`, `timerToleranceMs` | 3613301 | comparison signs of the tables lost in the conversion, restored by analogy | spec (rendered tables) |
 | 36.133 | 8.1.2.4.21.1.1, 8.17.4.1 | `FiveGLean.TS36133.periodMs`, `highSpeedStepMs` | | multiplication signs of the period tables lost ("Ceil(81.5)" read as ceil(8 x 1.5), "8 Max" as 8 x Max) | spec (rendered tables) |
 | 36.133 | 9.1.4, 9.1.7, 9.1.17.1, 7.2.2 | `FiveGLean.TS36133.rsrpReport`, `rsrqReport`, `rsSinrReport`, `timerToleranceMs` | 3613301 | comparison signs of the tables lost in the conversion, restored by analogy | spec |
@@ -163,10 +167,11 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
-| 29.561 | 22.3.2, 22.3.4, 22.3.5 | `FiveGLean.TS29561.varint`, `readVarint` | none | the QUIC variable length integer is RFC 9000 clause 16, not converted here | unchecked |
-| 29.561 | 22.3.5 | `FiveGLean.TS29561.moqHeader`, `readMoqHeader` | none | the Key-Value-Pair is taken as varint type, varint length, value (draft-ietf-moq-transport), only Type, Length and Value are named in the text | unchecked |
-| 29.561 | 22.3.4 | `FiveGLean.TS29561.Forwarded.first` | none | the bit positions of the QUIC short header first octet are RFC 9000 clause 17.3.1 | unchecked |
-| 29.561 | 22.3.3 | `FiveGLean.TS29561.udpOption`, `readUdpOption` | none | the UDP option length counting the Kind and Length octets is RFC 9868 | unchecked |
+| 36.413 | 8.12.4.2 | `FiveGLean.TS36413.pwsFailure` | - | the MME behaviour is delegated to TS 23.041; only "record the failed cells" is modelled | unchecked |
+| 36.413 | 8.2.3, 8.3 | `FiveGLean.TS36413.mmeHandleReport` | - | delegated to TS 23.401: usage reports appended to charging data, location and paging information replaced | unchecked |
+| 36.413 | 8.10.2.2, 8.10.4.2 | `FiveGLean.TS36413.TraceControl.mmeOnFailure`, `anonymise` | - | delegated to TS 32.422: a failed trace reference is dropped, the privacy indicator removes the subscriber identity | unchecked |
+| 36.413 | 8.16.2.1 | `FiveGLean.TS36413.Son.sonReports` | - | delegated to TS 36.300 and TS 38.300: reports are handed to the SON function | unchecked |
+| 36.413 | 9.2.1.110 | `FiveGLean.TS36413.pagingAttemptCount` | - | the value is delegated to TS 36.300: previous attempts plus one, capped at the IE range | unchecked |
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
