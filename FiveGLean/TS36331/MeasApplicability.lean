@@ -56,7 +56,7 @@ def listed (l : Lists) (c : Nat) : Bool :=
 
 /-- Is the target applicable to an E-UTRA measurement identity? -/
 @[req "REQ-36331-5.5.4.1-002" "REQ-36331-5.5.4.1-003" "REQ-36331-5.5.4.1-004"
-  "REQ-36331-5.5.4.1-005"]
+  "REQ-36331-5.5.4.1-005" "REQ-36331-5.5.4.1-006" "REQ-36331-5.5.4.1-007" "REQ-36331-5.5.4.1-008"]
 def applicable (k : Kind) (l : Lists) : Target → Bool
   | .neighbour c =>
     match k with
@@ -71,7 +71,6 @@ def applicable (k : Kind) (l : Lists) : Target → Bool
   | .rmtcResource => k == .rssi
 
 /-- Serving cell events consider only the serving cell. -/
-@[req "REQ-36331-5.5.4.1-006"]
 theorem serving_only (l : Lists) (c : Nat) :
     applicable .servingOnly l (.neighbour c) = false ∧
       applicable .servingOnly l .serving = true := by
@@ -79,7 +78,6 @@ theorem serving_only (l : Lists) (c : Nat) :
 
 /-- CSI-RS identities are those configured; the RSSI resource is the one of the
 timing configuration. -/
-@[req "REQ-36331-5.5.4.1-007" "REQ-36331-5.5.4.1-008"]
 theorem resources (l : Lists) (r : Nat) :
     applicable .csiRs l (.csiRsResource r) = l.csiRs.contains r ∧
       applicable .rssi l .rmtcResource = true := by

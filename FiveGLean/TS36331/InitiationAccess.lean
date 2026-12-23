@@ -32,7 +32,8 @@ structure Selection where
 /-- Paging uses category 0, a notification area update 8, or 2 with an ongoing
 emergency service, and otherwise the upper layers decide. -/
 @[req "REQ-36331-5.3.3.2-022" "REQ-36331-5.3.3.2-023" "REQ-36331-5.3.3.2-028"
-  "REQ-36331-5.3.3.2-029"]
+  "REQ-36331-5.3.3.2-029" "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-024" "REQ-36331-5.3.3.2-026"
+  "REQ-36331-5.3.3.2-027"]
 def select (t : Trigger) (emergencyOngoing : Bool) : Selection :=
   match t with
   | .upperLayers c => ⟨c, false⟩
@@ -41,11 +42,9 @@ def select (t : Trigger) (emergencyOngoing : Bool) : Selection :=
 
 /-- A notification area update with an ongoing emergency service uses category 2
 and the resume cause emergency. -/
-@[req "REQ-36331-5.3.3.2-026" "REQ-36331-5.3.3.2-027"]
 theorem rnau_emergency : select .rnau true = ⟨some 2, true⟩ := rfl
 
 /-- The upper layers' category is used when they give one. -/
-@[req "REQ-36331-5.3.3.2-021" "REQ-36331-5.3.3.2-024"]
 theorem upper_category (c : Nat) (e : Bool) :
     (select (.upperLayers (some c)) e).category = some c := rfl
 

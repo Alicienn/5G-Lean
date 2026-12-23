@@ -74,7 +74,8 @@ structure Keys where
 
 /-- The keys for each handover type. -/
 @[req "REQ-36331-5.4.2.3-021" "REQ-36331-5.4.2.3-022" "REQ-36331-5.4.2.3-023"
-  "REQ-36331-5.4.2.3-024" "REQ-36331-5.4.2.3-029"]
+  "REQ-36331-5.4.2.3-024" "REQ-36331-5.4.2.3-029" "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026"
+  "REQ-36331-5.4.2.3-027" "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-030"]
 def keys (t : HandoverType) (keyChange nasContainer : Bool) (ncc : Nat) : Keys :=
   match t with
   | .fivegcToEpc => ⟨.mappedKasme, some ncc, false, true⟩
@@ -86,14 +87,12 @@ def keys (t : HandoverType) (keyChange nasContainer : Bool) (ncc : Nat) : Keys :
 
 /-- Intra 5GC the chaining count is stored whichever key is used, and a key
 change takes `KAMF`. -/
-@[req "REQ-36331-5.4.2.3-025" "REQ-36331-5.4.2.3-026" "REQ-36331-5.4.2.3-027"]
 theorem intra5gc_stores (b c : Bool) (n : Nat) :
     (keys .intra5gc b c n).storedNcc = some n ∧
       ((keys .intra5gc b c n).source = if b then .kamf else .chaining n) := by
   cases b <;> simp [keys]
 
 /-- Into EPC or 5GC the NAS container or security parameter goes up. -/
-@[req "REQ-36331-5.4.2.3-028" "REQ-36331-5.4.2.3-030"]
 theorem nas_forwarded (b c : Bool) (n : Nat) :
     (keys .epcTo5gc b c n).nasToUpper = true ∧ (keys .interRat b c n).nasToUpper = true :=
   ⟨rfl, rfl⟩

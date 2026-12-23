@@ -67,11 +67,10 @@ def resumeSteps (s : State) : Actions :=
     suspendSrb1 := !s.earlyReactivation }
 
 /-- An `RRCConnectionRequest` is pending. -/
-@[req "REQ-36331-5.3.3.5-014"]
 def setupSteps : Actions := { resetMac := true, releaseMacConfig := true, reestablishRlc := true }
 
 /-- Reselection while T300 runs: stop it, clean up and inform upper layers. -/
-@[req "REQ-36331-5.3.3.5-009" "REQ-36331-5.3.3.5-015"]
+@[req "REQ-36331-5.3.3.5-009" "REQ-36331-5.3.3.5-015" "REQ-36331-5.3.3.5-014"]
 def onT300 (s : State) : Actions :=
   if s.running.contains 300 then
     { (if s.resumePending then resumeSteps s else setupSteps) with
