@@ -171,3 +171,5 @@ conversion leaves blank).
 | 24.229 | 5.7.1.x, 5.10, 5.11 | "Type1"/"Type2"/"Type3" prefixes of "orig-ioi" and "term-ioi" values (AsGeneral.lean, AsRoles.lean, Mgcf.lean, Ecscf.lean) | | the value encoding of TS 32.260 / RFC 7315 is written from memory | unchecked |
 | 24.229 | 5.7.1.19.2 | "application/load-control+xml" body type (AsServices.lean) | | MIME type of RFC 7200, not in the converted specifications | unchecked |
 | 24.229 | 5.11.4.2 | "application/dialog-info+xml" body type (Ecscf.lean) | | MIME type of RFC 4235 | unchecked |
+| 24.302 | 7.2.2.1 | `FiveGLean.TS24302.Tunnel.idrType` | none | ID_FQDN = 2 comes from IETF RFC 7296 | unchecked |
+| 24.302 | 6.4.2.6.2 | `FiveGLean.TS24302.Twan.linkLocal` | none | the FE80::/64 link local prefix comes from IETF RFC 4291 | unchecked |

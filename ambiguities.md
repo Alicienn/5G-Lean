@@ -6764,6 +6764,50 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29244.Ie.mptcpAddressInformation`
 
+### AMB-2430201: TS 24.302 ePDG selection has no rule for a UE that is neither attached via 3GPP nor using WLAN
+
+- **TS / clause**: TS 24.302, clause 7.2.1.3
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: In a visited country, with selection information provisioned, the rules cover a UE attached to a PLMN via 3GPP access and a UE using a WLAN. A UE in neither situation is not covered.
+- **Interpretation chosen**: The model returns an explicit `unspecified` result and states it as a theorem (`gap_without_wlan`).
+- **Alternatives**: Fall back to the Home ePDG identifier or to the Operator Identifier FQDN.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EpdgSelection.select`
+
+### AMB-2430202: TS 24.302 annex J writes the emergency number replacement field in two label orders
+
+- **TS / clause**: TS 24.302, annex J.2
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: The positive case reads "<emergency-type>.<emergency-number>.sos..." and the negative case "<emergency-number>.<emergency-type>.sos...". The base domain is also written "pub.3gppnework.org".
+- **Interpretation chosen**: The model keeps a record as a number and a type and does not fix the label order.
+- **Alternatives**: Either order, as TS 23.003 defines it.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.EmergencyNumbers.afterDns`
+
+### AMB-2430203: TS 24.302 multi-connection emergency clause also answers SCM_REQUEST
+
+- **TS / clause**: TS 24.302, clause 6.4.3.5.3A
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: In the multi-connection mode emergency clause, a request with SCM_REQUEST is answered by SCM_RESPONSE carrying TWAG control plane addresses, which a single-connection mode UE does not use (it needs the user plane MAC address).
+- **Interpretation chosen**: The model follows clause 6.4.3.5.2A for SCM and uses control plane addresses for MCM only.
+- **Alternatives**: Send control plane addresses to an SCM UE as written.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.TwanMessages.emergency`
+
+### AMB-2430204: TS 24.302 does not say which TFT error wins when several apply
+
+- **TS / clause**: TS 24.302, clauses 7.2.7.3.3 and 7.2.7.3.5
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: underspecification
+- **Issue**: Four groups of checks give four error types, without an order between them.
+- **Interpretation chosen**: Syntax of the operation, then semantics of the operation, then duplicate identifiers, then the checks on the resulting TFT (conflicts, uplink filter, precedence, reserved identifier).
+- **Alternatives**: Any other order; an implementation may report another of the applicable errors.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS24302.Tft.modify`, `FiveGLean.TS24302.Tft.establish`
+
 ### AMB-2450201: TS 24.502 averaging window for delay critical GBR
 
 - **TS / clause**: TS 24.502, clause 9.3.1.1
