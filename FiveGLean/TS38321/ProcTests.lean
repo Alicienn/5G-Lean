@@ -213,10 +213,14 @@ def init2 : RaInitFacts := { bwpOnly2Step := true }
 def cfg2 : RaConfig := { cfgRa with msgATransMax := some 1, preambleTransMaxTwoStep := 5, msgAPreambleReceivedTargetPower := -90, msgAPowerRampingStep := 2 }
 
 #guard (initVars cfg2 .other init2).transMax == 5
--- The suspension of the power ramping counter is not a condition for an MSGA
--- (clause 5.1.3a): the counter of the second MSGA is still incremented.
-#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2), ev .preambleTransmitted,
-    ev .suspendPowerRamping] ++ TimedMachine.ticks 10 ++ TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 2
+-- A second MSGA on the same SSB ramps the power (clause 5.1.3a), unless lower layers notified
+-- the suspension of the ramping counter.
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2),
+    ev .preambleTransmitted] ++ TimedMachine.ticks 10 ++
+    TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 2
+#guard (runRa { cfg2 with msgATransMax := none } ([ev (.initiate .other true init2 facts2),
+    ev .preambleTransmitted, ev .suspendPowerRamping] ++ TimedMachine.ticks 10 ++
+    TimedMachine.ticks 1)).1.st.v.powerRampingCounter == 1
 #guard hasOut (runRa cfg2 [ev (.initiate .other true init2 facts2)])
   (.txMsgA 40 {} 1 17921 (-90) 0 (some 2))
 -- successRAR with a matching identity completes the procedure.
@@ -450,6 +454,18 @@ def cfgSbfd : RaConfig :=
 #guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} true == -90
 #guard indicatedTargetPower4 { cfgRa with sbfdDual := some (-90) } {} false == -100
 #guard indicatedTargetPower4 cfgRa { bfrTargetPower := some (-88) } false == -88
+-- `ra-Prioritization` of `rach-ConfigDedicated` applies to reconfiguration with sync (DAPS
+-- handover included) and SCG activation, not to recovery with an LTM candidate configuration.
+def cfgDedPrio : RaConfig := { cfgRa with prio4 := { dedicated := some { step := some 6 } } }
+#guard (initVars cfgDedPrio .reconfWithSync {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .dapsHandover {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .scgActivation {}).powerRampingStep == 6
+#guard (initVars cfgDedPrio .reconfWithSync { ltmRecovery := true }).powerRampingStep == 2
+#guard (initVars cfgRa .dapsHandover { reconfCfra4 := true, bwpOnly2Step := true }).raType ==
+  .fourStep
+-- The dual SBFD target power applies when the single configuration has no value of its own.
+#guard targetPower4 { cfgRa with sbfdSingle := some none, sbfdDual := some (-90) }
+  { roType := .second } == -90
 #guard (onRar cfgSbfd (rarState true) { rapidMatches := true, ulGrantInSbfd := true }).2.2.contains
   (.indicateTargetPower (-95))
 #guard (onMsgB cfg2 { phase := .awaitMsgB, facts := facts2 } { fallbackMatches := true }).2.2.contains

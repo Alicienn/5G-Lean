@@ -50,28 +50,34 @@ structure Periodical where
   reportAmount : Nat := 1
   deriving Repr, DecidableEq
 
+/-- With `reportAmount` above 1 the first report waits for the SpCell (or the
+serving relay); a single report waits for the strongest cell or relay too. -/
+@[req "REQ-38331-5.5.4.1-074" "REQ-38331-5.5.4.1-075"]
+def amountReport (reportAmount : Nat) : FirstReport :=
+  if 1 < reportAmount then .spCellAvailable else .spCellAndStrongestAvailable
+
 /-- What the first periodical report waits for. -/
-@[req "REQ-38331-5.5.4.1-071" "REQ-38331-5.5.4.1-072" "REQ-38331-5.5.4.1-073"
-  "REQ-38331-5.5.4.1-074"]
+@[req "REQ-38331-5.5.4.1-071" "REQ-38331-5.5.4.1-072" "REQ-38331-5.5.4.1-073"]
 def firstReport (p : Periodical) : FirstReport :=
   if p.rssi then .afterRssiDuration
   else if p.ulDelay || p.ulExcessDelay then .firstDrbResult
-  else if 1 < p.reportAmount then .spCellAvailable
-  else .spCellAndStrongestAvailable
+  else amountReport p.reportAmount
 
-/-- A single report waits for the strongest cell too. -/
-@[req "REQ-38331-5.5.4.1-075"]
-theorem single_report_waits_for_neighbour :
-    firstReport {} = .spCellAndStrongestAvailable := rfl
-
+/-- A periodical sidelink configuration: an entry once a first result is
+available, reported with the SpCell and CBR results. -/
 @[req "REQ-38331-5.5.4.1-078" "REQ-38331-5.5.4.1-079" "REQ-38331-5.5.4.1-080"]
-def sidelinkPeriodical : Entry × FirstReport := (newEntry, .spCellAndCbrAvailable)
+def sidelinkPeriodical (resultAvailable : Bool) : Option (Entry × FirstReport) :=
+  if resultAvailable then some (newEntry, .spCellAndCbrAvailable) else none
 
+/-- `cli-Periodical`: the first report goes with the first CLI resource. -/
 @[req "REQ-38331-5.5.4.1-090" "REQ-38331-5.5.4.1-091" "REQ-38331-5.5.4.1-092"]
-def cliPeriodical : Entry × FirstReport := (newEntry, .anyCliResource)
+def cliPeriodical (resultAvailable : Bool) : Option (Entry × FirstReport) :=
+  if resultAvailable then some (newEntry, .anyCliResource) else none
 
+/-- `rxTxPeriodical`: reported at once. -/
 @[req "REQ-38331-5.5.4.1-093" "REQ-38331-5.5.4.1-094" "REQ-38331-5.5.4.1-095"]
-def rxTxPeriodical : Entry × FirstReport := (newEntry, .immediately)
+def rxTxPeriodical (resultAvailable : Bool) : Option (Entry × FirstReport) :=
+  if resultAvailable then some (newEntry, .immediately) else none
 
 /-! ## CLI events -/
 
@@ -98,11 +104,18 @@ def cliLeave (e : Entry) (leaving : List Nat) (reportOnLeave : Bool) : Result :=
     else { entry := some { e with triggered := rest }, report := reportOnLeave }
   else { entry := some e }
 
+/-- A list that becomes empty removes the entry and stops its periodical
+timer. -/
 @[req "REQ-38331-5.5.4.1-089"]
-theorem last_resource_stops_timer (r : Nat) (rep : Bool) :
-    cliLeave { triggered := [r] } [r] rep =
-      { entry := none, report := rep, stopPeriodical := true } := by
-  simp [cliLeave]
+theorem emptied_list_stops_timer (e : Entry) (leaving : List Nat) (b : Bool)
+    (h : (cliLeave e leaving b).entry = none) : (cliLeave e leaving b).stopPeriodical = true := by
+  unfold cliLeave at h ⊢
+  split at h
+  · dsimp only at h ⊢
+    split at h
+    · next hr => simp_all
+    · simp at h
+  · simp at h
 
 theorem entering_again_is_silent (e : Entry) (l : List Nat) (h : ∀ r ∈ l, r ∈ e.triggered) :
     (cliEnter (some e) l).report = false := by
@@ -175,20 +188,23 @@ def cgiAcquired (sib1OrAbsent : Bool) : CgiOutcome :=
   if sib1OrAbsent then ⟨{ entry := some newEntry, report := true }, true⟩
   else ⟨{ entry := none }, false⟩
 
+/-- On expiry of T321 the identity gets a new entry and is reported. -/
 @[req "REQ-38331-5.5.4.1-108" "REQ-38331-5.5.4.1-109" "REQ-38331-5.5.4.1-110"]
-def t321Expired : Result := { entry := some newEntry, report := true }
+def t321Expired (reportList : List (Nat × Entry)) (measId : Nat) :
+    List (Nat × Entry) × Bool :=
+  ((measId, newEntry) :: reportList.filter (·.1 != measId), true)
 
 @[req "REQ-38331-5.5.4.1-111"]
 def t322Expired (e : Entry) : Result := { entry := some e, report := true }
 
-theorem cgi_always_answered (b : Bool) (h : b = false) :
-    (cgiAcquired b).result.report = false ∧ t321Expired.report = true := by
-  subst h
-  exact ⟨rfl, rfl⟩
+theorem cgi_always_answered (b : Bool) (h : b = false) (l : List (Nat × Entry)) (m : Nat) :
+    (cgiAcquired b).result.report = false ∧ (t321Expired l m).2 = true := by
+  simp [cgiAcquired, t321Expired, h]
 
 /-! ## Examples -/
 
 #guard firstReport { reportAmount := 4 } = .spCellAvailable
+#guard firstReport {} = .spCellAndStrongestAvailable
 #guard (cliEnter none [3]).report = true
 #guard onExpiry { n := some 1, triggered := [4, 5], reported := [4] } 0 2 = .silent 1 true
 #guard (cliLeave { triggered := [1, 2] } [1] false).entry = some { triggered := [2] }

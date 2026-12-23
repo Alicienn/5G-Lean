@@ -71,14 +71,24 @@ def positioningAndCommon (a : Ability) (f : Nat) : List Action :=
   (if a.prsTransmit then [.usePool f .prsTx] else []) ++
   [.measureCbr f, .useSynchronisation f]
 
+/-- Which of the sidelink bearer lists `sl-ConfigDedicatedNR` includes. -/
+structure BearerLists where
+  radioBearerRelease : Bool := false
+  rlcBearerRelease : Bool := false
+  rlcBearerReleaseExt : Bool := false
+  radioBearerAddMod : Bool := false
+  rlcBearerAddMod : Bool := false
+  rlcBearerAddModExt : Bool := false
+  deriving Repr, DecidableEq
+
 /-- Sidelink DRB and RLC bearer releases, then additions. -/
 @[req "REQ-38331-5.3.5.14-011" "REQ-38331-5.3.5.14-012" "REQ-38331-5.3.5.14-013"
   "REQ-38331-5.3.5.14-014"]
-def bearerActions (release releaseExt addMod addModExt : Bool) : List Action :=
-  (if release then [.releaseDrbs] else []) ++
-  (if releaseExt then [.releaseExtraRlcBearers] else []) ++
-  (if addMod then [.addModDrbs] else []) ++
-  (if addModExt then [.addModExtraRlcBearers] else [])
+def bearerActions (i : BearerLists) : List Action :=
+  (if i.radioBearerRelease || i.rlcBearerRelease then [.releaseDrbs] else []) ++
+  (if i.rlcBearerReleaseExt then [.releaseExtraRlcBearers] else []) ++
+  (if i.radioBearerAddMod || i.rlcBearerAddMod then [.addModDrbs] else []) ++
+  (if i.rlcBearerAddModExt then [.addModExtraRlcBearers] else [])
 
 /-- The MAC parameters of network scheduled or UE selected operation. -/
 @[req "REQ-38331-5.3.5.14-015" "REQ-38331-5.3.5.14-016"]
@@ -117,5 +127,7 @@ theorem updateTable_released (rel : List Nat) (am t : Table) (d : Nat) (hr : d â
 
 #guard updateTable [1] [(2, 5), (3, 6)] [(1, 0), (2, 0)] = [(2, 5), (3, 6)]
 #guard (releaseFrequencies [10, 11] [11]).1 = [10]
+#guard bearerActions { rlcBearerRelease := true, radioBearerAddMod := true } =
+  [.releaseDrbs, .addModDrbs]
 
 end FiveGLean.TS38331.SidelinkConfig

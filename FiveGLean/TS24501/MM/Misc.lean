@@ -63,9 +63,8 @@ inductive Resume where
 `elapsed` the time between switch off and switch on (`none` if the UE cannot
 determine it). If `t1 > t` the timer restarts with `t1 - t`; if the UE cannot
 determine `t` it restarts with `t1`; otherwise the timer has run out. -/
-@[req "REQ-24501-5.3.17-017" "REQ-24501-5.3.17-018" "REQ-24501-5.3.17-019"
-  "REQ-24501-5.3.19A.1-005" "REQ-24501-5.3.19A.1-006" "REQ-24501-5.3.19A.2-007"
-  "REQ-24501-5.3.19A.2-008"]
+@[req "REQ-24501-5.3.17-018" "REQ-24501-5.3.17-019" "REQ-24501-5.3.19A.1-005"
+  "REQ-24501-5.3.19A.1-006" "REQ-24501-5.3.19A.2-007" "REQ-24501-5.3.19A.2-008"]
 def resume (t1 : Nat) (elapsed : Option Nat) : Resume :=
   match elapsed with
   | none => .restart t1
@@ -272,6 +271,7 @@ def scopeKey (snpnMode : Bool) (snpn entry : Bytes) : Scope :=
 
 /-- All lists of the UE, per access (3GPP, wireline) and scope; the lists of the
 two accesses are managed independently. -/
+@[req "REQ-24501-5.3.13-015"]
 structure ForbStore where
   /-- The number of TAIs a list holds (at least 40, enforced by `cap_ge`). -/
   cap : Nat := 40
@@ -309,7 +309,6 @@ def insertTai (cap : Nat) (l : List Tai) (t : Tai) : List Tai :=
   l1.drop (l1.length - cap)
 
 /-- Add a TAI to a list of a scope. A list holds `cap` TAIs, at least 40. -/
-@[req "REQ-24501-5.3.13-015"]
 def ForbStore.add (s : ForbStore) (a : Access) (k : Scope) (which : TaList) (t : Tai) : ForbStore :=
   let f := s.get a k
   match which with

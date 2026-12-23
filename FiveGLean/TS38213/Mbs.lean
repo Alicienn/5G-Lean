@@ -53,6 +53,28 @@ when all of them are ACK. -/
 def nackOnlyResource (bits : List Bool) : Option Nat :=
   if bits.all id then none else some (bitsValue bits + 1)
 
+/-- Table 18-1, resources 5 to 8. -/
+@[req "REQ-38213-18-045" "REQ-38213-18-046" "REQ-38213-18-047" "REQ-38213-18-048"]
+theorem nackOnlyResource_rows5to8 :
+    nackOnlyResource [false, false, true] = some 5 ∧ nackOnlyResource [true, false, true] = some 6 ∧
+      nackOnlyResource [false, true, true] = some 7 ∧
+      nackOnlyResource [true, true, true, false] = some 8 := by decide
+
+/-- Table 18-1, resources 9 to 12. -/
+@[req "REQ-38213-18-049" "REQ-38213-18-050" "REQ-38213-18-051" "REQ-38213-18-052"]
+theorem nackOnlyResource_rows9to12 :
+    nackOnlyResource [false, false, false, true] = some 9 ∧
+      nackOnlyResource [true, false, false, true] = some 10 ∧
+      nackOnlyResource [false, true, false, true] = some 11 ∧
+      nackOnlyResource [true, true, false, true] = some 12 := by decide
+
+/-- Table 18-1, resources 13 to 15. -/
+@[req "REQ-38213-18-053" "REQ-38213-18-054" "REQ-38213-18-055"]
+theorem nackOnlyResource_rows13to15 :
+    nackOnlyResource [false, false, true, true] = some 13 ∧
+      nackOnlyResource [true, false, true, true] = some 14 ∧
+      nackOnlyResource [false, true, true, true] = some 15 := by decide
+
 theorem bitsValue_lt (l : List Bool) : bitsValue l < 2 ^ l.length := by
   induction l with
   | nil => simp [bitsValue]
@@ -70,7 +92,6 @@ theorem bitsValue_allTrue (l : List Bool) : l.all id = true ↔ bitsValue l = 2 
     cases b <;> simp <;> omega
 
 /-- With up to four bits the resource index is between 1 and 15. -/
-@[req "REQ-38213-18-045" "REQ-38213-18-050" "REQ-38213-18-055"]
 theorem nackOnlyResource_range (bits : List Bool) (hl : bits.length ≤ 4) (r : Nat)
     (h : nackOnlyResource bits = some r) : 1 ≤ r ∧ r ≤ 15 := by
   unfold nackOnlyResource at h
@@ -84,19 +105,18 @@ theorem nackOnlyResource_range (bits : List Bool) (hl : bits.length ≤ 4) (r : 
     omega
 
 /-- The PUCCH format 0 of the second mode uses `m_cs = 0`; format 1 uses `b(0) = 0`. -/
-@[req "REQ-38213-18-030" "REQ-38213-18-031" "REQ-38213-18-034" "REQ-38213-18-035"]
 def nackOnlySymbol : Nat × Nat := (0, 0)
 
 /-! ### Multicast configuration (clause 18) -/
 
 /-- Without `locationAndBandwidthMulticast` the MBS frequency resource is the DL BWP. -/
-@[req "REQ-38213-18-014" "REQ-38213-18-015"]
+@[req "REQ-38213-18-015"]
 def mbsResource (configured : Option (Nat × Nat)) (dlBwp : Nat × Nat) : Nat × Nat :=
   configured.getD dlBwp
 
 /-- Whether multicast HARQ-ACK is provided: `harq-FeedbackEnablerMulticast` `enabled`, or
 `dci-enabler` with format 4_1 or a format 4_2 that asks for it. -/
-@[req "REQ-38213-18-064" "REQ-38213-18-065" "REQ-38213-18-066"]
+@[req "REQ-38213-18-064" "REQ-38213-18-066"]
 def feedbackProvided (enabled dciEnabler format41 dci42Asks : Bool) : Bool :=
   enabled || (dciEnabler && (format41 || dci42Asks))
 
@@ -107,29 +127,28 @@ def muxMode (withFirstModeOrUnicastOrCsi : Bool) (m : Mode) : Mode :=
   if withFirstModeOrUnicastOrCsi then .ackNack else m
 
 /-- The multicast codebooks are appended to the unicast ones. -/
-@[req "REQ-38213-18-075" "REQ-38213-18-080" "REQ-38213-18-081" "REQ-38213-18-082"]
+@[req "REQ-38213-18-075" "REQ-38213-18-082"]
 def muxCodebooks (unicast multicast : List Bool) : List Bool := unicast ++ multicast
 
 theorem muxCodebooks_length (a b : List Bool) :
     (muxCodebooks a b).length = a.length + b.length := by simp [muxCodebooks]
 
 /-- `n_HARQ-ACK` for the PUCCH power is the sum of those of the two codebooks. -/
-@[req "REQ-38213-18-083"]
 def nHarqMux (nUnicast nMulticast : Nat) : Nat := nUnicast + nMulticast
 
 /-- The DCI format that determines the PUCCH resource: a unicast one when unicast HARQ-ACK is
 multiplexed, else a first mode multicast one. -/
-@[req "REQ-38213-18-085" "REQ-38213-18-086"]
+@[req "REQ-38213-18-085"]
 def resourceDci {α : Type} (lastUnicast lastFirstModeMulticast : Option α) : Option α :=
   lastUnicast.or lastFirstModeMulticast
 
-/-- Where the PUCCH configuration for first mode SPS plus second mode multicast comes from. -/
+/-- Where the PUCCH resource for unicast SPS plus multicast DCI HARQ-ACK comes from. -/
 inductive ResourceSource | spsUnicast | multicastConfig | unicastConfig
   deriving DecidableEq, Repr
 
 /-- The SPS list when provided, else the multicast configuration when provided, else the
 unicast one. -/
-@[req "REQ-38213-18-088" "REQ-38213-18-092" "REQ-38213-18-093" "REQ-38213-18-094"]
+@[req "REQ-38213-18-092" "REQ-38213-18-093" "REQ-38213-18-094"]
 def resourceSource (spsList multicastConfig : Bool) : ResourceSource :=
   if spsList then .spsUnicast else if multicastConfig then .multicastConfig else .unicastConfig
 

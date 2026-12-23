@@ -405,6 +405,7 @@ def bindFor (now lifetime : Nat) (b : ScscfBinding) : ScscfBinding :=
 one without scheme, port and URI parameters (header field parameters are not part of it). -/
 def gprsPrivateId (publicId : String) : String :=
   let body := if publicId.startsWith "sip:" then (publicId.drop 4).toString
+    else if publicId.startsWith "sips:" then (publicId.drop 5).toString
     else if publicId.startsWith "tel:" then (publicId.drop 4).toString
     else publicId
   let body := (body.splitOn ";").headD body

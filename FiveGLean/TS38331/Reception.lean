@@ -41,7 +41,7 @@ open FiveGLean.Spec
 /-- The parts of `measConfig` outside `VarMeasConfig` lists. -/
 structure MeasSettings where
   gaps : Option Nat := none
-  gapSharing : Option Nat := none
+  gapSharing : MeasCfg.GapSharing := {}
   /-- `s-MeasureConfig`: whether the threshold is `ssb-RSRP`, and its value. -/
   sMeasure : Option (Bool × Nat) := none
   effectiveWindow : Option Nat := none
@@ -137,12 +137,11 @@ structure MeasIe where
   objectAddMod : List MeasCfg.ObjectUpdate := []
   reportRemove : List Nat := []
   reportAddMod : List MeasCfg.ReportConfig := []
-  /-- `quantityConfig` is included. -/
-  quantity : Bool := false
+  quantity : Option MeasCfg.QuantityParams := none
   measIdRemove : List Nat := []
   measIdAddMod : List MeasCfg.MeasId := []
   gaps : Option MeasCfg.SetupRelease := none
-  gapSharing : Option MeasCfg.SetupRelease := none
+  gapSharing : MeasCfg.GapSharingUpdate := {}
   sMeasure : Option (Bool × Nat) := none
   effectiveWindow : Option MeasCfg.SetupRelease := none
   speedState : Option Nat := none
@@ -462,7 +461,7 @@ def measLists (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   let s2 := ie.objectAddMod.foldl (MeasCfg.addModObject c.delayKept) s1
   let s3 := MeasCfg.removeReports s2 ie.reportRemove
   let s4 := ie.reportAddMod.foldl MeasCfg.addModReport s3
-  let s5 := if ie.quantity then MeasCfg.applyQuantityConfig s4 else s4
+  let s5 := MeasCfg.applyIncludedQuantity s4 ie.quantity
   let s6 := MeasCfg.removeMeasIds s5 ie.measIdRemove
   ie.measIdAddMod.foldl (MeasCfg.addModMeasId c.timerUe) s6
 
@@ -471,7 +470,7 @@ def measLists (c : Ctx) (ie : MeasIe) (s : MeasCfg.VarMeas) : MeasCfg.VarMeas :=
   "REQ-38331-5.5.2.1-012"]
 def measSettings (ie : MeasIe) (s : MeasSettings) : MeasSettings :=
   { gaps := MeasCfg.applySetup s.gaps ie.gaps,
-    gapSharing := MeasCfg.applySetup s.gapSharing ie.gapSharing,
+    gapSharing := MeasCfg.applyGapSharing s.gapSharing ie.gapSharing,
     sMeasure := ie.sMeasure <|> s.sMeasure,
     effectiveWindow := MeasCfg.applySetup s.effectiveWindow ie.effectiveWindow,
     speedState := ie.speedState <|> s.speedState }

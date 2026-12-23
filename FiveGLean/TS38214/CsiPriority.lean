@@ -387,7 +387,7 @@ inductive Part2Group where
 /-- Priority level of Group `g` CSI of CSI report `n` (`n = 1, …, N_Rep`, ordered by
 priority value) in Table 5.2.3-1: priority 0 for the Group 0 CSI of all reports, `2n − 1` for
 Group 1 and `2n` for Group 2 of report `n`. -/
-@[req "REQ-38214-5.2.3-051" "REQ-38214-5.2.3-052" "REQ-38214-5.2.3-095" "REQ-38214-5.2.3-096"]
+@[req "REQ-38214-5.2.3-051"]
 def part2Level (n : Nat) : Part2Group → Nat
   | .group0 => 0
   | .group1 => 2 * n - 1
@@ -409,7 +409,7 @@ theorem part2Level_injective (n m : Nat) (hn : 1 ≤ n) (hm : 1 ≤ m) (g h : Pa
 /-- Number of priority levels kept when omitting Part 2 CSI level by level, lowest priority first,
 until the payload (`levels`: the bits of priority level 0, 1, 2, …) satisfies the code rate
 condition `fits` on the total number of bits. -/
-@[req "REQ-38214-5.2.3-111" "REQ-38214-5.2.3-113" "REQ-38214-5.2.3-118" "REQ-38214-5.2.4-033"]
+@[req "REQ-38214-5.2.4-033"]
 def keptLevels (fits : Nat → Bool) (levels : List Nat) : Nat :=
   cqiSelectAux (fun m => fits (levels.take m).sum) levels.length
 

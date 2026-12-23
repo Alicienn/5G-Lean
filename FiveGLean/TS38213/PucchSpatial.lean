@@ -30,14 +30,14 @@ structure Config where
 
 /-- No pathloss reference RS, default beam enabled, no relation info, and either no CORESET or
 every CORESET with pool index 1, without a TCI codepoint of two states. -/
-@[req "REQ-38213-9.2.2-035" "REQ-38213-9.2.2-036" "REQ-38213-9.2.2-037" "REQ-38213-9.2.2-038"]
+@[req "REQ-38213-9.2.2-036" "REQ-38213-9.2.2-037" "REQ-38213-9.2.2-038" "REQ-38213-9.2.2-039"]
 def defaultBeamApplies (c : Config) : Bool :=
   !c.pathlossRsProvided && c.defaultBeamEnabled && c.relationInfos == 0 &&
     (!c.someCoresetPool1 || c.allCoresetPool1) && !c.twoStateCodepoint
 
 /-- The source of the spatial setting: an indicated TCI state, else the single relation info,
 else the one activated by MAC among several, else the default rule. -/
-@[req "REQ-38213-9.2.2-019" "REQ-38213-9.2.2-020" "REQ-38213-9.2.2-021" "REQ-38213-9.2.2-022"]
+@[req "REQ-38213-9.2.2-020" "REQ-38213-9.2.2-021" "REQ-38213-9.2.2-022"]
 def source (c : Config) : Source :=
   if c.indicatedTci then .indicatedTci
   else if c.relationInfos = 1 then .singleRelationInfo
@@ -50,7 +50,7 @@ theorem source_indicated (c : Config) (h : c.indicatedTci = true) : source c = .
 
 /-- With the default rule, the PUCCH takes the setting of the lowest-ID CORESET of the PCell,
 and its first TCI state if it has two. -/
-@[req "REQ-38213-9.2.2-039" "REQ-38213-9.2.2-040"]
+@[req "REQ-38213-9.2.2-040"]
 def defaultState {State : Type} (lowestCoresetStates : List State) : Option State :=
   lowestCoresetStates.head?
 
@@ -76,13 +76,13 @@ def usesReceptionFilter : Reference → Bool
   | .srs .. => false
 
 /-- The filters used with `applyIndicatedTCI-State`: the first, the second or both. -/
-@[req "REQ-38213-9.2.2-027" "REQ-38213-9.2.2-028" "REQ-38213-9.2.2-029" "REQ-38213-9.2.2-030"]
+@[req "REQ-38213-9.2.2-028" "REQ-38213-9.2.2-029" "REQ-38213-9.2.2-030"]
 def filters {State : Type} (apply : Nat) (first second : State) : List State :=
   if apply = 1 then [first] else if apply = 2 then [second] else [first, second]
 
 /-- With coreset pool index 0 (or none) and 1, the two indicated states are specific to the two
 CORESET groups. -/
-@[req "REQ-38213-9.2.2-031" "REQ-38213-9.2.2-032" "REQ-38213-9.2.2-033" "REQ-38213-9.2.2-034"]
+@[req "REQ-38213-9.2.2-032" "REQ-38213-9.2.2-033" "REQ-38213-9.2.2-034"]
 def stateOfPool {State : Type} (first second : State) (pool : Option Nat) : State :=
   if pool = some 1 then second else first
 

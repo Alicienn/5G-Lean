@@ -34,12 +34,11 @@ theorem actualByConfiguredGrant_mono (k p t t' : Nat) (h : t' ≤ t)
 
 /-- With `phr-ModeOtherCG = virtual`, or NR-DC in one frequency range, the headroom assumes the
 other cell group does not transmit. -/
-@[req "REQ-38213-7.7-012" "REQ-38213-7.7-013"]
+@[req "REQ-38213-7.7-012" "REQ-38213-7.7-013" "REQ-38213-9-043"]
 def otherCgPower (virtualMode nrdcSameFr : Bool) (other : Nat) : Nat :=
   if virtualMode || nrdcSameFr then 0 else other
 
 /-- The cells a report of a cell group or PUCCH group covers. -/
-@[req "REQ-38213-7.7-015" "REQ-38213-7.7-016" "REQ-38213-7.7-019" "REQ-38213-7.7-020"]
 def groupCells (cells : List (Nat × Nat)) (group : Nat) : List Nat :=
   (cells.filter fun c => c.2 == group).map (·.1)
 
@@ -83,15 +82,16 @@ carrier's slots that overlaps them. -/
 def typeBSlot (nominal : List Span) (others : List Span) : Option Span :=
   others.find? fun o => nominal.any (·.overlaps o)
 
-/-- A second, overlapping PUSCH is not considered when its DCI arrives after the first DCI
-occasion that followed the trigger, or when it starts after `T'_proc,2` before the first PUSCH
-on a configured grant. -/
+/-- A second PUSCH overlapping the first one is not considered: when the first is scheduled by a
+DCI format, if the second DCI comes in a later PDCCH monitoring occasion than the earliest DCI
+format after the trigger; when the first is on a configured grant, if the second starts less than
+`T'_proc,2` before the first or later. -/
 @[req "REQ-38213-7.7.1-016" "REQ-38213-7.7.1-017" "REQ-38213-7.7.1-018"
   "REQ-38213-7.7.1-020"]
-def ignoresSecondPusch (secondDciOccasion : Option Nat) (firstDciOccasion : Nat)
+def ignoresSecondPusch (overlaps : Bool) (firstDciOccasion secondDciOccasion : Option Nat)
     (firstStart secondStart tProc2 : Nat) : Bool :=
-  match secondDciOccasion with
-  | some o => decide (firstDciOccasion < o)
+  overlaps && match firstDciOccasion with
+  | some d => secondDciOccasion.any (fun o => decide (d < o))
   | none => decide (firstStart < secondStart + tProc2)
 
 /-! ### Reference parameter sets -/
@@ -105,7 +105,6 @@ structure RefSet where
 
 /-- Without `ul-powerControl`: nominal `P_O(0)`, `p0-PUSCH-AlphaSetId` 0, path loss RS 0 and
 loop 0. -/
-@[req "REQ-38213-7.7.1-033"]
 def defaultRefSet : RefSet := ⟨0, 0, 0⟩
 
 /-- The set of a reference PUSCH for SRS resource set `set` (1 or 2): for the second set
@@ -121,8 +120,7 @@ theorem refSet_first (t : Bool) : refSet 1 t none = defaultRefSet := rfl
 
 /-- With `ul-powerControl` and TCI states, the parameters come from the `p0AlphaSetforPUSCH`
 and path loss RS of the k-th indicated state, the first one when `twoPHRMode` is absent. -/
-@[req "REQ-38213-7.7.1-034" "REQ-38213-7.7.1-035" "REQ-38213-7.7.1-036"
-  "REQ-38213-7.7.1-048"]
+@[req "REQ-38213-7.7.1-034" "REQ-38213-7.7.1-035" "REQ-38213-7.7.1-036"]
 def tciOfReport (twoPhrMode : Bool) (indicated : List Nat) (k : Nat) : Option Nat :=
   if twoPhrMode then indicated[k]? else indicated.head?
 
@@ -159,19 +157,17 @@ inductive SecondReport
 
 /-- Without `twoPHRMode` one report is given, for the first repetition of either set that
 overlaps the slot. -/
-@[req "REQ-38213-7.7.1-041" "REQ-38213-7.7.1-042"]
+@[req "REQ-38213-7.7.1-041"]
 def reportCount (twoPhrMode : Bool) : Nat := if twoPhrMode then 2 else 1
 
 /-- With `twoPHRMode` the second report is actual when the other set has a repetition in the
 slot, and a reference otherwise. -/
-@[req "REQ-38213-7.7.1-043" "REQ-38213-7.7.1-044" "REQ-38213-7.7.1-045"
-  "REQ-38213-7.7.1-046"]
+@[req "REQ-38213-7.7.1-045" "REQ-38213-7.7.1-046"]
 def secondReport (otherSetInSlot : Bool) : SecondReport :=
   if otherSetInSlot then .actual else .reference
 
 /-- Both reports are reference reports: the first with the first set, the second with the
 second. -/
-@[req "REQ-38213-7.7.1-051" "REQ-38213-7.7.1-054"]
 def bothReference : Nat × Nat := (1, 2)
 
 /-! ### Two TCI states (multi-panel) -/
@@ -190,7 +186,6 @@ def panelReports (usesFirst usesSecond : Bool) : PanelReport × PanelReport :=
   (⟨1, usesFirst⟩, ⟨2, usesSecond⟩)
 
 /-- Without `twoPHRMode`, with multi-panel schemes, one report for the first TCI state. -/
-@[req "REQ-38213-7.7.1-076"]
 def singlePanelReport : PanelReport := ⟨1, true⟩
 
 /-- With `sTx-2Panel` and two CORESET pools, overlapping actual PUSCHs report the one of
@@ -201,7 +196,6 @@ def poolOfReport (pools : List Nat) : Option Nat :=
 
 /-- With `phr-AssumedPUSCH-Reporting` the second `P_CMAX` assumes the other transform precoder
 setting. -/
-@[req "REQ-38213-7.7.1-078" "REQ-38213-7.7.1-079"]
 def assumedPrecoder (actualEnabled : Bool) : Bool := !actualEnabled
 
 theorem assumedPrecoder_differs (b : Bool) : assumedPrecoder b ≠ b := by

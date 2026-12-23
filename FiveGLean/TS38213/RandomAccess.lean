@@ -28,7 +28,7 @@ namespace FiveGLean.TS38213.RandomAccess
 the `N ≥ 1` SS/PBCH blocks associated with one PRACH occasion:
 `n · N_total / N`. For `N < 1` (one SS/PBCH block spread over several
 occasions) the first index is 0. -/
-@[req "REQ-38213-8.1-030" "REQ-38213-8.1-031" "REQ-38213-8.1-024" "REQ-38213-8.1-041"]
+@[req "REQ-38213-8.1-031"]
 def preambleStart (nSsbPerRo nTotal n : Nat) : Nat :=
   if nSsbPerRo = 0 then 0 else n * nTotal / nSsbPerRo
 
@@ -63,7 +63,7 @@ theorem preambleStart_recover (N T n r : Nat) (hN : 0 < N) (hd : T % N = 0) (hr 
     Nat.mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hr, Nat.add_zero]
 
 /-- Table 8.1-1, rows for PRACH configuration periods of 10, 20 and 40 ms. -/
-@[req "REQ-38213-8.1-049" "REQ-38213-8.1-051" "REQ-38213-8.1-052" "REQ-38213-8.1-053"]
+@[req "REQ-38213-8.1-051" "REQ-38213-8.1-052" "REQ-38213-8.1-053"]
 def associationPeriodsShort : Nat → List Nat
   | 10 => [1, 2, 4, 8, 16]
   | 20 => [1, 2, 4, 8]
@@ -79,13 +79,13 @@ def associationPeriodsLong : Nat → List Nat
 
 /-- Table 8.1-1: the admissible association periods (in PRACH configuration
 periods) for a PRACH configuration period in ms. -/
-@[req "REQ-38213-8.1-045" "REQ-38213-8.1-050"]
 def associationPeriods (cfgMs : Nat) : List Nat :=
   associationPeriodsShort cfgMs ++ associationPeriodsLong cfgMs
 
 /-- The association period is the smallest admissible value such that every
 SS/PBCH block is mapped at least once; `mapped k` tells whether that holds
 for `k` configuration periods. -/
+@[req "REQ-38213-8.1-045"]
 def associationPeriod (cfgMs : Nat) (mapped : Nat → Bool) : Option Nat :=
   (associationPeriods cfgMs).find? mapped
 
@@ -96,7 +96,7 @@ theorem associationPeriod_mem (c : Nat) (m : Nat → Bool) (k : Nat)
 
 /-- Table 8.1-2: `N_gap` in symbols for the preamble SCS in kHz (1.25 and 5:
 0; 15, 30, 60, 120: 2; 480: 8; 960: 16). -/
-@[req "REQ-38213-8.1-110" "REQ-38213-8.1-111" "REQ-38213-8.1-112"]
+@[req "REQ-38213-8.1-111" "REQ-38213-8.1-112"]
 def nGap (scsKhz : Nat) : Option Nat :=
   match scsKhz with
   | 1 | 5 => some 0   -- 1.25 kHz is written as `1` by convention of the caller
@@ -106,14 +106,14 @@ def nGap (scsKhz : Nat) : Option Nat :=
   | _ => none
 
 /-- Validity of a PRACH occasion in unpaired spectrum without a TDD
-configuration: it starts at least `N_gap` symbols after the last SS/PBCH block
+configuration (all are valid in paired spectrum or on a supplementary uplink): it starts at least `N_gap` symbols after the last SS/PBCH block
 symbol and does not precede an SS/PBCH block of the slot (`ssbEnd` is the last
 symbol of the last SS/PBCH block, `roStart` the first symbol of the occasion). -/
-@[req "REQ-38213-8.1-086" "REQ-38213-8.1-084"]
-def roValidNoTdd (paired : Bool) (gap ssbEnd roStart : Nat) : Bool :=
-  paired || ssbEnd + gap < roStart
+def roValidNoTdd (pairedOrSul : Bool) (gap ssbEnd roStart : Nat) : Bool :=
+  pairedOrSul || ssbEnd + gap < roStart
 
-/-- All PRACH occasions are valid in paired spectrum. -/
+/-- All PRACH occasions are valid in paired spectrum or on a supplementary uplink. -/
+@[req "REQ-38213-8.1-084"]
 theorem roValid_paired (g e s : Nat) : roValidNoTdd true g e s = true := by simp [roValidNoTdd]
 
 /-! ### RAR window (clause 8.2) -/
@@ -122,7 +122,7 @@ theorem roValid_paired (g e s : Nat) : roValidNoTdd true g e s = true := by simp
 CSS set starting at least `1 + extra` symbols after the last symbol of the
 PRACH occasion (`extra` is the additional offset of clause 8.2 for non-zero
 `K_mac`/`N_TA` offsets, converted to symbols). -/
-@[req "REQ-38213-8.2-001" "REQ-38213-8.2-002" "REQ-38213-8.2-003"]
+@[req "REQ-38213-8.2-002"]
 def rarWindowStart (coresets : List Nat) (prachLast extra : Nat) : Option Nat :=
   (coresets.filter fun c => prachLast + 1 + extra ≤ c).min?
 
@@ -137,7 +137,6 @@ theorem rarWindowStart_spec (cs : List Nat) (p e s : Nat) (h : rarWindowStart cs
 
 /-- A slot belongs to the window starting in slot `w` and lasting
 `ra-ResponseWindow` slots. -/
-@[req "REQ-38213-8.2-004" "REQ-38213-8.2-005"]
 def inRarWindow (w len slot : Nat) : Bool := w ≤ slot && slot < w + len
 
 /-! ### RAR UL grant (Table 8.2-1, 8.2-2) -/
@@ -146,7 +145,6 @@ def inRarWindow (w len slot : Nat) : Bool := w ≤ slot && slot < w + len
 with shared spectrum access in FR1 / FR2-2 with `ChannelAccessMode2-r17`; the
 ChannelAccess-CPext field has 2 bits in the shared case and 0 otherwise. The CSI request
 bit is reserved. -/
-@[req "REQ-38213-8.2-022"]
 structure RarGrant where
   hop : Nat
   freq : Nat
@@ -160,17 +158,17 @@ structure RarGrant where
 /-- Table 8.2-1 field sizes for operation with shared spectrum channel access in FR1 or for FR2-2
 when `ChannelAccessMode2-r17` is provided, MSB first: hopping, frequency (12), time, MCS, TPC, CSI,
 CPext (2). -/
-@[req "REQ-38213-8.2-028" "REQ-38213-8.2-030" "REQ-38213-8.2-032" "REQ-38213-8.2-037"]
+@[req "REQ-38213-8.2-030" "REQ-38213-8.2-037"]
 def rarWidthsShared : List Nat := [1, 12, 4, 4, 3, 1, 2]
 
 /-- Table 8.2-1 field sizes otherwise, MSB first: hopping, frequency (14), time, MCS, TPC, CSI,
 CPext (0). -/
-@[req "REQ-38213-8.2-029" "REQ-38213-8.2-031" "REQ-38213-8.2-033" "REQ-38213-8.2-038"]
+@[req "REQ-38213-8.2-031" "REQ-38213-8.2-038"]
 def rarWidthsOther : List Nat := [1, 14, 4, 4, 3, 1, 0]
 
 /-- Field widths in order MSB first: hopping, frequency, time, MCS, TPC, CSI,
 CPext. -/
-@[req "REQ-38213-8.2-018" "REQ-38213-8.2-025" "REQ-38213-8.2-034" "REQ-38213-8.2-035"]
+@[req "REQ-38213-8.2-018"]
 def rarWidths (shared : Bool) : List Nat :=
   if shared then rarWidthsShared else rarWidthsOther
 
@@ -229,7 +227,7 @@ def rarTpcDbHigh (cmd : Nat) : Option Int :=
   if 4 ≤ cmd ∧ cmd < 8 then some (2 * (cmd : Int) - 6) else none
 
 /-- Table 8.2-2: TPC command of the RAR grant in dB. -/
-@[req "REQ-38213-8.2-021" "REQ-38213-8.2-039"]
+@[req "REQ-38213-8.2-021"]
 def rarTpcDb (cmd : Nat) : Option Int :=
   if cmd < 8 then some (2 * (cmd : Int) - 6) else none
 
@@ -254,7 +252,6 @@ def rarHopping (g : RarGrant) : Bool := g.hop ≠ 0
 
 /-- MCS index used for Msg3: one of the first sixteen indexes (the 4 bit
 field value itself). -/
-@[req "REQ-38213-8.2-020"]
 def rarMcsIndex (g : RarGrant) : Nat := g.mcs
 
 /-- Every 27 bit grant decodes into fields that fit their widths. -/
@@ -326,7 +323,7 @@ power ramping counter `counter ≥ 1`. -/
 def targetPower (initial delta step counter : Int) : Int := initial + delta + (counter - 1) * step
 
 /-- Transmit power `min(P_CMAX, P_target + PL)`. -/
-@[req "REQ-38213-7.4-001" "REQ-38213-7.4-004" "REQ-38213-7.4-005" "REQ-38213-7.4-006"]
+@[req "REQ-38213-7.4-001"]
 def prachPower (pcmax initial delta step counter pl : Int) : Int :=
   min pcmax (targetPower initial delta step counter + pl)
 

@@ -34,6 +34,10 @@ structure State where
   scgCondEntries : List Nat := []
   mcgCondEntries : List CondEntry := []
   servingSecurityCellSetId : Option Nat := none
+  /-- The timers of the SpCell that are running. -/
+  t310 : Bool := false
+  t312 : Bool := false
+  t304 : Bool := false
   deriving Repr, DecidableEq
 
 /-- Who triggered the release: E-UTRA ((NG)EN-DC) or NR (NR-DC). -/
@@ -99,7 +103,9 @@ def nrDcCleanup (s : State) : State :=
 /-- The EN-DC case: CPC removal and the timers of the SpCell. -/
 @[req "REQ-38331-5.3.5.4-015" "REQ-38331-5.3.5.4-016" "REQ-38331-5.3.5.4-017"
   "REQ-38331-5.3.5.4-018"]
-def enDcCleanup : List Action := [.cpcRemoval, .stopT310, .stopT312, .stopT304]
+def enDcCleanup (s : State) : List Action :=
+  .cpcRemoval :: (if s.t310 then [.stopT310] else []) ++ (if s.t312 then [.stopT312] else [])
+    ++ (if s.t304 then [.stopT304] else [])
 
 /-- SCG release (5.3.5.4). -/
 def releaseScg (t : Trigger) (s : State) : State × List Action :=
@@ -107,7 +113,7 @@ def releaseScg (t : Trigger) (s : State) : State × List Action :=
   let r2 := releaseConfiguration r1.1
   match t with
   | .nr => (nrDcCleanup r2.1, r1.2 ++ r2.2)
-  | .eutra => (r2.1, r1.2 ++ r2.2 ++ enDcCleanup)
+  | .eutra => (r2.1, r1.2 ++ r2.2 ++ enDcCleanup s)
 
 /-- After an SCG release no RLC bearer, BH channel, application layer
 measurement or SCG conditional entry remains. -/
@@ -164,6 +170,12 @@ structure MrdcCtx where
   /-- A `bap-Config` remains for another cell group. -/
   otherBapConfig : Bool
   successPscellFromPcell : Bool
+  /-- An `otherConfig` of the SCG is configured. -/
+  scgOtherConfig : Bool := false
+  /-- One of the preference timers of the SCG is running. -/
+  preferenceTimers : Bool := false
+  /-- `iab-IP-AddressConfigurationList` of the SCG is configured. -/
+  scgIabAddresses : Bool := false
   deriving Repr, DecidableEq
 
 /-- SRB3, SRB5 and the SCG measurement configuration. -/
@@ -177,17 +189,17 @@ def mrdcBearers (c : MrdcCtx) : List MrdcAction :=
 @[req "REQ-38331-5.3.5.10-006" "REQ-38331-5.3.5.10-007" "REQ-38331-5.3.5.10-008"]
 def mrdcOtherConfig (c : MrdcCtx) : List MrdcAction :=
   if c.releaseAndAdd then [.releaseOtherConfigKeepingSuccessPscell]
-  else [.releaseOtherConfig] ++
+  else (if c.scgOtherConfig then [.releaseOtherConfig] else []) ++
     (if c.successPscellFromPcell then [.releaseSuccessPscellConfig] else [])
 
 /-- Timers, BAP and IAB addresses, and the LTM configuration of the SCG. -/
 @[req "REQ-38331-5.3.5.10-009" "REQ-38331-5.3.5.10-010" "REQ-38331-5.3.5.10-011"
   "REQ-38331-5.3.5.10-012"]
 def mrdcTimersAndBap (c : MrdcCtx) : List MrdcAction :=
-  [.stopScgPreferenceTimers] ++
+  (if c.preferenceTimers then [.stopScgPreferenceTimers] else []) ++
   (if c.bapConfigured then [.releaseBapConfig] else []) ++
   (if c.otherBapConfig then [] else [.releaseBapEntity]) ++
-  [.releaseIabIpAddresses]
+  (if c.scgIabAddresses then [.releaseIabIpAddresses] else [])
 
 /-- The LTM configuration of the SCG is released, except when the release is
 part of an MCG LTM candidate configuration. -/
@@ -205,7 +217,7 @@ def mrdcRelease (c : MrdcCtx) (s : State) : State × List MrdcAction :=
   else (s, mrdcBearers c ++ [.releaseEutraScg])
 
 #guard (releaseScg .eutra { scg := { bearers := [⟨4, .drb 0, false⟩] } }).1.scg.bearers = []
-#guard Action.stopT304 ∈ (releaseScg .eutra {}).2
-#guard Action.stopT304 ∉ (releaseScg .nr {}).2
+#guard Action.stopT304 ∈ (releaseScg .eutra { t304 := true }).2
+#guard Action.stopT304 ∉ (releaseScg .nr { t304 := true }).2
 
 end FiveGLean.TS38331.ScgRelease

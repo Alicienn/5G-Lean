@@ -48,7 +48,6 @@ def groupSizesCeilLast (n g : Nat) : List Nat := (groupSizes n g).reverse
 /-! ### DCI format 2_1 (clause 11.2) -/
 
 /-- The indication granularity `timeFrequencySet`. -/
-@[req "REQ-38213-11.2-005"]
 inductive TimeFreqSet
   | set0 | set1
   deriving Repr, DecidableEq
@@ -59,7 +58,6 @@ def preemptionField (payload : List Bool) (positionInDCI : Nat) : List Bool :=
   fieldBits payload positionInDCI 14
 
 /-- The configured positions fit in `dci-PayloadSize`. -/
-@[req "REQ-38213-11.2-004"]
 def preemptionFieldFits (payloadSize positionInDCI : Nat) : Bool :=
   positionInDCI + 14 ≤ payloadSize
 
@@ -67,7 +65,7 @@ def preemptionFieldFits (payloadSize positionInDCI : Nat) : Bool :=
 is the monitoring periodicity in slots, `μ` the SCS configuration of the serving cell with the field
 and `μ_INT` that of the DL BWP of the PDCCH. The UE does not expect a value that is not an integer
 (then `none`). -/
-@[req "REQ-38213-11.2-009" "REQ-38213-11.2-012"]
+@[req "REQ-38213-11.2-012"]
 def preemptionSymbolsTotal (tInt nSymbSlot mu muInt : Nat) : Option Nat :=
   let num := tInt * nSymbSlot * 2 ^ mu
   if num % 2 ^ muInt == 0 then some (num / 2 ^ muInt) else none
@@ -75,7 +73,7 @@ def preemptionSymbolsTotal (tInt nSymbSlot mu muInt : Nat) : Option Nat :=
 /-- The set of symbols: the last `nTotal` symbols before the first symbol `pdcchFirst` of the PDCCH
 reception, excluding the symbols indicated as uplink by `tdd-UL-DL-ConfigurationCommon`
 (`isUl`). Their number is `N_INT`. -/
-@[req "REQ-38213-11.2-009" "REQ-38213-11.2-010" "REQ-38213-11.2-011"]
+@[req "REQ-38213-11.2-010"]
 def preemptionSymbols (pdcchFirst nTotal : Nat) (isUl : Nat → Bool) : List Nat :=
   ((List.range nTotal).map (· + (pdcchFirst - nTotal))).filter fun s => !isUl s
 
@@ -131,6 +129,7 @@ def cancelBit (field : List Bool) (nPart nSymb nPrb sym prb : Nat) : Bool :=
 
 /-- A group of symbols is cancelled when one of its PRB groups that contains a PRB of the
 transmission has bit `1`. -/
+@[req "REQ-38213-11.2A-024" "REQ-38213-11.2A-025"]
 def symbolGroupCancels (field : List Bool) (nPart nSymb nPrb : Nat) (txPrbs : List Nat) (sym : Nat) :
     Bool :=
   txPrbs.any fun p => cancelBit field nPart nSymb nPrb sym p
@@ -138,7 +137,7 @@ def symbolGroupCancels (field : List Bool) (nPart nSymb nPrb : Nat) (txPrbs : Li
 /-- PUSCH (or repetition) cancellation: all symbols from the earliest symbol of the transmission
 that is in a group of symbols with bit `1` (and a PRB of the transmission). If the UE is provided
 `uplinkCancellationPriority` only a PUSCH with priority 0 is cancelled. -/
-@[req "REQ-38213-11.2A-022" "REQ-38213-11.2A-023" "REQ-38213-11.2A-024" "REQ-38213-11.2A-027"]
+@[req "REQ-38213-11.2A-023" "REQ-38213-11.2A-027"]
 def cancelledPuschSymbols (priorityProvided : Bool) (priority : Nat) (field : List Bool)
     (nPart nSymb nPrb : Nat) (txSyms txPrbs : List Nat) : List Nat :=
   if priorityProvided && priority != 0 then []
@@ -148,7 +147,7 @@ def cancelledPuschSymbols (priorityProvided : Bool) (priority : Nat) (field : Li
     | some s0 => txSyms.filter (s0 ≤ ·)
 
 /-- SRS cancellation: only the symbols in groups of symbols with bit `1`. -/
-@[req "REQ-38213-11.2A-022" "REQ-38213-11.2A-024" "REQ-38213-11.2A-025" "REQ-38213-11.2A-028"]
+@[req "REQ-38213-11.2A-028"]
 def cancelledSrsSymbols (field : List Bool) (nPart nSymb nPrb : Nat) (txSyms txPrbs : List Nat) :
     List Nat :=
   txSyms.filter (symbolGroupCancels field nPart nSymb nPrb txPrbs)
@@ -170,7 +169,6 @@ def secondSchedulingUnexpected (overlapsCancelled : Bool) (secondPdcchLast ci24P
 
 /-- The first symbol of the cancellation window: the first symbol after `tProc` symbols from the end
 of the PDCCH reception that carried DCI format 2_4. -/
-@[req "REQ-38213-11.2A-020"]
 def firstCancellableSymbol (pdcchLast tProc : Nat) : Nat := pdcchLast + tProc + 1
 
 /-! ### DCI format 2_2 (clause 11.3) -/

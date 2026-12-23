@@ -46,11 +46,13 @@ def semiPersistentActive (activated bwpChangedSinceActivation : Bool) : Bool :=
 
 /-! ### Cell of an aperiodic report -/
 
-/-- With DCI format 0_1 or 0_2 the report goes on the triggered serving cell; with DCI format 0_3
-on the scheduled serving cell with the smallest index. -/
+/-- An aperiodic report is sent once a DCI triggers an aperiodic CSI trigger state: with DCI
+format 0_1 or 0_2 on the serving cell `c` of the PUSCH, with DCI format 0_3 on the scheduled
+serving cell with the smallest index. -/
 @[req "REQ-38214-5.2.3-001" "REQ-38214-5.2.3-002"]
-def reportingCell (format03 : Bool) (dciCell : Nat) (scheduled : List Nat) : Option Nat :=
-  if format03 then scheduled.min? else some dciCell
+def aperiodicReportCell (triggersCsi format03 : Bool) (puschCell : Nat)
+    (scheduled : List Nat) : Option Nat :=
+  if !triggersCsi then none else if format03 then scheduled.min? else some puschCell
 
 /-! ### Part 1 -/
 
@@ -100,8 +102,7 @@ def part1 : Family → List Field
   | .predicted true => [.ri, .firstCqi, .nzTotal]
 
 /-- The fields of Part 2. -/
-@[req "REQ-38214-5.2.3-022" "REQ-38214-5.2.3-029" "REQ-38214-5.2.3-035"
-  "REQ-38214-5.2.3-045"]
+@[req "REQ-38214-5.2.3-029" "REQ-38214-5.2.3-035" "REQ-38214-5.2.3-045"]
 def part2 : Family → List Field
   | .typeI => [.cqiSecondCodeword, .li, .pmi]
   | .typeIPairs => [.cqiSecondCodeword, .li, .pmi]
@@ -114,11 +115,9 @@ def part2 : Family → List Field
   | .predicted true => [.secondCqi, .pmi]
 
 /-- The second-codeword CQI is in Part 2 only when the rank is larger than 4. -/
-@[req "REQ-38214-5.2.3-021" "REQ-38214-5.2.3-024" "REQ-38214-5.2.3-026"]
 def part2HasSecondCqi (rank : Nat) : Bool := decide (4 < rank)
 
 /-- Part 1 is padded with zeros to its fixed size. -/
-@[req "REQ-38214-5.2.3-017" "REQ-38214-5.2.3-025" "REQ-38214-5.2.3-036"]
 def padPart1 (size : Nat) (bits : List Bool) : List Bool :=
   bits ++ List.replicate (size - bits.length) false
 
@@ -129,12 +128,52 @@ theorem length_padPart1 (size : Nat) (bits : List Bool) (h : bits.length ≤ siz
   omega
 
 /-- Part 1 is sent entirely before Part 2. -/
-@[req "REQ-38214-5.2.3-018" "REQ-38214-5.2.3-032" "REQ-38214-5.2.3-038"
-  "REQ-38214-5.2.3-046"]
+@[req "REQ-38214-5.2.3-018"]
 def payload (p1 p2 : List Bool) : List Bool := p1 ++ p2
 
 theorem take_payload (p1 p2 : List Bool) : (payload p1 p2).take p1.length = p1 := by
   simp [payload]
+
+/-- Part 1 and Part 2 are encoded separately: each is coded on its own, then they are sent one
+after the other. -/
+@[req "REQ-38214-5.2.3-032" "REQ-38214-5.2.3-038" "REQ-38214-5.2.3-046"]
+def encodeParts (encode : List Bool → List Bool) (p1 p2 : List Bool) : List Bool × List Bool :=
+  (encode p1, encode p2)
+
+/-- The coded Part 1 does not depend on Part 2. -/
+theorem encodeParts_fst (encode : List Bool → List Bool) (p1 p2 p2' : List Bool) :
+    (encodeParts encode p1 p2).1 = (encodeParts encode p1 p2').1 := rfl
+
+/-- Part 1 of a `typeI-SinglePanel` report with two Resource Groups and `N` Resource Pairs: the
+RI(s), the CRI(s) and the CQI(s) of the first codeword, zero padded to the fixed size. -/
+@[req "REQ-38214-5.2.3-021"]
+def pairsPart1 (size : Nat) (ris cris firstCqis : List (List Bool)) : List Bool :=
+  padPart1 size (ris.flatten ++ cris.flatten ++ firstCqis.flatten)
+
+/-- Part 1 of a report of `M` CRIs (`valueOfM`, `typeI-SinglePanel` or `typeII-r16`): `M` CRIs,
+or `M - M_R` with `mr-SelectedResources`, `M` RIs and `M` CQIs, zero padded to the fixed
+size. -/
+@[req "REQ-38214-5.2.3-025" "REQ-38214-5.2.3-036"]
+def multiCriPart1 (size m mR : Nat) (mrSelectedResources : Bool)
+    (cri ri cqi : Nat → List Bool) : List Bool :=
+  let cris := if mrSelectedResources then m - mR else m
+  padPart1 size
+    ((List.range cris).flatMap cri ++ (List.range m).flatMap ri ++ (List.range m).flatMap cqi)
+
+/-- What a sub-configuration, a CRI of `valueOfM` or a resource of a pair has to report. -/
+structure ReportedSet where
+  cqiReported : Bool
+  pmiReported : Bool
+  liReported : Bool
+  rank : Nat
+  deriving DecidableEq, Repr
+
+/-- Part 2 of Type I CSI for several sets: for each one the PMI and LI, if reported, and the CQI
+of the second codeword, if reported, when the rank is larger than 4. -/
+@[req "REQ-38214-5.2.3-022" "REQ-38214-5.2.3-024" "REQ-38214-5.2.3-026"]
+def part2Sets (sets : List ReportedSet) : List (List CsiField) :=
+  sets.map fun s =>
+    (typeIParts false false s.cqiReported s.pmiReported s.liReported s.rank).2
 
 /-- The elements of the wideband indices are reported by increasing index, the lowest index on the
 most significant bits: each element of `width` bits is appended in order. -/
@@ -168,8 +207,6 @@ def level (nRep p : Nat) : List Content :=
   else if p % 2 = 1 then [.group1 ((p + 1) / 2)] else [.group2 (p / 2)]
 
 /-- Priority `2n - 1` is the first half of report `n` and priority `2n` the second half. -/
-@[req "REQ-38214-5.2.3-103" "REQ-38214-5.2.3-105" "REQ-38214-5.2.3-109"
-  "REQ-38214-5.2.3-066"]
 theorem level_report (nRep n : Nat) (h1 : 1 ≤ n) (h2 : n ≤ nRep) :
     level nRep (2 * n - 1) = [.group1 n] ∧ level nRep (2 * n) = [.group2 n] := by
   have a : ¬ 2 * n - 1 = 0 := by omega
@@ -188,7 +225,7 @@ theorem level_report (nRep n : Nat) (h1 : 1 ≤ n) (h2 : n ≤ nRep) :
 /-- Part 2 is omitted level by level from the lowest priority (largest number) until the rest
 fits: the number of levels kept, out of `2 · nRep + 1`, is the longest prefix within
 `capacity`. -/
-@[req "REQ-38214-5.2.3-050" "REQ-38214-5.2.3-063" "REQ-38214-5.2.3-128"]
+@[req "REQ-38214-5.2.3-050"]
 def levelsKept (capacity : Nat) (sizes : List Nat) : Nat :=
   cpuUpdated capacity 0 sizes
 
@@ -206,14 +243,12 @@ theorem levelsKept_max (capacity : Nat) (sizes : List Nat) (j : Nat)
 
 /-- The priority levels of a report with `valueOfM` (other than priority 0): the two halves of
 each non-reported resource first, in the configured order, then those of each reported CRI. -/
-@[req "REQ-38214-5.2.3-053" "REQ-38214-5.2.3-054" "REQ-38214-5.2.3-058"
-  "REQ-38214-5.2.3-060"]
+@[req "REQ-38214-5.2.3-053" "REQ-38214-5.2.3-054" "REQ-38214-5.2.3-058" "REQ-38214-5.2.3-060"]
 def multiCriLevels (nonReported reported : List Nat) : List (Bool × Nat × Bool) :=
   (nonReported.flatMap fun c => [(false, c, false), (false, c, true)]) ++
     (reported.flatMap fun c => [(true, c, false), (true, c, true)])
 
 /-- There are `2 M` levels for `M` resources; the odd half of each follows its even half. -/
-@[req "REQ-38214-5.2.3-055" "REQ-38214-5.2.3-059" "REQ-38214-5.2.3-061"]
 theorem length_multiCriLevels (a b : List Nat) :
     (multiCriLevels a b).length = 2 * (a.length + b.length) := by
   have h : ∀ (f : Bool) (l : List Nat),
@@ -229,9 +264,35 @@ theorem length_multiCriLevels (a b : List Nat) :
   rw [List.length_append, h, h]
   omega
 
-/-- Sub-configuration reports: within one level, the lower `reportSubConfigId` comes first. -/
-@[req "REQ-38214-5.2.3-094"]
-def subConfigBefore (id1 id2 : Nat) : Bool := decide (id1 < id2)
+/-- The priority level, counted from 1, of one half of the `k`-th (from 0) CRI of a report with
+`valueOfM`: the CRIs that are not reported come first, then the reported ones; the even subbands
+or Group 1 come before the odd subbands or Group 2. -/
+@[req "REQ-38214-5.2.3-055" "REQ-38214-5.2.3-059" "REQ-38214-5.2.3-061"]
+def multiCriPriority (nonReportedCount : Nat) (isReported : Bool) (k : Nat) (odd : Bool) : Nat :=
+  (if isReported then 2 * nonReportedCount else 0) + 2 * k + (if odd then 2 else 1)
+
+/-- What is kept of the priority level at which omission stops. A level of Part 2 subband CSI
+with CSI sub-reports, listed as `(reportSubConfigId, bits)`, is omitted sub-configuration by
+sub-configuration, the lower `reportSubConfigId` having the higher priority; any other level is
+omitted as a whole. -/
+@[req "REQ-38214-5.2.3-063" "REQ-38214-5.2.3-094"]
+def keptOfDroppedLevel (subbandWithSubReports : Bool) (fits : Nat → Bool)
+    (level : List (Nat × Nat)) : List (Nat × Nat) :=
+  if subbandWithSubReports then
+    let ordered := level.mergeSort fun a b => decide (a.1 ≤ b.1)
+    ordered.take (keptLevels fits (ordered.map (·.2)))
+  else []
+
+/-- The CSI report `n` of Table 5.2.3-1 is the one with the `n`-th smallest
+`Pri_i,CSI(y, k, c, s)` value. -/
+@[req "REQ-38214-5.2.3-052"]
+def part2Report (p : PriParams) (reports : List CsiReport) (n : Nat) : Option CsiReport :=
+  if n = 0 then none else (sortByPriority p reports)[n - 1]?
+
+/-- The priority levels of Group 1 and Group 2, or of the even and odd subbands, of report `n`
+in Table 5.2.3-1. -/
+@[req "REQ-38214-5.2.3-066" "REQ-38214-5.2.3-103" "REQ-38214-5.2.3-105" "REQ-38214-5.2.3-109"]
+def subbandLevels (n : Nat) : Nat × Nat := (part2Level n .group1, part2Level n .group2)
 
 /-! ### Priority value of the coefficients -/
 
@@ -239,7 +300,6 @@ def subConfigBefore (id1 id2 : Nat) : Bool := decide (id1 < id2)
 def piF (n3 n : Nat) : Nat := min (2 * n) (2 * (n3 - n) - 1)
 
 /-- `π` orders the frequency indices 0, `N3-1`, 1, `N3-2`, …: it is injective. -/
-@[req "REQ-38214-5.2.3-064"]
 theorem piF_injective (n3 a b : Nat) (ha : a < n3) (hb : b < n3) (h : piF n3 a = piF n3 b) :
     a = b := by
   unfold piF at h
@@ -271,25 +331,25 @@ theorem priForm_injective (width v pi i l pi' i' l' : Nat) (hi : i < width) (hi'
   exact ⟨h3, h4, by omega⟩
 
 /-- Enhanced Type II (`N4 = 1`): `2 L υ π(f) + υ i + l`. -/
-@[req "REQ-38214-5.2.3-064" "REQ-38214-5.2.3-065"]
+@[req "REQ-38214-5.2.3-064"]
 def priEnhanced (L v n3 n i l : Nat) : Nat := priForm (2 * L) v (piF n3 n) i l
 
 /-- Further enhanced port selection Type II: `K1 υ f + υ i + l`. -/
-@[req "REQ-38214-5.2.3-070" "REQ-38214-5.2.3-071"]
+@[req "REQ-38214-5.2.3-070"]
 def priPortSelection (k1 v f i l : Nat) : Nat := priForm k1 v f i l
 
 /-- Enhanced Type II for CJT: the coefficients of resource `j` follow those of the earlier
 resources; `before` is `Σ_{k<j} L_σk` and `total` is `Σ_k L_σk`. -/
-@[req "REQ-38214-5.2.3-076" "REQ-38214-5.2.3-077"]
+@[req "REQ-38214-5.2.3-076"]
 def priCjt (total before v n3 n i l : Nat) : Nat :=
   priForm (2 * total) v (piF n3 n) (2 * before + i) l
 
 /-- Further enhanced port selection Type II for CJT. -/
-@[req "REQ-38214-5.2.3-082" "REQ-38214-5.2.3-083"]
+@[req "REQ-38214-5.2.3-082"]
 def priCjtPortSelection (total before v f i l : Nat) : Nat := priForm total v f (before + i) l
 
 /-- Predicted PMI with `N4 > 1`: `2 L υ M τ + 2 L υ f + υ i + l`, `τ ∈ {0, 1}`. -/
-@[req "REQ-38214-5.2.3-088" "REQ-38214-5.2.3-089"]
+@[req "REQ-38214-5.2.3-088"]
 def priDoppler (L v M tau f i l : Nat) : Nat := priForm (2 * L) v (M * tau + f) i l
 
 theorem priEnhanced_injective (L v n3 n i l n' i' l' : Nat) (hn : n < n3) (hn' : n' < n3)
@@ -306,19 +366,26 @@ theorem priDoppler_injective (L v M tau f i l tau' f' i' l' : Nat) (hf : f < M) 
   obtain ⟨h4, h5⟩ := divmod_inj M tau f tau' f' hf hf' h1
   exact ⟨h4, h5, h2, h3⟩
 
+/-- The coefficients in order of priority: the lower the value `Pri`, the higher the
+priority. -/
+@[req "REQ-38214-5.2.3-065" "REQ-38214-5.2.3-071" "REQ-38214-5.2.3-077" "REQ-38214-5.2.3-083"]
+def byPriority {α : Type} (pri : α → Nat) (elements : List α) : List α :=
+  elements.mergeSort fun a b => decide (pri a ≤ pri b)
+
+/-- The `count` elements with the highest priority, that is with the lowest values `Pri`. -/
+@[req "REQ-38214-5.2.3-089"]
+def highestPriority {α : Type} (pri : α → Nat) (count : Nat) (elements : List α) : List α :=
+  (byPriority pri elements).take count
+
 /-! ### Group 1 and Group 2 -/
 
 /-- Number of elements of the bitmap `i_{1,7}` in Group 1 and Group 2: the `⌊K^NZ/2⌋` lowest
 priority ones go to Group 2. `bits` is the size of the bitmap, `υ 2 L M_υ` (or its CJT, port
 selection or Doppler form). -/
-@[req "REQ-38214-5.2.3-068" "REQ-38214-5.2.3-069" "REQ-38214-5.2.3-074"
-  "REQ-38214-5.2.3-075"]
 def bitmapSplit (bits knz : Nat) : Nat × Nat := (bits - knz / 2, knz / 2)
 
 /-- Number of amplitude (`i_{2,4}`) and phase (`i_{2,5}`) coefficients in Group 1 and Group 2:
 `max(0, ⌈K^NZ/2⌉ - υ)` and `min(K^NZ - υ, ⌊K^NZ/2⌋)`. -/
-@[req "REQ-38214-5.2.3-080" "REQ-38214-5.2.3-081" "REQ-38214-5.2.3-086"
-  "REQ-38214-5.2.3-087"]
 def coefficientSplit (knz v : Nat) : Nat × Nat := ((knz + 1) / 2 - v, min (knz - v) (knz / 2))
 
 /-- Both groups together hold the whole bitmap. -/
@@ -330,7 +397,6 @@ theorem bitmapSplit_sum (bits knz : Nat) (h : knz ≤ bits) :
 
 /-- Both groups together hold the `K^NZ - υ` reported coefficients (every layer has one strongest
 coefficient that is not reported). -/
-@[req "REQ-38214-5.2.3-092" "REQ-38214-5.2.3-093"]
 theorem coefficientSplit_sum (knz v : Nat) (h : v ≤ knz) :
     (coefficientSplit knz v).1 + (coefficientSplit knz v).2 = knz - v := by
   unfold coefficientSplit
@@ -345,5 +411,10 @@ example : level 2 3 = [.group1 2] := by decide
 example : coefficientSplit 9 2 = (3, 4) := by decide
 example : bitmapSplit 24 9 = (20, 4) := by decide
 example : levelsKept 10 [4, 3, 3, 1] = 3 := by decide
+#guard aperiodicReportCell true true 5 [3, 1, 2] == some 1
+#guard multiCriPriority 2 false 0 true == 2
+#guard multiCriPriority 2 true 0 false == 5
+#guard highestPriority id 2 [5, 1, 3] == [1, 3]
+#guard keptOfDroppedLevel true (fun b => decide (b ≤ 7)) [(2, 4), (1, 5)] == [(1, 5)]
 
 end FiveGLean.TS38214.CsiPart2
