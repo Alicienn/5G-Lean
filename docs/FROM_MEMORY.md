@@ -196,6 +196,7 @@ conversion leaves blank).
 | 36.211 | 10.2.3 to 10.2.6B | `FiveGLean.TS36211.NbDownlink`, `FiveGLean.TS36211.NbSignals` | - | mapping and position equations | spec |
 | 36.211 | 10.2.7.2.1 | `FiveGLean.TS36211.NbSignals.b` | - | Table 10.2.7.2.1-1, written as Hadamard rows and compared entry by entry with the document table by a script | raw |
 | 38.423 | 8.2.2.2 | `FiveGLean.TS38423.Status.Count.val` | none | COUNT = HFN * 2^SN length + SN is the TS 38.323 composition, not restated in TS 38.423 | unchecked |
+| 29.501 | 4.6.1.1.3.2 | `FiveGLean.Optional.mergeDoc` | - | JSON Merge Patch of a flat object (`null` removes, a value replaces, the rest is kept) from IETF RFC 7396, which is not among the converted documents | unchecked |
 | 38.423 | 9.2.3.2 | `FiveGLean.TS38423.Values.countExhausted` | none | the maximum COUNT 2^32 - 1 is from TS 38.323, not restated in TS 38.423 | unchecked |
 | 29.272 | 7.4 | `FiveGLean.TS29272.ResultCode.value` (2001, 5106, 5515, 5422, 5423, 4182) | - | not in the converted text: 2001 is from RFC 6733; 5422, 5423 and 4182 are in clause titles lost by the conversion; 5106 and 5515 are in TS 29.230 table 8.1.4 (all but 2001 compared with the published text) | 2001 unchecked, others spec |
 | 29.272 | 7.3.45 | `FiveGLean.TS29272.Mip6AgentInfo.addressAvps` | - | AVP code 334 of MIP-Home-Agent-Address is defined in IETF RFC 4004 (compared with the RFC) | spec |

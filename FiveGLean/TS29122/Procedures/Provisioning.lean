@@ -351,7 +351,9 @@ def NpConfig.ok (c : NpConfig) : Bool :=
 
 /-- A `PUT` replaces all properties, a `PATCH` changes only the given ones. -/
 @[req "REQ-29122-4.4.12.1-004", req "REQ-29122-4.4.12.1-005"]
-def npUpdate (put : Bool) (old new : Doc) : Doc := if put then new else applyPatch old new
+def npUpdate (put : Bool) (old new : Doc) (patch : FiveGLean.Optional.MergePatch String String) :
+    Doc :=
+  if put then new else applyPatch old patch
 
 /-- The three parameters are checked against the operator ranges, rejected or modified. -/
 @[req "REQ-29122-4.4.12.1-006", req "REQ-29122-4.4.12.1-007", req "REQ-29122-4.4.12.1-008",

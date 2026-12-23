@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.Core.Optional
 import FiveGLean.TS29503.Uecm
 import FiveGLean.TS29503.OpsSdm
 
@@ -177,6 +178,30 @@ def getSmData (u : UeData) (nssai : Option Snssai) (dnn : Option String) (plmnId
     s.name == "sm-data" && s.plmn == queryPlmn u plmnId &&
       (nssai.all fun q => s.snssai.any (nssaiMatches q ·)) && (dnn.all fun d => s.dnn == some d)
   if found.isEmpty then .error dataNotFound else .ok found
+
+/-- `single-nssai` and `dnn` only restrict: what they select is part of the answer without them. -/
+theorem getSmData_narrows (u : UeData) (nssai : Option Snssai) (dnn : Option String)
+    (plmnId : Option String) (l : List DataSet) (h : getSmData u nssai dnn plmnId = .ok l) :
+    ∃ all, getSmData u none none plmnId = .ok all ∧ l.Sublist all := by
+  unfold getSmData at h ⊢
+  simp only [Option.all_none, Bool.and_true] at h ⊢
+  split at h
+  · simp at h
+  · rename_i hne
+    obtain rfl := Except.ok.inj h
+    have hs : (u.sets.filter fun s => s.name == "sm-data" && s.plmn == queryPlmn u plmnId &&
+          (nssai.all fun q => s.snssai.any (nssaiMatches q ·)) &&
+          (dnn.all fun d => s.dnn == some d)).Sublist
+        (u.sets.filter fun s => s.name == "sm-data" && s.plmn == queryPlmn u plmnId) := by
+      refine List.monotone_filter_right _ fun s hp => ?_
+      simp only [Bool.and_eq_true] at hp ⊢
+      exact hp.1.1
+    split
+    · rename_i he
+      rw [List.isEmpty_iff] at he
+      rw [he, List.sublist_nil] at hs
+      exact absurd (List.isEmpty_iff.mpr hs) hne
+    · exact ⟨_, rfl, hs⟩
 
 /-- The `single-nssai` and `dnn` combinations of session management data. -/
 @[req "REQ-29503-6.1.3.8.3.1-007" "REQ-29503-6.1.3.8.3.1-008" "REQ-29503-6.1.3.8.3.1-009" "REQ-29503-6.1.3.8.3.1-010"]

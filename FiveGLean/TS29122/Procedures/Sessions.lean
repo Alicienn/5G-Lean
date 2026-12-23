@@ -348,9 +348,10 @@ def QosBody.ok (features : List String) (b : QosBody) : Bool :=
     b.qosReference.isSome && b.notificationDestination.isSome
 
 /-- A new usage threshold replaces the previous one completely while its accumulated usage
-report has not been received. -/
-def newThreshold (old : RxSession) (requested : Option Nat) : Option Nat :=
-  requested.orElse fun _ => old.threshold
+report has not been received. `usageThreshold` is nullable: an absent one keeps the previous
+value, `null` removes it. -/
+def newThreshold (old : RxSession) (requested : Option (Option Nat)) : Option Nat :=
+  requested.getD old.threshold
 
 /-- A `PUT` replaces every property, the UE address excepted. -/
 @[req "REQ-29122-4.4.13-016", req "REQ-29122-4.4.13-017", req "REQ-29122-4.4.13-018",
@@ -382,7 +383,7 @@ theorem putSession_error (s : Store RxSession) (id : String) (new : RxSession) (
 /-- A `PATCH` changes some properties: a given threshold replaces the previous one, the events
 are updated with `enNB`. -/
 @[req "REQ-29122-4.4.13-021", req "REQ-29122-4.4.13-022", req "REQ-29122-4.4.13-023"]
-def patchSession (s : Store RxSession) (id : String) (threshold : Option Nat)
+def patchSession (s : Store RxSession) (id : String) (threshold : Option (Option Nat))
     (flows : Option (List String)) (pcrf : Backend) (returnResult : Bool) :
     Store RxSession × Answer :=
   match s.get id with
@@ -394,7 +395,14 @@ def patchSession (s : Store RxSession) (id : String) (threshold : Option Nat)
 
 theorem patchSession_threshold (s : Store RxSession) (id : String) (old : RxSession) (n : Nat)
     (h : s.get id = some old) (r : Bool) :
-    ((patchSession s id (some n) none .success r).1.get id).bind (·.threshold) = some n := by
+    ((patchSession s id (some (some n)) none .success r).1.get id).bind (·.threshold) = some n := by
   simp [patchSession, h, afterBackend, newThreshold, Store.get_put]
+
+/-- `null` removes the threshold, and an absent one is kept. -/
+theorem patchSession_threshold_null (s : Store RxSession) (id : String) (old : RxSession)
+    (h : s.get id = some old) (r : Bool) :
+    (∀ x ∈ (patchSession s id (some none) none .success r).1.get id, x.threshold = none) ∧
+      (∀ x ∈ (patchSession s id none none .success r).1.get id, x.threshold = old.threshold) := by
+  constructor <;> simp [patchSession, h, afterBackend, newThreshold, Store.get_put]
 
 end FiveGLean.TS29122.Procs.Sessions

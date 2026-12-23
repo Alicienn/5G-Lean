@@ -329,7 +329,8 @@ theorem changeRefusal_states :
 /-- A partial modification with the `PatchUpdate` feature, sending only what changes. -/
 @[req "REQ-29122-4.4.5.3.1-034", req "REQ-29122-4.4.5.3.1-035",
   req "REQ-29122-4.4.5.3.1-036", req "REQ-29122-4.4.5.3.1-037"]
-def modifyPending (features : List String) (p : Pending) (old patch : Doc) :
+def modifyPending (features : List String) (p : Pending) (old : Doc)
+    (patch : FiveGLean.Optional.MergePatch String String) :
     Answer × Doc :=
   if !features.contains "PatchUpdate" then (.failed 405, old)
   else match changeRefusal p with
@@ -338,7 +339,8 @@ def modifyPending (features : List String) (p : Pending) (old patch : Doc) :
 
 @[req "REQ-29122-4.4.5.3.1-038", req "REQ-29122-4.4.5.3.1-039",
   req "REQ-29122-4.4.5.3.1-040"]
-theorem modifyPending_refused (f : List String) (p : Pending) (old patch : Doc) (a : Answer)
+theorem modifyPending_refused (f : List String) (p : Pending) (old : Doc)
+    (patch : FiveGLean.Optional.MergePatch String String) (a : Answer)
     (h : changeRefusal p = some a) (hf : f.contains "PatchUpdate" = true) :
     modifyPending f p old patch = (a, old) := by
   unfold modifyPending

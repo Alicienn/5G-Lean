@@ -376,10 +376,12 @@ def ListQuery.limitRecommended (q : ListQuery) : Bool := q.limit.isNone || q.nfT
 def ListQuery.limitCompatible (q : ListQuery) : Bool :=
   !(q.pageNumber.isSome && q.pageSize.isSome) || q.limit.isNone
 
-/-- Paged retrieval carries both parameters, and pages are numbered from 1. -/
+/-- `page-number` and `page-size` are both present or both absent; a paged retrieval carries
+them, and pages are numbered from 1. -/
 @[req "REQ-29510-6.1.3.2.3.1-004" "REQ-29510-6.1.3.2.3.1-005" "REQ-29510-6.1.3.2.3.1-006"]
 def ListQuery.pagedOk (q : ListQuery) (paged : Bool) : Bool :=
-  !paged || (q.pageNumber.getD 0 ≥ 1 && q.pageSize.isSome)
+  q.pageNumber.isSome == q.pageSize.isSome &&
+    (!paged || (q.pageNumber.getD 0 ≥ 1 && q.pageSize.isSome))
 
 @[req "REQ-29510-6.1.3.2.3.1-007" "REQ-29510-6.1.3.2.3.1-008"]
 def ListQuery.page {α : Type} (q : ListQuery) (l : List α) : List α :=
@@ -392,6 +394,17 @@ theorem ListQuery.page_length_le {α : Type} (q : ListQuery) (l : List α) (n s 
   simp [ListQuery.page, hn, hs, List.length_take, Nat.min_le_left]
 
 #guard ({ pageNumber := some 2, pageSize := some 2 } : ListQuery).page [1, 2, 3, 4, 5] == [3, 4]
+#guard !({ pageSize := some 2 } : ListQuery).pagedOk false
+#guard ({} : ListQuery).pagedOk false
+
+/-- Without paging parameters the list is whole, and a page is a part of it. -/
+theorem ListQuery.page_omitted {α : Type} (l : List α) : ({} : ListQuery).page l = l := rfl
+
+theorem ListQuery.page_sublist {α : Type} (q : ListQuery) (l : List α) : (q.page l).Sublist l := by
+  unfold ListQuery.page
+  split
+  · exact (List.take_sublist _ _).trans (List.drop_sublist _ _)
+  · exact List.Sublist.refl _
 
 /-- An empty result has no `item` link. -/
 @[req "REQ-29510-6.1.3.2.3.1-010"]

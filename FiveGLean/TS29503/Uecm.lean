@@ -763,6 +763,21 @@ def getSmfs (u : Ue) (nssai : Option Snssai) (dnn : Option String) : Reply (List
     nssai.all (nssaiMatches · r.snssai) && dnn.all (· == r.dnn)
   if found.isEmpty then .error notFound else .ok found
 
+/-- `single-nssai` and `dnn` only restrict the registrations, and without them all are
+returned. -/
+theorem getSmfs_narrows (u : Ue) (nssai : Option Snssai) (dnn : Option String) (l : List SmfReg)
+    (h : getSmfs u nssai dnn = .ok l) : l.Sublist u.smf := by
+  unfold getSmfs at h
+  simp only at h
+  split at h
+  · simp at h
+  · obtain rfl := Except.ok.inj h
+    exact List.filter_sublist
+
+theorem getSmfs_omitted (u : Ue) (h : u.smf ≠ []) : getSmfs u none none = .ok u.smf := by
+  have hf : (u.smf.filter fun _ => true) = u.smf := List.filter_eq_self.2 (by simp)
+  simp only [getSmfs, Option.all_none, Bool.and_self, hf, List.isEmpty_iff, h, ite_false]
+
 /-- `GET .../smf-registrations/{pduSessionId}`. -/
 @[req "REQ-29503-5.3.2.5.8-001" "REQ-29503-5.3.2.5.8-002" "REQ-29503-5.3.2.5.8-003"]
 def getSmf (u : Ue) (pduSessionId : Nat) : Reply SmfReg :=
@@ -807,6 +822,16 @@ def getNwdaf (u : Ue) (analyticsIds : List String) : Reply (List NwdafReg) :=
   let found := u.nwdaf.filter fun r =>
     analyticsIds.isEmpty || r.analyticsIds.any (analyticsIds.contains ·)
   if found.isEmpty then .error notFound else .ok found
+
+/-- `analytics-ids` only restricts the registrations. -/
+theorem getNwdaf_narrows (u : Ue) (ids : List String) (l : List NwdafReg)
+    (h : getNwdaf u ids = .ok l) : l.Sublist u.nwdaf := by
+  unfold getNwdaf at h
+  simp only at h
+  split at h
+  · simp at h
+  · obtain rfl := Except.ok.inj h
+    exact List.filter_sublist
 
 /-- Retrieval of several registration data sets by SUPI. -/
 @[req "REQ-29503-5.3.2.5.11-001" "REQ-29503-5.3.2.5.11-002"]

@@ -65,6 +65,15 @@ were derived from clause text, not from equations.
 | [F23122-07](F23122-07-snpn-missing-sor-says-vplmn.md) | C.5 step 8 | wrong network type in a condition | medium |
 | [F23122-08](F23122-08-plmn-selection-refers-to-snpn-clause.md) | C.7 step 4 b) | wrong reference | low |
 
+### TS 29.505 (prefix F29505)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F29505-01](F29505-01-ue-subscribed-dataset-names.md) | 5.2.47.3.1 vs the OpenAPI file | inconsistency | low |
+
+Audits of the models, which report no defect of a specification:
+[optional parameters of the service APIs](optional-parameters-audit.md).
+
 ### TS 29.573 (prefix F29573)
 
 | ID | Clause(s) | Kind | Severity |

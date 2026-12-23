@@ -206,6 +206,15 @@ def DeleteQuery.designates (q : DeleteQuery) (s : Stored) : Bool :=
 def subsDelete (q : DeleteQuery) (l : List Stored) : List Stored :=
   l.filter fun s => !q.designates s
 
+/-- Leaving `nf-instance-id` out of a deletion deletes no less: a parameter of a `DELETE` only
+narrows what it designates. -/
+theorem subsDelete_omit_nfInstanceId (q : DeleteQuery) (l : List Stored) :
+    (subsDelete { q with nfInstanceId := none } l).Sublist (subsDelete q l) := by
+  refine List.monotone_filter_right l fun s h => ?_
+  simp only [DeleteQuery.designates, Option.all_none, Bool.and_true, Bool.not_eq_true'] at h ⊢
+  revert h
+  cases s.ueId == q.ueId <;> cases q.nfInstanceId.all (s.nfInstanceId == ·) <;> simp
+
 /-- With `delete-all-nfs` and nothing else, every subscription of the UE is deleted and no other
 one. -/
 theorem subsDelete_all (u : String) (l : List Stored) (s : Stored) :
