@@ -8911,6 +8911,37 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Alternatives**: de-register on every STa termination, never de-register on SWm.
 - **CR reference**: none
 
+### AMB-3813305: TS 38.133 clause 5.6A.6.4 placeholder accuracy clause
+
+- **TS / clause**: TS 38.133, clause 5.6A.6.4 (REQ-38133-5.6A.6.4-005)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: The UE Rx-Tx accuracy requirement of a 2 Rx RedCap UE with frequency hopping cites clause "10.1A.25.x.x.z", an unfilled placeholder.
+- **Interpretation chosen**: The model gives no accuracy clause for this case.
+
+### AMB-3813306: TS 38.133 clause 5.6A.2 cites clause 5.1.2B.3
+
+- **TS / clause**: TS 38.133, clause 5.6A.2 (REQ-38133-5.6A.2-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: typo
+- **Issue**: "Clause 5.1B.2 except clause 5.1B.2.2 and 5.1.2B.3 shall apply": there is no clause 5.1.2B.3.
+- **Interpretation chosen**: The reference is to clause 5.1B.2.3, replaced by clause 5.6A.2.2.
+
+### AMB-3813307: TS 38.133 clause 5.6A.2.1 lost comparison sign in the T_DRX definition
+
+- **TS / clause**: TS 38.133, clauses 5.6.1A.1 and 5.6A.2.1 (REQ-38133-5.6.1A.1-008)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: missing
+- **Issue**: "when RAN eDRX 10.24s" has no comparison sign and no condition on the CN eDRX cycle.
+- **Interpretation chosen**: RAN eDRX cycle at most 10.24 s with CN eDRX cycle above 10.24 s, the only case left by the two other definitions.
+
+### AMB-3813308: TS 38.133 SRS carrier switching tables disagree on one entry
+
+- **TS / clause**: TS 38.133, tables 8.2.1.2.12-1, 8.2.2.2.9-1 and 8.2.4.2.9-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: For 1 ms victim slots and 900 µs switching time, X1 is 3 slots in tables 8.2.1.2.12-1 and 8.2.4.2.9-1 and 2 slots in table 8.2.2.2.9-1.
+- **Interpretation chosen**: Each table is transcribed as printed.
 ### AMB-3322001: the 2G GBA key derivations do not give an FC value
 - **Kind**: spec gap
 - **Issue**: clause I.5.2 writes `RES = KDF (key, "3gpp-gba-res", SRES)` and

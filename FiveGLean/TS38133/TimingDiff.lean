@@ -321,10 +321,6 @@ def mrtdTwoTa (rxTimingDiffCapable : Bool) (cpPs : Nat) (fr : Fr1or2) : Nat :=
     | .fr2_1 => 8000000
   else cpPs
 
-/-- Table 7.6.8-3: multi Rx UEs in FR2-1 cope with one cyclic prefix. -/
-@[req "REQ-38133-7.6.8-004"]
-def mrtdMultiRx (cpPs : Nat) : Nat := cpPs
-
 /-! ## ATG (7.6D) -/
 
 /-- ATG CA: slot boundaries of FR1 carriers. -/

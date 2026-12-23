@@ -27,11 +27,6 @@ def requiredLogs : List MdtLog :=
   "REQ-38133-4.3C.1-004"]
 def requiredLogsNtn : List MdtLog := requiredLogs
 
-/-- The measurement accuracy requirements also apply to values logged for MDT. -/
-@[req "REQ-38133-4.3.2-001" "REQ-38133-4.3C.2-001" "REQ-38133-4.3D.2-002"]
-def accuracyAppliesToLog (measurementRequirementApplies : Bool) : Bool :=
-  measurementRequirementApplies
-
 /-- Drift of the relative time stamp of logged measurements: at most 2 s per hour. -/
 def loggedDriftOk (driftMs hours : Nat) : Bool := driftMs ≤ 2000 * hours
 
@@ -180,10 +175,6 @@ def nrCarrierReport : List (String × String) :=
 
 @[req "REQ-38133-4.4.2.4-008"]
 def eutraCarrierReport : List (String × String) := [("RSRP", "9.1.3B.2"), ("RSRQ", "9.1.6B.2")]
-
-/-- The measurements are reported when the network asks for them. -/
-@[req "REQ-38133-4.4.2.2-013" "REQ-38133-4.4.2.4-009"]
-def reportsIdleMeasurement (requested : Bool) : Bool := requested
 
 /-- The serving cell is measured with the accuracy of these clauses. -/
 @[req "REQ-38133-4.4.2.3-001"]
