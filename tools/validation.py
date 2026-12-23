@@ -830,30 +830,53 @@ def declarations(text):
     return out
 
 
+def same_decl(before, after, name):
+    """True when the declaration `name` reads the same in two parsed files; None
+    when it cannot be located."""
+    hits = [k for k in after if name == k or name.endswith("." + k)]
+    if hits:
+        best = max(hits, key=len)
+        return before.get(best) == after[best]
+    return None
+
+
 def same_source(old, new, name):
     """True when the declaration `name` reads the same in both versions of its file.
     Falls back to the whole file when the declaration cannot be located."""
     if old is None or new is None:
         return False
-    before, after = declarations(old), declarations(new)
-    hits = [k for k in after if name == k or name.endswith("." + k)]
-    if hits:
-        best = max(hits, key=len)
-        return before.get(best) == after[best]
-    return strip_comments(old) == strip_comments(new)
+    same = same_decl(declarations(old), declarations(new), name)
+    return strip_comments(old) == strip_comments(new) if same is None else same
 
 
 class Sources:
+    """`same_source` between a commit and the working tree, reading each file once."""
+
     def __init__(self):
-        self.cache = {}
+        self.texts, self.parsed = {}, {}
+
+    def text(self, commit, file):
+        if (commit, file) not in self.texts:
+            if commit is None:
+                path = c.ROOT / file
+                self.texts[commit, file] = path.read_text(encoding="utf-8") if path.exists() else None
+            else:
+                self.texts[commit, file] = git_out("show", f"{commit}:{file}")
+        return self.texts[commit, file]
+
+    def declarations(self, text):
+        if text not in self.parsed:
+            self.parsed[text] = declarations(text)
+        return self.parsed[text]
 
     def unchanged(self, commit, file, name):
-        key = (commit, file, name)
-        if key not in self.cache:
-            now = c.ROOT / file
-            self.cache[key] = same_source(git_out("show", f"{commit}:{file}"),
-                                          now.read_text(encoding="utf-8") if now.exists() else None, name)
-        return self.cache[key]
+        old, new = self.text(commit, file), self.text(None, file)
+        if old is None or new is None:
+            return False
+        if old == new:
+            return True
+        same = same_decl(self.declarations(old), self.declarations(new), name)
+        return strip_comments(old) == strip_comments(new) if same is None else same
 
 
 def migrated(lines, links, reqs, born, unchanged):
