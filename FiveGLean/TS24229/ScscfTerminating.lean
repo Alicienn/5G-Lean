@@ -233,4 +233,44 @@ theorem dialogTarget_wrong_gruu (g u : String) (c : Option String) (h : u ≠ g)
 #guard terminatingServedUser none "a" (fun _ => false) = .inr "a"
 #guard retarget false false false false = .forward
 
+/-! ## Own Route entry and charging of the incoming side -/
+
+/-- Before forwarding, the S-CSCF takes its own URI off the top of Route. -/
+@[req "REQ-24229-5.4.3.3-081" "REQ-24229-5.4.3.3-085" "REQ-24229-5.4.3.3-087"]
+theorem terminating_pops_own_route (own : String) (rest : List String) :
+    popOwnRoute own (own :: rest) = rest := by
+  simp [popOwnRoute]
+
+/-- The stored and the forwarded charging vector of an incoming request: identifiers of the
+other side are kept back from an entity that is not an AS, which gets a type 1 "orig-ioi". -/
+def terminatingInbound (nextIsAs : Bool) (network : String) (v : Header) :
+    Option String × Header :=
+  (v.paramValue? "orig-ioi",
+    if nextIsAs then v
+    else { v with params := (v.params.filter fun p =>
+        p.name != "orig-ioi" && p.name != "term-ioi" && p.name != "transit-ioi") ++
+      [pv "orig-ioi" ("Type 1" ++ network)] })
+
+@[req "REQ-24229-5.4.3.3-082"]
+theorem terminatingInbound_stores (a : Bool) (n : String) (v : Header) :
+    (terminatingInbound a n v).1 = v.paramValue? "orig-ioi" := rfl
+
+@[req "REQ-24229-5.4.3.3-083" "REQ-24229-5.4.3.3-084"]
+theorem terminatingInbound_to_ue (n : String) (v : Header) :
+    (∀ p ∈ (terminatingInbound false n v).2.params,
+        p.name ≠ "term-ioi" ∧ p.name ≠ "transit-ioi") ∧
+      pv "orig-ioi" ("Type 1" ++ n) ∈ (terminatingInbound false n v).2.params := by
+  refine ⟨fun p hp => ?_, by simp [terminatingInbound]⟩
+  simp only [terminatingInbound, Bool.false_eq_true, ite_false, List.mem_append,
+    List.mem_filter, List.mem_singleton] at hp
+  rcases hp with ⟨_, h⟩ | rfl
+  · simp only [Bool.and_eq_true, bne_iff_ne] at h
+    exact ⟨h.1.2, h.2⟩
+  · simp [pv]
+
+/-- The S-CSCF puts itself in Record-Route of a dialog. -/
+@[req "REQ-24229-5.4.3.3-086"]
+def addOwnRecordRoute (own : String) (m : Msg) : Msg :=
+  { m with headers := hdr "Record-Route" own :: m.headers }
+
 end FiveGLean.TS24229
