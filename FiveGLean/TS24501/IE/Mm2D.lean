@@ -175,9 +175,17 @@ def encode (n : Nssai) : Bytes := n.items.flatMap (lv1Enc SNssai.encode)
 
 /-- Decode at most `limit` S-NSSAI values and ignore the remaining octets
 (8 for an allowed NSSAI, 16 for a configured or pending NSSAI). -/
-@[req "REQ-24501-9.11.3.37-002" "REQ-24501-9.11.3.37-003"]
 def decode (limit : Nat) (b : Bytes) : Option Nssai :=
   (parseFirst (lv1Parser SNssai.decode) limit b).map (⟨·⟩)
+
+/-- An allowed NSSAI: the first 8 S-NSSAI values are stored, the remaining octets ignored. -/
+@[req "REQ-24501-9.11.3.37-002"]
+def decodeAllowed (b : Bytes) : Option Nssai := decode 8 b
+
+/-- A configured (including default configured) or pending NSSAI: the first 16 S-NSSAI values
+are stored, the remaining octets ignored. -/
+@[req "REQ-24501-9.11.3.37-003"]
+def decodeConfiguredOrPending (b : Bytes) : Option Nssai := decode 16 b
 
 /-- At least one S-NSSAI value and at most 16 (notes 2 and 3). -/
 def Wf (n : Nssai) : Prop := 1 ≤ n.items.length ∧ n.items.length ≤ 16
@@ -209,7 +217,6 @@ end Nssai
 
 /-! ## NSSAI inclusion mode (9.11.3.37A), half octet -/
 
-@[req "REQ-24501-9.11.3.37A-001"]
 inductive NssaiInclusionMode where
   | a | b | c | d
   deriving Repr, DecidableEq
@@ -315,19 +322,19 @@ end PsiBitmap
 
 /-- PDU session reactivation result (9.11.3.42), type 4, 4 to 34 octets. -/
 abbrev PduSessionReactivationResult := PsiBitmap
-@[req "REQ-24501-9.11.3.42-001" "REQ-24501-9.11.3.42-002" "REQ-24501-9.11.3.42-003"]
+@[req "REQ-24501-9.11.3.42-002" "REQ-24501-9.11.3.42-003"]
 def PduSessionReactivationResult.encode (p : PsiBitmap) : Bytes := p.encode
 def PduSessionReactivationResult.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 /-- PDU session status (9.11.3.44), type 4, 4 to 34 octets. -/
 abbrev PduSessionStatus := PsiBitmap
-@[req "REQ-24501-9.11.3.44-001" "REQ-24501-9.11.3.44-002" "REQ-24501-9.11.3.44-003"]
+@[req "REQ-24501-9.11.3.44-002" "REQ-24501-9.11.3.44-003"]
 def PduSessionStatus.encode (p : PsiBitmap) : Bytes := p.encode
 def PduSessionStatus.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
 /-- Uplink data status (9.11.3.57), type 4, 4 to 34 octets. -/
 abbrev UplinkDataStatus := PsiBitmap
-@[req "REQ-24501-9.11.3.57-001" "REQ-24501-9.11.3.57-002" "REQ-24501-9.11.3.57-003"]
+@[req "REQ-24501-9.11.3.57-002" "REQ-24501-9.11.3.57-003"]
 def UplinkDataStatus.encode (p : PsiBitmap) : Bytes := p.encode
 def UplinkDataStatus.decode (b : Bytes) : Option PsiBitmap := PsiBitmap.decode b
 
@@ -546,7 +553,6 @@ def encode (c : UeSecurityCapability) : Bytes :=
 /-- AMF view (REQ-24501-9.11.3.54-009): octets 7 to 10 are stored as received so that
 they can be sent back to the UE. Value lengths 2 to 8 are accepted; octet 5 without octet
 6 (length 3) is incomplete and ignored. -/
-@[req "REQ-24501-9.11.3.54-009"]
 def decodeStoring : Bytes → Option UeSecurityCapability
   | a :: b :: r =>
     if r.length ≤ 6 then

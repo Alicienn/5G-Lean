@@ -17,7 +17,7 @@ namespace FiveGLean.TS36331.SCellGroup
 open SCell
 
 /-- A re-establishment or a resumption releases all SCells. -/
-@[req "REQ-36331-5.3.10.3-090" "REQ-36331-5.3.10.3-091"]
+@[req "REQ-36331-5.3.10.3-091"]
 def releaseAll (cells : List SCell) : List SCell :=
   release cells (cells.map (·.index))
 
@@ -32,6 +32,8 @@ theorem releaseAll_empty (cells : List SCell) : releaseAll cells = [] := by
 /-- The PSCell: its identity and dedicated configuration. -/
 structure PSCell where
   identity : Nat
+  /-- `radioResourceConfigCommonPSCell`, only set on addition. -/
+  common : Nat
   dedicated : Nat
   activated : Bool
   deriving Repr, DecidableEq
@@ -39,13 +41,13 @@ structure PSCell where
 /-- Addition uses the common and dedicated configurations and activates the
 cell; modification changes the dedicated one. -/
 @[req "REQ-36331-5.3.10.3-103" "REQ-36331-5.3.10.3-104" "REQ-36331-5.3.10.3-105"]
-def psCellAddMod (current : Option PSCell) (identity dedicated : Nat) : PSCell :=
+def psCellAddMod (current : Option PSCell) (identity common dedicated : Nat) : PSCell :=
   match current with
-  | none => ⟨identity, dedicated, true⟩
+  | none => ⟨identity, common, dedicated, true⟩
   | some p => { p with dedicated := dedicated }
 
 /-- A newly added PSCell is activated. -/
-theorem psCell_added_active (i d : Nat) : (psCellAddMod none i d).activated = true := rfl
+theorem psCell_added_active (i c d : Nat) : (psCellAddMod none i c d).activated = true := rfl
 
 /-- A measurement object's triggered cells after an SCell addition: the added
 cell leaves them when SCells do not apply to the measurement. -/
@@ -112,10 +114,21 @@ inductive ScgRlc
   deriving Repr, DecidableEq
 
 /-- A new identity establishes; a current one reconfigures. -/
-@[req "REQ-36331-5.3.10.3-085" "REQ-36331-5.3.10.3-086" "REQ-36331-5.3.10.3-087"
+@[req "REQ-36331-5.3.10.3-085" "REQ-36331-5.3.10.3-087"
   "REQ-36331-5.3.10.3-088"]
 def neDcBearer (current : List Nat) (drb : Nat) (reestablishRlc : Bool) : ScgRlc :=
   if current.contains drb then .reconfigure reestablishRlc else .establish
+
+/-- The association made for a new SCG RLC bearer of NE-DC. -/
+inductive NrAssociation
+  | nrPdcp (drb : Nat)
+  deriving Repr, DecidableEq
+
+/-- A new SCG RLC bearer is associated with the NR PDCP entity that has the
+same `drb-Identity`. -/
+@[req "REQ-36331-5.3.10.3-086"]
+def nrPdcpAssociation (current : List Nat) (drb : Nat) : Option NrAssociation :=
+  if current.contains drb then none else some (.nrPdcp drb)
 
 /-- The secondary RLC bearer of a DRB (duplication). -/
 inductive Secondary
@@ -131,26 +144,40 @@ inductive Action
   | none
   deriving Repr, DecidableEq
 
-/-- Setup establishes a missing secondary bearer and reconfigures an existing
-one; release removes it. -/
-@[req "REQ-36331-5.3.10.3-004" "REQ-36331-5.3.10.3-018" "REQ-36331-5.3.10.3-019"
-  "REQ-36331-5.3.10.3-020"]
+/-- The steps that add a secondary MCG RLC bearer. -/
+inductive SecondaryStep
+  | establishRlcAndDtch
+  | associateEutraPdcp (drb : Nat)
+  deriving Repr, DecidableEq
+
+/-- A setup on a DRB without a secondary bearer establishes it and associates
+it with the E-UTRA PDCP entity of the same `drb-Identity`. -/
+@[req "REQ-36331-5.3.10.3-004" "REQ-36331-5.3.10.3-019"]
+def establishSecondary (drb : Nat) (setup configured : Bool) : List SecondaryStep :=
+  if setup && !configured then [.establishRlcAndDtch, .associateEutraPdcp drb] else []
+
+/-- Setup establishes a missing secondary bearer (associated with the E-UTRA
+PDCP entity of the same identity) and reconfigures an existing one; release
+removes it. -/
+@[req "REQ-36331-5.3.10.3-018" "REQ-36331-5.3.10.3-020"]
 def secondary (configured : Bool) : Option Secondary → Action
   | some .release => .release
   | some .setup => if configured then .reconfigure else .establish
   | Option.none => .none
 
-/-- The session or bearer identity a new DRB is associated with, or reported to
-upper layers as a new establishment. -/
+/-- What is done with the PDU session of a newly established DRB. -/
 inductive Association
   | associate
   | indicate
-  deriving Repr, DecidableEq
 
-/-- A DRB that reuses an identity of the current configuration is associated,
-otherwise its establishment is indicated. -/
+/-- For an NB-IoT UE connected to 5GC (`nbIot5gc`): a new DRB whose PDU session
+already had one (full configuration) is associated with it, else its
+establishment is indicated to upper layers if the entry has a `pdcp-Config`. -/
 @[req "REQ-36331-5.3.10.3-006" "REQ-36331-5.3.10.3-007"]
-def associate (identityInUse : List Nat) (identity : Nat) : Association :=
-  if identityInUse.contains identity then .associate else .indicate
+def associateSession (nbIot5gc pdcpConfig : Bool) (sessionsInUse : List Nat) (session : Nat) :
+    Option Association :=
+  if !nbIot5gc then none
+  else if sessionsInUse.contains session then some .associate
+  else if pdcpConfig then some .indicate else none
 
 end FiveGLean.TS36331.SCellGroup

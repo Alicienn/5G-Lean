@@ -18,9 +18,14 @@ namespace FiveGLean.TS36331.SiWindow
 @[req "REQ-36331-5.2.3-002"]
 def offset (n w : Nat) : Nat := (n - 1) * w
 
+/-- The number `m` of SI messages of periodicity 80 ms (8 radio frames) in
+`schedulingInfoList` and `schedulingInfoListExt`. -/
+@[req "REQ-36331-5.2.3-004"]
+def mCount (periodicitiesRf : List Nat) : Nat := (periodicitiesRf.filter (· == 8)).length
+
 /-- `x = m w + (n - 1) w` for positioning SI with `si-posOffset`, `m` being the
 number of SI messages of periodicity 80 ms. -/
-@[req "REQ-36331-5.2.3-004" "REQ-36331-5.2.3-005"]
+@[req "REQ-36331-5.2.3-005"]
 def posOffset (m n w : Nat) : Nat := m * w + (n - 1) * w
 
 /-- The window starts at subframe `x mod 10` of the frames with

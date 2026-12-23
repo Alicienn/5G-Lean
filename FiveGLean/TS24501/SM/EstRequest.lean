@@ -161,8 +161,7 @@ def Request.pduId (r : Request) : Option Nat := r.info.psi.map (·.value.toNat)
 /-! ## The request type -/
 
 /-- The request type of the UL NAS TRANSPORT message (clause 6.4.1.2, bullet e). -/
-@[req "REQ-24501-6.4.1.2-049" "REQ-24501-6.4.1.2-050" "REQ-24501-6.4.1.2-052" "REQ-24501-6.4.1.2-053"
-  "REQ-24501-6.4.1.2-058"]
+@[req "REQ-24501-6.4.1.2-053" "REQ-24501-6.4.1.2-058"]
 def requestType (i : Intent) : RequestType :=
   match i.kind, i.emergency with
   | .new, false | .maUpgrade, _ => .initialRequest
@@ -186,7 +185,7 @@ theorem requestType_upgrade (i : Intent) (h : i.kind = .maUpgrade) : requestType
 
 /-- The PDU session type IE: present for every new PDU session (emergency: the IP version
 capability; non-emergency: chosen from URSP or local configuration). -/
-@[req "REQ-24501-6.4.1.2-009" "REQ-24501-6.4.1.2-010"]
+@[req "REQ-24501-6.4.1.2-009"]
 def sessionType (i : Intent) (p : Params) : Option PduSessionType :=
   if i.kind.isExisting then none
   else if i.emergency then some p.ipCapability else some p.chosenType
@@ -261,9 +260,7 @@ theorem chooseDnn_none (c : DnnCtx) (h : c.matchingNonDefault = none) (h1 : c.co
 /-- The S-NSSAI and DNN of the UL NAS TRANSPORT message: none for an emergency PDU session or when
 registered for onboarding services; the stored ones for an existing PDU session. -/
 @[req "REQ-24501-6.4.1.2-106" "REQ-24501-6.4.1.2-044" "REQ-24501-6.4.1.2-045"
-  "REQ-24501-6.4.1.2-048" "REQ-24501-6.4.1.2-059" "REQ-24501-6.4.1.2-060" "REQ-24501-6.4.1.2-108"
-  "REQ-24501-6.4.1.2-109" "REQ-24501-6.4.1.2-116" "REQ-24501-6.4.1.2-043" "REQ-24501-6.4.1.2-056"
-  "REQ-24501-6.4.1.2-057"]
+  "REQ-24501-6.4.1.2-059" "REQ-24501-6.4.1.2-060" "REQ-24501-6.4.1.2-050"]
 def info (e : Env) (i : Intent) (p : Params) : Option PduSessionInfo :=
   let idOpt : Option Nat := if i.kind.isExisting then p.storedId else allocId e
   idOpt.map fun n =>
@@ -347,8 +344,7 @@ MBS service area does not contain the UE (the UE should not request them), `none
 remains. The operation of every entry is "Join multicast MBS session" and the type of the
 multicast MBS session ID is TMGI or source specific IP multicast address (the constructors of
 `MbsSessionId`). -/
-@[req "REQ-24501-6.4.1.2-018" "REQ-24501-6.4.1.2-019" "REQ-24501-6.4.1.2-020" "REQ-24501-6.4.1.2-021"
-  "REQ-24501-6.4.1.2-022" "REQ-24501-6.4.1.2-023"]
+@[req "REQ-24501-6.4.1.2-018" "REQ-24501-6.4.1.2-019" "REQ-24501-6.4.1.2-023"]
 def mbsContainer (p : Params) : Option RequestedMbsContainer :=
   match p.mbs with
   | none => none
@@ -396,11 +392,9 @@ theorem effectiveDnn_none (d : Option Dnn) : effectiveDnn none d = d := by simp 
 
 /-- The PDU SESSION ESTABLISHMENT REQUEST of clause 6.4.1.2, or `none` when the UE shall not
 request (a `Refusal`) or no PDU session ID / PTI / stored ID is available. -/
-@[req "REQ-24501-6.4.1.2-001" "REQ-24501-6.4.1.2-005" "REQ-24501-6.4.1.2-017" "REQ-24501-6.4.1.2-018"
-  "REQ-24501-6.4.1.2-019" "REQ-24501-6.4.1.2-035" "REQ-24501-6.4.1.2-040" "REQ-24501-6.4.1.2-080"
-  "REQ-24501-6.4.1.2-081" "REQ-24501-6.4.1.2-082" "REQ-24501-6.4.1.2-089" "REQ-24501-6.4.1.2-094"
-  "REQ-24501-6.4.1.2-095" "REQ-24501-6.4.1.2-096" "REQ-24501-6.4.1.2-098" "REQ-24501-6.4.1.2-099"
-  "REQ-24501-6.4.1.2-103" "REQ-24501-6.4.1.2-105" "REQ-24501-6.4.1.2-125" "REQ-24501-6.4.1.2-126"]
+@[req "REQ-24501-6.4.1.2-001" "REQ-24501-6.4.1.2-005" "REQ-24501-6.4.1.2-018"
+  "REQ-24501-6.4.1.2-035" "REQ-24501-6.4.1.2-040" "REQ-24501-6.4.1.2-080" "REQ-24501-6.4.1.2-081"
+  "REQ-24501-6.4.1.2-082" "REQ-24501-6.4.1.2-098" "REQ-24501-6.4.1.2-099" "REQ-24501-6.4.1.2-103"]
 def buildRequest (e : Env) (i : Intent) (p : Params) : Option Request :=
   if mayRequest e i then
     match allocPti e, info e i p with

@@ -43,7 +43,6 @@ structure IESpec where
 
 /-- Description of a message (one table of clause 8): IE names, presence, format and the
 conditions of presence (kept to the procedures, see ambiguities.md). -/
-@[req "REQ-24501-8.1-001" "REQ-24501-8.1-002" "REQ-24501-8.1-003"]
 structure MsgSpec where
   name : String
   clause : String

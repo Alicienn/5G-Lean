@@ -18,44 +18,70 @@ namespace FiveGLean.TS36331.MobilityExecution
 /-- A layer 2 action. -/
 inductive L2
   | newMacEntity
-  | rlcDtchForDapsDrb
-  | pdcpDaps
-  | reestablishPdcp
-  | moveRlcDtch
-  | newSrbPdcp
-  | newSrbRlcDcch
+  | rlcDtchForDapsDrb (drb : Nat)
+  | pdcpDaps (drb : Nat)
+  | reestablishPdcp (drb : Nat)
+  | moveRlcDtch (drb : Nat)
+  | newSrbPdcp (srb : Nat)
+  | newSrbRlcDcch (srb : Nat)
   | suspendSourceSrbs
   | resetMac
   | releaseUdc
   | reestablishAllPdcp
   | reestablishAllRlc
-  deriving Repr, DecidableEq
 
-/-- With DAPS a target MAC entity and the DAPS DRBs are set up. -/
-@[req "REQ-36331-5.3.5.4-020" "REQ-36331-5.3.5.4-021" "REQ-36331-5.3.5.4-022"
-  "REQ-36331-5.3.5.4-023"]
-def dapsDrbs (daps : Bool) : List L2 :=
-  if daps then [.newMacEntity, .rlcDtchForDapsDrb, .pdcpDaps, .reestablishPdcp] else []
+/-- A DRB and whether `daps-HO` is configured for it. -/
+structure Drb where
+  id : Nat
+  daps : Bool
 
-/-- With DAPS the other DRBs and the SRBs move to the target. -/
-@[req "REQ-36331-5.3.5.4-024" "REQ-36331-5.3.5.4-025" "REQ-36331-5.3.5.4-026"
-  "REQ-36331-5.3.5.4-027"]
-def dapsSrbs (daps : Bool) : List L2 :=
-  if daps then [.moveRlcDtch, .newSrbPdcp, .newSrbRlcDcch, .suspendSourceSrbs] else []
+/-- Is DAPS configured for any DRB? -/
+def anyDaps (drbs : List Drb) : Bool := drbs.any (·.daps)
+
+/-- One DRB in a DAPS handover: a DAPS DRB gets a new RLC entity and DTCH and a
+DAPS PDCP, another one re-establishes and moves. -/
+@[req "REQ-36331-5.3.5.4-021" "REQ-36331-5.3.5.4-022" "REQ-36331-5.3.5.4-023"
+  "REQ-36331-5.3.5.4-024"]
+def dapsDrb (d : Drb) : List L2 :=
+  if d.daps then [.rlcDtchForDapsDrb d.id, .pdcpDaps d.id]
+  else [.reestablishPdcp d.id, .moveRlcDtch d.id]
+
+/-- With a DAPS DRB a second MAC entity is established for the target. -/
+@[req "REQ-36331-5.3.5.4-020"]
+def dapsDrbs (drbs : List Drb) : List L2 :=
+  if anyDaps drbs then .newMacEntity :: drbs.flatMap dapsDrb else []
+
+/-- With DAPS each SRB gets target entities and the source SRBs are suspended. -/
+@[req "REQ-36331-5.3.5.4-025" "REQ-36331-5.3.5.4-026" "REQ-36331-5.3.5.4-027"]
+def dapsSrbs (drbs : List Drb) (srbs : List Nat) : List L2 :=
+  if anyDaps drbs then
+    (srbs.flatMap fun s => [.newSrbPdcp s, .newSrbRlcDcch s]) ++ [.suspendSourceSrbs]
+  else []
 
 /-- Without DAPS the lower layers are reset and re-established. -/
 @[req "REQ-36331-5.3.5.4-028" "REQ-36331-5.3.5.4-029" "REQ-36331-5.3.5.4-030"
   "REQ-36331-5.3.5.4-031"]
-def noDaps (daps : Bool) : List L2 :=
-  if daps then [] else [.resetMac, .releaseUdc, .reestablishAllPdcp, .reestablishAllRlc]
+def noDaps (drbs : List Drb) : List L2 :=
+  if anyDaps drbs then [] else [.resetMac, .releaseUdc, .reestablishAllPdcp, .reestablishAllRlc]
 
-def layer2 (daps : Bool) : List L2 := dapsDrbs daps ++ dapsSrbs daps ++ noDaps daps
+def layer2 (drbs : List Drb) (srbs : List Nat) : List L2 :=
+  dapsDrbs drbs ++ dapsSrbs drbs srbs ++ noDaps drbs
 
 /-- With DAPS the MAC entity is never reset. -/
-theorem daps_keeps_mac : L2.resetMac ∉ layer2 true := by decide
+theorem daps_keeps_mac (drbs : List Drb) (srbs : List Nat) (h : anyDaps drbs = true) :
+    L2.resetMac ∉ layer2 drbs srbs := by
+  simp only [layer2, dapsDrbs, dapsSrbs, noDaps, h, ite_true, List.append_nil, List.mem_append,
+    List.mem_cons, List.mem_flatMap, reduceCtorEq, false_or, not_or]
+  refine ⟨?_, ?_, List.not_mem_nil⟩
+  · rintro ⟨d, _, hd⟩
+    cases hdaps : d.daps <;> simp [dapsDrb, hdaps] at hd
+  · rintro ⟨s, _, hs⟩
+    simp at hs
 
-/-- Without DAPS the MACs are reset and everything is re-established. -/
-theorem no_daps_resets : L2.resetMac ∈ layer2 false ∧ L2.releaseUdc ∈ layer2 false := by decide
+/-- Without DAPS the MACs are reset and UDC released. -/
+theorem no_daps_resets (drbs : List Drb) (srbs : List Nat) (h : anyDaps drbs = false) :
+    L2.resetMac ∈ layer2 drbs srbs ∧ L2.releaseUdc ∈ layer2 drbs srbs := by
+  simp [layer2, dapsDrbs, dapsSrbs, noDaps, h]
 
 /-- The state told to lower layers for an SCell. -/
 inductive SCellState
@@ -68,24 +94,28 @@ inductive SCellState
 @[req "REQ-36331-5.3.5.4-032" "REQ-36331-5.3.5.4-033" "REQ-36331-5.3.5.4-034"]
 def sCellState (received : Option SCellState) : SCellState := received.getD .deactivated
 
-/-- Keys derived from a set of algorithms. -/
+/-- A derived key with the algorithm it is associated with. -/
 inductive Key
-  | rrcInt
-  | upInt
-  | rrcEncUpEnc
-  deriving Repr, DecidableEq
+  | rrcInt (algorithm : Nat)
+  | upInt (algorithm : Nat)
+  | rrcEncUpEnc (algorithm : Nat)
 
-/-- The keys derived; the user plane integrity key only when the UE is capable
-or a relay node. The algorithms are the received ones or the current ones. -/
+/-- The keys derived with `securityConfigHO` (EPC) or its `-v1530` version (5GC),
+from the received algorithms (integrity, ciphering) or else the current ones;
+the user plane integrity key only with EPC, when the UE is capable or a relay
+node. -/
 @[req "REQ-36331-5.3.5.4-048" "REQ-36331-5.3.5.4-049" "REQ-36331-5.3.5.4-050"
   "REQ-36331-5.3.5.4-052"]
-def derivedKeys (upCapableOrRn towards5gc : Bool) : List Key :=
-  if !towards5gc && upCapableOrRn then [.rrcInt, .upInt, .rrcEncUpEnc]
-  else [.rrcInt, .rrcEncUpEnc]
+def derivedKeys (upCapableOrRn towards5gc : Bool) (current : Nat × Nat)
+    (received : Option (Nat × Nat)) : List Key :=
+  let alg := received.getD current
+  if !towards5gc && upCapableOrRn then [.rrcInt alg.1, .upInt alg.1, .rrcEncUpEnc alg.2]
+  else [.rrcInt alg.1, .rrcEncUpEnc alg.2]
 
 /-- 5GC derives no separate user plane integrity key here. -/
-theorem no_up_key_5gc (b : Bool) : Key.upInt ∉ derivedKeys b true := by
-  cases b <;> decide
+theorem no_up_key_5gc (b : Bool) (c : Nat × Nat) (r : Option (Nat × Nat)) (a : Nat) :
+    Key.upInt a ∉ derivedKeys b true c r := by
+  simp [derivedKeys]
 
 /-- What the message asks. -/
 structure Message where
@@ -95,7 +125,10 @@ structure Message where
   nasContainer : Bool := false
   releaseSCells : Bool := false
   releaseSCellGroups : Bool := false
-  scgOrSplit : Bool := false
+  scgConfiguration : Bool := false
+  /-- The current configuration has a split DRB. -/
+  splitDrb : Bool := false
+  drbToAddMod : Bool := false
   dedicated : Bool := false
   releaseNrOrEndc : Bool := false
   skCounter : Bool := false
@@ -152,7 +185,7 @@ def wanted (m : Message) : List (Bool × Procedure) :=
   [(m.fullConfig, .fullConfig),
     (m.releaseSCells, .releaseSCells),
     (m.releaseSCellGroups, .releaseGroups),
-    (m.scgOrSplit, .scgReconfiguration),
+    (m.scgConfiguration || m.splitDrb && m.dedicated && m.drbToAddMod, .scgReconfiguration),
     (m.dedicated, .radioResources),
     (m.releaseNrOrEndc, .mrDcRelease),
     (m.skCounter, .keyUpdate),
@@ -205,9 +238,14 @@ theorem lwa_released (m : Message) (h : m.keepLwa = false) :
 
 /-- The completion flags of an EPC or 5GC handover. -/
 structure Held where
+  rplmn : Nat := 0
   rlfReport : Bool := false
+  /-- `plmn-IdentityList` of `VarRLF-Report`. -/
+  rlfPlmns : List Nat := []
   mbsfnLogs : Bool := false
   logs : Bool := false
+  /-- `plmn-IdentityList` of `VarLogMeasReport`. -/
+  logPlmns : List Nat := []
   t330Running : Bool := false
   bluetooth : Bool := false
   wlan : Bool := false
@@ -218,7 +256,6 @@ structure Held where
   nrSecondary : Bool := false
   ntn : Bool := false
   positionFixRequested : Bool := false
-  deriving Repr, DecidableEq
 
 /-- The contents of `RRCConnectionReconfigurationComplete`. -/
 structure Complete where
@@ -234,15 +271,14 @@ structure Complete where
   scgResponse : Bool
   gnssValidity : Bool
   gnssFix : Bool
-  deriving Repr, DecidableEq
 
 /-- Each field follows the information held or the request. -/
 @[req "REQ-36331-5.3.5.4-085" "REQ-36331-5.3.5.4-086" "REQ-36331-5.3.5.4-087"
   "REQ-36331-5.3.5.4-088"]
 def complete (h : Held) : Complete :=
-  let mbsfn := h.mbsfnLogs && !h.t330Running
-  let eutra := !mbsfn && h.logs
-  { rlfInfo := h.rlfReport, logMbsfn := mbsfn, logMeas := eutra
+  let mbsfn := h.mbsfnLogs && h.logPlmns.contains h.rplmn && !h.t330Running
+  let eutra := !mbsfn && h.logs && h.logPlmns.contains h.rplmn
+  { rlfInfo := h.rlfReport && h.rlfPlmns.contains h.rplmn, logMbsfn := mbsfn, logMeas := eutra
     logBt := eutra && h.bluetooth, logWlan := eutra && h.wlan, connEstFail := h.connEstFail
     perCcGaps := h.gapRequested, numFreqReduced := h.reducedPerformance
     flightPath := h.flightPath, scgResponse := h.nrSecondary
@@ -264,53 +300,103 @@ theorem fix_needs_ntn (h : Held) (hn : h.ntn = false) :
       (complete h).flightPath = h.flightPath ∧ (complete h).scgResponse = h.nrSecondary := by
   simp [complete, hn]
 
-/-- The completion message is submitted. -/
-@[req "REQ-36331-5.3.5.4-097"]
-def submits : Bool := true
-
 /-- The messages that are repeated when sent shortly before the handover. -/
 inductive Repeated
   | inDeviceCoex
   | ueAssistance
+  | ensureSib15
+  | mbmsFrequencies
+  | mbmsServices
   | mbmsInterest
   | sidelink
-  deriving Repr, DecidableEq
 
-/-- What the UE has sent recently, or after being configured to do so. -/
+/-- When a message was last sent. -/
+structure Sent where
+  /-- During the last second before the reconfiguration. -/
+  lastSecond : Bool := false
+  /-- Since the UE was configured to send it. -/
+  sinceConfigured : Bool := false
+
+/-- Sent in the last second, or, for a conditional reconfiguration, since
+configured. -/
+def Sent.due (conditional : Bool) (s : Sent) : Bool :=
+  s.lastSecond || conditional && s.sinceConfigured
+
+/-- What the UE has sent and what it is configured for. -/
 structure Recent where
-  idc : Bool := false
-  assistance : Bool := false
-  mbms : Bool := false
-  sidelinkChange : Bool := false
-  deriving Repr, DecidableEq
+  conditional : Bool := false
+  idcConfigured : Bool := false
+  idc : Sent := {}
+  /-- Power preference, overheating, SPS, delay budget or bandwidth preference
+  assistance is configured. -/
+  assistanceConfigured : Bool := false
+  assistance : Sent := {}
+  /-- The PCell broadcasts SIB15 or `mbms-ROM-ServiceIndication`. -/
+  mbmsBroadcast : Bool := false
+  mbmsReception : Bool := false
+  mbms : Sent := {}
+  /-- The target PCell broadcasts SIB18, SIB19 or SIB21. -/
+  sib18 : Bool := false
+  sib19 : Bool := false
+  sib21 : Bool := false
+  /-- A change of sidelink communication, discovery or V2X parameters relevant
+  in the target was sent in the last second. -/
+  commChange : Bool := false
+  discChange : Bool := false
+  v2xChange : Bool := false
+  sidelinkSinceConfigured : Bool := false
 
 /-- After the random access the recent indications are sent again. -/
-@[req "REQ-36331-5.3.5.4-103" "REQ-36331-5.3.5.4-104" "REQ-36331-5.3.5.4-108"
-  "REQ-36331-5.3.5.4-109"]
+@[req "REQ-36331-5.3.5.4-103" "REQ-36331-5.3.5.4-104" "REQ-36331-5.3.5.4-109"]
 def repeats (r : Recent) : List Repeated :=
-  (if r.idc then [.inDeviceCoex] else []) ++ (if r.assistance then [.ueAssistance] else []) ++
-  (if r.mbms then [.mbmsInterest] else []) ++ (if r.sidelinkChange then [.sidelink] else [])
+  (if r.idcConfigured && r.idc.due r.conditional then [.inDeviceCoex] else []) ++
+  (if r.assistanceConfigured && r.assistance.due r.conditional then [.ueAssistance] else []) ++
+  (if r.sib18 && r.commChange || r.sib19 && r.discChange || r.sib21 && r.v2xChange ||
+      r.conditional && (r.sib18 || r.sib19 || r.sib21) && r.sidelinkSinceConfigured
+    then [.sidelink] else [])
 
-/-- Repeating the MBMS indication first checks SIB15 and the frequencies and
-services of interest. -/
-@[req "REQ-36331-5.3.5.4-105" "REQ-36331-5.3.5.4-106" "REQ-36331-5.3.5.4-107"]
-theorem mbms_repeated (r : Recent) : r.mbms = true → Repeated.mbmsInterest ∈ repeats r := by
-  intro h
-  simp [repeats, h]
+/-- The MBMS indication is repeated after SIB15, the frequencies and the services
+of interest are checked. -/
+@[req "REQ-36331-5.3.5.4-105" "REQ-36331-5.3.5.4-106" "REQ-36331-5.3.5.4-107"
+  "REQ-36331-5.3.5.4-108"]
+def mbmsRepeat (r : Recent) : List Repeated :=
+  if r.mbmsBroadcast && (r.mbms.lastSecond ||
+      r.conditional && r.mbmsReception && r.mbms.sinceConfigured) then
+    [.ensureSib15, .mbmsFrequencies, .mbmsServices, .mbmsInterest]
+  else []
 
-/-- The conditional reconfigurations and their measurement entries are removed
-and the procedure ends. -/
+/-- A measurement identity of `VarMeasConfig`. -/
+structure MeasEntry where
+  measId : Nat
+  reportConfigId : Nat
+  measObjectId : Nat
+  /-- Its report configuration is `condReconfigurationTriggerEUTRA`. -/
+  condTrigger : Bool
+
+structure VarMeas where
+  entries : List MeasEntry
+  reportConfigs : List Nat
+  measObjects : List Nat
+  /-- `VarConditionalReconfiguration`. -/
+  condEntries : List Nat
+
+/-- The conditional reconfigurations and their measurement entries are removed;
+a measurement object goes when no remaining identity uses it. -/
 @[req "REQ-36331-5.3.5.4-110" "REQ-36331-5.3.5.4-111" "REQ-36331-5.3.5.4-112"
   "REQ-36331-5.3.5.4-113"]
-def removeCondEntries (measIds : List (Nat × Bool)) : List Nat :=
-  (measIds.filter fun e => !e.2).map (·.1)
+def removeCondEntries (v : VarMeas) : VarMeas :=
+  let removed := v.entries.filter (·.condTrigger)
+  let kept := v.entries.filter (!·.condTrigger)
+  { entries := kept
+    reportConfigs := v.reportConfigs.filter fun r => !removed.any (·.reportConfigId == r)
+    measObjects := v.measObjects.filter fun o =>
+      !(removed.any (·.measObjectId == o) && !kept.any (·.measObjectId == o))
+    condEntries := [] }
 
-theorem cond_removed (l : List (Nat × Bool)) (i : Nat) (h : ∀ b, (i, b) ∈ l → b = true) :
-    i ∉ removeCondEntries l := by
-  intro hm
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
-  obtain ⟨h1, h2⟩ := List.mem_filter.mp he
-  rw [h e.2 h1] at h2
-  cases h2
+/-- No measurement identity of a conditional reconfiguration remains. -/
+theorem cond_removed (v : VarMeas) (e : MeasEntry) (h : e ∈ (removeCondEntries v).entries) :
+    e.condTrigger = false := by
+  simp [removeCondEntries] at h
+  exact h.2
 
 end FiveGLean.TS36331.MobilityExecution

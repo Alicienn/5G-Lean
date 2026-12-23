@@ -195,7 +195,7 @@ def bytes (r : BitRate) : Bytes := [r.unit, octet (r.value / 256), octet r.value
 sequence in Mbps, Gbps, Tbps and Pbps (units 1 to 25). "Other values shall be interpreted as
 multiples of 256 Pbps in this version of the protocol"; the value 0 ("not used") is interpreted as
 multiples of 1 kbps (NOTE 2 of the clause). -/
-@[req "REQ-24501-9.11.4.12-009"]
+@[req "REQ-24501-9.11.4.12-009" "REQ-24501-9.11.4.14-001"]
 def unitKbps (u : UInt8) : Nat :=
   let k := if u.toNat = 0 then 0 else if u.toNat ≤ 25 then u.toNat - 1 else 24
   4 ^ (k % 5) * 1000 ^ (k / 5)
