@@ -2018,3 +2018,26 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-274	FiveGLean.TS38214.Csi.eGam
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-278	FiveGLean.TS38214.Csi.eRankAllowed	4603f0d9dfad2451	1330ee67a18e68e6	251c53736614fbcb	decide (1 ≤ v ∧ v ≤ 4) && r.val.testBit (v - 1)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-279	FiveGLean.TS38214.Csi.typeIIRestrictionBitmap	98f6aa92b8343872	e1b134f0e72e15a7	27237befb720e793	(restrictionGroupsAndB1 p groups).2 ++ typeIIB2 blocks
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.5-283	FiveGLean.TS38214.Csi.amplitudeBitsOk	f587d7de9502eef7	e416e4313141779e	fb58b3355362ebab	supported || bits == 0 || bits == 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-084	FiveGLean.TS38214.Csi.selectedPort	25c67f7711eac11b	11ac3b31435c3e80	85139663c1dd190f	(i11 * d + i) % half
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-091	FiveGLean.TS38214.Csi.portVector	fdd49ee2429755ac	57d0b5efb2a66b87	55099ee491bb9987	if k = m % half then 1 else 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-096	FiveGLean.TS38214.Csi.codebookColumns2	1054997f36ec051a	d7c7da8a4cd5b9a3	a84cc05c67b96607	([w1, w2], 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-097	FiveGLean.TS38214.Csi.codebookColumns3	7adcf0abc7f37583	683d8fe3710704e3	ba6babcd8a92f9ef	([w1, w2, w3], 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-098	FiveGLean.TS38214.Csi.codebookColumns4	359d45dabffc7573	e3a8b260f06dbd3c	dfc913cae6bee0d3	([w1, w2, w3, w4], 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-099	FiveGLean.TS38214.Csi.ePsColumn	a8675ff0f7644c16	5a2e40eeb66e7096	14ea2701390d33a3	(entries 0 ++ entries 1, γ)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-100	FiveGLean.TS38214.Csi.ePsPolarisationEntries	c5f2a822676b0ef7	63db06e09219c4ce	2f6fbb35c4c86907	(List.range L).map fun i => (selectedPort half d i11 i, p1 pol * eSum M k3 y p2 φ (i + pol * L))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-101	FiveGLean.TS38214.Csi.ePsPolarisationEntries	d4e545fad63eb928	63db06e09219c4ce	2f6fbb35c4c86907	(List.range L).map fun i => (selectedPort half d i11 i, p1 pol * eSum M k3 y p2 φ (i + pol * L))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.6-103	FiveGLean.TS38214.Csi.eGamma	c75d2d9d30e37f00	180b351a907817dc	767b9dd4ec3f09c7	∑ k ∈ Finset.range (2 * L), p1 (k / L) ^ 2 * (sc k * s k)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-103	FiveGLean.TS38214.Csi.r17I12Of	8d18bfa6adb14c6c	c1dd04b803c309c6	f8245d65724eb7f3	if ms.Pairwise (· < ·) then some (r17Encode half ms.length ms) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-150	FiveGLean.TS38214.Csi.knzValid	52978f4414453a88	48fccfd378f1879c	0d727e09384dbfab	perLayer.all (fun k => 1 ≤ k && k ≤ K0) && perLayer.sum ≤ 2 * K0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-172	FiveGLean.TS38214.Csi.r17WithStrongest	30d1e9bde842dde1	09e8e32d9ec3c147	ba7c5da0be40dc33	fun i f => if i = iStar ∧ f = fStar then (7, 1, 0) else coef i f
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-174	FiveGLean.TS38214.Csi.r17ReportedElements	b00c16b4015f28da	2a942644107bf417	5586223523a1c847	k3 e.1 e.2 && !(e.1 == iStar && e.2 == fStar)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-175	FiveGLean.TS38214.Csi.r17ReportedElements	63443a7c15da1f33	2a942644107bf417	5586223523a1c847	k3 e.1 e.2 && !(e.1 == iStar && e.2 == fStar)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-176	FiveGLean.TS38214.Csi.r17ReportedElements	00d485ef2aa39b33	2a942644107bf417	5586223523a1c847	k3 e.1 e.2 && !(e.1 == iStar && e.2 == fStar)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-177	FiveGLean.TS38214.Csi.r17ReportedElements	1eb7fd0533d20a8c	2a942644107bf417	5586223523a1c847	k3 e.1 e.2 && !(e.1 == iStar && e.2 == fStar)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-191	FiveGLean.TS38214.Csi.codebookColumns2	c7d86f3302a872a9	d7c7da8a4cd5b9a3	a84cc05c67b96607	([w1, w2], 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-192	FiveGLean.TS38214.Csi.codebookColumns3	e95730d64d0e64b9	683d8fe3710704e3	ba6babcd8a92f9ef	([w1, w2, w3], 3)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-193	FiveGLean.TS38214.Csi.codebookColumns4	b6fd63b9184a7a92	e3a8b260f06dbd3c	dfc913cae6bee0d3	([w1, w2, w3, w4], 4)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-194	FiveGLean.TS38214.Csi.ePsColumn	ac80b9130328d215	5a2e40eeb66e7096	14ea2701390d33a3	(entries 0 ++ entries 1, γ)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-195	FiveGLean.TS38214.Csi.r17PolarisationEntries	d79ddac558ee1c64	5443b2783ec7bcc2	e6b09460bc989807	(List.range L).map fun i => (m i, p1 pol * eSum M k3 y p2 φ (i + pol * L))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-196	FiveGLean.TS38214.Csi.r17PolarisationEntries	48d53d07affeb1e1	5443b2783ec7bcc2	e6b09460bc989807	(List.range L).map fun i => (m i, p1 pol * eSum M k3 y p2 φ (i + pol * L))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.7-198	FiveGLean.TS38214.Csi.eGamma	abfd9d267353d519	180b351a907817dc	767b9dd4ec3f09c7	∑ k ∈ Finset.range (2 * L), p1 (k / L) ^ 2 * (sc k * s k)
