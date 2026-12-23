@@ -3355,3 +3355,11 @@ link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-030	FiveGLean.TS38331.McgRl
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-031	FiveGLean.TS38331.McgRlf.multipath_recovery	9744e6238309a89f	98641f24e6eed0d2	ec2a9b6a7469608f	action s = if mpRecovery s p then .mcgFailureInformation else .reestablish
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-037	FiveGLean.TS38331.McgRlf.scg_recovery	4a2b4a54f72cf00c	0b72908e69ea5b55	9c42463e29143923	action s = if mcgRecovery s then .mcgFailureInformation else .reestablish
 link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-038	FiveGLean.TS38331.McgRlf.scg_recovery	9744e6238309a89f	0b72908e69ea5b55	9c42463e29143923	action s = if mcgRecovery s then .mcgFailureInformation else .reestablish
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.3-007	FiveGLean.TS38331.SetupSend.cause	262bf9239f0fa161	bdd5416b3ff3639e	d4d47b20b2e4c52f	if redirectedWithMps then .mpsPriorityAccess
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.3-008	FiveGLean.TS38331.SetupSend.cause	ce2284b92de59acb	bdd5416b3ff3639e	d4d47b20b2e4c52f	else .upperLayers fromUpperLayers
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.3-009	FiveGLean.TS38331.SetupSend.reportsTimingAdvance	538d44475907ab91	8352909ed737627d	b6864c89b72cf6ab	enabled && supported
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.2-005	FiveGLean.TS38331.SetupInitiation.relaySteps	df845c3475128e56	1f2f2490637d976b	e764ed9b0860778f	(if u.srapEstablished then [] else [.establishSrap])
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.2-006	FiveGLean.TS38331.SetupInitiation.relaySteps	a06b3cfbe7a1118e	1f2f2490637d976b	e764ed9b0860778f	.applySlRlc0,
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.3.2-007	FiveGLean.TS38331.SetupInitiation.relaySteps	fecd21e991f75745	1f2f2490637d976b	e764ed9b0860778f	.applySrb0SdapPdcp]
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-027	FiveGLean.TS38331.Dedicated.rlf_recorded	c1e59d4f0009ad11	b39c9568dcc52d22	01559ccfba33b4c3	(handle cfg env ctx s e).1.cfg.rlfReport.rlfCause = some (LinkFail.rlfCause t)
+link	38331-cf0bd2e9-c0540a.f.c	ok	REQ-38331-5.3.10.3-029	FiveGLean.TS38331.Dedicated.rlf_recorded	c1e59d4f0009ad11	b39c9568dcc52d22	01559ccfba33b4c3	(handle cfg env ctx s e).1.cfg.rlfReport.rlfCause = some (LinkFail.rlfCause t)

@@ -109,12 +109,11 @@ def lastCount (next : Option Nat) : Nat := next.elim 0 (· - 1)
 
 /-- A COUNT with the given most significant bits (above 7 bits) and zero
 below. -/
-@[req "REQ-38331-5.3.6.3-005"]
 def countFromMsb (msb : Nat) : Nat := msb * 128
 
 /-- The answer: the established DRBs whose identity was not listed or whose
 most significant bits differ, then the listed ones not established. -/
-@[req "REQ-38331-5.3.6.3-003" "REQ-38331-5.3.6.3-004"]
+@[req "REQ-38331-5.3.6.3-003" "REQ-38331-5.3.6.3-004" "REQ-38331-5.3.6.3-005"]
 def counterCheckResponse (established : List Drb) (asked : List (Nat × Nat × Nat)) :
     List CountInfo :=
   let mine := established.filter fun d =>
