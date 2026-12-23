@@ -91,6 +91,8 @@ structure WusOutcome where
   newGuti : Bool
   deriving DecidableEq, Repr
 
+/-- What the MME does with the UE paging probability information. The erase rule takes priority
+over the store rule when both apply (finding F24301-01). -/
 @[req "REQ-24301-5.5.3.2.4-016" "REQ-24301-5.5.3.2.4-018"]
 def wusAssistanceOutcome (ueSupports accepts requestedIe emergencyAttach hasStored : Bool) :
     WusOutcome :=

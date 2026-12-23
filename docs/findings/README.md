@@ -81,6 +81,12 @@ Audits of the models, which report no defect of a specification:
 | [F29573-01](F29573-01-handshake-id-correlation.md) | 5.3.3.2.1 vs 5.2.2 and 6.1.5.2.3 | contradiction | low to medium |
 | [F29573-02](F29573-02-indirect-network-sharing-purpose.md) | 6.1.5.3.9 vs TS 29.500 5.2.3.3.11 | inconsistency | low to medium |
 
+### TS 24.301 (prefix F24301)
+
+| ID | Clause(s) | Kind | Severity |
+|---|---|---|---|
+| [F24301-01](F24301-01-wus-erase-vs-store.md) | TS 24.301 5.5.3.2.4 (WUS assistance) | contradiction | low |
+
 ## Ruled out
 
 * **Contradictory obligations inside one state.** For every substate of
