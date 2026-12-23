@@ -34,7 +34,7 @@ def mp1Quarter (second : Bool) (ps : List Nat) (n k : Nat) : Nat :=
 /-- Quarter turns of block `k` in codebook mode 2 (`N_g = 2`). The products
 `a_p b_n` of the specification equal `e^{jπ(p+n)/2}`, because the factors
 `e^{jπ/4}` and `e^{-jπ/4}` cancel. -/
-@[req "REQ-38214-5.2.2.2.2-025" "REQ-38214-5.2.2.2.2-028" "REQ-38214-5.2.2.2.2-029"]
+@[req "REQ-38214-5.2.2.2.2-028" "REQ-38214-5.2.2.2.2-029"]
 def mp2Quarter (second : Bool) (n0 n1 n2 p1 p2 k : Nat) : Nat :=
   (match k with
     | 0 => 0
@@ -213,7 +213,6 @@ end Inner
 
 /-- Two layers: every row of Table 5.2.2.2.1-3 gives orthogonal layers on every
 multi-panel configuration. -/
-@[req "REQ-38214-5.2.2.2.2-020" "REQ-38214-5.2.2.2.2-042" "REQ-38214-5.2.2.2.2-046"]
 theorem mpRank2_orthogonal :
     typeIMpConfigs.all (fun m => (List.range 4).all fun i =>
       (k12Rank2 m.panel i).all fun k => rankOrthogonal m.panel 2 [(0, 0), k]) = true := by
@@ -221,8 +220,6 @@ theorem mpRank2_orthogonal :
 
 /-- Three and four layers: every row of Table 5.2.2.2.2-2 gives orthogonal
 layers on every multi-panel configuration. -/
-@[req "REQ-38214-5.2.2.2.2-051" "REQ-38214-5.2.2.2.2-055" "REQ-38214-5.2.2.2.2-060"
-  "REQ-38214-5.2.2.2.2-064"]
 theorem mpRank34_orthogonal :
     typeIMpConfigs.all (fun m => (List.range 4).all fun i =>
       (k12Rank34 m.panel i).all fun k =>
@@ -233,7 +230,6 @@ theorem mpRank34_orthogonal :
 
 /-- `i₁` has the fields `i₁,₁`, `i₁,₂`, `i₁,₃` (two or more layers) and the
 inter-panel indices `i₁,₄`. -/
-@[req "REQ-38214-5.2.2.2.2-016"]
 theorem mpRange_i1_length :
     typeIMpConfigs.all (fun m => [CodebookMode.mode1, .mode2].all fun mode =>
       [1, 2, 3, 4].all fun v => (mpRange m mode v).all fun r =>
@@ -241,7 +237,6 @@ theorem mpRange_i1_length :
           (if mode = .mode1 then m.ng - 1 else 2)) = true := by decide
 
 /-- `i₂` is a single index in mode 1 and `[i₂,₀, i₂,₁, i₂,₂]` in mode 2. -/
-@[req "REQ-38214-5.2.2.2.2-018" "REQ-38214-5.2.2.2.2-019"]
 theorem mpRange_i2_length :
     typeIMpConfigs.all (fun m => [CodebookMode.mode1, .mode2].all fun mode =>
       [1, 2, 3, 4].all fun v => (mpRange m mode v).all fun r =>

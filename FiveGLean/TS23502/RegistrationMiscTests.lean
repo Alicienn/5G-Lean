@@ -16,6 +16,10 @@ open FiveGLean.TS23501
 #guard selectRegistrationReroute
   { rerouteNeeded := true, initialAmfInTargetSet := false,
     candidateAmfAvailable := false, ranCanSelectTarget := true } == .forwardViaRan
+-- A CM-CONNECTED UE is never re-allocated via the (R)AN.
+#guard selectRegistrationReroute
+  { rerouteNeeded := true, ueCmConnected := true, initialAmfInTargetSet := false,
+    candidateAmfAvailable := false, ranCanSelectTarget := true } == .forwardDirectly
 #guard targetSecuritySource true == .initialAmf
 #guard onboardingIndicationRequired
   { kind := .mobilityUpdate, access := .threeGpp, contextRegisteredForOnboarding := true } == true

@@ -84,8 +84,19 @@ def restrictionGroupSizes : List (Nat × Nat) :=
 def scalingGroupSizes : List (Nat × Nat) := [(2, 1), (2, 2), (4, 1), (4, 2), (4, 4), (8, 1)]
 
 /-- `A_c = N1 O1 N2 O2 / (X1 X2)` bits of `typeI-CodebookSubsetRestriction-r19`. -/
-@[req "REQ-38214-5.2.2.2.1-492"]
 def restrictionBits (n1 o1 n2 o2 x1 x2 : Nat) : Nat := n1 * o1 * n2 * o2 / (x1 * x2)
+
+/-- The number of bits of `typeI-CodebookSubsetRestriction-r19`, defined for the pairs `(X1, X2)`
+that can be configured. -/
+@[req "REQ-38214-5.2.2.2.1-492"]
+def restrictionBitCount? (n1 o1 n2 o2 x1 x2 : Nat) : Option Nat :=
+  if (x1, x2) ∈ restrictionGroupSizes then some (restrictionBits n1 o1 n2 o2 x1 x2) else none
+
+/-- The number `B_s = 3 N1 O1 N2 O2 / (X1 X2)` of bits of `typeI-softScalingRanks1-2-r19`, defined
+for the pairs `(X1, X2)` that can be configured. -/
+@[req "REQ-38214-5.2.2.2.1-496"]
+def scalingBitCount? (n1 o1 n2 o2 x1 x2 : Nat) : Option Nat :=
+  if (x1, x2) ∈ scalingGroupSizes then some (3 * n1 * o1 * n2 * o2 / (x1 * x2)) else none
 
 /-- The position `(N2 O2 / X2) x1 + x2` of the bit of vector group `(x1, x2)`. -/
 def restrictionBit (n2 o2 bigX2 x1 x2 : Nat) : Nat := n2 * o2 / bigX2 * x1 + x2
@@ -106,7 +117,7 @@ theorem restrictionBit_lt (n2 o2 bigX2 x1 x2 g1 : Nat) (h1 : x1 < g1)
 
 /-- The three bits of the soft scaling factor of group `(x1, x2)`, out of
 `B_s = 3 N1 O1 N2 O2 / (X1 X2)`, least significant first. -/
-@[req "REQ-38214-5.2.2.2.1-496" "REQ-38214-5.2.2.2.1-497"]
+@[req "REQ-38214-5.2.2.2.1-497"]
 def scalingBits (n2 o2 bigX2 x1 x2 : Nat) : List Nat :=
   let i := restrictionBit n2 o2 bigX2 x1 x2
   [3 * i, 3 * i + 1, 3 * i + 2]

@@ -22,6 +22,11 @@ repository. See [E2E_PLAN.md](E2E_PLAN.md).
 * On the captured REGISTRATION ACCEPT the model UE needs a REGISTRATION COMPLETE, as UERANSIM
   sends one; on the PDU SESSION ESTABLISHMENT ACCEPT the model UE machine accepts Open5GS's QoS
   rules and flow descriptions without error handling (`InteropHarness/Sessions.lean`).
+* One model UE is carried from the REGISTRATION ACCEPT to the end of the capture
+  (`InteropHarness/Lifecycle.lean`): it sends a CONFIGURATION UPDATE COMPLETE when UERANSIM does,
+  answers the PDU SESSION RELEASE COMMAND of the UE-requested release with the captured PSI and PTI,
+  and builds the DEREGISTRATION REQUEST that UERANSIM meant to send (finding F4), with the 5G-GUTI
+  of the last configuration update.
 
 ## Deviations of the captured implementations
 
@@ -48,9 +53,8 @@ Each one is pinned in `tools/interop/traces/expected.txt`.
 
 ## Limits
 
-The model UE also handles the REGISTRATION ACCEPT and the PDU SESSION ESTABLISHMENT ACCEPT; the
-network side of these two procedures, the service request and the session release machines are not
-driven by the captures. One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
+The network side of the procedures and the service request machines are not driven by the
+captures. One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
 handover, no roaming and no IMS in these captures. Field values are compared across interfaces, not
 against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with pycrate on generated
 values).

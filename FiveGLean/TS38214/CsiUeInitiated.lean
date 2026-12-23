@@ -22,13 +22,12 @@ inductive EventType where
   deriving DecidableEq, Repr
 
 /-- `event2`: the candidate is at least a threshold above the beam of the indicated TCI state. -/
-@[req "REQ-38214-5.2.1.5.4.1-018" "REQ-38214-5.2.1.5.4.1-019" "REQ-38214-5.2.1.5.4.1-020"]
+@[req "REQ-38214-5.2.1.5.4.1-018"]
 def event2Instance (candidate current threshold : Int) : Bool :=
   decide (current + threshold ≤ candidate)
 
 /-- `event1`: the beam of the indicated TCI state is below `event1Threshold`. -/
-@[req "REQ-38214-5.2.1.5.4.1-030" "REQ-38214-5.2.1.5.4.1-031" "REQ-38214-5.2.1.5.4.1-032"
-  "REQ-38214-5.2.1.5.4.1-033"]
+@[req "REQ-38214-5.2.1.5.4.1-030" "REQ-38214-5.2.1.5.4.1-033"]
 def event1Instance (current threshold : Int) : Bool := decide (current < threshold)
 
 /-- The `q`-th highest value (`q ≥ 1`) of the activated TCI state reference signals. -/
@@ -37,11 +36,39 @@ def nthHighest (q : Nat) (values : List Int) : Option Int :=
 
 /-- `event7`: the candidate is at least a threshold above the `valueOfQ`-th highest activated
 beam. -/
-@[req "REQ-38214-5.2.1.5.4.1-043" "REQ-38214-5.2.1.5.4.1-044" "REQ-38214-5.2.1.5.4.1-045"]
+@[req "REQ-38214-5.2.1.5.4.1-043"]
 def event7Instance (candidate : Int) (q : Nat) (activated : List Int) (threshold : Int) : Bool :=
   match nthHighest q activated with
   | some v => decide (v + threshold ≤ candidate)
   | none => false
+
+/-- The kind of `resourcesForChannelMeasurement`. -/
+inductive ResourceKind where
+  /-- An `NZP-CSI-RS-ResourceSet` configured with `repetition`. -/
+  | nzpRepetition
+  /-- A `CSI-SSB-ResourceSet`. -/
+  | csiSsb
+  deriving DecidableEq, Repr
+
+/-- The L1-RSRP that `event1` and `event2` compare with: of the reference signal in the indicated
+TCI state, or of the SS/PBCH block QCLed with it, on the CC of `tci-ServCellIndex` if configured
+and of the report configuration otherwise. `rs` and `ssb` give the values per CC. -/
+@[req "REQ-38214-5.2.1.5.4.1-019" "REQ-38214-5.2.1.5.4.1-020" "REQ-38214-5.2.1.5.4.1-031"
+  "REQ-38214-5.2.1.5.4.1-032"]
+def indicatedReference (kind : ResourceKind) (configCc : Nat) (tciServCellIndex : Option Nat)
+    (rs ssb : Nat → Int) : Int :=
+  match kind with
+  | .nzpRepetition => rs (tciServCellIndex.getD configCc)
+  | .csiSsb => ssb (tciServCellIndex.getD configCc)
+
+/-- The L1-RSRP that `event7` compares with: the `valueOfQ`-th highest of the reference signals of
+the activated TCI states, or of the SS/PBCH blocks QCLed with them, on the same CC rule. -/
+@[req "REQ-38214-5.2.1.5.4.1-044" "REQ-38214-5.2.1.5.4.1-045"]
+def activatedReference (kind : ResourceKind) (configCc : Nat) (tciServCellIndex : Option Nat)
+    (rs ssb : Nat → List Int) (q : Nat) : Option Int :=
+  match kind with
+  | .nzpRepetition => nthHighest q (rs (tciServCellIndex.getD configCc))
+  | .csiSsb => nthHighest q (ssb (tciServCellIndex.getD configCc))
 
 /-- A stronger candidate still satisfies `event2`. -/
 theorem event2Instance_mono (c c' cur th : Int) (h : c ≤ c')
@@ -77,12 +104,31 @@ def Counter.instanceAt (c : Counter) (window now : Nat) : Counter :=
 
 /-- Whether the instance at `now` makes the UE send UEIRI. Without a detection window every
 instance does; with one, the counter must reach `eventInstanceCount`. -/
-@[req "REQ-38214-5.2.1.5.4.1-001" "REQ-38214-5.2.1.5.4.1-004" "REQ-38214-5.2.1.5.4.1-005"
-  "REQ-38214-5.2.1.5.4.1-011"]
+@[req "REQ-38214-5.2.1.5.4.1-001" "REQ-38214-5.2.1.5.4.1-005"]
 def sendsUeiri (window : Option Nat) (instanceCount : Nat) (c : Counter) (now : Nat) : Bool :=
   match window with
   | none => true
   | some w => decide (instanceCount ≤ (c.instanceAt w now).count)
+
+/-- The PUCCH format of the UEIRI. -/
+inductive UeiriFormat where
+  | format0 | format1
+  deriving DecidableEq, Repr
+
+/-- The PUCCH resource configured by `UE-InitiatedResource`. -/
+structure UeiriResource where
+  id : Nat
+  format : UeiriFormat
+  deriving DecidableEq, Repr
+
+/-- The UEIRI transmission at an event instance: on the resource of `UE-InitiatedResource`, in the
+CC of `pucch-Cell` if configured and of the report configuration otherwise. -/
+@[req "REQ-38214-5.2.1.5.4.1-004" "REQ-38214-5.2.1.5.4.1-011"]
+def ueiriTransmission (window : Option Nat) (instanceCount : Nat) (c : Counter) (now : Nat)
+    (configCc : Nat) (pucchCell : Option Nat) (resource : UeiriResource) :
+    Option (Nat × UeiriResource) :=
+  if sendsUeiri window instanceCount c now then some (pucchCell.getD configCc, resource)
+  else none
 
 /-- The changes that reset the counter. -/
 structure Changes where
@@ -171,26 +217,70 @@ def sameCc (tciCc : Nat) (resourceCcs : List Nat) : Bool := resourceCcs.all (· 
 
 /-! ### The report after UEIRI -/
 
-/-- The reported resources: `nrofReportedRS-UE-Initiated` of them, at least one of which caused
-the UEIRI. -/
-@[req "REQ-38214-5.2.1.5.4.1-021" "REQ-38214-5.2.1.5.4.1-034" "REQ-38214-5.2.1.5.4.1-046"
-  "REQ-38214-5.2.1.5.4.1-059"]
-def reportValid (nrofReported : Nat) (triggering reported : List Nat) : Bool :=
-  reported.length == nrofReported && reported.any triggering.contains
-
-/-- Differential L1-RSRP values are taken from the largest measured value of the report. -/
+/-- Differential L1-RSRP values are taken from the largest measured value of the reported
+reference signals. -/
 @[req "REQ-38214-5.2.1.5.4.1-023" "REQ-38214-5.2.1.5.4.1-036" "REQ-38214-5.2.1.5.4.1-048"]
-def differences (largest : Int) (values : List Int) : List Int := values.map (largest - ·)
+def differences (reported : List Int) : List Int :=
+  reported.map (reported.max?.getD 0 - ·)
 
-theorem differences_nonneg (largest : Int) (values : List Int) (h : ∀ v ∈ values, v ≤ largest) :
-    ∀ d ∈ differences largest values, 0 ≤ d := by
+theorem differences_nonneg (reported : List Int) : ∀ d ∈ differences reported, 0 ≤ d := by
   intro d hd
   obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hd
-  have := h v hv
-  omega
+  cases h : reported.max? with
+  | none => simp [List.max?_eq_none_iff.mp h] at hv
+  | some m =>
+    have := (List.max?_eq_some_iff.mp h).2 v hv
+    simp only [Option.getD_some]
+    omega
+
+/-- One L1-RSRP value of the report: absolute or differential. -/
+inductive Rsrp where
+  | absolute (value : Int)
+  | differential (value : Int)
+  deriving DecidableEq, Repr
+
+/-- One reported CRI or SSBRI. -/
+structure BeamEntry where
+  resource : Nat
+  rsrp : Rsrp
+  conditionMet : Option Bool
+  deriving DecidableEq, Repr
+
+/-- The CSI report after a UEIRI. -/
+structure BeamReport where
+  entries : List BeamEntry
+  currentBeam : Option Rsrp
+  deriving DecidableEq, Repr
+
+/-- The report after UEIRI: `nrofReportedRS-UE-Initiated` resources of the configuration that
+satisfies the event, the largest with its absolute and the others with a differential L1-RSRP.
+For `event2` and `event7` one of them caused the UEIRI, the condition indicator is added when
+`conditionFulfillmentIndicator` is configured, and `currentBeamReport` adds the differential
+value of the current beam (indicated, or `valueOfQ`-th activated); for `event1` it adds the
+absolute one. `reported` are `(resource, L1-RSRP)` pairs. -/
+@[req "REQ-38214-5.2.1.5.4.1-021" "REQ-38214-5.2.1.5.4.1-034" "REQ-38214-5.2.1.5.4.1-046"
+  "REQ-38214-5.2.1.5.4.1-059"]
+def eventReport (t : EventType) (nrofReported : Nat) (conditionIndicator currentBeamReport : Bool)
+    (resources triggering : List Nat) (reported : List (Nat × Int)) (currentRsrp : Int) :
+    Option BeamReport :=
+  let ids := reported.map Prod.fst
+  if reported.length == nrofReported && ids.all resources.contains &&
+      (t == .event1 || ids.any triggering.contains) then
+    let largest := (reported.map Prod.snd).max?.getD 0
+    some
+      { entries := reported.map fun r =>
+          { resource := r.1
+            rsrp := if r.2 == largest then .absolute r.2 else .differential (largest - r.2)
+            conditionMet :=
+              if conditionIndicator && t != .event1 then some (triggering.contains r.1) else none }
+        currentBeam :=
+          if currentBeamReport then
+            some (if t == .event1 then .absolute currentRsrp
+              else .differential (largest - currentRsrp))
+          else none }
+  else none
 
 /-- Reports of configurations sharing the resource are zero padded to the largest payload. -/
-@[req "REQ-38214-5.2.1.5.4.1-060"]
 def paddedSize (payloads : List Nat) : Nat := payloads.foldl max 0
 
 theorem le_foldl_max (l : List Nat) (a x : Nat) (h : x ∈ l ∨ x ≤ a) : x ≤ l.foldl max a := by
@@ -213,16 +303,50 @@ theorem le_foldl_max (l : List Nat) (a x : Nat) (h : x ∈ l ∨ x ≤ a) : x �
 theorem le_paddedSize (payloads : List Nat) (p : Nat) (h : p ∈ payloads) :
     p ≤ paddedSize payloads := le_foldl_max payloads 0 p (.inl h)
 
-/-- `modeB`: the CG-PUSCH occasion is the first one starting at least
-`minimumPucch-PuschOffset` symbols after the PUCCH. -/
-@[req "REQ-38214-5.2.1.5.4.1-026" "REQ-38214-5.2.1.5.4.1-039" "REQ-38214-5.2.1.5.4.1-051"]
-def modeBOccasion (pucchEnd minimumOffset : Nat) (occasionStarts : List Nat) : Option Nat :=
-  occasionStarts.find? fun s => decide (pucchEnd + minimumOffset ≤ s)
+/-- The report of configuration `index` among those sharing the resource: the report
+configuration indicator and the payload, zero padded to the largest payload size. -/
+@[req "REQ-38214-5.2.1.5.4.1-060"]
+def paddedReport (indicator : List Bool) (payloads : List (List Bool)) (index : Nat) :
+    Option (List Bool) :=
+  payloads[index]?.map fun payload =>
+    indicator ++ payload ++
+      List.replicate (paddedSize (payloads.map List.length) - payload.length) false
 
-theorem modeBOccasion_after (e off s : Nat) (l : List Nat) (h : modeBOccasion e off l = some s) :
-    e + off ≤ s := by
-  have := List.find?_some h
-  exact of_decide_eq_true this
+/-- A type 1 CG-PUSCH occasion; `available` is false when the limitations of TS 38.213 for
+PUSCH transmissions rule it out. -/
+structure CgOccasion where
+  cc : Nat
+  start : Nat
+  available : Bool
+  deriving DecidableEq, Repr
+
+/-- The PUSCH that carries the report in `modeB`. -/
+structure ModeBPusch where
+  occasion : CgOccasion
+  ulSch : Bool
+  deriving DecidableEq, Repr
+
+/-- `modeB`: the report is sent without UL-SCH on the first available CG-PUSCH occasion in the CC
+of the configuration that starts at least `minimumPucch-PuschOffset` symbols of the PUCCH
+numerology after the end of the PUCCH; PUCCH and CG-PUSCH have the same periodicity. -/
+@[req "REQ-38214-5.2.1.5.4.1-026" "REQ-38214-5.2.1.5.4.1-039" "REQ-38214-5.2.1.5.4.1-051"]
+def modeBPusch (configCc pucchEnd minimumOffset pucchSymbol pucchPeriod cgPeriod : Nat)
+    (occasions : List CgOccasion) : Option ModeBPusch :=
+  if pucchPeriod = cgPeriod then
+    (occasions.find? fun o => o.cc == configCc && o.available &&
+      decide (pucchEnd + minimumOffset * pucchSymbol ≤ o.start)).map fun o => ⟨o, false⟩
+  else none
+
+theorem modeBPusch_after (cc e off sym p q : Nat) (l : List CgOccasion) (r : ModeBPusch)
+    (h : modeBPusch cc e off sym p q l = some r) :
+    e + off * sym ≤ r.occasion.start ∧ r.ulSch = false := by
+  unfold modeBPusch at h
+  split at h
+  · obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.1 h
+    have := List.find?_some ho
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at this
+    exact ⟨this.2, rfl⟩
+  · simp at h
 
 /-! ### Tests -/
 
@@ -230,6 +354,7 @@ example : event2Instance (-80) (-90) 6 = true := by decide
 example : event1Instance (-80) (-85) = false := by decide
 example : sendsUeiri (some 10) 2 (({} : Counter).instanceAt 10 0) 5 = true := by decide
 example : sendsUeiri (some 10) 2 (({} : Counter).instanceAt 10 0) 10 = false := by decide
-example : modeBOccasion 20 4 [22, 26, 40] = some 26 := by decide
+example : modeBPusch 0 20 4 1 5 5 [⟨0, 22, true⟩, ⟨0, 26, true⟩] =
+    some ⟨⟨0, 26, true⟩, false⟩ := by decide
 
 end FiveGLean.TS38214.CsiUeInitiated

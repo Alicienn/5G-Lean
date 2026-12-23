@@ -30,15 +30,25 @@ structure Security where
   algorithm : Algorithms
   deriving Repr, DecidableEq
 
-/-- A field that is absent after AS security activation keeps what is in
-use. -/
-@[req "REQ-38331-6.3.2-365" "REQ-38331-6.3.2-367" "REQ-38331-6.3.2-368"]
+/-- An absent `keyToUse` or security algorithm keeps what is in use. -/
+@[req "REQ-38331-6.3.2-367" "REQ-38331-6.3.2-368"]
 def reconfigured (current : Security) (keyToUse : Option Bool) (algorithm : Option Algorithms) :
     Security :=
   { secondaryKey := keyToUse.getD current.secondaryKey,
     algorithm := algorithm.getD current.algorithm }
 
 theorem absent_fields_keep (s : Security) : reconfigured s none none = s := rfl
+
+/-- The security of the reconfigured radio bearers after a `RadioBearerConfig`
+whose `securityConfig` is `field`, with its `keyToUse` and algorithms. Without
+the field the current key and algorithms stay in use once AS security has been
+activated; before that this rule says nothing (`none`). -/
+@[req "REQ-38331-6.3.2-365"]
+def securityAfter (activated : Bool) (current : Security)
+    (field : Option (Option Bool × Option Algorithms)) : Option Security :=
+  match field with
+  | some (key, algorithm) => some (reconfigured current key algorithm)
+  | none => if activated then some current else none
 
 inductive SrbId where
   | srb1
@@ -168,11 +178,13 @@ theorem delivered_to_served {α : Type} (served : Served) (sdu : α) (pdcp : Ser
 theorem others_untouched {α : Type} (served b : Served) (h : b ≠ served) (sdu : α)
     (pdcp : Served → List α) : deliverDl served sdu pdcp b = pdcp b := by simp [deliverDl, h]
 
-/-- An uplink PDCP PDU of the served bearer goes to this RLC entity unless a
-restriction of `moreThanOneRLC` or of `LogicalChannelConfig` forbids it. -/
+/-- An uplink PDCP PDU of bearer `source` goes to the uplink RLC entity of an
+RLC bearer serving `served` if that is the served bearer, unless a restriction
+of `moreThanOneRLC` or of `LogicalChannelConfig` forbids it. -/
 @[req "REQ-38331-6.3.2-407"]
-def submitsUplink (forbiddenByPdcp forbiddenByLogicalChannel : Bool) : Bool :=
-  !forbiddenByPdcp && !forbiddenByLogicalChannel
+def submitsUplink (served source : Served)
+    (forbiddenByPdcp forbiddenByLogicalChannel : Bool) : Bool :=
+  (source == served) && !forbiddenByPdcp && !forbiddenByLogicalChannel
 
 /-- The sequence number length of a DRB changes only with reconfiguration with
 sync. -/
@@ -276,8 +288,26 @@ def harqRtt (base : Nat) (highScs : Option Nat) (scsIs480Or960 : Bool) : Nat :=
   if scsIs480Or960 then highScs.getD base else base
 
 /-- The long cycle is a multiple of the short one. -/
-@[req "REQ-38331-6.3.2-135" "REQ-38331-6.3.2-136"]
+@[req "REQ-38331-6.3.2-135"]
 def cyclesValid (long short : Nat) : Bool := long % short == 0
+
+/-- A cycle length in milliseconds as a fraction, the form of the non-integer
+cycles (1001/240 ms, 25/6 ms and so on). -/
+structure Millis where
+  num : Nat
+  den : Nat
+  deriving Repr, DecidableEq
+
+/-- The non-integer long cycle is a multiple of the non-integer short one. -/
+@[req "REQ-38331-6.3.2-136"]
+def nonIntegerCyclesValid (long short : Millis) : Bool :=
+  long.num * short.den % (short.num * long.den) == 0
+
+theorem nonInteger_multiple (long short : Millis) (h : nonIntegerCyclesValid long short = true) :
+    ∃ n, long.num * short.den = n * (short.num * long.den) := by
+  have hd : short.num * long.den ∣ long.num * short.den :=
+    Nat.dvd_of_mod_eq_zero (by simpa [nonIntegerCyclesValid] using h)
+  exact ⟨_, (Nat.div_mul_cancel hd).symm⟩
 
 @[req "REQ-38331-6.3.2-137"]
 def longCycleStart (base : Nat) (nonInteger : Option Nat) : Nat := nonInteger.getD base
@@ -321,9 +351,29 @@ def type2Cells (c : PhrConfig) (otherSpCell : Nat) : List Nat :=
 @[req "REQ-38331-6.3.2-282"]
 def phrSrsSets (c : PhrConfig) : List Nat := if c.twoPhrMode then [0, 1] else [0]
 
-/-- The maximum transmit power is the smallest of the configured limits. -/
+inductive FrequencyRange where
+  | fr1
+  | fr2
+  deriving Repr, DecidableEq
+
+/-- The configured power limits in dBm: `p-Max` of `FrequencyInfoUL`, `p-UE-FR1`
+and `p-UE-FR2` for all serving cells of the range, `p-NR-FR1` and `p-NR-FR2` for
+the cell group. -/
+structure PowerLimits where
+  pMax : Option Int := none
+  pUeFr1 : Option Int := none
+  pUeFr2 : Option Int := none
+  pNrFr1 : Option Int := none
+  pNrFr2 : Option Int := none
+  deriving Repr, DecidableEq
+
+/-- The maximum transmit power on a cell of the frequency range: the UE maximum,
+additionally limited by `p-Max` and by the limits of that range. -/
 @[req "REQ-38331-6.3.2-284" "REQ-38331-6.3.2-285" "REQ-38331-6.3.2-286" "REQ-38331-6.3.2-287"]
-def maximumPower (ueMax : Int) (limits : List (Option Int)) : Int :=
+def maximumPower (range : FrequencyRange) (ueMax : Int) (c : PowerLimits) : Int :=
+  let limits := match range with
+    | .fr1 => [c.pMax, c.pUeFr1, c.pNrFr1]
+    | .fr2 => [c.pMax, c.pUeFr2, c.pNrFr2]
   (limits.filterMap id).foldl min ueMax
 
 private theorem foldl_min_le (l : List Int) (a : Int) : l.foldl min a ≤ a := by
@@ -331,8 +381,10 @@ private theorem foldl_min_le (l : List Int) (a : Int) : l.foldl min a ≤ a := b
   | nil => exact Int.le_refl _
   | cons x l ih => exact Int.le_trans (ih (min a x)) (Int.min_le_left ..)
 
-theorem maximum_within_ue (u : Int) (l : List (Option Int)) : maximumPower u l ≤ u :=
-  foldl_min_le _ _
+theorem maximum_within_ue (r : FrequencyRange) (u : Int) (c : PowerLimits) :
+    maximumPower r u c ≤ u := by
+  unfold maximumPower
+  exact foldl_min_le _ _
 
 @[req "REQ-38331-6.3.2-283"]
 def harqCodebook (base : Nat) (r16 : Option Nat) : Nat := r16.getD base
@@ -370,9 +422,11 @@ structure PucchCell where
   onNormalUl : Bool
   deriving Repr, DecidableEq
 
-/-- A cell group has at most one PUCCH SCell. -/
+/-- A cell group has at most one PUCCH SCell, and none if the UE does not
+support it. -/
 @[req "REQ-38331-6.3.2-027"]
-def pucchSCellsValid (pucchSCells : List Nat) : Bool := decide (pucchSCells.length ≤ 1)
+def pucchSCellsValid (supported : Bool) (pucchSCells : List Nat) : Bool :=
+  decide (pucchSCells.length ≤ if supported then 1 else 0)
 
 /-- With PUCCH cell switching the group has two TDD cells with `PUCCH-Config`
 on their normal uplink: the SpCell and one SCell in the group of the SpCell, two
@@ -418,7 +472,8 @@ def mayMuteOutsideSbfd (configured sbfdConfigured : Bool) : Bool := configured &
 
 #guard srbKeyValid .srb3 true
 #guard !srbKeyValid .srb1 true
-#guard maximumPower 23 [some 20, none, some 26] = 20
+#guard maximumPower .fr1 23 { pMax := some 26, pUeFr1 := some 20, pUeFr2 := some 10 } = 20
 #guard cyclesValid 160 20
+#guard nonIntegerCyclesValid ⟨1001, 60⟩ ⟨1001, 240⟩
 
 end FiveGLean.TS38331.FieldRb
