@@ -72,11 +72,12 @@ theorem uriFor_rewriteUri (s : UriStore) (k : String) (f : SbiUri → SbiUri) :
       exact ih
 
 /-- After a consumer change, the producer or SCP sends the subsequent notifications to the
-rewritten notification URI. -/
+URI obtained after the change, whether it is the default notification URI or the rewritten one. -/
 @[req "REQ-29500-6.5.2.2-012" "REQ-29500-6.5.3.2-011"]
-theorem notification_uses_new_consumer (s : UriStore) (k : String) (new : SetMember) :
-    uriFor (rewriteUri s k (moveNotificationUri · new)) k =
-      (uriFor s k).map (moveNotificationUri · new) :=
+theorem notification_uses_new_consumer (s : UriStore) (k : String)
+    (kind : NotificationSubscriptionKind) (new : SetMember) :
+    uriFor (rewriteUri s k (notificationUriAfterChange kind · new)) k =
+      (uriFor s k).map (notificationUriAfterChange kind · new) :=
   uriFor_rewriteUri s k _
 
 /-- After a producer change, the consumer or SCP sends the subsequent requests to the resource
@@ -104,20 +105,25 @@ theorem updatesFromNewAmf_spec (peers : List String) (cb : String) (same serves 
 
 /-! ## Clauses 6.5.3.1, 6.5.3.2: sets -/
 
-/-- An NF service instance and the store holding its context data. -/
+/-- An NF service instance: its NF, its service and the store holding its context data. -/
 structure ServiceInstanceContext where
+  nfInstanceId : String
+  serviceName : String
   instanceId : String
   contextStore : String
   deriving DecidableEq, Repr
 
-/-- Instances may form an NF Service Set when they all share the same context data. -/
+/-- Instances may form an NF Service Set when they are instances of one service of one NF and
+all share the same context data. -/
 def canFormServiceSet (l : List ServiceInstanceContext) : Bool :=
-  l.all (fun a => l.all (fun b => a.contextStore == b.contextStore))
+  l.all (fun a => l.all (fun b => a.nfInstanceId == b.nfInstanceId &&
+    a.serviceName == b.serviceName && a.contextStore == b.contextStore))
 
 @[req "REQ-29500-6.5.3.1-004"]
 theorem canFormServiceSet_iff (l : List ServiceInstanceContext) :
-    canFormServiceSet l = true ↔ ∀ a ∈ l, ∀ b ∈ l, a.contextStore = b.contextStore := by
-  simp [canFormServiceSet]
+    canFormServiceSet l = true ↔ ∀ a ∈ l, ∀ b ∈ l, a.nfInstanceId = b.nfInstanceId ∧
+      a.serviceName = b.serviceName ∧ a.contextStore = b.contextStore := by
+  simp [canFormServiceSet, and_assoc]
 
 /-- The NRF used to reselect a consumer: the one of `3gpp-Sbi-Nrf-Uri-Callback` if the
 consumer provided it, else the configured one. -/
