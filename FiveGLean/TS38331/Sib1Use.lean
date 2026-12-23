@@ -412,7 +412,16 @@ theorem used_cell_is_supported (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
       exact ⟨hs, by simpa using hr⟩
   · simp at h
 
-theorem cell_without_tracking_area_not_used (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
+/-- On a supported cell that bars the node's role, the procedure ends with the
+reselection the cell asks for. -/
+@[req "REQ-38331-5.2.2.4.2-037" "REQ-38331-5.2.2.4.2-039" "REQ-38331-5.2.2.4.2-041"
+  "REQ-38331-5.2.2.4.2-043"]
+theorem role_barred_reselects (mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
+    (n p : List Needed) (h : supportsCell u s = true) (k : roleBarred u s = true) :
+    camping mode u s i n p = .barred .asBroadcast := by
+  simp [camping, h, k]
+
+theorem cell_without_tracking_area_not_used(mode : Mode) (u : Ue) (s : Sib1) (i : Inactive)
     (n p : List Needed) (acts : List Act) (h : s.trackingAreaFor = []) :
     camping mode u s i n p ≠ .used acts := by
   intro hc
