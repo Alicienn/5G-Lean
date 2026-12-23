@@ -19,7 +19,7 @@ open FiveGLean.TS29122.Procs (Store)
 
 /-- The policy configurations. -/
 def policyConfigurations : Collection :=
-  ⟨"sdd-pc", "policies", "PolicyConfig", "PolicyConfigPatch"⟩
+  ⟨"sdd-pc", "configurations", "PolicyConfig", "PolicyConfigPatch"⟩
 
 /-- Create a policy configuration: the `POST` to the collection. -/
 @[req "REQ-29548-5.6.2.2.2-001"]

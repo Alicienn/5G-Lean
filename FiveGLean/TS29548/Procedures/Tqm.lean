@@ -75,7 +75,8 @@ def measurementNotifyFailure := failure
 
 /-- Retrieve historical reports with a `GET` of their collection, filtered by query parameters. -/
 @[req "REQ-29548-5.5.2.6.2-001"]
-def historyRequest : HttpReq := apiRequest .get "sdd-tqm" "reports"
+def historyRequest (filters : List (String × String)) : HttpReq :=
+  apiRequest .get "sdd-tqm" (withQuery "reports" filters)
 
 /-- `200 OK` with the `HistTransQualMeasReports` that match the filter. -/
 @[req "REQ-29548-5.5.2.6.2-002"]

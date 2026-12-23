@@ -19,7 +19,7 @@ open FiveGLean.TS29122.Procs (Store)
 
 /-- The collection of data storages. -/
 def dataStorages : Collection :=
-  ⟨"sdd-ds", "data-storages", "DataStorageReq", "DataStoragePatch"⟩
+  ⟨"sdd-ds", "storages", "DataStorageReq", "DataStoragePatch"⟩
 
 /-- A `DataStorageReq`: create a storage with its data, or reserve one. -/
 inductive StorageRequest where
@@ -97,10 +97,10 @@ def dataStorageDeleteFailure := failure
 
 /-- Retrieve data storages with a `GET` of the collection, filtered, or of one individual storage. -/
 @[req "REQ-29548-5.3.2.4.2-001" "REQ-29548-5.3.2.4.2-002" "REQ-29548-5.3.2.4.2-003"]
-def storageQuery (one : Option String) : HttpReq :=
+def storageQuery (one : Option String) (filters : List (String × String)) : HttpReq :=
   match one with
-  | none => apiRequest .get "sdd-ds" "data-storages"
-  | some id => apiRequest .get "sdd-ds" ("data-storages/" ++ id)
+  | none => apiRequest .get "sdd-ds" (withQuery "storages" filters)
+  | some id => apiRequest .get "sdd-ds" ("storages/" ++ id)
 
 /-- `200 OK` with the storages that match the query, or with the one requested. -/
 @[req "REQ-29548-5.3.2.4.2-004" "REQ-29548-5.3.2.4.2-005" "REQ-29548-5.3.2.4.2-006"]
@@ -125,7 +125,7 @@ def storageQueryFailure := failure
 /-- Request a data storage delivery with a `POST` of a `DataDelReq` to the custom operation. -/
 @[req "REQ-29548-5.3.2.5.2-001"]
 def deliveryRequest : HttpReq :=
-  apiRequest .post "sdd-ds" "data-delivery-request" (some "DataDelReq")
+  apiRequest .post "sdd-ds" "request-del" (some "DataDelReq")
 
 /-- The delivery request is answered `204 No Content`. -/
 @[req "REQ-29548-5.3.2.5.2-002"]
@@ -153,7 +153,7 @@ def connectionFailure := failure
 
 /-- The data storage delivery subscriptions. -/
 def deliverySubscriptions : Collection :=
-  ⟨"sdd-ds", "data-del-subscriptions", "DataDelSubsc", "DataDelSubscPatch"⟩
+  ⟨"sdd-ds", "subscriptions", "DataDelSubsc", "DataDelSubscPatch"⟩
 
 /-- Create a delivery subscription: the `POST` to the collection. -/
 @[req "REQ-29548-5.3.2.7.2-001"]

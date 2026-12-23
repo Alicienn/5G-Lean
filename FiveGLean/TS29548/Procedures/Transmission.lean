@@ -45,7 +45,7 @@ theorem TransType.segment_injective (a b : TransType) (h : a.segment = b.segment
 /-- Request an application data transmission with a `POST` of a `TransReq` to the custom operation. -/
 @[req "REQ-29548-5.2.2.2.2-001"]
 def transRequest (t : TransType) : HttpReq :=
-  apiRequest .post "sdd-trans" ("request-trans/" ++ t.segment) (some "TransReq")
+  apiRequest .post "sdd-trans" (t.segment ++ "/request-trans") (some "TransReq")
 
 /-- A processed request is answered `200 OK` with the `TransResp`. -/
 @[req "REQ-29548-5.2.2.2.2-007"]

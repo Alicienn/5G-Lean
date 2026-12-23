@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.Uri
 import FiveGLean.TS29549.Framework
 import FiveGLean.TS29591.Sbi
 
@@ -19,9 +20,19 @@ open FiveGLean.TS29549
 set_option maxRecDepth 4000
 
 /-- Structure of the request URIs (API of clause 5.1). -/
-@[req "REQ-29591-5.1.1-003" "REQ-29591-5.1.1-004" "REQ-29591-5.1.1-007"]
+@[req "REQ-29591-5.1.1-003"]
 def c5_1_uri : String → String → String :=
   fun apiRoot suffix => apiUri apiRoot "nnef-eventexposure" "v1" ++ "/" ++ suffix
+
+/-- The API URI (API of clause 5.1). -/
+@[req "REQ-29591-5.1.1-002"]
+def c5_1_apiUri : String → String :=
+  fun apiRoot => apiUri apiRoot "nnef-eventexposure" "v1"
+
+/-- The `apiRoot` of TS 29.501 (API of clause 5.1). -/
+@[req "REQ-29591-5.1.1-004"]
+def c5_1_apiRoot : FiveGLean.TS29501.ApiUri → String :=
+  FiveGLean.TS29501.apiRoot
 
 /-- HTTP version and transport (API of clause 5.1). -/
 @[req "REQ-29591-5.1.2.1-001" "REQ-29591-5.1.2.1-002"]
@@ -64,7 +75,7 @@ def c5_1_token : Bool → Option FiveGLean.TS29500.BearerToken → Bool :=
   Sbi.mayConsume
 
 /-- API URI component, clause 5.1.1. -/
-@[req "REQ-29591-5.1.1-001" "REQ-29591-5.1.1-002" "REQ-29591-5.1.1-005"]
+@[req "REQ-29591-5.1.1-001" "REQ-29591-5.1.1-005"]
 def c5_1_1_apiName : String :=
   "nnef-eventexposure"
 
@@ -370,9 +381,18 @@ def c5_1_7_3_errors : List AppError :=
   [⟨"MUTING_INSTR_NOT_ACCEPTED", 403⟩]
 
 /-- Supported features, clause 5.1.8. -/
-@[req "REQ-29591-5.1.8-001"]
 def c5_1_8_features : Features :=
   [(1, "ServiceExperience"), (2, "UeMobility"), (3, "UeCommunication"), (4, "Exceptions"), (5, "ES3XX"), (6, "EneNA"), (7, "UserDataCongestion"), (8, "PerformanceData"), (9, "Dispersion"), (10, "CollectiveBehaviour"), (11, "MSQoeMetrics"), (12, "MSConsumption"), (13, "MSNetAssInvocation"), (14, "MSDynPolicyInvocation"), (15, "MSAccessActivity"), (16, "DataAccProfileId"), (17, "GNSSAssistData"), (18, "UeMobility_Ext"), (19, "PerformanceDataExt_AIML"), (20, "ServiceExperienceExt_eNA"), (21, "EnPerformanceData"), (22, "EnhDataMgmt"), (23, "ExtEventFilters"), (24, "DataVolTransferTime"), (25, "MSEventExposure"), (26, "PerEventRepReq"), (27, "RelativeProximity"), (28, "AppActiveTime"), (29, "SignallingInfo"), (30, "UeAltitude")]
+
+/-- Feature negotiation for the features of clause 5.1.8. -/
+@[req "REQ-29591-5.1.8-001"]
+def c5_1_negotiate : Features → Features :=
+  fun offered => negotiate offered c5_1_8_features
+
+/-- The resource URIs of clause 5.1.3, which give the API specific suffixes. -/
+@[req "REQ-29591-5.1.1-007"]
+def c5_1_suffixes : List String :=
+  [c5_1_3_2_2_resource.uri, c5_1_3_3_2_resource.uri]
 
 /-- Methods and notifications of the API of clause 5.1. -/
 def c5_1_operations : List Operation :=

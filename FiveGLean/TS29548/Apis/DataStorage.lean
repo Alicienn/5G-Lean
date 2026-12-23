@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.Uri
 import FiveGLean.TS29549.General
 import FiveGLean.TS29591.Sbi
 
@@ -19,9 +20,24 @@ open FiveGLean.TS29549
 set_option maxRecDepth 4000
 
 /-- Structure of the request URIs (API of clause 6.2). -/
-@[req "REQ-29548-6.2.1-003" "REQ-29548-6.2.1-004" "REQ-29548-6.2.1-007"]
+@[req "REQ-29548-6.2.1-003"]
 def c6_2_uri : String → String → String :=
   fun apiRoot suffix => apiUri apiRoot "sdd-ds" "v1" ++ "/" ++ suffix
+
+/-- The API URI (API of clause 6.2). -/
+@[req "REQ-29548-6.2.1-002"]
+def c6_2_apiUri : String → String :=
+  fun apiRoot => apiUri apiRoot "sdd-ds" "v1"
+
+/-- The `apiRoot` of TS 29.501 (API of clause 6.2). -/
+@[req "REQ-29548-6.2.1-004"]
+def c6_2_apiRoot : FiveGLean.TS29501.ApiUri → String :=
+  FiveGLean.TS29501.apiRoot
+
+/-- The API specific suffixes follow the API URI (TS 29.549 clause 6.5) (API of clause 6.2). -/
+@[req "REQ-29548-6.2.1-007"]
+def c6_2_suffixUri : String → List String → String :=
+  fun apiRoot suffixes => sealUri apiRoot "sdd-ds" "v1" suffixes
 
 /-- HTTP as for the SEAL APIs (API of clause 6.2). -/
 @[req "REQ-29548-6.2.2-001"]
@@ -44,7 +60,7 @@ def c6_2_security : Bool → Nat :=
   authorizeValServer
 
 /-- API URI component, clause 6.2.1. -/
-@[req "REQ-29548-6.2.1-001" "REQ-29548-6.2.1-002" "REQ-29548-6.2.1-005"]
+@[req "REQ-29548-6.2.1-001" "REQ-29548-6.2.1-005"]
 def c6_2_1_apiName : String :=
   "sdd-ds"
 
@@ -502,9 +518,13 @@ def c6_2_7_3_errors : List AppError :=
   [⟨"STORAGE_REQ_REJECTED", 403⟩, ⟨"DATA_LENGTH_FAILURE", 403⟩]
 
 /-- Supported features, clause 6.2.8. -/
-@[req "REQ-29548-6.2.8-001"]
 def c6_2_8_features : Features :=
   [(1, "SEALDD_2")]
+
+/-- Feature negotiation for the features of clause 6.2.8. -/
+@[req "REQ-29548-6.2.8-001"]
+def c6_2_negotiate : Features → Features :=
+  fun offered => negotiate offered c6_2_8_features
 
 /-- Methods and notifications of the API of clause 6.2. -/
 def c6_2_operations : List Operation :=

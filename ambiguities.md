@@ -206,6 +206,17 @@ None yet.
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.fetch`, `FiveGLean.TS29591.Procs.Proxy.create`, `FiveGLean.TS29591.Procs.Proxy.update`
 
+### AMB-2959103: two names for the UE ID mapping custom operation
+
+- **TS / clause**: TS 29.591, clause 4.7.2.2.3 and Table 5.6.4.1-1
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: inconsistency
+- **Issue**: Clause 4.7.2.2.3 targets the custom operation "UEIDMappingInfoRetrieval"; the table of custom operations gives that name with the URI `/get-ueid-mapping`.
+- **Interpretation chosen**: The request URI is the one of the table, `/get-ueid-mapping`.
+- **Alternatives**: `/UEIDMappingInfoRetrieval`.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29591.Procs.UeId.mappingRequest`
+
 ## AMB 29509: TS 29.509 AUSF services
 
 ### AMB-0100: SFN bit positions in the BCH payload

@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.Uri
 import FiveGLean.TS29549.General
 import FiveGLean.TS29591.Sbi
 
@@ -19,9 +20,24 @@ open FiveGLean.TS29549
 set_option maxRecDepth 4000
 
 /-- Structure of the request URIs (API of clause 6.5). -/
-@[req "REQ-29548-6.5.1-003" "REQ-29548-6.5.1-004" "REQ-29548-6.5.1-007"]
+@[req "REQ-29548-6.5.1-003"]
 def c6_5_uri : String → String → String :=
   fun apiRoot suffix => apiUri apiRoot "sdd-pc" "v1" ++ "/" ++ suffix
+
+/-- The API URI (API of clause 6.5). -/
+@[req "REQ-29548-6.5.1-002"]
+def c6_5_apiUri : String → String :=
+  fun apiRoot => apiUri apiRoot "sdd-pc" "v1"
+
+/-- The `apiRoot` of TS 29.501 (API of clause 6.5). -/
+@[req "REQ-29548-6.5.1-004"]
+def c6_5_apiRoot : FiveGLean.TS29501.ApiUri → String :=
+  FiveGLean.TS29501.apiRoot
+
+/-- The API specific suffixes follow the API URI (TS 29.549 clause 6.5) (API of clause 6.5). -/
+@[req "REQ-29548-6.5.1-007"]
+def c6_5_suffixUri : String → List String → String :=
+  fun apiRoot suffixes => sealUri apiRoot "sdd-pc" "v1" suffixes
 
 /-- HTTP as for the SEAL APIs (API of clause 6.5). -/
 @[req "REQ-29548-6.5.2-001"]
@@ -39,7 +55,7 @@ def c6_5_security : Bool → Nat :=
   authorizeValServer
 
 /-- API URI component, clause 6.5.1. -/
-@[req "REQ-29548-6.5.1-001" "REQ-29548-6.5.1-002" "REQ-29548-6.5.1-005"]
+@[req "REQ-29548-6.5.1-001" "REQ-29548-6.5.1-005"]
 def c6_5_1_apiName : String :=
   "sdd-pc"
 
@@ -266,9 +282,13 @@ def c6_5_7_3_errors : List AppError :=
   []
 
 /-- Supported features, clause 6.5.8. -/
-@[req "REQ-29548-6.5.8-001"]
 def c6_5_8_features : Features :=
   [(1, "SEALDD_2"), (2, "XRMApp")]
+
+/-- Feature negotiation for the features of clause 6.5.8. -/
+@[req "REQ-29548-6.5.8-001"]
+def c6_5_negotiate : Features → Features :=
+  fun offered => negotiate offered c6_5_8_features
 
 /-- Methods and notifications of the API of clause 6.5. -/
 def c6_5_operations : List Operation :=

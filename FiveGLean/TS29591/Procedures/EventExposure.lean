@@ -44,13 +44,21 @@ the subscribed events. -/
 def subscriptionMandatory : List String := ["notifUri", "notifId", "eventsSubs"]
 
 /-- Optional attributes, with the feature that each one needs, if any. -/
-@[req "REQ-29591-4.2.2.2.2-006" "REQ-29591-4.2.2.2.2-007" "REQ-29591-4.2.2.2.2-008"]
+@[req "REQ-29591-4.2.2.2.2-006" "REQ-29591-4.2.2.2.2-007"]
 def subscriptionOptional : List (String × Option String) :=
   [("eventsRepInfo", none), ("dataAccProfId", some "DataAccProfileId")]
 
 /-- Whether an optional attribute may be sent with the negotiated features. -/
 def optionalAllowed (features : List String) (a : String) : Bool :=
   subscriptionOptional.any fun p => p.1 == a && p.2.all features.contains
+
+/-- The data access profile identifier needs `DataAccProfileId` and a subscription to a media
+streaming event. -/
+@[req "REQ-29591-4.2.2.2.2-008"]
+def dataAccProfAllowed (features events : List String) : Bool :=
+  features.contains "DataAccProfileId" &&
+    events.any ["MS_QOE_METRICS", "MS_CONSUMPTION", "MS_NET_ASSIST_INVOCATION",
+      "MS_DYN_POLICY_INVOCATION", "MS_ACCESS_ACTIVITY"].contains
 
 /-- Mandatory and optional attributes of one `NefEventSubs` entry. -/
 @[req "REQ-29591-4.2.2.2.2-009" "REQ-29591-4.2.2.2.2-010" "REQ-29591-4.2.2.2.2-011"]
@@ -193,6 +201,7 @@ def observe (r : Reporting) (e : Report) : Reporting × List Report :=
     | .sendStored => ({ r with stored := [e] }, r.stored)
 
 /-- The effect of the `notifFlag` of a request on the reporting state, with the reports sent. -/
+@[req "REQ-29591-4.2.2.2.3-011"]
 def applyFlag (r : Reporting) : NotifFlag → Reporting × List Report
   | .deactivate => ({ r with muted := true }, [])
   | .retrieval => ({ r with muted := true, stored := [] }, r.stored)
@@ -221,7 +230,7 @@ theorem observe_conserves (r : Reporting) (e : Report) (hf : r.onFull = .sendSto
   by_cases hr : r.stored.length < r.capacity <;> simp [observe, hm, hr, hf]
 
 /-- `RETRIEVAL` sends the stored events and mutes again, so that later events are stored. -/
-@[req "REQ-29591-4.2.2.2.3-010" "REQ-29591-4.2.2.2.3-011"]
+@[req "REQ-29591-4.2.2.2.3-010"]
 theorem retrieval_sends_and_mutes (r : Reporting) :
     applyFlag r .retrieval = ({ r with muted := true, stored := [] }, r.stored) := rfl
 

@@ -43,7 +43,8 @@ def shared_provisions(em, cfg, fname, here, reqs_here):
     api = g.ident(".".join(major[:2]))
     taken = set()
     for name, pattern, typ, body, doc in cfg["shared"]:
-        ids = [i for _, i, s in reqs_here if re.search(pattern, s) and i not in taken]
+        ids = [i for _, i, s in reqs_here if re.search(pattern, s, re.I if name == "authorization" else 0)
+               and i not in taken]
         taken.update(ids)
         for k in range(0, len(ids), 4):
             dname = f"{api}_{name}{k // 4 or ''}"
@@ -79,6 +80,10 @@ def generate(cfg):
         reqs_here = [(c, i, s) for c in here for i, s in reqs.get(c, [])
                      if i.split(f"REQ-{num}-")[1] not in h.HAND]
         taken = shared_provisions(em, cfg, fname, here, reqs_here)
+        # Sentences whose declaration refers to the tables, so it is emitted after them.
+        late = {key: [i for _, i, s in reqs_here if i not in taken and re.search(cfg[key], s)]
+                for key in ("negotiation", "suffixes") if key in cfg}
+        taken.update(i for ids in late.values() for i in ids)
         for cid in here:
             text = re.sub(r"<span[^>]*>|</span>", "",
                           (h.RAW / files[cid][0]).read_text(encoding="utf-8"))
@@ -87,6 +92,19 @@ def generate(cfg):
             rs = [(i, s) for i, s in reqs.get(cid, []) if i not in taken]
             if rs or "<table" in text or "\n|" in text:
                 h.clause(em, cid, files[cid][1], text, rs, rules, api)
+        major = ".".join(here[0].split(".")[:2])
+        n = g.ident(major)
+        if late.get("negotiation"):
+            em.decl(f"{n}_negotiate", "Features → Features",
+                    f"fun offered => negotiate offered {n}_8_features", late["negotiation"],
+                    f"Feature negotiation for the features of clause {major}.8.")
+        if late.get("suffixes"):
+            found = [m[1] for line in em.lines
+                     for m in re.finditer(rf"def ({n}_3_\w+_resource) : Resource", line)]
+            if not found:
+                em.problems.append(f"no resource of clause {major}.3 for the suffixes")
+            em.decl(f"{n}_suffixes", "List String", g.lst([f"{r}.uri" for r in found]), late["suffixes"],
+                    f"The resource URIs of clause {major}.3, which give the API specific suffixes.")
         for key, api in apis.items():
             n = g.ident(key)
             if api["ops"]:
@@ -124,7 +142,7 @@ def generate(cfg):
 HAND = {
     "5.1.6.2.4-001", "5.1.6.2.4-002", "5.1.6.2.4-003", "5.1.6.2.4-004", "5.1.6.2.4-005",
     "5.1.6.2.8-001", "5.8.3.2.3.1-003", "5.8.6.2.2-002", "5.8.6.2.2-003", "5.8.6.2.3-001",
-    "5.9.6.2.2-001", "5.9.6.2.3-001",
+    "5.9.6.2.2-001", "5.9.6.2.3-001", "5.6.1-007",
 }
 
 CONFIG = {
@@ -133,11 +151,18 @@ CONFIG = {
     "title": "NEF southbound API definitions",
     "prefix": r"nnef-",
     "use": r"shall use the N",
-    "imports": "import FiveGLean.TS29549.Framework\nimport FiveGLean.TS29591.Sbi",
+    "imports": ("import FiveGLean.TS29501.Uri\nimport FiveGLean.TS29549.Framework\n"
+                "import FiveGLean.TS29591.Sbi"),
+    "negotiation": r"They shall be negotiated using the extensibility mechanism",
+    "suffixes": r"shall be set as described in clause 5\.",
     "shared": [
-        ("uri", r"request URIs used in HTTP requests|\{apiRoot\} shall be set|shall be set as described in clause",
+        ("uri", r"request URIs used in HTTP requests",
          "String → String → String", 'fun apiRoot suffix => apiUri apiRoot "{api_name}" "v1" ++ "/" ++ suffix',
          "Structure of the request URIs"),
+        ("apiUri", r"^The API URI of", "String → String",
+         'fun apiRoot => apiUri apiRoot "{api_name}" "v1"', "The API URI"),
+        ("apiRoot", r"\{apiRoot\} shall be set", "FiveGLean.TS29501.ApiUri → String",
+         "FiveGLean.TS29501.apiRoot", "The `apiRoot` of TS 29.501"),
         ("http", r"HTTP/2", "FiveGLean.TS29500.HttpVersion → Bool → Bool → Bool", "Sbi.transportOk",
          "HTTP version and transport"),
         ("contentType", r"shall be used as content type|use of the JSON format|Problem Details",

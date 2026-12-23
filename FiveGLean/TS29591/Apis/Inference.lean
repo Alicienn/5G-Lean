@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.Uri
 import FiveGLean.TS29549.Framework
 import FiveGLean.TS29591.Sbi
 
@@ -19,9 +20,19 @@ open FiveGLean.TS29549
 set_option maxRecDepth 4000
 
 /-- Structure of the request URIs (API of clause 5.8). -/
-@[req "REQ-29591-5.8.1-003" "REQ-29591-5.8.1-004" "REQ-29591-5.8.1-007"]
+@[req "REQ-29591-5.8.1-003"]
 def c5_8_uri : String → String → String :=
   fun apiRoot suffix => apiUri apiRoot "nnef-inference" "v1" ++ "/" ++ suffix
+
+/-- The API URI (API of clause 5.8). -/
+@[req "REQ-29591-5.8.1-002"]
+def c5_8_apiUri : String → String :=
+  fun apiRoot => apiUri apiRoot "nnef-inference" "v1"
+
+/-- The `apiRoot` of TS 29.501 (API of clause 5.8). -/
+@[req "REQ-29591-5.8.1-004"]
+def c5_8_apiRoot : FiveGLean.TS29501.ApiUri → String :=
+  FiveGLean.TS29501.apiRoot
 
 /-- HTTP version and transport (API of clause 5.8). -/
 @[req "REQ-29591-5.8.2.1-001" "REQ-29591-5.8.2.1-002"]
@@ -64,7 +75,7 @@ def c5_8_token : Bool → Option FiveGLean.TS29500.BearerToken → Bool :=
   Sbi.mayConsume
 
 /-- API URI component, clause 5.8.1. -/
-@[req "REQ-29591-5.8.1-001" "REQ-29591-5.8.1-002" "REQ-29591-5.8.1-005"]
+@[req "REQ-29591-5.8.1-001" "REQ-29591-5.8.1-005"]
 def c5_8_1_apiName : String :=
   "nnef-inference"
 
@@ -186,9 +197,18 @@ def c5_8_7_3_errors : List AppError :=
   [⟨"OVERLOAD", 403⟩, ⟨"UE_LEFT_AREA", 403⟩, ⟨"INFERENCE_REQS_NOT_MET", 403⟩, ⟨"NOT_AVAILABLE_FOR_VFL_PROCESS", 403⟩]
 
 /-- Supported features, clause 5.8.8. -/
-@[req "REQ-29591-5.8.8-001"]
 def c5_8_8_features : Features :=
   []
+
+/-- Feature negotiation for the features of clause 5.8.8. -/
+@[req "REQ-29591-5.8.8-001"]
+def c5_8_negotiate : Features → Features :=
+  fun offered => negotiate offered c5_8_8_features
+
+/-- The resource URIs of clause 5.8.3, which give the API specific suffixes. -/
+@[req "REQ-29591-5.8.1-007"]
+def c5_8_suffixes : List String :=
+  [c5_8_3_2_2_resource.uri, c5_8_3_3_2_resource.uri]
 
 /-- Methods and notifications of the API of clause 5.8. -/
 def c5_8_operations : List Operation :=

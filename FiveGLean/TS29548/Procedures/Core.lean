@@ -27,6 +27,11 @@ structure Collection where
   patchType : String := ""
   deriving Repr, DecidableEq
 
+/-- A request path followed by its query parameters, when there are any. -/
+def withQuery (path : String) (query : List (String × String)) : String :=
+  if query.isEmpty then path
+  else path ++ "?" ++ "&".intercalate (query.map fun p => p.1 ++ "=" ++ p.2)
+
 /-- The URI of an individual resource, after `{apiRoot}/`. -/
 def Collection.itemUri (c : Collection) (id : String) : String :=
   c.api ++ "/v1/" ++ c.path ++ "/" ++ id

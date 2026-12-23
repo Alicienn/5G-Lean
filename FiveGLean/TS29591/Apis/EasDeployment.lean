@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.Uri
 import FiveGLean.TS29549.Framework
 import FiveGLean.TS29591.Sbi
 
@@ -19,9 +20,19 @@ open FiveGLean.TS29549
 set_option maxRecDepth 4000
 
 /-- Structure of the request URIs (API of clause 5.2). -/
-@[req "REQ-29591-5.2.1-003" "REQ-29591-5.2.1-004" "REQ-29591-5.2.1-007"]
+@[req "REQ-29591-5.2.1-003"]
 def c5_2_uri : String → String → String :=
   fun apiRoot suffix => apiUri apiRoot "nnef-eas-deployment" "v1" ++ "/" ++ suffix
+
+/-- The API URI (API of clause 5.2). -/
+@[req "REQ-29591-5.2.1-002"]
+def c5_2_apiUri : String → String :=
+  fun apiRoot => apiUri apiRoot "nnef-eas-deployment" "v1"
+
+/-- The `apiRoot` of TS 29.501 (API of clause 5.2). -/
+@[req "REQ-29591-5.2.1-004"]
+def c5_2_apiRoot : FiveGLean.TS29501.ApiUri → String :=
+  FiveGLean.TS29501.apiRoot
 
 /-- HTTP version and transport (API of clause 5.2). -/
 @[req "REQ-29591-5.2.2.1-001" "REQ-29591-5.2.2.1-002"]
@@ -64,7 +75,7 @@ def c5_2_token : Bool → Option FiveGLean.TS29500.BearerToken → Bool :=
   Sbi.mayConsume
 
 /-- API URI component, clause 5.2.1. -/
-@[req "REQ-29591-5.2.1-001" "REQ-29591-5.2.1-002" "REQ-29591-5.2.1-005"]
+@[req "REQ-29591-5.2.1-001" "REQ-29591-5.2.1-005"]
 def c5_2_1_apiName : String :=
   "nnef-eas-deployment"
 
@@ -185,9 +196,18 @@ def c5_2_7_3_errors : List AppError :=
   []
 
 /-- Supported features, clause 5.2.8. -/
-@[req "REQ-29591-5.2.8-001"]
 def c5_2_8_features : Features :=
   [(1, "EasRelocationEnh"), (2, "N6DelayMeasurement")]
+
+/-- Feature negotiation for the features of clause 5.2.8. -/
+@[req "REQ-29591-5.2.8-001"]
+def c5_2_negotiate : Features → Features :=
+  fun offered => negotiate offered c5_2_8_features
+
+/-- The resource URIs of clause 5.2.3, which give the API specific suffixes. -/
+@[req "REQ-29591-5.2.1-007"]
+def c5_2_suffixes : List String :=
+  [c5_2_3_2_2_resource.uri, c5_2_3_3_2_resource.uri]
 
 /-- Methods and notifications of the API of clause 5.2. -/
 def c5_2_operations : List Operation :=

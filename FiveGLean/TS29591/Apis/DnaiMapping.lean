@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
+import FiveGLean.TS29501.Uri
 import FiveGLean.TS29549.Framework
 import FiveGLean.TS29591.Sbi
 
@@ -19,9 +20,19 @@ open FiveGLean.TS29549
 set_option maxRecDepth 4000
 
 /-- Structure of the request URIs (API of clause 5.5). -/
-@[req "REQ-29591-5.5.1-003" "REQ-29591-5.5.1-004" "REQ-29591-5.5.1-007"]
+@[req "REQ-29591-5.5.1-003"]
 def c5_5_uri : String → String → String :=
   fun apiRoot suffix => apiUri apiRoot "nnef-dnai-mapping" "v1" ++ "/" ++ suffix
+
+/-- The API URI (API of clause 5.5). -/
+@[req "REQ-29591-5.5.1-002"]
+def c5_5_apiUri : String → String :=
+  fun apiRoot => apiUri apiRoot "nnef-dnai-mapping" "v1"
+
+/-- The `apiRoot` of TS 29.501 (API of clause 5.5). -/
+@[req "REQ-29591-5.5.1-004"]
+def c5_5_apiRoot : FiveGLean.TS29501.ApiUri → String :=
+  FiveGLean.TS29501.apiRoot
 
 /-- HTTP version and transport (API of clause 5.5). -/
 @[req "REQ-29591-5.5.2.1-001" "REQ-29591-5.5.2.1-002"]
@@ -53,13 +64,18 @@ def c5_5_errorResponse : Nat → Option String → Sbi.ErrorReply :=
 def c5_5_errors : FiveGLean.TS29500.HttpMethod → List FiveGLean.TS29500.ErrorCauseEntry :=
   Sbi.mandatoryErrors
 
+/-- OAuth2 authorization by local configuration (API of clause 5.5). -/
+@[req "REQ-29591-5.5.9-001"]
+def c5_5_authorization : Bool → Nat → List String → Option FiveGLean.TS29500.BearerToken → FiveGLean.TS29500.AuthResult :=
+  Sbi.authorizeRequest
+
 /-- A consumer obtains a token first (API of clause 5.5). -/
 @[req "REQ-29591-5.5.9-002"]
 def c5_5_token : Bool → Option FiveGLean.TS29500.BearerToken → Bool :=
   Sbi.mayConsume
 
 /-- API URI component, clause 5.5.1. -/
-@[req "REQ-29591-5.5.1-001" "REQ-29591-5.5.1-002" "REQ-29591-5.5.1-005"]
+@[req "REQ-29591-5.5.1-001" "REQ-29591-5.5.1-005"]
 def c5_5_1_apiName : String :=
   "nnef-dnai-mapping"
 
@@ -149,14 +165,18 @@ def c5_5_7_3_errors : List AppError :=
   []
 
 /-- Supported features, clause 5.5.8. -/
-@[req "REQ-29591-5.5.8-001"]
 def c5_5_8_features : Features :=
   []
 
-/-- Provisions referenced by clause 5.5.9. -/
-@[req "REQ-29591-5.5.9-001"]
-def c5_5_9_refs : List String :=
-  []
+/-- Feature negotiation for the features of clause 5.5.8. -/
+@[req "REQ-29591-5.5.8-001"]
+def c5_5_negotiate : Features → Features :=
+  fun offered => negotiate offered c5_5_8_features
+
+/-- The resource URIs of clause 5.5.3, which give the API specific suffixes. -/
+@[req "REQ-29591-5.5.1-007"]
+def c5_5_suffixes : List String :=
+  [c5_5_3_2_2_resource.uri, c5_5_3_3_2_resource.uri]
 
 /-- Methods and notifications of the API of clause 5.5. -/
 def c5_5_operations : List Operation :=

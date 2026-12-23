@@ -71,10 +71,11 @@ def receiveFetch (i : Incoming) (partners : List String) (consumerPlmn : String)
 
 /-! ## UE ID mapping information -/
 
-/-- The request: the custom operation `UEIDMappingInfoRetrieval` with a `MapUeIdInfo`. -/
+/-- The request: the custom operation `UEIDMappingInfoRetrieval`, at `/get-ueid-mapping`
+(AMB-2959103), with a `MapUeIdInfo`. -/
 @[req "REQ-29591-4.7.2.2.3-001"]
 def mappingRequest : HttpReq :=
-  apiRequest .post "nnef-ueid" "UEIDMappingInfoRetrieval" (some "MapUeIdInfo")
+  apiRequest .post "nnef-ueid" "get-ueid-mapping" (some "MapUeIdInfo")
 
 /-- A `MapUeIdInfo`: the request gives one identifier and the response the other. -/
 inductive MapUeIdInfo where
@@ -114,5 +115,9 @@ def mappingError (status : { n : Nat // 400 ≤ n }) (cause : Option String) : R
 
 theorem mappingError_not_ok (s : { n : Nat // 400 ≤ n }) (c : Option String) :
     (mappingError s c).ok = false := relay_refused_not_ok s c
+
+/-- The API has no resources: its suffixes are those of the two custom operations. -/
+@[req "REQ-29591-5.6.1-007"]
+def customOperationRequests : List HttpReq := [fetchRequest, mappingRequest]
 
 end FiveGLean.TS29591.Procs.UeId

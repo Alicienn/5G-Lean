@@ -35,7 +35,8 @@ def contextPushFailure := failure
 
 /-- Pull a DD context with a `GET` of the collection, filtered by query parameters. -/
 @[req "REQ-29548-5.4.2.3.2-001"]
-def contextPullRequest : HttpReq := apiRequest .get "sdd-ddc" "contexts"
+def contextPullRequest (filters : List (String × String)) : HttpReq :=
+  apiRequest .get "sdd-ddc" (withQuery "contexts" filters)
 
 /-- `200 OK` with the `DdContextResp`; `404` when there is no such context. -/
 @[req "REQ-29548-5.4.2.3.2-002"]
@@ -56,7 +57,7 @@ theorem contextPull_push (s : Store String) (id ctx : String) :
 /-- Inform on ACR events with a `POST` of an `InformACREvent` to the custom operation. -/
 @[req "REQ-29548-5.4.2.4.2-001"]
 def acrInformRequest : HttpReq :=
-  apiRequest .post "sdd-ddc" "inform-acr-event" (some "InformACREvent")
+  apiRequest .post "sdd-ddc" "inform" (some "InformACREvent")
 
 /-- The information is answered `204 No Content`. -/
 @[req "REQ-29548-5.4.2.4.2-002"]
