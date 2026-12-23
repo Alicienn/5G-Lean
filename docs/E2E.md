@@ -126,6 +126,14 @@ command once the UPF has answered, as TS 23.502 clause 4.3.4 orders it. The PCF 
 messages of the reconfiguration and the registration that follows an abandoned release are not
 modelled.
 
+## Deregistration
+
+`FiveGLean/E2E/Dereg.lean` runs the UE-initiated deregistration of a UE with a PDU session, with the
+TS 24.501 handlers of clause 5.5.2.2. The AMF has the SMF release the session (N4 first) before it
+answers and releases the UE context. With up to two lost radio messages (`dereg_sound`), and with
+"switch off" (`switch_off_sound`), nothing of the UE is left on any node. The network-initiated
+deregistration, a release crossed with a handover and the policy associations are not covered.
+
 ## What is reused and what is abstracted
 
 Reused: the 5GMM registration handlers of TS 24.501 (`Reg.ueHandle`, `Reg.Amf.handle`), the 5GSM
