@@ -120,7 +120,7 @@ def establishMrb (lcid tmgi session : Nat) : List BearerStep :=
   [.establishRlc "9.1.1.4", .configureLogicalChannel lcid, .configurePhysical "pmch-Config",
     .indicateUpperLayers tmgi session]
 
-@[req "REQ-36331-5.8.3.4-001"]
+@[req "REQ-36331-5.8.3.4-001" "REQ-36331-5.8.3.4-002" "REQ-36331-5.8.3.4-003"]
 def releaseMrb (tmgi session : Nat) : List BearerStep :=
   [.releaseRlcMacAndPhysical, .indicateUpperLayers tmgi session]
 
