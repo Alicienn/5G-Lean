@@ -135,8 +135,7 @@ theorem stop_once {α : Type} [BEq α] [LawfulBEq α] (v : α) :
 theorem nothing_to_stop {α : Type} [BEq α] : due (α := α) none {} = none := rfl
 
 /-- Communication: reception frequencies and transmission resources. -/
-@[req "REQ-38331-5.8.3.2-014" "REQ-38331-5.8.3.2-015" "REQ-38331-5.8.3.2-016"
-  "REQ-38331-5.8.3.2-017"]
+@[req "REQ-38331-5.8.3.2-015" "REQ-38331-5.8.3.2-016" "REQ-38331-5.8.3.2-017"]
 def communicationReception (hasSib12 : Bool) (wanted : Option (List Nat))
     (last : Last (List Nat)) : Option (Send (List Nat)) :=
   if hasSib12 then due wanted last else none

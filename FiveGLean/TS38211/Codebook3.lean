@@ -18,21 +18,18 @@ private def p1 : Cx := (1, 0)
 private def z0 : Cx := (0, 0)
 
 /-- Table 6.3.1.5-48 (single-layer, three antenna ports). -/
-@[req "REQ-38211-6.3.1.5-3174"]
 def tbl48 : List Cw := [
   ⟨0, 3, [[p1], [z0], [z0]]⟩,
   ⟨1, 3, [[z0], [p1], [z0]]⟩,
   ⟨2, 3, [[z0], [z0], [p1]]⟩]
 
 /-- Table 6.3.1.5-49 (two-layer, three antenna ports). -/
-@[req "REQ-38211-6.3.1.5-3183"]
 def tbl49 : List Cw := [
   ⟨0, 3, [[p1, z0], [z0, p1], [z0, z0]]⟩,
   ⟨1, 3, [[p1, z0], [z0, z0], [z0, p1]]⟩,
   ⟨2, 3, [[z0, z0], [p1, z0], [z0, p1]]⟩]
 
 /-- Table 6.3.1.5-50 (three-layer, three antenna ports). -/
-@[req "REQ-38211-6.3.1.5-3193"]
 def tbl50 : List Cw := [
   ⟨0, 3, [[p1, z0, z0], [z0, p1, z0], [z0, z0, p1]]⟩]
 

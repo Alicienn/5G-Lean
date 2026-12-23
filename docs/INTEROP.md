@@ -13,6 +13,15 @@ repository. See [E2E_PLAN.md](E2E_PLAN.md).
 * Tunnel endpoints, QoS flow identifiers, UE addresses and SMF containers agree across NGAP, PFCP,
   GTP-U, NAS and SBI.
 * The NG-RAN node machine of TS 38.413 8.3, fed with the AMF's messages, answers as UERANSIM does.
+* The PDU session machine of the NG-RAN node (TS 38.413 8.2, `InteropHarness/PduSessions.lean`)
+  reads the captured setup request transfer from its octets and, answered as UERANSIM answered,
+  sends the same PDU SESSION RESOURCE SETUP RESPONSE, transfer octets included. The captures hold
+  one such exchange; the codec maps only the information elements that it uses.
+* The model AMF and SMF (`InteropHarness/Network.lean`) decide again what Open5GS decided, where
+  the specification fixes the answer: the indications of the CONFIGURATION UPDATE COMMAND, the PDU
+  session type, SSC mode, 5GSM cause and always-on indication of the establishment accept, and the
+  PTI, cause and completion of the UE-requested release. QoS rules, bit rates, addresses and names
+  are taken from the capture.
 * A model UE and a model AMF (the 5G AKA and security mode control machines and the acceptance rules
   of TS 24.501 4.4.4, `InteropHarness/Endpoints.lean`) receive the captured NAS octets. The model UE
   sends the same RES* and the same SECURITY MODE COMPLETE as UERANSIM, octet for octet; the model
@@ -53,8 +62,8 @@ Each one is pinned in `tools/interop/traces/expected.txt`.
 
 ## Limits
 
-The network side of the procedures and the service request machines are not driven by the
-captures. One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
+The network side of the registration, the de-registration and the service request machines are
+not driven by the captures. One core and one radio simulator, one UE, IPv4, the null SUCI scheme, NEA2 and NIA2. There is no
 handover, no roaming and no IMS in these captures. Field values are compared across interfaces, not
 against a second ASN.1 decoder (`tools/asn1_diff.py` compares the codec with pycrate on generated
 values).

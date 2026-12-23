@@ -37,7 +37,7 @@ def diagOf (m : NgMsg) : CritDiag := ⟨some m.ep.code, some m.kind, some m.ep.c
 
 /-- A message that is not compatible with the state of the node. -/
 def incompatible (st : GnbState) (m : NgMsg) : R :=
-  (st, eiFor { cause := some notCompatible, diag := some (diagOf m) })
+  (st, eiFor { ids := ueIdsOf m, cause := some notCompatible, diag := some (diagOf m) })
 
 /-- The IEs used, as effects. -/
 def uses (cfg : GnbCfg) (m : NgMsg) (always cond : List Nat) : List Out :=
@@ -93,35 +93,51 @@ def onPaging (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
       | none => st
     (st', (cfg.cells.filter (tais.contains ·.tai)).map fun c => eff (.page c.id st.now used))
 
-/-- Multicast group paging of an MBS session. -/
+/-- Multicast group paging of an MBS session, area by area. -/
 @[req "REQ-38413-8.5.2.2-001" "REQ-38413-8.5.2.2-002" "REQ-38413-8.5.2.2-003"
   "REQ-38413-8.5.2.2-004" "REQ-38413-8.5.2.2-005"]
 def onMulticastPaging (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   match m.find? idMBSSessionID, m.find? idMulticastGroupPagingAreaList with
   | some _, some areas =>
-    let items := (elems? areas).getD []
-    let ueLists := items.filterMap (comp? · 1)
-    let drxs := ueLists.flatMap fun l => ((elems? l).getD []).filterMap (comp? · 1)
     let used := usedIes cfg.supports m [idMBSSessionID, idMBSServiceArea, idMulticastGroupPagingAreaList] []
-    (st, [eff (.mcastPage st.now used ueLists.isEmpty)] ++
-      (drxs.map fun d => eff (.useIe .multicastGroupPaging idPagingDRX d)))
+    -- one page per paging area: in all paging occasions when the area has no UE Paging List
+    (st, ((elems? areas).getD []).flatMap fun area =>
+      let ueList := comp? area 1
+      eff (.mcastPage st.now used ueList.isNone) ::
+        (((ueList.bind elems?).getD []).filterMap (comp? · 1)).map fun d =>
+          eff (.useIe .multicastGroupPaging idPagingDRX d))
   | _, _ => (st, [eff (.procedureFailed .multicastGroupPaging)])
 
 /-! ## NAS transport (clause 8.6) -/
 
-/-- INITIAL UE MESSAGE: a new RAN UE NGAP ID is allocated; the 5G-S-TMSI, GUAMI, GUAMI Type
-and Requested NSSAI received from the radio interface are included. -/
-@[req "REQ-38413-8.6.1.2-001" "REQ-38413-8.6.1.2-002" "REQ-38413-8.6.1.2-004"
-  "REQ-38413-8.6.1.2-005" "REQ-38413-8.6.1.2-006"]
+/-- The IE identifiers of INITIAL UE MESSAGE in the order of its definition (clause 9.4.4). -/
+def initialUeOrder : List Nat :=
+  [idRANUENGAPID, idNASPDU, idUserLocationInformation, idRRCEstablishmentCause, idFiveGSTMSI,
+   idAMFSetID, idUEContextRequest, idAllowedNSSAI, idSourceToTargetAMFInformationReroute,
+   idSelectedPLMNIdentity, idIABNodeIndication, idCEmodeBSupportIndicator, idLTEMIndication,
+   idEDTSession, idAuthenticatedIndication, idNPNAccessInformation, idRedCapIndication,
+   idSelectedNID, idMobileIABNodeIndication, idPartiallyAllowedNSSAI, idERedCapIndication,
+   idAUN3DeviceAccessInfo, idGUAMI, idGUAMIType, idRequestedNSSAI]
+
+/-- The IEs in the order of the INITIAL UE MESSAGE definition (IEs outside the definition
+stay at the end). -/
+def inInitialUeOrder (ies : List NgIE) : List NgIE :=
+  initialUeOrder.flatMap (fun i => ies.filter (·.id == i)) ++
+    ies.filter fun x => !initialUeOrder.contains x.id
+
+/-- INITIAL UE MESSAGE: the 5G-S-TMSI, GUAMI, GUAMI Type and Requested NSSAI received from the
+radio interface are included. -/
+@[req "REQ-38413-8.6.1.2-002" "REQ-38413-8.6.1.2-004" "REQ-38413-8.6.1.2-005"
+  "REQ-38413-8.6.1.2-006"]
 def initialUeMsg (ran : Nat) (p : InitialUeParams) : NgMsg :=
-  mkMsg .initialUEMessage .initiating
+  mkMsg .initialUEMessage .initiating (inInitialUeOrder
     ([ie idRANUENGAPID .reject (.int ran), ie idNASPDU .reject p.nas,
       ie idUserLocationInformation .reject p.uli,
       ie idRRCEstablishmentCause .ignore (.enum p.rrcCause)] ++
      (p.tmsi.map fun t => ie idFiveGSTMSI .reject t).toList ++
      (p.guami.map fun t => ie idGUAMI .ignore t).toList ++
      (p.guamiType.map fun t => ie idGUAMIType .ignore t).toList ++
-     (p.requestedNssai.map fun t => ie idRequestedNSSAI .ignore t).toList ++ p.extra)
+     (p.requestedNssai.map fun t => ie idRequestedNSSAI .ignore t).toList ++ p.extra))
 
 /-! ### Overload: the signalling traffic that is rejected or reduced (clause 8.7.7) -/
 
@@ -163,7 +179,7 @@ Traffic Load Reduction Indication is present it is reduced by that percentage, o
 rejected. For the Overload Start NSSAI List: a UE whose requested NSSAI only includes
 listed S-NSSAIs is subject to the Slice Traffic Load Reduction Indication (or rejected if
 absent), restricted to the traffic of the slice Overload Action when present. -/
-@[req "REQ-38413-8.7.7.2-002" "REQ-38413-8.7.7.2-003" "REQ-38413-8.7.7.2-004"
+@[req "REQ-38413-8.7.7.2-002" "REQ-38413-8.7.7.2-004"
   "REQ-38413-8.7.7.2-005"]
 def verdict (cfg : GnbCfg) (o : Overload) (cause : Nat) (guami : Option Guami)
     (req : List SNssai) : Admission :=
@@ -190,6 +206,9 @@ def admission (cfg : GnbCfg) (st : GnbState) (cause : Nat) (guami : Option Guami
     (req : List SNssai) : Admission :=
   st.overloads.foldl (fun a o => a.join (verdict cfg o cause guami req)) .admit
 
+/-- Admission of an initial UE message (clause 8.7.7), then allocation of a new RAN UE NGAP ID
+that the message carries. -/
+@[req "REQ-38413-8.6.1.2-001"]
 def onInitialUe (cfg : GnbCfg) (st : GnbState) (p : InitialUeParams) : R :=
   if st.phase != .up then (st, [eff (.refused .initialUEMessage)])
   else if (match admission cfg st p.rrcCause (p.guami.bind guamiOf)
@@ -246,6 +265,11 @@ def allowedPniNpnOf (dec : OpenDec) (mrl : Val) : Option Val :=
 contained in the DOWNLINK NAS TRANSPORT message (REQ-38413-8.6.2.2-009). -/
 def cagAccessAllowed (ue : UeCtx) : Bool := ue.allowedPniNpn.isSome
 
+/-- CE-mode-B restriction information applies only when neither the received nor the stored
+Enhanced Coverage Restriction is "restricted". -/
+def ceModeBAllowed (m : NgMsg) (ue : UeCtx) : Bool :=
+  ceModeBUsable m && ue.enhancedCoverage != some (.enum 0)
+
 /-- Store the information received in DOWNLINK NAS TRANSPORT in the UE context: the Mobility
 Restriction List overwrites the stored one, the other IEs are stored when present
 (and supported where the specification says so); stored values otherwise stay. -/
@@ -253,15 +277,13 @@ Restriction List overwrites the stored one, the other IEs are stored when presen
   "REQ-38413-8.6.2.2-013" "REQ-38413-8.6.2.2-014" "REQ-38413-8.6.2.2-015"
   "REQ-38413-8.6.2.2-017" "REQ-38413-8.6.2.2-018" "REQ-38413-8.6.2.2-019"
   "REQ-38413-8.6.2.2-020" "REQ-38413-8.6.2.2-021" "REQ-38413-8.6.2.2-024"
-  "REQ-38413-8.6.2.2-025" "REQ-38413-8.6.2.2-026" "REQ-38413-8.6.2.2-029"
-  "REQ-38413-8.6.2.2-009"]
+  "REQ-38413-8.6.2.2-025" "REQ-38413-8.6.2.2-026" "REQ-38413-8.6.2.2-009"]
 def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
   let sup (id : Nat) (old : Option Val) : Option Val :=
     match m.find? id with
     | some v => if cfg.supports id then some v else old
     | none => old
   let enh := sup idEnhancedCoverageRestriction ue.enhancedCoverage
-  let restricted (o : Option Val) : Bool := o == some (.enum 0)
   { mrl := (m.find? idMobilityRestrictionList).or ue.mrl
     allowedPniNpn := match m.find? idMobilityRestrictionList with
       | some r => allowedPniNpnOf cfg.decodeOpen r
@@ -275,24 +297,21 @@ def applyDl (cfg : GnbCfg) (m : NgMsg) (ue : UeCtx) : UeCtx :=
     ceModeB :=
       match m.find? idCEmodeBrestricted with
       | some v =>
-        if cfg.supports idCEmodeBrestricted && !restricted (m.find? idEnhancedCoverageRestriction)
-            && !restricted ue.enhancedCoverage then some v else ue.ceModeB
+        if cfg.supports idCEmodeBrestricted && ceModeBAllowed m ue then some v else ue.ceModeB
       | none => ue.ceModeB
     radioCap := (m.find? idUERadioCapability).or ue.radioCap
     partiallyAllowed := sup idPartiallyAllowedNSSAI ue.partiallyAllowed
     mobileIab := sup idMobileIABAuthorized ue.mobileIab
     masked := sup idMaskedIMEISV ue.masked
     noFurtherNas := m.find? idEndIndication == some (.enum 0)
-    capRequested := m.find? idUECapabilityInfoRequest == some (.enum 0) }
+    capRequested := ue.capRequested || m.find? idUECapabilityInfoRequest == some (.enum 0) }
 
 /-- DOWNLINK NAS TRANSPORT. The two UE NGAP IDs identify the logical connection (also
 when the RAN UE NGAP ID was allocated over another NG interface instance); the first
 returned message establishes the connection. -/
-@[req "REQ-38413-8.6.2.2-001" "REQ-38413-8.6.2.2-002" "REQ-38413-8.6.2.2-004"
-  "REQ-38413-8.6.2.2-005" "REQ-38413-8.6.2.2-006" "REQ-38413-8.6.2.2-007"
-  "REQ-38413-8.6.2.2-010" "REQ-38413-8.6.2.2-016"
-  "REQ-38413-8.6.2.2-022" "REQ-38413-8.6.2.2-023" "REQ-38413-8.6.2.2-027"
-  "REQ-38413-8.6.2.2-028" "REQ-38413-8.6.2.3-001" "REQ-38413-8.6.2.3-002"]
+@[req "REQ-38413-8.6.2.2-002" "REQ-38413-8.6.2.2-010" "REQ-38413-8.6.2.2-016"
+  "REQ-38413-8.6.2.2-022" "REQ-38413-8.6.2.2-023" "REQ-38413-8.6.2.2-028"
+  "REQ-38413-8.6.2.3-001" "REQ-38413-8.6.2.3-002"]
 def onDlNas (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   match m.amfUeId, m.ranUeId, m.find? idNASPDU with
@@ -307,9 +326,11 @@ def onDlNas (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
       let (st', outs) := releaseConns st rel
       (st', outs ++ eiFor { ids := some (a, r), cause := some cause })
     | none =>
-      let ue := applyDl cfg m ((st.ues.lookup r).getD {})
+      let old := (st.ues.lookup r).getD {}
+      let ue := applyDl cfg m old
+      let usable := if ceModeBAllowed m old then m else m.keep (· != idCEmodeBrestricted)
       ({ st with conns := res.table, ues := upsert st.ues r ue },
-        [eff (.deliverNas r pdu)] ++ uses cfg m dlAlways dlCond)
+        [eff (.deliverNas r pdu)] ++ uses cfg usable dlAlways dlCond)
   | _, _, _ => (st, [eff (.procedureFailed .downlinkNASTransport)])
 
 /-- The UE Capability Info Request was received and the capability information has been
@@ -334,7 +355,7 @@ def onReroute (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   match m.ranUeId, m.find? idAMFSetID with
   | some r, some setId =>
     match st.initialMsgs.lookup r with
-    | none => (st, eiFor { ids := none, cause := some (.radioNetwork causeUnknownLocalUeNgapId),
+    | none => (st, eiFor { ids := ueIdsOf m, cause := some (.radioNetwork causeUnknownLocalUeNgapId),
                            diag := some (diagOf m) })
     | some orig =>
       if nssaiViolation m then (st, [eff (.procedureFailed .rerouteNASRequest)])
@@ -346,7 +367,11 @@ def onReroute (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
           i.id == idAMFSetID || i.id == idAllowedNSSAI ||
           (i.id == idPartiallyAllowedNSSAI && cfg.supports idPartiallyAllowedNSSAI) ||
           i.id == idSourceToTargetAMFInformationReroute)
-        let msg := { orig with ies := orig.ies.filter (!drop.contains ·.id) ++ carried }
+        -- AMF Set ID has criticality ignore in INITIAL UE MESSAGE (reject in the request)
+        let carried := carried.map fun i =>
+          if i.id == idAMFSetID then { i with crit := .ignore } else i
+        let msg := { orig with
+          ies := inInitialUeOrder (orig.ies.filter (!drop.contains ·.id) ++ carried) }
         (st, [eff (.reroute setId msg)])
   | _, _ => (st, [eff (.procedureFailed .rerouteNASRequest)])
 
@@ -364,7 +389,6 @@ def setupReqMsg (r : SetupReq) : NgMsg :=
 /-- The NG Setup is the first NGAP procedure after the TNL association is operational:
 no other procedure is initiated before the setup is done; a setup is initiated only
 when no Time to Wait is running. -/
-@[req "REQ-38413-8.7.1.1-001" "REQ-38413-8.7.1.3-002"]
 def onStartSetup (st : GnbState) (r : SetupReq) : R :=
   if st.phase == .down && st.waitSetup == 0 then
     ({ st with phase := .setupPending, proposedRetain := r.retain }, [send (setupReqMsg r)])
@@ -378,43 +402,52 @@ def snpnItems (cfg : GnbCfg) (items : List PlmnItem) : List PlmnItem :=
 /-- NG SETUP RESPONSE: replaces the application level configuration, clears the AMF
 overload state, and re-initialises the UE-related contexts unless both nodes agreed to retain
 them. -/
-@[req "REQ-38413-8.7.1.1-001" "REQ-38413-8.7.1.2-002" "REQ-38413-8.7.1.2-003"
-  "REQ-38413-8.7.1.2-004" "REQ-38413-8.7.1.2-005" "REQ-38413-8.7.1.2-006"
-  "REQ-38413-8.7.1.2-007" "REQ-38413-8.7.1.2-008" "REQ-38413-8.7.1.2-011"
-  "REQ-38413-8.7.1.2-015" "REQ-38413-8.7.1.2-016" "REQ-38413-8.7.1.2-018"
-  "REQ-38413-8.7.1.2-019" "REQ-38413-8.7.1.2-021"]
+@[req "REQ-38413-8.7.1.2-004" "REQ-38413-8.7.1.2-006" "REQ-38413-8.7.1.2-007"
+  "REQ-38413-8.7.1.2-008" "REQ-38413-8.7.1.2-011" "REQ-38413-8.7.1.2-015"
+  "REQ-38413-8.7.1.2-016" "REQ-38413-8.7.1.2-019" "REQ-38413-8.7.1.2-021"]
 def onSetupResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .setupPending then (st, [eff (.localError .ngSetup)]) else
   match (m.find? idServedGUAMIList).bind (servedGuamiListOf cfg.decodeOpen),
         (m.find? idPLMNSupportList).bind (plmnItemListOf cfg.decodeOpen) with
   | some items, some pitems =>
+    -- IEs ignored (clause 9.2.6.2): with an AIOTF, the AMF-only ones; otherwise the AIOTF ones
+    let ignored := if cfg.aiotf then
+        [idAMFName, idServedGUAMIList, idRelativeAMFCapacity, idPLMNSupportList]
+      else [idAIOTFIdentifier, idAIOTFName]
+    let m' := m.keep (!ignored.contains ·)
+    let items := if cfg.aiotf then [] else items
+    let pitems := if cfg.aiotf then [] else pitems
     let gs := items.map (·.guami)
     let ps := (pitems.filter (·.nid.isNone)).map (·.plmn)
     let agree := st.proposedRetain && m.find? idUERetentionInformation == some (.enum 0)
-    let name := match m.find? idAMFName with | some (.chars n) => some n | _ => none
+    -- AMF Name is ignored when the Extended AMF Name is present, and so is each Backup AMF Name
+    -- when the Extended Backup AMF Name is present. An extended IE that the node does not
+    -- comprehend is ignored (clause 10.3.4), so it does not hide the basic one.
+    let name := match m'.find? idAMFName with
+      | some (.chars n) => if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then none else some n
+      | _ => none
     let ext := match m.find? idExtendedAMFName with
       | some (.chars n) => if cfg.supports idExtendedAMFName then some n else none
       | _ => none
-    let backups := items.filterMap (·.backup.map Val.chars)
+    let backups := items.filterMap fun i =>
+      if i.extBackup.isSome && cfg.supports idExtendedBackupAMFName then none else i.backup.map Val.chars
     let extBackups := if cfg.supports idExtendedBackupAMFName then items.filterMap (·.extBackup) else []
     let st1 : GnbState :=
       { st with phase := .up, retained := agree, amfName := name, amfExtName := ext,
                 servedGuamis := gs, plmnSupport := ps, backupAmfs := backups, extBackupAmfs := extBackups,
                 snpnSupport := snpnItems cfg pitems,
+                plmnSupportList := m'.find? idPLMNSupportList,
                 guamiType := (m.find? idGUAMIType),
                 iabSupported := m.has idIABSupported && cfg.supports idIABSupported,
                 mobileIabSupported := m.has idMobileIABSupported && cfg.supports idMobileIABSupported,
                 unavailable := [], overloads := [], amfOverloaded := false }
     let (st2, rel) := if agree then (st1, []) else
       let (s, o) := releaseConns st1 st1.conns; (s, o)
-    let ignored := if cfg.aiotf then [] else [idAIOTFIdentifier, idAIOTFName]
-    let m' := m.keep (!ignored.contains ·)
     (st2, rel ++ [eff .setupDone] ++
       uses cfg m' [idPLMNSupportList] [idIABSupported, idMobileIABSupported, idGUAMIType, idExtendedAMFName])
   | _, _ => (st, [eff (.procedureFailed .ngSetup)])
 
 /-- NG SETUP FAILURE: the Time to Wait is respected before a new setup. -/
-@[req "REQ-38413-8.7.1.3-001" "REQ-38413-8.7.1.3-002"]
 def onSetupFailure (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .setupPending then (st, [eff (.localError .ngSetup)]) else
   match (m.find? idCause).bind causeOf with
@@ -437,7 +470,7 @@ def ranCfgUpdateMsg (u : RanCfgUpdate) : NgMsg :=
 /-- Initiation of a RAN Configuration Update. While a previous update has no outcome, only
 a further update with identical content may be re-initiated; no update is initiated while
 a Time to Wait runs. -/
-@[req "REQ-38413-8.7.2.3-002" "REQ-38413-8.7.2.4-001"]
+@[req "REQ-38413-8.7.2.4-001"]
 def onStartRanCfg (st : GnbState) (u : RanCfgUpdate) : R :=
   let msg := ranCfgUpdateMsg u
   if st.phase != .up || st.waitRanCfg != 0 then (st, [eff (.refused .ranConfigurationUpdate)])
@@ -450,7 +483,6 @@ def onRanCfgAck (st : GnbState) : R :=
   | some _ => ({ st with ranCfgPending := none }, [])
   | none => (st, [eff (.localError .ranConfigurationUpdate)])
 
-@[req "REQ-38413-8.7.2.3-002"]
 def onRanCfgFailure (st : GnbState) (m : NgMsg) : R :=
   match st.ranCfgPending, (m.find? idCause).bind causeOf with
   | some _, some c =>
@@ -479,8 +511,8 @@ associations set up and those that failed. -/
   "REQ-38413-8.7.3.2-004" "REQ-38413-8.7.3.2-005" "REQ-38413-8.7.3.2-006"
   "REQ-38413-8.7.3.2-007" "REQ-38413-8.7.3.2-008" "REQ-38413-8.7.3.2-009"
   "REQ-38413-8.7.3.2-010" "REQ-38413-8.7.3.2-011" "REQ-38413-8.7.3.2-012"
-  "REQ-38413-8.7.3.2-013" "REQ-38413-8.7.3.2-014" "REQ-38413-8.7.3.2-015"
-  "REQ-38413-8.7.3.2-016" "REQ-38413-8.7.3.2-017" "REQ-38413-8.7.3.3-001"]
+  "REQ-38413-8.7.3.2-013" "REQ-38413-8.7.3.2-016" "REQ-38413-8.7.3.2-017"
+  "REQ-38413-8.7.3.3-001"]
 def onAmfCfgUpdate (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then
     (st, [send (amfUpdateFailureMsg notCompatible none)])
@@ -507,19 +539,24 @@ def onAmfCfgUpdate (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
     let failed := results.filterMap fun (a, r) => r.map fun c => (a, c)
     let served := (m.find? idServedGUAMIList).bind (servedGuamiListOf dec)
     let plmnItems := (m.find? idPLMNSupportList).bind (plmnItemListOf dec)
-    let name := match m.find? idAMFName with | some (.chars n) => some n | _ => st.amfName
+    let name := match m.find? idAMFName with
+      | some (.chars n) => if m.has idExtendedAMFName && cfg.supports idExtendedAMFName then st.amfName else some n
+      | _ => st.amfName
     let ext := match m.find? idExtendedAMFName with
       | some (.chars n) => if cfg.supports idExtendedAMFName then some n else st.amfExtName
       | _ => st.amfExtName
     let st' : GnbState :=
       { st with amfName := name, amfExtName := ext,
                 servedGuamis := (served.map (·.map (·.guami))).getD st.servedGuamis,
-                backupAmfs := (served.map fun l => l.filterMap (·.backup.map Val.chars)).getD st.backupAmfs,
+                backupAmfs := (served.map fun l => l.filterMap fun i =>
+                  if i.extBackup.isSome && cfg.supports idExtendedBackupAMFName then none
+                  else i.backup.map Val.chars).getD st.backupAmfs,
                 extBackupAmfs := (served.map fun l =>
                   if cfg.supports idExtendedBackupAMFName then l.filterMap (·.extBackup) else []).getD
                     st.extBackupAmfs,
                 plmnSupport := (plmnItems.map fun l => (l.filter (·.nid.isNone)).map (·.plmn)).getD st.plmnSupport,
                 snpnSupport := (plmnItems.map (snpnItems cfg)).getD st.snpnSupport,
+                plmnSupportList := (m.find? idPLMNSupportList).or st.plmnSupportList,
                 tnl := (st.tnl.filter fun a => !removed.contains a) ++ newAssocs }
     let ack := mkMsg .amfConfigurationUpdate .successful
       ((if ok.isEmpty then [] else
@@ -570,9 +607,10 @@ def onErrorIndication (st : GnbState) (m : NgMsg) : R :=
   | some e => (st, [eff (.errorIndicationRx e.amf e.ran e.tmsi e.cause e.diag)])
   | none => (st, [eff (.procedureFailed .errorIndication)])
 
-def unavailOf (it : Val) : Option Unavail := do
+def unavailOf (dec : OpenDec) (it : Val) : Option Unavail := do
   let g ← (comp? it 0).bind guamiOf
-  pure ⟨g, (comp? it 1).isSome, comp? it 2, hasExt it 3 idExtendedBackupAMFName⟩
+  pure ⟨g, (comp? it 1).isSome, comp? it 2,
+    (extValue? dec "Extended-AMFName" it 3 idExtendedBackupAMFName).bind extendedNameOf⟩
 
 /-- AMF STATUS INDICATION: the GUAMIs become unavailable and AMF reselection is performed,
 taking into account the Timer Approach and the Backup AMF Names (if supported). -/
@@ -580,13 +618,13 @@ taking into account the Timer Approach and the Backup AMF Names (if supported). 
   "REQ-38413-8.7.6.2-004"]
 def onStatusIndication (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
-  match (m.find? idUnavailableGUAMIList).bind (listOf unavailOf) with
+  match (m.find? idUnavailableGUAMIList).bind (listOf (unavailOf cfg.decodeOpen)) with
   | none => (st, [eff (.procedureFailed .amfStatusIndication)])
   | some items =>
     let items' := items.map fun u =>
       { u with timer := u.timer && cfg.supports idUnavailableGUAMIList,
                backup := if cfg.supports idAMFName then u.backup else none,
-               extBackup := u.extBackup && cfg.supports idExtendedBackupAMFName }
+               extBackup := if cfg.supports idExtendedBackupAMFName then u.extBackup else none }
     ({ st with unavailable := st.unavailable ++ items.map (·.guami) }, [eff (.amfReselect items')])
 
 /-- Remove the GUAMIs `gs` from the overload entries (entries without GUAMI left are dropped,
@@ -607,9 +645,7 @@ def overloadOf (supportsGuami : Bool) (m : NgMsg) : Overload :=
 
 /-- OVERLOAD START: the AMF is assumed overloaded; the action and the load reduction replace
 the ongoing ones (for the GUAMIs given if supported, else for the whole AMF). -/
-@[req "REQ-38413-8.7.7.2-001" "REQ-38413-8.7.7.2-002" "REQ-38413-8.7.7.2-003"
-  "REQ-38413-8.7.7.2-004" "REQ-38413-8.7.7.2-005" "REQ-38413-8.7.7.2-006"
-  "REQ-38413-8.7.7.2-007"]
+@[req "REQ-38413-8.7.7.2-001" "REQ-38413-8.7.7.2-006" "REQ-38413-8.7.7.2-007"]
 def onOverloadStart (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   let o := overloadOf (cfg.supports idGUAMIList) m
@@ -629,7 +665,6 @@ def onOverloadStop (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
 
 /-! ## NG Removal (clause 8.7.9) -/
 
-@[req "REQ-38413-8.7.9.2-001"]
 def onStartRemoval (st : GnbState) (id : Val) : R :=
   if st.phase == .up && !st.removalPending then
     ({ st with removalPending := true },
@@ -643,13 +678,12 @@ def onRemovalResponse (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if !st.removalPending then (st, [eff (.localError .ngRemoval)]) else
   ({ st with phase := .down, removalPending := false, amfName := none, amfExtName := none,
              backupAmfs := [], extBackupAmfs := [], servedGuamis := [], plmnSupport := [],
-             snpnSupport := [], guamiType := none,
+             snpnSupport := [], plmnSupportList := none, guamiType := none,
              unavailable := [], overloads := [], amfOverloaded := false, tnl := [],
              ranCfgPending := none },
     st.tnl.map (fun a => eff (.removeTnl a)) ++ [eff .removalDone] ++
       uses cfg m [] [idExtendedAMFName])
 
-@[req "REQ-38413-8.7.9.3-001"]
 def onRemovalFailure (st : GnbState) (m : NgMsg) : R :=
   match st.removalPending, (m.find? idCause).bind causeOf with
   | true, some c => ({ st with removalPending := false }, [eff (.removalFailed c)])
@@ -663,28 +697,29 @@ def onUplinkSon (st : GnbState) (ies : List NgIE) : R :=
   else (st, [send (mkMsg .uplinkRANConfigurationTransfer .initiating ies)])
 
 /-- Whether the Reporting System of an Inter-system SON Information Request is "No Reporting".
-The Inter-system SON Configuration Transfer is `seq [transferType, information]`; the Request is
-carried in the extension alternative of the information choice (alternative 0 is the Report), and
-the Reporting System is the first component of the Resource Status Request. -/
-partial def noReportingIn : Val → Bool
-  | .choice _ v => noReportingIn v
-  | .seq r _ => match r with | some (.choice 2 .null) :: _ => true | _ => false
-  | _ => false
-
-def hasNoReporting : Val → Bool
-  | .seq (_ :: some (.choice i v) :: _) _ => i != 0 && noReportingIn v
+The Inter-system SON Configuration Transfer is `seq [transferType, information]`; a Request is
+the `choice-Extensions` alternative of the information (`seq [id, criticality, value]`), its
+value an open type; alternative 1 of the Request is the Resource Status Request, whose first
+component is the Reporting System (alternative 2: `noReporting`). -/
+def hasNoReporting (dec : OpenDec) (v : Val) : Bool :=
+  match comp? v 1 with
+  | some (.choice 1 c) =>
+    (comp? c 0).bind nat? == some idIntersystemSONInformationRequest &&
+      (match (comp? c 2).bind (dec "IntersystemSONInformationRequest") with
+       | some (.choice 1 r) => comp? r 0 == some (.choice 2 .null)
+       | _ => false)
   | _ => false
 
 /-- DOWNLINK RAN CONFIGURATION TRANSFER: the SON information is used when the node chooses
 to; an Inter-system SON Information with "No Reporting" makes the message ignored; with an
 IPsec star topology the IP-Sec Transport Layer Address is ignored. -/
-@[req "REQ-38413-8.8.2.2-001" "REQ-38413-8.8.2.2-002" "REQ-38413-8.8.2.2-003"
-  "REQ-38413-8.8.2.2-004" "REQ-38413-8.8.2.2-005" "REQ-38413-8.8.2.2-006"
-  "REQ-38413-8.8.2.2-007" "REQ-38413-8.8.2.2-008" "REQ-38413-8.8.2.2-009"]
+@[req "REQ-38413-8.8.2.2-002" "REQ-38413-8.8.2.2-003" "REQ-38413-8.8.2.2-004"
+  "REQ-38413-8.8.2.2-005" "REQ-38413-8.8.2.2-006" "REQ-38413-8.8.2.2-007"
+  "REQ-38413-8.8.2.2-008"]
 def onDownlinkSon (cfg : GnbCfg) (st : GnbState) (m : NgMsg) : R :=
   if st.phase != .up then incompatible st m else
   let inter := m.find? idIntersystemSONConfigurationTransferDL
-  if (inter.map hasNoReporting).getD false then (st, [])
+  if (inter.map (hasNoReporting cfg.decodeOpen)).getD false then (st, [])
   else (st, [eff (.sonTransfer (m.ies.filter fun i => cfg.supports i.id) cfg.ipsecStar)])
 
 /-! ## Error Indication initiated by the environment -/

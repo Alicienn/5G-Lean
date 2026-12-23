@@ -25,8 +25,8 @@ This module has:
   and is monotone (`bsIndex5_bound`, `bsIndex5_mono`);
 * the trigger rule for a regular BSR (`regularTrigger`);
 * the BSR format choice for regular/periodic and padding BSRs
-  (`chooseRegular`, `choosePadding`) and the order of the LCGs in a truncated
-  BSR (`truncatedOrder`);
+  (`chooseRegular`, `choosePadding`), the order of the LCGs in a truncated
+  BSR (`truncatedOrder`) and what a padding BSR reports (`paddingReport`);
 * a timed machine `BsrMachine` with `periodicBSR-Timer`, `retxBSR-Timer` and
   `logicalChannelSR-DelayTimer`.
 
@@ -141,7 +141,7 @@ channel `j` (`chs` is the state before the arrival, `j` included with no
 data): `j` belongs to an LCG and either has a higher priority than every
 channel (of an LCG) that has data, or no channel of an LCG has data (AMB-9704
 on "any logical channel"). -/
-@[req "REQ-38321-5.4.5-002" "REQ-38321-5.4.5-003" "REQ-38321-5.4.5-004" "REQ-38321-5.4.5-005"]
+@[req "REQ-38321-5.4.5-003" "REQ-38321-5.4.5-004" "REQ-38321-5.4.5-005"]
 def regularTrigger (chs : List BsrLch) (j : BsrLch) : Bool :=
   j.lcg.isSome &&
     (chs.all fun c => !c.buffered || decide (j.priority < c.priority))
@@ -206,8 +206,7 @@ def BsrSizes.default : BsrSizes
 
 /-- Format of a regular or periodic BSR (5.4.5), for an entity without
 `logicalChannelGroupIAB-Ext`. -/
-@[req "REQ-38321-5.4.5-009" "REQ-38321-5.4.5-010" "REQ-38321-5.4.5-011"
-  "REQ-38321-5.4.5-012" "REQ-38321-5.4.5-013"]
+@[req "REQ-38321-5.4.5-010" "REQ-38321-5.4.5-011" "REQ-38321-5.4.5-012" "REQ-38321-5.4.5-013"]
 def chooseRegular (lcgs : List LcgData) : BsrFormat :=
   if lcgs.any (fun l => l.additionalTable && inRefinedRange l.bytes) then .refinedLong
   else if 1 < lcgs.length then .long
@@ -217,15 +216,13 @@ def chooseRegular (lcgs : List LcgData) : BsrFormat :=
 
 /-- Format of a regular or periodic BSR for an entity with
 `logicalChannelGroupIAB-Ext`; `maxLcgId` is the highest configured LCG id. -/
-@[req "REQ-38321-5.4.5-014" "REQ-38321-5.4.5-015" "REQ-38321-5.4.5-016"
-  "REQ-38321-5.4.5-017"]
+@[req "REQ-38321-5.4.5-015" "REQ-38321-5.4.5-016" "REQ-38321-5.4.5-017"]
 def chooseRegularIab (lcgs : List LcgData) (maxLcgId : Nat) : BsrFormat :=
   if 1 < lcgs.length then (if maxLcgId ≤ 7 then .long else .extendedLong) else .extendedShort
 
 /-- Format of a padding BSR (non-IAB entity); `none` if the padding does not
 fit any BSR. -/
-@[req "REQ-38321-5.4.5-018" "REQ-38321-5.4.5-019" "REQ-38321-5.4.5-020"
-  "REQ-38321-5.4.5-021" "REQ-38321-5.4.5-022" "REQ-38321-5.4.5-023"]
+@[req "REQ-38321-5.4.5-021" "REQ-38321-5.4.5-022" "REQ-38321-5.4.5-023"]
 def choosePadding (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Option BsrFormat :=
   let n := lcgs.length
   if sz .short 0 ≤ padBits ∧ padBits < sz .long n then
@@ -238,8 +235,7 @@ def choosePadding (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Option
   else none
 
 /-- Format of a padding BSR (entity with `logicalChannelGroupIAB-Ext`). -/
-@[req "REQ-38321-5.4.5-024" "REQ-38321-5.4.5-025" "REQ-38321-5.4.5-026"
-  "REQ-38321-5.4.5-027" "REQ-38321-5.4.5-028"]
+@[req "REQ-38321-5.4.5-027" "REQ-38321-5.4.5-028"]
 def choosePaddingIab (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Option BsrFormat :=
   let n := lcgs.length
   if sz .extendedShort 0 ≤ padBits ∧ padBits < sz .extendedLong n then
@@ -254,13 +250,11 @@ def choosePaddingIab (sz : BsrSizes) (padBits : Nat) (lcgs : List LcgData) : Opt
 order of the highest priority logical channel in the group (lowest priority
 value first), ties in increasing LCG id. Input: LCG id and the best priority
 value among its channels. -/
-@[req "REQ-38321-5.4.5-020" "REQ-38321-5.4.5-026"]
 def truncatedOrder (lcgs : List (Nat × Nat)) : List (Nat × Nat) :=
   lcgs.mergeSort (fun a b => decide (a.2 < b.2 ∨ (a.2 = b.2 ∧ a.1 ≤ b.1)))
 
 /-- The LCG of a Short Truncated BSR: the one with the highest priority
 logical channel that has data. -/
-@[req "REQ-38321-5.4.5-019" "REQ-38321-5.4.5-025"]
 def shortTruncatedLcg (chs : List BsrLch) : Option Nat :=
   let withData := chs.filter (·.buffered)
   (withData.mergeSort (fun a b => decide (a.priority ≤ b.priority))).head?.bind (·.lcg)
@@ -318,8 +312,10 @@ inductive BsrInput where
   | padding (padBits : Nat)
   /-- A grant for new data on any UL-SCH is received. -/
   | newDataGrant
-  /-- A MAC PDU with a BSR covering the last triggering event is transmitted. -/
-  | pduWithBsr
+  /-- A MAC PDU with a BSR MAC CE of this format is transmitted; `covers`: it contains
+  the buffer status up to and including the last event that triggered a BSR before
+  the assembly of the PDU. -/
+  | pduWithBsr (format : BsrFormat := .short) (covers : Bool := true)
   /-- The grant can accommodate all pending data but not the BSR CE; the MAC
   entity may cancel all triggered BSRs (`true`) or keep them (`false`). -/
   | grantFitsAllData (cancel : Bool)
@@ -338,6 +334,26 @@ def lcgData (chs : List BsrLch) : List LcgData :=
   ids.map fun g =>
     { id := g, bytes := (chs.filter (·.lcg = some g)).foldl (· + ·.data) 0 }
 
+/-- Priority of an LCG for a truncated BSR: the highest priority (lowest value) of its
+logical channels, with or without data available. -/
+def lcgPrio (chs : List BsrLch) (g : Nat) : Nat :=
+  ((chs.filter (·.lcg = some g)).map (·.priority)).min?.getD 0
+
+/-- What a padding BSR reports: the format and the LCGs, in order. A Short Truncated
+BSR reports the LCG of the highest priority logical channel with data; a Long Truncated
+BSR reports the LCGs with data in decreasing order of the highest priority logical
+channel (with or without data) of each LCG, equal priorities in increasing LCG id. -/
+@[req "REQ-38321-5.4.5-019" "REQ-38321-5.4.5-020" "REQ-38321-5.4.5-025" "REQ-38321-5.4.5-026"]
+def paddingReport (sz : BsrSizes) (iab : Bool) (padBits : Nat) (chs : List BsrLch) :
+    Option (BsrFormat × List Nat) :=
+  let l := lcgData chs
+  (if iab then choosePaddingIab sz padBits l else choosePadding sz padBits l).map fun f =>
+    (f, match f with
+      | .shortTruncated | .extendedShortTruncated => (shortTruncatedLcg chs).toList
+      | .longTruncated | .extendedLongTruncated =>
+        (truncatedOrder (l.map fun g => (g.id, lcgPrio chs g.id))).map (·.1)
+      | _ => l.map (·.id))
+
 /-- Which BSR the pending triggers ask for: regular and periodic BSRs have
 precedence over the padding BSR. -/
 def bsrFormat (cfg : BsrConfig) (s : BsrState) (padBits : Nat) : Option BsrFormat :=
@@ -349,7 +365,7 @@ def bsrFormat (cfg : BsrConfig) (s : BsrState) (padBits : Nat) : Option BsrForma
   else none
 
 /-- Start the `logicalChannelSR-DelayTimer` for a regular BSR, or stop it. -/
-@[req "REQ-38321-5.4.5-006" "REQ-38321-5.4.5-007" "REQ-38321-5.4.5-008"]
+@[req "REQ-38321-5.4.5-007" "REQ-38321-5.4.5-008"]
 def srDelayCmds (cfg : BsrConfig) (sdt : Bool) (c : BsrLch) : List (TimerCmd BsrTimer) :=
   if c.logicalChannelSrDelayTimerApplied then
     (if sdt then (match cfg.sdtSrDelayTicks with | some v => [.start .srDelay v] | none => [])
@@ -362,7 +378,7 @@ def anyTriggered (s : BsrState) : Bool := s.regular || s.periodic || s.padding
 A Padding BSR (no regular or periodic trigger) is carried in the padding bits
 themselves, so it needs no room from the logical channel prioritization; its
 format is chosen from the number of padding bits of the PDU. -/
-@[req "REQ-38321-5.4.5-029" "REQ-38321-5.4.5-030"]
+@[req "REQ-38321-5.4.5-030"]
 def bsrGen (cfg : BsrConfig) (s : BsrState) (available accommodates : Bool) : Option BsrFormat :=
   let padOnly := s.padding && !s.regular && !s.periodic
   if anyTriggered s && available && (accommodates || padOnly) then bsrFormat cfg s s.padBits
@@ -391,6 +407,28 @@ def srNeeded (s : BsrState) (delayRunning available cgConfigured mappingOk : Boo
     | none => false
   s.regular && !delayRunning && (!available || (cgConfigured && maskFalse) || !mappingOk)
 
+/-- No BSR is triggered any more. -/
+def BsrState.clearTriggers (s : BsrState) : BsrState :=
+  { s with regular := false, periodic := false, padding := false, padBits := 0,
+           trigger := none }
+
+/-- All triggered BSRs may be cancelled when the uplink grants can accommodate all
+pending data but not additionally the BSR MAC CE plus its subheader. `choose`: the UE
+uses this permission. -/
+@[req "REQ-38321-5.4.5-037"]
+def cancelIfDataFits (s : BsrState) (fitsData fitsCe choose : Bool) :
+    BsrState × List BsrOutput :=
+  if fitsData && !fitsCe && choose then (s.clearTriggers, [.cancelSr]) else (s, [])
+
+/-- All BSRs triggered before the assembly of a MAC PDU are cancelled when the PDU is
+transmitted and includes a Long, Refined Long, Extended Long, Short or Extended Short
+BSR MAC CE (not a truncated one) with the buffer status up to the last triggering
+event. -/
+@[req "REQ-38321-5.4.5-038"]
+def cancelOnTransmission (s : BsrState) (format : BsrFormat) (covers : Bool) :
+    BsrState × List BsrOutput :=
+  if !format.isTruncated && covers then (s.clearTriggers, [.cancelSr]) else (s, [])
+
 /-- The handler of the BSR procedure. -/
 def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     TEvent BsrInput BsrTimer → BsrState × List (TimerCmd BsrTimer) × List BsrOutput
@@ -411,14 +449,12 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     let sr := srNeeded s (ctx.timers.isRunning .srDelay) available cgConfigured mappingOk
     (s, bsrGenCmds cfg gen, gen.toList.map BsrOutput.generate ++ (if sr then [.triggerSr] else []))
   | .input .newDataGrant => (s, [.start .retx cfg.retxTicks], [])
-  | .input .pduWithBsr =>
-    ({ s with regular := false, periodic := false, padding := false, padBits := 0,
-               trigger := none }, [], [.cancelSr])
+  | .input (.pduWithBsr f covers) =>
+    let (s', out) := cancelOnTransmission s f covers
+    (s', [], out)
   | .input (.grantFitsAllData cancel) =>
-    if cancel then
-      ({ s with regular := false, periodic := false, padding := false, padBits := 0,
-                 trigger := none }, [], [.cancelSr])
-    else (s, [], [])
+    let (s', out) := cancelIfDataFits s true false cancel
+    (s', [], out)
   | .expiry .retx =>
     if s.chs.any (·.buffered) then
       let top := (s.chs.filter (·.buffered)).mergeSort (fun a b => decide (a.priority ≤ b.priority))
@@ -429,9 +465,6 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
   | .expiry .srDelay => (s, [], [])
 
 /-- The BSR procedure as a timed machine. -/
-@[req "REQ-38321-5.4.5-002" "REQ-38321-5.4.5-029" "REQ-38321-5.4.5-030" "REQ-38321-5.4.5-031"
-  "REQ-38321-5.4.5-032" "REQ-38321-5.4.5-033" "REQ-38321-5.4.5-036" "REQ-38321-5.4.5-037"
-  "REQ-38321-5.4.5-038"]
 def BsrMachine (cfg : BsrConfig) (chs : List BsrLch) :
     TimedMachine BsrState BsrInput BsrOutput BsrTimer where
   init := { chs := chs }
@@ -457,11 +490,12 @@ theorem evaluate_regular_over_padding (cfg : BsrConfig) (s : BsrState) (p : Nat)
   unfold bsrFormat
   rcases h with h | h <;> simp [h]
 
-/-- After the transmission of a MAC PDU with a BSR covering the last triggering
-event, no BSR is triggered any more. -/
-@[req "REQ-38321-5.4.5-038"]
-theorem pduWithBsr_cancels (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
-    anyTriggered (bsrHandle cfg ctx s (.input .pduWithBsr)).1 = false := rfl
+/-- After the transmission of a MAC PDU with a non-truncated BSR covering the last
+triggering event, no BSR is triggered any more. -/
+theorem pduWithBsr_cancels (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
+    (f : BsrFormat) (h : f.isTruncated = false) :
+    anyTriggered (bsrHandle cfg ctx s (.input (.pduWithBsr f true))).1 = false := by
+  simp [bsrHandle, cancelOnTransmission, h, anyTriggered, BsrState.clearTriggers]
 
 /-- A grant for new data restarts `retxBSR-Timer`. -/
 @[req "REQ-38321-5.4.5-036"]
@@ -469,7 +503,6 @@ theorem newDataGrant_restarts_retx (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : 
     (bsrHandle cfg ctx s (.input .newDataGrant)).2.1 = [.start .retx cfg.retxTicks] := rfl
 
 /-- Expiry of `periodicBSR-Timer` triggers a periodic BSR. -/
-@[req "REQ-38321-5.4.5-002"]
 theorem periodic_expiry_triggers (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     (bsrHandle cfg ctx s (.expiry .periodic)).1.periodic = true := rfl
 

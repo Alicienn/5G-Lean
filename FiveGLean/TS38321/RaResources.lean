@@ -208,7 +208,6 @@ def siMsg1RepNum (f : RepFacts) : Option Nat :=
 /-- Msg1 repetition for SI request (clause 5.1.1e): the largest number whose
 `si-RequestResourcesRepetitionNumX` is configured and whose threshold is above
 the RSRP; otherwise the criteria are not met. -/
-@[req "REQ-38321-5.1.1-108"]
 def siMsg1Rep (f : RepFacts) : Msg1Rep :=
   match siMsg1RepNum f with
   | some n => { applicable := true, numbers := [n] }
@@ -248,8 +247,8 @@ def adaptOccasionsApplicable (trig : RaTrigger) (prachAssociationIndicator : Boo
     (msg1RepApplicable : Bool) (setWithMsg1Rep : Bool) : Bool :=
   let excluded :=
     match trig with
-    | .siRequest | .sib1Request | .reconfWithSync | .dapsHandover | .spCellBfr | .bfrBothSets | .ltmCellSwitch
-    | .ltmCandidatePdcchOrder _ => true
+    | .siRequest | .sib1Request | .reconfWithSync | .dapsHandover | .spCellBfr | .bfrBothSets
+    | .sdtBfr | .ltmCellSwitch | .ltmCandidatePdcchOrder _ _ => true
     | .pdcchOrder _ => prachAssociationIndicator
     | _ => false
   if excluded then false
@@ -303,7 +302,6 @@ with `eRedCap`, `redCap`, `smallData`, an `NSAG-List`, `msg3-Repetitions` or
 applicable (for `NSAG-List`, unless triggered for one of its NSAG-IDs; for
 `msg1-Repetitions`, also when none of the applicable Msg1 repetition numbers
 is the set's). -/
-@[req "REQ-38321-5.1.1-094"]
 def RaSet.available (c : RaFeatureCtx) (s : RaSet) : Bool :=
   s.availableDeviceFeatures c && s.availableSliceAndRep c
 
@@ -371,7 +369,6 @@ selected, else the procedure is repeated on the identified sets with the
 remaining features; if none is identified it is repeated on the previous
 candidates. When all features are considered without a decision the first
 remaining candidate is used (the specification does not say; see AMB-9612). -/
-@[req "REQ-38321-5.1.1-102"]
 def selectByPriority : List RaFeature → List RaSet → Option RaSet
   | [], cands => cands.head?
   | f :: rest, cands => selectByPriorityStep f cands (selectByPriority rest)
@@ -465,7 +462,6 @@ highest-repetition one among several such when Msg1 repetition applies; else
 the priority rule of clause 5.1.1d. Otherwise by the cases of the PDCCH order
 (`additionalPCI`, LTM candidate cell), contention-free resources and SI request
 resources. -/
-@[req "REQ-38321-5.1.1-058"]
 def selectSet (sets : List RaSet) (trig : RaTrigger) (i : RaInitFacts) (ro : RoType) :
     Option RaSet :=
   let f := i.setSel
@@ -488,7 +484,7 @@ def selectSet (sets : List RaSet) (trig : RaTrigger) (i : RaInitFacts) (ro : RoT
       | [] => selectByPriority (orderedFeatures f.featurePriorities app) avail
   else if trig matches .pdcchOrder _ && i.prachAssociationIndicator && f.additionalPciConfigured then
     byId f.additionalPciSet
-  else if trig matches .ltmCandidatePdcchOrder _ then byId f.earlyUlSyncSet
+  else if trig matches .ltmCandidatePdcchOrder _ _ then byId f.earlyUlSyncSet
   else if pdcchCfra then cfraSet avail f.redCapApplicable f.eRedCapApplicable none
   else if i.ltmCeCfra then
     cfraSet avail f.redCapApplicable f.eRedCapApplicable
@@ -607,7 +603,7 @@ resources were provided and the counter equals `preambleTransMax-Msg1-Repetition
 higher repetition number and the same feature combination is selected (the one
 with the lowest such number) and the partition parameters are initialized from
 it (clauses 5.1.4, 5.1.5). -/
-@[req "REQ-38321-5.1.5-042" "REQ-38321-5.1.5-043"]
+@[req "REQ-38321-5.1.5-042"]
 def repSwitch (repMax : Option Nat) (counter : Nat) (cfraOrSi withRep : Bool) (cur : RaSet)
     (avail : List RaSet) : Option RaSet :=
   match repMax with
@@ -724,9 +720,13 @@ def OccConstraint.permits (c : OccConstraint) (o : PrachOcc) : Bool :=
   (match c.assocPeriod with | some p => o.assocPeriod == p | none => true) &&
   (match c.occasionList with | some l => decide (o.index ∈ l) | none => true)
 
-/-- Core selection of the next available PRACH occasion: earliest cluster of consecutive
-occasions not before `now` satisfying `c` and `gapOk`, chosen by `draw` modulo group size. -/
-def nextOccasionCore (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
+/-- The next available PRACH occasion (clauses 5.1.2, 5.1.2a): among the
+occasions not before `now` that satisfy the constraints and that the MAC entity
+accepts (`gapOk`: it may take into account measurement and MUSIM gaps), take
+the earliest one's group of consecutive occasions and select one randomly with
+equal probability (the index `draw`, reduced modulo the group size). -/
+@[req "REQ-38321-5.1.2-035" "REQ-38321-5.1.2-052"]
+def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
   let cands := occs.filter fun o => decide (now ≤ o.time) && c.permits o && gapOk o
   match cands.foldl (fun acc o => match acc with
@@ -737,54 +737,11 @@ def nextOccasionCore (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     let group := cands.filter (·.cluster == first.cluster)
     group[draw % group.length]?
 
-/-- Next available PRACH occasion for an SI or SIB1 request within its configured association
-period and occasion mask (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033"]
-def nextOccasionSi (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
-    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
-  nextOccasionCore occs now c gapOk draw
-
-/-- Next available PRACH occasion for a CSI-RS (either via a quasi-colocated SSB or from
-`ra-OccasionList`) (clause 5.1.2). -/
-@[req "REQ-38321-5.1.2-036" "REQ-38321-5.1.2-037"]
-def nextOccasionCsi (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
-    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
-  nextOccasionCore occs now c gapOk draw
-
-/-- Next available PRACH occasion for a 2-step RA SSB masked by `msgA-SSB-SharedRO-MaskIndex`,
-`ra-ssb-OccasionMaskIndex`, or `ssb-SharedRO-MaskIndex` (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-052"]
-def nextOccasionTwoStep (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
-    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
-  nextOccasionCore occs now c gapOk draw
-
-/-- The next available PRACH occasion (clauses 5.1.2, 5.1.2a): among the
-occasions not before `now` that satisfy the constraints and that the MAC entity
-accepts (`gapOk`: it may take into account measurement and MUSIM gaps), take
-the earliest one's group of consecutive occasions and select one randomly with
-equal probability (the index `draw`, reduced modulo the group size). -/
-@[req "REQ-38321-5.1.2-035"]
-def nextOccasion (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
-    (gapOk : PrachOcc → Bool := fun _ => true) (draw : Nat := 0) : Option PrachOcc :=
-  if c.assocPeriod.isSome then nextOccasionSi occs now c gapOk draw
-  else if c.csiRs.isSome then nextOccasionCsi occs now c gapOk draw
-  else if (c.mask.map (·.1)) == some .msgASsbSharedRoMaskIndex then
-    nextOccasionTwoStep occs now c gapOk draw
-  else nextOccasionCore occs now c gapOk draw
-
 theorem nextOccasion_permits (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool) (draw : Nat) (o : PrachOcc)
     (h : nextOccasion occs now c gapOk draw = some o) : c.permits o = true := by
-  have hcore : nextOccasionCore occs now c gapOk draw = some o := by
-    unfold nextOccasion at h
-    split at h
-    · simpa [nextOccasionSi] using h
-    · split at h
-      · simpa [nextOccasionCsi] using h
-      · split at h
-        · simpa [nextOccasionTwoStep] using h
-        · exact h
-  unfold nextOccasionCore at hcore
+  have hcore : nextOccasion occs now c gapOk draw = some o := h
+  unfold nextOccasion at hcore
   dsimp only at hcore
   split at hcore
   · cases hcore
@@ -848,6 +805,18 @@ only when `adaptOccasionsApplicable` holds for the procedure (clause 5.1.1b). -/
 def OccFacts.usable (o : OccFacts) (trig : RaTrigger) (rep : Msg1Rep) (p : PrachOcc) : Bool :=
   !p.adapt || adaptOccasionsApplicable trig o.prachAssocIndicator rep.applicable p.repSet
 
+/-- The restrictions on the PRACH occasion for the selected SSB or CSI-RS (clause 5.1.2): the RO
+type and the mask in force; for SI and SIB1 requests also the association period; for a CSI-RS
+with contention-free resources the occasions of `ra-OccasionList`. -/
+@[req "REQ-38321-5.1.2-032" "REQ-38321-5.1.2-033" "REQ-38321-5.1.2-036"
+  "REQ-38321-5.1.2-037"]
+def occasionConstraint (trig : RaTrigger) (ro : RoType) (ssb csi : Option Nat) (o : OccFacts) :
+    OccConstraint :=
+  let si := trig == .siRequest || trig == .sib1Request
+  { ssb := ssb, csiRs := if ssb.isNone then csi else none, roType := ro, mask := o.mask,
+    assocPeriod := if si then o.assocPeriod else none,
+    occasionList := if ssb.isNone then o.occasionList else none }
+
 /-- The PRACH occasion to transmit on (clauses 5.1.2, 5.1.2a): with a set of
 Random Access resources associated with Msg1 repetition, the first occasion of
 the next available set of occasions for its repetition number; otherwise the
@@ -855,11 +824,7 @@ next available occasion. Occasions of `rach-ConfigAdapt` that are not
 applicable are not candidates. `none` when no occasion is available. -/
 def chooseOccasion (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep) (setRepNum : Option Nat)
     (ssb csi : Option Nat) (o : OccFacts) : Option PrachOcc :=
-  let si := trig == .siRequest || trig == .sib1Request
-  let c : OccConstraint :=
-    { ssb := ssb, csiRs := if ssb.isNone then csi else none, roType := ro, mask := o.mask,
-      assocPeriod := if si then o.assocPeriod else none,
-      occasionList := if ssb.isNone then o.occasionList else none }
+  let c := occasionConstraint trig ro ssb csi o
   let gapOk := fun p : PrachOcc => !(o.gapBlocked.contains p.time)
   match setRepNum with
   | some n =>
@@ -884,16 +849,8 @@ theorem chooseOccasion_roType (trig : RaTrigger) (ro : RoType) (rep : Msg1Rep)
 private theorem nextOccasion_mem (occs : List PrachOcc) (now : Nat) (c : OccConstraint)
     (gapOk : PrachOcc → Bool) (draw : Nat) (o : PrachOcc)
     (h : nextOccasion occs now c gapOk draw = some o) : o ∈ occs := by
-  have hcore : nextOccasionCore occs now c gapOk draw = some o := by
-    unfold nextOccasion at h
-    split at h
-    · simpa [nextOccasionSi] using h
-    · split at h
-      · simpa [nextOccasionCsi] using h
-      · split at h
-        · simpa [nextOccasionTwoStep] using h
-        · exact h
-  unfold nextOccasionCore at hcore
+  have hcore : nextOccasion occs now c gapOk draw = some o := h
+  unfold nextOccasion at hcore
   dsimp only at hcore
   split at hcore
   · cases hcore
@@ -944,6 +901,8 @@ group (none for contention-free resources). -/
 structure MsgAGrant where
   occasion : PuschOcc
   puschConfig : Option Nat
+  /-- HARQ information: HARQ process identifier 0 is used for the MSGA payload (clause 5.4.1). -/
+  harqProcessId : Nat := 0
   deriving Repr, DecidableEq, Inhabited
 
 /-- Determine the UL grant for the MSGA payload: with a preamble not selected
@@ -952,8 +911,7 @@ and its HARQ information from it); otherwise in the occasion mapped to the
 preamble and PRACH occasion, using the PUSCH configuration of the selected
 group; the grant is delivered only when the pair is mapped to a valid PUSCH
 occasion (clause 5.1.2a). -/
-@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-055" "REQ-38321-5.1.2-057"
-  "REQ-38321-5.1.2-058"]
+@[req "REQ-38321-5.1.2-054" "REQ-38321-5.1.2-057"]
 def msgAGrant (f : MsgAPuschFacts) (contentionBased : Bool) (group : RaGroup)
     (preamble prachSlot : Nat) : Option MsgAGrant :=
   if contentionBased then
@@ -1044,7 +1002,6 @@ request), monitoring the RA-RNTI: on a non-terrestrial network at the PDCCH
 occasion, from the end of all repetitions when repeating; on a terrestrial
 network at the first PDCCH occasion, from the end of all repetitions when
 repeating. -/
-@[req "REQ-38321-5.1.4-001"]
 def raResponseWindowPlan (bfrCfra ntn repetitions sib1 : Bool) : WindowPlan :=
   if bfrCfra then raWindowPlanBfr ntn
   else if ntn then raWindowPlanCommonNtn repetitions
@@ -1057,8 +1014,7 @@ theorem raResponseWindowPlan_bfr_monitor (ntn rep sib1 : Bool) :
 /-- `msgB-ResponseWindow` (clause 5.1.4a): starts at the PDCCH occasion of clause
 8.2A of TS 38.213, monitoring the MSGB-RNTI, and also the C-RNTI when a C-RNTI
 MAC CE was included in the MSGA. -/
-@[req "REQ-38321-5.1.4-034" "REQ-38321-5.1.4-035" "REQ-38321-5.1.4-036"
-  "REQ-38321-5.1.4-037"]
+@[req "REQ-38321-5.1.4-035" "REQ-38321-5.1.4-036" "REQ-38321-5.1.4-037"]
 def msgBWindowPlan (cRntiCeIncluded : Bool) : WindowPlan :=
   { config := .rachConfigCommon, anchor := .pdcchOccasion,
     monitor := [.msgbRnti] ++ (if cRntiCeIncluded then [.cRnti] else []) }
@@ -1081,7 +1037,7 @@ def crTimerStartPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
 
 /-- Plan of `ra-ContentionResolutionTimer`: start timing plus PDCCH monitoring regardless of
 measurement gaps (clause 5.1.5). -/
-@[req "REQ-38321-5.1.5-001" "REQ-38321-5.1.5-006"]
+@[req "REQ-38321-5.1.5-006"]
 def crTimerPlan (puschRepTypeA ntn : Bool) : CrTimerPlan :=
   { crTimerStartPlan puschRepTypeA ntn with monitorRegardlessOfGap := true }
 

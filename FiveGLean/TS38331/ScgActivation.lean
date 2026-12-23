@@ -42,8 +42,7 @@ inductive Action where
 
 /-- The activation actions: consider the SCG activated, resume radio link
 monitoring and beam failure detection. -/
-@[req "REQ-38331-5.3.5.13.8-050" "REQ-38331-5.3.5.13.8-051" "REQ-38331-5.3.5.13.8-052"
-  "REQ-38331-5.3.5.13.8-053"]
+@[req "REQ-38331-5.3.5.13.8-051" "REQ-38331-5.3.5.13.8-052" "REQ-38331-5.3.5.13.8-053"]
 def activateMonitoring (s : Scg) : Scg :=
   { s with activated := true, rlmRunning := true, bfdRunning := true }
 
@@ -83,7 +82,6 @@ def flushSrb3 (wasConnectedActivated srb3Kept : Bool) : List Action :=
   if wasConnectedActivated && srb3Kept then [.discardSrb3Sdus, .reestablishSrb3Rlc] else []
 
 /-- SCG deactivation. -/
-@[req "REQ-38331-5.3.5.13.8-055"]
 def deactivate (bfdAndRlm wasConnectedActivated srb3Kept : Bool) (s : Scg) : Scg × List Action :=
   let r := if bfdAndRlm then deactivateMonitored s else deactivateUnmonitored s
   (r.1, r.2 ++ flushSrb3 (wasConnectedActivated && s.activated) srb3Kept)
@@ -104,7 +102,7 @@ theorem counters_reset_without_bfd (w k : Bool) (s : Scg) :
 /-- Activation triggered by a reconfiguration or an E-UTRA reconfiguration of a
 previously deactivated SCG: random access on the PSCell when `bfd-and-RLM` was
 not configured or the lower layers need it. -/
-@[req "REQ-38331-5.3.5.13.8-067" "REQ-38331-5.3.5.13.8-069"]
+@[req "REQ-38331-5.3.5.13.8-069"]
 def activateOnReconfiguration (bfdAndRlm lowerNeedsRa : Bool) (s : Scg) : Scg × List Action :=
   let r := activate s
   (r.1, r.2 ++ (if !s.activated && (!bfdAndRlm || lowerNeedsRa) then [.randomAccessPscell]

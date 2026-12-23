@@ -64,6 +64,7 @@ structure SlschPdu where
 def encodeSlsch (p : SlschPdu) : Bytes := p.header.encode ++ encodePdu .sl p.subs
 
 /-- Decoder of a whole SL-SCH MAC PDU. -/
+@[req "REQ-38321-5.22.2.3-001"]
 def decodeSlsch (bs : Bytes) : Except DecodeError SlschPdu :=
   if 4 ≤ bs.length then
     match SlschSubheader.decode (bs.take 4), decodePdu .sl (bs.drop 4) with

@@ -125,8 +125,8 @@ def fsTwo : ForbStore := fs1.add .threeGpp ([1], [2]) .roaming (ta 9) |>.add .th
 #guard (eqAfterRegistration n1 (some ((List.range 30).map fun i => [(i + 10).toUInt8]))).length == 16
 #guard equivalentPlmn [n1, n2] n1 n2 && !equivalentPlmn [n1] n1 n2 && equivalentPlmn [] n2 n2
 #guard eqOnSwitchOff { tg := [n1] } == { tg := [n1] }
-#guard eqOnUsimRemoved { tg := [n1], ntg := [n2] } == {}
-#guard eqOnEmergencyDeregistered .threeGpp { tg := [n1], ntg := [n2] } == { ntg := [n2] }
+#guard eqDelete { tg := [n1], ntg := [n2] } .usimRemoved == {}
+#guard eqDelete { tg := [n1], ntg := [n2] } (.emergencyDeregistered .threeGpp) == { ntg := [n2] }
 #guard eqOf (eqRegister {} .nonThreeGpp n1 (some [n2])) .nonThreeGpp == [n1, n2]
 #guard eqOf (eqRegister {} .nonThreeGpp n1 (some [n2])) .threeGpp == []
 -- 5.3.14A
@@ -189,21 +189,26 @@ def su : SgcUe := { supports := true, value := some 600 }
 #guard !indicatesEcRestrictionSupport (.wb false false)
 #guard !ecAllowedIn .ecRestricted n1 [n2] n1 && !ecAllowedIn .bothRestricted n1 [n2] n2
 #guard ecAllowedIn .ecRestricted n1 [n2] [3] && ecAllowedIn .notRestricted n1 [n2] n1
-#guard amfExtendedTimers true .notRestricted && !amfExtendedTimers true .bothRestricted && !amfExtendedTimers false .notRestricted
-#guard amfInitiatesGucu true true true false == some { registrationRequested := true, releaseRequested := false }
-#guard amfInitiatesGucu true true true true == none && amfInitiatesGucu true true false false == none
-#guard amfInitiatesGucu false true true false == none
+#guard amfExtendedTimers true .notRestricted && amfExtendedTimers true .ceModeBRestricted
+  && !amfExtendedTimers true .bothRestricted && !amfExtendedTimers false .notRestricted
+#guard amfInitiatesGucu true false true true false == some { registrationRequested := true, releaseRequested := false }
+#guard amfInitiatesGucu true false true true true == none
+  && amfInitiatesGucu true false true false false == none
+#guard amfInitiatesGucu false false true true false == none
+#guard (amfInitiatesGucu false true true true false).isSome
 
 -- 5.3.19
 #guard t3448Value true true true 100 10 3 == some 103
 #guard t3448Value true true true 100 10 11 == some 100
+#guard t3448Value true true true 100 0 1 == some 101
+#guard informCpBackoff true true true 100 10 3 (some 5) == (some 103, some 103)
+#guard informCpBackoff true true false 100 10 3 (some 5) == (none, some 5)
 #guard t3448Value false true true 100 10 3 == none
 #guard t3448Value true false true 100 10 3 == none
 #guard t3448Value true true false 100 10 3 == none
 #guard storeCpBackoff none (some 103) == some 103 && storeCpBackoff (some 5) none == some 5
 #guard mayRejectCpData (some 5) false true && !mayRejectCpData (some 5) true true
 #guard mayRejectCpData (some 5) true false && !mayRejectCpData none false false
-#guard cpCongestionActive true
 
 -- 5.3.19A.1
 def pf : PlmnForbid := { forbiddenPlmn := [n1], forbiddenGprs := [n2], usimValid3gpp := false, usimValidNon3gpp := false }

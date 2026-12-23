@@ -73,7 +73,7 @@ inductive SlGrantAction where
 (or scheme 1 on the Shared SL-PRS resource pool). A grant for the SL-CS-RNTI with
 NDI = 1 is considered a dynamic grant, so it is handled as a grant for the SL-RNTI
 (`slEffectiveRnti`). -/
-@[req "REQ-38321-5.22.1.1-004" "REQ-38321-5.22.1.1-005" "REQ-38321-5.22.1.1-006"]
+@[req "REQ-38321-5.22.1.1-005" "REQ-38321-5.22.1.1-006"]
 def slGrantOnPdcchShared : SlRnti → SlPdcchContent → List SlGrantAction
   | .slRnti, .notToggled => [.useForRetransmissions]
   | .slRnti, _ => [.useForInitialAndRetx]
@@ -92,8 +92,8 @@ def slEffectiveRnti (r : SlRnti) (ndiOne : Bool) : SlRnti :=
 /-- Processing of a grant received on the PDCCH for resource allocation scheme 1 on a
 Dedicated SL-PRS resource pool (SL-PRS-RNTI: dynamic grant; SL-PRS-CS-RNTI: configured
 grant Type 2). -/
-@[req "REQ-38321-5.22.1.1-007" "REQ-38321-5.22.1.1-008" "REQ-38321-5.22.1.1-009"
-  "REQ-38321-5.22.1.1-010" "REQ-38321-5.22.1.1-011" "REQ-38321-5.22.1.1-012"]
+@[req "REQ-38321-5.22.1.1-008" "REQ-38321-5.22.1.1-009" "REQ-38321-5.22.1.1-010"
+  "REQ-38321-5.22.1.1-011" "REQ-38321-5.22.1.1-012"]
 def slGrantOnPdcchDedicated : SlRnti → SlPdcchContent → List SlGrantAction
   | .slPrsRnti, _ => [.useForInitialAndRetx]
   | .slPrsCsRnti, .cgActivation => [.storeConfigured, .triggerConfirmation, .initialiseConfigured]
@@ -124,7 +124,6 @@ def slCounterRange (rsvp : Nat) : Nat × Nat :=
 
 /-- Draw the counter from the interval from an oracle value `r` (equal probability:
 `r` stands for a uniformly distributed natural number). -/
-@[req "REQ-38321-5.22.1.1-013"]
 def slDrawCounter (rsvp r : Nat) : Nat :=
   (slCounterRange rsvp).1 + r % ((slCounterRange rsvp).2 - (slCounterRange rsvp).1 + 1)
 
@@ -135,7 +134,6 @@ theorem slCounterRange_le (rsvp : Nat) : (slCounterRange rsvp).1 ≤ (slCounterR
   · simp only []; omega
 
 /-- The counter drawn lies in the interval of the clause. -/
-@[req "REQ-38321-5.22.1.1-013"]
 theorem slCounter_range (rsvp r : Nat) :
     (slCounterRange rsvp).1 ≤ slDrawCounter rsvp r ∧ slDrawCounter rsvp r ≤ (slCounterRange rsvp).2 := by
   unfold slDrawCounter
@@ -175,12 +173,10 @@ theorem slDrawCounter_le_75 (rsvp r : Nat) : slDrawCounter rsvp r ≤ 75 := by
 drew a value in `[0, 1]` (here a percentage `draw` in `[0, 100]`); the selected
 grant is kept (with a new counter) if the draw is less than or equal to
 `sl-ProbResourceKeep` (a percentage `probKeep`), otherwise resources are reselected. -/
-@[req "REQ-38321-5.22.1.2-001"]
 def slKeepGrant (draw probKeep : Nat) : Bool := decide (draw ≤ probKeep)
 
 /-- The two outcomes at counter zero are exclusive: reselection (the check of
 5.22.1.2) happens exactly when the draw is above the probability. -/
-@[req "REQ-38321-5.22.1.2-001"]
 theorem slKeepGrant_not (draw probKeep : Nat) :
     (!slKeepGrant draw probKeep) = decide (probKeep < draw) := by
   unfold slKeepGrant
@@ -195,7 +191,6 @@ multiple MAC PDUs with mode 2 (`none`: the counter is not available). -/
 abbrev SlCounter := Option Nat
 
 /-- Decrement `SL_RESOURCE_RESELECTION_COUNTER` by 1, if available (it stops at 0). -/
-@[req "REQ-38321-5.22.1.3.1-015"]
 def slDecrement : SlCounter → SlCounter
   | some (n + 1) => some n
   | c => c
@@ -268,7 +263,6 @@ the physical layer, the received preferred resource set, or their intersection, 
 case may be). The oracle that proposes the resources may be any function; this predicate is
 what the clause requires of its result. The co-existence with LTE sidelink (selection in the
 NR slot overlapping an LTE subframe) is not covered. -/
-@[req "REQ-38321-5.22.1.1-013"]
 def slSelectionValid (now pdb nRetx gap minSub maxSub : Nat) (active : Nat → Bool)
     (opps : List SlOpp) (exhausted : Bool := false) (excluded : SlOpp → Bool := fun _ => false)
     (allowed : SlOpp → Bool := fun _ => true) : Bool :=
@@ -335,7 +329,7 @@ theorem slPickRange_mem (lo hi r : Nat) (h : lo ≤ hi) :
 /-- Resource reservation interval of a MCS selection for the PSSCH duration (mode 2): 0 ms
 when the MAC entity decides not to use the selected grant for the next PSSCH
 duration of an initial transmission, the selected value otherwise; mode 1: 0 ms. -/
-@[req "REQ-38321-5.22.1.1-015" "REQ-38321-5.22.1.1-016"]
+@[req "REQ-38321-5.22.1.1-144" "REQ-38321-5.22.1.1-146" "REQ-38321-5.22.1.1-147"]
 def slReservationInterval (mode : SlMode) (useNext : Bool) (selected : Nat) : Nat :=
   match mode with
   | .mode1 => 0
@@ -343,13 +337,14 @@ def slReservationInterval (mode : SlMode) (useNext : Bool) (selected : Nat) : Na
 
 /-- A MCS table allowed in the pool of the grant, and a MCS inside the configured range
 (an oracle value is clamped into it). -/
+@[req "REQ-38321-5.22.1.1-016"]
 def slSelectMcs (tables : List Nat) (rt : Nat) (lo hi rm : Nat) : Option (Nat × Nat) :=
   (slPickList tables rt).map fun t => (t, slPickRange lo hi rm)
 
 /-- Resource reservation period of a PSCCH duration on a Dedicated SL-PRS resource pool:
 0 without multiple SL-PRS transmissions in scheme 2 and for scheme 1, the selected
 value for multiple SL-PRS transmissions in scheme 2. -/
-@[req "REQ-38321-5.22.1.1-017" "REQ-38321-5.22.1.1-018" "REQ-38321-5.22.1.1-019"]
+@[req "REQ-38321-5.22.1.1-018" "REQ-38321-5.22.1.1-019"]
 def slPrsReservationPeriod (scheme1 multiPrsScheme2 : Bool) (selected : Nat) : Nat :=
   if scheme1 || !multiPrsScheme2 then 0 else selected
 
@@ -373,8 +368,26 @@ theorem slCgHarqId_lt (c p n o : Nat) (h : 0 < n) : slCgHarqId c p n o < n + o :
 /-- First PSSCH / PSCCH opportunity of an activated configured grant within its
 period: the process id is set, the duration is an initial transmission, and the HARQ
 buffer of the Sidelink process is flushed. -/
-@[req "REQ-38321-5.22.1.1-021"]
 def slCgFirstOpportunity (activated firstInPeriod : Bool) : Bool := activated && firstInPeriod
+
+/-- Actions at a PSCCH duration of a configured sidelink grant on a Dedicated SL-PRS resource
+pool. -/
+inductive SlCgPrsAction where
+  /-- Set the SL-PRS Process ID of this and the subsequent occasions of the period. -/
+  | setPrsProcessId (pid : Nat)
+  /-- This SL-PRS transmission occasion is used for initial transmission. -/
+  | initialTransmission
+  /-- Process the sidelink grant according to clause 5.22.1.3.4 with the SL-PRS transmission
+  information. -/
+  | processGrant
+  deriving Repr, DecidableEq
+
+/-- At the first PSCCH opportunity of the `sl-PRS-PeriodCG` of an activated grant the process id
+is set and the occasion is an initial transmission; the grant is then processed. -/
+@[req "REQ-38321-5.22.1.1-021" "REQ-38321-5.22.1.1-022"]
+def slCgPrsOccasionActions (activated firstInPeriod : Bool) (pid : Nat) : List SlCgPrsAction :=
+  (if slCgFirstOpportunity activated firstInPeriod then
+    [.setPrsProcessId pid, .initialTransmission] else []) ++ [.processGrant]
 
 /-! ## TX resource (re-)selection check (5.22.1.2) -/
 
@@ -420,7 +433,6 @@ def slReselectAfterReached (cfg : Option Nat) (count : Nat) : Bool :=
   | none => false
 
 /-- The TX resource (re-)selection is triggered. -/
-@[req "REQ-38321-5.22.1.2-001"]
 def slReselectionTriggered (c : SlReselCtx) : Bool :=
   c.notInActiveTime || c.counterZeroNoKeep || c.poolReconfigured || c.noSelectedGrant
     || c.nothingSentLastSecond || c.reselectAfterReached || c.cannotFitSdu || c.pdbNotMet
@@ -436,7 +448,6 @@ inductive SlReselAction where
 /-- Result of the check: with multiple carriers the TX carrier (re-)selection is
 triggered first; the selected grant of the Sidelink process is cleared and the TX
 resource (re-)selection is triggered. -/
-@[req "REQ-38321-5.22.1.2-001"]
 def slReselectionActions (multiCarrier : Bool) (c : SlReselCtx) : List SlReselAction :=
   if slReselectionTriggered c then
     (if multiCarrier then [.triggerCarrierReselection] else [])
@@ -457,37 +468,41 @@ theorem slReselection_default : slReselectionTriggered {} = false := rfl
 
 /-! ## Re-evaluation and pre-emption (5.22.1.2a) -/
 
-/-- A resource that the physical layer indicates for re-evaluation or pre-emption is
-removed from the selected grant and the resource selected for it replaces it. The
-replacement has to be chosen among the resources `available` that the physical layer
-indicates; if it is not, the grant is left as it is (the choice violates the
-precondition). -/
-@[req "REQ-38321-5.22.1.2-002" "REQ-38321-5.22.1.2-003" "REQ-38321-5.22.1.2-006"
-  "REQ-38321-5.22.1.2-011" "REQ-38321-5.22.1.2-012"]
-def slReplace (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp) : List SlOpp :=
-  if repl ∈ available ∧ removed ∈ opps then (opps.erase removed) ++ [repl] else opps
+/-- A resource that the physical layer indicates for re-evaluation or pre-emption is removed
+from the selected grant. -/
+@[req "REQ-38321-5.22.1.2-003" "REQ-38321-5.22.1.2-012"]
+def slRemoveResource (opps : List SlOpp) (removed : SlOpp) : List SlOpp := opps.erase removed
 
-/-- Replacing one resource keeps the number of resources of the grant. -/
-theorem slReplace_length (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp) :
-    (slReplace opps removed repl available).length = opps.length := by
-  unfold slReplace
-  split
-  · rename_i h
-    simp [List.length_erase_of_mem h.2]
-    have : 0 < opps.length := List.length_pos_of_mem h.2
+/-- The removed resource is replaced by the resource selected for it. The replacement has to be
+chosen among the resources `available` that the physical layer indicates; if it is not, the
+removed resource is not replaced (the choice violates the precondition). -/
+@[req "REQ-38321-5.22.1.2-006"]
+def slReplace (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp) : List SlOpp :=
+  if removed ∈ opps then
+    slRemoveResource opps removed ++ (if repl ∈ available then [repl] else [])
+  else opps
+
+/-- Replacing one resource by an available one keeps the number of resources of the grant. -/
+theorem slReplace_length (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp)
+    (h : repl ∈ available) : (slReplace opps removed repl available).length = opps.length := by
+  by_cases hm : removed ∈ opps
+  · have : 0 < opps.length := List.length_pos_of_mem hm
+    simp [slReplace, slRemoveResource, hm, h, List.length_erase_of_mem hm]
     omega
-  · rfl
+  · simp [slReplace, hm]
 
 /-- The replaced resource is no longer in the grant when the replacement differs. -/
 theorem slReplace_removed (opps : List SlOpp) (removed repl : SlOpp) (available : List SlOpp)
-    (hn : opps.Nodup) (h : repl ∈ available ∧ removed ∈ opps) (hne : repl ≠ removed) :
+    (hn : opps.Nodup) (hm : removed ∈ opps) (hne : repl ≠ removed) :
     removed ∉ slReplace opps removed repl available := by
-  unfold slReplace
-  rw [ite_eq_left h]
-  intro hm
-  rcases List.mem_append.mp hm with hm | hm
-  · exact (List.Nodup.not_mem_erase hn) hm
-  · exact hne (List.mem_singleton.mp hm).symm
+  unfold slReplace slRemoveResource
+  rw [ite_eq_left hm]
+  intro h
+  rcases List.mem_append.mp h with h | h
+  · exact (List.Nodup.not_mem_erase hn) h
+  · split at h
+    · exact hne (List.mem_singleton.mp h).symm
+    · exact absurd h (List.not_mem_nil)
 
 /-! ## Resource pool selection (5.22.1.1) and carrier selection (5.22.1.11) -/
 
@@ -523,8 +538,9 @@ structure SlPoolNeed where
 
 /-- The pools among which the MAC entity may select (single carrier, NR sidelink
 communication and discovery), without the pools in which all RB sets had a Sidelink
-consistent LBT failure. -/
-@[req "REQ-38321-5.22.1.1-013" "REQ-38321-5.22.1.11-011" "REQ-38321-5.22.1.11-012"]
+consistent LBT failure. For NR sidelink communication the discovery, A2X and Dedicated SL-PRS
+pools are excluded, and only pools with PSFCH resources remain with HARQ feedback. -/
+@[req "REQ-38321-5.22.1.11-011" "REQ-38321-5.22.1.11-012"]
 def slPoolCandidates (need : SlPoolNeed) (pools : List SlPool) : List SlPool :=
   let notDedicated := pools.filter fun (p : SlPool) => p.kind != SlPoolKind.dedicatedPrs
   let plain := pools.filter fun (p : SlPool) => p.kind == SlPoolKind.normal
@@ -540,7 +556,7 @@ def slPoolCandidates (need : SlPoolNeed) (pools : List SlPool) : List SlPool :=
       else pools.filter fun (p : SlPool) => p.kind != SlPoolKind.disc && p.kind != SlPoolKind.dedicatedPrs
     | .comm =>
       if need.harqFeedback then plain.filter (fun (p : SlPool) => p.psfch)
-      else if need.prsPending then pools.filter (fun (p : SlPool) => p.prsAllowed)
+      else if need.prsPending then plain.filter (fun (p : SlPool) => p.prsAllowed)
       else plain
   base.filter fun (p : SlPool) => !p.allRbSetsLbtFailed
 
@@ -595,7 +611,6 @@ def slEffectiveCbr (measured : Option Nat) (dflt : Nat) : Nat := measured.getD d
 
 /-- Candidate carriers for TX carrier (re-)selection of a logical channel: those whose CBR is
 below `sl-threshCBR-FreqReselection` of the priority of the channel. -/
-@[req "REQ-38321-5.22.1.11-002"]
 def slCandidateCarriers (threshReselection : Nat) (cs : List SlCarrier) : List SlCarrier :=
   cs.filter fun c => decide (c.cbr < threshReselection)
 
@@ -605,13 +620,11 @@ theorem slCandidates_below_threshold (t : Nat) (cs : List SlCarrier) (c : SlCarr
   simpa using this
 
 /-- Carriers kept when a selected grant exists: CBR below `sl-threshCBR-FreqKeeping`. -/
-@[req "REQ-38321-5.22.1.11-002"]
 def slKeptCarriers (threshKeeping : Nat) (cs : List SlCarrier) : List SlCarrier :=
   cs.filter fun c => decide (c.cbr < threshKeeping)
 
 /-- Carriers are selected among the candidates in increasing order of CBR, from the
 lowest CBR (how many carriers are selected depends on the UE capability: `n`). -/
-@[req "REQ-38321-5.22.1.11-010"]
 def slOrderByCbr (cs : List SlCarrier) : List SlCarrier :=
   cs.mergeSort fun a b => decide (a.cbr ≤ b.cbr)
 
@@ -632,24 +645,37 @@ theorem slSelectCarriers_below (n t : Nat) (cs : List SlCarrier) (c : SlCarrier)
   have h2 := (List.mem_mergeSort.mp h1)
   exact slCandidates_below_threshold t cs c h2
 
-/-- The carrier for a MAC CE is fixed by the procedure that triggered it. -/
-inductive SlCeCarrierRule where
-  /-- Sidelink CSI Reporting MAC CE: the carrier on which the SL-CSI request was received. -/
-  | csiReport (requestCarrier : Nat)
-  /-- Inter-UE Coordination Information MAC CE answering a request: the carrier on which
-  the request was received. -/
-  | iucInfoOnRequest (requestCarrier : Nat)
-  /-- Inter-UE Coordination Information MAC CE triggered by condition: the carrier on
-  which the IUC resource set(s) are located. -/
-  | iucInfoByCondition (resourceSetCarrier : Nat)
-  /-- Inter-UE Coordination Request MAC CE: the carrier where the IUC resource set(s) are
-  required. -/
-  | iucRequest (requiredCarrier : Nat)
+/-- Sidelink MAC CEs whose carrier is fixed by the procedure that triggered them. -/
+inductive SlCarrierCe where
+  /-- Sidelink CSI Reporting MAC CE. -/
+  | csiReport
+  /-- Inter-UE Coordination Information MAC CE answering a request. -/
+  | iucInfoOnRequest
+  /-- Inter-UE Coordination Information MAC CE triggered by condition. -/
+  | iucInfoByCondition
+  /-- Inter-UE Coordination Request MAC CE. -/
+  | iucRequest
+  deriving Repr, DecidableEq
+
+/-- The carriers known when such a MAC CE is transmitted. -/
+structure SlCeCarriers where
+  /-- Carrier on which the SL-CSI Request was received. -/
+  csiRequestReceived : Nat := 0
+  /-- Carrier on which the Inter-UE Coordination Request was received. -/
+  iucRequestReceived : Nat := 0
+  /-- Carrier on which the IUC resource set(s) are located. -/
+  resourceSetLocated : Nat := 0
+  /-- Carrier where the IUC resource set(s) are required. -/
+  resourceSetRequired : Nat := 0
   deriving Repr
 
+/-- The carrier selected for the transmission of the MAC CE. -/
 @[req "REQ-38321-5.22.1.11-003" "REQ-38321-5.22.1.11-005" "REQ-38321-5.22.1.11-006"
   "REQ-38321-5.22.1.11-007"]
-def SlCeCarrierRule.carrier : SlCeCarrierRule → Nat
-  | .csiReport c | .iucInfoOnRequest c | .iucInfoByCondition c | .iucRequest c => c
+def slCeCarrier (c : SlCeCarriers) : SlCarrierCe → Nat
+  | .csiReport => c.csiRequestReceived
+  | .iucInfoOnRequest => c.iucRequestReceived
+  | .iucInfoByCondition => c.resourceSetLocated
+  | .iucRequest => c.resourceSetRequired
 
 end FiveGLean.TS38321

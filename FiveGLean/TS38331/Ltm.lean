@@ -77,7 +77,7 @@ def storeSecurityId (id : Option Nat) (s : State) : State :=
   { s with noSecurityChangeId := id <|> s.noSecurityChangeId }
 
 /-- Release of the listed candidates (5.3.5.18.2). -/
-@[req "REQ-38331-5.3.5.18.2-001" "REQ-38331-5.3.5.18.2-002"]
+@[req "REQ-38331-5.3.5.18.2-002"]
 def releaseCandidates (ids : List Nat) (s : State) : State :=
   { s with candidates := s.candidates.filter (fun c => c.id ∉ ids) }
 
@@ -90,7 +90,7 @@ def informTa (servingTa : Option Nat) (c : Candidate) : Action :=
     | none => false)
 
 /-- Addition or reconfiguration of one candidate (5.3.5.18.3). -/
-@[req "REQ-38331-5.3.5.18.3-001" "REQ-38331-5.3.5.18.3-002" "REQ-38331-5.3.5.18.3-003"]
+@[req "REQ-38331-5.3.5.18.3-002" "REQ-38331-5.3.5.18.3-003"]
 def addModCandidate (s : State) (c : Candidate) : State × Action :=
   let cands := if s.candidates.any (fun d => d.id = c.id) then
       s.candidates.map (fun d => if d.id = c.id then c else d)
@@ -120,8 +120,7 @@ def receiveConfig (noReset ta sec : Option Nat) (release : List Nat) (addMod : L
 /-! ## Execution conditions (5.3.5.18.1a) -/
 
 /-- The evaluations stop before the new conditions are stored. -/
-@[req "REQ-38331-5.3.5.18.1-015" "REQ-38331-5.3.5.18.1-016" "REQ-38331-5.3.5.18.1-017"
-  "REQ-38331-5.3.5.18.1-018"]
+@[req "REQ-38331-5.3.5.18.1-016" "REQ-38331-5.3.5.18.1-017" "REQ-38331-5.3.5.18.1-018"]
 def stopEvaluations (l1 l3 : Bool) : List Action :=
   [.clearExecutionConditions] ++ (if l1 then [.stopL1Evaluation] else []) ++
     (if l3 then [.stopL3Evaluation] else [])
@@ -145,7 +144,7 @@ def stepEvent (candidate measId : Nat) (entry leaving : Bool) (s : State) : Stat
   else s
 
 /-- The candidate switches when all its `measId`s are fulfilled. -/
-@[req "REQ-38331-5.3.5.18.8-001" "REQ-38331-5.3.5.18.8-004"]
+@[req "REQ-38331-5.3.5.18.8-004"]
 def evaluateCandidate (candidate : Nat) (measIds : List Nat) (s : State) : Option Action :=
   if measIds.all (fun m => (candidate, m) ∈ s.fulfilled) then some (.switchCell candidate)
   else none
@@ -163,12 +162,12 @@ theorem switch_requires_all (c : Nat) (ms : List Nat) (s : State) (a : Action)
 /-! ## `sk-Counter` lists and release (5.3.5.18.9, 5.3.5.18.10, 5.3.5.18.7) -/
 
 /-- Replace or add the `sk-CounterList` of each received identity. -/
-@[req "REQ-38331-5.3.5.18.9-001" "REQ-38331-5.3.5.18.9-002" "REQ-38331-5.3.5.18.9-003"]
+@[req "REQ-38331-5.3.5.18.9-002" "REQ-38331-5.3.5.18.9-003"]
 def addSkLists (l : List (Nat × List Nat)) (s : State) : State :=
   { s with skLists := s.skLists.filter (fun e => e.1 ∉ l.map (·.1)) ++ l }
 
 /-- Release the listed identities. -/
-@[req "REQ-38331-5.3.5.18.10-001" "REQ-38331-5.3.5.18.10-002"]
+@[req "REQ-38331-5.3.5.18.10-002"]
 def releaseSkLists (ids : List Nat) (s : State) : State :=
   { s with skLists := s.skLists.filter (fun e => e.1 ∉ ids) }
 

@@ -109,7 +109,7 @@ directly without dual connectivity. -/
 def path (forScg srb3 enDc : Bool) : Path :=
   if !forScg then .srb1 else if srb3 then .srb3 else if enDc then .embeddedEutra else .embeddedNr
 
-@[req "REQ-38331-5.7.12.2-001" "REQ-38331-5.7.12.2-002" "REQ-38331-5.7.12.3-001"]
+@[req "REQ-38331-5.7.12.2-002"]
 def onInitiation (requests : List (IpKind × Usage × Nat)) (items : List IpItem)
     (forScg srb3 enDc : Bool) : OtherInfo × Path :=
   (message requests items, path forScg srb3 enDc)
@@ -128,7 +128,7 @@ structure Association where
   deriving Repr, DecidableEq
 
 /-- A capable UE may report once configured to. -/
-@[req "REQ-38331-5.7.14.2-001" "REQ-38331-5.7.14.2-002" "REQ-38331-5.7.14.2-003"]
+@[req "REQ-38331-5.7.14.2-001" "REQ-38331-5.7.14.2-003"]
 def mayReport (capable configured : Bool) : Bool := capable && configured
 
 structure Assistance where
@@ -136,8 +136,7 @@ structure Assistance where
   errorMargin : Option Nat
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.14.3-001" "REQ-38331-5.7.14.3-003" "REQ-38331-5.7.14.3-004"
-  "REQ-38331-5.7.14.3-006"]
+@[req "REQ-38331-5.7.14.3-003" "REQ-38331-5.7.14.3-004" "REQ-38331-5.7.14.3-006"]
 def assistance (associations : List Association) (margin : Option Nat) : Assistance :=
   ⟨associations, margin⟩
 

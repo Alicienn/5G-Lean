@@ -39,7 +39,6 @@ def kPrime (kcomb s : Nat) : Nat :=
   row.getD s 0
 
 /-- Subcarrier of the `m`-th PRS RE in symbol `s = l - l_start`. -/
-@[req "REQ-38211-7.4.1.7.3-004"]
 def subcarrier (kcomb koff m s : Nat) : Nat := m * kcomb + (koff + kPrime kcomb s) % kcomb
 
 theorem subcarrier_mod (kcomb koff m s : Nat) :

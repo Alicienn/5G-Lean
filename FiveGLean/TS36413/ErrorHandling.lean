@@ -245,7 +245,7 @@ theorem missing_reported (r : Receiver ε) (ep : ε) (m : RxMsg) (d : FiveGLean.
 /-- Only the IEs of the receiver's version are considered for the order. -/
 @[req "REQ-36413-10.3.6-007"]
 theorem unknown_ie_keeps_order (specs : List IESpec) (ies : List RxIE) (x : RxIE)
-    (h : comprehends specs x.id = false) : orderedOk specs (x :: ies) = orderedOk specs ies := by
+    (h : specIndex specs x.id = none) : orderedOk specs (x :: ies) = orderedOk specs ies := by
   simp [orderedOk, h]
 
 /-- An initiating message with a structural error is not executed and is reported as falsely
@@ -329,10 +329,11 @@ theorem logical_response_and_class2 (cause : FiveGLean.TS38413.Cause) (he : Proc
 
 omit [ProcInfo ε] in
 /-- The precedence rules override the other clauses: nothing is sent for an error in an Error
-Indication message, nor when the receiver of the report cannot be determined. -/
+Indication message, nor when the receiver of the report cannot be determined (the procedure then
+ends unsuccessfully). -/
 @[req "REQ-36413-10.5-001" "REQ-36413-10.5-002" "REQ-36413-10.5-003"]
 theorem precedence (v : Verdict) (hv : v.report ≠ .none) :
-    applyPrecedence r true v = ⟨false, .localError⟩ ∧
+    applyPrecedence r true v = ⟨v.execute, .localError⟩ ∧
       (r.peerKnown = false → v.report.isSent = true →
         applyPrecedence r false v = ⟨false, .localError⟩) := by
   refine ⟨by simp [applyPrecedence, hv], fun hp hs => ?_⟩

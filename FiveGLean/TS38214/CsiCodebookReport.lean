@@ -35,8 +35,7 @@ theorem rankAllowed_le_four (b v : Nat) (h : rankAllowed b v = true) : v ≤ 4 :
 
 /-- The selected resources of `N_TRP`: all of them with `restrictedCMR-Selection`, otherwise
 those of the reported `N_TRP`-bit bitmap, at least one. -/
-@[req "REQ-38214-5.2.2.2.8-066" "REQ-38214-5.2.2.2.8-067" "REQ-38214-5.2.2.2.8-068"
-  "REQ-38214-5.2.2.2.9-073"]
+@[req "REQ-38214-5.2.2.2.8-067" "REQ-38214-5.2.2.2.8-068" "REQ-38214-5.2.2.2.9-073"]
 def selectedResources (restricted : Bool) (nTrp bitmap : Nat) : Option (List Nat) :=
   let all := List.range nTrp
   if restricted then some all
@@ -103,8 +102,7 @@ def remapBasis (n3 strongest : Nat) (indices : List Nat) : List Nat :=
   indices.map fun x => subMod x strongest n3
 
 /-- The positions `f` are rotated so that the strongest coefficient is at `f = 0`. -/
-@[req "REQ-38214-5.2.2.2.8-250" "REQ-38214-5.2.2.2.8-252" "REQ-38214-5.2.2.2.8-253"
-  "REQ-38214-5.2.2.2.10-171"]
+@[req "REQ-38214-5.2.2.2.8-252" "REQ-38214-5.2.2.2.10-171"]
 def remapPosition (m strongestF f : Nat) : Nat := subMod f strongestF m
 
 theorem remapPosition_strongest (m f : Nat) (h : f < m) : remapPosition m f f = 0 :=
@@ -120,8 +118,7 @@ theorem remapBasis_strongest (n3 s : Nat) (h : s < n3) (l : List Nat) (hs : s �
 
 /-- `i1,8` of a layer: for rank 1 the number of nonzero coefficients of `f = 0` before the
 strongest one (the bitmap `κ^(3)` has a one at `i*`), for higher ranks `i*` itself. -/
-@[req "REQ-38214-5.2.2.2.8-254" "REQ-38214-5.2.2.2.8-255" "REQ-38214-5.2.2.2.8-256"
-  "REQ-38214-5.2.2.2.10-173"]
+@[req "REQ-38214-5.2.2.2.8-254" "REQ-38214-5.2.2.2.8-256" "REQ-38214-5.2.2.2.10-173"]
 def strongestIndicator (rank : Nat) (bitmapF0 : List Bool) (iStar : Nat) : Nat :=
   if rank = 1 then (bitmapF0.take (iStar + 1)).count true - 1 else iStar
 
@@ -146,7 +143,6 @@ structure Coefficient where
   phase : Nat
   deriving DecidableEq, Repr
 
-@[req "REQ-38214-5.2.2.2.8-261" "REQ-38214-5.2.2.2.8-262"]
 def strongestValues : Coefficient := ⟨15, 7, true, 0⟩
 
 /-- With `K^NZ` nonzero coefficients among `total = 2 ΣL · M · v`: `K^NZ - v` amplitudes and as
@@ -156,8 +152,6 @@ structure Counts where
   notReported : Nat
   deriving DecidableEq, Repr
 
-@[req "REQ-38214-5.2.2.2.8-264" "REQ-38214-5.2.2.2.8-265" "REQ-38214-5.2.2.2.8-266"
-  "REQ-38214-5.2.2.2.8-267"]
 def counts (total kNz rank : Nat) : Counts := ⟨kNz - rank, total - kNz⟩
 
 /-- Every coefficient is either reported, not reported, or one of the `v` strongest ones. -/
@@ -188,7 +182,7 @@ def usesDopplerBasis (n4 : Nat) : Option Bool :=
 def offsetIndex (d : Nat) : Option Nat := if d = 0 then none else some (d - 1)
 
 /-- The joint transmission codebooks: `N_L ∈ {1, 2, 4}` port or beam combinations. -/
-@[req "REQ-38214-5.2.2.2.8-005" "REQ-38214-5.2.2.2.9-003"]
+@[req "REQ-38214-5.2.2.2.9-003"]
 def combinationCountValid (n : Nat) : Bool := n == 1 || n == 2 || n == 4
 
 /-- Every CSI-RS resource of the set has `2 N1 N2` ports. -/

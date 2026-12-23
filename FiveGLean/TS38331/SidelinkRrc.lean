@@ -110,9 +110,9 @@ def measSource (c : TxCtx) : MeasSource :=
 /-- The fields filled in `RRCReconfigurationSidelink`. -/
 inductive Field where
   | drbRelease (index : Nat)
-  | drbAddMod (index : Nat) (withLogicalChannel : Bool)
+  | drbAddMod (index : Nat) (newIdentity : Option Nat)
   | rlcBearerRelease (index : Nat)
-  | rlcBearerAddMod (index : Nat) (withLogicalChannel : Bool)
+  | rlcBearerAddMod (index : Nat) (newIdentity : Option Nat)
   | carrierRelease (id : Nat)
   | carrierAdd (id : Nat)
   | measConfig (source : MeasSource)
@@ -130,17 +130,65 @@ structure DrbChange where
   endToEnd : Bool := false
   deriving Repr
 
-@[req "REQ-38331-5.8.9.1.2-001" "REQ-38331-5.8.9.1.2-002"]
+@[req "REQ-38331-5.8.9.1.2-002"]
 def releaseFields (drbs : List Nat) : List Field := drbs.map .drbRelease
 
-/-- A new per-hop DRB also gets a logical channel identity. -/
-@[req "REQ-38331-5.8.9.1.2-003" "REQ-38331-5.8.9.1.2-004" "REQ-38331-5.8.9.1.2-005"]
-def drbFields (drbs : List DrbChange) : List Field :=
-  drbs.map fun d => .drbAddMod d.index (d.isNew && !d.endToEnd)
+/-- A logical channel identity above all those in use. -/
+def freshIdentity (used : List Nat) : Nat := used.foldr max 0 + 1
 
+theorem lt_freshIdentity (used : List Nat) : ∀ x ∈ used, x < freshIdentity used := by
+  intro x hx
+  have : x ≤ used.foldr max 0 := by
+    induction used with
+    | nil => cases hx
+    | cons a t ih =>
+      simp only [List.foldr_cons]
+      rcases List.mem_cons.mp hx with rfl | h
+      · omega
+      · have := ih h; omega
+  unfold freshIdentity
+  omega
+
+/-- Give each bearer marked as needing one an identity not yet in use. -/
+def assignIdentities (used : List Nat) : List (Nat × Bool) → List (Nat × Option Nat)
+  | [] => []
+  | (i, true) :: t =>
+    (i, some (freshIdentity used)) :: assignIdentities (freshIdentity used :: used) t
+  | (i, false) :: t => (i, none) :: assignIdentities used t
+
+/-- An assigned identity was not in use. -/
+theorem assigned_not_used (used : List Nat) (l : List (Nat × Bool)) :
+    ∀ p ∈ assignIdentities used l, ∀ n, p.2 = some n → n ∉ used := by
+  induction l generalizing used with
+  | nil => simp [assignIdentities]
+  | cons a t ih =>
+    obtain ⟨i, b⟩ := a
+    intro p hp n hn hu
+    cases b with
+    | false =>
+      simp only [assignIdentities, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · cases hn
+      · exact ih used p hp n hn hu
+    | true =>
+      simp only [assignIdentities, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · cases hn
+        exact Nat.lt_irrefl _ (lt_freshIdentity used _ hu)
+      · exact ih _ p hp n hn (List.mem_cons_of_mem _ hu)
+
+/-- A new per-hop DRB also gets a new logical channel identity. -/
+@[req "REQ-38331-5.8.9.1.2-003" "REQ-38331-5.8.9.1.2-004" "REQ-38331-5.8.9.1.2-005"]
+def drbFields (used : List Nat) (drbs : List DrbChange) : List Field :=
+  (assignIdentities used (drbs.map fun d => (d.index, d.isNew && !d.endToEnd))).map
+    fun p => .drbAddMod p.1 p.2
+
+/-- Additional RLC bearers: releases, then additions and modifications, each
+new one with a new logical channel identity. -/
 @[req "REQ-38331-5.8.9.1.2-006" "REQ-38331-5.8.9.1.2-007" "REQ-38331-5.8.9.1.2-008"]
-def rlcBearerFields (release : List Nat) (addMod : List (Nat × Bool)) : List Field :=
-  release.map .rlcBearerRelease ++ addMod.map fun b => .rlcBearerAddMod b.1 b.2
+def rlcBearerFields (used release : List Nat) (addMod : List (Nat × Bool)) : List Field :=
+  release.map .rlcBearerRelease ++
+    (assignIdentities used addMod).map fun p => .rlcBearerAddMod p.1 p.2
 
 @[req "REQ-38331-5.8.9.1.2-009" "REQ-38331-5.8.9.1.2-010"]
 def carrierFields (release add : List Nat) : List Field :=
@@ -167,7 +215,7 @@ def send {κ : Type} (s : Initiator κ) (new : κ) : Initiator κ := { s with pe
 /-! ## Answers (5.8.9.1.8, 5.8.9.1.9) -/
 
 /-- On failure, T400 stops and the old configuration stays. -/
-@[req "REQ-38331-5.8.9.1.8-001" "REQ-38331-5.8.9.1.8-002" "REQ-38331-5.8.9.1.8-003"]
+@[req "REQ-38331-5.8.9.1.8-002" "REQ-38331-5.8.9.1.8-003"]
 def onFailure {κ : Type} (s : Initiator κ) : Initiator κ := { s with pending := none }
 
 /-- A connected UE then reports sidelink UE information. -/
@@ -175,7 +223,7 @@ def onFailure {κ : Type} (s : Initiator κ) : Initiator κ := { s with pending 
 def reportsAfterFailure (connected : Bool) : Bool := connected
 
 /-- On completion, T400 stops and the sent configuration applies. -/
-@[req "REQ-38331-5.8.9.1.9-001" "REQ-38331-5.8.9.1.9-002" "REQ-38331-5.8.9.1.9-003"]
+@[req "REQ-38331-5.8.9.1.9-002" "REQ-38331-5.8.9.1.9-003"]
 def onComplete {κ : Type} (s : Initiator κ) : Initiator κ :=
   { current := s.pending.getD s.current, pending := none }
 
@@ -218,8 +266,7 @@ def order : List Part :=
     .relayChannelRelease, .relayChannelAdd, .relayChannelModify, .drxConfig, .iucLatencyBound,
     .localIdPair, .sfnDfnSetup, .sfnDfnRelease]
 
-@[req "REQ-38331-5.8.9.1.3-001" "REQ-38331-5.8.9.1.3-002" "REQ-38331-5.8.9.1.3-003"
-  "REQ-38331-5.8.9.1.3-005"]
+@[req "REQ-38331-5.8.9.1.3-002" "REQ-38331-5.8.9.1.3-003" "REQ-38331-5.8.9.1.3-005"]
 def steps (included : Part → Bool) : List Part := order.filter included
 
 /-- The reset comes before anything else is configured. -/

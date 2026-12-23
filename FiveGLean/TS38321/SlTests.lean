@@ -116,6 +116,10 @@ def destH : SlDest := { id := 9, chans := [⟨lC, 100, 50⟩, ⟨lA, 100, 50⟩]
 #guard (List.range 200).all fun r => 25 ≤ slDrawCounter 20 r && slDrawCounter 20 r ≤ 75
 #guard slKeepGrant 50 80 == true
 #guard slKeepGrant 81 80 == false
+#guard slCgPrsOccasionActions true true 3 == [.setPrsProcessId 3, .initialTransmission, .processGrant]
+#guard slCgPrsOccasionActions true false 3 == [.processGrant]
+#guard slEstablishSbj (fun _ => 7) 2 2 == 0
+#guard slEstablishSbj (fun _ => 7) 2 3 == 7
 #guard slDecrement (some 3) == some 2
 #guard slDecrement (some 0) == some 0
 #guard slDecrement none == none
@@ -150,7 +154,7 @@ def oppB : SlOpp := { slot := 20, subCh := 1, nSub := 2 }
 #guard slSelectionValid 5 50 1 4 1 3 (fun _ => true) [oppA, oppB] false (fun _ => false) (fun _ => true) == true
 #guard slReplace [oppA, oppB] oppB { oppB with slot := 25 } [{ oppB with slot := 25 }] ==
   [oppA, { oppB with slot := 25 }]
-#guard slReplace [oppA, oppB] oppB { oppB with slot := 25 } [] == [oppA, oppB]
+#guard slReplace [oppA, oppB] oppB { oppB with slot := 25 } [] == [oppA]
 #guard slPickRange 1 5 7 == 1 + 7 % 5
 #guard slPickList [0, 1, 2] 4 == some 1
 #guard slPickList [] 4 == none
@@ -194,7 +198,8 @@ def cars : List SlCarrier := [⟨1, 60⟩, ⟨2, 20⟩, ⟨3, 80⟩, ⟨4, 40⟩
 #guard (slKeptCarriers 30 cars).map (·.id) == [2]
 #guard slEffectiveCbr none 33 == 33
 #guard slEffectiveCbr (some 12) 33 == 12
-#guard (SlCeCarrierRule.csiReport 4).carrier == 4
+#guard slCeCarrier { csiRequestReceived := 4, iucRequestReceived := 5 } .csiReport == 4
+#guard slCeCarrier { csiRequestReceived := 4, iucRequestReceived := 5 } .iucInfoOnRequest == 5
 
 /-! ## Transmitting HARQ entity -/
 
@@ -260,6 +265,7 @@ def dtx1 := (slDtxOccasion 2 dtx0 1 true).1
 #guard (slDtxOccasion 2 dtx1 1 true).2 == [.triggerCarrierReselection, .carrierFailure 1]
 #guard (slDtxOccasion 2 dtx1 1 false).1 == [(1, 0), (2, 0)]
 #guard (slDtxOccasion 2 [(1, 1), (2, 2)] 1 true).2 == [.rlf]
+#guard (slDtxOccasion 2 [(1, 1), (2, 3)] 1 true).2 == [.rlf]
 #guard (slDtxOccasion 2 [(1, 1)] 1 true).2 == [.rlf]
 #guard (slDtxOccasion 2 [(1, 0)] 1 true).2 == []
 
@@ -295,6 +301,8 @@ def rrDec : SlRxEntity := { procs := [rDec.proc, {}], lastNdi := [(k1, true)] }
 #guard (slRxSci rrDec k1 true).2 == .retx 0
 #guard (slRxTb rDec.proc false false true true false true).feedback == .ack
 #guard (slRxTb rDec.proc false false true true false true).deliver == false
+#guard !(slRxTb rDec.proc false false true true false true).combine
+#guard (slRxTb { occupied := true } false true true true false true).combine
 #guard (slRxSci rrDec k1 false).2 == .newTx 0     -- toggled NDI: the old TB is flushed, new TB
 #guard (slRxTb { occupied := true } true true true true false true).deliver == true
 #guard (slRxTb { occupied := true } true true true true false true).feedback == .ack
@@ -335,10 +343,15 @@ def bsrM := (SlBsrMachine { periodicTicks := some 50, retxTicks := 100, srDelayT
 -- Mode 2 cancels all.
 #guard (bsrM.run bsrM.init [.input (.dataAvailable true false), .input .rrcMode2, .input (.evaluate true true true false)]).2
   == [.cancelSr]
-#guard slBsrFormat false false false 100 80 50 == .allLcgs
-#guard slBsrFormat false false false 60 80 50 == .truncated
-#guard slBsrFormat false true true 40 80 50 == .truncatedPrioritized
-#guard slBsrFormat true false false 90 80 50 == .allLcgs
+#guard slBsrFormat false false true false 100 80 50 == .allLcgs
+#guard slBsrFormat false false true false 60 80 50 == .truncated
+#guard slBsrFormat false true true true 40 80 50 == .truncatedPrioritized
+#guard slBsrFormat false true false true 40 80 50 == .truncated
+#guard slPrioritizeLcgs (some 3) (some 4) 2 (some 5) == true
+#guard slPrioritizeLcgs (some 3) (some 4) 2 none == false
+#guard slTruncatedLcgs [1, 2, 3] 7 == [1, 2]
+#guard slTruncatedLcgs [1, 2, 3] 3 == []
+#guard slBsrFormat true false false false 90 80 50 == .allLcgs
 #guard slSrCancelled .slBsr .pduWithCe == true
 #guard slSrCancelled .csiReport .csiLatencyCancel == true
 #guard slSrCancelled .lbtFailure .grantAccommodates == false
@@ -358,8 +371,8 @@ def iucM := (SlIucInfoMachine 10).toMachine .canonical
 #guard slCeStep true false true false == []
 #guard slCeStep true false false true == []
 #guard slCeStep false true true true == []
-#guard slIucInfoReceived true true true == true
-#guard slIucInfoReceived true false true == false
+#guard slIucInfoReceived true true true == [.indicateNonPreferred]
+#guard slIucInfoReceived true false true == []
 #guard slPrsRequestStep true true true == [.generateCe]
 #guard slPrsRequestStep true false true == [.triggerSr]
 #guard slPrsRequestTrigger true true == true
@@ -387,8 +400,8 @@ def slActive (s : TState SlDrxState SlDrxTimer) : Bool := slActiveTime s.timers 
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0)] ++ List.replicate 4 .tick)).1 == false
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0)] ++ List.replicate 3 .tick)).1 == true
 -- An SCI for a new transmission extends the Active time with the inactivity timer.
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 5 .tick)).1 == true
-#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 6 .tick)).1 == false
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 6 .tick)).1 == true
+#guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx true)] ++ List.replicate 7 .tick)).1 == false
 #guard slActive (drxM.run drxM.init ([.input (.subframe 2 0), .input (.sciNewTx false)] ++ List.replicate 4 .tick)).1 == false
 -- An SL DRX Command MAC CE stops the on-duration and inactivity timers.
 #guard slActive (drxM.run drxM.init [.input (.subframe 2 0), .input .drxCommand]).1 == false
