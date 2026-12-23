@@ -834,8 +834,8 @@ theorem u5I_3 :
       subbandMultiPusch.length = 16 :=
   ⟨⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, ⟨by decide, bySubbandNumber _ _⟩, by decide⟩
 
-attribute [req "REQ-38212-6.3.1.1.2-778" "REQ-38212-6.3.1.1.2-779" "REQ-38212-6.3.1.1.2-797" "REQ-38212-6.3.1.1.2-798"] zeroPaddingBits
+attribute [req "REQ-38212-6.3.1.1.2-778" "REQ-38212-6.3.1.1.2-797"] zeroPaddingBits
 
-attribute [req "REQ-38212-6.3.2.1.2-1577" "REQ-38212-6.3.2.1.2-1578" "REQ-38212-6.3.2.1.2-1614" "REQ-38212-6.3.2.1.2-1615"] zeroPaddingBits
+attribute [req "REQ-38212-6.3.2.1.2-1577" "REQ-38212-6.3.2.1.2-1614"] zeroPaddingBits
 
 end FiveGLean.TS38212.Csi.TwoPart

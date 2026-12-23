@@ -39,7 +39,7 @@ structure CellBlock where
   antennaBits : Nat
 
 /-- The frequency domain resource assignment block. -/
-@[req "REQ-38212-7.3.1.2.4-022" "REQ-38212-7.3.1.2.4-025" "REQ-38212-7.3.1.2.4-026"]
+@[req "REQ-38212-7.3.1.2.4-022"]
 def CellBlock.freq (b : CellBlock) : Nat := freqBits b.alloc b.nRB b.start b.granularity b.nRBG
 
 /-- One new data indicator bit per schedulable PDSCH. -/
@@ -55,7 +55,7 @@ def CellBlock.rv (b : CellBlock) : Nat := b.ndi * b.rvBits.val
 def CellBlock.transportBlock (b : CellBlock) : Nat := 5 + b.ndi + b.rv
 
 /-- All blocks of a cell; the second transport block only for cells with two codewords. -/
-@[req "REQ-38212-7.3.1.2.4-054" "REQ-38212-7.3.1.2.4-075" "REQ-38212-7.3.1.2.4-101"]
+@[req "REQ-38212-7.3.1.2.4-101"]
 def CellBlock.bits (b : CellBlock) : Nat :=
   b.freq + b.transportBlock + (if b.twoCodewords then b.transportBlock else 0) + b.harqBits.val
 
@@ -68,7 +68,6 @@ inductive PortsType
 
 /-- The antenna port field: with type 1A one field wide enough for every cell of the set, with
 type 2 one block per scheduled cell. -/
-@[req "REQ-38212-7.3.1.2.4-124"]
 def portBits (t : PortsType) (set scheduled : List CellBlock) : Nat :=
   match t with
   | .type1a => (set.map (·.antennaBits)).foldr max 0
@@ -119,8 +118,7 @@ structure Common where
   mgCancellation : Bool
 
 /-- Identifier, cell set, scheduled cells and bandwidth part. -/
-@[req "REQ-38212-7.3.1.2.4-003" "REQ-38212-7.3.1.2.4-007" "REQ-38212-7.3.1.2.4-008"
-  "REQ-38212-7.3.1.2.4-009"]
+@[req "REQ-38212-7.3.1.2.4-003" "REQ-38212-7.3.1.2.4-008" "REQ-38212-7.3.1.2.4-009"]
 def Common.head (c : Common) : List Nat := [1, clog c.nCellSets, clog c.nCombos, bwpBits c.nBwpMax]
 
 /-- Time domain resource assignment to the ZP CSI-RS trigger. -/
@@ -129,14 +127,14 @@ def Common.schedule (c : Common) : List Nat :=
   [clog c.nTdra, flag c.vrb, flag c.bundling, clog c.nRateMatch, clog c.nZp]
 
 /-- Downlink assignment index, power command, PUCCH fields and HARQ-ACK codebook control. -/
-@[req "REQ-38212-7.3.1.2.4-103" "REQ-38212-7.3.1.2.4-107" "REQ-38212-7.3.1.2.4-108"
+@[req "REQ-38212-7.3.1.2.4-107" "REQ-38212-7.3.1.2.4-108"
   "REQ-38212-7.3.1.2.4-109"]
 def Common.feedback (c : Common) : List Nat :=
   [if c.dynamicCodebook then 4 else 0, 2, 3, clog c.nHarqTimings, flag c.oneShot,
    clog c.nEnhType3, flag c.harqRetx]
 
 /-- TCI to the measurement gap cancellation. -/
-@[req "REQ-38212-7.3.1.2.4-158" "REQ-38212-7.3.1.2.4-169" "REQ-38212-7.3.1.2.4-190"]
+@[req "REQ-38212-7.3.1.2.4-158" "REQ-38212-7.3.1.2.4-190"]
 def Common.tail (c : Common) : List Nat :=
   [clog c.nTci, clog c.nSrs, clog c.nSrsOffset, 1, flag c.priority, clog c.nAccess,
    flag c.minSchedulingOffset, c.dormancyGroups,
@@ -204,7 +202,7 @@ theorem paddedSize_attained (c : Common) (set : List CellBlock) (combos : List (
 
 /-- Without a combo list, a cell is not scheduled when its frequency block `v` is all zeros
 (type 0), all ones (type 1), or either (dynamic switching). -/
-@[req "REQ-38212-7.3.1.2.4-029" "REQ-38212-7.3.1.2.4-030" "REQ-38212-7.3.1.2.4-031"]
+@[req "REQ-38212-7.3.1.2.4-030" "REQ-38212-7.3.1.2.4-031"]
 def cellUnscheduled (a : Allocation) (width v : Nat) : Bool :=
   match a with
   | .type0 => v == 0

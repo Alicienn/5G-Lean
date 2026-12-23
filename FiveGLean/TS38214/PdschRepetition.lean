@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS38214.McsSelect
 
 /-!
 # TS 38.214 clause 5.1.2.1: PDSCH repetition and time domain restrictions
@@ -154,14 +155,15 @@ theorem minK0_same (k mu : Nat) : minK0 k mu mu = k := by
     Nat.add_mul_div_right _ _ h, Nat.div_eq_of_lt (by omega)]
   omega
 
-/-- A `K0` below the scaled restriction is not expected, except with C-RNTI, CS-RNTI or
-MCS-C-RNTI in the common search space of CORESET 0 with a default table or in the recovery search
-space, and except with SI-RNTI, MSGB-RNTI or RA-RNTI. -/
+/-- The minimum scheduling offset restriction concerns a PDSCH scheduled with C-RNTI, CS-RNTI or
+MCS-C-RNTI: a `K0` below the scaled restriction is then not expected, except in the common search
+space of CORESET 0 with a default table and in the recovery search space. It does not apply with
+SI-RNTI, MSGB-RNTI or RA-RNTI. -/
 @[req "REQ-38214-5.1.2.1-072" "REQ-38214-5.1.2.1-071"]
-def k0Allowed (k0min : Option Nat) (mu muNew : Nat)
-    (css0DefaultTable recoverySearchSpace siMsgbRaRnti : Bool) (k0 : Nat) : Bool :=
-  css0DefaultTable || recoverySearchSpace || siMsgbRaRnti ||
-    k0min.all fun m => decide (minK0 m mu muNew ≤ k0)
+def k0Allowed (k0min : Option Nat) (mu muNew : Nat) (rnti : PdschRnti)
+    (css0DefaultTable recoverySearchSpace : Bool) (k0 : Nat) : Bool :=
+  !(rnti == .cRnti || rnti == .csRnti || rnti == .mcsCRnti) ||
+    css0DefaultTable || recoverySearchSpace || k0min.all fun m => decide (minK0 m mu muNew ≤ k0)
 
 /-! ### Tests -/
 
@@ -170,8 +172,9 @@ example : rvSecond 0 2 1 = 0 := by decide
 example : tciOfOccasion .sequential 5 = 0 := by decide
 example : indexWithinState .sequential 5 = 3 := by decide
 example : minK0 3 1 0 = 2 := by decide
-example : k0Allowed (some 3) 1 0 false false false 1 = false := by decide
-example : k0Allowed (some 3) 1 0 false false false 2 = true := by decide
+example : k0Allowed (some 3) 1 0 .cRnti false false 1 = false := by decide
+example : k0Allowed (some 3) 1 0 .cRnti false false 2 = true := by decide
+example : k0Allowed (some 3) 1 0 .siRnti false false 0 = true := by decide
 example : rvOfTransmission none 1 = 2 := by decide
 
 end FiveGLean.TS38214.PdschRepetition
