@@ -399,8 +399,7 @@ inductive Usage where
 reporting; for periodic settings, `K_TRS ∈ {1,2,3}` with TDCP and `N_TRP ∈ {2,3,4}` with
 calibration reports (all sets with `trs-Info`); otherwise 1. Aperiodic settings are not limited
 by this rule. -/
-@[req "REQ-38214-5.2.1.2-004" "REQ-38214-5.2.1.4.1-009" "REQ-38214-5.2.1.4.1-030"
-  "REQ-38214-5.2.1.4.1-036"]
+@[req "REQ-38214-5.2.1.2-004" "REQ-38214-5.2.1.4.1-009" "REQ-38214-5.2.1.4.1-030"]
 def setCountValid (r : CsiRsResType) (u : Usage) (trsInfo : Bool) (s : Nat) : Bool :=
   match r, u with
   | .aperiodic, _ => true
@@ -408,6 +407,12 @@ def setCountValid (r : CsiRsResType) (u : Usage) (trsInfo : Bool) (s : Nat) : Bo
   | .periodic, .tdcp => decide (1 ≤ s ∧ s ≤ 3) && trsInfo
   | .periodic, .cjtc => decide (2 ≤ s ∧ s ≤ 4) && trsInfo
   | _, _ => s == 1
+
+/-- With `cjtc-Dd`, `cjtc-F` or `cjtc-Dd-F` the CSI Resource Setting is periodic, with
+`N_TRP ∈ {2,3,4}` resource sets, all with `trs-Info`. -/
+@[req "REQ-38214-5.2.1.4.1-036"]
+def cjtcTrsSettingValid (r : CsiRsResType) (trsInfo : Bool) (sets : Nat) : Bool :=
+  r == .periodic && decide (2 ≤ sets ∧ sets ≤ 4) && trsInfo
 
 /-- One resource identity has one time domain behaviour in all settings that contain it. Entries
 are (resource identity, time domain behaviour), for one kind of resource. -/

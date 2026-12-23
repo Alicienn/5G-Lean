@@ -21,11 +21,14 @@ inductive L2
   | rlcDtchForDapsDrb (drb : Nat)
   | pdcpDaps (drb : Nat)
   | reestablishPdcp (drb : Nat)
-  | moveRlcDtch (drb : Nat)
+  /-- Re-establish the RLC entity and associate it and the DTCH with the target
+  PCell. -/
+  | reestablishRlcAndMoveToTarget (drb : Nat)
   | newSrbPdcp (srb : Nat)
   | newSrbRlcDcch (srb : Nat)
   | suspendSourceSrbs
-  | resetMac
+  /-- Reset the MCG MAC and, if configured, the SCG MAC. -/
+  | resetMcgAndScgMac
   | releaseUdc
   | reestablishAllPdcp
   | reestablishAllRlc
@@ -44,7 +47,7 @@ DAPS PDCP, another one re-establishes and moves. -/
   "REQ-36331-5.3.5.4-024"]
 def dapsDrb (d : Drb) : List L2 :=
   if d.daps then [.rlcDtchForDapsDrb d.id, .pdcpDaps d.id]
-  else [.reestablishPdcp d.id, .moveRlcDtch d.id]
+  else [.reestablishPdcp d.id, .reestablishRlcAndMoveToTarget d.id]
 
 /-- With a DAPS DRB a second MAC entity is established for the target. -/
 @[req "REQ-36331-5.3.5.4-020"]
@@ -62,14 +65,14 @@ def dapsSrbs (drbs : List Drb) (srbs : List Nat) : List L2 :=
 @[req "REQ-36331-5.3.5.4-028" "REQ-36331-5.3.5.4-029" "REQ-36331-5.3.5.4-030"
   "REQ-36331-5.3.5.4-031"]
 def noDaps (drbs : List Drb) : List L2 :=
-  if anyDaps drbs then [] else [.resetMac, .releaseUdc, .reestablishAllPdcp, .reestablishAllRlc]
+  if anyDaps drbs then [] else [.resetMcgAndScgMac, .releaseUdc, .reestablishAllPdcp, .reestablishAllRlc]
 
 def layer2 (drbs : List Drb) (srbs : List Nat) : List L2 :=
   dapsDrbs drbs ++ dapsSrbs drbs srbs ++ noDaps drbs
 
 /-- With DAPS the MAC entity is never reset. -/
 theorem daps_keeps_mac (drbs : List Drb) (srbs : List Nat) (h : anyDaps drbs = true) :
-    L2.resetMac ∉ layer2 drbs srbs := by
+    L2.resetMcgAndScgMac ∉ layer2 drbs srbs := by
   simp only [layer2, dapsDrbs, dapsSrbs, noDaps, h, ite_true, List.append_nil, List.mem_append,
     List.mem_cons, List.mem_flatMap, reduceCtorEq, false_or, not_or]
   refine ⟨?_, ?_, List.not_mem_nil⟩
@@ -80,7 +83,7 @@ theorem daps_keeps_mac (drbs : List Drb) (srbs : List Nat) (h : anyDaps drbs = t
 
 /-- Without DAPS the MACs are reset and UDC released. -/
 theorem no_daps_resets (drbs : List Drb) (srbs : List Nat) (h : anyDaps drbs = false) :
-    L2.resetMac ∈ layer2 drbs srbs ∧ L2.releaseUdc ∈ layer2 drbs srbs := by
+    L2.resetMcgAndScgMac ∈ layer2 drbs srbs ∧ L2.releaseUdc ∈ layer2 drbs srbs := by
   simp [layer2, dapsDrbs, dapsSrbs, noDaps, h]
 
 /-- The state told to lower layers for an SCell. -/
@@ -324,6 +327,9 @@ def Sent.due (conditional : Bool) (s : Sent) : Bool :=
 
 /-- What the UE has sent and what it is configured for. -/
 structure Recent where
+  /-- MAC completed the random access procedure, or received the PDCCH
+  transmission to the C-RNTI with `rach-Skip`. -/
+  raDone : Bool := false
   conditional : Bool := false
   idcConfigured : Bool := false
   idc : Sent := {}
@@ -349,6 +355,7 @@ structure Recent where
 /-- After the random access the recent indications are sent again. -/
 @[req "REQ-36331-5.3.5.4-103" "REQ-36331-5.3.5.4-104" "REQ-36331-5.3.5.4-109"]
 def repeats (r : Recent) : List Repeated :=
+  if !r.raDone then [] else
   (if r.idcConfigured && r.idc.due r.conditional then [.inDeviceCoex] else []) ++
   (if r.assistanceConfigured && r.assistance.due r.conditional then [.ueAssistance] else []) ++
   (if r.sib18 && r.commChange || r.sib19 && r.discChange || r.sib21 && r.v2xChange ||
@@ -360,7 +367,7 @@ of interest are checked. -/
 @[req "REQ-36331-5.3.5.4-105" "REQ-36331-5.3.5.4-106" "REQ-36331-5.3.5.4-107"
   "REQ-36331-5.3.5.4-108"]
 def mbmsRepeat (r : Recent) : List Repeated :=
-  if r.mbmsBroadcast && (r.mbms.lastSecond ||
+  if r.raDone && r.mbmsBroadcast && (r.mbms.lastSecond ||
       r.conditional && r.mbmsReception && r.mbms.sinceConfigured) then
     [.ensureSib15, .mbmsFrequencies, .mbmsServices, .mbmsInterest]
   else []
@@ -380,11 +387,13 @@ structure VarMeas where
   /-- `VarConditionalReconfiguration`. -/
   condEntries : List Nat
 
-/-- The conditional reconfigurations and their measurement entries are removed;
-a measurement object goes when no remaining identity uses it. -/
+/-- After the random access (`raDone`) the conditional reconfigurations and their
+measurement entries are removed; a measurement object goes when no remaining
+identity uses it. -/
 @[req "REQ-36331-5.3.5.4-110" "REQ-36331-5.3.5.4-111" "REQ-36331-5.3.5.4-112"
   "REQ-36331-5.3.5.4-113"]
-def removeCondEntries (v : VarMeas) : VarMeas :=
+def removeCondEntries (raDone : Bool) (v : VarMeas) : VarMeas :=
+  if !raDone then v else
   let removed := v.entries.filter (·.condTrigger)
   let kept := v.entries.filter (!·.condTrigger)
   { entries := kept
@@ -394,7 +403,8 @@ def removeCondEntries (v : VarMeas) : VarMeas :=
     condEntries := [] }
 
 /-- No measurement identity of a conditional reconfiguration remains. -/
-theorem cond_removed (v : VarMeas) (e : MeasEntry) (h : e ∈ (removeCondEntries v).entries) :
+theorem cond_removed (v : VarMeas) (e : MeasEntry)
+    (h : e ∈ (removeCondEntries true v).entries) :
     e.condTrigger = false := by
   simp [removeCondEntries] at h
   exact h.2

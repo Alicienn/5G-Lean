@@ -273,11 +273,12 @@ def releasedWith (revoked : Holder) (holders : List Holder) : List Nat :=
 @[req "REQ-23502-4.11.1.4.1-009"]
 def informRevocation (session : Nat) (ebis : List Nat) : Nat × List Nat := (session, ebis)
 
-/-- A slice subject to NSSAA gets an EBI assignment failure; in non roaming or LBO
-a successful assignment may prepare the CN tunnel per bearer. -/
+/-- A slice subject to NSSAA gets an EBI assignment failure. A successful
+assignment prepares the CN tunnel per bearer in home routed roaming, and may do
+so in non roaming or LBO. -/
 @[req "REQ-23502-4.11.1.4.1-010" "REQ-23502-4.11.1.4.1-011"]
 def assignment (nssaa homeRouted prepare : Bool) (ebi : Nat) : Option (Nat × Bool) :=
-  if nssaa then none else some (ebi, prepare && !homeRouted)
+  if nssaa then none else some (ebi, homeRouted || prepare)
 
 /-- When all sessions with EBIs are released the AMF may revoke the SMF+PGW-C
 registration in the UDM. -/

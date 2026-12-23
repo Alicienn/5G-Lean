@@ -426,7 +426,6 @@ theorem ue_reconfigure (cfg : Config) (ord : ExpiryOrder T) (a : TState UE T)
 /-- A reconfiguration decided by the network, which the UE can comply with,
 delivered to the UE and answered: afterwards the UE and the gNB agree on the
 new radio bearer configuration (the previous one with `rb` applied). -/
-@[req "REQ-38331-5.3.5.3-001" "REQ-38331-5.3.5.6.1-001"]
 theorem reconfiguration_agreement (kind : LinkKind) (cfg : Config) (ord : ExpiryOrder T)
     (n : Net (TState UE T × Bool) GNB UlMsg DlPdu) (h : Aligned n) (rb : RadioBearerConfig)
     (hok : configOk (n.b.view.apply rb) = true) :

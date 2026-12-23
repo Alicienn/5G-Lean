@@ -1,0 +1,66 @@
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1-002	FiveGLean.TS24007.Format.hasIEI	51f3e7043b8882ed	0f642842f5758a16	ebef5b181fabd423	| T | TV | TLV | TLVE => true
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1-003	FiveGLean.TS24007.Format.hasLI	ebbbfd13946199da	68b83d370ad8df5f	2e9b9eaf0be445a3	| LV | TLV | LVE | TLVE => true
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1-004	FiveGLean.TS24007.Format.hasValue	61f55b18c0a5eb7e	0af757650faa74e6	bc58dbd474bfcc87	| T => false
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1.3-001	FiveGLean.TS24007.Format.allowedForNonMandatory	8983effbe5d740f9	02117e538b4953a6	76820b9218527113	def allowedForNonMandatory (f : Format) : Bool := f.hasIEI
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1-006	FiveGLean.TS24007.extendedFormatUsable	73eb83b90cb83545	baa5e4e4b3821d87	a4948e8b834189af	if f.isExtended && (p == .gmm || p == .sm) then negotiated else true
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.1-002	FiveGLean.TS24007.msProtocolOf	137c9fac851fd0ec	cd521b2e80e7271a	93943062a871e9c7	| some p => if supported p then some p else none
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.1A-002	FiveGLean.TS24007.msProtocolOf	4544b516235be0ea	cd521b2e80e7271a	93943062a871e9c7	| some e => if supported e.protocol then some e.protocol else none
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.5-001	FiveGLean.TS24007.epsBearerIdentity?	e24e14dfd3b53696	12b0f1c7682d03d8	05784b74af8f890f	if hi octet1 = 0 then none else some (hi octet1)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.6-001	FiveGLean.TS24007.securityHeaderTypeField	1e3d81f7a1a86c5c	507b2582bf69756c	d9a85b9bb5a07c43	if fiveGS then lo octet2 else hi octet1
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.6-002	FiveGLean.TS24007.securityHeaderTypeField	daef17932cbab22e	507b2582bf69756c	d9a85b9bb5a07c43	if fiveGS then lo octet2 else hi octet1
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.3-002	FiveGLean.TS24007.TI.WellFormed	cf1f2b237d9c269b	3e6c0f8314e64f80	e30b1391f5c36d1b	t.value ≤ 6 ∨ (extensionAllowed = true ∧ 7 ≤ t.value ∧ t.value ≤ 127)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.3-003	FiveGLean.TS24007.TI.encode	aa48f20539e550b4	1fe310dcffa52dd8	98fa6b594ff428d3	if t.value ≤ 6 then [ofNibbles (highNibble t.flag t.value) pd]
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.3-002	FiveGLean.TS24007.TI.decode	cf1f2b237d9c269b	d55f6bbb67c0d3f1	4bb0709a5786ff4b	else if !extensionAllowed then .error (.invalid "TI value 111 without TI extension")
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.3-004	FiveGLean.TS24007.TI.flag_disambiguates	a651759d8dbcf5d9	21ed6ea7b0ba0cad	fad2accb1d80d1ef	receivedKey ⟨flagFor true, v⟩ ≠ receivedKey ⟨flagFor false, v⟩
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.1.3-005	FiveGLean.TS24007.TI.flag_disambiguates	3080adc59865a5ee	21ed6ea7b0ba0cad	fad2accb1d80d1ef	receivedKey ⟨flagFor true, v⟩ ≠ receivedKey ⟨flagFor false, v⟩
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.2-002	FiveGLean.TS24007.diagnoseMessageType	76829d84c5897793	2dddbc12a91a9b3f	5f4b5d19bf5fdcc7	if !checkDefaultBits p usesLowerLayerTransport mt then .notDefinedForPD
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.2-003	FiveGLean.TS24007.diagnoseMessageType	f46de1077afeab82	2dddbc12a91a9b3f	5f4b5d19bf5fdcc7	if !checkDefaultBits p usesLowerLayerTransport mt then .notDefinedForPD
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.2-005	FiveGLean.TS24007.diagnoseMessageType	d3422a2bad11e6e0	2dddbc12a91a9b3f	5f4b5d19bf5fdcc7	else if !implemented mt then .notImplemented
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.1-002	FiveGLean.TS24007.diagnoseMessageTypeRel98	c493f276cc0882a3	4f233e2a782631f0	42c681cb419fae43	if bit mt 8 || !bit7ok then .notDefinedForPD
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.1-003	FiveGLean.TS24007.diagnoseMessageTypeRel98	0dc98bff3ed5d4be	4f233e2a782631f0	42c681cb419fae43	let bit7ok := usesRrTransport || p == .rr || (bit mt 7 == (p == .sm))
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.1-005	FiveGLean.TS24007.diagnoseMessageTypeRel98	d3422a2bad11e6e0	4f233e2a782631f0	42c681cb419fae43	else if !implemented mt then .notImplemented
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.2.1-003	FiveGLean.TS24007.IE.extGroupDecode	686c16f9fb0a250d	e6bfd09bcc161e68	b56132ddea4e910f	else match extGroupDecode r with
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.2.1-004	FiveGLean.TS24007.IE.extGroupKnown	df99fb58b9470bfd	4f338306ca897751	9560c1d42fc84d6b	return vs.take known
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.2.1-009	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	69418e91d4fb3169	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.2.1-010	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	5dd2f2162d54edf5	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.4.2-001	FiveGLean.TS24007.IE.decodeValueIgnoringExtra	7c1d9d1b626da1cc	338d140693cf4a98	255c8b8e196609ab	Decoder.runPrefix d value
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.4.2-002	FiveGLean.TS24007.IE.decodeValueVersions	d715666c30a96149	60fb9cdfacf375b1	0aea8bb18b35336f	earlier.foldl (fun acc d => match acc with
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.3-001	FiveGLean.TS24007.encodeImperative	4bec7cf4036e730a	a4da2b45df63e11a	c6fcfd9c3e9526cb	| .lve :: ss, .octets v :: vs => IE.lve.encode v ++ encodeImperative ss vs
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.3-001	FiveGLean.TS24007.decodeImperative	4bec7cf4036e730a	66b693b826d56388	f28e5ed2f16a1247	| _ :: _ => Decoder.fail (.invalid "IE format not allowed in the imperative part")
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-004	FiveGLean.TS24007.IEIRule.unknownKind	b576f58574fae0d9	84f5630423b7615b	3c2f5fbf2b5ea79b	if bit b 8 then .oneOctet
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-005	FiveGLean.TS24007.IEIRule.unknownKind	dfecb4eeb0456652	84f5630423b7615b	3c2f5fbf2b5ea79b	| .eps => if field b 4 4 = 15 then .type6 else .type4
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-002	FiveGLean.TS24007.classify	feceaef07b45ee6b	e0f4dfe60abcbb7b	91345213bbd377b7	| none => rule.unknownKind b
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-004	FiveGLean.TS24007.classify	b576f58574fae0d9	e0f4dfe60abcbb7b	91345213bbd377b7	| none => rule.unknownKind b
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-001	FiveGLean.TS24007.parseNonImperative	0fda2b95037a280a	8b0869340d8ce38b	db43a2847b523a2f	parseIEs cls bs.length bs
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-005	FiveGLean.TS24007.diagnosePresence	2fb492e87e010a3c	5fa2820b354c3689	6feafe6b729187ef	| some true, false => some (.missingConditional d.name)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-006	FiveGLean.TS24007.diagnosePresence	a49e22cece699bc0	5fa2820b354c3689	6feafe6b729187ef	| some false, true => some (.unexpectedConditional d.name)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-008	FiveGLean.TS24007.diagnosePresence	555995b469cd7e3b	5fa2820b354c3689	6feafe6b729187ef	| .O => none
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-010	FiveGLean.TS24007.diagnoseNonImperative	cace3833977b7c60	bf5c04400697b6e7	91b9fcbdb5335617	descs.filterMap fun d => diagnosePresence d (isPresent d ies) (staticCondition d ies)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.1.1.3-001	FiveGLean.TS24007.MessageDesc.WellFormed	8983effbe5d740f9	4d44b684a49607c0	599140e760d56c6f	(∀ d ∈ m.nonImperative, d.shape.format.hasIEI = true)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.3-001	FiveGLean.TS24007.MessageDesc.WellFormed	4bec7cf4036e730a	4d44b684a49607c0	599140e760d56c6f	d.presence = .M ∧ d.shape.format ∈ [.V, .LV, .LVE]
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-003	FiveGLean.TS24007.MessageDesc.WellFormed	8a9c5d8cb0427b47	4d44b684a49607c0	599140e760d56c6f	(∀ d ∈ m.imperative, d.presence = .M
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-007	FiveGLean.TS24007.MessageDesc.WellFormed	de7276b5ef2ce979	4d44b684a49607c0	599140e760d56c6f	(∀ d ∈ m.imperative, d.presence = .M
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.5-009	FiveGLean.TS24007.MessageDesc.WellFormed	7102cb328e454338	4d44b684a49607c0	599140e760d56c6f	(∀ d ∈ m.imperative, d.presence = .M
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-011	FiveGLean.TS24007.MessageDesc.SingleIEIPerIE	37c7a51660b1ebfa	678e501758247e2b	76e47a029c5471f3	(m.nonImperative.filterMap (·.shape.ieiOctet?)).Nodup
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.4-012	FiveGLean.TS24007.outOfSequence	b0242cc9a34a11ec	c733673cdbdbfea9	29e6cf3575c5f35b	match rank ie.firstOctet with
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.4-001	FiveGLean.TS24007.dropUnnecessary	19da5831ffcf4f6d	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.4.1-001	FiveGLean.TS24007.dropUnnecessary	36c9fc2c52c5ff3b	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.4.1-002	FiveGLean.TS24007.dropUnnecessary	a5a7cebd221c1ff4	3485fba872dca6db	fda9a0a62f286dc7	ies.filter (!unnecessary ·)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.3.1.1-001	FiveGLean.TS24007.NonStandard.analysePseudoLength	6dc283a2469e8209	c29182a080a6a78d	0554cc75d058b10f	if bit o 1 && bit o 2 then .abandon
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.3.1.1-002	FiveGLean.TS24007.NonStandard.analysePseudoLength	80f9b90862039a8a	c29182a080a6a78d	0554cc75d058b10f	if onAgchPch && l ≤ 1 then .skip l
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.3.1.1-003	FiveGLean.TS24007.NonStandard.analysePseudoLength	9d3bb5ab6c46c667	c29182a080a6a78d	0554cc75d058b10f	else if onAgchPch && maxLength < l then .abandon
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.3.2.1-003	FiveGLean.TS24007.NonStandard.analyseShortHeader	e7529687fbcae65a	bf8b49eeaecead0f	bcee69d14a86406f	if bit o 8 then some .unknownPD
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-001	FiveGLean.TS24007.Sequenced.msStep	deeab9c25e1d8df4	0b55ef70b93776ac	557be9cbb71b13eb	fun g => if g = f then (s.vsd f + 1) % s.modulo f else s.vsd g
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-002	FiveGLean.TS24007.Sequenced.msStep	bdac36dc028f49d0	0b55ef70b93776ac	557be9cbb71b13eb	(s.vsd f + 1) % s.modulo f
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-003	FiveGLean.TS24007.Sequenced.msStep	dc51db93771a63d8	0b55ef70b93776ac	557be9cbb71b13eb	s.vsd g, s.modulo⟩
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-004	FiveGLean.TS24007.Sequenced.msStep	30a3a81f17083add	0b55ef70b93776ac	557be9cbb71b13eb	s.vsd g, s.modulo⟩
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-005	FiveGLean.TS24007.Sequenced.msStep	2504e45572c68241	0b55ef70b93776ac	557be9cbb71b13eb	.srvccCompleted => (⟨true, fun _ => 0, modulus .rel99OrLater⟩, [])
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.1.1-006	FiveGLean.TS24007.Sequenced.msStep	731e2ea9c1377a1a	0b55ef70b93776ac	557be9cbb71b13eb	s.vsd g, s.modulo⟩
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.1-001	FiveGLean.TS24007.Sequenced.msStep	26a3ba6840cf4f73	0b55ef70b93776ac	557be9cbb71b13eb	.srvccCompleted => (⟨true, fun _ => 0, modulus
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.3-001	FiveGLean.TS24007.Sequenced.msStep	3d36aa4462643a2d	0b55ef70b93776ac	557be9cbb71b13eb	.interSystemChange => (s, [])
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.3-002	FiveGLean.TS24007.Sequenced.msStep	3279cbacba74db7b	0b55ef70b93776ac	557be9cbb71b13eb	.srncRelocation => (s, [])
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.2-001	FiveGLean.TS24007.Sequenced.cnAccepts	8c19fe352f01cff9	8ed71ebb50ca9af4	0035b1fa274fb96f	| _, _ => nsd != r
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.2-002	FiveGLean.TS24007.Sequenced.cnAccepts	53469764887d8453	8ed71ebb50ca9af4	0035b1fa274fb96f	| _, _ => nsd != r
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.2-003	FiveGLean.TS24007.Sequenced.cnAccepts	70f5e7dd77ac60a5	8ed71ebb50ca9af4	0035b1fa274fb96f	nsd == (r + 1) % 4
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.2-001	FiveGLean.TS24007.Sequenced.cnStep	8c19fe352f01cff9	fe94e71898a9af97	98495a895108d60f	if cnAccepts f ms reference nsd then (some nsd, true) else (reference, false)
+link	24007-b66a68e9-418cc2	ok	REQ-24007-11.2.3.2.3.2.2-003	FiveGLean.TS24007.Sequenced.cnStep	70f5e7dd77ac60a5	fe94e71898a9af97	98495a895108d60f	if cnAccepts f ms reference nsd then (some nsd, true) else (reference, false)

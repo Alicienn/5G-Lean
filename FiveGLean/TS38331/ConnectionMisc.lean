@@ -199,7 +199,7 @@ theorem release_delayed_at_most_60 (r : Nat) (a : Option Nat) : releaseActionTim
   | some a => exact Nat.min_le_left _ _
 
 /-- Without dedicated priorities, those of system information apply. -/
-@[req "REQ-38331-5.3.8.4-001" "REQ-38331-5.3.8.4-002"]
+@[req "REQ-38331-5.3.8.4-002"]
 def priorities (dedicated : Option (List (Nat × Nat))) (broadcast : List (Nat × Nat)) :
     List (Nat × Nat) :=
   dedicated.getD broadcast
@@ -215,12 +215,11 @@ def onDataInactivityExpiry (connected : Bool) : Option String :=
 def releaseRequestAllowed (forPowerSaving : Bool) : Bool := !forPowerSaving
 
 /-- When T346g expires the UE goes to idle with release cause 'other'. -/
-@[req "REQ-38331-5.3.8.6-001" "REQ-38331-5.3.8.6-002"]
+@[req "REQ-38331-5.3.8.6-002"]
 def onT346gExpiry (expired : Bool) : Option String := if expired then some "other" else none
 
 /-- The PCell is barred if the upper layers say so. -/
-@[req "REQ-38331-5.3.9.1-001" "REQ-38331-5.3.9.2-002" "REQ-38331-5.3.9.2-003"
-  "REQ-38331-5.3.9.2-004"]
+@[req "REQ-38331-5.3.9.1-001" "REQ-38331-5.3.9.2-003" "REQ-38331-5.3.9.2-004"]
 def onUpperRelease (barPCell : Bool) (pcell : Nat) : String × Option Nat :=
   ("other", if barPCell then some pcell else none)
 
@@ -233,8 +232,7 @@ def mayCheckBarring (pcellChanged targetSib1Acquired : Bool) : Bool :=
 
 /-- The configuration applied before the handover message: the default L1
 values (but for what SIB1 gives) and the default MAC cell group. -/
-@[req "REQ-38331-5.4.2.3-001" "REQ-38331-5.4.2.3-002" "REQ-38331-5.4.2.3-003"
-  "REQ-38331-5.4.2.3-004"]
+@[req "REQ-38331-5.4.2.3-002" "REQ-38331-5.4.2.3-003" "REQ-38331-5.4.2.3-004"]
 def handoverToNr (sib1Values defaults : List (Nat × Nat)) : List String × List (Nat × Nat) :=
   (["apply default MAC Cell Group configuration", "perform reconfiguration"],
     sib1Values ++ defaults.filter fun d => !sib1Values.any (·.1 == d.1))

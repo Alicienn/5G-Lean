@@ -36,8 +36,10 @@ def gen_messages(key, src, procs, pref, title):
     sets = {}
     for m in re.finditer(rf"^([\w-]+)\s+{pref}-PROTOCOL-IES\s*::=\s*\{{(.*?)\n\}}", src, re.M | re.S):
         ies = []
-        for r in re.finditer(r"\{\s*ID\s+(id-[\w-]+)\s+CRITICALITY\s+(\w+)\s+(?:EXTENSION|TYPE)\s+([\w-]+)\s+PRESENCE\s+(\w+)\s*\}", m.group(2)):
-            ies.append((r.group(1), ids[r.group(1)], r.group(2), r.group(3), r.group(4)))
+        # the type may be several words: OCTET STRING (CONTAINING Name)
+        for r in re.finditer(r"\{\s*ID\s+(id-[\w-]+)\s+CRITICALITY\s+(\w+)\s+(?:EXTENSION|TYPE)\s+([^{}]+?)\s+PRESENCE\s+(\w+)\s*\}", m.group(2)):
+            ty = re.sub(r"\s*\(.*\)", "", " ".join(r.group(3).split()))
+            ies.append((r.group(1), ids[r.group(1)], r.group(2), ty, r.group(4)))
         sets[m.group(1)] = ies
     msgs = []
     seen = set()

@@ -34,17 +34,27 @@ inductive MaxNum
   deriving Repr, DecidableEq
 
 /-- Width of a frequency resource assignment over `n` sub-channels (or RB sets). -/
-@[req "REQ-38212-8.3.1.1-005" "REQ-38212-8.3.1.1-006"]
+@[req "REQ-38212-8.3.1.1-007" "REQ-38212-8.3.1.1-010" "REQ-38212-8.3.1.1-011"]
 def freqBits (m : MaxNum) (n : Nat) : Nat :=
   match m with
   | .two => clog (n * (n + 1) / 2)
   | .three => clog (n * (n + 1) * (2 * n + 1) / 6)
 
-/-- With `interlaceRB`: the RB set allocation (`X` MSBs) and the sub-channel allocation
-(`Y` LSBs). -/
-@[req "REQ-38212-8.3.1.1-008" "REQ-38212-8.3.1.1-009"]
+/-- With `interlaceRB`: the width of the RB set allocation plus that of the sub-channel
+allocation. -/
 def interlaceFreqBits (m : MaxNum) (nRbSet nSubch : Nat) : Nat :=
   freqBits m nRbSet + freqBits m nSubch
+
+/-- The `X + Y` bits of the frequency resource assignment with `interlaceRB`: the RB set
+allocation (`X` MSBs), then the sub-channel allocation (`Y` LSBs). -/
+@[req "REQ-38212-8.3.1.1-009"]
+def interlaceFreqField (rbSetAlloc subchAlloc : List Bool) : List Bool :=
+  rbSetAlloc ++ subchAlloc
+
+theorem length_interlaceFreqField (m : MaxNum) (nRbSet nSubch : Nat) (x y : List Bool)
+    (hx : x.length = freqBits m nRbSet) (hy : y.length = freqBits m nSubch) :
+    (interlaceFreqField x y).length = interlaceFreqBits m nRbSet nSubch := by
+  simp [interlaceFreqField, interlaceFreqBits, hx, hy]
 
 /-- Width of the time resource assignment. -/
 @[req "REQ-38212-8.3.1.1-012" "REQ-38212-8.3.1.2-009"]
@@ -169,18 +179,29 @@ structure Sci1aConfig where
   /-- `sl-IndicationUE-B` is `enabled`. -/
   iucEnabled : Bool
 
-/-- Reserved bits of format 1-A. -/
-@[req "REQ-38212-8.3.1.1-021"]
+/-- Number of reserved bits of format 1-A. -/
 def Sci1aConfig.reservedBits (c : Sci1aConfig) : Nat :=
   if !c.iucEnabled && !c.structureConfigured then c.nReserved
   else if c.iucEnabled && c.structureConfigured then c.nReserved - 2
   else c.nReserved - 1
 
+/-- The reserved bits of format 1-A, which are set to zero. -/
+@[req "REQ-38212-8.3.1.1-022" "REQ-38212-8.3.1.1-023" "REQ-38212-8.3.1.1-024"]
+def Sci1aConfig.reservedField (c : Sci1aConfig) : List Bool :=
+  List.replicate c.reservedBits false
+
 @[req "REQ-38212-8.3.1.1-025" "REQ-38212-8.3.1.1-026" "REQ-38212-8.3.1.1-027"]
 def Sci1aConfig.cotBits (c : Sci1aConfig) : Nat := if c.structureConfigured then 1 else 0
 
-@[req "REQ-38212-8.3.1.1-028" "REQ-38212-8.3.1.1-029" "REQ-38212-8.3.1.1-030"]
+@[req "REQ-38212-8.3.1.1-028" "REQ-38212-8.3.1.1-030"]
 def Sci1aConfig.conflictBits (c : Sci1aConfig) : Nat := if c.iucEnabled then 1 else 0
+
+/-- The conflict information receiver flag: with `sl-IndicationUE-B` enabled, whether the UE
+can be a UE to receive conflict information (bit value `1`) or cannot (bit value `0`); the
+field is absent otherwise. -/
+@[req "REQ-38212-8.3.1.1-029"]
+def Sci1aConfig.conflictReceiver (c : Sci1aConfig) (field : List Bool) : Option Bool :=
+  if c.iucEnabled then field.head? else none
 
 /-- The reserved bits, the COT sharing flag and the conflict information receiver flag always
 take `sl-NumReservedBits` bits together. -/
@@ -268,8 +289,9 @@ def sci2aSize (cot : Bool) (mu : Nat) : Nat :=
 @[req "REQ-38212-8.4.1.2-009" "REQ-38212-8.4.1.2-010"]
 def sci2bSize : Nat := commonBits + 12 + 4
 
-/-- Size of format 2-C providing coordination information. -/
-@[req "REQ-38212-8.4.1.3-014" "REQ-38212-8.4.1.3-016" "REQ-38212-8.4.1.3-022"
+/-- Size of format 2-C providing coordination information.
+`rbSets` is `some N_RBset` when `sl-TransmissionStructureForPSCCHandPSSCH` is `interlaceRB`. -/
+@[req "REQ-38212-8.4.1.3-015" "REQ-38212-8.4.1.3-017" "REQ-38212-8.4.1.3-022"
   "REQ-38212-8.4.1.3-026"]
 def sci2cProvideSize (nSubch : Nat) (rbSets : Option Nat) (nPeriods mu : Nat) : Nat :=
   commonBits + 1 + 1 +
@@ -277,11 +299,22 @@ def sci2cProvideSize (nSubch : Nat) (rbSets : Option Nat) (nPeriods mu : Nat) : 
     8 + (10 + slotBits mu) + 1 + 2 * clog nSubch + (rbSets.map fun r => 2 * clog r).getD 0
 
 /-- Size of format 2-C requesting coordination information, before padding. -/
-@[req "REQ-38212-8.4.1.3-028" "REQ-38212-8.4.1.3-031" "REQ-38212-8.4.1.3-034"]
+@[req "REQ-38212-8.4.1.3-028" "REQ-38212-8.4.1.3-031"]
 def sci2cRequestSize (nSubch : Nat) (rbSets : Option Nat) (nPeriods mu : Nat) (typeByUeB : Bool) :
     Nat :=
   commonBits + 1 + 1 + 3 + clog nSubch + (rbSets.map clog).getD 0 + clog nPeriods +
     2 * (10 + slotBits mu) + if typeByUeB then 1 else 0
+
+/-- Which resource set a request for coordination information asks for. -/
+inductive ResourceSetKind
+  | preferred | nonPreferred
+  deriving Repr, DecidableEq
+
+/-- The resource set type field of a request: one bit (`0` preferred, `1` non-preferred) if
+`sl-DetermineResourceType` is `ueb`, no bit otherwise. -/
+@[req "REQ-38212-8.4.1.3-034"]
+def requestedResourceSet (typeByUeB : Bool) (field : List Bool) : Option ResourceSetKind :=
+  if typeByUeB then field.head?.map fun b => if b then .nonPreferred else .preferred else none
 
 /-- A request is never longer than an information report, so it can be padded to its size
 (numerologies `μ ≤ 3`). -/
@@ -296,7 +329,7 @@ theorem sci2c_request_le_provide (nSubch : Nat) (rbSets : Option Nat) (nPeriods 
 
 /-- Format 2-D: the payload of the embedded format 2-A or 2-B is padded to the larger of the
 two. -/
-@[req "REQ-38212-8.4.1.4-007" "REQ-38212-8.4.1.4-012" "REQ-38212-8.4.1.4-014"]
+@[req "REQ-38212-8.4.1.4-012" "REQ-38212-8.4.1.4-014"]
 def embeddedBits (mu : Nat) (cot : Bool) : Nat := max (sci2aSize cot mu) sci2bSize
 
 /-- Without COT sharing the embedded payload of format 2-D has the size of format 2-B. -/
@@ -304,7 +337,7 @@ theorem embeddedBits_no_cot (mu : Nat) : embeddedBits mu false = sci2bSize := by
   simp [embeddedBits, sci2aSize, sci2bSize, commonBits]
 
 /-- Size of format 2-D. -/
-@[req "REQ-38212-8.4.1.4-002" "REQ-38212-8.4.1.4-004" "REQ-38212-8.4.1.4-005"]
+@[req "REQ-38212-8.4.1.4-004" "REQ-38212-8.4.1.4-005"]
 def sci2dSize (nPrs mu : Nat) (request cot : Bool) : Nat :=
   clog nPrs + (if request then 1 else 0) + 2 + embeddedBits mu cot
 
@@ -321,9 +354,15 @@ def dci30Widths (m : MaxNum) (nPools nSubch : Nat) (rbSets : Option Nat) (nPsfch
    | none => freqBits m nSubch,
    timeBits m, clog nPsfchTimings, 3, if configuredGrantRnti then 3 else 0, 2]
 
+/-- The activation/release indication of DCI format 3_2: no bit unless the UE monitors the format
+with `SL-PRS-CS-RNTI` (`configuredGrantRnti`), else `0` for release and `1` for activation;
+`some true` means activation. -/
+@[req "REQ-38212-7.3.1.4.3-011"]
+def activation32 (configuredGrantRnti : Bool) (field : List Bool) : Option Bool :=
+  if configuredGrantRnti then field.head? else none
+
 /-- The fields of DCI format 3_2 before padding. -/
-@[req "REQ-38212-7.3.1.4.3-003" "REQ-38212-7.3.1.4.3-004" "REQ-38212-7.3.1.4.3-009"
-  "REQ-38212-7.3.1.4.3-011"]
+@[req "REQ-38212-7.3.1.4.3-003" "REQ-38212-7.3.1.4.3-004" "REQ-38212-7.3.1.4.3-009"]
 def dci32Widths (m : MaxNum) (nPools nPrs : Nat) (configuredGrantRnti : Bool) : List Nat :=
   [clog nPools, 3, clog nPrs, timeBits m, resourceIdBits m nPrs,
    if configuredGrantRnti then 3 else 0, if configuredGrantRnti then 1 else 0]
@@ -336,7 +375,6 @@ structure Sizes3x where
   deriving Repr, DecidableEq
 
 /-- Each monitored format is padded to the larger size of the two others. -/
-@[req "REQ-38212-7.3.1.4.1-021" "REQ-38212-7.3.1.4.2-011" "REQ-38212-7.3.1.4.3-015"]
 def align3x (s : Sizes3x) : Sizes3x :=
   let pad := fun own a b => if own = 0 then 0 else max own (max a b)
   ⟨pad s.f30 s.f31 s.f32, pad s.f31 s.f30 s.f32, pad s.f32 s.f30 s.f31⟩
@@ -349,9 +387,23 @@ theorem align3x_same_size (s : Sizes3x) :
   simp only [align3x, List.mem_cons, List.not_mem_nil, or_false] at hn
   rcases hn with h | h | h <;> split at h <;> omega
 
-/-- With several transmit resource pools, formats 3_0 and 3_2 are first padded to the size of
-the pool configuration with the most information bits. -/
-@[req "REQ-38212-7.3.1.4.1-020" "REQ-38212-7.3.1.4.3-014"]
+/-- The payloads of formats 3_0, 3_1 and 3_2 (empty: not monitored) after alignment: zeros are
+appended to each up to its size of `align3x`. -/
+@[req "REQ-38212-7.3.1.4.1-021" "REQ-38212-7.3.1.4.2-011" "REQ-38212-7.3.1.4.3-015"]
+def pad3x (p30 p31 p32 : List Bool) : List Bool × List Bool × List Bool :=
+  let s := align3x ⟨p30.length, p31.length, p32.length⟩
+  (p30 ++ List.replicate (s.f30 - p30.length) false,
+    p31 ++ List.replicate (s.f31 - p31.length) false,
+    p32 ++ List.replicate (s.f32 - p32.length) false)
+
+/-- Size of a format 3_0 or 3_2 given the sizes of the configurations of all transmit resource
+pools: that of the configuration with the most information bits. -/
 def poolSize (perPool : List Nat) : Nat := perPool.foldl max 0
+
+/-- With several transmit resource pools, zeros are appended to format 3_0 or 3_2 up to
+`poolSize`. -/
+@[req "REQ-38212-7.3.1.4.1-020" "REQ-38212-7.3.1.4.3-014"]
+def padPools (perPool : List Nat) (payload : List Bool) : List Bool :=
+  payload ++ List.replicate (poolSize perPool - payload.length) false
 
 end FiveGLean.TS38212.Sidelink

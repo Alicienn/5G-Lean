@@ -18,7 +18,6 @@ open ReqHeaders (ApiRoot)
 /-! ## Clause 6.10.3.1, 6.10.3.2: discovery factors -/
 
 /-- The discovery factors carried in `3gpp-Sbi-Discovery-*` headers. -/
-@[req "REQ-29500-6.10.3.1-001" "REQ-29500-6.10.3.2-002"]
 structure DiscoveryFactors where
   targetNfType : Option String := none
   serviceNames : List String := []
@@ -47,12 +46,12 @@ structure DelegatedRequest where
 /-- Clause 6.10.3.2: a consumer configured for delegated discovery includes the factors for
 discovery and authorization, at least the target NF type and service, with the requested
 service listed first. -/
-@[req "REQ-29500-6.10.3.2-001" "REQ-29500-6.10.3.2-003" "REQ-29500-6.10.3.2-007"]
+@[req "REQ-29500-6.10.3.2-003" "REQ-29500-6.10.3.2-007" "REQ-29500-6.10.5.1-008"]
 def consumerFactorsOk (r : DelegatedRequest) : Bool :=
   r.factors.targetNfType.isSome && r.factors.serviceNames.head? == some r.requestedService
 
 /-- Clause 6.10.3.2: the NRF to use may be indicated in `3gpp-Sbi-Nrf-Uri`. -/
-@[req "REQ-29500-6.10.3.2-004" "REQ-29500-6.10.3.2-014"]
+@[req "REQ-29500-6.10.3.2-014" "REQ-29500-6.10.5.1-014"]
 def nrfToUse (header : List String) (configured : String) : String := header.head?.getD configured
 
 /-- Whether a request on an existing context must carry discovery headers so that the SCP
@@ -67,20 +66,17 @@ headers may also serve authorization on existing contexts. -/
 def contextRequestOk (r : DelegatedRequest) : Bool := consumerFactorsOk r
 
 /-- Clause 6.10.3.2: a producer's notification may carry discovery headers without routing
-binding, with at least the consumer's NF type. -/
-@[req "REQ-29500-6.10.3.2-009" "REQ-29500-6.10.3.2-010"]
-def notificationFactorsOk (hasRoutingBinding : Bool) (f : DiscoveryFactors)
-    (consumerTypeKnown : Bool) : Bool :=
-  hasRoutingBinding || !consumerTypeKnown || f.targetNfType.isSome
+binding; with or without it, at least the consumer's NF type is included when known. -/
+@[req "REQ-29500-6.10.3.2-010"]
+def notificationFactorsOk (f : DiscoveryFactors) (consumerTypeKnown : Bool) : Bool :=
+  !consumerTypeKnown || f.targetNfType.isSome
 
 /-- Which information the SCP selects with. -/
-@[req "REQ-29500-6.10.3.2-011" "REQ-29500-6.10.5.1-017"]
 def selectionInputs (supportsSelectionInfo : Bool) (r : DelegatedRequest) :
     Option String × Option String × DiscoveryFactors :=
   (if supportsSelectionInfo then r.selectionInfo else none, r.routingBinding, r.factors)
 
 /-- Clause 6.10.3.2: delegating further keeps all factors. -/
-@[req "REQ-29500-6.10.3.2-012"]
 def delegateToNextScp (r : DelegatedRequest) : DelegatedRequest := r
 
 /-- An NF producer profile as used by the SCP. -/
@@ -98,7 +94,6 @@ structure ProducerProfile where
   deriving DecidableEq, Repr
 
 /-- Clause 6.10.3.2: all discovery factors are taken into account. -/
-@[req "REQ-29500-6.10.3.2-013"]
 def matchesFactors (f : DiscoveryFactors) (p : ProducerProfile) : Bool :=
   f.targetNfType.all (· == p.nfType) && f.serviceNames.head?.all p.services.contains &&
   f.targetNfSet.all (fun s => p.nfSet == some s) && f.requiredFeatures.all p.features.contains
@@ -119,7 +114,7 @@ inductive ScpOutcome where
 
 /-- Clause 6.10.3.2: the major version of the request URI (equal to the preferred one when
 present) must be supported; else 400 `INVALID_API`, optionally listing the known majors. -/
-@[req "REQ-29500-6.10.3.2-017" "REQ-29500-6.10.3.2-018" "REQ-29500-6.10.3.2-019"]
+@[req "REQ-29500-6.10.3.2-017" "REQ-29500-6.10.3.2-019"]
 def selectProducer (r : DelegatedRequest) (profiles : List ProducerProfile) : ScpOutcome :=
   let matching := profiles.filter (matchesFactors r.factors)
   match matching.find? (fun p => p.reachable && p.apiMajors.contains r.apiMajor) with
@@ -147,7 +142,6 @@ def preferredVersionOk (r : DelegatedRequest) : Bool :=
 /-! ## Clause 6.10.3.3, 6.10.5.2: default notification subscriptions -/
 
 /-- A default notification subscription registered in the NRF. -/
-@[req "REQ-29500-6.10.3.3-001" "REQ-29500-6.10.5.2-001"]
 structure DefaultSubscription where
   nfInstanceId : String
   nfType : String
@@ -168,7 +162,7 @@ structure DefaultNotification where
 
 /-- Clause 6.10.3.3: with delegated discovery: callback header, notification type, the N1 or
 N2 class when applicable, the consumer NF type, and optional further factors. -/
-@[req "REQ-29500-6.10.3.3-002" "REQ-29500-6.10.3.3-003" "REQ-29500-6.10.3.3-004" "REQ-29500-6.10.3.3-005"]
+@[req "REQ-29500-6.10.3.3-003"]
 def delegatedDefaultNotificationOk (n : DefaultNotification) : Bool :=
   n.callback.isSome && n.factors.notificationType.isSome &&
   (n.factors.notificationType != some "N1_MESSAGE" || n.factors.n1MsgClass.isSome) &&
@@ -176,7 +170,7 @@ def delegatedDefaultNotificationOk (n : DefaultNotification) : Bool :=
   n.factors.targetNfType.isSome
 
 /-- Clause 6.10.3.3: the SCP selects the endpoint from these headers. -/
-@[req "REQ-29500-6.10.3.3-006" "REQ-29500-6.10.3.3-007" "REQ-29500-6.10.3.3-008" "REQ-29500-6.10.3.3-009"]
+@[req "REQ-29500-6.10.3.3-009"]
 def selectEndpoint (n : DefaultNotification) (subs : List DefaultSubscription) :
     Option DefaultSubscription :=
   subs.find? (fun s =>
@@ -187,14 +181,14 @@ def selectEndpoint (n : DefaultNotification) (subs : List DefaultSubscription) :
 
 /-- Clause 6.10.5.2: without delegated discovery the producer discovers the default
 subscriptions itself and targets the endpoint. -/
-@[req "REQ-29500-6.10.5.2-002" "REQ-29500-6.10.5.2-003" "REQ-29500-6.10.5.2-004"]
+@[req "REQ-29500-6.10.5.2-003"]
 def discoveredEndpoints (notificationType : String) (subs : List DefaultSubscription) :
     List String :=
   (subs.filter (·.notificationType == notificationType)).map (·.callbackUri)
 
 /-- Clause 6.10.5.2: callback header and target URI always; the notification type and class
 and the routing binding or discovery headers when the SCP does the reselection. -/
-@[req "REQ-29500-6.10.5.2-005" "REQ-29500-6.10.5.2-006" "REQ-29500-6.10.5.2-007" "REQ-29500-6.10.5.2-008"]
+@[req "REQ-29500-6.10.5.2-007"]
 def indirectDefaultNotificationOk (scpReselects : Bool) (n : DefaultNotification) : Bool :=
   n.callback.isSome && n.targetUri.isSome &&
   (!scpReselects || n.factors.notificationType.isSome &&
@@ -210,14 +204,14 @@ inductive ReselectBasis where
 
 /-- Clause 6.10.5.2: when the target is unreachable, the producer uses its binding
 information, an SCP the routing binding or else discovery and request info. -/
-@[req "REQ-29500-6.10.5.2-009" "REQ-29500-6.10.5.2-010" "REQ-29500-6.10.5.2-011" "REQ-29500-6.10.5.2-012"]
+@[req "REQ-29500-6.10.5.2-011" "REQ-29500-6.10.5.2-012"]
 def reselectBasis (byScp hasRoutingBinding : Bool) : ReselectBasis :=
   if !byScp then .bindingInformation
   else if hasRoutingBinding then .routingBinding else .discoveryHeaders
 
 /-- Clause 6.10.5.2: the new endpoint is fetched from the alternative consumer's default
 subscription of the same type and class. -/
-@[req "REQ-29500-6.10.5.2-013" "REQ-29500-6.10.5.2-014" "REQ-29500-6.10.5.2-015"]
+@[req "REQ-29500-6.10.5.2-014" "REQ-29500-6.10.5.2-015"]
 def alternativeEndpoint (n : DefaultNotification) (failed : String)
     (subs : List DefaultSubscription) : Option DefaultSubscription :=
   selectEndpoint n (subs.filter (·.nfInstanceId != failed))
@@ -248,7 +242,7 @@ def producerIdValue (p : ProducerProfile) : String :=
 /-- Clauses 6.10.3.4, 6.10.5.1: after (re)selecting, the SCP adds the producer (and, with
 delegated discovery, the group) on success or transferred context; headers already present
 pass unmodified. -/
-@[req "REQ-29500-6.10.3.4-001" "REQ-29500-6.10.3.4-002" "REQ-29500-6.10.3.4-004" "REQ-29500-6.10.3.4-006"]
+@[req "REQ-29500-6.10.3.4-002" "REQ-29500-6.10.3.4-004" "REQ-29500-6.10.3.4-006"]
 def addProducerHeaders (delegated : Bool) (p : ProducerProfile) (r : RelayedResponse) :
     RelayedResponse :=
   if (200 ≤ r.status ∧ r.status < 300) ∨ r.contextTransferred then
@@ -271,7 +265,7 @@ def noRetryFailure (noRetries success : Bool) (p : ProducerProfile) (r : Relayed
 
 /-- Clause 6.10.3.5: a CHF, or the SCP that selected it, may name the alternate CHF; an
 existing header is forwarded unmodified. -/
-@[req "REQ-29500-6.10.3.5-001" "REQ-29500-6.10.3.5-002" "REQ-29500-6.10.3.5-003"]
+@[req "REQ-29500-6.10.3.5-002" "REQ-29500-6.10.3.5-003"]
 def addAlternateChf (alternate : Option String) (r : RelayedResponse) : RelayedResponse :=
   { r with alternateChfId := r.alternateChfId.orElse fun _ => alternate }
 
@@ -279,7 +273,6 @@ def addAlternateChf (alternate : Option String) (r : RelayedResponse) : RelayedR
 
 /-- Clause 6.10.4: the SCP may (re)select, so a client accepts a resource URI whose apiRoot
 differs from the request URI's. -/
-@[req "REQ-29500-6.10.4-001" "REQ-29500-6.10.4-002"]
 def acceptResourceRoot (_requestRoot returned : ApiRoot) : ApiRoot := returned
 
 /-- A `Location` value: absolute, or a path relative to the request target. -/
@@ -325,13 +318,11 @@ def withoutDelegationRequest (s : ConsumerSelection) (nfType service : String) :
 
 /-- Clause 6.10.5.1: with a set only, type, service and S-NSSAI should be sent; the NRF may
 be named; the requested service is first. -/
-@[req "REQ-29500-6.10.5.1-005" "REQ-29500-6.10.5.1-006" "REQ-29500-6.10.5.1-007" "REQ-29500-6.10.5.1-008"]
 theorem withoutDelegation_set_factors (i t s : String) :
     let q := (withoutDelegationRequest (.nfSet i) t s).2
     q.targetNfType = some t ∧ q.serviceNames.head? = some s := ⟨rfl, rfl⟩
 
 /-- Discovery headers an SCP must support without delegated discovery. -/
-@[req "REQ-29500-6.10.5.1-009" "REQ-29500-6.10.5.1-010" "REQ-29500-6.10.5.1-011" "REQ-29500-6.10.5.1-012"]
 def mandatoryScpDiscoveryHeaders : List String :=
   ["target-nf-set-id", "target-nf-service-set-id", "amf-region-id", "amf-set-id",
    "target-nf-type", "service-names", "snssais", "target-plmn-list", "requester-plmn-list",
@@ -339,7 +330,7 @@ def mandatoryScpDiscoveryHeaders : List String :=
 
 /-- Clause 6.10.5.1: without a usable selected instance, the SCP selects within the set,
 using the NRF given in the request. -/
-@[req "REQ-29500-6.10.5.1-013" "REQ-29500-6.10.5.1-014" "REQ-29500-6.10.5.1-016"]
+@[req "REQ-29500-6.10.5.1-016"]
 def routeWithoutDelegation (selected : Option ApiRoot) (mustReselect : Bool)
     (fromSet : Option ApiRoot) : Option ApiRoot :=
   match selected with
@@ -357,7 +348,7 @@ def reportReselection (reselected : Bool) (p : ProducerProfile) (r : RelayedResp
 /-- Clause 6.10.6: creation requests needing features carry them in
 `3gpp-Sbi-Discovery-required-features` (on top of clause 6.6.2); if no producer supports
 them the SCP answers 400 `NF_DISCOVERY_FAILURE`, optionally with `noProfileMatchInfo`. -/
-@[req "REQ-29500-6.10.6-001" "REQ-29500-6.10.6-002" "REQ-29500-6.10.6-003" "REQ-29500-6.10.6-004"]
+@[req "REQ-29500-6.10.6-003"]
 def selectWithFeatures (r : DelegatedRequest) (profiles : List ProducerProfile) : ScpOutcome :=
   if (profiles.filter (matchesFactors r.factors)).isEmpty then
     .error 400 "NF_DISCOVERY_FAILURE" []

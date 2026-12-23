@@ -51,13 +51,9 @@ structure Subbands where
   pmi : List (List Bool)
 
 /-- The fields of the even subbands: differential CQI, then PMI. -/
-@[req "REQ-38212-6.3.1.1.2-864" "REQ-38212-6.3.1.1.2-865" "REQ-38212-6.3.2.1.2-1767"
-  "REQ-38212-6.3.2.1.2-1768"]
 def Subbands.even (s : Subbands) : List Bool := (evens s.cqi2).flatten ++ (evens s.pmi).flatten
 
 /-- The fields of the odd subbands. -/
-@[req "REQ-38212-6.3.1.1.2-866" "REQ-38212-6.3.1.1.2-867" "REQ-38212-6.3.2.1.2-1769"
-  "REQ-38212-6.3.2.1.2-1770"]
 def Subbands.odd (s : Subbands) : List Bool := (odds s.cqi2).flatten ++ (odds s.pmi).flatten
 
 /-- Every subband field is mapped exactly once. -/
@@ -104,20 +100,15 @@ theorem byPriority_sorted (rs : List Report) :
   exact h.imp fun h => by simpa using h
 
 /-- The first UCI bit sequence (and the only one when no report is of two parts). -/
-@[req "REQ-38212-6.3.1.1.2-966" "REQ-38212-6.3.1.1.2-968" "REQ-38212-6.3.1.1.2-971"
-  "REQ-38212-6.3.2.1.2-1964"]
 def firstSequence (rs : List Report) : List Bool := (byPriority rs).flatMap (·.part1)
 
 /-- The priority levels of the second sequence: all heads, then `upper` and `lower` of each
 report. -/
-@[req "REQ-38212-6.3.1.1.2-987" "REQ-38212-6.3.1.1.2-993" "REQ-38212-6.3.2.1.2-1979"
-  "REQ-38212-6.3.2.1.2-1988"]
 def levels (rs : List Report) : List (List Bool) :=
   let p := (byPriority rs).filterMap (·.part2)
   p.flatMap (·.head) :: p.flatMap fun x => [x.upper, x.lower]
 
 /-- The second UCI bit sequence. -/
-@[req "REQ-38212-6.3.1.1.2-988" "REQ-38212-6.3.1.1.2-994"]
 def secondSequence (rs : List Report) : List Bool := (levels rs).flatten
 
 /-- The order of the reports does not change the length of the first sequence: each report

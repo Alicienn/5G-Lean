@@ -25,10 +25,13 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.3.2.2.2 | PDU session establishment, home routed | `PduEstablishment` | Fixed: an always-on session required by the H-SMF without a UE request was never granted by the V-SMF. |
 | 4.3.2.2.3, 4.3.2.2.4 | SMF selection | `PduEstablishment` | No contradiction found. |
 | 4.3.2.3 | Secondary authentication by a DN-AAA server | `SecondaryAuth` | No contradiction found. |
+| 4.11, 4.11.0, 4.11.0a | Interworking with EPC, changes to EPS procedures, URSP delivery in EPS | `EpsGeneral` | Fixed: the PDU Session ID created by the SMF+PGW-C for a UE without 5GC NAS could fall in the range a UE creates. Not modelled: termination of the UE Policy Association in EPS. |
 | 4.11.1.2.1 | 5GS to EPS handover over N26 | `EpsN26Handover` | No contradiction found. The module is a set of separate rules: the UE deletion of the sessions and QoS rules without an EPS bearer (step 11) is not modelled. |
-| 4.11.1.3.2 | 5GS to EPS idle mode mobility over N26 | `EpsN26Idle` | No contradiction found. Separate rules: a bearer whose QoS flows are all marked deleted is still returned (step 5c, not modelled). |
+| 4.11.1.1, 4.11.1.2.2, 4.11.1.2.3 | Interworking principles, EPS to 5GS handover over N26, handover cancel | `EpsN26Handover` | Fixed: a downlink only bearer gets the filter that blocks uplink even when it has downlink filters; EBI allocation with UP integrity Required needs UE and AMF support. Not modelled: release of a session rejected by the target for UP security, all QoS flows of one EPS bearer having to accept indirect forwarding. |
+| 4.11.1.3.1, 4.11.1.3.2, 4.11.1.3.2A, 4.11.1.6 | 5GS to EPS idle mode mobility over N26 | `EpsN26Idle` | No contradiction found. Separate rules: a bearer whose QoS flows are all marked deleted is still returned (step 5c, not modelled). |
 | 4.11.2 | Interworking with EPS without N26 | `EpsWithoutN26` | No contradiction found. Separate rules: the AMF treating a mobility registration from EPC as an initial one, and the rejection of a handover of a LADN session, are not modelled. |
 | 4.11.3, 4.11.3a, 4.11.4, 4.11.5, 4.11.6 | Handover with non-3GPP access, impacts on 5GC procedures, event exposure | `EpsWithoutN26` | Fixed: without S6b the N10 interface is used outside local breakout roaming, whatever the HSS+UDM feature support. Separate rules, many clauses modelled only in part. |
+| 4.11.1.3.3 to 4.11.1.3.4, 4.11.1.4, 4.11.1.5 | EPS to 5GS idle mode mobility, EBI allocation, impacts on EPS procedures | `EpsN26Idle` | Fixed: a successful EBI assignment in home routed roaming prepares the CN tunnel, the model said it never did. Not modelled: rejection of a PDN connection without session continuity, the choice between two SMFs for one DNN, ARP pre-emption vulnerability. |
 | 4.12.1 to 4.12.7 | Untrusted non-3GPP access | `Non3gppAccess` | Fixed: the default Child SA of a PDU Session was deleted when it lost its last QoS flow. The module is a set of separate rules. |
 | 4.12.8, 4.12a, 4.12b | Change of AMF after non-3GPP registration, trusted non-3GPP access, devices behind a TWIF | `TrustedAccess` | No contradiction found. The module is a set of separate rules. |
 | 4.3.2.2.1 | PDU session establishment, non-roaming and local breakout | `PduEstablishment` | Fixed: the (R)AN set up no resources when a "Preferred" user plane security policy could not be fulfilled; a failed establishment unsubscribed the session management data even with another session on the same DNN and S-NSSAI. |
@@ -39,10 +42,14 @@ blocked paging; and the non-3GPP delay budget is added to the dynamic CN PDB, no
 | 4.4 | N4 procedures | `N4Procedures` | No contradiction found (one rule not modelled, see below). |
 | 4.9.1.2 | Xn based handover | `Handover` | No contradiction found. The module is a set of separate rules, not a state machine (see below). |
 | 4.9.1.3.1 to 4.9.1.3.3 | N2 based handover | `Handover` | No contradiction found. Same limit: separate rules; the composed run is in `FiveGLean/E2E`. |
+| 4.16.1 to 4.16.6 | AM and SM policy association procedures | `PolicyAssociation` | Fixed: the PCF unsubscribes from the CHF when the AM association ends; in roaming it neither alters counter reporting nor subscribes to analytics at an AM modification. Not modelled: usage deduction in the UDR, counter changes at an AMF relocation. |
+| 4.16.7 to 4.16.16 | Background data transfer, spending limits, UE policy associations, application triggered policy, PDTQ, URSP enforcement reports | `PolicyServices` | Fixed: the latest activated pending policy counter status applies, whatever the order of the list. Separate rules: invalidation and removal of a BDT policy the AF does not replace are not modelled. |
+| 4.15 | Network capability exposure | `EventExposure`, `AfRequests`, `ParameterProvisioning`, `TimeSyncExposure`, `UpfExposure`, `UeIdExposure`, `MemberUeSelection` | Fixed: a TSCTSF discovered from the NRF can be used; an AM influence policy without application or SM dependency is decided at once; a multi member request is sent when monitoring is not asked; the UPF ignores the termination indication for any UE; time synchronization stays active in the coverage area whatever the clock quality, and the adjusted area presence follows the Registration Area; the sponsoring status of a chargeable party request is kept. The parameter tables were not compared field by field. Not modelled: unsubscription at the maximum number of reports, removal of the UEs without resources in a multi member session. |
+| 5 | Network function services | `AmfServices`, `SmfServices`, `UdmServices`, `NefServices`, `NrfServices`, `PolicyServices`, `OtherServices` | No contradiction found in what is modelled: the catalogue items were matched by script against the text of their clauses (mismatches in wording checked by hand), and each executable rule was read beside its linked sentence. The parameter lists are not modelled field by field: the catalogues are partial and do not distinguish required from optional, so completeness is not claimed. |
 
 ## Not read in this review
 
-Modules not named above, among them the rest of EPS interworking (4.11), policy, exposure and service clauses (4.15, 4.16, 5). Some were
+Modules not named above. Some were
 covered by earlier audits; this document makes no claim about them.
 
 ## Known gaps in the procedures read
@@ -72,3 +79,5 @@ as far as the review saw, but no theorem speaks about them.
   V-SMF decision on it.
 - 4.4.3.5: the removal of PFDs from the UPF and the push of updated ones; only the provision of
   missing PFDs is modelled.
+- 4.15.6.10: a route selection precedence with spatial validity that does not match the UE falls
+  back to the default precedence; the text can also be read as the parameter set not applying.

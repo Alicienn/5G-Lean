@@ -61,8 +61,7 @@ def isDedicated (u : Ue) (e : Nat) : Bool := u.any (·.dedicated.contains e)
 
 /-- Release what already uses identity `e`: the whole connection if it is its
 default bearer, else the dedicated bearer. -/
-@[req "REQ-29274-7.2.1-032" "REQ-29274-7.2.1-033" "REQ-29274-7.2.1-034"
-  "REQ-29274-7.2.1-035"]
+@[req "REQ-29274-7.2.1-034" "REQ-29274-7.2.1-035"]
 def releaseColliding (u : Ue) (e : Nat) : Ue :=
   releaseDedicated (releaseConnection u e) [e]
 
@@ -73,7 +72,6 @@ def createSession (u : Ue) (e : Nat) : Ue × Nat :=
 
 /-- Create Bearer: add dedicated bearer `e` to the connection named by the
 Linked EPS Bearer ID. -/
-@[req "REQ-29274-7.2.3-008"]
 def createBearer (u : Ue) (lbi e : Nat) : Ue × Nat :=
   if !hasConnection u lbi then (u, CauseValue.contextNotFound)
   else if !validEbi e || (ebis u).contains e then (u, CauseValue.requestRejected)

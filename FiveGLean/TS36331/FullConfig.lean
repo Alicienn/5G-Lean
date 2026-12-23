@@ -72,22 +72,22 @@ structure AppLayer where
 /-- A setup for the stored service type is discarded and treated as not
 received. -/
 @[req "REQ-36331-5.3.5.8-011" "REQ-36331-5.3.5.8-012"]
-def ignoreSetup (a : AppLayer) : AppLayer := { a with ignored := true }
+def ignoreSetup (a : AppLayer) (setup : Option Nat) : AppLayer :=
+  if a.serviceType.isSome && setup == a.serviceType then { a with ignored := true } else a
 
 /-- The stored service type is released: upper layers clear the configuration,
 reports are discarded and reporting stops. -/
 @[req "REQ-36331-5.3.5.8-013" "REQ-36331-5.3.5.8-014" "REQ-36331-5.3.5.8-015"
   "REQ-36331-5.3.5.8-016"]
-def dropServiceType (a : AppLayer) : AppLayer :=
-  { a with serviceType := none, cleared := true, discardReports := true, reporting := false }
+def dropServiceType (a : AppLayer) (setup : Option Nat) : AppLayer :=
+  if a.serviceType.isSome && setup != a.serviceType then
+    { a with serviceType := none, cleared := true, discardReports := true, reporting := false }
+  else a
 
 /-- A setup for the stored service type is ignored; otherwise a stored service
 type is released. -/
 def appLayer (stored setup : Option Nat) (reporting : Bool) : AppLayer :=
-  let current : AppLayer := { serviceType := stored, reporting }
-  if stored.isSome && setup == stored then ignoreSetup current
-  else if stored.isSome then dropServiceType current
-  else current
+  dropServiceType (ignoreSetup { serviceType := stored, reporting } setup) setup
 
 /-- Where the values of T301, T310, T311, N310 and N311 come from. -/
 inductive TimerSource

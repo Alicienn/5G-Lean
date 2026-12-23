@@ -365,7 +365,6 @@ import FiveGLean.TS38331.PagingRest
 import FiveGLean.TS38331.SuccessHoContent
 import FiveGLean.TS38331.SyncRefSelection
 import FiveGLean.TS38331.CapabilityBands
-import FiveGLean.TS38331.VisitedCells
 import FiveGLean.TS38331.SidelinkReportContent
 import FiveGLean.TS38331.InterNodeInclusion
 import FiveGLean.TS38331.MeasTimers
@@ -919,6 +918,7 @@ import FiveGLean.TS38212.UciEncodingLengthRows
 import FiveGLean.TS38212.UciEncodingLengths
 import FiveGLean.TS38212.UciMux
 import FiveGLean.TS38212.UciMuxTests
+import FiveGLean.TS38212.MuxVectors
 import FiveGLean.TS38212.UciPusch
 import FiveGLean.TS38212.UlFieldRows
 import FiveGLean.TS38212.UlFieldValues
@@ -1326,6 +1326,7 @@ import FiveGLean.TS24301.TauAbnormal
 import FiveGLean.TS24301.TauRejectTests
 import FiveGLean.TS24301.TauCombined
 import FiveGLean.TS24301.TauCombinedReject
+import FiveGLean.TS24301.TauShared
 import FiveGLean.TS24301.TauCombinedTests
 import FiveGLean.TS24301.Detach
 import FiveGLean.TS24301.DetachTests

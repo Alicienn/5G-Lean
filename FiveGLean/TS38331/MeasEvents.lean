@@ -30,7 +30,7 @@ open FiveGLean.Spec
 /-! ### Single-cell events A1 and A2 (serving cell) -/
 
 /-- Event A1 entering condition A1-1: `Ms - Hys > Thresh`. -/
-@[req "REQ-38331-5.5.4.2-001" "REQ-38331-5.5.4.2-002"]
+@[req "REQ-38331-5.5.4.2-002"]
 def a1Enter (ms hys thresh : Int) : Bool := decide (ms - hys > thresh)
 
 /-- Event A1 leaving condition A1-2: `Ms + Hys < Thresh`. -/
@@ -38,7 +38,7 @@ def a1Enter (ms hys thresh : Int) : Bool := decide (ms - hys > thresh)
 def a1Leave (ms hys thresh : Int) : Bool := decide (ms + hys < thresh)
 
 /-- Event A2 entering condition A2-1: `Ms + Hys < Thresh`. -/
-@[req "REQ-38331-5.5.4.3-001" "REQ-38331-5.5.4.3-002"]
+@[req "REQ-38331-5.5.4.3-002"]
 def a2Enter (ms hys thresh : Int) : Bool := decide (ms + hys < thresh)
 
 /-- Event A2 leaving condition A2-2: `Ms - Hys > Thresh`. -/
@@ -49,7 +49,7 @@ def a2Leave (ms hys thresh : Int) : Bool := decide (ms - hys > thresh)
 
 /-- Event A3 entering condition A3-1:
 `Mn + Ofn + Ocn - Hys > Mp + Ofp + Ocp + Off`. -/
-@[req "REQ-38331-5.5.4.4-001" "REQ-38331-5.5.4.4-002" "REQ-38331-5.5.4.4-004"]
+@[req "REQ-38331-5.5.4.4-002" "REQ-38331-5.5.4.4-004"]
 def a3Enter (mn ofn ocn mp ofp ocp hys off : Int) : Bool :=
   decide (mn + ofn + ocn - hys > mp + ofp + ocp + off)
 
@@ -60,7 +60,7 @@ def a3Leave (mn ofn ocn mp ofp ocp hys off : Int) : Bool :=
   decide (mn + ofn + ocn + hys < mp + ofp + ocp + off)
 
 /-- Event A4 entering condition A4-1: `Mn + Ofn + Ocn - Hys > Thresh`. -/
-@[req "REQ-38331-5.5.4.5-001" "REQ-38331-5.5.4.5-002"]
+@[req "REQ-38331-5.5.4.5-002"]
 def a4Enter (mn ofn ocn hys thresh : Int) : Bool := decide (mn + ofn + ocn - hys > thresh)
 
 /-- Event A4 leaving condition A4-2: `Mn + Ofn + Ocn + Hys < Thresh`. -/
@@ -68,7 +68,7 @@ def a4Enter (mn ofn ocn hys thresh : Int) : Bool := decide (mn + ofn + ocn - hys
 def a4Leave (mn ofn ocn hys thresh : Int) : Bool := decide (mn + ofn + ocn + hys < thresh)
 
 /-- Event A6 entering condition A6-1: `Mn + Ocn - Hys > Ms + Ocs + Off`. -/
-@[req "REQ-38331-5.5.4.7-001" "REQ-38331-5.5.4.7-002"]
+@[req "REQ-38331-5.5.4.7-002"]
 def a6Enter (mn ocn ms ocs hys off : Int) : Bool := decide (mn + ocn - hys > ms + ocs + off)
 
 /-- Event A6 leaving condition A6-2: `Mn + Ocn + Hys < Ms + Ocs + Off`. -/
@@ -76,7 +76,7 @@ def a6Enter (mn ocn ms ocs hys off : Int) : Bool := decide (mn + ocn - hys > ms 
 def a6Leave (mn ocn ms ocs hys off : Int) : Bool := decide (mn + ocn + hys < ms + ocs + off)
 
 /-- Event B1 entering condition B1-1: `Mn + Ofn + Ocn - Hys > Thresh`. -/
-@[req "REQ-38331-5.5.4.8-001" "REQ-38331-5.5.4.8-002"]
+@[req "REQ-38331-5.5.4.8-002"]
 def b1Enter (mn ofn ocn hys thresh : Int) : Bool := decide (mn + ofn + ocn - hys > thresh)
 
 /-- Event B1 leaving condition B1-2: `Mn + Ofn + Ocn + Hys < Thresh`. -/
@@ -87,7 +87,7 @@ def b1Leave (mn ofn ocn hys thresh : Int) : Bool := decide (mn + ofn + ocn + hys
 
 /-- Event A5 entering condition: both A5-1 (`Mp + Hys < Thresh1`) and A5-2
 (`Mn + Ofn + Ocn - Hys > Thresh2`) hold. -/
-@[req "REQ-38331-5.5.4.6-001" "REQ-38331-5.5.4.6-002" "REQ-38331-5.5.4.6-004"]
+@[req "REQ-38331-5.5.4.6-002" "REQ-38331-5.5.4.6-004"]
 def a5Enter (mp mn ofn ocn hys th1 th2 : Int) : Bool :=
   decide (mp + hys < th1) && decide (mn + ofn + ocn - hys > th2)
 
@@ -99,7 +99,7 @@ def a5Leave (mp mn ofn ocn hys th1 th2 : Int) : Bool :=
 
 /-- Event B2 entering condition: both B2-1 (`Mp + Hys < Thresh1`) and B2-2
 (`Mn + Ofn + Ocn - Hys > Thresh2`) hold. -/
-@[req "REQ-38331-5.5.4.9-001" "REQ-38331-5.5.4.9-002"]
+@[req "REQ-38331-5.5.4.9-002"]
 def b2Enter (mp mn ofn ocn hys th1 th2 : Int) : Bool :=
   decide (mp + hys < th1) && decide (mn + ofn + ocn - hys > th2)
 

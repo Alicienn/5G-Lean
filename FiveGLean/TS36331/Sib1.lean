@@ -154,6 +154,14 @@ structure Present where
 /-- Keep the items whose flag holds. -/
 def kept (l : List (Bool × Indication)) : List Indication := (l.filter (·.1)).map (·.2)
 
+/-- What is forwarded from a cell on a supported band. -/
+@[req "REQ-36331-5.2.2.7-013" "REQ-36331-5.2.2.7-014"]
+def forwardedIdentity (main : Nat) (multi : List Nat) (supported dlOnly : Nat → Bool)
+    (multiBandUe : Bool) : List Indication :=
+  if bandSupported main multi supported dlOnly multiBandUe then
+    [.cellIdentity, .trackingAreaCode]
+  else []
+
 /-- A UE in `RRC_CONNECTED` outside T311 that supports multi-band cells
 disregards the frequency bands of a received SIB1. -/
 @[req "REQ-36331-5.2.2.7-007"]

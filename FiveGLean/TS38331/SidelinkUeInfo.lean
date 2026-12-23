@@ -135,8 +135,7 @@ theorem stop_once {α : Type} [BEq α] [LawfulBEq α] (v : α) :
 theorem nothing_to_stop {α : Type} [BEq α] : due (α := α) none {} = none := rfl
 
 /-- Communication: reception frequencies and transmission resources. -/
-@[req "REQ-38331-5.8.3.2-014" "REQ-38331-5.8.3.2-015" "REQ-38331-5.8.3.2-016"
-  "REQ-38331-5.8.3.2-017"]
+@[req "REQ-38331-5.8.3.2-015" "REQ-38331-5.8.3.2-016" "REQ-38331-5.8.3.2-017"]
 def communicationReception (hasSib12 : Bool) (wanted : Option (List Nat))
     (last : Last (List Nat)) : Option (Send (List Nat)) :=
   if hasSib12 then due wanted last else none
@@ -209,7 +208,7 @@ structure SlCtx where
   u2uL3Transmit : Bool := false
   u2uL3Discovery : Bool := false
 
-@[req "REQ-38331-5.8.3.3-001" "REQ-38331-5.8.3.3-002"]
+@[req "REQ-38331-5.8.3.3-002"]
 def includesReceptionList (c : SlCtx) : Bool := c.hasSib12 && c.receive
 
 def includesTxResourceList (c : SlCtx) : Bool :=
@@ -226,20 +225,40 @@ structure Destination where
   peerCapability : Option Nat := none
   deriving Repr, DecidableEq
 
+/-- What the UE knows about a destination. -/
+structure PeerState where
+  identity : Nat
+  cast : Nat
+  frequencies : List Nat := []
+  /-- The synchronisation reference type in use on a frequency. -/
+  syncReference : Nat → Nat := fun _ => 0
+  peerCapability : Option Nat := none
+  /-- Bidirectional bearers were set up by `RRCReconfigurationSidelink`. -/
+  establishedByPeer : Bool := false
+  rlcModes : List Nat := []
+  qos : List Nat := []
+
+/-- The frequencies of a destination, the synchronisation reference type in use
+on each, and the peer's capability if any. -/
+@[req "REQ-38331-5.8.3.3-007" "REQ-38331-5.8.3.3-008" "REQ-38331-5.8.3.3-009"]
+def interestFields (p : PeerState) : List Nat × List Nat × Option Nat :=
+  (p.frequencies, p.frequencies.map p.syncReference, p.peerCapability)
+
+/-- The entry of a destination: RLC modes only for bearers that the peer set
+up. -/
 @[req "REQ-38331-5.8.3.3-003" "REQ-38331-5.8.3.3-004" "REQ-38331-5.8.3.3-005"
   "REQ-38331-5.8.3.3-006"]
-def txResourceList (c : SlCtx) (destinations : List Destination) : Option (List Destination) :=
-  if includesTxResourceList c then some destinations else none
+def destinationEntry (p : PeerState) : Destination :=
+  { identity := p.identity, cast := p.cast,
+    rlcModes := if p.establishedByPeer then p.rlcModes else [], qosProfiles := p.qos,
+    frequencies := (interestFields p).1, syncTypes := (interestFields p).2.1,
+    peerCapability := (interestFields p).2.2 }
 
-/-- The frequency and synchronisation fields of a destination. -/
-@[req "REQ-38331-5.8.3.3-007" "REQ-38331-5.8.3.3-008" "REQ-38331-5.8.3.3-009"
-  "REQ-38331-5.8.3.3-010"]
-def fillDestination (identity cast : Nat) (frequencies syncTypes : List Nat)
-    (peerCapability : Option Nat) : Destination :=
-  { identity, cast, frequencies, syncTypes, peerCapability }
+def txResourceList (c : SlCtx) (peers : List PeerState) : Option (List Destination) :=
+  if includesTxResourceList c then some (peers.map destinationEntry) else none
 
 /-- Nothing is requested without the cell's sidelink configuration. -/
-theorem no_request_without_sib12 (c : SlCtx) (d : List Destination) (h : c.hasSib12 = false) :
+theorem no_request_without_sib12 (c : SlCtx) (d : List PeerState) (h : c.hasSib12 = false) :
     txResourceList c d = none := by
   simp [txResourceList, includesTxResourceList, h]
 
@@ -330,29 +349,38 @@ def relayRequest (i : RelayInfo) : RelayRequest :=
     pagingIdentityList := if i.lastRelay then i.indirectChildPaging else [],
     peerCapability := i.peerCapability, ueType := .relayUE }
 
+/-- An intermediate relay sends no paging identity of its own child, and only
+the last relay lists those of indirect children. -/
 @[req "REQ-38331-5.8.3.3-030" "REQ-38331-5.8.3.3-031" "REQ-38331-5.8.3.3-032"
   "REQ-38331-5.8.3.3-033"]
-def remoteRequest (frequencies syncTypes : List Nat) (peerCapability : Option Nat) : RelayRequest :=
-  { destination := none, frequencies, syncTypes, peerCapability, ueType := .remoteUE }
+theorem relay_request_paging (i : RelayInfo) :
+    (relayRequest i).pagingIdentity = (if i.intermediate then none else i.childPaging) ∧
+      (relayRequest i).pagingIdentityList = (if i.lastRelay then i.indirectChildPaging else []) ∧
+      (relayRequest i).peerCapability = i.peerCapability ∧ (relayRequest i).ueType = .relayUE :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 @[req "REQ-38331-5.8.3.3-034" "REQ-38331-5.8.3.3-035" "REQ-38331-5.8.3.3-036"
   "REQ-38331-5.8.3.3-037"]
+def remoteRequest (frequencies syncTypes : List Nat) (peerCapability : Option Nat) : RelayRequest :=
+  { destination := none, frequencies, syncTypes, peerCapability, ueType := .remoteUE }
+
 theorem remote_request_has_no_paging (f s : List Nat) (p : Option Nat) :
-    (remoteRequest f s p).ueType = .remoteUE ∧ (remoteRequest f s p).pagingIdentity = none ∧
-      (remoteRequest f s p).destination = none :=
-  ⟨rfl, rfl, rfl⟩
+    (remoteRequest f s p).pagingIdentity = none ∧ (remoteRequest f s p).destination = none :=
+  ⟨rfl, rfl⟩
 
 /-- L3 U2N relay communication destinations. -/
 @[req "REQ-38331-5.8.3.3-038" "REQ-38331-5.8.3.3-039" "REQ-38331-5.8.3.3-040"
-  "REQ-38331-5.8.3.3-041"]
-def l3Destination (identity cast : Nat) (rlcModes qosProfiles : List Nat) : Destination :=
-  { identity, cast, rlcModes, qosProfiles }
-
-@[req "REQ-38331-5.8.3.3-042" "REQ-38331-5.8.3.3-043" "REQ-38331-5.8.3.3-044"
   "REQ-38331-5.8.3.3-045"]
-def l3Complete (d : Destination) (frequencies syncTypes : List Nat) (peerCapability : Option Nat)
-    (relay : Bool) : Destination × UeType :=
-  ({ d with frequencies, syncTypes, peerCapability }, if relay then .relayUE else .remoteUE)
+def l3Entry (p : PeerState) (relay : Bool) : Destination × UeType :=
+  (destinationEntry p, if relay then .relayUE else .remoteUE)
+
+@[req "REQ-38331-5.8.3.3-041" "REQ-38331-5.8.3.3-042" "REQ-38331-5.8.3.3-043"
+  "REQ-38331-5.8.3.3-044"]
+theorem l3_entry_fields (p : PeerState) (relay : Bool) :
+    (l3Entry p relay).1.qosProfiles = p.qos ∧ (l3Entry p relay).1.frequencies = p.frequencies ∧
+      (l3Entry p relay).1.syncTypes = p.frequencies.map p.syncReference ∧
+      (l3Entry p relay).1.peerCapability = p.peerCapability :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The second hop of a L2 U2U relay. -/
 structure U2uSecondHop where
@@ -361,19 +389,36 @@ structure U2uSecondHop where
   syncTypes : List Nat
   peerCapability : Option Nat
   sourceUeIdentity : Nat
-  perSlrbQos : List Nat
+  /-- End-to-end SLRB index and second-hop QoS. -/
+  perSlrbQos : List (Nat × Nat)
   rlcModes : List Nat
   deriving Repr, DecidableEq
 
+/-- What the relay reports for the target Remote UE `p` of the source `source`,
+from the end-to-end SLRBs that the source announced. -/
 @[req "REQ-38331-5.8.3.3-046" "REQ-38331-5.8.3.3-047" "REQ-38331-5.8.3.3-048"
   "REQ-38331-5.8.3.3-049"]
-def u2uRelayRequest (destination : Nat) (frequencies syncTypes : List Nat)
-    (peerCapability : Option Nat) (source : Nat) (qos rlcModes : List Nat) : U2uSecondHop :=
-  ⟨destination, frequencies, syncTypes, peerCapability, source, qos, rlcModes⟩
+def u2uRelayRequest (p : PeerState) (source : Nat) (received : List (Nat × Nat))
+    (secondHop : Nat → Nat) : U2uSecondHop :=
+  { destination := p.identity, frequencies := p.frequencies,
+    syncTypes := p.frequencies.map p.syncReference, peerCapability := p.peerCapability,
+    sourceUeIdentity := source,
+    perSlrbQos := received.map fun r => (r.1, secondHop r.2),
+    rlcModes := if p.establishedByPeer then p.rlcModes else [] }
 
-@[req "REQ-38331-5.8.3.3-050" "REQ-38331-5.8.3.3-051" "REQ-38331-5.8.3.3-052"]
-def u2uRelayIdentifies (r : U2uSecondHop) : Nat × List Nat × List Nat :=
-  (r.sourceUeIdentity, r.perSlrbQos, r.rlcModes)
+/-- The reported SLRB identities are the end-to-end indices received. -/
+@[req "REQ-38331-5.8.3.3-050" "REQ-38331-5.8.3.3-051"]
+theorem u2u_relay_identities (p : PeerState) (source : Nat) (received : List (Nat × Nat))
+    (f : Nat → Nat) :
+    (u2uRelayRequest p source received f).sourceUeIdentity = source ∧
+      (u2uRelayRequest p source received f).perSlrbQos.map (·.1) = received.map (·.1) := by
+  simp [u2uRelayRequest, Function.comp_def]
+
+@[req "REQ-38331-5.8.3.3-052"]
+theorem u2u_relay_rlc_modes (p : PeerState) (source : Nat) (received : List (Nat × Nat))
+    (f : Nat → Nat) (h : p.establishedByPeer = false) :
+    (u2uRelayRequest p source received f).rlcModes = [] := by
+  simp [u2uRelayRequest, h]
 
 /-- The first hop of a L2 U2U remote UE. -/
 structure U2uFirstHop where
@@ -387,21 +432,37 @@ structure U2uFirstHop where
   targetCapability : Option Nat
   deriving Repr, DecidableEq
 
+/-- The request towards the relay, with the first-hop split that the relay
+answered for this target. -/
 @[req "REQ-38331-5.8.3.3-053" "REQ-38331-5.8.3.3-054" "REQ-38331-5.8.3.3-055"
   "REQ-38331-5.8.3.3-056"]
-def u2uRemoteRequest (destination : Nat) (frequencies syncTypes : List Nat)
-    (relayCapability : Option Nat) (target : Nat) (qos split : List Nat)
-    (targetCapability : Option Nat) : U2uFirstHop :=
-  ⟨destination, frequencies, syncTypes, relayCapability, target, qos, split, targetCapability⟩
+def u2uRemoteRequest (relay target : PeerState) (split : List (Nat × List Nat)) : U2uFirstHop :=
+  { destination := relay.identity, frequencies := relay.frequencies,
+    syncTypes := relay.frequencies.map relay.syncReference,
+    relayCapability := relay.peerCapability, targetUe := target.identity,
+    endToEndQos := target.qos, perHopSplit := (split.lookup target.identity).getD [],
+    targetCapability := target.peerCapability }
 
 @[req "REQ-38331-5.8.3.3-057" "REQ-38331-5.8.3.3-058" "REQ-38331-5.8.3.3-059"
   "REQ-38331-5.8.3.3-060"]
-def u2uRemoteTarget (r : U2uFirstHop) : Nat × List Nat × List Nat × Option Nat :=
-  (r.targetUe, r.endToEndQos, r.perHopSplit, r.targetCapability)
+theorem u2u_remote_target (relay target : PeerState) (split : List (Nat × List Nat)) :
+    (u2uRemoteRequest relay target split).targetUe = target.identity ∧
+      (u2uRemoteRequest relay target split).endToEndQos = target.qos ∧
+      (u2uRemoteRequest relay target split).perHopSplit =
+        (split.lookup target.identity).getD [] ∧
+      (u2uRemoteRequest relay target split).targetCapability = target.peerCapability :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
-@[req "REQ-38331-5.8.3.3-061" "REQ-38331-5.8.3.3-062"]
-def drxContents (accepted : Option Nat) (interestedQos : List Nat) : Option Nat × List Nat :=
-  (accepted, interestedQos)
+/-- A DRX configuration from the peer is reported once accepted. -/
+@[req "REQ-38331-5.8.3.3-061"]
+def reportedDrxConfig (fromPeer : Option Nat) (accepted : Bool) : Option Nat :=
+  if accepted then fromPeer else none
+
+/-- The QoS profiles of the services of interest to which sidelink DRX
+applies. -/
+@[req "REQ-38331-5.8.3.3-062"]
+def drxInterestProfiles (services : List (Nat × Bool)) : List Nat :=
+  (services.filter (·.2)).map (·.1)
 
 /-! ## Examples -/
 

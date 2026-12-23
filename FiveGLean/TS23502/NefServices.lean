@@ -6,7 +6,7 @@ import FiveGLean.Core.Spec
 /-!
 # TS 23.502: NEF services (clauses 5.1.1 and 5.2.6)
 
-The optional information of the service operations as catalogues, and the rules
+Information items of the service operations as catalogues, and the rules
 those operations impose as executable functions.
 -/
 

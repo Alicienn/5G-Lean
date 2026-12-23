@@ -187,7 +187,8 @@ def pairNeed : Purpose → Option Need
   | _ => none
 
 /-- When the first report of a `purpose` configuration is sent. -/
-@[req "REQ-36331-5.5.4.1-076" "REQ-36331-5.5.4.1-078" "REQ-36331-5.5.4.1-079"]
+@[req "REQ-36331-5.5.4.1-076" "REQ-36331-5.5.4.1-078" "REQ-36331-5.5.4.1-079"
+  "REQ-36331-5.5.4.1-084"]
 def need (f : First) : Option Need :=
   match f.purpose with
   | .location | .sidelink | .sensing => pairNeed f.purpose
@@ -221,7 +222,7 @@ theorem amount_one (f : First) (h : f.purpose = .strongestCells) (h1 : f.stronge
 
 /-- A first measurement result creates the entry; the report is sent once what
 the purpose waits for is available. -/
-@[req "REQ-36331-5.5.4.1-074" "REQ-36331-5.5.4.1-075" "REQ-36331-5.5.4.1-084"]
+@[req "REQ-36331-5.5.4.1-074" "REQ-36331-5.5.4.1-075"]
 def firstReport (f : First) (measured : Bool) (available : Need → Bool) : List Action :=
   match need f with
   | some n =>

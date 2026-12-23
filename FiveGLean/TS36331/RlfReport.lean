@@ -114,8 +114,18 @@ def failedPCell (c : Context) : Option (Nat ⊕ (Nat × Nat)) × Option Nat :=
     | none => if c.nbIot then none else some (.inr c.physical),
     if c.nbIot then none else c.tac)
 
+/-- `connectionFailureType`. -/
+inductive FailureType
+  | rlf
+  deriving Repr, DecidableEq
+
+/-- The failure type of a radio link failure, not set in NB-IoT. -/
+@[req "REQ-36331-5.3.11.3-039"]
+def connectionFailureType (c : Context) : Option FailureType :=
+  if c.nbIot then none else some .rlf
+
 /-- Failure type, C-RNTI and cause, none of them in NB-IoT. -/
-@[req "REQ-36331-5.3.11.3-039" "REQ-36331-5.3.11.3-040" "REQ-36331-5.3.11.3-041"]
+@[req "REQ-36331-5.3.11.3-040" "REQ-36331-5.3.11.3-041"]
 def failureType (c : Context) : Bool × Option Nat × Option Nat :=
   (!c.nbIot, if c.nbIot then none else some c.crnti, if c.nbIot then none else some c.cause)
 

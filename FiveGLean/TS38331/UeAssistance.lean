@@ -140,8 +140,24 @@ def bfdRelaxationState : Rule :=
 @[req "REQ-38331-5.7.4.2-019"]
 def scgDeactivation : Rule := { timer := some "T346i", gateFirst := true }
 
-@[req "REQ-38331-5.7.4.2-022"]
 def propagationDelayDifference : Rule := { firstNeedsPreference := false, mandatory := true }
+
+/-- The report is due once configured if none was sent since, or when the
+difference to a neighbour cell moved by more than `threshPropDelayDiff`. Each
+neighbour is given as current and last reported difference. -/
+@[req "REQ-38331-5.7.4.2-022"]
+def propagationDelayDue (configured sentSinceConfigured : Bool) (threshold : Nat)
+    (neighbours : List (Int × Int)) : Bool :=
+  configured &&
+    (!sentSinceConfigured || neighbours.any fun n => threshold < (n.1 - n.2).natAbs)
+
+/-- After a report, unchanged differences trigger nothing. -/
+theorem unchanged_delays_not_reported (threshold : Nat) (l : List Int) :
+    propagationDelayDue true true threshold (l.map fun x => (x, x)) = false := by
+  simp [propagationDelayDue]
+
+#guard propagationDelayDue true true 5 [(20, 14)]
+#guard !propagationDelayDue true true 5 [(20, 15)]
 
 @[req "REQ-38331-5.7.4.2-023"]
 def multiRx : Rule := { timer := some "T346m", gateFirst := true }
@@ -206,7 +222,6 @@ def loggedDataDue (memoryFull lowPower : Bool) (amount : Nat) (threshold : Optio
   memoryFull || lowPower || threshold.any (· ≤ amount)
 
 /-- Initiating the procedure looks at each configured indication. -/
-@[req "REQ-38331-5.7.4.2-035"]
 def dueIndications (slots : List (Rule × Slot × Nat)) : List Rule :=
   (slots.filter fun x => due x.1 x.2.1 x.2.2).map (·.1)
 
@@ -243,71 +258,97 @@ structure Overheating where
   mimoFr22 : Option (Nat × Nat) := none
   deriving Repr, DecidableEq
 
+/- Each value is included only while the UE is overheated and prefers that
+reduction. -/
+
 @[req "REQ-38331-5.7.4.3-003" "REQ-38331-5.7.4.3-004" "REQ-38331-5.7.4.3-005"]
-def ccPart (p : Overheating) : Overheating := { maxCcs := p.maxCcs }
+def ccPart (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.maxCcs else none
 
 @[req "REQ-38331-5.7.4.3-006" "REQ-38331-5.7.4.3-007" "REQ-38331-5.7.4.3-008"]
-def bwFr1Part (p : Overheating) : Overheating := { maxBwFr1 := p.maxBwFr1 }
+def bwFr1Part (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.maxBwFr1 else none
 
 @[req "REQ-38331-5.7.4.3-009" "REQ-38331-5.7.4.3-010" "REQ-38331-5.7.4.3-011"]
-def bwFr21Part (p : Overheating) : Overheating := { maxBwFr21 := p.maxBwFr21 }
+def bwFr21Part (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.maxBwFr21 else none
 
 @[req "REQ-38331-5.7.4.3-012" "REQ-38331-5.7.4.3-013" "REQ-38331-5.7.4.3-014"]
-def bwFr22Part (p : Overheating) : Overheating := { maxBwFr22 := p.maxBwFr22 }
+def bwFr22Part (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.maxBwFr22 else none
 
 @[req "REQ-38331-5.7.4.3-015" "REQ-38331-5.7.4.3-016" "REQ-38331-5.7.4.3-017"]
-def mimoFr1Part (p : Overheating) : Overheating := { mimoFr1 := p.mimoFr1 }
+def mimoFr1Part (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.mimoFr1 else none
 
 @[req "REQ-38331-5.7.4.3-018" "REQ-38331-5.7.4.3-019" "REQ-38331-5.7.4.3-020"]
-def mimoFr21Part (p : Overheating) : Overheating := { mimoFr21 := p.mimoFr21 }
+def mimoFr21Part (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.mimoFr21 else none
 
 @[req "REQ-38331-5.7.4.3-021" "REQ-38331-5.7.4.3-022" "REQ-38331-5.7.4.3-023"]
-def mimoFr22Part (p : Overheating) : Overheating := { mimoFr22 := p.mimoFr22 }
+def mimoFr22Part (overheated : Bool) (p : Overheating) : Option (Nat × Nat) :=
+  if overheated then p.mimoFr22 else none
 
 /-- The IE, put together from the parts; it is empty once the overheating is
 over. -/
 @[req "REQ-38331-5.7.4.3-024"]
 def overheatingIe (overheated : Bool) (p : Overheating) : Overheating :=
-  if overheated then
-    { maxCcs := (ccPart p).maxCcs, maxBwFr1 := (bwFr1Part p).maxBwFr1,
-      maxBwFr21 := (bwFr21Part p).maxBwFr21, maxBwFr22 := (bwFr22Part p).maxBwFr22,
-      mimoFr1 := (mimoFr1Part p).mimoFr1, mimoFr21 := (mimoFr21Part p).mimoFr21,
-      mimoFr22 := (mimoFr22Part p).mimoFr22 }
-  else {}
+  { maxCcs := ccPart overheated p, maxBwFr1 := bwFr1Part overheated p,
+    maxBwFr21 := bwFr21Part overheated p, maxBwFr22 := bwFr22Part overheated p,
+    mimoFr1 := mimoFr1Part overheated p, mimoFr21 := mimoFr21Part overheated p,
+    mimoFr22 := mimoFr22Part overheated p }
 
 /-- The IE reports exactly the preferences while overheating. -/
 theorem overheating_ie_complete (p : Overheating) : overheatingIe true p = p := rfl
 
 theorem no_overheating_empty (p : Overheating) : overheatingIe false p = {} := rfl
 
-/-! For the SCG in (NG)EN-DC the same fields are set, restricted to the SCG
-carriers, the PSCell counting as one of them. -/
+/-! For the SCG in (NG)EN-DC the same fields are set from the preferences for
+the SCG, the PSCell counting as one of its cells. -/
 
-@[req "REQ-38331-5.7.4.3-044" "REQ-38331-5.7.4.3-045" "REQ-38331-5.7.4.3-046"
+/-- The UE has one set of preferences for each cell group. -/
+structure Preferences where
+  mcg : Overheating := {}
+  scg : Overheating := {}
+
+@[req "REQ-38331-5.7.4.3-045" "REQ-38331-5.7.4.3-046"
   "REQ-38331-5.7.4.3-047"]
-def scgOverheatingCcs (sCellsDl sCellsUl : Nat) : Overheating :=
-  { maxCcs := some (sCellsDl + 1, sCellsUl + 1) }
+def scgOverheatingCcs (overheated : Bool) (sCells : Option (Nat × Nat)) : Option (Nat × Nat) :=
+  if overheated then sCells.map fun c => (c.1 + 1, c.2 + 1) else none
 
 @[req "REQ-38331-5.7.4.3-048" "REQ-38331-5.7.4.3-049" "REQ-38331-5.7.4.3-050"]
-def scgBwFr1 (p : Overheating) : Overheating := bwFr1Part p
+def scgBwFr1 (overheated : Bool) (p : Preferences) : Option (Nat × Nat) :=
+  bwFr1Part overheated p.scg
 
 @[req "REQ-38331-5.7.4.3-051" "REQ-38331-5.7.4.3-052" "REQ-38331-5.7.4.3-053"]
-def scgBwFr21 (p : Overheating) : Overheating := bwFr21Part p
+def scgBwFr21 (overheated : Bool) (p : Preferences) : Option (Nat × Nat) :=
+  bwFr21Part overheated p.scg
 
 @[req "REQ-38331-5.7.4.3-054" "REQ-38331-5.7.4.3-055" "REQ-38331-5.7.4.3-056"]
-def scgBwFr22 (p : Overheating) : Overheating := bwFr22Part p
+def scgBwFr22 (overheated : Bool) (p : Preferences) : Option (Nat × Nat) :=
+  bwFr22Part overheated p.scg
 
 @[req "REQ-38331-5.7.4.3-057" "REQ-38331-5.7.4.3-058" "REQ-38331-5.7.4.3-059"]
-def scgMimoFr1 (p : Overheating) : Overheating := mimoFr1Part p
+def scgMimoFr1 (overheated : Bool) (p : Preferences) : Option (Nat × Nat) :=
+  mimoFr1Part overheated p.scg
 
 @[req "REQ-38331-5.7.4.3-060" "REQ-38331-5.7.4.3-061" "REQ-38331-5.7.4.3-062"]
-def scgMimoFr21 (p : Overheating) : Overheating := mimoFr21Part p
+def scgMimoFr21 (overheated : Bool) (p : Preferences) : Option (Nat × Nat) :=
+  mimoFr21Part overheated p.scg
+
+/-- The MCG preferences do not enter the SCG report. -/
+theorem scg_report_ignores_mcg (v : Bool) (a b c : Overheating) :
+    scgBwFr1 v { mcg := a, scg := c } = scgBwFr1 v { mcg := b, scg := c } := rfl
 
 /-! ## Other contents -/
 
-/-- A delay budget report carries the desired value. -/
-@[req "REQ-38331-5.7.4.3-001" "REQ-38331-5.7.4.3-002"]
-def delayBudgetContents (desired : Int) : Int := desired
+inductive DelayBudgetReport where
+  | type1 (milliseconds : Int)
+  deriving Repr, DecidableEq
+
+/-- A delay budget report is of type 1 and carries the desired value. -/
+@[req "REQ-38331-5.7.4.3-002"]
+def delayBudgetContents (desired : Int) : DelayBudgetReport := .type1 desired
 
 /-- Affected carriers are candidate frequencies with an IDC problem. -/
 @[req "REQ-38331-5.7.4.3-025"]
@@ -331,17 +372,40 @@ def combinationsToList (wlanOrBluetooth includeOptional : Bool) (affected : List
   if wlanOrBluetooth then affected.filter (!·.nrDc)
   else if includeOptional then affected else []
 
-/-- Affected ranges, and combinations of them, go in their own lists. -/
-@[req "REQ-38331-5.7.4.3-029" "REQ-38331-5.7.4.3-030" "REQ-38331-5.7.4.3-031"]
-def idcExtraFields (ranges rangeCombinations tdm : Bool) : List String :=
-  (if ranges then ["affectedCarrierFreqRangeList"] else [])
-    ++ (if rangeCombinations then ["affectedCarrierFreqRangeCombList"] else [])
-    ++ (if tdm then ["idc-TDM-Assistance"] else [])
+/-- A frequency range, by its limits. -/
+abbrev Range := Nat × Nat
 
-@[req "REQ-38331-5.7.4.3-032" "REQ-38331-5.7.4.3-033" "REQ-38331-5.7.4.3-034"]
-def sidelinkContents (communication positioning : Bool) : List String :=
-  (if communication then ["sl-UE-AssistanceInformationNR"] else [])
-    ++ (if positioning then ["sl-PRS-UE-AssistanceInformationNR"] else [])
+structure IdcRanges where
+  rangeList : List Range
+  combinationList : List (List Range)
+  tdm : Option Nat
+  deriving Repr, DecidableEq
+
+/-- Each affected range gets an entry, as does each supported combination with
+an affected range; TDM assistance is added when the UE has some to propose. -/
+@[req "REQ-38331-5.7.4.3-029" "REQ-38331-5.7.4.3-030" "REQ-38331-5.7.4.3-031"]
+def idcRangeContents (ranges : List Range) (supported : List (List Range))
+    (affected : Range → Bool) (tdm : Option Nat) : IdcRanges :=
+  { rangeList := ranges.filter affected,
+    combinationList := supported.filter (·.any affected), tdm }
+
+theorem listed_ranges_are_affected (r : List Range) (c : List (List Range)) (f : Range → Bool)
+    (t : Option Nat) : ∀ x ∈ (idcRangeContents r c f t).rangeList, f x = true := fun _ h =>
+  (List.mem_filter.mp h).2
+
+structure SidelinkAssistance where
+  /-- `sl-UE-AssistanceInformationNR`. -/
+  communication : Option Nat
+  /-- `sl-PRS-UE-AssistanceInformationNR`. -/
+  positioning : Option Nat
+  deriving Repr, DecidableEq
+
+/-- Each part is included when the report is for that service. -/
+@[req "REQ-38331-5.7.4.3-033" "REQ-38331-5.7.4.3-034"]
+def sidelinkContents (forCommunication forPositioning : Bool) (trafficPatterns prsPattern : Nat) :
+    SidelinkAssistance :=
+  { communication := if forCommunication then some trafficPatterns else none,
+    positioning := if forPositioning then some prsPattern else none }
 
 /-! ## Submission (5.7.4.3) -/
 
@@ -372,8 +436,7 @@ inductive Path where
   | default_
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.4.3-035" "REQ-38331-5.7.4.3-036" "REQ-38331-5.7.4.3-037"
-  "REQ-38331-5.7.4.3-043"]
+@[req "REQ-38331-5.7.4.3-036" "REQ-38331-5.7.4.3-037" "REQ-38331-5.7.4.3-043"]
 def submit (c : SubmitCtx) : Path :=
   if c.interRatSidelink then .srb1EutraIrat
   else if c.scgActivationReason then .srb1
@@ -387,13 +450,30 @@ where
     if c.scgConfigured then (if c.srb3 && !c.scgDeactivated then .srb3 else .nrMcgMrdc) else .srb1
 
 /-- SRB3 carries the message only for an activated SCG that has it. -/
-@[req "REQ-38331-5.7.4.3-038" "REQ-38331-5.7.4.3-039" "REQ-38331-5.7.4.3-040"
-  "REQ-38331-5.7.4.3-041"]
+@[req "REQ-38331-5.7.4.3-038" "REQ-38331-5.7.4.3-040"]
 theorem srb3_only_when_active (c : SubmitCtx) (h : submit c = .srb3) :
     c.srb3 = true ∧ c.scgDeactivated = false ∧ c.dc ≠ .none := by
   obtain ⟨a, b, d, e, f, g⟩ := c
   cases a <;> cases b <;> cases d <;> cases e <;> cases f <;> cases g <;>
     simp_all [submit, submit.enDcPath, submit.nrDcPath]
+
+/-- In (NG)EN-DC without a usable SRB3 the message is embedded for the E-UTRA
+MCG. -/
+@[req "REQ-38331-5.7.4.3-039"]
+theorem en_dc_without_srb3 (c : SubmitCtx) (h₁ : c.interRatSidelink = false)
+    (h₂ : c.scgActivationReason = false) (h₃ : c.dc = .enDc)
+    (h₄ : (c.srb3 && !c.scgDeactivated) = false) : submit c = .eutraMcgMrdc := by
+  unfold submit
+  simp [h₁, h₂, h₃, submit.enDcPath, h₄]
+
+/-- In NR-DC without a usable SRB3 the message about the SCG is embedded for
+the NR MCG. -/
+@[req "REQ-38331-5.7.4.3-041"]
+theorem nr_dc_without_srb3 (c : SubmitCtx) (h₁ : c.interRatSidelink = false)
+    (h₂ : c.scgActivationReason = false) (h₃ : c.dc = .nrDc) (h₄ : c.scgConfigured = true)
+    (h₅ : (c.srb3 && !c.scgDeactivated) = false) : submit c = .nrMcgMrdc := by
+  unfold submit
+  simp [h₁, h₂, h₃, h₄, submit.nrDcPath, h₅]
 
 /-- In NR-DC an indication that concerns the MCG goes on SRB1. -/
 @[req "REQ-38331-5.7.4.3-042"]

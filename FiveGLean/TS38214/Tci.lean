@@ -416,7 +416,8 @@ inductive InitialQcl where
   | rachLessCandidate
   /-- SS/PBCH block of the random access of a RACH-based conditional LTM switch. -/
   | rachSsb
-  /-- SS/PBCH block or CSI-RS of the Reconfiguration with sync random access. -/
+  /-- SS/PBCH block or CSI-RS of the Reconfiguration with sync random access; for the uplink, the
+  spatial filter of the RAR-scheduled or MsgA PUSCH of that random access. -/
   | syncRs
   /-- SS/PBCH block of initial access. -/
   | initialSsb
@@ -594,6 +595,13 @@ def longOffsetQcl (c : PdschQclContext) : PdschQcl :=
     .schedulingCoresetFirst
   else .schedulingCoreset
 
+/-- With `sfnSchemePDSCH` and without `sfnSchemePDCCH`, the TCI field is expected to be present in
+DCI format 1_1 or 1_2 when the offset is at least `timeDurationForQCL`. -/
+@[req "REQ-38214-5.1.5-072"]
+def sfnPdschTciFieldExpected (sfnPdsch sfnPdcch : Bool) (format : TciDciFormat)
+    (offsetAtLeastThreshold : Bool) : Bool :=
+  sfnPdsch && !sfnPdcch && (format == .f11 || format == .f12) && offsetAtLeastThreshold
+
 /-- The QCL assumption of a PDSCH. Without any `typeD` state the indication of the
 DCI applies whatever the offset. -/
 @[req "REQ-38214-5.1.5-074" "REQ-38214-5.1.5-075" "REQ-38214-5.1.5-094"
@@ -616,7 +624,6 @@ theorem shortOffsetQcl_unified (c : PdschQclContext) (hu : c.unified = true)
 
 /-- With `sfnSchemePDSCH` but no `sfnSchemePDCCH`, DCI 1_1/1_2 is expected to carry the
 TCI field. -/
-@[req "REQ-38214-5.1.5-072"]
 theorem longOffsetQcl_sfnPdsch_needs_field (c : PdschQclContext) (hu : c.unified = false)
     (hf : c.tciFieldPresent = false) (hc : c.ccsDefaultBeam = false)
     (hp : c.sfnPdsch = true) (hn : c.sfnPdcch = false)

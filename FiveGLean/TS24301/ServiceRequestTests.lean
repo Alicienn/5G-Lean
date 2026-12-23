@@ -61,7 +61,8 @@ namespace FiveGLean.TS24301.ServiceRequest
 #guard t3449Update false true false
 #guard !t3449Update true true true
 #guard serviceAcceptAction false false == (false, true)
-#guard ueT3448FromAccept (some 0) false true == none
+#guard ueT3448FromAccept (some 3) (some 0) false true == ⟨some 3, false⟩
+#guard ueT3448FromAccept none (some 9) false true == ⟨some 9, true⟩
 #guard (cpMusimCompletion .q true).isSome
 #guard transportT3448Abnormal none false true true == (none, true)
 #guard (transportUeCompletion .b true).isSome
