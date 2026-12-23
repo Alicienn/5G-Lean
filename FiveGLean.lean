@@ -20,6 +20,7 @@ import FiveGLean.TS23402.RanRules
 import FiveGLean.TS23402.Selection
 import FiveGLean.TS23402.Session
 import FiveGLean.TS23402.Twan
+import FiveGLean.Core.Fingerprint
 import FiveGLean.Core.Spec
 import FiveGLean.Core.Optional
 import FiveGLean.TS26114.Sdp
