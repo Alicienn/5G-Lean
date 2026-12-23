@@ -1196,3 +1196,753 @@ link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.3.2.2-110	FiveGLean.TS24301.Tau.tauC
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.3.2.2-111	FiveGLean.TS24301.Tau.tauDisaster	19193b3abc84fe15	7bc72f0ba27813a8	6361e407d8dfef33	u.cases.contains .zj && disasterTrigger
 link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.3.2.2-112	FiveGLean.TS24301.Tau.tauDisaster	68aed59e909fb40f	7bc72f0ba27813a8	6361e407d8dfef33	the conditions on the determined PLMN and the GUTI mapped from it are missing
 link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.3.2.2-113	FiveGLean.TS24301.Tau.tauKeepDisaster	2783f915e171eb66	6f1b4facfc84f900	6c1bf9f656a7a9ab	registeredForDisaster && conditionApplies
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.2-006	FiveGLean.TS24301.Areas.capacity	af040bc52a78d64c	eea4796295e434f8	7db88392df11f50f	def capacity : Nat := 40
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.2-007	FiveGLean.TS24301.Areas.insert	42bc84732516190e	acd0818746da402c	3c0032e8f4fbfe47	if t ∈ l then l else if l.length < capacity then l ++ [t] else l.drop 1 ++ [t]
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.3.2-001	FiveGLean.TS24301.Areas.erase	c53e0121e4c7c053	c51fda0dc977d028	737f576ce0a9350f	erasing is modelled but not the storage of the two lists
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.2-002	FiveGLean.TS24301.Areas.erase	0c16a1257fb9756b	c51fda0dc977d028	737f576ce0a9350f	if e.valid then ⟨[], []⟩ else l
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.2-003	FiveGLean.TS24301.Areas.keepOnErase	fc4cdeebd32851fa	11bd3b11c5816ab4	a1a7c55521af4137	onlyEmergencyPdn && receivedFromNetwork
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.3.2-004	FiveGLean.TS24301.Areas.onCause	b3cc0449e707701b	e8e2bfdd4dcc836e	ecfd69386708eb9b	the update on ATTACH ACCEPT and TAU ACCEPT with forbidden TAIs and the S1 mode condition are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.3-001	FiveGLean.TS24301.Areas.s101Add	b0e5e70086ba62f7	69750c303027aa66	5f1f41ded8a1af53	else if l.length < n then l ++ [plmn] else l.drop 1 ++ [plmn]
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.3-003	FiveGLean.TS24301.Areas.s101Add	f9131a3ea0ceaf48	69750c303027aa66	5f1f41ded8a1af53	if !s101Cause cause || plmn ∈ l then l
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.3-004	FiveGLean.TS24301.Areas.s101Add	ef40d2629c6d44d4	69750c303027aa66	5f1f41ded8a1af53	let n := max size 1
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.3-005	FiveGLean.TS24301.Areas.s101Add	bf59e734d97f6b4a	69750c303027aa66	5f1f41ded8a1af53	else l.drop 1 ++ [plmn]
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.3-002	FiveGLean.TS24301.Areas.s101Erase	78e301c97797774b	64652d96d98e8ba7	50e7b52032afbf97	if switchOff || usimRemoved then [] else l
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.4-001	FiveGLean.TS24301.Areas.onPlmnEvent	cd92f99e95df9277	0a22a925e3e48cc8	2b7ab3147ac8a1a3	| .procedureEnd r => r
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.4-003	FiveGLean.TS24301.Areas.onPlmnEvent	ae46bd75edd83b57	0a22a925e3e48cc8	2b7ab3147ac8a1a3	| .procedureEnd r => r
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.4-004	FiveGLean.TS24301.Areas.onPlmnEvent	42b76a18ad987fdf	0a22a925e3e48cc8	2b7ab3147ac8a1a3	| .switchOff => l
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.4-005	FiveGLean.TS24301.Areas.onPlmnEvent	d0b7c70c93059d6e	0a22a925e3e48cc8	2b7ab3147ac8a1a3	| .usimRemoved | .deregisteredEmergencyOrRlos => []
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.4-002	FiveGLean.TS24301.Areas.sameForSelection	5cc20ce5f8aa5bca	a8b662fe0c387bb4	c0a68d1fda78b5eb	a = b || (a ∈ equivalent && b ∈ equivalent)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.8-001	FiveGLean.TS24301.Areas.onGutiDeleted	270448d52307065b	df93d7e49ef6f236	2ed9398fe82c31f3	if registered && lastS1 then
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.8-002	FiveGLean.TS24301.Areas.onGutiDeleted	c1bcfb124b86fb58	df93d7e49ef6f236	2ed9398fe82c31f3	deregistered := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.8-003	FiveGLean.TS24301.Areas.onGutiDeleted	d16aad608e54298a	df93d7e49ef6f236	2ed9398fe82c31f3	ksi := false, guti := false
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.3.10-001	FiveGLean.TS24301.Areas.evaluated	66bb578584c5cf3b	7bdf176b821abf09	b10f1a8ae0e53c37	the list omits ACDC although the sentence introduces all five mechanisms
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.10-002	FiveGLean.TS24301.Areas.evaluated	28b4002885975697	7bdf176b821abf09	b10f1a8ae0e53c37	[.accessClass, .csfbAndEab, .accessBarring]
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.10-003	FiveGLean.TS24301.Areas.evaluated	695c7a3607d06df1	7bdf176b821abf09	b10f1a8ae0e53c37	.csfbAndEab
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.10-006	FiveGLean.TS24301.Areas.evaluated	de2f794d938d4a74	7bdf176b821abf09	b10f1a8ae0e53c37	if mint then [.disasterRoaming] else []
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.10-004	FiveGLean.TS24301.Areas.evaluatedWith	5341375055e8b966	2d404ad59192e8c1	be8872d2a999ac8f	if acdc then [.acdc] else []
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.10-005	FiveGLean.TS24301.Areas.evaluatedWith	4f41f4883f3bf7b2	2d404ad59192e8c1	be8872d2a999ac8f	evaluated mint
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.3.18-001	FiveGLean.TS24301.Areas.mayRequestRlos	b10b16e6c3ca24d1	e633dca95c07ebe8	a8d87140543dfbaf	requires an authenticated UE although RLOS is offered to unauthenticated UEs and authenticated ones may also use it
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.3.18-003	FiveGLean.TS24301.Areas.mayRequestRlos	86ebce1e26dcf6e3	e633dca95c07ebe8	a8d87140543dfbaf	describes what broadcast information may carry, no behaviour of the UE
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.3.18-004	FiveGLean.TS24301.Areas.mayRequestRlos	3e981811fb4e460a	e633dca95c07ebe8	a8d87140543dfbaf	the function also refuses unauthenticated UEs, a condition the specification does not state
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.3.18-005	FiveGLean.TS24301.Areas.mayRequestRlos	fe483e369a29320c	e633dca95c07ebe8	a8d87140543dfbaf	the function also refuses unauthenticated UEs, a condition the specification does not state
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.3.18-002	FiveGLean.TS24301.Areas.emergencyFromRlos	667a066179e9e05e	7888b4d5fd0de1c5	aeafa0c1e68d4e47	pointer to the PLMN selection of TS 23.122
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.3.18-006	FiveGLean.TS24301.Areas.emergencyFromRlos	0c4467193ec5947e	7888b4d5fd0de1c5	aeafa0c1e68d4e47	if attachedForRlos then [.localDetach, .emergencyAttach]
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-001	FiveGLean.TS24301.AttachAbnormal.attachStartedWhenBarred	596488cf6c68173f	4bf33ee9fde153e3	6b34defc3824729b	!(wbS1 || nbS1)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-002	FiveGLean.TS24301.AttachAbnormal.attachStartedWhenBarred	1f4c2e980509b46c	4bf33ee9fde153e3	6b34defc3824729b	(nbS1 && exceptionalEvent) || !(wbS1 || nbS1)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-003	FiveGLean.TS24301.AttachAbnormal.attachStartedWhenBarred	214fdcdcacd94600	4bf33ee9fde153e3	6b34defc3824729b	(nbS1 && exceptionalEvent)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-004	FiveGLean.TS24301.AttachAbnormal.attachStartedAcdc	1a84e96800c26027	3ad08772419bb819	17fc0ca0cf4118d7	ueAcdc && (acdcApplicable ||
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-005	FiveGLean.TS24301.AttachAbnormal.attachStartedAcdc	cb7920d3adfcbc06	3ad08772419bb819	17fc0ca0cf4118d7	acdcApplicable || higherCategory
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-006	FiveGLean.TS24301.AttachAbnormal.attachStartedAcdc	34139a2eb994d992	3ad08772419bb819	17fc0ca0cf4118d7	higherCategory || categorizedAfterUncategorized
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-007	FiveGLean.TS24301.AttachAbnormal.caseAaRetry	dc70dc3adb609a4b	64e8222cecde9f1d	38ef2f64b43606cb	let n := counter + 1
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-008	FiveGLean.TS24301.AttachAbnormal.caseAaRetry	9d25010c07ca3d2a	64e8222cecde9f1d	38ef2f64b43606cb	the duration MinRetryTimer of T3411 is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.6-009	FiveGLean.TS24301.AttachAbnormal.caseAaRetry	f61a629ceb8684a4	64e8222cecde9f1d	38ef2f64b43606cb	the attach attempt counter must be set to 5 but the implementation counter is returned, and MaxRetryTimer is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-015	FiveGLean.TS24301.AttachAbnormal.mayCounterTo5ForCause19	e0f268340b6e01c3	c7016d59a6034bba	ae291bcdf7278e1b	!lowPriority && esmCause != 54
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-018	FiveGLean.TS24301.AttachAbnormal.counterTo5ForCause	41cb2cbc108c7013	8b1ab44f757ddfb4	18779b7e3e5b67a3	!emergencyAttach && [95, 96, 97, 99, 111].contains cause
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.6-019	FiveGLean.TS24301.AttachAbnormal.counterTo5ForCause	51932aee62bc005c	8b1ab44f757ddfb4	18779b7e3e5b67a3	pointer to the common procedure text
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-020	FiveGLean.TS24301.AttachAbnormal.reinitiatesOnTaChange	a97d2577bcbcdb68	78ea2c310fe1a7f6	bccf19fb2bf8adb7	returns a disjunction of two inputs, neither the abort nor the re-initiation
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-021	FiveGLean.TS24301.AttachAbnormal.reinitiatesOnTaChange	f8cc71a80624d301	78ea2c310fe1a7f6	bccf19fb2bf8adb7	returns a disjunction of two inputs, the border crossing before ATTACH COMPLETE and the re-initiation are not modelled
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-022	FiveGLean.TS24301.AttachAbnormal.reinitiatesOnTaChange	2cf0be275090b051	78ea2c310fe1a7f6	bccf19fb2bf8adb7	no GUTI is involved
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-025	FiveGLean.TS24301.AttachAbnormal.detachDuringAttach	5a3b1ce9e69cdaa5	32c5163d19750ca0	a9ff5158bcb7e51b	| none => .detachProgressedAttachAborted
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-026	FiveGLean.TS24301.AttachAbnormal.detachDuringAttach	c59fdd980a8093fd	32c5163d19750ca0	a9ff5158bcb7e51b	the local release of the NAS signalling connection is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-027	FiveGLean.TS24301.AttachAbnormal.detachDuringAttach	dc5ac1ccfda44e5d	32c5163d19750ca0	a9ff5158bcb7e51b	| some 2 => .detachIgnored
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-029	FiveGLean.TS24301.AttachAbnormal.restartsAttach	bf6add7d28f5659f	11f356906b6ec085	7ab388e9131f0fa3	negation of one input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-030	FiveGLean.TS24301.AttachAbnormal.esmFailureAction	00b0e05b6d43462e	5e4a998499263b00	462c9824af871f07	negation of one input, the detach with DETACH REQUEST is not modelled
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-031	FiveGLean.TS24301.AttachAbnormal.esmFailureAction	ed29585a8e6d89b6	5e4a998499263b00	462c9824af871f07	negation of one input, the choice between ATTACH COMPLETE with reject and detach is not modelled
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-033	FiveGLean.TS24301.AttachAbnormal.extendedWaitUsed	a8443e97923d1d88	f4aaa941d2b381cb	484c6b39a8b51923	a Boolean without the start of T3346 and the counter reset
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-034	FiveGLean.TS24301.AttachAbnormal.extendedWaitUsed	f4d275f3c08a0f09	f4aaa941d2b381cb	484c6b39a8b51923	a Boolean without the start of T3346 and the counter reset
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-035	FiveGLean.TS24301.AttachAbnormal.extendedWaitUsed	76f27d287d22bb5a	f4aaa941d2b381cb	484c6b39a8b51923	a Boolean without the start of T3346 and the counter reset
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-042	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Basic	ef18d1d67b23e463	0d2e01340a457125	88b23b06b7566793	the lead-in covers all exceptions but the function lists two of them
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-043	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Basic	fd245a890360efa6	0d2e01340a457125	88b23b06b7566793	ac1115 || emergency
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-044	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Basic	4b2f23cda7fa1791	0d2e01340a457125	88b23b06b7566793	ac1115 || emergency
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.6-049	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Basic	51932aee62bc005c	0d2e01340a457125	88b23b06b7566793	pointer to the common procedure text
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-045	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	9dd13c019c744b97	9d5352e161d1bdf1	9d48bd93e5a1b5b7	nbS1ExceptionData && allowedExceptionData && t3346NotForExceptionData
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-046	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	3ce1a4d5b4ccf85e	9d5352e161d1bdf1	9d48bd93e5a1b5b7	nbS1ExceptionData && allowedExceptionData && t3346NotForExceptionData
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-047	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	38c5e9445473f0c0	9d5352e161d1bdf1	9d48bd93e5a1b5b7	allowedExceptionData && t3346NotForExceptionData
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-048	FiveGLean.TS24301.AttachAbnormal.mayStartWhileT3346Other	573f96ee09aba668	9d5352e161d1bdf1	9d48bd93e5a1b5b7	attachWithoutLowPriority && t3346FromLowPriorityRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-050	FiveGLean.TS24301.AttachAbnormal.completeWithDummy	65be1bd60acf3e66	c82d768e716d8324	7b6a91bee3756753	emmRegWithoutPdn && dummyIncluded && pdnReject
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-051	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	ef18d1d67b23e463	a97227f3a8457991	eb6401082ad6b61b	ac1115 || emergency || withoutPdnRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-052	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	fd245a890360efa6	a97227f3a8457991	eb6401082ad6b61b	ac1115 || emergency || withoutPdnRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-053	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	2f748819f983a10a	a97227f3a8457991	eb6401082ad6b61b	ac1115 || emergency || withoutPdnRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-054	FiveGLean.TS24301.AttachAbnormal.mayStartWhileRestricted	75b6c767836a50b3	a97227f3a8457991	eb6401082ad6b61b	ac1115 || emergency || withoutPdnRequest
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.6-056	FiveGLean.TS24301.AttachAbnormal.attachCounterIncrement	fc33b39af2be2835	3394948f5668fcab	cef2fc04a393e797	does not increment for the cases that carry no Extended wait time at all
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-058	FiveGLean.TS24301.AttachAbnormal.counter5Effect	72ef837fca043879	3e26b882a2bcbe5e	d40798f6110989c7	startsT3402 := t3402Value != 0
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-065	FiveGLean.TS24301.AttachAbnormal.counter5Effect	1312010a2f0a00a9	3e26b882a2bcbe5e	d40798f6110989c7	expiryActions := t3402Value == 0
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-061	FiveGLean.TS24301.AttachAbnormal.selectsOtherRat	fad1554e774c291e	e9672ae8be73ffa8	56bb50a792c09e8f	an unnamed pair of Booleans, neither the obligation nor the attempt is stated
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6-062	FiveGLean.TS24301.AttachAbnormal.selectsOtherRat	78bec273742a5f76	e9672ae8be73ffa8	56bb50a792c09e8f	an unnamed pair of Booleans, neither the permission nor the attempt is stated
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-063	FiveGLean.TS24301.AttachAbnormal.mayDisableEutra	6741a3fc07cce5d3	ac4d1f8cf60f9eab	37708815604cb12f	selectsGeranUtran ||
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.6-064	FiveGLean.TS24301.AttachAbnormal.mayDisableEutra	0383353fb5586cf5	ac4d1f8cf60f9eab	37708815604cb12f	selectsNgRan && !noDisablingIn5gs
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-001	FiveGLean.TS24301.AttachAccept.mmeChecksRestrictions	2607ec85b06845ca	bd989d35240a3ddc	fedfda6c903039a3	(emergency && !restrictedByRegulation)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-003	FiveGLean.TS24301.AttachAccept.mmeChecksRestrictions	6a80789325effce8	bd989d35240a3ddc	fedfda6c903039a3	!((emergency && !restrictedByRegulation) || rlos)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-002	FiveGLean.TS24301.AttachAccept.appliesApnCongestionControl	afb6a0ac7530ec84	55e7a612a943d4e0	1346f72639cfc3ef	negation of one input, nothing to apply or withhold is modelled
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-004	FiveGLean.TS24301.AttachAccept.mmeAcceptStart	ab238c67f990096c	c689ed6d959f2e06	7f2ad961aa4f0573	{ sendsAccept := accepted, t3450Running := accepted }
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-006	FiveGLean.TS24301.AttachAccept.mayAcceptWithoutPdn	13ada72b27150fb0	79ba5331dbe338cd	e4841d52392b61c7	ueSupports && mmeSupportsAndRestricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-007	FiveGLean.TS24301.AttachAccept.mayAcceptWithoutPdn	aee8986451f4b58f	79ba5331dbe338cd	e4841d52392b61c7	mmeSupportsAndRestricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-008	FiveGLean.TS24301.AttachAccept.mayAcceptWithoutPdn	8726dffb3432ed5e	79ba5331dbe338cd	e4841d52392b61c7	!emergencyOrRlosAttach
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-009	FiveGLean.TS24301.AttachAccept.mayAcceptWithoutPdn	4477da72686335e1	79ba5331dbe338cd	e4841d52392b61c7	!emergencyOrRlosRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-010	FiveGLean.TS24301.AttachAccept.mayActivateDedicatedBearers	39a77eb868123c24	9b0225ca8a7d1802	dff309fbb73ba79b	wbS1 && !nbS1
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-011	FiveGLean.TS24301.AttachAccept.mayActivateDedicatedBearers	30a4963377ed6949	9b0225ca8a7d1802	dff309fbb73ba79b	wbS1 && !nbS1
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-012	FiveGLean.TS24301.AttachAccept.dummyMessageReturned	6381a1f0e5571dc6	56fdbf670a009766	827b6be5e4ac9443	ue && mme && dummyReceived
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-118	FiveGLean.TS24301.AttachAccept.dummyMessageReturned	6fc264f0dae954ed	56fdbf670a009766	827b6be5e4ac9443	ue && mme && dummyReceived
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-014	FiveGLean.TS24301.AttachAccept.emcBsBit	818396bc0a4ad9cd	0aa2c1e6674ba131	c7869954e8d7f537	!nbS1 && emergencySupported
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-015	FiveGLean.TS24301.AttachAccept.storedCapabilityOctets	a3f0df89bfa2731b	5bbbdc75cfb3b825	b50fb6f2e0567f9b	received.take maxLength
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-016	FiveGLean.TS24301.AttachAccept.mmeStoredDrx	ac029d07a824c29a	7678c590db35b803	9d188d0af98b3793	received.orElse (fun _ => stored)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-017	FiveGLean.TS24301.AttachAccept.mmeNegotiatedNbDrx	89215ffd627074b8	71ea52a955603c4c	85f9baf21d6255d3	an unnamed pair, neither the provided IE nor the stored value is named
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-018	FiveGLean.TS24301.AttachAccept.mmeNegotiatedNbDrx	1b9d6b4d3d14df56	71ea52a955603c4c	85f9baf21d6255d3	stores the requested parameter although the sentence requires the negotiated one
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-019	FiveGLean.TS24301.AttachAccept.smsOnlyAccepted	1ad87604c56c0e2b	a902c79b12e66060	2aa601a74069de47	a Boolean without the SMS only indication and the EPS only attach result
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-020	FiveGLean.TS24301.AttachAccept.includesExtendedDrx	80f1f0185c46b3b2	fbd6f7c17716f733	15eecc29dcf39bef	requested && supportedAndAccepted
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-021	FiveGLean.TS24301.AttachAccept.includesNegotiatedWus	a5893e2d9a3e929e	9498042fb9541234	668a8a4835f4489b	depends on the requested IE instead of UE and MME support, and neither determines nor stores the value
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-022	FiveGLean.TS24301.AttachAccept.includesNegotiatedWus	273d7310aafbf6b9	9498042fb9541234	668a8a4835f4489b	does not use the requested probability in determining the value
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-023	FiveGLean.TS24301.AttachAccept.taiListAssignable	4c53b806e774a95c	18e29479ffcdff4c	8a912a8bd12753ef	a check of a list, neither the assignment nor the inclusion in ATTACH ACCEPT
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-024	FiveGLean.TS24301.AttachAccept.taiListAssignable	4e8882a92b5e2263	18e29479ffcdff4c	8a912a8bd12753ef	!(areas.any id && areas.any not)
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-026	FiveGLean.TS24301.AttachAccept.includesPsmTimers	6d179bdb13f5210f	4bbd024f664e07e5	38542d7c7ee7761b	adds the condition that PSM is accepted
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-027	FiveGLean.TS24301.AttachAccept.includesPsmTimers	0871c75c747689ca	4bbd024f664e07e5	38542d7c7ee7761b	an unnamed pair, the inclusion of the T3324 value IE is not named
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-028	FiveGLean.TS24301.AttachAccept.t3412Provided	2ed38f0e3523d0e6	e4bff30443b96f3c	923e78060b2c22af	fixes T3412 to the requested value although the MME only has to take it into account
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-029	FiveGLean.TS24301.AttachAccept.setEmmRegWithoutPdn	15333027c0a3d64d	f20aa05cc26a509d	107075482b8d8c5b	emmRegWithoutPdn := ue && mme
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.4-030	FiveGLean.TS24301.AttachAccept.setEmmRegWithoutPdn	9a167e1b368aa19d	f20aa05cc26a509d	107075482b8d8c5b	pointer to clauses 5 and 6
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-031	FiveGLean.TS24301.AttachAccept.setCpCiot	8508e8a8b927a638	c2f263bce2250b85	28a95afbbfa7240f	the request in the Additional update type and the support in the UE network capability are merged into one input
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-032	FiveGLean.TS24301.AttachAccept.setCpCiot	4c02f8d6138f20c5	c2f263bce2250b85	28a95afbbfa7240f	omits the conditions of the lead-in under which item b applies
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-033	FiveGLean.TS24301.AttachAccept.setEdc	00f86039f45d2f8e	549dc481ed3b1313	91cbc08362b41f87	enhancedDiscontinuousCoverage := ue && mme
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-034	FiveGLean.TS24301.AttachAccept.setEpco	9b5da6f1626015d0	1fdbc6e54672cd58	a4f971b71d2b0307	sets the ePCO bit and does not state when the MME shall support the IE
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-035	FiveGLean.TS24301.AttachAccept.setEpco	f5c4d544b1f430b6	1fdbc6e54672cd58	a4f971b71d2b0307	epco := ue && mme
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-036	FiveGLean.TS24301.AttachAccept.setRestrictions	2aaaa464825c92e5	ff16a98b5850932b	9bfa86d638310513	restrictEc := ueEc && decideEc
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-038	FiveGLean.TS24301.AttachAccept.setRestrictions	a52908c4b27760d6	ff16a98b5850932b	9bfa86d638310513	restrictDcnr := ueDcnr && decideDcnr
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-037	FiveGLean.TS24301.AttachAccept.includesT3448	3dbc5aab441bff3a	a9dd3d7f54720760	dca869979c0ea84b	ueSupports && congestionControl
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-039	FiveGLean.TS24301.AttachAccept.setIwkN26	ce0e1cb0b0c6927a	f4b5a991f8bc18ab	56849eba15e15c8f	forces the bit to be set although the MME may set it
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-040	FiveGLean.TS24301.AttachAccept.setIwkN26	ee9a94690c27b1d6	f4b5a991f8bc18ab	56849eba15e15c8f	iwkN26WithoutN26 := some (!mmeN26)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-041	FiveGLean.TS24301.AttachAccept.setIwkN26	394a7d4929b10cbe	f4b5a991f8bc18ab	56849eba15e15c8f	iwkN26WithoutN26 := some (!mmeN26)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-042	FiveGLean.TS24301.AttachAccept.includesCipheringKeys	fe37912ae9dbe27f	5c3735e803a2aa97	2d3fa3973a910fcb	requested && valid
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-043	FiveGLean.TS24301.AttachAccept.setPagingBitsA	581735e7eab1b360	a3576cdbddb51403	50f773a7636131f3	nasConnectionRelease := ueRel && accRel
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-044	FiveGLean.TS24301.AttachAccept.setPagingBitsA	8f487e7a8b22e267	a3576cdbddb51403	50f773a7636131f3	pagingIndicationVoice := uePiv && accPiv
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-045	FiveGLean.TS24301.AttachAccept.setPagingBitsA	021a1f5e112a1d06	a3576cdbddb51403	50f773a7636131f3	rejectPagingRequest := ueRej && accRej
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-046	FiveGLean.TS24301.AttachAccept.setPagingBitsA	fee6cc18eb43d87e	a3576cdbddb51403	50f773a7636131f3	omits that the MME also sets the NAS connection release bit or the reject paging bit
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-047	FiveGLean.TS24301.AttachAccept.setPagingTimingCollision	925bc4fd27769464	4b7fd122e3a54d12	2ae324cd0fa357a3	pagingTimingCollision := ue && acc
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-048	FiveGLean.TS24301.AttachAccept.negotiatedImsiOffset	edac16a50da92076	df800a1c16c2eb4b	d3ceadef022afbef	if mmeSupportsCollision then
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-049	FiveGLean.TS24301.AttachAccept.negotiatedImsiOffset	f0a88441ebde75e2	df800a1c16c2eb4b	d3ceadef022afbef	| some v => some v
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-050	FiveGLean.TS24301.AttachAccept.negotiatedImsiOffset	f4d16723e9d08a28	df800a1c16c2eb4b	d3ceadef022afbef	| none => some r
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-051	FiveGLean.TS24301.AttachAccept.negotiatedImsiOffset	06d10f506c6ed205	df800a1c16c2eb4b	d3ceadef022afbef	neither calculates nor stores an alternative IMSI value
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-052	FiveGLean.TS24301.AttachAccept.alternativeImsiAfter	72b7f8ee018ddd7b	868910502b78e99a	e27a97c2e4f1174b	if requested.isNone then none else stored
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-053	FiveGLean.TS24301.AttachAccept.redirPolicyNotAllowed	6556fa0597cc6a82	f0fa3a0f1eda34b5	d2f7bd9821fe7583	a negated Boolean that does not name the bit value
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-054	FiveGLean.TS24301.AttachAccept.redirPolicyNotAllowed	8dc91f0780c68f82	f0fa3a0f1eda34b5	d2f7bd9821fe7583	a negated Boolean that does not name the bit value
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-055	FiveGLean.TS24301.AttachAccept.mayIncludeT3447	7624bbd2683a56bf	2275b9eba3a13248	9ede495cb0bb864b	a Boolean without the service gap time value the IE is set to
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-056	FiveGLean.TS24301.AttachAccept.mayIncludeT3447	0413296de5f0c67c	2275b9eba3a13248	9ede495cb0bb864b	ueSupports && valueAvailable
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-057	FiveGLean.TS24301.AttachAccept.mayIncludeT3447	8030caa17af62d91	2275b9eba3a13248	9ede495cb0bb864b	ueSupports && valueAvailable
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-058	FiveGLean.TS24301.AttachAccept.setFifteenBearers	c59242322339ce6c	3425313ebb4ec004	e45369ebcfb8f68f	fifteenBearers := ue && network
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-059	FiveGLean.TS24301.AttachAccept.atucIncluded	b061f58c3f7c1041	6764fc71dcf798b0	3c8eb3245533550f	omits the IE when the serving access technology is in the restricted list
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-060	FiveGLean.TS24301.AttachAccept.atucIncluded	78862f81e0b796b3	6764fc71dcf798b0	3c8eb3245533550f	drops the whole IE instead of not indicating the serving access technology as restricted
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-061	FiveGLean.TS24301.AttachAccept.ueAtucStore	ec8bf00ba493f14d	e73a36888280ca22	7a03ba9ae6404eab	the PLMN identity and the list are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-062	FiveGLean.TS24301.AttachAccept.ueAtucStore	45b372892fb5b0aa	e73a36888280ca22	7a03ba9ae6404eab	| none => if ueSupports then none else stored
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.4-064	FiveGLean.TS24301.AttachAccept.mmeAllocatesNewGuti	89b98cc715d899ad	d55711068180e17b	2cada04a06218f5b	states that reallocation may be part of the procedure, no behaviour
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-065	FiveGLean.TS24301.AttachAccept.mmeAllocatesNewGuti	b9919a38845a6174	d55711068180e17b	2cada04a06218f5b	imsiOrImei || invalid || foreign
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-068	FiveGLean.TS24301.AttachAccept.ueGutiAfterAccept	29beacbcc5c9d036	0ade0edec87e6b5b	c4a25cae8cd27c47	received.orElse (fun _ => old)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-069	FiveGLean.TS24301.AttachAccept.ueGutiAfterAccept	2d0dc66519674cfb	0ade0edec87e6b5b	c4a25cae8cd27c47	received.orElse (fun _ => old)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-070	FiveGLean.TS24301.AttachAccept.ueGutiAfterAccept	e18f1e75411ee492	0ade0edec87e6b5b	c4a25cae8cd27c47	received.orElse (fun _ => old)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-071	FiveGLean.TS24301.AttachAccept.tinAfterAttachAccept	794b10cd3e68d98d	adfe93da75403f86	b57225d3e28a5f53	if supportsAgbOrIu then .guti else old
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-072	FiveGLean.TS24301.AttachAccept.ueT3412	ac7e862dff445f86	1b510177554778a9	38de120e29076a9b	extended.orElse (fun _ => normal)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-073	FiveGLean.TS24301.AttachAccept.ueT3412	8eb2893c1b405a1f	1b510177554778a9	38de120e29076a9b	extended.orElse (fun _ => normal)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-074	FiveGLean.TS24301.AttachAccept.ueT3324	1bd7bce6dcb5fbbb	6bf7f3932f132454	1570d8f4cfb175a3	received.orElse (fun _ => stored)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-075	FiveGLean.TS24301.AttachAccept.dcnIdList	b6dd053312ddeb95	882b760affa9bced	f121e58e7d608c37	stored ++ [(d, plmn)]
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-078	FiveGLean.TS24301.AttachAccept.ueEplmnList	7f4d4a3397fe5b4a	e0847bfb68d3e74f	e96fa18f6800520f	received : Option (List Nat)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-079	FiveGLean.TS24301.AttachAccept.ueEplmnList	df602d275e304a84	e0847bfb68d3e74f	e96fa18f6800520f	| some l =>
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-080	FiveGLean.TS24301.AttachAccept.ueEplmnList	ef09399b12cce590	e0847bfb68d3e74f	e96fa18f6800520f	if special then l else l.filter (fun p => !forbidden.contains p)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-081	FiveGLean.TS24301.AttachAccept.ueEplmnList	51a8d460c999de84	e0847bfb68d3e74f	e96fa18f6800520f	kept ++ [registered]
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-082	FiveGLean.TS24301.AttachAccept.ueEplmnReplaced	13a8e0f7d56fe93d	dbd959e009460c5b	9a0b798748f5589b	received.getD []
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-083	FiveGLean.TS24301.AttachAccept.ueEplmnReplaced	0920326d5b86411e	dbd959e009460c5b	9a0b798748f5589b	received.getD []
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-084	FiveGLean.TS24301.AttachAccept.mmeForbiddenTaiReport	470642cb6dd04db5	1b4ae2bce74b563d	7a9d14b27bb944b7	the condition that the TAI list was received from satellite E-UTRAN is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-085	FiveGLean.TS24301.AttachAccept.mmeForbiddenTaiReport	1f681178ca96cdd7	1b4ae2bce74b563d	7a9d14b27bb944b7	roaming := tais.filter forRoaming
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-086	FiveGLean.TS24301.AttachAccept.mmeForbiddenTaiReport	1325ed07c2a5fc45	1b4ae2bce74b563d	7a9d14b27bb944b7	regional := tais.filter forRegional
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-087	FiveGLean.TS24301.AttachAccept.mmeForbiddenTaiReport	a240698baf60f73a	1b4ae2bce74b563d	7a9d14b27bb944b7	roaming := tais.filter forRoaming, regional := tais.filter forRegional
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-088	FiveGLean.TS24301.AttachAccept.includesUnavailabilityConfig	74178c6491cb758a	cbfcac4d1f30e4a1	750c6143adff9173	a Boolean without the storing of the determined duration
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-089	FiveGLean.TS24301.AttachAccept.mayIncludeSfParams	2b373894a32bf32d	e5109c19668a4e04	3026435b4e968da3	ueSupports && mmeInSfMode
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-090	FiveGLean.TS24301.AttachAccept.mayIncludeSfParams	6795d68957dc9d98	e5109c19668a4e04	3026435b4e968da3	no wait time duration is involved
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-091	FiveGLean.TS24301.AttachAccept.mayIncludeSfParams	f9369892a026b57d	e5109c19668a4e04	3026435b4e968da3	no uplink delivery time duration is involved
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-092	FiveGLean.TS24301.AttachAccept.mayIncludeSfParams	0109d04f3d569ffe	e5109c19668a4e04	3026435b4e968da3	no monitoring list is involved
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-093	FiveGLean.TS24301.AttachAccept.sfParamsCombination	33782a9203e87c12	b19b2da0b76af9b6	292963e8097e488f	a disjunction of flags, the indication to delete is not a parameter of an IE
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-094	FiveGLean.TS24301.AttachAccept.sfParamsCombination	c6f119502904aa6e	b19b2da0b76af9b6	292963e8097e488f	a disjunction of flags, not the content of the IE
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-098	FiveGLean.TS24301.AttachAccept.forbiddenPlmnsAfterAccept	ce415c6f7f582718	ab670046102c1e2d	ce1632350d5e51a3	else forbidden.filter (· != registered)
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.4-102	FiveGLean.TS24301.AttachAccept.ueInterworkingMode	66ba4159d6b3d2a4	24d408e26416adb8	98f9316e55273d53	lead-in of the three cases
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-103	FiveGLean.TS24301.AttachAccept.ueInterworkingMode	1cef1ede16b87cc6	24d408e26416adb8	98f9316e55273d53	| _ => some .single
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-104	FiveGLean.TS24301.AttachAccept.ueInterworkingMode	c5c445e3b890a345	24d408e26416adb8	98f9316e55273d53	forces dual registration although the UE may operate in it
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-105	FiveGLean.TS24301.AttachAccept.ueInterworkingMode	1bd90f65949a5000	24d408e26416adb8	98f9316e55273d53	| _ => some .single
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-106	FiveGLean.TS24301.AttachAccept.n26IndicatorValid	5d66977e8e227b09	7ab6b61d4f7a3e73	ca408b966c9170d7	the indicator itself is not stored
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-107	FiveGLean.TS24301.AttachAccept.ueRedirectionAllowed	10e006d8e63ab3d2	354321c4697a8059	bf9b90ce8be443ab	the indication to the lower layers is missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-108	FiveGLean.TS24301.AttachAccept.ueRedirectionAllowed	d0466cc3a9c7c3d4	354321c4697a8059	bf9b90ce8be443ab	the indication to the lower layers is missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-109	FiveGLean.TS24301.AttachAccept.redirectionResetEvent	7f44c6efda69fd94	23e11ab2235a6c08	902e5e04eb6a9833	a disjunction of events without the setting of the policy and the indication
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-110	FiveGLean.TS24301.AttachAccept.redirectionResetEvent	b3ca644a8712b7c2	23e11ab2235a6c08	902e5e04eb6a9833	plmnChanged || switchedOn || uiccRemoved
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-111	FiveGLean.TS24301.AttachAccept.redirectionResetEvent	93326c962a5233cf	23e11ab2235a6c08	902e5e04eb6a9833	plmnChanged || switchedOn || uiccRemoved
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-112	FiveGLean.TS24301.AttachAccept.redirectionResetEvent	6a5e6598b35b5b31	23e11ab2235a6c08	902e5e04eb6a9833	plmnChanged || switchedOn || uiccRemoved
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-113	FiveGLean.TS24301.AttachAccept.allowedCsgAfterAccept	ef465a0a8d64f30b	3367cda8332dd761	c340340e72afc083	manual && inCsgCell && !allowed.contains (csg, plmn)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-114	FiveGLean.TS24301.AttachAccept.allowedCsgAfterAccept	1aaf45b64eb26001	3367cda8332dd761	c340340e72afc083	the HNB name that may be added is missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-115	FiveGLean.TS24301.AttachAccept.ueOnAttachAccept	81a9f89eb1a6f7d9	3c5d73114da9083f	a5b9fb898e695baf	the forwarding to the ESM sublayer is not modelled
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-116	FiveGLean.TS24301.AttachAccept.ueOnAttachAccept	86543cd9525592e4	3c5d73114da9083f	a5b9fb898e695baf	completeSent := requestedPdn && defaultBearerActivated
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-117	FiveGLean.TS24301.AttachAccept.ueOnAttachAccept	f14ac56d9de308eb	3c5d73114da9083f	a5b9fb898e695baf	attachCounter := 0, registered := true, updated := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-119	FiveGLean.TS24301.AttachAccept.countersReset	e9fd1293f81146f6	c4709edf2664669d	9b89ca84ee03f3eb	an unnamed triple of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-120	FiveGLean.TS24301.AttachAccept.countersReset	14df3085391d6731	c4709edf2664669d	9b89ca84ee03f3eb	a constant in an unnamed triple, without the condition that the counter is maintained
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-121	FiveGLean.TS24301.AttachAccept.countersReset	bd245226e8df4232	c4709edf2664669d	9b89ca84ee03f3eb	an unnamed triple of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-124	FiveGLean.TS24301.AttachAccept.mmeOnAttachComplete	f345448e149c3d0e	78068a6403996528	3abdf8a2067b356b	an unnamed constant triple
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-125	FiveGLean.TS24301.AttachAccept.ueT3448After	d558a6237a4e60bc	ff97986bffb8d5de	38167b047524516f	| some v =>
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-126	FiveGLean.TS24301.AttachAccept.ueT3448After	dd98083bc0de7ca9	ff97986bffb8d5de	38167b047524516f	no running timer is stopped
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-127	FiveGLean.TS24301.AttachAccept.ueT3448After	e0be60b3c18838a1	ff97986bffb8d5de	38167b047524516f	some v
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-128	FiveGLean.TS24301.AttachAccept.ueT3448After	30ddc7665157f916	ff97986bffb8d5de	38167b047524516f	if cpCiot && (v == 0 || deactivated) then none else some v
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-129	FiveGLean.TS24301.AttachAccept.ueT3447After	634f976e5149fe17	9548c7a95cdc872d	3363b4782ed91b9b	an unnamed pair without the service gap control condition and the storing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-130	FiveGLean.TS24301.AttachAccept.ueT3447After	7f233a7a32b3b843	9548c7a95cdc872d	3363b4782ed91b9b	an unnamed pair without the erasure of the stored value and the stop of the timer
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-131	FiveGLean.TS24301.AttachAccept.mayIncludeRadioCapabilityId	3a8dd3820046adeb	b21f7643e46672f0	d226d369af2baeb7	wbS1 && racsSupported
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-132	FiveGLean.TS24301.AttachAccept.ueOnRadioCapIdDeletion	dbf6fd3458cead59	d837c1d3de23d4e0	2f62b213e449d5ef	an unnamed pair without the network assigned IDs of the registered PLMN
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-133	FiveGLean.TS24301.AttachAccept.ueStoredRadioCapId	7ca210fba1edd816	382603af0ebb9e15	1d00d4a81a24409b	received.orElse (fun _ => stored)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-134	FiveGLean.TS24301.AttachAccept.ueForbiddenTaiStore	f9cccb7dc12e1acb	9fa5a95c8b2e9e64	f093584c6d92ee0f	received.filter (fun t => plmns.contains t.1 && !stored.contains t)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-135	FiveGLean.TS24301.AttachAccept.ueForbiddenTaiStore	006cdb38a106c7a5	9fa5a95c8b2e9e64	f093584c6d92ee0f	received.filter (fun t => plmns.contains t.1 && !stored.contains t)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-136	FiveGLean.TS24301.AttachAccept.unavailabilityValue	6f6f742f77b937a0	33edbfce7c5325ef	f4734b3fa91f6223	| some r => if useReceived then r else ueDetermined
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-137	FiveGLean.TS24301.AttachAccept.unavailabilityValue	e4b81a79bd616bdd	33edbfce7c5325ef	f4734b3fa91f6223	if useReceived then r
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-138	FiveGLean.TS24301.AttachAccept.unavailabilityValue	01684834f0ab43a9	33edbfce7c5325ef	f4734b3fa91f6223	else ueDetermined
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-139	FiveGLean.TS24301.AttachAccept.unavailabilityStart	3ac5fd0cefaed4be	03f6bd973b023e2b	df9814f084c51533	unavailabilityValue received ueDetermined useReceived
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-140	FiveGLean.TS24301.AttachAccept.unavailabilityStart	1dc808d10c3754de	03f6bd973b023e2b	df9814f084c51533	unavailabilityValue received ueDetermined useReceived
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-141	FiveGLean.TS24301.AttachAccept.unavailabilityStart	01684834f0ab43a9	03f6bd973b023e2b	df9814f084c51533	unavailabilityValue received ueDetermined useReceived
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4-142	FiveGLean.TS24301.AttachAccept.ueSfWaitTime	df7c75a8e54564ab	2e5a61f667ea96a5	4d9bee545c600aaf	the stop of running T3451 and T3452 is missing
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.4-143	FiveGLean.TS24301.AttachAccept.ueSfWaitTime	d8e71e354804026a	2e5a61f667ea96a5	4d9bee545c600aaf	pointer to clause 4.11.5.3
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-146	FiveGLean.TS24301.AttachAccept.disasterPlmnSource	c2460d59c38950cf	d63edb2f753f3ecf	75c0d0df44e3390f	if ueIe then .ueDetermined
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-147	FiveGLean.TS24301.AttachAccept.disasterPlmnSource	a8c0e99f8ac4b8cf	d63edb2f753f3ecf	75c0d0df44e3390f	takes the additional GUTI whatever the country of its PLMN
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-148	FiveGLean.TS24301.AttachAccept.disasterPlmnSource	e7f575094cdf5177	d63edb2f753f3ecf	75c0d0df44e3390f	takes the mobile identity GUTI whatever the country of its PLMN
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-149	FiveGLean.TS24301.AttachAccept.disasterPlmnSource	a14b55792dfdfbdb	d63edb2f753f3ecf	75c0d0df44e3390f	a GUTI of another country yields the GUTI source instead of the agreement
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-150	FiveGLean.TS24301.AttachAccept.includesEpsAttachResult	63992c07946374c4	5ea5f8d6e932c3f4	72853e9991e35e9b	!(disasterRoamingAttach && canAttach)
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-151	FiveGLean.TS24301.AttachAccept.includesEpsAttachResult	919efbe70a71b3e8	5ea5f8d6e932c3f4	72853e9991e35e9b	describes what the MME includes, not the UE considering itself attached
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4-152	FiveGLean.TS24301.AttachAccept.ueMintStore	a2a1f9a8d4f732bd	9a9f338014572ccb	83bd4fa25866d1ef	always stores the received list although the UE may, and without the PLMN ID of the registered PLMN
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-153	FiveGLean.TS24301.AttachAccept.ueMintStore	a53802beb5690e18	9a9f338014572ccb	83bd4fa25866d1ef	if ueMint then received.orElse (fun _ => stored) else stored
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.4-154	FiveGLean.TS24301.AttachAccept.ueMintStore	6e59d7371af54dff	9a9f338014572ccb	83bd4fa25866d1ef	if ueMint then received.orElse (fun _ => stored) else stored
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-001	FiveGLean.TS24301.AttachReject.mmeCauseForPdnReject	732130c8af382485	d5b177f9fb4e1375	7543e1184c467e43	returns a cause number only, the sending of ATTACH REJECT for any non-acceptable request is missing
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.5-002	FiveGLean.TS24301.AttachReject.mmeCauseForPdnReject	60cb1a2041be8126	d5b177f9fb4e1375	7543e1184c467e43	lead-in of the two items
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-003	FiveGLean.TS24301.AttachReject.mmeCauseForPdnReject	76b5bdef1913655f	d5b177f9fb4e1375	7543e1184c467e43	the combination with PDN CONNECTIVITY REJECT in the ESM message container is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-004	FiveGLean.TS24301.AttachReject.mmeCauseForPdnReject	76ca368bcdae93bc	d5b177f9fb4e1375	7543e1184c467e43	gives cause #15 for ESM cause #29 although the operator policy condition is required
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-007	FiveGLean.TS24301.AttachReject.mmeAttachRejectCause	07b83a160333668b	514054cf2daee6a6	cfb141df4902020f	no T3346 value is assigned
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-008	FiveGLean.TS24301.AttachReject.mmeAttachRejectCause	05bc56f2f7827dfd	514054cf2daee6a6	cfb141df4902020f	no T3346 value is assigned
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-009	FiveGLean.TS24301.AttachReject.mmeAttachRejectCause	66e84a55278b2c3a	514054cf2daee6a6	cfb141df4902020f	no T3346 value with the remaining T3447 time
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-011	FiveGLean.TS24301.AttachReject.mmeAttachRejectCause	2119c71154353c7d	514054cf2daee6a6	cfb141df4902020f	else if redirection then some 31
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-010	FiveGLean.TS24301.AttachReject.mmeMayAddExtendedCiot	1b4c888083486a7a	9ba29fbca63f0c0e	984d9021b5728f87	ciotIncompatible && cause == 15
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-012	FiveGLean.TS24301.AttachReject.mmeSfRejectCause	a16dca1e1e97c5ef	0bded19b60deb2ea	bd4e59a38b885c8f	the optional S&F parameters are missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-013	FiveGLean.TS24301.AttachReject.mmeSfRejectCause	6795d68957dc9d98	0bded19b60deb2ea	bd4e59a38b885c8f	no wait time duration
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-014	FiveGLean.TS24301.AttachReject.mmeSfRejectCause	0109d04f3d569ffe	0bded19b60deb2ea	bd4e59a38b885c8f	no monitoring list
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-015	FiveGLean.TS24301.AttachReject.mmeSfRejectCause	33782a9203e87c12	0bded19b60deb2ea	bd4e59a38b885c8f	no deletion indication
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-016	FiveGLean.TS24301.AttachReject.mmeCauseNot83WithoutSf	f94fccffb7e81877	f46d214673a9a4f8	bedde70673f7aa4b	a cause check, no S&F parameters
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-017	FiveGLean.TS24301.AttachReject.mmeCauseNot83WithoutSf	509b65bdff288666	f46d214673a9a4f8	bedde70673f7aa4b	ueSf || cause != 83
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-018	FiveGLean.TS24301.AttachReject.mmeRejectNotAllowed	6aa690e5f9c8cf2f	454e077fdff04cd3	0025bf0596a057d7	else if disasterUnsupported then some 80
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-019	FiveGLean.TS24301.AttachReject.mmeRejectNotAllowed	fe7f5dd701e92ae2	454e077fdff04cd3	0025bf0596a057d7	the satellite or NonSATLSP access condition is missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-020	FiveGLean.TS24301.AttachReject.atucRejectCorrect	a2e42c54a60cbde3	881f0fe9188d77ef	df2fed95d8980c23	a checker without the conditions of the lead-in and without sending the message
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-021	FiveGLean.TS24301.AttachReject.atucRejectCorrect	83e78c7e4d7b8b74	881f0fe9188d77ef	df2fed95d8980c23	a checker without the conditions of the lead-in
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-022	FiveGLean.TS24301.AttachReject.ueOnAttachRejectReceived	d97b6bece71dc874	97aa5428e1931f9b	a99598451c3bde1b	an unnamed pair of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-023	FiveGLean.TS24301.AttachReject.ueOnAttachRejectReceived	3ae1c4df252b0c8e	97aa5428e1931f9b	a99598451c3bde1b	an unnamed pair of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-024	FiveGLean.TS24301.AttachReject.mmeReportsAllForbidden	974bd73db0728c6d	7a2851e761162c98	74392cbdc3f209cb	a Boolean without the IEs that carry the TAIs
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-025	FiveGLean.TS24301.AttachReject.mmeReportsAllForbidden	200651f7ac87ef4b	7a2851e761162c98	74392cbdc3f209cb	no roaming IE content
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-026	FiveGLean.TS24301.AttachReject.mmeReportsAllForbidden	7893f1823bc88ac9	7a2851e761162c98	74392cbdc3f209cb	no regional IE content
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-027	FiveGLean.TS24301.AttachReject.mmeReportsAllForbidden	a240698baf60f73a	7a2851e761162c98	74392cbdc3f209cb	neither IE is produced
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-028	FiveGLean.TS24301.AttachReject.ueRejectForbiddenTais	3c8bc358efb96f12	52a408a232d5e6ac	05268cba0ad27f5b	the condition that the reject was received via satellite E-UTRAN access is missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-029	FiveGLean.TS24301.AttachReject.ueRejectForbiddenTais	645cd1028153d1a7	52a408a232d5e6ac	05268cba0ad27f5b	the condition that the reject was received via satellite E-UTRAN access is missing
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.5-030	FiveGLean.TS24301.AttachReject.actsOnCause	f87f3bcb9fbbe1f1	6ecfad29cfed839f	b59d7bb861496ff3	introduces the list of causes
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-031	FiveGLean.TS24301.AttachReject.c368State	debbd0e2e73b0e38	48218bfc554b817f	5719ec2a9686e007	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-032	FiveGLean.TS24301.AttachReject.c368State	135cff8bb9899bd3	48218bfc554b817f	5719ec2a9686e007	the events that end the invalidity of the USIM are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-033	FiveGLean.TS24301.AttachReject.c368State	687cf518fda7cbb0	48218bfc554b817f	5719ec2a9686e007	deletesEplmn := true, state := .deregNoImsi
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-034	FiveGLean.TS24301.AttachReject.c368Counters	8574e7811a85fcf8	762247f759b4e787	e09a0825ae989e47	counterGprsMax := c.integrityOk
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-035	FiveGLean.TS24301.AttachReject.c368Counters	52d5cfa10e4c3636	762247f759b4e787	e09a0825ae989e47	counterNonGprsMax := c.integrityOk
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-036	FiveGLean.TS24301.AttachReject.c368Counters	424c20a0afbbf16a	762247f759b4e787	e09a0825ae989e47	legacyHandled := c.supportsAgbIu
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-037	FiveGLean.TS24301.AttachReject.c368Counters	765bd7670879f2dd	762247f759b4e787	e09a0825ae989e47	fiveGHandled := c.singleReg
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-038	FiveGLean.TS24301.AttachReject.c8FiveGs	a83aea3e68374e26	8f9ed19de0a78ec0	376f0156a576e513	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-039	FiveGLean.TS24301.AttachReject.c7State	debbd0e2e73b0e38	c7d4f507005092f0	608401ae506a5e8f	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-040	FiveGLean.TS24301.AttachReject.c7State	297767cbabf659eb	c7d4f507005092f0	608401ae506a5e8f	the events that end the invalidity of the USIM are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-041	FiveGLean.TS24301.AttachReject.c7State	068446a53d389128	c7d4f507005092f0	608401ae506a5e8f	state := .dereg
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-042	FiveGLean.TS24301.AttachReject.c7State	8574e7811a85fcf8	c7d4f507005092f0	608401ae506a5e8f	counterGprsMax := c.integrityOk
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-043	FiveGLean.TS24301.AttachReject.c7Delegated	edbdd29358f84a5e	e71eaa5b9a33742a	2c0c3deb4fb9786b	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-044	FiveGLean.TS24301.AttachReject.c7Delegated	2412b40490ca9e5a	e71eaa5b9a33742a	2c0c3deb4fb9786b	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-045	FiveGLean.TS24301.AttachReject.c1135State	debbd0e2e73b0e38	b0f4605ec47e73e4	0f1a990a9785e797	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-046	FiveGLean.TS24301.AttachReject.c1135State	71ed2bb532e9e3cb	b0f4605ec47e73e4	0f1a990a9785e797	deletesEplmn := true, resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-047	FiveGLean.TS24301.AttachReject.c1135Plmn	6e68831b834f781a	2b3a76616cbe05bd	05e69cb3e3d2079b	state := .deregPlmnSearch, startsT3245 := c.t3245Configured
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-048	FiveGLean.TS24301.AttachReject.c1135Plmn	18188ce8b5a32800	2b3a76616cbe05bd	05e69cb3e3d2079b	plmnSelection := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-049	FiveGLean.TS24301.AttachReject.c1135Plmn	adcaebd19dcbbad4	2b3a76616cbe05bd	05e69cb3e3d2079b	counterPlmnMax := c.integrityOk
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-050	FiveGLean.TS24301.AttachReject.c1135Plmn	05ea529089ea325a	2b3a76616cbe05bd	05e69cb3e3d2079b	forbiddenPlmnS101 := true, state := .deregNoCellAvailable
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-051	FiveGLean.TS24301.AttachReject.c1135Delegated	14f97fa84653e161	5a4a18adf49199f9	ff5a91f8f69bb21b	legacyHandled := c.supportsAgbIu
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-052	FiveGLean.TS24301.AttachReject.c1135Delegated	67c9b0d2ad4f4014	5a4a18adf49199f9	ff5a91f8f69bb21b	fiveGHandled := c.singleReg
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-053	FiveGLean.TS24301.AttachReject.c1135Delegated	6abb160bbb99ca09	5a4a18adf49199f9	ff5a91f8f69bb21b	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-054	FiveGLean.TS24301.AttachReject.c1135Delegated	f7c6659bc357973f	5a4a18adf49199f9	ff5a91f8f69bb21b	resets the attach attempt counter instead of the registration attempt counter
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-055	FiveGLean.TS24301.AttachReject.c12State	debbd0e2e73b0e38	d2c52a0e0a27a8ad	f0f43e7008437307	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-056	FiveGLean.TS24301.AttachReject.c12State	6b173db246776a35	d2c52a0e0a27a8ad	f0f43e7008437307	resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-057	FiveGLean.TS24301.AttachReject.c12State	b0416fae123d643c	d2c52a0e0a27a8ad	f0f43e7008437307	storeTaiRegional := true, state := .deregLimitedService
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-058	FiveGLean.TS24301.AttachReject.c12State	f140a0da0e640c5e	d2c52a0e0a27a8ad	f0f43e7008437307	memorizeNonIntegrity := !integrityProtected
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-059	FiveGLean.TS24301.AttachReject.c12Delegated	05ea529089ea325a	178a64ab09494ea0	01c0722799801ad7	does not start T3245 when the UE is configured to use it
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-060	FiveGLean.TS24301.AttachReject.c12Delegated	6848fcd56d77d2a4	178a64ab09494ea0	01c0722799801ad7	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-061	FiveGLean.TS24301.AttachReject.c12Delegated	1a8cdfb1e988ef65	178a64ab09494ea0	01c0722799801ad7	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-062	FiveGLean.TS24301.AttachReject.c13State	debbd0e2e73b0e38	961113e48aed688a	f292dc5b5b9acad7	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-063	FiveGLean.TS24301.AttachReject.c13State	866d05c4332454ff	961113e48aed688a	f292dc5b5b9acad7	deletesEplmn := true, resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-064	FiveGLean.TS24301.AttachReject.c13State	66c54254046d951f	961113e48aed688a	f292dc5b5b9acad7	storeTaiRoaming := !c.s101
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-065	FiveGLean.TS24301.AttachReject.c13State	1e5c65468da31404	961113e48aed688a	f292dc5b5b9acad7	memorizeNonIntegrity := !c.s101 && !integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-066	FiveGLean.TS24301.AttachReject.c13State2	790805c91af49bad	a525aa9bc2688434	801c614bb67c0c23	state := if optionalPlmnSearch then .deregPlmnSearch else .deregLimitedService
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-067	FiveGLean.TS24301.AttachReject.c13State2	4fc9fbc50604c386	a525aa9bc2688434	801c614bb67c0c23	performs the PLMN selection only when PLMN-SEARCH is chosen
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-068	FiveGLean.TS24301.AttachReject.c13State2	05ea529089ea325a	a525aa9bc2688434	801c614bb67c0c23	neither stores the PLMN nor starts T3245
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-069	FiveGLean.TS24301.AttachReject.c13Delegated	6848fcd56d77d2a4	4c9d20c57f40b974	693f8941dd6c79ef	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-070	FiveGLean.TS24301.AttachReject.c13Delegated	1a8cdfb1e988ef65	4c9d20c57f40b974	693f8941dd6c79ef	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-071	FiveGLean.TS24301.AttachReject.c14State	debbd0e2e73b0e38	557452b3d59f1874	5105b0dea503d3a3	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-072	FiveGLean.TS24301.AttachReject.c14State	71ed2bb532e9e3cb	557452b3d59f1874	5105b0dea503d3a3	deletesEplmn := true, resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-073	FiveGLean.TS24301.AttachReject.c14State	ae71790e9e6683c3	557452b3d59f1874	5105b0dea503d3a3	forbiddenPlmnGprs := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-074	FiveGLean.TS24301.AttachReject.c14State	95cbb2033354eafb	557452b3d59f1874	5105b0dea503d3a3	state := .deregPlmnSearch, startsT3245 := c.t3245Configured
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-075	FiveGLean.TS24301.AttachReject.c14Rest	18188ce8b5a32800	9d55d73297709243	2c5d598c1ad7c197	plmnSelection := true
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-076	FiveGLean.TS24301.AttachReject.c14Rest	0437b58979541c58	9d55d73297709243	2c5d598c1ad7c197	sets the PLMN-specific attempt counter instead of the PLMN-specific PS-attempt counter
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-077	FiveGLean.TS24301.AttachReject.c14Rest	05ea529089ea325a	9d55d73297709243	2c5d598c1ad7c197	neither starts T3245 nor covers the whole S101 handling
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-078	FiveGLean.TS24301.AttachReject.c14Rest	6848fcd56d77d2a4	9d55d73297709243	2c5d598c1ad7c197	legacyHandled := c.supportsAgbIu
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-079	FiveGLean.TS24301.AttachReject.c14FiveGs	fcca4ed04726b866	65f724ebcde15a99	d1843c7236e3bf07	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-080	FiveGLean.TS24301.AttachReject.c14FiveGs	f7c6659bc357973f	65f724ebcde15a99	d1843c7236e3bf07	resets the attach attempt counter instead of the registration attempt counter
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-081	FiveGLean.TS24301.AttachReject.c15State	debbd0e2e73b0e38	9173f9c6c5d6844e	3763e7e00bb44b5b	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-082	FiveGLean.TS24301.AttachReject.c15State	6b173db246776a35	9173f9c6c5d6844e	3763e7e00bb44b5b	resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-083	FiveGLean.TS24301.AttachReject.c15State	1c467f0f66feaaa6	9173f9c6c5d6844e	3763e7e00bb44b5b	the access technology restrictions are not stored
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-084	FiveGLean.TS24301.AttachReject.c15State	63e78e322102170a	9173f9c6c5d6844e	3763e7e00bb44b5b	nothing about ignoring the IE
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-085	FiveGLean.TS24301.AttachReject.c15Tai	b99eba3f93315f96	f2f9589fcc328e0c	b3711eb19bc8030f	stores the TAI whatever the satellite and utilization control IEs say
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-086	FiveGLean.TS24301.AttachReject.c15Tai	7aedd7aa8a933cd4	f2f9589fcc328e0c	b3711eb19bc8030f	memorizeNonIntegrity := !integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-087	FiveGLean.TS24301.AttachReject.c15Tai	a0b9b77a90edc13e	f2f9589fcc328e0c	b3711eb19bc8030f	else .deregLimitedService
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-088	FiveGLean.TS24301.AttachReject.c15Extended	c024102de09fdada	eb0b5911bb0bda1d	297c19a45a9617a3	the search for a GERAN, UTRAN or NG-RAN cell is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-089	FiveGLean.TS24301.AttachReject.c15Extended	ab7873919e6ea5fe	eb0b5911bb0bda1d	297c19a45a9617a3	does not disable the NB-IoT capability
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-090	FiveGLean.TS24301.AttachReject.c15Extended	1dae75cd341dbe39	eb0b5911bb0bda1d	297c19a45a9617a3	disables E-UTRA instead of satellite E-UTRAN and does not search another tracking area
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-091	FiveGLean.TS24301.AttachReject.c15Extended	22ca1b8f596a4ee4	eb0b5911bb0bda1d	297c19a45a9617a3	else { searchSuitableCell := true }
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-092	FiveGLean.TS24301.AttachReject.c15Search	a1b915cc4775a9cf	695859c71ab89ee1	a54817f54e326917	searchSuitableCell := !c.s101
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-093	FiveGLean.TS24301.AttachReject.c15Search	05ea529089ea325a	695859c71ab89ee1	a54817f54e326917	does not enter NO-CELL-AVAILABLE nor start T3245
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-094	FiveGLean.TS24301.AttachReject.c15Search	6848fcd56d77d2a4	695859c71ab89ee1	a54817f54e326917	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-095	FiveGLean.TS24301.AttachReject.c15Search	1a8cdfb1e988ef65	695859c71ab89ee1	a54817f54e326917	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-096	FiveGLean.TS24301.AttachReject.t3346Usable	455871948f1e2d62	e72a651040189eae	3067e191e0d5b08f	present && value != 0 && !deactivated
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-097	FiveGLean.TS24301.AttachReject.c22State	ec9787ada44ca7f6	358ab65865cea39a	bf701f1cbeceb973	eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-098	FiveGLean.TS24301.AttachReject.c22State	247d4fbadea416d6	358ab65865cea39a	bf701f1cbeceb973	the stop of a running T3346 is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-099	FiveGLean.TS24301.AttachReject.t3346Start	6166260ac97edda6	f26ea0bde229dc32	7de19c6332314007	if integrityProtected then received else random
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-100	FiveGLean.TS24301.AttachReject.t3346Start	8664223eb23acb30	f26ea0bde229dc32	7de19c6332314007	if integrityProtected then received else random
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-101	FiveGLean.TS24301.AttachReject.c22Delegated	77b210ca7aa9fdcf	990cbfe64d308002	a40ce06f1481ebd7	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-102	FiveGLean.TS24301.AttachReject.c22Delegated	2c22a376d54c113f	990cbfe64d308002	a40ce06f1481ebd7	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-103	FiveGLean.TS24301.AttachReject.c25State	d795969ec5ceaae3	323d9f9673ed8266	a7ec855ec37a6243	eu := some 3
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-104	FiveGLean.TS24301.AttachReject.c25State	bfd80d4fad985e3e	323d9f9673ed8266	a7ec855ec37a6243	resetsAttachCounter := true, state := .deregLimitedService
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-105	FiveGLean.TS24301.AttachReject.c25Csg	4cbd4b666d6f4616	94664813caa77453	9a07b24e48c04237	allowed.filter (fun e => e != (csgId, plmn))
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.5-106	FiveGLean.TS24301.AttachReject.c25Csg	900a031a1e6b238a	94664813caa77453	9a07b24e48c04237	pointer to TS 23.122
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-107	FiveGLean.TS24301.AttachReject.c25Csg	90493c8723f6aad5	94664813caa77453	9a07b24e48c04237	removes a CSG entry, no cell search
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-108	FiveGLean.TS24301.AttachReject.c25Delegated	77b210ca7aa9fdcf	1ffc0574d9e0c60f	925bd5b07e49cb8f	delegated c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-109	FiveGLean.TS24301.AttachReject.c25Delegated	a0a85ca45e5337d9	1ffc0574d9e0c60f	925bd5b07e49cb8f	a handled flag without the 5GMM state, the 5GS update status and the counter reset
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-110	FiveGLean.TS24301.AttachReject.c31State	debbd0e2e73b0e38	3cc26738b432298f	64c2768b3717e137	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-111	FiveGLean.TS24301.AttachReject.c31State	6b173db246776a35	3cc26738b432298f	64c2768b3717e137	resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-112	FiveGLean.TS24301.AttachReject.c31State	a3d9e5d5a9f51843	3cc26738b432298f	64c2768b3717e137	enableN1 := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-113	FiveGLean.TS24301.AttachReject.c31State	1a8cdfb1e988ef65	3cc26738b432298f	64c2768b3717e137	fiveGHandled := c.singleReg
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-114	FiveGLean.TS24301.AttachReject.c36State	debbd0e2e73b0e38	eb11a28b60ddff67	eec6859ae0aae78f	eu := some 3, deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-115	FiveGLean.TS24301.AttachReject.c36State	71ed2bb532e9e3cb	eb11a28b60ddff67	eec6859ae0aae78f	deletesEplmn := true, resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-116	FiveGLean.TS24301.AttachReject.c36State	6e68831b834f781a	eb11a28b60ddff67	eec6859ae0aae78f	startsT3245 := c.t3245Configured && !c.s101
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-117	FiveGLean.TS24301.AttachReject.c36State	18188ce8b5a32800	eb11a28b60ddff67	eec6859ae0aae78f	plmnSelection := !c.s101
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-118	FiveGLean.TS24301.AttachReject.c36Rest	adcaebd19dcbbad4	3bdf452e3e7d3a36	1162b6dd8b5ff74b	counterPlmnMax := c.integrityOk
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-119	FiveGLean.TS24301.AttachReject.c36Rest	05ea529089ea325a	3bdf452e3e7d3a36	1162b6dd8b5ff74b	does not start T3245 in S101 mode
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-120	FiveGLean.TS24301.AttachReject.c36Rest	2412b40490ca9e5a	3bdf452e3e7d3a36	1162b6dd8b5ff74b	fiveGHandled := c.singleReg
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-121	FiveGLean.TS24301.AttachReject.c42State	6a45618ce33bf05e	ea381759d2bb92af	198f43be53aaa8c3	eu := some 2, deletesIdentity := true, deletesEplmn := true, setsAttachCounter5 := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-122	FiveGLean.TS24301.AttachReject.c42State	f9281344a9590af8	ea381759d2bb92af	198f43be53aaa8c3	the implementation specific timer of twice T during which E-UTRA stays disabled is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-123	FiveGLean.TS24301.AttachReject.c42State	72e3176c827aa09a	ea381759d2bb92af	198f43be53aaa8c3	state := .deregPlmnSearch, plmnSelection := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-124	FiveGLean.TS24301.AttachReject.c42Delegated	3f1a82929c5f6dd2	2d12fb2a6935ad84	3377e2de9395dc5b	a handled flag without the GMM state, the update status and the deletions
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-125	FiveGLean.TS24301.AttachReject.c42Delegated	367d9667f89db3c2	2d12fb2a6935ad84	3377e2de9395dc5b	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-126	FiveGLean.TS24301.AttachReject.c42IsAbnormal	5eef4adc3371198c	52ab5f073499e2e6	269dd770e38b154b	negation of one input under a name that refers to cause 42 instead of 78
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-127	FiveGLean.TS24301.AttachReject.c78State	769f12053e30701b	c7dbb54dfe86297e	4c8b92c6f8a47acb	eu := some 3, deletesIdentity := true, deletesEplmn := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-128	FiveGLean.TS24301.AttachReject.c78State	6b173db246776a35	c7dbb54dfe86297e	4c8b92c6f8a47acb	resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-129	FiveGLean.TS24301.AttachReject.c78State	af9ef7358906b5d3	c7dbb54dfe86297e	4c8b92c6f8a47acb	nothing is stored
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-130	FiveGLean.TS24301.AttachReject.c78State	2c22a376d54c113f	c7dbb54dfe86297e	4c8b92c6f8a47acb	fiveGHandled := c.singleReg
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-131	FiveGLean.TS24301.AttachReject.disasterState	c1c145d625e8d56d	187e35333bd39168	baffdcf36371e9ab	eu := some 2
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-132	FiveGLean.TS24301.AttachReject.disasterState	53b430c3681b7619	187e35333bd39168	baffdcf36371e9ab	deletesIdentity := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-133	FiveGLean.TS24301.AttachReject.disasterState	6b173db246776a35	187e35333bd39168	baffdcf36371e9ab	resetsAttachCounter := true
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-134	FiveGLean.TS24301.AttachReject.disasterBlockMinutes	3c173e318022b7a3	eab05ff864bd0aa5	4780f687583b0c5b	a constant range without the prohibition of the attempt
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-135	FiveGLean.TS24301.AttachReject.disasterBlockMinutes	c98d65870f0f7dbf	eab05ff864bd0aa5	4780f687583b0c5b	a constant range without the prohibition of the attempt
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-136	FiveGLean.TS24301.AttachReject.disasterRest	3e6e21dc0c06aa21	9c805265ee230c83	e09e0ff209c3266f	plmnSelection := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-137	FiveGLean.TS24301.AttachReject.disasterRest	4a13aef8fce8ca41	9c805265ee230c83	e09e0ff209c3266f	counterPlmnMax := c.integrityOk
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-138	FiveGLean.TS24301.AttachReject.disasterRest	2c22a376d54c113f	9c805265ee230c83	e09e0ff209c3266f	fiveGHandled := c.singleReg
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5-139	FiveGLean.TS24301.AttachReject.c83State	ec9787ada44ca7f6	5399001ecb0326f0	28524d41ea3f4da3	eu := some 2, resetsAttachCounter := true, state := .deregAttemptingToAttach
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-140	FiveGLean.TS24301.AttachReject.sfTimersAfterReject	ac65a96d73431e64	8b6872dcc357091f	66910e24ccd8395b	neither the wait time condition nor the stop of the timers is modelled
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5-141	FiveGLean.TS24301.AttachReject.sfTimersAfterReject	62def5846fa5ec0c	8b6872dcc357091f	66910e24ccd8395b	neither the wait time condition nor the stop of the timers is modelled
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.5-142	FiveGLean.TS24301.AttachReject.sfTimersAfterReject	d8e71e354804026a	8b6872dcc357091f	66910e24ccd8395b	pointer to clause 4.11.5.3
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5-143	FiveGLean.TS24301.AttachReject.c83FiveGs	008db81b7c10d416	93455acab506575a	1279905701297283	resets the attach attempt counter instead of the registration attempt counter and omits the 5GMM state
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.2-001	FiveGLean.TS24301.AttachCombined.combinedAttachIes	23af6f09041cff63	eff90ec1567fa348	f52bf006232a8183	combinedIes validTmsi validLai
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.2-002	FiveGLean.TS24301.AttachCombined.combinedAttachIes	3713b8a4749997c1	eff90ec1567fa348	f52bf006232a8183	combinedIes validTmsi validLai
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.2-003	FiveGLean.TS24301.AttachCombined.combinedAttachIes	8dd7f9ecedaf856c	eff90ec1567fa348	f52bf006232a8183	combinedIes validTmsi validLai
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.3.4.2-002	FiveGLean.TS24301.AttachCombined.combinedMmeTmsiRealloc	c3a3c0e7189d8ee7	02cd671404472873	f69ada82e20b6843	descriptive permission without content
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-003	FiveGLean.TS24301.AttachCombined.combinedMmeTmsiRealloc	4abe7b0912d2a418	02cd671404472873	f69ada82e20b6843	mmeTmsiReallocation reallocate
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-004	FiveGLean.TS24301.AttachCombined.combinedTaiListOneLa	41d59673ed573ea1	8fce4eab019e1822	1805f648181b650f	the operator policy condition is missing and the check holds trivially for SMS only
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-005	FiveGLean.TS24301.AttachCombined.combinedAttachTmsi	6ee12d66b2694d91	ff8905a3e98930ec	33344e13f94c6e2f	combinedTmsiAfterAccept oldTmsi imsiIncluded newTmsi
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-006	FiveGLean.TS24301.AttachCombined.combinedAttachTmsi	05d8fedb428a7ac8	ff8905a3e98930ec	33344e13f94c6e2f	combinedTmsiAfterAccept oldTmsi imsiIncluded newTmsi
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-007	FiveGLean.TS24301.AttachCombined.combinedAttachTmsi	2492feb4dacd275a	ff8905a3e98930ec	33344e13f94c6e2f	combinedTmsiAfterAccept oldTmsi imsiIncluded newTmsi
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-008	FiveGLean.TS24301.AttachCombined.combinedAttachTmsi	3766ae29e59c445c	ff8905a3e98930ec	33344e13f94c6e2f	combinedTmsiAfterAccept oldTmsi imsiIncluded newTmsi
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-010	FiveGLean.TS24301.AttachCombined.combinedAttachSmsAccept	b1c4d1842b72eb68	f5cc3845b1f3b81b	ab68d6ff01b01bef	an unnamed pair of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-011	FiveGLean.TS24301.AttachCombined.combinedAttachSmsAccept	8384b4544c8ed250	f5cc3845b1f3b81b	ab68d6ff01b01bef	returns the SMS in MME input, no LAI
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.4.2-012	FiveGLean.TS24301.AttachCombined.combinedAttachSmsAccept	514c2a2d44e8cf42	f5cc3845b1f3b81b	ab68d6ff01b01bef	nothing about the TMSI value
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-013	FiveGLean.TS24301.AttachCombined.combinedAttachCsfbRules	a28eb5159cdfe0d7	f7a07371b7e5b4fb	8fe150cefb04778f	an unnamed pair of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-014	FiveGLean.TS24301.AttachCombined.combinedAttachCsfbRules	3be7a51de8047918	f7a07371b7e5b4fb	8fe150cefb04778f	an unnamed pair of Booleans
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-015	FiveGLean.TS24301.AttachCombined.combinedAttachLaiLists	1de2c4848405a26d	ec08f7d29e069b01	4d35c77cf4a5d3d7	removeForbiddenLai regional roaming lai
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.2-016	FiveGLean.TS24301.AttachCombined.combinedAttachLaiLists	d8da1b268882810c	ec08f7d29e069b01	4d35c77cf4a5d3d7	eplmnWithCsPlmn eplmn csPlmn gutiPlmn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-017	FiveGLean.TS24301.AttachCombined.combinedUeAfterComplete	1664ba378e0223ee	eb77ae255765e968	c2ace03f77cd98af	an unnamed tuple of Booleans without the messages sent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-018	FiveGLean.TS24301.AttachCombined.combinedUeAfterComplete	64077384b09699f0	eb77ae255765e968	c2ace03f77cd98af	an unnamed tuple of Booleans without the states
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-019	FiveGLean.TS24301.AttachCombined.combinedDisablesEutra	4d2f22b9210f646a	8a17ea21525a9330	4e34aa94241e73b7	only the E-UTRA disabling, the selection of GERAN or UTRAN is missing
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-020	FiveGLean.TS24301.AttachCombined.combinedMmeOnComplete	87ede853d6e62abe	4713614dd4087b72	be16723e18e26647	an unnamed tuple of Booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.2-021	FiveGLean.TS24301.AttachCombined.combinedMmeOnComplete	f0e36f123ce2f6a5	4713614dd4087b72	be16723e18e26647	the SRVCC capability and IMEI conditions are missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.4.3-003	FiveGLean.TS24301.AttachCombined.ca2State	4aad305c0550883c	6c8ebd7b1e940122	8c568eaaa1beb113	stops T3430 instead of T3410
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-004	FiveGLean.TS24301.AttachCombined.ca2State	99e36e483972ef63	6c8ebd7b1e940122	8c568eaaa1beb113	eoCause2State
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-005	FiveGLean.TS24301.AttachCombined.ca2State	fd1c818372c26f15	6c8ebd7b1e940122	8c568eaaa1beb113	eoCause2State
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.3-006	FiveGLean.TS24301.AttachCombined.ca2Usim	347e8feffd02a439	55f8fc6012cd7e82	844b2ad179e24ed7	the events that end the invalidity of the USIM are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-007	FiveGLean.TS24301.AttachCombined.ca2Usim	c025b308b4830f66	55f8fc6012cd7e82	844b2ad179e24ed7	cause2Usim
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.3-008	FiveGLean.TS24301.AttachCombined.ca2Fallback	7b7c744aa2bf57f4	c8ea27f51b97fde4	75dc1f03130263d7	the selection of GERAN or UTRAN is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-009	FiveGLean.TS24301.AttachCombined.ca2Fallback	edb25e6652051e1c	c8ea27f51b97fde4	75dc1f03130263d7	c.mode == .mode1ImsVoiceNotAvailable
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.4.3-010	FiveGLean.TS24301.AttachCombined.ca1617Counter	796a5fedbfb99b78	de4ea72137ee1532	e036356ff2ec49ab	stops T3430 instead of T3410
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-011	FiveGLean.TS24301.AttachCombined.ca1617Counter	50220eb9703965e2	de4ea72137ee1532	e036356ff2ec49ab	cause1617Counter counter
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-012	FiveGLean.TS24301.AttachCombined.ca1617Timers	bb489dbe0fa4397a	1d7f6050688622aa	52d523276c812c13	cause1617Below5
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-013	FiveGLean.TS24301.AttachCombined.ca1617Timers	6c9830b3ca3e7b06	1d7f6050688622aa	52d523276c812c13	startsT3402 := true, eu := some .eu1
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-014	FiveGLean.TS24301.AttachCombined.ca1617Timers	68e36df01bc3d7c7	1d7f6050688622aa	52d523276c812c13	selectGeranUtran := true, disableEutra := true
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.4.3-015	FiveGLean.TS24301.AttachCombined.ca18State	06290038e34b1cac	62ac93ca44dcf494	87ab46bc1d0ef793	stops T3430 instead of T3410
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-016	FiveGLean.TS24301.AttachCombined.ca18State	850e0cf9ab7cd1c4	62ac93ca44dcf494	87ab46bc1d0ef793	eoCause18State
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-017	FiveGLean.TS24301.AttachCombined.ca18Rest	c796a45d7649ee70	ca9f6719561a26ad	d3adadeb3ae5d847	selectGeranUtran := c.mode == .mode1ImsVoiceNotAvailable
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-018	FiveGLean.TS24301.AttachCombined.ca18Rest	16727ff4a81dab57	ca9f6719561a26ad	d3adadeb3ae5d847	notifyCsUnavailable := c.mode != .mode1ImsVoiceNotAvailable
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.4.3-019	FiveGLean.TS24301.AttachCombined.ca18Rest	21fd7ce7cf15eefe	ca9f6719561a26ad	d3adadeb3ae5d847	neither the PLMN nor the switch off or USIM removal end condition is modelled
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.4.3-020	FiveGLean.TS24301.AttachCombined.ca22State	04b60f762fa9b82d	9faebbfd7f365eb9	17f55a80e2e40feb	stops T3430 instead of T3410
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-021	FiveGLean.TS24301.AttachCombined.ca22State	296ce78af3c44985	9faebbfd7f365eb9	17f55a80e2e40feb	eoCause22State
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-022	FiveGLean.TS24301.AttachCombined.ca22State	467057dfbe431ba5	9faebbfd7f365eb9	17f55a80e2e40feb	eoCause22State
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.4.3-023	FiveGLean.TS24301.AttachCombined.ca22State	1aa897a9afc7edee	9faebbfd7f365eb9	17f55a80e2e40feb	eoCause22State
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.3.6-001	FiveGLean.TS24301.AttachCombined.combinedAttachSmsOnlyBoth	9ee77d5d81e1ae62	9cfa772252d994fb	50dcde2d54457ecb	lead-in without content
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.6-002	FiveGLean.TS24301.AttachCombined.combinedAttachSmsOnlyBoth	22161e3ee5d3621c	9cfa772252d994fb	50dcde2d54457ecb	a conjunction of the two conditions without the resulting behaviour
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.6-003	FiveGLean.TS24301.AttachCombined.combinedAbnormalEpsOnly	aa6610059b903892	e74f593459d912b5	60b5285c5518b5a3	the condition on the EMM cause is not modelled
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.6-004	FiveGLean.TS24301.AttachCombined.combinedAbnormalEpsOnly	796a5fedbfb99b78	e74f593459d912b5	60b5285c5518b5a3	stops T3430 instead of T3410
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-005	FiveGLean.TS24301.AttachCombined.combinedAbnormalEpsOnly	462e5cccf816cd79	e74f593459d912b5	60b5285c5518b5a3	abnormalEpsOnly counter
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-006	FiveGLean.TS24301.AttachCombined.combinedAbnormalTimers	bb489dbe0fa4397a	8c65e5bca8ebc685	db88413def4fec37	abnormalBelow5
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-007	FiveGLean.TS24301.AttachCombined.combinedAbnormalTimers	471cef3645e26f1e	8c65e5bca8ebc685	db88413def4fec37	startsT3402 := t3402Value != 0, eu := some .eu1
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.6-008	FiveGLean.TS24301.AttachCombined.combinedAbnormalTimers	f40b01ec14a90e5c	8c65e5bca8ebc685	db88413def4fec37	the expiry actions of T3402 are missing when its value is zero
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.6-009	FiveGLean.TS24301.AttachCombined.combinedAbnormalRat	d4a1fb16a6d54e92	07f945ca49716403	1d5a79662a2a8ab7	selects GERAN or UTRAN only and omits NG-RAN
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-010	FiveGLean.TS24301.AttachCombined.combinedAbnormalRat	d2558aba28311c87	07f945ca49716403	1d5a79662a2a8ab7	AttachAbnormal.mayDisableEutra
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-011	FiveGLean.TS24301.AttachCombined.combinedAbnormalRat	c20343cd1a2bc2f2	07f945ca49716403	1d5a79662a2a8ab7	AttachAbnormal.mayDisableEutra
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-012	FiveGLean.TS24301.AttachCombined.combinedAbnormalCsfb	656ea726d8ac5513	f6d88f15cf6065f6	f68d456fd69dd7d7	csfbOnAbnormal pending callPending cellFound
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.6-013	FiveGLean.TS24301.AttachCombined.combinedAbnormalCsfb	06f24c928a8ea9df	f6d88f15cf6065f6	f68d456fd69dd7d7	the abort additionally requires a call pending input that the sentence does not have
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-014	FiveGLean.TS24301.AttachCombined.combinedAbnormalStatus	8de9ca8acdb4582a	b5b0985555d777d5	7db1927c7abe6033	abnormalUpdateStatus counter false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-015	FiveGLean.TS24301.AttachCombined.combinedAbnormalStatus	8954f8d97aa48bff	b5b0985555d777d5	7db1927c7abe6033	abnormalUpdateStatus counter false
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.6-016	FiveGLean.TS24301.AttachCombined.combinedAbnormalRat5	9b9752c619591cd1	4f060293d918af6f	46b0f8a589565e23	the selection of GERAN, UTRAN or NG-RAN is not modelled
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-017	FiveGLean.TS24301.AttachCombined.combinedAbnormalRat5	6741a3fc07cce5d3	4f060293d918af6f	46b0f8a589565e23	AttachAbnormal.mayDisableEutra
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-018	FiveGLean.TS24301.AttachCombined.combinedAbnormalRat5	0383353fb5586cf5	4f060293d918af6f	46b0f8a589565e23	AttachAbnormal.mayDisableEutra
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.6-019	FiveGLean.TS24301.AttachCombined.combinedAbnormalCsfb5	656ea726d8ac5513	71f02155f2765ee7	d6379274c1443aab	csfbOnAbnormal pending callPending cellFound
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.6-020	FiveGLean.TS24301.AttachCombined.combinedAbnormalCsfb5	dc54c93fb41d093d	71f02155f2765ee7	d6379274c1443aab	the abort additionally requires a call pending input that the sentence does not have
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-001	FiveGLean.TS24301.AttachCombined.mmeCombinedAttachRejectCause	e84e848a98b46921	6e704400a82d1ac5	7568e1399fac2d73	returns a cause number only, the condition and the sending are missing
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.3.5-002	FiveGLean.TS24301.AttachCombined.mmeCombinedAttachRejectCause	5e381fb120c34b35	6e704400a82d1ac5	7568e1399fac2d73	lead-in of the two items
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-003	FiveGLean.TS24301.AttachCombined.mmeCombinedAttachRejectCause	76b5bdef1913655f	6e704400a82d1ac5	7568e1399fac2d73	the combination with PDN CONNECTIVITY REJECT is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-004	FiveGLean.TS24301.AttachCombined.mmeCombinedAttachRejectCause	019a336d1382db1c	6e704400a82d1ac5	7568e1399fac2d73	gives cause #15 instead of #19 for ESM cause #29 without the operator policy
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-005	FiveGLean.TS24301.AttachCombined.mmeCombinedMayAddExtended	471dcb439c4cd6fb	b6df60b19ca69f09	8d151443d2cbd85b	the operator policy condition is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-006	FiveGLean.TS24301.AttachCombined.mmeCombinedMayAddExtended	ed1a0151a3f79f43	b6df60b19ca69f09	8d151443d2cbd85b	allows the extended cause without the operator policy and cause #15
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-007	FiveGLean.TS24301.AttachCombined.mmeCombinedRejectCause	611996289a0c47d9	8115690c0107460f	bfbec24fbc48ae4b	no T3346 value is assigned
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-008	FiveGLean.TS24301.AttachCombined.mmeCombinedRejectCause	66e84a55278b2c3a	8115690c0107460f	bfbec24fbc48ae4b	no T3346 value with the remaining T3447 time
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-009	FiveGLean.TS24301.AttachCombined.mmeCombinedRejectCause	2119c71154353c7d	8115690c0107460f	bfbec24fbc48ae4b	mmeAttachRejectCause congestion false serviceGap redirection
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-010	FiveGLean.TS24301.AttachCombined.ueCombinedAttachRejectReceived	06c2a91484899451	46da1719bef8208f	a58c7970efcf7a43	an unnamed pair of Booleans without MM IDLE
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-011	FiveGLean.TS24301.AttachCombined.ueCombinedAttachRejectReceived	3ae1c4df252b0c8e	46da1719bef8208f	a58c7970efcf7a43	an unnamed pair of Booleans
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.3.5-012	FiveGLean.TS24301.AttachCombined.ueCombinedAttachRejectReceived	033d9f644861a8d3	46da1719bef8208f	a58c7970efcf7a43	introduces the list of causes
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-013	FiveGLean.TS24301.AttachCombined.cr368State	3d2fa4cbd4d85c08	2978bc348ee10f93	d355a3597b9e59af	c368State c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-014	FiveGLean.TS24301.AttachCombined.cr368State	e802961f50c29120	2978bc348ee10f93	d355a3597b9e59af	the events that end the invalidity of the USIM are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-015	FiveGLean.TS24301.AttachCombined.cr368State	4b212c80c977ab2d	2978bc348ee10f93	d355a3597b9e59af	c368State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-016	FiveGLean.TS24301.AttachCombined.cr368Counters	8574e7811a85fcf8	0608f3b4bcca40de	09dbab8964f25cb7	c368Counters c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-017	FiveGLean.TS24301.AttachCombined.cr368Counters	52d5cfa10e4c3636	0608f3b4bcca40de	09dbab8964f25cb7	c368Counters c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-018	FiveGLean.TS24301.AttachCombined.cr368Counters	b57549b45399239b	0608f3b4bcca40de	09dbab8964f25cb7	c368Counters c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-019	FiveGLean.TS24301.AttachCombined.cr368Counters	765bd7670879f2dd	0608f3b4bcca40de	09dbab8964f25cb7	c368Counters c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-020	FiveGLean.TS24301.AttachCombined.cr8FiveGs	a83aea3e68374e26	9707155121f4171a	5f9e8027983a0047	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-021	FiveGLean.TS24301.AttachCombined.cr7State	debbd0e2e73b0e38	8f075592e7e756ed	6dd0c3d3cb65a047	c7State c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-022	FiveGLean.TS24301.AttachCombined.cr7State	297767cbabf659eb	8f075592e7e756ed	6dd0c3d3cb65a047	the events that end the invalidity of the USIM are missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-023	FiveGLean.TS24301.AttachCombined.cr7State	1a0ad57763efdbb4	8f075592e7e756ed	6dd0c3d3cb65a047	c7State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-024	FiveGLean.TS24301.AttachCombined.cr7State	8574e7811a85fcf8	8f075592e7e756ed	6dd0c3d3cb65a047	c7State c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-025	FiveGLean.TS24301.AttachCombined.cr7Fallback	18a08717b143eaef	ba9da1bc4e50810b	9c27b8c8d7809a83	the condition of being already IMSI attached for non-EPS services is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-026	FiveGLean.TS24301.AttachCombined.cr7Fallback	56e36a5edadc09be	ba9da1bc4e50810b	9c27b8c8d7809a83	selectGeranUtran := true
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-027	FiveGLean.TS24301.AttachCombined.cr7Fallback	7a1305d2ccdf990b	ba9da1bc4e50810b	9c27b8c8d7809a83	the ban on reselecting E-UTRAN is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-028	FiveGLean.TS24301.AttachCombined.cr7Delegated	0e67a4939e9593b0	db1fb4cc5c005cc1	8331b8e9430d916b	c7Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-029	FiveGLean.TS24301.AttachCombined.cr7Delegated	2412b40490ca9e5a	db1fb4cc5c005cc1	8331b8e9430d916b	c7Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-030	FiveGLean.TS24301.AttachCombined.cr1135State	934a5b4055a88dc0	61f794d2c376b832	707bf01365a1858f	AttachRejectEffect.merge (c1135State c) (c1135Plmn c)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-031	FiveGLean.TS24301.AttachCombined.cr1135State	865b5a213adee763	61f794d2c376b832	707bf01365a1858f	AttachRejectEffect.merge (c1135State c) (c1135Plmn c)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-032	FiveGLean.TS24301.AttachCombined.cr1135State	8ce832906594699d	61f794d2c376b832	707bf01365a1858f	AttachRejectEffect.merge (c1135State c) (c1135Plmn c)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-033	FiveGLean.TS24301.AttachCombined.cr1135State	adcaebd19dcbbad4	61f794d2c376b832	707bf01365a1858f	AttachRejectEffect.merge (c1135State c) (c1135Plmn c)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-034	FiveGLean.TS24301.AttachCombined.cr1135Rest	18188ce8b5a32800	65322fc349b5d24f	b43e3f1283b7c05b	plmnSelection := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-035	FiveGLean.TS24301.AttachCombined.cr1135Rest	8e57d8975c80d6bb	65322fc349b5d24f	b43e3f1283b7c05b	c1135Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-036	FiveGLean.TS24301.AttachCombined.cr1135Rest	67c9b0d2ad4f4014	65322fc349b5d24f	b43e3f1283b7c05b	c1135Delegated c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-037	FiveGLean.TS24301.AttachCombined.cr1135Rest	6abb160bbb99ca09	65322fc349b5d24f	b43e3f1283b7c05b	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-038	FiveGLean.TS24301.AttachCombined.cr35Counter	f7c6659bc357973f	35a765c43855ef49	3c273752076e0e1b	resets the attach attempt counter instead of the registration attempt counter
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-039	FiveGLean.TS24301.AttachCombined.cr12State	debbd0e2e73b0e38	53e4f9535a775bb1	0c0a15d8b6e2c913	c12State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-040	FiveGLean.TS24301.AttachCombined.cr12State	2fddbbcaa71f8752	53e4f9535a775bb1	0c0a15d8b6e2c913	c12State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-041	FiveGLean.TS24301.AttachCombined.cr12State	ef7865269a8bdbba	53e4f9535a775bb1	0c0a15d8b6e2c913	c12State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-042	FiveGLean.TS24301.AttachCombined.cr12State	f140a0da0e640c5e	53e4f9535a775bb1	0c0a15d8b6e2c913	c12State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-043	FiveGLean.TS24301.AttachCombined.cr12Delegated	d7e723559af92fe9	bc38ff5a403f0721	3dbb512f9be2c843	c12Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-044	FiveGLean.TS24301.AttachCombined.cr12Delegated	1a8cdfb1e988ef65	bc38ff5a403f0721	3dbb512f9be2c843	c12Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-045	FiveGLean.TS24301.AttachCombined.cr13State	debbd0e2e73b0e38	f342e74517edf016	a4407379e43d9723	c13State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-046	FiveGLean.TS24301.AttachCombined.cr13State	866d05c4332454ff	f342e74517edf016	a4407379e43d9723	c13State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-047	FiveGLean.TS24301.AttachCombined.cr13State	e49df08d2391bf97	f342e74517edf016	a4407379e43d9723	c13State c integrityProtected
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-048	FiveGLean.TS24301.AttachCombined.cr13State	1e5c65468da31404	f342e74517edf016	a4407379e43d9723	c13State c integrityProtected
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-049	FiveGLean.TS24301.AttachCombined.cr13Rest	2213e8796c08f097	54c2398f6c029460	fc833bc35f70861b	performs the PLMN selection also for a dual-registration UE registered in N1 mode
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-050	FiveGLean.TS24301.AttachCombined.cr13Rest	d7e723559af92fe9	54c2398f6c029460	fc833bc35f70861b	c13Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-051	FiveGLean.TS24301.AttachCombined.cr13Rest	1a8cdfb1e988ef65	54c2398f6c029460	fc833bc35f70861b	c13Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-052	FiveGLean.TS24301.AttachCombined.cr14State	debbd0e2e73b0e38	50dd19983f7195f9	59593a2300928907	c14State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-053	FiveGLean.TS24301.AttachCombined.cr14State	a7b41cd73d8fdda3	50dd19983f7195f9	59593a2300928907	c14State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-054	FiveGLean.TS24301.AttachCombined.cr14State	e5a8a195ee32fa00	50dd19983f7195f9	59593a2300928907	c14State c
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-055	FiveGLean.TS24301.AttachCombined.cr14State	0437b58979541c58	50dd19983f7195f9	59593a2300928907	the PLMN-specific PS-attempt counter is not set
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-056	FiveGLean.TS24301.AttachCombined.cr14Fallback	bedcb197dc3bf48d	e783d3f2fa43b866	779ca4dc94209a0f	the condition of being already IMSI attached for non-EPS services is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-057	FiveGLean.TS24301.AttachCombined.cr14Fallback	93e119b730af8535	e783d3f2fa43b866	779ca4dc94209a0f	turns a permission to select GERAN or UTRAN into an unconditional selection
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-058	FiveGLean.TS24301.AttachCombined.cr14Fallback	e6ad7b649051d363	e783d3f2fa43b866	779ca4dc94209a0f	disables E-UTRA even when the UE does not use the permission to select GERAN or UTRAN
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-059	FiveGLean.TS24301.AttachCombined.cr14Fallback	f52dbd90ce9d62de	e783d3f2fa43b866	779ca4dc94209a0f	mayPlmnSelectionNonEps := mode1 && supportsAgbIu
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-060	FiveGLean.TS24301.AttachCombined.cr14Rest	cf05dbad0b4eca77	186868b20a2a66bc	d4f245d215db2793	deletesEplmn := mode1S1Only || mode2
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-061	FiveGLean.TS24301.AttachCombined.cr14Rest	b2956faa66e8481a	186868b20a2a66bc	d4f245d215db2793	no A/Gb or Iu mode GMM handling
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-062	FiveGLean.TS24301.AttachCombined.cr14Rest	fcca4ed04726b866	186868b20a2a66bc	d4f245d215db2793	a handled flag without the 5GMM state, the 5GS update status and the deletions
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-063	FiveGLean.TS24301.AttachCombined.cr14Rest	f7c6659bc357973f	186868b20a2a66bc	d4f245d215db2793	resets the attach attempt counter instead of the registration attempt counter
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-064	FiveGLean.TS24301.AttachCombined.cr15State	debbd0e2e73b0e38	a86228854df06fac	d5454c90b1b4239b	neither sets EU3 nor deletes the identities
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-065	FiveGLean.TS24301.AttachCombined.cr15State	5bc7e2d93d37a31a	a86228854df06fac	d5454c90b1b4239b	the attach attempt counter is not reset
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-066	FiveGLean.TS24301.AttachCombined.cr15State	b99eba3f93315f96	a86228854df06fac	d5454c90b1b4239b	stores the TAI whatever the satellite and utilization control IEs say
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-067	FiveGLean.TS24301.AttachCombined.cr15State	7aedd7aa8a933cd4	a86228854df06fac	d5454c90b1b4239b	c15Tai c integrityProtected
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.3.5-068	FiveGLean.TS24301.AttachCombined.cr15Extended	ff44607a06f6707e	578dde97a7cae9a4	4b634b3e1809055b	lead-in without content
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-069	FiveGLean.TS24301.AttachCombined.cr15Extended	330cc56efbac92bf	578dde97a7cae9a4	4b634b3e1809055b	the search for a cell in another location area or tracking area is missing
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-070	FiveGLean.TS24301.AttachCombined.cr15Extended	ab7873919e6ea5fe	578dde97a7cae9a4	4b634b3e1809055b	does not disable the NB-IoT capability
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-071	FiveGLean.TS24301.AttachCombined.cr15Extended	88c70194955f36a0	578dde97a7cae9a4	4b634b3e1809055b	disables E-UTRA instead of satellite E-UTRAN and does not search another tracking area
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-072	FiveGLean.TS24301.AttachCombined.cr15Search	22ca1b8f596a4ee4	e9b06708d91db35d	58c9dbc2900beb0f	an unconditional search flag without the ignored value and its condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-073	FiveGLean.TS24301.AttachCombined.cr15Search	a1b915cc4775a9cf	e9b06708d91db35d	58c9dbc2900beb0f	an unconditional search flag without its condition
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-074	FiveGLean.TS24301.AttachCombined.cr15Delegated	d7e723559af92fe9	3a1fac319e6b5d5a	39621a8130ff500f	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-075	FiveGLean.TS24301.AttachCombined.cr15Delegated	1a8cdfb1e988ef65	3a1fac319e6b5d5a	39621a8130ff500f	delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-076	FiveGLean.TS24301.AttachCombined.cr22State	97962d7436d5fb47	7080f30f3d5b9aca	9435cf7f72dc4007	AttachReject.t3346Usable present value deactivated
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-077	FiveGLean.TS24301.AttachCombined.cr22State	ec9787ada44ca7f6	7080f30f3d5b9aca	9435cf7f72dc4007	c22State c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-078	FiveGLean.TS24301.AttachCombined.cr22State	247d4fbadea416d6	7080f30f3d5b9aca	9435cf7f72dc4007	the stop of a running T3346 is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-079	FiveGLean.TS24301.AttachCombined.cr22Timer	6166260ac97edda6	6a63d1e2bee3a861	283403ad8a14596b	AttachReject.t3346Start integrityProtected received random
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-080	FiveGLean.TS24301.AttachCombined.cr22Timer	8664223eb23acb30	6a63d1e2bee3a861	283403ad8a14596b	AttachReject.t3346Start integrityProtected received random
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-081	FiveGLean.TS24301.AttachCombined.cr22Delegated	0225da07beaa2d4d	f2630bc84c7145e7	24631fdaaed16107	c22Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-082	FiveGLean.TS24301.AttachCombined.cr22Delegated	2c22a376d54c113f	f2630bc84c7145e7	24631fdaaed16107	c22Delegated c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-083	FiveGLean.TS24301.AttachCombined.cr25State	d795969ec5ceaae3	0975d6e6136c2b55	c4ae9030356f018f	c25State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-084	FiveGLean.TS24301.AttachCombined.cr25State	bfd80d4fad985e3e	0975d6e6136c2b55	c4ae9030356f018f	c25State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-085	FiveGLean.TS24301.AttachCombined.cr25Csg	4cbd4b666d6f4616	d62e4b13d861e317	bb77b2917d9bd4c7	c25Csg allowed csgId plmn
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-087	FiveGLean.TS24301.AttachCombined.cr25Csg	90493c8723f6aad5	d62e4b13d861e317	bb77b2917d9bd4c7	removes a CSG entry, no cell search
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-088	FiveGLean.TS24301.AttachCombined.cr25Delegated	e44519e638f089f0	888dd867152364e7	7d54256b24637f9b	c25Delegated c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-089	FiveGLean.TS24301.AttachCombined.cr25Delegated	a0a85ca45e5337d9	888dd867152364e7	7d54256b24637f9b	a handled flag without the 5GMM state, the 5GS update status and the counter reset
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-090	FiveGLean.TS24301.AttachCombined.cr31State	debbd0e2e73b0e38	f256c286ea0e0a56	3d81d2e6eaa3df9b	c31State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-091	FiveGLean.TS24301.AttachCombined.cr31State	6b173db246776a35	f256c286ea0e0a56	3d81d2e6eaa3df9b	c31State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-092	FiveGLean.TS24301.AttachCombined.cr31State	a3d9e5d5a9f51843	f256c286ea0e0a56	3d81d2e6eaa3df9b	c31State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-093	FiveGLean.TS24301.AttachCombined.cr31State	1a8cdfb1e988ef65	f256c286ea0e0a56	3d81d2e6eaa3df9b	c31State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-094	FiveGLean.TS24301.AttachCombined.cr36State	934a5b4055a88dc0	231d5adb1e9ca896	248fe24882d17707	c36State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-095	FiveGLean.TS24301.AttachCombined.cr36State	865b5a213adee763	231d5adb1e9ca896	248fe24882d17707	c36State c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-096	FiveGLean.TS24301.AttachCombined.cr36State	8ce832906594699d	231d5adb1e9ca896	248fe24882d17707	c36State c
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.3.5-097	FiveGLean.TS24301.AttachCombined.cr36State	adcaebd19dcbbad4	231d5adb1e9ca896	248fe24882d17707	the PLMN-specific attempt counter is not set
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-098	FiveGLean.TS24301.AttachCombined.cr36Rest	18188ce8b5a32800	cefceb55984d01fb	4cb3099f212bdeb7	plmnSelection := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-099	FiveGLean.TS24301.AttachCombined.cr36Rest	2412b40490ca9e5a	cefceb55984d01fb	4cb3099f212bdeb7	c36Rest c
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-100	FiveGLean.TS24301.AttachCombined.cr42State	6a45618ce33bf05e	91caceaed0a82db8	4745c9ffc31dbfd3	c42State c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.3.5-101	FiveGLean.TS24301.AttachCombined.cr42State	8f4c39d4f12306af	91caceaed0a82db8	4745c9ffc31dbfd3	the timer of twice T during which E-UTRA stays disabled is missing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.3.5-102	FiveGLean.TS24301.AttachCombined.cr42State	72e3176c827aa09a	91caceaed0a82db8	4745c9ffc31dbfd3	c42State c
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-003	FiveGLean.TS24301.AttachMore.ueAfterSmsReject	06290038e34b1cac	1d19884d781e1d4e	9d91a7a22f4e9e93	the SMS services status value that selects these actions is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-005	FiveGLean.TS24301.AttachMore.ueAfterSmsReject	06290038e34b1cac	1d19884d781e1d4e	9d91a7a22f4e9e93	the SMS services status value that selects these actions is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-009	FiveGLean.TS24301.AttachMore.smsTemporaryFailure	d5fb6ee116d43b17	1f321240061c6067	1b16466b99a7e397	the network failure value is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-010	FiveGLean.TS24301.AttachMore.smsTemporaryFailure	50220eb9703965e2	1f321240061c6067	1b16466b99a7e397	the network failure value is not an input
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4A-011	FiveGLean.TS24301.AttachMore.smsTemporaryFailure	b9fef3b46cb0219d	1f321240061c6067	1b16466b99a7e397	the flag is computed on the old counter, so at 4 it chooses T3411 although the counter becomes 5
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4A-012	FiveGLean.TS24301.AttachMore.smsTemporaryFailure	8669bc91419c408d	1f321240061c6067	1b16466b99a7e397	T3402 is not expressed and the choice uses the old counter
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-013	FiveGLean.TS24301.AttachMore.smsPersistentFailure	04b60f762fa9b82d	55f4aabea1d5fc63	f46f36c41673885b	the congestion value is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-014	FiveGLean.TS24301.AttachMore.smsPersistentFailure	296ce78af3c44985	55f4aabea1d5fc63	f46f36c41673885b	the congestion value is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.4A-015	FiveGLean.TS24301.AttachMore.smsPersistentFailure	727772abc1fae5e1	55f4aabea1d5fc63	f46f36c41673885b	T3402 is not expressed and the congestion value is not an input
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.4A-016	FiveGLean.TS24301.AttachMore.smsPersistentFailure	403cde1541df5523	55f4aabea1d5fc63	f46f36c41673885b	the sentence is about untreated values, the declaration is the congestion outcome
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5A-001	FiveGLean.TS24301.AttachMore.emergencyRejectAction	a6270e41e1542d17	b7e649dcd6e6a105	dba03218de1ec4d3	the sentence is the ATTACH REJECT sent by the MME, the declaration is the UE reaction
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-002	FiveGLean.TS24301.AttachMore.emergencyRejectAction	7e12e183e3c57cc6	b7e649dcd6e6a105	dba03218de1ec4d3	if cause == 5 then .noImsi
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-003	FiveGLean.TS24301.AttachMore.emergencyRejectAction	f9c2d4d27431aa83	b7e649dcd6e6a105	dba03218de1ec4d3	else .normalRejectAndInform
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-004	FiveGLean.TS24301.AttachMore.emergencyAbnormalInform	b3285c0969925cc2	865e0ea4e083e1cb	3a933569a6b051a3	if caseName == "a" then .failureToAccessNetwork
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5A-005	FiveGLean.TS24301.AttachMore.emergencyAbnormalInform	069dd8a38769be7c	865e0ea4e083e1cb	3a933569a6b051a3	caseName == "b" || caseName == "c" || caseName == "d" then .failureOfProcedure
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5A-008	FiveGLean.TS24301.AttachMore.sharedNetworkAbnormalInform	3ff4f33b5a637ce9	fd0be2dc04a5fceb	4bf885773046e247	the two alternatives are not expressed, the function returns its boolean argument
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5A-009	FiveGLean.TS24301.AttachMore.sharedNetworkAbnormalInform	ea7ac4856175fcbf	fd0be2dc04a5fceb	4bf885773046e247	failure to access the network is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5A-010	FiveGLean.TS24301.AttachMore.sharedNetworkAbnormalInform	f44039848b48890f	fd0be2dc04a5fceb	4bf885773046e247	the two alternatives are not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5A-011	FiveGLean.TS24301.AttachMore.sharedNetworkAbnormalInform	e048361f0af462a4	fd0be2dc04a5fceb	4bf885773046e247	failure of the procedure is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5B-007	FiveGLean.TS24301.AttachMore.emergencyPdnAbnormalA	e1b6768467b0cee4	7cb876c9781fe8f9	60bc3755852fe917	a constant without the attach type, request type and case conditions
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5B-008	FiveGLean.TS24301.AttachMore.emergencyPdnAbnormalBcd	b2ff7284701e8475	b87a2918136441bd	f557beab520241f3	the abnormal cases are not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5B-009	FiveGLean.TS24301.AttachMore.emergencyPdnAbnormalBcd	7cdf1040a7f917cb	b87a2918136441bd	f557beab520241f3	only one alternative and no abnormal case condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5B-010	FiveGLean.TS24301.AttachMore.emergencyPdnAbnormalBcd	e048361f0af462a4	b87a2918136441bd	f557beab520241f3	no abnormal case condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5B-015	FiveGLean.TS24301.AttachMore.handoverRetryAction	b127c20f61ef883c	4621f576ea280b72	fed1129a7b315b2f	no abnormal case or emergency session condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5B-016	FiveGLean.TS24301.AttachMore.handoverRetryAction	ccd8e150a72a6940	4621f576ea280b72	fed1129a7b315b2f	no abnormal case or emergency session condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5C-001	FiveGLean.TS24301.AttachMore.mmeRejectsRlos	630e1e492e529cee	6c9dd35a59c5b093	731c31e95984660f	the request for access to RLOS is not an input
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.5C-002	FiveGLean.TS24301.AttachMore.mmeRejectsRlos	95c336c0599ae2e6	6c9dd35a59c5b093	731c31e95984660f	the sentence is the ATTACH REJECT with its cause, the declaration only rejects
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5C-003	FiveGLean.TS24301.AttachMore.rlosCause35SearchesPlmn	934fd34daaffd14f	a870f311fdccdfff	b9beeb6255f9530f	only a test of the cause value, neither the state nor the PLMN selection
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5C-004	FiveGLean.TS24301.AttachMore.rlosActionSkipped	1ff39b472237be49	c802b68aa1b46ba5	5658fecfe1a689d3	the introduction of two conditions is carried by one conjunction of two booleans
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5C-005	FiveGLean.TS24301.AttachMore.rlosActionSkipped	877fbbd023f1a510	c802b68aa1b46ba5	5658fecfe1a689d3	proceeding with the search and attempting the attach are not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.5C-006	FiveGLean.TS24301.AttachMore.rlosActionSkipped	902403d7679efd4a	c802b68aa1b46ba5	5658fecfe1a689d3	switchesRatOrDisablesEutra && rlosStillNeeded
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.5C-007	FiveGLean.TS24301.AttachMore.rlosActionSkipped	b720c0dd22030f38	c802b68aa1b46ba5	5658fecfe1a689d3	the abnormal cases are not an input
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.5.1.2.6A-001	FiveGLean.TS24301.AttachMore.smsOnlyAbnormal	9ee77d5d81e1ae62	4f743e934108e6df	107cea46c76877ef	only an introduction
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6A-002	FiveGLean.TS24301.AttachMore.smsOnlyAbnormal	ac38cbaa0bf9e177	4f743e934108e6df	107cea46c76877ef	a conjunction of its two arguments, nothing of what follows
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.6A-003	FiveGLean.TS24301.AttachMore.smsAbnormalCounter	d5fb6ee116d43b17	bb39aee613cf0499	cdb4b47bcd09fd37	the declaration is the counter, not timer T3410
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6A-004	FiveGLean.TS24301.AttachMore.smsAbnormalCounter	462e5cccf816cd79	bb39aee613cf0499	cdb4b47bcd09fd37	the untreated status condition is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6A-005	FiveGLean.TS24301.AttachMore.smsAbnormalTimer	b9fef3b46cb0219d	916dee26772e4f74	2d75b4f172940fab	neither T3411 nor the state is expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.6A-006	FiveGLean.TS24301.AttachMore.smsAbnormalTimer	8669bc91419c408d	916dee26772e4f74	2d75b4f172940fab	neither T3402 nor the state is expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-001	FiveGLean.TS24301.AttachMore.mmeOnLowerLayerFailure	103f604298f0c9bd	db1a486dda64adea	5d219e9751bf362f	a constant without the lower layer failure before ATTACH COMPLETE
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-005	FiveGLean.TS24301.AttachMore.t3450OnExpiry	ebebb1d09c4c869d	0e09ca5af89609e9	148ae488a762678f	if expiryCount ≤ 4 then .retransmitAndRestart
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-006	FiveGLean.TS24301.AttachMore.t3450OnExpiry	423bb21a8b63cfb6	0e09ca5af89609e9	148ae488a762678f	else .abortAndDeregister
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-008	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeComplete	ca9c1533ec113368	4fcbab9fee1b5dd6	42d68ac78ebc1e23	if differs then some .abortOldProgressNew
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-009	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeComplete	2cbf2d81a6fc7ca8	4fcbab9fee1b5dd6	42d68ac78ebc1e23	else if completeExpected then some .resendAcceptRestartT3450
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-010	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeAccept	94ed6e49292d231b	23a8238958736eca	607443163490564b	if differs then .abortOldProgressNew
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.5.1.2.7-011	FiveGLean.TS24301.AttachMore.duplicateAttachBeforeAccept	15db077cd58a4f8a	23a8238958736eca	607443163490564b	else .continueIgnoreSecond
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-013	FiveGLean.TS24301.AttachMore.tauBeforeAttachComplete	a8035bc094a0dc36	aea8a296129f7de2	275ae63129008713	an unnamed tuple without the request that triggers it
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-014	FiveGLean.TS24301.AttachMore.tauBeforeAttachComplete	262ac36784f7ea5a	aea8a296129f7de2	275ae63129008713	an unnamed tuple without the request that triggers it
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-016	FiveGLean.TS24301.AttachMore.esmErrorMayProceed	88b1cb3081022f78	9b40c4645ffab762	c5560363a82e1247	a conjunction of its two arguments, the two choices are absent
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.5.1.2.7-017	FiveGLean.TS24301.AttachMore.esmErrorMayProceed	61852d76d7c6a31d	9b40c4645ffab762	c5560363a82e1247	nothing about the ESM message container
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.5.1.2.7-018	FiveGLean.TS24301.AttachMore.securityCapabilitiesAcceptable	f371b17de0932080	282f9d9a89718d82	d2381670c8b35faf	the ATTACH REJECT is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.2-001	FiveGLean.TS24301.Auth.eksiDiffersFromInitial	1610f4cf917c0a55	0a3bd500857020f1	0c465673f98ff797	initialEksi != some chosen
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.4-001	FiveGLean.TS24301.Auth.eksiDiffersFromStored	b7df8db5146d7ebb	6d7e06f8c7357e6f	8eb549998ea8db33	!completedSuccessfully || storedEksi != some chosen
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.4-002	FiveGLean.TS24301.Auth.mayRenegotiateWithHss	c7781279931ecd64	c8b37ffe8463e7f6	47ff1b5887840c0f	emmCause == 21
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.3-003	FiveGLean.TS24301.Auth.plmnBeforeHandover	26734922f1c844aa	9b850d84ed5559b2	678d7ca01111bab7	only introduces the rules that follow
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-004	FiveGLean.TS24301.Auth.plmnBeforeHandover	283d52497a968fc5	9b850d84ed5559b2	678d7ca01111bab7	if idleToConnectedUntilFirstHandover then .selectedPlmn
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.3-005	FiveGLean.TS24301.Auth.plmnAfterHandover	5b46fc931e4b5b76	c20034cf7374d55a	3681165f53a05b5b	only the condition of the items that follow
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-006	FiveGLean.TS24301.Auth.plmnAfterHandover	e933de3beedf93dd	c20034cf7374d55a	3681165f53a05b5b	if !sharedCell then .broadcast
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-007	FiveGLean.TS24301.Auth.plmnAfterHandover	b9a3006ff6c10a9a	c20034cf7374d55a	3681165f53a05b5b	else if validGuti then .gutiPlmn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-008	FiveGLean.TS24301.Auth.plmnAfterInterSystemHandover	5f88a73b08ef083e	89303b2dd3c78ce9	425ce32f3dc59037	the shared cell and missing GUTI conditions are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-009	FiveGLean.TS24301.Auth.plmnAfterInterSystemHandover	006b534c2ff169b5	89303b2dd3c78ce9	425ce32f3dc59037	the shared cell and missing GUTI conditions are absent
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.3-011	FiveGLean.TS24301.Auth.onAuthenticationRequest	a331e67cb43bb5fa	34552d10c8f387c2	de1a82b343d4ee43	the declaration looks a RAND up and stores nothing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-012	FiveGLean.TS24301.Auth.onAuthenticationRequest	61af2449fc57ef5c	34552d10c8f387c2	de1a82b343d4ee43	if r == rand then .answerWithStoredRes s
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-013	FiveGLean.TS24301.Auth.storeAfterUsim	8d580dd48f85ffec	3034c8e36049c585	5e9258d0957460ab	neither the passing to the USIM nor the condition on the stored RAND
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.3-014	FiveGLean.TS24301.Auth.deletesStoredRandA	0fd6e857d12ee942	8d38c5765aca8dfd	81e2efe4a3ecbb53	neither the deletion nor the timer stop is expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-015	FiveGLean.TS24301.Auth.deletesStoredRandA	60eac0bfa63dc30b	8d38c5765aca8dfd	81e2efe4a3ecbb53	| .securityModeCommand => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-016	FiveGLean.TS24301.Auth.deletesStoredRandA	759fc9f06d56ff64	8d38c5765aca8dfd	81e2efe4a3ecbb53	| .serviceReject => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-017	FiveGLean.TS24301.Auth.deletesStoredRandA	7b031364cf957eda	8d38c5765aca8dfd	81e2efe4a3ecbb53	| .serviceAccept => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-018	FiveGLean.TS24301.Auth.deletesStoredRandB	5fe5251328128d35	5b78a9dd92c2a55f	1d46ba59a38a339b	| .tauReject => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-019	FiveGLean.TS24301.Auth.deletesStoredRandB	5926b981737cc596	5b78a9dd92c2a55f	1d46ba59a38a339b	| .tauAccept => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.3-020	FiveGLean.TS24301.Auth.deletesStoredRandB	fb0070c4bd74a6dd	5b78a9dd92c2a55f	1d46ba59a38a339b	| .authenticationReject => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-001	FiveGLean.TS24301.Auth.reactionToFailure	4fa7bc247d710505	d915d0f447794f45	5102d8f2135ee35b	if gutiUsed && !identificationDone then .identificationProcedure
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-002	FiveGLean.TS24301.Auth.reactionToFailure	dc9d107d7e944a2f	d915d0f447794f45	5102d8f2135ee35b	else if gutiUsed && imsiDiffers then .restartAuthentication
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-003	FiveGLean.TS24301.Auth.reactionToFailure	18195e121a8c09a6	d915d0f447794f45	5102d8f2135ee35b	else .authenticationReject
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-004	FiveGLean.TS24301.Auth.rejectWithoutIdentification	f749eed8f01abdd6	f540464cd4a93f1b	fafdd48d620db533	imsiUsed || decidesNoIdentification
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-006	FiveGLean.TS24301.Auth.rejectIdentity	61ea58426599aaeb	d59cc15af63ec946	dc4b71ec3074a237	if integrity || t3245Configured then { eu3 := true, deletesIdentity := true, deletesKsi := true }
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-007	FiveGLean.TS24301.Auth.rejectResetsCounter	7ec47a68e014df6a	43f8fca74d704ef2	727b99de8b849083	which counter is reset for which procedure is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-008	FiveGLean.TS24301.Auth.rejectUsimInvalid	acc11f56520bda5d	e7095a7984a533fc	eecf537f5cd5a55b	the conditions on the message and the events that end the invalidity are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-009	FiveGLean.TS24301.Auth.rejectCounters	bb74985b9d9e2fdf	8492066211a3182b	d42cf8fabc3e0a83	the value set on the counter and the reject condition are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-010	FiveGLean.TS24301.Auth.rejectCounters	c025b308b4830f66	8492066211a3182b	d42cf8fabc3e0a83	the value set on the counter and the reject condition are absent
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-011	FiveGLean.TS24301.Auth.rejectDelegation	b095ffbaa0bc5476	49233f53034ca800	5b7b56801f0ce61b	a flag without the parameters or the reject condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-012	FiveGLean.TS24301.Auth.rejectDelegation	254484f0c42a0b60	49233f53034ca800	5b7b56801f0ce61b	a flag without the parameters or the access condition
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.5-013	FiveGLean.TS24301.Auth.startsT3247	e287f4aa81b74520	440942d95a4004bc	703b33aaa40d6c9b	!integrity && (t3416 || t3418 || t3420) && !t3245Configured && !t3247Running
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.5-014	FiveGLean.TS24301.Auth.rejectActions	5cf472e48c7fff3d	7446952645fdeb86	31e5f446766298c3	only introduces the items that follow
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-015	FiveGLean.TS24301.Auth.rejectActions	b6498b2a84ea2442	7446952645fdeb86	31e5f446766298c3	the receipt of the message is not an input
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-016	FiveGLean.TS24301.Auth.mmeAfterReject	aaf68b433ce46542	028ec8d60f410240	b0f2427a811cbc5b	a tuple of booleans, neither the emergency condition nor the permission
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-017	FiveGLean.TS24301.Auth.mmeAfterReject	5db64a2754816d5a	028ec8d60f410240	b0f2427a811cbc5b	a tuple of booleans, deactivation by the MME is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.5-018	FiveGLean.TS24301.Auth.mmeAfterReject	3e297f1e9d3852f1	028ec8d60f410240	b0f2427a811cbc5b	a constant in a tuple
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-003	FiveGLean.TS24301.Auth.failureForMacOrSeparation	e6d889d200396f6a	e0ae43f9e58ca731	a3f39e3df0c36007	.macInvalid => some (20, 'c')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-004	FiveGLean.TS24301.Auth.failureForMacOrSeparation	98318125946bcb4e	e0ae43f9e58ca731	a3f39e3df0c36007	.macInvalid => some (20, 'c')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-005	FiveGLean.TS24301.Auth.failureForMacOrSeparation	fd1bae2c7da9a0a8	e0ae43f9e58ca731	a3f39e3df0c36007	.separationBitZero => some (26, 'd')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-006	FiveGLean.TS24301.Auth.failureForMacOrSeparation	3492cfd753c2e301	e0ae43f9e58ca731	a3f39e3df0c36007	.separationBitZero => some (26, 'd')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-007	FiveGLean.TS24301.Auth.failureForSqn	665ceb8fb8ce5d66	af80a13975579c17	080f3d5800f936af	.sqnOutOfRange => some (21, 'e', true)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-008	FiveGLean.TS24301.Auth.failureForSqn	793caf623f9ea243	af80a13975579c17	080f3d5800f936af	.sqnOutOfRange => some (21, 'e', true)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.6-009	FiveGLean.TS24301.Auth.afterAuthenticationFailure	0415cb02d18bd1ff	a99ea02f2f6a2566	4ca57a82a792306f	def afterAuthenticationFailure (_st : RandStore) : RandStore := {}
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-002	FiveGLean.TS24301.Auth.onT3460Expiry	a900ad8aed3d59cd	1193a60910668aef	1287f8d8d31a8483	resetting and starting T3460 is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-003	FiveGLean.TS24301.Auth.onT3460Expiry	07ae229dca364135	1193a60910668aef	1287f8d8d31a8483	if expiryCount ≥ 5 then .abortAndRelease else .retransmit
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-004	FiveGLean.TS24301.Auth.macFailureResponse	4cb6f992dd87483e	4d49e05b462eef43	79953fabc6669b07	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-005	FiveGLean.TS24301.Auth.macFailureResponse	24063199aa794a18	4d49e05b462eef43	79953fabc6669b07	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-009	FiveGLean.TS24301.Auth.mappingOutcome	be885df5622bedac	009237caa69c2721	b3b47da6def50e6b	else (.restartAuthentication, true)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-010	FiveGLean.TS24301.Auth.mappingOutcome	f39f302a227b4aae	009237caa69c2721	b3b47da6def50e6b	an unnamed boolean stands for the stop of T3418 and the processing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-011	FiveGLean.TS24301.Auth.mappingOutcome	769892b8380420b1	009237caa69c2721	b3b47da6def50e6b	if mappingCorrect then (.authenticationReject, false)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-012	FiveGLean.TS24301.Auth.successRestartsTimers	01771f49e8d48160	116425fbce8f6c10	51ced59dddce81c7	sending the AUTHENTICATION RESPONSE is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-013	FiveGLean.TS24301.Auth.secondRequestDuringT3418	1e5ce413ff6cb2f0	2eea9823ed6663e0	16f773635ba8978f	if macUnresolved then some (if umts then 'd' else 'c')
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-014	FiveGLean.TS24301.Auth.secondRequestDuringT3418	eec4347157aa05b7	2eea9823ed6663e0	16f773635ba8978f	else if sqnInvalid then some 'e'
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-015	FiveGLean.TS24301.Auth.nonEpsFailureResponse	e73e8e5ffc3df1b2	603ba7f281b39190	9a6f9b057b345c23	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-016	FiveGLean.TS24301.Auth.nonEpsFailureResponse	24063199aa794a18	603ba7f281b39190	9a6f9b057b345c23	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-020	FiveGLean.TS24301.Auth.mappingOutcomeNonEps	be885df5622bedac	da11f96131c293c6	0ff6021e5a22b9b7	def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction × Bool := mappingOutcome mappingCorrect
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-021	FiveGLean.TS24301.Auth.mappingOutcomeNonEps	f39f302a227b4aae	da11f96131c293c6	0ff6021e5a22b9b7	an unnamed boolean stands for the stop of T3418 and the processing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-022	FiveGLean.TS24301.Auth.mappingOutcomeNonEps	769892b8380420b1	da11f96131c293c6	0ff6021e5a22b9b7	def mappingOutcomeNonEps (mappingCorrect : Bool) : NetworkReaction × Bool := mappingOutcome mappingCorrect
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-023	FiveGLean.TS24301.Auth.synchFailureResponse	17b895e306c615af	3248b9699933c44f	fe22b7b9d1b69283	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-024	FiveGLean.TS24301.Auth.synchFailureResponse	24063199aa794a18	3248b9699933c44f	fe22b7b9d1b69283	a constant without the failed check
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-025	FiveGLean.TS24301.Auth.resynchronisation	7de94eae2d71829b	b1d9dec54658b832	5846798925b38fd3	a conjunction of two booleans, AUTS and the resynchronisation are not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-026	FiveGLean.TS24301.Auth.resynchronisation	22bd81fe52006cb5	b1d9dec54658b832	5846798925b38fd3	a constant true
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.7-027	FiveGLean.TS24301.Auth.resynchronisation	680ede177e7eecdc	b1d9dec54658b832	5846798925b38fd3	the stop of T3420 by the UE is nowhere in the declaration
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.7-028	FiveGLean.TS24301.Auth.requestDuringT3420	e77399b241fdc859	89794bdf70c53527	539b78bfff07a1c7	the validated case returns nothing, neither the response nor the timers
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-029	FiveGLean.TS24301.Auth.requestDuringT3420	67b24ead8dfaf26e	89794bdf70c53527	539b78bfff07a1c7	else secondRequestDuringT3418 macUnresolved umts sqnInvalid
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-033	FiveGLean.TS24301.Auth.reinitiate	fcd9aed7a3dcb8ca	e6de2d093e608a34	63d54823aa0bc9cb	the stop of T3418 and T3420 is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-034	FiveGLean.TS24301.Auth.reinitiate	cfa305526daa3817	e6de2d093e608a34	63d54823aa0bc9cb	the stop of T3418 and T3420 is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-035	FiveGLean.TS24301.Auth.reinitiate	638fe37446655d47	e6de2d093e608a34	63d54823aa0bc9cb	the stop of T3418 and T3420 is not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-036	FiveGLean.TS24301.Auth.taiNotInList	c299abd4f82f8a69	62290225641da4da	4ee1c5bf0b885e1b	a pair of booleans without the abort and the updating procedure by name
+link	24301-2dd1f6f4-a74d58	wrong	REQ-24301-5.4.2.7-037	FiveGLean.TS24301.Auth.taiNotInList	638fe37446655d47	62290225641da4da	4ee1c5bf0b885e1b	nothing about T3418 or T3420
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-040	FiveGLean.TS24301.Auth.taiNotInList	30cbf8d1f172a32b	62290225641da4da	4ee1c5bf0b885e1b	the discard is a boolean of an unnamed pair
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-038	FiveGLean.TS24301.Auth.mmeRetransmitsAfterHandover	c5521537cd33aa16	4d3e95c67c9943e8	c978ce76994fa6ab	(intraMmeHandoverCompleted && taiInList)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-039	FiveGLean.TS24301.Auth.mmeRetransmitsAfterHandover	f556852e58cfbd12	4d3e95c67c9943e8	c978ce76994fa6ab	(handoverFailed && s1Exists)
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-041	FiveGLean.TS24301.Auth.discardsRejectWithoutTimers	1889bbaeb6ebb0d0	fabd1cc52653b11e	941c1e39e1f029a3	the discard is a boolean of an unnamed pair
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-042	FiveGLean.TS24301.Auth.discardsRejectWithoutTimers	cb0ccabb5e2edd1a	fabd1cc52653b11e	941c1e39e1f029a3	the local release and barring are not expressed
+link	24301-2dd1f6f4-a74d58	noreq	REQ-24301-5.4.2.7-044	FiveGLean.TS24301.Auth.networkFailsCheck	fe991f9d9796a338	f2d08d2cadf0ba75	6403143cf033aa5b	only introduces the two conditions that follow
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-045	FiveGLean.TS24301.Auth.networkFailsCheck	983c88e643131633	f2d08d2cadf0ba75	6403143cf033aa5b	t3418Expired || t3420Expired || consecutiveFailures ≥ 3
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-046	FiveGLean.TS24301.Auth.networkFailsCheck	07769d942fc90669	f2d08d2cadf0ba75	6403143cf033aa5b	the consecutiveness under the running timer is left to the caller
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-049	FiveGLean.TS24301.Auth.mmeMayRespond	e41010d5ca9588c7	11fcd02ca4ef8166	987ae2c068fd49c7	if nullAlgorithms then .nullAlgorithms else .abortKeepContext
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-061	FiveGLean.TS24301.Auth.mmeMayRespond	e41010d5ca9588c7	11fcd02ca4ef8166	987ae2c068fd49c7	if nullAlgorithms then .nullAlgorithms else .abortKeepContext
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-050	FiveGLean.TS24301.Auth.mmeDeactivatesNonEmergency	c392402d87c95ed0	866a7991f36f7647	dcb5a9752f0e5fa3	a tuple of booleans without the emergency condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-051	FiveGLean.TS24301.Auth.mmeDeactivatesNonEmergency	9701f3c1350442d1	866a7991f36f7647	dcb5a9752f0e5fa3	a tuple of booleans without the emergency condition
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-052	FiveGLean.TS24301.Auth.mmeDeactivatesNonEmergency	3e297f1e9d3852f1	866a7991f36f7647	dcb5a9752f0e5fa3	a constant true in a tuple
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-053	FiveGLean.TS24301.Auth.emergencyPassedCheck	ed54b5a340a52615	f162a5346d26e959	9d0deb0c9477e7ab	a conjunction of two booleans, neither the stop of the timer nor the security mode control
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-054	FiveGLean.TS24301.Auth.emergencyOnExpiry	b7bfade8949927a4	98a9fdf32b079574	c20fdf75bbe93faf	a tuple of booleans, the two consequences are not expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-055	FiveGLean.TS24301.Auth.emergencyOnExpiry	e980a65fbe2cbc8e	98a9fdf32b079574	c20fdf75bbe93faf	a tuple of booleans, neither the context nor the disconnect procedure
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-056	FiveGLean.TS24301.Auth.emergencyOnExpiry	3391d68ab9d311f3	98a9fdf32b079574	c20fdf75bbe93faf	a tuple of booleans
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-057	FiveGLean.TS24301.Auth.restartsRetransmissionTimers	490b136b0b75bf0f	c2a8d9e2e5b18d48	19fd58963a63d937	wasRunningAndStopped && !procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-058	FiveGLean.TS24301.Auth.restartsRetransmissionTimers	373cdb824a5344fd	c2a8d9e2e5b18d48	19fd58963a63d937	wasRunningAndStopped && !procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-059	FiveGLean.TS24301.Auth.restartsRetransmissionTimers	5b72297af3c1aecd	c2a8d9e2e5b18d48	19fd58963a63d937	wasRunningAndStopped && !procedureCompleted
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-063	FiveGLean.TS24301.Auth.rlosPassedCheck	89c3eaebcdd91d6c	c1a280ff204d8729	6cfec5e82bffe423	a conjunction of two booleans, neither the stop of the timer nor the security mode control
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-064	FiveGLean.TS24301.Auth.rlosOnExpiry	bc0efc802cc9e020	b1b18895cf7cdd59	29643d2142755f1b	a pair of booleans, neither the RLOS expiry nor item f is expressed
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.4.2.7-065	FiveGLean.TS24301.Auth.rlosOnExpiry	d121a0454e6fbd28	b1b18895cf7cdd59	29643d2142755f1b	a pair of booleans, the security context is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-066	FiveGLean.TS24301.Auth.rlosRestartsTimers	490b136b0b75bf0f	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-067	FiveGLean.TS24301.Auth.rlosRestartsTimers	373cdb824a5344fd	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.4.2.7-068	FiveGLean.TS24301.Auth.rlosRestartsTimers	5b72297af3c1aecd	8fde2379bf4af2bf	cf33f33d57704647	restartsRetransmissionTimers wasRunningAndStopped procedureCompleted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.1-001	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	fd2fd1aaef6a9467	af7b862c61bf2b97	d65eb358b3a2c68f	!attached || rlos
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-033	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	1bfbc32a1de28e4b	af7b862c61bf2b97	d65eb358b3a2c68f	!attached || rlos || procedureOngoing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.3-001	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	a9a74801b4d5133c	af7b862c61bf2b97	d65eb358b3a2c68f	!attached || rlos
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.3-002	FiveGLean.TS24301.Paging.ignoresSTmsiPaging	bf1eade9674b7dda	af7b862c61bf2b97	d65eb358b3a2c68f	rlos || procedureOngoing
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-001	FiveGLean.TS24301.Paging.basicPaging	e073a52c85d9c149	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-002	FiveGLean.TS24301.Paging.basicPaging	b54fa2ac35f8cbf7	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-003	FiveGLean.TS24301.Paging.basicPaging	2bb3a2eeaec12ab1	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-004	FiveGLean.TS24301.Paging.basicPaging	047772536342190e	8b540b20270c771e	4c52ba7f523f77a3	somethingPending && !connectionExists && !restricted
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-005	FiveGLean.TS24301.Paging.dataPagingVoiceOnly	eaf98a53fde449d2	df5524e0f08da295	7318a485732f29ab	| .all, _ => false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-006	FiveGLean.TS24301.Paging.dataPagingVoiceOnly	2c5589034e19ec34	df5524e0f08da295	7318a485732f29ab	| .exceptVoice, d => d.voice
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-007	FiveGLean.TS24301.Paging.dataPagingVoiceOnly	92f9c7e7e8575c1a	df5524e0f08da295	7318a485732f29ab	| .exceptVoice, d => d.voice
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-008	FiveGLean.TS24301.Paging.dataPaging	e84812591b3b85ed	275360113f7a12ec	e0f222fdbf2f249b	| .exceptPdn => d.unrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-009	FiveGLean.TS24301.Paging.dataPaging	7b41ab454e154a69	275360113f7a12ec	e0f222fdbf2f249b	| .exceptVoiceAndPdn => d.voice || d.unrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-010	FiveGLean.TS24301.Paging.dataPaging	6840bb1aae1917ec	275360113f7a12ec	e0f222fdbf2f249b	| .exceptVoiceAndPdn => d.voice || d.unrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-011	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	eaf98a53fde449d2	6d8a5b47b064d9b2	97c16057c2bef95b	| .all, _ => false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-012	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	2c5589034e19ec34	6d8a5b47b064d9b2	97c16057c2bef95b	| .exceptVoice, s => s.emm || s.esmVoicePdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-013	FiveGLean.TS24301.Paging.signallingPagingVoiceOnly	fd61382e388c6b3f	6d8a5b47b064d9b2	97c16057c2bef95b	| .exceptVoice, s => s.emm || s.esmVoicePdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-014	FiveGLean.TS24301.Paging.signallingPaging	e84812591b3b85ed	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptPdn => s.emm || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-015	FiveGLean.TS24301.Paging.signallingPaging	11d4349f48282f85	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptPdn => s.emm || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-016	FiveGLean.TS24301.Paging.signallingPaging	7b41ab454e154a69	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptVoiceAndPdn => s.emm || s.esmVoicePdn || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-017	FiveGLean.TS24301.Paging.signallingPaging	ecd65a6ec2ee6fc7	9ed783531748a977	b9bc64bf40a8ddeb	| .exceptVoiceAndPdn => s.emm || s.esmVoicePdn || s.esmUnrestrictedPdn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.2.1.1-018	FiveGLean.TS24301.Paging.timerFor	05b99671a203c32c	d959fc9f1de47a31	c3409ff3e93bfc2f	the request to the lower layer to start paging is not expressed
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-019	FiveGLean.TS24301.Paging.timerFor	97ab5e1f88b68da3	d959fc9f1de47a31	c3409ff3e93bfc2f	if edrxAccepted && !emergencyPdn then .t3415 else .t3413
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-021	FiveGLean.TS24301.Paging.validT3415	525e18d3aac87899	82de7f81a3870ab6	14a5005b57b90087	t3415 < t3Response
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-020	FiveGLean.TS24301.Paging.parameters	b128c8f182a0fc58	9fdf984f8f7cf19a	26fe318d07ec5e8f	voiceData && voiceIndicationSupported
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.2.1.1-022	FiveGLean.TS24301.Paging.parameters	ef56b4ad9ea56864	9fdf984f8f7cf19a	26fe318d07ec5e8f	the expired and not expired subscriptions are not distinguished, the list is passed as given
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-023	FiveGLean.TS24301.Paging.parameters	65cebd3389f2766a	9fdf984f8f7cf19a	26fe318d07ec5e8f	if wantsCsg && !emergencyPdn then some csg else none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-024	FiveGLean.TS24301.Paging.parameters	d535db1810e4ca00	9fdf984f8f7cf19a	26fe318d07ec5e8f	some csg else none, probability
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-025	FiveGLean.TS24301.Paging.reactionPlain	1b63a126423a11df	43cb9efb9a9f07fe	e09d270fec065237	if update then .trackingAreaUpdate else .serviceRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-026	FiveGLean.TS24301.Paging.reactionPlain	db143c0742239020	43cb9efb9a9f07fe	e09d270fec065237	else .serviceRequest, suspended
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-027	FiveGLean.TS24301.Paging.reactionPlain	86fafd08f166150c	43cb9efb9a9f07fe	e09d270fec065237	if update then .trackingAreaUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-028	FiveGLean.TS24301.Paging.reactionCiot	1944e21a8bdc8db8	8f29a0f3064a1b1d	1cb35bc086f3f7b7	if update then .trackingAreaUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-029	FiveGLean.TS24301.Paging.reactionCiot	e2221a6a04dd62af	8f29a0f3064a1b1d	1cb35bc086f3f7b7	else if suspended then .suspendedBehaviour else .serviceRequest
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-030	FiveGLean.TS24301.Paging.reactionCiot	d3109cd4bed05b89	8f29a0f3064a1b1d	1cb35bc086f3f7b7	if update then .trackingAreaUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-031	FiveGLean.TS24301.Paging.reactionCiot	9d62cee28569a3e7	8f29a0f3064a1b1d	1cb35bc086f3f7b7	if suspended then .suspendedBehaviour
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-032	FiveGLean.TS24301.Paging.mayRejectPaging	5e3fa86a8d71eea0	d1b7b40b07e8abdb	434b80e22a84f68f	networkSupportsReject && musim && declines
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-011	FiveGLean.TS24301.Paging.mayRejectPaging	39e261ae5460982d	d1b7b40b07e8abdb	434b80e22a84f68f	networkSupportsReject && musim && declines
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-034	FiveGLean.TS24301.Paging.onUeProcedure	bea433e31f10ff56	accca13500059f5e	f32bb0d6fca06bb7	{ m with timer := none }
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-035	FiveGLean.TS24301.Paging.isAbnormalAnswer	2c5ba280a72f1894	df910956735662ff	ac994b51c4308ff3	| .attachRequest => true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-036	FiveGLean.TS24301.Paging.stopsOnSuccess	2fcd510ed465b182	e4401b679801bd40	4e1559016d26b86f	c.integrityOk || a = .lowerLayerContextResume
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-037	FiveGLean.TS24301.Paging.onAnswer	f260930541c9fb60	16418064e91e013e	640fe9bf84d469c7	else m
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-038	FiveGLean.TS24301.Paging.onAnswer	e8648a11ee10f183	16418064e91e013e	640fe9bf84d469c7	c.emergencyPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-039	FiveGLean.TS24301.Paging.onAnswer	4152b18032dbee49	16418064e91e013e	640fe9bf84d469c7	a = .tauRequest && c.securityDone
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-040	FiveGLean.TS24301.Paging.onExpiry	b06c1ac3d724c224	9f58379d83a67748	2196b1c85c6f9483	| .t3413 => .mayRepage
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-043	FiveGLean.TS24301.Paging.onExpiry	dba655c23e531da1	9f58379d83a67748	2196b1c85c6f9483	| .t3415 => .abortAndContinue
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-041	FiveGLean.TS24301.Paging.withPriority	77669eb2e8483a84	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.1-042	FiveGLean.TS24301.Paging.withPriority	dc43bd5f0a94f60b	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-003	FiveGLean.TS24301.Paging.withPriority	77669eb2e8483a84	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-004	FiveGLean.TS24301.Paging.withPriority	dc43bd5f0a94f60b	226a940712a2f256	daa440ce9baf862f	⟨some timer, true⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.2-001	FiveGLean.TS24301.Paging.onAttachDuringPaging	b9c377251db9aba3	495be29b6f17eb88	902d9e3252088693	then .abort else .progress
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.2-002	FiveGLean.TS24301.Paging.onAttachDuringPaging	8da3b6442ba957a2	495be29b6f17eb88	902d9e3252088693	then .abort else .progress
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.1.2-003	FiveGLean.TS24301.Paging.onAttachDuringPaging	2d53fa33eb8f439d	495be29b6f17eb88	902d9e3252088693	integrityOk || authenticationDone
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-005	FiveGLean.TS24301.Paging.localDetach	2bc576ae29766ef6	ae6a836845697dc5	c96269571cc638af	procedureOngoing := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-006	FiveGLean.TS24301.Paging.localDetach	ec72f629e8bd228e	ae6a836845697dc5	c96269571cc638af	t3346 := false, bearers := [], attached := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-007	FiveGLean.TS24301.Paging.deleteRegistration	bcc94b336d4ec7bc	79876defa1d11931	fe786d7f2dc3f9c3	lastTai := none, taiList := [], guti := none, ksiAsme := none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-008	FiveGLean.TS24301.Paging.deleteRegistration	30c62d3d13ec4335	79876defa1d11931	fe786d7f2dc3f9c3	status := .notUpdated, deregistered := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-009	FiveGLean.TS24301.Paging.deleteRegistration	8d79fe0c46ca3d6f	79876defa1d11931	fe786d7f2dc3f9c3	t3396 := false
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.2.2-010	FiveGLean.TS24301.Paging.onImsiPaging	0e6f267e919a41e0	263a643adcf385fb	e91e653ac6902693	a flag stands for the GMM parameters, none of them is named
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-013	FiveGLean.TS24301.Paging.onImsiPaging	5c9bfa04ee7b8bd7	263a643adcf385fb	e91e653ac6902693	forbiddenListsIgnored := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-011	FiveGLean.TS24301.Paging.attachAfter	68e3343c24b9565e	aab4d07ce49b621e	8accaae3c161ec33	if csPsMode then .combined else .eps
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-012	FiveGLean.TS24301.Paging.attachAfter	968ac96570d05076	aab4d07ce49b621e	8accaae3c161ec33	if csPsMode then .combined else .eps
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-001	FiveGLean.TS24301.Paging.csPagingAllowed	fc9abc4e8ecfdf6b	fc7100f304ffd65b	5bdfb1d80340ca8f	imsiAttached && r ≠ .all && r ≠ .exceptPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-002	FiveGLean.TS24301.Paging.csPagingAllowed	502937cb81fccd17	fc7100f304ffd65b	5bdfb1d80340ca8f	r ≠ .all && r ≠ .exceptPdn
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-003	FiveGLean.TS24301.Paging.csPagingAllowed	aa62b22bb5531bfd	fc7100f304ffd65b	5bdfb1d80340ca8f	r ≠ .all
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-004	FiveGLean.TS24301.Paging.csPagingAllowed	4698f723788df7a2	fc7100f304ffd65b	5bdfb1d80340ca8f	r ≠ .exceptPdn
+link	24301-2dd1f6f4-a74d58	hollow	REQ-24301-5.6.2.3.1-005	FiveGLean.TS24301.Paging.csCsgList	ef56b4ad9ea56864	7d4e04b1e771b2a2	c963e142a2e22fd7	the expired and not expired subscriptions are not distinguished
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-006	FiveGLean.TS24301.Paging.csCsgList	65cebd3389f2766a	7d4e04b1e771b2a2	c963e142a2e22fd7	if wantsCsg && !emergencyPdn then some csg else none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-007	FiveGLean.TS24301.Paging.notify	2736b276a7a0624d	a6ffee03759ca0c6	af451b8dd923a9c7	if connectionExists && !isSms then some ⟨params⟩ else none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-008	FiveGLean.TS24301.Paging.notify	aaeb394141287832	a6ffee03759ca0c6	af451b8dd923a9c7	some ⟨params⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-009	FiveGLean.TS24301.Paging.csReaction	545b68e0a8234a97	0d0860d7bf78eea2	75d993ddd935fa2f	⟨update, idle, !idle && wantsUser⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-010	FiveGLean.TS24301.Paging.csReaction	746fbf4643a197aa	0d0860d7bf78eea2	75d993ddd935fa2f	⟨update, idle, !idle && wantsUser⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.1-012	FiveGLean.TS24301.Paging.csReaction	b5e0ff043caa4782	0d0860d7bf78eea2	75d993ddd935fa2f	!idle && wantsUser
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-001	FiveGLean.TS24301.Paging.csOnAttach	b9c377251db9aba3	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-002	FiveGLean.TS24301.Paging.csOnAttach	8da3b6442ba957a2	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-003	FiveGLean.TS24301.Paging.csOnAttach	2d53fa33eb8f439d	4a7c5d1d6c864d47	bea8efaacde42bab	.attach (onAttachDuringPaging integrityOk authenticationDone)
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-005	FiveGLean.TS24301.Paging.localDetach	2bc576ae29766ef6	ae6a836845697dc5	35994ddd6376abb7	procedureOngoing := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-006	FiveGLean.TS24301.Paging.localDetach	ec72f629e8bd228e	ae6a836845697dc5	35994ddd6376abb7	t3346 := false, bearers := [], attached := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-007	FiveGLean.TS24301.Paging.deleteRegistration	bcc94b336d4ec7bc	79876defa1d11931	f9004d4a5e9e8c33	lastTai := none, taiList := [], guti := none, ksiAsme := none
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-008	FiveGLean.TS24301.Paging.deleteRegistration	30c62d3d13ec4335	79876defa1d11931	f9004d4a5e9e8c33	status := .notUpdated, deregistered := true
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.2.2-009	FiveGLean.TS24301.Paging.deleteRegistration	8d79fe0c46ca3d6f	79876defa1d11931	f9004d4a5e9e8c33	t3396 := false
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-004	FiveGLean.TS24301.Paging.csOnAnswer	1240f00604d66e98	4e451216494ea3c8	844f9bdd381e0713	| .tauRequest => some .progressUpdate
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.3.3-005	FiveGLean.TS24301.Paging.csOnAnswer	25b269a6f2ea7cd9	4e451216494ea3c8	844f9bdd381e0713	| .detachImsi => some .progressDetach
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-001	FiveGLean.TS24301.Paging.pagesForSms	545db99eca3133d2	dd1147a6a8d4ba1f	19f148de8a57ddef	(u.imsiAttachedNonEpsOrSmsOnly || u.ciotSmsOnlyInNbS1) && !u.connectionExists
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-002	FiveGLean.TS24301.Paging.smsPaging	2e5f9c8fae56c487	eebe8a2aec2c011e	f57ac8b28d4a1ab7	⟨.ps, [], probability, mps && allowed⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-003	FiveGLean.TS24301.Paging.smsPaging	1d930b346c6e94f6	eebe8a2aec2c011e	f57ac8b28d4a1ab7	⟨.ps, [], probability, mps && allowed⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-004	FiveGLean.TS24301.Paging.smsPaging	d535db1810e4ca00	eebe8a2aec2c011e	f57ac8b28d4a1ab7	⟨.ps, [], probability, mps && allowed⟩
+link	24301-2dd1f6f4-a74d58	ok	REQ-24301-5.6.2.4-005	FiveGLean.TS24301.Paging.smsPaging	4ae59a921a247a45	eebe8a2aec2c011e	f57ac8b28d4a1ab7	mps && allowed

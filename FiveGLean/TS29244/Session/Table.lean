@@ -99,6 +99,23 @@ theorem Table.accepts_bounded {t : Table} {i : Iface} {cond : Nat → Bool} {ies
   have := h.2 k hk
   simpa [Table.countOk, hrow, hsingle] using this
 
+/-- An accepted message carries every mandatory row that applies on the interface. -/
+theorem Table.accepts_mandatory {t : Table} {i : Iface} {cond : Nat → Bool} {ies : List Nat}
+    (h : t.accepts i cond ies = true) {r : Row} (hr : r ∈ t.rows)
+    (hm : r.presence = .mandatory) (on : r.appl.on i = true) : r.ieType ∈ ies := by
+  obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp hr
+  exact Table.accepts_required h (n := n) (List.mem_zipIdx_iff_getElem?.mpr hn)
+    (by simp [Row.required, on, hm])
+
+/-- The receiver never rejects an IE type for being repeated when one of its rows
+allows several instances. -/
+theorem Table.countOk_of_multiple {t : Table} {r : Row} (hr : r ∈ t.rows)
+    (hm : r.multiple = true) (ies : List Nat) : t.countOk ies r.ieType = true := by
+  have : (t.rows.filter (·.ieType == r.ieType)).any (·.multiple) = true := by
+    rw [List.any_eq_true]
+    exact ⟨r, by simp [hr], hm⟩
+  simp [Table.countOk, this]
+
 /-- An IE type that no row mentions never exceeds a count. -/
 theorem Table.countOk_unknown (t : Table) (ies : List Nat) (k : Nat)
     (h : ∀ r ∈ t.rows, r.ieType ≠ k) : t.countOk ies k = true := by

@@ -38,13 +38,12 @@ structure Far where
 
 /-- Two local F-TEIDs for the PDR, on the same or disjoint paths; a single one may
 be assigned first and the second when the PDR is updated. -/
-@[req "REQ-29244-5.24.2.2-001" "REQ-29244-5.24.2.2-002" "REQ-29244-5.24.2.2-003"
-  "REQ-29244-5.24.2.2-004"]
+@[req "REQ-29244-5.24.2.2-002" "REQ-29244-5.24.2.2-003" "REQ-29244-5.24.2.2-004"]
 def addRedundantUl (p : UlPdr) (teid address : Nat) (ni : Option Nat) : UlPdr :=
   { p with redundant := some ⟨teid, address, ni.getD p.primary.networkInstance⟩ }
 
 /-- Two remote endpoints in the FAR, the second possibly later. -/
-@[req "REQ-29244-5.24.2.2-005" "REQ-29244-5.24.2.2-006"]
+@[req "REQ-29244-5.24.2.2-006"]
 def addRedundantDl (f : Far) (t : FTeid) : Far := { f with redundant := some t }
 
 /-- The response returns the local F-TEID for redundant transmission only if it
@@ -54,20 +53,18 @@ def responseFTeid (requested : Bool) (p : UlPdr) : Option FTeid :=
   if requested then p.redundant else none
 
 /-- Removal of the redundant tunnel: null length parameters and the flags cleared. -/
-@[req "REQ-29244-5.24.2.2-008" "REQ-29244-5.24.2.2-009" "REQ-29244-5.24.2.2-010"
-  "REQ-29244-5.24.2.2-011"]
+@[req "REQ-29244-5.24.2.2-009" "REQ-29244-5.24.2.2-010" "REQ-29244-5.24.2.2-011"
+  "REQ-29244-5.24.2.2-012"]
 def stop (p : UlPdr) (f : Far) : UlPdr × Far :=
   ({ p with redundant := none }, { f with redundant := none, duplicate := false, eliminate := false })
 
 /-- The UPF then stops duplicating and eliminating. -/
-@[req "REQ-29244-5.24.2.2-012"]
 theorem stop_removes (p : UlPdr) (f : Far) :
     (stop p f).1.redundant = none ∧ (stop p f).2.duplicate = false ∧
       (stop p f).2.eliminate = false ∧ (stop p f).2.redundant = none := by simp [stop]
 
 /-- The FAR for downlink duplication: redundant endpoint, FORW and DFRT set. -/
-@[req "REQ-29244-5.24.2.3-001" "REQ-29244-5.24.2.3-002" "REQ-29244-5.24.2.3-003"
-  "REQ-29244-5.24.2.1-001"]
+@[req "REQ-29244-5.24.2.3-002" "REQ-29244-5.24.2.3-003" "REQ-29244-5.24.2.2-005"]
 def duplicateFar (primary remote : FTeid) : Far :=
   { primary := primary, redundant := some remote, forward := true, duplicate := true }
 
@@ -92,7 +89,7 @@ theorem replicate_same_sequence (f : Far) (n : Nat) : ∀ x ∈ replicate f n, x
     · cases h
 
 /-- Elimination of duplicate uplink packets by sequence number. -/
-@[req "REQ-29244-5.24.2.4-001" "REQ-29244-5.24.2.4-002"]
+@[req "REQ-29244-5.24.2.4-002"]
 def eliminate (seen : List Nat) (sequence : Nat) : List Nat × Bool :=
   if seen.contains sequence then (seen, false) else (sequence :: seen, true)
 
@@ -101,12 +98,11 @@ theorem eliminate_once (seen : List Nat) (n : Nat) :
   by_cases h : n ∈ seen <;> simp [eliminate, h]
 
 /-- Usage reporting for redundant transmission follows the traffic usage rules. -/
-@[req "REQ-29244-5.24.2.1-002" "REQ-29244-5.24.3-003"]
 def countedOnce (copies : List Nat) : List Nat := copies.eraseDups
 
 /-- The UP function flags transport layer redundancy, and the CP function may
 select such a UPF. -/
-@[req "REQ-29244-5.24.3-001" "REQ-29244-5.24.3-002"]
+@[req "REQ-29244-5.24.3-002"]
 def selectTransportRedundant (needed : Bool) (ups : List (Nat × Bool)) : Option Nat :=
   (ups.find? fun u => !needed || u.2).map (·.1)
 
@@ -131,16 +127,14 @@ structure Control where
   deriving DecidableEq, Repr
 
 /-- Per flow monitoring is only asked of a UPF with QFQM. -/
-@[req "REQ-29244-5.24.4.1-001" "REQ-29244-5.24.4.1-002" "REQ-29244-5.24.4.1-003"
-  "REQ-29244-5.24.4.2-001"]
 def mayRequest (qfqm : Bool) : Bool := qfqm
 
 /-- A valid control information: a delay is requested, thresholds come with event
-triggered reporting and a period with periodic reporting. -/
+triggered reporting and a period with either kind (periodic reports, or failure detection). -/
 @[req "REQ-29244-5.24.4.2-002" "REQ-29244-5.24.4.2-003" "REQ-29244-5.24.4.2-004"]
 def Control.valid (c : Control) : Bool :=
   (c.requested.downlink || c.requested.uplink || c.requested.roundTrip) &&
-    (!c.eventTriggered || c.thresholds.isSome) && (!c.periodic || c.measurementPeriod.isSome)
+    (!c.eventTriggered || c.thresholds.isSome) && (!(c.periodic || c.eventTriggered) || c.measurementPeriod.isSome)
 
 /-- Packet delays measured. -/
 structure Delays where
@@ -174,7 +168,7 @@ def Flow.waited (f : Flow) (now : Nat) : Bool :=
 
 /-- A report on an uplink measurement: event triggered when a threshold is
 exceeded and the waiting time passed. -/
-@[req "REQ-29244-5.24.4.3-001" "REQ-29244-5.24.4.3-002" "REQ-29244-5.24.4.3-003"]
+@[req "REQ-29244-5.24.4.3-002" "REQ-29244-5.24.4.3-003"]
 def onMeasurement (f : Flow) (now : Nat) (d : Delays) : Flow × Option Report :=
   if f.control.eventTriggered && exceeds f.control d && f.waited now then
     ({ f with lastReport := some now }, some (.delays d))
@@ -185,7 +179,7 @@ theorem onMeasurement_waits (f : Flow) (now : Nat) (d : Delays) (h : f.waited no
 
 /-- Periodic reporting at each measurement period, with the latest delays or a
 failure when no result is available. -/
-@[req "REQ-29244-5.24.4.3-004" "REQ-29244-5.24.4.3-010"]
+@[req "REQ-29244-5.24.4.3-004" "REQ-29244-5.24.4.3-010" "REQ-29244-5.39.2-012"]
 def onPeriod (f : Flow) (now : Nat) (latest : Option Delays) : Flow × Option Report :=
   if f.control.periodic || f.control.eventTriggered then
     match latest with
@@ -196,16 +190,14 @@ def onPeriod (f : Flow) (now : Nat) (latest : Option Delays) : Flow × Option Re
 
 /-- A Session Report Request may carry one report per QoS flow, with the delay
 values. -/
-@[req "REQ-29244-5.24.4.3-005" "REQ-29244-5.24.4.3-006" "REQ-29244-5.24.4.1-004"]
 def sessionReport (reports : List (Nat × Report)) : List (Nat × Report) := reports
 
 /-- The monitoring continues until new instructions; a new threshold applies to
 the ongoing measurement. -/
-@[req "REQ-29244-5.24.4.3-007" "REQ-29244-5.24.4.3-008"]
+@[req "REQ-29244-5.24.4.3-008"]
 def reconfigure (f : Flow) (c : Control) : Flow := { f with control := c }
 
 /-- Stopping monitoring produces a final report of the detected delays. -/
-@[req "REQ-29244-5.24.4.3-009"]
 def stopReport (latest : Delays) : Report := .delays latest
 
 /-! ## GTP-U path monitoring (5.24.5) -/
@@ -217,8 +209,6 @@ inductive Paths where
   deriving DecidableEq, Repr
 
 /-- The GTP-U Path QoS Control Information. -/
-@[req "REQ-29244-5.24.5.2-001" "REQ-29244-5.24.5.2-002" "REQ-29244-5.24.5.2-003"
-  "REQ-29244-5.24.5.2-004"]
 structure PathControl where
   paths : Paths
   dscps : List Nat
@@ -228,12 +218,11 @@ structure PathControl where
   deriving DecidableEq, Repr
 
 /-- Which reports are asked: immediate, periodic or event triggered. -/
-@[req "REQ-29244-5.24.5.2-005" "REQ-29244-5.24.5.2-006" "REQ-29244-5.24.5.2-007"]
 def reportModes (c : PathControl) : Bool × Bool × Bool :=
   (c.immediate, c.period.isSome, c.thresholds.isSome)
 
 /-- Only a UPF with GPQM is asked. -/
-@[req "REQ-29244-5.24.5.1-001"]
+@[req "REQ-29244-5.24.5.2-001"]
 def pathMonitoringRequest (gpqm : Bool) (c : PathControl) : Option PathControl :=
   if gpqm then some c else none
 
@@ -246,7 +235,7 @@ theorem pathDelay_ge_processing (s r p : Nat) : p ≤ pathDelay s r p := Nat.le_
 
 /-- Reports go in Node Report Requests; with interface types, all paths of all
 sessions with a FAR of a matching destination interface are monitored. -/
-@[req "REQ-29244-5.24.5.2-010" "REQ-29244-5.24.5.2-011"]
+@[req "REQ-29244-5.24.5.2-011"]
 def monitoredPeers (c : PathControl) (fars : List (Nat × Nat)) : List Nat :=
   match c.paths with
   | .peers l => l.map (·.1)
@@ -259,20 +248,19 @@ def pathReportDue (lastSent : Option Nat) (wait now : Nat) (exceeded : Bool) : B
   exceeded && lastSent.all fun t => decide (t + wait ≤ now)
 
 /-- Per QoS flow delay derived from path delays: the GTPUPM flag. -/
-@[req "REQ-29244-5.24.5.3-001" "REQ-29244-5.24.5.3-002" "REQ-29244-5.24.5.3-003"
-  "REQ-29244-5.24.5.3-006"]
+@[req "REQ-29244-5.24.5.3-002"]
 def transportRequest (c : Control) : Control × Bool :=
   ({ c with requested := { c.requested with gtpuPath := true } }, true)
 
 /-- Each UPF on the path adds its delay to the accumulated N3/N9 delay result of
 uplink packets with RAN delay fields. -/
-@[req "REQ-29244-5.24.5.3-004" "REQ-29244-5.24.5.3-005" "REQ-29244-5.24.5.3-008"]
+@[req "REQ-29244-5.24.5.3-005" "REQ-29244-5.24.5.3-008"]
 def accumulate (ranFields : Bool) (received own : Nat) : Nat :=
   if ranFields then received + own else received
 
 /-- Several flows may be monitored; the PSA reports as for per flow monitoring,
 inserting no time stamps downlink. -/
-@[req "REQ-29244-5.24.5.3-007" "REQ-29244-5.24.5.4-001" "REQ-29244-5.24.5.4-002"]
+@[req "REQ-29244-5.24.5.4-002"]
 def insertsTimestamp (gtpuPath : Bool) : Bool := !gtpuPath
 
 /-- The delay: accumulated transport delay plus the RAN delay. -/

@@ -90,9 +90,29 @@ moved.
 | 10.2-001, 10.4-001 | lead-ins of a list |
 | 6.3.5-006 | the unit of the sidelink DRX timers is not modelled: the declaration was an addition |
 
+## Removed by the re-read of clauses 5.7 and 5.8
+
+Each declaration was compared with the whole sentence and the conditions above
+it. Many were rewritten; these sentences were left without a link.
+
+| Sentences | Why |
+|---|---|
+| 5.7.1.3-001 and -018, 5.7.3.5-078 and -084, 5.7.4.3-032 and -044, 5.7.6.3-001, 5.7.8.1-001 and -014, 5.7.9.2-001, 5.7.10.4-001, 5.7.10.5-001, 5.7.10.6-001, 5.7.10.7-001, 5.7.17-001, 5.7.20-001 | lead-ins and trigger headers; 5.7.9.2-001 also carries the UE capability to store mobility history, which the model does not hold |
+| 5.8.3.3-001, 5.8.5.3-001, 5.8.6.2-001, 5.8.6.3-001, 5.8.7-001, 5.8.8-001, 5.8.9.1.10-053, 5.8.9.2.3-001, 5.8.9.2.4-001, 5.8.9.3-019 and -027, 5.8.9.4.2-001, 5.8.9.5-016, 5.8.9.7.2-001 and -004, 5.8.9.8.2-001, -010, -015, -020 and -023, 5.8.9.8.3-001 and -016, 5.8.9.9.2-001, 5.8.9.9.3-001, 5.8.9.9.4-001, 5.8.9.10.3-001, 5.8.9.10.4-001, 5.8.9.11.2-001, 5.8.10.5.1-001, 5.8.13.2-001, 5.8.13.3-001, 5.8.14.2-001, 5.8.15.2-001, 5.8.16.2-001, 5.8.16.3-001, 5.8.17.2-001, 5.8.17.4-001, 5.8.18.3-001, 5.8.19.2-001, -004 and -007 | lead-ins and trigger headers |
+| 5.7.2.3-004, 5.7.2.4-006 and -009, 5.7.3.5-032 and -093, 5.7.14.3-007, 5.8.9.2.3-004, 5.8.9.2.4-006, 5.8.9.4.3-019, 5.8.9.8.2-009, -014, -022, -025 and -028, 5.8.9.9.2-005, 5.8.9.10.3-006, -014 and -017, 5.8.9.11.2-005, 5.8.9.11.3-004, 5.8.10.5.1-010 | "submit to lower layers" with nothing modelled for it |
+| 5.8.9.1.1-002 to -019 | list of what `RRCReconfigurationSidelink` may be used for; the behaviour is in the clauses it points to |
+| 5.7.3.5-027, 5.7.8.1-013, 5.7.8.2-001, 5.8.10.3.1-005, 5.8.10.3.2-003 | references to another clause or specification |
+| 5.7.10.2-001, 5.7.14.3-003 and -006, 5.8.9.6.1-001, 5.8.10.3.2-001, 5.8.10.3.1-001 | requirements on the network, permissions and descriptions |
+| 5.7.1.3-003 and -004 | the reference time formula is not given by the clause |
+| 5.8.10.2.5-004, 5.8.10.2.7-002, 5.8.3.3-010 | the models keep identities only: the configured values and the Tx profile are not held |
+| 5.8.6.2-002, 5.8.8-002, 5.8.9.7.2-008, 5.8.18.3-008 | header, resource pool list, or condition of a period that no declaration states |
+
+Sentences 5.7.10.7-022 to -027 were linked one declaration off (the
+`choCandidate` flag, the fulfilment order and the candidate identities pointed at
+each other's declarations). They are now on the right ones.
+
 ## Removed by the third review outside clause 5
 
 | Sentences | Why |
 |---|---|
 | 6.3.2-299, 6.3.2-313 | the sentences bound the pathloss reference signals by `maxNrofPUCCH-PathlossReference-RSs` and `maxNrofPUSCH-PathlossReferenceRSs` (4), while the list extensions of later releases hold up to 64: the text and the ASN.1 do not agree, and the declaration compared two free numbers |
-

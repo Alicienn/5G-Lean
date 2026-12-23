@@ -16,25 +16,21 @@ open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 /-! ## 8.2.191 Called Number -/
 
 /-- Called Number: an OctetString. -/
-@[req "REQ-29244-8.2.191-001" "REQ-29244-8.2.191-002" "REQ-29244-8.2.191-003"]
+@[req "REQ-29244-8.2.191-001"]
 def calledNumber : IeDef := octetStringIe 283
 
 /-! ## 8.2.192 L2TP Session Indications -/
 
 /-- L2TP Session Indications: a flag bitmap. -/
-@[req "REQ-29244-8.2.192-001" "REQ-29244-8.2.192-002"]
+@[req "REQ-29244-8.2.192-001"]
 def l2tpSessionIndications : IeDef := bitmap 284 1
 
-@[req "REQ-29244-8.2.192-003"]
 def L2tpSessionFlags.reuia : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.192-004"]
 def L2tpSessionFlags.redsa : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.192-005"]
 def L2tpSessionFlags.rensa : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.192-006"]
 def L2tpSessionFlags.spare : Flag := ⟨0, 4⟩
 
 /-! ## 8.2.193 DNS Server Address -/
@@ -52,13 +48,13 @@ def nbnsServerAddress : IeDef := { type := 286, layout := [octets 4] }
 /-! ## 8.2.195 Maximum Receive Unit -/
 
 /-- Maximum Receive Unit: the link MTU received from the UE in the PCO (TS 24.008). -/
-@[req "REQ-29244-8.2.195-001" "REQ-29244-8.2.195-002" "REQ-29244-8.2.195-003"]
+@[req "REQ-29244-8.2.195-001" "REQ-29244-8.2.195-003"]
 def maximumReceiveUnit : IeDef := uintIe 287 2
 
 /-! ## 8.2.196 Thresholds -/
 
 /-- Thresholds: flags RTT and PLR, then the round trip time (ms) and packet loss rate; at least one flag is set. -/
-@[req "REQ-29244-8.2.196-001" "REQ-29244-8.2.196-004" "REQ-29244-8.2.196-006" "REQ-29244-8.2.196-007"]
+@[req "REQ-29244-8.2.196-001" "REQ-29244-8.2.196-004" "REQ-29244-8.2.196-006"]
 def thresholds : IeDef :=
   { type := 288, layout := [flags 0x03, (uint 2).ifBit 0 1, (uint 1).ifBit 0 2],
     valid := fun vs => numAt vs 0 != 0 }
@@ -94,13 +90,13 @@ def steeringModeIndicator : IeDef :=
 /-! ## 8.2.198 Group ID -/
 
 /-- Group ID: an OctetString. -/
-@[req "REQ-29244-8.2.198-001" "REQ-29244-8.2.198-002"]
+@[req "REQ-29244-8.2.198-001"]
 def groupId : IeDef := octetStringIe 291
 
 /-! ## 8.2.199 CP IP Address -/
 
 /-- CP IP Address: flags V6 and V4 and the addresses they announce. -/
-@[req "REQ-29244-8.2.199-001" "REQ-29244-8.2.199-002" "REQ-29244-8.2.199-005"]
+@[req "REQ-29244-8.2.199-001" "REQ-29244-8.2.199-002"]
 def cpIpAddress : IeDef :=
   { type := 292, layout := [flags 0x03, (octets 4).ifBit 0 2, (octets 16).ifBit 0 1],
     valid := fun vs => bitAt vs 0 1 || bitAt vs 0 2 }
@@ -177,7 +173,6 @@ theorem ipAddressPortReplacement_sourcePort {vs : Env} {v : Option Val} (h : ipA
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- UMN6RS: the V-UPF replaces the private source address with the Mapped N6 address; it may be set in a UL FAR. -/
-@[req "REQ-29244-8.2.200-008" "REQ-29244-8.2.200-009"]
 def usesMappedN6Source (vs : Env) : Bool := bitAt vs 0 7
 
 /-- Source and destination of an outgoing packet. -/
@@ -201,39 +196,36 @@ def applyReplacement (vs : Env) (p : OutgoingEndpoints) : OutgoingEndpoints :=
 /-! ## 8.2.201 DNS Query/Response Filter -/
 
 /-- DNS Query/Response Filter: a length-prefixed domain name pattern, a TS 29.571 FqdnPatternMatchingRule in JSON. -/
-@[req "REQ-29244-8.2.201-001" "REQ-29244-8.2.201-002"]
+@[req "REQ-29244-8.2.201-001"]
 def dnsQueryResponseFilter : IeDef := { type := 294, layout := [sized 2] }
 
 /-! ## 8.2.202 Event Notification URI -/
 
 /-- Event Notification URI: an OctetString. -/
-@[req "REQ-29244-8.2.202-001" "REQ-29244-8.2.202-002"]
+@[req "REQ-29244-8.2.202-001"]
 def eventNotificationUri : IeDef := octetStringIe 296
 
 /-! ## 8.2.203 Notification Correlation ID -/
 
 /-- Notification Correlation ID: an OctetString. -/
-@[req "REQ-29244-8.2.203-001" "REQ-29244-8.2.203-002"]
+@[req "REQ-29244-8.2.203-001"]
 def notificationCorrelationId : IeDef := octetStringIe 297
 
 /-! ## 8.2.204 Reporting Flags -/
 
 /-- Reporting Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.204-001"]
 def reportingFlags : IeDef := bitmap 298 1
 
-@[req "REQ-29244-8.2.204-002"]
 def ReportingFlag.dupl : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.204-003"]
 def ReportingFlag.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.205 Predefined Rules Name -/
 
 /-- Predefined Rules Name: an OctetString. -/
+@[req "REQ-29244-8.2.205-001" "REQ-29244-8.2.205-003"]
 def predefinedRulesName : IeDef := octetStringIe 299
 
-@[req "REQ-29244-8.2.205-001" "REQ-29244-8.2.205-002" "REQ-29244-8.2.205-003"]
 def predefinedRulesNameValue (name : List UInt8) : Env := [some (.bytes name)]
 
 /-! ## 8.2.206 MBS Session Identifier -/
@@ -241,7 +233,7 @@ def predefinedRulesNameValue (name : List UInt8) : Env := [some (.bytes name)]
 /-- MBS Session Identifier: flags TMGI, SSMI, NIDI, then the TMGI (6 octets), the
 source specific multicast address (type and length octet, then the address) and
 the NID (11 hexadecimal digits). -/
-@[req "REQ-29244-8.2.206-001" "REQ-29244-8.2.206-006" "REQ-29244-8.2.206-007"]
+@[req "REQ-29244-8.2.206-006" "REQ-29244-8.2.206-007"]
 def mbsSessionIdentifier : IeDef :=
   { type := 305,
     layout := [flags 0x07, (octets 6).ifBit 0 1, (uint 1).ifBit 0 2,
@@ -276,6 +268,13 @@ theorem mbsSessionIdentifier_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x07).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x07), tail) :=
   Field.decode_num_ignores_spare 1 0x07 r tail (by simpa using h)
 
+/-- A sender puts the spare bits 4 to 8 of octet 5 at zero. -/
+@[req "REQ-29244-8.2.206-005"]
+theorem mbsSessionIdentifier_spare_sent (n : Nat) (tail : List UInt8)
+    (h : (Field.num 1 0x07).fits (.num n) = true) :
+    readNat 1 ((Field.num 1 0x07).encode (.num n) ++ tail) = some (n &&& 0x07, tail) :=
+  Field.encode_num_spare_zero 1 0x07 n tail h
+
 /-- The NID digits fill six octets, most significant first, the last low nibble being zero. -/
 @[req "REQ-29244-8.2.206-008"]
 def nidOctets (nid : Nat) : List UInt8 := Bytes.beEncode 6 (nid * 16)
@@ -285,7 +284,7 @@ def nidOctets (nid : Nat) : List UInt8 := Bytes.beEncode 6 (nid * 16)
 /-- Multicast Transport Information: a spare octet, the C-TEID, then the
 distribution and source addresses, each preceded by an octet holding the Address
 Type (2 bits) and Address Length (6 bits). -/
-@[req "REQ-29244-8.2.207-001" "REQ-29244-8.2.207-002" "REQ-29244-8.2.207-003" "REQ-29244-8.2.207-004"]
+@[req "REQ-29244-8.2.207-001" "REQ-29244-8.2.207-004"]
 def multicastTransportInformation : IeDef :=
   { type := 306,
     layout := [flags 0, uint 4,
@@ -295,7 +294,8 @@ def multicastTransportInformation : IeDef :=
       (numAt vs 5 == 4 || numAt vs 5 == 80) }
 
 /-- Type 0 with length 4 is IPv4, type 1 with length 16 is IPv6. -/
-@[req "REQ-29244-8.2.207-005" "REQ-29244-8.2.207-006"]
+@[req "REQ-29244-8.2.207-005" "REQ-29244-8.2.207-006" "REQ-29244-8.2.207-002"
+  "REQ-29244-8.2.207-003"]
 def addressTypeLength (ipv6 : Bool) : Nat := if ipv6 then 1 * 64 + 16 else 0 * 64 + 4
 
 theorem addressTypeLength_values : addressTypeLength false = 4 ∧ addressTypeLength true = 80 := by
@@ -304,26 +304,21 @@ theorem addressTypeLength_values : addressTypeLength false = 4 ∧ addressTypeLe
 /-! ## 8.2.208 MBSN4mbReq-Flags -/
 
 /-- MBSN4mbReq-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.208-001"]
 def mbsn4mbReqFlags : IeDef := bitmap 307 1
 
-@[req "REQ-29244-8.2.208-002" "REQ-29244-8.2.208-003"]
 def Mbsn4mbReqFlags.pllssm : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.208-004"]
 def Mbsn4mbReqFlags.jmbssm : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.208-005"]
 def Mbsn4mbReqFlags.mbsResti : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.208-006"]
 def Mbsn4mbReqFlags.spare : Flag := ⟨0, 4⟩
 
 /-! ## 8.2.209 Local Ingress Tunnel -/
 
 /-- Local Ingress Tunnel: flags V4, V6, CH, then the UDP port and address unless
 CH is set. Only one of V4 and V6 is set. -/
-@[req "REQ-29244-8.2.209-001" "REQ-29244-8.2.209-006" "REQ-29244-8.2.209-007"]
+@[req "REQ-29244-8.2.209-001" "REQ-29244-8.2.209-006"]
 def localIngressTunnel : IeDef :=
   { type := 308,
     layout := [flags 0x07,
@@ -347,7 +342,6 @@ theorem localIngressTunnel_ipv6 {vs : Env} {v : Option Val} (h : localIngressTun
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- With CH set, the UDP port and addresses are assigned by the UP function. -/
-@[req "REQ-29244-8.2.209-004"]
 theorem localIngressTunnel_port {vs : Env} {v : Option Val} (h : localIngressTunnel.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = !bitAt vs 0 3 := by
   rw [IeDef.present _ h 1 rfl hv]
@@ -360,31 +354,26 @@ def localIngressSenderAllowed (fromCp : Bool) (vs : Env) : Bool := fromCp || !bi
 /-! ## 8.2.210 MBS Unicast Parameters ID -/
 
 /-- MBS Unicast Parameters ID: an Unsigned binary integer on 2 octets. -/
-@[req "REQ-29244-8.2.210-001" "REQ-29244-8.2.210-002" "REQ-29244-8.2.210-003"]
+@[req "REQ-29244-8.2.210-001" "REQ-29244-8.2.210-003"]
 def mbsUnicastParametersId : IeDef := uintIe 309 2
 
 /-! ## 8.2.211 MBSN4Resp-Flags -/
 
 /-- MBSN4Resp-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.211-001"]
 def mbsn4RespFlags : IeDef := bitmap 312 1
 
-@[req "REQ-29244-8.2.211-002"]
 def Mbsn4RespFlags.nn19dt : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.211-003"]
 def Mbsn4RespFlags.jmti : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.211-004"]
 def Mbsn4RespFlags.n19dtr : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.211-005"]
 def Mbsn4RespFlags.spare : Flag := ⟨0, 4⟩
 
 /-! ## 8.2.212 Tunnel Password -/
 
 /-- Tunnel Password: an OctetString. -/
-@[req "REQ-29244-8.2.212-001" "REQ-29244-8.2.212-002"]
+@[req "REQ-29244-8.2.212-001"]
 def tunnelPassword : IeDef := octetStringIe 313
 
 /-! ## 8.2.213 Area Session ID -/
@@ -404,40 +393,30 @@ def dscpToPpiMapping : IeDef :=
 /-! ## 8.2.215 PFCPSDRsp-Flags -/
 
 /-- PFCPSDRsp-Flags: a flag bitmap. -/
-@[req "REQ-29244-8.2.215-001"]
 def pfcpsdRspFlags : IeDef := bitmap 318 1
 
-@[req "REQ-29244-8.2.215-002"]
 def PfcpsdRspFlags.puru : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.215-003"]
 def PfcpsdRspFlags.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.216 QER Indications -/
 
 /-- QER Indications: a flag bitmap. -/
-@[req "REQ-29244-8.2.216-001" "REQ-29244-8.2.216-002"]
+@[req "REQ-29244-8.2.216-001"]
 def qerIndications : IeDef := bitmap 319 1
 
-@[req "REQ-29244-8.2.216-003"]
 def QerIndication.iqfisn : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.216-004"]
 def QerIndication.edbmi : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.216-005"]
 def QerIndication.eml4s : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.216-006"]
 def QerIndication.pdusm : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.216-007"]
 def QerIndication.dbsmi : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.216-008"]
 def QerIndication.tnbmi : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.216-009"]
 def QerIndication.spare : Flag := ⟨0, 7⟩
 
 /-! ## 8.2.217 Vendor-Specific Node Report Type -/
@@ -449,32 +428,30 @@ def vendorSpecificNodeReportType : IeDef :=
     valid := fun vs => (bytesAt vs 1).any (· != 0) }
 
 /-- The Enterprise ID is coded as in clause 8.1.1 and may name a standards organisation; unused bits are sent as 0. -/
-@[req "REQ-29244-8.2.217-003" "REQ-29244-8.2.217-004" "REQ-29244-8.2.217-005"]
+@[req "REQ-29244-8.2.217-003"]
 def vendorReportValue (enterpriseId : Nat) (bitmask : List UInt8) : Env :=
   [some (.num (enterpriseId % 2 ^ 16)), some (.bytes bitmask)]
 
 /-! ## 8.2.218 Configured Time Domain -/
 
 /-- Configured Time Domain: a flag bitmap. -/
-@[req "REQ-29244-8.2.218-001" "REQ-29244-8.2.218-002" "REQ-29244-8.2.218-003"]
+@[req "REQ-29244-8.2.218-001"]
 def configuredTimeDomain : IeDef := bitmap 321 1
 
-@[req "REQ-29244-8.2.218-004"]
 def ConfiguredTimeDomainFlag.ctdi : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.218-005"]
 def ConfiguredTimeDomainFlag.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.219 Metadata -/
 
 /-- Metadata: an OctetString. -/
-@[req "REQ-29244-8.2.219-001" "REQ-29244-8.2.219-002"]
+@[req "REQ-29244-8.2.219-001"]
 def metadata : IeDef := octetStringIe 322
 
 /-! ## 8.2.220 Traffic Parameter Threshold -/
 
 /-- N6 Jitter Threshold: flag DL and the downlink threshold in milliseconds. -/
-@[req "REQ-29244-8.2.219-003" "REQ-29244-8.2.219-005"]
+@[req "REQ-29244-8.2.219-003"]
 def trafficParameterThreshold : IeDef := { type := 325, layout := [flags 0x01, (uint 4).ifBit 0 1] }
 
 /-- The threshold is present iff DL is set. -/
@@ -487,34 +464,36 @@ theorem trafficParameterThreshold_downlink {vs : Env} {v : Option Val} (h : traf
 /-! ## 8.2.221 DL Periodicity -/
 
 /-- DL Periodicity in milliseconds, after a spare octet. -/
-@[req "REQ-29244-8.2.219-006" "REQ-29244-8.2.219-007"]
+@[req "REQ-29244-8.2.219-006"]
 def dlPeriodicity : IeDef := { type := 326, layout := [flags 0, uint 4] }
 
 /-! ## 8.2.222 N6 Jitter Measurement -/
 
 /-- N6 Jitter Measurement: flag DL, then the DL Periodicity and the lower and higher
 jitter, two\'s complement milliseconds. -/
-@[req "REQ-29244-8.2.219-008" "REQ-29244-8.2.219-010" "REQ-29244-8.2.219-011" "REQ-29244-8.2.219-012"]
+@[req "REQ-29244-8.2.219-008"]
 def n6JitterMeasurement : IeDef :=
   { type := 327,
     layout := [flags 0x01, (uint 4).ifBit 0 1, (uint 4).ifBit 0 1, (uint 4).ifBit 0 1] }
 
-/-- The measurement fields are present iff DL is set. -/
+/-- The three measurement fields are present iff DL is set. -/
 @[req "REQ-29244-8.2.219-009"]
-theorem n6JitterMeasurement_periodicity {vs : Env} {v : Option Val} (h : n6JitterMeasurement.wf vs = true) (hv : vs[1]? = some v) :
-    v.isSome = bitAt vs 0 1 := by
-  rw [IeDef.present _ h 1 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
+theorem n6JitterMeasurement_periodicity {vs : Env} {p low high : Option Val}
+    (h : n6JitterMeasurement.wf vs = true) (hp : vs[1]? = some p) (hl : vs[2]? = some low)
+    (hh : vs[3]? = some high) :
+    p.isSome = bitAt vs 0 1 ∧ low.isSome = bitAt vs 0 1 ∧ high.isSome = bitAt vs 0 1 := by
+  rw [IeDef.present _ h 1 rfl hp, IeDef.present _ h 2 rfl hl, IeDef.present _ h 3 rfl hh]
+  match vs, hp, hl, hh with
+  | _ :: _ :: _ :: _ :: _, _, _, _ =>
+    simp [Slot.when, Slot.ifBit, uint, bitAt, numAt]
 
 /-- The measurement fields are present iff DL is set. -/
-@[req "REQ-29244-8.2.219-009"]
 theorem n6JitterMeasurement_lower {vs : Env} {v : Option Val} (h : n6JitterMeasurement.wf vs = true) (hv : vs[2]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 2 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized, flags]
 
 /-- The measurement fields are present iff DL is set. -/
-@[req "REQ-29244-8.2.219-009"]
 theorem n6JitterMeasurement_higher {vs : Env} {v : Option Val} (h : n6JitterMeasurement.wf vs = true) (hv : vs[3]? = some v) :
     v.isSome = bitAt vs 0 1 := by
   rw [IeDef.present _ h 3 rfl hv]
@@ -523,40 +502,33 @@ theorem n6JitterMeasurement_higher {vs : Env} {v : Option Val} (h : n6JitterMeas
 /-! ## 8.2.223 Traffic Parameter Measurement Indication -/
 
 /-- Traffic Parameter Measurement Indication: a flag bitmap. -/
-@[req "REQ-29244-8.2.223-001" "REQ-29244-8.2.223-002"]
+@[req "REQ-29244-8.2.223-001"]
 def trafficParameterMeasurementIndication : IeDef := bitmap 328 1
 
-@[req "REQ-29244-8.2.223-003"]
 def TrafficMeasurementFlag.ulpmi : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.223-004"]
 def TrafficMeasurementFlag.dlpmi : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.223-005"]
 def TrafficMeasurementFlag.n6jmi : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.223-006"]
 def TrafficMeasurementFlag.spare : Flag := ⟨0, 4⟩
 
 /-! ## 8.2.224 UL Periodicity -/
 
 /-- UL Periodicity in milliseconds, after a spare octet. -/
-@[req "REQ-29244-8.2.223-007" "REQ-29244-8.2.223-008"]
+@[req "REQ-29244-8.2.223-007"]
 def ulPeriodicity : IeDef := { type := 329, layout := [flags 0, uint 4] }
 
 /-! ## 8.2.225 MPQUIC Control Information -/
 
 /-- MPQUIC Control Information: a flag bitmap. -/
-@[req "REQ-29244-8.2.225-001" "REQ-29244-8.2.225-002" "REQ-29244-8.2.225-006"]
+@[req "REQ-29244-8.2.225-002" "REQ-29244-8.2.225-006"]
 def mpquicControlInformation : IeDef := bitmap 330 1 anyBit
 
-@[req "REQ-29244-8.2.225-003"]
 def MpquicProxyType.cudp : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.225-004"]
 def MpquicProxyType.cip : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.225-005"]
 def MpquicProxyType.ceth : Flag := ⟨0, 3⟩
 
 @[req "REQ-29244-8.2.225-007"]

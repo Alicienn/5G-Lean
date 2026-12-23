@@ -16,31 +16,23 @@ open FiveGLean.Core FiveGLean.Spec FiveGLean.TS29244
 /-! ## 8.2.21 Report Type -/
 
 /-- Report Type: a bitmap of report kinds, at least one of which is set. -/
-@[req "REQ-29244-8.2.21-001" "REQ-29244-8.2.21-002" "REQ-29244-8.2.21-011"]
+@[req "REQ-29244-8.2.21-001" "REQ-29244-8.2.21-011"]
 def reportType : IeDef := bitmap 39 1 anyBit
 
-@[req "REQ-29244-8.2.21-003"]
 def ReportType.dldr : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.21-004"]
 def ReportType.usar : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.21-005"]
 def ReportType.erir : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.21-006"]
 def ReportType.upir : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.21-007"]
 def ReportType.tmir : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.21-008"]
 def ReportType.sesr : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.21-009"]
 def ReportType.uisr : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.21-010"]
 def ReportType.spare : Flag := ⟨0, 8⟩
 
 @[req "REQ-29244-8.2.21-012"]
@@ -49,7 +41,6 @@ theorem reportType_several_bits : reportType.wf [some (.bytes [0x7F])] = true :=
 /-! ## 8.2.22 Offending IE -/
 
 /-- Offending IE: the type of the missing or faulty IE. -/
-@[req "REQ-29244-8.2.22-001"]
 def offendingIe : IeDef := uintIe 40 2
 
 /-- The Offending IE reports the type of the faulty Mandatory or Conditional IE. -/
@@ -95,7 +86,6 @@ def upFunctionFeatures : IeDef := bitmap 43 2
 /-- A feature advertised by a UP Function Features value. Undefined (spare)
 bits are never read, and a feature that an older peer does not send reads as not
 supported, so a CP function accepts "0" even for features now mandatory. -/
-@[req "REQ-29244-8.2.25-001" "REQ-29244-8.2.25-002"]
 def upFeatureSupported (vs : Env) (f : Flag) : Bool := f.isSet vs
 
 theorem upFeatureSupported_older_peer (b : List UInt8) (f : Flag) (h : b.length ≤ f.octet) :
@@ -104,46 +94,32 @@ theorem upFeatureSupported_older_peer (b : List UInt8) (f : Flag) (h : b.length 
 
 /-! ## 8.2.26 Apply Action -/
 
-@[req "REQ-29244-8.2.26-001" "REQ-29244-8.2.26-002"]
 def ApplyAction.drop : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.26-003"]
 def ApplyAction.forw : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.26-004"]
 def ApplyAction.buff : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.26-005"]
 def ApplyAction.nocp : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.26-006"]
 def ApplyAction.dupl : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.26-007"]
 def ApplyAction.ipma : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.26-008"]
 def ApplyAction.ipmd : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.26-009"]
 def ApplyAction.dfrt : Flag := ⟨0, 8⟩
 
-@[req "REQ-29244-8.2.26-010" "REQ-29244-8.2.26-011"]
 def ApplyAction.edrt : Flag := ⟨1, 1⟩
 
-@[req "REQ-29244-8.2.26-012"]
 def ApplyAction.bdpn : Flag := ⟨1, 2⟩
 
-@[req "REQ-29244-8.2.26-013" "REQ-29244-8.2.26-014"]
 def ApplyAction.ddpn : Flag := ⟨1, 3⟩
 
-@[req "REQ-29244-8.2.26-015"]
 def ApplyAction.fssm : Flag := ⟨1, 4⟩
 
-@[req "REQ-29244-8.2.26-016"]
 def ApplyAction.mbsu : Flag := ⟨1, 5⟩
 
-@[req "REQ-29244-8.2.26-017"]
 def ApplyAction.spare : Flag := ⟨1, 6⟩
 
 /-- Exactly one of DROP, FORW, BUFF, IPMA, IPMD and "FSSM and/or MBSU" is set. -/
@@ -178,7 +154,7 @@ theorem applyAction_multicast_and_unicast :
 
 /-- Downlink Data Service Information. Fields: flags (PPI, QFII, DLPSI),
 Paging Policy Indication (DSCP, 6 bits), QFI (6 bits), DL Data Packets Size. -/
-@[req "REQ-29244-8.2.27-004" "REQ-29244-8.2.27-008" "REQ-29244-8.2.27-012"]
+@[req "REQ-29244-8.2.27-008" "REQ-29244-8.2.27-012"]
 def downlinkDataServiceInformation : IeDef :=
   { type := 45,
     layout := [flags 0x07, (flags 0x3F).ifBit 0 1, (flags 0x3F).ifBit 0 2,
@@ -208,7 +184,6 @@ theorem downlinkDataServiceInformation_packetSize {vs : Env} {v : Option Val}
 /-! ## 8.2.28 Downlink Data Notification Delay -/
 
 /-- Downlink Data Notification Delay, in multiples of 50 ms. -/
-@[req "REQ-29244-8.2.28-001"]
 def downlinkDataNotificationDelay : IeDef := uintIe 46 1
 
 def notificationDelayMs (v : Nat) : Nat := v * 50
@@ -259,43 +234,32 @@ def dlBufferingSuggestedPacketCount : IeDef :=
 /-! ## 8.2.31 PFCPSMReq-Flags -/
 
 /-- PFCPSMReq-Flags: SUMPC and RUMUC are mutually exclusive. -/
-@[req "REQ-29244-8.2.31-001" "REQ-29244-8.2.31-010"]
+@[req "REQ-29244-8.2.31-010"]
 def pfcpsmReqFlags : IeDef := bitmap 49 1 (fun vs => !(Flag.isSet ⟨0, 4⟩ vs && Flag.isSet ⟨0, 5⟩ vs))
 
-@[req "REQ-29244-8.2.31-002"]
 def PfcpsmReqFlags.drobu : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.31-003"]
 def PfcpsmReqFlags.sndem : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.31-004"]
 def PfcpsmReqFlags.qaurr : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.31-005"]
 def PfcpsmReqFlags.sumpc : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.31-006"]
 def PfcpsmReqFlags.rumuc : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.31-007"]
 def PfcpsmReqFlags.deteid : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.31-008"]
 def PfcpsmReqFlags.hrsbom : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.31-009"]
 def PfcpsmReqFlags.spare : Flag := ⟨0, 8⟩
 
 /-! ## 8.2.32 PFCPSRRsp-Flags -/
 
 /-- PFCPSRRsp-Flags. -/
-@[req "REQ-29244-8.2.32-001"]
 def pfcpsrRspFlags : IeDef := bitmap 50 1
 
-@[req "REQ-29244-8.2.32-002"]
 def PfcpsrRspFlags.drobu : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.32-003"]
 def PfcpsrRspFlags.spare : Flag := ⟨0, 2⟩
 
 /-! ## 8.2.33 Sequence Number -/
@@ -325,10 +289,10 @@ def durationMeasurement : IeDef := uintIe 67 4
 /-! ## 8.2.34 Metric -/
 
 /-- Metric: a percentage. -/
-@[req "REQ-29244-8.2.34-001" "REQ-29244-8.2.34-002"]
+@[req "REQ-29244-8.2.34-001"]
 def metric : IeDef := uintIe 53 1
 
-@[req "REQ-29244-8.2.34-003"]
+@[req "REQ-29244-8.2.34-003" "REQ-29244-8.2.34-002"]
 def metricPercent (v : Nat) : Nat := if v ≤ 100 then v else 0
 
 theorem metricPercent_le (v : Nat) : metricPercent v ≤ 100 := by
@@ -337,7 +301,6 @@ theorem metricPercent_le (v : Nat) : metricPercent v ≤ 100 := by
 /-! ## 8.2.35 Timer -/
 
 /-- Timer: one timer octet, read by `timerOfOctet`. -/
-@[req "REQ-29244-8.2.35-001"]
 def timer : IeDef := uintIe 55 1
 
 /-! ## 8.2.37 F-SEID -/
@@ -368,7 +331,7 @@ theorem fSeid_ipv4 {vs : Env} {v : Option Val} (h : fSeid.wf vs = true) (hv : vs
 
 /-- Node ID. Fields: Node ID Type, then the IPv4 address (type 0), the IPv6
 address (type 1) or the FQDN (type 2). -/
-@[req "REQ-29244-8.2.38-001" "REQ-29244-8.2.38-002" "REQ-29244-8.2.38-003"]
+@[req "REQ-29244-8.2.38-001" "REQ-29244-8.2.38-002" "REQ-29244-8.2.38-003" "REQ-29244-8.2.38-004"]
 def nodeId : IeDef :=
   { type := 60,
     layout := [flags 0x0F,
@@ -378,14 +341,12 @@ def nodeId : IeDef :=
     valid := fun vs => decide (numAt vs 0 ≤ 2) }
 
 /-- A Node ID of type IPv4 carries four octets. -/
-@[req "REQ-29244-8.2.38-004"]
 theorem nodeId_ipv4 {vs : Env} {v : Option Val} (h : nodeId.wf vs = true) (hv : vs[1]? = some v) :
     v.isSome = (numAt vs 0 == 0) := by
   rw [IeDef.present _ h 1 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized]
 
 /-- A Node ID of type IPv6 carries sixteen octets. -/
-@[req "REQ-29244-8.2.38-005"]
 theorem nodeId_ipv6 {vs : Env} {v : Option Val} (h : nodeId.wf vs = true) (hv : vs[2]? = some v) :
     v.isSome = (numAt vs 0 == 1) := by
   rw [IeDef.present _ h 2 rfl hv]
@@ -439,12 +400,15 @@ theorem pfdContents_customContent {vs : Env} {v : Option Val} (h : pfdContents.w
   rw [IeDef.present _ h 5 rfl hv]
   simp [Slot.when, Slot.ifBit, uint, octets, sized]
 
-/-- Presence follows bit 5 of octet 5. -/
+/-- Presence follows bit 5 of octet 5, which also requires the Domain Name. -/
 @[req "REQ-29244-8.2.39-006" "REQ-29244-8.2.39-013"]
 theorem pfdContents_domainNameProtocol {vs : Env} {v : Option Val} (h : pfdContents.wf vs = true) (hv : vs[6]? = some v) :
-    v.isSome = bitAt vs 0 5 := by
-  rw [IeDef.present _ h 6 rfl hv]
-  simp [Slot.when, Slot.ifBit, uint, octets, sized]
+    v.isSome = bitAt vs 0 5 ∧ (bitAt vs 0 5 = true → bitAt vs 0 3 = true) := by
+  refine ⟨?_, fun h5 => ?_⟩
+  · rw [IeDef.present _ h 6 rfl hv]
+    simp [Slot.when, Slot.ifBit, uint, octets, sized]
+  · have := IeDef.valid_of_wf _ h
+    simpa [pfdContents, h5] using this
 
 /-- Presence follows bit 6 of octet 5. -/
 @[req "REQ-29244-8.2.39-007"]
@@ -481,19 +445,15 @@ def additionalDomainNames (l : List (List UInt8 × List UInt8)) : List UInt8 :=
 /-! ## 8.2.40 Measurement Method -/
 
 /-- Measurement Method: at least one method bit is set. -/
-@[req "REQ-29244-8.2.40-001" "REQ-29244-8.2.40-002" "REQ-29244-8.2.40-007"]
+@[req "REQ-29244-8.2.40-001" "REQ-29244-8.2.40-007"]
 def measurementMethod : IeDef := bitmap 62 1 anyBit
 
-@[req "REQ-29244-8.2.40-003"]
 def MeasurementMethod.durat : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.40-004"]
 def MeasurementMethod.volum : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.40-005"]
 def MeasurementMethod.event : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.40-006"]
 def MeasurementMethod.spare : Flag := ⟨0, 4⟩
 
 @[req "REQ-29244-8.2.40-008"]
@@ -506,73 +466,50 @@ theorem measurementMethod_several_bits :
 @[req "REQ-29244-8.2.41-001" "REQ-29244-8.2.41-029"]
 def usageReportTrigger : IeDef := bitmap 63 2 anyBit
 
-@[req "REQ-29244-8.2.41-002" "REQ-29244-8.2.41-003"]
 def UsageTrigger.perio : Flag := ⟨0, 1⟩
 
-@[req "REQ-29244-8.2.41-004"]
 def UsageTrigger.volth : Flag := ⟨0, 2⟩
 
-@[req "REQ-29244-8.2.41-005"]
 def UsageTrigger.timth : Flag := ⟨0, 3⟩
 
-@[req "REQ-29244-8.2.41-006"]
 def UsageTrigger.quhti : Flag := ⟨0, 4⟩
 
-@[req "REQ-29244-8.2.41-007"]
 def UsageTrigger.start : Flag := ⟨0, 5⟩
 
-@[req "REQ-29244-8.2.41-008"]
 def UsageTrigger.stopt : Flag := ⟨0, 6⟩
 
-@[req "REQ-29244-8.2.41-009"]
 def UsageTrigger.droth : Flag := ⟨0, 7⟩
 
-@[req "REQ-29244-8.2.41-010"]
 def UsageTrigger.immer : Flag := ⟨0, 8⟩
 
-@[req "REQ-29244-8.2.41-011" "REQ-29244-8.2.41-012"]
 def UsageTrigger.volqu : Flag := ⟨1, 1⟩
 
-@[req "REQ-29244-8.2.41-013"]
 def UsageTrigger.timqu : Flag := ⟨1, 2⟩
 
-@[req "REQ-29244-8.2.41-014"]
 def UsageTrigger.liusa : Flag := ⟨1, 3⟩
 
-@[req "REQ-29244-8.2.41-015"]
 def UsageTrigger.termr : Flag := ⟨1, 4⟩
 
-@[req "REQ-29244-8.2.41-016"]
 def UsageTrigger.monit : Flag := ⟨1, 5⟩
 
-@[req "REQ-29244-8.2.41-017"]
 def UsageTrigger.envcl : Flag := ⟨1, 6⟩
 
-@[req "REQ-29244-8.2.41-018"]
 def UsageTrigger.macar : Flag := ⟨1, 7⟩
 
-@[req "REQ-29244-8.2.41-019"]
 def UsageTrigger.eveth : Flag := ⟨1, 8⟩
 
-@[req "REQ-29244-8.2.41-020" "REQ-29244-8.2.41-021"]
 def UsageTrigger.evequ : Flag := ⟨2, 1⟩
 
-@[req "REQ-29244-8.2.41-022"]
 def UsageTrigger.tebur : Flag := ⟨2, 2⟩
 
-@[req "REQ-29244-8.2.41-023"]
 def UsageTrigger.ipmjl : Flag := ⟨2, 3⟩
 
-@[req "REQ-29244-8.2.41-024"]
 def UsageTrigger.quvti : Flag := ⟨2, 4⟩
 
-@[req "REQ-29244-8.2.41-025" "REQ-29244-8.2.41-026"]
 def UsageTrigger.emrre : Flag := ⟨2, 5⟩
 
-@[req "REQ-29244-8.2.41-027"]
 def UsageTrigger.upint : Flag := ⟨2, 6⟩
 
-@[req "REQ-29244-8.2.41-028"]
 def UsageTrigger.spare : Flag := ⟨2, 7⟩
 
 @[req "REQ-29244-8.2.41-030"]
@@ -599,11 +536,12 @@ def fqCsid : IeDef :=
 def fqCsidCountAllowed (inDeletionRequest : Bool) (count : Nat) : Bool :=
   inDeletionRequest || decide (count ≤ 1)
 
-/-- A Modification Request with no CSID and an all-zero node identity removes
-the FQ-CSID of the indicated node type. -/
+/-- A Modification Request with no CSID, an all-zero node identity and a node type removes
+the FQ-CSID of that node type. -/
 @[req "REQ-29244-8.2.43-002"]
-def fqCsidIsRemoval (octet5 : Nat) (address : List UInt8) : Bool :=
-  octet5 == 0 && address.all (· == 0)
+def fqCsidIsRemoval (inModificationRequest : Bool) (octet5 : Nat) (address : List UInt8)
+    (nodeType : Option Nat) : Bool :=
+  inModificationRequest && octet5 == 0 && address.all (· == 0) && nodeType.isSome
 
 /-- Node Type values of the FQ-CSID. -/
 inductive FqCsidNodeType where
@@ -620,11 +558,18 @@ theorem fqCsid_nodeType_spare (r : Nat) (h : r < 256) (tail : List UInt8) :
     (Field.num 1 0x0F).decode (Bytes.beEncode 1 r ++ tail) = some (.num (r &&& 0x0F), tail) :=
   Field.decode_num_ignores_spare 1 0x0F r tail (by simpa using h)
 
+/-- A sender puts bits 5 to 8 of the Node Type octet at zero. -/
+@[req "REQ-29244-8.2.43-004"]
+theorem fqCsid_nodeType_spare_sent (n : Nat) (tail : List UInt8)
+    (h : (Field.num 1 0x0F).fits (.num n) = true) :
+    readNat 1 ((Field.num 1 0x0F).encode (.num n) ++ tail) = some (n &&& 0x0F, tail) :=
+  Field.encode_num_spare_zero 1 0x0F n tail h
+
 /-! ## 8.2.44 Volume Measurement -/
 
 /-- Volume Measurement: octet and packet counters announced by the flags
 TOVOL, ULVOL, DLVOL, TONOP, ULNOP and DLNOP, at least one of which is set. -/
-@[req "REQ-29244-8.2.44-001" "REQ-29244-8.2.44-008" "REQ-29244-8.2.44-010" "REQ-29244-8.2.44-011"]
+@[req "REQ-29244-8.2.44-001" "REQ-29244-8.2.44-008" "REQ-29244-8.2.44-010"]
 def volumeMeasurement : IeDef :=
   { type := 66,
     layout := [flags 0x3F, (uint 8).ifBit 0 1, (uint 8).ifBit 0 2, (uint 8).ifBit 0 3,

@@ -93,12 +93,16 @@ inductive SrCancelEvent where
   | triggerCancelled
   deriving Repr, DecidableEq
 
-/-- State: `SR_COUNTER`, whether an SR is pending and what triggered it. -/
+/-- State: `SR_COUNTER` and the pending SRs of the configuration, each with the procedure
+that triggered it (`none`: not known to the model). Several procedures can have an SR
+pending on one SR configuration; each is cancelled by its own rule. -/
 structure SrState where
   counter : Nat := 0
-  pending : Bool := false
-  trigger : Option SrTrigger := none
+  pendingSrs : List (Option SrTrigger) := []
   deriving Repr, DecidableEq
+
+/-- At least one SR is pending. -/
+def SrState.pending (s : SrState) : Bool := !s.pendingSrs.isEmpty
 
 /-- What happens at an SR transmission occasion on a valid PUCCH resource. -/
 structure SrOccasion where
@@ -171,7 +175,7 @@ unless RACH-less initiate Random Access on SpCell and cancel all pending SRs. -/
 @[req "REQ-38321-5.4.4-025"]
 def srFallbackStep (s : SrState) (rachLess : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
-  (if rachLess then s else { s with pending := false }, [],
+  (if rachLess then s else { s with pendingSrs := [] }, [],
     srFallbackReleases ++ (if rachLess then [] else [.initiateRandomAccess, .cancelAllSrs]))
 
 /-- Output produced when an SR transmission occasion is de-prioritized. -/
@@ -370,7 +374,9 @@ def mayStopRandomAccessFor (trig : SrRaStopTrigger) (f : SrRaStopFacts) : Bool :
 marks the SR pending until cancelled. -/
 @[req "REQ-38321-5.4.4-005" "REQ-38321-5.4.4-006"]
 def srTriggerStep (s : SrState) (t : Option SrTrigger) : SrState :=
-  if s.pending then s else { counter := 0, pending := true, trigger := t }
+  if !s.pending then { counter := 0, pendingSrs := [t] }
+  else if t ∈ s.pendingSrs then s
+  else { s with pendingSrs := s.pendingSrs ++ [t] }
 
 /-- Check a pending SR when no valid PUCCH resource is configured and no
 RACH-less handover or LTM cell switch is active: initiate Random Access on
@@ -378,19 +384,20 @@ SpCell and cancel the pending SR. -/
 @[req "REQ-38321-5.4.4-012"]
 def srNoValidPucchStep (s : SrState) (valid rachLess : Bool) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
-  if s.pending && !valid && !rachLess then ({ s with pending := false }, [], [.initiateRandomAccess])
+  if s.pending && !valid && !rachLess then ({ s with pendingSrs := [] }, [], [.initiateRandomAccess])
   else (s, [], [])
 
-/-- Cancel a pending SR triggered by a non-BSR procedure and stop the
-corresponding `sr-ProhibitTimer` when a matching cancellation event occurs. -/
+/-- The event cancels this pending SR (never one whose trigger is not known). -/
+def srCancels (e : SrCancelEvent) (t : Option SrTrigger) : Bool := t.any (srCancelledBy · e)
+
+/-- Cancel the pending SRs for which a matching cancellation event occurs, leaving the others
+pending, and stop the corresponding `sr-ProhibitTimer`. -/
 @[req "REQ-38321-5.4.4-010"]
 def srCancelEventStep (s : SrState) (e : SrCancelEvent) :
     SrState × List (TimerCmd SrTimer) × List SrOutput :=
-  match s.trigger with
-  | some t =>
-    if s.pending && srCancelledBy t e then ({ s with pending := false }, [.stop .prohibit], [])
-    else (s, [], [])
-  | none => (s, [], [])
+  if s.pendingSrs.any (srCancels e) then
+    ({ s with pendingSrs := s.pendingSrs.filter (!srCancels e ·) }, [.stop .prohibit], [])
+  else (s, [], [])
 
 /-- The timed handler of one SR configuration. -/
 def srHandle (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) :
@@ -398,9 +405,9 @@ def srHandle (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) :
   | .input .trigger => (srTriggerStep s none, [], [])
   | .input (.triggerBy t) => (srTriggerStep s (some t), [], [])
   | .input (.cancelEvent e) => srCancelEventStep s e
-  | .input .cancel => ({ s with pending := false }, [.stop .prohibit], [])
+  | .input .cancel => ({ s with pendingSrs := [] }, [.stop .prohibit], [])
   | .input (.check valid rachLess) =>
-    if s.pending && !valid && !rachLess then ({ s with pending := false }, [], [.initiateRandomAccess])
+    if s.pending && !valid && !rachLess then ({ s with pendingSrs := [] }, [], [.initiateRandomAccess])
     else (s, [], [])
   | .input (.occasion o) => srOccasion cfg (ctx.timers.isRunning .prohibit) s o
   | .expiry _ => (s, [], [])
@@ -478,18 +485,16 @@ theorem srHandle_inv (cfg : SrConfig) (ctx : TCtx SrTimer) (s : SrState) (e : TE
     | trigger =>
       simp only [srHandle, srTriggerStep]
       split
-      · exact h
       · simp [SrInv]
+      · split <;> exact h
     | triggerBy t =>
       simp only [srHandle, srTriggerStep]
       split
-      · exact h
       · simp [SrInv]
+      · split <;> exact h
     | cancelEvent e =>
       simp only [srHandle, srCancelEventStep]
-      split
-      · split <;> first | exact h | simpa [SrInv] using h
-      · exact h
+      split <;> exact h
     | cancel => exact h
     | check v r =>
       simp only [srHandle]

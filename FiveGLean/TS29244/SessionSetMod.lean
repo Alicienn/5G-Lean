@@ -22,8 +22,6 @@ inductive Selector where
   deriving DecidableEq, Repr
 
 /-- One Session Set Modification information element. -/
-@[req "REQ-29244-7.4.7.1-004" "REQ-29244-7.4.7.1-006" "REQ-29244-7.4.7.1-008"
-  "REQ-29244-7.4.7.1-010"]
 structure Move where
   selectors : List Selector
   /-- Alternative SMF or PGW-C address, IPv4 and/or IPv6. -/
@@ -31,17 +29,17 @@ structure Move where
   deriving DecidableEq, Repr
 
 /-- A request: the sending node and the moves. -/
-@[req "REQ-29244-7.4.7.1-003" "REQ-29244-7.4.7.1-005" "REQ-29244-7.4.7.1-007"
-  "REQ-29244-7.4.7.1-009"]
 structure Request where
   nodeId : List UInt8
   moves : List Move
   deriving DecidableEq, Repr
 
-/-- Each move has selectors and an address of the alternative SMF. -/
-@[req "REQ-29244-7.4.7.1-011" "REQ-29244-7.4.7.1-012" "REQ-29244-7.4.7.1-013"]
+/-- Each move has selectors and at least one IPv4 (4 octets) or IPv6 (16 octets) address of
+the alternative SMF. -/
+@[req "REQ-29244-7.4.7.1-012" "REQ-29244-7.4.7.1-013"]
 def Request.valid (r : Request) : Bool :=
-  r.moves.all fun m => !m.selectors.isEmpty && !m.alternative.isEmpty
+  r.moves.all fun m => !m.selectors.isEmpty && !m.alternative.isEmpty &&
+    m.alternative.all fun a => a.length == 4 || a.length == 16
 
 /-- The request is sent on Sxb or N4 by the CP function, only when the UP
 function supports RESPS. -/
@@ -56,6 +54,8 @@ structure PfcpSession where
   deriving DecidableEq, Repr
 
 /-- Later Session Report Requests of selected sessions go to the alternative address. -/
+@[req "REQ-29244-7.4.7.1-004" "REQ-29244-7.4.7.1-006" "REQ-29244-7.4.7.1-008"
+  "REQ-29244-7.4.7.1-010"]
 def PfcpSession.apply (s : PfcpSession) : List Move → PfcpSession
   | [] => s
   | m :: ms =>
@@ -73,7 +73,6 @@ theorem PfcpSession.apply_unselected (s : PfcpSession) (moves : List Move)
     exact ih s fun x hx => h x (List.mem_cons_of_mem _ hx)
 
 /-- Response of the UP function. -/
-@[req "REQ-29244-7.4.7.2-002" "REQ-29244-7.4.7.2-003" "REQ-29244-7.4.7.2-004"]
 structure Response where
   nodeId : List UInt8
   accepted : Bool
@@ -81,7 +80,7 @@ structure Response where
   deriving DecidableEq, Repr
 
 /-- The response reports the offending IE exactly when a rejection is due to one. -/
-@[req "REQ-29244-7.4.7.2-001"]
+@[req "REQ-29244-7.4.7.2-002" "REQ-29244-7.4.7.2-003" "REQ-29244-7.4.7.2-004"]
 def answer (nodeId : List UInt8) (faultyIe : Option Nat) : Response :=
   { nodeId := nodeId, accepted := faultyIe.isNone, offendingIe := faultyIe }
 

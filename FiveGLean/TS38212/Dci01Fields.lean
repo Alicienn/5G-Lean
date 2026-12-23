@@ -74,8 +74,7 @@ structure Cfg where
 
 /-- Identifier, carrier, DFI flag, supplementary uplink, bandwidth part, frequency, time and
 hopping. -/
-@[req "REQ-38212-7.3.1.1.2-003" "REQ-38212-7.3.1.1.2-005" "REQ-38212-7.3.1.1.2-008"
-  "REQ-38212-7.3.1.1.2-018"]
+@[req "REQ-38212-7.3.1.1.2-003" "REQ-38212-7.3.1.1.2-005"]
 def Cfg.head (c : Cfg) : List Nat :=
   [1, if c.carrierIndicator then 3 else 0, flag c.dfiFlag, flag c.sulIndicator,
    bwpBits c.nBwpRrc, c.freq.bits, clog c.nTimeDomain, flag c.hopping]
@@ -90,7 +89,7 @@ def Cfg.transportBlocks (c : Cfg) (multi : Bool) : List Nat :=
 
 /-- Transform precoder indicator, HARQ process, assignment indices, power commands and SRS
 fields. -/
-@[req "REQ-38212-7.3.1.1.2-064" "REQ-38212-7.3.1.1.2-067" "REQ-38212-7.3.1.1.2-083"
+@[req "REQ-38212-7.3.1.1.2-067" "REQ-38212-7.3.1.1.2-083"
   "REQ-38212-7.3.1.1.2-085"]
 def Cfg.control (c : Cfg) : List Nat :=
   [flag c.transformIndicator, if c.harqFiveBits then 5 else 4, c.dai1Bits, c.dai2Bits,
@@ -98,7 +97,6 @@ def Cfg.control (c : Cfg) : List Nat :=
    c.sri2Bits, c.precodingBits, c.precoding2Bits, c.antennaPortBits]
 
 /-- The code block group bitmap, only for a single PUSCH. -/
-@[req "REQ-38212-7.3.1.1.2-216"]
 def Cfg.cbgti (c : Cfg) (multi : Bool) : Nat := if multi then 0 else c.cbgtiBits
 
 /-- The UL-SCH indicator, only for a single PUSCH. -/
@@ -106,8 +104,7 @@ def Cfg.cbgti (c : Cfg) (multi : Bool) : Nat := if multi then 0 else c.cbgtiBits
 def ulSchBits (multi : Bool) : Nat := if multi then 0 else 1
 
 /-- SRS request to the measurement gap cancellation. -/
-@[req "REQ-38212-7.3.1.1.2-210" "REQ-38212-7.3.1.1.2-215" "REQ-38212-7.3.1.1.2-241"
-  "REQ-38212-7.3.1.1.2-267"]
+@[req "REQ-38212-7.3.1.1.2-215" "REQ-38212-7.3.1.1.2-241"]
 def Cfg.tail (c : Cfg) (multi : Bool) : List Nat :=
   [if c.sul then 3 else 2, clog c.srsOffsets, c.csiRequestBits.val, c.cbgti multi, c.ptrsBits,
    c.ptrs2Bits, if c.dynamicBeta then 2 else 0, flag c.dmrsInit, ulSchBits multi,
@@ -116,7 +113,6 @@ def Cfg.tail (c : Cfg) (multi : Bool) : List Nat :=
    adaptationBits c.skippingDurations c.searchSpaceGroups, flag c.mgCancellation]
 
 /-- The information bits of one layout. -/
-@[req "REQ-38212-7.3.1.1.2-017"]
 def Cfg.layoutSize (c : Cfg) (multi : Bool) : Nat :=
   c.head.sum + (c.transportBlocks multi).sum + c.control.sum + (c.tail multi).sum
 
@@ -165,7 +161,7 @@ theorem layoutSize_two_codewords (c : Cfg) (multi : Bool) :
 
 /-- The fields of format 0_1 used for CG-DFI: identifier, carrier, DFI flag, the HARQ-ACK bitmap
 (32 bits with 32 HARQ processes) and the power command; the remaining bits are zero. -/
-@[req "REQ-38212-7.3.1.1.2-012" "REQ-38212-7.3.1.1.2-013" "REQ-38212-7.3.1.1.2-015"]
+@[req "REQ-38212-7.3.1.1.2-015"]
 def Cfg.cgDfiWidths (c : Cfg) (harq32 : Bool) : List Nat :=
   [1, if c.carrierIndicator then 3 else 0, 1, if harq32 then 32 else 16, 2]
 

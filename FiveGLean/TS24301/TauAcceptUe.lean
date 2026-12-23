@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.TS24301.TauAcceptMme
+import FiveGLean.TS24301.AttachMore
 
 /-!
 # TS 24.301 clauses 5.5.3.2.4 (UE side) and 5.5.3.2.4A: handling of TRACKING AREA UPDATE ACCEPT
@@ -325,17 +326,27 @@ structure SmsFailureResult where
   counter : Nat
   startsT3411 : Bool
   startsT3402 : Bool
+  eu1Updated : Bool
+  normalService : Bool
+  failedForSms : Bool
   deriving DecidableEq, Repr
 
-@[req "REQ-24301-5.5.3.2.4A-009" "REQ-24301-5.5.3.2.4A-010"]
+@[req "REQ-24301-5.5.3.2.4A-009" "REQ-24301-5.5.3.2.4A-010" "REQ-24301-5.5.3.2.6A-003" "REQ-24301-5.5.3.2.6A-004"]
 def smsFailureCounterUpdate (counter : Nat) : SmsFailureResult :=
   let c := if counter == 5 then 5 else counter + 1
-  { t3430Running := false, counter := c, startsT3411 := c < 5, startsT3402 := c ≥ 5 }
+  { t3430Running := false, counter := c, startsT3411 := c < 5, startsT3402 := c ≥ 5,
+    eu1Updated := true, normalService := true, failedForSms := false }
 
-/-- Permanent SMS failure: the counter is set to 5, T3402 starts, and the procedure is considered
-failed for SMS services. -/
-@[req "REQ-24301-5.5.3.2.4A-013" "REQ-24301-5.5.3.2.4A-014"]
-def smsPermanentFailure : SmsFailureResult :=
-  { t3430Running := false, counter := 5, startsT3411 := false, startsT3402 := true }
+/-- "Congestion": the counter is set to 5 and T3402 starts. -/
+@[req "REQ-24301-5.5.3.2.4A-013" "REQ-24301-5.5.3.2.4A-014" "REQ-24301-5.5.3.2.4A-015"]
+def smsPermanentFailure (v : AttachMore.SmsServicesStatusValue) : Option SmsFailureResult :=
+  if v == .congestion then
+    some { t3430Running := false, counter := 5, startsT3411 := false, startsT3402 := true,
+           eu1Updated := true, normalService := true, failedForSms := false }
+  else none
+
+/-- A value that is not treated is an abnormal case: the updating failed for SMS services. -/
+@[req "REQ-24301-5.5.3.2.4A-016"]
+def smsUntreatedStatus (v : AttachMore.SmsServicesStatusValue) : Bool := v == .other
 
 end FiveGLean.TS24301.Tau

@@ -1,0 +1,824 @@
+batch	29274-14e5b6c4-e4fad3	aud-14e5b6c4	2026-12-23
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-027	FiveGLean.TS29274.CauseValue.cls	b559727132c77ae9	c4dfcdf2718a9795	70b72cbfb6363123	else if v < 64 then .acceptance
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-001	FiveGLean.TS29274.Cause.encodeValue	009b7cfec9f4d6f8	7e5178af7b96e5a3	076b0c36376be7ab	| none => []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-003	FiveGLean.TS29274.Cause.encodeValue	4f2b4e3cd0bed430	7e5178af7b96e5a3	076b0c36376be7ab	| none => []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-011	FiveGLean.TS29274.Cause.encodeValue	bc332a26fae1a2ac	7e5178af7b96e5a3	076b0c36376be7ab	[Bytes.octet t, 0, 0, Bytes.octet i]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-012	FiveGLean.TS29274.Cause.encodeValue	5517a302381f6553	7e5178af7b96e5a3	076b0c36376be7ab	| some (t, i) => [Bytes.octet t, 0, 0, Bytes.octet i]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-026	FiveGLean.TS29274.Cause.decodeValue	189c0c30ebcacba6	cc51299c6e6e8630	9b79b3b86a31d0c7	if v = 0 then none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-002	FiveGLean.TS29274.Cause.toIe	93c4cca641743d3d	eb251709ff08fb49	361b4026b615d937	content := c.encodeValue
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-007	FiveGLean.TS29274.CauseRules.errorBits	d547c472afc72a9c	ee69c62bcedcf0e1	921537812b6dccc3	if CauseValue.cls cause = .acceptance then (false, false)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-008	FiveGLean.TS29274.CauseRules.errorBits	d547c472afc72a9c	ee69c62bcedcf0e1	921537812b6dccc3	if CauseValue.cls cause = .acceptance then (false, false)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-015	FiveGLean.TS29274.CauseRules.handoverUnknownConnection	29b652b48ea2b5ac	605a99f522f7f08a	d42b04d1e5880607	if handover && !exists_ then some CauseValue.contextNotFound
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-016	FiveGLean.TS29274.CauseRules.handoverUnknownConnection	2f8f396ee82db1df	605a99f522f7f08a	d42b04d1e5880607	if handover && !exists_ then some CauseValue.contextNotFound
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-009	FiveGLean.TS29274.ControlPolicy.used	4b177176dab45dee	cc8745e53df39d16	2171970022d2395b	(samePlmn || p.acrossPlmn)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.6-001	FiveGLean.TS29274.ControlPolicy.used	f14624f74864f588	cc8745e53df39d16	2171970022d2395b	(p.nodeLevel || p.apnLevel) && (samePlmn || p.acrossPlmn)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.11-001	FiveGLean.TS29274.ControlPolicy.used	063b45a274183524	cc8745e53df39d16	2171970022d2395b	(p.nodeLevel || p.apnLevel) && (samePlmn || p.acrossPlmn)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.11-002	FiveGLean.TS29274.ControlPolicy.used	874001b94f3a8094	cc8745e53df39d16	2171970022d2395b	(samePlmn || p.acrossPlmn)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.6-002	FiveGLean.TS29274.ControlPolicy.levelsAllowed	2a8121ebc1b163ac	c56fc91cf16fa13c	7cbc908771b21407	(p.nodeLevel, p.nodeLevel && p.apnLevel)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-004	FiveGLean.TS29274.ControlPolicy.loadFlows	621e25a08a8efa2e	c65eb9d7a4de3f31	6e59d5a053c73c33	.sgw, .mme | .sgw, .s4sgsn
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-005	FiveGLean.TS29274.ControlPolicy.loadFlows	a3c041f2e4608a05	c65eb9d7a4de3f31	6e59d5a053c73c33	.pgw, .mme | .pgw, .s4sgsn
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-006	FiveGLean.TS29274.ControlPolicy.loadFlows	dbdcde5960d746aa	c65eb9d7a4de3f31	6e59d5a053c73c33	.pgw, .epdg | .pgw, .twan => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.2-001	FiveGLean.TS29274.ControlPolicy.loadFlows	7e7829012e042b8f	c65eb9d7a4de3f31	6e59d5a053c73c33	| .sgw, .mme | .sgw, .s4sgsn | .pgw, .mme
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.1-003	FiveGLean.TS29274.ControlPolicy.overloadFlows	51776f8d9f27a1ef	f41fd6528e2e1ded	25882b5be39f3f33	.mme, .pgw | .s4sgsn, .pgw
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.1-004	FiveGLean.TS29274.ControlPolicy.overloadFlows	3e0e9c393ac753a1	f41fd6528e2e1ded	25882b5be39f3f33	.sgw, .mme | .sgw, .s4sgsn | .sgw, .pgw
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.1-005	FiveGLean.TS29274.ControlPolicy.overloadFlows	26b267217493bcf3	f41fd6528e2e1ded	25882b5be39f3f33	.pgw, .mme | .pgw, .s4sgsn
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.1-006	FiveGLean.TS29274.ControlPolicy.overloadFlows	2c0a55ee2311be2c	f41fd6528e2e1ded	25882b5be39f3f33	.pgw, .epdg | .pgw, .twan | .epdg, .pgw | .twan, .pgw
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.4.1-001	FiveGLean.TS29274.ControlPolicy.mayAdvertiseApn	2a827aaad2ba37aa	0afb638edc70545c	3f817d33b543629b	n == .pgw && supported
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-012	FiveGLean.TS29274.ControlPolicy.preferred	96b01bafb76d23f1	44d60bab07781be6	814941137be0ec47	(100 - load c) * dnsWeight c > (100 - load b) * dnsWeight b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-007	FiveGLean.TS29274.ControlPolicy.carry	53cd1fa8c21e831b	dd42cd4a7232a11b	6f46695e08a9b1a3	messages.map (·, info)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.1-010	FiveGLean.TS29274.ControlPolicy.valueFor	437afba4df898f2f	ebefce627618e242	f02d8784678b3a1b	if interNetwork then inter else intra
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.1-011	FiveGLean.TS29274.ControlPolicy.valueFor	cc56361b26afc640	ebefce627618e242	f02d8784678b3a1b	if interNetwork then inter else intra
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.2-003	FiveGLean.TS29274.ControlPolicy.includes	099f5afb7ffeb7c8	231d3a0249297d3c	e5fefcbe4963a517	| .onChange => changed
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.2-004	FiveGLean.TS29274.ControlPolicy.includes	35b067cbf1270c9a	231d3a0249297d3c	e5fefcbe4963a517	| .always => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.2-005	FiveGLean.TS29274.ControlPolicy.includes	a684456fcb7b7d5e	231d3a0249297d3c	e5fefcbe4963a517	| .periodic on off => decide (t % (on + off) < on)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.2-007	FiveGLean.TS29274.ControlPolicy.includes	2a981f8eb82c1a9d	231d3a0249297d3c	e5fefcbe4963a517	| .subset ms => ms.contains msg
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.2-003	FiveGLean.TS29274.ControlPolicy.includesOverload	9541201c3651154f	6505e14711939eb6	4fb9d5efd0e4d0c7	def includesOverload : Inclusion → Bool → Nat → Nat → Bool := includes
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.2-004	FiveGLean.TS29274.ControlPolicy.includesOverload	0586d45330412513	6505e14711939eb6	4fb9d5efd0e4d0c7	def includesOverload : Inclusion → Bool → Nat → Nat → Bool := includes
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.2-005	FiveGLean.TS29274.ControlPolicy.includesOverload	84e3e193cb76a8cc	6505e14711939eb6	4fb9d5efd0e4d0c7	def includesOverload : Inclusion → Bool → Nat → Nat → Bool := includes
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.2-007	FiveGLean.TS29274.ControlPolicy.includesOverload	4376526978dfceae	6505e14711939eb6	4fb9d5efd0e4d0c7	def includesOverload : Inclusion → Bool → Nat → Nat → Bool := includes
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.6-002	FiveGLean.TS29274.ControlPolicy.includesIdentity	adc24800dc10b998	638cdefb5c17e414	87bec75fbe13d393	supported && activatedForPgwPlmn
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.6-003	FiveGLean.TS29274.ControlPolicy.includesIdentity	23cd6e056c319db0	638cdefb5c17e414	87bec75fbe13d393	supported && activatedForPgwPlmn
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.6-004	FiveGLean.TS29274.ControlPolicy.includesIdentity	a292b692a00e575f	638cdefb5c17e414	87bec75fbe13d393	supported && activatedForPgwPlmn
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.2-006	FiveGLean.TS29274.ControlPolicy.combined	0d6268e1d70b2c7b	91ad8b2ea3c68579	71c6ede6dc70f753	ss.any (includes · changed msg t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.2-006	FiveGLean.TS29274.ControlPolicy.combined	0d6268e1d70b2c7b	91ad8b2ea3c68579	71c6ede6dc70f753	ss.any (includes · changed msg t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.3-001	FiveGLean.TS29274.ControlPolicy.reductionFor	03e9336d1eeec556	a615ce999fd727df	2e8fa2d9a4784e2f	if offered ≤ capacity then 0 else (offered - capacity) * 100 / offered
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.10.1-001	FiveGLean.TS29274.ControlPolicy.allowed	81e8070e9d8af3eb	85b8ce49790bec14	2fbd21fdfa213dc7	def allowed (offered reduction : Nat) : Nat := offeredAfterThrottle true offered reduction
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.1-001	FiveGLean.TS29274.ControlPolicy.allowed	bc69e8db4c3916fa	85b8ce49790bec14	2fbd21fdfa213dc7	offeredAfterThrottle true offered reduction
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.10.2.3-002	FiveGLean.TS29274.ControlPolicy.rejectLowestFirst	9b12679fad1967f6	335a16ff7d31fe73	03d32624cbc3630f	ranked.drop capacity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.10.2.3-004	FiveGLean.TS29274.ControlPolicy.rejectLowestFirst	85175bfc9d4f22d4	335a16ff7d31fe73	03d32624cbc3630f	ranked.drop capacity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.13-002	FiveGLean.TS29274.ControlPolicy.rejectLowestFirst	fde380881a172e18	335a16ff7d31fe73	03d32624cbc3630f	ranked.drop capacity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.8-002	FiveGLean.TS29274.ControlPolicy.apnMechanism	d67d5ff6de2dd42b	f4b1b810fdea7047	48022988632b308f	(apn, backOff) :: perApn.filter (·.1 != apn)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.6-005	FiveGLean.TS29274.ControlPolicy.onIdentity	9c81e6fe18fd396b	cac33a19e87cc2a2	7c2f8cdbfd64e52f	if inBearerResponse then { stored := some id, forward := some id }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.7-001	FiveGLean.TS29274.ControlPolicy.forwardOverload	0ac3fd173f5d1a68	1379d6692cc99977	86f4b4febe80374b	if modifyBearerNeeded then info else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.2.1-004	FiveGLean.TS29274.ControlPolicy.adjust	842cf8f7478ddc63	f04c8b4428cfda61	4b0c3dc15ed1af53	if offered ≤ capacity then current / 2 else max current (reductionFor offered capacity)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.1-002	FiveGLean.TS29274.ControlPolicy.throttleFirst	0fdc9e2a2bccdc30	b9bd6de5234d0743	3e9e68f96739f7f3	decide (session₁ < session₂)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.1-003	FiveGLean.TS29274.ControlPolicy.throttleFirst	e20f23b3e7005eab	b9bd6de5234d0743	3e9e68f96739f7f3	decide (session₁ < session₂) || (session₁ == session₂
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.3-002	FiveGLean.TS29274.ControlPolicy.throttleFirst	a399b1ac80b17e8b	b9bd6de5234d0743	3e9e68f96739f7f3	decide (session₁ < session₂)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.3-003	FiveGLean.TS29274.ControlPolicy.throttleFirst	93a1a3baf5cc7a2e	b9bd6de5234d0743	3e9e68f96739f7f3	session₁ == session₂ && decide (c₂.rank < c₁.rank)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.4-007	FiveGLean.TS29274.ControlPolicy.atBoundary	11a1fcbca1669170	4cfb71d5bfabfe04	4355e9e71f98f2b7	if crossing then priority.bind policy else priority
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.4-008	FiveGLean.TS29274.ControlPolicy.atBoundary	0feb47f753abab29	4cfb71d5bfabfe04	4355e9e71f98f2b7	if crossing then priority.bind policy else priority
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.2-001	FiveGLean.TS29274.screenVersion	67454cce6be2507a	e11a53b9a2cca066	3234f5a378fdf283	else if version < v then some .sendVersionNotSupported
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.2-002	FiveGLean.TS29274.screenVersion	e47e1a9f2597f6d9	e11a53b9a2cca066	3234f5a378fdf283	else some (.discard false)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.2-003	FiveGLean.TS29274.screenVersion	a350c5179c6d2cd3	e11a53b9a2cca066	3234f5a378fdf283	else if v = 1 ∧ supportsV1 then some .handToGtpv1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-002	FiveGLean.TS29274.lengthError	46d7d61d55ab86f1	5ce41f6e09dc13e8	ce0c85516590b0d7	if isRequestType h.msgType then .reject h.msgType h.seq CauseValue.invalidLength
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-003	FiveGLean.TS29274.lengthError	4b649f348a21b0b5	5ce41f6e09dc13e8	ce0c85516590b0d7	else if ctx.outstanding h.seq then .discardReply h.seq
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.7-001	FiveGLean.TS29274.ieLengthError	15d3191c91f41a78	8a0b7165fcd55b8a	81ac9297da88e2af	.reject h.msgType h.seq CauseValue.invalidLength (offendingIe body)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.5-001	FiveGLean.TS29274.screenExpected	2c34453428f3228a	bbd9e4ee365c7330	8ee5a562d244868f	if ctx.expectedInitial h.msgType then .accept m else .discard true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.5-002	FiveGLean.TS29274.screenExpected	e8fe88777bca1ca7	bbd9e4ee365c7330	8ee5a562d244868f	else .discard true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.5-003	FiveGLean.TS29274.screenExpected	08b1c3ff34f2fb1d	bbd9e4ee365c7330	8ee5a562d244868f	if seqIsCommand h.seq || ctx.expectedInitial h.msgType then .accept m
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-004	FiveGLean.TS29274.overallLengthError	958a34d0cbee3179	eae9766dbd1cbe7c	999782086793064b	| some (_, cause), .ok (h, _, _) => .reject h.msgType h.seq cause
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-005	FiveGLean.TS29274.overallLengthError	4b2f6d4fdcb1d5f3	eae9766dbd1cbe7c	999782086793064b	SemanticErrors.piggybackLengthError first.msgType
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-006	FiveGLean.TS29274.overallLengthError	9a793fef15670601	eae9766dbd1cbe7c	999782086793064b	SemanticErrors.piggybackLengthError first.msgType
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-001	FiveGLean.TS29274.screen	d45a084da12b544d	9160c755d8106c29	95a238feb8cd4637	| .error .tooShort => .discard false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.4-001	FiveGLean.TS29274.screen	f1c36ac471869c51	9160c755d8106c29	95a238feb8cd4637	if (msgType? h.msgType).isNone then .discard false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.1-011	FiveGLean.TS29274.onErroneousReply	c8493e38ff82e816	edfe804e46e56419	c0776267d4dc80d3	({ s with pending := s.pending.filter (·.seq != seq) }, [.stopT3 seq, .failed seq])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.0-001	FiveGLean.TS29274.processPiggyback	f940bfd5e9697c22	4bf1b0eaedffea52	ed9f045ce8d6ab13	let a := first d.first
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.0-002	FiveGLean.TS29274.processPiggyback	20e5926b4319e9a6	4bf1b0eaedffea52	ed9f045ce8d6ab13	d.piggybacked.map second
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.0-003	FiveGLean.TS29274.processPiggyback	9e3183a8257c15e2	4bf1b0eaedffea52	ed9f045ce8d6ab13	let a := first d.first
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.0-004	FiveGLean.TS29274.processPiggyback	ad6cebc78788882d	4bf1b0eaedffea52	ed9f045ce8d6ab13	if accepted a then d.piggybacked.map second else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.0-002	FiveGLean.TS29274.GeneralRules.mayAnswer	4cc421968ff67174	737159b0dd0bad72	3d1eb76c77994a2f	| .triggeredReply, .triggered
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.0-003	FiveGLean.TS29274.GeneralRules.mayAnswer	d854c83f5493c5bb	737159b0dd0bad72	3d1eb76c77994a2f	| .triggered, .request
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-026	FiveGLean.TS29274.GeneralRules.includeImsi	622d8b8195a94119	cf086c6f22b71d9c	240e22230bb6a99b	signatureMismatch && !uiccless
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-11.1.2-002	FiveGLean.TS29274.GeneralRules.isFeature	424d89a9918ad195	3330ee7ffb3b7f46	373b941a79a27113	newMessage || newInterface
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-11.1.2-004	FiveGLean.TS29274.GeneralRules.supports	81ba26aa7c83dd4b	dda8533ffb3b1124	4a7ba34d485605a3	declared.contains (iface, feature)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.2-001	FiveGLean.TS29274.GeneralRules.overloadInterfaceOk	4f11fd09516522f1	159fdc8cf768f38b	dbfba1cd64e0db8f	ControlPolicy.overloadFlows a b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.1-002	FiveGLean.TS29274.GeneralRules.mayUseAcrossPlmn	c8608da33b6b5655	620cab8c75cb939c	ac878e9942831083	synchronised && (samePlmn || allowed)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-A-002	FiveGLean.TS29274.GeneralRules.mayBeAdded	84ae74d22a54fbb7	c001adadf258297f	0625fb84755bbc37	| .conditionalOptional | .optional => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-A-003	FiveGLean.TS29274.GeneralRules.mayBeAdded	097c21380f158d16	c001adadf258297f	0625fb84755bbc37	| _ => false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-A-004	FiveGLean.TS29274.GeneralRules.mayBeAdded	652875768a2da79b	c001adadf258297f	0625fb84755bbc37	| .conditionalOptional | .optional => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-A-007	FiveGLean.TS29274.GeneralRules.receiverRequires	02b81b7def7b2b0e	965565f409f05ab7	47324a23332dcfef	def receiverRequires (old _added : Bool) : Bool := old
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-C-002	FiveGLean.TS29274.GeneralRules.detachType	4a4837c5c04d5758	ceb789010bfd9e49	7674080a91fb2b97	if reactivationRequested then .reattachRequired
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-C-003	FiveGLean.TS29274.GeneralRules.detachType	e42cddce92064bb0	ceb789010bfd9e49	7674080a91fb2b97	else .reattachNotRequired
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.1-004	FiveGLean.TS29274.Header.firstOctet	f9374751282ddfd5	8e02588ed1390e4e	b42dffee27880ba3	version * 32
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.1-005	FiveGLean.TS29274.Header.firstOctet	cd65723a5fa83c0c	8e02588ed1390e4e	b42dffee27880ba3	(if h.piggyback then 16 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.1-006	FiveGLean.TS29274.Header.firstOctet	6a113bd861d8c1aa	8e02588ed1390e4e	b42dffee27880ba3	(if h.teid.isSome then 8 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-003	FiveGLean.TS29274.Header.firstOctet	3bb8a0ceb8817928	8e02588ed1390e4e	b42dffee27880ba3	version * 32
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.1-002	FiveGLean.TS29274.Header.encode	faad2790052bfaa6	6e2a9bda9d202dd3	5b1465e8f5df261b	(match h.teid with | none => [] | some t => Bytes.beEncode 4 t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-012	FiveGLean.TS29274.Header.encode	32ef2319e495e531	6e2a9bda9d202dd3	5b1465e8f5df261b	(match h.teid with | none => [] | some t => Bytes.beEncode 4 t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-013	FiveGLean.TS29274.Header.encode	aa63b9473c2b320d	6e2a9bda9d202dd3	5b1465e8f5df261b	(match h.teid with | none => [] | some t => Bytes.beEncode 4 t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-015	FiveGLean.TS29274.Header.decode	e6c0591597c41ece	99cb38bacf886dca	6da8f77abbec4037	priority := if hasTeid && o1.toNat / 4 % 2 == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-020	FiveGLean.TS29274.Message.length	a1a4a90f9f514bce	fa21ff651130df20	6cde1bbafdb4bd5b	m.header.tailLength + (encodeIes m.ies).length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-021	FiveGLean.TS29274.Message.length	8ee532abe0eddb1c	fa21ff651130df20	6cde1bbafdb4bd5b	m.header.tailLength + (encodeIes m.ies).length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.6-001	FiveGLean.TS29274.Message.encode	bd00112b7eb19958	c79e37916bace16e	08d5f7f3fbf6124b	m.header.encode m.length ++ encodeIes m.ies
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-005	FiveGLean.TS29274.Datagram.wf	c0c9b15e1efbf0a6	f323011cb334ae8a	aa19d566c39cec5b	| none => !d.first.header.piggyback
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-006	FiveGLean.TS29274.Datagram.wf	2c5e55b39982a7e5	f323011cb334ae8a	aa19d566c39cec5b	| some m => d.first.header.piggyback && m.wf
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-007	FiveGLean.TS29274.Datagram.wf	deb4207ea6be21b2	f323011cb334ae8a	aa19d566c39cec5b	&& !m.header.piggyback
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.0-005	FiveGLean.TS29274.Datagram.encode	8fe5b5a9d2b60676	6cb3d42b43ca8483	823b229919a113d7	d.first.encode ++
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-022	FiveGLean.TS29274.Datagram.encode	145d982ee1748bc9	6cb3d42b43ca8483	823b229919a113d7	d.first.encode ++ (match d.piggybacked with
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-023	FiveGLean.TS29274.Datagram.encode	c6611bd44805e6e7	6cb3d42b43ca8483	823b229919a113d7	d.first.encode ++ (match d.piggybacked with
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-005	FiveGLean.TS29274.HeaderUse.alwaysNoTeid	86f71a5ea8ff5ff8	5aadcc84d8ed1575	d91eb7864845628f	| .identification | .deletePdnConnectionSet
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-011	FiveGLean.TS29274.HeaderUse.alwaysNoTeid	34e0ce0bd776af4f	5aadcc84d8ed1575	d91eb7864845628f	| .identification | .deletePdnConnectionSet
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-012	FiveGLean.TS29274.HeaderUse.alwaysNoTeid	1b4224d705d7ab4f	5aadcc84d8ed1575	d91eb7864845628f	.configurationTransferTunnel
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-013	FiveGLean.TS29274.HeaderUse.alwaysNoTeid	8d5c2ff098e8ffa8	5aadcc84d8ed1575	d91eb7864845628f	| .ranInformationRelay => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-019	FiveGLean.TS29274.HeaderUse.alwaysNoTeid₂	56c0e1f0bf056678	df95b1b4871575a3	c7227d989f60680f	| .mbmsSessionStartRequest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-020	FiveGLean.TS29274.HeaderUse.alwaysNoTeid₂	b7bd98ed70a8cff2	df95b1b4871575a3	c7227d989f60680f	.pgwRestartNotification
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-002	FiveGLean.TS29274.HeaderUse.noTeidAtCreation	f03dc4ebe29b43a4	44d81ed04d0f258e	f52f12612a58d023	| .s2a | .s2b | .s5 | .s8 => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-003	FiveGLean.TS29274.HeaderUse.noTeidAtCreation	f0f3333eb0586c26	44d81ed04d0f258e	f52f12612a58d023	| .s4 | .s11 => !c.peerTeidKnown
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-004	FiveGLean.TS29274.HeaderUse.noTeidAtCreation	aa7a7276e79ed384	44d81ed04d0f258e	f52f12612a58d023	(c.iface == .s4 || c.iface == .s11) && c.forwardingSgwDiffers
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-006	FiveGLean.TS29274.HeaderUse.noTeidAtRelocation	d81bd3d4d563cf3f	7f8c4472aad2520c	1d54fdac79f7b45b	| .s10 | .s16 | .n26 => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-007	FiveGLean.TS29274.HeaderUse.noTeidAtRelocation	eaac994fdf99101a	7f8c4472aad2520c	1d54fdac79f7b45b	| .s3 => !c.isrActive || c.allocatesNewS3Teid
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-008	FiveGLean.TS29274.HeaderUse.noTeidAtRelocation	60c12872f994d861	7f8c4472aad2520c	1d54fdac79f7b45b	c.iface == .s10 || c.iface == .s16 || c.iface == .s3 || c.iface == .n26
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-009	FiveGLean.TS29274.HeaderUse.noTeidAtRelocation	035d72ccc61280f8	7f8c4472aad2520c	1d54fdac79f7b45b	| .relocationCancelRequest => !c.peerTeidKnown
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-023	FiveGLean.TS29274.HeaderUse.noTeidAtSuspend	53e77da8f4d5162e	2e25753f3969fb03	d88b76a37f73e50f	m == .suspend && (c.iface == .s16 || (c.iface == .s3 && !c.isrActive))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-001	FiveGLean.TS29274.HeaderUse.teidIsZero	1cde3493ed0d3741	f000bd7ed28cd417	e5548ba3f4621f83	alwaysNoTeid m || alwaysNoTeid₂ m || noTeidAtCreation m c
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-016	FiveGLean.TS29274.HeaderUse.rejectProtocolError	3a03f0451e7da452	b2fd776a1cd3af6e	38857370326bf607	| some t => { teid := t, cause }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-017	FiveGLean.TS29274.HeaderUse.rejectProtocolError	275cb96511b3512e	b2fd776a1cd3af6e	38857370326bf607	| none =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-018	FiveGLean.TS29274.HeaderUse.rejectProtocolError	abe5e3a7517e0387	b2fd776a1cd3af6e	38857370326bf607	if cause = CauseValue.contextNotFound then CauseValue.requestRejected else cause
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-011	FiveGLean.TS29274.HeaderUse.mayPiggyback	fd62323f94480ed9	8c7348d99d96188d	db3ba90fe890dc47	msgType == 33 || msgType == 96
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-008	FiveGLean.TS29274.HeaderUse.piggybackedType	cc09030be099844f	37593933dddf78f4	37d3d07d37da7c5b	if msgType = 33 then some 95
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-009	FiveGLean.TS29274.HeaderUse.piggybackedType	b87399f2446c5659	37593933dddf78f4	37d3d07d37da7c5b	if msgType = 96 then some 34
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-010	FiveGLean.TS29274.HeaderUse.createBearerResponseP	15434531d265ef12	4398b63a470883d6	bf39ba5f9253b973	wantsP && sessionResponseHadP
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-014	FiveGLean.TS29274.HeaderUse.teidFlag	481615099529f4d5	d9e4d3d66f1dd8a8	29489fbbe898dc37	!(msgType == 1 || msgType == 2 || msgType == 3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-026	FiveGLean.TS29274.HeaderUse.priorityOctet	257c1a5fcc3d42da	1607ccb27ab47848	5e8f86b29a121dc7	if mp then priority % 16 * 16 else 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-003	FiveGLean.TS29274.HeaderUse.interSgsnHandoverVersion	82953963c2c41890	d86059edddc80b75	53be2ac75988496f	if contextsToGgsn || (noActiveContext && !bothSupportV2) then 1 else 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-004	FiveGLean.TS29274.HeaderUse.mayFallback	0f96f256db1b81ab	47c14310039306a2	e2fb9c3b775d585b	| .versionNotSupportedV1 | .causeFallback => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-005	FiveGLean.TS29274.HeaderUse.mayFallback	38723b63c2bb6e31	47c14310039306a2	e2fb9c3b775d585b	| .versionNotSupportedV1 | .causeFallback => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-008	FiveGLean.TS29274.HeaderUse.oldSgsnMustSendFallback	e686ad5a1abeb853	3a7efc617a957fab	235e735b34412acb	contextToGgsn && iface == .s16
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-010	FiveGLean.TS29274.HeaderUse.onFallbackCause_others	1f472e278d740e94	87065d93ead27db8	76f5581f1f8fe10f	other ∈ (onFallbackCause ps ue).1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-014	FiveGLean.TS29274.HeaderUse.onFallbackCause_others	704e98eb578e112f	87065d93ead27db8	76f5581f1f8fe10f	other ∈ (onFallbackCause ps ue).1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.10-015	FiveGLean.TS29274.HeaderUse.tunnelVersion	9b676bd815f72f14	87d3e2d432f97afd	0e6cc985bb20cb8f	if peerChanged then proposed else current
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.12-003	FiveGLean.TS29274.Ie.Flag.isSet	733fecc6e5f9e35e	96b9f0e8eb7ea81e	e0b0a8101171e9c7	((value[f.octet - 5]?).getD 0).toNat.testBit (f.bit - 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.12-002	FiveGLean.TS29274.Ie.applicableFlags	77eb6c8e16fdaad3	df772f90165a59df	fcfa3d561b788c33	applicable.filter (·.isSet value)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-018	FiveGLean.TS29274.Ie.groupsWf	741f59c544f58189	1d2d5bc03cd17087	445e2a91ccaf46cb	decide (rs.length = n)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-021	FiveGLean.TS29274.Ie.groupsWf	a120432700f6176f	1d2d5bc03cd17087	445e2a91ccaf46cb	decide (rs.length = n)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-041	FiveGLean.TS29274.Ie.groupsWf	b45107be356950d3	1d2d5bc03cd17087	445e2a91ccaf46cb	decide (rs.length = n)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-073	FiveGLean.TS29274.Ie.groupsWf	c5a5ae6b94759987	1d2d5bc03cd17087	445e2a91ccaf46cb	decide (rs.length = n)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-017	FiveGLean.TS29274.Ie.MmSpec.wf	371e52fd385f28cf	1fa8e7641f01d83a	5578d2440372776f	groupsWf (s.counts v.head) v.vectors
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-020	FiveGLean.TS29274.Ie.MmSpec.wf	131b0bd04d548ce6	1fa8e7641f01d83a	5578d2440372776f	groupsWf (s.counts v.head) v.vectors
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-031	FiveGLean.TS29274.Ie.MmSpec.wf	131b0bd04d548ce6	1fa8e7641f01d83a	5578d2440372776f	groupsWf (s.counts v.head) v.vectors
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-040	FiveGLean.TS29274.Ie.MmSpec.wf	efdae55f229ff716	1fa8e7641f01d83a	5578d2440372776f	groupsWf (s.counts v.head) v.vectors
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-006	FiveGLean.TS29274.Ie.capabilitySlots	db1376a73dd92922	8d1264ef7bc5151b	94961aa6d3d6191b	def capabilitySlots : Layout := [sized 1, sized 1, sized 1, flags]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-008	FiveGLean.TS29274.Ie.capabilitySlots	0b0db5fc9f5cfb74	8d1264ef7bc5151b	94961aa6d3d6191b	[sized 1, sized 1, sized 1, flags]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-009	FiveGLean.TS29274.Ie.capabilitySlots	b527c8ed620774e5	8d1264ef7bc5151b	94961aa6d3d6191b	[sized 1, sized 1, sized 1, flags]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-010	FiveGLean.TS29274.Ie.voiceSlot	e6f69f4b382c22d7	2d9dc94bec20210f	1ebf3d17b97dd187	def voiceSlot : Slot := sized 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-025	FiveGLean.TS29274.Ie.iovSlot	921e9a7d46496d96	3f81cce7426e4b6b	2786f7d1f9a1d60f	(uint 1).when (fun v => bitAt v 1 5)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-036	FiveGLean.TS29274.Ie.iovSlot	921e9a7d46496d96	3f81cce7426e4b6b	2786f7d1f9a1d60f	(uint 1).when (fun v => bitAt v 1 5)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-016	FiveGLean.TS29274.Ie.mmGsmTriplets	f86aa191f010f564	cf396582dad18182	6099adb53c6ea30f	groups := [(triplet, vectorCount)], tail := legacyTail
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-075	FiveGLean.TS29274.Ie.mmUmtsQuadruplets	710f655e94a72e93	9a1fe1a84e81e714	1403bb7ddf07626b	groups := [(quadruplet, quadrupletCount), (quintuplet, vectorCount)]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-074	FiveGLean.TS29274.Ie.sgsnMayReceive	4a00f3e98f1a0ec5	5302fe2dcf221164	6d504e6ca8824beb	s.type != 107 && (s.type != 108
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-007	FiveGLean.TS29274.Ie.meiIsIdentity	31aa645d97452082	457b8df04378f610	837864a435335bcb	emergencyOrRlos && (uiccless || imsiUnauthenticated)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-067	FiveGLean.TS29274.Ie.triDistribution	b8a829975c2dc4f1	0ea2a21d5d9c051f	024cf3f5fc453847	octetA.testBit 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.10-001	FiveGLean.TS29274.Ie.mei	2c85f48fc64159fc	d6f9e52c8831fc61	34ee0c6d378cdb0f	d.length == 15 || d.length == 16
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.7-001	FiveGLean.TS29274.Ie.ambr	6724c191f5882932	4030de42116940e0	309c7c28a0960f97	[uint 4, uint 4]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.15-001	FiveGLean.TS29274.Ie.kbpsOfBps	171f505631304b1e	419e9f0bdd76c5cc	c107cc56dffcceb7	(bps + 999) / 1000
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.15-002	FiveGLean.TS29274.Ie.kbpsOfBps	bc9a3b235a5d3522	419e9f0bdd76c5cc	c107cc56dffcceb7	(bps + 999) / 1000
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.7-002	FiveGLean.TS29274.Ie.kbpsOfBps	d04fd562f8292d02	419e9f0bdd76c5cc	c107cc56dffcceb7	(bps + 999) / 1000
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.7-003	FiveGLean.TS29274.Ie.kbpsOfBps	dbadce7a131e7ca7	419e9f0bdd76c5cc	c107cc56dffcceb7	(bps + 999) / 1000
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.8-002	FiveGLean.TS29274.Ie.ebi	0c723d9298a53257	26ca94dd1631e5e1	03e220fb8869bc83	[flags 0x0F]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.8-003	FiveGLean.TS29274.Ie.ebi	236ce5a956b9ca5d	26ca94dd1631e5e1	03e220fb8869bc83	[flags 0x0F]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.8-004	FiveGLean.TS29274.Ie.ebi	9bd25156da19e177	26ca94dd1631e5e1	03e220fb8869bc83	[flags 0x0F]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.8-005	FiveGLean.TS29274.Ie.ebiSendable	5ce39e5c2f473dd8	e6802c393be14b11	3302c31e61b1408f	(peerSupports15 || decide (e == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.9-001	FiveGLean.TS29274.Ie.ipAddress	a9684dd6879581db	deb6608de19ccdd9	b3aa0d24b35dae07	(bytesAt v 0).length == 4 || (bytesAt v 0).length == 16
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.34-001	FiveGLean.TS29274.Ie.pdnType	5060754b97395174	8a3ea423cedf24be	725658c80f114faf	[flags 0x07]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.14-001	FiveGLean.TS29274.Ie.paa	5060754b97395174	f5b9623744099ade	58e6dc73b916ca83	[flags 0x07,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.14-002	FiveGLean.TS29274.Ie.paa	909762e5f956a9bc	f5b9623744099ade	58e6dc73b916ca83	(uint 1).when (fun v => numAt v 0 == 2 || numAt v 0 == 3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.15-003	FiveGLean.TS29274.Ie.nonGbrRates	e421f5601ea3d897	eb1954dbf1248bb6	9cea6be514c3f5b7	mbrUl == 0 && mbrDl == 0 && gbrUl == 0 && gbrDl == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.16-001	FiveGLean.TS29274.Ie.nonGbrRates	e421f5601ea3d897	eb1954dbf1248bb6	9cea6be514c3f5b7	mbrUl == 0 && mbrDl == 0 && gbrUl == 0 && gbrDl == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.22-001	FiveGLean.TS29274.Ie.fTeid	da62b9adebf9a535	a0857b8f03111596	8da3d41bdd3b3bd7	bitAt v 0 8 || bitAt v 0 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.22-003	FiveGLean.TS29274.Ie.fTeid	5b5fea42bd8d1b1a	a0857b8f03111596	8da3d41bdd3b3bd7	(octets 4).ifBit 0 8, (octets 16).ifBit 0 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.22-002	FiveGLean.TS29274.Ie.interfaceTypeAllowed	a5dfe23cf24b8990	f4cda61bb4b6f4e8	d9c11394c27455ab	peerIsRel10 || decide (ifType < 32)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.26-001	FiveGLean.TS29274.Ie.s1uDf	216e6b2662545d30	9c2ae72561f7dbfe	c3bfafd5f66a99af	flags 0x0F
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.31-001	FiveGLean.TS29274.Ie.traceInformation	f8c3773090570467	1700ef7332f4c7a5	6a42b2d87e5471ab	octets 9
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.31-002	FiveGLean.TS29274.Ie.traceInformation	b00904a95e652cee	1700ef7332f4c7a5	6a42b2d87e5471ab	octets 12
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.32-003	FiveGLean.TS29274.Ie.rabSetupNeeded	77677efd08b86d81	f23cd506555c090b	5cf52b2b636ac823	!bearerFlagOctet.testBit 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.44-001	FiveGLean.TS29274.Ie.ueTimeZone	216e6b2662545d30	636140792ff39311	54d2bfa826f7ab0f	flags 0x03
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.45-001	FiveGLean.TS29274.Ie.traceReference	50314c72db1c4747	1baec785bd9fbfe9	f84b9ba4342bdec7	[octets 3, octets 3]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.48-010	FiveGLean.TS29274.Ie.bssContainerLayout	93bf50b294a57c1b	b79af9778d00312f	5c39cfe1e8732087	[flags 0x0F,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.48-011	FiveGLean.TS29274.Ie.bssContainerLayout	302830e87473cc1b	b79af9778d00312f	5c39cfe1e8732087	(sized 1).ifBit 0 4
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.48-012	FiveGLean.TS29274.Ie.bssContainerLayout	06ff91ca7d90eb2f	b79af9778d00312f	5c39cfe1e8732087	(uint 1).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.48-013	FiveGLean.TS29274.Ie.bssContainerLayout	c06bafdbf73ba3d1	b79af9778d00312f	5c39cfe1e8732087	[flags 0x0F,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.48-014	FiveGLean.TS29274.Ie.bssContainer_presence	fceb1e05a3915742	13d087ea52907094	2d531081a513f70f	some (bitAt (vs.take 1) 0 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.49-002	FiveGLean.TS29274.Ie.fCause	3d62753b38db54b3	8b4dd14cbacf39d5	f5c1d4609f373bd7	flags 0x0F
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.49-003	FiveGLean.TS29274.Ie.fCauseValue?	4215f6177e81ba22	46be196a04253fb7	13384e273892c823	| .ranap, [a, b] => some (a.toNat * 256 + b.toNat)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.49-005	FiveGLean.TS29274.Ie.fCauseValue?	5c36b0bf7712c0fe	46be196a04253fb7	13384e273892c823	| .bssgp, [a] => some a.toNat
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.49-007	FiveGLean.TS29274.Ie.fCauseValue?	b445dbbf4e7537b9	46be196a04253fb7	13384e273892c823	| .s1ap, [a] => some a.toNat
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.49-004	FiveGLean.TS29274.Ie.fCauseType?	9225c6f672b56c2c	39c21a6951616f9a	8a23d82551685483	| .s1ap => some typeNibble
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.49-006	FiveGLean.TS29274.Ie.fCauseType?	9225c6f672b56c2c	39c21a6951616f9a	8a23d82551685483	| .s1ap => some typeNibble
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.50-001	FiveGLean.TS29274.Ie.plmnId	c1ab193aff998bae	1560d890d5fb6087	fe9a6ea86200fdb7	[octets 3]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.2-001	FiveGLean.TS29274.Ie.targetIdentification	5d06a5e06f42fc3f	3e28495f174d5b13	00eaf33af556c397	(uint 2).when (fun v => t v == 0), (uint 1).when (fun v => t v == 0),
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.2-003	FiveGLean.TS29274.Ie.targetIdentification	2c3b07a89da396ab	3e28495f174d5b13	00eaf33af556c397	(uint 2).when (fun v => t v == 0), (uint 1).when (fun v => t v == 0),
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.2-006	FiveGLean.TS29274.Ie.targetIdentification	2c3b07a89da396ab	3e28495f174d5b13	00eaf33af556c397	(uint 2).when (fun v => t v == 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.3-002	FiveGLean.TS29274.Ie.targetIdentification	2c3b07a89da396ab	3e28495f174d5b13	00eaf33af556c397	(uint 3).when (fun v => [1, 4, 6, 7].contains (t v))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.53-001	FiveGLean.TS29274.Ie.packetFlowId	cd77071bd8b440f5	713f044d31fd08cf	91f7ae2eaea7bf0f	flags 0x0F
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.54-001	FiveGLean.TS29274.Ie.rabContext	b6d4f78e7fa23445	5444737f4c1770ab	10a778643e853647	uint 2, uint 2, uint 2, uint 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.54-003	FiveGLean.TS29274.Ie.rabContext	0c723d9298a53257	5444737f4c1770ab	10a778643e853647	[flags, uint 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.58-001	FiveGLean.TS29274.Ie.selectionModeValue	f0af279e6ff7306c	7f6d0669dd3e3035	3eec5d299ff7a6cb	if v % 4 = 3 then 2 else v % 4
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.63-001	FiveGLean.TS29274.Ie.channelNeeded	008ba1da08591c9c	ab187a761fbef8db	0f96cd6bf0ec8b83	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.64-001	FiveGLean.TS29274.Ie.emlppPriority	98a2db6f4934442d	6ec897e7527cd2ff	5a13f62d6a3f62af	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.75-001	FiveGLean.TS29274.Ie.userCsgInformation	2c3b07a89da396ab	08f25fbc971e8bc2	f29a785ddf76438f	uint 4
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.78-001	FiveGLean.TS29274.Ie.csgId	2c3b07a89da396ab	d20670f6e0441330	4f21ebb705a01da3	layout
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.85-001	FiveGLean.TS29274.Ie.timerUnitSeconds	228085b4c004bec2	a69bda723cc17433	ec1b41e9acd4500f	| _ => 60
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.87-001	FiveGLean.TS29274.Ie.timerUnitSeconds	18a709539f78469e	a69bda723cc17433	ec1b41e9acd4500f	| _ => 60
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.87-002	FiveGLean.TS29274.Ie.timerSeconds	26d07ee05570e4aa	b60fb4fd7b9512eb	7dbaf17366fd9cc7	some (timerUnitSeconds (octet / 32) * (octet % 32))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.113-001	FiveGLean.TS29274.Ie.percentage	5a6c4d79d6592f49	581f5247c62e8c87	817d41a059ef3b5b	if lo ≤ v ∧ v ≤ 100 then v else 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.113-002	FiveGLean.TS29274.Ie.percentage	c1c684176a2212ea	581f5247c62e8c87	817d41a059ef3b5b	if lo ≤ v ∧ v ≤ 100 then v else 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.85-002	FiveGLean.TS29274.Ie.percentage	8009f8cd8044fbfe	581f5247c62e8c87	817d41a059ef3b5b	if lo ≤ v ∧ v ≤ 100 then v else 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.85-003	FiveGLean.TS29274.Ie.percentage	c1c684176a2212ea	581f5247c62e8c87	817d41a059ef3b5b	if lo ≤ v ∧ v ≤ 100 then v else 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.88-001	FiveGLean.TS29274.Ie.signallingPriority	0c723d9298a53257	c79fb6a065e90b50	5c13c284bb5d918f	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.88-002	FiveGLean.TS29274.Ie.signallingPriority	e33cf247c215b32b	c79fb6a065e90b50	5c13c284bb5d918f	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.88-004	FiveGLean.TS29274.Ie.signallingPriority	491718f2889d83b8	c79fb6a065e90b50	5c13c284bb5d918f	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.88-003	FiveGLean.TS29274.Ie.lapi	49d69a49ded2743c	43d96e64665bb11e	6f63319569abb35b	some vs => bitAt vs 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.88-005	FiveGLean.TS29274.Ie.lapi	a60ac1690cffcfe3	43d96e64665bb11e	6f63319569abb35b	| none => false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.89-001	FiveGLean.TS29274.Ie.tmgi	ca748a592183514d	ad0c70baf3ded0cc	7020e14b9abb125b	[octets 6]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.90-001	FiveGLean.TS29274.Ie.additionalMmContextSrvcc	922caac31fce48be	0cad2c3fa653d6f7	dd15425a22c14bd7	[sized 1, sized 1, sized 1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.93-001	FiveGLean.TS29274.Ie.mdtConfiguration	13220dfe29a2b21c	36fff494d432978f	766f229c9a2b598f	layout :=
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.93-002	FiveGLean.TS29274.Ie.mdtConfiguration	7c13feedd06ec366	36fff494d432978f	766f229c9a2b598f	sized 1,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.93-007	FiveGLean.TS29274.Ie.mdtConfiguration	e6f5bf804cc01765	36fff494d432978f	766f229c9a2b598f	!bitAt v 8 4 || lengthBetween 1 16 (itemsAt v 12).length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.153-001	FiveGLean.TS29274.Ie.mdtConfigurationNr	abf74395cdc18f00	d5c8d344c0a5a63b	2dfc345bf98c2a2f	[uint 1, octets 4,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.153-002	FiveGLean.TS29274.Ie.mdtConfigurationNr	e7d56c000c76126e	d5c8d344c0a5a63b	2dfc345bf98c2a2f	sized 1,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.153-008	FiveGLean.TS29274.Ie.mdtConfigurationNr	370d7913ba9b753e	d5c8d344c0a5a63b	2dfc345bf98c2a2f	lengthBetween 1 3 (bytesAt v 14).length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.153-011	FiveGLean.TS29274.Ie.mdtConfigurationNr	e6f5bf804cc01765	d5c8d344c0a5a63b	2dfc345bf98c2a2f	lengthBetween 1 16 (itemsAt v 15).length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.94-001	FiveGLean.TS29274.Ie.apco	3834680bc2e770c1	64e12d8a38be2abe	aba1f5506fc287ab	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.96-001	FiveGLean.TS29274.Ie.henbInformationReporting	0c723d9298a53257	072130437133917b	330d5a1fdc28a95b	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.98-004	FiveGLean.TS29274.Ie.changeToReportFlags	0c723d9298a53257	965b2615143ed88f	d645bc81555c75f3	[flags 0x03]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.98-005	FiveGLean.TS29274.Ie.changeToReportFlags	85a0105d655b2583	965b2615143ed88f	d645bc81555c75f3	[flags 0x03]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.98-003	FiveGLean.TS29274.Ie.flagOfIe	a0a787449b70cf15	52e73748c8e5850e	05509e085300178f	| none => false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.100-001	FiveGLean.TS29274.Ie.twanIdentifier	82955616d24b9632	764ffe8e737fbe43	9ec7a95238dc572f	[flags 0x1F,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.100-002	FiveGLean.TS29274.Ie.twanIdentifier	3e0d25cf42133d8c	764ffe8e737fbe43	9ec7a95238dc572f	(octets 6).ifBit 0 1,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.100-005	FiveGLean.TS29274.Ie.twanIdentifier	0b4cfe87d6c2d7b9	764ffe8e737fbe43	9ec7a95238dc572f	(bytesAt v 1).length ≤ 32
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.100-009	FiveGLean.TS29274.Ie.twanIdentifier	d2dd9cd0ab8f1723	764ffe8e737fbe43	9ec7a95238dc572f	(octets 6).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.110-001	FiveGLean.TS29274.Ie.twanIdentifierTimestamp	639e6395176b9167	8a69e517e924b412	a033675ae0324e1b	[uint 4]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-001	FiveGLean.TS29274.Ie.RanNasProtocol.code	bba97d3f27e0f8ae	032874a7eacb3da6	1ecc453b954a5833	| .s1ap => 1 | .emm => 2 | .esm => 3 | .diameter => 4 | .ikev2 => 5
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-004	FiveGLean.TS29274.Ie.ranNasCauseValue?	7fc3b1fa15c2df21	3034bbbf7812c7f4	4c3edc1c5d8b878f	| .s1ap, [a] | .emm, [a] | .esm, [a] => some a.toNat
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-007	FiveGLean.TS29274.Ie.ranNasCauseValue?	d0fd88dd90a556c4	3034bbbf7812c7f4	4c3edc1c5d8b878f	| .s1ap, [a] | .emm, [a] | .esm, [a] => some a.toNat
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-010	FiveGLean.TS29274.Ie.ranNasCauseValue?	b5ba77ae87a204cd	3034bbbf7812c7f4	4c3edc1c5d8b878f	| .diameter, [a, b] | .ikev2, [a, b] => some (a.toNat * 256 + b.toNat)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-013	FiveGLean.TS29274.Ie.ranNasCauseValue?	6b2fd58dd0b7e40b	3034bbbf7812c7f4	4c3edc1c5d8b878f	| .diameter, [a, b] | .ikev2, [a, b] => some (a.toNat * 256 + b.toNat)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-008	FiveGLean.TS29274.Ie.ranNasCauseType?	7902065757cf16a6	1efa84ad17f766a4	4b74202217fbc8d7	if p = .s1ap then some (octet % 16) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-011	FiveGLean.TS29274.Ie.ranNasCauseType?	7902065757cf16a6	1efa84ad17f766a4	4b74202217fbc8d7	if p = .s1ap then some (octet % 16) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-014	FiveGLean.TS29274.Ie.ranNasCauseType?	7902065757cf16a6	1efa84ad17f766a4	4b74202217fbc8d7	if p = .s1ap then some (octet % 16) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-006	FiveGLean.TS29274.Ie.ranNasCauseOf?	7e2d855e60ff8b16	df07e1b22ec42f45	69f5f1c63438a207	ranNasCauseValue? p b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-009	FiveGLean.TS29274.Ie.ranNasCauseOf?	2deb3b3aacdf2cab	df07e1b22ec42f45	69f5f1c63438a207	ranNasCauseValue? p b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.103-012	FiveGLean.TS29274.Ie.ranNasCauseOf?	3d2e3288be88ba6c	df07e1b22ec42f45	69f5f1c63438a207	ranNasCauseValue? p b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.104-001	FiveGLean.TS29274.Ie.selectionEntity	9ddf48e2c761e599	bfe1dba13bbe03be	a34e9466ba2a879b	if v = 0 then 0 else 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.105-001	FiveGLean.TS29274.Ie.trustedWlanMode	0c723d9298a53257	2c2ae45d34f43c40	55abc758a9c5b50f	[flags 0x03]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.105-002	FiveGLean.TS29274.Ie.trustedWlanMode	85a0105d655b2583	2c2ae45d34f43c40	55abc758a9c5b50f	[flags 0x03]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-001	FiveGLean.TS29274.Ie.nodeNumber	ad79b39e8bc1fd29	ecee4ec3a6f618c3	f5e8554a05d154af	[sized 1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-005	FiveGLean.TS29274.Ie.nodeNumber	dbe0926e67e9de94	ecee4ec3a6f618c3	f5e8554a05d154af	!(bytesAt v 0).isEmpty
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-004	FiveGLean.TS29274.Ie.internationalNumber	78438fad47f7199f	8313f232511cbf54	f01efe8d3d93ef2f	(a.toNat / 16) % 8 == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-007	FiveGLean.TS29274.Ie.internationalNumber	75d74a870f35a2d0	8313f232511cbf54	f01efe8d3d93ef2f	(a.toNat / 16) % 8 == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-010	FiveGLean.TS29274.Ie.internationalNumber	4dfcc00ca4a59eed	8313f232511cbf54	f01efe8d3d93ef2f	(a.toNat / 16) % 8 == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.107-001	FiveGLean.TS29274.Ie.nodeIdentifier	60e6327785c9a8c9	79ec86a1cd261876	e380e5efbf2e7907	[sized 1, sized 1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.107-005	FiveGLean.TS29274.Ie.mmeSgsnIdentifierOk	3358276b45662915	7c703d419986a4b3	a9d789f33a16db6f	!(bytesAt vs 0).isEmpty && !(bytesAt vs 1).isEmpty
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.107-008	FiveGLean.TS29274.Ie.mmeSgsnIdentifierOk	3358276b45662915	7c703d419986a4b3	a9d789f33a16db6f	!(bytesAt vs 0).isEmpty && !(bytesAt vs 1).isEmpty
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-012	FiveGLean.TS29274.Ie.praElementsOk	d0e0acf3108a3f7c	5f3cbf6e7ccb7ba2	ddda7b3c659a461b	(mm.toNat % 64) * 6
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-014	FiveGLean.TS29274.Ie.praElementsOk	f8afdc806b85d260	5f3cbf6e7ccb7ba2	ddda7b3c659a461b	(hm.toNat % 64) * 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-016	FiveGLean.TS29274.Ie.praElementsOk	393d884822e2e49f	5f3cbf6e7ccb7ba2	ddda7b3c659a461b	(ec.toNat % 64) * 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-005	FiveGLean.TS29274.Ie.praAction	134c3d1281fbf144	be1fefcb2e3d5c85	3f3c662d883fae0f	octets 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-006	FiveGLean.TS29274.Ie.praAction	41701c35e448f207	be1fefcb2e3d5c85	3f3c662d883fae0f	octets 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-008	FiveGLean.TS29274.Ie.praAction	231c23b16145ad4b	be1fefcb2e3d5c85	3f3c662d883fae0f	praElementsOk (bytesAt v 2)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-005	FiveGLean.TS29274.Ie.praAdditionalOk	5ef239d9c300647b	9c25103a7a51cad9	45d279b5a3ac9e47	| true, _ :: _ :: _ :: f :: rest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-006	FiveGLean.TS29274.Ie.praAdditionalOk	e98f27d688d945d7	9c25103a7a51cad9	45d279b5a3ac9e47	praAdditionalOk (f.toNat.testBit 2) rest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-007	FiveGLean.TS29274.Ie.praAdditionalOk	17020bebdbfc67ef	9c25103a7a51cad9	45d279b5a3ac9e47	praStateOk f.toNat && praAdditionalOk (f.toNat.testBit 2) rest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-001	FiveGLean.TS29274.Ie.praInformation	8569f7e2b86d09d7	2b3307459e2bf52f	a0f35f97d2f45f53	[octets 3,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-002	FiveGLean.TS29274.Ie.praInformation	c3e07ca078a5888a	2b3307459e2bf52f	a0f35f97d2f45f53	[octets 3,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-009	FiveGLean.TS29274.Ie.praInformation	a24bb29ef2a86b24	2b3307459e2bf52f	a0f35f97d2f45f53	!(bitAt v 1 4 && bitAt v 1 3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.117-001	FiveGLean.TS29274.Ie.pagingAndServiceInformation	d217745ef82aa1f5	da1d81d3e347ccb5	7ac75c2124661483	[flags 0x0F,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.117-002	FiveGLean.TS29274.Ie.pagingAndServiceInformation	f777618c9ab6ccc3	da1d81d3e347ccb5	7ac75c2124661483	[flags 0x0F,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.117-003	FiveGLean.TS29274.Ie.pagingAndServiceInformation	1679d82454be1446	da1d81d3e347ccb5	7ac75c2124661483	(flags 0x3F).ifBit 1 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.117-004	FiveGLean.TS29274.Ie.pagingAndServiceInformation	9d50659af8dae603	da1d81d3e347ccb5	7ac75c2124661483	(flags 0x3F).ifBit 1 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.117-005	FiveGLean.TS29274.Ie.pagingPolicy?	8345f973ef65247c	2bc87fa9a9da9cc0	96bfe28ebb731487	if bitAt vs 1 1 then some (numAt vs 2) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.118-001	FiveGLean.TS29274.Ie.integerNumber	c38209a3ff6e5d4a	a4c45cba855a54fe	7eb573cc054255b7	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.118-002	FiveGLean.TS29274.Ie.IntegerUse.lengths	826575263347317e	0d2b542877f2a5e6	8e36343511a26c8f	| .maximumWaitTime => [2]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.118-003	FiveGLean.TS29274.Ie.IntegerUse.lengths	d9c90a930bfe7e45	0d2b542877f2a5e6	8e36343511a26c8f	| .dlBufferingSuggestedPacketCount => [1, 2]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.118-004	FiveGLean.TS29274.Ie.IntegerUse.lengths	1de8c81d7abf6177	0d2b542877f2a5e6	8e36343511a26c8f	| .ueUsageType => [1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.118-005	FiveGLean.TS29274.Ie.IntegerUse.lengths	1182ac5dd57183de	0d2b542877f2a5e6	8e36343511a26c8f	| .remainingRunningServiceGapTimer => [4]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.118-006	FiveGLean.TS29274.Ie.IntegerUse.value?	3a586c097606c963	e11cd9e6f3109647	6d910e5fcf6afb1b	if b.length ∈ u.lengths then some (Bytes.beDecode b) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.120-001	FiveGLean.TS29274.Ie.monitoringEventInformation	7c74a592b82573e7	14b13ab5887e00bb	2b0e7215126b42c7	[uint 4, sized 1, uint 2, tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.120-007	FiveGLean.TS29274.Ie.monitoringEventInformation	66a58012d964d297	14b13ab5887e00bb	2b0e7215126b42c7	uint 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.120-002	FiveGLean.TS29274.Ie.monitoringReferenceId?	6adf6843017c12ca	873ab2728810745d	837d1e538bafab0f	if flagsNibble.testBit 3 then
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.120-003	FiveGLean.TS29274.Ie.monitoringReferenceId?	757df485ac47f5b7	873ab2728810745d	837d1e538bafab0f	some (Bytes.beDecode ((bytesAt vs 3).take 8))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.121-001	FiveGLean.TS29274.Ie.ecgiList	3502c78edeecca61	9c4b3dab2a90c153	a4f742aa08366423	counted 2 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.121-002	FiveGLean.TS29274.Ie.ecgiList	30499d5caa74f115	9c4b3dab2a90c153	a4f742aa08366423	counted 2 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.121-003	FiveGLean.TS29274.Ie.ecgiList	8b8ad407b05b611b	9c4b3dab2a90c153	a4f742aa08366423	counted 2 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.121-004	FiveGLean.TS29274.Ie.ecgiList	0fb808b444efd177	9c4b3dab2a90c153	a4f742aa08366423	counted 2 7
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.123-001	FiveGLean.TS29274.Ie.remoteUserId	2501b8049215e0a3	202d8f60486e151d	4471f5182084ec33	[flags 0x03, sized 1, (sized 1).ifBit 0 1, (sized 1).ifBit 0 2]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.123-002	FiveGLean.TS29274.Ie.remoteUserId	01a0fe90efd31241	202d8f60486e151d	4471f5182084ec33	(sized 1).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.123-003	FiveGLean.TS29274.Ie.remoteUserId	fe336745c24018aa	202d8f60486e151d	4471f5182084ec33	(sized 1).ifBit 0 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.123-004	FiveGLean.TS29274.Ie.remoteUserId	e06d5d09cc391126	202d8f60486e151d	4471f5182084ec33	sized 1,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.127-001	FiveGLean.TS29274.Ie.headerCompressionConfiguration	b5d306e3355b098a	295feb89196438e3	880e67276f08060f	[flags, flags, uint 2]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.127-004	FiveGLean.TS29274.Ie.headerCompressionConfiguration	b60b876394f11e59	295feb89196438e3	880e67276f08060f	decide (1 ≤ numAt v 2) && decide (numAt v 2 ≤ 16383)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.129-002	FiveGLean.TS29274.Ie.servingPlmnRateControl	3bb819401fe0b790	5c28414854efc79e	f1d044a414e75637	(numAt v 0 == 0 || decide (10 < numAt v 0))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.129-003	FiveGLean.TS29274.Ie.rateLimit?	ff7248d22063c925	114aeb3d2d517471	1eed30c926a33f2f	if v = 0 then none else some v
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.130-001	FiveGLean.TS29274.Ie.counterIe	639e6395176b9167	320c77438a88d105	75960b74ebe655ab	[uint 4, uint 1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.131-001	FiveGLean.TS29274.Ie.mappedUeUsageType	a297c035f5c34b5e	5609ae6813b5922b	05a733bd704f8fab	[uint 2]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.131-002	FiveGLean.TS29274.Ie.mappedUeUsageType	84232a1178701e4d	5609ae6813b5922b	05a733bd704f8fab	[uint 2]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-002	FiveGLean.TS29274.Ie.secondaryRatUsageDataReport	adc12e0bd8720173	2708c0ec5de9ffcd	1bb2d43a86e8f5eb	[flags 0x07,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-003	FiveGLean.TS29274.Ie.secondaryRatUsageDataReport	b8387c6f95f9bee0	2708c0ec5de9ffcd	1bb2d43a86e8f5eb	(sized 1).ifBit 0 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-011	FiveGLean.TS29274.Ie.secondaryRatUsageDataReport	090f905fc8e77af7	2708c0ec5de9ffcd	1bb2d43a86e8f5eb	flags 0x0F
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-012	FiveGLean.TS29274.Ie.secondaryRatUsageDataReport	f777618c9ab6ccc3	2708c0ec5de9ffcd	1bb2d43a86e8f5eb	flags 0x0F
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-005	FiveGLean.TS29274.Ie.usageReportForSgw	67905ca3a91887ea	ffc21ec4ac2f9575	0ad54b7f1982c9cb	bitAt vs 0 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-008	FiveGLean.TS29274.Ie.usageReportForPgw	dce77c44498bcda9	7bb1cbbfebe52826	0d5821c8765a6007	bitAt vs 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.133-001	FiveGLean.TS29274.Ie.upFunctionSelectionFlags	a24fb767f11ed187	419cbf4d075ef5d7	49ab46259042878f	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.133-005	FiveGLean.TS29274.Ie.upFunctionSelectionFlags	0c723d9298a53257	419cbf4d075ef5d7	49ab46259042878f	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.133-006	FiveGLean.TS29274.Ie.upFunctionSelectionFlags	e33cf247c215b32b	419cbf4d075ef5d7	49ab46259042878f	[flags 0x01]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.133-004	FiveGLean.TS29274.Ie.dcnrRequested	218a9d5878e1a558	0bf1247836c5a8c1	587321588d57cfb7	flagOfIe upFunctionSelectionFlags ie 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.133-007	FiveGLean.TS29274.Ie.dcnrRequested	52afc6dbdfb86a49	0bf1247836c5a8c1	587321588d57cfb7	flagOfIe upFunctionSelectionFlags ie 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-001	FiveGLean.TS29274.Ie.maximumPacketLossRate	18d2274d281dd054	a8fd8d4c18b44921	ef537577f4996423	(uint 2).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-004	FiveGLean.TS29274.Ie.maximumPacketLossRate	3acb2018750b0eff	a8fd8d4c18b44921	ef537577f4996423	(uint 2).ifBit 0 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-007	FiveGLean.TS29274.Ie.maximumPacketLossRate	7a1eb280e699b7f3	a8fd8d4c18b44921	ef537577f4996423	decide (numAt v 1 ≤ 1000)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-002	FiveGLean.TS29274.Ie.lossRates	8350a38a2495de1e	0126e3d71e4a5b2f	66a23933502f36c7	if bitAt vs 0 1 then some (numAt vs 1) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-003	FiveGLean.TS29274.Ie.lossRates	f0b8b791bc9d929d	0126e3d71e4a5b2f	66a23933502f36c7	if bitAt vs 0 1 then some (numAt vs 1) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-005	FiveGLean.TS29274.Ie.lossRates	d19f71d96890c1ea	0126e3d71e4a5b2f	66a23933502f36c7	if bitAt vs 0 2 then some (numAt vs 2) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.134-006	FiveGLean.TS29274.Ie.lossRates	318994f25bf24caa	0126e3d71e4a5b2f	66a23933502f36c7	if bitAt vs 0 2 then some (numAt vs 2) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-001	FiveGLean.TS29274.Ie.monitoringEventExtension	97cc5154a17eaf8a	51cbf89e0fed5ad7	63c598ffdfa4554b	[flags 0x03, uint 4, sized 1,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-002	FiveGLean.TS29274.Ie.monitoringEventExtension	7d676be9a6652979	51cbf89e0fed5ad7	63c598ffdfa4554b	(uint 4).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-003	FiveGLean.TS29274.Ie.monitoringEventExtension	20674a068dabfabf	51cbf89e0fed5ad7	63c598ffdfa4554b	(uint 8).ifBit 0 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-005	FiveGLean.TS29274.Ie.monitoringEventExtension	660bba1ca9c883d5	51cbf89e0fed5ad7	63c598ffdfa4554b	(uint 4).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-004	FiveGLean.TS29274.Ie.monitoringExtensionReferenceId	757df485ac47f5b7	3c9b842b8d8cff59	be3ba5b19b0df847	if bitAt vs 0 2 then numAt vs 4 else numAt vs 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-006	FiveGLean.TS29274.Ie.periodicTimerRestart	b201b2e8581c9a74	e21ea51128fd95c5	5685a4bb5506f637	if expired then periodic else remaining
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.137-007	FiveGLean.TS29274.Ie.periodicTimerRestart	6db5f359fa9a4c68	e21ea51128fd95c5	5685a4bb5506f637	if expired then periodic else remaining
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.141-001	FiveGLean.TS29274.Ie.servicesAuthorized	2767d171565a871f	4f24b32eb9abe1f5	d00f8b0a4a286433	[uint 1, uint 1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.142-001	FiveGLean.TS29274.Ie.bitRate	5bd610e7bbac3b17	c557bb609d49ebba	c73b24dca999c5f3	[uint 4]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.143-001	FiveGLean.TS29274.Ie.pc5QosFlow	0493b9eb2e719967	a6440655b2f113d7	45e09343b56b49c7	[flags 0x01, uint 1, uint 4, uint 4, (uint 1).ifBit 0 1]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.143-002	FiveGLean.TS29274.Ie.pc5QosFlow	707893661b1705d5	a6440655b2f113d7	45e09343b56b49c7	(uint 1).ifBit 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.143-003	FiveGLean.TS29274.Ie.pc5Rates	35e97374db395466	0cd4d4f385a147ec	8b9ada3f5f46f7a3	(kbpsOfBps guaranteedBps, kbpsOfBps maximumBps)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.143-004	FiveGLean.TS29274.Ie.pc5Rates	5ae88b11494a29af	0cd4d4f385a147ec	8b9ada3f5f46f7a3	(kbpsOfBps guaranteedBps, kbpsOfBps maximumBps)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.143-005	FiveGLean.TS29274.Ie.pc5Rates	d18cc9ccc6abcf8e	0cd4d4f385a147ec	8b9ada3f5f46f7a3	else (0, 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.146-002	FiveGLean.TS29274.Ie.pgwFqdn	47935fd507418e4a	fae6f5d1ad7287f2	caa0efa55908f2ab	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.147-001	FiveGLean.TS29274.Ie.groupId	31a4c42187622909	4a0d05339f09f1a0	763e33fab079d25b	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.148-001	FiveGLean.TS29274.Ie.psCellId	ddf038436c62abb7	5f90579735b30940	44b6c688a84b13ab	[octets 3, flags 0x0F, uint 4]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.148-003	FiveGLean.TS29274.Ie.psCellId	dc3242cf68d20ef3	5f90579735b30940	44b6c688a84b13ab	flags 0x0F, uint 4
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.148-004	FiveGLean.TS29274.Ie.psCellId	d898cac880fec152	5f90579735b30940	44b6c688a84b13ab	flags 0x0F, uint 4
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.148-005	FiveGLean.TS29274.Ie.nrCellIdentity	2c3b07a89da396ab	de1c7aef1502f946	11a07f5287af866b	numAt vs 1 * 2 ^ 32 + numAt vs 2
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.149-001	FiveGLean.TS29274.Ie.upSecurityPolicy	eab250df8f70dd08	be6015da65047efd	31a3983d2aff3f07	[flags 0x03]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.149-002	FiveGLean.TS29274.Ie.upSecurityPolicy	9e87d3880b293a8c	be6015da65047efd	31a3983d2aff3f07	decide (numAt v 0 < 3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.151-001	FiveGLean.TS29274.Ie.nfInstanceId	7412f073444abc94	80a28514ef65ce70	9dd6432e237c8307	octets 36
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.151-002	FiveGLean.TS29274.Ie.nfInstanceId	458faf730e13917f	80a28514ef65ce70	9dd6432e237c8307	(bytesAt v 0).all (fun c => decide (c.toNat < 128))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.152-001	FiveGLean.TS29274.Ie.timerInSeconds	c127b7beda89e875	59a17804daad97af	14770729eaa56c37	[uint 3]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.154-001	FiveGLean.TS29274.Ie.uri	4f92d8d42df49f57	d966fa8bbbc54401	e353c1719225735b	[tailOctets]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.1-006	FiveGLean.TS29274.IeRules.pick	b865d53b9308e551	1b4774ff62848b89	2ddc5a02a4018533	ies.filter (·.1 == type)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.122-001	FiveGLean.TS29274.IeRules.repeatableGrouped	e6f612f11ac2a8dd	9dfa1829ce56d172	52d8da2e78775fab	type == 109 || type == 191 || type == 195
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.126-002	FiveGLean.TS29274.IeRules.repeatableGrouped	bdb8c6196b563c1b	9dfa1829ce56d172	52d8da2e78775fab	type == 109 || type == 191 || type == 195
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.39-002	FiveGLean.TS29274.IeRules.repeatableGrouped	3946463db23630d1	9dfa1829ce56d172	52d8da2e78775fab	type == 109 || type == 191 || type == 195
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.126-003	FiveGLean.TS29274.IeRules.sameInstance	2a05c430e98df483	76a59735497b3012	237a0937a2790607	ies.all (fun a => ies.all (·.2 == a.2))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.39-003	FiveGLean.TS29274.IeRules.sameInstance	2a05c430e98df483	76a59735497b3012	237a0937a2790607	ies.all (fun a => ies.all (·.2 == a.2))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.12-097	FiveGLean.TS29274.IeRules.octet14	56ca75753e515d6f	d6c8addb445abf35	b6f290c5adcd4517	flags % 64
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.54-004	FiveGLean.TS29274.IeRules.rabSequence	1c0630b9242ead3c	f845663c8efe06c4	3e74bff6612f120f	| none => (true, 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.54-005	FiveGLean.TS29274.IeRules.rabSequence	869554fbd41e1cae	f845663c8efe06c4	3e74bff6612f120f	| none => (true, 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.54-006	FiveGLean.TS29274.IeRules.rabSequence	e6b884a1df27ecd9	f845663c8efe06c4	3e74bff6612f120f	| none => (true, 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.54-007	FiveGLean.TS29274.IeRules.rabSequence	303d7431fbe18b6b	f845663c8efe06c4	3e74bff6612f120f	| none => (true, 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.76-001	FiveGLean.TS29274.IeRules.csgReportingBits	0c723d9298a53257	394aa2ca694992f2	c0b3c0e5c5369fc3	(if csg then 1 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.76-002	FiveGLean.TS29274.IeRules.csgReportingBits	75f6f88970aa5473	394aa2ca694992f2	c0b3c0e5c5369fc3	(if csg then 1 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.76-003	FiveGLean.TS29274.IeRules.csgReportingBits	232c03bc8f99def0	394aa2ca694992f2	c0b3c0e5c5369fc3	(if subscribed then 2 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.76-004	FiveGLean.TS29274.IeRules.csgReportingBits	6866deee54ec52b2	394aa2ca694992f2	c0b3c0e5c5369fc3	(if unsubscribed then 4 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.76-005	FiveGLean.TS29274.IeRules.csgReporting_stop	ead9b0b06cd5929b	38afcf1f8a0f8176	ec98072182c9fbcb	csgReportingBits a b c = 0 ↔ a = false ∧ b = false ∧ c = false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.75-002	FiveGLean.TS29274.IeRules.csgMembership	1d0ca1a11d4bcae8	983cfb6d1950e4af	dd7c5df4ac7ac92f	if leaving then none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.75-003	FiveGLean.TS29274.IeRules.csgMembership	e28fb275550eb60c	983cfb6d1950e4af	dd7c5df4ac7ac92f	some (hybrid && cmi)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.75-004	FiveGLean.TS29274.IeRules.csgMembership	0d3b1cdd1545e808	983cfb6d1950e4af	dd7c5df4ac7ac92f	some (hybrid && cmi)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.2-002	FiveGLean.TS29274.IeRules.mncDigit3	f6973a0140aafcea	c595d7d13156044f	a99dfbc9a419d533	third.getD 15
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.2-008	FiveGLean.TS29274.IeRules.rncId	efb0211d37e075d2	20f57eb4cde046f7	b30e5bdb9bd5fb6f	extended.getD rnc
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.8-002	FiveGLean.TS29274.IeRules.baseForm	ad6a7eb9cb2ad235	e27216f6a99d1694	bc25711963c1595b	| .macroNgEnb => .macroEnb
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.9-002	FiveGLean.TS29274.IeRules.baseForm	1d4486c6016961a9	e27216f6a99d1694	bc25711963c1595b	| .extendedNgEnb => .extendedMacroEnb
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.7-003	FiveGLean.TS29274.IeRules.gnbIdValue	57b9f40204c22b7a	fba20e49abe30b98	debbd0938d443c37	n % 2 ^ bits
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.7-004	FiveGLean.TS29274.IeRules.gnbIdValue	0bd2feeaaeaa98ea	fba20e49abe30b98	debbd0938d443c37	n % 2 ^ bits
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.10-002	FiveGLean.TS29274.IeRules.enGnbTail	a678a6847ac5e297	5a767e309a50a94b	601b6f92a3ad862f	(tac.isSome, tac5.isSome,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.10-003	FiveGLean.TS29274.IeRules.enGnbTail	196fe0837b49d9d0	5a767e309a50a94b	601b6f92a3ad862f	(tac.isSome, tac5.isSome,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.10-004	FiveGLean.TS29274.IeRules.enGnbTail	129bdc8d3a94fc8f	5a767e309a50a94b	601b6f92a3ad862f	(tac.isSome, tac5.isSome,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.10-006	FiveGLean.TS29274.IeRules.enGnbTail_length	c75295dc03c0707a	97e09e30d69096fd	f88c6cf195499e8f	(if a.isSome then 2 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.51.10-007	FiveGLean.TS29274.IeRules.enGnbTail_length	aaa2638d7fafa855	97e09e30d69096fd	f88c6cf195499e8f	(if b.isSome then 3 else 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.59-001	FiveGLean.TS29274.IeRules.cellIdentifier	167407be1025f073	6ed59d2dda192e2c	6d253998f25066b7	octets3to10.take 8
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.59-002	FiveGLean.TS29274.IeRules.cellIdentifier	247497f2d8d6bbd8	6ed59d2dda192e2c	6d253998f25066b7	octets3to10.take 8
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-037	FiveGLean.TS29274.IeRules.lengthPrefixed	a318ed5547f17156	2706860e9ad65557	aea13b968324580f	| none => [0]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-060	FiveGLean.TS29274.IeRules.lengthPrefixed	de0b4efe9115d3b1	2706860e9ad65557	aea13b968324580f	| none => [0]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-061	FiveGLean.TS29274.IeRules.lengthPrefixed	237c0d8a0e3aef82	2706860e9ad65557	aea13b968324580f	| none => [0]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-062	FiveGLean.TS29274.IeRules.lengthPrefixed	106dc3f7f7ea3f81	2706860e9ad65557	aea13b968324580f	| none => [0]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-071	FiveGLean.TS29274.IeRules.countField	7e17beb00c7fb34b	1800a4d1448737a7	217edead6efc13ef	l.length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-054	FiveGLean.TS29274.IeRules.rateControlStatus	6ff39629c190343f	4c458fa9875f0ed4	432d89b5698325ab	stored.filter (· != reestablished)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-064	FiveGLean.TS29274.IeRules.radioCapabilityId	776b39eb0063bcdc	2875fdcebbac41ca	2b856b193e4a306f	plmn.or manufacturer
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.40-001	FiveGLean.TS29274.IeRules.sendPduNumbers	d40583537f522fa9	274451284fc3a2ef	c009bf453c071b07	acknowledgedLlc || deliveryOrder
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.43-002	FiveGLean.TS29274.IeRules.hopLimit	4fce32b697be3bad	5288c2a5927d9442	eb89c63042c22da3	max 1 configured
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.65-001	FiveGLean.TS29274.IeRules.releaseUserPlane	142e5454859491c4	19cf19162365ef99	c78a97e229a42db7	servingIsMme == originatorIsMme
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.65-002	FiveGLean.TS29274.IeRules.releaseUserPlane	166f79d24998b8e1	19cf19162365ef99	c78a97e229a42db7	servingIsMme == originatorIsMme
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.146-003	FiveGLean.TS29274.IeRules.fqdnOctets	7dbd44125af8691f	689546c0f9697d06	aea07fba1df6eb8f	UInt8.ofNat l.length :: l
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.66-001	FiveGLean.TS29274.IeRules.fqdnOctets	0299baa8244cd8bb	689546c0f9697d06	aea07fba1df6eb8f	UInt8.ofNat l.length :: l
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.69-001	FiveGLean.TS29274.IeRules.avpPayload	b94a80b370f8300f	8137e034de140890	c8b8b701dfec16c7	avp.drop headerLength
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.70-001	FiveGLean.TS29274.IeRules.avpPayload	b16713acfaac3137	8137e034de140890	c8b8b701dfec16c7	avp.drop headerLength
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.72-001	FiveGLean.TS29274.IeRules.avpPayload	1a367384b15e4e1f	8137e034de140890	c8b8b701dfec16c7	avp.drop headerLength
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.73-001	FiveGLean.TS29274.IeRules.multicastAddress	083278719f61c092	96f4365e68bcb3eb	e73b0d3eca290e1b	if a.length = 4 then some (4, a)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.73-004	FiveGLean.TS29274.IeRules.multicastAddress	a201929e551d0a0f	96f4365e68bcb3eb	e73b0d3eca290e1b	else if a.length = 16 then some (64 + 16, a) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.73-006	FiveGLean.TS29274.IeRules.multicastAddress	b5abb87da5e50d88	96f4365e68bcb3eb	e73b0d3eca290e1b	some (64 + 16, a)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.73-005	FiveGLean.TS29274.IeRules.multicastAddress_ipv4	ae5a61a6a1c79053	0315be0e7a40e83b	b2238cf33c987d73	multicastAddress a = some (4, a)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.74-001	FiveGLean.TS29274.IeRules.userPlanes	d8f62a19e898fb05	8e61043d8c899e8d	95407cdd1a228a13	(all || some_, !all)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.100-013	FiveGLean.TS29274.IeRules.Twan.flags	eebfbbe830136e58	72709910f261d5a1	3254ebf322d4f2cb	(t.plmnId.isSome, t.operatorName.isSome)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.100-017	FiveGLean.TS29274.IeRules.Twan.flags	8241c65fabb4b09a	72709910f261d5a1	3254ebf322d4f2cb	(t.plmnId.isSome, t.operatorName.isSome)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-008	FiveGLean.TS29274.IeRules.nodeNumberOk	dbe0926e67e9de94	bdab0393954eb8fc	0673fdb26eeb74d7	!number.isEmpty
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.106-011	FiveGLean.TS29274.IeRules.nodeNumberOk	dbe0926e67e9de94	bdab0393954eb8fc	0673fdb26eeb74d7	!number.isEmpty
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.132-013	FiveGLean.TS29274.IeRules.ntpSeconds	2a42368682a3bb7e	d193012539287181	8d16a5da8676d5a3	binaryOctets 4 (timestamp / 2 ^ 32)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.1-002	FiveGLean.TS29274.Ie.encode	84faf57018ed0205	39157116efa0b5bf	07158574b5d1c423	Bytes.beEncode 2 ie.content.length
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.2-001	FiveGLean.TS29274.Ie.decode	ea71ef07aea180d5	b47fc18d11ee8bc7	0d40a57ea6e645ef	| t :: l1 :: l2 :: i :: r =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.2.1A-001	FiveGLean.TS29274.Ie.extended	9bbf43879dbc0040	86e50990022ac465	253dfbe360f2368f	type := ieTypeExtensionMarker
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.2.1A-002	FiveGLean.TS29274.Ie.extended	f3f4a5b375414b4c	86e50990022ac465	253dfbe360f2368f	Bytes.beEncode 2 ext ++ value
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.2.1A-003	FiveGLean.TS29274.extTypeInRange	0959f98b96d387e0	7aa5a70c68c42611	0eaa5970d707218f	decide (256 ≤ ext) && decide (ext ≤ 65535)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21-002	FiveGLean.TS29274.Ie.Location.bit	a10a1803b5eab3ea	5624db104b35385f	220ada5f525cc9c7	| .cgi => 1 | .sai => 2 | .rai => 3 | .tai => 4 | .ecgi => 5 | .lai => 6
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21-004	FiveGLean.TS29274.Ie.locations	a83f1e660915fccc	8cfe35d4868650de	10147ee4483b08c3	[.cgi, .sai, .rai, .tai, .ecgi, .lai, .macroEnb, .extendedMacroEnb]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.1-001	FiveGLean.TS29274.Ie.locations_nodup	8604a7db6d840037	76b6c8a7f5a52edd	a5b2910779b7665b	locations.Nodup
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.2-001	FiveGLean.TS29274.Ie.uliValue?	82197c27e9c2ce2c	2ce42bbccdd9b3b3	cd399b2cc09c53d7	if bitAt vs 0 l.bit then some
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.3-001	FiveGLean.TS29274.Ie.uliValue?	ecc7bcd1fd2e39b2	2ce42bbccdd9b3b3	cd399b2cc09c53d7	if bitAt vs 0 l.bit then some
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.4-001	FiveGLean.TS29274.Ie.uliValue?	c31ca5c1d6a3f05b	2ce42bbccdd9b3b3	cd399b2cc09c53d7	if bitAt vs 0 l.bit then some
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.5-001	FiveGLean.TS29274.Ie.uliValue?	3da11b62a88ca1c8	2ce42bbccdd9b3b3	cd399b2cc09c53d7	if bitAt vs 0 l.bit then some
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.5-002	FiveGLean.TS29274.Ie.eciOf	07c9981485bc8e68	d0c000d5cc1b461f	79a4377e8fd2cdb7	Bytes.beDecode (ecgi.drop 3) % 2 ^ 28
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21.5-003	FiveGLean.TS29274.Ie.eciOf	2c3b07a89da396ab	d0c000d5cc1b461f	79a4377e8fd2cdb7	Bytes.beDecode (ecgi.drop 3) % 2 ^ 28
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.21-006	FiveGLean.TS29274.Ie.twoDigitMnc	462b33e180b86bd2	294a2b099e536824	5beb92c29f3e04c3	b.toNat / 16 == 15
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.34-001	FiveGLean.TS29274.Interwork.pdnTypeIe	5060754b97395174	52681c4fca139dea	632bfdcdfdb20fc3	Ie.pdnType.encode [some (.num t.code)] inst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.8-002	FiveGLean.TS29274.Interwork.ebiIe	0c723d9298a53257	e422801a17a60fdf	18a5e04016c5438f	Ie.ebi.encode [some (.num c.ebi.val)] inst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.1-002	FiveGLean.TS29274.LateRequest.configurationOk	a28d2717b2dde454	f6f4ecb2ad226a4a	0c8323f0d211f4d7	useTimeStamp || !useMaxWait
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.1-003	FiveGLean.TS29274.LateRequest.configurationOk	cdc773a816d565c9	f6f4ecb2ad226a4a	0c8323f0d211f4d7	useTimeStamp || !useMaxWait
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.2.2-002	FiveGLean.TS29274.LateRequest.originate	dd8c66d21dab714e	f098f5b6bc1878de	3de30a2714968dc7	else { origination := some now, maxWait }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.2.2-007	FiveGLean.TS29274.LateRequest.originate	0549cb5e289d6f96	f098f5b6bc1878de	3de30a2714968dc7	if ntpFailed then {}
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-002	FiveGLean.TS29274.LateRequest.originate	00ee043d06b31f89	f098f5b6bc1878de	3de30a2714968dc7	else { origination := some now, maxWait }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-010	FiveGLean.TS29274.LateRequest.originate	d6cbe2e79f2ee4c1	f098f5b6bc1878de	3de30a2714968dc7	if ntpFailed then {}
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-003	FiveGLean.TS29274.LateRequest.clampMaxWait	92c3052432d464b2	5ae29c8465570eff	c8e8406e5917d3ef	min requested ((n3 + 1) * t3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.2.2-004	FiveGLean.TS29274.LateRequest.moreRecent	70474df8b9a26696	eb9c9d68188d0b40	e30cfd387be3e31b	| some a, some b => decide (b < a)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.2.2-005	FiveGLean.TS29274.LateRequest.moreRecent	305c6c7495a6e56c	eb9c9d68188d0b40	e30cfd387be3e31b	| _, _ => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.2.2-006	FiveGLean.TS29274.LateRequest.collisionCause	f639d6304e3cc1b1	744fb1d7d1ced6dc	89a3f6b4c1255907	if moreRecent incoming existing then none else some lateOverlappingCause
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-006	FiveGLean.TS29274.LateRequest.timedOut	5c4bc977ea7aa4c0	392e442fc0aacb66	53f75fe18d848def	!ntpFailed && decide (o + w < now)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-011	FiveGLean.TS29274.LateRequest.timedOut	b6cb53b1ff863ccc	392e442fc0aacb66	53f75fe18d848def	!ntpFailed && decide (o + w < now)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-008	FiveGLean.TS29274.LateRequest.outcome	362bc6444f35eae6	dcc00ae68b0567e0	605960f2c585a78f	.reject timedOutCause createdUpstream
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-13.3.2-009	FiveGLean.TS29274.LateRequest.outcome	7e8f9e62f9625954	dcc00ae68b0567e0	605960f2c585a78f	.reject timedOutCause createdUpstream
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-002	FiveGLean.TS29274.LateRequest.onContextNotFound	21625f046d677af9	20d0dd9aa5a96133	ff49d8add2ce4107	stored.filter (!reported.contains ·)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-003	FiveGLean.TS29274.LateRequest.onModify	e2e81bf303d32f9e	abf00c2f5f5cfaa6	55ee16f48faa605b	(stored.filter (received.contains ·),
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-005	FiveGLean.TS29274.LateRequest.onModify	c6a031a87b38d88a	abf00c2f5f5cfaa6	55ee16f48faa605b	m.unknown.map (·, CauseValue.contextNotFound)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-007	FiveGLean.TS29274.LateRequest.onModify	047423d6ded73d46	abf00c2f5f5cfaa6	55ee16f48faa605b	(stored.filter (received.contains ·),
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-008	FiveGLean.TS29274.LateRequest.onModify	1ecb54ab5d03ad1e	abf00c2f5f5cfaa6	55ee16f48faa605b	m.unknown.map (·, CauseValue.contextNotFound)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-004	FiveGLean.TS29274.LateRequest.onModifyPgw	b5a7b33f720ed5b8	437229bd107cd2ca	e30fd806b4ef8f23	| some r => (onModify stored r).1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.1-006	FiveGLean.TS29274.LateRequest.onModifyPgw	b5a7b33f720ed5b8	437229bd107cd2ca	e30fd806b4ef8f23	| some r => (onModify stored r).1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.2-003	FiveGLean.TS29274.LateRequest.onModifyDuringCreation	5cb58e4c4fffcc98	46c40e4a3a3c8c17	3c2a09b3949b4447	if creating then stored else (onModify stored received).1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.2-004	FiveGLean.TS29274.LateRequest.bearersToName	02f7543a3c1ec412	18130963fd959ad7	165fc91ca332752f	existing.filter (!justCreated.contains ·)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-14.3.2-005	FiveGLean.TS29274.LateRequest.bearersToName	cb4f01e798b12109	18130963fd959ad7	165fc91ca332752f	existing.filter (!justCreated.contains ·)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-034	FiveGLean.TS29274.Lifecycle.releaseColliding	087c85cfc3c5ac47	8325d327e6602a24	f65cff23deca236f	releaseDedicated (releaseConnection u e) [e]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-035	FiveGLean.TS29274.Lifecycle.releaseColliding	809021f85da32e17	8325d327e6602a24	f65cff23deca236f	releaseDedicated (releaseConnection u e) [e]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-016	FiveGLean.TS29274.Lifecycle.deleteBearer	b6ede54f4f9dc01a	eec7a4dbd64b011c	f5d4a5155bad18b7	| .connection lbi =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-017	FiveGLean.TS29274.Lifecycle.deleteBearer	9dd2e2da60eecbda	eec7a4dbd64b011c	f5d4a5155bad18b7	| .connection lbi =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-020	FiveGLean.TS29274.Lifecycle.deleteBearer	9b2423572351a0d6	eec7a4dbd64b011c	f5d4a5155bad18b7	| .dedicated es =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-022	FiveGLean.TS29274.Lifecycle.deleteBearer	1c4f874e5bf10fb7	eec7a4dbd64b011c	f5d4a5155bad18b7	| .dedicated es =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.3-003	FiveGLean.TS29274.LoadControl.instanceLimit	1ebc9eb9447de909	63d237ad207d62f3	e4d47f83a70ab5d3	decide ((is.filter Instance.nodeLevel).length ≤ 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.2.5.3-004	FiveGLean.TS29274.LoadControl.instanceLimit	bb76ae43513e21db	63d237ad207d62f3	e4d47f83a70ab5d3	decide ((is.filter Instance.nodeLevel).length ≤ 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.3-004	FiveGLean.TS29274.LoadControl.instanceLimit	e0e3013b4a6c7547	63d237ad207d62f3	e4d47f83a70ab5d3	decide ((is.filter Instance.nodeLevel).length ≤ 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.5.3-005	FiveGLean.TS29274.LoadControl.instanceLimit	55bfdf89698b0395	63d237ad207d62f3	e4d47f83a70ab5d3	decide ((is.filter Instance.nodeLevel).length ≤ 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.1-002	FiveGLean.TS29274.LoadControl.Loss.offer	aa8bd5ed3dde3913	b281876c412df784	6d7675d517e84d5b	if 100 ≤ s.acc + m then
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.1-007	FiveGLean.TS29274.LoadControl.Loss.offer	fcbde0b9551b3141	b281876c412df784	6d7675d517e84d5b	if 100 ≤ s.acc + m then
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.2.1-003	FiveGLean.TS29274.LoadControl.Loss.run_dropped	b5177b0ce9eef840	421f05728d29cf5d	c49401fecdba959b	(Loss.run m n).dropped = n * m / 100
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.1-005	FiveGLean.TS29274.LoadControl.piggybackAfterThrottle	91fdb13f4e18f706	31f0a12bb54e1a9a	2808031d1255c8af	if discard then [response] else [response, initial]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.1-006	FiveGLean.TS29274.LoadControl.piggybackAfterThrottle	b0aa40f3199155a0	31f0a12bb54e1a9a	2808031d1255c8af	if discard then [response] else [response, initial]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.2-003	FiveGLean.TS29274.LoadControl.Category.rank	2b3f2f5fbd589dc4	e5741ddb90cb77ad	c1cf5117e7d320af	| .mobility => 0 | .release => 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.2-008	FiveGLean.TS29274.LoadControl.Category.rank	80c58351e1a658ee	e5741ddb90cb77ad	c1cf5117e7d320af	| .mobility => 0 | .release => 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.1-007	FiveGLean.TS29274.LoadControl.throttledBefore	39395081783426fa	69215112933fbb1b	14aa0b3c0bf779cb	(!priorityOrEmergency₁ && priorityOrEmergency₂)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.1-001	FiveGLean.TS29274.LoadControl.throttledBefore	5d16ab07477bad20	69215112933fbb1b	14aa0b3c0bf779cb	decide (c₂.rank < c₁.rank)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.10.2.3-005	FiveGLean.TS29274.LoadControl.overloadCause	b246f98279946f78	09a1a5094422b26c	6158d06aa5c55483	if apnLevel then 113 else 120
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.8-003	FiveGLean.TS29274.LoadControl.overloadCause	9fa0fbf83fcb6e1a	09a1a5094422b26c	6158d06aa5c55483	if apnLevel then 113 else 120
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.4-006	FiveGLean.TS29274.LoadControl.priorityFor	f89fc5d8f112fd45	6415408814043180	e56b50f657cedfd7	(incoming.or answered).getD default
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.4-009	FiveGLean.TS29274.LoadControl.priorityFor	c181da7f8d6f3a9d	6415408814043180	e56b50f657cedfd7	(incoming.or answered).getD default
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.4-010	FiveGLean.TS29274.LoadControl.priorityFor	f3569f831e3696a0	6415408814043180	e56b50f657cedfd7	(incoming.or answered).getD default
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.4-005	FiveGLean.TS29274.LoadControl.bearerSetPriority	3a3913685def3669	1ba0509e9769debe	7118c8e3bf67a037	arps.min?.getD default
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.0-001	FiveGLean.TS29274.MessageRules.includeRecovery	d14fa20b23d43400	189baaa2f8daf8bd	49fb4da9f6734cd7	firstContact || selfRestarted || peerRestarted
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.0-002	FiveGLean.TS29274.MessageRules.onRecovery	e0b5ef9fbddd2134	30d63e67d1381276	332f704226309dab	decide (stored < received)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-001	FiveGLean.TS29274.MessageRules.requestPath	69378321c5e49f46	a25f91dec32515de	88eb62c67803d207	.sgw, .pgw
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.5-001	FiveGLean.TS29274.MessageRules.requestPath	79c1df3a25080b13	a25f91dec32515de	88eb62c67803d207	.sgw, .pgw
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.1-001	FiveGLean.TS29274.MessageRules.requestPath	451835411d492b43	a25f91dec32515de	88eb62c67803d207	.sgw, .pgw
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-001	FiveGLean.TS29274.MessageRules.pgwInitiatedPath	8a1fa917f0443606	c1595f07325b2e0e	dbdbe52a53b8710f	requestPath b a
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-001	FiveGLean.TS29274.MessageRules.pgwInitiatedPath	9a1a1bb06222423c	c1595f07325b2e0e	dbdbe52a53b8710f	requestPath b a
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-034	FiveGLean.TS29274.MessageRules.pgwDeletes	087c85cfc3c5ac47	c0a5e8392b5f3bfd	e6c20132b32dea83	if c.dedicated then .dedicatedBearer else .connection
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-035	FiveGLean.TS29274.MessageRules.pgwDeletes	809021f85da32e17	c0a5e8392b5f3bfd	e6c20132b32dea83	if c.dedicated then .dedicatedBearer else .connection
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-036	FiveGLean.TS29274.MessageRules.freshTeid	b7fe0e9ae2f887f6	3d254e6349ab7cc7	a582b8ec5cf6570f	if next = old then next + 1 else next
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-029	FiveGLean.TS29274.MessageRules.forwardToPgw	85c1e43a264ba4a7	a0c74c9bd76bd04b	eea89e733cf9d9b7	destinationIp := selected
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-030	FiveGLean.TS29274.MessageRules.forwardToPgw	1382fa25e332e885	a0c74c9bd76bd04b	eea89e733cf9d9b7	csrmfi := true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-031	FiveGLean.TS29274.MessageRules.forwardToPgw	64a1394df115cf0c	a0c74c9bd76bd04b	eea89e733cf9d9b7	sourceIp := own, sourcePort := ownPort
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-028	FiveGLean.TS29274.MessageRules.forwardToPgw_body	7fff983e5f662c55	d89012ee12216afe	4fdf1b85c971a50f	(forwardToPgw m s o p).body = m.body
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-286	FiveGLean.TS29274.MessageRules.taiPlmn	54c9c7ff6c0a5d45	3c7bf1df351a2011	14cc0ed56a53f00f	def taiPlmn (p : PlmnIdentities) : Nat := p.operator
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-044	FiveGLean.TS29274.MessageRules.taiPlmn	54c9c7ff6c0a5d45	3c7bf1df351a2011	14cc0ed56a53f00f	p.operator
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.5-037	FiveGLean.TS29274.MessageRules.taiPlmn	54c9c7ff6c0a5d45	3c7bf1df351a2011	14cc0ed56a53f00f	p.operator
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.7-209	FiveGLean.TS29274.MessageRules.taiPlmn	54c9c7ff6c0a5d45	3c7bf1df351a2011	14cc0ed56a53f00f	p.operator
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.6-001	FiveGLean.TS29274.MessageRules.bearerResourceReply	d0276696a008b93b	a5ac526a568c7749	78478782f29d0b23	if succeeded then none else some 69
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.6-002	FiveGLean.TS29274.MessageRules.bearerResourceReply	46eeb4d375b57fab	a5ac526a568c7749	78478782f29d0b23	if succeeded then none else some 69
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.25-002	FiveGLean.TS29274.MessageRules.messageCause	e3cbe00dd471470f	fd17c5f4f756fe3d	96c1ba71377811af	if defaultBearerFailed then CauseValue.requestRejected
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-003	FiveGLean.TS29274.MessageRules.messageCause	c4bad66d0ad3cdbb	fd17c5f4f756fe3d	96c1ba71377811af	if defaultBearerFailed then CauseValue.requestRejected
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.17.2-003	FiveGLean.TS29274.MessageRules.deleteBearerFailure	6a59b2de36a18c66	9e15ac67a4270f7c	ac698e0c532da2b7	(deleted.isEmpty,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.17.2-004	FiveGLean.TS29274.MessageRules.deleteBearerFailure	eb0ed7d028dee8fd	9e15ac67a4270f7c	ac698e0c532da2b7	teid == 0 && cause == CauseValue.contextNotFound
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.1-017	FiveGLean.TS29274.MessageRules.precedence	a9055eee57c6526c	199d545ca9805db6	12c6b3657dab61c3	if isDeleteSession then 1 else 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.2-001	FiveGLean.TS29274.MessageRules.responseFor	dad2cb64b4ac78bb	ebcd0495843253f7	d95b30782140e58f	request + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.16-001	FiveGLean.TS29274.MessageRules.responseFor	f3eedbc55fde47a7	ebcd0495843253f7	d95b30782140e58f	request + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.19-001	FiveGLean.TS29274.MessageRules.responseFor	6a3e458421942cc8	ebcd0495843253f7	d95b30782140e58f	request + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.25-001	FiveGLean.TS29274.MessageRules.responseFor	8f92188e74c13398	ebcd0495843253f7	d95b30782140e58f	request + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.1-006	FiveGLean.TS29274.MessageRules.ddn	e1e3ba55fd2c044b	c21b0de7f20e260a	672bd1a41e399c23	| .errorIndicationFromSgsn => (false, true)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.3-001	FiveGLean.TS29274.MessageRules.failureIndication	6ca9c60ee5c8a1c9	e5a24e41c4358e99	98408410be062dc7	paged && (!responded || rejected)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.3-002	FiveGLean.TS29274.MessageRules.failureIndication	bc1a1fc23a001f99	e5a24e41c4358e99	98408410be062dc7	paged && (!responded || rejected)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.3-004	FiveGLean.TS29274.MessageRules.failureIndication	9d2e98be0f46a67e	e5a24e41c4358e99	98408410be062dc7	paged && (!responded || rejected)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.3-005	FiveGLean.TS29274.MessageRules.failureIndication_success	f3cbb1bdf3df6f15	d2fa162f26469b24	5ab52a798454bf4b	failureIndication p true false = false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.7-066	FiveGLean.TS29274.MessageRules.moCounter	2a2c04596699e88e	2ce73cc823aa5926	3b75f21a770b8647	else if received then count + 1 else count
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-002	FiveGLean.TS29274.MessageRules.moCounter	d5ae33aea2f30038	2ce73cc823aa5926	3b75f21a770b8647	if reported then 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.24-002	FiveGLean.TS29274.MessageRules.mayUseMabr	0d6279f7ffb7c100	c10c1513b80d9dcd	e88b2cf844dad007	sgwSupports && mmeSupports
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.21-016	FiveGLean.TS29274.MessageRules.releaseAllowed	2812c2ff4a8c16ea	4d0afa45cc231227	8c8f3dee6e6859b7	!(holdsSgsnTeids && originatorIsMme)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.1-003	FiveGLean.TS29274.MessageRules.sendModifyBearerCommand	adb056db9479b5d5	4383b55f9b9c5ad6	e2e0562a71ca11f3	!deferredReporting || reachable
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.26-001	FiveGLean.TS29274.MessageRules.remoteUePath	bbf7da638398670b	ba2284cfbfe233be	d49c5f5f2f1aa223	[.mme, .sgw, .pgw]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-001	FiveGLean.TS29274.MobilityRules.relocationRoutes	de6edac78d49c636	73e2655fd8ae77a2	56721c19c11a1c8f	⟨.mme, .mme, .s10⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-002	FiveGLean.TS29274.MobilityRules.relocationRoutes	628eded27836ab80	73e2655fd8ae77a2	56721c19c11a1c8f	⟨.mme, .mme, .s10⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-003	FiveGLean.TS29274.MobilityRules.relocationRoutes	c9d833783bea73e6	73e2655fd8ae77a2	56721c19c11a1c8f	⟨.mme, .sgsn, .s3⟩, ⟨.sgsn, .mme, .s3⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-004	FiveGLean.TS29274.MobilityRules.relocationRoutes	1510e89481fca794	73e2655fd8ae77a2	56721c19c11a1c8f	⟨.sgsn, .sgsn, .s16⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-006	FiveGLean.TS29274.MobilityRules.relocationRoutesOther	7a1aaeec858195b8	93aead056c0d1d9a	ee6c4b037f40fbaf	⟨.mme, .amf, .n26⟩, ⟨.amf, .mme, .n26⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-007	FiveGLean.TS29274.MobilityRules.relocationRoutesOther	d6ab47beb7654a8e	93aead056c0d1d9a	ee6c4b037f40fbaf	⟨.amf, .mmeSrvcc, .n26⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-011	FiveGLean.TS29274.MobilityRules.transferable	91f09ed9be9d2056	a98454aefb68027b	cfd84f3ad766b71b	| .nonIpSgi => t.nonIp
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-013	FiveGLean.TS29274.MobilityRules.transferable	751d61a90eb5956c	a98454aefb68027b	cfd84f3ad766b71b	| .ethernet => t.ethernet
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-012	FiveGLean.TS29274.MobilityRules.mayRelocate	310ef426df82b0dd	4e4917f340ac689f	c6f4a5f37403bf33	bearers.any (transferable t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-014	FiveGLean.TS29274.MobilityRules.mayRelocate	d8a920024218c8fc	4e4917f340ac689f	c6f4a5f37403bf33	bearers.any (transferable t)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.2-002	FiveGLean.TS29274.MobilityRules.released	27d8cde0080dbfb8	4d6a145b52caddea	44ea4e9dfa6ca123	requested.filter (!setUp.contains ·)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.2-003	FiveGLean.TS29274.MobilityRules.released	71ea7a576f8c461b	4d6a145b52caddea	44ea4e9dfa6ca123	requested.filter (!setUp.contains ·)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.11-001	FiveGLean.TS29274.MobilityRules.acknowledges	6ed4b7601af7ca36	c02e98160792783b	2f6d5a513a92be17	notification + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.13-001	FiveGLean.TS29274.MobilityRules.acknowledges	02c7de30ed6832e6	c02e98160792783b	2f6d5a513a92be17	notification + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.2-001	FiveGLean.TS29274.MobilityRules.acknowledges	7da2f1a0d39e7c46	c02e98160792783b	2f6d5a513a92be17	notification + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.4-001	FiveGLean.TS29274.MobilityRules.acknowledges	0e9665a8a7cc9c6b	c02e98160792783b	2f6d5a513a92be17	notification + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-001	FiveGLean.TS29274.MobilityRules.contextRoutes	724ffca3af36d72f	57cf83db025faf15	732ce2464e77e00f	⟨.mme, .mme, .s10⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-002	FiveGLean.TS29274.MobilityRules.contextRoutes	98ee8331343fe0df	57cf83db025faf15	732ce2464e77e00f	⟨.amf, .mme, .n26⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-003	FiveGLean.TS29274.MobilityRules.contextRoutes	85da320306456844	57cf83db025faf15	732ce2464e77e00f	⟨.mme, .amf, .n26⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-005	FiveGLean.TS29274.MobilityRules.contextIdentity	725fc3bc7a6f544a	a57eeffe805568fc	1ea1042c2fa273d7	| .mme => if oldIsMme then .guti else .ptmsi
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-006	FiveGLean.TS29274.MobilityRules.contextIdentity	1eeb8a680a2f0311	a57eeffe805568fc	1ea1042c2fa273d7	| .mme => if oldIsMme then .guti else .ptmsi
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-007	FiveGLean.TS29274.MobilityRules.contextIdentity	4615ba0cf88ffc5e	a57eeffe805568fc	1ea1042c2fa273d7	| .sgsn => .ptmsi
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-011	FiveGLean.TS29274.MobilityRules.contextIdentity	bb51e40d02070251	a57eeffe805568fc	1ea1042c2fa273d7	| .mme => if oldIsMme then .guti else .ptmsi
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-008	FiveGLean.TS29274.MobilityRules.oldNodeIdentity	e925f3f2b69b050e	dc927c5b03ed140c	cce7ae6dfa052b5b	| .mme => .guti
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-004	FiveGLean.TS29274.MobilityRules.identificationIdentity	f6075a0abf720678	97b006d739f77046	0f2b9229e0f818af	:= contextIdentity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-005	FiveGLean.TS29274.MobilityRules.identificationIdentity	c772c6ab24ae2ad8	97b006d739f77046	0f2b9229e0f818af	:= contextIdentity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-006	FiveGLean.TS29274.MobilityRules.identificationIdentity	a469583fdf918ac6	97b006d739f77046	0f2b9229e0f818af	:= contextIdentity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-008	FiveGLean.TS29274.MobilityRules.identificationIdentity	e8436f6df0f830c2	97b006d739f77046	0f2b9229e0f818af	:= contextIdentity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-007	FiveGLean.TS29274.MobilityRules.identificationOldNode	bfaa1991a2c3748f	812fc47ed6ea240d	63fd33953661fbef	:= oldNodeIdentity
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-011	FiveGLean.TS29274.MobilityRules.identityConflict	2365e4805cb1fde7	f88d6c6f7ac56128	48287bab7e394083	if guti && (rai || ptmsi || signature)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-012	FiveGLean.TS29274.MobilityRules.identityConflict	7bef534e196af84b	f88d6c6f7ac56128	48287bab7e394083	some CauseValue.mandatoryIeIncorrect
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-012	FiveGLean.TS29274.MobilityRules.distributeVectors	3ae97395872020ce	b61b9ab87bc064f2	09f4e2f9ee82021b	else if samePlmn then vectors else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.5-013	FiveGLean.TS29274.MobilityRules.distributeVectors	6bdf9d0b0d07614f	b61b9ab87bc064f2	09f4e2f9ee82021b	sender == .amf || receiver == .amf then []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.8-013	FiveGLean.TS29274.MobilityRules.distributeVectors	f92a31d59a9f0194	b61b9ab87bc064f2	09f4e2f9ee82021b	else if samePlmn then vectors else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.7-001	FiveGLean.TS29274.MobilityRules.acknowledgeContext	59ba5edea25c0343	1073f2b05e01c82f	000f1b611e578847	cause == CauseValue.requestAccepted
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.9-003	FiveGLean.TS29274.MobilityRules.identificationContent	a2a0c5a244e6411c	fcfc4806607a5dfe	9756002e33d3fdc7	if cause = CauseValue.requestAccepted then elements else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.10-006	FiveGLean.TS29274.MobilityRules.rabContextFor	5608045196f2a275	fa6bee7aa82d7292	33e193b304f3eba3	if toAgb then [] else contexts
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-005	FiveGLean.TS29274.MobilityRules.detachCause	e4372f04dd0c726c	69690311a86880d5	10f38273cd6eca43	| .implicitDetach => .localDetach
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-008	FiveGLean.TS29274.MobilityRules.detachCause	ffa90a365e9bbcd1	69690311a86880d5	10f38273cd6eca43	| .ueInitiated => .completeDetach
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-009	FiveGLean.TS29274.MobilityRules.detachCause	522bd277f411ddb3	69690311a86880d5	10f38273cd6eca43	| .explicitDetach => .completeDetach
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-016	FiveGLean.TS29274.MobilityRules.detachCause	560aa888545c6a41	69690311a86880d5	10f38273cd6eca43	| .imsiOnlyDetach => .imsiOnly
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-007	FiveGLean.TS29274.MobilityRules.detachCause_explicit	0430ae3cd6047f80	e25dee9646e4d4ba	d77223be49f4d637	detachCause .ueInitiated = .completeDetach
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-011	FiveGLean.TS29274.MobilityRules.sgsDetach	0a6d4fc258915760	2333d318aaf05be4	f90d2d960410d647	.psDetach => (true, false)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-012	FiveGLean.TS29274.MobilityRules.sgsDetach	3da29091803a66b5	2333d318aaf05be4	f90d2d960410d647	.combinedPsCs => (true, true)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-014	FiveGLean.TS29274.MobilityRules.sgsDetach	7652650361afc73d	2333d318aaf05be4	f90d2d960410d647	.imsiOnly => (false, true)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.12-013	FiveGLean.TS29274.MobilityRules.imsiOnly_keeps_eps	882697448ef61f40	7d03346fd9857694	0747289ff4af8d83	(sgsDetach .imsiOnly).1 = false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.14-003	FiveGLean.TS29274.MobilityRules.acceptsTeid	f46e7db93fbc2a15	41b17bf38eae6491	63b322887180b2b7	received == expected || received == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.15-005	FiveGLean.TS29274.MobilityRules.acceptsTeid	f46e7db93fbc2a15	41b17bf38eae6491	63b322887180b2b7	received == expected || received == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.18-002	FiveGLean.TS29274.MobilityRules.configurationRoutes	0ac68aeed1ac960b	a61d9abd426b0060	9942822bebfb42cb	⟨.mme, .mme, .s10⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.18-004	FiveGLean.TS29274.MobilityRules.configurationRoutes	6b93be561fc75b60	a61d9abd426b0060	9942822bebfb42cb	⟨.amf, .mme, .n26⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.2-004	FiveGLean.TS29274.MobilityRules.suspendAckRoutes	b6f3e0b6b07dbe90	36aa629c6e78f3db	d15baf6deca34c87	suspendRoutes.map (fun r => ⟨r.receiver, r.sender, r.iface⟩)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.2-005	FiveGLean.TS29274.MobilityRules.suspendAckRoutes	f7c60e1711af7e28	36aa629c6e78f3db	d15baf6deca34c87	suspendRoutes.map (fun r => ⟨r.receiver, r.sender, r.iface⟩)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.1-006	FiveGLean.TS29274.MobilityRules.forwardPackets	6a321028ab0594a7	3efa1b82db74c7ee	0e39e7ec1a484dd3	!suspended
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.3-004	FiveGLean.TS29274.MobilityRules.forwardPackets	4608fa7b1703ce8d	3efa1b82db74c7ee	0e39e7ec1a484dd3	!suspended
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.9-001	FiveGLean.TS29274.MobilityRules.activityAcknowledge	378c382ee2e6d285	af000b1d39303fe5	fb7ddcf2f0c5d087	notification + 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.5.2-002	FiveGLean.TS29274.MobilityRules.forwardingResponse	33127640c8e83cbd	27a8add564295596	e43190dc6da7c76f	if accepted then elements else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.1-013	FiveGLean.TS29274.MobilityRules.csidSetOk	6a128c2ac7c9e012	599e9d8b14a580ff	9580dd323c6f48d3	kinds.all (· == kinds.headD 0)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.1-001	FiveGLean.TS29274.MobilityRules.partialFailureInterfaces	3f624c6748d115c4	f8af263f62364ff6	d7528e079c465c0f	[.s2a, .s2b, .s5, .s8, .s11]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.1-011	FiveGLean.TS29274.MobilityRules.partialFailureInterfaces	5bc7e3ef671d2b98	f8af263f62364ff6	d7528e079c465c0f	[.s2a, .s2b, .s5, .s8, .s11]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.2-002	FiveGLean.TS29274.MobilityRules.partialFailureInterfaces	5bc7e3ef671d2b98	f8af263f62364ff6	d7528e079c465c0f	[.s2a, .s2b, .s5, .s8, .s11]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.2-004	FiveGLean.TS29274.MobilityRules.deleteSetCause	d3b06f202a5a05b6	4a34e158bc0907dc	bc104db08087e26f	if canStore then CauseValue.requestAccepted
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.2-005	FiveGLean.TS29274.MobilityRules.deleteSetCause	68437c7e8cc3cc9a	4a34e158bc0907dc	bc104db08087e26f	else CauseValue.requestRejected
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.9.5-002	FiveGLean.TS29274.MobilityRules.restartNotification	8cc328719389bc0b	c9d739880b1da0e4	7c900ef4968acbd7	(prnBoth && restarted, prnBoth && failed)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.2-003	FiveGLean.TS29274.instancesOk	03fb97cc3c2bb4b3	8532345fe0377ba2	23d0b194183e93eb	a.1 != b.1 || (decide (a.2.2 = b.2.2) == decide (a.2.1 = b.2.1))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.2-004	FiveGLean.TS29274.instancesOk	53be49eef93c4d9f	8532345fe0377ba2	23d0b194183e93eb	a.1 != b.1 || (decide (a.2.2 = b.2.2) == decide (a.2.1 = b.2.1))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.2-001	FiveGLean.TS29274.perUe	a2e1c1018bfd6df2	96e873defbebb8a9	4192b76bc974ff13	["S3", "S10", "S16", "N26"].contains interface
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-002	FiveGLean.TS29274.Table.checkMessage	f06698d404f476e5	0d913347a11a1d65	4d0ae0220bc2bc37	let c := t.check rc received
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-004	FiveGLean.TS29274.Table.checkMessage	8c85ede783c7f79e	0d913347a11a1d65	4d0ae0220bc2bc37	!isRequestType msgType && !failureIndicationTypes.contains msgType
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-009	FiveGLean.TS29274.Table.checkMessage	6bfcca9805def84a	0d913347a11a1d65	4d0ae0220bc2bc37	!isRequestType msgType && !failureIndicationTypes.contains msgType
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.7-001	FiveGLean.TS29274.Table.checkMessage	15d3191c91f41a78	0d913347a11a1d65	4d0ae0220bc2bc37	if msgType = echoRequestType then { c with error := none }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-012	FiveGLean.TS29274.Table.embedded	721492465b00ee5d	5687854fdda78196	0983969c0ea06447	presence := embeddedPresence group r.presence
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-013	FiveGLean.TS29274.Table.embedded	f88cbf115231f8a1	5687854fdda78196	0983969c0ea06447	presence := embeddedPresence group r.presence
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-014	FiveGLean.TS29274.Table.embedded	3be9ac7268fad52c	5687854fdda78196	0983969c0ea06447	presence := embeddedPresence group r.presence
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-015	FiveGLean.TS29274.Table.embedded	5ce5609617784a49	5687854fdda78196	0983969c0ea06447	presence := embeddedPresence group r.presence
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-017	FiveGLean.TS29274.checkGroup	56c79c890c751eea	0e910965280f0284	684b0dbe8a717833	(rule.members.embedded row.presence).check { rc with cond := rule.cond } members
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-016	FiveGLean.TS29274.checkGroup_optional	4e0abfdc33f3ef88	0928dbf63e641bd9	3a8b6de455fe0123	checkGroup t rc rule ie = none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.0-001	FiveGLean.TS29274.msgTypes	e4bc54ff8b4d2f66	ffef544d815a70d3	d8fc48688c769487	⟨32, "Create Session Request", true, false⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-012	FiveGLean.TS29274.seqFor_msb	98e13d9cee501129	3ab9948bf2965069	0fd45f0922c36073	seqIsCommand (seqFor b n) = b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-014	FiveGLean.TS29274.seqFor_msb	55999aecd430743f	3ab9948bf2965069	0fd45f0922c36073	seqIsCommand (seqFor b n) = b
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-003	FiveGLean.TS29274.replyTo	470977082e24c138	5fb8508dac75b1de	b7c1ed86e37c248f	seq := req.seq
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-010	FiveGLean.TS29274.replyTo	6a23230151555720	5fb8508dac75b1de	b7c1ed86e37c248f	seq := req.seq
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-013	FiveGLean.TS29274.replyTo	eba938ef3361b4e0	5fb8508dac75b1de	b7c1ed86e37c248f	seq := req.seq
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-004	FiveGLean.TS29274.TxState.sendInitial	9d494c1eb075798b	e3a46b46b99304ce	f144cb4847aaff13	pending := { seq, msgType, datagram := build seq, params := p } :: s.pending
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-006	FiveGLean.TS29274.TxState.sendInitial	04fd219e039e5ba8	e3a46b46b99304ce	f144cb4847aaff13	pending := { seq, msgType, datagram := build seq, params := p } :: s.pending
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-015	FiveGLean.TS29274.TxState.sendInitial	91ef346bfabff73e	e3a46b46b99304ce	f144cb4847aaff13	.startT3 seq p.t3Response
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-005	FiveGLean.TS29274.TxState.sendInitial_nodup	7cf6d6c654ac9f84	25efdd78f3cded3b	089dc83fd007cd6f	(s.sendInitial p t c build).1.ownSeqs.Nodup
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-002	FiveGLean.TS29274.TxState.expire	f0bfe323f4864e50	86641725cd226957	8ffd8a26c8ebcf23	if p.retries < p.params.n3Requests
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-016	FiveGLean.TS29274.TxState.expire	152bca232db434b0	86641725cd226957	8ffd8a26c8ebcf23	.send p.datagram
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-021	FiveGLean.TS29274.TxState.expire	72389a753a7dadc9	86641725cd226957	8ffd8a26c8ebcf23	if msgType = 1 then [] else [.failed seq]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-019	FiveGLean.TS29274.TxState.receive	5a63a0b9521119e1	b526b2cc44b85c93	51fd36bbf249b033	else (s, [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-020	FiveGLean.TS29274.TxState.receive	0bce1691dd6139cd	b526b2cc44b85c93	51fd36bbf249b033	else (s, [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-007	FiveGLean.TS29274.TxState.respond	9d9a5e00e84cca09	27be046ea9151a39	b6da2035d3e921c7	| some old => (s, [.send old])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-011	FiveGLean.TS29274.TxState.respond	24501d664fc7d968	27be046ea9151a39	b6da2035d3e921c7	| some old => (s, [.send old])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-018	FiveGLean.TS29274.TxState.respond	4a298bba724388b4	27be046ea9151a39	b6da2035d3e921c7	| some old => (s, [.send old])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-019	FiveGLean.TS29274.TxState.duplicate_reply_discarded	5a63a0b9521119e1	d27a2d1dd96cad7b	fbeaf1e16899c9b7	((s.receive t seq d).1.receive t seq d).2 = []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-019	FiveGLean.TS29274.TxState.duplicate_context_response_acknowledged	5a63a0b9521119e1	f9a782bad645c107	349d7018edc0040f	(s2.receive 131 seq res).2 = [.send ack]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-002	FiveGLean.TS29274.TxState.gives_up_after_n3	f0bfe323f4864e50	9bc894cf4ecb0fd6	ebe97db5d73049c7	TxState.expireTimes
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-021	FiveGLean.TS29274.TxState.gives_up_after_n3	72389a753a7dadc9	9bc894cf4ecb0fd6	ebe97db5d73049c7	else [.failed p.seq]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.6-021	FiveGLean.TS29274.Link.reliable	72389a753a7dadc9	ef1a7e51e050974b	f47fce1f6c045e23	(Link.run p seq req rep rs).failed = true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.1-003	FiveGLean.TS29274.SemanticErrors.knownOnly	86cdf3c3f7a9d7f0	991a4287fbaaaf16	319d89975c988c2f	ieTypes.filter known.contains
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.1-004	FiveGLean.TS29274.SemanticErrors.knownOnly	836ad9d4833b9617	991a4287fbaaaf16	319d89975c988c2f	ieTypes.filter known.contains
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-003	FiveGLean.TS29274.SemanticErrors.presenceOk	575486f0ccd5a9db	8d28a57d47d5b1f5	94b14be14aa6796b	!(mandatory || conditionMet) || present
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-006	FiveGLean.TS29274.SemanticErrors.presenceOk	a9e4ce1ef99d851e	8d28a57d47d5b1f5	94b14be14aa6796b	!(mandatory || conditionMet) || present
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.1-007	FiveGLean.TS29274.SemanticErrors.presenceOk	1a2a8cc6948d645c	8d28a57d47d5b1f5	94b14be14aa6796b	!(mandatory || conditionMet) || present
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.1-008	FiveGLean.TS29274.SemanticErrors.presenceOk	e19739e1f274ed97	8d28a57d47d5b1f5	94b14be14aa6796b	!(mandatory || conditionMet) || present
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-005	FiveGLean.TS29274.SemanticErrors.abortOnMissing	3b541aa4da79e88a	08923e9dde96fabc	2fafcd3190f3ec17	absolutelyNecessary && !present
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-003	FiveGLean.TS29274.SemanticErrors.onCauseReceived	2801959f3d3a7470	be72b0d5e438dbfb	75a53314594251cb	notifyUpper := cause == CauseValue.mandatoryIeMissing
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-005	FiveGLean.TS29274.SemanticErrors.checkResponse	1af31f97fd87a13e	23a3280288293ff5	5a88486ad5bcadaf	notifyUpper := bad, log := bad
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-010	FiveGLean.TS29274.SemanticErrors.checkResponse	722a1627a0bb2788	23a3280288293ff5	5a88486ad5bcadaf	notifyUpper := bad, log := bad
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-006	FiveGLean.TS29274.SemanticErrors.forwardedCause	36eb9e03bb58317d	b5de12273dcb241d	b747d732319a71cb	if forwards && missingMandatory then some CauseValue.invalidReplyFromRemotePeer
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.8-002	FiveGLean.TS29274.SemanticErrors.onInvalidValue	ee570ffe48e84d9b	ac00f13467348371	154d34e17b4bbc2f	notifyUpper := true, log := true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.8-005	FiveGLean.TS29274.SemanticErrors.invalid	4603026b92031182	ad070a6c8f38a760	e2f45d14d96cb12f	| .ok | .spare => false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.8-007	FiveGLean.TS29274.SemanticErrors.invalid	cbde1bdc9e011778	ad070a6c8f38a760	e2f45d14d96cb12f	| .ok | .spare => false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.8-006	FiveGLean.TS29274.SemanticErrors.keptOptional	c8da837d8473221d	467b4664f4135fe5	826f204067ec2197	ies.filter (!invalid ·.2)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.8-008	FiveGLean.TS29274.SemanticErrors.keptOptional	9644403361a94c74	467b4664f4135fe5	826f204067ec2197	ies.filter (!invalid ·.2)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-005	FiveGLean.TS29274.SemanticErrors.piggybackLengthError	4b2f6d4fdcb1d5f3	262c83f97792100b	23d5bd6566f49e47	some (96, CauseValue.invalidOverallLength)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.3-006	FiveGLean.TS29274.SemanticErrors.piggybackLengthError	9a793fef15670601	262c83f97792100b	23d5bd6566f49e47	some (35, CauseValue.invalidOverallLength)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-003	FiveGLean.TS29274.SessionResponse.forwardResponse	4d72ed426777bf00	69eb2e5679adf88a	b4c3dfdfabc4c9b7	destinationIp := request.sourceIp
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-004	FiveGLean.TS29274.SessionResponse.forwardResponse	64a1394df115cf0c	69eb2e5679adf88a	b4c3dfdfabc4c9b7	sourceIp := own, sourcePort := ownPort
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-007	FiveGLean.TS29274.SessionResponse.reportingElement	57e92edfac861753	dcdf79dd4439d663	2a269ea446b93f2f	startOrStop && (i == .s5 || i == .s8 || i == .s4 || i == .s11)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-008	FiveGLean.TS29274.SessionResponse.reportingElement	cf51064b90d2bcc3	dcdf79dd4439d663	2a269ea446b93f2f	startOrStop && (i == .s5 || i == .s8 || i == .s4 || i == .s11)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-009	FiveGLean.TS29274.SessionResponse.reportingElement	6db9c0a79a120059	dcdf79dd4439d663	2a269ea446b93f2f	startOrStop && (i == .s5 || i == .s8 || i == .s4 || i == .s11)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-022	FiveGLean.TS29274.SessionResponse.addressPresent	c7999de3da37ae67	97f004b4880184d2	0d52670c853cfe17	| .nonIp | .ethernet => false
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-024	FiveGLean.TS29274.SessionResponse.restoredAddress	122877e66bb7d896	eb7097ecc137a3c6	982b2d7e1dca0483	if restoration then some previous else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-027	FiveGLean.TS29274.SessionResponse.sendAmbr	af09bb53e07638cb	d6bf409f54e90d18	9a731f1ccf54876f	|| pcrfModified
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-029	FiveGLean.TS29274.SessionResponse.pcoElement	f1e0514cea95a7a7	97c147ac2de7e3e6	cc94328bd31f5f1b	if returns then some (!epcoSupported) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-034	FiveGLean.TS29274.SessionResponse.createdBearers	07796c28d26cb61d	955929fbf29e1f72	6f1bfb883d1751a3	else bearers.length == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-035	FiveGLean.TS29274.SessionResponse.createdBearers	0c478d767e108508	955929fbf29e1f72	6f1bfb883d1751a3	if sgwChange || restoration then !bearers.isEmpty
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-106	FiveGLean.TS29274.SessionResponse.bearerCause	d7a088e04ccdb265	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-104	FiveGLean.TS29274.SessionResponse.chargingGatewayOk	0a2cac348f924d54	39bf7b284c7e7a55	a98ac2c76f164553	!(name.isSome && address.isSome)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-040	FiveGLean.TS29274.SessionResponse.csids	2db1df677adb10ad	bb1de4373a2f8937	ac0a687858095cb7	if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-041	FiveGLean.TS29274.SessionResponse.csids	00f32ab6a8919b4b	bb1de4373a2f8937	ac0a687858095cb7	if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-052	FiveGLean.TS29274.SessionResponse.Flags.present	9fce574b60635b04	1aaf4dab076dbda2	e2c2b67ed1e2a61b	f.pauseSupport || f.pauseEnable || f.ociPgw || f.ociSgw || f.delayTolerant ||
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-063	FiveGLean.TS29274.SessionResponse.pauseFlags	2dca5ed4d983f407	798ae71e468ecb38	5ff12a4b61345123	notifyStartPause := enables && notifyByUserPlane
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-070	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-071	FiveGLean.TS29274.SessionResponse.sgwLoad	cc09b99b46b03297	dda9683b7bbae2a1	1f3735677c47fd0f	(if supported then received else [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-072	FiveGLean.TS29274.SessionResponse.sgwLoad	7ee8d213b7b033e2	dda9683b7bbae2a1	1f3735677c47fd0f	(if supported && active then [own] else [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-073	FiveGLean.TS29274.SessionResponse.sgwLoad	3b7afb13b74b0492	dda9683b7bbae2a1	1f3735677c47fd0f	(if supported && active then [own] else [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-074	FiveGLean.TS29274.SessionResponse.overloadInfo	942f2dcf50930ba3	d899cfcbd31433e2	9ab80d23ad314e47	if supported && active && overloaded then [own] else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-077	FiveGLean.TS29274.SessionResponse.overloadInfo	20d701c53aa71e28	d899cfcbd31433e2	9ab80d23ad314e47	if supported && active && overloaded then [own] else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-078	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	(overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-092	FiveGLean.TS29274.SessionResponse.redirectPgw	f0c7a202bfa98a3f	cbfcbc88b5701fe8	259799b6aa97ed53	if mismatch then fqdn else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-094	FiveGLean.TS29274.SessionResponse.redirectPgw	9c710e6da095cc0e	cbfcbc88b5701fe8	259799b6aa97ed53	if mismatch then fqdn else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-096	FiveGLean.TS29274.SessionResponse.redirectPgwIp	f0c7a202bfa98a3f	483b29c08275cd20	097d6638758188d3	if mismatch then ip else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-098	FiveGLean.TS29274.SessionResponse.redirectPgwIp	3bd1ea6e9d94a4fc	483b29c08275cd20	097d6638758188d3	if mismatch then ip else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-085	FiveGLean.TS29274.SessionResponse.restorationElement	267ba1f70bab26dd	c8b4e55535586895	a5747e62d76a18c3	(csrmfi && accepted) || restoration
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-086	FiveGLean.TS29274.SessionResponse.restorationElement	c58669687f3b057e	c8b4e55535586895	a5747e62d76a18c3	|| restoration
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-091	FiveGLean.TS29274.SessionResponse.forwardRestorationSupport	7b9f4b67059bdafc	3bb5b37b26c11f5e	dda91790425009c7	if supports then received else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-088	FiveGLean.TS29274.SessionResponse.sgiTunnel	baa16b8d49132e3b	1799e1da01d67e04	788199d94ce974c7	if nonIp && udpTunnel then some (address, port) else none
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-089	FiveGLean.TS29274.SessionResponse.sgiTunnel	8e62a1630a1a53e8	1799e1da01d67e04	788199d94ce974c7	some (address, port)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-107	FiveGLean.TS29274.SessionResponse.userPlaneInterface	80afc8143cacae7a	db57810a7b705294	1426ae3c8c68f8ab	else if s11uFlag then "S11-U" else "S1-U"
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-108	FiveGLean.TS29274.SessionResponse.userPlaneInterface	84d501fc38c860cd	db57810a7b705294	1426ae3c8c68f8ab	if s4u then "S4"
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-121	FiveGLean.TS29274.SessionResponse.userPlaneInterface	592b26b2e12871e4	db57810a7b705294	1426ae3c8c68f8ab	else if s11uFlag then "S11-U" else "S1-U"
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-115	FiveGLean.TS29274.SessionResponse.modifiedQos	bb88cc2dc5d9f970	5c114d0c36722c02	4d718e7d33f7bfd7	modified || attach
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-118	FiveGLean.TS29274.SessionResponse.chargingIdentifier	b31ed49fd033b977	b9dbd5f64d1640ab	8f4671116edbcfef	|| restoration
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-124	FiveGLean.TS29274.SessionResponse.sgwUserPlaneTeids	866c3533f603a01a	6f212d1961c9e42f	4b0b385e8ed53b53	else ["S11-U", "S1-U"]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-012	FiveGLean.TS29274.embeddedPresence	721492465b00ee5d	b53da6119d9488b4	8188d3b6573e6aaf	match group, member with
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-013	FiveGLean.TS29274.embeddedPresence	f88cbf115231f8a1	b53da6119d9488b4	8188d3b6573e6aaf	| .mandatory, m => m
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-014	FiveGLean.TS29274.embeddedPresence	3be9ac7268fad52c	b53da6119d9488b4	8188d3b6573e6aaf	| .conditional, .mandatory => .conditional
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-015	FiveGLean.TS29274.embeddedPresence	5ce5609617784a49	b53da6119d9488b4	8188d3b6573e6aaf	| .conditionalOptional, .conditional => .conditionalOptional
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-016	FiveGLean.TS29274.embeddedPresence_optional	4e0abfdc33f3ef88	72381bf610a25359	cf03c2f9ecb0ff0f	embeddedPresence .optional m = .optional
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.1-005	FiveGLean.TS29274.Table.filterExpected	ae84c95a9f6e6a57	f7e1e33e47a9cccb	2127d72218043def	ies.filter t.expects
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.9-002	FiveGLean.TS29274.Table.filterExpected	fdad652d599e6549	f7e1e33e47a9cccb	2127d72218043def	ies.filter t.expects
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.9-003	FiveGLean.TS29274.Table.filterExpected	cac434795436cf50	f7e1e33e47a9cccb	2127d72218043def	ies.filter t.expects
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.10-001	FiveGLean.TS29274.Table.dropRepeats	28e3579df7ea2259	ef45eb4c1a548704	5f6fab57b5bbca5b	if !many && seen.contains (ie.type, ie.inst) then t.dropRepeats rest seen
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.10-002	FiveGLean.TS29274.Table.dropRepeats	74005bcae2c03c2c	ef45eb4c1a548704	5f6fab57b5bbca5b	if !many && seen.contains (ie.type, ie.inst) then t.dropRepeats rest seen
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.7-002	FiveGLean.TS29274.Ie.trim	93133f51dbe6015a	63d42a7c91161e35	c8c47c112b17b237	if r.lengthClass = .fixed then
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-001	FiveGLean.TS29274.Table.check	28f6c5561c976bad	63bb1b86be91776f	f436c730c80be1f3	t.missing? .mandatory (fun _ => true) ies
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-007	FiveGLean.TS29274.Table.check	5fec740e4a5b8a69	63bb1b86be91776f	f436c730c80be1f3	t.missing? .conditional rc.cond ies
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.6-008	FiveGLean.TS29274.Table.check	542780f3ac3ba85f	63bb1b86be91776f	f436c730c80be1f3	some (CauseValue.conditionalIeMissing, o)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.7-003	FiveGLean.TS29274.Table.check	a22635c2814b183e	63bb1b86be91776f	f436c730c80be1f3	some (CauseValue.invalidLength, (ie.type, ie.inst))
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-6.1.1-002	FiveGLean.TS29274.Checked.rejectCause	1ee4b53ccb951f64	1aebcfb28d581b70	9ffb6f59c8e6db53	offending := some offending
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.8-004	FiveGLean.TS29274.Checked.rejectCause	2b55188719750772	1aebcfb28d581b70	9ffb6f59c8e6db53	offending := some offending
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-010	FiveGLean.TS29274.Checked.rejectCause	abfd91d34682c66d	1aebcfb28d581b70	9ffb6f59c8e6db53	offending := some offending
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.1.1-001	FiveGLean.TS29274.Transport.initial	a0d9cbecd0467261	c8365505dcaa6ee7	9a8f43459b124833	dstPort := gtpcPort
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.1-001	FiveGLean.TS29274.Transport.initial	acc899c4eb8f3b59	c8365505dcaa6ee7	9a8f43459b124833	{ src, srcPort, dst, dstPort := gtpcPort }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.1-007	FiveGLean.TS29274.Transport.initial	0fadaca0ea7e4600	c8365505dcaa6ee7	9a8f43459b124833	{ src, srcPort, dst, dstPort := gtpcPort }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.1.2-001	FiveGLean.TS29274.Transport.reply	2b8dd160e9a07995	d4c075d3c87b59b7	a65af1a8d5537dc3	dstPort := e.srcPort
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.1.2-002	FiveGLean.TS29274.Transport.reply	6384d0bc1ac855d3	d4c075d3c87b59b7	a65af1a8d5537dc3	srcPort := e.dstPort
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.2-001	FiveGLean.TS29274.Transport.reply	46e2e4ff237c2d83	d4c075d3c87b59b7	a65af1a8d5537dc3	dst := e.src
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.2-002	FiveGLean.TS29274.Transport.reply	8c8c8194a4a58601	d4c075d3c87b59b7	a65af1a8d5537dc3	src := e.dst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.1.2-003	FiveGLean.TS29274.Transport.forwardedReply	6c506de348b7ee7e	327c172f58e8b9de	3f69b233d31ad0af	{ reply e with dstPort := p }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.1.2-004	FiveGLean.TS29274.Transport.forwardedReply	7c0227fdf199258b	327c172f58e8b9de	3f69b233d31ad0af	{ reply e with dstPort := p }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.1.2-006	FiveGLean.TS29274.Transport.forwardedReply	e35c55271b57229e	327c172f58e8b9de	3f69b233d31ad0af	{ reply e with dstPort := p }
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.2-004	FiveGLean.TS29274.Transport.forwardedDestination	e6c6775dba3d86bd	46ddb4fb150c7d40	d5519c05275d7b23	controlPlaneAddress.getD (reply e).dst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.2-005	FiveGLean.TS29274.Transport.forwardedDestination	56b4bda0d615e1b8	46ddb4fb150c7d40	d5519c05275d7b23	controlPlaneAddress.getD (reply e).dst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.2-007	FiveGLean.TS29274.Transport.forwardedDestination	f4b3556135f2cbfd	46ddb4fb150c7d40	d5519c05275d7b23	controlPlaneAddress.getD (reply e).dst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.1-002	FiveGLean.TS29274.Transport.senderTeidFamilyOk	68513a569e6a9331	bc8a838df4aaf64d	010d66a00859698f	| .v4 _, .v4 _ => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.2.2.1-005	FiveGLean.TS29274.Transport.senderTeidFamilyOk	8ba108b310a334d4	bc8a838df4aaf64d	010d66a00859698f	| .v4 _, .v4 _ => true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-10.3-001	FiveGLean.TS29274.Transport.dscpFor	817c5fe16c427f3e	c737e10690f56190	3e07cf02c18e9aaf	(priority.map dscpOfPriority).getD default
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-003	FiveGLean.TS29274.Transport.teidScope	4a46d480b13c7d3a	e5dc0694d67ce563	a1ae4e2c124dbcc7	| .s2a | .s2b | .s5 | .s8 => .pdnConnection
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-006	FiveGLean.TS29274.Transport.teidScope	21cb033ba7da2a34	e5dc0694d67ce563	a1ae4e2c124dbcc7	| .s3 | .s10 | .s16 | .n26 | .s11 | .s4 => .ue
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-011	FiveGLean.TS29274.Transport.teidScope	f8cd0fb88aea67b0	e5dc0694d67ce563	a1ae4e2c124dbcc7	| .s3 | .s10 | .s16 | .n26 | .s11 | .s4 => .ue
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-014	FiveGLean.TS29274.Transport.teidScope	ff75fe0984980cf7	e5dc0694d67ce563	a1ae4e2c124dbcc7	| .sm | .sn => .mbmsService
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-005	FiveGLean.TS29274.Transport.releasable	8cb325f83609f370	dd6f0e140f66ce65	6760eb701004d30f	| .s2a | .s2b | .s5 | .s8 | .s11 | .s4 => s.bearers == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-008	FiveGLean.TS29274.Transport.releasable	4f7ab4ad8bfd60c8	dd6f0e140f66ce65	6760eb701004d30f	| .s3 | .s10 | .s16 | .n26 => !s.ueContext
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-013	FiveGLean.TS29274.Transport.releasable	1d1c25f3a42b7f72	dd6f0e140f66ce65	6760eb701004d30f	| .s2a | .s2b | .s5 | .s8 | .s11 | .s4 => s.bearers == 0
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-016	FiveGLean.TS29274.Transport.releasable	fc9715ded2138784	dd6f0e140f66ce65	6760eb701004d30f	| .sm | .sn => !s.mbmsSessionActive
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-009	FiveGLean.TS29274.Transport.isrTeid	9d279042768bfdbd	536342516a98b155	9bcad1c773258b07	| none => (old, none)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-4.1-010	FiveGLean.TS29274.Transport.isrTeid	7f24d2a9da740b6d	536342516a98b155	9bcad1c773258b07	| some n => (n, some old)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-11.2.2-002	FiveGLean.TS29274.Transport.onEcho	3d61560dc173cb82	d72eac3eaaaccc7a	b64b1bfb9b232907	(peer, features.getD []) :: t.filter (fun p => p.1 != peer)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-11.2.2-003	FiveGLean.TS29274.Transport.onEcho	4aee961d4b973685	d72eac3eaaaccc7a	b64b1bfb9b232907	features.getD []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-11.1.1-002	FiveGLean.TS29274.Transport.mayUse	2f83f9b3acb5a171	4c6601e55852c352	0dd232ead168530f	(featuresOf t peer).contains feature
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.13.1-001	FiveGLean.TS29274.Msg.mbmsSessionStartRequestLeg1	f8e0ac52afdc0829	06c4f101f84881e8	5fe613e32e7b4b0f	[{ interfaces := ["Sm", "Sn"], senders := ["MBMS GW"], receivers := ["MME", "SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.13.2-001	FiveGLean.TS29274.Msg.mbmsSessionStartResponseLeg1	4a9e58c5be02189a	73c9bb0be40331f3	732ea1232c27f1f3	[{ interfaces := ["Sm", "Sn"], senders := ["MME", "SGSN"], receivers := ["MBMS GW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.13.3-001	FiveGLean.TS29274.Msg.mbmsSessionUpdateRequestLeg1	d236ddbee36a82e6	c673193b2ebafa42	8dfb596e6c97fbd7	[{ interfaces := ["Sm", "Sn"], senders := ["MBMS GW"], receivers := ["MME", "SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.13.4-001	FiveGLean.TS29274.Msg.mbmsSessionUpdateResponseLeg1	d9e2c08206586661	67fe263bf7094ff2	6eb6e911e27c926f	[{ interfaces := ["Sm", "Sn"], senders := ["MME", "SGSN"], receivers := ["MBMS GW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.13.5-001	FiveGLean.TS29274.Msg.mbmsSessionStopRequestLeg1	9be3c3e0f02952cb	3d8ed90d815f4e44	807b29eb2f637d8f	[{ interfaces := ["Sm", "Sn"], senders := ["MBMS GW"], receivers := ["MME", "SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.13.6-001	FiveGLean.TS29274.Msg.mbmsSessionStopResponseLeg1	897829f632b684cb	94e824ab4f5d39dd	50ad8219720010af	[{ interfaces := ["Sm", "Sn"], senders := ["MME", "SGSN"], receivers := ["MBMS GW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-002	FiveGLean.TS29274.Msg.createSessionRequestLeg1	ed4f9fe1a184cdc4	2493fd47f0db53e9	7278c80637231d8f	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-008	FiveGLean.TS29274.Msg.createSessionRequestLeg2	2bee4492d8aa7f9d	007739d6d370a663	8e2cffe7b521ec43	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-012	FiveGLean.TS29274.Msg.createSessionRequestLeg3	b0d4af81f2ccaf64	3e22ef5bf99dad08	bdb2e865912d745b	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-001	FiveGLean.TS29274.Msg.deleteSessionResponseLeg1	5686d1e96e070ebd	710af492532a6497	2e045a1fd6e5d2b7	[{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }, { interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-005	FiveGLean.TS29274.Msg.deleteSessionResponseLeg2	8306fa4154f0de26	dbcfac191a1d1cdb	33f469c9d01af3cb	[{ interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }, { interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-009	FiveGLean.TS29274.Msg.deleteSessionResponseLeg3	c69006c0c5c4dbbd	08f9a0cf4498685c	97c9caf34a31c783	[{ interfaces := ["S2b"], senders := ["PGW"], receivers := ["ePDG"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-013	FiveGLean.TS29274.Msg.deleteSessionResponseLeg4	27c33ec54cb6b0c9	13f830c63ee81efb	a4ce3a7d17e66bab	[{ interfaces := ["S2a"], senders := ["PGW"], receivers := ["TWAN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-016	FiveGLean.TS29274.Msg.deleteSessionResponseLeg5	e424577bfb2fca46	7d9fc6ad1208e425	d61b00fd428d6feb	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.1-002	FiveGLean.TS29274.Msg.downlinkDataNotificationLeg1	285d1d5ead0f64d1	335e02758c0f28d3	08293b4eb3077e9b	[{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.1-003	FiveGLean.TS29274.Msg.downlinkDataNotificationLeg2	2c25a3170dd40f75	9678a243694bef83	ed30827d0ed3fc43	[{ interfaces := ["S4"], senders := ["SGW"], receivers := ["S4-SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.11.1-004	FiveGLean.TS29274.Msg.downlinkDataNotificationLeg3	35b2e3615cbbffc9	6f92e273ba9d1bc2	509c29a5020a8ab7	[{ interfaces := ["S4"], senders := ["SGW"], receivers := ["S4-SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.1-001	FiveGLean.TS29274.Msg.modifyBearerCommandLeg1	f03271ff977f436e	66565ae0b8373923	fe440eeb1102f72f	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.1-002	FiveGLean.TS29274.Msg.modifyBearerCommandLeg2	f4f843cc74de3e58	923003122c3c823d	97f836aa145846cb	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.1-004	FiveGLean.TS29274.Msg.modifyBearerCommandLeg3	8a7a412c219ea80d	2f37fc344fae1d65	aea9d3169723ebab	[{ interfaces := ["S2a", "S2b"], senders := ["TWAN", "ePDG"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.2-001	FiveGLean.TS29274.Msg.modifyBearerFailureIndicationLeg1	ffffbd52700f45c2	a8111edcd3541b6a	bc1000bc3160f8ab	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.2-002	FiveGLean.TS29274.Msg.modifyBearerFailureIndicationLeg2	6959ec277af14a5a	727bddcda9b8f276	9421b7f3cd39b5d3	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.14.2-003	FiveGLean.TS29274.Msg.modifyBearerFailureIndicationLeg3	62725b8c2057f65b	9a0e95e45978c4bb	7ff42dcd25205847	[{ interfaces := ["S2a", "S2b"], senders := ["PGW"], receivers := ["TWAN", "ePDG"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.15-012	FiveGLean.TS29274.Msg.updateBearerRequestLeg1	25f6e03cc15d6c9c	739998c237827eca	3f7925fa6545ae43	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.15-017	FiveGLean.TS29274.Msg.updateBearerRequestLeg2	0d492bb10785ad3c	cf379d6f6794cf85	f4208a070841f1c7	[{ interfaces := ["S2a", "S2b"], senders := ["PGW"], receivers := ["TWAN", "ePDG"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.17.1-001	FiveGLean.TS29274.Msg.deleteBearerCommandLeg1	468eeeabf1eb13a0	2f4666b407805ec5	0a293409a102e797	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.17.1-002	FiveGLean.TS29274.Msg.deleteBearerCommandLeg2	bbab4f29cb17b27e	d02073ca9dfa789d	2b8226f43b62abb7	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.17.2-001	FiveGLean.TS29274.Msg.deleteBearerFailureIndicationLeg1	5a332383818f687c	f767d1819430850a	d3936dfef4eac793	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.17.2-002	FiveGLean.TS29274.Msg.deleteBearerFailureIndicationLeg2	eccfba0e1745294c	a47238436dc2c3e8	58dcf66e299e0d5b	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.18-001	FiveGLean.TS29274.Msg.createIndirectDataForwardingTunnelRequestLeg1	db98eb0d3660cea1	275ab9cfd9eb364e	4fb78853586328d3	[{ interfaces := ["S11", "S4"], senders := ["MME", "SGSN"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.2-001	FiveGLean.TS29274.Msg.createSessionResponseLeg1	6f33cf07ea45be23	1ac77bc5aa29b238	e4abe9c698320b2f	[{ interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4-SGSN"] }, { interfaces := ["S5", "S8"], senders := ["PGW"], receivers :=
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.21-001	FiveGLean.TS29274.Msg.releaseAccessBearersRequestLeg1	c5cb47bf22df80c9	357b9c9a5b0a6761	4d8ee5ff21706e73	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.21-002	FiveGLean.TS29274.Msg.releaseAccessBearersRequestLeg2	3b305751be09639d	ed3ababd55b6a9cf	ec740df9f4ce178f	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.21-003	FiveGLean.TS29274.Msg.releaseAccessBearersRequestLeg3	7ea69aebc3ba438a	6d2b2505e01e3b69	91c67f087c6d6e5b	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.22-001	FiveGLean.TS29274.Msg.releaseAccessBearersResponseLeg1	57e5a09fdd591b0c	00fc2297dec06362	e0968d5d226130b7	[{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.22-002	FiveGLean.TS29274.Msg.releaseAccessBearersResponseLeg2	4394f59460031a67	8dde25e203e72596	387330eccf89bdeb	[{ interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.23-001	FiveGLean.TS29274.Msg.stopPagingIndicationLeg1	3b9285c326a870e7	869d969860749af5	67f7b12d5aa90deb	[{ interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-002	FiveGLean.TS29274.Msg.createBearerRequestLeg1	cfe12bf715534084	c4738cdcb8853a7a	039f00c8cad371f3	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-003	FiveGLean.TS29274.Msg.createBearerRequestLeg2	52daa33ebe529226	0262a157c2ce97da	a4a991f7b910988f	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }, { interfaces := ["S4"], senders := ["SGW"], receivers := ["SGSN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-004	FiveGLean.TS29274.Msg.createBearerRequestLeg3	8a7f06d6861b916c	873908700517e91b	bbf7cbfc6636d1ef	[{ interfaces := ["S2a"], senders := ["PGW"], receivers := ["TWAN"] }, { interfaces := ["S2b"], senders := ["PGW"], receivers := ["ePDG"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-001	FiveGLean.TS29274.Msg.createBearerResponseLeg1	0c704c8dc3a55ea5	53d272cf74a1989f	301fcaadec11a1f3	[{ interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }, { interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-002	FiveGLean.TS29274.Msg.createBearerResponseLeg2	41735b8b2cc79537	754bf574ecbb7923	57ce707e3b2a694b	[{ interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }, { interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-003	FiveGLean.TS29274.Msg.createBearerResponseLeg3	e3a256f427ca3d41	69555664e86e78d3	2bea18f304516723	[{ interfaces := ["S2a"], senders := ["TWAN"], receivers := ["PGW"] }, { interfaces := ["S2b"], senders := ["ePDG"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-004	FiveGLean.TS29274.Msg.createBearerResponseLeg4	1393fece575282aa	17436e4e2bf68dec	a2393b25b45b3a2f	[{ interfaces := ["S5", "S8", "S2a", "S2b"], senders := ["SGW", "TWAN", "ePDG"], receivers := ["PGW"] }, { interfaces := ["S11", "S4"], senders := ["M
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.5-002	FiveGLean.TS29274.Msg.bearerResourceCommandLeg1	0904b60e9cfc0a57	737566282abc47ab	4441071affc20b07	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.7-002	FiveGLean.TS29274.Msg.modifyBearerRequestLeg1	e032cae0a1658bbd	fc306c50c0246fed	9d5787432c7992b7	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.7-018	FiveGLean.TS29274.Msg.modifyBearerRequestLeg2	170123da02ac3ae8	40621478ace71063	0a5b7f38f6ce562f	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.7-025	FiveGLean.TS29274.Msg.modifyBearerRequestLeg3	8ba1b316ac95759e	b331d4afd83de572	89572c61b7180deb	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.7-045	FiveGLean.TS29274.Msg.modifyBearerRequestLeg4	be1714a5834dcdc7	26b5f53e95e7d39b	16895b2576feeb33	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-001	FiveGLean.TS29274.Msg.modifyBearerResponseLeg1	dfdb22aab07329f8	1632c4f058c4682b	42393315f2e4e19b	[{ interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "S4-SGSN"] }, { interfaces := ["S5", "S8"], senders := ["PGW"], receivers :=
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.1-006	FiveGLean.TS29274.Msg.deleteSessionRequestLeg2	27aa5f727f8e0230	0864075ce699e07b	c86935fff08f30ab	[{ interfaces := ["S4"], senders := ["SGSN"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.1-007	FiveGLean.TS29274.Msg.deleteSessionRequestLeg3	8901a758dd83266a	2c1fc5914db6a7a1	f161cf42699f8c5b	[{ interfaces := ["S2b"], senders := ["ePDG"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.1-011	FiveGLean.TS29274.Msg.deleteSessionRequestLeg4	839cbb6ef205e998	7ac8fcfc5ab1a963	61a4fe217b554d53	[{ interfaces := ["S2a"], senders := ["TWAN"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.1-014	FiveGLean.TS29274.Msg.deleteSessionRequestLeg5	c18b639c6320404c	e6774d8387add7f4	e858b61116e57fef	[{ interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-010	FiveGLean.TS29274.Msg.deleteBearerRequestLeg3	378988edad646bfe	98a01cabbf4b2ea5	ed3e1b96b3f81573	[{ interfaces := ["S2b"], senders := ["PGW"], receivers := ["ePDG"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-011	FiveGLean.TS29274.Msg.deleteBearerRequestLeg4	360352d4587f1511	a87f0309b73fdcba	aec97861a664b1af	[{ interfaces := ["S2a"], senders := ["PGW"], receivers := ["TWAN"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.9.2-014	FiveGLean.TS29274.Msg.deleteBearerRequestLeg7	54648ac5b849abe2	822c24e76c8378e3	baa3f517946c8007	[{ interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-042	FiveGLean.TS29274.Ie.ContainerType.code	4a66735961775f5a	b7bdbf3af3bd73ac	3f95e5f13c63618f	| .utran => 1 | .bss => 2 | .eUtran => 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-044	FiveGLean.TS29274.Ie.ContainerType.code	1088912d368ac207	b7bdbf3af3bd73ac	3f95e5f13c63618f	| .utran => 1 | .bss => 2 | .eUtran => 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.1-046	FiveGLean.TS29274.Ie.ContainerType.code	49118f1d5496c8ee	b7bdbf3af3bd73ac	3f95e5f13c63618f	| .utran => 1 | .bss => 2 | .eUtran => 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.2-025	FiveGLean.TS29274.Ie.ContainerType.code	dc5e013c5209c747	b7bdbf3af3bd73ac	3f95e5f13c63618f	| .utran => 1 | .bss => 2 | .eUtran => 3
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.15-001	FiveGLean.TS29274.Msg.changeNotificationResponseLeg1	4cae02dac900b772	d984b819c8569f17	0a91a6dcdb4451ef	[{ interfaces := ["S11", "S4"], senders := ["SGW"], receivers := ["MME", "SGSN"] }, { interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["S
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.1-001	FiveGLean.TS29274.Msg.suspendNotificationLeg1	6bc67ec4a2299385	94265ddc4d1a05ad	5fb62e6ea8bfb74b	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.1-002	FiveGLean.TS29274.Msg.suspendNotificationLeg2	c2c1851af2cd32db	bdcfdae357ea64f7	92fb9017a09c37eb	[{ interfaces := ["S3"], senders := ["SGSN"], receivers := ["MME"] }, { interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interface
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.2-001	FiveGLean.TS29274.Msg.suspendAcknowledgeLeg1	103dce239a590706	44e197192714c08f	1243d21c0301178f	[{ interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }, { interfaces := ["S5", "S8"], senders := ["PGW"], receivers := ["SGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.2-002	FiveGLean.TS29274.Msg.suspendAcknowledgeLeg2	4dfb98152190ac55	9caaca505e547e1c	c2bd721cde273033	[{ interfaces := ["S3"], senders := ["MME"], receivers := ["SGSN"] }, { interfaces := ["S11"], senders := ["SGW"], receivers := ["MME"] }, { interface
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.4.3-001	FiveGLean.TS29274.Msg.resumeNotificationLeg1	08a0119308cf297c	cb9afbe7980fab26	17b8c93aa3433e9b	[{ interfaces := ["S11"], senders := ["MME"], receivers := ["SGW"] }, { interfaces := ["S5", "S8"], senders := ["SGW"], receivers := ["PGW"] }]
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.1-004	FiveGLean.TS29274.IeDef.decode	99be919475d2a967	6105329ddca31c89	a0b368972c33af33	| some (vs, _) =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.108-010	FiveGLean.TS29274.Ie.praElementsOk	d77eca6dd51ed8d6	5f3cbf6e7ccb7ba2	ddda7b3c659a461b	tai * 5
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.2.1-001	FiveGLean.TS29274.Row.matches	2f3b2beff909ce62	77c149239470429a	f07c236b9169465b	ie.inst == r.inst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-050	FiveGLean.TS29274.Ie.oldContextSlots	a6a4ec4d166caf2e	c0cea88e02d39334	68a39c8caed6190f	when (fun v => bitAt v 1 1)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.4-014	FiveGLean.TS29274.CauseRules.someBearersUnknown	718ccb792967d167	1ee082c6f1f9a15f	63c989241fce475b	cause == CauseValue.contextNotFound && teidKnown
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.73-002	FiveGLean.TS29274.IeRules.multicastAddress	943ad9c875a986e9	96f4365e68bcb3eb	e73b0d3eca290e1b	some (64 + 16, a)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.12-029	FiveGLean.TS29274.Ie.Indication.p	c449ee7c70a98c58	36a868f95ceb6ea8	e19a72c2f34438c3	⟨6, 4⟩
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-005	FiveGLean.TS29274.Ie.praAdditionalOk	5ef239d9c300647b	9c25103a7a51cad9	cc95d13182d88137	| true, _ :: _ :: _ :: f :: rest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-006	FiveGLean.TS29274.Ie.praAdditionalOk	e98f27d688d945d7	9c25103a7a51cad9	cc95d13182d88137	praAdditionalOk (f.toNat.testBit 2) rest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-007	FiveGLean.TS29274.Ie.praAdditionalOk	17020bebdbfc67ef	9c25103a7a51cad9	cc95d13182d88137	praStateOk f.toNat && praAdditionalOk (f.toNat.testBit 2) rest
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-001	FiveGLean.TS29274.Ie.praInformation	8569f7e2b86d09d7	2b3307459e2bf52f	f4a6c8eff8af1bcb	[octets 3,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-002	FiveGLean.TS29274.Ie.praInformation	c3e07ca078a5888a	2b3307459e2bf52f	f4a6c8eff8af1bcb	[octets 3,
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.109-009	FiveGLean.TS29274.Ie.praInformation	a24bb29ef2a86b24	2b3307459e2bf52f	f4a6c8eff8af1bcb	!(bitAt v 1 4 && bitAt v 1 3)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.11-004	FiveGLean.TS29274.ControlPolicy.levelsAllowed	051bb2a1fb59e24a	c56fc91cf16fa13c	7cbc908771b21407	(p.nodeLevel, p.nodeLevel && p.apnLevel)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-172	FiveGLean.TS29274.SessionResponse.createdBearers	c79b54a9adff58c4	955929fbf29e1f72	6f1bfb883d1751a3	if sgwChange || restoration then !bearers.isEmpty else bearers.length == 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.1-291	FiveGLean.TS29274.SessionResponse.userPlaneInterface	84d501fc38c860cd	db57810a7b705294	1426ae3c8c68f8ab	if s4u then "S4" else if s11uFlag then "S11-U" else "S1-U"
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-029	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-027	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-034	FiveGLean.TS29274.SessionResponse.apnLoadInstances	cfba56f4f20b6d5a	987e3f4b9bdc4e1a	701917efd6fc32b7	apns.take 10
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-030	FiveGLean.TS29274.SessionResponse.sgwLoad	cc09b99b46b03297	dda9683b7bbae2a1	1f3735677c47fd0f	(if supported then received else []) ++ (if supported && active then [own] else [])
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-033	FiveGLean.TS29274.SessionResponse.overloadInfo	942f2dcf50930ba3	d899cfcbd31433e2	9ab80d23ad314e47	if supported && active && overloaded then [own] else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-036	FiveGLean.TS29274.SessionResponse.overloadInfo	20d701c53aa71e28	d899cfcbd31433e2	9ab80d23ad314e47	if supported && active && overloaded then [own] else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.10.1-037	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-035	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-042	FiveGLean.TS29274.SessionResponse.overloadInfo_single	623387751f6eeca8	5f55c5e80f8bf00b	1830f842b2df0cc7	theorem overloadInfo_single (a b c : Bool) (n : Nat) : (overloadInfo a b c n).length ≤ 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.15-001	FiveGLean.TS29274.MessageRules.pgwInitiatedPath	9e2c42dcdbb81545	c1595f07325b2e0e	dbdbe52a53b8710f	requestPath b a
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.15-032	FiveGLean.TS29274.SessionResponse.reportingElement	f2283f246ffc0c0c	dcdf79dd4439d663	2a269ea446b93f2f	startOrStop && (i == .s5 || i == .s8 || i == .s4 || i == .s11)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-011	FiveGLean.TS29274.SessionResponse.csids	2db1df677adb10ad	bb1de4373a2f8937	ac0a687858095cb7	if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.3-012	FiveGLean.TS29274.SessionResponse.csids	00f32ab6a8919b4b	bb1de4373a2f8937	ac0a687858095cb7	if i == .s11 then pgw.toList ++ sgw.toList else pgw.toList
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.4-045	FiveGLean.TS29274.SessionResponse.bearerCause	d7a088e04ccdb265	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-047	FiveGLean.TS29274.SessionResponse.bearerCause	472d26ac61733cef	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.2.8-065	FiveGLean.TS29274.SessionResponse.bearerCause	472d26ac61733cef	1d4ed6d8143d4bd4	2ae87b5caa1edc93	if accepted then 16 else reason
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.38-046	FiveGLean.TS29274.MobilityRules.distributeVectors	6bdf9d0b0d07614f	b61b9ab87bc064f2	09f4e2f9ee82021b	if sender == .amf || receiver == .amf then [] else if samePlmn then vectors else []
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-8.83-002	FiveGLean.TS29274.MobilityRules.restartNotification	e54c35f6e72b4bc6	c9d739880b1da0e4	7c900ef4968acbd7	(prnBoth && restarted, prnBoth && failed)
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.1-004	FiveGLean.TS29274.Header.firstOctet_bits	8f9ddc351f45302e	758e004848484256	4a6b71f9b931b5ef	h.firstOctet / 16 % 2 = 1 ↔ h.piggyback = true
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.7.7-004	FiveGLean.TS29274.IeDef.decode	479c29666747c7e6	6105329ddca31c89	a0b368972c33af33	| some (vs, _) =>
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.14-046	FiveGLean.TS29274.Ie.usageReportForPgw	2e7d8beb8c06a2ae	7bb1cbbfebe52826	0d5821c8765a6007	bitAt vs 0 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-7.3.9-002	FiveGLean.TS29274.Transport.forwardedDestination	fda444766388512d	46ddb4fb150c7d40	d5519c05275d7b23	controlPlaneAddress.getD (reply e).dst
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.2.1-002	FiveGLean.TS29274.LoadControl.Loss.run_dropped	789c8380a1a26678	421f05728d29cf5d	c49401fecdba959b	(Loss.run m n).dropped = n * m / 100
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.2-007	FiveGLean.TS29274.LoadControl.Category.rank	2df9ddb27f7f0a11	e5741ddb90cb77ad	c1cf5117e7d320af	| .mobility => 0 | .release => 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-12.3.9.3.2-016	FiveGLean.TS29274.LoadControl.Category.rank	bccea6f94ef53aca	e5741ddb90cb77ad	c1cf5117e7d320af	| .mobility => 0 | .release => 1
+link	29274-14e5b6c4-e4fad3	ok	REQ-29274-5.5.2-025	FiveGLean.TS29274.HeaderUse.alwaysNoTeid₂	0760bd515ee64c74	df95b1b4871575a3	c7227d989f60680f	.ueRegistrationQuery => true

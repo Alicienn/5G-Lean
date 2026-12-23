@@ -19,7 +19,7 @@ structure Packet where
 
 /-- IGMP has IP protocol number 2; MLD is ICMPv6 (next header 58) types 131 and
 143. -/
-@[req "REQ-29244-5.25-003" "REQ-29244-5.25-004" "REQ-29244-5.25-005"]
+@[req "REQ-29244-5.25-004" "REQ-29244-5.25-005"]
 def isSignalling (p : Packet) : Bool :=
   (!p.v6 && p.protocol == 2) || (p.v6 && p.protocol == 58 && (p.icmpType == 131 || p.icmpType == 143))
 
@@ -48,14 +48,12 @@ structure DownlinkRules where
 /-- The rules the SMF provisions for an IPTV session on a UPF supporting IPTV:
 an uplink signalling PDR with an IPMA or IPMD FAR, a downlink PDR with a forward
 or buffer FAR with Outer Header Creation, and an optional QER. -/
-@[req "REQ-29244-5.25-001" "REQ-29244-5.25-002" "REQ-29244-5.25-007" "REQ-29244-5.25-009"]
 structure Rules where
   signallingDecision : Decision
   downlink : DownlinkRules
   deriving DecidableEq, Repr
 
 /-- The QER for replicated multicast traffic is optional. -/
-@[req "REQ-29244-5.25-010"]
 def withQer (r : Rules) (qer : Option Nat) : Rules :=
   { r with downlink := { r.downlink with qer := qer } }
 
@@ -63,7 +61,7 @@ def withQer (r : Rules) (qer : Option Nat) : Rules :=
 abbrev Tree := List (Nat × Nat)
 
 /-- Join (when accepted) and leave change the tree; a URR may report them. -/
-@[req "REQ-29244-5.25-011" "REQ-29244-5.25-013"]
+@[req "REQ-29244-5.25-007"]
 def join (d : Decision) (t : Tree) (group session : Nat) : Tree :=
   if d = .accept then (group, session) :: t else t
 
@@ -84,7 +82,6 @@ theorem leave_not_replicated (t : Tree) (f : Nat → Bool) (g s : Nat) :
 
 /-- A join or leave report carries the multicast address and, if available, the
 source addresses. -/
-@[req "REQ-29244-5.25-014"]
 structure JoinReport where
   multicast : Nat
   sources : List Nat

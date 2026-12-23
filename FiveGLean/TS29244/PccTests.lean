@@ -63,6 +63,20 @@ private def qosRes : QosProvisionResult :=
 #guard qosRes.pdrs.all (fun p => p.qerIds.contains 1)
 #guard qosRes.qers.length == 3
 
+private def videoRule : PccRuleSpec :=
+  { targetId := "sdf-video"
+    precedence := 20
+    gbrQfi := some 1
+    ulRate := { gbr := some 100, mbr := some 200 } }
+
+/-- Two SDFs with the same GBR QFI share one aggregate QER. -/
+private def qosShared : QosProvisionResult :=
+  provisionQosControl [] (sampleRules ++ [videoRule]) 1 {} {} 100 200
+
+#guard qosShared.qers.length == 4
+#guard (qosShared.qers.filter fun q => q.scope == .aggregateGbrQfi 1).map (·.ulRate.gbr)
+  == [some 164]
+
 /-! ## DL DSCP marking (5.4.5) and SCI marking (5.4.12) -/
 
 #guard (applyDlDscpMarking (some sampleQer) samplePkt).innerDscp == some 46
@@ -268,6 +282,11 @@ private def prStep3 :=
 #guard prStep3.2 == .forward samplePkt
 #guard prStep3.1.statusPhase == none
 #guard prStep3.1.ulCount == 1
+
+/-- A new time period restarts the count. -/
+private def prFull : PacketRateState := { ulCount := 3 }
+#guard (enforcePacketRateStep prQer prFull .ul 30 samplePkt).2 == .discard
+#guard (enforcePacketRateStep prQer prFull .ul 60 samplePkt).2 == .forward samplePkt
 
 #guard (sessionReleasePacketRateReport prQer prStep3.1).isSome == true
 #guard sessionReleasePacketRateReport (makeServingPlmnRateQer 601 { maxPackets := 5, timeUnit := 60 })

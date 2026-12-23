@@ -7,7 +7,9 @@ import FiveGLean.Core.Spec
 # TS 38.331 clause 5.7.10.6: contents of the successful handover report
 
 Target cell measurements, the causes that triggered the report, the source
-frequency averages, neighbours, and the CHO with candidate SCG entries.
+frequency averages, neighbours, and the CHO with candidate SCG entries. The
+neighbour ordering and the candidate SCG entries are also used by the successful
+PSCell change report (5.7.10.7).
 -/
 
 namespace FiveGLean.TS38331.SuccessHoContent
@@ -96,36 +98,80 @@ theorem rach_less_has_no_ra_info (t : Timing) (h : t.rachBased = false) :
 
 /-! ## RSSI and neighbours -/
 
-/-- The average of the samples collected until the completion message. -/
+/-- The linear average of the RSSI samples (linear power) collected until the
+completion message, for a frequency with `measRSSI-ReportConfig`. -/
 @[req "REQ-38331-5.7.10.6-025" "REQ-38331-5.7.10.6-026"]
-def rssiAverage (samples : List Int) : Option Int :=
-  if samples.isEmpty then none else some (samples.sum / samples.length)
+def rssiAverage (configured : Bool) (samples : List Nat) : Option Nat :=
+  if configured && !samples.isEmpty then some (samples.sum / samples.length) else none
 
-structure Neighbour where
+/-- A measured neighbour with the available quantities. -/
+structure Measured where
   pci : Nat
-  level : Int
+  rsrp : Option Int := none
+  rsrq : Option Int := none
+  sinr : Option Int := none
   choCandidate : Bool := false
   deriving Repr, DecidableEq
 
-/-- Best first, without source and target. -/
-@[req "REQ-38331-5.7.10.6-027" "REQ-38331-5.7.10.6-028" "REQ-38331-5.7.10.6-029"
-  "REQ-38331-5.7.10.6-030"]
-def neighbours (source target : Nat) (cells : List Neighbour) : List Neighbour :=
-  (cells.filter fun c => c.pci != source && c.pci != target).mergeSort fun a b => b.level ≤ a.level
+def atMost : Option Int → Option Int → Bool
+  | none, _ => true
+  | some _, none => false
+  | some x, some y => decide (x ≤ y)
 
-theorem no_source_or_target (s t : Nat) (cs : List Neighbour) :
-    ∀ c ∈ neighbours s t cs, c.pci ≠ s ∧ c.pci ≠ t := by
-  intro c h
-  have m := (List.mem_filter.mp (List.mem_mergeSort.mp h)).2
-  simpa using m
+/-- Highest RSRP first if RSRP is available, else highest RSRQ, else highest
+SINR. -/
+def orderBest (cells : List Measured) : List Measured :=
+  let key : Measured → Option Int :=
+    if cells.any (·.rsrp.isSome) then (·.rsrp)
+    else if cells.any (·.rsrq.isSome) then (·.rsrq) else (·.sinr)
+  cells.mergeSort fun a b => atMost (key b) (key a)
 
-/-- A neighbour that was an A3 or A5 conditional candidate is marked. -/
-@[req "REQ-38331-5.7.10.6-031"]
-def markCandidates (candidates : List Nat) (cells : List Neighbour) : List Neighbour :=
+def without (excluded : List Nat) (cells : List Measured) : List Measured :=
+  cells.filter fun c => !excluded.contains c.pci
+
+/-- The SS/PBCH based neighbour list, without the source and target cells. -/
+@[req "REQ-38331-5.7.10.6-027" "REQ-38331-5.7.10.7-020"]
+def ssbNeighbours (excluded : List Nat) (ssb : List Measured) : List Measured :=
+  orderBest (without excluded ssb)
+
+/-- The CSI-RS based neighbour list, of the cells not yet in the SS/PBCH one. -/
+@[req "REQ-38331-5.7.10.6-028" "REQ-38331-5.7.10.7-021"]
+def csiNeighbours (excluded : List Nat) (ssbListed csi : List Measured) : List Measured :=
+  orderBest ((without excluded csi).filter fun c => !ssbListed.any (·.pci == c.pci))
+
+theorem no_excluded_cell (excluded : List Nat) (ssb : List Measured) :
+    ∀ c ∈ ssbNeighbours excluded ssb, c.pci ∉ excluded := by
+  intro c hc
+  simp [ssbNeighbours, orderBest, without, List.mem_filter] at hc
+  exact hc.2
+
+/-- The E-UTRA neighbours, RSRP first if available, else RSRQ. -/
+@[req "REQ-38331-5.7.10.6-030"]
+def eutraNeighbours (cells : List Measured) : List Measured :=
+  orderBest (cells.map fun c => { c with sinr := none })
+
+/-- An MCG LTM candidate with the L1-RSRP of its measured SS/PBCH blocks. -/
+structure L1Cell where
+  pci : Nat
+  ssbRsrp : List Int
+  deriving Repr, DecidableEq
+
+/-- The LTM candidates other than source and target, the one with the highest
+L1-RSRP of any block first. -/
+@[req "REQ-38331-5.7.10.6-029"]
+def l1Neighbours (source target : Nat) (cells : List L1Cell) : List L1Cell :=
+  (cells.filter fun c => c.pci != source && c.pci != target).mergeSort fun a b =>
+    atMost b.ssbRsrp.max? a.ssbRsrp.max?
+
+/-- A neighbour that was a conditional candidate is marked. -/
+@[req "REQ-38331-5.7.10.6-031" "REQ-38331-5.7.10.7-022"]
+def markCandidates (candidates : List Nat) (cells : List Measured) : List Measured :=
   cells.map fun c => { c with choCandidate := candidates.contains c.pci }
 
+/-- `rach-Less`, from a UE that supports the report for MCG LTM, for a
+RACH-less switch. -/
 @[req "REQ-38331-5.7.10.6-032"]
-def rachLessFlag (ltmSwitch rachLess : Bool) : Bool := ltmSwitch && rachLess
+def rachLessFlag (supported ltmSwitch rachLess : Bool) : Bool := supported && ltmSwitch && rachLess
 
 /-! ## CHO with candidate SCG -/
 
@@ -135,41 +181,67 @@ inductive First where
   | neither
   deriving Repr, DecidableEq
 
+/-- Which execution condition was fulfilled first. -/
+@[req "REQ-38331-5.7.10.6-033" "REQ-38331-5.7.10.7-023"]
+def firstFulfilled : Option Nat → Option Nat → Option First
+  | some a, some b => some (if a ≤ b then .cho else .cpac)
+  | some _, none => some .cho
+  | none, some _ => some .cpac
+  | none, none => none
+
+/-- The time between the fulfilments of the two conditions, when both were. -/
+@[req "REQ-38331-5.7.10.6-034" "REQ-38331-5.7.10.7-024"]
+def timeBetween : Option Nat → Option Nat → Option Nat
+  | some a, some b => some (max a b - min a b)
+  | _, _ => none
+
+/-- A candidate cell: global identity if available, PCI and carrier. -/
+structure Candidate where
+  cgi : Option Nat
+  pci : Nat
+  arfcn : Nat
+  deriving Repr, DecidableEq
+
+def Candidate.identity (c : Candidate) : Nat ⊕ (Nat × Nat) :=
+  match c.cgi with
+  | some g => .inl g
+  | none => .inr (c.pci, c.arfcn)
+
+/-- `pCellId` and `psCellId` of the candidate pair of an entry. -/
+@[req "REQ-38331-5.7.10.6-035" "REQ-38331-5.7.10.6-036" "REQ-38331-5.7.10.7-025"
+  "REQ-38331-5.7.10.7-026"]
+def candidateIds (pCell psCell : Candidate) : (Nat ⊕ (Nat × Nat)) × (Nat ⊕ (Nat × Nat)) :=
+  (pCell.identity, psCell.identity)
+
+/-- For a conditional handover configuration received later for the same
+PCell: what was fulfilled then. -/
+@[req "REQ-38331-5.7.10.6-037"]
+def fulfilledWhenChoOnly (later : Option (Bool × Bool)) : Option First :=
+  later.map fun (cho, cpac) => if cho then .cho else if cpac then .cpac else .neither
+
 structure ScgEntry where
   choAt : Option Nat := none
   cpacAt : Option Nat := none
-  pCell : Nat
-  psCell : Nat
-  /-- A CHO-only configuration received later for the same PCell, with what was
-  fulfilled then. -/
-  choOnlyLater : Option First := none
+  pCell : Candidate
+  psCell : Candidate
+  /-- Whether each condition was fulfilled when a CHO-only configuration came
+  later for the same PCell. -/
+  choOnlyLater : Option (Bool × Bool) := none
   deriving Repr, DecidableEq
 
 structure ScgReport where
   first : Option First
   between : Option Nat
-  pCell : Nat
-  psCell : Nat
+  cells : (Nat ⊕ (Nat × Nat)) × (Nat ⊕ (Nat × Nat))
   whenChoOnly : Option First
-  deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.7.10.6-033" "REQ-38331-5.7.10.6-034" "REQ-38331-5.7.10.6-035"
-  "REQ-38331-5.7.10.6-036"]
 def scgReport (e : ScgEntry) : ScgReport :=
-  let (first, between) := match e.choAt, e.cpacAt with
-    | some a, some b => (some (if a ≤ b then First.cho else .cpac), some (max a b - min a b))
-    | some _, none => (some .cho, none)
-    | none, some _ => (some .cpac, none)
-    | none, none => (none, none)
-  { first, between, pCell := e.pCell, psCell := e.psCell, whenChoOnly := e.choOnlyLater }
+  ⟨firstFulfilled e.choAt e.cpacAt, timeBetween e.choAt e.cpacAt, candidateIds e.pCell e.psCell,
+    fulfilledWhenChoOnly e.choOnlyLater⟩
 
-@[req "REQ-38331-5.7.10.6-037"]
-theorem cho_only_status_carried (e : ScgEntry) : (scgReport e).whenChoOnly = e.choOnlyLater := rfl
-
-theorem between_needs_both (e : ScgEntry) (h : (scgReport e).between.isSome = true) :
-    e.choAt.isSome = true ∧ e.cpacAt.isSome = true := by
-  obtain ⟨a, b, _, _, _⟩ := e
-  cases a <;> cases b <;> simp_all [scgReport]
+theorem between_needs_both (a b : Option Nat) (h : (timeBetween a b).isSome = true) :
+    a.isSome = true ∧ b.isSome = true := by
+  cases a <;> cases b <;> simp_all [timeBetween]
 
 /-- What made the UE make a successful handover report. -/
 structure ReportConfig where
@@ -191,8 +263,8 @@ theorem reported_once (c : ReportConfig) :
 /-! ## Examples -/
 
 #guard causes { t304Ratio := 80, t304Threshold := some 60 } = [.t304]
-#guard rssiAverage [-80, -90] = some (-85)
-#guard (scgReport { choAt := some 9, cpacAt := some 4, pCell := 1, psCell := 2 }).first =
-  some .cpac
+#guard rssiAverage true [80, 90] = some 85
+#guard firstFulfilled (some 9) (some 4) = some .cpac
+#guard timeBetween (some 9) (some 4) = some 5
 
 end FiveGLean.TS38331.SuccessHoContent

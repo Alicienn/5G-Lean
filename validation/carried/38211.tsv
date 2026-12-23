@@ -2871,3 +2871,97 @@ link	38211-117c0535-c8f662	ok	REQ-38211-7.4.5.1.1-022	FiveGLean.TS38211.LpssOok.
 link	38211-117c0535-c8f662	ok	REQ-38211-7.4.5.1.1-023	FiveGLean.TS38211.LpssOok.t3	f90c8c9a74657e13	7cc81a18184b7b79	e18123c868319b13	configuration 1 of the OOK table of t3, both lengths
 link	38211-117c0535-c8f662	ok	REQ-38211-7.4.5.1.1-024	FiveGLean.TS38211.LpssOok.t3	4aaba437ec157fb0	7cc81a18184b7b79	e18123c868319b13	configuration 2 of the OOK table of t3, both lengths
 link	38211-117c0535-c8f662	ok	REQ-38211-7.4.5.1.1-025	FiveGLean.TS38211.LpssOok.t3	9b66dfa39e168127	7cc81a18184b7b79	e18123c868319b13	configuration 3 of the OOK table of t3, both lengths
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.2-003	FiveGLean.TS38211.Channels.PortFamily.firstPortDl	4cd246304808e0cb	9f09f14901e80921	98c9db1f3c363553	.pdsch => some 1000
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.2-004	FiveGLean.TS38211.Channels.PortFamily.firstPortDl	794605f26c2fde0d	9f09f14901e80921	98c9db1f3c363553	.pdcch => some 2000
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.2-005	FiveGLean.TS38211.Channels.PortFamily.firstPortDl	6edb68f7e6d40c11	9f09f14901e80921	98c9db1f3c363553	.csiRs => some 3000
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.2-006	FiveGLean.TS38211.Channels.PortFamily.firstPortDl	4898060c7cdcb3a1	9f09f14901e80921	98c9db1f3c363553	.ssPbch => some 4000
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.1.1-018	FiveGLean.TS38211.Channels.puschCinit	4c498dd1e874ef78	88440ba54fecb795	df0cc040e1b38137	.msgA raRnti nRapid => raRnti * 2 ^ 16 + nRapid * 2 ^ 10 + nId
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.2.2-002	FiveGLean.TS38211.Channels.cceRes	6f46859f26e5ddb9	b6c1640bd219dddb	1b6ff0313a1d5983	if regs.length = 6 then
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.2.2-001	FiveGLean.TS38211.Channels.coresetRegList	ae1caff18eb2aa2a	ca8d6eca491b899a	c764b32cc1b1a9ab	if nSymb ∈ [1, 2, 3] then
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.2.2-003	FiveGLean.TS38211.Channels.regIndex	298d32aaf9ae3da0	3f13fdb018b3205d	ba724dadd3788713	rb * nSymb + l
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.2.2-019	FiveGLean.TS38211.Channels.regBundleSize	dd083e2aa612c2b3	47e7a5790915a7fb	d5808009cdacd617	.nonInterleaved => 6
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.2.2-020	FiveGLean.TS38211.Channels.cceRegPerm	de5fe88231c0219e	03fbac2917978db8	e06879839f897c6f	reggInterleave nReg bundleSize interleaverSize nShift x
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.1.5.2-001	FiveGLean.TS38211.CsiRsSeq.seqPoint	c22f555108227520	b557215763c314b0	81d7e3a344e189d3	Modulation.qpsk (c.getD (2 * m) 0 % 2) (c.getD (2 * m + 1) 0 % 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.1.1.1-001	FiveGLean.TS38211.Dmrs.dmrsSeq	1df99a17976e99c9	125ddf2ec359b6e9	6349f8dab61062cb	Modulation.qpsk c[2 * n]! c[2 * n + 1]!
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.3.1-003	FiveGLean.TS38211.Frame.half_frame_split	3b8e8caa6977035b	702b561f34ae557e	bcf4e1c7d7c78353	[0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.4.3-001	FiveGLean.TS38211.Frame.Re	68371a8fd2d5a951	5d6b536017c88ca7	0ee1e50ccc60e810	structure Re where
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.4.5-004	FiveGLean.TS38211.Frame.bwpConfigOk	a1d81e73d5888e91	8fca3939184141b7	779620e03c13a20f	c.dl.ok && c.ul.all BwpSet.ok && c.sul.all BwpSet.ok
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.4.5-006	FiveGLean.TS38211.Frame.bwpConfigOk	f62f4225a9d7e17e	8fca3939184141b7	779620e03c13a20f	c.ul.all BwpSet.ok
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.4.5-007	FiveGLean.TS38211.Frame.bwpConfigOk	4b372f880493e769	8fca3939184141b7	779620e03c13a20f	c.sul.all BwpSet.ok
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.4.5-005	FiveGLean.TS38211.Frame.dlRxExpected	71e37cdfe5591393	98eba06a8b5a6f72	fd423460985e360f	| .csiRs true => true
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.4.6-001	FiveGLean.TS38211.Frame.mbsCrbs	79472a53c661ba92	3228c7bb3b735273	9b2d5398452973eb	(List.range f.size).map (crbOfPrb f)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-4.5-004	FiveGLean.TS38211.Frame.muOffset	23079c51d5855f2a	6b2c7a6dca7b505b	ef6791e1a840a207	some (max p s)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-002	FiveGLean.TS38211.LayerMap.mapCodewords	ab6b053694a9a054	0c91ad1ae5fd1238	602f212351fafc17	mapLayers (row v) d M
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-003	FiveGLean.TS38211.LayerMap.mapCodewords	ae944dd1d4ea7f72	0c91ad1ae5fd1238	602f212351fafc17	mapLayers (row v) d M
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-004	FiveGLean.TS38211.LayerMap.mapCodewords	ef3c7f97bafcc27f	0c91ad1ae5fd1238	602f212351fafc17	mapLayers (row v) d M
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-010	FiveGLean.TS38211.LayerMap.eq_one	6f0779e8bbb8b4f7	564f50cda5ecf41d	27f6f7753bd1752f	x 1 d M 0 i = cwSym d 0 (i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-013	FiveGLean.TS38211.LayerMap.eq_two	d71117bb53b07212	2d67987346a1ec4e	0dfc976a634c3833	x 2 d M 0 i = cwSym d 0 (2 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-014	FiveGLean.TS38211.LayerMap.eq_two	e8a684ff45860d29	2d67987346a1ec4e	0dfc976a634c3833	x 2 d M 1 i = cwSym d 0 (2 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-018	FiveGLean.TS38211.LayerMap.eq_three	cbcc09590e9c4fce	8b553aa4db867fd6	909d8a4fcef08c6f	x 3 d M 0 i = cwSym d 0 (3 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-019	FiveGLean.TS38211.LayerMap.eq_three	ddf6acefb2a91424	8b553aa4db867fd6	909d8a4fcef08c6f	x 3 d M 1 i = cwSym d 0 (3 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-020	FiveGLean.TS38211.LayerMap.eq_three	db3cbe15d569e3f4	8b553aa4db867fd6	909d8a4fcef08c6f	x 3 d M 2 i = cwSym d 0 (3 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-024	FiveGLean.TS38211.LayerMap.eq_four	bcc1ae4b3f719065	e0af75fe033e795e	7374640b2811ee23	x 4 d M 0 i = cwSym d 0 (4 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-025	FiveGLean.TS38211.LayerMap.eq_four	17c0d2b25b633f42	e0af75fe033e795e	7374640b2811ee23	x 4 d M 1 i = cwSym d 0 (4 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-026	FiveGLean.TS38211.LayerMap.eq_four	e70abf937ec61400	e0af75fe033e795e	7374640b2811ee23	x 4 d M 2 i = cwSym d 0 (4 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-027	FiveGLean.TS38211.LayerMap.eq_four	5ebb073df9f17772	e0af75fe033e795e	7374640b2811ee23	x 4 d M 3 i = cwSym d 0 (4 * i + 3)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-031	FiveGLean.TS38211.LayerMap.eq_five_cw0	d71117bb53b07212	c19d8a0d38de637d	3475a6e08da41ec7	x 5 d M 0 i = cwSym d 0 (2 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-032	FiveGLean.TS38211.LayerMap.eq_five_cw0	e8a684ff45860d29	c19d8a0d38de637d	3475a6e08da41ec7	x 5 d M 1 i = cwSym d 0 (2 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-036	FiveGLean.TS38211.LayerMap.eq_five_cw1	4d60db0edab7236c	805f969a68466733	9e1201acf98294b7	x 5 d M 2 i = cwSym d 1 (3 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-037	FiveGLean.TS38211.LayerMap.eq_five_cw1	dfadefbfdc07051d	805f969a68466733	9e1201acf98294b7	x 5 d M 3 i = cwSym d 1 (3 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-038	FiveGLean.TS38211.LayerMap.eq_five_cw1	5f1e953d30353fac	805f969a68466733	9e1201acf98294b7	x 5 d M 4 i = cwSym d 1 (3 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-041	FiveGLean.TS38211.LayerMap.eq_six_cw0	cbcc09590e9c4fce	ef0814abda7039b9	7029b211f1b76f5b	x 6 d M 0 i = cwSym d 0 (3 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-042	FiveGLean.TS38211.LayerMap.eq_six_cw0	ddf6acefb2a91424	ef0814abda7039b9	7029b211f1b76f5b	x 6 d M 1 i = cwSym d 0 (3 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-043	FiveGLean.TS38211.LayerMap.eq_six_cw0	db3cbe15d569e3f4	ef0814abda7039b9	7029b211f1b76f5b	x 6 d M 2 i = cwSym d 0 (3 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-047	FiveGLean.TS38211.LayerMap.eq_six_cw1	d0db899c252f841f	5a29d8ef0d97baa7	9dad0212b446b3cb	x 6 d M 3 i = cwSym d 1 (3 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-048	FiveGLean.TS38211.LayerMap.eq_six_cw1	aa00d88bd9ff77db	5a29d8ef0d97baa7	9dad0212b446b3cb	x 6 d M 4 i = cwSym d 1 (3 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-049	FiveGLean.TS38211.LayerMap.eq_six_cw1	5422ebc65aae4860	5a29d8ef0d97baa7	9dad0212b446b3cb	x 6 d M 5 i = cwSym d 1 (3 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-052	FiveGLean.TS38211.LayerMap.eq_seven_cw0	cbcc09590e9c4fce	60ed7207e5c635c8	74461c98980c240f	x 7 d M 0 i = cwSym d 0 (3 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-053	FiveGLean.TS38211.LayerMap.eq_seven_cw0	ddf6acefb2a91424	60ed7207e5c635c8	74461c98980c240f	x 7 d M 1 i = cwSym d 0 (3 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-054	FiveGLean.TS38211.LayerMap.eq_seven_cw0	db3cbe15d569e3f4	60ed7207e5c635c8	74461c98980c240f	x 7 d M 2 i = cwSym d 0 (3 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-058	FiveGLean.TS38211.LayerMap.eq_seven_cw1	a69e71b9be7a0b79	1752196452016a98	e4585117a49a77ef	x 7 d M 3 i = cwSym d 1 (4 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-059	FiveGLean.TS38211.LayerMap.eq_seven_cw1	db2aa8427f003a7c	1752196452016a98	e4585117a49a77ef	x 7 d M 4 i = cwSym d 1 (4 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-060	FiveGLean.TS38211.LayerMap.eq_seven_cw1	0678af5ff4122192	1752196452016a98	e4585117a49a77ef	x 7 d M 5 i = cwSym d 1 (4 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-061	FiveGLean.TS38211.LayerMap.eq_seven_cw1	f78df086f2528f8e	1752196452016a98	e4585117a49a77ef	x 7 d M 6 i = cwSym d 1 (4 * i + 3)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-064	FiveGLean.TS38211.LayerMap.eq_eight_cw0	bcc1ae4b3f719065	8ee2f97ae4226487	c1c8839afdbef38f	x 8 d M 0 i = cwSym d 0 (4 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-065	FiveGLean.TS38211.LayerMap.eq_eight_cw0	17c0d2b25b633f42	8ee2f97ae4226487	c1c8839afdbef38f	x 8 d M 1 i = cwSym d 0 (4 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-066	FiveGLean.TS38211.LayerMap.eq_eight_cw0	e70abf937ec61400	8ee2f97ae4226487	c1c8839afdbef38f	x 8 d M 2 i = cwSym d 0 (4 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-067	FiveGLean.TS38211.LayerMap.eq_eight_cw0	5ebb073df9f17772	8ee2f97ae4226487	c1c8839afdbef38f	x 8 d M 3 i = cwSym d 0 (4 * i + 3)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-071	FiveGLean.TS38211.LayerMap.eq_eight_cw1	d038378176c858cc	0df9ea6164540014	6e8afcb10f31dbcb	x 8 d M 4 i = cwSym d 1 (4 * i)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-072	FiveGLean.TS38211.LayerMap.eq_eight_cw1	ae93a6c4c0cdd01e	0df9ea6164540014	6e8afcb10f31dbcb	x 8 d M 5 i = cwSym d 1 (4 * i + 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-073	FiveGLean.TS38211.LayerMap.eq_eight_cw1	e7b4d3f94722f51b	0df9ea6164540014	6e8afcb10f31dbcb	x 8 d M 6 i = cwSym d 1 (4 * i + 2)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-074	FiveGLean.TS38211.LayerMap.eq_eight_cw1	6eda433b858ee5c5	0df9ea6164540014	6e8afcb10f31dbcb	x 8 d M 7 i = cwSym d 1 (4 * i + 3)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-011	FiveGLean.TS38211.LayerMap.layerLength_one	3d358f0ef756aaf7	b6cfd1b98b69e3e7	5cb9b7856c0fff13	layerLength 1 M = some n ↔ n = M 0
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-016	FiveGLean.TS38211.LayerMap.layerLength_two	1fe0655d126a159d	0f747d244140ea56	a9dd9fa0722ab5f3	layerLength 2 M = some n ↔ n = M 0 / 2
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-022	FiveGLean.TS38211.LayerMap.layerLength_three	de634390b390253c	f0377c8680ccb2b5	929ba64cce5e97eb	layerLength 3 M = some n ↔ n = M 0 / 3
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-029	FiveGLean.TS38211.LayerMap.layerLength_four	2900354a8801a87c	3743ca27b153db28	1e803e977c89cfd3	layerLength 4 M = some n ↔ n = M 0 / 4
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-034	FiveGLean.TS38211.LayerMap.layerLength_five	8361584b7d13018d	5de09754350eaea2	6626a7d292224197	layerLength 5 M = some n ↔ n = M 0 / 2 ∧ n = M 1 / 3
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-045	FiveGLean.TS38211.LayerMap.layerLength_six	d9452ceef81b20c5	515ddb3087283a05	73fdf2d95b08048f	layerLength 6 M = some n ↔ n = M 0 / 3 ∧ n = M 1 / 3
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-056	FiveGLean.TS38211.LayerMap.layerLength_seven	6bc72b7e6fecec0c	cb3e07e632d09fbb	75def8ebcd5ad18f	layerLength 7 M = some n ↔ n = M 0 / 3 ∧ n = M 1 / 4
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.3.1.3-069	FiveGLean.TS38211.LayerMap.layerLength_eight	5866f969c924d443	6b787f16a014b123	8467106b2cb94c43	layerLength 8 M = some n ↔ n = M 0 / 4 ∧ n = M 1 / 4
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-5.1-001	FiveGLean.TS38211.Modulation.map	ea4886fea81b7b0f	63f6d4b0a0f1a12d	4ebf88ac04e88fa3	if bs.any (2 ≤ ·) then none else
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.3.1-038	FiveGLean.TS38211.Prach.restrictedSupport	fee4fd5ff2893ed5	9f8193ee9a5a8e98	d9e4869704df991b	if format ∈ ["0", "1", "2", "3"] then [.typeA, .typeB] else []
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.3.1-023	FiveGLean.TS38211.Prach.cyclicShiftUnrestricted	c9461d6a82b65de3	dcda17210ca53e9c	6086382908ffee07	else if v < L / nCs then some (v * nCs) else none
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.3.1-024	FiveGLean.TS38211.Prach.cyclicShiftUnrestricted	016e2663044850a2	dcda17210ca53e9c	6086382908ffee07	if nCs = 0 then some 0
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.3.1-011	FiveGLean.TS38211.Prach.preambleList	7301eb1e54f1bbbe	1118bb02f7fd7de0	61b4c9927b642a2f	((shifts i).mergeSort (· ≤ ·)).map fun cv => (i, cv)).take 64
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.3.1-016	FiveGLean.TS38211.Prach.preambleList	3b5775992c2eebbd	1118bb02f7fd7de0	61b4c9927b642a2f	let i := (start + k) % (L - 1)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.3.1-025	FiveGLean.TS38211.Prach.cyclicShiftRestricted	86ad19d2c942c452	1035c074bab53460	744c438c71adc90f	some (r.dStart * (v / r.nShift) + (v % r.nShift) * nCs)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.2.2.2-001	FiveGLean.TS38211.PucchSeq.alphaIndex	510a094b9da03cbc	f481bcd596fe22e1	2e99f32dfe5a03a3	(m0 + mcs + mint + ncs c nSymbSlot ns (l + l')) % 12
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.2.2.2-009	FiveGLean.TS38211.PucchSeq.mCs	81341ebda1a93e59	cb427a5ebcae4d75	98e0bca5aa4dcfd7	if format = 0 then info else 0
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.3.2.4.1-011	FiveGLean.TS38211.PucchSeq.nSf	f3191d77eac7dfab	100216934bf7fbb9	d7e1200fd847c50f	| true, 1 => some (nSfHop len).2
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.4.1.4.3-087	FiveGLean.TS38211.SrsFreq.nSrsPeriodic	7a9f0141317de845	0cac8dbce8576b6f	4cbb831eda8f9c0f	some (((slotAbs - toff) / tsrs) * (nsymb / (s * r)) + l' / (s * r))
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.4.1.4.3-094	FiveGLean.TS38211.SrsFreq.nSrsPeriodic	b1cfab739ec1cc51	0cac8dbce8576b6f	4cbb831eda8f9c0f	if toff ≤ slotAbs ∧ (slotAbs - toff) % tsrs = 0 then
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.4.1.4.2-031	FiveGLean.TS38211.SrsSeq.pBar	61a93b25799692d3	baaed905de1eedef	fe0794d9c9321def	if tdm8 && nap = 8 then
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.4.1.4.2-018	FiveGLean.TS38211.SrsSeq.alpha	3b7a0fdeaaa97e9a	e89ca7a0a7fa96e0	42d4e0bf866fcf4b	(k * csI + fcsh, k * nmax)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.4.1.4.2-059	FiveGLean.TS38211.SrsSeq.hopping	a988a84fca8b7f6a	9c793329a938e32b	b38fe23c97d183a3	| .groupHopping => (fGh c nSymbSlot ns l0 l', 0)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-6.4.1.4.2-066	FiveGLean.TS38211.SrsSeq.hopping	0418f088cc2970e7	9c793329a938e32b	b38fe23c97d183a3	| .sequenceHopping => (0, seqV c nSymbSlot ns l0 l' msc)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.1-001	FiveGLean.TS38211.Sync.cellIds_all	888827d0716cddd5	13690f43ef37ed3d	6a725dd3c0355e5b	(List.range 336).flatMap (fun n1 => (List.range 3).map (cellId n1)) = List.range 1008
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.2.1-008	FiveGLean.TS38211.Sync.xPss	a1183108aeffdd77	e38d3074d8c933f9	558e08813c526423	mseq127 [0, 1, 1, 0, 1, 1, 1] [4, 0]
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.2.1-003	FiveGLean.TS38211.Sync.pss	43d1e76ab1e549d8	8fac9e9da8fea698	1cfa493b9101bfd3	1 - 2 * (xPss[(n + 43 * n2) % 127]! : Int)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.2.1-004	FiveGLean.TS38211.Sync.pss	b54539833f02a0a7	8fac9e9da8fea698	1cfa493b9101bfd3	xPss[(n + 43 * n2) % 127]!
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-011	FiveGLean.TS38211.Sync.xSss0	c93fef2dcbfb0769	d744f4fb34a3616b	9ecb16f7b41b779b	mseq127 [1, 0, 0, 0, 0, 0, 0] [4, 0]
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-012	FiveGLean.TS38211.Sync.xSss1	e2c49aeb344544bd	8352dedd553ff78e	c67e1866f9336eaf	mseq127 [1, 0, 0, 0, 0, 0, 0] [1, 0]
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-004	FiveGLean.TS38211.Sync.sss	03795977cdfabc4f	78ef1951b519c292	7db5c6a8f906ee5b	(1 - 2 * (xSss0[(n + m0) % 127]! : Int)) * (1 - 2 * (xSss1[(n + m1) % 127]! : Int))
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-005	FiveGLean.TS38211.Sync.sss	d73c08d14a4da847	78ef1951b519c292	7db5c6a8f906ee5b	let m0 := 15 * (n1 / 112) + 5 * n2
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.2.3.1-006	FiveGLean.TS38211.Sync.sss	10ccac5e6c1e1684	78ef1951b519c292	7db5c6a8f906ee5b	let m1 := n1 % 112
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.3.1-001	FiveGLean.TS38211.Sync.ssbBlock	2b214cabab75f2d4	ae7221015b758929	5a6c08aac623ac47	(List.range ssbSymbols).map fun l => (List.range ssbSubcarriers).map (reKind ν l)
+link	38211-22ad8ef1-4cbbe5	ok	REQ-38211-7.4.3.1-002	FiveGLean.TS38211.Sync.ssbBlock	d38c27cb3b98df8e	ae7221015b758929	5a6c08aac623ac47	(List.range ssbSubcarriers).map (reKind ν l)

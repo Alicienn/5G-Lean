@@ -236,8 +236,7 @@ structure MuxIn where
 def MuxIn.punctures (m : MuxIn) : Bool := decide (m.oAck ≤ 2) && !m.hasCgUci
 
 /-- Step 1: reserve elements for a possible HARQ-ACK of at most two bits. -/
-@[req "REQ-38212-6.2.7-069" "REQ-38212-6.2.7-078" "REQ-38212-6.2.7-079"
-  "REQ-38212-6.2.7-080"]
+@[req "REQ-38212-6.2.7-069" "REQ-38212-6.2.7-078" "REQ-38212-6.2.7-079"]
 def MuxIn.step1 (m : MuxIn) : List Sym :=
   let init := m.symbols.map fun s => Sym.init s.1 s.2
   if m.punctures then (perHop (·.uci) reserve (·.l) (·.ackRvd) m.hops init).1 else init
@@ -249,13 +248,11 @@ def MuxIn.step2 (m : MuxIn) : List Sym × List (Nat × Nat) :=
   if m.punctures then (m.step1, []) else perHop (·.uci) occupy (·.l) (·.ack) m.hops m.step1
 
 /-- Step 2A: CG-UCI without HARQ-ACK (the hop's own count, see `cgUciLiteral_collides`). -/
-@[req "REQ-38212-6.2.7-128"]
 def MuxIn.step2A (m : MuxIn) : List Sym × List (Nat × Nat) :=
   perHop (·.uci) occupy (·.l) (·.cgUci) m.hops m.step2.1
 
 /-- Step 3, CSI part 1: not on reserved elements. -/
-@[req "REQ-38212-6.2.7-166" "REQ-38212-6.2.7-171" "REQ-38212-6.2.7-172"
-  "REQ-38212-6.2.7-175"]
+@[req "REQ-38212-6.2.7-166" "REQ-38212-6.2.7-171" "REQ-38212-6.2.7-175"]
 def MuxIn.step3a (m : MuxIn) : List Sym × List (Nat × Nat) :=
   perHop (fun s => s.uci.filter (· ∉ s.rvd)) occupy (·.lCsi) (·.csi1) m.hops m.step2A.1
 
@@ -270,7 +267,7 @@ def dataElems : Nat → List Sym → List (Nat × Nat)
   | l, s :: ss => s.data.map (Prod.mk l) ++ dataElems (l + 1) ss
 
 /-- Step 4: UL-SCH fills the remaining elements in symbol order. -/
-@[req "REQ-38212-6.2.7-227" "REQ-38212-6.2.7-229" "REQ-38212-6.2.7-232"]
+@[req "REQ-38212-6.2.7-227" "REQ-38212-6.2.7-229"]
 def MuxIn.step4 (m : MuxIn) : List (Nat × Nat) := dataElems 0 m.step3b.1
 
 /-- Step 5: a HARQ-ACK of at most two bits overwrites reserved elements. -/

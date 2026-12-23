@@ -64,8 +64,7 @@ private def servedPool (c : DiscoveryRx) : Option Pool :=
   else none
 
 /-- A discovery pool is preferred to a communication pool at every level. -/
-@[req "REQ-38331-5.8.13.2-001" "REQ-38331-5.8.13.2-002" "REQ-38331-5.8.13.2-003"
-  "REQ-38331-5.8.13.2-004"]
+@[req "REQ-38331-5.8.13.2-002" "REQ-38331-5.8.13.2-003" "REQ-38331-5.8.13.2-004"]
 def discoveryRxPoolServed (c : DiscoveryRx) : Option Pool := servedPool c
 
 @[req "REQ-38331-5.8.13.2-005" "REQ-38331-5.8.13.2-006" "REQ-38331-5.8.13.2-007"]
@@ -81,7 +80,6 @@ theorem out_of_coverage_has_pool (c : DiscoveryRx) (h : c.served = false)
   simp [discoveryRxPool, h, ho]
 
 /-- Which UEs may transmit discovery messages. -/
-@[req "REQ-38331-5.8.13.3-001"]
 def mayTransmitDiscovery (nonRelayDiscovery relayThresholdsMet : Bool) : Bool :=
   nonRelayDiscovery || relayThresholdsMet
 
@@ -117,7 +115,7 @@ structure RelayThresholds where
   low : Option Int := none
   hystMin : Int := 0
 
-@[req "REQ-38331-5.8.14.2-001" "REQ-38331-5.8.14.2-002"]
+@[req "REQ-38331-5.8.14.2-002"]
 def relayEnter (t : RelayThresholds) (rsrp : Int) : Bool :=
   t.high.all (fun h => decide (rsrp < h - t.hystMax))
     && t.low.all (fun l => decide (rsrp > l + t.hystMin))
@@ -138,7 +136,7 @@ theorem relay_exclusive (t : RelayThresholds) (h1 : 0 ≤ t.hystMax) (h2 : 0 ≤
 
 /-- A remote UE's condition (5.8.15.2): with no serving cell it always
 holds. -/
-@[req "REQ-38331-5.8.15.2-001" "REQ-38331-5.8.15.2-002"]
+@[req "REQ-38331-5.8.15.2-002"]
 def remoteEnter (high : Option Int) (hyst : Int) (rsrp : Option Int) : Bool :=
   match rsrp with
   | none => true
@@ -172,13 +170,10 @@ def belowLeave (thresh : Option Int) (hyst : Int) (rsrp : Option Int) : Bool :=
   | none => false
   | some t => rsrp.any fun r => decide (r < t - hyst)
 
-@[req "REQ-38331-5.8.16.2-001" "REQ-38331-5.8.16.2-002" "REQ-38331-5.8.16.2-003"]
+@[req "REQ-38331-5.8.16.2-002" "REQ-38331-5.8.16.2-003" "REQ-38331-5.8.16.2-004"
+  "REQ-38331-5.8.16.2-005"]
 def u2uRelayDirect (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
   ⟨aboveEnter thresh hyst, belowLeave thresh hyst⟩
-
-@[req "REQ-38331-5.8.16.2-004" "REQ-38331-5.8.16.2-005" "REQ-38331-5.8.16.2-006"]
-def u2uRelayModelB (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
-  u2uRelayDirect thresh hyst
 
 theorem u2u_relay_exclusive (t : Option Int) (hyst : Int) (h : 0 ≤ hyst) :
     (u2uRelayDirect t hyst).Exclusive := by
@@ -188,25 +183,34 @@ theorem u2u_relay_exclusive (t : Option Int) (hyst : Int) (h : 0 ≤ hyst) :
 
 /-- A candidate neighbour appears in a Model A discovery message when one of
 its powers is above its threshold (5.8.16.3). -/
-@[req "REQ-38331-5.8.16.3-001" "REQ-38331-5.8.16.3-002" "REQ-38331-5.8.16.3-003"]
+@[req "REQ-38331-5.8.16.3-002"]
 def isNeighbour (slRsrp slThresh sdRsrp sdThresh : Option Int) : Bool :=
   (slRsrp.any fun r => slThresh.all fun t => decide (r > t))
     || (sdRsrp.any fun r => sdThresh.all fun t => decide (r > t))
 
-/-- The remote UE: the peer is weak or unreachable. -/
-@[req "REQ-38331-5.8.17.2-001" "REQ-38331-5.8.17.2-002" "REQ-38331-5.8.17.2-003"]
-def u2uRemote (thresh : Option Int) : Hysteresis (Option Int) :=
-  ⟨fun m => m.all fun r => thresh.all fun t => decide (r < t),
+/-- The remote UE: the peer is weak by the hysteresis, or unreachable. -/
+@[req "REQ-38331-5.8.17.2-002" "REQ-38331-5.8.17.2-003"]
+def u2uRemote (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
+  ⟨fun m => m.all fun r => thresh.all fun t => decide (r < t - hyst),
     fun m => m.any fun r => thresh.any fun t => decide (r > t)⟩
 
-@[req "REQ-38331-5.8.17.2-004" "REQ-38331-5.8.17.2-005" "REQ-38331-5.8.17.2-006"]
+/-- Towards the relay, for the Model B response, the relay must be heard above
+the threshold. -/
+@[req "REQ-38331-5.8.17.2-004" "REQ-38331-5.8.17.2-005"]
 def u2uRemoteResponse (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
-  u2uRelayDirect thresh hyst
+  ⟨aboveEnter thresh hyst, belowLeave thresh hyst⟩
 
-theorem u2u_remote_exclusive (t : Option Int) : (u2uRemote t).Exclusive := by
+theorem u2u_remote_exclusive (t : Option Int) (hyst : Int) (h : 0 ≤ hyst) :
+    (u2uRemote t hyst).Exclusive := by
   intro m ⟨he, hl⟩
-  cases t <;> cases m <;> simp_all [u2uRemote]
-  omega
+  cases m with
+  | none => simp [u2uRemote] at hl
+  | some r =>
+    cases t with
+    | none => simp [u2uRemote] at hl
+    | some t =>
+      simp only [u2uRemote, Option.all_some, Option.any_some, decide_eq_true_eq] at he hl
+      omega
 
 /-! ## Relay (re)selection (5.8.15.3, 5.8.17.3, 5.8.17.4) -/
 
@@ -232,14 +236,43 @@ def searches (cellWeak : Bool) (selected : Option Selected) (thresh : Int) : Boo
   | none => true
   | some s => s.weak thresh || !s.usable || s.linkFailed || s.releaseRequested
 
+/-! ### Layer 3 filter coefficient -/
+
+/-- Where a U2N Remote UE takes its filter coefficient from. -/
+inductive Camping where
+  | idleOrInactive
+  | connected
+  | outOfCoverage
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.8.15.3-002"]
+def u2nFilterCoefficient (state : Camping) (sib12 dedicated preconfigured : Nat) : Nat :=
+  match state with
+  | .idleOrInactive => sib12
+  | .connected => dedicated
+  | .outOfCoverage => preconfigured
+
+/-- The U2U coefficient, when the configuration provides one. A relay UE
+evaluating a source Remote UE always takes the discovery (`sd-`) coefficient;
+otherwise the coefficient follows the kind of measurement. -/
+@[req "REQ-38331-5.8.16.2-006" "REQ-38331-5.8.16.3-003" "REQ-38331-5.8.17.2-006"
+  "REQ-38331-5.8.17.3-001"]
+def u2uFilterCoefficient (evaluatesSource sdRsrp : Bool) (sl sd : Option Nat) : Option Nat :=
+  if evaluatesSource || sdRsrp then sd else sl
+
+theorem source_evaluation_uses_discovery_coefficient (a b : Bool) (sl sd : Option Nat) :
+    u2uFilterCoefficient true a sl sd = u2uFilterCoefficient true b sl sd := by
+  simp [u2uFilterCoefficient]
+
 /-- A candidate qualifies when its discovery power exceeds the threshold by
 the hysteresis. -/
-@[req "REQ-38331-5.8.15.3-002"]
+@[req "REQ-38331-5.8.15.3-003"]
 def suitable (thresh hyst : Int) (candidates : List (Nat × Int)) : List (Nat × Int) :=
   candidates.filter fun c => decide (c.2 > thresh + hyst)
 
 /-- A selected relay is one of the suitable ones; with none, nothing is
 selected. -/
+@[req "REQ-38331-5.8.15.3-004" "REQ-38331-5.8.15.3-005"]
 def select (thresh hyst : Int) (candidates : List (Nat × Int)) : Option Nat :=
   (suitable thresh hyst candidates).head?.map (·.1)
 
@@ -255,14 +288,13 @@ theorem selected_is_suitable (thresh hyst : Int) (c : List (Nat × Int)) (i : Na
     subst h
     exact ⟨x.2, hm, by simpa using hp⟩
 
-@[req "REQ-38331-5.8.17.3-001"]
 def u2uReselects (selected : Option Selected) (upperAsk peerWeak : Bool) (thresh : Int) : Bool :=
   match selected with
   | none => upperAsk || peerWeak
   | some s => s.weak thresh || upperAsk || s.linkFailed
 
 /-- The U2U search: discovery, or communication with integrated discovery. -/
-@[req "REQ-38331-5.8.17.4-001" "REQ-38331-5.8.17.4-002" "REQ-38331-5.8.17.4-003"]
+@[req "REQ-38331-5.8.17.4-002" "REQ-38331-5.8.17.4-003"]
 def u2uSuitable (thresh : Int) (candidates : List (Nat × Int)) : List (Nat × Int) :=
   candidates.filter fun c => decide (c.2 > thresh)
 
@@ -287,8 +319,7 @@ structure PosCtx where
   exceptionalPool : Bool := false
   sensingReady : Bool := false
 
-@[req "REQ-38331-5.8.18.3-001" "REQ-38331-5.8.18.3-002" "REQ-38331-5.8.18.3-003"
-  "REQ-38331-5.8.18.3-004"]
+@[req "REQ-38331-5.8.18.3-002" "REQ-38331-5.8.18.3-003" "REQ-38331-5.8.18.3-004"]
 def positioningMode (c : PosCtx) : Option PosMode :=
   if c.scheduledConfig then
     if c.linkProblem && c.exceptionalPool then some .scheme2Exceptional else some .scheme1
@@ -298,28 +329,28 @@ def positioningMode (c : PosCtx) : Option PosMode :=
 /-- With the sensing result of a positioning or a communication pool, the UE
 selects; else it draws at random from the exceptional pool. -/
 @[req "REQ-38331-5.8.18.3-005" "REQ-38331-5.8.18.3-006" "REQ-38331-5.8.18.3-007"
-  "REQ-38331-5.8.18.3-008"]
+  "REQ-38331-5.8.18.3-009"]
 def cellPool (positioningSensing communicationSensing exceptional : Bool) : Option PosMode :=
   if positioningSensing || communicationSensing then some .scheme2Selection
   else if exceptional then some .scheme2Exceptional else none
 
-@[req "REQ-38331-5.8.18.3-009" "REQ-38331-5.8.18.3-010"]
+@[req "REQ-38331-5.8.18.3-010"]
 def outOfCoveragePool (preconfigured : Bool) : Option PosMode :=
   if preconfigured then some .scheme2Selection else none
 
 /-! ## Multi-hop relay thresholds (5.8.19.2) -/
 
-@[req "REQ-38331-5.8.19.2-001" "REQ-38331-5.8.19.2-002" "REQ-38331-5.8.19.2-003"]
+@[req "REQ-38331-5.8.19.2-002" "REQ-38331-5.8.19.2-003"]
 def lastRelayMh (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
-  u2uRelayDirect thresh hyst
+  ⟨aboveEnter thresh hyst, belowLeave thresh hyst⟩
 
-@[req "REQ-38331-5.8.19.2-004" "REQ-38331-5.8.19.2-005" "REQ-38331-5.8.19.2-006"]
+@[req "REQ-38331-5.8.19.2-005" "REQ-38331-5.8.19.2-006"]
 def intermediateRelayUnconnected (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
-  u2uRelayDirect thresh hyst
+  ⟨aboveEnter thresh hyst, belowLeave thresh hyst⟩
 
-@[req "REQ-38331-5.8.19.2-007" "REQ-38331-5.8.19.2-008" "REQ-38331-5.8.19.2-009"]
+@[req "REQ-38331-5.8.19.2-008" "REQ-38331-5.8.19.2-009"]
 def intermediateRelayConnected (thresh : Option Int) (hyst : Int) : Hysteresis (Option Int) :=
-  u2uRelayDirect thresh hyst
+  ⟨aboveEnter thresh hyst, belowLeave thresh hyst⟩
 
 /-! ## Examples -/
 

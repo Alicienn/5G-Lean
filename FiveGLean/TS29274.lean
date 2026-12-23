@@ -8,7 +8,6 @@ import FiveGLean.TS29274.Cause
 import FiveGLean.TS29274.Reliability
 import FiveGLean.TS29274.Table
 import FiveGLean.TS29274.ErrorHandling
-import FiveGLean.TS29274.Msg.Condition
 import FiveGLean.TS29274.Msg.GenSession
 import FiveGLean.TS29274.Msg.GenBearer
 import FiveGLean.TS29274.Msg.GenOther
@@ -33,10 +32,10 @@ import FiveGLean.TS29274.LateRequest
 import FiveGLean.TS29274.SemanticErrors
 import FiveGLean.TS29274.ControlPolicy
 import FiveGLean.TS29274.Ie.Rules
-import FiveGLean.TS29274.Procedures
 import FiveGLean.TS29274.MessageRules
 import FiveGLean.TS29274.SessionResponse
 import FiveGLean.TS29274.MobilityRules
 import FiveGLean.TS29274.GeneralRules
 import FiveGLean.TS29274.Receive
 import FiveGLean.TS29274.Lifecycle
+import FiveGLean.TS29274.Conditions.DeleteSession

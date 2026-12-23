@@ -163,6 +163,8 @@ def idRANTSSScope : Nat := 389
 def idPNINPNAreaScopeofMDT : Nat := 409
 /-- `id-AssociatedSessionID` -/
 def idAssociatedSessionID : Nat := 415
+/-- `id-BroadcastTransportFailureTransfer` -/
+def idBroadcastTransportFailureTransfer : Nat := 417
 /-- `id-BroadcastTransportRequestTransfer` -/
 def idBroadcastTransportRequestTransfer : Nat := 418
 /-- `id-BroadcastTransportResponseTransfer` -/
@@ -289,6 +291,7 @@ def idsTable : List (String × Nat × Nat) := [
   ("id-RAN-TSSScope", idRANTSSScope, 389),
   ("id-PNI-NPN-AreaScopeofMDT", idPNINPNAreaScopeofMDT, 409),
   ("id-AssociatedSessionID", idAssociatedSessionID, 415),
+  ("id-BroadcastTransportFailureTransfer", idBroadcastTransportFailureTransfer, 417),
   ("id-BroadcastTransportRequestTransfer", idBroadcastTransportRequestTransfer, 418),
   ("id-BroadcastTransportResponseTransfer", idBroadcastTransportResponseTransfer, 419),
   ("id-XrDeviceWith2Rx", idXrDeviceWith2Rx, 428),
@@ -361,7 +364,7 @@ def ieShape : EP → MsgKind → List (Nat × Criticality × Presence)
   | .broadcastSessionReleaseRequired, .initiating => [(299, .reject, .mandatory), (15, .ignore, .mandatory)]
   | .broadcastSessionTransport, .initiating => [(299, .reject, .mandatory), (418, .reject, .mandatory)]
   | .broadcastSessionTransport, .successful => [(299, .reject, .mandatory), (419, .reject, .mandatory), (19, .ignore, .optional)]
-  | .broadcastSessionTransport, .unsuccessful => [(299, .reject, .mandatory), (15, .ignore, .mandatory), (19, .ignore, .optional)]
+  | .broadcastSessionTransport, .unsuccessful => [(299, .reject, .mandatory), (417, .ignore, .mandatory), (15, .ignore, .mandatory), (19, .ignore, .optional)]
   | .distributionSetup, .initiating => [(299, .reject, .mandatory), (295, .reject, .optional), (301, .reject, .mandatory)]
   | .distributionSetup, .successful => [(299, .reject, .mandatory), (295, .reject, .optional), (302, .reject, .mandatory), (19, .ignore, .optional)]
   | .distributionSetup, .unsuccessful => [(299, .reject, .mandatory), (295, .reject, .optional), (303, .ignore, .mandatory), (15, .ignore, .mandatory), (19, .ignore, .optional)]

@@ -42,6 +42,7 @@ def ulUpp : UlNasTransport :=
 #guard (({ env with ueEventNotification := false }).build (.eventNotification [])).isNone
 #guard env.resendAccess .threeGpp = some .nonThreeGpp
 #guard ({ env with resendSms := false }).resendAccess .nonThreeGpp = none
+#guard ({ env with registeredBoth := false }).resendAccess .threeGpp = none
 
 -- cases e) to m3
 #guard (env.build (.notForwarded (.routing false) ulN1 none)).map (·.cause) = some (some cause90)
@@ -221,6 +222,8 @@ def sor (s : SorFacts) : List DlAct := acts { sor := s } (dl .sorTransparent [1]
 #guard sor { checksPass := false } = [.stopT3346, .discard .sorCheckFailed, .sorAnnexC]
 #guard sor {} = [.stopT3346, .sorStoreCounter, .sorReplacePlmnList, .sorAnnexC]
 #guard sor { plmnList := false } = [.stopT3346, .sorStoreCounter, .sorSmsToUicc, .sorAnnexC]
+/- Without a list of preferred combinations nothing is replaced. -/
+#guard sor { listProvided := false } = [.stopT3346, .sorStoreCounter, .sorAnnexC]
 #guard sor { ackRequested := true } = [.stopT3346, .sorStoreCounter, .sorReplacePlmnList,
   .sorAck ⟨true, false, false⟩, .sorAnnexC]
 #guard sor { plmnList := false, ackRequested := true } = [.stopT3346, .sorStoreCounter, .sorSmsToUicc, .sorAnnexC]

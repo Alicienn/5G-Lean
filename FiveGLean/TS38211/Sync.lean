@@ -130,6 +130,12 @@ theorem ssbBlock_shape (ν : Nat) :
   obtain ⟨l, _, rfl⟩ := h
   simp [ssbSubcarriers]
 
+/-- Whether the PBCH symbols are mapped to the resource element `(k, l)` of the block: the
+element belongs to the PBCH in Table 7.4.3.1-1 and is not used for its demodulation
+reference signals. -/
+@[req "REQ-38211-7.4.3.1.3-002"]
+def pbchRe (ν l k : Nat) : Bool := reKind ν l k == some .pbch
+
 /-- Number of resource elements of a given kind in the block. -/
 def countKind (ν : Nat) (kd : ReKind) : Nat :=
   ((List.range 4).map fun l =>

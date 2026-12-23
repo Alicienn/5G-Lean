@@ -316,7 +316,7 @@ def amfAuthenticate (sub : Subscriber) (s : St) (packet : Nat) (msg : MM.Aka.Ul)
     let s := { s with amf := { s.amf with aka := r.1 } }
     match msg with
     | .response _ =>
-      let s := s.check "model.amf-aka" packet (r.2.2 == [.inr (.success c.ksi)])
+      let s := s.check "model.amf-aka" packet (r.2.2 == [.inr (.success c.ksi), .inr .initiateSecurityModeControl])
         "the model AMF does not accept the RES*"
       amfStartSecurityMode s rest
     | .failure cause auts =>

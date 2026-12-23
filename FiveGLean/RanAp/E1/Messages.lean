@@ -253,18 +253,26 @@ def messages : List MsgDesc := [
     { name := "id-TraceID", id := 82, criticality := .ignore, presence := .mandatory, ty := "TraceID" }] },
   { name := "ResourceStatusRequest", ies := [
     { name := "id-TransactionID", id := 57, criticality := .reject, presence := .mandatory, ty := "TransactionID" },
+    { name := "id-gNB-CU-CP-Measurement-ID", id := 89, criticality := .reject, presence := .mandatory, ty := "INTEGER" },
+    { name := "id-gNB-CU-UP-Measurement-ID", id := 90, criticality := .ignore, presence := .conditional, ty := "INTEGER" },
     { name := "id-RegistrationRequest", id := 91, criticality := .reject, presence := .mandatory, ty := "RegistrationRequest" },
     { name := "id-ReportCharacteristics", id := 92, criticality := .reject, presence := .conditional, ty := "ReportCharacteristics" },
     { name := "id-ReportingPeriodicity", id := 93, criticality := .ignore, presence := .optional, ty := "ReportingPeriodicity" }] },
   { name := "ResourceStatusResponse", ies := [
     { name := "id-TransactionID", id := 57, criticality := .reject, presence := .mandatory, ty := "TransactionID" },
+    { name := "id-gNB-CU-CP-Measurement-ID", id := 89, criticality := .reject, presence := .mandatory, ty := "INTEGER" },
+    { name := "id-gNB-CU-UP-Measurement-ID", id := 90, criticality := .ignore, presence := .mandatory, ty := "INTEGER" },
     { name := "id-CriticalityDiagnostics", id := 1, criticality := .ignore, presence := .optional, ty := "CriticalityDiagnostics" }] },
   { name := "ResourceStatusFailure", ies := [
     { name := "id-TransactionID", id := 57, criticality := .reject, presence := .mandatory, ty := "TransactionID" },
+    { name := "id-gNB-CU-CP-Measurement-ID", id := 89, criticality := .reject, presence := .mandatory, ty := "INTEGER" },
+    { name := "id-gNB-CU-UP-Measurement-ID", id := 90, criticality := .ignore, presence := .optional, ty := "INTEGER" },
     { name := "id-Cause", id := 0, criticality := .ignore, presence := .mandatory, ty := "Cause" },
     { name := "id-CriticalityDiagnostics", id := 1, criticality := .ignore, presence := .optional, ty := "CriticalityDiagnostics" }] },
   { name := "ResourceStatusUpdate", ies := [
     { name := "id-TransactionID", id := 57, criticality := .reject, presence := .mandatory, ty := "TransactionID" },
+    { name := "id-gNB-CU-CP-Measurement-ID", id := 89, criticality := .reject, presence := .mandatory, ty := "INTEGER" },
+    { name := "id-gNB-CU-UP-Measurement-ID", id := 90, criticality := .ignore, presence := .mandatory, ty := "INTEGER" },
     { name := "id-TNL-AvailableCapacityIndicator", id := 94, criticality := .ignore, presence := .optional, ty := "TNL-AvailableCapacityIndicator" },
     { name := "id-HW-CapacityIndicator", id := 95, criticality := .ignore, presence := .optional, ty := "HW-CapacityIndicator" }] },
   { name := "IAB-UPTNLAddressUpdate", ies := [

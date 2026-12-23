@@ -249,7 +249,7 @@ def gutiAccs (f : UeFacts) : List Access :=
 /-- A new 5G-GUTI becomes valid (on both accesses when the UE is registered over both
 in the same PLMN) and the stored SUCI is deleted; a new TAI list becomes valid for the
 access. -/
-@[req "REQ-24501-5.4.4.3-003" "REQ-24501-5.4.4.3-005"]
+@[req "REQ-24501-5.4.4.3-005"]
 def updMm (f : UeFacts) (c : Cmd) (u : UeMm) : UeMm :=
   let u1 := match c.guti with
     | some g => setGuti g (gutiAccs f) u
@@ -313,8 +313,6 @@ def applyAllowed (a : Access) (s : UeStore) (c : Cmd) : UeStore :=
   { s1 with partiallyAllowed := upd s.partiallyAllowed c.partiallyAllowed, partiallyRejected := upd s.partiallyRejected c.partiallyRejected, nsag := upd s.nsag c.nsag, alternative := upd s.alternative c.alternative }
 
 /-- The rejected NSSAI by cause (clause 4.6.2.2). -/
-@[req "REQ-24501-5.4.4.3-057" "REQ-24501-5.4.4.3-058" "REQ-24501-5.4.4.3-059"
-  "REQ-24501-5.4.4.3-060"]
 def applyRejected (s : UeStore) (c : Cmd) : UeStore :=
   { s with rejectedPlmn := addAll s.rejectedPlmn (withCause c .currentPlmn), rejectedRa := addAll s.rejectedRa (withCause c .currentRegistrationArea), rejectedNssaa := addAll s.rejectedNssaa (withCause c .nssaaFailed), rejectedMaxUes := addAll s.rejectedMaxUes (maxUesAdded c) }
 
@@ -333,15 +331,13 @@ def applyPriority (f : UeFacts) (s : UeStore) (c : Cmd) : UeStore :=
 MICO, SMS, operator-defined access category definitions, T3447, UE radio capability ID,
 emergency registration, MINT and satellite IEs, PEIPS, access technology utilization
 control, LP-WUSPS and LP-WUS status. -/
-@[req "REQ-24501-5.4.4.3-001" "REQ-24501-5.4.4.3-011" "REQ-24501-5.4.4.3-012"
-  "REQ-24501-5.4.4.3-013" "REQ-24501-5.4.4.3-014" "REQ-24501-5.4.4.3-015"
-  "REQ-24501-5.4.4.3-031" "REQ-24501-5.4.4.3-032" "REQ-24501-5.4.4.3-033"
-  "REQ-24501-5.4.4.3-034" "REQ-24501-5.4.4.3-068" "REQ-24501-5.4.4.3-071"
-  "REQ-24501-5.4.4.3-072" "REQ-24501-5.4.4.3-075" "REQ-24501-5.4.4.3-076"
-  "REQ-24501-5.4.4.3-077" "REQ-24501-5.4.4.3-078" "REQ-24501-5.4.4.3-084"
-  "REQ-24501-5.4.4.3-085" "REQ-24501-5.4.4.3-086" "REQ-24501-5.4.4.3-087"
-  "REQ-24501-5.4.4.3-088" "REQ-24501-5.4.4.3-089" "REQ-24501-5.4.4.3-090"
-  "REQ-24501-5.4.4.3-091" "REQ-24501-5.4.4.3-070"]
+@[req "REQ-24501-5.4.4.3-011" "REQ-24501-5.4.4.3-012" "REQ-24501-5.4.4.3-013"
+  "REQ-24501-5.4.4.3-014" "REQ-24501-5.4.4.3-015" "REQ-24501-5.4.4.3-031" "REQ-24501-5.4.4.3-032"
+  "REQ-24501-5.4.4.3-033" "REQ-24501-5.4.4.3-034" "REQ-24501-5.4.4.3-068" "REQ-24501-5.4.4.3-071"
+  "REQ-24501-5.4.4.3-075" "REQ-24501-5.4.4.3-076" "REQ-24501-5.4.4.3-078" "REQ-24501-5.4.4.3-084"
+  "REQ-24501-5.4.4.3-085" "REQ-24501-5.4.4.3-086" "REQ-24501-5.4.4.3-087" "REQ-24501-5.4.4.3-088"
+  "REQ-24501-5.4.4.3-089" "REQ-24501-5.4.4.3-090" "REQ-24501-5.4.4.3-091" "REQ-24501-5.4.4.3-070"
+  "REQ-24501-5.4.4.3-074"]
 def applyOther (cfg : UeConfig) (f : UeFacts) (s : UeStore) (c : Cmd) : UeStore :=
   { s with fullName := upd s.fullName c.fullName, shortName := upd s.shortName c.shortName, localTimeZone := upd s.localTimeZone c.localTimeZone, universalTime := upd s.universalTime c.universalTime, daylightSaving := upd s.daylightSaving c.daylightSaving, serviceArea := upd s.serviceArea c.serviceAreaList, ladn := updLadn s.ladn c.ladn, extLadn := updLadn s.extLadn c.extLadn, truncatedTmsi := upd s.truncatedTmsi c.truncatedTmsi, mico := upd s.mico c.mico, smsAllowed := match c.sms with | some b => some b | none => s.smsAllowed, oacd := match c.oacd with | some [] => none | some l => some l | none => s.oacd, t3447 := if f.serviceGapControl then upd s.t3447 c.t3447 else s.t3447, ueRadioCapId := if racsOk f then (if c.ueRadioCapIdDeletion then none else upd s.ueRadioCapId c.ueRadioCapId) else s.ueRadioCapId, emergencyRegistered := s.emergencyRegistered || c.emergencyRegistered, disasterPlmns := if f.supportsMint && c.disasterPlmns.isSome then (if cfg.storeDisasterPlmns then c.disasterPlmns else none) else s.disasterPlmns, disasterRoamWait := if f.supportsMint then upd s.disasterRoamWait c.disasterRoamWait else s.disasterRoamWait, disasterReturnWait := if f.supportsMint then upd s.disasterReturnWait c.disasterReturnWait else s.disasterReturnWait, dcMaxTimeOffset := upd s.dcMaxTimeOffset c.dcMaxTimeOffset, peips := if f.supportsPeips then upd s.peips c.peips else s.peips, atuc := if f.supportsAtuc then (match c.atuc with | some a => a | none => s.atuc) else s.atuc, lpWusps := if f.supportsLpWusps then (match c.lpWusps with | some a => a | none => s.lpWusps) else s.lpWusps, lpWusEnabled := if f.supportsLpWusDisabling then (match c.lpWus with | some e => e | none => true) else s.lpWusEnabled }
 
@@ -363,8 +359,7 @@ def onT3526Expiry (s : UeStore) (snssai : Bytes) : UeStore :=
 for each, stop T3526 if running and start it with the received back-off value, if neither
 zero nor deactivated, otherwise an implementation specific value (not when the value is
 zero, where the S-NSSAI is not added). -/
-@[req "REQ-24501-5.4.4.3-061" "REQ-24501-5.4.4.3-062" "REQ-24501-5.4.4.3-063"
-  "REQ-24501-5.4.4.3-064"]
+@[req "REQ-24501-5.4.4.3-062" "REQ-24501-5.4.4.3-063" "REQ-24501-5.4.4.3-064"]
 def rejectedOuts (cfg : UeConfig) (c : Cmd) : List UeOut :=
   (c.rejected.filter (fun r => r.cause == RejCause.maxUes)).flatMap fun r =>
     match r.backoff with
@@ -397,7 +392,7 @@ def cagReaction (f : UeFacts) : Option CagReaction :=
 /-- The storage of the CAG information list: replace the list in the HPLMN or EHPLMN, the
 serving VPLMN's entry in another serving PLMN, or remove that entry when the received
 list has none. -/
-@[req "REQ-24501-5.4.4.3-036" "REQ-24501-5.4.4.3-037" "REQ-24501-5.4.4.3-038"]
+@[req "REQ-24501-5.4.4.3-037" "REQ-24501-5.4.4.3-038"]
 def cagStoreMode (f : UeFacts) : CagStore :=
   if f.inHplmnOrEhplmn then .replaceAll
   else if f.servingVplmnEntry then .replaceServingVplmn else .removeServingVplmn
@@ -411,9 +406,8 @@ def firstOf (l : List (Bool × List UeOut)) : List UeOut :=
 /-- The registration procedure that follows the command, for the commands that
 indicate "registration requested" (clause 5.4.4.3), and for SMS over NAS. -/
 @[req "REQ-24501-5.4.4.3-035" "REQ-24501-5.4.4.3-048" "REQ-24501-5.4.4.3-049"
-  "REQ-24501-5.4.4.3-050" "REQ-24501-5.4.4.3-051" "REQ-24501-5.4.4.3-052"
-  "REQ-24501-5.4.4.3-053" "REQ-24501-5.4.4.3-054" "REQ-24501-5.4.4.3-055"
-  "REQ-24501-5.4.4.3-056" "REQ-24501-5.4.4.3-070"]
+  "REQ-24501-5.4.4.3-050" "REQ-24501-5.4.4.3-051" "REQ-24501-5.4.4.3-052" "REQ-24501-5.4.4.3-053"
+  "REQ-24501-5.4.4.3-054" "REQ-24501-5.4.4.3-055" "REQ-24501-5.4.4.3-056"]
 def regDecision (cfg : UeConfig) (f : UeFacts) (c : Cmd) : List UeOut :=
   let group := c.nssaiGroup
   let a := c.regRequested && (!c.hasOtherParams && !c.nitz || group || c.partiallyAllowed.isSome)
@@ -442,9 +436,8 @@ def droppedOnDemand (s : UeStore) (c : Cmd) : List Bytes :=
 area, deletion of slicing information, the emergency registration, the forwarded UUAA
 revocation, RAN timing, the CAG handling. -/
 @[req "REQ-24501-5.4.4.3-004" "REQ-24501-5.4.4.3-006" "REQ-24501-5.4.4.3-007"
-  "REQ-24501-5.4.4.3-008" "REQ-24501-5.4.4.3-009" "REQ-24501-5.4.4.3-010"
-  "REQ-24501-5.4.4.3-027" "REQ-24501-5.4.4.3-030" "REQ-24501-5.4.4.3-069"
-  "REQ-24501-5.4.4.3-073" "REQ-24501-5.4.4.3-074" "REQ-24501-5.4.4.3-083"]
+  "REQ-24501-5.4.4.3-008" "REQ-24501-5.4.4.3-009" "REQ-24501-5.4.4.3-010" "REQ-24501-5.4.4.3-027"
+  "REQ-24501-5.4.4.3-030" "REQ-24501-5.4.4.3-069" "REQ-24501-5.4.4.3-073" "REQ-24501-5.4.4.3-083"]
 def otherOuts (f : UeFacts) (g : UeG) (c : Cmd) : List UeOut :=
   let s := g.store
   let area := c.taiList.isSome && f.multiPlmnArea
@@ -475,7 +468,7 @@ ignored in the collision cases; otherwise T3346 is stopped, the contents update 
 stored information, the COMPLETE is sent if acknowledgement is requested, and the
 registration or CAG actions follow. -/
 @[req "REQ-24501-5.4.4.3-001" "REQ-24501-5.4.4.3-002" "REQ-24501-5.4.4.3-003"
-  "REQ-24501-5.4.4.5-006"]
+  "REQ-24501-5.4.4.5-006" "REQ-24501-5.4.4.3-072"]
 def ueCommand (cfg : UeConfig) (f : UeFacts) (g : UeG) (c : Cmd) :
     UeG × List (TimerCmd UeTimer) × List UeOut :=
   if ignoredBy f then (g, [], [.ignored])
