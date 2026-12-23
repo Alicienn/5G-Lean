@@ -442,7 +442,14 @@ import FiveGLean.TS36331.Procs.InfoTransfer
 import FiveGLean.TS36331.Procs.Logging
 import FiveGLean.TS36331.Procs.MbmsControl
 import FiveGLean.TS36331.Procs.Segmentation
+import FiveGLean.TS36331.Procs.SidelinkConditions
+import FiveGLean.TS36331.Procs.SidelinkDiscovery
+import FiveGLean.TS36331.Procs.SidelinkRelay
+import FiveGLean.TS36331.Procs.SidelinkSync
+import FiveGLean.TS36331.Procs.SidelinkSyncRef
+import FiveGLean.TS36331.Procs.SidelinkUeInfo
 import FiveGLean.TS36331.Procs.UeReports
+import FiveGLean.TS36331.Procs.V2xTx
 import FiveGLean.TS36331.Procs.WlanConfig
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
