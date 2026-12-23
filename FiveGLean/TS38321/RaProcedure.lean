@@ -212,6 +212,9 @@ inductive RaPhase where
   /-- No PRACH occasion is available yet: the selection is repeated when the
   lower layers report new occasions. -/
   | awaitOccasion
+  /-- SCell without `pusch-Config`: the next transmission waits for a PDCCH order with the
+  same preamble (clause 5.1.4). -/
+  | awaitPdcchOrder
   | done (success : Bool)
   deriving Repr, DecidableEq, Inhabited
 
@@ -616,13 +619,17 @@ def switchSets (cfg : RaConfig) (s : RaState) : RaState :=
 /-- What to do after a failed attempt, once the counter was incremented and
 the procedure is not completed: fall back to 4-step when `msgA-TransMax` is
 reached, else wait for the random backoff (if `useBackoff`) then select
-resources again, or select at once. -/
+resources again, or select at once. On an SCell whose uplink carrier has no `pusch-Config`,
+the next transmission is delayed until a PDCCH order, unless the contention-free criteria
+are met (clause 5.1.4). -/
 def afterFailureCore (cfg : RaConfig) (s : RaState) (useBackoff : Bool) : RaStep :=
   let fallback := s.v.raType == .twoStep &&
     (match s.v.msgATransMaxApplied with
      | some m => decide (s.v.preambleTransmissionCounter = m + 1)
      | none => false)
   if fallback then fallbackTo4Step cfg s
+  else if useBackoff && !s.facts.cfraCriteriaMet && !s.onSpCell && s.init.uplinkWithoutPusch then
+    ({ s with phase := .awaitPdcchOrder }, [], [])
   else if useBackoff && !s.facts.cfraCriteriaMet then
     let d := backoffTicks (randomBackoff s.v.backoff s.facts.backoffDraw)
     ({ s with phase := .backoff }, [.start .backoffWait d], [])
@@ -851,14 +858,14 @@ def msgBPowerIndications (cfg : RaConfig) (s : RaState) : List RaOutput :=
    .indicatePowerRamping (rampingApplied s.v.powerRampingCounter s.v.powerRampingStep 0 0)]
 
 /-- successRAR handling in a MSGB: reception successful, process TA command, indicate target
-power and power ramping, deliver successRAR fields, stop `msgB-ResponseWindow`, and complete
-(clause 5.1.4a). -/
+power and power ramping, deliver successRAR fields, stop `msgB-ResponseWindow`, complete,
+and finish the disassembly of the MAC PDU (clause 5.1.4a). -/
 def onMsgBSuccessRar (s1 : RaState) (m : MsgBInfo) (power : List RaOutput) : RaStep :=
   let c := complete s1 true
   (c.1, [.stop .msgBResponseWindow] ++ c.2.1,
     (if s1.trig == .siRequest then [RaOutput.ackSiRequest]
      else [.setCRnti m.successCRnti, .processTimingAdvance m.successTaCommand] ++ power) ++
-    [.deliverSuccessRarFields] ++ c.2.2)
+    [.deliverSuccessRarFields, .finishDisassembly] ++ c.2.2)
 
 /-- Reception of a MSGB (clause 5.1.4a): backoff, fallbackRAR, successRAR. -/
 def onMsgB (cfg : RaConfig) (s : RaState) (m : MsgBInfo) : RaStep :=
@@ -967,7 +974,10 @@ def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
   | .input (.initiate trig sp init f occ) =>
     let busy := match s.phase with | .idle | .done _ => false | _ => true
     let ltmCell := match trig with | .ltmCandidatePdcchOrder _ _ => true | _ => false
-    if (!sp || ltmCell) && !scellInitiationAllowed trig then (s, [], [.rejected])
+    let resumes := s.phase == .awaitPdcchOrder &&
+      (match trig, s.trig with | .pdcchOrder i, .pdcchOrder j => i == j | _, _ => false)
+    if resumes then startSelection cfg { s with facts := f, occ := occ }
+    else if (!sp || ltmCell) && !scellInitiationAllowed trig then (s, [], [.rejected])
     else if busy && !cfg.preferNewProcedure then (s, [], [])
     else initiateRa cfg s trig sp init f occ
   | .input (.facts f) => ({ s with facts := f }, [], [])
@@ -1001,8 +1011,9 @@ def raHandle (cfg : RaConfig) (_ctx : TCtx RaTimer) (s : RaState) :
   | .input (.rar r) => if s.phase == .awaitMsg2 then onRar cfg s r else (s, [], [])
   | .input (.msgB m) => if s.phase == .awaitMsgB then onMsgB cfg s m else (s, [], [])
   | .input (.msgBCRnti p) => if s.phase == .awaitMsgB then onMsgBCRnti s p else (s, [], [])
+  -- the initial transmission of Msg3, or a HARQ retransmission: (re)start the timer
   | .input .msg3Transmitted =>
-    if s.phase == .awaitMsg3Tx then
+    if s.phase == .awaitMsg3Tx || s.phase == .awaitContentionResolution then
       let plan := crTimerPlan s.facts.msg3PuschRepTypeA s.facts.ntn
       ({ s with phase := .awaitContentionResolution },
        [.start .raContentionResolutionTimer

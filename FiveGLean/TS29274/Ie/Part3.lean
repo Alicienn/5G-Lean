@@ -29,7 +29,6 @@ def lengthBetween (lo hi n : Nat) : Bool := decide (lo ≤ n) && decide (n ≤ h
 /-! ## Features, timers and priorities -/
 
 /-- Node Features (clause 8.83): the Supported-Features bit mask of octet 5. -/
-@[req "REQ-29274-8.83-001"]
 def nodeFeatures : IeDef := { type := 152, layout := [flags] }
 
 /-- Features of Table 8.83-1, bits 1 to 8 of octet 5. -/
@@ -38,13 +37,11 @@ inductive NodeFeature where
   deriving DecidableEq, Repr
 
 /-- Bit of a feature in octet 5. -/
-@[req "REQ-29274-8.83-002" "REQ-29274-8.83-003" "REQ-29274-8.83-004" "REQ-29274-8.83-005"]
 def NodeFeature.bit : NodeFeature → Nat
   | .prn => 1 | .mabr => 2 | .ntsr => 3 | .ciot => 4
   | .s1un => 5 | .eth => 6 | .mtedt => 7 | .psset => 8
 
 /-- A feature is supported when its bit is set; spare bits change nothing. -/
-@[req "REQ-29274-8.83-006" "REQ-29274-8.83-007" "REQ-29274-8.83-008" "REQ-29274-8.83-009"]
 def NodeFeature.supported (f : NodeFeature) (vs : Env) : Bool := bitAt vs 0 f.bit
 
 /-- MBMS Time to Data Transfer (clause 8.84). -/
@@ -84,11 +81,11 @@ def arp : IeDef := { type := 155, layout := [flags 0x7D] }
 def epcTimer : IeDef := { type := 156, layout := [uint 1] }
 
 /-- Signalling Priority Indication (clause 8.88): the LAPI flag. -/
-@[req "REQ-29274-8.88-001" "REQ-29274-8.88-002" "REQ-29274-8.88-003" "REQ-29274-8.88-004"]
+@[req "REQ-29274-8.88-001" "REQ-29274-8.88-002" "REQ-29274-8.88-004"]
 def signallingPriority : IeDef := { type := 157, layout := [flags 0x01] }
 
 /-- LAPI is 0 when the IE is applicable but absent. -/
-@[req "REQ-29274-8.88-005" "REQ-29274-8.88-006"]
+@[req "REQ-29274-8.88-003" "REQ-29274-8.88-005"]
 def lapi (ie : Option Ie) : Bool :=
   match ie.bind signallingPriority.decode with
   | some vs => bitAt vs 0 1
@@ -112,7 +109,7 @@ def additionalFlagsSrvcc : IeDef := { type := 160, layout := [flags 0x03] }
 
 /-- MDT Configuration (clause 8.93). Values are defined by TS 32.422; the
 presence flags of octet `s` govern the optional parameters. -/
-@[req "REQ-29274-8.93-001" "REQ-29274-8.93-002" "REQ-29274-8.93-007" "REQ-29274-8.93-008"]
+@[req "REQ-29274-8.93-001" "REQ-29274-8.93-002" "REQ-29274-8.93-007"]
 def mdtConfiguration : IeDef :=
   { type := 162,
     layout :=
@@ -127,20 +124,38 @@ def mdtConfiguration : IeDef :=
       -- the MDT PLMN list, when present, holds 1 to 16 PLMNs
       !bitAt v 8 4 || lengthBetween 1 16 (itemsAt v 12).length }
 
-/-- The optional MDT parameters follow their presence flags. -/
-@[req "REQ-29274-8.93-003" "REQ-29274-8.93-004" "REQ-29274-8.93-005" "REQ-29274-8.93-006"]
+/-- The optional MDT parameters: field index and the bit of octet `s` (field 8)
+that announces it. -/
 def mdtOptionalFlags : List (Nat × Nat) := [(9, 1), (10, 2), (11, 3), (12, 4)]
+
+/-- Each optional MDT parameter is present exactly when its flag of octet `s`
+is set. -/
+@[req "REQ-29274-8.93-003" "REQ-29274-8.93-004" "REQ-29274-8.93-005" "REQ-29274-8.93-006"]
+theorem mdtConfiguration_presence (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] mdtConfiguration.layout vs = true)
+    (p : Nat × Nat) (hp : p ∈ mdtOptionalFlags) (v : Option Val) (hv : vs[p.1]? = some v) :
+    v.isSome = bitAt vs 8 p.2 := by
+  simp only [mdtOptionalFlags, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 9 ((uint 1).ifBit 8 1) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 10 ((uint 1).ifBit 8 2) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 11 ((uint 1).ifBit 8 3) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 12 ((counted 1 3).ifBit 8 4) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
 
 /-- Additional Protocol Configuration Options (clause 8.94): PCO, or ePCO when
 the ePDG supports Large APCO, from octet 3 of TS 24.008. -/
-@[req "REQ-29274-8.94-001" "REQ-29274-8.94-002" "REQ-29274-8.94-003"]
+@[req "REQ-29274-8.94-001"]
 def apco : IeDef := { type := 163, layout := [tailOctets] }
 
 /-- Absolute Time of MBMS Data Transfer (clause 8.95), NTP 64-bit format. -/
 def absoluteTimeMbmsDataTransfer : IeDef := { type := 164, layout := [uint 8] }
 
 /-- H(e)NB Information Reporting (clause 8.96): the FTI flag. -/
-@[req "REQ-29274-8.96-001" "REQ-29274-8.96-002" "REQ-29274-8.96-003"]
+@[req "REQ-29274-8.96-001"]
 def henbInformationReporting : IeDef := { type := 165, layout := [flags 0x01] }
 
 /-- IPv4 Configuration Parameters (clause 8.97): prefix length and default
@@ -149,11 +164,11 @@ def ip4cp : IeDef :=
   { type := 166, layout := [uint 1, octets 4], valid := fun (v : Env) => decide (numAt v 0 ≤ 32) }
 
 /-- Change to Report Flags (clause 8.98): SNCR bit 1, TZCR bit 2. -/
-@[req "REQ-29274-8.98-001" "REQ-29274-8.98-004" "REQ-29274-8.98-005" "REQ-29274-8.98-006"]
+@[req "REQ-29274-8.98-004" "REQ-29274-8.98-005"]
 def changeToReportFlags : IeDef := { type := 167, layout := [flags 0x03] }
 
 /-- A flag of an applicable but absent flags IE is 0; spare bits are masked. -/
-@[req "REQ-29274-8.98-002" "REQ-29274-8.98-003" "REQ-29274-8.98-007"]
+@[req "REQ-29274-8.98-003"]
 def flagOfIe (d : IeDef) (ie : Option Ie) (bit : Nat) : Bool :=
   match ie.bind d.decode with
   | some vs => bitAt vs 0 bit
@@ -171,7 +186,6 @@ inductive Action where
   deriving DecidableEq, Repr
 
 /-- Wire value of an action. -/
-@[req "REQ-29274-8.99-001" "REQ-29274-8.99-002" "REQ-29274-8.99-003"]
 def Action.code : Action → Nat
   | .none => 0 | .deactivation => 1 | .paging => 2 | .pagingStop => 3
 
@@ -194,13 +208,72 @@ def twanIdentifier : IeDef :=
        (sized 1).ifBit 0 5],
     valid := fun (v : Env) => decide ((bytesAt v 1).length ≤ 32) }
 
-/-- The BSSID is present exactly when BSSIDI is set, and similarly for the
-other optional TWAN fields. -/
-@[req "REQ-29274-8.100-006" "REQ-29274-8.100-007" "REQ-29274-8.100-008" "REQ-29274-8.100-010"]
+/-- The optional TWAN fields: field index and the bit of octet 5 (field 0)
+that announces it. -/
 def twanPresenceFlags : List (Nat × Nat) := [(2, 1), (3, 2), (4, 3), (5, 4), (6, 5), (7, 5), (8, 5)]
 
+/-- An optional TWAN field is present exactly when its flag of octet 5 is
+set. -/
+theorem twanIdentifier_presence (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] twanIdentifier.layout vs = true)
+    (p : Nat × Nat) (hp : p ∈ twanPresenceFlags) (v : Option Val) (hv : vs[p.1]? = some v) :
+    v.isSome = bitAt vs 0 p.2 := by
+  simp only [twanPresenceFlags, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 2 ((octets 6).ifBit 0 1) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 3 ((sized 1).ifBit 0 2) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 4 ((octets 3).ifBit 0 3) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 5 ((sized 1).ifBit 0 4) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 6 ((uint 1).ifBit 0 5) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 7 ((sized 1).ifBit 0 5) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 8 ((sized 1).ifBit 0 5) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+
+/-- The BSSID is present exactly when BSSIDI is set. -/
+@[req "REQ-29274-8.100-006" "REQ-29274-8.100-007" "REQ-29274-8.100-008"]
+theorem twanIdentifier_bssid (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] twanIdentifier.layout vs = true)
+    (v : Option Val) (hv : vs[2]? = some v) : v.isSome = bitAt vs 0 1 :=
+  twanIdentifier_presence vs h (2, 1) (by decide) v hv
+
+/-- The Civic Address field is present exactly when CIVAI is set. -/
+@[req "REQ-29274-8.100-010" "REQ-29274-8.100-011"]
+theorem twanIdentifier_civicAddress (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] twanIdentifier.layout vs = true)
+    (v : Option Val) (hv : vs[3]? = some v) : v.isSome = bitAt vs 0 2 :=
+  twanIdentifier_presence vs h (3, 2) (by decide) v hv
+
+/-- The TWAN PLMN-ID and the Operator Name are present exactly when PLMNI and
+OPNAI are set. -/
+@[req "REQ-29274-8.100-014" "REQ-29274-8.100-018"]
+theorem twanIdentifier_operator (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] twanIdentifier.layout vs = true)
+    (plmn name : Option Val) (hp : vs[4]? = some plmn) (hn : vs[5]? = some name) :
+    plmn.isSome = bitAt vs 0 3 ∧ name.isSome = bitAt vs 0 4 :=
+  ⟨twanIdentifier_presence vs h (4, 3) (by decide) plmn hp,
+    twanIdentifier_presence vs h (5, 4) (by decide) name hn⟩
+
+/-- The Relay Identity and Circuit-ID fields are present when LAII is set. -/
+@[req "REQ-29274-8.100-021"]
+theorem twanIdentifier_relay (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] twanIdentifier.layout vs = true)
+    (p : Nat × Nat) (hp : p ∈ [(6, 5), (7, 5), (8, 5)])
+    (v : Option Val) (hv : vs[p.1]? = some v) (hl : bitAt vs 0 5 = true) : v.isSome = true := by
+  have hm : p ∈ twanPresenceFlags := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
+  have h5 : p.2 = 5 := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> rfl
+  rw [twanIdentifier_presence vs h p hm v hv, h5, hl]
+
 /-- Relay Identity Type values of Table 8.100-1. -/
-@[req "REQ-29274-8.100-011" "REQ-29274-8.100-014" "REQ-29274-8.100-018" "REQ-29274-8.100-021"]
 def relayIdentityTypes : List Nat := [0, 1]
 
 /-- ULI Timestamp (clause 8.101), NTP seconds. -/
@@ -235,7 +308,6 @@ theorem RanNasProtocol.ofCode_code (p : RanNasProtocol) : ofCode? p.code = some 
 
 /-- RAN/NAS Cause (clause 8.103): protocol type (bits 8 to 5), cause type
 (bits 4 to 1), then the cause value. -/
-@[req "REQ-29274-8.103-002" "REQ-29274-8.103-003"]
 def ranNasCause : IeDef := { type := 172, layout := [uint 1, tailOctets] }
 
 /-- Cause value of an RAN/NAS Cause field: one octet for S1-AP, EMM and ESM,
@@ -247,7 +319,7 @@ def ranNasCauseValue? : RanNasProtocol → List UInt8 → Option Nat
   | _, _ => none
 
 /-- The Cause Type is a RAN cause group for S1-AP and ignored otherwise. -/
-@[req "REQ-29274-8.103-005" "REQ-29274-8.103-008" "REQ-29274-8.103-011" "REQ-29274-8.103-014"]
+@[req "REQ-29274-8.103-008" "REQ-29274-8.103-011" "REQ-29274-8.103-014"]
 def ranNasCauseType? (p : RanNasProtocol) (octet : Nat) : Option Nat :=
   if p = .s1ap then some (octet % 16) else none
 
@@ -267,24 +339,24 @@ def cnOperatorSelectionEntity : IeDef := { type := 173, layout := [flags 0x03] }
 def selectionEntity (v : Nat) : Nat := if v = 0 then 0 else 1
 
 /-- Trusted WLAN Mode Indication (clause 8.105): SCM bit 1, MCM bit 2. -/
-@[req "REQ-29274-8.105-001" "REQ-29274-8.105-002" "REQ-29274-8.105-003" "REQ-29274-8.105-004"]
+@[req "REQ-29274-8.105-001" "REQ-29274-8.105-002"]
 def trustedWlanMode : IeDef := { type := 174, layout := [flags 0x03] }
 
 /-- Node Number (clause 8.106): a non-empty ISDN-AddressString of TS 29.002. -/
-@[req "REQ-29274-8.106-001" "REQ-29274-8.106-002" "REQ-29274-8.106-005" "REQ-29274-8.106-003"]
+@[req "REQ-29274-8.106-001" "REQ-29274-8.106-005"]
 def nodeNumber : IeDef :=
   { type := 175, layout := [sized 1],
     valid := fun (v : Env) => !(bytesAt v 0).isEmpty }
 
 /-- SGSN, MME and MSC numbers are international E.164 numbers in that format. -/
-@[req "REQ-29274-8.106-004" "REQ-29274-8.106-006" "REQ-29274-8.106-007" "REQ-29274-8.106-010"]
+@[req "REQ-29274-8.106-004" "REQ-29274-8.106-007" "REQ-29274-8.106-010"]
 def internationalNumber (n : List UInt8) : Bool :=
   match n with
   | a :: _ => (a.toNat / 16) % 8 == 1
   | [] => false
 
 /-- Node Identifier (clause 8.107): Diameter name and realm. -/
-@[req "REQ-29274-8.107-001" "REQ-29274-8.107-002"]
+@[req "REQ-29274-8.107-001"]
 def nodeIdentifier : IeDef := { type := 176, layout := [sized 1, sized 1] }
 
 /-- Kinds of identifier that require a name and a realm. -/
@@ -292,11 +364,6 @@ def nodeIdentifier : IeDef := { type := 176, layout := [sized 1, sized 1] }
 def mmeSgsnIdentifierOk (vs : Env) : Bool := !(bytesAt vs 0).isEmpty && !(bytesAt vs 1).isEmpty
 
 /-! ## Presence reporting areas -/
-
-/-- Fixed-size entries of one list of a Presence Reporting Area Action: size in
-octets of a TAI, eNodeB, ECGI, RAI, SAI or CGI entry. -/
-@[req "REQ-29274-8.108-009" "REQ-29274-8.108-011" "REQ-29274-8.108-013" "REQ-29274-8.108-015"]
-def praEntrySizes : List Nat := [5, 6, 7, 7, 7, 7, 7]
 
 /-- Check the area elements (octets 9 onwards): the six count octets, the lists
 in the order TAI, Macro eNodeB, Home eNodeB, ECGI, RAI, SAI, CGI, then the
@@ -315,28 +382,38 @@ def praElementsOk : List UInt8 → Bool
     | [] => false
   | _ => false
 
+/-- A valid list has exactly the octets that the counts announce, so a count of
+zero leaves its list absent. -/
+@[req "REQ-29274-8.108-018" "REQ-29274-8.108-020" "REQ-29274-8.108-022" "REQ-29274-8.108-024"]
+theorem praElementsOk_length (a mm hm ec sai cgi : UInt8) (rest : List UInt8)
+    (h : praElementsOk (a :: mm :: hm :: ec :: sai :: cgi :: rest) = true) :
+    ∃ x ext, rest.drop (a.toNat / 16 * 5 + mm.toNat % 64 * 6 + hm.toNat % 64 * 7 +
+        ec.toNat % 64 * 7 + a.toNat % 16 * 7 + sai.toNat % 64 * 7 + cgi.toNat % 64 * 7) =
+      x :: ext ∧ ext.length = x.toNat % 64 * 6 := by
+  simp only [praElementsOk] at h
+  split at h
+  · rename_i x ext e
+    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    exact ⟨x, ext, e, h.2⟩
+  · exact absurd h Bool.false_ne_true
+
 /-- Presence Reporting Area Action (clause 8.108): INAPRA (bit 4) and action
 (bits 3 to 1), the PRA identifier and optionally the area elements. -/
-@[req "REQ-29274-8.108-001" "REQ-29274-8.108-002" "REQ-29274-8.108-003" "REQ-29274-8.108-004"]
+@[req "REQ-29274-8.108-005" "REQ-29274-8.108-006" "REQ-29274-8.108-008"]
 def praAction : IeDef :=
   { type := 177,
     layout := [flags 0x0F, octets 3, tailOctets],
     valid := fun (v : Env) =>
       lengthBetween 1 3 (numAt v 0 % 8) && praElementsOk (bytesAt v 2) }
 
-/-- The area identifier is mandatory for the three actions; the counts give at
-most 15 TAIs and RAIs and 63 entries of the other kinds. -/
-@[req "REQ-29274-8.108-005" "REQ-29274-8.108-006" "REQ-29274-8.108-007" "REQ-29274-8.108-008"]
-def praMaxEntries : List Nat := [15, 63, 63, 63, 15, 63, 63]
-
-/-- At most one of IPRA (bit 1), OPRA (bit 2) and INAPRA (bit 4) is set. -/
+/-- Exactly one of IPRA (bit 1), OPRA (bit 2) and INAPRA (bit 4) is set. -/
 @[req "REQ-29274-8.109-013"]
 def praStateOk (flagsNibble : Nat) : Bool :=
-  decide (([0, 1, 3].filter (flagsNibble.testBit ·)).length ≤ 1)
+  decide (([0, 1, 3].filter (flagsNibble.testBit ·)).length = 1)
 
 /-- Additional PRA entries of a PRA Set: three identifier octets and a flag
 octet; the APRA flag (bit 3) announces the next one. -/
-@[req "REQ-29274-8.109-005" "REQ-29274-8.109-006" "REQ-29274-8.109-007" "REQ-29274-8.109-008"]
+@[req "REQ-29274-8.109-005" "REQ-29274-8.109-006" "REQ-29274-8.109-007"]
 def praAdditionalOk : Bool → List UInt8 → Bool
   | false, [] => true
   | true, _ :: _ :: _ :: f :: rest =>
@@ -346,18 +423,13 @@ def praAdditionalOk : Bool → List UInt8 → Bool
 /-- Presence Reporting Area Information (clause 8.109): identifier, INAPRA,
 APRA, OPRA and IPRA flags, then the additional entries. An inactive PRA Set has
 no additional entry. -/
-@[req "REQ-29274-8.109-001" "REQ-29274-8.109-002" "REQ-29274-8.109-004" "REQ-29274-8.109-009"]
+@[req "REQ-29274-8.109-001" "REQ-29274-8.109-002" "REQ-29274-8.109-009"]
 def praInformation : IeDef :=
   { type := 178,
     layout := [octets 3, flags 0x0F, tailOctets],
     valid := fun (v : Env) =>
       praStateOk (numAt v 1) && !(bitAt v 1 4 && bitAt v 1 3) &&
         praAdditionalOk (bitAt v 1 3) (bytesAt v 2) }
-
-/-- The identifier field carries the PRA or PRA Set identifier, and the flags
-say where the UE is. -/
-@[req "REQ-29274-8.109-003" "REQ-29274-8.109-010" "REQ-29274-8.109-011" "REQ-29274-8.109-012"]
-def praFlags : List (String × Nat) := [("IPRA", 1), ("OPRA", 2), ("APRA", 3), ("INAPRA", 4)]
 
 /-! ## Capacity, paging and numbers -/
 
@@ -367,8 +439,12 @@ def metric : IeDef := { type := 182, layout := [uint 1] }
 /-- Sequence Number (clause 8.114). -/
 def sequenceNumberIe : IeDef := { type := 183, layout := [uint 4] }
 
+/-- The relative capacity of clause 8.115: values outside 1 to 100 are read
+as 0. -/
+@[req "REQ-29274-8.115-001" "REQ-29274-8.115-002"]
+def apnRelativeCapacity (v : Nat) : Nat := percentage 1 v
+
 /-- APN and Relative Capacity (clause 8.115). -/
-@[req "REQ-29274-8.115-001" "REQ-29274-8.115-002" "REQ-29274-8.115-003"]
 def apnAndRelativeCapacity : IeDef := { type := 184, layout := [uint 1, sized 1] }
 
 /-- WLAN Offloadability Indication (clause 8.116): UTRAN bit 1, E-UTRAN bit 2. -/
@@ -381,7 +457,7 @@ def pagingAndServiceInformation : IeDef :=
   { type := 186, layout := [flags 0x0F, flags 0x01, (flags 0x3F).ifBit 1 1] }
 
 /-- Without PPI the Paging Policy Indication octet is absent. -/
-@[req "REQ-29274-8.117-005" "REQ-29274-8.117-006"]
+@[req "REQ-29274-8.117-005"]
 def pagingPolicy? (vs : Env) : Option Nat := if bitAt vs 1 1 then some (numAt vs 2) else none
 
 /-- Integer Number (clause 8.118): the Length field gives the size. -/
@@ -429,10 +505,6 @@ def monitoringReferenceId? (flagsNibble : Nat) (vs : Env) : Option Nat :=
     if 8 ≤ (bytesAt vs 3).length then some (Bytes.beDecode ((bytesAt vs 3).take 8)) else none
   else some (numAt vs 0)
 
-/-- Events the source MME or SGSN asks the target to report. -/
-@[req "REQ-29274-8.120-004" "REQ-29274-8.120-005" "REQ-29274-8.120-006"]
-def monitoringNotifyBits : List (String × Nat) := [("NSUR", 1), ("NSUI", 2), ("NSCF", 3)]
-
 /-- ECGI List (clause 8.121): a count and that many 7-octet ECGIs. -/
 @[req "REQ-29274-8.121-001" "REQ-29274-8.121-002" "REQ-29274-8.121-003" "REQ-29274-8.121-004"]
 def ecgiList : IeDef := { type := 190, layout := [counted 2 7] }
@@ -444,12 +516,7 @@ def remoteUserId : IeDef :=
   { type := 192,
     layout := [flags 0x03, sized 1, (sized 1).ifBit 0 1, (sized 1).ifBit 0 2] }
 
-/-- The identities are coded as in the IMSI, MSISDN and MEI IEs: TBCD. -/
-@[req "REQ-29274-8.123-005" "REQ-29274-8.123-006" "REQ-29274-8.123-007"]
-def remoteIdentityOk (b : List UInt8) : Bool := tbcdValid 0 b
-
 /-- Remote UE IP information (clause 8.124), coded as in TS 24.301. -/
-@[req "REQ-29274-8.124-001"]
 def remoteUeIpInformation : IeDef := { type := 193, layout := [tailOctets] }
 
 /-- CIoT Optimizations Support Indication (clause 8.125): SGNIPDN bit 1,
@@ -460,22 +527,22 @@ def ciotOptimizationsSupport : IeDef := { type := 194, layout := [flags 0x0F] }
 
 /-- Header Compression Configuration (clause 8.127): ROHC profile bit map and
 MAX_CID. -/
-@[req "REQ-29274-8.127-001" "REQ-29274-8.127-002" "REQ-29274-8.127-004"]
+@[req "REQ-29274-8.127-001" "REQ-29274-8.127-004"]
 def headerCompressionConfiguration : IeDef :=
   { type := 196, layout := [flags, flags, uint 2],
     valid := fun (v : Env) => decide (1 ≤ numAt v 2) && decide (numAt v 2 ≤ 16383) }
 
-/-- The No Compression profile is always allowed, whatever the bit map. -/
+/-- The No Compression profile is allowed as soon as one bit of the two ROHC
+profile octets is set. -/
 @[req "REQ-29274-8.127-003"]
-def rohcProfileAllowed (bitSet : Bool) (noCompression : Bool) : Bool := noCompression || bitSet
+def noCompressionAllowed (profiles₁ profiles₂ : Nat) : Bool := profiles₁ != 0 || profiles₂ != 0
 
 /-- Extended Protocol Configuration Options (clause 8.128), coded as in
 TS 24.301 from octet 4. -/
-@[req "REQ-29274-8.128-001"]
 def epco : IeDef := { type := 197, layout := [tailOctets] }
 
 /-- Serving PLMN Rate Control (clause 8.129): uplink and downlink limits. -/
-@[req "REQ-29274-8.129-001" "REQ-29274-8.129-004"]
+@[req "REQ-29274-8.129-002"]
 def servingPlmnRateControl : IeDef :=
   { type := 198, layout := [uint 2, uint 2],
     valid := fun (v : Env) =>
@@ -483,7 +550,7 @@ def servingPlmnRateControl : IeDef :=
         (numAt v 1 == 0 || decide (10 < numAt v 1)) }
 
 /-- A rate of zero means that Serving PLMN Rate Control does not apply. -/
-@[req "REQ-29274-8.129-002" "REQ-29274-8.129-003"]
+@[req "REQ-29274-8.129-003"]
 def rateLimit? (v : Nat) : Option Nat := if v = 0 then none else some v
 
 /-- Counter (clause 8.130): NTP time stamp and counter. -/
@@ -497,31 +564,31 @@ def mappedUeUsageType : IeDef := { type := 200, layout := [uint 2] }
 /-- Secondary RAT Usage Data Report (clause 8.132): flags IRPGW (bit 1), IRSGW
 and SRUDN (bit 3), RAT type, EBI, start and end times, downlink and uplink
 octet counts and, with SRUDN, the NGAP transfer container. -/
-@[req "REQ-29274-8.132-001" "REQ-29274-8.132-002" "REQ-29274-8.132-003" "REQ-29274-8.132-004"]
+@[req "REQ-29274-8.132-002" "REQ-29274-8.132-003" "REQ-29274-8.132-011" "REQ-29274-8.132-012"]
 def secondaryRatUsageDataReport : IeDef :=
   { type := 201,
     layout := [flags 0x07, uint 1, flags 0x0F, uint 4, uint 4, uint 8, uint 8,
       (sized 1).ifBit 0 3] }
 
 /-- Which gateways store a usage report. -/
-@[req "REQ-29274-8.132-005" "REQ-29274-8.132-006" "REQ-29274-8.132-007" "REQ-29274-8.132-008"]
+@[req "REQ-29274-8.132-005"]
 def usageReportForSgw (vs : Env) : Bool := bitAt vs 0 2
 
 /-- The SGW forwards the report to the PGW when IRPGW is set. -/
-@[req "REQ-29274-8.132-009" "REQ-29274-8.132-010" "REQ-29274-8.132-011" "REQ-29274-8.132-012"]
+@[req "REQ-29274-8.132-008" "REQ-29274-7.3.14-046"]
 def usageReportForPgw (vs : Env) : Bool := bitAt vs 0 1
 
 /-- UP Function Selection Indication Flags (clause 8.133): DCNR bit 1. -/
-@[req "REQ-29274-8.133-001" "REQ-29274-8.133-005" "REQ-29274-8.133-006" "REQ-29274-8.133-007"]
+@[req "REQ-29274-8.133-001" "REQ-29274-8.133-005" "REQ-29274-8.133-006"]
 def upFunctionSelectionFlags : IeDef := { type := 202, layout := [flags 0x01] }
 
 /-- DCNR is read through `flagOfIe`, so an absent IE or a spare bit reads 0. -/
-@[req "REQ-29274-8.133-002" "REQ-29274-8.133-003" "REQ-29274-8.133-004"]
+@[req "REQ-29274-8.133-004" "REQ-29274-8.133-007"]
 def dcnrRequested (ie : Option Ie) : Bool := flagOfIe upFunctionSelectionFlags ie 1
 
 /-- Maximum Packet Loss Rate (clause 8.134): UL flag (bit 1), DL flag (bit 2)
 and rates in tenths of percent. -/
-@[req "REQ-29274-8.134-001" "REQ-29274-8.134-004" "REQ-29274-8.134-007" "REQ-29274-8.134-008"]
+@[req "REQ-29274-8.134-001" "REQ-29274-8.134-004" "REQ-29274-8.134-007"]
 def maximumPacketLossRate : IeDef :=
   { type := 203, layout := [flags 0x03, (uint 2).ifBit 0 1, (uint 2).ifBit 0 2],
     valid := fun (v : Env) =>
@@ -583,28 +650,46 @@ flow sends both rates as zero. -/
 def pc5Rates (gbr : Bool) (guaranteedBps maximumBps : Nat) : Nat × Nat :=
   if gbr then (kbpsOfBps guaranteedBps, kbpsOfBps maximumBps) else (0, 0)
 
+/-- IPv4 address field of the SGi PtP tunnel address: four octets, present with
+the V4 bit. -/
+@[req "REQ-29274-8.144-006"]
+def sgiPtpIpv4 : Slot := (octets 4).ifBit 0 1
+
+/-- IPv6 prefix and interface identifier: sixteen octets, present with the V6
+bit. -/
+@[req "REQ-29274-8.144-007"]
+def sgiPtpIpv6 : Slot := (octets 16).ifBit 0 2
+
+/-- UDP port number: two octets, present with the Port bit. -/
+@[req "REQ-29274-8.144-008"]
+def sgiPtpPort : Slot := (uint 2).ifBit 0 3
+
 /-- SGi PtP Tunnel Address (clause 8.144): V4 (bit 1), V6 (bit 2) and Port
 (bit 3); at most one address family. -/
 @[req "REQ-29274-8.144-001" "REQ-29274-8.144-002" "REQ-29274-8.144-003" "REQ-29274-8.144-004"]
 def sgiPtpTunnelAddress : IeDef :=
   { type := 213,
-    layout := [flags 0x07, (octets 4).ifBit 0 1, (octets 16).ifBit 0 2, (uint 2).ifBit 0 3],
+    layout := [flags 0x07, sgiPtpIpv4, sgiPtpIpv6, sgiPtpPort],
     valid := fun (v : Env) => !(bitAt v 0 1 && bitAt v 0 2) }
 
-/-- The fields follow the flags in network byte order. -/
-@[req "REQ-29274-8.144-005" "REQ-29274-8.144-006" "REQ-29274-8.144-007" "REQ-29274-8.144-008"]
-def sgiPtpFieldFlags : List (Nat × Nat) := [(1, 1), (2, 2), (3, 3)]
+/-- The Port Number field is present exactly when the Port bit is set. -/
+@[req "REQ-29274-8.144-005"]
+theorem sgiPtp_portPresence (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] sgiPtpTunnelAddress.layout vs = true)
+    (v : Option Val) (hv : vs[3]? = some v) : v.isSome = bitAt vs 0 3 := by
+  have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 3 ((uint 2).ifBit 0 3) v rfl hv
+  simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
 
 /-- PGW FQDN (clause 8.146): DNS labels without the trailing zero octet. -/
-@[req "REQ-29274-8.146-001" "REQ-29274-8.146-002" "REQ-29274-8.146-003"]
+@[req "REQ-29274-8.146-002"]
 def pgwFqdn : IeDef := { type := 215, layout := [tailOctets] }
 
 /-- Group Id (clause 8.147), coded as in TS 29.244. -/
-@[req "REQ-29274-8.147-001" "REQ-29274-8.147-002"]
+@[req "REQ-29274-8.147-001"]
 def groupId : IeDef := { type := 216, layout := [tailOctets] }
 
 /-- PSCell ID (clause 8.148): PLMN and the 36-bit NR Cell Identity. -/
-@[req "REQ-29274-8.148-001" "REQ-29274-8.148-002" "REQ-29274-8.148-003" "REQ-29274-8.148-004"]
+@[req "REQ-29274-8.148-001" "REQ-29274-8.148-003" "REQ-29274-8.148-004"]
 def psCellId : IeDef :=
   { type := 217, layout := [octets 3, flags 0x0F, uint 4] }
 
@@ -655,16 +740,52 @@ def mdtConfigurationNr : IeDef :=
       (!bitAt v 9 5 || lengthBetween 1 3 (bytesAt v 14).length) &&
         (!bitAt v 9 6 || lengthBetween 1 16 (itemsAt v 15).length) }
 
-/-- Optional NR MDT parameters and the flag bit that announces each. -/
-@[req "REQ-29274-8.153-003" "REQ-29274-8.153-004" "REQ-29274-8.153-005" "REQ-29274-8.153-006"]
-def mdtNrOptionalFlags : List (Nat × Nat) := [(10, 1), (11, 2), (12, 3), (13, 4)]
+/-- The optional NR MDT parameters: field index and the bit of octet `c`
+(field 9) that announces it. -/
+def mdtNrOptionalFlags : List (Nat × Nat) :=
+  [(10, 1), (11, 2), (12, 3), (13, 4), (14, 5), (15, 6)]
 
-/-- Sensor measurement and PLMN lists, announced by SMI and PLI. -/
-@[req "REQ-29274-8.153-007" "REQ-29274-8.153-009" "REQ-29274-8.153-010" "REQ-29274-8.153-012"]
-def mdtNrListFlags : List (Nat × Nat) := [(14, 5), (15, 6)]
+/-- Each optional NR MDT parameter is present exactly when its flag of octet `c`
+is set. -/
+theorem mdtConfigurationNr_presence (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] mdtConfigurationNr.layout vs = true)
+    (p : Nat × Nat) (hp : p ∈ mdtNrOptionalFlags) (v : Option Val) (hv : vs[p.1]? = some v) :
+    v.isSome = bitAt vs 9 p.2 := by
+  simp only [mdtNrOptionalFlags, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 10 ((uint 1).ifBit 9 1) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 11 ((uint 1).ifBit 9 2) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 12 ((uint 1).ifBit 9 3) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 13 ((uint 1).ifBit 9 4) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 14 ((sized 1).ifBit 9 5) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+  · have := FiveGLean.TS29244.Ie.wfFrom_isSome _ [] vs h 15 ((counted 1 3).ifBit 9 6) v rfl hv
+    simpa [Slot.ifBit, Slot.when, bitAt, numAt, List.getElem?_take] using this
+
+/-- The NR collection periods and the positioning method follow their flags. -/
+@[req "REQ-29274-8.153-003" "REQ-29274-8.153-004" "REQ-29274-8.153-005" "REQ-29274-8.153-006"]
+theorem mdtConfigurationNr_periods (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] mdtConfigurationNr.layout vs = true)
+    (p : Nat × Nat) (hp : p ∈ [(10, 1), (11, 2), (12, 3), (13, 4)])
+    (v : Option Val) (hv : vs[p.1]? = some v) : v.isSome = bitAt vs 9 p.2 :=
+  mdtConfigurationNr_presence vs h p
+    ((by decide : ∀ q ∈ [(10, 1), (11, 2), (12, 3), (13, 4)], q ∈ mdtNrOptionalFlags) p hp) v hv
+
+/-- The sensor measurement list and the MDT PLMN list follow their flags. -/
+@[req "REQ-29274-8.153-007" "REQ-29274-8.153-010"]
+theorem mdtConfigurationNr_lists (vs : Env)
+    (h : FiveGLean.TS29244.Ie.wfFrom [] mdtConfigurationNr.layout vs = true)
+    (p : Nat × Nat) (hp : p ∈ [(14, 5), (15, 6)])
+    (v : Option Val) (hv : vs[p.1]? = some v) : v.isSome = bitAt vs 9 p.2 :=
+  mdtConfigurationNr_presence vs h p
+    ((by decide : ∀ q ∈ [(14, 5), (15, 6)], q ∈ mdtNrOptionalFlags) p hp) v hv
 
 /-- URI (clause 8.154): an RFC 3986 URI. -/
-@[req "REQ-29274-8.154-001" "REQ-29274-8.154-002"]
+@[req "REQ-29274-8.154-001"]
 def uri : IeDef := { type := 223, layout := [tailOctets] }
 
 #guard timerSeconds 0x21 = some 60

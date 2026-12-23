@@ -3,9 +3,13 @@
 
 Reads the converted specification in raw/29/29274 and build/requirements.json
 and writes FiveGLean/TS29274/Msg/Gen*.lean. Only table facts are emitted (IE
-names, type codes, instances, presence class, multiplicity) together with the
-requirement ids of the sentences stating them. No specification prose is
-copied.
+names, type codes, instances, presence class, multiplicity). The conditions of
+the "Condition / Comment" column are not formalized, so their sentences are not
+linked: a row links only a sentence that says nothing but that the IE may be
+repeated (`MULTI_ONLY`). No specification prose is copied.
+
+tools/check_gtpv2_tables.py compares the result with the .docx through another
+reader.
 
 Usage: python3 -I tools/gen_gtpv2_tables.py [leftovers.json]
 """
@@ -24,6 +28,24 @@ OUT = ROOT / "FiveGLean" / "TS29274" / "Msg"
 PRESENCE = {"M": "mandatory", "C": "conditional", "CO": "conditionalOptional", "O": "optional"}
 # IE Type column abbreviations that Table 8.1-1 spells differently.
 ALIASES = {"PTI": 100, "Local Distinguished Name (LDN)": 151, "Local Distinguished Name (LDN)Name": 151}
+
+
+# A cell states that several IEs of the row may be present.
+MULTI = re.compile(
+    r"[Ss]everal (IEs|instances|occurrences)|[Mm]ultiple (IEs|instances|occurrences)|"
+    r"[Mm]ore than one IE |[Oo]ne or (more|multiple) (IEs|instances)|"
+    r"[Oo]ne IE [^.]{0,60}(shall|may) be included (per|for each)|to represent a list of IEs")
+# A sentence that says nothing else: no condition, interface or value.
+MULTI_ONLY = re.compile(
+    r"(?:Several IEs with (?:the same|this) "
+    r"(?:type and (?:same )?instance values?|IE type(?: and Instance)?) (?:may|shall) be "
+    r"(?:included|present)(?: as necessary)?,? (?:as necessary )?to (?:represent|request) .*"
+    r"|More than one IE with this type and instance values may be included to represent .*"
+    r"|All LBI IEs shall have the same type and instance value to represent a list of IEs.*"
+    r"|One IE shall be included per (?:PRA|Presence Reporting Area) to be started, stopped or "
+    r"modified\."
+    r"|One IE with this type and instance value shall be included per EPS Bearers ID reported in "
+    r"the message.*)")
 
 
 def clean(cell):
@@ -90,8 +112,8 @@ def html_grid(table):
 def tables(clause):
     """(caption, rows) for every captioned table of a clause."""
     text = (RAW / f"{clause}.md").read_text()
-    captions = [(m.start(), m[2].strip()) for m in
-                re.finditer(r"^(?:T )?Table ([0-9.]+-\d+[A-Z]?)\s*:\s*(.*)$", text, re.M)]
+    captions = [(m.start(), m[2].strip().rstrip("*").strip()) for m in
+                re.finditer(r"^(?:\*\*)?(?:T )?Table (\d[0-9a-z.]*(?:-\d+[A-Z]?)?)\s*:\s*(.*)$", text, re.M)]
     found = []
     for m in re.finditer(r"<table.*?</table>", text, re.S):
         found.append((m.start(), list(html_grid(m[0]))))
@@ -109,9 +131,17 @@ def tables(clause):
 
 def elements(rows):
     """IE rows: (name, presence, condition, ie type, instance, continuation)."""
-    previous = None
+    previous, columns = None, None
     for row in rows:
         cells = [t for t, _ in row]
+        if cells and cells[0].startswith("Information element"):
+            # Columns of zero width make some tables repeat every cell.
+            first = [i for i, text in enumerate(cells) if i == 0 or text != cells[i - 1]]
+            columns = first if len(first) < len(cells) and len(first) >= 5 else None
+            continue
+        if columns:
+            row = [row[i] for i in columns if i < len(row)]
+            cells = [t for t, _ in row]
         if len(cells) == 6 and cells[3] == "":
             del row[3], cells[3]
         if len(cells) < 5:
@@ -167,10 +197,6 @@ def attr(ids):
     return "@[req " + " ".join(f'"{i}"' for i in ids) + "]\n" if ids else ""
 
 
-def chunks(items, n=4):
-    return [items[i:i + n] for i in range(0, len(items), n)]
-
-
 def ident(name, used):
     words = re.findall(r"[A-Za-z0-9]+", name.replace("'", ""))
     words = words or ["element"]
@@ -182,6 +208,56 @@ def ident(name, used):
         candidate, i = f"{base}{i}", i + 1
     used.add(candidate.lower())
     return candidate
+
+# A sentence that only states the multiplicity a row without `multiple` has.
+ONE_ONLY = re.compile(
+    r"When present, the (?:MME/S4-SGSN|SGW|TWAN/ePDG|ePDG) shall provide only one instance of this "
+    r"IE, representing its (?:node level load|overload) information\."
+    r"|Only one IE with this type and instance value shall be included and this shall represent "
+    r"the Default Bearer\.")
+# A sentence that only states that a mandatory row is included.
+PRESENT_ONLY = re.compile(
+    r"This IE shall be included to indicate the default bearer associated with the PDN "
+    r"connection\.")
+# A load or overload information sentence: who may send it, on which interfaces, when.
+IFS = r"(?P<ifs>S\d+[ab]?(?:(?:/| or )S\d+[ab]?)*)(?: interface)?,?"
+SENDER = r"(?P<sender>MME/S4-SGSN|SGW|PGW|TWAN/ePDG|ePDG)"
+ACCESS = (r"for the PLMN to which the access network node, i\.e\. [^.]*?(?:\.[^.]*?)??,? ?belongs")
+SCOPE = (r"(?P<scope>for the PLMN to which the PGW belongs|in the network|" + ACCESS + r")"
+         r"(?: \(see clause [\d.]+\))?\.")
+OVERLOAD = re.compile(
+    r"During an overload condition, the " + SENDER + r" may include this IE (?:over|on) the " + IFS +
+    r" if the overload control feature is supported by the (?P=sender) and (?:and )?is activated "
+    + SCOPE)
+LOAD = re.compile(
+    r"The " + SENDER + r" may include this IE,? (?:over|on) the " + IFS +
+    r"(?:, providing (?:its node level|(?P<apn>APN level)) load information,)? if the "
+    r"(?:APN level )?load control feature is supported by the (?P=sender) and is activated "
+    + SCOPE)
+ACTIVATED = {"for the PLMN to which the PGW belongs": "activatedForPgwPlmn",
+             "in the network": "activatedInNetwork"}
+
+
+def inclusion(sentence):
+    """(parameters, interfaces, sender) of an inclusion rule, or None."""
+    match = OVERLOAD.fullmatch(sentence) or LOAD.fullmatch(sentence)
+    if not match:
+        return None
+    overload = match.re is OVERLOAD
+    apn = not overload and match["apn"]
+    supported = "overloadSupported" if overload else "apnLoadSupported" if apn else "loadSupported"
+    params = [supported, ACTIVATED.get(match["scope"], "activatedForAccessPlmn")]
+    if overload:
+        params.append("overloaded")
+    return params, re.findall(r"S\d+[ab]?", match["ifs"]), match["sender"]
+
+
+def rule(name, label, rid, params, ifs, sender):
+    items = ", ".join(f'"{i}"' for i in ifs)
+    return (f"/-- {label}: whether the {sender} may include it on an interface. -/\n"
+            f'@[req "{rid}"]\n'
+            f"def {name}Allowed\n    ({' '.join(params)} : Bool) (interface : String) : Bool :=\n"
+            f"  {' && '.join(params)} &&\n    [{items}].contains interface\n")
 
 
 def generate(clause, known, types, used_tables, unresolved, leftovers):
@@ -208,12 +284,12 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
             last = ies[-1] if ies else None
             if last and (cont or (last["code"], last["ins"], norm(last["name"])) ==
                          (code, int(ins), norm(name))):
-                last["conds"].append({"p": p, "text": cond, "reqs": []})
+                last["conds"].append({"p": p, "text": cond})
                 continue
             if p is None:
                 continue
-            ies.append({"name": name, "code": code, "ins": int(ins),
-                        "conds": [{"p": p, "text": cond, "reqs": []}]})
+            ies.append({"name": name, "code": code, "ins": int(ins), "reqs": [], "multi": False,
+                        "conds": [{"p": p, "text": cond}]})
         t["ies"] = ies
     flat = [(t, ie, c) for t in tabs for ie in t["ies"] for c in ie["conds"]]
     cursor = 0
@@ -228,11 +304,19 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
             leftovers.append((rid, sentence))
             continue
         cursor = hit
-        flat[hit][2]["reqs"].append(rid)
-        if re.search(r"[Ss]everal (IEs|instances)|multiple (IEs|instances) (of|with)|"
-                     r"[Oo]ne or (more|multiple) (IEs|instances)|[Mm]ultiple (occurrences|IEs)",
-                     sentence):
-            flat[hit][1]["multi"] = True
+        row = flat[hit][1]
+        if found := inclusion(sentence):
+            row.setdefault("rules", []).append((rid, found))
+        elif MULTI_ONLY.fullmatch(sentence):
+            row["multi"] = True
+            row["reqs"].append(rid)
+        elif ONE_ONLY.fullmatch(sentence):
+            if row["multi"] or any(MULTI.search(c["text"]) for c in row["conds"]):
+                sys.exit(f"{rid}: a repeatable row cannot state a single instance")
+            row["reqs"].append(rid)
+        elif PRESENT_ONLY.fullmatch(sentence) and \
+                next((c["p"] for c in row["conds"] if c["p"]), "O") == "M":
+            row["reqs"].append(rid)
     out = []
     for t in tabs:
         name = re.sub(r"\s*\(.*?\)", "", t["caption"])
@@ -244,25 +328,22 @@ def generate(clause, known, types, used_tables, unresolved, leftovers):
         out.append(f"/-! ## {name} -/\n")
         out.append(f"namespace {tname}\n")
         for ie in t["ies"]:
-            if any(re.search(r"[Ss]everal (IEs|instances) with|[Mm]ultiple (IEs|instances)|"
-                             r"one or more (IEs|instances)|[Ss]everal occurrences", c["text"])
-                   for c in ie["conds"]):
-                ie["multi"] = True
+            multi = ""
+            if ie["multi"] or any(MULTI.search(c["text"]) for c in ie["conds"]):
+                multi = ", multiple := true"
             rname = ident(ie["name"], used)
             row_names.append(rname)
             first = next((c["p"] for c in ie["conds"] if c["p"]), "O")
-            multi = ", multiple := true" if ie.get("multi") else ""
-            out.append(f"/-- {ie['name']}. -/\ndef {rname} : Row :=\n  {{ ieType := {ie['code']}, "
-                       f"inst := {ie['ins']}, presence := .{PRESENCE[first]}{multi} }}\n")
-            presence = first
-            k = 0
-            for c in ie["conds"]:
-                presence = c["p"] or presence
-                for group in chunks(c["reqs"]):
-                    k += 1
-                    cname = ident(f"{rname} condition {k}", used)
-                    out.append(f"{attr(group)}def {cname} : Condition :=\n"
-                               f"  {{ row := {rname}, presence := .{PRESENCE[presence]} }}\n")
+            reqs = sorted(set(ie["reqs"]))
+            if len(reqs) > 4:
+                sys.exit(f"{name}: {ie['name']} carries more than 4 sentences")
+            out.append(f"/-- {ie['name']}. -/\n{attr(reqs)}def {rname} : Row :=\n  "
+                       f"{{ ieType := {ie['code']}, inst := {ie['ins']}, "
+                       f"presence := .{PRESENCE[first]}{multi} }}\n")
+        for rname, ie in zip(row_names, t["ies"]):
+            for k, (rid, found) in enumerate(ie.get("rules", [])):
+                suffix = "" if k == 0 else str(k + 1)
+                out.append(rule(rname + suffix, ie["name"], rid, *found))
         body = ",\n      ".join(row_names)
         out.append(f"/-- {name}. -/\ndef table : Table :=\n  [ {body} ]\n")
         out.append(f"end {tname}\n")
@@ -282,7 +363,7 @@ def main():
     files = sorted((p.stem for p in RAW.glob("7.*.md")), key=clause_key)
     groups = [("Session", ["7.2.1", "7.2.2", "7.2.3", "7.2.4"]),
               ("Bearer", [f"7.2.{i}" for i in range(5, 17)]),
-              ("Other", [f"7.2.{i}" for i in range(17, 28)]),
+              ("Other", ["7.1"] + [f"7.2.{i}" for i in range(17, 28)]),
               ("Mobility", ["7.3"]),
               ("Services", ["7.4", "7.5", "7.9", "7.10", "7.11", "7.12", "7.13"])]
     for group, prefixes in groups:
@@ -292,12 +373,12 @@ def main():
                 body += generate(clause, known, types, used_tables, unresolved, leftovers)
         header = (
             "/-\nCopyright (c) 2026 5G-Lean contributors. All rights reserved.\n-/\n"
-            "import FiveGLean.TS29274.Msg.Condition\n\n"
+            "import FiveGLean.TS29274.Table\n\n"
             f"/-!\n# TS 29.274 clause 7 tables: {group}\n\n"
             "Generated by tools/gen_gtpv2_tables.py. Do not edit by hand.\n"
-            "Each row records the IE type, instance, presence class and multiplicity. A\n"
-            "`Condition` records one condition cell of a row; the condition text itself\n"
-            "is an input of the receiver check.\n-/\n\n"
+            "Each row records the IE type, instance, presence class (the one of its first\n"
+            "condition cell) and multiplicity. The condition texts are not formalized: the\n"
+            "receiver states whether a conditional row is required (`Receiver.cond`).\n-/\n\n"
             "namespace FiveGLean.TS29274.Msg\n\nopen FiveGLean.TS29274\n\n")
         (OUT / f"Gen{group}.lean").write_text(
             header + "\n".join(body) + "\nend FiveGLean.TS29274.Msg\n", encoding="utf-8")

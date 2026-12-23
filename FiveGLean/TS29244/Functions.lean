@@ -57,7 +57,6 @@ inductive NodeRole where
   deriving DecidableEq, Repr
 
 /-- Extended UP Function Features flags used across clause 5 (TS 29.244 clause 8.2.25). -/
-@[req "REQ-29244-5.3.2-002" "REQ-29244-5.5.1-002"]
 structure FuncUpFeatures where
   /-- End Marker Packet construction in UP (`EMPU`). -/
   empu : Bool := true
@@ -88,7 +87,6 @@ structure FuncCpFeatures where
   deriving DecidableEq, Repr
 
 /-- Structured Node ID value (clause 5.8.1 and clause 8.2.38). -/
-@[req "REQ-29244-5.8.1-009"]
 inductive NodeIdVal where
   /-- Fully qualified domain name (may represent multiple IP addresses). -/
   | fqdn (name : String)
@@ -115,7 +113,6 @@ inductive PeerLookupSource where
   deriving DecidableEq, Repr
 
 /-- Result of looking up a peer function prior to PFCP association setup. -/
-@[req "REQ-29244-5.8.1-012"]
 structure PeerLookupResult where
   /-- Discovered peer Node ID. -/
   peerNodeId : NodeIdVal
@@ -174,7 +171,6 @@ def FuncCause.toSessCause : FuncCause → PfcpSessCause
 /-! ## Clause 5.3: Data Forwarding between CP and UP Functions -/
 
 /-- Data forwarding scenarios listed in TS 29.244 Table 5.3.1-1. -/
-@[req "REQ-29244-5.3.1-001"]
 inductive ForwardingScenario where
   /-- Scenario 1: user-plane packets between UE and CP function. -/
   | ueToFromCp
@@ -202,7 +198,7 @@ inductive TunnelGranularity where
 
 /-- Check whether a tunnel granularity is allowed for a given deployment and scenario
 under clause 5.3.1. -/
-@[req "REQ-29244-5.3.1-009" "REQ-29244-5.3.1-010" "REQ-29244-5.3.1-011"]
+@[req "REQ-29244-5.3.1-010" "REQ-29244-5.3.1-011"]
 def epcTunnelGranularityAllowed (s : ForwardingScenario) (g : TunnelGranularity) : Bool :=
   match s, g with
   | .ueToFromCp, .perBearer => true
@@ -216,7 +212,7 @@ def epcTunnelGranularityAllowed (s : ForwardingScenario) (g : TunnelGranularity)
   | _, _ => false
 
 /-- Check whether a tunnel granularity is allowed for 5GC under clause 5.3.1. -/
-@[req "REQ-29244-5.3.1-012" "REQ-29244-5.3.1-013" "REQ-29244-5.3.1-014"]
+@[req "REQ-29244-5.3.1-013" "REQ-29244-5.3.1-014"]
 def gc5TunnelGranularityAllowed (s : ForwardingScenario) (g : TunnelGranularity) : Bool :=
   match s, g with
   | .ueToFromCp, .perPduSession => true
@@ -231,7 +227,7 @@ def gc5TunnelGranularityAllowed (s : ForwardingScenario) (g : TunnelGranularity)
   | _, _ => false
 
 /-- Check the mandatory tunnel granularity for Scenario 3 (buffering in CP). -/
-@[req "REQ-29244-5.3.3.1-001" "REQ-29244-5.3.3.1-002"]
+@[req "REQ-29244-5.3.3.1-002"]
 def isValidScenario3Tunnel (dep : DeploymentKind) (g : TunnelGranularity) : Bool :=
   match dep, g with
   | .epc, .perBearer => true
@@ -240,18 +236,16 @@ def isValidScenario3Tunnel (dep : DeploymentKind) (g : TunnelGranularity) : Bool
 
 /-- Check the mandatory tunnel granularity for Scenarios 1 & 2 with one PFCP-u
 tunnel per UP function or PDN/DN (clause 5.3.4.1). -/
-@[req "REQ-29244-5.3.4.1-001"]
 def isValidScenario12SharedTunnel (s : ForwardingScenario) (g : TunnelGranularity) : Bool :=
   (s == .ueToFromCp || s == .cpToFromExternal) &&
     (g == .perUpFunction || g == .perPdnOrDn)
 
 /-- Check the mandatory tunnel granularity for Scenario 5 (Control Plane CIoT 5GS). -/
-@[req "REQ-29244-5.3.5.1-001" "REQ-29244-5.3.5.1-002"]
+@[req "REQ-29244-5.3.5.1-002"]
 def isValidScenario5Tunnel (dep : DeploymentKind) (g : TunnelGranularity) : Bool :=
   dep == .gc5 && g == .perPduSession
 
 /-- Scope of a PFCP session context for EPC or 5GC (clause 5.3.1). -/
-@[req "REQ-29244-5.3.1-007" "REQ-29244-5.3.1-008"]
 inductive SessionContextKind where
   /-- EPC PDN connection. -/
   | pdnConnection (bearerId : Option Nat := none)
@@ -356,7 +350,6 @@ inductive UserPlanePacket where
   deriving DecidableEq, Repr
 
 /-- Check whether a packet is encapsulated using GTP-U (TS 29.281). -/
-@[req "REQ-29244-5.3.1-002"]
 def isGtpUEncapsulated : UserPlanePacket → Bool
   | .gPdu _ _ _ => true
   | .tPdu _ => false
@@ -369,7 +362,6 @@ def encapsulateGtpU (hdr : GtpUHeader) (pkt : UserPlanePacket) : UserPlanePacket
   | .gPdu innerHdr bs _ => .gPdu hdr bs (some innerHdr)
 
 /-- Decapsulate one outer GTP-U layer from a G-PDU. -/
-@[req "REQ-29244-5.3.1-002"]
 def decapsulateGtpU : UserPlanePacket → Option (GtpUHeader × UserPlanePacket)
   | .tPdu _ => none
   | .gPdu hdr bs (some innerHdr) => some (hdr, .gPdu innerHdr bs none)
@@ -478,7 +470,7 @@ structure CpFteidEntry where
 
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from UP to CP
 (clause 5.3.1), optionally attaching URRs and QERs. -/
-@[req "REQ-29244-5.3.1-003" "REQ-29244-5.3.1-006"]
+@[req "REQ-29244-5.3.1-006" "REQ-29244-5.3.1-003"]
 def makeUpToCpForwardingRules (pdrId farId : RuleId) (src : InterfaceSide)
     (cpFteid : FTeid) (desc : OuterHeaderDesc) (ohr : Option OuterHeaderDesc)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=
@@ -511,7 +503,7 @@ def identifyPdnBearerByFteid (table : List CpFteidEntry) (pkt : UserPlanePacket)
 /-- Provision a PDR/FAR pair for forwarding user plane traffic from CP to UP
 (clause 5.3.1), with Source Interface = CP function side, Outer Header Removal
 for GTP-U decapsulation, and forwarding towards the intended destination. -/
-@[req "REQ-29244-5.3.1-005" "REQ-29244-5.3.1-006"]
+@[req "REQ-29244-5.3.1-006" "REQ-29244-5.3.1-005"]
 def makeCpToUpForwardingRules (pdrId farId : RuleId) (upFteid : FTeid)
     (ohr : OuterHeaderDesc) (dst : InterfaceSide)
     (urrIds : List RuleId := []) (qerIds : List RuleId := []) : PdrSpec × FarSpec :=
@@ -533,7 +525,6 @@ def makeCpToUpForwardingRules (pdrId farId : RuleId) (upFteid : FTeid)
 /-! ### Clause 5.3.2: End Marker Packets -/
 
 /-- Configuration mode for constructing End Marker packets. -/
-@[req "REQ-29244-5.3.2-001"]
 inductive EndMarkerMode where
   /-- Constructed in the CP function. -/
   | cpConstructed
@@ -559,7 +550,6 @@ def makeUpEndMarkerFarUpdate (far : FarSpec) (desc : OuterHeaderDesc)
 /-- Construct the standalone PFCP session rules used once per UP function for
 forwarding CP-constructed End Marker packets (decapsulate once and forward
 without further change towards the inner destination IP). -/
-@[req "REQ-29244-5.3.2-005" "REQ-29244-5.3.2-006"]
 def makeStandaloneEndMarkerSessionRules (pdrId farId : RuleId)
     (upFteid : FTeid) (ohr : OuterHeaderDesc) : SessionContextKind × PdrSpec × FarSpec :=
   let (pdr, far) := makeCpToUpForwardingRules pdrId farId upFteid ohr .access
@@ -606,7 +596,6 @@ structure FarSwitchResult where
 
 /-- UP handler for modifying the F-TEID in a FAR's Outer Header Creation IE
 (clause 5.3.2): commits the switch to `newFteid` before returning the response. -/
-@[req "REQ-29244-5.3.2-009"]
 def upModifyFarFteid (far : FarSpec) (desc : OuterHeaderDesc) (newFteid : FTeid) :
     FarSwitchResult :=
   let updated := { far with outerHeaderCreation := some (desc, newFteid) }
@@ -637,7 +626,7 @@ def scenario3ForwardUpToCp (upIp : EntityAddr) (cpFteid : FTeid)
 
 /-- Verify that a FAR for Scenario 3 UP-to-CP forwarding has Outer Header
 Creation Description set to IPv4 (`0`) or IPv6 (`1`). -/
-@[req "REQ-29244-5.3.3.2-003" "REQ-29244-5.3.3.2-004"]
+@[req "REQ-29244-5.3.3.2-004"]
 def validScenario3UpToCpFar (far : FarSpec) : Bool :=
   match far.dstInterface, far.outerHeaderCreation with
   | .cpFunctionSide, some (desc, _) => desc.code == 0 || desc.code == 1
@@ -659,7 +648,7 @@ def gc5CollectN9AndQerExtHeaders (removed : Option GtpUHeader)
 
 /-- Forward a buffered downlink G-PDU from CP back to UP over Sx-u/N4-u,
 preserving all GTP-U extension headers received earlier from the UP function. -/
-@[req "REQ-29244-5.3.3.3-001" "REQ-29244-5.3.3.3-002"]
+@[req "REQ-29244-5.3.3.3-002"]
 def scenario3ForwardCpToUp (cpIp : EntityAddr) (upFteid : FTeid)
     (storedExtHeaders : List GtpUExtHeader) (payload : List UInt8) : UserPlanePacket :=
   let hdr : GtpUHeader :=
@@ -669,7 +658,7 @@ def scenario3ForwardCpToUp (cpIp : EntityAddr) (upFteid : FTeid)
 
 /-- Forward a downlink packet received from the CP function from the UP function
 towards the RAN, preserving all GTP-U extension headers received from the CP. -/
-@[req "REQ-29244-5.3.3.3-003" "REQ-29244-5.3.3.3-004"]
+@[req "REQ-29244-5.3.3.3-004"]
 def scenario3ForwardUpToRan (upIp : EntityAddr) (ranFteid : FTeid)
     (pktFromCp : UserPlanePacket) : Option UserPlanePacket :=
   match pktFromCp with
@@ -684,7 +673,7 @@ def scenario3ForwardUpToRan (upIp : EntityAddr) (ranFteid : FTeid)
 
 /-- Check whether the PDR Outer Header Removal setting complies with clause 5.3.4.2:
 absent when the complete G-PDU must be forwarded, otherwise IPv4 (`0`) or IPv6 (`1`). -/
-@[req "REQ-29244-5.3.4.2-002" "REQ-29244-5.3.4.2-003"]
+@[req "REQ-29244-5.3.4.2-003"]
 def validScenario12Ohr (forwardCompleteGpdu : Bool) (pdr : PdrSpec) : Bool :=
   if forwardCompleteGpdu then pdr.outerHeaderRemoval.isNone
   else match pdr.outerHeaderRemoval with
@@ -717,8 +706,7 @@ def scenario12ForwardUpToCp (upIp : EntityAddr) (cpFteid : FTeid)
 /-- Forward packets from CP to UP over a shared PFCP-u tunnel (clause 5.3.4.3):
 either a T-PDU towards SGi/N6, or a nested G-PDU carrying the downstream peer's
 inner F-TEID. -/
-@[req "REQ-29244-5.3.4.3-001" "REQ-29244-5.3.4.3-002"
-  "REQ-29244-5.3.4.3-003" "REQ-29244-5.3.4.3-004"]
+@[req "REQ-29244-5.3.4.3-002" "REQ-29244-5.3.4.3-003"]
 def scenario12ForwardCpToUp (cpIp : EntityAddr) (upTunnelFteid : FTeid)
     (downstreamFteid : Option FTeid) (payload : List UInt8) : UserPlanePacket :=
   let outer : GtpUHeader :=
@@ -734,7 +722,7 @@ def scenario12ForwardCpToUp (cpIp : EntityAddr) (upTunnelFteid : FTeid)
 
 /-- Validate PDR/FAR rules for Scenario 5 DL forwarding from UPF to SMF over N4-u:
 N9 traffic requires Outer Header Removal (0/1), and FAR sets OHC to IPv4/IPv6. -/
-@[req "REQ-29244-5.3.5.2-002" "REQ-29244-5.3.5.2-003" "REQ-29244-5.3.5.2-004"]
+@[req "REQ-29244-5.3.5.2-003" "REQ-29244-5.3.5.2-004"]
 def validScenario5UpToCpRules (fromN9 : Bool) (pdr : PdrSpec) (far : FarSpec) : Bool :=
   let ohrOk := if fromN9 then
     match pdr.outerHeaderRemoval with
@@ -766,7 +754,7 @@ def scenario5ForwardUpToCp (upIp : EntityAddr) (cpFteid : FTeid)
 
 /-- Forward uplink traffic from SMF to UPF for Scenario 5 over the PDU session's
 N4-u tunnel. -/
-@[req "REQ-29244-5.3.5.3-001" "REQ-29244-5.3.5.3-002"]
+@[req "REQ-29244-5.3.5.3-001"]
 def scenario5ForwardCpToUp (cpIp : EntityAddr) (upFteid : FTeid)
     (payload : List UInt8) : UserPlanePacket :=
   let hdr : GtpUHeader :=
@@ -830,7 +818,7 @@ structure FteidAllocResult where
   deriving DecidableEq, Repr
 
 /-- Allocate a single fresh UP-owned F-TEID for `(seid, pdrId)` from the pool. -/
-@[req "REQ-29244-5.5.1-001" "REQ-29244-5.5.3-001" "REQ-29244-5.5.3-007"]
+@[req "REQ-29244-5.5.1-001"]
 def allocateFreshFteid (pool : FteidPool) (seid : Seid) (pdrId : RuleId)
     (teId : Option Nat := none) (redundant : Bool := false) : FteidPool × FTeid :=
   let f : FTeid :=
@@ -858,7 +846,7 @@ def shareBindingWithPdr (pool : FteidPool) (teid : Nat) (pdrId : RuleId) : Fteid
 /-- Check whether a Local F-TEID request is accepted under clause 5.5.1:
 CHOOSE = true is required, except during session restoration where an explicit
 existing F-TEID is accepted. -/
-@[req "REQ-29244-5.5.1-003" "REQ-29244-5.5.1-004"]
+@[req "REQ-29244-5.5.1-004"]
 def isFteidReqAllowed (req : PdrAllocReq) : Bool :=
   req.localFteidReq.choose || (req.isRestoration && req.localFteidReq.explicitFteid.isSome)
 
@@ -866,8 +854,7 @@ def isFteidReqAllowed (req : PdrAllocReq) : Bool :=
 Establishment or Modification Request (clauses 5.5.1 and 5.5.3). Supports
 `CHOOSE`, `CHOOSE ID` sharing, redundant transmission F-TEIDs, and restoration
 re-establishment. -/
-@[req "REQ-29244-5.5.3-002" "REQ-29244-5.5.3-003"
-  "REQ-29244-5.5.3-004" "REQ-29244-5.5.3-005"]
+@[req "REQ-29244-5.5.3-003" "REQ-29244-5.5.3-004" "REQ-29244-5.5.3-005" "REQ-29244-5.5.1-003"]
 def allocateFteidsForRequest (pool : FteidPool) (seid : Seid)
     (reqs : List PdrAllocReq) : FteidAllocResult :=
   let rec go (p : FteidPool) (chooseMap : List (Nat × FTeid))
@@ -1047,8 +1034,7 @@ def upsertById {α : Type} (getId : α → RuleId) (xs : List α) (x : α) : Lis
 /-- Apply a `SessionModDelta` to `FuncSessionRules` (clause 5.6.3): adds,
 updates, or removes only the specified entries and keeps all other parameters
 unchanged. -/
-@[req "REQ-29244-5.6.3-001" "REQ-29244-5.6.3-002"
-  "REQ-29244-5.6.3-003" "REQ-29244-5.6.3-004"]
+@[req "REQ-29244-5.6.3-011"]
 def applySessionModDelta (st : FuncSessionRules) (d : SessionModDelta) : FuncSessionRules :=
   let pdrs1 := st.pdrs.filter (fun p => !d.removePdrIds.contains p.pdrId)
   let pdrs2 := d.createPdrs.foldl (upsertById (·.pdrId)) pdrs1
@@ -1065,8 +1051,6 @@ def applySessionModDelta (st : FuncSessionRules) (d : SessionModDelta) : FuncSes
   { pdrs := pdrs3, fars := fars2, urrs := urrs2, qers := qers2, ruleIes := ruleIes1 }
 
 /-- Helper capturing full removal and preservation semantics of `applySessionModDelta`. -/
-@[req "REQ-29244-5.6.3-005" "REQ-29244-5.6.3-006"
-  "REQ-29244-5.6.3-007" "REQ-29244-5.6.3-011"]
 def removeRulePreservingOthers (st : FuncSessionRules) (urrId : RuleId) : FuncSessionRules :=
   applySessionModDelta st { removeUrrIds := [urrId] }
 
@@ -1094,7 +1078,7 @@ structure SessionInactivityState where
 
 /-- Provision or configure the User Plane Inactivity Timer for a session:
 a non-zero value enables monitoring; zero disables it (clause 5.11.2). -/
-@[req "REQ-29244-5.11.2-002" "REQ-29244-5.11.2-004"]
+@[req "REQ-29244-5.11.2-002"]
 def provisionSessionInactivityTimer (st : SessionInactivityState) (timerVal : Nat) :
     SessionInactivityState :=
   if timerVal == 0 then { st with timer := none, elapsed := 0 }
@@ -1103,8 +1087,7 @@ def provisionSessionInactivityTimer (st : SessionInactivityState) (timerVal : Na
 /-- Update an already provisioned User Plane Inactivity Timer (e.g. from SMF
 slice-specific timer update, clause 5.11.2). Immediately sends `UPIR` and stops
 monitoring if the elapsed inactivity already meets or exceeds the new timer. -/
-@[req "REQ-29244-5.11.2-001" "REQ-29244-5.11.2-003"
-  "REQ-29244-5.11.2-005" "REQ-29244-5.11.2-006"]
+@[req "REQ-29244-5.11.2-003" "REQ-29244-5.11.2-005" "REQ-29244-5.11.2-006" "REQ-29244-5.11.2-007"]
 def updateSessionInactivityTimer (st : SessionInactivityState) (newTimer : Nat) :
     SessionInactivityState × Option InactivityReportKind :=
   if newTimer == 0 then
@@ -1117,7 +1100,6 @@ def updateSessionInactivityTimer (st : SessionInactivityState) (newTimer : Nat) 
 
 /-- Update timer branch check: keeps monitoring with the updated timer when
 inactivity has not yet exceeded `newTimer`. -/
-@[req "REQ-29244-5.11.2-007"]
 def usesUpdatedInactivityTimer (st : SessionInactivityState) (newTimer : Nat) : Bool :=
   newTimer > 0 && st.elapsed < newTimer &&
     (updateSessionInactivityTimer st newTimer).1.timer == some newTimer
@@ -1144,7 +1126,6 @@ def tickSessionInactivity (st : SessionInactivityState) (dt : Nat) :
 
 /-- Check whether per-PDR inactivity detection via URR (`UPIDP`) can be used
 between the given CP and UP functions (clause 5.11.3). -/
-@[req "REQ-29244-5.11.3-001"]
 def canUseUpidp (cpFeats : FuncCpFeatures) (upFeats : FuncUpFeatures) : Bool :=
   cpFeats.upidp && upFeats.upidp
 
@@ -1312,7 +1293,6 @@ def handleEpcErrorIndicationReport (entries : List RemoteFteidEntry)
 
 /-- 5GC SMF handler for an incoming Error Indication Report (clause 5.10,
 delegating restoration handling to TS 23.527 clause 5.3). -/
-@[req "REQ-29244-5.10-007"]
 def handleGc5ErrorIndicationReport (report : ErrorIndicationReport) : CpErrorIndOutcome :=
   .gc5RestorationProcedure report.seid report.remoteFteid
 
@@ -1320,7 +1300,6 @@ def handleGc5ErrorIndicationReport (report : ErrorIndicationReport) : CpErrorInd
 
 /-- Record of a PFCP association between a CP Node ID (or SMF set Node ID)
 and a UP Node ID. -/
-@[req "REQ-29244-5.8.1-003" "REQ-29244-5.8.1-006" "REQ-29244-5.8.1-007"]
 structure AssocEntry where
   /-- CP Node ID (or SMF set FQDN when a single association covers an SMF set). -/
   cpNodeId : NodeIdVal
@@ -1357,7 +1336,6 @@ def AssocEntry.matchesPair (a : AssocEntry) (cp up : NodeIdVal) : Bool :=
 
 /-- Protocol support flags for mandatory CP-initiated and optional UP-initiated
 PFCP Association Setup (clause 5.8.1). -/
-@[req "REQ-29244-5.8.1-004" "REQ-29244-5.8.1-005"]
 structure AssocSetupSupport where
   /-- Mandatory support for CP-initiated Association Setup (clause 6.2.6.2). -/
   cpInitiated : Bool := true
@@ -1420,7 +1398,7 @@ def SystemState.uniqueAssociations (st : SystemState) : Prop :=
 
 /-- Establish a PFCP association between `cp` and `up`. Enforces uniqueness per
 `(cpNodeId, upNodeId)` pair even if multiple IP addresses are present (clause 5.8.1). -/
-@[req "REQ-29244-5.8.1-002" "REQ-29244-5.8.1-008"]
+@[req "REQ-29244-5.8.1-002" "REQ-29244-5.8.1-008" "REQ-29244-5.8.1-006" "REQ-29244-5.8.1-007"]
 def establishAssociation (st : SystemState) (cp up : NodeIdVal)
     (cpAddrs upAddrs : List EntityAddr) (cpFeats : FuncCpFeatures)
     (upFeats : FuncUpFeatures) : SystemState × FuncCause :=
@@ -1451,12 +1429,11 @@ def validateNodeMsgNodeId (assoc : AssocEntry) (isHeartbeat : Bool)
 
 /-- PFCP entities always accept any new IP address allocated inside an F-SEID
 even if it differs from the IP address communicated in the Node ID (clause 5.8.1). -/
-@[req "REQ-29244-5.8.1-011"]
 def acceptSessionFseidIp (_assoc : AssocEntry) (_fseid : FSeid) : Bool := true
 
 /-- CP provisions node-related parameters and supported CP features, and records
 a heartbeat check once an association is established (clause 5.8.2). -/
-@[req "REQ-29244-5.8.2-001" "REQ-29244-5.8.2-002" "REQ-29244-5.8.2-003"]
+@[req "REQ-29244-5.8.2-002"]
 def cpPostAssocSetup (st : SystemState) (cp up : NodeIdVal)
     (cpFeats : FuncCpFeatures) (provisionNodeParams : Bool := true) : SystemState :=
   let assocs' := st.associations.map fun a =>
@@ -1472,8 +1449,7 @@ def cpPostAssocSetup (st : SystemState) (cp up : NodeIdVal)
 /-- UP updates its advertised features, load/overload control information (only
 if mutually supported), heartbeat check, graceful shutdown/out-of-service status,
 and optional UE IP usage reporting (clause 5.8.2). -/
-@[req "REQ-29244-5.8.2-006" "REQ-29244-5.8.2-007"
-  "REQ-29244-5.8.2-009" "REQ-29244-5.8.2-010"]
+@[req "REQ-29244-5.8.2-006" "REQ-29244-5.8.2-007" "REQ-29244-5.8.2-010"]
 def upUpdateAssocState (st : SystemState) (cp up : NodeIdVal)
     (upFeats : FuncUpFeatures) (loadMetric overloadMetric : Option Nat)
     (gracefulShutdown outOfService : Bool) : SystemState :=
@@ -1494,7 +1470,6 @@ def upUpdateAssocState (st : SystemState) (cp up : NodeIdVal)
 
 /-- Report UE IP address usage information from UP to CP when supported by CP
 (clause 5.8.2). -/
-@[req "REQ-29244-5.8.2-011"]
 def upReportUeIpUsage (st : SystemState) (cp up : NodeIdVal) : SystemState :=
   let assocs' := st.associations.map fun a =>
     if a.matchesPair cp up && a.established && a.cpFeatures.ueIpUsageReport && a.upFeatures.ueIpUsageReport then
@@ -1542,7 +1517,6 @@ def establishSession (st : SystemState) (cp up : NodeIdVal)
 
 /-- Validate that a PFCP session-related message shares the exact F-SEID
 assigned for the target session (clause 5.6.2). -/
-@[req "REQ-29244-5.6.2-001"]
 def validateSessionFseid (st : SystemState) (role : NodeRole) (fseid : FSeid) : Bool :=
   st.sessions.any fun s =>
     match role with

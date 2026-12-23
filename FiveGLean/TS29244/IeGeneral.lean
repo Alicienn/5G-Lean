@@ -127,7 +127,6 @@ structure LiForwardingResult where
 
 /-- UP function duplication and forwarding step for a packet matching `pdr`
 with associated `far` (clauses 5.7.2 and 5.2.3). -/
-@[req "REQ-29244-5.7.2-002"]
 def forwardWithLiDuplication (pdr : LiPdr) (far : LiFar) (upPacket : List UInt8) :
     LiForwardingResult :=
   let copy :=
@@ -165,7 +164,7 @@ def allDistinct {α : Type} [BEq α] : List α → Bool
 with `DUPL` set, `Duplicating Parameters` targeting `"LI Function"`, GTP-U
 encapsulation enabled, and a well-formed F-TEID uniquely assigned among the
 intercepted PDRs. -/
-@[req "REQ-29244-5.7.2-003"]
+@[req "REQ-29244-5.7.2-003" "REQ-29244-5.7.2-002"]
 def validLiProvisioning (pdrs : List LiPdr) (fars : List LiFar) : Bool :=
   let intercepted := pdrs.filter (·.intercept)
   let targets := intercepted.filterMap fun pdr =>
@@ -459,7 +458,6 @@ def addVendorIeDirect (msg : StructuredMessage) (vendorIe : NestedIE) : Structur
 
 /-- Embed a vendor-specific IE inside a grouped IE's children list. Leaf IEs are
 returned unchanged. -/
-@[req "REQ-29244-5.9-002"]
 def embedVendorIeInGroup (target : NestedIE) (vendorIe : NestedIE) : NestedIE :=
   match target with
   | .group k e children => .group k e (children ++ [vendorIe])
@@ -505,7 +503,6 @@ structure IeSpec where
 
 /-- Minimum number of fixed octets specified in column 4 of Table 8.1.2-1
 (`none` when "Not Applicable", i.e. variable-length or grouped IEs). -/
-@[req "REQ-29244-8.1.2-005"]
 def minimumFixedOctets : IeLengthKind → Option Nat
   | .fixed n => some n
   | .variable => none
@@ -686,13 +683,24 @@ def hasIeType (ies : List IE) (t : Nat) : Bool :=
 
 /-- Receiver-side presence verification that accepts IEs in any order, checking
 every `IeSpec` against the full IE list rather than expecting table order. -/
-@[req "REQ-29244-8.1.2-009"]
 def checkMissingSpecs (specs : List IeSpec) (ies : List IE)
     (hasSufficientInfo : Bool := true) (conditionMet : Nat → Bool := fun _ => false) :
     List PresenceOutcome :=
   specs.map fun spec =>
     checkPresence spec.ieType spec.presence hasSufficientInfo
       (conditionMet spec.ieType) (hasIeType ies spec.ieType)
+
+/-- The presence verification gives the same result whatever the order of the received IEs. -/
+@[req "REQ-29244-8.1.2-009"]
+theorem checkMissingSpecs_any_order (specs : List IeSpec) (ies ies' : List IE) (b : Bool)
+    (c : Nat → Bool) (h : ∀ x, x ∈ ies ↔ x ∈ ies') :
+    checkMissingSpecs specs ies b c = checkMissingSpecs specs ies' b c := by
+  unfold checkMissingSpecs
+  refine List.map_congr_left fun spec _ => ?_
+  have : hasIeType ies spec.ieType = hasIeType ies' spec.ieType := by
+    rw [Bool.eq_iff_iff]
+    simp only [hasIeType, List.any_eq_true, h]
+  rw [this]
 
 theorem hasIeType_perm {ies₁ ies₂ : List IE} (hp : ies₁.Perm ies₂) (t : Nat) :
     hasIeType ies₁ t = hasIeType ies₂ t := by
@@ -722,7 +730,6 @@ theorem collectByType_length_perm {ies₁ ies₂ : List IE} (hp : ies₁.Perm ie
 
 /-- Specification of a spare bit field inside an IE octet using 3GPP bit
 numbering (`1 ≤ loBit`, bit 1 = LSB, bit 8 = MSB). -/
-@[req "REQ-29244-8.1.2-010"]
 structure SpareMask where
   /-- Zero-based octet index inside the IE content. -/
   octetIndex : Nat

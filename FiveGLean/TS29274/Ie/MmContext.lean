@@ -66,11 +66,46 @@ def decodeGroups : List (Layout × Nat) → List UInt8 → Option (List (List En
     | some (rs, r) => (decodeGroups gs r).map (fun p => (rs :: p.1, p.2))
 
 /-- Vector groups agree with their layouts and counts. -/
+@[req "REQ-29274-8.38-018" "REQ-29274-8.38-021" "REQ-29274-8.38-041" "REQ-29274-8.38-073"]
 def groupsWf : List (Layout × Nat) → List (List Env) → Bool
   | [], [] => true
   | (l, n) :: gs, rs :: rss =>
     noRest l && decide (rs.length = n) && decide (n ≤ 5) && rs.all (wfFrom [] l) && groupsWf gs rss
   | _, _ => false
+
+/-- A well-formed context carries at most five vectors of each kind. -/
+@[req "REQ-29274-8.38-027" "REQ-29274-8.38-070" "REQ-29274-8.38-072"]
+theorem groupsWf_atMostFive (gs : List (Layout × Nat)) (rss : List (List Env))
+    (h : groupsWf gs rss = true) : ∀ rs ∈ rss, rs.length ≤ 5 := by
+  induction gs generalizing rss with
+  | nil => cases rss <;> simp [groupsWf] at h; simp
+  | cons g gs ih =>
+    obtain ⟨l, n⟩ := g
+    cases rss with
+    | nil => simp [groupsWf] at h
+    | cons rs rss =>
+      simp only [groupsWf, Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨⟨⟨⟨_, hn⟩, h5⟩, _⟩, ht⟩ := h
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · omega
+      · exact ih rss ht x hx
+
+/-- The announced counts are the numbers of vectors carried: a count is zero
+when no vector of its kind is included. -/
+@[req "REQ-29274-8.38-028" "REQ-29274-8.38-032"]
+theorem groupsWf_counts (gs : List (Layout × Nat)) (rss : List (List Env))
+    (h : groupsWf gs rss = true) : rss.map List.length = gs.map Prod.snd := by
+  induction gs generalizing rss with
+  | nil => cases rss <;> simp [groupsWf] at h; rfl
+  | cons g gs ih =>
+    obtain ⟨l, n⟩ := g
+    cases rss with
+    | nil => simp [groupsWf] at h
+    | cons rs rss =>
+      simp only [groupsWf, Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨⟨⟨⟨_, hn⟩, _⟩, _⟩, ht⟩ := h
+      simp [hn, ih rss ht]
 
 /-- Concatenation of the vector groups. -/
 def encodeGroups : List (Layout × Nat) → List (List Env) → List UInt8
@@ -159,11 +194,9 @@ theorem MmSpec.decode_encode (s : MmSpec) (v : MmValue) (inst : Nat) (h : s.wf v
 /-! ## Layouts of Figures 8.38-1 to 8.38-6 -/
 
 /-- Number in bits 8 to 6 of octet 6: triplets or quintuplets. -/
-@[req "REQ-29274-8.38-018" "REQ-29274-8.38-021" "REQ-29274-8.38-028" "REQ-29274-8.38-032"]
 def vectorCount (head : Env) : Nat := numAt head 1 / 32
 
 /-- Number of quadruplets, bits 5 to 3 of octet 6. -/
-@[req "REQ-29274-8.38-041" "REQ-29274-8.38-072" "REQ-29274-8.38-073"]
 def quadrupletCount (head : Env) : Nat := numAt head 1 / 4 % 8
 
 /-- DRX parameter, present with DRXI (bit 4 of octet 5). -/
@@ -171,14 +204,13 @@ def drxSlot : Slot := (octets 2).when (fun v => bitAt v 0 4)
 
 /-- Subscribed then used UE AMBR in kbps, each uplink and downlink, present
 with SAMBRI and UAMBRI. -/
-@[req "REQ-29274-8.38-003" "REQ-29274-8.38-004" "REQ-29274-8.38-055"]
 def ambrSlots (sambri : Env → Bool) : Layout :=
   [(uint 4).when sambri, (uint 4).when sambri,
    (uint 4).when (fun v => bitAt v 1 2), (uint 4).when (fun v => bitAt v 1 2)]
 
 /-- UE and MS network capabilities and MEI, each empty when unknown, then the
 access restriction bits (UNA bit 1 to ECNA bit 8). -/
-@[req "REQ-29274-8.38-005" "REQ-29274-8.38-006" "REQ-29274-8.38-008" "REQ-29274-8.38-009"]
+@[req "REQ-29274-8.38-006" "REQ-29274-8.38-008" "REQ-29274-8.38-009"]
 def capabilitySlots : Layout := [sized 1, sized 1, sized 1, flags]
 
 /-- Voice Domain Preference and UE's Usage Setting. -/
@@ -186,11 +218,10 @@ def capabilitySlots : Layout := [sized 1, sized 1, sized 1, flags]
 def voiceSlot : Slot := sized 1
 
 /-- "Higher bitrates than 16 Mbps" flag, empty when not received. -/
-@[req "REQ-29274-8.38-011" "REQ-29274-8.38-012" "REQ-29274-8.38-013" "REQ-29274-8.38-015"]
 def higherBitratesSlot : Slot := sized 1
 
 /-- IOV_updates counter, present with IOVI (bit 5 of octet 6). -/
-@[req "REQ-29274-8.38-024" "REQ-29274-8.38-025" "REQ-29274-8.38-035" "REQ-29274-8.38-036"]
+@[req "REQ-29274-8.38-025" "REQ-29274-8.38-036"]
 def iovSlot : Slot := (uint 1).when (fun v => bitAt v 1 5)
 
 /-- Common tail of the GSM and UMTS variants. -/
@@ -205,21 +236,18 @@ def mmGsmTriplets : MmSpec :=
 
 /-- UMTS Key, Used Cipher and Quintuplets (type 104). Octet 7 holds the used
 GPRS integrity algorithm (bits 6 to 4) and cipher (bits 3 to 1). -/
-@[req "REQ-29274-8.38-019" "REQ-29274-8.38-022" "REQ-29274-8.38-023"]
 def mmUmtsUsedCipher : MmSpec :=
   { type := 104, securityMode := 1,
     head := [flags 0xEF, flags, flags 0x3F, octets 16, octets 16],
     groups := [(quintuplet, vectorCount)], tail := legacyTail ++ [higherBitratesSlot, iovSlot] }
 
 /-- GSM Key, Used Cipher and Quintuplets (type 105). -/
-@[req "REQ-29274-8.38-026" "REQ-29274-8.38-027"]
 def mmGsmQuintuplets : MmSpec :=
   { type := 105, securityMode := 2, head := [flags 0xEF, flags 0xE3, flags 0x07, octets 8],
     groups := [(quintuplet, vectorCount)], tail := legacyTail ++ [higherBitratesSlot] }
 
 /-- UMTS Key and Quintuplets (type 106), with the Extended Access Restriction
 Data. -/
-@[req "REQ-29274-8.38-029" "REQ-29274-8.38-030" "REQ-29274-8.38-033" "REQ-29274-8.38-034"]
 def mmUmtsQuintuplets : MmSpec :=
   { type := 106, securityMode := 3,
     head := [flags 0xEF, flags, flags 0x07, octets 16, octets 16],
@@ -229,7 +257,7 @@ def mmUmtsQuintuplets : MmSpec :=
 /-- Old EPS security context of Figure 8.38-5, present with OSCI (bit 1 of
 octet 6): NHI_old, RLOS, old KSI and NCC, old K_ASME, and old NH with
 NHI_old. -/
-@[req "REQ-29274-8.38-049" "REQ-29274-8.38-050" "REQ-29274-8.38-051" "REQ-29274-8.38-056"]
+@[req "REQ-29274-8.38-050"]
 def oldContextSlots : Layout :=
   [flags.when (fun v => bitAt v 1 1), (octets 32).when (fun v => bitAt v 1 1),
    (octets 32).when (fun v => bitAt v 1 1 && bitAt v 17 8)]
@@ -239,7 +267,6 @@ N26. Head: octet 5 (security mode, NHI bit 5, DRXI, KSI_ASME), octet 6 (vector
 counts, UAMBRI, OSCI), octet 7 (SAMBRI bit 8, NAS integrity bits 7 to 5, NAS
 cipher bits 4 to 1), NAS downlink and uplink counts, K_ASME. The tail ends with
 octet `a` (ENSCT bits 2 to 1, TRIDI bit 3). -/
-@[req "REQ-29274-8.38-038" "REQ-29274-8.38-047" "REQ-29274-8.38-048" "REQ-29274-8.38-065"]
 def mmEpsSecurityContext : MmSpec :=
   { type := 107, securityMode := 4,
     head := [flags, flags, flags, uint 3, uint 3, octets 32],
@@ -250,7 +277,7 @@ def mmEpsSecurityContext : MmSpec :=
         [voiceSlot, sized 2, sized 1, sized 1, sized 1, sized 2, sized 1, sized 1, flags 0x07] }
 
 /-- UMTS Key, Quadruplets and Quintuplets (type 108). -/
-@[req "REQ-29274-8.38-069" "REQ-29274-8.38-070" "REQ-29274-8.38-075"]
+@[req "REQ-29274-8.38-075"]
 def mmUmtsQuadruplets : MmSpec :=
   { type := 108, securityMode := 5,
     head := [flags 0xEF, flags, flags 0, octets 16, octets 16],
@@ -264,15 +291,18 @@ def mmSpecs : List MmSpec :=
 
 /-! ## Rules between peers -/
 
-/-- A context sent by an AMF to an MME carries no unused authentication vector
-and no 5G DRX parameter, and no used AMBR. -/
-@[req "REQ-29274-8.38-002" "REQ-29274-8.38-045" "REQ-29274-8.38-046" "REQ-29274-8.38-044"]
+/-- A context sent by an AMF to an MME announces no quadruplet and no
+quintuplet, carries no unused authentication vector, no 5G DRX parameter and no
+used AMBR. -/
+@[req "REQ-29274-8.38-045"]
 def fromAmfOk (v : MmValue) : Bool :=
-  v.vectors.all (·.isEmpty) && !bitAt v.head 0 4 && !bitAt v.head 1 2
+  quadrupletCount v.head == 0 && vectorCount v.head == 0 &&
+    v.vectors.all (·.isEmpty) && !bitAt v.head 0 4 && !bitAt v.head 1 2
 
 /-- Without the same serving network domain only the current context is sent. -/
 @[req "REQ-29274-8.38-039" "REQ-29274-8.38-042" "REQ-29274-8.38-043"]
-def otherDomainOk (v : MmValue) : Bool := !bitAt v.head 1 1 && vectorCount v.head == 0
+def otherDomainOk (v : MmValue) : Bool :=
+  !bitAt v.head 1 1 && vectorCount v.head == 0 && quadrupletCount v.head == 0
 
 /-- K_ASME and EPS vectors are never sent to an SGSN. -/
 @[req "REQ-29274-8.38-074"]
@@ -280,12 +310,7 @@ def sgsnMayReceive (s : MmSpec) (v : MmValue) : Bool :=
   s.type != 107 && (s.type != 108 || v.vectors.all (·.isEmpty) || quadrupletCount v.head == 0)
 
 /-- Toward a Gn/Gp SGSN the spare bits of an indicator octet are set to ones. -/
-@[req "REQ-29274-8.38-001"]
 def gnGpSpareOnes (mask v : Nat) : Nat := v ||| (255 - mask)
-
-/-- A RACS-capable old MME includes the radio capability information it holds. -/
-@[req "REQ-29274-8.38-058" "REQ-29274-8.38-059" "REQ-29274-8.38-057" "REQ-29274-8.38-063"]
-def radioCapabilityToSend (held : Option (List UInt8)) : List UInt8 := held.getD []
 
 /-- The identity of an emergency or RLOS UE without authenticated IMSI is the
 MEI. -/
@@ -293,8 +318,8 @@ MEI. -/
 def meiIsIdentity (emergencyOrRlos uiccless imsiUnauthenticated : Bool) : Bool :=
   emergencyOrRlos && (uiccless || imsiUnauthenticated)
 
-/-- Bits 3 to 8 of octet `a` are spare; TRIDI is bit 3. -/
-@[req "REQ-29274-8.38-066" "REQ-29274-8.38-067" "REQ-29274-8.38-068"]
+/-- TRIDI is bit 3 of octet `a`. -/
+@[req "REQ-29274-8.38-067"]
 def triDistribution (octetA : Nat) : Bool := octetA.testBit 2
 
 #guard mmSpecs.map (·.type) = [103, 104, 105, 106, 107, 108]

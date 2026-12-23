@@ -227,9 +227,9 @@ def phrHandle (c : PhrConfig) (ctx : TCtx PhrTimer) (s : PhrState) :
         [.generate (phrFormat c mp mt)])
     else (s1, phrFirstResourceCmds c s.seenFirstResource, [])
   | .input .sdtGrantTooSmall => (phrSdtCancel true true false s, [], [])
-  -- since the last MAC reset (5.4.6): the next first UL resource starts `phr-PeriodicTimer`
-  | .input .macReset => ({ s with seenFirstResource := false, pathlossDb := 0, backoffDb := 0 },
-      [], [])
+  -- MAC reset (5.12): triggered PHRs are cancelled and the timers stopped; the next first UL
+  -- resource starts `phr-PeriodicTimer` (5.4.6)
+  | .input .macReset => ({}, [.stop .periodic, .stop .prohibit, .stop .mpeProhibit], [])
   | .expiry .periodic => ({ s with triggered := true }, [], [])
   | .expiry _ => (s, [], [])
 

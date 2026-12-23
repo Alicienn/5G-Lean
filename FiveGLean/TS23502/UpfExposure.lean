@@ -71,6 +71,7 @@ structure Pending where
   remainingIndication : Bool
   terminationIndication : Bool
   localPolicy : Bool
+  anyUe : Bool := false
   deriving DecidableEq, Repr
 
 /-- Notification sent at release. -/
@@ -82,17 +83,18 @@ structure Final where
 
 /-- With a Remaining data reporting indication or local policy the UPF sends the
 collected data, and with a termination indication it says the subscription ended,
-possibly with a cause. -/
+possibly with a cause. The indication is ignored for a subscription to any UE. -/
 @[req "REQ-23502-4.15.4.5.1-011" "REQ-23502-4.15.4.5.7-001"
   "REQ-23502-4.15.4.5.7-002" "REQ-23502-4.15.4.5.7-004"]
 def finalNotification (p : Pending) (cause : Option Nat) : Final :=
+  let terminated := p.terminationIndication && !p.anyUe
   ⟨if p.remainingIndication || p.localPolicy then p.data else [],
-    p.terminationIndication, if p.terminationIndication then cause else none⟩
+    terminated, if terminated then cause else none⟩
 
-/-- The termination notice carries the indication only when requested. -/
+/-- The termination notice carries the indication only when requested for one UE. -/
 @[req "REQ-23502-4.15.4.5.7-003"]
 theorem finalNotification_terminated (p : Pending) (c : Option Nat) :
-    (finalNotification p c).terminated = p.terminationIndication := rfl
+    (finalNotification p c).terminated = (p.terminationIndication && !p.anyUe) := rfl
 
 /-- The same rule when the subscription goes through the SMF. -/
 @[req "REQ-23502-4.15.4.5.6-001" "REQ-23502-4.15.4.5.6-002"

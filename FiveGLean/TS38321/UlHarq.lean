@@ -161,6 +161,9 @@ structure UlGrantIn where
   raCompleted : Bool := false
   /-- The uplink grant size does not match the size of the Msg3 PDU. -/
   grantSizeMismatch : Bool := false
+  /-- CS-RNTI grant with NDI = 0 whose PDCCH indicates configured grant Type 2
+  deactivation (otherwise it indicates activation). -/
+  cgDeactivation : Bool := false
   deriving Repr
 
 /-- RRC parameters of the entity. Timer values in ticks; `none` = not
@@ -643,6 +646,7 @@ def grantRxCmds (c : UlHarqConfig) (g : UlGrantIn) : List (TimerCmd HarqTimer) :
     if g.ndi then
       startCg ++ [.stop (.cgRetransmission h), .stop (.cgSdtRetransmission h),
         .stop (.cgRrcRetransmission h)]
+    else if g.cgDeactivation then []
     else [.stop (.configuredGrant h), .stop (.cgRetransmission h)]
   | .msgA | .configured => []
 
@@ -709,7 +713,10 @@ def harqHandle (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt) :
   | .input (.grant g autoObtained) =>
     let p := st.harq.procs g.harq
     let rx := grantRxCmds c g
-    if isNewTx g p then
+    -- CS-RNTI with NDI = 0 activates or deactivates a configured grant (clause 5.4.1): no TB
+    -- is (re)transmitted for it here.
+    if g.addr == .csRnti && !g.ndi then (st, rx, [])
+    else if isNewTx g p then
       match pduSource c g autoObtained with
       | some src =>
         if newTxDelivered g then harqNewTxStep st g p src rx
@@ -780,17 +787,21 @@ theorem harqHandle_newTx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st
     (res.1.harq.procs g.harq).bufferEmpty = false ∧
       res.1.harq.stored g.harq = some (g.addr, g.kind) ∧
       res.2.2 = [.newTx g.harq src] := by
-  simp [harqHandle, hn, hs, hd, harqNewTxStep, UlHarqState.setProc, UlHarqState.setStored]
+  have hc : g.addr ≠ .csRnti := by
+    intro h
+    simp [isNewTx, ndiToggled, h] at hn
+  simp [harqHandle, hc, hn, hs, hd, harqNewTxStep, UlHarqState.setProc, UlHarqState.setStored]
 
 /-- When a retransmission request is not ignored, the HARQ process stores the grant and emits
 `.retx` to generate a retransmission. -/
 theorem harqHandle_retx_generates (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
     (g : UlGrantIn) (a : Bool)
+    (hcs : ¬(g.addr = .csRnti ∧ g.ndi = false))
     (hn : isNewTx g (st.harq.procs g.harq) = false)
     (hi : retxIgnored c g (st.harq.procs g.harq) = false) :
     let res := harqHandle c ctx st (.input (.grant g a))
     res.1.harq.stored g.harq = some (g.addr, g.kind) ∧ res.2.2 = [.retx g.harq] := by
-  simp [harqHandle, hn, hi, harqRetxStep, UlHarqState.setProc, UlHarqState.setStored]
+  simp [harqHandle, hcs, hn, hi, harqRetxStep, UlHarqState.setProc, UlHarqState.setStored]
 
 /-- A toggled NDI (grant not for the Temporary C-RNTI or CS-RNTI) is a new transmission. -/
 theorem ndi_toggle_new_tx (g : UlGrantIn) (p : ProcState) (hn : g.addr ≠ .tempCRnti)
@@ -810,10 +821,11 @@ theorem tempCRnti_ndi_ignored (g : UlGrantIn) (prev : Bool) (h : g.addr = .tempC
 /-- An ignored grant changes nothing but the timer actions of its reception. -/
 @[req "REQ-38321-5.4.2.1-019"]
 theorem ignored_retx_not_delivered (c : UlHarqConfig) (ctx : TCtx HarqTimer) (st : UlHarqSt)
-    (g : UlGrantIn) (a : Bool) (hn : isNewTx g (st.harq.procs g.harq) = false)
+    (g : UlGrantIn) (a : Bool) (hcs : ¬(g.addr = .csRnti ∧ g.ndi = false))
+    (hn : isNewTx g (st.harq.procs g.harq) = false)
     (hi : retxIgnored c g (st.harq.procs g.harq) = true) :
     harqHandle c ctx st (.input (.grant g a)) = (st, grantRxCmds c g, [.ignored]) := by
-  simp [harqHandle, hn, hi]
+  simp [harqHandle, hcs, hn, hi]
 
 /-- An acknowledgement stops `configuredGrantTimer` and the feedback stops
 `cg-RetransmissionTimer`. -/
