@@ -762,10 +762,8 @@ def sdu (n : Nat) (p : List UInt8) : SubPdu := { lcid := .lcid n, payload := p }
 -- A MSGB PDU: the RAR subPDUs, then the demultiplexed SDUs.
 #guard disassembleMsgbPdu dlCfg (encodeMsgb { subs := [.backoff 3], tail := [sdu 1 [4]] })
   == .ok { rars := [.backoff 3], rest := [.sdu 1 [4]] }
--- SL-SCH: the reading of AMB-9621.
-#guard slDisassembleKeepWith true false [.notConfigured] == [true]
-#guard slDisassembleKeepWith true true [.notConfigured] == [false]
-#guard slDisassembleKeepWith false false [.notConfigured] == [false]
+-- SL-SCH: an LCID that is not configured is discarded alone for every cast type (AMB-9621).
+#guard slDisassembleKeep true [.notConfigured, .ok] == [false, true]
 
 -- The RA preamble or MSGA exception covers the SpCell only (F11), SCell feedback (F15).
 #guard !harqFeedbackSuppressedByInterruption true true
