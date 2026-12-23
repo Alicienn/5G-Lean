@@ -143,7 +143,7 @@ structure ReleaseRequest where
   cause : Cause
   backOff : Option Nat := none
   endUeReleaseCause : Option Cause := none
-  newMsbKnrpId : BitVec 2
+  newMsbKnrpId : BitVec 16
   deriving Repr, DecidableEq
 
 /-- A back-off timer may accompany congestion; a UE whose mobility management back-off
@@ -154,9 +154,9 @@ def backOffAllowed (c : Cause) : Bool := c == .congestion
 @[req "REQ-24554-7.2.6.2-021"]
 def acceptsRelayRequest (mmBackOffRunning : Bool) : Bool := !mmBackOffRunning
 
-/-- The request carries two new MSBs of the K_NRP ID, T5090 stops and T5087 starts. -/
+/-- The request carries the new 2 most significant octets of the K_NRP ID, T5090 stops and T5087 starts. -/
 @[req "REQ-24554-7.2.6.2-029" "REQ-24554-7.2.6.2-030" "REQ-24554-7.2.6.2-031"]
-def sendRelease (c : Cause) (msb : BitVec 2) (backOff : Option Nat) :
+def sendRelease (c : Cause) (msb : BitVec 16) (backOff : Option Nat) :
     ReleaseRequest × Supervision :=
   ({ cause := c, backOff := if backOffAllowed c then backOff else none, newMsbKnrpId := msb },
    .start)
@@ -175,33 +175,34 @@ def release (_ : LinkState) : LinkState :=
   { timersRunning := [], contextPresent := false, lowerLayerInformed := true }
 
 structure ReleaseAccept where
-  newLsbKnrpId : BitVec 2
+  newLsbKnrpId : BitVec 16
   deriving Repr, DecidableEq
 
 /-- The target stops the timers, starts T5088 for a congestion back-off, answers, then
 releases. -/
 @[req "REQ-24554-7.2.6.3-001" "REQ-24554-7.2.6.3-002" "REQ-24554-7.2.6.3-003"
   "REQ-24554-7.2.6.3-004"]
-def onReleaseRequest (l : LinkState) (r : ReleaseRequest) (lsb : BitVec 2) :
+def onReleaseRequest (l : LinkState) (r : ReleaseRequest) (lsb : BitVec 16) :
     LinkState × Option Nat × ReleaseAccept :=
   (release l, if r.cause == .congestion then r.backOff else none, ⟨lsb⟩)
 
 @[req "REQ-24554-7.2.6.3-005" "REQ-24554-7.2.6.3-006" "REQ-24554-7.2.6.3-007"]
-theorem onReleaseRequest_releases (l : LinkState) (r : ReleaseRequest) (b : BitVec 2) :
+theorem onReleaseRequest_releases (l : LinkState) (r : ReleaseRequest) (b : BitVec 16) :
     (onReleaseRequest l r b).1.contextPresent = false ∧
     (onReleaseRequest l r b).1.timersRunning = [] ∧
     (onReleaseRequest l r b).1.lowerLayerInformed = true := by
   simp [onReleaseRequest, release]
 
-/-- The 4-bit K_NRP ID of the release: two MSBs from the initiator, two LSBs from the
-target. -/
-def releaseKnrpId (msb lsb : BitVec 2) : BitVec 4 := msb ++ lsb
+/-- The 32-bit K_NRP ID of the release: the 2 most significant octets from the initiator
+and the 2 least significant octets from the target (coding in 11.3.16 and 11.3.17). -/
+def releaseKnrpId (msb lsb : BitVec 16) : BitVec 32 := msb ++ lsb
 
 @[req "REQ-24554-7.2.6.3-008" "REQ-24554-7.2.6.3-009" "REQ-24554-7.2.6.3-010"
   "REQ-24554-7.2.6.4-004"]
-theorem releaseKnrpId_parts (m l : BitVec 2) :
-    (releaseKnrpId m l).extractLsb' 2 2 = m ∧ (releaseKnrpId m l).extractLsb' 0 2 = l := by
-  revert m l; decide
+theorem releaseKnrpId_parts (m l : BitVec 16) :
+    (releaseKnrpId m l).extractLsb' 16 16 = m ∧ (releaseKnrpId m l).extractLsb' 0 16 = l := by
+  unfold releaseKnrpId
+  constructor <;> bv_decide
 
 /-- A relay that keeps the link to the other end UE may remove the released flows. -/
 @[req "REQ-24554-7.2.6.3-011" "REQ-24554-7.2.6.3-012" "REQ-24554-7.2.6.3-013"]
@@ -212,7 +213,7 @@ def removeFlowsOnPeerLink (relay keepLink sourceLinkReleased : Bool) : Bool :=
 def onReleaseAccept (l : LinkState) : LinkState × Supervision := (release l, .idle)
 
 @[req "REQ-24554-7.2.6.4-005" "REQ-24554-7.2.6.4-006"]
-def newReleaseKnrpId (msb lsb : BitVec 2) : BitVec 4 := releaseKnrpId msb lsb
+def newReleaseKnrpId (msb lsb : BitVec 16) : BitVec 32 := releaseKnrpId msb lsb
 
 /-! ## Abnormal cases (7.2.6.5) -/
 
