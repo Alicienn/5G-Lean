@@ -13,3 +13,4 @@ import FiveGLean.TS38300.Sidelink
 import FiveGLean.TS38300.Relay
 import FiveGLean.TS38300.Ntn
 import FiveGLean.TS38300.Advanced
+import FiveGLean.TS38300.Recovered

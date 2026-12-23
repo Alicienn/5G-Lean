@@ -24,9 +24,12 @@ structure ResultConfirmation where
   servingNetworkName : String
   deriving DecidableEq, Repr
 
-/-- The authentication state the UDM keeps per subscriber. -/
+/-- The authentication state the UDM keeps per subscriber: the latest result, and apart
+from it the latest successful one, which the linking checks of clause 6.1.4.2 use. -/
 structure UdmAuthStatus where
   last : Option ResultConfirmation := none
+  /-- The most recent successfully verified authentication confirmation. -/
+  lastSuccess : Option ResultConfirmation := none
   /-- AUSF instance that last reported a success. -/
   ausf : Option Nat := none
   deriving DecidableEq, Repr
@@ -45,7 +48,7 @@ remove the stale parameters held by a previous AUSF. -/
 def udmConfirm (clearOld : Bool) (ausf : Nat) (c : ResultConfirmation)
     (s : UdmAuthStatus) : ConfirmResult :=
   if c.success then
-    { status := { last := some c, ausf := some ausf },
+    { status := { last := some c, lastSuccess := some c, ausf := some ausf },
       clearOldAusf := match s.ausf with
         | some old => if old != ausf && clearOld then some old else none
         | none => none }
@@ -56,6 +59,14 @@ def udmConfirm (clearOld : Bool) (ausf : Nat) (c : ResultConfirmation)
 theorem failure_keeps_ausf (b : Bool) (a : Nat) (c : ResultConfirmation) (s : UdmAuthStatus)
     (h : c.success = false) :
     (udmConfirm b a c s).status.ausf = s.ausf ∧ (udmConfirm b a c s).clearOldAusf = none := by
+  simp [udmConfirm, h]
+
+/-- A failed authentication is recorded but does not erase the last successful one: the
+linking check of clause 6.1.4.2 compares with "the most recent successfully verified
+authentication confirmation", so a failed attempt must not make the next registration fail. -/
+theorem failure_keeps_last_success (b : Bool) (a : Nat) (c : ResultConfirmation)
+    (s : UdmAuthStatus) (h : c.success = false) :
+    (udmConfirm b a c s).status.lastSuccess = s.lastSuccess := by
   simp [udmConfirm, h]
 
 /-- The stale AUSF is never the reporting one. -/
@@ -93,14 +104,19 @@ inductive UecmAnswer where
   | reject (authenticateAgain : Bool)
   deriving DecidableEq, Repr
 
+/-- An authentication is recent enough when it is not in the future and not older than
+`age` seconds. A timestamp ahead of the UDM clock is never recent: natural number
+subtraction would otherwise turn it into age 0. -/
+def isRecent (now age timestamp : Nat) : Bool := decide (timestamp ≤ now ∧ now - timestamp ≤ age)
+
 /-- The check of a Nudm_UECM_Registration request against the last successful
 authentication. -/
 @[req "REQ-33501-6.1.4.1-011" "REQ-33501-6.1.4.2-001" "REQ-33501-6.1.4.2-002"]
 def udmCheckUecm (p : LinkingPolicy) (askAgain : Bool) (now : Nat) (snName : String)
     (s : UdmAuthStatus) : UecmAnswer :=
   let ok (age : Nat) (sameNetwork : Bool) : Bool :=
-    match s.last with
-    | some c => c.success && now - c.timestamp ≤ age &&
+    match s.lastSuccess with
+    | some c => c.success && isRecent now age c.timestamp &&
         (!sameNetwork || c.servingNetworkName == snName)
     | none => false
   match p.category snName with
@@ -112,6 +128,35 @@ def udmCheckUecm (p : LinkingPolicy) (askAgain : Bool) (now : Nat) (snName : Str
 theorem no_status_rejects (p : LinkingPolicy) (a : Bool) (now : Nat) (n : String)
     (h : p.category n ≠ .noCheck) : udmCheckUecm p a now n {} = .reject a := by
   cases hc : p.category n <;> simp_all [udmCheckUecm]
+
+/-- A checked network is accepted only after a successful authentication that is recent
+(and, for the first category, was made in that very network). -/
+theorem accepted_needs_recent_success (p : LinkingPolicy) (a : Bool) (now : Nat) (n : String)
+    (s : UdmAuthStatus) (h : udmCheckUecm p a now n s = .accept) (hc : p.category n ≠ .noCheck) :
+    ∃ c, s.lastSuccess = some c ∧ c.success = true ∧ c.timestamp ≤ now := by
+  unfold udmCheckUecm at h
+  cases hcat : p.category n <;> simp only [hcat] at h hc
+  · cases hs : s.lastSuccess with
+    | none => simp [hs] at h
+    | some c =>
+      simp only [hs, isRecent, Bool.and_eq_true, decide_eq_true_eq] at h
+      split at h
+      · rename_i hok
+        exact ⟨c, rfl, hok.1.1, hok.1.2.1⟩
+      · cases h
+  · cases hs : s.lastSuccess with
+    | none => simp [hs] at h
+    | some c =>
+      simp only [hs, isRecent, Bool.and_eq_true, decide_eq_true_eq] at h
+      split at h
+      · rename_i hok
+        exact ⟨c, rfl, hok.1.1, hok.1.2.1⟩
+      · cases h
+  · exact absurd rfl hc
+
+/-- A timestamp in the future is not accepted as a recent authentication. -/
+theorem future_timestamp_not_recent (now age t : Nat) (h : now < t) : isRecent now age t = false := by
+  simp [isRecent]; omega
 
 /-- Access over which an AMF serves the UE. -/
 inductive Access where
@@ -164,14 +209,24 @@ def amfOnReauthNotification (canRun reachable : Bool) (s : AmfReauth) :
   else if reachable then (.acknowledge, s, true)
   else (.acknowledge, { authenticationPending := true }, false)
 
-/-- When the UE becomes reachable again the AMF runs a pending authentication
-and resets the flag. The boolean says whether to run it now. -/
-def amfOnReachable (s : AmfReauth) : AmfReauth × Bool :=
-  ({ authenticationPending := false }, s.authenticationPending)
+/-- When the UE becomes reachable again (or re-attaches to the same AMF) the AMF checks the
+flag and runs the authentication if it is set. The flag stays set: it is reset only once
+the re-authentication is done. -/
+def amfOnReachable (s : AmfReauth) : AmfReauth × Bool := (s, s.authenticationPending)
+
+/-- Once the UE has been re-authenticated the AMF resets the flag. -/
+def amfReauthDone (_ : AmfReauth) : AmfReauth := { authenticationPending := false }
 
 /-- A request accepted for an unreachable UE is run once it is reachable. -/
 theorem pending_runs_when_reachable (s : AmfReauth) :
     (amfOnReachable (amfOnReauthNotification true false s).2.1).2 = true := by
   simp [amfOnReauthNotification, amfOnReachable]
+
+/-- Becoming reachable does not clear the flag, so an authentication that is interrupted
+before it completes is run again at the next opportunity. -/
+theorem reachable_keeps_pending (s : AmfReauth) : (amfOnReachable s).1 = s := rfl
+
+/-- The flag is gone after the re-authentication completes. -/
+theorem done_clears_pending (s : AmfReauth) : (amfReauthDone s).authenticationPending = false := rfl
 
 end FiveGLean.TS33501
