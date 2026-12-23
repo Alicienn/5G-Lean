@@ -57,6 +57,18 @@ import FiveGLean.TS26114.Itt4rt
 import FiveGLean.TS26114.Itt4rtOverlay
 import FiveGLean.TS26114.Itt4rtScene
 import FiveGLean.TS26114.Overview
+import FiveGLean.TS26512.M3Resources
+import FiveGLean.TS26512.Provisioning
+import FiveGLean.TS26512.Caching
+import FiveGLean.TS26512.Ingest
+import FiveGLean.TS26512.Endpoints
+import FiveGLean.TS26512.ServiceUrl
+import FiveGLean.TS26512.Streaming
+import FiveGLean.TS26512.Reporting
+import FiveGLean.TS26512.Player
+import FiveGLean.TS26512.Broadcast
+import FiveGLean.TS26512.Cmmf
+import FiveGLean.TS26512.Annex
 import FiveGLean.TS29122.Apis.AsSessionQos
 import FiveGLean.TS29122.Apis.Charging
 import FiveGLean.TS29122.Apis.Common
@@ -137,6 +149,7 @@ import FiveGLean.TS29505.Tests
 import FiveGLean.TS29502
 import FiveGLean.Crypto.Bytes
 import FiveGLean.Crypto.Sha256
+import FiveGLean.Crypto.Sha512
 import FiveGLean.Crypto.Aes
 import FiveGLean.Crypto.Kdf
 import FiveGLean.Crypto.KdfEps

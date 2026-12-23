@@ -6982,6 +6982,97 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **CR reference**: none
 - **Affected Lean declarations**: `FiveGLean.TS24502.N3an.resolveChoice`
 
+### AMB-2651201: deprecated ingest identifier identical to the current one
+
+- **TS / clause**: TS 26.512, clause 8.2
+- **Version**: 19.3.0
+- **Kind**: spec error
+- **Issue**: REQ-26512-8.2-001 names `urn:3gpp:5gms:content-protocol:http-pull` and a deprecated value that differs from it only by zero-width characters.
+- **Interpretation chosen**: a single identifier.
+- **Alternatives**: a second identifier with another name, which the text does not give.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.ingestProtocol
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651202: Media Entry Point when the Service URL omits it
+
+- **TS / clause**: TS 26.512, clauses 4.8.3.3 and 12.4
+- **Version**: 19.3.0
+- **Kind**: contradiction
+- **Issue**: REQ-26512-4.8.3.3-004 says the Media Session Handler selects an entry point of the Service Access Information when `media-entry-point` is omitted; clause 12.4 describes the omission as leaving the application with media session handling only.
+- **Interpretation chosen**: clause 4.8.3.3, the handler selects an entry point.
+- **Alternatives**: start no Media Stream Handler.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.launch, FiveGLean.TS26512.entryUrl
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651203: descriptions of pause and seek
+
+- **TS / clause**: TS 26.512, clauses 13.2.3.6 and 13.2.3.7
+- **Version**: 19.3.0
+- **Kind**: spec error
+- **Issue**: REQ-26512-13.2.3.6-001 says an application may use `pause()` to play back media, and REQ-26512-13.2.3.7-002 says it may use `seek()` to initiate playback.
+- **Interpretation chosen**: the actions of each method: `pause` leaves the PAUSED state, `seek` pauses and then invokes `play`.
+- **Alternatives**: reading the sentences literally, which contradicts the state table.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.playerStep
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651204: IP address term of the signed URL token
+
+- **TS / clause**: TS 26.512, clause 7.6.4.5
+- **Version**: 19.3.0
+- **Kind**: contradiction
+- **Issue**: the token production always shows the `ipAddressName=ue_public_ip_address` term, while the prose includes the address only when `useIPAddress` is true.
+- **Interpretation chosen**: the term is present only when `useIPAddress` is true.
+- **Alternatives**: an empty address in the term otherwise.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.tokenInput
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651205: undefined affinity groups
+
+- **TS / clause**: TS 26.512, clause 7.6.4.8
+- **Version**: 19.3.0
+- **Kind**: ambiguity
+- **Issue**: distribution configurations with different `affinityGroup` values, including those that are not defined, should not be deployed together; it is unclear whether two undefined values are different.
+- **Interpretation chosen**: two undefined values are equal, so only an unequal pair is separated.
+- **Alternatives**: every undefined value differs from every other.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.shouldSeparate
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651206: wrong clause references in the M3 publishing procedures
+
+- **TS / clause**: TS 26.512, clauses 4.5.5.1, 4.5.5.6 and 4.5.5.7
+- **Version**: 19.3.0
+- **Kind**: spec error
+- **Issue**: REQ-26512-4.5.5.1-001 refers to clause 4.3.3 for publishing provisioning (4.3.3A), REQ-26512-4.5.5.6-005 to clause 4.5.3.3 (4.5.5.3) and REQ-26512-4.5.5.7-006 to clause 4.5.4.8 (4.5.5.8).
+- **Interpretation chosen**: the clause of the publishing procedures.
+- **Alternatives**: none plausible.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.M3.step
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
+### AMB-2651207: destroying a referenced Content Hosting Configuration
+
+- **TS / clause**: TS 26.512, clause 9.4.2
+- **Version**: 19.3.0
+- **Kind**: omission
+- **Issue**: the operation table says destroying a referenced Content Hosting Configuration is an error, but the procedure of clause 4.5.4.6 does not mention it and no status code is given.
+- **Interpretation chosen**: the request is refused with 409 (the status code is our choice).
+- **Alternatives**: allow it and leave a dangling reference.
+- **CR reference**: none
+- **Affected Lean declarations**: FiveGLean.TS26512.M3.step
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ## AMB-2455401
 
 - **TS / clause**: TS 24.554 clause 10.3.7.15
