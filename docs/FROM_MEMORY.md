@@ -40,6 +40,9 @@ conversion leaves blank).
 | 38.211 | 5.2.2 | `zcRoot`, `zcBase`, `type1Base`, `type1` (Sequences.lean) | 3850 | base sequence equations lost | raw, diff |
 | 38.211 | 5.2.2.2 | `zcBase` case M_ZC = 30 (`e^{-jπ(u+1)(n+1)(n+2)/31}`) | 3851 | closed form lost | raw |
 | 38.211 | 5.2.3.1 | `type2` (c_init is a parameter) | 3851 | c_init of type 2 not in text; verified: clause 5.2.3 leaves c_init to the application | spec |
+| 37.355 | 6.4.3, 6.5.2.2 | `FiveGLean.TS37355.NrCommon.scaledBound`, `integrityBound` | 3735503 | `K` taken as the absolute value of `normInv(IRallocation / 2)`; `normInv` is not defined in the specification | unchecked |
+| 37.355 | 6.5.1.2 | `FiveGLean.TS37355.Otdoa.neighbourSlot` | none | the text does not give the formula; (reference slot + offset) mod 20 assumes 20 slots per LTE radio frame | unchecked |
+| 37.355 | (ASN.1 chain) | `tools/asn1_to_lean.py` (`UTCTime`) | none | UTCTime is encoded by PER as a VisibleString (X.680, X.691, not 3GPP documents) | diff |
 | 37.213 | 4.1.1, 4.2.1.1 | `drawCounter`, `selectChannel` | none | the uniform random draw is modelled as an external number reduced modulo the range size | unchecked |
 | 37.213 | 4.1.5, 4.2.3, 4.5.5 | `tMax` | none | `3.16228e-8` read as `10^-7.5` and `10 log10(20)` taken as 13.010 dB (arithmetic, not spec text); the logarithm of the bandwidth is an input | diff |
 | 38.211 | 5.3.1 | `nU`, `nCp`, `nStart` (Ofdm.lean) | 3850 | N_u and N_CP equations lost | raw |
