@@ -313,8 +313,8 @@ inductive BsrInput where
   | newDataGrant
   /-- A MAC PDU with a BSR MAC CE of this format is transmitted; `covers`: it contains
   the buffer status up to and including the last event that triggered a BSR before
-  the assembly of the PDU. -/
-  | pduWithBsr (format : BsrFormat := .short) (covers : Bool := true)
+  the assembly of the PDU; `since`: the triggers raised after that assembly. -/
+  | pduWithBsr (format : BsrFormat := .short) (covers : Bool := true) (since : BsrState := {})
   /-- The grant can accommodate all pending data but not the BSR CE; the MAC
   entity may cancel all triggered BSRs (`true`) or keep them (`false`). -/
   | grantFitsAllData (cancel : Bool)
@@ -422,11 +422,15 @@ def cancelIfDataFits (s : BsrState) (fitsData fitsCe choose : Bool) :
 /-- All BSRs triggered before the assembly of a MAC PDU are cancelled when the PDU is
 transmitted and includes a Long, Refined Long, Extended Long, Short or Extended Short
 BSR MAC CE (not a truncated one) with the buffer status up to the last triggering
-event. -/
+event before the assembly. The triggers raised after the assembly (`since`) stay
+pending. -/
 @[req "REQ-38321-5.4.5-038"]
-def cancelOnTransmission (s : BsrState) (format : BsrFormat) (covers : Bool) :
-    BsrState × List BsrOutput :=
-  if !format.isTruncated && covers then (s.clearTriggers, [.cancelSr]) else (s, [])
+def cancelOnTransmission (s : BsrState) (format : BsrFormat) (covers : Bool)
+    (since : BsrState) : BsrState × List BsrOutput :=
+  if !format.isTruncated && covers then
+    ({ s with regular := since.regular, periodic := since.periodic, padding := since.padding,
+              padBits := since.padBits, trigger := since.trigger }, [.cancelSr])
+  else (s, [])
 
 /-- The handler of the BSR procedure. -/
 @[req "REQ-38321-5.4.5-036"]
@@ -449,8 +453,8 @@ def bsrHandle (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :
     let sr := srNeeded s (ctx.timers.isRunning .srDelay) available cgConfigured mappingOk
     (s, bsrGenCmds cfg gen, gen.toList.map BsrOutput.generate ++ (if sr then [.triggerSr] else []))
   | .input .newDataGrant => (s, [.start .retx cfg.retxTicks], [])
-  | .input (.pduWithBsr f covers) =>
-    let (s', out) := cancelOnTransmission s f covers
+  | .input (.pduWithBsr f covers since) =>
+    let (s', out) := cancelOnTransmission s f covers since
     (s', [], out)
   | .input (.grantFitsAllData cancel) =>
     let (s', out) := cancelIfDataFits s true false cancel
@@ -491,11 +495,12 @@ theorem evaluate_regular_over_padding (cfg : BsrConfig) (s : BsrState) (p : Nat)
   rcases h with h | h <;> simp [h]
 
 /-- After the transmission of a MAC PDU with a non-truncated BSR covering the last
-triggering event, no BSR is triggered any more. -/
+triggering event, with nothing triggered since the assembly, no BSR is triggered
+any more. -/
 theorem pduWithBsr_cancels (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState)
     (f : BsrFormat) (h : f.isTruncated = false) :
     anyTriggered (bsrHandle cfg ctx s (.input (.pduWithBsr f true))).1 = false := by
-  simp [bsrHandle, cancelOnTransmission, h, anyTriggered, BsrState.clearTriggers]
+  simp [bsrHandle, cancelOnTransmission, h, anyTriggered]
 
 /-- A grant for new data restarts `retxBSR-Timer`. -/
 theorem newDataGrant_restarts_retx (cfg : BsrConfig) (ctx : TCtx BsrTimer) (s : BsrState) :

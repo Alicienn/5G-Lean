@@ -56,6 +56,17 @@ def lcpM := LcpMachine [chA, chB]
 def chB1 : LcpChannel := { chB with allowedScsList := some [1] }
 #guard (chB1.allowedOn g0 == false)
 #guard (chB1.allowedOn { g0 with scs := 1 } == true)
+
+-- DAPS handover: before the Random Access completes, the target MAC entity
+-- leaves out non-DAPS DRB channels only; SRB channels stay selectable.
+#guard dapsTargetSelectable true true true == false
+#guard dapsTargetSelectable false true true == true
+#guard dapsTargetSelectable true false true == true
+#guard dapsTargetSelectable true true false == true
+-- The source MAC entity keeps only DAPS DRB channels during the handover.
+#guard dapsSourceSelectable true false == false
+#guard dapsSourceSelectable true true == true
+#guard dapsSourceSelectable false false == true
 def lcpM1 := LcpMachine [chA, chB1]
 #guard (lcpM1.run lcpM1.init
     (List.replicate 5 .tick ++ [.grant 200 2 g0 [(1, 20, 0), (2, 1000, 0)]])).2
@@ -171,6 +182,9 @@ def bsr := (BsrMachine bsrCfg bsrChs).toMachine .canonical
 #guard ((bsr.run bsr.init [.input (.setData 3 100)]).1.st.regular == false)
 -- A BSR in a MAC PDU cancels the triggers and the SR.
 #guard (bsr.run bsr.init [.input (.setData 1 100), .input .pduWithBsr]).2 == [.cancelSr]
+-- A BSR triggered after the assembly of that PDU stays triggered.
+#guard ((bsr.run bsr.init [.input (.setData 1 100),
+    .input (.pduWithBsr .short true { regular := true })]).1.st.regular == true)
 -- retxBSR-Timer expiry with data buffered triggers a regular BSR (20 ticks).
 #guard ((bsr.run bsr.init ([.input (.setData 1 100), .input .pduWithBsr, .input (.newDataGrant)]
     ++ List.replicate 20 .tick)).1.st.regular == true)
