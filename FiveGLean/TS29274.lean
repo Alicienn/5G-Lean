@@ -38,3 +38,5 @@ import FiveGLean.TS29274.MessageRules
 import FiveGLean.TS29274.SessionResponse
 import FiveGLean.TS29274.MobilityRules
 import FiveGLean.TS29274.GeneralRules
+import FiveGLean.TS29274.Receive
+import FiveGLean.TS29274.Lifecycle

@@ -57,8 +57,13 @@ links are quiet, the AMF's T3550 expires and its TS 24.501 handler retransmits t
 four times. With up to four losses every run ends with both ends registered
 (`registration_loss_sound`); with five the UE can stay unregistered (`registration_loss_five`);
 without the timer one loss stops the procedure (`registration_loss_needs_timer`). After a lost
-COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by aborting it. No other
-message is lost in this model, and no other retransmission timer is run.
+COMPLETE the UE ignores the retransmissions and the AMF ends the procedure by aborting it.
+
+The radio link may also lose the PDU SESSION ESTABLISHMENT REQUEST. The T3580 handling of the
+TS 24.501 abnormal cases (`Est.Abn`) then retransmits it: up to four losses the session is
+established (`session_loss_sound`), with five the UE gives up (`session_loss_five`). No other message
+is lost in this model and no other retransmission timer is run; in particular a lost ESTABLISHMENT
+ACCEPT is not covered, since it travels in an RRC reconfiguration.
 
 ## What is reused and what is abstracted
 
