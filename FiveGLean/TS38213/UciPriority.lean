@@ -361,10 +361,6 @@ inductive CgOutcome | multiplex | dropPusch | other
 def cgUciOutcome (cgUciMultiplexing samePriority : Bool) : CgOutcome :=
   if cgUciMultiplexing then .multiplex else if samePriority then .dropPusch else .other
 
-/-- All PUSCHs overlapping a PUCCH in the slot are candidates. -/
-@[req "REQ-38213-9-201"]
-def candidateSet (overlapping : List Candidate) : List Candidate := overlapping
-
 /-- UCI sent on PUCCHs in different slots of a smaller slot length is not combined in one
 PUSCH slot. -/
 @[req "REQ-38213-9-172"]

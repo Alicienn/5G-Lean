@@ -295,9 +295,4 @@ def msg3MinUs (nT1 nT2 : Nat) : Nat := nT1 + nT2 + 500
 
 /-! ### Msg4 (clause 8.4) -/
 
-/-- The UE acknowledges the contention resolution PDSCH in a PUCCH of the UL BWP of the
-Msg3 PUSCH. -/
-@[req "REQ-38213-8.4-003" "REQ-38213-8.4-004"]
-def msg4AckBwp (msg3Bwp : Nat) : Nat := msg3Bwp
-
 end FiveGLean.TS38213.Type2Access
