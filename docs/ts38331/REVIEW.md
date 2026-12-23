@@ -178,6 +178,10 @@ Modules not re-read since they were written. Defects found and rewritten:
 * RLC was reset when the candidate had no `ltm-NoResetID` although one was
   stored, and `ltm-UE-MeasuredTA-ID` was never stored;
 * constant lists and strings stood for the release exceptions and default
-  configurations; they now filter configuration items and give values.
+  configurations; they now filter configuration items and give values;
+* RRC setup applied the direct defaults to a remote UE and the relay ones to
+  others (5.3.3.2);
+* SpCell activation made a deactivated SCG's first bandwidth part active and
+  restarted link monitoring even when no monitored signal changed (5.3.5.5.7).
 
 The rewritten models have one reader, their author.
