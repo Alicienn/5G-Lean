@@ -511,4 +511,56 @@ def allowedInGap (measGap : Bool) : GapActivity → Bool
 theorem allowedInGap_none (a : GapActivity) : allowedInGap false a = true := by
   cases a <;> rfl
 
+/-! ## Remaining indications -/
+
+/-- PDCP duplication of a DRB may also be switched on by upper layers. -/
+@[req "REQ-36321-5.24-002"]
+def duplicationActive (byConfiguration byControlElement : Bool) : Bool :=
+  byConfiguration || byControlElement
+
+/-- The three non-terrestrial network control elements are indicated onwards. -/
+@[req "REQ-36321-5.26-001" "REQ-36321-5.26-002" "REQ-36321-5.27-001" "REQ-36321-5.27-002"]
+def ntnReceive (es : List NtnElement) : List Indication := es.flatMap indications
+
+@[req "REQ-36321-5.28-001" "REQ-36321-5.28-002"]
+theorem ntnReceive_extension (es : List NtnElement) (h : .ulTransmissionExtension ∈ es) :
+    .extendUlTransmission ∈ ntnReceive es :=
+  List.mem_flatMap.2 ⟨_, h, List.mem_cons_self⟩
+
+/-- Activation of CSI-RS resources: bit `Ai` set activates the ith entry. -/
+@[req "REQ-36321-6.1.3.14-001" "REQ-36321-6.1.3.14-002" "REQ-36321-6.1.3.14-003"]
+def csiRsActivationValid (bits : List Bool) (activatedResources : Nat) : Bool :=
+  bits.count true == activatedResources
+
+/-- The entries switched on by the element are those whose bit is 1. -/
+theorem csiRsIndicate_bits (bits current : List Bool) :
+    csiRsIndicate false (some bits) current = bits := rfl
+
+/-- At most one DCQR and AS RAI control element goes into a PDU. -/
+@[req "REQ-36321-6.1.3.19-001"]
+def dcqrElements (triggered : Nat) : Nat := min triggered 1
+
+theorem dcqrElements_le (n : Nat) : dcqrElements n ≤ 1 := Nat.min_le_right _ _
+
+/-! ## MCH reception, remaining cases (5.12) -/
+
+structure MchSubframe where
+  timeInterleaved : Bool
+  /-- `dataMCS` applies rather than `signallingMCS`. -/
+  dataMcs : Bool
+  deriving Repr, DecidableEq
+
+/-- Time-interleaved transmission always uses `dataMCS`. -/
+@[req "REQ-36321-5.12-001" "REQ-36321-5.12-006"]
+def mchDataMcs (s : MchSubframe) : Bool := s.timeInterleaved || s.dataMcs
+
+/-- Receiving MCH: combine what is in the soft buffer and decode. -/
+@[req "REQ-36321-5.12-003" "REQ-36321-5.12-008" "REQ-36321-5.12-009"]
+def mchCombine (soft received : List Bytes) : List Bytes := soft ++ received
+
+/-- MTCHs named by the Extended MCH Scheduling Information element are indicated
+as suspended. -/
+@[req "REQ-36321-5.12-012"]
+def mtchSuspended (elements : List UInt8) : List (Fin 32) := elements.filterMap decodeSuspend
+
 end FiveGLean.TS36321

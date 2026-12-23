@@ -355,4 +355,49 @@ theorem deactivation_timer_only_activated (c : SCellCfg) (ord : ExpiryOrder SCel
     rw [Timers.tick_remaining, hs hn]
     rfl
 
+/-! ## CSI reporting and deactivated or dormant behaviour -/
+
+inductive CsiConfig where
+  | short
+  | normal
+  deriving DecidableEq, Repr
+
+/-- With `cqi-ShortConfigSCell` configured, an activated SCell reports with its
+short period, otherwise with `cqi-ReportConfigSCell`. -/
+@[req "REQ-36321-5.13-005" "REQ-36321-5.13-006"]
+def csiConfig (shortConfigured : Bool) : CsiConfig := if shortConfigured then .short else .normal
+
+@[req "REQ-36321-5.13-021" "REQ-36321-5.13-023" "REQ-36321-5.13-025"]
+theorem sCellPermits_deactivated_none (op : SCellOp) : ¬ sCellPermits .deactivated op = true := by
+  simp [sCellPermits_deactivated]
+
+/-- Per TTI, the SCell is handled by the state that the control elements and
+timers give it. -/
+@[req "REQ-36321-5.22-001" "REQ-36321-5.22-002"]
+def sCellTti (c : SCellCfg) (s : SCellState) (inputs : List SCellIn) : SCellState :=
+  inputs.foldl (fun st i => (sCellInput c st i).1) s
+
+/-- Entering the dormant state clears grants, flushes and swaps the timers. -/
+@[req "REQ-36321-5.22-007" "REQ-36321-5.22-008" "REQ-36321-5.22-012"]
+theorem toDormant_clears (c : SCellCfg) (n : Nat) (h : c.dormantDeactivation = some n) :
+    SCellOut.clearGrants ∈ (toDormant c).2 ∧ SCellOut.flushHarq ∈ (toDormant c).2 ∧
+      TimerCmd.start .dormantDeactivation n ∈ (toDormant c).1 := by
+  simp [toDormant, startOpt, h]
+
+@[req "REQ-36321-5.22-010" "REQ-36321-5.22-011"]
+theorem toDormant_stops (c : SCellCfg) :
+    TimerCmd.stop .deactivation ∈ (toDormant c).1 ∧
+      TimerCmd.stop .hibernation ∈ (toDormant c).1 := by
+  simp [toDormant]
+
+@[req "REQ-36321-5.22-013" "REQ-36321-5.22-014"]
+theorem toDeactivated_clears :
+    SCellOut.clearGrants ∈ toDeactivated.2 ∧ SCellOut.flushHarq ∈ toDeactivated.2 := by
+  decide
+
+@[req "REQ-36321-5.22-017" "REQ-36321-5.22-020" "REQ-36321-5.22-022"]
+theorem sCellPermits_dormant_only_csi (op : SCellOp) (h : op ≠ .csiReport) :
+    sCellPermits .dormant op = false := by
+  cases op <;> first | rfl | exact absurd rfl h
+
 end FiveGLean.TS36321

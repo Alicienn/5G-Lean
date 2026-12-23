@@ -192,4 +192,27 @@ theorem purTa_adjust (s : PurTaSt) (v w : Int) (h : s.nta = some w) (hc : s.conf
 @[req "REQ-36321-5.4.7.2-012"]
 def purTaRunning (s : PurTaSt) : Bool := s.running
 
+/-! ## PUR response handling, remaining cases -/
+
+/-- After a PUR transmission the response window runs while the RNTI is held. -/
+@[req "REQ-36321-5.4.7.1-004"]
+theorem purStep_transmitted (c : PurCfg) (s : PurSt) (h : s.rnti = true) :
+    (purStep c s .transmitted).1.window = true := by
+  simp [purStep, h]
+
+@[req "REQ-36321-5.4.7.1-012"]
+theorem purStep_ack_adjustment (c : PurCfg) (s : PurSt) (v : Nat) (h : s.rnti = true)
+    (hw : s.window = true) : .repetitionAdjustment v ∈ (purStep c s (.l1Ack (some v))).2 := by
+  simp [purStep, h, hw, adjustment]
+
+/-- A fallback indication stops the window and discards the PUR-RNTI. -/
+@[req "REQ-36321-5.4.7.1-014" "REQ-36321-5.4.7.1-015"
+  "REQ-36321-5.4.7.1-016" "REQ-36321-5.4.7.1-017"]
+theorem purStep_fallback (c : PurCfg) (s : PurSt) (v : Nat) (h : s.rnti = true)
+    (hw : s.window = true) :
+    (purStep c s (.fallback (some v))).1.window = false ∧
+      (purStep c s (.fallback (some v))).2
+        = [.fallbackIndication, .repetitionAdjustment v, .discardRnti] := by
+  simp [purStep, h, hw, adjustment]
+
 end FiveGLean.TS36321

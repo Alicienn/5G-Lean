@@ -407,4 +407,44 @@ theorem raRnti_bounds {t f s : Nat} (ht : t < 10) (hf : f < 6) :
   unfold raRnti raRntiCe
   omega
 
+/-! ## PRACH resource choice, remaining cases (5.1.2, 5.1.4) -/
+
+/-- NB-IoT: a non-anchor carrier with its own RSRP threshold is not considered
+when the measured RSRP is below it. -/
+@[req "REQ-36321-5.1.2-014"]
+def nbCarrierConsidered (threshold : Option Int) (rsrp : Int) : Bool :=
+  match threshold with
+  | some t => decide (t ≤ rsrp)
+  | none => true
+
+structure PrachResource where
+  carrier : Nat
+  forEdt : Bool
+  /-- Relative selection probability. -/
+  weight : Nat
+  deriving Repr, DecidableEq
+
+/-- The resources that can be drawn: those of the level with a positive
+probability; for EDT, those associated with EDT. -/
+@[req "REQ-36321-5.1.2-015" "REQ-36321-5.1.2-017"]
+def prachCandidates (l : List PrachResource) (edt : Bool) : List PrachResource :=
+  l.filter (fun r => decide (0 < r.weight) && (!edt || r.forEdt))
+
+theorem prachCandidates_edt (l : List PrachResource) (r : PrachResource)
+    (h : r ∈ prachCandidates l true) : r.forEdt = true := by
+  simp [prachCandidates] at h
+  exact h.2.2
+
+/-- A PDCCH order with a carrier indication selects the carrier by modulo, and
+the resource counts as explicitly signalled. -/
+@[req "REQ-36321-5.1.4-027" "REQ-36321-5.1.4-028"]
+def orderedCarrier (indication : Nat) (carriers : List Nat) : Option (Nat × Bool) :=
+  (carriers[indication % carriers.length]?).map (fun c => (c, true))
+
+theorem orderedCarrier_some (i : Nat) (l : List Nat) (h : l ≠ []) :
+    ∃ c ∈ l, orderedCarrier i l = some (c, true) := by
+  have hl : 0 < l.length := List.length_pos_iff.2 h
+  have hi := Nat.mod_lt i hl
+  exact ⟨l[i % l.length], List.getElem_mem hi, by simp [orderedCarrier, hi]⟩
+
 end FiveGLean.TS36321

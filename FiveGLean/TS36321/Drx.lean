@@ -469,4 +469,33 @@ theorem scPtmDrx_nbIot (c : Bool) : .inactivityAtNextOccasion ∈ scPtmDrx .nbIo
 @[req "REQ-36321-5.7-054"]
 theorem scPtmDrx_other : scPtmDrx .other false true = [.startInactivity] := rfl
 
+/-! ## DRX per subframe, remaining cases -/
+
+/-- The DRX procedure runs each subframe: a new cycle starts `onDurationTimer`. -/
+@[req "REQ-36321-5.7-003" "REQ-36321-5.7-018"]
+theorem drxInput_newSubframe (c : DrxCfg) (ctx : TCtx DrxTimer) (s : DrxSt) (n : Nat)
+    (h : cycleStart c s ctx.timers n = true) :
+    (drxInput c ctx s (.newSubframe n)).2.1 = [.start .onDuration c.onDuration] := by
+  simp [drxInput, h]
+
+/-- In the Active Time a subframe signalled as downlink by eIMTA is monitored
+too. -/
+@[req "REQ-36321-5.7-020"]
+def monitorEimta (active eimtaDownlink : Bool) : Bool := active && eimtaDownlink
+
+/-- UL feedback for all processes of a completed transmission stops all their UL
+retransmission timers. -/
+@[req "REQ-36321-5.7-039"]
+def stopAllUlRetx : List (TimerCmd DrxTimer) := (List.finRange 16).map (fun i => .stop (.ulRetx i))
+
+/-- NB-IoT: the UE monitors the partial PDCCH periods covered by
+`onDurationTimer`. -/
+@[req "REQ-36321-5.7-044" "REQ-36321-5.7-045"]
+def monitorPartialPeriod (onDurationRunning : Bool) : Bool := onDurationRunning
+
+/-- DRX of a G-RNTI or SC-RNTI is configured by RRC per identifier. -/
+@[req "REQ-36321-5.7-046"]
+def scPtmMonitorFor (drxConfigured onDurationRunning inactivityRunning : Bool) : Bool :=
+  !drxConfigured || scPtmMonitor onDurationRunning inactivityRunning
+
 end FiveGLean.TS36321

@@ -308,4 +308,62 @@ def mchReceive (timeInterleaved alreadyDecoded decodes : Bool) : Bool :=
 theorem mchReceive_once (d : Bool) : mchReceive true true d = false := by
   simp [mchReceive]
 
+/-! ## Assignments, case by case (5.3.1) -/
+
+/-- Assignments are read on each serving cell for the RNTIs the UE holds. -/
+@[req "REQ-36321-5.3.1-001"]
+def assignmentsRead (hasRnti : Bool) (assignments : List Nat) : List Nat :=
+  if hasRnti then assignments else []
+
+/-- A dynamic assignment and an SPS retransmission both reach the HARQ
+entity. -/
+@[req "REQ-36321-5.3.1-004" "REQ-36321-5.3.1-006"]
+theorem dlSps_retransmission_indicates (rel tat : Bool) (h : Nat) :
+    .indicate ∈ dlSpsActions true rel tat h := by
+  simp [dlSpsActions]
+
+/-- A PDCCH for the C-RNTI is reported to the upper layers. -/
+@[req "REQ-36321-5.3.1-018"]
+def pdcchReported (forCRnti : Bool) : Bool := forCRnti
+
+inductive BroadcastAct where
+  | decode
+  | deliver
+  | indicateRv (rv : Nat)
+  deriving DecidableEq, Repr
+
+/-- BCCH scheduled by RRC: the dedicated broadcast HARQ process gets the
+assignment with its redundancy version. -/
+@[req "REQ-36321-5.3.1-019" "REQ-36321-5.3.1-024" "REQ-36321-5.3.1-026"]
+def bcchAssignment (k : Nat) : List BroadcastAct := [.indicateRv (broadcastRv k)]
+
+/-- MCCH and MTCH of SC-PTM: decode, and deliver what decodes. -/
+@[req "REQ-36321-5.3.1-021" "REQ-36321-5.3.1-022" "REQ-36321-5.3.1-023"]
+def scPtmReceive (scheduled decodes : Bool) : List BroadcastAct :=
+  if scheduled then .decode :: (if decodes then [.deliver] else []) else []
+
+/-! ## HARQ feedback and soft buffer (5.3.2) -/
+
+/-- Feedback of a process may be disabled by the bitmap, unless lower layers
+reverse it. -/
+@[req "REQ-36321-5.3.2.1-001"]
+def harqFeedbackEnabled (disabledByBitmap disabledByLowerLayers reversed : Bool) : Bool :=
+  if reversed then disabledByBitmap && !disabledByLowerLayers
+  else !disabledByBitmap && !disabledByLowerLayers
+
+/-- After an attempt: deliver and acknowledge, or keep the data and do not. -/
+@[req "REQ-36321-5.3.2.2-004" "REQ-36321-5.3.2.2-007"
+  "REQ-36321-5.3.2.2-009" "REQ-36321-5.3.2.2-010"]
+def decodeOutcome (decodes : Bool) (attempted stored : Bytes) : Bytes × Bool × Bool :=
+  if decodes then (stored, true, true) else (attempted, false, false)
+
+/-- The soft buffer holds what was last attempted while decoding fails. -/
+theorem decodeOutcome_failed (a s : Bytes) : (decodeOutcome false a s).1 = a := rfl
+
+/-- NDI values of assignments for the Temporary C-RNTI are ignored for the
+C-RNTI comparison; `(true, n)` marks one. -/
+@[req "REQ-36321-5.3.2.2-018"]
+def dlNdiReference (history : List (Bool × Bool)) : Option Bool :=
+  (history.find? (fun x => !x.1)).map Prod.snd
+
 end FiveGLean.TS36321

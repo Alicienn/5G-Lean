@@ -493,4 +493,137 @@ theorem ulRun_sent_le (c : UlCfg) (hs : c.sync = true) (h1 : 1 ≤ c.maxTx) (h3 
     (ulRun c {} es).sent ≤ maxTransmissions c (ulRun c {} es) :=
   (ulRun_inv c hs h1 h3 es he {} (ulInv_init c)).bound
 
+/-! ## Which grants are processed (5.4.1) -/
+
+@[req "REQ-36321-5.4.1-001"]
+theorem newTx_needs_grant (f : EntityFacts) (m : Bool) (h : harqEntity f = .newTx m) :
+    f.granted = true :=
+  (harqEntity_newTx f m h).1
+
+/-- Grants are processed for serving cells whose `timeAlignmentTimer` runs; PUR
+and CB-RNTI grants do not need it. -/
+@[req "REQ-36321-5.4.1-002"]
+def ulGrantsProcessed (tatRunning exempt : Bool) (grants : List Nat) : List Nat :=
+  if tatRunning || exempt then grants else []
+
+theorem ulGrantsProcessed_stopped (g : List Nat) : ulGrantsProcessed false false g = [] := rfl
+
+/-- An AUL release with a grant configured for the TTI still uses that grant. -/
+@[req "REQ-36321-5.4.1-008" "REQ-36321-5.4.1-009"]
+theorem aulRelease_delivers (skip : Bool) :
+    ndiZeroActions true .release skip true
+      = [.triggerAulConfirmation, .toggleNdi, .deliverConfigured] := rfl
+
+@[req "REQ-36321-5.4.1-013" "REQ-36321-5.4.1-014"]
+theorem aulActivation_delivers (skip has : Bool) :
+    ndiZeroActions true .activation skip has
+      = [.triggerAulConfirmation, .storeConfigured, .initConfigured, .toggleNdi,
+          .deliverConfigured] := rfl
+
+@[req "REQ-36321-5.4.1-015" "REQ-36321-5.4.1-016" "REQ-36321-5.4.1-017"]
+theorem spsRelease_skip :
+    ndiZeroActions false .release true true
+      = [.triggerSpsConfirmation, .toggleNdi, .deliverConfigured] := rfl
+
+@[req "REQ-36321-5.4.1-019" "REQ-36321-5.4.1-022"]
+theorem spsActivation_skip (has : Bool) :
+    ndiZeroActions false .activation true has
+      = [.triggerSpsConfirmation, .storeConfigured, .initConfigured, .toggleNdi,
+          .deliverConfigured] := rfl
+
+/-! ## The HARQ entity per TTI (5.4.2.1) -/
+
+/-- The entity decides for each process associated with the TTI. -/
+@[req "REQ-36321-5.4.2.1-001" "REQ-36321-5.4.2.1-002"]
+def harqEntityTti (procs : List EntityFacts) : List EntityAct := procs.map harqEntity
+
+theorem harqEntityTti_length (l : List EntityFacts) : (harqEntityTti l).length = l.length := by
+  simp [harqEntityTti]
+
+inductive Msg3Update where
+  | dataVolumeAndPhr
+  | channelQuality
+  deriving DecidableEq, Repr
+
+/-- What is refreshed in the Msg3 buffer before it is sent again. -/
+@[req "REQ-36321-5.4.2.1-003" "REQ-36321-5.4.2.1-004"]
+def msg3Updates (hasDprCe nbIotCqiReporting : Bool) : List Msg3Update :=
+  (if hasDprCe then [.dataVolumeAndPhr] else []) ++
+    (if nbIotCqiReporting then [.channelQuality] else [])
+
+/-- The transmit power of a CB-Msg3 grant is the CB-Msg3 target power. -/
+@[req "REQ-36321-5.4.2.1-011"]
+def cbGrantPower (cbMsg3 : Bool) (target : Int) : Option Int :=
+  if cbMsg3 then some target else none
+
+/-- A non adaptive retransmission that collides with a short processing time
+transmission is acknowledged instead. -/
+@[req "REQ-36321-5.4.2.1-019"]
+def nonAdaptiveCollision (collides : Bool) : Option Bool := if collides then some true else none
+
+/-- The NDI to compare with: the last one of the process, ignoring those of
+grants for the Temporary C-RNTI and the PUR-RNTI. `(true, n)` marks such a
+grant. -/
+@[req "REQ-36321-5.4.2.1-020"]
+def ndiReference (history : List (Bool × Bool)) : Option Bool :=
+  (history.find? (fun x => !x.1)).map Prod.snd
+
+theorem ndiReference_ignored (n : Bool) (h : List (Bool × Bool)) :
+    ndiReference ((true, n) :: h) = ndiReference h := rfl
+
+/-! ## The HARQ process, case by case (5.4.2.2) -/
+
+/-- `aul-RetransmissionTimer` prohibits transmissions of the process on the
+autonomous grant. -/
+@[req "REQ-36321-5.4.2.2-005"]
+def aulMayTransmit (p : UlProc) : Bool := !p.aulTimer
+
+@[req "REQ-36321-5.4.2.2-009"]
+theorem aulPusch_prohibits (c : UlCfg) (p : UlProc) :
+    aulMayTransmit (ulStep c p .aulPusch).1 = false := rfl
+
+@[req "REQ-36321-5.4.2.2-015" "REQ-36321-5.4.2.2-016" "REQ-36321-5.4.2.2-017"]
+theorem newTx_async (c : UlCfg) (hs : c.sync = false) (ha : c.autonomous = true) (p : UlProc)
+    (m a : Bool) (r : Fin 4) :
+    (ulStep c p (.newTx m a r false)).1.ack = false ∧
+      (ulStep c p (.newTx m a r false)).2 = some (redundancyVersion (if a then 0 else r)) := by
+  cases a <;> simp [ulStep, generate, hs, ha]
+
+@[req "REQ-36321-5.4.2.2-019" "REQ-36321-5.4.2.2-020"]
+theorem newTx_full (c : UlCfg) (p : UlProc) (m a : Bool) (r : Fin 4) (g : Bool) (hs : c.sync = false) :
+    (ulStep c p (.newTx m a r g)).1.full = true := by
+  cases hm : (m || !g) <;> simp [ulStep, generate, hs, hm]
+
+@[req "REQ-36321-5.4.2.2-024" "REQ-36321-5.4.2.2-025" "REQ-36321-5.4.2.2-026"]
+theorem adaptive_rv (c : UlCfg) (p : UlProc) (r : Fin 4) (hf : p.full = true)
+    (ha : c.autonomous = true) :
+    (ulStep c p (.adaptive r false)).2 = some (redundancyVersion r) ∧
+      (ulStep c p (.adaptive r false)).1.ack = false := by
+  unfold ulStep generate
+  simp only [hf, ha, ite_true, Bool.not_false, Bool.or_true]
+  cases c.sync <;> simp <;> split <;> simp
+
+@[req "REQ-36321-5.4.2.2-027"]
+theorem nonAdaptive_preallocated (c : UlCfg) (p : UlProc) (u : Fin 4) (hf : p.full = true)
+    (hs : c.sync = false) : (ulStep c p (.nonAdaptive true u false)).2 = some 0 := by
+  simp [ulStep, generate, hf, hs, redundancyVersion]
+
+@[req "REQ-36321-5.4.2.2-028"]
+theorem nonAdaptive_autonomous (c : UlCfg) (p : UlProc) (u : Fin 4) (hf : p.full = true)
+    (hs : c.sync = false) (ha : c.autonomous = true) (hr : c.fixedRv = false) :
+    (ulStep c p (.nonAdaptive false u false)).2 = some (redundancyVersion u) := by
+  simp [ulStep, generate, hf, hs, ha, hr]
+
+/-- A synchronous process whose feedback falls in a measurement gap, for a PDU
+not from Msg3, takes it as ACK. -/
+@[req "REQ-36321-5.4.2.2-033"]
+def feedbackInGap (p : UlProc) (sync gapAtFeedback : Bool) : UlProc :=
+  if sync && gapAtFeedback && !p.msg3 then { p with ack := true } else p
+
+/-- After the last transmission of synchronous HARQ the buffer is empty. -/
+@[req "REQ-36321-5.4.2.2-034"]
+theorem generate_flush (c : UlCfg) (p : UlProc) (g : Bool) (hs : c.sync = true)
+    (h : p.txNb = maxTransmissions c p - 1) : (generate c p g).1.full = false := by
+  simp [generate, hs, h]
+
 end FiveGLean.TS36321

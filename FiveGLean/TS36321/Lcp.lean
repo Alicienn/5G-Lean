@@ -2,6 +2,7 @@
 Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
+import FiveGLean.TS36321.Pdu
 
 /-!
 # TS 36.321 clause 5.4.3: logical channel prioritization and assembly
@@ -355,5 +356,59 @@ padding alone, unless it is below 7 bytes and an AMD PDU segment is needed. -/
 @[req "REQ-36321-5.4.3.1-016"]
 def paddingOnlyAllowed (grant : Nat) (hasData amdSegmentNeeded : Bool) : Bool :=
   !(decide (4 ≤ grant) && hasData && !(decide (grant < 7) && amdSegmentNeeded))
+
+/-! ## Fairness, segmentation and multiplexing (5.4.3) -/
+
+/-- Share of channel `i` of `n` channels of equal priority. -/
+@[req "REQ-36321-5.4.3.1-011" "REQ-36321-5.14.1.3.1-010"]
+def equalShare (grant n i : Nat) : Nat := grant / n + if i < grant % n then 1 else 0
+
+theorem equalShare_balanced (g n i j : Nat) : equalShare g n i ≤ equalShare g n j + 1 := by
+  unfold equalShare
+  split <;> split <;> omega
+
+/-- Bytes of an SDU put into the remaining room: all of it if it fits, otherwise
+the largest segment. -/
+@[req "REQ-36321-5.4.3.1-012" "REQ-36321-5.4.3.1-013" "REQ-36321-5.4.3.1-014"]
+def segmentSize (sdu room : Nat) : Nat := min sdu room
+
+theorem segmentSize_whole (s r : Nat) (h : s ≤ r) : segmentSize s r = s := by
+  unfold segmentSize; omega
+
+theorem segmentSize_fills (s r : Nat) (h : r < s) : segmentSize s r = r := by
+  unfold segmentSize; omega
+
+/-- With `edt-SmallTBS-Enabled`, the smallest allowed transport block that holds
+the data. -/
+@[req "REQ-36321-5.4.3.1-020"]
+def edtTbSize (sizes : List Nat) (data : Nat) : Option Nat :=
+  (sizes.filter (fun s => decide (data ≤ s))).min?
+
+theorem edtTbSize_holds (l : List Nat) (d s : Nat) (h : edtTbSize l d = some s) :
+    d ≤ s ∧ s ∈ l := by
+  have := List.min?_mem h
+  simp at this
+  exact ⟨this.2, this.1⟩
+
+@[req "REQ-36321-5.4.3.1-026" "REQ-36321-5.4.3.1-027"
+  "REQ-36321-5.4.3.1-029" "REQ-36321-5.4.3.1-032"]
+theorem UlItem.rank_confirmations :
+    UlItem.spsConfirmation.rank < UlItem.aulConfirmation.rank ∧
+      UlItem.aulConfirmation.rank < UlItem.taReport.rank ∧
+      UlItem.gnssValidity.rank < UlItem.bsr.rank ∧ UlItem.phr.rank < UlItem.slBsr.rank := by decide
+
+@[req "REQ-36321-5.4.3.1-033" "REQ-36321-5.4.3.1-035"
+  "REQ-36321-5.4.3.1-036" "REQ-36321-5.4.3.1-038"]
+theorem UlItem.rank_late :
+    UlItem.dcqrAsRai.rank < UlItem.data.rank ∧ UlItem.data.rank < UlItem.dcqrAsRaiMsg3.rank ∧
+      UlItem.dcqrAsRaiMsg3.rank < UlItem.bitRateQuery.rank ∧
+      UlItem.paddingBsr.rank < UlItem.paddingSlBsr.rank := by decide
+
+/-- The PDU holds the control elements and SDUs in the order of 6.1.2: it is
+read back unchanged. -/
+@[req "REQ-36321-5.4.3.2-001"]
+theorem ulMultiplex_roundTrip (l : List SubPdu) (h : PduWf .ul l) :
+    decodePdu .ul (encodePdu .ul l) = some l :=
+  decodePdu_encodePdu .ul l h
 
 end FiveGLean.TS36321

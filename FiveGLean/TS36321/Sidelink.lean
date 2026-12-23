@@ -795,4 +795,143 @@ def slBchReceive (decoded : Option Bytes) : Option Bytes := decoded.map transpar
 
 theorem slBch_roundTrip (b : Bytes) : slBchReceive (some (slBchSend b)) = some b := rfl
 
+/-! ## Grants, remaining cases (5.14.1.1) -/
+
+/-- A sidelink grant addressed to the SL SPS V-RNTI is applied per configuration
+and carrier. -/
+@[req "REQ-36321-5.14.1.1-016"]
+theorem applySlPdcch_release (d : List Nat) (old : Nat → Option Nat) (k : Nat) (h : k ∈ d) :
+    applySlPdcch d old k .spsRelease k = none := by
+  simp [applySlPdcch, h]
+
+/-- Every allowed resource can be drawn, each by its own index. -/
+@[req "REQ-36321-5.14.1.1-023" "REQ-36321-5.14.1.1-031"]
+theorem drawResource_all (l : List Nat) (r : Nat) (h : r ∈ l) :
+    ∃ u : Fin l.length, drawResource l u = r := by
+  obtain ⟨i, hi, he⟩ := List.getElem_of_mem h
+  exact ⟨⟨i, hi⟩, he⟩
+
+/-- A grant for a single MAC PDU: (re-)select carriers, then use the selected
+grant as configured grant. -/
+@[req "REQ-36321-5.14.1.1-024" "REQ-36321-5.14.1.1-025" "REQ-36321-5.14.1.1-036"]
+def singlePduGrant (dataAvailable createSingle : Bool) : List SlSpsAction :=
+  if dataAvailable && createSingle then [.triggerCarrierSelection, .configurePreviousGrant] else []
+
+/-- In scheduled allocation the MCS is the configured one, otherwise one
+associated with the transmission format. -/
+@[req "REQ-36321-5.14.1.1-066"]
+def scheduledMcs (configured : Option Nat) (associated : Nat) : Nat := configured.getD associated
+
+inductive SlSubframeAct where
+  | transmitSci
+  | deliverGrant
+  deriving DecidableEq, Repr
+
+/-- In a subframe of the configured grant the SCI is sent, or the grant goes to
+the Sidelink HARQ Entity. -/
+@[req "REQ-36321-5.14.1.1-067" "REQ-36321-5.14.1.1-068"]
+def slSubframe (sci firstTransportBlock v2x : Bool) : List SlSubframeAct :=
+  if sci then .transmitSci :: (if v2x then [.deliverGrant] else [])
+  else if firstTransportBlock then [.deliverGrant] else []
+
+/-! ## Sidelink HARQ entity and process, remaining cases -/
+
+/-- A new transmission opportunity with data triggers a new transmission; a
+retransmission opportunity a retransmission. -/
+@[req "REQ-36321-5.14.1.2.1-002" "REQ-36321-5.14.1.2.1-003"
+  "REQ-36321-5.14.1.2.1-004" "REQ-36321-5.14.1.2.1-005"]
+def slHarqEntity (newOpportunity hasData retxOpportunity blocked last : Bool) : Option SlEvent :=
+  if newOpportunity && hasData then some (.newTx blocked last)
+  else if retxOpportunity then some (.retx blocked last)
+  else none
+
+@[req "REQ-36321-5.14.1.2.1-006"]
+theorem slHarqEntity_retx (h b l : Bool) :
+    slHarqEntity false h true b l = some (.retx b l) := rfl
+
+/-- Storing the grant of a new transmission makes later retransmissions
+possible, and each request generates one. -/
+@[req "REQ-36321-5.14.1.2.2-004" "REQ-36321-5.14.1.2.2-005" "REQ-36321-5.14.1.2.2-007"]
+theorem slStep_retx_after_newTx (p : SlProc) (l : Bool) :
+    (slStep (slStep p (.newTx false false)).1 (.retx false l)).2 = some (redundancyVersion 1) := by
+  cases l <;> rfl
+
+/-! ## Priorities and multiplexing, remaining cases (5.14.1.3) -/
+
+/-- Channels of one priority are all kept, and share equally. -/
+@[req "REQ-36321-5.14.1.3.1-001"]
+theorem destChannels_length (l : List SlLch) (d : Nat × Nat) :
+    (destChannels l d).length = (l.filter (fun c => c.usable && (c.src, c.dest) == d)).length := by
+  simp [destChannels]
+
+/-- With duplication, the channels of one PDCP entity go on different
+carriers. -/
+@[req "REQ-36321-5.14.1.3.1-002"]
+def duplicationCarriersValid (assignment : List (Nat × Nat)) : Bool :=
+  decide ((assignment.map Prod.snd).Nodup)
+
+/-- The sidelink segmentation rules are those of the uplink. -/
+@[req "REQ-36321-5.14.1.3.1-011" "REQ-36321-5.14.1.3.1-012" "REQ-36321-5.14.1.3.1-013"]
+theorem slSegment (sdu room : Nat) :
+    (sdu ≤ room → segmentSize sdu room = sdu) ∧ (room < sdu → segmentSize sdu room = room) :=
+  ⟨segmentSize_whole sdu room, segmentSize_fills sdu room⟩
+
+/-- The multiplexed PDU is the SL-SCH header followed by the SDUs. -/
+@[req "REQ-36321-5.14.1.3.2-001"]
+def slMultiplex (header : SlSchHeader) (sdus : List Bytes) : Bytes := header.encode ++ sdus.flatten
+
+/-! ## Sidelink BSR, remaining cases (5.14.1.4) -/
+
+/-- One Sidelink BSR per PDU, Regular and Periodic before padding. -/
+@[req "REQ-36321-5.14.1.4-008" "REQ-36321-5.14.1.4-014"]
+def slBsrChoice (triggered : List BsrTrigger) : Option BsrTrigger := bsrChoice triggered
+
+/-- A sidelink grant restarts `retx-BSR-TimerSL`. -/
+@[req "REQ-36321-5.14.1.4-009"]
+def slRetxRestart (slGrant running : Bool) : Bool := slGrant || running
+
+/-- One buffer size per destination and LCG in a TTI. -/
+@[req "REQ-36321-5.14.1.4-016"]
+def slBsrEntries (groups : List (Fin 16 × Fin 4)) (level : Fin 16 → Fin 4 → Fin 64) :
+    List SlBsrEntry :=
+  groups.map (fun g => ⟨g.1, g.2, level g.1 g.2⟩)
+
+theorem slBsrEntries_consistent (g : List (Fin 16 × Fin 4)) (f : Fin 16 → Fin 4 → Fin 64) :
+    ∀ a ∈ slBsrEntries g f, ∀ b ∈ slBsrEntries g f,
+      a.dest = b.dest → a.lcg = b.lcg → a.level = b.level := by
+  intro a ha b hb hd hl
+  obtain ⟨x, _, rfl⟩ := List.mem_map.1 ha
+  obtain ⟨y, _, rfl⟩ := List.mem_map.1 hb
+  simp only at hd hl ⊢
+  rw [hd, hl]
+
+/-! ## Reception and SL-DCH, remaining cases -/
+
+@[req "REQ-36321-5.14.2.2.2-002"]
+theorem slReceive_newTx_irv (p : SlRxProc) (d : Bool) : (slReceive p true d).1.irv = 0 := rfl
+
+/-- Each discovery period handles every MAC PDU. -/
+@[req "REQ-36321-5.15.1.1-001"]
+def dchPeriod (pdus : List Bytes) (grant : Option (List Nat)) : List (Bytes × List Nat) :=
+  match grant with
+  | some g => pdus.map (fun p => (p, g))
+  | none => []
+
+@[req "REQ-36321-5.15.1.2.2-007" "REQ-36321-5.15.1.2.2-008" "REQ-36321-5.15.1.2.2-011"]
+theorem dchStep_transmits (n : Nat) (p : DchProc) (hf : p.full = true) :
+    (dchStep n p (.retx false)).2 = some (redundancyVersion p.irv) ∧
+      (dchStep n {} (.newTx false)).2 = some 0 := by
+  constructor
+  · simp [dchStep, dchGenerate, hf]
+  · rfl
+
+@[req "REQ-36321-5.15.1.2.2-015"]
+theorem dchGenerate_keeps (n : Nat) (p : DchProc) (b : Bool) (h : p.txNb ≠ n) :
+    (dchGenerate n p b).1.full = p.full := by
+  cases b <;> simp [dchGenerate, h]
+
+@[req "REQ-36321-5.15.2.1.2-001" "REQ-36321-5.15.2.1.2-004"]
+theorem dchReceive_new (p : SlRxProc) (d : Bool) :
+    dchReceive p true d = ({ irv := 0, decoded := d }, d) := rfl
+
 end FiveGLean.TS36321

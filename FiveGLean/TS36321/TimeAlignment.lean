@@ -284,4 +284,13 @@ theorem taInput_syncLost (c : TaConfig) (ctx : TCtx Tag) (s : TaSt) :
     (taInput c ctx s .syncLost).2.2 = [.flushAllHarq] ∧ (taInput c ctx s .syncLost).1.syncLost
       = true := ⟨rfl, rfl⟩
 
+/-- A command in a Random Access Response for a preamble chosen by the MAC
+entity starts the timer when it is not running. -/
+@[req "REQ-36321-5.2-008"]
+theorem taInput_rar_notRunning (c : TaConfig) (ctx : TCtx Tag) (s : TaSt) (g : Tag) (v : Int)
+    (p : Bool) (h : ctx.timers.isRunning g = false) :
+    (taInput c ctx s (.rar g v true p)).2.1 = [.start g (c.timer g)] := by
+  simp only [taInput, h, Bool.not_true, Bool.false_eq_true, ite_false, Bool.not_false, ite_true,
+    applyAndStart]
+
 end FiveGLean.TS36321

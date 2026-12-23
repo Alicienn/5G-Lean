@@ -752,4 +752,112 @@ theorem attemptFailed_sCell (c : RaCfg) (s : RaSt) (d : Nat) (h : s.counter = c.
     (hs : c.onSCell = true) : (attemptFailed c s false d).1.phase = .done false := by
   simp [attemptFailed, h, hs, complete]
 
+/-! ## Procedure steps stated as lead-ins -/
+
+/-- The procedure initialises the state and then handles the events in order. -/
+@[req "REQ-36321-5.1.1-004" "REQ-36321-5.1.1-014" "REQ-36321-5.1.2-001" "REQ-36321-5.1.2-032"]
+def raProcedure (c : RaCfg) (level : Fin 4) (crnti : Option (Fin 65536)) (es : List RaEvent) :
+    RaSt :=
+  raRun c (raInit level crnti) es
+
+/-- After Msg3 the UE waits for contention resolution, restarting the timer at
+each HARQ retransmission and monitoring the PDCCH meanwhile. -/
+@[req "REQ-36321-5.1.5-001" "REQ-36321-5.1.5-006" "REQ-36321-5.1.5-007"]
+def crMonitor (s : RaSt) (retransmission running : Bool) : Bool × Bool :=
+  (s.phase == .awaitContention && retransmission, s.phase == .awaitContention && running)
+
+/-- NB-IoT: a grant or assignment that ends the procedure is only valid on the
+carrier used before it. -/
+@[req "REQ-36321-5.1.4-010" "REQ-36321-5.1.5-012"]
+def grantCarrier (nbIot : Bool) (before other : Nat) : Nat := if nbIot then before else other
+
+/-- On a non-terrestrial network, the expiry without a grant for a Msg3
+retransmission on the Temporary C-RNTI is a failed Contention Resolution. -/
+@[req "REQ-36321-5.1.5-025" "REQ-36321-5.1.5-026"]
+def ntnExpiry (c : RaCfg) (s : RaSt) (msg3GrantSeen suspend : Bool) (draw : Nat) :
+    RaSt × List RaOut :=
+  if msg3GrantSeen then (s, []) else contentionFailed c s suspend draw
+
+theorem ntnExpiry_discards (c : RaCfg) (s : RaSt) (b : Bool) (d : Nat) :
+    ntnExpiry c s false b d = contentionFailed c s b d := rfl
+
+/-- The MAC entity may stop monitoring for responses once one matches. -/
+@[req "REQ-36321-5.1.4-002"]
+def mayStopRarMonitoring (p : RarPdu) (rapid : Fin 64) : Bool := (matching p rapid).isSome
+
+/-- A response for the RA-RNTI is received whatever the gaps and the sidelink
+priority. -/
+@[req "REQ-36321-5.1.4-003"]
+def rarReceived (assignment decodes _measurementGap _sidelinkGap : Bool) : Bool :=
+  assignment && decodes
+
+theorem rarReceived_gap (a d g s : Bool) : rarReceived a d g s = rarReceived a d false false := rfl
+
+/-- An EDT preamble answered by a grant that is not for EDT cancels EDT, and the
+Msg3 buffer is rebuilt for the new size. -/
+@[req "REQ-36321-5.1.4-012" "REQ-36321-5.1.4-013"]
+def edtFallback (edtPreamble edtGrant : Bool) (m : Msg3) (rebuilt : Msg3) : Bool × Msg3 :=
+  if edtPreamble && !edtGrant then (true, rebuilt) else (false, m)
+
+/-- Completion for DAPS handover is indicated to upper layers, and an RN resumes
+its suspended subframe configuration. -/
+@[req "REQ-36321-5.1.6-004" "REQ-36321-5.1.6-005" "REQ-36321-5.1.6-006"]
+def completionIndications (daps success rnSuspended : Bool) : Bool × Bool :=
+  (daps && success, success && rnSuspended)
+
+/-! ## CB-Msg3-EDT configuration and resources (5.1.6) -/
+
+/-- Per level criteria of CB-Msg3-EDT. -/
+structure CbLevelCfg where
+  rsrpThreshold : Option Int
+  replicas : Nat
+  windowPeriodicity : Nat
+  deriving Repr, DecidableEq
+
+structure CbResponseCfg where
+  responseWindow : Nat
+  maxAttempts : Nat
+  powerRampingStep : Int
+  initialTargetPower : Int
+  deriving Repr, DecidableEq
+
+@[req "REQ-36321-5.1.6-010" "REQ-36321-5.1.6-011" "REQ-36321-5.1.6-012"]
+def cbLevelCfg (cfg : Fin 3 → CbLevelCfg) (level : Fin 3) : CbLevelCfg := cfg level
+
+@[req "REQ-36321-5.1.6-013" "REQ-36321-5.1.6-014" "REQ-36321-5.1.6-015" "REQ-36321-5.1.6-016"]
+def cbTargetPowerOf (c : CbResponseCfg) (counter : Nat) : Int :=
+  cbMsg3TargetPower c.initialTargetPower c.powerRampingStep counter
+
+/-- The procedure starts in the initial state and handles its events. -/
+@[req "REQ-36321-5.1.6-017" "REQ-36321-5.1.6-025" "REQ-36321-5.1.6-030" "REQ-36321-5.1.6-035"]
+def cbProcedure (maxAttempt : Nat) (es : List CbEvent) : CbSt := cbRun maxAttempt cbInit es
+
+/-- The grants of a window: `replicas` subframes of the next window, each with a
+frequency resource, both drawn by the oracles `t` and `f`. -/
+@[req "REQ-36321-5.1.6-026" "REQ-36321-5.1.6-027" "REQ-36321-5.1.6-028" "REQ-36321-5.1.6-029"]
+def cbGrants (replicas windowStart : Nat) (subframes freqs : List Nat) (t f : Nat → Nat) :
+    List (Nat × Option Nat) :=
+  (List.range replicas).filterMap (fun i =>
+    (subframes[t i % subframes.length]?).map (fun s => (windowStart + s, freqs[f i % freqs.length]?)))
+
+theorem cbGrants_length (r w : Nat) (sf fr : List Nat) (t f : Nat → Nat) :
+    (cbGrants r w sf fr t f).length ≤ r := by
+  unfold cbGrants
+  exact Nat.le_trans (List.length_filterMap_le _ _) (by simp)
+
+/-- The first transmission of a window stores the PDU in the Msg3 buffer; on an
+NTN TDD cell an invalid subframe postpones it. -/
+@[req "REQ-36321-5.1.6-032" "REQ-36321-5.1.6-033"]
+def cbFirstTransmission (s : CbSt) (pdu : Bytes) (subframe nextValid : Nat) (valid : Bool) :
+    CbSt × Nat :=
+  ({ s with msg3 := some (s.msg3.getD pdu) }, if valid then subframe else nextValid)
+
+/-- A last CB-Msg4 without a matching CMR closes the response window. -/
+@[req "REQ-36321-5.1.6-051"]
+theorem cbStep_lastMsg4 (m : Nat) (s : CbSt) (msg : CbMsg4) (sdu : Bytes) (wp : Nat)
+    (h : s.outcome = none) (hm : msg.match? sdu = none) (i : Fin 16)
+    (hb : msg.backoff = some (i, true)) :
+    CbOut.windowClosed ∈ (cbStep m s (.msg4 msg sdu wp)).2 := by
+  simp [cbStep, h, hm, hb]
+
 end FiveGLean.TS36321

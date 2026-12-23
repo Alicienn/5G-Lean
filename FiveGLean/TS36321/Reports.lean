@@ -506,4 +506,68 @@ def gnssReportPending (triggered includedInPdu : Bool) : Bool := triggered && !i
 theorem gnssReportPending_included (t : Bool) : gnssReportPending t true = false := by
   simp [gnssReportPending]
 
+/-! ## Reports, remaining cases -/
+
+/-- With resources on both PUCCH and SPUCCH, all triggering channels are
+considered for the resource restriction, and at `retxBSR-Timer` expiry all
+channels with data. -/
+@[req "REQ-36321-5.4.4-003"]
+def srChannels (retxExpired : Bool) (triggering withData : List Nat) : List Nat :=
+  if retxExpired then withData else triggering
+
+/-- Too many SPUCCH requests without PUCCH release everything. -/
+@[req "REQ-36321-5.4.4-014" "REQ-36321-5.4.4-015"]
+theorem srSpucch_exhausted (c : SrCfg) (s : SrSt) (t : SrTti) (hv : t.validSpucchNow = true)
+    (hp : s.ssrProhibit = false) (hm : ¬ s.ssrCounter < c.dssrTransMax)
+    (ha : t.anyPucch = false) :
+    SrAct.releaseSrs ∈ (srSpucch c s t).2 ∧ SrAct.clearGrants ∈ (srSpucch c s t).2 := by
+  simp [srSpucch, hv, hp, hm, ha]
+
+@[req "REQ-36321-5.4.4-020" "REQ-36321-5.4.4-021" "REQ-36321-5.4.4-022"]
+theorem srPucch_exhausted (c : SrCfg) (s : SrSt) (t : SrTti) (hv : t.validPucchNow = true)
+    (hp : s.srProhibit = false) (hm : ¬ s.srCounter < c.dsrTransMax) :
+    SrAct.releasePucch ∈ (srPucch c s t).2 ∧ SrAct.releaseSrs ∈ (srPucch c s t).2 ∧
+      SrAct.clearGrants ∈ (srPucch c s t).2 := by
+  simp [srPucch, hv, hp, hm]
+
+/-- With repetitions, `sr-ProhibitTimer` starts at the last one. -/
+@[req "REQ-36321-5.4.4-028"]
+def srProhibitStart (firstRepetition repetitions : Nat) : Nat := firstRepetition + (repetitions - 1)
+
+/-- The bearers a BSR counts: those not suspended, and suspended ones if the UE
+chooses to. -/
+@[req "REQ-36321-5.4.5-001"]
+def bsrBearers (bearers : List (Nat × Bool)) (countSuspended : Bool) : List Nat :=
+  (bearers.filter (fun b => !b.2 || countSuspended)).map Prod.fst
+
+theorem bsrBearers_active (l : List (Nat × Bool)) (b : Nat) (c : Bool) (h : (b, false) ∈ l) :
+    b ∈ bsrBearers l c := by
+  unfold bsrBearers
+  exact List.mem_map.2 ⟨(b, false), List.mem_filter.2 ⟨h, by simp⟩, rfl⟩
+
+/-- A grant for new data restarts `retxBSR-Timer`. -/
+@[req "REQ-36321-5.4.5-013"]
+def retxBsrRestart (newDataGrant running : Bool) : Bool := newDataGrant || running
+
+/-- A padding BSR may go into a PDU without a Regular or Periodic BSR. -/
+@[req "REQ-36321-5.4.5-017" "REQ-36321-5.14.1.4-015"]
+def paddingBsrMayJoin (pduHasRegularOrPeriodic : Bool) : Bool := !pduHasRegularOrPeriodic
+
+/-- All triggering events of a BSR, with `rai-Activation` cancelling on an empty
+buffer when more data may follow. -/
+@[req "REQ-36321-5.4.5-002" "REQ-36321-5.4.5-007"]
+def bsrPending (triggers : List BsrTrigger) (raiActivation zeroBuffer moreExpected : Bool) :
+    List BsrTrigger :=
+  if raiActivation && zeroBuffer && moreExpected then [] else triggers
+
+/-- Type 2 headroom of the PCell, or of the SpCell of this MAC entity, with its
+`PCMAX,c`. -/
+@[req "REQ-36321-5.4.6-017" "REQ-36321-5.4.6-018" "REQ-36321-5.4.6-022" "REQ-36321-5.4.6-023"]
+def type2Values (spCell : Nat) (configured : Bool) : List PhrValue :=
+  if configured then [.type2 spCell, .pcmax spCell] else []
+
+/-- The plain PHR holds the Type 1 headroom of the PCell. -/
+@[req "REQ-36321-5.4.6-027"]
+def plainPhrValues : List PhrValue := [.type1Or3 0]
+
 end FiveGLean.TS36321

@@ -669,4 +669,14 @@ theorem decodeSuspend_encodeSuspend (l : Fin 32) : decodeSuspend (encodeSuspend 
 def suspendSubset (suspended : List (Fin 32)) (mtch : List MtchStop) : Bool :=
   suspended.all (fun l => mtch.any (fun m => m.lcid == l))
 
+/-! ## Padding (6.1.6, 6.1.7) -/
+
+/-- Padding at the end of an SL-SCH or MCH PDU may have any value: the reader
+keeps only the announced octets. -/
+@[req "REQ-36321-6.1.6-001" "REQ-36321-6.1.7-001"]
+def stripPadding (announced : Nat) (bs : Bytes) : Bytes := bs.take announced
+
+theorem stripPadding_any (p pad : Bytes) : stripPadding p.length (p ++ pad) = p := by
+  simp [stripPadding]
+
 end FiveGLean.TS36321
