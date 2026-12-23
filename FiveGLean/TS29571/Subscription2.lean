@@ -258,13 +258,15 @@ def GeoServiceArea.valid (g : GeoServiceArea) : Bool :=
 
 /-- Lightweight placeholder for external TS 29.503 `ValidTimePeriod`. -/
 structure ValidTimePeriod where
-  startTime : DateTime
-  endTime : DateTime
+  /-- Absent: valid immediately. -/
+  startTime : Option DateTime := none
+  /-- Absent: no end. -/
+  endTime : Option DateTime := none
   deriving DecidableEq, Repr
 
 /-- Validates a `ValidTimePeriod` using RFC 3339 `DateTime` checks from clause 5.2. -/
 def ValidTimePeriod.valid (v : ValidTimePeriod) : Bool :=
-  isValidDateTime v.startTime && isValidDateTime v.endTime
+  v.startTime.all isValidDateTime && v.endTime.all isValidDateTime
 
 /-! ### Referenced enumerations (clause 5.4.3) -/
 

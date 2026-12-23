@@ -614,6 +614,18 @@ def sourceAndTiming (s : Success) : List Done :=
 @[req "REQ-38331-5.3.5.3-173"]
 def sfnDependent : List Done := [.apply "parts needing the target SFN"]
 
+/-- What follows a successful random access or LTM switch, in order. -/
+def successActions (s : Success) : List Done :=
+  timersAndPreambles s ++ pathSwitchRelease s ++ sourceAndTiming s ++ sfnDependent
+
+/-- T304 is stopped first and the parts needing the target SFN come last. -/
+theorem success_order (s : Success) :
+    (successActions s).head? = some (.stopTimer "T304") ∧
+      (successActions s).getLast? = some (.apply "parts needing the target SFN") := by
+  refine ⟨rfl, ?_⟩
+  simp only [successActions, sfnDependent]
+  exact List.getLast?_concat
+
 /-- With or without the indirect path kept, the source MAC is reset. -/
 @[req "REQ-38331-5.3.5.3-167" "REQ-38331-5.3.5.3-169"]
 theorem source_mac_reset_on_path_switch (s : Success) (h : s.pathSwitch = true) :

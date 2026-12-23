@@ -67,14 +67,28 @@ theorem usages_distinct (a b : Usage) (h : fieldOfUsage a = fieldOfUsage b) : a 
 def addressReport (items : List IpItem) : List (String × Nat) :=
   (items.filter (·.kind == .v6Address)).map fun i => (fieldOfUsage i.usage, i.value)
 
-@[req "REQ-38331-5.7.12.3-013" "REQ-38331-5.7.12.3-014" "REQ-38331-5.7.12.3-015"
-  "REQ-38331-5.7.12.3-016"]
+/-- An address for all traffic goes in the field for all traffic. -/
+@[req "REQ-38331-5.7.12.3-013"]
+theorem address_all_traffic (items : List IpItem) (i : IpItem) (h : i ∈ items)
+    (k : i.kind = .v6Address) (u : i.usage = .all) :
+    ("all-Traffic-IAB-IP-Address", i.value) ∈ addressReport items := by
+  refine List.mem_map.mpr ⟨i, List.mem_filter.mpr ⟨h, by simp [k]⟩, ?_⟩
+  simp [u, fieldOfUsage]
+
+@[req "REQ-38331-5.7.12.3-014" "REQ-38331-5.7.12.3-015" "REQ-38331-5.7.12.3-016"
+  "REQ-38331-5.7.12.3-017"]
 def prefixReport (items : List IpItem) : List (String × Nat) :=
   (items.filter (·.kind == .v6Prefix)).map fun i => (fieldOfUsage i.usage, i.value)
 
-@[req "REQ-38331-5.7.12.3-017" "REQ-38331-5.7.12.3-018"]
 def message (requests : List (IpKind × Usage × Nat)) (items : List IpItem) : OtherInfo :=
   ⟨requests, items⟩
+
+@[req "REQ-38331-5.7.12.3-018"]
+theorem prefix_all_traffic (items : List IpItem) (i : IpItem) (h : i ∈ items)
+    (k : i.kind = .v6Prefix) (u : i.usage = .all) :
+    ("all-Traffic-IAB-IP-Address", i.value) ∈ prefixReport items := by
+  refine List.mem_map.mpr ⟨i, List.mem_filter.mpr ⟨h, by simp [k]⟩, ?_⟩
+  simp [u, fieldOfUsage]
 
 theorem reports_complete (items : List IpItem) (i : IpItem) (h : i ∈ items)
     (k : i.kind = .v6Prefix) : (fieldOfUsage i.usage, i.value) ∈ prefixReport items := by

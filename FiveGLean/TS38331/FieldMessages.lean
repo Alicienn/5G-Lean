@@ -91,10 +91,15 @@ theorem release17_area_wins (a : LoggingArea) (x : Nat) (h₁ : a.snpnList = non
 @[req "REQ-38331-6.2.2-013" "REQ-38331-6.2.2-016"]
 def mtchConfig {α : Type} (own : Option α) (mcch : α) : α := own.getD mcch
 
-/-- An empty neighbour list says that no neighbour provides the services; an
-absent one says nothing. -/
+/-- Whether `cell` provides the services, as far as the neighbour list says:
+`none` when the list is absent. -/
+def neighbourProvides (list : Option (List Nat)) (cell : Nat) : Option Bool :=
+  list.map (·.contains cell)
+
+/-- An empty list says that no neighbour provides them. -/
 @[req "REQ-38331-6.2.2-014" "REQ-38331-6.2.2-015"]
-def providedByNeighbours (list : Option (List Nat)) : Option (List Nat) := list
+theorem empty_list_provides_nothing (cell : Nat) : neighbourProvides (some []) cell = some false :=
+  rfl
 
 /-! ## `MIB` -/
 
@@ -295,7 +300,7 @@ def measurementsInCell (eutraIdle nrIdle reselection : Bool) : List String :=
     ++ (if nrIdle then ["NR idle measurements"] else [])
     ++ (if reselection then ["reselection measurements"] else [])
 
-@[req "REQ-38331-6.2.2-059" "REQ-38331-6.2.2-060"]
+@[req "REQ-38331-6.2.2-059"]
 def accessCategory1Info {α : Type} (r16 legacy : Option α) : Option α := r16.or legacy
 
 /-! ## `SidelinkUEInformationNR` -/

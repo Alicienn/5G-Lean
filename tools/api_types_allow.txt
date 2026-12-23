@@ -1,0 +1,146 @@
+# Findings of tools/check_api_types.py that are correct.
+# One per line: `ts check key # reason`. See docs/API_NAMES.md.
+
+# Attributes of the model that are not in the body.
+29.122 attr CreateBody.scsAsId # variable of the request URI
+29.502 attr CreateFailure.status # HTTP status of the response
+29.502 attr SmContextCreateData.ext # groups the attributes of the procedure extensions
+29.502 attr SmContextCreateData.isEmergency # derived by the model from requestType
+29.502 attr SmContextCreatedData.releasedEpsBearers # EPS bearers the SMF tells the AMF to release locally
+29.502 attr SmContextCreatedData.smContextRef # identifier of the Location header
+29.502 attr SmContextCreatedData.updatedExisting # outcome of the model, not sent
+29.502 attr SmCreateStoredContext.allocatedEbiList # state of the SM context held by the SMF
+29.502 attr SmCreateStoredContext.aoiSubscribed # state of the SM context held by the SMF
+29.502 attr SmCreateStoredContext.isEmergency # state of the SM context held by the SMF
+29.502 attr SmCreateStoredContext.upActive # state of the SM context held by the SMF
+29.503 attr AmfModification.changes # names of the other attributes that the patch changes
+29.505 attr EeGroupProfile.externalGroupId # resource identifier of the group
+29.507 attr Association.charging # groups chfInfo and chfGroupId
+29.507 attr UeContext.isAmf # property of the consumer, used to choose the attributes
+29.507 attr UeContext.via3gpp # property of the consumer, used to choose the attributes
+29.509 attr Link.rel # key of the _links map
+29.510 attr AccessTokenReq.unsupportedParams # form parameters the server does not know
+29.510 attr AccessTokenRsp.jwt # decoded content of access_token
+29.510 attr NfProfile.other # opaque remaining attributes
+29.510 attr ScpRoutingSubscription.subId # resource identifier of the subscription
+29.510 attr SearchResult.allNfTypesInd # attributes of indComAddInfo, held flat
+29.510 attr SearchResult.scpApiRoot # attributes of indComAddInfo, held flat
+29.512 attr ChargingData.options # groups the optional attributes
+29.512 attr FlowQosData.ulBrRecInd # attribute of the PCC rule, grouped with its QoS data
+29.512 attr N3gaLocation.anGwAddr # sent next to the location in the same request
+29.512 attr QosMonData.repThresholds # groups the reporting thresholds by parameter
+29.512 attr RedundancyReport.relAccessInfo # sent next to the rule report in the same request
+29.512 attr RuleReport.ruleIds # one structure for RuleReport (pccRuleIds) and SessionRuleReport (ruleIds)
+29.512 attr SmPolicyDecision.authDefQos # attributes of the session rule of sessRules
+29.512 attr SmPolicyDecision.sessAmbr # attributes of the session rule of sessRules
+29.512 attr SponsorCharging.umId # usage monitoring of the PCC rule that uses the charging data
+29.512 attr SteeringMode.plrThres # attributes of thresValue, held flat
+29.512 attr SteeringMode.rttThres # attributes of thresValue, held flat
+29.512 attr TcMarking.payloadHeaderHandling # feature PayloadHeaderHandling, no attribute in the Release 19 OpenAPI file
+29.512 attr UpPathChgEvent.target # groups notificationUri and notifCorreId
+29.512 attr UsageMonitoringData.nextThreshold # group the volume and time thresholds
+29.512 attr UsageMonitoringData.threshold # group the volume and time thresholds
+29.514 attr UpPathNotification.event # discriminator of evNotifs
+29.518 attr N1N2MessageTransferReqData.delivery # group several optional attributes
+29.518 attr N1N2MessageTransferReqData.mobility # group several optional attributes
+29.518 attr N1N2MessageTransferReqData.qos # group several optional attributes
+29.518 attr N1N2MessageTransferReqData.regulatoryPrioritized # regulatory priority the AMF derives from the request
+29.518 attr N1N2MessageTransferReqData.supi # variable ueContextId of the request URI
+29.518 attr N1N2MessageTransferRspData.location # Location header
+29.518 attr N2InformationNotification.bcAreaList # content of the PWS or TSS data carried by the notification
+29.518 attr N2InformationNotification.bcEmptyAreaList # content of the PWS or TSS data carried by the notification
+29.518 attr N2InformationNotification.tssRspPerNgranList # content of the PWS or TSS data carried by the notification
+29.518 attr NonUeN2Subscription.subId # resource identifier of the subscription
+29.518 attr QoSFlowPagingInfo.pduSessionId # key of the PDU session of the flow
+29.518 attr RequestLocInfo.ueId # variable of the request URI
+29.518 attr UeCtxRegStatusUpdateReqData.superviseWithTimer # state of the old AMF during the transfer
+29.518 attr UeCtxRegStatusUpdateReqData.unsupportedSessionIds # state of the old AMF during the transfer
+29.519 attr DataFilter.criteria # groups the query parameters of the filter
+29.562 attr Ifc.sessionContinue # attribute of appServer, held flat
+29.573 attr RequestLine.query # query parameters, parsed
+
+# Presence: inputs that the model validates, and conditional attributes.
+29.122 presence CreateBody.monitoringType # request as received: absence is rejected by the model
+29.122 presence CreateBody.notificationDestination # request as received: absence is rejected by the model
+29.501 presence Link.href # a link without href is not modelled
+29.502 presence CreateFailure.cause # the modelled failures all carry a cause
+29.502 presence SmContextCreateData.dnn # conditional: PDU session establishment only, I-SMF insertion and EPS interworking are not modelled here
+29.502 presence SmContextCreateData.pduSessionId # conditional: PDU session establishment only, I-SMF insertion and EPS interworking are not modelled here
+29.502 presence SmContextCreateData.sNssai # conditional: PDU session establishment only, I-SMF insertion and EPS interworking are not modelled here
+29.502 presence SmContextCreatedData.pduSessionId # conditional: answer of a PDU session establishment
+29.502 presence SmContextCreatedData.sNssai # conditional: answer of a PDU session establishment
+29.502 presence SmCreateStoredContext.dnn # stored state of an established context
+29.502 presence SmCreateStoredContext.hoState # stored state of an established context
+29.502 presence SmCreateStoredContext.pduSessionId # stored state of an established context
+29.502 presence SmCreateStoredContext.sNssai # stored state of an established context
+29.502 presence SmCreateStoredContext.smContextRef # stored state of an established context
+29.502 presence SmCreateStoredContext.upCnxState # stored state of an established context
+29.507 presence Association.request # the PCF keeps the request it answered
+29.509 presence Link.href # a link without href is not modelled
+29.509 presence ProSeAuthenticationResult.knrProSe # this structure is the successful result
+29.509 presence ProSeAuthenticationResult.nonce2 # this structure is the successful result
+29.510 presence ScpRoutingSubscription.validityTime # the NRF always sets the validity of a subscription
+29.512 presence ChargingData.ratingGroup # conditional: rating group charging only
+29.512 presence EpcContext.dnn # absent in an invalid or partial context, which the model checks
+29.512 presence EpcContext.pduSessionId # absent in an invalid or partial context, which the model checks
+29.512 presence EpcContext.supi # absent in an invalid or partial context, which the model checks
+29.512 presence RedundancyReport.failureCode # the report is only built for a rule in failure
+29.512 presence RuleReport.failureCode # the report is only built for a rule in failure
+29.512 presence SmPolicyContextData.dnn # absent in an invalid or partial context, which the model checks
+29.512 presence SmPolicyContextData.notificationUri # absent in an invalid or partial context, which the model checks
+29.512 presence SmPolicyContextData.pduSessionId # absent in an invalid or partial context, which the model checks
+29.512 presence SmPolicyContextData.pduSessionType # absent in an invalid or partial context, which the model checks
+29.512 presence SmPolicyContextData.sliceInfo # absent in an invalid or partial context, which the model checks
+29.512 presence SmPolicyContextData.supi # absent in an invalid or partial context, which the model checks
+29.512 presence SponsorCharging.reportingLevel # conditional: sponsored data connectivity sets it
+29.514 presence UpPathNotification.dnaiChgType # conditional: this structure is the user plane path change event
+29.514 presence AccessTypeReport.accessType # this structure is the access type change report
+29.518 presence UeCtxSrvccInfo.stnSr # the SRVCC part of the context carries all of them (clause 5.2.2.2.3.1)
+29.518 presence UeCtxSrvccInfo.msClassmark2 # the SRVCC part of the context carries all of them (clause 5.2.2.2.3.1)
+29.518 presence UeCtxSrvccInfo.cMsisdn # the SRVCC part of the context carries all of them (clause 5.2.2.2.3.1)
+29.518 presence MbsSessionId.tmgi # sessions identified by ssm only are not modelled
+29.518 presence N2InformationNotification.n2InfoContainer # the modelled notifications all carry N2 information
+29.518 presence QoSFlowPagingInfo.arp # paging parameters as the SMF supplies them for this procedure
+29.518 presence QoSFlowPagingInfo.dlDataSize # paging parameters as the SMF supplies them for this procedure
+29.518 presence QoSFlowPagingInfo.fiveQi # paging parameters as the SMF supplies them for this procedure
+29.518 presence QoSFlowPagingInfo.ppi # paging parameters as the SMF supplies them for this procedure
+29.565 presence ConfigReq.configNotifId # request as received: absence is checked by the model
+29.565 presence ConfigReq.configNotifUri # request as received: absence is checked by the model
+29.565 presence ConfigReq.reqPtpIns # request as received: absence is checked by the model
+29.565 presence ConfigReq.timeDom # request as received: absence is checked by the model
+29.565 presence ConfigReq.upNodeId # request as received: absence is checked by the model
+29.565 presence EventsSubsc.notifCorreId # subscription as created: the URI and identifier exist
+29.565 presence EventsSubsc.notifUri # subscription as created: the URI and identifier exist
+29.565 presence SubscReq.dnn # request as received: absence is checked by the model
+29.565 presence SubscReq.snssai # request as received: absence is checked by the model
+29.565 presence SubscReq.subsNotifId # request as received: absence is checked by the model
+29.565 presence SubscReq.subsNotifUri # request as received: absence is checked by the model
+29.565 presence TscReq.qosReference # request as received: absence is checked by the model
+29.571 presence Link.href # a link without href is not modelled
+
+# Enumeration values.
+29.500 value N32Purpose.INDIRECT_NETWORK_SHARING # value of the header grammar of clause 5.2.3.3.11, AMB-2957306
+29.518 value N2InformationClass.RANGING_SL # spelling of the clause table, AMB-2951801
+29.571 value EventForMdt.OUT_OF_COVERAGE # spelling of the clause table, AMB-2957101
+29.571 value LoggingIntervalNrMdt.10240 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.1280 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.20480 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.2560 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.30720 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.40960 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.5120 # value of the clause table, AMB-2957102
+29.571 value LoggingIntervalNrMdt.61440 # value of the clause table, AMB-2957102
+
+29.500 missing HttpMethod.CONNECT # no service based API uses this method
+29.500 missing HttpMethod.HEAD # no service based API uses this method
+29.500 missing HttpMethod.TRACE # no service based API uses this method
+29.518 missing N2InformationClass.RSPP # OpenAPI spelling of RANGING_SL, AMB-2951801
+29.571 missing EventForMdt.OUT_OF_COVERAG # truncated OpenAPI spelling, AMB-2957101
+29.571 missing LoggingIntervalNrMdt.1024 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.128 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.2048 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.256 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.3072 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.4096 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.512 # value of the OpenAPI file only, AMB-2957102
+29.571 missing LoggingIntervalNrMdt.6144 # value of the OpenAPI file only, AMB-2957102

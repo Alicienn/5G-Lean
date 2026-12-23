@@ -26,6 +26,29 @@ theorem perLayer_sum (v w : Nat) (h : v ≤ 4) : (perLayer v w).sum = v * w := b
   have : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 ∨ v = 4 := by omega
   rcases this with rfl | rfl | rfl | rfl | rfl <;> simp [perLayer] <;> omega
 
+/-! ### Tables -1 (`typeII`) and -2 (`typeII-PortSelection`) -/
+
+def r15X1 (p : Panel) (L v : Nat) : List Nat :=
+  [t2i11Bits p, t2i12Bits p L, ceilLog2 (2 * L), 3 * (2 * L - 1),
+    if 1 < v then ceilLog2 (2 * L) else 0, if 1 < v then 3 * (2 * L - 1) else 0]
+
+def r15PsX1 (ports d L v : Nat) : List Nat :=
+  [portSelectionBits ports d, ceilLog2 (2 * L), 3 * (2 * L - 1),
+    if 1 < v then ceilLog2 (2 * L) else 0, if 1 < v then 3 * (2 * L - 1) else 0]
+
+/-- `M1` and `M2` are `M_l` of the two layers. -/
+def r15X2 (amp : Bool) (nPsk K2 M1 M2 v : Nat) : List Nat :=
+  [t2i21Bits amp nPsk K2 M1, if 1 < v then t2i21Bits amp nPsk K2 M2 else 0,
+    t2i22Bits amp K2 M1, if 1 < v then t2i22Bits amp K2 M2 else 0]
+
+theorem r15X1_sum (p : Panel) (L v : Nat) (h : v = 1 ∨ v = 2) :
+    (r15X1 p L v).sum = t2X1Bits p L v := by
+  rcases h with rfl | rfl <;> simp [r15X1, t2X1Bits, t2LayerWidebandBits] <;> omega
+
+theorem r15PsX1_sum (ports d L v : Nat) (h : v = 1 ∨ v = 2) :
+    (r15PsX1 ports d L v).sum = psX1Bits ports d L v := by
+  rcases h with rfl | rfl <;> simp [r15PsX1, psX1Bits, t2LayerWidebandBits] <;> omega
+
 /-! ### Tables -1A (`typeII-r16`) and -2A (`typeII-PortSelection-r16`) -/
 
 def r16X1 (p : Panel) (L v Knz : Nat) : List Nat :=

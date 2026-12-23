@@ -340,8 +340,6 @@ def modifyRlc (c : Ctx) (b : RlcBearer) (m : RlcConfig) : List Action :=
 
 /-- The RLC and logical channel configuration of a new logical channel; an SRB
 may use the default configuration of clause 9.2. -/
-@[req "REQ-38331-5.3.5.5.4-005" "REQ-38331-5.3.5.5.4-006" "REQ-38331-5.3.5.5.4-007"
-  "REQ-38331-5.3.5.5.4-001"]
 def establishRlcBearer (m : RlcConfig) : List Action :=
   (if m.served.isSrb && !m.rlcConfig then [.establishDefaultRlc m.lcid]
    else [.establishRlc m.lcid]) ++
@@ -350,7 +348,8 @@ def establishRlcBearer (m : RlcConfig) : List Action :=
   [.associatePdcp m.lcid m.served]
 
 /-- One entry of the add/mod list. -/
-@[req "REQ-38331-5.3.5.5.4-001"]
+@[req "REQ-38331-5.3.5.5.4-001" "REQ-38331-5.3.5.5.4-005" "REQ-38331-5.3.5.5.4-006"
+  "REQ-38331-5.3.5.5.4-007"]
 def addModRlc (c : Ctx) (g : Group) (m : RlcConfig) : Step :=
   match g.bearers.find? (fun b => b.lcid = m.lcid) with
   | some b =>

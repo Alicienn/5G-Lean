@@ -132,6 +132,10 @@ range. -/
 def beamSorting (configured supported : Bool) (reportQuantityRs : Quantity) : Option Quantity :=
   if configured && supported then some reportQuantityRs else none
 
+/-- The beam sorting quantity is the reported one, on the serving cell as well. -/
+@[req "REQ-38331-5.7.8.2-024" "REQ-38331-5.7.8.2-025"]
+theorem beam_sorting_follows_report (q : Quantity) : beamSorting true true q = some q := rfl
+
 /-- The best beam, then the others above the consolidation threshold, up to
 the maximum number of indexes. `beams` is sorted, best first. -/
 @[req "REQ-38331-5.7.8.2-020" "REQ-38331-5.7.8.2-021" "REQ-38331-5.7.8.2-026"
@@ -147,8 +151,9 @@ theorem best_beam_first (n : Nat) (t : Option Int) (b : Cell) (l : List Cell) :
 
 /-- The serving cell is stored whenever some configured carrier was measured,
 with its beams if its own frequency asks for them. -/
-@[req "REQ-38331-5.7.8.2-022" "REQ-38331-5.7.8.2-024" "REQ-38331-5.7.8.2-025"]
-def servingStored (measuredCarriers : List Nat) : Bool := !measuredCarriers.isEmpty
+@[req "REQ-38331-5.7.8.2-022"]
+def servingStored (measuredCarriers : List Nat) (rsrp rsrq : Int) : Option (Int × Int) :=
+  if measuredCarriers.isEmpty then none else some (rsrp, rsrq)
 
 /-! ## Dropping the configuration (5.7.8.3, 5.7.8.4) -/
 
@@ -172,12 +177,20 @@ def stopsOnReselection (area : Option (List ValidityEntry)) (carrier pci : Nat) 
   | some a => !inArea a carrier pci
   | none => false
 
+/-- Reselection of a cell of another RAT: the result is whether T331 still runs
+and the idle configuration left. A running T331 is stopped, and the
+configuration goes as after its expiry (5.7.8.3). -/
 @[req "REQ-38331-5.7.8.4-004" "REQ-38331-5.7.8.4-005"]
-def stopsOnInterRat (t331Running : Bool) : Bool := t331Running
+def onInterRatReselection {α : Type} (t331Running : Bool) (config : Option α) : Bool × Option α :=
+  (false, configAfterT331 t331Running config)
+
+theorem interRat_drops_running_config {α : Type} (config : Option α) :
+    onInterRatReselection true config = (false, none) := rfl
 
 /-! ## Examples -/
 
 #guard (applicable none 2 [⟨1, -100⟩, ⟨2, -80⟩, ⟨3, -90⟩]).map (·.pci) = [2, 3]
+#guard onInterRatReselection (α := Nat) false (some 1) = (false, some 1)
 #guard stopsOnReselection (some [{ carrier := 5, cells := some [1] }]) 5 2 = true
 #guard sortingQuantity [.rsrp, .rsrq] = .rsrp
 

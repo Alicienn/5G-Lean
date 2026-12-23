@@ -86,9 +86,6 @@ with a 5GC connection. -/
 @[req "REQ-38331-6.3.2-254" "REQ-38331-6.3.2-258"]
 def sameAsAtSetup (fiveGc atSetup now : Bool) : Bool := (!now || fiveGc) && atSetup == now
 
-@[req "REQ-38331-6.3.2-259"]
-def pduSetDiscard (configured : Bool) : Bool := configured
-
 inductive Dictionary where
   | sipSdp
   | operator
@@ -126,9 +123,6 @@ def deliverTo (servedMbs : Bool) : Delivery := if servedMbs then .multicastMrb e
 @[req "REQ-38331-6.3.2-407"]
 def submitsUplink (moreThanOneRlc restricted : Bool) : Bool := !(moreThanOneRlc && restricted)
 
-@[req "REQ-38331-6.3.2-403" "REQ-38331-6.3.2-515" "REQ-38331-6.3.2-009"]
-def reestablishRlc (flag : Bool) : Bool := flag
-
 /-- The sequence number length of a DRB changes only with reconfiguration with
 sync. -/
 @[req "REQ-38331-6.3.2-409"]
@@ -136,9 +130,6 @@ def snLengthValid (before after : Nat) (withSync : Bool) : Bool := before == aft
 
 theorem sn_change_needs_sync (a b : Nat) (s : Bool) (h : snLengthValid a b s = true)
     (hne : a ≠ b) : s = true := by simpa [snLengthValid, hne] using h
-
-@[req "REQ-38331-6.3.2-410"]
-def stopOnDiscard (configured : Bool) : Bool := configured
 
 /-- The extended reassembly and status prohibit timers replace the others. -/
 @[req "REQ-38331-6.3.2-411" "REQ-38331-6.3.2-413" "REQ-38331-6.3.2-414"]
@@ -248,7 +239,7 @@ beam failure recovery. -/
 def candidateBeams (threshold : Int) (beams : List (Nat × Int)) : List Nat :=
   (beams.filter fun b => decide (b.2 > threshold)).map (·.1)
 
-@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005" "REQ-38331-6.3.2-006" "REQ-38331-6.3.2-007"]
+@[req "REQ-38331-6.3.2-004" "REQ-38331-6.3.2-005" "REQ-38331-6.3.2-006"]
 def bfrOccasions (sbfdSecond sbfdAware : Bool) (first second : List Nat) : List Nat :=
   if sbfdSecond && sbfdAware then second else first
 

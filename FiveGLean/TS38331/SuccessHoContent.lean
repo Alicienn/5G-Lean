@@ -171,11 +171,22 @@ theorem between_needs_both (e : ScgEntry) (h : (scgReport e).between.isSome = tr
   obtain ⟨a, b, _, _, _⟩ := e
   cases a <;> cases b <;> simp_all [scgReport]
 
+/-- What made the UE make a successful handover report. -/
+structure ReportConfig where
+  sourceSuccessHoConfig : Bool := true
+  targetT304Threshold : Option Nat := none
+  deriving Repr, DecidableEq
+
 /-- Once reported, the source's configuration and the target's T304 threshold
 are released. -/
 @[req "REQ-38331-5.7.10.6-038"]
-def releaseAfterReport : List String :=
-  ["successHO-Config of the source PCell", "thresholdPercentageT304 of the target PCell"]
+def releaseAfterReport (c : ReportConfig) : ReportConfig :=
+  { c with sourceSuccessHoConfig := false, targetT304Threshold := none }
+
+theorem reported_once (c : ReportConfig) :
+    (releaseAfterReport c).sourceSuccessHoConfig = false ∧
+      (releaseAfterReport c).targetT304Threshold = none :=
+  ⟨rfl, rfl⟩
 
 /-! ## Examples -/
 

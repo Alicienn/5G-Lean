@@ -51,11 +51,11 @@ def mayProvision (f : Features) (information : String) : Bool :=
   | _ => false
 
 /-- The PCF asks for a confirmation of resource allocation through the
-"RES_ALLO" trigger of clause 4.2.6.5.5. -/
+"SUCC_RES_ALLO" trigger of clause 4.2.6.5.5. -/
 @[req "REQ-29512-4.2.2.12-001"]
 def requestResourceNotification (wanted : Bool) (d : SmPolicyDecision) : SmPolicyDecision :=
   if wanted then
-    { d with policyCtrlReqTriggers := d.policyCtrlReqTriggers ++ ["RES_ALLO"] }
+    { d with policyCtrlReqTriggers := d.policyCtrlReqTriggers ++ ["SUCC_RES_ALLO"] }
   else d
 
 /-- The access network charging identifier sent by the SMF. `pcfString` is
@@ -83,11 +83,11 @@ def addAccessCharging (id : Option AccNetChId) (entity : Option String)
 @[req "REQ-29512-4.2.2.8-001"]
 def addPsDataOff (f : Features) (active : Bool) (c : SmPolicyContextData) :
     SmPolicyContextData :=
-  { c with psDataOffStatus := f.has "3GPP-PS-Data-Off" && active }
+  { c with threeGppPsDataOffStatus := f.has "3GPP-PS-Data-Off" && active }
 
 /-- Whether PS Data Off applies to this request: status active over 3GPP access. -/
 def psDataOffApplies (c : SmPolicyContextData) : Bool :=
-  c.psDataOffStatus &&
+  c.threeGppPsDataOffStatus &&
   (c.accessType == some .access3gpp || c.addAccessInfo.map (·.1) == some .access3gpp)
 
 /-- PCC rules when PS Data Off applies. A single access PDU session keeps the

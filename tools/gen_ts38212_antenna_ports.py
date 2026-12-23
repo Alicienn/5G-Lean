@@ -55,6 +55,11 @@ def stream(clause):
     return lines, out
 
 
+# Sentences that the extractor takes from the markup alone: the fence of a formula block and a
+# table row without any value. Generators do not link them.
+MARKUP_ONLY = re.compile("math|ROW[\\s;.\u2026]*")
+
+
 def ids_by_line(clause, sentences):
     """Map line number -> list of (sentence, CI requirement id)."""
     reqs = ci_reqs(clause)
@@ -64,6 +69,8 @@ def ids_by_line(clause, sentences):
     for i, j, n in sm.get_matching_blocks():
         for k in range(n):
             line, text, _ = sentences[i + k]
+            if MARKUP_ONLY.fullmatch(text):
+                continue
             out.setdefault(line, []).append((text, reqs[j + k]["id"]))
     return out
 
@@ -97,7 +104,7 @@ def tables(lines):
     i = 0
     while i < len(lines):
         t = lines[i].strip()
-        m = re.match(r"Table (\d[\d.]*-\d+[A-Z]*)(?:\s*:|\s+(?=Antenna))(.*)", t)
+        m = re.match(r"Table (\d[\d.]*-\d+[A-Z]*(?:-\d+)?)(?:\s*:|\s+(?=Antenna))(.*)", t)
         if m:
             ident, title, at = m[1], m[2], [i]
         elif t.startswith("|"):
@@ -234,6 +241,22 @@ def line_ids(ids, line):
     return [i for _, i in ids.get(line, [])]
 
 
+def plain_tex(text):
+    """Undo the formula markup of pandoc 3 ($`...`$ and \text{=}), so that generators read the
+    same formulas as in $...$. Requirement ids are matched on the raw lines, not on this."""
+    text = text.replace("$`", "$").replace("`$", "$")
+    return re.sub(r"\\text\{([<>=+\-/])\}", r"\1", text)
+
+
+def row_ids(ids, cells):
+    """Requirement ids of the lines on which the (line, text) cells of a row start. In an HTML
+    table every cell has its own line, in a pipe table the row is one line."""
+    out = []
+    for line, _ in cells:
+        out += [i for i in line_ids(ids, line) if i not in out]
+    return out
+
+
 def cell_ids(ids, cells):
     """Requirement ids of the given (line, text) cells, matched by sentence text."""
     out = []
@@ -273,12 +296,12 @@ def uplink():
             if got[0] == "reserved":
                 reserved.append(got[1])
             else:
-                data.append((got[1], line_ids(ids, r[0][0])))
+                data.append((got[1], row_ids(ids, r)))
         name = lean_name("ulAp", ident, seen)
         names.append(name)
         doc = f"Table {ident} (rank {rank})"
         title_ids = [i for n in at for i in line_ids(ids, n)]
-        emit_table(out, name, doc, title_ids, line_ids(ids, rows[0][0][0]), (type_, ml, enh, tp), (rank, rank), data, reserved)
+        emit_table(out, name, doc, title_ids, row_ids(ids, rows[0]), (type_, ml, enh, tp), (rank, rank), data, reserved)
     out.append("/-- All uplink antenna port tables, in the order of clause 7.3.1.1.2. -/\n"
                "def ulApTables : List ApTable :=\n  [" + ",\n   ".join(names) + "]\n")
     out.append("end FiveGLean.TS38212\n")

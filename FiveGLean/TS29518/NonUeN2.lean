@@ -609,7 +609,7 @@ def buildNrppaRsp (targets : List RanNodeState) :
     N2InformationTransferRspData × List GlobalRanNodeId :=
   let okNodes := targets.filter (·.reachable)
   let badNodes := targets.filter (fun n => !n.reachable)
-  let failures := badNodes.map (fun n => { ngranId := n.id, cause := some "NGRAN_NOT_REACHABLE" })
+  let failures := badNodes.map (fun n => { ngranId := n.id, cause := some "NG_RAN_NODE_NOT_REACHABLE" })
   let res :=
     if badNodes.isEmpty then .n2InfoTransferInitiated
     else .partialN2InfoTransfer
@@ -640,7 +640,7 @@ Criticality Diagnostics (clause 5.2.2.4.1.7, capped at 10 per Table 6.1.6.2.33-1
 def collectTssFailures (targets : List RanNodeState) : List TssRspPerNgran :=
   let entries := targets.filterMap fun n =>
     if !n.reachable then
-      some { ngranId := n.id, ngranFailureInfo := some { failureType := "NGRAN_NOT_REACHABLE" } }
+      some { ngranId := n.id, ngranFailureInfo := some { failureType := "NG_RAN_NOT_REACHABLE" } }
     else if n.tssFailureInfo.isSome || n.tssCriticalityDiag.isSome then
       some { ngranId := n.id, ngranFailureInfo := n.tssFailureInfo,
              tssContainer := n.tssCriticalityDiag }

@@ -128,11 +128,24 @@ theorem no_indication_within_area (a : List Nat) (p n : Nat) (h : p ∈ a) (k : 
     areaOnReselection a p n = none := by
   simp [areaOnReselection, h, k]
 
+/-- The application layer measurement state of the UE. -/
+structure AppLayer where
+  /-- `VarAppLayerIdleConfig` entries, with their PLMN list. -/
+  idleConfigs : List Nat := []
+  unsentReports : List Nat := []
+  reportingConfigured : Bool := false
+  upperLayersInformed : Bool := false
+  deriving Repr, DecidableEq
+
 @[req "REQ-38331-5.5.7.1-080" "REQ-38331-5.5.7.1-081" "REQ-38331-5.5.7.1-082"
   "REQ-38331-5.5.7.1-083"]
-def reselectToEutra : List String :=
-  ["inform upper layers of release", "release VarAppLayerIdleConfig and PLMN list",
-    "discard reports not fully submitted", "not configured to send reports"]
+def reselectToEutra (a : AppLayer) : AppLayer :=
+  { a with upperLayersInformed := true, idleConfigs := [], unsentReports := [],
+           reportingConfigured := false }
+
+theorem eutra_leaves_nothing_to_send (a : AppLayer) :
+    (reselectToEutra a).unsentReports = [] ∧ (reselectToEutra a).reportingConfigured = false :=
+  ⟨rfl, rfl⟩
 
 /-! ## Network-side logged measurement configuration (5.5c.1.3) -/
 

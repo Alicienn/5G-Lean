@@ -65,9 +65,6 @@ def releaseSps (configured released : List Nat) : List Nat :=
 @[req "REQ-38331-6.3.2-016"]
 def failureDetectionValid (resources : Nat) : Bool := decide (resources ≤ 8)
 
-@[req "REQ-38331-6.3.2-495"]
-def addSps (configured : List Nat) (id : Nat) : List Nat := addBwp configured id
-
 @[req "REQ-38331-6.3.2-496" "REQ-38331-6.3.2-497" "REQ-38331-6.3.2-498"]
 def spsSettings (table : Nat) (lowSe : Bool) (lowSeTable harq : Nat) (extended : Option Nat) :
     Nat × Nat :=
@@ -150,7 +147,7 @@ theorem ta_changes_not_notified :
     countsForSiChange .taCommonDrift = false ∧ countsForSiChange .taCommonDriftVariant = false :=
   ⟨rfl, rfl⟩
 
-@[req "REQ-38331-6.3.2-230" "REQ-38331-6.3.2-234"]
+@[req "REQ-38331-6.3.2-234"]
 def taReportInSdt (configured cgSdt : Bool) : Bool := configured && cgSdt
 
 /-! ## PDCCH and search spaces -/
@@ -213,7 +210,7 @@ theorem spatial_two (c : Bool) (r : Nat) : spatialIndex c r < 2 := by
   split <;> omega
 
 /-- The two spatial relation lists form one. -/
-@[req "REQ-38331-6.3.2-292" "REQ-38331-6.3.2-293"]
+@[req "REQ-38331-6.3.2-293"]
 def spatialRelations (list listSizeExt : List (Nat × Nat)) : List (Nat × Nat) :=
   list ++ listSizeExt
 
@@ -261,7 +258,7 @@ inductive SrsMapping where
 def srsResourceMapping (r16 r17 : Bool) : SrsMapping :=
   if r17 && !r16 then .r17 else if r16 then .r16 else .base
 
-@[req "REQ-38331-6.3.2-506" "REQ-38331-6.3.2-507" "REQ-38331-6.3.2-508" "REQ-38331-6.3.2-509"]
+@[req "REQ-38331-6.3.2-506" "REQ-38331-6.3.2-507"]
 def triggersSrs (codepoint : Nat) (additional : List Nat) (configured : Nat) : Bool :=
   codepoint == configured || additional.contains codepoint
 

@@ -22,7 +22,7 @@ structure SecNegotiateReqData where
   sender : Fqdn
   n32HandshakeId : Option String := none
   supportedSecCapabilityList : List SecurityCapability
-  targetApiRootSupported : Option Bool := none
+  threeGppSbiTargetApiRootSupported : Option Bool := none
   plmnIdList : List PlmnId := []
   snpnIdList : List PlmnIdNid := []
   targetPlmnId : Option PlmnId := none
@@ -39,7 +39,7 @@ structure SecNegotiateRspData where
   sender : Fqdn
   selectedSecCapability : SecurityCapability
   n32HandshakeId : Option String := none
-  targetApiRootSupported : Option Bool := none
+  threeGppSbiTargetApiRootSupported : Option Bool := none
   plmnIdList : List PlmnId := []
   snpnIdList : List PlmnIdNid := []
   allowedUsagePurpose : List IntendedN32Purpose := []
@@ -104,7 +104,7 @@ structure SeppConfig where
   /-- Capabilities in the order of preference. -/
   priority : List SecurityCapability
   features : List Feature := []
-  targetApiRootSupported : Bool := false
+  threeGppSbiTargetApiRootSupported : Bool := false
   purposeAllowed : N32Purpose → Bool
   disasterCondition : Bool := false
   handshakeId : Option UInt64 := none
@@ -248,8 +248,8 @@ indicated support. -/
 @[req "REQ-29573-5.2.2-013" "REQ-29573-6.1.5.2.3-010" "REQ-29573-6.1.5.2.3-011"]
 def responseTargetApiRoot (cfg : SeppConfig) (req : SecNegotiateReqData)
     (selected : SecurityCapability) : Option Bool :=
-  if selected == .tls && targetApiRootSupport req.targetApiRootSupported then
-    some cfg.targetApiRootSupported
+  if selected == .tls && targetApiRootSupport req.threeGppSbiTargetApiRootSupported then
+    some cfg.threeGppSbiTargetApiRootSupported
   else none
 
 /-- Purposes rejected by policy are reported with a cause. -/
@@ -265,7 +265,7 @@ def responseFor (cfg : SeppConfig) (req : SecNegotiateReqData) (selected : Secur
   { sender := cfg.fqdn
     selectedSecCapability := selected
     n32HandshakeId := responseHandshakeId cfg req
-    targetApiRootSupported := responseTargetApiRoot cfg req selected
+    threeGppSbiTargetApiRootSupported := responseTargetApiRoot cfg req selected
     plmnIdList := selectPlmn cfg req.targetPlmnId
     snpnIdList := selectSnpn cfg req.targetSnpnId
     allowedUsagePurpose :=
@@ -412,8 +412,8 @@ def initiate (cfg : SeppConfig) (target : PlmnId) (offered : List SecurityCapabi
   { sender := cfg.fqdn
     n32HandshakeId := cfg.handshakeId.map encodeId64
     supportedSecCapabilityList := offered
-    targetApiRootSupported :=
-      if offered.contains .tls then some cfg.targetApiRootSupported else none
+    threeGppSbiTargetApiRootSupported :=
+      if offered.contains .tls then some cfg.threeGppSbiTargetApiRootSupported else none
     plmnIdList := cfg.plmns.headD []
     targetPlmnId := some target
     intendedUsagePurpose := purposes

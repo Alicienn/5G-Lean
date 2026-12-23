@@ -38,16 +38,12 @@ def powerHeadrooms (twoPhr : Bool) : Nat := if twoPhr then 2 else 1
 
 /-- Additional information may go to the other node to set the SCG
 configuration, and an empty measurement entry stands for no results. -/
-@[req "REQ-38331-11.2.2-005" "REQ-38331-11.2.2-006"]
+@[req "REQ-38331-11.2.2-006"]
 def measResultPerMo (results : List (Option Nat)) : List (Option Nat) :=
   if results.isEmpty then [none] else results
 
 theorem never_empty_entry_list (r : List (Option Nat)) : measResultPerMo r ≠ [] := by
   cases r <;> simp [measResultPerMo]
-
-/-- The band pairs to check for simultaneous reception and transmission. -/
-@[req "REQ-38331-11.2.2-007"]
-def pairsToCheck (selected : List (Nat × Nat)) : List (Nat × Nat) := selected.eraseDups
 
 /-- The reconfiguration carried for the SCG. -/
 @[req "REQ-38331-11.2.2-008"]
@@ -88,16 +84,7 @@ always signalled with their value, even unchanged. -/
 def interNodeContent (listed changed all : List FieldValue) : List FieldValue :=
   listed.filter changed.contains ++ all.filter fun f => !listed.contains f
 
-/-- Inter-node messages may also travel via another radio access
-technology. -/
-@[req "REQ-38331-11.1-001"]
-def mayTransferViaOtherRat (_rrcMessage : List Nat) : Bool := true
-
 /-! ## Change requests and early implementation (annexes C, D) -/
-
-/-- The changes an earlier release UE may implement. -/
-@[req "REQ-38331-C-001"]
-def mayImplementEarly (crReleaseNote : Bool) : Bool := crReleaseNote
 
 structure Early where
   /-- The release the UE indicates in `accessStratumRelease`. -/

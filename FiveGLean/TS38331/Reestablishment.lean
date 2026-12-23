@@ -271,7 +271,9 @@ theorem daps_releases_source (d : Bool) :
 
 @[req "REQ-38331-5.3.7.2-063" "REQ-38331-5.3.7.2-064"
   "REQ-38331-5.3.7.2-065"]
-def relayReleases : List Extra := [.relayUeConfig, .remoteUeConfig, .srapEntity]
+def relayReleases (relayUe remoteUe srap : Bool) : List Extra :=
+  (if relayUe then [.relayUeConfig] else []) ++ (if remoteUe then [.remoteUeConfig] else [])
+    ++ (if srap then [.srapEntity] else [])
 
 structure PathConfig where
   ncr : Bool := false
@@ -353,9 +355,6 @@ theorem one_recovery (c : CellCtx) :
   obtain ⟨a, b, r, t⟩ := c
   cases a <;> cases b <;> cases r <;> cases t <;> decide
 
-@[req "REQ-38331-5.3.7.3-008" "REQ-38331-5.3.7.3-009"]
-def onInterRatCell : String := "RRC_IDLE with release cause 'RRC connection failure'"
-
 @[req "REQ-38331-5.3.7.3-010" "REQ-38331-5.3.7.3-011"
   "REQ-38331-5.3.7.3-016" "REQ-38331-5.3.7.3-017"]
 def onSelectedRelay (newRelay : Bool) (t390 : Bool) : List Step :=
@@ -433,8 +432,27 @@ def ueIdentity (cRnti pci macI : Nat) : Identity := ⟨cRnti, pci, macI % 65536�
 theorem short_mac_is_16_bits (r p m : Nat) : (ueIdentity r p m).shortMacI < 65536 :=
   Nat.mod_lt _ (by decide)
 
+/-- `VarShortMAC-Input` is padded to a multiple of 8 bits. -/
+@[req "REQ-38331-5.3.7.4-005"]
+def shortMacInput (encoded : List Bool) : List Bool :=
+  encoded ++ List.replicate ((8 - encoded.length % 8) % 8) false
+
+theorem short_mac_input_octets (e : List Bool) : (shortMacInput e).length % 8 = 0 := by
+  simp only [shortMacInput, List.length_append, List.length_replicate]
+  omega
+
+/-- The cell whose `KRRCint` and integrity algorithm protect the input. -/
+inductive KeyCell where
+  | sourcePCell
+  | triggerPCell
+  deriving Repr, DecidableEq
+
+@[req "REQ-38331-5.3.7.4-006"]
+def shortMacKeyCell (reconfigurationWithSyncOrMobility : Bool) : KeyCell :=
+  if reconfigurationWithSyncOrMobility then .sourcePCell else .triggerPCell
+
 /-- The MAC-I input uses all-ones COUNT, BEARER and DIRECTION. -/
-@[req "REQ-38331-5.3.7.4-005" "REQ-38331-5.3.7.4-006" "REQ-38331-5.3.7.4-007"]
+@[req "REQ-38331-5.3.7.4-007"]
 def macInput (countBits bearerBits directionBits : Nat) : Nat × Nat × Nat :=
   (2 ^ countBits - 1, 2 ^ bearerBits - 1, 2 ^ directionBits - 1)
 

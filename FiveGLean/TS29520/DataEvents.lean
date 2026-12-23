@@ -19,7 +19,7 @@ open FiveGLean.Spec FiveGLean.TS29520
 @[req "REQ-29520-5.1.6.2.2-001"]
 def c5_1_6_2_2_001 : Rule := .required "notificationURI" (.or (.atom "creationRequest") (.atom "updateRequest"))
 @[req "REQ-29520-5.1.6.2.2-002"]
-def c5_1_6_2_2_002 : Rule := .required "failEventReports" (.and (.atom "subscriptionFailedForSomeEvents") (.has "failEventReportsAvailable"))
+def c5_1_6_2_2_002 : Rule := .required "failEventReports" (.and (.atom "subscriptionFailedForSomeEvents") (.atom "failEventReportsAvailable"))
 @[req "REQ-29520-5.1.6.2.2-003"]
 def c5_1_6_2_2_003 : Duty := ⟨"N", "storeNotificationsInAdrf", .shall, (.and (.has "adrfNfId") (.not (.has "histAnaTimePeriod")))⟩
 @[req "REQ-29520-5.1.6.2.2-004"]

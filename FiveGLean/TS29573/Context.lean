@@ -199,14 +199,14 @@ def FailedModificationInfo.wellFormed (f : FailedModificationInfo) : Bool :=
 
 /-- `N32fErrorDetail` (clause 6.1.5.2.13). -/
 structure N32fErrorDetail where
-  attr : String
+  attribute_ : String
   msgReconstructFailReason : FailureReason
   deriving DecidableEq, Repr
 
 /-- The attribute is one of the `iePath` values of the failing message. -/
 @[req "REQ-29573-6.1.5.2.13-001"]
 def N32fErrorDetail.refersTo (iePaths : List String) (d : N32fErrorDetail) : Bool :=
-  iePaths.contains d.attr
+  iePaths.contains d.attribute_
 
 /-- Reasons of a policy mismatch. -/
 @[req "REQ-29573-6.1.5.2.11-014" "REQ-29573-6.1.5.2.11-015"]

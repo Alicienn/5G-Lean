@@ -163,8 +163,7 @@ def ccchBits : Channel → Option Nat
 
 /-- The leading bit of the value goes first, and so does the first bit of the
 PDU into the SDU of the lower layer, both ways. -/
-@[req "REQ-38331-8.1-001" "REQ-38331-8.2-001" "REQ-38331-8.2-002"
-  "REQ-38331-8.2-003"]
+@[req "REQ-38331-8.2-001" "REQ-38331-8.2-002" "REQ-38331-8.2-003"]
 def toSdu (pdu : List Bool) : List Bool := pdu
 
 @[req "REQ-38331-8.2-004" "REQ-38331-8.2-005"]
@@ -217,7 +216,7 @@ def expiryTime (start value : Nat) : Nat := start + value
 theorem zero_timer_expires_at_start (t : Nat) : expiryTime t 0 = t := rfl
 
 /-- Parameters without a listed default are not configured. -/
-@[req "REQ-38331-9-001" "REQ-38331-9.2-001"]
+@[req "REQ-38331-9-001"]
 def defaultValue {α : Type} (listed : Option α) : Option α := listed
 
 /-- The processing delay runs from the end of reception to the readiness for

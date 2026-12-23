@@ -1,0 +1,81 @@
+# Findings of tools/check_api_names.py that are correct.
+# One per line: `ts check value # reason`. See docs/API_NAMES.md.
+
+# Values defined by specifications that are not in the checked set.
+26.512 name application/3gpdash-qoe-report+xml # TS 26.247 clause 10.6.1
+26.512 name application/3gpp-media-delivery-metrics-report+json # TS 26.510 clause 9.5.3.2
+26.512 name urn:3GPP:5GMS:iop:DASH # TS 26.247 clause 7.3.11
+26.512 name urn:3gpp:media-delivery:locator-type:iso3166 # TS 26.510 annex B
+29.510 name RS256 # JWS algorithm of RFC 7518
+29.510 name kid # JWS header parameter of RFC 7515
+29.500 name etag # HTTP field name of RFC 9110, lower case
+
+# Fragments and prefixes the model completes at run time.
+26.512 path {}redirect/{} # M4d redirect URL minted by the AS, its form is not specified
+29.500 name sbi- # ABNF rule name prefix, followed by the rest of the name
+29.502 name application/vnd.3gpp. # media type prefix
+29.510 name ext-preferred- # query parameter family `ext-preferred-xxx`
+29.514 name ENABLE # completed into ENABLE_MPS_FOR_MESSAGING_FOR_AF_SIGNALLING
+29.514 name DISABLE # completed into DISABLE_MPS_FOR_MESSAGING_FOR_AF_SIGNALLING
+29.531 name nnrf- # prefix of the NRF service names
+29.513 name Namf_Communication_NonUeN2InfoSubscribe # operation NonUeN2InfoSubscribe of Namf_Communication
+29.513 path IndividualBdtData/{} # resource name of the flow description, not a URI
+
+# Alphabets, separators and calendar words.
+26.512 name ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_ # base64url alphabet
+29.573 name ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_ # base64 alphabet
+29.571 name ffffff # "no SD" value written as hexadecimal digits
+29.571 name February # month name, the specification numbers them
+29.571 name Tuesday # day name, the specification numbers them
+29.571 name Wednesday # day name, the specification numbers them
+29.571 name Thursday # day name, the specification numbers them
+29.571 name Friday # day name, the specification numbers them
+29.571 name Saturday # day name, the specification numbers them
+29.122 name Tuesday # day name, the specification numbers them
+29.122 name Wednesday # day name, the specification numbers them
+29.122 name Thursday # day name, the specification numbers them
+29.122 name Friday # day name, the specification numbers them
+29.122 name Saturday # day name, the specification numbers them
+
+# Sample data of executable examples and default configurations.
+29.122 name ue1 # sample identifier
+29.500 name amf-backup # sample AMF name
+29.502 name smf-1 # default SMF instance identifier
+29.510 name nrf-key-1 # default key identifier
+29.510 name nrf-local # default NRF identifier
+29.512 name qos-mon-ul-delay # reference identifier chosen by the PCF
+29.512 name qos-mon-dl-delay # reference identifier chosen by the PCF
+29.513 name pcf1 # sample PCF identifier
+29.513 name pcf2 # sample PCF identifier
+29.518 name amf-1 # sample AMF identifier
+
+# Labels of the model: not values that cross an interface.
+26.512 name ecn # input of the throughput estimation
+26.512 name qos-monitoring # input of the throughput estimation
+26.512 name media-session-handler # component notified of a change
+26.512 name qosMonitoringResults # subscription of the player
+29.503 name nswo # requested service of an authentication request
+29.503 name disasterRoaming # requested service of an authentication request
+29.503 name aun3 # requested service of an authentication request
+29.507 name completeReplacement # how a trace configuration is updated
+29.509 name ProSeAuthentication # key of the operations whose request carries supportedFeatures
+29.509 name SorProtection # key of the operations whose request carries supportedFeatures
+29.509 name UpuProtection # key of the operations whose request carries supportedFeatures
+29.512 name usageMonitoring # kind of information a feature allows
+29.512 name presenceReportingArea # kind of information a feature allows
+29.514 name dsTtPortMac # which MAC address `ueMac` carries
+29.514 name mcpttNamespace # form of the `mcpttId` value
+29.514 name mcVideoNamespace # form of the `mcVideoId` value
+29.514 name mpsServiceName # what `mpsId` carries
+29.514 name medComponents:sameSdfDifferentQos # content of an attribute
+29.514 name usgThres:volumeOrTime # content of an attribute
+29.518 name direct-report # capability negotiated in the positioning model
+29.518 name failure_notification # outcome of a service request
+29.518 name no_notification # outcome of a service request
+29.518 name inform_smf_access_change # outcome of a service request
+29.518 name groupMemberModify # operation key mapped to its HTTP method
+29.518 name trackingArea # change watched by a LocationFilter value
+29.518 name ranNode # change watched by a LocationFilter value
+29.518 name ueLocalIpAddress # change watched by an AccessFilter value
+29.518 name globalLineId # change watched by an AccessFilter value
+29.520 name sameAsSubscription # origin of an attribute value

@@ -39,8 +39,8 @@ structure Config where
   l2B : Nat := 2
   msb : BitVec 8 := 5
   lsb : BitVec 8 := 9
-  releaseMsb : BitVec 2 := 1
-  releaseLsb : BitVec 2 := 2
+  releaseMsb : BitVec 16 := 1
+  releaseLsb : BitVec 16 := 2
   deriving Repr, DecidableEq
 
 /-! ## Messages -/
@@ -128,7 +128,7 @@ def completeMsg (a : Algorithms) : Msg := .smcComplete (buildComplete {}) a.inte
 
 def acceptMsg : Msg := .estAccept (buildAccept {} [0x0B] [] [])
 
-def releaseMsg (msb : BitVec 2) : Msg :=
+def releaseMsg (msb : BitVec 16) : Msg :=
   .releaseRequest (sendRelease (releaseCause .upperLayers) msb none).1
 
 /-- What `A` checks of a SECURITY MODE COMMAND. -/
@@ -521,7 +521,7 @@ theorem commandMsg_algorithms (cfg : Config) (p : Policy) (n : Nat) (c : SmcComm
   simp [commandMsg, buildCommand, commandAlgorithms] at h
   rw [← h]
 
-theorem mem_sent_releaseMsg (b : BitVec 2) :
+theorem mem_sent_releaseMsg (b : BitVec 16) :
     ∀ m ∈ [releaseMsg b], (∀ c, m ≠ .smcCommand c) ∧ (∀ x, m ≠ .estAccept x) := by
   intro m hm
   simp at hm

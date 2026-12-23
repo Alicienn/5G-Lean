@@ -346,8 +346,8 @@ structure QosData where
   packetErrorRate : Option String := none
   gbrUl : Option Nat := none
   gbrDl : Option Nat := none
-  mbrUl : Option Nat := none
-  mbrDl : Option Nat := none
+  maxbrUl : Option Nat := none
+  maxbrDl : Option Nat := none
   fiveQi : Option Nat := none
   maxDataBurstVol : Option Nat := none
   arp : Option Arp := none
@@ -370,7 +370,7 @@ def deriveQosRule (ofReference : String â†’ QosData) (ruleId : String) : AfQos â
   | .individual m g =>
     { pccRuleId := ruleId,
       qos := { qosId := ruleId, gbrUl := some g.uplink, gbrDl := some g.downlink,
-               mbrUl := some m.uplink, mbrDl := some m.downlink } }
+               maxbrUl := some m.uplink, maxbrDl := some m.downlink } }
 
 /-- Alternative QoS parameter sets: one QoS data decision per alternative,
 referenced from the rule, with "AuthorizationWithRequiredQoS"; QoS notification

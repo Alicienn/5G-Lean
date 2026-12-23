@@ -3,7 +3,7 @@
 1 W bit rate string format of TS 29.571, modelled there
 @5.1.6.2.2
 1 R notificationURI creationRequest+updateRequest
-2 R failEventReports subscriptionFailedForSomeEvents&@failEventReportsAvailable
+2 R failEventReports subscriptionFailedForSomeEvents&failEventReportsAvailable
 3 D N storeNotificationsInAdrf @adrfNfId&!@histAnaTimePeriod
 4 D N retrieveDataFromAdrf @adrfNfId&@histAnaTimePeriod
 5 D N storeNotificationsInAdrfSet @adrfNfSetId&!@histAnaTimePeriod

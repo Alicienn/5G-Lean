@@ -271,7 +271,7 @@ inductive AuthData where
 @[req "REQ-29509-6.1.6.2.3-001" "REQ-29509-6.1.6.2.3-002"]
 structure UEAuthenticationCtx where
   authType : AuthType
-  authData : AuthData
+  fiveGAuthData : AuthData
   link : Link
   servingNetworkName : Option String
 
@@ -296,12 +296,12 @@ def authenticate (env : Env) (i : AuthenticationInfo) (fromSuci : Bool)
       let (se, p) := ausfChallenge he (utf8 snn) d.supi fromSuci
       let (s', c) := s.add (base .fiveGAka (.aka p))
       (s', .ok 201 (some (env.ctxUri c.id))
-        { authType := .fiveGAka, authData := .aka se, link := env.link c.id .akaConfirmation,
+        { authType := .fiveGAka, fiveGAuthData := .aka se, link := env.link c.id .akaConfirmation,
           servingNetworkName := some snn })
     | .eap av =>
       let (s', c) := s.add (base .eapAkaPrime (.eap av d.supi fromSuci d.notify))
       (s', .ok 201 (some (env.ctxUri c.id))
-        { authType := .eapAkaPrime, authData := .eap (env.eapChallenge av),
+        { authType := .eapAkaPrime, fiveGAuthData := .eap (env.eapChallenge av),
           link := env.link c.id .eapSession, servingNetworkName := some snn })
 
 /-- The request content carries the UE identity and the serving network name,
@@ -320,7 +320,7 @@ theorem authenticate_links (env : Env) (i : AuthenticationInfo) (f : Bool)
     l.isSome = true ∧
       match d.vector with
       | .aka _ => body.link.rel = .akaConfirmation
-      | .eap av => body.link.rel = .eapSession ∧ body.authData = .eap (env.eapChallenge av) := by
+      | .eap av => body.link.rel = .eapSession ∧ body.fiveGAuthData = .eap (env.eapChallenge av) := by
   unfold authenticate at h
   cases hv : d.vector <;> simp only [hv] at h <;> injection h with _ hl hb <;> subst hb <;>
     simp [← hl, Env.link]

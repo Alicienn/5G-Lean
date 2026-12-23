@@ -365,7 +365,8 @@ def astiStatus (st : AstiState) (now : Time) (supi : Supi) : Option (Option Nat)
 
 /-- `ActiveUe` (clause 6.3.6.2.6). -/
 structure ActiveUe where
-  supi : Supi
+  supi : Option Supi := none
+  gpsi : Option Gpsi := none
   timeSyncErrBdgt : Option Nat := none
   deriving DecidableEq, Repr
 
@@ -385,7 +386,7 @@ def retrieveStatus (st : AstiState) (now : Time) (supis : List Supi) :
     body := some
       { inactiveUes := supis.filter fun s => (astiStatus st now s).isNone,
         activeUes := supis.filterMap fun s =>
-          (astiStatus st now s).map fun b => { supi := s, timeSyncErrBdgt := b } } }
+          (astiStatus st now s).map fun b => { supi := some s, timeSyncErrBdgt := b } } }
 
 /-- The retrieval is a POST on the "retrieve" operation with the UEs by SUPI or by GPSI. -/
 @[req "REQ-29565-5.4.2.5.2-001" "REQ-29565-5.4.2.5.2-002" "REQ-29565-5.4.2.5.2-003"
@@ -403,7 +404,7 @@ def statusUes (env : Env) (supis : Option (List Supi)) (gpsis : Option (List Gps
 /-- Every requested UE is classified exactly once. -/
 theorem retrieveStatus_partition (st : AstiState) (now : Time) (supis : List Supi) (s : Supi)
     (hs : s ∈ supis) : ∀ r, (retrieveStatus st now supis).body = some r →
-      (s ∈ r.inactiveUes ↔ ¬s ∈ r.activeUes.map (·.supi)) := by
+      (s ∈ r.inactiveUes ↔ ¬some s ∈ r.activeUes.map (·.supi)) := by
   intro r hr
   simp only [retrieveStatus, Option.some.injEq] at hr
   subst hr
@@ -411,9 +412,10 @@ theorem retrieveStatus_partition (st : AstiState) (now : Time) (supis : List Sup
   | none =>
     refine ⟨fun _ => ?_, fun _ => List.mem_filter.mpr ⟨hs, by simp [h]⟩⟩
     rintro hm
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hm
+    obtain ⟨a, ha, he⟩ := List.mem_map.mp hm
     obtain ⟨x, _, hx⟩ := List.mem_filterMap.mp ha
     obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp hx
+    cases he
     rw [h] at hb
     cases hb
   | some b =>
@@ -422,8 +424,8 @@ theorem retrieveStatus_partition (st : AstiState) (now : Time) (supis : List Sup
       have := (List.mem_filter.mp hm).2
       simp [h] at this
     · intro hn
-      have hm : ({ supi := s, timeSyncErrBdgt := b } : ActiveUe) ∈ supis.filterMap fun t =>
-          (astiStatus st now t).map fun b => { supi := t, timeSyncErrBdgt := b } :=
+      have hm : ({ supi := some s, timeSyncErrBdgt := b } : ActiveUe) ∈ supis.filterMap fun t =>
+          (astiStatus st now t).map fun b => { supi := some t, timeSyncErrBdgt := b } :=
         List.mem_filterMap.mpr ⟨s, hs, by rw [h]; rfl⟩
       exact absurd (List.mem_map.mpr ⟨_, hm, rfl⟩) hn
 

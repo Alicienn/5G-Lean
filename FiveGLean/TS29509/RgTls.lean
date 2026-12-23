@@ -108,14 +108,14 @@ def tlsStart (env : TlsEnv) (id : Nat) (snn : String) (udm : Except UdmError (Oc
   | .ok (supi, fromSuci) =>
     .ok 201 (some (resourceUri env.apiRoot ueAuthApi
         ("/ue-authentications/" ++ toString id ++ "/eap-session")))
-      ({ authType := .eapTls, authData := .eap env.start, link := env.link id,
+      ({ authType := .eapTls, fiveGAuthData := .eap env.start, link := env.link id,
          servingNetworkName := some snn }, ⟨snn, supi, fromSuci, some 0⟩)
 
 /-- The first answer carries the TLS Start packet and the link, and an
 unauthorized serving network is answered with its cause. -/
 @[req "REQ-29509-B.2-005" "REQ-29509-B.2-006" "REQ-29509-B.2-007" "REQ-29509-B.2-008"]
 theorem tls_start_shape (env : TlsEnv) (id : Nat) (snn : String) (s : Octets × Bool) :
-    (∃ l c, tlsStart env id snn (.ok s) = .ok 201 l c ∧ c.1.authData = .eap env.start ∧
+    (∃ l c, tlsStart env id snn (.ok s) = .ok 201 l c ∧ c.1.fiveGAuthData = .eap env.start ∧
         c.1.link.rel = .eapSession) ∧
       (tlsStart env id snn (.error .servingNetworkNotAuthorized)).status = 403 := by
   refine ⟨?_, rfl⟩

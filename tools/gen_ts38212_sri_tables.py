@@ -25,24 +25,41 @@ def split_row(line):
     return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
 
 
-def sri_tables(lines):
-    """Yield (name, title, [(line number, cells)]) for each SRI table."""
-    i = 0
-    while i < len(lines):
-        m = TITLE.match(lines[i].strip())
-        if not m:
-            i += 1
+def combination_tables(lines):
+    """Yield (name, title, rows) for the tables "SRI combinations", rows being (line numbers,
+    cells). pandoc splits the first cell of a data row into a ```` ``` math ```` block, so that a
+    row is the lines "|", "``` math", the formula and "``` | value | ... |"."""
+    for i, line in enumerate(lines):
+        m = TITLE.match(line.strip())
+        if not m or not m[1].endswith("-1"):
             continue
-        name, title, i = m[1], [], i
-        while not lines[i].strip().startswith("|"):
-            title.append(lines[i].strip())
-            i += 1
-        rows = []
-        while i < len(lines) and lines[i].strip().startswith("|"):
-            if not re.fullmatch(r"\|[\s:|-]+\|?", lines[i].strip()):
-                rows.append((i, split_row(lines[i])))
-            i += 1
-        yield name, " ".join(title), rows
+        j = i + 1
+        while not lines[j].startswith("|"):
+            j += 1
+        rows = [(range(j, j + 1), split_row(lines[j]))]
+        j += 2
+        while lines[j].startswith("|"):
+            assert lines[j].strip() == "|" and lines[j + 1] == "``` math", (m[1], j)
+            k = j + 2
+            while not lines[k].startswith("```"):
+                k += 1
+            cell = "$$" + "".join(lines[j + 2:k]) + "$$"
+            values = split_row(lines[k][3:].strip())
+            rows.append((range(j, k + 1), [cell] + values))
+            j = k + 1
+        yield m[1], line.strip(), rows
+
+
+def sri_tables(lines, ids):
+    """Yield (name, title, header, [(cells, requirement ids)]) for each SRI table."""
+    for ident, title, _at, rows in g.tables(lines):
+        m = re.fullmatch(r"7\.3\.1\.1\.2-((?:28|29|30|31)[A-Z]?)", ident)
+        if m:
+            yield m[1], title, [c for _, c in rows[0]], [
+                ([c for _, c in r], g.row_ids(ids, r)) for r in rows[1:]]
+    for name, title, rows in combination_tables(lines):
+        yield name, title, rows[0][1], [
+            (cells, [i for no in span for i in g.line_ids(ids, no)]) for span, cells in rows[1:]]
 
 
 def nat_list(value):
@@ -51,7 +68,8 @@ def nat_list(value):
 
 def placeholder(cell):
     """(number of layers, combination index) of a cell naming s^B_0, ..., s^B_{v-1}."""
-    terms = re.findall(r"s_\{(\d+)\}\^\{(\d+)\}", cell)
+    terms = (re.findall(r"s_\{(\d+)\}\^\{(\d+)\}", cell)
+             or re.findall(r"s (\d+) (\d+)", cell))
     assert terms and [int(t[0]) for t in terms] == list(range(len(terms))), cell
     assert len({t[1] for t in terms}) == 1, cell
     return len(terms), int(terms[0][1])
@@ -62,7 +80,7 @@ def combination_checks(header, cells):
     layers, index = placeholder(cells[0])
     out = []
     for head, value in zip(header[1:], cells[1:]):
-        n = int(re.search(r"= (\d+)\$", head)[1])
+        n = int(re.search(r"=(\d+)", head.replace(" ", ""))[1])
         if value == "":
             out.append(f"(combos {n} {layers})[{index}]? == none")
         else:
@@ -76,7 +94,7 @@ def indication_checks(name, header, cells, lmax, second):
     out = []
     for k in range(0, len(cells), 2):
         index, value = cells[k], cells[k + 1]
-        n = int(re.search(r"= (\d+)\$", header[k + 1])[1])
+        n = int(re.search(r"=(\d+)", header[k + 1].replace(" ", ""))[1])
         if value in ("", "...", "\u2026"):
             continue
         reserved = re.fullmatch(r"(?:(\d) layers?: )?reserved", value)
@@ -91,7 +109,7 @@ def indication_checks(name, header, cells, lmax, second):
                 end = "<" if (name, n) in WIDE_RESERVED else "=="
                 out.append(f"(sriTable {n} {lmax}).length == {lo} && "
                            f"decide (2 ^ sriBits {n} {lmax} {end} {hi + 1})")
-        elif value.startswith("$$"):
+        elif value.startswith(("$", "s ")):
             assert not second, value
             layers, b = placeholder(value)
             out.append(f"(sriTable {n} {lmax})[{int(index)}]? == (combos {n} {layers})[{b}]? && "
@@ -106,6 +124,7 @@ def indication_checks(name, header, cells, lmax, second):
 def main():
     lines, sents = g.stream(CLAUSE)
     ids = g.ids_by_line(CLAUSE, sents)
+    lines = [g.plain_tex(line) for line in lines]
     out = ["/-\nCopyright (c) 2026 5G-Lean contributors. All rights reserved.\n-/\n"
            "import FiveGLean.TS38212.SriIndication\n\n"
            "/-!\n# TS 38.212 SRI indication tables, row by row (generated)\n\n"
@@ -116,20 +135,19 @@ def main():
            "`N_SRS > 4`. Do not edit.\n-/\n\n"
            "namespace FiveGLean.TS38212.Sri\n"]
     stats = []
-    for name, title, rows in sri_tables(lines):
-        header = rows[0][1]
+    for name, title, header, rows in sri_tables(lines, ids):
         items = []
-        for no, cells in rows[1:]:
+        for cells, row_ids in rows:
             if cells == header or cells[0].startswith("where ") or not any(cells):
                 continue
             if name.endswith("-1"):
                 checks = combination_checks(header, cells)
             else:
                 lmax = int(re.search(r"L_\{(?:\\text\{)?\\?max\}?\}\s*=\s*(\d)", title)[1])
-                second = title.split(": ", 1)[1].startswith("Second SRI")
+                second = title.strip().startswith("Second SRI")
                 checks = indication_checks(name, header, cells, lmax, second)
             if checks:
-                items.append((checks, g.line_ids(ids, no)))
+                items.append((checks, row_ids))
         base = "table" + name.replace("-1", "C")
         linked = 0
         for k, (group, group_ids) in enumerate(g.chunks(items)):
