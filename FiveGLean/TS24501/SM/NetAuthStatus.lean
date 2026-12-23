@@ -43,7 +43,7 @@ def abortRep (st : UeSt) (t : Target) : UeStep :=
   | none => (st, [], [])
 
 /-- Receipt of a 5GSM STATUS message at the UE, with the PTI of the message. -/
-@[req "REQ-24501-6.5.2-001" "REQ-24501-6.5.2-006"]
+@[req "REQ-24501-6.5.2-006"]
 def ueStatus (st : UeSt) (cause pti : Nat) : UeStep :=
   if cause == ModRel.Cause.invalidPsi then
     let r := abortRep st (.byPsi st.psi)
@@ -69,7 +69,7 @@ def smfAbortAa (st : SmfSt) (t : Target) : SmfStep :=
   | none => (st, [], [])
 
 /-- Receipt of a 5GSM STATUS message at the SMF, with the PTI of the message. -/
-@[req "REQ-24501-6.5.3-001" "REQ-24501-6.5.3-004" "REQ-24501-6.5.3-007"]
+@[req "REQ-24501-6.5.3-004"]
 def smfStatus (st : SmfSt) (cause pti : Nat) : SmfStep :=
   if cause == ModRel.Cause.invalidPsi then
     let t := targetOf pti st.psi

@@ -118,10 +118,19 @@ def smfAbortTargets (outs : List SmfOut) : List Target :=
     | .abortProcedures t => some t
     | _ => none
 
+/-- The reaction of the SMF to a 5GSM STATUS with #43: every pending procedure is aborted and
+the PDU session is released locally. -/
+@[req "REQ-24501-6.5.3-002"]
+def smfOnStatusInvalidPsi (a : SmfStep) (md : NetMod.SmfSt × List (TimerCmd SmfTimer))
+    (rl : NetRel.Smf.SmfSt × List (TimerCmd SmfTimer)) :
+    SmfStep × (NetMod.SmfSt × List (TimerCmd SmfTimer)) ×
+      (NetRel.Smf.SmfSt × List (TimerCmd SmfTimer)) :=
+  (a, ({ md.1 with state := .pduSessionInactive }, md.2),
+   ({ rl.1 with state := .pduSessionInactive }, rl.2))
+
 /-- The reaction of the SMF to a 5GSM STATUS, applied to the status procedure state and to the
-pending network-requested modification and release of the PDU session. After #43 the PDU session
-is released locally in all of them. -/
-@[req "REQ-24501-6.5.3-002" "REQ-24501-6.5.3-003" "REQ-24501-6.5.3-005" "REQ-24501-6.5.3-006"]
+pending network-requested modification and release of the PDU session. -/
+@[req "REQ-24501-6.5.3-003" "REQ-24501-6.5.3-005" "REQ-24501-6.5.3-006" "REQ-24501-6.5.3-007"]
 def smfOnStatus (st : SmfSt) (md : NetMod.SmfSt) (rl : NetRel.Smf.SmfSt) (cause pti : Nat) :
     SmfStep × (NetMod.SmfSt × List (TimerCmd SmfTimer)) ×
       (NetRel.Smf.SmfSt × List (TimerCmd SmfTimer)) :=
@@ -129,9 +138,6 @@ def smfOnStatus (st : SmfSt) (md : NetMod.SmfSt) (rl : NetRel.Smf.SmfSt) (cause 
   let ts := smfAbortTargets a.2.2
   let m := ts.foldl (fun acc t => let b := abortSmfMod t st.psi acc.1; (b.1, acc.2 ++ b.2)) (md, [])
   let r := ts.foldl (fun acc t => let b := abortSmfRel t acc.1; (b.1, acc.2 ++ b.2)) (rl, [])
-  if cause == ModRel.Cause.invalidPsi then
-    (a, ({ m.1 with state := .pduSessionInactive }, m.2),
-     ({ r.1 with state := .pduSessionInactive }, r.2))
-  else (a, m, r)
+  if cause == ModRel.Cause.invalidPsi then smfOnStatusInvalidPsi a m r else (a, m, r)
 
 end FiveGLean.TS24501.SM.NetAuth
