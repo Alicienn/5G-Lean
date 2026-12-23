@@ -1915,3 +1915,65 @@ link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-056	FiveGLean.TS23502.Truste
 link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.12.8-057	FiveGLean.TS23502.Trusted.dscpMark	57a5efa7e5d92ffe	21dc8ecdaea47112	b441f84ae7ccd50f	(packet, dscp)
 link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-059	FiveGLean.TS23502.Trusted.dscpMark	8aab20bde50e3ed0	21dc8ecdaea47112	b441f84ae7ccd50f	about DSCP marking, not about reattempting the Child SA
 link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.12.8-095	FiveGLean.TS23502.Trusted.dscpMark	9bab79d85dae837f	21dc8ecdaea47112	b441f84ae7ccd50f	about DSCP marking, not about substituting the TWIF
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-001	FiveGLean.TS23502.Sms.nefFor	9597f290fdf33edf	d5d21e089c5856e4	857f100b48190673	configured.orElse discover
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-002	FiveGLean.TS23502.Sms.udmAnswer	db06de915eb97949	6f3e89cab3828da5	d7c7d2a082d4d50f	no UDR query for the list of allowed AFs; the policy is a Bool
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-003	FiveGLean.TS23502.Sms.udmAnswer	7c2972152bc600fc	6f3e89cab3828da5	d7c7d2a082d4d50f	no UDR query for the SMSF identities
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-004	FiveGLean.TS23502.Sms.udmAnswer	726b90f9e595c361	6f3e89cab3828da5	d7c7d2a082d4d50f	(nodes.filter visibleInVplmn).take 4
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-009	FiveGLean.TS23502.Sms.udmAnswer	384202e7569d3a91	6f3e89cab3828da5	d7c7d2a082d4d50f	(nodes.filter visibleInVplmn).take 4
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-008	FiveGLean.TS23502.Sms.mayRelay	1458adaf51df6615	2fe7bc4166c5b5b2	7c6107c201506433	id != .supi
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-005	FiveGLean.TS23502.Sms.onAbsent	4e7ef47fa8d628a4	2cd693324680b06b	ae99ab1712c930d7	storing the message and the Routing Information request are one unnamed Bool
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-006	FiveGLean.TS23502.Sms.forwardRouting	5603d54677353645	5e9e76a6e1262d73	c84dd48b0bdd8753	if give then routing else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.2.2-007	FiveGLean.TS23502.Sms.statusReportNeeded	554214177dbc649d	974f750def4c6bc7	1dd1a26b8b8e22cb	failed && validity != 0
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-010	FiveGLean.TS23502.Sms.deliveryReport	9c085ee6e835fdce	9fc0868685c030ed	d47e012a2b30f137	returns its three arguments; the report conditions and receiver are absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.2.2-011	FiveGLean.TS23502.Sms.ueAction	3fdd0fdc78b0410d	9f82c28890cfef76	6a0462c12e96b12f	returns the payload or nothing; the UE action is absent
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.1-005	FiveGLean.TS23502.Sms.activate	ecec241f95f95737	2b454e0e2c953eab	bfd87719d959099b	(access, amf) :: ctx.filter (·.1 != access)
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-007	FiveGLean.TS23502.Sms.activate	9a82db0b8c5292be	2b454e0e2c953eab	bfd87719d959099b	a request with two Access Types is not modelled
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-006	FiveGLean.TS23502.Sms.udmRegistrations	eda9aa9aa50dd6b1	3bd68b76bed0e4c8	608a15930cc6d083	the store flag is returned as given; no UDR update
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-008	FiveGLean.TS23502.Sms.udmRegistrations	4c4a5e63b7ba9000	3bd68b76bed0e4c8	608a15930cc6d083	lists all access types; the other one and Nudm_UECM_Registration are absent
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.1-001	FiveGLean.TS23502.Sms.amfSubscription	b9746779b5d4da3f	3df148d9eab8d1af	e3692b6ef6e38e9b	returns two flags; no retrieval of SMS subscription data
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.1-002	FiveGLean.TS23502.Sms.amfSubscription	f4e7d5484fe26ed8	3df148d9eab8d1af	e3692b6ef6e38e9b	nothing about the UDM retrieving from UDR
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-003	FiveGLean.TS23502.Sms.amfSubscription	1996ae3f47eb2a3a	3df148d9eab8d1af	e3692b6ef6e38e9b	only the allowed condition; the subscribe operations are absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-004	FiveGLean.TS23502.Sms.amfSubscription	d35fbbb981a42f9a	3df148d9eab8d1af	e3692b6ef6e38e9b	the may include indication is forced to the subscriber flag
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-009	FiveGLean.TS23502.Sms.smsfSubscription	1e195626cd948815	68671c33eca792a4	e8e507a4dd5bff9b	retrieval is a condition here, not the action; no UDR query
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.1-010	FiveGLean.TS23502.Sms.smsfSubscription	eae2df02525685c8	68671c33eca792a4	e8e507a4dd5bff9b	the UDM subscription at the UDR is absent
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.2-001	FiveGLean.TS23502.Sms.amfDeregister	0c98280ed44da802	3723e433468291b8	e903d6f424e8b187	deletes the SMSF address instead of unsubscribing at the UDM
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.2-002	FiveGLean.TS23502.Sms.amfDeregister	e17b9a7f5e007143	3723e433468291b8	e903d6f424e8b187	if !otherAccessRegistered && choose then none else smsfAddress
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.2-003	FiveGLean.TS23502.Sms.smsfDeregister	186206a8a49e84ac	bde09a5577600ca9	f856054fba68db1b	filters a local context; no Nudm_UECM_Deregistration
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.2-004	FiveGLean.TS23502.Sms.smsfDeregister	e7baa88eb727624d	bde09a5577600ca9	f856054fba68db1b	no Nudr_DM_Update
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.2-005	FiveGLean.TS23502.Sms.smsfDeregister	46dc60eea6d7065b	bde09a5577600ca9	f856054fba68db1b	filters a local context; no Nudr_DM_Unsubscribe
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.3-001	FiveGLean.TS23502.Sms.transportPriority	3dc40c5ad0eac5f1	7113ea333a056b35	f6d1ea554b5fbc5b	if messageIsMps then chosen else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.3-002	FiveGLean.TS23502.Sms.lastMessageIndication	03e35956a4062a3a	07867c0b06c14373	96ef07227afd13ef	if lastOne then some true else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-005	FiveGLean.TS23502.Sms.lastMessageIndication	b127cd1740c4ded4	07867c0b06c14373	96ef07227afd13ef	if lastOne then some true else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-001	FiveGLean.TS23502.Sms.routingInfo	3226e038eb3539a3	aa3b2f850970077b	cf74aa614c4ea09b	[smsf3gpp, smsfNon3gpp]
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-002	FiveGLean.TS23502.Sms.routingInfo	4c15ce1cf9b3d2e9	aa3b2f850970077b	cf74aa614c4ea09b	if mps && include_ then some true else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.6-003	FiveGLean.TS23502.Sms.priorityHeader	8bb95405fab60831	593dcf242aa80b2f	4783b1d0b5a8d787	mpsFromUdm || priorityFromSc
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.3.6-004	FiveGLean.TS23502.Sms.priorityHeader	1af3a8716a719fb9	593dcf242aa80b2f	4783b1d0b5a8d787	decides a header of the SMS-GMSC, not paging by the AMF
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.7-001	FiveGLean.TS23502.Sms.pagingPriority	b413f73bef705302	79feb145ea432dbe	1f5687cf2de9451b	if mpsIndication || mpsHeader then some priority else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.7-002	FiveGLean.TS23502.Sms.pagingPriority	2cf6c1af2c2a3ff6	79feb145ea432dbe	1f5687cf2de9451b	nothing about the NG-RAN paging or RRC-INACTIVE
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.3.9-001	FiveGLean.TS23502.Sms.onFailure	e5ee4732e9090e74	c6b9370ad54a0183	19d99fc358aa5ab7	the registration over both accesses in the same AMF is not a condition
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.9-002	FiveGLean.TS23502.Sms.onFailure	2e82bc86645a3bfb	c6b9370ad54a0183	19d99fc358aa5ab7	if triedBoth || !operatorRetries then .informSmsf else .otherAccess
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.9-003	FiveGLean.TS23502.Sms.gmscRetry	90a898cd55830dab	c7fee4ee3ad4717c	b51e9c5cf104098f	entities.find? (· != failed)
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.3.9-004	FiveGLean.TS23502.Sms.udmUnreachable	28960eba3a59e34b	e4e38b23581deae9	7a81628efe0b2923	(true, if mwd.contains sc then mwd else sc :: mwd)
+link	23502-bb3699bc-2ced1e.c	wrong	REQ-23502-4.13.4.1-001	FiveGLean.TS23502.VoiceFallback.initiateFallback	a27f630560efa930	d9f6b2e92e746979	d461d81b8521e49b	decides to start the fallback procedure; not the domain selection rules
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.4.1-002	FiveGLean.TS23502.VoiceFallback.initiateFallback	51779d2e40d70094	d9f6b2e92e746979	d461d81b8521e49b	c.fallbackSupportedByTa && c.ueSupportsFallback
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.4.1-003	FiveGLean.TS23502.VoiceFallback.onEmergencyQosRequest	365186bf468f82f8	c552144ec6db9fc9	a99f7a514ab2ae0f	returns its argument
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.4.2-001	FiveGLean.TS23502.VoiceFallback.targetCn	d12c798f2edb0f70	9aeb853cf7325f3b	3f484db6d8783187	the may indicate is forced whenever a core supports emergency services
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.4.2-002	FiveGLean.TS23502.VoiceFallback.pendingDataFlag	6a9fdd333dbabf8b	7bf159afda297b54	3132392422c15c87	returns its argument
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.4.2-003	FiveGLean.TS23502.VoiceFallback.mmeFallback	9525055e64f58e48	f705b7ed0f701f85	b5103567691fc087	else if combinedUpdate then some "CSFB" else none
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.1-001	FiveGLean.TS23502.VoiceFallback.solicitMeasurement	364b885d38205a90	84495f9db01fe543	2a2288f9e5b7d587	the E-UTRAN target of the sentence is a free parameter
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.2-001	FiveGLean.TS23502.VoiceFallback.solicitMeasurement	e80ef8dff8cf8d61	84495f9db01fe543	2a2288f9e5b7d587	the target NG-RAN of the sentence is a free parameter
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.3-003	FiveGLean.TS23502.VoiceFallback.solicitMeasurement	d0d005abfbc473c2	84495f9db01fe543	2a2288f9e5b7d587	the E-UTRA target of the sentence is a free parameter
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.6.3-001	FiveGLean.TS23502.VoiceFallback.needsRegistration	020ac5e14efc0ee8	4456348c87dcbf9d	d6add33933e58fb7	!registered3gpp
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.3-002	FiveGLean.TS23502.VoiceFallback.fallbackDecision	42118ef6d637fbdb	7c0c7c1e0facd60e	d4659c9267b1d85b	the may decide is turned into one fixed decision
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.6.3-004	FiveGLean.TS23502.VoiceFallback.onRejection	d9f4622897f88f95	5967432e7b8382d7	88961c522369adb7	stopping the ongoing procedure is absent
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.8.2.2-001	FiveGLean.TS23502.VoiceFallback.createGroupSessions	db908b044af03a8d	0d89d662477ee31a	c1d613be1dda1dc7	if n19 then ⟨anchors.eraseDups⟩ else ⟨[]⟩
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.13.8.2.2-002	FiveGLean.TS23502.VoiceFallback.createGroupSessions	b8f459a7000413ac	0d89d662477ee31a	c1d613be1dda1dc7	if n19 then ⟨anchors.eraseDups⟩ else ⟨[]⟩
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.8.2.2-003	FiveGLean.TS23502.VoiceFallback.onLastRelease	cec06821056f7495	93e67fdf4bf7bd5b	a4e20e05d49710af	the release of the N19 tunnels is absent
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.13.8.2.2-004	FiveGLean.TS23502.VoiceFallback.updateRules	d435f7b5d901d5c5	e762f5ae10b07431	e6190610112e2f97	the may update is forced
+link	23502-bb3699bc-2ced1e.c	hollow	REQ-23502-4.14.1-001	FiveGLean.TS23502.VoiceFallback.request	7a0a3d6f341b675a	2061e86296104f5b	225144c20e9ce7ef	a record of its arguments
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.14.1-002	FiveGLean.TS23502.VoiceFallback.request	9638965992d059d2	2061e86296104f5b	225144c20e9ce7ef	if dual then some pscell else none
+link	23502-bb3699bc-2ced1e.c	ok	REQ-23502-4.14.1-003	FiveGLean.TS23502.VoiceFallback.failed	6307b6805fe9fcd5	48b6849d59ea28cf	4cf51cfebc4aac5b	!m.qfis.any switched
+batch	23502-bb3699bc-398da5.f.c	aud-bb3699bc	2026-12-23
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-017	FiveGLean.TS23502.relAmfSliceOrAuthReleaseAllowed	ef41770941e62266	20f27ed551dfa326	1b4c248761ff51af	.sliceCongestedOrUnavailable => needsN1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-018	FiveGLean.TS23502.relAmfLadnReleaseAllowed	85fb8e8da31eb893	bc155c5433a3324e	b19bccfaacb9856b	.noLadnServiceArea => needsN1
+link	23502-bb3699bc-398da5.f.c	ok	REQ-23502-4.3.4.2-019	FiveGLean.TS23502.relAmfLadnReleaseAllowed	a79bf2f108c4038e	bc155c5433a3324e	b19bccfaacb9856b	.ladnServiceAreaRemoved => needsN1
