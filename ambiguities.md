@@ -6814,6 +6814,89 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2956501: TS 29.565 meaning of "within" for coverage areas and periods
+
+- **TS / clause**: TS 29.565, clauses 5.2.2.5.2 and 5.4.2.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: underspecified
+- **Issue**: the requested coverage area and time period have to be "within" the authorized ones, without saying
+  whether a partial overlap is accepted.
+- **Interpretation chosen**: the authorized part is used: the area is intersected with the authorized one, and a period has to lie
+  inside an authorized period.
+
+### AMB-2956502: TS 29.565 coverage area of ASTI creation
+
+- **TS / clause**: TS 29.565, clauses 5.2.2.5.2 and 5.4.2.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: clause 5.4.2.2.2 lets the requested coverage area replace a wider or narrower authorized one, which
+  would widen the area; clause 5.2.2.5.2 states the inclusion the other way round.
+- **Interpretation chosen**: the area is restricted to the authorized one (`effectiveArea`); `literalAstiArea_widens` shows the
+  widening of the literal reading.
+
+### AMB-2956503: TS 29.565 "and/or" in the UE_SERVICE_NOT_AUTHORIZED condition
+
+- **TS / clause**: TS 29.565, clause 5.2.2.2.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: underspecified
+- **Issue**: the rejection applies if the request "is not authorized and/or" the SupportReport feature is supported
+  and the UE data forbid the service.
+- **Interpretation chosen**: the request is refused when a UE may not use the service; the cause is added only with SupportReport.
+
+### AMB-2956504: TS 29.565 deletion of a shared AF session
+
+- **TS / clause**: TS 29.565, clause 5.2.2.3.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: on unsubscription the TSCTSF deletes the AF sessions of the subscription, even those that another
+  subscription still uses. Clause 5.3.2.4.4 excludes that case for QoS.
+- **Interpretation chosen**: only AF sessions that no other subscription uses are deleted; `literalDeletion_breaks` shows the
+  failure of the literal reading.
+
+### AMB-2956505: TS 29.565 DetNet reason for PDU session release
+
+- **TS / clause**: TS 29.565, clauses B.1.2.3, B.2.2.2.3.3 and C.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: clause B.1.2.3 names "3gpp-5gs-node-pdu-session-release", but the enumeration and the YANG module
+  have "3gpp-5gs-node-port-release".
+- **Interpretation chosen**: the value of the enumeration is sent. The deactivation of a flow has no 5GS specific value, so the
+  RFC 9633 reason is sent for it.
+
+### AMB-2956506: TS 29.565 RFC cited for the YANG layout
+
+- **TS / clause**: TS 29.565, clause B.2.1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: IETF RFC 7590 is cited for the YANG model layout and version, but it is about TLS in XMPP.
+- **Interpretation chosen**: YANG 1.1 (RFC 7950) and the usual module layout are meant.
+
+### AMB-2956507: TS 29.565 empty table of simple data types
+
+- **TS / clause**: TS 29.565, clause B.2.2.2.3.2
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the clause asks to support the types of table B.2.2.2.3.2-1, which only holds the template
+  placeholder.
+- **Interpretation chosen**: there is no simple data type to support.
+
+### AMB-2956508: TS 29.565 subscription names copied between procedures
+
+- **TS / clause**: TS 29.565, clauses 5.3.2.3.4 and 5.3.2.3.9
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the deactivation procedure ends with "QoS notification control" and the BAT offset procedure with
+  "resources allocation outcome".
+- **Interpretation chosen**: each procedure sets the subscription named by its title and by its "events" values.
+
+### AMB-2956509: TS 29.565 name of the alternative QoS indication
+
+- **TS / clause**: TS 29.565, clause 5.3.2.5.4 and table 6.2.6.2.7-1
+- **Version**: Release 19 (specs/specs.lock)
+- **Kind**: spec error
+- **Issue**: the procedure uses "altSerReqNotSuppInd", the table defines "altQosNotSuppInd".
+- **Interpretation chosen**: both name the same attribute, the one of the table.
+
 ### AMB-2950001: TS 29.500 target SCP routing to the target NF instance
 
 - **TS / clause**: TS 29.500, clause 6.10.12.3.4
