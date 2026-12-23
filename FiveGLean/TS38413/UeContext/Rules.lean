@@ -194,7 +194,8 @@ handled by explicit code in `Gnb.lean`. -/
   "REQ-38413-8.3.1.2-051" "REQ-38413-8.3.1.2-052" "REQ-38413-8.3.1.2-053"
   "REQ-38413-8.3.1.2-055" "REQ-38413-8.3.1.2-056" "REQ-38413-8.3.1.2-057"
   "REQ-38413-8.3.1.2-058" "REQ-38413-8.3.1.2-059" "REQ-38413-8.3.1.2-062"
-  "REQ-38413-8.3.1.2-065"]
+  "REQ-38413-8.3.1.2-065"
+  "REQ-38413-8.3.1.2-036"]
 def icsRules : List Rule :=
   [ storeUse (T idUEAggregateMaximumBitRate),
     { key := T idMobilityRestrictionList, store := true, use := true },
@@ -264,7 +265,8 @@ QMC Deactivation are handled with the rules `modExtra` and explicit code. -/
   "REQ-38413-8.3.4.2-062" "REQ-38413-8.3.4.2-063" "REQ-38413-8.3.4.2-064"
   "REQ-38413-8.3.4.2-066" "REQ-38413-8.3.4.2-067" "REQ-38413-8.3.4.2-068"
   "REQ-38413-8.3.4.2-069" "REQ-38413-8.3.4.2-070" "REQ-38413-8.3.4.2-071"
-  "REQ-38413-8.3.4.2-072"]
+  "REQ-38413-8.3.4.2-072"
+  "REQ-38413-8.3.4.2-020"]
 def modRules : List Rule :=
   [ authRule (T idIABAuthorized),
     authRule (T idMobileIABAuthorized),

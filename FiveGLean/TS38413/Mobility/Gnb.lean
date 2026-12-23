@@ -147,7 +147,8 @@ def srcStart (cfg : Cfg) (s : GnbState) (h : HoStart) : Res :=
 /-- HANDOVER COMMAND received: stop `TNGRELOCprep`, start `TNGRELOCoverall`, apply the
 forwarding information, release the sessions that could not be admitted. A command received
 after the initiation of the Handover Cancel procedure is ignored. -/
-@[req "REQ-38413-8.4.1.2-015" "REQ-38413-8.4.1.3-004"]
+@[req "REQ-38413-8.4.1.2-015" "REQ-38413-8.4.1.3-004"
+  "REQ-38413-8.4.1.4-001"]
 def srcCommand (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   if !s.srcIds m then ign s .idMismatch
   else
@@ -369,7 +370,8 @@ def hoNoPdu (cfg : Cfg) (m : NgMsg) : Bool :=
 /-- HANDOVER REQUEST received: reject with HANDOVER FAILURE if one of the conditions of the
 abnormal-conditions clause holds, otherwise apply the IE handling rules and run the admission
 control. -/
-@[req "REQ-38413-8.4.2.2-002" "REQ-38413-8.4.2.2-035"]
+@[req "REQ-38413-8.4.2.2-002" "REQ-38413-8.4.2.2-035"
+  "REQ-38413-8.4.2.2-068"]
 def tgtRequest (cfg : Cfg) (s : GnbState) (m : NgMsg) : Res :=
   match s.tgt, m.amfUeId with
   | .idle, some a =>
