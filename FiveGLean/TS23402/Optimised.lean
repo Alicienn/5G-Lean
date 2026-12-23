@@ -29,7 +29,7 @@ identified by its IMEI. -/
 def sessionId (authenticatedImsi : Option String) (imei : String) : String :=
   authenticatedImsi.getD imei
 
-theorem unauthenticated_uses_imei (e : String) : sessionId none e = e := rfl
+theorem sessionId_without_imsi (e : String) : sessionId none e = e := rfl
 
 /-- A response is routed to the source that opened the session. -/
 def route (sessions : List (String × String)) (id : String) : Option String :=
