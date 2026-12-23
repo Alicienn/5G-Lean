@@ -370,6 +370,7 @@ import FiveGLean.TS36331.Inactive
 import FiveGLean.TS36331.ConnectionSetup
 import FiveGLean.TS36331.ReleaseActions
 import FiveGLean.TS36331.Leaving
+import FiveGLean.TS36331.Handover
 import FiveGLean.TS36331.EstablishmentStart
 import FiveGLean.TS36331.RadioConfig
 import FiveGLean.TS36331.SiWindow
