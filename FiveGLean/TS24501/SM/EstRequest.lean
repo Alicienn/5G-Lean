@@ -185,7 +185,7 @@ theorem requestType_upgrade (i : Intent) (h : i.kind = .maUpgrade) : requestType
 
 /-- The PDU session type IE: present for every new PDU session (emergency: the IP version
 capability; non-emergency: chosen from URSP or local configuration). -/
-@[req "REQ-24501-6.4.1.2-009"]
+@[req "REQ-24501-6.4.1.2-009" "REQ-24501-8.3.1.2-001"]
 def sessionType (i : Intent) (p : Params) : Option PduSessionType :=
   if i.kind.isExisting then none
   else if i.emergency then some p.ipCapability else some p.chosenType

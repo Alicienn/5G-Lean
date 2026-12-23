@@ -267,7 +267,7 @@ def integrityRatesForLifetime (f : CmdFacts) : Bool := f.s1n1
 
 /-- The 5GSM cause and the Alternative S-NSSAI IE (SSC mode 3 reactivation, and retention of the
 PDU session with replaced S-NSSAI). -/
-@[req "REQ-24501-6.3.2.2-050" "REQ-24501-6.3.2.2-073"]
+@[req "REQ-24501-6.3.2.2-050" "REQ-24501-6.3.2.2-073" "REQ-24501-8.3.9.18-001"]
 def reactivation (f : CmdFacts) : Option Nat × Option AltSnssai :=
   let alt := if f.snssaiReplace then some (if f.replacedAvailable then AltSnssai.replaced
                 else AltSnssai.alternative) else none
@@ -279,7 +279,7 @@ def reactivation (f : CmdFacts) : Option Nat × Option AltSnssai :=
 for a re-authentication with a successful UUAA-SM result, the SLAR field. The payload, payload type
 and device ID are included when the UAS-NF provided them. -/
 @[req "REQ-24501-6.3.2.2-055" "REQ-24501-6.3.2.2-056" "REQ-24501-6.3.2.2-057"
-  "REQ-24501-6.3.2.2-058"]
+  "REQ-24501-6.3.2.2-058" "REQ-24501-8.3.9.17-001"]
 def slaaContainer (f : CmdFacts) : Option Slaa :=
   if f.c2Auth || f.uuaaReauth then
     some { c2ar := f.c2Auth, slar := !f.c2Auth && f.uuaaReauth, payload := f.slaaPayload,

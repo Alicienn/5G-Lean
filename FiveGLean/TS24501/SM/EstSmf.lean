@@ -214,7 +214,7 @@ def epsConsistent (flows : Option (List QosFlowDescription)) (mapped : Option (L
   "REQ-24501-6.4.1.3-037" "REQ-24501-6.4.1.3-041" "REQ-24501-6.4.1.3-042" "REQ-24501-6.4.1.3-044"
   "REQ-24501-6.4.1.3-046" "REQ-24501-6.4.1.3-047" "REQ-24501-6.4.1.3-051" "REQ-24501-6.4.1.3-053"
   "REQ-24501-6.4.1.3-054" "REQ-24501-6.4.1.3-055" "REQ-24501-6.4.1.3-183" "REQ-24501-6.4.1.3-048"
-  "REQ-24501-6.4.1.3-052"]
+  "REQ-24501-6.4.1.3-052" "REQ-24501-8.3.2.5-001" "REQ-24501-8.3.2.11-001"]
 def smfAccept (v : ReqView) (pol : Policy) (ueEdc wagf : Bool) : Option AcceptMsg :=
   let ty := (selectType v.sessionType pol).1
   let cause := (selectType v.sessionType pol).2

@@ -168,7 +168,12 @@ A PDU session being released by the UE: ignore the message and proceed with the 
 the payload goes to the upper layers; a command also stops the back-off timers and the UE
 awaits the response. -/
 @[req "REQ-24501-6.3.1.2.4-001" "REQ-24501-6.3.1.2.4-002" "REQ-24501-6.3.1.3.2-001"
-  "REQ-24501-6.3.1.3.2-002" "REQ-24501-6.3.1A.5-001"]
+  "REQ-24501-6.3.1.3.2-002" "REQ-24501-6.3.1A.5-001" "REQ-24501-6.3.1.2.1-005"
+  "REQ-24501-6.3.1.2.1-006" "REQ-24501-6.3.1.2.1-007" "REQ-24501-6.3.1.2.1-008"
+  "REQ-24501-6.3.1.2.1-009" "REQ-24501-6.3.1.2.1-010" "REQ-24501-6.3.1.2.1-011"
+  "REQ-24501-6.3.1.2.1-012" "REQ-24501-6.3.1A.2-006" "REQ-24501-6.3.1A.2-007"
+  "REQ-24501-6.3.1A.2-008" "REQ-24501-6.3.1A.2-009" "REQ-24501-6.3.1A.2-010"
+  "REQ-24501-6.3.1A.2-011" "REQ-24501-6.3.1A.2-012" "REQ-24501-6.3.1A.2-013"]
 def ueRx (cfg : UeConfig) (st : UeSt) (cmd : NetCmd) (payload : Payload) (ty : Option Nat) :
     UeStep :=
   if st.sess == .pduSessionInactive then

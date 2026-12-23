@@ -24,11 +24,9 @@ open FiveGLean.Core FiveGLean.TS24501.SM FiveGLean.TS24501.SM.ModRel FiveGLean.T
 
 /-! ## Effect of the command -/
 
-@[req "REQ-24501-6.3.3.3-001"]
 theorem effectOf_single (i : UeInfo) (c : Cmd) (h : i.ma = false) : effectOf i c = .whole := by
   simp [effectOf, h]
 
-@[req "REQ-24501-6.3.3.3-006"]
 theorem effectOf_noAccess (i : UeInfo) (c : Cmd) (h : c.accessType = none) : effectOf i c = .whole := by
   unfold effectOf; split <;> simp [h]
 
@@ -37,7 +35,6 @@ theorem effectOf_ladn (i : UeInfo) (c : Cmd) (h : c.cause = ModRel.Cause.outOfLa
     effectOf i c = .whole := by
   simp [effectOf, h, ModRel.Cause.outOfLadnArea]
 
-@[req "REQ-24501-6.3.3.3-003"]
 theorem effectOf_both (i : UeInfo) (c : Cmd) (a b : Access) (hm : i.ma = true) (hc : c.accessType = some a)
     (hn : c.cause ≠ ModRel.Cause.outOfLadnArea) (ha : a ∈ i.up) (hb : b ∈ i.up) (hne : b ≠ a) :
     effectOf i c = .oneAccess a := by
@@ -46,7 +43,6 @@ theorem effectOf_both (i : UeInfo) (c : Cmd) (a b : Access) (hm : i.ma = true) (
   have hn' : (c.cause == ModRel.Cause.outOfLadnArea) = false := by simpa using hn
   simp [effectOf, hn', hm, hc, ha, h1]
 
-@[req "REQ-24501-6.3.3.3-005"]
 theorem effectOf_onlyAccess (i : UeInfo) (c : Cmd) (a : Access) (_hm : i.ma = true)
     (hc : c.accessType = some a) (hu : i.up = [a]) : effectOf i c = .whole := by
   unfold effectOf
@@ -74,7 +70,7 @@ theorem rxCmd_inactive (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.inf
 
 /-- Every command for an active PDU session that is not a retransmission is answered by the PDU
 SESSION RELEASE COMPLETE with the PTI of the command. -/
-@[req "REQ-24501-6.3.3.3-156" "REQ-24501-6.3.3.3-001"]
+@[req "REQ-24501-6.3.3.3-156"]
 theorem rxCmd_complete (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     (h : st.sess ≠ .pduSessionInactive) :
     Out.sendComplete c.psi c.pti ∈ (rxCmd cfg st c).2.2 := by
@@ -128,7 +124,7 @@ theorem rxCmd_sess (cfg : Config) (st : UeSt) (c : Cmd) (hp : c.psi = st.info.ps
   simp [rxCmd, hp, h1, hr]
 
 /-- #39 triggers the re-establishment of the released PDU session, when the UE chooses to. -/
-@[req "REQ-24501-6.3.3.3-013" "REQ-24501-6.3.3.3-018"]
+@[req "REQ-24501-6.3.3.3-013"]
 theorem rxCmd_reactivate (st : UeSt) (c : Cmd) (hp : c.psi = st.info.psi)
     (h : st.sess ≠ .pduSessionInactive) (hr : c.pti ∉ st.retained)
     (hc : c.cause = ModRel.Cause.reactivationRequested) :
@@ -161,7 +157,6 @@ theorem sliceTimers_none (i : UeInfo) (e : Effect) (h : i.onDemandOthers = none)
 
 /-- The slice deregistration inactivity timer starts only when no other PDU session is
 associated with the S-NSSAI. -/
-@[req "REQ-24501-6.3.3.3-007" "REQ-24501-6.3.3.3-008" "REQ-24501-6.3.3.3-009"]
 theorem sliceTimers_noOthers (i : UeInfo) (e : Effect) (os : List (Bool × List Access))
     (h : i.onDemandOthers = some os) (a : Access) (ha : a ∈ sliceTimers i e) : os = [] := by
   unfold sliceTimers at ha
@@ -169,14 +164,11 @@ theorem sliceTimers_noOthers (i : UeInfo) (e : Effect) (os : List (Bool × List 
   cases e <;> cases hm : i.ma <;> simp_all
 
 /-- The multicast MBS sessions are left when the whole PDU session is released. -/
-@[req "REQ-24501-6.3.3.3-010"]
 theorem mbsLeft_whole (i : UeInfo) : mbsLeft i .whole = i.hasMbs := rfl
 
 /-! ## Back-off timers -/
 
 /-- A timer associated with no DNN or no S-NSSAI is not stopped for an emergency PDU session. -/
-@[req "REQ-24501-6.3.3.3-021" "REQ-24501-6.3.3.3-024" "REQ-24501-6.3.3.3-028"
-  "REQ-24501-6.3.3.3-030"]
 theorem stopT_exempt (c : Ctx) (k : BoKind) (t : Table) (h : exempt k c.key = true) :
     stopT c k t = t := by
   simp [stopT, h]
@@ -205,26 +197,23 @@ theorem stopT_idem (c : Ctx) (k : BoKind) (t : Table) : stopT c k (stopT c k t) 
 
 /-- Without a Back-off timer value IE, or with #39, the three timers of the session are stopped
 (and none is started). -/
-@[req "REQ-24501-6.3.3.3-019" "REQ-24501-6.3.3.3-022" "REQ-24501-6.3.3.3-025"]
 theorem onCommand_noValue (c : Ctx) (cmd : Cmd) (t : Table) (h : cmd.backoff = none) :
     onCommand c cmd t = stopAll c t := by
   simp [onCommand, h]
 
-@[req "REQ-24501-6.3.3.3-055" "REQ-24501-6.3.3.3-019"]
+@[req "REQ-24501-6.3.3.3-055"]
 theorem onCommand_reactivation (c : Ctx) (cmd : Cmd) (t : Table)
     (h : cmd.cause = ModRel.Cause.reactivationRequested) : onCommand c cmd t = stopAll c t := by
   simp [onCommand, h, ModRel.Cause.reactivationRequested]
 
 /-- The value zero stops the timer and starts none. -/
-@[req "REQ-24501-6.3.3.3-044" "REQ-24501-6.3.3.3-046" "REQ-24501-6.3.3.3-079"
-  "REQ-24501-6.3.3.3-107"]
+@[req "REQ-24501-6.3.3.3-044" "REQ-24501-6.3.3.3-079" "REQ-24501-6.3.3.3-107"]
 theorem congestion_zero (c : Ctx) (r : Reject) (k : BoKind) (t : Table) :
     congestion c r k .zero t = stopT c k t := by
   simp [congestion, congestionEntry]
 
 /-- A value that is neither zero nor deactivated starts a running timer, a deactivated one a
 deactivated timer, unless the session identification is exempt. -/
-@[req "REQ-24501-6.3.3.3-036" "REQ-24501-6.3.3.3-065" "REQ-24501-6.3.3.3-099"]
 theorem congestion_start (c : Ctx) (r : Reject) (k : BoKind) (n : Nat) (t : Table) (e : ModRel.BoEntry)
     (he : congestionEntry c r k (.secs n) = some e) (hx : exempt k c.key = false) :
     e ∈ congestion c r k (.secs n) t ∧ e.status = .running := by
@@ -235,7 +224,6 @@ theorem congestion_start (c : Ctx) (r : Reject) (k : BoKind) (n : Nat) (t : Tabl
   · injection he with h; rw [← h]; simp
   · simp at he
 
-@[req "REQ-24501-6.3.3.3-040" "REQ-24501-6.3.3.3-071"]
 theorem congestion_deactivated (c : Ctx) (r : Reject) (k : BoKind) (t : Table) (e : ModRel.BoEntry)
     (he : congestionEntry c r k .deactivated = some e) (hx : exempt k c.key = false) :
     e ∈ congestion c r k .deactivated t ∧ e.status = .deactivated := by
@@ -255,7 +243,7 @@ theorem scope_abo (c : Ctx) (cmd : Cmd) (k : BoKind) (hk : k = .t3584 ∨ k = .t
 
 /-- The scope of T3396 in an SNPN: all equivalent SNPNs if the UE supports them, the registered
 SNPN otherwise; in a PLMN the registered PLMN. -/
-@[req "REQ-24501-6.3.3.3-048" "REQ-24501-6.3.3.3-049"]
+@[req "REQ-24501-6.3.3.3-049"]
 theorem scope_t3396 (c : Ctx) (cmd : Cmd) :
     scopeOf c cmd.reject .t3396 = if c.snpn && c.supportsEqSnpn then .allNets else .registered := by
   simp [scopeOf]
@@ -267,7 +255,6 @@ theorem scope_t3396_ignores_abo (c : Ctx) (r r' : Reject) :
 
 /-- Cause #29: the combination is blocked for establishment requests while the timer runs or is
 deactivated. -/
-@[req "REQ-24501-6.3.3.3-119" "REQ-24501-6.3.3.3-121" "REQ-24501-6.3.3.3-123" "REQ-24501-6.3.3.3-139"]
 theorem onAuth_blocks (c : Ctx) (cmd : Cmd) (a : List AuthEntry) (v : BoVal) (hv : v ≠ .zero)
     (hc : cmd.cause = ModRel.Cause.authFailed) (hb : cmd.backoff = some v) :
     authBlocks (onAuth c cmd a) c.net c.key.dnn c.key.snssai = true := by
@@ -277,9 +264,17 @@ theorem onAuth_blocks (c : Ctx) (cmd : Cmd) (a : List AuthEntry) (v : BoVal) (hv
   | secs n => simp [onAuth, hc, hb, authBlocks, ModRel.Cause.authFailed]
 
 @[req "REQ-24501-6.3.3.3-151" "REQ-24501-6.3.3.3-152" "REQ-24501-6.3.3.3-153"]
-theorem onAuth_zero (c : Ctx) (cmd : Cmd) (a : List AuthEntry) (hb : cmd.backoff = some .zero) :
-    onAuth c cmd a = a := by
-  cases h : (cmd.cause == ModRel.Cause.authFailed) <;> simp [onAuth, h, hb]
+theorem onAuth_zero (c : Ctx) (cmd : Cmd) (a : List AuthEntry)
+    (hc : cmd.cause = ModRel.Cause.authFailed) (hb : cmd.backoff = some .zero) :
+    authBlocks (onAuth c cmd a) c.net c.key.dnn c.key.snssai = false := by
+  simp only [authBlocks, List.any_eq_false]
+  intro x hx
+  simp [onAuth, hc, hb, ModRel.Cause.authFailed, List.mem_filter] at hx ⊢
+  intro h1 h2 h3
+  rcases hx.2 with (h | h) | h
+  · exact h h1
+  · exact h h2
+  · exact h h3
 
 theorem onAuth_other (c : Ctx) (cmd : Cmd) (a : List AuthEntry) (hc : cmd.cause ≠ ModRel.Cause.authFailed) :
     onAuth c cmd a = a := by
@@ -306,7 +301,6 @@ theorem event_noStop (t : Table) (a : List AuthEntry) (e : BoEvent)
 theorem applyAuth_switchOff (a : List AuthEntry) : applyAuth a .switchOff = [] := rfl
 
 /-- After a switch off the timer is restarted with the remaining time minus the elapsed time. -/
-@[req "REQ-24501-6.3.3.3-053" "REQ-24501-6.3.3.3-054"]
 theorem restoreTimer_le (t1 v : Nat) (t : Option Nat) (h : restoreTimer t1 t = some v) : v ≤ t1 := by
   exact ModRel.restoreAfterPowerOff_le t1 t v h
 

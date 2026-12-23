@@ -179,7 +179,8 @@ def genericValue (r : Reject) : Option BoVal :=
 /-- The scope of a new timer. T3396 applies to all equivalent SNPNs when the UE supports them
 (clause 6.4.2.4.2, T3396 items 030 and 031), T3584 and T3585 to all PLMNs or equivalent SNPNs
 when the ABO bit says so. -/
-@[req "REQ-24501-6.4.2.4.2-031" "REQ-24501-6.4.2.4.2-092" "REQ-24501-6.4.2.4.2-129"]
+@[req "REQ-24501-6.4.2.4.2-031" "REQ-24501-6.4.2.4.2-092" "REQ-24501-6.4.2.4.2-129"
+  "REQ-24501-6.3.3.3-049" "REQ-24501-6.3.3.3-088" "REQ-24501-6.3.3.3-112"]
 def scopeOf (c : Ctx) (r : Reject) : BoKind → BoScope
   | .t3396 => if c.snpn && c.supportsEqSnpn then .allNets else .registered
   | .t3584 | .t3585 => if r.abo then .allNets else .registered
@@ -353,7 +354,8 @@ message is received. The PLMN or SNPN change, the inter-system change and the re
 over another access do not stop any timer. Running congestion timers survive a switch off
 (`restoreAfterPowerOff` gives the value); the generic back-off timers do not. -/
 @[req "REQ-24501-6.4.2.4.2-011" "REQ-24501-6.4.2.4.2-060" "REQ-24501-6.4.2.4.2-111"
-  "REQ-24501-6.4.2.4.3-028"]
+  "REQ-24501-6.4.2.4.3-028" "REQ-24501-6.3.3.3-039" "REQ-24501-6.3.3.3-070" "REQ-24501-6.3.3.3-102"
+  "REQ-24501-6.3.3.3-154"]
 def applyEvent (t : Table) : BoEvent → Table
   | .expired e => t.erase e
   | .switchOff => t.filter fun e => e.kind != .generic && e.status == .running
@@ -370,7 +372,8 @@ is restarted with `t1 - t` if `t1 > t`; if `t1 ≤ t` it need not be restarted; 
 unknown it is restarted with `t1`. -/
 @[req "REQ-24501-6.4.2.4.2-035" "REQ-24501-6.4.2.4.2-036" "REQ-24501-6.4.2.4.2-096"
   "REQ-24501-6.4.2.4.2-097" "REQ-24501-6.4.2.4.2-133" "REQ-24501-6.4.2.4.2-134"
-  "REQ-24501-6.3.2.3-094"]
+  "REQ-24501-6.3.2.3-094" "REQ-24501-6.3.3.3-053" "REQ-24501-6.3.3.3-054" "REQ-24501-6.3.3.3-092"
+  "REQ-24501-6.3.3.3-093" "REQ-24501-6.3.3.3-116" "REQ-24501-6.3.3.3-117"]
 def restoreAfterPowerOff (t1 : Nat) : Option Nat → Option Nat
   | some t => if t < t1 then some (t1 - t) else none
   | none => some t1
