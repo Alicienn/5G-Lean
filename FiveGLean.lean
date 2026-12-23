@@ -373,6 +373,7 @@ import FiveGLean.TS38331.ConnEstFailReport
 import FiveGLean.TS38331.McgRlfActions
 import FiveGLean.TS38331.AppLayerReportContent
 import FiveGLean.TS38331.IdleCleanup
+import FiveGLean.TS38331.Resume
 import FiveGLean.TS38331.ResumeBearers
 import FiveGLean.TS38331.SidelinkResourceMode
 import FiveGLean.TS38331.SetupInitiation

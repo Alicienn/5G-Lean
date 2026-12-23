@@ -59,6 +59,7 @@ the declarations were compared with them.
 | 5.3.7 | the three modules of constant lists and strings are replaced by `Reestablishment.lean`, which acts on the dedicated configuration |
 | 5.3.10 | lists of strings are replaced by typed decisions and report fields; some report conditions that were missing were added; the failure cause is stored by `Dedicated` |
 | 5.3.11 | the releases are stated on the dedicated configuration (`IdleCleanup.lean`) and run by `Dedicated` |
+| 5.3.13.1, 5.3.13.2, 5.3.13.3, 5.3.13.4 up to the message content, 5.3.13.5, 5.3.13.6 | the lists of strings are replaced by `Resume.lean`, which releases, restores and configures the dedicated configuration and is run by `Dedicated`; links on lead-in sentences and duplicated records were removed |
 
 ### Simplifications that remain in these sub-clauses
 
@@ -87,3 +88,10 @@ the declarations were compared with them.
 - Going to `RRC_IDLE` keeps the measurement identities that are not
   conditional: clause 5.3.11 only asks to remove the conditional ones. This is a
   literal reading.
+- The completion content of `RRCResumeComplete` (from 5.3.13.4-059) is still in
+  `ResumeContent.lean` with string field names; it was not re-read in this pass.
+- The bearers restored for small data transmission (5.3.13.3) are indications to
+  lower layers from a list of bearers given as input; the RLC and PDCP
+  configurations themselves are not modelled.
+- `Dedicated` suspends SRB2 and the DRBs when the connection is suspended and
+  resumes all of them on `RRCResume`.

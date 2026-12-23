@@ -38,6 +38,15 @@ def onFailureOfResume (c : Cause) (sdt : Bool) (s : Store) (f : Failure) : Outco
     sdtOngoing := sdt && c != .sdtFailure
     releaseCause := "RRC Resume failure" }
 
+/-- The report of a failed resume is rebuilt from the failure: the selected
+PLMN or SNPN and the failed cell with the measurements. -/
+@[req "REQ-38331-5.3.13.5-005" "REQ-38331-5.3.13.5-006" "REQ-38331-5.3.13.5-007"
+  "REQ-38331-5.3.13.5-008"]
+theorem report_rebuilt (s : Store) (f : Failure) :
+    (report s f).current = some (fresh s f) ∧ (fresh s f).network = f.network ∧
+      (fresh s f).cell = f.cell :=
+  ⟨rfl, rfl, rfl⟩
+
 theorem only_t319_records (c : Cause) (h : c ≠ .t319Expiry) (sdt : Bool) (s : Store)
     (f : Failure) : (onFailureOfResume c sdt s f).store = s := by
   simp [onFailureOfResume, h]
