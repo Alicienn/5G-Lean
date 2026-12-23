@@ -878,4 +878,9 @@ switch. -/
 #guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeDl == 2
 #guard (bwpRun cfgBwp [.input (.pdcchSwitch 2 false false .paired)]).1.st.activeUl == 2
 
+-- A dormant BWP carries no CSI report; non-aperiodic CSI is still reported for it.
+#guard bwpCsiReporting { dormant := true } false == (false, true)
+#guard bwpCsiReporting { dormant := true } true == (false, false)
+#guard bwpCsiReporting {} false == (true, true)
+
 end FiveGLean.TS38321.Tests

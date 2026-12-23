@@ -170,7 +170,6 @@ def udmTriggersAuthentication (p : UdmAuthPolicy) : ReauthReason → Bool
   | .nfRequest => p.onNfRequest
 
 /-- The Nudm_UECM_AuthTrigger Request of a network function. -/
-@[req "REQ-33501-6.1.5.2-004"]
 structure AuthTriggerRequest where
   supi : Octets
   deriving DecidableEq, Repr
@@ -181,7 +180,9 @@ structure AuthTriggerResult where
   reauthenticate : Option Octets
   deriving DecidableEq, Repr
 
-/-- The UDM acknowledges the request and, if its policy says so, authenticates that SUPI. -/
+/-- The UDM takes the request that a network function sends with the SUPI of the UE: it
+acknowledges it and, if its policy says so, authenticates that SUPI. -/
+@[req "REQ-33501-6.1.5.2-004"]
 def udmOnAuthTrigger (p : UdmAuthPolicy) (r : AuthTriggerRequest) : AuthTriggerResult :=
   { acknowledged := true
     reauthenticate := if udmTriggersAuthentication p .nfRequest then some r.supi else none }
@@ -201,35 +202,19 @@ def amfKeyForTransfer (deriveNew : Bool) (m : Mobility) (kamf : Octets) : Octets
 def amfNasKeys (kamf : Octets) (integrity ciphering : UInt8) : Octets × Octets :=
   (algKey kamf .nasInt integrity 128, algKey kamf .nasEnc ciphering 128)
 
-/-- K_NASint is derived from K_AMF for one integrity algorithm, and serves NAS integrity
-only. -/
-@[req "REQ-33501-6.2.1-001"]
-theorem knasInt_from_kamf (kamf : Octets) (integrity ciphering : UInt8) :
-    (amfNasKeys kamf integrity ciphering).1 = algKey kamf .nasInt integrity 128 ∧
-      KeyName.parents .knasInt = [.kamf] ∧ KeyName.knasInt.purpose = some .nasIntegrity :=
-  ⟨rfl, rfl, rfl⟩
-
-/-- K_NASenc is derived from K_AMF for one ciphering algorithm, and serves NAS ciphering
-only. -/
-@[req "REQ-33501-6.2.1-002"]
-theorem knasEnc_from_kamf (kamf : Octets) (integrity ciphering : UInt8) :
-    (amfNasKeys kamf integrity ciphering).2 = algKey kamf .nasEnc ciphering 128 ∧
-      KeyName.parents .knasEnc = [.kamf] ∧ KeyName.knasEnc.purpose = some .nasCiphering :=
-  ⟨rfl, rfl, rfl⟩
-
 /-- The access-network key the AMF derives from K_AMF. -/
 @[req "REQ-33501-6.2.2.1-017"]
 def amfAccessKey (kamf : Octets) (ulCount : UInt32) (a : AccessType) : Octets :=
   kgnb kamf ulCount a
 
 /-- The key that the Initial Context Setup Request carries to the gNB: K_gNB and no NH. -/
-@[req "REQ-33501-6.9.2.1.1-002"]
 structure InitialContextSetupKey where
   kgnb : Octets
   deriving DecidableEq, Repr
 
-/-- The AMF derives K_gNB and sends it to the gNB. -/
-@[req "REQ-33501-6.2.2.1-018" "REQ-33501-6.8.1.2.2-003"]
+/-- At the initial connection setup the AMF derives K_gNB and sends it to the gNB, without
+any NH. -/
+@[req "REQ-33501-6.2.2.1-018" "REQ-33501-6.8.1.2.2-003" "REQ-33501-6.9.2.1.1-002"]
 def amfSendKgnb (kamf : Octets) (ulCount : UInt32) : InitialContextSetupKey :=
   { kgnb := amfAccessKey kamf ulCount .threeGpp }
 
@@ -256,11 +241,34 @@ theorem me_amf_subkeys_agree (kamf : Octets) (i c : UInt8) (n : UInt32) :
 
 /-- What the USIM holds: K and, if provisioned by the home operator, the home network public
 key used to conceal the SUPI. -/
-@[req "REQ-33501-6.2.2.2-003"]
 structure UsimContent where
   k : Octets
   homeNetworkPublicKey : Option Octets
   deriving Repr
+
+/-- The USIM stores K and the home network public key that the home operator provisions, if
+it provisions one. -/
+@[req "REQ-33501-6.2.2.2-003"]
+def provisionUsim (k : Octets) (operatorKey : Option Octets) : UsimContent :=
+  { k, homeNetworkPublicKey := operatorKey }
+
+/-- K_NASint is derived from K_AMF, by the ME as by the AMF, for one integrity algorithm,
+and serves NAS integrity only. -/
+@[req "REQ-33501-6.2.1-001"]
+theorem knasInt_from_kamf (kamf : Octets) (integrity ciphering : UInt8) (ulCount : UInt32) :
+    (amfNasKeys kamf integrity ciphering).1 = algKey kamf .nasInt integrity 128 ∧
+      (meSubkeys kamf integrity ciphering ulCount).knasInt = algKey kamf .nasInt integrity 128 ∧
+      KeyName.parents .knasInt = [.kamf] ∧ KeyName.knasInt.purpose = some .nasIntegrity :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- K_NASenc is derived from K_AMF, by the ME as by the AMF, for one ciphering algorithm,
+and serves NAS ciphering only. -/
+@[req "REQ-33501-6.2.1-002"]
+theorem knasEnc_from_kamf (kamf : Octets) (integrity ciphering : UInt8) (ulCount : UInt32) :
+    (amfNasKeys kamf integrity ciphering).2 = algKey kamf .nasEnc ciphering 128 ∧
+      (meSubkeys kamf integrity ciphering ulCount).knasEnc = algKey kamf .nasEnc ciphering 128 ∧
+      KeyName.parents .knasEnc = [.kamf] ∧ KeyName.knasEnc.purpose = some .nasCiphering :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- K_SEAF and K_AMF go where K_AUSF goes. -/
 @[req "REQ-33501-6.2.2.2-013" "REQ-33501-6.2.2.2-016"]

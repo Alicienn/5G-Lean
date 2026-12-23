@@ -31,7 +31,51 @@ open FiveGLean.TS23502
 #guard Exposure.report [(1, 3), (2, 3)] 1 == [(1, 2), (2, 3)]
 #guard Provisioning.meets (.range true false 9) 3 3
 #guard !Provisioning.meets (.range false false 9) 3 3
+#guard !Provisioning.notifiable ⟨[1], some ⟨none, some (.atLeast, 5)⟩⟩ ⟨some 9, none⟩
+#guard !Provisioning.validGroupParameterRequest true (some 1) none (some 2)
+#guard Provisioning.usableBy .movingTrajectory == [.amf]
+#guard Provisioning.extendedBuffer true false true true (some 3) == some (.nef, 3)
 #guard TimeSync.sendToRan .other ⟨true, none, none, none, false⟩ == none
 #guard UeIdExposure.verify 33600000000 33600000000
+#guard !UeIdExposure.validUeIdRequest ⟨none, some 1, none, none, none, none, none, none⟩
+#guard UpfExposure.onAoiUeListChange true [1, 2] [2, 3] == [.cancel 1, .subscribe 3]
+#guard UpfExposure.usageRoute false .direct 1 2 3 == none
 #guard MemberSelection.separated 10 [0, 10, 30]
 #guard !MemberSelection.separated 10 [0, 5]
+#guard MemberSelection.differentDirections [(1, 90), (2, 180)]
+#guard !MemberSelection.differentDirections [(1, 90), (2, 90)]
+#guard MemberSelection.discoverSmfs [⟨1, [5], [(1, 1)]⟩, ⟨2, [5], []⟩] 5 (some (1, 1)) == [1]
+#guard MemberSelection.monitoringTargets true [1, 2] == [.udm]
+#guard MemberSelection.monitoringModification [1, 2] [1] == some [2]
+#guard MemberSelection.monitoringModification [1] [1] == none
+#guard MemberSelection.experienceCandidates 10 (some 1) [⟨7, (0, 9), 3, 1, 2⟩] (fun _ m => m)
+  [⟨1, 7, 5, 3, 1, 6⟩, ⟨2, 8, 5, 3, 1, 6⟩, ⟨3, 7, 5, 3, 2, 60⟩] == [1]
+#guard MemberSelection.transferCandidates [⟨100, true, some 20, none⟩] [1, 2]
+  [⟨1, true, 100, 10, 50⟩, ⟨2, true, 100, 30, 0⟩] == [1]
+#guard AfRequests.dnAaaAddressing false true (some 4) == some 4
+#guard AfRequests.validGroupData none false
+#guard !AfRequests.validGroupData none true
+#guard AfRequests.chargeableUpdate [1] ⟨9, 2, true, 3⟩ == none
+#guard AfRequests.validAlternatives [.reference 1, .reference 2]
+#guard !AfRequests.validAlternatives [.reference 1, .individual ⟨none, none, none, none, none, none, none⟩]
+#guard AfRequests.pcfSubscription .nef [] true == [.resourceAllocationStatus]
+#guard AfRequests.interimReport true true false == some .temporarilyUnreachable
+#guard AfRequests.completeParameters [(1, 2)] [(1, 3), (4, 5)] == [(1, 2), (4, 5)]
+#guard (AfRequests.amRequestToPcf (.supi 1) none none .delete [7]).unsubscribes == [7]
+#guard AfRequests.serviceParameterPlmns (.ue 1) [] == none
+#guard AfRequests.storeAfterAuthorisation true (fun _ _ => false) (.ue 1) (2, 3) [] == []
+#guard Exposure.guardAdvised 5 10
+#guard Exposure.reportedEvents true (some [(1, 0), (2, 0)]) [(2, 1), (3, 0)] ==
+  ⟨[(3, 0)], [(1, 0)], [(2, 1)]⟩
+#guard !Exposure.idleStatusAsked .location true
+#guard Exposure.completeRemoved [(1, 3), (2, 3)] [1] == [(1, 0), (2, 3)]
+#guard Exposure.requestParams .reachability (some 1) none (some 2) none == [.maxResponseTime 2]
+#guard Exposure.appliedValueNotice 5 5 true == []
+#guard Exposure.validAddress (.mac 1) true
+#guard TimeSync.statusListeners [(1, .area [5]), (2, .ue 9)] [5] 3 == [1]
+#guard !TimeSync.validSpatialCondition true (.geographic 1)
+#guard TimeSync.replyFrom false .tsctsf == none
+#guard TimeSync.portReport true false (some .failure) == some (false, .failure)
+#guard TimeSync.amfAsksNodes (fun _ => false) (fun _ => true) [1] [30] [(10, 1), (20, 2), (30, 3)]
+  == [10, 30]
+#guard TimeSync.removeImprovedScope true [1, 2, 3] [2] == [1, 3]

@@ -64,6 +64,8 @@ def cUn : UpdConfig := { c0 with base := { c0.base with unPerAccepted := true, u
 def fUn : UpdFacts := { f0 with base := { rf with caps := { unPer := true }, satellite := true }, ueUnavailability := some (false, none, none) }
 #guard (unavailabilityOutcome cUn fUn).config = some { duration := some 60 }
 #guard (unavailabilityOutcome cUn fUn).eupr = some true
+-- the configuration IE is produced without a duration or a start time
+#guard (unavailabilityOutcome { cUn with base := { cUn.base with unavailabilityDuration := none } } fUn).config = some {}
 #guard (unavailabilityOutcome cUn { fUn with periodic := true }).config = none
 #guard (unavailabilityOutcome cUn { fUn with periodic := true }).storedDuration = some 60
 -- due to UE reasons: the AMF stores the UE's values
@@ -147,9 +149,11 @@ def fA : UpdFacts := { f0 with allowedPduSessionStatus := some [2] }
 #guard allowedNotifications cP { f0 with allowedPduSessionStatus := some [] } = [(2, false)]
 #guard (reactivationIes cP fA).1 = some [(2, true)]
 -- non-3GPP access path switching
-#guard pathSwitchRelease cP { f0 with pathSwitch := true, uplinkDataStatus := some [4] } = [2]
+#guard pathSwitchRelease cP { f0 with pathSwitch := true, uplinkDataStatus := some [4] } = [2, 4]
 #guard pathSwitchRelease cP { f0 with pathSwitch := true } = [2, 4]
-#guard pathSwitchRelease { cP with supportsOldNon3gppResources := true } { f0 with pathSwitch := true, nsonr := true } = []
+#guard pathSwitchRelease { cP with supportsOldNon3gppResources := true } { f0 with pathSwitch := true, nsonr := true } = [2, 4]
+#guard pathSwitchRelease { cP with supportsOldNon3gppResources := true }
+  { f0 with pathSwitch := true, nsonr := true, uplinkDataStatus := some [4] } = [2]
 #guard pathSwitchRelease cP f0 = []
 -- EPS bearer context status
 #guard epsBearerContextStatusIe { cP with epsBearerStatus := some [5] } = some [5]
@@ -160,6 +164,7 @@ def fA : UpdFacts := { f0 with allowedPduSessionStatus := some [2] }
 def fE : UpdFacts := { f0 with accessRestricted := true, emergencyPduEstablished := true }
 #guard (emergencyRestrictedAccept cP fE).released = [1, 2, 3, 4]
 #guard (emergencyRestrictedAccept cP fE).emergencyRegistered
+#guard pduStatusIe cP fE = some [5]
 #guard (emergencyRestrictedAccept cP { fE with cagRestricted := true }).released = [1, 3, 4]
 #guard !(emergencyRestrictedAccept cP f0).accepted
 #guard (build cP fE).base.registrationResult.emergencyRegistered
@@ -367,6 +372,15 @@ def mSor : RegistrationAccept := { m2.base with sorTransparentContainer := some 
 #guard releasesAfterSor { ucfg0.base with sorIntegrityOk := false, seeksOtherNet := true } mSor
 #guard !releasesAfterSor { ucfg0.base with sorIntegrityOk := false } mSor
 #guard !releasesAfterSor { ucfg0.base with sorExpected := true, seeksOtherNet := true } m2.base
+#guard releasesAfterSor { ucfg0.base with seeksOtherNet := true, releaseN1OnSor := true } mSor
+#guard !releasesAfterSor { ucfg0.base with seeksOtherNet := true, releaseN1OnSor := true, sorCounterOk := false } mSor
+-- forbidden TAIs of the message are not kept in the TAI list
+#guard taiListWithoutForbidden { ucfg0.base with taiPlmn := fun _ => [0x21] } { m2.base with forbiddenTaisRoaming := some [[3]] } [[2], [3]] = [[2]]
+-- registered for emergency services alone does not disable the forbidden PLMN filter
+#guard newEquivalentPlmns { base := { ucfg0.base with kind := .emergency, forbiddenPlmns := [[9]] } }
+  { m2.base with equivalentPlmns := some [[9], [0x22]] } = [[0x22], [0x21]]
+#guard newEquivalentPlmns { emergencyPdu := true, base := { ucfg0.base with forbiddenPlmns := [[9]] } }
+  { m2.base with equivalentPlmns := some [[9], [0x22]] } = [[9], [0x22], [0x21]]
 
 -- F14: the WUS assistance IE is withheld for a UE with an active emergency PDU session
 def cWus : UpdConfig := { c0 with base := { c0.base with wusAccepted := true, wusPaging := some [3] } }

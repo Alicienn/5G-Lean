@@ -89,7 +89,6 @@ theorem registration_loss_check :
 
 /-- Up to four lost messages: every run is safe, no message is unexpected, a run with nothing left
 to do ends with both ends registered, and runs are shorter than sixty steps. -/
-@[req "REQ-24501-5.5.1.2.8-005" "REQ-24501-5.5.1.2.8-006" "REQ-24501-5.5.1.2.8-007"]
 theorem registration_loss_sound {k : Nat} {t : Lossy}
     (h : Explore.Steps succ (registrationStart, 4) k t) :
     safe t.1.1 = true ∧ none ∉ succ t ∧ (succ t = [] → goal t = true) ∧ k < 60 :=
@@ -97,7 +96,6 @@ theorem registration_loss_sound {k : Nat} {t : Lossy}
 
 /-- The bound is tight: with five losses the UE can be left unregistered, because the AMF gives up
 on the fifth expiry. -/
-@[req "REQ-24501-5.5.1.2.8-007"]
 theorem registration_loss_five :
     ∃ k t, Explore.Steps succ (registrationStart, 5) k t ∧
       ((succ t).isEmpty && t.1.1.ue.rm != .registered) = true :=
@@ -250,7 +248,6 @@ theorem request_loss_check :
 /-- Up to seven lost requests, more than the five attempts of the counter: every run is safe, no
 message is unexpected, and a run with nothing left to do ends registered. The UE restarts on T3511,
 and after the fifth failure on T3502. -/
-@[req "REQ-24501-5.5.1.2.7-036" "REQ-24501-5.5.1.2.7-039"]
 theorem request_loss_sound {k : Nat} {t : LossyRequest}
     (h : Explore.Steps LossyRequest.succ (LossyRequest.start 7) k t) :
     safe t.c.1 = true ∧ none ∉ LossyRequest.succ t ∧

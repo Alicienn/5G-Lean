@@ -198,15 +198,13 @@ inductive CounterEvent where
 /-- The registration attempt counter is incremented by the failure cases of
 clauses 5.5.1.2.7 and 5.5.1.3.7; depending on its value specific actions
 follow (retry with T3511 below five, T3502 at five). -/
-@[req "REQ-24501-5.5.1.1-003" "REQ-24501-5.5.1.1-004"]
 def RegCounters.bump (c : RegCounters) : RegCounters := { c with regAttempts := c.regAttempts + 1 }
 
 /-- Does the event reset the registration attempt counter, for the access? The
 last three need the substate ATTEMPTING-REGISTRATION or
 ATTEMPTING-REGISTRATION-UPDATE (`attempting`). -/
-@[req "REQ-24501-5.5.1.1-005" "REQ-24501-5.5.1.1-006" "REQ-24501-5.5.1.1-007"
-  "REQ-24501-5.5.1.1-008" "REQ-24501-5.5.1.1-009" "REQ-24501-5.5.1.1-010"
-  "REQ-24501-5.5.1.1-011" "REQ-24501-5.5.1.1-012" "REQ-24501-5.5.1.1-013"
+@[req "REQ-24501-5.5.1.1-006" "REQ-24501-5.5.1.1-007" "REQ-24501-5.5.1.1-008"
+  "REQ-24501-5.5.1.1-009" "REQ-24501-5.5.1.1-010" "REQ-24501-5.5.1.1-012" "REQ-24501-5.5.1.1-013"
   "REQ-24501-5.5.1.1-014"]
 def resetsRegAttempts (attempting : Bool) (a : Access) : CounterEvent → Bool
   | .powerOn => true
@@ -219,9 +217,9 @@ def resetsRegAttempts (attempting : Bool) (a : Access) : CounterEvent → Bool
   | _ => false
 
 /-- Does the event reset the lower layer failure counter? -/
-@[req "REQ-24501-5.5.1.1-016" "REQ-24501-5.5.1.1-017" "REQ-24501-5.5.1.1-018"
-  "REQ-24501-5.5.1.1-019" "REQ-24501-5.5.1.1-020" "REQ-24501-5.5.1.1-021"
-  "REQ-24501-5.5.1.1-022" "REQ-24501-5.5.1.1-023" "REQ-24501-5.5.1.1-024"]
+@[req "REQ-24501-5.5.1.1-017" "REQ-24501-5.5.1.1-018" "REQ-24501-5.5.1.1-019"
+  "REQ-24501-5.5.1.1-020" "REQ-24501-5.5.1.1-021" "REQ-24501-5.5.1.1-022" "REQ-24501-5.5.1.1-023"
+  "REQ-24501-5.5.1.1-024"]
 def resetsLowerLayer (a : Access) : CounterEvent → Bool
   | .powerOn => true
   | .usimInserted => true
@@ -246,7 +244,6 @@ def RegCounters.apply (attempting : Bool) (a : Access) (e : CounterEvent) (c : R
   else c1
 
 /-- The clause 5.5.2.1 item 11 is void. -/
-@[req "REQ-24501-5.5.2.1-011"]
 def voidItem : Unit := ()
 
 /-! ## eCall inactivity procedure (clause 5.5.3) -/
@@ -255,8 +252,8 @@ def voidItem : Unit := ()
 NO-CELL-AVAILABLE, in 5GMM-IDLE mode or 5GMM-CONNECTED mode with RRC inactive
 indication (`idleLike`), when T3444 expires (T3445 not running), T3445 expires
 (T3444 not running) or both expired. -/
-@[req "REQ-24501-5.5.3-001" "REQ-24501-5.5.3-002" "REQ-24501-5.5.3-003"
-  "REQ-24501-5.5.3-004" "REQ-24501-5.5.3-005" "REQ-24501-5.5.3-006"]
+@[req "REQ-24501-5.5.3-002" "REQ-24501-5.5.3-003" "REQ-24501-5.5.3-004" "REQ-24501-5.5.3-005"
+  "REQ-24501-5.5.3-006"]
 def ecallStart (s : UeState) (idleLike : Bool) (t3444Done t3445Done t3444Running t3445Running : Bool) :
     Bool :=
   (match s with
@@ -283,8 +280,7 @@ counter and the service request attempt counter; de-register; delete the
 5G-GUTI, the TAI list, the last visited registered TAI, the equivalent PLMNs
 and the ngKSI; handle the EPS parameters in single-registration mode; enter
 5GMM-DEREGISTERED.eCALL-INACTIVE. -/
-@[req "REQ-24501-5.5.3-007" "REQ-24501-5.5.3-008" "REQ-24501-5.5.3-009"
-  "REQ-24501-5.5.3-010"]
+@[req "REQ-24501-5.5.3-008" "REQ-24501-5.5.3-009" "REQ-24501-5.5.3-010"]
 def ecallInactivity (u : UeMm) (a : Access) (singleReg : Bool) : EcallResult :=
   let d := u.acc a
   let registered := match d.state with
@@ -306,7 +302,6 @@ structure EcallMove where
 
 /-- T3444 takes the time left on T3242 and T3445 that left on T3243; if either
 was running, an initial registration is performed. -/
-@[req "REQ-24501-5.5.3-011"]
 def ecallOnlyMove (t3242 t3243 : Option Nat) : EcallMove :=
   ⟨t3242, t3243, t3242.isSome, t3243.isSome, t3242.isSome || t3243.isSome⟩
 
@@ -358,15 +353,14 @@ def ProseUe.allocate (u : ProseUe) (remote : Bytes) : Option (ProseUe × Nat) :=
   | none => none
 
 /-- Release a PRTI when the procedure completes or is aborted. -/
-@[req "REQ-24501-5.5.4.2-002"]
 def ProseUe.release (u : ProseUe) (n : Nat) : ProseUe :=
   { u with prtis := u.prtis.filter (·.1 != n) }
 
 /-- Direct link establishment request with a SUCI or a CP-PRUK ID: allocate the
 PRTI, create the RELAY KEY REQUEST with the PRTI and the relay key request
 parameters (identity, relay service code, nonce_1), send it, and start T3527. -/
-@[req "REQ-24501-5.5.4.3-001" "REQ-24501-5.5.4.3-003" "REQ-24501-5.5.4.3-004"
-  "REQ-24501-5.5.4.3-005" "REQ-24501-5.5.4.3-006" "REQ-24501-5.5.4.3-007"]
+@[req "REQ-24501-5.5.4.3-003" "REQ-24501-5.5.4.3-004" "REQ-24501-5.5.4.3-005"
+  "REQ-24501-5.5.4.3-006" "REQ-24501-5.5.4.3-007"]
 def ProseUe.onLinkRequest (u : ProseUe) (remote id rsc nonce1 : Bytes) :
     Option (ProseUe × UeOut) :=
   match u.allocate remote with
@@ -377,8 +371,8 @@ def ProseUe.onLinkRequest (u : ProseUe) (remote id rsc nonce1 : Bytes) :
 
 /-- The EAP response of the remote UE: RELAY AUTHENTICATION RESPONSE with the
 PRTI of the received request and the EAP message, then T3527. -/
-@[req "REQ-24501-5.5.4.4-006" "REQ-24501-5.5.4.4-007" "REQ-24501-5.5.4.4-008"
-  "REQ-24501-5.5.4.4-009" "REQ-24501-5.5.4.4-010"]
+@[req "REQ-24501-5.5.4.4-007" "REQ-24501-5.5.4.4-008" "REQ-24501-5.5.4.4-009"
+  "REQ-24501-5.5.4.4-010"]
 def ProseUe.onEapResponse (u : ProseUe) (prti : Nat) (eap : Bytes) : ProseUe × UeOut :=
   let m := Msg.authResponse prti eap
   ({ u with t3527 := some 0, last := some m }, .send m)
@@ -430,16 +424,16 @@ structure ProseAmf where
 /-- EAP-AKA' initiated by the network: RELAY AUTHENTICATION REQUEST with the PRTI
 of the RELAY KEY REQUEST and the EAP request of the AUSF; also a further request
 after a RELAY AUTHENTICATION RESPONSE. -/
-@[req "REQ-24501-5.5.4.4-001" "REQ-24501-5.5.4.4-002" "REQ-24501-5.5.4.4-003"
-  "REQ-24501-5.5.4.4-004" "REQ-24501-5.5.4.4-005" "REQ-24501-5.5.4.4-011"]
+@[req "REQ-24501-5.5.4.4-002" "REQ-24501-5.5.4.4-003" "REQ-24501-5.5.4.4-004"
+  "REQ-24501-5.5.4.4-005"]
 def ProseAmf.eapRequest (a : ProseAmf) (eapFromAusf : Bytes) : Option Msg :=
   a.prti.map fun p => Msg.authRequest p eapFromAusf
 
 /-- Authentication successful at the AUSF: RELAY KEY ACCEPT with the PRTI of the
 RELAY KEY REQUEST, the EAP-success message if any, K_NR_ProSe, nonce_2 and the
 CP-PRUK ID. -/
-@[req "REQ-24501-5.5.4.4-012" "REQ-24501-5.5.4.4-013" "REQ-24501-5.5.4.4-014"
-  "REQ-24501-5.5.4.4-015" "REQ-24501-5.5.4.4-016" "REQ-24501-5.5.4.4-017"]
+@[req "REQ-24501-5.5.4.4-013" "REQ-24501-5.5.4.4-014" "REQ-24501-5.5.4.4-015"
+  "REQ-24501-5.5.4.4-016" "REQ-24501-5.5.4.4-017"]
 def ProseAmf.keyAccept (a : ProseAmf) (eapSuccess : Option Bytes) (knr nonce2 cp : Bytes) :
     Option Msg :=
   a.prti.map fun p => Msg.keyAccept p eapSuccess knr nonce2 cp
@@ -447,7 +441,7 @@ def ProseAmf.keyAccept (a : ProseAmf) (eapSuccess : Option Bytes) (knr nonce2 cp
 /-- The request is not accepted: RELAY KEY REJECT with the PRTI of the RELAY
 KEY REQUEST (network decision), or with the PRTI of the RELAY AUTHENTICATION
 RESPONSE and an EAP-failure if the AUSF returned one. -/
-@[req "REQ-24501-5.5.4.5-001" "REQ-24501-5.5.4.5-002" "REQ-24501-5.5.4.5-003"]
+@[req "REQ-24501-5.5.4.5-002" "REQ-24501-5.5.4.5-003"]
 def ProseAmf.keyReject (a : ProseAmf) (eapFailure : Option Bytes) : Option Msg :=
   a.prti.map fun p => Msg.keyReject p eapFailure
 
