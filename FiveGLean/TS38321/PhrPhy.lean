@@ -277,8 +277,9 @@ theorem phrSingleQueries_fr1_no_mpe (c : PhrConfig) (x : PhrCellCtx) (h : x.fr2 
 #guard phrMultiQueries { mpeReportingFr2 := true } { fr2 := true } == [.type1OrType3, .pcmax, .mpe]
 #guard phrOtherCellQueries { multiplePhr := true, type2OtherCell := true, otherMacEutra := true }
   == [.type2Other]
-#guard phrOtherCellQueries { multiplePhr := true, type2OtherCell := true, otherMacEutra := true,
-  modeOtherCgReal := true } == [.type2Other, .pcmaxOther]
+#guard phrOtherCellQueries
+  { multiplePhr := true, type2OtherCell := true, otherMacEutra := true, modeOtherCgReal := true }
+    == [.type2Other, .pcmaxOther]
 #guard phrOtherCellQueries { type2OtherCell := true, otherMacEutra := true } == []
 #guard phrSingleQueries {} {} == [.type1, .pcmax]
 
