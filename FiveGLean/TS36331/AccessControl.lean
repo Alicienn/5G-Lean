@@ -25,9 +25,14 @@ def barringTimeS (i : Fin 8) : Nat := #[4, 8, 16, 32, 64, 128, 256, 512][i]
 
 /-- The barring timer `(0.7 + 0.6 * rand) * barringTime`, in milliseconds
 (T309 for UAC, "Tbarring" for ACDC). -/
-@[req "REQ-36331-5.3.16.5-010"]
 def barringTimerMs (time : Fin 8) (rand : Fin 100) : Nat :=
   barringTimeS time * (700 + 6 * rand.val)
+
+/-- A barred attempt starts T309 for its Access Category. -/
+@[req "REQ-36331-5.3.16.5-010"]
+def startT309 (attemptAllowed : Bool) (category : Nat) (time : Fin 8) (rand : Fin 100) :
+    Option (Nat × Nat) :=
+  if attemptAllowed then none else some (category, barringTimerMs time rand)
 
 /-- The timer lasts between 0.7 and 1.3 times the broadcast barring time. -/
 theorem barringTimer_range (t : Fin 8) (r : Fin 100) :
@@ -46,6 +51,7 @@ structure InfoSet where
   factor : Fin 16
   time : Fin 8
   specialAI : List Nat := []
+  /-- `uac-BarringFactorForAI3`; absent means that Access Identity 3 passes. -/
   factorAI3 : Option (Fin 16) := none
   deriving Repr, DecidableEq
 
@@ -60,9 +66,11 @@ given by upper layers; `mpsRedirect` records a release with redirect carrying
 def check (s : InfoSet) (ai : List Nat) (mpsRedirect : Bool) (rand : Fin 100) : Bool :=
   if ai.any (fun i => [1, 2, 11, 12, 13, 14, 15].contains i && s.specialAI.contains i) then true
   else if mpsRedirect && s.specialAI.contains 1 then true
-  else match ai.contains 3, s.factorAI3 with
-    | true, some f => passes f rand
-    | _, _ => passes s.factor rand
+  else if ai.contains 3 then
+    match s.factorAI3 with
+    | some f => passes f rand
+    | none => true
+  else passes s.factor rand
 
 /-- The barring information that applies to the selected PLMN in
 `SystemInformationBlockType25`: per category, the index of an info set
@@ -122,10 +130,11 @@ inductive Indication where
 /-- The indication to upper layers of clause 5.3.16.2. -/
 @[req "REQ-36331-5.3.16.2-027" "REQ-36331-5.3.16.2-028" "REQ-36331-5.3.16.2-029"
   "REQ-36331-5.3.16.2-030"]
-def indication (ok t302 t309cat2 : Bool) : Indication :=
-  if ok then .allowed
-  else if t302 then .allBarredExcept (if t309cat2 then [0] else [0, 2])
-  else .barred
+def indication (requested ok t302 t309cat2 : Bool) : Option Indication :=
+  if !requested then none
+  else if ok then some .allowed
+  else if t302 then some (.allBarredExcept (if t309cat2 then [0] else [0, 2]))
+  else some .barred
 
 /-- ACDC barring check (clause 5.3.3.13); `factor` is `none` when no "ACDC
 barring parameter" applies. -/

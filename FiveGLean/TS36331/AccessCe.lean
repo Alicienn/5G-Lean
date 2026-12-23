@@ -75,12 +75,15 @@ inductive NbStep where
   | check
   deriving Repr, DecidableEq
 
-/-- The NB-IoT procedure. -/
+/-- The NB-IoT procedure. `barringForIdentity` are the Access Identities whose
+bit of `uac-BarringForAccessIdentity` is zero. -/
 @[req "REQ-36331-5.3.16.2-033" "REQ-36331-5.3.16.2-034" "REQ-36331-5.3.16.2-035"
   "REQ-36331-5.3.16.2-040"]
-def nbStep (t309 : Bool) (cat : Nat) (abBarring5gc applicable identityExempt : Bool) : NbStep :=
+def nbStep (t309 : Bool) (cat : Nat) (abBarring5gc applicable : Bool)
+    (identities barringForIdentity : List Nat) : NbStep :=
   if t309 then .barred
-  else if cat = 0 ∨ !abBarring5gc ∨ !applicable ∨ identityExempt then .allowed
+  else if cat = 0 ∨ !abBarring5gc ∨ !applicable ∨
+      identities.any (barringForIdentity.contains ·) then .allowed
   else .check
 
 /-- With no entry for the category the NB-IoT attempt is allowed. -/
@@ -89,20 +92,36 @@ def nbEntry {α : Type} (perCat : List (Nat × α)) (cat : Nat) : NbStep :=
   if (perCat.lookup cat).isSome then .check else .allowed
 
 /-- Category 0 is never barred unless its own T309 runs. -/
-theorem category_zero (a b c : Bool) : nbStep false 0 a b c = .allowed := by
+theorem category_zero (a b : Bool) (i s : List Nat) : nbStep false 0 a b i s = .allowed := by
   simp [nbStep]
 
-/-- What the upper layers are told when barring is alleviated. -/
-structure Alleviation where
-  categories : List Nat
-  /-- Perform the actions of clause 5.3.17 (not for NB-IoT). -/
-  resume : Bool
-  deriving Repr, DecidableEq
+/-- The expiry or stop of a barring timer. -/
+inductive Expiry
+  | t302
+  | t309 (category : Nat)
 
-/-- Barring is alleviated for the categories concerned, when on 5GC. -/
-@[req "REQ-36331-5.3.16.4-002" "REQ-36331-5.3.16.4-003" "REQ-36331-5.3.16.4-004"
-  "REQ-36331-5.3.16.4-005"]
-def alleviate (on5gc nbIot : Bool) (categories : List Nat) : Option Alleviation :=
-  if on5gc then some ⟨categories, !nbIot⟩ else none
+/-- The Access Categories whose barring is alleviated: at the end of T302 those
+for which T309 does not run; at the end of T309 its category, for categories
+other than 2 only when T302 does not run. -/
+@[req "REQ-36331-5.3.16.4-002" "REQ-36331-5.3.16.4-003"]
+def alleviated (t302Running : Bool) (running309 categories : List Nat) : Expiry → List Nat
+  | .t302 => categories.filter fun c => !running309.contains c
+  | .t309 c => if c = 2 ∨ !t302Running then [c] else []
+
+/-- What the UE does when barring is alleviated. -/
+structure Alleviation where
+  /-- Categories upper layers are told about. -/
+  informed : List Nat
+  /-- Perform the actions of clause 5.3.17. -/
+  resume : Bool
+
+/-- Upper layers hear of the categories they were told were barred; categories 2
+and 8 also lead to clause 5.3.17. Not for NB-IoT. -/
+@[req "REQ-36331-5.3.16.4-004" "REQ-36331-5.3.16.4-005"]
+def alleviate (on5gc nbIot : Bool) (toldBarred alleviatedNow : List Nat) : Option Alleviation :=
+  if on5gc && !nbIot then
+    some ⟨alleviatedNow.filter (toldBarred.contains ·),
+      alleviatedNow.contains 8 || alleviatedNow.contains 2⟩
+  else none
 
 end FiveGLean.TS36331.AccessCe
