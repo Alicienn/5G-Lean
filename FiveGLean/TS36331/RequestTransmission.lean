@@ -3,6 +3,7 @@ Copyright (c) 2026 5G-Lean contributors. All rights reserved.
 -/
 import FiveGLean.Core.Spec
 import FiveGLean.TS36331.ConnectionReception
+import FiveGLean.TS36331.RequestContents
 
 /-!
 # TS 36.331 clauses 5.3.3.3 to 5.3.3.3c: transmission of the request messages
@@ -38,7 +39,8 @@ structure Ue where
 /-- `highPriorityAccess` for a redirection with MPS priority, else the upper
 layer value. -/
 @[req "REQ-36331-5.3.3.3-070"]
-def cause (u : Ue) : Option Nat := if u.mpsRedirect then none else some u.upperCause
+def cause (u : Ue) : Request.Cause :=
+  if u.mpsRedirect then .highPriorityAccess else .upper u.upperCause
 
 /-- The identity: part 1 of the upper layer 5G-S-TMSI (NB-IoT the whole one),
 or a random value below `2^40`. -/

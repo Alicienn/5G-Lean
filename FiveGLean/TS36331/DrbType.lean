@@ -43,24 +43,27 @@ def move (group : Group) (pdcp : Option Nat) (d : Drb) : Drb :=
 
 /-- SCG to MCG (`drb-TypeChange` set to `toMCG`). -/
 @[req "REQ-36331-5.3.10.3-036" "REQ-36331-5.3.10.3-037"]
-def toMcg (pdcp : Option Nat) (d : Drb) : Drb := move .mcg pdcp d
+def toMcg (typeChangeToMcg : Bool) (pdcp : Option Nat) (d : Drb) : Drb :=
+  if d.rlc = .scg ∧ typeChangeToMcg = true then move .mcg pdcp d else d
 
 /-- MCG to SCG (`drb-Type` set to `scg`). -/
 @[req "REQ-36331-5.3.10.3-051" "REQ-36331-5.3.10.3-052"]
-def toScg (pdcp : Option Nat) (d : Drb) : Drb := move .scg pdcp d
+def toScg (drbTypeScg : Bool) (pdcp : Option Nat) (d : Drb) : Drb :=
+  if d.rlc = .mcg ∧ drbTypeScg = true then move .scg pdcp d else d
 
 /-- PDCP and the RLC entities are in the same group. -/
 def consistent (d : Drb) : Bool :=
   d.rlc == d.security && d.secondaryRlc.all (· == d.security)
 
-theorem moves_consistent (p : Option Nat) (d : Drb) :
-    consistent (toMcg p d) = true ∧ consistent (toScg p d) = true := by
-  cases h : d.secondaryRlc <;> simp [consistent, toMcg, toScg, move, h]
+theorem moves_consistent (g : Group) (p : Option Nat) (d : Drb) :
+    consistent (move g p d) = true := by
+  cases h : d.secondaryRlc <;> simp [consistent, move, h]
 
 /-- Moving to the secondary group and back without new `pdcp-Config` gives the
 original MCG bearer. -/
 theorem roundtrip (d : Drb) (h1 : d.rlc = .mcg) (h2 : d.security = .mcg)
-    (h3 : ∀ g ∈ d.secondaryRlc, g = .mcg) : toMcg none (toScg none d) = d := by
+    (h3 : ∀ g ∈ d.secondaryRlc, g = .mcg) :
+    toMcg true none (toScg true none d) = d := by
   obtain ⟨i, r, s, sec, p⟩ := d
   subst h1 h2
   cases s with

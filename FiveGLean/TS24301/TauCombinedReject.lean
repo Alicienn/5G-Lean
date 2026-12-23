@@ -304,7 +304,7 @@ def crC25Csg (allowed : List (Nat × Nat)) (csgId plmn : Nat) : List (Nat × Nat
   cause25Csg allowed csgId plmn
 
 /-- #25: the next procedure indicates "combined TA/LA updating with IMSI attach"; legacy and 5GMM handling. -/
-@[req "REQ-24301-5.5.3.3.5-110" "REQ-24301-5.5.3.3.5-111"]
+@[req "REQ-24301-5.5.3.3.5-109" "REQ-24301-5.5.3.3.5-110" "REQ-24301-5.5.3.3.5-111"]
 def crC25Next (c : RejCtx) : CombinedReject :=
   CombinedReject.mk' (cause25Delegated c) { indicateImsiAttach := true }
 

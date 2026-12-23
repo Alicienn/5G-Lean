@@ -630,6 +630,7 @@ def messages : List MsgDesc := [
   { name := "RerouteNASRequest", ies := [
     { name := "id-eNB-UE-S1AP-ID", id := 8, criticality := .reject, presence := .mandatory, ty := "ENB-UE-S1AP-ID" },
     { name := "id-MME-UE-S1AP-ID", id := 0, criticality := .ignore, presence := .optional, ty := "MME-UE-S1AP-ID" },
+    { name := "id-S1-Message", id := 225, criticality := .reject, presence := .mandatory, ty := "OCTET STRING" },
     { name := "id-MME-Group-ID", id := 223, criticality := .reject, presence := .mandatory, ty := "MME-Group-ID" },
     { name := "id-Additional-GUTI", id := 224, criticality := .ignore, presence := .optional, ty := "Additional-GUTI" },
     { name := "id-UE-Usage-Type", id := 230, criticality := .ignore, presence := .optional, ty := "UE-Usage-Type" }] },

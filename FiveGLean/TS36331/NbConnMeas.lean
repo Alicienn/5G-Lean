@@ -20,9 +20,15 @@ structure State where
 /-- On entering connected mode, with `neighCellMeasCriteria` in SIB3-NB: the
 reference is the last serving cell result, and T326 starts unless the relaxed
 monitoring criterion was fulfilled. -/
-@[req "REQ-36331-5.5.8-002" "REQ-36331-5.5.8-003"]
+@[req "REQ-36331-5.5.8-002"]
 def enter (criteria relaxedFulfilled : Bool) (serving : Int) (s : State) : State :=
   if criteria then ⟨serving, !relaxedFulfilled⟩ else s
+
+/-- The value with which T326 is started on entering connected mode: with
+`neighCellMeasCriteria` and the relaxed monitoring criterion not fulfilled. -/
+@[req "REQ-36331-5.5.8-003"]
+def t326OnEnter (criteria relaxedFulfilled : Bool) (tMeasureDeltaP : Nat) : Option Nat :=
+  if criteria && !relaxedFulfilled then some tMeasureDeltaP else none
 
 /-- After a measurement the reference follows a drop larger than the
 threshold and restarts T326. -/

@@ -183,13 +183,22 @@ def ntnFields (ntn gnssCapable reporting : Bool) : List NtnField :=
 
 theorem no_fix_outside_ntn (g r : Bool) : ntnFields false g r = [] := rfl
 
+/-- The NB-IoT fields of the complete message. -/
+structure NbInfo where
+  measResultServCell : Bool
+  rlfInfoAvailable : Bool
+  anrInfoAvailable : Bool
+  deriving Repr, DecidableEq
+
 /-- NB-IoT: the serving cell measurement and, with EPC, the report indications
 for the RPLMN. `rlfPlmns` and `anrPlmns` are the PLMN lists of the stored
 reports, empty when there is none. -/
 @[req "REQ-36331-5.3.7.5-024" "REQ-36331-5.3.7.5-025"]
 def nbFields (servingCellMeasInfo epc : Bool) (rplmn : Nat) (rlfPlmns anrPlmns : List Nat) :
-    Bool × Bool × Bool :=
-  (servingCellMeasInfo, epc && rlfPlmns.contains rplmn, epc && anrPlmns.contains rplmn)
+    NbInfo :=
+  { measResultServCell := servingCellMeasInfo
+    rlfInfoAvailable := epc && rlfPlmns.contains rplmn
+    anrInfoAvailable := epc && anrPlmns.contains rplmn }
 
 /-- NB-IoT measures in connected mode when supported and configured. -/
 @[req "REQ-36331-5.3.7.5-046"]

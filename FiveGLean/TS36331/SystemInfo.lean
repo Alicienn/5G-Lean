@@ -60,11 +60,11 @@ private def when_ (b : Bool) (x : List SiBlock) : List SiBlock := if b then x el
 def requiredIdle (p : SiProfile) : List SiBlock :=
   if p.nbIot then [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5, .sib 22]
   else
-    [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5, .sib 21] ++
+    [.mib, .sib 1, .sib 2, .sib 3, .sib 4, .sib 5] ++
     when_ p.utra [.sib 6] ++ when_ p.geran [.sib 7] ++ when_ p.cdma2000 [.sib 8] ++
     when_ p.nr [.sib 24] ++ when_ p.wlanInterworking [.sib 17] ++ when_ p.eutra5gc [.sib 25] ++
     when_ (p.blOrCe && p.resourceReservation) [.sib 29] ++
-    when_ p.v2x [.sib 26] ++ when_ p.nrSidelink [.sib 28] ++ when_ p.disasterRoaming [.sib 30]
+    when_ p.v2x [.sib 21, .sib 26] ++ when_ p.nrSidelink [.sib 28] ++ when_ p.disasterRoaming [.sib 30]
 
 /-- An NTN capable UE in `RRC_IDLE` that is initiating a connection establishment
 or resume also needs `SystemInformationBlockType31`, if scheduled. -/
@@ -309,7 +309,6 @@ def selectAccess (s : Sib1) (cn : CnType) (plmn : Nat) : Option CellAccess :=
 
 /-- Handling of SIB1 in `RRC_IDLE`, or in `RRC_CONNECTED` while T311 is
 running (clause 5.2.2.7). `supported` and `dlOnly` describe the UE's bands. -/
-@[req "REQ-36331-5.2.2.7-013" "REQ-36331-5.2.2.7-014"]
 def onSib1 (s : Sib1) (cn : CnType) (plmn : Nat) (supported dlOnly : Nat → Bool)
     (multiBandUe : Bool) : Sib1Result :=
   if Sib1.bandSupported s.freqBandIndicator s.multiBandInfoList supported dlOnly
