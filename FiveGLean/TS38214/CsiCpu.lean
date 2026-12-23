@@ -31,15 +31,22 @@ inductive CpuCapability where
 
 /-- The per-carrier parameter: the sub-report one if at least one report setting of the carrier
 has a sub-configuration. -/
-@[req "REQ-38214-5.2.1.6-001" "REQ-38214-5.2.1.6-002"]
+@[req "REQ-38214-5.2.1.6-002"]
 def perCcCapability (ccHasSubConfig : Bool) : CpuCapability :=
   if ccHasSubConfig then .subReportsPerCC else .reportsPerCC
 
 /-- The across-carriers parameter: the sub-report one if a report setting with a
 sub-configuration is configured in any carrier. -/
-@[req "REQ-38214-5.2.1.6-001" "REQ-38214-5.2.1.6-003"]
+@[req "REQ-38214-5.2.1.6-003"]
 def allCcCapability (ccs : List Bool) : CpuCapability :=
   if ccs.any id then .subReportsAllCC else .reportsAllCC
+
+/-- `N_CPU` of carrier `cc` and across all carriers, from the values the UE indicates for each
+parameter; `ccs` says which carriers have a report setting with a sub-configuration. -/
+@[req "REQ-38214-5.2.1.6-001"]
+def supportedCalculations (indicated : CpuCapability → Nat) (ccs : List Bool) (cc : Nat) :
+    Nat × Nat :=
+  (indicated (perCcCapability (ccs.getD cc false)), indicated (allCcCapability ccs))
 
 theorem allCc_sub_iff (ccs : List Bool) :
     allCcCapability ccs = .subReportsAllCC ↔ ∃ c ∈ ccs, perCcCapability c = .subReportsPerCC := by
@@ -85,17 +92,69 @@ structure FastCsi where
   deriving DecidableEq, Repr
 
 /-- All the conditions for `O_CPU = N_CPU`. -/
-@[req "REQ-38214-5.2.1.6-022"]
 def FastCsi.holds (f : FastCsi) : Bool :=
   decide (f.muMax ≤ 3) && f.noTbNoHarq && f.occupied == 0 && f.singleWideband &&
     decide (f.ports ≤ 4) && f.singleResource && f.typeIOrCqi
+
+/-- The reports that occupy one CPU. -/
+inductive OneCpu where
+  /-- `ltm-CSI-ReportConfig`. -/
+  | ltm
+  | criRsrp | ssbIndexRsrp | criSinr | ssbIndexSinr
+  | criRsrpIndex | ssbIndexRsrpIndex | criSinrIndex | ssbIndexSinrIndex
+  | cliSrsRsrp | cliRssi | rsPai | noneBm | noneCsi
+  /-- `'none'` with a CSI-RS resource set without `trs-Info`. -/
+  | noneWithoutTrs
+  /-- `eventTypeUE-Initiated` is configured. -/
+  | ueInitiated
+  deriving DecidableEq, Repr
+
+/-- Sub-configurations: the sum of `K_s^i` over all `L_R` configured ones for periodic
+reporting, and over the `N_R` indicated ones, `1 ≤ N_R ≤ L_R`, for aperiodic and
+semi-persistent reporting. `ks` lists `K_s^i` per configured sub-configuration. -/
+@[req "REQ-38214-5.2.1.6-024" "REQ-38214-5.2.1.6-025" "REQ-38214-5.2.1.6-026"]
+def subConfigCpu (periodicity : Periodicity) (ks indicated : List Nat) : Option Nat :=
+  match periodicity with
+  | .periodic => if ks = [] then none else some ks.sum
+  | .aperiodicOrSp =>
+    if 1 ≤ indicated.length ∧ indicated.length ≤ ks.length then
+      some (indicated.map fun i => ks.getD i 0).sum
+    else none
+
+/-- `typeII-CJT-r18` and its port selection: `⌈X · N_TRP⌉` with `X ∈ {1, 1.5, 2}` (given in
+halves) and `1 < N_TRP ≤ 4`. -/
+@[req "REQ-38214-5.2.1.6-027"]
+def cjtType2Cpu (x2 nTrp : Nat) : Option Nat :=
+  if (x2 = 2 ∨ x2 = 3 ∨ x2 = 4) ∧ 1 < nTrp ∧ nTrp ≤ 4 then some (cdiv (x2 * nTrp) 2) else none
+
+/-- `O_CPU` of a Type II Doppler report with a periodic or semi-persistent resource: 4 for
+`N4 = 1`, otherwise `max(Y2 · N4, 4)`. -/
+@[req "REQ-38214-5.2.1.6-030" "REQ-38214-5.2.1.6-036"]
+def dopplerPeriodicCpu (y2 n4 : Nat) : Nat := if n4 = 1 then 4 else max (y2 * n4) 4
+
+/-- `typeII-Doppler-r19` with aperiodic resource groups: 8 for `K_DOPP = 12`; below it
+`min(Y1 · K_DOPP · ⌈P/32⌉, 8)` for capability 1 and `Y1 · K_DOPP` for capability 2. -/
+@[req "REQ-38214-5.2.1.6-034" "REQ-38214-5.2.1.6-035"]
+def dopplerR19AperiodicCpu (capability y1 kDopp p : Nat) : Option Nat :=
+  if (p = 48 ∨ p = 64 ∨ p = 128) ∧ (capability = 1 ∨ capability = 2) ∧
+      1 ≤ y1 ∧ y1 ≤ 3 ∧ kDopp ≤ 12 then
+    some (if kDopp = 12 then 8
+      else if capability = 1 then min (y1 * kDopp * cdiv p 32) 8 else y1 * kDopp)
+  else none
+
+/-- `typeI-SinglePanel-r19` with `L` sub-configurations: `L` for periodic reporting, and the
+number `N` of indicated ones, `1 ≤ N ≤ L`, otherwise. -/
+@[req "REQ-38214-5.2.1.6-037" "REQ-38214-5.2.1.6-038" "REQ-38214-5.2.1.6-039"]
+def typeIr19Cpu (periodicity : Periodicity) (l n : Nat) : Option Nat :=
+  if 1 ≤ n ∧ n ≤ l then some (match periodicity with | .periodic => l | .aperiodicOrSp => n)
+  else none
 
 /-- The kinds of CSI report with their parameters for `O_CPU`. -/
 inductive Report where
   /-- `reportQuantity = 'none'` with `trs-Info`. -/
   | trsNone
-  /-- `ltm-CSI-ReportConfig` or an L1-RSRP/L1-SINR report quantity. -/
-  | l1Measurement
+  /-- A report that occupies one CPU. -/
+  | oneCpu (reason : OneCpu)
   /-- `csi-PAI-r19` with the capability value `X`. -/
   | csiPai (x : Nat)
   /-- `tdcp` with `Y` delays and capability value `X`. -/
@@ -104,8 +163,8 @@ inductive Report where
   | fast (f : FastCsi)
   /-- Two resource groups with `N` resource pairs. -/
   | resourcePairs (x n m : Nat)
-  /-- Sub-configurations: `Ks` of each configured (periodic) or indicated sub-configuration. -/
-  | subConfigs (ks : List Nat)
+  /-- Sub-configurations: `Ks` of each configured one, and the indices of the indicated ones. -/
+  | subConfigs (periodicity : Periodicity) (ks indicated : List Nat)
   /-- `typeII-CJT-r18` with `N_TRP` resources; `X` is given in halves (2, 3 or 4). -/
   | cjtType2 (x2 nTrp : Nat)
   /-- `typeII-Doppler-r18`, aperiodic resource set with `K` resources. -/
@@ -128,25 +187,19 @@ inductive Report where
   | other (ks : Nat)
   deriving DecidableEq, Repr
 
-/-- `O_CPU` of a Type II Doppler report with a periodic resource: 4 for `N4 = 1`, otherwise
-`max(Y2 · N4, 4)`. -/
-def dopplerPeriodicCpu (y2 n4 : Nat) : Nat := if n4 = 1 then 4 else max (y2 * n4) 4
-
 /-- `O_CPU` of the report, `none` for parameters outside the specified ranges.
 `nCpu` is the number of CPUs `N_CPU`. -/
 @[req "REQ-38214-5.2.1.6-017" "REQ-38214-5.2.1.6-018" "REQ-38214-5.2.1.6-019"
   "REQ-38214-5.2.1.6-020"]
 def oCpu (nCpu : Nat) : Report → Option Nat
   | .trsNone => some 0
-  | .l1Measurement => some 1
+  | .oneCpu _ => some 1
   | .csiPai x => some x
   | .tdcp y x => if x = 1 ∨ x = 2 then some ((y + 1) * x) else none
   | .fast f => if f.holds then some nCpu else none
   | .resourcePairs x n m => some (x * n + m)
-  | .subConfigs ks => if ks = [] then none else some ks.sum
-  | .cjtType2 x2 nTrp =>
-      if (x2 = 2 ∨ x2 = 3 ∨ x2 = 4) ∧ 1 < nTrp ∧ nTrp ≤ 4 then some (cdiv (x2 * nTrp) 2)
-      else none
+  | .subConfigs per ks indicated => subConfigCpu per ks indicated
+  | .cjtType2 x2 nTrp => cjtType2Cpu x2 nTrp
   | .dopplerAperiodic y1 k =>
       if 1 ≤ y1 ∧ y1 ≤ 3 ∧ k ≤ 12 then some (if k = 12 then 8 else y1 * k) else none
   | .dopplerPeriodic y2 n4 =>
@@ -155,21 +208,16 @@ def oCpu (nCpu : Nat) : Report → Option Nat
       if (p = 48 ∨ p = 64 ∨ p = 128) ∧ (cap = 1 ∨ cap = 2) then
         some (if cap = 1 then cdiv p 32 else 1)
       else none
-  | .dopplerR19Aperiodic cap y1 k p =>
-      if (p = 48 ∨ p = 64 ∨ p = 128) ∧ (cap = 1 ∨ cap = 2) ∧ 1 ≤ y1 ∧ y1 ≤ 3 ∧ k ≤ 12 then
-        some (if k = 12 then 8 else if cap = 1 then min (y1 * k * cdiv p 32) 8 else y1 * k)
-      else none
+  | .dopplerR19Aperiodic cap y1 k p => dopplerR19AperiodicCpu cap y1 k p
   | .dopplerR19Periodic y2 n4 =>
       if 1 ≤ y2 ∧ y2 ≤ 3 then some (dopplerPeriodicCpu y2 n4) else none
-  | .typeIr19SubConfigs per l n =>
-      if 1 ≤ n ∧ n ≤ l then some (match per with | .periodic => l | .aperiodicOrSp => n)
-      else none
+  | .typeIr19SubConfigs per l n => typeIr19Cpu per l n
   | .cjtcSingle nTrp x => if 1 ≤ x then some (nTrp * x) else none
   | .cjtcDdF nTrp x => if 1 ≤ x then some (2 * nTrp * x) else none
   | .other ks => some ks
 
 /-- Fast computation occupies every CPU. -/
-@[req "REQ-38214-5.2.1.6-021" "REQ-38214-5.2.1.6-022"]
+@[req "REQ-38214-5.2.1.6-022"]
 theorem oCpu_fast (nCpu : Nat) (f : FastCsi) (h : f.holds = true) :
     oCpu nCpu (.fast f) = some nCpu := by
   simp [oCpu, h]
@@ -180,16 +228,14 @@ theorem oCpu_resourcePairs (nCpu x n m : Nat) :
     oCpu nCpu (.resourcePairs x n m) = some (x * n + m) := rfl
 
 /-- With sub-configurations, `O_CPU` adds the resources of the sub-configurations. -/
-@[req "REQ-38214-5.2.1.6-024" "REQ-38214-5.2.1.6-025" "REQ-38214-5.2.1.6-026"]
 theorem oCpu_subConfigs (nCpu k : Nat) (ks : List Nat) :
-    oCpu nCpu (.subConfigs (k :: ks)) = some (k + ks.sum) := by
-  simp [oCpu]
+    oCpu nCpu (.subConfigs .periodic (k :: ks) []) = some (k + ks.sum) := by
+  simp [oCpu, subConfigCpu]
 
 /-- A CJT Type II report occupies between `N_TRP` and `2 · N_TRP` CPUs. -/
-@[req "REQ-38214-5.2.1.6-027"]
 theorem oCpu_cjtType2_bounds (nCpu x2 nTrp o : Nat) (h : oCpu nCpu (.cjtType2 x2 nTrp) = some o) :
     nTrp ≤ o ∧ o ≤ 2 * nTrp := by
-  simp only [oCpu] at h
+  simp only [oCpu, cjtType2Cpu] at h
   split at h
   · rename_i hc
     obtain ⟨hx, _, _⟩ := hc
@@ -199,7 +245,6 @@ theorem oCpu_cjtType2_bounds (nCpu x2 nTrp o : Nat) (h : oCpu nCpu (.cjtType2 x2
   · cases h
 
 /-- Doppler reports with a periodic resource occupy at least 4 CPUs. -/
-@[req "REQ-38214-5.2.1.6-028" "REQ-38214-5.2.1.6-030" "REQ-38214-5.2.1.6-036"]
 theorem four_le_dopplerPeriodicCpu (y2 n4 : Nat) : 4 ≤ dopplerPeriodicCpu y2 n4 := by
   unfold dopplerPeriodicCpu
   split <;> omega
@@ -221,10 +266,9 @@ theorem oCpu_largePorts (nCpu : Nat) :
   simp [oCpu, cdiv]
 
 /-- Capability 1 never exceeds 8 CPUs for a Release 19 aperiodic Doppler report. -/
-@[req "REQ-38214-5.2.1.6-032" "REQ-38214-5.2.1.6-033" "REQ-38214-5.2.1.6-034"]
 theorem oCpu_dopplerR19_cap1_le (nCpu y1 k p o : Nat)
     (h : oCpu nCpu (.dopplerR19Aperiodic 1 y1 k p) = some o) : o ≤ 8 := by
-  simp only [oCpu] at h
+  simp only [oCpu, dopplerR19AperiodicCpu] at h
   split at h
   · simp only [Option.some.injEq] at h
     split at h
@@ -234,20 +278,18 @@ theorem oCpu_dopplerR19_cap1_le (nCpu y1 k p o : Nat)
   · cases h
 
 /-- Capability 2 gives `Y1 · K_DOPP` below 12 groups. -/
-@[req "REQ-38214-5.2.1.6-035"]
 theorem oCpu_dopplerR19_cap2 (nCpu y1 k : Nat) (h1 : 1 ≤ y1) (h3 : y1 ≤ 3) (hk : k < 12) :
     oCpu nCpu (.dopplerR19Aperiodic 2 y1 k 64) = some (y1 * k) := by
   have hk' : k ≤ 12 := by omega
   have hne : k ≠ 12 := by omega
-  simp [oCpu, h1, h3, hk', hne]
+  simp [oCpu, dopplerR19AperiodicCpu, h1, h3, hk', hne]
 
 /-- With `typeI-SinglePanel-r19` sub-configurations, indicated reports never occupy more than
 periodic ones. -/
-@[req "REQ-38214-5.2.1.6-037" "REQ-38214-5.2.1.6-038" "REQ-38214-5.2.1.6-039"]
 theorem oCpu_typeIr19_le (nCpu l n a b : Nat)
     (ha : oCpu nCpu (.typeIr19SubConfigs .aperiodicOrSp l n) = some a)
     (hb : oCpu nCpu (.typeIr19SubConfigs .periodic l n) = some b) : a ≤ b := by
-  simp only [oCpu] at ha hb
+  simp only [oCpu, typeIr19Cpu] at ha hb
   split at ha
   · rename_i hc
     rw [ite_eq_left hc] at hb
@@ -266,7 +308,7 @@ theorem oCpu_cjtc (nCpu nTrp x ks : Nat) (hx : 1 ≤ x) :
 
 /-- The additional CPU pool a predicted report uses: `x = 2` when only a second value is
 indicated; 2 or 3 (by capability) when both are. -/
-@[req "REQ-38214-5.2.1.6-008" "REQ-38214-5.2.1.6-012" "REQ-38214-5.2.1.6-013"]
+@[req "REQ-38214-5.2.1.6-012" "REQ-38214-5.2.1.6-013"]
 def extraPool (second third : Bool) (preferThird : Bool) : Option Nat :=
   if !second then none else if third && preferThird then some 3 else some 2
 
@@ -282,16 +324,25 @@ from `Y` with `nrofTimeInstance`; the latter does not apply to inference predict
 def predictionCpu (inference timeInstances : Bool) (xs ys : Nat × Nat) : Nat × Nat :=
   if inference || !timeInstances then xs else ys
 
-/-- Reports without a second pool only use `O_CPU = O_CPU,1`. -/
+/-- The `O_CPU` values in the procedure of the first pool: `O_CPU,1` for a predicted report,
+`O_CPU` for another one; each report is `(predicted, O_CPU, O_CPU,1)`. -/
 @[req "REQ-38214-5.2.1.6-007"]
-def predictionPools (hasExtra : Bool) (o : Nat × Nat) : Nat × Option Nat :=
-  (o.1, if hasExtra then some o.2 else none)
+def firstPoolNeeds (reports : List (Bool × Nat × Nat)) : List Nat :=
+  reports.map fun r => if r.1 then r.2.2 else r.2.1
 
 /-- A predicted report is updated if it fits in the first pool (`index < M`) or in the extra pool
 (`index < M_x`); otherwise neither of its CPU sets is occupied. -/
-@[req "REQ-38214-5.2.1.6-010" "REQ-38214-5.2.1.6-011" "REQ-38214-5.2.1.6-014"]
+@[req "REQ-38214-5.2.1.6-010" "REQ-38214-5.2.1.6-011"]
 def updatedByPools (nCpu1 l1 nCpux lx : Nat) (needs1 needsx : List Nat) (i : Nat) : Bool :=
   decide (i < cpuUpdated nCpu1 l1 needs1) || decide (i < cpuUpdated nCpux lx needsx)
+
+/-- The CPUs `(O_CPU,1, O_CPU,x)` that predicted report `i` occupies: none when it is counted
+neither within `M` nor within `M_x`. -/
+@[req "REQ-38214-5.2.1.6-014"]
+def predictedOccupation (nCpu1 l1 nCpux lx : Nat) (needs1 needsx : List Nat) (i : Nat) :
+    Nat × Nat :=
+  if updatedByPools nCpu1 l1 nCpux lx needs1 needsx i then (needs1.getD i 0, needsx.getD i 0)
+  else (0, 0)
 
 /-- A report that is in neither prefix is not updated. -/
 theorem not_updated_of_ge (n1 l1 nx lx i : Nat) (a b : List Nat)
@@ -376,8 +427,7 @@ def occasionWindow (transmission : List Occasion) (z3' : Nat) : Option Window :=
   pure ⟨s, e + z3'⟩
 
 /-- `reportQuantity = 'none-csi-r19'`: each occasion is its own window. -/
-@[req "REQ-38214-5.2.1.6-058" "REQ-38214-5.2.1.6-059" "REQ-38214-5.2.1.6-060"
-  "REQ-38214-5.2.1.6-063"]
+@[req "REQ-38214-5.2.1.6-058" "REQ-38214-5.2.1.6-059"]
 def noneCsiWindow (o : Occasion) (z3' : Nat) : Window := ⟨o.first, o.last + z3'⟩
 
 /-- `reportQuantity = 'none'` without `trs-Info`, aperiodic: from the first symbol after the

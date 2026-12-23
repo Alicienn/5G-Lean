@@ -235,7 +235,7 @@ abbrev Tac := String
 
 /-- Validity predicate for `Tac`: 4 or 6 hexadecimal characters (`0-9`, `a-f`,
 `A-F`), MSB first. -/
-@[req "REQ-29571-5.4.2-001" "REQ-29571-5.4.2-002"]
+@[req "REQ-29571-5.4.2-001"]
 def isValidTac (s : Tac) : Bool :=
   isHexDigitsLen 4 s || isHexDigitsLen 6 s
 
@@ -269,7 +269,7 @@ def isValidTacRm : TacRm → Bool
 abbrev EutraCellId := String
 
 /-- Validity predicate for `EutraCellId` (7 MSB-first hexadecimal characters). -/
-@[req "REQ-29571-5.4.2-005" "REQ-29571-5.4.2-006"]
+@[req "REQ-29571-5.4.2-005"]
 def isValidEutraCellId (s : EutraCellId) : Bool :=
   isHexDigitsLen 7 s
 
@@ -294,7 +294,7 @@ def isValidEutraCellIdRm : EutraCellIdRm → Bool
 abbrev NrCellId := String
 
 /-- Validity predicate for `NrCellId` (9 MSB-first hexadecimal characters). -/
-@[req "REQ-29571-5.4.2-008" "REQ-29571-5.4.2-009"]
+@[req "REQ-29571-5.4.2-008"]
 def isValidNrCellId (s : NrCellId) : Bool :=
   isHexDigitsLen 9 s
 
@@ -343,7 +343,7 @@ def isValidAmfName (s : AmfName) : Bool := isValidFqdn s
 abbrev N3IwfId := String
 
 /-- Validity predicate for `N3IwfId` (non-empty MSB-first hex string). -/
-@[req "REQ-29571-5.4.2-011" "REQ-29571-5.4.2-012"]
+@[req "REQ-29571-5.4.2-011"]
 def isValidN3IwfId (s : N3IwfId) : Bool :=
   isHexDigitsNonEmpty s
 
@@ -359,7 +359,7 @@ theorem encodeN3IwfId_example : encodeN3IwfId 0x5BD6 = "5BD6" := by decide
 abbrev WAgfId := String
 
 /-- Validity predicate for `WAgfId` (non-empty MSB-first hex string). -/
-@[req "REQ-29571-5.4.2-014" "REQ-29571-5.4.2-015"]
+@[req "REQ-29571-5.4.2-014"]
 def isValidWAgfId (s : WAgfId) : Bool :=
   isHexDigitsNonEmpty s
 
@@ -375,7 +375,7 @@ theorem encodeWAgfId_example : encodeWAgfId 0x5BD6 = "5BD6" := by decide
 abbrev TngfId := String
 
 /-- Validity predicate for `TngfId` (non-empty MSB-first hex string). -/
-@[req "REQ-29571-5.4.2-017" "REQ-29571-5.4.2-018"]
+@[req "REQ-29571-5.4.2-017"]
 def isValidTngfId (s : TngfId) : Bool :=
   isHexDigitsNonEmpty s
 
@@ -393,7 +393,7 @@ abbrev NgeNbId := String
 /-- Validity predicate for `NgeNbId`:
 `^(MacroNGeNB-[A-Fa-f0-9]{5}|LMacroNGeNB-[A-Fa-f0-9]{6}|SMacroNGeNB-[A-Fa-f0-9]{5})$`,
 with MSB-first hexadecimal digits (zero-padded to nibble boundary). -/
-@[req "REQ-29571-5.4.2-020" "REQ-29571-5.4.2-021" "REQ-29571-5.4.2-022" "REQ-29571-5.4.2-023"]
+@[req "REQ-29571-5.4.2-020" "REQ-29571-5.4.2-021" "REQ-29571-5.4.2-022"]
 def isValidNgeNbId (s : NgeNbId) : Bool :=
   let cs := s.toList
   match stripPrefix? "MacroNGeNB-".toList cs with
@@ -443,7 +443,7 @@ abbrev NfSetId := String
 `set<SetID>.<nftype>set.5gc.(nid<NID>.)?mnc<MNC>.mcc<MCC>` where `<MNC>` is
 3 decimal digits (left-padded with `'0'` if 2 significant digits) and
 `<SetID>` matches `^([A-Za-z0-9\-]*[A-Za-z0-9])$`. -/
-@[req "REQ-29571-5.4.2-024" "REQ-29571-5.4.2-025"]
+@[req "REQ-29571-5.4.2-025"]
 def isValidNfSetId (s : NfSetId) : Bool :=
   let low := asciiToLower s
   let checkTail (setPart nfPart : List Char) (nidPart? : Option (List Char))
@@ -484,7 +484,7 @@ abbrev NfServiceSetId := String
 /-- Validity predicate for `NfServiceSetId`:
 `set<SetID>.sn<ServiceName>.nfi<NfInstanceId>.5gc.(nid<NID>.)?mnc<MNC>.mcc<MCC>`
 with 3-digit MNC and `<SetID>` matching `^([A-Za-z0-9\-]*[A-Za-z0-9])$`. -/
-@[req "REQ-29571-5.4.2-027" "REQ-29571-5.4.2-028"]
+@[req "REQ-29571-5.4.2-028"]
 def isValidNfServiceSetId (s : NfServiceSetId) : Bool :=
   let low := asciiToLower s
   let checkParts (setPart snPart nfiPart : List Char) (nidPart? : Option (List Char))
@@ -561,7 +561,7 @@ abbrev ENbId := String
 /-- Validity predicate for `ENbId`:
 `^(MacroeNB-[A-Fa-f0-9]{5}|LMacroeNB-[A-Fa-f0-9]{6}|SMacroeNB-[A-Fa-f0-9]{5}|HomeeNB-[A-Fa-f0-9]{7})$`,
 with MSB-first hexadecimal digits (zero-padded to nibble boundary). -/
-@[req "REQ-29571-5.4.2-031" "REQ-29571-5.4.2-032" "REQ-29571-5.4.2-033" "REQ-29571-5.4.2-034"]
+@[req "REQ-29571-5.4.2-031" "REQ-29571-5.4.2-032" "REQ-29571-5.4.2-033"]
 def isValidENbId (s : ENbId) : Bool :=
   let cs := s.toList
   match stripPrefix? "MacroeNB-".toList cs with
@@ -689,7 +689,6 @@ structure OffloadIdentifierParts where
   deriving DecidableEq, Repr
 
 /-- Validates the PLMN ID prefix (`[0-9]{3}-[0-9]{2,3}`) of an `OffloadIdentifier`. -/
-@[req "REQ-29571-5.4.2-039"]
 def isValidOffloadPlmnId (mcc : Mcc) (mnc : Mnc) : Bool :=
   isValidMcc mcc && isValidMnc mnc
 
@@ -740,7 +739,6 @@ def isValidOffloadIdentifier (s : OffloadIdentifier) : Bool :=
 
 /-- Returns `true` if `newer` overwrites `older` (same PLMN and unique ID,
 strictly higher version number). -/
-@[req "REQ-29571-5.4.2-041"]
 def OffloadIdentifier.overwrites (newer older : OffloadIdentifier) : Bool :=
   match parseOffloadIdentifier? newer, parseOffloadIdentifier? older with
   | some n, some o =>
@@ -921,7 +919,6 @@ theorem RatType.ofString?_toString (e : RatType) :
 abbrev RatTypeRm := Option RatType
 
 /-- Clause 5.4.3.3 (Table 5.4.3.3-1): `PduSessionType`. -/
-@[req "REQ-29571-5.4.3.3-001"]
 inductive PduSessionType where
   | ipv4
   | ipv6
@@ -957,7 +954,6 @@ theorem PduSessionType.ofString?_toString (e : PduSessionType) :
 abbrev PduSessionTypeRm := Option PduSessionType
 
 /-- Clause 5.4.3.4 (Table 5.4.3.4-1): `UpIntegrity`. -/
-@[req "REQ-29571-5.4.3.4-001"]
 inductive UpIntegrity where
   | required
   | preferred
@@ -985,7 +981,7 @@ theorem UpIntegrity.ofString?_toString (e : UpIntegrity) :
 
 /-- Whether UP integrity protection is mandatory (`REQUIRED`), recommended
 (`PREFERRED`), or prohibited (`NOT_NEEDED`) on a PDU session. -/
-@[req "REQ-29571-5.4.3.4-002" "REQ-29571-5.4.3.4-003" "REQ-29571-5.4.3.4-004"]
+@[req "REQ-29571-5.4.3.4-002" "REQ-29571-5.4.3.4-004"]
 def UpIntegrity.allowsProtectionState (policy : UpIntegrity) (enabled : Bool) : Bool :=
   match policy with
   | .required => enabled
@@ -993,19 +989,16 @@ def UpIntegrity.allowsProtectionState (policy : UpIntegrity) (enabled : Bool) : 
   | .notNeeded => !enabled
 
 /-- Whether `UpIntegrity` requires UP integrity protection for all traffic. -/
-@[req "REQ-29571-5.4.3.4-002"]
 def UpIntegrity.isRequired : UpIntegrity → Bool
   | .required => true
   | _ => false
 
 /-- Whether `UpIntegrity` recommends UP integrity protection for all traffic. -/
-@[req "REQ-29571-5.4.3.4-003"]
 def UpIntegrity.isPreferred : UpIntegrity → Bool
   | .preferred => true
   | _ => false
 
 /-- Whether `UpIntegrity` forbids UP integrity protection on the PDU session. -/
-@[req "REQ-29571-5.4.3.4-004"]
 def UpIntegrity.isProhibited : UpIntegrity → Bool
   | .notNeeded => true
   | _ => false
@@ -1014,7 +1007,6 @@ def UpIntegrity.isProhibited : UpIntegrity → Bool
 abbrev UpIntegrityRm := Option UpIntegrity
 
 /-- Clause 5.4.3.5 (Table 5.4.3.5-1): `UpConfidentiality`. -/
-@[req "REQ-29571-5.4.3.5-001"]
 inductive UpConfidentiality where
   | required
   | preferred
@@ -1042,7 +1034,7 @@ theorem UpConfidentiality.ofString?_toString (e : UpConfidentiality) :
 
 /-- Whether UP confidentiality protection is mandatory (`REQUIRED`), recommended
 (`PREFERRED`), or prohibited (`NOT_NEEDED`) on a PDU session. -/
-@[req "REQ-29571-5.4.3.5-002" "REQ-29571-5.4.3.5-003" "REQ-29571-5.4.3.5-004"]
+@[req "REQ-29571-5.4.3.5-002" "REQ-29571-5.4.3.5-004"]
 def UpConfidentiality.allowsProtectionState (policy : UpConfidentiality) (enabled : Bool) : Bool :=
   match policy with
   | .required => enabled
@@ -1050,19 +1042,16 @@ def UpConfidentiality.allowsProtectionState (policy : UpConfidentiality) (enable
   | .notNeeded => !enabled
 
 /-- Whether `UpConfidentiality` requires UP confidentiality protection for all traffic. -/
-@[req "REQ-29571-5.4.3.5-002"]
 def UpConfidentiality.isRequired : UpConfidentiality → Bool
   | .required => true
   | _ => false
 
 /-- Whether `UpConfidentiality` recommends UP confidentiality protection for all traffic. -/
-@[req "REQ-29571-5.4.3.5-003"]
 def UpConfidentiality.isPreferred : UpConfidentiality → Bool
   | .preferred => true
   | _ => false
 
 /-- Whether `UpConfidentiality` forbids UP confidentiality protection on the PDU session. -/
-@[req "REQ-29571-5.4.3.5-004"]
 def UpConfidentiality.isProhibited : UpConfidentiality → Bool
   | .notNeeded => true
   | _ => false
@@ -1098,7 +1087,6 @@ theorem SscMode.ofString?_toString (e : SscMode) :
 abbrev SscModeRm := Option SscMode
 
 /-- Clause 5.4.3.7 (Table 5.4.3.7-1): `DnaiChangeType`. -/
-@[req "REQ-29571-5.4.3.7-003"]
 inductive DnaiChangeType where
   | early
   | earlyLate
@@ -1125,7 +1113,6 @@ theorem DnaiChangeType.ofString?_toString (e : DnaiChangeType) :
   cases e <;> rfl
 
 /-- Whether a `DnaiChangeType` value is allowed in a subscription request. -/
-@[req "REQ-29571-5.4.3.7-001"]
 def DnaiChangeType.validForSubscription : DnaiChangeType → Bool
   | .early | .late | .earlyLate => true
 
@@ -1662,7 +1649,6 @@ theorem TerminationIndication.ofString?_toString (e : TerminationIndication) :
 
 /-- Whether `TerminationIndication` terminates Network Slice Replacement for all
 UEs and requires PDU sessions to move back from the alternative S-NSSAI. -/
-@[req "REQ-29571-5.4.3.44-001"]
 def TerminationIndication.movesAllSessionsBack : TerminationIndication → Bool
   | .newUesTermination => false
   | .allUesTermination => true
@@ -1722,7 +1708,7 @@ theorem CagProvisionOperation.ofString?_toString (e : CagProvisionOperation) :
 
 /-- Validity predicate for `Snssai.sd` (3-octet MSB-first hex string,
 `^[A-Fa-f0-9]{6}$`). -/
-@[req "REQ-29571-5.4.4.2-001" "REQ-29571-5.4.4.2-002"]
+@[req "REQ-29571-5.4.4.2-001"]
 def isValidSliceDifferentiator (s : String) : Bool :=
   isHexDigitsLen 6 s
 
@@ -1734,7 +1720,7 @@ structure Snssai where
 
 /-- Validity predicate for `Snssai`: `sst` in `0..255` and optional 6-hex-digit
 `sd`. -/
-@[req "REQ-29571-5.4.4.2-001" "REQ-29571-5.4.4.2-002"]
+@[req "REQ-29571-5.4.4.2-001"]
 def Snssai.valid (s : Snssai) : Bool :=
   0 ≤ s.sst && s.sst ≤ 255 &&
   match s.sd with
@@ -1747,7 +1733,6 @@ def Snssai.sdPresenceValid (s : Snssai) (hasSd : Bool) : Bool :=
   s.sd.isSome == hasSd
 
 /-- Converts `Snssai` to its canonical map-key string representation. -/
-@[req "REQ-29571-5.4.4.2-004"]
 def Snssai.toKeyString (s : Snssai) : String :=
   match s.sd with
   | none => toString s.sst
@@ -1787,7 +1772,6 @@ def PlmnId.valid (p : PlmnId) : Bool :=
   isValidMcc p.mcc && isValidMnc p.mnc
 
 /-- Converts `PlmnId` to its string form `"<mcc>-<mnc>"`. -/
-@[req "REQ-29571-5.4.4.3-001"]
 def PlmnId.toKeyString (p : PlmnId) : String :=
   p.mcc ++ "-" ++ p.mnc
 
@@ -1825,7 +1809,6 @@ def PlmnIdNid.validForNetwork (p : PlmnIdNid) (isSnpn : Bool) : Bool :=
 
 /-- Converts `PlmnIdNid` to its string form `"<mcc>-<mnc>-<nid>"` (when `nid`
 is present). -/
-@[req "REQ-29571-5.4.4.33-002"]
 def PlmnIdNid.toKeyString? (p : PlmnIdNid) : Option String :=
   p.nid.map fun n => p.mcc ++ "-" ++ p.mnc ++ "-" ++ n
 
@@ -1954,32 +1937,26 @@ def GlobalRanNodeId.nodeIdCount (g : GlobalRanNodeId) : Nat :=
   (if g.eNbId.isSome then 1 else 0)
 
 /-- Validates the optional `n3IwfId` identifier format. -/
-@[req "REQ-29571-5.4.4.28-002"]
 def GlobalRanNodeId.n3IwfIdFormatValid (g : GlobalRanNodeId) : Bool :=
   match g.n3IwfId with | none => true | some x => isValidN3IwfId x
 
 /-- Validates the optional `gNbId` identifier format. -/
-@[req "REQ-29571-5.4.4.28-004"]
 def GlobalRanNodeId.gNbIdFormatValid (g : GlobalRanNodeId) : Bool :=
   match g.gNbId with | none => true | some x => x.valid
 
 /-- Validates the optional `ngeNbId` identifier format. -/
-@[req "REQ-29571-5.4.4.28-006"]
 def GlobalRanNodeId.ngeNbIdFormatValid (g : GlobalRanNodeId) : Bool :=
   match g.ngeNbId with | none => true | some x => isValidNgeNbId x
 
 /-- Validates the optional `wagfId` identifier format. -/
-@[req "REQ-29571-5.4.4.28-008"]
 def GlobalRanNodeId.wagfIdFormatValid (g : GlobalRanNodeId) : Bool :=
   match g.wagfId with | none => true | some x => isValidWAgfId x
 
 /-- Validates the optional `tngfId` identifier format. -/
-@[req "REQ-29571-5.4.4.28-010"]
 def GlobalRanNodeId.tngfIdFormatValid (g : GlobalRanNodeId) : Bool :=
   match g.tngfId with | none => true | some x => isValidTngfId x
 
 /-- Validates the optional `eNbId` identifier format. -/
-@[req "REQ-29571-5.4.4.28-013"]
 def GlobalRanNodeId.eNbIdFormatValid (g : GlobalRanNodeId) : Bool :=
   match g.eNbId with | none => true | some x => isValidENbId x
 
@@ -2045,7 +2022,6 @@ def GlobalRanNodeId.validFor (g : GlobalRanNodeId) (kind : RanNodeKind) (isSnpn 
   g.eNbPresenceFor kind
 
 /-- An SNPN `GlobalRanNodeId` is valid only when `nid` is present. -/
-@[req "REQ-29571-5.4.4.28-011"]
 theorem GlobalRanNodeId.validFor_snpn_requires_nid (g : GlobalRanNodeId) (kind : RanNodeKind)
     (h : g.validFor kind true = true) : g.nid.isSome = true := by
   simp only [GlobalRanNodeId.validFor, GlobalRanNodeId.nidRequiredForSnpn,
@@ -2180,7 +2156,6 @@ def NrLocation.valid (n : NrLocation) : Bool :=
 
 /-- Checks consistency of `tai.tac` with `ntnTaiInfo` received from satellite NG-RAN:
 uses `derivedTac` when present, otherwise the first unrestricted TAC in `tacList`. -/
-@[req "REQ-29571-5.4.4.9-001"]
 def NrLocation.taiConsistentWithNtn (n : NrLocation) : Bool :=
   match n.ntnTaiInfo with
   | none => true
@@ -2247,46 +2222,39 @@ structure N3gaLocation where
   deriving DecidableEq, Repr
 
 /-- Validates the optional `n3gppTai` field of `N3gaLocation`. -/
-@[req "REQ-29571-5.4.4.10-002"]
 def N3gaLocation.n3gppTaiValid (l : N3gaLocation) : Bool :=
   match l.n3gppTai with | none => true | some t => t.valid
 
 /-- Validates the optional `n3IwfId` field (non-empty MSB-first hex string). -/
-@[req "REQ-29571-5.4.4.10-003" "REQ-29571-5.4.4.10-004" "REQ-29571-5.4.4.10-005"]
+@[req "REQ-29571-5.4.4.10-004"]
 def N3gaLocation.n3IwfIdValid (l : N3gaLocation) : Bool :=
   match l.n3IwfId with | none => true | some x => isValidN3IwfId x
 
 /-- Validates the optional `protocol` field (UDP or TCP). -/
-@[req "REQ-29571-5.4.4.10-012"]
 def N3gaLocation.protocolValid (l : N3gaLocation) : Bool :=
   match l.protocol with
   | none => true
   | some p => p == .udp || p == .tcp
 
 /-- Validates the optional `tnapId` field of `N3gaLocation`. -/
-@[req "REQ-29571-5.4.4.10-013"]
 def N3gaLocation.tnapIdValid (l : N3gaLocation) : Bool :=
   match l.tnapId with | none => true | some t => t.valid
 
 /-- Validates the optional `hfcNodeId` field of `N3gaLocation`. -/
-@[req "REQ-29571-5.4.4.10-016"]
 def N3gaLocation.hfcNodeIdValid (l : N3gaLocation) : Bool :=
   match l.hfcNodeId with | none => true | some h => h.valid
 
 /-- Validates the optional `gli` field of `N3gaLocation`. -/
-@[req "REQ-29571-5.4.4.10-018"]
 def N3gaLocation.gliValid (l : N3gaLocation) : Bool :=
   match l.gli with | none => true | some g => isValidGli g
 
 /-- Validates the optional `w5gbanLineType` field (DSL or PON). -/
-@[req "REQ-29571-5.4.4.10-021"]
 def N3gaLocation.lineTypeValid (l : N3gaLocation) : Bool :=
   match l.w5gbanLineType with
   | none => true
   | some lt => lt == .dsl || lt == .pon
 
 /-- Validates the optional `gci` field of `N3gaLocation`. -/
-@[req "REQ-29571-5.4.4.10-022"]
 def N3gaLocation.gciValid (l : N3gaLocation) : Bool :=
   match l.gci with | none => true | some g => isValidGci g
 
@@ -2390,7 +2358,6 @@ def N3gaLocation.validInContext (ctx : N3gaLocationContext) (l : N3gaLocation) :
   l.gciContextOk ctx
 
 /-- Over the N5 interface, `n3gppTai` must be absent in a valid `N3gaLocation`. -/
-@[req "REQ-29571-5.4.4.10-001"]
 theorem N3gaLocation.n3gppTaiContextOk_n5 (sc : N3gaAccessScenario) (l : N3gaLocation)
     (h : l.n3gppTaiContextOk { iface := .n5, scenario := sc } = true) :
     l.n3gppTai = none := by
@@ -2451,7 +2418,7 @@ structure NgApCause where
 
 /-- Validity predicate for `NgApCause`: `group` in `0..4` (TS 38.413 ASN.1
 cause group) and non-negative `value`. -/
-@[req "REQ-29571-5.4.4.12-001" "REQ-29571-5.4.4.12-002" "REQ-29571-5.4.4.12-003"]
+@[req "REQ-29571-5.4.4.12-001" "REQ-29571-5.4.4.12-002"]
 def NgApCause.valid (c : NgApCause) : Bool :=
   0 ≤ c.group && c.group ≤ 4 && isValidUinteger c.value
 
@@ -2463,7 +2430,6 @@ structure BackupAmfInfo where
 
 /-- Validity predicate for `BackupAmfInfo`: valid `backupAmf` FQDN, and when
 `guamiList` is present it is non-empty (`1..N`) with valid entries. -/
-@[req "REQ-29571-5.4.4.13-001" "REQ-29571-5.4.4.13-002"]
 def BackupAmfInfo.valid (info : BackupAmfInfo) : Bool :=
   isValidAmfName info.backupAmf &&
   match info.guamiList with
@@ -2484,7 +2450,6 @@ structure RefToBinaryData where
   deriving DecidableEq, Repr
 
 /-- Validity predicate for `RefToBinaryData`: non-empty `Content-ID` header value. -/
-@[req "REQ-29571-5.4.4.14-001"]
 def RefToBinaryData.valid (r : RefToBinaryData) : Bool :=
   !r.contentId.isEmpty
 
@@ -2572,7 +2537,7 @@ structure PresenceInfo where
   deriving DecidableEq, Repr
 
 /-- Structural validity predicate for `PresenceInfo`. -/
-@[req "REQ-29571-5.4.4.27-002" "REQ-29571-5.4.4.27-004"]
+@[req "REQ-29571-5.4.4.27-002"]
 def PresenceInfo.valid (p : PresenceInfo) : Bool :=
   (match p.praId with | none => true | some id => isValidPraId id) &&
   (match p.additionalPraId with
@@ -2589,7 +2554,6 @@ def PresenceInfo.valid (p : PresenceInfo) : Bool :=
     | some xs => !xs.isEmpty && xs.all GlobalRanNodeId.valid)
 
 /-- Effective PRA identifier to which `presenceState` applies (Table 5.4.4.27-1 NOTE). -/
-@[req "REQ-29571-5.4.4.27-003" "REQ-29571-5.4.4.27-004"]
 def PresenceInfo.targetPraId (p : PresenceInfo) : Option String :=
   match p.additionalPraId with
   | some id => some id
@@ -2602,7 +2566,7 @@ def PresenceInfo.praInterestOk (p : PresenceInfo) (isSet : Bool) : Bool :=
   else p.praId.isSome && p.additionalPraId.isNone
 
 /-- Checks non-empty `trackingAreaList` presence and TAI validity for tracking-area interest. -/
-@[req "REQ-29571-5.4.4.27-005" "REQ-29571-5.4.4.27-006"]
+@[req "REQ-29571-5.4.4.27-005"]
 def PresenceInfo.trackingAreasInterestOk (p : PresenceInfo) (isNon3gpp : Bool) : Bool :=
   match p.trackingAreaList with
   | none => false
@@ -2642,7 +2606,6 @@ def PresenceInfo.validForInterest (p : PresenceInfo) (interest : PresenceAreaInt
   | .enodeBs => p.eNbInterestOk
 
 /-- When `additionalPraId` is present, `targetPraId` selects it over `praId`. -/
-@[req "REQ-29571-5.4.4.27-004"]
 theorem PresenceInfo.targetPraId_additional (p : PresenceInfo) (id : String)
     (h : p.additionalPraId = some id) : p.targetPraId = some id := by
   simp [PresenceInfo.targetPraId, h]
@@ -2682,27 +2645,22 @@ structure SmallDataRateStatus where
   deriving DecidableEq, Repr
 
 /-- Validates `remainPacketsUl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.35-002"]
 def SmallDataRateStatus.remainPacketsUlValid (s : SmallDataRateStatus) : Bool :=
   match s.remainPacketsUl with | none => true | some n => 0 ≤ n
 
 /-- Validates `remainPacketsDl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.35-004"]
 def SmallDataRateStatus.remainPacketsDlValid (s : SmallDataRateStatus) : Bool :=
   match s.remainPacketsDl with | none => true | some n => 0 ≤ n
 
 /-- Validates `validityTime` is a valid RFC 3339 date-time when present. -/
-@[req "REQ-29571-5.4.4.35-006"]
 def SmallDataRateStatus.validityTimeValid (s : SmallDataRateStatus) : Bool :=
   match s.validityTime with | none => true | some ts => isValidDateTime ts
 
 /-- Validates `remainExReportsUl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.35-008"]
 def SmallDataRateStatus.remainExReportsUlValid (s : SmallDataRateStatus) : Bool :=
   match s.remainExReportsUl with | none => true | some n => 0 ≤ n
 
 /-- Validates `remainExReportsDl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.35-010"]
 def SmallDataRateStatus.remainExReportsDlValid (s : SmallDataRateStatus) : Bool :=
   match s.remainExReportsDl with | none => true | some n => 0 ≤ n
 
@@ -2756,7 +2714,6 @@ def SmallDataRateStatus.validFor (avail : SmallDataRateAvailability)
   s.remainExReportsDlPresent avail
 
 /-- When `remainPacketsUlAvail = true`, `SmallDataRateStatus.validFor` guarantees presence. -/
-@[req "REQ-29571-5.4.4.35-001"]
 theorem SmallDataRateStatus.validFor_ul_present (avail : SmallDataRateAvailability)
     (s : SmallDataRateStatus) (hAvail : avail.remainPacketsUlAvail = true)
     (h : s.validFor avail = true) : s.remainPacketsUl.isSome = true := by
@@ -2783,27 +2740,22 @@ structure ApnRateStatus where
   deriving DecidableEq, Repr
 
 /-- Validates `remainPacketsUl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.40-002"]
 def ApnRateStatus.remainPacketsUlValid (s : ApnRateStatus) : Bool :=
   match s.remainPacketsUl with | none => true | some n => 0 ≤ n
 
 /-- Validates `remainPacketsDl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.40-004"]
 def ApnRateStatus.remainPacketsDlValid (s : ApnRateStatus) : Bool :=
   match s.remainPacketsDl with | none => true | some n => 0 ≤ n
 
 /-- Validates `validityTime` is a valid RFC 3339 date-time when present. -/
-@[req "REQ-29571-5.4.4.40-006"]
 def ApnRateStatus.validityTimeValid (s : ApnRateStatus) : Bool :=
   match s.validityTime with | none => true | some ts => isValidDateTime ts
 
 /-- Validates `remainExReportsUl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.40-008"]
 def ApnRateStatus.remainExReportsUlValid (s : ApnRateStatus) : Bool :=
   match s.remainExReportsUl with | none => true | some n => 0 ≤ n
 
 /-- Validates `remainExReportsDl` is non-negative when present. -/
-@[req "REQ-29571-5.4.4.40-010"]
 def ApnRateStatus.remainExReportsDlValid (s : ApnRateStatus) : Bool :=
   match s.remainExReportsDl with | none => true | some n => 0 ≤ n
 
@@ -2857,7 +2809,6 @@ def ApnRateStatus.validFor (avail : ApnRateAvailability)
   s.remainExReportsDlPresent avail
 
 /-- When `remainPacketsUlAvail = true`, `ApnRateStatus.validFor` guarantees presence. -/
-@[req "REQ-29571-5.4.4.40-001"]
 theorem ApnRateStatus.validFor_ul_present (avail : ApnRateAvailability)
     (s : ApnRateStatus) (hAvail : avail.remainPacketsUlAvail = true)
     (h : s.validFor avail = true) : s.remainPacketsUl.isSome = true := by
@@ -2869,7 +2820,6 @@ theorem ApnRateStatus.validFor_ul_present (avail : ApnRateAvailability)
 
 /-- `ServiceAreaRestriction.valid` implies `restrictionType` and `areas` are
 either both present or both absent. -/
-@[req "REQ-29571-5.4.4.18-001" "REQ-29571-5.4.4.18-002"]
 theorem ServiceAreaRestriction.valid_iff_presence (s : ServiceAreaRestriction)
     (h : s.valid = true) :
     s.restrictionType.isSome = s.areas.isSome := by
@@ -2879,7 +2829,6 @@ theorem ServiceAreaRestriction.valid_iff_presence (s : ServiceAreaRestriction)
 
 /-- `AtsssCapability.valid` implies that `rttWithoutPmf = some true` forces
 `mptcp = some true`. -/
-@[req "REQ-29571-5.4.4.32-001"]
 theorem AtsssCapability.valid_rtt_implies_mptcp (c : AtsssCapability)
     (h : c.valid = true) (hrtt : c.rttWithoutPmf = some true) :
     c.mptcp = some true := by
@@ -2888,14 +2837,12 @@ theorem AtsssCapability.valid_rtt_implies_mptcp (c : AtsssCapability)
   exact h
 
 /-- `Area.valid` ensures `tacs` and `areaCode` cannot both be present. -/
-@[req "REQ-29571-5.4.4.17-001"]
 theorem Area.valid_not_both (a : Area) (h : a.valid = true) :
     ¬(a.tacs.isSome = true ∧ a.areaCode.isSome = true) := by
   intro ⟨ht, hc⟩
   cases hta : a.tacs <;> cases hco : a.areaCode <;> simp [Area.valid, hta, hco] at h ht hc
 
 /-- `NotificationFlag.retrieval` always leaves muting active and empties the buffer. -/
-@[req "REQ-29571-5.4.3.37-002"]
 theorem NotificationFlag.retrieval_remutes {α : Type} (st : SubscriptionMuteState α) :
     (NotificationFlag.retrieval.apply st).1.muted = true ∧
     (NotificationFlag.retrieval.apply st).1.buffered = [] ∧
@@ -2903,7 +2850,6 @@ theorem NotificationFlag.retrieval_remutes {α : Type} (st : SubscriptionMuteSta
   simp [NotificationFlag.apply]
 
 /-- `SubscriptionAction.close` deactivates the subscription and clears state. -/
-@[req "REQ-29571-5.4.3.42-001"]
 theorem SubscriptionAction.close_deactivates {α : Type} (st : SubscriptionMuteState α) :
     (SubscriptionAction.close.applyOnException st).active = false ∧
     (SubscriptionAction.close.applyOnException st).buffered = [] := by

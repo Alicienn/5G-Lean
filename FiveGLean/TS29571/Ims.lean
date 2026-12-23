@@ -15,7 +15,6 @@ open FiveGLean.Spec
 /-! ## Enumerations -/
 
 /-- Table 5.11.3.1-1: `MediaResourceType`. -/
-@[req "REQ-29571-5.11.3.1-001"]
 inductive MediaResourceType where
   | dc
   | audio
@@ -29,6 +28,7 @@ def MediaResourceType.toString : MediaResourceType → String
   | .video => "VIDEO"
 
 /-- Parses the wire string of `MediaResourceType`. -/
+@[req "REQ-29571-5.11.3.1-001"]
 def MediaResourceType.ofString? : String → Option MediaResourceType
   | "DC" => some .dc
   | "AUDIO" => some .audio
@@ -39,7 +39,6 @@ theorem MediaResourceType.ofString?_toString (e : MediaResourceType) : MediaReso
   cases e <;> rfl
 
 /-- Table 5.11.3.2-1: `MediaProxy`. -/
-@[req "REQ-29571-5.11.3.2-001"]
 inductive MediaProxy where
   | httpProxy
   | udpProxy
@@ -53,6 +52,7 @@ def MediaProxy.toString : MediaProxy → String
   | .dcApplicationProxy => "DC_APPLICATION_PROXY"
 
 /-- Parses the wire string of `MediaProxy`. -/
+@[req "REQ-29571-5.11.3.2-001"]
 def MediaProxy.ofString? : String → Option MediaProxy
   | "HTTP_PROXY" => some .httpProxy
   | "UDP_PROXY" => some .udpProxy
@@ -63,7 +63,6 @@ theorem MediaProxy.ofString?_toString (e : MediaProxy) : MediaProxy.ofString? e.
   cases e <;> rfl
 
 /-- Table 5.11.3.3-1: `SecuritySetup`. -/
-@[req "REQ-29571-5.11.3.3-001"]
 inductive SecuritySetup where
   | active
   | passive
@@ -77,6 +76,7 @@ def SecuritySetup.toString : SecuritySetup → String
   | .actpass => "ACTPASS"
 
 /-- Parses the wire string of `SecuritySetup`. -/
+@[req "REQ-29571-5.11.3.3-001"]
 def SecuritySetup.ofString? : String → Option SecuritySetup
   | "ACTIVE" => some .active
   | "PASSIVE" => some .passive
@@ -87,7 +87,6 @@ theorem SecuritySetup.ofString?_toString (e : SecuritySetup) : SecuritySetup.ofS
   cases e <;> rfl
 
 /-- Table 5.11.3.4-1: `BdcUsedBy`. -/
-@[req "REQ-29571-5.11.3.4-001"]
 inductive BdcUsedBy where
   | sender
   | receiver
@@ -99,6 +98,7 @@ def BdcUsedBy.toString : BdcUsedBy → String
   | .receiver => "RECEIVER"
 
 /-- Parses the wire string of `BdcUsedBy`. -/
+@[req "REQ-29571-5.11.3.4-001"]
 def BdcUsedBy.ofString? : String → Option BdcUsedBy
   | "SENDER" => some .sender
   | "RECEIVER" => some .receiver
@@ -108,7 +108,6 @@ theorem BdcUsedBy.ofString?_toString (e : BdcUsedBy) : BdcUsedBy.ofString? e.toS
   cases e <;> rfl
 
 /-- Table 5.11.3.5-1: `AdcEndpointType`. -/
-@[req "REQ-29571-5.11.3.5-001"]
 inductive AdcEndpointType where
   | ue
   | server
@@ -120,6 +119,7 @@ def AdcEndpointType.toString : AdcEndpointType → String
   | .server => "SERVER"
 
 /-- Parses the wire string of `AdcEndpointType`. -/
+@[req "REQ-29571-5.11.3.5-001"]
 def AdcEndpointType.ofString? : String → Option AdcEndpointType
   | "UE" => some .ue
   | "SERVER" => some .server
@@ -129,7 +129,6 @@ theorem AdcEndpointType.ofString?_toString (e : AdcEndpointType) : AdcEndpointTy
   cases e <;> rfl
 
 /-- Table 5.11.3.6-1: `ImsEvent`. -/
-@[req "REQ-29571-5.11.3.6-001"]
 inductive ImsEvent where
   | adcEstablishment
   | adcRelease
@@ -147,6 +146,7 @@ def ImsEvent.toString : ImsEvent → String
   | .adcIwkEstablishment => "ADC_IWK_ESTABLISHMENT"
 
 /-- Parses the wire string of `ImsEvent`. -/
+@[req "REQ-29571-5.11.3.6-001"]
 def ImsEvent.ofString? : String → Option ImsEvent
   | "ADC_ESTABLISHMENT" => some .adcEstablishment
   | "ADC_RELEASE" => some .adcRelease
@@ -222,7 +222,6 @@ theorem ImsReportMode.ofString?_toString (e : ImsReportMode) : ImsReportMode.ofS
   cases e <;> rfl
 
 /-- Table 5.11.3.10-1: `RenderingMode`. -/
-@[req "REQ-29571-5.11.3.10-001"]
 inductive RenderingMode where
   | ueCentric
   | netCentricMf
@@ -236,6 +235,7 @@ def RenderingMode.toString : RenderingMode → String
   | .netCentricDcas => "NET_CENTRIC_DCAS"
 
 /-- Parses the wire string of `RenderingMode`. -/
+@[req "REQ-29571-5.11.3.10-001"]
 def RenderingMode.ofString? : String → Option RenderingMode
   | "UE_CENTRIC" => some .ueCentric
   | "NET_CENTRIC_MF" => some .netCentricMf
@@ -336,7 +336,6 @@ structure AppBindingInfo where
   deriving DecidableEq, Repr
 
 /-- The deprecated `appDcInfo` is only used when the list is absent. -/
-@[req "REQ-29571-5.11.4.5-001"]
 def AppBindingInfo.dcInfos (i : AppBindingInfo) : List AppDcInfo :=
   if i.appDcInfoList.isEmpty then i.appDcInfo.toList else i.appDcInfoList
 
@@ -397,7 +396,7 @@ def ImsReportingOptions.memberExhausted (o : ImsReportingOptions) (sentToUe : Na
 
 /-- Expiry in responses: set by operator policy, and immediate when the single report
 is already in the response. -/
-@[req "REQ-29571-5.11.4.8-006" "REQ-29571-5.11.4.8-007" "REQ-29571-5.11.4.8-008"]
+@[req "REQ-29571-5.11.4.8-006" "REQ-29571-5.11.4.8-008"]
 def ImsReportingOptions.responseExpiryValid (policyNeedsExpiry reportIncluded : Bool)
     (now : DateTime) (o : ImsReportingOptions) : Bool :=
   (!policyNeedsExpiry || o.expiry.isSome) &&
