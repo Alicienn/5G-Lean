@@ -248,13 +248,14 @@ structure OffloadUse where
 
 /-- A received WLAN offload indication is stored, and its E-UTRAN value decides whether the PDN
 connection is offloadable to WLAN. -/
-@[req "REQ-24301-6.4.1.3-007"]
+@[req "REQ-24301-6.4.1.3-007", req "REQ-24301-6.4.3.3-008"]
 def receiveOffload (s : Stored) (indication : Option WlanOffload) : OffloadUse :=
   let kept := indication.or s.wlanOffload
   ⟨{ s with wlanOffload := kept }, kept.map (·.eutran)⟩
 
 /-- APN rate control values, normal and exception, replacing earlier ones. -/
-@[req "REQ-24301-6.4.1.3-010", req "REQ-24301-6.4.1.3-012"]
+@[req "REQ-24301-6.4.1.3-010", req "REQ-24301-6.4.1.3-012", req "REQ-24301-6.4.3.3-010",
+  req "REQ-24301-6.4.3.3-012"]
 def storeApnRates (s : Stored) (normal exception_ : Option Nat) : Stored :=
   { s with apnRate := replace normal s.apnRate
            apnExceptionRate := replace exception_ s.apnExceptionRate }
@@ -265,7 +266,8 @@ def storeApnRatesDedicated (s : Stored) (normal exception_ : Option Nat) : Store
   storeApnRates s normal exception_
 
 /-- Small data rate control values, normal and exception, replacing earlier ones. -/
-@[req "REQ-24301-6.4.2.3-014", req "REQ-24301-6.4.2.3-016"]
+@[req "REQ-24301-6.4.2.3-014", req "REQ-24301-6.4.2.3-016", req "REQ-24301-6.4.3.3-014",
+  req "REQ-24301-6.4.3.3-016"]
 def storeSmallRates (s : Stored) (normal exception_ : Option Nat) : Stored :=
   { s with smallRate := replace normal s.smallRate
            smallExceptionRate := replace exception_ s.smallExceptionRate }
@@ -290,26 +292,26 @@ def useServingPlmnRate (s : Stored) (received : Option Nat) (containersSent : Na
   ⟨kept, withinLimit kept.servingPlmnRate containersSent⟩
 
 /-- The APN rate bounds the uplink user data of the APN, for a default or dedicated activation. -/
-@[req "REQ-24301-6.4.1.3-009", req "REQ-24301-6.4.2.3-009"]
+@[req "REQ-24301-6.4.1.3-009", req "REQ-24301-6.4.2.3-009", req "REQ-24301-6.4.3.3-009"]
 def useApnRate (s : Stored) (received : Option Nat) (sent : Nat) : RateUse :=
   let kept := storeApnRates s received none
   ⟨kept, withinLimit kept.apnRate sent⟩
 
 /-- The additional APN rate for exception data bounds the uplink exception data of the APN. -/
-@[req "REQ-24301-6.4.1.3-011", req "REQ-24301-6.4.2.3-011"]
+@[req "REQ-24301-6.4.1.3-011", req "REQ-24301-6.4.2.3-011", req "REQ-24301-6.4.3.3-011"]
 def useApnExceptionRate (s : Stored) (received : Option Nat) (sent : Nat) : RateUse :=
   let kept := storeApnRates s none received
   ⟨kept, withinLimit kept.apnExceptionRate sent⟩
 
 /-- The small data rate bounds the uplink user data of the PDU session once the connection has
 moved from S1 mode to N1 mode. -/
-@[req "REQ-24301-6.4.1.3-013", req "REQ-24301-6.4.2.3-013"]
+@[req "REQ-24301-6.4.1.3-013", req "REQ-24301-6.4.2.3-013", req "REQ-24301-6.4.3.3-013"]
 def useSmallRate (s : Stored) (received : Option Nat) (movedToN1 : Bool) (sent : Nat) : RateUse :=
   let kept := storeSmallRates s received none
   ⟨kept, !movedToN1 || withinLimit kept.smallRate sent⟩
 
 /-- The additional small data rate for exception data does the same for uplink exception data. -/
-@[req "REQ-24301-6.4.1.3-014", req "REQ-24301-6.4.2.3-015"]
+@[req "REQ-24301-6.4.1.3-014", req "REQ-24301-6.4.2.3-015", req "REQ-24301-6.4.3.3-015"]
 def useSmallExceptionRate (s : Stored) (received : Option Nat) (movedToN1 : Bool)
     (sent : Nat) : RateUse :=
   let kept := storeSmallRates s none received
