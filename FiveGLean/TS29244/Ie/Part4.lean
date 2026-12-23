@@ -73,6 +73,11 @@ inductive PdnTypeValue where
 def PdnTypeValue.code : PdnTypeValue → Nat
   | .ipv4 => 1 | .ipv6 => 2 | .ipv4v6 => 3 | .nonIp => 4 | .ethernet => 5
 
+/-- No sender uses the PDN Type values 0, 6 and 7. -/
+@[req "REQ-29244-8.2.79-003"]
+theorem pdnType_code_range (v : PdnTypeValue) : 1 ≤ v.code ∧ v.code ≤ 5 := by
+  cases v <;> decide
+
 /-! ## 8.2.80 Failed Rule ID -/
 
 /-- Failed Rule ID: the rule type (5 bits) and the rule identifier, whose size is
@@ -82,6 +87,14 @@ def failedRuleId : IeDef := { type := 114, layout := [flags 0x1F, tailOctets] }
 
 /-- Received future rule types are read as 1 (FAR). -/
 def ruleIdType (v : Nat) : Nat := if v ≤ 6 then v else 1
+
+/-- The rule types a sender uses; the others are spare. -/
+@[req "REQ-29244-8.2.80-006"]
+def ruleTypeSendable (v : Nat) : Bool := v ≤ 6
+
+theorem ruleIdType_of_unsendable (v : Nat) (h : ruleTypeSendable v = false) : ruleIdType v = 1 := by
+  simp only [ruleTypeSendable, decide_eq_false_iff_not] at h
+  simp [ruleIdType, h]
 
 /-- Octets of the Rule ID value for each rule type: PDR, FAR, QER, URR, BAR, MAR, SRR. -/
 @[req "REQ-29244-8.2.80-005"]

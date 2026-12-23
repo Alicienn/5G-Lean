@@ -974,6 +974,25 @@ def releaseBufferOnNewInstruction (st : BufferState) (action : BufferReleaseActi
       toForward := processed
       dropped := [] }
 
+/-- What a new Apply Action of the FAR does to the packets held in the buffer: with `BUFF` the
+UP function buffers (again); without it, buffering stops and the held packets are dropped with
+`DROP` and forwarded with `FORW`. -/
+def applyBufferingInstruction (st : BufferState) (a : ApplyAction) : BufferReleaseResult :=
+  if a.buff then
+    { nextState := { st with active := true }, toForward := [], dropped := [] }
+  else if a.drop then releaseBufferOnNewInstruction st .dropAll
+  else if a.forw then releaseBufferOnNewInstruction st .forwardAll
+  else { nextState := st, toForward := [], dropped := [] }
+
+/-- After a release, a FAR that asks for buffering again makes the UP function hold packets
+again. -/
+theorem buffering_resumes (st : BufferState) (x : BufferReleaseAction) (a : ApplyAction)
+    (ha : a.buff = true) (farId : RuleId) (pkt : UserPacket) :
+    (enqueueBufferedPacket
+      (applyBufferingInstruction (releaseBufferOnNewInstruction st x).nextState a).nextState
+      none farId pkt).2 = true := by
+  simp [applyBufferingInstruction, ha, enqueueBufferedPacket]
+
 /-- Enqueuing a packet under capacity keeps it in the buffer until release. -/
 @[req "REQ-29244-5.2.4.2-008"]
 theorem enqueue_keeps_packet_in_buffer (st : BufferState) (farId : RuleId) (pkt : UserPacket)

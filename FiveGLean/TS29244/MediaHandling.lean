@@ -113,6 +113,10 @@ def pduSetInfo (qfi pssn psn size : Nat) (importance : Option Nat) (unmarked : N
     PduSetInfo :=
   ⟨qfi, pssn, psn, decide (psn + 1 = size), importance.getD unmarked⟩
 
+/-- The PDU Set Size in bytes: the total size of all the PDUs of the PDU Set. -/
+@[req "REQ-29244-5.38.3-017"]
+def pduSetSizeBytes (pduSizes : List Nat) : Nat := pduSizes.sum
+
 theorem pduSetInfo_end (q s n u : Nat) (i : Option Nat) :
     (pduSetInfo q s n (n + 1) i u).endPdu = true := by simp [pduSetInfo]
 
@@ -244,6 +248,12 @@ structure MoqControl where
   "REQ-29244-5.38.7.2-005"]
 def moqControl (f : Features) (wantAddress : Bool) : Option MoqControl :=
   if f.moq then some ⟨true, wantAddress⟩ else none
+
+/-- The session establishment or modification response carries the relay address when the CP
+function asked for it. -/
+@[req "REQ-29244-5.38.7.2-009"]
+def relayAddressInResponse (c : MoqControl) (relay : Nat) : Option Nat :=
+  if c.mqrai then some relay else none
 
 /-- The relay marks PDU sets from MoQ metadata and takes the uplink addressed to
 the relay. -/
