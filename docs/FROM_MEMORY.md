@@ -150,3 +150,10 @@ conversion leaves blank).
 | 36.423 | 8.7.4.2, 8.7.6.2 | `FiveGLean.TS36423.EnDc.allocates` | none | the text refers to the E-RAB Setup procedure of TS 36.413; "free resources or ARP pre-emption" is a summary of it | unchecked |
 | 36.423 | 8.6.1.2, 8.7.4.2 | `FiveGLean.TS36423.SeNB.cipherChoice` | none | EEA0 is assumed supported by every UE (TS 33.401), so it is added to the UE's algorithms | unchecked |
 | 36.423 | 9.2.46, 9.2.165, 9.2.47, 9.2.166 | `FiveGLean.TS36423.Ies.capacityClass`, `capacityValue` | none | the text only asks for a linear scale and the range; the formulas (clamped percentage, share left after used or reserved resources) are one choice | unchecked |
+| 31.102 | 4.2.2 | `FiveGLean.TS31102.imsiContent` | - | parity nibble and digit order of the IMSI identity are those of TS 24.008 | unchecked |
+| 31.102 | 4.4.2.3 | `FiveGLean.TS31102.alphaBytes` | - | UCS2 option '80' and the 'FFFF' filler come from the TS 31.101 annex; options '81' and '82' are not modelled | unchecked |
+| 31.102 | 4.2.58 | `FiveGLean.TS31102.berLength` | - | length coding of ISO/IEC 8825-1 (short form, '81', '82') | unchecked |
+| 31.102 | 4.4.6 | `FiveGLean.TS31102.encodeCsgId` | - | the CSG identity has 27 bits (TS 23.003) | unchecked |
+| 31.102 | 4.4.11.11 | `FiveGLean.TS31102.encodeRoutingIndicator` | - | BCD digit order of the routing indicator is that of TS 24.501 | unchecked |
+| 31.102 | 7.1.1.1 | `FiveGLean.TS31102.c3` | - | GSM cipher key conversion function c3 of TS 33.102 | unchecked |
+| 31.102 | B.1 | `FiveGLean.TS31102.pack8` | - | the first raster point is bit 8; the drawing that fixes the order is lost in conversion | unchecked |
