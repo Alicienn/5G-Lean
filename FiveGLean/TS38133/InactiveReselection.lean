@@ -134,12 +134,6 @@ def mustMonitorInactive (campedNormally indicated : Bool) : Bool := campedNormal
 def mustMonitorAtg (campedNormally indicatedNr : Bool) : Bool :=
   mustMonitorInactive campedNormally indicatedNr
 
-@[req "REQ-38133-5.1.1-002" "REQ-38133-5.1A.1-002" "REQ-38133-5.1C.1-002"
-  "REQ-38133-5.1E.1-002"]
-def canIdentifyInactive (carrierAndBandwidth neighbourList : Bool) : Bool :=
-  canIdentify carrierAndBandwidth neighbourList
-
-@[req "REQ-38133-5.1D.1-002"]
 def canIdentifyAtg (carrierAndBandwidth neighbourList : Bool) : Bool :=
   canIdentify carrierAndBandwidth neighbourList
 

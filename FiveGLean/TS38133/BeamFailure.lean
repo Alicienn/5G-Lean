@@ -20,8 +20,6 @@ open RadioLinkMonitoring
 inductive Cell | pcell | pscell | scell | deactivatedPscell
   deriving DecidableEq, Repr
 
-@[req "REQ-38133-8.5.1-001" "REQ-38133-8.5.1-002" "REQ-38133-8.5.1-003"
-  "REQ-38133-8.5.1-004"]
 def detects (_c : Cell) : Bool := true
 
 @[req "REQ-38133-8.5.1-005"]
@@ -54,18 +52,12 @@ theorem candidates_above (q : Int) (m : List (Nat × Int)) (p : Nat × Int)
   have := (List.mem_filter.1 h).2
   simpa using this
 
-@[req "REQ-38133-8.5.1-011"]
-def mayProvideTciInfo (scgDeactivated : Bool) : Bool := scgDeactivated
-
 @[req "REQ-38133-8.5.1-012"]
 def bfdTciStates (afterReconfiguration : Bool) (provided current : List Nat) : List Nat :=
   if afterReconfiguration then provided else current
 
 @[req "REQ-38133-8.5.1.1-001"]
 def defaultClause (ssb : Bool) : String := if ssb then "8.5.2.2" else "8.5.3.2"
-
-@[req "REQ-38133-8.5.11-001"]
-def assessesWithIdc (_idcSolution : Bool) : Bool := true
 
 /-! ## Evaluation (clauses 8.5.2, 8.5.3, 8.5.5 and 8.5.6) -/
 
@@ -106,7 +98,6 @@ def ssbUnrestrictedBeam (sameScs simultaneous : Bool) : Bool :=
   ssbUnrestricted sameScs simultaneous
 
 /-- FR2 band pair with independent beam management: no restriction across bands. -/
-@[req "REQ-38133-8.5.2.3-003" "REQ-38133-8.5.5.3-003"]
 def otherBandUnrestricted (independentBeamManagement : Bool) : Bool := independentBeamManagement
 
 @[req "REQ-38133-8.5.3.3-001" "REQ-38133-8.5.3.3-002" "REQ-38133-8.5.3.3-003"
@@ -123,7 +114,6 @@ def csiUnrestrictedCandidate (sameScsAsSsb simultaneous : Bool) : Bool :=
 def csiPeriodRequiredBeam (sameScsAsSsb simultaneous : Bool) : Bool :=
   csiPeriodRequired sameScsAsSsb simultaneous
 
-@[req "REQ-38133-8.5.3.3-005" "REQ-38133-8.5.3.3-006" "REQ-38133-8.5.6.3-005"]
 def csiWithCsiUnrestrictedBeam (sameSymbol : Bool) : Bool := csiWithCsiUnrestricted sameSymbol
 
 /-! ## Failure instance indication (clause 8.5.4) -/
@@ -195,7 +185,6 @@ theorem transition_settles (t u f s : Nat) (h : s ≤ t) :
   have h' : ¬ t < s := by omega
   simp [transitionOk, transitionPeriodOk, afterTransitionOk, h']
 
-@[req "REQ-38133-8.5.10-005"]
 def tciChangePeriod (first second : Nat) : Nat := tciTransitionPeriod first second
 
 @[req "REQ-38133-8.5.10-006" "REQ-38133-8.5.10-007"]

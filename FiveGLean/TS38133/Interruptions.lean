@@ -72,9 +72,6 @@ def saSCellCountCovered (scells : Nat) : Bool := decide (scells ≤ 7)
 @[req "REQ-38133-8.2.4.2.8-001"]
 def nrdcSCellCountCovered (fr1 fr2 : Nat) : Bool := decide (fr1 ≤ 1 ∧ fr2 ≤ 7)
 
-@[req "REQ-38133-8.2.1.2.3-001" "REQ-38133-8.2.3.2.3-001"]
-def appliesPSCell (psCellConfigured : Bool) : Bool := psCellConfigured
-
 @[req "REQ-38133-8.2.1.2.4-001" "REQ-38133-8.2.3.2.4-001" "REQ-38133-8.2.3.2.20-001"]
 def appliesOneSCell (psCellConfigured : Bool) (scells : Nat) : Bool :=
   psCellConfigured && scells == 1
@@ -141,10 +138,6 @@ switching in FR1 uses the UE's. -/
 @[req "REQ-38133-8.2.1.2.12-003" "REQ-38133-8.2.2.2.9-003" "REQ-38133-8.2.3.2.11-003"
   "REQ-38133-8.2.4.2.9-003"]
 def intraBandSrsTime (_ueTime : SrsTime) : SrsTime := .upTo200
-
-@[req "REQ-38133-8.2.1.2.12-004" "REQ-38133-8.2.2.2.9-004" "REQ-38133-8.2.3.2.11-004"
-  "REQ-38133-8.2.4.2.9-004"]
-def interBandSrsTime (ueTime : SrsTime) : SrsTime := ueTime
 
 /-! ## SRS antenna port switching -/
 
@@ -281,9 +274,6 @@ def sftdShareOk (withRsrp : Bool) (smtcMs interrupted total : Nat) : Bool :=
 def sftdLengthOk (mu observed : Nat) : Bool := within (sftdLength mu) observed
 
 /-! ## PDCCH-ordered RACH towards an LTM cell -/
-
-@[req "REQ-38133-8.2.2.2.20-001" "REQ-38133-8.2.2.2.20-002"]
-def mayInterruptOnRachOccasion (indicatesInterruption : Bool) : Bool := indicatesInterruption
 
 /-! ## ACK/NACKs during E-UTRA CGI identification -/
 

@@ -141,7 +141,6 @@ def csiPeriodRequired (sameScsAsSsb simultaneousDiffNumerology : Bool) : Bool :=
   csiUnrestricted sameScsAsSsb simultaneousDiffNumerology
 
 /-- Another CSI-RS in the same symbol does not restrict the measurement. -/
-@[req "REQ-38133-8.1.3.3-005" "REQ-38133-8.1.3.3-006"]
 def csiWithCsiUnrestricted (_sameSymbol : Bool) : Bool := true
 
 /-! ## Transitions (clause 8.1.4) -/
@@ -158,11 +157,9 @@ theorem transitionPeriod_new (t f s : Nat) (h : s ≤ t) : transitionPeriodOk t 
   simp [transitionPeriodOk, h']
 
 /-- Both evaluations follow the same transition rule. -/
-@[req "REQ-38133-8.1.4-003" "REQ-38133-8.1.4-006" "REQ-38133-8.1.4-008"]
 def transitionAppliesTo (_s : Sync) : Bool := true
 
 /-- A change of the active TCI state applies the new period at once. -/
-@[req "REQ-38133-8.1.4-007"]
 def tciTransitionPeriod (_first second : Nat) : Nat := second
 
 /-- Switching between CD-SSB and NCD-SSB within one period uses the longer one, then the new. -/
@@ -229,10 +226,6 @@ theorem received_pattern3 : receivedOnRlmSymbols 3 = ["PDCCH", "PDSCH"] := rfl
 
 @[req "REQ-38133-8.1.7.3-002"]
 theorem received_pattern2 : receivedOnRlmSymbols 2 = ["PDSCH"] := rfl
-
-/-- With an IDC solution radio link monitoring is still performed. -/
-@[req "REQ-38133-8.1.8-001"]
-def monitorsWithIdc (_idcSolution : Bool) : Bool := true
 
 /-! ## Examples -/
 

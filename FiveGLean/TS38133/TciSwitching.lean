@@ -78,13 +78,6 @@ def oldTciUntil (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
 @[req "REQ-38133-8.10B.3-005" "REQ-38133-8.10C.2-002" "REQ-38133-8.10D.2-002"]
 def oldTciUntilLater (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
 
-@[req "REQ-38133-8.10.2A-003" "REQ-38133-8.10.2A-006" "REQ-38133-8.10B.3-003"
-  "REQ-38133-8.10B.3-006"]
-def macSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
-
-@[req "REQ-38133-8.10C.2-003" "REQ-38133-8.10D.2-003"]
-def ntnMacSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
-
 /-! ### CCA: some SSB occasions may be lost to downlink CCA failures -/
 
 /-- With CCA the SSB wait is `T_first-SSB + T_SSB^LMAC`, where the second term adds occasions
@@ -104,9 +97,6 @@ def ccaOldUntil (n tHarq mu l1RsrpMs firstSsbMs lostMs : Nat) (to_ : Bool) : Nat
 @[req "REQ-38133-8.10A.3-003"]
 def firstSsbOccasion (available : List Nat) (decodeDone : Nat) : Option Nat :=
   available.find? fun t => decide (decodeDone < t)
-
-@[req "REQ-38133-8.10A.3-004" "REQ-38133-8.10A.3-007"]
-def ccaSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
 
 /-! ## DCI and RRC based switching -/
 
@@ -134,13 +124,6 @@ def rrcKnownSlot (n mu rrcMs firstSsbMs : Nat) (toK : Bool) : Nat :=
 def rrcUnknownSlot (n mu rrcMs l1RsrpMs firstSsbMs : Nat) (toUk : Bool) : Nat :=
   rrcTciSlot n mu rrcMs l1RsrpMs firstSsbMs toUk
 
-@[req "REQ-38133-8.10.5-002" "REQ-38133-8.10.5-004" "REQ-38133-8.10B.5-002"
-  "REQ-38133-8.10B.5-004"]
-def rrcSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
-
-@[req "REQ-38133-8.10C.5-002" "REQ-38133-8.10D.2-006"]
-def ntnRrcSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
-
 @[req "REQ-38133-8.10A.5-001" "REQ-38133-8.10A.5-004"]
 def ccaRrcSlot (n mu rrcMs l1RsrpMs firstSsbMs lostMs : Nat) (to_ : Bool) : Nat :=
   n + slots mu (rrcMs + l1RsrpMs + if to_ then firstSsbMs + lostMs else 0)
@@ -148,9 +131,6 @@ def ccaRrcSlot (n mu rrcMs l1RsrpMs firstSsbMs lostMs : Nat) (to_ : Bool) : Nat 
 @[req "REQ-38133-8.10A.5-002" "REQ-38133-8.10A.5-005"]
 def ccaRrcFirstSsb (available : List Nat) (rrcDone : Nat) : Option Nat :=
   firstSsbOccasion available rrcDone
-
-@[req "REQ-38133-8.10A.5-003" "REQ-38133-8.10A.5-006"]
-def ccaRrcSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
 
 /-! ## TCI state list updates -/
 
@@ -171,9 +151,6 @@ def coresetSwitchSlot (n tHarq mu firstSsbMs : Nat) (toK : Bool) : Nat :=
 
 @[req "REQ-38133-8.10E.3.1-002" "REQ-38133-8.10E.3.2-002"]
 def coresetOldUntil (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
-
-@[req "REQ-38133-8.10E.3.1-003" "REQ-38133-8.10E.3.2-003"]
-def coresetSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
 
 /-- A second switch while the first runs: both are complete only when both are. -/
 @[req "REQ-38133-8.10E.3.1-004" "REQ-38133-8.10E.3.2-004"]
@@ -222,10 +199,12 @@ def jointSwitchClause (rsKnown plRsKnown : Bool) : Option String :=
 def aperiodicSrsSlot (n srsOffset : Nat) : Nat := n + srsOffset
 
 @[req "REQ-38133-8.12.5-001" "REQ-38133-8.12A.5-001"]
-def periodicSrsKnownSlot (n mu rrcMs : Nat) : Nat := n + slots mu rrcMs
+def periodicSrsKnownSlot (n mu rrcMs : Nat) (noUlBeamSweeping : Bool) : Nat :=
+  n + slots mu rrcMs + (if noUlBeamSweeping then 1 else 0)
 
 @[req "REQ-38133-8.12.5-002" "REQ-38133-8.12A.5-002"]
-def periodicSrsUnknownSlot (n mu rrcMs l1RsrpMs : Nat) : Nat := n + slots mu (rrcMs + l1RsrpMs)
+def periodicSrsUnknownSlot (n mu rrcMs l1RsrpMs : Nat) (noUlBeamSweeping : Bool) : Nat :=
+  n + slots mu (rrcMs + l1RsrpMs) + (if noUlBeamSweeping then 1 else 0)
 
 /-! ## UE-specific channel bandwidth change (clause 8.13) -/
 
@@ -266,15 +245,8 @@ def plRsKnownSlot (n tHarq mu tPlRsMs : Nat) (maintained : Bool) : Nat :=
 def lowBandScaling (nTotal nAvailable : Nat) : Option (Nat × Nat) :=
   if nAvailable = 0 then none else some (nTotal, nAvailable)
 
-/-- In FR2 with an SSB as target the requirements assume it is maintained. -/
-@[req "REQ-38133-8.14.3-003"]
-def fr2SsbRequirementsApply (maintained : Bool) : Bool := maintained
-
 @[req "REQ-38133-8.14C.3-002"]
 def oldPlRsUntil (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
-
-@[req "REQ-38133-8.14D.3-001"]
-def atgPlRsApplies (fr1 : Bool) : Bool := fr1
 
 @[req "REQ-38133-8.14E.2-001" "REQ-38133-8.14E.3-001"]
 def redCapNtnPlRsClauses : List String := ["8.14C.2", "8.14C.3"]
@@ -298,9 +270,6 @@ def unifiedKnownSlot (n tHarq mu firstSsbMs : Nat) (toK : Bool) : Nat :=
 
 @[req "REQ-38133-8.15.1-006" "REQ-38133-8.15.1-009" "REQ-38133-8.15D.2-003"]
 def unifiedOldUntil (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
-
-@[req "REQ-38133-8.15.1-007" "REQ-38133-8.15.1-010" "REQ-38133-8.15D.2-004"]
-def unifiedSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
 
 @[req "REQ-38133-8.15.1-008"]
 def unifiedUnknownSlot (n tHarq mu l1RsrpMs firstSsbMs : Nat) (toUk : Bool) : Nat :=

@@ -44,10 +44,6 @@ def plRsRelation (identical qclD : Bool) : Bool := identical || qclD
   "REQ-38133-8.24.1-001"]
 def ulSwitchInTime (elapsed delay : Nat) : Bool := completedInTime elapsed delay
 
-@[req "REQ-38133-8.16.1-002" "REQ-38133-8.16D.1-002" "REQ-38133-8.23.1-002"
-  "REQ-38133-8.24.1-002"]
-def plRsInState (plRs : Option Nat) : Option Nat := plRs
-
 @[req "REQ-38133-8.16.1-003" "REQ-38133-8.16.1-004" "REQ-38133-8.16.1-005"
   "REQ-38133-8.16D.1-003"]
 def ulApplies (identical qclD : Bool) : Bool := plRsRelation identical qclD
@@ -78,9 +74,6 @@ def unknownUlSlot (n tHarq mu : Nat) (t : UlTarget) : Nat :=
 
 @[req "REQ-38133-8.16.3-006" "REQ-38133-8.24.3-006"]
 def oldUlTciUntil (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
-
-@[req "REQ-38133-8.16.3-007" "REQ-38133-8.23.3-005" "REQ-38133-8.24.3-007"]
-def fr2SsbPlRsMustBeMaintained (maintained : Bool) : Bool := maintained
 
 @[req "REQ-38133-8.16.4-001" "REQ-38133-8.16D.4-001"]
 def dciUlSlot (ackLastSymbol beamAppSymbols symbolsPerSlot : Nat) : Nat :=
@@ -144,10 +137,6 @@ def dualBothUnknownSlot (n tHarq mu : Nat) (a b : DlTarget) : Nat :=
 
 @[req "REQ-38133-8.21.3-005" "REQ-38133-8.22.3-006"]
 def oldDlTciUntil (n tHarq mu : Nat) : Nat := oldStateUntil n tHarq mu
-
-@[req "REQ-38133-8.21.3-006" "REQ-38133-8.21.3-007" "REQ-38133-8.22.3-007"
-  "REQ-38133-8.22.3-008"]
-def dualSsbQclOk (typeAorC : Bool) : Bool := ssbQclOk typeAorC
 
 @[req "REQ-38133-8.22.3-004"]
 def multiPciKnownSlot (n tHarq mu firstSsbMs : Nat) (toK : Bool) : Nat :=
