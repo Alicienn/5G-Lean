@@ -22,7 +22,7 @@ open FiveGLean.TS24301.Attach
 /-- A MUSIM UE attached for emergency bearer services that initiates tracking area updating:
 the network does not indicate support of NAS signalling connection release or of the paging
 indication for voice services. -/
-@[req "REQ-24301-5.5.3.1-001" "REQ-24301-5.5.3.1-002" "REQ-24301-5.5.3.1-003"]
+@[req "REQ-24301-5.5.3.1-002" "REQ-24301-5.5.3.1-003"]
 def tauMusimEmergencyRestrictionA (musim emergencyAttached : Bool) (offered : AcceptSupport) :
     AcceptSupport :=
   if musim && emergencyAttached then
@@ -98,7 +98,6 @@ structure TauCounters where
   deriving DecidableEq, Repr
 
 /-- The attempt counter is incremented (clause 5.5.3.2.6). -/
-@[req "REQ-24301-5.5.3.1-016"]
 def TauCounters.increment (c : TauCounters) : TauCounters := { c with tau := c.tau + 1 }
 
 /-- Follow-up of a failed attempt, depending on the counter (limit of five attempts). -/
@@ -108,7 +107,6 @@ inductive TauFollowUp where
   deriving DecidableEq, Repr
 
 /-- The action depends on the value of the attempt counter. -/
-@[req "REQ-24301-5.5.3.1-017"]
 def tauFollowUp (c : TauCounters) : TauFollowUp :=
   if c.tau < 5 then .retryAfterT3411 else .waitT3402
 
@@ -123,7 +121,7 @@ inductive TauResetEvent where
   deriving DecidableEq, Repr
 
 /-- Events that always reset the counter. -/
-@[req "REQ-24301-5.5.3.1-018" "REQ-24301-5.5.3.1-019" "REQ-24301-5.5.3.1-020" "REQ-24301-5.5.3.1-021"]
+@[req "REQ-24301-5.5.3.1-019" "REQ-24301-5.5.3.1-020" "REQ-24301-5.5.3.1-021"]
 def resetsTauCounter : TauResetEvent → Bool
   | .procedureCompleted => true
   | .combinedCompletedEpsOnly cause => cause == 2 || cause == 18
@@ -132,7 +130,7 @@ def resetsTauCounter : TauResetEvent → Bool
 
 /-- Events that reset the counter only in EMM-REGISTERED.ATTEMPTING-TO-UPDATE or
 EMM-REGISTERED.ATTEMPTING-TO-UPDATE-MM. -/
-@[req "REQ-24301-5.5.3.1-022" "REQ-24301-5.5.3.1-023" "REQ-24301-5.5.3.1-024" "REQ-24301-5.5.3.1-025"]
+@[req "REQ-24301-5.5.3.1-023" "REQ-24301-5.5.3.1-024" "REQ-24301-5.5.3.1-025"]
 def resetsTauCounterWhenAttempting (attempting : Bool) : TauResetEvent → Bool
   | .newTrackingAreaEntered => attempting
   | .t3402Expired => attempting
@@ -141,9 +139,15 @@ def resetsTauCounterWhenAttempting (attempting : Bool) : TauResetEvent → Bool
 
 /-- The counter of attempts to stop T3411 and the counter of attempts while T3402 runs are
 reset when T3402 is started or when the attempt counter is reset. -/
-@[req "REQ-24301-5.5.3.1-026"]
 def TauCounters.resetCompanions (c : TauCounters) : TauCounters :=
   { c with stopT3411Attempts := 0, tauWhileT3402 := 0 }
+
+/-- The two companion counters are reset when T3402 is started or when the tracking area updating
+attempt counter is reset. -/
+@[req "REQ-24301-5.5.3.1-026"]
+def TauCounters.resetCompanionsOn (t3402Started attemptCounterReset : Bool) (c : TauCounters) :
+    TauCounters :=
+  if t3402Started || attemptCounterReset then c.resetCompanions else c
 
 /-- Resetting the attempt counter clears it and its companions. -/
 def TauCounters.reset (c : TauCounters) : TauCounters :=
@@ -166,7 +170,7 @@ inductive ImplEvent where
 
 /-- Power on, USIM insertion, entering EMM-CONNECTED mode and failures due to the abnormal
 cases b, c, d, k (extended wait time ignored) or ka (extended wait time CP data ignored). -/
-@[req "REQ-24301-5.5.3.1-027" "REQ-24301-5.5.3.1-028" "REQ-24301-5.5.3.1-029" "REQ-24301-5.5.3.1-030"]
+@[req "REQ-24301-5.5.3.1-028" "REQ-24301-5.5.3.1-029" "REQ-24301-5.5.3.1-030"]
 def resetsImplCounterA : ImplEvent → Bool
   | .poweredOn => true
   | .usimInserted => true
