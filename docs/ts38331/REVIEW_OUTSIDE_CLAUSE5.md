@@ -92,6 +92,12 @@ Outside the links, `Framework.Compliant` required zero spare bits from later
 versions too (8.4).
 
 Two links were removed (UNLINKED.md) and several sentences now share one
-declaration, so 796 links remain outside clause 5: 750 right in the third
-review, to be counter-checked, and 46 new or rewritten ones that another reader
-has to read.
+declaration, so 796 links remain outside clause 5.
+
+The validation tool then turned out to have shown the wrong context for sentences
+that occur several times in a clause. The 69 links concerned were read again with
+the right context: 68 right, 1 hollow (6.3.2-428, a rule for intra-slot PDCCH
+repetition applied to every pair of linked search spaces), fixed. After
+it, 748 of the 796 links are right in the third review, still to be
+counter-checked, and 48 new or rewritten ones have to be read by another reader.
+

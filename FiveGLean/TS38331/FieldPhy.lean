@@ -261,8 +261,7 @@ def symbolBitmap (extendedCp : Bool) (bits : List Bool) : List Bool :=
 @[req "REQ-38331-6.3.2-426"]
 def searchSpaceIdValid (id : Nat) : Bool := id != 0
 
-/-- The two search spaces of intra-slot repetition have the same monitoring
-pattern. -/
+/-- The monitoring pattern of a search space set. -/
 structure SearchSpaceSet where
   periodicity : Nat
   offset : Nat
@@ -270,13 +269,15 @@ structure SearchSpaceSet where
   deriving Repr, DecidableEq
 
 @[req "REQ-38331-6.3.2-427" "REQ-38331-6.3.2-428"]
-def repetitionValid (a b : SearchSpaceSet) : Bool :=
-  a.periodicity == b.periodicity && a.offset == b.offset && a.duration == b.duration
+def repetitionValid (intraSlot : Bool) (a b : SearchSpaceSet) : Bool :=
+  !intraSlot
+    || (a.periodicity == b.periodicity && a.offset == b.offset && a.duration == b.duration)
 
-theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid a b = true) : a = b := by
+theorem repetition_same_set (a b : SearchSpaceSet) (h : repetitionValid true a b = true) :
+    a = b := by
   obtain ⟨p, o, d⟩ := a
   obtain ⟨q, r, e⟩ := b
-  simp only [repetitionValid, Bool.and_eq_true, beq_iff_eq] at h
+  simp only [repetitionValid, Bool.not_true, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at h
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   simp [h1, h2, h3]
 
