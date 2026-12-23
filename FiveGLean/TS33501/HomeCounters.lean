@@ -19,13 +19,53 @@ open FiveGLean.Crypto.Kdf
 
 /-! ## PDCP COUNT check (clause 6.13) -/
 
-/-- The UE answers a Counter Check request with its COUNT values. -/
-@[req "REQ-33501-6.13-001"]
-def ueCounterCheckResponse (counts : List (Nat × Nat)) : List (Nat × Nat) := counts
+/-- The most significant parts of the PDCP COUNT values, one per radio bearer
+(bearer identity, value). -/
+abbrev BearerCounts := List (Nat × Nat)
 
-/-- The gNB may release or report when the values differ from its own. -/
+/-- The UE compares the values of the Counter Check message with those of its own radio
+bearers and answers with its value for every bearer where they differ. A bearer the
+request does not list counts as different. -/
+@[req "REQ-33501-6.13-001"]
+def ueCounterCheckResponse (request mine : BearerCounts) : BearerCounts :=
+  mine.filter fun b => List.lookup b.1 request != some b.2
+
+/-- What the gNB does with the answer: nothing when it carries no value, else it may
+release the connection or report the difference for traffic analysis. -/
+inductive CounterCheckOutcome where
+  | ends
+  | mayReleaseOrReport
+  deriving DecidableEq, Repr
+
 @[req "REQ-33501-6.13-002"]
-def gnbOnCounterCheck (mine theirs : List (Nat × Nat)) : Bool := mine != theirs
+def gnbOnCounterCheckResponse (response : BearerCounts) : CounterCheckOutcome :=
+  if response.isEmpty then .ends else .mayReleaseOrReport
+
+/-- No difference, no value in the answer, and the procedure ends. -/
+theorem counter_check_agree_ends (request mine : BearerCounts)
+    (h : ∀ b ∈ mine, List.lookup b.1 request = some b.2) :
+    gnbOnCounterCheckResponse (ueCounterCheckResponse request mine) = .ends := by
+  have : ueCounterCheckResponse request mine = [] := by
+    unfold ueCounterCheckResponse
+    rw [List.filter_eq_nil_iff]
+    intro b hb
+    simp [h b hb]
+  simp [gnbOnCounterCheckResponse, this]
+
+/-- A bearer whose value differs from the request is reported, so inserted packets that
+moved its COUNT are noticed. -/
+theorem counter_check_difference_reported (request mine : BearerCounts) (b : Nat × Nat)
+    (hb : b ∈ mine) (h : List.lookup b.1 request ≠ some b.2) :
+    b ∈ ueCounterCheckResponse request mine ∧
+      gnbOnCounterCheckResponse (ueCounterCheckResponse request mine) = .mayReleaseOrReport := by
+  have hm : b ∈ ueCounterCheckResponse request mine := by
+    unfold ueCounterCheckResponse
+    exact List.mem_filter.mpr ⟨hb, by simpa using h⟩
+  refine ⟨hm, ?_⟩
+  unfold gnbOnCounterCheckResponse
+  cases hr : ueCounterCheckResponse request mine with
+  | nil => rw [hr] at hm; cases hm
+  | cons _ _ => rfl
 
 /-! ## The two counters -/
 
@@ -74,15 +114,87 @@ theorem AusfCounter.use_increases (c c' c'' : AusfCounter) (a b : Nat) (h0 : c.n
 theorem AusfCounter.suspends_at_end : (AusfCounter.use ⟨some 0xFFFF⟩).map (·.2.next) = some none := by
   decide
 
+/-- The values the AUSF issues in `n` consecutive uses (fewer once it has suspended). -/
+def AusfCounter.issued : Nat → AusfCounter → List Nat
+  | 0, _ => []
+  | n + 1, c =>
+    match c.use with
+    | some (v, c') => v :: c'.issued n
+    | none => []
+
+/-- A suspended counter issues nothing. -/
+theorem AusfCounter.issued_none (n : Nat) : AusfCounter.issued n ⟨none⟩ = [] := by
+  cases n <;> simp [AusfCounter.issued, AusfCounter.use]
+
+/-- Every value issued from a counter at `w` is at least `w`. -/
+theorem AusfCounter.issued_ge (n : Nat) : ∀ (c : AusfCounter) (w : Nat), c.next = some w →
+    ∀ x ∈ c.issued n, w ≤ x := by
+  induction n with
+  | zero => intro c w _ x hx; simp [AusfCounter.issued] at hx
+  | succ n ih =>
+    intro c w hw x hx
+    simp only [AusfCounter.issued, AusfCounter.use, hw] at hx
+    by_cases hv : w < 0xFFFF
+    · simp only [hv, ↓reduceIte, List.mem_cons] at hx
+      rcases hx with rfl | hx
+      · exact Nat.le_refl _
+      · have := ih ⟨some (w + 1)⟩ (w + 1) rfl x hx
+        omega
+    · simp only [hv, ↓reduceIte, AusfCounter.issued_none, List.mem_cons, List.not_mem_nil,
+        or_false] at hx
+      omega
+
+/-- The AUSF never issues the same counter twice for one K_AUSF and never one above
+`0xFFFF`: the values form a strictly increasing list, so no value wraps back to an earlier
+one. -/
+theorem AusfCounter.issued_pairwise (n : Nat) : ∀ (c : AusfCounter),
+    (c.issued n).Pairwise (· < ·) := by
+  induction n with
+  | zero => intro c; simp [AusfCounter.issued]
+  | succ n ih =>
+    intro c
+    cases hn : c.next with
+    | none => simp [AusfCounter.issued, AusfCounter.use, hn]
+    | some w =>
+      simp only [AusfCounter.issued, AusfCounter.use, hn]
+      by_cases hv : w < 0xFFFF
+      · simp only [hv, ↓reduceIte, List.pairwise_cons]
+        refine ⟨?_, ih _⟩
+        intro x hx
+        have := AusfCounter.issued_ge n ⟨some (w + 1)⟩ (w + 1) rfl x hx
+        omega
+      · simp [hv, AusfCounter.issued_none]
+
+/-- Every value issued is a 16-bit counter. -/
+theorem AusfCounter.issued_le (n : Nat) : ∀ (c : AusfCounter), (∀ w, c.next = some w → w ≤ 0xFFFF) →
+    ∀ x ∈ c.issued n, x ≤ 0xFFFF := by
+  induction n with
+  | zero => intro c _ x hx; simp [AusfCounter.issued] at hx
+  | succ n ih =>
+    intro c hc x hx
+    cases hn : c.next with
+    | none => simp [AusfCounter.issued, AusfCounter.use, hn] at hx
+    | some w =>
+      have hw := hc w hn
+      simp only [AusfCounter.issued, AusfCounter.use, hn] at hx
+      by_cases hv : w < 0xFFFF
+      · simp only [hv, ↓reduceIte, List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · exact hw
+        · exact ih ⟨some (w + 1)⟩ (by intro w' h; simp at h; omega) x hx
+      · simp only [hv, ↓reduceIte, AusfCounter.issued_none, List.mem_cons, List.not_mem_nil,
+          or_false] at hx
+        omega
+
 /-- The UE side. -/
 structure UeCounter where
   stored : Nat := 0
   deriving DecidableEq, Repr
 
-/-- The UE accepts a message only with a greater counter and a valid MAC, and
+/-- The UE accepts a message only with a greater 16-bit counter and a valid MAC, and
 only then stores the value. -/
 def UeCounter.accept (u : UeCounter) (counter : Nat) (macOk : Bool) : Option UeCounter :=
-  if u.stored < counter ∧ macOk = true then some ⟨counter⟩ else none
+  if u.stored < counter ∧ counter ≤ 0xFFFF ∧ macOk = true then some ⟨counter⟩ else none
 
 /-- A new K_AUSF sets the UE counter to 0. -/
 @[req "REQ-33501-6.14.2.3-002" "REQ-33501-6.15.2.2-002"]
@@ -109,6 +221,49 @@ theorem UeCounter.no_replay (u u' : UeCounter) (c : Nat) (m m' : Bool)
 /-- A failed MAC check leaves the stored counter unchanged. -/
 theorem UeCounter.bad_mac (u : UeCounter) (c : Nat) : u.accept c false = none := by
   simp [UeCounter.accept]
+
+/-- An accepted message raises the stored counter. -/
+theorem UeCounter.accept_increases (u u' : UeCounter) (c : Nat) (m : Bool)
+    (h : u.accept c m = some u') : u.stored < u'.stored := by
+  unfold UeCounter.accept at h
+  split at h
+  · simp only [Option.some.injEq] at h
+    subst h
+    rename_i hh
+    exact hh.1
+  · simp at h
+
+/-- The UE processes a list of messages with valid MACs in order. -/
+def UeCounter.acceptAll (u : UeCounter) : List Nat → Option UeCounter
+  | [] => some u
+  | c :: cs => (u.accept c true).bind fun u' => u'.acceptAll cs
+
+/-- Without loss, a UE above no issued value accepts them all, in the order issued. -/
+theorem UeCounter.acceptAll_sorted : ∀ (l : List Nat) (u : UeCounter), l.Pairwise (· < ·) →
+    (∀ x ∈ l, u.stored < x ∧ x ≤ 0xFFFF) → (u.acceptAll l).isSome = true := by
+  intro l
+  induction l with
+  | nil => intro u _ _; simp [UeCounter.acceptAll]
+  | cons c cs ih =>
+    intro u hp hb
+    obtain ⟨hlt, hp'⟩ := List.pairwise_cons.mp hp
+    have hc := hb c (List.mem_cons_self ..)
+    have ha : u.accept c true = some ⟨c⟩ := by
+      simp [UeCounter.accept, hc.1, hc.2]
+    simp only [UeCounter.acceptAll, ha, Option.bind_some]
+    apply ih _ hp'
+    intro x hx
+    exact ⟨hlt x hx, (hb x (List.mem_cons_of_mem _ hx)).2⟩
+
+/-- Right after a new K_AUSF (UE at 0, AUSF at 1) the UE accepts every protected message the
+AUSF issues, and each only once (`UeCounter.no_replay`). -/
+theorem counters_in_step (n : Nat) :
+    (UeCounter.onNewKausf.acceptAll (AusfCounter.onNewKausf.issued n)).isSome = true := by
+  apply UeCounter.acceptAll_sorted _ _ (AusfCounter.issued_pairwise n _)
+  intro x hx
+  have h1 := AusfCounter.issued_ge n AusfCounter.onNewKausf 1 rfl x hx
+  have h2 := AusfCounter.issued_le n AusfCounter.onNewKausf (by intro w hw; simp [AusfCounter.onNewKausf] at hw; omega) x hx
+  exact ⟨by simp [UeCounter.onNewKausf]; omega, h2⟩
 
 /-- Both counters are associated with K_AUSF, kept as long as it, sent with the
 MAC that used them, and stored by the UE on the USIM when it has the extended 5G

@@ -81,11 +81,15 @@ theorem unknown_purpose_refused (now : Nat) (l : List Consent) (s : String) :
     mayProcess now l s none = false := rfl
 
 /-- Revocation is notified to subscribers, who stop accepting requests, tell the
-processing functions to halt and may delete or quarantine the data. -/
+processing functions to halt and may delete or quarantine the data. A later
+revocation never postpones an earlier one, so consent cannot become effective
+again. -/
 @[req "REQ-33501-V.4-001" "REQ-33501-V.4-002" "REQ-33501-V.4-003" "REQ-33501-V.4-004"]
 def revoke_consent (t : Nat) (subscriber purpose : String) (stored : List Consent) : List Consent :=
   stored.map fun c =>
-    if c.subscriber == subscriber && c.purpose == purpose then { c with revokedAt := some t } else c
+    if c.subscriber == subscriber && c.purpose == purpose then
+      { c with revokedAt := some (match c.revokedAt with | some r => min r t | none => t) }
+    else c
 
 @[req "REQ-33501-V.4-005" "REQ-33501-V.4-006"]
 theorem revocation_stops_processing (t now : Nat) (s p : String) (l : List Consent)
@@ -94,7 +98,7 @@ theorem revocation_stops_processing (t now : Nat) (s p : String) (l : List Conse
   intro c _
   by_cases hc : (c.subscriber == s && c.purpose == p) = true
   · rw [ite_eq_left hc]
-    simp [effective, Nat.not_lt.mpr h]
+    cases c.revokedAt <;> simp [effective] <;> omega
   · rw [ite_eq_right hc]
     simp only [Bool.and_eq_true] at hc ⊢
     exact fun hh => hc hh.1
