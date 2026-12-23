@@ -44,8 +44,7 @@ structure WindowTb where
 
 /-- `F` is the largest position reached in the circular buffer over the transmissions, each
 `min(k0 + E, N_cb)`. -/
-@[req "REQ-38214-5.1.3-017" "REQ-38214-5.1.3-018" "REQ-38214-5.1.3-019"
-  "REQ-38214-5.1.3-020"]
+@[req "REQ-38214-5.1.3-017"]
 def bufferUse (ncb : Nat) (transmissions : List (Nat × Nat)) : Nat :=
   transmissions.foldl (fun m t => max m (min (t.1 + t.2) ncb)) 0
 
@@ -62,15 +61,14 @@ theorem bufferUse_le (ncb : Nat) (l : List (Nat × Nat)) : bufferUse ncb l ≤ n
     omega
 
 /-- `μ'` is the subcarrier spacing of the widest configured BWP, the largest one on a tie. -/
-@[req "REQ-38214-5.1.3-022" "REQ-38214-5.1.3-023" "REQ-38214-5.1.3-024"]
+@[req "REQ-38214-5.1.3-022" "REQ-38214-5.1.3-023"]
 def widestMu (bwps : List (Nat × Nat)) : Nat :=
   (bwps.foldl (fun (best : Nat × Nat) b =>
     if best.1 < b.1 ∨ (best.1 = b.1 ∧ best.2 < b.2) then b else best) (0, 0)).2
 
 /-- `2^max(0,μ-μ') · Σ ⌊C'/L⌋ · x · F > ⌈X/4⌉ · TBS_LBRM / R_LBRM` with `R_LBRM = 2/3`: the UE
 need not handle the transport blocks. -/
-@[req "REQ-38214-5.1.3-008" "REQ-38214-5.1.3-012" "REQ-38214-5.1.3-025"
-  "REQ-38214-5.1.3-026"]
+@[req "REQ-38214-5.1.3-008" "REQ-38214-5.1.3-012" "REQ-38214-5.1.3-025"]
 def overLbrmLimit (mu muWide maxLayers tbsLbrm : Nat) (tbs : List WindowTb) : Bool :=
   let used := (tbs.map fun t => t.codeBlocks / t.symbols * t.inWindow * t.bufferPerBlock).sum
   decide ((maxLayers + 3) / 4 * tbsLbrm * 3 < 2 ^ (mu - muWide) * used * 2)
@@ -85,8 +83,7 @@ theorem overLbrmLimit_mono (mu muWide x a b : Nat) (tbs : List WindowTb) (h : a 
 
 /-- A transport block of `A` bits in `C` code blocks of which `C'` are scheduled counts
 `C' · ⌊A/C⌋` bits. -/
-@[req "REQ-38214-5.1.3-039" "REQ-38214-5.1.3-040" "REQ-38214-5.1.3-041"
-  "REQ-38214-5.1.3-042"]
+@[req "REQ-38214-5.1.3-039" "REQ-38214-5.1.3-053"]
 def scheduledBits (a c cScheduled : Nat) : Nat := cScheduled * (a / c)
 
 /-- Scheduling all code blocks never counts more than the transport block. -/
@@ -101,8 +98,7 @@ structure CellSlot where
 
 /-- `Σ_j (Σ_m V_{j,m}) / T_slot(j) ≤ DataRate` in Mbit/s, with `T_slot = 10^-3 / 2^μ` seconds.
 Two occasions of one transport block are listed twice. -/
-@[req "REQ-38214-5.1.3-029" "REQ-38214-5.1.3-037" "REQ-38214-5.1.3-038"
-  "REQ-38214-5.1.3-043"]
+@[req "REQ-38214-5.1.3-029" "REQ-38214-5.1.3-038"]
 def withinDataRate (cells : List CellSlot) (rateMbps : Nat) : Bool :=
   decide ((cells.map fun c => c.tbBits.sum * 2 ^ c.mu).sum ≤ rateMbps * 1000)
 
@@ -119,8 +115,7 @@ def perCellApplies (processingType2 fdmMbs : Bool) (mcsTable : Fin 4) (mcs : Nat
   processingType2 || fdmMbs || decide (w < mcs)
 
 /-- `(Σ_m V_m) / (L · T_s) ≤ DataRateCC` with `T_s = 10^-3 / (2^μ · 14)`. -/
-@[req "REQ-38214-5.1.3-048" "REQ-38214-5.1.3-052" "REQ-38214-5.1.3-053"
-  "REQ-38214-5.1.3-057"]
+@[req "REQ-38214-5.1.3-052"]
 def withinCellRate (mu symbols : Nat) (tbBits : List Nat) (rateMbps : Nat) : Bool :=
   decide (tbBits.sum * (2 ^ mu * 14) ≤ rateMbps * 1000 * symbols)
 
@@ -132,7 +127,6 @@ theorem withinCellRate_mono (mu l l' : Nat) (b : List Nat) (r : Nat) (h : l ≤ 
 
 /-- `L` of two time multiplexed occasions is the length of one of them; with frequency
 multiplexed unicast and MBS it is the number of symbols of their union. -/
-@[req "REQ-38214-5.1.3-049" "REQ-38214-5.1.3-050"]
 def limitSymbols (occasionSymbols : Nat) (fdmUnion : Option Nat) : Nat :=
   fdmUnion.getD occasionSymbols
 

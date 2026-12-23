@@ -144,6 +144,7 @@ Witnesses are in `FiveGLean/TS33501/SuciCompute.lean`. Spec version used: TS 33.
 | [F38212-9](F38212-9-hop-split-overflow.md) | TS 38.212 6.2.7, frequency hopping without UL-SCH | spec error | low |
 | [F38212-10](F38212-10-dai-width-format-02.md) | TS 38.212 7.3.1.1.3, downlink assignment index | contradiction | low |
 | [F38214-1](F38214-1-restriction-vector-group.md) | TS 38.214 5.2.2.2.1a, `G_a(x1, x2)` | spec error | low |
+| [F38214-2](F38214-2-activated-tci-state-count.md) | TS 38.214 5.1.5, activation of TCI states | inconsistency | low |
 
 ### TS 29.222 (prefix F29222)
 

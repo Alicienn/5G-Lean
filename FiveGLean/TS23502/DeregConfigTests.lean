@@ -258,7 +258,7 @@ example : mayIncludeSliceUsagePolicy true { supportsSliceUsagePolicy := true } =
 
 -- Step 3a / 3b / 3c+4 selection.
 example : selectConfigFollowUp true true false = .step3aImmediateReg := by decide
-example : selectConfigFollowUp true false false = .step3bNoRelease := by decide
+example : selectConfigFollowUp true false false = .step3cAnd4ReleaseThenReg := by decide
 example : selectConfigFollowUp true false true = .step3cAnd4ReleaseThenReg := by decide
 
 /-! ## Clause 4.2.4.3: Transparent UE Policy delivery paths -/

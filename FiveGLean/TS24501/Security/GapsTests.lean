@@ -26,10 +26,10 @@ def full2 : SecCtx := { full with kamf := [9] }
 #guard (Records.replaceFirst ⟨true, [full]⟩ false true full2).recs == [full2, full]
 #guard (Records.replaceFirst ⟨true, [full]⟩ false false full2).recs == [full2]
 #guard (Records.replaceFirst ⟨true, [full]⟩ true true full2).recs == [full2]
-#guard (markBothInvalid true true true true ⟨some full, true⟩ ⟨some full, true⟩).1.valid == false
-#guard (markBothInvalid true false true true ⟨some full, true⟩ ⟨some full, true⟩).1.valid == true
+#guard (markBothInvalid true true true true false ⟨some full, true⟩ ⟨some full, true⟩).1.valid == false
+#guard (markBothInvalid true false true true false ⟨some full, true⟩ ⟨some full, true⟩).1.valid == true
 -- F2: not deregistered over both accesses
-#guard (markBothInvalid true true false true ⟨some full, true⟩ ⟨some full, true⟩).1.valid == true
+#guard (markBothInvalid true true false true false ⟨some full, true⟩ ⟨some full, true⟩).1.valid == true
 -- F3: abort of the initial registration is a trigger
 #guard (storeBoth true true false true ⟨none, false⟩ ⟨none, false⟩ (some full) (some full) false false).1.valid
 #guard !(storeBoth true true false false ⟨none, false⟩ ⟨none, false⟩ (some full) (some full) false false).1.valid
@@ -47,8 +47,8 @@ def full2 : SecCtx := { full with kamf := [9] }
 #guard ueIntraN1Checked true false full none == (full, true)
 #guard (ueIntraN1Checked true true full none).2 == false
 -- F5: failed change deletes the mapped context
-#guard (s1ToN1Failed true true (Store.takeMappedIntoUse st ⟨⟨.mapped, 2⟩, [3], none, Tx.fresh, Rx.fresh, none⟩ ⟨1, 1⟩)).current == some full
-#guard (s1ToN1Failed false true (Store.takeMappedIntoUse st ⟨⟨.mapped, 2⟩, [3], none, Tx.fresh, Rx.fresh, none⟩ ⟨1, 1⟩)).current.map (·.ksi.tsc) == some .mapped
+#guard (s1ToN1Failed true true false (Store.takeMappedIntoUse st ⟨⟨.mapped, 2⟩, [3], none, Tx.fresh, Rx.fresh, none⟩ ⟨1, 1⟩)).current == some full
+#guard (s1ToN1Failed false true false (Store.takeMappedIntoUse st ⟨⟨.mapped, 2⟩, [3], none, Tx.fresh, Rx.fresh, none⟩ ⟨1, 1⟩)).current.map (·.ksi.tsc) == some .mapped
 -- F7, F8: counts of the mapped EPS context
 def cnt : SecCtx := { full with tx := ⟨⟨5, 7⟩⟩, rx := ⟨some ⟨2, 3⟩, []⟩ }
 #guard (amfMappedEps (fun k _ => k) cnt).2 == (⟨2, 3⟩, ⟨5, 7⟩)
@@ -94,7 +94,7 @@ def cnt : SecCtx := { full with tx := ⟨⟨5, 7⟩⟩, rx := ⟨some ⟨2, 3⟩
 #guard onIntegrityFailure false false true true (.serviceRequest false) == .smcOnly
 #guard onIntegrityFailure false false true true (.serviceRequest true) == .serviceReject9
 #guard rinmrForContainer false true && rinmrForContainer true false && !rinmrForContainer false false
-#guard releaseAfterService (fun n : Nat => n == 1) [1, 2, 3] == [1]
+#guard releaseAfterService true (fun n : Nat => n == 1) [1, 2, 3] == [1]
 #guard nullAllowed true false false (.initialRegistration true)
 -- F21: a normal initial registration never gets the null algorithms
 #guard !nullAllowed true false false (.initialRegistration false)

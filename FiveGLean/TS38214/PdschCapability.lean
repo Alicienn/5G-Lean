@@ -47,7 +47,6 @@ def twoCommonDecodable (eRedCap tcRnti : Bool) (mu prbs : Nat) : Bool :=
 
 /-- A PDSCH overlapping with PBCH in the PCell in other PRBs: decoded with MCCH-RNTI, not
 expected with G-RNTI. -/
-@[req "REQ-38214-5.1-031" "REQ-38214-5.1-032" "REQ-38214-5.1-033"]
 def decodedWithPbch (mcch : Bool) : Bool := mcch
 
 /-- In inactive state a UE able to time multiplex decodes one unicast and one multicast PDSCH
@@ -62,7 +61,6 @@ def connectedPerSlot (unicastCapability unicast groupcast : Nat) : Bool :=
   decide (unicast + groupcast ≤ unicastCapability)
 
 /-- A C-RNTI PDSCH is decoded during autonomous SI acquisition. -/
-@[req "REQ-38214-5.1-037"]
 def decodedDuringAutonomousSi (cRnti : Bool) : Bool := cRnti
 
 /-! ### HARQ-ACK order -/
@@ -79,7 +77,6 @@ structure Ack where
 /-- A later PDSCH does not have its HARQ-ACK end before the one of an earlier PDSCH starts, when
 the two are in different slots (same priority) or have different priorities. Different
 `coresetPoolIndex` values with the capability are exempt. -/
-@[req "REQ-38214-5.1-013" "REQ-38214-5.1-014"]
 def ackOrderAllowed (exempt : Bool) (earlier later : Ack) : Bool :=
   exempt || !decide (later.last < earlier.first ∧
     (later.slot ≠ earlier.slot ∨ later.priority ≠ earlier.priority))
