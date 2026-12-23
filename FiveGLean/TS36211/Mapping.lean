@@ -64,17 +64,20 @@ def sidelinkSchemes : Channel → List Scheme
   | .psdch | .psbch | .psccch => [.qpsk]
   | _ => []
 
-/-- NPUSCH: format 1 single tone BPSK or QPSK, multi tone QPSK; format 2 BPSK. -/
+/-- NPUSCH: format 1 single tone BPSK or QPSK, multi tone QPSK or 16QAM; format 2 BPSK. -/
 @[req "REQ-36211-10.1.3.2-001"]
 def npuschSchemes : Channel → List Scheme
   | .npusch1Single => [.bpsk, .qpsk]
-  | .npusch1Multi => [.qpsk]
+  | .npusch1Multi => [.qpsk, .qam16]
   | .npusch2 => [.bpsk]
   | _ => []
 
-/-- NB-IoT downlink channels use QPSK. -/
+/-- NB-IoT downlink: NPDSCH uses QPSK or 16QAM (Table 10.2.3-1), NPBCH and NPDCCH QPSK. -/
 @[req "REQ-36211-10.2.3.2-001" "REQ-36211-10.2.4.2-001" "REQ-36211-10.2.5.3-001"]
-def narrowbandDlSchemes : List Scheme := [.qpsk]
+def narrowbandDlSchemes : Channel → List Scheme
+  | .npdsch => [.qpsk, .qam16]
+  | .npbch | .npdcch => [.qpsk]
+  | _ => []
 
 /-! ## PUCCH symbols (Tables 5.4.1-1 and 5.4.2-1) -/
 
