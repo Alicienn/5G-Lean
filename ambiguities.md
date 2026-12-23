@@ -7841,6 +7841,19 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Status**: open
 - **Decided by**: author, 2026-12-22
 
+### AMB-2927202: TS 29.272 Delete Subscriber Data and the additional default APNs
+
+- **TS / clause**: TS 29.272, clauses 5.2.2.2.2, 7.3.34, 7.3.206 and 7.3.244
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: ambiguity
+- **Issue**: clause 5.2.2.2.2 forbids the MME to delete the PDN subscription context associated with "the default APN configuration", in the singular. Clauses 7.3.34, 7.3.206 and 7.3.244 allow up to three default APN configurations, one per PDN type category, and call the additional ones "another default APN".
+- **Interpretation chosen**: the refusal applies to every default APN configuration (Context-Identifier, Additional-Context-Identifier and Third-Context-Identifier).
+- **Alternatives**: only the configuration named by Context-Identifier is protected.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS29272.deleteResult`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
+
 ### AMB-3847301: Multicast Distribution Setup answered with a context message
 
 - **TS / clause**: TS 38.473, clause 8.14.10.3
