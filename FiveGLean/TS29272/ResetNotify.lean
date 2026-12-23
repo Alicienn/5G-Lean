@@ -21,6 +21,8 @@ def resetReasons : List String := ["restart", "planned outage", "shared subscrip
 /-- A Reset-Request. -/
 structure Rsr where
   hssIdentity : String
+  /-- Realm of the HSS (Origin-Realm): Reset-IDs are unique within it only. -/
+  hssRealm : String := ""
   /-- Leading digits of the IMSIs of the affected subscribers. -/
   userIds : List String := []
   resetIds : List String := []
@@ -66,6 +68,7 @@ def resetPayload (userIds : List String) (addData deleteData : Bool) : Rsr :=
 structure Record where
   imsi : String
   hssIdentity : String
+  hssRealm : String := ""
   resetIds : List String := []
   confirmed : Bool := true
   deriving DecidableEq, Repr
@@ -76,11 +79,13 @@ Answer. -/
   "REQ-29272-5.2.4.1.1-011"]
 def rsaResult (c : ResultCode) : ResultAvps := c.avps
 
-/-- Which records are impacted: by Reset-ID when the feature is supported and received,
+/-- Which records are impacted: by Reset-ID and HSS realm when the feature is supported and
+received,
 otherwise by the HSS identity of the request, narrowed by the User-Id list if present. -/
 @[req "REQ-29272-5.2.4.1.2-010"]
 def impacted (supportsResetId : Bool) (q : Rsr) (r : Record) : Bool :=
-  if supportsResetId && !q.resetIds.isEmpty then r.resetIds.any (· ∈ q.resetIds)
+  if supportsResetId && !q.resetIds.isEmpty then
+    r.hssRealm == q.hssRealm && r.resetIds.any (· ∈ q.resetIds)
   else r.hssIdentity == q.hssIdentity &&
     (q.userIds.isEmpty || q.userIds.any (userIdMatches · r.imsi))
 
@@ -93,6 +98,12 @@ def applyReset (supportsResetId : Bool) (q : Rsr) (canUpdate : Record → Bool) 
   if !impacted supportsResetId q r then r
   else if !q.hasSubscriptionData && !q.hasDeletion then { r with confirmed := false }
   else if canUpdate r then r else { r with confirmed := false }
+
+/-- A Reset-ID of another HSS realm impacts nothing, even if the string is the same. -/
+theorem impacted_other_realm (q : Rsr) (r : Record) (h : q.resetIds.isEmpty = false)
+    (hr : r.hssRealm ≠ q.hssRealm) : impacted true q r = false := by
+  have h' : (r.hssRealm == q.hssRealm) = false := by simpa using hr
+  simp [impacted, h, h']
 
 /-- Records that the reset does not impact are untouched. -/
 theorem applyReset_unimpacted (s : Bool) (q : Rsr) (f : Record → Bool) (r : Record)
@@ -399,17 +410,25 @@ theorem noaCheck_registered (r : HssRecord) (q : Nor) (h : noaCheck true r q = .
   unfold noaCheck at h
   cases hi : q.interface <;> simp [hi] at h ⊢ <;> exact h
 
-/-- A new PDN GW is stored for the APN if it is subscribed and dynamically allocated, otherwise
+/-- A new PDN GW is stored for the APN if it is subscribed and dynamically allocated, or if it
+is not subscribed but the subscription holds the wild card APN; otherwise
 DIAMETER_UNABLE_TO_COMPLY. -/
 @[req "REQ-29272-5.2.5.1.3-005"]
-def storePgw (r : HssRecord) (apn pgw : String) (subscribed dynamic : Bool) :
+def storePgw (r : HssRecord) (apn pgw : String) (subscribed dynamic wildcard : Bool) :
     HssRecord × ResultCode :=
-  if subscribed && dynamic then
+  if (subscribed && dynamic) || (!subscribed && wildcard) then
     ({ r with dynamicPgw := (apn, pgw) :: r.dynamicPgw.filter (·.1 != apn) }, .success)
   else (r, .unableToComply)
 
 theorem storePgw_reject (r : HssRecord) (a p : String) (d : Bool) :
-    storePgw r a p false d = (r, .unableToComply) := rfl
+    storePgw r a p false d false = (r, .unableToComply) := rfl
+
+/-- A subscribed APN with a static PDN GW is never overwritten, wild card or not. -/
+theorem storePgw_static (r : HssRecord) (a p : String) (w : Bool) :
+    storePgw r a p true false w = (r, .unableToComply) := rfl
+
+theorem storePgw_wildcard (r : HssRecord) (a p : String) (d : Bool) :
+    (storePgw r a p false d true).2 = .success := rfl
 
 /-- The emergency PGW is stored without an APN. -/
 @[req "REQ-29272-5.2.5.1.3-006"]
