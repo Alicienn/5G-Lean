@@ -1793,3 +1793,22 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-084	FiveGLean.TS38214.CsiCqiSi
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-089	FiveGLean.TS38214.CsiCqiSignal.twoGroupSignal	7a559ddb43b3cb14	d0490ab0ce05fa75	2f892fe5c763f973	referenceSignal W2 fun l => x (Fin.natAdd v1 l)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-122	FiveGLean.TS38214.CsiRefResource.cjtRatio	8fe20147c9577725	08f5547f9f627ce9	4ef7a5c13ae3366f	(n0 * linearOffset, nTrp)
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.5.1-097	FiveGLean.TS38214.CsiCqiSignal.selectedSignal	ffbb4253c0f014c1	409b5fd2ba713e02	ed1c5d649c9d6c07	W (j, p) l
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-002	FiveGLean.TS38214.CsiMeasurement.setSizeValid	f0e8be8f7e5127de	45d4dacad2a53739	7b54c843f03dbd53	decide (1 ≤ k ∧ k ≤ 32)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-007	FiveGLean.TS38214.CsiMeasurement.srsRsrpOffsetValid	bd3fe1e4d969de02	06a969d31e47a981	844187465deb71cb	decide (1 ≤ offset)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-010	FiveGLean.TS38214.CsiMeasurement.periodicCliQcl	e32d618d362e5141	df7b0b1492ccd240	3999ce1def51cc8f	| true, true => .configured
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-011	FiveGLean.TS38214.CsiMeasurement.periodicCliQcl	917206b145b7b27b	df7b0b1492ccd240	3999ce1def51cc8f	| false, false => .latestReception
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-012	FiveGLean.TS38214.CsiMeasurement.periodicCliQcl	81b76c419c247ea3	df7b0b1492ccd240	3999ce1def51cc8f	| false, true => .indicated
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-014	FiveGLean.TS38214.CsiMeasurement.activeCliWithinCapability	d1695a517864a32c	fc6290b65599d2b9	e251f942a8c57117	decide (active ≤ reported)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-016	FiveGLean.TS38214.CsiMeasurement.CliActivity.window	03db81cecd99800f	ad66377ebb650ee0	fee623006ce7f753	(max e (l.getD 0), p)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-017	FiveGLean.TS38214.CsiMeasurement.CliActivity.window	77b83001a61e22d1	ad66377ebb650ee0	fee623006ce7f753	(max e (l.getD 0), p)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-018	FiveGLean.TS38214.CsiMeasurement.CliActivity.window	138473a370c3bbb8	ad66377ebb650ee0	fee623006ce7f753	| .semiPersistent a d => (a, d)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.6-019	FiveGLean.TS38214.CsiMeasurement.CliActivity.window	a68d0abc35ad9e11	ad66377ebb650ee0	fee623006ce7f753	| .periodic c r => (c, r)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-002	FiveGLean.TS38214.CsiMeasurement.setSizeValid	a8dd972d6343bdf9	45d4dacad2a53739	7b54c843f03dbd53	decide (1 ≤ k ∧ k ≤ 64)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-013	FiveGLean.TS38214.CsiMeasurement.placementAllowed	c6748eb967828acd	6cc5ede82739f7c0	4ca5fffb5b2d058f	| .acrossDlUl => false
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-015	FiveGLean.TS38214.CsiMeasurement.uniformQcl	8d1d53434429041a	03bac72b3f64d3d9	7db667e7340f660f	configured.all id || configured.all (!·)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-016	FiveGLean.TS38214.CsiMeasurement.periodicCliQcl	8154ac0787e1390d	df7b0b1492ccd240	3999ce1def51cc8f	| true, false => .invalid
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-019	FiveGLean.TS38214.CsiMeasurement.activeCliWithinCapability	75fae6d1dc62ab69	fc6290b65599d2b9	e251f942a8c57117	decide (active ≤ reported)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-020	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	6f67e296ee0a72be	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-021	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	b5aca09e6766c955	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-022	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	9b863abb729c4153	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.7-024	FiveGLean.TS38214.CsiMeasurement.CliActivity.active	8d6e72a5b1878fe3	bdfcab01c07270ac	b85515d569d3c35b	a.window.1 ≤ t ∧ t ≤ a.window.2
