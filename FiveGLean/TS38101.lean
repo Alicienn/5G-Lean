@@ -25,6 +25,7 @@ import FiveGLean.TS38101.Refsens
 import FiveGLean.TS38101.Relaxation
 import FiveGLean.TS38101.RxBlocking
 import FiveGLean.TS38101.RxGeneral
+import FiveGLean.TS38101.SensitivityVariants
 import FiveGLean.TS38101.Sidelink
 import FiveGLean.TS38101.SidelinkMpr
 import FiveGLean.TS38101.SignalQuality

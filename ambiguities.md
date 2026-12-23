@@ -7935,3 +7935,16 @@ Note on AMB-3810: the V3 review (review/reports/ts38214-csi-mcs-dmrs.json, findi
 - **Affected Lean declarations**: `FiveGLean.TS38473.Mbs.allocateF1U`.
 - **Status**: open
 - **Decided by**: formalisation thread, 2026-12-22.
+
+### AMB-3810114: Shared spectrum reference sensitivity refers to a table that does not exist
+
+- **TS / clause**: TS 38.101-1, clause 7.3F.1 (REQ-38101-1-7.3F.1-002)
+- **Version**: Release 19 version from specs/specs.lock
+- **Kind**: editorial
+- **Issue**: Later clauses are to use "the REFSENS value in Table 7.3G.2-1", but clause 7.3G (Tx diversity) has no such table. The shared spectrum table is Table 7.3F.2-1.
+- **Interpretation chosen**: The reference is to Table 7.3F.2-1.
+- **Alternatives**: none reasonable.
+- **CR reference**: none
+- **Affected Lean declarations**: `FiveGLean.TS38101.sharedSpectrumReference`
+- **Status**: open
+- **Decided by**: author, 2026-12-23
