@@ -111,8 +111,7 @@ def JointTable.meaning {α : Type} (t : JointTable) (row : List Nat) (cell bwp :
 
 /-- A row of a valid table has one entry per indexed cell, the `i`-th entry is
 for the `i`-th cell, and it is read on the indicated bandwidth part. -/
-@[req "REQ-38331-6.3.2-465" "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467"
-  "REQ-38331-6.3.2-470"]
+@[req "REQ-38331-6.3.2-466" "REQ-38331-6.3.2-467" "REQ-38331-6.3.2-470"]
 theorem JointTable.entry_per_cell {α : Type} (t : JointTable) (h : t.Valid = true)
     (hn : t.cells.Nodup) (row : List Nat) (hr : row ∈ t.rows) (i : Nat) (hi : i < t.cells.length)
     (bwp : Nat) (applicable : Nat → Nat → Nat → Option α) :
@@ -121,6 +120,23 @@ theorem JointTable.entry_per_cell {α : Type} (t : JointTable) (h : t.Valid = tr
         = (row[i]?).bind (applicable t.cells[i] bwp) := by
   refine ⟨by simpa using List.all_eq_true.mp h row hr, ?_⟩
   simp [JointTable.meaning, JointTable.entryFor, hn.idxOf_getElem i hi]
+
+/-- What a row of the joint rate matching table indicates for a cell: the bitmap
+at the position of the cell among the scheduled cells with a rate match pattern
+group, applied on the indicated bandwidth part, the most significant bit for
+`rateMatchPatternGroup1` and the least significant one for
+`rateMatchPatternGroup2`. `none` for another cell, or for a row without one entry
+per such cell. -/
+@[req "REQ-38331-6.3.2-465"]
+def JointTable.rateMatchIndication (t : JointTable) (row : List Nat) (cell bwp : Nat) :
+    Option (Nat × Bool × Bool) :=
+  if row.length = t.cells.length then
+    t.meaning row cell bwp fun _ part bitmap =>
+      some (part, bitmap / 2 % 2 == 1, bitmap % 2 == 1)
+  else none
+
+#guard (JointTable.mk [] [(5, true), (7, false), (9, true)]).rateMatchIndication [2, 1] 9 3
+  = some (3, false, true)
 
 /-- The bandwidth parts that a row of a joint TDRA table has an index for: cell
 by cell in the order of the list, by increasing BWP identity within a cell. -/

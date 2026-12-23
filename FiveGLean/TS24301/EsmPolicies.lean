@@ -26,10 +26,14 @@ structure Header where
   ebi : Option Nat
   deriving DecidableEq, Repr
 
-/-- A transaction request from the UE or network; the relay's report carries a bearer. -/
-@[req "REQ-24301-6.3.2-001", req "REQ-24301-6.3.2-002"]
-def transactionRequest (pti : Nat) (remoteReportBearer : Option Nat) : Header :=
-  ⟨some pti, remoteReportBearer⟩
+/-- A transaction request: a valid PTI and no EPS bearer identity. -/
+@[req "REQ-24301-6.3.2-001"]
+def transactionRequest (pti : Nat) : Header := ⟨some pti, none⟩
+
+/-- The remote UE report of a ProSe UE-to-network relay: a valid PTI and a valid EPS bearer
+identity. -/
+@[req "REQ-24301-6.3.2-002"]
+def remoteReportRequest (pti ebi : Nat) : Header := ⟨some pti, some ebi⟩
 
 /-- The response to a transaction: the same PTI, no bearer, except the remote report response
 which echoes the relay's bearer. -/
@@ -46,7 +50,7 @@ inductive Trigger where
 
 /-- The network's bearer context request: a valid bearer identity, the PTI only when triggered
 by a transaction. -/
-@[req "REQ-24301-6.3.2-006", req "REQ-24301-6.3.2-007", req "REQ-24301-6.3.2-008"]
+@[req "REQ-24301-6.3.2-006", req "REQ-24301-6.3.2-008"]
 def bearerRequest (ebi : Nat) : Trigger → Header
   | .transaction p => ⟨some p, some ebi⟩
   | _ => ⟨none, some ebi⟩
@@ -57,15 +61,27 @@ theorem bearerRequest_noPti (ebi : Nat) :
     (bearerRequest ebi .internal).pti = none ∧ (bearerRequest ebi .controlPlaneData).pti = none :=
   ⟨rfl, rfl⟩
 
-/-- The UE's response, and its data triggered request: the bearer identity, no PTI. -/
-@[req "REQ-24301-6.3.2-011", req "REQ-24301-6.3.2-012"]
+/-- The UE's response: the bearer identity it received, no PTI. -/
+@[req "REQ-24301-6.3.2-011"]
 def bearerResponse (received : Header) : Header := ⟨none, received.ebi⟩
+
+/-- A request the UE initiates for the transport of user data via the control plane: a valid
+bearer identity and no PTI. -/
+@[req "REQ-24301-6.3.2-012"]
+def ueDataRequest (ebi : Nat) : Header := ⟨none, some ebi⟩
 
 /-! ## Abort and retransmission after mobility -/
 
-/-- A TAI change outside the TAI list aborts the ESM procedure, restarted after the update. -/
+/-- What the UE does with an ongoing ESM procedure on a TAI change. -/
+inductive EsmAbort where
+  | abortAndReinitiateAfterTau
+  deriving DecidableEq, Repr
+
+/-- A change to a TAI outside the TAI list aborts the procedure, which is initiated again after a
+successful tracking area update. -/
 @[req "REQ-24301-6.3.3-001"]
-def abortsOnTaiChange (taiChanged inList : Bool) : Bool := taiChanged && !inList
+def onTaiChange (taiChanged inList : Bool) : Option EsmAbort :=
+  if taiChanged && !inList then some .abortAndReinitiateAfterTau else none
 
 /-- Why the lower layers could not deliver the message. -/
 inductive Failure where
@@ -91,11 +107,18 @@ inductive Sm where
   | otherRequest
   deriving DecidableEq, Repr
 
-/-- With congestion control active the network may reject with #26, not the bearer resource
-modification; the back-off time is stored per UE and APN. -/
-@[req "REQ-24301-6.3.5-001", req "REQ-24301-6.3.5-002", req "REQ-24301-6.3.5-003"]
-def mayReject26 (active : Bool) (r : Sm) : Option Nat :=
-  if active && r != .bearerModification then some 26 else none
+/-- What congestion control lets the network do, with the ESM cause. -/
+structure CongestionPowers where
+  rejectRequest : Option Nat
+  disconnectExisting : Option Nat
+  deriving DecidableEq, Repr
+
+/-- With APN congestion control active the network may reject session management requests with
+#26, except a bearer resource modification, or disconnect existing PDN connections with it. -/
+@[req "REQ-24301-6.3.5-003"]
+def apnCongestion (active : Bool) (r : Sm) : CongestionPowers :=
+  { rejectRequest := if active && r != .bearerModification then some 26 else none
+    disconnectExisting := if active then some 26 else none }
 
 /-- The UE memorizes the APN it used to establish the connection. -/
 @[req "REQ-24301-6.3.5-004", req "REQ-24301-6.3.6-005"]
@@ -108,8 +131,8 @@ def apnBlocked (cause : Nat) (t3396 localRunning : Bool) : Bool :=
   cause = 26 && !t3396 && localRunning
 
 /-- Group specific control follows the APN mechanism. -/
-@[req "REQ-24301-6.3.5A-001", req "REQ-24301-6.3.5A-002"]
-def groupReject (groupActive : Bool) (r : Sm) : Option Nat := mayReject26 groupActive r
+@[req "REQ-24301-6.3.5A-002"]
+def groupCongestion (groupActive : Bool) (r : Sm) : CongestionPowers := apnCongestion groupActive r
 
 /-- The content of a back-off in a reject. -/
 structure Backoff where
@@ -162,8 +185,20 @@ def maySend (limit : Option Nat) (sent : Nat) : Bool := limit.all (sent < ·)
 def servingPlmnInfo (info : Option Nat) (registeredOtherPlmn : Bool) : Option Nat :=
   if registeredOtherPlmn then none else info
 
-/-- The UE reports both supports, and exception data parameters only go to UEs that did. -/
-@[req "REQ-24301-6.3.9-003", req "REQ-24301-6.3.9-004", req "REQ-24301-6.3.9-005"]
+/-- The support indications of a UE. -/
+inductive RateSupport where
+  | apnRateControl
+  | additionalExceptionData
+  deriving DecidableEq, Repr
+
+/-- A UE supporting APN rate control indicates it, with the additional rate control for exception
+data reporting. -/
+@[req "REQ-24301-6.3.9-003"]
+def supportIndications (supportsApnRate : Bool) : List RateSupport :=
+  if supportsApnRate then [.apnRateControl, .additionalExceptionData] else []
+
+/-- Exception data parameters only go to UEs that indicated their support. -/
+@[req "REQ-24301-6.3.9-004", req "REQ-24301-6.3.9-005"]
 def exceptionParameters (ueSupportsException : Bool) (params : Option Nat) : Option Nat :=
   if ueSupportsException then params else none
 
@@ -174,10 +209,15 @@ structure Status where
   remaining : Nat
   deriving DecidableEq, Repr
 
+/-- On the change to N1 mode the UE stores the current status of each APN of the connections to be
+transferred. -/
+@[req "REQ-24301-6.3.9-006"]
+def statusOnLeave (current : List Status) (toTransfer : List Nat) : List Status :=
+  current.filter fun x => x.apn ∈ toTransfer
+
 /-- Back in S1 mode the status is used while valid for a transferred connection; releasing all
 its PDU sessions in N1 mode deletes it. -/
-@[req "REQ-24301-6.3.9-006", req "REQ-24301-6.3.9-007", req "REQ-24301-6.3.9-008",
-  req "REQ-24301-6.3.9-009"]
+@[req "REQ-24301-6.3.9-007", req "REQ-24301-6.3.9-008", req "REQ-24301-6.3.9-009"]
 def statusOnReturn (s : List Status) (transferred : List Nat) (now : Nat) : List Status :=
   s.filter fun x => x.apn ∈ transferred && now < x.validUntil
 
@@ -210,11 +250,22 @@ def reportsChange (networkSupports : Bool) : Bool := networkSupports
 
 /-! ## Reliable Data Service -/
 
-/-- The UE requests it, for control plane only connections; the network's acceptance comes in the
-default bearer activation and then binds the connection to RDS. -/
-@[req "REQ-24301-6.3.11-001", req "REQ-24301-6.3.11-002", req "REQ-24301-6.3.11-003"]
-def rdsAccepted (requested controlPlaneOnly networkAccepts : Bool) : Bool :=
-  requested && controlPlaneOnly && networkAccepts
+/-- A UE supporting the Reliable Data Service may request it during attach and UE requested PDN
+connectivity. -/
+@[req "REQ-24301-6.3.11-001"]
+def mayRequestRds (supports : Bool) (p : Procedure) : Bool :=
+  supports && (p == .attach || p == .pdnConnectivity)
+
+/-- It may only be used on a "Control plane only" connection, or one using control plane CIoT EPS
+optimization that the MME does not move to the user plane. -/
+@[req "REQ-24301-6.3.11-002"]
+def rdsUsable (controlPlaneOnly cpCiot movedToUserPlane : Bool) : Bool :=
+  controlPlaneOnly || (cpCiot && !movedToUserPlane)
+
+/-- The answer to a request, carried in the ACTIVATE DEFAULT EPS BEARER CONTEXT REQUEST. -/
+@[req "REQ-24301-6.3.11-003"]
+def rdsAnswerInActivation (requested networkAccepts : Bool) : Option Bool :=
+  if requested then some networkAccepts else none
 
 /-- With acceptance the connection carries only RDS, without it no RDS. -/
 @[req "REQ-24301-6.3.11-004"]
@@ -222,17 +273,11 @@ def mayTransfer (accepted rdsData : Bool) : Bool := accepted == rdsData
 
 /-! ## UAS services -/
 
-/-- What the UE sends for a USS connection. -/
-structure Uas where
-  caaId : Option Nat
-  ussAddress : Option Nat
-  uavcId : Option Nat
-  deriving DecidableEq, Repr
-
-/-- The options a UAS UE includes. -/
-@[req "REQ-24301-6.3.13.2-001", req "REQ-24301-6.3.13.2-003", req "REQ-24301-6.3.13.3-001"]
-def uasOptions (supports : Bool) (caa uss uavc : Option Nat) : Option Uas :=
-  if supports then some ⟨caa, uss, uavc⟩ else none
+/-- A UE supporting UAS services may give the USS address from the upper layers in the protocol
+configuration options during attach and UE requested PDN connectivity. -/
+@[req "REQ-24301-6.3.13.2-003"]
+def ussAddressOption (supportsUas : Bool) (fromUpper : Option Nat) (p : Procedure) : Option Nat :=
+  if supportsUas && (p == .attach || p == .pdnConnectivity) then fromUpper else none
 
 /-- After UUAA-SM the network may re-authenticate through a bearer modification. -/
 @[req "REQ-24301-6.3.13.2-004"]
@@ -245,8 +290,8 @@ structure Revocation where
   released : Bool
   deriving DecidableEq, Repr
 
-/-- A UAS UE may support no-transmit zones and passes the latest information down. -/
-@[req "REQ-24301-6.3.13.5-001", req "REQ-24301-6.3.13.5-002"]
+/-- A UE supporting no-transmit zones passes its latest assistance information down. -/
+@[req "REQ-24301-6.3.13.5-002"]
 def ntzToLower (supports : Bool) (latest : Option Nat) : Option Nat :=
   if supports then latest else none
 

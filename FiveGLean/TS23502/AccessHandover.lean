@@ -35,6 +35,12 @@ def mustRegister (registered : List Access) (target : Access) : Bool :=
 def mustRegisterViaN3iwf (registered : List Access) : Bool :=
   mustRegister registered .untrustedNon3gpp
 
+/-- Over trusted non-3GPP access, the registration via untrusted access is substituted by the
+registration via trusted access (clause 4.12a.2.2). -/
+@[req "REQ-23502-4.9.3.0-004"]
+def mustRegisterViaTnap (registered : List Access) : Bool :=
+  mustRegister registered .trustedNon3gpp
+
 /-- A PDU Session context held by AMF and SMF. -/
 structure Session where
   id : Nat
@@ -64,23 +70,69 @@ def move (s : Session) (target : Access) (applicable : Nat → Bool) : Move :=
 
 /-- A moved session is not released: its SM context and policy association are
 kept. -/
-@[req "REQ-23502-4.9.2.2-003" "REQ-23502-4.9.2.2-004" "REQ-23502-4.9.2.3.1-004"
-  "REQ-23502-4.9.2.3.1-005"]
 theorem move_keeps (s : Session) (t : Access) (p : Nat → Bool) :
     (move s t p).releaseCommandToUe = false ∧
     (move s t p).session.smContextAtAmf = s.smContextAtAmf ∧
     (move s t p).session.policyAssociation = s.policyAssociation := ⟨rfl, rfl, rfl⟩
 
 /-- Also for the N3IWF variants: no release command and no policy deletion. -/
-@[req "REQ-23502-4.9.2.4.1-003" "REQ-23502-4.9.2.4.1-004" "REQ-23502-4.9.2.3.2-003"
-  "REQ-23502-4.9.2.3.2-004"]
 theorem move_noRelease (s : Session) (t : Access) (p : Nat → Bool) :
     (move s t p).releaseCommandToUe = false ∧ (move s t p).policyDeleted = false :=
   ⟨rfl, rfl⟩
 
+/-- A step of the release of the source access (clauses 4.3.4.2, 4.3.4.3 and 4.12.7). -/
+inductive ReleaseStep where
+  /-- Release of the resources of the source AN. -/
+  | anResources
+  /-- N4 release of the source user plane. -/
+  | n4
+  /-- The PDU Session Release Command to the UE. -/
+  | commandToUe
+  /-- Step 11: the release of the SM context between AMF and SMF. -/
+  | releaseSmContext
+  /-- `Npcf_SMPolicyControl_Delete`. -/
+  | policyDelete
+  deriving DecidableEq, Repr
+
+/-- All the steps of an ordinary release. -/
+def fullRelease : List ReleaseStep :=
+  [.anResources, .n4, .commandToUe, .releaseSmContext, .policyDelete]
+
+/-- The SMF releases the source access of a moved session when its user plane is active there:
+the session is not released, so no release command goes to the UE, step 11 is not executed, and
+the SM context and the policy association stay. -/
+@[req "REQ-23502-4.9.2.2-003" "REQ-23502-4.9.2.2-004" "REQ-23502-4.9.2.3.1-004"
+  "REQ-23502-4.9.2.3.1-005"]
+def sourceReleaseSteps (userPlaneActive : Bool) : List ReleaseStep :=
+  if userPlaneActive then
+    fullRelease.filter fun s => s != .commandToUe && s != .releaseSmContext && s != .policyDelete
+  else []
+
+/-- The same release when the source or target access is served through another PLMN. -/
+@[req "REQ-23502-4.9.2.4.1-003" "REQ-23502-4.9.2.4.1-004" "REQ-23502-4.9.2.3.2-003"
+  "REQ-23502-4.9.2.3.2-004"]
+def homeRoutedSourceReleaseSteps (userPlaneActive : Bool) : List ReleaseStep :=
+  sourceReleaseSteps userPlaneActive
+
+/-- `Nsmf_PDUSession_Update Request` of the H-SMF towards the V-SMF of the source side. -/
+structure HsmfReleaseRequest where
+  /-- The UE is not to be notified. -/
+  ueNotToBeNotified : Bool
+  deriving DecidableEq, Repr
+
+/-- The H-SMF says in the update request that the UE shall not be notified. -/
+@[req "REQ-23502-4.9.2.4.2-003"]
+def hsmfReleaseRequest : HsmfReleaseRequest :=
+  { ueNotToBeNotified := true }
+
+/-- The release in the source V-SMF does not delete the policy association at the PCF. -/
+@[req "REQ-23502-4.9.2.4.2-005"]
+def vplmnSourceReleaseSteps (userPlaneActive : Bool) : List ReleaseStep :=
+  sourceReleaseSteps userPlaneActive
+
 /-- In the home routed case the H-SMF marks the update so that the UE is not
 notified, the V-SMF sends no release command and the policy is not deleted. -/
-@[req "REQ-23502-4.9.2.4.2-003" "REQ-23502-4.9.2.4.2-004" "REQ-23502-4.9.2.4.2-005"]
+@[req "REQ-23502-4.9.2.4.2-004"]
 def vsmfSendsRelease (ueNotToBeNotified : Bool) : Bool := !ueNotToBeNotified
 
 /-- Home routed QoS information: the H-SMF returns all flows for the target and
@@ -93,8 +145,8 @@ def roamingFlows (flows : List Nat) (hsmfApplicable vplmnAccepts : Nat → Bool)
 /-- With EPS interworking the update response also carries the EPS bearer
 contexts and the linked EBI. -/
 @[req "REQ-23502-4.9.2.3.1-003"]
-def epsInfo (eligible : Bool) (s : Session) : Option (List Nat) :=
-  if eligible then some s.epsBearers else none
+def epsInfo (eligible : Bool) (s : Session) (linkedEbi : Nat) : Option (List Nat × Nat) :=
+  if eligible then some (s.epsBearers, linkedEbi) else none
 
 /-- Steps 2 and 3 are repeated for every session to move. -/
 @[req "REQ-23502-4.9.2.1-005" "REQ-23502-4.9.2.2-005" "REQ-23502-4.9.2.3.1-006"
@@ -103,10 +155,12 @@ def moveAll (ss : List Session) (toMove : Session → Bool) (target : Access)
     (applicable : Nat → Bool) : List Session :=
   ss.map fun s => if toMove s then (move s target applicable).session else s
 
-/-- Repetition for the N3IWF variants. -/
+/-- Steps 2 and 3 for every session to be moved from 3GPP access to untrusted non-3GPP
+access. -/
 @[req "REQ-23502-4.9.2.4.1-005" "REQ-23502-4.9.2.4.2-006"]
-def moveAllN3iwf (ss : List Session) (applicable : Nat → Bool) : List Session :=
-  moveAll ss (fun s => s.access == .threeGpp) .untrustedNon3gpp applicable
+def moveAllN3iwf (ss : List Session) (toMove : Session → Bool) (applicable : Nat → Bool) :
+    List Session :=
+  moveAll ss (fun s => toMove s && s.access == .threeGpp) .untrustedNon3gpp applicable
 
 /-- No session is lost by moving. -/
 theorem moveAll_length (ss : List Session) (f : Session → Bool) (t : Access)
@@ -118,30 +172,25 @@ access, where Control Plane CIoT optimisation is not supported. -/
 def mayMove (s : Session) (target : Access) : Bool :=
   target == .threeGpp || !s.controlPlaneOnly
 
-/-- A procedure that fails, for example on policy or AN resource rejection, does
-not release the PDU Session. -/
+/-- Why a handover between accesses fails. -/
+inductive HoFailure where
+  /-- Not allowed by policy. -/
+  | policy
+  /-- The access network rejected the resource setup. -/
+  | anResourceRejected
+  deriving DecidableEq, Repr
+
+/-- When a handover between 3GPP and non-3GPP access that the UE triggered fails, the network
+keeps the PDU Session: it stays on its source access, with no release command and no policy
+deletion. -/
 @[req "REQ-23502-4.9.2.0-001"]
-def onFailure (s : Session) : Session := s
+def afterFailedHandover (s : Session) (_why : HoFailure) : Move :=
+  ⟨s, false, [], false⟩
 
 /-- Handover may be triggered by radio conditions or user interaction. -/
 inductive Trigger where
   | radio
   | user
   deriving DecidableEq, Repr
-
-/-- Trusted non-3GPP access follows clause 4.9.2 with the substitutions of TNAP
-for the untrusted access, TNGF for N3IWF, clause 4.12a.2.2 for registration and
-clause 4.12a.5 for session activation. -/
-@[req "REQ-23502-4.9.3.0-001" "REQ-23502-4.9.3.0-002" "REQ-23502-4.9.3.0-003"
-  "REQ-23502-4.9.3.0-004"]
-def substitute : Access → String × String × String
-  | .trustedNon3gpp => ("TNAP", "TNGF", "4.12a.2.2")
-  | .untrustedNon3gpp => ("untrusted access", "N3IWF", "4.12.2")
-  | .threeGpp => ("NG-RAN", "AMF", "4.2.2.2.2")
-
-/-- Activation over trusted access uses clause 4.12a.5. -/
-@[req "REQ-23502-4.9.3.0-005"]
-def activationClause (a : Access) : String :=
-  if a == .trustedNon3gpp then "4.12a.5" else "4.3.2"
 
 end FiveGLean.TS23502.AccessHandover

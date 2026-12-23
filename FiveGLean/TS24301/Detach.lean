@@ -611,21 +611,20 @@ def when (b : Bool) (l : List CauseAction) : List CauseAction := if b then l els
 
 /-- Cause #2 (IMSI unknown in HSS): MM parameters per TS 24.008, the USIM invalid for non-EPS
 services, the invalid counter at its maximum; the UE is still attached for EPS services. -/
-@[req "REQ-24301-5.5.2.3.2-023" "REQ-24301-5.5.2.3.2-024" "REQ-24301-5.5.2.3.2-025"]
+@[req "REQ-24301-5.5.2.3.2-023" "REQ-24301-5.5.2.3.2-025"]
 def cause2 : List CauseAction :=
   [.handleMmGmmPer24008, .usimInvalidForNonEps, .setInvalidCountersMax, .stillAttachedEps]
 
 /-- Causes #3, #6 and #8, first part: EU3, deletion of the identities, the USIM invalid for EPS
 services, the equivalent PLMN list deleted and the state EMM-DEREGISTERED.NO-IMSI. -/
-@[req "REQ-24301-5.5.2.3.2-026" "REQ-24301-5.5.2.3.2-027" "REQ-24301-5.5.2.3.2-028"]
+@[req "REQ-24301-5.5.2.3.2-026" "REQ-24301-5.5.2.3.2-028"]
 def cause368Core : List CauseAction :=
   [.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi, .usimInvalidForEps,
    .deleteEquivalentPlmns, .enterState .deregisteredNoImsi]
 
 /-- Causes #3, #6 and #8, second part: the counters for the invalid SIM and the A/Gb or Iu
 handling. -/
-@[req "REQ-24301-5.5.2.3.2-029" "REQ-24301-5.5.2.3.2-030"
-  "REQ-24301-5.5.2.3.2-031" "REQ-24301-5.5.2.3.2-032"]
+@[req "REQ-24301-5.5.2.3.2-029" "REQ-24301-5.5.2.3.2-030" "REQ-24301-5.5.2.3.2-031"]
 def cause368Counters (c : UeCtx) : List CauseAction :=
   [.setInvalidCountersMax, .usimInvalidForNonEps] ++ when c.agbOrIu [.handleMmGmmPer24008]
 
@@ -633,10 +632,11 @@ def cause368Counters (c : UeCtx) : List CauseAction :=
 @[req "REQ-24301-5.5.2.3.2-033" "REQ-24301-5.5.2.3.2-034"]
 def cause368Single (c : UeCtx) (cause : Nat) : List CauseAction :=
   when c.singleRegistration
-    ([.handle5gmmPer24501] ++ when (cause == 8) [.set5gmmDeregistered5U3, .delete5gGuti])
+    (when (cause == 3 || cause == 6) [.handle5gmmPer24501] ++
+      when (cause == 8) [.set5gmmDeregistered5U3, .delete5gGuti])
 
 /-- Cause #7, first part. -/
-@[req "REQ-24301-5.5.2.3.2-035" "REQ-24301-5.5.2.3.2-036" "REQ-24301-5.5.2.3.2-037" "REQ-24301-5.5.2.3.2-038"]
+@[req "REQ-24301-5.5.2.3.2-035" "REQ-24301-5.5.2.3.2-037" "REQ-24301-5.5.2.3.2-038"]
 def cause7Core : List CauseAction :=
   [.setEuStatus3RoamingNotAllowed, .deleteGutiTaiKsi, .usimInvalidForEps,
    .enterState .deregistered, .setInvalidCountersMax]

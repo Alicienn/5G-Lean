@@ -153,3 +153,9 @@ each other's declarations). They are now on the right ones.
 |-----------|-----|
 | 5.5.2.9-001, 5.5.3.2-001, 5.5.5.1-002, 5.5.5.2-001, 5.5.5.3-001, 5.5.7.1-002, 5.5.7.1-009, 5.5.7.1-024, 5.5.7.1-042, 5.5.7.1-045 | lead-ins |
 | 5.5.1-033, 5.5.3.1-002, 5.5.3.4-001 | what the network may configure; no UE rule |
+
+## Removed by the third review outside clause 5
+
+| Sentences | Why |
+|---|---|
+| 6.3.2-299, 6.3.2-313 | the sentences bound the pathloss reference signals by `maxNrofPUCCH-PathlossReference-RSs` and `maxNrofPUSCH-PathlossReferenceRSs` (4), while the list extensions of later releases hold up to 64: the text and the ASN.1 do not agree, and the declaration compared two free numbers |
