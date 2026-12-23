@@ -6,6 +6,8 @@ import Mathlib.Data.Nat.Cast.Order.Field
 import FiveGLean.Core.Spec
 import FiveGLean.TS38214.Alloc
 import FiveGLean.TS38214.Tbs
+import FiveGLean.TS38214.PdschLimits
+import FiveGLean.TS38214.PuschTbs
 import FiveGLean.TS38214.PuschTdra
 import FiveGLean.TS38214.PuschFdra
 import FiveGLean.TS38214.PuschTiming
@@ -131,5 +133,55 @@ theorem periodInLogicalSlots_ceil (tMax p : Nat) :
     have h4 : tMax * p ≤ ⌈((tMax * p : Nat) : ℚ) / (10240 : Nat)⌉₊ * 10240 := by
       exact_mod_cast h3
     omega
+
+/-! ### Data rate and limited buffer conditions -/
+
+private theorem rate_iff (s l k r : Nat) (hl : 0 < l) (hk : 0 < k) :
+    (s : ℚ) / (l * ((1 / 1000) / k)) ≤ r * 1000000 ↔ s * k ≤ r * 1000 * l := by
+  have hl' : (0 : ℚ) < l := by exact_mod_cast hl
+  have hk' : (0 : ℚ) < k := by exact_mod_cast hk
+  have e : (s : ℚ) / (l * ((1 / 1000) / k)) = (s * k) * 1000 / l := by
+    field_simp
+  rw [e, div_le_iff₀ hl']
+  have e2 : (r : ℚ) * 1000000 * l = (r * 1000 * l) * 1000 := by ring
+  rw [e2, mul_le_mul_iff_left₀ (by norm_num : (0 : ℚ) < 1000)]
+  exact_mod_cast Iff.rfl
+
+/-- `Σ_m V_m / (L · T_s) ≤ DataRateCC` for the PDSCH, with `T_s = 10^-3 / (2^μ · 14)` seconds
+and the rate in Mbit/s. -/
+@[req "REQ-38214-5.1.3-046"]
+theorem withinCellRate_formula (mu l r : Nat) (b : List Nat) (hl : 0 < l) :
+    PdschLimits.withinCellRate mu l b r = true ↔
+      (b.sum : ℚ) / (l * ((1 / 1000) / ((2 ^ mu * 14 : Nat) : ℚ))) ≤ r * 1000000 := by
+  rw [rate_iff _ _ _ _ hl (by positivity)]
+  simp [PdschLimits.withinCellRate]
+
+/-- The same condition for the PUSCH, with `N_symb^slot` symbols per slot. -/
+@[req "REQ-38214-6.1.4-023"]
+theorem puschSingleRateOk_formula (tbs : List PuschTbBlocks) (l mu n r : Nat) (hl : 0 < l)
+    (hn : 0 < n) :
+    puschSingleRateOk tbs l mu n r = true ↔
+      (((tbs.map puschVbits).sum : Nat) : ℚ) / (l * ((1 / 1000) / ((2 ^ mu * n : Nat) : ℚ)))
+        ≤ r * 1000000 := by
+  rw [rate_iff _ _ _ _ hl (by positivity)]
+  simp [puschSingleRateOk, Nat.mul_assoc]
+
+/-- `2^max(0,μ-μ') · Σ_i ⌊C'_i/L_i⌋ x_i F_i > ⌈X/4⌉ · TBS_LBRM / R_LBRM` with `R_LBRM = 2/3`
+(`⌈X/4⌉` is `(X + 3) / 4`). -/
+@[req "REQ-38214-5.1.3-010"]
+theorem overLbrmLimit_formula (mu muWide x tbsLbrm : Nat) (tbs : List PdschLimits.WindowTb) :
+    PdschLimits.overLbrmLimit mu muWide x tbsLbrm tbs = true ↔
+      (((x + 3) / 4 : Nat) : ℚ) * tbsLbrm / (2 / 3) <
+        2 ^ (mu - muWide) *
+          (((tbs.map fun t => t.codeBlocks / t.symbols * t.inWindow * t.bufferPerBlock).sum
+            : Nat) : ℚ) := by
+  simp only [PdschLimits.overLbrmLimit, decide_eq_true_eq]
+  generalize (x + 3) / 4 = c
+  generalize (tbs.map fun t => t.codeBlocks / t.symbols * t.inWindow * t.bufferPerBlock).sum = u
+  rw [div_lt_iff₀ (by norm_num : (0 : ℚ) < 2 / 3),
+    ← mul_lt_mul_iff_left₀ (by norm_num : (0 : ℚ) < 3)]
+  have e : (2 : ℚ) ^ (mu - muWide) * u * (2 / 3) * 3 = 2 ^ (mu - muWide) * u * 2 := by ring
+  rw [e]
+  exact_mod_cast Iff.rfl
 
 end FiveGLean.TS38214.FormulaStatements

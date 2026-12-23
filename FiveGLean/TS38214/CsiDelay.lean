@@ -108,6 +108,11 @@ theorem csiDelayOf_beam (b : BeamTimings) (mu d d' : Nat) :
     csiDelayOf b mu (.beamPredicted d d') =
       (csiDelayOf b mu .beam).map (fun p => (p.1 + d, p.2 + d')) := rfl
 
+/-- With a list of sub-configurations only `(Z_2, Z'_2)` of Table 5.4-2 applies. -/
+@[req "REQ-38214-5.4-057"]
+theorem csiDelayOf_subConfigs (b : BeamTimings) (mu : Nat) :
+    csiDelayOf b mu .subConfigs = csiDelay2z2 mu := rfl
+
 /-- The `μ` of the tables: the smallest of the three spacings. -/
 @[req "REQ-38214-5.4-032"]
 def csiDelayMu (pdcch csiRs ul : Nat) : Nat := min pdcch (min csiRs ul)
@@ -142,6 +147,24 @@ def dopplerN4Delay (base : Nat × Nat) (z' t : Nat) (extended : Bool) : Nat × N
 @[req "REQ-38214-5.4-024"]
 def rel19PortDelay (z : Nat × Nat) (ports : Nat) (capability2 : Bool) : Nat × Nat :=
   if capability2 then (z.1 * ((ports + 31) / 32), z.2 * ((ports + 31) / 32)) else z
+
+/-- With sub-configurations of `typeI-SinglePanel-r19` the scaling is
+`s = ⌈max(Σ_i P_i, P) / 32⌉`, applied with the second capability. -/
+@[req "REQ-38214-5.4-058"]
+def rel19SubConfigDelay (z : Nat × Nat) (subPorts : List Nat) (ports : Nat)
+    (capability2 : Bool) : Nat × Nat :=
+  rel19PortDelay z (max subPorts.sum ports) capability2
+
+/-- Sub-configurations never shorten the computation time. -/
+theorem rel19PortDelay_le_subConfig (z : Nat × Nat) (subPorts : List Nat) (ports : Nat)
+    (capability2 : Bool) :
+    (rel19PortDelay z ports capability2).1 ≤
+      (rel19SubConfigDelay z subPorts ports capability2).1 := by
+  unfold rel19SubConfigDelay rel19PortDelay
+  split
+  · exact Nat.mul_le_mul_left _
+      (Nat.div_le_div_right (Nat.add_le_add_right (Nat.le_max_right _ _) _))
+  · exact Nat.le_refl _
 
 /-- Release 19 Doppler codebook with `N_4 = 1` and aperiodic resource groups. -/
 @[req "REQ-38214-5.4-025"]

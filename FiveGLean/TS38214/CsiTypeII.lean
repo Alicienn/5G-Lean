@@ -404,6 +404,33 @@ coefficient and at most `K₀`; all layers together at most `2 K₀`. -/
 def knzValid (K0 : Nat) (perLayer : List Nat) : Bool :=
   perLayer.all (fun k => 1 ≤ k && k ≤ K0) && perLayer.sum ≤ 2 * K0
 
+/-- The bounds `K_l^NZ ≤ K₀` and `K^NZ ≤ 2 K₀` of a valid report. -/
+@[req "REQ-38214-5.2.2.2.5-153" "REQ-38214-5.2.2.2.7-150"]
+theorem knzValid_bounds (K0 : Nat) (perLayer : List Nat) (h : knzValid K0 perLayer = true) :
+    (∀ k ∈ perLayer, k ≤ K0) ∧ perLayer.sum ≤ 2 * K0 := by
+  simp only [knzValid, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  exact ⟨fun k hk => (h.1 k hk).2, h.2⟩
+
+/-- `K_l^NZ` from the bitmaps of one layer, one bitmap per `τ` or per selected resource. -/
+def layerNonzero (bitmaps : List (List Bool)) : Nat := (bitmaps.map (·.count true)).sum
+
+/-- The counts of the bitmaps `k⁽³⁾` of all layers meet `K₀` and `2 K₀`. -/
+@[req "REQ-38214-5.2.2.2.8-248" "REQ-38214-5.2.2.2.9-235" "REQ-38214-5.2.2.2.10-167"]
+def bitmapCountsValid (K0 : Nat) (layers : List (List (List Bool))) : Bool :=
+  knzValid K0 (layers.map layerNonzero)
+
+/-- `i₁,₇,l` is not reported when `υ ≤ 2` and all `K₁ M υ` coefficients are non-zero; `ports`
+is `K₁`, summed over the selected resources for CJT. -/
+@[req "REQ-38214-5.2.2.2.7-151" "REQ-38214-5.2.2.2.9-236"]
+def bitmapReported (v knz m ports : Nat) : Bool := !decide (v ≤ 2 ∧ knz = ports * m * v)
+
+/-- A bitmap can only be omitted when the full set of coefficients fits in `2 K₀`. -/
+theorem full_le_of_bitmap_omitted (K0 v m ports : Nat) (perLayer : List Nat)
+    (h : knzValid K0 perLayer = true) (e : bitmapReported v perLayer.sum m ports = false) :
+    ports * m * v ≤ 2 * K0 := by
+  simp only [bitmapReported, Bool.not_eq_eq_eq_not, Bool.not_false, decide_eq_true_eq] at e
+  exact e.2 ▸ (knzValid_bounds K0 perLayer h).2
+
 /-- One 4-bit amplitude indicator `k⁽¹⁾` per layer. -/
 @[req "REQ-38214-5.2.2.2.5-200" "REQ-38214-5.2.2.2.5-203"]
 def eI2BitsK1 (v : Nat) : Nat := 4 * v
