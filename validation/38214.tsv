@@ -1951,3 +1951,39 @@ link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-038	FiveGLean.TS38214.Csi.i2Ca
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-039	FiveGLean.TS38214.Csi.i2CandidatesCriRiI1Cqi	5b9f35d255deb371	5da2ef3d6715c9a1	a372c0d63880e123	(List.range spI2RestrictionBits).filter fun i => bm.testBit i
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-492	FiveGLean.TS38214.CodebookReportDetails.restrictionBitCount?	b752fb664b6cbe4d	193c153b716915cd	e1cdbcf38a5aaa8f	if (x1, x2) ∈ restrictionGroupSizes then some (restrictionBits n1 o1 n2 o2 x1 x2) else none
 link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.1-496	FiveGLean.TS38214.CodebookReportDetails.scalingBitCount?	9e046c85a3963b3c	7e63f1b6409ca3e9	e6466f322836dfd7	if (x1, x2) ∈ scalingGroupSizes then some (3 * n1 * o1 * n2 * o2 / (x1 * x2)) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-011	FiveGLean.TS38214.Csi.rankAllowed	15e0b1cfdb05f7ee	103cd954d16d5d0c	755b805c367994b7	decide (1 ≤ v) && bitSet bm (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-016	FiveGLean.TS38214.Csi.mpRange	85da22d491ac987e	4008058251fe08ff	7852af500d91a9c7	some ⟨[a, b] ++ (if v = 1 then [] else [c13]) ++ i14, i2⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-018	FiveGLean.TS38214.Csi.mpRange	34402e4814be783e	4008058251fe08ff	7852af500d91a9c7	| .mode1 => List.replicate (m.ng - 1) 4
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.2-019	FiveGLean.TS38214.Csi.mpRange	690a5fec955e1f88	4008058251fe08ff	7852af500d91a9c7	| .mode2 => [if v = 1 then 4 else 2, 2, 2]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-008	FiveGLean.TS38214.Csi.typeIIRankAllowed	1d4097c381335cdc	ca1863dc613b8d1b	e176ad9fd9640cc7	decide (1 ≤ v ∧ v ≤ typeIIMaxRank) && bitmap.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-062	FiveGLean.TS38214.Csi.typeIIRankAllowed	15e0b1cfdb05f7ee	ca1863dc613b8d1b	e176ad9fd9640cc7	decide (1 ≤ v ∧ v ≤ typeIIMaxRank) && bitmap.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-009	FiveGLean.TS38214.Csi.typeIIFields	2a43228a83375bc1	afb64c499505e9bb	aeabd1d047e49da3	if v = 1 ∨ v = 2 then some (2 + 2 * v, if subbandAmp then 2 * v else v) else none
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-010	FiveGLean.TS38214.Csi.typeIIi1Values	70950ffee3c0d968	c12b3f832011b932	4530aa5886af51ef	(p.o1, p.o2, i12Count p L)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-018	FiveGLean.TS38214.Csi.typeIIBeamsOfI12	3aaae3c05962d5db	203f6fe90c985602	733138f0ce22c9cb	(combDecode (p.n1 * p.n2) L i12).map (splitBeam p.n1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-021	FiveGLean.TS38214.Csi.typeIIi12	3d54fe4a83fb43ff	0491a320169600be	a037e82fd3403acb	some (combEncode (p.n1 * p.n2) ns.length ns)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-022	FiveGLean.TS38214.Csi.typeIIi12	3eafb3cc93249a69	0491a320169600be	a037e82fd3403acb	if ns.Pairwise (· < ·) then
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-024	FiveGLean.TS38214.Csi.typeII_n2_one	ef36447955367353	3abe317204886075	a51583f0eca7814b	p.o2 = 1 ∧ ∀ b ∈ typeIIBeamsOfI12 p L i12, b.2 = 0
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-025	FiveGLean.TS38214.Csi.typeII_forced_two_one	82408916ef43f0d6	2732cf29a2f2be65	4c9467592b91df0f	typeIIBeamsOfI12 ⟨2, 1, 4, 1⟩ 2 0 = [(0, 0), (1, 0)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-026	FiveGLean.TS38214.Csi.typeII_forced_four_one	2e19a76af0af652c	5629e49b8cc3ff2c	75357a6688d12bb7	typeIIBeamsOfI12 ⟨4, 1, 4, 1⟩ 4 0 = [(0, 0), (1, 0), (2, 0), (3, 0)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-027	FiveGLean.TS38214.Csi.typeII_forced_two_two	e2d29680835ec029	f3f110e8dddda4a7	7eb035ec2533cb8f	typeIIBeamsOfI12 ⟨2, 2, 4, 4⟩ 4 0 = [(0, 0), (1, 0), (0, 1), (1, 1)]
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-029	FiveGLean.TS38214.Csi.strongestValid	22e1d712227a3e7b	b6a4fc39ed9fa68e	b5d7fb00f3e11087	decide (i13 < 2 * L)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-030	FiveGLean.TS38214.Csi.typeIIAmpIndicatorsValid	05a52fad55efa866	971c855c4c7e74a3	93dceb273de8930f	k1.length == 2 * L && k2.length == 2 * L && k1.all (· < 8) && k2.all (· < 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-032	FiveGLean.TS38214.Csi.coefficientAmpSq	98d74700b44ae58f	6c4deaea14032540	8dcba3f92782fa2f	| some (a, b), some (c, d) => some (a * c, b * d)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-042	FiveGLean.TS38214.Csi.numNonzero	46df240672ddd8f8	4e9e2b2750a3c6f7	acd816f7845e9487	(ks.filter (0 < ·)).length
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-048	FiveGLean.TS38214.Csi.subbandElement	eb7da3d32de64888	d1b7acba2ed8264b	79fa08cac4b0c647	if i ∈ strongSet k1 strongest K2 then ⟨2, nPsk⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-051	FiveGLean.TS38214.Csi.subbandElement	0282cf3766d19a91	d1b7acba2ed8264b	79fa08cac4b0c647	else if i ∈ phasesReportedWideband k1 strongest then ⟨1, 4⟩
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-053	FiveGLean.TS38214.Csi.strongSet	c1676f53b4177099	832261ba90b5a874	ed41d61a3def8d37	fun i j => decide (k1.getD j 0 ≤ k1.getD i 0)).take
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-063	FiveGLean.TS38214.Csi.typeIIRestrictionBitmap	c3aece826d11f523	e1b134f0e72e15a7	27237befb720e793	(restrictionGroupsAndB1 p groups).2 ++ typeIIB2 blocks
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-066	FiveGLean.TS38214.Csi.restrictedGroupCoords	c01aa4b822a48166	f2d249c15727aa94	cbcdfb84345b3a23	(restrictedGroups p beta1).map fun g => (g, groupCoords p.o1 g)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-072	FiveGLean.TS38214.Csi.restrictedGroupCoords	73a83f344a0fff9d	f2d249c15727aa94	cbcdfb84345b3a23	(restrictedGroups p beta1).map fun g => (g, groupCoords p.o1 g)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-069	FiveGLean.TS38214.Csi.restrictionGroupsAndB1	a51f5103f9324000	b9337cbb55629c21	9cbf8f82ae807d37	if p.n2 = 1 then ([0, 1, 2, 3], [])
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-070	FiveGLean.TS38214.Csi.restrictionGroupsAndB1	208baa23f0a48932	b9337cbb55629c21	9cbf8f82ae807d37	else (groups, bitsMsbFirst 11 (combEncode (p.o1 * p.o2) 4 groups))
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-073	FiveGLean.TS38214.Csi.combDecode	d73ac1282d97b192	087178bc85ff5074	3ffa9fa30bbaac43	let x := largestX (L - 1 - i) (N - 1 - i) (L - i) (idx - acc.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-074	FiveGLean.TS38214.Csi.combDecode	e875c4647c340eae	087178bc85ff5074	3ffa9fa30bbaac43	let x := largestX (L - 1 - i) (N - 1 - i) (L - i) (idx - acc.2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-075	FiveGLean.TS38214.Csi.typeIIB2	fb38dac18a13abfd	360125401938f1f4	c638e2232604dfeb	blocks 0 ++ blocks 1 ++ blocks 2 ++ blocks 3
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-076	FiveGLean.TS38214.Csi.typeIIB2Block	684cf9ec8a7d9eed	a171528b68a27e87	6f371b59d6be3a2f	(List.range (2 * p.n1 * p.n2)).reverse.map b
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.3-077	FiveGLean.TS38214.Csi.vectorMaxAmplitudeSq	e9e1d21f85373d66	194f7487f913d324	39cc9b69aa39c833	let i := 2 * (p.n1 * x2 + x1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-007	FiveGLean.TS38214.Csi.portSelectionRankAllowed	1d4097c381335cdc	d089fa4675996db8	9522cb3da54a076f	decide (1 ≤ v ∧ v ≤ portSelectionMaxRank) && bitmap.val.testBit (v - 1)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-014	FiveGLean.TS38214.Csi.typeIIAmpIndicatorsValid	05a52fad55efa866	971c855c4c7e74a3	93dceb273de8930f	k1.length == 2 * L && k2.length == 2 * L && k1.all (· < 8) && k2.all (· < 2)
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-022	FiveGLean.TS38214.Csi.elementIndicators	36c9523772c7a855	72ba79c65a907c9d	12d3d3ed2ec01597	if i = strongest then (7, 1, 0) else reported i
+link	38214-71032915-1d003c	ok	REQ-38214-5.2.2.2.4-030	FiveGLean.TS38214.Csi.subbandElement	eb7da3d32de64888	d1b7acba2ed8264b	79fa08cac4b0c647	if i ∈ strongSet k1 strongest K2 then ⟨2, nPsk⟩
