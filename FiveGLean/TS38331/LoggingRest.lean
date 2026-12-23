@@ -52,11 +52,18 @@ def logEntry (configuredAt now : Nat) (c : Camping) : LogEntry :=
     servCell := servingCell c, nsagId := c.nsagFailure.map (·.1),
     reselectedCell := c.nsagFailure.map (·.2) }
 
-@[req "REQ-38331-5.5.7.1-064" "REQ-38331-5.5.7.1-065" "REQ-38331-5.5.7.1-066"
-  "REQ-38331-5.5.7.1-067"]
+@[req "REQ-38331-5.5.7.1-064" "REQ-38331-5.5.7.1-065"]
 theorem camped_entry_logs_current_cell (t n : Nat) (c : Camping) (h : c.anyCellSelection = false) :
     (logEntry t n c).servCell = some c.current := by
   simp [logEntry, servingCell, h]
+
+/-- After a failed slice-based reselection the NSAG and the cell reselected
+afterwards are logged. -/
+@[req "REQ-38331-5.5.7.1-066" "REQ-38331-5.5.7.1-067"]
+theorem nsag_failure_logged (t n : Nat) (c : Camping) (i cell : Nat)
+    (h : c.nsagFailure = some (i, cell)) :
+    (logEntry t n c).nsagId = some i ∧ (logEntry t n c).reselectedCell = some cell := by
+  simp [logEntry, h]
 
 structure Frequencies where
   interFreqTarget : Option (List Nat) := none

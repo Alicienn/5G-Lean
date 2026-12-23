@@ -130,7 +130,12 @@ def afterDelivery (r : IdleReport) : AfterDelivery :=
   | .results _ => ⟨true, true⟩
   | _ => ⟨false, false⟩
 
+/-- Results that are held but not asked for are only announced. -/
 @[req "REQ-38331-5.3.13.4-073"]
+theorem unrequested_results_announced (r : IdleReport) (a : r.available = true)
+    (q : r.requested = false) (s : r.sib1Nr = true) : idleResults r = .available := by
+  simp [idleResults, a, q, s]
+
 theorem indication_keeps_report (r : IdleReport) (h : idleResults r = .available) :
     afterDelivery r = ⟨false, false⟩ := by
   simp [afterDelivery, h]

@@ -73,10 +73,16 @@ def camped (establishing : Bool) (p : Pools) : Mode :=
   else if p.exceptional && (establishing || !p.available) then .exceptional
   else .none
 
-@[req "REQ-38331-5.8.13.3-007" "REQ-38331-5.8.13.3-008" "REQ-38331-5.8.13.3-010"]
+@[req "REQ-38331-5.8.13.3-007" "REQ-38331-5.8.13.3-008"]
 theorem camped_prefers_selected_pool (e : Bool) (p : Pools) (h : p.available = true)
     (d : p.discovery = true) : camped e p = .selection .sib12 true := by
   simp [camped, h, d]
+
+/-- Camped without a usable selected pool, the exceptional pool serves. -/
+@[req "REQ-38331-5.8.13.3-010"]
+theorem camped_falls_back_to_exceptional (e : Bool) (p : Pools) (h : p.available = false)
+    (x : p.exceptional = true) : camped e p = .exceptional := by
+  simp [camped, h, x]
 
 /-- Out of coverage, the preconfigured pool. -/
 @[req "REQ-38331-5.8.8-010" "REQ-38331-5.8.13.3-011"]

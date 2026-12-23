@@ -25,8 +25,7 @@ def merge (stored received : Entry) : Entry :=
     securityCellSet := received.securityCellSet.or stored.securityCellSet
     reconfiguration := received.reconfiguration.or stored.reconfiguration }
 
-@[req "REQ-38331-5.3.5.13.3-006" "REQ-38331-5.3.5.13.3-007" "REQ-38331-5.3.5.13.3-008"
-  "REQ-38331-5.3.5.13.3-009"]
+@[req "REQ-38331-5.3.5.13.3-006" "REQ-38331-5.3.5.13.3-007" "REQ-38331-5.3.5.13.3-008"]
 def addMod (stored : List Entry) (e : Entry) : List Entry :=
   if stored.any (·.id == e.id) then
     stored.map fun x => if x.id == e.id then merge x e else x
@@ -42,6 +41,48 @@ theorem addMod_keeps_entry (stored : List Entry) (e : Entry) :
     · exact List.mem_map.mpr ⟨x, hx, by simp [k]⟩
     · simpa [merge] using k
   · simp
+
+structure Processed where
+  entries : List Entry
+  evaluate : Bool
+  deriving Repr, DecidableEq
+
+/-- Processing a received list stores each entry, then evaluates the
+execution conditions. -/
+@[req "REQ-38331-5.3.5.13.3-009"]
+def processAddModList (stored received : List Entry) : Processed :=
+  { entries := received.foldl addMod stored, evaluate := true }
+
+private theorem addMod_keeps_other (stored : List Entry) (e : Entry) (i : Nat)
+    (h : stored.any (·.id == i) = true) : (addMod stored e).any (·.id == i) = true := by
+  obtain ⟨x, hx, k⟩ := List.any_eq_true.mp h
+  unfold addMod
+  split
+  · refine List.any_eq_true.mpr ?_
+    by_cases c : (x.id == e.id) = true
+    · exact ⟨merge x e, List.mem_map.mpr ⟨x, hx, by simp [c]⟩, by simpa [merge] using k⟩
+    · exact ⟨x, List.mem_map.mpr ⟨x, hx, by simp [c]⟩, k⟩
+  · exact List.any_eq_true.mpr ⟨x, List.mem_append_left _ hx, k⟩
+
+private theorem foldl_keeps (received stored : List Entry) (i : Nat)
+    (h : stored.any (·.id == i) = true) :
+    (received.foldl addMod stored).any (·.id == i) = true := by
+  induction received generalizing stored with
+  | nil => exact h
+  | cons e es ih => exact ih (addMod stored e) (addMod_keeps_other stored e i h)
+
+/-- Every received identity is stored after processing the whole list. -/
+theorem every_received_entry_stored (stored received : List Entry) :
+    ∀ e ∈ received, (processAddModList stored received).entries.any (·.id == e.id) = true := by
+  intro e he
+  simp only [processAddModList]
+  induction received generalizing stored with
+  | nil => simp at he
+  | cons f fs ih =>
+    simp only [List.foldl_cons]
+    rcases List.mem_cons.mp he with rfl | h
+    · exact foldl_keeps fs _ _ (addMod_keeps_entry stored e)
+    · exact ih _ h
 
 inductive Group where
   | mcg

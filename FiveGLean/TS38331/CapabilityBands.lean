@@ -78,6 +78,15 @@ def nrContainer (r : Request) (candidates : List Combination) : Container :=
 
 @[req "REQ-38331-5.6.1.4-015" "REQ-38331-5.6.1.4-016" "REQ-38331-5.6.1.4-017"
   "REQ-38331-5.6.1.4-018"]
+theorem nr_tx_switch_contents (r : Request) (cs : List Combination) (h : r.ulTxSwitch = true) :
+    (nrContainer r cs).txSwitchBands =
+      fill r.capacity ((cs.filter (·.nrOnly == true)).filter (·.ulTxSwitch)) ∧
+    (nrContainer r cs).srsSwitchingTimes = (r.srsSwitching && r.srsCarrierSwitchingSupported) ∧
+    (nrContainer r cs).srsRequested = r.srsSwitching ∧
+    (nrContainer r cs).featureSetCombinations =
+      referenced ((nrContainer r cs).bands ++ (nrContainer r cs).txSwitchBands) := by
+  simp [nrContainer, container, h]
+
 theorem tx_switch_list_only_capable (r : Request) (cs : List Combination) :
     ∀ c ∈ (nrContainer r cs).txSwitchBands, c.ulTxSwitch = true := by
   intro c h
@@ -93,6 +102,15 @@ def mrdcContainer (r : Request) (candidates : List Combination) : Container :=
 
 @[req "REQ-38331-5.6.1.4-024" "REQ-38331-5.6.1.4-025" "REQ-38331-5.6.1.4-026"
   "REQ-38331-5.6.1.4-027"]
+theorem mrdc_tx_switch_contents (r : Request) (cs : List Combination) (h : r.ulTxSwitch = true) :
+    (mrdcContainer r cs).txSwitchBands =
+      fill r.capacity ((cs.filter (·.nrOnly == false)).filter (·.ulTxSwitch)) ∧
+    (mrdcContainer r cs).srsSwitchingTimes = (r.srsSwitching && r.srsCarrierSwitchingSupported) ∧
+    (mrdcContainer r cs).srsRequested = r.srsSwitching ∧
+    (mrdcContainer r cs).featureSetCombinations =
+      referenced ((mrdcContainer r cs).bands ++ (mrdcContainer r cs).txSwitchBands) := by
+  simp [mrdcContainer, container, h]
+
 theorem mrdc_has_no_nr_only (r : Request) (cs : List Combination) :
     ∀ c ∈ (mrdcContainer r cs).bands, c.nrOnly = false := by
   intro c h

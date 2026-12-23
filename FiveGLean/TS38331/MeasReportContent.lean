@@ -40,11 +40,18 @@ def cellsFollowTrigger (t : ReportType) (locationEvent : Bool) : Bool :=
 def ordered (quantity : Nat → Int) (max : Nat) (entries : List Nat) : List Nat :=
   (entries.mergeSort fun a b => quantity b ≤ quantity a).take max
 
-@[req "REQ-38331-5.5.5.1-044"]
 theorem ordered_bounded (q : Nat → Int) (m : Nat) (es : List Nat) :
     (ordered q m es).length ≤ m := by
   simp only [ordered, List.length_take]
   exact Nat.min_le_left _ _
+
+@[req "REQ-38331-5.5.5.1-044"]
+theorem ordered_decreasing (q : Nat → Int) (m : Nat) (es : List Nat) :
+    (ordered q m es).Pairwise (fun a b => q b ≤ q a) := by
+  have h := List.pairwise_mergeSort (le := fun a b => decide (q b ≤ q a))
+    (fun a b c hab hbc => by simp only [decide_eq_true_eq] at hab hbc ⊢; omega)
+    (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) es
+  exact (h.sublist (List.take_sublist _ _)).imp (by simp)
 
 theorem ordered_entries (q : Nat → Int) (m : Nat) (es : List Nat) :
     ∀ e ∈ ordered q m es, e ∈ es := by
@@ -100,23 +107,27 @@ structure CgiSupport where
   hsdn : Bool := false
   deriving Repr, DecidableEq
 
-@[req "REQ-38331-5.5.5.1-047" "REQ-38331-5.5.5.1-048" "REQ-38331-5.5.5.1-049"
-  "REQ-38331-5.5.5.1-050"]
+@[req "REQ-38331-5.5.5.1-047" "REQ-38331-5.5.5.1-048" "REQ-38331-5.5.5.1-049"]
 def plmnFields (c : NrCgi) : List String :=
   c.plmnInfo.elim [] (fun ps =>
     "plmn-IdentityInfoList" :: (if ps.any (·.2.isSome) then ["gNB-ID-Length"] else []))
     ++ (if c.plmnInfo.isSome && c.frequencyBands.isSome then ["frequencyBandList"] else [])
 
-@[req "REQ-38331-5.5.5.1-051" "REQ-38331-5.5.5.1-052" "REQ-38331-5.5.5.1-053"
-  "REQ-38331-5.5.5.1-054"]
+@[req "REQ-38331-5.5.5.1-050" "REQ-38331-5.5.5.1-051" "REQ-38331-5.5.5.1-052"]
+def npnFields (s : CgiSupport) (c : NrCgi) : List String :=
+  if s.npn then
+    c.npnInfo.elim [] fun ns =>
+      "npn-IdentityInfoList" :: (if ns.any (·.2.isSome) then ["npn gNB-ID-Length"] else [])
+        ++ (if c.reservedOtherUse then ["cellReservedForOtherUse"] else [])
+  else []
+
+@[req "REQ-38331-5.5.5.1-053" "REQ-38331-5.5.5.1-054"]
+def cellStatusFields (s : CgiSupport) (c : NrCgi) : List String :=
+  if s.hsdn && c.hsdnCell then ["hsdn-Cell"]
+  else if c.sib1NotBroadcast then ["noSIB1"] else []
+
 def otherNrFields (s : CgiSupport) (c : NrCgi) : List String :=
-  (if s.npn then
-      c.npnInfo.elim [] fun ns =>
-        "npn-IdentityInfoList" :: (if ns.any (·.2.isSome) then ["npn gNB-ID-Length"] else [])
-          ++ (if c.reservedOtherUse then ["cellReservedForOtherUse"] else [])
-    else [])
-    ++ (if s.hsdn && c.hsdnCell then ["hsdn-Cell"]
-      else if c.sib1NotBroadcast then ["noSIB1"] else [])
+  npnFields s c ++ cellStatusFields s c
 
 structure EutraCgi where
   epcComplete : Bool := false
@@ -322,7 +333,20 @@ def submit (c : SubmitCtx) : Path :=
       if c.scgConfig then (if c.srb3 && !c.scgDeactivated then .srb3 else .nrMcgMrdc) else .srb1
     | .none => .default_
 
+/-- Without SRB3, NR-DC goes over the MCG; a single connection uses the default
+path. -/
 @[req "REQ-38331-5.5.5.1-099" "REQ-38331-5.5.5.1-100" "REQ-38331-5.5.5.1-101"]
+theorem routes_over_master (c : SubmitCtx) (h : c.interRatSidelink = false) :
+    (c.dc = .nrDc → c.scgConfig = true → (c.srb3 && !c.scgDeactivated) = false →
+      submit c = .nrMcgMrdc) ∧
+    (c.dc = .nrDc → c.scgConfig = false → submit c = .srb1) ∧
+    (c.dc = .none → submit c = .default_) := by
+  refine ⟨fun a b d => ?_, fun a b => ?_, fun a => ?_⟩
+  · unfold submit
+    simp [h, a, b, d]
+  · simp [submit, h, a, b]
+  · simp [submit, h, a]
+
 theorem deactivated_scg_avoids_srb3 (c : SubmitCtx) (h : c.scgDeactivated = true) :
     submit c ≠ .srb3 := by
   obtain ⟨a, d, s, b, e⟩ := c

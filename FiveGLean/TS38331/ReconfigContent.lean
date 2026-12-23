@@ -599,16 +599,14 @@ def timersAndPreambles (s : Success) : List Done :=
 
 /-- A path switch releases the source side: everything, or only the direct
 path when the indirect one is kept. -/
-@[req "REQ-38331-5.3.5.3-165" "REQ-38331-5.3.5.3-166" "REQ-38331-5.3.5.3-167"
-  "REQ-38331-5.3.5.3-168"]
+@[req "REQ-38331-5.3.5.3-165" "REQ-38331-5.3.5.3-166" "REQ-38331-5.3.5.3-168"]
 def pathSwitchRelease (s : Success) : List Done :=
   if s.pathSwitch then
     if s.keepIndirect then [.release "direct path radio resources", .resetSourceMac]
     else [.stopTimer "T420", .release "all source radio resources", .resetSourceMac]
   else []
 
-@[req "REQ-38331-5.3.5.3-169" "REQ-38331-5.3.5.3-170" "REQ-38331-5.3.5.3-171"
-  "REQ-38331-5.3.5.3-172"]
+@[req "REQ-38331-5.3.5.3-170" "REQ-38331-5.3.5.3-171" "REQ-38331-5.3.5.3-172"]
 def sourceAndTiming (s : Success) : List Done :=
   (if s.rachLessGrant then [.release "RACH-less uplink grant"] else [])
     ++ [.stopTimer "T310", .apply "CSI, SR and SRS parts not needing the target SFN"]
@@ -616,6 +614,8 @@ def sourceAndTiming (s : Success) : List Done :=
 @[req "REQ-38331-5.3.5.3-173"]
 def sfnDependent : List Done := [.apply "parts needing the target SFN"]
 
+/-- With or without the indirect path kept, the source MAC is reset. -/
+@[req "REQ-38331-5.3.5.3-167" "REQ-38331-5.3.5.3-169"]
 theorem source_mac_reset_on_path_switch (s : Success) (h : s.pathSwitch = true) :
     Done.resetSourceMac ∈ pathSwitchRelease s := by
   unfold pathSwitchRelease
