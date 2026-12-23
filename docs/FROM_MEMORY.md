@@ -212,3 +212,7 @@ conversion leaves blank).
 | 31.102 | 4.4.11.11 | `FiveGLean.TS31102.encodeRoutingIndicator` | - | BCD digit order of the routing indicator is that of TS 24.501 | unchecked |
 | 31.102 | 7.1.1.1 | `FiveGLean.TS31102.c3` | - | GSM cipher key conversion function c3 of TS 33.102 | unchecked |
 | 31.102 | B.1 | `FiveGLean.TS31102.pack8` | - | the first raster point is bit 8; the drawing that fixes the order is lost in conversion | unchecked |
+| 33.220 | I.5.2 | `FiveGLean.TS33220.res2g`, `ks2g` | 3322001 | the 2G GBA derivations do not restate FC; `0x01` as in Annex B | unchecked |
+| 33.220 | P.3.3 | `FiveGLean.TS33220.OscoreParams` | - | default OSCORE values (version 1, AEAD 10 = AES-CCM-16-64-128) from RFC 8613 | unchecked |
+| 33.220 | E | `FiveGLean.TS33220.dnsMatch` | - | RFC 2818 clause 3.1 wildcard rule, one label per `*` | unchecked |
+| 33.220 | 4.5.2 | `FiveGLean.TS33220.genAv` | - | AKA vector `AUTN = SQN xor AK, AMF, MAC-A` of TS 33.102 (Milenage checked by its own tests) | unchecked |
